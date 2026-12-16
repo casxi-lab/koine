@@ -11,10 +11,10 @@ name: Test, build and publish the server image
 # pull request per group (OD-D461), so each merge commit still reaches main in a push of its own.
 # It reuses the result of the workflow check instead of running again what check runs (OD-D576): the
 # typecheck and the unit tests (vitest, the extractor's included) run only in check, which runs them on
-# every pull request that triggers this workflow (such a pull request changes files outside progress/
-# and plans/, so check never skips them for it, ADR-0101), in the merge queue and on main. It neither
-# waits for check nor reads its result: the merge queue lets a commit reach main only after check
-# passed on it (OD-D461), so main builds and publishes directly.
+# every pull request to main that triggers this workflow (such a pull request changes files outside
+# progress/ and plans/, so check never skips them for it, ADR-0101), in the merge queue and on main. It
+# neither waits for check nor reads its result: the merge queue lets a commit reach main only after
+# check passed on it (OD-D461), so main builds and publishes directly.
 # On a pull request it only builds: npm ci, the site and its two assertions, the ledger spec and the
 # image. No test runs there, and the PostgreSQL service container is not started (its image is empty).
 # On main and on workflow_dispatch it also runs the server, store and pusher tests, since check runs

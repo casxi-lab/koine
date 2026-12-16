@@ -7,12 +7,12 @@ resolves: [OD-D576]
 # 2026-12-16：镜像工作流沿用工作流 `check` 的结果，PR 上只构建（OD-D576）
 
 - 日期/时区：2026-12-16（America/Los_Angeles）。
-- 依据：负责人 OD-D576（见[负责人的决定](#负责人的决定)）：镜像工作流 `.github/workflows/atlas-image.yml` 沿用工作流 `check` 的结果；第 3 题定以维护 PR 改、不新建任务行，所以不对应任务行、不占活动位、不计预算。不写 ADR：[ADR-0086](../../../docs/decisions/0086-koine-single-gate.md) 与 [ADR-0101](../../../docs/decisions/0101-koine-check-parallel-jobs.md) 都把 `atlas-image.yml` 列在“不含”；[ADR-0098](../../../docs/decisions/0098-koine-ledger-postgresql.md) 决策 6 只定它的台账测试用按摘要钉住的 PostgreSQL 17 service 容器，main 上照旧如此，PR 上不再跑台账测试、也不起容器；规则页没有写这个工作流跑什么，`CONTRIBUTING.md` 的描述句随本 PR 改。先例：同一工作流的 [OD-D437](2026-12-10-image-concurrency.md)、[OD-D443](2026-12-10-image-timeout.md) 两份维护记录，记录与代码同一个 PR 见 [OD-D522](2026-12-13-ledger-agent-halfopen-cli-edges.md)。
+- 依据：负责人 OD-D576（见[负责人的决定](#负责人的决定)）：镜像工作流 `.github/workflows/atlas-image.yml` 沿用工作流 `check` 的结果；第 3 题定以维护 PR 改、不新建任务行，所以不对应任务行、不占活动位、不计预算。不写 ADR：[ADR-0086](../../../docs/decisions/0086-koine-single-gate.md) 与 [ADR-0101](../../../docs/decisions/0101-koine-check-parallel-jobs.md) 都把 `atlas-image.yml` 列在“未改变的事项”；[ADR-0098](../../../docs/decisions/0098-koine-ledger-postgresql.md) 决策 6 只定它的台账测试用按摘要钉住的 PostgreSQL 17 service 容器，main 上照旧如此，PR 上不再跑台账测试、也不起容器；规则页没有写这个工作流跑什么，`CONTRIBUTING.md` 的描述句随本 PR 改。先例：同一工作流的 [OD-D437](2026-12-10-image-concurrency.md)、[OD-D443](2026-12-10-image-timeout.md) 两份维护记录，记录与代码同一个 PR 见 [OD-D522](2026-12-13-ledger-agent-halfopen-cli-edges.md)。
 - 执行：写作者代理 1 名，分支 `koine/maint-atlas-image-reuse-check`，基点 koine@`c502876e`，先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-atlas-image-reuse-check/`（不入库，下称工件目录）。
 
 ## 问题
 
-基点上，作业 `image` 在改到 `atlas/`、该工作流或 `docs/governance/metadata.md` 的 PR 与推送到 main 时，每次都先跑类型检查（两个 `tsc`，koine@c502876e:.github/workflows/atlas-image.yml:108–111，同 `check` 的 `npm run typecheck`，即 `tsc -b` 引用的两份配置）与不分片的全量 vitest（`:112–113`），这两项 `check` 在每个触发本工作流的 PR、合并队列与 main 上都跑（koine@c502876e:.github/workflows/check.yml:192–197、`:215–241`；koine#1308 拆分之后，这种 PR 改到 `progress/`、`plans/` 之外，范围为 `full`，照跑）；`atlas/deploy` 的测试两边也都跑，`check` 在 arm64、Python 3.14 上（`:48`、`:127–132`），本工作流在 amd64、镜像的 Python 3.13 上。
+基点上，作业 `image` 在改到 `atlas/`、该工作流或 `docs/governance/metadata.md` 的 PR 与推送到 main 时，每次都先跑类型检查（两个 `tsc`，koine@c502876e:.github/workflows/atlas-image.yml:108–111，同 `check` 的 `npm run typecheck`，即 `tsc -b` 引用的两份配置）与不分片的全量 vitest（`:112–113`），这两项 `check` 在每个以 main 为目标、触发本工作流的 PR，合并队列与 main 上都跑（koine@c502876e:.github/workflows/check.yml:192–197、`:215–241`；koine#1308 拆分之后，这种 PR 改到 `progress/`、`plans/` 之外，范围为 `full`，照跑）；`atlas/deploy` 的测试两边也都跑，`check` 在 arm64、Python 3.14 上（`:48`、`:127–132`），本工作流在 amd64、镜像的 Python 3.13 上。
 
 读数：koine#1308 上该工作流的运行，以 GET 读 `gh run list -R casxi-lab/koine --workflow atlas-image.yml` 与各运行的作业（工件目录 `readings/image-runs-1308.tsv`，SHA-256 `28388deaaad9327f437c441a216771436b3a723fb19ee2c0cc684c99d94b1767`；原始 JSON 与 `SHA256SUMS` 同目录）。成功的三次中作业 1,010 s、1,601 s、1,257 s，其中 vitest 一步 881 s、1,454 s、1,102 s，类型检查 5–8 s，两项占 88–91%；`atlas/deploy` 的测试 64–68 s，其余各步合计 124–149 s（含 deploy 测试）。另有 4 次因新的 head 被取消。1,601 s 那次离 35 分钟（2,100 s）的时限只余 499 s。
 
@@ -24,6 +24,8 @@ resolves: [OD-D576]
   - `owner-answers-koine-20261216T1716Z.json`（SHA-256 `08c4f95579e6845d46169a1d338a3ae198d9bf5d8b2265d163b3639528000622`，`answered_before` 2026-12-16T17:16:58Z），第 4 题：负责人在对话中说“PR 上只构建不测吧还是”，读作 PR 上只构建、不跑任何测试，main 上 deploy 测试与冒烟测试照跑再发布。
 
 ## 改法
+
+行号都取 koine@`c298504b`。
 
 | 位置 | 改动 |
 | --- | --- |
@@ -48,18 +50,21 @@ resolves: [OD-D576]
 | `--worktree` 数据包 | error 0；warning 只有已登记的 `search-budget`（MD-40）；`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页与 OD-D576 没有诊断，本记录只有 `record-size`（info，超过 8 KiB：三份回答文件的出处与 PR、main 两种事件的改法照写）；OD-D576 为 decided、决定者为本记录、不带任务 |
 | `ci-extract`，`--rev` 为模拟合并（第一父 origin/main koine@`c502876e`，树取 `git merge-tree --write-tree`，只写对象） | 抽取器退出 0；warning 6 条（5 条 `repo-missing`、1 条 `search-budget`）与 `extractor-warnings.tsv` 相符；台账引用无可判 |
 | 读改动文件的单元测试 | `tests/stages/stages.test.ts`（读状态页）93 例都过；`agent-socket`、`cwd-helper` 两个测试中读 `deploy/README.md` 的一例各过 |
-| merge-tree | 对 origin/main 与 koine#1308 都干净 |
+| merge-tree | 对 origin/main（koine@`c502876e`；其后合入的 koine#1313 只改 kosmo 的页）、koine#1308、koine#1315、koine#1316 都干净 |
 
 `atlas/` 的代码与测试不改，全量 vitest 与 deploy 测试不在本机跑，以 PR 上的 `check` 为准；本 PR 自己的镜像运行只构建。
 
 ## 审查
 
-〔待派〕
+复核 1（未参与编写，所看 head koine@`506a367d`）：可合并，高 0、中 0、低 6，报告在工件目录 `rev1/report.md`（SHA-256 `488a997d27a8526f1c0204a9c262407074e476a969a7bd06403def39d18bb0b1`）。本 PR 自己的镜像运行 49873115925 证实：PR 上 PostgreSQL 容器没起（“empty image”），6 处 `if` 所盖各步为 skipped，构建各步 success，发布路径与 main、`workflow_dispatch` 上的步骤不变。六条低级意见都在本节所在的提交中照改：测试注释漏改一处（`atlas/tests/ledger/rollback.test.ts:32`）、“以 main 为目标的 PR”的限定（工作流页首与[问题](#问题)）、两份 ADR 的节名（“未改变的事项”）、改法表行号钉提交、在途 PR 的读数（检查表 merge-tree 一行）、AT 末条的后果与可选的手动运行（[后续](#后续)）。
+
+核对 1（改正之后）：〔待派〕
 
 ## 后续
 
 - 本 PR 自己在 PR 上的那次镜像运行，就是“只构建”的实测（run 号与用时由项目会话写进 PR 正文）。
 - main 上的测试、冒烟与发布由合并后 main 上第一次运行验证：该运行要发布成功，run 号与摘要由项目会话读后写进本记录追加的一节或交接说明。
+- main 上的镜像运行失败时登发现；依赖该合并提交镜像摘要的判据（共用判据 AT 末条“任务到合并的提交与镜像摘要为止”）由项目会话届时处理。改 `atlas/deploy/` 的 PR 合并之前可在分支上手动运行本工作流（`workflow_dispatch`，不发布）先跑 main 上才跑的测试与冒烟。
 - 时限 35 分钟是否下调，另问负责人。
 
 ## 告知
