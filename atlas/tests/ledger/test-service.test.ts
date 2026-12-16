@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { defaultStates, pullsStandIn, PULLS_REPO, seedFiles, withEffectivity } from '../../ledger/test-service.ts';
+import { defaultStates, pullsStandIn, PULLS_REPO, seedFiles, statesOf, withEffectivity } from '../../ledger/test-service.ts';
 import { judgeLedgerRefs, readLedgerRefs } from '../../ci/ledger-refs.ts';
 import { run as writeTool } from '../../ledger/write/main.ts';
 import { githubPulls } from '../../ledger/reconcile/github.ts';
@@ -491,12 +491,16 @@ async function r12(states: readonly string[]) {
 }
 
 describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)', () => {
-  it('without --state the rows of the effectivity table; the seed holds each --state project\'s current stage status page and plan, with a split stage\'s milestone pages', () => {
+  it('without --state the rows of the effectivity table, a usage error when it does not read or has none; the seed holds each --state project\'s current stage status page and plan and its row\'s plan, with a split stage\'s milestone pages', () => {
     const states = defaultStates(FIVE, METADATA);
     expect(states).toEqual(['koine:0.3:影子', 'kalyx:0.3:影子', 'kosmo:0.2:影子', 'kyto:0.1:影子', 'krepi:0.1:影子']);
     expect(defaultStates(FIVE.replace('| koine | 0.3 | 影子 |', '| koine | 0.3 | 台账 |'), METADATA)[0]).toBe('koine:0.3:台账');
+    expect(statesOf(undefined, FIVE, METADATA)).toEqual(states);
+    expect(statesOf(['koine:0.3:台账'], '# t\n', METADATA)).toEqual(['koine:0.3:台账']);
+    expect(() => statesOf(undefined, '# t\n', METADATA)).toThrow(/^the effectivity table of docs\/governance\/tracking\.md does not read \(tracking\.md has no 台账生效表 section\); give --state$/);
+    expect(() => statesOf(undefined, withEffectivity(FIVE, []), METADATA)).toThrow(/^the effectivity table of docs\/governance\/tracking\.md has no row; give --state$/);
     const row = (p: string, x: string) => `| casξ · ${p} | 进行 | IN PROGRESS | 2026-11-03 | — | ${p} | [${p} ${x} 状态](projects/${p}-${x}.md)；[${x} 阶段计划](../plans/${p}-${x}.md) |`;
-    // kyto's row links no status page here: it has no seed.
+    // kyto's row links no status page here: it has only its row's plan.
     const overview = [
       '# 进度总览', '', '## 已启动项目', '',
       '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |', '| --- | --- | --- | --- | --- | --- | --- |',
@@ -515,8 +519,16 @@ describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)',
       'progress/projects/kalyx-0.3.md', 'plans/kalyx-0.3.md',
       // kosmo's plan is not among the files
       'progress/projects/kosmo-0.2.md',
+      'plans/kyto-0.1.md',
       'progress/projects/krepi-0.1.md', 'progress/projects/krepi-0.1-f00.md', 'progress/projects/krepi-0.1-v00.md',
       'plans/krepi-0.1.md', 'plans/krepi-0.1-f00.md', 'plans/krepi-0.1-v00.md',
+    ]);
+    // A row's stage other than the overview's (a project's next stage instantiated, the checked-in table still on
+    // the earlier one): the plan of the row's stage too, with its milestone pages, not its status pages.
+    expect(seedFiles(['kalyx:0.2:影子'], overview, METADATA, files)).toEqual(['progress/README.md', 'progress/projects/kalyx-0.3.md', 'plans/kalyx-0.3.md', 'plans/kalyx-0.2.md']);
+    const next = overview.replace(row('krepi', '0.1'), row('krepi', '0.2'));
+    expect(seedFiles(['krepi:0.1:影子'], next, METADATA, [...files, 'plans/krepi-0.2.md', 'progress/projects/krepi-0.2.md'])).toEqual([
+      'progress/README.md', 'progress/projects/krepi-0.2.md', 'plans/krepi-0.2.md', 'plans/krepi-0.1.md', 'plans/krepi-0.1-f00.md', 'plans/krepi-0.1-v00.md',
     ]);
   });
 

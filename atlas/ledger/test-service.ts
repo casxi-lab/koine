@@ -26,9 +26,10 @@
 // the counterexamples of the reconciler), from the temporary koine's first commit (`reconcile.since`)
 // every 10 seconds: a test merges records into origin.git's main. The first commit then also holds
 // this checkout's progress/README.md and, of each --state project, its current stage's status page and
-// stage plan (the overview's link), with the milestone pages of a split stage (seedFiles), which the
-// import of each project at that commit and the plan view read: a record of any of them is
-// reconciled, and a reference to another project's number has that project's floor (0.3's DD-374).
+// stage plan (the overview's link) and the plan of its row's stage, with the milestone pages of a split
+// stage (seedFiles), which the import of each project at that commit and the plan view read: a record
+// of any of them is reconciled, and a reference to another project's number has that project's floor
+// (0.3's DD-374). With no --state, a table that does not read or has no row is a usage error.
 // --pulls <file> gives it pull requests
 // closed without a merge: the service answers GitHub's REST paths the reconciler asks
 // (ledger/reconcile/github.ts) on the loopback from that JSON file, read again at each request:
@@ -127,24 +128,45 @@ export function defaultStates(tracking: string, metadata: string): string[] {
  * The files of this checkout that the temporary koine's first commit holds with --reconcile, besides metadata.md and
  * tracking.md: `overview` (progress/README.md) and, of each project of `states`, the current stage's status page and
  * stage plan the overview links (plans/<p>-<x.y>.md beside progress/projects/<p>-<x.y>.md), with the milestone pages
- * of both (`<p>-<x.y>-<m>.md`, ADR-0066), those of `files` (this checkout's paths); a project the overview links no
- * status page for has none (koine/0.3/A04/T03 D5).
+ * of both (`<p>-<x.y>-<m>.md`, ADR-0066), and the stage plan of the row's own stage with its milestone pages, as the
+ * agent's plan view reads the stages of the overview and of the effectivity table (agent/koine-main.ts, ledger/plan.ts
+ * `readPlan` with `extra`); those of `files` (this checkout's paths). A project the overview links no status page for
+ * has only its row's plan (koine/0.3/A04/T03 D5, review 1).
  */
 export function seedFiles(states: readonly string[], overview: string, metadata: string, files: readonly string[]): string[] {
   const read = withSpec(tableSpecOf(metadata, '0'.repeat(40)), () => parseProgressReadme(overview, { repo: 'casxi-build', path: 'progress/README.md', sha: '0'.repeat(40) }));
   const have = new Set(files);
+  const stage = (dir: string, stem: string) => {
+    const milestone = new RegExp(`^${dir}/${stem.replace(/\./g, '\\.')}-[a-z][0-9]{2}\\.md$`);
+    return [`${dir}/${stem}.md`, ...files.filter(f => milestone.test(f)).sort()].filter(f => have.has(f));
+  };
   const out = ['progress/README.md'];
   for (const state of states) {
-    const project = STATE.exec(state)?.[1];
+    const row = STATE.exec(state);
+    if (!row) continue;
+    const [, project, own] = row;
     const page = read.projects.find(p => p.project === project)?.statusPage;
     const m = page === undefined ? null : /^progress\/projects\/([a-z][a-z0-9-]*-[0-9]+\.[0-9]+)\.md$/.exec(page);
-    if (!m || m[1].slice(0, m[1].lastIndexOf('-')) !== project) continue;
-    for (const dir of ['progress/projects', 'plans']) {
-      const milestone = new RegExp(`^${dir}/${m[1].replace(/\./g, '\\.')}-[a-z][0-9]{2}\\.md$`);
-      out.push(...[`${dir}/${m[1]}.md`, ...files.filter(f => milestone.test(f)).sort()].filter(f => have.has(f)));
-    }
+    if (m && m[1].slice(0, m[1].lastIndexOf('-')) === project) for (const dir of ['progress/projects', 'plans']) out.push(...stage(dir, m[1]));
+    out.push(...stage('plans', `${project}-${own}`));
   }
   return [...new Set(out)];
+}
+
+/**
+ * The --state values: those given, else `defaultStates`. A table that does not read, or has no row, throws the
+ * usage error's message: the service would start with no project (koine/0.3/A04/T03 D5, review 1).
+ */
+export function statesOf(given: readonly string[] | undefined, tracking: string, metadata: string): string[] {
+  if (given !== undefined) return [...given];
+  let states: string[];
+  try {
+    states = defaultStates(tracking, metadata);
+  } catch (e) {
+    throw new Error(`the effectivity table of docs/governance/tracking.md does not read (${(e as Error).message}); give --state`);
+  }
+  if (states.length === 0) throw new Error('the effectivity table of docs/governance/tracking.md has no row; give --state');
+  return states;
 }
 
 /** tracking.md with `rows` as the effectivity table's rows (T55), in place of the rows it has. */
@@ -177,7 +199,12 @@ async function main(): Promise<void> {
   if (Buffer.byteLength(path.join(dir, 'sock', 's')) > 100) usage(`${dir} is too long for a socket path`);
   const metadata = readFileSync(path.join(ROOT, 'docs', 'governance', 'metadata.md'), 'utf8');
   const tracking = readFileSync(path.join(ROOT, 'docs', 'governance', 'tracking.md'), 'utf8');
-  const states = values.state ?? defaultStates(tracking, metadata);
+  let states: string[];
+  try {
+    states = statesOf(values.state, tracking, metadata);
+  } catch (e) {
+    usage((e as Error).message);
+  }
   for (const s of states) if (!STATE.test(s)) usage(`--state ${s} is not <project>:<stage>:影子|台账|已回退`);
   const every = Number(values.every ?? 2);
   if (!Number.isInteger(every) || every < 1 || every > 30) usage('--every is 1 to 30 seconds');
