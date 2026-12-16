@@ -34,7 +34,7 @@
 | kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-16-f03-t01-close.md) |
 | kosmo/0.2/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](../../progress/projects/kosmo-0.1.md#发现登记) |
-| kosmo/0.2/F04/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1、D2（6/6）（kosmo#94→`kosmo@52eab8b5`，1/≤4 PR；[UD-123](#已处置) 批 1 落实待关）；下批 D4，批 3 补 D3/D5–D6（IF-20 登记告 `krepi`）；[开工](../../progress/history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f04-t00-batch1.md) |
+| kosmo/0.2/F04/T00 | IN PROGRESS | NOT RUN | 批 1–2 勾 D1、D2（6/6）、D4（kosmo#94→`kosmo@52eab8b5`、kosmo#97→`kosmo@0e885f63`，2/≤4 PR；[UD-123](#已处置) 批 1 落实待关）；下批 D3/D5–D6（IF-20 登记告 `krepi`）；[开工](../../progress/history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-16-f04-t00-batch2.md) |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](../../progress/projects/kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../../progress/history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
