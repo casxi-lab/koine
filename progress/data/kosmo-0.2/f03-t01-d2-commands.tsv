@@ -1,0 +1,17 @@
+cmd_id	command_const	command_name	table	trigger	mods	repeats	scope_context	target_test	source
+CMD-01	MOVE_LEFT	kosmo.MoveLeft	MINIMAL_KEY_MAP	Named(LEFT)	NONE	yes	default editing/minimal map	key_map::left_moves_left_on_press_and_repeat	kosmo@1651de9a:framework/ui/src/command.rs:53
+CMD-02	MOVE_RIGHT	kosmo.MoveRight	MINIMAL_KEY_MAP	Named(RIGHT)	NONE	yes	default editing/minimal map	key_map::right_moves_right_on_press_and_repeat	kosmo@1651de9a:framework/ui/src/command.rs:55
+CMD-03	DELETE_BACKWARD	kosmo.DeleteBackward	MINIMAL_KEY_MAP	Named(DELETE)	NONE	yes	default editing/minimal map	key_map::delete_deletes_backwards_on_press_and_repeat	kosmo@1651de9a:framework/ui/src/command.rs:57
+CMD-04	EVALUATE_SELECTION	kosmo.EvaluateSelection	MINIMAL_KEY_MAP	Named(EXECUTE)	NONE	no	default editing/minimal map	key_map::execute_evaluates_the_selection_on_press_only	kosmo@1651de9a:framework/ui/src/command.rs:59
+CMD-05	CANCEL_JOB	kosmo.CancelJob	MINIMAL_KEY_MAP	Named(CANCEL)	NONE	no	default when no overlay active	key_map::cancel_cancels_the_job_on_press_only	kosmo@1651de9a:framework/ui/src/command.rs:61
+CMD-06	INSERT_TEXT	kosmo.InsertText	MINIMAL_KEY_MAP	AnyChar	NONE	yes	default editing/minimal map	key_map::a_character_inserts_itself_whatever_its_shift_and_not_on_release	kosmo@1651de9a:framework/ui/src/command.rs:63
+CMD-07	UNDO	kosmo.Undo	MINIMAL_KEY_MAP	Char('z')	CTRL	no	default editing/minimal map	key_map::ctrl_z_triggers_undo_and_ctrl_y_or_ctrl_shift_z_triggers_redo_on_press_only	kosmo@1651de9a:framework/ui/src/command.rs:65
+CMD-08	REDO	kosmo.Redo	MINIMAL_KEY_MAP	Char('y');Char('Z')	CTRL;CTRL|SHIFT	no	default editing/minimal map	key_map::ctrl_z_triggers_undo_and_ctrl_y_or_ctrl_shift_z_triggers_redo_on_press_only	kosmo@1651de9a:framework/ui/src/command.rs:67
+CMD-09	SWITCH_OPERATION	calc.SwitchOperation	kosmo_calc::BINDINGS	Char('d')	CTRL	no	calculator app binding table	desktop/calc/tests/focus_nav.rs::calc_command_reachable_and_combined_table_conflict_free	kosmo@1651de9a:desktop/calc/src/lib.rs:139
+CMD-10	FOCUS_NEXT	kosmo.FocusNext	FOCUS_NAV_BINDINGS	Char(']')	CTRL	yes	focus scope forward Tab traversal	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-11	FOCUS_PREV	kosmo.FocusPrev	FOCUS_NAV_BINDINGS	Char('[')	CTRL	yes	focus scope backward Tab traversal	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-12	FOCUS_UP	kosmo.FocusUp	FOCUS_NAV_BINDINGS	Named(UP)	ALT	yes	spatial navigation upward	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-13	FOCUS_DOWN	kosmo.FocusDown	FOCUS_NAV_BINDINGS	Named(DOWN)	ALT	yes	spatial navigation downward	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-14	FOCUS_LEFT	kosmo.FocusLeft	FOCUS_NAV_BINDINGS	Named(LEFT)	ALT	yes	spatial navigation leftward	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-15	FOCUS_RIGHT	kosmo.FocusRight	FOCUS_NAV_BINDINGS	Named(RIGHT)	ALT	yes	spatial navigation rightward	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
+CMD-16	DISMISS_OVERLAY	kosmo.DismissOverlay	OVERLAY_BINDINGS	Named(CANCEL)	NONE	no	active Popup/Dialog/Overlay scope	framework/ui/tests/focus_nav.rs::all_framework_commands_are_reachable_by_key	koine@b50da9b3:plans/kosmo-0.2.md:342
