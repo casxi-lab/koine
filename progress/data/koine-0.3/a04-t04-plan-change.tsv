@@ -1,5 +1,5 @@
 location	category	before	after	basis
-docs/decisions/0101-koine-check-parallel-jobs.md:17	变更	-	新 ADR-0101：作业 `check` 拆成 `extractor`、vitest 4 片、`deploy` 与汇总作业 `check`；必过检查名、规则集与合并队列不变；检出深度不变；4 片、不设 `--maxWorkers`、用时表按单独作业重测；PostgreSQL 的 service 容器所在；各作业的时限；新复核线；代价（含被取消的运行）与不采纳的方案；只改 `progress/`、`plans/` 时不跑 vitest 与 `deploy`，判定作业 `changes` 与 `vitest-checkout`（决策 13）；修订 ADR-0086 决策 4（含“不按改动的路径跳过任何一步”）并改变其决策 10、11、13 中“作业 `check`”的读法与复核条件第 1 条的线，部分取代 ADR-0088 决策 1–3，重读 ADR-0098 决策 6 中的“作业 `check`”；concludes OD-D567、OD-D569、OD-D572	OD-D567;OD-D569;OD-D572;设计定各处见“设计定的几处”
+docs/decisions/0101-koine-check-parallel-jobs.md:17	变更	-	新 ADR-0101：作业 `check` 拆成 `extractor`、vitest 4 片、`deploy` 与汇总作业 `check`；必过检查名、规则集与合并队列不变；检出深度不变；4 片、不设 `--maxWorkers`、用时表按单独作业重测；PostgreSQL 的 service 容器所在；各作业的时限；新复核线；代价（含被取消的运行）与不采纳的方案；只改 `progress/`、`plans/` 时不跑 vitest 与 `deploy`，判定作业 `changes` 与 `vitest-checkout`，经子进程读检出的 test-service 3 例改读夹具（决策 13）；修订 ADR-0086 决策 4（含“不按改动的路径跳过任何一步”）并改变其决策 10、11、13 中“作业 `check`”的读法与复核条件第 1 条的线，部分取代 ADR-0088 决策 1–3，重读 ADR-0098 决策 6 中的“作业 `check`”；concludes OD-D567、OD-D569、OD-D572、OD-D573	OD-D567;OD-D569;OD-D572;OD-D573;设计定各处见“设计定的几处”
 docs/decisions/0086-koine-single-gate.md:22	变更	页首“后续变更”止于 ADR-0088 一条	加 ADR-0101 的注记：修订决策 4（含“不按改动的路径跳过任何一步”：只改 `progress/`、`plans/` 时 vitest 与 `deploy` 不跑，OD-D572）；决策 10、11、13 中“作业 `check`”的读法与复核条件第 1 条的线随之改，正文不改	ADR-0101 的 relations（revises、reinterprets 要注记）
 docs/decisions/0088-koine-single-gate-review.md:4	变更	status: accepted	status: partially-superseded	ADR-0101 的 relations;文档元数据 ADR 键表的 status 一行（部分取代它的 PR 改 status）
 docs/decisions/0088-koine-single-gate-review.md:18	变更	后续变更：暂无	ADR-0101 的注记：部分取代决策 1–3，960 s 的复核线自 `koine/0.3/A04/T04` 合并起由 ADR-0101 决策 7 取代	ADR-0101 的 relations（partially-supersedes 要注记）
@@ -18,7 +18,7 @@ plans/koine-0.3.md:240	依赖	导言止于第七、八行的出处	加“第九�
 plans/koine-0.3.md:252	变更	-	前提表第九行：`koine/0.3/A04/T04` 的 D1–D7 等 `koine/0.3/A05/T05#D3`（勾 D3 的一批合并之前不写开工记录；两者同改 `.github/workflows/check.yml`）；那一批因作业用时停下时，问负责人的选项含撤去本前提、`koine/0.3/A04/T04` 先合并	OD-D567;OD-D572（D7）;ADR-0101 决策 5;设计定（前提而非验收依赖，先例 OD-D343）
 plans/koine-0.3.md:343	计数与摘要	A04 导言止于 `koine/0.3/A04/T03` 一句	加两句：`koine/0.3/A04/T04`（OD-D567，同 `koine/0.3/A04/T02` 不归预留行）与 `koine/0.3/A04/T05`（OD-D568，新做法、预留行条目已满）新建在本节，名称与锚点照旧	OD-D567、OD-D568;设计定（放在 A04）
 plans/koine-0.3.md:345	计数与摘要	`koine/0.3/A04/T01`–`koine/0.3/A04/T03` COMPLETE；承接止于 DD-369–DD-374	至 `koine/0.3/A04/T05`；加 DD-380（`koine/0.3/A04/T05`）	规则推出
-plans/koine-0.3.md:353	变更	-	新增 `koine/0.3/A04/T04`：照 ADR-0101 拆作业；D1–D7，D4 的停止线为两次中较长的汇总墙钟 432 s，D7 为只改记录的运行（决策 13，两个探测 PR）；S，1 个 `atlas/` 的 PR（探测 PR 不计入）；验收依赖“—”	OD-D567;OD-D570;OD-D572;判据设计定
+plans/koine-0.3.md:353	变更	-	新增 `koine/0.3/A04/T04`：照 ADR-0101 拆作业；D1–D7，D4 的停止线为两次中较长的汇总墙钟 432 s，D7 为只改记录的运行（决策 13：test-service 的 3 例改读夹具，读检出的追踪重做一次，两个探测 PR 在本 PR 合并之后开）；S，1 个 `atlas/` 的 PR（test-service 的改动在内，探测 PR 不计入）；验收依赖“—”	OD-D567;OD-D570;OD-D572;OD-D573;判据设计定
 plans/koine-0.3.md:354	变更	-	新增 `koine/0.3/A04/T05`：(a) 按阶段分片 (b) 每片 1,500,000 B、首载 0（页面载入与桌面的空闲预热都不取文本片） (c) ⌘K 时按需取片；D1–D6；M，≤2 个 `atlas/` 的 PR；验收依赖“—”；承接 DD-380	OD-D568;OD-D571;分片的键、上限与判据设计定
 plans/koine-0.3.md:432	排序	-	排序第 21 条：`koine/0.3/A04/T04` 在 `koine/0.3/C01/T02` 之后、`koine/0.3/C01/T03` 之前，不挤占活动位；前 N 个活动位中先让出的一个给它，前提未满足时在活动位上等	OD-D567;位次设计定
 plans/koine-0.3.md:433	排序	-	排序第 22 条：`koine/0.3/A04/T05` 紧接其后，不是 `koine/0.3/C01/T00` 批 2 的前提	OD-D568;位次设计定
@@ -43,7 +43,8 @@ progress/projects/koine-0.3.md:378	变更	-	已决定加 OD-D569（批准本变�
 progress/projects/koine-0.3.md:379	变更	-	已决定加 OD-D570（`koine/0.3/A04/T04` D4 的停止线 432 s；由本记录 resolves）	OD-D570;“登不登号”一条
 progress/projects/koine-0.3.md:380	变更	-	已决定加 OD-D571（`koine/0.3/A04/T05` 的首载为搜索时才加载；由本记录 resolves）	OD-D571;“登不登号”一条
 progress/projects/koine-0.3.md:381	变更	-	已决定加 OD-D572（只改 `progress/`、`plans/` 时 vitest 不跑；回答文件与 SHA-256，所取代的原始回答；由 ADR-0101 的 concludes 结论）	OD-D572;“登不登号”一条
-progress/projects/koine-0.3.md:471	变更	-	发现登记加 DD-380（中）：公共搜索索引将超预算，承接 `koine/0.3/A04/T05`	OD-D568;设计定（登号，先例 0.2 的 DD-117）
+progress/projects/koine-0.3.md:382	变更	-	已决定加 OD-D573（`atlas/tests/ledger/test-service.test.ts` 经子进程读检出的 3 例由 `koine/0.3/A04/T04` 的同一个 PR 改读夹具；回答文件与 SHA-256；由 ADR-0101 的 concludes 结论）	OD-D573;“登不登号”一条
+progress/projects/koine-0.3.md:472	变更	-	发现登记加 DD-380（中）：公共搜索索引将超预算，承接 `koine/0.3/A04/T05`	OD-D568;设计定（登号，先例 0.2 的 DD-117）
 progress/projects/koine-0.3.md:79	排序	活动位 6 个：C01/T00、A05/T05、A04/T03、A05/T04、C01/T01、C01/T02	不改：两个新任务在第 37、38 位，在前 6 个可执行条目之后，没有活动位落出	规则推出（TS-17）
 progress/data/koine-0.3/README.md:53	索引	-	加附表一行	规则推出
 -	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的几行编号不变	规则推出
