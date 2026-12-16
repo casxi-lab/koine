@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | PLANNED | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务 |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 IN PROGRESS；T02–T04 BLOCKED |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01、T02 BLOCKED |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00 COMPLETE；T01 IN PROGRESS；T02–T04 BLOCKED |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00 COMPLETE；T01 IN PROGRESS；T02 BLOCKED |
 
 ## 任务
 
@@ -21,13 +21,13 @@
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；kyto #17（main `855423c`）、ktema #4（main `26b29a1`），实机运行 6 次的收据在 ktema；PR 用 2/3；[开工](../../progress/history/kyto/2026-11-21-h00-t03-start.md)、[批 1](../../progress/history/kyto/2026-11-21-h00-t03-batch1.md)、[批 2](../../progress/history/kyto/2026-11-21-h00-t03-batch2.md)、[关闭](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
 | kyto/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
-| kyto/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选（[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md) 选定 DXQ667003-V0，授权 2 块）；PR 用 4/5，余 1 留 D6；[开工](../../progress/history/kyto/2026-11-14-e00-t00-start.md)、[批 4](../../progress/history/kyto/2026-12-12-e00-t00-stop.md)、[批 5 决策](../../progress/history/kyto/2026-12-15-e00-t00-decision.md) |
+| kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md)，kyto#18（`be6f3e2`）；PR 5/5；[开工](../../progress/history/kyto/2026-11-14-e00-t00-start.md)、[批 5](../../progress/history/kyto/2026-12-15-e00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | IN PROGRESS | NOT RUN | D1–D5 勾选（[ADR-0100](../../docs/decisions/0100-kyto-landscape-keyboard-decision.md) 选定 Snaptron 金属穹顶+定制面膜+RP2040，授权零件样件）；PR 用 2/3，余 1 留 D6；[开工](../../progress/history/kyto/2026-11-14-e00-t01-start.md)、[批 2](../../progress/history/kyto/2026-12-10-e00-t01-stop.md)、[批 3 决策](../../progress/history/kyto/2026-12-15-e00-t01-decision.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../../progress/history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../../progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
 | kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../../progress/history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../../progress/history/kyto/2026-12-13-e00-t03-stop.md) |
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25；[开工](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[批 1](../../progress/history/kyto/2026-11-18-e00-t04-stop.md)、[批 2](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../../progress/history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../../progress/history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../../progress/history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../../progress/history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | BLOCKED | NOT RUN | D1–D4 勾选（[ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md) 0.1 暂不单选）；PR 用 5/6；TS-18 顺让活动位待 E00/T00 或 T01 关闭后做 D5；[批 6](../../progress/history/kyto/2026-12-14-m00-t01-batch6.md)、[批 7 决策](../../progress/history/kyto/2026-12-15-m00-t01-decision.md)、[批 8 停止](../../progress/history/kyto/2026-12-15-m00-t01-stop.md) |
+| kyto/0.1/M00/T01 | IN PROGRESS | NOT RUN | D1–D4 勾选（[ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md) 0.1 暂不单选）；PR 5/6；E00/T00 关闭解除顺让、回活动位待 D5；[批 6](../../progress/history/kyto/2026-12-14-m00-t01-batch6.md)、[批 7 决策](../../progress/history/kyto/2026-12-15-m00-t01-decision.md)、[批 8 停止](../../progress/history/kyto/2026-12-15-m00-t01-stop.md) |
 | kyto/0.1/M00/T02 | BLOCKED | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-clamshell.md) koine#1246；PR 用 1/3；TS-18 顺让活动位待 E00/T00、T01 关闭后记 D3 纸模；[开工](../../progress/history/kyto/2026-12-13-m00-t02-start.md)、[批 1](../../progress/history/kyto/2026-12-13-m00-t02-batch1.md)、[批 2 停止](../../progress/history/kyto/2026-12-15-m00-t02-stop.md) |
 
 ## 待负责人决定
