@@ -28,7 +28,7 @@
 | kosmo/0.2/F00/T01 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t01-close.md) |
 | kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](kosmo-0.1.md#已处置) 转 `RESOLVED` |
 | kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](kosmo-0.1.md#已处置) RESOLVED；[开工](../history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f00-t03-close.md) |
-| kosmo/0.2/F01/T00 | IN PROGRESS | NOT RUN | 已开工（D1 17 项/68 消息、D3 9+7 例、D4 19 行/12 需求，预计 2 批，0/≤3 PR）；见 [开工](../history/kosmo/2026-12-15-f01-t00-start.md) |
+| kosmo/0.2/F01/T00 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D1 17/17、D3 9/9，kosmo#87 → `kosmo@2ba8b3bd`，1/≤3 PR）；D4–D6 留批 2；[UD-121](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md) |
 | kosmo/0.2/F01/T01 | IN PROGRESS | NOT RUN | 批 1 勾 D2（8/8），D1 9/10 待 `q-17` 确认 C21 边界后补勾（kosmo#88→`kosmo@7dd06fb7`，1/≤3 PR）；[OD-U119](#已决定)；[UD-119](#发现登记)、[UD-120](#发现登记) OPEN；[开工](../history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../history/kosmo/2026-12-15-f01-t01-batch1.md) |
 | kosmo/0.2/F01/T02 | IN PROGRESS | NOT RUN | 已开工（D2 冻结 12 项、D3 冻结 8 例、D6 冻结 20 处过时句；OD-U119 定 Background 归外壳；2 批：批 1 D1–D3、批 2 D4–D6；预算 M，≤2 PR，用 0）；[开工](../history/kosmo/2026-12-15-f01-t02-start.md) |
 | kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../history/kosmo/2026-12-11-f01-t03-close.md) |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F01/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F01/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
 2. `kosmo/0.2/F01/T01`（活动，已开工）：批 2，D1、D3–D5；剩余预算 M，≤3 PR，用 1。
 3. `kosmo/0.2/F01/T02`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤2 PR，用 0。
 
@@ -92,6 +92,7 @@
 | UD-118 | 2026-12-11 | OPEN | `kosmo/0.2/F03/T00` 开工记录（[开工](../history/kosmo/2026-12-11-f03-t00-start.md)） | （中）`C01` 其余基础控件中 `Checkbox`（复选框）、`Switch`（开关）、`RadioGroup`（单选组）、`SplitView`（分隔视图）、`KeyHintBar`（键位提示条）以及 `ToggleButton` 子变体与 `List` 虚拟化/多选在 0.2 全部任务中均无用户可见调用者（见 [f03-t00-d1-controls.tsv](../data/kosmo-0.2/f03-t00-d1-controls.tsv)）；按分配规则第 4 条与计划页组织原则不在 0.2 建造 | 经计划变更移至目标全集 0.4/0.5 有首个用户可见调用者的版本（设置页 0.5 `H08`、变量绑定 0.5 `C04`、多区域分屏 0.4/0.5 `W12`/`H02`、产品键盘键位提示 0.4/0.5 `K08`、文件与长列表 0.5 `H13`/`C05`） | — |
 | UD-119 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:72` 与 `koine@074f3ac8:plans/kosmo-0.2.md:343`（`F03/T02` D4）仅要求 `F03/T02` 替换 `Popup` 与 `Dialog`，且 L8 协议无非特权应用 `Overlay` 对象，使 `UNSUP-06`（`SurfaceRole::Overlay`）在现行 `F03/T02` 判据中无承接；负责人于 `OD-U119` A1 定保留 `UNSUP-06` 在 `F08/T00` D5 归零清单内 | `kosmo/0.2/F03/T02` 开工前计划变更扩充 `F03/T02` D4，允许具外壳角色的会话经 `0x0101 ShellSurface` v2 接通 `DisplayBackend` 的 `Overlay`，以换掉 `F01/T01` 的 `UNSUP-06` | — |
 | UD-120 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:74` 写明 `F06/T01` 落实 `CapsChanged`，但 `koine@074f3ac8:plans/kosmo-0.2.md:270` 标明 `F06/T01` 已收满 3 项跨里程碑移交且 `koine@074f3ac8:plans/kosmo-0.2.md:395` 未列 `F01/T01` 依赖或换掉不支持；负责人于 `OD-U119` A2 定保留 `UNSUP-07` 不支持测试待计划变更承接归零 | `kosmo/0.2/F06/T01` 开工前计划变更明确 `F06/T01` D1 换掉 `F01/T01` `UNSUP-07`（`F01/T01` 已为 `F06/T01` 传递前置，不新增 `F01/T01` 移交边） | — |
+| UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 
 ### 已处置
 
