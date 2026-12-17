@@ -6,7 +6,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00 COMPLETE；T02 IN PROGRESS |
+| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T02 COMPLETE |
 | kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00 IN PROGRESS |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.3/F00/T00 | COMPLETE | PASS | D1–D4 全部勾选；kalyx#114 并入 kalyx@c95c3af；预算 S，1 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f00-t00-close.md) |
 | kalyx/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F00/T02 | IN PROGRESS | NOT RUN | 批 1（D1–D4）[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md) 已定；预算 M，≤2 PR，用 1；待批 2（D5）kalyx 文档 PR；[批 1 记录](../../progress/history/kalyx/2026-12-17-f00-t02-batch1.md) |
+| kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 全部勾选；[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md)（koine#1343）与 kalyx#117 并入 kalyx@928fa14e；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f00-t02-close.md) |
 | kalyx/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
