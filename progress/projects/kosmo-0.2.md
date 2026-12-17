@@ -36,7 +36,7 @@
 | kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../history/kosmo/2026-12-11-f02-t00-close.md) |
 | kosmo/0.2/F03/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D1 4/4、89 金样、kosmo#82/kosmo#85/kosmo#86，3/≤4 PR）；[UD-118](#发现登记) OPEN；[开工](../history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f03-t00-batch1.md)、[批 2](../history/kosmo/2026-12-11-f03-t00-batch2.md)、[关闭](../history/kosmo/2026-12-11-f03-t00-close.md) |
 | kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../history/kosmo/2026-12-16-f03-t01-close.md) |
-| kosmo/0.2/F03/T02 | IN PROGRESS | NOT RUN | 批 1 合入（kosmo#101→`kosmo@20c28e85`，1/≤3 PR，不勾判据，纯 `display/wm/`）；下批 D1–D3（级 2）；[UD-119](#已处置) ABSORBED；[OD-U122](#已决定)；[计划变更](../history/kosmo/2026-12-16-f03-t02-plan-change.md)、[开工](../history/kosmo/2026-12-16-f03-t02-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t02-batch1.md) |
+| kosmo/0.2/F03/T02 | IN PROGRESS | NOT RUN | D1–D3（kosmo#103→`b7628bcf`，2/≤3 PR）；[UD-128](#发现登记) OPEN、[UD-119](#已处置) ABSORBED；[变](../history/kosmo/2026-12-16-f03-t02-plan-change.md)、[开](../history/kosmo/2026-12-16-f03-t02-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t02-batch1.md)、[批 2](../history/kosmo/2026-12-16-f03-t02-batch2.md) |
 | kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](kosmo-0.1.md#发现登记) |
 | kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../history/kosmo/2026-12-16-f04-t00-close.md) |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F03/T02`（活动，已开工）：批 2，D1、D2、D3；剩余预算 M，≤3 PR，用 1。
+1. `kosmo/0.2/F03/T02`（活动，已开工）：批 3，D4、D5；剩余预算 M，≤3 PR，用 2。
 2. `kosmo/0.2/F07/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
 
 ## 待负责人决定
@@ -96,6 +96,7 @@
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 | UD-125 | 2026-12-16 | OPEN | krepi 0.1 会话对 koine#1299 `IF-23` 0.2 再登记的核对意见（[答复记录](../history/kosmo/2026-12-16-if23-krepi-reply.md)） | （中）三项须在 `krepi 0.2` 实例化前对齐的协议/需求漂移：(1) `MAX_FRAME_V2 = 8_192 B` 超出需求 56 的 512 B（`koine@8cb9220f:plans/krepi-target-scope.md:555`、`kosmo@4902094c:docs/requirements/display-and-devices.md:437`）；(2) 事件环保留槽 `R` 未给出普通会话与外壳会话各自最大帧数，影响需求 59 记账（`kosmo@4902094c:docs/architecture.md:2705-2714`、`kosmo@4902094c:docs/features/display/proto.md:389-395`）；(3) `kosmo@4902094c:docs/architecture.md` 5 处（`:2536`、`:2572`、`:2599-2600`、`:2731-2734`、`:4313`，对方列 4 处另补规则 1）仍写 `MAX_FRAME`（512） | 不晚于 `krepi 0.2` 实例化之前更新 `docs/requirements/display-and-devices.md`、`docs/architecture.md` 与 `plans/krepi-target-scope.md` 需求表，交专项计划变更或 `kosmo/0.2/F08/T00` 前置承接 | — |
 | UD-127 | 2026-12-16 | OPEN | `kosmo/0.2/F07/T00` 批 1 批次记录（[批 1](../history/kosmo/2026-12-16-f07-t00-batch1.md)，run 49972517138） | （中）批 1 主干慢档 CI（`kosmo@9caa2975`，a1 / `20261207.207.1`，`718.31 s`）对开工基线 `43685ff0`（`0aa70e3b`，a2 / `20261213.212.1`，`668.38 s`）原始差 `+49.93 s` 超 `RD-11` 合计 `<=+43 s`（触发 `RD-12` 停止条件，分项 `xtask +7.88`、`layout +2.39`、`clippy +4.52`、`framework +8.41`、`framework_probe +7.91`、`其余 +1.14` 超份额）；主因系 `9caa2975` 含并行合入的 `kosmo#101` `20c28e85`（`+21.71 s`）且镜像/attempt 与基线不同，相对同镜像父提交 `20c28e85` 净增 `+28.22 s <= +43 s`（仅未改 `xtask +4.60`/`layout +1.69`/`其余 +0.95` 属运行器波动超额），`kosmo#102` PR 运行 `697.23 s`（`+28.85 s <= +43 s`） | `kosmo/0.2/F07/T00` 批 2 D6 统一核算原始与同镜像净增两套口径（对照先例 `UD-126` / `OD-U121`），若关闭批仍存慢档超份额残余，由负责人在关闭前决定读法或批准残余 | — |
+| UD-128 | 2026-12-16 | OPEN | `kosmo/0.2/F03/T02` 批 2 批次记录（[批 2](../history/kosmo/2026-12-16-f03-t02-batch2.md)，run 49986289359） | （中）批 2 主干慢档 CI（`kosmo@b7628bcf`，a1 / `20261213.212.1`，`748.19 s`）对开工基线 `43685ff0`（`0aa70e3b`，a2 / `20261213.212.1`，`668.38 s`）原始差 `+79.81 s` 超 `RD-12` 累计 `<=+43 s`；扣并行 `kosmo#102`（`+28.22 s`）后本任务两批自有累计约 `+51.59 s`（`+21.71+29.88`，父对照 `9caa2975` 跨镜像 `20261207.207.1`，累计 `xtask +11.68`/`layout +2.99`/`clippy +7.45`/`display +11.37`/`framework +9.34`/`desktop +3.13` 超份额）；同树 `kosmo#103` PR 运行 `681.43 s`（`+13.05<=+43 s`）与主干相差 `66.8 s` 属显著运行器/镜像波动，因 a1 vs a2 不符 `RD-12` 同 attempt 口径留 D5 终判 | `kosmo/0.2/F03/T02` 批 3 D5 统一核算原始与自有累计两套口径（对照先例 `UD-126` / `OD-U121`），若关闭批仍存慢档超份额残余，由负责人在关闭前决定读法或批准残余 | — |
 
 ### 已处置
 
