@@ -16,7 +16,7 @@
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；16 个任务；T00、T05–T07、T09、T12、T13、T15、T16 COMPLETE |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V02 | COMPLETE | PASS | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00–T03 COMPLETE |
-| krepi/0.1/V03 | IN PROGRESS | NOT RUN | 上下文校验的规格与精化；2 个任务；T00 COMPLETE |
+| krepi/0.1/V03 | IN PROGRESS | NOT RUN | 上下文校验的规格与精化；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | IN PROGRESS | NOT RUN | capability 的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V06 | PLANNED | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务 |
