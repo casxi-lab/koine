@@ -63,7 +63,7 @@
 | koine/0.3/C01/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1（5/5）；[开工](../../progress/history/koine/2026-12-09-c01-t00-start.md)、[批 1](../../progress/history/koine/2026-12-11-c01-t00-batch1.md)；计划变更 [D2](../../progress/history/koine/2026-12-13-c01-t00-d2-plan-change.md)、[存储与演练](../../progress/history/koine/2026-12-15-a05-t05-plan-change.md)；承接 [14 条](#发现登记)；批 2 等外部前提与新基上重跑切换演练（前提表）；预算 M，≤3 批，用 1 |
 | koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等台账代理重装（前提表，[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增 |
-| koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等 `koine/0.3/A05/T04`（[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
+| koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等台账代理重装（前提表，[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
 | koine/0.3/C01/T04 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增 |
 
 ## 活动位数
