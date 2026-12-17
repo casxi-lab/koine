@@ -76,7 +76,7 @@ export interface TextState {
   total: number;
   /** Shards that could not be read: their entities are found by id and title only. */
   failed: number;
-  /** The manifest could not be read: every entity is found by id and title only. */
+  /** The manifest could not be read, or the worker failed after the light index: every entity is found by id and title only. */
   textMissing: boolean;
   /** Every shard has arrived or failed (or the manifest is missing), and the index is final. */
   done: boolean;
@@ -592,7 +592,8 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
     let seq = 0;
     const waiting = new Map<number, (hits: SearchHit[]) => void>();
     let store: ReturnType<typeof textStore> | undefined;
-    // The worker failed after the light index: the text that has not arrived will not.
+    // The worker reported an error after the light index (it lives on with the text it merged): the
+    // text that has not arrived will not.
     const lost = () => {
       if (store && !store.get().done) {
         const s = store.get();
@@ -609,7 +610,9 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
       worker.terminate();
       for (const done of waiting.values()) done([]);
       waiting.clear();
-      lost();
+      // The ended worker took the text it had merged with it: from now on every entity is found by
+      // id and title only, whatever had arrived (DD-394).
+      if (store) store.set({ done: true, loaded: 0, failed: store.get().total, textMissing: true });
       reject(new Error(e.message || 'search worker failed'));
     };
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
@@ -636,8 +639,8 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
           search(query, limit = 60, opts = {}) {
             if (!query.trim()) return Promise.resolve([]);
             if (failed) {
-              // The ended worker would never answer. The text is not fetched again (`lost` reported
-              // it); an index that cannot be built (aborted) answers with the entities named only.
+              // The ended worker would never answer. The text is not fetched again (`onerror` reported
+              // it missing); an index that cannot be built (aborted) answers with the entities named only.
               fallback ??= mainThreadIndex(atlas, url, started, signal);
               return fallback.then(ix => ix.search(query, limit, opts), () => rankHits(atlas, query, [], opts));
             }
