@@ -1316,8 +1316,11 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
   - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's
     new keys, `task` of a plan change, `baseline` and `denominators` outside a start record,
     `criteria_checked` of a start record) and the record is before the effective day (decision
-    26), except `budget_used` of a closed task (`b`, not backfilled); else `b` (decision 1: a key
-    missing from a block is none);
+    26), except `budget_used` of a closed task (`b`, not backfilled), and `task` of a plan change
+    before the effective day whose block writes `tasks` (`b`: the backfill, `koine/0.3/C00/T00`–`T04`,
+    wrote `task` on each of them that is a task's, so one left without is the stage-level, cross-task
+    kind, which has no task, decision 5; the extractor reads none for it, DD-347); else `b`
+    (decision 1: a key missing from a block is none);
   - `absorbs` is `a` before the effective day, else `b`; a proposal's every difference is `c` (the
     line decides, only the head changes); a table's place is `a` when the field is not written or
     lacks items, `b` when the old reading lacks what it holds, `c` when each lacks something.

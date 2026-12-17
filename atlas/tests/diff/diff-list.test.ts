@@ -147,9 +147,39 @@ describe('records (no 82; 0.2\'s DD-166, no 89–93; no 96–99)', () => {
 
   it('keys the block writes as the text reads them give no row; a key new for the kind is a; the text\'s other tasks only', () => {
     const path = `${H}/koine/2026-11-30-a01-t00-plan-change.md`;
-    const rows = rowsOf(path, '---\nkind: plan-change\ndate: 2026-11-30\ntasks: [koine/0.2/A01/T00]\n---\n\n# 计划变更记录：koine/0.2/A01/T00 的 D2\n\n- 基线：koine@`0a7c2ef`。\n');
+    // (a block without tasks: one that writes tasks and no task before the effective day is DD-347's, below)
+    const rows = rowsOf(path, '---\nkind: plan-change\ndate: 2026-11-30\n---\n\n# 计划变更记录：koine/0.2/A01/T00 的 D2\n\n- 基线：koine@`0a7c2ef`。\n');
     expect(rows.map(r => [r.field, r.class])).toEqual([['task', 'a'], ['baseline', 'a']]);
     expect(rows.find(r => r.field === 'task')!.note).toContain('decision 26');
+  });
+
+  it('DD-347: a plan change before the effective day that writes tasks and no task has no task; the text\'s is b, not a', () => {
+    // krepi's findings register cleanup (C00/T04's no 281): its H1 names the two tasks it adds, its block 3 of the tasks
+    const path = `${H}/krepi/2026-12-02-findings-cleanup-plan-change.md`;
+    const text = '---\nkind: plan-change\ndate: 2026-12-02\ntasks: [krepi/0.1/V00/T17, krepi/0.1/V00/T18, krepi/0.1/F02/T03]\n---\n\n# krepi 0.1 计划变更（2026-12-02）：发现登记清理，新增 krepi/0.1/V00/T17 与 krepi/0.1/V00/T18\n';
+    const r = both(path, text);
+    // the text alone reads the first task its H1 names; with the block, none (the cross-task kind; ADR-0081 decision 5)
+    expect([r.fromText.task, r.withBlock.task, r.withBlock.tasks]).toEqual(['krepi/0.1/V00/T17', undefined, ['krepi/0.1/V00/T17', 'krepi/0.1/V00/T18', 'krepi/0.1/F02/T03']]);
+    const rows = rowsOf(path, text);
+    expect(pick(rows, 'task')).toEqual([[['krepi/0.1/V00/T17'], undefined, 'b']]);
+    expect(rows.find(x => x.field === 'task')!.note).toContain('DD-347');
+    // krepi's F01 change (no 11): the milestone its H1 names, not an item of tasks
+    const f01 = both(`${H}/krepi/2026-11-04-f01-architecture-rules.md`, '---\nkind: plan-change\ndate: 2026-11-04\ntasks: [krepi/0.1/F01/T00, krepi/0.1/F01/T01]\n---\n\n# F01 决策结论在 krepi 中的落点（2026-11-04）\n\n- 性质：计划变更记录，改动 krepi/0.1/F01/T00–krepi/0.1/F01/T06 的任务行。\n');
+    expect([f01.fromText.task, f01.withBlock.task]).toEqual(['krepi/0.1/F01', undefined]);
+    // From the effective day on the extractor still takes the text's reading, which goes with the switch
+    // (koine/0.3/A02/T01): b for a key the block does not write, as before
+    const laterPath = `${H}/koine/2026-12-14-a05-t04-plan-change.md`;
+    const laterText = '---\nkind: plan-change\ndate: 2026-12-14\ntasks: [koine/0.3/A05/T04]\n---\n\n# 计划变更：加 koine/0.3/A05/T04\n';
+    expect(both(laterPath, laterText).withBlock.task).toBe('koine/0.3/A05/T04');
+    const later = rowsOf(laterPath, laterText).filter(x => x.field === 'task');
+    expect(later.map(x => [x.inferred, x.value, x.class])).toEqual([[['koine/0.3/A05/T04'], undefined, 'b']]);
+    expect(later[0].note).toContain('decision 1');
+    // A plan change that writes task keeps it
+    expect(both(path, text.replace('tasks: [', 'task: krepi/0.1/V00/T17\ntasks: [')).withBlock.task).toBe('krepi/0.1/V00/T17');
+    // and recordClass: writesTasks before the effective day is b, after it, or without tasks, as before
+    const rec = (fileDay: string) => ({ recordKind: 'plan-change', amendedBy: [], extra: { fileDay } }) as unknown as ParsedRecord;
+    expect([recordClass('task', 'field-lacks', false, rec('2026-12-02'), false, undefined, true)?.class, recordClass('task', 'field-lacks', false, rec('2026-12-02'))?.class,
+      recordClass('task', 'field-lacks', false, rec('2026-12-14'), false, undefined, true)?.class]).toEqual(['b', 'a', 'b']);
   });
 
   it('an instantiation record\'s "基线：": b, not a key of the kind (founding, instantiation and owner-pause have no baseline)', () => {

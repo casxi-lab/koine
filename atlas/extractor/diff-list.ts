@@ -228,13 +228,20 @@ function newForKind(key: string, kind: string): boolean {
  *   the text are backfilled); a for a finding of a `review` record changed after it was added (decision 19: a
  *   section appended without adding to the key; krepi's answer 3: KD-238, KD-335); else b, the text's reading
  *   goes with the switch (decision 1: a key missing from a block is none; 0.2's DD-166), `budget_used` of a
- *   record whose task is closed (`closed`) among them (decision 26: not backfilled).
+ *   record whose task is closed (`closed`) among them (decision 26: not backfilled);
+ * - but `task` of a plan change before the effective day whose block writes `tasks` and no `task` (`writesTasks`):
+ *   b, not a. The backfill (koine/0.3/C00/T00–T04) wrote `task` on each such record that is a task's, so one left
+ *   without is the stage-level, cross-task kind, which has no task (decision 5); the extractor reads none for it
+ *   (RecordReader.applyFrontMatter; DD-347), and the text's reading is a misreading, not a value to backfill.
  */
 export function recordClass(key: string, rel: Relation, written: boolean, r: Pick<ParsedRecord, 'recordKind' | 'amendedBy' | 'extra'>, closed = false,
-  schema?: KindSchema): { class: DiffClass; why: string } | undefined {
+  schema?: KindSchema, writesTasks = false): { class: DiffClass; why: string } | undefined {
   if (rel === 'equal' || rel === 'text-lacks') return undefined;
   if (written && key === 'kind') return { class: 'b', why: 'the kind is the front matter\'s (ADR-0081 decision 2)' };
   if (schema && !schema.keys.has(key)) return { class: 'b', why: notOfKind(key, schema.kind) };
+  if (!written && key === 'task' && r.recordKind === 'plan-change' && writesTasks && (r.extra.fileDay ?? '') < SPEC_GATE_FROM) {
+    return { class: 'b', why: 'a plan change the backfill left with tasks and no task is cross-task and has no task (ADR-0081 decision 5): the text\'s reading is a misreading, the extractor reads none (DD-347)' };
+  }
   const before = (r.extra.fileDay ?? '') < SPEC_GATE_FROM;
   const lacks = rel === 'field-lacks';
   if (lacks && before && (key === 'criteria_checked' || key === 'criteria_others')) return { class: 'a', why: 'a tick only in the text, backfilled (ADR-0081 decision 27)' };
@@ -306,7 +313,7 @@ export function recordRows(withBlock: readonly ParsedRecord[], fromText: readonl
       const inferred = k.key === 'findings' ? uniq([...k.text(p), ...(registered.get(r.id) ?? [])]) : k.text(p);
       const value = written ? k.value(r) : undefined;
       const rel = relation(inferred, value);
-      const c = recordClass(k.key, rel, written, r, r.task !== undefined && closed.has(r.task), schema);
+      const c = recordClass(k.key, rel, written, r, r.task !== undefined && closed.has(r.task), schema, block.keys.has('tasks'));
       if (!c) continue;
       const { class: cls, why } = c;
       const fromRegister = k.key === 'findings' ? (registered.get(r.id) ?? []).filter(f => !k.text(p).includes(f) && !(value ?? []).includes(f)) : [];
