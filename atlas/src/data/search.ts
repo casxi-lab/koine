@@ -14,7 +14,8 @@
 // for every entity (`textMissing`). An older bundle, whose search.json is the array of all the
 // documents, is read as one shard. Queries are coalesced in the worker (only the newest waiting one
 // runs), so typing stays responsive on phones. Where a module worker cannot start, the same is done
-// on the main thread in chunks.
+// on the main thread in chunks; where it fails after the light index, the text it had is lost and
+// the queries from then on are answered by id and title on the main thread (DD-394).
 //
 // Matching: every query term must match (AND); when that finds fewer than FILL hits and the query
 // has three or more terms, documents matching at least two thirds of them follow, so a long
@@ -598,8 +599,13 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
         store.set({ done: true, failed: s.total - s.loaded, textMissing: s.total === 0 });
       }
     };
+    // Set when the worker failed (DD-394); after the light index the queries from then on are
+    // answered by id and title on the main thread (`fallback`, built at the first of them).
+    let failed = false;
+    let fallback: Promise<SearchIndex> | undefined;
     worker.onerror = e => {
       e.preventDefault();
+      failed = true;
       worker.terminate();
       for (const done of waiting.values()) done([]);
       waiting.clear();
@@ -629,13 +635,22 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
           subscribe: text.subscribe,
           search(query, limit = 60, opts = {}) {
             if (!query.trim()) return Promise.resolve([]);
+            if (failed) {
+              // The ended worker would never answer. The text is not fetched again (`lost` reported
+              // it); an index that cannot be built (aborted) answers with the entities named only.
+              fallback ??= mainThreadIndex(atlas, url, started, signal);
+              return fallback.then(ix => ix.search(query, limit, opts), () => rankHits(atlas, query, [], opts));
+            }
             const id = ++seq;
             return new Promise(res => {
               waiting.set(id, hits => res(rankHits(atlas, query, hits, opts)));
               worker.postMessage({ type: 'search', id, query, limit, frozen: !!opts.frozen } satisfies ToWorker);
             });
           },
-          dispose: () => worker.terminate(),
+          dispose: () => {
+            worker.terminate();
+            void fallback?.then(ix => ix.dispose(), () => {});
+          },
         });
       } else if (m.type === 'text') {
         store?.set(m.state);
@@ -653,7 +668,8 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
 }
 
 /**
- * The index on the main thread, built and merged in chunks (fallback when no worker can run).
+ * The index on the main thread, built and merged in chunks (fallback when no worker can run, and,
+ * without its text, when the worker failed after the light index).
  * `signal` stops the build, the fetches and the merges; dispose drops the engine, so a released
  * index holds no memory.
  */

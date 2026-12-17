@@ -4,7 +4,8 @@
 // all the documents (ties aside); a shard that cannot be read leaves the others' text; a missing or
 // malformed manifest leaves ids and titles; an older bundle's search.json (the array of documents) is
 // read as one shard. In node no worker starts, so openSearch takes the main-thread path, the fallback,
-// which fetches in the same order and merges in chunks. Every input is built here.
+// which fetches in the same order and merges in chunks; one case stands a worker in, which fails after
+// the light index, and the queries after that are answered (DD-394). Every input is built here.
 //
 // The site module is loaded by a computed path: it is type-checked by the app config (its imports
 // use the site's path aliases), not by this one.
@@ -273,6 +274,47 @@ describe('older bundles and a missing manifest', () => {
       expect(await index.search('Groebner')).toEqual([]);
     });
   }
+});
+
+// ---- a module worker stood in (node has none): it answers the build with `ready`, and nothing else
+
+describe('a worker that fails after the light index', () => {
+  it('answers the queries after the failure by id and title on the main thread (DD-394)', async () => {
+    const workers: StandIn[] = [];
+    class StandIn {
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      onerror: ((e: { message: string; preventDefault(): void }) => void) | null = null;
+      readonly sent: string[] = [];
+      terminated = false;
+      constructor() {
+        workers.push(this);
+      }
+      postMessage(m: { type: string; rows?: unknown[] }) {
+        this.sent.push(m.type);
+        if (m.type === 'build') setTimeout(() => this.onmessage?.({ data: { type: 'ready', size: m.rows?.length ?? 0 } }), 0);
+      }
+      terminate() {
+        this.terminated = true;
+      }
+    }
+    vi.stubGlobal('Worker', StandIn);
+    const net = serve(bundle());
+    const index = await openSearch(atlas, `${BASE}search.json`);
+    expect(index.offMainThread).toBe(true);
+    index.loadText();
+    const [worker] = workers;
+    worker.onerror?.({ message: 'out of memory', preventDefault() {} });
+    expect(worker.terminated).toBe(true);
+    expect(index.text()).toMatchObject({ started: true, done: true, textMissing: true });
+    const unsettled = new Promise<'unsettled'>(resolve => setTimeout(() => resolve('unsettled'), 1000));
+    const hits = await Promise.race([index.search('搜索索引'), unsettled]);
+    expect(hits).not.toBe('unsettled');
+    expect((hits as Hit[]).map(h => h.id)).toEqual(['koine/0.3/A04/T05']);
+    expect(await index.search('Groebner')).toEqual([]);
+    expect(worker.sent).toEqual(['build', 'text']);
+    expect(net.requests).toEqual([]);
+    index.dispose();
+  });
 });
 
 describe('the manifest of the sample', () => {
