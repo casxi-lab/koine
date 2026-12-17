@@ -178,6 +178,15 @@ objects restored from soft delete with their old and new generation:
   file); payload parts are cut at `limits.part_max_mib` plaintext or
   `limits.part_max_members` members. The plan, the inventory and the citation scan are files
   under `<state>/plans/` and `<state>/citations/`, bound by SHA-256.
+  The citation scan (`_citations`, heavy.sh) runs first, on `--short` only when it is within
+  the same two limits: `plan` counts, with lstat only, the files the scan reads (the text files
+  above, up to `citations.max_text_mib`, with the same skips) and the files of every
+  repository's `origin/main` before the scan fetches (`git ls-tree -l`). Over either limit it
+  takes a normal slot, and so does a count that cannot be made (a repository without
+  `origin/main`, git failing) or that takes more than about 60 seconds (the time is checked at
+  each file counted and before each repository, not while the walk passes files it does not
+  count). The count stops at the first file over a limit, so `plan` makes it itself, outside
+  heavy.sh, as it counts the batch.
 - **V1, pack** (heavy.sh, `--short` for parts up to `limits.short_max_mib`): tar (PAX, stream
   mode, members in path order, uid/gid 0, mode and mtime kept, no xattrs) → `zstd -<level>
   --long=<long> -T<threads>` → `age -e -R recipients.txt` into an exclusive temporary file. Each

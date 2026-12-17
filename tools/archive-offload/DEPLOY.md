@@ -154,14 +154,17 @@ into the adoption record and `$A/log/`.
 
 **Timing the citation scan.** `plan` runs the citation scan (`_citations`: every note, the
 memory directories and `origin/main` of every repository, whatever the batch) on heavy.sh's
-short lane, which is for jobs known to end within 15 minutes; it has not been timed. Before
+short lane, which is for jobs known to end within 15 minutes, only when the scan is within
+the short limits (README.md, The pipeline, V0); otherwise it takes a normal slot. On this Mac
+it is far over them (2026-12-17: about 4.3 million files, 296 GiB to read; DD-399). Before
 wave 1, the session runs `plan --batch calculator:disk-cleanup/20261027T060200Z` (local only:
-nothing is uploaded or removed) and reads the job's run time in heavy.sh's event log (the
-`release` line's `seconds`, matched by `lease` to the `enqueue` line tagged
-`archive-offload _citations`; `tools/heavy/README.md`, Event log). Over 15 minutes, the short
-lane is wrong for it: do not plan further; change the tool to choose the lane by size, as the
-`_plan` step does (a reviewed change), and time it again. The time goes into the adoption
-record.
+nothing is uploaded or removed), keeps the lane line `plan` prints, and reads the job's lane
+and run time in heavy.sh's event log (the `enqueue` line tagged `archive-offload _citations`
+gives `class`, `short` or `normal`; the `release` line with the same `lease` gives `seconds`;
+`tools/heavy/README.md`, Event log). A `short-overrun` line for it means the limits do not fit
+the scan: do not plan further; lower them, or give the scan its own limit, in a reviewed
+change (both limits also set the lane of `_plan`, and `short_max_files` that of `_remove`). The
+lane and the time go into the adoption record.
 
 After wave 0, `gc-report` prints the owner's delete lines for the test objects.
 

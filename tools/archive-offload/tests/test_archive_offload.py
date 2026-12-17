@@ -143,10 +143,13 @@ class Sandbox:
         hv = os.path.join(self.bin, "heavy.sh")
         with open(hv, "w") as f:
             f.write(f"""#!/bin/sh
-# fake heavy.sh: options, then the command; --status prints {self.S}/heavy-status.json
+# fake heavy.sh: options, then the command; --status prints {self.S}/heavy-status.json;
+# heavy-lanes.log gets the lane and the command of each call
+lane=normal
 while [ $# -gt 0 ]; do
   case "$1" in
-    --short|--normal|--low|--front) shift ;;
+    --short) lane=short; shift ;;
+    --normal|--low|--front) shift ;;
     --tag|--need) shift 2 ;;
     --status) cat {self.S}/heavy-status.json 2>/dev/null || echo '{{"slots":[]}}'; exit 0 ;;
     --version) echo 'heavy.sh 2.0.1'; exit 0 ;;
@@ -155,6 +158,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 echo "$*" >> {self.S}/heavy-calls.log
+echo "$lane $*" >> {self.S}/heavy-lanes.log
 if [ -e {self.S}/heavy-not-run ]; then
   echo "heavy.sh: the command was NOT run and no slot is held (exit 125)" >&2
   exit 125
@@ -1608,6 +1612,57 @@ class TestPlanHolds(Base):
         rc, out = sb.run("run", "--batch", KEY, ok=False)
         self.assertIn("not the approved", out)
         self.assertEqual(sb.state()["parts"] if "parts" in sb.state() else [], [])
+
+
+class TestCitationsLane(Base):
+    """DD-399: plan runs the citation scan on heavy.sh --short only when the scan's size is
+    within limits.short_max_files and limits.plan_short_max_gib, otherwise on a normal slot."""
+
+    def plan(self):
+        sb = self.sb
+        sb.make_batch()
+        sb.standard_citations()
+        rc, out = sb.run("plan", "--batch", KEY)
+        with open(os.path.join(sb.S, "heavy-lanes.log")) as f:
+            lanes = [ln.split(" ", 1) for ln in f.read().splitlines()]
+        return [lane for lane, cmd in lanes if " _citations " in cmd], out
+
+    def test_within_the_limits_short(self):
+        # notes.md under the artifacts, the koine repository's two files; nothing in memory
+        lanes, out = self.plan()
+        self.assertEqual(lanes, ["short"], out)
+        self.assertIn("citation scan: 3 files", out)
+
+    def test_over_the_limits_normal(self):
+        sb = self.sb
+        sb.cfg_over["short_max_files"] = 1
+        sb.write_config()
+        lanes, out = self.plan()
+        self.assertEqual(lanes, ["normal"], out)
+        self.assertIn("citation scan: over 1 files", out)
+        # counting stops at the first file over a limit (here the bytes)
+        self.assertEqual(AO.citation_scan_size(sb.cfg(), 10**6, 1)[0], 1)
+
+    def test_size_not_read_normal(self):
+        # a repository without origin/main: what the scan's fetch brings is not known
+        sb = self.sb
+        fresh = os.path.join(sb.repo, "projects/calculator/repos/fresh")
+        subprocess.run([which("git"), "init", "-q", fresh], check=True)
+        lanes, out = self.plan()
+        self.assertEqual(lanes, ["normal"], out)
+        self.assertIn("size not read (projects/calculator/repos/fresh has no origin/main", out)
+
+    def test_counting_past_its_budget(self):
+        # the walk itself checks the budget: with no repository to count, the clock passes
+        # the deadline right after the first file the walk counts (notes.md)
+        sb = self.sb
+        sb.cite("A note.")
+        cfg = sb.cfg()
+        cfg.C["repo_globs"] = []
+        with mock.patch.object(AO.time, "monotonic", side_effect=[0.0, 100.0]) as clock, \
+                self.assertRaisesRegex(AO.SizeUnknown, "not counted within 60 s"):
+            AO.citation_scan_size(cfg, 10**6, 1 << 40, budget_s=60)
+        self.assertEqual(clock.call_count, 2)
 
 
 class TestRestoreAndAudit(Base):
