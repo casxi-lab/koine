@@ -26,7 +26,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00/T00 | PLANNED | NOT RUN | 已开工，批 1（D1–D4）；预算 S，1 PR，用 0；见 [开工记录](../../progress/history/kalyx/2026-12-17-f00-t00-start.md) |
+| kalyx/0.3/F00/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4）；预算 S，1 PR，用 0；见 [开工记录](../../progress/history/kalyx/2026-12-17-f00-t00-start.md) |
 | kalyx/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
