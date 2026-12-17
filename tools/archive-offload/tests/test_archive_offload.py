@@ -1651,9 +1651,18 @@ class TestCitationsLane(Base):
         lanes, out = self.plan()
         self.assertEqual(lanes, ["normal"], out)
         self.assertIn("size not read (projects/calculator/repos/fresh has no origin/main", out)
-        # and when counting takes longer than its budget
-        with self.assertRaisesRegex(AO.SizeUnknown, "within 0 s"):
-            AO.citation_scan_size(sb.cfg(), 10**6, 1 << 40, budget_s=0)
+
+    def test_counting_past_its_budget(self):
+        # the walk itself checks the budget: with no repository to count, the clock passes
+        # the deadline right after the first file the walk counts (notes.md)
+        sb = self.sb
+        sb.cite("A note.")
+        cfg = sb.cfg()
+        cfg.C["repo_globs"] = []
+        with mock.patch.object(AO.time, "monotonic", side_effect=[0.0, 100.0]) as clock, \
+                self.assertRaisesRegex(AO.SizeUnknown, "not counted within 60 s"):
+            AO.citation_scan_size(cfg, 10**6, 1 << 40, budget_s=60)
+        self.assertEqual(clock.call_count, 2)
 
 
 class TestRestoreAndAudit(Base):
