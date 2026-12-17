@@ -1,0 +1,132 @@
+# A sample of the workflow check's structure (tests/ci/workflow.test.ts): every job of ADR-0101 with its needs, if,
+# time limit and checkout as .github/workflows/check.yml has them, the commands cut down to one step; the summary
+# job's needs leaves out deploy, so ci/workflow.ts gives exactly one problem.
+name: check
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        run: bash atlas/ci/changes.sh
+
+  extractor:
+    name: extractor
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 9
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npm run -s ci-extract
+
+  vitest:
+    name: vitest ${{ matrix.shard }}/4
+    needs: changes
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 9
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npx vitest run --shard="${{ matrix.shard }}/4"
+
+  deploy:
+    name: deploy
+    needs: changes
+    if: ${{ needs.changes.outputs.scope == 'full' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -t .
+
+  vitest-checkout:
+    name: vitest-checkout
+    needs: changes
+    if: ${{ needs.changes.outputs.scope == 'records' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npx vitest run tests/stages/stages.test.ts
+
+  check:
+    name: check
+    needs: [changes, extractor, vitest, vitest-checkout]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: 各作业的结果与判定
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SCOPE: ${{ needs.changes.outputs.scope }}
+          EXTRACTOR: ${{ needs.extractor.result }}
+          VITEST: ${{ needs.vitest.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          VITEST_CHECKOUT: ${{ needs.vitest-checkout.result }}
+        run: |
+          [ "$CHANGES" = success ]

@@ -1,0 +1,10 @@
+module	default_reads	rule
+ci/main.ts	yes	ciExtract {checkout}; cli never if --rev
+ledger/import/main.ts	no	--repo is required; the checkout gives only the default artifacts directory beside the worktrees
+ledger/rebuild.ts	no	reads docs/governance/metadata.md of the checkout
+ledger/rollback/main.ts	yes	rollback --repo; prepare {repo}; submit {repo}; cli --repo
+ledger/test-service.ts	yes	cli --seed if --reconcile
+ledger/write/main.ts	yes	run --koine; cli --koine
+parse/main.ts	yes	parseCommand --worktree; cli --worktree
+scripts/write-fixture-bundle.ts	no	reads docs/governance/metadata.md of the checkout
+scripts/write-ledger-spec.ts	no	reads docs/governance/metadata.md of the checkout

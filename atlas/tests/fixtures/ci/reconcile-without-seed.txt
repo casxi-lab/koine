@@ -1,0 +1,16 @@
+// A sample for tests/ci/checkout-readers.test.ts (koine/0.3/A04/T04 D2 (c), design row 11), read as the test file
+// tests/ledger/reconcile-without-seed.test.ts: it starts the test service with --reconcile and without --seed, so the
+// service imports the checkout's progress/ and plans/. The check reports this start once. It is a .txt so that no test
+// run and no scan of the real tree picks it up.
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { it } from 'vitest';
+
+const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
+const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
+
+it('reconciles the checkout', () => {
+  const service = spawn(TSX, ['ledger/test-service.ts', '--dir', 'd', '--state', 'koine:0.3:影子', '--reconcile'], { cwd: ATLAS });
+  service.kill();
+});

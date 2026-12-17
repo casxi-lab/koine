@@ -1,0 +1,6 @@
+file	reads
+tests/documents/cas-refs.test.ts	progress/data/koine-0.3/a01-t03-cas-refs.tsv
+tests/documents/frozen-lock.test.ts	progress/data/koine-0.3/a01-t03-frozen-lock.tsv; progress/history/koine/2026-12-08-a01-t03-start.md
+tests/plans/code-lists.test.ts	progress/data/koine-0.3/a04-t01-d2-cases.tsv
+tests/stages/ledger.test.ts	plans/krepi-id-migration.md
+tests/stages/stages.test.ts	plans/*.md; progress/projects/*.md; progress/README.md

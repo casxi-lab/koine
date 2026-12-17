@@ -55,7 +55,7 @@ npm run ledger:fixtures               # rewrite the ledger's cross-language samp
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
-npm run -s ledger:test-service -- --dir <new dir>  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
+npm run -s ledger:test-service -- --dir <new dir> [--reconcile [--seed <dir>]]  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
 npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a switched project back (see Rollback)
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
@@ -65,7 +65,7 @@ npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the l
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
 npm test          # parser tests
-npx vitest run --shard=<i>/3  # one of the job check's three unit-test shards (see Unit test shards)
+npx vitest run --shard=<i>/4  # one of the four unit-test shards, the job vitest <i>/4 of the workflow check (see Unit test shards)
 npm run build     # static build in dist/
 ```
 
@@ -843,7 +843,7 @@ Every run of the extractor also runs the gate on new bare references (`extractor
 checks the lines that the koine commit read adds against koine's rule for PR and commit references,
 which koine's `docs/governance/metadata.md` gives (引用的写法, the 裸引用 part); this is how the rule
 is checked, not where it is kept. Its diagnostics are errors, so `npm run sync` exits 1 and the CI
-job `check` fails on any of them:
+job `extractor` fails on any of them, and with it the summary job `check`:
 
 | Code | When | Source |
 | --- | --- | --- |
@@ -995,8 +995,8 @@ D3's declarations) is read only when its file name starts with that day or a lat
   archived material is not read, as for tables.
 - The ledger snapshots (T56–T61) are not read by `npm run sync`: the CI entry reads them (below).
 
-`npm run ci-extract` is the extractor check of the repository's CI (a step of the job `check` of
-`.github/workflows/check.yml`, run beside the unit tests, which gives the commit it was started for
+`npm run ci-extract` is the extractor check of the repository's CI (a step of the job `extractor` of
+`.github/workflows/check.yml`, which runs beside the unit-test shards, `deploy` and the workflow's other jobs and gives the commit it was started for
 and a new directory under the runner's temporary directory). It reads koine at one commit of the checkout that holds this
 `atlas/`, with the four public component repositories cloned next to it, so it needs network access
 to GitHub but no credentials, and compares the bundle's warnings with koine's warning register at
@@ -1761,17 +1761,74 @@ npm run -s candidates -- four-kinds --json --data /path/to/scratch/data
   command reads): nothing on standard output, and on standard error the exception's message on one
   line, then its stack trace.
 
+## The workflow check
+
+`.github/workflows/check.yml` (koine/0.3/A04/T04; ADR-0101) has six jobs, each on `ubuntu-24.04-arm`
+with its own `timeout-minutes` (set on each job; the workflow's head comment says how they were chosen):
+
+- `changes` gives the run's scope with `ci/changes.sh` (bash 3.2 or later, git and POSIX tools only):
+  for a pull request (GitHub's test merge commit: the change is the merge base of the base and the
+  head, to the head) or the merge queue (the entry's commit: its first parent to it), `records` when
+  every path of `git diff --name-only --no-renames -z` is under `progress/` or `plans/` (a rename
+  lists both its paths, a deletion its path), else `full`; a push, any other event, an empty change
+  and a change that cannot be read are `full`. It writes `scope=` to the job's output, prints the
+  event, the range, the number of paths and the scope (when full, the first path outside or the
+  reason) in its timings step, and exits 0.
+- `extractor`: `git diff --check` of the change, `npm ci`, the type check and `npm run -s ci-extract`
+  (Use); every run.
+- `vitest 1/4` to `vitest 4/4` (one matrix job per shard, `fail-fast: false`; Unit test shards, below)
+  and `deploy` (`atlas/deploy`'s tests), only when the scope is `full`: they have the PostgreSQL 17
+  service container and the ledger's driver installed from its lock file (Local PostgreSQL), the
+  shards also the native module.
+- `vitest-checkout`, only when the scope is `records`: `npx vitest run` of the files listed in
+  `ci/checkout-tests.tsv`, the tests that read the checkout's `progress/` or `plans/`; no Python,
+  native module or PostgreSQL. The list has the header `file<TAB>reads`, then one row per test file
+  (relative to `atlas/`, in code point order) and what it reads there, in summary; `ci/checkout-tests.ts`
+  reads it and, run as a script, prints the files, or exits 1 on a list that does not read or a file
+  that does not exist.
+- `check`, the summary job and the one check the ruleset requires: it `needs` every other job, runs
+  `if: always()` with `permissions: {}`, and its one bash step reads each job's result and the scope.
+  It passes when `changes` and `extractor` succeeded and, for `full`, the four shards and `deploy`
+  succeeded and `vitest-checkout` was skipped, for `records`, `vitest-checkout` succeeded and the
+  shards and `deploy` were skipped; anything else fails.
+
+`ci/workflow.ts` holds that structure as checks of the parsed workflow (`checkWorkflow`, read with
+`parse/yaml.ts`): the jobs, their names, triggers, `needs` and `if`; the service only in the shards and
+`deploy`; actions pinned to a full commit SHA; checkouts of the run's commit with `fetch-depth: 0` and
+no persisted credentials; no `--maxWorkers`; timeouts whole minutes from 5 to 20; the summary step's
+environment reading every job it needs. `tests/ci/workflow.test.ts` checks the real workflow and a
+sample without one need (`tests/fixtures/ci/check-needs-missing.yml`), and runs the summary step
+(`summaryStep`) with bash on each combination of results.
+
+`ci/checkout-readers.ts` keeps the list whole (ADR-0101 decision 13, line of defence (1)): a reading of
+the text (a small lexer, not a parser) of `tests/**/*.ts` and `deploy/tests/**/*.py` for paths
+located at the checkout's top level (from `import.meta.url`, `__dirname`, `__file__` or the working
+directory, child processes run there, `../` literals and imports that leave `atlas/`), and of the
+modules of `atlas/` anchored there. A test file that reads `progress/` or `plans/`, or the top level
+with a suffix it cannot resolve, must be in the list; the anchored modules must be the rows of `ci/checkout-anchors.tsv`
+(the header `module<TAB>default_reads<TAB>rule`), and a module whose default reads the checkout
+(`yes`) is called by a test outside the list only as its rule says (`cli --seed if --reconcile` for
+the test service). A call asserted to end in the usage error (2) is not judged; that rests on the
+convention that a `yes` module checks its usage and ends in the usage error before it reads a default
+path, so a new `yes` module must report its usage errors first and only then read its default paths.
+What it resolves, and what it does not see, is in the module's head comment. Tests:
+`tests/ci/checkout-readers.test.ts` (this tree; the list or the module list without a row; the sample
+`tests/fixtures/ci/reconcile-without-seed.txt`; invented trees) and `tests/ci/changes.test.ts` (an
+invented repository with GitHub's merge commits, under `bash` and, when it is another binary,
+`/bin/bash`).
+
 ## Unit test shards
 
-The job `check` of `.github/workflows/check.yml` runs the unit tests in three shards beside the
-extractor, `npx vitest run --reporter=verbose --shard=<i>/3` for i = 1, 2, 3. Which files a shard
+The workflow `check` of `.github/workflows/check.yml` runs the unit tests in four shards, one job
+each (`vitest <i>/4`, The workflow check, above), `npx vitest run --reporter=verbose --shard=<i>/4`
+for i = 1, 2, 3, 4. Which files a shard
 runs is not vitest's own split (it sorts the paths' hashes and cuts them into equal counts, so adding
 or removing a file moves others between shards, and the counts ignore the files' times): the
 sequencer `ci/test-sequencer.ts` (`sequence.sequencer` in `vitest.config.ts`) keeps the files that
 two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/test-shards.tsv`:
 
 - The time table: the header `file<TAB>span_ms`, then one row per test file, its path relative to
-  `atlas/` (`/`-separated) and the milliseconds one run of the job on `main` took for it (below).
+  `atlas/` (`/`-separated) and the milliseconds one run of its shard's job took for it (below).
   A table that does not read (another header, a row without exactly two cells, a time that is not a
   non-negative integer, a path that is not relative, a file listed twice) fails every sharded run.
 - The table rule, for the files in the table: every row, longest first and equal times by the
@@ -1780,26 +1837,28 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   of the table that is removed keeps its place in the computation and moves no other.
 - The hash rule, for a file not in the table (a test file added since): the SHA-1 of its path
   (relative to `atlas/`, `/`-separated, UTF-8), the first 8 hexadecimal digits as an unsigned integer,
-  modulo 3, plus 1. It depends on that path alone, so a new file runs in some shard without any change
+  modulo 4, plus 1. It depends on that path alone, so a new file runs in some shard without any change
   to the configuration and moves no other file.
 - The shards depend on the table and the paths only: not on the order vitest gives the files, the
   clock, the file system or vitest's version (vitest only gives the files, the shard's number and the
-  count). Each file is in exactly one shard, and the three together are every file. With another
-  count n, the same rules apply with n for 3; CI runs 3. Without `--shard` (`npx vitest run`,
+  count). Each file is in exactly one shard, and the four together are every file. With another
+  count n, the same rules apply with n for 4; CI runs 4. Without `--shard` (`npx vitest run`,
   `npm test`) every file runs. The order within a run is vitest's own. `npx vitest list --shard=…`
   lists every file: vitest 5.1 does not shard the list.
-- Refreshing the table: take one complete run of the job `check` on `main` whose unit tests all
-  passed, and replace the whole table with every test file of that run; do not edit single rows or
-  mix runs. From its log (`gh run view <run> --log`), the lines of the step 抽取器与单元测试（3 片）并行
-  that start with `[vitest <i>/3]`, ANSI colour codes removed: a result line is `✓` (with `<n>ms`),
+- Refreshing the table: take one complete run of the workflow `check` on `main` whose unit tests all
+  passed (a `full` run; the pull request that brought in the four jobs took a run of its own, as
+  `main` had none yet), and replace the whole table with every test file of that run; do not edit
+  single rows or mix runs. From the log of each vitest job (`gh api
+  repos/<owner>/<repo>/actions/jobs/<job>/logs`), the lines of its step 单元测试（第 i 片，共 4 片）
+  (no prefix: each shard is a job of its own), ANSI colour codes removed: a result line is `✓` (with `<n>ms`),
   `↓` (skipped) or `×`, followed by the file's path relative to `atlas/` up to the first ` > `. Each
   shard runs one worker on the runner's two cores, so a file's result lines are one block (check
   it). A file's `span_ms` is the log time of its last result line minus that of the previous file's
   last result line in the same shard (for a shard's first file, its `RUN  v<version>` line): loading,
   the setup file, hooks and tests; a file whose tests are all skipped keeps its span. Files of the
-  same name in different directories are separate rows. The three shards' sums equal the Duration
-  vitest prints for each. A new table moves files between shards: run the job twice and compare the
-  shards' seconds (`timings.txt`) with the run before.
+  same name in different directories are separate rows. The four shards' sums equal the Duration
+  vitest prints for each. A new table moves files between shards: run the workflow twice and compare
+  the shards' seconds (each vitest job's timings step) with the run before.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
 ## Parse layer
@@ -1810,7 +1869,9 @@ remark-gfm, remark-math, `yaml` and github-slugger, and the parsers below them
 `atlas/` names them (`tests/parse/imports.test.ts`, which names them as data and is exempt). `md.ts`
 parses Markdown with remark-parse and the extensions of `syntax.ts` (GFM tables, autolinks and
 math), `text.ts` gives the plain text of nodes, `frontmatter.ts` reads front matter (the `yaml`
-package, YAML 1.2 core schema) and `slug.ts` gives GitHub's anchors (github-slugger). The extractor,
+package, YAML 1.2 core schema), `yaml.ts` reads a whole YAML file such as a workflow (YAML 1.2 core,
+a repeated key and an alias are errors with the file and line; The workflow check, above) and
+`slug.ts` gives GitHub's anchors (github-slugger). The extractor,
 the slice, replay and candidates commands and the scripts parse through them. Some readers still
 match lines of the text themselves to read facts from the prose (the record reader in
 `extractor/sources/records.ts` and the record heads of `extractor/timeline.ts`); they are to be
@@ -2385,7 +2446,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
@@ -2405,7 +2466,13 @@ plan view reads the overview's stages only, `ledger/plan.ts` `PlanSource`), with
 milestone pages (`seedFiles`), for the import of each project there and the plan view,
 and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5), those of each
 `--state` project; the import gives each its floors, so a record's reference to another project's
-number reads as in koine (koine/0.3/A04/T03 D5). With
+number reads as in koine (koine/0.3/A04/T03 D5). `--seed <dir>` (only with `--reconcile`) takes
+`progress/README.md`, `progress/projects/` and `plans/` for that commit from `<dir>` instead of
+this checkout, which then needs `progress/README.md`; `metadata.md` and `tracking.md` still come
+from this checkout (koine/0.3/A04/T04, OD-D573: the tests start it with the seed
+`tests/fixtures/test-service/seed/`, so that a change of the checkout's `progress/` or `plans/`
+does not change them; The workflow check, above). A `--seed` without `--reconcile`, or a directory
+without `progress/README.md`, is a usage error (2) before anything is made. With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
 request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":

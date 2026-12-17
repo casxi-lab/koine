@@ -21,9 +21,9 @@ export default defineConfig({
     testTimeout: 60000,
     // Real-repository suites read git in beforeAll; under a full parallel run that can exceed 10 s.
     hookTimeout: 120000,
-    // With --shard=<i>/<n> (the job check runs three), which files run is set by ci/test-shards.tsv, the
-    // files' times, and a hash of the path for files not in it (ci/test-shards.ts; README, Unit test shards),
-    // not by vitest's own split. Without --shard every file runs.
+    // With --shard=<i>/<n> (the workflow check runs four, one job each: vitest <i>/4), which files run is set
+    // by ci/test-shards.tsv, the files' times, and a hash of the path for files not in it (ci/test-shards.ts;
+    // README, Unit test shards), not by vitest's own split. Without --shard every file runs.
     sequence: { sequencer: ShardSequencer },
   },
 });
