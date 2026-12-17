@@ -2113,8 +2113,10 @@ are in [deploy/README.md](deploy/README.md#tests).
   `bad-request` too) and every refusal the connection is closed a second after it is flushed
   (`ANSWER_CLOSE_MS`), not at once, so that a peer still writing its request, as the writing tool does
   in one write, reads the answer first; a peer that writes on, or reads its answer and goes quiet
-  without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer the peer never
-  reads off the socket is not (DD-341). The
+  without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer or a refusal
+  not flushed within 30 seconds of being handed over (`ANSWER_FLUSH_MS`), as when the peer never reads
+  an answer larger than the socket's buffers, has its connection closed then, the unwritten rest with it
+  (DD-341). The
   window is the time between the connection and the second reading (a few milliseconds; tens when the
   machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
   it had changed before it ran. Not held against: a peer that shares its socket with another process (it
@@ -2172,7 +2174,8 @@ are in [deploy/README.md](deploy/README.md#tests).
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
   ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
   request over the limit, written on after the answer, left half-open or written at once, a peer that
-  reads its answer and does not end, and a refused peer that does not end or writes on),
+  reads its answer and does not end, a refused peer that does not end or writes on, and a peer that never
+  reads an answer larger than the socket's buffers),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the

@@ -208,12 +208,17 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     // the session leased again before the pull request merged: the page is lower, and nothing is written
     await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
     await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
-    // the command line loads the native module before it reads (DD-337): a stand-in, so the floor is reached unbuilt too
+    // the command line loads the native module before it reads (DD-337): a stand-in, so the floor is reached unbuilt too;
+    // exit 3 is also the code of an agent that is not there, so what it says tells the floor's refusal (DD-341's PR, koine#1224 verify 2 L2)
     native.standIn = () => ({ uid: o.agentUid, gid: 0, pid: 1 });
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...x: unknown[]) => void errors.push(x.join(' ')));
     try {
       expect(await rollback(args)).toBe(3);
+      expect(errors.join('\n')).toMatch(/^ledger:rollback: progress\/projects\/koine-0\.3\.md at HEAD gives a floor lower than the ledger's \(`OD-D` 310 < 320\)/);
     } finally {
       native.standIn = undefined;
+      said.mockRestore();
     }
   });
 });
