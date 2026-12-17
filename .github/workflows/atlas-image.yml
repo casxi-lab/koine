@@ -23,8 +23,12 @@ name: Test, build and publish the server image
 # name, kept, describes a run on main). Those tests use PostgreSQL 17 in a service container, as in
 # check.yml (koine/0.3/A05/T05, ADR-0098): the same image digest, the same test settings, the driver
 # from atlas/deploy/requirements.txt on Python 3.13 (the image's).
-# The time limit of 35 minutes was set to leave room for the full, unsharded vitest run (DD-299,
-# OD-D443); vitest no longer runs here, and lowering the limit is a separate decision.
+# The time limit of 10 minutes (OD-D577) is taken as for check.yml's jobs (ADR-0101 decision 6):
+# the longer of two readings times 1.5, rounded up to whole minutes, but here at least 10 minutes.
+# The readings are the first two runs on main after the change above (OD-D576), 145 s and 147 s, each
+# with the tests, both smoke tests, an uncached image build and publication (147 s x 1.5 = 220.5 s,
+# 4 minutes, under the floor). The former 35 minutes left room for the full, unsharded vitest run
+# (DD-299, OD-D443), which no longer runs here.
 
 on:
   pull_request:
@@ -45,7 +49,7 @@ jobs:
   image:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.ACTIONS_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 35
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
