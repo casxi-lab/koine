@@ -286,6 +286,8 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
         name = b.before;
       }
       if (name === '') problems.push(`part "${raw}" has no part name`);
+      // A part's head is one item (三格的文法, 落点): “共用 0.2、0.3：N11” is two parts or a range (DD-360).
+      if (items.length > 1) problems.push(`part "${raw}" has a head of ${items.length} items (${items.join('、')}): a part's head is one item`);
     }
     out.push({
       ...(line ? { line } : {}), items, ...(name !== undefined ? { name } : {}), outside, problems,

@@ -459,6 +459,14 @@ describe('the three cells', () => {
     expect(landingProblems('', w, code)).toEqual(['the landing cell is empty']);
   });
 
+  it('DD-360: a part with a part name has a head of one item; a head of more is a problem, a range or several items without a name are not', () => {
+    // koine/0.3/C00/T02 batch 3's cell before its review 1 (M1): kyto's line 共用 with two versions before the colon
+    expect(landingProblems('共用 0.2、0.3：N11', w, code)).toEqual(['part "共用 0.2、0.3：N11" has a head of 2 items (0.2、0.3): a part\'s head is one item']);
+    expect(landingProblems('0.2：甲；0.3、0.4：乙', w, code)).toEqual(['part "0.3、0.4：乙" has a head of 2 items (0.3、0.4): a part\'s head is one item']);
+    // as merged: a range is one item; a head without a part name may be items; 并入 with its codes is one item
+    for (const ok of ['共用 0.2–0.3：N11', '0.3、0.4', '横握 0.3：首版；翻盖 0.4：次版', '并入 S09、A13']) expect(landingProblems(ok, w, code)).toEqual([]);
+  });
+
   it('takes the references of a prerequisite cell after 前提： and 见', () => {
     const isRef = (s: string) => /^koine\/0\.3\/[A-Z]\d{2}(?:\/T\d{2})?$/.test(s);
     expect(prerequisiteProblems('—', isRef, projects)).toEqual([]);

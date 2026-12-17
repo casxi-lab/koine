@@ -968,7 +968,8 @@ D3's declarations) is read only when its file name starts with that day or a lat
   problem rather than a part name, 0.3's DD-274; a code with both writes its part name's bracket
   first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
   catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
-  out), and a prerequisite cell's
+  out), a landing part with a part name has a head of one item (a head of several items before the
+  colon is a problem, a range being one item; DD-360), and a prerequisite cell's
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
