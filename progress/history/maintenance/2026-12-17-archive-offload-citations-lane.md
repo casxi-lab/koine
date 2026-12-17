@@ -48,9 +48,9 @@ resolves: [DD-399]
 | --- | --- |
 | 通道 | `cmd_plan` 先以 `citations_short` 定通道（:3780）：在 `limits.short_max_files` 与 `limits.plan_short_max_gib` 之内走 `--short`，超出走普通槽，印出读数与所选通道（:3888–3904） |
 | 量法 | `citation_scan_size`（:3837–3885）只 stat：扫描要读的文件（与 `scan_tree` 同一个遍历），加各仓库 fetch 之前的 `origin/main` 的文件（`git ls-tree -r -l`，不读内容）；任一项超过上限即停数 |
-| 量不到 | 仓库没有 `origin/main`、git 失败或超时、60 s（`SCAN_SIZE_BUDGET_S`，:69）内没数完，都走普通槽并印出原因 |
+| 量不到 | 仓库没有 `origin/main`、git 失败或超时、约 60 s（`SCAN_SIZE_BUDGET_S`，:69）内没数完，都走普通槽并印出原因 |
 | 共用遍历 | 扫描的根（`roots`，:1484–1499）与遍历（`text_files`，:1501–1525）从原 `run`、`scan_tree` 中拆出，两者照原次序调用（:1527–1548、:1588–1594）；读文件与 `scan_text` 不改 |
-| 版本与文档 | `VERSION` 1.0.2（只修，取补丁号）；README“The pipeline”V0 一条写规则与量法；`DEPLOY.md` 第 4 节末段改为记下通道与时长、`short-overrun` 即停；`archive-offload.toml` 两行注释；`SHA256SUMS` 照 DEPLOY 第 0 节第 2 条重算 |
+| 版本与文档 | `VERSION` 1.0.2（只修，取补丁号）；README“The pipeline”V0 一条写规则、量法与约 60 s 的期限；`DEPLOY.md` 第 4 节末段改为记下通道与时长、`short-overrun` 即停，调低上限或给扫描另设上限；`archive-offload.toml` 两行注释；`SHA256SUMS` 照 DEPLOY 第 0 节第 2 条重算 |
 | 测试 | `TestCitationsLane` 4 例：规模之内走短通道；`short_max_files` 为 1 时走普通槽，另验字节超限即停数；有仓库没有 `origin/main` 时走普通槽；没有仓库可数、时钟在数到第一个文件后越过期限时报量不到（文件遍历自己查期限）。假 heavy.sh 另把每次调用的通道写进 `heavy-lanes.log` |
 
 取舍：
@@ -64,15 +64,15 @@ resolves: [DD-399]
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 无输出（koine@`ae007d99`，main koine@`e142c185`） |
-| 新测试在改前的代码上（koine@`e142c185` 的工具与配置，加本 PR 的测试与假 heavy.sh） | 3 例都败：超出、量不到两例得 `['short']`（应为 `['normal']`）；规模之内一例通道为 short（改前恒为 short），败在新印的一行（`checks/before-e142c185/new-tests-on-base.log`） |
-| 工具测试全跑：heavy.sh 普通槽，`-W default`，koine@`bc0782e6` 的导出 | 105 例全过（原有 102、新加 3），847.4 s，无跳过、无 `ResourceWarning`（`checks/bc0782e6/tests-full.log`） |
-| 变异体 4 个，各去掉一处修复（量不到走短通道、不看字节、不数仓库、恢复 `short=True`） | 都被杀（`checks/bc0782e6/mut/summary.txt`） |
-| `--worktree` 数据包（`heavy.sh --short`）与本记录、状态页、工具 README、DEPLOY 的诊断 | error、warning 0，没有 `gate-*`、`active-slot-mismatch`、`next-step-shape`；本记录只有 info `record-size`（超过 8 KiB：两次读数、规模表与逐条钉行），状态页只有原有的 `doc-shard-oversized`，README、DEPLOY 无诊断；DD-399 读作 resolved、来源为本记录（`checks/ae007d99/diagnostics.txt`） |
-| `ci-extract`（`heavy.sh --short`），以 GitHub 为 origin 的克隆中的模拟合并 koine@`e96c6b2e`（第一父 main koine@`e142c185`，第二父 koine@`ae007d99`） | 退出 0；error 0；warning 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相符；没有项目读台账（`checks/ae007d99/ci-extract-sim.log`） |
-| vitest 4 片（heavy.sh 普通槽，`LEDGER_NATIVE_REQUIRED=1`，临时 PostgreSQL 17），koine@`ae007d99` | 171 个文件、3,013 例：3,009 过、3 跳过、1 败，四片 139、255、219、233 s；败的是 DD-323（`tests/lib/repos.test.ts:70`，本机 git 2.50 的 `%cI` 写 `Z`，main 上同样失败），不修（`checks/ae007d99/vitest-*.log`） |
-| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`checks/ae007d99/commit-msg-check.txt`） |
-| merge-tree（koine@`ae007d99`） | main 与 koine#1337 干净；koine#1336 只在状态页“已处置”表尾冲突：双方各在表末加行，编号不重（DD-397、DD-398 与 DD-399），两边都留（`checks/ae007d99/merge-tree.log`） |
+| `git diff --check origin/main...HEAD` | 无输出（koine@`ada3693c`，main koine@`b4ed8846`；写作时 koine@`ae007d99` 同） |
+| 新测试在改前的代码上（koine@`e142c185` 的工具与配置，加 koine@`39b43045` 的测试与假 heavy.sh） | 4 例都败：超出、量不到两例得 `['short']`（应为 `['normal']`）；规模之内一例通道为 short（改前恒为 short），败在新印的一行；期限一例改前没有 `SizeUnknown`（ERROR）。改后 4 例都过（`checks/39b43045/lane-base.log`、`lane-head.log`） |
+| 工具测试全跑：heavy.sh 普通槽，`-W default`，koine@`39b43045` 的导出 | 106 例全过（原有 102、新加 4），672.2 s，无跳过、无 `ResourceWarning`（`checks/39b43045/tests-full.log`；写作时 koine@`bc0782e6` 105 例全过） |
+| 变异体，各去掉一处修复：写作的 4 个（量不到走短通道、不看字节、不数仓库、恢复 `short=True`）与复核 1 的 6 个，都在 koine@`39b43045` 上照原样重做 | 写作的 4 个都被杀；复核 1 的 m4（去掉文件遍历中的期限）原先存活，现被杀，它的原目录配新测试也被杀；只剩边界 m5 存活（见[审查](#审查)；`checks/39b43045/lane-summary.txt`） |
+| `--worktree` 数据包（`heavy.sh --short`）与本记录、状态页、工具 README、DEPLOY 的诊断，koine@`ada3693c` | error、warning 0，没有 `gate-*`、`active-slot-mismatch`、`next-step-shape`，各诊断的计数与写作时相同；本记录只有 info `record-size`（超过 8 KiB：两次读数、规模表、逐条钉行与审查的处置），状态页只有原有的 `doc-shard-oversized`，README、DEPLOY 无诊断；DD-399 读作 resolved，DD-401、DD-402 读作 open，来源都是本记录（`checks/ada3693c/diagnostics.txt`） |
+| `ci-extract`（`heavy.sh --short`），以 GitHub 为 origin 的克隆中的模拟合并 koine@`e45cfe76`（第一父 main koine@`b4ed8846`，第二父 koine@`ada3693c`） | 退出 0；error 0；warning 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相符；没有项目读台账（`checks/ada3693c/ci-extract-sim.log`） |
+| vitest 4 片（heavy.sh 普通槽，`LEDGER_NATIVE_REQUIRED=1`，临时 PostgreSQL 17），koine@`ae007d99`；其后不改 `atlas/` | 171 个文件、3,013 例：3,009 过、3 跳过、1 败，四片 139、255、219、233 s；败的是 DD-323（`tests/lib/repos.test.ts:70`，本机 git 2.50 的 `%cI` 写 `Z`，main 上同样失败），不修（`checks/ae007d99/vitest-*.log`） |
+| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`checks/ada3693c/commit-msg-check.txt`） |
+| merge-tree（koine@`ada3693c`） | main、koine#1339、koine#1340 干净；koine#1336（`19031d7b`）只在状态页冲突两处：发现登记表尾（对方移走 DD-397、加 DD-400，本 PR 加 DD-401、DD-402）与“已处置”表尾（对方 DD-397、DD-398，本 PR DD-399），编号不重，解法两边都留（`checks/ada3693c/merge-tree.log`） |
 
 ## 审查
 
@@ -95,4 +95,4 @@ resolves: [DD-399]
 - 合并后由项目会话照 `DEPLOY.md` 第 2 节重装 `bin/`（“An update repeats this step with the new reviewed files”），`--version` 读 1.0.2，再跑 `doctor --offline`。
 - 从第 1 步引用扫描重跑金丝雀（`plan --batch calculator:disk-cleanup/20261027T060200Z`），留下 `plan` 印的通道一行，从 heavy 事件日志读 `_citations` 的 `class` 与 `release` 的 `seconds`（`DEPLOY.md` 第 4 节末段），写进采用记录。
 - 上传（`run --deep all`）与删除本地负载之前，仍照 `DEPLOY.md:4` 逐步请负责人批准；breakglass 演练之前不删任何本地负载。
-- 本 PR 改共享页面 [koine 0.3 状态](../../projects/koine-0.3.md)（“已处置”加 DD-399 一行），照 [koine 交付计划](../../../plans/koine.md#任务行与执行)“共享页面的改动”由项目会话告知：规则不变。
+- 本 PR 改共享页面 [koine 0.3 状态](../../projects/koine-0.3.md)（“已处置”加 DD-399，“发现登记”加 DD-401、DD-402），照 [koine 交付计划](../../../plans/koine.md#任务行与执行)“共享页面的改动”由项目会话告知：规则不变。
