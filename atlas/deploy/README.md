@@ -317,8 +317,14 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
    ([../README.md](../README.md#import), `mirror.ts`). An import cut short (the agent stopped while it
    wrote) is written whole at the next round first; a later commit the mirror wrote in part stops it
-   with `state-lost`, which the project session decides as for the reconciler. `reconcile.confirmed`
-   is read once, at the start: restart the agent after changing it. The export writes each imported
+   with `state-lost`, which the project session decides as for the reconciler. So does a lost or
+   deleted `import.json` after an install that changes the importer's reading, until the mirror has
+   followed one new commit of main with it (DD-386, OD-D579; [../README.md](../README.md#reconciler),
+   the item after After a stop): the new importer reads the last commit the mirror wrote otherwise
+   than the old one wrote it. So a reinstall keeps `import.json`, and after it lets the mirror follow
+   a new commit of main before anything that may lose the state; a `state-lost` before then is the
+   project session's to decide, as After a stop says. `reconcile.confirmed` is read once, at the
+   start: restart the agent after changing it. The export writes each imported
    project's rendered `status.md`. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
    `{ "dir": …, "recursive": true|false }`, the directories of the owner's answer files the import
    and the mirror fill the decided decisions from (T57's `answer_file` and `sha256`; what is read and
