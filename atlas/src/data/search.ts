@@ -592,6 +592,8 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
     let seq = 0;
     const waiting = new Map<number, (hits: SearchHit[]) => void>();
     let store: ReturnType<typeof textStore> | undefined;
+    // Documents in the light index (`ready`): the entities, as many as the fallback indexes.
+    let lightSize = 0;
     // The worker reported an error after the light index (it lives on with the text it merged): the
     // text that has not arrived will not.
     const lost = () => {
@@ -611,8 +613,10 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
       for (const done of waiting.values()) done([]);
       waiting.clear();
       // The ended worker took the text it had merged with it: from now on every entity is found by
-      // id and title only, whatever had arrived (DD-394).
-      if (store) store.set({ done: true, loaded: 0, failed: store.get().total, textMissing: true });
+      // id and title only, whatever had arrived. The fallback indexes the entities alone, by id and
+      // title; the documents without an entity that had been merged were lost with the worker, so
+      // the count of documents indexed is the light index's again (DD-394).
+      if (store) store.set({ done: true, loaded: 0, failed: store.get().total, textMissing: true, size: lightSize });
       reject(new Error(e.message || 'search worker failed'));
     };
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
@@ -624,6 +628,7 @@ function workerIndex(atlas: Atlas, url: string, started: number, signal?: AbortS
           reject(new Error(m.message));
         }
       } else if (m.type === 'ready') {
+        lightSize = m.size;
         const text = textStore(m.size);
         store = text;
         resolve({

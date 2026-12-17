@@ -6,7 +6,8 @@
 // read as one shard. In node no worker starts, so openSearch takes the main-thread path, the fallback,
 // which fetches in the same order and merges in chunks; three cases stand a worker in, which fails after
 // the light index (before the manifest, with some shards in, with every shard in): the text state counts
-// all the text lost and the queries after that are answered (DD-394). Every input is built here.
+// all the text lost and the documents indexed as the light index's again, and the queries after that are
+// answered (DD-394). Every input is built here.
 //
 // The site module is loaded by a computed path: it is type-checked by the app config (its imports
 // use the site's path aliases), not by this one.
@@ -277,18 +278,26 @@ describe('older bundles and a missing manifest', () => {
   }
 });
 
-// ---- a module worker stood in (node has none): it answers the build with `ready`, and `text` with
-// the given state of the shards (nothing when none is given)
+// ---- a module worker stood in (node has none): it answers the build with `ready` and the size of the
+// light index (the entities' rows), and `text` with the given state of the shards (nothing when none is
+// given). The worker's size also counts the documents without an entity it has merged, as the sample's
+// plans/y.md (in a shard before the last): with some shards in, the stand-in has the shards up to that
+// one in, so in both states its size is docs.length, more than the light index's (14 and 13 here).
 
 describe('a worker that fails after the light index', () => {
   const n = manifest.shards.length;
+  // Shards up to the one with the document without an entity.
+  const withDoc = parts.findIndex(p => p.some(d => !byId.has(d.id))) + 1;
   for (const [when, arrived] of [
     ['before the manifest', undefined],
-    ['with some shards in', { loaded: 2, total: n, failed: 0, textMissing: false, done: false, size: docs.length }],
+    ['with some shards in', { loaded: withDoc, total: n, failed: 0, textMissing: false, done: false, size: docs.length }],
     ['with every shard in', { loaded: n, total: n, failed: 0, textMissing: false, done: true, size: docs.length }],
   ] as [string, Omit<TextState, 'started'> | undefined][]) {
     it(`answers the queries after a failure ${when} by id and title on the main thread, all the text lost (DD-394)`, async () => {
+      expect(withDoc).toBeGreaterThan(0);
+      expect(withDoc).toBeLessThan(n);
       const workers: StandIn[] = [];
+      let light = -1;
       class StandIn {
         onmessage: ((e: { data: unknown }) => void) | null = null;
         onerror: ((e: { message: string; preventDefault(): void }) => void) | null = null;
@@ -299,7 +308,10 @@ describe('a worker that fails after the light index', () => {
         }
         postMessage(m: { type: string; rows?: unknown[] }) {
           this.sent.push(m.type);
-          if (m.type === 'build') setTimeout(() => this.onmessage?.({ data: { type: 'ready', size: m.rows?.length ?? 0 } }), 0);
+          if (m.type === 'build') {
+            light = m.rows?.length ?? 0;
+            setTimeout(() => this.onmessage?.({ data: { type: 'ready', size: light } }), 0);
+          }
           if (m.type === 'text' && arrived) setTimeout(() => this.onmessage?.({ data: { type: 'text', state: arrived } }), 0);
         }
         terminate() {
@@ -312,12 +324,16 @@ describe('a worker that fails after the light index', () => {
       expect(index.offMainThread).toBe(true);
       index.loadText();
       await tick();
-      expect(index.text()).toMatchObject(arrived ?? { loaded: 0, total: 0, done: false });
+      expect(index.text()).toMatchObject(arrived ?? { loaded: 0, total: 0, done: false, size: light });
+      // With shards in, the worker counts more documents than the light index (so the count below tells).
+      if (arrived) expect(arrived.size).toBeGreaterThan(light);
       const [worker] = workers;
       worker.onerror?.({ message: 'out of memory', preventDefault() {} });
       expect(worker.terminated).toBe(true);
-      // The merged text went with the worker: the palette says every entity is found by id and title only.
+      // The merged text went with the worker: the palette says every entity is found by id and title only,
+      // and counts the documents of the light index, the entities the fallback indexes.
       expect(index.text()).toMatchObject({ started: true, done: true, textMissing: true, loaded: 0, failed: arrived?.total ?? 0 });
+      expect(index.text().size).toBe(light);
       const unsettled = new Promise<'unsettled'>(resolve => setTimeout(() => resolve('unsettled'), 1000));
       const hits = await Promise.race([index.search('搜索索引'), unsettled]);
       expect(hits).not.toBe('unsettled');
