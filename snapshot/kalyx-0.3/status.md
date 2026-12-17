@@ -35,7 +35,7 @@
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F01/T03 | PLANNED | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-17-f01-t03-start.md)），预算 M，≤4 PR，用 0 |
+| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-17-f01-t03-start.md)），预算 M，≤4 PR，用 0 |
 | kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
