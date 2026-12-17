@@ -57,7 +57,7 @@ resolves: [OD-D577]
 
 复核 1（未参与编写，所看 head koine@`9e0f13a3`）：可合并，高 0、中 0、低 4，报告在工件目录 `rev1/report.md`（SHA-256 `0098786f70fa7f29f425cd7113a8ac27c329c8ef752e23aaf6677d1fed8b2d7c`）。工作流解析后与基点只差 `jobs.image.timeout-minutes`；以 GET 重读上表两次运行，用时、各步与摘要都相同，构建无缓存属实；10 分钟对 147 s 余 453 s，作业内的外部拉取合计约 45–60 s，Docker Hub 拒绝拉取是快速失败（当日一次 23 s）、不靠时限；merge-tree 对 main 与在途 PR 都干净。低 1（下限出自 OD-D577 的题面）、低 2（日志的位置）照改[问题](#问题)的末两段；低 3（抽取器把结论格中的 ADR 当决定者，即已登记的 DD-301）、低 4（在途 PR 的读数）改在 PR 正文。
 
-核对 1：〔待派〕
+核对 1（未参与编写与复核，所看 head koine@`3a7e71e2`）：通过，高 0、中 0、低 2（都改在 PR 正文），报告在工件目录 `ver1/report.md`（SHA-256 `fa25797730db1c4797e9691d879f71b697aa61fa5e132065988f720021eb71cd`）。改正只改本记录，两句与复核新句相同，“审查”一节与复核报告相符；工作流解析后与 main 只差 `jobs.image.timeout-minutes`；数据包与模拟合并上的 `ci-extract` 只多出本记录的 info `record-size`，OD-D577 的决定者只有本记录；merge-tree 对 main 与在途 PR 都干净。
 
 ## 后续
 
