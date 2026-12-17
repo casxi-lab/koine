@@ -3,7 +3,7 @@
 // against the extractor reading the export, entities, edges and 下一步; the daily report (ShadowReport) and its
 // diagnostics on /quality; the exit codes. 下一步 comes from the injected function: a sample one here, the daily
 // report's case too (the page's items, so that the cases do not move with koine/0.3/A03/T01's rules; review 1 M-7),
-// atlas/shared/ledger/next.ts nextSteps in the command.
+// atlas/shared/ledger/next.ts nextSteps in the command; it is given N of the compared stage (DD-233, DD-397).
 
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -15,8 +15,10 @@ import { isShadowReport } from '../../extractor/ledger-quality.ts';
 import { budgetCore, compareSides, itemBudgetCore, type ShadowSide } from '../../ledger/shadow/compare.ts';
 import { shadow, shadowReport, type ShadowResult } from '../../ledger/shadow/main.ts';
 import { activeSlots, type NextStepsFn } from '../../shared/ledger/next.ts';
+import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { Core } from '../../shared/model.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { spec } from './agent-fixture.ts';
 import { ReadRepo, STAGES } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
@@ -34,11 +36,14 @@ const SHADOW = { kalyx: ['0.2', '影子'], koine: ['0.3', '影子'], kosmo: ['0.
 /** The items of 下一步 a status page writes, without their numbers. */
 const pageItems = (text: string) => (/\n## 下一步\n([\s\S]*?)\n## /.exec(text)?.[1] ?? '').split('\n').flatMap(l => /^\d+\. (.*)$/.exec(l)?.[1] ?? []);
 
-/** A sample NextStepsFn: the items `items` gives the stage's project, with the real slots; each call is noted in `calls`. */
-function sampleNext(items: (project: string) => string[], calls: string[] = []): NextStepsFn {
+/**
+ * A sample NextStepsFn: the items `items` gives the stage's project (and N the function is given), with the real slots;
+ * each call is noted in `calls`.
+ */
+function sampleNext(items: (project: string, slots: number | undefined) => string[], calls: string[] = []): NextStepsFn {
   return (plan, facts, reading) => {
     calls.push(`${plan.project} ${plan.stage}: ${plan.tasks.length} tasks, ${plan.tasks.filter(t => facts.task(t.id) !== undefined).length} with facts, slots ${facts.slots}`);
-    return { slots: activeSlots(plan, facts, reading), tasks: new Map(), items: items(plan.project).map(text => ({ task: '', tags: [], criteria: '', budget: '', text })), gate: false };
+    return { slots: activeSlots(plan, facts, reading), tasks: new Map(), items: items(plan.project, facts.slots).map(text => ({ task: '', tags: [], criteria: '', budget: '', text })), gate: false };
   };
 }
 
@@ -129,6 +134,22 @@ describe('the shadow comparison on one commit (no 124)', () => {
     expect(res.skipped).toEqual([{ project: 'koine', reason: 'switched (台账): both sides read the export' }]);
     expect([...res.compared]).toEqual([]);
     expect(res.report.differences.map(show)).toEqual(['kyto entity kyto@0.1: progress/projects/kyto-0.1.md | — (no snapshot/kyto-0.1/status.md)']);
+  });
+
+  it('the export\'s 下一步 is given N of the compared stage, as T56 takes it: a later slots.set of another stage is not this one\'s (DD-397; DD-233)', LIMIT, async () => {
+    const r = repo(SHADOW);
+    const a = r.git('rev-parse', 'HEAD').trim();
+    // after the import (0.3's N, OD-D274's six slots), a slots.set of koine 0.2 with one slot: the last N written
+    const { events } = await r.exportAt(a, [{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 1, decision: 'OD-D274', date: '2026-12-07', stage: '0.2' }, mode: 'ledger' }]);
+    const g = replay(spec, events).groups.main;
+    expect([slotsOf(g, 'koine')?.slots, slotsOf(g, 'koine', '0.3')?.slots]).toEqual([1, 6]);
+    // a function giving the page's items, as many as N it is given: 0.3's own N gives them all, so no difference of 下一步
+    const items = pageItems(r.read('progress/projects/koine-0.3.md'));
+    expect(items.length).toBe(3);
+    const calls: string[] = [];
+    const res = await compare(r, a, sampleNext((p, slots) => (p === 'koine' ? items.slice(0, slots) : []), calls), ['koine']);
+    expect(res.report.differences.map(show)).toEqual(SAMPLES.filter(d => d.startsWith('koine ')));
+    expect(calls).toEqual(['koine 0.3: 6 tasks, 5 with facts, slots 6']);
   });
 });
 
