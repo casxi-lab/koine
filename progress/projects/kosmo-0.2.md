@@ -37,7 +37,7 @@
 | kosmo/0.2/F03/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D1 4/4、89 金样、kosmo#82/kosmo#85/kosmo#86，3/≤4 PR）；[UD-118](#发现登记) OPEN；[开工](../history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../history/kosmo/2026-12-11-f03-t00-batch1.md)、[批 2](../history/kosmo/2026-12-11-f03-t00-batch2.md)、[关闭](../history/kosmo/2026-12-11-f03-t00-close.md) |
 | kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../history/kosmo/2026-12-16-f03-t01-close.md) |
 | kosmo/0.2/F03/T02 | COMPLETE | PASS | D1–D5(3/≤3 PR);[UD-119/128](#已处置);[变](../history/kosmo/2026-12-16-f03-t02-plan-change.md)、[开](../history/kosmo/2026-12-16-f03-t02-start.md)、[批 1](../history/kosmo/2026-12-16-f03-t02-batch1.md)、[批 2](../history/kosmo/2026-12-16-f03-t02-batch2.md)、[关](../history/kosmo/2026-12-17-f03-t02-close.md) |
-| kosmo/0.2/F03/T03 | IN PROGRESS | NOT RUN | 已开工（批 1 D1–D3，批 2 D4–D6；D1 8、D4 6；0/≤3 PR）；[UD-99](kosmo-0.1.md#已处置) ABSORBED；见[开工记录](../history/kosmo/2026-12-17-f03-t03-start.md) |
+| kosmo/0.2/F03/T03 | IN PROGRESS | NOT RUN | 批 1 勾 D1–D3（D1 8/8、115 金样、`kosmo#106`→`75509dfb`，1/≤3 PR）；[UD-99](kosmo-0.1.md#已处置) ABSORBED；[开工](../history/kosmo/2026-12-17-f03-t03-start.md)、[批 1](../history/kosmo/2026-12-17-f03-t03-batch1.md) |
 | kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../history/kosmo/2026-12-16-f04-t00-close.md) |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../history/kosmo/2026-12-11-f05-t00-close.md) |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F03/T03`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
+1. `kosmo/0.2/F03/T03`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
 
 ## 待负责人决定
 
