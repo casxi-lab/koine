@@ -66,6 +66,12 @@
 //   atlas/ (`'ledger/x/main.ts'`) is reported so only where it stands as an item of an array (an argument list) or,
 //   from a constant holding it so, as an argument of a call, since such a path compared or printed (`c.module ===
 //   'ledger/x/main.ts'`, a message) runs nothing.
+//   A mention located from the file is reported even when it only reads, checks, prints or resolves the module
+//   (`readFileSync(new URL('../../ledger/…', import.meta.url))`, `existsSync`, `require.resolve`), as are its segments
+//   joined from an array: conservative. The fallback does not see a module named in a shell command string
+//   (`execSync('tsx ledger/…')`, `shell: true`), a path split over literals other than its segments in a row
+//   (`'../../ledger/x/' + 'main.ts'`, `join(dir, '../../ledger/x', 'main.ts')`), a specifier with a query or a hash
+//   (`?t=1`), or a path constant imported from another file.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
