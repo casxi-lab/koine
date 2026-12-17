@@ -1,7 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-16
-findings: [DD-396]
+findings: [DD-396, DD-397]
 resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-366, OD-D580]
 ---
 
@@ -61,7 +61,7 @@ resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-36
 | `git diff --check origin/main...HEAD`、typecheck | 没有输出；退出 0 |
 | 改到的测试文件，`tests/diff`、`tests/gate`、`tests/plans`、`tests/records`、`tests/stages`、`tests/links`、`tests/ledger`（`--short`） | 64 个文件、1,563 例：1,562 过、1 跳过（`nobody` 一例只在 CI）；照 `atlas/README.md` 起了临时 PostgreSQL 17，没有它时 `rebuild`、`test-service` 的 12 例败；改正 1：1,564 例，1,563 过、1 跳过 |
 | 全量 vitest（4 片，`LEDGER_NATIVE_REQUIRED=1`） | koine@`3fdefe98`：第 3 片首跑 2 败，DD-323（`tests/lib/repos.test.ts:70`，本机 main 的头是合并提交）与 `rollback.test.ts` 的 DD-337 一例（fixture 的 `git hash-object` 23,745 ms，被 DD-297 的 20 s 守卫杀掉）；该片重跑只剩 DD-323；171 个文件、3,009 例：3,005 过、3 跳过、1 败；四片 163、256、171、222 s，共 812 s，另加重跑 83 s。改正 1（koine@`0c4bc81e` 加本记录与状态页的改动，临时 PostgreSQL 17）：171 个文件、3,010 例：3,006 过、3 跳过、1 败（DD-323），四片 133、264、147、165 s |
-| `--worktree` 数据包与差异清单 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页没有新诊断，本记录只有 `record-size`（info，超过 8 KiB：9 条各有重现、改法与新旧钉行）；OD-D580 为 decided、决定者为本记录、不带任务，9 条读作 resolved。差异清单 (a) 类：main（koine@`9308a20e`）7 行，本分支 4 行：DD-347 的 3 行改为 (b)，余下 4 行：DD-340 的 no 435、440（承接 `koine/0.3/A02/T01`，开工之前了结）与 krepi F04/T07、F06/T01 的前提两行（DD-339 处置后仍为 (a)，见 DD-396）。改正 1（koine@`0c4bc81e` 加本记录与状态页的改动）：同上，info 778，DD-396 为 open、来源为本记录 |
+| `--worktree` 数据包与差异清单 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页没有新诊断，本记录只有 `record-size`（info，超过 8 KiB：9 条各有重现、改法与新旧钉行）；OD-D580 为 decided、决定者为本记录、不带任务，9 条读作 resolved。差异清单 (a) 类：main（koine@`9308a20e`）7 行，本分支 4 行：DD-347 的 3 行改为 (b)，余下 4 行：DD-340 的 no 435、440（承接 `koine/0.3/A02/T01`，开工之前了结）与 krepi F04/T07、F06/T01 的前提两行（DD-339 处置后仍为 (a)，见 DD-396）。改正 1（koine@`0c4bc81e` 加本记录与状态页的改动）：同上，DD-396 为 open、来源为本记录 |
 | `ci-extract`（模拟合并）与两个读者 `--ref` | 模拟合并与填了假定审查的一份：抽取器都退出 0，error 0；以本机路径为 origin 的克隆（写作者）多一条 `repo-no-origin`，`ci-extract` 退出 1；以 GitHub 为 origin 的克隆（`--reference` 主 checkout）退出 0，warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合（复核 1；改正 1 同）。第一父的抽取器（koine@`17c3ed3e`）与推送程序的生成器（koine@`b5c3233f`）各以 `--ref` 读 head、模拟合并与填后的一份，六次都退出 0；改正 1 以 koine@`71ff4272` 与 koine@`b5c3233f` 读 head 与模拟合并，四次都退出 0 |
 | `git merge-tree`（改正 1 结束时） | origin/main koine@`10f932c3`（koine#1327、koine#1328、koine#1331、koine#1332 已合，没有别的开着的 koine PR）：只状态页冲突 3 处，照 koine#1327 先合解：“已决定”为 OD-D578、OD-D579、OD-D580，发现登记为 DD-390–DD-393、DD-395、DD-396（DD-394 已移走），“已处置”为 DD-386、DD-394 之后接 9 行；解后的数据包 error、warning 0，(a) 4 行 |
 
@@ -73,11 +73,12 @@ resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-36
   - 9 条逐条把源码逆向重跑，确定性的 6 条改前失败、改后通过；全页扫描与实体差异都没有旁及。
   - 报告为工件目录 `rev1/report.md`，SHA-256 `fe2835cef7a44fac018c5fc6040634c884bb27b19ef3198d7c54532a5316ed37`。
 - 改正 1：改正者 1 名（属写作一方，未参与复核），照项目会话的处置改中 1、中 2 与低 1–8（低 9 改 PR 正文；中 2 登为 DD-396，承接 `koine/0.3/A02/T01`）；代码与用例在 koine@`0c4bc81e`，记录与状态页在其后的提交；新例在 `rollback/main.ts` 逆向为 koine@`3fdefe98` 的时败、还原后过；派单 `koine-03/takeover-20261206/maint-atlas-backlog-od-d580-fix1-prompt.md`（SHA-256 `17072868d0114192302e31e4312b13dfd052f1028d3377e4af7c3c56845e4d3c`），报告为工件目录 `fix1/report.md`。
-- 核对 1：〔待派〕
+- 核对 1（未参与编写、复核与改正）看 koine@`eee8e340`：通过，中 1、低 4。改正 1 与复核 1 及项目会话的处置相符；新例在 `rollback/main.ts` 逆向为 koine@`3fdefe98` 的时败、还原后过；合并提交两侧各只含对方的改动，状态页与改正 1 的解法逐字节相同；`check`、镜像与 e2e 都通过。中 1 登为 DD-397。报告为工件目录 `ver1/report.md`，SHA-256 `f9784f653cb097b4f7eeeb52d5a18572bee8a8b11494331f91d368cc88434944`。
 
 ## 发现
 
 - （中）DD-396（复核 1 中 2）：DD-339 处置之后，差异清单仍以 (a) 列出 krepi 的两行前提（koine@3fdefe98:plans/krepi-0.1-f04.md:33、koine@3fdefe98:plans/krepi-0.1-f06.md:20）：判据原文仍写锁定的版本，前提表的 `#D1` 两行只以 (b) 另列；`koine/0.3/C00/T04` 已关闭，没有承接，阶段门第 13 项要 `koine/0.3/A02/T01` 开工提交上 (a) 类为 0。照项目会话的处置（复核 1 推荐项）交 `koine/0.3/A02/T01`，开工之前与 DD-340 同一时点了结；登记于 [koine 0.3 状态](../../projects/koine-0.3.md#发现登记)。
+- （中）DD-397（核对 1 中 1）：影子对照算导出一侧的“下一步”时 facts 不带阶段（koine@eee8e340:atlas/ledger/shadow/main.ts:128），导出的 T56 带（DD-233），与复核 1 中 1 同类；登记于 [koine 0.3 状态](../../projects/koine-0.3.md#发现登记)。
 - （低）站点 PR 列表的排序与日期筛选与 PR 页的徽标“未读到合并时间”仍以“合并时间”为名（koine@0a6cccff:atlas/src/views/lists/prs/PrsView.tsx:173、:214–216，koine@3fdefe98:atlas/src/views/entity/PrPage.tsx:114），读的是同一字段；本 PR 照 DD-349 的去向只改字段标签与 PR 页，`e2e` 以“合并时间筛选”找按钮，列表要改名时一并改。
 
 ## 后续
