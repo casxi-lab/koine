@@ -1,0 +1,16 @@
+mutant	name	row	file	line	fails	required	note
+M01	nzcv-mask-mode-bits	E02	kernel/src/context.rs	77	Context::validate	接受 EL1 PSTATE	`NZCV_MASK` 加上 M[3:0]（`0xf000_000f`），`validate` 收下 EL1h 的 PSTATE；两个写入口经 `validate` 随之失败
+M02	default-fpcr-flush-to-zero	E02	kernel/src/context.rs	82	Context::new	-	`DEFAULT_FPCR` 置 FZ（bit 24）
+M03	new-arguments-swapped	E03	kernel/src/context.rs	218	Context::new	-	结构字面量中 `sp` 与 `elr` 对调；落点 :218–219
+M04	new-spsr-with-flags	E03	kernel/src/context.rs	220	Context::new	-	`spsr` 置 NZCV
+M05	bounds-code-wraps	E04	kernel/src/context.rs	286	Bounds::new	-	规则 1 收下回绕的码段；查找文字须含 `code_range_ok` 独有的上文（:283–288，`match start.checked_add(len)` 与 `stack_range_ok` 中的相同），回绕加法或 `None => true` 在登记 PR 写定
+M06	bounds-stack-aligned-8	E04	kernel/src/context.rs	295	Bounds::new	-	规则 2 的两处 16 改 8
+M07	bounds-stack-before-code	E04	kernel/src/context.rs	194	Bounds::new	-	先判规则 2 再判规则 1；落点 :194–199 两个 `if` 对调
+M08	validate-sp-aligned-8	E05	kernel/src/context.rs	321	Context::validate	SP 未对齐	规则 4 的 `sp % 16` 改 `sp % 8`，未对齐的栈指针被收下
+M09	validate-sp-top-excluded	E05	kernel/src/context.rs	321	Context::validate	-	规则 4 的 `sp <=` 栈顶改 `<`
+M10	validate-pstate-before-sp	E05	kernel/src/context.rs	236	Context::validate	-	先判规则 5 再判规则 4；落点 :236–241 两个 `if` 对调
+M11	set-return-values-before-validate	E06	kernel/src/context.rs	254	Context::set_return_values	-	先写 `x0`、`x1` 再 `validate`；查找文字须含 `set_return_values` 独有的上文（两个写入口都有 `self.validate(bounds)?;`）；落点 :254–256
+M12	set-return-registers-unchecked	E06	kernel/src/context.rs	269	Context::set_return_registers	-	不跑 `validate`；`bounds` 不再使用，替换文字（如 `let _ = bounds;`）在登记 PR 写定
+M13	set-return-registers-five	E06	kernel/src/context.rs	275	Context::set_return_registers	-	只写 `x0`–`x4`，删去 `self.x[5] = values[5];`
+S1	规则 3 要求 elr + 8 不越过码段之末	E05	verification/Krepi/Spec/Context/Validate.lean	48	Context::validate	-	人工规格变异；另应使 STP `RangesAcceptedAtTheirEnds` 失败（`cx-07`）
+S2	setReturnRegisters 的框架保留 x5	E06	verification/Krepi/Spec/Context/Results.lean	41	Context::set_return_registers	-	人工规格变异：只写 `x0`–`x4`；另应使 STP `ResultsOfVectors` 失败
