@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00 COMPLETE；T02 IN PROGRESS |
-| kalyx/0.3/F01 | PLANNED | NOT RUN | 数值内核；5 个任务 |
+| kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00 IN PROGRESS |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
 | kalyx/0.3/F04 | PLANNED | NOT RUN | 值编码；3 个任务 |
@@ -36,7 +36,7 @@
 | kalyx/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F01/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F01/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4）进行中；冻结原语放行 1 项、std 放行 2 项、clippy 禁用 15 项；预算 M，≤2 PR，用 0；[开工记录](../history/kalyx/2026-12-17-f01-t00-start.md) |
 | kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
@@ -109,7 +109,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 1. `kalyx/0.3/V00/T00`（活动，已开工）：批 1，不勾判据；剩余预算 L，≤6 PR，用 0。
 2. `kalyx/0.3/F00/T02`（活动，已开工）：批 2，D5；剩余预算 M，≤2 PR，用 1。
-3. `kalyx/0.3/F01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+3. `kalyx/0.3/F01/T00`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
 4. `kalyx/0.3/F01/T03`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 5. `kalyx/0.3/F00/T03`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
