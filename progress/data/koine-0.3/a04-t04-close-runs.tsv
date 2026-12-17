@@ -1,0 +1,12 @@
+run	attempt	use	event	head	scope	changes	extractor	vitest_1	vitest_2	vitest_3	vitest_4	deploy	vitest_checkout	check	not_success	wall_s	billed_min	ratio
+49790861554	1	d3	pull_request	d3add64a	full	11	299	349	359	363	251	94	-	3	vitest 2/4:failure;check:failure	387	33	-
+49789683429	1	d4	pull_request	50128c9f	full	10	331	342	338	350	319	93	-	4	-	375	34	1.0387
+49792247375	1	d4	pull_request	f8996a47	full	8	314	261	340	257	340	93	-	4	-	363	32	1.1478
+49802141585	1	timeout	pull_request	5ce014c9	full	11	299	255	555	324	357	100	-	4	vitest 2/4:cancelled;check:failure	583	36	-
+49942405094	1	head	pull_request	8f72de22	full	11	308	362	355	355	354	93	-	3	-	385	35	1.0161
+49944559162	1	queue	merge_group	9308a20e	full	9	321	262	257	332	411	98	-	3	-	433	33	1.3022
+49945775774	1	main-push	push	9308a20e	full	9	329	340	259	234	356	92	-	4	-	379	31	1.2284
+49946080866	1	p1	pull_request	a6979662	records	10	237	-	-	-	-	-	69	3	-	244	8	-
+49946080866	2	p1	pull_request	a6979662	records	10	338	-	-	-	-	-	52	2	-	345	9	-
+49946086753	1	p2	pull_request	ae58a279	full	9	342	339	340	348	367	94	-	4	-	389	35	1.0590
+49947344705	1	queue-1321	merge_group	402827f1	records	9	315	-	-	-	-	-	513	4	vitest-checkout:cancelled;check:failure	536	17	-
