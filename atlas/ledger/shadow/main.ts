@@ -10,8 +10,10 @@
 // The compared projects: `--project`, else those the ledger effectivity table (T55) gives 影子 or 已回退 at the commit;
 // a project switched (台账) reads the export on both sides and is not compared. 下一步: the page's is the status page's
 // list (the tasks' items, in order); the export's is the injected NextStepsFn's for the export's ledger (the plan at
-// the commit, ledger/plan.ts readPlan, and the facts of the exported events, shared/ledger/facts.ts): the command
-// injects atlas/shared/ledger/next.ts nextSteps (koine/0.3/A03/T01 batch 1), the tests a sample function.
+// the commit, ledger/plan.ts readPlan, and the facts of the exported events, shared/ledger/facts.ts, with N of the
+// compared stage: its own slots.set, as the export's T56 and the snapshot's 下一步 take it, ledger/plan.ts viewOn;
+// DD-233, 0.3's DD-397): the command injects atlas/shared/ledger/next.ts nextSteps (koine/0.3/A03/T01 batch 1), the
+// tests a sample function.
 //
 // It writes the daily report (extractor/ledger-quality.ts ShadowReport: the day, the commits, each difference, the
 // SHA-256 of each side's compared text) to --out, and the two compared texts beside it (`<out>.page.txt`,
@@ -125,7 +127,8 @@ export async function shadowReport(o: ShadowOptions): Promise<ShadowResult> {
     pageNextOf.set(p, pageNext(pageCore, p, stage));
     const planStage = plan.stages.find(s => s.project === p && s.stage === stage);
     const spec = view.spec;
-    exportNextOf.set(p, planStage && spec && view.group ? o.next(planStage, ledgerFacts(spec, view.group, p, factsIndex(spec, view.events ?? [])), spec).items.map(i => i.text) : []);
+    // N of the compared stage (DD-233): a slots.set another stage wrote later is not this one's (0.3's DD-397)
+    exportNextOf.set(p, planStage && spec && view.group ? o.next(planStage, ledgerFacts(spec, view.group, p, factsIndex(spec, view.events ?? []), stage), spec).items.map(i => i.text) : []);
   }
   const c = compareSides([...compared.keys()], { core: pageCore, next: pageNextOf }, { core: exportCore, next: exportNextOf }, p => statusPagePath(p, compared.get(p)!));
   differences.push(...c.differences);

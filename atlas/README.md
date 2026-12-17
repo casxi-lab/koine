@@ -3155,7 +3155,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   out; the page writes the short form, `M，≤4 批，用 0`, the function the cell's clauses, ADR-0081
   decision 30; a difference of writing, OD-D537, DD-354). The page's 下一步 is the status page's
   list; the export's comes from the injected `NextStepsFn` on the plan at the commit
-  (`ledger/plan.ts` `readPlan`) and the facts of the exported events (`shared/ledger/facts.ts`): the
+  (`ledger/plan.ts` `readPlan`) and the facts of the exported events (`shared/ledger/facts.ts`) with N
+  of the compared stage (its own `slots.set`, as the export's T56 takes it; DD-233, DD-397): the
   command injects `shared/ledger/next.ts` `nextSteps`
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
@@ -3170,7 +3171,7 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
 decided in prose, read the same on the rendered page, DD-241; the four exit codes; 剩余预算's short
-form and full text, OD-D537).
+form and full text, OD-D537; N of the compared stage when another stage's `slots.set` is later, DD-397).
 
 ### Rollback
 
