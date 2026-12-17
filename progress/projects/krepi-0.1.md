@@ -69,7 +69,7 @@
 
 按 [推进队列](../../plans/krepi-0.1.md#推进队列) 投影；活动位是队列中前 3 个可执行条目（TS-17）。
 
-1. `krepi/0.1/V03/T01`（活动，已开工）：批 2，D2；剩余预算 M，≤4 PR，完整门 ≤2 次，用 1。
+1. `krepi/0.1/V03/T01`（活动，已开工）：批 2，D2；剩余预算 M，≤4 PR，用 1，完整门 ≤2 次，用 0。
 2. `krepi/0.1/F03/T04`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 3. `krepi/0.1/F03/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
 
@@ -89,6 +89,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K90 | 2026-12-17 | `krepi/0.1/V03/T01` 批 1 冻结的 D4 写法清单（`krepi-482` 第 2 题，推荐项）：列 W1 `#[repr(C, align(16))]` 的 816 字节帧与 W2 `?` 之后经 `&mut self` 按常量下标写数组字段，分母 2；部件各有用例、组合没有的写法照 V01/T01、V02/T01 先例单列（未选：只列 W1，按“部件各有用例即覆盖”读，分母 1）；表 XS 见 [v03-t01-shapes.tsv](../data/krepi-0.1/v03-t01-shapes.tsv) | [批 1 记录](../history/krepi/2026-12-17-v03-t01-batch1.md#d4-的写法清单冻结) |
 | OD-K89 | 2026-12-17 | `krepi/0.1/V03/T01` 开工时的决定（`krepi-481` 第 1、2 题，都是推荐项）：第 1 题 KD-373（`context.rs` 模块文档补第三个线性化点）并进登记 PR，第 4 个 PR 名额留给 ADR-0022 通道 (b)（未选：单开改注释的 PR，占第 4 个名额；本任务不做）；第 2 题 KD-368 定严格读法：规格页 Vector notation 照主机写明读得出的输入，陈述 PR 让 `Replay` 与之一致并加 `#guard` 负例，审查嫌范围大时退到只写读法（未选：只写明读法、不改 `Replay`；只写对照范围）；两题的读法见开工记录第 2、10 条 | [开工记录](../history/krepi/2026-12-17-v03-t01-start.md#开工时的决定负责人-2026-12-17) |
 | OD-K88 | 2026-12-16 | `krepi/0.1/V05/T00` 批 2（证明 PR）表 CM 证明侧上限的读法：冻结的表 CM（[v05-t00-files.tsv](../data/krepi-0.1/v05-t00-files.tsv)）给共用引理 `*Lemmas`（M21）单列上限 1,350，而组合层要复用各写入口的保持引理，`Invariants`（M17）是叶模块，这些引理只能放进 `*Lemmas`。负责人定 M17–M21 五行合计 12,900 为停止线，逐行上限只作估计；表 CM 不改（`krepi-473`，选推荐项；未选：只把 M17 与 M21 合并；逐行严格，照原样）。计法照 KD-250 按插入行，取 PR 对 main 的差异（关闭记录偏离 9）；证明 PR krepi#120 插入 12,262，在线内 | [关闭记录](../history/krepi/2026-12-17-v05-t00-close.md#决定与偏离) |
 | OD-K87 | 2026-12-16 | `krepi/0.1/V05/T00` 批 1 的表 CR 偏离（TS-06）：冻结的表 CR（[v05-t00-requirements.tsv](../data/krepi-0.1/v05-t00-requirements.tsv)）把 CAPS-R09 “拆表最后一步后表空”“进程不再计 capability 槽”与 CAPS-R10 “计费不失败”记为覆盖，而执行者写定第 4 条把首批 capability 的对齐留给 `krepi/0.1/V09/T00`，规格 PR krepi#119 把三句改列为未陈述，超出 OD-K80 第 4 题。负责人认可偏离：只改文档，陈述哈希不变，不用第 3 轮；三句的承接者写 0.2「证明：对象生命周期、等待与顺序组合」；登 KD-375（中），`krepi/0.1/V09/T00` 开工时以开工时的计划变更纳入它的判据（`krepi-470`，选推荐项；未选：认可，只由 0.2 承接；本 PR 加条件陈述；现在经计划变更写进 V09/T00） | [批 1 记录](../history/krepi/2026-12-16-v05-t00-batch1.md#决定与偏离) |
@@ -282,6 +283,7 @@
 | KD-372 | 2026-12-13 | OPEN | `krepi/0.1/F03/T06` 批 2（[批 2 记录](../history/krepi/2026-12-13-f03-t06-batch2.md#发现)） | （中）表 FM 与执行者写定没有列出逐个列举测试镜像的格（BO 记录表 `CASXI_TEST`、`CASXI_CHECK` 两行，`krepi@d6f9a24:docs/domains/boot-platform/boot/contract.md:364`、`:373`；AS 入口表 `krepi@d6f9a24:docs/domains/memory/address-space/contract.md:123`、`:125`、`:129`），加一个测试镜像就碰一次停止条件 9（批 2 两次，OD-K77） | 开工记录的文档行固定列出这些格，或把这些格改为不穷举的写法；`krepi/0.1/F03/T06` 批 3 开批题先请负责人把 E5 要改的这类格列为 FM11 的例外 | — |
 | KD-374 | 2026-12-14 | OPEN | Kalyx 0.3 实例化会话（koine#1267 的开 PR 告知；[计划变更记录](../history/krepi/2026-12-14-sync-sentence-plan-change.md#发现)） | （中）kalyx 0.3 的 A3 目标 series summer（`kalyx/0.3/V03/T01`）边界上有 num-* 的调用，要用 num-rational 的库模型差分；目标全集 0.2「证明门的预算、复用与进展登记」写的库模型差分只有 Vec、Box、num-bigint（`koine@6d86f459:plans/krepi-target-v0.2.md:53`、`koine@6d86f459:plans/krepi-target-scope.md:745`）。kalyx 0.3 不等它，受影响的部分经 kalyx 负责人登号的决定确认后记 OPEN、承接 kalyx 0.4（`koine@6d86f459:plans/kalyx-0.3.md:205`） | krepi 0.2 实例化时与该条目的库模型差分一起定是否加 num-rational；0.1 不改 | — |
 | KD-375 | 2026-12-16 | OPEN | `krepi/0.1/V05/T00` 批 1（[krrv20](../history/krepi/2026-12-16-v05-t00-review-krrv20.md) 的 A2 与复核 R2；[批 1 记录](../history/krepi/2026-12-16-v05-t00-batch1.md#发现)） | （中）首批 capability 没有写成表中条目：组合层在 root 启动、create 与 spawn 时计 capability 槽而不填条目（`krepi@1d8ba6f:docs/domains/objects-capabilities/capabilities/specification.md:396–408`、:638），`State.UsageCovers` 只给用量的下界（同页 :448），所以 CAPS-R09 “拆表最后一步后表空、进程不计 capability 槽”与 CAPS-R10 “计费不失败”在本组件没有陈述（同页 :782–783，OD-K87）；这样的进程拆表后 reap 得 objects 的 `InvalidState`，组合层不回收它的进程槽（同页 :403–408）。所缺的是一项证明义务：首批 capability 写成表中条目（`creation::boot_root`、create、spawn 与 `install`、`reserve`、`commit` 对齐），capability 槽的 ordinary 用量等于已填条目（objects 守恒第 2 条对 capability 槽的情形），由此陈述上面几句；`krepi/0.1/V09/T00` 任务行的 D1 只要求 K1–K3 的投影（`koine@3008372f:plans/krepi-0.1-v09.md:13`），不含它 | `krepi/0.1/V09/T00` 开工时以开工时的计划变更把对齐与相等关系的陈述纳入它的判据（OD-K87）；不纳入时由 0.2「证明：对象生命周期、等待与顺序组合」承接，capabilities 的规格、需求与证明路径已照此写承接者 | `krepi/0.1/V09/T00` |
+| KD-376 | 2026-12-17 | OPEN | `krepi/0.1/V03/T01` 批 1（[krrv21](../history/krepi/2026-12-17-v03-t01-review-krrv21.md) 的 A、B 与复核 R；[批 1 记录](../history/krepi/2026-12-17-v03-t01-batch1.md#发现)） | （中）context 主机测试的向量解析 `krepi@9a8f1c3:kernel/src/context/tests/results.rs:89` 以 `values.len() + times > N` 判游程超长，计数近 $2^{64}$、前面已有值时 `usize` 加法溢出，测试构建 panic；CXS 与 Lean `replay` 对同一输入答 `malformed`（R 以 15 个输入复现，冻结的向量文件中没有这样的行）。KD-368 由本任务处置后，主机与 `replay` 只在这类输入上不同 | 改为 `checked_add` 或 `times > N - values.len()`，并加一个计数近 $2^{64}$ 的负例；Rust 源不在 `krepi/0.1/V03/T01` 可改的文件内（其开工记录停止条件 10），由下一个改 `kernel/src/context/tests/` 的任务开工时纳入 | — |
 
 ### 已处置
 
