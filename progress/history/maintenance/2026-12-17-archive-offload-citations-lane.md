@@ -1,7 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-17
-findings: [DD-399]
+findings: [DD-399, DD-401, DD-402]
 resolves: [DD-399]
 ---
 
@@ -38,11 +38,11 @@ resolves: [DD-399]
 
 ## 负责人的决定
 
-负责人 2026-12-17 答“恢复”：照 OD-D530 恢复金丝雀，从第 1 步引用扫描重跑；题面写明扫描超过 15 分钟就先开维护 PR 改按大小选通道、不往下走；上传（`run --deep`）与删除本地负载之前照 `DEPLOY.md:4` 再给负责人看命令与收据、逐步批准。操作性的回答，不登号，接续 OD-D530：回答文件 `doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-koine-20261217T0909Z.json`，SHA-256 `85788729d8ea14545626b75c53fc560c02a1e8fc1809c4582f90814b42403a67`，`answered_before` 2026-12-17T09:09:57Z。
+负责人 2026-12-17 在对话中答“恢复”（未经问题工具）：现在接上，照 OD-D530 恢复金丝雀，先处置失效的锁，从第 1 步引用扫描重跑；上传（`run --deep`）与删除本地负载之前照 `DEPLOY.md:4` 再给负责人看命令与收据、逐步批准；breakglass 演练之前不删任何本地负载。题面写明扫描超过 15 分钟就按原定先开维护 PR、改按大小选通道，不往下走。操作性的回答，不登号，接续 OD-D530：回答文件 `doc-governance-2026-11-17/koine-03/archive-offload/answers/owner-answers-koine-20261217T0909Z.json`（照键表重写，旧件为同目录的 `.v1.json`），SHA-256 `572c12c6c60c85b6510f6ec2d8801063fa136c84fffd9a3e5d4b09676592aef9`，`answered_before` 2026-12-17T09:09:57Z。
 
 ## 改法
 
-工具、配置与测试改于 koine@`37adc36f`，`README.md`、`DEPLOY.md` 与 `SHA256SUMS` 改于 koine@`bc0782e6`；行号钉在 koine@bc0782e6:tools/archive-offload/archive-offload.py。扫描的语义不变：扫哪些根、跳过哪些（`skip_paths`、`skip_dir_names`、仓库快照）、`max_text_mib` 与读法都不动。
+工具、配置与测试改于 koine@`37adc36f`，`README.md`、`DEPLOY.md` 与 `SHA256SUMS` 改于 koine@`bc0782e6`，复核 1 之后测试改于 koine@`ed1f0523`，文档与 `SHA256SUMS` 改于 koine@`39b43045`（见[审查](#审查)）；行号钉在 koine@bc0782e6:tools/archive-offload/archive-offload.py。扫描的语义不变：扫哪些根、跳过哪些（`skip_paths`、`skip_dir_names`、仓库快照）、`max_text_mib` 与读法都不动。
 
 | 件 | 改动 |
 | --- | --- |
@@ -51,12 +51,12 @@ resolves: [DD-399]
 | 量不到 | 仓库没有 `origin/main`、git 失败或超时、60 s（`SCAN_SIZE_BUDGET_S`，:69）内没数完，都走普通槽并印出原因 |
 | 共用遍历 | 扫描的根（`roots`，:1484–1499）与遍历（`text_files`，:1501–1525）从原 `run`、`scan_tree` 中拆出，两者照原次序调用（:1527–1548、:1588–1594）；读文件与 `scan_text` 不改 |
 | 版本与文档 | `VERSION` 1.0.2（只修，取补丁号）；README“The pipeline”V0 一条写规则与量法；`DEPLOY.md` 第 4 节末段改为记下通道与时长、`short-overrun` 即停；`archive-offload.toml` 两行注释；`SHA256SUMS` 照 DEPLOY 第 0 节第 2 条重算 |
-| 测试 | `TestCitationsLane` 3 例：规模之内走短通道；`short_max_files` 为 1 时走普通槽，另验字节超限即停数；有仓库没有 `origin/main` 时走普通槽，另验 0 s 预算报量不到。假 heavy.sh 另把每次调用的通道写进 `heavy-lanes.log` |
+| 测试 | `TestCitationsLane` 4 例：规模之内走短通道；`short_max_files` 为 1 时走普通槽，另验字节超限即停数；有仓库没有 `origin/main` 时走普通槽；没有仓库可数、时钟在数到第一个文件后越过期限时报量不到（文件遍历自己查期限）。假 heavy.sh 另把每次调用的通道写进 `heavy-lanes.log` |
 
 取舍：
-- 上限用现有两项、不另加：扫描与 V0 同是把文件读一遍，这两项本就是 `plan` 的短通道上限；另加一项要扫描的计时读数，现在没有。
+- 上限用现有两项、不另加：扫描与 V0 同是把文件读一遍，这两项本就是 `plan` 的短通道上限；另加一项要扫描的计时读数，现在没有。两项与 `_plan` 共用（`short_max_files` 还定 `_remove` 的通道），为扫描调低会一并推它们到普通槽，所以 DEPLOY 第 4 节也写可给扫描另设上限。
 - 仓库的文件一并计数：`git grep` 读 `origin/main` 的整棵树，只数文件系统会少算；多算偏向普通槽，是安全一侧。
-- 量这一步不经 heavy.sh：在顶层的 `plan` 进程中、取锁槽之前做，同 V0 的 `quick_size`；数到超出上限的第一个文件即停，至多 60 s。本机读数（`maint-citations-lane/repro/lane-probe-bc0782e6.log`，探针本身经 `heavy.sh --short`）：数到 50,001 个文件、2.95 GiB 停下，3.17 s（再一次 1.41 s），选普通槽。
+- 量这一步不经 heavy.sh：在顶层的 `plan` 进程中、取锁槽之前做，同 V0 的 `quick_size`；数到超出上限的第一个文件即停，约 60 s 为限（每数到一个文件与每个仓库之前查，README 写 about 60 seconds）。本机读数（`maint-citations-lane/repro/lane-probe-bc0782e6.log`，探针本身经 `heavy.sh --short`）：数到 50,001 个文件、2.95 GiB 停下，3.17 s（再一次 1.41 s），选普通槽。
 
 ## 检查
 
@@ -76,13 +76,19 @@ resolves: [DD-399]
 
 ## 审查
 
-- 复核 1（强档，opus，推理等级 xhigh，未参与写作）：〔待填：所看提交、结论与各条的处置、报告路径与 SHA-256〕。
+- 复核 1（强档，opus，推理等级 xhigh，未参与写作）：看 koine@`0661b135`，结论 ok（可合并），nit 3、观察 1；改法正确、扫描语义不变，三种情形的回归改前败、改后过，检查读数都复现，变异体 6 个存活 2 个（m4，及与 `_plan` 同向的边界 m5，不作发现）。报告为工件目录 `maint-citations-lane/review1/report.md`，SHA-256 `6c15557967ccc97fd279ad14287bcb8f3dd3e42776dcd3026b370cbe9682f97f`。项目会话的处置（都采纳）：
+  - N1：文件遍历中的 60 s 期限没有测试（去掉它，仓库一支报同样的消息，m4 存活）。另加一例：没有仓库可数，时钟在数到第一个文件后越过期限；m4 现被杀。
+  - N2：期限只在数到文件时查，60 s 不是硬上界。README 改写 about 60 seconds 并写明何时查；不按目录另查：那要改 `scan_tree` 共用的 `text_files` 或另走一遍，背离“与扫描同一个遍历”，本机 2–5 s 就数到上限，不触发。
+  - N3：DEPLOY 第 4 节的补救改为 “lower them, or give the scan its own limit”，写明两项上限与 `_plan`、`_remove` 共用；取舍一条同补。
+  - 观察（工作树名正则的成本随名数增长，量法不计）：写进 DD-402 的建议，本 PR 不改。
+- 改正 1：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改，号 DD-401、DD-402 由项目会话给：测试 koine@`ed1f0523`，README、DEPLOY 与 `SHA256SUMS` koine@`39b43045`，本记录与状态页其后的提交；报告为工件目录 `maint-citations-lane/fix1/report.md`。
+- 核对 1：〔待填：所看提交、结论、报告路径与 SHA-256〕。
 
 ## 发现
 
 - DD-399（中，RESOLVED）：见[问题](#问题)；本 PR 照[改法](#改法)修，登记于 [koine 0.3 状态](../../projects/koine-0.3.md#已处置)。
-- （中）DD-〔新 1〕：完整扫描另两处调用没有按规模选通道。`run --approval` 的删除步 `_remove` 在冻结核对中再跑完整扫描（koine@bc0782e6:tools/archive-offload/archive-offload.py:3226），其通道只看负载的文件数（同文件 :4072–4073），本机会同 DD-399 在短通道上跑过一小时；`audit --citations` 在顶层进程中跑完整扫描（:4345、:4402），不经 heavy.sh，与 README“heavy.sh”一节不合。建议：下一个 archive-offload 维护 PR，在金丝雀的 `run --approval` 与 `audit --citations` 之前了结。
-- （中）DD-〔新 2〕：扫描把每个不大于 `max_text_mib` 的文件整个读入（:1534–1539，`data += b` 逐块拼接），读完才以前 8 KiB 有无 NUL 判二进制而丢掉（:1544）；本机要读 296.14 GiB。建议：另开维护 PR，先读前 8 KiB、文本再读全；会改扫描的耗时，不改所认的引用。
+- DD-401（中，OPEN）：完整扫描另两处调用没有按规模选通道。`run --approval` 的删除步 `_remove` 在冻结核对中再跑完整扫描（koine@bc0782e6:tools/archive-offload/archive-offload.py:3226），其通道只看负载的文件数（同文件 :4072–4073），本机会同 DD-399 在短通道上跑过一小时；`audit --citations` 在顶层进程中跑完整扫描（:4345、:4402），不经 heavy.sh，与 README“heavy.sh”一节不合。建议：下一个 archive-offload 维护 PR，在金丝雀的 `run --approval` 与 `audit --citations` 之前了结。登记于 [koine 0.3 状态](../../projects/koine-0.3.md#发现登记)。
+- DD-402（中，OPEN）：扫描把每个不大于 `max_text_mib` 的文件整个读入（:1534–1539，`data += b` 逐块拼接），读完才以前 8 KiB 有无 NUL 判二进制而丢掉（:1544）；本机要读 296.14 GiB。建议：另开维护 PR，先读前 8 KiB、文本再读全；会改扫描的耗时，不改所认的引用。另：`scan_text` 的工作树名正则每字节的成本随名数增长（复核 1 的读数：1 个名 111 MiB/s，300 个 10.2 MiB/s，4 GiB 时约 400 s），通道的量法只计文件与字节；改读法时一并计时，必要时量法另计名数。登记于 [koine 0.3 状态](../../projects/koine-0.3.md#发现登记)。
 
 ## 后续
 
