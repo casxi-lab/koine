@@ -44,7 +44,7 @@
 | kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F06/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D4 5/5、D5 3/3，103 金样；kosmo#93/kosmo#98/kosmo#100→`kosmo@0aa70e3b`，3/≤3 PR）；[OD-U121](#已决定)；[UD-126](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f06-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f06-t00-batch1.md)、[关闭](../history/kosmo/2026-12-16-f06-t00-close.md) |
 | kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.2/F07/T00 | IN PROGRESS | NOT RUN | 已开工（D2 6、D3 6，纳入 [UD-122](#已处置)，换 `UNSUP-08`，级 2，M ≤3 PR 用 0）；[OD-U122](#已决定)；见 [开工](../history/kosmo/2026-12-16-f07-t00-start.md) |
+| kosmo/0.2/F07/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1–D3（D2 6/6、D3 6/6，kosmo#102→`kosmo@9caa2975`，1/≤3 PR）；下批 D4–D6（换 `UNSUP-08`、关闭）；[UD-127](#发现登记) OPEN、[UD-122](#已处置) ABSORBED；[OD-U122](#已决定)；[开工](../history/kosmo/2026-12-16-f07-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f07-t00-batch1.md) |
 | kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 版本检查点
@@ -60,7 +60,7 @@
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
 1. `kosmo/0.2/F03/T02`（活动，已开工）：批 2，D1、D2、D3；剩余预算 M，≤3 PR，用 1。
-2. `kosmo/0.2/F07/T00`（活动，已开工）：批 1，D1–D3；剩余预算 M，≤3 PR，用 0。
+2. `kosmo/0.2/F07/T00`（活动，已开工）：批 2，D4–D6；剩余预算 M，≤3 PR，用 1。
 
 ## 待负责人决定
 
@@ -95,6 +95,7 @@
 | UD-120 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T01` 开工审查与 `OD-U119`（[开工](../history/kosmo/2026-12-15-f01-t01-start.md)） | （高）`ADR-0090:74` 写明 `F06/T01` 落实 `CapsChanged`，但 `koine@074f3ac8:plans/kosmo-0.2.md:270` 标明 `F06/T01` 已收满 3 项跨里程碑移交且 `koine@074f3ac8:plans/kosmo-0.2.md:395` 未列 `F01/T01` 依赖或换掉不支持；负责人于 `OD-U119` A2 定保留 `UNSUP-07` 不支持测试待计划变更承接归零 | `kosmo/0.2/F06/T01` 开工前计划变更明确 `F06/T01` D1 换掉 `F01/T01` `UNSUP-07`（`F01/T01` 已为 `F06/T01` 传递前置，不新增 `F01/T01` 移交边） | — |
 | UD-121 | 2026-12-15 | OPEN | `kosmo/0.2/F01/T00` 批 1 审查（[批 1](../history/kosmo/2026-12-15-f01-t00-batch1.md)） | （中）`kosmo-proto` 零分配解码（`DECODE_MAX_HEAP_ALLOC=0`，`RD-13` 停止条件）目前仅靠人工核对与 `Copy` 静态断言维持，缺少 `alloc` feature 门控或 `xtask --no-default-features` 机械回归检查 | 待后续工程基座/协议维护任务纳入（不属 `F01/T00` 批 1 范围，批 1 人工核对解码路径 0 堆分配） | — |
 | UD-125 | 2026-12-16 | OPEN | krepi 0.1 会话对 koine#1299 `IF-23` 0.2 再登记的核对意见（[答复记录](../history/kosmo/2026-12-16-if23-krepi-reply.md)） | （中）三项须在 `krepi 0.2` 实例化前对齐的协议/需求漂移：(1) `MAX_FRAME_V2 = 8_192 B` 超出需求 56 的 512 B（`koine@8cb9220f:plans/krepi-target-scope.md:555`、`kosmo@4902094c:docs/requirements/display-and-devices.md:437`）；(2) 事件环保留槽 `R` 未给出普通会话与外壳会话各自最大帧数，影响需求 59 记账（`kosmo@4902094c:docs/architecture.md:2705-2714`、`kosmo@4902094c:docs/features/display/proto.md:389-395`）；(3) `kosmo@4902094c:docs/architecture.md` 5 处（`:2536`、`:2572`、`:2599-2600`、`:2731-2734`、`:4313`，对方列 4 处另补规则 1）仍写 `MAX_FRAME`（512） | 不晚于 `krepi 0.2` 实例化之前更新 `docs/requirements/display-and-devices.md`、`docs/architecture.md` 与 `plans/krepi-target-scope.md` 需求表，交专项计划变更或 `kosmo/0.2/F08/T00` 前置承接 | — |
+| UD-127 | 2026-12-16 | OPEN | `kosmo/0.2/F07/T00` 批 1 批次记录（[批 1](../history/kosmo/2026-12-16-f07-t00-batch1.md)，run 49972517138） | （中）批 1 主干慢档 CI（`kosmo@9caa2975`，a1 / `20261207.207.1`，`718.31 s`）对开工基线 `43685ff0`（`0aa70e3b`，a2 / `20261213.212.1`，`668.38 s`）原始差 `+49.93 s` 超 `RD-11` 合计 `<=+43 s`（触发 `RD-12` 停止条件，分项 `xtask +7.88`、`layout +2.39`、`clippy +4.52`、`framework +8.41`、`framework_probe +7.91`、`其余 +1.14` 超份额）；主因系 `9caa2975` 含并行合入的 `kosmo#101` `20c28e85`（`+21.71 s`）且镜像/attempt 与基线不同，相对同镜像父提交 `20c28e85` 净增 `+28.22 s <= +43 s`（仅未改 `xtask +4.60`/`layout +1.69`/`其余 +0.95` 属运行器波动超额），`kosmo#102` PR 运行 `697.23 s`（`+28.85 s <= +43 s`） | `kosmo/0.2/F07/T00` 批 2 D6 统一核算原始与同镜像净增两套口径（对照先例 `UD-126` / `OD-U121`），若关闭批仍存慢档超份额残余，由负责人在关闭前决定读法或批准残余 | — |
 
 ### 已处置
 
