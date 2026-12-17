@@ -9,7 +9,7 @@
 | kosmo/0.2/F00 | COMPLETE | PASS | 登记、决策与基座；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.2/F01 | COMPLETE | PASS | 锁定面增补与可信核心；5 个任务；T00–T04 COMPLETE |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
-| kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00–T02 COMPLETE |
+| kosmo/0.2/F03 | IN PROGRESS | NOT RUN | 弹出层、菜单与对话框；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | kosmo/0.2/F04 | IN PROGRESS | NOT RUN | 命令面板与帧时钟；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F06 | IN PROGRESS | NOT RUN | 受信呈现与逻辑输出；2 个任务；T00 COMPLETE |
@@ -33,7 +33,7 @@
 | kosmo/0.2/F03/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D1 4/4、89 金样、kosmo#82/kosmo#85/kosmo#86，3/≤4 PR）；[UD-118](#发现登记) OPEN；[开工](../../progress/history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f03-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-11-f03-t00-batch2.md)、[关闭](../../progress/history/kosmo/2026-12-11-f03-t00-close.md) |
 | kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-16-f03-t01-close.md) |
 | kosmo/0.2/F03/T02 | COMPLETE | PASS | D1–D5(3/≤3 PR);[UD-119/128](#已处置);[变](../../progress/history/kosmo/2026-12-16-f03-t02-plan-change.md)、[开](../../progress/history/kosmo/2026-12-16-f03-t02-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f03-t02-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-16-f03-t02-batch2.md)、[关](../../progress/history/kosmo/2026-12-17-f03-t02-close.md) |
-| kosmo/0.2/F03/T03 | PLANNED | NOT RUN | 未开工；承接 0.1 的 [UD-99](../../progress/projects/kosmo-0.1.md#发现登记) |
+| kosmo/0.2/F03/T03 | IN PROGRESS | NOT RUN | 已开工（批 1 D1–D3，批 2 D4–D6；D1 8、D4 6；0/≤3 PR）；[UD-99](../../progress/projects/kosmo-0.1.md#已处置) ABSORBED；见[开工记录](../../progress/history/kosmo/2026-12-17-f03-t03-start.md) |
 | kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../../progress/history/kosmo/2026-12-16-f04-t00-close.md) |
 | kosmo/0.2/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](../../progress/projects/kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../../progress/history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
