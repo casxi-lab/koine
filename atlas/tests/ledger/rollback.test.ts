@@ -24,7 +24,7 @@ import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
 import { replay } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
-import { pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
+import { koinePlan, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
 
 /**
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
@@ -163,6 +163,24 @@ describe('the rollback renders the status page back to the current format (no 12
     const headings = page.split('\n').filter(l => /^#{2,3} /.test(l));
     expect(headings.at(-1)).toBe('## 版本检查点');
     expect(page.endsWith(`\n${added.join('\n')}\n`)).toBe(true);
+  });
+
+  it('a task\'s work state is the active-slot function\'s, as T56 gives it: an idle reserved row is PLANNED, not the projection\'s IN PROGRESS (DD-356)', LIMIT, async () => {
+    const { r } = await switched();
+    const reserved = 'koine/0.3/A05/T01';
+    const page = 'progress/projects/koine-0.3.md';
+    const rows = (text: string) => new Map(text.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => [l.split(' | ')[0].slice(2), l.split(' | ')[1]]));
+    const render = async () => (await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'koine', day: '2026-12-07', nextItems: () => [] })).files.get(page)!;
+    // started on the page before the cutover and in the projection, no batch in flight
+    const before = await render();
+    expect(rows(before).get(reserved)).toBe('IN PROGRESS');
+    // the plan at --rev makes it the reserved row of an SR rule that no OPEN finding names: idle, so PLANNED (next.ts)
+    r.merge({ 'plans/koine-0.3.md': koinePlan('', reserved) });
+    const after = await render();
+    expect(rows(after).get(reserved)).toBe('PLANNED');
+    // the other rows as before; the rest of the page the same
+    expect([...rows(after)].filter(([id]) => id !== reserved)).toEqual([...rows(before)].filter(([id]) => id !== reserved));
+    expect(after).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`));
   });
 });
 

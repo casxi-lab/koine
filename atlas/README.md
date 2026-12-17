@@ -2786,8 +2786,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state the active-slot function's where the caller gives it, `RenderOptions.work`, else
   the projection's: the export's `render` takes T56's `work_state` from the `tasks.tsv` it wrote beside
-  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, while the import's
-  comparison and the rollback give none; a task's result from the projection; the slots from the
+  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, the rollback the
+  function's on the plan at `--rev` (DD-356), while the import's comparison gives none; a task's
+  result from the projection; the slots from the
   projection; each section's intro as imported, between its heading and its table, DD-241), its
   first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
   relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
@@ -3170,7 +3171,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
   ledger registered, changed, asked or answered after the cutover included, 记入 from the ADRs'
   `concludes` and the records' `resolves` merged since the cutover, read as the reconciler reads
-  them, `recordedSince`; DD-240), 下一步 from `nextSteps` on the plan
+  them, `recordedSince`; DD-240; each task's work state from `activeSlots` on the same plan and
+  facts, as T56 gives it: an idle reserved row PLANNED, a started task out of the slots BLOCKED,
+  DD-356), 下一步 from `nextSteps` on the plan
   at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
   none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
   from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
