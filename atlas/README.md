@@ -2643,7 +2643,20 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   not reconciled, a DD registered). Any other damaged state file can be deleted, `import.json` and
   `reconcile.json` together too: the mirror rebuilds its state from the ledger and main (Import,
   `mirror.ts`), and the reconciler then primes and rebuilds its own as above (review 1 M2 of
-  koine/0.3/A05/T02).
+  koine/0.3/A05/T02). Within the window of the next item, `import.json` deleted in either case
+  above is not rebuilt (DD-386).
+- After an install that changes the importer's reading (DD-386, OD-D579): once the agent runs an
+  importer that reads main otherwise than the one before it (that of koine/0.3/A05/T04 is one),
+  and until the mirror has followed one new commit of main with it, a lost or deleted `import.json`
+  is not rebuilt. The rebuild (Import, `mirror.ts`) computes the drafts of `through`, the last
+  commit the mirror wrote, again with the new importer, while the old one wrote it, so the ledger
+  lacks the facts the new reading brings and the mirror stops with `state-lost`, which holds the
+  reconciler. So a reinstall keeps `import.json`, and after it the mirror first follows a new
+  commit of main (it writes those facts there), before anything that may lose the state; a
+  `state-lost` before then is the project session's to decide, as After a stop says. Once the
+  mirror has followed a commit with the new importer, a lost `import.json` is rebuilt again
+  (review 1 M1 and verification 1 of koine/0.3/A05/T04). The code is left as it is: a task that
+  changes the importer's reading takes this window up, or refuses it, at its start (OD-D579).
 - A close merged before the start whose criteria were not all effective (DD-224): judging it needs
   the ledger, which begins at the import, so the import lists such closes (record, merge commit,
   result) and the first start reads them into `held` after the prime (`imported`, the mirror's
@@ -2846,9 +2859,10 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   on the ledger as it is (`importDrafts`; the ids are the same, and the agent skips the events it
   holds), so an import cut short (the agent stopped, a draft refused) is finished, and the state is
   the import's. Else the drafts of `through` are computed again on the ledger before its first event,
-  as `recompute` reads a commit, and when the ledger lacks one (that commit written in part, or the
-  confirmed values changed since) it stops with `state-lost` and rebuilds nothing; the project
-  session decides. A decided row's two items from its answer file are not compared there, so an
+  as `recompute` reads a commit, and when the ledger lacks one (that commit written in part, the
+  confirmed values changed since, or `through` written by the importer before an install that
+  changed the reading, DD-386 under Reconciler) it stops with `state-lost` and rebuilds nothing;
+  the project session decides. A decided row's two items from its answer file are not compared there, so an
   answer file corrected since does not stop it (koine/0.3/A05/T03 D1). Where the commit written in
   part lacks just an event that changed only those two items, the rebuild does not see it and does
   not stop: the next commit followed writes the row with the file as it is then. Else each project's `imported` and `last` follow from the effectivity tables up to
