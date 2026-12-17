@@ -81,8 +81,8 @@ resolves: [DD-399]
   - N2：期限只在数到文件时查，60 s 不是硬上界。README 改写 about 60 seconds 并写明何时查；不按目录另查：那要改 `scan_tree` 共用的 `text_files` 或另走一遍，背离“与扫描同一个遍历”，本机 2–5 s 就数到上限，不触发。
   - N3：DEPLOY 第 4 节的补救改为 “lower them, or give the scan its own limit”，写明两项上限与 `_plan`、`_remove` 共用；取舍一条同补。
   - 观察（工作树名正则的成本随名数增长，量法不计）：写进 DD-402 的建议，本 PR 不改。
-- 改正 1：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改，号 DD-401、DD-402 由项目会话给：测试 koine@`ed1f0523`，README、DEPLOY 与 `SHA256SUMS` koine@`39b43045`，本记录与状态页其后的提交；报告为工件目录 `maint-citations-lane/fix1/report.md`。
-- 核对 1：〔待填：所看提交、结论、报告路径与 SHA-256〕。
+- 改正 1：改正者 1 名（强档，opus，推理等级 xhigh，未参与写作与复核），照上面的处置改，号 DD-401、DD-402 由项目会话给：测试 koine@`ed1f0523`，README、DEPLOY 与 `SHA256SUMS` koine@`39b43045`，本记录与状态页其后的提交；报告为工件目录 `maint-citations-lane/fix1/report.md`，SHA-256 `8b8456d2231e166d3ae03dcb4d40d721bd80b0f866d0608e8224c70e889c6d93`。
+- 核对 1（强档，未参与写作、复核与改正）：看 koine@`7191216c`，结论 ok，nit 1、观察 2；N1–N3、两条号、回答文件的新 SHA-256 都核过，工具测试、数据包、ci-extract（与 main koine@`1fef4722` 的模拟合并）与 merge-tree 重跑都相符。报告为工件目录 `maint-citations-lane/verify1/report.md`，SHA-256 `8c081a6b06999c65719dfc0fa68bfe448258711b602ee56cc2264805fc8ba285`。处置：nit（新例不分“每个文件查”与“每个根查”）与观察（仓库一支的期限检查无测试，去掉它行为不变）都不改，README 已写“about”。
 
 ## 发现
 
