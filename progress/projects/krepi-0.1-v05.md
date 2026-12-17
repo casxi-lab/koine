@@ -4,5 +4,5 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V05/T00 | IN PROGRESS | NOT RUN | 批 1 勾 D1、D4，D3 39/39：规格 PR krepi#119 `1d8ba6f`（PR 1/3，完整门 0/2，审查 2/3）；KD-375 新登记；见 [批 1 记录](../history/krepi/2026-12-16-v05-t00-batch1.md)、[krrv19](../history/krepi/2026-12-16-v05-t00-review-krrv19.md)、[krrv20](../history/krepi/2026-12-16-v05-t00-review-krrv20.md) |
+| krepi/0.1/V05/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi#119 `1d8ba6f`（规格）、krepi#120 `9a8f1c3`（证明，`krau2`；PR 2/3）；172 条陈述已证，门 50076118199 VERIFIED（完整门 1/2，审查 2/3）；OD-K88 新登；见 [关闭记录](../history/krepi/2026-12-17-v05-t00-close.md)、[批 1 记录](../history/krepi/2026-12-16-v05-t00-batch1.md)、[开工记录](../history/krepi/2026-12-14-v05-t00-start.md) |
 | krepi/0.1/V05/T01 | PLANNED | NOT RUN | 未开工 |
