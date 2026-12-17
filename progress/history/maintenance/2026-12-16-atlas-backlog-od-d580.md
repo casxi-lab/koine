@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-16
+findings: [DD-396]
 resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-366, OD-D580]
 ---
 
@@ -29,7 +30,7 @@ resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-36
 
 ## 负责人的决定
 
-- **OD-D580**：项目会话（Koine 0.3）以问题工具问一题怎样分 PR，选推荐项“两个 PR，现在都派”：小 PR 修 DD-394、补 DD-386 的两处文档、登 OD-D578、OD-D579；本 PR 一并修积压 9 条（另两项为“全部并成一个 PR”“只做小的，积压以后再说”）。回答文件 `koine-03/owner-answers-koine-20261217T0104Z.json`（SHA-256 `60f66b38b9aafd546abd7c2a1d48415fa6bb64446bc456e99d6ee279414b483e`，`answered_before` 2026-12-17T01:04:13Z）。把发现交给维护 PR 的分法与时机，同 OD-D522，照“登不登号”一条登号；本记录把它登进“已决定”。
+- **OD-D580**：项目会话（Koine 0.3）以问题工具问一题怎样分 PR，选推荐项“两个 PR，现在都派”：小 PR 修 DD-394、补 DD-386 的两处文档、登 OD-D578、OD-D579；本 PR 一并修积压 9 条（另两项为“全部并成一个 PR”“只做小的，积压以后再说”）。回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261217T0104Z.json`（SHA-256 `60f66b38b9aafd546abd7c2a1d48415fa6bb64446bc456e99d6ee279414b483e`，`answered_before` 2026-12-17T01:04:13Z）。把发现交给维护 PR 的分法与时机，同 OD-D522，照“登不登号”一条登号；本记录把它登进“已决定”。
 
 ## 改法
 
@@ -40,39 +41,47 @@ resolves: [DD-341, DD-347, DD-349, DD-350, DD-351, DD-356, DD-358, DD-360, DD-36
 | DD-349 | koine@135d97dd:atlas/shared/model.ts:921–926，koine@135d97dd:atlas/src/lib/labels.ts:142–143、:270，koine@135d97dd:atlas/src/views/entity/PrPage.tsx:47 | 读法不改。字段注释写明是合并提交的提交者时刻、经队列为进队时刻、按日归属可能早一天；字段标签改为“合并提交时刻”，PR 页头一项同名并带提示 |
 | DD-350 | koine@135d97dd:atlas/tests/ledger/answers.test.ts:28 | `tmp()` 返回 `realpathSync(mkdtempSync(…))` |
 | DD-351 | koine@135d97dd:atlas/tests/ledger/agent-process.test.ts:41、:117–129 | `LIMIT` 20 s 改为同文件其余起子进程的例所用的 60 s（理由写在注释）；原来的墙钟上界（`< 5000` ms）改为：fetch 失败（假 git 睡 600 s，只有被杀才结束），且它的进程已不在 |
-| DD-356 | koine@135d97dd:atlas/ledger/rollback/rollback.ts:207，koine@135d97dd:atlas/ledger/rollback/main.ts:208、:214 | `RollbackInput` 加可选的 `work`；`rollback/main.ts` 以 `activeSlots(planStage, facts, spec)` 给，`facts` 与 `nextSteps` 共用 |
+| DD-356 | koine@135d97dd:atlas/ledger/rollback/rollback.ts:207，koine@135d97dd:atlas/ledger/rollback/main.ts:208、:214 | `RollbackInput` 加可选的 `work`；`rollback/main.ts` 以 `activeSlots(planStage, facts, spec)` 给，`facts` 与 `nextSteps` 共用，取 `--rev` 所在阶段的 N（DD-233，同导出的 T56；改正 1：koine@0c4bc81e:atlas/ledger/rollback/main.ts:205） |
 | DD-358 | koine@135d97dd:atlas/tests/lib/slug.test.ts:51 | 该例自带 180 s 时限，理由写在注释 |
 | DD-360 | koine@135d97dd:atlas/extractor/lib/three-cells.ts:289–290 | 带部分名的部分其头多于一项时报问题（门报 `spec-cell-value`） |
 | DD-366 | koine@135d97dd:atlas/extractor/lib/three-cells.ts:518、:531–544、:864，koine@135d97dd:atlas/extractor/spec-gate.ts:603 | `prerequisiteProblems` 加 `{ pending }`：待决定的分句写了“前提：”或“见”即报问题；门对 L10 给，`readPrerequisites` 照它自己的给 |
 
-另：DD-341 一并给 `atlas/tests/ledger/rollback.test.ts` M-5 一例的末行加地板消息的断言（DD-341 一行的去向）；`atlas/README.md` 各处同改；每条加回归（DD-349 只改注释与标签，没有）。
+另：DD-341 一并给 `atlas/tests/ledger/rollback.test.ts` M-5 一例的末行加地板消息的断言（DD-341 一行的去向）；`atlas/README.md` 各处同改；每条加回归（DD-349 只改注释与标签，没有）。改正 1 给 DD-356 加一例（koine@0c4bc81e:atlas/tests/ledger/rollback.test.ts:191）：切换之后另写 koine 0.2 的 `slots.set`（1 个活动位），`--rev` 的计划把未开工的 A05/T02 排在已开工的 A05/T01 之前，回退页各任务的工作态等于 `ledgerSlots` 给的；另照复核 1 低 7 改 koine@0c4bc81e:atlas/ledger/agent/socket.ts:104–106 的注释（`preview` 逐条带回事件，答复至多约与请求同量）。
 
 ## 检查
 
-日志在工件目录 `checks/<head8>/`，重任务经 `heavy.sh`，`TMPDIR` 在 `/Volumes/Repository/rcT/maint-atlas-backlog-od-d580/`；逐项读数与运行号见 PR 正文。
+日志在工件目录 `checks/<head8>/`，重任务经 `heavy.sh`，`TMPDIR` 在 `/Volumes/Repository/rcT/maint-atlas-backlog-od-d580/`；改正 1 的在 `fix1/checks/`（`TMPDIR` 在 `/Volumes/Repository/rcT/backlog-fix1/`；代码与测试在 koine@`0c4bc81e` 上读，其后的提交不改 `atlas/`）；逐项读数与运行号见 PR 正文。
 
 | 检查 | 结果 |
 | --- | --- |
 | 回归在基点的代码上（克隆中） | DD-341 (2)：`expected false to be true`（5059 ms）；DD-347、DD-356、DD-360、DD-366（4 例）都败；DD-350：符号链接 `TMPDIR` 下 2 败 |
 | 回归在 head 上 | 都过 |
+| 改正 1 的新例，`rollback/main.ts` 逆向为 koine@`3fdefe98` 的（改正 1 的 worktree 中） | 败（`koine/0.3/A05/T01` 页上为 BLOCKED，T56 为 IN PROGRESS）；还原后过 |
 | DD-360、DD-366 的全页扫描（所有判的页，改前与改后） | 没有页新出问题；人为注入“共用 0.1、0.2：电源一份”时改前 0、改后 1 |
 | `git diff --check origin/main...HEAD`、typecheck | 没有输出；退出 0 |
-| 改到的测试文件，`tests/diff`、`tests/gate`、`tests/plans`、`tests/records`、`tests/stages`、`tests/links`、`tests/ledger`（`--short`） | 64 个文件、1,563 例：1,562 过、1 跳过（`nobody` 一例只在 CI）；照 `atlas/README.md` 起了临时 PostgreSQL 17，没有它时 `rebuild`、`test-service` 的 12 例败 |
-| 全量 vitest（4 片，`LEDGER_NATIVE_REQUIRED=1`） | 171 个文件、3,009 例：3,005 过、3 跳过、1 败，只 `tests/lib/repos.test.ts:70`（DD-323，本机 main 的头是合并提交）；四片共 527 s |
-| `--worktree` 数据包与差异清单 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页没有新诊断，本记录只有 `record-size`（info，超过 8 KiB：9 条各有重现、改法与新旧钉行）；OD-D580 为 decided、决定者为本记录、不带任务，9 条读作 resolved。差异清单 (a) 类：main（koine@`9308a20e`）7 行，本分支 4 行：DD-347 的 3 行改为 (b)，余下是 DD-340 的 no 435、440 与 krepi F04/T07、F06/T01 的前提两行（都归 `koine/0.3/C00/T04`） |
-| `ci-extract`（模拟合并）与两个读者 `--ref` | 模拟合并与填了假定审查的一份：抽取器都退出 0，error 0；warning 6 条，登记过的 5 条 `repo-missing` 之外是克隆的 origin 为本机路径引起的 `repo-no-origin`（CI 的检出没有这条），只它与 `extractor-warnings.tsv` 不合，`ci-extract` 因此退出 1。第一父的抽取器（koine@`17c3ed3e`）与推送程序的生成器（koine@`b5c3233f`）各以 `--ref` 读 head、模拟合并与填后的一份，六次都退出 0 |
-| `git merge-tree` | origin/main 干净；koine#1327：状态页两处冲突，都是“已决定”“已处置”表尾的相邻插入，两边都留、按编号排 |
+| 改到的测试文件，`tests/diff`、`tests/gate`、`tests/plans`、`tests/records`、`tests/stages`、`tests/links`、`tests/ledger`（`--short`） | 64 个文件、1,563 例：1,562 过、1 跳过（`nobody` 一例只在 CI）；照 `atlas/README.md` 起了临时 PostgreSQL 17，没有它时 `rebuild`、`test-service` 的 12 例败；改正 1：1,564 例，1,563 过、1 跳过 |
+| 全量 vitest（4 片，`LEDGER_NATIVE_REQUIRED=1`） | koine@`3fdefe98`：第 3 片首跑 2 败，DD-323（`tests/lib/repos.test.ts:70`，本机 main 的头是合并提交）与 `rollback.test.ts` 的 DD-337 一例（fixture 的 `git hash-object` 23,745 ms，被 DD-297 的 20 s 守卫杀掉）；该片重跑只剩 DD-323；171 个文件、3,009 例：3,005 过、3 跳过、1 败；四片 163、256、171、222 s，共 812 s，另加重跑 83 s。改正 1（koine@`0c4bc81e` 加本记录与状态页的改动，临时 PostgreSQL 17）：171 个文件、3,010 例：3,006 过、3 跳过、1 败（DD-323），四片 133、264、147、165 s |
+| `--worktree` 数据包与差异清单 | error、warning、`gate-*`、`active-slot-mismatch`、`next-step-shape` 都为 0；状态页没有新诊断，本记录只有 `record-size`（info，超过 8 KiB：9 条各有重现、改法与新旧钉行）；OD-D580 为 decided、决定者为本记录、不带任务，9 条读作 resolved。差异清单 (a) 类：main（koine@`9308a20e`）7 行，本分支 4 行：DD-347 的 3 行改为 (b)，余下 4 行：DD-340 的 no 435、440（承接 `koine/0.3/A02/T01`，开工之前了结）与 krepi F04/T07、F06/T01 的前提两行（DD-339 处置后仍为 (a)，见 DD-396）。改正 1（koine@`0c4bc81e` 加本记录与状态页的改动）：同上，info 778，DD-396 为 open、来源为本记录 |
+| `ci-extract`（模拟合并）与两个读者 `--ref` | 模拟合并与填了假定审查的一份：抽取器都退出 0，error 0；以本机路径为 origin 的克隆（写作者）多一条 `repo-no-origin`，`ci-extract` 退出 1；以 GitHub 为 origin 的克隆（`--reference` 主 checkout）退出 0，warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合（复核 1；改正 1 同）。第一父的抽取器（koine@`17c3ed3e`）与推送程序的生成器（koine@`b5c3233f`）各以 `--ref` 读 head、模拟合并与填后的一份，六次都退出 0；改正 1 以 koine@`f6263df9` 与 koine@`b5c3233f` 读 head 与模拟合并，四次都退出 0 |
+| `git merge-tree`（改正 1 结束时） | origin/main koine@`f6263df9`（koine#1327、koine#1328 已合）：只状态页冲突 3 处，照 koine#1327 先合解：“已决定”为 OD-D578、OD-D579、OD-D580，发现登记为 DD-390–DD-393、DD-395、DD-396（DD-394 已移走），“已处置”为 DD-386、DD-394 之后接 9 行；解后的数据包 error、warning 0，(a) 4 行。koine#1331 含 main，与本分支冲突同上 |
 
 ## 审查
 
-〔推送后由项目会话填〕
+- 复核 1（未参与编写）看 koine@`3fdefe98`：改后可合并，意见中 2、低 9。
+  - 中 1：回退取 facts 时补上阶段（DD-233），使回退页的工作态与 T56 一致。
+  - 中 2：差异清单 krepi F04/T07、F06/T01 两行前提仍为 (a)、没有承接，登记为 DD-396。
+  - 9 条逐条把源码逆向重跑，确定性的 6 条改前失败、改后通过；全页扫描与实体差异都没有旁及。
+  - 报告为工件目录 `rev1/report.md`，SHA-256 `fe2835cef7a44fac018c5fc6040634c884bb27b19ef3198d7c54532a5316ed37`。
+- 改正 1：改正者 1 名（属写作一方，未参与复核），照项目会话的处置改中 1、中 2 与低 1–8（低 9 改 PR 正文；中 2 登为 DD-396，承接 `koine/0.3/A02/T01`）；代码与用例在 koine@`0c4bc81e`，记录与状态页在其后的提交；新例在 `rollback/main.ts` 逆向为 koine@`3fdefe98` 的时败、还原后过；派单 `koine-03/takeover-20261206/maint-atlas-backlog-od-d580-fix1-prompt.md`（SHA-256 `17072868d0114192302e31e4312b13dfd052f1028d3377e4af7c3c56845e4d3c`），报告为工件目录 `fix1/report.md`。
+- 核对 1：〔待派〕
 
 ## 发现
 
-- （低）站点 PR 列表的排序与日期筛选仍以“合并时间”为名（koine@0a6cccff:atlas/src/views/lists/prs/PrsView.tsx:173、:214–216），读的是同一字段；本 PR 照 DD-349 的去向只改字段标签与 PR 页，`e2e` 以“合并时间筛选”找按钮，列表要改名时一并改。
+- （中）DD-396（复核 1 中 2）：DD-339 处置之后，差异清单仍以 (a) 列出 krepi 的两行前提（koine@3fdefe98:plans/krepi-0.1-f04.md:33、koine@3fdefe98:plans/krepi-0.1-f06.md:20）：判据原文仍写锁定的版本，前提表的 `#D1` 两行只以 (b) 另列；`koine/0.3/C00/T04` 已关闭，没有承接，阶段门第 13 项要 `koine/0.3/A02/T01` 开工提交上 (a) 类为 0。照项目会话的处置（复核 1 推荐项）交 `koine/0.3/A02/T01`，开工之前与 DD-340 同一时点了结；登记于 [koine 0.3 状态](../../projects/koine-0.3.md#发现登记)。
+- （低）站点 PR 列表的排序与日期筛选与 PR 页的徽标“未读到合并时间”仍以“合并时间”为名（koine@0a6cccff:atlas/src/views/lists/prs/PrsView.tsx:173、:214–216，koine@3fdefe98:atlas/src/views/entity/PrPage.tsx:114），读的是同一字段；本 PR 照 DD-349 的去向只改字段标签与 PR 页，`e2e` 以“合并时间筛选”找按钮，列表要改名时一并改。
 
 ## 后续
 
 - **DD-341 第 (2) 种要随下一次台账代理重装生效**：它改代理的 bundle；本 PR 不建、不装 bundle，不碰已装的代理。
-- **DD-347、DD-356 的前提此后满足**：DD-347 是 `koine/0.3/A02/T01` 开工之前（[阶段门](../../../plans/koine-0.3.md#阶段门)第 13 项）；DD-356 是 `koine/0.3/C01/T00` D5 的回退演练之前。差异清单其余 (a) 行见[检查](#检查)。
+- **DD-347、DD-356 的前提此后满足**：DD-347 是 `koine/0.3/A02/T01` 开工之前（[阶段门](../../../plans/koine-0.3.md#阶段门)第 13 项）；DD-356 是 `koine/0.3/C01/T00` D5 的回退演练之前。差异清单其余 (a) 行由 DD-340 与 DD-396 承接，都在 `koine/0.3/A02/T01` 开工之前了结。
 - 本 PR 改 [koine 0.3 状态](../../projects/koine-0.3.md)（共享页面），照“共享页面的改动”由项目会话告知；抽取器诊断的变化（DD-347、DD-360、DD-366）见 PR 正文。
