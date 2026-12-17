@@ -6,7 +6,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00 IN PROGRESS |
+| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T02 IN PROGRESS |
 | kalyx/0.3/F01 | PLANNED | NOT RUN | 数值内核；5 个任务 |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.3/F00/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4）；预算 S，1 PR，用 0；见 [开工记录](../../progress/history/kalyx/2026-12-17-f00-t00-start.md) |
 | kalyx/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T02 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4）进行中；冻结 12 项决定点（[清单](../../progress/data/kalyx-0.3/f00-t02-decision-points.tsv)）；预算 M，≤2 PR，用 0；[开工记录](../../progress/history/kalyx/2026-12-17-f00-t02-start.md) |
 | kalyx/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |

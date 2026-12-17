@@ -1,7 +1,7 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
 kalyx/0.3/F00/T00	IN PROGRESS	NOT RUN	生效	-	-	-	-	-	-	是	-	-	6205
 kalyx/0.3/F00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kalyx/0.3/F00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kalyx/0.3/F00/T02	IN PROGRESS	NOT RUN	生效	-	-	-	-	-	-	是	-	-	6211
 kalyx/0.3/F00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F00/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F00/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
