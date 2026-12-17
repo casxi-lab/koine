@@ -162,8 +162,9 @@ nothing is uploaded or removed), keeps the lane line `plan` prints, and reads th
 and run time in heavy.sh's event log (the `enqueue` line tagged `archive-offload _citations`
 gives `class`, `short` or `normal`; the `release` line with the same `lease` gives `seconds`;
 `tools/heavy/README.md`, Event log). A `short-overrun` line for it means the limits do not fit
-the scan: do not plan further; lower them in a reviewed change. The lane and the time go into
-the adoption record.
+the scan: do not plan further; lower them, or give the scan its own limit, in a reviewed
+change (both limits also set the lane of `_plan`, and `short_max_files` that of `_remove`). The
+lane and the time go into the adoption record.
 
 After wave 0, `gc-report` prints the owner's delete lines for the test objects.
 
