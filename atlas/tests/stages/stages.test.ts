@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { isMarkdownDocument } from '../../extractor/lib/context.ts';
+import { compareStages } from '../../extractor/lib/ledger-view.ts';
 import { foundedProjects } from '../../extractor/lib/projects.ts';
 import { parseTableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
@@ -770,7 +771,9 @@ describe('RepositoryStages', () => {
   // table, read with this checkout's spec (koine/0.3/A02/T02 no 147). A project in 台账 in this checkout's effectivity
   // table is read as the extractor reads it while the export has not written its stage (koine/0.3/A04/T03 D4, 0.3's
   // DD-371): the stage of its row from the one reader of the table (spec-gate.ts ledgerOf), no rendered page (the test
-  // reads no export), so its pointer pages are not judged as status pages.
+  // reads no export), so its pointer pages are not judged as status pages; and the stage it switched at (`since`), which
+  // the extractor takes from the export's cutover event (lib/ledger-view.ts) and the tree holds only as its pointer
+  // pages (sinceIn), so that a stage closed after the switch is not judged on its pointer page either (0.3's DD-398).
   const KOINE = fileURLToPath(new URL('../../../', import.meta.url));
   const files = new Map<string, string>();
   for (const dir of ['plans', 'progress/projects']) {
@@ -782,11 +785,40 @@ describe('RepositoryStages', () => {
   files.set('progress/README.md', readFileSync(join(KOINE, 'progress/README.md'), 'utf8'));
   const spec = parseTableSpec(readFileSync(join(KOINE, 'docs/governance/metadata.md'), 'utf8'), ctx).spec!;
   const tracking = readFileSync(join(KOINE, 'docs/governance/tracking.md'), 'utf8');
-  /** The projects in 台账 of a tracking.md as checkStages takes them, without a rendered page. */
-  const ledgerIn = (text: string): Map<string, SwitchedStage> | undefined => {
-    const inLedger = ledgerOf(text, spec);
-    return inLedger.size === 0 ? undefined : new Map([...inLedger].map(([p, stage]) => [p, { stage, src: (path: string, line?: number) => ctx.src(path, line) }]));
+  /** Whether a status page is a pointer page: its sections each the one sentence (docs/governance/metadata.md#指向页). */
+  const isPointer = (text: string | undefined) => text !== undefined && /^本节的内容在 atlas 台账/m.test(text);
+  /** The stages of `project` up to `stage` that have an index status page in `fs`, latest first, `stage` first of all. */
+  const stagesUpTo = (fs: ReadonlyMap<string, string>, project: string, stage: string) => [...new Set([stage, ...[...fs.keys()]
+    .flatMap(path => new RegExp(`^progress/projects/${project}-(\\d+\\.\\d+)\\.md$`).exec(path)?.[1] ?? [])
+    .filter(s => compareStages(s, stage) < 0).sort(compareStages).reverse()])];
+  /**
+   * The stage `project` switched at, as StagesInput.ledger's `since`. The extractor reads it from the export's cutover
+   * event (lib/ledger-view.ts LedgerStage.since); the tables do not hold it (tracking.md's effectivity table names the
+   * current stage only, the version table none; OD-D198 第 8 题), the pointer pages do: the earliest stage of the run of
+   * pointer pages that ends at `stage`, the stage of its row; `stage` itself when its page is none (0.3's DD-398).
+   */
+  const sinceIn = (fs: ReadonlyMap<string, string>, project: string, stage: string): string => {
+    let since = stage;
+    for (const s of stagesUpTo(fs, project, stage)) {
+      if (!isPointer(fs.get(`progress/projects/${project}-${s}.md`))) break;
+      since = s;
+    }
+    return since;
   };
+  /** The projects in 台账 of a tracking.md as checkStages takes them, without a rendered page, `since` from `fs`. */
+  const ledgerIn = (text: string, fs: ReadonlyMap<string, string>): Map<string, SwitchedStage> | undefined => {
+    const inLedger = ledgerOf(text, spec);
+    return inLedger.size === 0 ? undefined : new Map([...inLedger].map(([p, stage]) => [p, { stage, since: sinceIn(fs, p, stage), src: (path: string, line?: number) => ctx.src(path, line) }]));
+  };
+  /**
+   * What the old reading (no ledger) gives the pointer pages of `project` from `since` to `stage`: each milestone of each
+   * such stage missing from its status page.
+   */
+  const missingOnPointers = (fs: ReadonlyMap<string, string>, project: string, since: string, stage: string): string[] =>
+    stagesUpTo(fs, project, stage).filter(s => compareStages(s, since) >= 0).flatMap(s => {
+      const plan = `plans/${project}-${s}.md`;
+      return Array<string>(parseStagePlan(fs.get(plan)!, plan, ctx)!.milestones.length).fill('stage-status-missing');
+    });
   const check = (fs: ReadonlyMap<string, string>, project: string, ledger?: Map<string, SwitchedStage>) =>
     withTableSpec(spec, () => checkStages({ files: fs, projects: [project as ProjectId], ...(ledger ? { ledger } : {}) }, ctx));
 
@@ -796,7 +828,7 @@ describe('RepositoryStages', () => {
 
   for (const project of foundedProjects(spec)) {
     it(`current ${project} stage files are valid`, () => {
-      const r = check(files, project, ledgerIn(tracking));
+      const r = check(files, project, ledgerIn(tracking, files));
       expect(r.diagnostics.map(d => d.message)).toEqual([]);
       expect(r.counts.get(project)!.tasks).toBeGreaterThan(0);
     });
@@ -809,13 +841,51 @@ describe('RepositoryStages', () => {
     const pointer = readFileSync(new URL('../fixtures/cutover/pointer-koine-0.3.md', import.meta.url), 'utf8');
     const switched = new Map([...files, [page, pointer], ['progress/README.md', files.get('progress/README.md')!.replace(/^(\| casξ · koine \| [^|]+ \| )[^|]+( \|)/m, '$1见台账$2')]]);
     const cut = tracking.replace(/^\| koine \| ([0-9]+\.[0-9]+) \| [^|]+ \|$/m, '| koine | $1 | 台账 |');
-    expect(ledgerOf(cut, spec).get('koine')).toBe(page.slice('progress/projects/koine-'.length, -'.md'.length));
+    const stage = page.slice('progress/projects/koine-'.length, -'.md'.length);
+    expect(ledgerOf(cut, spec).get('koine')).toBe(stage);
     expect(switched.get('progress/README.md')).toMatch(/^\| casξ · koine \| [^|]+ \| 见台账 \|/m);
-    // the old reading: each milestone of the stage missing from its status page, and the slots unparsed
-    const plan = parseStagePlan(files.get(page.replace('progress/projects/', 'plans/'))!, page.replace('progress/projects/', 'plans/'), ctx)!;
+    // the old reading: each milestone missing from its status page, of the stage and of each stage closed after the
+    // switch (their pages pointer pages too, from `since` on; 0.3's DD-398), and the current page's slots unparsed
     const codes = check(switched, 'koine').diagnostics.map(d => d.code).sort();
-    expect(codes).toEqual([...Array<string>(plan.milestones.length).fill('stage-status-missing'), 'slot-count-unparsed'].sort());
+    expect(codes).toEqual([...missingOnPointers(switched, 'koine', sinceIn(switched, 'koine', stage), stage), 'slot-count-unparsed'].sort());
     // the effectivity table's reading, as the extractor's: nothing
-    expect(check(switched, 'koine', ledgerIn(cut)).diagnostics.map(d => d.message)).toEqual([]);
+    expect(check(switched, 'koine', ledgerIn(cut, switched)).diagnostics.map(d => d.message)).toEqual([]);
+  });
+
+  it('a new stage of koine in 台账, the stage before it a pointer page: nothing, that stage read as closed after the switch (0.3\'s DD-398; the cutover rehearsal\'s r10)', () => {
+    // koine's instantiation of its next stage once in 台账 (metadata.md#切换、回退与演练, 演练: the new status page is a
+    // pointer page): the effectivity table's row and the overview's link name the new stage, and the current stage's
+    // status page is the pointer page (as after the cutover; tests/fixtures/cutover/)
+    const page = [...currentStatusPages(files)].find(p => p.startsWith('progress/projects/koine-'))!;
+    const stage = page.slice('progress/projects/koine-'.length, -'.md'.length);
+    const [major, minor] = stage.split('.').map(Number);
+    const next = `${major}.${minor + 1}`;
+    const pointer = readFileSync(new URL('../fixtures/cutover/pointer-koine-0.3.md', import.meta.url), 'utf8');
+    const head = '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |';
+    const plan = `# koine ${next} 阶段里程碑\n\n本页定义 koine ${next} 的里程碑与任务（测试用的实例化）。\n\n## 里程碑\n\n| ID | 成果 | 关闭条件 |\n| --- | --- | --- |\n`
+      + `| koine/${next}/G00 | 决策 | 本节任务全部 COMPLETE |\n\n## 治理规则任务\n\n### koine/${next}/G00 决策\n\n${head}\n`
+      + `| koine/${next}/G00/T00 | 决策任务 | — | D1：判据。 | 其他任务的改动 | S，1 批；用尽按 TS-07 停止 |\n\n`
+      + `## 推进队列\n\n| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n| 1 | \`koine/${next}/G00/T00\` | — | 决策 |\n\n## 取消的任务\n\n无。\n`;
+    const sections = ['## 里程碑', '## 任务', '## 活动位数', '## 下一步', '## 待负责人决定', '### 已决定', '## 发现登记', '### 已处置'];
+    const nextPointer = `# koine ${next} 阶段：当前状态\n\n本页是指向页，工作态在 atlas 台账。\n\n${sections.map(h => `${h}\n\n本节的内容在 atlas 台账。\n`).join('\n')}`;
+    const readme = files.get('progress/README.md')!.replace(/^(\| casξ · koine \| [^|]+ \| )[^|]+( \|.*)$/m, (_, a: string, b: string) =>
+      `${a}见台账${b.replace(`[koine ${stage} 状态](projects/koine-${stage}.md)；[${stage} 阶段计划](../plans/koine-${stage}.md)`, `[koine ${next} 状态](projects/koine-${next}.md)；[${next} 阶段计划](../plans/koine-${next}.md)`)}`);
+    const tree = new Map([...files, [page, isPointer(files.get(page)) ? files.get(page)! : pointer], [`plans/koine-${next}.md`, plan],
+      [`progress/projects/koine-${next}.md`, nextPointer], ['progress/README.md', readme]]);
+    expect([...currentStatusPages(tree)]).toContain(`progress/projects/koine-${next}.md`);
+    const cut = tracking.replace(/^\| koine \| [0-9]+\.[0-9]+ \| [^|]+ \|$/m, `| koine | ${next} | 台账 |`);
+    const ledger = ledgerIn(cut, tree)!;
+    expect(ledger.get('koine')!.stage).toBe(next);
+    expect(check(tree, 'koine', ledger).diagnostics.map(d => d.message)).toEqual([]);
+    // `since`: the earliest stage of the pointer pages' run, at most the stage before the new one
+    const since = sinceIn(tree, 'koine', next);
+    expect(ledger.get('koine')!.since).toBe(since);
+    expect(compareStages(since, stage)).toBeLessThanOrEqual(0);
+    // without `since` (the test's reading before DD-398) the stages before the new one are read as stages in git: their
+    // pointer pages judged as status pages, each milestone missing
+    const without = new Map([...ledger].map(([p, sw]): [string, SwitchedStage] => [p, { stage: sw.stage, src: sw.src }]));
+    const missing = missingOnPointers(tree, 'koine', since, stage);
+    expect(missing.length).toBeGreaterThan(0);
+    expect(check(tree, 'koine', without).diagnostics.map(d => d.code)).toEqual(missing);
   });
 });

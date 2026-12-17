@@ -1,0 +1,56 @@
+enum_name	target	location	visibility	unique
+MonomialOrder	monomial-orders	kalyx@0a5d1e93:src/multivariate/order.rs:36	pub	唯一
+ErrorKind	result-states 核心	kalyx@0a5d1e93:src/error.rs:69	pub	唯一
+FaultKind	result-states 核心	kalyx@0a5d1e93:src/error.rs:108	pub	唯一
+ErrorClass	result-states 核心	kalyx@0a5d1e93:src/error.rs:172	pub	唯一
+ErrorCause	result-states 核心	kalyx@0a5d1e93:src/error.rs:261	private	唯一
+LimitId	result-states 核心	kalyx@0a5d1e93:src/error.rs:534	pub	唯一
+LimitField	result-states 核心	kalyx@0a5d1e93:src/error.rs:557	pub	唯一
+LimitScope	result-states 核心	kalyx@0a5d1e93:src/error.rs:628	pub	唯一
+LimitAmount	result-states 核心	kalyx@0a5d1e93:src/error.rs:640	pub	唯一
+MathState	result-states 核心	kalyx@0a5d1e93:src/error.rs:664	pub	唯一
+Settled	result-states 核心	kalyx@0a5d1e93:src/error.rs:696	pub	唯一
+Cap	result-states 核心	kalyx@0a5d1e93:src/error.rs:757	pub(crate)	唯一
+Halt	result-states 核心	kalyx@0a5d1e93:src/error.rs:792	pub(crate)	唯一
+FunctionId	function-registry	kalyx@0a5d1e93:src/registry.rs:41	pub(crate)	唯一
+FunctionRole	function-registry	kalyx@0a5d1e93:src/registry.rs:57	pub(crate)	唯一
+FunctionDomain	function-registry	kalyx@0a5d1e93:src/registry.rs:222	pub(crate)	唯一
+FunctionSupport	function-registry	kalyx@0a5d1e93:src/registry.rs:241	pub(crate)	唯一
+FunctionCut	function-registry	kalyx@0a5d1e93:src/registry.rs:254	pub(crate)	唯一
+FunctionClosedSide	function-registry	kalyx@0a5d1e93:src/registry.rs:273	pub(crate)	唯一
+FunctionCutValue	function-registry	kalyx@0a5d1e93:src/registry.rs:287	pub(crate)	唯一
+FunctionRange	function-registry	kalyx@0a5d1e93:src/registry.rs:301	pub(crate)	唯一
+FunctionPointValue	function-registry	kalyx@0a5d1e93:src/registry.rs:322	pub(crate)	唯一
+FunctionFamily	function-registry	kalyx@0a5d1e93:src/registry.rs:352	pub(crate)	唯一
+FunctionQuarterValue	function-registry	kalyx@0a5d1e93:src/registry.rs:371	pub(crate)	唯一
+FunctionUndefinedPoints	function-registry	kalyx@0a5d1e93:src/registry.rs:389	pub(crate)	唯一
+FunctionPeriod	function-registry	kalyx@0a5d1e93:src/registry.rs:410	pub(crate)	唯一
+FunctionParity	function-registry	kalyx@0a5d1e93:src/registry.rs:425	pub(crate)	唯一
+FunctionSignRule	function-registry	kalyx@0a5d1e93:src/registry.rs:440	pub(crate)	唯一
+FunctionConjugation	function-registry	kalyx@0a5d1e93:src/registry.rs:452	pub(crate)	唯一
+FunctionZerosAndPoles	function-registry	kalyx@0a5d1e93:src/registry.rs:465	pub(crate)	唯一
+FunctionDerivative	function-registry	kalyx@0a5d1e93:src/registry.rs:487	pub(crate)	唯一
+FunctionRegion	function-registry	kalyx@0a5d1e93:src/registry.rs:520	pub(crate)	唯一
+FunctionExpansion	function-registry	kalyx@0a5d1e93:src/registry.rs:548	pub(crate)	唯一
+FunctionPoleExpansion	function-registry	kalyx@0a5d1e93:src/registry.rs:576	pub(crate)	唯一
+FunctionBranchExpansion	function-registry	kalyx@0a5d1e93:src/registry.rs:589	pub(crate)	唯一
+FunctionAtInfinity	function-registry	kalyx@0a5d1e93:src/registry.rs:597	pub(crate)	唯一
+FunctionKernel	function-registry	kalyx@0a5d1e93:src/registry.rs:604	pub(crate)	唯一
+FunctionRequirement	function-registry	kalyx@0a5d1e93:src/registry.rs:612	pub(crate)	唯一
+FunctionTaylorModel	function-registry	kalyx@0a5d1e93:src/registry.rs:620	pub(crate)	唯一
+FunctionBinary64	function-registry	kalyx@0a5d1e93:src/registry.rs:627	pub(crate)	唯一
+FunctionAntiderivative	function-registry	kalyx@0a5d1e93:src/registry.rs:635	pub(crate)	唯一
+FunctionIntegrationResult	function-registry	kalyx@0a5d1e93:src/registry.rs:643	pub(crate)	唯一
+FunctionDerivativeFamily	function-registry	kalyx@0a5d1e93:src/registry.rs:651	pub(crate)	唯一
+FunctionSummation	function-registry	kalyx@0a5d1e93:src/registry.rs:659	pub(crate)	唯一
+FunctionInversion	function-registry	kalyx@0a5d1e93:src/registry.rs:666	pub(crate)	唯一
+FunctionLimitRule	function-registry	kalyx@0a5d1e93:src/registry.rs:674	pub(crate)	唯一
+FunctionOutputName	function-registry	kalyx@0a5d1e93:src/registry.rs:682	pub(crate)	唯一
+FunctionDimensions	function-registry	kalyx@0a5d1e93:src/registry.rs:690	pub(crate)	唯一
+FunctionAnalyticity	function-registry	kalyx@0a5d1e93:src/registry.rs:697	pub(crate)	唯一
+FunctionInference	function-registry	kalyx@0a5d1e93:src/registry.rs:719	pub(crate)	唯一
+FunctionIdentityId	function-registry	kalyx@0a5d1e93:src/registry.rs:1364	pub(crate)	唯一
+FunctionIdentityClass	function-registry	kalyx@0a5d1e93:src/registry.rs:1391	pub(crate)	唯一
+FunctionIdentityCondition	function-registry	kalyx@0a5d1e93:src/registry.rs:1405	pub(crate)	唯一
+Fit	context-budget	kalyx@0a5d1e93:src/context.rs:976	private	唯一
+Retained	context-budget	kalyx@0a5d1e93:src/context.rs:1002	private	唯一
