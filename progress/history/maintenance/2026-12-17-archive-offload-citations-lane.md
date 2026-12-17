@@ -60,12 +60,19 @@ resolves: [DD-399]
 
 ## 检查
 
-日志在工件目录 `maint-citations-lane/checks/<head8>/`；重任务都经 heavy.sh，`TMPDIR` 在 `/Volumes/Repository/rcT/maint-archive-offload-citations-lane/`。
+日志在工件目录 `maint-citations-lane/checks/<head8>/`；重任务都经 heavy.sh，`TMPDIR` 在 `/Volumes/Repository/rcT/maint-archive-offload-citations-lane/`（vitest 用较短的 `/Volumes/Repository/rcT/mcl/`：socket 路径限 104 字节）。
 
 | 检查 | 结果 |
 | --- | --- |
+| `git diff --check origin/main...HEAD` | 无输出（koine@`ae007d99`，main koine@`e142c185`） |
 | 新测试在改前的代码上（koine@`e142c185` 的工具与配置，加本 PR 的测试与假 heavy.sh） | 3 例都败：超出、量不到两例得 `['short']`（应为 `['normal']`）；规模之内一例通道为 short（改前恒为 short），败在新印的一行（`checks/before-e142c185/new-tests-on-base.log`） |
+| 工具测试全跑：heavy.sh 普通槽，`-W default`，koine@`bc0782e6` 的导出 | 105 例全过（原有 102、新加 3），847.4 s，无跳过、无 `ResourceWarning`（`checks/bc0782e6/tests-full.log`） |
 | 变异体 4 个，各去掉一处修复（量不到走短通道、不看字节、不数仓库、恢复 `short=True`） | 都被杀（`checks/bc0782e6/mut/summary.txt`） |
+| `--worktree` 数据包（`heavy.sh --short`）与本记录、状态页、工具 README、DEPLOY 的诊断 | error、warning 0，没有 `gate-*`、`active-slot-mismatch`、`next-step-shape`；本记录只有 info `record-size`（超过 8 KiB：两次读数、规模表与逐条钉行），状态页只有原有的 `doc-shard-oversized`，README、DEPLOY 无诊断；DD-399 读作 resolved、来源为本记录（`checks/ae007d99/diagnostics.txt`） |
+| `ci-extract`（`heavy.sh --short`），以 GitHub 为 origin 的克隆中的模拟合并 koine@`e96c6b2e`（第一父 main koine@`e142c185`，第二父 koine@`ae007d99`） | 退出 0；error 0；warning 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相符；没有项目读台账（`checks/ae007d99/ci-extract-sim.log`） |
+| vitest 4 片（heavy.sh 普通槽，`LEDGER_NATIVE_REQUIRED=1`，临时 PostgreSQL 17），koine@`ae007d99` | 171 个文件、3,013 例：3,009 过、3 跳过、1 败，四片 139、255、219、233 s；败的是 DD-323（`tests/lib/repos.test.ts:70`，本机 git 2.50 的 `%cI` 写 `Z`，main 上同样失败），不修（`checks/ae007d99/vitest-*.log`） |
+| 提交说明 | 经 `.githooks/commit-msg` 都退出 0；没有 AI 署名（`checks/ae007d99/commit-msg-check.txt`） |
+| merge-tree（koine@`ae007d99`） | main 与 koine#1337 干净；koine#1336 只在状态页“已处置”表尾冲突：双方各在表末加行，编号不重（DD-397、DD-398 与 DD-399），两边都留（`checks/ae007d99/merge-tree.log`） |
 
 ## 审查
 
