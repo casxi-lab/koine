@@ -101,9 +101,9 @@ export const ANSWER_CLOSE_MS = 1000;
 /**
  * How long after an answer or a refusal is handed to its connection the connection is closed, flushed or not
  * (DD-341, its second kind): `end`'s callback comes once the line is flushed, and a peer that never reads an
- * answer larger than the socket's buffers keeps it from coming, so ANSWER_CLOSE_MS would never start. A peer
- * that reads takes even a large answer in well under a second; the writing tool waits 60 s for one
- * (ledger/write/client.ts), and the agent's answers are far smaller than its 4 MiB requests.
+ * answer larger than the socket's buffers keeps it from coming, so ANSWER_CLOSE_MS would never start. The
+ * writing tool waits 60 s for an answer (ledger/write/client.ts), and an answer is at most about its request's
+ * size (a preview echoes its drafts as events), which a reading peer takes in well under a second.
  */
 export const ANSWER_FLUSH_MS = 30_000;
 

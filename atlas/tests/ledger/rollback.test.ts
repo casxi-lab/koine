@@ -13,15 +13,20 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ledgerSlots } from '../../extractor/page-slots.ts';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
 import { PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
+import { GitTree } from '../../ledger/import/tree.ts';
+import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
-import { replay } from '../../shared/ledger/projection.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { activeSlots } from '../../shared/ledger/next.ts';
+import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
 import { koinePlan, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
@@ -181,6 +186,29 @@ describe('the rollback renders the status page back to the current format (no 12
     // the other rows as before; the rest of the page the same
     expect([...rows(after)].filter(([id]) => id !== reserved)).toEqual([...rows(before)].filter(([id]) => id !== reserved));
     expect(after).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`));
+  });
+
+  it('the work states take N of the stage at --rev, as T56 does: a later slots.set of another stage is not this one\'s (DD-233; review 1 of koine#1330, M-1)', LIMIT, async () => {
+    const started = 'koine/0.3/A05/T01';
+    // after the cutover, a slots.set of koine 0.2 (one slot): the last N written, not 0.3's (the import's 6)
+    const { r } = await switched(() => [{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 1, decision: 'OD-D274', date: '2026-12-07', stage: '0.2' }, mode: 'ledger' }]);
+    // the plan at --rev queues A05/T02 (not started) before the started A05/T01, so that one slot would leave A05/T01 out
+    const plan = koinePlan().replace(/\| 4 \| `koine\/0\.3\/A05\/T01` \|(.*)\n\| 5 \| `koine\/0\.3\/A05\/T02` \|/, '| 4 | `koine/0.3/A05/T02` |$1\n| 5 | `koine/0.3/A05/T01` |');
+    expect(plan).not.toBe(koinePlan());
+    const rev = r.merge({ 'plans/koine-0.3.md': plan });
+    const { events } = await readExport(r.work);
+    const g = replay(spec, events).groups.main;
+    expect(slotsOf(g, 'koine')?.slots).toBe(1);
+    const planStage = (await readPlan(new GitTree(r.work, rev), new PlanCache(), new Map(), undefined, new AddOrder(r.work))).stages.find(s => s.project === 'koine' && s.stage === '0.3')!;
+    // the stage's own N leaves A05/T01 in a slot (T56); the last N written would leave it out, BLOCKED
+    const t56 = ledgerSlots(spec, planStage, events);
+    expect(t56.tasks.get(started)!.work).toBe('IN PROGRESS');
+    expect(activeSlots(planStage, ledgerFacts(spec, g, 'koine', factsIndex(spec, events)), spec).tasks.get(started)!.work).toBe('BLOCKED');
+    // each task's work state on the page rendered back is T56's
+    const page = (await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files.get('progress/projects/koine-0.3.md')!;
+    const rows = new Map(page.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => [l.split(' | ')[0].slice(2), l.split(' | ')[1]]));
+    expect([...rows.keys()].sort()).toEqual(planStage.tasks.map(t => t.id).sort());
+    for (const [id, work] of rows) expect(work, id).toBe(t56.tasks.get(id)!.work);
   });
 });
 

@@ -201,7 +201,8 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
     .split('\n').filter(p => p.endsWith('.md'));
   const plan = await readPlan(tree, new PlanCache(), new Map(), undefined, new AddOrder(o.repo));
   const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
-  const facts = ledgerFacts(spec, group, o.project, factsIndex(spec, events));
+  // N is that of the stage at --rev (DD-233), as the export's T56 takes it: another stage's slots.set is not this one's
+  const facts = ledgerFacts(spec, group, o.project, factsIndex(spec, events), row.stage);
   const next = o.nextItems?.(o.project, row.stage)
     ?? (planStage ? (o.next ?? nextSteps)(planStage, facts, spec).items.map(x => x.text) : []);
   // Each task's work state the active-slot function's, as T56 has it (an idle reserved row PLANNED; DD-356, DD-352).
