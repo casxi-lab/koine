@@ -917,6 +917,12 @@ export interface PullRequest extends EntityBase {
   repo: string;
   number: number;
   branch?: string;
+  /**
+   * The merge commit's committer time, the only merge time git has. A pull request merged by the merge
+   * queue has its merge commit made when the queue builds its group, so this is when it entered the
+   * queue, some minutes before GitHub's merge time; its Los Angeles day (the day the timeline files it
+   * under) can be the day before (DD-349).
+   */
   mergedAt?: Time;
   mergeCommit?: string;
   files?: string[];               // casxi-build: changed paths

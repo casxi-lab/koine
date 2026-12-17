@@ -16,6 +16,7 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
+import { MERGED_AT_NOTE } from '@/lib/labels';
 import { pathUrl } from '@/lib/github';
 import { workOf } from '@/lib/entity';
 import { RecordChip } from '@/views/task/links';
@@ -43,7 +44,7 @@ export function PrHeaderFacts({ pr }: { pr: PullRequest }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
       {pr.mergedAt && (
-        <Fact label="合并">
+        <Fact label={<Tooltip content={MERGED_AT_NOTE}><span>合并提交时刻</span></Tooltip>}>
           <span className="tabular">{formatTime(pr.mergedAt)}</span>
         </Fact>
       )}
