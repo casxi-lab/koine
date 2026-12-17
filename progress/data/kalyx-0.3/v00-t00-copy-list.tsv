@@ -106,7 +106,7 @@ verification/vectors/scheduling/budget-ledger.vectors	exclude	排除	e4231af0da3
 verification/waivers.json	copy	运行闭包	65c470e173e32d7472641275c5e9e2e427e0ae1d	4	级 1 逐字	-	verification/waivers.json	-
 xtask/Cargo.lock	rewrite	编译闭包	3958f5fdb2a8fd7e89214e15c7dcfd3a9be30285	490	级 2 合并	R25	xtask/Cargo.lock	-
 xtask/Cargo.toml	rewrite	编译闭包	c9a4acfa3130733c1ec9d5467c343465d717680a	167	级 2 合并	R24	xtask/Cargo.toml	-
-xtask/src/check.rs	rewrite	编译闭包	b11095bc1c3bde11b9c6f0fa3488fd8ad5f0a877	2114	级 2 合并	R21	xtask/src/check.rs	-
+xtask/src/check.rs	rewrite	编译闭包	b11095bc1c3bde11b9c6f0fa3488fd8ad5f0a877	2114	级 2 合并	R03;R21	xtask/src/check.rs	-
 xtask/src/check/ci.rs	exclude	排除	2a28b09e60179f12d1c60fa448611ff9b561ac4a	4073	-	-	-	krepi CI 各线检查、提交钩子测试与已知失败台账，kalyx 不带入
 xtask/src/check/formal.rs	rewrite	编译闭包	9306d277af0287759c0a77a9d460ed9118cd0b26	492	级 2 改写	R00;R33	xtask/src/check/formal.rs	-
 xtask/src/check/hook.rs	exclude	排除	ccfb5546254aac784a3477bfdef935bce8d6b76c	128	-	-	-	krepi CI 各线检查、提交钩子测试与已知失败台账，kalyx 不带入
@@ -207,13 +207,13 @@ xtask/src/formal/inventory.rs	rewrite	门本体	ea181f95e1159ba701f8cfc1e65d8a2e
 xtask/src/formal/lanes.rs	rewrite	门本体	b4420e2d86b986e433ba7867186015ab756ac009	415	级 2 改写	R00;R36	xtask/src/formal/lanes.rs	-
 xtask/src/formal/lean.rs	rewrite	门本体	5b20434df7faf82cbfe89d1fb7fd40f4d99a1978	2938	级 2 改写	R00;R36	xtask/src/formal/lean.rs	-
 xtask/src/formal/merge.rs	rewrite	门本体	57b51ab13fe01e50d882d6468e773f85cce7c088	3005	级 2 改写	R00;R03;R36	xtask/src/formal/merge.rs	-
-xtask/src/formal/mod.rs	rewrite	门本体	fa72b665531d71fe56d6aa5e18f719821effa237	1040	级 2 改写	R00;R01;R02;R09;R11;R13;R18	xtask/src/formal/mod.rs	-
+xtask/src/formal/mod.rs	rewrite	门本体	fa72b665531d71fe56d6aa5e18f719821effa237	1040	级 2 改写	R00;R01;R02;R09;R11;R13;R18;R36	xtask/src/formal/mod.rs	-
 xtask/src/formal/mutants.rs	rewrite	门本体	2cb9ccd456defcc48ad13aadc8e5fff2d7ef53e5	3386	级 2 改写	R00;R03;R36	xtask/src/formal/mutants.rs	-
 xtask/src/formal/outcome.rs	rewrite	门本体	bde8caa693445fd46a2768dcd01e9f292b53e9d3	1072	级 2 改写	R00;R05	xtask/src/formal/outcome.rs	-
 xtask/src/formal/paths.rs	rewrite	门本体	3476d77133b47250e302ad447932b9cae4ff5558	946	级 2 改写	R00;R06	xtask/src/formal/paths.rs	-
-xtask/src/formal/process.rs	copy	门本体	c5ab22dc94bd75193e7c0f3d5a8316b7655051fd	716	级 1 改名	R00	xtask/src/formal/process.rs	-
+xtask/src/formal/process.rs	copy	门本体	c5ab22dc94bd75193e7c0f3d5a8316b7655051fd	716	级 1 改名	R00;R03	xtask/src/formal/process.rs	-
 xtask/src/formal/qualify.rs	copy	门本体	c8cc08ddf2da3f442c6e67b4e5099de331ddeb59	2367	级 1 改名	R00	xtask/src/formal/qualify.rs	-
-xtask/src/formal/receipt.rs	copy	门本体	1fc6d03f6ac690df0b17f53aad74d97884ea9ce6	1838	级 1 改名	R00	xtask/src/formal/receipt.rs	-
+xtask/src/formal/receipt.rs	copy	门本体	1fc6d03f6ac690df0b17f53aad74d97884ea9ce6	1838	级 1 改名	R00;R03	xtask/src/formal/receipt.rs	-
 xtask/src/formal/registry.rs	copy	门本体	6da379218ae672fd4325ba1dfe14a326b377f1cb	1123	级 1 改名	R00	xtask/src/formal/registry.rs	-
 xtask/src/formal/run.rs	rewrite	门本体	3a065351d974d46b95e46c71b6f526f484d7550f	5538	级 2 改写	R00;R03;R04;R05;R36	xtask/src/formal/run.rs	-
 xtask/src/formal/storage.rs	copy	门本体	9ed10eb32a43aecfeeb75ebe9137c660f763ee56	337	级 1 逐字	-	xtask/src/formal/storage.rs	-
@@ -241,7 +241,7 @@ xtask/src/suite/tests.rs	exclude	排除	9c1dce5a1a0e06df10253794816f80142dc422c4
 xtask/src/toolchain.rs	exclude	排除	9581b30f6f1275630288ace0ff6013047fc5d775	366	-	-	-	krepi 主机 clang/lld/qemu 工具链步骤，非 kalyx 依赖
 xtask/src/usage.rs	exclude	排除	c6b46567c025634b25e378f055dfc84e683bd8fb	586	-	-	-	krepi 镜像、QEMU 套件、发布与 CI 运行统计工具（krepi CI 线排除项）
 xtask/src/usage/tests.rs	exclude	排除	cfd74dbf8c71e43b8b41ee55f186737b624c22b0	387	-	-	-	krepi 镜像、QEMU 套件、发布与 CI 运行统计工具（krepi CI 线排除项）
-xtask/src/workflows.rs	copy	编译闭包	3acea3fef2d2b4901ced59013c6af84575003754	1077	级 1 逐字	-	xtask/src/workflows.rs	-
+xtask/src/workflows.rs	copy	编译闭包	3acea3fef2d2b4901ced59013c6af84575003754	1077	级 1 逐字	R23	xtask/src/workflows.rs	-
 xtask/tests/qemu.rs	exclude	排除	7a401ccb10ed5ee45b9706906ebf443d7b96e660	180	-	-	-	krepi 镜像、QEMU 套件、发布与 CI 运行统计工具（krepi CI 线排除项）
 xtask/tests/serial_capture.rs	exclude	排除	b6c5b2623470e768682da93bf40ec4a51247a23b	289	-	-	-	krepi 镜像、QEMU 套件、发布与 CI 运行统计工具（krepi CI 线排除项）
 xtask/tests/suite.rs	exclude	排除	e4a780a7547113d2768ee225412646e42534d3ae	149	-	-	-	krepi 镜像、QEMU 套件、发布与 CI 运行统计工具（krepi CI 线排除项）
