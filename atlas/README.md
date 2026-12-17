@@ -1,6 +1,6 @@
 # atlas
 
-Private tracker for the casξ project. It generates its whole data model from koine (plans,
+Private tracker for the casξ project (probe P2, not merged). It generates its whole data model from koine (plans,
 status pages, ADRs, history records, proposals) and the component repositories at fixed commits,
 and renders it as an interactive site: version roadmap, dependency graphs, time line with
 arbitrary periods, and linked pages for every project, version, milestone, task, criterion, ADR,
