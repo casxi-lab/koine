@@ -40,7 +40,7 @@ if sys.version_info < (3, 12):  # pragma: no cover - checked before anything els
 
 import tomllib  # noqa: E402  (after the version check)
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 TOOL_ID = "archive-offload/" + VERSION
 SCRIPT = os.path.realpath(__file__)
 HERE = os.path.dirname(SCRIPT)
@@ -66,6 +66,7 @@ SCHEMA_GEN_QUESTION = "casxi.archive-offload.generation-question.v1"
 GEN_BINDING = ("batch", "attempt", "object", "old_generation", "new_generation", "sha256")
 NAME_SHA_RE = re.compile(r"-([0-9a-f]{64})\.")
 HEAVY_NOT_RUN = "the command was NOT run and no slot is held"
+SCAN_SIZE_BUDGET_S = 60  # plan stops counting the citation scan's files after this (DD-399)
 O_NOFOLLOW_ANY = getattr(os, "O_NOFOLLOW_ANY", 0)
 HEX64 = re.compile(r"[0-9a-f]{64}")
 KEEP_LABELS = {"K1": "top", "K2": "manifest", "K3": "cited_path", "K3b": "cited_run",
@@ -1480,12 +1481,31 @@ class CitationScan:
             if recent_state:
                 o["state_mentions"].append(where)
 
-    def scan_tree(self, top: str, label: str) -> None:
+    def roots(self):
+        """The sources in scan order: ("artifacts", dir) and ("memory", dir) for scan_tree,
+        ("repo", repository) for scan_repo."""
+        cfg = self.cfg
+        for pat in cfg.C["artifact_globs"]:
+            for top in sorted(glob.glob(os.path.join(cfg.root, pat))):
+                if os.path.isdir(top):
+                    yield "artifacts", top
+        for pat in cfg.C["memory_globs"]:
+            for top in sorted(glob.glob(os.path.expanduser(pat))):
+                if os.path.isdir(top):
+                    yield "memory", top
+        for pat in cfg.C["repo_globs"]:
+            for repo in sorted(glob.glob(os.path.join(cfg.root, pat))):
+                if os.path.exists(os.path.join(repo, ".git")):
+                    yield "repo", repo
+
+    def text_files(self, top: str):
+        """(name, path, lstat) of every file scan_tree reads under top: regular files up to
+        citations.max_text_mib, skipping skip_paths, repository snapshots and skip_dir_names.
+        Only lstat; citation_scan_size counts the same files."""
         cfg = self.cfg
         skip_names = set(cfg.C["skip_dir_names"])
         skip_paths = [os.path.realpath(cfg._rp(p)) for p in cfg.C["skip_paths"]]
         maxb = int(cfg.C["max_text_mib"]) * MiB
-        recent = time.time() - float(cfg.E["state_recent_days"]) * 86400
         for dirpath, dirnames, filenames in os.walk(top, followlinks=False):
             real = os.path.realpath(dirpath)
             if any(real == s or real.startswith(s + "/") for s in skip_paths):
@@ -1499,25 +1519,33 @@ class CitationScan:
                 path = os.path.join(dirpath, fn)
                 try:
                     st = os.lstat(path)
-                    if not stat.S_ISREG(st.st_mode) or st.st_size > maxb:
-                        continue
-                    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-                    try:
-                        data = b""
-                        while len(data) < st.st_size + 1:
-                            b = os.read(fd, CHUNK)
-                            if not b:
-                                break
-                            data += b
-                    finally:
-                        os.close(fd)
                 except OSError:
                     continue
-                if b"\x00" in data[:8192]:
-                    continue
-                rel = os.path.relpath(path, cfg.root)
-                is_state = (fn == "STATE.md" or "/handoff/" in "/" + rel) and st.st_mtime > recent
-                self.scan_text(f"{label}:{rel}", data.decode("utf-8", "replace"), is_state)
+                if stat.S_ISREG(st.st_mode) and st.st_size <= maxb:
+                    yield fn, path, st
+
+    def scan_tree(self, top: str, label: str) -> None:
+        cfg = self.cfg
+        recent = time.time() - float(cfg.E["state_recent_days"]) * 86400
+        for fn, path, st in self.text_files(top):
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                try:
+                    data = b""
+                    while len(data) < st.st_size + 1:
+                        b = os.read(fd, CHUNK)
+                        if not b:
+                            break
+                        data += b
+                finally:
+                    os.close(fd)
+            except OSError:
+                continue
+            if b"\x00" in data[:8192]:
+                continue
+            rel = os.path.relpath(path, cfg.root)
+            is_state = (fn == "STATE.md" or "/handoff/" in "/" + rel) and st.st_mtime > recent
+            self.scan_text(f"{label}:{rel}", data.decode("utf-8", "replace"), is_state)
 
     def git(self, repo: str, args: list[str], timeout: int = 1800) -> subprocess.CompletedProcess:
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
@@ -1559,18 +1587,11 @@ class CitationScan:
 
     def run(self) -> dict:
         cfg = self.cfg
-        for pat in cfg.C["artifact_globs"]:
-            for top in sorted(glob.glob(os.path.join(cfg.root, pat))):
-                if os.path.isdir(top):
-                    self.scan_tree(top, "artifacts")
-        for pat in cfg.C["memory_globs"]:
-            for top in sorted(glob.glob(os.path.expanduser(pat))):
-                if os.path.isdir(top):
-                    self.scan_tree(top, "memory")
-        for pat in cfg.C["repo_globs"]:
-            for repo in sorted(glob.glob(os.path.join(cfg.root, pat))):
-                if os.path.exists(os.path.join(repo, ".git")):
-                    self.scan_repo(repo)
+        for label, top in self.roots():
+            if label == "repo":
+                self.scan_repo(top)
+            else:
+                self.scan_tree(top, label)
         for rel in cfg.C["k4_repos"]:
             if rel not in self.repos:
                 self.errors.append(f"K4 repository {rel} was not read")
@@ -3756,8 +3777,9 @@ def cmd_plan(cfg: Config, args) -> int:
         names_file = os.path.join(pdir, "names.json")
         write_atomic(names_file, jpretty(names))
         cit_file = cfg.d("citations", f"{stamp}.json")
+        short = citations_short(cfg)
         say(f"scanning citations for {len(todo)} batch(es)")
-        run_inner(cfg, "_citations", ["--names", names_file, "--out", cit_file], short=True,
+        run_inner(cfg, "_citations", ["--names", names_file, "--out", cit_file], short=short,
                   lock=None)
         with open(cit_file, "rb") as f:
             cit = json.load(f)
@@ -3810,6 +3832,76 @@ def quick_size(root: str) -> tuple[int, int]:
                 files += 1
                 size += st.st_size
     return files, size
+
+
+class SizeUnknown(Exception):
+    """The citation scan's size could not be read."""
+
+
+def citation_scan_size(cfg: Config, max_files: int, max_bytes: int,
+                       budget_s: float = SCAN_SIZE_BUDGET_S) -> tuple[int, int]:
+    """Files and bytes the citation scan reads: the files scan_tree reads (lstat only), then
+    the blobs of every repository's origin/main as it is before the scan fetches (`git ls-tree
+    -l`: no content). Stops counting as soon as either is over its maximum. Raises SizeUnknown
+    when a repository has no origin/main or git fails or times out, or after budget_s."""
+    scan = CitationScan(cfg, [], {}, fetch=False)
+    deadline = time.monotonic() + budget_s
+    files = size = 0
+    try:
+        for label, top in scan.roots():
+            if label != "repo":
+                for _, _, st in scan.text_files(top):
+                    files += 1
+                    size += st.st_size
+                    if files > max_files or size > max_bytes:
+                        return files, size
+                    if time.monotonic() > deadline:
+                        raise SizeUnknown(f"not counted within {budget_s:g} s")
+                continue
+            rel = os.path.relpath(top, cfg.root)
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise SizeUnknown(f"not counted within {budget_s:g} s")
+            r = scan.git(top, ["rev-parse", "--verify", "-q", "origin/main^{commit}"],
+                         timeout=left)
+            if r.returncode != 0:
+                raise SizeUnknown(f"{rel} has no origin/main yet")
+            sha = r.stdout.decode().strip()
+            r = scan.git(top, ["ls-tree", "-r", "-l", "-z", sha],
+                         timeout=max(deadline - time.monotonic(), 0.1))
+            if r.returncode != 0:
+                raise SizeUnknown(f"{rel}: git ls-tree failed (exit {r.returncode})")
+            for row in r.stdout.split(b"\0"):
+                meta = row.split(b"\t", 1)[0].split()
+                if len(meta) == 4 and meta[1] == b"blob":
+                    files += 1
+                    size += int(meta[3])
+            if files > max_files or size > max_bytes:
+                return files, size
+    except subprocess.TimeoutExpired:
+        raise SizeUnknown(f"git did not answer within {budget_s:g} s")
+    except (OSError, ValueError) as e:
+        raise SizeUnknown(str(e))
+    return files, size
+
+
+def citations_short(cfg: Config) -> bool:
+    """The citation scan's lane: heavy.sh --short when its size is within the limits plan
+    itself uses (limits.short_max_files, limits.plan_short_max_gib); a normal slot when it is
+    over them or its size cannot be read."""
+    max_files = int(cfg.L["short_max_files"])
+    max_bytes = int(cfg.L["plan_short_max_gib"]) * GiB
+    try:
+        files, size = citation_scan_size(cfg, max_files, max_bytes)
+    except SizeUnknown as e:
+        say(f"citation scan: size not read ({e}); a normal heavy.sh slot")
+        return False
+    if files > max_files or size > max_bytes:
+        say(f"citation scan: over {max_files} files or {human(max_bytes)} (counted "
+            f"{files} files, {human(size)} before stopping); a normal heavy.sh slot")
+        return False
+    say(f"citation scan: {files} files, {human(size)}; heavy.sh --short")
+    return True
 
 
 def cmd_inner_citations(cfg: Config, args) -> int:
