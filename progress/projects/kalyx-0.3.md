@@ -1,6 +1,6 @@
 # kalyx 0.3 阶段：当前状态
 
-- 更新时间：2026-12-14（America/Los_Angeles）。
+- 更新时间：2026-12-17（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kalyx-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/kalyx-0.3.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.4 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；0.2 的状态与发现见 [0.2 阶段状态](kalyx-0.2.md)，0.1 的见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -18,7 +18,7 @@
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
-| kalyx/0.3/V00 | PLANNED | NOT RUN | 同步后的门与分片门；3 个任务 |
+| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 IN PROGRESS |
 | kalyx/0.3/V01 | PLANNED | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务 |
 | kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
@@ -67,7 +67,7 @@
 | kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V00/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V00/T00 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-17-v00-t00-start.md)），同步基线 `krepi@1d8ba6f3`，预算 L ≤6 PR，用 0 |
 | kalyx/0.3/V00/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
@@ -107,7 +107,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/V00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 L，≤6 PR，用 0。
+1. `kalyx/0.3/V00/T00`（活动，已开工）：批 1，不勾判据；剩余预算 L，≤6 PR，用 0。
 2. `kalyx/0.3/F00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 3. `kalyx/0.3/F00/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 4. `kalyx/0.3/F01/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
