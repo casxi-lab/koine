@@ -514,6 +514,9 @@ function inNameOrCode(s: string, at: number): boolean {
 /** The relation word before the references a prerequisite cell's `isRef` is asked about. */
 export type Relation = '前提' | '见';
 
+/** The pending decisions of krepi's 前提与待决定 (三格的文法, 前提). */
+const PENDING = /时问：|之内问：|要不要提问由.+决定/;
+
 /**
  * The reasons a prerequisite cell (前提) is not written as the grammar says: “—” or clauses separated
  * by ；; the references after 前提： or 见 (up to the next ，。 outside brackets, the bracket the
@@ -521,17 +524,24 @@ export type Relation = '前提' | '见';
  * takes for that relation word (work ids, criterion references, tags, ADRs and decisions; after 见
  * also paths, links and pinned citations) or entry references. The relation words are read outside
  * names 「…」 and code spans, and 见 only where no letter or digit comes right before it (so not in
- * 可见, 意见, nor in 参见, 另见, 详见).
+ * 可见, 意见, nor in 参见, 另见, 详见). With `pending` (krepi's 前提与待决定), a pending clause
+ * (“…时问：”, “…之内问：”, “要不要提问由…决定”) writes no relation word: the reading takes its
+ * references as mentions, so one it writes is a problem rather than a prerequisite lost (DD-366).
  */
-export function prerequisiteProblems(cell: string, isRef: (s: string, relation: Relation) => boolean, projects: readonly string[]): string[] {
+export function prerequisiteProblems(cell: string, isRef: (s: string, relation: Relation) => boolean, projects: readonly string[], opts: { pending?: boolean } = {}): string[] {
   const text = cell.trim();
   if (text === '—') return [];
   if (text === '') return ['the prerequisite cell is empty (write —)'];
   const out: string[] = [];
   for (const clause of splitOutside(text, '；')) {
+    const pending = opts.pending === true && PENDING.test(clause);
     for (const m of clause.matchAll(/前提：|(?<![\p{L}\p{N}])见 ?/gu)) {
       if (inNameOrCode(clause, m.index!)) continue;
       const relation: Relation = m[0].startsWith('见') ? '见' : '前提';
+      if (pending) {
+        out.push(`the pending clause "${clause.replace(/`/g, '')}" writes ${relation === '见' ? '见' : '前提：'}: a pending clause names no relation (write the prerequisite in a clause of its own, separated by ；)`);
+        continue;
+      }
       let rest = clause.slice(m.index! + m[0].length);
       const end = Math.min(...['，', '。'].map(sep => indexOutside(rest, sep)).filter(i => i !== -1), closingBracket(rest), rest.length);
       rest = rest.slice(0, end);
@@ -841,9 +851,6 @@ function refIds(ref: string, r: CellReading): EntityId[] {
   return readEntryRef(x, r.words.projects)?.ids ?? [];
 }
 
-/** The pending decisions of krepi's 前提与待决定 (三格的文法, 前提). */
-const PENDING = /时问：|之内问：|要不要提问由.+决定/;
-
 /**
  * A prerequisite cell (前提, krepi's 前提与待决定 with `pending`) read by clause; [] for “—”, undefined when the
  * cell is not written as the grammar says (prerequisiteProblems). In each clause the references after 前提：
@@ -854,7 +861,7 @@ const PENDING = /时问：|之内问：|要不要提问由.+决定/;
 export function readPrerequisites(cell: string, r: CellReading, opts: { pending?: boolean } = {}): PrerequisiteClause[] | undefined {
   const text = cell.replace(/<br\s*\/?>/gi, ' ').trim();
   const isRef = (s: string, relation: Relation) => isPrerequisiteRef(s, relation, r.keys);
-  if (prerequisiteProblems(text, isRef, r.words.projects).length > 0) return undefined;
+  if (prerequisiteProblems(text, isRef, r.words.projects, opts).length > 0) return undefined;
   if (text === '—') return [];
   return splitOutside(text, '；').map(clause => {
     const lab = /^([^「」：，。（）`]{1,12})：/.exec(clause);

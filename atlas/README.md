@@ -972,7 +972,9 @@ D3's declarations) is read only when its file name starts with that day or a lat
   colon is a problem, a range being one item; DD-360), and a prerequisite cell's
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
-  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
+  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations. In krepi's
+  前提与待决定 (L10) a pending clause (“…时问：”, “…之内问：”, “要不要提问由…决定”) writes no
+  relation word: one that does is a problem, the reading taking its references as mentions (DD-366).
 - Projects in the ledger (koine/0.3/A05/T01 D3; ADR-0076 decision 10): the gate reads the effectivity
   table (T55, `docs/governance/tracking.md`) at the head read with `ledger/agent/effectivity.ts`, the
   table's one reader (also the ledger agent's, the reconciler's and the CI step's below). On the

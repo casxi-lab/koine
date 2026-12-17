@@ -340,6 +340,12 @@ describe('tables: full', () => {
       '8 spec-cell-value L10: column 前提与待决定 (前提): "[跟踪约定](tracking.md)" after 前提： is no reference',
       '9 spec-cell-value L10: column 前提与待决定 (前提): "决策 3" after 前提： is no reference; "某处" after 见 is no reference; "../x.md" after 见 is no reference',
     ]);
+    // DD-366: L10's pending clauses (krepi only), not kyto's 前提 (L07)
+    const pending = page('# krepi 0.2', '', '| 条目 | 内容 | 代码 | 覆盖需求 | 承接的旧任务 | 前提与待决定 | 状态 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      row('前提：krepi「见闻」。0.2 实例化时问：首个中断配置'), row('前提：krepi「见闻」；0.2 实例化时问：首个中断配置'));
+    expect(show(tableProblems('plans/krepi-target-v0.2.md', parseMd(pending), r, false))).toEqual([
+      '5 spec-cell-value L10: column 前提与待决定 (前提): the pending clause "前提：krepi「见闻」。0.2 实例化时问：首个中断配置" writes 前提：: a pending clause names no relation (write the prerequisite in a clause of its own, separated by ；)',
+    ]);
   });
 
   it('judges the bracket after a code of krepi’s entry table that starts as an id as instantiation ids (0.3’s DD-274)', () => {
@@ -485,6 +491,21 @@ describe('the three cells', () => {
     const seen: string[] = [];
     prerequisiteProblems('前提：a；见 b', (s, relation) => (seen.push(`${relation} ${s}`), true), projects);
     expect(seen).toEqual(['前提 a', '见 b']);
+  });
+
+  it('DD-366: a pending clause of krepi\'s 前提与待决定 writes no relation word; one that does is a problem, a clause of its own is not', () => {
+    const isRef = (s: string) => /^koine\/0\.3\/[A-Z]\d{2}(?:\/T\d{2})?$/.test(s) || /^krepi「[^」]+」$/.test(s);
+    // koine/0.3/C00/T04 batch 3's probe: the candidate of krepi-target-v0.2.md:54 with the pending clause joined to the prerequisite by 。
+    const joined = '前提：krepi「设备权限、输入与显示」的 DMA 授权对象（同版）。0.2 实例化时问：首个中断配置（Q-061）';
+    expect(prerequisiteProblems(joined, isRef, projects, { pending: true })).toEqual([
+      `the pending clause "${joined}" writes 前提：: a pending clause names no relation (write the prerequisite in a clause of its own, separated by ；)`,
+    ]);
+    expect(prerequisiteProblems('0.2 实例化时问：首个中断配置（见 koine/0.3/A05）', isRef, projects, { pending: true })[0]).toMatch(/writes 见: a pending clause names no relation/);
+    // The prerequisite in a clause of its own; a pending clause naming a reference without a relation word; other cells as before.
+    for (const ok of [joined.replace('。', '；'), '前提：koine/0.3/A00/T02；0.2 实例化时问：krepi「文件系统」拆不拆', '要不要提问由 koine/0.3/A05 决定']) {
+      expect(prerequisiteProblems(ok, isRef, projects, { pending: true })).toEqual([]);
+    }
+    expect(prerequisiteProblems(joined, isRef, projects)).toEqual([]);
   });
 });
 
