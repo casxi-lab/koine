@@ -18,7 +18,9 @@
 // under that directory (the rollback branch's worktree), else it only lists them.
 //
 // The seven tables are the ledger's: its findings and decisions too, those it registered, changed, asked or answered
-// after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover.
+// after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover; each
+// task's work state is the active-slot function's on the plan at --rev, as T56 gives it (an idle reserved row PLANNED,
+// a started task out of the slots BLOCKED; DD-356), the projection's for a task the function does not list.
 //
 // The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
 // in docs/decisions/ at --rev (OD-D331, DD-243).
@@ -48,7 +50,7 @@ import { parseArgs } from 'node:util';
 import { isEntryPoint } from '../../extractor/lib/entry.ts';
 import { laDay } from '../../extractor/timeline.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
-import { nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
+import { activeSlots, nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { ReadPeer } from '../agent/socket.ts';
@@ -199,12 +201,19 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
     .split('\n').filter(p => p.endsWith('.md'));
   const plan = await readPlan(tree, new PlanCache(), new Map(), undefined, new AddOrder(o.repo));
   const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
+  // N is that of the stage at --rev (DD-233), as the export's T56 takes it: another stage's slots.set is not this one's
+  const facts = ledgerFacts(spec, group, o.project, factsIndex(spec, events), row.stage);
   const next = o.nextItems?.(o.project, row.stage)
-    ?? (planStage ? (o.next ?? nextSteps)(planStage, ledgerFacts(spec, group, o.project, factsIndex(spec, events)), spec).items.map(x => x.text) : []);
+    ?? (planStage ? (o.next ?? nextSteps)(planStage, facts, spec).items.map(x => x.text) : []);
+  // Each task's work state the active-slot function's, as T56 has it (an idle reserved row PLANNED; DD-356, DD-352).
+  const slots = planStage ? activeSlots(planStage, facts, spec) : undefined;
   const voids = voidInput(o.repo, rev, events);
   // 记入 of a decision the ledger answered: where a record or an ADR merged since the cutover records it (DD-240)
   const recorded = await recordedSince(o.repo, parent ? `${parent}..${rev}` : rev, tree, spec);
-  const files = rollbackPages({ spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain), recordedIn: d => recorded.get(d) });
+  const files = rollbackPages({
+    spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain),
+    recordedIn: d => recorded.get(d), ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}),
+  });
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);
   if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));

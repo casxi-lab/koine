@@ -139,6 +139,9 @@ export const RECORD_KIND_LABEL: Record<RecordKind, string> = {
   evidence: '证据',
 };
 
+/** What a pull request's merge time is (`PullRequest.mergedAt`, DD-349). */
+export const MERGED_AT_NOTE = '合并提交的提交者时刻；经合并队列合并的 PR 是进队建组的时刻，比 GitHub 上的合并时间早几分钟到二十来分钟，按日归属可能落在前一天';
+
 /** Field labels for the generic entity view (keys of the model interfaces). */
 export const FIELD_LABEL: Record<string, string> = {
   displayName: '名称',
@@ -264,7 +267,7 @@ export const FIELD_LABEL: Record<string, string> = {
   frontMatter: '元数据',
   contentShard: '正文分片',
   branch: '分支',
-  mergedAt: '合并时间',
+  mergedAt: '合并提交时刻',
   mergeCommit: '合并提交',
   files: '修改的文件',
   url: '链接',

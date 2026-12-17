@@ -33,8 +33,12 @@ afterEach(async () => {
   })));
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 }, 20_000);
-/** A case that runs git or opens a socket fails at this limit instead of waiting on. */
-const LIMIT = { timeout: 20_000 };
+/**
+ * A case that runs git or opens a socket fails at this limit instead of waiting on: the limit of the
+ * file's other cases that start processes (vitest.config.ts), as a loaded machine stretches git and
+ * process starts ten times and more (DD-351: 2.2–2.9 s alone, 21.3 s under a load of about 57).
+ */
+const LIMIT = { timeout: 60_000 };
 const tmp = () => {
   const d = mkdtempSync(path.join(tmpdir(), 'lp-'));
   dirs.push(d);
@@ -98,8 +102,9 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     const { clone } = koineClone();
     const d = tmp();
     const fake = path.join(d, 'git');
-    // Every `fetch` hangs; anything else is the real git.
-    writeFileSync(fake, '#!/bin/sh\ncase "$*" in *" fetch "*) exec sleep 30;; esac\nexec git "$@"\n');
+    const pidFile = path.join(d, 'fetch.pid');
+    // Every `fetch` hangs far longer than the case may run, its pid written first; anything else is the real git.
+    writeFileSync(fake, `#!/bin/sh\ncase "$*" in *" fetch "*) echo $$ > '${pidFile}'; exec sleep 600;; esac\nexec git "$@"\n`);
     chmodSync(fake, 0o755);
     const k = new KoineMain(clone, fake, 700);
     const started = Date.now();
@@ -107,8 +112,21 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     const tick = await new Promise<number>(r => setTimeout(() => r(Date.now() - started), 100));
     expect(tick).toBeLessThan(500);
     expect((await k.read()).spec.projects).toContain('koine'); // other git calls go on meanwhile
+    // Killed at its time limit, judged without the wall clock a loaded machine stretches (DD-351): the fetch
+    // fails, as the hanging one ends only when killed, and its process is gone (unless killed before it wrote its pid).
     expect(await fetching).toMatch(/git fetch/);
-    expect(Date.now() - started).toBeLessThan(5000);
+    const pid = Number(existsSync(pidFile) ? readFileSync(pidFile, 'utf8') : '');
+    if (pid > 0) {
+      const alive = (() => {
+        try {
+          return process.kill(pid, 0);
+        } catch (e) {
+          return (e as NodeJS.ErrnoException).code !== 'ESRCH';
+        }
+      })();
+      if (alive) process.kill(pid, 'SIGKILL');
+      expect(alive).toBe(false);
+    }
   });
 });
 

@@ -33,6 +33,7 @@ import { vocab } from '../lib/vocab.ts';
 import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { CHECKED_LINE, UNCHECKED_LINE } from './front-matter.ts';
 import { checkRecordArtifacts, confirmCandidates, gitArtifacts } from '../artifacts.ts';
+import { SPEC_GATE_FROM } from '../spec-gate.ts';
 
 // ---- types ----
 
@@ -2006,6 +2007,14 @@ class RecordReader {
     if (typeof d.task === 'string') {
       if (r.task && r.task !== d.task) this.warn('warning', 'record-front-matter-differs', `front matter task ${d.task}, the H1 names ${r.task}`, 1);
       r.task = d.task;
+      fm('task');
+    } else if (r.task !== undefined && r.recordKind === 'plan-change' && d.task === undefined && strs(d.tasks) && (r.extra.fileDay ?? '') < SPEC_GATE_FROM) {
+      // A plan change before the effective day that writes tasks and still no task: the backfill (koine/0.3/C00/T00–T04,
+      // ADR-0081 decision 26) wrote task on each of them that is a task's, its line judging row by row, so this one is
+      // the stage-level, cross-task kind, which has no task (docs/governance/metadata.md#历史记录; decision 5), not the
+      // task or milestone its H1 names (DD-347). One the text gives no task is left as it is. From the effective day on,
+      // the text's reading goes with the switch (koine/0.3/A02/T01).
+      delete r.task;
       fm('task');
     }
     const tasks = strs(d.tasks);

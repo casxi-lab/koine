@@ -13,18 +13,23 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ledgerSlots } from '../../extractor/page-slots.ts';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
 import { PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
 import { linkTargets, toRoot } from '../../ledger/import/links.ts';
+import { GitTree } from '../../ledger/import/tree.ts';
+import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
-import { replay } from '../../shared/ledger/projection.ts';
+import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { activeSlots } from '../../shared/ledger/next.ts';
+import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { spec } from './agent-fixture.ts';
-import { pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
+import { koinePlan, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
 
 /**
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
@@ -164,6 +169,47 @@ describe('the rollback renders the status page back to the current format (no 12
     expect(headings.at(-1)).toBe('## 版本检查点');
     expect(page.endsWith(`\n${added.join('\n')}\n`)).toBe(true);
   });
+
+  it('a task\'s work state is the active-slot function\'s, as T56 gives it: an idle reserved row is PLANNED, not the projection\'s IN PROGRESS (DD-356)', LIMIT, async () => {
+    const { r } = await switched();
+    const reserved = 'koine/0.3/A05/T01';
+    const page = 'progress/projects/koine-0.3.md';
+    const rows = (text: string) => new Map(text.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => [l.split(' | ')[0].slice(2), l.split(' | ')[1]]));
+    const render = async () => (await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'koine', day: '2026-12-07', nextItems: () => [] })).files.get(page)!;
+    // started on the page before the cutover and in the projection, no batch in flight
+    const before = await render();
+    expect(rows(before).get(reserved)).toBe('IN PROGRESS');
+    // the plan at --rev makes it the reserved row of an SR rule that no OPEN finding names: idle, so PLANNED (next.ts)
+    r.merge({ 'plans/koine-0.3.md': koinePlan('', reserved) });
+    const after = await render();
+    expect(rows(after).get(reserved)).toBe('PLANNED');
+    // the other rows as before; the rest of the page the same
+    expect([...rows(after)].filter(([id]) => id !== reserved)).toEqual([...rows(before)].filter(([id]) => id !== reserved));
+    expect(after).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`));
+  });
+
+  it('the work states take N of the stage at --rev, as T56 does: a later slots.set of another stage is not this one\'s (DD-233; review 1 of koine#1330, M-1)', LIMIT, async () => {
+    const started = 'koine/0.3/A05/T01';
+    // after the cutover, a slots.set of koine 0.2 (one slot): the last N written, not 0.3's (the import's 6)
+    const { r } = await switched(() => [{ type: 'slots.set', project: 'koine', subject: 'koine', payload: { slots: 1, decision: 'OD-D274', date: '2026-12-07', stage: '0.2' }, mode: 'ledger' }]);
+    // the plan at --rev queues A05/T02 (not started) before the started A05/T01, so that one slot would leave A05/T01 out
+    const plan = koinePlan().replace(/\| 4 \| `koine\/0\.3\/A05\/T01` \|(.*)\n\| 5 \| `koine\/0\.3\/A05\/T02` \|/, '| 4 | `koine/0.3/A05/T02` |$1\n| 5 | `koine/0.3/A05/T01` |');
+    expect(plan).not.toBe(koinePlan());
+    const rev = r.merge({ 'plans/koine-0.3.md': plan });
+    const { events } = await readExport(r.work);
+    const g = replay(spec, events).groups.main;
+    expect(slotsOf(g, 'koine')?.slots).toBe(1);
+    const planStage = (await readPlan(new GitTree(r.work, rev), new PlanCache(), new Map(), undefined, new AddOrder(r.work))).stages.find(s => s.project === 'koine' && s.stage === '0.3')!;
+    // the stage's own N leaves A05/T01 in a slot (T56); the last N written would leave it out, BLOCKED
+    const t56 = ledgerSlots(spec, planStage, events);
+    expect(t56.tasks.get(started)!.work).toBe('IN PROGRESS');
+    expect(activeSlots(planStage, ledgerFacts(spec, g, 'koine', factsIndex(spec, events)), spec).tasks.get(started)!.work).toBe('BLOCKED');
+    // each task's work state on the page rendered back is T56's
+    const page = (await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files.get('progress/projects/koine-0.3.md')!;
+    const rows = new Map(page.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => [l.split(' | ')[0].slice(2), l.split(' | ')[1]]));
+    expect([...rows.keys()].sort()).toEqual(planStage.tasks.map(t => t.id).sort());
+    for (const [id, work] of rows) expect(work, id).toBe(t56.tasks.get(id)!.work);
+  });
 });
 
 describe('the floor and the voids (no 129, 128\'s drafts)', () => {
@@ -208,12 +254,17 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
     // the session leased again before the pull request merged: the page is lower, and nothing is written
     await r.exportAt(a, [...cutoverDrafts(cutovers), lease(301, 310), lease(311, 320)]);
     await expect(submit(o)).rejects.toThrow(/floor lower than the ledger's \(`OD-D` 310 < 320\)/);
-    // the command line loads the native module before it reads (DD-337): a stand-in, so the floor is reached unbuilt too
+    // the command line loads the native module before it reads (DD-337): a stand-in, so the floor is reached unbuilt too;
+    // exit 3 is also the code of an agent that is not there, so what it says tells the floor's refusal (DD-341's PR, koine#1224 verify 2 L2)
     native.standIn = () => ({ uid: o.agentUid, gid: 0, pid: 1 });
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...x: unknown[]) => void errors.push(x.join(' ')));
     try {
       expect(await rollback(args)).toBe(3);
+      expect(errors.join('\n')).toMatch(/^ledger:rollback: progress\/projects\/koine-0\.3\.md at HEAD gives a floor lower than the ledger's \(`OD-D` 310 < 320\)/);
     } finally {
       native.standIn = undefined;
+      said.mockRestore();
     }
   });
 });

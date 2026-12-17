@@ -313,6 +313,11 @@ describe('三格的文法：每项一例，修复前读不出 (no 46–67)', () 
     ]);
   });
 
+  it('DD-366: a pending clause that writes 前提： is not read (the cell is not written as the grammar says), its prerequisite not lost as a mention', () => {
+    const r = krepiItems('0.2', [['对象与能力', '对象表', '本版：KO01', '—', '—', '前提：krepi「存储栈」。0.2 实例化时问：krepi「文件系统」拆不拆', '未实例化']]);
+    expect(entry(r.items, 'scope:krepi:对象与能力').cells?.prerequisites).toBeUndefined();
+  });
+
   /** The 所挂条目 of one krepi catalogue code (L01) read. */
   const attached = (cell: string) => entry(parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([['KO01', '对象表', cell, 'A2', '0.2']]), false, KREPI).items, 'scope:krepi:KO01').cells?.attached;
 

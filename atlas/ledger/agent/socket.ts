@@ -27,8 +27,10 @@
 // every refusal, is followed by the close of its connection a second after it is flushed
 // (ANSWER_CLOSE_MS), not at once, so that a peer still writing its request (the writing tool sends it
 // in one write) reads the answer first; a peer that writes on, or reads its answer and goes quiet
-// without ending (half-open), is closed all the same (DD-334, DD-336, DD-341). A peer that ends first
-// closes the connection earlier.
+// without ending (half-open), is closed all the same (DD-334, DD-336, DD-341). An answer or a refusal
+// that is not flushed within ANSWER_FLUSH_MS of being handed over, as when the peer never reads an
+// answer larger than the socket's buffers, has its connection closed then, the unwritten rest with it
+// (DD-341). A peer that ends first closes the connection earlier.
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -81,6 +83,8 @@ export interface SocketOptions {
   log?(message: string): void;
   /** Mode of the socket file (0660: the agent's user and the group that holds the owner's user). */
   mode?: number;
+  /** How long an answer or a refusal may take to be flushed before its connection is closed all the same (ANSWER_FLUSH_MS; tests give less). */
+  flushLimitMs?: number;
 }
 
 const MAX_REQUEST = 4 << 20;
@@ -95,13 +99,27 @@ const MAX_REQUEST = 4 << 20;
 export const ANSWER_CLOSE_MS = 1000;
 
 /**
+ * How long after an answer or a refusal is handed to its connection the connection is closed, flushed or not
+ * (DD-341, its second kind): `end`'s callback comes once the line is flushed, and a peer that never reads an
+ * answer larger than the socket's buffers keeps it from coming, so ANSWER_CLOSE_MS would never start. The
+ * writing tool waits 60 s for an answer (ledger/write/client.ts), and an answer is at most about its request's
+ * size (a preview echoes its drafts as events), which a reading peer takes in well under a second.
+ */
+export const ANSWER_FLUSH_MS = 30_000;
+
+/**
  * Write the one line and end, then close the connection ANSWER_CLOSE_MS after it is flushed, not at once:
  * destroyed right away, a peer still writing its request got EPIPE and never read the answer (review 1 of
  * koine#1207); left open, a peer that reads it and does not end held the connection for good (DD-336,
- * DD-341). The timer goes when the connection closes first.
+ * DD-341). A line not flushed within `flushLimitMs` of this call closes the connection then, what is not
+ * written with it (DD-341). The timers go when the connection closes first.
  */
-function endThenClose(socket: net.Socket, line: string): void {
+function endThenClose(socket: net.Socket, line: string, flushLimitMs: number): void {
+  const unflushed = setTimeout(() => socket.destroy(), flushLimitMs);
+  socket.once('close', () => clearTimeout(unflushed));
   socket.end(line, () => {
+    clearTimeout(unflushed);
+    if (socket.destroyed) return;
     const close = setTimeout(() => socket.destroy(), ANSWER_CLOSE_MS);
     socket.once('close', () => clearTimeout(close));
   });
@@ -121,12 +139,13 @@ export function prepareSocketPath(file: string): void {
 
 export async function listen(o: SocketOptions): Promise<net.Server> {
   prepareSocketPath(o.path);
+  const flushLimitMs = o.flushLimitMs ?? ANSWER_FLUSH_MS;
   // Accepted paused: nothing is read off the connection until the peer's working directory is known
   // (`serve`) or the peer refused (`refuse`).
   const server = net.createServer({ pauseOnConnect: true }, socket => {
     const refuse = (code: string, reason: string, extra: Record<string, unknown> = {}) => {
       o.log?.(`ledger agent: refused ${code}: ${reason}`);
-      endThenClose(socket, `${JSON.stringify({ ok: false, code, reason, ...extra })}\n`);
+      endThenClose(socket, `${JSON.stringify({ ok: false, code, reason, ...extra })}\n`, flushLimitMs);
       // Read on, discarding, so the peer's end closes the connection earlier (a socket never read stays
       // open); a peer that does not end, or writes on, is closed after the refusal all the same (DD-341).
       socket.resume();
@@ -188,7 +207,7 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
     let buf = '';
     socket.setEncoding('utf8');
     /** The one answer, then the connection closed a moment after it is flushed (endThenClose). */
-    const answer = (a: unknown) => endThenClose(socket, `${JSON.stringify(a)}\n`);
+    const answer = (a: unknown) => endThenClose(socket, `${JSON.stringify(a)}\n`, flushLimitMs);
     const read = (chunk: string) => {
       if (buf.length + chunk.length > MAX_REQUEST) {
         // Over the limit: nothing more is handed to this reading or kept (DD-334).

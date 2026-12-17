@@ -10,7 +10,8 @@
 // - a task's work state as the active-slot function gives it where the caller gives that (`work`; the
 //   export's renderer: T56's work_state from the tasks.tsv the export wrote beside the page, snapshot.ts,
 //   the reading of atlas/shared/ledger/next.ts: an idle reserved row PLANNED, a started task out of the
-//   slots BLOCKED; 0.3's DD-227, DD-352), else from the projection; its verification result from the
+//   slots BLOCKED; 0.3's DD-227, DD-352; the rollback, ledger/rollback/main.ts, from the function on the
+//   plan; DD-356), else from the projection; its verification result from the
 //   projection (the replayed records, the importer's close, the imported stops and pauses; inventory
 //   no 11), PLANNED and NOT RUN for a task the ledger has no event of;
 // - the active slots from the projection (T60's value, OD-D285 question 2);
@@ -53,7 +54,7 @@ export interface RenderOptions {
   recordedIn?(decision: string): string | undefined;
   /**
    * A task's work state as the active-slot function gives it (T56's work_state; DD-352); undefined: the
-   * projection's. Without it every task's is the projection's (the import's comparison, the rollback).
+   * projection's. Without it every task's is the projection's (the import's comparison).
    */
   work?(task: string): string | undefined;
 }

@@ -968,10 +968,13 @@ D3's declarations) is read only when its file name starts with that day or a lat
   problem rather than a part name, 0.3's DD-274; a code with both writes its part name's bracket
   first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
   catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
-  out), and a prerequisite cell's
+  out), a landing part with a part name has a head of one item (a head of several items before the
+  colon is a problem, a range being one item; DD-360), and a prerequisite cell's
   relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
-  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations.
+  决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations. In krepi's
+  前提与待决定 (L10) a pending clause (“…时问：”, “…之内问：”, “要不要提问由…决定”) writes no
+  relation word: one that does is a problem, the reading taking its references as mentions (DD-366).
 - Projects in the ledger (koine/0.3/A05/T01 D3; ADR-0076 decision 10): the gate reads the effectivity
   table (T55, `docs/governance/tracking.md`) at the head read with `ledger/agent/effectivity.ts`, the
   table's one reader (also the ledger agent's, the reconciler's and the CI step's below). On the
@@ -1316,8 +1319,11 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
   - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's
     new keys, `task` of a plan change, `baseline` and `denominators` outside a start record,
     `criteria_checked` of a start record) and the record is before the effective day (decision
-    26), except `budget_used` of a closed task (`b`, not backfilled); else `b` (decision 1: a key
-    missing from a block is none);
+    26), except `budget_used` of a closed task (`b`, not backfilled), and `task` of a plan change
+    before the effective day whose block writes `tasks` (`b`: the backfill, `koine/0.3/C00/T00`–`T04`,
+    wrote `task` on each of them that is a task's, so one left without is the stage-level, cross-task
+    kind, which has no task, decision 5; the extractor reads none for it, DD-347); else `b`
+    (decision 1: a key missing from a block is none);
   - `absorbs` is `a` before the effective day, else `b`; a proposal's every difference is `c` (the
     line decides, only the head changes); a table's place is `a` when the field is not written or
     lacks items, `b` when the old reading lacks what it holds, `c` when each lacks something.
@@ -2113,8 +2119,10 @@ are in [deploy/README.md](deploy/README.md#tests).
   `bad-request` too) and every refusal the connection is closed a second after it is flushed
   (`ANSWER_CLOSE_MS`), not at once, so that a peer still writing its request, as the writing tool does
   in one write, reads the answer first; a peer that writes on, or reads its answer and goes quiet
-  without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer the peer never
-  reads off the socket is not (DD-341). The
+  without ending (half-open), is closed all the same (DD-334, DD-336, DD-341); an answer or a refusal
+  not flushed within 30 seconds of being handed over (`ANSWER_FLUSH_MS`), as when the peer never reads
+  an answer larger than the socket's buffers, has its connection closed then, the unwritten rest with it
+  (DD-341). The
   window is the time between the connection and the second reading (a few milliseconds; tens when the
   machine is loaded): a peer that changes its directory in it is recognised by the directory read, as if
   it had changed before it ran. Not held against: a peer that shares its socket with another process (it
@@ -2172,7 +2180,8 @@ are in [deploy/README.md](deploy/README.md#tests).
 - Tests: `tests/ledger/guards.test.ts`, `agent.test.ts` (with an in-memory stand-in for the server's
   ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
   request over the limit, written on after the answer, left half-open or written at once, a peer that
-  reads its answer and does not end, and a refused peer that does not end or writes on),
+  reads its answer and does not end, a refused peer that does not end or writes on, and a peer that never
+  reads an answer larger than the socket's buffers),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the
@@ -2796,8 +2805,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 - `render.ts`: the status page rendered from the ledger (the facts in the page's order, `after`; a
   task's work state the active-slot function's where the caller gives it, `RenderOptions.work`, else
   the projection's: the export's `render` takes T56's `work_state` from the `tasks.tsv` it wrote beside
-  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, while the import's
-  comparison and the rollback give none; a task's result from the projection; the slots from the
+  the page (`t56Work`), so an idle reserved row is PLANNED on both, DD-352, the rollback the
+  function's on the plan at `--rev` (DD-356), while the import's comparison gives none; a task's
+  result from the projection; the slots from the
   projection; each section's intro as imported, between its heading and its table, DD-241), its
   first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
   relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
@@ -3181,7 +3191,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
   ledger registered, changed, asked or answered after the cutover included, 记入 from the ADRs'
   `concludes` and the records' `resolves` merged since the cutover, read as the reconciler reads
-  them, `recordedSince`; DD-240), 下一步 from `nextSteps` on the plan
+  them, `recordedSince`; DD-240; each task's work state from `activeSlots` on the same plan and
+  facts, as T56 gives it: an idle reserved row PLANNED, a started task out of the slots BLOCKED,
+  DD-356), 下一步 from `nextSteps` on the plan
   at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
   none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
   from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or

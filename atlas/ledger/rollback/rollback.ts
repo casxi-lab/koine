@@ -8,7 +8,8 @@
 // else the pointer page: its head, its section intros (the ledger's where it has none; DD-241) and what follows a
 // section's table are kept, the seven tables (OD-D285 question 2) are the ledger's (ledger/import/render.ts, its links
 // rebased to the page; the findings and decisions from its projection, what it registered, changed, asked or answered
-// after the cutover included, 记入 from `recordedIn`; DD-240), 下一步 is the injected
+// after the cutover included, 记入 from `recordedIn`; DD-240; a task's work state the active-slot function's, `work`,
+// as T56 has it, so an idle reserved row is PLANNED; DD-356), 下一步 is the injected
 // function's, and an exception section (指向页的例外节: 版本检查点, 样件登记) is the pointer page's, which its own pull requests
 // changed meanwhile, one the pointer page added coming after the template's; so are the head lines the pointer page
 // shares with the template by their key (krepi's 每周运行). The head gains `- 更新时间：`, the floor line and, when there are
@@ -62,6 +63,12 @@ export interface RollbackInput {
   adrOnMain?: number;
   /** Where a decision the ledger answered is recorded (记入; render.ts RenderOptions.recordedIn, DD-240). */
   recordedIn?(decision: string): string | undefined;
+  /**
+   * A task's work state as the active-slot function gives it (render.ts RenderOptions.work; DD-356): an idle reserved
+   * row PLANNED, a started task out of the slots BLOCKED, as T56 and the export's page say (DD-352); undefined, or
+   * without it, the projection's.
+   */
+  work?(task: string): string | undefined;
 }
 
 export const statusPage = (project: string, stage: string) => `progress/projects/${project}-${stage}.md`;
@@ -197,7 +204,7 @@ const rebase = (lines: readonly string[], page: string, from: string) => lines.m
 export function rollbackPages(i: RollbackInput): Map<string, string> {
   const here = renderedPath(i.project, i.stage);
   const index = statusPage(i.project, i.stage);
-  const rendered = cut(renderStatus({ spec: i.spec, names: i.names, ...(i.recordedIn ? { recordedIn: i.recordedIn } : {}) }, i.project, i.stage, i.events, i.group));
+  const rendered = cut(renderStatus({ spec: i.spec, names: i.names, ...(i.recordedIn ? { recordedIn: i.recordedIn } : {}), ...(i.work ? { work: i.work } : {}) }, i.project, i.stage, i.events, i.group));
   const renderedOf = new Map(rendered.sections.map(s => [s.heading, s.lines]));
   const pointer = cut(i.pages.get(index) ?? '');
   const template = i.before.has(index) ? cut(i.before.get(index)!) : pointer;

@@ -418,6 +418,36 @@ describe('after a refusal (DD-341)', () => {
   });
 });
 
+describe('an answer the peer never reads (DD-341, its second kind)', () => {
+  it('a peer that never reads an answer larger than the socket\'s buffers: the agent closes the connection at the flush limit, unflushed', LIMIT, async () => {
+    const sock = path.join(tmp(), 's');
+    // an answer of 2 MiB, far past what the socket's buffers hold; the limit shortened to half a second (ANSWER_FLUSH_MS is 30 s)
+    const big = { ok: true, pad: 'x'.repeat(2 << 20) };
+    const seen: unknown[] = [];
+    servers.push(await listen({
+      path: sock, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 1 }), peer: PEER, flushLimitMs: 500,
+      handle: async r => (seen.push(r), big),
+    }));
+    const side = new Promise<{ socket: net.Socket; closed: Promise<void> }>(resolve => servers[0].once('connection', (socket: net.Socket) => resolve({ socket, closed: new Promise<void>(r => socket.on('close', () => r())) })));
+    // half-open and never reading: nothing takes the answer off its socket, so the agent's `end` is never flushed
+    const c = net.createConnection({ path: sock, allowHalfOpen: true });
+    c.on('error', () => undefined);
+    c.pause();
+    c.on('connect', () => c.write(`${JSON.stringify({ op: 'status' })}\n`));
+    try {
+      const s = await side;
+      for (let i = 0; i < 100 && seen.length === 0; i++) await new Promise(r => setTimeout(r, 50));
+      expect(seen).toEqual([{ op: 'status' }]);
+      // Before DD-341's second kind was fixed the connection stayed with the unwritten answer until the peer closed it.
+      await within(s.closed, CLOSED_WITHIN);
+      expect(s.socket.destroyed).toBe(true);
+      expect(await connections(servers[0])).toBe(0);
+    } finally {
+      c.destroy();
+    }
+  });
+});
+
 describe('secrets and the socket directory (row 48)', () => {
   const fake = (o: { file?: boolean; dir?: boolean; uid?: number; mode: number }) => () => ({
     isFile: () => o.file ?? true, isDirectory: () => o.dir ?? false, uid: o.uid ?? process.getuid!(), mode: o.mode,

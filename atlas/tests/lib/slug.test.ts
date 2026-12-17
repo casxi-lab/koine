@@ -47,7 +47,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('anchors of every casxi-build link (c7bdb98)
     expect(migration.links().some(l => l.url === 'krepi-target-scope.md#02-前复核的已定输入负责人-2026-11-08')).toBe(true);
   });
 
-  it('resolves every relative Markdown link with a fragment', async () => {
+  // Every Markdown blob of the tree read and parsed: about 9 s alone, 60.5 s beside another full vitest run (DD-358).
+  it('resolves every relative Markdown link with a fragment', { timeout: 180_000 }, async () => {
     const entries = (await repo.lsTree(SHA)).filter(e => e.path.endsWith('.md'));
     const docs = new Map<string, MdDoc>();
     await Promise.all(entries.map(async e => { docs.set(e.path, parseMd((await repo.readBlob(e.blob))!)); }));

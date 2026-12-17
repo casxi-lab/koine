@@ -598,8 +598,9 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '前提': {
-      // Read as written (links and code spans kept), a line break being a space.
-      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r.spec), projectKeys(r));
+      // Read as written (links and code spans kept), a line break being a space; krepi's 前提与待决定 (L10) with its
+      // pending clauses, which write no relation word (DD-366).
+      const p = prerequisiteProblems(raw.replace(/<br\s*\/?>/gi, ' '), (s, relation) => isPrerequisiteRef(s, relation, r.spec), projectKeys(r), { pending: c.id === 'L10' });
       return p.length > 0 ? p.join('; ') : undefined;
     }
     case '条目引用':
