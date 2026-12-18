@@ -3,7 +3,8 @@
 // effectivity table, read only with ledger/agent/effectivity.ts, and the plan), and the events the
 // export pushed to `origin/ledger` (ledger/export/branch.ts). With them, while the ledger agent does
 // not answer, a preview is still judged (inventory no 81): by the agent's own code, in memory, on the
-// exported events, against a server that is never reachable; nothing is kept (OD-D290 question 3).
+// exported events, against a server that is never reachable; nothing is kept (OD-D290 question 3). The cell
+// texts are checked against the files of the same `origin/main` (ledger/cells.ts; koine/0.3/A05/T06 D4).
 
 import { generateKeyPairSync } from 'node:crypto';
 import { branchRepo, LEDGER_TIP } from '../../ci/ledger-refs.ts';
@@ -58,5 +59,6 @@ export function localAgent(l: Local, worktrees: string, now: () => string): Agen
   return new Agent({
     spec, store: new MemoryStore(l.events), server: NEVER, key: generateKeyPairSync('ed25519').privateKey, worktrees,
     plan: (state, events) => viewOn(spec, l.pages.plan, state, events), effectivity: p => l.pages.effectivity.get(p), now,
+    files: () => l.pages.files,
   });
 }

@@ -23,7 +23,9 @@
 // "租约用尽" is said as such (no 86). When the agent does not answer, the tool says why, writes
 // nothing and exits 3, and the preview is judged locally (local.ts; no 81). There is no `replay` and
 // no `status` (no 87). Batch opens are compared with the latest merged record that writes `batches`
-// (DD-207): a difference is a warning, never a refusal (no 38).
+// (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
+// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation is refused,
+// naming the cell; a cell whose pipes the table escapes is shown as it writes it.
 //
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
 // be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.
@@ -269,7 +271,9 @@ function outcomeLine(o: Outcome): string {
   const what = o.event ? `${String(o.event.type)} ${String(o.event.subject)}` : o.id ?? '';
   switch (o.status) {
     case 'preview':
-      return `  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`;
+      // the cells the table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts, koine/0.3/A05/T06 D4)
+      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`,
+        ...(o.rewrites ?? []).map(r => `     ${r.field} (${r.cell}): a | the table reads as a column break is written \\|: ${r.as}`)].join('\n');
     case 'stored':
       return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
     case 'queued':

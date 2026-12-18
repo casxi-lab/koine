@@ -2,9 +2,10 @@
 // spec of docs/governance/metadata.md, from which the ledger spec is built, the effectivity table
 // of docs/governance/tracking.md, the public key directory atlas/ledger/keys/ the export verifies
 // signatures with and the agent signs only with the key in use of (batch 3, inventory row 78; batch
-// 4, verification R3-L4 of batch 3), the columns of the snapshot tables T56–T61, and the plan
+// 4, verification R3-L4 of batch 3), the columns of the snapshot tables T56–T61, the plan
 // entities the active-slot and next-step functions read (koine/0.3/A03/T01, ledger/plan.ts: the
-// stage plans and the tasks' records of the current stages and of the effectivity table's). They
+// stage plans and the tasks' records of the current stages and of the effectivity table's), and the
+// list of main's files the preview checks cell texts against (ledger/cells.ts; koine/0.3/A05/T06 D4). They
 // come from the agent's own clone of koine, which its user owns
 // and the owner's user cannot write (so a session cannot move `origin/main`). The agent fetches it on
 // a timer with the system's git and reads both pages again when `origin/main` moved (`followMain`).
@@ -37,6 +38,8 @@ export interface MainPages {
   table: TableSpec;
   /** The plan entities (koine/0.3/A03/T01, ledger/plan.ts): the current stages and those of the effectivity table. */
   plan: PlanAt;
+  /** The paths of the commit's files (`git ls-tree -r`): what the preview's check of the cell texts reads (ledger/cells.ts). */
+  files: ReadonlySet<string>;
   commit: string;
 }
 
@@ -85,7 +88,7 @@ export class KoineMain {
     }
   }
 
-  /** The ledger spec, the effectivity table, the key directory and the plan of `origin/main` (or of `commit`), and its commit. */
+  /** The ledger spec, the effectivity table, the key directory, the plan and the files of `origin/main` (or of `commit`), and its commit. */
   async read(commit?: string): Promise<MainPages> {
     const at = commit ?? (await this.head());
     const metadata = await this.run(['show', `${at}:docs/governance/metadata.md`]);
@@ -97,6 +100,7 @@ export class KoineMain {
     return {
       spec: ledgerSpec(table), effectivity: new Map(rows.map(r => [r.project, r.state])), stages,
       keys: await this.keys(at), commit: at, table, plan: await readPlan(new GitTree(this.repo, at, this.plans.blobs), this.plans, stages, table, this.order),
+      files: new Set((await this.run(['ls-tree', '-r', '--name-only', '-z', at])).split('\0').filter(Boolean)),
       columns: Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t)])) as Record<SnapshotType, string[]>,
     };
   }

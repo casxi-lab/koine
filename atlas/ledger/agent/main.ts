@@ -151,6 +151,8 @@ async function main(): Promise<void> {
       return st && alarm ? { ...st, mirror: alarm } : st;
     },
     mirrored: (p, commit) => mirror?.mirrored(p, commit), importStatus: () => mirror?.status(),
+    // main's files, for the preview's check of the cell texts (ledger/cells.ts; koine/0.3/A05/T06 D4)
+    files: () => main.files,
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {

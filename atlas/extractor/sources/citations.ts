@@ -30,7 +30,8 @@
 // lines, and leaves what this check reports on every run to it. The files are those of the commit read (in a working
 // tree, those of its index); the checker took the untracked files of its checkout too (port map row 37).
 //
-// `citationsOf`, `readKnown` and `checkCitations` are pure; `extractCitations` reads koine at the commit of the run, not
+// `citationsOf`, `unpinnedMessage`, `readKnown` and `checkCitations` are pure (the first two are the writing tool's
+// preview's too, ledger/cells.ts); `extractCitations` reads koine at the commit of the run, not
 // a head read as history (checked by the checker of its time) nor a run without a table spec (no T40).
 
 import type { Diagnostic } from '../../shared/model.ts';
@@ -89,6 +90,11 @@ export function citationsOf(source: string, lines: readonly string[], files: Rea
     }
   });
   return found;
+}
+
+/** What `citation-unpinned` says of a citation; the writing tool's preview says the same of a cell (ledger/cells.ts). */
+export function unpinnedMessage(c: Citation): string {
+  return `the line citation ${c.cited} names ${c.target} without a commit; write it pinned, koine@<commit>:${c.target}${c.cited.slice(c.cited.lastIndexOf(':'))} (${RULES_PAGE}#引用的写法)`;
 }
 
 /** An entry of the known list, by T40's columns. */
@@ -173,9 +179,7 @@ export function checkCitations(input: CitationsInput, ctx: ParseCtx): { diagnost
     const source = k.slice(0, k.indexOf('\t'));
     for (const c of cs.slice(listed.get(k)?.length ?? 0)) {
       reported++;
-      diagnostics.push(diag('error', 'citation-unpinned',
-        `the line citation ${c.cited} names ${c.target} without a commit; write it pinned, koine@<commit>:${c.target}${c.cited.slice(c.cited.lastIndexOf(':'))} (${RULES_PAGE}#引用的写法)`,
-        ctx.src(source, c.line)));
+      diagnostics.push(diag('error', 'citation-unpinned', unpinnedMessage(c), ctx.src(source, c.line)));
     }
   }
   for (const [k, es] of listed) {
