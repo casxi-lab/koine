@@ -4,6 +4,9 @@
 // resolves its links with the links rebased to the status page's place, progress/projects/<project>-<stage>.md. Before
 // it did, a note of 300 characters with five links was an error after the cutover (stage-status-note) and a 记入 link to
 // a heading of the page named the snapshot (join-dangling-ref).
+//
+// The cell texts the ledger took from sessions, as the export writes them into that page (koine/0.3/A05/T06 D1 (d), D4;
+// 0.3's DD-407): a pipe escaped, so the row is as wide as its header.
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,6 +17,7 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
 import { gitReplayIO } from '../../extractor/timeline.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import type { EventDraft } from '../lib/ledger-branch.ts';
 import { ReadRepo, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
@@ -88,5 +92,36 @@ describe('the rendered page is read as the status page writes it (no 75)', () =>
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+/** The ledger after koine's cutover at `c`: the cutover event and DD's lease (main group), then `more`. */
+const afterCutover = (c: string, more: EventDraft[] = []): EventDraft[] => [
+  { type: 'cutover', project: 'koine', subject: 'koine', payload: { stage: '0.3', commit: c, deadline: '2027-01-06' } },
+  { type: 'id.lease', project: 'koine', subject: 'DD', payload: { from: 290, to: 300 }, mode: 'ledger' },
+  ...more,
+];
+/** A finding the ledger registered on koine 0.3 after the cutover, with the cells given. */
+const finding = (id: string, cells: { origin?: string; text?: string }): EventDraft => ({
+  type: 'finding.open', project: 'koine', subject: id, mode: 'ledger',
+  payload: { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: cells.origin ?? '`koine/0.3/A05/T01` 批 2（koine#2，合并前登记）', text: cells.text ?? '样例', suggestion: '样例', assignees: [] },
+});
+
+describe('the cell texts the export writes into the rendered page (DD-407; koine/0.3/A05/T06 D1 (d), D4)', () => {
+  const repos: ReadRepo[] = [];
+  afterAll(() => repos.forEach(x => x.remove()));
+
+  it('a pipe in a finding the ledger registered: the export escapes it, and the extractor reads the row as wide as its header (table-row-width; design row 6)', LIMIT, async () => {
+    const x = new ReadRepo();
+    repos.push(x);
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    // DD-405's first registration (seq 6609), the event made here, not previewed (KD-239: the cell keeps its escapes)
+    const text = '`overviewRow` 只认迁移之前的变体（`| casξ · <项目> | 见台账 |`）；已转义的照所写：`a\\|b`';
+    await x.exportAt(a, afterCutover(c, [finding('DD-290', { text })]));
+    const wide = (await bundle(x, c)).diagnostics.filter(d => d.code === 'table-row-width');
+    expect.soft(wide.map(d => [d.level, d.src?.path, d.message])).toEqual([]);
+    const row = x.git('show', 'ledger:snapshot/koine-0.3/status.md').split('\n').find(l => l.startsWith('| DD-290 |'));
+    expect(row).toContain('| （中）`overviewRow` 只认迁移之前的变体（`\\| casξ · <项目> \\| 见台账 \\|`）；已转义的照所写：`a\\|b` |');
   });
 });

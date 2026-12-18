@@ -35,13 +35,17 @@
 // difference there. Nothing else is read from the page: the head, 下一步 and the exception sections are
 // not rendered (OD-D285 question 2; 指向页的例外节). Rows of other pages (the closed stages' findings:
 // koine's, and those of a project in 影子 or 已回退, as closedStageReading reads them) are in the ledger,
-// not on this page.
+// not on this page. Every cell is written with the pipes GFM would read as a column break escaped
+// (`\|`, ledger/cells.ts escapeCell; koine/0.3/A05/T06 D4, 0.3's DD-407, as KD-239's page writes them):
+// a text the ledger took from a session may hold one; an imported cell's are escaped already and stay
+// as written.
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readTsv, tsvValue } from '../../extractor/lib/tsv.ts';
+import { escapeCell } from '../cells.ts';
 import { RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
 import { TABLE_HEADING, TABLE_TYPE, type TableKind } from './read.ts';
@@ -125,7 +129,8 @@ function decisionTexts(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<st
   return out;
 }
 
-const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
+/** A table row, each cell's column breaks escaped (escapeCell), so the extractor reads as many cells as the header has. */
+const line = (cells: readonly string[]) => `| ${cells.map(escapeCell).join(' | ')} |`;
 const table = (header: readonly string[], rows: readonly string[][]) => [line(header), line(header.map(() => '---')), ...rows.map(line)];
 
 /** The rendered page of a project's stage from the ledger's events (`group`: their main group, when the caller has it). */
