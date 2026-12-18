@@ -14,7 +14,7 @@
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
-| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 COMPLETE |
+| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/V01 | PLANNED | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务 |
 | kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
@@ -64,7 +64,7 @@
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
-| kalyx/0.3/V00/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V00/T01 | IN PROGRESS | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T01 | PLANNED | NOT RUN | 未开工 |
