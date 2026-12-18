@@ -8,13 +8,16 @@
 // asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335),
 // and with a native module that cannot be loaded it is a usage error that sends nothing (DD-337).
 
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseCtx } from '../../extractor/lib/context.ts';
 import { ledgerSlots } from '../../extractor/page-slots.ts';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
+import { rulesFromTexts, tableProblems } from '../../extractor/spec-gate.ts';
+import { parseMd } from '../../parse/md.ts';
 import { PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
@@ -448,8 +451,10 @@ describe('the findings and the decisions the ledger took after the cutover (DD-2
     ]);
     // DD-200, resolved in the ledger, goes to 已处置 after its imported rows
     expect(rows('### 已处置').map(l => l.split(' | ').slice(0, 3).join(' | '))).toEqual(['| DD-214 | 2026-12-05 | ABSORBED', '| DD-210 | 2026-12-04 | RESOLVED', '| DD-205 | 2026-12-04 | DEFERRED', '| DD-200 | 2026-11-30 | RESOLVED']);
-    // a table the page wrote newest first takes the ledger's rows at its top (krepi's 已决定)
-    const krepi = (await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'krepi', day: '2026-12-08', nextItems: () => [] })).files.get('progress/projects/krepi-0.1.md')!;
+    // a table the page wrote newest first takes the ledger's rows at its top (krepi's 已决定); OD-K62, which nothing merged
+    // since records, is recorded by the rollback pull request's record (--record; DD-406)
+    const rollbackRecord = { path: 'progress/history/krepi/2026-12-09-rollback.md', text: '---\nkind: plan-change\ndate: 2026-12-09\nresolves: [OD-K62]\n---\n\n# 回退\n' };
+    const krepi = (await prepare({ repo: r.work, rev: r.git('rev-parse', 'HEAD').trim(), project: 'krepi', day: '2026-12-08', nextItems: () => [], record: rollbackRecord })).files.get('progress/projects/krepi-0.1.md')!;
     const decided = krepi.split('\n### 已决定\n')[1].split('\n').filter(l => /^\| OD-/.test(l)).map(l => l.split(' | ').slice(0, 3).join(' | '));
     expect(decided).toEqual(['| OD-K62 | 2026-12-08 | 3,300 s', '| OD-K61 | 2026-12-01 | 第 349 项：照推荐', '| OD-K60 | 2026-11-30 | 第 340 项：照推荐']);
     expect(krepi.split('\n## 待负责人决定\n')[1].split('\n### ')[0]).not.toContain('OD-K62');
@@ -556,7 +561,18 @@ function writtenUnder(out: string): Record<string, string> {
   return files;
 }
 
-describe('the rollback\'s overview row (DD-405; koine/0.3/A05/T06 D1 (b), D3)', () => {
+/**
+ * The extractor's gate on tables and cells (extractor/spec-gate.ts) for a current status page of koine 0.3, with the spec
+ * and the document categories of its own tests (tests/fixtures/spec-gate/): the problems of its T13 rows (已决定).
+ */
+function decidedProblems(page: string): string[] {
+  const fix = (f: string) => readFileSync(new URL(`../fixtures/spec-gate/${f}`, import.meta.url), 'utf8');
+  const readme = ['# 进度总览', '', '## 已启动项目', '', '| Project | 工作状态 | 当前权威记录 |', '| --- | --- | --- |', '| casξ · koine | IN PROGRESS | [koine 0.3 状态](projects/koine-0.3.md) |', ''].join('\n');
+  const rules = rulesFromTexts({ spec: fix('metadata.md'), documents: fix('documents.md'), readme }, [], parseCtx('0'.repeat(40)))!;
+  return tableProblems('progress/projects/koine-0.3.md', parseMd(page), rules, false).filter(p => p.message.startsWith('T13')).map(p => `${p.line} ${p.code} ${p.message}`);
+}
+
+describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05/T06 D1 (b), (c), D3)', () => {
   it('the overview of T16\'s header now (with 状态): the project\'s 工作状态 goes back to IN PROGRESS, 状态 as written, and the extractor says nothing of the row (DD-405)', LIMIT, async () => {
     // the overview as main has it (the test service's seed, T16 with 状态 and the columns after it)
     const overview = readFileSync(new URL('../fixtures/test-service/seed/progress/README.md', import.meta.url), 'utf8');
@@ -579,5 +595,45 @@ describe('the rollback\'s overview row (DD-405; koine/0.3/A05/T06 D1 (b), D3)', 
     const { r } = await switched();
     const rev = r.merge({ 'progress/README.md': r.read('progress/README.md').replace('| casξ · kosmo | 见台账 |', '| casξ · kosmo | IN PROGRESS |') });
     await expect(prepare({ repo: r.work, rev, project: 'kosmo', day: '2026-12-09', nextItems: () => [] })).rejects.toThrow(/progress\/README\.md at [0-9a-f]{8}: kosmo's row has no 工作状态 reading 见台账/);
+  });
+
+  it('a decision the ledger answered after the cutover that nothing merged since records: 记入 links the rollback pull request\'s record (--record), as T13 takes it (DD-406)', LIMIT, async () => {
+    const answer = { answer: '甲', answered_by: 'owner', file: 'owner-answers.json', sha256: 'a'.repeat(64) };
+    const { r } = await switched(() => [
+      { type: 'id.lease', project: 'koine', subject: 'OD-D', payload: { from: 291, to: 300 }, mode: 'ledger' },
+      { type: 'decision.open', project: 'koine', subject: 'OD-D291', payload: { question: '甲还是乙', options: ['甲（推荐）', '乙'], tasks: [], criteria: [], asked_by: 'koine' }, mode: 'ledger' },
+      { type: 'decision.answer', project: 'koine', subject: 'OD-D291', payload: answer, mode: 'ledger', at: '2026-12-08T20:00:00Z' },
+    ]);
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    // the rollback pull request's plan change resolves it (it is in the pull request, not merged: read beside --rev)
+    const record = { path: 'progress/history/koine/2026-12-09-rollback-plan-change.md', text: '---\nkind: plan-change\ndate: 2026-12-09\ntasks: []\nresolves: [OD-D291]\n---\n\n# 计划变更记录：回退\n' };
+    const page = (await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-09', nextItems: () => [], record })).files.get('progress/projects/koine-0.3.md')!;
+    expect(decidedProblems(page)).toEqual([]);
+    expect(page.split('\n').filter(l => l.startsWith('| OD-D291 |'))).toEqual(['| OD-D291 | 2026-12-08 | 甲 | [2026-12-09-rollback-plan-change](../history/koine/2026-12-09-rollback-plan-change.md) |']);
+
+    // the command: --record read from the worktree of --out; without it, or with a record that does not list the
+    // decision, the first step stops (exit 3) and writes nothing; a path outside the project's records is a usage error
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation(m => void errors.push(String(m)));
+    try {
+      const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(3);
+      expect(errors.at(-1)).toMatch(/the ledger answered OD-D291 after the cutover, and no record or ADR merged since records them: list them in the resolves of the rollback pull request's record/);
+      expect(readdirSync(out)).toEqual([]);
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--record', record.path, '--out', out])).toBe(3);
+      expect(errors.at(-1)).toMatch(/--record progress\/history\/koine\/2026-12-09-rollback-plan-change\.md: .* does not read \(ENOENT\)/);
+      mkdirSync(path.join(out, 'progress/history/koine'), { recursive: true });
+      writeFileSync(path.join(out, record.path), record.text.replace('resolves: [OD-D291]', 'resolves: [OD-D292]'));
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--record', record.path, '--out', out])).toBe(3);
+      expect(errors.at(-1)).toMatch(/2026-12-09-rollback-plan-change\.md does not list OD-D291 in resolves/);
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--record', 'progress/history/krepi/x.md'])).toBe(2);
+      expect(await rollback(['--project', 'koine', '--submit', 's', '--commit', 'a'.repeat(40), '--record', record.path])).toBe(2);
+      writeFileSync(path.join(out, record.path), record.text);
+      expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--record', record.path, '--out', out])).toBe(0);
+      const written = readFileSync(path.join(out, 'progress/projects/koine-0.3.md'), 'utf8');
+      expect(written.split('\n').filter(l => l.startsWith('| OD-D291 |'))).toEqual(page.split('\n').filter(l => l.startsWith('| OD-D291 |')));
+    } finally {
+      said.mockRestore();
+    }
   });
 });
