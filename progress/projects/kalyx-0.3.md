@@ -1,6 +1,6 @@
 # kalyx 0.3 阶段：当前状态
 
-- 更新时间：2026-12-17（America/Los_Angeles）。
+- 更新时间：2026-12-18（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kalyx-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/kalyx-0.3.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.4 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；0.2 的状态与发现见 [0.2 阶段状态](kalyx-0.2.md)，0.1 的见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T02 COMPLETE；T01、T03 IN PROGRESS |
+| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T01、T02 COMPLETE；T03 IN PROGRESS |
 | kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00 COMPLETE；T03 IN PROGRESS |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
@@ -31,7 +31,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.3/F00/T00 | COMPLETE | PASS | D1–D4 全部勾选；kalyx#114 并入 kalyx@c95c3af；预算 S，1 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-17-f00-t00-close.md) |
-| kalyx/0.3/F00/T01 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-17-f00-t01-start.md)），冻结 0.3 标注 N=827 行与新增待启切片 K=7 个，批 1（D1–D4）；预算 M，≤2 PR，用 0 |
+| kalyx/0.3/F00/T01 | COMPLETE | PASS | D1–D4 全部勾选（D1 827/827、D2 7/7、D3 9/9、D4 3/3）；kalyx#122 并入 kalyx@d4738946（7 待启切片、0 `src/`），冻结 0.3 标注 827 行与差异类别 c1–c18；预算 M，≤2 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-18-f00-t01-close.md) |
 | kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 全部勾选；[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md)（koine#1343）与 kalyx#117 并入 kalyx@928fa14e；预算 M，≤2 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-17-f00-t02-close.md) |
 | kalyx/0.3/F00/T03 | IN PROGRESS | NOT RUN | 批 1 勾选 D1–D3（D1 10/10，[ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md) 经 OD-C53 批准合入，koine#1358，[批 1 记录](../history/kalyx/2026-12-17-f00-t03-batch1.md)）；下一批 2（D4）；预算 M，≤2 PR，用 1 |
 | kalyx/0.3/F00/T04 | PLANNED | NOT RUN | 未开工 |
@@ -109,9 +109,9 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 1. `kalyx/0.3/F01/T03`（活动，已开工）：批 2，不勾判据；剩余预算 M，≤4 PR，用 1。
 2. `kalyx/0.3/F00/T03`（活动，已开工）：批 2，D4；剩余预算 M，≤2 PR，用 1。
-3. `kalyx/0.3/F00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
-4. `kalyx/0.3/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-5. `kalyx/0.3/F00/T04`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+3. `kalyx/0.3/F01/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+4. `kalyx/0.3/F00/T04`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kalyx/0.3/V00/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2 次，用 0。
 
 ## 待负责人决定
 
