@@ -2247,6 +2247,20 @@ and every answer says what waits and what was refused when posted later.
   is previewed again on what the ledger now holds and sent once more, or the guard's reason is
   reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
+- The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
+  A draft the guards pass has the texts it puts into a status page's table cells checked too: a
+  finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
+  `finding.note`'s `text`, a decision's question, options and answer, each read as the extractor
+  reads a page. A line citation of a koine file without a commit (the extractor's `citationsOf`,
+  against the files of the koine main the agent read, `koine-main.ts`) and a link of `origin` that the
+  export's rendered page resolves to no file of that main (the extractor's reading of the page,
+  `pageForm` and `resolveLink`; a record not merged yet is cited by its pull request, not linked) are
+  refused, `cell-citation` or `cell-origin`, naming the field, its table and column (T12–T14) and
+  the citation or the path. A pipe GFM reads as a column break is not refused: the table escapes it
+  (Export and the key directory, below), and the preview shows the cell so written, under the
+  draft's line (`rewrites` with `--json`); the ledger keeps the text as written. The local preview
+  checks the same against its checkout's `origin/main`. Only the preview checks: drafts that waited
+  from outside a worktree are judged by the guards alone when they are signed.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
   a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
@@ -2294,8 +2308,10 @@ and every answer says what waits and what was refused when posted later.
   the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases) and `test-service.test.ts` (the tool on the test service, its server
-  stopped and continued).
+  built, the modes and the offline cases, the cell texts) and `test-service.test.ts` (the tool on the test service, its server
+  stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
+  the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
+  unpinned citation in the rolled-back page).
 
 ### Active slots and the next step
 
@@ -2439,6 +2455,11 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   written), and `status.md` from the injected renderer (`render`, which gets the stage's tables
   written before it, T56 among them, the main group and the exported events; koine/0.3/A05/T02:
   `ledger/import/render.ts`, Import below), written only when its first lines say 由台账生成，非权威.
+  Its tables write each cell with the pipes GFM would read as a column break escaped (`\|`;
+  `escapeCell` of `ledger/cells.ts`, as the writing tool's preview shows it; koine/0.3/A05/T06 D4,
+  DD-407), so the extractor reads every row as wide as its header; a pipe already escaped, as an
+  imported cell's always is (KD-239's page), stays as written. The rollback's status page is the
+  same renderer's (Rollback, below); `read-export-page-form.test.ts` exports a finding with pipes.
   The columns and their order are those of T56–T61 in the `metadata.md` the agent read on main; a
   column the export does not know leaves that table out, with a note. T56's `wait` shows one
   value, from `shownWait` of `shared/ledger/wait.ts` (the one
