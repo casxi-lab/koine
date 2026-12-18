@@ -61,7 +61,7 @@
 | koine/0.3/C00/T04 | COMPLETE | PASS | D1–D6 勾选（D4 624/624）；[开工](../../progress/history/koine/2026-12-12-c00-t04-start.md)、[关闭](../../progress/history/koine/2026-12-14-c00-t04-close.md)；承接 0.2 的 [DD-168](../../progress/projects/koine-0.2.md#发现登记) 中 krepi 的提案头，纳入 DD-195 中本任务的部分与 DD-285，拒绝 DD-294；登记 DD-339、DD-340、DD-345–DD-347、DD-365–DD-367；负责人定 OD-D514、OD-D520、OD-D551；预算 M，≤4 批，用 4 |
 | koine/0.3/C00/T05 | COMPLETE | PASS | D1–D5 勾选（批 2 重勾 D1、D2）；[关闭](../../progress/history/koine/2026-12-07-c00-t05-close.md)；登记 [DD-210、DD-211](#发现登记)；计划变更：[D5](../../progress/history/koine/2026-12-04-c00-t05-d5-plan-change.md)、[D1](../../progress/history/koine/2026-12-05-c00-t05-d1-plan-change.md)、[D2](../../progress/history/koine/2026-12-07-c00-t05-d2-plan-change.md)；预算 M，≤3 批，用 2 |
 | koine/0.3/C01/T00 | COMPLETE | PASS | 批 1 勾 D1（5/5）；[开工](../../progress/history/koine/2026-12-09-c01-t00-start.md)、[批 1](../../progress/history/koine/2026-12-11-c01-t00-batch1.md)；计划变更 [D2](../../progress/history/koine/2026-12-13-c01-t00-d2-plan-change.md)、[存储与演练](../../progress/history/koine/2026-12-15-a05-t05-plan-change.md)；承接 [14 条](#发现登记)；批 2 等外部前提与新基上重跑切换演练（前提表）；预算 M，≤3 批，用 1 |
-| koine/0.3/C01/T01 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等台账代理重装（前提表，[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
+| koine/0.3/C01/T01 | IN PROGRESS | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等台账代理重装（前提表，[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
 | koine/0.3/C01/T02 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增 |
 | koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增；切换 PR 等台账代理重装（前提表，[计划变更](../../progress/history/koine/2026-12-14-a05-t04-plan-change.md)） |
 | koine/0.3/C01/T04 | PLANNED | NOT RUN | 未开工；承接 0.3 的 [DD-228](#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)新增 |
@@ -386,8 +386,8 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D592 | 2026-12-18 | 算满足，PASS 不变 (Recommended) | [2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
 | OD-D593 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
 | OD-D594 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
-| OD-D595 | 2026-12-18 | 承接“—”，留到 0.4 (Recommended) | — |
-| OD-D596 | 2026-12-18 | 接受跳号，留到 0.4 (Recommended) | — |
+| OD-D595 | 2026-12-18 | 承接“—”，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
+| OD-D596 | 2026-12-18 | 接受跳号，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
 
 ## 发现登记
 

@@ -31,7 +31,7 @@ koine/0.3/C00/T03	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5113
 koine/0.3/C00/T04	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5500
 koine/0.3/C00/T05	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3040
 koine/0.3/C01/T00	COMPLETE	PASS	生效	3	ready	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6680
-koine/0.3/C01/T01	PLANNED	NOT RUN	待证	-	-	-	-	-	-	是	-	-	6705
+koine/0.3/C01/T01	IN PROGRESS	NOT RUN	生效	-	-	-	-	-	-	是	-	-	6707
 koine/0.3/C01/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 koine/0.3/C01/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 koine/0.3/C01/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
