@@ -38,149 +38,152 @@ no	criterion	counted	part	item	id	source	state	before	note
 37	D1	是	candidate	候选 state（CD-09）：页上 RESOLVED，没有记录在 resolves 中列出它（等补记录）	CD-09	koine@40ba030b:progress/projects/kalyx-0.2.md:176	去向 DD-364（OD-D554 第 2 题）	-	c01-t00-import-candidates.tsv 第 38 行 @ koine@c4cd087d；随 0.3 实例化离开导入范围，台账 seq 5389 写成 removed
 38	D1	是	candidate	候选 state（CD-58）：页上 RESOLVED，没有记录在 resolves 中列出它（等补记录）	CD-58	koine@40ba030b:progress/projects/kalyx-0.2.md:195	去向 DD-364（OD-D554 第 2 题）	-	c01-t00-import-candidates.tsv 第 39 行 @ koine@c4cd087d；随 0.3 实例化离开导入范围，台账 seq 5408 写成 removed
 39	D1	是	candidate	候选 state（CD-45）：页上 RESOLVED，没有记录在 resolves 中列出它（等补记录）	CD-45	koine@40ba030b:progress/projects/kalyx-0.2.md:204	去向 DD-364（OD-D554 第 2 题）	-	c01-t00-import-candidates.tsv 第 40 行 @ koine@c4cd087d；随 0.3 实例化离开导入范围，台账 seq 5417 写成 removed
-40	D1	是	consult	kalyx 3 第 1 点：kalyx 停着就出不了记录，影子期“≥3 份 kalyx 记录合并”怎样读	-	koine@479b9d72:progress/data/koine-0.3/ledger-consult-850.tsv:38	照现文读：基线上已满足（no 50），不放宽、不问负责人	-	处置写进第二节
-41	D1	是	consult	kalyx 4b：状态页“krepi 到达预警”一段在切换后的去处，krepi 改位次时改哪里	-	koine@479b9d72:progress/data/koine-0.3/ledger-consult-850.tsv:41	D3 照 ADR-0080 决策 20 写（no 57、58）	-	G00/T05 已定写法（g00-t05-b2-consult.tsv kalyx 1、2）；本任务照写
-42	D1	否	consult-point	切换的窗口：kalyx 在途的 koine 记录 PR、合并前告知之后有无异议（ADR-0079 决策 5）	-	-	征询	请负责人批准合并之前	基线上 kalyx 的线在做 F01/T01、F00/T04、V00/T01；长期不能合并照台账专有止损第 5 条
-43	D1	否	consult-point	对 kalyx 正在写的记录的影响：切换之后开工是待证宣称、指向页不改（A05/T01 D3 的“不改”核对挡）、批次与阶段、停止、等待、发现、决定、告知写台账，S 级新行写单份记录	-	-	征询	请负责人批准合并之前	读法表 kalyx 一列 TS-06、TS-07、TS-08、TS-17、TS-18、TS-19 各格“自本项目切换起”的一句
-44	D1	否	consult-point	写台账的会话与目录：kalyx 项目会话（Antigravity）能否在目录名以 kalyx- 开头的 koine worktree 中运行写入工具；CD、OD-C 的租约（take）；cutover（主体 kalyx）由谁写	-	koine@479b9d72:docs/governance/metadata.md:619	征询；不能时问负责人（OD）	请负责人批准合并之前	认项目：写别的项目的主体即拒；只有会话写，代理与工作流只交预演
-45	D1	否	consult-point	已关闭 0.2 页上的处置：V01/T02 D1、V06/T00 写“0.2 状态页……由本行关闭/处置”；切换之后镜像停、已关闭阶段的页不改写，A05/T04 导入的这些发现以记录 resolves 进台账	-	koine@479b9d72:docs/governance/metadata.md:1001	征询	请负责人批准合并之前	任务行与判据不在切换 PR 中改（CU）；kalyx 认可这一读法即可，不认可的由 kalyx 线登记或改计划
-46	D1	否	consult-point	0.3 决定的回答文件（DD-210 的 kalyx 一份）：基线读数见 no 96–105	DD-210	-	征询；kalyx 照规格改写或补写	请负责人批准合并之前	koine 不代写 kalyx 的文件
-47	D1	否	consult-point	D3 中统一句以外的写法（no 57、58、66–72）与指向页“活动位数”一节（no 56）	-	-	征询后取值不同的问负责人（OD）	改切换 PR 之前	推荐项写在各行
-48	D1	否	consult-point	切换时仍未决的 kalyx 决定：切换后由项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）	-	-	基线 0 条	合并之后	待负责人决定表“暂无条目”
-49	D2	否	shadow	≥3 天：自导入提交进 main 的时刻起	-	koine@c4cd087d	已满：2026-12-12T12:15:48Z 起，2026-12-15T12:15:48Z 满	-	mergedAt（同 C01/T00 D2 计划变更的取法）
-50	D2	否	shadow	≥3 份 kalyx 记录合并：main 第一父链在 progress/history/kalyx/ 新增、kind 为开工、批次、关闭、停止、决定或计划变更（同 OD-D374 的六种），按 mergedAt	-	koine@c4cd087d..koine@479b9d72	基线读数（合并提交的时刻）：新增 28 份，六种 26 份（开工 10、批次 6、关闭 10），检查点、实例化各 1 不计；期满时六种 8 份	-	第二节以 mergedAt 重读并写清单
-51	D2	否	shadow	日报：ledger:shadow --project kalyx --day <D>，每个洛杉矶日一份，自 2026-12-12 至请负责人批准合并之前最后一个完整的日；每份差异为 0 或每条有去向	-	-	-	请负责人批准合并之前	取法同 OD-D525（该日日终之前 main 与 ledger 的最后一个提交），补算的写明；提交、seq、差异数与 SHA-256 写成第二节的数据文件；12-12、12-13 页为 0.2，12-14 起为 0.3（实例化 12-15T00:30Z 合并）
-52	D2	否	shadow	基线读数：差异 2，都在“下一步”：kalyx 页第 4、5 项 kalyx/0.3/F04/T00、kalyx/0.3/F00/T05（可执行，不在活动位）台账一侧没有	-	koine@479b9d72;ledger@ca1ac6e8	去向在第二节定	-	doc-governance-2026-11-17/koine-03/c01-t01/w1/shadow-baseline/kalyx-479b9d72.json；page d56a7f6f…、export 60015ffd…；退出码 1
-53	D3	否	cutover	页首：只留标题、一句说明与项目链接（规则、计划、目标全集）；删“更新时间”“范围……”“规则……”三条与导言段	-	koine@479b9d72:progress/projects/kalyx-0.3.md:1–7	改	-	照 koine 0.3 指向页；导言段的实例化事实在实例化记录
-54	D3	否	cutover	## 里程碑：一句“本节的内容在 atlas 台账”，链接 atlas 与渲染页	-	koine@479b9d72:progress/projects/kalyx-0.3.md:9	改	-	表删去
-55	D3	否	cutover	## 任务：同上	-	koine@479b9d72:progress/projects/kalyx-0.3.md:29	改	-	表删去
-56	D3	否	cutover	## 活动位数：现页没有（OD-C40 A2，N 取初值 3）	-	-	问负责人；推荐不加	改切换 PR 之前	指向页格式写“保留”这一节；台账未登 slots.set 时函数取 3，渲染页也没有这一节
-57	D3	否	cutover	## 版本检查点：例外节，留检查点表；导言“各任务的进度只看上文的状态行”改写（指向页没有状态行）	-	koine@479b9d72:progress/projects/kalyx-0.3.md:96–102	改导言一句，写法征询 kalyx	-	ADR-0080 决策 20；metadata.md 指向页的例外节表
-58	D3	否	cutover	“krepi 到达预警”一段：留预警条件、两个 krepi 编号的位次与“截至……未触发”一句；“截至本页更新时”随“更新时间”一行删去而改写	-	koine@479b9d72:progress/projects/kalyx-0.3.md:104	改一句，写法征询 kalyx	-	0.3 现文没有“已开工”清单，无可删；此后写者照决策 20（kalyx 的检查点记录 PR、改位次的 krepi 计划变更 PR）；附表 kalyx 4b
-59	D3	否	cutover	## 下一步：一句，链接 atlas；渲染页没有这一节，活动位见快照 tasks.tsv 的 slot 一列	-	koine@479b9d72:progress/projects/kalyx-0.3.md:106	改	-	同 koine 0.3 指向页
-60	D3	否	cutover	## 待负责人决定、### 已决定：各一句	-	koine@479b9d72:progress/projects/kalyx-0.3.md:116;koine@479b9d72:progress/projects/kalyx-0.3.md:123	改	-	基线上未决 0 条
-61	D3	否	cutover	## 发现登记、### 已处置：各一句	-	koine@479b9d72:progress/projects/kalyx-0.3.md:148;koine@479b9d72:progress/projects/kalyx-0.3.md:156	改	-	-
-62	D3	否	cutover	进度总览 kalyx 一行“工作状态”IN PROGRESS 改为 见台账；第一个链接仍指向页	-	koine@479b9d72:progress/README.md:10	改	-	ADR-0080 决策 21
-63	D3	否	cutover	台账生效表 kalyx 一行“影子”改为“台账”，与指向页同一提交	-	koine@479b9d72:docs/governance/tracking.md:76	改	-	ADR-0080 决策 23；DD-271（镜像按第一父链判切换）
-64	D3	否	cutover	护栏 10 改为统一句（不加 krepi 句末）	-	koine@479b9d72:plans/kalyx.md:88	改	-	ADR-0080 决策 32；kalyx 的答复“记录（收据）”
-65	D3	否	cutover	“活动位核对”一条改为：已切换之后，活动位由台账算出、不再与“下一步”核对；台账算出的活动位有误的，登记为发现、告知 koine 的项目会话，照常推进	-	koine@479b9d72:plans/kalyx.md:73	改	-	ADR-0080 决策 32 的 kalyx 句
-66	D3	否	cutover	编号表“发现登记”一行（CD）：登记在当前版本状态页的发现登记	-	koine@479b9d72:plans/kalyx.md:27	征询后问负责人；推荐加“（切换之后在台账，指向页该节链接它）”	改切换 PR 之前	切换之后指向页该节不能改
-67	D3	否	cutover	编号表“待负责人决定”一行（OD-C）：同上	-	koine@479b9d72:plans/kalyx.md:28	同上	改切换 PR 之前	同上
-68	D3	否	cutover	“活动位与会话”：N 登在当前阶段状态页的“活动位数”一节	-	koine@479b9d72:plans/kalyx.md:70	征询后问负责人；推荐加“（切换之后为台账事件 slots.set）”	改切换 PR 之前	读法表 kalyx 一列 TS-17 一格已写切换之后的读法
-69	D3	否	cutover	推进队列导言：N 登在 0.3 阶段状态的“活动位数”一节；调整顺序……同一 PR 更新状态页的“下一步”	-	koine@479b9d72:plans/kalyx-0.3.md:447	征询后问负责人；推荐照 koine 0.3 计划同句加括注	改切换 PR 之前	koine@479b9d72:plans/koine-0.3.md:408 的“（koine 切换之后为台账中的活动位……）”
-70	D3	否	cutover	“计划变更的检查”：改了状态页的“下一步”之后以抽取器核对活动位	-	koine@479b9d72:plans/kalyx-0.3.md:462	征询后问负责人；推荐同 no 65 的句意	改切换 PR 之前	-
-71	D3	否	cutover	“krepi 到达预警”：预警与硬提醒都写进状态页并告知负责人	-	koine@479b9d72:plans/kalyx-0.3.md:461	征询后问负责人；推荐改为写进当时的开工记录并告知负责人，预警一段只由决策 20 所列的 PR 改	改切换 PR 之前	ADR-0080 决策 20：这一段只剩 krepi 改位次一类写者
-72	D3	否	cutover	“同步基线”：krepi 两个任务已 COMPLETE 或库模型差分已合入时，写进状态页并告知负责人	-	koine@479b9d72:plans/kalyx-0.3.md:212	同上	改切换 PR 之前	-
-73	D3	否	cutover	检查点记录：状态页的版本检查点链接它	-	koine@479b9d72:plans/kalyx-0.3.md:43	不改	-	ADR-0080 决策 20 末句：例外节留在指向页，这一句照旧成立
-74	D3	否	cutover	“文件”：状态页为 progress/projects/kalyx-<版本>.md	-	koine@479b9d72:plans/kalyx.md:31	不改	-	指向页仍在这个路径
-75	D3	否	cutover	精简规则与 0.3 组织原则：状态行第 4 列不超过 300 字符	-	koine@479b9d72:plans/kalyx.md:95;koine@479b9d72:plans/kalyx-0.3.md:90	不改	-	读法表 kalyx 一列 TS-19 一格：切换起读作台账事件的说明
-76	D3	否	cutover	“负责人问题”：登号的只写进 ADR 与决策表	-	koine@479b9d72:plans/kalyx.md:96	不改	-	读法表 kalyx 一列 TS-07 第 8 项一格：切换起决策表指台账
-77	D3	否	cutover	“去向”：执行中的新发现进发现登记	-	koine@479b9d72:plans/kalyx.md:97	不改	-	读法表 kalyx 一列 TS-08 一格：切换起指台账
-78	D3	否	cutover	0.3 不设“活动位数”一节（OD-C40 A2）	-	koine@479b9d72:plans/kalyx-0.3.md:88;koine@479b9d72:plans/kalyx-0.3.md:449	不改（no 56 取推荐项时）	-	加这一节时随之改
-79	D3	否	cutover	任务行中写 0.2 状态页的判据：V00/T00 D4（COMPLETE）、V01/T02 D1、V06/T00	-	koine@479b9d72:plans/kalyx-0.3.md:353;koine@479b9d72:plans/kalyx-0.3.md:369;koine@479b9d72:plans/kalyx-0.3.md:443	不改（CU：不改任务行与判据）	-	切换之后的读法征询 kalyx（no 45）
-80	D3	否	cutover	切换 PR 不登 kalyx 的新号：切换之前要登的 kalyx 决定与发现由 kalyx 的 PR 先合并	DD-403	-	DD-403 本任务的一份	-	镜像在切换 PR 的合并提交上只读号的下限与记录的重放
-81	D3	否	projection	投影相同：基提交读页对 head 读导出（写明 ledger 的提交与 seq），只比 kalyx 的版本、里程碑、任务、判据、发现与决定，排除 READ_FIELDS、NEXT_FIELDS；差异为 0	-	-	-	请负责人批准合并之前	脚本照 koine/0.3/C01/T00 批 2 的 compare_projection.py 改为 kalyx；本记录的宣称都在 koine，不进 kalyx 的投影
-82	D3	否	rehearsal	切换演练（ADR-0076 决策 33）：代表 PR 照规则页“演练”的 kalyx 一份，清单 @ 演练提交；失败逐条登 DD，修好、重跑全过才合并	-	koine@479b9d72:docs/governance/metadata.md:677	-	请负责人批准合并之前	开工、批次、关闭、停止、决定、计划变更（新任务行、criteria_reopened）、负责人暂停、review、单份记录、实例化、发现的登记与处置（含 A05/T04 导入的已关闭 0.2 的发现）、跨项目的引用、旧记录的回填、例外节的改动（检查点表、预警一段的位次）、检查点记录；以 C01/T00 演练 3 的 list.md 为样
-83	D3	否	merge	合并：前提已满足（no 106）、koine 试点合格（no 107）之后，照 CU 的条件；以合并提交合并，进队 expectedHeadOid 为 head，不 rebase、不快进、不 squash	DD-271	-	DD-271 本任务的一份	-	C01/T00 批 1 记录“合并方式的读法”
-84	D3	否	merge	合并后写 cutover（主体 kalyx，--commit 合并提交，--deadline 合并日加 30 天），守卫等镜像在合并提交上重导 kalyx	-	-	谁写见 no 44	合并之后	写入工具对 kalyx 改为 ledger 模式，导入器停止镜像 kalyx
-85	D4	否	cu	CU 第 1 条：导入、影子报告与对照脚本的输入与输出的 SHA-256 写进记录或其数据文件	-	koine@479b9d72:plans/koine-0.3.md:114	-	-	-
-86	D4	否	cu	CU 第 2 条：切换 PR 只改写法与位置；PR 正文写“不改任何任务行、判据、推进队列与状态值”；脚本核对投影相同	-	koine@479b9d72:plans/koine-0.3.md:115	-	-	见 no 53–81
-87	D4	否	cu	CU 第 3 条：征询 kalyx 线；取值不同的事项以选择题问负责人，登记 OD-D	-	koine@479b9d72:plans/koine-0.3.md:116	-	-	见 no 42–48
-88	D4	否	cu	CU 第 4 条：开 PR 时告知各项目会话、合并前再告知 kalyx（各写 notice.send）；kalyx 没有开着的 koine 记录 PR、告知后无异议时合并；负责人批准；1 名未参与编写的代理审查	-	koine@479b9d72:plans/koine-0.3.md:117	-	-	ADR-0079 决策 5；koine 已切换，告知进台账
-89	D4	否	cu	CU 第 5 条：回退的步骤（ledger:rollback 两步，回退 PR 以合并提交合并、随计划变更，30 天窗口）；外部前提未办完时依赖它的判据记 NOT RUN	-	koine@479b9d72:plans/koine-0.3.md:118	-	-	ADR-0076 决策 13；规则页“回退”一条
-90	D1	否	finding	kalyx 回答文件不合规格	DD-210	-	承接；0.2 的决定随 0.3 实例化离开导入范围（DD-364），0.3 的读数见 no 96–105	请负责人批准合并之前	办完以 resolves 处置（本行只承接本任务）
-91	D1	否	finding	候选表的“—”	DD-228	-	承接本任务的一份（no 1–39）	-	合并后 finding.assign 去掉本任务，照旧 OPEN
-92	D3	否	finding	切换与回退 PR 的合并方式	DD-271	-	承接本任务的一份（no 83）	-	同上
-93	D3	否	finding	切换 PR 自己登的号进不了台账	DD-403	-	承接本任务的一份（no 80）	-	同上
-94	D3	否	finding	kalyx-0.2 快照目录中有 0.3 的行（承接“—”）	DD-368	ledger@ca1ac6e8:snapshot/kalyx-0.2/decisions.tsv	不承接；切换 PR 之前项目会话问负责人归属（该行建议归属）	改切换 PR 之前	基线上 kalyx-0.2/decisions.tsv 为 OD-C36 起 10 行、findings.tsv 为 CD-67 一行
-95	-	否	finding	（中）基线导入给 kalyx 的 CD 下限为 95，出自 koine 数据文件中的假想号；切换之后页上最大号与下限之间的号跳过	-	koine@479b9d72:progress/data/koine-0.3/a05-t04-design.tsv:5	本记录登记（编号见记录“发现”一节）	改切换 PR 之前	importer.ts floors 读 progress/、plans/、docs/ 下提及的最大号（koine@479b9d72:atlas/ledger/import/importer.ts:201–219）；OD-C 下限 55 与页相符
-96	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C46	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1411Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-97	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C47	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1412Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-98	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C48	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1508Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-99	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C49	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1824Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-100	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C50	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-101	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C51	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-102	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C52	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-103	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C53	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-104	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C54	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-105	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C55	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w1/import-kalyx-479b9d72/answers.tsv
-106	D3	否	prereq	前提表第七行：koine/0.3/A05/T04 COMPLETE，台账代理照安装包重装到含它的提交（负责人执行 sudo）	-	koine@479b9d72:plans/koine-0.3.md:250	已满足	合并之前再读	A05/T04 seq 6028；koine#1315（2929b0e2）与 koine#1321（0a6cccff）是 4586d5b5 的祖先；2026-12-17 重装（C01/T00 批 2 前提核对，06 0 UNEXPECTED）；2026-12-18 读已装的 ledger-agent.mjs e2f78e86…、ledger-rebuild.mjs 684bc445…，与那次读数相同
-107	D3	否	prereq	koine 试点合格（koine/0.3/C01/T00 D4）	-	koine@479b9d72:progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md:36	未到（C01/T00 批 3 合并即合格）	合并之前	OD-D588；koine 回退时读最近一次试点
-108	-	否	left	已决定一行	OD-C02	koine@6d86f459:progress/projects/kalyx-0.2.md:97	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5325 写成 removed；不补回
-109	-	否	left	已决定一行	OD-C03	koine@6d86f459:progress/projects/kalyx-0.2.md:98	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5326 写成 removed；不补回
-110	-	否	left	已决定一行	OD-C04	koine@6d86f459:progress/projects/kalyx-0.2.md:99	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5327 写成 removed；不补回
-111	-	否	left	已决定一行	OD-C05	koine@6d86f459:progress/projects/kalyx-0.2.md:100	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5328 写成 removed；不补回
-112	-	否	left	已决定一行	OD-C06	koine@6d86f459:progress/projects/kalyx-0.2.md:101	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5329 写成 removed；不补回
-113	-	否	left	已决定一行	OD-C07	koine@6d86f459:progress/projects/kalyx-0.2.md:102	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5330 写成 removed；不补回
-114	-	否	left	已决定一行	OD-C08	koine@6d86f459:progress/projects/kalyx-0.2.md:103	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5331 写成 removed；不补回
-115	-	否	left	已决定一行	OD-C09	koine@6d86f459:progress/projects/kalyx-0.2.md:104	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5332 写成 removed；不补回
-116	-	否	left	已决定一行	OD-C10	koine@6d86f459:progress/projects/kalyx-0.2.md:105	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5333 写成 removed；不补回
-117	-	否	left	已决定一行	OD-C11	koine@6d86f459:progress/projects/kalyx-0.2.md:106	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5334 写成 removed；不补回
-118	-	否	left	已决定一行	OD-C12	koine@6d86f459:progress/projects/kalyx-0.2.md:107	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5335 写成 removed；不补回
-119	-	否	left	已决定一行	OD-C13	koine@6d86f459:progress/projects/kalyx-0.2.md:108	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5336 写成 removed；不补回
-120	-	否	left	已决定一行	OD-C14	koine@6d86f459:progress/projects/kalyx-0.2.md:109	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5337 写成 removed；不补回
-121	-	否	left	已决定一行	OD-C15	koine@6d86f459:progress/projects/kalyx-0.2.md:110	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5338 写成 removed；不补回
-122	-	否	left	已决定一行	OD-C16	koine@6d86f459:progress/projects/kalyx-0.2.md:111	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5339 写成 removed；不补回
-123	-	否	left	已决定一行	OD-C17	koine@6d86f459:progress/projects/kalyx-0.2.md:112	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5340 写成 removed；不补回
-124	-	否	left	已决定一行	OD-C18	koine@6d86f459:progress/projects/kalyx-0.2.md:113	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5341 写成 removed；不补回
-125	-	否	left	已决定一行	OD-C19	koine@6d86f459:progress/projects/kalyx-0.2.md:114	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5342 写成 removed；不补回
-126	-	否	left	已决定一行	OD-C20	koine@6d86f459:progress/projects/kalyx-0.2.md:115	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5343 写成 removed；不补回
-127	-	否	left	已决定一行	OD-C21	koine@6d86f459:progress/projects/kalyx-0.2.md:116	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5344 写成 removed；不补回
-128	-	否	left	已决定一行	OD-C22	koine@6d86f459:progress/projects/kalyx-0.2.md:117	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5345 写成 removed；不补回
-129	-	否	left	已决定一行	OD-C23	koine@6d86f459:progress/projects/kalyx-0.2.md:118	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5346 写成 removed；不补回
-130	-	否	left	已决定一行	OD-C24	koine@6d86f459:progress/projects/kalyx-0.2.md:119	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5347 写成 removed；不补回
-131	-	否	left	已决定一行	OD-C25	koine@6d86f459:progress/projects/kalyx-0.2.md:120	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5348 写成 removed；不补回
-132	-	否	left	已决定一行	OD-C26	koine@6d86f459:progress/projects/kalyx-0.2.md:121	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5349 写成 removed；不补回
-133	-	否	left	已决定一行	OD-C27	koine@6d86f459:progress/projects/kalyx-0.2.md:122	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5350 写成 removed；不补回
-134	-	否	left	已决定一行	OD-C28	koine@6d86f459:progress/projects/kalyx-0.2.md:123	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5351 写成 removed；不补回
-135	-	否	left	已决定一行	OD-C29	koine@6d86f459:progress/projects/kalyx-0.2.md:124	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5352 写成 removed；不补回
-136	-	否	left	已决定一行	OD-C30	koine@6d86f459:progress/projects/kalyx-0.2.md:125	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5353 写成 removed；不补回
-137	-	否	left	已决定一行	OD-C31	koine@6d86f459:progress/projects/kalyx-0.2.md:126	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5354 写成 removed；不补回
-138	-	否	left	已决定一行	OD-C32	koine@6d86f459:progress/projects/kalyx-0.2.md:127	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5355 写成 removed；不补回
-139	-	否	left	已决定一行	OD-C33	koine@6d86f459:progress/projects/kalyx-0.2.md:128	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5419 写成 removed；不补回
-140	-	否	left	已决定一行	OD-C34	koine@6d86f459:progress/projects/kalyx-0.2.md:129	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5418 写成 removed；不补回
-141	-	否	left	已决定一行	OD-C35	koine@6d86f459:progress/projects/kalyx-0.2.md:130	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5420 写成 removed；不补回
-142	-	否	left	已处置的发现（RESOLVED）	CD-09	koine@6d86f459:progress/projects/kalyx-0.2.md:154	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5389 写成 removed；不补回
-143	-	否	left	已处置的发现（ABSORBED）	CD-10	koine@6d86f459:progress/projects/kalyx-0.2.md:155	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5390 写成 removed；不补回
-144	-	否	left	已处置的发现（ABSORBED）	CD-12	koine@6d86f459:progress/projects/kalyx-0.2.md:157	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5392 写成 removed；不补回
-145	-	否	left	已处置的发现（ABSORBED）	CD-13	koine@6d86f459:progress/projects/kalyx-0.2.md:158	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5393 写成 removed；不补回
-146	-	否	left	已处置的发现（ABSORBED）	CD-16	koine@6d86f459:progress/projects/kalyx-0.2.md:160	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5395 写成 removed；不补回
-147	-	否	left	已处置的发现（RESOLVED）	CD-17	koine@6d86f459:progress/projects/kalyx-0.2.md:184	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5361 写成 removed；不补回
-148	-	否	left	已处置的发现（ABSORBED）	CD-18	koine@6d86f459:progress/projects/kalyx-0.2.md:161	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5396 写成 removed；不补回
-149	-	否	left	已处置的发现（ABSORBED）	CD-21	koine@6d86f459:progress/projects/kalyx-0.2.md:162	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5397 写成 removed；不补回
-150	-	否	left	已处置的发现（RESOLVED）	CD-22	koine@6d86f459:progress/projects/kalyx-0.2.md:183	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5364 写成 removed；不补回
-151	-	否	left	已处置的发现（ABSORBED）	CD-23	koine@6d86f459:progress/projects/kalyx-0.2.md:163	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5398 写成 removed；不补回
-152	-	否	left	已处置的发现（ABSORBED）	CD-24	koine@6d86f459:progress/projects/kalyx-0.2.md:164	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5399 写成 removed；不补回
-153	-	否	left	已处置的发现（ABSORBED）	CD-25	koine@6d86f459:progress/projects/kalyx-0.2.md:165	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5400 写成 removed；不补回
-154	-	否	left	已处置的发现（ABSORBED）	CD-27	koine@6d86f459:progress/projects/kalyx-0.2.md:166	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5401 写成 removed；不补回
-155	-	否	left	已处置的发现（ABSORBED）	CD-28	koine@6d86f459:progress/projects/kalyx-0.2.md:167	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5402 写成 removed；不补回
-156	-	否	left	已处置的发现（RESOLVED）	CD-30	koine@6d86f459:progress/projects/kalyx-0.2.md:168	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5403 写成 removed；不补回
-157	-	否	left	已处置的发现（RESOLVED）	CD-31	koine@6d86f459:progress/projects/kalyx-0.2.md:169	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5404 写成 removed；不补回
-158	-	否	left	已处置的发现（ABSORBED）	CD-32	koine@6d86f459:progress/projects/kalyx-0.2.md:170	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5405 写成 removed；不补回
-159	-	否	left	已处置的发现（RESOLVED）	CD-33	koine@6d86f459:progress/projects/kalyx-0.2.md:171	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5406 写成 removed；不补回
-160	-	否	left	已处置的发现（RESOLVED）	CD-35	koine@6d86f459:progress/projects/kalyx-0.2.md:188	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5367 写成 removed；不补回
-161	-	否	left	已处置的发现（RESOLVED）	CD-36	koine@6d86f459:progress/projects/kalyx-0.2.md:189	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5368 写成 removed；不补回
-162	-	否	left	已处置的发现（ABSORBED）	CD-37	koine@6d86f459:progress/projects/kalyx-0.2.md:174	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5409 写成 removed；不补回
-163	-	否	left	已处置的发现（RESOLVED）	CD-38	koine@6d86f459:progress/projects/kalyx-0.2.md:180	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5415 写成 removed；不补回
-164	-	否	left	已处置的发现（ABSORBED）	CD-39	koine@6d86f459:progress/projects/kalyx-0.2.md:175	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5410 写成 removed；不补回
-165	-	否	left	已处置的发现（ABSORBED）	CD-43	koine@6d86f459:progress/projects/kalyx-0.2.md:177	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5412 写成 removed；不补回
-166	-	否	left	已处置的发现（RESOLVED）	CD-44	koine@6d86f459:progress/projects/kalyx-0.2.md:191	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5372 写成 removed；不补回
-167	-	否	left	已处置的发现（RESOLVED）	CD-45	koine@6d86f459:progress/projects/kalyx-0.2.md:182	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5417 写成 removed；不补回
-168	-	否	left	已处置的发现（RESOLVED）	CD-47	koine@6d86f459:progress/projects/kalyx-0.2.md:178	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5413 写成 removed；不补回
-169	-	否	left	已处置的发现（RESOLVED）	CD-48	koine@6d86f459:progress/projects/kalyx-0.2.md:192	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5374 写成 removed；不补回
-170	-	否	left	已处置的发现（RESOLVED）	CD-50	koine@6d86f459:progress/projects/kalyx-0.2.md:179	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5414 写成 removed；不补回
-171	-	否	left	已处置的发现（RESOLVED）	CD-54	koine@6d86f459:progress/projects/kalyx-0.2.md:181	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5416 写成 removed；不补回
-172	-	否	left	已处置的发现（RESOLVED）	CD-55	koine@6d86f459:progress/projects/kalyx-0.2.md:196	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5379 写成 removed；不补回
-173	-	否	left	已处置的发现（ABSORBED）	CD-56	koine@6d86f459:progress/projects/kalyx-0.2.md:172	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5407 写成 removed；不补回
-174	-	否	left	已处置的发现（RESOLVED）	CD-57	koine@6d86f459:progress/projects/kalyx-0.2.md:197	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5380 写成 removed；不补回
-175	-	否	left	已处置的发现（RESOLVED）	CD-58	koine@6d86f459:progress/projects/kalyx-0.2.md:173	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5408 写成 removed；不补回
-176	-	否	left	已处置的发现（RESOLVED）	CD-60	koine@6d86f459:progress/projects/kalyx-0.2.md:198	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5382 写成 removed；不补回
-177	-	否	left	已处置的发现（RESOLVED）	CD-61	koine@6d86f459:progress/projects/kalyx-0.2.md:199	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5383 写成 removed；不补回
-178	-	否	left	已处置的发现（RESOLVED）	CD-62	koine@6d86f459:progress/projects/kalyx-0.2.md:200	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5384 写成 removed；不补回
-179	-	否	left	已处置的发现（RESOLVED）	CD-63	koine@6d86f459:progress/projects/kalyx-0.2.md:201	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5385 写成 removed；不补回
-180	-	否	left	已处置的发现（RESOLVED）	CD-64	koine@6d86f459:progress/projects/kalyx-0.2.md:202	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5386 写成 removed；不补回
-181	-	否	left	已处置的发现（RESOLVED）	CD-65	koine@6d86f459:progress/projects/kalyx-0.2.md:203	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5387 写成 removed；不补回
-182	-	否	left	已处置的发现（RESOLVED）	CD-66	koine@6d86f459:progress/projects/kalyx-0.2.md:204	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5388 写成 removed；不补回
-183	-	否	left	导入提交上 kalyx 的渲染差异 32 行（与 no 1–39 同源）	-	koine@c4cd087d:progress/data/koine-0.3/c01-t00-import-differences.tsv	去向 DD-364（OD-D554 第 2 题）	-	随之不再比较
-184	-	否	left	导入提交上 kalyx 0.2 决定的回答文件读数（filled 8、latest 1、undecidable 7、nonconforming 3、no-file 12）	DD-210	koine@c4cd087d:progress/data/koine-0.3/c01-t00-import-answers.tsv	去向 DD-364（OD-D554 第 2 题）	-	OD-C02–OD-C35 离开导入范围
-185	-	否	left	kalyx 0.2 的任务 40 行、里程碑 13 行同时写成 removed	-	koine@6d86f459:progress/projects/kalyx-0.2.md	不另处置	-	旧阶段的快照 snapshot/kalyx-0.2/ 照导出保留；不在 OD-D554 第 2 题所问之内
+40	D1	是	candidate	基线候选 wait（kalyx/0.3/F00/T04）：导入器不从说明读等待，由该线确认是否在等待中（OD-D285 第 3 题）	-	koine@573d0886:progress/projects/kalyx-0.3.md:37	征询 kalyx：在等待中的给 wait.reason，不在的不确认	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/candidates.tsv 第 2 行 @ koine@573d0886；该任务 2026-12-18 开工（koine#1371）
+41	D1	是	candidate	基线候选 wait（kalyx/0.3/F01/T01）：导入器不从说明读等待，由该线确认是否在等待中（OD-D285 第 3 题）	-	koine@573d0886:progress/projects/kalyx-0.3.md:40	征询 kalyx：在等待中的给 wait.reason，不在的不确认	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/candidates.tsv 第 3 行 @ koine@573d0886；该任务 2026-12-18 开工（koine#1368）
+42	D1	是	consult	kalyx 3 第 1 点：kalyx 停着就出不了记录，影子期“≥3 份 kalyx 记录合并”怎样读	-	koine@573d0886:progress/data/koine-0.3/ledger-consult-850.tsv:38	照现文读：基线上已满足（no 52），不放宽、不问负责人	-	处置写进关闭记录
+43	D1	是	consult	kalyx 4b：状态页“krepi 到达预警”一段在切换后的去处，krepi 改位次时改哪里	-	koine@573d0886:progress/data/koine-0.3/ledger-consult-850.tsv:41	D3 照 ADR-0080 决策 20 写（no 59、60）	-	G00/T05 已定写法（g00-t05-b2-consult.tsv kalyx 1、2）；本任务照写
+44	D1	否	consult-point	切换的窗口：kalyx 在途的 koine 记录 PR、合并前告知之后有无异议（ADR-0079 决策 5）	-	-	征询	请负责人批准合并之前	基线上 kalyx 的线在做 F01/T01、F00/T04（都于 2026-12-18 开工）与 V00/T01；切换 PR 另等 koine/0.3/A05/T06 COMPLETE 与代理重装（no 109）；长期不能合并照台账专有止损第 5 条
+45	D1	否	consult-point	对 kalyx 正在写的记录的影响：切换之后开工是待证宣称、指向页不改（A05/T01 D3 的“不改”核对挡）、批次与阶段、停止、等待、发现、决定、告知写台账，S 级新行写单份记录	-	-	征询	请负责人批准合并之前	读法表 kalyx 一列 TS-06、TS-07、TS-08、TS-17、TS-18、TS-19 各格“自本项目切换起”的一句；另告知 DD-409（no 97）
+46	D1	否	consult-point	写台账的会话与目录：kalyx 项目会话（Antigravity）能否在目录名以 kalyx- 开头的 koine worktree 中运行写入工具；CD、OD-C 的租约（take）；cutover（主体 kalyx）由谁写	-	koine@573d0886:docs/governance/metadata.md:619	征询；不能时问负责人（OD）	请负责人批准合并之前	认项目：写别的项目的主体即拒；只有会话写，代理与工作流只交预演
+47	D1	否	consult-point	已关闭 0.2 页上的处置：V01/T02 D1、V06/T00 写“0.2 状态页……由本行关闭/处置”；切换之后镜像停、已关闭阶段的页不改写，A05/T04 导入的这些发现以记录 resolves 进台账	-	koine@573d0886:docs/governance/metadata.md:1001	征询	请负责人批准合并之前	任务行与判据不在切换 PR 中改（CU）；kalyx 认可这一读法即可，不认可的由 kalyx 线登记或改计划
+48	D1	否	consult-point	0.3 决定的回答文件（DD-210 的 kalyx 一份）：基线读数见 no 99–108	DD-210	-	征询；kalyx 照规格改写或补写	请负责人批准合并之前	koine 不代写 kalyx 的文件
+49	D1	否	consult-point	D3 中统一句以外的写法（no 59、60、68–74）与指向页“活动位数”一节（no 58）	-	-	征询后取值不同的问负责人（OD）	改切换 PR 之前	推荐项写在各行
+50	D1	否	consult-point	切换时仍未决的 kalyx 决定：切换后由项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）	-	-	基线 0 条	合并之后	待负责人决定表“暂无条目”
+51	D2	否	shadow	≥3 天：自导入提交进 main 的时刻起	-	koine@c4cd087d	已满：2026-12-12T12:15:48Z 起，2026-12-15T12:15:48Z 满	-	mergedAt（同 C01/T00 D2 计划变更的取法）
+52	D2	否	shadow	≥3 份 kalyx 记录合并：main 第一父链在 progress/history/kalyx/ 新增、kind 为开工、批次、关闭、停止、决定或计划变更（同 OD-D374 的六种），按 mergedAt	-	koine@c4cd087d..koine@573d0886	基线读数（mergedAt）：新增 30 份，六种 28 份（开工 12、批次 6、关闭 10），检查点、实例化各 1 不计；第 3 份为 koine#1244（2026-12-14T03:33:59Z）；期满时六种 8 份	-	清单 doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/d2-kalyx-records-573d0886.tsv（SHA-256 7bb82aa5441789db893813c75d8ffcf1391e96c41a4d8f0d2b28e001ef28fa5a）；关闭记录写清单
+53	D2	否	shadow	日报：ledger:shadow --project kalyx --day <D>，每个洛杉矶日一份，自 2026-12-12 至请负责人批准合并之前最后一个完整的日；每份差异为 0 或每条有去向	-	-	基线时已过完整的日 12-12 至 12-17 共 6 个，kalyx 的日报一份也没有（koine-03/shadow/daily/ 只比 koine），都要补算	请负责人批准合并之前	取法同 OD-D525（该日日终之前 main 与 ledger 的最后一个提交），补算的写明；提交、seq、差异数与 SHA-256 写成关闭记录的数据文件；12-12、12-13 页为 0.2，12-14 起为 0.3（实例化 koine#1267 于 2026-12-15T00:46:26Z 合并）；请批准合并在 koine/0.3/A05/T06 COMPLETE 与重装之后（no 109）
+54	D2	否	shadow	基线读数：差异 2，都在“下一步”：kalyx 页第 4、5 项 kalyx/0.3/F04/T00、kalyx/0.3/F00/T05（可执行，不在活动位）台账一侧没有	-	koine@573d0886;ledger@55ea9619	去向在关闭记录定	-	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/shadow/kalyx-573d0886.json；page 4e4983b0…、export cb8533ef…；退出码 1；与 koine@479b9d72、ledger@ca1ac6e8 上的两条相同
+55	D3	否	cutover	页首：只留标题、一句说明与项目链接（规则、计划、目标全集）；删“更新时间”“范围……”“规则……”三条与导言段	-	koine@573d0886:progress/projects/kalyx-0.3.md:1–7	改	-	照 koine 0.3 指向页；导言段的实例化事实在实例化记录
+56	D3	否	cutover	## 里程碑：一句“本节的内容在 atlas 台账”，链接 atlas 与渲染页	-	koine@573d0886:progress/projects/kalyx-0.3.md:9	改	-	表删去
+57	D3	否	cutover	## 任务：同上	-	koine@573d0886:progress/projects/kalyx-0.3.md:29	改	-	表删去
+58	D3	否	cutover	## 活动位数：现页没有（OD-C40 A2，N 取初值 3）	-	-	问负责人；推荐不加	改切换 PR 之前	指向页格式写“保留”这一节；台账未登 slots.set 时函数取 3，渲染页也没有这一节
+59	D3	否	cutover	## 版本检查点：例外节，留检查点表；导言“各任务的进度只看上文的状态行”改写（指向页没有状态行）	-	koine@573d0886:progress/projects/kalyx-0.3.md:96–102	改导言一句，写法征询 kalyx	-	ADR-0080 决策 20；metadata.md 指向页的例外节表
+60	D3	否	cutover	“krepi 到达预警”一段：留预警条件、两个 krepi 编号的位次与“截至……未触发”一句；“截至本页更新时”随“更新时间”一行删去而改写	-	koine@573d0886:progress/projects/kalyx-0.3.md:104	改一句，写法征询 kalyx	-	0.3 现文没有“已开工”清单，无可删；此后写者照决策 20（kalyx 的检查点记录 PR、改位次的 krepi 计划变更 PR）；附表 kalyx 4b
+61	D3	否	cutover	## 下一步：一句，链接 atlas；渲染页没有这一节，活动位见快照 tasks.tsv 的 slot 一列	-	koine@573d0886:progress/projects/kalyx-0.3.md:106	改	-	同 koine 0.3 指向页
+62	D3	否	cutover	## 待负责人决定、### 已决定：各一句	-	koine@573d0886:progress/projects/kalyx-0.3.md:116;koine@573d0886:progress/projects/kalyx-0.3.md:123	改	-	基线上未决 0 条
+63	D3	否	cutover	## 发现登记、### 已处置：各一句	-	koine@573d0886:progress/projects/kalyx-0.3.md:148;koine@573d0886:progress/projects/kalyx-0.3.md:156	改	-	-
+64	D3	否	cutover	进度总览 kalyx 一行“工作状态”IN PROGRESS 改为 见台账；第一个链接仍指向页	-	koine@573d0886:progress/README.md:10	改	-	ADR-0080 决策 21
+65	D3	否	cutover	台账生效表 kalyx 一行“影子”改为“台账”，与指向页同一提交	-	koine@573d0886:docs/governance/tracking.md:76	改	-	ADR-0080 决策 23；DD-271（镜像按第一父链判切换）
+66	D3	否	cutover	护栏 10 改为统一句（不加 krepi 句末）	-	koine@573d0886:plans/kalyx.md:88	改	-	ADR-0080 决策 32；kalyx 的答复“记录（收据）”
+67	D3	否	cutover	“活动位核对”一条改为：已切换之后，活动位由台账算出、不再与“下一步”核对；台账算出的活动位有误的，登记为发现、告知 koine 的项目会话，照常推进	-	koine@573d0886:plans/kalyx.md:73	改	-	ADR-0080 决策 32 的 kalyx 句
+68	D3	否	cutover	编号表“发现登记”一行（CD）：登记在当前版本状态页的发现登记	-	koine@573d0886:plans/kalyx.md:27	征询后问负责人；推荐加“（切换之后在台账，指向页该节链接它）”	改切换 PR 之前	切换之后指向页该节不能改
+69	D3	否	cutover	编号表“待负责人决定”一行（OD-C）：同上	-	koine@573d0886:plans/kalyx.md:28	同上	改切换 PR 之前	同上
+70	D3	否	cutover	“活动位与会话”：N 登在当前阶段状态页的“活动位数”一节	-	koine@573d0886:plans/kalyx.md:70	征询后问负责人；推荐加“（切换之后为台账事件 slots.set）”	改切换 PR 之前	读法表 kalyx 一列 TS-17 一格已写切换之后的读法
+71	D3	否	cutover	推进队列导言：N 登在 0.3 阶段状态的“活动位数”一节；调整顺序……同一 PR 更新状态页的“下一步”	-	koine@573d0886:plans/kalyx-0.3.md:447	征询后问负责人；推荐照 koine 0.3 计划同句加括注	改切换 PR 之前	koine@573d0886:plans/koine-0.3.md:412 的“（koine 切换之后为台账中的活动位……）”
+72	D3	否	cutover	“计划变更的检查”：改了状态页的“下一步”之后以抽取器核对活动位	-	koine@573d0886:plans/kalyx-0.3.md:462	征询后问负责人；推荐同 no 71 的句意	改切换 PR 之前	-
+73	D3	否	cutover	“krepi 到达预警”：预警与硬提醒都写进状态页并告知负责人	-	koine@573d0886:plans/kalyx-0.3.md:461	征询后问负责人；推荐改为写进当时的开工记录并告知负责人，预警一段只由决策 20 所列的 PR 改	改切换 PR 之前	ADR-0080 决策 20：这一段只剩 krepi 改位次一类写者
+74	D3	否	cutover	“同步基线”：krepi 两个任务已 COMPLETE 或库模型差分已合入时，写进状态页并告知负责人	-	koine@573d0886:plans/kalyx-0.3.md:212	同上	改切换 PR 之前	-
+75	D3	否	cutover	检查点记录：状态页的版本检查点链接它	-	koine@573d0886:plans/kalyx-0.3.md:43	不改	-	ADR-0080 决策 20 末句：例外节留在指向页，这一句照旧成立
+76	D3	否	cutover	“文件”：状态页为 progress/projects/kalyx-<版本>.md	-	koine@573d0886:plans/kalyx.md:31	不改	-	指向页仍在这个路径
+77	D3	否	cutover	精简规则与 0.3 组织原则：状态行第 4 列不超过 300 字符	-	koine@573d0886:plans/kalyx.md:95;koine@573d0886:plans/kalyx-0.3.md:90	不改	-	读法表 kalyx 一列 TS-19 一格：切换起读作台账事件的说明
+78	D3	否	cutover	“负责人问题”：登号的只写进 ADR 与决策表	-	koine@573d0886:plans/kalyx.md:96	不改	-	读法表 kalyx 一列 TS-07 第 8 项一格：切换起决策表指台账
+79	D3	否	cutover	“去向”：执行中的新发现进发现登记	-	koine@573d0886:plans/kalyx.md:97	不改	-	读法表 kalyx 一列 TS-08 一格：切换起指台账
+80	D3	否	cutover	0.3 不设“活动位数”一节（OD-C40 A2）	-	koine@573d0886:plans/kalyx-0.3.md:88;koine@573d0886:plans/kalyx-0.3.md:449	不改（no 58 取推荐项时）	-	加这一节时随之改
+81	D3	否	cutover	任务行中写 0.2 状态页的判据：V00/T00 D4（COMPLETE）、V01/T02 D1、V06/T00	-	koine@573d0886:plans/kalyx-0.3.md:353;koine@573d0886:plans/kalyx-0.3.md:369;koine@573d0886:plans/kalyx-0.3.md:443	不改（CU：不改任务行与判据）	-	切换之后的读法征询 kalyx（no 47）
+82	D3	否	cutover	切换 PR 不登 kalyx 的新号：切换之前要登的 kalyx 决定与发现由 kalyx 的 PR 先合并	DD-403	-	DD-403 本任务的一份	-	镜像在切换 PR 的合并提交上只读号的下限与记录的重放
+83	D3	否	projection	投影相同：基提交读页对 head 读导出（写明 ledger 的提交与 seq），只比 kalyx 的版本、里程碑、任务、判据、发现与决定，排除 READ_FIELDS、NEXT_FIELDS；差异为 0	-	-	-	请负责人批准合并之前	脚本照 koine/0.3/C01/T00 批 2 的 compare_projection.py 改为 kalyx；本记录的宣称都在 koine，不进 kalyx 的投影
+84	D3	否	rehearsal	切换演练（ADR-0076 决策 33）：代表 PR 照规则页“演练”的 kalyx 一份，清单 @ 演练提交；失败逐条登 DD，修好、重跑全过才合并	-	koine@573d0886:docs/governance/metadata.md:677	-	请负责人批准合并之前	开工、批次、关闭、停止、决定、计划变更（新任务行、criteria_reopened）、负责人暂停、review、单份记录、实例化、发现的登记与处置（含 A05/T04 导入的已关闭 0.2 的发现）、跨项目的引用、旧记录的回填、例外节的改动（检查点表、预警一段的位次）、检查点记录；以 C01/T00 演练 3 的 list.md 为样
+85	D3	否	merge	合并：前提（no 109）满足、koine 试点合格（no 110，已到）之后，照 CU 的条件；以合并提交合并，进队 expectedHeadOid 为 head，不 rebase、不快进、不 squash	DD-271	-	DD-271 本任务的一份	-	C01/T00 批 1 记录“合并方式的读法”
+86	D3	否	merge	合并后写 cutover（主体 kalyx，--commit 合并提交，--deadline 合并日加 30 天），守卫等镜像在合并提交上重导 kalyx	-	-	谁写见 no 46	合并之后	写入工具对 kalyx 改为 ledger 模式，导入器停止镜像 kalyx
+87	D4	否	cu	CU 第 1 条：导入、影子报告与对照脚本的输入与输出的 SHA-256 写进记录或其数据文件	-	koine@573d0886:plans/koine-0.3.md:114	-	-	-
+88	D4	否	cu	CU 第 2 条：切换 PR 只改写法与位置；PR 正文写“不改任何任务行、判据、推进队列与状态值”；脚本核对投影相同	-	koine@573d0886:plans/koine-0.3.md:115	-	-	见 no 55–83
+89	D4	否	cu	CU 第 3 条：征询 kalyx 线；取值不同的事项以选择题问负责人，登记 OD-D	-	koine@573d0886:plans/koine-0.3.md:116	-	-	见 no 44–50
+90	D4	否	cu	CU 第 4 条：开 PR 时告知各项目会话、合并前再告知 kalyx（各写 notice.send）；kalyx 没有开着的 koine 记录 PR、告知后无异议时合并；负责人批准；1 名未参与编写的代理审查	-	koine@573d0886:plans/koine-0.3.md:117	-	-	ADR-0079 决策 5；koine 已切换，告知进台账
+91	D4	否	cu	CU 第 5 条：回退的步骤（ledger:rollback 两步，回退 PR 以合并提交合并、随计划变更，30 天窗口）；外部前提未办完时依赖它的判据记 NOT RUN	-	koine@573d0886:plans/koine-0.3.md:118	-	-	ADR-0076 决策 13；规则页“回退”一条
+92	D1	否	finding	kalyx 回答文件不合规格	DD-210	-	承接；0.2 的决定随 0.3 实例化离开导入范围（DD-364），0.3 的读数见 no 99–108	请负责人批准合并之前	办完以 resolves 处置（本行只承接本任务）
+93	D1	否	finding	候选表的“—”	DD-228	-	承接本任务的一份（no 1–41）	-	合并后 finding.assign 去掉本任务，照旧 OPEN
+94	D3	否	finding	切换与回退 PR 的合并方式	DD-271	-	承接本任务的一份（no 85）	-	seq 6654 由 C01/T00 的关闭批改派 C01/T01–C01/T04；合并后 finding.assign 去掉本任务，照旧 OPEN
+95	D3	否	finding	切换 PR 自己登的号进不了台账	DD-403	-	承接本任务的一份（no 82）	-	合并后 finding.assign 去掉本任务，照旧 OPEN
+96	D3	否	finding	kalyx-0.2 快照目录中有 0.3 的行（承接“—”）	DD-368	ledger@55ea9619:snapshot/kalyx-0.2/decisions.tsv	不承接；切换 PR 之前项目会话问负责人归属（该行建议归属）	改切换 PR 之前	基线上 kalyx-0.2/decisions.tsv 为 OD-C36 起 10 行、findings.tsv 为 CD-67 一行（该目录最后改于 ledger@f80c7228）
+97	-	否	finding	（低）已切换阶段的快照页列出任务行，被检提交已取消的任务报 stage-status-cancelled；kalyx 切换之后给 kalyx 0.3 取消任务的计划变更 PR 同样过不了 check（承接暂空）	DD-409	ledger@55ea9619:snapshot/koine-0.3/findings.tsv	不承接；征询时告知 kalyx（no 45）	-	koine#1372 核对 3 的低 1，seq 6677；0.3 现在没有取消的任务
+98	-	否	finding	（中）基线导入给 kalyx 的 CD 下限为 95，出自 koine 数据文件中的假想号；切换之后页上最大号与下限之间的号跳过	-	koine@573d0886:progress/data/koine-0.3/a05-t04-design.tsv:5	本记录登记（编号见记录“发现”一节）	改切换 PR 之前	importer.ts floors 读 progress/、plans/、docs/ 下提及的最大号（koine@573d0886:atlas/ledger/import/importer.ts:201–219）；OD-C 下限 55 与页相符
+99	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C46	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1411Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+100	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C47	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1412Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+101	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C48	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1508Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+102	D1	否	answers	kalyx 0.3 决定的回答文件：nonconforming（选项写“原文无”而不是转换文件）	OD-C49	kalyx/0.3-f00-t02/owner-answers-kalyx-20261217T1824Z.json	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+103	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C50	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+104	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C51	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+105	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C52	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+106	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C53	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+107	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C54	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+108	D1	否	answers	kalyx 0.3 决定的回答文件：no-file（读到的回答文件都没有写它）	OD-C55	-	DD-210：kalyx 照规格改写或补写	请负责人批准合并之前	doc-governance-2026-11-17/koine-03/c01-t01/w2/readings/import-kalyx-573d0886/answers.tsv
+109	D3	否	prereq	前提表第七行：koine/0.3/A05/T04、koine/0.3/A05/T06 COMPLETE，台账代理照安装包重装到含它们的提交（负责人执行 sudo）	-	koine@573d0886:plans/koine-0.3.md:251	A05/T04 一项已满足；A05/T06 一项未满足（PLANNED，seq 6683）	合并之前再读	A05/T04 seq 6028；koine#1315（2929b0e2）与 koine#1321（0a6cccff）是 4586d5b5 的祖先；2026-12-17 重装（C01/T00 批 2 前提核对，06 0 UNEXPECTED）；2026-12-18T17:26Z 读已装的 ledger-agent.mjs e2f78e86…、ledger-rebuild.mjs 684bc445…，仍是 4586d5b5 的构建；A05/T06 承接 DD-404–DD-408（OD-D590、OD-D591、OD-D593），推进队列第 35 位，计划变更 koine#1372
+110	D3	否	prereq	koine 试点合格（koine/0.3/C01/T00 D4）	-	koine@573d0886:progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md:36;koine@573d0886:progress/history/koine/2026-12-18-c01-t00-close.md:97	已到：koine#1369 合并（koine@c2334721，2026-12-18T13:56:02Z），C01/T00 COMPLETE、PASS（seq 6680）	-	OD-D588；koine 回退时读最近一次试点（koine 的回退截止 2027-01-17）
+111	-	否	left	已决定一行	OD-C02	koine@6d86f459:progress/projects/kalyx-0.2.md:97	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5325 写成 removed；不补回
+112	-	否	left	已决定一行	OD-C03	koine@6d86f459:progress/projects/kalyx-0.2.md:98	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5326 写成 removed；不补回
+113	-	否	left	已决定一行	OD-C04	koine@6d86f459:progress/projects/kalyx-0.2.md:99	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5327 写成 removed；不补回
+114	-	否	left	已决定一行	OD-C05	koine@6d86f459:progress/projects/kalyx-0.2.md:100	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5328 写成 removed；不补回
+115	-	否	left	已决定一行	OD-C06	koine@6d86f459:progress/projects/kalyx-0.2.md:101	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5329 写成 removed；不补回
+116	-	否	left	已决定一行	OD-C07	koine@6d86f459:progress/projects/kalyx-0.2.md:102	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5330 写成 removed；不补回
+117	-	否	left	已决定一行	OD-C08	koine@6d86f459:progress/projects/kalyx-0.2.md:103	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5331 写成 removed；不补回
+118	-	否	left	已决定一行	OD-C09	koine@6d86f459:progress/projects/kalyx-0.2.md:104	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5332 写成 removed；不补回
+119	-	否	left	已决定一行	OD-C10	koine@6d86f459:progress/projects/kalyx-0.2.md:105	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5333 写成 removed；不补回
+120	-	否	left	已决定一行	OD-C11	koine@6d86f459:progress/projects/kalyx-0.2.md:106	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5334 写成 removed；不补回
+121	-	否	left	已决定一行	OD-C12	koine@6d86f459:progress/projects/kalyx-0.2.md:107	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5335 写成 removed；不补回
+122	-	否	left	已决定一行	OD-C13	koine@6d86f459:progress/projects/kalyx-0.2.md:108	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5336 写成 removed；不补回
+123	-	否	left	已决定一行	OD-C14	koine@6d86f459:progress/projects/kalyx-0.2.md:109	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5337 写成 removed；不补回
+124	-	否	left	已决定一行	OD-C15	koine@6d86f459:progress/projects/kalyx-0.2.md:110	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5338 写成 removed；不补回
+125	-	否	left	已决定一行	OD-C16	koine@6d86f459:progress/projects/kalyx-0.2.md:111	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5339 写成 removed；不补回
+126	-	否	left	已决定一行	OD-C17	koine@6d86f459:progress/projects/kalyx-0.2.md:112	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5340 写成 removed；不补回
+127	-	否	left	已决定一行	OD-C18	koine@6d86f459:progress/projects/kalyx-0.2.md:113	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5341 写成 removed；不补回
+128	-	否	left	已决定一行	OD-C19	koine@6d86f459:progress/projects/kalyx-0.2.md:114	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5342 写成 removed；不补回
+129	-	否	left	已决定一行	OD-C20	koine@6d86f459:progress/projects/kalyx-0.2.md:115	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5343 写成 removed；不补回
+130	-	否	left	已决定一行	OD-C21	koine@6d86f459:progress/projects/kalyx-0.2.md:116	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5344 写成 removed；不补回
+131	-	否	left	已决定一行	OD-C22	koine@6d86f459:progress/projects/kalyx-0.2.md:117	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5345 写成 removed；不补回
+132	-	否	left	已决定一行	OD-C23	koine@6d86f459:progress/projects/kalyx-0.2.md:118	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5346 写成 removed；不补回
+133	-	否	left	已决定一行	OD-C24	koine@6d86f459:progress/projects/kalyx-0.2.md:119	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5347 写成 removed；不补回
+134	-	否	left	已决定一行	OD-C25	koine@6d86f459:progress/projects/kalyx-0.2.md:120	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5348 写成 removed；不补回
+135	-	否	left	已决定一行	OD-C26	koine@6d86f459:progress/projects/kalyx-0.2.md:121	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5349 写成 removed；不补回
+136	-	否	left	已决定一行	OD-C27	koine@6d86f459:progress/projects/kalyx-0.2.md:122	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5350 写成 removed；不补回
+137	-	否	left	已决定一行	OD-C28	koine@6d86f459:progress/projects/kalyx-0.2.md:123	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5351 写成 removed；不补回
+138	-	否	left	已决定一行	OD-C29	koine@6d86f459:progress/projects/kalyx-0.2.md:124	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5352 写成 removed；不补回
+139	-	否	left	已决定一行	OD-C30	koine@6d86f459:progress/projects/kalyx-0.2.md:125	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5353 写成 removed；不补回
+140	-	否	left	已决定一行	OD-C31	koine@6d86f459:progress/projects/kalyx-0.2.md:126	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5354 写成 removed；不补回
+141	-	否	left	已决定一行	OD-C32	koine@6d86f459:progress/projects/kalyx-0.2.md:127	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5355 写成 removed；不补回
+142	-	否	left	已决定一行	OD-C33	koine@6d86f459:progress/projects/kalyx-0.2.md:128	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5419 写成 removed；不补回
+143	-	否	left	已决定一行	OD-C34	koine@6d86f459:progress/projects/kalyx-0.2.md:129	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5418 写成 removed；不补回
+144	-	否	left	已决定一行	OD-C35	koine@6d86f459:progress/projects/kalyx-0.2.md:130	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5420 写成 removed；不补回
+145	-	否	left	已处置的发现（RESOLVED）	CD-09	koine@6d86f459:progress/projects/kalyx-0.2.md:154	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5389 写成 removed；不补回
+146	-	否	left	已处置的发现（ABSORBED）	CD-10	koine@6d86f459:progress/projects/kalyx-0.2.md:155	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5390 写成 removed；不补回
+147	-	否	left	已处置的发现（ABSORBED）	CD-12	koine@6d86f459:progress/projects/kalyx-0.2.md:157	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5392 写成 removed；不补回
+148	-	否	left	已处置的发现（ABSORBED）	CD-13	koine@6d86f459:progress/projects/kalyx-0.2.md:158	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5393 写成 removed；不补回
+149	-	否	left	已处置的发现（ABSORBED）	CD-16	koine@6d86f459:progress/projects/kalyx-0.2.md:160	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5395 写成 removed；不补回
+150	-	否	left	已处置的发现（RESOLVED）	CD-17	koine@6d86f459:progress/projects/kalyx-0.2.md:184	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5361 写成 removed；不补回
+151	-	否	left	已处置的发现（ABSORBED）	CD-18	koine@6d86f459:progress/projects/kalyx-0.2.md:161	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5396 写成 removed；不补回
+152	-	否	left	已处置的发现（ABSORBED）	CD-21	koine@6d86f459:progress/projects/kalyx-0.2.md:162	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5397 写成 removed；不补回
+153	-	否	left	已处置的发现（RESOLVED）	CD-22	koine@6d86f459:progress/projects/kalyx-0.2.md:183	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5364 写成 removed；不补回
+154	-	否	left	已处置的发现（ABSORBED）	CD-23	koine@6d86f459:progress/projects/kalyx-0.2.md:163	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5398 写成 removed；不补回
+155	-	否	left	已处置的发现（ABSORBED）	CD-24	koine@6d86f459:progress/projects/kalyx-0.2.md:164	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5399 写成 removed；不补回
+156	-	否	left	已处置的发现（ABSORBED）	CD-25	koine@6d86f459:progress/projects/kalyx-0.2.md:165	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5400 写成 removed；不补回
+157	-	否	left	已处置的发现（ABSORBED）	CD-27	koine@6d86f459:progress/projects/kalyx-0.2.md:166	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5401 写成 removed；不补回
+158	-	否	left	已处置的发现（ABSORBED）	CD-28	koine@6d86f459:progress/projects/kalyx-0.2.md:167	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5402 写成 removed；不补回
+159	-	否	left	已处置的发现（RESOLVED）	CD-30	koine@6d86f459:progress/projects/kalyx-0.2.md:168	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5403 写成 removed；不补回
+160	-	否	left	已处置的发现（RESOLVED）	CD-31	koine@6d86f459:progress/projects/kalyx-0.2.md:169	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5404 写成 removed；不补回
+161	-	否	left	已处置的发现（ABSORBED）	CD-32	koine@6d86f459:progress/projects/kalyx-0.2.md:170	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5405 写成 removed；不补回
+162	-	否	left	已处置的发现（RESOLVED）	CD-33	koine@6d86f459:progress/projects/kalyx-0.2.md:171	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5406 写成 removed；不补回
+163	-	否	left	已处置的发现（RESOLVED）	CD-35	koine@6d86f459:progress/projects/kalyx-0.2.md:188	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5367 写成 removed；不补回
+164	-	否	left	已处置的发现（RESOLVED）	CD-36	koine@6d86f459:progress/projects/kalyx-0.2.md:189	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5368 写成 removed；不补回
+165	-	否	left	已处置的发现（ABSORBED）	CD-37	koine@6d86f459:progress/projects/kalyx-0.2.md:174	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5409 写成 removed；不补回
+166	-	否	left	已处置的发现（RESOLVED）	CD-38	koine@6d86f459:progress/projects/kalyx-0.2.md:180	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5415 写成 removed；不补回
+167	-	否	left	已处置的发现（ABSORBED）	CD-39	koine@6d86f459:progress/projects/kalyx-0.2.md:175	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5410 写成 removed；不补回
+168	-	否	left	已处置的发现（ABSORBED）	CD-43	koine@6d86f459:progress/projects/kalyx-0.2.md:177	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5412 写成 removed；不补回
+169	-	否	left	已处置的发现（RESOLVED）	CD-44	koine@6d86f459:progress/projects/kalyx-0.2.md:191	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5372 写成 removed；不补回
+170	-	否	left	已处置的发现（RESOLVED）	CD-45	koine@6d86f459:progress/projects/kalyx-0.2.md:182	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5417 写成 removed；不补回
+171	-	否	left	已处置的发现（RESOLVED）	CD-47	koine@6d86f459:progress/projects/kalyx-0.2.md:178	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5413 写成 removed；不补回
+172	-	否	left	已处置的发现（RESOLVED）	CD-48	koine@6d86f459:progress/projects/kalyx-0.2.md:192	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5374 写成 removed；不补回
+173	-	否	left	已处置的发现（RESOLVED）	CD-50	koine@6d86f459:progress/projects/kalyx-0.2.md:179	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5414 写成 removed；不补回
+174	-	否	left	已处置的发现（RESOLVED）	CD-54	koine@6d86f459:progress/projects/kalyx-0.2.md:181	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5416 写成 removed；不补回
+175	-	否	left	已处置的发现（RESOLVED）	CD-55	koine@6d86f459:progress/projects/kalyx-0.2.md:196	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5379 写成 removed；不补回
+176	-	否	left	已处置的发现（ABSORBED）	CD-56	koine@6d86f459:progress/projects/kalyx-0.2.md:172	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5407 写成 removed；不补回
+177	-	否	left	已处置的发现（RESOLVED）	CD-57	koine@6d86f459:progress/projects/kalyx-0.2.md:197	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5380 写成 removed；不补回
+178	-	否	left	已处置的发现（RESOLVED）	CD-58	koine@6d86f459:progress/projects/kalyx-0.2.md:173	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5408 写成 removed；不补回
+179	-	否	left	已处置的发现（RESOLVED）	CD-60	koine@6d86f459:progress/projects/kalyx-0.2.md:198	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5382 写成 removed；不补回
+180	-	否	left	已处置的发现（RESOLVED）	CD-61	koine@6d86f459:progress/projects/kalyx-0.2.md:199	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5383 写成 removed；不补回
+181	-	否	left	已处置的发现（RESOLVED）	CD-62	koine@6d86f459:progress/projects/kalyx-0.2.md:200	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5384 写成 removed；不补回
+182	-	否	left	已处置的发现（RESOLVED）	CD-63	koine@6d86f459:progress/projects/kalyx-0.2.md:201	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5385 写成 removed；不补回
+183	-	否	left	已处置的发现（RESOLVED）	CD-64	koine@6d86f459:progress/projects/kalyx-0.2.md:202	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5386 写成 removed；不补回
+184	-	否	left	已处置的发现（RESOLVED）	CD-65	koine@6d86f459:progress/projects/kalyx-0.2.md:203	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5387 写成 removed；不补回
+185	-	否	left	已处置的发现（RESOLVED）	CD-66	koine@6d86f459:progress/projects/kalyx-0.2.md:204	去向 DD-364（OD-D554 第 2 题）	-	台账 seq 5388 写成 removed；不补回
+186	-	否	left	导入提交上 kalyx 的渲染差异 32 行（与 no 1–39 同源）	-	koine@c4cd087d:progress/data/koine-0.3/c01-t00-import-differences.tsv	去向 DD-364（OD-D554 第 2 题）	-	随之不再比较
+187	-	否	left	导入提交上 kalyx 0.2 决定的回答文件读数（filled 8、latest 1、undecidable 7、nonconforming 3、no-file 12）	DD-210	koine@c4cd087d:progress/data/koine-0.3/c01-t00-import-answers.tsv	去向 DD-364（OD-D554 第 2 题）	-	OD-C02–OD-C35 离开导入范围
+188	-	否	left	kalyx 0.2 的任务 40 行、里程碑 13 行同时写成 removed	-	koine@6d86f459:progress/projects/kalyx-0.2.md	不另处置	-	旧阶段的快照 snapshot/kalyx-0.2/ 照导出保留；不在 OD-D554 第 2 题所问之内
