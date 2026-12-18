@@ -16,7 +16,7 @@
 //                                                 signed nor sent (koine/0.3/A03/T01: the writing
 //                                                 tool's preview; outside a worktree: not judged),
 //                                                 and their cell texts checked (ledger/cells.ts;
-//                                                 koine/0.3/A05/T06 D4)
+//                                                 koine/0.3/A05/T06 D4; outside a worktree too)
 //   { op: 'take', actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', actor }                        post what waits, now
 //   { op: 'status', actor }                       what waits, refusals not yet told, the koine
@@ -82,8 +82,8 @@ export interface AgentDeps {
   importStatus?(): unknown;
   /**
    * The files of the koine main commit the agent read (koine-main.ts), for the preview's check of the cell texts
-   * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation names. Undefined (a test's agent that reads no
-   * koine checkout): that check is not made.
+   * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation names; `koineMain` names that commit in
+   * `cell-origin`'s reason. Undefined (a test's agent that reads no koine checkout): that check is not made.
    */
   files?(): ReadonlySet<string>;
 }
@@ -475,8 +475,10 @@ export class Agent {
    * inventory no 1–4). Stops at the first refusal, as `submit` does. A draft the guards pass has its
    * cell texts checked too (ledger/cells.ts; koine/0.3/A05/T06 D4): a problem refuses it, naming the cell
    * and the item (`cell-…`), and the cells the table writes otherwise are shown (`rewrites`). Only the
-   * preview checks them (the task's 写入工具预演时): the writing tool previews every draft it writes from a
-   * worktree; a draft that waited from outside one is judged by the guards alone when it is signed.
+   * preview checks them (the task's 写入工具预演时), here and outside a worktree (previewOutside): the writing
+   * tool previews every draft it writes, in a worktree or not. A draft sent to the socket without the writing
+   * tool's preview, or one that waited from outside a worktree since before the agent checked cell texts, is
+   * judged by the guards alone when it is signed (signDeclared).
    */
   private preview(project: string, actor: Actor, events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
@@ -489,7 +491,7 @@ export class Agent {
         outcomes.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
         return { ok: false, project, outcomes, rejected: [] };
       }
-      const cells = checkCells(ev, { files: this.d.files?.() });
+      const cells = this.cells(ev);
       if (cells.problems.length > 0) {
         outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
         return { ok: false, project, outcomes, rejected: [] };
@@ -500,7 +502,19 @@ export class Agent {
     return { ok: true, project, outcomes, rejected: [] };
   }
 
-  /** Outside any worktree a preview judges nothing: the drafts would wait, unjudged, until sent from their project's worktree (inventory no 82). */
+  /** The check of a draft's cell texts against the files of the koine main the agent read, naming that commit (ledger/cells.ts). */
+  private cells(ev: { type: unknown; project: unknown; payload: unknown }) {
+    const commit = this.d.koineMain?.();
+    return checkCells(ev, { files: this.d.files?.(), ...(commit ? { commit } : {}) });
+  }
+
+  /**
+   * Outside any worktree the guards judge nothing: the drafts would wait, unjudged, until sent from their project's
+   * worktree (inventory no 82). Their cell texts are checked as in a worktree, each as the project it declares
+   * (koine/0.3/A05/T06 D4, batch 2 review 1 R1-1; metadata.md 写入者: a project session between two batches writes
+   * its decisions and findings so): a problem refuses the draft and stops there, and the cells the table writes
+   * otherwise are shown (`rewrites`).
+   */
   private previewOutside(events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0) return fail('bad-request', 'events is a list of drafts');
     const task = new RegExp(this.d.spec.shapes.task);
@@ -509,7 +523,12 @@ export class Agent {
       if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
       if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
-      outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}` });
+      const cells = this.cells({ type: d.type, project: d.project, payload: d.payload });
+      if (cells.problems.length > 0) {
+        outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
+        return { ok: false, outcomes, rejected: [] };
+      }
+      outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}`, ...(cells.rewrites.length > 0 ? { rewrites: cells.rewrites } : {}) });
     }
     return { ok: true, outcomes, rejected: [] };
   }

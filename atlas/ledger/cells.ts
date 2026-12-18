@@ -3,8 +3,8 @@
 // corrections) and a `finding.note`'s `text` (written after 建议归属 in the same cell), a decision's question, options
 // and answer. The rendered page (ledger/import/render.ts: the export's snapshot status.md and the rollback's status
 // page) puts them into table rows, where the extractor reads them as it reads a page of git. The writing tool's
-// preview (the ledger agent's `preview`, and the local one of ledger/write/local.ts, which runs the agent's code)
-// checks them for the three things the task froze, each with the extractor's own reading:
+// preview (the ledger agent's `preview`, in a worktree and outside one, and the local one of ledger/write/local.ts,
+// which runs the agent's code) checks them for the three things the task froze, each with the extractor's own reading:
 //
 // - pipes: a `|` that GFM reads as a column break (parse/md.ts, the reading of every table; `table-row-width` when a
 //   row is wider than its header). Not refused: the table escapes it (`\|`, escapeCell, as KD-239's page writes it;
@@ -15,8 +15,9 @@
 //   git). Refused, naming the cell and the citation.
 // - `origin`'s links: a link the rendered page resolves to a path that is not a file of koine's main (read as the
 //   extractor reads the export's page: extractor/lib/ledger-view.ts pageForm, then extractor/sources/status.ts
-//   resolveLink; `join-dangling-ref` for a record not merged yet). Refused, naming the link and what to write instead:
-//   a record not merged is cited by its pull request, not linked (metadata.md, 发现).
+//   resolveLink; `join-dangling-ref` for a record not merged yet). Refused, naming the link, the main commit read (a
+//   record merged after it is a file once the agent's clone, or the local preview's checkout, fetches) and what to
+//   write instead: a record not merged is cited by its pull request, not linked (metadata.md, 发现).
 //
 // Without the files of main (a test's agent that reads no koine checkout) the last two are not checked.
 
@@ -112,10 +113,11 @@ export function originDangling(origin: string, project: string, stage: string, f
 
 /**
  * The preview's check of an event's cell texts. `files`: the files of koine's main the agent read; without them the
- * citations and `origin`'s links are not checked. The citing page of a cell is the status page the rollback renders
- * it into (progress/projects/…): citationsOf resolves a citation from its directory, the same for every project's stage.
+ * citations and `origin`'s links are not checked. `commit`: that main's commit, named (short) in `cell-origin`'s
+ * reason. The citing page of a cell is the status page the rollback renders it into (progress/projects/…):
+ * citationsOf resolves a citation from its directory, the same for every project's stage.
  */
-export function checkCells(ev: { type: unknown; project: unknown; payload: unknown }, o: { files?: ReadonlySet<string> }): { problems: CellProblem[]; rewrites: CellRewrite[] } {
+export function checkCells(ev: { type: unknown; project: unknown; payload: unknown }, o: { files?: ReadonlySet<string>; commit?: string }): { problems: CellProblem[]; rewrites: CellRewrite[] } {
   const problems: CellProblem[] = [];
   const rewrites: CellRewrite[] = [];
   const p = isObj(ev.payload) ? ev.payload : {};
@@ -130,7 +132,7 @@ export function checkCells(ev: { type: unknown; project: unknown; payload: unkno
     for (const d of originDangling(c.text, at.project, at.stage, o.files)) {
       problems.push({
         code: 'cell-origin', field: c.field, cell: c.cell,
-        message: `a link the rendered page resolves to ${d.path}, which is not a file of koine's main: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)`,
+        message: `a link the rendered page resolves to ${d.path}, which is not a file of koine's main${o.commit ? ` at ${o.commit.slice(0, 8)}` : ''}: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)`,
       });
     }
   }

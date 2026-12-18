@@ -774,11 +774,12 @@ describe('the project is the one of the process\'s working directory (koine/0.3/
  */
 const MAIN_FILES: ReadonlySet<string> = new Set(['progress/projects/koine-0.3.md', 'atlas/ledger/rollback/rollback.ts', 'progress/history/koine/2026-12-06-a03-t01-start.md']);
 
-/** The agent and the local preview with main's files; DD's lease for the findings. */
+/** The agent and the local preview with main's files and its commit (HEX, named in `cell-origin`'s reason); DD's lease for the findings. */
 async function withFiles(s: Setup): Promise<void> {
   s.deps.files = () => MAIN_FILES;
+  s.deps.koineMain = () => HEX;
   s.agent = new Agent(s.deps);
-  s.local = { ...s.local, pages: { ...s.local.pages, files: MAIN_FILES } };
+  s.local = { ...s.local, pages: { ...s.local.pages, files: MAIN_FILES, commit: HEX } };
   await seed(s);
   expect((await tool(s, withKoine(s, ['id.lease', 'DD', '--from', '1', '--to', '10', '--write']))).code).toBe(0);
 }
@@ -786,6 +787,9 @@ async function withFiles(s: Setup): Promise<void> {
 /** A finding.open (DD-1, or `o.id`) with `text` and the other cells as given; no assignee (the local preview's plan has no stage). */
 const findingOpen = (text: string, o: { id?: string; origin?: string; suggestion?: string } = {}) => ['finding.open', o.id ?? 'DD-1', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中',
   '--origin', o.origin ?? 'koine/0.3/A03/T01 批 3', '--text', text, '--suggestion', o.suggestion ?? '改归 koine/0.3/A03/T01', '--assignees='];
+
+/** An `origin` linking a record not merged yet (DD-404–DD-406's first registrations, seq 6608–6610). */
+const OUTSIDE_UNMERGED = '`koine/0.3/C01/T00` [关闭](/progress/history/koine/2026-12-18-c01-t00-close.md#发现)';
 
 describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-407)', () => {
   // DD-405's first registration (seq 6609): two code spans with pipes, as the overview's rows are written.
@@ -853,6 +857,44 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
     const two = await tool(s, withKoine(s, findingOpen(bad, { id: 'DD-2', suggestion: '另见 progress/projects/koine-0.3.md:3' })));
     expect(two.text).toMatch(/refused: cell-citation: payload\.text \(T14 发现\), cell-citation: .*; payload\.suggestion \(T14 建议归属\), cell-citation: the line citation progress\/projects\/koine-0\.3\.md:3 /);
   });
+
+  // Outside a worktree (a project session between two batches, metadata.md 写入者): the preview checks the cell texts
+  // too, as the project the draft declares (batch 2 review 1 R1-1). Each item soft, so a run before the fix shows all three.
+  const outsideCase = async (s: Setup, o: { unreachable?: boolean }) => {
+    const at = { cwd: path.join(s.root, 'repos/koine'), ...o };
+    // a decision asked from the main checkout: its question cites a line unpinned
+    const c = await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x']), at);
+    expect(c.text).toContain('is in no worktree');
+    if (o.unreachable) expect(c.text).toContain('local preview on origin/ledger');
+    expect.soft([c.code, c.text]).toEqual([1, expect.stringContaining('refused: cell-citation: payload.question (T12 待决定事项), cell-citation: the line citation atlas/ledger/rollback/rollback.ts:300 names atlas/ledger/rollback/rollback.ts without a commit')]);
+    // a finding whose origin links a record not merged yet
+    const g = await tool(s, withKoine(s, [...findingOpen('t', { origin: OUTSIDE_UNMERGED }), '--project', 'koine']), at);
+    expect.soft([g.code, g.text]).toEqual([1, expect.stringContaining('refused: cell-origin: payload.origin (T14 来源), cell-origin: a link the rendered page resolves to progress/history/koine/2026-12-18-c01-t00-close.md, which is not a file of koine\'s main at aaaaaaaa: ')]);
+    // a pipe: it waits, the cell shown as the table writes it
+    const p = await tool(s, withKoine(s, [...findingOpen(piped), '--project', 'koine', '--json']), at);
+    expect.soft([p.code, (JSON.parse(p.out.join('\n')) as Answer).outcomes]).toEqual([0, [{ index: 0, status: 'outside', reason: expect.stringContaining('waits unjudged'), rewrites: [{ field: 'payload.text', cell: 'T14 发现', as: escaped }] }]]);
+    expect.soft((await tool(s, withKoine(s, [...findingOpen(piped), '--project', 'koine']), at)).text).toContain(`  0: waits unjudged and unsigned until the writing tool runs in a worktree of koine\n     payload.text (T14 发现): a | the table reads as a column break is written \\|: ${escaped}`);
+  };
+
+  it('outside a worktree, the ledger agent\'s preview: a citation and an origin refused, a pipe shown escaped; what it refuses is not queued (batch 2 review 1 R1-1)', async () => {
+    const s = setup();
+    await withFiles(s);
+    await outsideCase(s, {});
+    // written from outside: the drafts the preview refuses are not queued; the one it passes waits
+    const outside = { cwd: path.join(s.root, 'repos/koine') };
+    for (const argv of [['decision.open', 'OD-D2', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'], [...findingOpen('t', { origin: OUTSIDE_UNMERGED }), '--project', 'koine']]) {
+      expect.soft((await tool(s, withKoine(s, [...argv, '--write']), outside)).code).toBe(1);
+    }
+    expect.soft(s.deps.store.project('koine').queue).toEqual([]);
+    expect((await tool(s, withKoine(s, [...findingOpen(piped), '--project', 'koine', '--write']), outside)).text).toContain('queued');
+    expect(s.deps.store.project('koine').queue.filter(e => !e.signed)).toHaveLength(1);
+  });
+
+  it('outside a worktree, the local preview while the agent does not answer: the same (batch 2 review 1 R1-1)', async () => {
+    const s = setup();
+    await withFiles(s);
+    await outsideCase(s, { unreachable: true });
+  });
 });
 
 describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发现, 格中文字)', () => {
@@ -861,7 +903,7 @@ describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发
     await withFiles(s);
     // DD-404–DD-406's first registrations (seq 6608–6610): the close record of koine#1369, linked before its merge
     const unmerged = '`koine/0.3/C01/T00` [关闭](/progress/history/koine/2026-12-18-c01-t00-close.md#发现)（批 3 写作者）';
-    const why = 'refused: cell-origin: payload.origin (T14 来源), cell-origin: a link the rendered page resolves to progress/history/koine/2026-12-18-c01-t00-close.md, which is not a file of koine\'s main: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)';
+    const why = 'refused: cell-origin: payload.origin (T14 来源), cell-origin: a link the rendered page resolves to progress/history/koine/2026-12-18-c01-t00-close.md, which is not a file of koine\'s main at aaaaaaaa: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)';
     const n = s.server.events.length;
     for (const o of [{}, { unreachable: true }]) {
       const p = await tool(s, withKoine(s, findingOpen('t', { origin: unmerged })), o);

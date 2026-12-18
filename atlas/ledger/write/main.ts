@@ -268,19 +268,20 @@ export function batchWarnings(local: Local, drafts: readonly Record<string, unkn
   return out;
 }
 
+/** The cells the table writes otherwise than the draft's text, under its line (its pipes escaped; ledger/cells.ts, koine/0.3/A05/T06 D4). */
+const rewriteLines = (o: Outcome): string[] => (o.rewrites ?? []).map(r => `     ${r.field} (${r.cell}): a | the table reads as a column break is written \\|: ${r.as}`);
+
 function outcomeLine(o: Outcome): string {
   const what = o.event ? `${String(o.event.type)} ${String(o.event.subject)}` : o.id ?? '';
   switch (o.status) {
     case 'preview':
-      // the cells the table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts, koine/0.3/A05/T06 D4)
-      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`,
-        ...(o.rewrites ?? []).map(r => `     ${r.field} (${r.cell}): a | the table reads as a column break is written \\|: ${r.as}`)].join('\n');
+      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`, ...rewriteLines(o)].join('\n');
     case 'stored':
       return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
     case 'queued':
       return `  ${o.index}: queued (${o.id ?? 'unsigned'}): homelab is not reachable; the agent posts it when it is`;
     case 'outside':
-      return `  ${o.index}: ${o.reason}`;
+      return [`  ${o.index}: ${o.reason}`, ...rewriteLines(o)].join('\n');
     case 'skipped':
       return `  ${o.index}: not sent (an event before it was refused)`;
     default:
