@@ -80,7 +80,6 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D595 | DD-368（中）由谁承接？台账导出在影子项目换阶段时，把新阶段的行写进了旧阶段目录：ledger 分支 snapshot/kalyx-0.2/ 的 decisions.tsv、findings.tsv 只剩 kalyx 0.3 的 OD-C36 起与 CD-67；导出只写当前阶段目录的这两张表，不再写的文件保留最后的内容。kalyx 未切换，目前没有读者；切换之后只有读旧阶段的提交才读它 | `koine/0.3/C01/T01`、`koine/0.3/C01/T01#D3` | 承接“—”，留到 0.4 的导出任务 (Recommended)；另建任务行修，kalyx 切换等它；另建任务行修，不挡切换 |
 | OD-D596 | DD-410（中）由谁承接？导入给 kalyx 的 CD 号下限为 95，出处是 koine 数据文件 a05-t04-design.tsv 中复现用的假想号 CD-90–CD-95（导入器取 progress/、plans/、docs/ 下提及的最大号）；kalyx 页上最大为 CD-68。切换之后 kalyx 的租约从 96 起取，CD-69–CD-95 跳过，只跳不撞；别的项目的文件再提及更大的假想号还会再抬高下限 | `koine/0.3/C01/T01`、`koine/0.3/C01/T01#D3` | 接受跳号，承接“—”，0.4 再定下限的读法 (Recommended)；另建任务行改下限的读法，kalyx 切换等它；另建任务行改下限的读法，不挡切换 |
 
 ### 已决定
@@ -388,6 +387,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D592 | 2026-12-18 | 算满足，PASS 不变 (Recommended) | [2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
 | OD-D593 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
 | OD-D594 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D595 | 2026-12-18 | 承接“—”，留到 0.4 (Recommended) | — |
 
 ## 发现登记
 
