@@ -7,7 +7,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T01、T02、T03 COMPLETE |
-| kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00 COMPLETE；T03 IN PROGRESS |
+| kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00、T03 COMPLETE |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
 | kalyx/0.3/F04 | PLANNED | NOT RUN | 值编码；3 个任务 |
@@ -35,7 +35,7 @@
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 批 2 不勾判据（kalyx#123 并入 kalyx@5ceaaeee，搬运 `numerical`/`interval`/`summer` 与 23 测，D5=0，[批 2 记录](../../progress/history/kalyx/2026-12-18-f01-t03-batch2.md)）；下一批 3（D1–D6）；预算 M，≤4 PR，用 2 |
+| kalyx/0.3/F01/T03 | COMPLETE | PASS | D1–D6 全部勾选（1,965 生产行 + 37 冻结测 + 8 RB + 500 随机，3 偏差清 0，LIBM 改名 13 处，D5=0，OD-C55 `4+0+2`，PT 可提取）；kalyx#121/#123/#125 并入 kalyx@4337a28c；预算 M，≤4 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
 | kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
@@ -119,6 +119,7 @@
 | OD-C52 | 2026-12-17 | `kalyx/0.3/F00/T03` 批 1 第 3 组 3 题（DP08–DP10，点号访问、0.4 矩阵留位与新解析入口），全部选定推荐项 A：A1（DP08）0.3 明确不收 `r.field`（走 `col-field`，`lexer` 点号路径零改动），并将 L1/L2/L3 与数字吞点及 0.7 `P2`（`.5`/`1.`/`1e-3`）无冲突词法论证写入 ADR 留路；A2（DP09）0.3 不提出矩阵/向量线性写法，为 0.4 `G0a–G0c` 保持 3 条无冲突留位路径全开（`matrix`/`vector` 构造头、专用起始符号、行分号方括号 `[1, 2; 3, 4]`）且列表 P0 显示 `list(...)` 彻底隔离，批 1 向 `Kosmo 0.2` 发出征询（送审不等答复）；A3（DP10）保留既有 7 入口签名不变加按约定 5 新增 5 个强类型入口（`parse_literal`/`parse_user_function`/`parse_program`/`parse_call`/`parse_with_calls`），`true`/`false` 仅在条件/字面量/程序位为 `Truth`（`input` 仍为符号、`unknown` 无字面量），容器/块平摊深度与节点计费，14,579/14,579 语料原型零漂移。回答文件 `artifacts/kalyx/0.3-f00-t03/owner-answers-kalyx-20261217T2304Z.json`（SHA-256 `ab0fad5d26d4d3dcd69d967b490a8ca589ea4d77984828e577ce92b251ce994c`） | [ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md#决策) |
 | OD-C53 | 2026-12-17 | 批准 `ADR-0103` 与 `kalyx/0.3/F00/T03` 批 1 PR（`koine#1358` 在级 0 独立评审与托管 CI 全量 8/8 通过后的最终批准，A1 选定推荐项 A）：`ADR-0103` 照 PR 所写生效，将 `status` 改为 `accepted`、补记本决定并重过 CI 后经合并队列合入，随即并行推进 `F00/T03` 批 2（D4 `kalyx` 文档）、`F01/T03` 批 1 记录（`OD-C54`）与批 2 搬运及 `F00/T01` 批 1 切片登记；同次 A2（不登号）核实 `Kosmo 0.2` 仍为旧项目 Antigravity 会话 `d1ccda96` 且跨项目 `agentapi` 报 `PermissionDenied`（不绕过），按 D3“送审不等答复”照常合入，征询稿 `kosmo-consultation.md`（`882fbe82`）仍留由负责人转交。回答文件 `artifacts/kalyx/0.3-f00-t03/owner-answers-kalyx-20261218T0630Z.json`（SHA-256 `69261549a8c9c239a3e6f95ce694a96a49e7d8979161c2e85f7c61eb9490799d`） | [ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md#执行与证据) |
 | OD-C54 | 2026-12-17 | `kalyx/0.3/F01/T03` 批 1（级 2）双强审查后的 2 项正式决定（A1、A2 均选定推荐项）与 1 项不登号运维授权（A3）：A1 本批（级 2 批 1）移除占位变体 `Cap::IterationBound`，仅保留 `Cap::ElementarySeries`（变体数 = 1，固定文本照冻结树）并同步更新 `PORTING.md` 与 `docs/components/errors/contract.md`；A2 修订 D3 中 `src/error.rs` 6 处 `expect(dead_code)` 的批 3 处置口径——删去已有生产调用者的 3 处（`Run`、`settle`、`Cap`），将 `Halt` 处的枚举级属性收窄为字段 `1` 级属性（按级 2 审查），`Cap::message` 与 `evaluation_stop` 保留至 0.6 首个生产调用者，并在批记录记明修订后的 3+1+2 口径；同次不登号的 A3 授权立即开工第 3 活动位 `kalyx/0.3/F00/T01`。回答文件 `artifacts/kalyx/0.3-f01-t03/owner-answers-kalyx-20261218T0505Z.json`（SHA-256 `f097d5c9ba24c98bbc66b803dd879e82e88a94cffe806f3905bf3a0f32040cbc`） | [批 1 记录](../../progress/history/kalyx/2026-12-17-f01-t03-batch1.md) |
+| OD-C55 | 2026-12-18 | `kalyx/0.3/F01/T03` 批 3（`kalyx#125`）跨厂商双强审查通过后 1 项正式决定（A1，选定推荐项）与 1 项不登号运维授权（A2）：A1 修订 OD-C54 A2，采纳 `src/error.rs` 的 `4+0+2` 纯删除口径（删去 `Cap`、`Halt`、`Run`、`settle` 四处 `expect(dead_code)`，保留 `Cap::message` 与 `evaluation_stop` 两处，因 OD-C54 A1 使 `Cap` 成为单变体 ZST 后 `rustc 1.99.0` 在 `-D warnings` 下对 `Halt::Stop.1` 上的 `expect(dead_code)` 报 `unfulfilled_lint_expectations`），立即 `--no-ff` 并入 `kalyx#125`、本机试提取 `series-summation` 并关闭 `F01/T03`；同次不登号的 A2 授权并行开工新空出的活动位 `kalyx/0.3/F01/T01` 与 `kalyx/0.3/F00/T04`。回答文件 `artifacts/kalyx/0.3-f01-t03/owner-answers-kalyx-20261218T0918Z.json`（SHA-256 `807cf98d7fe44882f91b3bce35092af1d2d88a2d1d2335e0da36dc59fe5aea16`） | [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
 
 ## 发现登记
 
