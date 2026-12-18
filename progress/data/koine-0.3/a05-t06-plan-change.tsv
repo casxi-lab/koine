@@ -16,7 +16,7 @@ plans/koine-0.3.md:254	变更	-	前提表第十行：`koine/0.3/C01/T02` 的切�
 plans/koine-0.3.md:255	变更	-	前提表第十一行：`koine/0.3/C01/T04` 的切换 PR，同第十行	OD-D590;OD-D591;OD-D593
 plans/koine-0.3.md:361	计数与摘要	A05 导言止于 `koine/0.3/A05/T05` 一句	加一句：`koine/0.3/A05/T06` 由本计划变更在本节新建（承接 DD-404–DD-408，OD-D590、OD-D591、OD-D593）	规则推出
 plans/koine-0.3.md:363	计数与摘要	A05 退出条件：6 个任务；不关闭代码至 `koine/0.3/A05/T05`；承接止于 DD-364	7 个任务；至 `koine/0.3/A05/T06`；加 DD-404–DD-408（`koine/0.3/A05/T06`）	规则推出
-plans/koine-0.3.md:373	变更	-	新增 `koine/0.3/A05/T06`：(a) 内部写入读回失败时丢事件 (b) 回退的 `overviewRow` (c) 回退渲染“已决定”的“记入” (d) 写入工具预演不核对格中文字、导出不转义竖线 (e) 渲染页的里程碑表与任务表停在切换时导入的值、抽取器不核对已切换阶段的里程碑行；D1–D6（D3 为 (b)(c)(e)，D4 为 (d)，D6 为影响与 AT、“为 0”限登记表之外的 error 与 warning 级）；M，≤3 个 `atlas/` 的 PR；验收依赖“—”；承接 DD-404–DD-408	OD-D590;OD-D591;OD-D593;设计定
+plans/koine-0.3.md:373	变更	-	新增 `koine/0.3/A05/T06`：(a) 内部写入读回失败时丢事件 (b) 回退的 `overviewRow` (c) 回退渲染“已决定”的“记入” (d) 写入工具预演不核对格中文字、导出不转义竖线 (e) 渲染页的里程碑表与任务表停在切换时导入的值、抽取器不核对已切换阶段的里程碑行；D1–D6（D3 为 (b)(c)(e)、快照页里程碑行的核对以渲染标记生效，D4 为 (d)，D6 为影响与 AT、“为 0”限登记表之外的 error 与 warning 级、导出页取用例中的导出）；M，≤3 个 `atlas/` 的 PR；验收依赖“—”；承接 DD-404–DD-408	OD-D590;OD-D591;OD-D593;设计定
 plans/koine-0.3.md:438	排序	-	排序第 23 条：`koine/0.3/A05/T06` 在 `koine/0.3/A05/T04` 之后、`koine/0.3/C01/T01` 之前；N=6 时 `koine/0.3/A03/T00` 落出前 N 个，不记 BLOCKED	OD-D590;OD-D591;OD-D593;设计定
 plans/koine-0.3.md:478	排序	-	队列第 35 位	OD-D590;设计定
 plans/koine-0.3.md:479	排序	第 35–43 位：C01/T01、C01/T02、A04/T04、A04/T05、C01/T03、C01/T04、A03/T00、A02/T01、A04/T00	顺延为第 36–44 位（本行起 9 行）	规则推出
@@ -30,7 +30,7 @@ plans/koine-target-scope.md:188	计数与摘要	止于“共 11 个里程碑、4
 plans/koine-target-scope.md:200	落点	A05 一行止于 `koine/0.3/A05/T05`（存储改为 PostgreSQL）不关闭代码	加 `koine/0.3/A05/T06`（内部写入、格中文字、渲染页与回退工具的修复，DD-404–DD-408）；不关闭代码	设计定
 plans/koine-target-scope.md:208	预算	43 个任务，A 主线 23 个，`atlas/` 的 PR 60 个	44 个任务，A 主线 24 个，`atlas/` 的 PR 63 个（加新任务的 3 个）	规则推出
 progress/data/koine-0.3/README.md:54	索引	-	加附表一行	规则推出
-progress/projects/koine-0.3.md:1	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：指向页（事实的家）；新任务的状态、“下一步”与活动位由台账与改好的计划算出（快照 `tasks.tsv`）；渲染页（快照的 `status.md`）的里程碑行与任务行现停在切换时导入的值，合并之后 A05 一行仍为 6 个任务、COMPLETE，新任务没有行，由本任务 (e) 修（DD-408）	规则推出;OD-D593
+progress/projects/koine-0.3.md:1	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：指向页（事实的家）；新任务的状态、“下一步”与活动位由台账与改好的计划算出（快照 `tasks.tsv`）；渲染页（快照的 `status.md`）的里程碑行，以及任务行的说明一格与行集，现停在切换时导入的值（工作状态与验证结果取自台账），合并之后 A05 一行仍为 6 个任务、COMPLETE，新任务没有行，由本任务 (e) 修（DD-408）	规则推出;OD-D593
 progress/README.md:14	计数与摘要	koine 一行工作状态“见台账”	不改：该行不写任务数	规则推出
 docs/governance/metadata.md:434	适用范围	实施任务止于 `koine/0.3/A05/T05`	不改：随 `koine/0.3/A05/T06` 的 PR 加（其 D5，同 `koine/0.3/A05/T04` 的 D5）	设计定
 docs/governance/tracking.md:71	适用范围	读本表的任务止于 `koine/0.3/A05/T05`	不改：随 `koine/0.3/A05/T06` 的 PR 加（同上）	设计定
