@@ -35,7 +35,7 @@
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 批 1 不勾判据（kalyx#121 并入 kalyx@06add1a7，仅保留 `Cap::ElementarySeries` 1 变体，OD-C54 修订 D3 为 3+1+2，D5=0，[批 1 记录](../../progress/history/kalyx/2026-12-17-f01-t03-batch1.md)）；下一批 2；预算 M，≤4 PR，用 1 |
+| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 批 2 不勾判据（kalyx#123 并入 kalyx@5ceaaeee，搬运 `numerical`/`interval`/`summer` 与 23 测，D5=0，[批 2 记录](../../progress/history/kalyx/2026-12-18-f01-t03-batch2.md)）；下一批 3（D1–D6）；预算 M，≤4 PR，用 2 |
 | kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
