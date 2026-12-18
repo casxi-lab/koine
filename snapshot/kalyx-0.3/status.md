@@ -33,7 +33,7 @@
 | kalyx/0.3/F00/T04 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-18-f00-t04-start.md)）：冻结 10 项决定点（[f00-t04-decision-points.tsv](../../progress/data/kalyx-0.3/f00-t04-decision-points.tsv)），批 1 起草数值与随机 ADR 并发 krepi 会签草案与 kosmo 非判据征询；预算 M，≤3 PR，用 0 |
 | kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
-| kalyx/0.3/F01/T01 | IN PROGRESS | NOT RUN | D1–D4 全部勾选（4 文件 614 行 + `normalize.rs` + 65 测，复认决定 34，4 偏差清 0，X6 契约首版，两目标本机 PT 0 改写可提取）；kalyx#126 并入 kalyx@180668d7；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t01-close.md) |
+| kalyx/0.3/F01/T01 | COMPLETE | PASS | D1–D4 全部勾选（4 文件 614 行 + `normalize.rs` + 65 测，复认决定 34，4 偏差清 0，X6 契约首版，两目标本机 PT 0 改写可提取）；kalyx#126 并入 kalyx@180668d7；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t01-close.md) |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T03 | COMPLETE | PASS | D1–D6 全部勾选（1,965 生产行 + 37 冻结测 + 8 RB + 500 随机，3 偏差清 0，LIBM 改名 13 处，D5=0，OD-C55 `4+0+2`，PT 可提取）；kalyx#121/#123/#125 并入 kalyx@4337a28c；预算 M，≤4 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
 | kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
