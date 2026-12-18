@@ -18,7 +18,7 @@
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
-| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 IN PROGRESS |
+| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 COMPLETE |
 | kalyx/0.3/V01 | PLANNED | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务 |
 | kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
@@ -67,7 +67,7 @@
 | kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V00/T00 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-17-v00-t00-start.md)），同步基线 `krepi@1d8ba6f3`，预算 L ≤6 PR，用 0 |
+| kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../history/kalyx/2026-12-17-v00-t00-close.md) |
 | kalyx/0.3/V00/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
@@ -107,11 +107,11 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/V00/T00`（活动，已开工）：批 1，不勾判据；剩余预算 L，≤6 PR，用 0。
-2. `kalyx/0.3/F01/T03`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤4 PR，用 0。
-3. `kalyx/0.3/F00/T03`（活动，已开工）：批 2，D4；剩余预算 M，≤2 PR，用 1。
-4. `kalyx/0.3/F00/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
-5. `kalyx/0.3/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.3/F01/T03`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤4 PR，用 0。
+2. `kalyx/0.3/F00/T03`（活动，已开工）：批 2，D4；剩余预算 M，≤2 PR，用 1。
+3. `kalyx/0.3/F00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+4. `kalyx/0.3/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kalyx/0.3/F00/T04`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -148,6 +148,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
+| CD-68 | 2026-12-17 | OPEN | `kalyx/0.3/V00/T00` 批 4 复核 | （中）`formal::run::check_package`（`kalyx@fadfddb8:xtask/src/formal/run.rs:971–1013`、`:1469–1515`）读取快照提交的 `guard/crates.txt` 并要求与 `Cargo.lock` 注册表包集合双向精确相等，但 `paths.rs::gate_inputs`（`kalyx@fadfddb8:xtask/src/formal/paths.rs:29–40`）未包含 `guard/crates.txt`，且 `xtask/src/guard.rs`（`kalyx@fadfddb8:xtask/src/guard.rs:24–28`）仅强制 `Cargo.lock` 为 `guard/crates.txt` 的子集；仅向 `guard/crates.txt` 新增未用包名的 PR 会通过必需检查并被 `formal impact` 判为 unaffected，导致后续无关门运行或周检被闭失败归因到错误改动（`kalyx/0.3/V00/T00` 批 4 跨厂商复核 m3）。 | 交 `kalyx/0.3/V00/T01` 评估处理：将 `guard/crates.txt` 纳入 `gate_inputs`（偏离冻结 R06 须记级 2 说明）或在 `xtask/src/guard.rs` 同步收紧为双向精确相等使必需检查先拦截，见 [关闭记录](../history/kalyx/2026-12-17-v00-t00-close.md)。 | `kalyx/0.3/V00/T01` |
 
 ### 已处置
 
