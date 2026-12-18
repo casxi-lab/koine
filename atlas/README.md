@@ -2614,9 +2614,14 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   are all stored and read back, or skipped (`Agent.runInternal`, Guards and the ledger agent; DD-404):
   the agent's `busy` (homelab unreachable, an event stored and not read back, or one left waiting in
   its queue) leaves the commit unreconciled, with no alarm, and it is computed again at a later
-  round; an event of the reconciler's that waited in the queue and was refused when posted later is
-  the alarm `main` at the next round (the server's or the guard's code, the reason saying it waited in
-  the queue), and the commit is computed again at the round after, which clears it.
+  round. An event of the reconciler's that waited in the queue and was refused when posted later is
+  told to the reconciler's next write that has drafts, whichever it is: a commit of main or a pull
+  request closed without a merge (`github.ts`, below), so the alarm is `main` or `github`
+  accordingly, on that commit or pull request (the server's or the guard's code; the reason names
+  the refused event's id and says it waited in the queue, and that id, not the commit or pull
+  request the alarm is on, says what was refused). That write is not made: its commit or pull
+  request is computed again at the next round, which clears the alarm; the commit or pull request
+  whose event was refused, left undone by its `busy`, is computed again too.
 - Where a decision is recorded (DD-222; OD-D287, written here as a design decision): the first
   record or ADR on main's first-parent history that lists the decision (a record's `resolves`, an
   ADR's `concludes`) keeps it, and later listings change nothing; a record and an ADR count only the
@@ -2872,7 +2877,13 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   and not read back, or one left waiting in its queue) leaves the commit for a later round, and an
   event of the mirror's that waited in the queue and was refused when posted later is the mirror's
   alarm at its next round (its code; the reason saying it waited in the queue), then the commit
-  computed again.
+  computed again. A project whose row first appears on a commit the mirror follows is imported
+  whole there; cut short there (the agent's `busy`, or the agent stopped) before the mirror's state
+  records it, it is written whole at a later round on the ledger as it is (`importDrafts`; the agent
+  skips the events it holds) when the ledger holds facts of that project from that commit only (their
+  `ig-` ids name it), as the import at the start is finished when cut short (below; until
+  koine/0.3/A05/T06 batch 1, review 1 R1-1, that was the only import finished so), and facts of it
+  imported at another commit stop the mirror with `state-lost`.
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
   computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
   (another spec) it replays. A section intro the page adds, changes or drops is written, written
@@ -3220,8 +3231,10 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   `progress/history/<project>/`, from the repository root, read from the worktree of `--out`, else of
   `--repo`, not from `--rev`: it is not merged yet), when its `resolves` lists the decision; a decision
   the ledger answered that neither records stops step 1 (exit 3, nothing written), so that no row of
-  已决定 is written without its link (T13; DD-406): list it in the resolves of the rollback pull
-  request's record, for koine its plan change, and give that record; each task's work state from
+  已决定 is written without its link (T13; DD-406): list it in the resolves of a record the rollback
+  pull request adds under the project's directory and give that record (for koine its plan change;
+  another project, for which no rule names a record of the rollback, adds one of its own there, a
+  decision record, `kind: decision`, for one); each task's work state from
   `activeSlots` on the same plan and facts, as T56 gives it: an idle reserved row PLANNED, a started
   task out of the slots BLOCKED, DD-356), 下一步 from `nextSteps` on the plan
   at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
