@@ -80,7 +80,6 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D589 | 批准 koine#1366（koine/0.3/C01/T00 计划变更：D4 试点不设天数下限，OD-D588）合并吗？合并的批准即本计划变更的批准。后果：以试点期为窗的止损第 3、4 条与开工记录 :71、:76 也随试点缩短为 cutover 到批 3 读数。 | `koine/0.3/C01/T00`、`koine/0.3/C01/T00#D4` | 批准，CI 过后进队 (Recommended)；先给我看改动；暂不合并 |
 
 ### 已决定
 
@@ -381,6 +380,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D586 | 2026-12-17 | `koine/0.3/C01/T00` 批 2 记录勾 D2 之前，D2 怎样读（12-12 日报差异 13；期满时 25 份记录中受理试写的只有 6 份），选推荐项“照记录的读法勾 D2”（另两项为“现在补试写”“本批不勾 D2”）；DD-343、DD-344、DD-355 照此处置；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261218T0037Z.json`，SHA-256 `84142c4ec45bcf69179df68d6563736897df794c5d25266dcf8df30c7afd085c`，`answered_before` 2026-12-18T00:37:51Z | [维护记录](../../progress/history/maintenance/2026-12-17-c01-t00-b2-registrations.md#负责人的决定) |
 | OD-D587 | 2026-12-17 | `koine/0.3/C01/T00` 批 2 记录写 DD-361 的处置之前（本批了结，或维持 OPEN 移到批 3），项目会话以问题工具问一题：重钉 4586d5b5 的维护窗口中（2026-12-17T22:46Z，代理重装之前）取出的台账代理日志有 4 条 `server-409` 被拒、没有重发（krepi、kyto 的导入 genesis，DD-361 本条的 koine 导入 genesis，镜像重放 kosmo 记录的一条 `claim.confirm`），选推荐项“维持 OPEN 到批 3”（另两项为“切换前先查明”“改归 atlas 维护 PR”）：DD-361 维持 OPEN、承接 `koine/0.3/C01/T00` 批 3，范围补上另三条；切换之后 D4 的试点在台账模式下看代理的写入，被拒的逐条登 DD；告知 kosmo 项目会话那条没有补写的 `claim.confirm`；改了 DD-361 的范围并把它交给批 3，照“登不登号”登号；读数为项目组工件目录 `doc-governance-2026-11-17/koine-03/c01-t00/b2/w2/fix1/dd361/refusals.out`，SHA-256 `79edc5642d15dd2273f140ec7e827e659b92be226294812fb0ed6d9dcb32de4a`；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261218T0236Z.json`，SHA-256 `157bc424cbc496bca32db559add60fc3cf085801f1ca4fb2820f2585fac3b7b5`，`answered_before` 2026-12-18T02:37:17Z | [维护记录](../../progress/history/maintenance/2026-12-17-c01-t00-b2-registrations.md#负责人的决定) |
 | OD-D588 | 2026-12-18 | 不用试点这么久了，直接做关闭批吧 | — |
+| OD-D589 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | — |
 
 ## 发现登记
 
