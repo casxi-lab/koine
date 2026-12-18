@@ -389,10 +389,10 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D595 | 2026-12-18 | 承接“—”，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
 | OD-D596 | 2026-12-18 | 接受跳号，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
 | OD-D597 | 2026-12-18 | 切换前改页 (Recommended) | — |
-| OD-D598 | 2026-12-18 | 新建 A05 任务一并承接 (Recommended) | — |
-| OD-D599 | 2026-12-18 | 批准，第 43 位 (Recommended) | — |
-| OD-D600 | 2026-12-18 | 任务提案，你来定 (Recommended) | — |
-| OD-D601 | 2026-12-18 | 并入 A05/T07 作 (c) (Recommended) | — |
+| OD-D598 | 2026-12-18 | 新建 A05 任务一并承接 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D599 | 2026-12-18 | 批准，第 43 位 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D600 | 2026-12-18 | 任务提案，你来定 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D601 | 2026-12-18 | 并入 A05/T07 作 (c) (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
 
 ## 发现登记
 
