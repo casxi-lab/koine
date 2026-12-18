@@ -682,9 +682,10 @@ export class Agent {
    * ends the run with `busy` and nothing after it is prepared, so the writer stays at its commit and
    * computes it again at a later round, skipping what is stored by then. A queued event the server or
    * the guards refuse when it is posted later is told to its writer (`source`, the caller, not the
-   * event's own source) as a `refused` outcome at its next call, before anything is computed: the
-   * writer's alarm, then the same commit computed again at its next round. The sessions' queue is as
-   * before.
+   * event's own source) as a `refused` outcome at its next call that has drafts to write, in place of
+   * writing them (a call whose `compute` only reads the events, answering no drafts, gets its empty
+   * outcome and leaves it told at the next): the writer's alarm, then the same commit computed again at
+   * its next round. The sessions' queue is as before.
    */
   runInternal(
     source: InternalWriter, actor: Actor,
@@ -692,13 +693,17 @@ export class Agent {
   ): Promise<'busy' | 'held' | Outcome[]> {
     const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
-      const told = this.tellWriter(source);
-      if (told.length > 0) {
-        return told.map((r, index) => ({ index, id: r.id, status: 'refused' as const, code: r.code, reason: `${r.id} waited in the queue and was refused when posted: ${r.reason}` }));
-      }
       const kept = this.stored();
       const drafts = compute(this.d.store.mirror(), { spec: this.d.spec, state: kept.p, index: () => kept.ix.index() });
       if (drafts === undefined) return 'held';
+      // The writer's queued events refused when posted (DD-404), told to a call that has drafts to write, in place of
+      // writing them; a call that only reads the events (no drafts) leaves them for the next write.
+      if (drafts.length > 0) {
+        const told = this.tellWriter(source);
+        if (told.length > 0) {
+          return told.map((r, index) => ({ index, id: r.id, status: 'refused' as const, code: r.code, reason: `${r.id} waited in the queue and was refused when posted: ${r.reason}` }));
+        }
+      }
       const stored = this.storedById();
       const out: Outcome[] = [];
       for (let i = 0; i < drafts.length; i++) {
