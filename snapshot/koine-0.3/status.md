@@ -381,11 +381,11 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D587 | 2026-12-17 | `koine/0.3/C01/T00` 批 2 记录写 DD-361 的处置之前（本批了结，或维持 OPEN 移到批 3），项目会话以问题工具问一题：重钉 4586d5b5 的维护窗口中（2026-12-17T22:46Z，代理重装之前）取出的台账代理日志有 4 条 `server-409` 被拒、没有重发（krepi、kyto 的导入 genesis，DD-361 本条的 koine 导入 genesis，镜像重放 kosmo 记录的一条 `claim.confirm`），选推荐项“维持 OPEN 到批 3”（另两项为“切换前先查明”“改归 atlas 维护 PR”）：DD-361 维持 OPEN、承接 `koine/0.3/C01/T00` 批 3，范围补上另三条；切换之后 D4 的试点在台账模式下看代理的写入，被拒的逐条登 DD；告知 kosmo 项目会话那条没有补写的 `claim.confirm`；改了 DD-361 的范围并把它交给批 3，照“登不登号”登号；读数为项目组工件目录 `doc-governance-2026-11-17/koine-03/c01-t00/b2/w2/fix1/dd361/refusals.out`，SHA-256 `79edc5642d15dd2273f140ec7e827e659b92be226294812fb0ed6d9dcb32de4a`；回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261218T0236Z.json`，SHA-256 `157bc424cbc496bca32db559add60fc3cf085801f1ca4fb2820f2585fac3b7b5`，`answered_before` 2026-12-18T02:37:17Z | [维护记录](../../progress/history/maintenance/2026-12-17-c01-t00-b2-registrations.md#负责人的决定) |
 | OD-D588 | 2026-12-18 | 不用试点这么久了，直接做关闭批吧 | [2026-12-18-c01-t00-d4-plan-change](../../progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md) |
 | OD-D589 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-c01-t00-d4-plan-change](../../progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md) |
-| OD-D590 | 2026-12-18 | 新建任务行修，四个切换等它 | — |
-| OD-D591 | 2026-12-18 | 并入 A05/T06 (Recommended) | — |
+| OD-D590 | 2026-12-18 | 新建任务行修，四个切换等它 | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D591 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
 | OD-D592 | 2026-12-18 | 算满足，PASS 不变 (Recommended) | [2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
-| OD-D593 | 2026-12-18 | 并入 A05/T06 (Recommended) | — |
-| OD-D594 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | — |
+| OD-D593 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D594 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
 
 ## 发现登记
 
