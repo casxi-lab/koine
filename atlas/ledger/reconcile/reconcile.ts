@@ -59,7 +59,10 @@ export const RECONCILER_ACTOR: Actor = { session: 'project', label: 'ledger-reco
 export type AlarmSource = 'git' | 'main' | 'github' | 'self-check';
 export interface Alarm { code: string; reason: string; at: string }
 
-/** A reconciled commit and the seq its events reach (`id`: the last of them, while it waits in the agent's queue). */
+/**
+ * A reconciled commit and the seq its events reach (`id`: the last of them, while it waits in the agent's queue: marks of
+ * a state saved before DD-404, when the agent answered `queued`; it answers `busy` now, Agent.runInternal).
+ */
 export interface Mark { commit: string; seq?: number; id?: string }
 
 export interface ReconcileState extends Carry {
@@ -490,6 +493,7 @@ export class Reconciler {
         this.alarm('main', refused.code ?? 'refused', `${commit.slice(0, 8)}: ${refused.reason ?? ''}`);
         return { reconciled: n, closed: 0, stopped: 'refused' };
       }
+      // runInternal no longer answers `queued` (it answers `busy`, DD-404): this mark is a seq's
       const queued = out.filter(o => o.status === 'queued');
       const mark: Mark = queued.length > 0 ? { commit, id: queued[queued.length - 1].id } : { commit, seq: lastSeq(this.d.events()) };
       Object.assign(s, carry!, { through: commit });

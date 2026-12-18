@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent } from '../../ledger/agent/agent.ts';
+import { Unreachable } from '../../ledger/agent/server.ts';
 import { verifyEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { decideMerge, emptyCarry, NO_TABLE, pendingClaims, type ReconcilePlan } from '../../ledger/reconcile/decide.ts';
@@ -932,6 +933,66 @@ describe('the state: HEAD.json, the prime, a lost state, the ids and the alarms 
     w.m.merge({ [B1]: batchRec(A, 1, {}) });
     await w.rc.tick();
     expect(Object.keys(w.state()!.alarms).sort()).toEqual(['github', 'self-check']);
+  });
+});
+
+describe('the agent\'s reading back and its queue (DD-404; koine/0.3/A05/T06 D1 (a), D2)', () => {
+  /** The server's posts through `f`, which may change what it answers (the real one is `post`). */
+  const posting = (w: ReturnType<typeof world>, f: (events: readonly Record<string, unknown>[], post: FakeServer['post']) => ReturnType<FakeServer['post']>) => {
+    const post = w.server.post.bind(w.server);
+    w.server.post = async (events: readonly Record<string, unknown>[]) => f(events, post);
+  };
+
+  it('a commit whose first event is stored and not read back: the next of its subject is not lost, the commit is written whole once the link is back (design row 3)', LIMIT, async () => {
+    const w = world();
+    // two events of A in one commit: the rejection of the pending claim, then the confirmation of the record's
+    w.propose(A, 'checked', B1, { criteria_checked: ['D1', 'D2'] });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    // the link drops right after the first of them is stored (the client's 5-s timeout and 30-s backoff)
+    let drop = true;
+    posting(w, async (events, post) => {
+      const a = await post(events);
+      if (drop && a.results.some(r => r.status === 201)) {
+        drop = false;
+        w.server.online = false;
+      }
+      return a;
+    });
+    await w.rc.tick();
+    w.server.online = true;
+    await w.agent.refresh();
+    await w.rc.tick();
+    expect(w.brief()).toEqual([['claim.reject', A, 'checked'], ['claim.confirm', A, 'checked'], ['record.merged', B1, null]]);
+    const ids = w.written().map(e => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(w.store.project('koine').rejections).toEqual([]);
+  });
+
+  it('a queued event refused when it is posted later: the reconciler reads the alarm, and the commit is computed again and written (design row 11)', LIMIT, async () => {
+    const w = world();
+    w.m.merge({ [START]: startRec(A) });
+    // homelab does not answer the first post of the commit (it answered the read before it): the event waits
+    let down = true;
+    posting(w, async (events, post) => {
+      if (!down) return post(events);
+      down = false;
+      throw new Unreachable('the ledger server does not answer');
+    });
+    expect(await w.rc.tick()).toMatchObject({ reconciled: 0, stopped: 'busy' });
+    expect(w.store.project('koine').queue).toHaveLength(1);
+    // meanwhile another writer stores an event of the same subject: the queued one's expect is stale
+    w.propose(A, 'checked', B1, { criteria_checked: ['D1'] });
+    await w.agent.refresh();
+    expect(w.store.project('koine').queue).toEqual([]);
+    // the reconciler's next write is told: the alarm, with the server's code, in the state the agent's status shows
+    expect(await w.rc.tick()).toMatchObject({ reconciled: 0, stopped: 'refused' });
+    expect(w.rc.status()?.alarms.main).toMatchObject({ code: 'server-409', reason: expect.stringContaining('waited in the queue and was refused when posted') });
+    expect(w.logs.some(l => l.includes('ledger reconciler: "server-409"'))).toBe(true);
+    // then the same commit computed again on what the server holds: its events written, the alarm gone
+    expect(await w.rc.tick()).toMatchObject({ reconciled: 1 });
+    expect(w.brief()).toEqual([['claim.confirm', A, 'start'], ['record.merged', START, null]]);
+    expect(w.rc.status()?.alarms.main).toBeUndefined();
+    expect(w.rc.reconciledThrough()).toBe(w.m.head());
   });
 });
 

@@ -1444,6 +1444,36 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     // the hourly self-check computes the same events again from the start, with the import's held close
     expect(await w.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
   });
+
+  it('a commit whose first fact is stored and not read back: the next of its subject is not lost, the commit is written whole once the link is back (DD-404; koine/0.3/A05/T06 D1 (a), design row 3)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    // a page-only commit: two task rows change, two genesis facts of koine (one subject), the mirror's only events there
+    const page = 'progress/projects/koine-0.3.md';
+    const text = w.r.read(page).replace('| 已开工，未勾选；', '| 批 1 开了；').replace('| 未开工 |', '| 下一个 |');
+    const c = w.r.merge({ [page]: text });
+    // the link drops right after the first of them is stored (the client's 5-s timeout and 30-s backoff)
+    const post = w.l.server.post.bind(w.l.server);
+    let drop = true;
+    w.l.server.post = async (events: readonly Record<string, unknown>[]) => {
+      const a = await post(events);
+      if (drop && a.results.some(r => r.status === 201)) {
+        drop = false;
+        w.l.server.online = false;
+      }
+      return a;
+    };
+    await w.round();
+    w.l.server.online = true;
+    await w.l.agent.refresh();
+    await w.round();
+    const rows = (events: readonly LedgerEvent[]) => events.filter(e => String(e.id).startsWith(`ig-${c.slice(0, 12)}-`)).map(e => (e.payload.value as { id: string }).id).sort();
+    expect(rows(w.l.server.events)).toEqual(['koine/0.3/A05/T01', 'koine/0.3/A05/T02']);
+    const cells = (id: string) => (genesisFacts(spec, w.l.server.events).get('koine')!.get(`task.row\u0000${id}`)!.value.cells as string[])[3];
+    expect([cells('koine/0.3/A05/T01'), cells('koine/0.3/A05/T02')]).toEqual([expect.stringContaining('批 1 开了'), '下一个']);
+    expect(w.state()?.through).toBe(c);
+    expect(w.l.store.project('koine').rejections).toEqual([]);
+  });
 });
 
 describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {

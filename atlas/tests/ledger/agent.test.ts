@@ -480,6 +480,57 @@ describe('one projection kept by the agent (DD-217; koine/0.3/A03/T01 inventory 
   });
 });
 
+/**
+ * The in-memory server that goes unreachable right after it stores an event (the shared client's 5-second timeout and
+ * 30-second backoff, ledger/agent/server.ts): the agent's reading back of that event fails, and so does the next post.
+ */
+class DroppingServer extends FakeServer {
+  dropAfterPosts = 1;
+  override async post(events: readonly Record<string, unknown>[]) {
+    const a = await super.post(events);
+    if (a.results.some(r => r.status === 201) && --this.dropAfterPosts === 0) this.online = false;
+    return a;
+  }
+}
+
+describe('the internal writers\' events read back (DD-404; koine/0.3/A05/T06 D1 (a), D2)', () => {
+  const IMPORTER = { session: 'project', label: 'ledger-importer' };
+  /** Four importer drafts of one subject (koine), as the probe of koine/0.3/C01/T00 batch 3 writes them (DD-361). */
+  const removal = (n: number) => ({
+    id: `ig-probe-${n}`, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer' as const,
+    payload: { fact: 'decision.row', value: { id: `OD-D${n}`, removed: true }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' },
+  });
+  const drafts = [1, 2, 3, 4].map(removal);
+  /**
+   * The writer's rule on runInternal's answer, as the mirror and the reconciler read it (koine@573d0886:atlas/ledger/import/mirror.ts:534–547,
+   * koine@573d0886:atlas/ledger/reconcile/reconcile.ts:483–495): busy, held or a refusal stays at the commit, computed again at the next
+   * round; stored, queued and skipped go on. (A refusal of a queued event comes as a refusal of the writer's next call.)
+   */
+  const goesOn = (out: Awaited<ReturnType<Agent['runInternal']>>) => Array.isArray(out) && !out.some(o => o.status === 'refused');
+  const held = (server: FakeServer) => drafts.map(d => server.events.filter(e => e.id === d.id).length);
+
+  it('a draft stored and not read back: the next of its subject is not prepared on the mirror that lacks it; the server holds the four, each once (design row 3)', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    let out = await s.agent.runInternal('importer', IMPORTER, () => drafts);
+    // the link is back, and what waits is posted
+    server.online = true;
+    expect(await s.agent.refresh()).toBe(true);
+    for (let round = 0; !goesOn(out) && round < 3; round++) out = await s.agent.runInternal('importer', IMPORTER, () => drafts);
+    expect(goesOn(out)).toBe(true);
+    expect(held(server)).toEqual([1, 1, 1, 1]);
+    expect(s.deps.store.project('koine').rejections).toEqual([]);
+  });
+
+  it('read back: stored one after the other, seq 1–4, and the writer goes on at once, as before (design row 12)', async () => {
+    const s = setup();
+    const out = await s.agent.runInternal('importer', IMPORTER, () => drafts);
+    expect(out).toEqual(drafts.map((d, index) => ({ index, id: d.id, status: 'stored', seq: index + 1 })));
+    expect(goesOn(out)).toBe(true);
+    expect(s.server.events.map(e => [e.seq, e.id, e.expect])).toEqual(drafts.map((d, i) => [i + 1, d.id, i]));
+  });
+});
+
 describe('acknowledgements (row 67)', () => {
   it('the recipient writes it; the sender may transcribe it; a third party may not', async () => {
     const s = setup();

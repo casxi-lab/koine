@@ -45,7 +45,7 @@ import type { KeyDirectory } from '../export/keys.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
 import { signEvent } from './sign.ts';
-import type { AgentStore, ProjectState, QueueEntry, Rejection } from './store.ts';
+import type { AgentStore, InternalWriter, ProjectState, QueueEntry, Rejection } from './store.ts';
 import { recognise } from './worktree.ts';
 
 export interface AgentDeps {
@@ -264,10 +264,32 @@ export class Agent {
     return s.rejections;
   }
 
-  private reject(project: string, ev: Record<string, unknown>, code: string, reason: string): void {
+  private reject(project: string, ev: Record<string, unknown>, code: string, reason: string, writer?: InternalWriter): void {
     // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
     this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
-    this.edit(project, s => s.rejections.push({ id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() }));
+    const r = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() };
+    this.edit(project, s => s.rejections.push(r));
+    if (writer === undefined) return;
+    // An internal writer's queued event (DD-404): the alarm, and the writer told at its next write, so that it computes
+    // the commit again instead of having gone on without the event.
+    this.d.log?.(`ledger agent: the ${writer}'s queued event ${JSON.stringify(r.id)} was refused when posted; the ${writer} is told at its next write`);
+    this.edit(project, s => (s.internal = [...(s.internal ?? []), { ...r, writer }]));
+  }
+
+  /** The refusals of `writer`'s queued events not yet told to it (DD-404), taken from the store: told once. */
+  private tellWriter(writer: InternalWriter): Rejection[] {
+    const out: Rejection[] = [];
+    for (const p of this.d.store.projects()) {
+      const mine = (this.d.store.project(p).internal ?? []).filter(r => r.writer === writer);
+      if (mine.length === 0) continue;
+      out.push(...mine.map(({ writer: _w, ...r }) => r));
+      this.edit(p, s => {
+        const left = (s.internal ?? []).filter(r => r.writer !== writer);
+        if (left.length > 0) s.internal = left;
+        else delete s.internal;
+      });
+    }
+    return out;
   }
 
   /** Read the events the mirror lacks; false when homelab is unreachable. */
@@ -315,12 +337,14 @@ export class Agent {
    * Post what waits signed, in the order it was written (inventory rows 59 and 60): first read what
    * the server holds, then judge each event again on that state; one the guards now refuse, or the
    * server refuses (a stale `expect`), is dropped and its project's session told — never rewritten.
+   * An internal writer's (`writer`, DD-404) is told to that writer too, which computes its commit again.
    */
   private async flushSigned(): Promise<void> {
     const entries = this.signedEntries();
     if (entries.length === 0 || !(await this.sync())) return;
     for (const e of entries) {
       const ev = e.event as Signed;
+      const writer = e.writer;
       // Stored already (the server kept it, the answer was lost): it leaves the queue as stored, not
       // judged again on a state that holds it (verification L-b). Only the same event, though: another
       // event under a reused id is posted, and the server's 409 is told (verification r2, L1).
@@ -329,18 +353,18 @@ export class Agent {
         this.drop(e.project, e.order);
         continue;
       }
-      const writer = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
+      const session = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
       const stored = this.stored();
-      const why = guard(this.context(stored.p, stored.ix, writer, e), ev as unknown as GuardEvent);
+      const why = guard(this.context(stored.p, stored.ix, session, e), ev as unknown as GuardEvent);
       if (why) {
         this.drop(e.project, e.order);
-        this.reject(e.project, ev, why.code, why.reason);
+        this.reject(e.project, ev, why.code, why.reason, writer);
         continue;
       }
       const r = await this.post(ev);
       if (r.status === 'unreachable') return;
       this.drop(e.project, e.order);
-      if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason);
+      if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason, writer);
     }
   }
 
@@ -419,15 +443,16 @@ export class Agent {
     return { code: 'key-not-in-use', reason: `the agent's signing key is not ${range.key}, the key main's key directory names for seq ${next}` };
   }
 
-  /** Post a signed event, or queue it when homelab is unreachable or events already wait. */
-  private async send(project: string, ev: Signed): Promise<Outcome> {
+  /** Post a signed event, or queue it when homelab is unreachable or events already wait (an internal writer's marked with it, DD-404). */
+  private async send(project: string, ev: Signed, writer?: InternalWriter): Promise<Outcome> {
+    const entry: QueueEntry = { signed: true, event: ev, ...(writer ? { writer } : {}) };
     if (this.signedEntries().length > 0) {
-      this.enqueue(project, { signed: true, event: ev });
+      this.enqueue(project, entry);
       return { index: 0, id: ev.id, status: 'queued' };
     }
     const r = await this.post(ev);
     if (r.status === 'unreachable') {
-      this.enqueue(project, { signed: true, event: ev });
+      this.enqueue(project, entry);
       return { index: 0, id: ev.id, status: 'queued' };
     }
     if (r.status === 'refused') return { index: 0, id: ev.id, status: 'refused', code: r.code, reason: r.reason };
@@ -650,13 +675,27 @@ export class Agent {
    * drafts after it are not written (review 1, M1). The importer writes the same way (koine/0.3/A05/T02):
    * its genesis and effective claims with `source: importer`, and the import's replay of the records
    * with `source: reconciler`, each draft naming its own source and mode (`derived`).
+   *
+   * The outcomes come back only when every draft is stored and read back, or skipped, or one is refused
+   * (DD-404): a draft stored whose reading back failed (the mirror would lack it, and the next draft of
+   * the same subject would take a stale `expect`), or one that waits in the queue (homelab unreachable),
+   * ends the run with `busy` and nothing after it is prepared, so the writer stays at its commit and
+   * computes it again at a later round, skipping what is stored by then. A queued event the server or
+   * the guards refuse when it is posted later is told to its writer (`source`, the caller, not the
+   * event's own source) as a `refused` outcome at its next call, before anything is computed: the
+   * writer's alarm, then the same commit computed again at its next round. The sessions' queue is as
+   * before.
    */
   runInternal(
-    source: 'reconciler' | 'importer', actor: Actor,
+    source: InternalWriter, actor: Actor,
     compute: (events: readonly LedgerEvent[], kept: Kept) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
   ): Promise<'busy' | 'held' | Outcome[]> {
     const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
+      const told = this.tellWriter(source);
+      if (told.length > 0) {
+        return told.map((r, index) => ({ index, id: r.id, status: 'refused' as const, code: r.code, reason: `${r.id} waited in the queue and was refused when posted: ${r.reason}` }));
+      }
       const kept = this.stored();
       const drafts = compute(this.d.store.mirror(), { spec: this.d.spec, state: kept.p, index: () => kept.ix.index() });
       if (drafts === undefined) return 'held';
@@ -679,7 +718,10 @@ export class Agent {
           out.push({ index: i, id: drafts[i].id, status: 'refused', code: ev.code, reason: ev.reason });
           break;
         }
-        const o = { ...(await this.send(drafts[i].project, ev)), index: i };
+        const o = { ...(await this.send(drafts[i].project, ev, source)), index: i };
+        // Queued, or stored and not read back: the drafts after it would be prepared on a mirror the server
+        // does not hold (DD-404), so the writer computes the commit again (`busy`).
+        if (o.status === 'queued' || (o.status === 'stored' && this.d.store.head().seq < o.seq!)) return 'busy';
         out.push(o);
         if (o.status === 'refused') break;
       }

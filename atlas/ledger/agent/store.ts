@@ -4,7 +4,8 @@
 // - per project, not per session (a session that takes over goes on with what is left): the queue of
 //   events waiting to be sent (signed, with their `expect`, while homelab is unreachable; or unsigned,
 //   declared for the project, while the session wrote from outside any worktree), the numbers taken
-//   from the leases and not yet used, and the refusals the session has not yet been told about;
+//   from the leases and not yet used, and the refusals the session has not yet been told about (and
+//   those of an internal writer's queued events, until that writer is told: DD-404);
 // - the reconciler's state (koine/0.3/A05/T01: how far it reconciled main, and what it carries), and
 //   the import's and the mirror's (koine/0.3/A05/T02: what was imported where, how far it mirrored).
 // Files are replaced whole through a temporary file, fsync'd, then renamed, so a crash leaves the old
@@ -17,9 +18,15 @@ import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import { eventHash } from '../hash.ts';
 
-/** One waiting event: `signed` with the event as it will be posted, or unsigned, the writer's draft and context. */
+/** The writers that run in the agent's process and write through `Agent.runInternal`: the import and mirror, the reconciler. */
+export type InternalWriter = 'importer' | 'reconciler';
+
+/**
+ * One waiting event: `signed` with the event as it will be posted (and, an internal writer's, that writer: DD-404), or
+ * unsigned, the writer's draft and context.
+ */
 export type QueueEntry =
-  | { signed: true; event: Record<string, unknown> }
+  | { signed: true; event: Record<string, unknown>; writer?: InternalWriter }
   | { signed: false; draft: Record<string, unknown>; actor: Record<string, unknown>; at: string };
 
 export interface Rejection { id: string; type: string; subject: string; code: string; reason: string; at: string }
@@ -29,6 +36,8 @@ export interface ProjectState {
   /** Numbers taken from the leases (by prefix) and not yet the subject of an event. */
   taken: Record<string, number[]>;
   rejections: Rejection[];
+  /** An internal writer's queued events refused when they were posted, not yet told to that writer (DD-404); absent: none. */
+  internal?: (Rejection & { writer: InternalWriter })[];
 }
 
 const emptyProject = (): ProjectState => ({ queue: [], taken: {}, rejections: [] });
