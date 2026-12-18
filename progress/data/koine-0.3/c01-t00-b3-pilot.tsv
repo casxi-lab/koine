@@ -52,3 +52,14 @@ seq	at	type	subject	source	mode	project	export	lag	write
 6624	2026-12-18T10:51:13Z	finding.open	DD-406	session	ledger	koine	c665eb75	7	b3/ledger/corr2/open-rollback-recorded.write.json
 6625	2026-12-18T10:51:36Z	finding.open	DD-407	session	ledger	koine	126771a3	4	b3/ledger/dd407/corr1/open.write.json
 6626	2026-12-18T10:52:43Z	decision.open	OD-D591	session	ledger	koine	6a4d9cc6	7	b3/ledger/od-d591-open.write.json
+6627	2026-12-18T11:19:08Z	claim.confirm	kalyx/0.3/F00/T04	reconciler	shadow	kalyx	893a0301	13	-
+6628	2026-12-18T11:19:09Z	record.merged	progress/history/kalyx/2026-12-18-f00-t04-start.md	reconciler	shadow	kalyx	893a0301	12	-
+6629	2026-12-18T11:19:17Z	genesis	kalyx	importer	derived	kalyx	893a0301	4	-
+6630	2026-12-18T11:19:18Z	genesis	kalyx	importer	derived	kalyx	893a0301	3	-
+6631	2026-12-18T11:19:19Z	claim.confirm	kalyx/0.3/F00/T04	reconciler	derived	kalyx	893a0301	2	-
+6632	2026-12-18T11:19:20Z	record.merged	progress/history/kalyx/2026-12-18-f00-t04-start.md	reconciler	derived	kalyx	893a0301	1	-
+6633	2026-12-18T12:37:44Z	decision.answer	OD-D591	transcribed	ledger	koine	6047f783	7	b3/ledger/od-d591-answer.write.json
+6634	2026-12-18T12:41:39Z	batch.phase	koine/0.3/C01/T00	session	ledger	koine	819150b7	13	b3/ledger/phase-3-verify-out.write.json
+6635	2026-12-18T12:51:18Z	batch.phase	koine/0.3/C01/T00	session	ledger	koine	31eb67ad	3	b3/ledger/phase-3-verify-back.write.json
+6636	2026-12-18T12:51:23Z	finding.open	DD-404	session	ledger	koine	a29b860a	8	b3/ledger/corr3/open-agent-409.write.json
+6637	2026-12-18T12:51:27Z	finding.open	DD-407	session	ledger	koine	a29b860a	4	b3/ledger/corr3/open-dd407.write.json
