@@ -296,7 +296,32 @@ export function rolledBackRow(tracking: string, project: string): string {
   return tracking.replace(re, '$1已回退$2');
 }
 
-/** The overview's (progress/README.md) project row: the work state 见台账 back to IN PROGRESS (T16). */
-export function overviewRow(readme: string, project: string): string {
-  return readme.replace(new RegExp(`(\\| casξ · ${project} \\| )见台账( \\|)`), '$1IN PROGRESS$2');
+/**
+ * The overview's (progress/README.md) project row with its work state 见台账 back to IN PROGRESS (T16; DD-405): the
+ * cell under 工作状态 in the header of the row's table, so the header of now (`Project|状态|工作状态|…`) and the variant
+ * before the migration (`Project|工作状态|当前权威记录`, koine/0.3/C00/T00) both read; the other cells as written.
+ * Undefined when the project has no row whose 工作状态 reads 见台账.
+ */
+export function overviewRow(readme: string, project: string): string | undefined {
+  const lines = readme.split('\n');
+  // a table line's cells, split at the pipes a backslash does not escape: the first and last parts are outside the table
+  const parts = (l: string) => l.split(/(?<!\\)\|/);
+  let column = -1;
+  for (let n = 0; n < lines.length; n++) {
+    if (!isTable(lines[n])) {
+      column = -1;
+      continue;
+    }
+    const cells = parts(lines[n]);
+    // the first line of a table is its header
+    if (n === 0 || !isTable(lines[n - 1])) {
+      column = cells.findIndex(c => c.trim() === '工作状态');
+      continue;
+    }
+    if (column === -1 || cells[1]?.trim() !== `casξ · ${project}` || cells[column]?.trim() !== '见台账') continue;
+    cells[column] = cells[column].replace('见台账', 'IN PROGRESS');
+    lines[n] = cells.join('|');
+    return lines.join('\n');
+  }
+  return undefined;
 }

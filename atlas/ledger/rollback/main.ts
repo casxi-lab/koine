@@ -15,7 +15,8 @@
 // sections of the pointer page (those it added after the template's), the floor line, and the records the project
 // merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit
 // included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
-// under that directory (the rollback branch's worktree), else it only lists them.
+// (the cell under 工作状态 of its table's header, T16; a row with no such cell reading 见台账 stops it, DD-405) under that
+// directory (the rollback branch's worktree), else it only lists them.
 //
 // The seven tables are the ledger's: its findings and decisions too, those it registered, changed, asked or answered
 // after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover; each
@@ -39,8 +40,8 @@
 // anything is read, and one that cannot be loaded is a usage error that says how to build it.
 //
 // Prints one JSON line. Exit codes: 0 done, 2 usage (also when the native module cannot be loaded), 3 the repository,
-// the row, the export, the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's
-// user.
+// the row, the overview's row, the export, the floor line, or the agent refuses or does not answer, 4 the socket's peer
+// is not the agent's user.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -216,7 +217,11 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   });
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);
-  if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));
+  if (overview !== undefined) {
+    const back = overviewRow(overview, o.project);
+    if (back === undefined) throw new RollbackError(`${OVERVIEW} at ${rev.slice(0, 8)}: ${o.project}'s row has no 工作状态 reading 见台账 (T16; DD-405)`);
+    files.set(OVERVIEW, back);
+  }
   return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project, voids).length };
 }
 

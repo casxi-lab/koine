@@ -8,7 +8,7 @@
 // asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335),
 // and with a native module that cannot be loaded it is a usage error that sends nothing (DD-337).
 
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -28,6 +28,7 @@ import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
 import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
+import { extractSample } from '../lib/sample-tree.ts';
 import { spec } from './agent-fixture.ts';
 import { koinePlan, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
 
@@ -97,13 +98,15 @@ const cutoverDrafts = (cutovers: Record<string, string>): EventDraft[] =>
  * The samples made consistent (the two 等补记录 findings OPEN, so the import holds what the pages say), exported in the
  * shadow period, then each project's cutover pull request (with `extra`'s files of the project); the ledger's
  * `cutover` events name them. Returns the repository, the commit of the samples and each project's pages before its
- * cutover.
+ * cutover. The overview is the samples' (T16 before the migration, `Project|工作状态|当前权威记录`), or `o.overview`; a
+ * cutover writes its project's 工作状态 见台账 in either header.
  */
-async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) => EventDraft[] = () => [], extra: Record<string, Record<string, string>> = {}): Promise<{ r: ReadRepo; a: string; original: Map<string, string>; cutovers: Record<string, string> }> {
+async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) => EventDraft[] = () => [], extra: Record<string, Record<string, string>> = {}, o: { overview?: string } = {}): Promise<{ r: ReadRepo; a: string; original: Map<string, string>; cutovers: Record<string, string> }> {
   const r = repo(SHADOW);
   const a = r.merge({
     'progress/projects/koine-0.3.md': reopen(r.read('progress/projects/koine-0.3.md'), 'DD-201'),
     'progress/projects/krepi-0.1.md': reopen(r.read('progress/projects/krepi-0.1.md'), 'KD-05'),
+    ...(o.overview !== undefined ? { 'progress/README.md': o.overview } : {}),
   });
   const original = new Map<string, string>();
   for (const p of r.git('ls-files', 'progress/projects').split('\n').filter(f => Object.entries(STAGES).some(([x, s]) => f.startsWith(`progress/projects/${x}-${s}`)))) original.set(p, r.read(p));
@@ -113,7 +116,8 @@ async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) 
     rows[p] = [STAGES[p], '台账'];
     const page = `progress/projects/${p}-${STAGES[p]}.md`;
     const milestones = [...original.keys()].filter(f => f !== page && f.startsWith(`progress/projects/${p}-`));
-    const readme = r.read('progress/README.md').replace(new RegExp(`(\\| casξ · ${p} \\| )IN PROGRESS( \\|)`), '$1见台账$2');
+    // 工作状态 is the second cell before the migration, the third after it (状态 before it; T16)
+    const readme = r.read('progress/README.md').replace(new RegExp(`(\\| casξ · ${p} \\| (?:[^|]+ \\| )?)IN PROGRESS( \\|)`), '$1见台账$2');
     cutovers[p] = r.merge({ 'docs/governance/tracking.md': tracking(rows), 'progress/README.md': readme, [page]: pointerPage(p, STAGES[p]), ...Object.fromEntries(milestones.map(m => [m, milestonePointer(original.get(m)!)])), ...extra[p] });
   }
   await r.exportAt(a, [...cutoverDrafts(cutovers), ...drafts(r, cutovers)]);
@@ -146,7 +150,9 @@ describe('the rollback renders the status page back to the current format (no 12
     const read = (p: string) => readFileSync(path.join(out, p), 'utf8');
     expect(read('docs/governance/tracking.md')).toContain('| kyto | 0.1 | 已回退 |');
     expect(read('docs/governance/tracking.md')).toContain('| koine | 0.3 | 台账 |');
-    expect(read('progress/README.md')).toMatch(/\| casξ · kyto \| IN PROGRESS \|/);
+    // the samples' overview is T16 before the migration: read by its header as the one of now is (DD-405), kyto's row
+    // alone back to IN PROGRESS, the rest as written
+    expect(read('progress/README.md')).toBe(r.read('progress/README.md').replace('| casξ · kyto | 见台账 |', '| casξ · kyto | IN PROGRESS |'));
     // the title without （指向页）, the head of the page before the cutover, 下一步 from nextSteps (the sample plan has
     // no kyto stage: none)
     const kyto = read('progress/projects/kyto-0.1.md');
@@ -533,5 +539,45 @@ describe('the records merged while the project was switched (no 130)', () => {
     // without one, no records line
     const kalyx = await prepare({ repo: r.work, rev, project: 'kalyx', day: '2026-12-09', nextItems: () => [] });
     expect(kalyx.files.get('progress/projects/kalyx-0.2.md')!.includes(RECORDS_LINE)).toBe(false);
+  });
+});
+
+/** The files a command wrote under `out`, path → text (paths from the repository root). */
+function writtenUnder(out: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir).sort()) {
+      const p = path.join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else files[path.relative(out, p).split(path.sep).join('/')] = readFileSync(p, 'utf8');
+    }
+  };
+  walk(out);
+  return files;
+}
+
+describe('the rollback\'s overview row (DD-405; koine/0.3/A05/T06 D1 (b), D3)', () => {
+  it('the overview of T16\'s header now (with 状态): the project\'s 工作状态 goes back to IN PROGRESS, 状态 as written, and the extractor says nothing of the row (DD-405)', LIMIT, async () => {
+    // the overview as main has it (the test service's seed, T16 with 状态 and the columns after it)
+    const overview = readFileSync(new URL('../fixtures/test-service/seed/progress/README.md', import.meta.url), 'utf8');
+    const { r } = await switched(() => [], {}, { overview });
+    const before = r.read('progress/README.md');
+    expect(before).toContain('| casξ · koine | 进行 | 见台账 |');
+    const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
+    expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(0);
+    const files = writtenUnder(out);
+    // the rollback pull request merged: the extractor on its overview row (readme-state-value, status-vocabulary)
+    const c = r.merge(files);
+    const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbx-')), 'data'))).core;
+    const line = files['progress/README.md'].split('\n').findIndex(l => l.startsWith('| casξ · koine |')) + 1;
+    const said = core.diagnostics.filter(d => (d.code === 'readme-state-value' || d.code === 'status-vocabulary') && d.src?.path === 'progress/README.md' && d.src.line === line);
+    expect(said.map(d => [d.level, d.code, d.message])).toEqual([]);
+    expect(files['progress/README.md']).toBe(before.replace('| casξ · koine | 进行 | 见台账 |', '| casξ · koine | 进行 | IN PROGRESS |'));
+  });
+
+  it('a row whose 工作状态 does not read 见台账 stops the first step, writing nothing (DD-405)', LIMIT, async () => {
+    const { r } = await switched();
+    const rev = r.merge({ 'progress/README.md': r.read('progress/README.md').replace('| casξ · kosmo | 见台账 |', '| casξ · kosmo | IN PROGRESS |') });
+    await expect(prepare({ repo: r.work, rev, project: 'kosmo', day: '2026-12-09', nextItems: () => [] })).rejects.toThrow(/progress\/README\.md at [0-9a-f]{8}: kosmo's row has no 工作状态 reading 见台账/);
   });
 });
