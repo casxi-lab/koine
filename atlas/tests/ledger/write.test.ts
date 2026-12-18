@@ -855,6 +855,38 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
   });
 });
 
+describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发现, 格中文字)', () => {
+  it('a link to a record not merged yet is refused, naming the link and saying to cite the pull request; a merged file, a pull request, an external link and the page\'s own heading pass (d, origin; design rows 8, 21)', async () => {
+    const s = setup();
+    await withFiles(s);
+    // DD-404–DD-406's first registrations (seq 6608–6610): the close record of koine#1369, linked before its merge
+    const unmerged = '`koine/0.3/C01/T00` [关闭](/progress/history/koine/2026-12-18-c01-t00-close.md#发现)（批 3 写作者）';
+    const why = 'refused: cell-origin: payload.origin (T14 来源), cell-origin: a link the rendered page resolves to progress/history/koine/2026-12-18-c01-t00-close.md, which is not a file of koine\'s main: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)';
+    const n = s.server.events.length;
+    for (const o of [{}, { unreachable: true }]) {
+      const p = await tool(s, withKoine(s, findingOpen('t', { origin: unmerged })), o);
+      expect(p.code, p.text).toBe(1);
+      expect(p.text).toContain(why);
+    }
+    expect((await tool(s, withKoine(s, [...findingOpen('t', { origin: unmerged }), '--write']))).code).toBe(1);
+    expect(s.server.events.length).toBe(n);
+    // a relative link is read from the snapshot's place, where it names no file of main: written from the root it passes
+    const relative = await tool(s, withKoine(s, findingOpen('t', { origin: '[开工](../history/koine/2026-12-06-a03-t01-start.md)' })));
+    expect(relative.code).toBe(1);
+    expect(relative.text).toContain('cell-origin: a link the rendered page resolves to snapshot/history/koine/2026-12-06-a03-t01-start.md, which is not a file of koine\'s main');
+    for (const origin of [
+      '`koine/0.3/C01/T00` 批 3 关闭记录（koine#1369，合并前登记；记录合并后由其 `findings` 记入）', // as the corrections (seq 6613–6615) wrote it
+      '`koine/0.3/A03/T01` [开工](/progress/history/koine/2026-12-06-a03-t01-start.md#负责人的决定)',
+      '[run](https://github.com/casxi-lab/koine/actions/runs/1)、[本页](#发现登记)',
+    ]) {
+      const p = await tool(s, withKoine(s, findingOpen('t', { origin })));
+      expect(p.code, `${origin}: ${p.text}`).toBe(0);
+    }
+    // only origin's links: the same link in the text is not this check's
+    expect((await tool(s, withKoine(s, findingOpen(unmerged)))).code).toBe(0);
+  });
+});
+
 describe('the command line', () => {
   it('lists, maps and switches', () => {
     const a = parseArgv(['decision.open', 'OD-D2', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);

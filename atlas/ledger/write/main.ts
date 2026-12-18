@@ -24,8 +24,9 @@
 // nothing and exits 3, and the preview is judged locally (local.ts; no 81). There is no `replay` and
 // no `status` (no 87). Batch opens are compared with the latest merged record that writes `batches`
 // (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
-// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation is refused,
-// naming the cell; a cell whose pipes the table escapes is shown as it writes it.
+// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
+// of `origin` to a file main does not hold, are refused, naming the cell; a cell whose pipes the table
+// escapes is shown as it writes it.
 //
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
 // be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.

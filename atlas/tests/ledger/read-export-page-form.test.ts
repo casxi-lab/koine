@@ -6,12 +6,17 @@
 // a heading of the page named the snapshot (join-dangling-ref).
 //
 // The cell texts the ledger took from sessions, as the export writes them into that page (koine/0.3/A05/T06 D1 (d), D4;
-// 0.3's DD-407): a pipe escaped, so the row is as wide as its header.
+// 0.3's DD-407): a pipe escaped, so the row is as wide as its header; an `origin` that links a record not merged yet is
+// refused by the writing tool's preview (here the local one), so no such link reaches the page (join-dangling-ref).
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Answer } from '../../ledger/agent/agent.ts';
+import { KoineMain } from '../../ledger/agent/koine-main.ts';
+import { localAgent } from '../../ledger/write/local.ts';
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Core, OwnerDecision } from '../../shared/model.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
@@ -124,4 +129,35 @@ describe('the cell texts the export writes into the rendered page (DD-407; koine
     const row = x.git('show', 'ledger:snapshot/koine-0.3/status.md').split('\n').find(l => l.startsWith('| DD-290 |'));
     expect(row).toContain('| （中）`overviewRow` 只认迁移之前的变体（`\\| casξ · <项目> \\| 见台账 \\|`）；已转义的照所写：`a\\|b` |');
   });
+
+  it('an origin that links a record not merged yet: the local preview refuses it, naming the cell, so the export holds no such link (join-dangling-ref; design rows 8, 21)', LIMIT, async () => {
+    const x = new ReadRepo();
+    repos.push(x);
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const { events } = await x.exportAt(a, afterCutover(c));
+    // DD-404's first registration (seq 6608): its record's path, before the record's pull request merged
+    const record = 'progress/history/koine/2026-12-08-a05-t01-batch2.md';
+    const draft = finding('DD-290', { origin: `\`koine/0.3/A05/T01\` [批 2](/${record}#发现)（批 2 写作者）` });
+    const answer = await localPreview(x, c, events, { type: draft.type, subject: draft.subject, payload: draft.payload });
+    expect.soft(answer.outcomes?.[0]).toMatchObject({
+      status: 'refused', code: 'cell-origin', reason: expect.stringContaining(`payload.origin (T14 来源), cell-origin: a link the rendered page resolves to ${record}, which is not a file of koine's main`),
+    });
+    // what the preview let through is exported (a refused draft: none)
+    await x.exportAt(a, afterCutover(c, answer.ok ? [draft] : []));
+    const dangling = (await bundle(x, c)).diagnostics.filter(d => d.code === 'join-dangling-ref' && d.message.includes(record));
+    expect(dangling.map(d => [d.level, d.message])).toEqual([]);
+    // the same finding citing the pull request instead (as the corrections of seq 6613–6615 wrote it) passes and reads clean
+    const cited = finding('DD-291', { origin: '`koine/0.3/A05/T01` 批 2 批次记录（koine#2，合并前登记；记录合并后由其 `findings` 记入）' });
+    expect((await localPreview(x, c, events, { type: cited.type, subject: cited.subject, payload: cited.payload })).ok).toBe(true);
+  });
 });
+
+/**
+ * The writing tool's local preview (ledger/write/local.ts: the ledger agent's code, with the pages and the files of main
+ * at `rev` as KoineMain reads them) of `draft` on `events`, from a koine worktree.
+ */
+async function localPreview(r: ReadRepo, rev: string, events: LedgerEvent[], draft: Record<string, unknown>): Promise<Answer> {
+  const pages = await new KoineMain(r.work).read(rev);
+  return localAgent({ pages, events }, '/w', () => '2026-12-09T10:00:00Z').handle({ op: 'preview', actor: { session: 'project', label: 'calculator-1' }, events: [draft] }, '/w/koine/0.3-a05-t06');
+}

@@ -1,10 +1,10 @@
-// The texts a session writes into the cells of a status page's tables (koine/0.3/A05/T06 D4; 0.3's DD-407): a
-// finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections) and a `finding.note`'s `text`
-// (written after 建议归属 in the same cell), a decision's question, options and answer. The rendered page
-// (ledger/import/render.ts: the export's snapshot status.md and the rollback's status page) puts them into table rows,
-// where the extractor reads them as it reads a page of git. The writing tool's preview (the ledger agent's `preview`,
-// and the local one of ledger/write/local.ts, which runs the agent's code) checks them, each with the extractor's own
-// reading:
+// The texts a session writes into the cells of a status page's tables (koine/0.3/A05/T06 D4; 0.3's DD-407; koine's
+// docs/governance/metadata.md, 发现, 格中文字): a finding's `origin`, `text` and `suggestion` (`finding.open` and its
+// corrections) and a `finding.note`'s `text` (written after 建议归属 in the same cell), a decision's question, options
+// and answer. The rendered page (ledger/import/render.ts: the export's snapshot status.md and the rollback's status
+// page) puts them into table rows, where the extractor reads them as it reads a page of git. The writing tool's
+// preview (the ledger agent's `preview`, and the local one of ledger/write/local.ts, which runs the agent's code)
+// checks them for the three things the task froze, each with the extractor's own reading:
 //
 // - pipes: a `|` that GFM reads as a column break (parse/md.ts, the reading of every table; `table-row-width` when a
 //   row is wider than its header). Not refused: the table escapes it (`\|`, escapeCell, as KD-239's page writes it;
@@ -13,18 +13,24 @@
 // - line citations: a citation of a koine file without a commit (extractor/sources/citations.ts citationsOf, against
 //   the files of koine's main the agent read; `citation-unpinned` once the rollback renders the cell into a page of
 //   git). Refused, naming the cell and the citation.
+// - `origin`'s links: a link the rendered page resolves to a path that is not a file of koine's main (read as the
+//   extractor reads the export's page: extractor/lib/ledger-view.ts pageForm, then extractor/sources/status.ts
+//   resolveLink; `join-dangling-ref` for a record not merged yet). Refused, naming the link and what to write instead:
+//   a record not merged is cited by its pull request, not linked (metadata.md, 发现).
 //
-// Without the files of main (a test's agent that reads no koine checkout) the citations are not checked.
+// Without the files of main (a test's agent that reads no koine checkout) the last two are not checked.
 
 import { citationsOf, unpinnedMessage } from '../extractor/sources/citations.ts';
-import { statusPagePath } from '../extractor/lib/ledger-view.ts';
+import { pageForm, renderedPage, statusPagePath } from '../extractor/lib/ledger-view.ts';
+import { resolveLink } from '../extractor/sources/status.ts';
 import { parseMd } from '../parse/md.ts';
+import { fromRoot } from './import/links.ts';
 
 /** A cell text of an event: the payload field (`payload.options[1]`), the table and column it is written in, the text. */
 export interface CellText { field: string; cell: string; text: string }
 
-/** What the preview refuses: the item checked (`cell-citation`), the field and cell, and why. */
-export interface CellProblem { code: 'cell-citation'; field: string; cell: string; message: string }
+/** What the preview refuses: the item checked (`cell-citation`, `cell-origin`), the field and cell, and why. */
+export interface CellProblem { code: 'cell-citation' | 'cell-origin'; field: string; cell: string; message: string }
 
 /** A cell the table writes otherwise than the text: its pipes escaped. */
 export interface CellRewrite { field: string; cell: string; as: string }
@@ -86,9 +92,28 @@ function stageOf(v: unknown): { project: string; stage: string } | undefined {
 }
 
 /**
+ * The links of `origin` that the export's rendered page of the finding's stage resolves to no file of `files`: the cell
+ * as the export writes it (its root links relative to snapshot/<project>-<stage>/status.md, render.ts) and as the
+ * extractor reads it back (pageForm, the status page's place), each link resolved as the extractor resolves a link of a
+ * finding's row (resolveLink); external links and those leaving the repository are not the repository's.
+ */
+export function originDangling(origin: string, project: string, stage: string, files: ReadonlySet<string>): { path: string }[] {
+  const read = pageForm(fromRoot(origin, renderedPage(project, stage)), project, stage);
+  const page = statusPagePath(project, stage);
+  const out: { path: string }[] = [];
+  for (const r of readRows(read.split('\n'))) {
+    for (const l of r.links) {
+      const to = resolveLink(page, l.url);
+      if (to && !files.has(to.path)) out.push({ path: to.path });
+    }
+  }
+  return out;
+}
+
+/**
  * The preview's check of an event's cell texts. `files`: the files of koine's main the agent read; without them the
- * citations are not checked. The citing page of a cell is the status page the rollback renders it into
- * (progress/projects/…): citationsOf resolves a citation from its directory, the same for every project's stage.
+ * citations and `origin`'s links are not checked. The citing page of a cell is the status page the rollback renders
+ * it into (progress/projects/…): citationsOf resolves a citation from its directory, the same for every project's stage.
  */
 export function checkCells(ev: { type: unknown; project: unknown; payload: unknown }, o: { files?: ReadonlySet<string> }): { problems: CellProblem[]; rewrites: CellRewrite[] } {
   const problems: CellProblem[] = [];
@@ -101,6 +126,13 @@ export function checkCells(ev: { type: unknown; project: unknown; payload: unkno
     if (columnBreaks(c.text) > 0) rewrites.push({ field: c.field, cell: c.cell, as: escapeCell(c.text) });
     if (!o.files) continue;
     for (const x of citationsOf(citing, c.text.split('\n'), o.files)) problems.push({ code: 'cell-citation', field: c.field, cell: c.cell, message: unpinnedMessage(x) });
+    if (c.field !== 'payload.origin' || !at) continue;
+    for (const d of originDangling(c.text, at.project, at.stage, o.files)) {
+      problems.push({
+        code: 'cell-origin', field: c.field, cell: c.cell,
+        message: `a link the rendered page resolves to ${d.path}, which is not a file of koine's main: link only a file main holds, from the root (/<path>); a record not merged yet is cited by its pull request (koine#<number>), not linked (docs/governance/metadata.md#发现)`,
+      });
+    }
   }
   return { problems, rewrites };
 }
