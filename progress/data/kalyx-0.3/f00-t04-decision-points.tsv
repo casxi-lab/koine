@@ -1,0 +1,11 @@
+point	topic	criteria	scope	candidates	tasks
+DP01	approx 输出行尾十进制近似字段与会签草案	D1;D2;D3	定 approx 行尾十进制近似字段的可执行定义（位数、舍入规则、不可读回、纯整数与有理数端点算法、以位数与端点位长为参数的最大字节数公式、不少于 10 个算例含负数/零/跨零/极小/极大、三入口逐字节一致）；候选表含“kosmo 的倾向”一列（取自已有答复），批 1 发 krepi 会签草案并在 ADR 成稿时向 kosmo 发非判据征询	≤3 候选（中点±半径纯 ASCII / 区间两端十进制 / 有效数字加误差上界）	kalyx/0.3/F02/T02;kalyx/0.3/F06/T04
+DP02	单一精度驱动接口与 0.6 三调用者用法草案	D1;D6	定 crate 内唯一精度提升循环驱动的接口形状（保证精度提升循环处数为 1，IterationLimit 不提精度，InsufficientPrecision 只由评估给出，各次尝试共用一个 Context），附 0.3 approximate 与 0.6 sign_at、numerical_root、numerical_integral 三个后续调用者用法说明	≤3 候选	kalyx/0.3/F01/T04;kalyx/0.3/F02/T02
+DP03	CAS-FLOAT-001 未决项（dd-normalized 与双双精度阈值）	D1	裁定 CAS-FLOAT-001 待处理事项中双双精度结果规范化义务 dd-normalized 的取法（(a) 规格补规范化证明义务 vs (b) 收窄或移出变异义务）与双双精度完成性阈值及乘法不下溢量级前提核验口径	≤3 候选	kalyx/0.3/F01/T02;kalyx/0.3/V04/T01;kalyx/0.3/V04/T04
+DP04	CAS-FLOAT-001 未决项（FP-R05 公开边界与 ties-to-odd）	D1	裁定 FP-R05 非有限输入/结果在公开边界的精确口径与有理数到 binary64 转换中 ties-to-odd 拒绝义务及原语三故障重审结论的落点（随 F01/T02 测试核对）	≤3 候选	kalyx/0.3/F01/T02;kalyx/0.3/V04/T01
+DP05	CAS-NUM-001 存档“待处理事项”四条归属	D1	逐条裁定 koine 存档 CAS-NUM-001 待处理事项 4 条（版本 3 未覆盖九项义务、复核两条细节、求值器模型计费与舍入、三个计划变异归属）在 0.3 定、随目标全集 0.5 X3-EVAL 或随规格下一版的归属	≤3 候选	kalyx/0.3/F01/T04;kalyx/0.3/V03/T00;kalyx/0.3/V03/T01
+DP06	binary64 标量公开 API 与夹具列格式归属	D1	明确 binary64 标量公开库入口清单与 6 个标量夹具 TSV 的列格式写入 X6 契约并固定、不进命令入口契约的 krepi 会签清单，衔接 IF-21 第 8 项	≤3 候选（写 X6 契约不进会签清单 / 另附独立夹具文档）	kalyx/0.3/F01/T02;kalyx/0.3/F07/T01
+DP07	LIBM 名字扫描口径复认（按类型 vs 给方法改名）	D1	复认 LIBM 名字扫描防误报方案（按类型区分 vs 给方法改名）；衔接 F01/T03 已先采用的 enclose_* 13 处改名方案，若本 ADR 选按类型区分则由 F01/T04 D3 统一改写	≤3 候选（沿用方法改名 enclose_* / 扫描按接收者类型区分）	kalyx/0.3/F01/T04
+DP08	数值证据公开产生者在 0.3 的去向与 shared-results 改写	D1;D6	裁定数值证据（Evidence）公开产生者在 0.3 取“无产生者”（目标全集 0.6 P7 例外登记随本 ADR PR 写入，单列于 F07/T00 D5）还是“0.3 有产生者”（写入口与触发测试）；两种情形均同改 shared-results 契约相关两句	≤3 候选（0.3 无产生者归 0.6 P7 例外 / 0.3 指定单入口产生）	kalyx/0.3/F01/T04;kalyx/0.3/F07/T00
+DP09	mpmath 离线参考文件与 DLMF 表值取得及许可核对	D1;D4	定 mpmath 固定版本离线生成的参考文件格式、精度位数、条数下限与生成命令头，定 DLMF 公开表值的出处写法，并给出两者进入公开仓库的许可核对结论（CI 不装 Python）	≤3 候选	kalyx/0.3/F01/T04;kalyx/0.3/F02/T00
+DP10	M5 随机流生成器、KAT 与随机命令形态	D1;D5	定 crate 内自研不引包的 M5 生成器算法、算法标识枚举名、键与计数器宽度、分叉路径定义与公开 KAT 出处；定整数取数与随机排列的命令形式、作用对象（集合值种类）与结果值种类	≤3 候选（ChaCha20 / Philox4x64 / SplitMix+Counter）	kalyx/0.3/F05/T06;kalyx/0.3/V05/T04
