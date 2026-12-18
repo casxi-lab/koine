@@ -63,7 +63,7 @@
 | kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V00/T00 | IN PROGRESS | NOT RUN | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
+| kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
 | kalyx/0.3/V00/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
