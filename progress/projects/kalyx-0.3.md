@@ -1,6 +1,6 @@
 # kalyx 0.3 阶段：当前状态
 
-- 更新时间：2026-12-17（America/Los_Angeles）。
+- 更新时间：2026-12-18（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kalyx-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/kalyx-0.3.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.4 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；0.2 的状态与发现见 [0.2 阶段状态](kalyx-0.2.md)，0.1 的见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -39,7 +39,7 @@
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 批 1 不勾判据（kalyx#121 并入 kalyx@06add1a7，仅保留 `Cap::ElementarySeries` 1 变体，OD-C54 修订 D3 为 3+1+2，D5=0，[批 1 记录](../history/kalyx/2026-12-17-f01-t03-batch1.md)）；下一批 2；预算 M，≤4 PR，用 1 |
+| kalyx/0.3/F01/T03 | IN PROGRESS | NOT RUN | 批 2 不勾判据（kalyx#123 并入 kalyx@5ceaaeee，搬运 `numerical`/`interval`/`summer` 与 23 测，D5=0，[批 2 记录](../history/kalyx/2026-12-18-f01-t03-batch2.md)）；下一批 3（D1–D6）；预算 M，≤4 PR，用 2 |
 | kalyx/0.3/F01/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
@@ -107,7 +107,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/F01/T03`（活动，已开工）：批 2，不勾判据；剩余预算 M，≤4 PR，用 1。
+1. `kalyx/0.3/F01/T03`（活动，已开工）：批 3，D1–D6；剩余预算 M，≤4 PR，用 2。
 2. `kalyx/0.3/F00/T03`（活动，已开工）：批 2，D4；剩余预算 M，≤2 PR，用 1。
 3. `kalyx/0.3/F00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
 4. `kalyx/0.3/F01/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
