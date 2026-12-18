@@ -618,7 +618,7 @@ describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05
     try {
       const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
       expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(3);
-      expect(errors.at(-1)).toMatch(/the ledger answered OD-D291 after the cutover, and no record or ADR merged since records them: list them in the resolves of the rollback pull request's record/);
+      expect(errors.at(-1)).toMatch(/the ledger answered OD-D291 after the cutover, and no record or ADR merged since records them: list them in the resolves of a record the rollback pull request adds under progress\/history\/koine\/ \(for koine its plan change; for another project one of its own, a decision record for one\)/);
       expect(readdirSync(out)).toEqual([]);
       expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--record', record.path, '--out', out])).toBe(3);
       expect(errors.at(-1)).toMatch(/--record progress\/history\/koine\/2026-12-09-rollback-plan-change\.md: .* does not read \(ENOENT\)/);

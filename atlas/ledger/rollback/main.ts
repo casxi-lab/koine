@@ -242,7 +242,7 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
     const ids = [...unrecorded].sort().join(', ');
     throw new RollbackError(o.record
       ? `${o.record.path} does not list ${ids} in resolves: the ledger answered them after the cutover, and no record or ADR merged since records them (DD-406)`
-      : `the ledger answered ${ids} after the cutover, and no record or ADR merged since records them: list them in the resolves of the rollback pull request's record (for koine its plan change) and give it with --record <path> (DD-406)`);
+      : `the ledger answered ${ids} after the cutover, and no record or ADR merged since records them: list them in the resolves of a record the rollback pull request adds under progress/history/${o.project}/ (for koine its plan change; for another project one of its own, a decision record for one) and give it with --record <path> (DD-406)`);
   }
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);

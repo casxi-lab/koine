@@ -493,9 +493,9 @@ export class Reconciler {
         this.alarm('main', refused.code ?? 'refused', `${commit.slice(0, 8)}: ${refused.reason ?? ''}`);
         return { reconciled: n, closed: 0, stopped: 'refused' };
       }
-      // runInternal no longer answers `queued` (it answers `busy`, DD-404): this mark is a seq's
-      const queued = out.filter(o => o.status === 'queued');
-      const mark: Mark = queued.length > 0 ? { commit, id: queued[queued.length - 1].id } : { commit, seq: lastSeq(this.d.events()) };
+      // Every event of the commit stored and read back, or skipped (runInternal answers `busy` for one queued, DD-404):
+      // the mark is the seq they reach.
+      const mark: Mark = { commit, seq: lastSeq(this.d.events()) };
       Object.assign(s, carry!, { through: commit });
       s.marks.push(mark);
       if (s.marks.length > MARKS) s.marks.splice(0, s.marks.length - MARKS);

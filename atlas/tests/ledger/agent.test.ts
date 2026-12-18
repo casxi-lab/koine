@@ -549,11 +549,17 @@ describe('the internal writers\' events read back (DD-404; koine/0.3/A05/T06 D1 
     expect(s.deps.store.project('koine').queue).toEqual([]);
     // its project's session is told as before
     expect(s.deps.store.project('koine').rejections.map(r => [r.id, r.code])).toEqual([['ig-probe-1', 'server-409']]);
-    // a call that only reads the events gets them, and is not told; another writer is not told
+    // a call that only reads the events gets them, and is not told
     let seen: readonly LedgerEvent[] = [];
     expect(await s.agent.runInternal('importer', IMPORTER, evs => ((seen = evs), []))).toEqual([]);
     expect(seen.map(e => e.id)).toEqual(['ig-other-9']);
-    expect(await s.agent.runInternal('reconciler', IMPORTER, () => [])).toEqual([]);
+    // another writer's call with a draft (of another subject) is not told: written as ever, the importer's refusal kept for it
+    const krepi = {
+      ...removal(5), id: 'ig-krepi-5', project: 'krepi', subject: 'krepi',
+      payload: { fact: 'decision.row', value: { id: 'OD-K5', removed: true }, source: 'koine@a7715188:progress/projects/krepi-0.1.md:1' },
+    };
+    expect(await s.agent.runInternal('reconciler', IMPORTER, () => [krepi])).toEqual([{ index: 0, id: 'ig-krepi-5', status: 'stored', seq: 2 }]);
+    expect(s.deps.store.project('koine').internal).toEqual([expect.objectContaining({ id: 'ig-probe-1', code: 'server-409', writer: 'importer' })]);
     // the writer's next call with drafts is told in place of writing them: its alarm
     const told = await s.agent.runInternal('importer', IMPORTER, () => drafts);
     expect(told).toEqual([{ index: 0, id: 'ig-probe-1', status: 'refused', code: 'server-409', reason: expect.stringContaining('ig-probe-1 waited in the queue and was refused when posted') }]);
