@@ -1,0 +1,27 @@
+n	pr	merge	merged_at	record	kind	counted	trial
+1	#1202	b02c4711	2026-12-12T20:21:44Z	progress/history/koine/2026-12-12-a05-t03-close.md	close	yes	未试写：导入之前开工的任务，开批预计 start-not-effective、批内阶段 batch-not-open（DD-355）
+2	#1199	672da470	2026-12-12T21:25:06Z	progress/history/koine/2026-12-12-c00-t01-d5-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+3	#1201	eb5fc8e1	2026-12-12T22:26:31Z	progress/history/koine/2026-12-12-c00-t02-batch1.md	batch	yes	未试写：导入之前开工的任务，开批预计 start-not-effective、批内阶段 batch-not-open（DD-355）
+4	#1204	fa7eaa9c	2026-12-12T23:17:35Z	progress/history/koine/2026-12-12-c00-t03-start.md	start	yes	未试写：start 预计受理（开工记录合并之后补写，待证宣称留在 shadow 组），没有做
+5	#1200	3827e49d	2026-12-12T23:34:53Z	progress/history/koine/2026-12-12-c00-t01-batch2.md	batch	yes	预演被拒 batch.open start-not-effective（DD-343）
+6	#1216	816877a0	2026-12-13T05:39:21Z	progress/history/koine/2026-12-12-c00-t01-close.md	close	yes	未试写：导入之前开工的任务，开批预计 start-not-effective、批内阶段 batch-not-open（DD-355）
+7	#1215	65710f63	2026-12-13T07:22:59Z	progress/history/koine/2026-12-12-c00-t03-batch1.md	batch	yes	未试写：开批预计 batch-not-next（已合并批的开批）、批内阶段 batch-not-open（DD-355）
+8	#1221	b5179b32	2026-12-13T08:50:58Z	progress/history/koine/2026-12-12-c00-t04-start.md	start	yes	未试写：start 预计受理（开工记录合并之后补写，待证宣称留在 shadow 组），没有做
+9	#1218	da80469d	2026-12-13T16:28:49Z	progress/history/koine/2026-12-12-c00-t02-batch2.md	batch	yes	未试写：导入之前开工的任务，开批预计 start-not-effective、批内阶段 batch-not-open（DD-355）
+10	#1226	9a10d398	2026-12-13T22:34:58Z	progress/history/koine/2026-12-13-c00-t04-batch1.md	batch	yes	受理 10 条（seq 4308–4317）
+-	#1232	b5c3233f	2026-12-13T23:56:11Z	progress/history/koine/2026-12-13-dd310-backfill.md	review	no	不计（kind: review，不在 OD-D374 的六种之内）；没有试写
+11	#1228	68edc320	2026-12-14T00:34:01Z	progress/history/koine/2026-12-13-answer-numbering-review-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+12	#1225	fbfe7ea7	2026-12-14T01:24:02Z	progress/history/koine/2026-12-13-c01-t00-dd332-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+13	#1245	e8fdeee3	2026-12-14T05:24:23Z	progress/history/koine/2026-12-13-c00-t02-batch3.md	batch	yes	预演被拒 batch.open start-not-effective（DD-343）
+14	#1251	87f775cb	2026-12-14T07:02:50Z	progress/history/koine/2026-12-13-answer-numbering-shared-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+15	#1236	2f469217	2026-12-14T07:26:34Z	progress/history/koine/2026-12-13-c00-t03-batch2.md	batch	yes	受理 10 条（seq 4318–4935）
+16	#1253	dda533e1	2026-12-14T08:17:02Z	progress/history/koine/2026-12-13-c01-t00-d2-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+17	#1256	11e8c5b0	2026-12-14T09:39:57Z	progress/history/koine/2026-12-13-c00-t02-close.md	close	yes	预演被拒 batch.open start-not-effective（DD-343）
+18	#1259	230c9b15	2026-12-14T12:32:14Z	progress/history/koine/2026-12-14-c00-t04-batch2.md	batch	yes	受理 9 条（seq 5075–5101）
+19	#1260	3162100a	2026-12-14T13:11:10Z	progress/history/koine/2026-12-14-c00-t03-close.md	close	yes	受理 9 条（seq 5074–5114）
+20	#1263	3386ee6f	2026-12-14T17:42:36Z	progress/history/koine/2026-12-14-shadow-instantiation-stage-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+21	#1268	b4c11d82	2026-12-15T01:58:23Z	progress/history/koine/2026-12-14-relative-positions-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+22	#1266	73c32893	2026-12-15T02:40:19Z	progress/history/koine/2026-12-14-c00-t04-batch3.md	batch	yes	受理 9 条（seq 5134–5433）
+23	#1270	2c0dec13	2026-12-15T03:50:08Z	progress/history/koine/2026-12-14-sr-dename-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
+24	#1274	7faf68d2	2026-12-15T08:48:54Z	progress/history/koine/2026-12-14-c00-t04-close.md	close	yes	受理 9 条（seq 5459–5501）
+25	#1273	2f52cc6e	2026-12-15T09:28:56Z	progress/history/koine/2026-12-14-a05-t04-plan-change.md	plan-change	yes	无任务事件（计划变更）；等待、告知、决定与发现的试写没有做
