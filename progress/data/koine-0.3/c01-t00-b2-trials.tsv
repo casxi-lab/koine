@@ -1,0 +1,62 @@
+name	record	type	subject	detail	status	result	at	sha256
+c00-t01-b2-batch-open	#1200	batch.open	koine/0.3/C00/T01	batch=2	refused	start-not-effective	2026-12-12T15:39:37Z（文件时刻）	ca93bd0811c86499d7feacb2909cebf727d5b4be27f6cefeb75298d820e86bb9
+c00-t02-b3-open	#1245	batch.open	koine/0.3/C00/T02	batch=3	refused	start-not-effective	2026-12-14T01:39:22Z（文件时刻）	dd825c6b7e58556553dc30295a5c693acb58911524bc2e50809b0b44de7d3f25
+c00-t02-b4-open	#1256	batch.open	koine/0.3/C00/T02	batch=4	refused	start-not-effective	2026-12-14T09:06:23Z（文件时刻）	dd825c6b7e58556553dc30295a5c693acb58911524bc2e50809b0b44de7d3f25
+c00-t03-b2-1	#1236	batch.open	koine/0.3/C00/T03	batch=2 criteria=D3	stored	4318	2026-12-13T21:02:43Z	23732591957491b16e4cbbf38475af95d5dbe9b058b7a3ad25bf4d8627a57e73
+c00-t03-b2-10	#1236	wait.clear	koine/0.3/C00/T03	reason=merge	stored	4935	2026-12-14T07:42:21Z	1dc1d80419f10f7e3c7a79554c9c6a55da4bc113dd0ab02ff7f72f1a985f6ae5
+c00-t03-b2-2	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=review round=1 edge=out	stored	4551	2026-12-14T01:27:46Z	4ace2e18e56bb73700cbaae60fc9c3bca2f2ad77195f2f7cf7a9408ec47d6f79
+c00-t03-b2-3	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=review round=1 edge=back	stored	4552	2026-12-14T01:27:49Z	14d803b086a95771316df1b8b5ee3f8d1d4974d95688f1c6b07b4ebfa3f4baa3
+c00-t03-b2-4	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=fixing	stored	4553	2026-12-14T01:27:51Z	826e00b0d02c4982e3165d48f3fbd09d243581e8b0836b7f2aeab0a477702fdd
+c00-t03-b2-5	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=verifying edge=out	stored	4554	2026-12-14T01:27:56Z	9df040e99ba3ae83a3c101ef99a7e0f9fc628b29b44e5d1b31ba854d432812b7
+c00-t03-b2-6	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=verifying edge=back	stored	4555	2026-12-14T01:36:12Z	e58313d7422a258ab60f84fd9ebcfb849bef95fe77221d6c023f45668a892ffb
+c00-t03-b2-7	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=fixing	stored	4886	2026-12-14T06:46:23Z	72acc9c0f2544eed9a3ea3c74d12f68716f0e0d4ae19b4c8a9059d3b8542cbb5
+c00-t03-b2-8	#1236	batch.phase	koine/0.3/C00/T03	batch=2 phase=ready	stored	4924	2026-12-14T07:09:12Z	5e78b1a962fe4383f0ef330bafb117db78fe9adb2ab1a4af83864559be816762
+c00-t03-b2-9	#1236	wait.set	koine/0.3/C00/T03	reason=merge	stored	4925	2026-12-14T07:09:23Z	cd58f0dd3826c09433b2d772035902ff92b0aadc60a7b2de2e65f604a8d25443
+c00-t03-b3-2	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=review round=1 edge=out	stored	5079	2026-12-14T11:09:45Z	6ea8e75f297b233f161f88a583527727cc1606a78c4b7efdb5908dd2752c134c
+c00-t03-b3-3	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=review round=1 edge=back	stored	5083	2026-12-14T11:40:20Z	15ca5791d89bb6dcf7484b0dddd881020532e83c271f5d88041b8609a62f3081
+c00-t03-b3-4	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=fixing	stored	5084	2026-12-14T11:40:25Z	27d38726b6ee29507df727a10f2c393c48310af30a556171f831856d0474d85f
+c00-t03-b3-5	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=verifying edge=out	stored	5088	2026-12-14T12:00:18Z	3a4f3991792373a8b004337bb54d5624c154f0914295339551245932a56df17a
+c00-t03-b3-6	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=verifying edge=back	stored	5089	2026-12-14T12:21:50Z	918aaba87ca2ef1cc75a8d8ad5895b8c71fa2d3b51498017e93f14466a159df2
+c00-t03-b3-7	#1260	batch.phase	koine/0.3/C00/T03	batch=3 phase=ready	stored	5102	2026-12-14T12:37:07Z	fbddda3a769dee9ceb4a674028c52d073e490ba8d9b3e0f4e6d70dbc3f21cf62
+c00-t03-b3-8	#1260	wait.set	koine/0.3/C00/T03	reason=merge	stored	5103	2026-12-14T12:37:11Z	e612077120ec67960f286dd61b976898ceed79a3f447e9e8a78345b847078d30
+c00-t03-b3-9	#1260	wait.clear	koine/0.3/C00/T03	reason=merge	stored	5114	2026-12-14T13:12:14Z	8a0c0adf4293d4f7ed01f9642100360798dca2ac3841f0a2b8182b27e442f6e4
+c00-t03-b3-open	#1260	batch.open	koine/0.3/C00/T03	batch=3 criteria=D1,D4,D5,D6	stored	5074	2026-12-14T09:42:35Z	5c1c1eea1187b22829b30fef42ca7ee4432e0a55fd129e13e61c4cee82e28435
+c00-t04-b1-1	#1226	batch.open	koine/0.3/C00/T04	batch=1 criteria=D2	stored	4308	2026-12-13T21:02:04Z	f69114ecca45ff4ec6751a30d9d9bf15b4e7771b86bf1e6dec7588ddd10a83e3
+c00-t04-b1-10	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=ready	stored	4317	2026-12-13T21:02:24Z	1f9de4fa295451a50ddd4cf81ea16b393d4f6565e019989e040822b9a706657e
+c00-t04-b1-2	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=review round=1 edge=out	stored	4309	2026-12-13T21:02:06Z	25ebadae798b7a7452abe61010f4911994da0bf3ad57f2ad6c85965e172025fc
+c00-t04-b1-3	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=review round=1 edge=back	stored	4310	2026-12-13T21:02:08Z	fe69f7a0fb35ccd24c4d926f03fed8d7ba504ff2560290f92384c66b6bc08aac
+c00-t04-b1-4	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=fixing	stored	4311	2026-12-13T21:02:10Z	29b5e903db7ec7e770e54290bdb5f2270b040729bf1073ac55fc964c738c16b8
+c00-t04-b1-5	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=fixing	stored	4312	2026-12-13T21:02:13Z	4e377dffda995e4f2c1a4444a28769fe28e5a8c80de5a5535b839ea016d0d2ad
+c00-t04-b1-6	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=fixing	stored	4313	2026-12-13T21:02:15Z	308d33c5c559804befeaa5f28e4a1f810a1718a97588d0af3273475eca91c419
+c00-t04-b1-7	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=verifying edge=out	stored	4314	2026-12-13T21:02:17Z	89c621d2965bf156fcb0937ca0783e357f3dc5efcac466b00571ec6256b21fd4
+c00-t04-b1-8	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=verifying edge=back	stored	4315	2026-12-13T21:02:19Z	65ad864137cd8c06a1ad034a7fdeaba861463573f8b15e91fb72fbb3d63c7965
+c00-t04-b1-9	#1226	batch.phase	koine/0.3/C00/T04	batch=1 phase=fixing	stored	4316	2026-12-13T21:02:21Z	6f9ae0c8e8073f89a5d612f43d8c2d3f11c0e52efd7b45f4f9a7d22aa43544c7
+c00-t04-b1-batch-open	#1226	batch.open	koine/0.3/C00/T04	batch=1 criteria=D2	preview-only	-	2026-12-13T21:01:46Z	6059de4252fae6580b006d0976f8e77b9cc923aeaf75bcf01836c2bd0b366ed3
+c00-t04-b2-2	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=review round=1 edge=out	stored	5078	2026-12-14T10:49:52Z	94b8cda11d06dc2eff68c5759956c2189ec23026e451a11d565d61f6a468067d
+c00-t04-b2-3	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=review round=1 edge=back	stored	5080	2026-12-14T11:14:15Z	cf74cf8cd88cc989852574a525a82f83fa136c0cae35a8dd022fd71740cfa118
+c00-t04-b2-4	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=fixing	stored	5081	2026-12-14T11:14:19Z	8209b5d22a592baeb72988a9e1b1c7ed5b4ae7c43220b4ffd3a64b127eb41c17
+c00-t04-b2-5	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=verifying edge=out	stored	5082	2026-12-14T11:33:00Z	8ef3775f25ed8bbb7863aa1e1e02c3fbada7cb29dc344f788a55bfdd4b93ee71
+c00-t04-b2-6	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=verifying edge=back	stored	5085	2026-12-14T11:55:19Z	6f2d26fae21f1df5129bba05268c70876552754f70cd57372c991b4e80bdae39
+c00-t04-b2-7	#1259	batch.phase	koine/0.3/C00/T04	batch=2 phase=ready	stored	5086	2026-12-14T11:55:34Z	5f4d3c9002bcfca02a23f3e8188ec6f038d7fcac7cdf254fec06101b7324ffe6
+c00-t04-b2-8	#1259	wait.set	koine/0.3/C00/T04	reason=merge	stored	5087	2026-12-14T11:56:00Z	d3e1ce647d5cea1b3b8f75af65ef6dd08ac12429fa25f319ad2acd5496e1df9c
+c00-t04-b2-9	#1259	wait.clear	koine/0.3/C00/T04	reason=merge	stored	5101	2026-12-14T12:36:16Z	3a70dd60946740c739b976078be1a923c6863387dcb313f78f87b52ab1f0dc69
+c00-t04-b2-open	#1259	batch.open	koine/0.3/C00/T04	batch=2 criteria=D3	stored	5075	2026-12-14T09:42:40Z	89e24ec597197134c4ef1d1e4b9107cca158b39c443c623f556e1353485d341d
+c00-t04-b3-fixing	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=fixing	stored	5161	2026-12-14T18:41:45Z	46e36b3692b820d3dc4514733157d43e7b89b3ace37a9efb544078c53747a7fd
+c00-t04-b3-open	#1266	batch.open	koine/0.3/C00/T04	batch=3	stored	5134	2026-12-14T15:33:34Z	db9431db16567324736b40e1997da84f7174ad249028af28526adad54d1e7f18
+c00-t04-b3-ready	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=ready	stored	5431	2026-12-15T02:21:26Z	d2433984d92753825ebc8c7eecfac70a9d1fe6648a825f8df81c000881b92a90
+c00-t04-b3-review1-back	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=review round=1 edge=back	stored	5151	2026-12-14T18:25:57Z	cc36ae6fc29b390617b6d2130c03dbb8b000efea17843958102783f10abf45e1
+c00-t04-b3-review1-out	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=review round=1 edge=out	stored	queued; stored as seq 5150 (export)	2026-12-14T18:02:40Z	ea8d7289e3eea3385528ac0bfb7b32a25115867c0abb241c466558f98a0cca76
+c00-t04-b3-verify1-back	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=verifying edge=back	stored	5430	2026-12-15T02:02:54Z	7db0a9669f0e34d8b2d9adf1afd487b5f82db5c396f3e41e878ee51a6ebc9397
+c00-t04-b3-verify1-out	#1266	batch.phase	koine/0.3/C00/T04	batch=3 phase=verifying edge=out	stored	5425	2026-12-15T01:33:46Z	d4763c10169dc0ead638a41ac0abb795c76efa9d04661b77f27153472f0a6ff5
+c00-t04-b3-wait-clear	#1266	wait.clear	koine/0.3/C00/T04	reason=merge	stored	5433	2026-12-15T02:40:50Z	4e401858050d6bcc6c3c428ff371a4e032f991e742abe08e6b4ef9637694a0b9
+c00-t04-b3-wait-merge	#1266	wait.set	koine/0.3/C00/T04	reason=merge	stored	5432	2026-12-15T02:21:31Z	85f11df8a7a29de5e0b53b4a2adb89cfe5a137a2149618e578f33637dd7011d6
+c00-t04-b4-fixing	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=fixing	stored	5472	2026-12-15T07:15:20Z	166171e347945909bae640559eb5472cadaf0d29741f5a2ec4cd642d42425513
+c00-t04-b4-open	#1274	batch.open	koine/0.3/C00/T04	batch=4 criteria=D1,D4,D5,D6	stored	5459	2026-12-15T03:02:07Z	4c0106c19611e051903ab962e042790cec14b8f6583a89c33aa06f1492bb7f73
+c00-t04-b4-ready	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=ready	stored	5480	2026-12-15T08:13:58Z	40e6695cafb720c83b5a600bec3d04da3ef134849b5050fc523929abdde41724
+c00-t04-b4-review1-back	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=review round=1 edge=back	stored	5471	2026-12-15T07:15:15Z	3a31c15338e28a1238e1725a00c496d83f2725653c5761aabf59f1ebd84c3a11
+c00-t04-b4-review1-out	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=review round=1 edge=out	stored	5470	2026-12-15T06:34:07Z	f8a10ccff5e427f9deb063b0640c43e0a91192cae2f79085c3867fc2b99d0925
+c00-t04-b4-verify1-back	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=verifying edge=back	stored	5479	2026-12-15T08:13:52Z	24b69f791aea11754dbce6596d6505828bbe51c16ebe45ccbf59d8ed4bccb23e
+c00-t04-b4-verify1-out	#1274	batch.phase	koine/0.3/C00/T04	batch=4 phase=verifying edge=out	stored	5478	2026-12-15T07:45:22Z	938840a991471418cf94a853797d1d3c8f3ea9b0b404b8ccd9a7b91185731333
+c00-t04-b4-wait-clear	#1274	wait.clear	koine/0.3/C00/T04	reason=merge	stored	5501	2026-12-15T08:49:32Z	223f6c4bc777ebc607c3f2ebc819e189dfd16a6f6e232b4fb934fd1fc650f272
+c00-t04-b4-wait-merge	#1274	wait.set	koine/0.3/C00/T04	reason=merge	stored	5481	2026-12-15T08:31:48Z	2fe404abecc8c35d1d8c76303ec822c18efb8bc7ed3a4909fd81c522aec811c6
+c01-t00-b2-open	本批	batch.open	koine/0.3/C01/T00	batch=2	refused	start-not-effective	2026-12-15T08:56:50Z（文件时刻）	675ed7646609d296dc6ebd6b61caece314f9baedc8cd79493da3f77ecb171801
