@@ -1444,6 +1444,103 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     // the hourly self-check computes the same events again from the start, with the import's held close
     expect(await w.reconciler.selfCheck()).toEqual({ ok: true, problems: [] });
   });
+
+  it('a commit whose first fact is stored and not read back: the next of its subject is not lost, the commit is written whole once the link is back (DD-404; koine/0.3/A05/T06 D1 (a), design row 3)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    // a page-only commit: two task rows change, two genesis facts of koine (one subject), the mirror's only events there
+    const page = 'progress/projects/koine-0.3.md';
+    const text = w.r.read(page).replace('| 已开工，未勾选；', '| 批 1 开了；').replace('| 未开工 |', '| 下一个 |');
+    const c = w.r.merge({ [page]: text });
+    // the link drops right after the first of them is stored (the client's 5-s timeout and 30-s backoff)
+    const post = w.l.server.post.bind(w.l.server);
+    let drop = true;
+    w.l.server.post = async (events: readonly Record<string, unknown>[]) => {
+      const a = await post(events);
+      if (drop && a.results.some(r => r.status === 201)) {
+        drop = false;
+        w.l.server.online = false;
+      }
+      return a;
+    };
+    await w.round();
+    w.l.server.online = true;
+    await w.l.agent.refresh();
+    await w.round();
+    const rows = (events: readonly LedgerEvent[]) => events.filter(e => String(e.id).startsWith(`ig-${c.slice(0, 12)}-`)).map(e => (e.payload.value as { id: string }).id).sort();
+    expect(rows(w.l.server.events)).toEqual(['koine/0.3/A05/T01', 'koine/0.3/A05/T02']);
+    const cells = (id: string) => (genesisFacts(spec, w.l.server.events).get('koine')!.get(`task.row\u0000${id}`)!.value.cells as string[])[3];
+    expect([cells('koine/0.3/A05/T01'), cells('koine/0.3/A05/T02')]).toEqual([expect.stringContaining('批 1 开了'), '下一个']);
+    expect(w.state()?.through).toBe(c);
+    expect(w.l.store.project('koine').rejections).toEqual([]);
+  });
+
+  /** A batch record of koine, merged after a project enters 影子: the reconciler takes it only once the mirror holds the commit before. */
+  const BATCH_AFTER = { 'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\n---\n\n本批勾选：D1\n' };
+
+  it('a project whose row first appears on a commit the mirror follows, the link dropping after its first fact: imported whole at the next round, the mirror and the reconciler go on as without the drop (DD-404; koine/0.3/A05/T06 batch 1 review 1 R1-1)', LIMIT, async () => {
+    const run = async (drop: boolean) => {
+      const w = world();
+      await w.round();
+      // kalyx enters 影子 at a later commit: the mirror imports it whole there
+      const c = w.r.table({ koine: '影子', kalyx: '影子' });
+      w.l.head.rows = { koine: '影子', kalyx: '影子' };
+      // the link drops right after the first of its facts is stored (the client's 5-s timeout and 30-s backoff)
+      const post = w.l.server.post.bind(w.l.server);
+      let armed = drop;
+      w.l.server.post = async (events: readonly Record<string, unknown>[]) => {
+        const a = await post(events);
+        if (armed && a.results.some(r => r.status === 201)) {
+          armed = false;
+          w.l.server.online = false;
+        }
+        return a;
+      };
+      await w.round();
+      const cut = { through: w.state()?.through === c, kalyx: genesisFacts(spec, w.l.server.events).get('kalyx')?.size ?? 0 };
+      const b = w.r.merge(BATCH_AFTER);
+      w.l.server.online = true;
+      await w.l.agent.refresh();
+      await w.round();
+      return { w, c, b, cut, ids: w.l.server.events.map(e => String(e.id)).sort() };
+    };
+    const control = await run(false);
+    const dropped = await run(true);
+    // cut short: the mirror stays before c with one fact of kalyx stored, the import's state not saved
+    expect([control.cut.through, dropped.cut]).toEqual([true, { through: false, kalyx: 1 }]);
+    // the next round: the ledger holds kalyx's facts of c only, so the import there is written whole, not state-lost;
+    // then the batch record is reconciled and mirrored
+    for (const x of [control, dropped]) {
+      expect(x.w.state()).toMatchObject({ through: x.b, imported: { koine: x.w.since, kalyx: x.c } });
+      expect(x.w.mirror.alarmNow()).toBeUndefined();
+      expect(x.w.reconcileState()).toMatchObject({ through: x.b, alarms: {} });
+      expect(new Set(x.ids).size).toBe(x.ids.length);
+    }
+    expect(dropped.ids).toEqual(control.ids);
+    expect(genesisFacts(spec, dropped.w.l.server.events).get('kalyx')!.size).toBe(genesisFacts(spec, control.w.l.server.events).get('kalyx')!.size);
+    expect(dropped.w.l.store.project('kalyx').rejections).toEqual([]);
+  });
+
+  it('a project whose row first appears on a commit the mirror follows, the ledger holding its facts imported at another commit: state-lost, nothing of it written, and the reconciler waits (koine/0.3/A05/T06 batch 1 review 1 R1-1)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const c = w.r.table({ koine: '影子', kalyx: '影子' });
+    w.l.head.rows = { koine: '影子', kalyx: '影子' };
+    // one fact of kalyx under an id of the start commit: an import of another commit, which this mirror's state does not hold
+    const res = await imported(w.r, c, { projects: ['kalyx'] });
+    const other = importDrafts({ spec, commit: w.since, projects: res.projects, facts: res.facts, replay: [], claims: [] }, []).slice(0, 1);
+    expect(await w.l.agent.runInternal('importer', IMPORTER_ACTOR, () => other)).toMatchObject([{ status: 'stored' }]);
+    w.r.merge(BATCH_AFTER);
+    await w.round();
+    expect(w.state()).toMatchObject({ through: w.since, imported: { koine: w.since } });
+    expect(w.state()?.imported).not.toHaveProperty('kalyx');
+    expect(w.mirror.alarmNow()).toMatchObject({ code: 'state-lost', reason: expect.stringContaining('the ledger holds facts of kalyx imported at another commit') });
+    // nothing of the mirror's at c (`ig-`, `im-`, `ic-` and its first 12 hex digits)
+    expect(w.l.server.events.filter(e => new RegExp(`^(?:ig|im|ic)-${c.slice(0, 12)}-`).test(String(e.id)))).toEqual([]);
+    expect(genesisFacts(spec, w.l.server.events).get('kalyx')!.size).toBe(1);
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 0, stopped: 'mirror' });
+    expect(w.reconcileState()?.through).toBe(c);
+  });
 });
 
 describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {

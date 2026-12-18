@@ -2094,9 +2094,21 @@ are in [deploy/README.md](deploy/README.md#tests).
   queued outside a worktree wait unsigned (a change of key, deploy/README.md, Ledger agent);
   queued events are judged again on the server's state before they are posted, and a refused one is
   dropped and its session told (`rejected` in the next answer). Outside a worktree, events of no task
-  wait unsigned under the project they declare, until a request from that project's worktree.
-  `store.ts` keeps the local mirror (the stored events and the head) and, per project, the queue,
-  the numbers taken from the leases and the refusals not yet told; `take` hands out the next number of
+  wait unsigned under the project they declare, until a request from that project's worktree. The
+  writers in the agent's own process (the import and the mirror, the reconciler) write through
+  `runInternal`, which hands them their outcomes only when every draft is stored and read back, or
+  skipped, or one is refused (DD-404): a draft stored whose reading back fails (the mirror would lack
+  it, and the next draft of the same subject would take a stale `expect`), or one that waits in the
+  queue (homelab unreachable), ends the write with `busy`, nothing after it prepared, and the writer
+  stays at its commit and computes it again at a later round, skipping what is stored by then. Such a
+  queued event (the queue entry names its writer) that the guards or the server refuse when it is
+  posted later is logged, told to its project's session as before, and told to its writer as a
+  `refused` outcome at the writer's next write that has drafts, in place of writing them (a call that
+  only reads the events, with no drafts, gets them and is not told): the writer's alarm (Import,
+  Reconciler), then the same commit computed again at its next round. The sessions' queue and its
+  posting are as before. `store.ts` keeps the local mirror (the stored events and the head) and, per
+  project, the queue, the numbers taken from the leases and the refusals not yet told (a session's, and
+  an internal writer's until that writer is told); `take` hands out the next number of
   the project's lease, leases the next segment when one number is left and homelab answers, and
   refuses with `lease-exhausted` when none is left and homelab does not. `socket.ts` serves the local
   socket: it reads the peer's uid and pid in the `connection` callback, before any await, with the
@@ -2598,7 +2610,18 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   on. An event's id is `rc-`, the commit's first 12 hex digits and 16 of the SHA-256 of its
   JCS type, project, subject, mode and payload: computed again, the same event has the same id, and
   the agent skips a draft stored with the same content and refuses one stored under its id with
-  other content (`id-conflict`, an alarm; review 1, M1).
+  other content (`id-conflict`, an alarm; review 1, M1). A commit is reconciled only once its events
+  are all stored and read back, or skipped (`Agent.runInternal`, Guards and the ledger agent; DD-404):
+  the agent's `busy` (homelab unreachable, an event stored and not read back, or one left waiting in
+  its queue) leaves the commit unreconciled, with no alarm, and it is computed again at a later
+  round. An event of the reconciler's that waited in the queue and was refused when posted later is
+  told to the reconciler's next write that has drafts, whichever it is: a commit of main or a pull
+  request closed without a merge (`github.ts`, below), so the alarm is `main` or `github`
+  accordingly, on that commit or pull request (the server's or the guard's code; the reason names
+  the refused event's id and says it waited in the queue, and that id, not the commit or pull
+  request the alarm is on, says what was refused). That write is not made: its commit or pull
+  request is computed again at the next round, which clears the alarm; the commit or pull request
+  whose event was refused, left undone by its `busy`, is computed again too.
 - Where a decision is recorded (DD-222; OD-D287, written here as a design decision): the first
   record or ADR on main's first-parent history that lists the decision (a record's `resolves`, an
   ADR's `concludes`) keeps it, and later listings change nothing; a record and an ADR count only the
@@ -2848,7 +2871,19 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   squashed, not rebased or fast-forwarded, where the two can land on different commits and one that
   reads the pointer page as the project's page writes its facts `removed` (DD-271, OD-D346;
   koine/0.3/C01/T00 writes the merge method into the cutover and rollback steps). A commit the plan
-  view cannot answer holds the import or the mirror there (alarm, nothing written).
+  view cannot answer holds the import or the mirror there (alarm, nothing written). It writes through
+  the agent as the reconciler does (`runInternal`; DD-404): a commit is mirrored only once its events
+  are all stored and read back, or skipped; the agent's `busy` (homelab unreachable, an event stored
+  and not read back, or one left waiting in its queue) leaves the commit for a later round, and an
+  event of the mirror's that waited in the queue and was refused when posted later is the mirror's
+  alarm at its next round (its code; the reason saying it waited in the queue), then the commit
+  computed again. A project whose row first appears on a commit the mirror follows is imported
+  whole there; cut short there (the agent's `busy`, or the agent stopped) before the mirror's state
+  records it, it is written whole at a later round on the ledger as it is (`importDrafts`; the agent
+  skips the events it holds) when the ledger holds facts of that project from that commit only (their
+  `ig-` ids name it), as the import at the start is finished when cut short (below; until
+  koine/0.3/A05/T06 batch 1, review 1 R1-1, that was the only import finished so), and facts of it
+  imported at another commit stop the mirror with `state-lost`.
   Each commit it follows starts from a copy of the projection the agent keeps (`Kept`, handed to the
   computation by `write`; `cloneProjection`), not from a replay of the ledger (DD-242); without it
   (another spec) it replays. A section intro the page adds, changes or drops is written, written
@@ -3180,7 +3215,7 @@ decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/
 
 ```sh
 # 1. the rollback pull request, on a branch of koine (its worktree)
-npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] --out <worktree>
+npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--record <path>] --out <worktree>
 # 2. once it is merged and the agent reads the row 已回退, as the project's session, in its worktree
 npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-user <the agent's user> --commit <its merge commit>
 ```
@@ -3192,9 +3227,16 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
   ledger registered, changed, asked or answered after the cutover included, 记入 from the ADRs'
   `concludes` and the records' `resolves` merged since the cutover, read as the reconciler reads
-  them, `recordedSince`; DD-240; each task's work state from `activeSlots` on the same plan and
-  facts, as T56 gives it: an idle reserved row PLANNED, a started task out of the slots BLOCKED,
-  DD-356), 下一步 from `nextSteps` on the plan
+  them, `recordedSince`; DD-240; else the rollback pull request's own record, `--record <path>` (under
+  `progress/history/<project>/`, from the repository root, read from the worktree of `--out`, else of
+  `--repo`, not from `--rev`: it is not merged yet), when its `resolves` lists the decision; a decision
+  the ledger answered that neither records stops step 1 (exit 3, nothing written), so that no row of
+  已决定 is written without its link (T13; DD-406): list it in the resolves of a record the rollback
+  pull request adds under the project's directory and give that record (for koine its plan change;
+  another project, for which no rule names a record of the rollback, adds one of its own there, a
+  decision record, `kind: decision`, for one); each task's work state from
+  `activeSlots` on the same plan and facts, as T56 gives it: an idle reserved row PLANNED, a started
+  task out of the slots BLOCKED, DD-356), 下一步 from `nextSteps` on the plan
   at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
   none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
   from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
@@ -3206,10 +3248,12 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   git from there, OD-D331) and `- 切换期间合并的记录：` with a link to each record the first-parent history
   added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
   request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
-  and the overview's row `见台账` back to IN PROGRESS. On the five samples the pages equal the pages
-  before the cutover but for the differences of writing (no 19), the date and the floor line (no
-  131), once the two findings the samples give RESOLVED with no record resolving them (DD-201, KD-05)
-  are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
+  and the overview's row `见台账` back to IN PROGRESS (`overviewRow`: the cell under 工作状态 of the
+  table's own header, T16, with or without the columns 状态, 日期, 继任 and 仓库; a row of the project
+  with no such cell reading `见台账` stops step 1, exit 3; DD-405). On the five samples the pages
+  equal the pages before the cutover but for the differences of writing (no 19), the date and the
+  floor line (no 131), once the two findings the samples give RESOLVED with no record resolving them
+  (DD-201, KD-05) are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
   by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
   depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
   plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
@@ -3237,13 +3281,16 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   before a byte is sent, it reads the peer's credentials with it and disconnects unless the peer runs
   as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was written
   and the voids were not, the message says so. Exit codes: 0, 2 usage (also the native module that
-  cannot be loaded), 3 the row, the export, the floor line, or the agent refuses or does not answer, 4
-  the socket's peer is not the agent's user.
+  cannot be loaded), 3 the row, the overview's row, the export, a decision with no record, the record
+  of `--record` (one that does not read, or does not list a decision it has to), the floor line, or the
+  agent refuses or does not answer, 4 the socket's peer is not the agent's user; `--record` with
+  `--submit`, or a path outside the project's records, is a usage error.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
 voids, the socket's peer of step 2, a failure after the rollback was written and the native module not
 built, the records, the
-findings and decisions after the cutover, the ADR numbers),
+findings and decisions after the cutover, the ADR numbers, the overview's row and 记入 of a decision
+recorded by `--record` only),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
 

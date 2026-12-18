@@ -15,7 +15,8 @@
 //   (write.ts): the facts that changed, the replay of that commit's records, each prefix's floor when it
 //   rose (inventory no 24). A project whose row reads 台账 there is not mirrored (no 25): its records are
 //   the reconciler's, in ledger mode. A project whose row first appears on a commit is imported whole
-//   at that commit.
+//   at that commit; cut short there (the agent's `busy`, DD-404), it is written whole at a later round, the
+//   ledger holding its facts of that commit only (`write`).
 // - The cutover pull request's merge commit still reads 影子 on its first parent, so it is imported
 //   again (with the numbers it registers in git) before the `cutover` event, whose guard asks
 //   `mirrored` (no 26; ledger-review-notes.tsv row 6). Its status page is the pointer page there, so
@@ -272,21 +273,28 @@ export class Mirror {
   }
 
   /**
-   * Write a whole import's drafts; the outcome, or why not. A project the ledger already holds imported
-   * facts of is not imported whole again (its facts would go back to that commit): `state-lost` (the
-   * first import rebuilds the state instead, `rebuild`; this is the guard behind it), unless `finish`:
-   * the same import at the same commit, cut short, written whole (the agent skips what it holds).
+   * Write a whole import's drafts; the outcome, or why not. A project the ledger already holds facts of
+   * imported at another commit is not imported whole again (its facts would go back to that commit):
+   * `state-lost` (the first import rebuilds the state instead, `rebuild`; this is the guard behind it),
+   * unless `finish`: the same import at the same commit, cut short, written whole (the agent skips what it
+   * holds). Facts of the project the ledger holds from this commit only (ids `ig-` and its first 12 hex
+   * digits) are this import cut short before its state was saved (the agent's `busy` after a fact stored
+   * and not read back, DD-404, or the agent stopped): it is written whole as `finish` writes it, so a
+   * project whose row first appears on a commit the mirror follows does not stop the mirror there
+   * (koine/0.3/A05/T06 batch 1, review 1 R1-1).
    */
   private async write(r: Pick<ImportResult, 'projects' | 'facts' | 'replay' | 'claims'>, commit: string, finish = false): Promise<string | undefined> {
     let again: string | undefined;
+    const own = `ig-${commit.slice(0, 12)}-`;
     const out = await this.d.write(events => {
-      again = finish ? undefined : r.projects.map(p => p.project).find(p => events.some(e => e.type === 'genesis' && e.source === 'importer' && e.subject === p));
+      again = finish ? undefined : r.projects.map(p => p.project)
+        .find(p => events.some(e => e.type === 'genesis' && e.source === 'importer' && e.subject === p && !String(e.id ?? '').startsWith(own)));
       if (again !== undefined) return undefined;
       return importDrafts({ spec: this.d.spec(), commit, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims }, events);
     });
     if (out === 'busy') return 'busy';
     if (out === 'held') {
-      this.alarm('state-lost', `the ledger holds imported facts of ${again} already: it is not imported whole again at ${commit.slice(0, 8)} (the import's state is lost)`);
+      this.alarm('state-lost', `the ledger holds facts of ${again} imported at another commit already: it is not imported whole again at ${commit.slice(0, 8)} (the import's state is lost)`);
       return 'state-lost';
     }
     const refused = out.find(o => o.status === 'refused');
@@ -487,7 +495,7 @@ export class Mirror {
       const parentAll = await this.tables.at(commit);
       const ownAll = await this.tables.on(commit);
       const parent = shadowRows(parentAll);
-      // A project whose row first appears on this commit: imported whole here.
+      // A project whose row first appears on this commit: imported whole here (one cut short here before is written whole, `write`).
       const fresh = (shadowRows(ownAll).projects?.() ?? []).filter(p => !Object.hasOwn(s.imported, p));
       if (fresh.length > 0) {
         const r = await this.importWhole(commit, fresh);

@@ -2,7 +2,7 @@
 // Usage (atlas/README.md, Ledger, Rollback):
 //
 //   npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>]
-//                                 [--day <YYYY-MM-DD>] [--out <directory>]
+//                                 [--day <YYYY-MM-DD>] [--record <path>] [--out <directory>]
 //   npm run -s ledger:rollback -- --project <key> --submit <socket> --agent-user <user> --commit <merge commit> [--repo …]
 //                                 (in the session's worktree; --agent-user or ATLAS_LEDGER_AGENT_USER)
 //
@@ -15,10 +15,14 @@
 // sections of the pointer page (those it added after the template's), the floor line, and the records the project
 // merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit
 // included). With --out it writes these pages, tracking.md with the row 已回退 and the overview's row back to IN PROGRESS
-// under that directory (the rollback branch's worktree), else it only lists them.
+// (the cell under 工作状态 of its table's header, T16; a row with no such cell reading 见台账 stops it, DD-405) under that
+// directory (the rollback branch's worktree), else it only lists them.
 //
 // The seven tables are the ledger's: its findings and decisions too, those it registered, changed, asked or answered
-// after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover; each
+// after the cutover (ledger/import/render.ts; DD-240), 记入 from the records and ADRs merged since the cutover, else from
+// --record, the record the rollback pull request adds (under progress/history/<project>/, read from the worktree of --out,
+// else of --repo, not from --rev), when its `resolves` lists the decision; a decision neither records stops it, so that no
+// row of 已决定 is written without its link (T13; DD-406); each
 // task's work state is the active-slot function's on the plan at --rev, as T56 gives it (an idle reserved row PLANNED,
 // a started task out of the slots BLOCKED; DD-356), the projection's for a task the function does not list.
 //
@@ -39,11 +43,11 @@
 // anything is read, and one that cannot be loaded is a usage error that says how to build it.
 //
 // Prints one JSON line. Exit codes: 0 done, 2 usage (also when the native module cannot be loaded), 3 the repository,
-// the row, the export, the floor line, or the agent refuses or does not answer, 4 the socket's peer is not the agent's
-// user.
+// the row, the overview's row, the export, a decision with no record, the record of --record, the floor line, or the
+// agent refuses or does not answer, 4 the socket's peer is not the agent's user.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -163,7 +167,16 @@ export interface PrepareOptions {
   next?: NextStepsFn;
   /** The items of 下一步, instead of the function's (a stage the plan at --rev does not hold has none of its own). */
   nextItems?: (project: string, stage: string) => readonly string[] | undefined;
+  /**
+   * The record the rollback pull request adds (`--record`; its path from the repository root, under
+   * progress/history/<project>/, and its text): 记入 of a decision the ledger answered that no record or ADR merged since
+   * the cutover records, when its `resolves` lists the decision (DD-406).
+   */
+  record?: { path: string; text: string };
 }
+
+/** Whether `path` may be the rollback pull request's record (`--record`): a record of the project's directory. */
+export const recordPath = (project: string, path: string) => new RegExp(`^progress/history/${project}/[^/]+\\.md$`).test(path);
 
 /** The files of the rollback pull request (path → text) and what they were made from. */
 export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, string>; stage: string; since: string; ledger: string; records: string[]; voids: number }> {
@@ -208,15 +221,36 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   // Each task's work state the active-slot function's, as T56 has it (an idle reserved row PLANNED; DD-356, DD-352).
   const slots = planStage ? activeSlots(planStage, facts, spec) : undefined;
   const voids = voidInput(o.repo, rev, events);
-  // 记入 of a decision the ledger answered: where a record or an ADR merged since the cutover records it (DD-240)
+  // 记入 of a decision the ledger answered: where a record or an ADR merged since the cutover records it (DD-240), else
+  // the rollback pull request's own record that lists it in `resolves` (--record; DD-406); one neither records stops it,
+  // so that no 已决定 row is written without its link (T13)
+  if (o.record && !recordPath(o.project, o.record.path)) throw new RollbackError(`--record ${o.record.path} is not a record of progress/history/${o.project}/`);
   const recorded = await recordedSince(o.repo, parent ? `${parent}..${rev}` : rev, tree, spec);
+  const head = o.record ? readHead(o.record.text) : undefined;
+  const resolves = new Set(o.record && head ? readRecord(spec, o.record.path, head).decisions : []);
+  const unrecorded = new Set<string>();
+  const recordedIn = (d: string): string | undefined => {
+    const at = recorded.get(d) ?? (resolves.has(d) ? o.record!.path : undefined);
+    if (at === undefined) unrecorded.add(d);
+    return at;
+  };
   const files = rollbackPages({
     spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain),
-    recordedIn: d => recorded.get(d), ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}),
+    recordedIn, ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}),
   });
+  if (unrecorded.size > 0) {
+    const ids = [...unrecorded].sort().join(', ');
+    throw new RollbackError(o.record
+      ? `${o.record.path} does not list ${ids} in resolves: the ledger answered them after the cutover, and no record or ADR merged since records them (DD-406)`
+      : `the ledger answered ${ids} after the cutover, and no record or ADR merged since records them: list them in the resolves of a record the rollback pull request adds under progress/history/${o.project}/ (for koine its plan change; for another project one of its own, a decision record for one) and give it with --record <path> (DD-406)`);
+  }
   files.set(TRACKING, rolledBackRow(tracking!, o.project));
   const overview = await tree.read(OVERVIEW);
-  if (overview !== undefined) files.set(OVERVIEW, overviewRow(overview, o.project));
+  if (overview !== undefined) {
+    const back = overviewRow(overview, o.project);
+    if (back === undefined) throw new RollbackError(`${OVERVIEW} at ${rev.slice(0, 8)}: ${o.project}'s row has no 工作状态 reading 见台账 (T16; DD-405)`);
+    files.set(OVERVIEW, back);
+  }
   return { files, stage: row.stage, since, ledger, records, voids: voidDrafts(spec, group, o.project, voids).length };
 }
 
@@ -273,7 +307,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   return { ...(rollback ? { rollback } : {}), voids, drafts };
 }
 
-const USAGE = 'usage: npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--out <directory>]\n'
+const USAGE = 'usage: npm run -s ledger:rollback -- --project <key> [--repo <koine>] [--rev <revision>] [--ledger <ref>] [--since <commit>] [--day <YYYY-MM-DD>] [--record <path>] [--out <directory>]\n'
   + '       npm run -s ledger:rollback -- --project <key> --submit <socket> --agent-user <user> --commit <merge commit> [--repo <koine>] [--ledger <ref>]   (in the session\'s worktree; --agent-user or ATLAS_LEDGER_AGENT_USER)';
 
 /** `npm run ledger:rollback` with `argv` (and `env`: ATLAS_LEDGER_AGENT_USER); returns the exit code. */
@@ -286,7 +320,7 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
   try {
     ({ values } = parseArgs({
       args: [...argv], strict: true, allowPositionals: false,
-      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'agent-user', 'commit'].map(k => [k, { type: 'string' as const }])),
+      options: Object.fromEntries(['project', 'repo', 'rev', 'ledger', 'since', 'day', 'out', 'submit', 'agent-user', 'commit', 'record'].map(k => [k, { type: 'string' as const }])),
     }) as { values: Record<string, string | undefined> });
   } catch (e) {
     console.error(`${(e as Error).message}\n${USAGE}`);
@@ -296,6 +330,8 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
     : values.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(values.day) ? `--day ${values.day}: expected YYYY-MM-DD`
     : values.submit !== undefined && !/^[0-9a-f]{40}$/.test(values.commit ?? '') ? '--submit needs --commit (40 hex digits)'
     : values.submit !== undefined && values.out !== undefined ? '--submit and --out are two steps'
+    : values.submit !== undefined && values.record !== undefined ? '--record goes with the first step'
+    : values.record !== undefined && !recordPath(values.project, values.record) ? `--record ${values.record}: a record of progress/history/${values.project}/, from the repository root`
     : values.submit === undefined && values['agent-user'] !== undefined ? '--agent-user goes with --submit' : undefined;
   if (bad) {
     console.error(`${bad}\n${USAGE}`);
@@ -333,7 +369,18 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
       console.log(JSON.stringify({ project: values.project, ...r }));
       return 0;
     }
-    const r = await prepare({ repo, rev: values.rev ?? 'HEAD', project: values.project!, day: values.day ?? laDay(Math.floor(Date.now() / 1000)), ...(values.ledger ? { ledger: values.ledger } : {}), ...(values.since ? { since: values.since } : {}), ...(next ? { next } : {}) });
+    // the rollback pull request's record, from the worktree it is prepared in (--out, else --repo), not from --rev: it is
+    // not merged, and a record at --rev would be one of those merged since the cutover
+    let record: { path: string; text: string } | undefined;
+    if (values.record !== undefined) {
+      const file = path.join(path.resolve(values.out ?? repo), values.record);
+      try {
+        record = { path: values.record, text: readFileSync(file, 'utf8') };
+      } catch (e) {
+        throw new RollbackError(`--record ${values.record}: ${file} does not read (${(e as NodeJS.ErrnoException).code ?? (e as Error).message})`);
+      }
+    }
+    const r = await prepare({ repo, rev: values.rev ?? 'HEAD', project: values.project!, day: values.day ?? laDay(Math.floor(Date.now() / 1000)), ...(values.ledger ? { ledger: values.ledger } : {}), ...(values.since ? { since: values.since } : {}), ...(next ? { next } : {}), ...(record ? { record } : {}) });
     if (values.out !== undefined) {
       for (const [p, text] of r.files) {
         const to = path.join(path.resolve(values.out), p);
