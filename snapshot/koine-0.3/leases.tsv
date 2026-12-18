@@ -1,3 +1,4 @@
 prefix	from	to	next	state	seq
 DD	404	413	412	在用	6580
-OD-D	588	597	597	在用	6579
+OD-D	588	597	-	用尽	6579
+OD-D	598	607	599	在用	6766
