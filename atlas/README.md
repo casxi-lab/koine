@@ -2103,7 +2103,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   stays at its commit and computes it again at a later round, skipping what is stored by then. Such a
   queued event (the queue entry names its writer) that the guards or the server refuse when it is
   posted later is logged, told to its project's session as before, and told to its writer as a
-  `refused` outcome at the writer's next write, before anything is computed: the writer's alarm (Import,
+  `refused` outcome at the writer's next write that has drafts, in place of writing them (a call that
+  only reads the events, with no drafts, gets them and is not told): the writer's alarm (Import,
   Reconciler), then the same commit computed again at its next round. The sessions' queue and its
   posting are as before. `store.ts` keeps the local mirror (the stored events and the head) and, per
   project, the queue, the numbers taken from the leases and the refusals not yet told (a session's, and
