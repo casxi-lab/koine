@@ -484,8 +484,8 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `wait.set`、`wait.clear` | 任务 | `reason`（[等待原因](#等待原因) 中由会话写的 7 个值之一）、`criteria`、`on`、`until` | 同一任务同时只有一个等待原因 |
 | `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date`、`stage`（N 所属的阶段：实例化的下一阶段从 TS-17 的初值起，负责人 2026-12-07 定，OD-D295 第 3 题） | 决定已回答（ADR-0079 决策 2） |
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
-| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by` | 号在本项目的租约中 |
-| `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256） | 只对已提问的号；`source` 为 `transcribed` |
+| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中 |
+| `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256）；`answer` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 只对已提问的号；`source` 为 `transcribed` |
 | `id.lease`、`id.return`、`id.void` | 编号前缀 | `from`、`to` | 见 [编号与租约](#编号与租约) |
 | `finding.open`、`finding.grade`、`finding.assign`、`finding.transfer`、`finding.reopen`、`finding.note` | 发现编号 | 见 [发现](#发现) | 同左 |
 | `notice.send`、`notice.ack` | 任务或项目键 | 告知：`to`（项目键的列表）、`about`（PR、页或任务）、`kind`；回执：`notice`（所回告知的 `seq`）、`from`（项目键）、`summary` | 回执只对已有的告知 |
@@ -537,7 +537,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `finding.reopen` | `assignees`、`decision`（负责人指定承接任务的决定编号） | 状态为 DEFERRED；该决定已回答；`assignees` 可以是本项目下一阶段的任务，`stage` 不变 |
 | `finding.note` | `text`、`basis`（决定编号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
 
-- **格中文字**（`koine/0.3/A05/T06` D4，DD-407）：发现的 `origin`、`text`、`suggestion`，`finding.note` 的 `text`，决定的问题、选项与回答写进状态页表格的格中（导出的渲染页与回退渲染的状态页），照页的规则写：行号引文钉提交（[引用的写法](#引用的写法)）；竖线照写，渲染表格时转义为 `\|`（已转义的照所写保留，先例 KD-239）。`origin` 写登记它的任务与批次、PR 或记录，其中链到本仓库文件的链接写根形式（`/<路径>`），只链 main 上已有的文件；记录合并之前登记的发现，`origin` 写记录所在的 PR（如 `koine#1369`），不链记录的路径，合并之后不必更正（记录的 `findings` 列出它）。写入工具预演时据此核对，与抽取器对 git 页的检查同一套读法：未钉提交的行号引文与链到 main 上没有的文件的 `origin` 拒绝，指明哪一格、哪一项；会被读作分列的竖线不拒绝，预演示出转义后的格。
+- **格中文字**（`koine/0.3/A05/T06` D4，DD-407）：发现的 `origin`、`text`、`suggestion`，`finding.note` 的 `text`，决定的问题、选项与回答写进状态页表格的格中（导出的渲染页与回退渲染的状态页），照页的规则写：行号引文钉提交（[引用的写法](#引用的写法)）；竖线照写，渲染表格时转义为 `\|`（已转义的照所写保留，先例 KD-239）。`origin` 写登记它的任务与批次、PR 或记录，其中链到本仓库文件的链接写根形式（`/<路径>`），只链 main 上已有的文件；记录合并之前登记的发现，`origin` 写记录所在的 PR（如 `koine#1369`），不链记录的路径，合并之后不必更正（记录的 `findings` 列出它）。写入工具预演时（在 worktree 之中与之外）据此核对，与抽取器对 git 页的检查同一套读法：未钉提交的行号引文与链到 main 上没有的文件的 `origin` 拒绝，指明哪一格、哪一项（`origin` 只核对链接解析到的路径是否为 main 上的文件，不核对写法本身是否根形式）；会被读作分列的竖线不拒绝，预演示出转义后的格。
 - **转移与接收**（决策 5）：源项目写 `finding.transfer`，原条仍 OPEN、标“待接收”；对方以带 `from` 的 `finding.open` 接收，原条这时改为 TRANSFERRED、记下新号。对方未切换时，对方照现行另登、回执新号，源项目以更正事件补录 `to_id`，原条这时改为 TRANSFERRED；源项目未切换时，源项目在原页留 OPEN、写“已告知 <项目>，待接收”，对方接收之后才在原页记 TRANSFERRED，由连续镜像带入。部分转出不写 `finding.transfer`，对方不带 `from` 另登，原条留 OPEN；一转多时最后一个接收方登记之后原条才记 TRANSFERRED；拒收由源项目更正转出事件。
 - **处置**（决策 3、6、7）：纳入（`absorbs`，开工记录或计划变更）、开工时拒绝（`rejects`，开工记录）、延后（`defers`）与处置（`resolves`，可作用于 OPEN 与 DEFERRED，重复列出不生效、不报错）是宣称（[宣称与证据键](#宣称与证据键)）。守卫在提出与合并时各核对一次：
   - 带 `task` 的记录只能处置承接任务含该任务的发现；`step` 不能处置。

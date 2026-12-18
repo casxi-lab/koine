@@ -2258,9 +2258,14 @@ and every answer says what waits and what was refused when posted later.
   refused, `cell-citation` or `cell-origin`, naming the field, its table and column (T12–T14) and
   the citation or the path. A pipe GFM reads as a column break is not refused: the table escapes it
   (Export and the key directory, below), and the preview shows the cell so written, under the
-  draft's line (`rewrites` with `--json`); the ledger keeps the text as written. The local preview
-  checks the same against its checkout's `origin/main`. Only the preview checks: drafts that waited
-  from outside a worktree are judged by the guards alone when they are signed.
+  draft's line (`rewrites` with `--json`); the ledger keeps the text as written. The preview outside a
+  worktree checks them too, each draft as the project it declares (the guards judge nothing there), so
+  what a project session writes between two batches (koine's `metadata.md`, 写入者) is checked before it
+  waits. The local preview checks the same against its checkout's `origin/main`. `cell-origin`'s reason
+  names the main commit whose files were read: a record merged after it is refused until the agent's
+  clone (for the local preview, the checkout) has fetched. Only the preview checks: a draft sent to the
+  socket without the writing tool's preview, or one that waited from outside a worktree since before the
+  agent checked cell texts, is judged by the guards alone when it is signed.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
   a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
@@ -2308,7 +2313,7 @@ and every answer says what waits and what was refused when posted later.
   the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases, the cell texts) and `test-service.test.ts` (the tool on the test service, its server
+  built, the modes and the offline cases, the cell texts in a worktree and outside one) and `test-service.test.ts` (the tool on the test service, its server
   stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
   the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
   unpinned citation in the rolled-back page).
