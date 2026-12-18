@@ -14,7 +14,7 @@
 | kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00、T01、T03 COMPLETE |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
-| kalyx/0.3/F04 | PLANNED | NOT RUN | 值编码；3 个任务 |
+| kalyx/0.3/F04 | IN PROGRESS | NOT RUN | 值编码；3 个任务；T00 IN PROGRESS |
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
@@ -49,7 +49,7 @@
 | kalyx/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F04/T00 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-18-f04-t00-start.md)）：按 [ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md) 冻结 `sha2 = "=0.11.1"` 9 包闭包与 D1–D5 分母；批 1 级 2 独立引包与 `guard/crates.txt` 放行；预算 M，≤2 PR，用 0 |
 | kalyx/0.3/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T00 | PLANNED | NOT RUN | 未开工 |
@@ -109,7 +109,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 1. `kalyx/0.3/F00/T04`（活动，已开工）：批 1，D1、D2、D4、D5；剩余预算 M，≤3 PR，用 0。
 2. `kalyx/0.3/V00/T01`（活动，已开工）：批 1，D1、D3；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
-3. `kalyx/0.3/F04/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+3. `kalyx/0.3/F04/T00`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 PR，用 0。
 4. `kalyx/0.3/F00/T05`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
