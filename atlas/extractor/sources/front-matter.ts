@@ -41,7 +41,12 @@
 //   prefixes and decision letters are the project key table's (ED and DS too), PR, commit and tag
 //   references take the repository keys, a code the code shapes of the project key table.
 // - Templates (`template-front-matter`, error): values are placeholders, not concrete identifiers,
-//   and a context entry is no path.
+//   and a context entry is no path. Their keys and layout against the spec (`template-keys`,
+//   `template-layout`, error; koine/0.3/A03/T00 D4, inventory no 38–47, `templateProblems`): the head
+//   holds every key the spec gives its kind, a record kind's row of the kind table links it, and the
+//   single record's template has the headings the tools split it at. The layout is judged as far as
+//   tools read it (the head, the criteria line, the title, those headings); the rest of a template is
+//   guidance written for people.
 // - The four kinds (`doc-front-matter-value`, `research-code-unmatched`, error): lifecycle and successor,
 //   the place of research, the date line and snapshot commits of the lead, and the `codes` of a domain
 //   document against its code sections and the code table its group's 代码表 cell links (DD-158).
@@ -66,7 +71,7 @@ import { categoriesOf, isFrozenMaterial, readDocumentRules, type DocumentRules }
 import { METADATA_PAGE, readMetadataRules, type MetadataRules, type ResearchGroup } from '../lib/metadata.ts';
 import { projectNames } from '../lib/projects.ts';
 import { historyRun, tableSpec, type TableSpec } from '../lib/spec.ts';
-import { CLOSE_SIDE_REQUIRED, draftStage, partSizes } from '../../shared/single.ts';
+import { CLOSE_SIDE_REQUIRED, draftStage, FREEZE_HEADING, partSizes, SECOND_HEADING } from '../../shared/single.ts';
 
 /** The ADR file name. */
 const ADR_FILE = /^(\d{4})-[a-z0-9.-]+\.md$/;
@@ -919,6 +924,59 @@ function checkRelations(doc: Doc, value: unknown, template: boolean, number: num
   return out;
 }
 
+/**
+ * The keys the spec gives a template's kind, which its head shows (koine/0.3/A03/T00 D4): a record kind's keys of the
+ * table of keys by kind (T24) and the keys it requires (T22's 必填的键, `date` included), the common keys (T23) aside; all
+ * the keys of the ADR (T19) and proposal (T20) key tables; all the fields of the four kinds (T25, the one template of
+ * the four). Undefined when the rules do not give them.
+ */
+export function templateKeys(kind: string, rules: MetadataRules): ReadonlySet<string> | undefined {
+  if (kind === 'adr') return rules.adrKeys;
+  if (kind === 'proposal') return rules.proposalKeys;
+  if ((rules.fourKinds ?? []).includes(kind)) return rules.docFields && new Set(rules.docFields.map(f => f.key));
+  if (!rules.recordSchemas?.has(kind) || !rules.kindKeys) return undefined;
+  return new Set(['kind', ...(rules.kindKeys.get(kind) ?? []), ...(rules.requiredKeys?.get(kind) ?? [])]);
+}
+
+/**
+ * A template against the spec (koine/0.3/A03/T00 D4, inventory no 38–47), as far as tools read its layout (设计定, batch
+ * 3): the YAML block, the kind, the keys the kind allows and requires, the criteria line and the title are judged above
+ * as for any template; here
+ * - `template-keys`: the head lacks a key `templateKeys` gives its kind (a template shows each key of its kind; the
+ *   writer deletes the ones without content);
+ * - `template-layout`: its kind's 模板 cell of the kind table (T22) links another template or none, or a kind's cell links
+ *   this template while its head's kind is none of those that link it; a single record's template without its section
+ *   冻结 once, and the next heading of level 1 or 2 after it the second section's first heading (the extractor, the gate,
+ *   the slice and `record new` split a single record there: shared/single.ts).
+ * The other headings, the lists and the prose are guidance for people and not judged (ADR-0083 decision 3's "照开工记录
+ * 模板的各项" is not read as the same headings: the single record's template merges 预算 and 停止条件).
+ */
+export function templateProblems(path: string, kind: string, data: Readonly<Record<string, unknown>>, text: string, rules: MetadataRules): Coded[] {
+  const out: Coded[] = [];
+  const want = templateKeys(kind, rules);
+  const missing = want ? [...want].filter(k => !(k in data)).sort() : [];
+  if (missing.length > 0) out.push({ code: 'template-keys', line: 1, message: `the head lacks ${missing.join(', ')}, which ${METADATA_PAGE} gives kind ${kind}: a template shows each key of its kind` });
+  const templates = rules.recordTemplates;
+  if (templates && rules.recordSchemas?.has(kind)) {
+    const linked = templates.get(kind);
+    if (linked !== path) out.push({ code: 'template-layout', line: 1, message: `kind ${kind}'s 模板 cell in ${METADATA_PAGE}'s kind table links ${linked ?? 'no template'}, not this one` });
+  }
+  const linking = templates ? [...templates].filter(([, p]) => p === path).map(([k]) => k) : [];
+  if (linking.length > 0 && !linking.includes(kind)) out.push({ code: 'template-layout', line: 1, message: `${METADATA_PAGE}'s kind table links this template for ${linking.join(', ')}, but its head's kind is ${kind}` });
+  if (kind === 'single') {
+    const lines = text.split(/\r?\n/);
+    const at = lines.flatMap((l, i) => (l === FREEZE_HEADING ? [i] : []));
+    const say = (message: string, line: number) => out.push({ code: 'template-layout', line, message });
+    if (at.length !== 1) say(`the single record's template has the heading ${FREEZE_HEADING} ${at.length === 0 ? 'nowhere' : `${at.length} times`}; once, where the tools split the record (shared/single.ts)`, at.length > 1 ? at[1] + 1 : 1);
+    else {
+      // The section runs to the next heading of level 1 or 2 (shared/single.ts sectionLines); the second section starts there.
+      const next = lines.findIndex((l, i) => i > at[0] && /^#{1,2} /.test(l));
+      if (next === -1 || lines[next] !== SECOND_HEADING) say(`the section ${FREEZE_HEADING.slice(3)} of the single record's template is followed by ${next === -1 ? 'no heading' : lines[next]}, not ${SECOND_HEADING} (the first heading of the second section, which record new --complete writes)`, next === -1 ? at[0] + 1 : next + 1);
+    }
+  }
+  return out;
+}
+
 /** The kind, keys and layout of one document with front matter, its batch-3 values, and the rules of its place. */
 function checkDocument(doc: Doc, place: string, text: string, size: number, files: ReadonlySet<string>): Coded[] {
   const out: Coded[] = [];
@@ -948,6 +1006,7 @@ function checkDocument(doc: Doc, place: string, text: string, size: number, file
   const number = place === 'adr' ? Number(posix.basename(doc.path).slice(0, 4)) : undefined;
   if (template) {
     if ('relations' in data) for (const m of checkRelations(doc, data.relations, true, number)) say('adr-later-change', m);
+    out.push(...templateProblems(doc.path, kind, data, text, rules));
     return out;
   }
   const keep = (key: string) => key in data && (!allowed || allowed.has(key));
