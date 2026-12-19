@@ -25,8 +25,8 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
   Commits with subjects of at most 72 characters, as in the rest of the repository.
 - Describe the current design, interfaces, data contract and limits; keep project tracking and work
   narratives out of these files (they belong in the coordination documents outside `atlas/`); a task
-  ID may stand in comments and in this README as the source of a rule or a choice, without the story
-  of the work.
+  ID may stand in comments and in this directory's READMEs as the source of a rule or a choice,
+  without the story of the work.
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
   the repository's document checks (the extractor's below) skip `atlas/`, and the extractor does not index it as
   documents.
@@ -1887,21 +1887,26 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   same name in different directories are separate rows. The four shards' sums equal the Duration
   vitest prints for each. A new table moves files between shards: run the workflow twice and compare
   the shards' seconds (each vitest job's timings step) with the run before.
-- When to refresh, and who: once a full run of `check` shows either (a) a shard's vitest seconds (the
-  `vitest-<i>/4` line of its job's timings step) above 400, or (b) the files not in the table adding
-  up to more than 40 s in one shard (their spans, as above), the koine project session refreshes the
-  table in a pull request of its own that names the run it is taken from, as the next pull request it
-  queues. The author of a pull request that adds or changes test files reads (a) and (b) on its last
-  run before the queue and says in its description when either holds; the description also names each
-  test file it adds whose span exceeds 30 s, with the shard the hash rule puts it in and that shard's
-  vitest seconds on that run. The project session reads (a) on the push runs of `main`.
+- When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes the
+  table when (a) a shard's vitest seconds (the `vitest-<i>/4` line of its job's timings step) are
+  above 400 on two complete runs of the same files (two push runs of `main` in a row, or a run and
+  its rerun), or (b) on one such run the files not in the table add up to more than 40 s in one shard
+  (their spans, as above). It does so in a pull request of its own that names the run it is taken
+  from, as the next pull request it queues, under the owner's decision that set this rule (no new
+  one), with a maintenance record that names that run and the two runs after it. A table just
+  refreshed is not refreshed again for (a) alone when one of its two runs after the refresh already
+  had a shard above 400: a refresh cannot help there (below), and the shard count or the timeout is
+  the question. The author of a pull request that adds test files names in its description each added
+  file that took more than 30 s on its last run before the queue (vitest's result line for the file),
+  with the shard the hash rule puts it in and that shard's vitest seconds on that run.
 - The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
   job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
   about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
   of the same files on `main` took from 1191 to 1423 s in all) and for the tests added until the
   refresh merges. (b) is about the spread that variation alone gives a table taken from one run (on
   another run of the same files its shards came out up to 42 s above a quarter of the total), so that
-  the two together stay under 495 s; a single new file of 30 s is three quarters of (b). With
+  a shard at a quarter of the total, plus that spread, plus (b) stays under 495 s (356 + 42 + 40 =
+  438 s on the run the table was taken from); a single new file of 30 s is three quarters of (b). With
   another timeout they scale with it. A refresh balances the shards but does not shorten them: once a
   quarter of the table's total exceeds (a), no table brings every shard under it, and the shard count
   or the timeout has to change instead.
