@@ -14,7 +14,7 @@
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
-| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；3 个任务；T00、T01 COMPLETE |
 | kalyx/0.3/V01 | PLANNED | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务 |
 | kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
@@ -64,7 +64,7 @@
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
-| kalyx/0.3/V00/T01 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-18-v00-t01-start.md)）：批 1 对齐 Lean 工程、容器外按 `Cargo.lock` 取得 4 项 `num-*` 源码并处置 `CD-68`；预算 M，≤3 PR，用 0，完整门 ≤2，用 0 |
+| kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 全部勾选（4/4、5/5、4/4、6/6、1/1、2/2）；kalyx#127、kalyx#128、kalyx#130 并入 kalyx@97f9f13d，D4 50405118929 VERIFIED（315 项，≤3.66 GiB），关 0.2 分片门、解 CD-68、D6 串行；预算 M，≤3 PR 用 3，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-19-v00-t01-close.md) |
 | kalyx/0.3/V00/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -128,14 +128,14 @@
 
 ## 发现登记
 
-执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。状态、来源与“已处置”子表按 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 写：处置过的行移到该子表，不删。编号跨版本接续（CD-01 起），0.3 自 CD-67 起；日期不早于 2026-12-02 的行，“发现”一格以“（高）”或“（中）”开头。0.2 登记、由 0.3 承接的发现仍登在 [0.2 发现登记](../../progress/projects/kalyx-0.2.md#发现登记)，本页不另登同号行：解除条件由 0.3 实例化满足、负责人指定了承接任务的 11 行照改归 (ii) 在该页移回上表、记 OPEN（CD-05、CD-06、CD-07、CD-08、CD-19、CD-40 由 `kalyx/0.3/V00/T00` 承接，OD-C42 A1；CD-26、CD-29、CD-42、CD-46、CD-51 由 `kalyx/0.3/V01/T02` 承接，OD-C37 A3），由承接任务开工时纳入；该页其余 DEFERRED 的行留在它的“已处置”。
+执行中发现、不在当前任务冻结清单内的问题登记在此（TS-08），当前任务不处理；归属任务开工时把相关条目纳入开工记录或拒绝。状态、来源与“已处置”子表按 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表) 写：处置过的行移到该子表，不删。编号跨版本接续（CD-01 起），0.3 自 CD-67 起；日期不早于 2026-12-02 的行，“发现”一格以“（高）”或“（中）”开头。0.2 登记、由 0.3 承接的发现仍登在 [0.2 发现登记](../../progress/projects/kalyx-0.2.md#发现登记)，本页不另登同号行：解除条件由 0.3 实例化满足、负责人指定了承接任务的 11 行照改归 (ii) 在该页移回上表、记 OPEN（CD-05、CD-06、CD-07、CD-08、CD-19、CD-40 由 `kalyx/0.3/V00/T00` 承接，OD-C42 A1；CD-26、CD-29、CD-42、CD-46、CD-51 由 `kalyx/0.3/V01/T02` 承接，OD-C37 A3），由承接任务开工时纳入；该页其余 DEFERRED 的行留在它的“已处置”。暂无条目。
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CD-68 | 2026-12-17 | OPEN | `kalyx/0.3/V00/T00` 批 4 复核 | （中）`formal::run::check_package`（`kalyx@fadfddb8:xtask/src/formal/run.rs:971–1013`、`:1469–1515`）读取快照提交的 `guard/crates.txt` 并要求与 `Cargo.lock` 注册表包集合双向精确相等，但 `paths.rs::gate_inputs`（`kalyx@fadfddb8:xtask/src/formal/paths.rs:29–40`）未包含 `guard/crates.txt`，且 `xtask/src/guard.rs`（`kalyx@fadfddb8:xtask/src/guard.rs:24–28`）仅强制 `Cargo.lock` 为 `guard/crates.txt` 的子集；仅向 `guard/crates.txt` 新增未用包名的 PR 会通过必需检查并被 `formal impact` 判为 unaffected，导致后续无关门运行或周检被闭失败归因到错误改动（`kalyx/0.3/V00/T00` 批 4 跨厂商复核 m3）。 | 交 `kalyx/0.3/V00/T01` 评估处理：将 `guard/crates.txt` 纳入 `gate_inputs`（偏离冻结 R06 须记级 2 说明）或在 `xtask/src/guard.rs` 同步收紧为双向精确相等使必需检查先拦截，见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md)。 | `kalyx/0.3/V00/T01` |
 
 ### 已处置
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | CD-67 | 2026-12-14 | DEFERRED | 0.3 [实例化](../../progress/history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)（义务 L306 的核对） | （中）根盒搜索的存储核算按新算法（增量）重写在目标全集中没有落点。ADR-0024 把“四处结构性低效”的第四处记在 X5 名下，原指冻结树的根盒搜索每加一个节点重算全树（`casxi-cas@f2d2fba:src/nonlinear/certified_roots.rs:817`、`:858`）；kalyx 0.2 没有根盒搜索，实根隔离每步重算整张工作表（`kalyx@6678fef:src/real_roots/sturm.rs:579–607`、`kalyx@6678fef:src/real_roots/complex/isolate.rs:1138–1151`），不是增量核算；0.3 的门 2 照 X5 的四处写，不含这一处 | 0.3 不处理，不属于 0.3 的任何任务与阶段门。负责人 2026-12-14 定（OD-C41，[实例化记录](../../progress/history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)）：写进目标全集中移植根盒搜索的那一版，即 [目标全集](../../plans/kalyx-target-scope.md#06-数值计算) 0.6 的 I4，该版的范围说明已加“存储核算用增量算法”一条；kalyx 0.2 的实根隔离不改。解除条件：目标全集 0.6 实例化时把这一条细化为判据并指定承接任务 | — |
+| CD-68 | 2026-12-17 | RESOLVED | `kalyx/0.3/V00/T00` 批 4 复核 | （中）`formal::run::check_package`（`kalyx@fadfddb8:xtask/src/formal/run.rs:971–1013`、`:1469–1515`）读取快照提交的 `guard/crates.txt` 并要求与 `Cargo.lock` 注册表包集合双向精确相等，但 `paths.rs::gate_inputs`（`kalyx@fadfddb8:xtask/src/formal/paths.rs:29–40`）未包含 `guard/crates.txt`，且 `xtask/src/guard.rs`（`kalyx@fadfddb8:xtask/src/guard.rs:24–28`）仅强制 `Cargo.lock` 为 `guard/crates.txt` 的子集；仅向 `guard/crates.txt` 新增未用包名的 PR 会通过必需检查并被 `formal impact` 判为 unaffected，导致后续无关门运行或周检被闭失败归因到错误改动（`kalyx/0.3/V00/T00` 批 4 跨厂商复核 m3）。 | 已由 `kalyx/0.3/V00/T01` 批 1（`kalyx#127` 并入 `kalyx@de4da1ab`）处置：收紧 `xtask/src/guard.rs` 强制根 `Cargo.lock` 与 `guard/crates.txt` 双向精确相等，使必需检查 `guard` 先行拦截未用包名（不偏离冻结 R06 的 `gate_inputs`），见 [关闭记录](../../progress/history/kalyx/2026-12-19-v00-t01-close.md)。 | `kalyx/0.3/V00/T01` |
