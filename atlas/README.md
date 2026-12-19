@@ -2233,7 +2233,7 @@ path is looked up there first, then from where npm was run (`INIT_CWD`), and a f
 directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
 Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
 record's pull request opens), `submit --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`,
-`id verify` and `pending`. There is no `replay` and no `status`: the agent posts what waits itself,
+`id verify`, `pending` and `record new` (Records, below). There is no `replay` and no `status`: the agent posts what waits itself,
 and every answer says what waits and what was refused when posted later.
 
 - Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
@@ -2295,8 +2295,68 @@ and every answer says what waits and what was refused when posted later.
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
   that leave an earlier number free (exit 1 on any). `pending [--rev <rev> | --pr <n>]` lists, per
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
-  ledger holds proposed and not yet confirmed, and the numbers new on it. Both read numbers as the CI
+  ledger holds proposed and not yet confirmed, where the record and those differ (`differs:`; at the
+  merge the reconciler goes by the record), and the numbers new on it. Both read numbers as the CI
   step does (`ci/ledger-refs.ts`).
+- Records (`record.ts`, `readback.ts`; koine/0.3/A03/T00 D1 and D2, ADR-0074 decision 8). `record new
+  <kind> [<task>] --<key> <value> … [--body <file>] [--title <text>] [--slug <name>] [--no-claims]
+  [--no-readback] [--replace] [--write] [--json]` writes one of the seven records of a task (`start`,
+  `batch`, `close`, `stop`, `decision`, `plan-change`, `single`) into the koine worktree the tool runs in
+  (refused from a worktree of another repository, from `tools/skills/` and `skills-live`, and for a task
+  of another project): `progress/history/<project>/<date>-<slug>-<ending>.md`, the date the day in
+  America/Los_Angeles, the slug the task's last two segments in lower case (`--slug` otherwise; a plan
+  change names no task and needs `--slug` and `--title`), the ending and the title as the kind's template
+  gives them (`RECORD_KINDS`). The YAML head holds the command's `kind`, `date`, `task` (and `closes` of a
+  close) and the keys given as flags, each named after its key with hyphens (`--criteria-checked D1,D2`,
+  a list by commas or the flag again; `--denominators D3=10`, `--criteria-progress D3=1/10`;
+  `--reviews round=1,role=review,commit=koine@…,verdict=pass,sha256=…` once per report; `KEY_FORMS`),
+  only those koine's `metadata.md` (历史记录, read from the worktree) gives the kind, in the order of
+  the template's head; a key its kind table requires is a usage error when missing, those required
+  from an effective day on (`budget_used`, `result`, `reviews`) the readback judges. Then the criteria
+  line of the batch kinds (TS-09; a run of three or more as `D4–D6`), the title, and the template's
+  sections as a skeleton (its headings, the labels of its plain list items and its tables' headers, each
+  `待填写`) or the text of `--body`. Without `--write` the record is printed and nothing written; with
+  it the file is written, not committed. A record merged into `origin/main` is refused (a section
+  appended to it is written by hand, metadata.md 追加的一节), and a file the worktree holds unless
+  `--replace`. With `--json` the standard output is the agent's answer with `record` (path, text,
+  SHA-256, the readback).
+  - Claims. What the record claims as the reconciler reads it (`readRecord`, as `pending`), as
+    `claim.propose` drafts with the record's path: listed, previewed by the agent (locally while it
+    does not answer) and with `--write` written after the file (as `submit`, the ids kept; exit 3 and
+    nothing written when the agent does not answer). The start's claim stays `start <task> --record
+    <path>`'s. `merged` is never proposed: the preview says the reconciler writes `record.merged` at the
+    merge (OD-D602). A project without a row in the effectivity table writes the record only;
+    `--no-claims` writes the file only (a probe pull request). The line for the pull request's body
+    closes the output: `` 台账：待证 seq a–b；合并后由对账器写 `record.merged`（<path>） `` (`台账（影子）：` in
+    a shadow trial), or how many wait in the agent's queue. The ledger keeps no pull request number
+    (OD-D603): `pending --pr <n>` finds the claims by the record's path. A record changed after its
+    claims were proposed is warned of where they differ (as `pending`).
+  - Numbers. A placeholder `{{<prefix>:<label>}}` is told (the project session fills it with `fill`
+    before committing). In 台账 each number of the record is judged as CI's step 台账引用 judges it: a
+    new one outside the project's lease, or a reference neither in the ledger nor at most its prefix's
+    floor, is refused; without `origin/ledger` or a key at main, told only (as the step).
+  - The readback. Before the file is written, and in a preview unless `--no-readback`, the extractor
+    runs on the worktree as `npm run sync -- --worktree` runs it, the run CI's job `extractor` makes,
+    with the record held in memory (`GitRepo.useOverlay`: nothing is written, the index is not touched).
+    A new error whose source is the record refuses the write; a file the worktree holds already
+    (`--replace`, `--complete`) is read once more without the record, and its errors there are not new.
+    Its warnings are told (CI's register of warnings lists them, or CI fails), but for
+    `timeline-path-unknown`, which a file not yet committed always has. The run takes as long as a sync
+    (about a minute on koine; CI's job has nine).
+  - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
+    day (`SINGLE_FROM`, undefined until koine/0.3/A03/T00 batch 3 writes it: until then refused, saying
+    to write a start and a close record), in two steps: `--freeze` writes the start side of the head and
+    the section 冻结 (the close side's codes are not judged at that stage); `--complete --frozen
+    koine@<commit>` refuses unless the worktree's 冻结 reads byte for byte as at that commit, keeps the
+    frozen keys (one given again is a usage error), keeps the file name and date (`date_end` when the
+    day differs) and adds the close side.
+  - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
+    one fails, the next of the same task is queued with a stale `expect` and later refused with
+    `server-409` and dropped, told in a later answer (DD-413, koine/0.3/A05/T07): the session reads
+    `pending --pr <n>` and writes what is missing with `submit --draft`. The reconciler reads a single
+    record's claims from batch 2 on (inventory no 30), so `--complete` hands none until then; at
+    `--freeze` the readback lifts the close side's codes (`DRAFT_STAGE_CODES`) until the gate reads the
+    draft stage itself (no 34).
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
   (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);
@@ -2313,7 +2373,9 @@ and every answer says what waits and what was refused when posted later.
   the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases, the cell texts in a worktree and outside one) and `test-service.test.ts` (the tool on the test service, its server
+  built, the modes and the offline cases, the cell texts in a worktree and outside one), `record.test.ts`
+  (the seven records, the refusals, the modes and claims, numbers, the readback on an invented koine and
+  the overlay, the single record's two steps) and `test-service.test.ts` (the tool on the test service, its server
   stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
   the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
   unpinned citation in the rolled-back page).
