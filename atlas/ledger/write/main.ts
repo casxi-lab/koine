@@ -23,7 +23,10 @@
 // "租约用尽" is said as such (no 86). When the agent does not answer, the tool says why, writes
 // nothing and exits 3, and the preview is judged locally (local.ts; no 81). There is no `replay` and
 // no `status` (no 87). Batch opens are compared with the latest merged record that writes `batches`
-// (DD-207): a difference is a warning, never a refusal (no 38).
+// (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
+// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
+// of `origin` to a file main does not hold, are refused, naming the cell; a cell whose pipes the table
+// escapes is shown as it writes it.
 //
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
 // be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.
@@ -265,17 +268,20 @@ export function batchWarnings(local: Local, drafts: readonly Record<string, unkn
   return out;
 }
 
+/** The cells the table writes otherwise than the draft's text, under its line (its pipes escaped; ledger/cells.ts, koine/0.3/A05/T06 D4). */
+const rewriteLines = (o: Outcome): string[] => (o.rewrites ?? []).map(r => `     ${r.field} (${r.cell}): a | the table reads as a column break is written \\|: ${r.as}`);
+
 function outcomeLine(o: Outcome): string {
   const what = o.event ? `${String(o.event.type)} ${String(o.event.subject)}` : o.id ?? '';
   switch (o.status) {
     case 'preview':
-      return `  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`;
+      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`, ...rewriteLines(o)].join('\n');
     case 'stored':
       return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
     case 'queued':
       return `  ${o.index}: queued (${o.id ?? 'unsigned'}): homelab is not reachable; the agent posts it when it is`;
     case 'outside':
-      return `  ${o.index}: ${o.reason}`;
+      return [`  ${o.index}: ${o.reason}`, ...rewriteLines(o)].join('\n');
     case 'skipped':
       return `  ${o.index}: not sent (an event before it was refused)`;
     default:

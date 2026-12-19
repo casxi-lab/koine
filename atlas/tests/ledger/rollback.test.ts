@@ -18,6 +18,8 @@ import { ledgerSlots } from '../../extractor/page-slots.ts';
 import { reachedDocuments } from '../../extractor/sources/documents.ts';
 import { rulesFromTexts, tableProblems } from '../../extractor/spec-gate.ts';
 import { parseMd } from '../../parse/md.ts';
+import type { Answer } from '../../ledger/agent/agent.ts';
+import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { PEERCRED_PATH, type ReadPeer } from '../../ledger/agent/socket.ts';
 import { linkFacts } from '../../extractor/sources/links.ts';
 import { normalCell } from '../../ledger/import/compare.ts';
@@ -27,9 +29,10 @@ import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
 import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
+import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
-import { replay, slotsOf } from '../../shared/ledger/projection.ts';
+import { replay, slotsOf, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { spec } from './agent-fixture.ts';
@@ -635,5 +638,42 @@ describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05
     } finally {
       said.mockRestore();
     }
+  });
+});
+
+/**
+ * The writing tool's local preview (ledger/write/local.ts: the ledger agent's code, with the pages and the files of main
+ * at `rev` as KoineMain reads them) of `draft` on `events`, from a koine worktree.
+ */
+async function localPreview(r: ReadRepo, rev: string, events: LedgerEvent[], draft: Record<string, unknown>): Promise<Answer> {
+  const pages = await new KoineMain(r.work).read(rev);
+  return localAgent({ pages, events }, '/w', () => '2026-12-09T10:00:00Z').handle({ op: 'preview', actor: { session: 'project', label: 'calculator-1' }, events: [draft] }, '/w/koine/0.3-a05-t06');
+}
+
+describe('a cell text the rollback renders into a page of git (DD-407; koine/0.3/A05/T06 D1 (d), D4)', () => {
+  it('a line citation without a commit in a finding the ledger registered: the local preview refuses it, naming the cell, so the rollback renders none into the status page (citation-unpinned; design row 7)', LIMIT, async () => {
+    const { r, a, cutovers } = await switched();
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const lease: EventDraft = { type: 'id.lease', project: 'koine', subject: 'DD', payload: { from: 290, to: 300 }, mode: 'ledger' };
+    const base = [...cutoverDrafts(cutovers), lease];
+    const { events } = await r.exportAt(a, base);
+    // as DD-406's first registration wrote it: the status page's line, unpinned
+    const draft = { type: 'finding.open', subject: 'DD-290', payload: {
+      stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: '`koine/0.3/A05/T01` 批 2（koine#2，合并前登记）',
+      text: '回退渲染的“已决定”中“记入”写“—”（`progress/projects/koine-0.3.md:17`）', suggestion: '回退 PR 随附的记录以 resolves 记入', assignees: [],
+    } };
+    const answer = await localPreview(r, rev, events, draft);
+    expect.soft(answer.outcomes?.[0]).toMatchObject({
+      status: 'refused', code: 'cell-citation',
+      reason: expect.stringContaining('payload.text (T14 发现), cell-citation: the line citation progress/projects/koine-0.3.md:17 names progress/projects/koine-0.3.md without a commit'),
+    });
+    // what the preview let through is exported (a refused draft: none), and the rollback renders it back
+    const passed: EventDraft[] = answer.ok ? [{ type: draft.type, project: 'koine', subject: draft.subject, payload: draft.payload, mode: 'ledger' }] : [];
+    await r.exportAt(a, [...base, ...passed]);
+    const res = await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-09', nextItems: () => [] });
+    const c = r.merge(Object.fromEntries(res.files));
+    const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbc-')), 'data'))).core;
+    const unpinned = core.diagnostics.filter(d => d.code === 'citation-unpinned' && d.message.includes('the line citation progress/projects/koine-0.3.md:17 '));
+    expect(unpinned.map(d => [d.level, d.src?.path, d.message.slice(0, 80)])).toEqual([]);
   });
 });

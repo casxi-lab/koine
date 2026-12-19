@@ -14,7 +14,9 @@
 //   { op: 'preview', actor, events: [draft, …] }  the drafts completed and judged as `submit`
 //                                                 would, each after the ones before it, neither
 //                                                 signed nor sent (koine/0.3/A03/T01: the writing
-//                                                 tool's preview; outside a worktree: not judged)
+//                                                 tool's preview; outside a worktree: not judged),
+//                                                 and their cell texts checked (ledger/cells.ts;
+//                                                 koine/0.3/A05/T06 D4; outside a worktree too)
 //   { op: 'take', actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', actor }                        post what waits, now
 //   { op: 'status', actor }                       what waits, refusals not yet told, the koine
@@ -42,6 +44,7 @@ import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, ty
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
+import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
 import { signEvent } from './sign.ts';
@@ -77,13 +80,20 @@ export interface AgentDeps {
   mirrored?(project: string, commit: string): boolean | undefined;
   /** The import's and the mirror's state, for `status` (koine/0.3/A05/T02). */
   importStatus?(): unknown;
+  /**
+   * The files of the koine main commit the agent read (koine-main.ts), for the preview's check of the cell texts
+   * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation names; `koineMain` names that commit in
+   * `cell-origin`'s reason. Undefined (a test's agent that reads no koine checkout): that check is not made.
+   */
+  files?(): ReadonlySet<string>;
 }
 
 export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
 export interface Kept { spec: LedgerSpec; state: Projection; index(): FactsIndex }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
-export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown> }
+/** `rewrites`: of a preview, the cells the table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts). */
+export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
 export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
@@ -462,7 +472,13 @@ export class Agent {
   /**
    * The drafts as `submit` would complete and judge them, each on the working state with the drafts
    * before it applied, neither signed nor sent (koine/0.3/A03/T01 D1: the writing tool's preview,
-   * inventory no 1–4). Stops at the first refusal, as `submit` does.
+   * inventory no 1–4). Stops at the first refusal, as `submit` does. A draft the guards pass has its
+   * cell texts checked too (ledger/cells.ts; koine/0.3/A05/T06 D4): a problem refuses it, naming the cell
+   * and the item (`cell-…`), and the cells the table writes otherwise are shown (`rewrites`). Only the
+   * preview checks them (the task's 写入工具预演时), here and outside a worktree (previewOutside): the writing
+   * tool previews every draft it writes, in a worktree or not. A draft sent to the socket without the writing
+   * tool's preview, or one that waited from outside a worktree since before the agent checked cell texts, is
+   * judged by the guards alone when it is signed (signDeclared).
    */
   private preview(project: string, actor: Actor, events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
@@ -475,13 +491,30 @@ export class Agent {
         outcomes.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
         return { ok: false, project, outcomes, rejected: [] };
       }
-      outcomes.push({ index: i, id: ev.id, status: 'preview', event: ev });
+      const cells = this.cells(ev);
+      if (cells.problems.length > 0) {
+        outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
+        return { ok: false, project, outcomes, rejected: [] };
+      }
+      outcomes.push({ index: i, id: ev.id, status: 'preview', event: ev, ...(cells.rewrites.length > 0 ? { rewrites: cells.rewrites } : {}) });
       after.push({ ...ev, seq: head + after.length + 1 } as unknown as LedgerEvent);
     }
     return { ok: true, project, outcomes, rejected: [] };
   }
 
-  /** Outside any worktree a preview judges nothing: the drafts would wait, unjudged, until sent from their project's worktree (inventory no 82). */
+  /** The check of a draft's cell texts against the files of the koine main the agent read, naming that commit (ledger/cells.ts). */
+  private cells(ev: { type: unknown; project: unknown; payload: unknown }) {
+    const commit = this.d.koineMain?.();
+    return checkCells(ev, { files: this.d.files?.(), ...(commit ? { commit } : {}) });
+  }
+
+  /**
+   * Outside any worktree the guards judge nothing: the drafts would wait, unjudged, until sent from their project's
+   * worktree (inventory no 82). Their cell texts are checked as in a worktree, each as the project it declares
+   * (koine/0.3/A05/T06 D4, batch 2 review 1 R1-1; metadata.md 写入者: a project session between two batches writes
+   * its decisions and findings so): a problem refuses the draft and stops there, and the cells the table writes
+   * otherwise are shown (`rewrites`).
+   */
   private previewOutside(events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0) return fail('bad-request', 'events is a list of drafts');
     const task = new RegExp(this.d.spec.shapes.task);
@@ -490,7 +523,12 @@ export class Agent {
       if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
       if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
-      outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}` });
+      const cells = this.cells({ type: d.type, project: d.project, payload: d.payload });
+      if (cells.problems.length > 0) {
+        outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
+        return { ok: false, outcomes, rejected: [] };
+      }
+      outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}`, ...(cells.rewrites.length > 0 ? { rewrites: cells.rewrites } : {}) });
     }
     return { ok: true, outcomes, rejected: [] };
   }
