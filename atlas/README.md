@@ -2460,7 +2460,13 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   written), and `status.md` from the injected renderer (`render`, which gets the stage's tables
   written before it, T56 among them, the main group and the exported events; koine/0.3/A05/T02:
   `ledger/import/render.ts`, Import below), written only when its first lines say 由台账生成，非权威.
-  Its tables write each cell with the pipes GFM would read as a column break escaped (`\|`;
+  Once the project is switched and `tasks.tsv` is written, its milestone and task tables are derived
+  from that T56 and from the claims and the events, and its head says so in the line
+  `- 里程碑与任务由台账推出：…` (`DERIVED_MARK` of `snapshot.ts`, read back by `derivedPage`; a page
+  without it was rendered from the imported rows of the two tables; koine/0.3/A05/T06 D3, 0.3's
+  DD-408): each page says how it was made, an earlier stage's page, which the export no longer writes,
+  too. `read-export-page-form.test.ts` exports a close and a plan change after the cutover and reads
+  the page. Its tables write each cell with the pipes GFM would read as a column break escaped (`\|`;
   `escapeCell` of `ledger/cells.ts`, as the writing tool's preview shows it; koine/0.3/A05/T06 D4,
   DD-407), so the extractor reads every row as wide as its header; a pipe already escaped, as an
   imported cell's always is (KD-239's page), stays as written. The rollback's status page is the
@@ -2867,7 +2873,21 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   state belongs to, and a finding the ledger registered on the stage is added; an
   imported open decision the ledger answered goes to 已决定, and one the ledger asked is added to its
   table; the texts are the events' (question, options, answer, the answer's day in
-  America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). The rows the ledger
+  America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). Given the stage's tasks
+  (`RenderOptions.tasks`: the export's `render` reads the `tasks.tsv` it wrote beside the page,
+  `t56Lines`, the tasks of the plan with events or not, cancelled ones with events among them; the
+  rollback gives the plan's at `--rev`, cancelled ones left out), the milestone and task tables are
+  derived too (koine/0.3/A05/T06 D3, 0.3's DD-408): each milestone row as the extractor derives a page's
+  (T08, `derivedMilestone`), its note the imported note's name (`milestoneName`; a milestone without an
+  imported row is named by its ID) and the counts of its tasks' states (`milestoneCounts`); one task row
+  per task given, in the imported order, a task without an imported row after the last row of its
+  milestone (on a split stage, on its milestone page), its work state and result as given, its note the
+  criteria checked (`criteriaText`: three or more in a row as `Da–Db`), the batch with its phase and a
+  link to the last merged record (of the records the task's claims name, the one whose `record.merged`
+  is last), joined by `；` (`未开工` for a PLANNED task with none of them, else `—`); no queue position.
+  The export's page then has the head line `- 里程碑与任务由台账推出：…` (`DERIVED_MARK`); without the
+  tasks (the plan view not injected, so no `tasks.tsv`) the two tables are the imported rows and the
+  line is not written. The rows the ledger
   added or moved come after the imported ones, or before them in a table the page wrote newest first
   (krepi's 已决定). Before the cutover and after a rollback (已回退 reads as 影子) the page is
   authoritative and the rendered page is the page as imported, though the replayed records may
@@ -3117,9 +3137,16 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   link (a 记入 link to the page's own heading names the status page), and the replay reads it the same
   way; the sources stay the snapshot's. The stage checks run on the rendered
   page (`sources/stages.ts`, `stage-pages.ts`): a rendered split stage holds each milestone page's
-  rows under the milestone's ID (`stage-page-row`); the milestone rows, their COMPLETE against the
-  tasks and 下一步 are the ledger's mirror and are not checked; a reserved row is judged by T56's
-  `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
+  rows under the milestone's ID (`stage-page-row`); 下一步 is the ledger's and is not checked; the
+  milestone rows are checked as a page's (T08: `stage-milestone-state`, `stage-milestone-note`), but
+  against the T56 of the same export, not the plan of the commit read, which may have changed since
+  the export wrote (koine/0.3/A05/T06 D3, 0.3's DD-408): a milestone's tasks are T56's rows whose ID
+  less its last segment is the milestone's, with their `work_state` and `verdict`. These are errors
+  on a page whose head has the line `- 里程碑与任务由台账推出：` (`derivedPage`), and info on one
+  without it (an export before the line: the imported milestone rows); without `tasks.tsv` they are
+  not checked, and a page with the line and no `tasks.tsv` beside it (no export writes one) is one
+  info `stage-milestone-unchecked`. A reserved row is judged by T56's `slot` (not at all while the
+  export writes no `tasks.tsv`). The progress overview's row of a
   switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
   still the pointer page.
 - The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
@@ -3262,8 +3289,12 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   another project, for which no rule names a record of the rollback, adds one of its own there, a
   decision record, `kind: decision`, for one); each task's work state from
   `activeSlots` on the same plan and facts, as T56 gives it: an idle reserved row PLANNED, a started
-  task out of the slots BLOCKED, DD-356), 下一步 from `nextSteps` on the plan
-  at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
+  task out of the slots BLOCKED, DD-356; the milestone table derived from the tasks of the plan at
+  `--rev`, cancelled ones left out, and the task table listing each of them, its note from the claims
+  and the events, as the export's, Import, `render.ts`: the projection's result, checked criteria and
+  phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the extractor
+  checks the page as any page in git, against the plan of the commit read), 下一步 from `nextSteps`
+  on the plan at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
   none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
   from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
   `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
@@ -3277,8 +3308,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   and the overview's row `见台账` back to IN PROGRESS (`overviewRow`: the cell under 工作状态 of the
   table's own header, T16, with or without the columns 状态, 日期, 继任 and 仓库; a row of the project
   with no such cell reading `见台账` stops step 1, exit 3; DD-405). On the five samples the pages
-  equal the pages before the cutover but for the differences of writing (no 19), the date and the
-  floor line (no 131), once the two findings the samples give RESOLVED with no record resolving them
+  equal the pages before the cutover but for the differences of writing (no 19), the date, the
+  floor line (no 131) and the task notes (derived, DD-408), once the two findings the samples give RESOLVED with no record resolving them
   (DD-201, KD-05) are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
   by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
   depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
