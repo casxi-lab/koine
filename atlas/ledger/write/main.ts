@@ -162,7 +162,8 @@ async function main(d: WriteDeps): Promise<number> {
           return { answer: await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd), unreachable: e.message };
         }
       },
-      write: (drafts, first) => writePreviewed(d, args, toAgent, drafts, first),
+      // The agent not answering the write is record.ts's to tell: the record is written by then.
+      write: (drafts, first) => writePreviewed(d, args, toAgent, drafts, first, 'throw'),
       print: a => print(d, args, a),
       readback: d.readback ?? (async (k, files) => (await import('./readback.ts')).readback(k, files, { ...process.env, ...d.env })),
       ...(d.singleFrom !== undefined ? { singleFrom: d.singleFrom } : {}),
@@ -218,13 +219,14 @@ async function main(d: WriteDeps): Promise<number> {
 
 /**
  * Write what was previewed (the ids kept), once more after a stale expect: the answers in order (the last says
- * whether it was written). A record's claims are written the same way (record.ts).
+ * whether it was written). A record's claims are written the same way (record.ts), the agent not answering thrown as
+ * it is (`unreachable`, as `reach`).
  */
-async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, drafts: readonly Record<string, unknown>[], first: Answer): Promise<Answer[]> {
+async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, drafts: readonly Record<string, unknown>[], first: Answer, unreachable: 'exit' | 'throw' = 'exit'): Promise<Answer[]> {
   const answers: Answer[] = [];
   let pending = (first.outcomes ?? []).map((o, i) => ({ ...drafts[i], id: o.id }));
   for (let attempt = 0; ; attempt++) {
-    const a = await reach(() => toAgent({ op: 'submit', events: pending }));
+    const a = await reach(() => toAgent({ op: 'submit', events: pending }), unreachable);
     answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
@@ -232,7 +234,7 @@ async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<stri
     if (!stale || attempt > 0) return answers;
     d.err('the expect was stale: previewed again on what the ledger holds now');
     const rest = pending.slice(at).map(({ id: _id, ...x }) => x);
-    const again = await reach(() => toAgent({ op: 'preview', events: rest }));
+    const again = await reach(() => toAgent({ op: 'preview', events: rest }), unreachable);
     answers.push(again);
     print(d, args, again);
     if (!again.ok) return answers;
@@ -240,12 +242,13 @@ async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<stri
   }
 }
 
-async function reach(f: () => Promise<Answer>): Promise<Answer> {
+/** The agent's answer; not answering exits 3 (`unreachable` 'throw': AgentUnreachable is thrown as it is). */
+async function reach(f: () => Promise<Answer>, unreachable: 'exit' | 'throw' = 'exit'): Promise<Answer> {
   try {
     return await f();
   } catch (e) {
     if (e instanceof PeerMismatch) throw new Exit(4, e.message);
-    if (e instanceof AgentUnreachable) throw new Exit(3, `nothing was written: ${e.message}`);
+    if (e instanceof AgentUnreachable && unreachable === 'exit') throw new Exit(3, `nothing was written: ${e.message}`);
     throw e;
   }
 }

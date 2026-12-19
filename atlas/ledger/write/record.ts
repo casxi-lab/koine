@@ -53,6 +53,7 @@ import { ownerOf, replay } from '../../shared/ledger/projection.ts';
 import type { Answer } from '../agent/agent.ts';
 import { KeyDirectory } from '../export/keys.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
+import { AgentUnreachable } from './client.ts';
 import { one, UsageError, type Args } from './forms.ts';
 import type { Local } from './local.ts';
 import { claimMismatches, placeholders, proposedFor } from './numbers.ts';
@@ -344,7 +345,10 @@ export interface RecordRun {
   local: Local;
   /** The agent's preview of drafts, or the local one while it does not answer (`unreachable` then says why). */
   preview(drafts: Record<string, unknown>[]): Promise<{ answer: Answer; unreachable?: string }>;
-  /** Write previewed drafts (ids kept; the stale `expect` previewed and sent again); the answers in order. */
+  /**
+   * Write previewed drafts (ids kept; the stale `expect` previewed and sent again); the answers in order. Throws
+   * AgentUnreachable when the agent does not answer (the record is written then: `finish` says how to hand its claims).
+   */
   write(drafts: Record<string, unknown>[], first: Answer): Promise<Answer[]>;
   /** Print an answer's outcomes and what waits (main.ts print). */
   print(a: Answer): void;
@@ -364,7 +368,10 @@ function rulesOf(koine: string): MetadataRules {
   return parseMetadataRules(text, parseCtx('0'.repeat(40))).rules;
 }
 
-/** `record new`: 0 done, 1 refused, 3 the agent unreachable when claims are to be written (nothing written). */
+/**
+ * `record new`: 0 done, 1 refused, 3 the agent unreachable when claims are to be written: nothing written when it did not
+ * answer the preview; the record written, its claims not handed (or not all), when it did not answer the write.
+ */
 export async function recordNew(r: RecordRun): Promise<number> {
   try {
     return await run(r);
@@ -641,7 +648,16 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   }
   // With --json: the preview with the record, then the write's answers (main.ts print), as the other commands give them.
   if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, rb && readbackJson(rb)) }, null, 2));
-  const answers = await r.write(drafts, answer);
+  let answers: Answer[];
+  try {
+    answers = await r.write(drafts, answer);
+  } catch (e) {
+    // The agent answered the preview, not the write: the file is there, its claims are not handed (or not all).
+    if (!(e instanceof AgentUnreachable)) throw e;
+    r.err(`ledger:write: record new: ${b.file} is written; its claims are not handed, or not all: the ledger agent does not answer (${e.message}). ${HAND_AGAIN}`);
+    say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file, unreachable: true }));
+    return 3;
+  }
   const outcomes = answers.flatMap(a => a.outcomes ?? []);
   const stored = outcomes.filter(o => o.status === 'stored').map(o => o.seq!);
   const queued = outcomes.filter(o => o.status === 'queued').length;
@@ -649,9 +665,16 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   const final = answers.at(-1)!;
   const refused = (final.outcomes ?? []).filter(o => o.status === 'refused' || o.status === 'skipped').length;
   say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file, stored, queued, refused }));
-  if (refused > 0) r.err(`the record is written; ${refused} claim(s) were not stored: correct what the reason says and write them again with \`submit --draft\``);
+  if (refused > 0) r.err(`the record is written; ${refused} claim(s) were not stored: correct what the reason says, then ${HAND_AGAIN.replace(/^When the agent answers, /, '')}`);
   return final.ok ? 0 : 1;
 }
+
+/**
+ * How the claims of a written record are handed when they were not (batch 1, review 1 R1-4): proposed again, a claim of
+ * the same record replaces the pending one (ledger/reconcile/decide.ts pendingClaims keeps the latest by group, subject,
+ * claim and record).
+ */
+const HAND_AGAIN = 'When the agent answers, hand them with the same `record new … --replace --write` (a claim proposed again for the same record is the one the ledger waits on, the latest), or write the drafts a `--json` preview prints with `submit --draft <file> --write`.';
 
 const lineOf = (d: Diagnostic) => (d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : '');
 
@@ -670,13 +693,14 @@ export function seqRange(seqs: readonly number[]): string {
  * such, and what the reconciler writes at the merge (OD-D602). The ledger keeps no pull request number: `pending --pr`
  * finds the claims by the record's path.
  */
-export function prLine(p: { project: string; hasRow: boolean; mode?: string; claims: number; noClaims: boolean; written: boolean; file: string; stored?: readonly number[]; queued?: number; refused?: number }): string {
+export function prLine(p: { project: string; hasRow: boolean; mode?: string; claims: number; noClaims: boolean; written: boolean; file: string; stored?: readonly number[]; queued?: number; refused?: number; unreachable?: boolean }): string {
   if (!p.hasRow) return `台账：不交宣称（${p.project} 不在台账生效表，只写记录）`;
   const head = `台账${p.mode === 'shadow' ? '（影子）' : ''}：`;
   const merged = `；合并后由对账器写 \`record.merged\`（${p.file}）`;
   if (p.claims === 0) return `${head}本记录没有要交的宣称${merged}`;
   if (p.noClaims) return `${head}未交宣称（--no-claims，只写文件；本记录载有 ${p.claims} 条）${merged}`;
   if (!p.written) return `${head}待证 ${p.claims} 条（预演；写入后给出 seq）${merged}`;
+  if (p.unreachable) return `${head}宣称未交或未交全（记录已写，台账代理不可达；补交见上）${merged}`;
   const parts: string[] = [];
   if (p.stored && p.stored.length > 0) parts.push(`待证 seq ${seqRange(p.stored)}`);
   if (p.queued) parts.push(`${p.stored?.length ? '另' : '待证'} ${p.queued} 条在台账代理的待发队列中（补交后以 \`pending --pr <编号>\` 读 seq）`);

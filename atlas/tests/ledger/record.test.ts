@@ -12,11 +12,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Agent, type AgentDeps } from '../../ledger/agent/agent.ts';
+import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { KeyDirectory } from '../../ledger/export/keys.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
+import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead } from '../../ledger/reconcile/records.ts';
 import { AgentUnreachable } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
@@ -88,7 +89,7 @@ function setup(o: { state?: LedgerState | null } = {}): Setup {
 interface Ran { code: number; out: string[]; err: string[]; text: string }
 
 /** The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected. */
-async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean } = {}): Promise<Ran> {
+async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -98,7 +99,10 @@ async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: b
     local: async () => s.local,
     ask: async (_o, request) => {
       if (o.unreachable) throw new AgentUnreachable('connect ENOENT (test)');
-      return s.agent.handle(request, realpathSync(cwd));
+      // The agent answers the preview, not the write (or the write's answer changed).
+      if (o.submit === 'unreachable' && request.op === 'submit') throw new AgentUnreachable('connect ECONNRESET (test)');
+      const a = await s.agent.handle(request, realpathSync(cwd));
+      return typeof o.submit === 'function' && request.op === 'submit' ? o.submit(a) : a;
     },
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
     readback: o.real ? realReadback(s) : async (_k, files) => {
@@ -327,6 +331,36 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(s.server.events).toEqual([]);
   });
 
+  it('the agent answering the preview and not the write: the record is written, its claims not; handed again with --replace --write, the latest proposal is the one waited on (R1-4)', async () => {
+    const s = setup();
+    const rec = `progress/history/koine/${SAMPLES.stop.file}`;
+    const w = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write'], { submit: 'unreachable' });
+    expect(w.code, w.text).toBe(3);
+    expect(w.text).not.toContain('nothing was written');
+    expect(w.text).toContain(`written: ${rec} (`);
+    expect(w.err).toContain(`ledger:write: record new: ${rec} is written; its claims are not handed, or not all: the ledger agent does not answer (connect ECONNRESET (test)). When the agent answers, hand them with the same \`record new … --replace --write\` (a claim proposed again for the same record is the one the ledger waits on, the latest), or write the drafts a \`--json\` preview prints with \`submit --draft <file> --write\`.`);
+    expect(w.out.at(-1)).toBe(`台账：宣称未交或未交全（记录已写，台账代理不可达；补交见上）；合并后由对账器写 \`record.merged\`（${rec}）`);
+    expect(status(s)).toBe(`?? ${rec}\n`);
+    expect(s.server.events).toEqual([]);
+    // Handed again, twice: the ledger waits on the latest proposal of each claim of the record.
+    for (const seq of [1, 2]) {
+      const again = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--replace', '--write']);
+      expect(again.code, again.text).toBe(0);
+      expect(again.text).toContain(`台账：待证 seq ${seq}；合并后由对账器写`);
+    }
+    expect([...pendingClaims(s.server.events).values()].map(p => [p.seq, p.claim, p.subject, p.record])).toEqual([[2, 'unchecked', T, rec]]);
+  });
+
+  it('a claim the write does not store: the record is written, the claim handed again as the message says (R1-4)', async () => {
+    const s = setup();
+    const refuse = (a: Answer): Answer => ({ ...a, ok: false, outcomes: (a.outcomes ?? []).map((o, i) => (i === 1 ? { index: 1, status: 'refused', code: 'server-500', reason: 'refused (test)' } : o)) });
+    const r = await tool(s, ['record', 'new', 'close', ...SAMPLES.close.argv, '--write'], { submit: refuse });
+    expect(r.code, r.text).toBe(1);
+    expect(r.text).toContain(`台账：待证 seq 1，1 条未存入（见上）；合并后由对账器写`);
+    expect(r.text).toContain('the record is written; 1 claim(s) were not stored: correct what the reason says, then hand them with the same `record new … --replace --write`');
+    expect(status(s)).toBe(`?? progress/history/koine/${SAMPLES.close.file}\n`);
+  });
+
   it('--json --write: the preview with the record on the standard output, then the write\'s answer', async () => {
     const s = setup();
     const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--json', '--write']);
@@ -340,6 +374,9 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     const p = { project: 'koine', hasRow: true, mode: 'ledger', claims: 3, noClaims: false, written: true, file: 'f.md' };
     expect(prLine({ ...p, stored: [9, 7, 8] })).toBe('台账：待证 seq 7–9；合并后由对账器写 `record.merged`（f.md）');
     expect(prLine({ ...p, stored: [7], queued: 2 })).toBe('台账：待证 seq 7，另 2 条在台账代理的待发队列中（补交后以 `pending --pr <编号>` 读 seq）；合并后由对账器写 `record.merged`（f.md）');
+    expect(prLine({ ...p, queued: 3 })).toBe('台账：待证 3 条在台账代理的待发队列中（补交后以 `pending --pr <编号>` 读 seq）；合并后由对账器写 `record.merged`（f.md）');
+    expect(prLine({ ...p, stored: [7, 8], refused: 1 })).toBe('台账：待证 seq 7–8，1 条未存入（见上）；合并后由对账器写 `record.merged`（f.md）');
+    expect(prLine({ ...p, unreachable: true })).toBe('台账：宣称未交或未交全（记录已写，台账代理不可达；补交见上）；合并后由对账器写 `record.merged`（f.md）');
     expect(seqRange([3, 5, 4, 9])).toBe('3、4、5、9');
   });
 
