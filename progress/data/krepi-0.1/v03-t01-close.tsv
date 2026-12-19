@@ -15,21 +15,21 @@ M13	measure	预算（第 4 条）	t = 172.215 s；1.5t = 258.3225 s，向上取�
 M14	measure	登记变异	13 个三次都 VERIFIED：各为 PROOF_FAILURE、exit 1、没有信号与超时，恰在 fails 中的一个定理处失败，位置三次逐个相同，也与本机构建相同；set-return-registers-five 每次两处 whnf 心跳超时（ResultsLemmas:137:7、:122:0），都在 setReturnRegisters_refines 之内；各用 12–25 s	mapm.py 的三次输出 norm-a1..3.txt（逐行相同）
 M15	measure	源码变异	只取 attempt 1：收据 1eae8254…（SCOPED，695.286 s，预算 14,400 s）；schema 3，算子 9，生成 87，killed 86，构建不了 0，存活 0，没有只出现一次的文本 2，untranslated 1（kernel/src/context.rs:275:28，literal 5]; → 6];，rustc 报 this operation will panic at runtime）；清单原样拷进 verification/mutants/context.json（SHA-256 b06a307f79bf96a09aec682cd88b02bec3179eaac815557578597ded8f88285c）；attempt 2、3 计数相同（727.0 s、442.755 s），不用	a1 的 formal-mutants-context-1 制品
 M16	measure	失败的作业	三次都只有 6 个作业失败，都是设计如此：formal fast、formal guard 不判 workflow_dispatch 的运行；formal merge、axioms、leanchecker、comparator 只在 main 的 workflow_dispatch 上运行；合并步骤在 formal parts 中照常完成	各 attempt 的作业日志
-G01	gate	合并记录	{{G01}}	merge/record.json
-G02	gate	合成墙钟与 L1–L6	{{G02}}	merge/record.json；limits.py
-G03	gate	target/context/1	{{G03}}	收据
-G04	gate	lane context	{{G04}}	收据
-G05	gate	其他作业	{{G05}}	作业日志
-G06	gate	main	{{G06}}	作业日志
-S01	summary	数据来源	行数按各合并提交对第一父的差异计；树的规模取 {{MERGE}} 上的文件；生成定义按批 3 本机提取（与门的生成哈希相同）计；心跳取 G04 的收据	工件 b3/record 的 sizes.py、tree_sizes.py、heartbeats.py、limits.py 与日志
-S02	summary	PR 与完整门	krepi PR 3/4：陈述 krepi#121（51543b9）、证明 krepi#122（8d334ea）、登记 krepi#123（{{MERGE}}），通道 (b) 的改写 PR 未用；完整门 1/2（{{GATE}}）；陈述审查 1/3 轮（krrv21），实现审查 1/2 轮加改后确认（krrv22）	各批记录
-S03	summary	陈述	5 条精化陈述；陈述侧新模块 3 个 234 行（Statements/Context/）；义务的定理 16 条，proof_modules 4 个；statements.json 中 context 45 条，全仓 758 条都为 proved	krepi@{{MERGE}}
-S04	summary	规格、性质与 STP	本任务只在 krepi#121 改：性质 +52/−26、SpecTests +161/−78（Replay.lean 的严格读法与负例，KD-368）、规格 +2/−2（文档字符串）；{{MERGE}} 上 context 规格 5 个模块 780 行，性质 2 个 456 行，SpecTests 2 个 871 行	sizes.log、tree-sizes.log
+G01	gate	合并记录	formal 50501835502（14:57:38–15:30:02，pull_request，加标签 full-check 于 14:57:33；ref refs/pull/123/merge，树 39db7725）：schema 4，VERIFIED、complete，passes 为真，trigger REQUIRED，planned_statements、豁免与问题都为 0，三道硬门与五项 checks 都为真；1,025 个单元都 VERIFIED（基础轮 765、资格 153、目标 97、comparator 10）；SHA-256 7b9db6f5d3e37e01c5a5207040dd26a096fe1b57dccb411860b28983ec1bac1a	merge/record.json
+G02	gate	合成墙钟与 L1–L6	1,673.701 s（formal run 1,636.128 s 加合并 37.573 s），over_80_percent 为假；最长作业为资格作业 1,636.128 s，cgroup 峰值最高 10,229,366,784 B（target/fdt/1），可用空间至少为磁盘峰值的 36.5 倍（target/page-tables/1）；L1–L6 都成立	merge/record.json；limits.py
+G03	gate	target/context/1	159.583 s（登记 300 s；提取 15.987 s，目标 context 147.146 s），cgroup 峰值 4,038,062,080 B，磁盘峰值 413,708,288 B；14 个单元都 VERIFIED；生成的 Funs.lean 8e8354ca…、Types.lean 4c119775… 与测量相同；13 个登记变异都在点名的定理处失败，位置与测量 attempt 1 逐行相同	收据 e37ae23042d9…；变异位置 norm-gate.txt
+G04	gate	lane context	310.11 s（默认预算 2,400 s），cgroup 峰值 2,785,873,920 B；心跳见 S12	收据 8dae389fcf34…
+G05	gate	其他作业	资格作业 1,636.128 s，W1、W2 都 translated、没有外部项（收据 5f7641e59e4b…）；其他 5 个道 197.607–1,471.745 s，5 个保留部分 588.2–1,022.518 s，都 VERIFIED；合并记录中 16 个义务定理只依赖 propext、Classical.choice、Quot.sound；fast、guard、limits、parts、comparator、axioms、leanchecker、merge 都 success；scoped capabilities 与 budget-ledger 失败（两个目标仍为 planned，非必需）；full 50501835538 success（14:57:38–15:08:56）	作业日志；收据；axioms-gate.log
+G06	gate	main	krepi#123 以 noreply 身份 --no-ff 合并为 694dc76（15:47:44 推送，15:47:48 PR 为 MERGED；规则集前后逐字节相同）；formal 50506960199（push）只跑 receipt review，读 run 50501835502 的 formal-merge-1720c3f…-1，为 formal receipt: CURRENT（15:48:32），其余作业照设计跳过；check 50506960205 success（15:47:49–15:59:12，6 个作业），formal check 为 183 files, 699 functions, 438 derived, 150 open; 0 problems，向量重放 4 个组件 0 problems；run record 50507040157 success	作业日志 b3/gate/main-*.log
+S01	summary	数据来源	行数按各合并提交对第一父的差异计；树的规模取 694dc76 上的文件；生成定义按批 3 本机提取（与门的生成哈希相同）计；心跳取 G04 的收据	工件 b3/record 的 sizes.py、tree_sizes.py、heartbeats.py、limits.py 与日志
+S02	summary	PR 与完整门	krepi PR 3/4：陈述 krepi#121（51543b9）、证明 krepi#122（8d334ea）、登记 krepi#123（694dc76），通道 (b) 的改写 PR 未用；完整门 1/2（50501835502）；陈述审查 1/3 轮（krrv21），实现审查 1/2 轮加改后确认（krrv22）	各批记录
+S03	summary	陈述	5 条精化陈述；陈述侧新模块 3 个 234 行（Statements/Context/）；义务的定理 16 条，proof_modules 4 个；statements.json 中 context 45 条，全仓 758 条都为 proved	krepi@694dc76
+S04	summary	规格、性质与 STP	本任务只在 krepi#121 改：性质 +52/−26、SpecTests +161/−78（Replay.lean 的严格读法与负例，KD-368）、规格 +2/−2（文档字符串）；694dc76 上 context 规格 5 个模块 780 行，性质 2 个 456 行，SpecTests 2 个 871 行	sizes.log、tree-sizes.log
 S05	summary	证明	精化模块 4 个 387 行（krepi#121 的计划态 +64，krepi#122 +392/−67）；Proofs/Context/ 共 8 个模块 954 行（含 krepi/0.1/V03/T00 的证明）；在上限之内（陈述侧 ≤700 行，证明侧 ≤9,500 行）	sizes.log、tree-sizes.log
 S06	summary	生成定义（不入库）	KrepiGen/Context/Funs.lean 232 行，Types.lean 57 行	本机提取
-S07	summary	其他改动	{{S07}}	sizes.log
+S07	summary	其他改动	krepi#121：文档 +35/−21，注册表 +31/−1；krepi#122：注册表 +5/−5；krepi#123：注册表与清单 +334/−49（targets.json +233/−8，shards.json +46/−30，mutants/context.json +52，open.json −8，extraction.toml +3/−3；上限 2,000），资格用例 +145（lib.rs +119，cases.json +26）、qualify.rs +6/−4、移植记录 +11/−1（插入合计 162，上限 1,500），内核 context.rs +8/−8（只改 //! 注释），文档 +206/−120，两张 SVG +4/−4；全任务文档净增 +100（上限 600）	sizes.log
 S08	summary	变异	登记 13 个，都在点名的定理处失败（三次测量与门）；源码变异 87 个，killed 86，存活 0，untranslated 1；人工规格变异 2 条，都使原证明失败	M14、M15；关闭记录 D3
-S09	summary	工时与代理	{{S09}}	各批记录与项目组续作文件
+S09	summary	工时与代理	开工记录合并（koine#1347，2026-12-17T20:27:24Z）到 krepi#123 合并（2026-12-19T15:47:48Z）约 1 天 19 小时 20 分钟；krau1 一侧代理：开工 5（检索 3（sonnet）、记录核对 1、确认 1）；批 1 共 7（实现者 1，审查 A 1、B 1（Gemini）、复核 1、确认 1，记录核对 1、确认 1）；批 2 共 3（S07 独立核对 1，记录核对 1、确认 1）；批 3 共 7（实现者 1，第 1 轮 T 1（Gemini）、FC 1、复核 1，改后确认 1，记录核对 1、确认 1）；合计 22 个，其中 Gemini 2 个；krau2 一侧批 2 用 4 个（证明 2、自查 2，证明会话自报）；协调会话与负责人没有计时	各批记录与项目组续作文件
 S10	summary	审查时长	krrv21 一轮：A 18 min、B 15 min、复核者 16 min、确认者 11 min；实现审查 krrv22 不计入陈述审查：第 1 轮 12:18–13:14（T 7 min、FC 18 min 并行，复核者 15 min），改后确认 10 min	krrv21、krrv22
-S11	summary	门耗时	合并 head 上的门（合成墙钟）：krepi#121 1,629.399 s、krepi#122 1,635.852 s、krepi#123 {{G-WALL}}；只有 krepi#123 计入完整门；测量运行不计	各批记录；G02
-S12	summary	心跳	{{S12}}	heartbeats.log
+S11	summary	门耗时	合并 head 上的门（合成墙钟）：krepi#121 1,629.399 s、krepi#122 1,635.852 s、krepi#123 1,673.701 s；只有 krepi#123 计入完整门；测量运行不计	各批记录；G02
+S12	summary	心跳	lane context 共 99 条有计数，最高 10,347（Refinement.ResultsLemmas 中的私有引理 setReturn_registers_getD），没有超过 50,000 的；收据列为 missing 的 7 条不计数；其中精化模块 16 条，最高 9,082（Refinement.boundsNew_code_range_ok_spec），missing 6；5 条登记的精化定理至多 9（Refinement.Results.contextSetReturnValues）；krepi/0.1/V03/T00 的 40 条至多 2,800（Stp.resultsOfVectors）	heartbeats.log
