@@ -2356,7 +2356,10 @@ and every answer says what waits and what was refused when posted later.
     `pending --pr <n>` and writes what is missing with `submit --draft`. The reconciler reads a single
     record's claims from batch 2 on (inventory no 30), so `--complete` hands none until then; at
     `--freeze` the readback lifts the close side's codes (`DRAFT_STAGE_CODES`) until the gate reads the
-    draft stage itself (no 34).
+    draft stage itself (no 34). The readback reads the worktree's tracked files, as `--worktree` does:
+    a new file the record links to reads as missing until it is added to the index (`git add`). The
+    record and its proposed claims are compared on the export of the checkout's `origin/ledger`, so a
+    claim proposed since its last fetch is not compared.
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
   (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);
