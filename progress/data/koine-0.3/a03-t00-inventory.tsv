@@ -1,0 +1,74 @@
+no	criterion	counted	part	item	source	batch	check	note
+1	D1	是	kind	开工记录：`kind: start`，必填 `task`、`baseline`、`batches`，可用键照种类表；文件名以日期开头、照先例以 `-start` 结尾，标题“开工记录：Task ID”，各节照模板	koine@520cc2b6:docs/governance/metadata.md:166;koine@520cc2b6:templates/task-start.md:16	1	样例用例：预演给出文件名、YAML 头与各节，读回没有新增 error	开工的宣称照旧由 `start` 提出（第 14 行）
+2	D1	是	kind	批次记录：`kind: batch`，必填 `task`、`batch`、`criteria_checked` 与 `criteria_unchecked` 恰一个、`budget_used`、`reviews`；判据行（TS-09）与头一致；文件名 `-batch<n>`	koine@520cc2b6:docs/governance/metadata.md:167;koine@520cc2b6:templates/batch-record.md:42	1	同上	krepi 的两种读数见第 61 行
+3	D1	是	kind	关闭记录：`kind: close`，另加 `closes: true` 与 `result`（PASS、FAILED 或 QUALIFIED，NOT RUN 不能关闭）；文件名 `-close`	koine@520cc2b6:docs/governance/metadata.md:168	1	同上	-
+4	D1	是	kind	停止记录：`kind: stop`，`reviews` 在 `merges` 非空或单位为批时必填；文件名 `-stop`	koine@520cc2b6:docs/governance/metadata.md:169	1	同上	停止的原因与选项在台账（`task.stop`），不进头
+5	D1	是	kind	决策记录：`kind: decision`，`adrs` 写这次的 ADR；文件名 `-decision`	koine@520cc2b6:docs/governance/metadata.md:170	1	同上	-
+6	D1	是	kind	计划变更记录：`kind: plan-change`，改任务行时写 `tasks`，属某任务时写 `task`，可用 `criteria_reopened`、`denominators`、`batches` 等；文件名照先例以 `-plan-change` 结尾	koine@520cc2b6:docs/governance/metadata.md:172;koine@520cc2b6:templates/plan-change-record.md:15	1	同上	-
+7	D1	是	kind	单份记录：`kind: single`，必填 `task`、`baseline`、`frozen`、`batch`（恒为 1）、`criteria_checked`（全部判据）、`closes`、`budget_used`、`result`、`reviews`；文件名 `-single`；两步写：冻结一节，实现合并后补完第二节	koine@520cc2b6:docs/governance/metadata.md:171;koine@520cc2b6:docs/governance/metadata.md:312–324;koine@520cc2b6:templates/single-record.md:35	1	同上；冻结一节与补完两种预演各一例	写之前的冻结核对见第 32 行（D3）
+8	D1	否	preview	默认只预演，输出到标准输出；加写入选项才写文件；不提交、不推送，不改已合并记录的正文	koine@520cc2b6:plans/koine-0.3.md:342	1	用例：不加写入选项时工作区不变	ADR-0074 决策 8；只写文件、不交宣称的选项（探测 PR 用，第 72 行）随命令的形式由批 1 定
+9	D1	否	refuse	从 `tools/skills/` 或 `skills-live` 运行即拒；写文件不经台账代理，本地照代理认项目的同一函数判	koine@520cc2b6:atlas/ledger/agent/worktree.ts:29–30	1	拒绝用例	台账代理对写台账已有这一拒绝
+10	D1	否	refuse	对已合并的记录运行写入即拒：该路径已在 `origin/main` 的第一父历史中	koine@520cc2b6:plans/koine-0.3.md:342	1	拒绝用例	已合并记录追加一节（metadata.md“追加的一节”）不经本命令，照旧手写
+11	D1	否	mode	模式照台账生效表（`atlas/ledger/agent/effectivity.ts` 的读法）：没有该项目一行的只写记录；影子与已回退另交宣称（`shadow`）；台账另交宣称（`ledger`）	koine@520cc2b6:docs/governance/tracking.md:69	1	三种情形各一例	-
+12	D1	否	single	`single` 只在项目为“台账”且不早于 S05 的生效日（第 37 行）时写，否则拒并示出照两份写法	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:117–120;koine@520cc2b6:docs/decisions/0083-koine-single-record.md:156–161	1	两种拒绝各一例；注入生效日的放行一例	ADR-0083 决策 13、20；常量在批 3 写定之前未定，读作未生效、拒 `single`，用例注入日期（先例 `SPEC_GATE_FROM` 写定之前：`koine@a5c52139:atlas/extractor/spec-gate.ts:46`、`:599–600`）
+13	D1	否	number	新号：代理起草的写占位 `{{<前缀>:<标签>}}`，由项目会话以 `fill` 填入，或以参数给出已取的号	koine@520cc2b6:plans/koine-0.3.md:342;koine@520cc2b6:atlas/README.md:2273	1	占位与参数各一例	`take`、`fill` 是 `koine/0.3/A03/T01` 的
+14	D1	否	start	开工的 `claim: start` 照旧由 `start <任务> --record <路径>` 提出；`record new` 写开工记录与单份记录的冻结一节时不交第二份	koine@520cc2b6:atlas/ledger/write/forms.ts:200–207;koine@520cc2b6:progress/history/koine/2026-12-06-a03-t01-start.md:73	1	用例：开工记录的预演中没有 `claim: start`	`koine/0.3/A03/T01` 开工记录的“不含”
+15	D2	是	claim	勾选：`criteria_checked`（开工记录读作第 0 批）与 `criteria_others`，连同本批未勾选的 `criteria_unchecked`	koine@520cc2b6:docs/governance/metadata.md:510–511	1	所交的宣称与对账器的读法相同，样例一例	同读法即 `atlas/ledger/reconcile/records.ts` 的 `claimsOf`，`pending` 已用它；它自批 2 才读单份记录（第 30 行），单份记录所交的开工以外的宣称随批 2 与对账器同一读法，批 1 的样例用批次与关闭记录
+16	D2	是	claim	计数：`criteria_progress`（分母取最近一份冻结它的记录）	koine@520cc2b6:docs/governance/metadata.md:512	1	同上	-
+17	D2	是	claim	关闭与验证结果：`closes: true` 与 `result`	koine@520cc2b6:docs/governance/metadata.md:513	1	同上	单份记录的读法见第 30 行
+18	D2	是	claim	纳入：`absorbs`	koine@520cc2b6:docs/governance/metadata.md:514	1	同上；台账没有该发现时守卫拒（`no-such-finding`）	koine@520cc2b6:atlas/shared/ledger/guards.ts:530–531
+19	D2	是	claim	拒绝：`rejects`（带记录的 `task`）	koine@520cc2b6:docs/governance/metadata.md:514	1	同上	-
+20	D2	是	claim	延后：`defers`	koine@520cc2b6:docs/governance/metadata.md:514	1	同上	-
+21	D2	是	claim	处置：`resolves` 中的发现；其中的决定编号不立宣称，记入何处由对账器推出	koine@520cc2b6:docs/governance/metadata.md:514;koine@520cc2b6:docs/governance/metadata.md:517	1	同上	DD-222
+22	D2	是	claim	记录已合并（OD-D602 选 A）：命令不交 `merged`，预演与 PR 正文一行示出合并后对账器将写的 `record.merged`；批 1 在宣称表 `merged` 一行写明由对账器以 `record.merged` 记、不由会话提出	koine@520cc2b6:docs/governance/metadata.md:495;koine@520cc2b6:docs/governance/metadata.md:515;koine@520cc2b6:docs/decisions/0080-koine-ledger-rules.md:56;koine@520cc2b6:atlas/ledger/reconcile/records.ts:38;koine@520cc2b6:atlas/ledger/reconcile/decide.ts:343–348;koine@520cc2b6:atlas/ledger/reconcile/decide.ts:363	1	正反各一例：预演与 PR 正文一行示出合并后对账器将写的 `record.merged` 与记录路径；所交宣称中没有 `claim: merged`	规则（宣称表 `merged` 一行、ADR-0080 决策 3）列它为宣称，现行对账器不从记录读出它（`Claim` 与 `claimsOf`），会话提出的合并时被驳回；这一不一致由批 1 的规则页一句消解，不另登发现；仍计入 D2
+23	D2	是	refuse	回读拦下：写之前在工作区上跑门与抽取器的同一组检查，只对本次要写的文件报新增的 error，有 error 不写	koine@520cc2b6:plans/koine-0.3.md:342	1	用例：带新增 error 的草稿不写	检查的范围与用时由批 1 定
+24	D2	是	refuse	已切换项目的记录中新分配的号不在本项目的租约内即拒（任务行“本线的租约”照 OD-D214 第 2 题读作本项目）	koine@520cc2b6:atlas/ci/ledger-refs.ts:1	1	拒绝用例	与 CI 的“台账引用”一步同读法，`id verify` 已用
+25	D2	是	refuse	引用已分配的号既不在台账中、也大于该前缀导入时的下限即拒（跨项目的引用照 `koine/0.3/G00/T05` D3）	koine@520cc2b6:atlas/ci/ledger-refs.ts:1	1	拒绝用例	同上
+26	D2	否	pr	宣称经台账代理交台账，载荷带记录路径；开出 PR 之后关联 PR 编号取派生读法（OD-D603 选 a）：台账不存 PR 号，按 PR 编号由 `pending --pr` 从分支的记录路径找到待证宣称；PR 正文的“台账：待证 seq a–b”一行由命令给出，排队中的照实写	koine@520cc2b6:atlas/shared/ledger/kinds.ts:160;koine@520cc2b6:atlas/shared/ledger/kinds.ts:258;koine@520cc2b6:docs/governance/metadata.md:494;koine@520cc2b6:atlas/ledger/write/main.ts:342–347	1	用例：该行与所交事件的 seq 相符；开 PR 之后按 PR 编号（`pending --pr`）查得本次所交的待证宣称	PR 号不得放进 `values`：它是开放对象、能过校验，但对账器以 jcs 比较（`koine@520cc2b6:atlas/ledger/reconcile/decide.ts:320`、`:334`），不同即驳回所交的宣称
+27	D2	否	mismatch	宣称与记录不符：提出宣称之后记录又改的，命令照 `pending` 的读法报出，不静默	koine@520cc2b6:plans/koine-0.3.md:342	1	用例	-
+28	D3	是	read	抽取器读单份记录：种类取 YAML 头的 `kind`（不加从标题推断的规则，AT），键、判据与分母进数据模型；样例上读出开工与关闭两段的事实	koine@520cc2b6:atlas/shared/model.ts:709–712;koine@520cc2b6:atlas/extractor/sources/records.ts:592–617;koine@520cc2b6:atlas/extractor/sources/records.ts:1990–1996;koine@520cc2b6:atlas/extractor/sources/records.ts:2140	2	样例用例；修复前头的 `kind: single` 只给 info，读作照标题推出的 `decision`	`next.ts`、导入器与门的必填键已认 `single`
+29	D3	是	read	切片读单份记录：`context` 与开工、关闭两段（现只取 `start` 记录的 `context`）	koine@520cc2b6:atlas/slice/main.ts:744–746	2	样例用例；金样只经显式更新命令产生	-
+30	D3	是	reconcile	（1）对账器读单份记录作开工（`kind: single` 与 `task`）、勾选（`criteria_checked`）与 COMPLETE（`closes`、`result`）的证据	koine@520cc2b6:atlas/ledger/reconcile/records.ts:107;koine@520cc2b6:atlas/ledger/reconcile/records.ts:128;koine@520cc2b6:atlas/ledger/reconcile/records.ts:152	2	用例：修复前三种都不推出；补完的单份记录经 `record new` 预演，所交的开工以外的宣称（`checked`、`close`）与对账器读出的相同	ADR-0083 决策 4；批 1 的 D2 不含单份记录的这一例（第 15 行）
+31	D3	是	guard	（2）`batch.open` 对单份记录任务的第 1 批免去“开工已生效”（待证即可）与“上一份记录已合并”，只此一批	koine@520cc2b6:atlas/shared/ledger/guards.ts:129–138	2	用例：第 1 批放行、第 2 批照旧	怎样认单份记录任务由批 2 定
+32	D3	是	single	（3）写入命令补完单份记录之前核对冻结一节与 `frozen` 所指提交逐字相同，不同即拒	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:68–73	1	拒绝与放行各一例	随批 1 的写入命令
+33	D3	是	gate	（4）门在合并时比对冻结一节、开工一侧的键（`baseline`、`denominators`、`context`、`absorbs`、`rejects`、`defers`）与冻结的数据文件，与 `frozen` 所指提交不同报 error	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:68–73	2	三类各一例	krepi 1.2（`g00-t04-b2-consult.tsv`）
+34	D3	是	gate	（5）草稿阶段只查开工一侧，改为可审之后查 `frozen` 与关闭一侧的必填键	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:100	2	两阶段各一例	门怎样区分两阶段由本任务定（决策 8、22）；krepi 3.3
+35	D3	是	size	（6）体量检查对单份记录按节计：冻结一节与其余部分各计，各自超过 8 KiB 给 info、超过 16 KiB 报 error	koine@520cc2b6:atlas/extractor/sources/front-matter.ts:980–986	2	用例：整份超过 16 KiB、两部分各不超过的不报 error	ADR-0083 决策 17 所钉的 koine@a9b2a6fb 第 967–973 行在基点上移到此；krepi 7.3
+36	D3	是	reconcile	（7）合并时的开工守卫对单份记录与由它转成的开工记录只再核验收依赖，不再核活动位	koine@520cc2b6:atlas/ledger/reconcile/decide.ts:323–324;koine@520cc2b6:atlas/shared/ledger/guards.ts:368–375	2	用例：被挤出活动位的单份记录合并后开工生效	怎样认转成的开工记录（不读正文）由批 2 定；krepi 2.2
+37	D3	是	effective	S05 自本任务最后一个 `atlas/` PR 合并日的次日生效：常量在批 3 按预计合并日的次日写定、合并日不同时合并前改，经计划变更多出一个 PR 时改在那个 PR 写定；写入命令与门读它	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:156–161;koine@520cc2b6:atlas/extractor/spec-gate.ts:78	3	关闭记录写常量与合并日	先例 `SPEC_GATE_FROM`（`koine@520cc2b6:progress/history/koine/2026-12-05-a00-t02-start.md:99`）；批 3 写定之前照第 12 行
+38	D4	是	template	`templates/task-start.md`（`start`）	koine@520cc2b6:templates/task-start.md:1	3	门核对键与版式，不一致的同 PR 改	门现在不读模板（`atlas/extractor/sources/docs.ts:49` 只归类）
+39	D4	是	template	`templates/batch-record.md`（`batch`、`close`、`stop`、`decision`）	koine@520cc2b6:templates/batch-record.md:1	3	同上	-
+40	D4	是	template	`templates/single-record.md`（`single`）	koine@520cc2b6:templates/single-record.md:1	3	同上	-
+41	D4	是	template	`templates/plan-change-record.md`（`plan-change`）	koine@520cc2b6:templates/plan-change-record.md:1	3	同上	-
+42	D4	是	template	`templates/step-record.md`（`step`）	koine@520cc2b6:templates/step-record.md:1	3	同上	-
+43	D4	是	template	`templates/integration-record.md`（`integration`）	koine@520cc2b6:templates/integration-record.md:1	3	同上	-
+44	D4	是	template	`templates/krepi-spec-review.md`（`review`）	koine@520cc2b6:templates/krepi-spec-review.md:1	3	同上	-
+45	D4	是	template	`templates/adr.md`（ADR 的键表 T19）	koine@520cc2b6:templates/adr.md:1	3	同上	-
+46	D4	是	template	`templates/feature-proposal.md`（提案的键表 T20）	koine@520cc2b6:templates/feature-proposal.md:1	3	同上	-
+47	D4	是	template	`templates/document.md`（四类文档的字段表 T25）	koine@520cc2b6:templates/document.md:1	3	同上	-
+48	D4	是	step	koine-record 第 2 步：文件的位置、文件名与标题	koine@520cc2b6:tools/skills/koine-record/SKILL.md:10	3	改为命令或写明保留的理由，规则链接保留	-
+49	D4	是	step	koine-record 第 3 步：YAML 头的种类与各键、判据行	koine@520cc2b6:tools/skills/koine-record/SKILL.md:11	3	同上	-
+50	D4	是	step	koine-record 第 7 步：复制开工记录模板，`baseline`、`denominators`、`context`	koine@520cc2b6:tools/skills/koine-record/SKILL.md:18	3	同上	-
+51	D4	是	step	koine-record 第 8 步：按模板各节冻结判据的细化、分母清单、不含、预算与批次与停止条件	koine@520cc2b6:tools/skills/koine-record/SKILL.md:19	3	同上	命令给出各节，内容仍由人写；krepi“规模上限的读法”的链接保留
+52	D4	是	step	koine-record 第 10 步：复制批次记录模板，`kind: batch`	koine@520cc2b6:tools/skills/koine-record/SKILL.md:24	3	同上	开批一句（`batch.open`）是 `koine/0.3/A03/T01` 的（其盘点 no 97）
+53	D4	是	step	koine-record 第 11 步：判据行、`criteria_progress`，剩余判据写在哪一节	koine@520cc2b6:tools/skills/koine-record/SKILL.md:25	3	同上	DD-162（第 61 行）
+54	D4	是	step	koine-record 第 12 步：发现编号写进记录的 `findings`，低级在正文写一行	koine@520cc2b6:tools/skills/koine-record/SKILL.md:26	3	同上	只改记录一句；登记与取号是 `koine/0.3/A03/T01` 的
+55	D4	是	step	koine-record 第 14 步：关闭记录（`kind: close`、`closes`）	koine@520cc2b6:tools/skills/koine-record/SKILL.md:31	3	同上	DD-162（第 61 行）
+56	D4	是	step	koine-record 第 17 步：停止记录（`kind: stop`，已勾与剩余判据、受阻原因与至多 3 个选项）	koine@520cc2b6:tools/skills/koine-record/SKILL.md:37	3	同上	`task.stop` 一句是 `koine/0.3/A03/T01` 的
+57	D4	是	step	koine-record 第 19 步：决定记录（`kind: decision`、`adrs`）	koine@520cc2b6:tools/skills/koine-record/SKILL.md:42	3	同上	-
+58	D4	是	step	koine-plan-change 第 5 步：复制计划变更记录模板，`tasks` 与 `criteria_reopened`	koine@520cc2b6:tools/skills/koine-plan-change/SKILL.md:13	3	同上	-
+59	D4	是	step	koine-plan-change 第 6 步：已合并的开工记录头与正文不改，变更之后的分母写进计划变更记录的 `denominators`	koine@520cc2b6:tools/skills/koine-plan-change/SKILL.md:14	3	同上	命令对已合并的记录拒写（第 10 行）
+60	D4	是	step	koine-record 加单份记录的步骤（基点上没有）：何时用、草稿 PR 与冻结、补完、转为两份写法，各对应命令	koine@520cc2b6:docs/decisions/0083-koine-single-record.md:171–174	3	新步骤，规则链接到 metadata.md“单份记录”	ADR-0083 决策 22
+61	D4	是	finding	0.2 的 DD-162：批次与关闭记录要报告的两种读数（净增与插入行）做成字段或由命令给出，koine-record 第 11、14 步不再靠链接记得	koine@520cc2b6:progress/projects/koine-0.2.md:111;koine@520cc2b6:plans/krepi.md:146	3	关闭记录 `resolves` 列入	做成字段要改键表（规则页），由批 3 定
+62	D4	是	consult	`ledger-consult-850.tsv` kosmo 4 第 1 点：写记录的步骤与 `record new` 一一对应，写明 skill 何时更新（照 `skills-live`）	koine@520cc2b6:progress/data/koine-0.3/ledger-consult-850.tsv:57	3	关闭记录写去向	工作态的一半已由 `koine/0.3/A03/T01` 处置（其关闭记录 no 43）
+63	D4	否	step	不计的步骤：koine-record 第 1、4–6、9、13、15、16、18、20、21 步，koine-plan-change 第 1–4、7–18 步：读或核对、改计划页、写台账的工作态（`koine/0.3/A03/T01`）、只转到别的步骤，或写 ADR（不在七种记录之内）	koine@520cc2b6:tools/skills/koine-record/SKILL.md:9;koine@520cc2b6:tools/skills/koine-plan-change/SKILL.md:9	-	-	计入的标准见开工记录 D4
+64	D5	是	trial	开工记录：在一个任务的 worktree 中照改后的 skill 以 `record new` 写出，所开 PR 第一次推送的 required 检查 success（可为验证后关闭、不合并的探测 PR）	koine@520cc2b6:plans/koine-0.3.md:21	3	关闭记录写命令、预演输出的 SHA-256 与运行 ID	第 72 行
+65	D5	是	trial	批次记录：同上	koine@520cc2b6:plans/koine-0.3.md:21	3	同上	第 72 行
+66	D5	是	trial	关闭记录：同上	koine@520cc2b6:plans/koine-0.3.md:21	3	同上	第 72 行
+67	D5	是	trial	单份记录：同上	koine@520cc2b6:plans/koine-0.3.md:21	3	同上	在生效日（第 37 行）之后、koine 为“台账”时写
+68	D5	是	trial	计划变更记录：同上	koine@520cc2b6:plans/koine-0.3.md:21	3	同上	第 72 行
+69	D5	是	trial	判据勾选的宣称：在测试服务上（本机临时仓库中合并的记录，台账生效表样例中为“影子”的项目）由对账器确认	koine@520cc2b6:plans/koine-0.3.md:21;koine@520cc2b6:atlas/README.md:2281	3	关闭记录写命令、预演输出的 SHA-256 与 seq	同 `koine/0.3/A03/T01` D5
+70	D5	是	trial	发现的处置的宣称：同上	koine@520cc2b6:plans/koine-0.3.md:21;koine@520cc2b6:atlas/README.md:2281	3	同上	台账先要有该发现（第 18 行的守卫）
+71	D5	否	release	改 skill 的 PR 合并后照 `tools/skills/README.md` 的“更新”一节快进 `skills-live`；合并前告知各项目会话（写记录的做法改了）	koine@520cc2b6:tools/skills/README.md:42	3	关闭记录写树 ID 与告知	先例 `koine/0.3/A03/T01` 关闭记录 no 122、123
+72	D5	否	probe	真 koine 上的探测 PR 只预演宣称、不交真台账（koine 为“台账”，关闭未合并的会被驳回）；用哪个任务写探测记录由批 3 定	koine@520cc2b6:docs/governance/tracking.md:69	3	-	只写文件、不交宣称的选项由批 1 定（第 8 行）
+73	D6	否	at	每批照共用判据 AT：类型检查、vitest、`atlas/deploy` 的 unittest、ci-extract，实体差异命令的前后对照写进 PR 描述；不改站点，端到端不跑；用法写进 `atlas/README.md` 的 The writing tool 一节	koine@520cc2b6:plans/koine-0.3.md:96–103	1;2;3	-	-
