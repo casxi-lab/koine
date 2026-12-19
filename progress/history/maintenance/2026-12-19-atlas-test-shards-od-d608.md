@@ -33,7 +33,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609, DD-422, DD-423, OD-D612, OD-D613, O
 第三份回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261219T2205Z.json`（SHA-256 `8eae8dd29392405a851b2edc132e8968d5349c3b20ea54a13fbc72dce935d1ba`；问于 21:56:14Z，`answered_before` 22:05:43Z）；`decision.open` seq 7018、7019，`decision.answer` seq 7020、7021，补记 `finding.note` DD-391 seq 7022、7023。两题由核对 2 的中 1 引起：
 
 - **OD-D614**：负责人选推荐项“README 先行，其余照决策 7”：vitest 作业引起的 ADR-0101 决策 7 过线照 README 的 (a)(b) 与第三条办、不另问，写进那份维护记录；三条都没有触发的单次过线只在 DD-391 补记；其他作业的过线与片数照决策 7 问负责人；第三条触发时 DD-391 上“维持 9 分钟”的回答由 OD-D612 取代（另两项为“README 先行，单次过线也问”“决策 7 优先，README 为推荐项”）。
-- **OD-D615**：2026-12-19（UTC）main 上 push 运行 17 次中 7 次过决策 7 的线（最高 run 50497704597 墙钟 476 s、`vitest 2/4` 作业 452 s；工件目录 `v2/main-push-runs/all-summary.txt`），负责人选推荐项“以 koine#1397 的新表回应”（调整划分），合并后读接着的 main push 运行（另三项为“现在提时限”“加片”“更大的 runner”）。
+- **OD-D615**：2026-12-19（UTC，到 17:38:50Z）main 上 push 运行 17 次中 7 次过决策 7 的线（最高 run 50497704597 墙钟 476 s、`vitest 2/4` 作业 452 s；工件目录 `v2/main-push-runs/all-summary.txt`），负责人选推荐项“以 koine#1397 的新表回应”（调整划分），合并后读接着的 main push 运行（另三项为“现在提时限”“加片”“更大的 runner”）。
 
 ## 用时表（DD-419）
 
@@ -87,7 +87,7 @@ koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project trackin
 - 复核 1（对 koine@`474fe8a4`，未参与编写的复核者 1 名；报告为工件目录 `r1/report.md`，SHA-256 `0dbba5cdafa77e2b30b0b2762033e95050607a9906d477c79a241e953d1a0e12`）：changes，中 2、低 4、nit 3；用时表（自写解析器重取）、估算、两次运行、YAML 头、钉行、DD-422 与 CI 都相符。
   - 中 1：(a) 只看一次运行会反复要求刷新；照改为两次运行都成立，刚刷新的表其后两次都超过的不再只为 (a) 刷新。
   - 中 2：DD-420 的新句只放开“注释与本 README”。照改为本目录的 README；其余几处超出 OD-D609，登为 DD-423。
-  - 低 1–3（阈值依据、(b) 的算法、刷新 PR 的记录与是否另问）照改；低 4（DD-422 的增长读法）补记 finding.note。
+  - 低 1–3（阈值依据、(b) 由谁读、刷新 PR 的记录与是否另问）照改；低 4（DD-422 的增长读法）补记 finding.note。
   - nit 1（PR 正文的记录字节数与诊断）改正文；nit 2（测试注释，条件句仍成立）、nit 3（舍入）不改。
 - 核对 1（对 koine@`abf72436`，核对者 1 名；报告为工件目录 `v1/report.md`，SHA-256 `e88b654eebdad82a4807d926edfd327bf88505c06c113e0dd52898394d15eff3`）：pass，低 1、nit 4。低 1：CI 日志中没有按文件的结果行，PR 作者改读该文件的 span。nit：正文的记录字节数；测试名计数写明方法、改为约 80 行；相邻两次运行“其间没有改测试文件”；检查表补 head 一行。
 - 核对 2（对 koine@`bedcd0af`，核对者 1 名；报告为工件目录 `v2/report.md`，SHA-256 `dc571cad350af2a30ee8cc258d52f730dd52d5ead4e84c5d1d002ecfce1261c0`）：changes，中 1、低 1、nit 5。中 1：第三条与 ADR-0101 决策 7、DD-391 上的回答不衔接，并告 main 上已过线；问负责人，定 OD-D614、OD-D615（见上），README 加第四条。低 1（第一份回答文件第 3、4 题一行错位）与 nit 1–5（写作 (a)、哪两次运行、依据只引“处置”、PR 正文 Summary、核对 1 报告的 SHA-256）照改。
