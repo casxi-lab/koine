@@ -1,172 +1,34 @@
 // `record new` (koine/0.3/A03/T00 batch 1; ledger/write/record.ts and readback.ts): the seven records of a task
 // previewed and written (inventory no 1–8), where it runs and what it refuses (no 9, 10, 12), the three modes (no 11),
 // numbers (no 13, 24, 25), the claims and the merged line (no 14–22), the readback (no 23), the pull request's line
-// and `pending` (no 26, 27), and the single record's two steps (no 32). koine is an invented repository
-// (tests/lib/temp-repo.ts) that holds the live metadata.md and the four templates the command reads; the ledger agent
-// is the real one over the in-memory server of agent-fixture.ts, asked in-process as in write.test.ts. The readback is
-// injected, but where it runs the extractor on an invented koine with the record held in memory (GitRepo.useOverlay);
-// there the extractor's run without the record is taken once per state of the invented koine (`Setup.extract`).
+// and `pending` (no 26, 27), and the single record's two steps (no 32). The invented koine, the agent and the tool are
+// record-fixture.ts's. The readback is injected here; the cases that run the extractor on an invented koine with the
+// record held in memory (GitRepo.useOverlay) are in record-readback-extractor.test.ts, a file of its own so that the
+// two run in different unit-test shards (README, Unit test shards).
 
-import { createPublicKey, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { createPublicKey } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
-import type { MainPages } from '../../ledger/agent/koine-main.ts';
-import { Store } from '../../ledger/agent/store.ts';
+import type { Answer } from '../../ledger/agent/agent.ts';
 import { KeyDirectory } from '../../ledger/export/keys.ts';
-import type { PlanAt } from '../../ledger/plan.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead } from '../../ledger/reconcile/records.ts';
-import { AgentUnreachable } from '../../ledger/write/client.ts';
-import type { Local } from '../../ledger/write/local.ts';
-import { run } from '../../ledger/write/main.ts';
-import { extract, readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
+import { readback, type Extract } from '../../ledger/write/readback.ts';
 import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
-import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Diagnostic } from '../../shared/model.ts';
-import { commitFiles, git, initRepo } from '../lib/temp-repo.ts';
-import { FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { commitFiles, git } from '../lib/temp-repo.ts';
+import { DAY, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
 
-const T = 'koine/0.3/A03/T01';
-const NOW = '2026-12-07T20:00:00Z';
-/** NOW's day in America/Los_Angeles. */
-const DAY = '2026-12-07';
-const REVIEW = `round=1,role=review,commit=koine@abcdef12,verdict=pass,sha256=${'a'.repeat(64)}`;
-const live = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf8');
-/** What the command reads of koine: the live metadata.md and the four templates (RECORD_KINDS; compared below). */
-const PAGES: Record<string, string> = { 'docs/governance/metadata.md': live('docs/governance/metadata.md') };
-for (const t of ['templates/task-start.md', 'templates/batch-record.md', 'templates/plan-change-record.md', 'templates/single-record.md']) PAGES[t] = live(t);
-/** A record merged into main. */
-const MERGED = `progress/history/koine/${DAY}-a03-t01-batch1.md`;
-/** koine's plan with T, for the extractor's reading of a record of it (the readback). */
-const PLAN = ['# koine 0.3', '', '| ID | 名称 | 退出 |', '| --- | --- | --- |', '| koine/0.3/A03 | 甲 | 全部 COMPLETE |', '',
-  '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', `| ${T} | 甲 | — | D1–D4 | — | 2 个 PR |`, ''].join('\n');
-const dirs: string[] = [];
-afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
-});
-
-interface Setup {
-  root: string; w: string; koine: string; server: FakeServer; agent: Agent; deps: AgentDeps; local: Local;
-  /** What the injected readback was given, and what it answers. */
-  reads: Map<string, string>[]; answer: Readback;
-  /** The environment of the tool's readback on the invented koine: no component repository, no parse cache. */
-  env: NodeJS.ProcessEnv;
-  /** readback.ts's run of the extractor, the run without the record shared (`sharedBaseline`). */
-  extract: Extract;
-  /** The runs without the record that ran (not given again). */
-  baselines: number;
-}
-
-/**
- * readback.ts's run of the extractor, but the run without the record (no overlay) taken once while the invented koine
- * stays as it was: what that run reads (the files of the working tree, the index, the commits, the refs and the
- * repository's configuration) is the same when HEAD, every ref and the configuration are and the worktree is clean
- * (`git status` lists nothing, ignored files too), so its diagnostics are. A worktree with changes runs again each
- * time. The run with the record runs each time.
- */
-function sharedBaseline(s: Pick<Setup, 'baselines'>): Extract {
-  let kept: { state: string; diagnostics: Promise<Awaited<ReturnType<Extract>>> } | undefined;
-  return async (koine, env, overlay) => {
-    if (overlay) return extract(koine, env, overlay);
-    const clean = git(koine, 'status', '--porcelain', '--untracked-files=all', '--ignored') === '';
-    const state = clean ? [git(koine, 'rev-parse', 'HEAD', '--symbolic-full-name', 'HEAD'), git(koine, 'for-each-ref', '--format=%(refname) %(objectname)'),
-      git(koine, 'config', '--local', '--list')].join('\n') : undefined;
-    if (state === undefined || kept?.state !== state) {
-      s.baselines++;
-      const diagnostics = extract(koine, env);
-      if (state === undefined) return diagnostics;
-      kept = { state, diagnostics };
-    }
-    return kept.diagnostics;
-  };
-}
-
-/** koine (an invented repository at a worktree of koine), the agent over the in-memory server, and the checkout's reading. */
-function setup(o: { state?: LedgerState | null } = {}): Setup {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'rn-')));
-  dirs.push(root);
-  const w = path.join(root, 'w');
-  const koine = path.join(w, 'koine/0.3-a03-t01-b9');
-  for (const d of ['kalyx/f04-t00', '../repos/koine']) mkdirSync(path.join(w, d), { recursive: true });
-  initRepo(koine, 'https://github.com/casxi-lab/koine.git');
-  commitFiles(koine, { ...PAGES, [MERGED]: `---\nkind: batch\ntask: ${T}\n---\n\n# b\n` }, 'pages');
-  git(koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-  const rows: Record<string, LedgerState> = o.state === null ? {} : { koine: o.state ?? '台账' };
-  const server = new FakeServer();
-  let t = 0;
-  let id = 0;
-  const deps: AgentDeps = {
-    spec, store: new Store(path.join(root, 'state')), server, key: generateKeyPairSync('ed25519').privateKey, worktrees: w,
-    plan: samplePlan({ slots: [T], complete: [T], merged: [T], defined: [T] }),
-    effectivity: sampleEffectivity(rows), now: () => `2026-12-07T11:${String(t++ % 60).padStart(2, '0')}:00Z`,
-    newId: () => `record-test-${String(++id).padStart(6, '0')}`, mirrored: () => true,
-  };
-  const planAt: PlanAt = { commit: 'a'.repeat(40), current: new Map([['koine', '0.3']]), stages: [] };
-  const local: Local = {
-    pages: { spec, effectivity: new Map(Object.entries(rows)), stages: new Map([['koine', '0.3']]), plan: planAt } as unknown as MainPages,
-    events: server.events,
-  };
-  const s: Setup = {
-    root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false },
-    env: { ...process.env, CASXI_REPOS: path.join(root, 'no-repos'), ATLAS_CACHE: 'off' }, extract, baselines: 0,
-  };
-  s.extract = sharedBaseline(s);
-  return s;
-}
-
-interface Ran { code: number; out: string[]; err: string[]; text: string }
-
-/**
- * The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected (`real`:
- * readback.ts's on the invented koine, with `Setup.extract`).
- */
-async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const cwd = o.cwd ?? s.koine;
-  const code = await run({
-    argv: [...argv, '--koine', s.koine, '--worktrees', s.w], cwd, now: () => o.now ?? NOW, out: l => out.push(l), err: l => err.push(l),
-    env: { ATLAS_SESSION_LABEL: 'calculator-12', ATLAS_LEDGER_SOCKET: path.join(s.root, 'sock'), ATLAS_LEDGER_AGENT_USER: '4242' },
-    local: async () => s.local,
-    ask: async (_o, request) => {
-      if (o.unreachable) throw new AgentUnreachable('connect ENOENT (test)');
-      // The agent answers the preview, not the write (or the write's answer changed).
-      if (o.submit === 'unreachable' && request.op === 'submit') throw new AgentUnreachable('connect ECONNRESET (test)');
-      const a = await s.agent.handle(request, realpathSync(cwd));
-      return typeof o.submit === 'function' && request.op === 'submit' ? o.submit(a) : a;
-    },
-    readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
-    readback: o.real ? (k, files) => readback(k, files, s.env, s.extract) : async (_k, files) => {
-      s.reads.push(new Map(files));
-      return s.answer;
-    },
-    ...(o.singleFrom ? { singleFrom: o.singleFrom } : {}),
-  });
-  return { code, out, err, text: [...out, ...err].join('\n') };
-}
+afterEach(removeDirs);
 
 /** The record a `--json` run printed on the standard output. */
 const printed = (r: Ran) => (JSON.parse(r.out.join('\n')) as { record: { path: string; text: string; sha256: string } }).record;
-const status = (s: Setup) => git(s.koine, 'status', '--porcelain');
 const claimsOf = (s: Setup) => s.server.events.filter(e => e.type === 'claim.propose').map(e => [e.seq, e.mode, e.payload.claim, e.payload.record, e.payload.values]);
-
-/** Each kind with the keys it must have (metadata.md's kind table and key tables) and its file name. */
-const SAMPLES: Record<Kind, { argv: string[]; file: string; title: string }> = {
-  start: { argv: [T, '--baseline', 'koine@abcdef12', '--context', 'docs/governance/metadata.md', '--batches', '1=D1,D2', '--batches', '2=D3,D4'], file: `${DAY}-a03-t01-start.md`, title: `开工记录：${T}` },
-  batch: { argv: [T, '--batch', '2', '--criteria-checked', 'D1,D2,D3', '--budget-used', '2', '--reviews', REVIEW], file: `${DAY}-a03-t01-batch2.md`, title: `批次记录：${T} 批 2` },
-  close: { argv: [T, '--batch', '3', '--criteria-checked', 'D4', '--result', 'PASS', '--budget-used', '3', '--reviews', REVIEW], file: `${DAY}-a03-t01-close.md`, title: `关闭记录：${T}` },
-  stop: { argv: [T, '--batch', '3', '--criteria-unchecked', '2'], file: `${DAY}-a03-t01-stop.md`, title: `停止记录：${T} 批 3` },
-  decision: { argv: [T, '--batch', '3', '--criteria-unchecked', '1', '--adrs', 'ADR-0083'], file: `${DAY}-a03-t01-decision.md`, title: `决策记录：${T} 批 3` },
-  'plan-change': { argv: ['--title', 'A03 拆分', '--slug', 'a03-split', '--tasks', T], file: `${DAY}-a03-split-plan-change.md`, title: '计划变更记录：A03 拆分' },
-  single: { argv: [T, '--freeze', '--baseline', 'koine@abcdef12'], file: `${DAY}-a03-t01-single.md`, title: `单份记录：${T}` },
-};
 
 describe('the seven records previewed and written (inventory no 1–8)', () => {
   it('each kind: its file, head, criteria line, title and the template\'s sections; a preview leaves the worktree as it was', async () => {
@@ -192,27 +54,6 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     expect(status(s)).toBe('');
     expect(s.server.events).toEqual([]);
   });
-
-  it('each kind reads back with no new error: the extractor on an invented koine, from the gate\'s effective day (SPEC_GATE_FROM)', async () => {
-    const s = setup();
-    const adr = 'docs/decisions/0083-koine-single-record.md';
-    commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN, [adr]: live(adr) }, 'plan and the ADR the decision names');
-    git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-    const lifted = new Map<string, string[]>();
-    for (const kind of KINDS) {
-      const r = await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv], { singleFrom: '2026-12-18', now: '2026-12-18T20:00:00Z', real: true });
-      expect(r.code, `${kind}: ${r.text}`).toBe(0);
-      // The invented koine has errors of its own (pages it lacks): the run without the record takes them away.
-      expect(r.text, kind).toMatch(/readback: [0-9.]+ s \(two runs, with the record [0-9.]+ s and without it [0-9.]+ s\), 0 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-18-[a-z0-9-]+\.md/);
-      lifted.set(kind, r.text.split('\n').filter(l => l.includes('not judged at the draft stage')).map(l => l.replace(/.*batch 2\): ([a-z-]+): .*/, '$1')));
-    }
-    // At --freeze, the close side's keys and the criteria line are not judged yet (metadata.md 单份记录, 草稿阶段).
-    expect(Object.fromEntries([...lifted].filter(([, v]) => v.length > 0).map(([k, v]) => [k, [...new Set(v)].sort()])))
-      .toEqual({ single: ['front-matter-key', 'front-matter-required', 'record-criteria-line', 'spec-record-required'] });
-    expect(status(s)).toBe('');
-    // The previews change nothing: the seven runs with a record, the run without one once.
-    expect(s.baselines).toBe(1);
-  }, 240_000);
 
   it('each kind\'s head, key by key and in order: the template\'s, the keys it lacks placed (R1-6)', async () => {
     const s = setup();
@@ -565,28 +406,6 @@ describe('the readback (inventory no 23)', () => {
     expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--replace'])).text).toContain('the readback did not run: casxi-build cannot be read');
   });
 
-  it('the extractor on an invented koine, the record held in memory: its new errors, not the old ones of a file there, nothing written', async () => {
-    const s = setup();
-    commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN }, 'plan');
-    const rec = `progress/history/koine/${SAMPLES.batch.file}`;
-    const good = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 2\ncriteria_checked: [D1]\nbudget_used: 2\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 2\n\n- 日期：${DAY}\n`;
-    const bad = `${good.replace('本批勾选：D1', '本批勾选：D2')}\n见 [x](../../nowhere.md)。\n`;
-    // Not committed yet, the file has no first-parent commit that adds it: that warning (timeline-path-unknown) is not told.
-    // The invented koine's own errors (pages it lacks) are the run without the record's too: not new.
-    const g = await readback(s.koine, new Map([[rec, good]]), s.env, s.extract);
-    expect(g.ran && [g.errors, g.warnings, g.baseline, g.runs.length]).toEqual([[], [], true, 2]);
-    const b = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
-    expect(b.ran && b.errors.map(d => d.code).sort()).toEqual(['link-target-missing', 'record-criteria-line']);
-    expect(b.ran && b.warnings.map(d => d.code)).toEqual(['record-front-matter-differs']);
-    expect(status(s)).toBe('');
-    // The file there with the broken link: only the criteria line's error is new.
-    commitFiles(s.koine, { [rec]: good.replace('- 日期', '见 [x](../../nowhere.md)。\n\n- 日期') }, 'record');
-    const again = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
-    expect(again.ran && [again.errors.map(d => d.code), again.baseline]).toEqual([['record-criteria-line'], true]);
-    // The run without the record ran once before the commit, for the two above, and once after it.
-    expect(s.baselines).toBe(2);
-  }, 120_000);
-
   it('one run when the worktree has no error, two when it has errors of other files or the file is there; the errors compared as multisets by source, code and message (R1-1)', async () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.stop.file}`;
@@ -617,38 +436,6 @@ describe('the readback (inventory no 23)', () => {
     const tracked = new Map([['templates/task-start.md', 'text']]);
     expect(await read(tracked, [at('e', 'templates/task-start.md')], [at('e', 'templates/task-start.md')])).toEqual({ errors: [], warnings: [], runs: ['with templates/task-start.md', 'without'], baseline: true, times: 2 });
   });
-
-  it('an error the record brings to another file refuses the write, named with its file; the branch\'s errors before do not (R1-1)', async () => {
-    const s = setup();
-    const b1 = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 1\ncriteria_checked: [D1]\nbudget_used: 1\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 1\n\n- 日期：${DAY}\n`;
-    const pc = `progress/history/koine/${DAY}-a03-t01-reopen-plan-change.md`;
-    commitFiles(s.koine, {
-      'plans/koine-0.3.md': PLAN, [MERGED]: b1,
-      [pc]: `---\nkind: plan-change\ndate: ${DAY}\ntask: ${T}\ntasks: [${T}]\ncriteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]\n---\n\n# 计划变更记录：重开 D1\n\n- 日期/时区：${DAY}\n`,
-      // An error of the branch that the record has nothing to do with.
-      'docs/broken.md': '# 断链\n\n见 [x](nowhere.md)。\n',
-    }, 'a batch, a plan change reopening D1, a broken link');
-    git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-    const close = (checked: string) => ['record', 'new', 'close', T, '--batch', '2', '--criteria-checked', checked, '--result', 'PASS', '--budget-used', '2', '--reviews', REVIEW, '--write'];
-    // The close leaves D1 unchecked: criteria_reopened of the plan change fails, reported at the plan change.
-    const r = await tool(s, close('D2,D3,D4'), { real: true });
-    expect(r.code, r.text).toBe(1);
-    expect(r.text).toMatch(/readback: [0-9.]+ s \(two runs, [^)]*\), 1 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-07-a03-t01-close\.md/);
-    const errors = r.err.filter(l => l.startsWith('  error: '));
-    expect(errors.length, r.text).toBe(1);
-    expect(errors[0]).toMatch(new RegExp(`^  error: record-criteria-reopened: .*${T}.* D1, reopened after batch 1, was not checked again .*\\(${pc}(:[0-9]+)?\\)$`));
-    expect(r.text).toContain('the readback finds new errors the record brings (1 of other files); nothing written');
-    expect(r.text).not.toContain('link-target-missing');
-    expect(s.server.events).toEqual([]);
-    expect(status(s)).toBe('');
-    // Checking D1 again: no new error; the broken link (the branch's) does not refuse it.
-    const ok = await tool(s, close('D1,D2,D3,D4'), { real: true });
-    expect(ok.code, ok.text).toBe(0);
-    expect(ok.text).toMatch(/readback: [0-9.]+ s \(two runs, [^)]*\), 0 new error\(s\), 0 warning\(s\)/);
-    expect(status(s)).toBe('?? progress/history/koine/2026-12-07-a03-t01-close.md\n');
-    // Nothing was written before the second readback: one run without the record for the two.
-    expect(s.baselines).toBe(1);
-  }, 120_000);
 
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
     const s = setup();
