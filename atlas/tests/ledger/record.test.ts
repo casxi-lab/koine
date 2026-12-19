@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Answer } from '../../ledger/agent/agent.ts';
 import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
-import { readHead } from '../../ledger/reconcile/records.ts';
+import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
 import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
@@ -22,6 +22,7 @@ import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
+import { spec } from './agent-fixture.ts';
 import { DAY, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
 
 afterEach(removeDirs);
@@ -500,8 +501,14 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(sectionOf(text, '## 冻结')).toBe(sectionOf(frozen, '## 冻结'));
     expect(text).toContain('本批勾选：D1、D2\n\n# 单份记录');
     expect(text).toContain('\n## 本批的改动\n');
-    // The reconciler reads a single record's claims from batch 2 on (inventory no 30): the command hands what it reads.
-    expect(c.text).toContain('claims: the record carries none');
+    // The reconciler reads a completed single record's checks, count and close (inventory no 30): the command hands
+    // what it reads, the start's claim aside (`start` proposed it at the freeze).
+    const read = readRecord(spec, rec, head).claims.filter(x => x.claim !== 'start');
+    expect(read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`)).toEqual([
+      `claim: checked ${T} {"criteria_checked":["D1","D2"]}`, `claim: progress ${T} {"criteria_progress":{"D2":"4/4"}}`, `claim: close ${T} {"result":"PASS"}`,
+    ]);
+    for (const line of read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`)) expect(c.text).toContain(line);
+    expect(c.text).not.toContain('claims: the record carries none');
     // A frozen key is not given again; 冻结 changed after `frozen` is refused.
     expect((await tool(s, [...complete, '--baseline', 'koine@123456789'], { singleFrom: DAY })).code).toBe(2);
     writeFileSync(file, frozen.replace('D1：写七种记录。', 'D1：写八种记录。'));

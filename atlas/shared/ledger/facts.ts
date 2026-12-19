@@ -6,6 +6,9 @@
 // - the `until` of each stop in force (wait.ts's stopUntils, the one copy of that reading);
 // - when each wait in force was set (its seq), for koine's pass-over of the first to arrive;
 // - the claims pending per subject (a proposal not yet confirmed or rejected), shown only;
+// - the tasks whose start is pending on a single record: a start claim proposed on a path whose file name ends
+//   `-single.md` (shared/single.ts; ADR-0083 decision 4: batch.open's exemption for batch 1, koine/0.3/A03/T00
+//   inventory no 31); the ledger holds no record's kind, the claim's path is what it holds;
 // - the seq of each record's `record.merged` (the order the records merged, 0.3's DD-207);
 // - the findings and their 承接任务: the projection's findings (projection.ts; koine/0.3/A03/T01 batch
 //   3), but a row the import holds OPEN outside the table of open findings (等补记录: OPEN until its
@@ -13,6 +16,7 @@
 //   OPEN, after a note, a grade or a claim on it too (review 1, H-2), so it runs no reserved row; once
 //   a confirmation or the row imported again changes its state, the projection's state is read.
 
+import { singlePath } from '../single.ts';
 import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
 import { groupOfEvent, ownerOf, slotsOf, type Group, type LedgerEvent } from './projection.ts';
@@ -24,6 +28,8 @@ export interface FactsIndex {
   stopUntil: ReadonlyMap<string, string | null>;
   waitSeq: ReadonlyMap<string, number>;
   claims: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The tasks with a start claim pending on a single record's path (singlePath). */
+  singleStarts: ReadonlySet<string>;
   /** Record path → the seq of its `record.merged`. */
   merged: ReadonlyMap<string, number>;
   /** Per project. */
@@ -52,7 +58,7 @@ export class FactsIndexer {
   private readonly spec: LedgerSpec;
   private readonly waitSeq = new Map<string, number>();
   private readonly merged = new Map<string, number>();
-  private readonly pending = new Map<string, { subject: string; claim: string }>();
+  private readonly pending = new Map<string, { subject: string; claim: string; record: string }>();
   private readonly stops = new Map<string, string | null>();
   private readonly facts = new Map<string, Map<string, Fact>>();
   private readonly taskShape: RegExp;
@@ -75,7 +81,7 @@ export class FactsIndexer {
     }
     if (ev.type.startsWith('claim.') && typeof ev.payload.claim === 'string' && typeof ev.payload.record === 'string') {
       const k = `${ev.subject}\u0000${ev.payload.claim}\u0000${ev.payload.record}`;
-      if (ev.type === 'claim.propose') this.pending.set(k, { subject: ev.subject, claim: ev.payload.claim });
+      if (ev.type === 'claim.propose') this.pending.set(k, { subject: ev.subject, claim: ev.payload.claim, record: ev.payload.record });
       else this.pending.delete(k);
     }
   }
@@ -88,7 +94,11 @@ export class FactsIndexer {
   /** The index now: a copy, which later events do not change. */
   index(): FactsIndex {
     const claims = new Map<string, Set<string>>();
-    for (const p of this.pending.values()) claims.set(p.subject, (claims.get(p.subject) ?? new Set()).add(p.claim));
+    const singleStarts = new Set<string>();
+    for (const p of this.pending.values()) {
+      claims.set(p.subject, (claims.get(p.subject) ?? new Set()).add(p.claim));
+      if (p.claim === 'start' && singlePath(p.record)) singleStarts.add(p.subject);
+    }
     const findings = new Map<string, IndexedFinding[]>();
     for (const [project, facts] of this.facts) {
       const list: IndexedFinding[] = [];
@@ -100,7 +110,7 @@ export class FactsIndexer {
       }
       findings.set(project, list);
     }
-    return { stopUntil: new Map(this.stops), waitSeq: new Map(this.waitSeq), claims, merged: new Map(this.merged), findings };
+    return { stopUntil: new Map(this.stops), waitSeq: new Map(this.waitSeq), claims, singleStarts, merged: new Map(this.merged), findings };
   }
 
   /** A copy that goes on alone (the agent's working state: the stored events' index, then the queued events). */
@@ -151,6 +161,7 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
       return {
         ...t, stopUntil: index?.stopUntil.get(id) ?? null,
         ...(seq !== undefined ? { waitSeq: seq } : {}), ...(claims ? { claims: [...claims].sort() } : {}),
+        ...(index?.singleStarts.has(id) ? { singleStart: true } : {}),
       };
     },
     ...(slots !== undefined ? { slots } : {}),
