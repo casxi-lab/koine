@@ -7,8 +7,10 @@
 // causes (a plan change's `criteria_reopened` that a close leaves unchecked is reported at the plan change). When that
 // run has errors of other files, or the file is in the working tree already (a single record being completed,
 // `--replace`), the extractor runs once more without the record, and the errors of the two runs are compared as
-// multisets by source (repository and path), code and message (not by line, which a rewrite moves): what the run
-// with the record has more is new; an error the branch had before (of any file) is not. A worktree without errors
+// multisets by source (repository and path), code and message (not by line, which a rewrite moves; the front matter
+// checks write their file's `<path>:<line>: ` at the head of the message, which is left out of the comparison too:
+// batch 1's verification V1-1): what the run with the record has more is new; an error the branch had before (of
+// any file) is not. A worktree without errors
 // runs once. The file's warnings are listed and do not block (CI compares them with its warning register), but for
 // `timeline-path-unknown`, which a file no commit adds yet always has (the branch's commit adds it). The time of each
 // run is reported: CI's job runs within its timeout (9 minutes); a run here takes about as long as `npm run sync`.
@@ -33,7 +35,13 @@ export type Extract = (koine: string, env: NodeJS.ProcessEnv, overlay?: Readonly
 const at = (files: ReadonlyMap<string, string>) => (d: Diagnostic) => d.src?.repo === BUILD && files.has(d.src.path);
 /** What a file not yet committed always has: the branch's commit adds it (extractor/timeline.ts). */
 const UNCOMMITTED = new Set(['timeline-path-unknown']);
-const key = (d: Diagnostic) => `${d.src?.repo ?? ''}\u0000${d.src?.path ?? ''}\u0000${d.code}\u0000${d.message}`;
+/** A message without its own file's `<path>:<line>: ` at the head (sources/front-matter.ts writes it so; V1-1). */
+const unlined = (d: Diagnostic) => {
+  const path = d.src?.path;
+  const m = path !== undefined && d.message.startsWith(path) ? /^:[0-9]+: /.exec(d.message.slice(path.length)) : null;
+  return m && path !== undefined ? d.message.slice(path.length + m[0].length) : d.message;
+};
+const key = (d: Diagnostic) => `${d.src?.repo ?? ''}\u0000${d.src?.path ?? ''}\u0000${d.code}\u0000${unlined(d)}`;
 
 /** The run of the extractor as `npm run sync -- --worktree` makes it. */
 export const extract: Extract = async (koine, env, overlay) => {

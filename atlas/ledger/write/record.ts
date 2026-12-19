@@ -378,10 +378,10 @@ const readTextOr = (p: string): string | undefined => (existsSync(p) ? readFileS
  * spec of its own is read): the page is about 186 kB, and a process that runs the command many times (the tests, where
  * a parse takes about 0.3 s) parses it once while the text and that spec stay the same.
  */
-let lastRules: { text: string; spec: TableSpec | undefined; rules: MetadataRules } | undefined;
+let lastRules: { readonly text: string; readonly spec: TableSpec | undefined; readonly rules: Readonly<MetadataRules> } | undefined;
 
-/** The rules of the worktree's metadata.md (the kind table and the two key tables); only read, never changed. */
-function rulesOf(koine: string): MetadataRules {
+/** The rules of the worktree's metadata.md (the kind table and the two key tables); only read, never changed (the type says so: V2-2). */
+function rulesOf(koine: string): Readonly<MetadataRules> {
   const text = readTextOr(path.join(koine, 'docs/governance/metadata.md'));
   if (text === undefined) throw new Refusal(`${koine} has no docs/governance/metadata.md`);
   const spec = tableSpec();

@@ -437,6 +437,16 @@ describe('the readback (inventory no 23)', () => {
     // A file the worktree lists (tracked): its errors there are not new.
     const tracked = new Map([['templates/task-start.md', 'text']]);
     expect(await read(tracked, [at('e', 'templates/task-start.md')], [at('e', 'templates/task-start.md')])).toEqual({ errors: [], warnings: [], runs: ['with templates/task-start.md', 'without'], baseline: true, times: 2 });
+    // The front matter checks write `<path>:<line>: ` at the head of the message: a rewrite of a file the worktree has
+    // (a single record completed, --replace) that moves the line leaves the error the file had before as it was, not
+    // new (batch 1's verification V1-1); another message is new.
+    const file = 'templates/task-start.md';
+    const fm = (line: number, message: string) => at('front-matter-value', file, `${file}:${line}: ${message}`);
+    expect(await read(tracked, [fm(9, 'date is not a date'), fm(4, 'batch is not a number')], [fm(7, 'date is not a date')]))
+      .toEqual({ errors: [`front-matter-value ${file}`], warnings: [], runs: [`with ${file}`, 'without'], baseline: true, times: 2 });
+    // A message that only starts like the path of another file is compared whole.
+    const other = (message: string) => at('front-matter-value', file, message);
+    expect((await read(tracked, [other('docs/a.md:9: x')], [other('docs/a.md:7: x')])).errors).toEqual([`front-matter-value ${file}`]);
   });
 
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
