@@ -24,7 +24,9 @@
 // else of --repo, not from --rev), when its `resolves` lists the decision; a decision neither records stops it, so that no
 // row of 已决定 is written without its link (T13; DD-406); each
 // task's work state is the active-slot function's on the plan at --rev, as T56 gives it (an idle reserved row PLANNED,
-// a started task out of the slots BLOCKED; DD-356), the projection's for a task the function does not list.
+// a started task out of the slots BLOCKED; DD-356), the projection's for a task the function does not list; the
+// milestone table is derived from the tasks of that plan (cancelled ones left out) and the task table lists them, their
+// notes the criteria checked, the batch and its phase and the last merged record (koine/0.3/A05/T06 D3, 0.3's DD-408).
 //
 // The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
 // in docs/decisions/ at --rev (OD-D331, DD-243).
@@ -54,7 +56,7 @@ import { parseArgs } from 'node:util';
 import { isEntryPoint } from '../../extractor/lib/entry.ts';
 import { laDay } from '../../extractor/timeline.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
-import { activeSlots, nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
+import { activeSlots, currentBatch, nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { ReadPeer } from '../agent/socket.ts';
@@ -234,9 +236,17 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
     if (at === undefined) unrecorded.add(d);
     return at;
   };
+  // The milestone and task tables of the plan at --rev (koine/0.3/A05/T06 D3, 0.3's DD-408): its tasks, cancelled ones left
+  // out, each as T56 has it (the active-slot function's work state, else the projection's; the projection's result,
+  // checked criteria and phase; currentBatch's batch, DD-277), so that the page reads against that plan as a page does.
+  const own = (id: string) => (Object.hasOwn(group.tasks, id) ? group.tasks[id] : undefined);
+  const tasks = planStage?.tasks.filter(t => !t.cancelled).map(t => ({
+    id: t.id, work: slots?.tasks.get(t.id)?.work ?? own(t.id)?.work ?? spec.work.planned, result: own(t.id)?.result ?? spec.work.result,
+    checked: own(t.id)?.checked ?? [], batch: currentBatch(planStage, t.id, own(t.id)?.batch), phase: own(t.id)?.phase ?? null,
+  }));
   const files = rollbackPages({
     spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain),
-    recordedIn, ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}),
+    recordedIn, ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}), ...(tasks ? { tasks } : {}),
   });
   if (unrecorded.size > 0) {
     const ids = [...unrecorded].sort().join(', ');

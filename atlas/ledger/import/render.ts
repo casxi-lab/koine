@@ -7,6 +7,14 @@
 // 已处置; headers from the table spec of main's metadata.md. The rows are the imported facts
 // (shared/ledger/genesis.ts) in the page's order (`after`), their links written relative to the
 // rendered page, with what the ledger holds over what the page said:
+// - once the project is switched and the caller gives the stage's tasks (`tasks`; koine/0.3/A05/T06 D3, 0.3's DD-408),
+//   the milestone table derived from them as T08 has it (事实的家: 由台账中任务的状态推出), the work state, result and note
+//   as the extractor derives them on a page (extractor/sources/stage-pages.ts derivedMilestone, milestoneCounts), the name
+//   the imported row's note gives carried over as written; and the task table listing them (T09, from the claims and the
+//   events): each task's work state and result as given, its note the criteria checked, the batch and its phase, and a
+//   link to the last merged record a claim of the task names (`record.merged`; TS-19: checks, batches and links). The export gives the T56 it wrote beside the page
+//   (`tasks.tsv`; t56Lines), cancelled tasks with events among them; the rollback the plan at --rev (ledger/rollback/);
+//   without them, or before the cutover, the imported rows below;
 // - a task's work state as the active-slot function gives it where the caller gives that (`work`; the
 //   export's renderer: T56's work_state from the tasks.tsv the export wrote beside the page, snapshot.ts,
 //   the reading of atlas/shared/ledger/next.ts: an idle reserved row PLANNED, a started task out of the
@@ -42,9 +50,10 @@
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
-import { groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { byCodePoint, groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { readTsv, tsvValue } from '../../extractor/lib/tsv.ts';
+import { readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
+import { derivedMilestone, milestoneCounts, milestoneName } from '../../extractor/sources/stage-pages.ts';
 import { escapeCell } from '../cells.ts';
 import { RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
@@ -61,6 +70,26 @@ export interface RenderOptions {
    * projection's. Without it every task's is the projection's (the import's comparison).
    */
   work?(task: string): string | undefined;
+  /**
+   * The stage's tasks (koine/0.3/A05/T06 D3): once the project is switched, the milestone table is derived from them and
+   * the task table lists them; undefined: the imported rows.
+   */
+  tasks?: readonly TaskLine[];
+}
+
+/**
+ * A task as the derived tables read it (koine/0.3/A05/T06 D3): the export's T56 row (t56Lines), or the rollback's
+ * reading of the plan at --rev and the ledger, as T56 would give it.
+ */
+export interface TaskLine {
+  id: string;
+  /** T56's `work_state` and `verdict`. */
+  work: string;
+  result: string;
+  /** T56's `criteria_checked`, `batch` and `phase`. */
+  checked: readonly string[];
+  batch: number | null;
+  phase: string | null;
 }
 
 /** Where the export writes a stage's rendered page on the ledger branch. */
@@ -129,6 +158,36 @@ function decisionTexts(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<st
   return out;
 }
 
+/** Criterion keys as a note writes them: D-numbers in order, runs of three or more as `Da–Db`, the rest one by one, by 、. */
+export function criteriaText(keys: readonly string[]): string {
+  const numbers = [...new Set(keys.flatMap(k => /^D([0-9]+)$/.exec(k)?.[1] ?? []).map(Number))].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const n of numbers) {
+    const last = runs.at(-1);
+    if (last && last.at(-1) === n - 1) last.push(n);
+    else runs.push([n]);
+  }
+  const others = [...new Set(keys.filter(k => !/^D[0-9]+$/.test(k)))].sort(byCodePoint);
+  return [...runs.flatMap(r => (r.length >= 3 ? [`D${r[0]}–D${r.at(-1)}`] : r.map(n => `D${n}`))), ...others].join('、');
+}
+
+/** Each task's last merged record: of the records its claims name, the one whose `record.merged` came last (main group). */
+function lastRecords(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<string, string> {
+  const merged = new Map<string, number>();
+  const named = new Map<string, Set<string>>();
+  for (const ev of events) {
+    if (groupOfEvent(spec, ev) !== 'main') continue;
+    if (ev.type === 'record.merged' && !merged.has(ev.subject)) merged.set(ev.subject, ev.seq);
+    if (ev.type.startsWith('claim.') && isObj(ev.payload) && typeof ev.payload.record === 'string') named.set(ev.subject, (named.get(ev.subject) ?? new Set()).add(ev.payload.record));
+  }
+  const out = new Map<string, string>();
+  for (const [task, records] of named) {
+    const last = [...records].filter(r => merged.has(r)).sort((a, b) => merged.get(a)! - merged.get(b)!).at(-1);
+    if (last !== undefined) out.set(task, last);
+  }
+  return out;
+}
+
 /** A table row, each cell's column breaks escaped (escapeCell), so the extractor reads as many cells as the header has. */
 const line = (cells: readonly string[]) => `| ${cells.map(escapeCell).join(' | ')} |`;
 const table = (header: readonly string[], rows: readonly string[][]) => [line(header), line(header.map(() => '---')), ...rows.map(line)];
@@ -154,6 +213,8 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   };
   // A finding's cells: as imported, but, once the project is switched, for what the ledger holds otherwise (DD-240).
   const switched = Object.hasOwn(g.cutovers, project) && g.cutovers[project].state === 'cutover';
+  // The stage's tasks the milestone and task tables are derived from, once the project is switched (koine/0.3/A05/T06 D3).
+  const stageTasks = switched && o.tasks ? o.tasks.filter(t => t.id.startsWith(`${project}/${stage}/`)) : undefined;
   const finding = (id: string): Finding | undefined => (switched && Object.hasOwn(g.findings, id) ? g.findings[id] : undefined);
   const findingCells = (f: Fact): string[] => {
     const c = cellsOf(f);
@@ -183,12 +244,15 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   // The decisions: an imported open one the ledger answered goes to 已决定; the ones the ledger asked are added (DD-240).
   const texts = decisionTexts(o.spec, events);
   const answered = (id: string) => switched && Object.hasOwn(g.decisions, id) && g.decisions[id].state === 'answered';
-  const recorded = (id: string): string => {
-    const at = o.recordedIn?.(id);
-    if (at === undefined) return DASH;
+  /** A link to a record or an ADR (its path from the root), relative to this page: ADR-nnnn, else the file's name. */
+  const linked = (at: string): string => {
     const adr = /^docs\/decisions\/([0-9]{4})-/.exec(at);
     const label = adr ? `ADR-${adr[1]}` : at.slice(at.lastIndexOf('/') + 1).replace(/\.md$/, '');
     return fromRoot(`[${label}](/${at})`, here);
+  };
+  const recorded = (id: string): string => {
+    const at = o.recordedIn?.(id);
+    return at === undefined ? DASH : linked(at);
   };
   const decidedCells = (id: string): string[] => {
     const t = texts.get(id);
@@ -200,6 +264,50 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     return [id, typeof q.question === 'string' ? q.question : DASH, tasksCell([...d.tasks, ...d.criteria]), strList(q.options).join('；') || DASH];
   };
   const importedDecisions = new Set(facts.filter(f => f.fact === 'decision.row').map(f => f.key));
+
+  // The derived milestone and task tables (koine/0.3/A05/T06 D3): a milestone's tasks are those of `lines` whose ID less
+  // its last segment is the milestone's; the rows in the page's order, a milestone or task the import has no row of after
+  // the imported ones (a task after the last row of its milestone, else at the end; on a split stage on its milestone's
+  // page), by ID; an imported row of a task not among them (cancelled, the ledger holding no event of it) is left out.
+  function derivedTables(given: readonly TaskLine[]): { milestones: string[][]; tasks: { page: string; cells: string[] }[] } {
+    const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
+    const states = new Map(given.map((t): [string, [string, string]] => [t.id, [t.work, t.result]]));
+    const ids = given.map(t => t.id).sort(byCodePoint);
+    const milestoneRow = (id: string, name: string): string[] => {
+      const mine = ids.filter(t => parentOf(t) === id);
+      return [id, ...derivedMilestone(mine, states), `${name}；${milestoneCounts(mine, states)}`];
+    };
+    const importedMilestones = ordered(of('milestone.row'));
+    const named = new Set(importedMilestones.map(f => f.key));
+    const milestones = [
+      // the name as the imported note writes it (its segments before the task count), read for nothing else
+      ...importedMilestones.map(f => milestoneRow(f.key, milestoneName(cellsOf(f)[3] ?? '') || f.key)),
+      // a milestone the ledger has tasks of and the import no row of (a plan change after the cutover): its ID as its name
+      ...[...new Set(ids.map(parentOf))].filter(m => !named.has(m)).sort(byCodePoint).map(m => milestoneRow(m, m)),
+    ];
+    const byId = new Map(given.map(t => [t.id, t]));
+    const order: { id: string; page: string }[] = [];
+    for (const f of ordered(of('task.row'))) if (byId.has(f.key) && !order.some(x => x.id === f.key)) order.push({ id: f.key, page: f.value.page as string });
+    const split = order.some(x => milestonePage(x.page));
+    for (const id of ids) {
+      if (order.some(x => x.id === id)) continue;
+      const m = parentOf(id);
+      const page = split ? `progress/projects/${project}-${stage}-${m.slice(m.lastIndexOf('/') + 1).toLowerCase()}.md` : index;
+      const last = order.map(x => parentOf(x.id)).lastIndexOf(m);
+      order.splice(last === -1 ? order.length : last + 1, 0, { id, page });
+    }
+    const records = lastRecords(o.spec, events);
+    const note = (t: TaskLine): string => {
+      const parts: string[] = [];
+      if (t.checked.length > 0) parts.push(`${criteriaText(t.checked)} 勾选`);
+      if (t.batch !== null) parts.push(`批 ${t.batch}${t.phase ? `（${t.phase}）` : ''}`);
+      else if (t.phase) parts.push(`批内阶段 ${t.phase}`);
+      const r = records.get(t.id);
+      if (r !== undefined) parts.push(linked(r));
+      return parts.join('；') || (t.work === o.spec.work.planned ? '未开工' : DASH);
+    };
+    return { milestones, tasks: order.map(({ id, page }) => { const t = byId.get(id)!; return { page, cells: [id, t.work, t.result, note(t)] }; }) };
+  }
   const askedHere = switched ? Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber) : [];
 
   const out: string[] = [
@@ -216,18 +324,20 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   };
   const section = (kind: TableKind, rows: string[][]) => out.push(TABLE_HEADING[kind], '', ...intro(kind), ...table(header(kind), rows), '');
 
-  section('milestones', ordered(of('milestone.row')).map(cellsOf));
+  const derived = stageTasks ? derivedTables(stageTasks) : undefined;
+  section('milestones', derived ? derived.milestones : ordered(of('milestone.row')).map(cellsOf));
   const tasks = of('task.row');
-  const pages = [...new Set(tasks.map(f => f.value.page as string))].sort();
+  const rows: { page: string; cells: string[] }[] = derived ? derived.tasks : ordered(tasks).map(f => ({ page: f.value.page as string, cells: taskCells(f) }));
+  const pages = [...new Set(rows.map(r => r.page))].sort();
   if (pages.some(milestonePage)) {
     // A split stage (ADR-0066): one table per milestone page, under the milestone's id.
     out.push(TABLE_HEADING.tasks, '', ...intro('tasks'));
     for (const p of pages) {
       const m = /-([a-z])([0-9]{2})\.md$/.exec(p);
-      out.push(`### ${project}/${stage}/${m ? `${m[1].toUpperCase()}${m[2]}` : p}`, '', ...table(header('tasks'), ordered(tasks.filter(f => f.value.page === p)).map(taskCells)), '');
+      out.push(`### ${project}/${stage}/${m ? `${m[1].toUpperCase()}${m[2]}` : p}`, '', ...table(header('tasks'), rows.filter(r => r.page === p).map(r => r.cells)), '');
     }
   } else {
-    section('tasks', ordered(tasks).map(taskCells));
+    section('tasks', rows.map(r => r.cells));
   }
   // Only this stage's value (DD-233): the next stage's page starts from the initial value.
   const slots = slotsOf(g, project, stage);
@@ -265,8 +375,33 @@ export function t56Work(tables: ReadonlyMap<string, string>): Map<string, string
 }
 
 /**
+ * The tasks of T56 (`tasks.tsv`, as the export wrote it for the stage) as the derived tables read them (koine/0.3/A05/T06
+ * D3); undefined when the export wrote none (its plan view or the active-slot function unwired) or it lacks `task`,
+ * `work_state` or `verdict`. Without `batch`, `phase` or `criteria_checked` those are empty.
+ */
+export function t56Lines(tables: ReadonlyMap<string, string>): TaskLine[] | undefined {
+  const text = tables.get('tasks.tsv');
+  if (text === undefined) return undefined;
+  const { table } = readTsv(text);
+  const [task, work, verdict, batch, phase, checked] = ['task', 'work_state', 'verdict', 'batch', 'phase', 'criteria_checked'].map(c => table.header.indexOf(c));
+  if (task === -1 || work === -1 || verdict === -1) return undefined;
+  const field = (r: { fields: string[] }, i: number) => (i === -1 ? undefined : tsvValue(r.fields[i] ?? '-'));
+  return table.rows.flatMap(r => {
+    const id = field(r, task);
+    if (!id) return [];
+    const b = field(r, batch);
+    return [{
+      id, work: field(r, work) ?? '', result: field(r, verdict) ?? '', checked: checked === -1 ? [] : tsvList(r.fields[checked] ?? '-'),
+      batch: b !== undefined && /^[0-9]+$/.test(b) ? Number(b) : null, phase: field(r, phase) ?? null,
+    }];
+  });
+}
+
+/**
  * The export's `render` (ExportView.render): the rendered page, from the exported events and their main group, a
- * task's work state from T56 the export wrote beside it (`tables`; t56Work), so that the page and T56 agree (DD-352).
+ * task's work state from T56 the export wrote beside it (`tables`; t56Work), so that the page and T56 agree (DD-352);
+ * once the project is switched, its milestone and task tables derived from that T56 (t56Lines; koine/0.3/A05/T06 D3).
+ * Without a T56 beside it (the plan view unwired) the page is the imported rows'.
  */
 export function exportRenderer(o: () => RenderOptions): (project: string, stage: string, tables: ReadonlyMap<string, string>, input?: { group: Group; events: readonly LedgerEvent[] }) => string | undefined {
   return (project, stage, tables, input) => {
@@ -274,6 +409,7 @@ export function exportRenderer(o: () => RenderOptions): (project: string, stage:
     const hasFacts = input.events.some(e => e.type === 'genesis' && e.subject === project && isObj(e.payload) && e.payload.fact !== 'id.floor');
     if (!hasFacts) return undefined;
     const work = t56Work(tables);
-    return renderStatus(work ? { ...o(), work: task => work.get(task) } : o(), project, stage, input.events, input.group);
+    const lines = t56Lines(tables);
+    return renderStatus({ ...o(), ...(work ? { work: (task: string) => work.get(task) } : {}), ...(lines ? { tasks: lines } : {}) }, project, stage, input.events, input.group);
   };
 }

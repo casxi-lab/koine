@@ -218,6 +218,37 @@ export function derivedMilestone(tasks: readonly string[], states: ReadonlyMap<s
   return ['COMPLETE', results.has('FAILED') ? 'FAILED' : results.has('QUALIFIED') ? 'QUALIFIED' : 'PASS'];
 }
 
+/** The task numbers of each state of NOTE_STATES that some task of the milestone has, in that order. */
+function noteStates(tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): Map<string, Set<number>> {
+  const given = new Map<string, Set<number>>();
+  for (const state of NOTE_STATES) {
+    const numbers = new Set(tasks.filter(t => (states.get(t)?.[0] ?? 'PLANNED') === state).map(t => Number(t.slice(-2))));
+    if (numbers.size > 0) given.set(state, numbers);
+  }
+  return given;
+}
+
+/** Where the task count is among the `；` segments of a note (the first segment after the name that is one); their number without one. */
+function countAt(parts: readonly string[]): number {
+  for (let i = 1; i < parts.length; i++) if (new RegExp(`^${TASK_COUNT.source}$`).test(parts[i])) return i;
+  return parts.length;
+}
+
+/**
+ * The part of a milestone note its tasks give, as the rule writes it: the task count, then the tasks of each state of
+ * NOTE_STATES that some task has, in that order ("4 个任务；T00 IN PROGRESS"). The rendered page of a switched stage
+ * writes it (ledger/import/render.ts; koine/0.3/A05/T06 D3).
+ */
+export function milestoneCounts(tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): string {
+  return [`${tasks.length} 个任务`, ...[...noteStates(tasks, states)].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
+}
+
+/** The name a milestone note writes: its segments before the task count, the whole note without one (as milestoneNote reads it). */
+export function milestoneName(note: string): string {
+  const parts = note.split('；');
+  return parts.slice(0, countAt(parts)).join('；');
+}
+
 /**
  * The note after its name that the tasks of a milestone give ("4 个任务；T00 IN PROGRESS"), or undefined when `note`
  * writes it: a name that names no queue position and no task count, the task count, then the tasks of each state of
@@ -225,20 +256,10 @@ export function derivedMilestone(tasks: readonly string[], states: ReadonlyMap<s
  * task count, so a whole 成果 written as the name may hold ；.
  */
 export function milestoneNote(note: string, tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): string | undefined {
-  const given = new Map<string, Set<number>>();
-  for (const state of NOTE_STATES) {
-    const numbers = new Set(tasks.filter(t => (states.get(t)?.[0] ?? 'PLANNED') === state).map(t => Number(t.slice(-2))));
-    if (numbers.size > 0) given.set(state, numbers);
-  }
-  const expected = [`${tasks.length} 个任务`, ...[...given].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
+  const given = noteStates(tasks, states);
+  const expected = milestoneCounts(tasks, states);
   const parts = note.split('；');
-  let at = parts.length;
-  for (let i = 1; i < parts.length; i++) {
-    if (new RegExp(`^${TASK_COUNT.source}$`).test(parts[i])) {
-      at = i;
-      break;
-    }
-  }
+  const at = countAt(parts);
   const name = parts.slice(0, at).join('；');
   const count = at < parts.length ? new RegExp(`^${TASK_COUNT.source}$`).exec(parts[at]) : null;
   const written = new Map<string, Set<number> | undefined>();

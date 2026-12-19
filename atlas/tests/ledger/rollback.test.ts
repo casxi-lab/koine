@@ -36,7 +36,7 @@ import { replay, slotsOf, type LedgerEvent } from '../../shared/ledger/projectio
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { spec } from './agent-fixture.ts';
-import { koinePlan, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planWithG00T05, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
 
 /**
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
@@ -72,6 +72,13 @@ function normal(text: string, page: string): string[] {
     ? l.trim().replace(/^\||\|$/g, '').split('|').map(c => normalCell(c, page)).join(' | ')
     : toRoot(l.trim(), page).replace(/`/g, '')));
 }
+
+/**
+ * `lines` (normal's) with the notes of the task rows (T09's 说明) taken out: the page rendered back writes a stage's task
+ * table from the claims and the events once the plan at --rev gives its tasks (koine/0.3/A05/T06 D3, design row 16),
+ * not the notes the page wrote; the milestone rows, derived from those tasks as a page writes them, stay.
+ */
+const withoutTaskNotes = (lines: readonly string[]) => lines.map(l => (/^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2} \| /.test(l) ? l.split(' | ').slice(0, 3).join(' | ') : l));
 
 /** The lines where two pages differ: `-<line>` the original's, `+<line>` the rendered one's, by place. */
 function differences(a: readonly string[], b: readonly string[]): string[] {
@@ -131,7 +138,7 @@ async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) 
 }
 
 describe('the rollback renders the status page back to the current format (no 127, 131)', () => {
-  it('each of the five samples equals its pages before the cutover, but for the writing and the floor line', LIMIT, async () => {
+  it('each of the five samples equals its pages before the cutover, but for the writing, the floor line and the task notes', LIMIT, async () => {
     const { r, original } = await switched();
     const rev = r.git('rev-parse', 'HEAD').trim();
     const seen: string[] = [];
@@ -141,7 +148,8 @@ describe('the rollback renders the status page back to the current format (no 12
       for (const [file, text] of res.files) {
         if (!file.startsWith('progress/projects/')) continue;
         seen.push(file);
-        expect(differences(normal(original.get(file)!, file), normal(text, file)), `${file}:\n${text}`).toEqual([]);
+        // the task notes are the ledger's where the plan at --rev gives the stage (koine's; koine/0.3/A05/T06 D3)
+        expect(differences(withoutTaskNotes(normal(original.get(file)!, file)), withoutTaskNotes(normal(text, file))), `${file}:\n${text}`).toEqual([]);
         // the floor line is there, once
         if (file === page) expect(text.split('\n').filter(l => l.startsWith(FLOOR_LINE)).length).toBe(1);
       }
@@ -195,9 +203,12 @@ describe('the rollback renders the status page back to the current format (no 12
     r.merge({ 'plans/koine-0.3.md': koinePlan('', reserved) });
     const after = await render();
     expect(rows(after).get(reserved)).toBe('PLANNED');
-    // the other rows as before; the rest of the page the same
+    // the other rows as before; the rest of the page the same, but for A05's milestone row, derived from its tasks
+    // (koine/0.3/A05/T06 D3): A05/T01 no longer IN PROGRESS
     expect([...rows(after)].filter(([id]) => id !== reserved)).toEqual([...rows(before)].filter(([id]) => id !== reserved));
-    expect(after).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`));
+    expect(before).toContain('| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00 COMPLETE；T01 IN PROGRESS |');
+    expect(after).toBe(before.replace(`| ${reserved} | IN PROGRESS |`, `| ${reserved} | PLANNED |`)
+      .replace('| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00 COMPLETE；T01 IN PROGRESS |', '| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；3 个任务；T00 COMPLETE |'));
   });
 
   it('the work states take N of the stage at --rev, as T56 does: a later slots.set of another stage is not this one\'s (DD-233; review 1 of koine#1330, M-1)', LIMIT, async () => {
@@ -675,5 +686,51 @@ describe('a cell text the rollback renders into a page of git (DD-407; koine/0.3
     const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbc-')), 'data'))).core;
     const unpinned = core.diagnostics.filter(d => d.code === 'citation-unpinned' && d.message.includes('the line citation progress/projects/koine-0.3.md:17 '));
     expect(unpinned.map(d => [d.level, d.src?.path, d.message.slice(0, 80)])).toEqual([]);
+  });
+});
+
+/** A commit of `files` on `base`, on a branch of its own (main stays where it is), as the head of a pull request is read. */
+function commitOn(r: ReadRepo, base: string, files: Record<string, string>): string {
+  r.git('checkout', '-q', '-b', `pr-at-${base.slice(0, 8)}`, base);
+  r.write(files);
+  r.git('add', '-A');
+  r.git('commit', '-q', '--no-verify', '-m', 'the rollback pull request');
+  const head = r.git('rev-parse', 'HEAD').trim();
+  r.git('checkout', '-q', 'main');
+  return head;
+}
+
+describe('the milestone and task tables of the page rendered back (DD-408; koine/0.3/A05/T06 D1 (e), D3)', () => {
+  it('after a close record merges and a plan change adds a task to its milestone, the milestone row is derived from the tasks of the plan at --rev and every task has a row, its note from the claims and the events (stage-milestone-state, stage-milestone-note; design rows 9, 15, 16)', LIMIT, async () => {
+    const { r, a, cutovers } = await switched();
+    const page = 'progress/projects/koine-0.3.md';
+    // the extractor on the rollback pull request: what it says of the milestone rows of koine's page
+    const said = async (rev: string, files: Map<string, string>) => {
+      const core = (await extractSample(r.work, commitOn(r, rev, Object.fromEntries(files)), path.join(mkdtempSync(path.join(tmpdir(), 'rbe-')), 'data'))).core;
+      return core.diagnostics.filter(d => d.code.startsWith('stage-milestone-') && d.src?.path === page).map(d => [d.level, d.code, d.message.replace(/^\S+:\d+: /, '')]);
+    };
+    const g00 = (text: string) => text.split('\n').filter(l => /^\| koine\/0\.3\/G00(\/T\d{2})? \|/.test(l));
+    const link = `[2026-12-08-g00-t04-close](../history/koine/2026-12-08-g00-t04-close.md)`;
+    // 1. G00/T04's close record merges after the cutover and the reconciler confirms it: both tasks of G00 COMPLETE. Each
+    // note: the criteria checked, the batch (T56's: the plan's records give G00/T03 batch 2) and the last merged record
+    const m1 = r.merge({ [CLOSE]: CLOSE_TEXT });
+    await r.exportAt(a, [...cutoverDrafts(cutovers), ...closeEvents(m1)]);
+    const first = (await prepare({ repo: r.work, rev: m1, project: 'koine', day: '2026-12-08', nextItems: () => [] })).files;
+    expect.soft(await said(m1, first)).toEqual([]);
+    expect.soft(g00(first.get(page)!)).toEqual([
+      '| koine/0.3/G00 | COMPLETE | PASS | 决策；2 个任务；T03、T04 COMPLETE |',
+      '| koine/0.3/G00/T03 | COMPLETE | PASS | D1、D2 勾选；批 2；[2026-12-05-g00-t03-close](../history/koine/2026-12-05-g00-t03-close.md) |',
+      `| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；${link} |`,
+    ]);
+    // 2. a plan change adds G00/T05: G00 is IN PROGRESS again, of three tasks, and the new task has its row
+    const m2 = r.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    const second = (await prepare({ repo: r.work, rev: m2, project: 'koine', day: '2026-12-08', nextItems: () => [] })).files;
+    expect.soft(await said(m2, second)).toEqual([]);
+    expect(g00(second.get(page)!)).toEqual([
+      '| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策；3 个任务；T03、T04 COMPLETE |',
+      '| koine/0.3/G00/T03 | COMPLETE | PASS | D1、D2 勾选；批 2；[2026-12-05-g00-t03-close](../history/koine/2026-12-05-g00-t03-close.md) |',
+      `| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；${link} |`,
+      '| koine/0.3/G00/T05 | PLANNED | NOT RUN | 未开工 |',
+    ]);
   });
 });
