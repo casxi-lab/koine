@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Entity } from '../../shared/model.ts';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
-import { recordProblems, type FrozenCommit } from '../../extractor/record-gate.ts';
+import { recordProblems, singleEarlyProblems, type FrozenCommit } from '../../extractor/record-gate.ts';
+import { SINGLE_FROM } from '../../shared/single.ts';
 import { rulesFromTexts, specGate, type GateRules } from '../../extractor/spec-gate.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -146,19 +147,39 @@ describe('the mechanism, on an invented repository', () => {
     else process.env.ATLAS_CACHE = cacheBefore;
     tmp.remove();
   });
-  const gate = async (rev: string) => {
+  const gate = async (rev: string, code = 'spec-record-frozen', singleFrom?: string) => {
     const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root }, revs: { 'casxi-build': rev } });
     try {
-      return (await specGate(opened.ctx!, ENTITIES, { from: FROM })).filter(d => d.code === 'spec-record-frozen').map(d => `${d.src?.line} ${d.message.replace(`${PATH}: `, '')}`);
+      return (await specGate(opened.ctx!, ENTITIES, { from: FROM, ...(singleFrom ? { singleFrom } : {}) })).filter(d => d.code === code).map(d => `${d.src?.line} ${d.message.replace(`${PATH}: `, '')}`);
     } finally {
       opened.close();
     }
   };
+
+  it('S05\'s effective day (inventory no 37): the record dated 2026-12-20 is judged against it, in either stage', async () => {
+    // The frozen commit (the draft stage) and the later commit that changes 冻结 (completed), both committed after FROM.
+    const early = '1 a single record is written from S05\'s effective day on, 2026-12-21 (ADR-0083 decision 20; SINGLE_FROM): this one is dated 2026-12-20; a task started before that day writes a start and a close record (metadata.md 单份记录)';
+    expect(await gate(commits.frozen, 'spec-record-single-early', '2026-12-21')).toEqual([early]);
+    expect(await gate(commits.changed, 'spec-record-single-early', '2026-12-21')).toEqual([early]);
+    expect(await gate(commits.changed, 'spec-record-single-early', '2026-12-20')).toEqual([]);
+  });
 
   it('reads frozen in the repository: merged with a merge commit it passes; 冻结 changed or the pull request squashed, it fails', async () => {
     const ref = `koine@${commits.frozen.slice(0, 12)}`;
     expect(await gate(commits.merged)).toEqual([]);
     expect(await gate(commits.changed)).toEqual([`22 the section 冻结 differs from frozen ${ref}'s ${WHY}`]);
     expect(await gate(commits.squashed)).toEqual([`9 frozen ${ref} is not in the history of the commit read: the draft pull request is merged with a merge commit, not squashed, so that frozen is on main (ADR-0083 decision 7)`]);
+  });
+});
+
+describe('S05\'s effective day (koine/0.3/A03/T00 inventory no 37, spec-record-single-early)', () => {
+  it('a single record dated before it, in either stage; from the day on none; another kind none; SINGLE_FROM is written', () => {
+    const message = (from: string) => `a single record is written from S05's effective day on, ${from} (ADR-0083 decision 20; SINGLE_FROM): this one is dated 2026-12-20; a task started before that day writes a start and a close record (metadata.md 单份记录)`;
+    expect(singleEarlyProblems(PATH, draft(), '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
+    expect(singleEarlyProblems(PATH, complete('koine@abcdef12'), '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
+    expect(singleEarlyProblems(PATH, draft(), '2026-12-20')).toEqual([]);
+    expect(singleEarlyProblems(PATH.replace('-single.md', '-start.md'), draft([...START.map(l => l.replace('kind: single', 'kind: start'))]), '2026-12-21')).toEqual([]);
+    // Written by batch 3 (undefined before it: koine@d69c82fc:atlas/ledger/write/record.ts:75), a day after batch 2's merge.
+    expect(SINGLE_FROM).toMatch(/^2026-12-(2[1-9]|3[01])$/);
   });
 });

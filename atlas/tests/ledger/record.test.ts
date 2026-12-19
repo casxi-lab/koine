@@ -15,8 +15,8 @@ import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
-import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, type Kind } from '../../ledger/write/record.ts';
-import { sectionOf } from '../../shared/single.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, startDay, type Kind } from '../../ledger/write/record.ts';
+import { sectionOf, SINGLE_FROM } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
@@ -480,11 +480,28 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(r1.text).toContain('a single record is written only for a project in 台账 (ADR-0083 decision 13); koine reads 影子');
     expect(r1.text).toContain(`write two records instead: record new start ${T}`);
     const s = setup();
+    // SINGLE_FROM, written by batch 3 (inventory no 37), after the fixture's day.
     const r2 = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv]);
     expect(r2.code).toBe(1);
-    expect(r2.text).toContain('which koine/0.3/A03/T00 has not written yet');
+    expect(r2.text).toContain(`from the effective day of S05 on (ADR-0083 decision 20), ${SINGLE_FROM}, and this one starts ${DAY}`);
     const r3 = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv], { singleFrom: '2026-12-08' });
     expect(r3.text).toContain('from the effective day of S05 on (ADR-0083 decision 20), 2026-12-08');
+  });
+
+  it('the day judged is the earlier of the record\'s and today: a --date later than today is today (koine#1394 verification 1 V1-1)', async () => {
+    expect([startDay('2026-12-09', DAY), startDay('2026-12-06', DAY), startDay(undefined, DAY)]).toEqual([DAY, '2026-12-06', DAY]);
+    const s = setup();
+    // Today (DAY) is before the injected effective day, the --date not: refused as start refuses the same file name (before
+    // batch 3 record new judged the --date and wrote it).
+    const later = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-09'], { singleFrom: '2026-12-08' });
+    expect(later.code, later.text).toBe(1);
+    expect(later.text).toContain(`from the effective day of S05 on (ADR-0083 decision 20), 2026-12-08, and this one starts ${DAY}`);
+    const start = await tool(s, ['start', T, '--record', `progress/history/koine/2026-12-09-a03-t01-single.md`], { singleFrom: '2026-12-08' });
+    expect(start.code, start.text).toBe(1);
+    expect(start.text).toContain(`2026-12-08, and this one starts ${DAY}`);
+    // An earlier --date, from the effective day on, is that day.
+    expect((await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-06'], { singleFrom: '2026-12-06' })).code).toBe(0);
+    expect(s.server.events).toEqual([]);
   });
 
   it('--freeze writes the start side and 冻结; --complete --frozen compares 冻结 byte for byte and adds the close side', async () => {

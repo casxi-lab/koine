@@ -52,6 +52,7 @@ import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.t
 import { exportedIds, ledgerViewOf } from './lib/ledger-view.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
+import { SINGLE_FROM } from '../shared/single.ts';
 import { commitHeader, unpairedLines } from './gate.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules } from './lib/documents.ts';
@@ -62,7 +63,7 @@ import {
   prerequisiteProblems, readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
-import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type FrozenCommit, type RecordRules } from './record-gate.ts';
+import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, singleEarlyProblems, type FrozenCommit, type RecordRules } from './record-gate.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
 import { budgetHead } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
@@ -794,10 +795,12 @@ export async function gateRules(ctx: ExtractCtx, entities: readonly Entity[]): P
   return rulesFromTexts(texts, entities, ctx, spec, exported);
 }
 
-/** What judgePages reads beyond the pages: the effective day (D2's records) and whether a path is new (D3's data files). */
+/** What judgePages reads beyond the pages: the effective days (D2's records, S05's) and whether a path is new (D3's data files). */
 export interface JudgeOptions {
   /** Records whose file name's day is before it are not judged (D2, D3's declarations); undefined: no record is. */
   from?: Day;
+  /** S05's effective day in place of SINGLE_FROM (tests): a single record dated before it is `spec-record-single-early`. */
+  singleFrom?: Day;
   /** Whether `path` is not in the first parent (a new data file is judged whole); without it, every data file is. */
   isNew?: (path: string) => Promise<boolean>;
 }
@@ -842,6 +845,8 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
     if (datedRecordDay(path)) {
       // D2 and D3's declarations.
       if (opts.from !== undefined) push(path, await recordProblems({ path, text, ...(set ? { lines: set } : {}), read, frozenAt }, opts.from, r));
+      // S05's effective day (koine/0.3/A03/T00 inventory no 37).
+      if (!set || set.size > 0) push(path, singleEarlyProblems(path, text, opts.singleFrom ?? SINGLE_FROM));
       continue;
     }
     if (dir && path === `${dir}/README.md`) push(path, await registerProblems(text, dir, r, read, set));
@@ -863,9 +868,9 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
 
 /**
  * The gate's diagnostics on koine as `ctx` reads it (see the head of this module). `from` replaces
- * SPEC_GATE_FROM (tests).
+ * SPEC_GATE_FROM, `singleFrom` SINGLE_FROM (tests).
  */
-export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opts: { from?: Day } = {}): Promise<Diagnostic[]> {
+export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opts: { from?: Day; singleFrom?: Day } = {}): Promise<Diagnostic[]> {
   const from = opts.from ?? SPEC_GATE_FROM;
   let base: string, head: string | undefined;
   if (ctx.snap.worktree) {
@@ -884,7 +889,7 @@ export async function specGate(ctx: ExtractCtx, entities: readonly Entity[], opt
   const changed = unpairedLines(diff, (path, mode) => (mode === '' || mode === '100644' || mode === '100755') && !path.startsWith('atlas/') && (path.endsWith('.md') || path.endsWith('.tsv')));
   // A file renamed from one of the first parent is a changed file, not a new one (git diff -M).
   const renamed = new Set(diff.files.filter(f => f.from !== undefined).map(f => f.path));
-  return judgePages(ctx, r, changed, { from, isNew: async path => !renamed.has(path) && (await ctx.build.readFile(base, path)) === undefined });
+  return judgePages(ctx, r, changed, { from, ...(opts.singleFrom ? { singleFrom: opts.singleFrom } : {}), isNew: async path => !renamed.has(path) && (await ctx.build.readFile(base, path)) === undefined });
 }
 
 /** The ledger snapshot files a check reads: `snapshot/<project>-<stage>/<file>` of the current stages only. */
