@@ -4,8 +4,8 @@
 // and `pending` (no 26, 27), and the single record's two steps (no 32). koine is an invented repository
 // (tests/lib/temp-repo.ts) that holds the live metadata.md and the four templates the command reads; the ledger agent
 // is the real one over the in-memory server of agent-fixture.ts, asked in-process as in write.test.ts. The readback is
-// injected, but in its own block, where it runs the extractor on an invented koine with the record held in memory
-// (GitRepo.useOverlay).
+// injected, but where it runs the extractor on an invented koine with the record held in memory (GitRepo.useOverlay);
+// there the extractor's run without the record is taken once per state of the invented koine (`Setup.extract`).
 
 import { createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ import { readHead } from '../../ledger/reconcile/records.ts';
 import { AgentUnreachable } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run } from '../../ledger/write/main.ts';
-import { readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
+import { extract, readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
 import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
@@ -47,9 +47,6 @@ const MERGED = `progress/history/koine/${DAY}-a03-t01-batch1.md`;
 /** koine's plan with T, for the extractor's reading of a record of it (the readback). */
 const PLAN = ['# koine 0.3', '', '| ID | 名称 | 退出 |', '| --- | --- | --- |', '| koine/0.3/A03 | 甲 | 全部 COMPLETE |', '',
   '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', `| ${T} | 甲 | — | D1–D4 | — | 2 个 PR |`, ''].join('\n');
-/** The readback as the tool runs it (readback.ts) on the invented koine: no component repository, no parse cache. */
-const realReadback = (s: Setup) => (k: string, files: ReadonlyMap<string, string>) => readback(k, files, { ...process.env, CASXI_REPOS: path.join(s.root, 'no-repos'), ATLAS_CACHE: 'off' });
-
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -59,6 +56,36 @@ interface Setup {
   root: string; w: string; koine: string; server: FakeServer; agent: Agent; deps: AgentDeps; local: Local;
   /** What the injected readback was given, and what it answers. */
   reads: Map<string, string>[]; answer: Readback;
+  /** The environment of the tool's readback on the invented koine: no component repository, no parse cache. */
+  env: NodeJS.ProcessEnv;
+  /** readback.ts's run of the extractor, the run without the record shared (`sharedBaseline`). */
+  extract: Extract;
+  /** The runs without the record that ran (not given again). */
+  baselines: number;
+}
+
+/**
+ * readback.ts's run of the extractor, but the run without the record (no overlay) taken once while the invented koine
+ * stays as it was: what that run reads (the files of the working tree, the index, the commits, the refs and the
+ * repository's configuration) is the same when HEAD, every ref and the configuration are and the worktree is clean
+ * (`git status` lists nothing, ignored files too), so its diagnostics are. A worktree with changes runs again each
+ * time. The run with the record runs each time.
+ */
+function sharedBaseline(s: Pick<Setup, 'baselines'>): Extract {
+  let kept: { state: string; diagnostics: Promise<Awaited<ReturnType<Extract>>> } | undefined;
+  return async (koine, env, overlay) => {
+    if (overlay) return extract(koine, env, overlay);
+    const clean = git(koine, 'status', '--porcelain', '--untracked-files=all', '--ignored') === '';
+    const state = clean ? [git(koine, 'rev-parse', 'HEAD', '--symbolic-full-name', 'HEAD'), git(koine, 'for-each-ref', '--format=%(refname) %(objectname)'),
+      git(koine, 'config', '--local', '--list')].join('\n') : undefined;
+    if (state === undefined || kept?.state !== state) {
+      s.baselines++;
+      const diagnostics = extract(koine, env);
+      if (state === undefined) return diagnostics;
+      kept = { state, diagnostics };
+    }
+    return kept.diagnostics;
+  };
 }
 
 /** koine (an invented repository at a worktree of koine), the agent over the in-memory server, and the checkout's reading. */
@@ -86,12 +113,20 @@ function setup(o: { state?: LedgerState | null } = {}): Setup {
     pages: { spec, effectivity: new Map(Object.entries(rows)), stages: new Map([['koine', '0.3']]), plan: planAt } as unknown as MainPages,
     events: server.events,
   };
-  return { root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false } };
+  const s: Setup = {
+    root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false },
+    env: { ...process.env, CASXI_REPOS: path.join(root, 'no-repos'), ATLAS_CACHE: 'off' }, extract, baselines: 0,
+  };
+  s.extract = sharedBaseline(s);
+  return s;
 }
 
 interface Ran { code: number; out: string[]; err: string[]; text: string }
 
-/** The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected. */
+/**
+ * The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected (`real`:
+ * readback.ts's on the invented koine, with `Setup.extract`).
+ */
 async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
@@ -108,7 +143,7 @@ async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: b
       return typeof o.submit === 'function' && request.op === 'submit' ? o.submit(a) : a;
     },
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
-    readback: o.real ? realReadback(s) : async (_k, files) => {
+    readback: o.real ? (k, files) => readback(k, files, s.env, s.extract) : async (_k, files) => {
       s.reads.push(new Map(files));
       return s.answer;
     },
@@ -175,6 +210,8 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     expect(Object.fromEntries([...lifted].filter(([, v]) => v.length > 0).map(([k, v]) => [k, [...new Set(v)].sort()])))
       .toEqual({ single: ['front-matter-key', 'front-matter-required', 'record-criteria-line', 'spec-record-required'] });
     expect(status(s)).toBe('');
+    // The previews change nothing: the seven runs with a record, the run without one once.
+    expect(s.baselines).toBe(1);
   }, 240_000);
 
   it('each kind\'s head, key by key and in order: the template\'s, the keys it lacks placed (R1-6)', async () => {
@@ -531,22 +568,23 @@ describe('the readback (inventory no 23)', () => {
   it('the extractor on an invented koine, the record held in memory: its new errors, not the old ones of a file there, nothing written', async () => {
     const s = setup();
     commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN }, 'plan');
-    const env = { ...process.env, CASXI_REPOS: path.join(s.root, 'no-repos'), ATLAS_CACHE: 'off' };
     const rec = `progress/history/koine/${SAMPLES.batch.file}`;
     const good = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 2\ncriteria_checked: [D1]\nbudget_used: 2\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 2\n\n- 日期：${DAY}\n`;
     const bad = `${good.replace('本批勾选：D1', '本批勾选：D2')}\n见 [x](../../nowhere.md)。\n`;
     // Not committed yet, the file has no first-parent commit that adds it: that warning (timeline-path-unknown) is not told.
     // The invented koine's own errors (pages it lacks) are the run without the record's too: not new.
-    const g = await readback(s.koine, new Map([[rec, good]]), env);
+    const g = await readback(s.koine, new Map([[rec, good]]), s.env, s.extract);
     expect(g.ran && [g.errors, g.warnings, g.baseline, g.runs.length]).toEqual([[], [], true, 2]);
-    const b = await readback(s.koine, new Map([[rec, bad]]), env);
+    const b = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
     expect(b.ran && b.errors.map(d => d.code).sort()).toEqual(['link-target-missing', 'record-criteria-line']);
     expect(b.ran && b.warnings.map(d => d.code)).toEqual(['record-front-matter-differs']);
     expect(status(s)).toBe('');
     // The file there with the broken link: only the criteria line's error is new.
     commitFiles(s.koine, { [rec]: good.replace('- 日期', '见 [x](../../nowhere.md)。\n\n- 日期') }, 'record');
-    const again = await readback(s.koine, new Map([[rec, bad]]), env);
+    const again = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
     expect(again.ran && [again.errors.map(d => d.code), again.baseline]).toEqual([['record-criteria-line'], true]);
+    // The run without the record ran once before the commit, for the two above, and once after it.
+    expect(s.baselines).toBe(2);
   }, 120_000);
 
   it('one run when the worktree has no error, two when it has errors of other files or the file is there; the errors compared as multisets by source, code and message (R1-1)', async () => {
@@ -608,6 +646,8 @@ describe('the readback (inventory no 23)', () => {
     expect(ok.code, ok.text).toBe(0);
     expect(ok.text).toMatch(/readback: [0-9.]+ s \(two runs, [^)]*\), 0 new error\(s\), 0 warning\(s\)/);
     expect(status(s)).toBe('?? progress/history/koine/2026-12-07-a03-t01-close.md\n');
+    // Nothing was written before the second readback: one run without the record for the two.
+    expect(s.baselines).toBe(1);
   }, 120_000);
 
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
