@@ -107,10 +107,16 @@ export const KEY_FORMS: Readonly<Record<string, Form>> = {
 
 /** The single record's start side (ADR-0083 decision 3; templates/single-record.md), written at `--freeze`, and its data files. */
 const FREEZE_KEYS = new Set(['date', 'task', 'baseline', 'denominators', 'context', 'absorbs', 'rejects', 'defers', 'artifacts', 'artifact_rows', 'artifact_sha256']);
-/** Keys that `--complete` may add items to though the frozen head has them (the frozen data files are listed at freeze). */
+/**
+ * Keys of the start side that `--complete` adds to: the data files, listed at `--freeze` for those frozen and at
+ * `--complete` for the close side's. A list's new items are appended; a map's path the head at `frozen` holds keeps its
+ * value (another is a usage error), another path takes the value given (`addTo`).
+ */
 const COMPLETE_ADDS = new Set(['artifacts', 'artifact_rows', 'artifact_sha256']);
 /** The section of the single record that is frozen (metadata.md 单份记录; templates/single-record.md). */
 export const FREEZE_HEADING = '## 冻结';
+/** The first heading of the single record's second section, written at --complete (templates/single-record.md). */
+const SECOND_HEADING = '## 本批的改动';
 /**
  * The codes by which the readback judges a single record's close side, which the draft stage does not (metadata.md
  * 单份记录: 草稿阶段门只查开工一侧): at `--freeze` they do not block, until the gate reads the draft stage itself
@@ -455,12 +461,15 @@ async function run(r: RecordRun): Promise<number> {
     let freezeText: string | undefined;
     if (complete) {
       const frozen = await frozenCheck(git, file, existing!, values.get('frozen'));
-      freezeText = frozen;
+      freezeText = frozen.section;
       const old = readHead(existing) ?? {};
       for (const [k, v] of Object.entries(old)) if (k !== 'kind') head.set(k, v);
+      // The start side is not given again (FREEZE_KEYS, whatever the worktree's head holds); the close side's keys take the
+      // values given, also at a second --complete; the data files add to the frozen ones (addTo).
       for (const [k, v] of values) {
-        if (head.has(k) && k !== 'date' && !COMPLETE_ADDS.has(k)) throw new UsageError(`--${flagOf(k)}: ${k} is frozen in the start side (ADR-0083 decision 3); a value to correct is written in the second section`);
-        head.set(k, COMPLETE_ADDS.has(k) && head.has(k) ? mergeValues(head.get(k), v) : v);
+        if (k === 'date') continue;
+        if (FREEZE_KEYS.has(k) && !COMPLETE_ADDS.has(k)) throw new UsageError(`--${flagOf(k)}: ${k} is of the start side, which --freeze wrote and which is not changed from frozen on (ADR-0083 decision 3): a value to correct is written in the second section`);
+        head.set(k, COMPLETE_ADDS.has(k) ? addTo(k, head.get(k), v, frozen.head[k]) : v);
       }
       head.set('date', old.date ?? date);
     } else for (const [k, v] of values) head.set(k, v);
@@ -473,8 +482,9 @@ async function run(r: RecordRun): Promise<number> {
     const line = batchKinds.has(kind) && !(kind === 'single' && freeze) ? criteriaLine(head.get('criteria_checked') as string[] | undefined, head.get('criteria_unchecked') as number | undefined) : undefined;
     const titled = `# ${RECORD_KINDS[kind].title(task ?? '', batch, title)}\n\n`;
     let body: string;
-    if (kind === 'single' && freeze) body = given ?? skeleton(template, { from: FREEZE_HEADING, to: '## 本批的改动' });
-    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? skeleton(template, { from: '## 本批的改动' })}`;
+    if (kind === 'single' && freeze) body = given ?? skeleton(template, { from: FREEZE_HEADING, to: SECOND_HEADING });
+    // At --complete: after 冻结, the text of --body, or the second section a first --complete wrote (from its heading on), or the skeleton.
+    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? skeleton(template, { from: SECOND_HEADING })}`;
     else body = given ?? skeleton(template);
     const text = `${headText(head, ['kind', ...order])}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
 
@@ -494,17 +504,37 @@ function frozenDay(koine: string, project: string, slug: string): Day {
   return days[0];
 }
 
-/** A list or map key's items at --complete after the frozen ones. */
-function mergeValues(a: unknown, b: unknown): unknown {
-  if (Array.isArray(a) && Array.isArray(b)) return [...a, ...b.filter(x => !a.includes(x))];
-  return { ...(a as Record<string, unknown>), ...(b as Record<string, unknown>) };
+/**
+ * A data-file key at --complete (COMPLETE_ADDS): `artifacts`' new items after the head's; a map's path that the head at
+ * `frozen` holds keeps its value (given again with another, a usage error: ADR-0083 decision 3), another path takes the
+ * value given.
+ */
+function addTo(key: string, now: unknown, given: unknown, frozen: unknown): unknown {
+  if (Array.isArray(given)) {
+    const had = Array.isArray(now) ? now : [];
+    return [...had, ...given.filter(x => !had.includes(x))];
+  }
+  const out: Record<string, unknown> = { ...(now !== null && typeof now === 'object' ? now : {}) };
+  const kept = frozen !== null && typeof frozen === 'object' ? (frozen as Record<string, unknown>) : {};
+  for (const [p, v] of Object.entries(given as Record<string, unknown>)) {
+    if (Object.hasOwn(kept, p) && jcs(kept[p]) !== jcs(v)) throw new UsageError(`--${flagOf(key)} ${p}=${String(v)}: ${p} is a data file frozen with ${String(kept[p])} at frozen (ADR-0083 decision 3): it is not changed; a value to correct is written in the second section`);
+    out[p] = v;
+  }
+  return out;
+}
+
+/** `text` from the line `heading` to its end, when it has that line. */
+function fromHeading(text: string, heading: string): string | undefined {
+  const lines = text.split('\n');
+  const at = lines.indexOf(heading);
+  return at === -1 ? undefined : lines.slice(at).join('\n');
 }
 
 /**
  * Inventory no 32 (ADR-0083 decision 3; metadata.md 单份记录): before a single record is completed, its section 冻结 in the
- * worktree reads byte for byte as at `frozen` (`koine@<commit>`); returns that section.
+ * worktree reads byte for byte as at `frozen` (`koine@<commit>`); returns that section and the head at `frozen`.
  */
-async function frozenCheck(git: GitRepo, file: string, existing: string, frozen: unknown): Promise<string> {
+async function frozenCheck(git: GitRepo, file: string, existing: string, frozen: unknown): Promise<{ section: string; head: Record<string, unknown> }> {
   if (typeof frozen !== 'string') throw new UsageError('--complete --frozen <commit> (koine@<commit>: the commit the start was approved on)');
   const sha = await git.resolveRef(frozen.replace(/^koine@/, ''));
   if (!sha) throw new Refusal(`--frozen ${frozen} is no commit of ${git.dir}`);
@@ -514,7 +544,7 @@ async function frozenCheck(git: GitRepo, file: string, existing: string, frozen:
   const now = sectionOf(existing, FREEZE_HEADING);
   if (was === undefined) throw new Refusal(`${file} at ${frozen} has no section ${FREEZE_HEADING.slice(3)}`);
   if (now !== was) throw new Refusal(`the section ${FREEZE_HEADING.slice(3)} of ${file} differs from ${frozen}'s (ADR-0083 decision 3: from frozen on it is not changed; a value to correct is written in the second section)${now === undefined ? ': the worktree\'s has none' : ''}`);
-  return now;
+  return { section: now, head: readHead(then) ?? {} };
 }
 
 interface Built { kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean }

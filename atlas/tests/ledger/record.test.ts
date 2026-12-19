@@ -582,4 +582,73 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(changed.code).toBe(1);
     expect(changed.text).toContain(`the section 冻结 of ${rec} differs from koine@${at.slice(0, 12)}'s`);
   });
+
+  /** A single record frozen with a data file, committed on a draft branch: its path, file, `frozen` and --complete's argv. */
+  async function frozenSingle(s: Setup) {
+    const rec = `progress/history/koine/${SAMPLES.single.file}`;
+    const f = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--artifacts', DATA, '--artifact-rows', `${DATA}=73`, '--artifact-sha256', `${DATA}=${'b'.repeat(64)}`, '--write'], { singleFrom: DAY });
+    expect(f.code, f.text).toBe(0);
+    git(s.koine, 'checkout', '-q', '-b', 'draft');
+    const at = `koine@${commitFiles(s.koine, {}, 'single: frozen').slice(0, 12)}`;
+    const complete = ['record', 'new', 'single', T, '--complete', '--frozen', at, '--criteria-checked', 'D1,D2', '--result', 'PASS'];
+    return { rec, file: path.join(s.koine, rec), at, complete };
+  }
+  const DATA = 'progress/data/koine-0.3/x.tsv';
+
+  it('--complete: a frozen data file given again with another value is a usage error, with the same it stays; another file is added (R1-2)', async () => {
+    const s = setup();
+    const { complete } = await frozenSingle(s);
+    const changed = await tool(s, [...complete, '--budget-used', '1', '--reviews', REVIEW, '--artifact-rows', `${DATA}=99`], { singleFrom: DAY });
+    expect(changed.code, changed.text).toBe(2);
+    expect(changed.text).toContain(`--artifact-rows ${DATA}=99: ${DATA} is a data file frozen with 73 at frozen (ADR-0083 decision 3)`);
+    const sha = await tool(s, [...complete, '--budget-used', '1', '--reviews', REVIEW, '--artifact-sha256', `${DATA}=${'c'.repeat(64)}`], { singleFrom: DAY });
+    expect(sha.code, sha.text).toBe(2);
+    const NEW = 'progress/data/koine-0.3/y.tsv';
+    const ok = await tool(s, [...complete, '--budget-used', '1', '--reviews', REVIEW, '--artifacts', `${DATA},${NEW}`, '--artifact-rows', `${DATA}=73`, '--artifact-rows', `${NEW}=5`, '--json'], { singleFrom: DAY });
+    expect(ok.code, ok.text).toBe(0);
+    expect(readHead(printed(ok).text)).toMatchObject({ artifacts: [DATA, NEW], artifact_rows: { [DATA]: 73, [NEW]: 5 }, artifact_sha256: { [DATA]: 'b'.repeat(64) } });
+  });
+
+  it('--complete again after the record is completed: the close side takes the new values, the second section is kept, a start-side key is refused even when the head lacks it (R1-3)', async () => {
+    const s = setup();
+    const { rec, file, complete } = await frozenSingle(s);
+    const first = await tool(s, [...complete, '--budget-used', '1', '--reviews', REVIEW, '--artifacts', 'progress/data/koine-0.3/y.tsv', '--artifact-rows', 'progress/data/koine-0.3/y.tsv=5', '--write'], { singleFrom: DAY });
+    expect(first.code, first.text).toBe(0);
+    const completed = readFileSync(file, 'utf8');
+    expect(completed).toContain('\n## 本批的改动\n\n- 日期：待填写\n');
+    writeFileSync(file, completed.replace('## 本批的改动\n\n- 日期：待填写', '## 本批的改动\n\n- 日期：2026-12-07，写了七种记录。'));
+    // A second round of review: budget_used and reviews given again, a close-side data file's rows corrected.
+    const round2 = `round=2,role=review,commit=koine@abcdef13,verdict=pass,sha256=${'d'.repeat(64)}`;
+    const again = await tool(s, [...complete, '--budget-used', '2', '--reviews', REVIEW, '--reviews', round2, '--artifact-rows', 'progress/data/koine-0.3/y.tsv=6', '--write'], { singleFrom: DAY });
+    expect(again.code, again.text).toBe(0);
+    const text = readFileSync(file, 'utf8');
+    const head = readHead(text)!;
+    expect(head).toMatchObject({ budget_used: 2, artifact_rows: { [DATA]: 73, 'progress/data/koine-0.3/y.tsv': 6 }, artifacts: [DATA, 'progress/data/koine-0.3/y.tsv'] });
+    expect((head.reviews as { round: number }[]).map(r => r.round)).toEqual([1, 2]);
+    expect(text).toContain('\n## 本批的改动\n\n- 日期：2026-12-07，写了七种记录。\n');
+    expect(sectionOf(text, '## 冻结')).toBe(sectionOf(completed, '## 冻结'));
+    // The start side, whatever the worktree's head holds: baseline (there) and context (not there).
+    for (const [flag, value] of [['--baseline', 'koine@123456789'], ['--context', 'docs/governance/metadata.md']]) {
+      const r = await tool(s, [...complete, '--budget-used', '2', '--reviews', REVIEW, flag, value], { singleFrom: DAY });
+      expect(r.code, r.text).toBe(2);
+      expect(r.text).toContain(`${flag}: ${flag.slice(2)} is of the start side, which --freeze wrote and which is not changed from frozen on (ADR-0083 decision 3)`);
+    }
+    expect(status(s)).toBe(` M ${rec}\n`);
+  });
+
+  it('--frozen names a commit without the file, or without the section 冻结: refused (inventory no 32)', async () => {
+    const s = setup();
+    const { rec, file, complete } = await frozenSingle(s);
+    const tail = ['--budget-used', '1', '--reviews', REVIEW];
+    const main = git(s.koine, 'rev-parse', 'origin/main').trim();
+    const before = await tool(s, [...complete.slice(0, 5), '--frozen', `koine@${main.slice(0, 12)}`, ...complete.slice(7), ...tail], { singleFrom: DAY });
+    expect(before.code, before.text).toBe(1);
+    expect(before.text).toContain(`${rec} is not at koine@${main.slice(0, 12)}: frozen names the commit of the draft pull request that holds the section 冻结`);
+    const frozen = readFileSync(file, 'utf8');
+    const none = `koine@${commitFiles(s.koine, { [rec]: frozen.replace('## 冻结', '## 草稿') }, 'no section').slice(0, 12)}`;
+    writeFileSync(file, frozen);
+    const r = await tool(s, [...complete.slice(0, 5), '--frozen', none, ...complete.slice(7), ...tail], { singleFrom: DAY });
+    expect(r.code, r.text).toBe(1);
+    expect(r.text).toContain(`${rec} at ${none} has no section 冻结`);
+  });
 });
