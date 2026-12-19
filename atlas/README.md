@@ -1149,7 +1149,9 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   which GitHub sets in every run; check.yml is unchanged), each record of `progress/history/` that
   `<rev>` adds or changes against its first parent and whose head is a single record's in its draft
   stage (`shared/single.ts` `draftStage`) is a line `ci-extract: error: single-record-draft: <path>:
-  …`; a pull request's run and a local one say it is not judged (the draft pull request holds the
+  …`, and such a record git cannot read is `single-record-unread`; a root commit is not judged, and
+  git failing otherwise ends the run as below (koine#1394 review 1 R1-2). A pull request's run and a
+  local one say it is not judged (the draft pull request holds the
   record in that stage, and the extractor judges it there on its start side). Once complete, the
   record is judged whole by the extractor and compared with `frozen` (`spec-record-frozen`).
 - Exit status: 0 when the bundle is written without error diagnostics, its warnings match the

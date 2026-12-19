@@ -1,8 +1,10 @@
 // ci-extract's step 8 (ci/main.ts singleDraftGate; ADR-0083 decision 8, koine/0.3/A03/T00 inventory no 34): in the merge
 // queue and on main a single record merges complete. A record the commit adds or changes against its first parent whose
 // head is still in the draft stage (shared/single.ts draftStage) is an error there; a pull request's run and a local
-// one do not judge it (the draft pull request holds it so). The repository is invented; the event is given.
+// one do not judge it (the draft pull request holds it so). git failing is no pass (review 1 R1-2): a record git cannot
+// read is an error, a revision that does not resolve throws. The repositories are invented; the event is given.
 
+import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { singleDraftGate } from '../../ci/main.ts';
@@ -55,5 +57,21 @@ describe('ci-extract step 8: single records merge complete', () => {
     expect(gate(c.merged, 'pull_request')).toEqual({ lines: ['single records: their draft stage is judged at the merge (merge_group, push); this run\'s event is pull_request'], failed: false });
     expect(gate(c.merged)).toEqual({ lines: ['single records: their draft stage is judged at the merge (merge_group, push); this run\'s event is none'], failed: false });
     expect(gate(c.root, 'push')).toEqual({ lines: [`single records: ${c.root} has no first parent to compare with; not judged`], failed: false });
+  });
+
+  it('git failing is no pass: a record it cannot read is an error; a revision that does not resolve, or no repository, throws', () => {
+    // A record whose blob is gone from the object store: the commit's trees list it, git show cannot read it.
+    const broken = join(tmp.dir, 'broken');
+    initRepo(broken, 'https://github.com/casxi-lab/koine.git');
+    commitFiles(broken, { 'README.md': 'koine\n' }, 'root');
+    const rev = commitFiles(broken, { [DRAFT]: draft }, 'records');
+    const blob = git(broken, 'rev-parse', `${rev}:${DRAFT}`).trim();
+    rmSync(join(broken, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    const r = singleDraftGate(broken, rev, { ...GIT_ENV, GITHUB_EVENT_NAME: 'merge_group' });
+    expect(r.failed).toBe(true);
+    expect(r.lines[0]).toBe('single records at the merge (merge_group): 1 record(s) added or changed, 0 in the draft stage');
+    expect(r.lines.slice(1)).toEqual([expect.stringMatching(new RegExp(`^error: single-record-unread: ${DRAFT}: its head cannot be read at ${rev}, so whether it is a single record in its draft stage cannot be told: git show cannot read it`))]);
+    expect(() => gate('0'.repeat(40), 'push')).toThrow();
+    expect(() => singleDraftGate(join(tmp.dir, 'none'), c.merged, { ...GIT_ENV, GITHUB_EVENT_NAME: 'push' })).toThrow();
   });
 });
