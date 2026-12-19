@@ -45,6 +45,7 @@ import { leasedPrefixes, numbersInGit, numberProblem, numberTokens, type LedgerV
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { parseMetadataRules, type MetadataRules } from '../../extractor/lib/metadata.ts';
+import { tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -390,11 +391,20 @@ class Refusal extends Error {}
 
 const readTextOr = (p: string): string | undefined => (existsSync(p) ? readFileSync(p, 'utf8') : undefined);
 
-/** The rules of the worktree's metadata.md (the kind table and the two key tables). */
+/**
+ * The last metadata.md read and its rules, with the table spec in force then (`tableSpec()`, by which a page without a
+ * spec of its own is read): the page is about 186 kB, and a process that runs the command many times (the tests, where
+ * a parse takes about 0.3 s) parses it once while the text and that spec stay the same.
+ */
+let lastRules: { text: string; spec: TableSpec | undefined; rules: MetadataRules } | undefined;
+
+/** The rules of the worktree's metadata.md (the kind table and the two key tables); only read, never changed. */
 function rulesOf(koine: string): MetadataRules {
   const text = readTextOr(path.join(koine, 'docs/governance/metadata.md'));
   if (text === undefined) throw new Refusal(`${koine} has no docs/governance/metadata.md`);
-  return parseMetadataRules(text, parseCtx('0'.repeat(40))).rules;
+  const spec = tableSpec();
+  if (lastRules?.text !== text || lastRules.spec !== spec) lastRules = { text, spec, rules: parseMetadataRules(text, parseCtx('0'.repeat(40))).rules };
+  return lastRules.rules;
 }
 
 /**
