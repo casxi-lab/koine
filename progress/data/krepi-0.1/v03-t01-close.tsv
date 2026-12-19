@@ -1,0 +1,35 @@
+row	group	item	reading	source
+M01	measure	运行	run 50485931896，分支 tmp/v03-t01-measure 的 4355cf11a6b93d0a02f15328846d1503ac65f804（3b19964 加两个提交：context 部分预算临时 3,300 s；放开手动运行的一行，与 304d4c3 逐字相同），模式 FORCED_FULL，源码变异 context 九种算子；attempt 1 12:13:17–12:57:19，attempt 2 12:59:22–13:44:32，attempt 3 13:47:14–14:28:50（2026-12-19 UTC）；每次重跑前先下载前次的全部制品（各 15 个制品、66 个文件，SHA256SUMS 核对通过）	开工记录第 4 条；工件 b3/measure/a1–a3
+M02	measure	合并记录	三次都 VERIFIED、complete，各 1,025 个单元都 VERIFIED，gates 与五项 checks 都为真，problems 0；SHA-256 b461c5043011…、3e5a0e253000…、42d6cb1d5c03…	各 attempt 的 merge/record.json
+M03	measure	qualification	1,573.154 / 1,618.82 / 1,711.508 s；取 attempt 1（规定：源码变异读它的收据）	a1 收据 b570596bf826…，disk_peak 623640576，cgroup_memory_peak 3964338176
+M04	measure	lane/budget-ledger	213.156 / 221.511 / 201.577 s；取 attempt 2	a2 收据 049bc433f264…，disk_peak 153354240，cgroup_memory_peak 2619969536
+M05	measure	lane/capabilities	334.107 / 307.457 / 285.491 s；取 attempt 1（新条目）	a1 收据 9132cd19213a…，disk_peak 256684032，cgroup_memory_peak 2744102912
+M06	measure	lane/context	316.319 / 334.542 / 315.245 s；取 attempt 2（默认预算 2,400 s）	a2 收据 dcffeb6bccc0…，disk_peak 156864512，cgroup_memory_peak 2978234368
+M07	measure	lane/fdt	1,357.734 / 952.915 / 1,443.894 s；取 attempt 3	a3 收据 414bd05e1db4…，disk_peak 429711360，cgroup_memory_peak 7538626560
+M08	measure	lane/objects	555.822 / 541.884 / 544.644 s；取 attempt 1	a1 收据 dee7170bc8d1…，disk_peak 271220736，cgroup_memory_peak 3151060992
+M09	measure	lane/page-tables	882.275 / 908.681 / 885.202 s；取 attempt 2	a2 收据 cb462d3ecaf9…，disk_peak 451391488，cgroup_memory_peak 4016844800
+M10	measure	target/context/1	137.69 / 172.215 / 149.46 s（目标 context 127.901 / 158.881 / 138.235 s）；取 attempt 2；14 个单元三次都 VERIFIED，生成的 Funs.lean 8e8354ca…、Types.lean 4c119775… 三次相同	a2 收据 d963e489ac00…，disk_peak 413831168，cgroup_memory_peak 4085551104
+M11	measure	shards.json 的取法	照 FV 的 Shard plan and disk guard：资格作业取 attempt 1，6 个道与 target/context/1 取秒数最多的一次；disk_peak 为 disk_available_at_start 减 disk_least_available；run_id 都是 50485931896，commit 都是 4355cf11…；objects 与 fdt、page-tables 的 5 个部分保留原条目	实现者从收据以脚本重算，协调会话与确认者 C 各自重算对照
+M12	measure	L1–L6	三次都在界内：最长作业 1,573.154 / 1,618.82 / 1,711.508 s（资格作业），cgroup 峰值最高 10,311,274,496 / 10,365,407,232 / 10,399,899,648 B（target/fdt/1），合成墙钟 1,611.916 / 1,658.824 / 1,754.528 s，合并 38.762 / 40.004 / 43.02 s，可用空间至少为磁盘峰值的 36.5 倍	limits.py；b2/gate/gate-check.py
+M13	measure	预算（第 4 条）	t = 172.215 s；1.5t = 258.3225 s，向上取整到分钟为 300 s；≤1,800 s；1.25t = 215.27 s ≤ 300 s；t ≤ 1,440 s，k = 1；部分之和 300 s ≤ 7,200 s；变异 13 ≤ 30	M10
+M14	measure	登记变异	13 个三次都 VERIFIED：各为 PROOF_FAILURE、exit 1、没有信号与超时，恰在 fails 中的一个定理处失败，位置三次逐个相同，也与本机构建相同；set-return-registers-five 每次两处 whnf 心跳超时（ResultsLemmas:137:7、:122:0），都在 setReturnRegisters_refines 之内；各用 12–25 s	mapm.py 的三次输出 norm-a1..3.txt（逐行相同）
+M15	measure	源码变异	只取 attempt 1：收据 1eae8254…（SCOPED，695.286 s，预算 14,400 s）；schema 3，算子 9，生成 87，killed 86，构建不了 0，存活 0，没有只出现一次的文本 2，untranslated 1（kernel/src/context.rs:275:28，literal 5]; → 6];，rustc 报 this operation will panic at runtime）；清单原样拷进 verification/mutants/context.json（SHA-256 b06a307f79bf96a09aec682cd88b02bec3179eaac815557578597ded8f88285c）；attempt 2、3 计数相同（727.0 s、442.755 s），不用	a1 的 formal-mutants-context-1 制品
+M16	measure	失败的作业	三次都只有 6 个作业失败，都是设计如此：formal fast、formal guard 不判 workflow_dispatch 的运行；formal merge、axioms、leanchecker、comparator 只在 main 的 workflow_dispatch 上运行；合并步骤在 formal parts 中照常完成	各 attempt 的作业日志
+G01	gate	合并记录	{{G01}}	merge/record.json
+G02	gate	合成墙钟与 L1–L6	{{G02}}	merge/record.json；limits.py
+G03	gate	target/context/1	{{G03}}	收据
+G04	gate	lane context	{{G04}}	收据
+G05	gate	其他作业	{{G05}}	作业日志
+G06	gate	main	{{G06}}	作业日志
+S01	summary	数据来源	行数按各合并提交对第一父的差异计；树的规模取 {{MERGE}} 上的文件；生成定义按批 3 本机提取（与门的生成哈希相同）计；心跳取 G04 的收据	工件 b3/record 的 sizes.py、tree_sizes.py、heartbeats.py、limits.py 与日志
+S02	summary	PR 与完整门	krepi PR 3/4：陈述 krepi#121（51543b9）、证明 krepi#122（8d334ea）、登记 krepi#123（{{MERGE}}），通道 (b) 的改写 PR 未用；完整门 1/2（{{GATE}}）；陈述审查 1/3 轮（krrv21），实现审查 1/2 轮加改后确认（krrv22）	各批记录
+S03	summary	陈述	5 条精化陈述；陈述侧新模块 3 个 234 行（Statements/Context/）；义务的定理 16 条，proof_modules 4 个；statements.json 中 context 45 条，全仓 758 条都为 proved	krepi@{{MERGE}}
+S04	summary	规格、性质与 STP	本任务只在 krepi#121 改：性质 +52/−26、SpecTests +161/−78（Replay.lean 的严格读法与负例，KD-368）、规格 +2/−2（文档字符串）；{{MERGE}} 上 context 规格 5 个模块 780 行，性质 2 个 456 行，SpecTests 2 个 871 行	sizes.log、tree-sizes.log
+S05	summary	证明	精化模块 4 个 387 行（krepi#121 的计划态 +64，krepi#122 +392/−67）；Proofs/Context/ 共 8 个模块 954 行（含 krepi/0.1/V03/T00 的证明）；在上限之内（陈述侧 ≤700 行，证明侧 ≤9,500 行）	sizes.log、tree-sizes.log
+S06	summary	生成定义（不入库）	KrepiGen/Context/Funs.lean 232 行，Types.lean 57 行	本机提取
+S07	summary	其他改动	{{S07}}	sizes.log
+S08	summary	变异	登记 13 个，都在点名的定理处失败（三次测量与门）；源码变异 87 个，killed 86，存活 0，untranslated 1；人工规格变异 2 条，都使原证明失败	M14、M15；关闭记录 D3
+S09	summary	工时与代理	{{S09}}	各批记录与项目组续作文件
+S10	summary	审查时长	krrv21 一轮：A 18 min、B 15 min、复核者 16 min、确认者 11 min；实现审查 krrv22 不计入陈述审查：第 1 轮 12:18–13:14（T 7 min、FC 18 min 并行，复核者 15 min），改后确认 10 min	krrv21、krrv22
+S11	summary	门耗时	合并 head 上的门（合成墙钟）：krepi#121 1,629.399 s、krepi#122 1,635.852 s、krepi#123 {{G-WALL}}；只有 krepi#123 计入完整门；测量运行不计	各批记录；G02
+S12	summary	心跳	{{S12}}	heartbeats.log
