@@ -397,9 +397,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `front-matter-value` also: a record's `date` is its file name's, `date_end` later, `context` only
   from `CONTEXT_FROM`, an ADR's `date` its 日期 bullet's. `record-size`: a dated record from
   `SIZE_FROM` on above 16 KiB is an error, above 8 KiB an info (the checker's warning, which does
-  not block a merge); `npm run sync`, and so the log of ci-extract, lists each such record after
-  the diagnostics as `path: N bytes`. A document whose kind is missing or not used in its place
-  gets no value check here. Locally, `npm run sync -- --worktree ..` and then
+  not block a merge), a single record's section 冻结 and the rest counted apart, each part a finding
+  of its own (ADR-0083 decision 17); `npm run sync`, and so the log of ci-extract, lists each such
+  record after the diagnostics as `path: N bytes` (a single record's part with `(section 冻结)` or
+  `(the rest)`). A single record in its draft stage (`shared/single.ts` `draftStage`: its head holds
+  none of `frozen`, `batch`, `criteria_checked` and `closes`) is judged on its start side: those keys
+  are not required and it has no criteria line yet (ADR-0083 decision 8). A document whose kind is
+  missing or not used in its place gets no value check here. Locally, `npm run sync -- --worktree ..` and then
   `npm run -s query -- diagnostics <path>` show a file's front matter diagnostics.
 - Stage checks moved from `scripts/check_krepi_stages.py` (`extractor/sources/stages.ts`; koine/0.3/A01/T01
   batch 1, which ported the reading of the stage plans, the dependency graph and guardrail 9; each Python function
@@ -932,6 +936,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
 | `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
+| `spec-record-frozen` | a single record past its draft stage (ADR-0083 decision 8; in the draft stage the keys required from the effective day and `reviews` are not judged either), added or changed, against the commit its `frozen` names (decision 3; koine/0.3/A03/T00 inventory no 33): the reference names no commit of the repository read, the commit is not in the history of the commit read (the draft pull request merged with a merge commit, decision 7), the record is not there, its section 冻结 does not read byte for byte as there, a key of the start side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) has another value, or a data file the head there declares in `artifact_sha256` is declared otherwise or reads otherwise at the commit read | the key's line, the section's heading |
 | `spec-data-dialect` | a data file of `progress/data/<dir>/` breaks the data-file dialect (`extractor/lib/tsv.ts`): its header and the file as a whole whenever it changes, a data row (a CR at its end too) when the row is added or changed (every row of a new file) | the line (0: the file) |
 | `spec-data-header` | a data file that is added or changed has no row in the file table (T39) of its directory's `README.md`, or a header other than that row's 列 cell | line 1 |
 | `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines or, of a switched project, the export holds in T61 or T57 (0.3's DD-230: [Reading the export](#reading-the-export)), `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
@@ -1139,11 +1144,21 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     come from the first parent: a pull request that adds a key verifies nothing with it until it is
     merged, so a lease signed with a new key passes only on a run after that merge. Like the
     snapshots, a later run may read a later export.
+- Single records at the merge (step 8, `singleDraftGate`; ADR-0083 decision 8, koine/0.3/A03/T00
+  inventory no 34): in the merge queue and on main (`GITHUB_EVENT_NAME` `merge_group` or `push`,
+  which GitHub sets in every run; check.yml is unchanged), each record of `progress/history/` that
+  `<rev>` adds or changes against its first parent and whose head is a single record's in its draft
+  stage (`shared/single.ts` `draftStage`) is a line `ci-extract: error: single-record-draft: <path>:
+  …`; a pull request's run and a local one say it is not judged (the draft pull request holds the
+  record in that stage, and the extractor judges it there on its start side). Once complete, the
+  record is judged whole by the extractor and compared with `frozen` (`spec-record-frozen`).
 - Exit status: 0 when the bundle is written without error diagnostics, its warnings match the
-  register, the ledger snapshots have no problem and the ledger references none; 1 when koine
+  register, the ledger snapshots have no problem, the ledger references none and no single record
+  merges in its draft stage; 1 when koine
   cannot be read at `<rev>` (a revision that does not resolve is `repo-ref-missing`), an error
   diagnostic remains, no bundle was written, the register cannot be read, the warnings do not match
-  it, a ledger snapshot has a problem, or the ledger references one; any other failure (git, the
+  it, a ledger snapshot has a problem, the ledger references one, or a single record merges in its
+  draft stage; any other failure (git, the
   file system) ends with
   Node's status 1 and a stack trace. 1 also when `atlas/` is in no git checkout. 2 on a usage
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
@@ -1365,7 +1380,9 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      index page.
   4. `record`: the task's last three history records, each by its criteria line (the line naming
      the criteria its batch ticks), else by its first H1; the record's kind, day and file size
-     come with it.
+     come with it. A single record (ADR-0083) gives two segments, one per part (`record.part`): its
+     first H1 for its start part, as a start record is quoted, and, once completed, its criteria line
+     for its close part (koine/0.3/A03/T00 inventory no 29).
   5. `owner-decision`: the owner-decision rows, open or decided, whose tasks include the task.
   6. `finding`: the findings register rows, open or disposed, that are the task's
      (`Finding.ownerTasks`): by the 承接任务 column where the table has it, else by the tasks the
@@ -1380,7 +1397,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      `docs/governance/metadata.md`, ADR-0079 decision 8) in which the task or one of its criteria
      waits, once however many of them wait in it and whatever it names, by path and line; see
      below.
-  10. `context`: the entries of the `context` key of the task's latest start record, in the order
+  10. `context`: the entries of the `context` key of the task's latest start record (a single
+     record's start part holds the key as a start record does, and counts as one), in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
 - Prerequisite rows (item 9): the source lines of the edges the extractor reads from a prerequisite
   table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is above), that
@@ -2072,7 +2090,13 @@ are in [deploy/README.md](deploy/README.md#tests).
   finding transferred to the project and not yet received when its project is switched, else an
   OPEN one; a grade, an assignment and a transfer only of an OPEN finding (a transfer not to its own
   project, `to_id` one per project), a reopen only of a DEFERRED one with the decision answered, a
-  note of an OPEN or DEFERRED one. Kinds the page gives no guard have none. Two guards read what the
+  note of an OPEN or DEFERRED one. Kinds the page gives no guard have none. `batch.open` of a task
+  whose start is pending on a single record (`PlanView.singleStart`: a start claim pending on a path
+  ending `-single.md`, from the facts index) opens its batch 1 without an effective start or a merged
+  last record (ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 31), only while no batch was
+  opened; a view without the reading gives no exemption, one that cannot tell refuses with
+  `plan-unknown`. `startGuard(plan, task, { dependenciesOnly })` judges the acceptance dependencies
+  only, for the reconciler's single records (Reconciler, below). Two guards read what the
   import wrote (Import, below; koine/0.3/A05/T02): the importer's `close` (`source: importer`) only on
   an imported status row of the task (a genesis `task.row`, through the injected `genesis` lookup)
   that reads COMPLETE with the same result (OD-D285 question 4), else `no-genesis`,
@@ -2353,8 +2377,10 @@ and every answer says what waits and what was refused when posted later.
     another file it causes (a plan change's `criteria_reopened` that a close leaves unchecked is
     reported at the plan change); each is told with its file. When that run has errors of other files,
     or the file is in the worktree already (`--replace`, `--complete`), the extractor runs once more
-    without the record and the errors of both are compared as multisets by file, code and message: an
-    error the branch had before, of any file, is not new. A worktree without errors runs once. The
+    without the record and the errors of both are compared as multisets by file, code and message (the
+    `<path>:<line>: ` the front matter checks write at the head of their messages left out, so that a
+    rewrite moving a line does not make an error the file had new; batch 1's V1-1): an error the branch
+    had before, of any file, is not new. A worktree without errors runs once. The
     record's warnings are told (CI's register of warnings lists them, or CI fails), but for
     `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
     one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
@@ -2363,7 +2389,8 @@ and every answer says what waits and what was refused when posted later.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM`, undefined until koine/0.3/A03/T00 batch 3 writes it: until then refused, saying
     to write a start and a close record), in two steps: `--freeze` writes the start side of the head and
-    the section 冻结 (the close side's codes are not judged at that stage); `--complete --frozen
+    the section 冻结, which the gate reads as the draft stage from the head (below), so the readback blocks
+    on its errors as on any record's; `--complete --frozen
     koine@<commit>` refuses unless the worktree's 冻结 reads byte for byte as at that commit (a commit
     without the file or the section is refused too), keeps the file name and date (`date_end` when the
     day differs) and adds the close side. A key of the start side (`FREEZE_KEYS`) given at
@@ -2371,8 +2398,37 @@ and every answer says what waits and what was refused when posted later.
     new items, and a path of `artifact_rows` or `artifact_sha256` that the head at `frozen` holds keeps
     its value (another value is a usage error), another path takes the value given. `--complete` runs
     again on a completed record (a later round of review, `budget_used`): the close side's keys take
-    the values given, and the second section the worktree's file has from `## 本批的改动` on is kept
-    unless `--body` gives another.
+    the values given. The second section the worktree's file has from `## 本批的改动` on is kept at every
+    completion, the first and each later one, unless `--body` gives another (batch 1's V1-2).
+  - How the rest of atlas reads a single record (koine/0.3/A03/T00 batch 2, inventory no 28–31 and
+    33–36; `shared/single.ts`), from its YAML head, its file name and the headings of its two parts,
+    never from its prose:
+    - The kind is the head's `kind` only (`sources/records.ts`; no title rule derives `single`, and
+      the title's reading gives no info on it); its keys, criteria and denominators go into the record
+      entity, and the join reads it as its task's start (its `date`) and close (`date_end`, else `date`),
+      its batch 1 a `close` batch.
+    - Two stages (ADR-0083 decision 8): the draft stage while the head holds none of the close side's
+      required keys (`frozen`, `batch`, `criteria_checked`, `closes`; `draftStage`), the start side
+      only, which the template and `--freeze` write; complete once any of them is there. The draft flag
+      of the pull request is not read (no fact of git; CI runs no check when it changes). The front
+      matter checks and the gate judge the draft stage on its start side only (no close-side key, no
+      criteria line, no key required from the effective day, no `reviews`); past it the record is
+      judged whole and compared with `frozen` (the gate, below). In the merge queue and on main, CI's
+      step 8 refuses a single record still in the draft stage (`ci/main.ts`, The workflow check).
+    - Size: its section 冻结 and the rest are counted apart, each against 8 KiB (info) and 16 KiB
+      (error), the finding naming the part (ADR-0083 decision 17; `record-size`).
+    - The slice quotes its two parts as two `record` segments (`part: start`, its title, as a start
+      record is quoted; `part: close`, once completed, its criteria line) and reads the `context` of
+      its start part as a start record's.
+    - The reconciler reads it as the evidence of its task's start, checks (`criteria_checked`), count
+      (`criteria_progress`) and COMPLETE (`closes` with `result`), and of its disposition keys
+      (`absorbs`, `rejects`, `defers`), as `readRecord` gives them (Reconciler, below); `--complete`
+      hands those but the start's.
+    - The ledger holds no record's kind: a start claim pending on a path ending `-single.md` is a
+      single record's (`singlePath`; the facts index's `singleStarts`, a task's `singleStart`, the plan
+      view's `singleStart`). `batch.open` opens batch 1 of such a task on its pending start, its record
+      not merged (ADR-0083 decision 4), and only batch 1 while no batch was opened; the batch number and
+      the active slot are judged as for any task (Guards and the ledger agent, below).
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
     one fails, the next of the same task is queued with a stale `expect` and later refused with
     `server-409` and dropped, told in a later answer (DD-413, koine/0.3/A05/T07): the session reads
@@ -2381,13 +2437,13 @@ and every answer says what waits and what was refused when posted later.
     write did not store), is a half state the tool tells and does not undo: the session hands them
     with the same `record new … --replace --write` once the agent answers, or with `submit --draft` of
     a `--json` preview's drafts, and checks with `pending --pr <n>` once the pull request is open; the
-    agent's own queue and its later sending are not changed here (DD-413). The reconciler reads a single
-    record's claims from batch 2 on (inventory no 30), so `--complete` hands none until then; at
-    `--freeze` the readback lifts the close side's codes (`DRAFT_STAGE_CODES`) until the gate reads the
-    draft stage itself (no 34). The readback reads the worktree's tracked files, as `--worktree` does:
-    a new file the record links to reads as missing until it is added to the index (`git add`). The
-    record and its proposed claims are compared on the export of the checkout's `origin/ledger`, so a
-    claim proposed since its last fetch is not compared.
+    agent's own queue and its later sending are not changed here (DD-413). The readback reads the
+    worktree's tracked files, as `--worktree` does: a new file the record links to reads as missing
+    until it is added to the index (`git add`). The record and its proposed claims are compared on the
+    export of the checkout's `origin/ledger`, so a claim proposed since its last fetch is not compared.
+    The batch.open exemption and the reconciler's reading of single records run in the ledger agent and
+    the reconciler: they take effect once the agent is reinstalled with this commit (the batch-3 merge
+    condition of the start record), until then the installed ones judge a single record's task as any.
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
   (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);
@@ -2698,7 +2754,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   start`, `task`), checks (`criteria_checked`, a start record's as batch 0; `criteria_others`, and
   without a task one claim per named task), `criteria_unchecked`, `criteria_progress`, the close
   (`closes`, `result`), and one claim per finding in `resolves`, `absorbs`, `rejects` and `defers`
-  (from the kinds the key tables allow); a plan change's `criteria_reopened` and `tasks`; frozen
+  (from the kinds the key tables allow); a single record (`kind: single`, ADR-0083 decision 4;
+  koine/0.3/A03/T00 inventory no 30) claims its task's start, checks, count and close at once, and
+  the dispositions its keys carry; a plan change's `criteria_reopened` and `tasks`; frozen
   `denominators`; decision numbers in `resolves` and an ADR's `concludes` (where a decision is
   recorded). A record already on the first parent claims only what is new: new list items, and for
   a record dated on or after the new keys' effective day (`SPEC_GATE_FROM`) a changed value; a record
@@ -2724,7 +2782,15 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   `startGuard` and `dispositionGuard` of `shared/ledger/guards.ts` (ADR-0080 decision 2, ADR-0082
   decisions 6 and 7; a maintenance record of several projects is refused, `mixed-projects`; a basis
   is an OD number or the project's answer number in its own shape, koine's being its OD number), and
-  one that fails is rejected; before it they are not judged. A close is confirmed once every
+  one that fails is rejected; before it they are not judged. The start of a single record, and of a
+  start record converted from one, is judged on the acceptance dependencies only, not the slot
+  (`dependenciesOnly`; ADR-0083 decision 5, inventory no 36: a task pushed out of its slot after
+  batch 1 opened still merges). A start record is told as converted from a single record (decision 9:
+  only `kind`, the title and the file name's ending change) by the ledger, not its text: its task's
+  start claim is pending on a path ending `-single.md` in the same history directory. The claims
+  pending there are read as the record's: the start is confirmed on the start record's path (where the
+  periodic review re-reads it) and the claim on the old path rejected, naming the conversion, as is
+  any other claim pending there. A close is confirmed once every
   criterion of the task is effective, else held until a later commit; a count is compared with the
   pending claim as the record writes it, and confirmed with the latest frozen denominator; a plan
   change's reopen is confirmed for each task it names (`claim: merged`) before the commit's other
