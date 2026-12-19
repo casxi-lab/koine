@@ -1,6 +1,6 @@
 # kalyx 0.3 阶段：当前状态
 
-- 更新时间：2026-12-18（America/Los_Angeles）。
+- 更新时间：2026-12-19（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kalyx-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/kalyx-0.3.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.4 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；0.2 的状态与发现见 [0.2 阶段状态](kalyx-0.2.md)，0.1 的见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -34,7 +34,7 @@
 | kalyx/0.3/F00/T01 | COMPLETE | PASS | D1–D4 全部勾选（D1 827/827、D2 7/7、D3 9/9、D4 3/3）；kalyx#122 并入 kalyx@d4738946（7 待启切片、0 `src/`），冻结 0.3 标注 827 行与差异类别 c1–c18；预算 M，≤2 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-18-f00-t01-close.md) |
 | kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 全部勾选；[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md)（koine#1343）与 kalyx#117 并入 kalyx@928fa14e；预算 M，≤2 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-17-f00-t02-close.md) |
 | kalyx/0.3/F00/T03 | COMPLETE | PASS | D1–D4 全部勾选（D1 10/10，D4 38 产生式 / 90 正例 / 95 负例）；[ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md)（koine#1358）与 kalyx#124 并入 kalyx@b745deed；预算 M，≤2 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-18-f00-t03-close.md) |
-| kalyx/0.3/F00/T04 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-18-f00-t04-start.md)）：冻结 10 项决定点（[f00-t04-decision-points.tsv](../data/kalyx-0.3/f00-t04-decision-points.tsv)），批 1 起草数值与随机 ADR 并发 krepi 会签草案与 kosmo 非判据征询；预算 M，≤3 PR，用 0 |
+| kalyx/0.3/F00/T04 | IN PROGRESS | NOT RUN | 批 1 完成（[批 1 记录](../history/kalyx/2026-12-19-f00-t04-batch1.md)）：[ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md)（koine#1384，accepted，OD-C56–OD-C60），勾选 D1/D2/D4/D5；批 2 待落 D3 级 2 会签补丁；预算 M，≤3 PR，用 1 |
 | kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | COMPLETE | PASS | D1–D4 全部勾选（4 文件 614 行 + `normalize.rs` + 65 测，复认决定 34，4 偏差清 0，X6 契约首版，两目标本机 PT 0 改写可提取）；kalyx#126 并入 kalyx@180668d7；预算 M，≤3 PR，用 1；见 [关闭记录](../history/kalyx/2026-12-18-f01-t01-close.md) |
@@ -107,7 +107,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/F00/T04`（活动，已开工）：批 1，D1、D2、D4、D5；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.3/F00/T04`（活动，已开工）：批 2，D3；剩余预算 M，≤3 PR，用 1。
 2. `kalyx/0.3/V00/T01`（活动，已开工）：批 1，D1、D3；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
 3. `kalyx/0.3/F04/T00`（活动，已开工）：批 1，D1、D2；剩余预算 M，≤2 PR，用 0。
 4. `kalyx/0.3/F00/T05`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
@@ -147,6 +147,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 | OD-C57 | 2026-12-18 | `kalyx/0.3/F00/T04` 批 1 第 2/3 轮决定点（DP05–DP08：`CAS-NUM-001` 四条归属、binary64 公开 API 与夹具归属、LIBM 名字扫描复认、数值 `Evidence` 产生者去向），全部选定推荐项 A：A1（DP05）`CAS-NUM-001` 四条按 `0.3` / `0.5 X3-EVAL` / `0.6 I4` 清晰三分，三框架变异确认移出 `series-summation` 改由 `F01/T04` A1 负例覆盖；A2（DP06）`kalyx::binary64` 公开标量库 API（不增 `OPERATIONS`）与 6 个标量夹具 TSV（1,053 数据行）列格式写入 `docs/components/binary64/contract.md` 并固定，不进 `command/contract.md` 的 krepi 会签清单，衔接 IF-21 第 8 项；A3（DP07）复认 `F01/T03`（`kalyx#125`）落地的 13 处 `enclose_*` 方法改名，保持 `xtask/src/scan.rs` fail-closed 零例外；A4（DP08）0.3 无 `Evidence::NumericEvidence` 公开产生者（近似入口返回 `Guarantee`），首个公开产生者排定为 0.6 `P7` 数值证据源，随 `ADR-0104` 在 `plans/kalyx-target-scope.md` 登记例外（单列于 `F07/T00` D5）并同步改写 `shared-results/contract.md` 两句。回答文件 `artifacts/kalyx/0.3-f00-t04/owner-answers-kalyx-20261218T1653Z.json`（SHA-256 `f4e6a44b51611c33fadad0acfa3275f2094acb6ffa20f9f2e826238c7447866a`） | [ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md#决策) |
 | OD-C58 | 2026-12-18 | `kalyx/0.3/F00/T04` 批 1 第 3/3 轮决定点（DP09–DP10：`mpmath`/DLMF 离线参考文件与许可、M5 随机流生成器/KAT/命令形态）及同轮不登号的第 3 活动位 `kalyx/0.3/V00/T01` 开工授权，全部选定推荐项 A：A1（DP09）钉版 `mpmath==1.3.0`（`mp.dps=80` 离线生成 50 位向外十进制括号 TSV：`mpmath-elementary.tsv` ≥220 行 + `mpmath-registry-random.tsv` ≥110 行，CI 绝不装 Python）加 DLMF 逐行出处 TSV（≥30 行、≥40 位），BSD-3 与 NIST 公共领域（17 U.S.C. § 105）均与公开 MIT 仓库兼容；A2（DP10）crate 内纯 `u32` ARX 自研 ChaCha20（0 依赖、0 `unsafe`、RFC 8439 9 条官方 KAT），公开 `#[non_exhaustive] RandomAlgorithm::ChaCha20`（码 `0x01`）、256 位键 + 64 位计数器 + `Vec<u64>` 分叉路径（`"GEN\0"`/`"FORK"` 域分离）、Lemire 2019 无偏取数 + Fisher–Yates 排列（作用于 `list`）及 4 命令 `rand-stream`/`rand-fork`/`rand-int`/`rand-permute` 复用 `random-stream`/`record`（不改 `ADR-0102` 的 N=53）。回答文件 `artifacts/kalyx/0.3-f00-t04/owner-answers-kalyx-20261218T1920Z.json`（SHA-256 `5be262c4a1f8e8c50766b931b302a954712abac063329837b2644242cae047f3`） | [ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md#决策) |
 | OD-C59 | 2026-12-18 | `kalyx/0.3/F00/T04` D3 Krepi R1 会签须改项 K1/K3/K5(vi) 裁定（A1，选定推荐项 A）与同轮不登号的第 3 活动位 `kalyx/0.3/F04/T00` 开工授权（A2）：A1 细化 `OD-C56` A1，`real-ball` 与 `complex-ball` 恒为 9 栏（含 `ball` 与 `approx`，删去“可选”，`complex-ball` 恒用括号对，不改 `ADR-0102` 的 N=53 与线编码）；`Guarantee`（经 `guarantee_keyword`）与 `method` 回显置入第 6 栏展示后缀，十进制近似保持为第 9 栏；第 9 栏固定舍入规则登为 `public-api.md` 约定 17 例外；随后落实 R2/R3 修订并获 Krepi 0.1 于 `2026-12-18T21:26:05Z` 正式确认会签成立（`<CO-SIGN-DATE> = 2026-12-18`）。回答文件 `artifacts/kalyx/0.3-f00-t04/owner-answers-kalyx-20261218T2028Z.json`（SHA-256 `d617c648b536337cf822ec247e697fe6ad601f9443f614f1be41d11d09f48ead`） | [ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md#d3-专节krepi-01-正式会签结论s6-承诺与非阻塞建议跟踪) |
+| OD-C60 | 2026-12-19 | 批准 `ADR-0104` 与 `kalyx/0.3/F00/T04` 批 1 PR（`koine#1384` 在级 0 R1/R2 独立评审与托管 CI 8/8 通过后的最终批准，A1 选定推荐项）：`ADR-0104` 由 `proposed` 转为 `accepted`、顺修 `kosmo-consultation.md` §一.3 措辞（新 SHA-256 `97e2af8f5980ba97b4293f16bc3c5bec6fc0d89254b1ee7aa4f5b8cb5fd9b109`）后于 `2026-12-19T08:25Z` 由负责人转交 `Kosmo 0.2`（延续 `OD-C53` A2 口径，按 D2 送审不等答复），补记本决定与批 1 记录并重过 CI 后经合并队列合入；同次不登号的运维指示 A2 授权以本账号 Gemini 跑 `F04/T00` 批 1（`kalyx#129`）级 2 第二路跨家族审查，A3 确认 `V00/T01` D6 串行合并结论、提交关闭记录并暂不开工 `V00/T02`。回答文件 `artifacts/kalyx/0.3-f00-t04/owner-answers-kalyx-20261219T0825Z.json`（SHA-256 `c614015ce22b0a9108283145654fa2851693f12caa69669e89b524217f476fbc`） | [ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md#执行与证据) |
 
 ## 发现登记
 
