@@ -8,6 +8,12 @@
 // The cell texts the ledger took from sessions, as the export writes them into that page (koine/0.3/A05/T06 D1 (d), D4;
 // 0.3's DD-407): a pipe escaped, so the row is as wide as its header; an `origin` that links a record not merged yet is
 // refused by the writing tool's preview (here the local one), so no such link reaches the page (join-dangling-ref).
+//
+// The milestone and task tables of that page once the project is switched (koine/0.3/A05/T06 D1 (e), D3; 0.3's DD-408):
+// derived from the T56 the export writes beside it and from the claims and the events, the head saying so; the extractor
+// judges the milestone rows of a page with that mark against that T56 (errors), of one without it only with info, and
+// says once that a page with the mark and no T56 beside it is not judged. And the sample export of D1 (d) and (e) that
+// D6 reads (design row 25).
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +29,9 @@ import { withTableSpec } from '../../extractor/lib/spec.ts';
 import { gitReplayIO } from '../../extractor/timeline.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { ReadRepo, TS } from './fixture-read.ts';
+import { exportRenderer } from '../../ledger/import/render.ts';
+import { spec } from './agent-fixture.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, planView, planWithG00T05, ReadRepo, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
 
@@ -161,3 +169,150 @@ async function localPreview(r: ReadRepo, rev: string, events: LedgerEvent[], dra
   const pages = await new KoineMain(r.work).read(rev);
   return localAgent({ pages, events }, '/w', () => '2026-12-09T10:00:00Z').handle({ op: 'preview', actor: { session: 'project', label: 'calculator-1' }, events: [draft] }, '/w/koine/0.3-a05-t06');
 }
+
+/** The rows of G00 on a page: its milestone row, then its task rows. */
+const g00 = (text: string) => text.split('\n').filter(l => /^\| koine\/0\.3\/G00(\/T\d{2})? \|/.test(l));
+const RENDERED = 'snapshot/koine-0.3/status.md';
+/** What the extractor says of the milestone rows of koine's rendered page: level, code and message without its place. */
+const milestoneSaid = (c: Core) => c.diagnostics.filter(d => d.code.startsWith('stage-milestone-') && d.src?.path === RENDERED).map(d => [d.level, d.code, d.message.replace(/^\S+:\d+: /, '')]);
+/** The bullets of a page's head that say its milestone and task tables are the ledger's (the mark; koine/0.3/A05/T06 D3). */
+const marks = (text: string) => text.split('\n').filter(l => l.startsWith('- 里程碑与任务由台账推出：'));
+/** The rows of a T56 (tasks.tsv) by task: column → field. */
+function t56(text: string): Map<string, Record<string, string>> {
+  const [head, ...rows] = text.trimEnd().split('\n').map(l => l.split('\t'));
+  return new Map(rows.map(r => [r[0], Object.fromEntries(head.map((h, i) => [h, r[i]]))]));
+}
+/** A list of criterion keys as the note writes them: runs of three or more as Da–Db. */
+function keysText(keys: readonly string[]): string {
+  const ns = keys.map(k => Number(k.slice(1))).sort((x, y) => x - y);
+  const runs: number[][] = [];
+  for (const n of ns) (runs.at(-1)?.at(-1) === n - 1 ? runs.at(-1)!.push(n) : runs.push([n]));
+  return runs.flatMap(r => (r.length >= 3 ? [`D${r[0]}–D${r.at(-1)}`] : r.map(n => `D${n}`))).join('、');
+}
+
+describe('the milestone and task tables the export writes into the rendered page (DD-408; koine/0.3/A05/T06 D1 (e), D3)', () => {
+  const repos: ReadRepo[] = [];
+  afterAll(() => repos.forEach(x => x.remove()));
+  const repo = () => {
+    const x = new ReadRepo();
+    repos.push(x);
+    return x;
+  };
+
+  it('after a close record merges and a plan change adds a task to its milestone: the milestone row from the T56 beside it, a row for each task of that T56, its note the criteria checked, the batch and the last merged record (design rows 9, 15, 16)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    // G00/T04's close record merges and the reconciler confirms it; then a plan change adds G00/T05
+    const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
+    const m2 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: await planView(x.work, m2) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    const tasks = t56(x.git('show', 'ledger:snapshot/koine-0.3/tasks.tsv'));
+    expect.soft([...tasks.keys()].filter(t => t.startsWith('koine/0.3/G00/'))).toEqual(['koine/0.3/G00/T03', 'koine/0.3/G00/T04', 'koine/0.3/G00/T05']);
+    expect.soft(g00(page)).toEqual([
+      '| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策；3 个任务；T03、T04 COMPLETE |',
+      '| koine/0.3/G00/T03 | COMPLETE | PASS | D1、D2 勾选；[2026-12-05-g00-t03-close](../../progress/history/koine/2026-12-05-g00-t03-close.md) |',
+      '| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；[2026-12-08-g00-t04-close](../../progress/history/koine/2026-12-08-g00-t04-close.md) |',
+      '| koine/0.3/G00/T05 | PLANNED | NOT RUN | 未开工 |',
+    ]);
+    // each task of the T56 has one row, its work state and result T56's, its note opening with T56's checks and batch
+    const rows = page.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => l.slice(2, -2).split(' | '));
+    expect.soft(rows.map(r => r[0]).sort()).toEqual([...tasks.keys()]);
+    for (const [id, work, result, note] of rows) {
+      const t = tasks.get(id)!;
+      const checked = t.criteria_checked === '-' ? [] : t.criteria_checked.split(';');
+      const opening = [...(checked.length ? [`${keysText(checked)} 勾选`] : []), ...(t.batch === '-' ? [] : [`批 ${t.batch}${t.phase === '-' ? '' : `（${t.phase}）`}`])].join('；');
+      expect.soft([id, work, result, note.startsWith(opening)], note).toEqual([id, t.work_state, t.verdict, true]);
+    }
+    // the head says how the two tables were made, and the extractor judges the milestone rows against that T56: nothing to say
+    expect.soft(marks(page)).toHaveLength(1);
+    expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
+  });
+
+  it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
+    // an agent before koine/0.3/A05/T06: the renderer reads no T56 (the imported rows, no mark), the T56 is written
+    const old = exportRenderer(() => ({ spec, names: t => TS.names(t) }));
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: { ...(await planView(x.work, m1)), render: (p, s, _t, i) => old(p, s, new Map(), i) } });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft(marks(page)).toEqual([]);
+    expect.soft(g00(page)[0]).toBe('| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策；2 个任务；T03 COMPLETE；T04 IN PROGRESS |');
+    expect(milestoneSaid(await bundle(x, m1)).map(([level, code, message]) => [level, code, message.slice(0, 40)])).toEqual([
+      ['info', 'stage-milestone-state', 'koine/0.3/G00 is IN PROGRESS NOT RUN, bu'],
+      ['info', 'stage-milestone-note', 'the note of koine/0.3/G00 is \'决策；2 个任务；T'],
+    ]);
+  });
+
+  it('with the mark, the plan of the commit read with one task more than the export\'s is no error: the milestone rows are judged against the T56 beside them (design row 18)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: await planView(x.work, m1) });
+    // the plan change merges; the export has not written again
+    const m2 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft(marks(page)).toHaveLength(1);
+    expect.soft(g00(page)[0]).toBe('| koine/0.3/G00 | COMPLETE | PASS | 决策；2 个任务；T03、T04 COMPLETE |');
+    expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
+  });
+
+  it('no T56 beside the page (the plan view unwired, exportAt\'s default view): the imported rows, no mark, nothing said; a page with the mark and no T56 beside it is one info (design row 18)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)));
+    expect.soft(x.git('ls-tree', '--name-only', 'ledger', 'snapshot/koine-0.3/').split('\n')).not.toContain('snapshot/koine-0.3/tasks.tsv');
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft(marks(page)).toEqual([]);
+    expect.soft(g00(page)[0]).toBe('| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策；2 个任务；T03 COMPLETE；T04 IN PROGRESS |');
+    expect.soft(milestoneSaid(await bundle(x, m1))).toEqual([]);
+    // a page that says the mark, made from a T56 the branch does not hold (no export writes it so)
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: await planView(x.work, m1) });
+    const written = new Map([['tasks.tsv', x.git('show', 'ledger:snapshot/koine-0.3/tasks.tsv')]]);
+    const renderer = exportRenderer(() => ({ spec, names: t => TS.names(t) }));
+    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: { render: (p, s, _t, i) => renderer(p, s, written, i) } });
+    expect.soft(marks(x.git('show', `ledger:${RENDERED}`))).toHaveLength(1);
+    expect(milestoneSaid(await bundle(x, m1)).map(([level, code]) => [level, code])).toEqual([['info', 'stage-milestone-unchecked']]);
+  });
+
+  it('the sample export of D1 (d) and (e) after the cutover, read by the extractor: on the rendered page no error or warning of table-row-width, citation-unpinned, join-dangling-ref, stage-milestone-state or stage-milestone-note (koine/0.3/A05/T06 D6, design row 25)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
+    const m2 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    const view = await planView(x.work, m2);
+    const { events } = await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view });
+    // (d): the pipe as the event made here (not previewed, design row 6); the citation and the origin as the local
+    // preview at the commit read lets them through (design rows 7, 8): it refuses both as first written, so those are not
+    // exported; their rewritten forms are
+    const pipe = finding('DD-290', { text: '`overviewRow` 只认迁移之前的变体（`| casξ · <项目> | 见台账 |`）' });
+    const drafts = [
+      finding('DD-291', { text: '回退渲染的“已决定”中“记入”写“—”（`progress/projects/koine-0.3.md:17`）' }),
+      finding('DD-292', { origin: '`koine/0.3/A05/T01` [批 2](/progress/history/koine/2026-12-08-a05-t01-batch2.md#发现)（批 2 写作者）' }),
+    ];
+    const answers = await Promise.all(drafts.map(d => localPreview(x, m2, events, { type: d.type, subject: d.subject, payload: d.payload })));
+    expect.soft(answers.map(r => r.outcomes?.[0]?.code)).toEqual(['cell-citation', 'cell-origin']);
+    // the same two rewritten as the refusals say (the citation pinned, the record cited by its pull request): let through
+    const rewritten = [
+      finding('DD-291', { text: `回退渲染的“已决定”中“记入”写“—”（\`koine@${m2.slice(0, 8)}:progress/projects/koine-0.3.md:17\`）` }),
+      finding('DD-292', { origin: '`koine/0.3/A05/T01` 批 2 批次记录（koine#2，合并前登记；记录合并后由其 `findings` 记入）' }),
+    ];
+    const again = await Promise.all(rewritten.map(d => localPreview(x, m2, events, { type: d.type, subject: d.subject, payload: d.payload })));
+    expect.soft(again.map(r => r.ok)).toEqual([true, true]);
+    const passed = [...drafts, ...rewritten].filter((_, i) => [...answers, ...again][i].ok);
+    await x.exportAt(a, afterCutover(c, [...closeEvents(m1), pipe, ...passed]), { view });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft(page.split('\n').filter(l => /^\| DD-29\d \|/.test(l)).map(l => l.slice(0, 9))).toEqual(['| DD-290 ', '| DD-291 ', '| DD-292 ']);
+    expect.soft(marks(page)).toHaveLength(1);
+    const five = ['table-row-width', 'citation-unpinned', 'join-dangling-ref', 'stage-milestone-state', 'stage-milestone-note'];
+    const said = (await bundle(x, m2)).diagnostics.filter(d => d.src?.path === RENDERED && five.includes(d.code));
+    expect(said.filter(d => d.level !== 'info').map(d => [d.level, d.code, d.message])).toEqual([]);
+  });
+});

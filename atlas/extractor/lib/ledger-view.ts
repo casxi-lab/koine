@@ -41,6 +41,7 @@ export { seqLine } from '../../shared/ledger-refs.ts';
 import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
+import { derivedPage } from '../../ledger/export/snapshot.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { effectivityRowsWith } from '../../ledger/agent/effectivity.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
@@ -103,6 +104,11 @@ export interface LedgerStage {
    * stay at renderedPage on the branch); undefined when the export has not written the stage yet.
    */
   page?: string;
+  /**
+   * The page's head carries the mark of derived milestone rows (ledger/export/snapshot.ts DERIVED_MARK; koine/0.3/A05/T06
+   * D3): its milestone rows are judged against `tasks` (sources/stage-pages.ts), errors with the mark, info without.
+   */
+  derived?: boolean;
   tasks?: Map<string, TaskRow>;
   findings?: Map<string, FindingRow>;
   /** T57: decision → seq. */
@@ -369,6 +375,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     const since = cut?.state === 'cutover' && STAGE.test(cut.stage) && compareStages(cut.stage, at) <= 0 ? cut.stage : at;
     const stage: LedgerStage = { project: project as ProjectId, stage: at, since, dir };
     if (page !== undefined) stage.page = pageForm(page, project, at);
+    if (page !== undefined && derivedPage(page)) stage.derived = true;
     const t = taskRows(tasks), f = findingRows(findings), d = decisionRows(decisions);
     if (t) stage.tasks = t;
     if (f) stage.findings = f;

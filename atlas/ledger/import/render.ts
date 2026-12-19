@@ -12,7 +12,8 @@
 //   as the extractor derives them on a page (extractor/sources/stage-pages.ts derivedMilestone, milestoneCounts), the name
 //   the imported row's note gives carried over as written; and the task table listing them (T09, from the claims and the
 //   events): each task's work state and result as given, its note the criteria checked, the batch and its phase, and a
-//   link to the last merged record a claim of the task names (`record.merged`; TS-19: checks, batches and links). The export gives the T56 it wrote beside the page
+//   link to the last merged record a claim of the task names (`record.merged`; TS-19: checks, batches and links); the
+//   head then carries DERIVED_MARK (ledger/export/snapshot.ts). The export gives the T56 it wrote beside the page
 //   (`tasks.tsv`; t56Lines), cancelled tasks with events among them; the rollback the plan at --rev (ledger/rollback/);
 //   without them, or before the cutover, the imported rows below;
 // - a task's work state as the active-slot function gives it where the caller gives that (`work`; the
@@ -55,7 +56,7 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
 import { derivedMilestone, milestoneCounts, milestoneName } from '../../extractor/sources/stage-pages.ts';
 import { escapeCell } from '../cells.ts';
-import { RENDER_MARK } from '../export/snapshot.ts';
+import { DERIVED_MARK, RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
 import { TABLE_HEADING, TABLE_TYPE, type TableKind } from './read.ts';
 
@@ -72,7 +73,7 @@ export interface RenderOptions {
   work?(task: string): string | undefined;
   /**
    * The stage's tasks (koine/0.3/A05/T06 D3): once the project is switched, the milestone table is derived from them and
-   * the task table lists them; undefined: the imported rows.
+   * the task table lists them, the head carrying DERIVED_MARK; undefined: the imported rows.
    */
   tasks?: readonly TaskLine[];
 }
@@ -314,6 +315,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     `# ${project} ${stage} 阶段：当前状态（${RENDER_MARK}）`,
     '',
     `- ${RENDER_MARK}：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。`,
+    ...(stageTasks ? [`- ${DERIVED_MARK}：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。`] : []),
     '',
   ];
   // a section's intro as imported, its links relative to this page, and a blank line; nothing when it has none
@@ -401,7 +403,7 @@ export function t56Lines(tables: ReadonlyMap<string, string>): TaskLine[] | unde
  * The export's `render` (ExportView.render): the rendered page, from the exported events and their main group, a
  * task's work state from T56 the export wrote beside it (`tables`; t56Work), so that the page and T56 agree (DD-352);
  * once the project is switched, its milestone and task tables derived from that T56 (t56Lines; koine/0.3/A05/T06 D3).
- * Without a T56 beside it (the plan view unwired) the page is the imported rows'.
+ * Without a T56 beside it (the plan view unwired) the page is the imported rows' and carries no DERIVED_MARK.
  */
 export function exportRenderer(o: () => RenderOptions): (project: string, stage: string, tables: ReadonlyMap<string, string>, input?: { group: Group; events: readonly LedgerEvent[] }) => string | undefined {
   return (project, stage, tables, input) => {
