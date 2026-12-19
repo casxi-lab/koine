@@ -25,6 +25,8 @@
 //   <commit>` completes it after the section was compared, byte for byte, with the one at `frozen`. `start` (and
 //   `submit`) refuse a start claim on a path ending `-single.md` the same way (`singleStartRefusal`, koine#1394 review 1
 //   R1-1).
+// - Size (0.2's DD-162): a batch or close record of a project in SIZE_READINGS, and a single record's second section, get
+//   the line of the two readings of size in their skeleton (`withSizeLine`).
 // - Numbers (no 13, 24, 25): a new number is a placeholder `{{<prefix>:<label>}}`, filled by the project session with
 //   `fill`, or given as taken. For a project in 台账 each number of the record is judged as CI's step 台账引用 judges it
 //   (ci/ledger-refs.ts numberProblem): a new one outside the project's lease, a reference neither in the ledger nor at
@@ -380,6 +382,27 @@ export function skeleton(template: string, part: { from?: string; to?: string } 
   return out.join('\n');
 }
 
+/**
+ * The projects whose batch and close records report two readings of size, net (insertions less deletions) and inserted
+ * lines, by the rows of the line caps table of the task's start record, and where that rule is (0.2's DD-162; krepi:
+ * plans/krepi.md 任务行与执行, 规模上限的读法, KD-250). Settled by koine/0.3/A03/T00 batch 3 (设计定): the command gives the
+ * line in the skeleton of a batch, a close and a single record's second section, the readings being the record's text
+ * (one per row of that table), not a key of the key tables; a `--body` gets the rule said instead (`finish`).
+ */
+export const SIZE_READINGS: ReadonlyMap<string, string> = new Map([['krepi', 'plans/krepi.md#任务行与执行, 规模上限的读法']]);
+
+/** The line of the two readings (DD-162), a label of the skeleton's form (`- <label>：待填写`). */
+export const SIZE_LINE = '- 规模的两种读数（净增与插入行，按开工记录行数上限表的各行；plans/krepi.md“规模上限的读法”）：待填写';
+
+/** `skel` with SIZE_LINE after its `- 判据：待填写` line (at its head when it has none), for a project of SIZE_READINGS (`rule`). */
+export function withSizeLine(skel: string, rule: string | undefined): string {
+  if (rule === undefined) return skel;
+  const lines = skel.split('\n');
+  const at = lines.indexOf('- 判据：待填写');
+  lines.splice(at === -1 ? 0 : at + 1, 0, SIZE_LINE);
+  return lines.join('\n');
+}
+
 // --- the command -----------------------------------------------------------------------------
 
 /** What `record new` needs from the tool (main.ts). */
@@ -548,14 +571,16 @@ async function run(r: RecordRun): Promise<number> {
 
     const line = batchKinds.has(kind) && !(kind === 'single' && freeze) ? criteriaLine(head.get('criteria_checked') as string[] | undefined, head.get('criteria_unchecked') as number | undefined) : undefined;
     const titled = `# ${RECORD_KINDS[kind].title(task ?? '', batch, title)}\n\n`;
+    // DD-162: the two readings of size of a batch, a close and a single record's second section, for the projects that report them.
+    const sizes = (kind === 'batch' || kind === 'close' || (kind === 'single' && complete)) ? SIZE_READINGS.get(r.project) : undefined;
     let body: string;
     if (kind === 'single' && freeze) body = given ?? skeleton(template, { from: FREEZE_HEADING, to: SECOND_HEADING });
     // At --complete: after 冻结, the text of --body, or the second section a first --complete wrote (from its heading on), or the skeleton.
-    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? skeleton(template, { from: SECOND_HEADING })}`;
-    else body = given ?? skeleton(template);
+    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? withSizeLine(skeleton(template, { from: SECOND_HEADING }), sizes)}`;
+    else body = given ?? withSizeLine(skeleton(template), sizes);
     const text = `${headText(head, headOrder(order))}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
 
-    return await finish(r, { kind, file, full, text, git, existing, freeze });
+    return await finish(r, { kind, file, full, text, git, existing, freeze, ...(sizes && given !== undefined ? { sizes } : {}) });
   } finally {
     git.close();
   }
@@ -614,7 +639,11 @@ async function frozenCheck(git: GitRepo, file: string, existing: string, frozen:
   return { section: now, head: readHead(then) ?? {} };
 }
 
-interface Built { kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean }
+interface Built {
+  kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean;
+  /** The rule of the two readings of size (SIZE_READINGS) when --body gave the text: said, not written (DD-162). */
+  sizes?: string;
+}
 
 async function finish(r: RecordRun, b: Built): Promise<number> {
   const { args, local } = r;
@@ -634,6 +663,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   say(`record new ${b.kind}: ${b.file}${write ? '' : ' (preview)'}`);
   if (!json) r.out(b.text.replace(/\n$/, ''));
   if (b.kind === 'start' || (b.kind === 'single' && b.freeze)) say(`the start's claim is not this command's: \`start ${String(head.task)} --record ${b.file}\` proposes it when the pull request opens (inventory no 14)`);
+  if (b.sizes) say(`size: the record reports the two readings of size, net and inserted lines, by the rows of the start record's table of line caps (${b.sizes}; 0.2's DD-162): --body gave the text, the line \`${SIZE_LINE.slice(2, SIZE_LINE.indexOf('：'))}\` is not added`);
 
   // Numbers (no 13, 24, 25).
   const texts = new Map([[b.full, b.text]]);

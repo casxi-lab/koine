@@ -15,7 +15,7 @@ import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
-import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, startDay, type Kind } from '../../ledger/write/record.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, SIZE_LINE, startDay, withSizeLine, type Kind } from '../../ledger/write/record.ts';
 import { sectionOf, SINGLE_FROM } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
@@ -619,5 +619,30 @@ describe('the single record (inventory no 12, 32)', () => {
     const r = await tool(s, [...complete.slice(0, 5), '--frozen', none, ...complete.slice(7), ...tail], { singleFrom: DAY });
     expect(r.code, r.text).toBe(1);
     expect(r.text).toContain(`${rec} at ${none} has no section 冻结`);
+  });
+});
+
+describe('the two readings of size of a krepi batch and close record (0.2\'s DD-162)', () => {
+  const K = 'krepi/0.1/F04/T08';
+  const batch = ['record', 'new', 'batch', K, '--batch', '2', '--criteria-checked', 'D1', '--budget-used', '2', '--reviews', REVIEW];
+
+  it('the command gives the line in the skeleton after 判据; a koine record has none; --body has the rule said', async () => {
+    expect(withSizeLine('- 判据：待填写\n- 检查：待填写', 'r')).toBe(`- 判据：待填写\n${SIZE_LINE}\n- 检查：待填写`);
+    expect(withSizeLine('## 甲', undefined)).toBe('## 甲');
+    const s = setup({ dir: 'koine/krepi-f04-t08' });
+    const b = await tool(s, batch);
+    expect(b.code, b.text).toBe(0);
+    expect(b.text).toContain(`- 判据：待填写\n${SIZE_LINE}\n- 检查：待填写`);
+    const c = await tool(s, ['record', 'new', 'close', K, '--batch', '3', '--criteria-checked', 'D2', '--result', 'PASS', '--budget-used', '3', '--reviews', REVIEW]);
+    expect(c.code, c.text).toBe(0);
+    expect(c.text).toContain(SIZE_LINE);
+    // A stop or decision record of krepi, and koine's batch, get no line.
+    expect((await tool(s, ['record', 'new', 'stop', K, '--batch', '3', '--criteria-unchecked', '1'])).text).not.toContain(SIZE_LINE);
+    expect((await tool(setup(), ['record', 'new', 'batch', ...SAMPLES.batch.argv])).text).not.toContain(SIZE_LINE);
+    writeFileSync(path.join(s.koine, 'body.md'), '- 日期：2026-12-07\n');
+    const given = await tool(s, [...batch, '--body', 'body.md']);
+    expect(given.code, given.text).toBe(0);
+    expect(given.text).not.toContain(SIZE_LINE);
+    expect(given.text).toContain('size: the record reports the two readings of size, net and inserted lines, by the rows of the start record\'s table of line caps (plans/krepi.md#任务行与执行, 规模上限的读法; 0.2\'s DD-162): --body gave the text');
   });
 });

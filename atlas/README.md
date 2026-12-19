@@ -2357,7 +2357,11 @@ and every answer says what waits and what was refused when posted later.
   from an effective day on (`budget_used`, `result`, `reviews`) the readback judges. Then the criteria
   line of the batch kinds (TS-09; a run of three or more as `D4–D6`), the title, and the template's
   sections as a skeleton (its headings, the labels of its plain list items and its tables' headers, each
-  `待填写`) or the text of `--body`. Without `--write` the record is printed and nothing written; with
+  `待填写`) or the text of `--body`. A batch or close record of a project in `SIZE_READINGS` (krepi), and
+  a single record's second section, get one more label after `判据`, the two readings of size, net and
+  inserted lines, by the rows of the start record's table of line caps (`SIZE_LINE`; `plans/krepi.md`,
+  规模上限的读法; 0.2's DD-162, settled by koine/0.3/A03/T00 batch 3: the command gives it, no key of the
+  key tables does); with `--body` the output says so instead. Without `--write` the record is printed and nothing written; with
   it the file is written, not committed. A record merged into `origin/main` is refused (a section
   appended to it is written by hand, metadata.md 追加的一节), and a file the worktree holds unless
   `--replace`. With `--json` the standard output is the agent's answer with `record` (path, text,
