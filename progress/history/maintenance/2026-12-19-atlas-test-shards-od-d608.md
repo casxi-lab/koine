@@ -2,10 +2,10 @@
 kind: maintenance
 date: 2026-12-19
 findings: [DD-422, DD-423]
-resolves: [DD-419, DD-420, OD-D608, OD-D609]
+resolves: [DD-419, DD-420, OD-D608, OD-D609, DD-422, DD-423, OD-D612, OD-D613]
 ---
 
-# 2026-12-19：单元测试分片的用时表整表刷新并写定刷新的时机与归属，`atlas/` 的目录规则改为任务编号可作出处（OD-D608、OD-D609，DD-419、DD-420）
+# 2026-12-19：单元测试分片的用时表整表刷新并写定刷新与改时限的时机与归属，`atlas/` 的目录规则改为编号可作出处（OD-D608、OD-D609、OD-D612、OD-D613，DD-419、DD-420、DD-422、DD-423）
 
 - 日期/时区：2026-12-19（America/Los_Angeles；读数写 UTC）。
 - 执行：写作者代理 1 名，分支 `koine/maint-test-shards-od-d608`，基点 koine@`7fed0431`，先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-test-shards-od-d608/`（不入库，下称工件目录）。
@@ -14,7 +14,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 - 负责人 OD-D608、OD-D609（见[负责人的决定](#负责人的决定)）：DD-419 由一个 `atlas/` 维护 PR 承接，`koine/0.3/A03/T00` 批 3 之前做；DD-420 改约定，并入同一 PR。
 - 不对应任务行、不占活动位、不计预算，同 [OD-D580 的维护记录](2026-12-16-atlas-backlog-od-d580.md)（koine#1330）；不写 ADR：规则页不改，改的是 `atlas/README.md` 两处与用时表。`reviews` 不写（[历史记录](../../../docs/governance/metadata.md#历史记录)的种类表中 `maintenance` 另可用的键为“—”，同先例）。
-- koine 0.3 为“台账”：决定不登页，记入处由本记录的 `resolves` 推出（[T57](../../../docs/governance/metadata.md#t57-台账快照决定) 的 `recorded_in`；第一份列它的记录，`atlas/README.md` 的 Reconciler 一节），切换之后的先例为 koine#1392 的 OD-D604、OD-D607；两题都由本 PR 落实，故列入。DD-419、DD-420 在 ledger@`03800241`（导出至 seq 6961）的 `findings.tsv` 中 OPEN、承接为空，维护记录可以处置（[发现](../../../docs/governance/metadata.md#发现)的“处置”一条），现象、证据与建议在台账，不复述。
+- koine 0.3 为“台账”：决定不登页，记入处由本记录的 `resolves` 推出（[T57](../../../docs/governance/metadata.md#t57-台账快照决定) 的 `recorded_in`；第一份列它的记录，`atlas/README.md` 的 Reconciler 一节），切换之后的先例为 koine#1392 的 OD-D604、OD-D607；OD-D608、OD-D609、OD-D612、OD-D613 都由本 PR 落实，故列入。DD-419、DD-420 在 ledger@`03800241`（导出至 seq 6961）、DD-422、DD-423 在其后的导出（seq 6963、6964 起）的 `findings.tsv` 中 OPEN、承接为空，维护记录可以处置；本记录登记的 DD-422、DD-423 同时列入 `resolves`，同“同一份记录登记并处置”的写法（[发现](../../../docs/governance/metadata.md#发现)的“低级发现”一条）（[发现](../../../docs/governance/metadata.md#发现)的“处置”一条），现象、证据与建议在台账，不复述。
 
 ## 负责人的决定
 
@@ -22,6 +22,12 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 - **OD-D608**（第 1 题）：项目会话在 A03/T00 批 2 合并之后以问题工具问 DD-419 交给谁，负责人选推荐项“维护 PR”：以 main 上最近一次全过的完整 `check` 整表替换、量两次，并在 README“Unit test shards”写定刷新的时机与归属（另两项为“并入 A05/T07”“承接‘—’，再超时再修”）。
 - **OD-D609**（第 2 题）：负责人选推荐项“改约定，并入维护 PR”：任务编号可作出处写在注释与 README 中（只作出处，不写经过），只改一句（另两项为“照约定删去编号”“留到 0.4”）。
+
+第二份回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261219T2135Z.json`（SHA-256 `2160425312b3572a2cd8c469d42a2f911f4b856d40ea4ef01ff356d6c7f24887`；问于 2026-12-19T15:52:52Z，回答在 21:35:32Z 之前读到）；台账 `decision.open` seq 6966、6967，`decision.answer` seq 7012、7013，补记 `finding.note` DD-422 seq 7014、DD-423 seq 7015。两题问的是本 PR 写作与复核 1 中登记的两条发现：
+
+- **OD-D612**（第 1 题，DD-422）：负责人选推荐项“预先授权，触发时维护 PR”：四分之一总和超过 400 s，或刷新之后两次运行仍有一片超过 400 s，由项目会话照 ADR-0101 决策 6 的算法改 vitest 的时限（不超过 20 分钟），以维护 PR 办、不另问，到 20 分钟仍不够再问片数；这一句在本 PR 合并之前并入（另两项为“现在就改为 5 片”“承接‘—’，触发时再问”）。
+- **OD-D613**（第 2 题，DD-423）：负责人选推荐项“放宽，并入 koine#1397”：任务、发现、决定与 ADR 的编号可作出处写在 `atlas/` 的注释、README、设计文档、测试名与报错文字中（只作出处，不写经过）（另两项为“只放宽编号，删去其余”“留到 0.4”）。
+- 同一文件第 3 题（下一次重装的时机，不登号）与本 PR 无关。
 - 同一文件的第 3、4 题（OD-D610、OD-D611）与本 PR 无关，不列。
 
 ## 用时表（DD-419）
@@ -44,7 +50,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 ## 刷新的时机与归属（DD-419）
 
-写进“Unit test shards”两条（koine@527e4668:atlas/README.md:1890–1912）：项目会话读 main 的 push 运行；(a) 某片 vitest 在同一组文件的两次完整运行（main 上相邻两次 push 运行，或一次运行与它的重跑）上都超过 400 s，或 (b) 一次运行中表外文件在一片中合计超过 40 s，由项目会话以只做这件事的 PR 刷新，作为它下一个进队的 PR，照定下这条的负责人决定办、不另问，写维护记录，写明取数的运行与其后两次运行；刚刷新的表在其后两次运行中已有一片超过 400 s 的，不只为 (a) 再刷新（刷新解决不了，转为片数或时限的问题）；加测试文件的 PR 的作者在 PR 正文写明本 PR 新加、在它进队前最后一次运行上超过 30 s 的文件（vitest 该文件的结果行）、落在哪一片与该片的秒数。(a) 要两次、(b) 只由项目会话读、刷新 PR 的记录与不另问，是复核 1 之后改的（见“审查”）。依据（工件目录 `raw/prep.txt`、`estimate.txt`）：
+写进“Unit test shards”三条（koine@f462abda:atlas/README.md:1890–1918）：项目会话读 main 的 push 运行；(a) 某片 vitest 在同一组文件的两次完整运行（main 上相邻、其间没有改测试文件的两次 push 运行，或一次运行与它的重跑）上都超过 400 s，或 (b) 一次运行中表外文件在一片中合计超过 40 s，由项目会话以只做这件事的 PR 刷新，作为它下一个进队的 PR，照定下这条的负责人决定办、不另问，写维护记录，写明取数的运行与其后两次运行；刷新之后两次运行都有一片超过 400 s 的表，不只为 (a) 再刷新，改时限；加测试文件的 PR 的作者在 PR 正文写明本 PR 新加、在它进队前最后一次运行上 span 超过 30 s 的文件、落在哪一片与该片的秒数。第三条（OD-D612，DD-422）：四分之一总和超过 400 s，或刷新之后两次运行都有一片超过 400 s，项目会话照 ADR-0101 决策 6 的算法（vitest 作业两次运行中较长的秒数 × 1.5，向上取整到分钟，不超过 20）以维护 PR 改 vitest 的 `timeout-minutes`、不另问，20 分钟不够时片数交负责人。(a) 要两次、(b) 只由项目会话读、刷新 PR 的记录与不另问是复核 1 之后改的，“同一组文件”与 PR 作者读 span 是核对 1 之后改的（见“审查”）。依据（工件目录 `raw/prep.txt`、`estimate.txt`）：
 
 - 作业时限 9 分钟（koine@7fed0431:.github/workflows/check.yml:218），上述三次运行 12 个 vitest 作业的作业秒数减 vitest 一步为 34–44 s，取 45 s，vitest 可用约 495 s；(a) 留约五分之一给逐次运行之差（同一树三次总和差约五分之一）与刷新合并之前新加的测试。
 - (b)：一次运行取的表放到另一次运行上，最慢一片比四分之一总和多 27.8 s、42.3 s；四分之一总和加上这个差、再加 (b)，仍在 495 s 之下（取表那次 356 + 42 + 40 = 438 s）。30 s 为 (b) 的四分之三。
@@ -53,9 +59,9 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 ## 目录规则（DD-420）
 
-koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project tracking, task IDs and work narratives out of these files (they belong in the coordination documents outside `atlas/`)”，改为（koine@527e4668:atlas/README.md:26–29）“keep project tracking and work narratives out of these files (they belong in the coordination documents outside `atlas/`); a task ID may stand in comments and in this directory's READMEs as the source of a rule or a choice, without the story of the work”（“this directory's READMEs”含 `atlas/deploy/README.md`，复核 1 之后由“this README”改）。不删任何现有的编号。
+koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project tracking, task IDs and work narratives out of these files (they belong in the coordination documents outside `atlas/`)”，改为（koine@f462abda:atlas/README.md:26–29）“keep project tracking and work narratives out of these files (they belong in the coordination documents outside `atlas/`); task, finding, decision and ADR IDs may stand in this directory's comments, READMEs, design notes, test names and error texts as the source of a rule or a choice, without the story of the work”。先照 OD-D609 只放开任务编号在注释与 README 中（koine@`b01f5cba`、koine@`527e4668`），复核 1 指出其余几处之后登为 DD-423，负责人定 OD-D613 放宽到上面的写法。不删任何现有的编号。
 
-范围：OD-D609 说的是注释与 README。DD-420 所说的现状还有几处在这句之外，本 PR 不改，登为 DD-423（见“发现”）：报错与提示文字（如 koine@527e4668:atlas/ledger/write/record.ts:175）、测试名（76 行，如 koine@527e4668:atlas/tests/ci/changes.test.ts:112）、`atlas/docs/design.md` 中 3 行，以及发现、决定与 ADR 的编号算不算 project tracking。DD-420 照 OD-D609 的范围了结。
+范围：DD-420 所说的现状与 DD-423 所列的几处，即报错与提示文字（如 koine@527e4668:atlas/ledger/write/record.ts:175）、测试名（约 80 行，按 `describe(`、`it(` 开头且含任务编号的行数，如 koine@527e4668:atlas/tests/ci/changes.test.ts:112）、`atlas/docs/design.md` 中 3 行，以及 README 中的发现、决定与 ADR 编号，都在新句之内。DD-420、DD-423 都由本记录了结。
 
 ## 检查
 
@@ -67,6 +73,7 @@ koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project trackin
 | `npx vitest run tests/ci/shards.test.ts`（读入库的表，`--short`） | 14 例全过 |
 | `--worktree` 数据包与差异清单（koine@`c0176d9c`） | 退出 0；error、warning 0；本记录没有诊断；差异清单 (a) 类 4 行，没有本记录的行 |
 | `ci-extract --rev HEAD`（koine@`c0176d9c`） | 退出 0；warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合；台账引用 0 问题（origin/ledger `03800241`，seq 6961） |
+| `ci-extract --rev HEAD`（koine@`abf72436`，复核 1 之后） | 退出 0；warning 5/5 相合；台账引用 0 问题（origin/ledger `473c98f6`，seq 6963）；本记录 12,016 字节，只有 info 级 `record-size`（过 8 KiB、不过 16,384） |
 | 完整四片 | 由 CI 跑，见“量两次” |
 
 ## 审查
@@ -76,13 +83,15 @@ koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project trackin
   - 中 2：DD-420 的新句只放开“注释与本 README”。照改为本目录的 README；其余几处超出 OD-D609，登为 DD-423。
   - 低 1（阈值依据的“两项”说不清）、低 2（(b) 要 PR 作者逐文件算 span）、低 3（刷新 PR 的记录与是否另问）：照改；低 4（DD-422 的增长读法）：补记 finding.note。
   - nit 1（PR 正文的记录字节数与诊断）改正文；nit 2（测试注释写的是刷新前的状态，条件句仍成立）、nit 3（舍入）不改。
+- 核对 1（对 koine@`abf72436`，核对者 1 名；报告为工件目录 `v1/report.md`）：pass，低 1、nit 4。低 1：PR 作者要读“vitest 该文件的结果行”，CI 的 verbose 日志中没有按文件的一行，照改为该文件的 span。nit：PR 正文的记录字节数（11,925 应为 12,016）改正文；测试名的计数写明方法、改为约 80 行；“main 上相邻两次运行”加“其间没有改测试文件”；检查表补 head 一行。
+- 其后并入 OD-D612、OD-D613（见上），由核对 2 核对。
 
 ## 发现
 
-- （中）DD-422（写作者报告第 11 节）：四片 vitest 的总和在增长（run 49788290335 的 1173.6 s 到 run 50497704597 的 1423.1 s），新表四片各约 355.8 s，离 (a) 只剩约 44 s；四分之一总和超过 400 s 之后，只有改 vitest 的时限或片数，何时、由谁、按什么改没有规定。承接待定，由项目会话问负责人；登记于台账（finding.open seq 6963）；“三天多了约 21%”是两次单独运行的比较，同一树上的读数范围与新文件的约 81 s 补记于台账（finding.note seq 6965，复核 1 的低 4）。
-- （中）DD-423（复核 1 的中 2）：DD-420 的新句只及注释与本目录的 README，报错与提示文字、测试名与 `atlas/docs/design.md` 中的任务编号仍与规则不符，发现、决定与 ADR 编号是否属 project tracking 也没有说；超出 OD-D609 的字面，承接待定，由项目会话问负责人；登记于台账（finding.open seq 6964）。
+- （中）DD-422（写作者报告第 11 节）：四片 vitest 的总和在增长（run 49788290335 的 1173.6 s 到 run 50497704597 的 1423.1 s），新表四片各约 355.8 s，离 (a) 只剩约 44 s；四分之一总和超过 400 s 之后，只有改 vitest 的时限或片数，何时、由谁、按什么改没有规定。登记于台账（finding.open seq 6963）；负责人定 OD-D612，第三条写进 README，由本记录了结；“三天多了约 21%”是两次单独运行的比较，同一树上的读数范围与新文件的约 81 s 补记于台账（finding.note seq 6965，复核 1 的低 4）。
+- （中）DD-423（复核 1 的中 2）：DD-420 的新句只及注释与本目录的 README，报错与提示文字、测试名与 `atlas/docs/design.md` 中的任务编号仍与规则不符，发现、决定与 ADR 编号是否属 project tracking 也没有说；超出 OD-D609 的字面；登记于台账（finding.open seq 6964）；负责人定 OD-D613 放宽，由本记录了结。
 
 ## 后续
 
-- 量两次已由项目会话做（见“量两次”），两次都没有一片超过 400 s；此后照新写的一条读 main 的 push 运行。DD-422、DD-423 的承接由项目会话问负责人。
+- 量两次已由项目会话做（见“量两次”），两次都没有一片超过 400 s；此后照新写的三条读 main 的 push 运行。
 - 本 PR 不改 `atlas/` 的代码与测试，也不改共享页面（[用语](../../../plans/koine.md#用语)，`atlas/README.md` 不在其列），不另告知。
