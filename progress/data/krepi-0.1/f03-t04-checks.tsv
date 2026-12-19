@@ -1,0 +1,45 @@
+row	criterion	subject	where	trigger	expected	contract	batch
+BC01	D1	每 CPU 实例化（单核 1 个实例）	kernel/arch/src/percpu.rs 的 Cpu；两板的启动接线；E6	批 3 PR 的构建与 E6 的第一条检查	恰 1 个 Cpu，持 Ledger::new 与 RunQueues::new 的返回值，在任何 EL0 入口之前各建一次；核心经 Cpu::ledger_mut、Cpu::run_queues_mut 以 &mut 取得，核心无 static mut 与内部可变性（subset 步）	BLC:132–140；SC:151–163	3
+BC02	D1	账本的 epoch、period、caps、margin：每 CPU，启动后只读	审查（ledger 模块文档对照状态字段表）；守卫 1、2	批 1 PR 审查	只有 Ledger::new 写；字段私有、Ledger 不 Clone（BC22、BC23）	BLC:717	1
+BC03	D1	类账本的 spent、stamp 与未分配持有、root 标志：每 CPU	同上	批 1 PR 审查	只经写入口在借出的 &mut 上改；所有者与线性化点照该行	BLC:718	1
+BC04	D1	记录的 class、ceiling、holdings、spent、stamp、cpu：每 CPU	同上；记录表（决定 2）	批 1 PR 审查	记录在账本自管、按线程槽对应的记录表中，随该 CPU 的账本；BLC 那一句同 PR 改为这一读法	BLC:144、:719	1
+BC05	D1	记录的 source、effective：跨 CPU 共享	同上；借出的主机测试	批 1 PR 审查与主机测试	模块文档写明由借用者线程槽的令牌持有，单核时由执行 CPU 持有；lend、withdraw 的主机测试照 BLC 测试义务的 Loans 一条	BLC:720	1
+BC06	D1	记录的 pending：跨 CPU 共享	主机测试（属性测试的每次写回之后）	批 1 主机测试	单核时恒为 0；模块文档写明所有者线程槽的令牌	BLC:721	1
+BC07	D1	各类别运行队列的首尾：每 CPU	审查（scheduler 模块文档）	批 2 PR 审查	在调度记录中，随 Cpu；所有者与线性化点照该行	SC:705	2
+BC08	D1	当前线程与其分派的 start、deadline、context 及计时器截止：每 CPU	同上	批 2 PR 审查	同上	SC:706	2
+BC09	D1	重调度标志：每 CPU	同上	批 2 PR 审查	同上；每次停止分派清零（SC Preemption）	SC:707	2
+BC10	D1	每线程的调度状态：每线程	同上；每线程调度状态表（执行者写定第 3 条）	批 2 PR 审查	状态、队列类别、链接、剩余时间片在调度记录自管、按线程槽对应的表中，不在 objects 的槽；SC 那一句同 PR 改为这一读法	SC:708	2
+BC11	D1	调度记录的时间片（刻度）：每 CPU，启动后只读	同上	批 2 PR 审查	只有 RunQueues::new 写	SC:709	2
+BC12	D2	预算耗尽的线程在补充之前不运行	QEMU virt，测试镜像 E6（批 3，1 次运行）	E6 让一个线程在本周期耗尽额度，另一线程就绪	耗尽的线程在下一个周期边界之前不被选中、不在 EL0 执行；补充之后再运行；以周期边界与板参数判定，不设时间阈值（DR45）	SC:775–779	3
+BC13	D2	更高类的线程由计时器就绪时在定时器 IRQ 抢占较低类（KD-132 的读法）	QEMU virt，E6（同一次运行）	较高类线程睡眠到期（或其上下文在周期末补充），较低类线程在 EL0 自旋	在该定时器 IRQ 的返回中运行较高类线程，较低类线程被 preempt；系统调用就绪的一支由主机测试作证（SC 测试义务的 Preemption 一条）	SC:296–339、:775–779	3
+BC14	D2	满载时控制保留额度	QEMU virt，E6（同一次运行）	三类各有就绪线程、全部自旋	控制线程在每个所观测的周期中都以其额度运行（以周期计数，不以时长）	SC:387–414、:775–779	3
+BC15	D3	QEMU virt 的平台参数	SC 参数表 QEMU virt 一列；qemu-virt 板 crate 的常量	批 3 PR	6 个值写进表、与板常量相等：取原型预算套件（casxi-system@ec8305c:docs/features/kernel/scheduling.md:243）的 REPLENISH_PERIOD 100,000 µs、TIME_SLICE 7,812 µs（原 CNTFRQ/128）、CONTROL_CAP、INTERACTIVE_CAP、BACKGROUND_CAP 20,000、50,000、20,000 µs、KERNEL_MARGIN 10,000 µs，来源写在表下	SC:470–475	3
+BC16	D3	Pi 5 的平台参数	SC 参数表 Raspberry Pi 5 一列；pi5 板 crate 的常量	批 3 PR	同 BC15 的值与来源；写明只作契约参数，Pi 5 上的证据归 F05/T02	SC:470–475	3
+BC17	D3	两板的值通过启动检查	主机测试	cargo xtask check	两板的值在 62.5 MHz、54 MHz（原型收据 casxi-system@ec8305c:tools/src/suites/platform/pi5_kernel.rs:756）与 1 MHz 下过 Ledger::new 与 validate_parameters；时间片检查含 1 Hz（SC 那一条）	SC:739–744；BLC:744–749	3
+BC18	D3	测试与时间无关（DR45）	审查与 grep（全部新测试与 E6）	每个 PR	主机测试自传 now 与参数，不读计数器；E6 的周期取自板参数；不依赖 CPU 速度或固定 icount	SC:500–503、:734–738	1–3
+BC19	D5	冻结的账本入口清单	BLC 入口表；verification/targets.json 的 start_from	批 1 PR	9 行（BLC:94–102）与 start_from 的 9 个根逐项相同，合并提交的 Rust 中都在、路径与之完全一致；ledger::Error 改名 LedgerError，同 PR 改契约	BLC:94–102	1
+BC20	D5	可提取性：formal scoped budget-ledger 一次	CI 门运行（批 1 PR 的 full-check）	批准的 head 加 full-check	SCOPED：9 个根都找到，Charon、Aeneas 无错误，生成定义以警告即错误通过 Lean 类型检查；日志摘要写进批 1 记录；不计入完整门	任务行 D5	1
+BC21	D5	资格用例：u128 的乘除换算	verification/qualification/（src/lib.rs、cases.json）	subset 与资格回归	新增 1 个用例（暂名 u128-scaled-conversion），期望 translated；实现中另有未被用例记录的形状各加 1 个；规范没有覆盖的拒绝照停止条件 3	BLP:335–349、:371–374	1
+BC22	D5	守卫 1：Ledger 字段私有	kernel/compile-fail/	cargo xtask check 的 subset 步	另一模块写 Ledger 的结构体字面量，期望 E0451；任务行“1 个负例”读作至少 1 个，三个守卫各 1 例	BLP:125–131	1
+BC23	D5	守卫 2：Ledger 不 Clone	kernel/compile-fail/	同上	给 Ledger 派生 Clone，期望 E0283	BLP:132–137	1
+BC24	D5	守卫 3：Record 字段私有	kernel/compile-fail/	同上	另一模块写 Record 的结构体字面量，期望 E0451	BLP:138–143	1
+BC25	D5	规格边界与重验	每个 PR	CI 的 formal guard 与门	verification/Krepi/Spec、SpecProperties、SpecTests、statements.json、targets.json 与 .vectors 的 diff 为空，不带 spec 标签，formal guard 通过；kernel/src/objects* 不改；改到已 VERIFIED 目标时完整门即重验，失败不重试、写豁免转 V00/T08	任务行 D5	1–3
+BC26	D6	账本的 OPEN 与 open.json	BLC 的 paths 块与 OPEN 表；verification/open.json	批 1 PR，此后每个改 OPEN 表或 kernel/ 函数的 PR	paths 块写 kernel/src/ledger.rs 与 kernel/src/ledger；9 个入口没有行；组合者要调用的非入口函数（如暂存副本的写回）同 PR 登行；formal check --write 重生成，0 problems	BLC:819–838	1
+BC27	D6	OPEN：percpu.rs#Cpu::ledger_mut	BLC 的 OPEN 表	批 2 PR	去掉 (planned)，键与函数一致；承接 0.2「证明：SMP 原语与并发后端」	BLC:837	2
+BC28	D6	OPEN：scheduler.rs#validate_parameters	SC 的 OPEN 表	批 2 PR	去掉 (planned)，键与函数一致；承接 0.2「证明：对象生命周期、等待与顺序组合」	SC:804	2
+BC29	D6	OPEN：scheduler.rs#RunQueues::new	同上	批 2 PR	同上	SC:805	2
+BC30	D6	OPEN：scheduler.rs#admit	同上	批 2 PR	同上	SC:806	2
+BC31	D6	OPEN：scheduler.rs#enqueue	同上	批 2 PR	同上	SC:807	2
+BC32	D6	OPEN：scheduler.rs#choose	同上	批 2 PR	同上（运行队列的选择）	SC:808	2
+BC33	D6	OPEN：scheduler.rs#preempt	同上	批 2 PR	同上（抢占）	SC:809	2
+BC34	D6	OPEN：scheduler.rs#yield_now	同上	批 2 PR	同上	SC:810	2
+BC35	D6	OPEN：scheduler.rs#block	同上	批 2 PR	同上	SC:811	2
+BC36	D6	OPEN：scheduler.rs#remove	同上	批 2 PR	同上	SC:812	2
+BC37	D6	OPEN：scheduler.rs#requeue	同上	批 2 PR	同上	SC:813	2
+BC38	D6	OPEN：percpu.rs#Cpu::run_queues_mut	同上	批 2 PR	去掉 (planned)；承接 0.2「证明：SMP 原语与并发后端」	SC:814	2
+BC39	D6	调度器模块的非入口函数与 paths 块	SC 的 Extractability 与 OPEN 表	批 2 PR	paths 块写 kernel/src/scheduler.rs 与 kernel/src/scheduler；非入口函数由同 PR 的行覆盖（每文件或每函数一行）	SC:110–163、:786–790	2
+BC40	D6	per-CPU 取址与 IRQ 屏蔽的适配层	objects 契约 OPEN 表 percpu.rs#enter_masked 一行与 :758 一格	批 2 PR	enter_masked 写出（找记录、屏蔽 IRQ，借出 Cpu）；该行与 :758 写明审计计数的 Release 写由这个适配层做（KD-319）；承接不变	objects 契约:758、:859	2
+BC41	D6	unsafe 站点	SC 的 OPEN 表	每个加 unsafe 或汇编的 PR	每个新站点一行（kind unsafe），写明是否读写已验证状态；承接 0.2「证明：启动、板级汇编与 unsafe 站点」	任务行 D6；OP	2–3
+BC42	D6	进展义务：选择的公平性与调度的时间界	SC 的 Open obligations 一节表后一段（不是表行）	批 2 PR	两项各写承接 0.2「证明门的预算、复用与进展登记」（登记）与 0.3「证明：SMP 组合与进展」（证明）；批 2 记录列出	SC:790–795	2
+BC43	D6	计时器截止换算的适配	SC 的 OPEN 表；:511–515 一段	批 3 PR	换算函数一行（code 或 unsafe 照实际），去掉该段的 (planned)	SC:511–515	3
+BC44	D6	共用判据 FD：功能文档	krepi docs/features/kernel/scheduling.md	批 1 写 partial，批 3 改 implemented	ID krepi.kernel.scheduling；本任务新建的 src/ 文件带 //! Feature: 行；Examples 每例有 exN_ 测试，至少一例为被拒输入	FD；documentation.md	3
