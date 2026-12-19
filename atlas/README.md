@@ -1887,6 +1887,26 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   same name in different directories are separate rows. The four shards' sums equal the Duration
   vitest prints for each. A new table moves files between shards: run the workflow twice and compare
   the shards' seconds (each vitest job's timings step) with the run before.
+- When to refresh, and who: once a full run of `check` shows either (a) a shard's vitest seconds (the
+  `vitest-<i>/4` line of its job's timings step) above 400, or (b) the files not in the table adding
+  up to more than 40 s in one shard (their spans, as above), the koine project session refreshes the
+  table in a pull request of its own that names the run it is taken from, and no other pull request of
+  scope `full` enters the merge queue until that one merges, but the one whose run showed it (one of
+  scope `records` runs no shard). The author of a pull request that adds or changes test files reads
+  (a) and (b) on its last run before the queue and says in its description when either holds; the
+  description also names each test file it adds whose span exceeds 30 s, with the shard the hash rule
+  puts it in and that shard's vitest seconds on that run. The project session reads (a) on the push
+  runs of `main`.
+- The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
+  job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
+  about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
+  of the same files on `main` took from 1191 to 1423 s in all) and for the tests added until the
+  refresh merges. (b) is about the spread that variation alone gives a table taken from one run (on
+  another run of the same files its shards came out up to 42 s above a quarter of the total), so that
+  the two together stay under 495 s; a single new file of 30 s is three quarters of (b). With
+  another timeout they scale with it. A refresh balances the shards but does not shorten them: once a
+  quarter of the table's total exceeds (a), no table brings every shard under it, and the shard count
+  or the timeout has to change instead.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
 ## Parse layer
