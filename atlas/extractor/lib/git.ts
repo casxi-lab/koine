@@ -8,7 +8,8 @@
 //   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
-//   still from its HEAD.
+//   still from its HEAD. Files given with `useOverlay` are read from memory in their place, or
+//   beside them (the writing tool's readback of a record it has not written, ledger/write/readback.ts).
 // - Nothing here writes, fetches or changes a working tree, its index or the object database:
 //   every command is read-only (`ls-files`, `hash-object` without `-w`) and runs with
 //   `GIT_OPTIONAL_LOCKS=0`, so none refreshes the index either. Text the extractor makes itself (a
@@ -406,9 +407,22 @@ export class GitRepo {
   private batch?: CatFileBatch;
   /** Blobs held in memory by `remember`, by SHA. */
   private readonly memory = new Map<string, Buffer>();
+  /** Working-tree files read from memory (`useOverlay`): path → text. */
+  private overlay?: ReadonlyMap<string, string>;
 
   /** `key` is the repository key (casxi-build, krepi, …); defaults to the directory name. */
   constructor(readonly dir: string, readonly key: string = basename(dir)) {}
+
+  /**
+   * Read `files` (path → text) as files of the working tree whose top level is `dir`: `worktreeEntries`
+   * lists each (a regular file, in place of the disk's or beside the tracked ones), `readWorktreeText`
+   * gives its text and `lineDiff` against the working tree adds its lines as the working tree's. Nothing is
+   * written: the text is held in memory as `remember` holds it (koine/0.3/A03/T00 D2, the writing tool's
+   * readback of a record before it is written).
+   */
+  useOverlay(files: ReadonlyMap<string, string>): void {
+    this.overlay = files.size > 0 ? new Map(files) : undefined;
+  }
 
   /**
    * Run a read-only git command and return its stdout; `input`, when given, is written to its
@@ -547,7 +561,12 @@ export class GitRepo {
     for (const e of present) {
       if (e.mode === '120000') blobs.set(e.path, (await this.run(['hash-object', '--stdin'], await readlink(join(this.dir, e.path)))).trim());
     }
-    return present.map(e => ({ path: e.path, blob: blobs.get(e.path)!, mode: e.mode }));
+    const out = present.map(e => ({ path: e.path, blob: blobs.get(e.path)!, mode: e.mode }));
+    if (!this.overlay) return out;
+    // The overlay's files: a regular file each, in place of a listed one or after the listed ones.
+    const over = new Map<string, GitTreeEntry>();
+    for (const [path, text] of this.overlay) over.set(path, { path, blob: await this.remember(text), mode: '100644' });
+    return [...out.map(e => over.get(e.path) ?? e), ...[...over.values()].filter(o => !out.some(e => e.path === o.path))];
   }
 
   /**
@@ -620,7 +639,8 @@ export class GitRepo {
   /**
    * The lines `git diff -M` adds and deletes from commit `from` to commit `to`, or without `to` to
    * the working tree whose top level is `dir` (the files in its index at their working-tree
-   * versions, read without the file system monitor; untracked files are not in it). It runs the
+   * versions, read without the file system monitor; untracked files are not in it; the files of
+   * `useOverlay` in place of the disk's, each line of them added). It runs the
    * plumbing `git diff-tree -r -p` or `git diff-index -p`, which give the patch `git diff` gives
    * but never refresh or write the index (`git diff` against the working tree does). The patch is
    * read with zero context lines and fixed options (myers with the indent heuristic, prefixes `a/`
@@ -629,10 +649,19 @@ export class GitRepo {
   async lineDiff(from: string, to?: string): Promise<LineDiff> {
     const options = ['-p', '-M', '--unified=0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-relative',
       '--diff-algorithm=myers', '--indent-heuristic', '--src-prefix=a/', '--dst-prefix=b/', '--end-of-options'];
+    const over = to === undefined ? this.overlay : undefined;
     const args = to === undefined
-      ? ['-c', 'core.fsmonitor=false', 'diff-index', ...options, from, '--']
+      ? ['-c', 'core.fsmonitor=false', 'diff-index', ...options, from, '--', ...[...over?.keys() ?? []].map(p => `:(exclude,literal)${p}`)]
       : ['diff-tree', '-r', ...options, from, to, '--'];
-    return parseLineDiff(await this.run(args));
+    const diff = parseLineDiff(await this.run(args));
+    // The overlay's files (`useOverlay`): every line added. The writing tool reads back only records that
+    // `from` (where the branch leaves main) does not hold: it refuses a record merged into main.
+    for (const [path, text] of over ?? []) {
+      const lines = text.split('\n');
+      if (lines.at(-1) === '') lines.pop();
+      diff.files.push({ path, mode: '100644', added: lines.map((t, i) => ({ line: i + 1, text: t })) });
+    }
+    return diff;
   }
 
   /**
@@ -640,6 +669,8 @@ export class GitRepo {
    * undefined when it is neither a file nor a link.
    */
   async readWorktreeText(path: string): Promise<string | undefined> {
+    const held = this.overlay?.get(path);
+    if (held !== undefined) return held;
     const full = join(this.dir, path);
     const st = await lstat(full).catch(() => undefined);
     if (st?.isSymbolicLink()) return readlink(full);

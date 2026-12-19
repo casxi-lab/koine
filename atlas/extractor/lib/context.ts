@@ -166,7 +166,8 @@ export class Snapshot {
 /**
  * A working tree of the repository (`repo.dir` is its top level): its tracked files at their
  * working-tree versions (GitRepo.worktreeEntries; staged new files included, untracked, ignored
- * and deleted ones not). `sha` is the working tree's HEAD, which every SourceRef names and from
+ * and deleted ones not; the files of an overlay, GitRepo.useOverlay, as they are given). `sha` is the
+ * working tree's HEAD, which every SourceRef names and from
  * which history is read. Entry blobs are the SHAs of the working-tree contents, so they remain
  * valid `cached` keys.
  */
@@ -197,9 +198,11 @@ export interface OpenedContext {
  * Open the repositories (REPO_KEYS by default) as `read` says and build the ExtractCtx at
  * casxi-build's head (a WorktreeSnapshot with `read.worktree`, and its BranchBase). `read.worktree`
  * and a revision of casxi-build exclude each other. `voidAdrs`, `leasedAdrs`: the ADR numbers voided and leased in the
- * ledger (ExtractCtx.voidAdrs, ExtractCtx.leasedAdrs).
+ * ledger (ExtractCtx.voidAdrs, ExtractCtx.leasedAdrs). `overlay` (with `read.worktree` only): files of the working tree
+ * read from memory (path → text; GitRepo.useOverlay), the writing tool's readback of a record not yet written.
  */
-export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[]; leasedAdrs?: readonly number[] } & ReadOptions = {}): Promise<OpenedContext> {
+export async function createContext(opts: { keys?: readonly string[]; env?: NodeJS.ProcessEnv; voidAdrs?: readonly number[]; leasedAdrs?: readonly number[]; overlay?: ReadonlyMap<string, string> } & ReadOptions = {}): Promise<OpenedContext> {
+  if (opts.overlay !== undefined && opts.worktree === undefined) throw new Error('an overlay is read only with a working tree');
   if (opts.worktree !== undefined && opts.revs && Object.hasOwn(opts.revs, BUILD)) {
     throw new Error(`a working tree and a revision of ${BUILD} cannot both be read`);
   }
@@ -209,6 +212,7 @@ export async function createContext(opts: { keys?: readonly string[]; env?: Node
   const build = repos[BUILD];
   const info = infos.find(i => i.key === BUILD);
   if (!build || !info) return { diagnostics, close };
+  if (opts.overlay !== undefined) build.useOverlay(opts.overlay);
   const snap = opts.worktree !== undefined ? new WorktreeSnapshot(build, info.head) : new Snapshot(build, info.head);
   const pinned = new Set(infos.filter(i => opts.revs && Object.hasOwn(opts.revs, i.key)).map(i => i.key));
   const branch = opts.worktree !== undefined ? await branchBase(build, info.head) : undefined;
