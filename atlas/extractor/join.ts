@@ -138,7 +138,7 @@ const TICK_RANK: Record<StatedTick['from'], number> = { 'section-line': 0, 'star
 /** Order of batches with the same number: a stop or decision, then the batch, the close last. */
 const BATCH_RANK: Record<Batch['kind'], number> = { stop: 0, decision: 1, batch: 2, close: 3 };
 /** Records about one task's own work (the PR that adds them is the task's). */
-const TASK_RECORD_KINDS = new Set(['start', 'batch', 'close', 'stop', 'decision', 'directive', 'review', 'plan-change']);
+const TASK_RECORD_KINDS = new Set(['start', 'batch', 'close', 'stop', 'decision', 'single', 'directive', 'review', 'plan-change']);
 /** How an ADR is the task's (Task.adrLinks). */
 type AdrVia = NonNullable<Task['adrLinks']>[number]['via'][number];
 const dayOf = (t: Time | undefined): Day | undefined => (t ? t.slice(0, 10) : undefined);
@@ -783,7 +783,8 @@ export function join(input: JoinInput): JoinOutput {
       }
       const own = ownPrs(t.id, r.prs);
       batches.push({
-        n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: r.recordKind as Batch['kind'],
+        // A single record (ADR-0083) is its task's batch 1, which closes it: a close batch (inventory no 28).
+        n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: (r.recordKind === 'single' ? 'close' : r.recordKind) as Batch['kind'],
         checked: r.checked, ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),
         progress: { ...r.progress }, prs: own, merges: batchMerges(r.merges, own), closes: r.closes, findings: r.findings,
       });
@@ -884,15 +885,17 @@ export function join(input: JoinInput): JoinOutput {
     t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
     const use = budgetUse(t, batches, primary, id => prById.get(id));
     if (use) t.budgetUse = use;
-    // started / closed.
-    const startRec = starts[0];
+    // started / closed. A single record (ADR-0083) is the start and the close: started on its date (the freeze day),
+    // closed on date_end, the day its second section was written, else on its date (koine/0.3/A03/T00 inventory no 28).
+    const startRec = starts[0] ?? primary.find(r => r.recordKind === 'single');
     const firstIn = t.statusHistory.find(h => h.work === 'IN PROGRESS');
     if (startRec?.day) t.started = startRec.day;
     else if (firstIn) t.started = dayOf(firstIn.t);
     if (t.work === 'COMPLETE') {
       const closeRec = [...primary].reverse().find(r => r.closes || r.recordKind === 'close');
       const lastComplete = [...t.statusHistory].reverse().find(h => h.work === 'COMPLETE');
-      if (closeRec?.day) t.closed = closeRec.day;
+      const closeDay = closeRec?.recordKind === 'single' ? closeRec.dayEnd ?? closeRec.day : closeRec?.day;
+      if (closeDay) t.closed = closeDay;
       else if (lastComplete) t.closed = dayOf(lastComplete.t);
       // No start record and never IN PROGRESS: it started when it was first COMPLETE (an owner
       // pause to BLOCKED before that is not a start).
@@ -1784,7 +1787,7 @@ export function markTaskEvents(
   for (const [id, list] of byTask) {
     const rs = recordsOf.get(id) ?? [];
     const withRecord = (e: ChangeEvent) => rs.some(r => r.addedCommit === e.commit && TASK_RECORD_KINDS.has(r.recordKind));
-    const startRecordBy = (e: ChangeEvent) => rs.some(r => r.recordKind === 'start' && r.task === id
+    const startRecordBy = (e: ChangeEvent) => rs.some(r => (r.recordKind === 'start' || r.recordKind === 'single') && r.task === id
       && (r.addedCommit === e.commit || (!!r.addedAt && Date.parse(r.addedAt) <= Date.parse(e.t))));
     const ordered = list.map((e, i) => ({ e, i })).sort((x, y) => Date.parse(x.e.t) - Date.parse(y.e.t) || x.i - y.i).map(x => x.e);
     let started = false, closed = false;

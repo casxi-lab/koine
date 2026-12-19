@@ -126,6 +126,7 @@ export const RECORD_KIND_LABEL: Record<RecordKind, string> = {
   stop: '停止',
   decision: '决策',
   'plan-change': '计划变更',
+  single: '单份',
   'owner-pause': '负责人暂停',
   founding: '立项',
   instantiation: '实例化',

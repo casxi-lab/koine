@@ -24,7 +24,11 @@
 // - Dates (`front-matter-value`, error): a record's date is its file name's and date_end later; an
 //   ADR's date is its 日期 bullet's; context only in start records from CONTEXT_FROM.
 // - Size (`record-size`): a dated record from SIZE_FROM on above 16 KiB is an error, above 8 KiB info
-//   (the rule's warning does not block a merge, TS-19).
+//   (the rule's warning does not block a merge, TS-19); a single record's section 冻结 and the rest each
+//   (ADR-0083 decision 17; shared/single.ts partSizes).
+// - A single record in its draft stage (shared/single.ts draftStage: its head holds none of `frozen`,
+//   `batch`, `criteria_checked` and `closes`) is judged on its start side only: those keys are not
+//   required and it has no criteria line yet (ADR-0083 decision 8; koine/0.3/A03/T00 inventory no 34).
 //
 // - Where front matter is used and required (`front-matter-place`, `front-matter-required`, error):
 //   ADRs (docs/decisions/NNNN-*.md, not the historical alias), proposals (docs/proposals/*.md except
@@ -62,6 +66,7 @@ import { categoriesOf, isFrozenMaterial, readDocumentRules, type DocumentRules }
 import { METADATA_PAGE, readMetadataRules, type MetadataRules, type ResearchGroup } from '../lib/metadata.ts';
 import { projectNames } from '../lib/projects.ts';
 import { historyRun, tableSpec, type TableSpec } from '../lib/spec.ts';
+import { CLOSE_SIDE_REQUIRED, draftStage, partSizes } from '../../shared/single.ts';
 
 /** The ADR file name. */
 const ADR_FILE = /^(\d{4})-[a-z0-9.-]+\.md$/;
@@ -926,12 +931,15 @@ function checkDocument(doc: Doc, place: string, text: string, size: number, file
     const unknown = Object.keys(data).filter(k => k !== 'kind' && !allowed.has(k)).sort();
     if (unknown.length > 0) say('front-matter-key', `unknown keys for kind ${kind}: ${unknown.join(', ')}`);
   }
+  // A single record in its draft stage: its start side only (no close side's required key, no criteria line yet).
+  const draft = place === 'record' && draftStage(data);
+  const closeSide = new Set<string>(draft ? CLOSE_SIDE_REQUIRED : []);
   const required = rules.requiredKeys?.get(kind);
   if (required) {
-    const missing = [...required].filter(k => !(k in data)).sort();
+    const missing = [...required].filter(k => !(k in data) && !closeSide.has(k)).sort();
     if (missing.length > 0) say('front-matter-required', `missing keys for kind ${kind}: ${missing.join(', ')}`);
   }
-  const criteria = (rules.batchKinds ?? new Set()).has(kind);
+  const criteria = (rules.batchKinds ?? new Set()).has(kind) && !draft;
   if (criteria) {
     const present = ['criteria_checked', 'criteria_unchecked'].filter(k => k in data);
     if (present.length !== 1 && !(template && present.length > 0)) say('front-matter-key', 'exactly one of criteria_checked and criteria_unchecked is given (TS-09)');
@@ -977,12 +985,25 @@ function checkDocument(doc: Doc, place: string, text: string, size: number, file
   return out;
 }
 
-/** The size of a dated record (TS-19, ADR-0073): from SIZE_FROM on, more than SIZE_LIMIT bytes is an error, more than SIZE_WARNING an info (the warning of the rule does not block a merge). */
-function recordSize(path: string, text: string): Diagnostic['level'] | undefined {
+/**
+ * The size of a dated record (TS-19, ADR-0073): from SIZE_FROM on, more than SIZE_LIMIT bytes is an error, more than
+ * SIZE_WARNING an info (the warning of the rule does not block a merge). A single record's two parts are counted
+ * apart (ADR-0083 decision 17; metadata.md 体量): its section 冻结, and the rest with the YAML head, the criteria line
+ * and the other headings; one without a section 冻结 is counted whole. Each part over a limit is one finding.
+ */
+function recordSizes(path: string, text: string, kind: unknown): { level: Diagnostic['level']; part?: string; size: number }[] {
   const day = fileDay(path);
-  if (!day || day < SIZE_FROM) return undefined;
-  const size = Buffer.byteLength(text, 'utf8');
-  return size > SIZE_LIMIT ? 'error' : size > SIZE_WARNING ? 'info' : undefined;
+  if (!day || day < SIZE_FROM) return [];
+  const parts = kind === 'single' ? partSizes(text) : undefined;
+  const sizes: [string | undefined, number][] = parts
+    ? [['its section 冻结', parts.frozen], ['the rest of it (the head, the criteria line, the title and the other sections)', parts.rest]]
+    : [[undefined, Buffer.byteLength(text, 'utf8')]];
+  const out: { level: Diagnostic['level']; part?: string; size: number }[] = [];
+  for (const [part, size] of sizes) {
+    const level = size > SIZE_LIMIT ? 'error' : size > SIZE_WARNING ? 'info' : undefined;
+    if (level) out.push({ level, ...(part ? { part } : {}), size });
+  }
+  return out;
 }
 
 /**
@@ -991,8 +1012,13 @@ function recordSize(path: string, text: string): Diagnostic['level'] | undefined
  * logs of sync and ci-extract (TS-19, OD-D237), though the diagnostic is info.
  */
 export function recordSizeLines(diagnostics: readonly Diagnostic[]): string[] {
+  // A single record's part (recordSizes): which of the two.
+  const part = (m: string) => {
+    const p = /the single record's (its section 冻结|the rest of it)/.exec(m)?.[1];
+    return p === undefined ? '' : p === 'its section 冻结' ? ' (section 冻结)' : ' (the rest)';
+  };
   return diagnostics.filter(d => d.code === 'record-size')
-    .map(d => `${d.src?.path ?? '?'}: ${/has (\d+) bytes/.exec(d.message)?.[1] ?? '?'} bytes${d.level === 'error' ? ' (error, more than 16 KiB)' : ''}`)
+    .map(d => `${d.src?.path ?? '?'}: ${/has (\d+) bytes/.exec(d.message)?.[1] ?? '?'} bytes${part(d.message)}${d.level === 'error' ? ' (error, more than 16 KiB)' : ''}`)
     .sort();
 }
 
@@ -1095,8 +1121,11 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
     const errors = coded.length + doc.errors.length + codeErrors.length + reopened.length;
     if (place === 'record') {
       records.push(Object.assign(doc, { valueErrors: doc.errors.length + reopened.length }));
-      const size = recordSize(path, text);
-      if (size) push(size, 'record-size', path, 1, `the record has ${Buffer.byteLength(text, 'utf8')} bytes, more than ${size === 'error' ? `${SIZE_LIMIT} (16 KiB)` : `${SIZE_WARNING} (8 KiB)`}; write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; ${METADATA_PAGE}#历史记录)`);
+      for (const { level, part, size } of recordSizes(path, text, kind)) {
+        const what = part ? `the single record's ${part} has ${size} bytes` : `the record has ${size} bytes`;
+        const counted = part ? ', the two parts counted apart (ADR-0083 decision 17)' : '';
+        push(level, 'record-size', path, 1, `${what}, more than ${level === 'error' ? `${SIZE_LIMIT} (16 KiB)` : `${SIZE_WARNING} (8 KiB)`}${counted}; write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; ${METADATA_PAGE}#历史记录)`);
+      }
     }
     if (kind === 'adr' && errors === 0) adrs.push({ doc, number: Number(posix.basename(path).slice(0, 4)) });
   }
