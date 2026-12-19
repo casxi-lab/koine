@@ -10,11 +10,11 @@ plans/koine-0.3.md:237	依赖	`koine/0.3/A05/T07` 没有验收依赖、也没有
 plans/koine-0.3.md:240	依赖	各任务的移交数	不改：“不含”新加的三项指 OD-D604 与发现登记，不指向其他里程碑的任务	规则推出
 plans/koine-0.3.md:241	依赖	`koine/0.3/A05/T07` 为 0	不改	规则推出
 plans/koine-0.3.md:242	变更	前提表的导言与十一行	不改：OD-D604 没有把 (d) 列为切换的前提	OD-D604
-plans/koine-0.3.md:362	计数与摘要	A05 导言：`koine/0.3/A05/T07` 承接 DD-384、DD-411、DD-413（OD-D598、OD-D599、OD-D601）	加一句：快照页上被检提交计划之外的任务行由本计划变更并入它作 (d)（承接 DD-409、DD-417，OD-D604）	OD-D604;规则推出
+plans/koine-0.3.md:362	计数与摘要	A05 导言：`koine/0.3/A05/T07` 承接 DD-384、DD-411、DD-413（OD-D598、OD-D599、OD-D601）	加一句：快照页上被检提交计划之外的任务行由本计划变更并入它作 (d)（承接 DD-409、DD-417，OD-D604、OD-D607）	OD-D604;规则推出
 plans/koine-0.3.md:364	计数与摘要	另承接 DD-384、DD-411、DD-413（`koine/0.3/A05/T07`）	加 DD-409、DD-417	规则推出
-plans/koine-0.3.md:375	变更	(a)(b)(c)；D1–D6（D5 规则与文档，D6 影响与 AT）；M，≤3 个 `atlas/` 的 PR	首格标题与承接加 DD-409、DD-417、OD-D604，加 (d)（快照页上被检提交计划之外的任务行：DD-417 新增任务一行报 `stage-status-undefined`、`join-status-unknown`，DD-409 已取消任务一行报 `stage-status-cancelled`）；D1 加 (d) 的两例复现；D5 改为 (d)：带标记的快照页上、同一次导出的 `tasks.tsv` 有的任务行只给 info，里程碑行及不及于由本任务定，读法写进规则页、与代码同一 PR 并告知，三例防修过头（没有标记的快照页、git 上的状态页、回退页照旧报）；D6 为原 D5 与原 D6 合并（README 加 Reading the export 一段，关闭记录处置加 DD-409、DD-417，前后对照加 (d)）；“不含”加导出与渲染页的写法、作业 `check` 读 `origin/ledger` 的取法、其余诊断与 git 页的核对；M，≤4 个 `atlas/` 的 PR（(d) 可以另开一个）	OD-D604;设计定
-plans/koine-0.3.md:441	排序	排序第 24 条：第 43 位，排在已占的活动位之后	不改：位次不变；本变更时它已占活动位（快照 `tasks.tsv` 的 `slot` 为“是”）	OD-D604;规则推出
-plans/koine-0.3.md:489	排序	目标格：三处修复，DD-384、DD-411、DD-413（OD-D598、OD-D599、OD-D601）	加“带标记的快照页上被检提交计划之外的任务行只给 info”与 DD-409、DD-417、OD-D604；位次不变	OD-D604;规则推出
+plans/koine-0.3.md:375	变更	(a)(b)(c)；D1–D6（D5 规则与文档，D6 影响与 AT）；M，≤3 个 `atlas/` 的 PR	首格标题与承接加 DD-409、DD-417、OD-D604、OD-D607，加 (d)（快照页上被检提交计划之外的任务行：DD-417 新增任务一行报 `stage-status-undefined`、`join-status-unknown`，DD-409 已取消任务一行报 `stage-status-cancelled`）；D1 冻结项加 DD-409、DD-417、OD-D604、OD-D607，加 (d) 的两例复现；D5 改为 (d)：带标记的快照页上、同一次导出的 `tasks.tsv` 有的任务行只给 info，里程碑行及不及于由本任务定，读法写进规则页、与代码同一 PR 并告知，三例防修过头（没有标记的快照页、git 上的状态页、回退之后渲染回 git 的页照旧报）；D6 为原 D5 与原 D6 合并（README 加 Reading the export 一段，关闭记录处置加 DD-409、DD-417，前后对照加 (d)）；“不含”加导出与渲染页的写法、作业 `check` 读 `origin/ledger` 的取法、其余诊断与 git 页的核对；M，≤4 个 `atlas/` 的 PR（(d) 可以另开一个）	OD-D604;设计定
+plans/koine-0.3.md:441	排序	排序第 24 条：第 43 位，排在已占的活动位之后	不改：位次不变；本变更时它已占活动位（快照 `tasks.tsv` 的 `slot` 为“是”）；标题中的任务名称照新建时，同页首 :3、里程碑行 :50	OD-D604;规则推出
+plans/koine-0.3.md:489	排序	目标格：三处修复，DD-384、DD-411、DD-413（OD-D598、OD-D599、OD-D601）	加“带标记的快照页上被检提交计划之外的任务行只给 info”与 DD-409、DD-417、OD-D604、OD-D607；位次不变	OD-D604;规则推出
 plans/koine-0.3.md:505	预算	`koine/0.3/A05/T07`（3）；66 个；6 / 17 / 2；止损线 99	`koine/0.3/A05/T07`（4）；67 个；6 / 17 / 2 不变；止损线 100（67 的 1.5 倍向下取整）	设计定;规则推出
 plans/koine-0.3.md:508	预算	任务总数 45（S 11、M 31、L 3）；A 主线 66 个（35 + 31）	任务数与 S/M/L 不变；A 主线 67 个（35 + 32）	规则推出
 plans/koine-0.3.md:511	预算	末句止于新建 `koine/0.3/A05/T07`：任务 45 个、`atlas/` 的 PR 66 个	加一句：本计划变更给 `koine/0.3/A05/T07` 加 (d)、加 1 个 PR（≤4），`atlas/` 的 PR 为 67 个，任务数不变	规则推出
@@ -23,7 +23,7 @@ plans/koine-0.3.md:514	预算	要负责人批准合并的 PR	不改：`koine/0.3
 plans/koine.md:84	计数与摘要	45 个任务；A05 的摘要	不改：任务数不变；摘要不列发现，(d) 在“证据闸门与对账”之内	规则推出
 plans/koine-target-scope.md:188	计数与摘要	共 11 个里程碑、45 个任务	不改：任务数不变	规则推出
 plans/koine-target-scope.md:200	落点	`koine/0.3/A05/T07`（三处修复，DD-384、DD-411、DD-413）不关闭代码	括注加“快照页上被检提交计划之外的任务行”与 DD-409、DD-417；仍不关闭代码	规则推出
-plans/koine-target-scope.md:208	预算	`atlas/` 的 PR 66 个	67 个，括注加本计划变更给 (d) 的 1 个；任务数 45 不变	规则推出
+plans/koine-target-scope.md:208	预算	`atlas/` 的 PR 66 个	67 个，括注加本计划变更给 (d) 的 1 个；任务数 45 不变；A 主线括注中的任务名称照新建时，同页首 :3、里程碑行 :50	规则推出
 progress/data/koine-0.3/README.md:56	索引	-	加附表一行	规则推出
 progress/projects/koine-0.3.md:1	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：指向页（事实的家）；任务行、活动位与“下一步”由台账与改好的计划算出	规则推出
 docs/governance/metadata.md:654	变更	抽取器以同一次导出的 T56 核对带标记的页的里程碑行	不改：(d) 的读法随它的 PR 写进这一句（`koine/0.3/A05/T07` 的 D5，规则页与代码同一 PR）	OD-D604;设计定
