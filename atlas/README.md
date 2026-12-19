@@ -23,8 +23,10 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 
 - Write all documentation, code comments and commit messages in English; commits use Conventional
   Commits with subjects of at most 72 characters, as in the rest of the repository.
-- Describe the current design, interfaces, data contract and limits; keep project tracking, task IDs
-  and work narratives out of these files (they belong in the coordination documents outside `atlas/`).
+- Describe the current design, interfaces, data contract and limits; keep project tracking and work
+  narratives out of these files (they belong in the coordination documents outside `atlas/`); a task
+  ID may stand in comments and in this README as the source of a rule or a choice, without the story
+  of the work.
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
   the repository's document checks (the extractor's below) skip `atlas/`, and the extractor does not index it as
   documents.
