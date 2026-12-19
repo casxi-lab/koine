@@ -2405,9 +2405,11 @@ and every answer says what waits and what was refused when posted later.
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
   built, the modes and the offline cases, the cell texts in a worktree and outside one), `record.test.ts`
-  (the seven records, the refusals, the modes and claims, numbers, the readback on an invented koine and
-  the overlay, the single record's two steps) and `test-service.test.ts` (the tool on the test service, its server
-  stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
+  (the seven records, the refusals, the modes and claims, numbers, the readback injected and the
+  overlay, the single record's two steps), `record-readback-extractor.test.ts` (the readback that runs
+  the extractor on an invented koine: the seven records, the new errors of the record and of another
+  file; a file of its own, so that it runs in another unit-test shard than `record.test.ts`) and
+  `test-service.test.ts` (the tool on the test service, its server stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
   the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
   unpinned citation in the rolled-back page).
 
