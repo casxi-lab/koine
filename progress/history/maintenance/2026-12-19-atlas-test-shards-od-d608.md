@@ -25,7 +25,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 ## 用时表（DD-419）
 
-- 取数：run 50497704597（push，koine@`7fed0431`，attempt 1，success），开工时 `gh run list -R casxi-lab/koine --branch main --event push --workflow check` 所列最新的一次；整表替换为 178 行（旧表 169 行，koine@`50128c9f` 之后新加的 9 个文件，没有删去的）。照 README 的做法由 `koine/0.3/A04/T04` 批 1 的 `timetable.py`（工件目录 `scripts/`，SHA-256 `f7c97d33d45a7833b422065a225f3faddfb3cd47fb4c6a1c241d818811686646`）以 GET 读四片日志：各片作业 success、没有 × 行、每个文件的结果行连成一段，各片 span 之和与 Duration 差不过 0.05 s，文件数与用例数等于汇总行，文件恰为 koine@`7fed0431` 的 `atlas/tests/**/*.test.ts`。
+- 取数：run 50497704597（push，koine@`7fed0431`，attempt 1，success），开工时 `gh run list -R casxi-lab/koine --branch main --event push --workflow check` 所列最新的一次；整表替换为 178 行（旧表 169 行，koine@`50128c9f` 之后新加的 9 个文件，没有删去的）。照 README 的做法由 `koine/0.3/A04/T04` 批 1 的 `timetable.py`（工件目录 `scripts/`，SHA-256 `f7c97d33d45a7833b422065a225f3faddfb3cd47fb4c6a1c241d818811686646`）以 GET 读四片日志，脚本的核对全过（各片 span 之和与 Duration 差不过 0.05 s，文件恰为 koine@`7fed0431` 的测试文件）。
 - 估算（工件目录 `estimate.txt`）：每个文件取该运行的 span，照 `ci/test-shards.ts` 分片求和；旧表的和逐片等于该运行的 Duration，即复现了 CI 的分法。
 
 | 片 | 旧表（该运行实际，s） | 其中表外文件 | 新表估算 |
@@ -36,7 +36,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 | 4 | 351.1 | 17.0 | 355.8 |
 
 - 178 个文件中 140 个换片。新表放到同一 `atlas/` 树的另两次 main 运行上：run 50491149928（koine@`5a07fd0c`）旧表最慢 391.7 s，新表 345.3、339.8、333.6、376.6 s；run 50493833847（koine@`d0246cd2`）旧表最慢 364.1 s，新表 260.4、304.2、286.2、340.0 s。三次总和 1395.2、1190.8、1423.1 s（koine@`50128c9f` 的表取数时为 1173.6 s）。估算的限度：每片第一个文件的 span 含启动，文件的用时逐次运行而变。
-- 量两次（README“Refreshing the table”一条的末句）：本 PR 推送后的 CI 一次与它的重跑一次，各片 vitest 秒数取各 vitest 作业“各段的秒数”一步的 `vitest-<i>/4` 行，对照 run 50497704597 的 344、411、320、352 s。
+- 量两次（README“Refreshing the table”一条的末句）：本 PR 推送后的 CI 一次与它的重跑一次，各片 vitest 秒数取各 vitest 作业“各段的秒数”一步的 `vitest-<i>/4` 行（工件目录 `scripts/shard_seconds.py` 读出），对照 run 50497704597 的 344、411、320、352 s（最慢 ÷ 平均 1.152）。
   - 运行 1：〔运行 1〕
   - 运行 2：〔运行 2〕
 
@@ -61,7 +61,9 @@ koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project trackin
 | --- | --- |
 | `git diff --check origin/main...HEAD`、typecheck（koine@`b01f5cba`） | 没有输出；退出 0 |
 | `npx vitest run tests/ci/shards.test.ts`（读入库的表，`--short`） | 14 例全过 |
-| 完整四片 | 由 CI 跑，见上节“量两次” |
+| `--worktree` 数据包与差异清单（koine@`c0176d9c`） | 退出 0；error、warning 0；本记录没有诊断；差异清单 (a) 类 4 行，没有本记录的行 |
+| `ci-extract --rev HEAD`（koine@`c0176d9c`） | 退出 0；warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合；台账引用 0 问题（origin/ledger `03800241`，seq 6961） |
+| 完整四片 | 由 CI 跑，见“量两次” |
 
 ## 后续
 
