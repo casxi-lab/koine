@@ -15,7 +15,7 @@
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | COMPLETE | PASS | 弹出层、菜单与对话框；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.2/F04 | COMPLETE | PASS | 命令面板与帧时钟；2 个任务；T00–T01 COMPLETE |
-| kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE |
+| kosmo/0.2/F05 | IN PROGRESS | NOT RUN | 跨客户端复制粘贴；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kosmo/0.2/F06 | IN PROGRESS | NOT RUN | 受信呈现与逻辑输出；2 个任务；T00 COMPLETE |
 | kosmo/0.2/F07 | COMPLETE | PASS | 重连；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
@@ -41,7 +41,7 @@
 | kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../history/kosmo/2026-12-16-f04-t00-close.md) |
 | kosmo/0.2/F04/T01 | COMPLETE | PASS | D1–D6(D1 8/8,D3 13/13,D4 6/6,123 金样,25`.pixels`,53 探针;2/≤3 PR);[OD-U125](#已决定)–[129](#已决定);[UD-129/132/133](#已处置) RESOLVED,[UD-131](#已处置) RESOLVED;[开](../history/kosmo/2026-12-17-f04-t01-start.md)、[批 1](../history/kosmo/2026-12-17-f04-t01-batch1.md)、[关](../history/kosmo/2026-12-18-f04-t01-close.md) |
 | kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../history/kosmo/2026-12-11-f05-t00-close.md) |
-| kosmo/0.2/F05/T01 | PLANNED | NOT RUN | 未开工；见 [计划变更](../history/kosmo/2026-12-19-w9-plan-change.md) |
+| kosmo/0.2/F05/T01 | IN PROGRESS | NOT RUN | 批 1 待办（D1，级 2；D3 分母 8；V：A1；0/≤4 PR）；见 [计划变更](../history/kosmo/2026-12-19-w9-plan-change.md)、[开工](../history/kosmo/2026-12-19-f05-t01-start.md) |
 | kosmo/0.2/F06/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D4 5/5、D5 3/3，103 金样；kosmo#93/kosmo#98/kosmo#100→`kosmo@0aa70e3b`，3/≤3 PR）；[OD-U121](#已决定)；[UD-126](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f06-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f06-t00-batch1.md)、[关闭](../history/kosmo/2026-12-16-f06-t00-close.md) |
 | kosmo/0.2/F06/T01 | PLANNED | NOT RUN | 未开工；见 [计划变更](../history/kosmo/2026-12-19-w9-plan-change.md) |
 | kosmo/0.2/F07/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 6/6、D3 6/6、104 金样、删 `UNSUP-08`；kosmo#102/#104→`8a5d8b51`，2/≤3 PR）；[OD-U122](#已决定)、[OD-U123](#已决定)；[UD-122/127](#已处置) RESOLVED；[开工](../history/kosmo/2026-12-16-f07-t00-start.md)、[批 1](../history/kosmo/2026-12-16-f07-t00-batch1.md)、[关闭](../history/kosmo/2026-12-17-f07-t00-close.md) |
@@ -59,7 +59,7 @@
 
 按 [推进队列](../../plans/kosmo-0.2.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kosmo/0.2/F05/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+1. `kosmo/0.2/F05/T01`（活动，已开工）：批 1，D1；剩余预算 M，≤4 PR，用 0。
 2. `kosmo/0.2/F06/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
