@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-19
+findings: [DD-422]
 resolves: [DD-419, DD-420, OD-D608, OD-D609]
 ---
 
@@ -64,6 +65,10 @@ koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project trackin
 | `--worktree` 数据包与差异清单（koine@`c0176d9c`） | 退出 0；error、warning 0；本记录没有诊断；差异清单 (a) 类 4 行，没有本记录的行 |
 | `ci-extract --rev HEAD`（koine@`c0176d9c`） | 退出 0；warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合；台账引用 0 问题（origin/ledger `03800241`，seq 6961） |
 | 完整四片 | 由 CI 跑，见“量两次” |
+
+## 发现
+
+- （中）DD-422（写作者报告第 11 节）：四片 vitest 的总和在增长（run 49788290335 的 1173.6 s 到 run 50497704597 的 1423.1 s），新表四片各约 355.8 s，离 (a) 只剩约 44 s；四分之一总和超过 400 s 之后，只有改 vitest 的时限或片数，何时、由谁、按什么改没有规定。承接待定，由项目会话问负责人；登记于台账（finding.open seq 6963）。
 
 ## 后续
 
