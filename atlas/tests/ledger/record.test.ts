@@ -522,7 +522,10 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`)).toEqual([
       `claim: checked ${T} {"criteria_checked":["D1","D2"]}`, `claim: progress ${T} {"criteria_progress":{"D2":"4/4"}}`, `claim: close ${T} {"result":"PASS"}`,
     ]);
-    for (const line of read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`)) expect(c.text).toContain(line);
+    // Equal, both ways (review 1 R1-4): the preview's claim lines and the drafts it handed the agent, nothing more.
+    expect(c.text.split('\n').filter(l => l.startsWith('claim: '))).toEqual(read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`));
+    const handed = (JSON.parse(c.out.join('\n')) as Answer).outcomes!.map(o => o.event as { type: string; subject: string; payload: Record<string, unknown> });
+    expect(handed.map(e => [e.type, e.subject, e.payload])).toEqual(read.map(x => ['claim.propose', x.subject, { claim: x.claim, record: rec, values: x.values }]));
     expect(c.text).not.toContain('claims: the record carries none');
     // A frozen key is not given again; 冻结 changed after `frozen` is refused.
     expect((await tool(s, [...complete, '--baseline', 'koine@123456789'], { singleFrom: DAY })).code).toBe(2);

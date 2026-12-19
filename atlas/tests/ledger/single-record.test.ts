@@ -176,6 +176,9 @@ describe('the start\'s guard at the merge (inventory no 36)', () => {
     ]);
     // A single record of another task, or in another directory, is no conversion: the start record's start is judged whole.
     expect(decide([propose(1, 'start', SINGLE.replace('koine/', 'kyto/'))], START, START_HEAD)).toEqual([['claim.reject', 'start', START, `not-in-slot: ${A} holds no active slot`]]);
+    // Another task's start pending on a single record in the same directory (review 1 R1-5): judged whole, that claim left alone.
+    const other = ledger(1, 'claim.propose', 'koine/0.3/A05/T01', { claim: 'start', record: `${H}/2026-12-20-a05-t01-single.md`, values: {} });
+    expect(decide([other], START, START_HEAD)).toEqual([['claim.reject', 'start', START, `not-in-slot: ${A} holds no active slot`]]);
     // Its dependencies judged again: rejected on the single record's path it was pending on.
     expect(decide([propose(1, 'start', SINGLE)], START, START_HEAD, { complete: false })).toEqual([
       ['claim.reject', 'start', SINGLE, `dependencies-incomplete: an acceptance dependency of ${A} is not effective COMPLETE`],
