@@ -985,6 +985,12 @@ function checkDocument(doc: Doc, place: string, text: string, size: number, file
   return out;
 }
 
+/** How the size finding names a single record's two parts (review 1 R1-7: each a phrase of its own). */
+const SINGLE_PARTS = {
+  frozen: 'the single record\'s section 冻结',
+  rest: 'the rest of the single record (its head, the criteria line, the title and the other sections)',
+} as const;
+
 /**
  * The size of a dated record (TS-19, ADR-0073): from SIZE_FROM on, more than SIZE_LIMIT bytes is an error, more than
  * SIZE_WARNING an info (the warning of the rule does not block a merge). A single record's two parts are counted
@@ -996,7 +1002,7 @@ function recordSizes(path: string, text: string, kind: unknown): { level: Diagno
   if (!day || day < SIZE_FROM) return [];
   const parts = kind === 'single' ? partSizes(text) : undefined;
   const sizes: [string | undefined, number][] = parts
-    ? [['its section 冻结', parts.frozen], ['the rest of it (the head, the criteria line, the title and the other sections)', parts.rest]]
+    ? [[SINGLE_PARTS.frozen, parts.frozen], [SINGLE_PARTS.rest, parts.rest]]
     : [[undefined, Buffer.byteLength(text, 'utf8')]];
   const out: { level: Diagnostic['level']; part?: string; size: number }[] = [];
   for (const [part, size] of sizes) {
@@ -1013,10 +1019,7 @@ function recordSizes(path: string, text: string, kind: unknown): { level: Diagno
  */
 export function recordSizeLines(diagnostics: readonly Diagnostic[]): string[] {
   // A single record's part (recordSizes): which of the two.
-  const part = (m: string) => {
-    const p = /the single record's (its section 冻结|the rest of it)/.exec(m)?.[1];
-    return p === undefined ? '' : p === 'its section 冻结' ? ' (section 冻结)' : ' (the rest)';
-  };
+  const part = (m: string) => (m.includes(`${SINGLE_PARTS.frozen} has `) ? ' (section 冻结)' : m.includes(`${SINGLE_PARTS.rest} has `) ? ' (the rest)' : '');
   return diagnostics.filter(d => d.code === 'record-size')
     .map(d => `${d.src?.path ?? '?'}: ${/has (\d+) bytes/.exec(d.message)?.[1] ?? '?'} bytes${part(d.message)}${d.level === 'error' ? ' (error, more than 16 KiB)' : ''}`)
     .sort();
@@ -1122,7 +1125,7 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
     if (place === 'record') {
       records.push(Object.assign(doc, { valueErrors: doc.errors.length + reopened.length }));
       for (const { level, part, size } of recordSizes(path, text, kind)) {
-        const what = part ? `the single record's ${part} has ${size} bytes` : `the record has ${size} bytes`;
+        const what = `${part ?? 'the record'} has ${size} bytes`;
         const counted = part ? ', the two parts counted apart (ADR-0083 decision 17)' : '';
         push(level, 'record-size', path, 1, `${what}, more than ${level === 'error' ? `${SIZE_LIMIT} (16 KiB)` : `${SIZE_WARNING} (8 KiB)`}${counted}; write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; ${METADATA_PAGE}#历史记录)`);
       }

@@ -98,8 +98,13 @@ describe('the extractor reads a single record from its head (inventory no 28)', 
     const same = parseRecord(PATH, complete().replace('date_end: 2026-12-22\n', ''), ctx, { rules: RULES }).record!;
     expect((joined(same, 'COMPLETE').core.entities.find(e => e.id === T) as Task).closed).toBe('2026-12-20');
     const d = parseRecord(PATH, draft(), ctx, { rules: RULES }).record!;
-    const td = joined(d, 'IN PROGRESS').core.entities.find(e => e.id === T) as Task;
+    const dj = joined(d, 'IN PROGRESS');
+    const td = dj.core.entities.find(e => e.id === T) as Task;
     expect([td.started, td.closed, td.batches]).toEqual(['2026-12-20', undefined, []]);
+    // No info that its batch is unnumbered (review 1 R1-3): the draft stage has none yet. Another batch kind without one has it.
+    const unnumbered = (r: HistoryRecord) => joined(r, 'IN PROGRESS').core.diagnostics.filter(x => x.code === 'join-batch-unnumbered').map(x => x.message);
+    expect(dj.core.diagnostics.filter(x => x.code === 'join-batch-unnumbered')).toEqual([]);
+    expect(unnumbered({ ...d, recordKind: 'stop' })).toEqual([`${PATH}: stop record of ${T} has no batch number; not listed as a batch`]);
   });
 });
 
@@ -133,13 +138,15 @@ describe('front matter by stage (inventory no 34) and size by part (no 35)', () 
     const parts = partSizes(both)!;
     expect([parts.frozen > 8192 && parts.frozen <= 16384, parts.rest > 8192 && parts.rest <= 16384]).toEqual([true, true]);
     // Each part over 8 KiB: an info for each, no error.
-    expect(sized(both).map(d => [d.level, /the single record's (its section 冻结|the rest of it)/.exec(d.message)?.[1]])).toEqual([['info', 'its section 冻结'], ['info', 'the rest of it']]);
+    expect(sized(both).map(d => [d.level, d.message.replace(/^[^:]+:1: /, '').replace(/ has [0-9]+ bytes.*$/, '')])).toEqual([
+      ['info', 'the single record\'s section 冻结'], ['info', 'the rest of the single record (its head, the criteria line, the title and the other sections)'],
+    ]);
     expect(recordSizeLines(sized(both))).toEqual([`${path}: ${parts.frozen} bytes (section 冻结)`, `${path}: ${parts.rest} bytes (the rest)`].sort());
     // One part over 16 KiB: an error naming it.
     const over = big(17000, 100);
     const o = sized(over);
     expect(o.map(d => d.level)).toEqual(['error']);
-    expect(o[0].message).toBe(`${path}:1: the single record's its section 冻结 has ${partSizes(over)!.frozen} bytes, more than 16384 (16 KiB), the two parts counted apart (ADR-0083 decision 17); `
+    expect(o[0].message).toBe(`${path}:1: the single record's section 冻结 has ${partSizes(over)!.frozen} bytes, more than 16384 (16 KiB), the two parts counted apart (ADR-0083 decision 17); `
       + 'write one line of evidence per criterion, move long tables and frozen lists to a data file under progress/data/ and leave run details to the PR (TS-19, ADR-0073; docs/governance/metadata.md#历史记录)');
     // Another kind of the same size is counted whole.
     const batch = both.replace('kind: single', 'kind: batch').replace(`${FREEZE_HEADING}\n`, '## 冻结前\n');

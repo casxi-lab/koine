@@ -778,7 +778,9 @@ export function join(input: JoinInput): JoinOutput {
     for (const r of primary) {
       if (!batchKinds().has(r.recordKind)) continue;
       if (r.batch === undefined) {
-        note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
+        // A single record without `batch` is in its draft stage (shared/single.ts draftStage; `batch` is one of the close
+        // side's keys), or past it and missing a required key, front-matter's error: no info (review 1 R1-3).
+        if (r.recordKind !== 'single') note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
         continue;
       }
       const own = ownPrs(t.id, r.prs);
