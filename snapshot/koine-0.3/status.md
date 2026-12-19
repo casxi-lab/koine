@@ -395,10 +395,10 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D601 | 2026-12-18 | 并入 A05/T07 作 (c) (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
 | OD-D602 | 2026-12-18 | A 不交，示出 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
 | OD-D603 | 2026-12-18 | a 派生读法 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
-| OD-D604 | 2026-12-18 | 并入 A05/T07，DD-409 改中 (Recommended) | — |
+| OD-D604 | 2026-12-18 | 并入 A05/T07，DD-409 改中 (Recommended) | [2026-12-18-a05-t07-dd417-plan-change](../../progress/history/koine/2026-12-18-a05-t07-dd417-plan-change.md) |
 | OD-D605 | 2026-12-18 | 承接“—”，照写法避开 (Recommended) | — |
 | OD-D606 | 2026-12-18 | 承接“—”，等触发再定 (Recommended) | — |
-| OD-D607 | 2026-12-18 | 批准：≤4，(d) 单独一个 (Recommended) | — |
+| OD-D607 | 2026-12-18 | 批准：≤4，(d) 单独一个 (Recommended) | [2026-12-18-a05-t07-dd417-plan-change](../../progress/history/koine/2026-12-18-a05-t07-dd417-plan-change.md) |
 
 ## 发现登记
 
