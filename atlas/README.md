@@ -2465,9 +2465,10 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   `- 里程碑与任务由台账推出：…` (`DERIVED_MARK` of `snapshot.ts`, read back by `derivedPage`; a page
   without it was rendered from the imported rows of the two tables; koine/0.3/A05/T06 D3, 0.3's
   DD-408): each page says how it was made, an earlier stage's page, which the export no longer writes,
-  too. `read-export-page-form.test.ts` exports a close and a plan change after the cutover and reads
-  the page. Its tables write each cell with the pipes GFM would read as a column break escaped (`\|`;
-  `escapeCell` of `ledger/cells.ts`, as the writing tool's preview shows it; koine/0.3/A05/T06 D4,
+  too. `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
+  change cancelling a task the ledger has events of) and reads the page. Its tables write each cell
+  with the pipes GFM would read as a column break escaped (`\|`; `escapeCell` of `ledger/cells.ts`, as
+  the writing tool's preview shows it; koine/0.3/A05/T06 D4,
   DD-407), so the extractor reads every row as wide as its header; a pipe already escaped, as an
   imported cell's always is (KD-239's page), stays as written. The rollback's status page is the
   same renderer's (Rollback, below); `read-export-page-form.test.ts` exports a finding with pipes.
@@ -2882,9 +2883,10 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   imported row is named by its ID) and the counts of its tasks' states (`milestoneCounts`); one task row
   per task given, in the imported order, a task without an imported row after the last row of its
   milestone (on a split stage, on its milestone page), its work state and result as given, its note the
-  criteria checked (`criteriaText`: three or more in a row as `Da–Db`), the batch with its phase and a
-  link to the last merged record (of the records the task's claims name, the one whose `record.merged`
-  is last), joined by `；` (`未开工` for a PLANNED task with none of them, else `—`); no queue position.
+  criteria checked (`criteriaText`: three or more in a row as `Da–Db`), the batch with its phase (not for
+  a COMPLETE task: T56 keeps a closed task's last phase) and a link to the last merged record (of the
+  records the task's claims name, the one whose `record.merged` is last), joined by `；` (`未开工` for a
+  PLANNED task with none of them, else `—`); no queue position.
   The export's page then has the head line `- 里程碑与任务由台账推出：…` (`DERIVED_MARK`); without the
   tasks (the plan view not injected, so no `tasks.tsv`) the two tables are the imported rows and the
   line is not written. The rows the ledger
@@ -3309,7 +3311,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   table's own header, T16, with or without the columns 状态, 日期, 继任 and 仓库; a row of the project
   with no such cell reading `见台账` stops step 1, exit 3; DD-405). On the five samples the pages
   equal the pages before the cutover but for the differences of writing (no 19), the date, the
-  floor line (no 131) and the task notes (derived, DD-408), once the two findings the samples give RESOLVED with no record resolving them
+  floor line (no 131) and koine's task notes (derived, DD-408; the samples' plan gives koine's stage alone, so the
+  other four are compared with their notes), once the two findings the samples give RESOLVED with no record resolving them
   (DD-201, KD-05) are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
   by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
   depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
