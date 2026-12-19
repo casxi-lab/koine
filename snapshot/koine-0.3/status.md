@@ -40,7 +40,7 @@
 | koine/0.3/A02/T00 | COMPLETE | PASS | D1–D6 勾选（D1 批 3）；[开工](../../progress/history/koine/2026-12-08-a02-t00-start.md#计划变更)（含计划变更）、[关闭](../../progress/history/koine/2026-12-09-a02-t00-close.md)；0.2 的 [DD-121](../../progress/projects/koine-0.2.md#已处置) RESOLVED；纳入 DD-200、DD-205、DD-211、DD-221、DD-263；登记 DD-250、DD-251、DD-273、DD-274；预算 L，≤5 个 `atlas/` 的 PR，用 4 |
 | koine/0.3/A02/T01 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-163、DD-166、DD-168](../../progress/projects/koine-0.2.md#发现登记)、0.1 的 [DD-18、DD-112](../../progress/projects/koine-0.1.md#发现登记) 与 0.3 的 [DD-186、DD-196、DD-219、DD-220、DD-223、DD-226、DD-231、DD-250、DD-251](#发现登记)；计划变更：[改写](../../progress/history/koine/2026-12-03-ledger-plan-change.md)、[移出一句](../../progress/history/koine/2026-12-08-a02-t02-plan-change.md) |
 | koine/0.3/A02/T02 | COMPLETE | PASS | D1–D6 勾选（D3 批 1）；[开工](../../progress/history/koine/2026-12-08-a02-t02-start.md)、[批 1](../../progress/history/koine/2026-12-09-a02-t02-batch1.md)、[关闭](../../progress/history/koine/2026-12-09-a02-t02-close.md)；[计划变更](../../progress/history/koine/2026-12-08-a02-t02-plan-change.md)新增；登记 DD-275、DD-276、DD-282（RESOLVED）；预算 M，≤2 个 `atlas/` 的 PR，用 2 |
-| koine/0.3/A03/T00 | PLANNED | NOT RUN | 未开工；承接 0.2 的 [DD-162](../../progress/projects/koine-0.2.md#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../../progress/history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
+| koine/0.3/A03/T00 | IN PROGRESS | NOT RUN | 未开工；承接 0.2 的 [DD-162](../../progress/projects/koine-0.2.md#发现登记)；[计划变更](../../progress/history/koine/2026-12-03-ledger-plan-change.md)改写，[计划变更](../../progress/history/koine/2026-12-05-a03-t00-plan-change.md)给 D3 加单份记录七项 |
 | koine/0.3/A03/T01 | COMPLETE | PASS | D1–D6 勾选；[开工](../../progress/history/koine/2026-12-06-a03-t01-start.md)、[关闭](../../progress/history/koine/2026-12-09-a03-t01-close.md)；纳入 DD-191、DD-197、DD-203、DD-207、DD-217、DD-227、DD-233、DD-240–DD-243、DD-260、DD-264–DD-266、DD-272；登记 DD-232、DD-234、DD-262、DD-263、DD-271、DD-277、DD-278；预算 M，≤6 个 `atlas/` 的 PR，用 6 |
 | koine/0.3/A04/T00 | PLANNED | NOT RUN | 预留，已处置 8 项；[开工](../../progress/history/koine/2026-12-03-a04-t00-start.md)、[批 6](../../progress/history/koine/2026-12-08-a04-t00-batch6.md)、[批 7](../../progress/history/koine/2026-12-09-a04-t00-batch7.md)；预算 L，≤8 个 PR，用 8 |
 | koine/0.3/A04/T01 | COMPLETE | PASS | D1–D5 勾选；[开工](../../progress/history/koine/2026-12-09-a04-t01-start.md)、[关闭](../../progress/history/koine/2026-12-09-a04-t01-close.md)；0.3 的 [DD-279、DD-283、DD-284](#已处置) RESOLVED；[计划变更](../../progress/history/koine/2026-12-09-a04-t01-plan-change.md)新增，开工时并入 DD-283、DD-284；登记 DD-283–DD-285；预算 S，1 个 `atlas/` 的 PR，用 1 |
@@ -393,8 +393,8 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D599 | 2026-12-18 | 批准，第 43 位 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
 | OD-D600 | 2026-12-18 | 任务提案，你来定 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
 | OD-D601 | 2026-12-18 | 并入 A05/T07 作 (c) (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
-| OD-D602 | 2026-12-18 | A 不交，示出 (Recommended) | — |
-| OD-D603 | 2026-12-18 | a 派生读法 (Recommended) | — |
+| OD-D602 | 2026-12-18 | A 不交，示出 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
+| OD-D603 | 2026-12-18 | a 派生读法 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
 
 ## 发现登记
 
