@@ -366,9 +366,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   spec gives its kind (a record kind's keys of the table of keys by kind and its required keys, the
   common keys aside; every key of the ADR and proposal key tables; every field of the four kinds), so
   each template shows every key of its kind. `template-layout`: a record kind's 模板 cell of the kind
-  table links another template or none, a template the table links for some kinds has a head of none
-  of them, or the single record's template lacks its section `## 冻结` once, the next heading of level
-  1 or 2 after it `## 本批的改动` (koine/0.3/A03/T00 D4, inventory no 38–47; `templateProblems`).
+  table links another template or none (not judged when no cell of the table links a template, as in
+  the tests' invented repositories, whose page has its links written as text), a template the table
+  links for some kinds has a head of none of them, or the single record's template lacks its section
+  `## 冻结` once, the next heading of level 1 or 2 after it `## 本批的改动` (koine/0.3/A03/T00 D4,
+  inventory no 38–47; `templateProblems`).
   The layout is judged as far as tools read it: the YAML block, the criteria line and the title
   (above), and those two headings, where the extractor, the gate, the slice and `record new` split a
   single record; the other headings, the lists and the prose of a template guide people and are not

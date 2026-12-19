@@ -65,7 +65,7 @@ const FILES: Record<string, string> = {
   ]),
   'plans/kosmo-0.2.md': stagePlan('0.2', [['kosmo/0.2/F00/T00', '—']]),
   'progress/projects/kosmo-0.2.md': statusPage('0.2', [['kosmo/0.2/F00/T00', 'PLANNED', '—']]),
-  'docs/governance/g.md': '# G\n\nThe rules.\n', 'templates/task-start.md': '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ncontext: []\n---\n\n# 开工记录\n',
+  'docs/governance/g.md': '# G\n\nThe rules.\n', 'templates/task-start.md': '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ndenominators: {Dk: "待填写"}\ncontext: []\n---\n\n# 开工记录\n',
   'docs/other.md': '# Other\n',
 };
 FILES['README.md'] = readmeLinking(Object.keys(FILES));

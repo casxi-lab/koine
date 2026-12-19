@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
+import { withoutLinksOut } from '../lib/spec-setup.ts';
 import { ctx, DOCUMENT_RULES, messages, REAL_PAGE, record } from './front-matter-harness.ts';
 
 const committed = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
@@ -87,6 +88,13 @@ describe('the templates against the spec: keys and layout (koine/0.3/A03/T00 D4,
     const page = REAL_PAGE.replace('| [规格审查](../../templates/krepi-spec-review.md) |', '| — |');
     expect(messages({ 'templates/krepi-spec-review.md': committed('templates/krepi-spec-review.md') }, { page }).filter(m => NEW.test(m)))
       .toEqual(['template-layout templates/krepi-spec-review.md:1: kind review\'s 模板 cell in docs/governance/metadata.md\'s kind table links no template, not this one']);
+    // A kind table that links no template at all (the page as the invented repositories of the tests commit it, its links
+    // written as text) gives nothing to compare: its cells are not judged, the keys still are.
+    const bare = withoutLinksOut(REAL_PAGE);
+    const crossed = step.replace('kind: step', 'kind: integration').replace('task: "待填写"', 'tasks: ["待填写"]');
+    expect(messages({ 'templates/step-record.md': crossed }, { page: bare }).filter(m => NEW.test(m))).toEqual([]);
+    expect(messages({ 'templates/task-start.md': committed('templates/task-start.md').replace('rejects: ["待填写"]\n', '') }, { page: bare }).filter(m => NEW.test(m)))
+      .toEqual(['template-keys templates/task-start.md:1: the head lacks rejects, which docs/governance/metadata.md gives kind start: a template shows each key of its kind']);
   });
 
   it('the single record\'s template: 冻结 once, followed by the second section', () => {

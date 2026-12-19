@@ -947,7 +947,9 @@ export function templateKeys(kind: string, rules: MetadataRules): ReadonlySet<st
  * - `template-layout`: its kind's 模板 cell of the kind table (T22) links another template or none, or a kind's cell links
  *   this template while its head's kind is none of those that link it; a single record's template without its section
  *   冻结 once, and the next heading of level 1 or 2 after it the second section's first heading (the extractor, the gate,
- *   the slice and `record new` split a single record there: shared/single.ts).
+ *   the slice and `record new` split a single record there: shared/single.ts). A kind table whose 模板 cells link no
+ *   template at all (a page with its links written as text, as the invented repositories of the tests commit it,
+ *   tests/lib/spec-setup.ts `withoutLinksOut`) gives nothing to compare, and the cells are not judged.
  * The other headings, the lists and the prose are guidance for people and not judged (ADR-0083 decision 3's "照开工记录
  * 模板的各项" is not read as the same headings: the single record's template merges 预算 and 停止条件).
  */
@@ -956,7 +958,7 @@ export function templateProblems(path: string, kind: string, data: Readonly<Reco
   const want = templateKeys(kind, rules);
   const missing = want ? [...want].filter(k => !(k in data)).sort() : [];
   if (missing.length > 0) out.push({ code: 'template-keys', line: 1, message: `the head lacks ${missing.join(', ')}, which ${METADATA_PAGE} gives kind ${kind}: a template shows each key of its kind` });
-  const templates = rules.recordTemplates;
+  const templates = rules.recordTemplates?.size ? rules.recordTemplates : undefined;
   if (templates && rules.recordSchemas?.has(kind)) {
     const linked = templates.get(kind);
     if (linked !== path) out.push({ code: 'template-layout', line: 1, message: `kind ${kind}'s 模板 cell in ${METADATA_PAGE}'s kind table links ${linked ?? 'no template'}, not this one` });
