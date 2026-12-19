@@ -138,18 +138,20 @@ async function switched(drafts: (r: ReadRepo, cutovers: Record<string, string>) 
 }
 
 describe('the rollback renders the status page back to the current format (no 127, 131)', () => {
-  it('each of the five samples equals its pages before the cutover, but for the writing, the floor line and the task notes', LIMIT, async () => {
+  it('each of the five samples equals its pages before the cutover, but for the writing, the floor line and koine\'s task notes', LIMIT, async () => {
     const { r, original } = await switched();
     const rev = r.git('rev-parse', 'HEAD').trim();
     const seen: string[] = [];
     for (const [p, stage] of Object.entries(STAGES)) {
       const page = `progress/projects/${p}-${stage}.md`;
       const res = await prepare({ repo: r.work, rev, project: p, day: dayOf(original.get(page)!), nextItems: () => pageItems(original.get(page)!) });
+      // the task notes are the ledger's where the plan at --rev gives the stage (koine/0.3/A05/T06 D3): koine's alone, the
+      // samples' plan giving no other stage; the other four's are compared as written (review 1, R1-6)
+      const lines = (text: string, file: string) => (p === 'koine' ? withoutTaskNotes(normal(text, file)) : normal(text, file));
       for (const [file, text] of res.files) {
         if (!file.startsWith('progress/projects/')) continue;
         seen.push(file);
-        // the task notes are the ledger's where the plan at --rev gives the stage (koine's; koine/0.3/A05/T06 D3)
-        expect(differences(withoutTaskNotes(normal(original.get(file)!, file)), withoutTaskNotes(normal(text, file))), `${file}:\n${text}`).toEqual([]);
+        expect(differences(lines(original.get(file)!, file), lines(text, file)), `${file}:\n${text}`).toEqual([]);
         // the floor line is there, once
         if (file === page) expect(text.split('\n').filter(l => l.startsWith(FLOOR_LINE)).length).toBe(1);
       }

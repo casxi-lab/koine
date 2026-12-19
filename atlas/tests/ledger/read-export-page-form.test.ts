@@ -10,10 +10,11 @@
 // refused by the writing tool's preview (here the local one), so no such link reaches the page (join-dangling-ref).
 //
 // The milestone and task tables of that page once the project is switched (koine/0.3/A05/T06 D1 (e), D3; 0.3's DD-408):
-// derived from the T56 the export writes beside it and from the claims and the events, the head saying so; the extractor
-// judges the milestone rows of a page with that mark against that T56 (errors), of one without it only with info, and
-// says once that a page with the mark and no T56 beside it is not judged. And the sample export of D1 (d) and (e) that
-// D6 reads (design row 25).
+// derived from the T56 the export writes beside it and from the claims and the events, the head saying so (a cancelled
+// task T56 lists, having events, among them; a COMPLETE task's note without the phase T56 keeps); the extractor judges
+// the milestone rows of a page with that mark against that T56 (errors), of one without it only with info, and says
+// once that a page with the mark and no T56 beside it is not judged. And the sample export of D1 (d) and (e) that D6
+// reads (design row 25).
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +32,7 @@ import { extractSample } from '../lib/sample-tree.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { spec } from './agent-fixture.ts';
-import { CLOSE, CLOSE_TEXT, closeEvents, planView, planWithG00T05, ReadRepo, TS } from './fixture-read.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
 
@@ -182,6 +183,14 @@ function t56(text: string): Map<string, Record<string, string>> {
   const [head, ...rows] = text.trimEnd().split('\n').map(l => l.split('\t'));
   return new Map(rows.map(r => [r[0], Object.fromEntries(head.map((h, i) => [h, r[i]]))]));
 }
+/** koinePlan with `ids` cancelled by a plan change: their task rows and queue entries out (the queue renumbered), each a row of 取消的任务 (T05). */
+function planCancelling(...ids: string[]): string {
+  let n = 0;
+  const lines = koinePlan().split('\n').filter(l => !ids.some(id => l.startsWith(`| ${id} |`) || l.includes(`| \`${id}\` |`)))
+    .map(l => (/^\| \d+ \| `koine\/0\.3\//.test(l) ? l.replace(/^\| \d+ \|/, `| ${++n} |`) : l));
+  const table = ['| 取消的 ID | 取消日期 | 原范围 | 继任 |', '| --- | --- | --- | --- |', ...ids.map(id => `| ${id} | 2026-12-08 | 样例 | — |`)];
+  return lines.join('\n').replace('## 取消的任务\n\n无。', ['## 取消的任务', '', ...table].join('\n'));
+}
 /** A list of criterion keys as the note writes them: runs of three or more as Da–Db. */
 function keysText(keys: readonly string[]): string {
   const ns = keys.map(k => Number(k.slice(1))).sort((x, y) => x - y);
@@ -199,35 +208,69 @@ describe('the milestone and task tables the export writes into the rendered page
     return x;
   };
 
-  it('after a close record merges and a plan change adds a task to its milestone: the milestone row from the T56 beside it, a row for each task of that T56, its note the criteria checked, the batch and the last merged record (design rows 9, 15, 16)', LIMIT, async () => {
+  it('after a close record merges and a plan change adds a task to its milestone: the milestone row from the T56 beside it, a row for each task of that T56, its note the criteria checked, the batch (its phase while the task is not COMPLETE) and the last merged record (design rows 9, 15, 16)', LIMIT, async () => {
     const x = repo();
     const a = x.git('rev-parse', 'HEAD').trim();
     const c = x.cutover('koine');
-    // G00/T04's close record merges and the reconciler confirms it; then a plan change adds G00/T05
+    // G00/T04's batch 1 reaches ready and A05/T01's batch 2 goes out to review (batch.phase, as the project session
+    // writes it); G00/T04's close record merges and the reconciler confirms it; then a plan change adds G00/T05
+    const phases: EventDraft[] = [
+      { type: 'batch.phase', project: 'koine', subject: 'koine/0.3/G00/T04', payload: { batch: 1, phase: 'ready' } },
+      { type: 'batch.phase', project: 'koine', subject: 'koine/0.3/A05/T01', payload: { batch: 2, phase: 'review', round: 1, edge: 'out' } },
+    ];
     const m1 = x.merge({ [CLOSE]: CLOSE_TEXT });
     const m2 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
-    await x.exportAt(a, afterCutover(c, closeEvents(m1)), { view: await planView(x.work, m2) });
+    await x.exportAt(a, afterCutover(c, [...phases, ...closeEvents(m1)]), { view: await planView(x.work, m2) });
     const page = x.git('show', `ledger:${RENDERED}`);
     const tasks = t56(x.git('show', 'ledger:snapshot/koine-0.3/tasks.tsv'));
     expect.soft([...tasks.keys()].filter(t => t.startsWith('koine/0.3/G00/'))).toEqual(['koine/0.3/G00/T03', 'koine/0.3/G00/T04', 'koine/0.3/G00/T05']);
+    // T56 keeps the phase of a closed task's last batch (it is not cleared on close): the note of the COMPLETE G00/T04
+    // gives its batch alone, not 批 1（ready）; A05/T01, IN PROGRESS, its batch with the phase (review 1, R1-1)
+    expect.soft(['koine/0.3/G00/T04', 'koine/0.3/A05/T01'].map(t => [tasks.get(t)?.work_state, tasks.get(t)?.batch, tasks.get(t)?.phase])).toEqual([['COMPLETE', '1', 'ready'], ['IN PROGRESS', '2', 'review']]);
     expect.soft(g00(page)).toEqual([
       '| koine/0.3/G00 | IN PROGRESS | NOT RUN | 决策；3 个任务；T03、T04 COMPLETE |',
       '| koine/0.3/G00/T03 | COMPLETE | PASS | D1、D2 勾选；[2026-12-05-g00-t03-close](../../progress/history/koine/2026-12-05-g00-t03-close.md) |',
-      '| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；[2026-12-08-g00-t04-close](../../progress/history/koine/2026-12-08-g00-t04-close.md) |',
+      '| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；批 1；[2026-12-08-g00-t04-close](../../progress/history/koine/2026-12-08-g00-t04-close.md) |',
       '| koine/0.3/G00/T05 | PLANNED | NOT RUN | 未开工 |',
     ]);
-    // each task of the T56 has one row, its work state and result T56's, its note opening with T56's checks and batch
+    expect.soft(page.split('\n').filter(l => l.startsWith('| koine/0.3/A05/T01 |')).map(l => l.split(' | ')[3])).toEqual([expect.stringMatching(/(^|；)批 2（review）(；|$)/)]);
+    // each task of the T56 has one row, its work state and result T56's, its note opening with T56's checks and batch,
+    // the phase but for a COMPLETE task
     const rows = page.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2}\/T\d{2} \|/.test(l)).map(l => l.slice(2, -2).split(' | '));
     expect.soft(rows.map(r => r[0]).sort()).toEqual([...tasks.keys()]);
     for (const [id, work, result, note] of rows) {
       const t = tasks.get(id)!;
       const checked = t.criteria_checked === '-' ? [] : t.criteria_checked.split(';');
-      const opening = [...(checked.length ? [`${keysText(checked)} 勾选`] : []), ...(t.batch === '-' ? [] : [`批 ${t.batch}${t.phase === '-' ? '' : `（${t.phase}）`}`])].join('；');
+      const phase = t.phase === '-' || t.work_state === 'COMPLETE' ? '' : `（${t.phase}）`;
+      const opening = [...(checked.length ? [`${keysText(checked)} 勾选`] : []), ...(t.batch === '-' ? [] : [`批 ${t.batch}${phase}`])].join('；');
       expect.soft([id, work, result, note.startsWith(opening)], note).toEqual([id, t.work_state, t.verdict, true]);
     }
     // the head says how the two tables were made, and the extractor judges the milestone rows against that T56: nothing to say
     expect.soft(marks(page)).toHaveLength(1);
     expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
+  });
+
+  it('a plan change cancels a task the ledger has events of: T56 still lists it, so the page has its row and its milestone row counts it, and the milestone rows are judged clean; the extractor reading that plan says stage-status-cancelled of the row, as DD-409 has it now (design row 15; review 1, R1-5)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    // A05/T01 (started: events in the ledger) and A05/T02 (an imported row, PLANNED, no event) cancelled; the export
+    // after the plan change reads its plan
+    const [started, idle] = ['koine/0.3/A05/T01', 'koine/0.3/A05/T02'];
+    const m1 = x.merge({ 'plans/koine-0.3.md': planCancelling(started, idle) });
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, m1) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    const tasks = t56(x.git('show', 'ledger:snapshot/koine-0.3/tasks.tsv'));
+    expect.soft([tasks.has(started), tasks.has(idle)]).toEqual([true, false]);
+    const rowsOf = (id: string) => page.split('\n').filter(l => l.startsWith(`| ${id} |`));
+    expect.soft([rowsOf(started).length, rowsOf(idle).length]).toEqual([1, 0]);
+    expect.soft(rowsOf('koine/0.3/A05')).toEqual(['| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；2 个任务；T00 COMPLETE；T01 IN PROGRESS |']);
+    const core = await bundle(x, m1);
+    expect.soft(milestoneSaid(core)).toEqual([]);
+    // DD-409 (OPEN, no assignee) as it stands: the row of a cancelled task with events is an error on that page, for as
+    // long as T56 lists it; the cancelled task without events has no row, so nothing is said of it
+    const cancelled = core.diagnostics.filter(d => d.code === 'stage-status-cancelled' && d.src?.path === RENDERED);
+    expect(cancelled.map(d => [d.level, d.message.replace(/^\S+:\d+: /, '').includes(started), d.message.includes(idle)])).toEqual([['error', true, false]]);
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
@@ -258,7 +301,10 @@ describe('the milestone and task tables the export writes into the rendered page
     const page = x.git('show', `ledger:${RENDERED}`);
     expect.soft(marks(page)).toHaveLength(1);
     expect.soft(g00(page)[0]).toBe('| koine/0.3/G00 | COMPLETE | PASS | 决策；2 个任务；T03、T04 COMPLETE |');
-    expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
+    // nothing above info on that page, not only of the milestone rows (review 1, R1-6)
+    const core = await bundle(x, m2);
+    expect.soft(milestoneSaid(core)).toEqual([]);
+    expect(core.diagnostics.filter(d => d.src?.path === RENDERED && d.level !== 'info').map(d => [d.level, d.code, d.message])).toEqual([]);
   });
 
   it('no T56 beside the page (the plan view unwired, exportAt\'s default view): the imported rows, no mark, nothing said; a page with the mark and no T56 beside it is one info (design row 18)', LIMIT, async () => {

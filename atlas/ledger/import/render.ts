@@ -11,9 +11,10 @@
 //   the milestone table derived from them as T08 has it (事实的家: 由台账中任务的状态推出), the work state, result and note
 //   as the extractor derives them on a page (extractor/sources/stage-pages.ts derivedMilestone, milestoneCounts), the name
 //   the imported row's note gives carried over as written; and the task table listing them (T09, from the claims and the
-//   events): each task's work state and result as given, its note the criteria checked, the batch and its phase, and a
-//   link to the last merged record a claim of the task names (`record.merged`; TS-19: checks, batches and links); the
-//   head then carries DERIVED_MARK (ledger/export/snapshot.ts). The export gives the T56 it wrote beside the page
+//   events): each task's work state and result as given, its note the criteria checked, the batch and its phase (not
+//   for a COMPLETE task: T56 keeps the last phase of a closed task), and a link to the last merged record a claim of the
+//   task names (`record.merged`; TS-19: checks, batches and links); the head then carries DERIVED_MARK
+//   (ledger/export/snapshot.ts). The export gives the T56 it wrote beside the page
 //   (`tasks.tsv`; t56Lines), cancelled tasks with events among them; the rollback the plan at --rev (ledger/rollback/);
 //   without them, or before the cutover, the imported rows below;
 // - a task's work state as the active-slot function gives it where the caller gives that (`work`; the
@@ -266,7 +267,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   };
   const importedDecisions = new Set(facts.filter(f => f.fact === 'decision.row').map(f => f.key));
 
-  // The derived milestone and task tables (koine/0.3/A05/T06 D3): a milestone's tasks are those of `lines` whose ID less
+  // The derived milestone and task tables (koine/0.3/A05/T06 D3): a milestone's tasks are those of `given` whose ID less
   // its last segment is the milestone's; the rows in the page's order, a milestone or task the import has no row of after
   // the imported ones (a task after the last row of its milestone, else at the end; on a split stage on its milestone's
   // page), by ID; an imported row of a task not among them (cancelled, the ledger holding no event of it) is left out.
@@ -300,9 +301,11 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     const records = lastRecords(o.spec, events);
     const note = (t: TaskLine): string => {
       const parts: string[] = [];
+      // T56 keeps a closed task's last phase (the close does not clear it): a COMPLETE task's note gives its batch alone
+      const phase = t.work === o.spec.work.complete ? null : t.phase;
       if (t.checked.length > 0) parts.push(`${criteriaText(t.checked)} 勾选`);
-      if (t.batch !== null) parts.push(`批 ${t.batch}${t.phase ? `（${t.phase}）` : ''}`);
-      else if (t.phase) parts.push(`批内阶段 ${t.phase}`);
+      if (t.batch !== null) parts.push(`批 ${t.batch}${phase ? `（${phase}）` : ''}`);
+      else if (phase) parts.push(`批内阶段 ${phase}`);
       const r = records.get(t.id);
       if (r !== undefined) parts.push(linked(r));
       return parts.join('；') || (t.work === o.spec.work.planned ? '未开工' : DASH);
