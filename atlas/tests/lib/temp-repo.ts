@@ -17,6 +17,8 @@ export const GIT_ENV: NodeJS.ProcessEnv = {
   GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.org', GIT_COMMITTER_DATE: DATE,
   GIT_TERMINAL_PROMPT: '0',
   LC_ALL: 'C',
+  // Not the job's event: ci-extract's step 8 reads it (ci/main.ts singleDraftGate), and a test passes it on only when it sets it.
+  GITHUB_EVENT_NAME: undefined,
 };
 
 /** Run git in `dir` and return its stdout as UTF-8 text. */

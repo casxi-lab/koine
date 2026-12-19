@@ -21,6 +21,15 @@
 //   A key's lines run from its line to the next top-level key, so an item added to a block list is a
 //   change of its key. The keys and values the extractor already checked (sources/front-matter.ts)
 //   are not judged again.
+// - A single record (ADR-0083; koine/0.3/A03/T00 inventory no 33 and 34): in its draft stage
+//   (shared/single.ts draftStage) the keys required from the effective day and `reviews` are not judged
+//   (the close side's); past it, it is compared with the commit its `frozen` names (`spec-record-frozen`):
+//   the commit is in the history of the commit read (the draft pull request merges with a merge commit,
+//   decision 7), the record is there, its section 冻结 reads byte for byte as there, the keys of the start
+//   side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) have the same values, and
+//   each data file the head there declares in `artifact_sha256` (the frozen data files) is declared with the
+//   same SHA-256 and reads the same at the commit read (decision 3). Judged whenever the record is added
+//   or changed, so in the merge queue too.
 // - Declarations (D3, `spec-record-declaration`): when a line of `artifact_rows` or `artifact_sha256`
 //   of such a record is added or changed, each path is in `artifacts`, a data file of this repository
 //   that exists at the commit read, with that many data rows (the header aside) and that SHA-256 of
@@ -42,6 +51,8 @@ import { posix } from 'node:path';
 import { parseMd } from '../parse/md.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
+import { jcs } from '../shared/ledger/jcs.ts';
+import { draftStage, FREEZE_HEADING, sectionLines, sectionOf, START_SIDE_KEYS } from '../shared/single.ts';
 import { enumeration } from './lib/spec.ts';
 import { isDataFile, readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { projectPattern } from './lib/projects.ts';
@@ -256,6 +267,19 @@ export interface RecordInput {
   lines?: ReadonlySet<number>;
   /** A file of this repository at the commit read. */
   read: (path: string) => Promise<string | undefined>;
+  /**
+   * The commit a single record's `frozen` names (the reference without its repository key): undefined when it names
+   * none of the repository; else whether it is in the history of the commit read, and its files. Absent: not judged.
+   */
+  frozenAt?: (ref: string) => Promise<FrozenCommit | undefined>;
+}
+
+/** The commit a single record's `frozen` names (RecordInput.frozenAt). */
+export interface FrozenCommit {
+  commit: string;
+  /** In the history of the commit read (an ancestor of it, or it). */
+  inHistory: boolean;
+  read: (path: string) => Promise<string | undefined>;
 }
 
 /**
@@ -272,6 +296,8 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
   if (!data || typeof data.kind !== 'string') return out;
   const rr = r.records;
   const kind = data.kind;
+  // A single record in its draft stage is judged on its start side only (ADR-0083 decision 8).
+  const draft = draftStage(data);
   const ranges = keyRanges(fm.raw ?? '', fm.endLine ?? 1);
   const at = new Map([...ranges].map(([k, v]) => [k, v.from]));
   // A key is changed when any of its lines is (M1 of batch 2's review: a block list's added item too).
@@ -282,11 +308,11 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
     for (let l = range.from; l <= range.to; l++) if (input.lines.has(l)) return true;
     return false;
   };
-  // Required from the effective day.
-  for (const key of rr.requiredFrom.get(kind) ?? []) {
+  // Required from the effective day (the close side's of a single record in its draft stage are not).
+  for (const key of draft ? [] : rr.requiredFrom.get(kind) ?? []) {
     if (data[key] === undefined) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no ${key} (ADR-0081, required from the effective day)` });
   }
-  if (rr.reviewKinds.has(kind) && data.reviews === undefined) {
+  if (rr.reviewKinds.has(kind) && data.reviews === undefined && !draft) {
     const merges = Array.isArray(data.merges) && data.merges.length > 0;
     const unit = taskUnit(data.task, r);
     if (REVIEWS_ALWAYS.has(kind)) out.push({ code: 'spec-record-required', line: 1, message: `a ${kind} record from ${from} on has no reviews (OD-D257 question 3, ADR-0083: batch, close and single records always)` });
@@ -315,6 +341,8 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
       }
     }
   }
+  // A single record past its draft stage, against the commit `frozen` names (ADR-0083 decision 3).
+  if (kind === 'single' && !draft && input.frozenAt) out.push(...await frozenProblems(input, data, at));
   // D3: the declarations.
   for (const key of ['artifact_rows', 'artifact_sha256']) {
     if (!changed(key)) continue;
@@ -328,6 +356,50 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
       const why = await declarationProblem(key, path, declared, artifacts, input.read);
       if (why) out.push({ code: 'spec-record-declaration', line: at.get(key)!, message: `${key}: ${path}: ${why}` });
     }
+  }
+  return out;
+}
+
+const same = (a: unknown, b: unknown) => (a === undefined || b === undefined ? a === b : jcs(a) === jcs(b));
+const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * A single record against the commit its `frozen` names (ADR-0083 decision 3; inventory no 33, `spec-record-frozen`):
+ * the section 冻结, the keys of the start side and the frozen data files are as there. `at`: each key's line.
+ */
+async function frozenProblems(input: RecordInput, data: Record<string, unknown>, at: ReadonlyMap<string, number>): Promise<SpecProblem[]> {
+  const out: SpecProblem[] = [];
+  const ref = data.frozen;
+  if (typeof ref !== 'string') return out; // its shape is the front matter checks' (a commit reference)
+  const line = at.get('frozen') ?? 1;
+  const say = (message: string, l = line) => out.push({ code: 'spec-record-frozen', line: l, message: `${message} (ADR-0083 decision 3: from frozen on, the section 冻结, the start side's keys and the frozen data files are not changed; a value to correct is written in the second section)` });
+  const commit = await input.frozenAt!(ref.replace(/^[a-z][a-z-]*@/, ''));
+  if (!commit) {
+    out.push({ code: 'spec-record-frozen', line, message: `frozen ${ref} names no commit of the repository read` });
+    return out;
+  }
+  if (!commit.inHistory) out.push({ code: 'spec-record-frozen', line, message: `frozen ${ref} is not in the history of the commit read: the draft pull request is merged with a merge commit, not squashed, so that frozen is on main (ADR-0083 decision 7)` });
+  const then = await commit.read(input.path);
+  if (then === undefined) {
+    out.push({ code: 'spec-record-frozen', line, message: `${input.path} is not at frozen ${ref}: frozen names the commit of the draft pull request that holds the section 冻结` });
+    return out;
+  }
+  const was = sectionOf(then, FREEZE_HEADING);
+  const now = sectionLines(input.text, FREEZE_HEADING);
+  if (was === undefined) say(`${input.path} at frozen ${ref} has no section 冻结`);
+  else if (now === undefined) say('the record has no section 冻结');
+  else if (now.lines.slice(now.first, now.end).join('\n') !== was) say(`the section 冻结 differs from frozen ${ref}'s`, now.first + 1);
+  const head = splitFrontMatter(then).data ?? {};
+  for (const key of START_SIDE_KEYS) {
+    if (!same(head[key], data[key])) say(`${key} differs from frozen ${ref}'s`, at.get(key) ?? line);
+  }
+  // The frozen data files: those the head at frozen declares in artifact_sha256.
+  const frozenSums = isMap(head.artifact_sha256) ? head.artifact_sha256 : {};
+  const sums = isMap(data.artifact_sha256) ? data.artifact_sha256 : {};
+  for (const [path, sum] of Object.entries(frozenSums)) {
+    if (!same(sums[path], sum)) say(`artifact_sha256: ${path} is a data file frozen with ${String(sum).slice(0, 12)}… at ${ref}; the head gives ${sums[path] === undefined ? 'none' : `${String(sums[path]).slice(0, 12)}…`}`, at.get('artifact_sha256') ?? line);
+    const [a, b] = [await commit.read(path), await input.read(path)];
+    if (a !== b) say(`${path}, a data file frozen at ${ref}, ${b === undefined ? 'is not at the commit read' : 'differs there from the commit read'}`, at.get('artifact_sha256') ?? line);
   }
   return out;
 }

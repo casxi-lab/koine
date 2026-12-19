@@ -48,6 +48,7 @@ import { parseMetadataRules, type MetadataRules } from '../../extractor/lib/meta
 import { tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import type { Diagnostic } from '../../shared/model.ts';
+import { FREEZE_HEADING, sectionOf } from '../../shared/single.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ownerOf, replay } from '../../shared/ledger/projection.ts';
@@ -143,16 +144,8 @@ const FREEZE_KEYS = new Set(['date', 'task', 'baseline', 'denominators', 'contex
  * value (another is a usage error), another path takes the value given (`addTo`).
  */
 const COMPLETE_ADDS = new Set(['artifacts', 'artifact_rows', 'artifact_sha256']);
-/** The section of the single record that is frozen (metadata.md 单份记录; templates/single-record.md). */
-export const FREEZE_HEADING = '## 冻结';
 /** The first heading of the single record's second section, written at --complete (templates/single-record.md). */
 const SECOND_HEADING = '## 本批的改动';
-/**
- * The codes by which the readback judges a single record's close side, which the draft stage does not (metadata.md
- * 单份记录: 草稿阶段门只查开工一侧): at `--freeze` they do not block, until the gate reads the draft stage itself
- * (inventory no 34, batch 2). The tool checks the start side's keys itself before the readback.
- */
-export const DRAFT_STAGE_CODES = new Set(['front-matter-required', 'front-matter-key', 'record-criteria-line', 'spec-record-required']);
 
 /** Switches of `record new` beside --write, --json and --help. */
 export const RECORD_SWITCHES = ['no-claims', 'no-readback', 'replace', 'freeze', 'complete'] as const;
@@ -344,17 +337,6 @@ export function skeleton(template: string, part: { from?: string; to?: string } 
     out.push(s.heading, '', ...(s.kept.length > 0 ? s.kept : ['待填写']), '');
   }
   return out.join('\n');
-}
-
-/** The section of `text` from the line `heading` up to the next heading of the same depth (or the end), as it is written. */
-export function sectionOf(text: string, heading: string): string | undefined {
-  const lines = text.split('\n');
-  const start = lines.indexOf(heading);
-  if (start === -1) return undefined;
-  const depth = /^#+/.exec(heading)![0].length;
-  let end = start + 1;
-  while (end < lines.length && !new RegExp(`^#{1,${depth}} `).test(lines[end])) end++;
-  return lines.slice(start, end).join('\n');
 }
 
 // --- the command -----------------------------------------------------------------------------
@@ -651,14 +633,11 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   if (!args.switches.has('no-readback')) {
     rb = await r.readback(r.koine, new Map([[b.file, b.text]]));
     if (!rb.ran) throw new Refusal(`the readback did not run: ${rb.why}`);
-    // At --freeze the close side's codes of the record itself are not judged (the draft stage); an error elsewhere is.
-    const draft = (d: Diagnostic) => b.kind === 'single' && b.freeze && d.src?.path === b.file && DRAFT_STAGE_CODES.has(d.code);
-    const blocking = rb.errors.filter(d => !draft(d));
-    const lifted = rb.errors.filter(draft);
+    // A single record at --freeze is in its draft stage: the gate judges its start side only (shared/single.ts).
+    const blocking = rb.errors;
     const runs = rb.runs.map(t => `${(t / 1000).toFixed(1)} s`);
     say(`readback: ${(rb.ms / 1000).toFixed(1)} s (${rb.baseline ? `two runs, with the record ${runs[0]} and without it ${runs[1]}` : 'one run'}), ${blocking.length} new error(s), ${rb.warnings.length} warning(s) of ${b.file}`);
     for (const d of blocking) r.err(`  error: ${d.code}: ${d.message}${lineOf(d)}`);
-    for (const d of lifted) say(`  not judged at the draft stage (metadata.md 单份记录; the gate's own reading is batch 2): ${d.code}: ${d.message}${lineOf(d)}`);
     for (const d of rb.warnings) say(`  warning (CI's register of warnings lists it, or CI fails): ${d.code}: ${d.message}${lineOf(d)}`);
     if (blocking.length > 0) {
       if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, readbackJson(rb)) }, null, 2));

@@ -15,7 +15,8 @@ import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
-import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { sectionOf } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
@@ -480,11 +481,15 @@ describe('the single record (inventory no 12, 32)', () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.single.file}`;
     const file = path.join(s.koine, rec);
-    // The draft stage: the close side's codes do not block at --freeze.
+    // The draft stage is the gate's own reading since batch 2 (shared/single.ts): an error the readback reports at --freeze blocks.
     s.answer = { ran: true, errors: [{ level: 'error', code: 'front-matter-required', message: 'frozen is required', src: { repo: 'casxi-build', path: rec } } as Diagnostic], warnings: [], ms: 7, runs: [7], baseline: false };
+    const blocked = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
+    expect(blocked.code, blocked.text).toBe(1);
+    expect(blocked.text).toContain('error: front-matter-required: frozen is required');
+    s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false };
     const f = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
     expect(f.code, f.text).toBe(0);
-    expect(f.text).toContain('not judged at the draft stage (metadata.md 单份记录; the gate\'s own reading is batch 2): front-matter-required');
+    expect(f.text).not.toContain('not judged at the draft stage');
     expect(f.text).toContain(`\`start ${T} --record ${rec}\` proposes it`);
     expect((await tool(s, ['record', 'new', 'single', T, '--freeze', '--batch', '1'], { singleFrom: DAY })).text).toContain('at --freeze a single record holds the head\'s start side only');
     s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: true };

@@ -24,17 +24,15 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     const adr = 'docs/decisions/0083-koine-single-record.md';
     commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN, [adr]: live(adr) }, 'plan and the ADR the decision names');
     git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-    const lifted = new Map<string, string[]>();
     for (const kind of KINDS) {
       const r = await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv], { singleFrom: '2026-12-18', now: '2026-12-18T20:00:00Z', real: true });
       expect(r.code, `${kind}: ${r.text}`).toBe(0);
-      // The invented koine has errors of its own (pages it lacks): the run without the record takes them away.
+      // The invented koine has errors of its own (pages it lacks): the run without the record takes them away. At
+      // --freeze the single record is in its draft stage, which the gate reads itself (batch 2, inventory no 34): its
+      // close side's keys and its criteria line are not judged, and nothing is set aside by the tool.
       expect(r.text, kind).toMatch(/readback: [0-9.]+ s \(two runs, with the record [0-9.]+ s and without it [0-9.]+ s\), 0 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-18-[a-z0-9-]+\.md/);
-      lifted.set(kind, r.text.split('\n').filter(l => l.includes('not judged at the draft stage')).map(l => l.replace(/.*batch 2\): ([a-z-]+): .*/, '$1')));
+      expect(r.text, kind).not.toContain('not judged at the draft stage');
     }
-    // At --freeze, the close side's keys and the criteria line are not judged yet (metadata.md 单份记录, 草稿阶段).
-    expect(Object.fromEntries([...lifted].filter(([, v]) => v.length > 0).map(([k, v]) => [k, [...new Set(v)].sort()])))
-      .toEqual({ single: ['front-matter-key', 'front-matter-required', 'record-criteria-line', 'spec-record-required'] });
     expect(status(s)).toBe('');
     // The previews change nothing: the seven runs with a record, the run without one once.
     expect(s.baselines).toBe(1);
