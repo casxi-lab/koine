@@ -28,6 +28,10 @@
 // of `origin` to a file main does not hold, are refused, naming the cell; a cell whose pipes the table
 // escapes is shown as it writes it.
 //
+// `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
+// in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
+// a row writes the record only.
+//
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
 // be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.
 
@@ -44,6 +48,8 @@ import { AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoSu
 import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
+import type { ReadbackRun } from './readback.ts';
+import { RECORD_SWITCHES, recordNew } from './record.ts';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -64,6 +70,10 @@ export interface WriteDeps {
   readPeer?(): ReadPeer;
   /** A user name's uid (`id -u -- <user>`). */
   uidOf?(user: string): number;
+  /** `record new`'s readback (readback.ts); injected in tests. */
+  readback?: ReadbackRun;
+  /** `record new`'s effective day of the single record in place of SINGLE_FROM (tests; record.ts). */
+  singleFrom?: string;
 }
 
 class Exit extends Error {
@@ -101,7 +111,7 @@ async function main(d: WriteDeps): Promise<number> {
     d.out(USAGE);
     return 0;
   }
-  const known = [...SESSION_KINDS, ...OTHER_COMMANDS.filter(c => c !== 'id'), 'id verify'];
+  const known = [...SESSION_KINDS, ...OTHER_COMMANDS.filter(c => c !== 'id' && c !== 'record'), 'id verify', 'record new'];
   if (!args.command) throw new UsageError('no command');
   if (args.command === 'replay' || args.command === 'status') throw new UsageError(`there is no ${args.command}: the agent posts what waits itself, and every answer says what waits and what was refused (inventory no 87)`);
   if (!known.includes(args.command)) throw new UsageError(`no command ${args.command}`);
@@ -124,13 +134,40 @@ async function main(d: WriteDeps): Promise<number> {
   // With --json the standard output is the draft alone (submit --draft reads it as it is; the D5
   // trial): what is said besides goes to the standard error.
   const say = args.switches.has('json') ? d.err : d.out;
-  if (project) say(`${project}: ${state ? `${state} in the effectivity table, mode ${mode}` : 'no row in the effectivity table: preview only'}`);
+  const recording = args.command === 'record new';
+  if (project) say(`${project}: ${state ? `${state} in the effectivity table, mode ${mode}` : `no row in the effectivity table: ${recording ? 'the record only, no claim' : 'preview only'}`}`);
   else say(`${cwd} is in no worktree: drafts of no task wait, unsigned, until sent from their project's worktree`);
-  if (write && project && !mode) throw new Exit(1, `${project} has no row in the effectivity table: preview only (三种模式)`);
+  for (const s of RECORD_SWITCHES) if (!recording && args.switches.has(s)) throw new UsageError(`--${s} is an option of record new`);
+  if (write && project && !mode && !recording) throw new Exit(1, `${project} has no row in the effectivity table: preview only (三种模式)`);
 
   const actor = actorOf(args, d.env);
-  const agent = agentOptions(d, args, write || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
+  const agent = agentOptions(d, args, (write && !recording) || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
   const toAgent = (request: Record<string, unknown>) => (d.ask ?? askSocket)(agent!, { ...request, actor });
+
+  if (recording) {
+    // koine/0.3/A03/T00 (record.ts): a record is written in the project's koine worktree, the one the tool runs in.
+    if (where.kind !== 'project' || where.repository !== 'koine') throw new Exit(1, `${cwd}: a record is written from a koine worktree of its project (写入者, 认项目)`);
+    const top = realpathOr(koine);
+    if (cwd !== top && !cwd.startsWith(`${top}${path.sep}`)) throw new Exit(1, `${cwd} is not in ${top}: the record is written in the worktree the tool runs in`);
+    return recordNew({
+      args, out: d.out, err: d.err, now: d.now, koine: top, pathsFrom, project: where.project, ...(state ? { state } : {}), ...(mode === 'shadow' || mode === 'ledger' ? { mode } : {}), local,
+      preview: async drafts => {
+        try {
+          if (!agent) throw new AgentUnreachable('no --socket and --agent-user (ATLAS_LEDGER_SOCKET, ATLAS_LEDGER_AGENT_USER)');
+          return { answer: await toAgent({ op: 'preview', events: drafts }) };
+        } catch (e) {
+          if (e instanceof PeerMismatch) throw new Exit(4, e.message);
+          if (!(e instanceof AgentUnreachable)) throw e;
+          d.err(`the ledger agent does not answer: ${e.message}; the claims are previewed locally`);
+          return { answer: await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd), unreachable: e.message };
+        }
+      },
+      write: (drafts, first) => writePreviewed(d, args, toAgent, drafts, first),
+      print: a => print(d, args, a),
+      readback: d.readback ?? (async (k, files) => (await import('./readback.ts')).readback(k, files, { ...process.env, ...d.env })),
+      ...(d.singleFrom !== undefined ? { singleFrom: d.singleFrom } : {}),
+    });
+  }
 
   switch (args.command) {
     case 'flush': {
@@ -175,19 +212,30 @@ async function main(d: WriteDeps): Promise<number> {
     print(d, args, a);
     return a.ok ? 0 : 1;
   }
-  // Write what was previewed (the ids kept), once more after a stale expect.
+  const answers = await writePreviewed(d, args, toAgent, drafts, first);
+  return answers.at(-1)!.ok ? 0 : 1;
+}
+
+/**
+ * Write what was previewed (the ids kept), once more after a stale expect: the answers in order (the last says
+ * whether it was written). A record's claims are written the same way (record.ts).
+ */
+async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, drafts: readonly Record<string, unknown>[], first: Answer): Promise<Answer[]> {
+  const answers: Answer[] = [];
   let pending = (first.outcomes ?? []).map((o, i) => ({ ...drafts[i], id: o.id }));
   for (let attempt = 0; ; attempt++) {
     const a = await reach(() => toAgent({ op: 'submit', events: pending }));
+    answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
     const stale = at !== -1 && a.outcomes![at].code === 'server-409';
-    if (!stale || attempt > 0) return a.ok ? 0 : 1;
+    if (!stale || attempt > 0) return answers;
     d.err('the expect was stale: previewed again on what the ledger holds now');
     const rest = pending.slice(at).map(({ id: _id, ...x }) => x);
     const again = await reach(() => toAgent({ op: 'preview', events: rest }));
+    answers.push(again);
     print(d, args, again);
-    if (!again.ok) return 1;
+    if (!again.ok) return answers;
     pending = (again.outcomes ?? []).map((o, i) => ({ ...rest[i], id: o.id }));
   }
 }

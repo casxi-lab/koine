@@ -7,8 +7,8 @@
 // and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`); `--agents` is
 // `<writers>+<reviewers>+<verifiers>` or a total; a criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
 // `claim: start`), `submit --draft <file>` (drafts a preview printed, written as they are), `take`,
-// `fill`, `flush`, `id verify` and `pending` (numbers.ts). There is no `replay` and no `status`
-// (inventory no 87).
+// `fill`, `flush`, `id verify` and `pending` (numbers.ts), and `record new` (record.ts, koine/0.3/A03/T00),
+// whose flags are the record's keys. There is no `replay` and no `status` (inventory no 87).
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -24,10 +24,10 @@ export const SESSION_KINDS = [
   'notice.send', 'notice.ack', 'cutover', 'rollback',
 ] as const;
 
-export const OTHER_COMMANDS = ['start', 'submit', 'take', 'fill', 'flush', 'id', 'pending'] as const;
+export const OTHER_COMMANDS = ['start', 'submit', 'take', 'fill', 'flush', 'id', 'pending', 'record'] as const;
 
-/** Flags without a value. */
-const SWITCHES = new Set(['write', 'json', 'help']);
+/** Flags without a value (the last five are record new's, record.ts RECORD_SWITCHES). */
+const SWITCHES = new Set(['write', 'json', 'help', 'no-claims', 'no-readback', 'replace', 'freeze', 'complete']);
 
 /** Envelope fields a draft may carry beside its payload (the agent fills the rest). */
 const ENVELOPE_FLAGS = ['note', 'corrects', 'id', 'project'] as const;
@@ -63,7 +63,7 @@ export function parseArgv(argv: readonly string[]): Args {
     } else if (!out.command) out.command = a;
     else out.positionals.push(a);
   }
-  if (out.command === 'id') out.command = `id ${out.positionals.shift() ?? ''}`.trim();
+  if (out.command === 'id' || out.command === 'record') out.command = `${out.command} ${out.positionals.shift() ?? ''}`.trim();
   return out;
 }
 
@@ -256,6 +256,9 @@ export const USAGE = `usage: npm run -s ledger:write -- <command> [<subject>] [f
   flush                                    post what waits in the agent's queue now
   id verify [--rev <rev>] [--base <rev>]   the numbers a branch uses that collide, before merging
   pending [--rev <rev> | --pr <n>]         claims to prove and numbers new on a branch or pull request
+  record new <kind> [<task>] --<key> <value> … [--body <file>] [--no-claims] [--no-readback] [--replace]
+                                           a record (start, batch, close, stop, decision, plan-change, single
+                                           with --freeze or --complete --frozen <commit>) and its claims
 
 Without --write a command previews: the drafts completed and the guards' answer, nothing written.
 The project is the one of the worktree the tool runs in (its process's working directory, which
