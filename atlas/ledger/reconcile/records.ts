@@ -3,15 +3,19 @@
 // pending ones, read from the record's YAML head only (共用判据 AT: no fact is read from the body).
 //
 // | claim      | evidence                                                         | kinds                         |
-// | start      | `kind: start` and `task`                                          | start                         |
-// | checked    | `criteria_checked` (a start record's is batch 0), `criteria_others` | start, batch, close, stop, decision, plan-change (others only) |
+// | start      | `kind: start` or `kind: single`, and `task`                       | start, single                 |
+// | checked    | `criteria_checked` (a start record's is batch 0), `criteria_others` | start, batch, close, stop, decision, single, plan-change (others only) |
 // | unchecked  | `criteria_unchecked`                                              | batch, close, stop, decision  |
-// | progress   | `criteria_progress`, its denominator from the latest `denominators` | batch, close, stop, decision |
-// | close      | `closes: true` and `result`                                       | close                         |
+// | progress   | `criteria_progress`, its denominator from the latest `denominators` | batch, close, stop, decision, single |
+// | close      | `closes: true` and `result`                                       | close, single                 |
 // | finding    | `resolves`, `absorbs`, `rejects`, `defers` (one claim per number;  | by the key tables             |
 // |            | `rejects` with the record's `task`, which the projection takes out |                               |
 // |            | of the finding's assignees: 开工时拒绝, ADR-0082 decision 3)        |                               |
 // | merged     | the record's path and merge commit (`record.merged`)              | every record                  |
+//
+// A single record (`kind: single`, ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 30) is the evidence of its task's
+// start, its checks (batch 1, every criterion) and its COMPLETE at once, and of the counts and dispositions its keys
+// carry as the key tables give it them (`criteria_progress`, `absorbs`, `rejects`, `defers`; the table above).
 //
 // A plan change's `criteria_reopened` is no claim (由记录推出、不立宣称): the reconciler confirms the
 // record for each task it names (`claim: merged`, the entry in `values`), and the projection reads
@@ -100,11 +104,14 @@ export function isOld(path: string, effectiveDay: string | undefined): boolean {
 // The kinds each disposition key is read from (metadata.md, the two key tables).
 const FINDING_KEYS: Record<string, string[] | 'all'> = {
   resolves: 'all',
-  absorbs: ['start', 'plan-change'],
-  rejects: ['start'],
-  defers: ['start', 'batch', 'close', 'decision', 'plan-change'],
+  absorbs: ['start', 'plan-change', 'single'],
+  rejects: ['start', 'single'],
+  defers: ['start', 'batch', 'close', 'decision', 'plan-change', 'single'],
 };
 const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
+/** The kinds whose record is the evidence of the task's start; of its COMPLETE. */
+const START_KINDS = new Set(['start', 'single']);
+const CLOSE_KINDS = new Set(['close', 'single']);
 
 /** The task a criterion reference names, and its criterion key. */
 export function splitRef(spec: LedgerSpec, ref: string): { task: string; crit: string } | undefined {
@@ -125,12 +132,12 @@ function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'd
   const findingShape = new RegExp(spec.shapes.finding);
   const decisionShape = new RegExp(spec.shapes.decision);
 
-  if (kind === 'start' && task) claims.push({ subject: task, claim: 'start', values: {} });
+  if (kind !== undefined && START_KINDS.has(kind) && task) claims.push({ subject: task, claim: 'start', values: {} });
 
-  // Checks: a start record's are batch 0; batch kinds; a plan change carries only other tasks' (a backfill, ADR-0081 decision 27).
+  // Checks: a start record's are batch 0; batch kinds and the single record; a plan change carries only other tasks' (a backfill, ADR-0081 decision 27).
   const checked = strList(head.criteria_checked);
   const others = strList(head.criteria_others);
-  if (task && (kind === 'start' || (kind !== undefined && BATCH_KINDS.has(kind))) && (checked.length > 0 || others.length > 0)) {
+  if (task && (kind === 'start' || kind === 'single' || (kind !== undefined && BATCH_KINDS.has(kind))) && (checked.length > 0 || others.length > 0)) {
     claims.push({ subject: task, claim: 'checked', values: { criteria_checked: checked, ...(others.length > 0 ? { criteria_others: others } : {}) } });
   } else if (others.length > 0 && (kind === 'plan-change' || (kind !== undefined && BATCH_KINDS.has(kind)))) {
     // Without a task: one claim per task the references name, on that task.
@@ -142,14 +149,14 @@ function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'd
     for (const [t, crits] of byTask) claims.push({ subject: t, claim: 'checked', values: { criteria_checked: crits } });
   }
 
-  if (task && kind !== undefined && BATCH_KINDS.has(kind)) {
-    if (typeof head.criteria_unchecked === 'number') claims.push({ subject: task, claim: 'unchecked', values: { criteria_unchecked: head.criteria_unchecked } });
+  if (task && kind !== undefined && (BATCH_KINDS.has(kind) || kind === 'single')) {
+    if (typeof head.criteria_unchecked === 'number' && kind !== 'single') claims.push({ subject: task, claim: 'unchecked', values: { criteria_unchecked: head.criteria_unchecked } });
     if (isObj(head.criteria_progress)) {
       const progress = Object.fromEntries(Object.entries(head.criteria_progress).filter(([, v]) => typeof v === 'string'));
       if (Object.keys(progress).length > 0) claims.push({ subject: task, claim: 'progress', values: { criteria_progress: progress } });
     }
   }
-  if (task && kind === 'close' && head.closes === true && str(head.result)) claims.push({ subject: task, claim: 'close', values: { result: head.result } });
+  if (task && kind !== undefined && CLOSE_KINDS.has(kind) && head.closes === true && str(head.result)) claims.push({ subject: task, claim: 'close', values: { result: head.result } });
 
   const decisions: string[] = [];
   for (const [key, kinds] of Object.entries(FINDING_KEYS)) {

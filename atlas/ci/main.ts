@@ -34,6 +34,14 @@
 //    reads is read before step 3, which gets the ADR numbers the ledger voided and still leases
 //    (`--void-adr`, `--leased-adr`; DD-265), read whenever the branch reads, whatever the
 //    effectivity table says (DD-266).
+// 8. Single records merge complete (`singleDraftGate`; ADR-0083 decision 8, koine/0.3/A03/T00 inventory no 34): in
+//    the merge queue and on main (GITHUB_EVENT_NAME merge_group or push, which GitHub sets in every run; a pull
+//    request, a local run: not judged), each record of progress/history/ that `<rev>` adds or changes against its
+//    first parent and whose head is a single record's in its draft stage (shared/single.ts draftStage) is an error
+//    line and exit 1; so is such a record git cannot read. A root commit is not judged; git failing otherwise ends
+//    the process as below. The extractor reads the stage from the head alone, the same in every run (a draft pull request's
+//    single record holds the start side only); a pull request in the queue is no draft, so its single record is
+//    complete there, judged whole by the extractor and compared with `frozen`.
 //
 // An exception (git failing) ends the process with Node's status 1 and a stack trace. Exit code 2
 // on a usage error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a
@@ -60,6 +68,8 @@ import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 import { rulesFromTexts, snapshotProblems, snapshotTargets, SPEC_GATE_FROM } from '../extractor/spec-gate.ts';
 import { laDay } from '../extractor/timeline.ts';
 import type { Day } from '../shared/model.ts';
+import { splitFrontMatter } from '../parse/frontmatter.ts';
+import { CLOSE_SIDE_REQUIRED, draftStage } from '../shared/single.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -243,7 +253,43 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   for (const line of ledger.lines) say(line);
   const references = await judgeLedgerRefs(checkout, refs);
   for (const line of references.lines) say(line);
-  return matches(comparison) && !ledger.failed && !references.failed ? 0 : 1;
+  const single = singleDraftGate(checkout, opts.rev, env);
+  for (const line of single.lines) say(line);
+  return matches(comparison) && !ledger.failed && !references.failed && !single.failed ? 0 : 1;
+}
+
+/**
+ * Step 8: in the merge queue and on main (`GITHUB_EVENT_NAME` merge_group or push), the single records `rev` adds or
+ * changes against its first parent that are still in their draft stage (shared/single.ts draftStage), as error lines.
+ */
+export function singleDraftGate(checkout: string, rev: string, env: NodeJS.ProcessEnv = process.env): { lines: string[]; failed: boolean } {
+  const event = env.GITHUB_EVENT_NAME;
+  if (event !== 'merge_group' && event !== 'push') return { lines: [`single records: their draft stage is judged at the merge (merge_group, push); this run's event is ${event ?? 'none'}`], failed: false };
+  const git = (...args: string[]) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 24 });
+  // A root commit has no first parent: not judged. Any other failure of git is thrown (review 1 R1-2): `rev` itself is
+  // verified first, and `rev-parse --verify --quiet` exits 1, saying nothing, only when the name does not resolve.
+  git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`);
+  try {
+    git('rev-parse', '--verify', '--quiet', `${rev}^1^{commit}`);
+  } catch (e) {
+    if ((e as { status?: unknown }).status !== 1) throw e;
+    return { lines: [`single records: ${rev} has no first parent to compare with; not judged`], failed: false };
+  }
+  const paths = git('diff', '--name-only', '--no-renames', '--diff-filter=AM', `${rev}^1`, rev, '--', 'progress/history').split('\n').filter(p => p.endsWith('.md'));
+  const errors: string[] = [];
+  let drafts = 0;
+  for (const path of paths) {
+    const text = fileAt(checkout, rev, path, env);
+    // A record the commit adds or changes that git cannot read is an error, not passed (review 1 R1-2).
+    if (typeof text !== 'string') {
+      errors.push(`error: single-record-unread: ${path}: its head cannot be read at ${rev}, so whether it is a single record in its draft stage cannot be told: ${text.problem}`);
+      continue;
+    }
+    if (!draftStage(splitFrontMatter(text).data)) continue;
+    drafts++;
+    errors.push(`error: single-record-draft: ${path}: a single record merges complete, its head with ${CLOSE_SIDE_REQUIRED.join(', ')} (ADR-0083 decision 8: the draft stage, the start side only, is a draft pull request's; complete it with record new single --complete --frozen <commit>)`);
+  }
+  return { lines: [`single records at the merge (${event}): ${paths.length} record(s) added or changed, ${drafts} in the draft stage`, ...errors], failed: errors.length > 0 };
 }
 
 /**

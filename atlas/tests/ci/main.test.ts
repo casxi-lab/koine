@@ -56,6 +56,8 @@ const BEFORE = new Date(FIRST.getTime() - 1000);
 /** Step 6's line before the day, and from it on (the invented checkouts have no origin/ledger). */
 const NOT_JUDGED = `ci-extract: ledger snapshots: not judged before ${SPEC_GATE_FROM} (today ${laDay(BEFORE.getTime() / 1000)})`;
 const NO_LEDGER = 'ci-extract: info: the ledger branch origin/ledger does not exist; its snapshots are not judged';
+/** Step 8's line in a run that is no merge (the tests' environment has no GITHUB_EVENT_NAME; tests/lib/temp-repo.ts GIT_ENV). */
+const SINGLE_NOT_JUDGED = "ci-extract: single records: their draft stage is judged at the merge (merge_group, push); this run's event is none";
 
 /**
  * An extractor that writes a bundle of the samples `diagnostics` and `findings` (file names in
@@ -311,7 +313,7 @@ describe('npm run ci-extract', () => {
         ...ledger,
       ]);
       // Step 7 (台账引用) logs after the snapshots: no project of the invented koine reads 台账.
-      expect(run.log.slice(-2), last).toEqual([last, expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/)]);
+      expect(run.log.slice(-3), last).toEqual([last, expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/), SINGLE_NOT_JUDGED]);
       for (const key of CLONED) {
         expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
         expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
@@ -345,6 +347,7 @@ describe('npm run ci-extract', () => {
       'ci-extract: the warnings match extractor-warnings.tsv',
       NOT_JUDGED,
       `ci-extract: ledger references: no project reads 台账 in the effectivity table at the first parent ${git(koine, 'rev-parse', `${D}^1`).trim().slice(0, 8)}; nothing to judge`,
+      SINGLE_NOT_JUDGED,
     ]);
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
@@ -367,6 +370,7 @@ describe('npm run ci-extract', () => {
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
       NOT_JUDGED,
       expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/),
+      SINGLE_NOT_JUDGED,
     ]);
   });
 
@@ -438,6 +442,7 @@ describe('the warning register in npm run ci-extract', () => {
       'ci-extract: the warnings match extractor-warnings.tsv',
       NOT_JUDGED,
       expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/),
+      SINGLE_NOT_JUDGED,
     ]);
   });
 

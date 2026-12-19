@@ -30,7 +30,8 @@
 //
 // `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
 // in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
-// a row writes the record only.
+// a row writes the record only. A start claim on a single record's path (`start`, `submit`) is refused before the
+// preview as `record new single` refuses the record (record.ts singleStartRefusal).
 //
 // Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
 // be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user.
@@ -49,7 +50,7 @@ import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
 import type { ReadbackRun } from './readback.ts';
-import { RECORD_SWITCHES, recordNew } from './record.ts';
+import { laDayOf, RECORD_SWITCHES, recordNew, SINGLE_FROM, singleStartRefusal } from './record.ts';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -72,7 +73,7 @@ export interface WriteDeps {
   uidOf?(user: string): number;
   /** `record new`'s readback (readback.ts); injected in tests. */
   readback?: ReadbackRun;
-  /** `record new`'s effective day of the single record in place of SINGLE_FROM (tests; record.ts). */
+  /** The effective day of the single record in place of SINGLE_FROM, for `record new` and `start` (tests; record.ts). */
   singleFrom?: string;
 }
 
@@ -187,6 +188,11 @@ async function main(d: WriteDeps): Promise<number> {
       spec, pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts'),
       ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
     })];
+  // A start claim on a single record's path, judged as record new single judges the record (record.ts; koine#1394 review 1 R1-1).
+  for (const draft of drafts) {
+    const why = singleStartRefusal(draft, { spec, effectivity: local.pages.effectivity, today: laDayOf(d.now()), from: d.singleFrom ?? SINGLE_FROM });
+    if (why) throw new Exit(1, why);
+  }
   for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
 
   // The preview: the agent's, or the local one while the agent does not answer.

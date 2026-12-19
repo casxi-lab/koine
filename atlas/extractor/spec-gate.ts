@@ -62,7 +62,7 @@ import {
   prerequisiteProblems, readThreeCellWords, splitOutside, taskShapeOf, type ThreeCellWords,
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
-import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type RecordRules } from './record-gate.ts';
+import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, type FrozenCommit, type RecordRules } from './record-gate.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
 import { budgetHead } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
@@ -809,6 +809,13 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
     for (const p of ps) out.push(diag('error', p.code, `${path}: ${p.message}`, ctx.src(path, p.line || undefined)));
   };
   const read = (p: string) => ctx.snap.readText(p);
+  // The commit a single record's `frozen` names, and whether it is in the history of the commit read (ADR-0083 decision 3, 7).
+  const frozenAt = async (ref: string): Promise<FrozenCommit | undefined> => {
+    const commit = await ctx.build.resolveRef(ref);
+    if (!commit) return undefined;
+    const inHistory = (await ctx.build.tryRun(['merge-base', '--is-ancestor', commit, ctx.snap.sha])) !== undefined;
+    return { commit, inHistory, read: p => ctx.build.readFile(commit, p) };
+  };
   const readmes = new Map<string, string | undefined>();
   const readme = async (dir: string) => {
     if (!readmes.has(dir)) readmes.set(dir, await read(`${dir}/README.md`));
@@ -834,7 +841,7 @@ export async function judgePages(ctx: ExtractCtx, r: GateRules, lines: ReadonlyM
     if (!path.endsWith('.md')) continue;
     if (datedRecordDay(path)) {
       // D2 and D3's declarations.
-      if (opts.from !== undefined) push(path, await recordProblems({ path, text, ...(set ? { lines: set } : {}), read }, opts.from, r));
+      if (opts.from !== undefined) push(path, await recordProblems({ path, text, ...(set ? { lines: set } : {}), read, frozenAt }, opts.from, r));
       continue;
     }
     if (dir && path === `${dir}/README.md`) push(path, await registerProblems(text, dir, r, read, set));

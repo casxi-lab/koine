@@ -9,8 +9,9 @@
 // the components it names (by the headings of COMPONENT_HEADINGS and by the anchors its references
 // write; first those that a context segment cut or dropped by the cap gives), its dependencies'
 // rows and records, the rows of the prerequisite tables (T06) in which it or its criteria wait (by
-// the bundle's edges), and the entries of its latest start record's `context` key (a file, a section,
-// or lines, `:<line>` or `:<first>–<last>`, at the commit the entry names). The layer's size is the
+// the bundle's edges), and the entries of its latest start record's (or single record's) `context`
+// key (a file, a section, or lines, `:<line>` or `:<first>–<last>`, at the commit the entry names);
+// a single record's two parts are two record lines. The layer's size is the
 // UTF-8 bytes of the segments' lines, each with its newline; over CAP, segments are kept in order
 // while they fit, the first that does not fit is cut after its last whole line within the cap
 // (dropped when not even one line fits) and every later one is dropped. The pointer layer lists,
@@ -523,15 +524,27 @@ class Slicer {
     return undefined;
   }
 
-  /** A record's quoted line: its criteria line, else its first H1. */
-  private async recordLine(kind: SegmentKind, id: EntityId, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
+  /**
+   * A record's quoted lines: its criteria line, else its first H1. A single record (ADR-0083) is its task's start and
+   * close records in one: its two parts each give a line, the start part its first H1 (as a start record, which has no
+   * criteria line) and, once completed, the close part its criteria line (as a close record); a single record in its
+   * draft stage has no criteria line yet (koine/0.3/A03/T00 inventory no 29).
+   */
+  private async recordLines(kind: SegmentKind, id: EntityId, extra: Partial<Draft> = {}): Promise<Draft[]> {
     const r = this.atlas.get(id);
     if (!r || r.kind !== 'record' || !isDoc(r)) this.broken(`the record ${id} is not a record of the bundle`);
     const rec = r as HistoryRecord & Doc;
-    const n = rec.criteriaLine ?? rec.headings.find(h => h.depth === 1)?.line;
-    if (n === undefined) return undefined;
-    const record = { kind: rec.recordKind, ...(rec.day !== undefined ? { day: rec.day } : {}), bytes: rec.bytes };
-    return this.draft(kind, id, rec, n, n, { ...extra, record });
+    const h1 = rec.headings.find(h => h.depth === 1)?.line;
+    const record = (part?: 'start' | 'close') => ({ kind: rec.recordKind, ...(rec.day !== undefined ? { day: rec.day } : {}), bytes: rec.bytes, ...(part ? { part } : {}) });
+    if (rec.recordKind === 'single') {
+      const parts: [number | undefined, 'start' | 'close'][] = [[h1, 'start'], [rec.criteriaLine, 'close']];
+      const out: Draft[] = [];
+      for (const [n, part] of parts) if (n !== undefined) out.push(await this.draft(kind, id, rec, n, n, { ...extra, record: record(part) }));
+      return out;
+    }
+    const n = rec.criteriaLine ?? h1;
+    if (n === undefined) return [];
+    return [await this.draft(kind, id, rec, n, n, { ...extra, record: record() })];
   }
 
   /** The head the bundle read for a repository. */
@@ -590,7 +603,7 @@ class Slicer {
     // 3: the status row.
     push(await this.statusRow('status-row', task));
     // 4: the last three records.
-    for (const id of task.records.slice(-3)) push(await this.recordLine('record', id));
+    for (const id of task.records.slice(-3)) for (const d of await this.recordLines('record', id)) push(d);
     // 5: owner decisions naming the task.
     for (const od of this.atlas.ofKind('owner-decision')) {
       if (!od.present || !od.src?.line || !od.tasks.includes(task.id)) continue;
@@ -616,7 +629,7 @@ class Slicer {
       const part = (p: DependencyPart): Partial<Draft> => ({ dependency: dep.id, part: p });
       push(await this.planRow('dependency', dep, part('row')));
       push(await this.statusRow('dependency', dep, part('status')));
-      for (const r of dep.records) push(await this.recordLine('dependency', r, part('record')));
+      for (const r of dep.records) for (const d of await this.recordLines('dependency', r, part('record'))) push(d);
     }
     return out;
   }
@@ -733,7 +746,8 @@ class Slicer {
    * Item 10: the entries of the `context` key of the task's latest start record, appended to `out`
    * as segments; an entry that cannot be read goes to `noted` as a pointer. Every file an entry
    * names is added to `named` (`<repository>:<document id or path>`), and the segments of entries
-   * that name lines to `byLines`.
+   * that name lines to `byLines`. A single record (ADR-0083) holds its start part's `context` as a start record does
+   * (metadata.md's key table): it is read as the start record (koine/0.3/A03/T00 inventory no 29).
    */
   private async context(task: Task, out: Draft[], noted: SlicePointer[], named: Set<string>, byLines: Set<Draft>): Promise<SliceContext> {
     const template = this.atlas.fileAt(TEMPLATE)?.doc;
@@ -742,7 +756,7 @@ class Slicer {
     }
     const start = task.records
       .map(id => this.atlas.get(id))
-      .filter((r): r is HistoryRecord & Doc => r?.kind === 'record' && (r as HistoryRecord).recordKind === 'start')
+      .filter((r): r is HistoryRecord & Doc => r?.kind === 'record' && ((r as HistoryRecord).recordKind === 'start' || (r as HistoryRecord).recordKind === 'single'))
       .at(-1);
     if (!start) return { state: 'no-start-record', text: 'none: the task has no start record' };
     const raw = start.context;
@@ -993,7 +1007,7 @@ function label(s: SliceSegment): string {
   }
 }
 
-const recordNote = (s: SliceSegment) => (s.record ? `; ${s.record.kind} record${s.record.day ? ` ${s.record.day}` : ''}, file ${s.record.bytes} bytes` : '');
+const recordNote = (s: SliceSegment) => (s.record ? `; ${s.record.kind} record${s.record.day ? ` ${s.record.day}` : ''}${s.record.part ? ` (${s.record.part} part)` : ''}, file ${s.record.bytes} bytes` : '');
 
 /** `; waiting <ids>; on <ids>` (`; locks <ids>` for 锁定) for a prerequisite segment. */
 const prerequisiteNote = ({ prerequisite: p }: SliceSegment) =>

@@ -13,15 +13,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Answer } from '../../ledger/agent/agent.ts';
 import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
-import { readHead } from '../../ledger/reconcile/records.ts';
+import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
-import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { sectionOf } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
+import { spec } from './agent-fixture.ts';
 import { DAY, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
 
 afterEach(removeDirs);
@@ -435,6 +437,16 @@ describe('the readback (inventory no 23)', () => {
     // A file the worktree lists (tracked): its errors there are not new.
     const tracked = new Map([['templates/task-start.md', 'text']]);
     expect(await read(tracked, [at('e', 'templates/task-start.md')], [at('e', 'templates/task-start.md')])).toEqual({ errors: [], warnings: [], runs: ['with templates/task-start.md', 'without'], baseline: true, times: 2 });
+    // The front matter checks write `<path>:<line>: ` at the head of the message: a rewrite of a file the worktree has
+    // (a single record completed, --replace) that moves the line leaves the error the file had before as it was, not
+    // new (batch 1's verification V1-1); another message is new.
+    const file = 'templates/task-start.md';
+    const fm = (line: number, message: string) => at('front-matter-value', file, `${file}:${line}: ${message}`);
+    expect(await read(tracked, [fm(9, 'date is not a date'), fm(4, 'batch is not a number')], [fm(7, 'date is not a date')]))
+      .toEqual({ errors: [`front-matter-value ${file}`], warnings: [], runs: [`with ${file}`, 'without'], baseline: true, times: 2 });
+    // A message that only starts like the path of another file is compared whole.
+    const other = (message: string) => at('front-matter-value', file, message);
+    expect((await read(tracked, [other('docs/a.md:9: x')], [other('docs/a.md:7: x')])).errors).toEqual([`front-matter-value ${file}`]);
   });
 
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
@@ -479,11 +491,15 @@ describe('the single record (inventory no 12, 32)', () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.single.file}`;
     const file = path.join(s.koine, rec);
-    // The draft stage: the close side's codes do not block at --freeze.
+    // The draft stage is the gate's own reading since batch 2 (shared/single.ts): an error the readback reports at --freeze blocks.
     s.answer = { ran: true, errors: [{ level: 'error', code: 'front-matter-required', message: 'frozen is required', src: { repo: 'casxi-build', path: rec } } as Diagnostic], warnings: [], ms: 7, runs: [7], baseline: false };
+    const blocked = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
+    expect(blocked.code, blocked.text).toBe(1);
+    expect(blocked.text).toContain('error: front-matter-required: frozen is required');
+    s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false };
     const f = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
     expect(f.code, f.text).toBe(0);
-    expect(f.text).toContain('not judged at the draft stage (metadata.md 单份记录; the gate\'s own reading is batch 2): front-matter-required');
+    expect(f.text).not.toContain('not judged at the draft stage');
     expect(f.text).toContain(`\`start ${T} --record ${rec}\` proposes it`);
     expect((await tool(s, ['record', 'new', 'single', T, '--freeze', '--batch', '1'], { singleFrom: DAY })).text).toContain('at --freeze a single record holds the head\'s start side only');
     s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: true };
@@ -500,8 +516,17 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(sectionOf(text, '## 冻结')).toBe(sectionOf(frozen, '## 冻结'));
     expect(text).toContain('本批勾选：D1、D2\n\n# 单份记录');
     expect(text).toContain('\n## 本批的改动\n');
-    // The reconciler reads a single record's claims from batch 2 on (inventory no 30): the command hands what it reads.
-    expect(c.text).toContain('claims: the record carries none');
+    // The reconciler reads a completed single record's checks, count and close (inventory no 30): the command hands
+    // what it reads, the start's claim aside (`start` proposed it at the freeze).
+    const read = readRecord(spec, rec, head).claims.filter(x => x.claim !== 'start');
+    expect(read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`)).toEqual([
+      `claim: checked ${T} {"criteria_checked":["D1","D2"]}`, `claim: progress ${T} {"criteria_progress":{"D2":"4/4"}}`, `claim: close ${T} {"result":"PASS"}`,
+    ]);
+    // Equal, both ways (review 1 R1-4): the preview's claim lines and the drafts it handed the agent, nothing more.
+    expect(c.text.split('\n').filter(l => l.startsWith('claim: '))).toEqual(read.map(x => `claim: ${x.claim} ${x.subject} ${JSON.stringify(x.values)}`));
+    const handed = (JSON.parse(c.out.join('\n')) as Answer).outcomes!.map(o => o.event as { type: string; subject: string; payload: Record<string, unknown> });
+    expect(handed.map(e => [e.type, e.subject, e.payload])).toEqual(read.map(x => ['claim.propose', x.subject, { claim: x.claim, record: rec, values: x.values }]));
+    expect(c.text).not.toContain('claims: the record carries none');
     // A frozen key is not given again; 冻结 changed after `frozen` is refused.
     expect((await tool(s, [...complete, '--baseline', 'koine@123456789'], { singleFrom: DAY })).code).toBe(2);
     writeFileSync(file, frozen.replace('D1：写七种记录。', 'D1：写八种记录。'));

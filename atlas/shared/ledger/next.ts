@@ -110,6 +110,8 @@ export interface TaskFacts extends Pick<TaskState, 'start' | 'batch' | 'phase' |
   waitSeq?: number;
   /** Claims pending for the task by kind (start, checked, close, …): shown only (rule 58). */
   claims?: readonly string[];
+  /** Its start is pending on a single record (a start claim on a `-single.md` path; facts.ts): batch.open's exemption (ADR-0083 decision 4). */
+  singleStart?: boolean;
   /** Whether a batch of the task is in flight; from the records when undefined (opened, its record not merged). */
   inFlight?: boolean;
 }
@@ -546,6 +548,8 @@ export interface PlanViewAll {
   previousRecordMerged(task: string): boolean | undefined;
   /** The largest batch of the task's merged batch records (null: none), for batch.open's next batch. */
   lastRecordedBatch(task: string): number | null | undefined;
+  /** Whether the task's start is pending on a single record (TaskFacts.singleStart), for batch.open's exemption. */
+  singleStart(task: string): boolean | undefined;
   stageClosed(project: string): boolean | undefined;
   criteria(task: string): readonly string[] | undefined;
   cancelled(task: string): boolean | undefined;
@@ -593,6 +597,10 @@ export function planView(stages: readonly PlanStage[], factsOf: (project: string
     lastRecordedBatch: task => {
       const s = stageOf(task);
       return s ? lastRecordedBatch(s, task) : undefined;
+    },
+    singleStart: task => {
+      const s = stageOf(task);
+      return s ? factsOfStage(s.project, s.stage).task(task)?.singleStart === true : undefined;
     },
     stageClosed: project => {
       const stage = current.get(project);

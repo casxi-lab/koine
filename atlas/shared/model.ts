@@ -458,6 +458,7 @@ export interface Batch {
   n: number;
   record: EntityId;
   day?: Day;
+  /** A single record (`single`, ADR-0083) is its task's batch 1 and its close: `close`. */
   kind: 'batch' | 'close' | 'stop' | 'decision';
   checked: string[];             // criteria keys ticked in this batch
   unchecked?: number;            // "本批未勾选（第 n 次）"
@@ -707,7 +708,7 @@ export interface OwnerDecision extends EntityBase {
 export type DeciderVia = 'front-matter' | 'adr-text' | 'adr-mentions' | 'register' | 'record' | 'same-pr';
 
 export type RecordKind =
-  | 'start' | 'batch' | 'close' | 'stop' | 'decision' | 'plan-change' | 'owner-pause' | 'founding'
+  | 'start' | 'batch' | 'close' | 'stop' | 'decision' | 'plan-change' | 'single' | 'owner-pause' | 'founding'
   | 'instantiation' | 'checkpoint' | 'sample' | 'maintenance' | 'review' | 'reply' | 'directive'
   | 'ledger' | 'evidence';
 

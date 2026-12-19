@@ -33,7 +33,8 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  * - `status-row`: the task's row on its version's status page (the first table row whose first cell
  *   is the task id); on a status page split by milestone (ADR-0066), on the task's milestone page.
  * - `record`: the task's last three records (`Task.records`, oldest first): each its TS-09 criteria
- *   line, else its first H1.
+ *   line, else its first H1; a single record (ADR-0083) its first H1 (its start part) and, once
+ *   completed, its criteria line (its close part), two segments.
  * - `owner-decision`: every owner-decision row on a status page (open table or 已决定) whose tasks
  *   include the task, in bundle order.
  * - `finding`: every finding row on a status page (the register or 已处置) the task owns
@@ -67,7 +68,7 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   `task-row` segment; the lines of what is waited on (its plan row, status row, records) are not
  *   taken (a task waited on that is also a dependency has them in `dependency`), nor the rows in
  *   which other tasks wait on this one.
- * - `context`: each entry of the `context` key of the task's latest start record, in the order
+ * - `context`: each entry of the `context` key of the task's latest start record (or single record), in the order
  *   written, that could be read: the whole file, with `#anchor` the section from the heading with
  *   that anchor up to the next heading of the same or a higher level, or with `:<line>` or
  *   `:<first>–<last>` those lines of the file at the commit the entry names (SliceContext). An
@@ -121,8 +122,8 @@ export interface SliceSegment {
   /** `prerequisite` segments: who waits in the row, on what, and the relation. */
   prerequisite?: SlicePrerequisite;
   /** `record` segments and `dependency` record parts: the record's kind, day and file size in
-   *  bytes. Not counted in the layer's bytes. */
-  record?: { kind: RecordKind; day?: Day; bytes: number };
+   *  bytes, and for a single record's two segments the part each quotes. Not counted in the layer's bytes. */
+  record?: { kind: RecordKind; day?: Day; bytes: number; part?: 'start' | 'close' };
   /** `finding` segments: how the task's ownership was read (`column`: the 承接任务 column,
    *  `Finding.assignees`; `owner-tasks`: the tasks 建议归属 names). */
   via?: 'column' | 'owner-tasks';
@@ -179,7 +180,7 @@ export interface SliceNote {
 
 /**
  * How the `context` key was read:
- * - `expanded`: the latest start record has the key; every entry is a `context` segment or, when
+ * - `expanded`: the latest start record (a single record counts as one) has the key; every entry is a `context` segment or, when
  *   it could not be read, a `context` pointer.
  * - `skipped`: the bundle's start-record template (templates/task-start.md) has no `context` key in
  *   its front matter, so the bundle was read at a commit before the key existed; nothing is read.

@@ -20,7 +20,17 @@
 // - after a project's cutover (its row reads 台账 on the first parent), the start's and a finding's
 //   disposition are judged again by the guards of atlas/shared (ADR-0080 decision 2, ADR-0082
 //   decision 6); one that fails is rejected, and a record without a pending claim is rejected all the
-//   same (设计定). Before the cutover they are not judged (no 34).
+//   same (设计定). Before the cutover they are not judged (no 34). A single record's start, and a start
+//   record's converted from one, is judged on the acceptance dependencies only, not the slot (ADR-0083
+//   decision 5; koine/0.3/A03/T00 inventory no 36).
+// - a start record converted from a single record (ADR-0083 decision 9: only `kind`, the title and the
+//   file name's ending change, `-single.md` to `-start.md`) is told by the ledger, not by its text: its
+//   task has a start claim pending on a single record's path in the same history directory
+//   (shared/single.ts). The claims pending on that path are read as the converted record's: each is
+//   compared with the record's claim of the same subject and claim as if proposed on the new path, the
+//   record's claim is confirmed on the new path (the review re-reads it there), and the claim pending on
+//   the old path is rejected, its reason naming the conversion, so that nothing stays pending on a
+//   path main never holds; a claim pending there that the record does not carry is rejected too.
 // - a close is confirmed when every criterion of the task is effective with it; else it is held and
 //   judged again after each later commit.
 // - a count (`criteria_progress`) is compared with the pending claim as the record writes it, and
@@ -43,6 +53,7 @@ import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOf, ownerOf, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { modeFor } from '../agent/effectivity.ts';
+import { sameDirectory } from '../../shared/single.ts';
 import { splitRef, type RecordReading } from './records.ts';
 
 /** The plan at a commit, as the reconciler reads it (koine/0.3/A03/T01: ledger/plan.ts over shared/ledger/next.ts); undefined: not known. */
@@ -282,6 +293,14 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
     return crit.every(c => have.has(c));
   };
   const hold = (r: GuardRefusal | { code: string; reason: string }): Decision => ({ kind: 'hold', code: r.code, reason: `${input.commit.slice(0, 8)}: ${r.reason}` });
+  // A start record converted from a single record (ADR-0083 decision 9), told by the ledger: the single record's path
+  // (in the same history directory) its task's start claim is pending on, in the task's project's group; else undefined.
+  const convertedFrom = (r: RecordReading): string | undefined => {
+    if (r.kind !== 'start' || r.task === undefined || !ranged(r.task)) return undefined;
+    const group = groupOfProject(ownerOf(spec, r.task)!);
+    const paths = [...pending.values()].filter(p => p.group === group && p.subject === r.task && p.claim === 'start' && p.record !== r.path && sameDirectory(p.record, r.path)).map(p => p.record).sort();
+    return paths[0];
+  };
   const readings = byPath(input.readings);
 
   noteDecisions(carry, input);
@@ -306,13 +325,19 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
     noteChecks(carry, r);
     if (table.effectivity(r.project) === undefined) continue; // a project not imported: nothing of its records
     const consumed = new Set<string>();
+    // A start record converted from a single record: the single record's path its task's start is pending on.
+    const was = convertedFrom(r);
     for (const c of r.claims) {
       if (!ranged(c.subject)) continue;
       const project = ownerOf(spec, c.subject)!;
       const group = groupOfProject(project);
       const k = pkey(group, c.subject, c.claim, r.path);
-      const p = pending.get(k);
-      if (p) consumed.add(k);
+      const old = was === undefined ? undefined : pkey(group, c.subject, c.claim, was);
+      const own = pending.get(k);
+      // The claim pending on the record's path, else on the single record's it was converted from.
+      const p = own ?? (old === undefined ? undefined : pending.get(old));
+      const pk = own ? k : old;
+      if (p) consumed.add(pk!);
       // Compared as the record writes it; confirmed with the frozen denominators (L6).
       const values = c.claim === 'progress' && isObj(c.values.criteria_progress)
         ? { criteria_progress: withDenominators(spec, c.subject, c.values.criteria_progress, carry.denominators) }
@@ -321,17 +346,18 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
       // The guards, after the cutover only, on the views of the ledger before the commit (H2).
       let why: GuardRefusal | null = null;
       if (table.effectivity(project) === '台账') {
-        if (c.claim === 'start') why = startGuard(ctx.plan, c.subject);
+        if (c.claim === 'start') why = startGuard(ctx.plan, c.subject, { dependenciesOnly: r.kind === 'single' || was !== undefined });
         if (c.claim === 'finding') {
           why = dispositionGuard(spec, ctx.findings, { kind: r.kind, task: r.task, dir: r.project, owners: r.owners, findings: r.findings, basis: r.basis, finding: c.subject });
         }
         if (why?.code === 'plan-unknown') return hold(why);
       }
       if (why) {
-        reject(project, c.subject, c.claim, r.path, p ? p.values : values, `${why.code}: ${why.reason}`);
+        reject(project, c.subject, c.claim, p ? p.record : r.path, p ? p.values : values, `${why.code}: ${why.reason}`);
         continue;
       }
-      if (differs) reject(project, c.subject, c.claim, r.path, p!.values, 'the merged record carries other values');
+      if (differs) reject(project, c.subject, c.claim, p!.record, p!.values, 'the merged record carries other values');
+      else if (p && p.record !== r.path) reject(project, c.subject, c.claim, p.record, p.values, `${p.record} was converted into ${r.path} (ADR-0083 decision 9): confirmed there`);
       if (c.claim === 'close') {
         // Judged after the commit's other records (one of them may check the last criteria).
         carry.held.push({ commit: input.commit, record: r.path, subject: c.subject, values });
@@ -340,11 +366,11 @@ export function decideMerge(ctx: DecideContext, input: MergeInput, carryIn: Carr
       confirm(project, c.subject, c.claim, r.path, values);
       if (c.claim === 'checked') applyChecked(c.subject, values);
     }
-    // Pending claims of this record that it does not carry.
+    // Pending claims of this record (or of the single record it was converted from) that it does not carry.
     for (const [k, p] of pending) {
-      if (p.record !== r.path || consumed.has(k) || !ranged(p.subject)) continue;
+      if ((p.record !== r.path && p.record !== was) || consumed.has(k) || !ranged(p.subject)) continue;
       if (p.group !== groupOfProject(p.project)) continue;
-      reject(p.project, p.subject, p.claim, r.path, p.values, 'the merged record does not carry it');
+      reject(p.project, p.subject, p.claim, p.record, p.values, p.record === r.path ? 'the merged record does not carry it' : `${p.record} was converted into ${r.path} (ADR-0083 decision 9)`);
       consumed.add(k);
     }
     // A plan change: the pending claims of tasks the plan cancels.

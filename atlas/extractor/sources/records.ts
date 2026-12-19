@@ -176,18 +176,22 @@ export interface RecordResult {
 /**
  * The members of the model's RecordKind (the compiler keeps them equal to the type): the kinds a
  * record can be read as. Which kinds front matter may name is the page's (MetadataRules.recordKinds,
- * docs/governance/metadata.md T22); a kind the model has no member for is read as derived.
+ * docs/governance/metadata.md T22); a kind the model has no member for is read as derived. `single`
+ * (an S task's single record, ADR-0083) is read from the front matter's `kind` only: no title rule
+ * derives it (detectKind; 共用判据 AT, koine/0.3/A03/T00 inventory no 28).
  */
 const RECORD_KIND_MEMBERS = {
-  start: true, batch: true, close: true, stop: true, decision: true, 'plan-change': true, 'owner-pause': true, founding: true,
+  start: true, batch: true, close: true, stop: true, decision: true, 'plan-change': true, single: true, 'owner-pause': true, founding: true,
   instantiation: true, checkpoint: true, sample: true, maintenance: true, review: true, reply: true, directive: true, ledger: true,
   evidence: true,
 } satisfies Record<RecordKind, true>;
 const KIND_SET = new Set<string>(Object.keys(RECORD_KIND_MEMBERS));
+/** Kinds read from the front matter's `kind` only, which no title rule derives (`single`, ADR-0083; 共用判据 AT). */
+const HEAD_ONLY_KINDS = new Set<string>(['single']);
 /** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */
 const DERIVED_KINDS = new Set<RecordKind>(['ledger', 'evidence']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
-const TASK_KINDS = new Set<RecordKind>(['start', 'batch', 'close', 'stop', 'decision', 'directive', 'review']);
+const TASK_KINDS = new Set<RecordKind>(['start', 'batch', 'close', 'stop', 'decision', 'single', 'directive', 'review']);
 
 // ---- paths ----
 
@@ -1995,7 +1999,7 @@ class RecordReader {
       } else if (!own) {
         this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind} has no record kind of its own here; read as ${r.recordKind}`, 1);
       } else {
-        if (d.kind !== r.recordKind) this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind}, derived ${r.recordKind}`, 1);
+        if (d.kind !== r.recordKind && !HEAD_ONLY_KINDS.has(d.kind)) this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind}, derived ${r.recordKind}`, 1);
         r.recordKind = d.kind as RecordKind;
         fm('kind');
       }
@@ -2114,7 +2118,9 @@ class RecordReader {
     const kindR = detectKind(this.info, this.h1Text, nature);
     const kind = kindR.kind;
     this.fc.kind = kindR.confidence;
-    if (kindR.rule === 'fallback') this.warn('info', 'record-kind-fallback', `no kind rule matched; read as ${kind}`, this.h1?.line);
+    // A kind read from the head only (HEAD_ONLY_KINDS) has no title rule to match or to differ from: no info on either.
+    const headOnly = !this.opts.prose && HEAD_ONLY_KINDS.has(String(this.md.frontMatter.data?.kind));
+    if (kindR.rule === 'fallback' && !headOnly) this.warn('info', 'record-kind-fallback', `no kind rule matched; read as ${kind}`, this.h1?.line);
     if (!this.h1) this.warn('warning', 'record-no-h1', 'no H1 heading', 1);
     const { task, tasks } = this.tasks(kind);
     const batch = this.batch(kind);

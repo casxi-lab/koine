@@ -32,6 +32,12 @@ export interface PlanView {
    * batch follows the larger of the two (批号连续; koine/0.3/A03/T01's D5 trial).
    */
   lastRecordedBatch?(task: string): number | null | undefined;
+  /**
+   * The task's start is pending on a single record (ADR-0083 decision 4): a start claim pending on a path whose file
+   * name ends `-single.md` (shared/single.ts; the ledger holds the claim's path, not the record's kind). Absent: no task
+   * is read as a single record's (a view before koine/0.3/A03/T00 batch 2).
+   */
+  singleStart?(task: string): boolean | undefined;
   /** The project's stage is closed (the stage gate's close record is merged). */
   stageClosed(project: string): boolean | undefined;
   /** The task is defined in the plan (a finding's assignees: 发现, `finding.open`, `finding.assign`); absent or undefined: not known. */
@@ -127,12 +133,22 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
   const pl = ev.payload;
   switch (ev.type) {
     case 'batch.open': {
-      if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
-      const merged = ctx.plan.previousRecordMerged(ev.subject);
-      const unknown = tri(merged, ctx.plan, `whether ${ev.subject}'s last record is merged`, ev.subject);
-      if (unknown) return unknown;
-      if (!merged) return refuse('record-unmerged', `${ev.subject}'s last record is not merged`);
-      const next = Math.max(t.batch ?? 0, ctx.plan.lastRecordedBatch?.(ev.subject) ?? 0) + 1;
+      // A single record's task opens its batch 1 on a pending start, its record not merged (ADR-0083 decision 4;
+      // metadata.md 单份记录, 宣称): only that batch, and only while no batch was opened; the batch number and the
+      // active slot are judged as for any task. A second batch means the record was converted into a start record
+      // (decision 9), whose merge makes the start effective: then the guard is the usual one.
+      const first = t?.start === 'pending' && t.batch === null && pl.batch === 1;
+      const single = first && ctx.plan.singleStart ? ctx.plan.singleStart(ev.subject) : false;
+      const unknownSingle = tri(single, ctx.plan, `whether ${ev.subject}'s start is pending on a single record`, ev.subject);
+      if (unknownSingle) return unknownSingle;
+      if (!single) {
+        if (t?.start !== 'effective') return refuse('start-not-effective', `${ev.subject} has no effective start`);
+        const merged = ctx.plan.previousRecordMerged(ev.subject);
+        const unknown = tri(merged, ctx.plan, `whether ${ev.subject}'s last record is merged`, ev.subject);
+        if (unknown) return unknown;
+        if (!merged) return refuse('record-unmerged', `${ev.subject}'s last record is not merged`);
+      }
+      const next = Math.max(t!.batch ?? 0, ctx.plan.lastRecordedBatch?.(ev.subject) ?? 0) + 1;
       if (pl.batch !== next) return refuse('batch-not-next', `${ev.subject}'s next batch is ${next}, not ${String(pl.batch)}`);
       const slot = ctx.plan.inActiveSlot(ev.subject);
       return tri(slot, ctx.plan, `whether ${ev.subject} holds an active slot`, ev.subject) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
@@ -364,12 +380,16 @@ export function mayTake(spec: LedgerSpec, project: string, actor: { session: str
  * The start's guard (宣称与证据键, 开工; TS-06, TS-17): every acceptance dependency of the task is
  * effective COMPLETE and the task holds an active slot. Checked when the start is proposed and again,
  * by the reconciler, when its record merges (ADR-0080 decision 2; koine/0.3/A05/T01 inventory no 13).
+ * `dependenciesOnly`: when a single record, or a start record converted from one, merges, only the
+ * acceptance dependencies are checked again, not the slot (ADR-0083 decision 5: the slot was checked when
+ * the start was proposed and when batch 1 opened; a task pushed out of its slot meanwhile still merges).
  */
-export function startGuard(plan: PlanView, task: string): GuardRefusal | null {
+export function startGuard(plan: PlanView, task: string, opts: { dependenciesOnly?: boolean } = {}): GuardRefusal | null {
   const deps = plan.dependenciesComplete(task);
   const unknown = tri(deps, plan, `whether ${task}'s dependencies are COMPLETE`, task);
   if (unknown) return unknown;
   if (!deps) return refuse('dependencies-incomplete', `an acceptance dependency of ${task} is not effective COMPLETE`);
+  if (opts.dependenciesOnly) return null;
   const slot = plan.inActiveSlot(task);
   return tri(slot, plan, `whether ${task} holds an active slot`, task) ?? (slot ? null : refuse('not-in-slot', `${task} holds no active slot`));
 }
