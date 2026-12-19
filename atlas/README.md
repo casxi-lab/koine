@@ -1916,8 +1916,9 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
   20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
   new one); when 20 minutes would not do, the shard count goes to the owner.
-- With ADR-0101 decision 7: a push run of `main` past its review line (the run's wall clock, or a
-  job's seconds above 80% of its own timeout) because of a vitest job (one past its own line, or the
+- With ADR-0101 decision 7: a push run of `main` past its review line (the run's wall clock, from
+  the first job's start to the end of `check`, above 80% of the largest job timeout, or a job's
+  seconds above 80% of its own timeout) because of a vitest job (one past its own line, or the
   longest job when the wall clock is past) is handled by the three bullets above, under the owner's
   decision that set this rule, with no new question: the maintenance record of the refresh or of the
   new timeout names that run, and such a run that sets off none of them is only noted on DD-391, the
