@@ -6,7 +6,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T01、T02、T03、T04 COMPLETE |
+| kalyx/0.3/F00 | IN PROGRESS | NOT RUN | 共用类型与决策；6 个任务；T00、T01、T02、T03、T04 COMPLETE；T05 IN PROGRESS |
 | kalyx/0.3/F01 | IN PROGRESS | NOT RUN | 数值内核；5 个任务；T00、T01、T03 COMPLETE；T02 IN PROGRESS |
 | kalyx/0.3/F02 | PLANNED | NOT RUN | 数值求值入口；3 个任务 |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
@@ -31,7 +31,7 @@
 | kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 全部勾选；[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md)（koine#1343）与 kalyx#117 并入 kalyx@928fa14e；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f00-t02-close.md) |
 | kalyx/0.3/F00/T03 | COMPLETE | PASS | D1–D4 全部勾选（D1 10/10，D4 38 产生式 / 90 正例 / 95 负例）；[ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md)（koine#1358）与 kalyx#124 并入 kalyx@b745deed；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f00-t03-close.md) |
 | kalyx/0.3/F00/T04 | COMPLETE | PASS | D1–D6 全部勾选（10/10、10/10、1/1、2/2、5/5、4/4）；[ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md)（koine#1384，OD-C56–OD-C60）、kalyx#131 并入 kalyx@3f7fbac3（会签 9 栏）与 kalyx#133 并入 kalyx@28c7fa49（4 契约）；预算 M，≤3 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f00-t04-close.md) |
-| kalyx/0.3/F00/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F00/T05 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-19-f00-t05-start.md)）：冻结 16 项决定点（D1–D6 分母 16/1/7/8/6/5）；批 1 做会话 ADR、Krepi 会签草案与 Kosmo 告知；预算 M，≤3 PR，用 0 |
 | kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
 | kalyx/0.3/F01/T01 | COMPLETE | PASS | D1–D4 全部勾选（4 文件 614 行 + `normalize.rs` + 65 测，复认决定 34，4 偏差清 0，X6 契约首版，两目标本机 PT 0 改写可提取）；kalyx#126 并入 kalyx@180668d7；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t01-close.md) |
 | kalyx/0.3/F01/T02 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../../progress/history/kalyx/2026-12-19-f01-t02-start.md)）：冻结 4 搬运部分+2 PT、14 夹具（6 标量 1,053 行）、N=68 公开 API、11+4 测、1,024 互转性质测与 19 隔离项；批 1 搬运/公开/契约与合后 PT；预算 M，≤3 PR，用 0 |
