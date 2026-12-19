@@ -106,6 +106,34 @@ export const KEY_FORMS: Readonly<Record<string, Form>> = {
   reviews: 'reviews', tasks: 'list', criteria_reopened: 'reopened',
 };
 
+/**
+ * Where the keys go that a kind's template head lacks (设计定; batch 1, review 1 R1-6), each placed after the first key of
+ * its list that the order holds, in this order (a key placed is a place for the next): `date_end` after `date` and `tasks`
+ * after `task`, as metadata.md's table of the keys all kinds share lists them (and the single and plan-change templates);
+ * a close's `closes` and `result` after `batch`, as the precedents (progress/history/koine/2026-12-16-a04-t05-close.md);
+ * a plan change's `baseline` after `tasks`, as the plan changes of progress/history/ have it; the rest in
+ * templates/batch-record.md's order: `batches` and `criteria_others` after `denominators`, a start's `prs` … `resolves`
+ * after `rejects` (before `defers`), a plan change's `merges` after `prs`, its `artifacts` … after `criteria_reopened`
+ * (before `adrs`) and `findings`, `resolves` after `adrs`. A key no place takes goes last (none of metadata.md's, a test
+ * checks).
+ */
+const PLACES: readonly (readonly [string, readonly string[]])[] = [
+  ['date_end', ['date']], ['tasks', ['task']], ['closes', ['batch']], ['result', ['closes']], ['baseline', ['tasks']],
+  ['batches', ['denominators']], ['criteria_others', ['batches']], ['prs', ['rejects']], ['merges', ['prs']],
+  ['artifacts', ['criteria_reopened', 'merges']], ['artifact_rows', ['artifacts']], ['artifact_sha256', ['artifact_rows']],
+  ['adrs', ['artifact_sha256']], ['findings', ['adrs']], ['resolves', ['findings']],
+];
+
+/** The order of a kind's head: `kind`, its template head's keys (`template`), and the keys that lack placed (PLACES). */
+export function headOrder(template: readonly string[]): string[] {
+  const order = [...new Set(['kind', ...template])];
+  for (const [key, after] of PLACES) {
+    const at = after.find(k => order.includes(k));
+    if (!order.includes(key) && at !== undefined) order.splice(order.indexOf(at) + 1, 0, key);
+  }
+  return order;
+}
+
 /** The single record's start side (ADR-0083 decision 3; templates/single-record.md), written at `--freeze`, and its data files. */
 const FREEZE_KEYS = new Set(['date', 'task', 'baseline', 'denominators', 'context', 'absorbs', 'rejects', 'defers', 'artifacts', 'artifact_rows', 'artifact_sha256']);
 /**
@@ -151,7 +179,8 @@ function scalar(v: unknown, quote = false): string {
 }
 
 const flow = (items: readonly string[]) => `[${items.join(', ')}]`;
-const mapping = (entries: readonly [string, string][]) => `{${entries.map(([k, v]) => `${scalar(k)}: ${v}`).join(', ')}}`;
+/** A flow mapping; `bare`: its keys are batch numbers, written as integers (the templates' and the precedents' `{1: [D1]}`). */
+const mapping = (entries: readonly [string, string][], bare = false) => `{${entries.map(([k, v]) => `${bare && /^[1-9][0-9]*$/.test(k) ? k : scalar(k)}: ${v}`).join(', ')}}`;
 
 /** One key's line(s) of the head. */
 function headLine(key: string, value: unknown): string {
@@ -172,7 +201,7 @@ function headLine(key: string, value: unknown): string {
     case 'quoted':
       return `${key}: ${mapping(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, scalar(v, form === 'quoted')]))}`;
     case 'batches':
-      return `${key}: ${mapping(Object.entries(value as Record<string, string[]>).map(([k, v]) => [k, flow(v.map(x => scalar(x)))]))}`;
+      return `${key}: ${mapping(Object.entries(value as Record<string, string[]>).map(([k, v]) => [k, flow(v.map(x => scalar(x)))]), true)}`;
     case 'reviews':
       return `${key}: ${flow((value as Record<string, unknown>[]).map(r => mapping(Object.entries(r).map(([k, v]) => [k, scalar(v)]))))}`;
     case 'reopened':
@@ -493,7 +522,7 @@ async function run(r: RecordRun): Promise<number> {
     // At --complete: after 冻结, the text of --body, or the second section a first --complete wrote (from its heading on), or the skeleton.
     else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? skeleton(template, { from: SECOND_HEADING })}`;
     else body = given ?? skeleton(template);
-    const text = `${headText(head, ['kind', ...order])}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
+    const text = `${headText(head, headOrder(order))}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
 
     return await finish(r, { kind, file, full, text, git, existing, freeze });
   } finally {

@@ -23,7 +23,10 @@ import { AgentUnreachable } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run } from '../../ledger/write/main.ts';
 import { readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
-import { criteriaLine, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
+import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Diagnostic } from '../../shared/model.ts';
@@ -173,6 +176,55 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
       .toEqual({ single: ['front-matter-key', 'front-matter-required', 'record-criteria-line', 'spec-record-required'] });
     expect(status(s)).toBe('');
   }, 240_000);
+
+  it('each kind\'s head, key by key and in order: the template\'s, the keys it lacks placed (R1-6)', async () => {
+    const s = setup();
+    // The two below carry findings the ledger has not: a project without a row hands no claim.
+    const none = setup({ state: null });
+    const headOf = (r: Ran) => {
+      expect(r.code, r.text).toBe(0);
+      const text = printed(r).text;
+      return text.slice(0, text.indexOf('\n---\n', 4) + 5);
+    };
+    const R = `reviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]`;
+    const want: Record<Kind, string[]> = {
+      start: ['kind: start', `date: ${DAY}`, `task: ${T}`, 'baseline: [koine@abcdef12]', 'batches: {1: [D1, D2], 2: [D3, D4]}', 'context:', '  - docs/governance/metadata.md'],
+      batch: ['kind: batch', `date: ${DAY}`, `task: ${T}`, 'batch: 2', 'criteria_checked: [D1, D2, D3]', 'budget_used: 2', R],
+      close: ['kind: close', `date: ${DAY}`, `task: ${T}`, 'batch: 3', 'closes: true', 'result: PASS', 'criteria_checked: [D4]', 'budget_used: 3', R],
+      stop: ['kind: stop', `date: ${DAY}`, `task: ${T}`, 'batch: 3', 'criteria_unchecked: 2'],
+      decision: ['kind: decision', `date: ${DAY}`, `task: ${T}`, 'batch: 3', 'criteria_unchecked: 1', 'adrs: [ADR-0083]'],
+      'plan-change': ['kind: plan-change', `date: ${DAY}`, `tasks: [${T}]`],
+      single: ['kind: single', `date: ${DAY}`, `task: ${T}`, 'baseline: [koine@abcdef12]'],
+    };
+    for (const kind of KINDS) expect(headOf(await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv, '--json'], { singleFrom: DAY })), kind).toBe(['---', ...want[kind], '---', ''].join('\n'));
+    // A close and a plan change with every key they may have. SHA-256s and other strings YAML would read as numbers are quoted.
+    const DATA = 'progress/data/koine-0.3/x.tsv';
+    const close = headOf(await tool(none, ['record', 'new', 'close', T, '--reviews', REVIEW, '--defers', 'DD-2', '--resolves', 'DD-1', '--findings', 'DD-5', '--adrs', 'ADR-0083',
+      '--artifact-sha256', `${DATA}=1e${'0'.repeat(62)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--gate-runs-used', '1', '--budget-prs', 'koine#12', '--budget-used', '3', '--merges', 'koine@1234abcd',
+      '--prs', 'koine#11', '--baseline', 'koine@abcdef12', '--criteria-others', 'koine/0.3/A03/T00#D1', '--denominators', 'D3=10', '--criteria-progress', 'D3=10/10', '--criteria-checked', 'D4',
+      '--result', 'PASS', '--batch', '3', '--tasks', 'koine/0.3/A03/T00', '--date-end', '2026-12-08', '--json']));
+    expect(close).toBe(['---', 'kind: close', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, 'tasks: [koine/0.3/A03/T00]', 'batch: 3', 'closes: true', 'result: PASS',
+      'criteria_checked: [D4]', 'criteria_progress: {D3: "10/10"}', 'denominators: {D3: 10}', 'criteria_others: [koine/0.3/A03/T00#D1]', 'baseline: [koine@abcdef12]', 'prs: [koine#11]',
+      'merges: [koine@1234abcd]', 'budget_used: 3', 'budget_prs: [koine#12]', 'gate_runs_used: 1', `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "1e${'0'.repeat(62)}"}`,
+      'adrs: [ADR-0083]', 'findings: [DD-5]', 'resolves: [DD-1]', 'defers: [DD-2]', R, '---', ''].join('\n'));
+    expect((readHead(close)!.artifact_sha256 as Record<string, unknown>)[DATA]).toBe(`1e${'0'.repeat(62)}`);
+    const pc = headOf(await tool(none, ['record', 'new', 'plan-change', T, '--title', 'A03 拆分', '--slug', 'a03-split', '--merges', 'koine@1234abcd', '--prs', 'koine#11', '--resolves', 'DD-1', '--findings', 'DD-5',
+      '--adrs', 'ADR-0083', '--artifact-sha256', `${DATA}=${'7'.repeat(64)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--criteria-reopened', `${T}:1:D1`, '--reviews', REVIEW,
+      '--defers', 'DD-2', '--absorbs', 'DD-3', '--criteria-others', 'koine/0.3/A03/T00#D2', '--batches', '3=D3', '--batches', '4=D4,D5', '--denominators', 'D3=11', '--baseline', 'koine@abcdef12',
+      '--tasks', T, '--date-end', '2026-12-08', '--json']));
+    expect(pc).toBe(['---', 'kind: plan-change', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, `tasks: [${T}]`, 'baseline: [koine@abcdef12]', 'denominators: {D3: 11}',
+      'batches: {3: [D3], 4: [D4, D5]}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
+      `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "${'7'.repeat(64)}"}`, 'adrs: [ADR-0083]', 'findings: [DD-5]', 'resolves: [DD-1]', 'prs: [koine#11]',
+      'merges: [koine@1234abcd]', '---', ''].join('\n'));
+    expect(readHead(pc)).toMatchObject({ batches: { 3: ['D3'], 4: ['D4', 'D5'] }, artifact_sha256: { [DATA]: '7'.repeat(64) } });
+    // Every key metadata.md lets a kind have and the command writes has its place.
+    const schemas = parseMetadataRules(PAGES['docs/governance/metadata.md'], parseCtx('0'.repeat(40))).rules.recordSchemas!;
+    for (const kind of KINDS) {
+      const order = headOrder(Object.keys(splitFrontMatter(PAGES[RECORD_KINDS[kind].template]).data ?? {}));
+      const keys = [...schemas.get(kind)!].filter(k => Object.hasOwn(KEY_FORMS, k) || ['kind', 'task', 'closes'].includes(k));
+      expect(keys.filter(k => !order.includes(k)), kind).toEqual([]);
+    }
+  });
 
   it('the batch kinds\' criteria line follows the head (TS-09), runs of three as D1–D3', async () => {
     const s = setup();
