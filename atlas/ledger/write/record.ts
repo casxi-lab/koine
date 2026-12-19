@@ -31,7 +31,8 @@
 //   (no 14); `merged` is never proposed, the reconciler writes `record.merged` at the merge (OD-D602; no 22), which the
 //   preview shows. The claims are previewed by the agent (its guards), or locally while it does not answer.
 // - The readback (no 23; readback.ts): before writing, the extractor runs on the worktree with the record held in memory;
-//   a new error of the file refuses the write. A preview reads back too, unless `--no-readback`.
+//   a new error the record brings, of the file or of another, refuses the write. A preview reads back too, unless
+//   `--no-readback`.
 // - The pull request (no 26, OD-D603): the line 台账：待证 seq a–b for its body is printed (`prLine`); the ledger holds no
 //   pull request number: `pending --pr <n>` finds the claims proposed for the record's path on the pull request's branch.
 // - A record changed after its claims were proposed (no 27): `pending` and `record new` say where the record and the
@@ -573,17 +574,20 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   let rb: Readback | undefined;
   if (!args.switches.has('no-readback')) {
     rb = await r.readback(r.koine, new Map([[b.file, b.text]]));
-    const draft = b.kind === 'single' && b.freeze;
     if (!rb.ran) throw new Refusal(`the readback did not run: ${rb.why}`);
-    const blocking = rb.errors.filter(d => !(draft && DRAFT_STAGE_CODES.has(d.code)));
-    const lifted = rb.errors.filter(d => draft && DRAFT_STAGE_CODES.has(d.code));
-    say(`readback: ${(rb.ms / 1000).toFixed(1)} s, ${blocking.length} new error(s) of ${b.file}${rb.baseline ? ' (against the worktree\'s file)' : ''}, ${rb.warnings.length} warning(s)`);
+    // At --freeze the close side's codes of the record itself are not judged (the draft stage); an error elsewhere is.
+    const draft = (d: Diagnostic) => b.kind === 'single' && b.freeze && d.src?.path === b.file && DRAFT_STAGE_CODES.has(d.code);
+    const blocking = rb.errors.filter(d => !draft(d));
+    const lifted = rb.errors.filter(draft);
+    const runs = rb.runs.map(t => `${(t / 1000).toFixed(1)} s`);
+    say(`readback: ${(rb.ms / 1000).toFixed(1)} s (${rb.baseline ? `two runs, with the record ${runs[0]} and without it ${runs[1]}` : 'one run'}), ${blocking.length} new error(s), ${rb.warnings.length} warning(s) of ${b.file}`);
     for (const d of blocking) r.err(`  error: ${d.code}: ${d.message}${lineOf(d)}`);
     for (const d of lifted) say(`  not judged at the draft stage (metadata.md 单份记录; the gate's own reading is batch 2): ${d.code}: ${d.message}${lineOf(d)}`);
     for (const d of rb.warnings) say(`  warning (CI's register of warnings lists it, or CI fails): ${d.code}: ${d.message}${lineOf(d)}`);
     if (blocking.length > 0) {
       if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, readbackJson(rb)) }, null, 2));
-      throw new Refusal(`the readback finds new errors in ${b.file}; nothing written`);
+      const elsewhere = blocking.filter(d => d.src?.path !== b.file).length;
+      throw new Refusal(`the readback finds new errors the record brings${elsewhere ? ` (${elsewhere} of other files)` : ''}; nothing written`);
     }
   } else say('readback: not run (--no-readback; a write reads back)');
 
@@ -621,7 +625,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
 
 const lineOf = (d: Diagnostic) => (d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : '');
 
-const readbackJson = (rb: Readback) => (rb.ran ? { ms: rb.ms, errors: rb.errors, warnings: rb.warnings, baseline: rb.baseline } : { ms: rb.ms, why: rb.why });
+const readbackJson = (rb: Readback) => (rb.ran ? { ms: rb.ms, runs: rb.runs, errors: rb.errors, warnings: rb.warnings, baseline: rb.baseline } : { ms: rb.ms, why: rb.why });
 const recordJson = (b: Built, readback?: unknown) => ({ path: b.file, text: b.text, sha256: createHash('sha256').update(b.text).digest('hex'), ...(readback ? { readback } : {}) });
 
 /** The seqs as the line writes them: `a–b` when consecutive, else each. */

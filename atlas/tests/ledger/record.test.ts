@@ -21,7 +21,7 @@ import { readHead } from '../../ledger/reconcile/records.ts';
 import { AgentUnreachable } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run } from '../../ledger/write/main.ts';
-import { readback, type Readback } from '../../ledger/write/readback.ts';
+import { readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
 import { criteriaLine, KINDS, prLine, RECORD_KINDS, sectionOf, seqRange, type Kind } from '../../ledger/write/record.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -82,7 +82,7 @@ function setup(o: { state?: LedgerState | null } = {}): Setup {
     pages: { spec, effectivity: new Map(Object.entries(rows)), stages: new Map([['koine', '0.3']]), plan: planAt } as unknown as MainPages,
     events: server.events,
   };
-  return { root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, baseline: false } };
+  return { root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false } };
 }
 
 interface Ran { code: number; out: string[]; err: string[]; text: string }
@@ -160,14 +160,15 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     for (const kind of KINDS) {
       const r = await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv], { singleFrom: '2026-12-18', now: '2026-12-18T20:00:00Z', real: true });
       expect(r.code, `${kind}: ${r.text}`).toBe(0);
-      expect(r.text, kind).toMatch(/readback: [0-9.]+ s, 0 new error\(s\) of progress\/history\/koine\/2026-12-18-[a-z0-9-]+\.md, 0 warning\(s\)/);
+      // The invented koine has errors of its own (pages it lacks): the run without the record takes them away.
+      expect(r.text, kind).toMatch(/readback: [0-9.]+ s \(two runs, with the record [0-9.]+ s and without it [0-9.]+ s\), 0 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-18-[a-z0-9-]+\.md/);
       lifted.set(kind, r.text.split('\n').filter(l => l.includes('not judged at the draft stage')).map(l => l.replace(/.*batch 2\): ([a-z-]+): .*/, '$1')));
     }
     // At --freeze, the close side's keys and the criteria line are not judged yet (metadata.md 单份记录, 草稿阶段).
     expect(Object.fromEntries([...lifted].filter(([, v]) => v.length > 0).map(([k, v]) => [k, [...new Set(v)].sort()])))
       .toEqual({ single: ['front-matter-key', 'front-matter-required', 'record-criteria-line', 'spec-record-required'] });
     expect(status(s)).toBe('');
-  });
+  }, 240_000);
 
   it('the batch kinds\' criteria line follows the head (TS-09), runs of three as D1–D3', async () => {
     const s = setup();
@@ -410,7 +411,7 @@ describe('the readback (inventory no 23)', () => {
   it('reads back the record as it would be written; a new error refuses the write, a warning is told', async () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.stop.file}`;
-    s.answer = { ran: true, errors: [error('link-target-missing', rec)], warnings: [], ms: 7, baseline: false };
+    s.answer = { ran: true, errors: [error('link-target-missing', rec)], warnings: [], ms: 7, runs: [7], baseline: false };
     const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
     expect(r.code).toBe(1);
     expect(r.text).toContain(`error: link-target-missing: link-target-missing of ${rec} (${rec}:3)`);
@@ -419,7 +420,7 @@ describe('the readback (inventory no 23)', () => {
     expect(s.server.events).toEqual([]);
     expect([...s.reads[0].keys()]).toEqual([rec]);
     expect(s.reads[0].get(rec)).toMatch(/^---\nkind: stop\n/);
-    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-front-matter-differs', rec), level: 'warning' }], ms: 7, baseline: false };
+    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-front-matter-differs', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
     const ok = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
     expect(ok.code, ok.text).toBe(0);
     expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-front-matter-differs');
@@ -435,8 +436,9 @@ describe('the readback (inventory no 23)', () => {
     const good = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 2\ncriteria_checked: [D1]\nbudget_used: 2\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 2\n\n- 日期：${DAY}\n`;
     const bad = `${good.replace('本批勾选：D1', '本批勾选：D2')}\n见 [x](../../nowhere.md)。\n`;
     // Not committed yet, the file has no first-parent commit that adds it: that warning (timeline-path-unknown) is not told.
+    // The invented koine's own errors (pages it lacks) are the run without the record's too: not new.
     const g = await readback(s.koine, new Map([[rec, good]]), env);
-    expect(g.ran && [g.errors, g.warnings, g.baseline]).toEqual([[], [], false]);
+    expect(g.ran && [g.errors, g.warnings, g.baseline, g.runs.length]).toEqual([[], [], true, 2]);
     const b = await readback(s.koine, new Map([[rec, bad]]), env);
     expect(b.ran && b.errors.map(d => d.code).sort()).toEqual(['link-target-missing', 'record-criteria-line']);
     expect(b.ran && b.warnings.map(d => d.code)).toEqual(['record-front-matter-differs']);
@@ -445,7 +447,68 @@ describe('the readback (inventory no 23)', () => {
     commitFiles(s.koine, { [rec]: good.replace('- 日期', '见 [x](../../nowhere.md)。\n\n- 日期') }, 'record');
     const again = await readback(s.koine, new Map([[rec, bad]]), env);
     expect(again.ran && [again.errors.map(d => d.code), again.baseline]).toEqual([['record-criteria-line'], true]);
-  }, 60_000);
+  }, 120_000);
+
+  it('one run when the worktree has no error, two when it has errors of other files or the file is there; the errors compared as multisets by source, code and message (R1-1)', async () => {
+    const s = setup();
+    const rec = `progress/history/koine/${SAMPLES.stop.file}`;
+    const at = (code: string, file: string, message = code, level: 'error' | 'warning' = 'error') => ({ level, code, message, src: { repo: 'casxi-build', path: file, line: 1 } } as Diagnostic);
+    const runs: string[] = [];
+    const fake = (withRecord: Diagnostic[], without: Diagnostic[]): Extract => async (_k, _env, overlay) => {
+      runs.push(overlay ? `with ${[...overlay.keys()].join(',')}` : 'without');
+      return overlay ? withRecord : without;
+    };
+    const read = async (files: Map<string, string>, withRecord: Diagnostic[], without: Diagnostic[]) => {
+      runs.length = 0;
+      const rb = await readback(s.koine, files, {}, fake(withRecord, without));
+      if (!rb.ran) throw new Error(rb.why);
+      return { errors: rb.errors.map(d => `${d.code} ${d.src?.path}`), warnings: rb.warnings.map(d => d.code), runs: [...runs], baseline: rb.baseline, times: rb.runs.length };
+    };
+    const mine = new Map([[rec, 'text']]);
+    // No error: one run; the file's warnings only, not timeline-path-unknown.
+    expect(await read(mine, [at('w', rec, 'w', 'warning'), at('timeline-path-unknown', rec, 't', 'warning'), at('w2', 'docs/a.md', 'w2', 'warning')], []))
+      .toEqual({ errors: [], warnings: ['w'], runs: [`with ${rec}`], baseline: false, times: 1 });
+    // Errors of the file only, a file the worktree does not list: one run, each new.
+    expect(await read(mine, [at('e', rec), at('e', rec)], [])).toEqual({ errors: [`e ${rec}`, `e ${rec}`], warnings: [], runs: [`with ${rec}`], baseline: false, times: 1 });
+    // Errors of other files: the run without the record; what it has (of any file, as many times) is not new.
+    const pc = 'progress/history/koine/2026-12-07-x-plan-change.md';
+    expect(await read(mine, [at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('reopened', pc, 'D1 not checked again'), at('e', rec)], [at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('reopened', pc, 'D9 not checked again')]))
+      .toEqual({ errors: ['old docs/a.md', `reopened ${pc}`, `e ${rec}`], warnings: [], runs: [`with ${rec}`, 'without'], baseline: true, times: 2 });
+    expect(await read(mine, [at('old', 'docs/a.md')], [at('old', 'docs/a.md')])).toEqual({ errors: [], warnings: [], runs: [`with ${rec}`, 'without'], baseline: true, times: 2 });
+    // A file the worktree lists (tracked): its errors there are not new.
+    const tracked = new Map([['templates/task-start.md', 'text']]);
+    expect(await read(tracked, [at('e', 'templates/task-start.md')], [at('e', 'templates/task-start.md')])).toEqual({ errors: [], warnings: [], runs: ['with templates/task-start.md', 'without'], baseline: true, times: 2 });
+  });
+
+  it('an error the record brings to another file refuses the write, named with its file; the branch\'s errors before do not (R1-1)', async () => {
+    const s = setup();
+    const b1 = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 1\ncriteria_checked: [D1]\nbudget_used: 1\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 1\n\n- 日期：${DAY}\n`;
+    const pc = `progress/history/koine/${DAY}-a03-t01-reopen-plan-change.md`;
+    commitFiles(s.koine, {
+      'plans/koine-0.3.md': PLAN, [MERGED]: b1,
+      [pc]: `---\nkind: plan-change\ndate: ${DAY}\ntask: ${T}\ntasks: [${T}]\ncriteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]\n---\n\n# 计划变更记录：重开 D1\n\n- 日期/时区：${DAY}\n`,
+      // An error of the branch that the record has nothing to do with.
+      'docs/broken.md': '# 断链\n\n见 [x](nowhere.md)。\n',
+    }, 'a batch, a plan change reopening D1, a broken link');
+    git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const close = (checked: string) => ['record', 'new', 'close', T, '--batch', '2', '--criteria-checked', checked, '--result', 'PASS', '--budget-used', '2', '--reviews', REVIEW, '--write'];
+    // The close leaves D1 unchecked: criteria_reopened of the plan change fails, reported at the plan change.
+    const r = await tool(s, close('D2,D3,D4'), { real: true });
+    expect(r.code, r.text).toBe(1);
+    expect(r.text).toMatch(/readback: [0-9.]+ s \(two runs, [^)]*\), 1 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-07-a03-t01-close\.md/);
+    const errors = r.err.filter(l => l.startsWith('  error: '));
+    expect(errors.length, r.text).toBe(1);
+    expect(errors[0]).toMatch(new RegExp(`^  error: record-criteria-reopened: .*${T}.* D1, reopened after batch 1, was not checked again .*\\(${pc}(:[0-9]+)?\\)$`));
+    expect(r.text).toContain('the readback finds new errors the record brings (1 of other files); nothing written');
+    expect(r.text).not.toContain('link-target-missing');
+    expect(s.server.events).toEqual([]);
+    expect(status(s)).toBe('');
+    // Checking D1 again: no new error; the broken link (the branch's) does not refuse it.
+    const ok = await tool(s, close('D1,D2,D3,D4'), { real: true });
+    expect(ok.code, ok.text).toBe(0);
+    expect(ok.text).toMatch(/readback: [0-9.]+ s \(two runs, [^)]*\), 0 new error\(s\), 0 warning\(s\)/);
+    expect(status(s)).toBe('?? progress/history/koine/2026-12-07-a03-t01-close.md\n');
+  }, 120_000);
 
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
     const s = setup();
@@ -490,13 +553,13 @@ describe('the single record (inventory no 12, 32)', () => {
     const rec = `progress/history/koine/${SAMPLES.single.file}`;
     const file = path.join(s.koine, rec);
     // The draft stage: the close side's codes do not block at --freeze.
-    s.answer = { ran: true, errors: [{ level: 'error', code: 'front-matter-required', message: 'frozen is required', src: { repo: 'casxi-build', path: rec } } as Diagnostic], warnings: [], ms: 7, baseline: false };
+    s.answer = { ran: true, errors: [{ level: 'error', code: 'front-matter-required', message: 'frozen is required', src: { repo: 'casxi-build', path: rec } } as Diagnostic], warnings: [], ms: 7, runs: [7], baseline: false };
     const f = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
     expect(f.code, f.text).toBe(0);
     expect(f.text).toContain('not judged at the draft stage (metadata.md 单份记录; the gate\'s own reading is batch 2): front-matter-required');
     expect(f.text).toContain(`\`start ${T} --record ${rec}\` proposes it`);
     expect((await tool(s, ['record', 'new', 'single', T, '--freeze', '--batch', '1'], { singleFrom: DAY })).text).toContain('at --freeze a single record holds the head\'s start side only');
-    s.answer = { ran: true, errors: [], warnings: [], ms: 7, baseline: true };
+    s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: true };
     const frozen = readFileSync(file, 'utf8').replace('### 冻结判据\n\n待填写', '### 冻结判据\n\nD1：写七种记录。');
     writeFileSync(file, frozen);
     git(s.koine, 'checkout', '-q', '-b', 'draft');
