@@ -2311,7 +2311,11 @@ and every answer says what waits and what was refused when posted later.
   a list by commas or the flag again; `--denominators D3=10`, `--criteria-progress D3=1/10`;
   `--reviews round=1,role=review,commit=koine@…,verdict=pass,sha256=…` once per report; `KEY_FORMS`),
   only those koine's `metadata.md` (历史记录, read from the worktree) gives the kind, in the order of
-  the template's head; a key its kind table requires is a usage error when missing, those required
+  the template's head, the keys it lacks placed by `PLACES` (`date_end` after `date`, `tasks` after
+  `task`, a close's `closes` and `result` after `batch` and a plan change's `baseline` after `tasks`
+  as the precedents have them, the rest in `templates/batch-record.md`'s order; batch numbers as
+  integers, `{3: [D3]}`, and strings YAML would read otherwise, such as a SHA-256 of digits only,
+  quoted); a key its kind table requires is a usage error when missing, those required
   from an effective day on (`budget_used`, `result`, `reviews`) the readback judges. Then the criteria
   line of the batch kinds (TS-09; a run of three or more as `D4–D6`), the title, and the template's
   sections as a skeleton (its headings, the labels of its plain list items and its tables' headers, each
@@ -2322,8 +2326,15 @@ and every answer says what waits and what was refused when posted later.
   SHA-256, the readback).
   - Claims. What the record claims as the reconciler reads it (`readRecord`, as `pending`), as
     `claim.propose` drafts with the record's path: listed, previewed by the agent (locally while it
-    does not answer) and with `--write` written after the file (as `submit`, the ids kept; exit 3 and
-    nothing written when the agent does not answer). The start's claim stays `start <task> --record
+    does not answer) and with `--write` written after the file (as `submit`, the ids kept). When the
+    agent does not answer the preview, a write with claims writes nothing (exit 3); when it answers
+    the preview and not the write, or the write does not store a claim, the record is written and its
+    claims are not handed, or not all (exit 3, or 1 for a claim refused; the line for the pull
+    request's body below says so):
+    the same `record new … --replace --write` hands them again once the agent answers (a claim
+    proposed again for the same record replaces the pending one: the ledger waits on the latest,
+    `pendingClaims` in `ledger/reconcile/decide.ts`), or `submit --draft <file> --write` writes the
+    drafts a `--json` preview printed. The start's claim stays `start <task> --record
     <path>`'s. `merged` is never proposed: the preview says the reconciler writes `record.merged` at the
     merge (OD-D602). A project without a row in the effectivity table writes the record only;
     `--no-claims` writes the file only (a probe pull request). The line for the pull request's body
@@ -2338,22 +2349,39 @@ and every answer says what waits and what was refused when posted later.
   - The readback. Before the file is written, and in a preview unless `--no-readback`, the extractor
     runs on the worktree as `npm run sync -- --worktree` runs it, the run CI's job `extractor` makes,
     with the record held in memory (`GitRepo.useOverlay`: nothing is written, the index is not touched).
-    A new error whose source is the record refuses the write; a file the worktree holds already
-    (`--replace`, `--complete`) is read once more without the record, and its errors there are not new.
-    Its warnings are told (CI's register of warnings lists them, or CI fails), but for
-    `timeline-path-unknown`, which a file not yet committed always has. The run takes as long as a sync
-    (about a minute on koine; CI's job has nine).
+    A new error the record brings refuses the write, wherever it is reported: of the record, or of
+    another file it causes (a plan change's `criteria_reopened` that a close leaves unchecked is
+    reported at the plan change); each is told with its file. When that run has errors of other files,
+    or the file is in the worktree already (`--replace`, `--complete`), the extractor runs once more
+    without the record and the errors of both are compared as multisets by file, code and message: an
+    error the branch had before, of any file, is not new. A worktree without errors runs once. The
+    record's warnings are told (CI's register of warnings lists them, or CI fails), but for
+    `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
+    one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
+    with a cold one), and the run without the record about a minute more; each run's time is told.
+    CI's job `extractor` has nine minutes.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM`, undefined until koine/0.3/A03/T00 batch 3 writes it: until then refused, saying
     to write a start and a close record), in two steps: `--freeze` writes the start side of the head and
     the section 冻结 (the close side's codes are not judged at that stage); `--complete --frozen
-    koine@<commit>` refuses unless the worktree's 冻结 reads byte for byte as at that commit, keeps the
-    frozen keys (one given again is a usage error), keeps the file name and date (`date_end` when the
-    day differs) and adds the close side.
+    koine@<commit>` refuses unless the worktree's 冻结 reads byte for byte as at that commit (a commit
+    without the file or the section is refused too), keeps the file name and date (`date_end` when the
+    day differs) and adds the close side. A key of the start side (`FREEZE_KEYS`) given at
+    `--complete` is a usage error, whatever the head holds, but for the data files: `artifacts` takes
+    new items, and a path of `artifact_rows` or `artifact_sha256` that the head at `frozen` holds keeps
+    its value (another value is a usage error), another path takes the value given. `--complete` runs
+    again on a completed record (a later round of review, `budget_used`): the close side's keys take
+    the values given, and the second section the worktree's file has from `## 本批的改动` on is kept
+    unless `--body` gives another.
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
     one fails, the next of the same task is queued with a stale `expect` and later refused with
     `server-409` and dropped, told in a later answer (DD-413, koine/0.3/A05/T07): the session reads
-    `pending --pr <n>` and writes what is missing with `submit --draft`. The reconciler reads a single
+    `pending --pr <n>` and writes what is missing with `submit --draft`. A record written whose claims
+    were not handed, or not all (the agent answering the preview and not the write, or a claim the
+    write did not store), is a half state the tool tells and does not undo: the session hands them
+    with the same `record new … --replace --write` once the agent answers, or with `submit --draft` of
+    a `--json` preview's drafts, and checks with `pending --pr <n>` once the pull request is open; the
+    agent's own queue and its later sending are not changed here (DD-413). The reconciler reads a single
     record's claims from batch 2 on (inventory no 30), so `--complete` hands none until then; at
     `--freeze` the readback lifts the close side's codes (`DRAFT_STAGE_CODES`) until the gate reads the
     draft stage itself (no 34). The readback reads the worktree's tracked files, as `--worktree` does:
