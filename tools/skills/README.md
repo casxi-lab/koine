@@ -7,7 +7,7 @@
 | skill | 什么时候调用 | 覆盖的事 |
 | --- | --- | --- |
 | [`koine-line`](koine-line/SKILL.md) | 每次开工或续作 | 第一步、取切片、续作文件（[模板](koine-line/resume-template.md)）、转到其余五个 |
-| [`koine-record`](koine-record/SKILL.md) | 写任务记录 | 开工、批次、关闭、停止、决定五种记录 |
+| [`koine-record`](koine-record/SKILL.md) | 写任务记录 | 开工、批次、关闭、停止、决定五种记录与 S 级任务的单份记录，以写入命令 `record new` 写出 |
 | [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划或写 ADR | 计划变更、ADR |
 | [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
 | [`koine-review`](koine-review/SKILL.md) | 一轮审查 | 审查轮次 |
