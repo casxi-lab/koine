@@ -34,3 +34,25 @@ date: 2026-12-15
 - **定时运行的延迟。** 本范围内各次比 cron 晚 11.1–21.2 小时（门约 11.1、校准约 14.9、金丝雀约 15.9、`weekly` 约 15.1、`cache` 约 20.9 小时，`nightly` 见上表），都在 24 小时之内出现（24 小时是负责人为校准定的界线，见 [2026-12-03 的查看](2026-12-01-weekly-runs.md#2026-12-03-的查看)的第 308 项），没有缺的一次。规范的“金丝雀与校准”一条不讲迟到，不登记发现。
 - **复核。** 复核 1（强）看 `koine@033a6a35`：changes，低 7 条都采纳，改正在 `koine@418bba28`；其中逐单元对照是作者照分诊加的。确认 1（轻，负责人 `krepi-463` 定）看 `koine@418bba28`：通过，7 条都照改，重跑对照脚本得同样的数；另提记录超过 8 KiB（低，可选），已收短。报告在项目组工件目录 `artifacts/krepi/weekly-1215/review/`：`rec-W1.md`，SHA-256 `b08f1f7aa0621e7da28f0e10a65e4e15848585d0831b7293fdc2bdd19613945c`；`rec-V1.md`，SHA-256 `b3d69f0954cbd2a5dbb69f6ac4899f7eaa62c6bff6e527370f5369cda503e9ec`。
 - 制品、作业日志与对照用的合并记录在项目组工件目录 `artifacts/krepi/weekly-1215/`（不入库）。
+
+## 2026-12-19 的查看
+
+- 查看者：krepi 0.1 的项目会话（2026-12-18 接手），2026-12-19 08:35 UTC 前后查看。负责人 2026-12-19 选现在就记 12-15 以来的运行，本周的金丝雀与 `weekly` 下次再记（约 2 个代理；回答 `krepi-494`，项目组工件目录 `artifacts/krepi/answers/` 下，不入库，SHA-256 `3cf62562d2272d4c8c0396ea52379fd14f4fb1ec0c29fc9041ddf8def8c42b14`）；复核 1（强）、确认 1（轻）照 [krepi 交付计划](../../../plans/krepi.md#任务行与执行)“审查”一条（级 0；会话自写，核对者不低于作者，决策 11）。
+- 范围：2026-12-15 10:30–10:40 UTC 那次查看之后的全部定时运行，读法同上：
+  - 金丝雀 0 次，下次为周六 2026-12-19 09:17 UTC，查看时还没到；
+  - 门的每周 fresh 运行与校准各 1 次，见下表；下次依次为周二 2026-12-22 12:37 UTC 与周三 12-23 13:23 UTC；
+  - `nightly` 4 次，见下表；
+  - `weekly`、`cache`、`usage.yml` 0 次，下次依次为 2026-12-20 11:29、12-21 08:47 与 2027-01-02 06:19 UTC。
+- 七个工作流在 GitHub 上都是 active；查看范围内 krepi main 由 `42f3de69` 前进到 `8d334ea4`（krepi#119 至 krepi#122），没有改 `.github/workflows/`。
+
+| 运行 | 被测提交 | 结论（来源） | 处理 |
+| --- | --- | --- | --- |
+| 门的每周 fresh 运行 49731705482（2026-12-16T06:04:55Z–06:39:52Z） | main `42f3de69` | `formal merge` 记录 VERIFIED，complete（`merge/record.json`，SHA-256 `2e865b6d…231190`），合成墙钟 1,863.8 s：链只有资格一部分，1,824.0 s，合并 39.8 s；其余 10 部分（5 道、5 个分片）也都 VERIFIED、complete，11 部分的 `over_seconds`、`over_memory` 与记录的 `over_80_percent` 都为 false；829 个单元都是 VERIFIED（基础 587、资格 151、目标 83、comparator 8），三项检查都过，`checks` 五项都为 true，计划态陈述 0，没有豁免；同一作业中 `formal receipt --require-fresh` 的回读判 CURRENT and fresh | 不重跑，不登记 |
+| 校准 49913663609（2026-12-16T21:50:40Z–22:10:57Z） | main `42f3de69` | `calibration merge` 记录 VERIFIED，complete（`merge/record.json`，SHA-256 `aa26861a…2eed67`），合成墙钟 1,056.4 s：链只有资格，1,016.3 s，合并 40.1 s；校准道 217.2 s，3 个分片 95.2、62.1、87.6 s；5 部分的 `over_seconds`、`over_memory` 与记录的 `over_80_percent` 都为 false；197 个单元都 VERIFIED（基础 14、资格 151、目标 31、comparator 1），三项检查都过，计划态陈述 0，没有豁免；计划态示例 SCOPED（作业 `planned example`），comparator 的两个负例被拒（作业 `calibration lane calibration`），都是设计 | 不重跑，不登记 |
+| `nightly` 4 次，49721541091 至 50338402134（2026-12-16T04:51Z 至 12-18T16:28Z） | 依次 main `42f3de69`、`42f3de69`、`9a8f1c35`、`8d334ea4` | success，各 4 个作业都 success；按同期延迟读作 12-15 至 12-18 各一次，分别晚约 18.1、9.3、6.2、5.8 小时 | — |
+
+- 门与校准都 VERIFIED，不重跑，不登记。门的资格作业 1,824.0 s，比 12-08 的一次（1,503.5 s）与 `krepi@42f3de69:verification/shards.json:5–9` 记的测量（1,597.6 s，运行 48695328707）长；krepi#109、krepi#116 新加的 5 个资格用例（143 → 148 个，单元 146 → 151 个）在门中合计约 41 s，同一提交上校准的资格部分（同样 151 个资格单元）只用 1,016.3 s，所以增加的时间多半不是新用例带来的，这次没有分离原因。资格作业在 L2（2,880 s）之内（`over_seconds` 为 false），合成墙钟 1,863.8 s 在 L3（2,880 s）之内（`over_80_percent` 为 false），最大内存峰值（分片 fdt/2 的 10,560,937,984 B）在 L4（13,372,738,764 B）之内（`over_memory` 为 false）；L2–L4 见 [`krepi/0.1/V00/T07` 开工记录](2026-11-12-v00-t07-start.md) 与 `krepi@42f3de69:docs/formal-verification.md:1406–1410`。
+- 延迟：本范围内各次比 cron 晚 5.8–18.1 小时（门约 17.5、校准约 8.5 小时，`nightly` 见上表），都在 24 小时之内（24 小时是负责人为校准定的界线，见 [2026-12-03 的查看](2026-12-01-weekly-runs.md#2026-12-03-的查看) 的第 308 项），没有缺的一次，不登记发现。
+- 金丝雀：本范围内没有运行，KD-238 照旧 OPEN；12-19 的一次与 12-20 的 `weekly` 在下一次查看中记。
+- 复核：复核 1（强）看 `koine@85abe5a5`（当时另起了一份 2026-12-19 的记录）：changes，中 1、低 5，都采纳：照 [文档元数据](../../../docs/governance/metadata.md#历史记录)“追加的一节”改为追加在本记录（追加之后不超过 16 KiB），其余是措辞、出处与漏项。确认 1（轻）的结果在确认之后补入。报告在项目组工件目录 `artifacts/krepi/weekly-1219/review/`：`W1/rec-W1.txt`，SHA-256 `5eba81fb01d5afc82fde10fdb4352cfea1965954246ad7ffa10ab6d90d384d54`。
+- 制品、作业日志与合并记录在项目组工件目录 `artifacts/krepi/weekly-1219/`（不入库）。
