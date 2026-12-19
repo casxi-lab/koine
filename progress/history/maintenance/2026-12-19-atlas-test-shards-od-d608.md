@@ -1,0 +1,69 @@
+---
+kind: maintenance
+date: 2026-12-19
+resolves: [DD-419, DD-420, OD-D608, OD-D609]
+---
+
+# 2026-12-19：单元测试分片的用时表整表刷新并写定刷新的时机与归属，`atlas/` 的目录规则改为任务编号可作出处（OD-D608、OD-D609，DD-419、DD-420）
+
+- 日期/时区：2026-12-19（America/Los_Angeles；读数写 UTC）。
+- 执行：写作者代理 1 名，分支 `koine/maint-test-shards-od-d608`，基点 koine@`7fed0431`，先用 Skill 工具调用 `koine-line`、`koine-impl-pr` 与 `koine-record`；原始输出在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/maint-test-shards-od-d608/`（不入库，下称工件目录）。
+
+## 依据
+
+- 负责人 OD-D608、OD-D609（见[负责人的决定](#负责人的决定)）：DD-419 由一个 `atlas/` 维护 PR 承接，`koine/0.3/A03/T00` 批 3 之前做；DD-420 改约定，并入同一 PR。
+- 不对应任务行、不占活动位、不计预算，同 [OD-D580 的维护记录](2026-12-16-atlas-backlog-od-d580.md)（koine#1330）；不写 ADR：规则页不改，改的是 `atlas/README.md` 两处与用时表。`reviews` 不写（[历史记录](../../../docs/governance/metadata.md#历史记录)的种类表中 `maintenance` 另可用的键为“—”，同先例）。
+- koine 0.3 为“台账”：决定不登页，记入处由本记录的 `resolves` 推出（[T57](../../../docs/governance/metadata.md#t57-台账快照决定) 的 `recorded_in`；第一份列它的记录，`atlas/README.md` 的 Reconciler 一节），切换之后的先例为 koine#1392 的 OD-D604、OD-D607；两题都由本 PR 落实，故列入。DD-419、DD-420 在 ledger@`03800241`（导出至 seq 6961）的 `findings.tsv` 中 OPEN、承接为空，维护记录可以处置（[发现](../../../docs/governance/metadata.md#发现)的“处置”一条），现象、证据与建议在台账，不复述。
+
+## 负责人的决定
+
+回答文件在项目组工件目录 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261219T1445Z.json`（SHA-256 `ddf03989faabc2a2fb7a942ea08a530d053a610b4f188d0941ba25eeafdd3391`，`answered_before` 2026-12-19T14:45:45Z）；台账 `decision.open` seq 6951、6952，`decision.answer` seq 6955、6956，补记 `finding.note` DD-419 seq 6959、DD-420 seq 6960。
+
+- **OD-D608**（第 1 题）：项目会话在 A03/T00 批 2 合并之后以问题工具问 DD-419 交给谁，负责人选推荐项“维护 PR”：以 main 上最近一次全过的完整 `check` 整表替换、量两次，并在 README“Unit test shards”写定刷新的时机与归属（另两项为“并入 A05/T07”“承接‘—’，再超时再修”）。
+- **OD-D609**（第 2 题）：负责人选推荐项“改约定，并入维护 PR”：任务编号可作出处写在注释与 README 中（只作出处，不写经过），只改一句（另两项为“照约定删去编号”“留到 0.4”）。
+- 同一文件的第 3、4 题（OD-D610、OD-D611）与本 PR 无关，不列。
+
+## 用时表（DD-419）
+
+- 取数：run 50497704597（push，koine@`7fed0431`，attempt 1，success），开工时 `gh run list -R casxi-lab/koine --branch main --event push --workflow check` 所列最新的一次；整表替换为 178 行（旧表 169 行，koine@`50128c9f` 之后新加的 9 个文件，没有删去的）。照 README 的做法由 `koine/0.3/A04/T04` 批 1 的 `timetable.py`（工件目录 `scripts/`，SHA-256 `f7c97d33d45a7833b422065a225f3faddfb3cd47fb4c6a1c241d818811686646`）以 GET 读四片日志：各片作业 success、没有 × 行、每个文件的结果行连成一段，各片 span 之和与 Duration 差不过 0.05 s，文件数与用例数等于汇总行，文件恰为 koine@`7fed0431` 的 `atlas/tests/**/*.test.ts`。
+- 估算（工件目录 `estimate.txt`）：每个文件取该运行的 span，照 `ci/test-shards.ts` 分片求和；旧表的和逐片等于该运行的 Duration，即复现了 CI 的分法。
+
+| 片 | 旧表（该运行实际，s） | 其中表外文件 | 新表估算 |
+| --- | --- | --- | --- |
+| 1 | 343.5 | 56.5（`record-readback-extractor.test.ts` 53.5） | 355.8 |
+| 2 | 409.7 | 6.2 | 355.8 |
+| 3 | 318.7 | 1.5 | 355.8 |
+| 4 | 351.1 | 17.0 | 355.8 |
+
+- 178 个文件中 140 个换片。新表放到同一 `atlas/` 树的另两次 main 运行上：run 50491149928（koine@`5a07fd0c`）旧表最慢 391.7 s，新表 345.3、339.8、333.6、376.6 s；run 50493833847（koine@`d0246cd2`）旧表最慢 364.1 s，新表 260.4、304.2、286.2、340.0 s。三次总和 1395.2、1190.8、1423.1 s（koine@`50128c9f` 的表取数时为 1173.6 s）。估算的限度：每片第一个文件的 span 含启动，文件的用时逐次运行而变。
+- 量两次（README“Refreshing the table”一条的末句）：本 PR 推送后的 CI 一次与它的重跑一次，各片 vitest 秒数取各 vitest 作业“各段的秒数”一步的 `vitest-<i>/4` 行，对照 run 50497704597 的 344、411、320、352 s。
+  - 运行 1：〔运行 1〕
+  - 运行 2：〔运行 2〕
+
+## 刷新的时机与归属（DD-419）
+
+写进“Unit test shards”两条（koine@b01f5cba:atlas/README.md:1890–1909）：任一次完整运行中 (a) 某片 vitest 超过 400 s，或 (b) 表外文件在一片中合计超过 40 s，由 koine 的项目会话以只做这件事的 PR 刷新，它合并之前别的 `full` PR 不进队（显出它的那个 PR 除外）；加或改测试文件的 PR 的作者在它最后一次运行上读 (a)(b)，成立就写进 PR 正文，新加的文件 span 超过 30 s 的写明落在哪一片与该片的秒数；项目会话读 main 的 push 运行。依据（工件目录 `raw/prep.txt`、`estimate.txt`）：
+
+- 作业时限 9 分钟（koine@7fed0431:.github/workflows/check.yml:218），上述三次运行 12 个 vitest 作业的作业秒数减 vitest 一步为 34–44 s，取 45 s，vitest 可用约 495 s；(a) 留约五分之一给逐次运行之差（同一树三次总和差约五分之一）与刷新合并之前新加的测试。
+- (b)：一次运行取的表放到另一次运行上，最慢一片比四分之一总和多 27.8 s、42.3 s；表外文件再多不过这么多，两者合计仍在 495 s 之下。30 s 为 (b) 的四分之三。
+- 刷新只能拉平、不能缩短：四分之一总和超过 400 s 时只有改片数或时限，README 写明。
+- 可选的“计时一步超过阈值报 warning”没有做：要改仓库根的 `.github/workflows/check.yml`（ADR-0101 的设计，README“The workflow check”一节随之改），阈值也会写在两处；留作建议。
+
+## 目录规则（DD-420）
+
+koine@7fed0431:atlas/README.md:26–27 的一句，原文“keep project tracking, task IDs and work narratives out of these files (they belong in the coordination documents outside `atlas/`)”，改为（koine@b01f5cba:atlas/README.md:26–29）“keep project tracking and work narratives out of these files (they belong in the coordination documents outside `atlas/`); a task ID may stand in comments and in this README as the source of a rule or a choice, without the story of the work”。不删任何现有的编号。
+
+## 检查
+
+日志在工件目录 `checks/<head8>/`，重任务经 `heavy.sh`，`TMPDIR` 在 `/Volumes/Repository/rcT/maint-shards-od-d608/`。
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD`、typecheck（koine@`b01f5cba`） | 没有输出；退出 0 |
+| `npx vitest run tests/ci/shards.test.ts`（读入库的表，`--short`） | 14 例全过 |
+| 完整四片 | 由 CI 跑，见上节“量两次” |
+
+## 后续
+
+- 量两次由项目会话做，填上两行；较慢的一次某片超过 400 s，照新写的一条处理。
+- 本 PR 不改 `atlas/` 的代码与测试，也不改共享页面（[用语](../../../plans/koine.md#用语)，`atlas/README.md` 不在其列），不另告知。
