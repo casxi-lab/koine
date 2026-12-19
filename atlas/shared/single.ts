@@ -40,6 +40,11 @@ export function draftStage(head: Readonly<Record<string, unknown>> | undefined):
   return head?.kind === 'single' && CLOSE_SIDE_REQUIRED.every(k => head[k] === undefined);
 }
 
+/** Whether a path's file name ends `-single.md`, a single record's ending (the writing tool's `start`, ledger/write/record.ts). */
+export function singleEnding(path: string): boolean {
+  return SINGLE_END.test(path);
+}
+
 /** Whether a record path is a single record's by its file name (`progress/history/<dir>/<date>-<slug>-single.md`). */
 export function singlePath(path: string): boolean {
   return /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-[^/]+-single\.md$/.test(path);

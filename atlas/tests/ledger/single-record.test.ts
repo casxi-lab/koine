@@ -4,9 +4,13 @@
 // pending start claim's path, shared/single.ts, through the facts index and the plan view); and at the merge the start's
 // guard judges a single record, and a start record converted from one, on the acceptance dependencies only (no 36), the
 // converted record told by the ledger's pending start on the single record's path, whose claims are rejected there and
-// confirmed on the new path. The plans and events are invented; the ledger spec is the fixture's.
+// confirmed on the new path. The writing tool's `start` (and `submit`) refuse a start claim on a single record's path as
+// `record new single` refuses the record (koine#1394 review 1 R1-1; the tool and koine of record-fixture.ts). The plans and
+// events are invented; the ledger spec is the fixture's.
 
-import { describe, expect, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import { viewOn, UNKNOWN, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims, type ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { readRecord } from '../../ledger/reconcile/records.ts';
@@ -14,6 +18,7 @@ import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { guard, startGuard, type GuardEvent } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
+import { DAY, removeDirs, SAMPLES, setup, T, tool } from './record-fixture.ts';
 
 const H = 'progress/history/koine';
 const SINGLE = `${H}/2026-12-20-a05-t00-single.md`;
@@ -88,6 +93,42 @@ describe('batch.open of a single record\'s task (inventory no 31)', () => {
   it('a plan view that cannot tell refuses; one without the reading gives no exemption', () => {
     expect(judge(single, open(1), UNKNOWN)).toBe('plan-unknown');
     expect(judge(single, open(1), samplePlan({ slots: [A], merged: [A] }))).toBe('start-not-effective');
+  });
+});
+
+describe('the session\'s start on a single record\'s path, judged as record new single (koine#1394 review 1 R1-1)', () => {
+  afterEach(removeDirs);
+  const RECORD = `progress/history/koine/${SAMPLES.single.file}`;
+  const REFUSED = `start ${T} --record ${RECORD}: a start claim on a single record's path is judged as record new single judges the record: `;
+
+  it('refused while SINGLE_FROM is undefined, before the effective day and outside 台账; from the day on, as any start', async () => {
+    const s = setup();
+    const none = await tool(s, ['start', T, '--record', RECORD, '--write']);
+    expect(none.code).toBe(1);
+    expect(none.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), which koine/0.3/A03/T00 has not written yet: write two records instead: record new start ${T}`);
+    const before = await tool(s, ['start', T, '--record', RECORD], { singleFrom: '2026-12-08' });
+    expect([before.code, before.text.includes('(ADR-0083 decision 20), 2026-12-08: write two records instead')]).toEqual([1, true]);
+    // The earlier of the file name's date and today is judged: a record dated before the day, today on it.
+    expect((await tool(s, ['start', T, '--record', RECORD.replace(DAY, '2026-12-06')], { singleFrom: DAY })).code).toBe(1);
+    const shadow = await tool(setup({ state: '影子' }), ['start', T, '--record', RECORD], { singleFrom: DAY });
+    expect(shadow.code).toBe(1);
+    expect(shadow.text).toContain(`${REFUSED}a single record is written only for a project in 台账 (ADR-0083 decision 13); koine reads 影子`);
+    expect(s.server.events).toEqual([]);
+    // From the effective day on (a day injected) it is previewed and written as any start; a submit of its draft is judged so too.
+    const preview = await tool(s, ['start', T, '--record', RECORD, '--json'], { singleFrom: DAY });
+    expect(preview.code, preview.text).toBe(0);
+    writeFileSync(path.join(s.koine, 'draft.json'), preview.out.join('\n'));
+    const submitted = await tool(s, ['submit', '--draft', 'draft.json', '--write']);
+    expect(submitted.code).toBe(1);
+    expect(submitted.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), which koine/0.3/A03/T00 has not written yet`);
+    expect(s.server.events).toEqual([]);
+    expect((await tool(s, ['submit', '--draft', 'draft.json', '--write'], { singleFrom: DAY })).code).toBe(0);
+    expect(s.server.events.map(e => [e.type, e.subject, e.payload.claim, e.payload.record])).toEqual([['claim.propose', T, 'start', RECORD]]);
+  });
+
+  it('a path not ending -single.md is not judged so', async () => {
+    const r = await tool(setup(), ['start', T, '--record', `progress/history/koine/${DAY}-a03-t01-start.md`, '--write']);
+    expect(r.code, r.text).toBe(0);
   });
 });
 

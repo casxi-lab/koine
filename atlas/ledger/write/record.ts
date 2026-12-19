@@ -22,6 +22,8 @@
 // - single (no 12, no 32): only for a project in 台账 and from SINGLE_FROM on (refused otherwise, saying to write a start
 //   and a close record instead); in two steps: `--freeze` writes the head's start side and the section 冻结,
 //   `--complete --frozen <commit>` completes it after the section was compared, byte for byte, with the one at `frozen`.
+//   `start` (and `submit`) refuse a start claim on a path ending `-single.md` the same way (`singleStartRefusal`,
+//   koine#1394 review 1 R1-1).
 // - Numbers (no 13, 24, 25): a new number is a placeholder `{{<prefix>:<label>}}`, filled by the project session with
 //   `fill`, or given as taken. For a project in 台账 each number of the record is judged as CI's step 台账引用 judges it
 //   (ci/ledger-refs.ts numberProblem): a new one outside the project's lease, a reference neither in the ledger nor at
@@ -48,10 +50,11 @@ import { parseMetadataRules, type MetadataRules } from '../../extractor/lib/meta
 import { tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import type { Diagnostic } from '../../shared/model.ts';
-import { FREEZE_HEADING, sectionOf } from '../../shared/single.ts';
+import { FREEZE_HEADING, sectionOf, singleEnding } from '../../shared/single.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ownerOf, replay } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { Answer } from '../agent/agent.ts';
 import { KeyDirectory } from '../export/keys.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
@@ -158,6 +161,39 @@ const keyOf = (flag: string) => flag.replace(/-/g, '_');
 /** Today in America/Los_Angeles, from an ISO time. */
 export function laDayOf(iso: string): Day {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+}
+
+/**
+ * Why a single record of `task` dated `day` is not written (ADR-0083 decisions 13 and 20), or undefined when it is: only
+ * for a project in 台账 (`state`, its row of the effectivity table) and from S05's effective day on (`from`: SINGLE_FROM,
+ * or a test's day; undefined, none). `record new single` judges its record with it, and `start` a start claim on a single
+ * record's path (`singleStartRefusal`).
+ */
+export function singleRefusal(o: { task: string; project: string; state: LedgerState | undefined; day: Day; from: Day | undefined }): string | undefined {
+  const instead = `write two records instead: record new start ${o.task} …, and at the close record new close ${o.task} … (metadata.md 单份记录)`;
+  if (o.state !== '台账') return `a single record is written only for a project in 台账 (ADR-0083 decision 13); ${o.project} reads ${o.state ?? 'no row'} in the effectivity table: ${instead}`;
+  if (o.from === undefined || o.day < o.from) return `a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${o.from === undefined ? 'which koine/0.3/A03/T00 has not written yet' : o.from}: ${instead}`;
+  return undefined;
+}
+
+/**
+ * Why a drafted start claim on a single record's path is refused (koine#1394 review 1 R1-1), or undefined: a
+ * `claim.propose` of `start` whose record's file name ends `-single.md` (shared/single.ts `singleEnding`), from `start
+ * <task> --record <path>` or a `submit --draft`, is judged as `record new single` judges the record (`singleRefusal`:
+ * the task's project in 台账, the day from S05's effective day on, none while SINGLE_FROM is undefined), the day the
+ * earlier of the file name's date and today. The ledger agent's guards and the reconciler tell a single record's task
+ * by that path alone and do not read the effective day (README, Records): this keeps the session's side from proposing
+ * a start the exemption of batch 1 (ADR-0083 decision 4) would read as a single record's before S05 is in effect.
+ */
+export function singleStartRefusal(draft: Readonly<Record<string, unknown>>, o: { spec: LedgerSpec; effectivity: ReadonlyMap<string, LedgerState>; today: Day; from: Day | undefined }): string | undefined {
+  const payload = draft.payload as { claim?: unknown; record?: unknown } | undefined;
+  if (draft.type !== 'claim.propose' || payload?.claim !== 'start' || typeof payload.record !== 'string' || !singleEnding(payload.record)) return undefined;
+  const task = String(draft.subject);
+  const project = ownerOf(o.spec, task) ?? task;
+  const named = /^([0-9]{4}-[0-9]{2}-[0-9]{2})-/.exec(path.posix.basename(payload.record))?.[1];
+  const day = named !== undefined && named < o.today ? named : o.today;
+  const why = singleRefusal({ task, project, state: o.effectivity.get(project), day, from: o.from });
+  return why && `start ${task} --record ${payload.record}: a start claim on a single record's path is judged as record new single judges the record: ${why}`;
 }
 
 // --- the head --------------------------------------------------------------------------------
@@ -460,10 +496,8 @@ async function run(r: RecordRun): Promise<number> {
 
   // single (no 12): only in 台账, from the effective day on.
   if (kind === 'single') {
-    const from = r.singleFrom ?? SINGLE_FROM;
-    const instead = `write two records instead: record new start ${task} …, and at the close record new close ${task} … (metadata.md 单份记录)`;
-    if (r.state !== '台账') throw new Refusal(`a single record is written only for a project in 台账 (ADR-0083 decision 13); ${r.project} reads ${r.state ?? 'no row'} in the effectivity table: ${instead}`);
-    if (from === undefined || date < from) throw new Refusal(`a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${from === undefined ? 'which koine/0.3/A03/T00 has not written yet' : from}: ${instead}`);
+    const why = singleRefusal({ task: task!, project: r.project, state: r.state, day: date, from: r.singleFrom ?? SINGLE_FROM });
+    if (why) throw new Refusal(why);
   }
 
   // Where it goes (no 8, 10).

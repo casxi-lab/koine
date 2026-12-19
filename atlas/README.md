@@ -2256,8 +2256,9 @@ directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (�
 path is looked up there first, then from where npm was run (`INIT_CWD`), and a file that lies in that
 directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
 Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
-record's pull request opens), `submit --draft <file>`, `take <prefix>`, `fill <file> …`, `flush`,
-`id verify`, `pending` and `record new` (Records, below). There is no `replay` and no `status`: the agent posts what waits itself,
+record's pull request opens; on a path ending `-single.md`, there and in `submit`, refused as
+`record new single` refuses the record: Records, below), `submit --draft <file>`, `take <prefix>`,
+`fill <file> …`, `flush`, `id verify`, `pending` and `record new` (Records, below). There is no `replay` and no `status`: the agent posts what waits itself,
 and every answer says what waits and what was refused when posted later.
 
 - Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
@@ -2442,8 +2443,18 @@ and every answer says what waits and what was refused when posted later.
     until it is added to the index (`git add`). The record and its proposed claims are compared on the
     export of the checkout's `origin/ledger`, so a claim proposed since its last fetch is not compared.
     The batch.open exemption and the reconciler's reading of single records run in the ledger agent and
-    the reconciler: they take effect once the agent is reinstalled with this commit (the batch-3 merge
-    condition of the start record), until then the installed ones judge a single record's task as any.
+    the reconciler: they take effect once the agent is reinstalled from a commit that holds
+    koine/0.3/A03/T00 batch 2 (koine#1394; the batch-3 merge condition of the start record), until then
+    the installed ones judge a single record's task as any. The guards and the reconciler tell a single
+    record by its path alone (`singlePath`, `sameDirectory`) and read neither S05's effective day nor
+    the task's size. `start` and `submit` refuse a start claim on a path ending `-single.md` as `record
+    new single` refuses the record (`singleStartRefusal`: the task's project in 台账, and the earlier of
+    the file name's date and today from `SINGLE_FROM` on, none while it is undefined; koine#1394
+    review 1 R1-1), so the session's side proposes none before S05 is in effect. Neither judges the
+    task's size, and a start proposed otherwise (by hand, or an M task's on such a path) is for the
+    review to see, as ADR-0083 decision 13 has it for a hand-written single record. Whether the guards
+    and the reconciler read the effective day too is settled by koine/0.3/A03/T00 batch 3 when it
+    writes `SINGLE_FROM` (inventory no 37, writing down its implementation).
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
   (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);
