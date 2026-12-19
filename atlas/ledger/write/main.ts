@@ -371,6 +371,7 @@ async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Lo
     d.out(`  ${r.path}`);
     for (const c of r.claims) d.out(`    claims ${c.claim} ${c.subject}${Object.keys(c.values).length ? ` ${JSON.stringify(c.values)}` : ''}`);
     for (const c of r.proposed) d.out(`    proposed in the ledger${c.group === 'shadow' ? ' (shadow)' : ''}, not yet confirmed: ${c.claim} ${c.subject} (seq ${c.seq})`);
+    for (const m of r.mismatches) d.out(`    differs: ${m}`);
   }
   d.out(`  new numbers: ${fresh.length ? fresh.map(x => `${x.token} (${x.path}:${x.line})`).join(', ') : 'none'}`);
   return 0;

@@ -12,13 +12,14 @@
 //   (koine@1c3cdc93:docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md:17).
 // - `pending`: read only, for checking and for the pull request's body: what the records a branch (or
 //   a pull request) adds or changes claim, the claims of them the ledger holds proposed and not yet
-//   confirmed or rejected, and the numbers new on it (no 24).
+//   confirmed or rejected, where the two differ (koine/0.3/A03/T00 no 27), and the numbers new on it (no 24).
 //
 // The numbers are read as the CI step 台账引用 reads them (ci/ledger-refs.ts numberTokens and
 // numbersInGit), so the tool and the step agree on what a number is and where it counts.
 
 import { leasedPrefixes, numbersInGit, numberTokens, NUMBER_DIRS, type NumberToken } from '../../ci/ledger-refs.ts';
 import type { GitRepo } from '../../extractor/lib/git.ts';
+import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOfEvent, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
@@ -136,30 +137,56 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
   return { from, fresh, collisions };
 }
 
-export interface RecordClaims { path: string; claims: ClaimDraft[]; proposed: { subject: string; claim: string; seq: number; group: string }[] }
+/** A claim the ledger holds proposed, not yet confirmed or rejected: its group (a shadow trial's is for comparison) and values. */
+export interface Proposed { subject: string; claim: string; seq: number; group: string; values: Record<string, unknown> }
+
+export interface RecordClaims { path: string; claims: ClaimDraft[]; proposed: Omit<Proposed, 'values'>[]; mismatches: string[] }
+
+/** The claims of `record` the ledger holds proposed (in either group), the latest of each subject and claim. */
+export function proposedFor(spec: LedgerSpec, events: readonly LedgerEvent[], record: string): Proposed[] {
+  const open = new Map<string, Proposed>();
+  for (const ev of events) {
+    if (!ev.type.startsWith('claim.') || String(ev.payload.record) !== record) continue;
+    const group = groupOfEvent(spec, ev);
+    const k = `${group}\u0000${ev.subject}\u0000${String(ev.payload.claim)}`;
+    const values = ev.payload.values !== null && typeof ev.payload.values === 'object' ? (ev.payload.values as Record<string, unknown>) : {};
+    if (ev.type === 'claim.propose') open.set(k, { subject: ev.subject, claim: String(ev.payload.claim), seq: ev.seq, group, values });
+    else open.delete(k);
+  }
+  return [...open.values()];
+}
+
+/**
+ * Where a record and the claims proposed for it differ (koine/0.3/A03/T00 inventory no 27): a proposed claim the record no
+ * longer carries, or carries with other values (compared as the reconciler compares them, JCS). At the merge the
+ * reconciler rejects the proposed one and confirms what the record carries (以记录为准); said, not silent.
+ */
+export function claimMismatches(claims: readonly ClaimDraft[], proposed: readonly Proposed[]): string[] {
+  const out: string[] = [];
+  for (const p of proposed) {
+    const c = claims.find(x => x.subject === p.subject && x.claim === p.claim);
+    const shadow = p.group === 'shadow' ? ' (shadow)' : '';
+    if (!c) out.push(`${p.claim} ${p.subject} is proposed${shadow} (seq ${p.seq}) and the record no longer carries it: the reconciler rejects it at the merge`);
+    else if (jcs(c.values) !== jcs(p.values)) out.push(`${p.claim} ${p.subject} is proposed${shadow} (seq ${p.seq}) as ${JSON.stringify(p.values)}, the record carries ${JSON.stringify(c.values)}: the reconciler rejects the proposed one and confirms the record's (以记录为准)`);
+  }
+  return out;
+}
 
 /**
  * `pending`: per record `rev` adds or changes (progress/history/), what it claims as the reconciler
  * reads it at a merge (ledger/reconcile/records.ts readRecord, against the record at the merge base),
- * and the claims of it the ledger holds proposed, not yet confirmed or rejected (in either group: a
- * shadow trial's for comparison).
+ * the claims of it the ledger holds proposed, not yet confirmed or rejected (in either group: a
+ * shadow trial's for comparison), and where the two differ (claimMismatches).
  */
 export async function pendingClaims(git: GitRepo, spec: LedgerSpec, from: string, rev: string, events: readonly LedgerEvent[]): Promise<RecordClaims[]> {
-  const open = new Map<string, { subject: string; claim: string; record: string; seq: number; group: string }>();
-  for (const ev of events) {
-    if (!ev.type.startsWith('claim.')) continue;
-    const group = groupOfEvent(spec, ev);
-    const k = `${group}\u0000${ev.subject}\u0000${String(ev.payload.claim)}\u0000${String(ev.payload.record)}`;
-    if (ev.type === 'claim.propose') open.set(k, { subject: ev.subject, claim: String(ev.payload.claim), record: String(ev.payload.record), seq: ev.seq, group });
-    else open.delete(k);
-  }
   const out: RecordClaims[] = [];
   const changed = (await git.run(['diff', '--name-only', '--diff-filter=AM', '-z', from, rev, '--', 'progress/history/'])).split('\0').filter(p => p.endsWith('.md')).sort();
   for (const path of changed) {
     const head = readHead(await git.tryRun(['show', `${rev}:${path}`])) ?? {};
     const before = readHead(await git.tryRun(['show', `${from}:${path}`]));
     const r = readRecord(spec, path, head, before);
-    out.push({ path, claims: r.claims, proposed: [...open.values()].filter(c => c.record === path).map(({ subject, claim, seq, group }) => ({ subject, claim, seq, group })) });
+    const proposed = proposedFor(spec, events, path);
+    out.push({ path, claims: r.claims, proposed: proposed.map(({ values: _v, ...p }) => p), mismatches: claimMismatches(r.claims, proposed) });
   }
   return out;
 }
