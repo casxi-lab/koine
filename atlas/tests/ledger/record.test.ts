@@ -279,6 +279,12 @@ describe('where it runs and what it refuses (inventory no 9, 10)', () => {
     const kalyx = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv], { cwd: path.join(s.w, 'kalyx/f04-t00') });
     expect(kalyx.code).toBe(1);
     expect(kalyx.text).toContain('a record is written from a koine worktree of its project');
+    // A koine worktree of the project, but not the one --koine names (main.ts: the record goes where the tool runs).
+    const elsewhere = path.join(s.w, 'koine/0.3-other');
+    mkdirSync(elsewhere, { recursive: true });
+    const other0 = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv], { cwd: elsewhere });
+    expect(other0.code).toBe(1);
+    expect(other0.text).toContain(`${elsewhere} is not in ${s.koine}: the record is written in the worktree the tool runs in`);
     const other = await tool(s, ['record', 'new', 'stop', 'kalyx/0.2/F04/T00', '--batch', '1', '--criteria-unchecked', '1']);
     expect(other.code).toBe(1);
     expect(other.text).toContain('kalyx/0.2/F04/T00 is kalyx\'s; this is a worktree of koine');
@@ -361,6 +367,11 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(b.text).toContain(`claim: progress ${T} {"criteria_progress":{"D4":"1/3"}}`);
     expect(b.text).toContain('claim: finding DD-1 {"resolves":["DD-1"]}');
     expect(b.text).toContain('claim: finding DD-2 {"defers":["DD-2"]}');
+    // Absorbed (no 18): a finding the ledger has passes the guards.
+    const ab = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--absorbs', 'DD-1']);
+    expect(ab.code, ab.text).toBe(0);
+    expect(ab.text).toMatch(/claim: finding DD-1 \{"absorbs":\["DD-1"\][^}]*\}/);
+    expect(ab.text).toContain('the guards pass');
     const st = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--rejects', 'DD-2', '--absorbs', 'DD-9', '--write']);
     expect(st.code).toBe(1);
     expect(st.text).toContain(`claim: finding DD-2 {"rejects":["DD-2"],"task":"${T}"}`);
