@@ -423,7 +423,7 @@ describe('the preview (koine/0.3/A03/T01 inventory no 1–4 and 82)', () => {
     expect(await preview(s.agent, KOINE, [waitOn()])).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'wait-set' }] });
     expect(await preview(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'preview', event: { expect: 1 } }] });
   });
-  it('outside a worktree nothing is judged: events of no task would wait under their project; task events are refused (row 82)', async () => {
+  it('outside a worktree the guards do not judge (the cell texts are still checked): events of no task would wait under their project; task events are refused (row 82)', async () => {
     const s = setup();
     const send = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } };
     expect(await preview(s.agent, '/w/repos/koine', [send])).toMatchObject({ ok: true, outcomes: [{ status: 'outside', reason: expect.stringMatching(/worktree of koine/) }] });

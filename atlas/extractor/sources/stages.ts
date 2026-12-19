@@ -210,10 +210,17 @@ export interface SwitchedStage {
   page?: string;
   slots?: ReadonlyMap<string, boolean>;
   /**
+   * The tasks of the stage's T56 (`tasks.tsv` of the same export): task → its work state and result, against which the
+   * milestone rows of the rendered page are judged; `derived`: the page carries the mark of derived milestone rows
+   * (sources/stage-pages.ts LedgerRead; koine/0.3/A05/T06 D3).
+   */
+  tasks?: ReadonlyMap<string, readonly [string, string]>;
+  derived?: boolean;
+  /**
    * The earlier stage read beside `stage` while the export has not written `stage` (lib/ledger-view.ts LedgerStage.prior;
    * koine/0.3/A04/T03 D3): checked on its rendered page as when the table named it.
    */
-  prior?: { stage: string; page?: string; slots?: ReadonlyMap<string, boolean> };
+  prior?: { stage: string; page?: string; slots?: ReadonlyMap<string, boolean>; tasks?: ReadonlyMap<string, readonly [string, string]>; derived?: boolean };
   src(path: string, line?: number): SourceRef;
 }
 
@@ -339,7 +346,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   const name = p.name;
   const switched = input.ledger?.get(name);
   const where = (at: At) => (switched && at.path.startsWith('snapshot/') ? switched.src(at.path, at.line) : ctx.src(at.path, at.line));
-  const report = (code: string, message: string, at?: At) => out.push(diag('error', code, message, at ? where(at) : undefined));
+  const report = (code: string, message: string, at?: At, level: 'error' | 'info' = 'error') => out.push(diag(level, code, message, at ? where(at) : undefined));
   const definitions = new Map<string, string[]>();
   const definedAt = new Map<string, At>();
   const exclusions = new Map<string, Set<string>>();
@@ -528,7 +535,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     else report('stage-status-undefined', `undefined ${name} stage state ID ${id}`, stateAt.get(id));
   }
   // A switched stage: a milestone the export has no row of yet reads PLANNED, NOT RUN (koine/0.3/A05/T02 D3), and its
-  // milestone rows are the ledger's mirror, not checked against their tasks.
+  // milestone rows are the ledger's, not checked against the tasks of the plan read here: sources/stage-pages.ts checks
+  // them against the T56 of the same export (koine/0.3/A05/T06 D3).
   for (const id of sorted([...milestones].filter(x => !states.has(x) && !switchedStages.has(stageLabel(x))))) {
     report('stage-status-missing', `${id}: ${name} stage milestone missing from current status`, definedAt.get(id));
   }
@@ -710,7 +718,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   checkStagePages({
     project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, closure,
     references: text => references(text, g), docs, prose, current, report,
-    ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.prior ? { prior: switched.prior } : {}) } } : {}),
+    ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.tasks ? { tasks: switched.tasks } : {}), ...(switched.derived ? { derived: true } : {}), ...(switched.prior ? { prior: switched.prior } : {}) } } : {}),
   });
 
   // References in every document: retired IDs, then cancelled and undefined IDs and ranges outside history and decisions.
@@ -860,6 +868,9 @@ export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>
   const read = (sw: LedgerStage) => ({
     stage: sw.stage, ...(sw.page !== undefined ? { page: sw.page } : {}),
     ...(sw.tasks ? { slots: new Map([...sw.tasks].flatMap(([id, t]) => (t.slot === undefined ? [] : [[id, t.slot] as const]))) } : {}),
+    // the milestone rows of the rendered page against the T56 of the same export (koine/0.3/A05/T06 D3)
+    ...(sw.tasks ? { tasks: new Map([...sw.tasks].map(([id, t]) => [id, [t.work, t.verdict] as const])) } : {}),
+    ...(sw.derived ? { derived: true } : {}),
   });
   const ledger = new Map([...view.switched].map(([project, sw]): [string, SwitchedStage] => [project, {
     ...read(sw), since: sw.since, ...(sw.prior ? { prior: read(sw.prior) } : {}),

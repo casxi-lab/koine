@@ -52,6 +52,7 @@ import { ruleHas } from '../lib/projects.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { ident, sectionSpan, typedRows } from './stage-read.ts';
 import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
+import { DERIVED_MARK } from '../../ledger/export/snapshot.ts';
 import { assigneeCell } from './status.ts';
 import { queueReserved } from './plans-stage.ts';
 
@@ -218,6 +219,37 @@ export function derivedMilestone(tasks: readonly string[], states: ReadonlyMap<s
   return ['COMPLETE', results.has('FAILED') ? 'FAILED' : results.has('QUALIFIED') ? 'QUALIFIED' : 'PASS'];
 }
 
+/** The task numbers of each state of NOTE_STATES that some task of the milestone has, in that order. */
+function noteStates(tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): Map<string, Set<number>> {
+  const given = new Map<string, Set<number>>();
+  for (const state of NOTE_STATES) {
+    const numbers = new Set(tasks.filter(t => (states.get(t)?.[0] ?? 'PLANNED') === state).map(t => Number(t.slice(-2))));
+    if (numbers.size > 0) given.set(state, numbers);
+  }
+  return given;
+}
+
+/** Where the task count is among the `；` segments of a note (the first segment after the name that is one); their number without one. */
+function countAt(parts: readonly string[]): number {
+  for (let i = 1; i < parts.length; i++) if (new RegExp(`^${TASK_COUNT.source}$`).test(parts[i])) return i;
+  return parts.length;
+}
+
+/**
+ * The part of a milestone note its tasks give, as the rule writes it: the task count, then the tasks of each state of
+ * NOTE_STATES that some task has, in that order ("4 个任务；T00 IN PROGRESS"). The rendered page of a switched stage
+ * writes it (ledger/import/render.ts; koine/0.3/A05/T06 D3).
+ */
+export function milestoneCounts(tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): string {
+  return [`${tasks.length} 个任务`, ...[...noteStates(tasks, states)].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
+}
+
+/** The name a milestone note writes: its segments before the task count, the whole note without one (as milestoneNote reads it). */
+export function milestoneName(note: string): string {
+  const parts = note.split('；');
+  return parts.slice(0, countAt(parts)).join('；');
+}
+
 /**
  * The note after its name that the tasks of a milestone give ("4 个任务；T00 IN PROGRESS"), or undefined when `note`
  * writes it: a name that names no queue position and no task count, the task count, then the tasks of each state of
@@ -225,20 +257,10 @@ export function derivedMilestone(tasks: readonly string[], states: ReadonlyMap<s
  * task count, so a whole 成果 written as the name may hold ；.
  */
 export function milestoneNote(note: string, tasks: readonly string[], states: ReadonlyMap<string, [string, string]>): string | undefined {
-  const given = new Map<string, Set<number>>();
-  for (const state of NOTE_STATES) {
-    const numbers = new Set(tasks.filter(t => (states.get(t)?.[0] ?? 'PLANNED') === state).map(t => Number(t.slice(-2))));
-    if (numbers.size > 0) given.set(state, numbers);
-  }
-  const expected = [`${tasks.length} 个任务`, ...[...given].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
+  const given = noteStates(tasks, states);
+  const expected = milestoneCounts(tasks, states);
   const parts = note.split('；');
-  let at = parts.length;
-  for (let i = 1; i < parts.length; i++) {
-    if (new RegExp(`^${TASK_COUNT.source}$`).test(parts[i])) {
-      at = i;
-      break;
-    }
-  }
+  const at = countAt(parts);
   const name = parts.slice(0, at).join('；');
   const count = at < parts.length ? new RegExp(`^${TASK_COUNT.source}$`).exec(parts[at]) : null;
   const written = new Map<string, Set<number> | undefined>();
@@ -260,7 +282,8 @@ export function milestoneNote(note: string, tasks: readonly string[], states: Re
 
 /** Where a judgment points: a path and maybe a line. */
 type At = { path: string; line?: number };
-type Report = (code: string, message: string, at?: At) => void;
+/** A judgment: an error unless `level` says otherwise (the milestone rows of a rendered page without its mark are info). */
+type Report = (code: string, message: string, at?: At, level?: 'error' | 'info') => void;
 
 /**
  * The number of active slots N of a status page (ADR-0079 decision 2): the one row of the T54 table in its
@@ -386,7 +409,20 @@ export interface StagePagesInput {
    * ledger's; the slots are T56's `slot` column (absent while the export writes no tasks.tsv). `prior`: the stage read
    * beside it while the export has not written it, as when the table named that one (koine/0.3/A04/T03 D3).
    */
-  switched?: { stage: string; slots?: ReadonlyMap<string, boolean>; prior?: { stage: string; slots?: ReadonlyMap<string, boolean> } };
+  switched?: LedgerRead & { prior?: LedgerRead };
+}
+
+/**
+ * A stage read from the export (StagePagesInput.switched): its slots and the tasks of its T56 (`tasks.tsv` of the same
+ * export: task → its work state and result, the tasks of a plan cancelled with events of the ledger among them), and
+ * whether its rendered page carries the mark DERIVED_MARK (ledger/export/snapshot.ts: its milestone rows derived from
+ * that T56; koine/0.3/A05/T06 D3).
+ */
+export interface LedgerRead {
+  stage: string;
+  slots?: ReadonlyMap<string, boolean>;
+  tasks?: ReadonlyMap<string, readonly [string, string]>;
+  derived?: boolean;
 }
 
 /** The checks of the status pages of one project's stages (the checker's order: status rows, register, reserved). */
@@ -397,10 +433,11 @@ export function checkStagePages(input: StagePagesInput): void {
     const path = stage.state;
     const doc = input.docs.get(path)!;
     const lines = input.prose.get(path)!;
-    // A switched stage (koine/0.3/A05/T02 D3): the rendered page is current; its milestone rows and 下一步 are the
-    // ledger's mirror and not checked, its task notes and its slots are; its reserved tasks are judged by T56's slots.
+    // A switched stage (koine/0.3/A05/T02 D3): the rendered page is current; its 下一步 is the ledger's and not checked,
+    // its task notes and its slots are; its milestone rows are checked against the T56 of the same export (koine/0.3/A05/T06
+    // D3); its reserved tasks are judged by T56's slots.
     const ledger = input.switched?.stage === stage.label ? input.switched : input.switched?.prior?.stage === stage.label ? input.switched.prior : undefined;
-    if (ledger) checkStatusPage(input, stage, true);
+    if (ledger) checkStatusPage(input, stage, ledger);
     else if (input.current.has(path) && !UNREWRITTEN_STATUS_PAGES.has(path)) checkStatusPage(input, stage);
     // The severity of an entry is the transition's (low findings are not registered) on the pages in git of a project not
     // in 台账 only (koine/0.3/A04/T03 D3).
@@ -513,8 +550,17 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
  * task row's note, and each milestone row's work state, result and note as its tasks in the stage plan give them. The
  * rows are those of the stage's status pages (the index page and its milestone pages, ADR-0066); 下一步 is the index
  * page's.
+ *
+ * A switched stage's rendered page (`ledger`; koine/0.3/A05/T02 D3): 下一步 is the ledger's and not
+ * checked. Its milestone rows are judged as a page's (T08), but against the export the page came with, not the plan of
+ * the commit read (koine/0.3/A05/T06 D3, design row 18): a milestone's tasks are those of the stage's T56 (`tasks.tsv`)
+ * whose ID less its last segment is the milestone's, cancelled ones with events among them, each with T56's work state
+ * and result. Errors only on a page that carries the mark (DERIVED_MARK: the renderer derived its milestone rows from that
+ * T56); on one without it (an export before the mark) they are info. Without a T56 nothing is judged; a page with the
+ * mark and no T56 beside it (no export writes one: the mark comes with the T56 the renderer read) is one info,
+ * `stage-milestone-unchecked`.
  */
-function checkStatusPage(input: StagePagesInput, stage: StageRead, ledger = false): void {
+function checkStatusPage(input: StagePagesInput, stage: StageRead, ledger?: LedgerRead): void {
   const { project: p, report } = input;
   const written = new Map<string, { path: string; line: number; work: string; result: string; note: string }>();
   for (const path of stage.parts) {
@@ -535,16 +581,26 @@ function checkStatusPage(input: StagePagesInput, stage: StageRead, ledger = fals
       }
       continue;
     }
-    if (ledger) continue;
-    const tasks = sorted((input.definitions.get(id) ?? []).filter(dep => p.ident.exec(dep)?.[5] !== undefined));
-    const derived = derivedMilestone(tasks, states);
+    if (ledger && !ledger.tasks) continue;
+    // on a rendered page: the tasks of T56, and their states; the message names the export, and is info without the mark
+    const t56 = ledger?.tasks;
+    const tasks = t56 ? sorted([...t56.keys()].filter(t => p.ident.exec(t)?.[5] !== undefined && t.slice(0, t.lastIndexOf('/')) === id))
+      : sorted((input.definitions.get(id) ?? []).filter(dep => p.ident.exec(dep)?.[5] !== undefined));
+    const given = t56 ? new Map([...t56].map(([t, s]): [string, [string, string]] => [t, [s[0], s[1]]])) : states;
+    const level = ledger && !ledger.derived ? 'info' : 'error';
+    const via = ledger ? ' in the T56 (tasks.tsv) of the same export' : '';
+    const why = level === 'info' ? '; the page has no mark of derived milestone rows (an export before koine/0.3/A05/T06), so this is info' : '';
+    const derived = derivedMilestone(tasks, given);
     if (w.work !== derived[0] || w.result !== derived[1]) {
-      report('stage-milestone-state', `${w.path}:${w.line}: ${id} is ${w.work} ${w.result}, but its tasks give ${derived.join(' ')} (${RULE})`, at);
+      report('stage-milestone-state', `${w.path}:${w.line}: ${id} is ${w.work} ${w.result}, but its tasks${via} give ${derived.join(' ')} (${RULE})${why}`, at, level);
     }
-    const expected = milestoneNote(w.note, tasks, states);
+    const expected = milestoneNote(w.note, tasks, given);
     if (expected !== undefined) {
-      report('stage-milestone-note', `${w.path}:${w.line}: the note of ${id} is ${pyRepr(w.note)}, but its tasks give <name>；${expected}, the name naming no queue position or task count (${RULE})`, at);
+      report('stage-milestone-note', `${w.path}:${w.line}: the note of ${id} is ${pyRepr(w.note)}, but its tasks${via} give <name>；${expected}, the name naming no queue position or task count (${RULE})${why}`, at, level);
     }
+  }
+  if (ledger?.derived && !ledger.tasks && stage.state !== undefined) {
+    report('stage-milestone-unchecked', `${stage.state}: the rendered page says its milestone rows are derived (${DERIVED_MARK}), but the export has no T56 (tasks.tsv) of ${p.name} ${stage.label} beside it; they are not checked`, { path: stage.state }, 'info');
   }
   // A switched stage: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the slots of the rendered page are still read.
   if (ledger) slotCount(stage.state!, input.docs.get(stage.state!)!, report);

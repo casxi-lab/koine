@@ -22,8 +22,10 @@
 //   ordered by number; the agent injects atlas/shared/ledger/findings.ts's findingRows over the
 //   projection's findings (koine/0.3/A03/T01 batch 3). While it answers undefined the file is not written.
 // - status.md: the page the injected renderer gives (koine/0.3/A05/T02, ledger/import/render.ts, from
-//   the imported facts and the main group, its tasks' work states T56's, given in `tables`; DD-352),
-//   written only when its head says that the ledger generated it and it is not authoritative.
+//   the imported facts and the main group, its tasks' work states T56's, given in `tables`; DD-352; a
+//   switched project's milestone and task tables from that T56, the claims and the events, its head then
+//   carrying DERIVED_MARK, koine/0.3/A05/T06 D3), written only when its head says that the ledger
+//   generated it and it is not authoritative.
 // The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
@@ -50,6 +52,23 @@ export const T61 = ['id', 'stage', 'date', 'severity', 'state', 'origin', 'assig
 
 /** The marker the head of a rendered page must carry (导出、对账与重建). */
 export const RENDER_MARK = '由台账生成，非权威';
+
+/**
+ * The mark of a rendered page whose milestone table is derived from the T56 (`tasks.tsv`) the export wrote beside it, and
+ * whose task table from the claims and the events (ledger/import/render.ts; koine/0.3/A05/T06 D3, design row 17): a
+ * bullet of its head, `- 里程碑与任务由台账推出：…`. The extractor judges the milestone rows of a page with it against that
+ * T56, and of a page without it (an export before the mark: written until the agent runs the code that writes it) only
+ * gives info (sources/stage-pages.ts). On the page, not in HEAD.json: a page the export no longer rewrites (an earlier
+ * stage's, 旧阶段的快照) keeps the head its renderer wrote, so the mark says how that page was made.
+ */
+export const DERIVED_MARK = '里程碑与任务由台账推出';
+
+/** Whether a rendered page's head (its lines before the first `## `) has the bullet of DERIVED_MARK. */
+export function derivedPage(page: string): boolean {
+  const lines = page.split('\n');
+  const end = lines.findIndex(l => l.startsWith('## '));
+  return lines.slice(0, end === -1 ? lines.length : end).some(l => l.startsWith(`- ${DERIVED_MARK}：`));
+}
 
 export type SnapshotType = 'T56' | 'T57' | 'T58' | 'T59' | 'T60' | 'T61';
 export const KNOWN: Record<SnapshotType, readonly string[]> = { T56, T57, T58, T59, T60, T61 };

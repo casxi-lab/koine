@@ -19,6 +19,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
+import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { branchFiles, chain, commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { git, GIT_ENV } from '../lib/temp-repo.ts';
@@ -57,6 +58,39 @@ export function koinePlan(extra = '', reserved?: string): string {
     ...['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05', ...(extra ? ['A05/T03'] : [])].map((t, i) => `| ${i + 1} | \`koine/0.3/${t}\` | A | 样例 |`), '',
     '## 取消的任务', '', '无。', '',
   ].join('\n');
+}
+
+/**
+ * The case of koine/0.3/A05/T06 D1 (e) (0.3's DD-408, design row 9), after koine's cutover: the close record of the started
+ * G00/T04 merges (CLOSE, CLOSE_TEXT; the reconciler's events closeEvents), then a plan change adds G00/T05 to the same
+ * milestone (planWithG00T05).
+ */
+export const CLOSE = 'progress/history/koine/2026-12-08-g00-t04-close.md';
+export const CLOSE_TEXT = '---\nkind: close\ndate: 2026-12-08\ntask: koine/0.3/G00/T04\ncriteria_checked: [D1, D2]\ncloses: true\nresult: PASS\n---\n\n本批勾选：D1、D2\n\n# 关闭记录：koine/0.3/G00/T04\n';
+/** What the reconciler writes when CLOSE merges at `commit` (ledger mode): the checked and close claims confirmed, the record merged. */
+export const closeEvents = (commit: string): EventDraft[] => [
+  { type: 'claim.confirm', project: 'koine', subject: 'koine/0.3/G00/T04', source: 'reconciler', payload: { claim: 'checked', record: CLOSE, values: { criteria_checked: ['D1', 'D2'] }, commit } },
+  { type: 'claim.confirm', project: 'koine', subject: 'koine/0.3/G00/T04', source: 'reconciler', payload: { claim: 'close', record: CLOSE, values: { result: 'PASS' }, commit } },
+  { type: 'record.merged', project: 'koine', subject: CLOSE, source: 'reconciler', payload: { commit } },
+];
+/** koinePlan with G00/T05 after G00/T04 (a plan change after the cutover), queued last. */
+export function planWithG00T05(): string {
+  const plan = koinePlan();
+  const t04 = plan.split('\n').find(l => l.startsWith('| koine/0.3/G00/T04 |'))!;
+  const last = plan.split('\n').filter(l => /^\| \d+ \| `koine\/0\.3\//.test(l)).at(-1)!;
+  return plan.replace(t04, `${t04}\n${t04.replace('G00/T04 | 单份记录 ADR', 'G00/T05 | 新增的任务')}`)
+    .replace(last, `${last}\n| ${Number(/^\| (\d+) /.exec(last)![1]) + 1} | \`koine/0.3/G00/T05\` | A | 样例 |`);
+}
+
+/**
+ * The export's plan view of koine 0.3 at `commit` (koine/0.3/A05/T06 D1 (e), design row 9): planTasks, the plan's tasks
+ * not cancelled (as ledger/agent/export-view.ts takes them), and an active-slot function that gives every task a slot
+ * (as export.test.ts's view gives one), so the export writes tasks.tsv; no other project's or stage's.
+ */
+export async function planView(work: string, commit: string): Promise<Pick<ExportView, 'planTasks' | 'inActiveSlot'>> {
+  const stage = (await readPlan(new GitTree(work, commit), new PlanCache(), new Map(), undefined, new AddOrder(work))).stages.find(x => x.project === 'koine' && x.stage === '0.3')!;
+  const ids = stage.tasks.filter(t => !t.cancelled).map(t => t.id);
+  return { planTasks: (p, s) => (p === 'koine' && s === '0.3' ? ids : p === 'koine' ? [] : undefined), inActiveSlot: () => true };
 }
 
 /** A switched stage's status page: the pointer page (metadata.md#指向页), the seven sections each a sentence. */
