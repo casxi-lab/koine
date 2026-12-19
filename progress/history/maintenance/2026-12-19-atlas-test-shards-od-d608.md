@@ -42,7 +42,7 @@ resolves: [DD-419, DD-420, OD-D608, OD-D609]
 
 ## 刷新的时机与归属（DD-419）
 
-写进“Unit test shards”两条（koine@b01f5cba:atlas/README.md:1890–1909）：任一次完整运行中 (a) 某片 vitest 超过 400 s，或 (b) 表外文件在一片中合计超过 40 s，由 koine 的项目会话以只做这件事的 PR 刷新，它合并之前别的 `full` PR 不进队（显出它的那个 PR 除外）；加或改测试文件的 PR 的作者在它最后一次运行上读 (a)(b)，成立就写进 PR 正文，新加的文件 span 超过 30 s 的写明落在哪一片与该片的秒数；项目会话读 main 的 push 运行。依据（工件目录 `raw/prep.txt`、`estimate.txt`）：
+写进“Unit test shards”两条（koine@2058438b:atlas/README.md:1890–1907）：任一次完整运行中 (a) 某片 vitest 超过 400 s，或 (b) 表外文件在一片中合计超过 40 s，由 koine 的项目会话以只做这件事的 PR 刷新，作为它下一个进队的 PR；加或改测试文件的 PR 的作者在它最后一次运行上读 (a)(b)，成立就写进 PR 正文，新加的文件 span 超过 30 s 的写明落在哪一片与该片的秒数；项目会话读 main 的 push 运行。依据（工件目录 `raw/prep.txt`、`estimate.txt`）：
 
 - 作业时限 9 分钟（koine@7fed0431:.github/workflows/check.yml:218），上述三次运行 12 个 vitest 作业的作业秒数减 vitest 一步为 34–44 s，取 45 s，vitest 可用约 495 s；(a) 留约五分之一给逐次运行之差（同一树三次总和差约五分之一）与刷新合并之前新加的测试。
 - (b)：一次运行取的表放到另一次运行上，最慢一片比四分之一总和多 27.8 s、42.3 s；表外文件再多不过这么多，两者合计仍在 495 s 之下。30 s 为 (b) 的四分之三。
