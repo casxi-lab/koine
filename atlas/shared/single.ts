@@ -19,8 +19,11 @@
 //   and a start record converted from one keeps the name and changes the ending to `-start.md` (ADR-0083 decision 9).
 //   The ledger holds no record's kind: a start claim proposed on a path ending `-single.md` is a single record's
 //   (koine/0.3/A03/T00 batch 2, inventory no 31 and 36).
-// - The effective day (SINGLE_FROM, batch 3, inventory no 37): the writing tool and the gate read it; the ledger agent's
-//   guards and the reconciler tell a single record by its path alone (README, The writing tool, Known limits).
+// - The effective day (SINGLE_FROM, batch 3, inventory no 37): the writing tool and the gate read it (the gate by the
+//   kind `single` or the ending `-single.md`); the ledger agent's guards and the reconciler tell a single record by its
+//   path alone and do not read it, so before the day a start proposed past the tool may open batch 1, and a start record
+//   converted from its record may merge, the reconciler judging its dependencies only: the review sees to both (README,
+//   The writing tool, Known limits).
 
 import type { Day } from './model.ts';
 

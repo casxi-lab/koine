@@ -367,10 +367,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   common keys aside; every key of the ADR and proposal key tables; every field of the four kinds), so
   each template shows every key of its kind. `template-layout`: a record kind's 模板 cell of the kind
   table links another template or none (not judged when no cell of the table links a template, as in
-  the tests' invented repositories, whose page has its links written as text), a template the table
-  links for some kinds has a head of none of them, or the single record's template lacks its section
-  `## 冻结` once, the next heading of level 1 or 2 after it `## 本批的改动` (koine/0.3/A03/T00 D4,
-  inventory no 38–47; `templateProblems`).
+  the tests' invented repositories, whose page has its links written as text; on koine's page the
+  column 模板 is of value type 链接, so a cell whose link is written as text is the gate's
+  `spec-cell-value`, below), a template the table links for some kinds has a head of none of them, or
+  the single record's template lacks its section `## 冻结` once, the next heading of level 1 or 2
+  after it `## 本批的改动` (koine/0.3/A03/T00 D4, inventory no 38–47; `templateProblems`).
   The layout is judged as far as tools read it: the YAML block, the criteria line and the title
   (above), and those two headings, where the extractor, the gate, the slice and `record new` split a
   single record; the other headings, the lists and the prose of a template guide people and are not
@@ -949,7 +950,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-record-frozen` | a single record past its draft stage (ADR-0083 decision 8; in the draft stage the keys required from the effective day and `reviews` are not judged either), added or changed, against the commit its `frozen` names (decision 3; koine/0.3/A03/T00 inventory no 33): the reference names no commit of the repository read, the commit is not in the history of the commit read (the draft pull request merged with a merge commit, decision 7), the record is not there, its section 冻结 does not read byte for byte as there, a key of the start side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) has another value, or a data file the head there declares in `artifact_sha256` is declared otherwise or reads otherwise at the commit read | the key's line, the section's heading |
-| `spec-record-single-early` | a dated record added or changed whose head's kind is `single` and whose file name's day (the freeze day) is before S05's effective day `SINGLE_FROM` (`shared/single.ts`; ADR-0083 decision 20, koine/0.3/A03/T00 inventory no 37), in either stage: a task started before that day writes a start and a close record. The project's row of the effectivity table is not read (decision 13: the writing tool judges it) | line 1 |
+| `spec-record-single-early` | a dated record added or changed whose head's kind is `single` or whose file name ends `-single.md` (the path the ledger's guards and the reconciler tell a single record by), and whose file name's day (the freeze day) is before S05's effective day `SINGLE_FROM` (`shared/single.ts`; ADR-0083 decision 20, koine/0.3/A03/T00 inventory no 37), in either stage: a task started before that day writes a start and a close record. The project's row of the effectivity table is not read (decision 13: the writing tool judges it) | line 1 |
 | `spec-data-dialect` | a data file of `progress/data/<dir>/` breaks the data-file dialect (`extractor/lib/tsv.ts`): its header and the file as a whole whenever it changes, a data row (a CR at its end too) when the row is added or changed (every row of a new file) | the line (0: the file) |
 | `spec-data-header` | a data file that is added or changed has no row in the file table (T39) of its directory's `README.md`, or a header other than that row's 列 cell | line 1 |
 | `spec-data-value` | in a new data file, a value of a general column name (`task`, `tasks` and a column the file table writes （列表） item by item, `id` a finding or decision number the bundle defines or, of a switched project, the export holds in T61 or T57 (0.3's DD-230: [Reading the export](#reading-the-export)), `date`, `sha256`, `path`, `location`, `count`, `rows`) is not of its value type, “—” included (a value, not empty); a changed file is not judged so (OD-D280, kept by OD-D283) | the row |
@@ -2471,19 +2472,21 @@ and every answer says what waits and what was refused when posted later.
     the task's size. `start` and `submit` refuse a start claim on a path ending `-single.md` as `record
     new single` refuses the record (`singleStartRefusal`: the task's project in 台账, and `startDay` of
     the file name's date and today from `SINGLE_FROM` on; koine#1394 review 1 R1-1), so the session's
-    side proposes none before S05 is in effect, and the gate refuses a single record dated before it,
-    in either stage (`spec-record-single-early`, below), so none merges. Neither judges the task's size,
-    and a start proposed otherwise (by hand, or an M task's on such a path) is for the review to see,
-    as ADR-0083 decision 13 has it for a hand-written single record. That the guards and the reconciler
-    do not read the effective day is koine/0.3/A03/T00 batch 3's reading (inventory no 37 extended,
-    writing down its implementation; batch 2's review 1 R1-1 (c)): the writing tool and the gate are
-    where a single record is written and merged, and both read `SINGLE_FROM`, so the path the guards
-    read is one from that day on but for a start proposed past the tool (a worktree on a base before
-    koine@d69c82fc has no `singleStartRefusal`): that task may open batch 1 on the pending start, and its
-    record still cannot merge before the day (a draft pull request closed unmerged has its pending start
-    rejected, ADR-0083 decision 4). Reading the day in the guards and the reconciler as well would
-    change the ledger agent, which then would have to be reinstalled again before S05 takes effect, a
-    merge condition the start record does not set.
+    side proposes none before S05 is in effect, and the gate refuses a record dated before it whose kind
+    is `single` or whose path ends `-single.md`, in either stage (`spec-record-single-early`, above).
+    Neither judges the task's size, and a start proposed otherwise (by hand, or an M task's on such a
+    path) is for the review to see, as ADR-0083 decision 13 has it for a hand-written single record.
+    The guards and the reconciler do not read the effective day (koine/0.3/A03/T00 batch 3, inventory
+    no 37; batch 2's review 1 R1-1 (c)): the writing tool and the gate, where a single record is written
+    and merged, read `SINGLE_FROM`, and before the day a single record's path reaches the guards only
+    from a start proposed past the tool (by hand, or from a worktree on a base before koine@d69c82fc,
+    which has no `singleStartRefusal`). Such a task may open batch 1 on its pending start (the
+    batch.open exemption), and a start record converted from its record (`-start.md`, ADR-0083 decision
+    9) may merge before the day: the reconciler takes it for the pending start (`convertedFrom`) and
+    judges its dependencies only, and the gate does not judge a start record's day. Both are for the
+    review to see, as decision 13 has it for what is written by hand. Reading the day in the guards
+    and the reconciler too would be a change of the ledger agent, in effect only once it is
+    reinstalled.
 - A trial on the test service (koine/0.3/A03/T01 D5; Export and the key directory, below). Start
   `npm run -s ledger:test-service -- --dir <short new dir> --worktrees <the worktrees' root> --reconcile`
   (by default the rows of this checkout's effectivity table, `defaultStates`; `--state` gives others);

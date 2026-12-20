@@ -173,12 +173,16 @@ describe('the mechanism, on an invented repository', () => {
 });
 
 describe('S05\'s effective day (koine/0.3/A03/T00 inventory no 37, spec-record-single-early)', () => {
-  it('a single record dated before it, in either stage; from the day on none; another kind none; SINGLE_FROM is written', () => {
+  it('a single record dated before it, by its kind or its path, in either stage; from the day on none; another kind on another path none; SINGLE_FROM is written', () => {
     const message = (from: string) => `a single record is written from S05's effective day on, ${from} (ADR-0083 decision 20; SINGLE_FROM): this one is dated 2026-12-20; a task started before that day writes a start and a close record (metadata.md 单份记录)`;
+    const asStart = draft([...START.map(l => l.replace('kind: single', 'kind: start'))]);
     expect(singleEarlyProblems(PATH, draft(), '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
     expect(singleEarlyProblems(PATH, complete('koine@abcdef12'), '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
+    // Another kind on a single record's path: the path is what the guards and the reconciler read (koine#1411 review 1 R1-2).
+    expect(singleEarlyProblems(PATH, asStart, '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
     expect(singleEarlyProblems(PATH, draft(), '2026-12-20')).toEqual([]);
-    expect(singleEarlyProblems(PATH.replace('-single.md', '-start.md'), draft([...START.map(l => l.replace('kind: single', 'kind: start'))]), '2026-12-21')).toEqual([]);
+    expect(singleEarlyProblems(PATH, asStart, '2026-12-20')).toEqual([]);
+    expect(singleEarlyProblems(PATH.replace('-single.md', '-start.md'), asStart, '2026-12-21')).toEqual([]);
     // Written by batch 3 (undefined before it: koine@d69c82fc:atlas/ledger/write/record.ts:75), a day after batch 2's merge.
     expect(SINGLE_FROM).toMatch(/^2026-12-(2[1-9]|3[01])$/);
   });
