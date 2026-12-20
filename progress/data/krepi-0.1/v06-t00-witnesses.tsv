@@ -1,0 +1,90 @@
+row	theorem	entry	kind	proved_in
+W01	Krepi.Spec.Ipc.Witnesses.initEndpointOk	ipc::init_endpoint	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W02	Krepi.Spec.Ipc.Witnesses.callOk	ipc::call	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W03	Krepi.Spec.Ipc.Witnesses.receiveOk	ipc::receive	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W04	Krepi.Spec.Ipc.Witnesses.replyOk	ipc::reply	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W05	Krepi.Spec.Ipc.Witnesses.settleOk	ipc::settle	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W06	Krepi.Spec.Ipc.Witnesses.replyDeletedOk	ipc::reply_deleted	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W07	Krepi.Spec.Ipc.Witnesses.drainStepOk	ipc::drain_step	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W08	Krepi.Spec.Ipc.Witnesses.checkReceiverOk	ipc::check_receiver	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W09	Krepi.Spec.Ipc.Witnesses.hasCallOk	ipc::has_call	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W10	Krepi.Spec.Ipc.Witnesses.initEndpointWrongPool	ipc::init_endpoint	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W11	Krepi.Spec.Ipc.Witnesses.initEndpointStaleReference	ipc::init_endpoint	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W12	Krepi.Spec.Ipc.Witnesses.callInvalidRights	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W13	Krepi.Spec.Ipc.Witnesses.callSelfTransfer	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W14	Krepi.Spec.Ipc.Witnesses.callInvalidHandle	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W15	Krepi.Spec.Ipc.Witnesses.callNoCapability	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W16	Krepi.Spec.Ipc.Witnesses.callStaleHandle	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W17	Krepi.Spec.Ipc.Witnesses.callWrongType	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W18	Krepi.Spec.Ipc.Witnesses.callStaleReference	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W19	Krepi.Spec.Ipc.Witnesses.callPermissionDenied	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W20	Krepi.Spec.Ipc.Witnesses.callRevocationPending	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W21	Krepi.Spec.Ipc.Witnesses.callTransferPending	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W22	Krepi.Spec.Ipc.Witnesses.callReplyExhausted	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W23	Krepi.Spec.Ipc.Witnesses.callSelfCall	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W24	Krepi.Spec.Ipc.Witnesses.callCycle	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W25	Krepi.Spec.Ipc.Witnesses.callWaitGenerationExhausted	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W26	Krepi.Spec.Ipc.Witnesses.callDepthExceeded	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W27	Krepi.Spec.Ipc.Witnesses.callLoanDepth	ipc::call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W28	Krepi.Spec.Ipc.Witnesses.receiveInvalidSlot	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W29	Krepi.Spec.Ipc.Witnesses.receiveSameSlot	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W30	Krepi.Spec.Ipc.Witnesses.receiveInvalidHandle	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W31	Krepi.Spec.Ipc.Witnesses.receiveNoCapability	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W32	Krepi.Spec.Ipc.Witnesses.receiveStaleHandle	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W33	Krepi.Spec.Ipc.Witnesses.receiveWrongType	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W34	Krepi.Spec.Ipc.Witnesses.receiveStaleReference	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W35	Krepi.Spec.Ipc.Witnesses.receivePermissionDenied	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W36	Krepi.Spec.Ipc.Witnesses.receiveRevocationPending	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W37	Krepi.Spec.Ipc.Witnesses.receiveTransferPending	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W38	Krepi.Spec.Ipc.Witnesses.receiveNotReceiver	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W39	Krepi.Spec.Ipc.Witnesses.receiveReplyPending	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W40	Krepi.Spec.Ipc.Witnesses.receiveSlotOccupied	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W41	Krepi.Spec.Ipc.Witnesses.receiveSlotGenerationExhausted	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W42	Krepi.Spec.Ipc.Witnesses.receiveWaitGenerationExhausted	ipc::receive	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W43	Krepi.Spec.Ipc.Witnesses.replyInvalidHandle	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W44	Krepi.Spec.Ipc.Witnesses.replyNoCapability	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W45	Krepi.Spec.Ipc.Witnesses.replyStaleHandle	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W46	Krepi.Spec.Ipc.Witnesses.replyWrongType	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W47	Krepi.Spec.Ipc.Witnesses.replyStaleReference	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W48	Krepi.Spec.Ipc.Witnesses.replyPermissionDenied	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W49	Krepi.Spec.Ipc.Witnesses.replyRevocationPending	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W50	Krepi.Spec.Ipc.Witnesses.replyTransferPending	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W51	Krepi.Spec.Ipc.Witnesses.replyReplyGone	ipc::reply	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W52	Krepi.Spec.Ipc.Witnesses.settleWrongPool	ipc::settle	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W53	Krepi.Spec.Ipc.Witnesses.settleStaleReference	ipc::settle	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W54	Krepi.Spec.Ipc.Witnesses.drainStepWrongPool	ipc::drain_step	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W55	Krepi.Spec.Ipc.Witnesses.drainStepStaleReference	ipc::drain_step	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W56	Krepi.Spec.Ipc.Witnesses.checkReceiverWrongPool	ipc::check_receiver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W57	Krepi.Spec.Ipc.Witnesses.checkReceiverStaleReference	ipc::check_receiver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W58	Krepi.Spec.Ipc.Witnesses.checkReceiverNotReceiver	ipc::check_receiver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W59	Krepi.Spec.Ipc.Witnesses.hasCallWrongPool	ipc::has_call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W60	Krepi.Spec.Ipc.Witnesses.hasCallStaleReference	ipc::has_call	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W61	Krepi.Spec.Ipc.Witnesses.callInvalidRightsBeforeSelfTransfer	ipc::call	错误优先级（第 1 项内：掩码先于 move 的源）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W62	Krepi.Spec.Ipc.Witnesses.callTransferFormBeforeLookup	ipc::call	错误优先级（第 1 项先于第 2 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W63	Krepi.Spec.Ipc.Witnesses.callEndpointBeforeSource	ipc::call	错误优先级（第 2 项内：同一位次时 endpoint 的错误）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W64	Krepi.Spec.Ipc.Witnesses.callLookupBeforeReplyExhausted	ipc::call	错误优先级（第 2 项先于第 3 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W65	Krepi.Spec.Ipc.Witnesses.callReplyExhaustedBeforeSelfCall	ipc::call	错误优先级（第 3 项先于第 4 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W66	Krepi.Spec.Ipc.Witnesses.callCycleBeforeWaitGeneration	ipc::call	错误优先级（第 4 项先于第 5 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W67	Krepi.Spec.Ipc.Witnesses.callWaitGenerationBeforeDepth	ipc::call	错误优先级（第 5 项先于第 6 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W68	Krepi.Spec.Ipc.Witnesses.callDepthBeforeLoanDepth	ipc::call	错误优先级（第 6 项内：DepthExceeded 先于 LoanDepth）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W69	Krepi.Spec.Ipc.Witnesses.receiveInvalidSlotBeforeSameSlot	ipc::receive	错误优先级（第 1 项内）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W70	Krepi.Spec.Ipc.Witnesses.receiveSlotFormBeforeLookup	ipc::receive	错误优先级（第 1 项先于第 2 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W71	Krepi.Spec.Ipc.Witnesses.receiveLookupBeforeNotReceiver	ipc::receive	错误优先级（第 2 项先于第 3 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W72	Krepi.Spec.Ipc.Witnesses.receiveNotReceiverBeforeReplyPending	ipc::receive	错误优先级（第 3 项先于第 4 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W73	Krepi.Spec.Ipc.Witnesses.receiveReplyPendingBeforeSlotOccupied	ipc::receive	错误优先级（第 4 项先于第 5 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W74	Krepi.Spec.Ipc.Witnesses.receiveReplySlotBeforeTransferSlot	ipc::receive	错误优先级（第 5 项内：回复槽先于转授槽）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W75	Krepi.Spec.Ipc.Witnesses.receiveSlotBeforeWaitGeneration	ipc::receive	错误优先级（第 5 项先于第 6 项）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W76	Krepi.Spec.Ipc.Witnesses.replyStaleReferenceBeforeReplyGone	ipc::reply	错误优先级（查找先于 ReplyGone（调用者已回收））	规格 PR（规格模块内以 decide 或 rfl 证完）
+W77	Krepi.Spec.Ipc.Witnesses.checkReceiverStaleReferenceBeforeNotReceiver	ipc::check_receiver	错误优先级（引用先于 NotReceiver）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W78	Krepi.Spec.Ipc.Witnesses.notAlwaysRejecting	每个入口	否定“一律拒绝”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W79	Krepi.Spec.Ipc.Witnesses.notAlwaysSucceeding	有错误的每个入口	否定“一律成功”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W80	Krepi.Spec.Ipc.Composed.callEndedNoSteps	ipc::call	组合层形态：立即结束，零步	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W81	Krepi.Spec.Ipc.Composed.callQueuedCharges	ipc::call	组合层形态：排队，L6	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W82	Krepi.Spec.Ipc.Composed.callDeliveredLendsThenCharges	ipc::call	组合层形态：当场交付，L4 再 L6	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W83	Krepi.Spec.Ipc.Composed.receiveBlockedCharges	ipc::receive	组合层形态：阻塞，L6	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W84	Krepi.Spec.Ipc.Composed.receiveDeliveredLendsThenRequeues	ipc::receive	组合层形态：交付，L4 再 L6	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W85	Krepi.Spec.Ipc.Composed.receiveRefusedDeliveryNoSteps	ipc::receive	组合层形态：被拒的交付，零步	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W86	Krepi.Spec.Ipc.Composed.replyWithdrawsThenRequeues	ipc::reply	组合层形态：L5 再 L6	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W87	Krepi.Spec.Ipc.Composed.settleQueuedNoSteps	ipc::settle	组合层形态：排队的 call，零步	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W88	Krepi.Spec.Ipc.Composed.settleDeliveredWithdraws	ipc::settle	组合层形态：已交付的 call，L5	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）
+W89	Krepi.Spec.Ipc.Composed.settleAfterUpstreamEndNoSteps	ipc::settle	组合层形态：接收者已因上游结束失去上下文，零步	规格 PR（`Composed` 模块内以 decide 或 rfl 证完；不计入 D4）

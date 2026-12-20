@@ -1,0 +1,30 @@
+row	path	side	batch	estimate	cap	imports	criterion	content
+M01	verification/Krepi/Spec/Ipc/Basic.lean	陈述侧	1	260	390	Lean 核心；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	错误（本组件与所遇别的组件的错误，名字照 R6 在全部目标中唯一，两个 GenerationExhausted 分开）、结局（Timeout、Cancelled、Revoked、PeerClosed 与被拒交付的错误）、两个字的消息、结果 x0–x5 六元组、位宽（字、截止、代次、badge 都 64 位）
+M02	verification/Krepi/Spec/Ipc/State.lean	陈述侧	1	420	630	M01；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	endpoint 槽（`bound`、`first`、`last`、`receiver`）、reply record 六字段与 `serving`；waits 与调度的局部抽象（执行者写定第 5 条）；与 objects 对象表、capability 表、账本组合层合成的状态
+M03	verification/Krepi/Spec/Ipc/Walk.lean	陈述侧	1	200	300	M02	D1	调用图的边与走链（IPCC:429–465）：SelfCall、Cycle，不按 `now` 排除；步数界
+M04	verification/Krepi/Spec/Ipc/Call.lean	陈述侧	1	420	630	M03；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	call 的六项检查与次序、立即结束、入队、当场交付；交付事务（install、reserve 与 commit、lend、`serving`、结果）
+M05	verification/Krepi/Spec/Ipc/Receive.lean	陈述侧	1	380	570	M04；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	receive 的六项检查、被拒交付的排队 call 各自结算、交付或阻塞；`init_endpoint`、`check_receiver`、`has_call`
+M06	verification/Krepi/Spec/Ipc/Reply.lean	陈述侧	1	220	330	M04；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	reply（撤回链、结果、代次加 1、`Tables::close`、enqueue）与 `reply_deleted`
+M07	verification/Krepi/Spec/Ipc/Settle.lean	陈述侧	1	320	480	M06；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	settle 的三种结局与 none、撤回链、Revoked 的暂停记录；`drain_step` 的次序与 more、drained
+M08	verification/Krepi/Spec/Ipc/Tokens.lean	陈述侧	1	160	240	M05–M07；`Krepi.Spec.Objects.Tokens`；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1	状态字段表的三行“共享”（`bound`、队列与 `receiver`、`serving`，IPCC:1088–1091）写成持令牌的事务，等待中的 reply record 由 endpoint 令牌保护；单核时令牌平凡提供
+M09	verification/Krepi/Spec/Ipc/Composed.lean	陈述侧	1	550	825	M08；`Krepi.Spec.BudgetLedger.Composed`；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D1、D2	与账本组合层的对齐：各入口事务在账本、记录、线程池与两种关系上的投影为 L4、L5、L6 步的有限序列，可为零步（执行者写定第 4 条）；表 IW 的 W80–W89 十条形态见证，不计入 D4；不进目标、没有变异
+M10	verification/Krepi/Spec/Ipc/Witnesses.lean	陈述侧	1	700	1,050	M09	D4	表 IW 的 W01–W79：成功 9、拒绝 51、错误优先级 17、否定两种变体 2；以 decide 或 rfl 证完；specifications 条目逐名同表 IW
+M11	verification/Krepi/SpecProperties/Ipc/Invariants.lean	陈述侧	1	1,100	1,650	M01–M09；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D2	不变量清单 I（结构良构与功能分开，各写建立者、保持者、消费者、可判定与 Boot check）；初始、每个写入口对相关不变量的保持、每个写入口的保持良构（计划态）；组合层投影的陈述
+M12	verification/Krepi/SpecProperties/Ipc/Properties.lean	陈述侧	1	350	525	M01–M09；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D3	横切性质 ≤8 条（计划态），含转借期间预算总额不变
+M13	verification/Krepi/SpecTests/Ipc/Builder.lean	陈述侧	1	250	375	M01–M09；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D3	按契约 Notation 构造 endpoint、线程、capability 表与借出链（深度到 8），以组合层构造可达状态
+M14	verification/Krepi/SpecTests/Ipc/Stp.lean	陈述侧	1	550	825	M13	D3	22 条 STP（IPC-R01–R11 各正反 1 条，计划态），输入为字面量
+M15	verification/Krepi/SpecTests/Ipc/Replay.lean	陈述侧	1	700	1,050	M13	D3	`replay` 与 `#guard`：表 IV 的 G 38、P 3 各至少 1 条代表用例；整份向量文件由重放驱动在本机逐行核对
+M16	verification/Krepi/Proofs/Ipc/Invariants.lean	证明侧	1（桩）、2–3（证明）	桩 500；证明 5,200	桩 750；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D2	叶模块：初始、保持、保持良构；不被别的证明模块导入
+M17	verification/Krepi/Proofs/Ipc/Properties.lean	证明侧	1（桩）、2–3（证明）	桩 70；证明 900	桩 105；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D3	叶模块
+M18	verification/Krepi/Proofs/Ipc/Stp.lean	证明侧	1（桩）、2–3（证明）	桩 150；证明 500	桩 225；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D3	叶模块
+M19	verification/Krepi/Proofs/Ipc/Composed.lean	证明侧	1（桩）、2–3（证明）	桩 130；证明 1,400	桩 195；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D2	叶模块：投影为 L4、L5、L6 步序列的定理与组合层上的保持
+M20	verification/Krepi/Proofs/Ipc/*Lemmas.lean	证明侧	2–3	证明 1,000	证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D2、D3	共用引理，不含登记定理；M16–M20 证明合计 9,000，停止线 13,500（逐行只作估计，照 OD-K88 的读法）
+M21	docs/domains/ipc-waits/ipc/specification.md	文档	1	1,250	1,875	-	D1–D3	新建，照 capabilities 与 budget-ledger 两页：Widths and quantifiers、Model（各模块与对齐一节、局部抽象一节）、Invariants、Properties、Specification tests、Witnesses、Design decisions（契约读法、向量记法与处置）、Contract correspondence、Requirement correspondence（IPC-R01–R11）、Dependencies（三组件与 waits、scheduler 的对齐）
+M22	docs/domains/ipc-waits/ipc/proof.md	文档	1	520	780	-	D4	新建：Targets（`ipc`，9 个根）；Premises（建立者、保持者、消费者）；Compile-time guards（reply 句柄与 IPC 状态不可 Clone/Copy、构造器私有，各配 1 个编译失败用例）；Cluster and budget（道与导入锥，ADR-0067 决策 18；与 `krepi/0.1/V04/T01` 相连的 premises 簇单列）；Trusted boundary（不新增）；Unclosed dependencies（waits 与调度器的函数为 `opaque` 或 `unconstrained`，组合者次序）；Mutants（每入口 1–3、合计 ≤30）；Specification mutations（1–2）；Qualification 与 Code shapes（`krepi/0.1/F03/T02` 的形状，引 `krepi/0.1/F01/T06` 的条目）；Not proved；reply 不带 capability（KD-160、KD-321），0.2 加上时重验
+M23	docs/domains/ipc-waits/ipc/contract.md	文档	1	80	120	-	D3、D6	修订：`vectors` 块（新增）；指向规格与证明的链接（文档）；KD-174 的 IPCC:111–118 与 :1425–1426（文档）；KD-175 的 Errors 一节引用分派契约的参数位置规则（文档）；KD-148 的 :1425（文档）；OPEN 表不加行（执行者写定第 9 条）
+M24	docs/domains/ipc-waits/ipc/requirements.md	文档	1	35	55	-	D1	IPC-R01–R11 的 Specification 与 Proof path 两栏（文档）
+M25	docs/formal-verification.md	文档	1	30	45	-	D6	Status、Lanes、Test vectors 等处列举组件、道与计划态目标的句子（文档）
+M26	verification/vectors/ipc-waits/ipc.vectors	数据	1	约 500	-	-	D3	新建；表 IV 的 41 个向量，每个用例一行（id `<向量>.<n>`）；不设上限，只报告
+M27	verification/statements.json	数据	1	约 1,000	-	-	D5	计划态陈述（约 165 条）与新哈希；不设上限
+M28	verification/targets.json	数据	1	约 300	-	-	D4	计划态目标 `ipc`（`start_from` 为表 IE 的 9 个根）与各 Spec 模块的 specifications 条目
+M29	verification/lanes.json	数据	1	8	-	-	D4	道 `ipc`（组件 `Ipc`，预算 2,400 s）
