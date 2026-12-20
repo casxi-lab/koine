@@ -15,7 +15,7 @@
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 COMPLETE |
 | koine/0.3/A03 | IN PROGRESS | NOT RUN | 写入工具与 skill；2 个任务；T01 COMPLETE；T00 IN PROGRESS |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；6 个任务；T01–T05 COMPLETE |
-| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；8 个任务；T00–T06 COMPLETE |
+| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；8 个任务；T00–T06 COMPLETE；T07 IN PROGRESS |
 | koine/0.3/C00 | COMPLETE | PASS | 存量的机械迁移（git 一侧）；6 个任务；T00–T05 COMPLETE |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
 
@@ -56,7 +56,7 @@
 | koine/0.3/A05/T04 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-16-a05-t04-close](../../progress/history/koine/2026-12-16-a05-t04-close.md) |
 | koine/0.3/A05/T05 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-15-a05-t05-close](../../progress/history/koine/2026-12-15-a05-t05-close.md) |
 | koine/0.3/A05/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-a05-t06-close](../../progress/history/koine/2026-12-18-a05-t06-close.md) |
-| koine/0.3/A05/T07 | PLANNED | NOT RUN | 未开工 |
+| koine/0.3/A05/T07 | IN PROGRESS | NOT RUN | [2026-12-19-a05-t07-start](../../progress/history/koine/2026-12-19-a05-t07-start.md) |
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-11-c00-t00-close](../../progress/history/koine/2026-12-11-c00-t00-close.md) |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-c00-t01-close](../../progress/history/koine/2026-12-12-c00-t01-close.md) |
 | koine/0.3/C00/T02 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-13-c00-t02-close](../../progress/history/koine/2026-12-13-c00-t02-close.md) |
@@ -404,13 +404,13 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D607 | 2026-12-18 | 批准：≤4，(d) 单独一个 (Recommended) | [2026-12-18-a05-t07-dd417-plan-change](../../progress/history/koine/2026-12-18-a05-t07-dd417-plan-change.md) |
 | OD-D608 | 2026-12-19 | 维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
 | OD-D609 | 2026-12-19 | 改约定，并入维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
-| OD-D610 | 2026-12-19 | 并入 A05/T07 | — |
+| OD-D610 | 2026-12-19 | 并入 A05/T07 | [2026-12-19-a05-t07-dd421-plan-change](../../progress/history/koine/2026-12-19-a05-t07-dd421-plan-change.md) |
 | OD-D611 | 2026-12-19 | 认可为本任务的读法 (Recommended) | — |
 | OD-D612 | 2026-12-19 | 预先授权，触发时维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
 | OD-D613 | 2026-12-19 | 放宽，并入 koine#1397 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
 | OD-D614 | 2026-12-19 | README 先行，其余照决策 7 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
 | OD-D615 | 2026-12-19 | 以 koine#1397 的新表回应 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
-| OD-D616 | 2026-12-19 | 批准：≤4，(e) 与 (d) 同一个 PR (Recommended) | — |
+| OD-D616 | 2026-12-19 | 批准：≤4，(e) 与 (d) 同一个 PR (Recommended) | [2026-12-19-a05-t07-dd421-plan-change](../../progress/history/koine/2026-12-19-a05-t07-dd421-plan-change.md) |
 | OD-D617 | 2026-12-19 | 转换时另加 batches，维护 PR (Recommended) | — |
 
 ## 发现登记
