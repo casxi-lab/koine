@@ -3361,8 +3361,18 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   on a page whose head has the line `- 里程碑与任务由台账推出：` (`derivedPage`), and info on one
   without it (an export before the line: the imported milestone rows); without `tasks.tsv` they are
   not checked, and a page with the line and no `tasks.tsv` beside it (no export writes one) is one
-  info `stage-milestone-unchecked`. A reserved row is judged by T56's `slot` (not at all while the
-  export writes no `tasks.tsv`). The progress overview's row of a
+  info `stage-milestone-unchecked`. On a page with the line, the status row of a task the plan of
+  the commit read does not define or has cancelled, which that `tasks.tsv` lists (of a milestone:
+  lists a task of it), is info, not the error `stage-status-undefined` or `stage-status-cancelled`
+  and the warning `join-status-unknown` (`ledger-view.ts` `exportGives`; koine/0.3/A05/T07 D5,
+  0.3's DD-417 and DD-409): the export derived the page from the plan it read, which is newer than
+  the commit read when a plan change added the task since (a local run on an older base, a rerun of
+  an older commit's check), and its T56 lists a cancelled task while the ledger has events of it;
+  it lists as well a task whose row the commit read deleted rather than cancelled while the ledger
+  has events of it, and that row is info too.
+  A row `tasks.tsv` does not list, a page without the line, the pages in git of a project not
+  switched and the page a rollback renders back are judged as before. A reserved row is judged by
+  T56's `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
   switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
   still the pointer page.
 - The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,

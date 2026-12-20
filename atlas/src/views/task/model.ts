@@ -529,12 +529,16 @@ export function artifactRows(atlas: Atlas, task: Task): ArtifactRow[] {
   return [...m.values()].sort((a, b) => a.repo.localeCompare(b.repo) || a.path.localeCompare(b.path));
 }
 
-/** Short label of a record ("开工记录", "批 2 记录", "关闭记录"). */
+/**
+ * Short label of a record ("开工记录", "批 2 记录", "关闭记录"). A single record (ADR-0083) is always its task's batch 1,
+ * so its label names no batch (koine/0.3/A05/T07 D5, 0.3's DD-421).
+ */
 export function recordShortLabel(rec: HistoryRecord | undefined): string | undefined {
   if (!rec) return undefined;
   switch (rec.recordKind) {
     case 'start': return '开工记录';
     case 'close': return rec.batch !== undefined ? `关闭记录（批 ${rec.batch}）` : '关闭记录';
+    case 'single': return '单份记录';
     case 'batch': return rec.batch !== undefined ? `批 ${rec.batch} 记录` : '批次记录';
     case 'stop': return '停止记录';
     case 'plan-change': return '计划变更';

@@ -275,3 +275,27 @@ describe('artifact pins (data-adrs-records-3)', () => {
     expect(m.artifactPin(atlas, [B2, CLOSE], 'kalyx')).toBeUndefined();
   });
 });
+
+// The short label of a record (src/views/task/model.ts recordShortLabel) on the task page's record chips, the record
+// page's list of its task's records, its previous and next and the artifact pins' title (koine/0.3/A05/T07 D1 (e), D5;
+// 0.3's DD-421; design rows 7, 12): a single record (`kind: single`, ADR-0083), its task's batch 1 and its close, has one.
+describe('record short labels (DD-421)', () => {
+  const SINGLE = 'progress/history/koine/2026-12-21-c01-t03-single.md';
+  const of = (recordKind: string, x: Record<string, unknown> = {}) => rec(SINGLE, { recordKind, project: 'koine', dir: 'koine', tasks: ['koine/0.3/C01/T03'], task: 'koine/0.3/C01/T03', ...x });
+
+  it('a single record has one, without a batch number (it is always batch 1)', async () => {
+    const m = await model();
+    expect([m.recordShortLabel(of('single', { batch: 1, closes: true, result: 'PASS' })), m.recordShortLabel(of('single'))]).toEqual(['单份记录', '单份记录']);
+  });
+
+  it('the other 17 kinds read as before: the seven with a label (with and without a batch) and the ten without', async () => {
+    const m = await model();
+    const labels = (x: Record<string, unknown>) => Object.fromEntries(['start', 'batch', 'close', 'stop', 'decision', 'plan-change', 'owner-pause', 'founding', 'instantiation', 'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence']
+      .map(k => [k, m.recordShortLabel(of(k, x)) ?? null]));
+    const without = { start: '开工记录', batch: '批次记录', close: '关闭记录', stop: '停止记录', decision: '决策记录', 'plan-change': '计划变更', 'owner-pause': '负责人暂停' };
+    const none = Object.fromEntries(['founding', 'instantiation', 'checkpoint', 'sample', 'maintenance', 'review', 'reply', 'directive', 'ledger', 'evidence'].map(k => [k, null]));
+    expect(labels({})).toEqual({ ...without, ...none });
+    expect(labels({ batch: 3 })).toEqual({ ...without, batch: '批 3 记录', close: '关闭记录（批 3）', ...none });
+    expect(m.recordShortLabel(undefined)).toBeUndefined();
+  });
+});

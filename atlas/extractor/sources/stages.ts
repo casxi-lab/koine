@@ -38,7 +38,9 @@
 //   `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`): four cells with a work state
 //   and a result of the spec's words, one row per ID, a note of at most STATUS_NOTE_LIMIT characters (TS-19),
 //   COMPLETE with PASS or QUALIFIED (or FAILED in P work), an ID the plan defines, a row for every milestone,
-//   COMPLETE only when its dependencies (a milestone's: its tasks) are.
+//   COMPLETE only when its dependencies (a milestone's: its tasks) are. On a switched stage's rendered page with the mark,
+//   a row of a task (or milestone) the plan read does not define or has cancelled that the T56 of the same export lists
+//   is info (`stage-status-undefined`, `stage-status-cancelled`; lib/ledger-view.ts exportGives, koine/0.3/A05/T07).
 // - The queue (`stage-queue-missing`, `stage-queue-position`, `stage-queue-foreign`, `stage-queue-duplicate`,
 //   `stage-queue-unqueued`, `stage-queue-order`, `stage-queue-dependency`; TS-17): positions from 1 without gaps,
 //   each task of the stage once, after the unfinished tasks it depends on (a milestone reference standing for
@@ -73,7 +75,7 @@
 import type { Diagnostic, Entity, ProjectId, Project, SourceRef, Version } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { compareStages, ledgerSrc, ledgerViewOf, renderedPage, type LedgerStage } from '../lib/ledger-view.ts';
+import { compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage, type LedgerStage } from '../lib/ledger-view.ts';
 import { projectNames, ruleHas } from '../lib/projects.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
@@ -352,6 +354,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   const exclusions = new Map<string, Set<string>>();
   const states = new Map<string, string>();
   const stateAt = new Map<string, At>();
+  /** The status rows read from a switched stage's rendered page: the stage as the export gives it (exportGives). */
+  const exportOf = new Map<string, NonNullable<ReturnType<typeof exportRead>>>();
   const queues = new Map<string, { path: string; entries: { line: number; place: string; id: string }[] }>();
   const plans = new Map<string, string>();
   const positions = new Map<string, Map<string, number>>();
@@ -480,6 +484,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
           }
           states.set(id, cells[1]);
           stateAt.set(id, at);
+          if (exported) exportOf.set(id, exported);
           const length = [...cells[3]].length;
           if (length > STATUS_NOTE_LIMIT) report('stage-status-note', `${page.path}:${line}: status note for ${id} has ${length} characters, limit ${STATUS_NOTE_LIMIT}`, at);
           // A finished performance experiment may reject its candidate (FAILED in P work).
@@ -530,9 +535,14 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       else if (laterStage(dep, id)) report('stage-dep-later', `${id}: depends on later stage ${dep}`, definedAt.get(id));
     }
   }
+  // A row of a rendered page with the mark whose task (a milestone: a task of it) the T56 of the same export lists is the
+  // export's reading of its plan, which may be newer or older than the commit read: info (koine/0.3/A05/T07 D5 (d), 0.3's
+  // DD-417 and DD-409; lib/ledger-view.ts exportGives). A page without the mark, one in git and a row T56 does not list: errors.
   for (const id of sorted([...states.keys()].filter(x => !definitions.has(x)))) {
-    if (cancelled.has(id)) report('stage-status-cancelled', `${id}: cancelled ${name} stage ID has a status row`, stateAt.get(id));
-    else report('stage-status-undefined', `undefined ${name} stage state ID ${id}`, stateAt.get(id));
+    const given = exportGives(id, exportOf.get(id));
+    const [level, why] = given ? ['info' as const, `; ${EXPORT_GIVES}`] : ['error' as const, ''];
+    if (cancelled.has(id)) report('stage-status-cancelled', `${id}: cancelled ${name} stage ID has a status row${why}`, stateAt.get(id), level);
+    else report('stage-status-undefined', `undefined ${name} stage state ID ${id}${why}`, stateAt.get(id), level);
   }
   // A switched stage: a milestone the export has no row of yet reads PLANNED, NOT RUN (koine/0.3/A05/T02 D3), and its
   // milestone rows are the ledger's, not checked against the tasks of the plan read here: sources/stage-pages.ts checks

@@ -15,6 +15,11 @@
 // the milestone rows of a page with that mark against that T56 (errors), of one without it only with info, and says
 // once that a page with the mark and no T56 beside it is not judged. And the sample export of D1 (d) and (e) that D6
 // reads (design row 25).
+//
+// A row of that page the plan of the commit read does not define or has cancelled while the T56 beside it lists it
+// (koine/0.3/A05/T07 D1 (d), D5; 0.3's DD-417, DD-409): the export read another plan than the commit (a plan change since,
+// a cancelled task with events), so its stage-status-undefined, stage-status-cancelled and join-status-unknown are info;
+// on a page without the mark, a page in git of a project not switched and the page a rollback renders back, as before.
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,6 +36,7 @@ import { gitReplayIO } from '../../extractor/timeline.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
+import { prepare } from '../../ledger/rollback/main.ts';
 import { spec } from './agent-fixture.ts';
 import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, TS } from './fixture-read.ts';
 
@@ -250,7 +256,7 @@ describe('the milestone and task tables the export writes into the rendered page
     expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
   });
 
-  it('a plan change cancels a task the ledger has events of: T56 still lists it, so the page has its row and its milestone row counts it, and the milestone rows are judged clean; the extractor reading that plan says stage-status-cancelled of the row, as DD-409 has it now (design row 15; review 1, R1-5)', LIMIT, async () => {
+  it('a plan change cancels a task the ledger has events of: T56 still lists it, so the page has its row and its milestone row counts it, and the milestone rows are judged clean; the extractor reading that plan says stage-status-cancelled of the row, info since koine/0.3/A05/T07 (design row 15; review 1, R1-5; DD-409)', LIMIT, async () => {
     const x = repo();
     const a = x.git('rev-parse', 'HEAD').trim();
     const c = x.cutover('koine');
@@ -267,10 +273,10 @@ describe('the milestone and task tables the export writes into the rendered page
     expect.soft(rowsOf('koine/0.3/A05')).toEqual(['| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；2 个任务；T00 COMPLETE；T01 IN PROGRESS |']);
     const core = await bundle(x, m1);
     expect.soft(milestoneSaid(core)).toEqual([]);
-    // DD-409 (OPEN, no assignee) as it stands: the row of a cancelled task with events is an error on that page, for as
-    // long as T56 lists it; the cancelled task without events has no row, so nothing is said of it
+    // DD-409: the row of a cancelled task with events, which T56 lists, is info on that page (koine/0.3/A05/T07 D5; an
+    // error before it); the cancelled task without events has no row, so nothing is said of it
     const cancelled = core.diagnostics.filter(d => d.code === 'stage-status-cancelled' && d.src?.path === RENDERED);
-    expect(cancelled.map(d => [d.level, d.message.replace(/^\S+:\d+: /, '').includes(started), d.message.includes(idle)])).toEqual([['error', true, false]]);
+    expect(cancelled.map(d => [d.level, d.message.replace(/^\S+:\d+: /, '').includes(started), d.message.includes(idle)])).toEqual([['info', true, false]]);
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
@@ -360,5 +366,126 @@ describe('the milestone and task tables the export writes into the rendered page
     const five = ['table-row-width', 'citation-unpinned', 'join-dangling-ref', 'stage-milestone-state', 'stage-milestone-note'];
     const said = (await bundle(x, m2)).diagnostics.filter(d => d.src?.path === RENDERED && five.includes(d.code));
     expect(said.filter(d => d.level !== 'info').map(d => [d.level, d.code, d.message])).toEqual([]);
+  });
+});
+
+/**
+ * What the stage checks and the join say of the row of `id` on the page at `at` (the rendered page by default): of its
+ * status row a plan does not define (stage-status-undefined), has cancelled (stage-status-cancelled) or names no task or
+ * milestone of (join-status-unknown); level and code, by code.
+ */
+const offPlan = (c: Core, id: string, at = RENDERED) => {
+  const names = new RegExp(`${id.replace(/[./]/g, '\\$&')}(?![/0-9A-Za-z])`);
+  return c.diagnostics.filter(d => ['stage-status-undefined', 'stage-status-cancelled', 'join-status-unknown'].includes(d.code) && d.src?.path === at && names.test(d.message))
+    .map(d => [d.level, d.code]).sort((x, y) => (x[1] < y[1] ? -1 : 1));
+};
+/** koinePlan without C00/T05's row and queue entry (no cancellation: the plan no longer defines it). */
+const planWithoutC00T05 = () => koinePlan().replace(/\| koine\/0\.3\/C00\/T05 \|[^\n]*\n/, '').replace(/\| \d+ \| `koine\/0\.3\/C00\/T05` \|[^\n]*\n/, '');
+/** koinePlan with the milestone G01 and its task G01/T00 (a plan change after the cutover), queued last. */
+function planWithG01(): string {
+  const plan = koinePlan();
+  const header = '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |';
+  const last = plan.split('\n').filter(l => /^\| \d+ \| `koine\/0\.3\//.test(l)).at(-1)!;
+  return plan.replace('| koine/0.3/G00 | 决策 | 本节 2 个任务全部 COMPLETE |', '| koine/0.3/G00 | 决策 | 本节 2 个任务全部 COMPLETE |\n| koine/0.3/G01 | 新里程碑 | 本节任务全部 COMPLETE |')
+    .replace('## 工具任务', `### koine/0.3/G01 新里程碑\n\n${header}\n| koine/0.3/G01/T00 | 新增的任务 | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |\n\n## 工具任务`)
+    .replace(last, `${last}\n| ${Number(/^\| (\d+) /.exec(last)![1]) + 1} | \`koine/0.3/G01/T00\` | A | 样例 |`);
+}
+
+describe('a row of the rendered page with the mark that the plan of the commit read does not define or has cancelled, the T56 of the same export listing it (DD-417, DD-409; koine/0.3/A05/T07 D1 (d), D5)', () => {
+  const repos: ReadRepo[] = [];
+  afterAll(() => repos.forEach(x => x.remove()));
+  const repo = () => {
+    const x = new ReadRepo();
+    repos.push(x);
+    return x;
+  };
+  const tasksOf = (x: ReadRepo) => t56(x.git('show', 'ledger:snapshot/koine-0.3/tasks.tsv'));
+  const rowsOf = (text: string, id: string) => text.split('\n').filter(l => l.startsWith(`| ${id} |`));
+
+  it('DD-417: a task a plan change adds, the export having read that plan and the run the commit before it, is info, not stage-status-undefined (error) and join-status-unknown (warning) (design row 6)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, m1) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([marks(page).length, rowsOf(page, 'koine/0.3/G00/T05').length, tasksOf(x).has('koine/0.3/G00/T05')]).toEqual([1, 1, true]);
+    // the run on the commit before the plan change (a local run on an older base, a check rerun on it) reads that export
+    expect(offPlan(await bundle(x, c), 'koine/0.3/G00/T05')).toEqual([['info', 'join-status-unknown'], ['info', 'stage-status-undefined']]);
+  });
+
+  it('DD-409: a task the commit read cancels, which has events, is info, not stage-status-cancelled (error): the export before the plan change (its pull request\'s check) and one that read a later plan (design row 6)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const started = 'koine/0.3/A05/T01';
+    const m1 = x.merge({ 'plans/koine-0.3.md': planCancelling(started) });
+    // the export before the plan change: T56 from the plan at the cutover
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, c) });
+    expect.soft([marks(x.git('show', `ledger:${RENDERED}`)).length, tasksOf(x).has(started)]).toEqual([1, true]);
+    const before = offPlan(await bundle(x, m1), started);
+    // a later plan change (A05/T02's deliverable reworded), the export having read it: T56 still lists the cancelled task
+    const m2 = x.merge({ 'plans/koine-0.3.md': planCancelling(started).replace('| koine/0.3/A05/T02 | 导入 |', '| koine/0.3/A05/T02 | 导入与重放 |') });
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, m2) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([marks(page).length, rowsOf(page, started).length, tasksOf(x).has(started)]).toEqual([1, 1, true]);
+    const after = offPlan(await bundle(x, m1), started);
+    expect([before, after]).toEqual([[['info', 'stage-status-cancelled']], [['info', 'stage-status-cancelled']]]);
+  });
+
+  it('a milestone a plan change adds, the T56 of the same export listing a task of it, is read as its task is: its row is info too (the reading batch 1 settles for milestone rows; a milestone row whose tasks T56 lists none of: tests/stages/ledger-read.test.ts)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ 'plans/koine-0.3.md': planWithG01() });
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, m1) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([marks(page).length, rowsOf(page, 'koine/0.3/G01').length, rowsOf(page, 'koine/0.3/G01/T00').length, tasksOf(x).has('koine/0.3/G01/T00')]).toEqual([1, 1, 1, true]);
+    const core = await bundle(x, c);
+    expect([offPlan(core, 'koine/0.3/G01'), offPlan(core, 'koine/0.3/G01/T00')]).toEqual([
+      [['info', 'join-status-unknown'], ['info', 'stage-status-undefined']], [['info', 'join-status-unknown'], ['info', 'stage-status-undefined']],
+    ]);
+  });
+
+  it('not on a rendered page without the mark: the row the plan read no longer defines is an error and a warning as before, though T56 lists it (design row 11, the first case)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ 'plans/koine-0.3.md': planWithoutC00T05() });
+    // an agent before koine/0.3/A05/T06: the imported rows, no mark; T56 written from the plan at the cutover
+    const old = exportRenderer(() => ({ spec, names: t => TS.names(t) }));
+    await x.exportAt(a, afterCutover(c), { view: { ...(await planView(x.work, c)), render: (p, s, _t, i) => old(p, s, new Map(), i) } });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([marks(page).length, rowsOf(page, 'koine/0.3/C00/T05').length, tasksOf(x).has('koine/0.3/C00/T05')]).toEqual([0, 1, true]);
+    expect(offPlan(await bundle(x, m1), 'koine/0.3/C00/T05')).toEqual([['warning', 'join-status-unknown'], ['error', 'stage-status-undefined']]);
+  });
+
+  it('not on the status page in git of a project not switched at the commit read, while the export has a page with the mark and T56 lists the row (design row 11, the second case)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const m1 = x.merge({ 'plans/koine-0.3.md': planWithoutC00T05() });
+    const c = x.cutover('koine');
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, a) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([marks(page).length, rowsOf(page, 'koine/0.3/C00/T05').length, tasksOf(x).has('koine/0.3/C00/T05')]).toEqual([1, 1, true]);
+    // the run on m1, before the cutover: koine 影子, its page in git read
+    const git = 'progress/projects/koine-0.3.md';
+    expect.soft(rowsOf(x.git('show', `${m1}:${git}`), 'koine/0.3/C00/T05')).toHaveLength(1);
+    expect(offPlan(await bundle(x, m1), 'koine/0.3/C00/T05', git)).toEqual([['warning', 'join-status-unknown'], ['error', 'stage-status-undefined']]);
+  });
+
+  it('not on the status page the rollback renders back to git (已回退): its head is the page\'s before the cutover, without the mark, and it is judged as a page in git (design row 11, the third case)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    await x.exportAt(a, afterCutover(c), { view: await planView(x.work, c) });
+    expect.soft([marks(x.git('show', `ledger:${RENDERED}`)).length, tasksOf(x).has('koine/0.3/C00/T05')]).toEqual([1, true]);
+    // the rollback pull request (ledger/rollback/ at the cutover), merged; then a plan change no longer defines C00/T05
+    const git = 'progress/projects/koine-0.3.md';
+    const back = (await prepare({ repo: x.work, rev: c, project: 'koine', day: '2026-12-08', nextItems: () => [] })).files;
+    expect.soft([marks(back.get(git)!).length, rowsOf(back.get(git)!, 'koine/0.3/C00/T05').length, /^\| koine \| 0\.3 \| 已回退 \|$/m.test(back.get('docs/governance/tracking.md')!)]).toEqual([0, 1, true]);
+    x.merge(Object.fromEntries(back));
+    const m2 = x.merge({ 'plans/koine-0.3.md': planWithoutC00T05() });
+    expect(offPlan(await bundle(x, m2), 'koine/0.3/C00/T05', git)).toEqual([['warning', 'join-status-unknown'], ['error', 'stage-status-undefined']]);
   });
 });
