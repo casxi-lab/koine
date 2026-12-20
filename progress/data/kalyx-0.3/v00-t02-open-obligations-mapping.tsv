@@ -1,0 +1,68 @@
+orig_item	post_d3_item	contract	stage_02	stage_03	category_or_ruling	decision_id	target_task
+src/coefficient/prime	src/coefficient/prime	docs/components/numbers/contract.md	0.3	0.4	Cat ②（缺前提检查 premises，krepi@1d8ba6f3:xtask/src/formal/registry.rs:406-408）+ Cat ①（from_integer 缺 num-bigint 库模型差分，registry.rs:396-402）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::add	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::inverse	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::modulus	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::mul	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::new	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeField::sub	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#PrimeResidue::value	docs/components/numbers/contract.md	0.3	0.3	维持 0.3（u32 核心无门缺口，0 条 _native；OD-C61 A2 选项 A）	OD-C61	kalyx/0.3/V01/T01
+src/coefficient/prime.rs	src/coefficient/prime.rs#integer	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#not_prime	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#passes_base	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#passes_every_base	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/coefficient/prime.rs	src/coefficient/prime.rs#squares_reach	docs/components/numbers/contract.md	0.3	0.4	Cat ①（缺 Integer/num-bigint 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402，CD-11；OD-C61 A2 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::admit	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::admit_output	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::admit_work	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::charge	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::charge_at	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::charge_output	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_at	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_bound_at	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_parameter	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_storage	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_storage_at	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::check_width_at	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::deadline_reached	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::enter_frame	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::exhausted	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::fmt	docs/components/context/contract.md	0.3	0.3	维持 0.3（待计费核心登记时处置，无三类门缺口；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::frame_cost	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::frame_count	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::leave_frame	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::limits	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::mark	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::new	docs/components/context/contract.md	0.3	0.4	D4 非三类负责人明裁（Box<dyn Clock>/Box<dyn CancelProbe> 适配边界不受 Aeneas 支持，ADR-0096 决策 4 ① 与决策 8；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::observe	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::open_frames	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::output_used	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::poll_deadline	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::push_frame	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::release	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::reserve	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::restore	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::retained	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::set_frame_cost	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::truncate_frames	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::with_deadline	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::with_observers	docs/components/context/contract.md	0.3	0.4	D4 非三类负责人明裁（Box<dyn Clock>/Box<dyn CancelProbe> 适配边界不受 Aeneas 支持，ADR-0096 决策 4 ① 与决策 8；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Context::with_timeout	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::work_used	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#Context::write_frame_cost	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#Reserved::cost	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#clone_guard::not_clone	docs/components/context/contract.md	0.3	0.3	维持 0.3（待计费核心登记时处置，无三类门缺口；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#field_exceeded	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#fit	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#lower	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#opened_since	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/context.rs	src/context.rs#overrun_bound	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#retained_exceeded	docs/components/context/contract.md	0.3	0.3	维持 0.3（计费核心 31 函数无门缺口，0 条 _native；OD-C61 A3 选项 A）	OD-C61	kalyx/0.3/V02/T03
+src/context.rs	src/context.rs#without_frames	docs/components/context/contract.md	0.3	0.4	Cat ①（缺 Vec::truncate 库模型差分，krepi@1d8ba6f3:xtask/src/formal/registry.rs:396-402；OD-C61 A3 选项 A）	OD-C61	目标全集 0.4 ENG-FORMAL
+src/error.rs#Cap::message	src/error.rs#Cap::message	docs/components/errors/contract.md	0.3	0.3	维持 0.3（0 条 _native，Cat ③ 为 0，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V02/T01
+src/error.rs#Halt::from	src/error.rs#Halt::from	docs/components/errors/contract.md	0.3	0.3	维持 0.3（0 条 _native，Cat ③ 为 0，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V02/T01
+src/error.rs#evaluation_stop	src/error.rs#evaluation_stop	docs/components/errors/contract.md	0.3	0.3	维持 0.3（0 条 _native，Cat ③ 为 0，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V02/T01
+src/error.rs#settle	src/error.rs#settle	docs/components/errors/contract.md	0.3	0.3	维持 0.3（0 条 _native，Cat ③ 为 0，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V02/T01
+src/multivariate/order.rs	src/multivariate/order.rs	docs/components/multivariate/contract.md	0.3	0.3	维持 0.3（0 条 _native，无门缺口，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V01/T00
+src/registry.rs	src/registry.rs	docs/components/registry/contract.md	0.3	0.3	维持 0.3（0 条 _native，无门缺口，D3 未改；OD-C61 A4）	OD-C61	kalyx/0.3/V02/T05

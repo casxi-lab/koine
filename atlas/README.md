@@ -23,8 +23,10 @@ the rules below apply to it and to `.github/workflows/atlas-image.yml`.
 
 - Write all documentation, code comments and commit messages in English; commits use Conventional
   Commits with subjects of at most 72 characters, as in the rest of the repository.
-- Describe the current design, interfaces, data contract and limits; keep project tracking, task IDs
-  and work narratives out of these files (they belong in the coordination documents outside `atlas/`).
+- Describe the current design, interfaces, data contract and limits; keep project tracking and work
+  narratives out of these files (they belong in the coordination documents outside `atlas/`); task,
+  finding, decision and ADR IDs may stand in this directory's comments, READMEs, design notes, test
+  names and error texts as the source of a rule or a choice, without the story of the work.
 - Keep tests and fixtures here. Fixtures under `tests/fixtures/` are copies of coordination documents;
   the repository's document checks (the extractor's below) skip `atlas/`, and the extractor does not index it as
   documents.
@@ -1885,6 +1887,44 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   same name in different directories are separate rows. The four shards' sums equal the Duration
   vitest prints for each. A new table moves files between shards: run the workflow twice and compare
   the shards' seconds (each vitest job's timings step) with the run before.
+- When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
+  the table when (a) a shard's vitest seconds (the `vitest-<i>/4` line of its job's timings step)
+  are above 400 on two complete runs of the same files (two push runs of `main` in a row with no
+  test file changed between them, or a run and its rerun), or (b) on one such run the files not in
+  the table add up to more than 40 s in one shard (their spans, as above). It does so in a pull
+  request of its own that names the run it is taken from, as the next pull request it queues, under
+  the owner's decision that set this rule (no new one), with a maintenance record that names that
+  run and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
+  is not refreshed again for (a) alone: a refresh cannot help there (below), and the timeout changes
+  instead (the bullet after next). The author of a pull request that adds test files names in its
+  description each added file whose span (as above) exceeded 30 s on its last run before the queue,
+  with the shard the hash rule puts it in and that shard's vitest seconds on that run.
+- The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
+  job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
+  about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
+  of the same files on `main` took from 1191 to 1423 s in all) and for the tests added until the
+  refresh merges. (b) is about the spread that variation alone gives a table taken from one run (on
+  another run of the same files its shards came out up to 42 s above a quarter of the total), so that
+  a shard at a quarter of the total, plus that spread, plus (b) stays under 495 s (356 + 42 + 40 =
+  438 s on the run the table was taken from); a single new file of 30 s is three quarters of (b). With
+  another timeout they scale with it. A refresh balances the shards but does not shorten them: once a
+  quarter of the table's total exceeds (a), no table brings every shard under it, and the shard count
+  or the timeout has to change instead.
+- When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
+  had a shard above (a) on both of its two runs after the refresh, the koine project session raises
+  the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
+  seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
+  20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
+  new one); when 20 minutes would not do, the shard count goes to the owner.
+- With ADR-0101 decision 7: a push run of `main` past its review line (the run's wall clock, from
+  the first job's start to the end of `check`, above 80% of the largest job timeout, or a job's
+  seconds above 80% of its own timeout) because of a vitest job (one past its own line, or the
+  longest job when the wall clock is past) is handled by the three bullets above, under the owner's
+  decision that set this rule, with no new question: the maintenance record of the refresh or of the
+  new timeout names that run, and such a run that sets off none of them is only noted on DD-391, the
+  finding that tracks this line. A run past the line because of any other job, and the shard count
+  past 20 minutes, go to the owner as decision 7 says. Where the bullet above raises the timeout,
+  that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and only rerun.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
 ## Parse layer
