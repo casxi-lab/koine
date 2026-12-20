@@ -15,7 +15,7 @@ BC13	D2	更高类的线程由计时器就绪时在定时器 IRQ 抢占较低类�
 BC14	D2	满载时控制保留额度	QEMU virt，E6（同一次运行）	三类各有就绪线程、全部自旋	控制线程在每个所观测的周期中都以其额度运行（以周期计数，不以时长）	SC:387–414、:775–779	3
 BC15	D3	QEMU virt 的平台参数	SC 参数表 QEMU virt 一列；qemu-virt 板 crate 的常量	批 3 PR	6 个值写进表、与板常量相等：取原型预算套件（casxi-system@ec8305c:docs/features/kernel/scheduling.md:243）的 REPLENISH_PERIOD 100,000 µs、TIME_SLICE 7,812 µs（原 CNTFRQ/128）、CONTROL_CAP、INTERACTIVE_CAP、BACKGROUND_CAP 20,000、50,000、20,000 µs、KERNEL_MARGIN 10,000 µs，来源写在表下	SC:470–475	3
 BC16	D3	Pi 5 的平台参数	SC 参数表 Raspberry Pi 5 一列；pi5 板 crate 的常量	批 3 PR	同 BC15 的值与来源；写明只作契约参数，Pi 5 上的证据归 F05/T02	SC:470–475	3
-BC17	D3	两板的值通过启动检查	主机测试	cargo xtask check	两板的值在 62.5 MHz、54 MHz（原型收据 casxi-system@ec8305c:tools/src/suites/platform/pi5_kernel.rs:756）与 1 MHz 下过 Ledger::new 与 validate_parameters；时间片检查含 1 Hz（SC 那一条）	SC:739–744；BLC:744–749	3
+BC17	D3	两板的值通过启动检查	主机测试	cargo xtask check	两板的值在 62.5 MHz、54 MHz（原型套件测试的样例输出 casxi-system@ec8305c:tools/src/suites/platform/pi5_kernel.rs:756）与 1 MHz 下过 Ledger::new 与 validate_parameters；时间片检查含 1 Hz（SC 那一条）	SC:739–744；BLC:744–749	3
 BC18	D3	测试与时间无关（DR45）	审查与 grep（全部新测试与 E6）	每个 PR	主机测试自传 now 与参数，不读计数器；E6 的周期取自板参数；不依赖 CPU 速度或固定 icount	SC:500–503、:734–738	1–3
 BC19	D5	冻结的账本入口清单	BLC 入口表；verification/targets.json 的 start_from	批 1 PR	9 行（BLC:94–102）与 start_from 的 9 个根逐项相同，合并提交的 Rust 中都在、路径与之完全一致；ledger::Error 改名 LedgerError，同 PR 改契约	BLC:94–102	1
 BC20	D5	可提取性：formal scoped budget-ledger 一次	CI 门运行（批 1 PR 的 full-check）	批准的 head 加 full-check	SCOPED：9 个根都找到，Charon、Aeneas 无错误，生成定义以警告即错误通过 Lean 类型检查；日志摘要写进批 1 记录；不计入完整门	任务行 D5	1
@@ -38,7 +38,7 @@ BC36	D6	OPEN：scheduler.rs#remove	同上	批 2 PR	同上	SC:812	2
 BC37	D6	OPEN：scheduler.rs#requeue	同上	批 2 PR	同上	SC:813	2
 BC38	D6	OPEN：percpu.rs#Cpu::run_queues_mut	同上	批 2 PR	去掉 (planned)；承接 0.2「证明：SMP 原语与并发后端」	SC:814	2
 BC39	D6	调度器模块的非入口函数与 paths 块	SC 的 Extractability 与 OPEN 表	批 2 PR	paths 块写 kernel/src/scheduler.rs 与 kernel/src/scheduler；非入口函数由同 PR 的行覆盖（每文件或每函数一行）	SC:110–163、:786–790	2
-BC40	D6	per-CPU 取址与 IRQ 屏蔽的适配层	objects 契约 OPEN 表 percpu.rs#enter_masked 一行与 :758 一格	批 2 PR	enter_masked 写出（找记录、屏蔽 IRQ，借出 Cpu）；该行与 :758 写明审计计数的 Release 写由这个适配层做（KD-319）；承接不变	objects 契约:758、:859	2
+BC40	D6	per-CPU 取址与 IRQ 屏蔽的适配层	objects 契约 OPEN 表 percpu.rs#enter_masked 一行与 :758 一格	批 2 PR	enter_masked 写出（找记录、屏蔽 IRQ，借出 Cpu）；该行与审计计数一格写明 Release 写由借出写集缓冲与审计计数的一方做（KD-319）；承接不变	objects 契约:758、:859	2
 BC41	D6	unsafe 站点	SC 的 OPEN 表	每个加 unsafe 或汇编的 PR	每个新站点一行（kind unsafe），写明是否读写已验证状态；承接 0.2「证明：启动、板级汇编与 unsafe 站点」	任务行 D6；OP	2–3
 BC42	D6	进展义务：选择的公平性与调度的时间界	SC 的 Open obligations 一节表后一段（不是表行）	批 2 PR	两项各写承接 0.2「证明门的预算、复用与进展登记」（登记）与 0.3「证明：SMP 组合与进展」（证明）；批 2 记录列出	SC:790–795	2
 BC43	D6	计时器截止换算的适配	SC 的 OPEN 表；:511–515 一段	批 3 PR	换算函数一行（code 或 unsafe 照实际），去掉该段的 (planned)	SC:511–515	3
