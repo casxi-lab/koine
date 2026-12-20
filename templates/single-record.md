@@ -36,7 +36,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
 
 规模为 S 的任务把开工与关闭合成一份记录（[单份记录](../docs/governance/metadata.md#单份记录)，[ADR-0083](../docs/decisions/0083-koine-single-record.md)），放在 `progress/history/<project>/`，文件名 `<日期>-<任务短名>-single.md`，日期是冻结日。本模板的链接相对 `templates/`，复制后改为相对历史目录。
 
-- **何时用。** 自 `koine/0.3/A03/T00` 最后一个 PR 合并日的次日起、且 [台账生效表](../docs/governance/tracking.md#台账生效表) 中该项目为“台账”时。开工时任务行已要求 koine 的提案或 ADR 先于实现 PR 合入 main 的决策任务不用本模板，开工就写 [开工记录](task-start.md)。
+- **何时用。** 自生效日 2026-12-20（`atlas/shared/single.ts` 的 `SINGLE_FROM`；原定与例外见 [单份记录](../docs/governance/metadata.md#单份记录) 的“适用”一条）起、且 [台账生效表](../docs/governance/tracking.md#台账生效表) 中该项目为“台账”时。开工时任务行已要求 koine 的提案或 ADR 先于实现 PR 合入 main 的决策任务不用本模板，开工就写 [开工记录](task-start.md)。
 - **两步写。**
   - 开工时在 koine 开一个草稿 PR，只放 YAML 头的开工一侧（`task`、`baseline`、`denominators`、`context`、`absorbs`、`rejects`、`defers`）与“冻结”一节。开工审查改入之后、开工获准时的提交即 `frozen`，写进草稿 PR 正文。
   - 实现 PR 合并之后，在同一 PR 补完判据行、关闭一侧的键与第二节起的各节，头里写 `frozen`，改为可审，用合并提交合并。

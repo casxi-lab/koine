@@ -31,15 +31,14 @@ const encoder = new TextEncoder();
 const bytes = (s: string) => encoder.encode(s).length;
 
 /**
- * The effective day of S05, the single record (ADR-0083 decisions 13 and 20; metadata.md 单份记录): the day after the day
- * (America/Los_Angeles) koine/0.3/A03/T00's last `atlas/` pull request merges, batch 3's (inventory no 37). Written
- * before the merge as the day after the expected merge day, and changed in the same pull request before it merges when
- * the merge falls on another day; a plan change that adds an `atlas/` pull request moves it to that one (the precedent
- * of SPEC_GATE_FROM, progress/history/koine/2026-12-05-a00-t02-start.md, 生效日由最后一个 PR 定). Read by the writing
- * tool (`record new single`, and `start` and `submit` on a single record's path) and by the gate
+ * The effective day of S05, the single record (ADR-0083 decisions 13 and 20; metadata.md 单份记录), a day
+ * (America/Los_Angeles): by the rule the day after the day koine/0.3/A03/T00's last `atlas/` pull request merged (batch
+ * 3's, inventory no 37; koine#1411, merged on 2026-12-20), set by the owner to the merge day itself instead, this once
+ * (OD-D618). Only a day is read, so the owner excepts a task started on that day before the change (OD-D619). Read by
+ * the writing tool (`record new single`, and `start` and `submit` on a single record's path) and by the gate
  * (`spec-record-single-early`, extractor/record-gate.ts); not by the ledger agent's guards and the reconciler.
  */
-export const SINGLE_FROM: Day = '2026-12-21';
+export const SINGLE_FROM: Day = '2026-12-20';
 
 /** The heading of the single record's start part (templates/single-record.md). */
 export const FREEZE_HEADING = '## 冻结';
