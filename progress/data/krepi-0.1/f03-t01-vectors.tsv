@@ -1,0 +1,40 @@
+row	source	test	case	cases	entries	contract	batch	note
+caps-admission-1	casxi-system@ec8305c:src/capabilities/tests/admission.rs:4	results.rs::caps_admission_1	重放	39	`close`, `count`, `derive`, `install`, `usage`, `validate`	CC:1111	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-admission-2	casxi-system@ec8305c:src/capabilities/tests/admission.rs:47	results.rs::caps_admission_2	重放	6	`install`, `lookup`	CC:1112	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-admission-3	casxi-system@ec8305c:src/capabilities/tests/admission.rs:73	results.rs::caps_admission_3	重放	3	`install`, `lookup`	CC:1113	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-admission-4	casxi-system@ec8305c:src/capabilities/tests/admission.rs:103	results.rs::caps_admission_4	重放	7	`count`, `derive`, `install`, `lookup`, `revoke`	CC:1114	5	-
+caps-admission-5	casxi-system@ec8305c:src/capabilities/tests/admission.rs:133	results.rs::caps_admission_5	重放	6	`count`, `derive`, `install`, `send`	CC:1115	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-admission-6	casxi-system@ec8305c:src/capabilities/tests/admission.rs:161	results.rs::caps_admission_6	重放	8	`close`, `count`, `install`, `send`, `usage`	CC:1116	5	-
+caps-admission-7	casxi-system@ec8305c:src/capabilities/tests/admission.rs:183	results.rs::caps_admission_7	重放	5	`close`, `install`, `set_generation`, `slot`	CC:1117	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-admission-8	casxi-system@ec8305c:src/capabilities/tests/admission.rs:210	results.rs::caps_admission_8	重放	1	`install`, `release`	CC:1118	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-admission-1	casxi-system@ec8305c:src/capabilities/tests/endpoints/admission.rs:4	results.rs::caps_endpoint_admission_1	重放	14	`count`, `create`, `derive`, `install`, `lookup`, `object`, `teardown_step`	CC:1127	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-admission-2	casxi-system@ec8305c:src/capabilities/tests/endpoints/admission.rs:55	results.rs::caps_endpoint_admission_2	重放	10	`count`, `create`, `derive`, `install`, `lookup`, `send`	CC:1128	5	-
+caps-endpoint-admission-3	casxi-system@ec8305c:src/capabilities/tests/endpoints/admission.rs:94	results.rs::caps_endpoint_admission_3	部分	2	`create`, `install`, `release`, `slot`	CC:1129	4	另一表的端点安装（WrongPool）向量记法不能表示，向量文件不含；另有原型独有的断言不适用（契约该行），理由写进移植记录
+caps-endpoint-admission-4	casxi-system@ec8305c:src/capabilities/tests/endpoints/admission.rs:126	results.rs::caps_endpoint_admission_4	重放	6	`close`, `create`, `install`, `lookup`, `object`	CC:1130	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-admission-5	casxi-system@ec8305c:src/capabilities/tests/endpoints/admission.rs:163	results.rs::caps_endpoint_admission_5	重放	7	`count`, `create`, `derive`, `install`, `set_generation`	CC:1131	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-lifetime-1	casxi-system@ec8305c:src/capabilities/tests/endpoints/lifetime.rs:4	results.rs::caps_endpoint_lifetime_1	重放	12	`close`, `count`, `create`, `derive`, `install`, `lookup`, `revoke`, `send`	CC:1140	5	-
+caps-endpoint-lifetime-2	casxi-system@ec8305c:src/capabilities/tests/endpoints/lifetime.rs:35	results.rs::caps_endpoint_lifetime_2	重放	4	`close`, `create`, `derive`, `install`, `lookup`	CC:1141	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-lifetime-3	casxi-system@ec8305c:src/capabilities/tests/endpoints/lifetime.rs:68	results.rs::caps_endpoint_lifetime_3	重放	6	`count`, `create`, `install`, `object`, `teardown_step`	CC:1142	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-lifetime-4	casxi-system@ec8305c:src/capabilities/tests/endpoints/lifetime.rs:91	results.rs::caps_endpoint_lifetime_4	重放	7	`count`, `create`, `derive`, `install`, `object`, `teardown_step`	CC:1143	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-endpoint-lifetime-5	casxi-system@ec8305c:src/capabilities/tests/endpoints/lifetime.rs:112	results.rs::caps_endpoint_lifetime_5	重放	10	`count`, `create`, `derive`, `install`, `lookup`, `object`, `pair`, `release_pair`, `send`, `teardown`	CC:1144	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-lifetime-1	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:4	results.rs::caps_lifetime_1	重放	12	`close`, `count`, `install`, `lookup`, `revoke`, `send`	CC:1152	5	-
+caps-lifetime-2	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:39	results.rs::caps_lifetime_2	重放	5	`close`, `install`, `lookup`, `pair`, `release_pair`	CC:1153	4	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-lifetime-3	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:75	results.rs::caps_lifetime_3	重放	3	`count`, `install`, `teardown`	CC:1154	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-lifetime-4	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:106	results.rs::caps_lifetime_4	重放	7	`count`, `install`, `lookup`, `send`, `teardown`	CC:1155	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-lifetime-5	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:137	results.rs::caps_lifetime_5	重放	5	`close`, `install`, `lookup`	CC:1156	4	-
+caps-lifetime-6	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:158	results.rs::caps_lifetime_6	重放	13	`count`, `install`, `lookup`, `send`, `teardown`	CC:1157	5	-
+caps-lifetime-7	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:184	results.rs::caps_lifetime_7	重放	8	`count`, `derive`, `install`, `lookup`, `revoke`, `send`	CC:1158	5	-
+caps-lifetime-8	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:211	results.rs::caps_lifetime_8	重放	6	`count`, `install`, `teardown_step`	CC:1159	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-lifetime-9	casxi-system@ec8305c:src/capabilities/tests/lifetime.rs:233	results.rs::caps_lifetime_9	重放	8	`count`, `install`, `lookup`, `send`, `slot`, `teardown`	CC:1160	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-quota-1	casxi-system@ec8305c:src/capabilities/tests/quota.rs:42	results.rs::caps_quota_1	重放	13	`close`, `commit`, `count`, `install`, `lookup`, `reserve`, `usage`	CC:1169	5	-
+caps-quota-2	casxi-system@ec8305c:src/capabilities/tests/quota.rs:92	results.rs::caps_quota_2	重放	22	`abort`, `close`, `commit`, `count`, `install`, `lookup`, `reserve`, `usage`	CC:1170	5	-
+caps-quota-3	casxi-system@ec8305c:src/capabilities/tests/quota.rs:149	results.rs::caps_quota_3	重放	22	`abort`, `commit`, `count`, `install`, `lookup`, `reserve`, `revoke`, `slot`, `usage`	CC:1171	5	-
+caps-quota-4	casxi-system@ec8305c:src/capabilities/tests/quota.rs:186	results.rs::caps_quota_4	重放	9	`abort`, `commit`, `count`, `install`, `reserve`, `teardown`, `usage`	CC:1172	5	-
+caps-transfer-1	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:40	results.rs::caps_transfer_1	重放	13	`abort`, `close`, `commit`, `count`, `install`, `lookup`, `reserve`	CC:1181	5	-
+caps-transfer-2	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:82	results.rs::caps_transfer_2	重放	12	`abort`, `close`, `count`, `derive`, `install`, `lookup`, `reserve`, `slot`, `usage`	CC:1182	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-transfer-3	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:119	results.rs::caps_transfer_3	重放	7	`close`, `commit`, `count`, `install`, `lookup`, `reserve`, `usage`	CC:1183	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+caps-transfer-4	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:153	results.rs::caps_transfer_4	重放	11	`abort`, `commit`, `install`, `lookup`, `reserve`, `revoke`, `send`, `slot`	CC:1184	5	-
+caps-transfer-5	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:186	results.rs::caps_transfer_5	重放	12	`count`, `install`, `lookup`, `reserve`	CC:1185	5	-
+caps-transfer-6	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:231	results.rs::caps_transfer_6	重放	14	`abort`, `commit`, `count`, `install`, `lookup`, `reserve`, `teardown`	CC:1186	5	-
+caps-transfer-7	casxi-system@ec8305c:src/capabilities/tests/transfers.rs:266	results.rs::caps_transfer_7	重放	26	`close`, `count`, `derive`, `install`, `send`, `slot`, `teardown`, `usage`	CC:1187	5	原型独有的断言不适用（契约该行），理由抄进移植记录（KD-113）
+objects-7	casxi-system@ec8305c:src/objects/tests.rs:122	results.rs::objects_7	部分	8	`derive`, `install`, `lookup`	OC:983	4	objects 契约冻结、本组件重放（CC:855–861）；创建线程、终止、开始等待与保留五项是别的组件的操作，不重放，理由写进移植记录（同 V05/T00 表 CV，OD-K80 第 6 题）

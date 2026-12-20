@@ -140,8 +140,8 @@
 - 本任务引入、而 `krepi/0.1/F01/T06` 清单里没有的代码形状，每种新增 1 个资格用例。被拒的写法按 `krepi/0.1/F01/T06` 改写；规范没有覆盖的拒绝保留诊断并登记发现，不修工具（TS-14）。
 - 编译期守卫：对应规格任务 D4 登记的、Aeneas 看不到的证明前提（句柄类型不可 Clone/Copy、构造器私有等）以编译期断言固定；每个组件 1 个编译失败负例（给句柄类型加 Clone 时构建失败），用 `krepi/0.1/V00/T09` D4 的机制。
 - 向量：CT 冻结的 legacy 测试向量实现为主机测试，输出写入向量结果文件，供精化任务 D2 与规格输出对照。
-- F 实现 PR 不改 `Krepi/Spec`、`Krepi/SpecProperties` 与已登记的定理陈述；`krepi/0.1/V00/T00` D4 的护栏对 F PR 同样生效。
-- 改动的入口属于已 VERIFIED 的目标时，本任务待合并 head 上的 required 分片完整门即为 [触发检查](../docs/governance/proof-development.md#触发检查) 第 3 行的重验；这次运行是合并证据，不计入本任务预算（见 [完整门的计数](krepi.md#任务行与执行)）；失败时不重试，写豁免，转交 `krepi/0.1/V00/T08`。
+- F 实现 PR 不改 `Krepi/Spec`、`Krepi/SpecProperties` 与已登记的定理陈述；`krepi/0.1/V00/T00` D4 的护栏对 F PR 同样生效。`krepi/0.1/F03/T01` 的例外见其任务行 D5（OD-K92）。
+- 改动的入口属于已 VERIFIED 的目标时，本任务待合并 head 上的 required 分片完整门即为 [触发检查](../docs/governance/proof-development.md#触发检查) 第 3 行的重验；这次运行是合并证据，不计入本任务预算（见 [完整门的计数](krepi.md#任务行与执行)）；失败时不重试，写豁免，转交 `krepi/0.1/V00/T08`；`krepi/0.1/F03/T01` 的例外见其任务行 D5（OD-K92）。
 
 **OP：OPEN 登记**
 
