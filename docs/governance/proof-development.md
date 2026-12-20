@@ -126,7 +126,7 @@ krepi 的规格与证明由负责人与 AI agent 共同完成。已有实例显�
   - **查看者**：角色“krepi 推进执行者”，即推进 krepi 队列的会话。每次开始推进时，查看上次查看之后这三类的全部定时运行。结论写入 koine `progress/history/krepi/` 的每周运行记录（`kind: review`），每周一份，写运行 ID、结论与处理。
   - **结论的来源**：金丝雀取 `verdict.json` 的结论；校准取 `calibration merge` 的记录，没有合并作业的旧布局取 `calibration run` 作业的收据；fresh 运行取 `formal merge` 的记录。不以作业的颜色代替结论：校准的总体结论可能只因 `planned example` 作业的上传失败而为红。只有制品已过期时，才以对应作业的结论代替，并注明“制品已过期”。
   - **重跑**：基础设施故障（制品服务、runner 或网络）可重跑 1 次并记录，其他重跑由负责人授权。
-  - **处理**：按 krepi `docs/formal-upgrade.md` 的分诊确认为 BROKEN 时登记发现；金丝雀的 DEFECT，以及重跑后仍为 FAILED 时，登记发现并写明修复归属；校准或 fresh 运行重跑后仍不是 VERIFIED 时，同样登记发现并写明修复归属。
+  - **处理**：按 krepi `docs/formal-upgrade.md` 的分诊确认为 BROKEN 时登记发现；金丝雀的 DEFECT，以及重跑后仍为 FAILED 时，登记发现并写明修复归属；校准或 fresh 运行重跑后仍不是 VERIFIED 时，同样登记发现并写明修复归属。fresh 运行的记录只因有效的豁免而不是 VERIFIED 时（`formal merge` 通过，用了运行当日有效的豁免，豁免之外没有失败或 `SCOPED` 的单元），不重跑，也不另登记发现：每周运行记录写运行 ID、所用的豁免与承接者，已由 `krepi/0.1/V00/T08` 条目承接的写该条目，由写入豁免的任务以后续批撤去的写该任务与撤去它的批次；豁免过期仍未撤去，或承接者关闭时豁免仍在，照前句登记发现（负责人 2026-12-19 定，krepi 的 OD-K94，[维护记录](../../progress/history/maintenance/2026-12-19-krepi-pd-waived-fresh.md)）。
 
 ## 证明驱动修复
 
