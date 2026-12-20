@@ -13,7 +13,7 @@ M11	verification/Krepi/SpecProperties/Ipc/Invariants.lean	陈述侧	1	1,100	1,65
 M12	verification/Krepi/SpecProperties/Ipc/Properties.lean	陈述侧	1	350	525	M01–M09；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D3	横切性质 ≤8 条（计划态），含转借期间预算总额不变
 M13	verification/Krepi/SpecTests/Ipc/Builder.lean	陈述侧	1	250	375	M01–M09；可导入 `Krepi.Spec.Objects`、`Krepi.Spec.BudgetLedger`、`Krepi.Spec.Capabilities` 下的规格模块，不改（OD-K93）	D3	按契约 Notation 构造 endpoint、线程、capability 表与借出链（深度到 8），以组合层构造可达状态
 M14	verification/Krepi/SpecTests/Ipc/Stp.lean	陈述侧	1	550	825	M13	D3	22 条 STP（IPC-R01–R11 各正反 1 条，计划态），输入为字面量
-M15	verification/Krepi/SpecTests/Ipc/Replay.lean	陈述侧	1	700	1,050	M13	D3	`replay` 与 `#guard`：表 IV 的 G 36、P 5 各至少 1 条代表用例；整份向量文件由重放驱动在本机逐行核对
+M15	verification/Krepi/SpecTests/Ipc/Replay.lean	陈述侧	1	700	1,050	M13	D3	`replay` 与 `#guard`：表 IV 的 G 38、P 3 各至少 1 条代表用例；整份向量文件由重放驱动在本机逐行核对
 M16	verification/Krepi/Proofs/Ipc/Invariants.lean	证明侧	1（桩）、2–3（证明）	桩 500；证明 5,200	桩 750；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D2	叶模块：初始、保持、保持良构；不被别的证明模块导入
 M17	verification/Krepi/Proofs/Ipc/Properties.lean	证明侧	1（桩）、2–3（证明）	桩 70；证明 900	桩 105；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D3	叶模块
 M18	verification/Krepi/Proofs/Ipc/Stp.lean	证明侧	1（桩）、2–3（证明）	桩 150；证明 500	桩 225；证明见合计	所证的陈述模块与 `Mathlib.Util.CountHeartbeats`；三组件证明侧的 `*Lemmas` 待批 2 开批确认	D3	叶模块
