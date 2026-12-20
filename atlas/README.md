@@ -3103,8 +3103,17 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   not that directory; on one that does not, another spelling is taken, and the reports write it as given.
 - `write.ts`: the events against the ledger as it is: the facts that changed (a row gone is written
   again with `removed: true`; a floor only when it rose), the replay's events, the importer's claims
-  the ledger lacks. Ids carry the commit and a digest of the content (`ig-` facts, `ic-` the
-  importer's claims, `im-` the replay's events, which are `source: reconciler` and `derived`), so
+  the ledger lacks. A whole import (the import at the start, a project imported whole at a later
+  commit, one cut short and written whole, and the command; `whole`) writes the findings' rows after
+  the replay's events (DD-384; koine/0.3/A05/T07): an old record's `resolves`, `absorbs` or `defers`
+  is then confirmed before the row exists and changes nothing, so a row not RESOLVED on the page
+  keeps the page's state in the projection, as when the mirror writes a row the ledger lacks after
+  the records were replayed (ADR-0082 decision 18); a row RESOLVED on the page has RESOLVED in its
+  fact where a record's `resolves` gives it, else OPEN (等补记录). Before, the rows came first and the
+  replay disposed of them. The events are the same, only their order differs; the mirror's commits
+  keep the order (the facts that changed, then the commit's records), so a record merged after the
+  import disposes of a row as before. Ids carry the commit and a digest of the content (`ig-` facts,
+  `ic-` the importer's claims, `im-` the replay's events, which are `source: reconciler` and `derived`), so
   the same import again writes nothing. These three prefixes are where a recomputation of the ledger
   starts from git: koine/0.3/A05/T01's periodic review (D4) takes them as the import's, and computes
   only its own `rc-` events again, with the shadow period's union of the two groups in `decide.ts`

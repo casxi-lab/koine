@@ -1541,6 +1541,96 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await w.reconciler.tick()).toMatchObject({ reconciled: 0, stopped: 'mirror' });
     expect(w.reconcileState()?.through).toBe(c);
   });
+
+  // koine/0.3/A05/T07 D1 (a) and D2 (DD-384; its design table, progress/data/koine-0.3/a05-t07-design.tsv, rows 3 and 8):
+  // a whole import and the mirror give a row the page's state, whatever an old record disposed of it.
+  describe('a whole import and the old records\' dispositions (DD-384; koine/0.3/A05/T07 D1 (a), D2, design rows 3, 8)', () => {
+    const KYTO = 'progress/projects/kyto-0.1.md';
+    const CLOSED = 'progress/projects/kalyx-0.1.md';
+    // The shapes of kyto's MD-26 and of kalyx 0.2's and kosmo 0.1's twelve rows (the task row's (a)): MD-26 DEFERRED on
+    // kyto's page, which the old close record's `resolves` lists (the sample has it ABSORBED); CD-90 OPEN on kalyx's
+    // closed page, which an old batch record's `defers` lists (as kalyx/0.2/F08/T00's close deferred that stage's rows).
+    const kyto = readFileSync(path.join(SAMPLES, KYTO), 'utf8').replace('| MD-26 | 2026-11-19 | ABSORBED |', '| MD-26 | 2026-11-19 | DEFERRED |');
+    const closed = readFileSync(path.join(SAMPLES, CLOSED), 'utf8');
+    const OLD = { 'progress/history/kalyx/2026-12-02-f00-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-02\ntask: kalyx/0.2/F00/T01\nbatch: 1\ncriteria_checked: [D1]\ndefers: [CD-90]\n---\n\n本批勾选：D1\n' };
+    const ROWS = { kalyx: '影子', kyto: '影子' };
+    const without = (text: string, id: string) => text.replace(new RegExp(`^\\| ${id} .*\\n`, 'm'), '');
+    const findings = (w: ReturnType<typeof world>) => replay(spec, w.l.server.events).groups.main.findings;
+    const states = (f: ReturnType<typeof findings>) => [f['MD-26']?.state, f['CD-90']?.state];
+    // A finding but for the seqs of its events (the two paths write them at other places of the ledger).
+    const bare = (f: ReturnType<typeof findings>[string] | undefined) => f && { ...f, seq: 0, registered: 0 };
+
+    it('D1 (a): the old records merged before the import do not change a row from the page\'s state: the whole import gives what the mirror gives a row it writes later', LIMIT, async () => {
+      // the whole import: the two rows on the pages at the import commit, the old records merged before it
+      const whole = world({ rows: ROWS, before: r => r.merge({ ...OLD, [KYTO]: kyto }) });
+      await whole.round();
+      // the mirror: the same records, the two rows not yet on the pages at the import commit, written by the next commit
+      const later = world({ rows: ROWS, before: r => r.merge({ ...OLD, [KYTO]: without(kyto, 'MD-26'), [CLOSED]: without(closed, 'CD-90') }) });
+      await later.round();
+      expect(states(findings(later))).toEqual([undefined, undefined]);
+      later.r.merge({ [KYTO]: kyto, [CLOSED]: closed });
+      await later.round();
+      // the old `resolves` and `defers` were replayed (the importer reads their keys), the pages say DEFERRED and OPEN
+      const keys = (w: ReturnType<typeof world>, id: string) => w.l.server.events.filter(e => e.type === 'claim.confirm' && e.subject === id && e.source === 'reconciler')
+        .map(e => Object.keys((e.payload as { values: Record<string, unknown> }).values));
+      for (const w of [whole, later]) expect([keys(w, 'MD-26'), keys(w, 'CD-90')]).toEqual([[['resolves']], [['defers']]]);
+      expect(states(findings(later))).toEqual(['DEFERRED', 'OPEN']);
+      // the whole import: the page's states too (before the fix RESOLVED and DEFERRED: the rows were written before the
+      // replay, which then disposed of them), the same findings as the mirror's but for the seqs
+      expect(states(findings(whole))).toEqual(['DEFERRED', 'OPEN']);
+      for (const id of ['MD-26', 'CD-90']) expect(bare(findings(whole)[id])).toEqual(bare(findings(later)[id]));
+      // the command's events (ledger:import, main.ts: the same drafts of a whole import, simulated) give the same
+      const res = await imported(whole.r, whole.since, { projects: ['kalyx', 'kyto'] });
+      const cmd = replay(spec, simulate(importDrafts({ spec, commit: whole.since, projects: res.projects, facts: res.facts, replay: res.replay, claims: res.claims, whole: true }, []))).groups.main.findings;
+      expect(states(cmd)).toEqual(['DEFERRED', 'OPEN']);
+    });
+
+    it('D2: a row RESOLVED on the page that a record lists stays RESOLVED, one no record lists stays OPEN, the others as the page has them', LIMIT, async () => {
+      const w = world({ rows: Object.fromEntries(PROJECTS.map(p => [p, '影子'])) });
+      await w.round();
+      const f = findings(w);
+      const state = (ids: string[]) => ids.map(id => f[id]?.state);
+      // RESOLVED where a record's resolves gives it (DD-210, UD-01, KD-03, KD-07); OPEN until the backfill record (DD-201, KD-05)
+      expect(state(['DD-210', 'UD-01', 'KD-03', 'KD-07'])).toEqual(['RESOLVED', 'RESOLVED', 'RESOLVED', 'RESOLVED']);
+      expect(state(['DD-201', 'KD-05'])).toEqual(['OPEN', 'OPEN']);
+      // the others as the page has them: an old resolves does not make the sample's ABSORBED MD-26 RESOLVED either
+      expect(state(['DD-214', 'DD-205', 'MD-26', 'CD-90', 'CD-91', 'CD-57'])).toEqual(['ABSORBED', 'DEFERRED', 'ABSORBED', 'OPEN', 'DEFERRED', 'OPEN']);
+    });
+
+    it('D2: a record merged after the import disposes of a row DEFERRED or OPEN on the page as before: resolves, defers', LIMIT, async () => {
+      const w = world();
+      await w.round();
+      expect([findings(w)['DD-205']?.state, findings(w)['DD-200']?.state]).toEqual(['DEFERRED', 'OPEN']);
+      // the page as it was: only the record says so
+      w.r.merge({ 'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\nresolves: [DD-205]\ndefers: [DD-200]\n---\n\n本批勾选：D1\n' });
+      await w.round();
+      expect([findings(w)['DD-205']?.state, findings(w)['DD-200']?.state]).toEqual(['RESOLVED', 'DEFERRED']);
+      expect(w.mirror.alarmNow()).toBeUndefined();
+    });
+
+    it('the whole import writes the same events as before, in another order: the facts, the replay, the findings\' rows, the importer\'s claims; the mirror\'s commits as before', LIMIT, async () => {
+      const w = world();
+      await w.round();
+      const part = (d: { type: string; source?: unknown; payload: unknown }) =>
+        (d.type === 'genesis' ? ((d.payload as { fact: string }).fact === 'finding.row' ? 'rows' : 'facts') : d.source === 'reconciler' ? 'replay' : 'claims');
+      const runs = (xs: readonly { type: string; source?: unknown; payload: unknown }[]) => xs.map(part).filter((x, i, a) => x !== a[i - 1]);
+      expect(runs(w.l.server.events)).toEqual(['facts', 'replay', 'rows', 'claims']);
+      const res = await imported(w.r, w.since, { projects: ['koine'] });
+      const moved = importDrafts({ spec, commit: w.since, projects: res.projects, facts: res.facts, replay: res.replay, claims: res.claims, whole: true }, []);
+      expect(runs(moved)).toEqual(['facts', 'replay', 'rows', 'claims']);
+      expect(moved.map(d => d.id).sort()).toEqual(draftsOf(res, w.since).map(d => d.id).sort());
+      expect(w.l.server.events.map(e => String(e.id)).sort()).toEqual(moved.map(d => d.id).sort());
+      // a commit the mirror follows: a changed row before the replay of the commit's record, as before
+      const n = w.l.server.events.length;
+      w.r.merge({
+        'progress/history/koine/2026-12-07-a05-t01-batch1.md': '---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/A05/T01\nbatch: 1\ncriteria_checked: [D1]\nresolves: [DD-205]\n---\n\n本批勾选：D1\n',
+        ...w.r.edit('progress/projects/koine-0.3.md', '| （中）判据引用作键 |', '| （中）判据引用作键（改） |'),
+      });
+      await w.round();
+      expect(runs(w.after(n).filter(e => e.mode === 'derived'))).toEqual(['rows', 'replay']);
+      expect(findings(w)['DD-205']?.state).toBe('RESOLVED');
+    });
+  });
 });
 
 describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {

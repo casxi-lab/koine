@@ -129,7 +129,7 @@ async function main(): Promise<number> {
   });
   // The input beside the pages (review 1 L2): the confirmed values.
   const given = { ...(confirmedText ? { confirmed: sha256(confirmedText) } : {}) };
-  const drafts = importDrafts({ spec, commit, projects: result.projects, facts: result.facts, replay: result.replay, claims: result.claims }, []);
+  const drafts = importDrafts({ spec, commit, projects: result.projects, facts: result.facts, replay: result.replay, claims: result.claims, whole: true }, []);
   const events = simulate(drafts);
   const group = replay(spec, events).groups.main;
 
