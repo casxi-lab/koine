@@ -70,7 +70,7 @@
 | kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../history/kalyx/2026-12-17-v00-t00-close.md) |
 | kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 全部勾选（4/4、5/5、4/4、6/6、1/1、2/2）；kalyx#127、kalyx#128、kalyx#130 并入 kalyx@97f9f13d，D4 50405118929 VERIFIED（315 项，≤3.66 GiB），关 0.2 分片门、解 CD-68、D6 串行；预算 M，≤3 PR 用 3，完整门 ≤2 用 1；见 [关闭记录](../history/kalyx/2026-12-19-v00-t01-close.md) |
 | kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 全部勾选（5/5、9/9、9/9、1/1、6/6、2/2）；OD-C61，kalyx#134、kalyx#135 并入 kalyx@e0554a15（67 OPEN=45@0.3/22@0.4，0.3 声明，0 used_by），收口 50550027229 VERIFIED（315 项，≤3.46 GiB）；预算 M，≤2 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../history/kalyx/2026-12-19-v00-t02-close.md) |
-| kalyx/0.3/V01/T00 | IN PROGRESS | NOT RUN | 已开工（[开工记录](../history/kalyx/2026-12-19-v01-t00-start.md)）：冻结 7 项 required 检查名、10 变异、D2 5 条向量与 0.2 规格作者基线（D1–D6 分母 1/5/10/7/1/2）；批 1 做陈述 PR（D2）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0 |
+| kalyx/0.3/V01/T00 | IN PROGRESS | NOT RUN | D2（5/5）、D4（7/7）已勾选；kalyx#137（陈述 PR）、kalyx#141（独立证明 PR）合并，规则集 26662736 8 项 required 生效并同步 `plans/kalyx.md`；预算 M，≤4 PR 用 2，完整门 ≤2 用 0；见 [批 2 记录](../history/kalyx/2026-12-19-v01-t00-batch2.md) |
 | kalyx/0.3/V01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
@@ -107,7 +107,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/V01/T00`（活动，已开工）：批 1，D2；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
+1. `kalyx/0.3/V01/T00`（活动，已开工）：批 3，D1、D3、D5、D6；剩余预算 M，≤4 PR，用 2，完整门 ≤2，用 0。
 2. `kalyx/0.3/V05/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
 3. `kalyx/0.3/V02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
 4. `kalyx/0.3/V01/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
