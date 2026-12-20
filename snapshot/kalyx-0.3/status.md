@@ -16,7 +16,7 @@
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V01 | IN PROGRESS | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00 COMPLETE |
-| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 IN PROGRESS |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 COMPLETE |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
 | kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
 | kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 COMPLETE |
@@ -71,7 +71,7 @@
 | kalyx/0.3/V01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V02/T02 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR；OD-C65 A2 修订 D4 陈述侧估计 900→1,600）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../../progress/history/kalyx/2026-12-20-v02-t02-start.md)、[计划变更](../../progress/history/kalyx/2026-12-20-v02-t02-plan-change.md) |
+| kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 全部勾选（D2 31/31、D3 17/17、D5 1/1）；kalyx#147、kalyx#149 并入 kalyx@d0346d98（OD-C65 A2；陈述 1,699 行、证明 1,704 行，16 陈述全证含 4 条 ChargeLaws，0 `src/`），50631756688 VERIFIED（376/376、全库计划态 0）；预算 M，≤4 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
