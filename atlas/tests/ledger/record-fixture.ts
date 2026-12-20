@@ -79,12 +79,15 @@ function sharedBaseline(s: Pick<Setup, 'baselines'>): Extract {
   };
 }
 
-/** koine (an invented repository at a worktree of koine), the agent over the in-memory server, and the checkout's reading. */
-export function setup(o: { state?: LedgerState | null } = {}): Setup {
+/**
+ * koine (an invented repository at a worktree of koine: `dir` under the worktrees, a worktree of koine's own by default,
+ * `koine/krepi-…` one of krepi's), the agent over the in-memory server, and the checkout's reading.
+ */
+export function setup(o: { state?: LedgerState | null; dir?: string } = {}): Setup {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'rn-')));
   dirs.push(root);
   const w = path.join(root, 'w');
-  const koine = path.join(w, 'koine/0.3-a03-t01-b9');
+  const koine = path.join(w, o.dir ?? 'koine/0.3-a03-t01-b9');
   for (const d of ['kalyx/f04-t00', '../repos/koine']) mkdirSync(path.join(w, d), { recursive: true });
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
   commitFiles(koine, { ...PAGES, [MERGED]: `---\nkind: batch\ntask: ${T}\n---\n\n# b\n` }, 'pages');

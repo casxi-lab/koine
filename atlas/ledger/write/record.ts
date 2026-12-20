@@ -19,11 +19,14 @@
 // - Modes (no 11): the effectivity table read as the agent reads it (effectivity.ts): a project without a row writes the
 //   record only; 影子 and 已回退 hand its claims as `shadow`, 台账 as `ledger`. `--no-claims` writes the file only and
 //   previews the claims (a probe pull request on the real koine, no 72).
-// - single (no 12, no 32): only for a project in 台账 and from SINGLE_FROM on (refused otherwise, saying to write a start
-//   and a close record instead); in two steps: `--freeze` writes the head's start side and the section 冻结,
-//   `--complete --frozen <commit>` completes it after the section was compared, byte for byte, with the one at `frozen`.
-//   `start` (and `submit`) refuse a start claim on a path ending `-single.md` the same way (`singleStartRefusal`,
-//   koine#1394 review 1 R1-1).
+// - single (no 12, no 32, no 37): only for a project in 台账 and from SINGLE_FROM on (shared/single.ts; refused otherwise,
+//   saying to write a start and a close record instead), the day judged the earlier of the record's and today
+//   (`startDay`); in two steps: `--freeze` writes the head's start side and the section 冻结, `--complete --frozen
+//   <commit>` completes it after the section was compared, byte for byte, with the one at `frozen`. `start` (and
+//   `submit`) refuse a start claim on a path ending `-single.md` the same way (`singleStartRefusal`, koine#1394 review 1
+//   R1-1).
+// - Size (0.2's DD-162): a batch or close record of a project in SIZE_READINGS, and a single record's second section, get
+//   the line of the two readings of size in their skeleton (`withSizeLine`).
 // - Numbers (no 13, 24, 25): a new number is a placeholder `{{<prefix>:<label>}}`, filled by the project session with
 //   `fill`, or given as taken. For a project in 台账 each number of the record is judged as CI's step 台账引用 judges it
 //   (ci/ledger-refs.ts numberProblem): a new one outside the project's lease, a reference neither in the ledger nor at
@@ -50,7 +53,7 @@ import { parseMetadataRules, type MetadataRules } from '../../extractor/lib/meta
 import { tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import type { Diagnostic } from '../../shared/model.ts';
-import { FREEZE_HEADING, sectionOf, singleEnding } from '../../shared/single.ts';
+import { FREEZE_HEADING, SECOND_HEADING, sectionOf, SINGLE_FROM, singleEnding } from '../../shared/single.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ownerOf, replay } from '../../shared/ledger/projection.ts';
@@ -66,13 +69,8 @@ import type { Readback, ReadbackRun } from './readback.ts';
 
 type Day = string;
 
-/**
- * The effective day of S05, the single record (ADR-0083 decisions 13 and 20; metadata.md 单份记录): undefined until
- * koine/0.3/A03/T00 batch 3 writes its name and value (inventory no 37). Undefined: `single` is not in effect and is
- * refused; tests inject a day (the precedent of SPEC_GATE_FROM before it was written:
- * koine@a5c52139:atlas/extractor/spec-gate.ts:46, :599–600).
- */
-export const SINGLE_FROM: Day | undefined = undefined;
+/** The effective day of S05 (shared/single.ts, where the gate reads it too); tests inject a day (`RecordRun.singleFrom`). */
+export { SINGLE_FROM };
 
 /** The kinds `record new` writes. */
 export const KINDS = ['start', 'batch', 'close', 'stop', 'decision', 'plan-change', 'single'] as const;
@@ -147,8 +145,6 @@ const FREEZE_KEYS = new Set(['date', 'task', 'baseline', 'denominators', 'contex
  * value (another is a usage error), another path takes the value given (`addTo`).
  */
 const COMPLETE_ADDS = new Set(['artifacts', 'artifact_rows', 'artifact_sha256']);
-/** The first heading of the single record's second section, written at --complete (templates/single-record.md). */
-const SECOND_HEADING = '## 本批的改动';
 
 /** Switches of `record new` beside --write, --json and --help. */
 export const RECORD_SWITCHES = ['no-claims', 'no-readback', 'replace', 'freeze', 'complete'] as const;
@@ -164,15 +160,27 @@ export function laDayOf(iso: string): Day {
 }
 
 /**
- * Why a single record of `task` dated `day` is not written (ADR-0083 decisions 13 and 20), or undefined when it is: only
- * for a project in 台账 (`state`, its row of the effectivity table) and from S05's effective day on (`from`: SINGLE_FROM,
- * or a test's day; undefined, none). `record new single` judges its record with it, and `start` a start claim on a single
- * record's path (`singleStartRefusal`).
+ * The day a single record's start is judged by (ADR-0083 decision 20; koine#1394 verification 1 V1-1): the earlier of the
+ * record's day (its `date`, the freeze day of its file name) and today. A start is proposed on the day it is made (the
+ * draft pull request opens, decision 4; `start` proposes today): a record named with a later day does not start later
+ * than today, and one named with an earlier day froze then, so a task frozen before the effective day writes two
+ * records (decision 20: started before it, it writes both). `record new single` and `start` read it alike: a `--date`
+ * later than today is judged as today.
  */
-export function singleRefusal(o: { task: string; project: string; state: LedgerState | undefined; day: Day; from: Day | undefined }): string | undefined {
+export function startDay(named: Day | undefined, today: Day): Day {
+  return named !== undefined && named < today ? named : today;
+}
+
+/**
+ * Why a single record of `task` started on `day` (`startDay`) is not written (ADR-0083 decisions 13 and 20), or undefined
+ * when it is: only for a project in 台账 (`state`, its row of the effectivity table) and from S05's effective day on
+ * (`from`: SINGLE_FROM, or a test's day). `record new single` judges its record with it, and `start` a start claim on a
+ * single record's path (`singleStartRefusal`).
+ */
+export function singleRefusal(o: { task: string; project: string; state: LedgerState | undefined; day: Day; from: Day }): string | undefined {
   const instead = `write two records instead: record new start ${o.task} …, and at the close record new close ${o.task} … (metadata.md 单份记录)`;
   if (o.state !== '台账') return `a single record is written only for a project in 台账 (ADR-0083 decision 13); ${o.project} reads ${o.state ?? 'no row'} in the effectivity table: ${instead}`;
-  if (o.from === undefined || o.day < o.from) return `a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${o.from === undefined ? 'which koine/0.3/A03/T00 has not written yet' : o.from}: ${instead}`;
+  if (o.day < o.from) return `a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${o.from}, and this one starts ${o.day}: ${instead}`;
   return undefined;
 }
 
@@ -180,19 +188,18 @@ export function singleRefusal(o: { task: string; project: string; state: LedgerS
  * Why a drafted start claim on a single record's path is refused (koine#1394 review 1 R1-1), or undefined: a
  * `claim.propose` of `start` whose record's file name ends `-single.md` (shared/single.ts `singleEnding`), from `start
  * <task> --record <path>` or a `submit --draft`, is judged as `record new single` judges the record (`singleRefusal`:
- * the task's project in 台账, the day from S05's effective day on, none while SINGLE_FROM is undefined), the day the
- * earlier of the file name's date and today. The ledger agent's guards and the reconciler tell a single record's task
- * by that path alone and do not read the effective day (README, Records): this keeps the session's side from proposing
- * a start the exemption of batch 1 (ADR-0083 decision 4) would read as a single record's before S05 is in effect.
+ * the task's project in 台账, from S05's effective day on), the day `startDay` of the file name's date and today. The
+ * ledger agent's guards and the reconciler tell a single record's task by that path alone and do not read the effective
+ * day (README, The writing tool, Known limits): this keeps the session's side from proposing a start the exemption of
+ * batch 1 (ADR-0083 decision 4) would read as a single record's before S05 is in effect.
  */
-export function singleStartRefusal(draft: Readonly<Record<string, unknown>>, o: { spec: LedgerSpec; effectivity: ReadonlyMap<string, LedgerState>; today: Day; from: Day | undefined }): string | undefined {
+export function singleStartRefusal(draft: Readonly<Record<string, unknown>>, o: { spec: LedgerSpec; effectivity: ReadonlyMap<string, LedgerState>; today: Day; from: Day }): string | undefined {
   const payload = draft.payload as { claim?: unknown; record?: unknown } | undefined;
   if (draft.type !== 'claim.propose' || payload?.claim !== 'start' || typeof payload.record !== 'string' || !singleEnding(payload.record)) return undefined;
   const task = String(draft.subject);
   const project = ownerOf(o.spec, task) ?? task;
   const named = /^([0-9]{4}-[0-9]{2}-[0-9]{2})-/.exec(path.posix.basename(payload.record))?.[1];
-  const day = named !== undefined && named < o.today ? named : o.today;
-  const why = singleRefusal({ task, project, state: o.effectivity.get(project), day, from: o.from });
+  const why = singleRefusal({ task, project, state: o.effectivity.get(project), day: startDay(named, o.today), from: o.from });
   return why && `start ${task} --record ${payload.record}: a start claim on a single record's path is judged as record new single judges the record: ${why}`;
 }
 
@@ -375,6 +382,27 @@ export function skeleton(template: string, part: { from?: string; to?: string } 
   return out.join('\n');
 }
 
+/**
+ * The projects whose batch and close records report two readings of size, net (insertions less deletions) and inserted
+ * lines, by the rows of the line caps table of the task's start record, and where that rule is (0.2's DD-162; krepi:
+ * plans/krepi.md 任务行与执行, 规模上限的读法, KD-250). Settled by koine/0.3/A03/T00 batch 3 (设计定): the command gives the
+ * line in the skeleton of a batch, a close and a single record's second section, the readings being the record's text
+ * (one per row of that table), not a key of the key tables; a `--body` gets the rule said instead (`finish`).
+ */
+export const SIZE_READINGS: ReadonlyMap<string, string> = new Map([['krepi', 'plans/krepi.md#任务行与执行, 规模上限的读法']]);
+
+/** The line of the two readings (DD-162), a label of the skeleton's form (`- <label>：待填写`). */
+export const SIZE_LINE = '- 规模的两种读数（净增与插入行，按开工记录行数上限表的各行；plans/krepi.md“规模上限的读法”）：待填写';
+
+/** `skel` with SIZE_LINE after its `- 判据：待填写` line (at its head when it has none), for a project of SIZE_READINGS (`rule`). */
+export function withSizeLine(skel: string, rule: string | undefined): string {
+  if (rule === undefined) return skel;
+  const lines = skel.split('\n');
+  const at = lines.indexOf('- 判据：待填写');
+  lines.splice(at === -1 ? 0 : at + 1, 0, SIZE_LINE);
+  return lines.join('\n');
+}
+
 // --- the command -----------------------------------------------------------------------------
 
 /** What `record new` needs from the tool (main.ts). */
@@ -494,9 +522,9 @@ async function run(r: RecordRun): Promise<number> {
   }
   const file = `progress/history/${r.project}/${date}-${slug}-${RECORD_KINDS[kind].ending(batch)}.md`;
 
-  // single (no 12): only in 台账, from the effective day on.
+  // single (no 12, no 37): only in 台账, from the effective day on, the day the earlier of the record's and today (V1-1).
   if (kind === 'single') {
-    const why = singleRefusal({ task: task!, project: r.project, state: r.state, day: date, from: r.singleFrom ?? SINGLE_FROM });
+    const why = singleRefusal({ task: task!, project: r.project, state: r.state, day: startDay(date, today), from: r.singleFrom ?? SINGLE_FROM });
     if (why) throw new Refusal(why);
   }
 
@@ -543,14 +571,16 @@ async function run(r: RecordRun): Promise<number> {
 
     const line = batchKinds.has(kind) && !(kind === 'single' && freeze) ? criteriaLine(head.get('criteria_checked') as string[] | undefined, head.get('criteria_unchecked') as number | undefined) : undefined;
     const titled = `# ${RECORD_KINDS[kind].title(task ?? '', batch, title)}\n\n`;
+    // DD-162: the two readings of size of a batch, a close and a single record's second section, for the projects that report them.
+    const sizes = (kind === 'batch' || kind === 'close' || (kind === 'single' && complete)) ? SIZE_READINGS.get(r.project) : undefined;
     let body: string;
     if (kind === 'single' && freeze) body = given ?? skeleton(template, { from: FREEZE_HEADING, to: SECOND_HEADING });
     // At --complete: after 冻结, the text of --body, or the second section a first --complete wrote (from its heading on), or the skeleton.
-    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? skeleton(template, { from: SECOND_HEADING })}`;
-    else body = given ?? skeleton(template);
+    else if (kind === 'single') body = `${freezeText!.replace(/\s*$/, '')}\n\n${given ?? fromHeading(existing!, SECOND_HEADING) ?? withSizeLine(skeleton(template, { from: SECOND_HEADING }), sizes)}`;
+    else body = given ?? withSizeLine(skeleton(template), sizes);
     const text = `${headText(head, headOrder(order))}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
 
-    return await finish(r, { kind, file, full, text, git, existing, freeze });
+    return await finish(r, { kind, file, full, text, git, existing, freeze, ...(sizes && given !== undefined ? { sizes } : {}) });
   } finally {
     git.close();
   }
@@ -609,7 +639,11 @@ async function frozenCheck(git: GitRepo, file: string, existing: string, frozen:
   return { section: now, head: readHead(then) ?? {} };
 }
 
-interface Built { kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean }
+interface Built {
+  kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean;
+  /** The rule of the two readings of size (SIZE_READINGS) when --body gave the text: said, not written (DD-162). */
+  sizes?: string;
+}
 
 async function finish(r: RecordRun, b: Built): Promise<number> {
   const { args, local } = r;
@@ -629,6 +663,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   say(`record new ${b.kind}: ${b.file}${write ? '' : ' (preview)'}`);
   if (!json) r.out(b.text.replace(/\n$/, ''));
   if (b.kind === 'start' || (b.kind === 'single' && b.freeze)) say(`the start's claim is not this command's: \`start ${String(head.task)} --record ${b.file}\` proposes it when the pull request opens (inventory no 14)`);
+  if (b.sizes) say(`size: the record reports the two readings of size, net and inserted lines, by the rows of the start record's table of line caps (${b.sizes}; 0.2's DD-162): --body gave the text, the line \`${SIZE_LINE.slice(2, SIZE_LINE.indexOf('：'))}\` is not added`);
 
   // Numbers (no 13, 24, 25).
   const texts = new Map([[b.full, b.text]]);

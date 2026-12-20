@@ -72,8 +72,8 @@ const record = (kind: string, task: string, body: string[], fm: string[] = [], d
 const adr = (n: number, title: string) =>
   `---\nkind: adr\ndate: 2026-11-01\nstatus: accepted\nprojects: [kosmo]\n---\n\n# ADR-000${n}：${title}\n\n- 日期：2026-11-01。\n`;
 
-/** The start template, with the placeholders of its required keys. */
-const START_TEMPLATE = '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ncontext: []\n---\n\n# 开工记录\n';
+/** The start template, with the placeholders of every key of its kind (the gate's template-keys, koine/0.3/A03/T00 D4). */
+const START_TEMPLATE = '---\nkind: start\ndate: "待填写"\ntask: "待填写"\nbaseline: ["待填写"]\ndenominators: {Dk: "待填写"}\ncontext: []\n---\n\n# 开工记录\n';
 /** A start record needs a baseline; one that names no kosmo commit (the koine commit is not read). */
 const NO_BASELINE = 'baseline: [koine@0000000]';
 

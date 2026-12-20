@@ -19,12 +19,33 @@
 //   and a start record converted from one keeps the name and changes the ending to `-start.md` (ADR-0083 decision 9).
 //   The ledger holds no record's kind: a start claim proposed on a path ending `-single.md` is a single record's
 //   (koine/0.3/A03/T00 batch 2, inventory no 31 and 36).
+// - The effective day (SINGLE_FROM, batch 3, inventory no 37): the writing tool and the gate read it (the gate by the
+//   kind `single` or the ending `-single.md`); the ledger agent's guards and the reconciler tell a single record by its
+//   path alone and do not read it, so before the day a start proposed past the tool may open batch 1, and a start record
+//   converted from its record may merge, the reconciler judging its dependencies only: the review sees to both (README,
+//   The writing tool, Known limits).
+
+import type { Day } from './model.ts';
 
 const encoder = new TextEncoder();
 const bytes = (s: string) => encoder.encode(s).length;
 
+/**
+ * The effective day of S05, the single record (ADR-0083 decisions 13 and 20; metadata.md 单份记录): the day after the day
+ * (America/Los_Angeles) koine/0.3/A03/T00's last `atlas/` pull request merges, batch 3's (inventory no 37). Written
+ * before the merge as the day after the expected merge day, and changed in the same pull request before it merges when
+ * the merge falls on another day; a plan change that adds an `atlas/` pull request moves it to that one (the precedent
+ * of SPEC_GATE_FROM, progress/history/koine/2026-12-05-a00-t02-start.md, 生效日由最后一个 PR 定). Read by the writing
+ * tool (`record new single`, and `start` and `submit` on a single record's path) and by the gate
+ * (`spec-record-single-early`, extractor/record-gate.ts); not by the ledger agent's guards and the reconciler.
+ */
+export const SINGLE_FROM: Day = '2026-12-21';
+
 /** The heading of the single record's start part (templates/single-record.md). */
 export const FREEZE_HEADING = '## 冻结';
+
+/** The first heading of the single record's second section (templates/single-record.md), written when it is completed. */
+export const SECOND_HEADING = '## 本批的改动';
 
 /** The keys of the start side that are not changed from `frozen` on (ADR-0083 decision 3; metadata.md 单份记录). */
 export const START_SIDE_KEYS = ['baseline', 'denominators', 'context', 'absorbs', 'rejects', 'defers'] as const;

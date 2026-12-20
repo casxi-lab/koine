@@ -30,6 +30,11 @@
 //   each data file the head there declares in `artifact_sha256` (the frozen data files) is declared with the
 //   same SHA-256 and reads the same at the commit read (decision 3). Judged whenever the record is added
 //   or changed, so in the merge queue too.
+// - A single record dated before S05's effective day (`spec-record-single-early`; ADR-0083 decision 20; koine/0.3/A03/T00
+//   inventory no 37, batch 3): its head's kind is `single` or its file name ends `-single.md` (the ledger's reading,
+//   koine#1411 review 1 R1-2), and its file name's day is before SINGLE_FROM (shared/single.ts), in either stage,
+//   whenever the record is added or changed (`singleEarlyProblems`). The project's row of the effectivity table is not
+//   read (decision 13: the writing tool judges it; one written by hand is the review's).
 // - Declarations (D3, `spec-record-declaration`): when a line of `artifact_rows` or `artifact_sha256`
 //   of such a record is added or changed, each path is in `artifacts`, a data file of this repository
 //   that exists at the commit read, with that many data rows (the header aside) and that SHA-256 of
@@ -52,7 +57,7 @@ import { parseMd } from '../parse/md.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
 import { jcs } from '../shared/ledger/jcs.ts';
-import { draftStage, FREEZE_HEADING, sectionLines, sectionOf, START_SIDE_KEYS } from '../shared/single.ts';
+import { draftStage, FREEZE_HEADING, sectionLines, sectionOf, singleEnding, START_SIDE_KEYS } from '../shared/single.ts';
 import { enumeration } from './lib/spec.ts';
 import { isDataFile, readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { projectPattern } from './lib/projects.ts';
@@ -358,6 +363,18 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
     }
   }
   return out;
+}
+
+/**
+ * A single record dated before S05's effective day `singleFrom` (SINGLE_FROM; `spec-record-single-early`, see the head of
+ * this module): a record whose head's kind is `single` or whose file name ends `-single.md` (the path the ledger's guards
+ * and the reconciler tell a single record by, shared/single.ts), and whose file name's day, the freeze day, is before it.
+ * A task that started before the effective day writes a start and a close record (ADR-0083 decision 20).
+ */
+export function singleEarlyProblems(path: string, text: string, singleFrom: Day): SpecProblem[] {
+  const day = datedRecordDay(path);
+  if (!day || day >= singleFrom || (!singleEnding(path) && splitFrontMatter(text).data?.kind !== 'single')) return [];
+  return [{ code: 'spec-record-single-early', line: 1, message: `a single record is written from S05's effective day on, ${singleFrom} (ADR-0083 decision 20; SINGLE_FROM): this one is dated ${day}; a task started before that day writes a start and a close record (metadata.md 单份记录)` }];
 }
 
 const same = (a: unknown, b: unknown) => (a === undefined || b === undefined ? a === b : jcs(a) === jcs(b));

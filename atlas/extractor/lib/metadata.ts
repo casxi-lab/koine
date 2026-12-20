@@ -148,6 +148,13 @@ export interface MetadataRules {
   requiredKeys?: ReadonlyMap<string, ReadonlySet<string>>;
   /** The keys of a relation (the relations row of the ADR key table) and those of them it requires (not 可选的). */
   relationKeys?: { all: ReadonlySet<string>; required: readonly string[] };
+  /** The keys the table of keys by kind (T24) gives each record kind: the rows whose 种类 cell names it ("同上" the row above's). */
+  kindKeys?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * Each record kind's template, the path in the repository of the link of its 模板 cell in the kind table (T22; "同上"
+   * the row above's), for the kinds whose cell names one (set only when the kind table is read).
+   */
+  recordTemplates?: ReadonlyMap<string, string>;
   /** The relation types whose related ADR carries a note (被关系的 ADR 要加注记 is 是, T21). */
   notedRelations?: ReadonlySet<string>;
 }
@@ -233,7 +240,10 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     rules.notedRelations = new Set(types.rows.filter(r => c !== -1 && (r.plain[c] ?? '').trim() === '是').map(r => (r.cells[0] ?? '').replace(/`/g, '').trim()));
   }
   const kinds = table('T22', 'record kind');
-  if (kinds) rules.recordKinds = new Set(firstCells(kinds));
+  if (kinds) {
+    rules.recordKinds = new Set(firstCells(kinds));
+    rules.recordTemplates = recordTemplates(kinds, spec);
+  }
   const common = table('T23', 'common record key');
   // T24: 键, 种类, 值.
   const some = table('T24', 'record key by kind');
@@ -251,6 +261,7 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
     if (braces) rules.reopenedKeys = new Set(braces[1].split(',').map(k => k.trim()).filter(k => k !== ''));
     else diagnostics.push(diag('warning', 'metadata-rules-unread', `${METADATA_PAGE}: the table of record keys by kind gives no keys of criteria_reopened; criteria_reopened is not checked`, ctx.src(METADATA_PAGE, reopenedRow?.line ?? some.line)));
   }
+  if (some) rules.kindKeys = keysByKind(some, spec);
   if (kinds && common && some) {
     rules.recordSchemas = recordSchemas(kinds, common, some, spec);
     for (const [k, keys] of recordRequired(kinds, spec)) required.set(k, keys);
@@ -325,13 +336,8 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
 
 const ticked = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
-/**
- * The keys each record kind allows (T22 kinds, T23 common keys, T24 keys by kind): the common keys, the
- * kind's keys of T24 (a 种类 cell "同上" repeats the row above), and the keys its 必填的键 and 另可用的键
- * cells name outside parentheses; a "同 `x`" clause adds kind x's keys (a kind listed above it).
- */
-function recordSchemas(kinds: MdTable, common: MdTable, some: MdTable, spec: TableSpec | undefined): Map<string, Set<string>> {
-  const commonKeys = firstCells(common);
+/** The keys of T24 by the kinds its 种类 cells name (a cell "同上" repeats the row above). */
+function keysByKind(some: MdTable, spec: TableSpec | undefined): Map<string, Set<string>> {
   const byKind = new Map<string, Set<string>>();
   const kindsCol = spec?.index('T24', 1, some.headers) ?? -1;
   let previous: string[] = [];
@@ -342,6 +348,37 @@ function recordSchemas(kinds: MdTable, common: MdTable, some: MdTable, spec: Tab
     const key = (row.cells[0] ?? '').replace(/`/g, '').trim();
     for (const k of named) (byKind.get(k) ?? byKind.set(k, new Set()).get(k)!).add(key);
   }
+  return byKind;
+}
+
+/**
+ * Each record kind's template from the kind table's 模板 cells (T22): the first relative link of the cell, as a path of
+ * the repository (from the page's directory); a cell "同上" takes the row above's; "—" or a cell without a link, none.
+ */
+function recordTemplates(kinds: MdTable, spec: TableSpec | undefined): Map<string, string> {
+  const col = spec?.index('T22', 4, kinds.headers) ?? -1;
+  const out = new Map<string, string>();
+  let previous: string | undefined;
+  for (const row of kinds.rows) {
+    const kind = (row.cells[0] ?? '').replace(/`/g, '').trim();
+    if (!kind || col === -1) continue;
+    const cell = (row.plain[col] ?? '').trim();
+    const link = row.links.find(l => l.cell === col && !/^[a-z][a-z0-9+.-]*:/i.test(l.url) && !l.url.startsWith('#'));
+    const path = cell === '同上' ? previous : link ? posix.normalize(posix.join(posix.dirname(METADATA_PAGE), decode(link.url.split('#')[0]))) : undefined;
+    previous = path;
+    if (path !== undefined && !path.startsWith('..')) out.set(kind, path);
+  }
+  return out;
+}
+
+/**
+ * The keys each record kind allows (T22 kinds, T23 common keys, T24 keys by kind): the common keys, the
+ * kind's keys of T24 (a 种类 cell "同上" repeats the row above), and the keys its 必填的键 and 另可用的键
+ * cells name outside parentheses; a "同 `x`" clause adds kind x's keys (a kind listed above it).
+ */
+function recordSchemas(kinds: MdTable, common: MdTable, some: MdTable, spec: TableSpec | undefined): Map<string, Set<string>> {
+  const commonKeys = firstCells(common);
+  const byKind = keysByKind(some, spec);
   const [requiredCol, optionalCol] = [2, 3].map(i => spec?.index('T22', i, kinds.headers) ?? -1);
   const rowKeys = new Map<string, Set<string>>();
   const out = new Map<string, Set<string>>();

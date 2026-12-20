@@ -19,6 +19,7 @@ import { guard, startGuard, type GuardEvent } from '../../shared/ledger/guards.t
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 import { DAY, removeDirs, SAMPLES, setup, T, tool } from './record-fixture.ts';
+import { SINGLE_FROM } from '../../shared/single.ts';
 
 const H = 'progress/history/koine';
 const SINGLE = `${H}/2026-12-20-a05-t00-single.md`;
@@ -101,13 +102,13 @@ describe('the session\'s start on a single record\'s path, judged as record new 
   const RECORD = `progress/history/koine/${SAMPLES.single.file}`;
   const REFUSED = `start ${T} --record ${RECORD}: a start claim on a single record's path is judged as record new single judges the record: `;
 
-  it('refused while SINGLE_FROM is undefined, before the effective day and outside 台账; from the day on, as any start', async () => {
+  it('refused before SINGLE_FROM (batch 3 wrote it), before an injected effective day and outside 台账; from the day on, as any start', async () => {
     const s = setup();
     const none = await tool(s, ['start', T, '--record', RECORD, '--write']);
     expect(none.code).toBe(1);
-    expect(none.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), which koine/0.3/A03/T00 has not written yet: write two records instead: record new start ${T}`);
+    expect(none.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${SINGLE_FROM}, and this one starts ${DAY}: write two records instead: record new start ${T}`);
     const before = await tool(s, ['start', T, '--record', RECORD], { singleFrom: '2026-12-08' });
-    expect([before.code, before.text.includes('(ADR-0083 decision 20), 2026-12-08: write two records instead')]).toEqual([1, true]);
+    expect([before.code, before.text.includes(`(ADR-0083 decision 20), 2026-12-08, and this one starts ${DAY}: write two records instead`)]).toEqual([1, true]);
     // The earlier of the file name's date and today is judged: a record dated before the day, today on it.
     expect((await tool(s, ['start', T, '--record', RECORD.replace(DAY, '2026-12-06')], { singleFrom: DAY })).code).toBe(1);
     const shadow = await tool(setup({ state: '影子' }), ['start', T, '--record', RECORD], { singleFrom: DAY });
@@ -120,7 +121,7 @@ describe('the session\'s start on a single record\'s path, judged as record new 
     writeFileSync(path.join(s.koine, 'draft.json'), preview.out.join('\n'));
     const submitted = await tool(s, ['submit', '--draft', 'draft.json', '--write']);
     expect(submitted.code).toBe(1);
-    expect(submitted.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), which koine/0.3/A03/T00 has not written yet`);
+    expect(submitted.text).toContain(`${REFUSED}a single record is written from the effective day of S05 on (ADR-0083 decision 20), ${SINGLE_FROM}, and this one starts ${DAY}`);
     expect(s.server.events).toEqual([]);
     expect((await tool(s, ['submit', '--draft', 'draft.json', '--write'], { singleFrom: DAY })).code).toBe(0);
     expect(s.server.events.map(e => [e.type, e.subject, e.payload.claim, e.payload.record])).toEqual([['claim.propose', T, 'start', RECORD]]);

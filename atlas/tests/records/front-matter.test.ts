@@ -236,8 +236,9 @@ describe('assertions moved from the tests that stay until batch 3', () => {
     accepted({ 'docs/proposals/cas-x.md': '# CAS 提案记录\n', 'templates/cas-proposal-record.md': '# CAS 提案记录模板\n' });
     rejected({ 'docs/proposals/new.md': '---\nkind: proposal\nid: WAIT-1\nstatus: open\n---\n\n# 新提案\n' }, 'not a stable proposal ID');
     rejected({ 'templates/step-record.md': '# 步骤记录\n' }, 'front-matter-required templates/step-record.md: missing front matter');
-    const placeholder = 'kind: batch\ndate: "待填写"\ntask: "待填写"\nbatch: "待填写"\ncriteria_checked: ["待填写"]\ncriteria_unchecked: "待填写"\nprs: []\n';
-    accepted({ 'templates/step-record.md': record(placeholder, '本批勾选：待填写', '# 批次记录') });
+    // A batch template where the kind table links it, with the keys the fixture page gives kind batch (template-keys, template-layout).
+    const placeholder = 'kind: batch\ndate: "待填写"\ntask: "待填写"\nbatch: "待填写"\ncriteria_checked: ["待填写"]\ncriteria_unchecked: "待填写"\ncriteria_progress: {Dk: "待填写"}\nprs: []\n';
+    accepted({ 'templates/batch-record.md': record(placeholder, '本批勾选：待填写', '# 批次记录') });
     for (const [front, fragment] of [
       [placeholder.replace('"待填写"\nbatch', 'krepi/0.1/F00/T01\nbatch'), 'krepi/0.1/F00/T01'],
       [placeholder.replace('date: "待填写"', 'date: 2026-11-20'), "'2026-11-20'"],
@@ -245,8 +246,8 @@ describe('assertions moved from the tests that stay until batch 3', () => {
       [placeholder.replace('prs: []', 'prs: [krepi#4]'), "'krepi#4'"],
       [`${placeholder}findings: [KD-65]\n`, "'KD-65'"],
     ]) {
-      rejected({ 'templates/step-record.md': record(front, '本批勾选：待填写', '# 批次记录') }, fragment);
-      expect(check({ 'templates/step-record.md': record(front, '本批勾选：待填写', '# 批次记录') }).map(d => d.code)).toEqual(['template-front-matter']);
+      rejected({ 'templates/batch-record.md': record(front, '本批勾选：待填写', '# 批次记录') }, fragment);
+      expect(check({ 'templates/batch-record.md': record(front, '本批勾选：待填写', '# 批次记录') }).map(d => d.code)).toEqual(['template-front-matter']);
     }
   });
 

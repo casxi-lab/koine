@@ -15,8 +15,8 @@ import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { readback, type Extract } from '../../ledger/write/readback.ts';
-import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, type Kind } from '../../ledger/write/record.ts';
-import { sectionOf } from '../../shared/single.ts';
+import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, SIZE_LINE, startDay, withSizeLine, type Kind } from '../../ledger/write/record.ts';
+import { sectionOf, SINGLE_FROM } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
@@ -480,11 +480,28 @@ describe('the single record (inventory no 12, 32)', () => {
     expect(r1.text).toContain('a single record is written only for a project in 台账 (ADR-0083 decision 13); koine reads 影子');
     expect(r1.text).toContain(`write two records instead: record new start ${T}`);
     const s = setup();
+    // SINGLE_FROM, written by batch 3 (inventory no 37), after the fixture's day.
     const r2 = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv]);
     expect(r2.code).toBe(1);
-    expect(r2.text).toContain('which koine/0.3/A03/T00 has not written yet');
+    expect(r2.text).toContain(`from the effective day of S05 on (ADR-0083 decision 20), ${SINGLE_FROM}, and this one starts ${DAY}`);
     const r3 = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv], { singleFrom: '2026-12-08' });
     expect(r3.text).toContain('from the effective day of S05 on (ADR-0083 decision 20), 2026-12-08');
+  });
+
+  it('the day judged is the earlier of the record\'s and today: a --date later than today is today (koine#1394 verification 1 V1-1)', async () => {
+    expect([startDay('2026-12-09', DAY), startDay('2026-12-06', DAY), startDay(undefined, DAY)]).toEqual([DAY, '2026-12-06', DAY]);
+    const s = setup();
+    // Today (DAY) is before the injected effective day, the --date not: refused with --write as start refuses the same file
+    // name, nothing written and no claim proposed.
+    const later = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-09', '--write'], { singleFrom: '2026-12-08' });
+    expect(later.code, later.text).toBe(1);
+    expect(later.text).toContain(`from the effective day of S05 on (ADR-0083 decision 20), 2026-12-08, and this one starts ${DAY}`);
+    const start = await tool(s, ['start', T, '--record', `progress/history/koine/2026-12-09-a03-t01-single.md`, '--write'], { singleFrom: '2026-12-08' });
+    expect(start.code, start.text).toBe(1);
+    expect(start.text).toContain(`2026-12-08, and this one starts ${DAY}`);
+    expect([status(s), s.server.events]).toEqual(['', []]);
+    // An earlier --date, from the effective day on, is that day.
+    expect((await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-06'], { singleFrom: '2026-12-06' })).code).toBe(0);
   });
 
   it('--freeze writes the start side and 冻结; --complete --frozen compares 冻结 byte for byte and adds the close side', async () => {
@@ -602,5 +619,34 @@ describe('the single record (inventory no 12, 32)', () => {
     const r = await tool(s, [...complete.slice(0, 5), '--frozen', none, ...complete.slice(7), ...tail], { singleFrom: DAY });
     expect(r.code, r.text).toBe(1);
     expect(r.text).toContain(`${rec} at ${none} has no section 冻结`);
+  });
+});
+
+describe('the two readings of size of a krepi batch and close record (0.2\'s DD-162)', () => {
+  const K = 'krepi/0.1/F04/T08';
+  const batch = ['record', 'new', 'batch', K, '--batch', '2', '--criteria-checked', 'D1', '--budget-used', '2', '--reviews', REVIEW];
+
+  it('the command gives the line in the skeleton after 判据; a koine record has none; --body has the rule said', async () => {
+    expect(withSizeLine('- 判据：待填写\n- 检查：待填写', 'r')).toBe(`- 判据：待填写\n${SIZE_LINE}\n- 检查：待填写`);
+    expect(withSizeLine('## 甲', undefined)).toBe('## 甲');
+    const s = setup({ dir: 'koine/krepi-f04-t08' });
+    const b = await tool(s, batch);
+    expect(b.code, b.text).toBe(0);
+    expect(b.text).toContain(`- 判据：待填写\n${SIZE_LINE}\n- 检查：待填写`);
+    const c = await tool(s, ['record', 'new', 'close', K, '--batch', '3', '--criteria-checked', 'D2', '--result', 'PASS', '--budget-used', '3', '--reviews', REVIEW]);
+    expect(c.code, c.text).toBe(0);
+    expect(c.text).toContain(SIZE_LINE);
+    // A stop or decision record of krepi, and koine's batch, get no line.
+    const stop = await tool(s, ['record', 'new', 'stop', K, '--batch', '3', '--criteria-unchecked', '1']);
+    expect(stop.code, stop.text).toBe(0);
+    expect(stop.text).not.toContain(SIZE_LINE);
+    const koine = await tool(setup(), ['record', 'new', 'batch', ...SAMPLES.batch.argv]);
+    expect(koine.code, koine.text).toBe(0);
+    expect(koine.text).not.toContain(SIZE_LINE);
+    writeFileSync(path.join(s.koine, 'body.md'), '- 日期：2026-12-07\n');
+    const given = await tool(s, [...batch, '--body', 'body.md']);
+    expect(given.code, given.text).toBe(0);
+    expect(given.text).not.toContain(SIZE_LINE);
+    expect(given.text).toContain('size: the record reports the two readings of size, net and inserted lines, by the rows of the start record\'s table of line caps (plans/krepi.md#任务行与执行, 规模上限的读法; 0.2\'s DD-162): --body gave the text');
   });
 });

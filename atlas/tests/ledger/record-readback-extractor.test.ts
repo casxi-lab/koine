@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readback } from '../../ledger/write/readback.ts';
 import { KINDS } from '../../ledger/write/record.ts';
+import { SINGLE_FROM } from '../../shared/single.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
 import { DAY, MERGED, PLAN, removeDirs, REVIEW, SAMPLES, setup, status, T, tool } from './record-fixture.ts';
 
@@ -19,18 +20,19 @@ afterEach(removeDirs);
 const live = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf8');
 
 describe('the seven records previewed and written (inventory no 1–8)', () => {
-  it('each kind reads back with no new error: the extractor on an invented koine, from the gate\'s effective day (SPEC_GATE_FROM)', async () => {
+  it('each kind reads back with no new error: the extractor on an invented koine, from the gate\'s effective days (SPEC_GATE_FROM, SINGLE_FROM)', async () => {
     const s = setup();
     const adr = 'docs/decisions/0083-koine-single-record.md';
     commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN, [adr]: live(adr) }, 'plan and the ADR the decision names');
     git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     for (const kind of KINDS) {
-      const r = await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv], { singleFrom: '2026-12-18', now: '2026-12-18T20:00:00Z', real: true });
+      // On S05's effective day (a single record dated before it is the gate's spec-record-single-early, batch 3).
+      const r = await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv], { now: `${SINGLE_FROM}T20:00:00Z`, real: true });
       expect(r.code, `${kind}: ${r.text}`).toBe(0);
       // The invented koine has errors of its own (pages it lacks): the run without the record takes them away. At
       // --freeze the single record is in its draft stage, which the gate reads itself (batch 2, inventory no 34): its
       // close side's keys and its criteria line are not judged, and nothing is set aside by the tool.
-      expect(r.text, kind).toMatch(/readback: [0-9.]+ s \(two runs, with the record [0-9.]+ s and without it [0-9.]+ s\), 0 new error\(s\), 0 warning\(s\) of progress\/history\/koine\/2026-12-18-[a-z0-9-]+\.md/);
+      expect(r.text, kind).toMatch(new RegExp(`readback: [0-9.]+ s \\(two runs, with the record [0-9.]+ s and without it [0-9.]+ s\\), 0 new error\\(s\\), 0 warning\\(s\\) of progress/history/koine/${SINGLE_FROM}-[a-z0-9-]+\\.md`));
       expect(r.text, kind).not.toContain('not judged at the draft stage');
     }
     expect(status(s)).toBe('');
