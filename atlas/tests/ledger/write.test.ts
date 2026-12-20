@@ -356,6 +356,28 @@ describe('drafts and the stale expect (no 2, 4)', () => {
     expect(refused.text).toContain('refused: wait-set');
     expect(s.server.events.length).toBe(n + 1);
   });
+
+  it('the drafts after one stored and not read back, which the agent cannot keep, are not sent: their lines give the agent\'s reason (DD-413)', async () => {
+    const s = setup();
+    await seed(s);
+    // Two previews of A, written to one draft file.
+    const preview = async (basis: string) => JSON.parse((await tool(s, withKoine(s, ['task.resume', A, '--basis', basis, '--json']))).out.join('\n')) as Answer;
+    const [a, b] = [await preview('a'), await preview('b')];
+    writeFileSync(path.join(s.koine, 'draft.json'), JSON.stringify({ ...a, outcomes: [...a.outcomes!, ...b.outcomes!] }));
+    // Another writer's event the agent has not read, then homelab stops answering right after the next store.
+    s.server.inject({ id: 'other-writer-3', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, expect: 0, sig: SIG });
+    const post = s.server.post.bind(s.server);
+    s.server.post = async events => {
+      const answer = await post(events);
+      if (answer.results.some(r => r.status === 201)) s.server.online = false;
+      return answer;
+    };
+    const w = await tool(s, withKoine(s, ['submit', '--draft', 'draft.json', '--write']));
+    expect(w.code, w.text).toBe(1);
+    expect(w.out).toContain(`  0: stored as seq 8 (${String(a.outcomes![0].id)})`);
+    expect(w.out).toContainEqual(expect.stringMatching(/^ {2}1: not sent \(draft 0 was stored as seq 8 and not read back .*send it again when homelab answers\)$/));
+    expect(s.server.events.map(e => e.id)).not.toContain(b.outcomes![0].id);
+  });
 });
 
 describe('numbers (no 16–24)', () => {

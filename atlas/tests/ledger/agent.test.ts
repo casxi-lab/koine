@@ -572,6 +572,59 @@ describe('the internal writers\' events read back (DD-404; koine/0.3/A05/T06 D1 
   });
 });
 
+describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)', () => {
+  /** Three drafts of one subject in one submit, as a record's claims of one task go (atlas/README.md, The writing tool, Known limits). */
+  const three = () => [resume(), resume(), resume()];
+  const ids = [1, 2, 3].map(n => `agent-test-${String(n).padStart(6, '0')}`);
+
+  it('the first stored and not read back: the next of its subject is not queued with a stale expect, and is not refused and dropped when posted (design row 5)', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    expect(await submit(s.agent, KOINE, three())).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }, { status: 'queued' }, { status: 'queued' }] });
+    const queued = s.deps.store.project('koine').queue.map(e => (e.signed ? e.event.expect : -1));
+    // the link is back: the agent posts what waits before the session's next request
+    server.online = true;
+    expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toEqual([]);
+    expect(server.events.map(e => [e.seq, e.id, e.expect])).toEqual([[1, ids[0], 0], [2, ids[1], 1], [3, ids[2], 2]]);
+    expect(queued).toEqual([1, 2]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+
+  it('read back: the answer is as before the fix, each stored at once (design row 10)', async () => {
+    const s = setup();
+    expect(await submit(s.agent, KOINE, three())).toEqual({
+      ok: true, project: 'koine', outcomes: ids.map((id, index) => ({ index, id, status: 'stored', seq: index + 1 })), waiting: 0, rejected: [],
+    });
+    expect(s.server.events.map(e => [e.seq, e.expect])).toEqual([[1, 0], [2, 1], [3, 2]]);
+    // a refusal stops the drafts after it as before: refused, then skipped with no reason
+    expect(await submit(s.agent, KOINE, [waitOn(), waitOn(), resume()])).toEqual({
+      ok: false, project: 'koine', waiting: 0, rejected: [],
+      outcomes: [{ index: 0, id: 'agent-test-000004', status: 'stored', seq: 4 }, { index: 1, status: 'refused', code: 'wait-set', reason: expect.any(String) }, { index: 2, status: 'skipped' }],
+    });
+  });
+
+  it('stored, not read back, and the mirror lacks an event before it: nothing after it is prepared; skipped with the reason, and sent again once the agent reads the ledger (design row 10)', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    // another writer's event of another subject, which the mirror has not read
+    server.inject({ id: 'other-000001', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' });
+    const answer = await submit(s.agent, KOINE, three());
+    expect(answer).toMatchObject({
+      ok: false, waiting: 0,
+      outcomes: [
+        { index: 0, id: ids[0], status: 'stored', seq: 2 },
+        { index: 1, status: 'skipped', code: 'not-read-back', reason: expect.stringContaining('seq 2') },
+        { index: 2, status: 'skipped', code: 'not-read-back' },
+      ],
+    });
+    expect([s.deps.store.head().seq, s.deps.store.project('koine').queue]).toEqual([0, []]);
+    server.online = true;
+    expect(await s.agent.refresh()).toBe(true);
+    expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }, { status: 'stored', seq: 4 }] });
+    expect(server.events.filter(e => e.subject === A).map(e => [e.seq, e.expect])).toEqual([[2, 0], [3, 2], [4, 3]]);
+  });
+});
+
 describe('acknowledgements (row 67)', () => {
   it('the recipient writes it; the sender may transcribe it; a third party may not', async () => {
     const s = setup();
