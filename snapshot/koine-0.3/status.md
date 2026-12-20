@@ -17,7 +17,7 @@
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；6 个任务；T01–T05 COMPLETE |
 | koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；8 个任务；T00–T06 COMPLETE；T07 IN PROGRESS |
 | koine/0.3/C00 | COMPLETE | PASS | 存量的机械迁移（git 一侧）；6 个任务；T00–T05 COMPLETE |
-| koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
+| koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00 COMPLETE；T01–T03 IN PROGRESS |
 
 ## 任务
 
@@ -66,7 +66,7 @@
 | koine/0.3/C01/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
 | koine/0.3/C01/T01 | IN PROGRESS | NOT RUN | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
 | koine/0.3/C01/T02 | IN PROGRESS | NOT RUN | [2026-12-18-c01-t02-start](../../progress/history/koine/2026-12-18-c01-t02-start.md) |
-| koine/0.3/C01/T03 | PLANNED | NOT RUN | 未开工 |
+| koine/0.3/C01/T03 | IN PROGRESS | NOT RUN | [2026-12-20-c01-t03-start](../../progress/history/koine/2026-12-20-c01-t03-start.md) |
 | koine/0.3/C01/T04 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
