@@ -412,8 +412,8 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D615 | 2026-12-19 | 以 koine#1397 的新表回应 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
 | OD-D616 | 2026-12-19 | 批准：≤4，(e) 与 (d) 同一个 PR (Recommended) | [2026-12-19-a05-t07-dd421-plan-change](../../progress/history/koine/2026-12-19-a05-t07-dd421-plan-change.md) |
 | OD-D617 | 2026-12-19 | 转换时另加 batches，维护 PR (Recommended) | — |
-| OD-D618 | 2026-12-20 | 生效日改为 12-20 | — |
-| OD-D619 | 2026-12-20 | 例外，照旧写两份 (Recommended) | — |
+| OD-D618 | 2026-12-20 | 生效日改为 12-20 | [2026-12-20-single-from-od-d618](../../progress/history/maintenance/2026-12-20-single-from-od-d618.md) |
+| OD-D619 | 2026-12-20 | 例外，照旧写两份 (Recommended) | [2026-12-20-single-from-od-d618](../../progress/history/maintenance/2026-12-20-single-from-od-d618.md) |
 | OD-D621 | 2026-12-20 | 并入 A05/T07 批 4 | — |
 | OD-D622 | 2026-12-20 | (A) 近 3–5 次每文件中位用时 | — |
 
