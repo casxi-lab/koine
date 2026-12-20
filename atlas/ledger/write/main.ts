@@ -340,7 +340,8 @@ function outcomeLine(o: Outcome): string {
     case 'outside':
       return [`  ${o.index}: ${o.reason}`, ...rewriteLines(o)].join('\n');
     case 'skipped':
-      return `  ${o.index}: not sent (an event before it was refused)`;
+      // The agent's reason when it gives one (`not-read-back`, DD-413); else a draft before it was refused.
+      return `  ${o.index}: not sent (${o.reason ?? 'an event before it was refused'})`;
     default:
       return `  ${o.index}: refused: ${o.code}: ${o.code === 'lease-exhausted' ? `租约用尽 (${o.reason})` : o.reason}`;
   }

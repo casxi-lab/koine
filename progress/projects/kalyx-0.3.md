@@ -1,6 +1,6 @@
 # kalyx 0.3 阶段：当前状态
 
-- 更新时间：2026-12-19（America/Los_Angeles）。
+- 更新时间：2026-12-20（America/Los_Angeles）。
 - 范围、依赖、完成判据、阶段门与 [推进队列](../../plans/kalyx-0.3.md#推进队列) 见 [0.3 阶段计划](../../plans/kalyx-0.3.md)；项目总则、等级表与护栏子集见 [kalyx 交付计划](../../plans/kalyx.md)；0.4 起的范围见 [目标全集](../../plans/kalyx-target-scope.md)；0.2 的状态与发现见 [0.2 阶段状态](kalyx-0.2.md)，0.1 的见 [0.1 阶段状态](kalyx-0.1.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，不写队列位次（以推进队列为准），叙述放在历史记录。里程碑行的工作状态、验证结果与说明由任务行推出，“下一步”每项只写 Task ID、本批判据与剩余预算，写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。
 
@@ -19,11 +19,11 @@
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/V01 | IN PROGRESS | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00 IN PROGRESS |
-| kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
+| kalyx/0.3/V01 | IN PROGRESS | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00 COMPLETE |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 IN PROGRESS |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
 | kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
-| kalyx/0.3/V05 | PLANNED | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务 |
+| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 IN PROGRESS |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
 ## 任务
@@ -70,12 +70,12 @@
 | kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../history/kalyx/2026-12-17-v00-t00-close.md) |
 | kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 全部勾选（4/4、5/5、4/4、6/6、1/1、2/2）；kalyx#127、kalyx#128、kalyx#130 并入 kalyx@97f9f13d，D4 50405118929 VERIFIED（315 项，≤3.66 GiB），关 0.2 分片门、解 CD-68、D6 串行；预算 M，≤3 PR 用 3，完整门 ≤2 用 1；见 [关闭记录](../history/kalyx/2026-12-19-v00-t01-close.md) |
 | kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 全部勾选（5/5、9/9、9/9、1/1、6/6、2/2）；OD-C61，kalyx#134、kalyx#135 并入 kalyx@e0554a15（67 OPEN=45@0.3/22@0.4，0.3 声明，0 used_by），收口 50550027229 VERIFIED（315 项，≤3.46 GiB）；预算 M，≤2 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../history/kalyx/2026-12-19-v00-t02-close.md) |
-| kalyx/0.3/V01/T00 | IN PROGRESS | NOT RUN | D2（5/5）、D4（7/7）已勾选；kalyx#137（陈述 PR）、kalyx#141（独立证明 PR）合并，规则集 26662736 8 项 required 生效并同步 `plans/kalyx.md`；预算 M，≤4 PR 用 2，完整门 ≤2 用 0；见 [批 2 记录](../history/kalyx/2026-12-19-v01-t00-batch2.md) |
+| kalyx/0.3/V01/T00 | COMPLETE | PASS | D1–D6 全部勾选（1/1、5/5、10/10、7/7、1/1、2/2）；kalyx#137、kalyx#141、kalyx#144、kalyx#145、kalyx#143 并入 kalyx@dcc83e94（8 项 required、护栏 12/13 生效、解 CD-69/CD-70），50617806056 VERIFIED（344/344、10/10 变异）；预算 M，≤5 PR 用 5，完整门 ≤4 用 3；见 [关闭记录](../history/kalyx/2026-12-20-v01-t00-close.md) |
 | kalyx/0.3/V01/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T02 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR；OD-C65 A2 修订 D4 陈述侧估计 900→1,600）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../history/kalyx/2026-12-20-v02-t02-start.md)、[计划变更](../history/kalyx/2026-12-20-v02-t02-plan-change.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
@@ -86,7 +86,7 @@
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V05/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../history/kalyx/2026-12-20-v05-t00-start.md) |
 | kalyx/0.3/V05/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
@@ -107,11 +107,11 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/V01/T00`（活动，已开工）：批 3，D1、D3、D5、D6；剩余预算 M，≤4 PR，用 2，完整门 ≤2，用 0。
-2. `kalyx/0.3/V05/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-3. `kalyx/0.3/V02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-4. `kalyx/0.3/V01/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
-5. `kalyx/0.3/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.3/V05/T00`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
+2. `kalyx/0.3/V02/T02`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
+3. `kalyx/0.3/V01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
+4. `kalyx/0.3/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kalyx/0.3/F02/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -152,6 +152,8 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 | OD-C61 | 2026-12-19 | `kalyx/0.3/V00/T02` 批 1 再顺延清单与 D4 非三类条目裁定（Q1–Q4 全部选定推荐项，A1–A4）及同次不登号的活动位开工授权（Q5，A5）：A1（Q1）批准 `src/coefficient/prime` 整条（`traits.rs` 计费路径与 `from_integer`）按第②类（缺前提检查 `premises`）加第①类（`from_integer` 缺 `num-bigint` 库模型差分）由 `0.3` 再顺延至 `0.4`（`ENG-FORMAL`）；A2（Q2，选项 A）在 `V00/T02` D3 将 `src/coefficient/prime.rs` 拆为 12 个函数行——6 个 u32 核心函数留 `0.3`（`V01/T01` VERIFIED），6 个 `num-bigint` 构造/素性函数按第①类（`CD-11`）顺延至 `0.4`；A3（Q3，选项 A）在 `V00/T02` D3 将 `src/context.rs` 按清点结果拆为 48 个函数行——33 行留 `0.3`（31 个计费核心函数供 `V02/T03` VERIFIED 加 `Context::fmt` 与 `clone_guard::not_clone`），13 个帧表函数按第①类（缺 `Vec::truncate` 库模型差分）顺延至 `0.4`，2 个 `dyn` 构造器（`Context::new`、`Context::with_observers`）作为 D4 非三类条目（Aeneas 不支持 `dyn` 特性对象，依 ADR-0096 决策 4 ① 与决策 8）经负责人明裁入 `0.4`（`carrier` 写明 `dyn` 适配限制，不记“krepi 工具未就位”）；A4（Q4）确认第③类（`_native` 公理）再顺延为 0 项（`Aeneas.Std.toStr` 已改 `decide +kernel`，5 目标实测 0 条 `_native`），`src/error.rs` 4 条（`V02/T01`）、`src/multivariate/order.rs`（`V01/T00`）与 `src/registry.rs`（`V02/T05`）均维持 `0.3` 不改；同次不登号的运维授权 A5（Q5）批准在两个空闲活动位并行开工 `kalyx/0.3/F00/T05` 与 `kalyx/0.3/F01/T02`（各自开工 PR 合入前状态页仍维持“活动，未开工”）。回答文件 `artifacts/kalyx/0.3-v00-t02/b1/owner-answers-kalyx-20261219T2136Z.json`（SHA-256 `f53e8e82ea1fc30a166c6e8c4eb47c9c026fd710ea5ccdc0a9e4864152662a3f`） | [批 1 记录](../history/kalyx/2026-12-19-v00-t02-batch1.md) |
 | OD-C62 | 2026-12-19 | `kalyx/0.3/F00/T05` 批 1 全部 16 项决定点（`DP01`–`DP16`，按簇 A–D 全部选定推荐项 A，见 `dp01-dp16-candidates.md` SHA-256 `cc400408` 与级 0 R2 审查 `review-r2.md` SHA-256 `e021c14f`）及同次不登号的活动位开工授权（Q5，A5）：A1（簇 A，`DP01`–`DP02`）新增 `Outcome::committed_context_version() -> Option<u64>` 与 `committed` 输出行（9 栏，`real-ball`/`complex-ball` 恒 10 栏）、`Session::execute` 步 2b 先扣 1 步再检 `context_version`（不合报 `StaleEnvironment`）、0.1–0.2 行与 `vectors/r02.tsv` 逐字节不变、合带 `ADR-0104` D3 `S-j`–`S-n`/`S-p` 进批 1 Krepi 会签草案；保无状态 `execute` 不变并增 `kalyx::session::Session::execute`，宿主传每请求 `Context`，逐字写入 `OD-K79` 第 3 题与 `ADR-0096` 决策 12 锁定契约口径（库非测试依赖闭包，不含单列 REPL crate）；A2（簇 B，`DP03`–`DP07`）`src/main.rs` 单一前置选项解析器、`--work`/`--limits`/`--var` 冲突报退出码 2、`--deadline` 强带单位（`ns`/`us`/`ms`/`s`）经注入时钟、可重复 `--operand ROLE=TEXT` 与 `kalyx repl`；三入口统一四档退出码（`0`/`1`/`2`/`3`）；三入口经 `serialize` 逐字节相同、整行 span 仅限 stderr/REPL 提示、缺操作数退出码 2 仅限参数模式与 REPL（0.2 行模式不变）；强类型 `Session` API 加 4 条规范命令（`session-set`/`session-get`/`session-vars`/`session-clear`）而 `:cmd`/顶层 `let` 留 REPL 前端；0.3 推迟 `member` 与 `promote`（不做）；A3（簇 C，`DP08`–`DP10`）7 类字段规范 X7 加 SHA-256（`"kalyx-cache-key-v1"`）缓存键、引擎版本 `(CARGO_PKG_VERSION, 0x01, 0x01)`、0.3 `Settings` 0 字段、文件/设备返 `Ok(None)`、纳入 `RandomStream`（`0x4D`）规范 X7 字节并定 P3 入口名；编译单元静态词法直抽依赖（`FreeReads ∩ bound_names`，含被调用户函数名，X7 排序文本列表，入口 `deps`）；`kalyx::command` 公开零分配只读元数据（`OperationMeta`/`RoleMeta`/`RolePresence`/`operations()`/`operation()`）供 CLI/REPL/Kosmo 共用；A4（簇 D，`DP11`–`DP16`）单会话按序终端重放加测试期无损文法适配（不动 `vectors/`，核实 212/250 行即 84.8%、80% 线 170 行），编辑树/光标归 Kosmo IF-03；钉版 `signal-hook = { version = "=0.4.6", default-features = false }`（6 锁包/4 Unix 编译包、0 后台线程、全 MIT/Apache-2.0、双 crate 守 `unsafe_code = "forbid"`）；独立工作区 `repl/Cargo.toml` + `repl/Cargo.lock`（根 `[workspace]` 排除，机械证停件 2）、根 `guard/crates.txt` 仅限库另立 `guard/repl-crates.txt` 与 `check_repl_crate` 规则、`src/main.rs` `kalyx repl` 以 Unix `CommandExt::exec()` 派发 `kalyx-repl`（二进制 `std` 路径隔离于 `src/main.rs`）、`repl/Cargo.toml` 设 `publish = false` 经 GitHub Release 分发；同次不登号的运维授权 A5（Q5）批准在两个空闲活动位并行开工 `kalyx/0.3/V01/T00` 与 `kalyx/0.3/F01/T04`（`F01/T04` 开工 PR 合入前维持“活动，未开工”）。回答文件 `artifacts/kalyx/0.3-f00-t05/owner-answers-kalyx-20261220T0119Z.json`（SHA-256 `2085f8234a82dbd4cc5a3c8f78fc6865bfbce218bd7f008f73653d7ea7049eee`） | [ADR-0105](../../docs/decisions/0105-kalyx-0.3-session.md#决策)、[V01/T00 开工记录](../history/kalyx/2026-12-19-v01-t00-start.md) |
 | OD-C63 | 2026-12-19 | `kalyx/0.3/V01/T00` 批 1 陈述 PR、D5 `MonomialOrder::fmt` 口径及 `kalyx/0.3/F00/T05` `ADR-0105` 最终批准（Q1–Q3 全部选定推荐项，A1–A3）：A1 批准 `kalyx/0.3/V01/T00` 批 1 陈述 PR（`kalyx#137`、`0b9c9f5f`，`statement_hash = 64f6dbe55fe88dee48512f25d2a9125d176312c3`），按 `spec` 与 `ai-proof` 标签及不透明元数据（`Author: kxau7`、`Review: kxrv13`、`Approval: kxap13`）入队合入；A2 确认 `src/multivariate/order.rs` 第 14 个函数 `MonomialOrder::fmt`（`Display::fmt`）在 `V01/T00` 批 3 D5 中按 `unclosed` 处理（与 `ADR-0096` 决策 5 门外展示项一致，不纳入 `monomial-orders` 证明面）；A3 在 Krepi 0.1 D2 会签正式成立（`2026-12-19`）与级 0 独立评审 `adr-draft/review-r1.md`（`6f62f9e5`）`pass` 后，正式批准 `kalyx/0.3/F00/T05` 的 `ADR-0105`（定稿前草案 `2e2ed6e0` 并入全部 5 处微调）由 `proposed` 转为 `accepted` 并推进 `F00/T05` 批 1–3。回答文件 `artifacts/kalyx/0.3-v01-t00/owner-answers-kalyx-20261220T0404Z.json`（SHA-256 `cfe1329e2b5d4e8d0b59dd07916cb15b56380b47437162a8f6af0b2dd84c981a`） | [ADR-0105](../../docs/decisions/0105-kalyx-0.3-session.md#执行与证据) |
+| OD-C64 | 2026-12-20 | `CD-69` 宿主链接器方案、`kalyx#143` `MonomialOrder::fmt` 承接阶段与第 2/3 活动位并行开工授权（全部按推荐项，A1–A3）：A1 登记 `CD-69` 并取选项 A——不动 `verification/image-pin.json` 与规则集 `26662736`（8 项 required，守 `V01/T00` 停件 3），在 `ADR-0028` 决策 2 的 kalyx 专属离线 vendor 范围内改 `xtask/src/formal/vendor.rs`（含 `run.rs`/`extract.rs`/`mutants.rs` `host_linker` 透传与 `docs/PORTING.md`），以镜像自带 Lean 4.35.0 的 `/opt/krepi-formal/lean/bin/leanc` 作为 `linux-aarch64` 离线构建的 `target.aarch64-unknown-linux-gnu.linker`，单开 1 个级 2 双审 PR 于托管 `formal lane multivariate` 自验后变基重跑 `kalyx#143` `full-check` 收口 `V01/T00`；硬停线：首次托管运行若证明 `leanc`/glibc 缺 Rust `build.rs` 所需 CRT 或库（非语法/标志笔误）立即停下升级选项 B（`gcc+libc6-dev` 镜像）；A2 `src/multivariate/order.rs#MonomialOrder::fmt` 在 `kalyx#143`（`open.json` 与 `docs/components/multivariate/contract.md`）维持 `stage: "0.3"`（对齐 `Context::fmt`），待 `kalyx/0.3/V06/T00` 之前经 1 个专用级 2 PR 统一收拢 `Display::fmt` 至 `0.4`（保持 `RATCHET` 只增不减）；同次不登号的运维授权 A3 批准在活动位 2、3 立即并行开工 `kalyx/0.3/V05/T00` 与 `kalyx/0.3/V02/T02`。回答文件 `artifacts/kalyx/0.3-v01-t00/owner-answers-kalyx-20261220T0839Z.json`（SHA-256 `0c4ffe9c156d783510ee9b2f395e7ca9474b1da949431e353c4fefee2c249cdf`） | [V05/T00 开工记录](../history/kalyx/2026-12-20-v05-t00-start.md) |
+| OD-C65 | 2026-12-20 | `CD-70` 处置与 `V01/T00` 扩限、`V02/T02` D4 估计修订及 `V05/T00` 陈述 PR 串行推进 3 题（全部选定推荐项 A，A1–A3）：A1 登记 `CD-70`（`kalyx#144` 并入 `kalyx@52c92841` 经托管 `50606039191` `VERIFIED` 解决 `CD-69` 后，`kalyx#143` 托管运行 `50608459003` 暴露 `kalyx@52c92841:xtask/src/formal/run.rs:1060–1075` 仍以 `inventory::inventory` 扫全部 141 个 `src/*.rs` 而非按 `OD-C37` A1 以 `inventory_listed` 限定于 `State::Formal` 目标文件，向 `target/monomial-orders` 注入 9 条无关未读报错），授权单开 1 个独立级 2 双审修复 PR 改用 `inventory_listed`（不动 `verification/image-pin.json` 与规则集 `26662736`），随后变基重跑 `kalyx#143` `full-check` 得 `VERIFIED` 并关闭 `kalyx/0.3/V01/T00`，同步将 `kalyx/0.3/V01/T00` 预算上限由 `≤4 PR / ≤2 完整门` 扩至 `≤5 PR / ≤4 完整门`；A2 针对 `kalyx/0.3/V02/T02` 触发停件 1（未压缩陈述侧 1,582 行 = 原估计 900 行的 1.76 倍 > 1.5 倍拆版线 1,350 行、低于 2.5 倍上限 2,250 行；`Core` 11 条 + `Frames` 5 条陈述，`lake build` 102/102 通过，0 `src/` 与 0 处 0.2 规格改动），经轻量 `koine` 计划变更将 D4 陈述侧估计由 900 行修订为 1,600 行（1.5 倍拆版线 2,400 行，2.5 倍上限 4,000 行；证明侧 1,400 行不变），维持 1 任务、1 陈述 PR 与 1 证明 PR；A3 确认 `kalyx/0.3/V05/T00` 陈述 PR（`kalyx@431605b5`，2,320 行 < 3,000 行，12 条计划态陈述，陈述哈希 `e5ae3193`，A2 R1 审查通过 `0B/0M/2m/2N`，`spec-review-r1.md` `07e19e18`）在 SP 抽查机制下免暂停，按串行次序紧接 `CD-70` 修复 PR 与 `kalyx#143` 合并后变基开启、验过合并，随即启动独立 `PF` 会话完成证明 PR。回答文件 `artifacts/kalyx/0.3-v01-t00/owner-answers-kalyx-20261220T0948Z.json`（SHA-256 `a973e579dea226e93fdbb82ffb67e12a8c47bcb733c6a737352611dc9bea35b8`） | [计划变更](../history/kalyx/2026-12-20-v02-t02-plan-change.md) |
 
 ## 发现登记
 
@@ -166,3 +168,5 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 | --- | --- | --- | --- | --- | --- | --- |
 | CD-67 | 2026-12-14 | DEFERRED | 0.3 [实例化](../history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)（义务 L306 的核对） | （中）根盒搜索的存储核算按新算法（增量）重写在目标全集中没有落点。ADR-0024 把“四处结构性低效”的第四处记在 X5 名下，原指冻结树的根盒搜索每加一个节点重算全树（`casxi-cas@f2d2fba:src/nonlinear/certified_roots.rs:817`、`:858`）；kalyx 0.2 没有根盒搜索，实根隔离每步重算整张工作表（`kalyx@6678fef:src/real_roots/sturm.rs:579–607`、`kalyx@6678fef:src/real_roots/complex/isolate.rs:1138–1151`），不是增量核算；0.3 的门 2 照 X5 的四处写，不含这一处 | 0.3 不处理，不属于 0.3 的任何任务与阶段门。负责人 2026-12-14 定（OD-C41，[实例化记录](../history/kalyx/2026-12-14-0.3-instantiation.md#发现的处置)）：写进目标全集中移植根盒搜索的那一版，即 [目标全集](../../plans/kalyx-target-scope.md#06-数值计算) 0.6 的 I4，该版的范围说明已加“存储核算用增量算法”一条；kalyx 0.2 的实根隔离不改。解除条件：目标全集 0.6 实例化时把这一条细化为判据并指定承接任务 | — |
 | CD-68 | 2026-12-17 | RESOLVED | `kalyx/0.3/V00/T00` 批 4 复核 | （中）`formal::run::check_package`（`kalyx@fadfddb8:xtask/src/formal/run.rs:971–1013`、`:1469–1515`）读取快照提交的 `guard/crates.txt` 并要求与 `Cargo.lock` 注册表包集合双向精确相等，但 `paths.rs::gate_inputs`（`kalyx@fadfddb8:xtask/src/formal/paths.rs:29–40`）未包含 `guard/crates.txt`，且 `xtask/src/guard.rs`（`kalyx@fadfddb8:xtask/src/guard.rs:24–28`）仅强制 `Cargo.lock` 为 `guard/crates.txt` 的子集；仅向 `guard/crates.txt` 新增未用包名的 PR 会通过必需检查并被 `formal impact` 判为 unaffected，导致后续无关门运行或周检被闭失败归因到错误改动（`kalyx/0.3/V00/T00` 批 4 跨厂商复核 m3）。 | 已由 `kalyx/0.3/V00/T01` 批 1（`kalyx#127` 并入 `kalyx@de4da1ab`）处置：收紧 `xtask/src/guard.rs` 强制根 `Cargo.lock` 与 `guard/crates.txt` 双向精确相等，使必需检查 `guard` 先行拦截未用包名（不偏离冻结 R06 的 `gate_inputs`），见 [关闭记录](../history/kalyx/2026-12-19-v00-t01-close.md)。 | `kalyx/0.3/V00/T01` |
+| CD-69 | 2026-12-20 | RESOLVED | `kalyx/0.3/V01/T00` 批 3（`kalyx#143` 托管门 `50590945968`） | （高）形式化镜像 `krepi-formal@sha256:cd3bd69b` 缺少 `/usr/bin/cc` 宿主链接器，`charon cargo` 编译离线 vendor 的根包构建脚本（`build.rs`）失败，阻塞 `kalyx#143` 托管分片门（`formal shard monomial-orders/1` 与 `formal lane multivariate`）。 | 已按 `OD-C64` A1 选项 A 由 `kalyx#144` 并入 `kalyx@52c92841` 处置：在 kalyx 专属离线 vendor 配置中以镜像自带 Lean `/opt/krepi-formal/lean/bin/leanc` 作为 `target.aarch64-unknown-linux-gnu.linker`（不动 `verification/image-pin.json` 与规则集 `26662736`），托管运行 `50606039191` 结论 `VERIFIED`（见 [计划变更](../history/kalyx/2026-12-20-v02-t02-plan-change.md)）。 | `kalyx/0.3/V01/T00` |
+| CD-70 | 2026-12-20 | RESOLVED | `kalyx/0.3/V01/T00` 批 3（`kalyx#143` 托管门 `50608459003`） | （高）`kalyx@52c92841:xtask/src/formal/run.rs:1060–1075` 在 `check_package` 中仍调用 `inventory::inventory` 清点全部 141 个 `src/*.rs` 文件，未按 `OD-C37` A1 改用 `inventory::inventory_listed` 限定于 `State::Formal` 目标（`proves`、`unclosed`、`derived`）所引用的文件，导致 `kalyx#143` 托管分片门运行 `50608459003` 向 `target/monomial-orders` 注入 9 条无关未棘轮模块的未读报错。 | 已按 `OD-C65` A1 选项 A 由 `kalyx#145` 并入 `kalyx@f010b54f` 处置：在 `xtask/src/formal/run.rs` 改用 `inventory::inventory_listed` 限定于 `State::Formal` 目标文件（不动 `verification/image-pin.json` 与规则集 `26662736`），托管运行 `50614293108` 结论 `VERIFIED`，随后 `kalyx#143` 并入 `kalyx@dcc83e94` 收口运行 `50617806056` 结论 `VERIFIED`（见 [关闭记录](../history/kalyx/2026-12-20-v01-t00-close.md)）。 | `kalyx/0.3/V01/T00` |

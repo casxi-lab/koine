@@ -2173,8 +2173,15 @@ are in [deploy/README.md](deploy/README.md#tests).
   signs, and the export holds): otherwise the write is refused with `key-not-in-use`, and drafts
   queued outside a worktree wait unsigned (a change of key, deploy/README.md, Ledger agent);
   queued events are judged again on the server's state before they are posted, and a refused one is
-  dropped and its session told (`rejected` in the next answer). Outside a worktree, events of no task
-  wait unsigned under the project they declare, until a request from that project's worktree. The
+  dropped and its session told (`rejected` in the next answer). In a session's `submit`, a draft stored
+  whose reading back fails (homelab not answering after the store) is kept in the mirror from the
+  server's answer, when it is the event after the mirror's head and its hash, with that head as its
+  prev, is the one the server answered: the drafts after it are prepared on it, and posted or queued
+  as ever (DD-413). When the mirror lacks an event before it, it is not kept, and the drafts after it
+  are not prepared: they are answered `skipped` with `not-read-back`, for the session to send again.
+  So no draft is prepared on a mirror that lacks one stored before it in the same submit, to be
+  queued with a stale `expect` and refused and dropped when posted. Outside a worktree, events of no
+  task wait unsigned under the project they declare, until a request from that project's worktree. The
   writers in the agent's own process (the import and the mirror, the reconciler) write through
   `runInternal`, which hands them their outcomes only when every draft is stored and read back, or
   skipped, or one is refused (DD-404): a draft stored whose reading back fails (the mirror would lack
@@ -2493,14 +2500,15 @@ and every answer says what waits and what was refused when posted later.
       not merged (ADR-0083 decision 4), and only batch 1 while no batch was opened; the batch number and
       the active slot are judged as for any task (Guards and the ledger agent, below).
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
-    one fails, the next of the same task is queued with a stale `expect` and later refused with
-    `server-409` and dropped, told in a later answer (DD-413, koine/0.3/A05/T07): the session reads
-    `pending --pr <n>` and writes what is missing with `submit --draft`. A record written whose claims
-    were not handed, or not all (the agent answering the preview and not the write, or a claim the
-    write did not store), is a half state the tool tells and does not undo: the session hands them
-    with the same `record new … --replace --write` once the agent answers, or with `submit --draft` of
-    a `--json` preview's drafts, and checks with `pending --pr <n>` once the pull request is open; the
-    agent's own queue and its later sending are not changed here (DD-413). The readback reads the
+    one fails, it keeps that one in its mirror from the server's answer and prepares the next on it
+    (Guards and the ledger agent; DD-413), or, when its mirror lacks an event before it, sends none of
+    the claims after it (`skipped`, `not-read-back`), which the record then has not handed. A record
+    written whose claims were not handed, or not all (the agent answering the preview and not the
+    write, or a claim the write did not store or did not send), is a half state the tool tells and does
+    not undo: the session hands them with the same `record new … --replace --write` once the agent
+    answers, or with `submit --draft` of a `--json` preview's drafts, and checks with `pending --pr <n>`
+    once the pull request is open; a claim queued and refused when posted later is told in a later
+    answer (`rejected`), the agent's queue and its later sending as ever. The readback reads the
     worktree's tracked files, as `--worktree` does: a new file the record links to reads as missing
     until it is added to the index (`git add`). The record and its proposed claims are compared on the
     export of the checkout's `origin/ledger`, so a claim proposed since its last fetch is not compared.

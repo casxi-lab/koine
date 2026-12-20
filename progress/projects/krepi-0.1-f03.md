@@ -5,7 +5,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #95 `111e71c`、#101 `b36da77`、#103 `77b1360`（PR 3/8）；FT23 上板 3/3，整份清单 PASS，作证据；KD-336、KD-337 新登记；见 [关闭记录](../history/krepi/2026-12-03-f03-t00-close.md)、[开工记录](../history/krepi/2026-11-30-f03-t00-start.md)、[批 3 中变更](../history/krepi/2026-12-03-f03-t00-b3-plan-change.md) |
-| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | 6 批加 1 个余量 PR：批 1–3 为 objects 的源码、陈述与证明 PR，批 4 起 capabilities、批 4 勾 D1（OD-K92）；KD-109、KD-124、KD-320、KD-339 纳入；见 [开工记录](../history/krepi/2026-12-19-f03-t01-start.md)、[计划变更记录](../history/krepi/2026-12-19-f03-t01-plan-change.md) |
+| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | 批 1 不勾判据（krepi#125，objects 源码与豁免）；下一批批 2，objects 陈述 PR；KD-383–KD-385 新登记；见 [开工记录](../history/krepi/2026-12-19-f03-t01-start.md)、[计划变更记录](../history/krepi/2026-12-19-f03-t01-plan-change.md)、[批 1 记录](../history/krepi/2026-12-20-f03-t01-batch1.md) |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T04 | IN PROGRESS | NOT RUN | 批 1 勾 D5（krepi#124）；D1 5/11、D4 45/131、D6 1/19；下一批批 2，勾 D4；KD-379–KD-382 新登记；见 [开工记录](../history/krepi/2026-12-19-f03-t04-start.md)、[批 1 记录](../history/krepi/2026-12-19-f03-t04-batch1.md) |
