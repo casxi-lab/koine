@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.3/F00 | COMPLETE | PASS | 共用类型与决策；6 个任务；T00–T05 COMPLETE |
 | kalyx/0.3/F01 | COMPLETE | PASS | 数值内核；5 个任务；T00–T04 COMPLETE |
-| kalyx/0.3/F02 | IN PROGRESS | NOT RUN | 数值求值入口；3 个任务；T01 COMPLETE；T00 IN PROGRESS |
+| kalyx/0.3/F02 | IN PROGRESS | NOT RUN | 数值求值入口；3 个任务；T00、T01 COMPLETE |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
 | kalyx/0.3/F04 | IN PROGRESS | NOT RUN | 值编码；3 个任务；T00 COMPLETE |
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
@@ -37,7 +37,7 @@
 | kalyx/0.3/F01/T02 | COMPLETE | PASS | D1–D6 全部勾选（6/6、14/14、68/68、15/15、1024/1024、19/19）；kalyx#136 并入 kalyx@76a7cb9f（4 标量部 + 118 冻结测 + 6 标量夹具 1,053 行启切片 + 68 项公开 API + 两目标本机 PT 0 改写 0 `_native`）；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f01-t02-close.md) |
 | kalyx/0.3/F01/T03 | COMPLETE | PASS | D1–D6 全部勾选（1,965 生产行 + 37 冻结测 + 8 RB + 500 随机，3 偏差清 0，LIBM 改名 13 处，D5=0，OD-C55 `4+0+2`，PT 可提取）；kalyx#121/#123/#125 并入 kalyx@4337a28c；预算 M，≤4 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
 | kalyx/0.3/F01/T04 | COMPLETE | PASS | D1–D6 全部勾选（3/3、7/7、13/13、360/360、7/7、4/4）；kalyx#138、kalyx#140 并入 kalyx@4ed33aa8（框架与结果重设、Guarantee::Certified、20 核回显、唯一精度驱动、360 参考纯有理验过、RB+7,400 次 0 B 泄漏、4 处 planned 清零）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f01-t04-close.md) |
-| kalyx/0.3/F02/T00 | IN PROGRESS | NOT RUN | 已开工（[开工](../../progress/history/kalyx/2026-12-20-f02-t00-start.md)）：冻结 S26–S29 44 格、5+14 测与 110 随机点（D1–D5 分母 44/11/19/110/2）；批 1 填槽、豁免 15→11 与 CR（D1、D2、D5）；预算 M，≤3 PR，用 0 |
+| kalyx/0.3/F02/T00 | IN PROGRESS | NOT RUN | D1–D5 全部勾选（44/44、11/11、19/19、110/110、2/2）；kalyx#150、kalyx#155 并入 kalyx@7f0d73ad（S26–S29 纯枚举 44 格、豁免 15→11、S28 例外与 11/11 X6 分派、5+14 精确有理测与 110 行随机点、CR 11/11 过 X3 核、0 偏差）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-20-f02-t00-close.md) |
 | kalyx/0.3/F02/T01 | COMPLETE | PASS | D1–D5 全部勾选（10/10、4/4、3/3、1/1、10/10 + 256/256 随机）；kalyx#152、kalyx#154 并入 kalyx@66fbdace（3 命令 65→68、4 数值种类 P0 显示与 C27 栏 9、`round` 切片 0 差、RB + 7,800 次 0 B 泄漏）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-20-f02-t01-close.md) |
 | kalyx/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
