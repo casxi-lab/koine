@@ -20,7 +20,7 @@
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V01 | IN PROGRESS | NOT RUN | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00 IN PROGRESS |
-| kalyx/0.3/V02 | PLANNED | NOT RUN | 承接二：三份规格与它们的精化；6 个任务 |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 IN PROGRESS |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
 | kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
 | kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 IN PROGRESS |
@@ -75,7 +75,7 @@
 | kalyx/0.3/V01/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T02 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../history/kalyx/2026-12-20-v02-t02-start.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
@@ -109,7 +109,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 1. `kalyx/0.3/V01/T00`（活动，已开工）：批 3，D1、D3、D5、D6；剩余预算 M，≤4 PR，用 2，完整门 ≤2，用 0。
 2. `kalyx/0.3/V05/T00`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-3. `kalyx/0.3/V02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
+3. `kalyx/0.3/V02/T02`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
 4. `kalyx/0.3/V01/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
 5. `kalyx/0.3/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
