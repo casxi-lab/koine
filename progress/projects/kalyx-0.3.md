@@ -23,7 +23,7 @@
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 IN PROGRESS |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
 | kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
-| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 IN PROGRESS |
+| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
 ## 任务
@@ -86,7 +86,7 @@
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V05/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../history/kalyx/2026-12-20-v05-t00-start.md) |
+| kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 全部勾选（4/4、2/2、13/13、4/4、1/1）；kalyx#146、kalyx#148 并入 kalyx@0c7148f0（陈述 2,320 行、证明 2,558 行，12 条陈述全证，0 `src/`），50627799425 VERIFIED（359/359，lane value 211.385 s）；预算 M，≤4 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../history/kalyx/2026-12-20-v05-t00-close.md) |
 | kalyx/0.3/V05/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
@@ -107,11 +107,11 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
-1. `kalyx/0.3/V05/T00`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-2. `kalyx/0.3/V02/T02`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-3. `kalyx/0.3/V01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
-4. `kalyx/0.3/F02/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-5. `kalyx/0.3/F02/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kalyx/0.3/V02/T02`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
+2. `kalyx/0.3/V01/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
+3. `kalyx/0.3/F02/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+4. `kalyx/0.3/F02/T01`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+5. `kalyx/0.3/V04/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
 
 ## 待负责人决定
 
