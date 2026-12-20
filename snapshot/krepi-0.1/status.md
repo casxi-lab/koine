@@ -19,7 +19,7 @@
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | IN PROGRESS | NOT RUN | capability 的规格与精化；2 个任务；T00 COMPLETE |
-| krepi/0.1/V06 | PLANNED | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务 |
+| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 IN PROGRESS |
 | krepi/0.1/V07 | PLANNED | NOT RUN | 等待与通知的规格与精化；2 个任务 |
 | krepi/0.1/V08 | PLANNED | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务 |
 | krepi/0.1/V09 | PLANNED | NOT RUN | 创建语义的规格与精化；2 个任务 |
