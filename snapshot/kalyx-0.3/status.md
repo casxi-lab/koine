@@ -82,7 +82,7 @@
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V05/T00 | IN PROGRESS | NOT RUN | 已开工，批 1（D1–D4，陈述 PR）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工记录](../../progress/history/kalyx/2026-12-20-v05-t00-start.md) |
+| kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 全部勾选（4/4、2/2、13/13、4/4、1/1）；kalyx#146、kalyx#148 并入 kalyx@0c7148f0（陈述 2,320 行、证明 2,558 行，12 条陈述全证，0 `src/`），50627799425 VERIFIED（359/359，lane value 211.385 s）；预算 M，≤4 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
 | kalyx/0.3/V05/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
