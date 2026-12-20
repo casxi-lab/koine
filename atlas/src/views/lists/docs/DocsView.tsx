@@ -345,9 +345,10 @@ function TreeRowPhone({ it, folded, onOpen }: { it: TreeItem; folded: Set<string
 // ------------------------------------------------------------------------------------------------
 // History records
 
+// A single record (ADR-0083) is its task's batch 1 and its close: after close (koine/0.3/A05/T07 D5, 0.3's DD-421).
 const RECORD_KIND_ORDER: RecordKind[] = [
-  'start', 'batch', 'close', 'stop', 'decision', 'plan-change', 'instantiation', 'founding', 'checkpoint', 'owner-pause',
-  'directive', 'reply', 'review', 'sample', 'maintenance', 'ledger', 'evidence',
+  'start', 'batch', 'close', 'single', 'stop', 'decision', 'plan-change', 'instantiation', 'founding', 'checkpoint',
+  'owner-pause', 'directive', 'reply', 'review', 'sample', 'maintenance', 'ledger', 'evidence',
 ];
 
 /**
