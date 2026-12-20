@@ -12,7 +12,7 @@ KC10	D4	QEMU 单核 PASS	QEMU virt，并入现有 EL1 镜像 object-table（执�
 KC11	D4	状态字段表第 1 行：表项八字段，每进程	capabilities 模块文档的状态分类；审查对照	批 4 写、批 4 PR 审查；批 6 核对	所有者为该表进程的令牌，单核时由执行 CPU 持有；线性化点为写集写回后释放令牌；跨进程转授、撤权步、拆表步与拼接式 close 另持别表的令牌	CC:838	4
 KC12	D4	状态字段表第 2 行：派生链接，每进程	同上	同上	path 为 MAX_DEPTH 个 EntryRef 的定长数组；查找读至多 17 项（含别表的祖先）；所有者与线性化点同 KC11	CC:839	4
 KC13	D4	状态字段表第 3 行：撤权标记即撤权进度，每进程	同上	同上	标记 8 位（clear 或 removing），与子树一起是全部进度，没有别的字段；pending 转换与每一步持该表令牌	CC:840、:481–483	4
-KC14	D4	状态字段表第 4 行：对象槽中的 capability 计数，共享	同上；objects 的访问器（决定 3）	同上	计数在 objects 的对象槽与进程槽中，只经 objects 新加的访问器在位读写，在本入口写集写回之后、无失败点处写（WriteSet::commit 不写计数，Representation.lean 的 CapsFrame）；所有者为该池的令牌，单核时由执行 CPU 持有；无原子与锁	CC:841；objects.rs:387–418	4
+KC14	D4	状态字段表第 4 行：对象槽中的 capability 计数，共享	同上；objects 的访问器（决定 3）	同上	计数在 objects 的对象槽与进程槽中，只经 objects 新加的访问器在位读写，在本入口写集写回之后、无失败点处写（WriteSet::commit 只把写回为未分配的槽的计数清 0，Representation.lean 的 CapsFrame）；所有者为该池的令牌，单核时由执行 CPU 持有；无原子与锁	CC:841；objects.rs:387–418	4
 KC15	D5	冻结的入口清单	CC 入口表；verification/targets.json 的 start_from	批 5 PR（批 4 写出其中 7 个）	11 行 12 个函数（CC:86–96）与 start_from 逐项相同，合并提交的 Rust 中都在 krepi_kernel::capabilities::Tables 下、路径一致；签名的读法（执行者写定第 2 条）同 PR 改 CC Extractability 与 CP 代码形状 1	CC:86–96；CP:41–73	5
 KC16	D5	可提取性：formal scoped capabilities 一次	CI 的 PR 作业 formal scoped capabilities	批 5 PR 上 12 个根齐全之后	SCOPED：Charon、Aeneas 无错误完成，生成定义以 --wfail 通过 Lean 类型检查；日志摘要写进批 5 记录；不计入完整门；批 4 PR 上该作业照旧因根不全被拒（V05/T00 开工第 12 条），不算本项	任务行 D5	5
 KC17	D5	资格用例与被拒写法	verification/qualification/（src/lib.rs、cases.json）、xtask/src/formal/qualify.rs 的冻结名单	批 4、批 5 PR 的 subset 与资格回归	新增“多表链接遍历”1 例（CP:420–424，暂名 loop-through-mut-tables），期望 translated；实现另有未被用例记录的形状各加 1 例；被拒的写法照 F01/T06 改写；规范没有覆盖的拒绝保留诊断、登记发现并照停止条件 3	CP:363–425	4–5
