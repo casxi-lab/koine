@@ -35,7 +35,7 @@ resolves: [OD-D618, OD-D619]
 - [文档元数据](../../../docs/governance/metadata.md#单份记录)“单份记录”一节的“适用”一条：生效日写 2026-12-20 与常量名，另写原定的次日、OD-D618 与 OD-D619 的例外。
 - [读法表](../../../docs/governance/task-scoping.md#读法表) TS-06 一行 krepi、kalyx、kosmo、kyto、koine 五格中的括注“（`koine/0.3/A03/T00` 最后一个 PR 合并日的次日）”改为“（2026-12-20，负责人 2026-12-20 定，OD-D618）”，koine 一格末尾加 C01/T03 的例外一句。理由：格优先于 ADR 的正文与计划的段落（该节“格”一条），不改则五格仍读作 12-21，koine 一格仍要 C01/T03 写单份记录。表的形状不变（`reading-table` 核对表头、行标签与没有空格，不读格的内容）。
 - ADR-0083 的“后续变更”加注记：决策 18、20 的“合并日的次日”这一次改为合并当日，随之改写的几处，决策 20 第 3 条中 C01/T03 的例外；正文不改。
-- [0.3 阶段计划](../../../plans/koine-0.3.md#koine03c01-台账的导入与按项目切换) C01 一节导言的一句：S05 自 2026-12-20 生效（原定合并的次日，OD-D618），此前开工的写两份，同日开工的 C01/T03 作例外（OD-D619）。`koine/0.3/C01/T01`、`koine/0.3/C01/T02` 于 2026-12-18 开工，本来就写两份。
+- [0.3 阶段计划](../../../plans/koine-0.3.md#koine03c01-台账的导入与按项目切换) C01 一节导言的一句：S05 自 2026-12-20 生效（`koine/0.3/A03/T00` 最后一个 `atlas/` PR（koine#1411）的合并当日；原定合并日的次日，OD-D618），此前开工的写两份，同日开工的 C01/T03 作例外（OD-D619）。`koine/0.3/C01/T01`、`koine/0.3/C01/T02` 于 2026-12-18 开工，本来就写两份。
 - [单份记录模板](../../../templates/single-record.md)“何时用”一条：生效日与常量名，原定与例外指向规则页。
 
 ## 别处不改
@@ -64,6 +64,7 @@ resolves: [OD-D618, OD-D619]
 | `ci-extract --rev` 不推送的合并提交 `7ddb59d0`（第一父 main koine@`4e581763`，第二父 koine@`7713ae70`；与 PR 上 CI 所读同形，即第一父 main、第二父分支头的本机合并提交） | 退出 0；warning 相合；台账引用 0 问题（origin/ledger `bd6394b0`，seq 7391）；所改各页没有 error、warning，本记录只有 info 级 `record-size`。前一次对第一父为 koine@`62cf63d2` 的合并提交 `ffa69ad8` 因克隆 kosmo 超时多出 `repo-missing` 与 `join-dangling-ref` 两条，改以 koine@`4e581763` 为第一父重做即无 |
 | `git merge-tree` 对 origin/main koine@`4e581763` | 没有冲突（koine#1431 只改 kalyx 的页） |
 | head koine@`bbf5ed44`：PR 上 CI 运行 50618615581；`ci-extract --rev HEAD`、`pending --rev HEAD`、`id verify --base origin/main`（`checks/bbf5ed44/`） | CI 通过；`ci-extract` 退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `c16bbddd`，seq 7403），本记录 11,345 字节、只有 info 级 `record-size`；`pending` 报 OD-D618、OD-D619 两个新号，记录没有宣称；`id verify` 没有撞号 |
+| koine@`78af04e0`（复核 1 之后）：PR 上 CI 运行 50622528389；`ci-extract --rev HEAD`、`pending --rev HEAD`、`id verify --base origin/main`（`f1/checks/78af04e0/`） | CI 通过；`ci-extract` 退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `4c75f3bb`，seq 7410），本记录 14,368 字节、只有 info 级 `record-size`；`pending` 报 OD-D618、OD-D619 两个新号，记录没有宣称；`id verify` 没有撞号 |
 
 ## 审查
 
@@ -76,11 +77,11 @@ resolves: [OD-D618, OD-D619]
   - R1-6（nit）：读法表 koine 一格改为“于生效日 2026-12-20 开工”，两处括注都写“负责人 2026-12-20 定”；计划 C01 导言改为“最后一个 `atlas/` PR（koine#1411）的合并当日”。
   - R1-7（nit）：OD-D618 一条注明“次日”的原文在决策 18、20；ADR 注记的改写清单补模板一条。
   - 对写作者问题的意见：“后续”一节写明 A03/T00 关闭记录写两个值、本 PR 不计入其 `budget_prs`；“之后”改名“后续”。发现草稿不登（复核同意，见“别处不改”）。
-- 核对 1：〔待补〕
+- 核对 1（对 koine@`78af04e0`，未参与编写、复核与改正的核对者 1 名，中档；报告为工件目录 `v1/report.md`，SHA-256 `ad264315198b9d07f0cecfe9da9e421613b6edd8e625b534c2125c33d42318f2`）：pass，nit 2：本记录“改法”一节转述计划一句的用词照新句改（项目会话照改）；改正提交的说明正文有两行 73 列（标题不过 72，不违规，不改）。核对认可顺手改的“原定合并日的次日”，建议进队之前的告知写明本轮的措辞改动（见[告知](#告知)），并照先例为 `78af04e0` 补检查表一行。其后项目会话只改本记录，那一个提交以它上面的 CI 全过为准，不另派核对。
 
 ## 告知
 
-改动的共享页面（[用语](../../../plans/koine.md#用语)）：`docs/governance/metadata.md`、`docs/governance/task-scoping.md`、`plans/koine-0.3.md`，另有 ADR-0083 与单份记录模板。项目会话开 PR 时告知 krepi、kalyx、kosmo、kyto、krino 的项目会话，写 `notice.send`（`--kind shared-page`，seq 7402）；进队之前再告知一次，写 `--kind pre-merge`。影响：只有台账生效表中为“台账”的项目自生效日起照单份记录写 S 级任务，现在只有 koine；其他项目的格只改了括注中的日期，自各自切换起才适用。
+改动的共享页面（[用语](../../../plans/koine.md#用语)）：`docs/governance/metadata.md`、`docs/governance/task-scoping.md`、`plans/koine-0.3.md`，另有 ADR-0083 与单份记录模板。项目会话开 PR 时告知 krepi、kalyx、kosmo、kyto、krino 的项目会话，写 `notice.send`（`--kind shared-page`，seq 7402）；进队之前再告知一次，写 `--kind pre-merge`，并写明复核后只改措辞、含义不变的两处（读法表 koine 一格、计划 C01 导言一句）。影响：只有台账生效表中为“台账”的项目自生效日起照单份记录写 S 级任务，现在只有 koine；其他项目的格只改了括注中的日期，自各自切换起才适用。
 
 ## 后续
 
