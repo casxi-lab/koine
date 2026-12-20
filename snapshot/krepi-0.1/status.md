@@ -9,7 +9,7 @@
 | krepi/0.1/F00 | COMPLETE | PASS | 仓库与工程基座；10 个任务；T00–T09 COMPLETE |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；6 个任务；T00–T02、T04、T05 COMPLETE |
-| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00、T05–T09 COMPLETE；T04 IN PROGRESS |
+| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00、T05–T09 COMPLETE；T01、T04 IN PROGRESS |
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；11 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
@@ -318,6 +318,7 @@
 | OD-K30 | 2026-11-18 | 推荐项：KD-190 经计划变更另立 S 级行，让金丝雀的期限与上限在运行时由登记算出（或按分片运行），不写进 `krepi/0.1/V01/T01` 的任务行；KD-186 取推荐项，金丝雀加入与 `formal.yml` 相同的 comparator 一步并计入判定。落实为 `krepi/0.1/V00/T13`，排在推进队列第 30 位，是 `krepi/0.1/V01/T01` 的验收依赖 | [计划变更记录](../../progress/history/krepi/2026-11-18-v00-t13-plan-change.md) |
 | OD-K28 | 2026-11-14 | 推荐项：经计划变更在 `krepi/0.1/V00` 新建 S 级行，删去这几句断言或改为核对登记与陈述侧一致，并加为 `krepi/0.1/V01/T00` 的验收依赖。落实为 `krepi/0.1/V00/T12`，排在推进队列第 27 位；负责人同日另确认把目标登记与豁免记录的同类测试句一并纳入 | [计划变更记录](../../progress/history/krepi/2026-11-14-v00-t12-plan-change.md) |
 | OD-K27 | 2026-11-14 | 登记时即由负责人决定（推荐项）：comparator 的 `permitted_axioms` 取该目标已证定理在同一运行的公理审计中报告并放行的公理，另加三条标准公理，`sorryAx` 除外，是放行集合的子集；证明模块中的原生判定（含 `bv_tac` 的 SAT 阶段）判 REJECTED 或工具失败，被用到而只在挑战导入之外声明的受信公理或 `axioms.json` 公理判工具失败；0.1 中第一个需要证明模块原生判定的目标先经计划变更另立 S 级行（KD-184）；ADR-0023 G-25 加读法注记，测试列不变 | [计划变更记录](../../progress/history/krepi/2026-11-14-plan-change.md#待负责人决定的变化)：`krepi/0.1/V00/T05` D1，krepi 交付计划护栏 13 与“证明的校验阶梯”，内核形式化契约校验阶梯第 4、5 项，ADR-0023 页首 |
+| OD-K92 | 2026-12-19 | `krepi/0.1/F03/T01` 开工的决定与开工时的计划变更。`krepi-510`（推荐项）：只许改已 VERIFIED 的 objects 四项：访问器（`capability_slots` 的读、计数的在位读写）、`Storage` 的 capability 表切片、写集的表项副本（KD-339 的 (a)）、`CAPABILITY_ENTRY_BYTES` 改为表项实际字节数（KD-320）；不建 `KernelRoot`，以对象表的引用代替契约的 `&mut` 内核根，`krepi/0.1/F03/T04` 不改 objects（未选：不改 objects；先做 objects 的计划变更）。`krepi-511`（推荐项）：capabilities 分 3 批加 1 个修复余量：表、句柄与 6 个入口（D1；开工另加 `count`），撤权、转授与拆表的 5 个入口与 SCOPED（D2、D3、D5），QEMU 与关闭（D4、D6）（未选：4 批无余量；主机侧核心全放第 1 批）。`krepi-512`（推荐项）：D5 的“给句柄类型加 Clone”读作 `Tables`，capabilities `proof.md` 的 3 条编译期守卫各 1 个编译失败负例，不改任务行（未选：只做 `Tables` 加 `Clone` 一例；先做计划变更改写 D5）。`krepi-515`（非推荐项；推荐的是绕开陈述侧）：起草时查明表切片与表项副本要改 objects 的陈述侧，选计划变更，允许本任务改 objects 的陈述侧：D5 末条加例外，范围见任务行（未选：objects 先出陈述 PR 再取 (a)）。`krepi-516`（推荐项）：本任务内加 objects 陈述 PR 与证明 PR，预算 ≤4 PR 改 ≤6 PR（未选：改回绕开陈述侧；交给 `krepi/0.1/F03/T11`）；题面有误（写陈述 PR 同时改 Rust，guard 的 `no-sources-with-proofs-or-statements` 不许），由 `-517` 更正。`krepi-517`（非推荐项；推荐的是改回绕开陈述侧）：拆成源码 PR 与陈述 PR，预算改 L、≤7 PR，各批见开工记录；本窗口做到批 1 记录合并，代理约 20 个；豁免窗口内另两项任务的形式化 PR 收据为 WAIVED，由负责人接受或让它们等批 3（未选：源码 PR 等另两项的批 1 合并后再开、本窗口只到开工）。`krepi-520`（推荐项）：TS-07 第 2 项读作批 1–3 为结构性批、批 4 起照原文计（未选：给批 1–3 各冻结一个计数型小判据） | [开工记录](../../progress/history/krepi/2026-12-19-f03-t01-start.md#开工时的决定负责人-2026-12-19)，[计划变更记录](../../progress/history/krepi/2026-12-19-f03-t01-plan-change.md) |
 
 ## 发现登记
 
