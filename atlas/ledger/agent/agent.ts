@@ -558,8 +558,9 @@ export class Agent {
    * Each draft completed, judged and signed on the working state, then sent, in order; the drafts after a refusal are
    * skipped. A draft stored and not read back is kept in the mirror from the server's answer (`keep`; DD-413), so the next
    * is prepared on what the server holds, as after a reading back; when it cannot be kept (the mirror lacks an event
-   * before it), the drafts after it are skipped too, with the reason (`not-read-back`), and the session sends them again:
-   * none is prepared on a mirror that lacks it (a stale `expect`, queued and later refused and dropped).
+   * before it, or the server's answer does not continue the mirror), the drafts after it are skipped too, with the reason
+   * (`not-read-back`), and the session sends them again: none is prepared on a mirror that lacks it (a stale `expect`,
+   * queued and later refused and dropped). With no draft after it, none is skipped and the answer is as before.
    */
   private async submit(project: string, actor: Actor, events: unknown): Promise<Answer> {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
@@ -579,10 +580,10 @@ export class Agent {
       const o = await this.send(project, ev, undefined, true);
       outcomes.push({ ...o, index: i });
       if (o.status === 'refused') skip = { status: 'skipped' };
-      else if (o.status === 'stored' && this.d.store.head().seq < o.seq!) {
+      else if (o.status === 'stored' && i + 1 < events.length && this.d.store.head().seq < o.seq!) {
         skip = {
           status: 'skipped', code: 'not-read-back',
-          reason: `draft ${i} was stored as seq ${o.seq} and not read back (homelab did not answer), and the mirror lacks an event before it: this draft is not prepared without them; send it again when homelab answers`,
+          reason: `draft ${i} was stored as seq ${o.seq} and not read back (homelab did not answer), and the agent could not keep it in its mirror (an event before it is missing there, or the server's answer does not continue the mirror): this draft is not prepared on a mirror without draft ${i}; send it again when homelab answers`,
         };
       }
     }

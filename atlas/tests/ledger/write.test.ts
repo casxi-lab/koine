@@ -375,7 +375,7 @@ describe('drafts and the stale expect (no 2, 4)', () => {
     const w = await tool(s, withKoine(s, ['submit', '--draft', 'draft.json', '--write']));
     expect(w.code, w.text).toBe(1);
     expect(w.out).toContain(`  0: stored as seq 8 (${String(a.outcomes![0].id)})`);
-    expect(w.out).toContainEqual(expect.stringMatching(/^ {2}1: not sent \(draft 0 was stored as seq 8 and not read back .*send it again when homelab answers\)$/));
+    expect(w.out).toContainEqual(expect.stringMatching(/^ {2}1: not sent \(draft 0 was stored as seq 8 and not read back .*could not keep it in its mirror .*send it again when homelab answers\)$/));
     expect(s.server.events.map(e => e.id)).not.toContain(b.outcomes![0].id);
   });
 });

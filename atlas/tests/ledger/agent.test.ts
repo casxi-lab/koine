@@ -576,6 +576,8 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
   /** Three drafts of one subject in one submit, as a record's claims of one task go (atlas/README.md, The writing tool, Known limits). */
   const three = () => [resume(), resume(), resume()];
   const ids = [1, 2, 3].map(n => `agent-test-${String(n).padStart(6, '0')}`);
+  /** Another writer's event of another subject, which the mirror has not read. */
+  const other = { id: 'other-000001', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' };
 
   it('the first stored and not read back: the next of its subject is not queued with a stale expect, and is not refused and dropped when posted (design row 5)', async () => {
     const server = new DroppingServer();
@@ -606,14 +608,13 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
   it('stored, not read back, and the mirror lacks an event before it: nothing after it is prepared; skipped with the reason, and sent again once the agent reads the ledger (design row 10)', async () => {
     const server = new DroppingServer();
     const s = setup({ server });
-    // another writer's event of another subject, which the mirror has not read
-    server.inject({ id: 'other-000001', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' });
+    server.inject(other);
     const answer = await submit(s.agent, KOINE, three());
     expect(answer).toMatchObject({
       ok: false, waiting: 0,
       outcomes: [
         { index: 0, id: ids[0], status: 'stored', seq: 2 },
-        { index: 1, status: 'skipped', code: 'not-read-back', reason: expect.stringContaining('seq 2') },
+        { index: 1, status: 'skipped', code: 'not-read-back', reason: expect.stringMatching(/^draft 0 was stored as seq 2 and not read back .*could not keep it in its mirror \(an event before it is missing there, or /) },
         { index: 2, status: 'skipped', code: 'not-read-back' },
       ],
     });
@@ -622,6 +623,28 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
     expect(await s.agent.refresh()).toBe(true);
     expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }, { status: 'stored', seq: 4 }] });
     expect(server.events.filter(e => e.subject === A).map(e => [e.seq, e.expect])).toEqual([[2, 0], [3, 2], [4, 3]]);
+  });
+
+  it('the last draft, or the only one, stored, not read back and not kept: none after it is skipped, and the answer is as before the fix (design row 10)', async () => {
+    // the only draft, as each `<type> --write` sends it
+    const one = new DroppingServer();
+    const s1 = setup({ server: one });
+    one.inject(other);
+    expect(await submit(s1.agent, KOINE, [resume()])).toEqual({
+      ok: true, project: 'koine', outcomes: [{ index: 0, id: ids[0], status: 'stored', seq: 2 }], waiting: 0, rejected: [],
+    });
+    // the last of two: the first read back; another writer's event stored just before the second, which is not read back
+    const two = new (class extends DroppingServer {
+      override async post(events: readonly Record<string, unknown>[]) {
+        if (this.events.length === 1) this.inject(other);
+        return super.post(events);
+      }
+    })();
+    two.dropAfterPosts = 2;
+    const s2 = setup({ server: two });
+    expect(await submit(s2.agent, KOINE, [resume(), resume()])).toEqual({
+      ok: true, project: 'koine', outcomes: [{ index: 0, id: ids[0], status: 'stored', seq: 1 }, { index: 1, id: ids[1], status: 'stored', seq: 3 }], waiting: 0, rejected: [],
+    });
   });
 });
 
