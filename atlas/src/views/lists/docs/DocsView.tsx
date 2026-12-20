@@ -27,7 +27,7 @@ import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { AsOfNote } from '@/views/asof-ui';
 import { projectOptions, ShortDay } from '../bits';
-import { FilterBar, SearchField, type Facet } from '../filters';
+import { FilterBar, SearchField, type Facet, type FacetOption } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
 import {
@@ -350,6 +350,14 @@ const RECORD_KIND_ORDER: RecordKind[] = [
   'directive', 'reply', 'review', 'sample', 'maintenance', 'ledger', 'evidence',
 ];
 
+/**
+ * The options of the records list's 记录类型 filter: the kinds of `rows` in RECORD_KIND_ORDER, each labelled by
+ * RECORD_KIND_LABEL with its count in `counts` (the rows that pass the other filters).
+ */
+export function recordKindOptions(rows: readonly RecordRow[], counts: ReadonlyMap<string, number>): FacetOption[] {
+  return RECORD_KIND_ORDER.filter(k => rows.some(x => x.r.recordKind === k)).map(k => ({ value: k, text: RECORD_KIND_LABEL[k], label: RECORD_KIND_LABEL[k], count: counts.get(k) ?? 0 }));
+}
+
 function RecordsTab({ rows }: { rows: RecordRow[] }) {
   const desktop = useIsDesktop();
   const navigate = useNavigate();
@@ -384,7 +392,7 @@ function RecordsTab({ rows }: { rows: RecordRow[] }) {
       { key: 'p', label: '项目', value: projects, onChange: setProjects, options: projectOptions(rows.map(x => recordProject(x.r)), pc) },
       {
         key: 'rk', label: '记录类型', value: kinds, onChange: setKinds,
-        options: RECORD_KIND_ORDER.filter(k => rows.some(x => x.r.recordKind === k)).map(k => ({ value: k, text: RECORD_KIND_LABEL[k], label: RECORD_KIND_LABEL[k], count: kc.get(k) ?? 0 })),
+        options: recordKindOptions(rows, kc),
       },
     ];
   }, [rows, preds, projects, kinds, setProjects, setKinds]);
