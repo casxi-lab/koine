@@ -5,6 +5,7 @@
 // rules are koine's own docs/governance/metadata.md (its kind table has single); the mechanism runs on an invented
 // repository whose draft branch merges into main with a merge commit, as decision 7 has it.
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ import { createContext, parseCtx } from '../../extractor/lib/context.ts';
 import { recordProblems, singleEarlyProblems, type FrozenCommit } from '../../extractor/record-gate.ts';
 import { SINGLE_FROM } from '../../shared/single.ts';
 import { rulesFromTexts, specGate, type GateRules } from '../../extractor/spec-gate.ts';
-import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
+import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const FIX = fileURLToPath(new URL('../fixtures/spec-gate/', import.meta.url));
 const PAGE = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
@@ -122,6 +123,12 @@ describe('the mechanism, on an invented repository', () => {
   const build = join(root, 'casxi-build');
   const cacheBefore = process.env.ATLAS_CACHE;
   const commits: Record<string, string> = {};
+  /** Merge `branch` into the branch checked out with a merge commit dated after FROM, so that the gate judges it. */
+  const merge = (branch: string, message: string) => {
+    const at = '2026-12-22T10:00:00Z';
+    execFileSync('git', ['merge', '-q', '--no-ff', '-m', message, branch], { cwd: build, env: { ...GIT_ENV, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }, encoding: 'utf8' });
+    return git(build, 'rev-parse', 'HEAD').trim();
+  };
   beforeAll(() => {
     process.env.ATLAS_CACHE = 'off';
     initRepo(build, 'https://github.com/casxi-lab/koine.git');
@@ -133,13 +140,17 @@ describe('the mechanism, on an invented repository', () => {
     const ref = `koine@${commits.frozen.slice(0, 12)}`;
     commitFiles(build, { [PATH]: complete(ref) }, 'single: completed', '2026-12-22T09:00:00Z');
     git(build, 'checkout', '-q', 'main');
-    git(build, 'merge', '-q', '--no-ff', '-m', 'merge the single record', 'draft');
-    commits.merged = git(build, 'rev-parse', 'HEAD').trim();
+    commits.merged = merge('draft', 'merge the single record');
     // A later commit on main that changes 冻结.
     commits.changed = commitFiles(build, { [PATH]: complete(ref, START, FROZEN.map(l => l.replace('D1：甲。', 'D1：乙。'))) }, 'single: 冻结 changed', '2026-12-23T09:00:00Z');
     // A squash of the draft pull request onto the root: the frozen commit is not in its history.
     git(build, 'checkout', '-q', '-b', 'squashed', 'main~2');
     commits.squashed = commitFiles(build, { [PATH]: complete(ref), [DATA]: ITEMS }, 'single: squashed', '2026-12-22T09:00:00Z');
+    // The control: the same merge, its branch having changed 冻结 after frozen.
+    git(build, 'checkout', '-q', '-b', 'draft-changed', 'draft');
+    commitFiles(build, { [PATH]: complete(ref, START, FROZEN.map(l => l.replace('D1：甲。', 'D1：乙。'))) }, 'single: 冻结 changed on the branch', '2026-12-22T09:30:00Z');
+    git(build, 'checkout', '-q', '-b', 'merged-changed', 'main~2');
+    commits.mergedChanged = merge('draft-changed', 'merge the changed single record');
     git(build, 'checkout', '-q', 'main');
   });
   afterAll(() => {
@@ -164,16 +175,17 @@ describe('the mechanism, on an invented repository', () => {
     expect(await gate(commits.changed, 'spec-record-single-early', '2026-12-20')).toEqual([]);
   });
 
-  it('reads frozen in the repository: merged with a merge commit it passes; 冻结 changed or the pull request squashed, it fails', async () => {
+  it('reads frozen in the repository: merged with a merge commit it passes; 冻结 changed (on the branch or after the merge) or the pull request squashed, it fails', async () => {
     const ref = `koine@${commits.frozen.slice(0, 12)}`;
     expect(await gate(commits.merged)).toEqual([]);
+    expect(await gate(commits.mergedChanged)).toEqual([`22 the section 冻结 differs from frozen ${ref}'s ${WHY}`]);
     expect(await gate(commits.changed)).toEqual([`22 the section 冻结 differs from frozen ${ref}'s ${WHY}`]);
     expect(await gate(commits.squashed)).toEqual([`9 frozen ${ref} is not in the history of the commit read: the draft pull request is merged with a merge commit, not squashed, so that frozen is on main (ADR-0083 decision 7)`]);
   });
 });
 
 describe('S05\'s effective day (koine/0.3/A03/T00 inventory no 37, spec-record-single-early)', () => {
-  it('a single record dated before it, by its kind or its path, in either stage; from the day on none; another kind on another path none; SINGLE_FROM is written', () => {
+  it('a single record dated before it, by its kind or its path, in either stage; from the day on none; another kind on another path none; SINGLE_FROM is a day after batch 2\'s merge', () => {
     const message = (from: string) => `a single record is written from S05's effective day on, ${from} (ADR-0083 decision 20; SINGLE_FROM): this one is dated 2026-12-20; a task started before that day writes a start and a close record (metadata.md 单份记录)`;
     const asStart = draft([...START.map(l => l.replace('kind: single', 'kind: start'))]);
     expect(singleEarlyProblems(PATH, draft(), '2026-12-21')).toEqual([{ code: 'spec-record-single-early', line: 1, message: message('2026-12-21') }]);
@@ -183,7 +195,8 @@ describe('S05\'s effective day (koine/0.3/A03/T00 inventory no 37, spec-record-s
     expect(singleEarlyProblems(PATH, draft(), '2026-12-20')).toEqual([]);
     expect(singleEarlyProblems(PATH, asStart, '2026-12-20')).toEqual([]);
     expect(singleEarlyProblems(PATH.replace('-single.md', '-start.md'), asStart, '2026-12-21')).toEqual([]);
-    // Written by batch 3 (undefined before it: koine@d69c82fc:atlas/ledger/write/record.ts:75), a day after batch 2's merge.
-    expect(SINGLE_FROM).toMatch(/^2026-12-(2[1-9]|3[01])$/);
+    // SINGLE_FROM (inventory no 37): a real day after batch 2's merge day, 2026-12-19.
+    const day = new Date(`${SINGLE_FROM}T12:00:00Z`);
+    expect([Number.isNaN(day.getTime()) ? 'not a day' : day.toISOString().slice(0, 10), SINGLE_FROM > '2026-12-19']).toEqual([SINGLE_FROM, true]);
   });
 });

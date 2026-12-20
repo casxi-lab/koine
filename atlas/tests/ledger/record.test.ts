@@ -491,17 +491,17 @@ describe('the single record (inventory no 12, 32)', () => {
   it('the day judged is the earlier of the record\'s and today: a --date later than today is today (koine#1394 verification 1 V1-1)', async () => {
     expect([startDay('2026-12-09', DAY), startDay('2026-12-06', DAY), startDay(undefined, DAY)]).toEqual([DAY, '2026-12-06', DAY]);
     const s = setup();
-    // Today (DAY) is before the injected effective day, the --date not: refused as start refuses the same file name (before
-    // batch 3 record new judged the --date and wrote it).
-    const later = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-09'], { singleFrom: '2026-12-08' });
+    // Today (DAY) is before the injected effective day, the --date not: refused with --write as start refuses the same file
+    // name, nothing written and no claim proposed.
+    const later = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-09', '--write'], { singleFrom: '2026-12-08' });
     expect(later.code, later.text).toBe(1);
     expect(later.text).toContain(`from the effective day of S05 on (ADR-0083 decision 20), 2026-12-08, and this one starts ${DAY}`);
-    const start = await tool(s, ['start', T, '--record', `progress/history/koine/2026-12-09-a03-t01-single.md`], { singleFrom: '2026-12-08' });
+    const start = await tool(s, ['start', T, '--record', `progress/history/koine/2026-12-09-a03-t01-single.md`, '--write'], { singleFrom: '2026-12-08' });
     expect(start.code, start.text).toBe(1);
     expect(start.text).toContain(`2026-12-08, and this one starts ${DAY}`);
+    expect([status(s), s.server.events]).toEqual(['', []]);
     // An earlier --date, from the effective day on, is that day.
     expect((await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--date', '2026-12-06'], { singleFrom: '2026-12-06' })).code).toBe(0);
-    expect(s.server.events).toEqual([]);
   });
 
   it('--freeze writes the start side and 冻结; --complete --frozen compares 冻结 byte for byte and adds the close side', async () => {
@@ -637,8 +637,12 @@ describe('the two readings of size of a krepi batch and close record (0.2\'s DD-
     expect(c.code, c.text).toBe(0);
     expect(c.text).toContain(SIZE_LINE);
     // A stop or decision record of krepi, and koine's batch, get no line.
-    expect((await tool(s, ['record', 'new', 'stop', K, '--batch', '3', '--criteria-unchecked', '1'])).text).not.toContain(SIZE_LINE);
-    expect((await tool(setup(), ['record', 'new', 'batch', ...SAMPLES.batch.argv])).text).not.toContain(SIZE_LINE);
+    const stop = await tool(s, ['record', 'new', 'stop', K, '--batch', '3', '--criteria-unchecked', '1']);
+    expect(stop.code, stop.text).toBe(0);
+    expect(stop.text).not.toContain(SIZE_LINE);
+    const koine = await tool(setup(), ['record', 'new', 'batch', ...SAMPLES.batch.argv]);
+    expect(koine.code, koine.text).toBe(0);
+    expect(koine.text).not.toContain(SIZE_LINE);
     writeFileSync(path.join(s.koine, 'body.md'), '- 日期：2026-12-07\n');
     const given = await tool(s, [...batch, '--body', 'body.md']);
     expect(given.code, given.text).toBe(0);
