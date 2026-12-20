@@ -33,7 +33,7 @@ resolves: [OD-D618, OD-D619]
 
 - `atlas/shared/single.ts`：`SINGLE_FROM` 改为 `'2026-12-20'`；它上面的说明写原规则、koine#1411 的合并日、OD-D618 改为合并当日（这一次，不是次日）与 OD-D619 的例外。
 - [文档元数据](../../../docs/governance/metadata.md#单份记录)“单份记录”一节的“适用”一条：生效日写 2026-12-20 与常量名，另写原定的次日、OD-D618 与 OD-D619 的例外。
-- [读法表](../../../docs/governance/task-scoping.md#读法表) TS-06 一行 krepi、kalyx、kosmo、kyto、koine 五格中的括注“（`koine/0.3/A03/T00` 最后一个 PR 合并日的次日）”改为“（2026-12-20，负责人 2026-12-20 定，OD-D618）”，koine 一格末尾加 C01/T03 的例外一句。理由：格优先于 ADR 的正文与计划的段落（该节“格”一条），不改则五格仍读作 12-21，koine 一格仍要 C01/T03 写单份记录。表的形状不变（`reading-table` 只核对表头与行标签）。
+- [读法表](../../../docs/governance/task-scoping.md#读法表) TS-06 一行 krepi、kalyx、kosmo、kyto、koine 五格中的括注“（`koine/0.3/A03/T00` 最后一个 PR 合并日的次日）”改为“（2026-12-20，负责人 2026-12-20 定，OD-D618）”，koine 一格末尾加 C01/T03 的例外一句。理由：格优先于 ADR 的正文与计划的段落（该节“格”一条），不改则五格仍读作 12-21，koine 一格仍要 C01/T03 写单份记录。表的形状不变（`reading-table` 核对表头、行标签与没有空格，不读格的内容）。
 - ADR-0083 的“后续变更”加注记：决策 18、20 的“合并日的次日”这一次改为合并当日，随之改写的几处，决策 20 第 3 条中 C01/T03 的例外；正文不改。
 - [0.3 阶段计划](../../../plans/koine-0.3.md#koine03c01-台账的导入与按项目切换) C01 一节导言的一句：S05 自 2026-12-20 生效（原定合并的次日，OD-D618），此前开工的写两份，同日开工的 C01/T03 作例外（OD-D619）。`koine/0.3/C01/T01`、`koine/0.3/C01/T02` 于 2026-12-18 开工，本来就写两份。
 - [单份记录模板](../../../templates/single-record.md)“何时用”一条：生效日与常量名，原定与例外指向规则页。
@@ -52,7 +52,16 @@ resolves: [OD-D618, OD-D619]
 
 ## 检查
 
-（待填）
+日志在工件目录 `checks/7713ae70/`；重任务经 `heavy.sh`，临时文件在存储盘上（不用 `/tmp`），台账的用例用临时 PostgreSQL 17（`deploy/pgtemp.py`）。
+
+| 检查 | 结果 |
+| --- | --- |
+| `git diff --check origin/main...HEAD`、typecheck、`native:build`（koine@`7713ae70`） | 没有输出；退出 0 |
+| `npx vitest run` 读常量、规则页与模板的 9 处（`tests/gate/single-gate.test.ts`、`tests/ledger/record.test.ts`、`tests/ledger/single-record.test.ts`、`tests/ledger/record-readback-extractor.test.ts`、`tests/records`、`tests/readings`、`tests/lib/metadata.test.ts`、`tests/slice/single.test.ts`、`tests/site/task-outputs.test.ts`） | 21 个文件、331 例全过 |
+| `npx vitest run` 全套（本机同时有别的重任务） | 3122 例中 3089 过、29 跳过；4 个文件超时（`tests/ci/ledger-refs.test.ts`、`tests/ledger/import.test.ts`、`tests/ledger/reconcile.test.ts`、`tests/join/real.test.ts` 的 `beforeAll`），单独重跑 4 个文件 186 例全过；另 1 例为已登的 DD-323（`tests/lib/repos.test.ts` 的 `headTime`，main 的头是合并队列的提交时本机必失败，与本 PR 无关） |
+| `ci-extract --rev HEAD`（koine@`7713ae70`，只判本记录） | 退出 0；warning 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相合；台账引用 0 问题（origin/ledger `7386bb95`，seq 7389） |
+| `ci-extract --rev` 不推送的合并提交 `7ddb59d0`（第一父 main koine@`4e581763`，第二父 koine@`7713ae70`，即 PR 上 CI 读的合并 head） | 退出 0；warning 相合；台账引用 0 问题（origin/ledger `bd6394b0`，seq 7391）；所改各页没有 error、warning，本记录只有 info 级 `record-size`。前一次对 main koine@`62cf63d2` 的合并提交因克隆 kosmo 超时多出 `repo-missing` 与 `join-dangling-ref` 两条，重跑即无 |
+| `git merge-tree` 对 origin/main koine@`4e581763` | 没有冲突（koine#1431 只改 kalyx 的页） |
 
 ## 审查
 
