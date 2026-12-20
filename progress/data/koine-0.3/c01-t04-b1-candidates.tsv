@@ -1,0 +1,66 @@
+no	subject	field	group	disposition	value	destination	answer
+1	OD-K02	tasks	A	确认	tasks krepi/0.1/F00/T01；criteria 不填	切换 PR 合并之后由 krepi 项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）；不在 CONFIRMED_FIELDS，不进确认文件	答复第 1 项 A 组
+2	OD-K05	tasks	A	确认	tasks 为空；criteria 不填	切换 PR 合并之后由 krepi 项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）；不在 CONFIRMED_FIELDS，不进确认文件	答复第 1 项 A 组
+3	OD-K08	tasks	A	确认	tasks krepi/0.1/F04/T09；criteria 不填	切换 PR 合并之后由 krepi 项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）；不在 CONFIRMED_FIELDS，不进确认文件	答复第 1 项 A 组
+4	OD-K11	tasks	A	确认	tasks 为空；criteria 不填	切换 PR 合并之后由 krepi 项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）；不在 CONFIRMED_FIELDS，不进确认文件	答复第 1 项 A 组
+5	OD-K29	tasks	A	确认	tasks 为空；criteria 不填	切换 PR 合并之后由 krepi 项目会话以更正事件补写 tasks 与 criteria（规则页“切换”一条）；不在 CONFIRMED_FIELDS，不进确认文件	答复第 1 项 A 组
+6	OD-K66	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+7	OD-K65	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+8	OD-K61	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+9	OD-K59	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+10	OD-K55	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+11	OD-K54	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+12	OD-K53	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+13	OD-K52	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+14	OD-K50	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+15	OD-K49	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+16	OD-K47	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+17	OD-K45	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+18	OD-K44	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+19	OD-K43	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+20	OD-K42	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+21	OD-K41	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+22	OD-K40	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+23	OD-K39	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+24	OD-K36	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+25	KD-49	to_project;to_id	C	确认	to_project koine；to_id DD-178	确认文件 c01-t04-confirmed.tsv 中 KD-49 的两行；负责人装进 reconcile.confirmed、重启代理，镜像随 main 的下一个提交重导之后，以快照 findings.tsv 核对	答复第 1 项 C 组
+26	KD-86	to_project;to_id	C	确认	to_project koine；to_id DD-179	确认文件 c01-t04-confirmed.tsv 中 KD-86 的两行；负责人装进 reconcile.confirmed、重启代理，镜像随 main 的下一个提交重导之后，以快照 findings.tsv 核对	答复第 1 项 C 组
+27	KD-87	to_project;to_id	C	确认	to_project koine；to_id DD-180	确认文件 c01-t04-confirmed.tsv 中 KD-87 的两行；负责人装进 reconcile.confirmed、重启代理，镜像随 main 的下一个提交重导之后，以快照 findings.tsv 核对	答复第 1 项 C 组
+28	KD-88	to_project;to_id	C	确认	to_project koine；to_id DD-181	确认文件 c01-t04-confirmed.tsv 中 KD-88 的两行；负责人装进 reconcile.confirmed、重启代理，镜像随 main 的下一个提交重导之后，以快照 findings.tsv 核对	答复第 1 项 C 组
+29	KD-193	to_project;to_id	C	确认	to_project kyto；to_id MD-20	确认文件 c01-t04-confirmed.tsv 中 KD-193 的两行；负责人装进 reconcile.confirmed、重启代理，镜像随 main 的下一个提交重导之后，以快照 findings.tsv 核对	答复第 1 项 C 组
+30	KD-206	state	D	照导入	-	照现状：台账 DEFERRED（seq 1034）；要补的由 krepi 此后的记录在 defers 中列出	答复第 1 项 D 组
+31	krepi/0.1/F00/T00	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-03-f00-t00-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+32	krepi/0.1/F00/T01	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-04-f00-t01-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+33	krepi/0.1/F00/T02	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-05-f00-t02-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+34	krepi/0.1/F00/T03	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-05-f00-t03-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+35	krepi/0.1/F00/T06	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-08-f00-t06-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+36	krepi/0.1/F00/T07	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-04-f00-t07-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+37	krepi/0.1/F00/T08	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-09-f00-t08-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+38	krepi/0.1/F01/T00	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-04-f01-t00-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+39	krepi/0.1/F01/T01	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-04-f01-t01-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+40	krepi/0.1/F01/T02	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-08-f01-t02-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+41	krepi/0.1/F01/T03	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-09-f01-t03-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+42	krepi/0.1/F01/T06	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-04-f01-t06-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+43	krepi/0.1/F02/T00	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-08-f02-t00-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+44	krepi/0.1/F02/T04	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-09-f02-t04-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+45	krepi/0.1/F03/T05	wait	G	不确认	-	失效：任务已 COMPLETE（seq 4143），基线导入不再列出	答复第 1 项 G 组
+46	krepi/0.1/F03/T07	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-10-f03-t07-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+47	krepi/0.1/F03/T08	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-10-f03-t08-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+48	krepi/0.1/F03/T09	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-10-f03-t09-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+49	krepi/0.1/F04/T08	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-11-f04-t08-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+50	krepi/0.1/V00/T00	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-05-v00-t00-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+51	krepi/0.1/V00/T06	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-10-v00-t06-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+52	krepi/0.1/V00/T09	start	E	照导入	-	COMPLETE、PASS 照导入，开工不重放；main 上有已合并的开工记录 progress/history/krepi/2026-11-07-v00-t09-start.md（koine@fd7814cf），导入器没有重放它，见 DD-434	答复第 1 项 E 组
+53	krepi/0.1/V02/T02	wait	G	不确认	-	失效：任务已 COMPLETE（seq 4277），基线导入不再列出	答复第 1 项 G 组
+54	OD-K93	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+55	OD-K92	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+56	OD-K91	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+57	OD-K89	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+58	OD-K75	recorded_in	B	照导入	-	记入处留空，页上记入格的链接留在 git 历史，不在此后记录的 resolves 中补列；自 koine#1436 起 krepi 照常列 resolves	答复第 1 项 B 组
+59	KD-66	state	D	照导入	-	照现状：台账 RESOLVED（seq 1571）；要补的由 krepi 此后的记录在 resolves 中列出	答复第 1 项 D 组
+60	krepi/0.1/F03/T01	wait	F	不确认	-	现不在等待（批 1 记录 koine#1436 开着（其后已合并））；ledger@556917ac 无等待（seq 7245）；切换之后由 krepi 以写入工具写	答复第 1 项 F 组
+61	krepi/0.1/F03/T04	wait	F	不确认	-	现不在等待（批 2 在实现）；ledger@556917ac 无等待（seq 7357）；切换之后由 krepi 以写入工具写	答复第 1 项 F 组
+62	krepi/0.1/V06/T00	wait	F	不确认	-	现不在等待（批 1 规格 krepi#126 在第 2 轮陈述审查）；ledger@556917ac 无等待（seq 7200）；切换之后由 krepi 以写入工具写	答复第 1 项 F 组
+63	krepi 1 第 4 点	-	附表	确认	-	D3 照 ADR-0080 决策 20 写（盘点 no 16、21、22）	答复第 2 项
+64	krepi 3 第 2、4 点	-	附表	确认	-	重核仍符：切换之后每周运行记录照旧每周一份经 PR 合入，改页首一行（例外）	答复第 2 项
+65	krepi 3 第 3 点	-	附表	确认	-	重核：窗口照答复第 3 项（koine#1436 合并之后、下一份 krepi 记录 PR 开出之前），合并前约 24 小时告知时回窗口句；照 CU 与 OD-D540 的读法	答复第 2 项、第 3 项
