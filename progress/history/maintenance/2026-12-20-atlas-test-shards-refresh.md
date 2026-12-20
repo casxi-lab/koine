@@ -46,6 +46,11 @@ findings: [DD-432]
 
 | 检查 | 结果 |
 | --- | --- |
+| `git diff --check origin/main...HEAD`、typecheck（koine@`228f1dcd`） | 没有输出；退出 0 |
+| `npx vitest run tests/ci/shards.test.ts`（读入库的表，`--short`） | 14 例全过 |
+| `ci-extract --rev HEAD`（koine@`228f1dcd`） | 退出 0；warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合；台账引用 0 问题（origin/ledger `c78c8650`，seq 7408）；本记录没有诊断 |
+| `ledger:write pending --rev HEAD`、`id verify --base origin/main` | 本记录没有宣称；新号只有 DD-432，不冲突 |
+| `git merge-tree --write-tree` 对 origin/main 与 koine#1432、koine#1433、koine#1434、koine#1435 的 head | 都没有冲突 |
 | 完整四片 | 由 CI 跑，见“量两次” |
 
 ## 后续
