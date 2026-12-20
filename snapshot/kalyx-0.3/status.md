@@ -19,7 +19,7 @@
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 IN PROGRESS |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
 | kalyx/0.3/V04 | PLANNED | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务 |
-| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 IN PROGRESS |
+| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
 ## 任务
