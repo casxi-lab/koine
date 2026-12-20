@@ -52,13 +52,13 @@ resolves: [KD-189, OD-K94, OD-K95]
 
 ## 检查
 
-在本分支上运行，重任务经 `heavy.sh --short`（工件目录中的 `sync-<head>.log`、`ci-<head>.log`）：
+在 koine@`c1a5e01b` 上运行，重任务经 `heavy.sh --short`（工件目录 `sync-c1a5e01b1.log`、`ci-c1a5e01b1.log`）：
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | {{diff-check}} |
-| `npm run sync -- --worktree ..` | {{sync}} |
-| `ci-extract`：以 main 为第一父合本分支的临时提交 | {{ci}} |
+| `git diff --check origin/main...HEAD` | 无输出 |
+| `npm run sync -- --worktree ..` | error、warning、`active-slot-mismatch` 都为 0；本记录只有超过 8 KiB 的 info（9,228 B） |
+| `ci-extract`：以 main 的 koine@`b9c3b69e` 为第一父合本分支的临时提交 | 通过，warning 与登记表相符，stale 0 |
 
 本记录不属任何任务，切片不列它；状态页的 KD-189、OD-K94 与 OD-K95 三行链到它。
 
