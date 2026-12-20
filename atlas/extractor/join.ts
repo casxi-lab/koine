@@ -62,7 +62,7 @@ import type { Part } from './lib/context.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
-import { isLedgerStage, ledgerInfo, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
+import { EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch } from './search.ts';
 import { searchBudget, shardSearch, type SearchShards } from './search-shards.ts';
@@ -650,8 +650,14 @@ export function join(input: JoinInput): JoinOutput {
   if (archivedMissing.length > 0) {
     note('info', 'join-status-missing-archived', `${archivedMissing.length} tasks and milestones of frozen versions have no row on the archived status pages, e.g. ${archivedMissing[0]}`);
   }
+  // A row of a switched stage's rendered page with the mark that the T56 of the same export lists (of a milestone: a task
+  // of it) is the export's reading of its plan, not that of the commit read: info (koine/0.3/A05/T07 D5 (d), 0.3's DD-417).
   for (const id of Object.keys(st)) {
-    if (!byId.has(id)) note('warning', 'join-status-unknown', `status row ${id} names no task or milestone of the plans`, st[id].src);
+    if (byId.has(id)) continue;
+    const [project, stage] = id.split('/');
+    const read = ledgerOf.get(`${project}@${stage}`);
+    const given = !!read && st[id].src.path === renderedPage(read.project, read.stage) && exportGives(id, read);
+    note(given ? 'info' : 'warning', 'join-status-unknown', `status row ${id} names no task or milestone of the plans${given ? `; ${EXPORT_GIVES}` : ''}`, st[id].src);
   }
   const history = input.timeline.statusHistory;
   for (const w of [...tasks, ...milestones]) w.statusHistory = history[w.id] ?? [];

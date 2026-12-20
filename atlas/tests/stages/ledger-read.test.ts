@@ -186,3 +186,19 @@ describe('the findings register, the slots and the reserved row of a switched st
     expect(judge(reserved(), 'koine', switched('koine', '0.1', page('', 'IN PROGRESS')))).toEqual([]);
   });
 });
+
+describe('a row of the rendered page the plan read does not define, the T56 beside it listing it (koine/0.3/A05/T07 D5 (d), 0.3\'s DD-417)', () => {
+  it('a milestone row is info where the T56 beside a page with the mark lists a task of it, and an error where it lists none or the page has no mark', () => {
+    const page = splitRendered('| krepi/0.1/F00/T00 | COMPLETE | PASS | 开工、关闭 |\n', '', '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.1/F09 | PLANNED | NOT RUN | 新里程碑 |\n');
+    const read = (tasks: string[], derived: boolean): Map<string, SwitchedStage> => new Map([['krepi', {
+      stage: '0.1', page, tasks: new Map(tasks.map(t => [t, ['PLANNED', 'NOT RUN'] as const])), ...(derived ? { derived } : {}),
+      src: (path: string, line?: number) => sourceRef('casxi-build', LEDGER, path, line),
+    }]]);
+    const f09 = (tasks: string[], derived: boolean) => checkStages({ files: splitTree(), projects: ['krepi'], ledgerDigest: LEDGER_DIGEST, ledger: read(tasks, derived) }, ctx).diagnostics
+      .filter(d => d.code === 'stage-status-undefined' && / krepi\/0\.1\/F09(?![/0-9A-Za-z])/.test(d.message)).map(d => [d.level, d.src?.path]);
+    const path = renderedPage('krepi', '0.1');
+    expect(f09(['krepi/0.1/F00/T00'], true)).toEqual([['error', path]]);
+    expect(f09(['krepi/0.1/F00/T00', 'krepi/0.1/F09/T00'], true)).toEqual([['info', path]]);
+    expect(f09(['krepi/0.1/F00/T00', 'krepi/0.1/F09/T00'], false)).toEqual([['error', path]]);
+  });
+});

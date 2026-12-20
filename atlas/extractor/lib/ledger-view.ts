@@ -447,6 +447,28 @@ export function isLedgerStage(view: LedgerView, project: string, stage: string |
 }
 
 /**
+ * Whether the export gives a row of a switched stage's rendered page that the plan of the commit read does not define or
+ * has cancelled (koine/0.3/A05/T07 D5 (d); 0.3's DD-417, DD-409): the page carries the mark of derived rows (`derived`,
+ * DERIVED_MARK of ledger/export/snapshot.ts) and the T56 (`tasks.tsv`) of the same export lists the task, or of a
+ * milestone a task of it (the renderer writes a milestone row for each milestone T56 has tasks of). Its task and
+ * milestone tables are derived from that T56, which the export takes from the plan it read: newer than the commit read
+ * when a plan change added the task since, and listing a cancelled task while the ledger has events of it. Such a row is
+ * info in the stage checks (`stage-status-undefined`, `stage-status-cancelled`) and the join (`join-status-unknown`);
+ * a row T56 does not list is the export's error and is reported as before, and so is every row of a page without the
+ * mark (an export before it) or in git (a project not switched, or rolled back).
+ */
+export function exportGives(id: string, read: { derived?: boolean; tasks?: ReadonlyMap<string, unknown> } | undefined): boolean {
+  if (!read?.derived || !read.tasks) return false;
+  if (read.tasks.has(id)) return true;
+  const under = `${id}/`;
+  for (const task of read.tasks.keys()) if (task.startsWith(under)) return true;
+  return false;
+}
+
+/** What the message of such a row adds (exportGives). */
+export const EXPORT_GIVES = 'the rendered page has the mark of derived rows and the T56 (tasks.tsv) of the same export lists it: the row is the export\'s reading of its own plan, not that of the commit read, so this is info (koine/0.3/A05/T07)';
+
+/**
  * The switched project of a status page when it is a pointer page: a page (the index or a milestone page) of a stage
  * that is the ledger's (isLedgerStage), the current one or one closed after the switch.
  */
