@@ -2957,7 +2957,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
-  project session registers a DD. A read of git that fails there is no difference: the check
+  project session registers a DD. A read through `git.ts` that fails there is no difference (one
+  through `GitTree` that `cat-file` answers `missing` for still can be, DD-453): the check
   (`check.notComputed`, problems empty) and the alarm `not-computed` (source `self-check`) say that
   the claims cannot be computed again from the start to `through`, with the commit and the reason,
   and the next hour computes them again. A difference is told as computed, not computed a second
