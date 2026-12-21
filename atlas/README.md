@@ -1893,9 +1893,9 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   between the first of them and the last (as for (a), below): the latest five when there are five
   such runs since the test files last changed, else the latest three. Here a run counts once, by its
   latest attempt whose four vitest jobs passed: unlike for (a), its rerun is not another run. While
-  there are not three such runs, wait for further push runs of `main` rather than rerun one. Replace
-  the whole table with every test file of those runs, each at the median of its spans (five or
-  three, an odd count: the middle one, so one of the spans measured); do not edit single rows
+  there are not three such runs, wait for further push runs of `main`. Replace the whole table with
+  every test file of those runs, each at the median of its spans (five or three, an odd count: the
+  middle one, so one of the spans measured); do not edit single rows
   (OD-D622, OD-D630; before them each table was taken from one run, the first table from a run of
   the pull request that brought in the four jobs, as `main` had none yet). A file's
   span in a run: from the log of each vitest job (`gh api repos/<owner>/<repo>/actions/jobs/<job>/logs`),
@@ -1907,8 +1907,9 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   shard's first file, its `RUN  v<version>` line): loading, the setup file, hooks and tests; a file
   whose tests are all skipped keeps its span. Files of the same name in different directories are
   separate rows. Check each run by itself (its four shards' sums of spans equal the Duration vitest
-  prints for each) and the runs together (they read the same files). The table's rows are medians, so
-  its shards' sums equal no run's Duration: check instead that each row is the median of its file's
+  prints for each) and the runs together (they read the same files, and their heads have the same
+  test files, paths and contents). The table's rows are medians, so its shards' sums need not equal
+  any run's Duration: check instead that each row is the median of its file's
   spans, as a second reading of the same logs gives it. A new table moves files between shards:
   run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
   of the runs it is taken from.
@@ -1921,9 +1922,13 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   the owner's decision that set this rule (no new one), with a maintenance record that names those
   runs and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
   is not refreshed again for (a) alone: a refresh cannot help there (below), and the timeout changes
-  instead (the bullet after next). The author of a pull request that adds test files names in its
-  description each added file whose span (as above) exceeded 30 s on its last run before the queue,
-  with the shard the hash rule puts it in and that shard's vitest seconds on that run.
+  instead (the bullet after next). A table taken from three runs is not read so: when its two runs
+  after the refresh both had a shard above (a), the table is refreshed once more, from five runs of
+  the same files once there are five; only when the five-run table's two runs after it both have a
+  shard above (a) too does the timeout change as above (OD-D632). The author of a pull request that
+  adds test files names in its description each added file whose span (as above) exceeded 30 s on
+  its last run before the queue, with the shard the hash rule puts it in and that shard's vitest
+  seconds on that run.
 - The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
   job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
   about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
@@ -1936,7 +1941,8 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   not shorten them: once a quarter of the table's total exceeds (a), no table brings every shard
   under it, and the shard count or the timeout has to change instead.
 - When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
-  had a shard above (a) on both of its two runs after the refresh, the koine project session raises
+  had a shard above (a) on both of its two runs after the refresh (a table taken from three runs is
+  first refreshed once more from five, above), the koine project session raises
   the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
   seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
   20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
