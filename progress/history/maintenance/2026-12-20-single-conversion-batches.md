@@ -68,8 +68,8 @@ resolves: [DD-424, DD-441, OD-D617, OD-D627]
 | koine@`bf65f63f`：`git diff --check origin/main...HEAD`；`git merge-tree` 对 koine@`27b50700`；vitest 定向（`tests/records tests/lib/metadata.test.ts tests/adrs tests/readings tests/gate/single-gate.test.ts tests/gate/record-gate.test.ts tests/ledger/single-record.test.ts`） | 没有输出；没有冲突；20 个文件、344 例全过（全跑由 CI 的作业 `check` 做） |
 | koine@`bf65f63f`：探测（不入库，`probe.test.ts`）：照改后的一条转出的开工记录（日期 2026-12-22），在 main 与本分支的规则页上各过门 | 两页读出的规则逐字节相同；无 `batches` 的都报 error `spec-record-required`，有的都没有诊断 |
 | koine@`bf65f63f`：`ci-extract`；`pending`；`id verify` | `ci-extract` 退出 0，warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 相合，台账引用 0 问题（origin/ledger `d9e6db3c`，seq 7693），所改各页没有 error、warning（规则页只有与本改动无关的 info `spec-key-untyped`）；`pending` 只宣称处置 DD-424，没有新号；`id verify` 没有撞号 |
-| koine@`56bc9fca`（只改本节）与本机合并提交 `21f4fc2a`（第一父 koine@`27b50700`，第二父 koine@`56bc9fca`，与 PR 上 CI 所读同形，不推送）：`ci-extract`；`pending`、`id verify`（`56bc9fca`）；PR 上的 CI | `ci-extract` 都退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `3cc04d03` seq 7694、`28870e59` seq 7695），本记录 10,015 字节、只有 info 级 `record-size`；`pending` 同上；`id verify` 没有撞号；CI 首跑只有 DD-443 的一例失败，重跑〔待补〕 |
-| 改正第 1 轮的提交（父 koine@`56bc9fca`，即本行所在的提交）：`git diff --check origin/main...HEAD`；`git merge-tree` 对 koine@`f2dc0954`；同上 vitest 定向；`ci-extract`；`pending`；`id verify`（填本行之前在同一树上运行）；PR 上的 CI | 没有输出；没有冲突；20 个文件、344 例全过；`ci-extract` 退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `2c7d9f16`，seq 7744），所改各页没有 error、warning，本记录只有 info 级 `record-size`；`pending` 宣称处置 DD-424、DD-441，首用的号 4 个（DD-441–DD-443、OD-D627），没有不合；`id verify` 没有撞号；CI〔待补〕 |
+| koine@`56bc9fca`（只改本节）与本机合并提交 `21f4fc2a`（第一父 koine@`27b50700`，第二父 koine@`56bc9fca`，与 PR 上 CI 所读同形，不推送）：`ci-extract`；`pending`、`id verify`（`56bc9fca`）；PR 上的 CI | `ci-extract` 都退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `3cc04d03` seq 7694、`28870e59` seq 7695），本记录 10,015 字节、只有 info 级 `record-size`；`pending` 同上；`id verify` 没有撞号；CI 首跑只有 DD-443 的一例失败，重跑（run 50722160458 第 2 次）success |
+| 改正第 1 轮的提交（父 koine@`56bc9fca`，即本行所在的提交）：`git diff --check origin/main...HEAD`；`git merge-tree` 对 koine@`f2dc0954`；同上 vitest 定向；`ci-extract`；`pending`；`id verify`（填本行之前在同一树上运行）；PR 上的 CI | 没有输出；没有冲突；20 个文件、344 例全过；`ci-extract` 退出 0，warning 5/5 相合，台账引用 0 问题（origin/ledger `2c7d9f16`，seq 7744），所改各页没有 error、warning，本记录只有 info 级 `record-size`；`pending` 宣称处置 DD-424、DD-441，首用的号 4 个（DD-441–DD-443、OD-D627），没有不合；`id verify` 没有撞号；CI run 50733451922 success |
 
 ## 审查
 
@@ -82,16 +82,16 @@ resolves: [DD-424, DD-441, OD-D617, OD-D627]
   - R1-5（nit）：“现在只有 koine”过时。照改，钉 koine@`27b50700`。
   - R1-6（nit）：检查表补 koine@`56bc9fca`（连同合并提交）与改正后 head 两行。照补。
   - 复核请负责人定的 DD-441 缺省与落实的 PR：负责人定为 OD-D627，并进本 PR。
-- 核对 1：〔待派〕。
+- 核对 1（中档，未参与编写、复核与改正）看 koine@`0a6b596c`：pass，nit 2（PR 正文一个重字；本记录余量）；报告在工件目录 `v1/report.md`（`b879c380`）。
 
 ## 征询与告知
 
 - 开 PR 时的告知与征询合为一条：项目会话于 2026-12-21T03:36Z 写 `notice.send --kind consult`（seq 7703），发给 krepi、kalyx、kosmo、kyto、krino 五方的项目会话；文字为项目组工件目录 `doc-governance-2026-11-17/koine-03/notices/2026-12-21-open-1465-consult-1466.md`（SHA-256 `2edf67e4c516a7988283778de9880e49f31ee77339234b49f9e7a05eac370a1b`，同条另告知 koine#1465）。
-- 答复（`notice.ack`；原文在同一目录的 `2026-12-21-from-<项目>-1465-1466.md`，括注为其 SHA-256 的前 8 位）：已答的四方都同意本 PR。DD-441 的倾向：
+- 答复（`notice.ack`；原文在同一目录的 `2026-12-21-from-<项目>-1465-1466.md`，括注为其 SHA-256 的前 8 位）：五方都同意本 PR。DD-441 的倾向：
   - krino（seq 7705，`c6f6c83d`）、kyto（seq 7709，`871af394`）：缺省批 1 = 全部判据，冻结一节写了批次划分的取所写。
   - kosmo（seq 7707，`35abbb1c`）：缺省批 1 = 全部判据，因拆批触发转换的按转换时的划分；不要求冻结一节预写。
   - krepi（seq 7711，`c2b452f8`）：冻结一节必写批次划分，缺省只作旧记录的兜底。
-  - kalyx：待答（期限 2026-12-21T14:00Z）。
+  - kalyx（seq 7746，`e3e3c493`，答在 OD-D627 之后）：缺省批 1 = 全部判据。
 - 负责人据此定 OD-D627（见[负责人的决定](#负责人的决定)）。
 - 改动的共享页面（[用语](../../../plans/koine.md#用语)）：`docs/governance/metadata.md`，另有单份记录模板、ADR-0083 与 koine-record。进队之前以 `notice.send --kind pre-merge` 告知五方，写明本 PR 已并入 OD-D627 的取值。
 - 影响：只有台账生效表中为“台账”、自 S05 生效日起写单份记录的项目，在单份记录合并之前要写别的记录、转为两份写法时，另加 `batches`；koine@`27b50700` 时只有 koine，kosmo 自 koine#1458（`25f51ca4`）起，kalyx、kyto 自各自切换（koine#1460、koine#1459）起适用；krepi 与 krino 未切换，不受影响。
