@@ -96,6 +96,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-C67 | kalyx/0.3/V01/T01（prime-field u32 核心 A3 精化）PR 1（陈述 PR，commit 5449fc89，Author: kxau15，9 条陈述含 WordModulusMulLt、6 个 stage:0.3 函数、9 个源码变异、43 条 #guard，0 externals/0 _native，0 源码改动）已第 1 轮全票通过三方独立 A3 审查（Leg 1 Gemini kxrv22 0B/0M/0m/3N、Leg 2 Claude Opus 5.5 kxrv23 0B/0M/1m/5N、独立复核 kxrv24 0B/0M/0m/1N，formal guard 25/25、xtask check 14/14）。是否批准合入（登记 OD-C67）？ | `kalyx/0.3/V01/T01`、`kalyx/0.3/V01/T01#D1`、`kalyx/0.3/V01/T01#D2` | (Recommended) 批准 V01/T01 PR 1（OD-C67，Approval: kxap22，Approved-Statement-Hash: 9b2955168a66efb3cf13ff8b14c5f87f4a9d2cd6），推送并过托管 CI 后合入，随即启动独立证明作者 kxau16（PR 2）；先折叠 Leg 2 审查非阻塞轻微项 m1（修订 OutsideDomain/DivisionByZero 文档注释措辞，重算陈述哈希并重审后再请批）；暂缓合入，等待进一步审查或调整陈述范围 |
 
 ### 已决定
 
