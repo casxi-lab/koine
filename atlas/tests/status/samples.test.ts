@@ -59,7 +59,7 @@ const lineOf = (text: string, row: string) => text.split('\n').indexOf(row) + 1;
 /** The diagnostics sample-closed-stage, as [level, message, path, line]. */
 const closed = (r: StatusPart) => r.diagnostics.filter(d => d.code === 'sample-closed-stage').map(d => [d.level, d.message, d.src?.path, d.src?.line]);
 /** The info sample-closed-stage on the closed page `text` of P01 with the five rows of ROWS_01. */
-const closedP01 = (text: string) => [['info', `5 sample rows of a closed stage's page are not read: a project's samples are its current stage page's (T15)`, P01, lineOf(text, ROWS_01[0])]];
+const closedP01 = (text: string) => [['info', `5 rows of the sample register are not samples: the page is not the project's current stage page (the first link of its overview row; T15)`, P01, lineOf(text, ROWS_01[0])]];
 
 describe('two stage pages in git with sample registers (koine/0.3/A04/T06 D1, shape g; DD-438)', () => {
   it('g-i: the current page copies the closed page\'s five rows: its five samples, no sample-duplicate', async () => {
@@ -86,6 +86,7 @@ describe('what the fix keeps (koine/0.3/A04/T06 D3 (a), (b)) and the current pag
     const p01 = page('0.1', ROWS_01);
     const r = await extract({ 'progress/README.md': readme('0.1'), [P01]: p01 });
     expect(said(r)).toEqual([]);
+    expect(closed(r)).toEqual([]);
     expect(samples(r).map(({ id: _id, src: _src, ...rest }) => rest)).toEqual(SAMPLES_01);
     expect(samples(r).map(s => [s.id, s.src?.path, s.src?.line])).toEqual(ROWS_01.map((row, i) => [`sample:kyto:${i + 1}`, P01, lineOf(p01, row)]));
   });
@@ -100,6 +101,7 @@ describe('what the fix keeps (koine/0.3/A04/T06 D3 (a), (b)) and the current pag
     const p02 = page('0.2', undefined, registers);
     const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: page('0.1', undefined, registers), [P02]: p02 });
     expect(said(r)).toEqual([['warning', 'finding-duplicate', 'MD-01 appears on more than one status page; the first is kept', P02, lineOf(p02, finding)]]);
+    expect(closed(r)).toEqual([]);
     expect(r.entities.filter(e => e.id === 'MD-01').map(e => e.src?.path)).toEqual([P01]);
     // a decision named on two pages of a project is merged (kalyx 0.1 and 0.2), not od-duplicate
     expect(r.entities.filter(e => e.id === 'OD-M02').map(e => e.src?.path)).toEqual([P01]);

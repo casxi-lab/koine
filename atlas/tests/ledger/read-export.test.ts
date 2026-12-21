@@ -285,7 +285,7 @@ describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 
   const lineOf = (text: string, row: string) => text.split('\n').indexOf(row) + 1;
   /** The diagnostics sample-closed-stage, as [level, message, path, line]; closedP01 the info on the 0.1 page's five rows. */
   const closed = (s: StatusPart) => s.diagnostics.filter(d => d.code === 'sample-closed-stage').map(d => [d.level, d.message, d.src?.path, d.src?.line]);
-  const closedP01 = (text: string) => [['info', `5 sample rows of a closed stage's page are not read: a project's samples are its current stage page's (T15)`, P01, lineOf(text, ROWS_01[0])]];
+  const closedP01 = (text: string) => [['info', `5 rows of the sample register are not samples: the page is not the project's current stage page (the first link of its overview row; T15)`, P01, lineOf(text, ROWS_01[0])]];
 
   it('p-i: the 0.2 pointer page copies the five rows: its five samples, no sample-duplicate', LIMIT, async () => {
     const r = repo();
@@ -321,6 +321,7 @@ describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 
     const s = await statusAt(r, c);
     const p01 = r.read(P01);
     expect(said(s)).toEqual([]);
+    expect(closed(s)).toEqual([]);
     expect(samples(s).map(({ id: _id, src: _src, ...rest }) => rest)).toEqual(SAMPLES_01);
     expect(samples(s).map(x => [x.id, x.src?.path, x.src?.line])).toEqual(ROWS_01.map((row, i) => [`sample:kyto:${i + 1}`, P01, lineOf(p01, row)]));
   });
