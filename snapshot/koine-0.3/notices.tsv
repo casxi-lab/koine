@@ -40,5 +40,5 @@ seq	kind	about	to	acked
 7621	shared-page	koine#1460	kalyx;kosmo;krepi;krino;kyto	-
 7694	pre-merge	koine#1458	kosmo	kosmo
 7702	shared-page	koine#1465	kalyx;kosmo;krepi;krino;kyto	kosmo;krepi;krino;kyto
-7703	consult	koine#1466	kalyx;kosmo;krepi;krino;kyto	kosmo;krepi;krino;kyto
-7743	pre-merge	koine#1460	kalyx;kosmo;krepi;krino;kyto	krepi
+7703	consult	koine#1466	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
+7743	pre-merge	koine#1460	kalyx;kosmo;krepi;krino;kyto	kalyx;krepi
