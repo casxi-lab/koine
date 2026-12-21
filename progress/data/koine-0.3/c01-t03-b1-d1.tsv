@@ -1,0 +1,33 @@
+no	id	part	item	reading	answer	disposition
+1	OD-U06	candidate	候选 tasks（未决决定的 tasks 与 criteria）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/candidates.tsv）；台账为待决	答复第 1 项：同意推荐，tasks 与 criteria 都留空	确认：照导入不写，切换之后不补写更正事件（no 25、63 随之不做）
+2	OD-U07	candidate	候选 tasks（未决决定的 tasks 与 criteria）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/candidates.tsv）；台账为待决	答复第 1 项：同意推荐，tasks 与 criteria 都留空	确认：照导入不写，切换之后不补写更正事件（no 25、63 随之不做）
+3	OD-U09	candidate	候选 tasks（未决决定的 tasks 与 criteria）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/candidates.tsv）；台账为待决	答复第 1 项：同意推荐，tasks 与 criteria 都留空	确认：照导入不写，切换之后不补写更正事件（no 25、63 随之不做）
+4	-	candidate	基线候选 wait：kosmo/0.2/F05/T01（导入器不从说明读等待）	31ee31a5 上不再列出：F05/T01 已随 koine#1439（koine@12ef0a75）COMPLETE、PASS	答复第 2 项：不在等待中	确认：不写等待（kosmo 答复不在等待中）
+5	OD-U121	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+6	OD-U123	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+7	OD-U124	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+8	OD-U125	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+9	OD-U126	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+10	OD-U127	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+11	OD-U128	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+12	OD-U129	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+13	OD-U131	candidate	基线候选 recorded_in（没有记录的头列出它）	31ee31a5 上仍列出（c01-t03/b1/readings/import-kosmo-31ee31a5/differences.tsv 同 9 行）	答复第 3 项：选推荐项 1	确认：照导入，记入处留空，页上的链接留在 git 历史中
+14	-	consult	g00-t02-b2-consult.tsv 第 55 行（kosmo 批 2 迁移 9）	DD-190 已 RESOLVED；0.1 页不改；0.2 页“前 3 个”随“下一步”改为指向而去（切换提交）	答复第 4 项：同意，不另改 0.1 页	确认：不另改
+15	-	floor	UD、OD-U 的下限	31ee31a5 上 UD 135（seq 7453）、OD-U 132（seq 7452），都与页上已用的最大号相同（koine#1439 的关闭记录）	-	相同，不登 DD（DD-410 的情形不出现）
+76	OD-U116	answers	回答文件（重读）	nonconforming：kosmo/owner-answers/owner-answers-kosmo-20261209T2113Z.json（SHA-256 02b5e4e0）	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 nonconforming：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+77	OD-U117	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+78	OD-U118	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+79	OD-U119	answers	回答文件（重读）	filled：kosmo/owner-answers/owner-answers-kosmo-20261215T2238Z.json（SHA-256 7ea45108）	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	已对上；合并前重读（koine@27b50700）相同
+80	OD-U120	answers	回答文件（重读）	filled：kosmo/owner-answers/owner-answers-kosmo-20261216T0346Z.json（SHA-256 7e97bd57）	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	已对上；合并前重读（koine@27b50700）相同
+81	OD-U121	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+82	OD-U122	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+83	OD-U123	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+84	OD-U124	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+85	OD-U125	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+86	OD-U126	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+87	OD-U127	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+88	OD-U128	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+89	OD-U129	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+90	OD-U130	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+91	OD-U131	answers	回答文件（重读）	no-file：no answer file read names it	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	合并前重读（koine@27b50700）仍为 no-file：未齐，切换后由 kosmo 自登（答复第 11 项），合并后记进 DD-199 的 finding.note
+-	OD-U132	answers	回答文件（重读）	filled：kosmo/owner-answers/owner-answers-kosmo-20261220T1148Z.json（SHA-256 66bc3dad）	答复第 11 项：合并之前照规范补齐 24 份，未齐的接受切换后自登	已对上；合并前重读（koine@27b50700）相同
