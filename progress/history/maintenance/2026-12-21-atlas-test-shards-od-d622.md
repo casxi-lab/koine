@@ -2,7 +2,7 @@
 kind: maintenance
 date: 2026-12-21
 resolves: [DD-432, OD-D622, OD-D630, OD-D631, OD-D632]
-findings: [DD-444]
+findings: [DD-444, DD-446]
 ---
 
 # 2026-12-21：单元测试分片的用时表改取最近五次（不足时三次）运行的每文件中位用时（DD-432、OD-D622、OD-D630、OD-D631、OD-D632）
