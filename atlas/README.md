@@ -300,7 +300,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
   `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
   whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
-  (warning) and not read; a page that is not current accepts the old headers there as well.
+  (warning) and not read; a page that is not current accepts the old headers there as well. The
+  rows of a `## 样件登记` are samples only on the project's current stage page, the first link of
+  its row in `progress/README.md` (koine/0.3/A04/T06, OD-D633): a sample is `sample:<project>:<n>`
+  by its row there. A page that is not current with rows there is the info `sample-closed-stage`;
+  its rows are not samples but are still checked as above (DD-450). How a new stage's page takes
+  the rows over is [T15](../docs/governance/metadata.md#t15-状态页样件登记)'s.
 - Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
   history records and ADRs, the ADR relation types, the fields of the research, architecture,
   governance and product documents and the target-research groups are the tables of koine's
@@ -3399,8 +3404,9 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   `ledger-export-unreadable` (not what the export writes); info `ledger-export-pending` (the
   instantiation of a switched project's new stage: the export has no directory of it yet).
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
-  only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
-  findings come from the rendered page, whose sources are the branch commit and
+  only for their exception sections (版本检查点, 样件登记, whose samples are the current stage page's,
+  pointer pages alike); the status rows, 活动位数, decisions and findings come from the rendered
+  page, whose sources are the branch commit and
   `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
   page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
   relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
