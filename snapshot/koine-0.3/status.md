@@ -15,7 +15,7 @@
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 COMPLETE |
 | koine/0.3/A03 | COMPLETE | PASS | 写入工具与 skill；2 个任务；T00、T01 COMPLETE |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；7 个任务；T01–T05 COMPLETE |
-| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；9 个任务；T00–T06 COMPLETE；T07 IN PROGRESS |
+| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；9 个任务；T00–T06 COMPLETE；T07、T08 IN PROGRESS |
 | koine/0.3/C00 | COMPLETE | PASS | 存量的机械迁移（git 一侧）；6 个任务；T00–T05 COMPLETE |
 | koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；5 个任务；T00、T01、T03 COMPLETE；T02、T04 IN PROGRESS |
 
@@ -58,7 +58,7 @@
 | koine/0.3/A05/T05 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-15-a05-t05-close](../../progress/history/koine/2026-12-15-a05-t05-close.md) |
 | koine/0.3/A05/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-a05-t06-close](../../progress/history/koine/2026-12-18-a05-t06-close.md) |
 | koine/0.3/A05/T07 | IN PROGRESS | NOT RUN | D4、D5 勾选；批 3（ready）；[2026-12-20-a05-t07-batch2](../../progress/history/koine/2026-12-20-a05-t07-batch2.md) |
-| koine/0.3/A05/T08 | PLANNED | NOT RUN | 未开工 |
+| koine/0.3/A05/T08 | IN PROGRESS | NOT RUN | [2026-12-21-a05-t08-start](../../progress/history/koine/2026-12-21-a05-t08-start.md) |
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-11-c00-t00-close](../../progress/history/koine/2026-12-11-c00-t00-close.md) |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-c00-t01-close](../../progress/history/koine/2026-12-12-c00-t01-close.md) |
 | koine/0.3/C00/T02 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-13-c00-t02-close](../../progress/history/koine/2026-12-13-c00-t02-close.md) |
