@@ -1,6 +1,7 @@
 # kosmo 0.2 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -10,9 +11,9 @@
 | kosmo/0.2/F01 | COMPLETE | PASS | 锁定面增补与可信核心；5 个任务；T00–T04 COMPLETE |
 | kosmo/0.2/F02 | COMPLETE | PASS | 一行编辑的撤销；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F03 | COMPLETE | PASS | 弹出层、菜单与对话框；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.2/F04 | COMPLETE | PASS | 命令面板与帧时钟；2 个任务；T00–T01 COMPLETE |
-| kosmo/0.2/F05 | COMPLETE | PASS | 跨客户端复制粘贴；2 个任务；T00–T01 COMPLETE |
-| kosmo/0.2/F06 | COMPLETE | PASS | 受信呈现与逻辑输出；2 个任务；T00–T01 COMPLETE |
+| kosmo/0.2/F04 | COMPLETE | PASS | 命令面板与帧时钟；2 个任务；T00、T01 COMPLETE |
+| kosmo/0.2/F05 | COMPLETE | PASS | 跨客户端复制粘贴；2 个任务；T00、T01 COMPLETE |
+| kosmo/0.2/F06 | COMPLETE | PASS | 受信呈现与逻辑输出；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.2/F07 | COMPLETE | PASS | 重连；1 个任务；T00 COMPLETE |
 | kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
 
@@ -20,27 +21,27 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.2/F00/T00 | COMPLETE | PASS | 批 1 勾选 D1–D3（kosmo#73 → `kosmo@26059b19`，新增第 65 条，接口表追加登记并告知 `krepi` 会话；[UD-59](../../progress/projects/kosmo-0.1.md#已处置) 转 RESOLVED）；见 [关闭记录](../../progress/history/kosmo/2026-12-10-f00-t00-close.md) |
-| kosmo/0.2/F00/T01 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 22/22，[ADR-0089](../../docs/decisions/0089-kosmo-gui-threat-model.md) koine#1139→`koine@80764065`，kosmo#75→`kosmo@bba58eb5`）；[开工](../../progress/history/kosmo/2026-12-10-f00-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-10-f00-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-10-f00-t01-close.md) |
-| kosmo/0.2/F00/T02 | COMPLETE | PASS | 2 批全勾 D1–D5（[开工](../../progress/history/kosmo/2026-12-10-f00-t02-start.md)、[批 1](../../progress/history/kosmo/2026-12-10-f00-t02-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-10-f00-t02-close.md)；kosmo#72→`kosmo@94b27902`、kosmo#74→`kosmo@d6ffa00b`）；[UD-116](../../progress/projects/kosmo-0.1.md#已处置) 转 `RESOLVED` |
-| kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6（[ADR-0090](../../docs/decisions/0090-kosmo-display-framework-02-supplement.md)，kosmo#78，2/≤2 PR）；[UD-53/55](../../progress/projects/kosmo-0.1.md#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-10-f00-t03-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f00-t03-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f00-t03-close.md) |
-| kosmo/0.2/F01/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D1 17/17、D3 9/9、D4 12/12；kosmo#87/#91→`kosmo@4902094c`，2/≤3 PR；IF-23 0.2 再登记告 `krepi`）；[UD-121](#发现登记) OPEN、[UD-123](#已处置) ABSORBED；[开工](../../progress/history/kosmo/2026-12-15-f01-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-15-f01-t00-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-15-f01-t00-close.md) |
-| kosmo/0.2/F01/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D1 10/10、D2 8/8、D3 8/8、D4 9/9，97 金样，kosmo#88/#92，2/≤3 PR）；[OD-U119](#已决定)、[OD-U120](#已决定)；[UD-119/120/122/124](#发现登记) OPEN；[开工](../../progress/history/kosmo/2026-12-15-f01-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-15-f01-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-15-f01-t01-close.md) |
-| kosmo/0.2/F01/T02 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 12/12、D3 8/8、D4 961 态/27,612 转移/1,990,176 B；kosmo#89→`kosmo@719f72f1`、kosmo#90→`kosmo@57934863`，2/≤2 PR）；OD-U119 A3；[开工](../../progress/history/kosmo/2026-12-15-f01-t02-start.md)、[批 1](../../progress/history/kosmo/2026-12-15-f01-t02-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-15-f01-t02-close.md) |
-| kosmo/0.2/F01/T03 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 14/14、D3 5/5 RB、D4 371 态/5,796 跳；kosmo#81→`kosmo@2c22dedb`、kosmo#83→`kosmo@565f3dc3`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-11-f01-t03-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f01-t03-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f01-t03-close.md) |
-| kosmo/0.2/F01/T04 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 12/12、D3 12/12、D4 288 态/5,184 跳与 161 态/1,717 跳；kosmo#80→`kosmo@90cf737a`、kosmo#84→`kosmo@2f5ffd65`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-11-f01-t04-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f01-t04-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f01-t04-close.md) |
-| kosmo/0.2/F02/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 14/14，E15 500 ms；kosmo#77→`kosmo@31c34e38`、kosmo#79→`kosmo@e7ce8ff5`，2/≤3 PR）；[开工](../../progress/history/kosmo/2026-12-10-f02-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f02-t00-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-11-f02-t00-close.md) |
-| kosmo/0.2/F03/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D1 4/4、89 金样、kosmo#82/kosmo#85/kosmo#86，3/≤4 PR）；[UD-118](#发现登记) OPEN；[开工](../../progress/history/kosmo/2026-12-11-f03-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-11-f03-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-11-f03-t00-batch2.md)、[关闭](../../progress/history/kosmo/2026-12-11-f03-t00-close.md) |
-| kosmo/0.2/F03/T01 | COMPLETE | PASS | 2 批全勾 D1–D5（D2 16/16、D3 1,683 态/11,466 转移/519,814 B、D4 5/5；kosmo#95/#96→`kosmo@58d00ab1`，2/≤3 PR）；[UD-124](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f03-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f03-t01-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-16-f03-t01-close.md) |
-| kosmo/0.2/F03/T02 | COMPLETE | PASS | D1–D5(3/≤3 PR);[UD-119/128](#已处置);[变](../../progress/history/kosmo/2026-12-16-f03-t02-plan-change.md)、[开](../../progress/history/kosmo/2026-12-16-f03-t02-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f03-t02-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-16-f03-t02-batch2.md)、[关](../../progress/history/kosmo/2026-12-17-f03-t02-close.md) |
-| kosmo/0.2/F03/T03 | COMPLETE | PASS | D1–D6(D1 8/8,D4 6/6,115 金样,19`.pixels`,47 探针;2/≤3 PR);[OD-U124](#已决定);[UD-99](../../progress/projects/kosmo-0.1.md#已处置)/[130](#已处置) RESOLVED,[UD-129](#已处置) ABSORBED;[开](../../progress/history/kosmo/2026-12-17-f03-t03-start.md)、[批 1](../../progress/history/kosmo/2026-12-17-f03-t03-batch1.md)、[关](../../progress/history/kosmo/2026-12-17-f03-t03-close.md) |
-| kosmo/0.2/F04/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（IF-20 3 点告 `krepi`，kosmo#94/#97/#99，3/≤4 PR）；[UD-123](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f04-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f04-t00-batch1.md)、[批 2](../../progress/history/kosmo/2026-12-16-f04-t00-batch2.md)、[关闭](../../progress/history/kosmo/2026-12-16-f04-t00-close.md) |
-| kosmo/0.2/F04/T01 | COMPLETE | PASS | D1–D6(D1 8/8,D3 13/13,D4 6/6,123 金样,25`.pixels`,53 探针;2/≤3 PR);[OD-U125](#已决定)–[129](#已决定);[UD-129/132/133](#已处置) RESOLVED,[UD-131](#已处置) RESOLVED;[开](../../progress/history/kosmo/2026-12-17-f04-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-17-f04-t01-batch1.md)、[关](../../progress/history/kosmo/2026-12-18-f04-t01-close.md) |
-| kosmo/0.2/F05/T00 | COMPLETE | PASS | 批 1 全勾 D1–D4（D2 5/5，沿用决策 13，kosmo#76→`kosmo@4726ea4b`）；[UD-53](../../progress/projects/kosmo-0.1.md#已处置) 本半边完成维持 ABSORBED（待 `F00/T03` 结案）；[开工](../../progress/history/kosmo/2026-12-10-f05-t00-start.md)、[关闭](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
-| kosmo/0.2/F05/T01 | COMPLETE | PASS | D1–D6(8/8,65探针,29夹具,0UNSUP,26/26,A1;3/≤4 PR);[OD-U132](#已决定);[UD-135](#已处置) RESOLVED;[开](../../progress/history/kosmo/2026-12-19-f05-t01-start.md)、[批1](../../progress/history/kosmo/2026-12-19-f05-t01-batch1.md)、[批2](../../progress/history/kosmo/2026-12-20-f05-t01-batch2.md)、[关](../../progress/history/kosmo/2026-12-20-f05-t01-close.md) |
-| kosmo/0.2/F06/T00 | COMPLETE | PASS | 3 批全勾 D1–D6（D4 5/5、D5 3/3，103 金样；kosmo#93/kosmo#98/kosmo#100→`kosmo@0aa70e3b`，3/≤3 PR）；[OD-U121](#已决定)；[UD-126](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f06-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f06-t00-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-16-f06-t00-close.md) |
-| kosmo/0.2/F06/T01 | COMPLETE | PASS | D1–D6(10/10,8/8,131金样,60探针,24/26;2/≤3 PR);[OD-U131](#已决定);[UD-120/134](#已处置) RESOLVED;[变](../../progress/history/kosmo/2026-12-19-w9-plan-change.md)、[开](../../progress/history/kosmo/2026-12-19-f06-t01-start.md)、[批 1](../../progress/history/kosmo/2026-12-19-f06-t01-batch1.md)、[关](../../progress/history/kosmo/2026-12-20-f06-t01-close.md) |
-| kosmo/0.2/F07/T00 | COMPLETE | PASS | 2 批全勾 D1–D6（D2 6/6、D3 6/6、104 金样、删 `UNSUP-08`；kosmo#102/#104→`8a5d8b51`，2/≤3 PR）；[OD-U122](#已决定)、[OD-U123](#已决定)；[UD-122/127](#已处置) RESOLVED；[开工](../../progress/history/kosmo/2026-12-16-f07-t00-start.md)、[批 1](../../progress/history/kosmo/2026-12-16-f07-t00-batch1.md)、[关闭](../../progress/history/kosmo/2026-12-17-f07-t00-close.md) |
+| kosmo/0.2/F00/T00 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-10-f00-t00-close](../../progress/history/kosmo/2026-12-10-f00-t00-close.md) |
+| kosmo/0.2/F00/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-10-f00-t01-close](../../progress/history/kosmo/2026-12-10-f00-t01-close.md) |
+| kosmo/0.2/F00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-10-f00-t02-close](../../progress/history/kosmo/2026-12-10-f00-t02-close.md) |
+| kosmo/0.2/F00/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-11-f00-t03-close](../../progress/history/kosmo/2026-12-11-f00-t03-close.md) |
+| kosmo/0.2/F01/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-15-f01-t00-close](../../progress/history/kosmo/2026-12-15-f01-t00-close.md) |
+| kosmo/0.2/F01/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-15-f01-t01-close](../../progress/history/kosmo/2026-12-15-f01-t01-close.md) |
+| kosmo/0.2/F01/T02 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-15-f01-t02-close](../../progress/history/kosmo/2026-12-15-f01-t02-close.md) |
+| kosmo/0.2/F01/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-11-f01-t03-close](../../progress/history/kosmo/2026-12-11-f01-t03-close.md) |
+| kosmo/0.2/F01/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-11-f01-t04-close](../../progress/history/kosmo/2026-12-11-f01-t04-close.md) |
+| kosmo/0.2/F02/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-11-f02-t00-close](../../progress/history/kosmo/2026-12-11-f02-t00-close.md) |
+| kosmo/0.2/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-11-f03-t00-close](../../progress/history/kosmo/2026-12-11-f03-t00-close.md) |
+| kosmo/0.2/F03/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-16-f03-t01-close](../../progress/history/kosmo/2026-12-16-f03-t01-close.md) |
+| kosmo/0.2/F03/T02 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-17-f03-t02-close](../../progress/history/kosmo/2026-12-17-f03-t02-close.md) |
+| kosmo/0.2/F03/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-f03-t03-close](../../progress/history/kosmo/2026-12-17-f03-t03-close.md) |
+| kosmo/0.2/F04/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-16-f04-t00-close](../../progress/history/kosmo/2026-12-16-f04-t00-close.md) |
+| kosmo/0.2/F04/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-18-f04-t01-close](../../progress/history/kosmo/2026-12-18-f04-t01-close.md) |
+| kosmo/0.2/F05/T00 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-11-f05-t00-close](../../progress/history/kosmo/2026-12-11-f05-t00-close.md) |
+| kosmo/0.2/F05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-20-f05-t01-close](../../progress/history/kosmo/2026-12-20-f05-t01-close.md) |
+| kosmo/0.2/F06/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-16-f06-t00-close](../../progress/history/kosmo/2026-12-16-f06-t00-close.md) |
+| kosmo/0.2/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-20-f06-t01-close](../../progress/history/kosmo/2026-12-20-f06-t01-close.md) |
+| kosmo/0.2/F07/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-f07-t00-close](../../progress/history/kosmo/2026-12-17-f07-t00-close.md) |
 | kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 待负责人决定
