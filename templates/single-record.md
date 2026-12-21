@@ -52,7 +52,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
   - 标题改为“开工记录：Task ID”；
   - 文件名结尾改为 `-start.md`；
   - 删去 `frozen`，冻结的提交写进“基线”一条；
-  - 另加 `batches`，取冻结一节“预算与停止条件”中的批次划分（开工记录必填，见 [单份记录](../docs/governance/metadata.md#单份记录) 的“转为两份写法”一条）；
+  - 另加 `batches`：冻结一节“预算与停止条件”写了批次划分的取所写，没写的取批 1 = 全部判据（开工记录必填，见 [单份记录](../docs/governance/metadata.md#单份记录) 的“转为两份写法”一条）；
   - 之后照 [批次记录](batch-record.md) 模板写。
 - **体量。** 冻结一节（从它的标题起，到下一个同级标题之前）与其余部分各计，见 [文档元数据](../docs/governance/metadata.md#历史记录) 的“体量”一段。
 
