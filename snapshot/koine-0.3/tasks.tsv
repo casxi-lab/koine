@@ -32,7 +32,7 @@ koine/0.3/C00/T03	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5113
 koine/0.3/C00/T04	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5500
 koine/0.3/C00/T05	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3040
 koine/0.3/C01/T00	COMPLETE	PASS	生效	3	ready	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6680
-koine/0.3/C01/T01	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1;D2;D3;D4	7743
+koine/0.3/C01/T01	IN PROGRESS	NOT RUN	生效	1	awaiting-owner	1	merge	koine#1460	负责人批准后以合并提交进队合并（三个切换 PR 先合并，负责人 2026-12-21 定）	是	-	D1;D2;D3;D4	7748
 koine/0.3/C01/T02	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1;D2;D3;D4	7657
 koine/0.3/C01/T03	COMPLETE	PASS	生效	1	ready	1	-	-	-	否	D1;D2;D3;D4	-	7716
 koine/0.3/C01/T04	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1	7618
