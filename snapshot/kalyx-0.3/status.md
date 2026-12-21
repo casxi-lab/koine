@@ -1,6 +1,7 @@
 # kalyx 0.3 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -26,26 +27,26 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kalyx/0.3/F00/T00 | COMPLETE | PASS | D1–D4 全部勾选；kalyx#114 并入 kalyx@c95c3af；预算 S，1 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f00-t00-close.md) |
-| kalyx/0.3/F00/T01 | COMPLETE | PASS | D1–D4 全部勾选（D1 827/827、D2 7/7、D3 9/9、D4 3/3）；kalyx#122 并入 kalyx@d4738946（7 待启切片、0 `src/`），冻结 0.3 标注 827 行与差异类别 c1–c18；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f00-t01-close.md) |
-| kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 全部勾选；[ADR-0102](../../docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md)（koine#1343）与 kalyx#117 并入 kalyx@928fa14e；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f00-t02-close.md) |
-| kalyx/0.3/F00/T03 | COMPLETE | PASS | D1–D4 全部勾选（D1 10/10，D4 38 产生式 / 90 正例 / 95 负例）；[ADR-0103](../../docs/decisions/0103-kalyx-0.3-grammar.md)（koine#1358）与 kalyx#124 并入 kalyx@b745deed；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f00-t03-close.md) |
-| kalyx/0.3/F00/T04 | COMPLETE | PASS | D1–D6 全部勾选（10/10、10/10、1/1、2/2、5/5、4/4）；[ADR-0104](../../docs/decisions/0104-kalyx-0.3-numerical-and-random.md)（koine#1384，OD-C56–OD-C60）、kalyx#131 并入 kalyx@3f7fbac3（会签 9 栏）与 kalyx#133 并入 kalyx@28c7fa49（4 契约）；预算 M，≤3 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f00-t04-close.md) |
-| kalyx/0.3/F00/T05 | COMPLETE | PASS | D1–D6 全部勾选（16/16、1/1、7/7、8/8〔10 算例〕、6/6、5/5）；[ADR-0105](../../docs/decisions/0105-kalyx-0.3-session.md)（koine#1421，OD-C62/OD-C63）、kalyx#139 并入 kalyx@e071f354（会签落库）与 kalyx#142 并入 kalyx@32f64ded（5 会话契约）；预算 M，≤3 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f00-t05-close.md) |
-| kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 全部勾选（D1 18/18、D4 5/5）；kalyx#119 并入 kalyx@f86d13a4（0 `src/` 改动）；预算 M，≤2 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
-| kalyx/0.3/F01/T01 | COMPLETE | PASS | D1–D4 全部勾选（4 文件 614 行 + `normalize.rs` + 65 测，复认决定 34，4 偏差清 0，X6 契约首版，两目标本机 PT 0 改写可提取）；kalyx#126 并入 kalyx@180668d7；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t01-close.md) |
-| kalyx/0.3/F01/T02 | COMPLETE | PASS | D1–D6 全部勾选（6/6、14/14、68/68、15/15、1024/1024、19/19）；kalyx#136 并入 kalyx@76a7cb9f（4 标量部 + 118 冻结测 + 6 标量夹具 1,053 行启切片 + 68 项公开 API + 两目标本机 PT 0 改写 0 `_native`）；预算 M，≤3 PR，用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f01-t02-close.md) |
-| kalyx/0.3/F01/T03 | COMPLETE | PASS | D1–D6 全部勾选（1,965 生产行 + 37 冻结测 + 8 RB + 500 随机，3 偏差清 0，LIBM 改名 13 处，D5=0，OD-C55 `4+0+2`，PT 可提取）；kalyx#121/#123/#125 并入 kalyx@4337a28c；预算 M，≤4 PR，用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
-| kalyx/0.3/F01/T04 | COMPLETE | PASS | D1–D6 全部勾选（3/3、7/7、13/13、360/360、7/7、4/4）；kalyx#138、kalyx#140 并入 kalyx@4ed33aa8（框架与结果重设、Guarantee::Certified、20 核回显、唯一精度驱动、360 参考纯有理验过、RB+7,400 次 0 B 泄漏、4 处 planned 清零）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f01-t04-close.md) |
-| kalyx/0.3/F02/T00 | COMPLETE | PASS | D1–D5 全部勾选（44/44、11/11、19/19、110/110、2/2）；kalyx#150、kalyx#155 并入 kalyx@7f0d73ad（S26–S29 纯枚举 44 格、豁免 15→11、S28 例外与 11/11 X6 分派、5+14 精确有理测与 110 行随机点、CR 11/11 过 X3 核、0 偏差）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-20-f02-t00-close.md) |
-| kalyx/0.3/F02/T01 | COMPLETE | PASS | D1–D5 全部勾选（10/10、4/4、3/3、1/1、10/10 + 256/256 随机）；kalyx#152、kalyx#154 并入 kalyx@66fbdace（3 命令 65→68、4 数值种类 P0 显示与 C27 栏 9、`round` 切片 0 差、RB + 7,800 次 0 B 泄漏）；预算 M，≤3 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-20-f02-t01-close.md) |
-| kalyx/0.3/F02/T02 | IN PROGRESS | NOT RUN | 已开工（[开工](../../progress/history/kalyx/2026-12-20-f02-t02-start.md)）：冻结 `approx`（68→69）、324+3 重放、15 测（12 搬+3 留）与 krepi 0 条（D1–D6 分母 8/6/342/4/8/3）；批 1 命令、栏 9 与 CR（D1、D2、D4）；预算 M，≤4 PR，用 0 |
+| kalyx/0.3/F00/T00 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-17-f00-t00-close](../../progress/history/kalyx/2026-12-17-f00-t00-close.md) |
+| kalyx/0.3/F00/T01 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-18-f00-t01-close](../../progress/history/kalyx/2026-12-18-f00-t01-close.md) |
+| kalyx/0.3/F00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-17-f00-t02-close](../../progress/history/kalyx/2026-12-17-f00-t02-close.md) |
+| kalyx/0.3/F00/T03 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-18-f00-t03-close](../../progress/history/kalyx/2026-12-18-f00-t03-close.md) |
+| kalyx/0.3/F00/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-f00-t04-close](../../progress/history/kalyx/2026-12-19-f00-t04-close.md) |
+| kalyx/0.3/F00/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-f00-t05-close](../../progress/history/kalyx/2026-12-19-f00-t05-close.md) |
+| kalyx/0.3/F01/T00 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-17-f01-t00-close](../../progress/history/kalyx/2026-12-17-f01-t00-close.md) |
+| kalyx/0.3/F01/T01 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-18-f01-t01-close](../../progress/history/kalyx/2026-12-18-f01-t01-close.md) |
+| kalyx/0.3/F01/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-19-f01-t02-close](../../progress/history/kalyx/2026-12-19-f01-t02-close.md) |
+| kalyx/0.3/F01/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-f01-t03-close](../../progress/history/kalyx/2026-12-18-f01-t03-close.md) |
+| kalyx/0.3/F01/T04 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-19-f01-t04-close](../../progress/history/kalyx/2026-12-19-f01-t04-close.md) |
+| kalyx/0.3/F02/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-f02-t00-close](../../progress/history/kalyx/2026-12-20-f02-t00-close.md) |
+| kalyx/0.3/F02/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-f02-t01-close](../../progress/history/kalyx/2026-12-20-f02-t01-close.md) |
+| kalyx/0.3/F02/T02 | IN PROGRESS | NOT RUN | [2026-12-20-f02-t02-start](../../progress/history/kalyx/2026-12-20-f02-t02-start.md) |
 | kalyx/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F04/T00 | COMPLETE | PASS | D1–D5 全部勾选（9/9、9/9、4/4、4/4、3/3）；kalyx#129、kalyx#132 并入 kalyx@c09996d9（sha2 =0.11.1 软后端、`src/digest.rs`、5 KAT+流测、单调用点与 0 探测符号检查、D3 双目标、D5 0 目标 std 路径并告知 krepi）；预算 M，≤2 PR，用 2；见 [关闭记录](../../progress/history/kalyx/2026-12-19-f04-t00-close.md) |
+| kalyx/0.3/F04/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-19-f04-t00-close](../../progress/history/kalyx/2026-12-19-f04-t00-close.md) |
 | kalyx/0.3/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T00 | PLANNED | NOT RUN | 未开工 |
@@ -63,15 +64,15 @@
 | kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 全部勾选（D1 246/246、D2 42/42、D4 55/55）；kalyx#115、kalyx#116、kalyx#118、kalyx#120 并入 kalyx@fadfddb8（113 照抄 0 差、0 `src/`）；预算 L，≤6 PR，用 4；处置 0.2 6 项发现，登记 CD-68；见 [关闭记录](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
-| kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 全部勾选（4/4、5/5、4/4、6/6、1/1、2/2）；kalyx#127、kalyx#128、kalyx#130 并入 kalyx@97f9f13d，D4 50405118929 VERIFIED（315 项，≤3.66 GiB），关 0.2 分片门、解 CD-68、D6 串行；预算 M，≤3 PR 用 3，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-19-v00-t01-close.md) |
-| kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 全部勾选（5/5、9/9、9/9、1/1、6/6、2/2）；OD-C61，kalyx#134、kalyx#135 并入 kalyx@e0554a15（67 OPEN=45@0.3/22@0.4，0.3 声明，0 used_by），收口 50550027229 VERIFIED（315 项，≤3.46 GiB）；预算 M，≤2 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-19-v00-t02-close.md) |
-| kalyx/0.3/V01/T00 | COMPLETE | PASS | D1–D6 全部勾选（1/1、5/5、10/10、7/7、1/1、2/2）；kalyx#137、kalyx#141、kalyx#144、kalyx#145、kalyx#143 并入 kalyx@dcc83e94（8 项 required、护栏 12/13 生效、解 CD-69/CD-70），50617806056 VERIFIED（344/344、10/10 变异）；预算 M，≤5 PR 用 5，完整门 ≤4 用 3；见 [关闭记录](../../progress/history/kalyx/2026-12-20-v01-t00-close.md) |
-| kalyx/0.3/V01/T01 | IN PROGRESS | NOT RUN | 已开工，批 1 待陈述 PR（D2）；预算 M，≤4 PR 用 0，完整门 ≤2 用 0；见 [开工](../../progress/history/kalyx/2026-12-20-v01-t01-start.md) |
-| kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 全部勾选（D1 5/5、D3 16/16〔+10 共 26〕、D4 2/2、D5 3/3）；kalyx#151、kalyx#153 并入 kalyx@83bec46d（陈述 +344/-84、证明 +509/-38，42/42 Terms 全证、全库 203/203 计划态 0、闭 0.2 5 OPEN、0 `src/`），50684227556 VERIFIED（379/379）；预算 M，≤3 PR 用 2，完整门 ≤2 用 1；见 [结案](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
+| kalyx/0.3/V00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-17-v00-t00-close](../../progress/history/kalyx/2026-12-17-v00-t00-close.md) |
+| kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t01-close](../../progress/history/kalyx/2026-12-19-v00-t01-close.md) |
+| kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t02-close](../../progress/history/kalyx/2026-12-19-v00-t02-close.md) |
+| kalyx/0.3/V01/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-20-v01-t00-close](../../progress/history/kalyx/2026-12-20-v01-t00-close.md) |
+| kalyx/0.3/V01/T01 | IN PROGRESS | NOT RUN | [2026-12-20-v01-t01-start](../../progress/history/kalyx/2026-12-20-v01-t01-start.md) |
+| kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
 | kalyx/0.3/V02/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 全部勾选（D2 31/31、D3 17/17、D5 1/1）；kalyx#147、kalyx#149 并入 kalyx@d0346d98（OD-C65 A2；陈述 1,699 行、证明 1,704 行，16 陈述全证含 4 条 ChargeLaws，0 `src/`），50631756688 VERIFIED（376/376、全库计划态 0）；预算 M，≤4 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
+| kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
@@ -82,7 +83,7 @@
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 全部勾选（4/4、2/2、13/13、4/4、1/1）；kalyx#146、kalyx#148 并入 kalyx@0c7148f0（陈述 2,320 行、证明 2,558 行，12 条陈述全证，0 `src/`），50627799425 VERIFIED（359/359，lane value 211.385 s）；预算 M，≤4 PR 用 2，完整门 ≤2 用 1；见 [关闭记录](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
+| kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
 | kalyx/0.3/V05/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
