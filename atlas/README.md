@@ -1888,15 +1888,16 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   count n, the same rules apply with n for 4; CI runs 4. Without `--shard` (`npx vitest run`,
   `npm test`) every file runs. The order within a run is vitest's own. `npx vitest list --shard=…`
   lists every file: vitest 5.1 does not shard the list.
-- Refreshing the table: take the latest five push runs of the workflow `check` on `main` (push runs
-  are `full`) whose unit tests all passed and that ran the same files, no test file added, removed or
-  changed between the first of them and the last (as for (a), below). Here a run counts once, by its
+- Refreshing the table: take push runs of the workflow `check` on `main` (push runs are `full`)
+  whose unit tests all passed and that ran the same files, no test file added, removed or changed
+  between the first of them and the last (as for (a), below): the latest five when there are five
+  such runs since the test files last changed, else the latest three. Here a run counts once, by its
   latest attempt whose four vitest jobs passed: unlike for (a), its rerun is not another run. While
-  there are not five such runs since the test files last changed, wait for further push runs of
-  `main` rather than rerun one. Replace the whole table with every test file of those runs, each at
-  the median of its five spans (the middle one, so one of the spans measured); do not edit single
-  rows (OD-D622; before it each table was taken from one run, the first one, of the pull request
-  that brought in the four jobs, from a run of that pull request, as `main` had none yet). A file's
+  there are not three such runs, wait for further push runs of `main` rather than rerun one. Replace
+  the whole table with every test file of those runs, each at the median of its spans (five or
+  three, an odd count: the middle one, so one of the spans measured); do not edit single rows
+  (OD-D622, OD-D630; before them each table was taken from one run, the first table from a run of
+  the pull request that brought in the four jobs, as `main` had none yet). A file's
   span in a run: from the log of each vitest job (`gh api repos/<owner>/<repo>/actions/jobs/<job>/logs`),
   the lines of its step 单元测试（第 i 片，共 4 片） (no prefix: each shard is a job of its own), ANSI
   colour codes removed: a result line is `✓` (with `<n>ms`), `↓` (skipped) or `×`, followed by the
@@ -1906,9 +1907,9 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   shard's first file, its `RUN  v<version>` line): loading, the setup file, hooks and tests; a file
   whose tests are all skipped keeps its span. Files of the same name in different directories are
   separate rows. Check each run by itself (its four shards' sums of spans equal the Duration vitest
-  prints for each) and the five together (they read the same files). The table's rows are medians, so
+  prints for each) and the runs together (they read the same files). The table's rows are medians, so
   its shards' sums equal no run's Duration: check instead that each row is the median of its file's
-  five spans, as a second reading of the same logs gives it. A new table moves files between shards:
+  spans, as a second reading of the same logs gives it. A new table moves files between shards:
   run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
   of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
