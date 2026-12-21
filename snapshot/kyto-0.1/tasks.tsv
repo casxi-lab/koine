@@ -2,8 +2,8 @@ task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria
 kyto/0.1/E00/T00	COMPLETE	PASS	生效	6	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5670
 kyto/0.1/E00/T01	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5704
 kyto/0.1/E00/T02	BLOCKED	NOT RUN	生效	2	-	-	prerequisite	kyto/0.1/M00/T02#D4	翻盖形态 ADR 合入	否	D1;D2;D3;D4	-	7941
-kyto/0.1/E00/T03	BLOCKED	NOT RUN	生效	2	-	-	stopped	-	—	否	D1;D2;D3;D4	-	7939
-kyto/0.1/E00/T04	BLOCKED	NOT RUN	生效	2	-	-	stopped	-	—	否	D1;D2;D3;D4	-	7940
+kyto/0.1/E00/T03	BLOCKED	NOT RUN	生效	2	-	-	prerequisite	kyto/0.1/M00/T02#D4	翻盖形态 ADR 合入	否	D1;D2;D3;D4	-	7942
+kyto/0.1/E00/T04	BLOCKED	NOT RUN	生效	2	-	-	prerequisite	kyto/0.1/M00/T02#D4	翻盖形态 ADR 合入	否	D1;D2;D3;D4	-	7943
 kyto/0.1/H00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3832
 kyto/0.1/H00/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3833
 kyto/0.1/H00/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3834
