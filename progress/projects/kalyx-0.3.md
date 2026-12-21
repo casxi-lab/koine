@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | kalyx/0.3/F00 | COMPLETE | PASS | 共用类型与决策；6 个任务；T00–T05 COMPLETE |
 | kalyx/0.3/F01 | COMPLETE | PASS | 数值内核；5 个任务；T00–T04 COMPLETE |
-| kalyx/0.3/F02 | IN PROGRESS | NOT RUN | 数值求值入口；3 个任务；T00、T01 COMPLETE |
+| kalyx/0.3/F02 | IN PROGRESS | NOT RUN | 数值求值入口；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | kalyx/0.3/F03 | PLANNED | NOT RUN | 值模型与集合值；5 个任务 |
 | kalyx/0.3/F04 | IN PROGRESS | NOT RUN | 值编码；3 个任务；T00 COMPLETE |
 | kalyx/0.3/F05 | PLANNED | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务 |
@@ -43,7 +43,7 @@
 | kalyx/0.3/F01/T04 | COMPLETE | PASS | D1–D6 全部勾选（3/3、7/7、13/13、360/360、7/7、4/4）；kalyx#138、kalyx#140 并入 kalyx@4ed33aa8（框架与结果重设、Guarantee::Certified、20 核回显、唯一精度驱动、360 参考纯有理验过、RB+7,400 次 0 B 泄漏、4 处 planned 清零）；预算 M，≤3 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-19-f01-t04-close.md) |
 | kalyx/0.3/F02/T00 | COMPLETE | PASS | D1–D5 全部勾选（44/44、11/11、19/19、110/110、2/2）；kalyx#150、kalyx#155 并入 kalyx@7f0d73ad（S26–S29 纯枚举 44 格、豁免 15→11、S28 例外与 11/11 X6 分派、5+14 精确有理测与 110 行随机点、CR 11/11 过 X3 核、0 偏差）；预算 M，≤3 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-20-f02-t00-close.md) |
 | kalyx/0.3/F02/T01 | COMPLETE | PASS | D1–D5 全部勾选（10/10、4/4、3/3、1/1、10/10 + 256/256 随机）；kalyx#152、kalyx#154 并入 kalyx@66fbdace（3 命令 65→68、4 数值种类 P0 显示与 C27 栏 9、`round` 切片 0 差、RB + 7,800 次 0 B 泄漏）；预算 M，≤3 PR，用 2；见 [关闭记录](../history/kalyx/2026-12-20-f02-t01-close.md) |
-| kalyx/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F02/T02 | IN PROGRESS | NOT RUN | 已开工（[开工](../history/kalyx/2026-12-20-f02-t02-start.md)）：冻结 `approx`（68→69）、324+3 重放、15 测（12 搬+3 留）与 krepi 0 条（D1–D6 分母 8/6/342/4/8/3）；批 1 命令、栏 9 与 CR（D1、D2、D4）；预算 M，≤4 PR，用 0 |
 | kalyx/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
@@ -108,7 +108,7 @@ krepi 到达预警的条件见 [推进队列](../../plans/kalyx-0.3.md#推进队
 按 [推进队列](../../plans/kalyx-0.3.md#推进队列) 投影（TS-17），活动位是队列中前 3 个可执行条目，另列活动位之外位次最靠前的 2 个可执行条目。
 
 1. `kalyx/0.3/V01/T01`（活动，已开工）：批 1，D2；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
-2. `kalyx/0.3/F02/T02`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0。
+2. `kalyx/0.3/F02/T02`（活动，已开工）：批 1，D1、D2、D4；剩余预算 M，≤4 PR，用 0。
 3. `kalyx/0.3/V04/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0，完整门 ≤2，用 0。
 4. `kalyx/0.3/V03/T00`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
 5. `kalyx/0.3/V05/T02`（可执行，不在活动位）：本批判据待开工记录；剩余预算 M，≤4 PR，用 0，完整门 ≤2，用 0。
