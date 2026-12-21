@@ -250,15 +250,17 @@ describe('the status reader judges the rendered page (no 84–92, 94–101, 108,
 });
 
 /**
- * The sample registers of two stage pages of a switched project (koine/0.3/A04/T06 D1 shape p, D3 (a); 0.3's DD-438):
+ * The sample registers of two stage pages of a switched project (koine/0.3/A04/T06 D1 shape p, D3 (a), (c); 0.3's DD-438):
  * as in the cutover rehearsal's r10, kyto switched at 0.1 (the cutover PR, then the `cutover` event), a sample record PR
  * filled the exception section 样件登记 of its 0.1 pointer page with the five samples of samples-fixture.ts, and the
  * instantiation of 0.2 sets the table's 阶段 to 0.2, links the 0.2 page from the overview and adds it, a pointer page
- * whose exception section (i) copies the five rows or (ii) lists one new sample only. Both pages are pointer pages
- * (0.1 and 0.2 are from the cutover stage on, lib/ledger-view.ts isLedgerStage), read for their exception sections.
- * The D1 cases state what the extractor does before the fix, as tests/status/samples.test.ts says of shape g.
+ * whose exception section (i) copies the five rows, (ii) lists one new sample only or (c) has no row yet (r10's second
+ * run). Both pages are pointer pages (0.1 and 0.2 are from the cutover stage on, lib/ledger-view.ts isLedgerStage), read
+ * for their exception sections; by the owner's reading (D2, OD-D633) only the current stage page's 样件登记 is read and
+ * the 0.1 page with rows is the info `sample-closed-stage`. The D1 cases fail on the base commit of the fix, as
+ * tests/status/samples.test.ts says of shape g.
  */
-describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 D1, shape p; D3 (a))', () => {
+describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 D1, shape p; D3 (a), (c))', () => {
   const P01 = 'progress/projects/kyto-0.1.md';
   const P02 = 'progress/projects/kyto-0.2.md';
   /** A kyto pointer page whose exception section 样件登记 (after 下一步, as metadata.md#指向页 places it) lists `rows`. */
@@ -281,8 +283,11 @@ describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 
   const said = (s: StatusPart) => s.diagnostics.filter(d => d.level !== 'info' && d.src?.path.startsWith('progress/projects/kyto-'))
     .map(d => [d.level, d.code, d.message, d.src?.path, d.src?.line]);
   const lineOf = (text: string, row: string) => text.split('\n').indexOf(row) + 1;
+  /** The diagnostics sample-closed-stage, as [level, message, path, line]; closedP01 the info on the 0.1 page's five rows. */
+  const closed = (s: StatusPart) => s.diagnostics.filter(d => d.code === 'sample-closed-stage').map(d => [d.level, d.message, d.src?.path, d.src?.line]);
+  const closedP01 = (text: string) => [['info', `5 sample rows of a closed stage's page are not read: a project's samples are its current stage page's (T15)`, P01, lineOf(text, ROWS_01[0])]];
 
-  it('p-i: the 0.2 pointer page copies the five rows: before the fix, five sample-duplicate and the 0.1 page\'s samples kept', LIMIT, async () => {
+  it('p-i: the 0.2 pointer page copies the five rows: its five samples, no sample-duplicate', LIMIT, async () => {
     const r = repo();
     await switched(r);
     const d = instantiate(r, ROWS_01);
@@ -292,20 +297,20 @@ describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 
     expect(['0.1', '0.2'].map(x => pointerOf(v, 'kyto', x)?.stage)).toEqual(['0.2', '0.2']);
     const s = await statusAt(r, d);
     const p02 = r.read(P02);
-    expect(said(s)).toEqual(ROWS_01.map((row, i) => [
-      'warning', 'sample-duplicate', `sample:kyto:${i + 1} appears on more than one status page; the first is kept`, P02, lineOf(p02, row),
-    ]));
-    expect(samples(s).map(x => [x.id, x.title, x.src?.path])).toEqual(SAMPLES_01.map((x, i) => [`sample:kyto:${i + 1}`, x.title, P01]));
+    expect(said(s)).toEqual([]);
+    expect(closed(s)).toEqual(closedP01(r.read(P01)));
+    expect(samples(s).map(({ id: _id, src: _src, ...rest }) => rest)).toEqual(SAMPLES_01);
+    expect(samples(s).map(x => [x.id, x.src?.path, x.src?.line])).toEqual(ROWS_01.map((row, i) => [`sample:kyto:${i + 1}`, P02, lineOf(p02, row)]));
   });
 
-  it('p-ii: the 0.2 pointer page lists one new sample only: before the fix, one sample-duplicate and the new sample lost', LIMIT, async () => {
+  it('p-ii: the 0.2 pointer page lists one new sample only: that sample, sample:kyto:1, no sample-duplicate', LIMIT, async () => {
     const r = repo();
     await switched(r);
     const d = instantiate(r, [NEW_ROW]);
     const s = await statusAt(r, d);
-    expect(said(s)).toEqual([['warning', 'sample-duplicate', 'sample:kyto:1 appears on more than one status page; the first is kept', P02, lineOf(r.read(P02), NEW_ROW)]]);
-    expect(samples(s).map(x => [x.id, x.title, x.src?.path])).toEqual(SAMPLES_01.map((x, i) => [`sample:kyto:${i + 1}`, x.title, P01]));
-    expect(samples(s).some(x => x.title === '试验板己（样例）')).toBe(false);
+    expect(said(s)).toEqual([]);
+    expect(closed(s)).toEqual(closedP01(r.read(P01)));
+    expect(samples(s).map(x => [x.id, x.title, x.state, x.src?.path, x.src?.line])).toEqual([['sample:kyto:1', '试验板己（样例）', '已授权未下单', P02, lineOf(r.read(P02), NEW_ROW)]]);
   });
 
   it('(a) one stage page with a sample register, a pointer page: the samples and their records', LIMIT, async () => {
@@ -318,5 +323,14 @@ describe('samples on two pointer pages of a switched project (koine/0.3/A04/T06 
     expect(said(s)).toEqual([]);
     expect(samples(s).map(({ id: _id, src: _src, ...rest }) => rest)).toEqual(SAMPLES_01);
     expect(samples(s).map(x => [x.id, x.src?.path, x.src?.line])).toEqual(ROWS_01.map((row, i) => [`sample:kyto:${i + 1}`, P01, lineOf(p01, row)]));
+  });
+
+  it('(c) the 0.2 pointer page has no sample row yet, the 0.1 page five: kyto has no sample, no warning or error', LIMIT, async () => {
+    const r = repo();
+    await switched(r);
+    const s = await statusAt(r, instantiate(r, []));
+    expect(said(s)).toEqual([]);
+    expect(closed(s)).toEqual(closedP01(r.read(P01)));
+    expect(samples(s)).toEqual([]);
   });
 });

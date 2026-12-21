@@ -3384,7 +3384,13 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
   only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
   findings come from the rendered page, whose sources are the branch commit and
-  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
+  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). Of a project's 样件登记 (T15), on a
+  pointer page or a page in git alike, only the current stage page's is read, the first link of the
+  overview's row (koine/0.3/A04/T06, OD-D633): a new stage's instantiation copies the rows still in
+  use to its page in their order, new ones after them, and the closed stage's page is not changed
+  after; a sample is `sample:<project>:<n>` by its row on that page, so removing or moving a row
+  moves the numbers after it (no number is kept across a retirement). A closed stage's page with
+  rows is the info `sample-closed-stage`, its rows not read. The rendered page is read as its status
   page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
   relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
   `progress/projects/<project>-<stage>.md` before it counts a status note's characters or resolves a

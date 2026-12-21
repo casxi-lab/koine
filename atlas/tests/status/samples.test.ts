@@ -1,19 +1,21 @@
 // The sample registers (T15, `## 样件登记`) of two stage status pages of one project (koine/0.3/A04/T06 D1, D3; 0.3's
 // DD-438): the closed stage's page and the current stage's, both in git (shape g of D1; the pointer pages, shape p, are
-// tests/ledger/read-export.test.ts's). The extractor numbers a project's samples by their row on each page
-// (`sample:<project>:<n>`, extractor/sources/status.ts parseSamples) and reads the registers of every stage page that
-// is not archived, so a second page with rows repeats the first page's numbers: `sample-duplicate` (warning), the first
-// page's sample kept.
+// tests/ledger/read-export.test.ts's). The extractor numbers a project's samples by their row on the page
+// (`sample:<project>:<n>`, extractor/sources/status.ts parseSamples). Before the fix it read the registers of every
+// stage page that is not archived, so a second page with rows repeated the first page's numbers: `sample-duplicate`
+// (warning), the first page's sample kept. The owner's reading (D2, OD-D633): the instantiation of a stage copies the
+// rows still in use to the new page in their order, the closed stage's page is not changed after, and only the
+// current stage page's register is read (the first link of the overview's row); a closed stage's page with rows is
+// the info `sample-closed-stage`.
 //
 // The pages are SYNTHETIC (tests/status/samples-fixture.ts, 护栏 8), read from an in-memory snapshot as split.test.ts
 // reads its pages: kyto 0.1 closed with five samples, kyto 0.2 current (the overview's kyto row links it first), whose
 // register (i) copies the five rows (the shape of the cutover rehearsal's r10) or (ii) lists one new sample only. kyto is
 // not switched: there is no tracking.md, which reads as a table row 影子 does (lib/ledger-view.ts).
 //
-// The cases of D1 state what the extractor does before the fix: both shapes report sample-duplicate, and (ii) loses its
-// new sample. When the owner has decided the reading (D2), the fix (D3) rewrites them to that reading's expectations,
-// and the run of the rewritten cases on the base commit is their failure before the fix. The cases of D3 (a) and (b)
-// hold before and after the fix.
+// The cases of D1 state the reading: on the base commit of the fix they fail (both shapes report sample-duplicate and
+// keep the closed page's samples, (ii) loses its new sample). The cases of D3 (a) and (b) hold before and after the fix;
+// (c), the current page's register with no row yet (the shape of r10's second run), is the reading's too.
 
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../../shared/model.ts';
@@ -54,27 +56,31 @@ const said = (r: StatusPart) => r.diagnostics.filter(d => d.level !== 'info' && 
   .map(d => [d.level, d.code, d.message, d.src?.path, d.src?.line]);
 /** The line of `row` on `text` (1-based). */
 const lineOf = (text: string, row: string) => text.split('\n').indexOf(row) + 1;
+/** The diagnostics sample-closed-stage, as [level, message, path, line]. */
+const closed = (r: StatusPart) => r.diagnostics.filter(d => d.code === 'sample-closed-stage').map(d => [d.level, d.message, d.src?.path, d.src?.line]);
+/** The info sample-closed-stage on the closed page `text` of P01 with the five rows of ROWS_01. */
+const closedP01 = (text: string) => [['info', `5 sample rows of a closed stage's page are not read: a project's samples are its current stage page's (T15)`, P01, lineOf(text, ROWS_01[0])]];
 
 describe('two stage pages in git with sample registers (koine/0.3/A04/T06 D1, shape g; DD-438)', () => {
-  it('g-i: the current page copies the closed page\'s five rows: before the fix, five sample-duplicate and the closed page\'s samples kept', async () => {
-    const p02 = page('0.2', ROWS_01);
-    const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: page('0.1', ROWS_01), [P02]: p02 });
-    expect(said(r)).toEqual(ROWS_01.map((row, i) => [
-      'warning', 'sample-duplicate', `sample:kyto:${i + 1} appears on more than one status page; the first is kept`, P02, lineOf(p02, row),
-    ]));
-    expect(samples(r).map(s => [s.id, s.title, s.src?.path])).toEqual(SAMPLES_01.map((s, i) => [`sample:kyto:${i + 1}`, s.title, P01]));
+  it('g-i: the current page copies the closed page\'s five rows: its five samples, no sample-duplicate', async () => {
+    const p01 = page('0.1', ROWS_01), p02 = page('0.2', ROWS_01);
+    const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: p01, [P02]: p02 });
+    expect(said(r)).toEqual([]);
+    expect(closed(r)).toEqual(closedP01(p01));
+    expect(samples(r).map(({ id: _id, src: _src, ...rest }) => rest)).toEqual(SAMPLES_01);
+    expect(samples(r).map(s => [s.id, s.src?.path, s.src?.line])).toEqual(ROWS_01.map((row, i) => [`sample:kyto:${i + 1}`, P02, lineOf(p02, row)]));
   });
 
-  it('g-ii: the current page lists one new sample only: before the fix, one sample-duplicate and the new sample lost', async () => {
-    const p02 = page('0.2', [NEW_ROW]);
-    const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: page('0.1', ROWS_01), [P02]: p02 });
-    expect(said(r)).toEqual([['warning', 'sample-duplicate', 'sample:kyto:1 appears on more than one status page; the first is kept', P02, lineOf(p02, NEW_ROW)]]);
-    expect(samples(r).map(s => [s.id, s.title, s.src?.path])).toEqual(SAMPLES_01.map((s, i) => [`sample:kyto:${i + 1}`, s.title, P01]));
-    expect(samples(r).some(s => s.title === '试验板己（样例）')).toBe(false);
+  it('g-ii: the current page lists one new sample only: that sample, sample:kyto:1, no sample-duplicate', async () => {
+    const p01 = page('0.1', ROWS_01), p02 = page('0.2', [NEW_ROW]);
+    const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: p01, [P02]: p02 });
+    expect(said(r)).toEqual([]);
+    expect(closed(r)).toEqual(closedP01(p01));
+    expect(samples(r).map(s => [s.id, s.title, s.state, s.src?.path, s.src?.line])).toEqual([['sample:kyto:1', '试验板己（样例）', '已授权未下单', P02, lineOf(p02, NEW_ROW)]]);
   });
 });
 
-describe('what the fix keeps (koine/0.3/A04/T06 D3 (a), (b)): the same before and after it', () => {
+describe('what the fix keeps (koine/0.3/A04/T06 D3 (a), (b)) and the current page with no row (c)', () => {
   it('(a) one stage page with a sample register, in git: the samples and their records', async () => {
     // The sample's id is its row on the page; a fix that changes the id changes only that (D3 (a)).
     const p01 = page('0.1', ROWS_01);
@@ -97,5 +103,13 @@ describe('what the fix keeps (koine/0.3/A04/T06 D3 (a), (b)): the same before an
     expect(r.entities.filter(e => e.id === 'MD-01').map(e => e.src?.path)).toEqual([P01]);
     // a decision named on two pages of a project is merged (kalyx 0.1 and 0.2), not od-duplicate
     expect(r.entities.filter(e => e.id === 'OD-M02').map(e => e.src?.path)).toEqual([P01]);
+  });
+
+  it('(c) the current page\'s register has no row yet, the closed page\'s has five: the project has no sample, no warning or error', async () => {
+    const p01 = page('0.1', ROWS_01);
+    const r = await extract({ 'progress/README.md': readme('0.2'), [P01]: p01, [P02]: page('0.2', []) });
+    expect(said(r)).toEqual([]);
+    expect(closed(r)).toEqual(closedP01(p01));
+    expect(samples(r)).toEqual([]);
   });
 });
