@@ -66,7 +66,7 @@
 | koine/0.3/C01/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
 | koine/0.3/C01/T01 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
 | koine/0.3/C01/T02 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-18-c01-t02-start](../../progress/history/koine/2026-12-18-c01-t02-start.md) |
-| koine/0.3/C01/T03 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-20-c01-t03-start](../../progress/history/koine/2026-12-20-c01-t03-start.md) |
+| koine/0.3/C01/T03 | IN PROGRESS | NOT RUN | 批 1（awaiting-owner）；[2026-12-20-c01-t03-start](../../progress/history/koine/2026-12-20-c01-t03-start.md) |
 | koine/0.3/C01/T04 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-20-c01-t04-start](../../progress/history/koine/2026-12-20-c01-t04-start.md) |
 
 ## 活动位数

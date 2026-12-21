@@ -34,7 +34,7 @@ koine/0.3/C00/T05	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3040
 koine/0.3/C01/T00	COMPLETE	PASS	生效	3	ready	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6680
 koine/0.3/C01/T01	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1;D2;D3;D4	7658
 koine/0.3/C01/T02	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1;D2;D3;D4	7657
-koine/0.3/C01/T03	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1;D2;D3;D4	7694
+koine/0.3/C01/T03	IN PROGRESS	NOT RUN	生效	1	awaiting-owner	1	-	-	-	是	-	D1;D2;D3;D4	7696
 koine/0.3/C01/T04	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	D1	7618
 koine/0.3/G00/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3736
 koine/0.3/G00/T01	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	2807
