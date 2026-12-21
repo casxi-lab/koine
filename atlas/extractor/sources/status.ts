@@ -1703,7 +1703,14 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     }
     for (const od of res.ownerDecisions) addEntity(od, 'od');
     for (const f of res.findings) addEntity(f, 'finding');
-    for (const s of res.samples) addEntity(s, 'sample');
+    // A project's samples are its current stage page's register (T15; koine/0.3/A04/T06, OD-D633): a new stage's
+    // instantiation copies the rows still in use to its page in their order and the closed stage's page is not changed
+    // after, so the rows of a page that is not current are not samples (they would repeat the copied rows' numbers);
+    // parseSamples still checks them row by row and its diagnostics are merged above (DD-450).
+    if (!opts.legacy) for (const s of res.samples) addEntity(s, 'sample');
+    else if (res.samples.length > 0) {
+      out.diagnostics.push(diag('info', 'sample-closed-stage', `${res.samples.length} rows of the sample register are not samples: the page is not the project's current stage page (the first link of its overview row; T15)`, res.samples[0].src));
+    }
   }
 
   // After every page: a task's status row may be on a milestone page of the page that names it (ADR-0066).
