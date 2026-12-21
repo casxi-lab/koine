@@ -40,7 +40,7 @@ resolves: [DD-432, OD-D622]
 `timetable.py` 不入库（`koine/0.3/A04/T04` 批 1 的工件）。扩展版在工件目录 `scripts/timetable.py`（SHA-256 `1d4f504ed5d7afea556b4ec2b69b253f169251d6d1d20577794f923d11a07bf9`），从现版本（SHA-256 `f7c97d33d45a7833b422065a225f3faddfb3cd47fb4c6a1c241d818811686646`，原样留作 `scripts/timetable.orig.py`）复制再改，只用标准库，读日志的 `runlib.py` 原样复制（SHA-256 `42e15eea85b76c7aa2e648d38ebaaaaccc61a0bfbb0d9e3bd62d5da7942a747d`）：
 
 - 接受多次运行，每次照现版本核对（各片 span 之和与 Duration 差不过 0.5 s、每个文件的结果行连成一块、没有 `×` 行、文件数与用例数同汇总行、带 `--git` 时文件恰为该次 head 的测试文件）；各次读到的文件与片数须相同，同一运行不得给两次；带 `--git` 时各次 head 的测试文件路径与内容（blob）须相同（`--same paths` 只比路径，内容不同只提示）。
-- 每行取中位数：奇数次为中间一次；偶数次取中间两数的平均、四舍五入到毫秒，并提示。次数不是五次、不是 main 的推送运行、整次运行的结论不是 success（分片作业照旧核对）只提示：README 只要求单元测试全过，现版本对后者报错。
+- 每行取中位数：奇数次为中间一次；偶数次取中间两数的平均、四舍五入到毫秒，并提示。次数不是五次、不是 main 的推送运行、整次运行的结论不是 success（分片作业照旧核对）都只提示：README 只要求单元测试全过，现版本对整次运行的结论报错。
 - 报告另给每次运行各片对新表的系数（该次在这一片中各文件 span 之和 ÷ 同样文件的表值之和，约 1 为照常的 runner）。只读分片作业的日志，只存了分片日志的运行也能离线读。
 
 验证（工件目录 `validation/`，由 `validation/run-all.sh` 离线重跑全部输出，SHA-256 在 `SHA256SUMS`）用 koine#1437 存下的七次 main 推送运行（koine@`8a3523a9` 至 `4e581763`，同一 `atlas/` 树）与该 PR 上 CI 的两个运行各两跑：
@@ -68,11 +68,15 @@ OD-D622 题面的读数（七次中位表 371.1、385.1 s，先取的表 394.2�
 
 ## 检查
 
-日志在工件目录 `checks/`；重任务经 `heavy.sh --short`，`TMPDIR` 在工件目录 `tmp/`，都不设台账 socket。
+日志在工件目录 `checks/<head8>/`；重任务经 `heavy.sh --short`，`TMPDIR` 在工件目录 `tmp/`，都不设台账 socket。下表各行在 koine@`2d118332`（本记录的上一版，与本行所在提交只差本表与“取数脚本”一节的一句措辞）上运行。
 
 | 检查 | 结果 |
 | --- | --- |
-| 待填 | 待填 |
+| `git diff --check origin/main...HEAD`；`npx vitest run tests/ci/shards.test.ts` | 没有输出；14 例全过 |
+| `ci-extract --rev HEAD` | 退出 0；warning 5 条 `repo-missing` 与 `extractor-warnings.tsv` 5/5 相合；台账引用 0 问题（origin/ledger `b3fc14f3`，seq 7801）；本记录 10,541 字节，没有 error 与 warning |
+| `ledger:write pending --rev HEAD --json`；`id verify --rev HEAD --base origin/main` | 本记录宣称处置 DD-432（`resolves`），没有待证与不合，新号 0 个；没有撞号 |
+| `git merge-tree --write-tree`（2026-12-21T10:36Z）对 origin/main koine@`cc7e4ea4`、开着的 koine#1450（`b64e79ca`）、koine#1456（`a427215a`）、koine#1459（`631d49c2`）与在写的 `koine/0.3/A04/T06`（`44a15e53`）、`koine/0.3/A05/T08`（`7b956d1f`）开工分支的 head | 对 main、koine#1456（它改 `atlas/README.md` 的 Import 一带）与两个开工分支没有冲突；koine#1450、koine#1459 只在它们与 main 本身就冲突的文件上冲突（`progress/data/koine-0.3/README.md`；`docs/governance/tracking.md`、`progress/README.md`），本 PR 不改这些文件 |
+| 完整四片 | 由 CI 跑 |
 
 ## 审查
 
