@@ -300,7 +300,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   too: on a status page, a table under `## 发现登记`, `## 待负责人决定` (its `### 已决定` included),
   `## 版本检查点` or `## 样件登记` (the sections the summary table names for T14, T12, T11 and T15)
   whose header is not that section's type (T13 too under `## 待负责人决定`) is `table-header-drift`
-  (warning) and not read; a page that is not current accepts the old headers there as well.
+  (warning) and not read; a page that is not current accepts the old headers there as well. The
+  rows of a `## 样件登记` are samples only on the project's current stage page, the first link of
+  its row in `progress/README.md` (koine/0.3/A04/T06, OD-D633): a sample is `sample:<project>:<n>`
+  by its row there. A page that is not current with rows there is the info `sample-closed-stage`;
+  its rows are not samples but are still checked as above (DD-450). How a new stage's page takes
+  the rows over is [T15](../docs/governance/metadata.md#t15-状态页样件登记)'s.
 - Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
   history records and ADRs, the ADR relation types, the fields of the research, architecture,
   governance and product documents and the target-research groups are the tables of koine's
@@ -1870,7 +1875,8 @@ sequencer `ci/test-sequencer.ts` (`sequence.sequencer` in `vitest.config.ts`) ke
 two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/test-shards.tsv`:
 
 - The time table: the header `file<TAB>span_ms`, then one row per test file, its path relative to
-  `atlas/` (`/`-separated) and the milliseconds one run of its shard's job took for it (below).
+  `atlas/` (`/`-separated) and the milliseconds its shard's job took for it, the median over the
+  runs the table is taken from (below).
   A table that does not read (another header, a row without exactly two cells, a time that is not a
   non-negative integer, a path that is not relative, a file listed twice) fails every sharded run.
 - The table rule, for the files in the table: every row, longest first and equal times by the
@@ -1887,45 +1893,61 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   count n, the same rules apply with n for 4; CI runs 4. Without `--shard` (`npx vitest run`,
   `npm test`) every file runs. The order within a run is vitest's own. `npx vitest list --shard=…`
   lists every file: vitest 5.1 does not shard the list.
-- Refreshing the table: take one complete run of the workflow `check` on `main` whose unit tests all
-  passed (a `full` run; the pull request that brought in the four jobs took a run of its own, as
-  `main` had none yet), and replace the whole table with every test file of that run; do not edit
-  single rows or mix runs. From the log of each vitest job (`gh api
-  repos/<owner>/<repo>/actions/jobs/<job>/logs`), the lines of its step 单元测试（第 i 片，共 4 片）
-  (no prefix: each shard is a job of its own), ANSI colour codes removed: a result line is `✓` (with `<n>ms`),
-  `↓` (skipped) or `×`, followed by the file's path relative to `atlas/` up to the first ` > `. Each
-  shard runs one worker on the runner's two cores, so a file's result lines are one block (check
-  it). A file's `span_ms` is the log time of its last result line minus that of the previous file's
-  last result line in the same shard (for a shard's first file, its `RUN  v<version>` line): loading,
-  the setup file, hooks and tests; a file whose tests are all skipped keeps its span. Files of the
-  same name in different directories are separate rows. The four shards' sums equal the Duration
-  vitest prints for each. A new table moves files between shards: run the workflow twice and compare
-  the shards' seconds (each vitest job's timings step) with the run before.
+- Refreshing the table: take push runs of the workflow `check` on `main` (push runs are `full`)
+  whose unit tests all passed and that ran the same files, no test file added, removed or changed
+  between the first of them and the last (as for (a), below): the latest five when there are five
+  such runs since the test files last changed, else the latest three. Here a run counts once, by its
+  latest attempt whose four vitest jobs passed: unlike for (a), its rerun is not another run. While
+  there are not three such runs, wait for further push runs of `main`. Replace the whole table with
+  every test file of those runs, each at the median of its spans (five or three, an odd count: the
+  middle one, so one of the spans measured); do not edit single rows
+  (OD-D622, OD-D630; before them each table was taken from one run, the first table from a run of
+  the pull request that brought in the four jobs, as `main` had none yet). A file's
+  span in a run: from the log of each vitest job (`gh api repos/<owner>/<repo>/actions/jobs/<job>/logs`),
+  the lines of its step 单元测试（第 i 片，共 4 片） (no prefix: each shard is a job of its own), ANSI
+  colour codes removed: a result line is `✓` (with `<n>ms`), `↓` (skipped) or `×`, followed by the
+  file's path relative to `atlas/` up to the first ` > `. Each shard runs one worker on the runner's two
+  cores, so a file's result lines are one block (check it). The span is the log time of the file's
+  last result line minus that of the previous file's last result line in the same shard (for a
+  shard's first file, its `RUN  v<version>` line): loading, the setup file, hooks and tests; a file
+  whose tests are all skipped keeps its span. Files of the same name in different directories are
+  separate rows. Check each run by itself (its four shards' sums of spans equal the Duration vitest
+  prints for each) and the runs together (they read the same files, and their heads have the same
+  test files, paths and contents). The table's rows are medians, so its shards' sums need not equal
+  any run's Duration: check instead that each row is the median of its file's
+  spans, as a second reading of the same logs gives it. A new table moves files between shards:
+  run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
+  of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
   the table when (a) a shard's vitest seconds (the `vitest-<i>/4` line of its job's timings step)
   are above 400 on two complete runs of the same files (two push runs of `main` in a row with no
   test file changed between them, or a run and its rerun), or (b) on one such run the files not in
   the table add up to more than 40 s in one shard (their spans, as above). It does so in a pull
-  request of its own that names the run it is taken from, as the next pull request it queues, under
-  the owner's decision that set this rule (no new one), with a maintenance record that names that
-  run and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
+  request of its own that names the runs it is taken from, as the next pull request it queues, under
+  the owner's decision that set this rule (no new one), with a maintenance record that names those
+  runs and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
   is not refreshed again for (a) alone: a refresh cannot help there (below), and the timeout changes
-  instead (the bullet after next). The author of a pull request that adds test files names in its
-  description each added file whose span (as above) exceeded 30 s on its last run before the queue,
-  with the shard the hash rule puts it in and that shard's vitest seconds on that run.
+  instead (the bullet after next). A table taken from three runs is not read so: when its two runs
+  after the refresh both had a shard above (a), the table is refreshed once more, from five runs of
+  the same files once there are five; only when the five-run table's two runs after it both have a
+  shard above (a) too does the timeout change as above (OD-D632). The author of a pull request that
+  adds test files names in its description each added file whose span (as above) exceeded 30 s on
+  its last run before the queue, with the shard the hash rule puts it in and that shard's vitest
+  seconds on that run.
 - The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
   job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
   about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
   of the same files on `main` took from 1191 to 1423 s in all) and for the tests added until the
-  refresh merges. (b) is about the spread that variation alone gives a table taken from one run (on
-  another run of the same files its shards came out up to 42 s above a quarter of the total), so that
-  a shard at a quarter of the total, plus that spread, plus (b) stays under 495 s (356 + 42 + 40 =
-  438 s on the run the table was taken from); a single new file of 30 s is three quarters of (b). With
-  another timeout they scale with it. A refresh balances the shards but does not shorten them: once a
-  quarter of the table's total exceeds (a), no table brings every shard under it, and the shard count
-  or the timeout has to change instead.
+  refresh merges. (b) is about the spread that variation alone gave a table taken from one run when
+  (b) was set (on another run of the same files its shards came out up to 42 s above a quarter of the
+  total), so that a shard at a quarter of the total, plus that spread, plus (b) stays under 495 s
+  (356 + 42 + 40 = 438 s on the run that table was taken from); a single new file of 30 s is three
+  quarters of (b). With another timeout they scale with it. A refresh balances the shards but does
+  not shorten them: once a quarter of the table's total exceeds (a), no table brings every shard
+  under it, and the shard count or the timeout has to change instead.
 - When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
-  had a shard above (a) on both of its two runs after the refresh, the koine project session raises
+  had a shard above (a) on both of its two runs after the refresh (a table taken from three runs is
+  first refreshed once more from five, above), the koine project session raises
   the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
   seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
   20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
@@ -3382,8 +3404,9 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   `ledger-export-unreadable` (not what the export writes); info `ledger-export-pending` (the
   instantiation of a switched project's new stage: the export has no directory of it yet).
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
-  only for their exception sections (版本检查点, 样件登记); the status rows, 活动位数, decisions and
-  findings come from the rendered page, whose sources are the branch commit and
+  only for their exception sections (版本检查点, 样件登记, whose samples are the current stage page's,
+  pointer pages alike); the status rows, 活动位数, decisions and findings come from the rendered
+  page, whose sources are the branch commit and
   `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
   page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
   relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
