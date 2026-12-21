@@ -140,6 +140,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
+| CD-96 | 2026-12-21 | OPEN | progress/history/koine/2026-12-20-c01-t01-close.md | （中）承接自 DD-210（seq 7764）：kalyx 2026-12-19、12-20 新写的 OD-C60–OD-C66 共 7 份回答文件缺 answer_id、tool、asked_by、answered_before、number 等过渡格式必填字段（OD-C60–OD-C65 另缺 task），重读为 no-file；OD-C67 起已合规（seq 7758） | 按 metadata.md 负责人的回答文件格式逐份补齐 OD-C60–OD-C66 共 7 份 JSON 并以 decision.answer 补登 | — |
 
 ### 已处置
 
