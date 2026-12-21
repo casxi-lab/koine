@@ -84,14 +84,14 @@ OD-D622 题面的读数（七次中位表 371.1、385.1 s，先取的表 394.2�
 
 ## 检查
 
-日志在工件目录 `checks/<head8>/`；重任务经 `heavy.sh --short`，都不设台账 socket。下表各行在照复核 1 与 OD-D632 改正后的 koine@`39a1d731` 上运行，其后只改本记录的提交上重跑这三项，结论相同（`ci-extract` 因基点落后多 1 条未登记的 warning、退出 1，与 main 的临时合并上退出 0）；此前各 head 上的同样检查也都通过。
+日志在工件目录 `checks/<head8>/`；重任务经 `heavy.sh --short`，都不设台账 socket。下表各行在照复核 1 与 OD-D632 改正后的 koine@`39a1d731` 上运行，其后只改本记录的提交上重跑 `ci-extract`、`pending` 与 `id verify`，结论相同（`ci-extract` 因基点落后多 1 条未登记的 warning、退出 1，与 main 的临时合并上退出 0）；此前各 head 上的同样检查也都通过。
 
 | 检查 | 结果 |
 | --- | --- |
 | `git diff --check origin/main...HEAD` | 没有输出 |
-| `ci-extract --rev HEAD` | 退出 0；warning 只有 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相合；台账引用 0 问题（origin/ledger `14d87665`，seq 7814）；本记录 16,221 字节 |
+| `ci-extract --rev HEAD` | 退出 0；warning 只有 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相合；台账引用 0 问题（origin/ledger `14d87665`，seq 7814）；本记录 16,339 字节 |
 | `ledger:write pending --rev HEAD --json`（`--pr 1473` 读已推送的 head）；`id verify --rev HEAD --base origin/main` | 宣称只有处置 DD-432，没有待证与不合；新号 5 个（OD-D630–OD-D632、DD-444、DD-446，台账已登），没有撞号 |
-| `git merge-tree --write-tree`（11:41Z）对 origin/main 与开着的 PR | 只有 koine#1450、koine#1459 在它们本与 main 冲突的文件上冲突 |
+| `git merge-tree --write-tree`（11:42Z）对 origin/main 与开着的 PR | 只有 koine#1450、koine#1459 在它们本与 main 冲突的文件上冲突 |
 | 完整四片 | 由 CI 跑；koine@`ea3831ce` 上 run 50787369771 为 success |
 
 ## 审查
@@ -102,7 +102,8 @@ OD-D622 题面的读数（七次中位表 371.1、385.1 s，先取的表 394.2�
   - R1-5（低）：“执行”删去档位（ADR-0084 决策 21）；同类写法见 DD-446。
   - R1-3、R1-4、R1-6（低）与 R1-7–R1-9（nit）：README、记录与脚本的措辞与提示，逐条照改，处置见 PR 正文。
 - 核对 1（对 koine@`47912bcd`，报告 `v1/report.md`，SHA-256 `87b7417da33c6d1e0b970d51d83d79b4f1da2b2794cc1defa23ba451311dd592`）：changes，低 1、nit 1，都采纳，由项目会话改，处置见 PR 正文；另照 ADR-0076 决策 30 删去代理人数。
-- 核对 2（对 koine@`e0be9b5e`，报告 `v2/report.md`，SHA-256 `aba97923817d6f68172641c8aa2e8a9831e2ee804f1d9f55a3820642e8af69b2`）：changes，低 3、nit 2，都采纳，由项目会话改，处置见 PR 正文；为留在 16 KiB 内压短复核 1 各条与重复的几句。其后由核对 3 核对。
+- 核对 2（对 koine@`e0be9b5e`，报告 `v2/report.md`，SHA-256 `aba97923817d6f68172641c8aa2e8a9831e2ee804f1d9f55a3820642e8af69b2`）：changes，低 3、nit 2，照改，处置见 PR 正文。
+- 核对 3（对 koine@`e377ad7a`，报告 `v3/report.md`，SHA-256 `c61e886e37def795935fce96f46601fdf3019c33b41a57c2ce074df66b76b30d`）：changes，低 1、nit 1，照改；其后会话自审（[交付计划](../../../plans/koine.md#任务行与执行)“审查”一条）。
 
 ## 告知与合并
 
@@ -111,5 +112,5 @@ OD-D622 题面的读数（七次中位表 371.1、385.1 s，先取的表 394.2�
 
 ## 后续
 
-- 下一次刷新照新写法取最近五次（不足五次时三次）运行，用工件目录的 `scripts/timetable.py`，带 `--git`；PR 与记录照“When to refresh, and who”写明所据各次运行与其后两次运行；取三次的表其后两跑都过 (a) 时照 OD-D632 取五次再刷新一次。
+- 下一次刷新照新写法取最近五次（不足五次时三次）运行，用工件目录的 `scripts/timetable.py`，带 `--git`；PR 与记录照“When to refresh, and who”写明所据各次运行与其后两次运行。
 - DD-432 由本记录了结。
