@@ -96,7 +96,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C69 | V03/T00（X3 包含性 A2 规格）开工预检：(1) Enclosures 去掉 4 个 0.5 节（545 行）与 2 个 A1 框架节（333 行）余 13 个核心节（2,003 行），Lean 4.35 预计陈述约 1,450-1,650 行、证明约 1,350-1,750 行，超出原 D2 陈述 1.5 倍（1,200 行）；(2) 是否确认同时排除 2 个 A1 框架节（333 行）并移除过时的 maxSeriesBound/sumSeriesChecked（约 40 行），按 D3 写入原样 maximum 到 iterationLimit、零工作量预校验与 Undecided 状态？ | `kalyx/0.3/V03/T00`、`kalyx/0.3/V03/T00#D1`、`kalyx/0.3/V03/T00#D2`、`kalyx/0.3/V03/T00#D3` | (Recommended) 轻量计划变更将 V03/T00 D2 修订为陈述约 1,600 行、证明约 1,800 行（1.5x=2,400/2,700，2.5x=4,000/4,500），保持单任务与原预算；确认同时排除 4 个 0.5 节与 2 个 A1 框架节，移除过时 maxSeriesBound/sumSeriesChecked 并按 D3 写入；拆为 2 个独立任务或保留 2 个 A1 框架节重写；暂缓 V03/T00 或保留冻结树 maxSeriesBound 截断 |
 
 ### 已决定
 
@@ -135,6 +134,7 @@
 | OD-C66 | 2026-12-20 | `kalyx/0.3/V04/T00` 开工前盘点触发 D2 停件 1 修订与比较运算归属 2 题（全部选定推荐项，A1–A2）：A1 核对 `casxi-cas@f2d2fba:verification/Casxi/Spec/Binary64.lean`（7,501 行，标量 6,087 行）Part 1 源节（2,074 行，含比较与 `normalize_positive` 约 2,477 行）按 Lean 4.35 `wc -l` 口径约陈述 1,330 行 / 证明 2,160 行，必然越过原估计（~600 / ~900）的 1.5 倍拆版线（900 / 1,350），批准经轻量 `koine` 计划变更将 `V04/T00` D2 估计修订为陈述约 1,400 行（1.5 倍 2,100，上限 3,500）/ 证明约 2,200 行（1.5 倍 3,300，上限 5,500），保持单任务与原预算（`M，≤3 PR`，完整门 `≤2`，同 `OD-C65` A2）；A2 批准将 `binary64` 比较运算（`Fp.toEReal`/`Fp.lt`/`Fp.le`/`ofBits_lt_iff`/`compare_witness`，源文 225 行）归入 Part 1（`V04/T00`），使下游 `V04/T02`（`binary64-eft` 含 `less_or_equal`）仅依赖 `V04/T00`、对 `V04/T01` 零依赖，邻值步进与定向舍入余部留归 `V04/T01`。回答文件 `artifacts/kalyx/0.3-v04-t00/owner-answers-kalyx-20261221T0132Z.json`（SHA-256 `64182bdcb10db52425b1aa2a1cb151571898005357e31c7f708066f28dc13f71`） | [计划变更](../../progress/history/kalyx/2026-12-20-v04-t00-plan-change.md) |
 | OD-C67 | 2026-12-21 | (Recommended) 批准 V01/T01 PR 1（OD-C67，Approval: kxap22，Approved-Statement-Hash: 9b2955168a66efb3cf13ff8b14c5f87f4a9d2cd6），推送并过托管 CI 后合入，随即启动独立证明作者 kxau16（PR 2） | [2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | OD-C68 | 2026-12-21 | (Recommended) 批准 V04/T00 PR 1（OD-C68，Approval: kxap27，Approved-Statement-Hash: c2e5d56d1e4f9d5f88a1b47b00201a8b6e9508a1），推送并过托管 CI 后合入，随即启动独立证明作者 kxau18（PR 2）与 Wave 6 收尾 | [2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
+| OD-C69 | 2026-12-21 | 批准推荐项（A1+A2）：轻量计划变更将 V03/T00 D2 修订为陈述约 1,600 行、证明约 1,800 行（1.5x = 2,400/2,700，2.5x = 4,000/4,500），保持单任务与原预算（M，<=4 PR，完整门 <=2）；确认同时排除 4 个 0.5 节（545 行）与 2 个 A1 框架节（333 行），移除过时 maxSeriesBound/sumSeriesChecked（约 40 行），按 D3 写入原样 maximum -> .iterationLimit、零工作量预校验与 Undecided 状态 | — |
 
 ## 发现登记
 
