@@ -96,7 +96,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C70 | V05/T02（X7 值编码 A2 规格第一份）与 F03/T00 开工预检：(1) Encoding 排除快照全节（1,662 行，含 Environments 445 行）与精确矩阵（约 621 行）后承接约 5,020 行及 0.3 新增 44 值种类/枚举/binary64/ErasedPoly，Lean 4.35 预计陈述约 2,400-2,750 行、证明约 3,600-4,200 行，超出原证明 1.5 倍（2,400 行）；(2) CAS-ENC-001 决定 8 对零与常数多项式均计变量名长度 l，而 0.2 裸 PolynomialRing::storage 零多项式为 (1, 4)，如何对齐？ | `kalyx/0.3/V05/T02`、`kalyx/0.3/F03/T00`、`kalyx/0.3/V05/T02#D1`、`kalyx/0.3/V05/T02#D2`、`kalyx/0.3/V05/T02#D4`、`kalyx/0.3/F03/T00#D5` | (Recommended) 轻量计划变更将 V05/T02 D2 修订为陈述约 2,500 行、证明约 3,800 行（1.5x=3,750/5,700，2.5x=6,250/9,500，三份合计同步调整为 5,200/6,200），保持单任务与原预算，确认排除快照全节（1,662 行）与精确矩阵（约 621 行）；0x4E ErasedPolynomial 在 F03/T00 与 V05/T02 按决定 8 对零与常数多项式均计变量名长度 l，0.2 裸 PolynomialRing::storage 维持 (1, 4) 不动并在契约注明；拆出第 4 个独立任务，或将决定 8 收窄为仅非零常数计 l；按精简分解修订 D2，或另开 0.2 PR 改 PolynomialRing::storage |
 
 ### 已决定
 
@@ -136,6 +135,7 @@
 | OD-C67 | 2026-12-21 | (Recommended) 批准 V01/T01 PR 1（OD-C67，Approval: kxap22，Approved-Statement-Hash: 9b2955168a66efb3cf13ff8b14c5f87f4a9d2cd6），推送并过托管 CI 后合入，随即启动独立证明作者 kxau16（PR 2） | [2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | OD-C68 | 2026-12-21 | (Recommended) 批准 V04/T00 PR 1（OD-C68，Approval: kxap27，Approved-Statement-Hash: c2e5d56d1e4f9d5f88a1b47b00201a8b6e9508a1），推送并过托管 CI 后合入，随即启动独立证明作者 kxau18（PR 2）与 Wave 6 收尾 | [2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | OD-C69 | 2026-12-21 | 批准推荐项（A1+A2）：轻量计划变更将 V03/T00 D2 修订为陈述约 1,600 行、证明约 1,800 行（1.5x = 2,400/2,700，2.5x = 4,000/4,500），保持单任务与原预算（M，<=4 PR，完整门 <=2）；确认同时排除 4 个 0.5 节（545 行）与 2 个 A1 框架节（333 行），移除过时 maxSeriesBound/sumSeriesChecked（约 40 行），按 D3 写入原样 maximum -> .iterationLimit、零工作量预校验与 Undecided 状态 | — |
+| OD-C70 | 2026-12-21 | 批准推荐项（A3+A4）：轻量计划变更将 V05/T02 D2 修订为陈述约 2,500 行、证明约 3,800 行（1.5x = 3,750/5,700，2.5x = 6,250/9,500，三份合计同步调整为 5,200/6,200），保持单任务与原预算（M，<=4 PR 含证明 PR <=2，完整门 <=2），确认排除快照全节（1,662 行含 Environments 445 行 -> 1.0）与精确矩阵（约 621 行 -> 0.4）；0x4E ErasedPolynomial 在 F03/T00 与 V05/T02 按 CAS-ENC-001 决定 8 统一对零与常数多项式均计变量名长度 l（保持 ENC-R07 同公式与线长 O(cost) 上界；0.2 裸 PolynomialRing::storage 维持 (1, 4) 不动并在契约注明） | — |
 
 ## 发现登记
 
