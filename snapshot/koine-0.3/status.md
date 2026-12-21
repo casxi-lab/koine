@@ -429,9 +429,9 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D631 | 2026-12-21 | 同 (a)：没有增删改 (Recommended) | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
 | OD-D632 | 2026-12-21 | 维持，另加一句 (Recommended) | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
 | OD-D633 | 2026-12-21 | 新页承接、旧页冻结 (Recommended) | [2026-12-21-a04-t06-single](../../progress/history/koine/2026-12-21-a04-t06-single.md) |
-| OD-D634 | 2026-12-21 | 新建 S 级任务，赶在重装前：以计划变更新建一个 S 级 atlas/ 任务修 GitTree.catFile 对 missing 的读法（带导入、镜像与计划视图的复现），排在 A05/T08 之后，在 A05/T07 与 A05/T08 共用的那次代理重装之前合并、随同一次重装生效；计划变更另请负责人批准 | — |
-| OD-D635 | 2026-12-21 | 一并并入 A05/T09：加一条判据（或并进 D3），镜像一轮读失败时设警报、在 status 与导出中可见、恢复时清除；仍是 S、1 个 atlas/ 的 PR，预算数字不变 | — |
-| OD-D636 | 2026-12-21 | 全部照推荐批准 (Recommended) | — |
+| OD-D634 | 2026-12-21 | 新建 S 级任务，赶在重装前：以计划变更新建一个 S 级 atlas/ 任务修 GitTree.catFile 对 missing 的读法（带导入、镜像与计划视图的复现），排在 A05/T08 之后，在 A05/T07 与 A05/T08 共用的那次代理重装之前合并、随同一次重装生效；计划变更另请负责人批准 | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
+| OD-D635 | 2026-12-21 | 一并并入 A05/T09：加一条判据（或并进 D3），镜像一轮读失败时设警报、在 status 与导出中可见、恢复时清除；仍是 S、1 个 atlas/ 的 PR，预算数字不变 | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
+| OD-D636 | 2026-12-21 | 全部照推荐批准 (Recommended) | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
 
 ## 发现登记
 
