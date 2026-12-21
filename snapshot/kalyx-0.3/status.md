@@ -19,7 +19,7 @@
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 COMPLETE |
 | kalyx/0.3/V03 | PLANNED | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务 |
-| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00 IN PROGRESS |
+| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00 COMPLETE |
 | kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
@@ -78,7 +78,7 @@
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V03/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V03/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V04/T00 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-21-v04-t00-start](../../progress/history/kalyx/2026-12-21-v04-t00-start.md) |
+| kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
@@ -133,7 +133,7 @@
 | OD-C65 | 2026-12-20 | `CD-70` 处置与 `V01/T00` 扩限、`V02/T02` D4 估计修订及 `V05/T00` 陈述 PR 串行推进 3 题（全部选定推荐项 A，A1–A3）：A1 登记 `CD-70`（`kalyx#144` 并入 `kalyx@52c92841` 经托管 `50606039191` `VERIFIED` 解决 `CD-69` 后，`kalyx#143` 托管运行 `50608459003` 暴露 `kalyx@52c92841:xtask/src/formal/run.rs:1060–1075` 仍以 `inventory::inventory` 扫全部 141 个 `src/*.rs` 而非按 `OD-C37` A1 以 `inventory_listed` 限定于 `State::Formal` 目标文件，向 `target/monomial-orders` 注入 9 条无关未读报错），授权单开 1 个独立级 2 双审修复 PR 改用 `inventory_listed`（不动 `verification/image-pin.json` 与规则集 `26662736`），随后变基重跑 `kalyx#143` `full-check` 得 `VERIFIED` 并关闭 `kalyx/0.3/V01/T00`，同步将 `kalyx/0.3/V01/T00` 预算上限由 `≤4 PR / ≤2 完整门` 扩至 `≤5 PR / ≤4 完整门`；A2 针对 `kalyx/0.3/V02/T02` 触发停件 1（未压缩陈述侧 1,582 行 = 原估计 900 行的 1.76 倍 > 1.5 倍拆版线 1,350 行、低于 2.5 倍上限 2,250 行；`Core` 11 条 + `Frames` 5 条陈述，`lake build` 102/102 通过，0 `src/` 与 0 处 0.2 规格改动），经轻量 `koine` 计划变更将 D4 陈述侧估计由 900 行修订为 1,600 行（1.5 倍拆版线 2,400 行，2.5 倍上限 4,000 行；证明侧 1,400 行不变），维持 1 任务、1 陈述 PR 与 1 证明 PR；A3 确认 `kalyx/0.3/V05/T00` 陈述 PR（`kalyx@431605b5`，2,320 行 < 3,000 行，12 条计划态陈述，陈述哈希 `e5ae3193`，A2 R1 审查通过 `0B/0M/2m/2N`，`spec-review-r1.md` `07e19e18`）在 SP 抽查机制下免暂停，按串行次序紧接 `CD-70` 修复 PR 与 `kalyx#143` 合并后变基开启、验过合并，随即启动独立 `PF` 会话完成证明 PR。回答文件 `artifacts/kalyx/0.3-v01-t00/owner-answers-kalyx-20261220T0948Z.json`（SHA-256 `a973e579dea226e93fdbb82ffb67e12a8c47bcb733c6a737352611dc9bea35b8`） | [计划变更](../../progress/history/kalyx/2026-12-20-v02-t02-plan-change.md) |
 | OD-C66 | 2026-12-20 | `kalyx/0.3/V04/T00` 开工前盘点触发 D2 停件 1 修订与比较运算归属 2 题（全部选定推荐项，A1–A2）：A1 核对 `casxi-cas@f2d2fba:verification/Casxi/Spec/Binary64.lean`（7,501 行，标量 6,087 行）Part 1 源节（2,074 行，含比较与 `normalize_positive` 约 2,477 行）按 Lean 4.35 `wc -l` 口径约陈述 1,330 行 / 证明 2,160 行，必然越过原估计（~600 / ~900）的 1.5 倍拆版线（900 / 1,350），批准经轻量 `koine` 计划变更将 `V04/T00` D2 估计修订为陈述约 1,400 行（1.5 倍 2,100，上限 3,500）/ 证明约 2,200 行（1.5 倍 3,300，上限 5,500），保持单任务与原预算（`M，≤3 PR`，完整门 `≤2`，同 `OD-C65` A2）；A2 批准将 `binary64` 比较运算（`Fp.toEReal`/`Fp.lt`/`Fp.le`/`ofBits_lt_iff`/`compare_witness`，源文 225 行）归入 Part 1（`V04/T00`），使下游 `V04/T02`（`binary64-eft` 含 `less_or_equal`）仅依赖 `V04/T00`、对 `V04/T01` 零依赖，邻值步进与定向舍入余部留归 `V04/T01`。回答文件 `artifacts/kalyx/0.3-v04-t00/owner-answers-kalyx-20261221T0132Z.json`（SHA-256 `64182bdcb10db52425b1aa2a1cb151571898005357e31c7f708066f28dc13f71`） | [计划变更](../../progress/history/kalyx/2026-12-20-v04-t00-plan-change.md) |
 | OD-C67 | 2026-12-21 | (Recommended) 批准 V01/T01 PR 1（OD-C67，Approval: kxap22，Approved-Statement-Hash: 9b2955168a66efb3cf13ff8b14c5f87f4a9d2cd6），推送并过托管 CI 后合入，随即启动独立证明作者 kxau16（PR 2） | [2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
-| OD-C68 | 2026-12-21 | (Recommended) 批准 V04/T00 PR 1（OD-C68，Approval: kxap27，Approved-Statement-Hash: c2e5d56d1e4f9d5f88a1b47b00201a8b6e9508a1），推送并过托管 CI 后合入，随即启动独立证明作者 kxau18（PR 2）与 Wave 6 收尾 | — |
+| OD-C68 | 2026-12-21 | (Recommended) 批准 V04/T00 PR 1（OD-C68，Approval: kxap27，Approved-Statement-Hash: c2e5d56d1e4f9d5f88a1b47b00201a8b6e9508a1），推送并过托管 CI 后合入，随即启动独立证明作者 kxau18（PR 2）与 Wave 6 收尾 | [2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 
 ## 发现登记
 
