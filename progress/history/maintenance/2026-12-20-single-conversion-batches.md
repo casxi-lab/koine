@@ -51,15 +51,15 @@ resolves: [DD-424, OD-D617]
 
 ## 检查
 
-日志在工件目录 `checks/<提交前 8 位>/`；重任务经 `heavy.sh --short`，临时文件在存储盘上（不用 `/tmp`）。
+在 koine@`bf65f63f` 上运行（之后只改本记录这一节），日志在工件目录 `checks/bf65f63f/`；重任务经 `heavy.sh --short`，临时文件在存储盘上（不用 `/tmp`）。
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 待填写 |
-| `npx vitest run tests/records tests/lib/metadata.test.ts tests/adrs` | 待填写 |
-| 探测（不入库）：照改后的规则转出的开工记录，有无 `batches` 各一份，以 main 的规则页与本分支的规则页读 `requiredFrom` 过门 | 待填写 |
-| `ci-extract --rev HEAD` | 待填写 |
-| `ledger:write -- pending --rev HEAD --json`、`id verify --rev HEAD --base origin/main` | 待填写 |
+| `git diff --check origin/main...HEAD`；`git merge-tree` 对 origin/main koine@`27b50700` | 没有输出；没有冲突 |
+| `npx vitest run tests/records tests/lib/metadata.test.ts tests/adrs tests/readings tests/gate/single-gate.test.ts tests/gate/record-gate.test.ts tests/ledger/single-record.test.ts` | 20 个文件、344 例全过；没有全跑，全跑由 CI 的作业 `check` 做 |
+| 探测（不入库，`probe.test.ts`）：门从 main 与本分支的规则页读出的规则；照改后的一条转出的开工记录（日期 2026-12-22），无 `batches` 与有 `batches` 各一份过门 | 两页读出的规则逐字节相同（`start` 的 `requiredFrom` 为 `batches`）；两页上无 `batches` 的都报 error `spec-record-required`，有的都没有诊断 |
+| `ci-extract --rev HEAD` | 退出 0；warning 5 条 `repo-missing`，与 `extractor-warnings.tsv` 相合；台账引用 0 问题（origin/ledger `d9e6db3c`，seq 7693）；所改各页没有 error、warning，本记录只有 info 级 `record-size`，规则页只有与本改动无关的 info `spec-key-untyped` |
+| `pending --rev HEAD --json`；`id verify --rev HEAD --base origin/main` | 本记录宣称处置 DD-424（`resolves`），没有新号；没有撞号 |
 
 ## 审查
 
