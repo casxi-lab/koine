@@ -17,7 +17,7 @@ koine/0.3/A04/T02	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3457
 koine/0.3/A04/T03	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5786
 koine/0.3/A04/T04	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6088
 koine/0.3/A04/T05	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6002
-koine/0.3/A04/T06	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+koine/0.3/A04/T06	PLANNED	NOT RUN	待证	-	-	-	-	-	-	是	-	-	7806
 koine/0.3/A05/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	2912
 koine/0.3/A05/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3018
 koine/0.3/A05/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3100
@@ -26,7 +26,7 @@ koine/0.3/A05/T04	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6028
 koine/0.3/A05/T05	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5742
 koine/0.3/A05/T06	COMPLETE	PASS	生效	3	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	6877
 koine/0.3/A05/T07	IN PROGRESS	NOT RUN	生效	3	ready	1	merge	koine#1456	三个切换 PR（koine#1458、koine#1459、koine#1460）合并之后进队（负责人 2026-12-21 定合并次序，回答文件 owner-answers-koine-20261221T0133Z.json 第 1 题）	是	D4;D5	-	7788
-koine/0.3/A05/T08	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+koine/0.3/A05/T08	PLANNED	NOT RUN	待证	-	-	-	-	-	-	是	-	-	7807
 koine/0.3/C00/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3663
 koine/0.3/C00/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4173
 koine/0.3/C00/T02	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5073
