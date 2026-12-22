@@ -917,11 +917,16 @@ describe('RepositoryStages', () => {
     const inGit = (t00: string) => tree(KALYX_FIXTURE_STATE.replace('| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN |', `| kalyx/0.1/F00/T00 | ${t00} |`));
     const codes = (r: { diagnostics: readonly Diagnostic[] }) => r.diagnostics.map(d => d.code);
     const broken = ['stage-queue-order', 'stage-queue-order', 'stage-depth'];
-    // not in 台账: the status page in git has the states, and both judgments stand
-    expect(codes(check(inGit('COMPLETE | PASS'), 'kalyx'))).toEqual([]);
-    expect(codes(check(inGit('IN PROGRESS | NOT RUN'), 'kalyx'))).toEqual(broken);
+    const table = (stage: string, project = 'kalyx') => `## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| ${project} | ${stage} | 台账 |\n`;
+    // not in 台账: the status page in git has the states, and both judgments stand, with no project in 台账 and with
+    // another one there (the effectivity table given, without this project)
+    const others = ledgerIn(table('0.3', 'koine'), inGit('COMPLETE | PASS'))!;
+    expect([...others.keys()]).toEqual(['koine']);
+    for (const ledger of [undefined, others]) {
+      expect(codes(check(inGit('COMPLETE | PASS'), 'kalyx', ledger))).toEqual([]);
+      expect(codes(check(inGit('IN PROGRESS | NOT RUN'), 'kalyx', ledger))).toEqual(broken);
+    }
     // in 台账, the page a pointer page: every task reads PLANNED, whatever the ledger has; the other judgments stand
-    const table = (stage: string) => `## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| kalyx | ${stage} | 台账 |\n`;
     const pointer = '# kalyx：当前状态\n\n## 任务\n\n本节的内容在 atlas 台账。\n';
     const switched = tree(pointer);
     const ledger = ledgerIn(table('0.1'), switched)!;
