@@ -1,0 +1,28 @@
+pr	location	change
+1	docs/formal-verification.md:346–351	补零的一步：leantar 丢前导零，构建之后补齐，遇到别的形状时失败；并更正 leantar 的来源（Lean 自带，不来自 Mathlib 的缓存服务）
+1	docs/formal-verification.md:409	`revision` 一行：镜像由该提交的候选目录构建时，生效清单仍是旧的
+1	docs/formal-verification.md:522–551	换工具的两步做法改为候选目录，两个 PR 之间门照常可用；写明候选目录只用于不动 Rust nightly、Lean 与 Lake lock 的改动，动到它们的升级仍照现行两步
+1	docs/formal-verification.md:751–754	金丝雀省去的步骤加一项：不取候选目录
+1	docs/formal-upgrade.md:63–64	第 1 步的末句：推导出的值写进候选清单（适用候选目录时），否则写进生效的清单
+1	docs/formal-upgrade.md:69–80	第 3、4 步照候选目录改写，适用范围同上一行；写明三处 `IMAGE`
+1	docs/conventions/testing.md:1470–1474	`formal image build` 取候选目录的一句
+2	docs/conventions/provable-subset.md:382–444	R6 改写：不同目标的枚举可以同名，同一枚举可以被多个目标提取；仍受限的只有两个目标都到达的外部项
+2	docs/conventions/provable-subset.md:479	R7 中“its name follows R6”一句删去或改写
+2	docs/conventions/provable-subset.md:921–925	“R6 renames an enumeration …”一句：新代码不再要求唯一名；改已合并代码的名字仍是设计变更
+2	docs/porting/verification-qualification.md:224	`r6-same-enum-name` 的期望
+2	docs/porting/verification-qualification.md:358–362	“which changes only …”一句：写明那次对照用的是补丁 `9656c257…`，现行补丁另有枚举实例的命名
+2	docs/porting/verification-qualification.md:526	新增一节，写明期望改变的原因与对照
+2	docs/domains/boot-platform/fdt/proof.md:174–177	集群一段：生成的类型可以一起导入，同一外部项的两份声明不能
+2	docs/domains/boot-platform/fdt/proof.md:392–396	代码形状中枚举名唯一的一段
+2	docs/domains/memory/page-tables/proof.md:226–229	同 fdt 的集群一段
+2	docs/domains/memory/page-tables/proof.md:460–463	代码形状中枚举名唯一的一段
+2	docs/domains/boot-platform/context/proof.md:316–320	`ContextError` 的取名理由
+2	docs/domains/objects-capabilities/objects/proof.md:370–378	代码形状中枚举名唯一的一段
+2	docs/domains/objects-capabilities/capabilities/proof.md:196–200	同 fdt 的集群一段
+2	docs/domains/objects-capabilities/capabilities/proof.md:379–385	代码形状中枚举名唯一的一段
+2	docs/domains/ipc-waits/ipc/proof.md:229–233	同 fdt 的集群一段
+2	docs/domains/ipc-waits/ipc/proof.md:450–455	代码形状中枚举名唯一的一段
+2	docs/domains/scheduling/budget-ledger/proof.md:200–203	同 fdt 的集群一段
+2	docs/domains/scheduling/budget-ledger/proof.md:369–374	代码形状中枚举名唯一的一段
+2	docs/domains/memory/address-space/contract.md:986–988	`AddressSpaceError` 引 R6 的一句：名字不改，去掉“R6 要求”的理由
+2	docs/domains/scheduling/scheduler/contract.md:163–165	`SchedulerError` 引 R6 的一句，改法同上
