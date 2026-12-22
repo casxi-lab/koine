@@ -36,8 +36,10 @@ findings: [DD-472]
 
 新表在 koine#1512 的 head koine@`225847eb`（`atlas/` 与本记录合并时相同）上的 CI 与它的重跑，对照所取的三次运行：
 
-- 运行 1：〔待补〕
-- 运行 2：〔待补〕
+- 运行 1：run 51072090284 第 1 次，395、285、275、383 s，最慢 ÷ 平均 1.181（第 2、3 片在快的 runner 上）。
+- 运行 2：同一运行第 2 次（重跑），372、412、390、387 s，1.056。
+
+只有第 2 次有一片过 400，不是两次都过，不改时限（koine@dbaa1f13:atlas/README.md:1948–1954）。读数 `run-new-table.txt`。
 
 ## 发现
 
@@ -45,7 +47,8 @@ findings: [DD-472]
 
 ## 审查
 
-〔待补〕
+- 复核 1（对 koine@`1bd112be`，未参与编写；报告 `r1/report.md`，SHA-256 `1b857e9ea913819dca439005ef404e5242e6907e43e4ec3d43b6ff3442b88343`）：changes，中 1、低 1、nit 3，都采纳，改在 koine@`074804c2`。自取三次运行的日志、自写解析器重算，179 行全部相同；触发、取三次、不改时限与不另问的读法都对。R1-1（中）漏登 `extractor` 的过线，见 DD-472；R1-2（低）DD-391 seq 8405 的一语由 seq 8413 更正；其余为行号与措辞。
+- 核对 1：〔待补〕
 
 ## 检查
 
@@ -53,10 +56,10 @@ findings: [DD-472]
 
 | 检查 | 结果 |
 | --- | --- |
-| `git diff --check origin/main...HEAD` | 〔待补〕 |
+| `git diff --check origin/main...HEAD`、typecheck | 没有输出；退出 0 |
 | `npx vitest run tests/ci/shards.test.ts`（读入库的表） | 14 例全过 |
-| `ci-extract --rev HEAD` | 〔待补〕 |
-| `ledger:write pending --rev HEAD`、`id verify --base origin/main` | 〔待补〕 |
+| `ci-extract --rev HEAD` | 退出 0；warning 只有 5 条 `repo-missing`，与登记表相合；台账引用 0 问题 |
+| `ledger:write pending --rev HEAD`、`id verify --base origin/main` | 没有宣称；新号只有 DD-472，没有相撞 |
 | 完整四片 | 由 CI 跑，见“量两次” |
 
 ## 后续
