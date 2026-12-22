@@ -1,0 +1,9 @@
+file	lines	passage	pr
+koine:progress/projects/kyto-0.1.md	:19–29	L1：例外节「样件登记」表末尾加行（仅 D5 ADR 授权采购实验台设备时新增，用途标“实验台”；指针页其余各节不改）	ADR
+koine:plans/kyto-target-scope.md	:111	L2：条目表「HIL 输入注入与显示采集」一行前提列，按 D5 选型 ADR 更新	ADR
+koine:plans/krepi-target-scope.md	:788	L3：跨项目条目表「HIL 输入注入与显示采集」一行，按 D5 选型 ADR 更新（护栏 1）	ADR
+koine:plans/krepi-target-scope.md	:606	L4：覆盖矩阵 IF-04 行中 HIL 输入注入部分（保留产品键盘部分；护栏 1）	ADR
+koine:plans/krepi-target-scope.md	:607	L5：覆盖矩阵 IF-05 行中 HIL 显示采集部分（保留产品屏部分；护栏 1）	ADR
+koine:plans/krepi-target-scope.md	:622	L6：覆盖矩阵 IF-20 行中 HIL 输入注入与显示采集部分（护栏 1）	ADR
+kyto:docs/scope.md	:116	L7：Hardware-in-the-loop bench 表 Input injection and display capture 行（选定设备与已知限制，或“未选定”与条件，按 R04 写准按住时长不发重复；状态仍 planned；英文，无编号与过程）	批 3
+kyto:docs/scope.md	:229–234	L8：Open questions 的 Bench devices 条末尾输入注入与显示采集部分（选定设备与已知限制，或“未选定”与条件；英文，无编号与过程）	批 3
