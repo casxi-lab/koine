@@ -22,9 +22,10 @@
 // unreachable; the agent posts later) and the events refused when posted later are reported (no 80);
 // "租约用尽" is said as such (no 86); each refusal with its time and whose event it was (DD-435). When
 // the agent cannot be reached, the tool says why, writes nothing and exits 3, and the preview is
-// judged locally (local.ts; no 81). When a request that hands something over was sent and gets no
-// answer, the agent may have taken it: the tool says so, gives the ids sent, how to look for them and
-// how to send them again with the same ids, and exits 5 (DD-427; client.ts noAnswer). There is no
+// judged locally (local.ts; no 81); once a record or some of the drafts are written, it says which and
+// exits 1. When a request that hands something over was sent and gets no answer, the agent may have taken
+// it: the tool says so, gives the ids sent, how to look for them and how to send them again with the same
+// ids, and exits 5 (DD-427; client.ts noAnswer). There is no
 // `replay` and no `status` (no 87). Batch opens are compared with the latest merged record that writes
 // `batches` (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
 // into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
@@ -37,10 +38,10 @@
 // preview as `record new single` refuses the record (record.ts singleStartRefusal).
 //
 // Exit: 0 done (also when the export shows that the draft was written before, under its id: `held`), 1
-// refused, or the agent lost after part of the drafts was written (or a collision of `id verify`), 2 usage
-// (also when the native module cannot be loaded, DD-337), 3 the agent unreachable and nothing written, 4
-// the socket's peer is not the agent's user, 5 a request was sent and got no answer: what it hands over may
-// be written (DD-427).
+// refused, or the agent lost after the record or part of the drafts was written (or a collision of `id
+// verify`), 2 usage (also when the native module cannot be loaded, DD-337), 3 the agent unreachable and
+// nothing written, 4 the socket's peer is not the agent's user, 5 a request was sent and got no answer:
+// what it hands over may be written (DD-427).
 
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -262,12 +263,12 @@ function held(events: Local['events'], reason: string | undefined, ev: Record<st
   const holds = `the ledger holds the id ${id} already${seq === undefined ? '' : `, seq ${String(seq)}`}`;
   const rest = 'this one was NOT written: write it without `--id`, or without the `id` in the draft file';
   const look = `\`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\``;
-  if (!was) return { same: false, says: `${holds}, which this checkout's export does not show yet: read it with ${look}. The same type, subject and payload: sent before, it is written, nothing to do. Otherwise ${rest}` };
+  if (!was) return { same: false, says: `${holds}, which this checkout's export does not show yet: read it with ${look}. The same type, project, subject, mode, payload, \`note\` and \`corrects\`: sent before, it is written, nothing to do. Otherwise ${rest}` };
   const text = JSON.stringify(was.payload);
   const what = `${String(was.type)} ${String(was.subject)} ${text.length > 300 ? `${text.slice(0, 300)}…` : text}`;
   const differs = FACT.filter(k => (ev.payload !== undefined || k === 'type' || k === 'subject') && !isDeepStrictEqual(was[k] ?? null, ev[k] ?? null));
   if (differs.length > 0) return { same: false, says: `${holds}, another event (${differs.join(', ')}): ${what}. So ${rest}` };
-  if (ev.payload === undefined) return { same: false, says: `${holds}: ${what}. The same payload: sent before, it is written, nothing to do. Otherwise ${rest}` };
+  if (ev.payload === undefined) return { same: false, says: `${holds}: ${what}. The same payload, and the same project, mode, \`note\` and \`corrects\` (${look}): sent before, it is written, nothing to do. Otherwise ${rest}` };
   return { same: true, says: `${holds}, and it is this event: sent before, it is written, nothing to do` };
 }
 

@@ -274,11 +274,11 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(s.server.events).toEqual([]);
   });
 
-  it('the agent answering the preview and not the write: the record is written, its claims not; handed again with --replace --write, the latest proposal is the one waited on (R1-4)', async () => {
+  it('the agent answering the preview and not the write: the record is written, its claims not (exit 1; 3 is for nothing written); handed again with --replace --write, the latest proposal is the one waited on (R1-4)', async () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.stop.file}`;
     const w = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write'], { submit: 'unreachable' });
-    expect(w.code, w.text).toBe(3);
+    expect(w.code, w.text).toBe(1);
     expect(w.text).not.toContain('nothing was written');
     expect(w.text).toContain(`written: ${rec} (`);
     expect(w.err).toContain(`ledger:write: record new: ${rec} is written; its claims are not handed, or not all: the ledger agent does not answer (connect ECONNRESET (test)). When the agent answers, hand them with the same \`record new … --replace --write\` (a claim proposed again for the same record is the one the ledger waits on, the latest), or write the drafts a \`--json\` preview prints with \`submit --draft <file> --write\`.`);

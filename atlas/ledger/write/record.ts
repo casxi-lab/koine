@@ -455,9 +455,9 @@ function rulesOf(koine: string): Readonly<MetadataRules> {
 }
 
 /**
- * `record new`: 0 done, 1 refused, 3 the agent unreachable when claims are to be written: nothing written when it did not
- * answer the preview; the record written, its claims not handed (or not all), when it could not be reached for the write;
- * 5 the record written, its claims sent and no answer: they may be in the ledger (DD-427).
+ * `record new`: 0 done; 1 refused, or the record written and its claims not handed (or not all): the agent answered the
+ * preview and could not be reached for the write; 3 the agent did not answer the preview of claims to be written: nothing
+ * written; 5 the record written, its claims sent and no answer: they may be in the ledger (DD-427).
  */
 export async function recordNew(r: RecordRun): Promise<number> {
   try {
@@ -752,7 +752,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
     }
     r.err(`ledger:write: record new: ${b.file} is written; its claims are not handed, or not all: the ledger agent does not answer (${e.message}). ${HAND_AGAIN}`);
     say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file, unreachable: true }));
-    return 3;
+    return 1;
   }
   const outcomes = answers.flatMap(a => a.outcomes ?? []);
   const stored = outcomes.filter(o => o.status === 'stored').map(o => o.seq!);

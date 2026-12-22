@@ -899,7 +899,7 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     expect(f.code, f.text).toBe(0);
     expect(s.server.events.filter(e => e.type === 'notice.send' && e.project === 'koine').map(e => e.id)).toEqual([id]);
     expect(f.err).toHaveLength(2);
-    expect(f.err[1]).toBe(`  the ledger holds the id ${id} already, seq 7: notice.send koine {"to":["krepi"],"about":"koine#1","kind":"consult"}. The same payload: sent before, it is written, nothing to do. Otherwise this one was NOT written: write it without \`--id\`, or without the \`id\` in the draft file`);
+    expect(f.err[1]).toBe(`  the ledger holds the id ${id} already, seq 7: notice.send koine {"to":["krepi"],"about":"koine#1","kind":"consult"}. The same payload, and the same project, mode, \`note\` and \`corrects\` (\`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\`): sent before, it is written, nothing to do. Otherwise this one was NOT written: write it without \`--id\`, or without the \`id\` in the draft file`);
   });
 
   /** The server's own words for an id it holds (deploy/atlas_server/ledger.py `_checked`), which name the seq. */
@@ -943,7 +943,7 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     s.local = { ...s.local, events: s.server.events.slice(0, 6) };
     const unknown = await cli([...cmd, '--id', id, '--write']);
     expect.soft(unknown.code, unknown.text).toBe(1);
-    expect.soft(unknown.err).toEqual([`${held}, which this checkout's export does not show yet: read it with \`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\`. The same type, subject and payload: sent before, it is written, nothing to do. Otherwise ${notWritten}`]);
+    expect.soft(unknown.err).toEqual([`${held}, which this checkout's export does not show yet: read it with \`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\`. The same type, project, subject, mode, payload, \`note\` and \`corrects\`: sent before, it is written, nothing to do. Otherwise ${notWritten}`]);
     expect(s.server.events.slice(6).map(e => e.payload)).toEqual([{ basis: 'first fact' }]);
     // as it says: without the id, the second fact is written
     const d = JSON.parse(readFileSync(file, 'utf8')) as { outcomes: { event: { id?: string } }[] };
@@ -951,6 +951,16 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     writeFileSync(file, JSON.stringify(d));
     expect((await cli(submit)).code).toBe(0);
     expect(s.server.events.slice(6).map(e => e.payload)).toEqual([{ basis: 'first fact' }, { basis: 'a second fact' }]);
+    // the ids of events with the fact's type and payload, each another in one field only
+    s.local = { ...s.local, events: s.server.events };
+    for (const [field, value] of [['project', 'krepi'], ['subject', 'koine/0.3/A03/T02'], ['mode', 'ledger'], ['corrects', 7]] as const) {
+      s.server.inject({ id: `other-${field}`, type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'first fact' }, expect: 0, sig: SIG, [field]: value });
+      const n = s.server.events.length;
+      const r = await cli([...cmd, '--id', `other-${field}`, '--write']);
+      expect.soft(r.code, `${field}: ${r.text}`).toBe(1);
+      expect.soft(r.err, field).toEqual([`the ledger holds the id other-${field} already, seq ${n}, another event (${field}): task.resume ${field === 'subject' ? value : A} {"basis":"first fact"}. So ${notWritten}`]);
+      expect.soft(s.server.events.length, field).toBe(n);
+    }
   });
 
   it('several drafts, the agent lost after the first was written: the report names what is written and what is left, never "nothing was written" nor exit 3 (review 1 R1-2)', async () => {
