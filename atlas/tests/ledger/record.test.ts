@@ -274,11 +274,11 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(s.server.events).toEqual([]);
   });
 
-  it('the agent answering the preview and not the write: the record is written, its claims not; handed again with --replace --write, the latest proposal is the one waited on (R1-4)', async () => {
+  it('the agent answering the preview and not the write: the record is written, its claims not (exit 1; 3 is for nothing written); handed again with --replace --write, the latest proposal is the one waited on (R1-4)', async () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.stop.file}`;
     const w = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write'], { submit: 'unreachable' });
-    expect(w.code, w.text).toBe(3);
+    expect(w.code, w.text).toBe(1);
     expect(w.text).not.toContain('nothing was written');
     expect(w.text).toContain(`written: ${rec} (`);
     expect(w.err).toContain(`ledger:write: record new: ${rec} is written; its claims are not handed, or not all: the ledger agent does not answer (connect ECONNRESET (test)). When the agent answers, hand them with the same \`record new … --replace --write\` (a claim proposed again for the same record is the one the ledger waits on, the latest), or write the drafts a \`--json\` preview prints with \`submit --draft <file> --write\`.`);
@@ -292,6 +292,30 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
       expect(again.text).toContain(`台账：待证 seq ${seq}；合并后由对账器写`);
     }
     expect([...pendingClaims(s.server.events).values()].map(p => [p.seq, p.claim, p.subject, p.record])).toEqual([[2, 'unchecked', T, rec]]);
+  });
+
+  it.each(['taken', 'dropped'] as const)('the claims sent and not answered (%s by the agent): the record is written, its claims may be stored; sent again as the message says, with their ids, each is in the ledger once (DD-427; koine/0.3/A05/T08 D3)', async how => {
+    const s = setup();
+    const rec = `progress/history/koine/${SAMPLES.close.file}`;
+    const w = await tool(s, ['record', 'new', 'close', ...SAMPLES.close.argv, '--write'], { submit: how });
+    expect(w.code, w.text).toBe(5);
+    expect(w.text).not.toContain('nothing was written');
+    expect(status(s)).toBe(`?? ${rec}\n`);
+    const said = w.err.join('\n');
+    expect(said).toContain(`ledger:write: record new: ${rec} is written; its claims were handed with no answer: the ledger agent did not answer within 60 s (test). The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:\n  claim.propose ${T}, id record-test-`);
+    expect(said).toContain('(not `record new … --replace`, which gives new ids)');
+    expect(w.out.at(-1)).toBe(`台账：宣称已发出、没有得到答复，可能已存入（记录已写；怎样查证与补交见上）；合并后由对账器写 \`record.merged\`（${rec}）`);
+    // the JSON it prints is a draft file, the claims under the ids they were sent with
+    const json = w.out.at(-2)!;
+    const ids = (JSON.parse(json) as { outcomes: { event: { id: string } }[] }).outcomes.map(o => o.event.id);
+    expect(ids.length).toBeGreaterThan(1);
+    for (const id of ids) expect(said).toContain(`, id ${id}`);
+    expect(s.server.events.map(e => e.id)).toEqual(how === 'taken' ? ids : []);
+    writeFileSync(path.join(s.root, 'draft.json'), json);
+    const again = await tool(s, ['submit', '--draft', path.join(s.root, 'draft.json'), '--write']);
+    expect(again.code, again.text).toBe(how === 'taken' ? 1 : 0);
+    if (how === 'taken') expect(again.err).toContain(`the ledger holds the id ${ids[0]} already, seq 1, and it is this event: sent before, it is written, nothing to do; the drafts after it were not sent: send the file again without it and those before it`);
+    expect(s.server.events.map(e => e.id)).toEqual(ids);
   });
 
   it('a claim the write does not store: the record is written, the claim handed again as the message says (R1-4)', async () => {
@@ -319,6 +343,7 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(prLine({ ...p, stored: [7], queued: 2 })).toBe('台账：待证 seq 7，另 2 条在台账代理的待发队列中（补交后以 `pending --pr <编号>` 读 seq）；合并后由对账器写 `record.merged`（f.md）');
     expect(prLine({ ...p, queued: 3 })).toBe('台账：待证 3 条在台账代理的待发队列中（补交后以 `pending --pr <编号>` 读 seq）；合并后由对账器写 `record.merged`（f.md）');
     expect(prLine({ ...p, stored: [7, 8], refused: 1 })).toBe('台账：待证 seq 7–8，1 条未存入（见上）；合并后由对账器写 `record.merged`（f.md）');
+    expect(prLine({ ...p, unanswered: true })).toBe('台账：宣称已发出、没有得到答复，可能已存入（记录已写；怎样查证与补交见上）；合并后由对账器写 `record.merged`（f.md）');
     expect(prLine({ ...p, unreachable: true })).toBe('台账：宣称未交或未交全（记录已写，台账代理不可达；补交见上）；合并后由对账器写 `record.merged`（f.md）');
     expect(seqRange([3, 5, 4, 9])).toBe('3、4、5、9');
   });

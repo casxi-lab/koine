@@ -25,7 +25,7 @@
 //                                                      (koine/0.3/A05/T01) and the import's and
 //                                                      mirror's (koine/0.3/A05/T02)
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
-// (inventory row 60), each told once.
+// (inventory row 60), each told once, with when (`at`) and whose event it was (`source`; DD-435).
 //
 // The agent keeps one projection of the stored events, and the index of shared/ledger/facts.ts beside
 // it, as the mirror grows (DD-217): the guards, the numbers and the preview read it, with the queued
@@ -122,6 +122,11 @@ export class Agent {
   private tail: Promise<unknown> = Promise.resolve();
   /** The stored events' projection and index, as far as `seq` (DD-217); rebuilt when the mirror is not the one it followed or the spec changed. */
   private live?: { seq: number; last: LedgerEvent | undefined; p: Projection; ix: FactsIndexer };
+  /**
+   * The highest head the server answered a post with (DD-431): above the mirror's head, the mirror is known to lack an event
+   * the server stored (`behind`). Kept in memory: an agent restarted while homelab does not answer does not know it.
+   */
+  private answered = 0;
 
   constructor(deps: AgentDeps) {
     this.d = deps;
@@ -151,6 +156,8 @@ export class Agent {
       return this.queueOutside(a, req.events);
     }
     const project = where.project;
+    // A mirror known to lack an event (an earlier write stored it and could not read it back) is read back first (DD-431).
+    if (this.behind()) await this.sync();
     await this.flushSigned();
     await this.signDeclared(project);
     let answer: Answer;
@@ -278,7 +285,7 @@ export class Agent {
   private reject(project: string, ev: Record<string, unknown>, code: string, reason: string, writer?: InternalWriter): void {
     // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
     this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
-    const r = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() };
+    const r: Rejection = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now(), source: writer ?? 'session' };
     this.edit(project, s => s.rejections.push(r));
     if (writer === undefined) return;
     // An internal writer's queued event (DD-404): the alarm, and the writer told at its next write, so that it computes
@@ -303,12 +310,25 @@ export class Agent {
     return out;
   }
 
+  /** Whether the mirror is known to lack an event the server stored (DD-431): nothing is prepared or judged again on it. */
+  private behind(): boolean {
+    return this.d.store.head().seq < this.answered;
+  }
+
+  /** `behind`, as an answer says it. */
+  private lacking(): string {
+    return `the agent's mirror ends at seq ${this.d.store.head().seq} and homelab holds seq ${this.answered}, not read back (homelab did not answer)`;
+  }
+
   /** Read the events the mirror lacks; false when homelab is unreachable. */
   private async sync(): Promise<boolean> {
     try {
       for (;;) {
         const r = await this.d.server.after(this.d.store.head().seq);
-        if (r.events.length === 0) return true;
+        if (r.events.length === 0) {
+          this.answered = this.d.store.head().seq; // the server holds nothing after the mirror
+          return true;
+        }
         this.d.store.append(r.events);
       }
     } catch (e) {
@@ -328,6 +348,7 @@ export class Agent {
       if (e instanceof Unreachable) return { status: 'unreachable' };
       throw e;
     }
+    if (ans.seq > this.answered) this.answered = ans.seq;
     const r = ans.results[0];
     if (!r || (r.status !== 201 && r.status !== 200)) {
       // A stale `expect` (409): the mirror reads what the server holds now, so the writer's next
@@ -349,11 +370,14 @@ export class Agent {
    * the server holds, then judge each event again on that state; one the guards now refuse, or the
    * server refuses (a stale `expect`), is dropped and its project's session told — never rewritten.
    * An internal writer's (`writer`, DD-404) is told to that writer too, which computes its commit again.
+   * One stored and not read back is kept in the mirror from the server's answer, as in a submit (`keep`; DD-431), so the
+   * next is judged on what the server holds; when it cannot be kept, the posting stops there and the rest wait in the queue.
    */
   private async flushSigned(): Promise<void> {
     const entries = this.signedEntries();
     if (entries.length === 0 || !(await this.sync())) return;
     for (const e of entries) {
+      if (this.behind()) return;
       const ev = e.event as Signed;
       const writer = e.writer;
       // Stored already (the server kept it, the answer was lost): it leaves the queue as stored, not
@@ -374,6 +398,7 @@ export class Agent {
       }
       const r = await this.post(ev);
       if (r.status === 'unreachable') return;
+      if (r.status === 'stored') this.keep(ev, r.seq, r.hash);
       this.drop(e.project, e.order);
       if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason, writer);
     }
@@ -456,7 +481,8 @@ export class Agent {
 
   /**
    * Post a signed event, or queue it when homelab is unreachable or events already wait (an internal writer's marked with it, DD-404).
-   * `keep` (a session's submit, DD-413): stored and not read back, the event is kept in the mirror from the server's answer (`keep`).
+   * `keep` (a session's submit, DD-413; its declared drafts and its leases, DD-431): stored and not read back, the event is kept in
+   * the mirror from the server's answer (`keep`).
    */
   private async send(project: string, ev: Signed, writer?: InternalWriter, keep = false): Promise<Outcome> {
     const entry: QueueEntry = { signed: true, event: ev, ...(writer ? { writer } : {}) };
@@ -480,7 +506,7 @@ export class Agent {
    * answered (the server stores the posted event with seq, prev and hash, deploy/atlas_server/ledger.py), so that the drafts of the
    * same submit after it are prepared on what the server holds, as when it is read back. Read back already (the mirror at
    * its seq), or the mirror lacking an event before it, or another hash: the mirror is left as it is (submit then prepares
-   * nothing after it).
+   * nothing after it). The queue posted later, the drafts declared outside a worktree and the leases keep theirs the same way (DD-431).
    */
   private keep(ev: Signed, seq: number, hash: string | undefined): void {
     const head = this.d.store.head();
@@ -561,11 +587,15 @@ export class Agent {
    * before it, or the server's answer does not continue the mirror), the drafts after it are skipped too, with the reason
    * (`not-read-back`), and the session sends them again: none is prepared on a mirror that lacks it (a stale `expect`,
    * queued and later refused and dropped). With no draft after it, none is skipped and the answer is as before.
+   * A mirror known to lack an event before the first draft (`behind`: an earlier write's, an internal writer's too, and
+   * homelab did not answer when the request read it back) skips every draft the same way (DD-431).
    */
   private async submit(project: string, actor: Actor, events: unknown): Promise<Answer> {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
     const outcomes: Outcome[] = [];
-    let skip: Omit<Outcome, 'index'> | undefined;
+    let skip: Omit<Outcome, 'index'> | undefined = this.behind()
+      ? { status: 'skipped', code: 'not-read-back', reason: `${this.lacking()}: no draft is prepared on it; send the drafts again when homelab answers` }
+      : undefined;
     for (let i = 0; i < events.length; i++) {
       if (skip) {
         outcomes.push({ index: i, ...skip });
@@ -580,7 +610,7 @@ export class Agent {
       const o = await this.send(project, ev, undefined, true);
       outcomes.push({ ...o, index: i });
       if (o.status === 'refused') skip = { status: 'skipped' };
-      else if (o.status === 'stored' && i + 1 < events.length && this.d.store.head().seq < o.seq!) {
+      else if (o.status === 'stored' && i + 1 < events.length && this.behind()) {
         skip = {
           status: 'skipped', code: 'not-read-back',
           reason: `draft ${i} was stored as seq ${o.seq} and not read back (homelab did not answer), and the agent could not keep it in its mirror (an event before it is missing there, or the server's answer does not continue the mirror): this draft is not prepared on a mirror without draft ${i}; send it again when homelab answers`,
@@ -611,11 +641,16 @@ export class Agent {
     return { ok: true, outcomes, rejected: [] };
   }
 
-  /** In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent. */
+  /**
+   * In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent, each kept
+   * in the mirror when it is stored and not read back, as a submit's (DD-431). On a mirror known to lack an event none is
+   * prepared: they wait on, unsigned.
+   */
   private async signDeclared(project: string): Promise<void> {
     const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
     if (waiting.length > 0) await this.sync();
     for (const e of waiting) {
+      if (this.behind()) return;
       const same = typeof e.draft.id === 'string' ? this.storedById().get(e.draft.id) : undefined;
       if (same && sameDraft(same, e.draft)) {
         this.drop(project, e.order); // sent before a crash took the agent down before it was dequeued
@@ -629,7 +664,7 @@ export class Agent {
         this.reject(project, { id: e.draft.id ?? '-', type: e.draft.type, subject: e.draft.subject }, ev.code, ev.reason);
         continue;
       }
-      const o = await this.send(project, ev);
+      const o = await this.send(project, ev, undefined, true);
       this.drop(project, e.order);
       if (o.status === 'refused') this.reject(project, ev, o.code!, o.reason!);
     }
@@ -699,8 +734,13 @@ export class Agent {
     return out;
   }
 
-  /** Lease the next segment of `prefix` (a quote, then a signed `id.lease`); true, or why not. */
+  /**
+   * Lease the next segment of `prefix` (a quote, then a signed `id.lease`); true, or why not. A lease stored and not read
+   * back is kept in the mirror, so its numbers are handed out at once; when it cannot be kept, or the mirror is known to lack
+   * an event before it is prepared, the answer is `not-read-back`, not `lease-exhausted` (DD-431).
+   */
   private async lease(project: string, actor: Actor, prefix: string, mode: string): Promise<true | { ok: false; code: string; reason: string }> {
+    if (this.behind()) return { ok: false, code: 'not-read-back', reason: `${this.lacking()}: no lease of ${prefix} is prepared on it; take the number again when homelab answers` };
     let q;
     try {
       if (this.signedEntries().length > 0) throw new Unreachable('events wait');
@@ -713,9 +753,10 @@ export class Agent {
     const to = q.until === null ? q.from + size - 1 : Math.min(q.from + size - 1, q.until);
     const ev = this.prepare(project, actor, { type: 'id.lease', subject: prefix, payload: { from: q.from, to }, expect: q.expect }, this.d.now(), project);
     if (refused(ev)) return { ok: false, code: ev.code, reason: ev.reason };
-    const o = await this.send(project, ev);
+    const o = await this.send(project, ev, undefined, true);
     if (o.status === 'refused') return { ok: false, code: o.code!, reason: o.reason! };
     if (o.status === 'queued') return { ok: false, code: 'lease-exhausted', reason: `the lease of ${prefix} waits to be posted` };
+    if (this.behind()) return { ok: false, code: 'not-read-back', reason: `the lease of ${prefix} ${q.from}–${to} is stored as seq ${o.seq} and could not be kept (${this.lacking()}): take the number again when homelab answers` };
     return true;
   }
 

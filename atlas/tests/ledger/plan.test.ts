@@ -19,7 +19,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readRecord } from '../../ledger/reconcile/records.ts';
-import { latestBatches, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
+import { batchPlan, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, sampleEffectivity, spec } from './agent-fixture.ts';
@@ -90,7 +90,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     // The records of the stage's tasks only, start first within a day, then by batch.
     expect(k.records).toEqual([
       { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] } },
-      { path: `${H}/2026-12-01-a00-t00-batch1.md`, kind: 'batch', task: A, batch: 1, budgetUsed: 1 },
+      { path: `${H}/2026-12-01-a00-t00-batch1.md`, kind: 'batch', task: A, batch: 1, budgetUsed: 1, checked: ['D1'] },
       { path: `${H}/2026-12-02-a01-t00-start.md`, kind: 'start', task: C },
       { path: `${H}/2026-12-02-a00-t00-batch2.md`, kind: 'batch', task: A, batch: 2, budgetUsed: 2, gateRunsUsed: 0, unchecked: 1 },
     ]);
@@ -127,7 +127,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const order = new AddOrder(r.work);
     const byGit = koineOf(await readPlan(new GitTree(r.work, c3), new PlanCache(), new Map(), undefined, order));
     expect(byGit.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-batch1.md', '2026-12-05-a00-t00-plan-change.md']);
-    expect(latestBatches(byGit, A)).toEqual({ 2: ['D1', 'D2'] });
+    expect(batchPlan(byGit, A)?.batches).toEqual({ 2: ['D1', 'D2'] });
     const byName = koineOf(await readPlan(new GitTree(r.work, c3)));
     expect(byName.records.map(x => x.path.slice(H.length + 1))).toEqual(['2026-12-01-a00-t00-start.md', '2026-12-05-a00-t00-plan-change.md', '2026-12-05-a00-t00-batch1.md']);
     // The order is kept and extended as main moves on, and read again for a commit before the last one read.
@@ -136,7 +136,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const earlier = await new AddOrder(r.work).at(c2, [`${H}/2026-12-05-a00-t00-batch1.md`]);
     expect([...earlier.keys()].filter(k => k.startsWith(H)).sort()).toEqual([`${H}/2026-12-01-a00-t00-start.md`, `${H}/2026-12-05-a00-t00-batch1.md`]);
     // PlanSource orders by git too.
-    expect(latestBatches(koineOf(await new PlanSource(r.work).load(c3)), A)).toEqual({ 2: ['D1', 'D2'] });
+    expect(batchPlan(koineOf(await new PlanSource(r.work).load(c3)), A)?.batches).toEqual({ 2: ['D1', 'D2'] });
   });
 
   it('a record added by a --no-ff merge takes the place of the merge on the first parents, as main\'s records do (verification 1, low 4)', LIMIT, async () => {
@@ -152,7 +152,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const head = git(r.work, 'rev-parse', 'HEAD');
     const k = koineOf(await readPlan(new GitTree(r.work, head), new PlanCache(), new Map(), undefined, new AddOrder(r.work)));
     expect(k.records.map(x => x.path)).toEqual([`${H}/2026-12-01-a00-t00-start.md`, b1, pc]);
-    expect(latestBatches(k, A)).toEqual({ 2: ['D1', 'D2'] });
+    expect(batchPlan(k, A)?.batches).toEqual({ 2: ['D1', 'D2'] });
   });
 
   it('PlanSource reads each commit once and only what changed; before it read a commit every answer is undefined', LIMIT, async () => {

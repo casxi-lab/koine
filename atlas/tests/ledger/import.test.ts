@@ -583,6 +583,11 @@ describe('the command (D1: no 21)', () => {
     for (const [name, sha] of Object.entries(summary.outputs)) expect(createHash('sha256').update(readFileSync(path.join(out, name))).digest('hex')).toBe(sha);
     expect(Object.keys(summary.outputs).sort()).toEqual(['candidates.tsv', 'differences.tsv', 'events.jsonl', 'held.json', ...PROJECTS.map(p => `render/${p}-${STAGES[p]}.md`)].sort());
     for (const i of summary.inputs) expect(createHash('sha256').update(r.read(i.path)).digest('hex')).toBe(i.sha256);
+    // the command writes a whole import (`whole`): the findings' rows after the replay's events (DD-384; koine/0.3/A05/T07 batch 3, review 1 R1-1)
+    const events = readFileSync(path.join(out, 'events.jsonl'), 'utf8').trimEnd().split('\n').map(l => JSON.parse(l) as { type: string; source: string; payload: { fact?: string } });
+    const replayed = events.findLastIndex(e => e.source === 'reconciler');
+    expect(replayed).toBeGreaterThan(-1);
+    expect(events.findIndex(e => e.type === 'genesis' && e.payload.fact === 'finding.row')).toBeGreaterThan(replayed);
     // the confirmed values, and the atlas code's commit (review 1 L2)
     const sha = (f: string) => createHash('sha256').update(readFileSync(f)).digest('hex');
     expect(summary.given).toEqual({ confirmed: sha(confirmedFile) });

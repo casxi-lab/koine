@@ -42,11 +42,15 @@
 // peer must run as the agent's user, --agent-user (else ATLAS_LEDGER_AGENT_USER; a user name or uid), as for
 // `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). The agent's
 // user and the native module are taken as the writing tool takes them (client.ts; DD-337): the module is loaded before
-// anything is read, and one that cannot be loaded is a usage error that says how to build it.
+// anything is read, and one that cannot be loaded is a usage error that says how to build it. Each event's id is named
+// after the project, the stage and --commit (a void's also after its range), so that step 2 run again gives the same
+// ids and the server, which stores an id once, refuses one it holds: when a request was sent and got no answer, the
+// agent may have taken it (exit 5, not "nothing was written"), and running step 2 again once the export has been read
+// again sends only what the ledger lacks (DD-427; client.ts noAnswer).
 //
 // Prints one JSON line. Exit codes: 0 done, 2 usage (also when the native module cannot be loaded), 3 the repository,
 // the row, the overview's row, the export, a decision with no record, the record of --record, the floor line, or the
-// agent refuses or does not answer, 4 the socket's peer is not the agent's user.
+// agent refuses or is not reached, 4 the socket's peer is not the agent's user, 5 a request was sent and got no answer.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -66,7 +70,7 @@ import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { ledgerSpec } from '../spec-json.ts';
-import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
+import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -296,6 +300,8 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   // the writing tool's client: the socket's peer is the agent's user before a byte is sent (DD-335)
   const client = { socket: o.socket, agentUid: o.agentUid, readPeer: o.readPeer ?? peerReading() };
   let rollback: Record<string, unknown> | undefined;
+  /** The ids of this rollback's events, the same whenever step 2 runs for this stage and commit (DD-427). */
+  const id = (what: string) => `rollback-${o.project}-${row.stage}-${o.commit.slice(0, 12)}${what}`;
   /** One request; a failure of the client says what this run wrote before it. */
   const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
     try {
@@ -303,16 +309,17 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
     } catch (e) {
       const before = rollback ? 'the rollback was written, the voids were not: ' : '';
       if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);
+      if (e instanceof NoAnswer) throw new NoAnswer(`${rollback ? 'the rollback was written; ' : ''}${noAnswer(e, 'run step 2 again, which gives the events the same ids', { found: 'and step 2 run again leaves it out and sends the rest' })}`, e.request);
       if (e instanceof AgentUnreachable) throw new AgentUnreachable(`${before || 'nothing was written: '}${e.message}`);
       throw e;
     }
   };
   if (group.cutovers[o.project]?.state !== 'rollback') {
-    rollback = await send({ op: 'submit', actor, events: [{ type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
+    rollback = await send({ op: 'submit', actor, events: [{ id: id(''), type: 'rollback', subject: o.project, payload: { stage: row.stage, commit: o.commit } }] });
     if (rollback.ok !== true) throw new RollbackError(`the agent refused the rollback: ${JSON.stringify(rollback)}`);
   }
   const drafts = voidDrafts(spec, group, o.project, voidInput(o.repo, 'HEAD', events));
-  const voids = drafts.length ? await send({ op: 'submit', actor, events: drafts }) : { ok: true, outcomes: [] };
+  const voids = drafts.length ? await send({ op: 'submit', actor, events: drafts.map(v => ({ id: id(`-${v.subject}-${v.payload.from}-${v.payload.to}`), ...v })) }) : { ok: true, outcomes: [] };
   if (voids.ok !== true) throw new RollbackError(`the agent refused the voids: ${JSON.stringify(voids)}`);
   return { ...(rollback ? { rollback } : {}), voids, drafts };
 }
@@ -401,14 +408,14 @@ export async function rollback(argv: readonly string[], next?: NextStepsFn, env:
     console.log(JSON.stringify({ project: values.project, stage: r.stage, since: r.since, ledger: r.ledger, files: [...r.files.keys()], records: r.records, voids: r.voids, written: values.out !== undefined }));
     return 0;
   } catch (e) {
-    // the writing tool's exit codes for its client's two failures (ledger/write/main.ts): 4 and 3
+    // the writing tool's exit codes for its client's failures (ledger/write/main.ts): 4, 5 and 3
     if (e instanceof PeerMismatch) {
       console.error(`ledger:rollback: ${e.message}`);
       return 4;
     }
     if (e instanceof AgentUnreachable) {
       console.error(`ledger:rollback: ${e.message}`);
-      return 3;
+      return e instanceof NoAnswer ? 5 : 3;
     }
     if (!(e instanceof RollbackError)) throw e;
     console.error(`ledger:rollback: ${e.message}`);
