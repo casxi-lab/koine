@@ -1,0 +1,15 @@
+no	subject	field	disposition	reading
+1	kyto/0.1/E00/T00	wait.reason	失效、不确认（kyto 答复第 1 项；任务 COMPLETE）	不再列出
+2	kyto/0.1/E00/T01	wait.reason	失效、不确认（kyto 答复第 1 项；任务 COMPLETE）	不再列出
+3	kyto/0.1/E00/T02	wait.reason;wait.on;wait.until;wait.criteria	确认（kyto 答复第 1 项；wait.criteria 照告知，没有异议）：prerequisite、kyto/0.1/M00/T02#D4、翻盖形态 ADR 合入、D5，record progress/history/kyto/2026-11-22-e00-t02-stop.md；确认文件的行已起草，没有装（前提核对）	所装的确认文件：仍为候选（wait.reason —）；起草的确认文件：不再列出，导入写 wait.set prerequisite、不写 task.stop
+4	kyto/0.1/E00/T03	wait.reason;wait.on;wait.until;wait.criteria	确认（kyto 答复第 1 项；wait.criteria 照告知，没有异议）：prerequisite、kyto/0.1/M00/T02#D4、翻盖形态 ADR 合入、D5，record progress/history/kyto/2026-12-13-e00-t03-stop.md；确认文件的行已起草，没有装（前提核对）	所装的确认文件：仍为候选（wait.reason —）；起草的确认文件：不再列出，导入写 wait.set prerequisite、不写 task.stop
+5	kyto/0.1/E00/T04	wait.reason;wait.on;wait.until;wait.criteria	确认（kyto 答复第 1 项；wait.criteria 照告知，没有异议）：prerequisite、kyto/0.1/M00/T02#D4、翻盖形态 ADR 合入、D5，record progress/history/kyto/2026-12-13-e00-t04-stop.md；确认文件的行已起草，没有装（前提核对）	所装的确认文件：仍为候选（wait.reason —）；起草的确认文件：不再列出，导入写 wait.set prerequisite、不写 task.stop
+6	kyto/0.1/M00/T01	wait	失效、不确认（kyto 答复第 1 项；任务 COMPLETE）	不再列出
+7	OD-M03	recorded_in	照导入，recorded_in 留空，不在后续记录的 resolves 补列（kyto 答复第 1 项）	仍列出（等补记录），差异 1
+8	OD-M06	recorded_in	照导入，recorded_in 留空，不在后续记录的 resolves 补列（kyto 答复第 1 项）	仍列出（等补记录），差异 1
+9	kyto/0.1/M00/T02	wait	不在等待、不确认（kyto 答复第 1 项）	仍列出（导入器不从说明读等待）
+10	OD-M11	recorded_in	照导入，recorded_in 留空，不在后续记录的 resolves 补列（kyto 答复第 1 项）	仍列出（等补记录），差异 1
+11	-	-	D3 (1)：“样件登记”留在指向页作例外节（no 34；kyto 答复第 11 项同意）	30d1e424 的指向页
+12	-	-	D3 (5)：plans/kyto.md 编号表两行加括注，“编号跨版本接续”不改（no 41、42；kyto 答复第 11 项同意）	30d1e424 的 plans/kyto.md
+13	-	-	重核仍符（no 15）	下限 MD 40、OD-M 16，页上已用最大号 MD-40、OD-M16
+14	-	-	重核仍符（no 26）	记录 25 份，期满时 20 份（c01-t02-b1-records.tsv）

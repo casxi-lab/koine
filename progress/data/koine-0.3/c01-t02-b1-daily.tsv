@@ -1,0 +1,10 @@
+day	main	ledger	seq	differences	sha256	note
+2026-12-12	65710f63	36e21928	4230	1	0ed38b22fce1748a89b309633b927247c2a1c5e25719aa20efdfbdcb5486700a	补算；“下一步”第 2 项 kyto/0.1/M00/T01（页“批 5，D3”，函数“D3–D5”），写明的写法差异：该任务的记录都没有 batches，函数照规则列出全部未勾的判据（koine@76112eba:atlas/shared/ledger/next.ts:528–530），页写下一批的；该任务 12-16 关闭，不再出现
+2026-12-13	bfb66c9a	e8b9b48a	4950	1	6fb9c01493e68f45a2cf70f1c481d2ae42312dedf1c4e335e934490b0d6f850f	补算；“下一步”第 2 项 kyto/0.1/M00/T01（页“批 6，D3”，函数“D3–D5”），写明的写法差异：该任务的记录都没有 batches，函数照规则列出全部未勾的判据（koine@76112eba:atlas/shared/ledger/next.ts:528–530），页写下一批的；该任务 12-16 关闭，不再出现
+2026-12-14	be4f5fdd	cbb9f884	5478	1	73c3c60f3bb8c84ffac72d43b47d57e132ee1fdb2e232d7197dccb5216e5e226	补算；“下一步”第 2 项 kyto/0.1/M00/T01（页“D4”，函数“D4、D5”），写明的写法差异：该任务的记录都没有 batches，函数照规则列出全部未勾的判据（koine@76112eba:atlas/shared/ledger/next.ts:528–530），页写下一批的；该任务 12-16 关闭，不再出现
+2026-12-15	b50da9b3	c32f4253	5800	1	6522db343b3c7ccb5fc248f7dd482521ea63a963fa3234179976b431a9f9a131	补算；“下一步”第 3 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
+2026-12-16	f0d1f064	833ef084	6166	1	77386904e829a06b2c83456e4560b94edecc62f147b7c79f970cbbb39f2f8ba1	补算；“下一步”第 2 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
+2026-12-17	57af3628	d627fe05	6530	1	36ba2421ba710e25d101154f417a15e3a2755fc2f70cff4270b1dd249fa23dea	补算；“下一步”第 2 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
+2026-12-18	b057add4	d07a1465	6901	1	c7fc9850ba7266f594cbbfe10672f8bcc8173e67d8e20adcabffce97a46c2ad1	补算；“下一步”第 2 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
+2026-12-19	b0235985	3bfb6c13	7319	1	2af2846d4e51198b1f3e55a3209c4ce2514c7337e8f76116aff32edb05c8bf8c	补算；“下一步”第 2 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
+2026-12-20	528f67dd	b4f7a92e	7754	1	2e104fa2fdf0566a2c8d2b8f584cb5415de77482a7ff44414310c7e1dd7d229b	补算；“下一步”第 2 项 kyto/0.1/M00/T02（页 D3，函数“批 3，D5”），去向 DD-411
