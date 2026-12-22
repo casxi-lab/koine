@@ -8,9 +8,9 @@
 // server (agent-fixture.ts); the mirror and the reconciler follow a temporary main merged into with
 // `--no-ff`, as GitHub merges. Review 1's items are named where a test asserts them (M1–M5, L1, L2, L4).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,7 +42,7 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, FakeServer, gitStub, samplePlan, spec } from './agent-fixture.ts';
+import { ACTOR, FakeServer, gitStub, hideObject, missingFromBatch, samplePlan, spec } from './agent-fixture.ts';
 
 // The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
 // projection the agent keeps, not from a replay); it replays as before.
@@ -554,6 +554,80 @@ describe('reading a commit (tree.ts)', () => {
   });
 });
 
+describe('a file git lists and does not read is no file that is not there (koine/0.3/A05/T09 D1 (i), (v), D2; DD-453, DD-457)', () => {
+  const TRACKING = 'docs/governance/tracking.md';
+  const STOP = 'progress/history/koine/2026-12-05-c00-t05-stop.md';
+  /** What a read of `file` at `commit` that fails says: the path, the commit and the blob. */
+  const unread = (file: string, commit: string, blob: string) => `${file} at ${commit.slice(0, 8)}: ls-tree lists its blob ${blob}, and cat-file does not read it`;
+
+  it('(i) the import with tracking.md\'s object gone: importAt throws, no effectivity table read as none', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const h = hideObject(r.work, `${c}:${TRACKING}`);
+    await expect(imported(r)).rejects.toThrow(unread(TRACKING, c, h.id));
+    expect(await new GitTree(r.work, c).list('docs/governance')).toContainEqual({ path: TRACKING, blob: h.id });
+  });
+
+  it('(i) the import with a stop record cat-file --batch does not find: importAt throws, its task.stop not left out', LIMIT, async () => {
+    const r = new Repo();
+    const c = r.head();
+    const blob = git(r.work, 'rev-parse', `${c}:${STOP}`);
+    const g = missingFromBatch(tmp(), blob);
+    try {
+      await expect(imported(r)).rejects.toThrow(unread(STOP, c, blob));
+      expect(g.fired()).toBe(true);
+    } finally {
+      g.back();
+    }
+  });
+
+  it('(v) the page with the highest DD number gone: the grep throws, and so does importAt, no lower floor', LIMIT, async () => {
+    const r = new Repo(undefined, { 'docs/a.md': 'DD-997\n', 'docs/b.md': 'DD-998\n' });
+    const c = r.head();
+    const grep = () => new GitTree(r.work, c).grep('DD-99[78]', ['docs']);
+    const h = hideObject(r.work, `${c}:docs/b.md`);
+    await expect(imported(r)).rejects.toThrow(new RegExp(`^git grep .*: error: '${c}:docs/b\\.md': unable to read ${h.id}$`, 's'));
+    await expect(grep()).rejects.toThrow(h.id);
+    h.back();
+    expect((await grep()).map(l => l.path)).toEqual(['docs/a.md', 'docs/b.md']);
+    expect(factOf(await imported(r), 'id.floor', 'DD')!.value.max).toBe(998);
+  });
+
+  it('a file the commit does not list is not there still: tracking.md before it, an empty file, a symbolic link, a submodule; and a grep without a match', LIMIT, async () => {
+    const r = new Repo(undefined, { 'docs/empty.md': '' });
+    const c = r.head();
+    git(r.work, 'rm', '-q', TRACKING);
+    symlinkSync('empty.md', path.join(r.work, 'docs/link.md'));
+    git(r.work, 'add', '-A');
+    git(r.work, 'update-index', '--add', '--cacheinfo', `160000,${c},docs/sub`);
+    git(r.work, 'commit', '-q', '-m', 'no tracking.md');
+    const tree = new GitTree(r.work, r.head());
+    expect(await tree.read(TRACKING)).toBeUndefined();
+    expect([...(await tree.readMany(['docs/empty.md', 'docs/link.md', 'docs/sub', 'docs/none.md']))]).toEqual([['docs/empty.md', ''], ['docs/link.md', 'empty.md']]);
+    const res = await imported(r, r.head(), { projects: ['koine'] });
+    expect(res.hold).toBeUndefined();
+    expect(res.facts.length).toBeGreaterThan(20);
+    expect(await tree.grep('DD-99[78]', ['docs', 'no-such-dir'])).toEqual([]);
+  });
+
+  it.runIf(permsHold)('a grep whose stderr is a warning only gives its lines', LIMIT, async () => {
+    const r = new Repo(undefined, { 'docs/a.md': 'DD-997\n' });
+    const c = r.head();
+    const before = process.env.XDG_CONFIG_HOME;
+    const config = tmp();
+    mkdirSync(path.join(config, 'git'), { mode: 0 });
+    process.env.XDG_CONFIG_HOME = config;
+    try {
+      expect(spawnSync('git', ['-C', r.work, 'grep', '-n', 'DD-997', c, '--', 'docs'], { encoding: 'utf8' }).stderr).toMatch(/^warning: unable to access /);
+      expect(await new GitTree(r.work, c).grep('DD-99[78]', ['docs'])).toEqual([{ path: 'docs/a.md', line: 1, text: 'DD-997' }]);
+    } finally {
+      if (before === undefined) delete process.env.XDG_CONFIG_HOME;
+      else process.env.XDG_CONFIG_HOME = before;
+      chmodSync(path.join(config, 'git'), 0o700);
+    }
+  });
+});
+
 describe('the command (D1: no 21)', () => {
   it('writes the events, candidates, held closes, rendered pages and differences, with the SHA-256 of its script, its inputs and its outputs', { timeout: 180_000 }, async () => {
     // The stage plans the replay reads at each commit (koine/0.3/A03/T01's plan view): the samples' tasks and their criteria.
@@ -900,13 +974,26 @@ function ledger(rows: Record<string, string>) {
   const head = { rows: { ...rows } };
   let t = 0;
   let mirror: Mirror | undefined;
+  let reconciler: Reconciler | undefined;
   const agent = new Agent({
     spec, store, server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan({ slots: [], complete: [] }),
+    // the reconciler's state with the mirror's alarm beside it, and the mirror's, as ledger/agent/main.ts wires them
+    reconcileStatus: () => {
+      const st = reconciler?.status();
+      const alarm = mirror?.alarmNow();
+      return st && alarm ? { ...st, mirror: alarm } : st;
+    },
+    importStatus: () => mirror?.status(),
     effectivity: p => (Object.hasOwn(head.rows, p) ? (head.rows[p] as '影子') : undefined),
     now: () => `2026-12-06T12:${String(t++ % 60).padStart(2, '0')}:00Z`, newId: () => `agent-im-${String(++t).padStart(6, '0')}`,
     mirrored: (p, c) => mirror?.mirrored(p, c),
   });
-  return { server, store, agent, head, setMirror: (m: Mirror) => (mirror = m) };
+  /** The mirror's alarm in the two cells of the agent's `status`: `import.alarm` and `reconcile.mirror`. */
+  const alarms = async () => {
+    const a = (await agent.handle({ op: 'status', actor: { session: 'project', label: 'x' } }, '/w/worktrees/koine/0.3-x')) as unknown as Record<string, Record<string, unknown> | undefined>;
+    return [a.import?.alarm, a.reconcile?.mirror] as ({ code: string; reason: string } | undefined)[];
+  };
+  return { server, store, agent, head, alarms, setMirror: (m: Mirror, r?: Reconciler) => ((mirror = m), (reconciler = r)) };
 }
 
 describe('the import through the agent (D1: no 2, 12)', () => {
@@ -939,12 +1026,14 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
    * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
    * files lost) on the same ledger and clone.
    */
-  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource; rows?: Record<string, string> } = {}) {
-    const r = new Repo({}, {}, { remote: true });
+  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource; rows?: Record<string, string>; on?: { r: Repo; since: string } } = {}) {
+    // `on`: the main of another world, with a ledger, an agent and states of its own.
+    const r = o.on?.r ?? new Repo({}, {}, { remote: true });
     o.before?.(r);
     const rows = o.rows ?? { koine: '影子' };
-    const since = r.table(rows);
+    const since = o.on?.since ?? r.table(rows);
     const l = ledger(rows);
+    const logs: string[] = [];
     const cli = () => new CliGit(r.clone!);
     const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
     const pair = () => {
@@ -957,22 +1046,24 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
           const t = reconciler?.reconciledThrough();
           return typeof t === 'string' ? t : undefined;
         },
-        confirmed: o.confirmed ? () => o.confirmed! : undefined, answers: o.answers, now: () => '2026-12-06T12:00:00Z',
+        confirmed: o.confirmed ? () => o.confirmed! : undefined, answers: o.answers, now: () => '2026-12-06T12:00:00Z', log: m => logs.push(m),
       });
-      l.setMirror(mirror);
       reconciler = new Reconciler({
         spec: () => spec, git: cli(), events: () => l.store.mirror(), write: compute => l.agent.runInternal('reconciler', RECONCILER_ACTOR, compute),
         planAt, findingsAt: () => ({ assignees: () => undefined }), effectiveDay: () => undefined,
         state: { load: () => st.reconcile, save: s => (st.reconcile = copy(s)) },
         imported: () => mirror.held(), mirroredThrough: () => mirror.through(), since, now: () => '2026-12-06T12:00:00Z',
       });
+      l.setMirror(mirror, reconciler);
       /** One round as the agent runs it (ledger/agent/main.ts): the two in turn until neither moves (review 1 M1). */
       const round = () => alternate(mirror, reconciler!);
-      return { mirror, reconciler, st, round };
+      /** The same with a tick of the mirror that throws a log line, as ledger/agent/main.ts runs it. */
+      const agentRound = () => alternate({ tick: () => mirror.tick().catch(e => (logs.push(`ledger import: ${(e as Error).message}`), { imported: [], mirrored: 0 })) }, reconciler!);
+      return { mirror, reconciler, st, round, agentRound };
     };
     const p = pair();
     const after = (n: number) => l.server.events.slice(n);
-    return { r, l, mirror: p.mirror, reconciler: p.reconciler, since, round: p.round, after, state: () => p.st.mirror, reconcileState: () => p.st.reconcile, pair };
+    return { r, l, logs, mirror: p.mirror, reconciler: p.reconciler, since, round: p.round, agentRound: p.agentRound, after, state: () => p.st.mirror, reconcileState: () => p.st.reconcile, pair };
   }
 
   it('the first round imports at the start commit; the reconciler waits for it (DD-224)', LIMIT, async () => {
@@ -1117,14 +1208,101 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     });
     const n = w.l.server.events.length;
     stub.fail(128, `show ${w.since}:docs/governance/tracking.md`);
-    const t = await m.tick().catch((e: unknown) => e);
+    const t = await m.tick();
     expect(stub.fired()).toBe(true);
     expect(st.s?.through).toBe(w.since);
-    expect((t as Error).message).toBe(`git show ${w.since}:docs/governance/tracking.md: exit 128: fatal: injected read failure (test)`);
+    // an alarm with the commit, not a throw (koine/0.3/A05/T09 D4)
+    expect(t).toEqual({ imported: [], mirrored: 0, stopped: 'git' });
+    expect(m.alarmNow()).toMatchObject({ code: 'git', reason: `${c.slice(0, 8)}: git show ${w.since}:docs/governance/tracking.md: exit 128: fatal: injected read failure (test)` });
     expect(w.l.server.events.length).toBe(n);
     expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect(m.alarmNow()).toBeUndefined();
     expect(st.s?.through).toBe(c);
     expect(w.after(n).map(e => [e.type, e.mode])).toEqual([['genesis', 'derived']]);
+  });
+
+  /** A ledger's events without what differs from run to run (the signature and the chain: the agent's key is new each time; `at`: its clock). */
+  const bare = (evs: readonly LedgerEvent[]) => evs.map(({ sig: _s, hash: _h, prev: _p, at: _a, ...e }) => e);
+  const PAGE = 'progress/projects/koine-0.3.md';
+
+  it('the status page of the next commit listed and not read: the mirror stays before it, no fact written `removed`; the page back, it writes what a ledger without the failure holds (koine/0.3/A05/T09 D1 (ii), D2, D3; DD-453)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const n = w.l.server.events.length;
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    git(w.r.clone!, 'fetch', '-q', 'origin');
+    const h = hideObject(w.r.clone!, `${c}:${PAGE}`);
+    await w.round();
+    expect(w.after(n).filter(e => e.type === 'genesis')).toEqual([]);
+    expect([w.state()?.through, w.reconcileState()?.through]).toEqual([w.since, c]);
+    expect(w.state()?.alarm).toMatchObject({ code: 'git', reason: expect.stringContaining(`${c.slice(0, 8)}: git cat-file --batch: exit 0: ${PAGE} at ${c.slice(0, 8)}: ls-tree lists its blob ${h.id}`) });
+    h.back();
+    await w.round();
+    expect(w.state()?.through).toBe(c);
+    expect(w.state()).not.toHaveProperty('alarm');
+    const good = world({ on: w });
+    await good.round();
+    expect(bare(w.l.server.events)).toEqual(bare(good.l.server.events));
+    expect(w.state()).toEqual(good.state());
+  });
+
+  it('a read of git that fails is an alarm in both cells of the agent\'s status, logged once, until the mirror moves on (koine/0.3/A05/T09 D1 (vi), D4; DD-455)', LIMIT, async () => {
+    const w = world();
+    await w.agentRound();
+    // a round that reads everything raises none, and keeps nothing more in its state
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    expect(Object.keys(w.state()!).sort()).toEqual(['carry', 'held', 'imported', 'last', 'start', 'through']);
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    const h = hideObject(w.r.clone!, `${w.since}:docs/governance/tracking.md`);
+    const k = w.logs.length;
+    await w.agentRound();
+    const [first] = await w.l.alarms();
+    await w.agentRound();
+    const why = { code: 'git', reason: expect.stringMatching(new RegExp(`^${c.slice(0, 8)}: git show ${w.since}:docs/governance/tracking\\.md: exit 128: `)) };
+    expect(await w.l.alarms()).toEqual([expect.objectContaining(why), expect.objectContaining(why)]);
+    expect((await w.l.alarms())[0]).toEqual(first);
+    expect(w.logs.slice(k)).toEqual([expect.stringMatching(/^ledger import: "git" "/)]);
+    expect(w.state()?.through).toBe(w.since);
+    // the reconciler waits at the commit after it, and `reconcile.mirror` says why
+    w.r.merge(w.r.edit(PAGE, '| 批 1 开了；', '| 批 1 合并了；'));
+    expect(await w.reconciler.tick()).toMatchObject({ stopped: 'mirror' });
+    h.back();
+    await w.agentRound();
+    expect([w.state()?.through, w.reconcileState()?.through]).toEqual([w.r.head(), w.r.head()]);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+  });
+
+  it('the first import, and the rebuild of a lost state, with a read of git that fails: the alarm in both cells, gone once they are written (koine/0.3/A05/T09 D1 (vi), D4; DD-455)', LIMIT, async () => {
+    const w = world();
+    git(w.r.clone!, 'fetch', '-q', 'origin');
+    const h = hideObject(w.r.clone!, `${w.since}:docs/governance/tracking.md`);
+    await w.agentRound();
+    await w.agentRound();
+    const s8 = w.since.slice(0, 8);
+    const why = { code: 'git', reason: expect.stringMatching(new RegExp(`^the import at ${s8}: git show ${w.since}:docs/governance/tracking\\.md: exit 128: `)) };
+    expect(await w.l.alarms()).toEqual([expect.objectContaining(why), expect.objectContaining(why)]);
+    expect(w.logs).toHaveLength(1);
+    expect(w.l.server.events).toEqual([]);
+    h.back();
+    await w.agentRound();
+    expect(w.state()?.through).toBe(w.since);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    // the state lost after a commit is mirrored: its page not read holds the rebuild
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    await w.agentRound();
+    const n = w.l.server.events.length;
+    const page = hideObject(w.r.clone!, `${c}:${PAGE}`);
+    const again = w.pair();
+    await again.agentRound();
+    const held = { code: 'git', reason: expect.stringMatching(new RegExp(`^rebuilding the import's state at ${c.slice(0, 8)}: git cat-file --batch: exit 0: ${PAGE} at .*${page.id}`)) };
+    expect(await w.l.alarms()).toEqual([expect.objectContaining(held), expect.objectContaining(held)]);
+    expect(again.st.mirror).toBeUndefined();
+    page.back();
+    await again.agentRound();
+    expect(again.st.mirror?.through).toBe(c);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    expect(w.l.server.events.length).toBe(n);
   });
 
   it('the reconciler takes a commit only once the mirror holds the one before it; a check reopened after the import does not close the task (review 1 M1)', LIMIT, async () => {

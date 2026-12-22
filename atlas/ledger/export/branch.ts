@@ -3,7 +3,9 @@
 // ledger (ledger/rebuild.ts). Only the export's own files may be there (review M2 of batch 3): a
 // `.github/` someone pushed would otherwise be carried on and started by each push; every line of
 // events/*.jsonl must be the JCS text of one JSON object (verification R3-L2), the events in seq
-// order a chain without a gap, and HEAD.json must name the last one. Anything else is a BranchError.
+// order a chain without a gap, and HEAD.json must name the last one. Anything else is a BranchError;
+// a file listed that git does not read is not the branch's content: its error goes on to the caller as
+// repo.ts throws it (koine/0.3/A05/T09 D2).
 
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -32,7 +34,7 @@ export interface Branch {
   lastDate: string;
 }
 
-/** The branch at `tip` (empty without one); throws BranchError when it does not hold what the export writes. */
+/** The branch at `tip` (empty without one); throws BranchError when it does not hold what the export writes, and `repo`'s error when git does not read it. */
 export async function loadBranch(repo: Pick<LedgerRepo, 'entries' | 'read'>, tip: string | null): Promise<Branch> {
   const events: LedgerEvent[] = [];
   let head: Head = { seq: 0, hash: ZERO_HASH };
@@ -70,9 +72,10 @@ export async function loadBranch(repo: Pick<LedgerRepo, 'entries' | 'read'>, tip
     if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== eventHash(ev)) throw new BranchError(`the chain of the exported events breaks at seq ${head.seq + 1}`);
     head = { seq: ev.seq, hash: ev.hash as string };
   }
+  const last = (await repo.read(tip, 'HEAD.json')) ?? 'null';
   let h: Record<string, unknown> | null;
   try {
-    h = JSON.parse((await repo.read(tip, 'HEAD.json')) ?? 'null') as Record<string, unknown> | null;
+    h = JSON.parse(last) as Record<string, unknown> | null;
   } catch {
     throw new BranchError('HEAD.json is not JSON');
   }

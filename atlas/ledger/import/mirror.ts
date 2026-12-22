@@ -43,6 +43,10 @@
 // - main rewritten under the last commit mirrored stops it with `main-rewritten` (verification 1 N4).
 // A commit the import or the replay cannot decide (the plan view does not know) holds the mirror there,
 // with the alarm, and nothing of that commit is written.
+// - A read of git that fails (git.ts, tree.ts or the plan's; the first import and the rebuild included) holds
+//   the mirror there too, nothing of that commit written, with the alarm `git` and the commit and the error in
+//   it (koine/0.3/A05/T09 D4; DD-455): the next round reads it again, and the alarm goes as every other one
+//   does, when a commit is mirrored or the import or the rebuilt state is written.
 // - Each commit it follows starts from the projection the agent keeps of the stored events (DD-242: the
 //   `Kept` its write hands the computation, under the same spec), a copy of it, as the reconciler reads it
 //   (DD-217), not from a replay of the whole ledger; without it (another writer, another spec) a replay.
@@ -60,7 +64,7 @@ import type { IndexSource } from '../../shared/ledger/facts.ts';
 import { applyEvent, cloneProjection, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
-import type { ReconcileGit } from '../reconcile/git.ts';
+import { GitReadError, type ReconcileGit } from '../reconcile/git.ts';
 import { readMerge, TableReader } from '../reconcile/reconcile.ts';
 import { answerInput, notRead, type AnswerInput, type AnswerSource } from './answers.ts';
 import { factsAt, importAt, readAt, type Confirmed, type ImportRead, type ImportResult } from './importer.ts';
@@ -223,6 +227,8 @@ export class Mirror {
   private busy = false;
   private readonly tables: TableReader;
   private readonly cache = new BlobCache();
+  /** What the round reads now, for the alarm of a read of git that fails. */
+  private reading = '';
 
   constructor(private readonly d: MirrorDeps) {
     this.s = d.state.load();
@@ -341,12 +347,17 @@ export class Mirror {
     return { imported: [...projects], mirrored: 0 };
   }
 
-  /** One round: the import when not done, then the commits up to the reconciler's. One round at a time. */
+  /**
+   * One round: the import when not done, then the commits up to the reconciler's. One round at a time. A read
+   * of git that fails stops it with the alarm `git` (koine/0.3/A05/T09 D4); any other error is thrown.
+   */
   async tick(): Promise<MirrorTick> {
     if (this.busy) return { imported: [], mirrored: 0 };
     this.busy = true;
+    const moved: MirrorTick = { imported: [], mirrored: 0 };
     try {
       if (!this.s) {
+        this.reading = `the import at ${this.d.since.slice(0, 8)}`;
         if (!(await this.d.git.has(this.d.since))) await this.d.git.fetch();
         const table = shadowRows(await this.tables.on(this.d.since));
         const projects = table.projects?.() ?? [];
@@ -364,7 +375,11 @@ export class Mirror {
         if (typeof r === 'string') return { imported: [], mirrored: 0, stopped: r };
         return this.started(projects, r, 'imported');
       }
-      return await this.follow();
+      return await this.follow(moved);
+    } catch (e) {
+      if (!(e instanceof GitReadError)) throw e;
+      this.alarm('git', `${this.reading}: ${e.message}`);
+      return { ...moved, stopped: 'git' };
     } finally {
       this.busy = false;
     }
@@ -384,6 +399,7 @@ export class Mirror {
    */
   private async rebuild(projects: readonly string[], events: readonly LedgerEvent[]): Promise<MirrorTick> {
     const since = this.d.since;
+    this.reading = `rebuilding the import's state at ${since.slice(0, 8)}`;
     const named = new Set<string>();
     for (const e of events) {
       const m = IMPORT_ID.exec(String(e.id ?? ''));
@@ -402,6 +418,7 @@ export class Mirror {
     const imported: Record<string, string> = Object.fromEntries(projects.map(p => [p, since]));
     const last: Record<string, string> = { ...imported };
     for (const c of through === since ? [] : commits) {
+      this.reading = `rebuilding the import's state at ${c.slice(0, 8)}`;
       const parentAll = await this.tables.at(c);
       const ownAll = await this.tables.on(c);
       const fresh = (shadowRows(ownAll).projects?.() ?? []).filter(p => !Object.hasOwn(imported, p) && hasFacts(p));
@@ -410,11 +427,13 @@ export class Mirror {
       for (const p of [...here.follow, ...here.back]) last[p] = c;
       if (c === through) break;
     }
+    this.reading = `rebuilding the import's state at ${since.slice(0, 8)}`;
     const first = await this.importAtCommit(since, projects);
     if (first.hold) {
       this.alarm(first.hold.code, `rebuilding the import's state at ${since.slice(0, 8)}: ${first.hold.reason}`);
       return { imported: [], mirrored: 0, stopped: first.hold.code };
     }
+    this.reading = `rebuilding the import's state at ${through.slice(0, 8)}`;
     const lacking = await this.lacking(through, imported, events);
     if (typeof lacking !== 'number') {
       this.alarm(lacking.code, `rebuilding the import's state at ${through.slice(0, 8)}: ${lacking.reason}`);
@@ -480,19 +499,21 @@ export class Mirror {
     return want.filter(id => !have.has(id)).length;
   }
 
-  private async follow(): Promise<MirrorTick> {
+  /** The commits up to the reconciler's, one at a time; `moved`: what the round did, told also when a read of git ends it. */
+  private async follow(moved: MirrorTick): Promise<MirrorTick> {
     const s = this.s!;
     const target = this.d.target();
-    if (target === undefined || target === s.through) return { imported: [], mirrored: 0 };
+    if (target === undefined || target === s.through) return moved;
+    this.reading = `main from ${s.through.slice(0, 8)} to ${target.slice(0, 8)}`;
     // main rewritten under the last commit mirrored (verification 1 N4): the project session decides (README, After a stop).
     if (!(await this.d.git.isAncestor(s.through, target))) {
       this.alarm('main-rewritten', `${s.through.slice(0, 8)}, the last commit mirrored, is not under ${target.slice(0, 8)} any more: main was rewritten, and the mirror stays there`);
-      return { imported: [], mirrored: 0, stopped: 'main-rewritten' };
+      return { ...moved, stopped: 'main-rewritten' };
     }
     const commits = await this.d.git.firstParents(s.through, target);
-    const done: string[] = [];
-    let n = 0;
+    const done = moved.imported;
     for (const commit of commits) {
+      this.reading = commit.slice(0, 8);
       const parentAll = await this.tables.at(commit);
       const ownAll = await this.tables.on(commit);
       const parent = shadowRows(parentAll);
@@ -500,7 +521,7 @@ export class Mirror {
       const fresh = (shadowRows(ownAll).projects?.() ?? []).filter(p => !Object.hasOwn(s.imported, p));
       if (fresh.length > 0) {
         const r = await this.importWhole(commit, fresh);
-        if (typeof r === 'string') return { imported: done, mirrored: n, stopped: r };
+        if (typeof r === 'string') return { ...moved, stopped: r };
         for (const p of fresh) {
           s.imported[p] = commit;
           s.last[p] = commit;
@@ -523,7 +544,7 @@ export class Mirror {
         const missing = notRead(answers);
         if (missing) {
           this.alarm(ANSWERS_UNREAD, `${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
-          return { imported: done, mirrored: n, stopped: ANSWERS_UNREAD };
+          return { ...moved, stopped: ANSWERS_UNREAD };
         }
         await this.d.planReady?.(commit);
         let carry: Carry | undefined;
@@ -540,15 +561,15 @@ export class Mirror {
           carry = f.carry;
           return f.drafts;
         });
-        if (out === 'busy') return { imported: done, mirrored: n, stopped: 'busy' };
+        if (out === 'busy') return { ...moved, stopped: 'busy' };
         if (out === 'held') {
           this.alarm(hold!.code, hold!.reason);
-          return { imported: done, mirrored: n, stopped: hold!.code };
+          return { ...moved, stopped: hold!.code };
         }
         const refused = out.find(o => o.status === 'refused');
         if (refused) {
           this.alarm(refused.code ?? 'refused', `${commit.slice(0, 8)}: ${refused.reason ?? ''}`);
-          return { imported: done, mirrored: n, stopped: 'refused' };
+          return { ...moved, stopped: 'refused' };
         }
         s.carry = carry!;
         for (const p of reading) s.last[p] = commit;
@@ -556,8 +577,8 @@ export class Mirror {
       s.through = commit;
       delete s.alarm;
       this.d.state.save(s);
-      n++;
+      moved.mirrored++;
     }
-    return { imported: done, mirrored: n };
+    return moved;
   }
 }

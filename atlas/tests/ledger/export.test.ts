@@ -8,7 +8,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import { findingRows } from '../../shared/ledger/findings.ts';
 import { groupOfEvent, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
-import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, hideObject, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
@@ -423,6 +423,171 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
     git(work, 'push', '-q', 'origin', 'ledger');
     s.add([notice('koine#2')]);
     expect(await s.exporter.tick()).toMatchObject({ state: 'paused', alarm: { code: 'branch', reason: 'HEAD.json is not JSON' } });
+  });
+});
+
+// --- a read of git that fails ---------------------------------------------------------------------
+
+describe('a file of the branch git lists and does not read, and what else holds the export (koine/0.3/A05/T09 D1 (iv), D2, D3; DD-456)', () => {
+  const DAY = 'events/2026-12-05.jsonl';
+  const tipOf = (origin: string) => git(origin, 'rev-parse', 'ledger').trim();
+  /** The object of `rev` at the branch's tip, out of the export's clone. */
+  const hidden = (s: ReturnType<typeof setup>, rev: string) => hideObject(s.deps.repo.dir, `${tipOf(s.origin)}${rev}`);
+  const files = (origin: string) => git(origin, 'ls-tree', '-r', 'ledger', 'events/', 'snapshot/');
+  const gitAlarm = (reason: unknown) => ({ state: 'held', alarm: { code: 'git', reason } });
+
+  it('the day\'s events file: nothing is written or pushed, an alarm `git` with the path, logged once; the file back, the branch holds what it would without the failure', LIMIT, async () => {
+    let saved: Record<string, string> | undefined;
+    const s = setup({ written: { load: () => undefined, save: w => (saved = { ...w }) } });
+    const other = remote();
+    const good = new Exporter({ ...s.deps, written: undefined, repo: new LedgerRepo(other.clone, { identity: { name: 'export', email: 'export@example.invalid' } }) });
+    s.add([notice('koine#1'), notice('koine#2')]);
+    await s.exporter.tick();
+    await good.tick();
+    const tip = tipOf(s.origin);
+    const wrote = { ...saved };
+    const h = hidden(s, `:${DAY}`);
+    s.add([notice('koine#3')]);
+    s.at('2026-12-05T10:00:20Z');
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ ...gitAlarm(expect.stringContaining(`${DAY} at ${tip.slice(0, 8)} does not read: git cat-file exited 128: `)), head: { seq: 2 } });
+    expect(st.alarm!.reason).toContain(h.id);
+    expect(st).not.toHaveProperty('reason');
+    s.at('2026-12-05T10:00:40Z');
+    expect(await s.exporter.tick()).toEqual(st); // the same alarm, raised once
+    expect(s.logs.filter(l => l.includes('ALARM'))).toEqual([expect.stringMatching(/^ledger exporter: ALARM git: ".*"; held, tried again$/)]);
+    expect([tipOf(s.origin), saved]).toEqual([tip, wrote]);
+    h.back();
+    s.at('2026-12-05T10:01:00Z');
+    const after = await s.exporter.tick();
+    expect(after).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect(after).not.toHaveProperty('alarm');
+    await good.tick();
+    expect(files(s.origin)).toBe(files(other.origin));
+    expect(show(s.origin, DAY)).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+  });
+  it('the tree of the branch\'s tip: an alarm `git` of a new exporter and of the running one, gone once it reads', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const h = hidden(s, '^{tree}');
+    s.add([notice('koine#2')]);
+    s.at('2026-12-05T10:00:20Z');
+    const fresh = new Exporter({ ...s.deps });
+    for (const e of [fresh, s.exporter]) expect(await e.tick()).toMatchObject(gitAlarm(expect.stringMatching(/git ls-tree exited 128: /)));
+    h.back();
+    s.at('2026-12-05T10:00:40Z');
+    expect((await fresh.tick()).alarm).toBeUndefined();
+    const st = await s.exporter.tick(); // the other one's batch, nothing new to write
+    expect(st).toMatchObject({ state: 'idle', head: { seq: 2 } });
+    expect(st).not.toHaveProperty('alarm');
+  });
+  it('the day\'s events file or HEAD.json when the branch is loaded: an alarm `git`, no `branch`; the file back, a round with nothing new clears it', LIMIT, async () => {
+    for (const file of [DAY, 'HEAD.json']) {
+      const s = setup();
+      s.add([notice('koine#1'), notice('koine#2')]);
+      await s.exporter.tick();
+      const h = hidden(s, `:${file}`);
+      const fresh = new Exporter({ ...s.deps });
+      const st = await fresh.tick();
+      expect(st, file).toMatchObject(gitAlarm(expect.stringContaining(`${file} at ${tipOf(s.origin).slice(0, 8)} does not read: `)));
+      expect(st.alarm!.reason).toContain(h.id);
+      h.back();
+      s.at('2026-12-05T10:00:20Z');
+      const after = await fresh.tick();
+      expect(after, file).toMatchObject({ state: 'idle', head: { seq: 2 } });
+      expect(after, file).not.toHaveProperty('alarm');
+    }
+  });
+  it('the last HEAD.json while the reconciler rebuilds its state: an alarm `git`, no `reconciled_through` of 0', LIMIT, async () => {
+    const c = 'c0ffee'.padEnd(40, '0');
+    let through: string | undefined = c;
+    const s = setup({ reconciledThrough: () => through });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    through = undefined;
+    const h = hidden(s, ':HEAD.json');
+    s.add([notice('koine#2')]);
+    s.at('2026-12-05T10:00:20Z');
+    expect(await s.exporter.tick()).toMatchObject(gitAlarm(expect.stringContaining('HEAD.json at ')));
+    expect(JSON.parse(show(s.origin, 'HEAD.json'))).toMatchObject({ seq: 1, reconciled_through: c });
+    h.back();
+    s.at('2026-12-05T10:00:40Z');
+    expect((await s.exporter.tick()).state).toBe('exported');
+    expect(JSON.parse(show(s.origin, 'HEAD.json'))).toMatchObject({ seq: 2, reconciled_through: c });
+  });
+  it('the remote not reached, the server not reached, the mirror behind the branch: held with the reason in the status and no alarm; the reason goes when it is not held', LIMIT, async () => {
+    const s = setup();
+    s.add([notice('koine#1'), notice('koine#2')]);
+    await s.exporter.tick();
+    const holds = async (e: Exporter, reason: RegExp) => {
+      const st = await e.tick();
+      expect(st).toMatchObject({ state: 'held', reason: expect.stringMatching(reason) });
+      expect(st).not.toHaveProperty('alarm');
+    };
+    const goes = async (e: Exporter, state: string) => {
+      const st = await e.tick();
+      expect(st.state).toBe(state);
+      expect(st).not.toHaveProperty('reason');
+    };
+    // git ls-remote fails: the remote is away
+    s.add([notice('koine#3')]);
+    renameSync(s.origin, `${s.origin}.away`);
+    await holds(s.exporter, /^git ls-remote exited 128: /);
+    renameSync(`${s.origin}.away`, s.origin);
+    s.server.online = false;
+    await holds(s.exporter, /^the server is unreachable: offline$/);
+    s.server.online = true;
+    await goes(s.exporter, 'exported');
+    // the agent's mirror behind the branch
+    let mirror = s.server.events.slice(0, 1);
+    const e = new Exporter({ ...s.deps, mirror: () => mirror });
+    await holds(e, /^the agent's mirror \(seq 1\) is behind the ledger branch \(seq 3\); waiting for it$/);
+    mirror = s.server.events;
+    await goes(e, 'idle');
+    expect(s.logs.filter(l => l.includes('ALARM'))).toEqual([]);
+    expect(show(s.origin, 'HEAD.json')).not.toContain('reason');
+  });
+  it('git\'s alarm stands while the remote is away, the reason beside it; an alarm of snapshots taken out comes back after it, until the next batch', LIMIT, async () => {
+    const s = setup({ remoteEveryMs: 0 });
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    const work = path.join(path.dirname(s.origin), 'w');
+    execFileSync('git', ['clone', '-q', '-b', 'ledger', s.origin, work], { env: GIT_ENV });
+    mkdirSync(path.join(work, 'snapshot/kyto-9.9'), { recursive: true });
+    writeFileSync(path.join(work, 'snapshot/kyto-9.9/tasks.tsv'), '# made up\n');
+    git(work, 'add', '-A');
+    git(work, 'commit', '-qm', 'a snapshot the export does not write');
+    git(work, 'push', '-q', 'origin', 'ledger');
+    s.add([notice('koine#2')]);
+    const removed = (await s.exporter.tick()).alarm;
+    expect(removed).toMatchObject({ code: 'snapshot-removed' });
+    const run = s.deps.repo.run.bind(s.deps.repo);
+    s.deps.repo.run = (args, o) => run(args[0] === 'rev-parse' ? ['rev-parse', '--verify', 'no-such-ref'] : args, o);
+    expect(await s.exporter.tick()).toMatchObject(gitAlarm(expect.stringMatching(/^git rev-parse exited 128: /)));
+    renameSync(s.origin, `${s.origin}.away`);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'held', alarm: { code: 'git' }, reason: expect.stringMatching(/^git ls-remote exited 128: /) });
+    renameSync(`${s.origin}.away`, s.origin);
+    s.deps.repo.run = run;
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'idle', alarm: removed });
+    expect(st).not.toHaveProperty('reason');
+    s.add([notice('koine#3')]);
+    expect(await s.exporter.tick()).not.toHaveProperty('alarm');
+  });
+  it('the clone\'s own ref not moved after a push: the batch is on the branch, and the next one follows it', LIMIT, async () => {
+    const s = setup();
+    const run = s.deps.repo.run.bind(s.deps.repo);
+    let failed = 0;
+    s.deps.repo.run = (args, o) => (args[0] === 'update-ref' && failed++ === 0 ? run(['update-ref', 'refs/remotes/origin/ledger', 'no-such-commit'], o) : run(args, o));
+    s.add([notice('koine#1')]);
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', head: { seq: 1 } });
+    s.add([notice('koine#2')]);
+    s.at('2026-12-05T10:00:20Z');
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', head: { seq: 2 } });
+    expect(failed).toBe(2);
+    expect(git(s.origin, 'rev-list', '--count', 'ledger').trim()).toBe('2');
+    expect(show(s.origin, DAY)).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
   });
 });
 
