@@ -911,10 +911,11 @@ describe('the agent signs only with the key main names for the next seq (batch 4
  * The fixture's server behind an HTTP server on the loopback, as homelab is behind its port: `cut` says what becomes of
  * the answer to `on` (the post by default), once the request was handled. `stalls`: the first 11 bytes of the body and
  * nothing more, until the client's time limit; `closes`: the same, then the end of the connection; `page`: a whole body
- * that is not JSON. `server` is a client with the time limit `limitMs`; `later` moves its clock past the backoff.
+ * that is not JSON; `first` answers to `on` come whole before the one cut. `server` is a client with the time limit
+ * `limitMs`; `later` moves its clock past the backoff.
  */
 async function behindHttp(fake: FakeServer, limitMs = 30_000) {
-  const o = { cut: 'whole' as 'whole' | 'stalls' | 'closes' | 'page', on: '/api/ledger/events', calls: [] as string[] };
+  const o = { cut: 'whole' as 'whole' | 'stalls' | 'closes' | 'page', on: '/api/ledger/events', first: 0, calls: [] as string[] };
   const http = createServer((req, res) => {
     let body = '';
     req.setEncoding('utf8').on('data', (x: string) => (body += x)).on('end', () => void (async () => {
@@ -929,7 +930,7 @@ async function behindHttp(fake: FakeServer, limitMs = 30_000) {
       } else value = url.pathname === '/api/ledger/lease' ? await fake.quote(String(q.prefix), String(q.mode)) : await fake.after(Number(url.searchParams.get('after')));
       const text = o.cut === 'page' ? '<html>a gateway</html>' : JSON.stringify(value);
       res.writeHead(status, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)) });
-      if (url.pathname !== o.on || o.cut === 'whole' || o.cut === 'page') res.end(text);
+      if (url.pathname !== o.on || o.cut === 'whole' || o.cut === 'page' || o.first-- > 0) res.end(text);
       else res.write(text.slice(0, 11), () => void (o.cut === 'closes' && res.socket!.end()));
     })());
   });
@@ -1032,6 +1033,24 @@ describe('an answer that does not come whole (koine/0.3/A05/T10 D1 (i), D2; DD-4
       } finally {
         await h.stop();
       }
+    }
+  });
+
+  it('a submit of three, the answer to the second cut off: the first is stored, the other two wait, and each is in the ledger once when homelab answers again', async () => {
+    const fake = new FakeServer();
+    const h = await behindHttp(fake);
+    try {
+      const s = setup({ server: h.server });
+      Object.assign(h.o, { cut: 'closes', first: 1 });
+      const a = await submit(s.agent, KOINE, [resume(), resume(), resume()]);
+      expect(a).toMatchObject({ ok: true, waiting: 2, rejected: [], outcomes: [{ status: 'stored', seq: 1 }, { status: 'queued', code: 'may-be-stored' }, { status: 'queued' }] });
+      expect([a.outcomes![2].code, fake.events.length]).toEqual([undefined, 2]);
+      h.o.cut = 'whole';
+      h.later();
+      expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
+      expect(fake.events.map(e => [e.seq, e.id, e.expect])).toEqual([[1, 'agent-test-000001', 0], [2, 'agent-test-000002', 1], [3, 'agent-test-000003', 2]]);
+    } finally {
+      await h.stop();
     }
   });
 });

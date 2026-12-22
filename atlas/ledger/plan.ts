@@ -149,10 +149,9 @@ function specOf(metadata: string | undefined, commit: string): TableSpec | undef
 }
 
 /**
- * The plan at the tree's commit; `extra` adds stages (project and stage; one whose plan is not at the commit is left
- * out) to the overview's current ones;
- * `fallback` is the spec a commit without one is read with, as history; `order` gives the records'
- * merge order from git (without it, the order of their names).
+ * The plan at the tree's commit; `extra` adds stages (project and stage; one whose plan is not at the commit is
+ * left out) to the overview's current ones; `fallback` is the spec a commit without one is read with, as history;
+ * `order` gives the records' merge order from git (without it, the order of their names).
  */
 export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Iterable<readonly [string, string]> = [], fallback?: TableSpec, order?: AddOrder): Promise<PlanAt> {
   const own = specOf(await tree.read('docs/governance/metadata.md'), tree.commit);

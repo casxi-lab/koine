@@ -1059,6 +1059,15 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(out.files.get('snapshot/koine-0.3/notices.tsv')).toBe('seq\tkind\tabout\tto\tacked\n10\tshared-page\tkoine#920\tkalyx;kosmo\tkalyx\n');
     expect(out.files.get('snapshot/koine-0.3/slots.tsv')).toBe('slots\tdecision\tdate\tseq\n4\tOD-D251\t2026-12-05\t12\n');
   });
+  it('T57: a decision of the import whose registration is corrected has the tasks and criteria of the correction, and is asked when it was (koine/0.3/A05/T10 D3; DD-464)', () => {
+    const evs = sealed(privateKey, [
+      { type: 'genesis', subject: 'koine', mode: 'derived', source: 'importer', payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' }, at: '2026-12-05T11:00:00Z' },
+      { type: 'decision.open', subject: 'OD-D02', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [`${A}#D4`], asked_by: 'calculator-12' }, corrects: 1, at: '2026-12-05T12:00:00Z' },
+    ]);
+    const row = (upTo: number) => rows(files(evs.slice(0, upTo)).files.get('snapshot/koine-0.3/decisions.tsv')!)[1];
+    expect(row(1)).toEqual(['OD-D02', '待决', '-', '-', '-', '-', '-', '-', '-', '1']);
+    expect(row(2)).toEqual(['OD-D02', '待决', '2026-12-05T12:00:00Z', '-', A, `${A}#D4`, '-', '-', '-', '2']);
+  });
   it('T60 is written in the directory of the stage its slots.set names, not after the next stage is instantiated (DD-233)', () => {
     const evs = sealed(privateKey, [
       { type: 'id.lease', subject: 'OD-D', payload: { from: 251, to: 260 } },

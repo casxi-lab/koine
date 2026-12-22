@@ -95,8 +95,8 @@ export interface Kept { spec: LedgerSpec; state: Projection; index(): FactsIndex
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
 /**
  * `code` and `reason` of a `queued` event: `may-be-stored`, when it was posted and no answer, or not the whole of one, came
- * (koine/0.3/A05/T10 D2); one that waits without having been sent has neither. `rewrites`: of a preview, the cells the table writes otherwise than the draft's text
- * (its pipes escaped; ledger/cells.ts).
+ * (koine/0.3/A05/T10 D2); one that waits without having been sent has neither. `rewrites`: of a preview, the cells the
+ * table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts).
  */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
 export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
