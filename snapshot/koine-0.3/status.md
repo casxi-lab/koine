@@ -445,6 +445,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D644 | 2026-12-22 | 都批准，T10 多修那一条 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
 | OD-D645 | 2026-12-22 | 两处都写上 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
 | OD-D646 | 2026-12-22 | 照测试作业的办法 (Recommended) | — |
+| OD-D647 | 2026-12-22 | 同时可跑的代理数不再做限制 | — |
 
 ## 发现登记
 
