@@ -3791,8 +3791,10 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练). The
   pull request's record links the maintenance records written while the project was switched that the
   status page does not link (0.3's DD-377: once no project is in 台账, 入口可达 no longer reaches
-  them by themselves). Step 1 renders the stage the row names: after the project has instantiated its
-  next stage a rollback by the command is not supported (OD-D643, 0.3's DD-400).
+  them by themselves), and is itself linked from the restored page: by a 记入 cell where it records a
+  decision the ledger answered, else by hand at the head (else `doc-unreachable`). Step 1 renders the
+  stage the row names: after the project has instantiated its next stage a rollback by the command is
+  not supported (OD-D643, 0.3's DD-400).
 - The checks of the rollback pull request, and of those after it (koine/0.3/A04/T07 D3): the gate on
   bare references does not judge the status page and the milestone pages it writes back (Use, the
   gate; 0.3's DD-467), and `finding-severity` not the low findings the ledger took while the project was
