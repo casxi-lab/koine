@@ -13,7 +13,7 @@ import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts'
 import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
-import { AgentUnreachable } from '../../ledger/write/client.ts';
+import { AgentUnreachable, NoAnswer } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run } from '../../ledger/write/main.ts';
 import { extract, readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
@@ -121,7 +121,7 @@ export interface Ran { code: number; out: string[]; err: string[]; text: string 
  * The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected (`real`:
  * readback.ts's on the invented koine, with `Setup.extract`).
  */
-export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
+export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | 'taken' | 'dropped' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -133,6 +133,11 @@ export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreacha
       if (o.unreachable) throw new AgentUnreachable('connect ENOENT (test)');
       // The agent answers the preview, not the write (or the write's answer changed).
       if (o.submit === 'unreachable' && request.op === 'submit') throw new AgentUnreachable('connect ECONNRESET (test)');
+      // The write sent and not answered (client.ts NoAnswer), taken by the agent or not (koine/0.3/A05/T08).
+      if (request.op === 'submit' && (o.submit === 'taken' || o.submit === 'dropped')) {
+        if (o.submit === 'taken') await s.agent.handle(request, realpathSync(cwd));
+        throw new NoAnswer('the ledger agent did not answer within 60 s (test)', request);
+      }
       const a = await s.agent.handle(request, realpathSync(cwd));
       return typeof o.submit === 'function' && request.op === 'submit' ? o.submit(a) : a;
     },
