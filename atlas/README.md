@@ -3178,7 +3178,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   is then confirmed before the row exists and changes nothing, so a row not RESOLVED on the page
   keeps the page's state in the projection, as when the mirror writes a row the ledger lacks after
   the records were replayed (ADR-0082 decision 18); a row RESOLVED on the page has RESOLVED in its
-  fact where a record's `resolves` gives it, else OPEN (等补记录). Before, the rows came first and the
+  fact where a record's `resolves` gives it, else OPEN (等补记录), also where an old `absorbs` or `defers`
+  lists it; and an old `rejects` changes no row's 承接任务. Before, the rows came first and the
   replay disposed of them. The events are the same, only their order differs; the mirror's commits
   keep the order (the facts that changed, then the commit's records), so a record merged after the
   import disposes of a row as before. Ids carry the commit and a digest of the content (`ig-` facts,
