@@ -1,0 +1,65 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首止于“共 11 个里程碑、48 个任务”	加一句：同日又经本计划变更（OD-D641、OD-D644）在 `koine/0.3/A04` 加 `koine/0.3/A04/T07`、在 `koine/0.3/A05` 加 `koine/0.3/A05/T10`，共 11 个里程碑、50 个任务	OD-D641;OD-D644;规则推出
+plans/koine-0.3.md:18	变更	阶段门导言的例外：第 4 项的查询、第 5 项的规则集回读、第 9 项的组织设置回读、第 15 项的重建与摘要读取	第 9 项改为“组织设置回读与用量读数”	DD-188;OD-D190;OD-D645
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 48 个任务	50 个任务	OD-D641;规则推出
+plans/koine-0.3.md:28	变更	阶段门第 9 项：四项各有去向，值 4/4	加一句：私有仓库的 Actions 与存储用量照交付计划“私有仓库的用量”一条在门前读一次，所读为上一次读数之后的各月，读数与时刻写入检查点记录；四项与值不变	DD-188;OD-D190;OD-D645
+plans/koine-0.3.md:49	计数与摘要	A04 的成果止于样件登记的读法与样件的编号；`koine/0.3/A04/T01`–`koine/0.3/A04/T06` COMPLETE	成果加已切换项目换阶段之后与回退时 PR 过不了作业 `check` 的修复与规则；改至 `koine/0.3/A04/T07`	OD-D641;规则推出
+plans/koine-0.3.md:50	计数与摘要	A05 的成果止于 `GitTree` 与导出器的读失败；10 个任务全部 COMPLETE	成果加台账代理的写入、守卫、对账器与导出器余下缺陷的修复；11 个任务	OD-D641;规则推出
+plans/koine-0.3.md:54	落点	A05 的括注：`koine/0.3/A05/T03`–`koine/0.3/A05/T09` 不关闭代码	改至 `koine/0.3/A05/T10`（修复，不关闭代码）；A04 一句“不关闭代码”不改	设计定;OD-D644
+plans/koine-0.3.md:96	适用范围	适用至 `koine/0.3/A04/T06`、`koine/0.3/A05/T09`	改至 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`	规则推出
+plans/koine-0.3.md:110	计数与摘要	SR 的关闭条件：其余 47 个任务	其余 49 个任务	规则推出
+plans/koine-0.3.md:238	依赖	-	加节点 A04T07，没有边	OD-D641
+plans/koine-0.3.md:239	依赖	-	加节点 A05T10，没有边	OD-D641
+plans/koine-0.3.md:242	依赖	逐个写没有验收依赖的任务，止于 `koine/0.3/A05/T09`；那次重装另等 `koine/0.3/A05/T09` 的实现 PR 合并	加 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`（各链深 1，没有开工前提，不进前提表与理由）；讲 `koine/0.3/A05/T08`、`koine/0.3/A05/T09` 的两句各加“再看等不等 `koine/0.3/A05/T10`”（OD-D642）；最大链深仍为 2，没有环	OD-D641;OD-D642;规则推出
+plans/koine-0.3.md:245	依赖	`koine/0.3/A02/T01` 1	`koine/0.3/A02/T01` 2（加 `koine/0.3/A04/T07` 的“不含”）；加 `koine/0.3/A04/T07` 1（`koine/0.3/A05/T10` 的“不含”）与 `koine/0.3/A05/T10` 1（`koine/0.3/A04/T07` 的“不含”）；都不超过护栏 2 的上限	规则推出
+plans/koine-0.3.md:246	依赖	为 0 的一组止于 `koine/0.3/A05/T09`	加 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`	规则推出
+plans/koine-0.3.md:353	计数与摘要	A04 导言止于 `koine/0.3/A04/T06` 的新建	加一句：`koine/0.3/A04/T07` 的新建与理由（登记时写明不归预留行的有几条，预留行的条目也已满上限）	OD-D641;OD-D643
+plans/koine-0.3.md:355	计数与摘要	至 `koine/0.3/A04/T06` COMPLETE；另承接止于 DD-438	至 `koine/0.3/A04/T07`；加 DD-461、DD-378、DD-463、DD-467、DD-376、DD-377、DD-400、DD-466	OD-D641;规则推出
+plans/koine-0.3.md:366	变更	-	新任务行：S，1 个 `atlas/` 的 PR，验收依赖“—”，D1–D6；承接 DD-461、DD-378、DD-463、DD-467、DD-376、DD-377、DD-400、DD-466	OD-D641;OD-D643;设计定;OD-D644
+plans/koine-0.3.md:370	计数与摘要	A05 导言止于 `koine/0.3/A05/T09` 的并入	加一句：`koine/0.3/A05/T10` 的新建（承接 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454、DD-470）	OD-D641;OD-D642;OD-D644
+plans/koine-0.3.md:372	计数与摘要	本节 10 个任务；不关闭代码的至 `koine/0.3/A05/T09`；另承接止于 DD-457	11 个任务；至 `koine/0.3/A05/T10`；加 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454、DD-470	OD-D641;OD-D644;规则推出
+plans/koine-0.3.md:386	变更	-	新任务行：S，1 个 `atlas/` 的 PR，验收依赖“—”，D1–D5；承接 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454、DD-470；重装的看法照 OD-D642 写全	OD-D641;OD-D642;设计定;OD-D644
+plans/koine-0.3.md:454	排序	第 26 条：那次重装又另等第 27 条的 `koine/0.3/A05/T09`	加：三件都办完那天再看等不等第 29 条的 `koine/0.3/A05/T10`	OD-D642
+plans/koine-0.3.md:455	排序	第 27 条：那次重装因此另等本任务的实现 PR 合并	加：那时再看等不等 `koine/0.3/A05/T10`（第 29 条）	OD-D642
+plans/koine-0.3.md:456	排序	-	加第 28 条：`koine/0.3/A04/T07` 的位次、期限（第一个已切换项目实例化下一阶段的 PR）与活动位	OD-D641;设计定;OD-D644
+plans/koine-0.3.md:457	排序	-	加第 29 条：`koine/0.3/A05/T10` 的位次，与 `koine/0.3/A05/T09` 同改的文件（含 `exporter.ts`）与合并先后，重装，DD-464 的时限	OD-D641;OD-D642;设计定;OD-D644
+plans/koine-0.3.md:507	排序	第 45 位的目标：那次重装另等 `koine/0.3/A05/T09` 的实现 PR 合并	加：再看等不等 `koine/0.3/A05/T10`	OD-D642
+plans/koine-0.3.md:508	排序	第 46 位的目标：在那次重装之前合并、随它生效	加：那时再看等不等 `koine/0.3/A05/T10`	OD-D642
+plans/koine-0.3.md:509	排序	-	加第 47 位 `koine/0.3/A04/T07`	OD-D641;设计定;OD-D644
+plans/koine-0.3.md:510	排序	-	加第 48 位 `koine/0.3/A05/T10`	OD-D641;设计定;OD-D644
+plans/koine-0.3.md:511	排序	第 47 位	顺延为第 49 位	规则推出
+plans/koine-0.3.md:512	排序	第 48 位	顺延为第 50 位	规则推出
+plans/koine-0.3.md:526	预算	71 个；8 / 18 / 2；止损线 106	加 `koine/0.3/A04/T07`（1）、`koine/0.3/A05/T10`（1）：73 个；10 / 18 / 2；109（73 的 1.5 倍向下取整）	OD-D641;规则推出
+plans/koine-0.3.md:529	预算	48（S 13、M 32、L 3）；A 主线 71 个 PR（36 与 35）	50（S 15、M 32、L 3）；A 主线 73 个（37 与 36）；仓库根 48 批不变	OD-D641;规则推出
+plans/koine-0.3.md:532	预算	止于任务 48 个、`atlas/` 的 PR 71 个	加一句：本计划变更加两个任务，任务 50 个、73 个；照 OD-D369 不触发范围复核	OD-D641;规则推出
+plans/koine-0.3.md:534	预算	(1) `koine/0.3/A05/T00`–`koine/0.3/A05/T09` 的 PR 合计超过 39 个	至 `koine/0.3/A05/T10`，超过 40 个（27 的 1.5 倍向下取整）；括注补此前的范围与数；(2)–(5) 不变	OD-D641
+plans/koine.md:84	计数与摘要	48 个任务；括注止于 `koine/0.3/A05/T09`	50 个任务；括注加 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`；A04、A05 的摘要各加一项	OD-D641;规则推出
+plans/koine-target-scope.md:129	落点	S14：切换后 30 天内可回退（ADR-0076 决策 3、9–14）	加：其间实例化了下一阶段的不支持以回退命令退回（OD-D643）；落点不变	OD-D643
+plans/koine-target-scope.md:188	计数与摘要	止于“共 11 个里程碑、48 个任务”	加一句：同日又一份本计划变更加 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`，共 50 个任务	OD-D641;规则推出
+plans/koine-target-scope.md:199	落点	A04 一行止于 `koine/0.3/A04/T06`（DD-438）；不关闭代码	加 `koine/0.3/A04/T07`（DD-461、DD-378、DD-463、DD-467、DD-376、DD-377、DD-400、DD-466）；仍不关闭代码	OD-D641;设计定;OD-D644
+plans/koine-target-scope.md:200	落点	A05 一行止于 `koine/0.3/A05/T09`；不关闭代码	加 `koine/0.3/A05/T10`（DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454、DD-470）；仍不关闭代码	OD-D641;设计定;OD-D644
+plans/koine-target-scope.md:208	预算	48 个任务；A 主线 28 个；`atlas/` 的 PR 71 个	50 个任务（2026-12-21 的加 3 个）；A 主线 30 个；73 个	OD-D641;规则推出
+docs/governance/task-scoping.md:88	变更	读法表 TS-15 的 koine 一格只写 C 主线的整治任务	末加：已登记、承接写本任务、不改判据的范围外小改，可以随功能 PR 纳入，照原文末句不超过改动行数的 20%	DD-385;OD-D574;OD-D645
+docs/decisions/0076-koine-ledger-task-board.md:26	变更	后续变更止于 OD-D588	加一条：OD-D643 收窄决策 13 的 30 天窗口，切换之后实例化了下一阶段的不支持以回退命令退回；正文不改	OD-D643
+progress/data/koine-0.3/README.md:61	索引	-	加附表一行	规则推出
+plans/koine-0.3.md:109	适用范围	SR 的超限：预留行超过上限的条目由计划变更新建 S 级行	不改：两个任务由负责人以 OD-D641 定新建，不是预留行追加的条目，预留行的条目与分母不变	OD-D641
+plans/koine-0.3.md:118	变更	共用判据 CU：写明回退的步骤；窗口内的回退 PR 随一份计划变更合并	不改：判的是切换任务自己写的步骤（未关闭的只有 `koine/0.3/C01/T04`）；窗口收窄由所引决策 13 的注记给出，不加进它已冻结的判据	OD-D643;设计定;OD-D644
+plans/koine-0.3.md:247	变更	前提表止于第十二行	不改：两个任务都没有开工前提；`koine/0.3/A05/T10` 原拟等的 koine#1494 已合并（koine@`418a6f08`）	规则推出
+plans/koine-0.3.md:362	变更	第一父提交写旧阶段时另读旧阶段的目录（OD-D564、OD-D565）	不改：已 COMPLETE，任务行照旧；读法由 `koine/0.3/A04/T07` 的 D2 改（OD-D641）	OD-D641
+plans/koine-0.3.md:384	变更	首格：那次重装顺延到本任务关闭之后，又等 `koine/0.3/A05/T09` 的实现 PR 合并（OD-D634）	不改：原句仍成立；三件都办完那天再看等不等 `koine/0.3/A05/T10` 写在 `koine/0.3/A05/T10` 的任务行、依赖一节、排序与推进队列；本任务已关闭（koine#1502，koine@`a78b4c39`）	OD-D642;设计定;OD-D644
+plans/koine-0.3.md:385	变更	首格：那次重装等本任务的实现 PR 合并、随同一次重装生效（OD-D634）	不改：原句仍成立，再看等不等 `koine/0.3/A05/T10` 的写处同上；本任务的单份记录在 koine#1506（草稿），还没有合并，改它的任务行就成了它开工时或开工之后的计划变更：前者要先于它的记录合并，后者要把它转为两份写法（ADR-0083 决策 12、9）	OD-D642;设计定;OD-D644
+plans/koine-0.3.md:525	预算	48 批，止损线 72	不改：两个任务都只有 `atlas/` 的 PR	规则推出
+plans/koine-0.3.md:535	预算	本版要负责人批准合并的 PR	不改：两个任务的 PR 都不在此列	规则推出
+docs/governance/metadata.md:434	适用范围	实施任务至 `koine/0.3/A05/T08`	不改：`koine/0.3/A05/T10` 由它的 D5 随实现 PR 加进（同 `koine/0.3/A05/T06`–`koine/0.3/A05/T09` 的先例）；`koine/0.3/A04/T07` 改的是抽取器、回退命令与规则文字，不实施守卫与判定，不列（同 `koine/0.3/A04/T03`）	设计定;OD-D644
+docs/governance/tracking.md:71	适用范围	读台账生效表的任务至 `koine/0.3/A05/T08`	不改：同上	设计定;OD-D644
+docs/governance/metadata.md:655	变更	第一父提交写上一阶段时另读旧阶段的目录（OD-D564、OD-D565）	不改：规则页与代码同一个 PR 改（`koine/0.3/A04/T07` 的 D2、D4；只读当前阶段的目录一句，即 OD-D285 第 1 题，那时也不改）；代码合并之前现行读法仍是这一条	OD-D641
+docs/governance/metadata.md:677	变更	“回退”一条，与其后“演练”一条、“编号与租约”一节	不改：由 `koine/0.3/A04/T07` 的 D4 写（OD-D643 定由它写进规则页）	OD-D643
+docs/governance/metadata.md:487	变更	`decision.open` 的守卫，与 `finding.assign`、`finding.note` 的 `basis`	不改：由 `koine/0.3/A05/T10` 的 D5 随实现 PR 改	OD-D641
+docs/decisions/0080-koine-ledger-rules.md:85	变更	决策 23：回退截止日是 `cutover` 事件的 `deadline`（合并日加 30 天）	不改：截止日的算法不变，窗口另以实例化下一阶段为止（ADR-0076 的注记）	OD-D643
+atlas/deploy/README.md:443	变更	部署事项（安装包与重装的做法）	不改：只写做法，重装的时机写在计划页	规则推出
+atlas/README.md:3485	变更	Reading the export 与 Rollback 两节	不改：随 `koine/0.3/A04/T07` 的 D4 改	OD-D641
+atlas/README.md:2149	变更	Guards and the ledger agent、The writing tool、Reconciler 与 Export and the key directory 四节	不改：随 `koine/0.3/A05/T10` 的 D5 改	OD-D641
+progress/history/koine/2026-12-21-a05-t08-start.md:115	变更	末尾追加的一节：那次重装另等 `koine/0.3/A05/T09`（koine#1479 加）	不改：这一句仍成立；`koine/0.3/A05/T08` 已关闭（koine#1502），重装不是它的判据，再看等不等 `koine/0.3/A05/T10` 是项目会话那天的事，写在任务行（理由见记录）	OD-D642;设计定;OD-D644
+progress/projects/koine-0.3.md:3	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：两个新任务的状态、“下一步”与活动位由台账与改好的计划算出	规则推出
+progress/README.md:14	计数与摘要	koine 一行的工作状态“见台账”	不改：该行不写任务数	规则推出
+-	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的编号不变	规则推出
