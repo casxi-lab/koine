@@ -1,4 +1,5 @@
 prefix	from	to	next	state	seq
+ADR	107	107	-	用尽	8755
 MD	41	45	42	在用	8531
 OD-M	17	19	-	用尽	8002
 OD-M	20	22	20	在用	8751
