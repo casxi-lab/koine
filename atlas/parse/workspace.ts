@@ -1,13 +1,13 @@
 // The parse layer over a working tree: which files it has, their facts, and the files that differ
 // between two commits.
 //
-// The working tree's files are those `git ls-files` gives: the index (staged new files included, and
-// tracked files a `.gitignore` matches) plus the untracked files that no `.gitignore` of the tree
-// ignores (`.git/info/exclude` and global excludes are not read), that are still regular files or
-// symbolic links on disk. Content is read from the working tree; a symbolic link's content is its
-// target, as git stores it, and it is never parsed. Git is only read (lib/git.ts: `ls-files`,
-// `rev-parse`, `diff`, with GIT_OPTIONAL_LOCKS=0): nothing is written to the working tree, its
-// index or the repository. Parse results go to the blob cache (lib/cache.ts).
+// The working tree's files are those of its index (`git ls-files -s`: staged new files included, and
+// tracked files a `.gitignore` matches; untracked files are not), that are still regular files or
+// symbolic links on disk: the files the extractor reads of a working tree, by the same function
+// (GitRepo.worktreePaths; 0.3's DD-267). Content is read from the working tree; a symbolic link's
+// content is its target, as git stores it, and it is never parsed. Git is only read (lib/git.ts:
+// `ls-files`, `rev-parse`, `diff`, with GIT_OPTIONAL_LOCKS=0): nothing is written to the working
+// tree, its index or the repository. Parse results go to the blob cache (lib/cache.ts).
 
 import { readFile, readlink } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -17,7 +17,6 @@ import { blobId, parseFileCached } from './file.ts';
 
 export interface WorkspaceFile {
   path: string;
-  tracked: boolean;
   /** A symbolic link (its content is the link target). */
   link: boolean;
 }
@@ -27,17 +26,11 @@ function byPath(a: { path: string }, b: { path: string }): number {
   return Buffer.compare(Buffer.from(a.path, 'utf8'), Buffer.from(b.path, 'utf8'));
 }
 
-/** The files of the working tree whose top level is `dir`, in git's order. */
+/** The files of the index of the working tree whose top level is `dir`, in git's order. */
 export async function listWorkspace(dir: string): Promise<WorkspaceFile[]> {
   const repo = new GitRepo(dir);
   try {
-    const [tracked, untracked] = await Promise.all([repo.worktreePaths(), repo.untrackedPaths()]);
-    const seen = new Set(tracked.map(e => e.path));
-    const out: WorkspaceFile[] = [
-      ...tracked.map(e => ({ path: e.path, tracked: true, link: e.mode === '120000' })),
-      ...untracked.filter(e => !seen.has(e.path)).map(e => ({ path: e.path, tracked: false, link: e.mode === '120000' })),
-    ];
-    return out.sort(byPath);
+    return (await repo.worktreePaths()).map(e => ({ path: e.path, link: e.mode === '120000' })).sort(byPath);
   } finally {
     repo.close();
   }
@@ -48,7 +41,7 @@ export interface ParseOptions {
   paths?: string[];
   /**
    * Content to use instead of the working tree's (`null`: as if the file were deleted). A path not
-   * in the working tree is added as an untracked file. Nothing is written.
+   * in the index is added (`tracked` false). Nothing is written.
    */
   overrides?: ReadonlyMap<string, string | null>;
   /** Called once per file whose facts were computed rather than read from the cache. */
@@ -68,7 +61,7 @@ function selected(path: string, paths: string[] | undefined): boolean {
 export async function parseWorkspace(dir: string, opts: ParseOptions = {}): Promise<ParsedWorkspace> {
   const overrides = opts.overrides ?? new Map<string, string | null>();
   const listed = await listWorkspace(dir);
-  const files = listed.filter(f => overrides.get(f.path) !== null);
+  const files = listed.filter(f => overrides.get(f.path) !== null).map(f => ({ ...f, tracked: true }));
   const known = new Set(listed.map(f => f.path));
   for (const [path, text] of overrides) {
     if (text !== null && !known.has(path)) files.push({ path, tracked: false, link: false });

@@ -2017,10 +2017,9 @@ tree, with the types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, v
 Line numbers are those of the file as written. Raw strings are sliced from the file; plain strings
 are the rendered text (an escaped `\|` in a table cell is `|`, `<br>` a newline).
 
-The working tree's files are what `git ls-files` lists: the index (staged new files, and tracked
-files that a `.gitignore` matches, included) and the untracked files that no `.gitignore` of the
-tree ignores (`--exclude-per-directory=.gitignore`: `.git/info/exclude` and the user's global
-excludes are not read, so the list does not depend on the machine), that are regular files or
+The working tree's files are those of its index (`git ls-files -s`: staged new files, and tracked
+files that a `.gitignore` matches, included; untracked files not), the files a `--worktree` run of
+the extractor reads, by the same function (`GitRepo.worktreePaths`), that are regular files or
 symbolic links on disk. Deleted files are not listed. Content is read from the working tree. Git is
 only read (`ls-files`, `rev-parse`, `diff`, with `GIT_OPTIONAL_LOCKS=0`): nothing is written to the
 working tree, its index or the repository.
