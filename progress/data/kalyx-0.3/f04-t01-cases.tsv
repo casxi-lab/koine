@@ -1,0 +1,63 @@
+case	criterion	input	expected	batch	basis
+N01	D3	空输入	InvalidEncoding	1	契约 Exact error mapping
+N02	D3	版本字节 0x02，其余合法	InvalidEncoding	1	契约 Exact error mapping
+N03	D3	标签 0x25（0.1–0.2 段未分配）	InvalidEncoding	1	契约 Exact error mapping
+N04	D3	标签 0x60（以后版本段）	InvalidEncoding	1	契约 Exact error mapping
+N05	D3	标签 0xC4（留位段未分配）	InvalidEncoding	1	契约 Exact error mapping
+N06	D3	数据值位置上的存储类字节 0xD0	InvalidEncoding	1	契约 Exact error mapping
+N07	D3	存储类位置上的 0xD3	InvalidEncoding	1	契约 Exact error mapping
+N08	D3	标签 0xE0（环境快照，1.0）	InvalidEncoding	1	契约 Exact error mapping
+N09	D3	标签 0xFF（多字节转义）	InvalidEncoding	1	契约 Exact error mapping
+N10	D3	只有版本字节（截断）	InvalidEncoding	1	契约 Exact error mapping
+N11	D3	number 的变长整数缺结束字节 0xFF（截断）	InvalidEncoding	1	契约 Exact error mapping
+N12	D3	binary64 载荷只有 7 字节（截断）	InvalidEncoding	1	契约 Exact error mapping
+N13	D3	合法的 number 之后多 1 字节	InvalidEncoding	1	契约 Exact error mapping
+N14	D3	变长整数以零位结尾（非规范）	InvalidEncoding	1	契约 Exact error mapping
+N15	D3	负零 0x01 0xFF（非规范）	InvalidEncoding	1	契约 Exact error mapping
+N16	D3	未约分的分数 2/4（非规范）	InvalidEncoding	1	契约 Exact error mapping
+N17	D3	分母为零的分数	InvalidEncoding	1	契约 Exact error mapping
+N18	D3	枚举代码未分配：真值固定代码的读取函数读到 0x13	InvalidEncoding	1	契约 Exact error mapping
+N19	D3	binary64 的 NaN 位模式	InvalidEncoding	1	任务行 D3
+N20	D3	binary64 的正无穷位模式	InvalidEncoding	1	任务行 D3
+N21	D3	binary64 的负无穷位模式	InvalidEncoding	1	任务行 D3
+N22	D3	保留标签 0xC0（quantity）	Unsupported	1	任务行 D3
+N23	D3	保留标签 0xC1（date）	Unsupported	1	任务行 D3
+N24	D3	保留标签 0xC2（distribution）	Unsupported	1	任务行 D3
+N25	D3	保留标签 0xC3（geometry）	Unsupported	1	任务行 D3
+N26	D3	字节合法而与随附的期望摘要不符	VerificationFailure	1	任务行 D3
+P01	D2	symbol 的名字不合标识符文法	InvalidEncoding	2	契约 ENC-R05、ENC-R06
+P02	D2	sum 的加项不按规范次序	InvalidEncoding	2	契约 ENC-R05、ENC-R06
+P03	D2	real-algebraic 的多项式可约	InvalidEncoding	2	契约 ENC-R05、ENC-R06
+P04	D2	real-algebraic 的根下标越界	InvalidEncoding	2	契约 ENC-R05、ENC-R06
+P05	D2	polynomial 有零系数项	InvalidEncoding	3	契约 ENC-R05、ENC-R06
+P06	D2	polynomial 的次数重复或不升	InvalidEncoding	3	契约 ENC-R05、ENC-R06
+P07	D2	polynomial 的剩余不小于模数	InvalidEncoding	3	契约 ENC-R05、ENC-R06
+P08	D2	symbol 的名字是保留名 pi	InvalidEncoding	2	契约 ENC-R05、ENC-R06
+H01	D2	binary64 1.5 的合法编码，按不支持 binary64 算术的主机解码	解码成功，位模式不变	1	ADR-0102 决策 11 子决定 11b
+E01	D4	MathState::NotConverged	0x00	1	契约 Shared result enum code ranges
+E02	D4	MathState::Unevaluated	0x01	1	契约 Shared result enum code ranges
+E03	D4	MathState::NotApplicable	0x02	1	契约 Shared result enum code ranges
+E04	D4	MathState::Undecided	0x03	1	契约 Shared result enum code ranges
+E05	D4	MathState::IterationLimit	0x04	1	契约 Shared result enum code ranges
+E06	D4	Truth::False	0x10	1	契约 Shared result enum code ranges
+E07	D4	Truth::True	0x11	1	契约 Shared result enum code ranges
+E08	D4	Truth::Unknown	0x12	1	契约 Shared result enum code ranges
+E09	D4	Evidence::Proved	0x20	1	契约 Shared result enum code ranges
+E10	D4	Evidence::Refuted	0x21	1	契约 Shared result enum code ranges
+E11	D4	Evidence::NumericEvidence	0x22	1	契约 Shared result enum code ranges
+E12	D4	Evidence::Unknown	0x23	1	契约 Shared result enum code ranges
+E13	D4	Completeness::Complete	0x30	1	契约 Shared result enum code ranges
+E14	D4	Completeness::PartialWithResidual	0x31	1	契约 Shared result enum code ranges
+E15	D4	Completeness::Unsolved	0x32	1	契约 Shared result enum code ranges
+E16	D4	Guarantee::Exact	0x40	1	契约 Shared result enum code ranges
+E17	D4	Guarantee::Certified	0x41	1	契约 Shared result enum code ranges
+E18	D4	Guarantee::Estimated	0x42	1	契约 Shared result enum code ranges
+E19	D4	Guarantee::Heuristic	0x43	1	契约 Shared result enum code ranges
+R01	D6	number：分子 4,000 位、分母 3 的有理数	RB 全部项目	1	共用判据 RB
+R02	D6	binary64：-0.0	RB 全部项目	1	共用判据 RB
+R03	D6	term：和、积、幂、调用与分段各至少一层的项	RB 全部项目	2	共用判据 RB
+R04	D6	sum：深度恰为 max_depth 与深 1 层（2 MiB 栈）	RB 全部项目	2	共用判据 RB
+R05	D6	real-algebraic：x^3-2 的实根	RB 全部项目	2	共用判据 RB
+R06	D6	series：exp(x) 在 0 处到 8 阶	RB 全部项目	2	共用判据 RB
+R07	D6	polynomial：数域 Q(sqrt 2) 上的 3 项多项式	RB 全部项目	3	共用判据 RB
+R08	D6	multivariate-factorization：x^2-y^2 的分解	RB 全部项目	3	共用判据 RB

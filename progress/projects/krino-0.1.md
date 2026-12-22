@@ -17,7 +17,7 @@
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
 | krino/0.1/H00 | IN PROGRESS | NOT RUN | 公开与仓库文字；2 个任务；T00 IN PROGRESS |
 | krino/0.1/H01 | PLANNED | NOT RUN | 作业、源码与行模式前端；3 个任务 |
-| krino/0.1/H02 | PLANNED | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务 |
+| krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 IN PROGRESS |
 | krino/0.1/H03 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
 
 ## 任务
@@ -40,7 +40,7 @@
 | krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-04](#发现登记) |
 | krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；D3、D4 有判据级前提 |
+| krino/0.1/H02/T01 | IN PROGRESS | NOT RUN | 批 1 进行中，预计勾 D1；`v0.1.0`；D3、D4 有判据级前提；见 [开工记录](../history/krino/2026-12-22-h02-t01-start.md) |
 | krino/0.1/H03/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 
 ## 版本检查点
@@ -65,7 +65,7 @@
 按 [推进队列](../../plans/krino-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 2 个可执行条目。
 
 1. `krino/0.1/H00/T00`（活动，已开工）：批 1，D1–D5；剩余预算 S，1 PR，用 0。
-2. `krino/0.1/H02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+2. `krino/0.1/H02/T01`（活动，已开工）：批 1，D1；剩余预算 S，1 PR，用 0。
 
 ## 待负责人决定
 

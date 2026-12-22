@@ -1,0 +1,106 @@
+location	module	test	ignored	destination	adaptation
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:291	copies	copies_every_kind_and_charges_one_unit_per_step	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:304	copies	every_budget_below_the_work_fails_with_nothing_built	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:326	copies	a_cancelled_context_fails_at_the_first_charge	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:337	copies	ranges_copy_and_cost_the_elements_they_cover	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:361	copies	concatenation_copies_both_operands_in_order	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:397	copies	clone_and_eq_agree_with_the_stored_forms	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:421	equality	agrees_with_a_recursive_reference	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:445	equality	values_of_different_kinds_are_false	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:467	equality	false_takes_precedence_over_unknown	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:494	equality	strings_are_charged_by_the_shorter_length_before_comparing	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:516	equality	slices_of_different_lengths_are_false_without_a_charge	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:527	costs	agree_with_the_cost_formula	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:547	costs	of_the_witness_list	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:556	costs	are_monotone_under_nesting	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:574	costs	answer_none_when_a_sum_overflows	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:608	costs	errors_of_atoms_end_the_walk	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:620	costs	revalidation_checks_every_atom_once	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:654	budgets	the_value_budget_is_the_smaller_of_two_limits	false	kalyx/0.3/F03/T01	改写：两对限额并为 max_nodes 与 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:665	budgets	inside_a_call_the_active_frames_count	false	kalyx/0.3/F03/T01	改写：调用帧的占用改为 Context 中已留住的存储，经 Context::check_storage 核对
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:713	budgets	slice_bounds_report_the_end_before_the_start	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:743	strings	count_characters_and_charge_every_byte	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:760	strings	find_the_offsets_of_characters	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:783	strings	slice_by_character_positions	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:803	strings	concatenate_with_a_charge_per_byte	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:812	strings	scans_stop_at_the_first_failed_charge	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:865	nesting	deep_values_are_walked_without_native_recursion	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:894	nesting	failures_discard_partial_copies_without_native_recursion	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:960	values	the_witness_costs_four_nodes_and_thirty_one_bytes	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:983	values	each_limit_of_the_value_budget_is_exact	false	kalyx/0.3/F03/T01	改写：四项限额并为 max_nodes 与 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1016	values	definitions_store_and_return_collection_values_whole	false	kalyx/0.3/F05/T00	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1037	values	stored_values_are_revalidated_under_the_receiving_limits	false	kalyx/0.3/F03/T01	改写：留下重验的断言；费用取缓存，不再核整数位数
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1050	values	atoms_answer_by_their_decided_classes	false	kalyx/0.3/F03/T01	改写：布尔改用 Truth，数与符号改用 Term，逐对结果照值模型契约
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1098	values	equality_compares_stored_forms_and_kinds	false	kalyx/0.3/F03/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1111	values	displays_determine_the_kind	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1142	values	debug_output_names_every_kind	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1157	values	collection_values_are_not_scalar_expressions	false	kalyx/0.3/F03/T01	改写：Arena、exact_rational、to_function 在 kalyx 没有对应物，改为对这三个值断言 as_term、as_truth、as_polynomial、as_binary64 都得 None
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1201	values	deep_values_are_handled_without_native_recursion	false	kalyx/0.3/F03/T01	拆分：建值、复制、比较、计费与释放留在本行；显示与逐层 Debug 的断言归 kalyx/0.3/F03/T02；exact_rational、to_function 两条断言改为 as_term 得 None
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1416	literals	literals_build_the_values_they_display	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1447	literals	displays_read_back_as_the_same_values	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1461	literals	escapes_read_back_as_their_characters	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1473	literals	the_text_of_a_string_is_never_parsed	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1491	literals	malformed_text_is_a_syntax_error_with_its_span	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1522	literals	literals_are_bounded_by_the_parser_limits	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1551	literals	every_growth_step_is_admitted_against_the_value_budget	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1584	literals	bound_names_are_copied_whole_with_their_type	false	kalyx/0.3/F05/T00	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1619	literals	list_and_tuple_remain_binding_names	false	kalyx/0.3/F05/T00	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1644	literals	reading_charges_every_byte_before_it_starts	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1667	literals	deep_literals_are_read_without_native_recursion	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1745	operations	ex1_list_length_element_and_slice	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1780	operations	ex2_strings_count_characters	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1794	operations	ex3_concatenation_and_display	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1831	operations	ex7_equality_is_three_valued	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1862	operations	errors_name_the_operation_and_keep_their_order	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2019	operations	a_type_mismatch_comes_before_the_cost_of_the_result	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2042	operations	slices_and_concatenations_of_generated_values	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2123	operations	results_cost_exactly_what_was_admitted	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2203	operations	every_operation_needs_its_exact_work	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2229	operations	copies_are_charged_their_cost_and_leave_operands_unchanged	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2331	operations	deep_values_are_operated_on_without_native_recursion	false	kalyx/0.3/F03/T02	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2388	operations	copies_inside_calls_are_admitted_before_they_are_charged	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2429	operations	captured_collection_values_are_admitted_before_they_are_copied	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2446	operations	bindings_of_a_new_frame_are_admitted_before_they_are_charged	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/interruption_tests.rs:42	-	keyed_running_interruption_discards_without_commit	false	kalyx/0.3/F03/T01	拆分：键构造中的取消与截止留在本行，经 Record 与 Map 的构造入口；环境版本与绑定不变的断言归 kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:87	-	signed_big_ranges_have_exact_remaining_forecasts_and_no_sentinel_overflow	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:136	-	mapping_filtering_are_real_calls_and_preserve_error_and_count_semantics	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:172	-	zip_has_three_steps_and_keeps_pending_left_across_right_skips	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:223	-	positional_enumerations_match_independent_fixed_oracles	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:254	-	prediction_is_pure_and_overrides_later_call_errors_even_with_cancelled_expired_context	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:290	-	every_budget_prefix_fails_without_mutating_source_or_leaking_frames	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:325	-	cancellation_deadline_and_stricter_receiving_limits_cover_retained_inputs	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:364	-	accumulator_admission_includes_the_live_cursor_before_append	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:394	-	wide_graph_revalidation_does_not_preallocate_an_uncharged_worklist	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:471	-	deep_maps_use_a_fixed_native_stack	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:476	-	hundred_thousand_maps_step_materialize_copy_and_release	true	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:482	-	alternating_iterator_collection_and_callable_graphs_release_last_shared_owners	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:551	-	huge_natural_choice_counts_are_empty_instead_of_word_conversion_errors	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:589	-	ordinary_scalar_names_remain_usable_in_iterator_programs	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:602	-	callback_materialization_and_step_keep_call_depth_and_restore_outer_frames	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:647	-	iterator_cost_formula_and_each_exact_constructor_limit_are_independent	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:692	-	raw_shared_pointer_shortcuts_preserve_structural_results_and_logical_cost	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:730	-	product_revalidates_all_inputs_before_kind_checks_and_skips_empty_copies	false	kalyx/0.3/F05/T04	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:765	-	range_retained_number_lower_bound_precedes_large_forecast_arithmetic	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:782	-	existing_iterator_measurement_does_not_recount_frames_but_copy_reserves_pending	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:848	-	iterator_worklists_follow_depth_instead_of_sibling_width	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:883	-	iterator_worklists_bound_deep_shared_and_final_owner_paths	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:942	-	iterator_worklists_cursor_every_sibling_container_kind	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1009	-	prepared_map_append_matches_public_map_and_preserves_shared_snapshots	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1031	-	prepared_map_append_charges_do_not_depend_on_arc_aliases	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1049	-	failed_map_preparation_never_changes_the_source_and_checks_new_captures	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1091	-	prepared_map_results_are_fully_revalidated_by_stricter_receivers	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1117	-	prepared_map_admits_exact_forecast_before_copying_it	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1199	-	borrowed_map_stage_cost_preserves_validation_and_work_boundaries	false	kalyx/0.3/F06/T01	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1260	-	iterator_leaf_fallback_matches_independent_pair_classes	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1311	-	iterator_leaf_fallback_keeps_deep_mixed_captures_on_a_fixed_stack	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1373	-	array_iterator_hundred_thousand_mixed_levels_use_a_fixed_stack	false	目标全集 0.5 H4	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:490	tests	fixed_cartesian_and_three_position_oracles	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:537	tests	equal_values_at_different_positions_are_distinct_choices	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:554	tests	zero_empty_and_impossible_choices_do_not_allocate_k	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:586	tests	cardinality_is_exact_metadata_beyond_usize_and_number_bits	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:620	tests	word_boundaries_have_no_wrapping_counter_or_sentinel	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:712	tests	every_budget_prefix_preserves_errors_work_and_borrowed_positions	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:731	tests	malformed_positions_and_cancelled_requests_do_not_mutate_state	false	kalyx/0.3/F03/T03	-
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:1118	tests	array_constructor_probe_respects_calculation_and_quoted_boundaries	false	目标全集 0.5 H4	-
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:1142	tests	strings_end_after_their_closing_quote	false	kalyx/0.3/F03/T04	-
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:1155	tests	unterminated_strings_are_syntax_errors_with_their_span	false	kalyx/0.3/F03/T04	-
