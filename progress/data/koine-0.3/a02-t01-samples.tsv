@@ -24,13 +24,13 @@ no	group	name	location	narrative	change	start_commit	verbatim	batch
 23	表类型	T05 阶段计划：取消的任务	koine@05c5689d:docs/governance/metadata.md:906	原范围	改写叙述格	不变	task.title;task.deliverable	2
 24	表类型	T06 阶段计划：前提表	koine@05c5689d:docs/governance/metadata.md:917	未满足时	改写叙述格	不变	criterion-prereq.unmet	2
 25	表类型	T07 阶段计划：跨项目的最迟时点	koine@05c5689d:docs/governance/metadata.md:928	要 kosmo 的什么	改写叙述格	不变	cross-ref.label	2
-26	表类型	T08 状态页：里程碑的状态行	koine@05c5689d:docs/governance/metadata.md:937	说明	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
-27	表类型	T09 状态页：任务的状态行	koine@05c5689d:docs/governance/metadata.md:948	说明	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
-28	表类型	T10 状态页：“下一步”	koine@05c5689d:docs/governance/metadata.md:959	-	没有叙述格：改写表前后的正文；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
+26	表类型	T08 状态页：里程碑的状态行	koine@05c5689d:docs/governance/metadata.md:937	说明	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	会变	status.note	3
+27	表类型	T09 状态页：任务的状态行	koine@05c5689d:docs/governance/metadata.md:948	说明	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	会变	status.note	3
+28	表类型	T10 状态页：“下一步”	koine@05c5689d:docs/governance/metadata.md:959	各项的标签与正文	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	会变	next.raw;next.body;next.tags	3
 29	表类型	T11 状态页：版本检查点表	koine@05c5689d:docs/governance/metadata.md:970	-	没有叙述格：改写表前后的正文	不变	-	3
 30	表类型	T12 状态页：待负责人决定（未决）	koine@05c5689d:docs/governance/metadata.md:978	待决定事项;推荐默认值与决定前的处理	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
 31	表类型	T13 状态页：已决定	koine@05c5689d:docs/governance/metadata.md:989	结论	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
-32	表类型	T14 状态页：发现登记与已处置	koine@05c5689d:docs/governance/metadata.md:1000	来源;发现;建议归属	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	批中先试	-	3
+32	表类型	T14 状态页：发现登记与已处置	koine@05c5689d:docs/governance/metadata.md:1000	来源;发现;建议归属	改写叙述格；取已切换的项目，叙述写在导出中、渲染到页上	会变	finding.sourceText;finding.text;finding.title;finding.owner	3
 33	表类型	T15 状态页：样件登记	koine@05c5689d:docs/governance/metadata.md:1014	依据;数量	改写叙述格	不变	sample.basis;sample.quantity	3
 34	表类型	T16 进度总览：项目表	koine@05c5689d:docs/governance/metadata.md:1030	总览中“冻结”“建仓”的两句话	改写这两句话	会变	-	3
 35	表类型	T17 进度总览：跨项目阶段	koine@05c5689d:docs/governance/metadata.md:1044	范围与证据入口	改写叙述格	不变	-	2
