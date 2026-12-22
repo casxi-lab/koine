@@ -200,17 +200,19 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   and ADRs it names beside its own (`mentionedPrs`, `citedAdrs`). Front matter that does not parse is
   front matter with nothing in it. The same holds in the timeline (`recordHead`), and of a proposal's
   task, batch, criteria and `decided_by` (`proposalHead`; its id, version and family are its text's).
-  - What it gives a task (`extractor/join.ts`): its batches and their ticks; a criterion a plan change
-    reopened (`criteria_reopened`) counts as checked by a batch after `after_batch` only, the last one
-    that ticks it (DD-251); `criteria_others` ticks another task's criterion (`via: 'criteria-others'`).
-    A PR's tasks are those of the batch records that write it in `prs` or `budget_prs` and of the
-    records it added.
-  - The budget a task used (`Task.budgetUse`, 0.1's DD-18), by the unit of its budget cell: for 批 the
-    koine PRs that added its batch, close, stop and single records, and its decision records that tick
-    a criterion or move a counter; for `atlas/` 的 PR the koine PRs, and for PR the implementation
-    repositories' (koine's too where the cell counts them), that its batches write in `budget_prs`, else
-    in `prs`. A PR that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does
-    not write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
+  - What it gives a task (`extractor/join.ts`): its batches and their ticks; a criterion a plan
+    change reopened (`criteria_reopened`) counts as checked by the last tick since only (DD-251):
+    that of a batch after `after_batch`, or of a record outside a numbered batch or of another task
+    added after the plan change, as the ledger's projection counts it; `criteria_others` ticks
+    another task's criterion (`via: 'criteria-others'`). A PR's tasks are those of the batch records
+    that write it in `prs` or `budget_prs` and of the records it added.
+  - The budget a task used (`Task.budgetUse`, 0.1's DD-18), by the unit of its budget cell: for 批
+    the koine PRs that added its batch, close, stop and single records, and its decision records
+    that tick a criterion or move a counter; for `atlas/` 的 PR the koine PRs, and for PR the
+    implementation repositories' (koine's too where the cell says `casxi-build`; its other wordings,
+    `koine` and `本仓库`, are batch 2's), that its batches write in `budget_prs`, else in `prs`. A PR
+    that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does not
+    write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
   - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
     finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
   - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
@@ -220,23 +222,26 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     an artifact written without one was found at, and commit ids cut to 7 digits, are no differences.
     `frozen` has no field in the entity and is counted apart. The same over the records of the working
     tree as the reader gives them is `tests/records/record-heads.test.ts`.
-- The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) is every function that derives a fact
-  from the wording of a page, in one module whose only entry is `index.ts`
-  (`tests/old-reading/module.test.ts`). No rule is added to it: a page it misreads gets the field. Each
-  of its functions is called with the `Permit` that `OldReading.permit` (`permit.ts`) gave for the file,
-  the one judgment of whether a page may be read so, from the ledger effectivity table (T55) of the
-  commit read and from whether the file has front matter, for one of these reasons:
+- The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) holds the functions that derive a
+  fact from the wording of a page, in one module whose only entry is `index.ts`
+  (`tests/old-reading/module.test.ts`); so far those of records, the timeline and the join, and
+  those of plans, cells, ADRs, references and status pages follow in batches 2 and 3. No rule is
+  added to it: a page it misreads gets the field. Each of its functions is called with the `Permit`
+  that `OldReading.permit` (`permit.ts`) gave for the file, the one judgment of whether a page may
+  be read so, from the ledger effectivity table (T55) of the commit read and from whether the file
+  has front matter, for one of these reasons:
   - `no-front-matter`: a record of a directory whose project is not staged (`cas`, `system`, `roadmap`,
     `linear.md`), or an ADR, without front matter;
-  - `archived-reference`: a bare reference in a page of `archive/`;
+  - `archived-reference`: a bare reference in a page of `archive/` (no caller yet);
   - `before-switch`: a record without front matter at a commit before its project's switch, and the
     page of a stage closed before it;
   - `pr-before-switch`: the title and branch of a koine PR merged before koine's switch
     (koine@b7923f02), which name its project and tasks. A PR merged since has the tasks
-    of the records it added and of the batch records that write it; its project is theirs, else that of
-    the records or status pages it changes, else `build`;
+    of the records it added and of the batch records that write it; its project is that of the records
+    it added, else of the records it changed, else of the status pages it changed, else that of the
+    tasks of the batch records that write it, else `build`;
   - `not-switched`: the page of a project without a row (or in 影子) at a commit where another is
-    switched, counted with its project;
+    switched, counted with its project (no caller yet);
   - `rolled-back`: a project whose row says 已回退.
   So a record without front matter in a staged project's directory is read by its file name and title
   only once the project is switched. The calls are counted by function, reason and file: one info

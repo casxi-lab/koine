@@ -1,5 +1,6 @@
-// The old reading (koine/0.3/A02/T01 D3): every function of the extractor that derives a fact from the wording of a page,
-// in one module. This file is its only entry; the rest of atlas/ imports nothing else of this directory
+// The old reading (koine/0.3/A02/T01 D3): the functions of the extractor that derive a fact from the wording of a page, in
+// one module; so far those of records, the timeline and the join, and those of plans, cells, ADRs, references and status
+// pages follow in batches 2 and 3. This file is its only entry; the rest of atlas/ imports nothing else of this directory
 // (tests/old-reading/module.test.ts).
 //
 // - `records.ts`: a history record without front matter, field by field, and its task's series.

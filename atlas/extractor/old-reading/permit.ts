@@ -7,11 +7,11 @@
 //
 // - `no-front-matter`: a frozen record without front matter (the directories of projects that are not staged: system, cas,
 //   roadmap, linear.md) or an ADR without it (ADR-0008's old file);
-// - `archived-reference`: a bare reference in a page of the archive directory;
+// - `archived-reference`: a bare reference in a page of the archive directory (no caller yet);
 // - `before-switch`: a commit before the project's switch (its row not yet 台账), and the page of a stage it closed before;
 // - `pr-before-switch`: a koine PR merged before koine's switch, whose tasks only its title or branch name;
 // - `not-switched`: the page of a project that is not switched (no row, or 影子) at a commit others are; counted apart,
-//   with the project;
+//   with the project (no caller yet);
 // - `rolled-back`: a project whose row says 已回退 (until the closing PR of the task takes this reason away).
 //
 // An old function is called with the Permit it was given (old-reading/index.ts), so a call without a reason does not
