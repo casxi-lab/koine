@@ -1,0 +1,79 @@
+no	group	name	location	narrative	change	batch
+1	记录种类	start	koine@05c5689d:docs/governance/metadata.md:166	标题之后的正文（不含判据行）	改写叙述	1
+2	记录种类	batch	koine@05c5689d:docs/governance/metadata.md:156	标题之后的正文（不含判据行）	改写叙述	1
+3	记录种类	close	koine@05c5689d:docs/governance/metadata.md:168	标题之后的正文（不含判据行）	改写叙述	1
+4	记录种类	stop	koine@05c5689d:docs/governance/metadata.md:169	标题之后的正文（不含判据行）	改写叙述	1
+5	记录种类	decision	koine@05c5689d:docs/governance/metadata.md:170	标题之后的正文（不含判据行）	改写叙述	1
+6	记录种类	single	koine@05c5689d:docs/governance/metadata.md:171	标题之后的正文（不含判据行）	改写叙述	1
+7	记录种类	plan-change	koine@05c5689d:docs/governance/metadata.md:172	标题之后的正文（不含判据行）	改写叙述	1
+8	记录种类	owner-pause	koine@05c5689d:docs/governance/metadata.md:173	标题之后的正文（不含判据行）	改写叙述	1
+9	记录种类	founding	koine@05c5689d:docs/governance/metadata.md:174	标题之后的正文（不含判据行）	改写叙述	1
+10	记录种类	instantiation	koine@05c5689d:docs/governance/metadata.md:175	标题之后的正文（不含判据行）	改写叙述	1
+11	记录种类	checkpoint	koine@05c5689d:docs/governance/metadata.md:176	标题之后的正文（不含判据行）	改写叙述	1
+12	记录种类	sample	koine@05c5689d:docs/governance/metadata.md:177	标题之后的正文（不含判据行）	改写叙述	1
+13	记录种类	maintenance	koine@05c5689d:docs/governance/metadata.md:178	标题之后的正文（不含判据行）	改写叙述	1
+14	记录种类	review	koine@05c5689d:docs/governance/metadata.md:179	标题之后的正文（不含判据行）	改写叙述	1
+15	记录种类	reply	koine@05c5689d:docs/governance/metadata.md:180	标题之后的正文（不含判据行）	改写叙述	1
+16	记录种类	directive	koine@05c5689d:docs/governance/metadata.md:181	标题之后的正文（不含判据行）	改写叙述	1
+17	记录种类	step	koine@05c5689d:docs/governance/metadata.md:182	标题之后的正文（不含判据行）	改写叙述	1
+18	记录种类	integration	koine@05c5689d:docs/governance/metadata.md:183	标题之后的正文（不含判据行）	改写叙述	1
+19	表类型	T01 阶段计划：里程碑表	koine@05c5689d:docs/governance/metadata.md:862	成果;关闭条件	改写叙述格	2
+20	表类型	T02 阶段计划：任务表	koine@05c5689d:docs/governance/metadata.md:870	交付物;完成判据;不含;预算（首子句之后）	改写叙述格	2
+21	表类型	T03 阶段计划：版本检查点表	koine@05c5689d:docs/governance/metadata.md:883	标题;检查点门之外的要求	改写叙述格	2
+22	表类型	T04 阶段计划：推进队列	koine@05c5689d:docs/governance/metadata.md:893	目标	改写叙述格	2
+23	表类型	T05 阶段计划：取消的任务	koine@05c5689d:docs/governance/metadata.md:906	原范围	改写叙述格	2
+24	表类型	T06 阶段计划：前提表	koine@05c5689d:docs/governance/metadata.md:917	未满足时	改写叙述格	2
+25	表类型	T07 阶段计划：跨项目的最迟时点	koine@05c5689d:docs/governance/metadata.md:928	要 kosmo 的什么	改写叙述格	2
+26	表类型	T08 状态页：里程碑的状态行	koine@05c5689d:docs/governance/metadata.md:937	说明	改写叙述格	3
+27	表类型	T09 状态页：任务的状态行	koine@05c5689d:docs/governance/metadata.md:948	说明	改写叙述格	3
+28	表类型	T10 状态页：“下一步”	koine@05c5689d:docs/governance/metadata.md:959	-	没有叙述格：改写表前后的正文	3
+29	表类型	T11 状态页：版本检查点表	koine@05c5689d:docs/governance/metadata.md:970	-	没有叙述格：改写表前后的正文	3
+30	表类型	T12 状态页：待负责人决定（未决）	koine@05c5689d:docs/governance/metadata.md:978	待决定事项;推荐默认值与决定前的处理	改写叙述格	3
+31	表类型	T13 状态页：已决定	koine@05c5689d:docs/governance/metadata.md:989	结论	改写叙述格	3
+32	表类型	T14 状态页：发现登记与已处置	koine@05c5689d:docs/governance/metadata.md:1000	来源;发现;建议归属	改写叙述格	3
+33	表类型	T15 状态页：样件登记	koine@05c5689d:docs/governance/metadata.md:1014	依据;数量	改写叙述格	3
+34	表类型	T16 进度总览：项目表	koine@05c5689d:docs/governance/metadata.md:1030	-	没有叙述格：改写表前后的正文	3
+35	表类型	T17 进度总览：跨项目阶段	koine@05c5689d:docs/governance/metadata.md:1044	范围与证据入口	改写叙述格	2
+36	表类型	T18 交付计划：版本表	koine@05c5689d:docs/governance/metadata.md:1053	主题;内容;阶段门;配对与外部前提	改写叙述格	2
+37	表类型	T19 文档元数据：ADR 的键表	koine@05c5689d:docs/governance/metadata.md:1067	值	改写叙述格	2
+38	表类型	T20 文档元数据：提案的键表	koine@05c5689d:docs/governance/metadata.md:1077	值	改写叙述格	2
+39	表类型	T21 文档元数据：ADR 的关系种类表	koine@05c5689d:docs/governance/metadata.md:1087	正文中的说法	改写叙述格	2
+40	表类型	T22 文档元数据：记录的种类表	koine@05c5689d:docs/governance/metadata.md:1097	记录	改写叙述格	2
+41	表类型	T23 文档元数据：记录的共用键表	koine@05c5689d:docs/governance/metadata.md:1109	值	改写叙述格	2
+42	表类型	T24 文档元数据：各种类另有的键	koine@05c5689d:docs/governance/metadata.md:1118	值	改写叙述格	2
+43	表类型	T25 文档元数据：四类文档的字段表（两张）	koine@05c5689d:docs/governance/metadata.md:1128	值	改写叙述格	2
+44	表类型	T26 文档元数据：目标研究的组表	koine@05c5689d:docs/governance/metadata.md:1139	-	没有叙述格：改写表前后的正文	2
+45	表类型	T27 文档元数据：仓库键表与项目键表	koine@05c5689d:docs/governance/metadata.md:1149	用于	改写叙述格	2
+46	表类型	T28 文档类别与生命周期：类别表	koine@05c5689d:docs/governance/metadata.md:1165	名称	改写叙述格	2
+47	表类型	T29 文档类别与生命周期：冻结清单	koine@05c5689d:docs/governance/metadata.md:1175	依据	改写叙述格	2
+48	表类型	T30 任务边界规则：读法表	koine@05c5689d:docs/governance/metadata.md:1183	一个项目的格	改写叙述格	2
+49	表类型	T31 仓库地图：产品名表	koine@05c5689d:docs/governance/metadata.md:1197	是什么;登记方式	改写叙述格	2
+50	表类型	T32 仓库地图：仓库表	koine@05c5689d:docs/governance/metadata.md:1206	职责;本仓测试或验证;创建触发点;创建状态	改写叙述格	2
+51	表类型	T33 路线图：阶段表	koine@05c5689d:docs/governance/metadata.md:1216	交付目标;仓库启动或依赖;验收边界	改写叙述格	2
+52	表类型	T34 产品：能力表	koine@05c5689d:docs/governance/metadata.md:1225	最终目标;验收落点与归属	改写叙述格	2
+53	表类型	T35 架构：初始接口清单	koine@05c5689d:docs/governance/metadata.md:1235	需要明确的约定;最迟确定阶段	改写叙述格	2
+54	表类型	T36 目标全集：krepi 的跨项目条目	koine@05c5689d:docs/governance/metadata.md:1244	krepi 需要的内容	改写叙述格	2
+55	表类型	T37 目标全集：krepi 的代码清单	koine@05c5689d:docs/governance/metadata.md:1254	-	没有叙述格：改写表前后的正文	2
+56	表类型	T38 数据文件	koine@05c5689d:docs/governance/metadata.md:1264	-	没有叙述格：改写表前后的正文	2
+57	表类型	T39 数据目录的文件表	koine@05c5689d:docs/governance/metadata.md:1268	内容;维护	改写叙述格	2
+58	表类型	T40 已知清单	koine@05c5689d:docs/governance/metadata.md:1279	-	没有叙述格：改写表前后的正文	2
+59	表类型	T41 warning 登记表	koine@05c5689d:docs/governance/metadata.md:1292	message	改写叙述格	2
+60	表类型	T54 状态页：活动位数	koine@05c5689d:docs/governance/metadata.md:1304	-	没有叙述格：改写表前后的正文	3
+61	表类型	T55 跟踪约定：台账生效表	koine@05c5689d:docs/governance/metadata.md:1314	-	没有叙述格：改写表前后的正文	3
+62	表类型	T56 台账快照：任务	koine@05c5689d:docs/governance/metadata.md:1324	-	没有叙述格：改写表前后的正文	3
+63	表类型	T57 台账快照：决定	koine@05c5689d:docs/governance/metadata.md:1345	-	没有叙述格：改写表前后的正文	3
+64	表类型	T58 台账快照：租约	koine@05c5689d:docs/governance/metadata.md:1360	-	没有叙述格：改写表前后的正文	3
+65	表类型	T59 台账快照：告知	koine@05c5689d:docs/governance/metadata.md:1371	-	没有叙述格：改写表前后的正文	3
+66	表类型	T60 台账快照：活动位数	koine@05c5689d:docs/governance/metadata.md:1381	-	没有叙述格：改写表前后的正文	3
+67	表类型	T61 台账快照：发现	koine@05c5689d:docs/governance/metadata.md:1392	origin;text;suggestion	改写叙述格	3
+68	表类型	L01 目标全集：krepi 的代码目录	koine@05c5689d:docs/governance/metadata.md:1413	-	没有叙述格：改写表前后的正文	2
+69	表类型	L02 目标全集：代码目录（kosmo 与没有专用表类型的项目）	koine@05c5689d:docs/governance/metadata.md:1425	-	没有叙述格：改写表前后的正文	2
+70	表类型	L03 目标全集：koine 的代码目录	koine@05c5689d:docs/governance/metadata.md:1435	内容	改写叙述格	2
+71	表类型	L04 目标全集：kyto 的代码目录	koine@05c5689d:docs/governance/metadata.md:1446	归属	改写叙述格	2
+72	表类型	L05 目标全集：kalyx 的旧项	koine@05c5689d:docs/governance/metadata.md:1457	冻结树中的能力	改写叙述格	2
+73	表类型	L06 目标全集：kalyx 的地基组件	koine@05c5689d:docs/governance/metadata.md:1467	计划的首个生产调用者	改写叙述格	2
+74	表类型	L07 目标全集：拆分的代码（kalyx 之外的项目）	koine@05c5689d:docs/governance/metadata.md:1478	-	没有叙述格：改写表前后的正文	2
+75	表类型	L08 目标全集：kalyx 的拆分的代码	koine@05c5689d:docs/governance/metadata.md:1488	-	没有叙述格：改写表前后的正文	2
+76	表类型	L09 目标全集：kalyx 的整体落点	koine@05c5689d:docs/governance/metadata.md:1497	-	没有叙述格：改写表前后的正文	2
+77	表类型	L10 目标全集：krepi 的条目表	koine@05c5689d:docs/governance/metadata.md:1507	内容	改写叙述格	2
+78	表类型	L11 目标全集：kyto 的条目表	koine@05c5689d:docs/governance/metadata.md:1521	内容	改写叙述格	2
