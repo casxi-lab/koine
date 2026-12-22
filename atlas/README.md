@@ -2963,14 +2963,32 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   `reconciled_through`. Events of commits not on that history (main rewritten, or another `since`)
   stop it with the alarm `state-lost`. A main that no longer holds the last commit reconciled
   (rewritten) is the alarm `main-rewritten`; a git failure is the alarm `git`; an effectivity table
-  that does not read is the alarm `effectivity`. The hourly self-check: `recompute` computes each commit's events
+  whose rows do not read is the alarm `effectivity`. A read through `git.ts` that fails is never
+  taken for a file or a parent that is not there (koine/0.3/A05/T08 D2, DD-430; a read through
+  `GitTree`, `atlas/ledger/import/tree.ts`, still takes a blob that `cat-file` answers `missing`
+  for one that is not there, DD-453): `git.ts` asks `ls-tree` whether
+  a path is there when `show` cannot read it and takes a commit's parents from `rev-list --parents` (a
+  root commit lists none), so only a path not there or a root commit is undefined, and any other
+  exit of git throws with the command, its exit code and its stderr; a record or ADR that `changes`
+  lists and git does not give there (or, changed, on the first parent) throws too, and so does the
+  effectivity table when a read of its pages fails (a page that is not there, or one without the
+  台账生效表 section, is still no table). A failed read stops the round at that commit with the alarm
+  `git` (the table's too, not `effectivity`): nothing of the commit is written, `through` stays before it, and the
+  next round reads it again; the import's mirror, which reads the table and the records through the
+  same functions, stays before it as well (its round fails, in the agent's log). The hourly self-check: `recompute` computes each commit's events
   again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
-  project session registers a DD. The import (koine/0.3/A05/T02) and the periodic review (D4) call
+  project session registers a DD. A read through `git.ts` that fails there is no difference (one
+  through `GitTree` that `cat-file` answers `missing` for still can be, DD-453): the check
+  (`check.notComputed`, problems empty) and the alarm `not-computed` (source `self-check`) say that
+  the claims cannot be computed again from the start to `through`, with the commit and the reason,
+  and the next hour computes them again. A difference is told as computed, not computed a second
+  time first: it comes from reads that succeeded, which give it again. The import (koine/0.3/A05/T02) and the periodic review (D4) call
   the same functions, with the same plan and findings views: `views.ts` is their one wiring, which the
   agent (`ledger/agent/main.ts`) and the review (Periodic review, below) both take.
-- After a stop (N3): `git` clears itself at the next good round. For `main-rewritten`,
+- After a stop (N3): `git` clears itself at the next good round, the self-check's `not-computed`
+  at its next good check. For `main-rewritten`,
   `state-lost` and `effectivity` the project session decides, and the agent is stopped while
   `reconcile.json` is changed: after a rewrite (or `state-lost` from one), `through` is set to the
   commit of the new main that the project session finds holds what was reconciled, with `marks` one
@@ -3345,7 +3363,11 @@ clone): only their names and the commits they name. `review.ts`:
    import's commit. A difference, a `reconciled_through` off main's first-parent history or before the
    import, a ledger with reconciled commits but no import event, or a commit that cannot be computed
    again is the error `ledger-reconcile-mismatch` (the code `/quality` reads as 对账不符,
-   koine/0.3/A05/T02).
+   koine/0.3/A05/T02). A read through `git.ts` that fails in the clone is one that cannot be
+   computed again, never a difference (a read through `GitTree`, `atlas/ledger/import/tree.ts`, that
+   `cat-file` answers `missing` for is still read as not there, DD-453): the error says the claims
+   cannot be computed again, with the commit and why (a git command that failed, with its exit code
+   and stderr; the Reconciler's reading, above; koine/0.3/A05/T08 D2).
 4. Every reference re-read (`ledger-review-reread`): each `claim.confirm` and `record.merged` names
    a commit of main's first-parent history and a record that is there at that commit; a reconciler's
    confirmation (its own and the import's replay, `im-`) is carried by that record's YAML head, its

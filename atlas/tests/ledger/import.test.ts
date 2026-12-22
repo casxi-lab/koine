@@ -42,7 +42,7 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, FakeServer, samplePlan, spec } from './agent-fixture.ts';
+import { ACTOR, FakeServer, gitStub, samplePlan, spec } from './agent-fixture.ts';
 
 // The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
 // projection the agent keeps, not from a replay); it replays as before.
@@ -1096,6 +1096,30 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await m.tick()).toEqual({ imported: [], mirrored: 0, stopped: 'main-rewritten' });
     expect(m.alarmNow()?.code).toBe('main-rewritten');
     expect(st.s?.through).toBe(ahead);
+  });
+
+  it('a read of git that fails while the mirror follows a commit (`show` of tracking.md on its first parent exiting 128 once): the mirror stays before it; the next round mirrors it (koine/0.3/A05/T08 D2, design row 6)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const c = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    const stub = gitStub(tmp());
+    const st: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(w.state())) as MirrorState };
+    const m = new Mirror({
+      spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!, stub.script), write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute),
+      planAt, effectiveDay: () => undefined, state: { load: () => st.s, save: x => (st.s = JSON.parse(JSON.stringify(x)) as MirrorState) }, since: w.since,
+      target: () => w.reconciler.reconciledThrough() as string, now: () => '2026-12-06T12:00:00Z',
+    });
+    const n = w.l.server.events.length;
+    stub.fail(128, `show ${w.since}:docs/governance/tracking.md`);
+    const t = await m.tick().catch((e: unknown) => e);
+    expect(stub.fired()).toBe(true);
+    expect(st.s?.through).toBe(w.since);
+    expect((t as Error).message).toBe(`git show ${w.since}:docs/governance/tracking.md: exit 128: fatal: injected read failure (test)`);
+    expect(w.l.server.events.length).toBe(n);
+    expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect(st.s?.through).toBe(c);
+    expect(w.after(n).map(e => [e.type, e.mode])).toEqual([['genesis', 'derived']]);
   });
 
   it('the reconciler takes a commit only once the mirror holds the one before it; a check reopened after the import does not close the task (review 1 M1)', LIMIT, async () => {

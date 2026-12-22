@@ -28,7 +28,7 @@ import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
-import { A, ACTOR, FakeServer, samplePlan, spec, stored } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, gitStub, samplePlan, spec, stored } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
 const dirs: string[] = [];
@@ -1324,5 +1324,157 @@ describe('the clone\'s git', () => {
     expect([await g.isAncestor(root, second), await g.isAncestor(second, root)]).toEqual([true, false]);
     expect([await g.has(second), await g.has('0'.repeat(40))]).toEqual([true, false]);
     expect(await g.firstParents(undefined, second)).toEqual([root, second]);
+  });
+});
+
+// --- koine/0.3/A05/T08 D1 (a) and D2: a read of git that fails is not a file or a parent that is not there (DD-430) ---
+
+describe('a read of git that fails (koine/0.3/A05/T08 D1 (a), D2; DD-430; design rows 3, 6, 7)', () => {
+  const START2 = 'progress/history/koine/2026-12-04-a05-t01-start.md';
+  const TRACKING = 'docs/governance/tracking.md';
+  const FATAL = 'fatal: injected read failure (test)';
+  /** The world, its CliGit running a stub git whose next call that matches fails once (gitStub). */
+  const failing = (o: WorldOptions = {}) => {
+    const stub = gitStub(tmp());
+    let clone = '';
+    const w = world({ ...o, before: m => ((clone = m.clone), o.before?.(m)), git: () => new CliGit(clone, stub.script) });
+    return { ...w, stub };
+  };
+  /** The call that takes a commit's first parent: before the fix `rev-parse --verify --quiet <c>^1`, after it `rev-list --parents -n 1 <c>`. */
+  const parentCall = (c: string) => [`rev-parse --verify --quiet ${c}^1`, `rev-list --parents -n 1 ${c}`];
+
+  it('D1 (a) (i): the self-check, `show` of the merged record exiting 128 once: the claims cannot be computed again at that commit, and no difference is told', LIMIT, async () => {
+    const w = failing();
+    const c = w.m.merge({ [START]: startRec(A) });
+    expect((await w.rc.tick()).reconciled).toBe(1);
+    expect(w.brief()).toEqual([['claim.confirm', A, 'start'], ['record.merged', START, null]]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+    w.stub.fail(128, `show ${c}:${START}`);
+    const r = await w.rc.selfCheck();
+    expect(w.stub.fired()).toBe(true);
+    expect(r).toMatchObject({ ok: false, problems: [] });
+    const why = `the claims cannot be computed again from ${w.since.slice(0, 8)} to ${c.slice(0, 8)}: ${c.slice(0, 8)}: git show ${c}:${START}: exit 128: ${FATAL}`;
+    expect(r.notComputed).toBe(why);
+    expect(w.state()?.check).toMatchObject({ ok: false, problems: [], notComputed: why });
+    expect(w.state()?.alarms['self-check']).toMatchObject({ code: 'not-computed', reason: why });
+    // the next check reads it: no difference, the alarm gone
+    expect(await w.rc.selfCheck()).toEqual({ ok: true, problems: [] });
+    expect(w.state()?.alarms['self-check']).toBeUndefined();
+  });
+
+  it('D1 (a) (ii): the self-check, the call that takes the merge\'s first parent exiting 1 once: the claims cannot be computed again, the merge is not read as a root', LIMIT, async () => {
+    const w = failing();
+    const c = w.m.merge({ [START]: startRec(A) });
+    expect((await w.rc.tick()).reconciled).toBe(1);
+    w.stub.fail(1, ...parentCall(c));
+    const r = await w.rc.selfCheck();
+    expect(w.stub.fired()).toBe(true);
+    expect(r).toMatchObject({ ok: false, problems: [] });
+    expect(r.notComputed).toBe(`the claims cannot be computed again from ${w.since.slice(0, 8)} to ${c.slice(0, 8)}: ${c.slice(0, 8)}: git rev-list --parents -n 1 ${c}: exit 1: ${FATAL}`);
+    expect(w.state()?.alarms['self-check']).toMatchObject({ code: 'not-computed' });
+    expect(await w.rc.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  it('D1 (a) (iii): the tick, `show` of the next merge\'s record exiting 128 once: it stops at that commit with the alarm git, nothing written, through stays; the next round writes it', LIMIT, async () => {
+    const w = failing();
+    const c1 = w.m.merge({ [START]: startRec(A) });
+    expect((await w.rc.tick()).reconciled).toBe(1);
+    const n = w.written().length;
+    const c2 = w.m.merge({ [START2]: startRec(B) });
+    w.stub.fail(128, `show ${c2}:${START2}`);
+    const t = await w.rc.tick();
+    expect(w.stub.fired()).toBe(true);
+    expect(t).toEqual({ reconciled: 0, closed: 0, stopped: 'git' });
+    expect(w.rc.reconciledThrough()).toBe(c1);
+    expect(w.written()).toHaveLength(n);
+    expect(w.state()?.alarms.git).toMatchObject({ code: 'git', reason: `${c2.slice(0, 8)}: git show ${c2}:${START2}: exit 128: ${FATAL}` });
+    // the next round reads it: its events written, the alarm cleared, and the self-check finds no difference
+    expect(await w.rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect(w.rc.reconciledThrough()).toBe(c2);
+    expect(w.brief().slice(n)).toEqual([['claim.confirm', B, 'start'], ['record.merged', START2, null]]);
+    expect(w.state()?.alarms.git).toBeUndefined();
+    expect(await w.rc.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  it('D2 (AT): the tick, `show` of tracking.md on the first parent exiting 128 once: the alarm git, not effectivity; through stays; the next round writes the commit', LIMIT, async () => {
+    const w = failing();
+    const c1 = w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    const n = w.written().length;
+    const c2 = w.m.merge({ [START2]: startRec(B) });
+    w.stub.fail(128, `show ${c1}:${TRACKING}`);
+    const t = await w.rc.tick();
+    expect(w.stub.fired()).toBe(true);
+    expect(t).toEqual({ reconciled: 0, closed: 0, stopped: 'git' });
+    expect(w.state()?.alarms.git).toMatchObject({ code: 'git', reason: `${c2.slice(0, 8)}: the effectivity table on its first parent: git show ${c1}:${TRACKING}: exit 128: ${FATAL}` });
+    expect(w.state()?.alarms.main).toBeUndefined();
+    expect(w.rc.reconciledThrough()).toBe(c1);
+    expect(w.written()).toHaveLength(n);
+    expect(await w.rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect(w.state()?.alarms.git).toBeUndefined();
+    expect(w.brief().slice(n)).toEqual([['claim.confirm', B, 'start'], ['record.merged', START2, null]]);
+  });
+
+  it('design row 7 (i): what is not there stays not there: no table before tracking.md or metadata.md; a root commit has no first parent, its records listed with --root', LIMIT, async () => {
+    const d = tmp();
+    execFileSync('git', ['init', '-q', '-b', 'main', d], { env: GIT_ENV });
+    const commit = (files: Record<string, string>, message: string) => {
+      for (const [p, text] of Object.entries(files)) {
+        mkdirSync(path.dirname(path.join(d, p)), { recursive: true });
+        writeFileSync(path.join(d, p), text);
+      }
+      git(d, 'add', '-A');
+      git(d, 'commit', '-q', '-m', message);
+      return git(d, 'rev-parse', 'HEAD');
+    };
+    const adr = 'docs/decisions/0084-x.md';
+    const root = commit({ [START]: startRec(A), [adr]: rec({ status: '已接受', concludes: ['OD-D282'] }) }, 'root');
+    const c1 = commit({ [TRACKING]: tracking({ koine: '影子' }, STAGES) }, 'tracking.md, no metadata.md yet');
+    const c2 = commit({ 'docs/governance/metadata.md': METADATA }, 'metadata.md');
+    const c3 = commit({ [B1]: batchRec(A, 1, {}) }, 'a batch');
+    const g = new CliGit(d);
+    expect([await g.parent(root), await g.parent(c1)]).toEqual([undefined, root]);
+    expect(await g.changes(root)).toEqual([{ path: adr, status: 'A' }, { path: START, status: 'A' }]);
+    expect([await g.show(root, TRACKING), await g.show(c1, 'docs/governance/metadata.md'), await g.show(c3, 'no/such.md')]).toEqual([undefined, undefined, undefined]);
+    const r = new TableReader(g);
+    for (const t of [await r.at(root), await r.on(root), await r.at(c1), await r.at(c2), await r.on(c1)]) expect(t).toBe(NO_TABLE);
+    expect([(await r.at(c3)).effectivity('koine'), (await r.on(c2)).stage('koine')]).toEqual(['影子', '0.3']);
+    const m = await readMerge(spec, g, root, undefined);
+    expect([m.readings.map(x => x.path), m.adrs]).toEqual([[START], [{ path: adr, concludes: ['OD-D282'] }]]);
+  });
+
+  it('design row 7 (ii): with every read good, the tick and the self-check give what they gave before the fix (the output is written to T08_COMPARE_OUT when it is set)', LIMIT, async () => {
+    const w = world({ criteria: { [A]: ['D1', 'D2'] } });
+    const adr = 'docs/decisions/0084-x.md';
+    const moved = 'progress/history/koine/2026-12-05-a05-t00-batch1-moved.md';
+    const out: [string, unknown][] = [];
+    w.propose(A, 'checked', B1, { criteria_checked: ['D1', 'D2'] });
+    w.m.merge({ [START]: startRec(A, { denominators: { D2: 4 }, resolves: ['OD-D276'] }) });
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'], criteria_progress: { D2: '1/4' } }) });
+    out.push(['tick', await w.rc.tick()]);
+    w.m.merge({ [adr]: rec({ status: '已接受', concludes: ['OD-D282'] }), [KSTART]: startRec(K) });
+    w.m.direct({ 'README.md': 'koine, straight on main\n' });
+    w.m.merge({ [adr]: rec({ status: '已接受', concludes: ['OD-D282', 'OD-D283'] }) });
+    w.m.rename(B1, moved, batchRec(A, 1, { criteria_checked: ['D1'], criteria_progress: { D2: '1/4' }, resolves: ['DD-205'] }));
+    w.m.merge({ 'progress/history/koine/2026-12-06-a05-t00-close.md': rec({ kind: 'close', date: '2026-12-06', task: A, batch: 2, closes: true, result: 'PASS', criteria_checked: ['D2'] }) });
+    w.table({ koine: '台账', krepi: '影子' });
+    w.m.merge({ 'progress/history/krepi/2026-12-06-f03-t05-batch1.md': batchRec(K, 1, { criteria_checked: ['D1'] }) });
+    out.push(['tick', await w.rc.tick()]);
+    // what the ledger holds of the reconciler (the signature and the chain left out: the agent's key is new each run)
+    out.push(['events', w.written().map(({ sig: _sig, hash: _hash, prev: _prev, ...e }) => e)]);
+    const check = await w.rc.selfCheck();
+    out.push(['self-check', check]);
+    const again = await recompute({
+      spec, git: new CliGit(w.m.clone), events: w.server.events, planAt: () => w.plan, findingsAt: () => ({ assignees: () => undefined }),
+      effectiveDay: undefined, start: w.since, through: w.rc.reconciledThrough() as string, base: w.state()?.base,
+    });
+    out.push(['recompute', again]);
+    out.push(['state', w.state()]);
+    if (process.env.T08_COMPARE_OUT) writeFileSync(process.env.T08_COMPARE_OUT, `${JSON.stringify(out, null, 1)}\n`);
+    expect(check).toEqual({ ok: true, problems: [] });
+    expect(again).toEqual([]);
+    expect(w.state()?.alarms).toEqual({});
+    expect(w.rc.reconciledThrough()).toBe(w.m.head());
+    expect(w.rc.recordedIn('OD-D283')).toBe(adr);
   });
 });

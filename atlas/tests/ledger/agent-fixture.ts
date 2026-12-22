@@ -4,7 +4,8 @@
 // group, idempotent ids, the lease quote) and can go unreachable. The Python server's own tests are
 // atlas/deploy/tests/test_ledger.py; these stand-ins keep the agent's tests in one process.
 
-import { readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { eventHash } from '../../ledger/hash.ts';
 import { freeRun } from '../../ledger/fixtures.ts';
 import { Unreachable, type LedgerServer, type PostAnswer } from '../../ledger/agent/server.ts';
@@ -98,4 +99,34 @@ export class FakeServer implements LedgerServer {
     this.gate();
     return { seq: this.head().seq, events: this.events.filter(e => e.seq > seq) };
   }
+}
+
+/**
+ * A git for CliGit's constructor (koine/0.3/A05/T08 D1 (a), DD-430): a script in `dir` that hands every call to the
+ * real git, except, once `fail(code, ...matches)` is called, the first call whose arguments hold one of `matches`
+ * (words in order, as written), which fails once: exit `code`, a fatal line on stderr. `fired()` tells whether it did.
+ */
+export function gitStub(dir: string) {
+  const script = path.join(dir, 'git');
+  writeFileSync(script, [
+    '#!/bin/sh',
+    `d='${dir}'`,
+    'if [ -e "$d/match" ] && [ ! -e "$d/fired" ]; then',
+    '  while IFS= read -r m; do',
+    '    case " $* " in *" $m "*) : > "$d/fired"; echo \'fatal: injected read failure (test)\' >&2; exit "$(cat "$d/code")";; esac',
+    '  done < "$d/match"',
+    'fi',
+    'exec git "$@"',
+    '',
+  ].join('\n'));
+  chmodSync(script, 0o755);
+  return {
+    script,
+    fail: (code: number, ...matches: string[]) => {
+      if (existsSync(path.join(dir, 'fired'))) unlinkSync(path.join(dir, 'fired'));
+      writeFileSync(path.join(dir, 'code'), String(code));
+      writeFileSync(path.join(dir, 'match'), `${matches.join('\n')}\n`);
+    },
+    fired: () => existsSync(path.join(dir, 'fired')),
+  };
 }

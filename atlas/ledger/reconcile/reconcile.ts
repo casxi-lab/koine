@@ -18,7 +18,9 @@
 //   stage (H1), and decide.ts gives the events, on the plan and findings views of the ledger as it is
 //   (H2), which the agent signs and posts in turn with the sessions' requests. A commit it cannot
 //   decide (the plan view does not know), whose events are refused, or a main that no longer holds
-//   the last commit reconciled (rewritten, L2) stops it there, with an alarm. With the import's mirror
+//   the last commit reconciled (rewritten, L2) stops it there, with an alarm; so does a read of git
+//   that fails (the alarm `git`, the table on the first parent's included: a failed read is never
+//   taken for a file or a parent that is not there, koine/0.3/A05/T08 D2). With the import's mirror
 //   (koine/0.3/A05/T02), a commit waits until the mirror has imported the one before it
 //   (`stopped: mirror`, no alarm): the agent alternates the two, one commit at a time.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
@@ -27,7 +29,9 @@
 // - Every hour (inventory row 15) it checks that the claims can be computed again from main: from its
 //   start (with the primed carry) to the last commit reconciled, it computes each commit's events on
 //   the ledger as it was before that commit's first event, and compares them with the events the
-//   ledger holds (`recompute`, keeping the projection as it goes, L8). The same function serves the
+//   ledger holds (`recompute`, keeping the projection as it goes, L8). A read of git that fails is no
+//   difference: the check says the claims cannot be computed again, with the commit and the reason,
+//   and computes them at its next hour (koine/0.3/A05/T08 D2). The same function serves the
 //   import (koine/0.3/A05/T02) and the periodic review (D4).
 //
 // What it keeps is its own file in the agent's state directory: where it started and reached, the
@@ -37,7 +41,7 @@
 // last check.
 
 import type { Actor, Kept, Outcome } from '../agent/agent.ts';
-import { effectivityReader } from '../agent/effectivity.ts';
+import { effectivityReader, type EffectivityRow } from '../agent/effectivity.ts';
 import { FactsIndexer, type IndexSource } from '../../shared/ledger/facts.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
@@ -84,7 +88,8 @@ export interface ReconcileState extends Carry {
   pullsAfter?: string;
   /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `github`, `self-check`. */
   alarms: Partial<Record<AlarmSource, Alarm>>;
-  check?: { at: string; ok: boolean; problems: string[] };
+  /** The last check; `notComputed`: why it could not compute the claims again (a read of git failed), nothing compared. */
+  check?: { at: string; ok: boolean; problems: string[]; notComputed?: string };
 }
 
 /** Where the state is kept (`reconcile.json` in the agent's state directory, replaced whole; Store). */
@@ -156,13 +161,24 @@ const MARKS = 500;
 /** A reconciler event's id names its commit (decide.ts, draftIds); the pull-request rejections' do not. */
 const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
 
+/** An effectivity table whose rows do not read (not a read of git that failed): the alarm `effectivity`. */
+export class EffectivityTableError extends Error {
+  constructor(m: string) {
+    super(m);
+    this.name = 'EffectivityTableError';
+  }
+}
+
 /** The effectivity table on a commit's first parent (H1): its tracking.md read with its metadata.md. */
 export class TableReader {
   private readonly rows = effectivityReader();
 
   constructor(private readonly git: ReconcileGit) {}
 
-  /** No first parent, or no 台账生效表 section on it: no project has a row. A table that does not read throws. */
+  /**
+   * No first parent, or no 台账生效表 section on it (no tracking.md or metadata.md there): no project has a
+   * row. A table whose rows do not read throws EffectivityTableError; a read of git that fails throws as git does.
+   */
   async at(commit: string): Promise<CommitTable> {
     const parent = await this.git.parent(commit);
     return parent === undefined ? NO_TABLE : this.on(parent);
@@ -174,13 +190,21 @@ export class TableReader {
     if (tracking === undefined || !/^## 台账生效表[ \t]*$/m.test(tracking)) return NO_TABLE;
     const metadata = await this.git.show(commit, METADATA);
     if (metadata === undefined) return NO_TABLE;
-    const rows = this.rows(tracking, metadata);
+    let rows: EffectivityRow[];
+    try {
+      rows = this.rows(tracking, metadata);
+    } catch (e) {
+      throw new EffectivityTableError(message(e));
+    }
     const byProject = new Map(rows.map(r => [r.project, r]));
     return { effectivity: p => byProject.get(p)?.state, stage: p => byProject.get(p)?.stage, projects: () => rows.map(r => r.project) };
   }
 }
 
-/** The records and ADRs one commit adds or changes, read at the commit and (when changed) at its first parent. */
+/**
+ * The records and ADRs one commit adds or changes, read at the commit and (when changed) at its first parent.
+ * A path `changes` lists that git does not give there throws, as a read that fails does (koine/0.3/A05/T08 D2).
+ */
 export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: string, effectiveDay: string | undefined): Promise<MergeInput> {
   const changes = await git.changes(commit);
   const parent = await git.parent(commit);
@@ -188,8 +212,9 @@ export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: str
   const adrs: MergeInput['adrs'] = [];
   for (const c of changes) {
     const text = await git.show(commit, c.path);
-    if (text === undefined) continue;
+    if (text === undefined) throw new Error(`${c.path} is listed as added or changed at ${commit.slice(0, 8)}, and git does not give it there`);
     const was = c.status === 'M' && parent ? await git.show(parent, c.from ?? c.path) : undefined;
+    if (c.status === 'M' && parent && was === undefined) throw new Error(`${c.from ?? c.path} is listed as changed at ${commit.slice(0, 8)}, and git does not give it on its first parent ${parent.slice(0, 8)}`);
     if (c.path.startsWith('docs/decisions/')) {
       // Only what the ADR concludes that its first parent's did not (OD-D287).
       const had = adrConcludes(spec, readHead(was));
@@ -460,6 +485,11 @@ export class Reconciler {
       try {
         table = await this.tables.at(commit);
       } catch (e) {
+        if (!(e instanceof EffectivityTableError)) {
+          // A read of git that failed: the table is read again at the next round (koine/0.3/A05/T08 D2).
+          this.alarm('git', 'git', `${commit.slice(0, 8)}: the effectivity table on its first parent: ${message(e)}`);
+          return { reconciled: n, closed: 0, stopped: 'git' };
+        }
         this.alarm('main', 'effectivity', `${commit.slice(0, 8)}: the effectivity table on its first parent does not read: ${message(e)}`);
         return { reconciled: n, closed: 0, stopped: 'effectivity' };
       }
@@ -593,15 +623,26 @@ export class Reconciler {
   /**
    * The hourly check (inventory row 15): the claims computed again from main, from the start (with the
    * primed carry) to the last commit reconciled, compared with the ledger's. Problems are an error in
-   * the log and the status; the project session registers a DD.
+   * the log and the status; the project session registers a DD. A read of git that fails is no problem:
+   * `notComputed` says which commit and why, with the alarm `not-computed` (koine/0.3/A05/T08 D2).
    */
-  async selfCheck(): Promise<{ ok: boolean; problems: string[] }> {
+  async selfCheck(): Promise<{ ok: boolean; problems: string[]; notComputed?: string }> {
     const s = this.s;
     if (!s || !s.primed) return { ok: true, problems: [] };
-    const problems = await recompute({
-      spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
-      effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
-    });
+    let problems: string[];
+    try {
+      problems = await recompute({
+        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
+        effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
+      });
+    } catch (e) {
+      // A read of main that failed (DD-430): nothing is compared, so no difference is told; computed again at the next hour.
+      const notComputed = `the claims cannot be computed again from ${s.start.slice(0, 8)} to ${s.through.slice(0, 8)}: ${message(e)}`;
+      s.check = { at: this.d.now(), ok: false, problems: [], notComputed };
+      this.alarm('self-check', 'not-computed', notComputed);
+      this.save();
+      return { ok: false, problems: [], notComputed };
+    }
     s.check = { at: this.d.now(), ok: problems.length === 0, problems: problems.slice(0, 20) };
     if (problems.length > 0) this.alarm('self-check', 'self-check', `${problems.length} difference(s); first: ${problems[0]}`);
     else {
@@ -679,9 +720,16 @@ export async function recomputeState(r: RecomputeInput): Promise<{ problems: str
       applyPending(pending, r.events[next]);
       next++;
     }
-    const input = await readMerge(r.spec, r.git, commit, r.effectiveDay);
-    const table = await tables.at(commit);
-    await r.planReady?.(commit);
+    let input: MergeInput;
+    let table: CommitTable;
+    try {
+      input = await readMerge(r.spec, r.git, commit, r.effectiveDay);
+      table = await tables.at(commit);
+      await r.planReady?.(commit);
+    } catch (e) {
+      // A read that failed (koine/0.3/A05/T08 D2): the commit it stops at, for the self-check and the review.
+      throw new Error(`${commit.slice(0, 8)}: ${message(e)}`, { cause: e });
+    }
     const d = decideMerge({ spec: r.spec, pending, state, table, plan: r.planAt(commit, state, () => index.index()), findings: r.findingsAt(state) }, input, carry);
     if (d.kind === 'hold') {
       problems.push(`${commit.slice(0, 8)}: cannot be computed again (${d.code}: ${d.reason})`);
