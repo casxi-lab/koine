@@ -41,7 +41,12 @@ export interface ReconcileGit {
   parent(commit: string): Promise<string | undefined>;
 }
 
-/** A git command of CliGit that failed: its arguments, git's exit code (or what ended it) and its stderr. */
+/**
+ * A read of git that failed: the command's arguments, git's exit code (or what ended it) and its stderr. CliGit
+ * throws it, and so do import/tree.ts, plan.ts (through tree.ts's `readGit`) and reconcile.ts's `readMerge`. Where
+ * the command itself ended well and git did not give what it lists, `code` is its exit code or `not there`, and
+ * `stderr` says what was not given.
+ */
 export class GitReadError extends Error {
   constructor(readonly args: readonly string[], readonly code: number | string, readonly stderr: string) {
     super(`git ${args.join(' ')}: ${typeof code === 'number' ? `exit ${code}` : code}${stderr.trim() === '' ? '' : `: ${stderr.trim()}`}`);

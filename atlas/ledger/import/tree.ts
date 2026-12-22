@@ -46,7 +46,7 @@ const brief = (stderr: string): string => {
 
 /**
  * git in a clone, asynchronously, with a time limit and no terminal prompt; `ok`: the exit codes that are
- * answers, any other end a GitReadError. Its messages untranslated: `grep` reads their `error:`.
+ * answers, any other end a GitReadError. Its messages untranslated: `grep` looks for one of them (UNREAD).
  */
 export function readGit(repo: string, args: readonly string[], ok: readonly number[] = [0], timeoutMs = 120_000): Promise<{ code: number; out: string; err: string }> {
   return new Promise((resolve, reject) => {
@@ -130,6 +130,9 @@ export async function listedBlobs(repo: string, at: string, files: readonly Tree
   throw new GitReadError(BATCH, 0, `${unread[0].path} at ${at.slice(0, 8)}: ls-tree lists its blob ${unread[0].blob}, and cat-file does not read it${more}\n${brief(err)}`);
 }
 
+/** What `git grep` says on stderr of each file it leaves out because its blob does not read: `error: '<commit>:<path>': unable to read <blob>`. */
+const UNREAD = /': unable to read (?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
 /** A commit of a git clone. */
 export class GitTree implements Tree {
   private entries?: Map<string, string>;
@@ -184,11 +187,13 @@ export class GitTree implements Tree {
   async grep(pattern: string, dirs: readonly string[]): Promise<GrepLine[]> {
     const args = ['grep', '-n', '-I', '-E', '-e', pattern, this.commit, '--', ...dirs];
     const r = await readGit(this.repo, args, [0, 1]);
-    // git grep leaves out a file it does not read and exits 0 or 1 all the same: only an `error:` line of its stderr,
-    // with the path and the blob, says so (DD-457). A `warning:` (a config file not readable) is no such file. Each
-    // line once, sorted: its threads write them in any order, and an alarm with another text is another alarm.
-    const unread = [...new Set(r.err.split('\n').filter(l => /^(?:error|fatal): /.test(l)))].sort();
-    if (unread.length > 0) throw new GitReadError(args, r.code, brief(unread.join('\n')));
+    // git grep leaves out a file whose blob it does not read and exits 0 or 1 all the same: only the line UNREAD of
+    // its stderr says so (DD-457). Its other complaints are of a clone it still reads whole: a `warning:` (a config
+    // file not readable), an `error:` for an empty commit-graph, an alternate that is not there or a broken pack index
+    // left behind. Damaged content and a tree that does not read end it with 128, above. The error has every `error:`
+    // line once, sorted: the threads write them in any order, and an alarm with another text is another alarm.
+    const said = r.err.split('\n');
+    if (said.some(l => UNREAD.test(l))) throw new GitReadError(args, r.code, brief([...new Set(said.filter(l => /^(?:error|fatal): /.test(l)))].sort().join('\n')));
     const out: GrepLine[] = [];
     const head = `${this.commit}:`;
     for (const l of r.out.split('\n')) {

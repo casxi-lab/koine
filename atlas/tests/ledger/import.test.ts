@@ -1273,6 +1273,24 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await w.l.alarms()).toEqual([undefined, undefined]);
   });
 
+  it('a clone git complains of on stderr and still reads whole (an empty commit-graph, an alternate that is not there, a broken pack index left behind): the grep gives its lines, the import and the mirror go on, no alarm (koine/0.3/A05/T09 D3)', LIMIT, async () => {
+    const w = world();
+    const objects = path.join(w.r.clone!, '.git', 'objects');
+    for (const d of ['info', 'pack']) mkdirSync(path.join(objects, d), { recursive: true });
+    writeFileSync(path.join(objects, 'info', 'commit-graph'), '');
+    writeFileSync(path.join(objects, 'info', 'alternates'), '/no/such/objects\n');
+    for (const x of ['idx', 'pack']) writeFileSync(path.join(objects, 'pack', `pack-${'1'.repeat(40)}.${x}`), '');
+    await w.agentRound();
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    await w.agentRound();
+    expect([await w.l.alarms(), w.logs]).toEqual([[undefined, undefined], [expect.stringMatching(/^ledger import: koine imported at /)]]);
+    expect([w.state()?.through, w.reconcileState()?.through]).toEqual([c, c]);
+    // git says all three, in the clone as the rounds left it, and exits 0
+    const g = spawnSync('git', ['-C', w.r.clone!, 'grep', '-n', 'DD-231', c, '--', 'progress'], { encoding: 'utf8' });
+    expect([g.status, ...['commit-graph file', '/no/such/objects', 'index file'].map(x => g.stderr.split('\n').some(l => l.startsWith('error: ') && l.includes(x)))]).toEqual([0, true, true, true]);
+    expect((await new GitTree(w.r.clone!, c).grep('DD-231', ['progress'])).map(l => `${c}:${l.path}:${l.line}:${l.text}`)).toEqual(g.stdout.trimEnd().split('\n'));
+  });
+
   it('the first import, and the rebuild of a lost state, with a read of git that fails: the alarm in both cells, gone once they are written (koine/0.3/A05/T09 D1 (vi), D4; DD-455)', LIMIT, async () => {
     const w = world();
     git(w.r.clone!, 'fetch', '-q', 'origin');

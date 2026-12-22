@@ -3135,10 +3135,12 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   object gone, empty or without permission) throws a `GitReadError`, the error of `git.ts`, with the path
   and the blob, and nothing of it is kept, so the next read asks git again (koine/0.3/A05/T09 D2,
   DD-453): `cat-file --batch` answers `missing` for such a blob and exits 0. `git grep` leaves such a file
-  out, exits 0 or 1 and says so on stderr only (`error: …: unable to read …`), which throws too, so the
-  floors of the numbers (`importer.ts`) are never computed with a file left out (DD-457); a `warning:` on
-  stderr is no failed read, and a grep without a match gives no lines. A blob whose content is damaged ends
-  both with exit 128, git's own error.
+  out, exits 0 or 1 and says so on stderr only (`error: '<commit>:<path>': unable to read <blob>`), which
+  throws too, so the floors of the numbers (`importer.ts`) are never computed with a file left out
+  (DD-457). Only that line does: a `warning:`, or an `error:` about something git does without (an empty
+  or damaged commit-graph, an alternate that is not there, a broken pack index left behind), is no failed
+  read, and a grep without a match gives no lines. A blob whose content is damaged throws from both:
+  `git grep` exits 128, and `cat-file --batch` exits 128 or answers `missing`, by where the damage is.
 - `read.ts`: a status page's seven tables by the table spec of that commit's `metadata.md` (T08,
   T09, T54, T12, T13, T14 with its `### 已处置`), each row's cells as written and its typed columns;
   krepi's task rows from the head table of each milestone page (ADR-0066). The 下一步 tags and the
