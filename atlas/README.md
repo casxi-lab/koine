@@ -2397,7 +2397,8 @@ session, and says nothing of the write that answer is about.
   mode line and of the local preview is recognised from the tool's own working directory, the one the
   agent reads. An agent whose helper does not answer refuses with `peer-cwd` and the reason (exit 1).
   Of several drafts (`submit --draft`), those written before the agent is lost (the write after a
-  stale `expect`) are named, and those not written: exit 1, not 3; send the latter alone.
+  stale `expect`) are named, and those not written: exit 1, not 3; send the latter alone. `record new`
+  exits 1 too when the agent is lost once the record is written (Records, below).
 - Sent and not answered (`NoAnswer`, `client.ts`; DD-427; koine/0.3/A05/T08 D3). When a write
   (`submit`, `take`, `flush`) was sent and no answer comes, within 60 s or before the connection
   closes, the agent may have taken it and store it all the same, or may never read it: both have
@@ -2423,8 +2424,9 @@ session, and says nothing of the write that answer is about.
   (exit 1 when drafts after it were not sent; with `--json` the answer still holds the refusal).
   Another: this one was not written, exit 1; write it without `--id`, or without the `id` in the draft
   file. Not in the export yet: exit 1, with both cases and how to read the event; after a fetch, the
-  same command compares. A refusal told later says the same under its line, by type and subject only,
-  and shows the payload held: the agent keeps none of the refused one.
+  same command compares. A refusal told later says the same under its line, by type and subject only:
+  the agent keeps no more of the refused one. The tool shows the payload held, and the session
+  compares it, the project, the mode, `note` and `corrects`: written before only if all are the same.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -2477,12 +2479,11 @@ session, and says nothing of the write that answer is about.
     does not answer) and with `--write` written after the file (as `submit`, the ids kept). When the
     agent does not answer the preview, a write with claims writes nothing (exit 3); when it answers
     the preview and not the write, or the write does not store a claim, the record is written and its
-    claims are not handed, or not all (exit 3, or 1 for a claim refused; the line for the pull
-    request's body below says so). Not sent, or refused and corrected, the same `record new …
-    --replace --write` hands them once the agent answers (a claim proposed again for the same record
-    replaces the pending one: the ledger waits on the latest, `pendingClaims` in
-    `ledger/reconcile/decide.ts`), or `submit --draft <file> --write` writes the
-    drafts a `--json` preview printed. Sent and not answered (exit 5; above), they may be stored: the
+    claims are not handed, or not all (exit 1; the line for the pull request's body below says so).
+    Not sent, or refused and corrected, the same `record new … --replace --write` hands them once the
+    agent answers (a claim proposed again for the same record replaces the pending one: the ledger
+    waits on the latest, `pendingClaims` in `ledger/reconcile/decide.ts`), or
+    `submit --draft <file> --write` writes the drafts a `--json` preview printed. Sent and not answered (exit 5; above), they may be stored: the
     tool prints them as a draft file, to be sent again with `submit --draft`, which keeps their ids, and
     not with `record new`, which gives new ones. The start's claim stays `start <task> --record
     <path>`'s. `merged` is never proposed: the preview says the reconciler writes `record.merged` at the
