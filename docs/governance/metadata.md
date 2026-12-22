@@ -431,7 +431,7 @@ successor: [krepi:docs/conventions/smp.md]
 本节是工作态事实在台账中的规则（[ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 1–14、30–33；细则与来源见 [ADR-0080](../decisions/0080-koine-ledger-rules.md)）。“台账”“宣称”“证据闸门”“指向页”与“台账生效表”照 [koine 交付计划](../../plans/koine.md#用语)，“项目会话”“任务会话”照 [ADR-0079](../decisions/0079-koine-plan-page-columns.md) 决策 4、5。
 
 - **生效。** 某项目照不照本节，以 [台账生效表](tracking.md#台账生效表) 为准：表中没有它、或状态为“影子”“已回退”的，照现行写法以 git 的状态页为准，本节只约束台账的代码与影子期的试写；状态为“台账”的，自它的切换 PR 合并起照本节。[负责人的回答文件](#负责人的回答文件) 一条例外，自 ADR-0080 合并起对五个项目都适用，对 krino 自立项起适用（[ADR-0087](../decisions/0087-krino-project.md) 决策 34）。
-- **实施。** 本节的判定由 `koine/0.3/A05/T00`–`koine/0.3/A05/T09` 与 `koine/0.3/A03/T01` 实施，状态转移的守卫只在 `atlas/shared` 的一份代码中（ADR-0076 决策 4），不进 `scripts/`（ADR-0074 决策 5）；它们合并之前本节只是规则文字。导出文件的方言见 [台账导出的文件](#台账导出的文件)，快照与台账生效表的列见 [T55](#t55-跟踪约定台账生效表)–[T61](#t61-台账快照发现)。
+- **实施。** 本节的判定由 `koine/0.3/A05/T00`–`koine/0.3/A05/T10` 与 `koine/0.3/A03/T01` 实施，状态转移的守卫只在 `atlas/shared` 的一份代码中（ADR-0076 决策 4），不进 `scripts/`（ADR-0074 决策 5）；它们合并之前本节只是规则文字。导出文件的方言见 [台账导出的文件](#台账导出的文件)，快照与台账生效表的列见 [T55](#t55-跟踪约定台账生效表)–[T61](#t61-台账快照发现)。
 
 ### 事实的家
 
@@ -484,7 +484,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `wait.set`、`wait.clear` | 任务 | `reason`（[等待原因](#等待原因) 中由会话写的 7 个值之一）、`criteria`、`on`、`until` | 同一任务同时只有一个等待原因 |
 | `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date`、`stage`（N 所属的阶段：实例化的下一阶段从 TS-17 的初值起，负责人 2026-12-07 定，OD-D295 第 3 题） | 决定已回答（ADR-0079 决策 2） |
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
-| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中 |
+| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中；更正（带 `corrects`，如补 `tasks`、`criteria`）不取号、不查租约，`corrects` 是该决定现行登记的 seq（原问、上一次更正或导入的行），且它仍未回答，仍只由项目会话写 |
 | `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256）；`answer` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 只对已提问的号；`source` 为 `transcribed` |
 | `id.lease`、`id.return`、`id.void` | 编号前缀 | `from`、`to` | 见 [编号与租约](#编号与租约) |
 | `finding.open`、`finding.grade`、`finding.assign`、`finding.transfer`、`finding.reopen`、`finding.note` | 发现编号 | 见 [发现](#发现) | 同左 |
@@ -532,10 +532,10 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | --- | --- | --- |
 | `finding.open` | `stage`、`date`、`severity`、`origin`（来源：任务与批次、PR 或记录）、`text`、`suggestion`、`assignees`（可空）；接收时另有 `from` | 号在本项目的租约中；`severity` 不是 `未分级`；`assignees` 的任务在计划中有定义、属本项目；带 `from` 时：源项目已切换的，`from` 是转给本项目、待接收的发现，源项目未切换的，`from` 是源项目已导入的 OPEN 发现 |
 | `finding.grade` | `severity`、`basis` | 未处置；不改为 `未分级` |
-| `finding.assign` | `assignees`、`basis`（决定编号或改归它的记录） | 状态为 OPEN；`assignees` 的任务在计划中有定义、属本项目 |
+| `finding.assign` | `assignees`、`basis`（决定编号、[回答号](#负责人的回答文件) 或改归它的记录） | 状态为 OPEN；`assignees` 的任务在计划中有定义、属本项目 |
 | `finding.transfer` | `to`（项目键，一转多时为列表）、`basis`；补录对方新号时另有 `to_id` | 状态为 OPEN；`to` 不是本项目 |
 | `finding.reopen` | `assignees`、`decision`（负责人指定承接任务的决定编号） | 状态为 DEFERRED；该决定已回答；`assignees` 可以是本项目下一阶段的任务，`stage` 不变 |
-| `finding.note` | `text`、`basis`（决定编号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
+| `finding.note` | `text`、`basis`（决定编号、回答号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
 
 - **格中文字**（`koine/0.3/A05/T06` D4，DD-407）：发现的 `origin`、`text`、`suggestion`，`finding.note` 的 `text`，决定的问题、选项与回答写进状态页表格的格中（导出的渲染页与回退渲染的状态页），照页的规则写：行号引文钉提交（[引用的写法](#引用的写法)）；竖线照写，渲染表格时转义为 `\|`（已转义的照所写保留，先例 KD-239）。`origin` 写登记它的任务与批次、PR 或记录，其中链到本仓库文件的链接写根形式（`/<路径>`），只链 main 上已有的文件；记录合并之前登记的发现，`origin` 写记录所在的 PR（如 `koine#1369`），不链记录的路径，合并之后不必更正（记录的 `findings` 列出它）。写入工具预演时（在 worktree 之中与之外）据此核对，与抽取器对 git 页的检查同一套读法：未钉提交的行号引文与链到 main 上没有的文件的 `origin` 拒绝，指明哪一格、哪一项（`origin` 只核对链接解析到的路径是否为 main 上的文件，不核对写法本身是否根形式）；会被读作分列的竖线不拒绝，预演示出转义后的格。
 - **转移与接收**（决策 5）：源项目写 `finding.transfer`，原条仍 OPEN、标“待接收”；对方以带 `from` 的 `finding.open` 接收，原条这时改为 TRANSFERRED、记下新号。对方未切换时，对方照现行另登、回执新号，源项目以更正事件补录 `to_id`，原条这时改为 TRANSFERRED；源项目未切换时，源项目在原页留 OPEN、写“已告知 <项目>，待接收”，对方接收之后才在原页记 TRANSFERRED，由连续镜像带入。部分转出不写 `finding.transfer`，对方不带 `from` 另登，原条留 OPEN；一转多时最后一个接收方登记之后原条才记 TRANSFERRED；拒收由源项目更正转出事件。
