@@ -19,7 +19,7 @@ no	group	name	location	narrative	change	start_commit	verbatim	batch
 18	记录种类	integration	koine@05c5689d:docs/governance/metadata.md:183	标题之后的正文（不含判据行）	改写叙述	会变	record.nature	1
 19	表类型	T01 阶段计划：里程碑表	koine@05c5689d:docs/governance/metadata.md:862	成果;关闭条件	改写叙述格	会变	milestone.outcome;cross-ref.label;milestone.closeCondition	2
 20	表类型	T02 阶段计划：任务表	koine@05c5689d:docs/governance/metadata.md:870	交付物;完成判据;不含;预算（首子句之后）	改写叙述格	会变	task.deliverable;cross-ref.label;criterion.text;task.excludes;handoff.label;task.budget.raw	2
-21	表类型	T03 阶段计划：版本检查点表	koine@05c5689d:docs/governance/metadata.md:883	标题;检查点门之外的要求	改写叙述格	不变	checkpoint.content	2
+21	表类型	T03 阶段计划：版本检查点表	koine@05c5689d:docs/governance/metadata.md:883	标题;检查点门之外的要求	改写叙述格	批中先试	checkpoint.content	2
 22	表类型	T04 阶段计划：推进队列	koine@05c5689d:docs/governance/metadata.md:893	目标	改写叙述格	不变	task.title;task.queueLabel	2
 23	表类型	T05 阶段计划：取消的任务	koine@05c5689d:docs/governance/metadata.md:906	原范围	改写叙述格	不变	task.title;task.deliverable	2
 24	表类型	T06 阶段计划：前提表	koine@05c5689d:docs/governance/metadata.md:917	未满足时	改写叙述格	不变	criterion-prereq.unmet	2
@@ -34,7 +34,7 @@ no	group	name	location	narrative	change	start_commit	verbatim	batch
 33	表类型	T15 状态页：样件登记	koine@05c5689d:docs/governance/metadata.md:1014	依据;数量	改写叙述格	不变	sample.basis;sample.quantity	3
 34	表类型	T16 进度总览：项目表	koine@05c5689d:docs/governance/metadata.md:1030	总览中“冻结”“建仓”的两句话	改写这两句话	会变	-	3
 35	表类型	T17 进度总览：跨项目阶段	koine@05c5689d:docs/governance/metadata.md:1044	范围与证据入口	改写叙述格	不变	-	2
-36	表类型	T18 交付计划：版本表	koine@05c5689d:docs/governance/metadata.md:1053	主题;内容;阶段门;配对与外部前提	改写叙述格	不变	version.theme;version.summary;version.contents;version.relationsCell;version-prereq.label	2
+36	表类型	T18 交付计划：版本表	koine@05c5689d:docs/governance/metadata.md:1053	主题;内容;阶段门;配对与外部前提	改写叙述格	批中先试	version.theme;version.summary;version.contents;version.relationsCell;version-prereq.label	2
 37	表类型	T19 文档元数据：ADR 的键表	koine@05c5689d:docs/governance/metadata.md:1067	值	改写叙述格	不变	-	2
 38	表类型	T20 文档元数据：提案的键表	koine@05c5689d:docs/governance/metadata.md:1077	值	改写叙述格	不变	-	2
 39	表类型	T21 文档元数据：ADR 的关系种类表	koine@05c5689d:docs/governance/metadata.md:1087	正文中的说法	改写叙述格	不变	-	2
@@ -48,10 +48,10 @@ no	group	name	location	narrative	change	start_commit	verbatim	batch
 47	表类型	T29 文档类别与生命周期：冻结清单	koine@05c5689d:docs/governance/metadata.md:1175	依据	改写叙述格	不变	-	2
 48	表类型	T30 任务边界规则：读法表	koine@05c5689d:docs/governance/metadata.md:1183	一个项目的格	改写叙述格	批中先试	-	2
 49	表类型	T31 仓库地图：产品名表	koine@05c5689d:docs/governance/metadata.md:1197	是什么;登记方式	改写叙述格	不变	-	2
-50	表类型	T32 仓库地图：仓库表	koine@05c5689d:docs/governance/metadata.md:1206	职责;本仓测试或验证;创建触发点;创建状态	改写叙述格	不变	-	2
+50	表类型	T32 仓库地图：仓库表	koine@05c5689d:docs/governance/metadata.md:1206	职责;本仓测试或验证;创建触发点;创建状态	改写叙述格	批中先试	-	2
 51	表类型	T33 路线图：阶段表	koine@05c5689d:docs/governance/metadata.md:1216	交付目标;仓库启动或依赖;验收边界	改写叙述格	不变	stage.summary;stage.goal;stage.start;stage.acceptance	2
 52	表类型	T34 产品：能力表	koine@05c5689d:docs/governance/metadata.md:1225	最终目标;验收落点与归属	改写叙述格	不变	capability.text;capability.summary;capability.acceptance	2
-53	表类型	T35 架构：初始接口清单	koine@05c5689d:docs/governance/metadata.md:1235	需要明确的约定;最迟确定阶段	改写叙述格	不变	interface.text;interface.summary	2
+53	表类型	T35 架构：初始接口清单	koine@05c5689d:docs/governance/metadata.md:1235	需要明确的约定;最迟确定阶段	改写叙述格	批中先试	interface.text;interface.summary	2
 54	表类型	T36 目标全集：krepi 的跨项目条目	koine@05c5689d:docs/governance/metadata.md:1244	krepi 需要的内容	改写叙述格	不变	-	2
 55	表类型	T37 目标全集：krepi 的代码清单	koine@05c5689d:docs/governance/metadata.md:1254	-	没有叙述格：改写表前后的正文	不变	-	2
 56	表类型	T38 数据文件	koine@05c5689d:docs/governance/metadata.md:1264	一个数据文件的文字列	改写文字列	批中先试	-	2

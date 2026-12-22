@@ -57,7 +57,7 @@ no	counted	location	code	category	reads	after_cutover	destination
 56	否	koine@05c5689d:atlas/extractor/sources/stages.ts:618	stage-queue-dependency	status-input	推进队列，以状态行的 COMPLETE 为输入	各项目（状态取自导出）	留
 57	否	koine@05c5689d:atlas/extractor/sources/stages.ts:704	stage-depth	status-input	链深，以状态行的 COMPLETE 为输入	各项目（状态取自导出）	留
 58	否	koine@05c5689d:atlas/extractor/sources/status.ts:684	table-header-drift	page	状态页上各类表的表头（含 T08、T09、T12–T14）	krino 的状态页	留
-59	否	koine@05c5689d:atlas/extractor/sources/status.ts:695	table-row-width	page	状态页上各类表的格数（含 T08、T09、T12–T14）	krino 的状态页	留；只有进度总览一处的调用合并，由 `readme-project-row` 报（DD-226），不计入 2
+59	否	koine@05c5689d:atlas/extractor/sources/status.ts:695	table-row-width	page	状态页上各类表的格数（含 T08、T09、T12–T14）	krino 的状态页	留；只有进度总览项目表那一处的调用（同一文件 `:1487`）合并，由 `readme-project-row` 报（DD-226），不计入 2；阶段表的调用（`:1574`）照留
 60	否	koine@05c5689d:atlas/extractor/sources/status.ts:720	status-header-variant	page	状态表表头的变体	krino 的状态页	留
 61	否	koine@05c5689d:atlas/extractor/sources/status.ts:727	status-bad-id	status-row	T08/T09 状态行	krino 的状态页	留
 62	否	koine@05c5689d:atlas/extractor/sources/status.ts:731	status-foreign-id	status-row	T08/T09 状态行	krino 的状态页	留

@@ -14,4 +14,4 @@ no	subject	inference	finding	baseline_count	after	batch
 13	渲染页上的状态行、发现与“下一步”	14;16;17	-	742	发现的状态、承接者与文字改取 T57、T61 与事件，值不变；值变了的逐条写明	3
 14	每个事实的来源标记	-	-	15140	事实另带来源（字段、结构列、台账导出、派生、旧读法），粒度由批 3 定、缺省的含义写进 `atlas/README.md`；实体原有的字段不变	3
 15	诊断：同一处报两条的、只比两种读法的	1;21	DD-220;DD-223;DD-226;DD-250	50	`record-front-matter-key`、`record-front-matter-differs`、`adr-front-matter-relations`、与 `stage-*` 重复的 `plan-*`、`status-vocabulary`、`next-item-unparsed` 与进度总览的三种重复诊断删去（所计为现有的 info，别的在开工提交上为 0）	1;2;3
-16	只靠标题或分支名认出任务的 PR	24	-	3	`tasks` 不再有，直到有记录的头或加入记录的 PR 给出：casxi-build#1356、casxi-build#1485、casxi-build#1510；记录还没合并的实现 PR 同此	1
+16	只靠标题或分支名认出任务的 PR	24	-	2	切换之后合并的，`tasks` 不再有，直到有记录的头或加入记录的 PR 给出：casxi-build#1485、casxi-build#1510；记录还没合并的实现 PR 同此；切换之前合并的照旧读标题	1
