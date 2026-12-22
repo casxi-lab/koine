@@ -4,7 +4,8 @@
 // group, idempotent ids, the lease quote) and can go unreachable. The Python server's own tests are
 // atlas/deploy/tests/test_ledger.py; these stand-ins keep the agent's tests in one process.
 
-import { chmodSync, existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { eventHash } from '../../ledger/hash.ts';
 import { freeRun } from '../../ledger/fixtures.ts';
@@ -129,4 +130,40 @@ export function gitStub(dir: string) {
     },
     fired: () => existsSync(path.join(dir, 'fired')),
   };
+}
+
+/**
+ * An object git lists and no longer reads (koine/0.3/A05/T09 D1): the loose file of `rev` moved out of the
+ * clone `repo` (a rename: a local clone's objects are hard links), checked to be so; its id, and `back()`,
+ * which puts it back.
+ */
+export function hideObject(repo: string, rev: string): { id: string; back(): void } {
+  const git = (args: string[], input = '') => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', input }).trim();
+  const id = git(['rev-parse', '--verify', rev]);
+  const file = path.join(path.resolve(repo, git(['rev-parse', '--git-dir'])), 'objects', id.slice(0, 2), id.slice(2));
+  renameSync(file, `${file}.hidden`);
+  if (git(['cat-file', '--batch-check'], `${id}\n`) !== `${id} missing`) throw new Error(`${rev} still reads without its loose object`);
+  return { id, back: () => renameSync(`${file}.hidden`, file) };
+}
+
+/**
+ * A git first on PATH (koine/0.3/A05/T09 D1) that hands every call to the real git, except that `cat-file
+ * --batch` does not find `blob`: it is asked for the null id in its place, so it answers `missing` and exits 0,
+ * while `git show` reads the blob as ever. `fired()` tells whether it was asked for; `back()` takes it off PATH.
+ */
+export function missingFromBatch(dir: string, blob: string): { fired(): boolean; back(): void } {
+  const before = process.env.PATH;
+  const real = execFileSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const fired = path.join(dir, 'fired');
+  writeFileSync(path.join(dir, 'git'), [
+    '#!/bin/sh',
+    'case " $* " in',
+    `  *" cat-file --batch "*) while IFS= read -r x; do if [ "$x" = ${blob} ]; then : > '${fired}'; x=${'0'.repeat(40)}; fi; printf '%s\\n' "$x"; done | '${real}' "$@";;`,
+    `  *) exec '${real}' "$@";;`,
+    'esac',
+    '',
+  ].join('\n'));
+  chmodSync(path.join(dir, 'git'), 0o755);
+  process.env.PATH = `${dir}:${before}`;
+  return { fired: () => existsSync(fired), back: () => void (process.env.PATH = before) };
 }

@@ -279,10 +279,15 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    that failed at start leaves the old directory), every write is refused with `key-not-in-use`, and
    drafts queued outside a worktree wait unsigned; so after that start, check that `status` names a
    koine main commit (`koine`) that holds the key's PR before the writes resume. `status` on the socket shows the export's state and
-   alarm; a paused export (a broken chain, a bad signature, a server that differs from the agent's
-   mirror, a branch that does not load, a refused push) resumes only when the agent restarts, after
-   the cause is understood (a server that differs from the branch is rebuilt from it:
-   [Rebuilding the ledger](#rebuilding-the-ledger)). With nothing new to export and nothing
+   alarm, and `reason` when it is held without an alarm that says why; a paused export (a broken
+   chain, a bad signature, a server that differs from the agent's mirror, a branch that does not load,
+   a refused push) resumes only when the agent restarts, after the cause is understood (a server that
+   differs from the branch is rebuilt from it: [Rebuilding the ledger](#rebuilding-the-ledger)). A
+   file of the branch git does not read, or another git command of the export's clone that fails, is no
+   branch that does not load: the export is held with the alarm `git`, which names the path when git
+   gives one, writes nothing, tries again at each tick and goes on by itself, without a restart, once
+   the clone reads (koine/0.3/A05/T09 D3). It is held with `reason` alone while the remote or the
+   server is not reached or the agent's mirror is behind the branch. With nothing new to export and nothing
    holding it, the export reads the remote `ledger` every 5 minutes, and fetches only when it moved.
 8. The reconciler (what it does: [../README.md](../README.md#reconciler)): in the config,
    `reconcile`: `since` (the commit of main to start after, the import's, koine/0.3/A05/T02; 40 hex

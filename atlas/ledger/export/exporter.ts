@@ -37,7 +37,15 @@
 // with the alarm `snapshot-removed` (verification R3-L1), and the export goes on. A broken chain, a bad
 // signature, a mirror mismatch, a branch that does not load and a refused push pause the export
 // until the agent restarts; an event no key of main covers yet holds it (it is tried again each tick,
-// so it goes out once the key's PR is merged); an unreachable server or a failing git is tried again.
+// so it goes out once the key's PR is merged).
+//
+// A git command of the clone that fails (every one but `ls-remote`, `fetch` and `push`), a file of the
+// branch git does not read among them, holds the export too, with the alarm `git`: nothing is written or
+// pushed, the next tick reads it again, and the round that gets through clears the alarm, one with nothing
+// to write included. It is never taken for a file that is not there, a branch that does not load or a
+// `reconciled_through` of 0 (koine/0.3/A05/T09 D2, D3; DD-456). An unreachable server, a remote git does
+// not reach and an agent's mirror behind the branch are tried again without an alarm: `reason` of the
+// status says why the export is held, until it is not.
 
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -46,20 +54,22 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { Unreachable, type LedgerServer } from '../agent/server.ts';
 import type { KeyDirectory } from './keys.ts';
 import { BranchError, loadBranch } from './branch.ts';
-import { blobId, type LedgerRepo } from './repo.ts';
+import { blobId, RepoGitError, type LedgerRepo } from './repo.ts';
 import { Extras, snapshotFiles, type ExportView } from './snapshot.ts';
 import { verifyRun, type Head } from './verify.ts';
 
 /** The longest interval between two ticks (有新事件时 ≤30 秒一批). */
 export const MAX_EVERY_MS = 30_000;
 
-export type AlarmCode = 'chain' | 'signature' | 'no-key' | 'keys' | 'mirror-mismatch' | 'branch' | 'push-rejected' | 'snapshot-removed';
+export type AlarmCode = 'chain' | 'signature' | 'no-key' | 'keys' | 'mirror-mismatch' | 'branch' | 'push-rejected' | 'snapshot-removed' | 'git';
 export interface Alarm { code: AlarmCode; seq?: number; reason: string; at: string }
 export interface ExportStatus {
   state: 'starting' | 'idle' | 'exported' | 'held' | 'paused';
   /** The head on the `ledger` branch. */
   head: Head;
   alarm?: Alarm;
+  /** Why the export is held, when no alarm of this round says it (the server or the remote not reached, the mirror behind). */
+  reason?: string;
   /** Snapshot files left out (an unwired plan view, a page without the marker). */
   notes: string[];
 }
@@ -116,6 +126,8 @@ export class Exporter {
   private st: ExportStatus = { state: 'starting', head: { seq: 0, hash: ZERO_HASH }, notes: [] };
   private readonly told = new Set<string>();
   private failure: string | undefined;
+  /** The `snapshot-removed` alarm a `git` one took the place of: it stands until the next batch, so it comes back. */
+  private under: Alarm | undefined;
   private busy = false;
 
   constructor(deps: ExporterDeps) {
@@ -138,8 +150,10 @@ export class Exporter {
   private alarm(code: AlarmCode, reason: string, seq?: number): ExportStatus {
     const pause = PAUSING.has(code);
     const same = this.st.alarm?.code === code && this.st.alarm.seq === seq && this.st.alarm.reason === reason;
+    if (code === 'git' && this.st.alarm?.code === 'snapshot-removed') this.under = this.st.alarm;
     this.st.alarm = { code, reason, at: same ? this.st.alarm!.at : this.d.now(), ...(seq === undefined ? {} : { seq }) };
     this.st.state = pause ? 'paused' : 'held';
+    delete this.st.reason;
     if (!same) this.d.log?.(`ledger exporter: ALARM ${code}${seq === undefined ? '' : ` at seq ${seq}`}: ${JSON.stringify(reason)}${pause ? '; the export is paused until the agent restarts' : '; held, tried again'}`);
     return this.status();
   }
@@ -148,6 +162,22 @@ export class Exporter {
   private warn(code: AlarmCode, reason: string): void {
     this.st.alarm = { code, reason, at: this.d.now() };
     this.d.log?.(`ledger exporter: ALARM ${code}: ${JSON.stringify(reason)}; removed, the export goes on`);
+  }
+
+  /** What git did not read is read: its alarm goes; any other stands as it did. */
+  private readAgain(): void {
+    if (this.st.alarm?.code !== 'git') return;
+    delete this.st.alarm;
+    if (this.under) this.st.alarm = this.under;
+  }
+
+  /** The round got through without a batch: `idle`, or held for `reason`. */
+  private settle(state: 'idle' | 'held', reason?: string): ExportStatus {
+    this.st.state = state;
+    this.readAgain();
+    if (reason === undefined) delete this.st.reason;
+    else this.st.reason = reason;
+    return this.status();
   }
 
   /** One round; never two at once. */
@@ -160,7 +190,9 @@ export class Exporter {
       return st;
     } catch (e) {
       if (e instanceof BranchError) return this.alarm('branch', e.message);
+      if (e instanceof RepoGitError && !e.remote) return this.alarm('git', e.message);
       this.st.state = 'held';
+      this.st.reason = `${e instanceof Unreachable ? 'the server is unreachable: ' : ''}${(e as Error).message}`;
       // Logged once until a round succeeds: an unreachable server or remote would fill the log.
       const failure = `ledger exporter: ${e instanceof Unreachable ? 'the server is unreachable' : 'failed'}, tried again each tick: ${JSON.stringify((e as Error).message)}`;
       if (failure !== this.failure) this.d.log?.(failure);
@@ -171,7 +203,7 @@ export class Exporter {
     }
   }
 
-  /** The `reconciled_through` of the HEAD.json at the branch's tip; 0 without one. */
+  /** The `reconciled_through` of the HEAD.json at the branch's tip; 0 without one; a HEAD.json git does not read throws. */
   private async lastReconciled(): Promise<string | number> {
     const text = this.tip ? await this.d.repo.read(this.tip, 'HEAD.json') : undefined;
     try {
@@ -189,6 +221,7 @@ export class Exporter {
     this.events = b.events;
     this.lastDate = b.lastDate;
     this.st.head = b.head;
+    this.readAgain();
   }
 
   private async round(): Promise<ExportStatus> {
@@ -198,25 +231,19 @@ export class Exporter {
     // next push, which a moved branch refuses. A held export (waiting for the mirror, a key, the
     // server or git) goes the whole round at each tick, so it leaves `held` as soon as it can.
     const now = Date.parse(this.d.now());
-    if (this.tip !== undefined && this.st.state !== 'held' && this.d.mirror().length === this.st.head.seq && now - this.lastRemote < (this.d.remoteEveryMs ?? 300_000)) {
-      this.st.state = 'idle';
-      return this.status();
-    }
+    if (this.tip !== undefined && this.st.state !== 'held' && this.d.mirror().length === this.st.head.seq && now - this.lastRemote < (this.d.remoteEveryMs ?? 300_000)) return this.settle('idle');
     const tip = await this.d.repo.fetchTip();
     this.lastRemote = now;
     if (this.tip === undefined || tip !== this.tip) await this.load(tip);
     const head = this.st.head;
     const mirror = this.d.mirror();
     if (mirror.length < head.seq) {
-      this.st.state = 'held';
-      this.say(`ledger exporter: the agent's mirror (seq ${mirror.length}) is behind the ledger branch (seq ${head.seq}); waiting for it`);
-      return this.status();
+      const reason = `the agent's mirror (seq ${mirror.length}) is behind the ledger branch (seq ${head.seq}); waiting for it`;
+      this.say(`ledger exporter: ${reason}`);
+      return this.settle('held', reason);
     }
     if (head.seq > 0 && mirror[head.seq - 1].hash !== head.hash) return this.alarm('mirror-mismatch', `the ledger branch's head (seq ${head.seq}) is not the agent's event at that seq`, head.seq);
-    if (mirror.length === head.seq) {
-      this.st.state = 'idle';
-      return this.status();
-    }
+    if (mirror.length === head.seq) return this.settle('idle');
     // The server's events after the exported head, up to the mirror's head.
     const fresh: LedgerEvent[] = [];
     while (head.seq + fresh.length < mirror.length) {
@@ -235,7 +262,10 @@ export class Exporter {
     if (checked.valid.length > 0) {
       const done = await this.write(checked.valid);
       if (done !== true) return done;
-    } else if (!checked.failure) this.st.alarm = undefined;
+    } else if (!checked.failure) {
+      this.st.alarm = undefined;
+      if (this.st.state === 'held') this.st.reason = `the server gave no event after seq ${head.seq}, and the agent's mirror holds ${mirror.length}`;
+    }
     if (checked.failure) return this.alarm(checked.failure.code, checked.failure.reason, checked.failure.seq);
     return this.status();
   }
@@ -285,6 +315,7 @@ export class Exporter {
     for (const [f, text] of snap.files) next.set(f, blobId(text));
     this.written = next;
     this.d.written?.save(Object.fromEntries([...next].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+    this.under = undefined;
     this.st = { state: 'exported', head: { seq: last.seq, hash: last.hash as string }, notes: snap.notes };
     for (const n of snap.notes) this.say(`ledger exporter: ${n}`);
     if (removals.length > 0) this.warn('snapshot-removed', `the ledger branch held snapshot files this export did not write: ${removals.map(f => JSON.stringify(f)).join(', ')}`);

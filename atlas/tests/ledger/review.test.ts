@@ -21,6 +21,7 @@ import { projectionDigest } from '../../ledger/rebuild.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { reviewDiagnostics } from '../../ledger/review/file.ts';
 import { reviewLine, reviewMain } from '../../ledger/review/main.ts';
 import { expectedTags, MERGE_QUEUE_BRANCH, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
@@ -33,7 +34,8 @@ import { BUILD } from '../../extractor/lib/context.ts';
 import type { Core } from '../../shared/model.ts';
 import { gitSync } from '../lib/ledger-branch.ts';
 import { sampleRepo } from '../lib/sample-tree.ts';
-import { A, ACTOR, FakeServer, samplePlan } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, hideObject, samplePlan } from './agent-fixture.ts';
+import { stagePlanText } from './plan-fixture.ts';
 
 const LIMIT = { timeout: 60_000 };
 const dirs: string[] = [];
@@ -409,6 +411,71 @@ describe('unexpected branches and tags (no 62)', () => {
       'refs/heads/gh-readonly-queue-main', 'refs/heads/koine/gh-readonly-queue/main', 'refs/heads/Gh-readonly-queue/main/pr-8', 'refs/tags/gh-readonly-queue/main/pr-7',
       'refs/heads/gh-readonly-queue/foo', `refs/heads/gh-readonly-queue/main/pr-99-${sha}`, `refs/heads/gh-readonly-queue/other/pr-7-${sha}`,
     ]);
+  });
+});
+
+describe('a file git lists and does not read (koine/0.3/A05/T09 D2, D3; DD-453, DD-457)', () => {
+  it('on the export branch: an error with the path and the blob, not a branch that does not load', LIMIT, async () => {
+    const key = generateKeyPairSync('ed25519').privateKey;
+    const k = new Koine(keyFiles([{ name: 'agent', key, first: 1 }]));
+    const events = chain([notice()], () => key);
+    const ledger = k.ledger(events, { seq: 1, hash: events[0].hash, reconciled_through: 0 });
+    const run = () => review({ repo: k.origin, main: k.head(), ledger, refs: [] });
+    const file = 'events/2026-12-07.jsonl';
+    const h = hideObject(k.origin, `${ledger}:${file}`);
+    const r = await run();
+    expect(codes(r)).toEqual([`error ${REVIEW_CODES.branch}`]);
+    expect(r.diagnostics[0].message).toContain(`the export branch ledger ${ledger.slice(0, 8)} cannot be read: git cat-file --batch: exit 0: ${file} at ${ledger.slice(0, 8)}: ls-tree lists its blob ${h.id}`);
+    h.back();
+    expect(codes(await run())).toEqual([]);
+  });
+
+  it('the plan at a commit computed again: the claims cannot be computed again, and no difference is told', LIMIT, async () => {
+    const PLAN_PAGE = 'plans/koine-0.3.md';
+    const planText = (criteria: string[]) => stagePlanText('koine', '0.3', [{ id: A, criteria }]);
+    const w = world({ pages: true });
+    w.genesis();
+    const c = w.k.merge({ [START]: startRec(A), [PLAN_PAGE]: planText(['D1', 'D2']) }).merge;
+    await w.rc.tick();
+    w.exported();
+    const run = () => w.run({ views: (s, t) => reconcileViews(w.k.origin, () => s, () => t) });
+    const h = hideObject(w.k.origin, `${c}:${PLAN_PAGE}`);
+    const r = await run();
+    expect(codes(r)).toEqual([`error ${REVIEW_CODES.mismatch}`]);
+    expect(r.diagnostics[0].message).toMatch(new RegExp(`^the claims cannot be computed again from ${w.since.slice(0, 8)} to ${c.slice(0, 8)}: .*${PLAN_PAGE} at ${c.slice(0, 8)}: ls-tree lists its blob ${h.id}`));
+    h.back();
+    expect(codes(await run())).toEqual([]);
+  });
+
+  it('a checkpoint record: an error, and no tag told unexpected; the branches are judged still', LIMIT, async () => {
+    const page = 'progress/history/koine/2026-12-20-checkpoint-v0.3.0.md';
+    const key = generateKeyPairSync('ed25519').privateKey;
+    const k = new Koine(keyFiles([{ name: 'agent', key, first: 1 }]));
+    k.merge({ [page]: rec({ kind: 'checkpoint', date: '2026-12-20', tag: 'koine@v0.3.0', commit: 'koine@aa8e3e6' }) });
+    const events = chain([notice()], () => key);
+    const ledger = k.ledger(events, { seq: 1, hash: events[0].hash, reconciled_through: 0 });
+    const refs = parseRemoteRefs([`${'5'.repeat(40)}\trefs/heads/stray`, `${'6'.repeat(40)}\trefs/tags/v0.3.0`].join('\n'));
+    const h = hideObject(k.origin, `${k.head()}:${page}`);
+    await expect(expectedTags(k.origin, k.head())).rejects.toThrow(`unable to read ${h.id}`);
+    const r = await review({ repo: k.origin, main: k.head(), ledger, refs });
+    expect(codes(r)).toEqual([`error ${REVIEW_CODES.refs}`, `warning ${REVIEW_CODES.unexpectedRef}`]);
+    expect(r.diagnostics[0].message).toMatch(new RegExp(`^the checkpoint records of koine on main .{8} cannot be read, so no tag is judged: git grep .*unable to read ${h.id}`));
+    expect(r.diagnostics[1].message).toMatch(/^the branch stray /);
+  });
+
+  it('a reference read by its commit and path (row 61): "is not there" for a path not there and for one git does not read, as before', LIMIT, async () => {
+    const w = world();
+    w.genesis();
+    w.genesis(`koine@${w.since.slice(0, 8)}:docs/none.md:1`);
+    w.exported(w.server.events, 0);
+    const lines = async () => (await w.run()).diagnostics.filter(d => d.code === REVIEW_CODES.reread).map(d => d.message);
+    const none = expect.stringMatching(/^event 2 \(genesis koine\): docs\/none\.md is not there at /);
+    expect(await lines()).toEqual([none]);
+    // tracking.md is another file: main's spec and key directory do not read it
+    w.genesis(`koine@${w.since.slice(0, 8)}:docs/governance/tracking.md:1`);
+    w.exported(w.server.events, 0);
+    hideObject(w.k.origin, `${w.since}:docs/governance/tracking.md`);
+    expect(await lines()).toEqual([none, expect.stringMatching(/^event 3 \(genesis koine\): docs\/governance\/tracking\.md is not there at /)]);
   });
 });
 
