@@ -36,14 +36,17 @@
 // a row writes the record only. A start claim on a single record's path (`start`, `submit`) is refused before the
 // preview as `record new single` refuses the record (record.ts singleStartRefusal).
 //
-// Exit: 0 done, 1 refused (or a collision of `id verify`), 2 usage (also when the native module cannot
-// be loaded, DD-337), 3 the agent unreachable, 4 the socket's peer is not the agent's user, 5 a request
-// was sent and got no answer: what it hands over may be written (DD-427).
+// Exit: 0 done (also when the export shows that the draft was written before, under its id: `held`), 1
+// refused, or the agent lost after part of the drafts was written (or a collision of `id verify`), 2 usage
+// (also when the native module cannot be loaded, DD-337), 3 the agent unreachable and nothing written, 4
+// the socket's peer is not the agent's user, 5 a request was sent and got no answer: what it hands over may
+// be written (DD-427).
 
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { latestBatches } from '../../shared/ledger/next.ts';
 import type { Answer, Outcome } from '../agent/agent.ts';
@@ -83,6 +86,9 @@ export interface WriteDeps {
   singleFrom?: string;
 }
 
+/** With the checkout's exported events, which say what an id the ledger holds is (`held`). */
+type Told = WriteDeps & Pick<Local, 'events'>;
+
 class Exit extends Error {
   constructor(readonly code: number, message: string) {
     super(message);
@@ -112,10 +118,10 @@ export async function run(d: WriteDeps): Promise<number> {
   }
 }
 
-async function main(d: WriteDeps): Promise<number> {
-  const args = parseArgv(d.argv);
+async function main(deps: WriteDeps): Promise<number> {
+  const args = parseArgv(deps.argv);
   if (args.switches.has('help')) {
-    d.out(USAGE);
+    deps.out(USAGE);
     return 0;
   }
   const known = [...SESSION_KINDS, ...OTHER_COMMANDS.filter(c => c !== 'id' && c !== 'record'), 'id verify', 'record new'];
@@ -123,11 +129,12 @@ async function main(d: WriteDeps): Promise<number> {
   if (args.command === 'replay' || args.command === 'status') throw new UsageError(`there is no ${args.command}: the agent posts what waits itself, and every answer says what waits and what was refused (inventory no 87)`);
   if (!known.includes(args.command)) throw new UsageError(`no command ${args.command}`);
   if (args.flags.has('cwd')) throw new UsageError('there is no --cwd: the ledger agent recognises the project from the working directory of the process (koine/0.3/A05/T03); run the tool in the project\'s worktree');
-  const cwd = realpathSync(path.resolve(d.cwd));
-  const pathsFrom = path.resolve(d.initCwd ?? d.cwd);
+  const cwd = realpathSync(path.resolve(deps.cwd));
+  const pathsFrom = path.resolve(deps.initCwd ?? deps.cwd);
   const koine = path.resolve(one(args, 'koine') ?? ROOT);
-  const worktrees = path.resolve(one(args, 'worktrees') ?? d.env.ATLAS_LEDGER_WORKTREES ?? worktreesOf(koine));
-  const local = await (d.local ?? readLocal)(koine);
+  const worktrees = path.resolve(one(args, 'worktrees') ?? deps.env.ATLAS_LEDGER_WORKTREES ?? worktreesOf(koine));
+  const local = await (deps.local ?? readLocal)(koine);
+  const d: Told = { ...deps, events: local.events };
   const spec = local.pages.spec;
 
   if (args.command === 'id verify' || args.command === 'pending') return numbersCommand(d, args, koine, local);
@@ -170,7 +177,7 @@ async function main(d: WriteDeps): Promise<number> {
         }
       },
       // The agent not answering the write is record.ts's to tell: the record is written by then.
-      write: (drafts, first) => writePreviewed(d, args, toAgent, drafts, first),
+      write: async (drafts, first) => (await writePreviewed(d, args, toAgent, drafts, first)).answers,
       print: a => print(d, args, a),
       readback: d.readback ?? (async (k, files) => (await import('./readback.ts')).readback(k, files, { ...process.env, ...d.env })),
       ...(d.singleFrom !== undefined ? { singleFrom: d.singleFrom } : {}),
@@ -221,65 +228,106 @@ async function main(d: WriteDeps): Promise<number> {
   if (unreachable) throw new Exit(3, `nothing was written: ${unreachable}`);
   if (!project) {
     // Outside a worktree the drafts wait unjudged (inventory no 82). Their preview gives no id, so the tool does: known when no answer comes.
-    const a = await reach(() => toAgent({ op: 'submit', events: drafts.map(dr => ({ id: randomUUID(), ...dr })) }), sameIds(args));
+    const events = drafts.map(dr => ({ ...dr, id: dr.id ?? randomUUID() }));
+    const a = await reach(() => toAgent({ op: 'submit', events }), sameIds(args, drafts), { outside: [...new Set(drafts.map(dr => String(dr.project)))].join(', ') });
     print(d, args, a);
     return a.ok ? 0 : 1;
   }
-  const answers = await writePreviewed(d, args, toAgent, drafts, first, sameIds(args));
-  return answers.at(-1)!.ok ? 0 : 1;
+  const { answers, before } = await writePreviewed(d, args, toAgent, drafts, first, sameIds(args, drafts));
+  return answers.at(-1)!.ok || before ? 0 : 1;
 }
 
 /** How the drafts of a command that got no answer are sent again with the ids they had (DD-427). */
-const sameIds = (args: Args): string => args.command === 'submit'
-  ? 'the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids)'
-  : 'the same command with `--id <id>`';
+const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string => args.command !== 'submit' ? 'the same command with `--id <id>`'
+  : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})`;
 
-/** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`. */
-const ID_HELD = /^id .*with other content$/;
+/** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`; the seq it names. */
+const ID_HELD = /^id .*?(?:seq (\d+) )?with other content$/;
+
+/** What of an event is the fact: the rest (`at`, `expect`, `actor`, the signature) differs when it is sent again. */
+const FACT = ['type', 'project', 'subject', 'mode', 'payload', 'note', 'corrects'] as const;
+
+/**
+ * What a refusal of an id the ledger holds says of the event refused (DD-427), undefined for another refusal. The server
+ * refuses alike the event sent before and another one given its id, so the event held is looked up in the checkout's
+ * export and compared: the same fact (`same`), it is written; another, this one was not. An event not exported or not
+ * fetched yet, or a refusal told later (which keeps the type and the subject only), leaves it to the reader.
+ */
+function held(events: Local['events'], reason: string | undefined, ev: Record<string, unknown>): { same: boolean; says: string } | undefined {
+  const m = ID_HELD.exec(reason ?? '');
+  if (!m) return undefined;
+  const id = String(ev.id);
+  const was = events.find(e => e.id === id) as Record<string, unknown> | undefined;
+  const seq = m[1] ?? was?.seq;
+  const holds = `the ledger holds the id ${id} already${seq === undefined ? '' : `, seq ${String(seq)}`}`;
+  const rest = 'this one was NOT written: write it without `--id`, or without the `id` in the draft file';
+  const look = `\`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\``;
+  if (!was) return { same: false, says: `${holds}, which this checkout's export does not show yet: read it with ${look}. The same type, subject and payload: sent before, it is written, nothing to do. Otherwise ${rest}` };
+  const text = JSON.stringify(was.payload);
+  const what = `${String(was.type)} ${String(was.subject)} ${text.length > 300 ? `${text.slice(0, 300)}…` : text}`;
+  const differs = FACT.filter(k => (ev.payload !== undefined || k === 'type' || k === 'subject') && !isDeepStrictEqual(was[k] ?? null, ev[k] ?? null));
+  if (differs.length > 0) return { same: false, says: `${holds}, another event (${differs.join(', ')}): ${what}. So ${rest}` };
+  if (ev.payload === undefined) return { same: false, says: `${holds}: ${what}. The same payload: sent before, it is written, nothing to do. Otherwise ${rest}` };
+  return { same: true, says: `${holds}, and it is this event: sent before, it is written, nothing to do` };
+}
 
 /**
  * Write what was previewed (the ids kept), once more after a stale expect: the answers in order (the last says
  * whether it was written). The drafts are previewed again as they were given: an id the session gave (`--id`,
  * `submit --draft`) stays, since the draft may be one sent before without an answer, and under a new id it would be
- * stored twice (DD-427). A record's claims are written the same way (record.ts, without `again`), the agent not
- * answering thrown as it is (`reach`).
+ * stored twice (DD-427). `before`: the last draft was refused because it was written before under its id, and nothing is
+ * left to write. When the agent is lost after part of the drafts was written, what is said names both parts. A record's
+ * claims are written the same way (record.ts, without `again`), the agent not answering thrown as it is (`reach`).
  */
-async function writePreviewed(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, drafts: readonly Record<string, unknown>[], first: Answer, again?: string): Promise<Answer[]> {
+async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, drafts: readonly Record<string, unknown>[], first: Answer, again?: string): Promise<{ answers: Answer[]; before?: boolean }> {
   const answers: Answer[] = [];
   let given = drafts;
-  let pending = (first.outcomes ?? []).map((o, i) => ({ ...given[i], id: o.id }));
+  let previewed = first.outcomes ?? [];
+  const line = (i: number, id: unknown) => `  ${i}: ${String(drafts[i].type)} ${String(drafts[i].subject)}${id === undefined ? '' : `, id ${String(id)}`}`;
+  const written: string[] = [];
+  const parts = () => ({ written, left: given.map((dr, i) => line(drafts.length - given.length + i, dr.id)) });
   for (let attempt = 0; ; attempt++) {
-    const a = await reach(() => toAgent({ op: 'submit', events: pending }), again);
+    const pending = previewed.map((o, i) => ({ ...given[i], id: o.id }));
+    const a = await reach(() => toAgent({ op: 'submit', events: pending }), again, parts());
     answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
-    if (at === -1 || a.outcomes![at].code !== 'server-409') return answers;
-    if (ID_HELD.test(a.outcomes![at].reason ?? '')) {
-      d.err(`the ledger holds the id ${String(pending[at].id)} already: sent before without an answer, the event is written, and it is not written again${at + 1 < pending.length ? '; send the drafts after it without it' : ''}`);
-      return answers;
+    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers };
+    const h = held(d.events, a.outcomes![at].reason, previewed[at].event ?? pending[at]);
+    if (h) {
+      const last = at + 1 === pending.length;
+      d.err(`${h.says}${last ? '' : h.same ? '; the drafts after it were not sent: send the file again without it and those before it' : '; the drafts after it were not sent either'}`);
+      return { answers, before: h.same && last };
     }
-    if (attempt > 0) return answers;
+    if (attempt > 0) return { answers };
     d.err('the expect was stale: previewed again on what the ledger holds now');
+    written.push(...a.outcomes!.slice(0, at).map((o, i) => `${line(i, o.id)}: ${o.status === 'stored' ? `stored as seq ${o.seq}` : o.status}`));
     given = given.slice(at);
-    const next = await reach(() => toAgent({ op: 'preview', events: given }), again);
+    const next = await reach(() => toAgent({ op: 'preview', events: given }), again, parts());
     answers.push(next);
     print(d, args, next);
-    if (!next.ok) return answers;
-    pending = (next.outcomes ?? []).map((o, i) => ({ ...given[i], id: o.id }));
+    if (!next.ok) return { answers };
+    previewed = next.outcomes ?? [];
   }
 }
 
+/** Of several drafts, the lines of those stored or queued before a request failed and of those left; `outside`: client.ts noAnswer. */
+interface Sent { written?: readonly string[]; left?: readonly string[]; outside?: string }
+
 /**
- * The agent's answer. Not reached (or a preview not answered): exit 3, nothing written. A request sent and not answered:
- * exit 5, with `again`, how to send it once more (DD-427). Without `again`, either is thrown as it is.
+ * The agent's answer. Not reached (or a preview not answered): exit 3, nothing written; exit 1 once drafts of the same
+ * command were written, naming them and those left. A request sent and not answered: exit 5, with `again`, how to send it
+ * once more (DD-427). Without `again`, either is thrown as it is.
  */
-async function reach(f: () => Promise<Answer>, again?: string): Promise<Answer> {
+async function reach(f: () => Promise<Answer>, again?: string, { written = [], left = [], outside }: Sent = {}): Promise<Answer> {
   try {
     return await f();
   } catch (e) {
-    if (e instanceof PeerMismatch) throw new Exit(4, e.message);
-    if (e instanceof NoAnswer && again !== undefined) throw new Exit(5, noAnswer(e, again));
-    if (e instanceof AgentUnreachable && again !== undefined) throw new Exit(3, `nothing was written: ${e.message}`);
+    const partly = (why: string) => [`only part of the drafts was written: ${why}`, 'Written or queued:', ...written, 'Not written:', ...left,
+      'Once the agent answers, send those not written with the same `submit --draft <file> --write`, the others taken out of the file.'].join('\n');
+    if (e instanceof PeerMismatch) throw new Exit(4, written.length > 0 && again !== undefined ? partly(e.message) : e.message);
+    if (e instanceof NoAnswer && again !== undefined) throw new Exit(5, [noAnswer(e, again, { outside }), ...(written.length > 0 ? ['Written or queued before that, to be taken out of the file too:', ...written] : [])].join('\n'));
+    if (e instanceof AgentUnreachable && again !== undefined) throw written.length > 0 ? new Exit(1, partly(e.message)) : new Exit(3, `nothing was written: ${e.message}`);
     throw e;
   }
 }
@@ -373,10 +421,15 @@ function outcomeLine(o: Outcome): string {
 }
 
 /** What waits and what was refused when posted later (inventory no 80), every answer. */
-function report(d: WriteDeps, a: Answer, json = false): void {
+function report(d: Told, a: Answer, json = false): void {
   if (!a.ok && a.code) d.err(`refused: ${a.code}: ${a.code === 'lease-exhausted' ? `租约用尽 (${a.reason})` : a.reason}`);
   if (a.waiting) (json ? d.err : d.out)(`${a.waiting} event(s) of this project wait in the agent's queue; it posts them when homelab answers`);
-  for (const r of a.rejected ?? []) d.err(`refused when posted later: ${r.type} ${r.subject} (${r.id}): ${r.code}: ${r.reason} [refused at ${r.at}; ${WHOSE[r.source ?? 'not-recorded']}]`);
+  for (const r of a.rejected ?? []) {
+    d.err(`refused when posted later: ${r.type} ${r.subject} (${r.id}): ${r.code}: ${r.reason} [refused at ${r.at}; ${WHOSE[r.source ?? 'not-recorded']}]`);
+    // A session's draft sent twice under its id, once more while the first waited; an internal writer looks after its own.
+    const h = r.source === 'importer' || r.source === 'reconciler' ? undefined : held(d.events, r.reason, { id: r.id, type: r.type, subject: r.subject });
+    if (h) d.err(`  ${h.says}`);
+  }
 }
 
 /** Whose event a refusal told later was: the answer that tells it may come days after, to a session that did not write it (DD-435). */
@@ -390,14 +443,14 @@ const WHOSE: Record<RejectionSource, string> = {
 /** The agent's answer with each refusal's source written, so that `--json` too says one that is not recorded (DD-435). */
 const withSources = (a: Answer): Answer => (a.rejected?.length ? { ...a, rejected: a.rejected.map(r => ({ ...r, source: r.source ?? 'not-recorded' })) } : a);
 
-function print(d: WriteDeps, args: Args, a: Answer): void {
+function print(d: Told, args: Args, a: Answer): void {
   const json = args.switches.has('json');
   if (json) d.out(JSON.stringify(a, null, 2));
   else for (const o of a.outcomes ?? []) d.out(outcomeLine(o));
   report(d, a, json);
 }
 
-async function take(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean): Promise<number> {
+async function take(d: Told, args: Args, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean): Promise<number> {
   const prefix = args.positionals[0];
   if (!prefix || args.positionals.length > 1) throw new UsageError('take <prefix>');
   if (!write) {
@@ -411,7 +464,7 @@ async function take(d: WriteDeps, args: Args, toAgent: (r: Record<string, unknow
   return 0;
 }
 
-async function fill(d: WriteDeps, args: Args, pathsFrom: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
+async function fill(d: Told, args: Args, pathsFrom: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
   if (args.positionals.length === 0) throw new UsageError('fill <file> …');
   const texts = new Map(args.positionals.map(f => [path.resolve(pathsFrom, f), readFileSync(path.resolve(pathsFrom, f), 'utf8')]));
   const ps = placeholders(spec, texts);

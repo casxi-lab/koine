@@ -75,15 +75,18 @@ export interface ClientOptions {
  * What is said of a request that got no answer (DD-427), the same for the writing tool, `record new` and the rollback: why,
  * that it was sent, its events with their ids, how to look for them, what is left to do of one that is stored (`found`),
  * and how to send the others with the ids they have (`again`). The server refuses an id it holds (409), so an event sent
- * again so is stored once at most. Of a request with no events (`take`, `flush`), `again` alone.
+ * again so is stored once at most. Of a request with no events (`take`, `flush`), `again` alone. `outside`: the projects
+ * of drafts sent from no worktree, which wait unsigned until the tool runs in one of theirs, where `flush` also is run.
  */
-export function noAnswer(e: NoAnswer, again: string, found = 'nothing to do'): string {
+export function noAnswer(e: NoAnswer, again: string, { found = 'nothing to do', outside }: { found?: string; outside?: string } = {}): string {
   const events = (e.request.events ?? []) as readonly { type?: unknown; subject?: unknown; id?: unknown }[];
   if (events.length === 0) return `no answer: ${e.message}. The request was sent, and the agent may have done it: ${again}`;
   return [
     `no answer: ${e.message}. The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:`,
     ...events.map(ev => `  ${String(ev.type)} ${String(ev.subject)}, id ${String(ev.id)}`),
-    'Do not write them again under new ids: what is stored would be in the ledger twice. Once the agent answers `ledger:write flush` (it says what waits, and what was refused when posted later), look for each id in the export, which holds a stored event within half a minute:',
+    `Do not write them again under new ids: what is stored would be in the ledger twice. ${outside === undefined
+      ? 'Once the agent answers `ledger:write flush` (it says what waits, and what was refused when posted later),'
+      : `In a worktree of ${outside}, run \`ledger:write flush\` until it answers (it signs and sends the drafts that wait, and says what still waits and what was refused; outside a worktree it is refused); then`} look for each id in the export, which holds a stored event within half a minute:`,
     '  git fetch origin ledger && git grep -F <id> origin/ledger -- :/events',
     `Found: it is written, ${found}. Not found, and nothing waiting: ${again}; an id the ledger holds is refused, not stored again.`,
   ].join('\n');

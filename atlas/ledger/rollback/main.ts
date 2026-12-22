@@ -309,7 +309,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
     } catch (e) {
       const before = rollback ? 'the rollback was written, the voids were not: ' : '';
       if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);
-      if (e instanceof NoAnswer) throw new NoAnswer(`${rollback ? 'the rollback was written; ' : ''}${noAnswer(e, 'run step 2 again, which gives the events the same ids', 'and step 2 run again leaves it out and sends the rest')}`, e.request);
+      if (e instanceof NoAnswer) throw new NoAnswer(`${rollback ? 'the rollback was written; ' : ''}${noAnswer(e, 'run step 2 again, which gives the events the same ids', { found: 'and step 2 run again leaves it out and sends the rest' })}`, e.request);
       if (e instanceof AgentUnreachable) throw new AgentUnreachable(`${before || 'nothing was written: '}${e.message}`);
       throw e;
     }

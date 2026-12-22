@@ -314,7 +314,7 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     writeFileSync(path.join(s.root, 'draft.json'), json);
     const again = await tool(s, ['submit', '--draft', path.join(s.root, 'draft.json'), '--write']);
     expect(again.code, again.text).toBe(how === 'taken' ? 1 : 0);
-    if (how === 'taken') expect(again.err).toContain(`the ledger holds the id ${ids[0]} already: sent before without an answer, the event is written, and it is not written again; send the drafts after it without it`);
+    if (how === 'taken') expect(again.err).toContain(`the ledger holds the id ${ids[0]} already, seq 1, and it is this event: sent before, it is written, nothing to do; the drafts after it were not sent: send the file again without it and those before it`);
     expect(s.server.events.map(e => e.id)).toEqual(ids);
   });
 

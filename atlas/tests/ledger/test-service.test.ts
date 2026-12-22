@@ -378,7 +378,7 @@ describe('the test service (row 79)', () => {
     const id = /stored as seq 1 \((\S+)\)/.exec(first.text)![1];
     const again = await tool([...send('koine#1'), '--id', id]);
     expect(again.code, again.text).toBe(1);
-    expect(again.text).toMatch(/refused: server-409: id \S+ is already the id of seq 1 with other content\nthe ledger holds the id \S+ already: /);
+    expect(again.text).toMatch(/refused: server-409: id \S+ is already the id of seq 1 with other content\nthe ledger holds the id \S+ already, seq 1, which this checkout's export does not show yet: /);
     const pid = Number(ready.serverPid);
     process.kill(pid, 'SIGSTOP');
     let queued;

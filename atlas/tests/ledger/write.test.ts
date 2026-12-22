@@ -798,11 +798,10 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     const next = again(s, w);
     if (next) await cli([...CLEAR, ...next, '--write']);
     expect(cleared(s)).toHaveLength(1);
-    // sent again all the same (the export not read again yet): the server holds the id, and no new id is given to it
+    // sent again all the same: the server holds the id, and no new id is given to it
     const r = await cli([...CLEAR, '--id', cleared(s)[0], '--write']);
-    expect(r.code, r.text).toBe(1);
-    expect(r.err).toContain(`the ledger holds the id ${cleared(s)[0]} already: sent before without an answer, the event is written, and it is not written again`);
-    expect(r.text).not.toContain('the expect was stale');
+    expect(r.code, r.text).toBe(0);
+    expect(r.err).toEqual([`the ledger holds the id ${cleared(s)[0]} already, seq 7, and it is this event: sent before, it is written, nothing to do`]);
     expect(cleared(s)).toHaveLength(1);
   });
 
@@ -836,7 +835,8 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     expect.soft(w.text).toContain('gave no answer. The request was sent');
     expect.soft(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); an id the ledger holds is refused, not stored again.');
     void silence();
-    expect.soft((await cli(stored)).code).toBe(1);
+    const same = await cli(stored);
+    expect.soft(same.code, same.text).toBe(0);
     expect.soft(cleared(s)).toHaveLength(1);
     // not stored, and its expect stale by the time it is sent again: previewed again under the same id
     const lost = await draft('lost.json', ['task.resume', A, '--basis', 'b']);
@@ -885,10 +885,130 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     expect(w.code, w.text).toBe(5);
     const id = /^ {2}notice\.send koine, id (\S+)$/m.exec(w.text)![1];
     void silence();
+    // the report's first step, `flush`, is of a worktree of the draft's project: refused here, it signs the draft there (review 1 R1-3)
+    expect.soft(w.text).toContain('In a worktree of koine, run `ledger:write flush` until it answers (it signs and sends the drafts that wait, and says what still waits and what was refused; outside a worktree it is refused); then look for each id in the export');
+    expect((await cli(['flush'], outside)).text).toContain('refused: not-in-worktree');
     expect((await cli([...send, '--id', id], outside)).code).toBe(0);
     s.agent.handle = real;
-    expect((await cli(['flush'])).code).toBe(0);
+    // it waits twice; signed while homelab is down, both are posted when it is back, and the second is refused: it says what the
+    // id is (the refusal keeps no payload to compare)
+    s.server.online = false;
+    expect((await cli(['flush'])).text).toContain('2 event(s) of this project wait');
+    s.server.online = true;
+    const f = await cli(['flush']);
+    expect(f.code, f.text).toBe(0);
     expect(s.server.events.filter(e => e.type === 'notice.send' && e.project === 'koine').map(e => e.id)).toEqual([id]);
+    expect(f.err).toHaveLength(2);
+    expect(f.err[1]).toBe(`  the ledger holds the id ${id} already, seq 7: notice.send koine {"to":["krepi"],"about":"koine#1","kind":"consult"}. The same payload: sent before, it is written, nothing to do. Otherwise this one was NOT written: write it without \`--id\`, or without the \`id\` in the draft file`);
+  });
+
+  /** The server's own words for an id it holds (deploy/atlas_server/ledger.py `_checked`), which name the seq. */
+  const serverWords = (s: Setup): void => {
+    const post = s.server.post.bind(s.server);
+    s.server.post = async events => {
+      const a = await post(events);
+      for (const r of a.results) if (r.error === 'id already stored with other content') r.error = `id ${String(events[0].id)} is already the id of seq ${s.server.events.find(e => e.id === events[0].id)!.seq} with other content`;
+      return a;
+    };
+  };
+
+  it('an id the ledger holds: the same event is written before (exit 0), another is NOT written, one the export does not show is told with both cases (review 1 R1-1)', async () => {
+    const s = setup();
+    await seed(s);
+    serverWords(s);
+    const { cli } = await onSocket(s);
+    const file = path.join(s.koine, 'd.json');
+    const submit = ['submit', '--draft', file, '--write'];
+    const cmd = ['task.resume', A, '--basis', 'first fact'];
+    writeFileSync(file, (await cli([...cmd, '--json'])).out.join('\n'));
+    expect((await cli(submit)).text).toContain('stored as seq 7');
+    const id = String(s.server.events.at(-1)!.id);
+    const held = `the ledger holds the id ${id} already, seq 7`;
+    const notWritten = 'this one was NOT written: write it without `--id`, or without the `id` in the draft file';
+    const same = await cli(submit);
+    expect.soft(same.code, same.text).toBe(0);
+    expect.soft(same.err).toEqual([`${held}, and it is this event: sent before, it is written, nothing to do`]);
+    // the draft edited, its id kept; the same payload with another note; the id of another type's event
+    writeFileSync(file, readFileSync(file, 'utf8').replace('first fact', 'a second fact'));
+    const edited = await cli(submit);
+    expect.soft(edited.code, edited.text).toBe(1);
+    expect.soft(edited.err).toEqual([`${held}, another event (payload): task.resume ${A} {"basis":"first fact"}. So ${notWritten}`]);
+    const noted = await cli([...cmd, '--id', id, '--note', 'n', '--write']);
+    expect.soft(noted.code, noted.text).toBe(1);
+    expect.soft(noted.err).toEqual([expect.stringContaining(`${held}, another event (note): `)]);
+    const other = await cli(['task.resume', A, '--basis', 'x', '--id', 'seed-confirm', '--write']);
+    expect.soft(other.code, other.text).toBe(1);
+    expect.soft(other.err).toEqual([expect.stringMatching(/^the ledger holds the id seed-confirm already, seq 2, another event \(type, payload\): claim\.confirm \S+ \{.*\}\. So this one was NOT written: /)]);
+    // the checkout's export ends before seq 7: not decided, both cases told
+    s.local = { ...s.local, events: s.server.events.slice(0, 6) };
+    const unknown = await cli([...cmd, '--id', id, '--write']);
+    expect.soft(unknown.code, unknown.text).toBe(1);
+    expect.soft(unknown.err).toEqual([`${held}, which this checkout's export does not show yet: read it with \`git fetch origin ledger && git grep -F ${id} origin/ledger -- :/events\`. The same type, subject and payload: sent before, it is written, nothing to do. Otherwise ${notWritten}`]);
+    expect(s.server.events.slice(6).map(e => e.payload)).toEqual([{ basis: 'first fact' }]);
+    // as it says: without the id, the second fact is written
+    const d = JSON.parse(readFileSync(file, 'utf8')) as { outcomes: { event: { id?: string } }[] };
+    delete d.outcomes[0].event.id;
+    writeFileSync(file, JSON.stringify(d));
+    expect((await cli(submit)).code).toBe(0);
+    expect(s.server.events.slice(6).map(e => e.payload)).toEqual([{ basis: 'first fact' }, { basis: 'a second fact' }]);
+  });
+
+  it('several drafts, the agent lost after the first was written: the report names what is written and what is left, never "nothing was written" nor exit 3 (review 1 R1-2)', async () => {
+    const cases = [
+      ['the second preview is not answered', 'preview', 'taken', 1], ['the second write is not sent', 'submit', undefined, 1], ['the second write is not answered', 'submit', 'dropped', 5],
+    ] as const;
+    for (const [name, op, how, code] of cases) {
+      const s = setup();
+      await seed(s);
+      serverWords(s);
+      const { o, cli } = await onSocket(s);
+      const file = path.join(s.koine, 'two.json');
+      const outcomes = [];
+      for (const c of [['notice.send', 'koine', '--to', 'krepi', '--about', 'koine#1', '--kind', 'consult'], ['task.resume', A, '--basis', 'b']]) {
+        outcomes.push(...(JSON.parse((await cli([...c, '--json'])).out.join('\n')) as Answer).outcomes!);
+      }
+      writeFileSync(file, JSON.stringify({ outcomes }));
+      // another writer makes the second draft's expect stale as it is posted
+      const post = s.server.post.bind(s.server);
+      let raced = false;
+      s.server.post = async events => {
+        if (!raced && events[0].type === 'task.resume') {
+          raced = true;
+          s.server.inject({ id: 'other-writer-9', type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, expect: 2, sig: SIG });
+        }
+        return post(events);
+      };
+      let n = 0;
+      const second = (q: Record<string, unknown>) => q.op === op && ++n === 2;
+      if (how) o.how = q => (second(q) ? how : undefined);
+      else {
+        o.before = q => {
+          if (second(q)) throw new AgentUnreachable('connect ENOENT (test); nothing was sent');
+        };
+      }
+      const r = await cli(['submit', '--draft', file, '--write']);
+      expect.soft(r.code, `${name}: ${r.text}`).toBe(code);
+      expect.soft(r.text, name).not.toContain('nothing was written');
+      const [first, left] = outcomes.map(x => x.id);
+      const said = r.err.at(-1)!;
+      if (code === 1) {
+        expect.soft(said, name).toMatch(/^ledger:write: only part of the drafts was written: /);
+        expect.soft(said, name).toContain(`\nWritten or queued:\n  0: notice.send koine, id ${first}: stored as seq 7\nNot written:\n  1: task.resume ${A}, id ${left}\nOnce the agent answers, send those not written with the same`);
+      } else {
+        expect.soft(said, name).toContain(`may be stored, or wait in its queue:\n  task.resume ${A}, id ${left}\nDo not write`);
+        expect.soft(said, name).toContain(`\nWritten or queued before that, to be taken out of the file too:\n  0: notice.send koine, id ${first}: stored as seq 7`);
+      }
+      // done as it says: what is left is written, each fact once
+      o.how = () => undefined;
+      o.before = () => undefined;
+      // the whole file: the first is written before, and the one after it is still to be sent
+      const whole = await cli(['submit', '--draft', file, '--write']);
+      expect.soft(whole.code, whole.text).toBe(1);
+      expect.soft(whole.err.at(-1), name).toBe(`the ledger holds the id ${first} already, seq 7, and it is this event: sent before, it is written, nothing to do; the drafts after it were not sent: send the file again without it and those before it`);
+      writeFileSync(file, JSON.stringify({ outcomes: outcomes.slice(1) }));
+      expect.soft((await cli(['submit', '--draft', file, '--write'])).code, name).toBe(0);
+      expect.soft(s.server.events.slice(6).map(e => e.id), name).toEqual([first, 'other-writer-9', left]);
+    }
   });
 
   it('guard: a write not sent (no socket, a peer of another uid) reports why and writes nothing, exit 3 and 4, as before (design row 10)', async () => {
