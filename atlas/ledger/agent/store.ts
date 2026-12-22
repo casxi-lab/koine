@@ -29,7 +29,11 @@ export type QueueEntry =
   | { signed: true; event: Record<string, unknown>; writer?: InternalWriter }
   | { signed: false; draft: Record<string, unknown>; actor: Record<string, unknown>; at: string };
 
-export interface Rejection { id: string; type: string; subject: string; code: string; reason: string; at: string }
+/** Whose a refused event was (DD-435): a session's or an internal writer's; `not-recorded` is what the writing tool writes for one with no `source`. */
+export type RejectionSource = 'session' | InternalWriter | 'not-recorded';
+
+/** A queued event refused when it was posted: when (`at`), and whose it was (`source`; none in one kept before the agent recorded it). */
+export interface Rejection { id: string; type: string; subject: string; code: string; reason: string; at: string; source?: RejectionSource }
 
 export interface ProjectState {
   queue: QueueEntry[];

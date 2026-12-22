@@ -25,7 +25,7 @@
 //                                                      (koine/0.3/A05/T01) and the import's and
 //                                                      mirror's (koine/0.3/A05/T02)
 // Every answer carries `rejected`: queued events of the project refused when they were posted later
-// (inventory row 60), each told once.
+// (inventory row 60), each told once, with when (`at`) and whose event it was (`source`; DD-435).
 //
 // The agent keeps one projection of the stored events, and the index of shared/ledger/facts.ts beside
 // it, as the mirror grows (DD-217): the guards, the numbers and the preview read it, with the queued
@@ -285,7 +285,7 @@ export class Agent {
   private reject(project: string, ev: Record<string, unknown>, code: string, reason: string, writer?: InternalWriter): void {
     // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
     this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
-    const r = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now() };
+    const r: Rejection = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now(), source: writer ?? 'session' };
     this.edit(project, s => s.rejections.push(r));
     if (writer === undefined) return;
     // An internal writer's queued event (DD-404): the alarm, and the writer told at its next write, so that it computes
