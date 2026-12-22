@@ -15,7 +15,7 @@
 | kosmo/0.2/F05 | COMPLETE | PASS | 跨客户端复制粘贴；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.2/F06 | COMPLETE | PASS | 受信呈现与逻辑输出；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.2/F07 | COMPLETE | PASS | 重连；1 个任务；T00 COMPLETE |
-| kosmo/0.2/F08 | PLANNED | NOT RUN | 0.2 收尾；1 个任务 |
+| kosmo/0.2/F08 | COMPLETE | PASS | 0.2 收尾；1 个任务；T00 COMPLETE |
 
 ## 任务
 
@@ -42,7 +42,7 @@
 | kosmo/0.2/F06/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-16-f06-t00-close](../../progress/history/kosmo/2026-12-16-f06-t00-close.md) |
 | kosmo/0.2/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-20-f06-t01-close](../../progress/history/kosmo/2026-12-20-f06-t01-close.md) |
 | kosmo/0.2/F07/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-f07-t00-close](../../progress/history/kosmo/2026-12-17-f07-t00-close.md) |
-| kosmo/0.2/F08/T00 | PLANNED | NOT RUN | 批 1（recording） |
+| kosmo/0.2/F08/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-22-f08-t00-single](../../progress/history/kosmo/2026-12-22-f08-t00-single.md) |
 
 ## 待负责人决定
 
