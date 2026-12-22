@@ -17,12 +17,15 @@ const row = (id: string) => `| ${id} | IN PROGRESS | NOT RUN | — |`;
 const blob = (n: number) => n.toString(16).padStart(40, 'b');
 const sha = (n: number) => n.toString(16).padEnd(40, 'c');
 
+const KOSMO_PAGE = 'progress/projects/kosmo-0.2.md';
+
 const texts = new Map<string, string>([
   [blob(1), ['# koine 0.3', '', '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', row('koine/0.3/G00'), row(T03), row(T04), ''].join('\n')],
   [blob(2), '# koine 0.3 阶段里程碑\n'],
   // a record whose front matter names T03 and whose H1 names T04; one with an H1 only
   [blob(3), `---\nkind: batch\ntask: ${T03}\n---\n\n# 批次记录：${T04} 批 1\n`],
   [blob(4), `# 批次记录：${T04} 批 1\n`],
+  [blob(5), `---\nkind: maintenance\n---\n\n# 维护记录：${T04}\n`],
   // tracking.md versions: the row of koine in the effectivity table each holds
   [blob(30), 'none'], [blob(31), 'koine 0.3 台账'], [blob(32), 'koine 0.3 已回退'],
 ]);
@@ -55,6 +58,15 @@ const LOG = [
   // the rollback
   pr(7, T04, [edit(TRACKING, blob(32), blob(31))]),
 ];
+// The switch (no record), another project's status page with a koine record, an edited record, a maintenance record, a
+// proposal: `undefined` is left to the join, which gives the project of the PR's tasks.
+const PROJECTS = [
+  ...LOG.slice(0, 3),
+  pr(4, T04, [add(KOSMO_PAGE, blob(2)), add(`${RECORDS}/2026-12-07-g00-t03-batch1.md`, blob(3))]),
+  pr(5, T04, [edit(`${RECORDS}/2026-12-07-g00-t04-batch1.md`, blob(3), blob(4))]),
+  pr(6, T04, [add('progress/history/maintenance/2026-12-07-x.md', blob(5))]),
+  pr(7, T04, [add('docs/proposals/kyto-x.md', blob(2))]),
+];
 
 describe('the tasks of koine\'s PRs around the switch', () => {
   const old = new OldReading();
@@ -69,6 +81,11 @@ describe('the tasks of koine\'s PRs around the switch', () => {
   it('from the switch on: those of the records it adds, by their front matter, and none by its title', () => {
     expect([3, 4, 5, 6].map(tasks)).toEqual([[], [], [T03], []]);
     expect(r.prs.filter(p => p.commit.pr!.number >= 3 && p.commit.pr!.number <= 6).map(p => p.recordTasks)).toEqual([[], [], [T03], []]);
+  });
+
+  it('its project is its records\' task\'s, else that of the records it changes, never the title\'s', async () => {
+    const p = await replayHistory(PROJECTS, io, { lastDay: '2026-12-07', old: new OldReading() });
+    expect(p.prs.map(x => x.project)).toEqual(['koine', 'koine', undefined, 'koine', 'koine', 'build', undefined]);
   });
 
   it('after a rollback: the title\'s again', () => {

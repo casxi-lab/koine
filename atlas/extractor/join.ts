@@ -47,7 +47,7 @@
 import type {
   Adr, Artifact, Backlinks, Batch, BundleIds, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
   Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
-  Phase, Project, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
+  Phase, Project, ProjectId, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
 import { parseWorkId, scanRefs } from '../shared/ids.ts';
@@ -624,6 +624,12 @@ export function join(input: JoinInput): JoinOutput {
     const pr = prById.get(id)!;
     if (get(task, 'task') && !pr.tasks.includes(task)) pr.tasks.push(task);
   }
+  // A koine PR whose records and pages name no one project (timeline.ts, from koine's switch on) has that of its tasks.
+  for (const p of prs) {
+    if (p.project || p.repo !== 'casxi-build') continue;
+    const own = uniq(p.tasks.map(t => t.split('/')[0] as ProjectId));
+    p.project = own.length === 1 ? own[0] : 'build';
+  }
   /**
    * The PRs of a task's own record that are the task's: those its front matter lists; of one without front matter,
    * casxi-build PRs, the PRs the task owns, and PRs that are not entities (other repositories, not merged).
@@ -701,8 +707,8 @@ export function join(input: JoinInput): JoinOutput {
         if (r.recordKind !== 'single') note('info', 'join-batch-unnumbered', `${r.id}: ${r.recordKind} record of ${t.id} has no batch number; not listed as a batch`, r.src);
         continue;
       }
-      // The PR that added the record comes first where the budget counts by batches and it is one (carriesBatch).
-      const own = uniq([...(r.addedBy && carriesBatch(r, t.budget) ? [r.addedBy] : []), ...ownPrs(t.id, r)]);
+      // The PR that added the record comes first where it did the batch's work (carriesBatch).
+      const own = uniq([...(r.addedBy && carriesBatch(r, t.budget, prById.get(r.addedBy)) ? [r.addedBy] : []), ...ownPrs(t.id, r)]);
       batches.push({
         // A single record (ADR-0083) is its task's batch 1, which closes it: a close batch (inventory no 28).
         n: r.batch, record: r.id, ...(r.day ? { day: r.day } : {}), kind: (r.recordKind === 'single' ? 'close' : r.recordKind) as Batch['kind'],
@@ -1547,12 +1553,17 @@ export function budgetUnit(b: Task['budget']): string {
 }
 
 /**
- * Whether the PR that added the record is one of the task's batches, which its budget counts (docs/governance/metadata.md,
- * 本记录所在的 PR 是否计入预算; ADR-0081 decision 3): the unit is 批, and the record is of a batch, a close or a stop (a single
- * record is both), or a decision that did the batch's work (it ticks a criterion or moves a counter).
+ * Whether the PR that added the record did the task's work, so that its budget counts it (docs/governance/metadata.md,
+ * 本记录所在的 PR 是否计入预算; ADR-0081 decision 3). The record is of a batch, a close or a stop (a single record is both), or
+ * a decision that did the batch's work (it ticks a criterion or moves a counter). With the unit 批 that PR is the batch.
+ * With `atlas/` 的 PR a PR that only adds the record is not counted, one that changes `atlas/` as well is the `atlas/` PR
+ * itself, which its record does not write (koine 0.2: "PR 编号由协调会话补写，`prs` 不另写").
  */
-export function carriesBatch(r: Pick<HistoryRecord, 'recordKind' | 'checked' | 'progress' | 'fromFrontMatter'>, b: Task['budget']): boolean {
-  if (!r.fromFrontMatter || budgetUnit(b) !== '批') return false;
+export function carriesBatch(
+  r: Pick<HistoryRecord, 'recordKind' | 'checked' | 'progress' | 'fromFrontMatter'>, b: Task['budget'], pr?: Pick<PullRequest, 'files'>,
+): boolean {
+  const unit = budgetUnit(b);
+  if (!r.fromFrontMatter || (unit !== '批' && !(unit === 'atlas/ 的 PR' && pr?.files?.some(f => f.startsWith('atlas/'))))) return false;
   if (r.recordKind === 'decision') return r.checked.length > 0 || Object.keys(r.progress).length > 0;
   return r.recordKind === 'batch' || r.recordKind === 'close' || r.recordKind === 'stop' || r.recordKind === 'single';
 }
@@ -1576,7 +1587,7 @@ export function taskBudget(
   const byId = new Map(records.map(r => [r.id, r]));
   const counted = batches.flatMap(b => {
     const r = byId.get(b.record);
-    const own = r && carriesBatch(r, t.budget) && r.addedBy ? [r.addedBy] : [];
+    const own = r?.addedBy && carriesBatch(r, t.budget, prOf(r.addedBy)) ? [r.addedBy] : [];
     if (r?.budgetPrs) return [...own, ...r.budgetPrs];
     if (unit === '批') return own;
     const adr = scope === 'with-build' && r?.addedBy && r.adrs.some(a => adrOf(a)?.pr === r.addedBy) ? [r.addedBy] : [];

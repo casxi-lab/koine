@@ -988,19 +988,18 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     }
     if (c.pr) {
       const files = [...new Set(c.changes.flatMap(ch => (ch.oldPath && ch.oldPath !== ch.path ? [ch.oldPath, ch.path] : [ch.path])))];
-      const statusProjects = [...stages.keys()].filter(p => c.changes.some(ch => ch.path.startsWith(`progress/projects/${p}`)));
-      const recordProjects = [...new Set(recordsAdded.map(p => recordProject(p.split('/')[2])).filter((x): x is ProjectId => x !== undefined))];
-      const taskProjects = [...new Set(recordTasks.map(t => t.split('/')[0]))];
-      // From koine's switch on, a PR's project is that of the pages, the records and their tasks it touched, and its
-      // tasks are those records'; before it, its title and branch come first.
+      const statusProjects = [...stages.keys()].filter(p => c.changes.some(ch => ch.path.startsWith(`progress/projects/${p}`))) as ProjectId[];
+      const recordProjects = (records: string[]) => [...new Set(records.map(p => recordProject(p.split('/')[2])).filter((x): x is ProjectId => x !== undefined))];
+      const only = <T>(xs: T[]) => (xs.length === 1 ? xs[0] : undefined);
+      // From koine's switch on, a PR's tasks are those of the records it adds, and its project is that of these tasks, of
+      // the records it changes or of the status pages it changes, the first of the three that is one project (none here:
+      // the join gives that of its tasks); before it, its title and branch come first.
       const permit = old.permit({ kind: 'pr', file: when.pr! });
-      const project = (permit ? titleProject(permit, c.pr.title) ?? branchProject(permit, c.pr.branch).project : undefined)
-        ?? (statusProjects.length === 1 ? statusProjects[0] as ProjectId : undefined)
-        ?? (recordProjects.length === 1 ? recordProjects[0] : undefined)
-        ?? (!permit && taskProjects.length === 1 ? taskProjects[0] as ProjectId : undefined)
-        ?? 'build';
+      const project = permit
+        ? titleProject(permit, c.pr.title) ?? branchProject(permit, c.pr.branch).project ?? only(statusProjects) ?? only(recordProjects(recordsAdded)) ?? 'build'
+        : only([...new Set(recordTasks.map(t => t.split('/')[0] as ProjectId))]) ?? only(recordProjects(files.filter(p => RECORD_PATH.test(p)))) ?? only(statusProjects);
       const tasks = permit ? inferPrTasks(permit, {
-        title: c.pr.title, branch: c.pr.branch, project, stages: stages.get(project) ?? [...(knownStages.get(project) ?? [])],
+        title: c.pr.title, branch: c.pr.branch, project: project!, stages: stages.get(project!) ?? [...(knownStages.get(project!) ?? [])],
         recordTasks, known: id => (firstSeen.get(id) ?? Infinity) <= ci,
       }) : recordTasks;
       out.prs.push({ commit: c, when, files, records: recordsAdded, recordTasks, stages, tasks, project });
@@ -1008,7 +1007,8 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     } else {
       out.plain.push({ commit: c, when });
     }
-    // ADR events of commits without a PR: before koine's switch the first project token of the file slug, else casxi-build.
+    // ADR events of commits without a PR, or whose PR has no project: before koine's switch the first project token of the
+    // file slug, else casxi-build.
     for (const e of events) {
       if (e.project !== undefined || !e.kind.startsWith('adr-')) continue;
       const slug = /^docs\/decisions\/\d{4}-([^/]+)\.md$/.exec(e.to ?? '')?.[1] ?? '';

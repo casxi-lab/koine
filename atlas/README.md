@@ -209,7 +209,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     koine PRs that added its batch, close, stop and single records, and its decision records that tick
     a criterion or move a counter; for `atlas/` 的 PR the koine PRs, and for PR the implementation
     repositories' (koine's too where the cell counts them), that its batches write in `budget_prs`, else
-    in `prs`. `stated` is `budget_used` of the latest record that writes it.
+    in `prs`. A PR that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does
+    not write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
   - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
     finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
   - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
@@ -231,8 +232,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   - `before-switch`: a record without front matter at a commit before its project's switch, and the
     page of a stage closed before it;
   - `pr-before-switch`: the title and branch of a koine PR merged before koine's switch
-    (koine@b7923f02), which name its project and tasks. A PR merged since has those of the records it
-    added and of the batch records that write it;
+    (koine@b7923f02), which name its project and tasks. A PR merged since has the tasks
+    of the records it added and of the batch records that write it; its project is theirs, else that of
+    the records or status pages it changes, else `build`;
   - `not-switched`: the page of a project without a row (or in 影子) at a commit where another is
     switched, counted with its project;
   - `rolled-back`: a project whose row says 已回退.

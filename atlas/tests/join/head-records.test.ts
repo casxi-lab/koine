@@ -40,6 +40,15 @@ describe('DD-18: the budget a task used, in the unit of its cell', () => {
     expect(use(c, T)).toMatchObject({ scope: 'build', used: 2, prs: ['casxi-build#90', 'casxi-build#91'], stated: { used: 2, limit: 2 } });
   });
 
+  it('`atlas/` 的 PR: a PR that changes atlas/ and adds its own record, which does not write it, is one of them', () => {
+    const c: JoinCase = {
+      tasks: [{ id: T, budget: { raw: 'M，≤2 个 `atlas/` 的 PR', size: 'M', prLimit: 2, prLimitText: '≤2 个 `atlas/` 的 PR', head: { size: 'M', limit: 2, atMost: true, unit: 'atlas/ 的 PR' } } as Task['budget'] }],
+      records: [batch(T, 1, '', 101), file(T, 2, 'close', 'batch: 2\ncriteria_checked: [D1, D2]\ncloses: true\n', 102)],
+      files: { 'casxi-build#101': ['atlas/extractor/join.ts', 'progress/history/koine/x.md'], 'casxi-build#102': ['progress/history/koine/y.md'] },
+    };
+    expect(use(c, T)).toEqual({ scope: 'build', used: 1, prs: ['casxi-build#101'] });
+  });
+
   it('PR: the implementation repository\'s PRs its batches name; budget_prs says which of them count', () => {
     const c: JoinCase = {
       tasks: [{ id: K, budget: { raw: 'M，≤2 PR', size: 'M', prLimit: 2, head: { size: 'M', limit: 2, atMost: true, unit: 'PR' } } as Task['budget'] }],

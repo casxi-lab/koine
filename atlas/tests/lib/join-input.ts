@@ -21,6 +21,8 @@ export interface JoinCase {
   records: RecordFile[];
   /** PRs besides those that added a record: ids, each merged before them. */
   prs?: string[];
+  /** The files a PR changes, by its id. */
+  files?: Record<string, string[]>;
   adrs?: Partial<Adr>[];
   findings?: string[];
 }
@@ -51,7 +53,7 @@ export function joinInput(c: JoinCase): JoinInput {
   const adding = c.records.flatMap(r => (r.pr === undefined ? [] : [`casxi-build#${r.pr}`]));
   const merged = [...new Set([...(c.prs ?? []), ...adding])].map((id): PullRequest => {
     const [repo, n] = id.split('#');
-    return { id, kind: 'pr', title: id, repo, number: Number(n), tasks: [], records: [], url: '', mergedAt: `2026-12-${adding.includes(id) ? '08' : '07'}T12:00:00-08:00` };
+    return { id, kind: 'pr', title: id, repo, number: Number(n), tasks: [], records: [], url: '', mergedAt: `2026-12-${adding.includes(id) ? '08' : '07'}T12:00:00-08:00`, ...(c.files?.[id] ? { files: c.files[id] } : {}) };
   });
   const isBuild = (p: PullRequest) => p.repo === 'casxi-build';
   return {
