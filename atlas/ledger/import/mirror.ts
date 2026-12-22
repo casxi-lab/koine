@@ -100,7 +100,7 @@ export interface MirrorDeps {
   /** The plan view at a commit (koine/0.3/A03/T01: ledger/plan.ts, after `planReady`). */
   planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit before planAt is asked about it; absent: planAt needs nothing read. */
-  planReady?(commit: string): Promise<unknown>;
+  planReady?(commit: string, table?: CommitTable): Promise<unknown>;
   effectiveDay(): string | undefined;
   state: { load(): MirrorState | undefined; save(s: MirrorState): void };
   /** The import's commit: the reconciler's start (`reconcile.since`). */
@@ -489,7 +489,7 @@ export class Mirror {
       const tree = new GitTree(this.d.repo, through, this.cache);
       const read = await readAt({ spec, tree, projects: reading });
       const input = await readMerge(spec, this.d.git, through, this.d.effectiveDay());
-      await this.d.planReady?.(through);
+      await this.d.planReady?.(through, parentAll);
       const answers = await answerInput(this.d.answers, tree);
       const f = followDrafts(spec, through, read, input, parent, st => this.d.planAt(through, st, ledger), ledger, carry, this.d.confirmed?.() ?? [], undefined, here.cutover, answers, true);
       if ('hold' in f) return f.hold;
@@ -546,7 +546,7 @@ export class Mirror {
           this.alarm(ANSWERS_UNREAD, `${commit.slice(0, 8)}: ${missing}; nothing written, read again at the next round`);
           return { ...moved, stopped: ANSWERS_UNREAD };
         }
-        await this.d.planReady?.(commit);
+        await this.d.planReady?.(commit, parentAll);
         let carry: Carry | undefined;
         let hold: { code: string; reason: string } | undefined;
         const out = await this.d.write((events, kept) => {

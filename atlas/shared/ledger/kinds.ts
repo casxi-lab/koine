@@ -136,6 +136,24 @@ export const LEASE_SIZES: Record<string, number> = {
  */
 export const SHARED_PREFIXES: readonly string[] = ['ADR'];
 
+/**
+ * The shape of each project's answer number (metadata.md 负责人的回答文件, 何时、放在哪里): krepi, kyto and
+ * krino count (`krepi-<n>`), kalyx, kosmo and koine write a UTC time to the minute or the second
+ * (`koine-20261222T0623Z`). The one table, read for the reconciler's basis (hasDecisionBasis in
+ * guards.ts: the project's own) and for a finding event's `basis` (ledger/spec-json.ts: any of the six);
+ * JavaScript and Python read the shapes alike.
+ */
+const COUNT = '[0-9]+';
+const UTC_TIME = '[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z';
+export const ANSWER_NUMBERS: Record<string, string> = {
+  krepi: `krepi-${COUNT}`,
+  kyto: `kyto-${COUNT}`,
+  krino: `krino-${COUNT}`,
+  kalyx: `kalyx-${UTC_TIME}`,
+  kosmo: `kosmo-${UTC_TIME}`,
+  koine: `koine-${UTC_TIME}`,
+};
+
 /** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
 export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
 
@@ -211,8 +229,8 @@ export const KINDS: Record<string, KindDef> = {
   'id.void': { subject: ['prefix'], payload: range },
   // 发现 (metadata.md; ADR-0082 decisions 2, 5, 14): `severity` is one of the table spec's 严重度
   // (ledger/spec-json.ts makes it the enumeration; that a session never writes 未分级 is the guard's),
-  // `stage` the stage that registers it (T61: `koine/0.3`), `basis` a decision, a record or a pull
-  // request where the table names them. `to` is one project or a list (一转多), `to_id` the new numbers
+  // `stage` the stage that registers it (T61: `koine/0.3`), `basis` a decision, an owner's answer by its
+  // number, a record or a pull request where the table names them. `to` is one project or a list (一转多), `to_id` the new numbers
   // in the order of `to`, `-` where not yet received (T61).
   'finding.open': {
     subject: ['finding'],
