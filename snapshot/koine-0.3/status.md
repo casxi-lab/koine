@@ -456,7 +456,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D655 | 2026-12-22 | 全部批准 (Recommended) | — |
 | OD-D656 | 2026-12-22 | 会话直接读线上一次 (Recommended) | — |
 | OD-D657 | 2026-12-22 | 做到时用真页面试 (Recommended) | — |
-| OD-D658 | 2026-12-22 | 推广到所有写 Rust 的项目 (Recommended) | — |
+| OD-D658 | 2026-12-22 | 推广到所有写 Rust 的项目 (Recommended) | [2026-12-22-od-d658-rust-exception](../../progress/history/maintenance/2026-12-22-od-d658-rust-exception.md) |
 
 ## 发现登记
 
