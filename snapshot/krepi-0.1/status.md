@@ -14,7 +14,7 @@
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；11 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
-| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；17 个任务；T00、T05–T07、T09、T12、T13、T15、T16 COMPLETE；T19 IN PROGRESS |
+| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；17 个任务；T00、T05–T07、T09、T12、T13、T15、T16、T19 COMPLETE |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V02 | COMPLETE | PASS | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00–T03 COMPLETE |
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
@@ -156,7 +156,7 @@
 | krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-28-v00-t16-close](../../progress/history/krepi/2026-11-28-v00-t16-close.md) |
 | krepi/0.1/V00/T17 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T18 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2026-12-22-v00-t19-batch1](../../progress/history/krepi/2026-12-22-v00-t19-batch1.md) |
+| krepi/0.1/V00/T19 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v00-t19-close](../../progress/history/krepi/2026-12-22-v00-t19-close.md) |
 
 ### krepi/0.1/V01
 
@@ -263,7 +263,7 @@
 | --- | --- | --- | --- |
 | OD-K118 | 2026-12-22 | 现在就许 | — |
 | OD-K117 | 2026-12-22 | 各自打印，合并时比（推荐） | — |
-| OD-K116 | 2026-12-22 | 一起改，单列报告（推荐） | — |
+| OD-K116 | 2026-12-22 | 一起改，单列报告（推荐） | [2026-12-22-v00-t19-close](../../progress/history/krepi/2026-12-22-v00-t19-close.md) |
 | OD-K115 | 2026-12-22 | 活动位改为 5，再开两任务 | — |
 | OD-K114 | 2026-12-22 | `krepi/0.1/F03/T01` 批 4 审查之后的决定（`krepi-580` 第 2、3 题，都是推荐项，不做计划变更；第 1 题批准 krepi#132，不登号）。第 2 题：QEMU 自检 `budget-schedule` 的两处偶发失败（KD-402）并入批 5 一起修，只改该测试镜像与测试约定页的两段，新增不超过 150 行，随批 5 审查（未选：另立 S 级行；只登记、失败时重跑）；第 3 题：追认 krepi#132 中表 FM05 字面以外的文档改动（未选：撤掉） | [批 4 记录](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md#偏离与读法) |
 | OD-K113 | 2026-12-21 | `krepi/0.1/V00/T19` 立行的计划变更（`krepi-578`）。第 1 题（推荐项）：照草稿新增该行（M，≤2 PR，完整门 ≤2 次，归 `v0.1.0-dev.2`），用候选目录分“先新增、后切换”两个 PR，两个 PR 之间门照常可用、不临时改 required 检查，`krepi/0.1/F03/T01` 批 4 不必等；KD-398 随它做，KD-344 的第 (2) 类另登 KD-400（未选：立行，但用现行两步做法；先不立）。第 2 题（自填）：“放开同名，现有为规避重名而命名的枚举型可按新规则重命名”，编码规则 R6 不再要求各目标的枚举名互不相同，取代 OD-K75 第 3 题中 R6 在全部目标中唯一的部分；改名另登 KD-401（未选：保留为命名规则）。第 3 题（推荐项）：`krepi/0.1/V04/T01` 的陈述 PR 等该行期间不记 BLOCKED，起草与审查照常，只有门与合并等它，偏离 TS-07 第 4、5 项（未选：照规则记 BLOCKED） | [计划变更记录](../../progress/history/krepi/2026-12-21-v00-t19-plan-change.md) |
