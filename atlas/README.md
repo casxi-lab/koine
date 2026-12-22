@@ -3577,7 +3577,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   projection, the registers from the page the export would render of that stage
   (`sources/closed-stages.ts`: `ledger/import/render.ts` on the exported events, read as a rendered
   page is), each entity's source the line of the event that registered it, `finding.open`,
-  `decision.open` or the imported row. No directory of an earlier stage is read then.
+  `decision.open` or the imported row. No directory of an earlier stage is read then. An export
+  without a `cutover` event gives no earlier stage once it has the current stage's page (every
+  switched project has the event).
 - A project the table gives as 已回退 is read from its pages; of the export only the low findings it
   took while in 台账 are read (`lowTaken`: a `finding.open` of main that is no correction, the
   projection's last grade 低), which `finding-severity` does not judge on them (koine/0.3/A04/T07 D3,
