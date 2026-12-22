@@ -60,10 +60,10 @@ const COLUMNS = Object.fromEntries(Object.keys(KNOWN).map(t => [t, table.names(t
 // --- events, keys and the remote ---------------------------------------------------------------
 
 let n = 0;
-interface Body { type: string; subject: string; payload: Record<string, unknown>; mode?: string; at?: string; project?: string }
+interface Body { type: string; subject: string; payload: Record<string, unknown>; mode?: string; source?: string; at?: string; project?: string; corrects?: number }
 const body = (b: Body): Record<string, unknown> => ({
-  id: `export-${String(++n).padStart(6, '0')}`, type: b.type, project: b.project ?? 'koine', subject: b.subject, expect: 0, mode: b.mode ?? 'ledger', source: 'session',
-  actor: ACTOR, at: b.at ?? '2026-12-05T10:00:00Z', payload: b.payload,
+  id: `export-${String(++n).padStart(6, '0')}`, type: b.type, project: b.project ?? 'koine', subject: b.subject, expect: 0, mode: b.mode ?? 'ledger', source: b.source ?? 'session',
+  actor: ACTOR, at: b.at ?? '2026-12-05T10:00:00Z', payload: b.payload, ...(b.corrects === undefined ? {} : { corrects: b.corrects }),
 });
 
 /** Signed, chained events after `head`, as the server stores them. */
