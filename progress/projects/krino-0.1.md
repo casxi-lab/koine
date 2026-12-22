@@ -1,6 +1,6 @@
 # krino 0.1 阶段：当前状态
 
-- 更新时间：2026-12-08（America/Los_Angeles）。
+- 更新时间：2026-12-22（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/krino-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/krino-0.1.md)；项目总则、护栏与评审分级见 [krino 交付计划](../../plans/krino.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/krino-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)，表的写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
 
@@ -15,9 +15,9 @@
 | krino/0.1/E02 | PLANNED | NOT RUN | 给 krepi 的首批与 8 GB 参考测量；2 个任务 |
 | krino/0.1/C00 | PLANNED | NOT RUN | 导出、检查器与分析器；3 个任务 |
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
-| krino/0.1/H00 | PLANNED | NOT RUN | 公开与仓库文字；2 个任务 |
+| krino/0.1/H00 | IN PROGRESS | NOT RUN | 公开与仓库文字；2 个任务；T00 COMPLETE |
 | krino/0.1/H01 | PLANNED | NOT RUN | 作业、源码与行模式前端；3 个任务 |
-| krino/0.1/H02 | PLANNED | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务 |
+| krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 IN PROGRESS |
 | krino/0.1/H03 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
 
 ## 任务
@@ -34,13 +34,13 @@
 | krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
+| krino/0.1/H00/T00 | COMPLETE | PASS | 已勾 D1–D5（krino#3）；用 1/1 PR；`v0.1.0-dev.1`；见 [关闭记录](../history/krino/2026-12-22-h00-t00-close.md)、[开工记录](../history/krino/2026-12-22-h00-t00-start.md) |
+| krino/0.1/H00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-05](#发现登记) |
 | krino/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-04](#发现登记) |
 | krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；D3、D4 有判据级前提 |
+| krino/0.1/H02/T01 | IN PROGRESS | NOT RUN | 批 1 进行中，预计勾 D1；`v0.1.0`；D3、D4 有判据级前提；见 [开工记录](../history/krino/2026-12-22-h02-t01-start.md) |
 | krino/0.1/H03/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 
 ## 版本检查点
@@ -64,8 +64,8 @@
 
 按 [推进队列](../../plans/krino-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 2 个可执行条目。
 
-1. `krino/0.1/H00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
-2. `krino/0.1/H02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+1. `krino/0.1/H00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+2. `krino/0.1/H02/T01`（活动，已开工）：批 1，D1；剩余预算 S，1 PR，用 0。
 
 ## 待负责人决定
 
@@ -98,6 +98,7 @@
 | FD-02 | 2026-12-08 | OPEN | 立项研究（[W05 的版本落点](../../docs/research/krino-target/w-lake-libraries-versions.md#w05-共享库目标与动态插件)） | （中）研究推导与目标全集的落点不同：W05（共享库目标与动态插件）落在 0.3、0.4，而主机上 0.1 就能跑，0.1 的冻结工程（W13 的主机部分）要覆盖共享库目标与动态插件 | 维持目标全集的落点；0.1 中由 `krino/0.1/E01/T01` D4 在主机上各留一例、只作参照、不进门；差异在承接任务开工时复核 | `krino/0.1/E01/T01` |
 | FD-03 | 2026-12-08 | OPEN | 立项研究（[W06 的版本落点](../../docs/research/krino-target/w-lake-libraries-versions.md#w06-lake-脚本与子进程)） | （中）研究推导与目标全集的落点不同：W13（冻结工程集）的 0.1 主机版要覆盖调子进程的 Lake 脚本，而这一类的代码 W06（Lake 脚本与子进程）只落在 0.4 | 维持目标全集的落点；0.1 中由 `krino/0.1/E01/T01` D4 在主机上留一例、只作参照、不进门；差异在承接任务开工时复核 | `krino/0.1/E01/T01` |
 | FD-04 | 2026-12-08 | OPEN | 立项研究（[I07 的风险](../../docs/research/krino-target/i-interface.md#i07-检查记录面板与可信徽标的数据)） | （中）研究推导与目标全集的落点不同：I07（检查记录面板与可信徽标的数据）只落在 0.4，而 0.1 行模式的 `show <job>` 打印同样的字段与次序（I01），字段次序表实际在 0.1 就要定 | 维持目标全集的落点；记录字段的次序要不要在 0.1 定，在 `krino/0.1/H01/T02` 开工时复核，需要时纳入开工记录或经计划变更 | `krino/0.1/H01/T02` |
+| FD-05 | 2026-12-22 | OPEN | [H00/T00 关闭记录](../history/krino/2026-12-22-h00-t00-close.md) | （中）krino 的 `AGENTS.md`（`krino@85475c1:AGENTS.md:6`–`:9`）仍把引擎的构建配方判给 krepi，与 ADR-0087 决策 17 和改写后的范围页相反；`:21` 仍写 “the chosen proof system”，而证明系统已定为 Lean 与 Lake。它是在 krino 工作的代理先读的规则，会随转公开一起公开 | 转公开之前在 `krino/0.1/H00/T01` 的 krino PR 中改这两句；开工时纳入开工记录或拒绝 | `krino/0.1/H00/T01` |
 
 ### 已处置
 
