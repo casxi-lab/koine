@@ -58,7 +58,7 @@
 | koine/0.3/A05/T05 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-15-a05-t05-close](../../progress/history/koine/2026-12-15-a05-t05-close.md) |
 | koine/0.3/A05/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-18-a05-t06-close](../../progress/history/koine/2026-12-18-a05-t06-close.md) |
 | koine/0.3/A05/T07 | IN PROGRESS | NOT RUN | D2、D4、D5 勾选；批 4（recording）；[2026-12-21-a05-t07-batch3](../../progress/history/koine/2026-12-21-a05-t07-batch3.md) |
-| koine/0.3/A05/T08 | IN PROGRESS | NOT RUN | D2 勾选；批 2（fixing）；[2026-12-21-a05-t08-batch1](../../progress/history/koine/2026-12-21-a05-t08-batch1.md) |
+| koine/0.3/A05/T08 | IN PROGRESS | NOT RUN | D2 勾选；批 2（verifying）；[2026-12-21-a05-t08-batch1](../../progress/history/koine/2026-12-21-a05-t08-batch1.md) |
 | koine/0.3/A05/T09 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-11-c00-t00-close](../../progress/history/koine/2026-12-11-c00-t00-close.md) |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-c00-t01-close](../../progress/history/koine/2026-12-12-c00-t01-close.md) |
@@ -86,7 +86,6 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D641 | koine 0.3 没有任务接手的发现中，近期要修的 7 条（DD-461、DD-378、DD-467、DD-376、DD-377、DD-400、DD-466，换阶段与回退过不了 check，并入 DD-463）与宜赶下一次台账代理重装的 7 条（DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454）怎样承接。各项都含同意改 OD-D564、OD-D565 的读法：导出中还没有新阶段时读该项目最近的阶段。 | `koine/0.3/A05/T09` | 新建两行 (Recommended)：koine/0.3/A04/T07（换阶段与回退）与 koine/0.3/A05/T10（台账代理余下的缺陷），各 S、1 个 atlas/ PR；任务 48→50，atlas/ PR 71→73，止损 106→109，台账专有止损 39→40；计划变更写作1+复核1+核对1；换阶段与回退走 atlas/ 维护 PR，台账代理新建 koine/0.3/A05/T10：任务 49，PR 72，止损 108、40；只新建 koine/0.3/A04/T07，台账代理以后再说：任务 49，PR 72，止损 108、39 |
 
 ### 已决定
 
@@ -438,6 +437,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D638 | 2026-12-21 | 两处都并入 (Recommended) | — |
 | OD-D639 | 2026-12-21 | 走维护 PR (Recommended) | [2026-12-21-atlas-dd458](../../progress/history/maintenance/2026-12-21-atlas-dd458.md) |
 | OD-D640 | 2026-12-21 | 照此批准 (Recommended) | — |
+| OD-D641 | 2026-12-21 | 新开两个小任务 (Recommended) | — |
 | OD-D642 | 2026-12-21 | 赶得上就一起 (Recommended) | — |
 | OD-D643 | 2026-12-21 | 写明不支持 (Recommended) | — |
 
