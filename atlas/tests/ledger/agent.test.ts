@@ -690,10 +690,14 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
   const op = (s: ReturnType<typeof setup>, o: Record<string, unknown>) => s.agent.handle({ actor: ACTOR, ...o }, KOINE);
   const held = (server: FakeServer) => server.events.map(e => [e.seq, e.type, e.expect]);
   const queue = (s: ReturnType<typeof setup>) => s.deps.store.project('koine').queue;
-  /** A server that another writer's event reaches just before the event of `type`: that one cannot be kept in the mirror. */
-  const crossed = (type: string) => new (class extends DroppingServer {
+  /**
+   * A server that another writer's event reaches just before the event of `type`: that one cannot be kept in the mirror.
+   * The first `lost` posts do not reach it: homelab stops answering.
+   */
+  const crossed = (type: string, lost = 0) => new (class extends DroppingServer {
     override async post(events: readonly Record<string, unknown>[]) {
-      if (events[0].type === type && !this.events.some(e => e.id === other.id)) this.inject(other);
+      if (lost-- > 0) this.online = false;
+      else if (events[0].type === type && !this.events.some(e => e.id === other.id)) this.inject(other);
       return super.post(events);
     }
   })();
@@ -713,19 +717,20 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     expect(held(server)).toEqual([[1, 'id.lease', 0], [2, 'decision.open', 0], [3, 'decision.answer', 2]]);
   });
 
-  it('the queue posted later: one stored, not read back and not kept; the posting stops there, and the rest wait in the queue', async () => {
-    const server = crossed('decision.open');
+  it('the queue posted later: one stored, not read back and not kept; the posting stops there, and the next, which stands on it, waits in the queue, not refused and dropped (koine#1492 review 1, R1-2)', async () => {
+    const server = crossed('id.lease', 1);
     const s = setup({ server });
-    server.dropAfterPosts = 2;
-    await op(s, { op: 'take', prefix: 'OD-D' });
-    server.online = false;
-    await submit(s.agent, KOINE, [asked[0], resume()]);
+    // the lease waits to be posted; its numbers are handed out, and a question under one waits behind it
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted', waiting: 1 });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await submit(s.agent, KOINE, [asked[0]])).toMatchObject({ ok: true, waiting: 2, outcomes: [{ status: 'queued' }] });
+    // homelab is back, another writer's event comes first, and homelab stops answering once the lease is stored
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 1 });
-    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'task.resume', expect: 0 } }]);
+    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'decision.open', subject: 'OD-D1' } }]);
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
-    expect(held(server)).toEqual([[1, 'id.lease', 0], [2, 'task.resume', 0], [3, 'decision.open', 0], [4, 'task.resume', 0]]);
+    expect(held(server)).toEqual([[1, 'task.resume', 0], [2, 'id.lease', 0], [3, 'decision.open', 0]]);
   });
 
   it('drafts declared outside a worktree (signDeclared): one stored and not read back; the next of its subject is not signed with a stale expect, refused and dropped when posted', async () => {
