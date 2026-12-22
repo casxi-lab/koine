@@ -124,6 +124,8 @@ export interface LedgerStage {
   findings?: Map<string, FindingRow>;
   /** T57: decision → seq. */
   decisions?: Map<string, number | undefined>;
+  /** T57's `recorded_in`: decision → the record or ADR it is recorded in, of every stage of the project (the export's rows are the project's). */
+  recordedIn?: Map<string, string>;
   /**
    * The latest earlier stage the export holds a page of, read beside this one while the export has not written this one
    * (the instantiation of a new stage and what merges after it; koine/0.3/A04/T07 D2): with its rendered page, its
@@ -275,6 +277,13 @@ function decisionRows(text: string | undefined): Map<string, number | undefined>
   return new Map(rows.flatMap(r => { const id = tsvValue(r.id ?? '-'); return id ? [[id, intOf(r.seq)] as const] : []; }));
 }
 
+/** T57's `recorded_in` (LedgerStage.recordedIn). */
+function recordedInRows(text: string | undefined): Map<string, string> | undefined {
+  const rows = snapshotRows(text);
+  if (!rows) return undefined;
+  return new Map(rows.flatMap(r => { const [id, at] = [tsvValue(r.id ?? '-'), tsvValue(r.recorded_in ?? '-')]; return id && at ? [[id, at] as const] : []; }));
+}
+
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
@@ -405,8 +414,8 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     return cut?.state === 'cutover' && STAGE.test(cut.stage) ? cut.stage : undefined;
   };
   /** A stage's directory as the table naming that stage reads it. A file the branch does not list is one the export has not written. */
-  const stageRead = async (project: string, at: string): Promise<LedgerStage> => {
-    const dir = stageDir(project, at);
+  const stageRead = async (project: string, label: string): Promise<LedgerStage> => {
+    const dir = stageDir(project, label);
     const file = async (name: string): Promise<string | undefined> => {
       const path = `${dir}/${name}`;
       if (!entries.has(path)) return undefined;
@@ -418,13 +427,15 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     };
     const [page, tasks, findings, decisions] = [await file('status.md'), await file('tasks.tsv'), await file('findings.tsv'), await file('decisions.tsv')];
     const cut = cutAt(project);
-    const stage: LedgerStage = { project: project as ProjectId, stage: at, since: cut !== undefined && compareStages(cut, at) <= 0 ? cut : at, dir };
-    if (page !== undefined) stage.page = pageForm(page, project, at);
+    const stage: LedgerStage = { project: project as ProjectId, stage: label, since: cut !== undefined && compareStages(cut, label) <= 0 ? cut : label, dir };
+    if (page !== undefined) stage.page = pageForm(page, project, label);
     if (page !== undefined && derivedPage(page)) stage.derived = true;
     const t = taskRows(tasks), f = findingRows(findings), d = decisionRows(decisions);
     if (t) stage.tasks = t;
     if (f) stage.findings = f;
     if (d) stage.decisions = d;
+    const recorded = recordedInRows(decisions);
+    if (recorded) stage.recordedIn = recorded;
     return stage;
   };
   /** The latest stage of `project` before `at` the branch lists a rendered page of, from the cutover's on. */
