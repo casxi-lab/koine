@@ -20,7 +20,7 @@
 | kyto/0.1/H00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-13-h00-t01-close](../../progress/history/kyto/2026-11-13-h00-t01-close.md) |
 | kyto/0.1/H00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t02-close](../../progress/history/kyto/2026-11-21-h00-t02-close.md) |
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t03-close](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
-| kyto/0.1/H01/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 3（ready）；[2026-12-22-h01-t00-decision](../../progress/history/kyto/2026-12-22-h01-t00-decision.md) |
+| kyto/0.1/H01/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 4（opened）；[2026-12-22-h01-t00-decision](../../progress/history/kyto/2026-12-22-h01-t00-decision.md) |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-15-e00-t00-close](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |

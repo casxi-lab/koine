@@ -8,7 +8,7 @@ kyto/0.1/H00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3832
 kyto/0.1/H00/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3833
 kyto/0.1/H00/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3834
 kyto/0.1/H00/T03	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3835
-kyto/0.1/H01/T00	IN PROGRESS	NOT RUN	生效	3	ready	1	-	-	-	是	D1;D2;D3;D4;D5	-	8911
+kyto/0.1/H01/T00	IN PROGRESS	NOT RUN	生效	4	opened	-	-	-	-	是	D1;D2;D3;D4;D5	-	8918
 kyto/0.1/H01/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyto/0.1/M00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3836
 kyto/0.1/M00/T01	COMPLETE	PASS	生效	9	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	5906
