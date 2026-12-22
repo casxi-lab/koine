@@ -198,12 +198,20 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     const b = await bundle(r, base);
     await exportKoine(r, a, next, '0.4', drafts);
     const later = r.merge({ 'docs/x.md': '# x\n' });
-    const l = await bundle(r, later);
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data');
+    const l = await bundle(r, later, {}, out);
     expect({ stages: stages(l), dangling: dangling(l, NAMED) }).toEqual({ stages: [], dangling: [] });
     expect(pending(l)).toEqual([]);
     expect(entity<Task>(l, DONE).work).toBe('COMPLETE');
     // as 0.3's rendered page gave them before, but for a table of the page now 0.4's (the decision asked and answered)
     expect(facts(l)).toEqual(facts(b));
+    // the slice quotes a finding of 0.3 from the event that registered it: DD-224's 承接任务 is A05/T02
+    const repos = mkdtempSync(path.join(tmpdir(), 'sr-'));
+    symlinkSync(r.work, path.join(repos, 'casxi-build'), 'dir');
+    const cut = JSON.parse((await slice(['koine/0.3/A05/T02', '--data', out, '--json'], { ...process.env, CASXI_REPOS: repos })).stdout) as Slice;
+    const quoted = cut.segments.filter(x => x.kind === 'finding' && x.path.startsWith('events/'));
+    expect(quoted.map(x => x.id)).toEqual(['DD-224']);
+    for (const x of ['"type":"genesis"', '"finding.row"', '"DD-224"']) expect(quoted[0].text).toContain(x);
     // the directory of 0.3 is not read (OD-D285 question 1): without it the bundle is the same but for the branch's commit
     const files = Object.fromEntries(r.git('ls-tree', '-r', '--name-only', 'ledger').split('\n').filter(Boolean).map(f => [f, r.git('show', `ledger:${f}`)]));
     expect(Object.keys(files).filter(f => f.startsWith('snapshot/koine-0.3/')).length).toBeGreaterThan(0);

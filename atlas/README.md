@@ -468,7 +468,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `finding-assignee-unknown`: the findings register of each status page, the tables of `## 发现登记` whose header starts
   with 编号, 日期 and 状态 (after `### 已处置` the disposed table), with the columns of T14 (the old columns only on the
   closed kalyx 0.1 page, `LEGACY_FINDING_HEADER`), OPEN in the open table and ABSORBED, RESOLVED, TRANSFERRED or DEFERRED
-  under `### 已处置`, a valid YYYY-MM-DD 日期, （高） or （中） at the start of 发现 from `SEVERITY_FROM` on, and a 承接任务
+  under `### 已处置`, a valid YYYY-MM-DD 日期, （高） or （中） at the start of 发现 from `SEVERITY_FROM` on (not judged on a
+  project in 台账, nor of the low findings a project now 已回退 took there; Reading the export), and a 承接任务
   cell of — or backticked task IDs separated by 、, each once, this project's defined and not cancelled (the reader of
   the status pages and the join no longer warn about these, and AWAITING-OWNER is a state only on a page read with the
   old writings, DD-169). `reserved-next-step`: on a page with the 承接任务 column the reserved tasks of the plan's
@@ -899,6 +900,11 @@ job `extractor` fails on any of them, and with it the summary job `check`:
   and the golden samples are unchanged; with `--worktree` there is no such date, and the working
   tree is judged whatever its dates. Records under `progress/history/` (archived ones too) whose
   file name starts with a day before `BARE_REFS_FROM` are not read, in either case.
+  Nor are the pages a rollback writes back (`restoredPage`; koine/0.3/A04/T07 D3, 0.3's DD-467): where a
+  project's row of the effectivity table reads 台账 at P and 已回退 at R, the status page of the row's
+  stage, `progress/projects/<project>-<stage>.md`, and its milestone pages
+  (`<project>-<stage>-<letter><two digits>.md`); every other page of that commit is judged, and so are
+  these pages in every other commit.
 - In a line, not read: the front matter, code blocks (fenced and indented) and block quotes at any
   depth (`MdDoc.blockLines`), link destinations, reference definitions and URLs (masked as
   `extractor/sources/docs.ts` `maskUrls` masks them for backlinks); link text is read. A
@@ -3532,7 +3538,7 @@ the export writes them; the workflow file; the extractor's `--ledger-review` on 
 
 The extractor, the slice, the replay and the site read a switched project's current stage from the
 export (koine's `metadata.md`, 台账, 导出、对账与重建 and 指向页; ADR-0076 decisions 8, 10 and 15;
-koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle.
+koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below changes the bundle.
 
 - Which projects: the ledger effectivity table (T55, `docs/governance/tracking.md#台账生效表`) at the
   commit read (`extractor/lib/ledger-view.ts`), read by the one reader of the table
@@ -3547,12 +3553,34 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   (`origin/ledger`, else `ledger`; `ATLAS_LEDGER_REF=<ref>` names another), loaded as the export
   loads it (`ledger/export/branch.ts`). Of a switched project only the directory of the stage the
   table names is read, `snapshot/<project>-<stage>/` (0.3's DD-214: an earlier stage's snapshots
-  stay on the branch, and a commit whose table names that stage reads them): the rendered page
-  `status.md`, `tasks.tsv` (T56), `decisions.tsv` (T57) and `findings.tsv` (T61) by their header
-  names. The events are replayed with the shared projection for the criteria a claim leaves pending
-  or rejected and for the cutover's stage. Errors: `ledger-export-missing` (no branch),
-  `ledger-export-unreadable` (not what the export writes); info `ledger-export-pending` (the
-  instantiation of a switched project's new stage: the export has no directory of it yet).
+  stay on the branch, and a commit whose table names that stage reads them; the stages it left,
+  below): the rendered page `status.md`, `tasks.tsv` (T56), `decisions.tsv` (T57) and
+  `findings.tsv` (T61) by their header names. The events are replayed with the shared projection for
+  the criteria a claim leaves pending or rejected and for the cutover's stage. Errors:
+  `ledger-export-missing` (no branch while a project is in 台账 or 已回退),
+  `ledger-export-unreadable` (the branch is not what the export writes, or it lists one of the four
+  files of a stage read and git cannot read it: the message and the source name the file; 0.3's
+  DD-463); info `ledger-export-pending` (the branch lists no `status.md` of the stage: the
+  instantiation of a switched project's new stage and what merges before the export writes it; the
+  message names the stage read beside it).
+- The stages a switched project left, from the one it switched at to the one before the current
+  (koine's `metadata.md`, 旧阶段的快照; koine/0.3/A04/T07 D2, OD-D641, 0.3's DD-461 and DD-378): the
+  states of their tasks (`closedWork`) go to the queues and the dependency depth
+  (`stage-queue-order`, `stage-queue-dependency`, `stage-depth`), and their decisions and findings
+  are entities, so that a document or record that names one names something. Their pages are not
+  judged. While the export has no page of the current stage, the latest earlier stage it has one of
+  (from the cutover's on, `LedgerStage.prior`; without a `cutover` event no stage bounds it) is read
+  from its directory, whatever the table of the first parent says. Every other one, and all of them
+  once the export has the current stage's page, comes from the events: the states from the
+  projection, the registers from the page the export would render of that stage
+  (`sources/closed-stages.ts`: `ledger/import/render.ts` on the exported events, read as a rendered
+  page is), each entity's source the line of the event that registered it, `finding.open`,
+  `decision.open` or the imported row. No directory of an earlier stage is read then.
+- A project the table gives as 已回退 is read from its pages; of the export only the low findings it
+  took while in 台账 are read (`lowTaken`: a `finding.open` of main that is no correction, the
+  projection's last grade 低), which `finding-severity` does not judge on them (koine/0.3/A04/T07 D3,
+  0.3's DD-376). A low finding imported at the cutover, or registered in git after the rollback, is
+  judged.
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
   only for their exception sections (版本检查点, 样件登记, whose samples are the current stage page's,
   pointer pages alike); the status rows, 活动位数, decisions and findings come from the rendered
@@ -3594,7 +3622,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 - The join: a task of the stage read takes T56's `work_state` where T56 has a row of it (the
   active-slot function's, as the export writes it: an idle reserved row PLANNED, a started task out
   of the slots BLOCKED), over the rendered page's row and the projection (DD-352); what the export
-  has no row of (a task a plan change added, a stage closed after the switch) is the ledger's state
+  has no row of (a task a plan change added) and what is of a stage closed after the switch and not
+  read beside the current one is the ledger's state
   when it has events of the task, else PLANNED, NOT RUN, without `join-status-missing`; the active
   slots are T56's `slot` (`pageSlots` over the rendered page's rows where T56 is not written; no
   `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked, its state as the rendered
@@ -3607,7 +3636,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
   branch had it at each commit's time is one more tracked page; a stage closed while switched keeps
   its last rendered page, and a rollback drops it.
 - The slice quotes a switched stage's status row, findings and decisions from the rendered page
-  through git at the branch commit; the replay command reads them through the extractor and the
+  through git at the branch commit, and a finding or decision of a stage the project left from the
+  event that registered it; the replay command reads them through the extractor and the
   slice.
 - References: `台账#<seq>` and a pinned line of the export
   (`koine@<commit>:events/<UTC day>.jsonl:<line>`, `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`)
@@ -3641,7 +3671,8 @@ koine/0.3/A05/T02 D3). With no switched project nothing below changes the bundle
 Tests: `tests/ledger/read-export.test.ts` (the view and the pages, on the importer's samples exported
 through batch 1's importer and renderer, `tests/ledger/fixture-read.ts`), `read-export-page-form.test.ts`
 (no 75), `read-export-sync.test.ts`
-(the whole extractor, the slice and the ledger group of /quality), `read-export-replay.test.ts` (the
+(the whole extractor, the slice and the ledger group of /quality; the stages a switched project left,
+before and after the export writes the new one), `read-export-replay.test.ts` (the
 replay command), `references.test.ts`, `tests/stages/ledger-read.test.ts`,
 `tests/timeline/ledger.test.ts`, `tests/site/ledger.test.ts` and `e2e/ledger.spec.ts` (the fixture
 bundle's kalyx 0.2 reads as switched).
@@ -3731,7 +3762,11 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   and the events, as the export's, Import, `render.ts`: the projection's result, checked criteria and
   phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the extractor
   checks the page as any page in git, against the plan of the commit read), 下一步 from `nextSteps`
-  on the plan at `--rev` and the ledger's facts, the head, the section intros (the ledger's where that page has
+  on the plan at `--rev` and the ledger's facts, its 剩余预算 as T10 has it, the size, the limit of
+  the budget cell's first clause without its note in parentheses, and the use (`itemBudgetCore` of
+  the shadow comparison: the cell's other clauses, and its links, which are relative to `plans/`, are
+  not the page's; koine/0.3/A04/T07 D3, 0.3's DD-467; a budget that does not read so is written as the
+  function gives it, for `next-step-shape` to name), the head, the section intros (the ledger's where that page has
   none; a split stage's 任务 intro, its list of milestone pages, too; DD-241) and what follows a table
   from the page as it was before the cutover (the first parent of the ledger's `cutover` commit, or
   `--since`), the exception sections and the head lines of the same key (krepi's 每周运行) from the
@@ -3751,7 +3786,16 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   (DD-201, KD-05) are written OPEN on the pages before the cutover, as the import writes them (D1's 等补记录). Not
   by the command, written by hand in the rollback pull request: guardrail 10 and the sentences that
   depend on the status page, as the cutover changed them (ADR-0080 decision 32), and for koine the
-  plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练).
+  plan change of the next cutover (ADR-0076 decision 13; koine's `metadata.md`, 切换、回退与演练). The
+  pull request's record links the maintenance records written while the project was switched that the
+  status page does not link (0.3's DD-377: once no project is in 台账, 入口可达 no longer reaches
+  them by themselves). Step 1 renders the stage the row names: after the project has instantiated its
+  next stage a rollback by the command is not supported (OD-D643, 0.3's DD-400).
+- The checks of the rollback pull request, and of those after it (koine/0.3/A04/T07 D3): the gate on
+  bare references does not judge the status page and the milestone pages it writes back (Use, the
+  gate; 0.3's DD-467), and `finding-severity` not the low findings the ledger took while the project was
+  switched, while its row reads 已回退 (Reading the export; 0.3's DD-376). Every other check reads the
+  pages as any page in git.
 - Step 2 writes, through the agent's socket as the session in whose worktree it runs (the agent
   recognises the project from the working directory of its process; there is no `--cwd`, a usage error,
   koine/0.3/A05/T03 D3), the `rollback` (stage and the
@@ -3790,7 +3834,8 @@ Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the comm
 voids, the socket's peer of step 2, a failure after the rollback was written, a request not answered and
 the native module not built, the records, the
 findings and decisions after the cutover, the ADR numbers, the overview's row and 记入 of a decision
-recorded by `--record` only),
+recorded by `--record` only; the whole extractor on the rollback merged and on the pull requests after it,
+koine/0.3/A04/T07),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
 
