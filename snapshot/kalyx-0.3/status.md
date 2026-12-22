@@ -153,7 +153,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
-| CD-96 | 2026-12-21 | OPEN | progress/history/koine/2026-12-20-c01-t01-close.md | （中）承接自 DD-210（seq 7764）：kalyx 2026-12-19、12-20 新写的 OD-C60–OD-C66 共 7 份回答文件缺 answer_id、tool、asked_by、answered_before、number 等过渡格式必填字段（OD-C60–OD-C65 另缺 task），重读为 no-file；OD-C67 起已合规（seq 7758） | 按 metadata.md 负责人的回答文件格式逐份补齐 OD-C60–OD-C66 共 7 份 JSON 并以 decision.answer 补登；补记（2026-12-22，progress/history/koine/2026-12-20-c01-t01-close.md）：OD-C60–OD-C66 的合规回答文件已另放项目组工件目录 `kalyx/owner-answers/cd96-canonical/`（旧文件不动，对照见同目录 `MANIFEST.tsv`），2026-12-22 以更正的 `decision.answer` 补登（seq 8463、8464、8466、8468、8470、8472、8474），检查器重读都为 `filled`。原登记写 OD-C67 起已合规，不确：OD-C67–OD-C73 的 6 份有选项说明写“原文无”，检查器判不合；台账中已有它们的回答与 SHA-256，重登会改决定日期，怎样收尾先问 koine 项目会话 | — |
+| CD-96 | 2026-12-21 | OPEN | progress/history/koine/2026-12-20-c01-t01-close.md | （中）承接自 DD-210（seq 7764）：kalyx 2026-12-19、12-20 新写的 OD-C60–OD-C66 共 7 份回答文件缺 answer_id、tool、asked_by、answered_before、number 等过渡格式必填字段（OD-C60–OD-C65 另缺 task），重读为 no-file；OD-C67 起已合规（seq 7758） | 按 metadata.md 负责人的回答文件格式逐份补齐 OD-C60–OD-C66 共 7 份 JSON 并以 decision.answer 补登；补记（2026-12-22，progress/history/koine/2026-12-20-c01-t01-close.md）：OD-C60–OD-C66 的合规回答文件已另放项目组工件目录 `kalyx/owner-answers/cd96-canonical/`（旧文件不动，对照见同目录 `MANIFEST.tsv`），2026-12-22 以更正的 `decision.answer` 补登（seq 8463、8464、8466、8468、8470、8472、8474），检查器重读都为 `filled`。原登记写 OD-C67 起已合规，不确：OD-C67–OD-C73 的 6 份有选项说明写“原文无”，检查器判不合；台账中已有它们的回答与 SHA-256，重登会改决定日期，怎样收尾先问 koine 项目会话；补记（2026-12-22，progress/history/koine/2026-12-20-c01-t01-close.md）：更正原登记“OD-C67 起已合规”：OD-C67–OD-C73 的 6 份各有选项的 `description` 写“原文无”，这个写法只许转换出的文件用。照 koine 项目会话 2026-12-22 的答复不再更正：已入账、不影响快照，格式偏差接受。处置随 kalyx 的下一份记录以 `resolves` 写 | — |
 
 ### 已处置
 
