@@ -40,7 +40,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GitRepo } from '../../extractor/lib/git.ts';
-import { latestBatches } from '../../shared/ledger/next.ts';
+import { batchPlan } from '../../shared/ledger/next.ts';
 import type { Answer, Outcome } from '../agent/agent.ts';
 import { modeFor } from '../agent/effectivity.ts';
 import type { ReadPeer } from '../agent/socket.ts';
@@ -306,7 +306,10 @@ function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions 
   return { socket, agentUid, readPeer };
 }
 
-/** DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that batch. */
+/**
+ * DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that
+ * batch, moved on by the batches stopped since (batchPlan, as the 下一步 item reads them: OD-D637, DD-411); the warning names those.
+ */
 export function batchWarnings(local: Local, drafts: readonly Record<string, unknown>[]): string[] {
   const out: string[] = [];
   for (const dr of drafts) {
@@ -315,12 +318,13 @@ export function batchWarnings(local: Local, drafts: readonly Record<string, unkn
     const pl = dr.payload as { batch?: unknown; criteria?: unknown };
     const stage = local.pages.plan.stages.find(s => s.tasks.some(t => t.id === task));
     if (!stage) continue;
-    const batches = latestBatches(stage, task);
-    const want = batches?.[String(pl.batch)];
+    const planned = batchPlan(stage, task);
+    const want = planned?.batches[String(pl.batch)];
+    const past = planned && planned.moved.length > 0 ? `, moved on by the stop of batch ${planned.moved.join(', ')}` : '';
     const given = Array.isArray(pl.criteria) ? (pl.criteria as string[]) : [];
-    if (!batches) out.push(`${task}: no merged record of it writes batches; the criteria of batch ${String(pl.batch)} are not compared (DD-207)`);
-    else if (!want) out.push(`${task}: the latest record that writes batches gives no batch ${String(pl.batch)} (DD-207)`);
-    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'} (DD-207)`);
+    if (!planned) out.push(`${task}: no merged record of it writes batches; the criteria of batch ${String(pl.batch)} are not compared (DD-207)`);
+    else if (!want) out.push(`${task}: the latest record that writes batches gives no batch ${String(pl.batch)}${past} (DD-207)`);
+    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'}${past} (DD-207)`);
   }
   return out;
 }

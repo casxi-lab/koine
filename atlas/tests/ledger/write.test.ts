@@ -22,7 +22,7 @@ import type { PlanAt } from '../../ledger/plan.ts';
 import { AgentUnreachable, ask, NoSuchUser, PeerMismatch, uidOf } from '../../ledger/write/client.ts';
 import { draftOf, OTHER_COMMANDS, parseArgv, SESSION_KINDS } from '../../ledger/write/forms.ts';
 import type { Local } from '../../ledger/write/local.ts';
-import { run, worktreesOf } from '../../ledger/write/main.ts';
+import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
@@ -637,6 +637,16 @@ describe('DD-207: a batch open is compared with the latest merged record that wr
     await tool(s, withKoine(s, ['batch.open', A, '--batch', '1', '--criteria', 'D2', '--write']));
     const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '2', '--criteria', 'D3']));
     expect(r.err).toContain(`warning: ${A}: batch 2 opens with D3; the latest record that writes batches gives D1 (DD-207)`);
+  });
+  it('after a stopped batch: compared with the criteria it left, as the 下一步 item gives them, and the warning names the stop (DD-411, OD-D637; koine/0.3/A05/T07 D3)', () => {
+    const [k] = stage().stages;
+    const stop = { path: 'progress/history/koine/2026-12-07-a03-t01-stop.md', kind: 'stop', task: A, batch: 1, unchecked: 1 };
+    const local = { pages: { plan: { stages: [{ ...k, records: [k.records[0], stop] }] } } } as unknown as Parameters<typeof batchWarnings>[0];
+    const open = (batch: number, criteria: string[]) => batchWarnings(local, [{ type: 'batch.open', subject: A, payload: { batch, criteria } }]);
+    expect(open(2, ['D2'])).toEqual([]);
+    expect(open(3, ['D3'])).toEqual([]);
+    expect(open(2, ['D3'])).toEqual([`${A}: batch 2 opens with D3; the latest record that writes batches gives D2, moved on by the stop of batch 1 (DD-207)`]);
+    expect(open(4, ['D3'])).toEqual([`${A}: the latest record that writes batches gives no batch 4, moved on by the stop of batch 1 (DD-207)`]);
   });
 });
 
