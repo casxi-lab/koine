@@ -1,0 +1,43 @@
+location	resource	in_plan_count	rule	fields	destination
+casxi-cas@f2d2fba:src/environment/collection.rs:69	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:109	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:111	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:113	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:150	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:152	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:154	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:258	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:268	collection value nodes	true	R3	Nodes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:271	collection value bytes	true	R4	StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:720	collection value nodes	true	R3	Nodes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:721	collection value bytes	true	R4	StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:728	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T01
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:172	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T02
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:183	collection cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:485	literal nesting	false	DP04	Depth	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:533	literal bytes	true	R1	InputBytes	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:596	literal nesting	false	DP04	Depth	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/literal.rs:622	literal nesting	false	DP04	Depth	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:381	iterator cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:385	iterator cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:563	iterator metadata	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:620	cannot materialize a never-finishing iterator	true	R3	Nodes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:629	iterator prediction nodes	true	R3	Nodes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:644	iterator prediction nodes	true	R3	Nodes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:652	iterator prediction bytes	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:893	iterator element cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:922	iterator cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:975	enumeration metadata	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:978	enumeration metadata	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:994	enumeration metadata	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1046	enumeration element cost	true	R4	Nodes;StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:126	array cost	true	R4	Nodes;StorageBytes	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:164	array cost	true	R4	Nodes;StorageBytes	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:221	iterator key cost	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:268	iterator number bytes	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:173	iterator metadata bytes	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:183	iterator cardinality bytes	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:195	iterator cardinality work	true	R2	Work	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:282	iterator positional bytes	true	R4	StorageBytes	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:290	iterator positional work	true	R2	Work	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:305	iterator positional allocation	true	R4	StorageBytes	kalyx/0.3/F03/T03
