@@ -39,6 +39,14 @@
 // until the agent restarts; an event no key of main covers yet holds it (it is tried again each tick,
 // so it goes out once the key's PR is merged).
 //
+// A batch pushed is on the branch, so what the export keeps of it (the tip, the events, the head and what
+// it wrote) moves on at once and together, and only then is `written` saved (koine/0.3/A05/T10 D4, DD-470:
+// a save that failed in between left the head behind the branch, and the events were written again). A
+// save that fails holds nothing: the status says why (`unsaved`), the log once, and each tick saves it
+// again until it is saved. A restart before that reads the older record: what the export has written
+// since and still writes is recorded with its next batch; a file it wrote since and writes no more (its
+// stage left meanwhile) is taken for another's and out of the commit, with the alarm `snapshot-removed`.
+//
 // A git command of the clone that fails (every one but `ls-remote`, `fetch` and `push`), a file of the
 // branch git does not read among them, holds the export too, with the alarm `git`: nothing is written or
 // pushed, the next tick reads it again, and the round that gets through clears the alarm, one with nothing
@@ -70,6 +78,8 @@ export interface ExportStatus {
   alarm?: Alarm;
   /** Why the export is held, when no alarm of this round says it (the server or the remote not reached, the mirror behind). */
   reason?: string;
+  /** Why the record of the snapshot files it wrote is not saved, until it is; the export goes on. */
+  unsaved?: string;
   /** Snapshot files left out (an unwired plan view, a page without the marker). */
   notes: string[];
 }
@@ -128,6 +138,8 @@ export class Exporter {
   private failure: string | undefined;
   /** The `snapshot-removed` alarm a `git` one took the place of: it stands until the next batch, so it comes back. */
   private under: Alarm | undefined;
+  /** Why `written` is not saved as it is now (the last save failed); saved again at each tick. */
+  private unsaved: string | undefined;
   private busy = false;
 
   constructor(deps: ExporterDeps) {
@@ -137,7 +149,7 @@ export class Exporter {
   }
 
   status(): ExportStatus {
-    return { ...this.st, head: { ...this.st.head }, notes: [...this.st.notes] };
+    return { ...this.st, head: { ...this.st.head }, ...(this.unsaved === undefined ? {} : { unsaved: this.unsaved }), notes: [...this.st.notes] };
   }
 
   private say(message: string): void {
@@ -180,8 +192,24 @@ export class Exporter {
     return this.status();
   }
 
+  /** Save what the export wrote under snapshot/; a save that fails is told and tried again, and holds nothing. */
+  private record(): void {
+    const files = Object.fromEntries([...this.written!].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    try {
+      this.d.written?.save(files);
+    } catch (e) {
+      const why = (e as Error).message;
+      if (why !== this.unsaved) this.d.log?.(`ledger exporter: the record of the snapshot files it wrote is not saved: ${JSON.stringify(why)}; the export goes on, and saves it again at each tick`);
+      this.unsaved = why;
+      return;
+    }
+    if (this.unsaved !== undefined) this.d.log?.('ledger exporter: the record of the snapshot files it wrote is saved again');
+    this.unsaved = undefined;
+  }
+
   /** One round; never two at once. */
   async tick(): Promise<ExportStatus> {
+    if (this.unsaved !== undefined) this.record();
     if (this.busy || this.st.state === 'paused') return this.status();
     this.busy = true;
     try {
@@ -308,15 +336,16 @@ export class Exporter {
     changes.set('HEAD.json', `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: through, exported_at: now })}\n`);
     const commit = await this.d.repo.commit(this.tip ?? null, changes, `ledger: export seq ${batch[0].seq}-${last.seq}`, now, removals);
     if ((await this.d.repo.push(commit)) === 'rejected') return this.alarm('push-rejected', `the push of ${commit} to ledger was refused: it is not a fast-forward of what the export read`);
-    this.tip = commit;
-    this.events = [...this.events, ...batch];
-    this.lastDate = date;
     const next = new Map([...written].filter(([f]) => !removals.includes(f) && old.has(f)));
     for (const [f, text] of snap.files) next.set(f, blobId(text));
+    // The branch has the batch: all that is kept of it moves on here, before anything that may fail (DD-470).
+    this.tip = commit;
+    this.events = all;
+    this.lastDate = date;
     this.written = next;
-    this.d.written?.save(Object.fromEntries([...next].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
     this.under = undefined;
     this.st = { state: 'exported', head: { seq: last.seq, hash: last.hash as string }, notes: snap.notes };
+    this.record();
     for (const n of snap.notes) this.say(`ledger exporter: ${n}`);
     if (removals.length > 0) this.warn('snapshot-removed', `the ledger branch held snapshot files this export did not write: ${removals.map(f => JSON.stringify(f)).join(', ')}`);
     return true;

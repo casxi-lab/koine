@@ -2185,7 +2185,11 @@ are in [deploy/README.md](deploy/README.md#tests).
   finding transferred to the project and not yet received when its project is switched, else an
   OPEN one; a grade, an assignment and a transfer only of an OPEN finding (a transfer not to its own
   project, `to_id` one per project), a reopen only of a DEFERRED one with the decision answered, a
-  note of an OPEN or DEFERRED one. Kinds the page gives no guard have none. `batch.open` of a task
+  note of an OPEN or DEFERRED one. A `decision.open` that carries `corrects` (to add `tasks` and
+  `criteria` to a decision the import holds, say) takes no number and needs no lease either:
+  `corrects` is the seq of the decision's registration in force (the question, its last correction
+  or the imported row), the decision is still open, and only the project session writes it
+  (koine/0.3/A05/T10 D3, DD-464). Kinds the page gives no guard have none. `batch.open` of a task
   whose start is pending on a single record (`PlanView.singleStart`: a start claim pending on a path
   ending `-single.md`, from the facts index) opens its batch 1 without an effective start or a merged
   last record (ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 31), only while no batch was
@@ -2212,7 +2216,16 @@ are in [deploy/README.md](deploy/README.md#tests).
   signs, and the export holds): otherwise the write is refused with `key-not-in-use`, and drafts
   queued outside a worktree wait unsigned (a change of key, deploy/README.md, Ledger agent);
   queued events are judged again on the server's state before they are posted, and a refused one is
-  dropped and its session told (`rejected` in the next answer). In a session's `submit`, a draft stored
+  dropped and its session told (`rejected` in the next answer). Homelab is unreachable when it gives
+  no answer, or not the whole of one: no connection, the 5 s limit reached (it covers the body too),
+  the connection lost in the middle of the body, or a 5xx (`server.ts`; koine/0.3/A05/T10 D2,
+  DD-460). An event that was posted then may be stored: it waits as the others do, its outcome says so
+  (`queued` with the code `may-be-stored` and why), and it leaves the queue when it is read back, or
+  is posted. A body that came whole and is not JSON (a gateway's page) is an error, which the socket
+  answers with `internal`, and nothing is queued. A queued event the mirror holds leaves the queue as
+  soon as the mirror has it, also when the reading stops at a later page, so it is not counted a
+  second time in the `expect` of the drafts after it; another event under its id waits on, for the
+  server's 409 (DD-462). In a session's `submit`, a draft stored
   whose reading back fails (homelab not answering after the store) is kept in the mirror from the
   server's answer, when it is the event after the mirror's head and its hash, with that head as its
   prev, is the one the server answered: the drafts after it are prepared on it, and posted or queued
@@ -2231,7 +2244,11 @@ are in [deploy/README.md](deploy/README.md#tests).
   declared draft, nor a lease; numbers already leased are still handed out, and a preview is judged on
   the mirror as it is. That head is kept in memory: an agent restarted while homelab does not answer
   does not know that its mirror lacks an event. Outside a worktree, events of no
-  task wait unsigned under the project they declare, until a request from that project's worktree. The
+  task wait unsigned under the project they declare, until a request from that project's worktree.
+  Such a draft whose id the ledger holds with the same type, subject and payload was sent before and
+  leaves the queue; when its `note`, `corrects`, project or mode (the one it would be signed in now)
+  is another's, it was not stored, and its session is told so, with `id-conflict` and which of them
+  differ (koine/0.3/A05/T10 D2, DD-468). The
   writers in the agent's own process (the import and the mirror, the reconciler) write through
   `runInternal`, which hands them their outcomes only when every draft is stored and read back, or
   skipped, or one is refused (DD-404): a draft stored whose reading back fails (the mirror would lack
@@ -2442,9 +2459,20 @@ session, and says nothing of the write that answer is about.
   3. Not found, and nothing waiting: send it again under the same id, with the same command and
      `--id <id>`, or the same `submit --draft <file> --write`, whose file keeps its ids. (The tool
      gives the ids outside a worktree, the preview there giving none.) It is stored once at most. A
-     guard may refuse it, of a fact the ledger holds already (`wait-set`): look for the id again.
+     guard may refuse it, of a fact the ledger holds already (`wait-set`): look for the id again. Of a
+     file with several drafts, take those found out of the file first: at one the ledger holds the
+     server refuses it, and the drafts after it are not sent.
 
   `take` and `flush` are run again: a number taken without an answer goes unused.
+- Answered `internal` (`AgentFailed`; DD-460; koine/0.3/A05/T10 D2). The agent failed on a `submit`
+  and does not say how far it went, so its events may be stored: the tool does not say that they were
+  refused, exits 5 and names the ids, and the three steps above are done. An `internal` to any other
+  request (`preview`, `take`, `flush`) is said as a refusal, exit 1.
+- Queued, and may be stored (DD-460). The agent queued an event (exit 0) for one of two reasons, which
+  the line tells apart: homelab was not reached, or the event was posted and no answer, or not the
+  whole of one, came. Of the second the line says that the server may hold it; there is nothing to do,
+  for the agent reads the ledger again when homelab answers, and takes the event out of its queue or
+  posts it. Do not write it again under a new id.
 - An id the ledger holds. The server refuses it (`server-409`, "with other content") for the event
   sent before and for another one alike, so the tool compares the draft with that id's event in the
   checkout's `origin/ledger` (type, project, subject, mode, payload, `note`, `corrects`; `held` in
@@ -2513,7 +2541,7 @@ session, and says nothing of the write that answer is about.
     Not sent, or refused and corrected, the same `record new … --replace --write` hands them once the
     agent answers (a claim proposed again for the same record replaces the pending one: the ledger
     waits on the latest, `pendingClaims` in `ledger/reconcile/decide.ts`), or
-    `submit --draft <file> --write` writes the drafts a `--json` preview printed. Sent and not answered (exit 5; above), they may be stored: the
+    `submit --draft <file> --write` writes the drafts a `--json` preview printed. Sent and not answered, or answered `internal` (exit 5; above), they may be stored: the
     tool prints them as a draft file, to be sent again with `submit --draft`, which keeps their ids, and
     not with `record new`, which gives new ones. The start's claim stays `start <task> --record
     <path>`'s. `merged` is never proposed: the preview says the reconciler writes `record.merged` at the
@@ -2644,14 +2672,14 @@ session, and says nothing of the write that answer is about.
   merged record gives that batch's criteria yet.
 - Exit: 0 done (also: written before under the same id), 1 refused, or not all written (or a
   collision), 2 usage (also the native module that cannot be loaded), 3 the agent unreachable and
-  nothing written, 4 the peer is not the agent's user, 5 a write sent and not answered (its events may
-  be stored). Tests: `tests/ledger/write.test.ts` (each
+  nothing written, 4 the peer is not the agent's user, 5 a write sent and not answered, or a `submit`
+  answered `internal` (its events may be stored). Tests: `tests/ledger/write.test.ts` (each
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases, a write sent and not answered, an id the ledger
+  built, the modes and the offline cases, a write sent and not answered or answered `internal`, an id the ledger
   holds, part of the drafts written, a refusal told later, the cell texts in a worktree and outside
   one), `record.test.ts` (the seven records, the refusals, the modes and claims, the claims sent and not
-  answered, numbers, the readback injected and the overlay, the single record's two steps), `record-readback-extractor.test.ts` (the readback that runs
+  answered or answered `internal`, numbers, the readback injected and the overlay, the single record's two steps), `record-readback-extractor.test.ts` (the readback that runs
   the extractor on an invented koine: the seven records, the new errors of the record and of another
   file; a file of its own, so that it runs in another unit-test shard than `record.test.ts`) and
   `test-service.test.ts` (the tool on the test service, an id sent again, its server stopped and
@@ -2751,8 +2779,9 @@ project.
   merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
   from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
   the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
-  reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit)`, then
-  `view(spec, commit, state, events)`).
+  reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit, stages)`, then
+  `view(spec, commit, state, events)`; the reconciler and the mirror ask for the stages of the
+  effectivity table too: Reconciler, `decide.ts`).
 
 Tests: `tests/ledger/next.test.ts` (samples of each rule, each project's cell and the 下一步 items),
 `tests/ledger/plan.test.ts` (the plan read from a temporary repository, the agent's guards, the
@@ -2782,7 +2811,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   before it starts, the value last written while it rebuilds a lost state (Reconciler, below), and
   `exported_at`). Alarms go to the log, with what came
   from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm, and
-  the `reason` below). A broken chain, a bad signature, a server whose events differ from the
+  the `reason` and `unsaved` below). A broken chain, a bad signature, a server whose events differ from the
   agent's, a branch that does not load and a refused push pause the export until the agent
   restarts; an event no key of main covers holds it, tried again each tick, so it goes out once the
   key's PR is merged. A git command of the clone that fails holds it as well, a file of the branch
@@ -2801,7 +2830,13 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   and page of a stage that is no longer the project's current one, or a table it stops writing) keep
   their last content. What it wrote is recorded as path → blob id in the agent's state
   (`export-written.json`), read again after a restart; without the record the first batch takes the
-  snapshot files on the branch as its own and says so in the log. A batch takes out what else is under
+  snapshot files on the branch as its own and says so in the log. The record is saved last: once a
+  batch is pushed, the export's head, events and record move on together in memory, and a save that
+  fails holds nothing and writes no event twice (koine/0.3/A05/T10 D4, DD-470). It is no alarm: the
+  log says it once, `status` says why in `unsaved`, and each tick saves again until it is saved. An
+  agent restarted before that reads the older record: its next batch records again every file it
+  still writes, and only a file written since the last save and written no more (its stage left in
+  between) is taken out as below. A batch takes out what else is under
   `snapshot/` and it does not write (a file pushed under a name it may write, such as a `status.md`
   without the marker, or one of its own files changed by someone else), with the alarm
   `snapshot-removed`; the export goes on.
@@ -2889,7 +2924,7 @@ agent also runs the import, the mirror and the reconciler (Reconciler, below) fr
 first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md` too and,
 of each `--state` project, its current stage's status page and stage plan (the overview's link) and
 the plan of its row's stage, as the agent's plan view reads both (`koine-main.ts`; the reconciler's
-plan view reads the overview's stages only, `ledger/plan.ts` `PlanSource`), with a split stage's
+too: Reconciler, `decide.ts`), with a split stage's
 milestone pages (`seedFiles`), for the import of each project there and the plan view,
 and records merged into `origin.git`'s main are reconciled (koine/0.3/A05/T01 D5), those of each
 `--state` project; the import gives each its floors, so a record's reference to another project's
@@ -2989,8 +3024,11 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 - `decide.ts`: one commit's events, a pure function of the ledger before them (its projection and
   pending claims), the readings, the effectivity table on the commit's first parent, and the plan
   and findings views on that ledger (`planAt(commit, state, events)`, `findingsAt(state)`): the plan
-  view is koine/0.3/A03/T01's, on the plan read at that commit (`ledger/plan.ts`, `planReady(commit)`
-  first); the findings view the assignees of the findings projection then (`findingView`,
+  view is koine/0.3/A03/T01's, on the plan read at that commit (`ledger/plan.ts`,
+  `planReady(commit, table)` first) for the stages the overview links there and for the stage of each
+  row of that table, so that the merge of an instantiation, which moves the overview to the new stage,
+  is judged for the records it carries of the old one (koine/0.3/A05/T10 D4, DD-381; the ticks, the
+  self-check, the mirror and the periodic review read it alike); the findings view the assignees of the findings projection then (`findingView`,
   `shared/ledger/findings.ts`; null for a finding the ledger does not hold, whose disposition is
   rejected, `no-such-finding`; only a view that is not wired, undefined, holds the commit,
   `plan-unknown`). Only the import's range: projects with a row in that table, tasks of the stage it
@@ -3003,7 +3041,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   replayed without the guards, no 34) the start and a finding's disposition are judged again by
   `startGuard` and `dispositionGuard` of `shared/ledger/guards.ts` (ADR-0080 decision 2, ADR-0082
   decisions 6 and 7; a maintenance record of several projects is refused, `mixed-projects`; a basis
-  is an OD number or the project's answer number in its own shape, koine's being its OD number), and
+  is an OD number or the project's answer number in its own shape, `ANSWER_NUMBERS` in
+  `shared/ledger/kinds.ts`, one table with the `basis` of `finding.assign` and `finding.note`, which
+  takes any project's; koine/0.3/A05/T10 D3, DD-348), and
   one that fails is rejected; before it they are not judged. The start of a single record, and of a
   start record converted from one, is judged on the acceptance dependencies only, not the slot
   (`dependenciesOnly`; ADR-0083 decision 5, inventory no 36: a task pushed out of its slot after
@@ -3088,7 +3128,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   `recompute` computes each commit's events again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
-  project session registers a DD. A read of git that fails there, the plan's through `GitTree` included
+  project session registers a DD. The time of the last check is saved each time, also when it finds
+  the same difference again (koine/0.3/A05/T10 D4, DD-454). A read of git that fails there, the plan's through `GitTree` included
   (koine/0.3/A05/T09 D3, DD-453), is no difference: the check
   (`check.notComputed`, problems empty) and the alarm `not-computed` (source `self-check`) say that
   the claims cannot be computed again from the start to `through`, with the commit and the reason,

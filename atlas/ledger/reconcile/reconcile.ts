@@ -113,8 +113,11 @@ export interface ReconcilerDeps {
    * ledger/plan.ts, after `planReady`; H2).
    */
   planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
-  /** Read the plan at a commit before planAt is asked about it (git, asynchronous); absent: planAt needs nothing read. */
-  planReady?(commit: string): Promise<unknown>;
+  /**
+   * Read the plan at a commit before planAt is asked about it (git, asynchronous), with the stages of the table the commit
+   * is reconciled on (`table`; views.ts, koine/0.3/A05/T10 D4); absent: planAt needs nothing read.
+   */
+  planReady?(commit: string, table: CommitTable): Promise<unknown>;
   /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it in its batch 2; H2). */
   findingsAt(state: Projection): FindingView;
   /** The first day of the new keys (`SPEC_GATE_FROM`); undefined while it is not written. */
@@ -402,7 +405,7 @@ export class Reconciler {
         }
         through = [...found.commits].reverse().find(c => ours.has(c.slice(0, 12)))!;
         rebuilt = await recomputeState({
-          spec: this.d.spec(), git: this.d.git, events, planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
+          spec: this.d.spec(), git: this.d.git, events, planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? (c, t) => this.d.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
           effectiveDay: this.d.effectiveDay(), start: s.start, through, base: s.base, tables: this.tables,
         });
       }
@@ -496,7 +499,7 @@ export class Reconciler {
         return { reconciled: n, closed: 0, stopped: 'effectivity' };
       }
       try {
-        await this.d.planReady?.(commit);
+        await this.d.planReady?.(commit, table);
       } catch (e) {
         this.alarm('git', 'git', `${commit.slice(0, 8)}: the plan does not read: ${message(e)}`);
         return { reconciled: n, closed: 0, stopped: 'git' };
@@ -635,7 +638,7 @@ export class Reconciler {
     let problems: string[];
     try {
       problems = await recompute({
-        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? c => this.d.planReady!(c) : undefined, findingsAt: st => this.d.findingsAt(st),
+        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? (c, t) => this.d.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
         effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
       });
     } catch (e) {
@@ -648,10 +651,9 @@ export class Reconciler {
     }
     s.check = { at: this.d.now(), ok: problems.length === 0, problems: problems.slice(0, 20) };
     if (problems.length > 0) this.alarm('self-check', 'self-check', `${problems.length} difference(s); first: ${problems[0]}`);
-    else {
-      delete s.alarms['self-check'];
-      this.save();
-    }
+    else delete s.alarms['self-check'];
+    // Each time: the alarm saves only when it is new, and the check's time is the last one's (DD-454).
+    this.save();
     return { ok: problems.length === 0, problems };
   }
 }
@@ -669,7 +671,7 @@ export interface RecomputeInput {
   git: ReconcileGit;
   events: readonly LedgerEvent[];
   planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
-  planReady?(commit: string): Promise<unknown>;
+  planReady?(commit: string, table: CommitTable): Promise<unknown>;
   findingsAt(state: Projection): FindingView;
   effectiveDay: string | undefined;
   start: string;
@@ -728,7 +730,7 @@ export async function recomputeState(r: RecomputeInput): Promise<{ problems: str
     try {
       input = await readMerge(r.spec, r.git, commit, r.effectiveDay);
       table = await tables.at(commit);
-      await r.planReady?.(commit);
+      await r.planReady?.(commit, table);
     } catch (e) {
       // A read that failed (koine/0.3/A05/T08 D2): the commit it stops at, for the self-check and the review.
       throw new Error(`${commit.slice(0, 8)}: ${message(e)}`, { cause: e });

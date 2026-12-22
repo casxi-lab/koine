@@ -27,7 +27,7 @@ import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import { FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
 
@@ -1087,6 +1087,150 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
       mode, `  0: preview wait.clear ${A}: the guards pass; mode shadow, expect 8, id write-test-000003`, '  0: refused: server-409: expect 8 is stale: 9',
       `  0: preview wait.clear ${A}: the guards pass; mode shadow, expect 9, id write-test-000004`, '  0: stored as seq 10 (write-test-000004)',
     ] });
+  });
+});
+
+describe('an event that may be stored is not said to be refused (koine/0.3/A05/T10 D2; DD-460)', () => {
+  const INTERNAL: Answer = { ok: false, code: 'internal', reason: 'internal error', rejected: [] };
+  const CMD = ['task.resume', A, '--basis', 'b', '--write'];
+  /** The agent fails on `op`, once it did it (`after`) or before; the socket then answers `internal` (ledger/agent/socket.ts). */
+  function fails(s: Setup, op: string, after: boolean): () => void {
+    const real = s.agent.handle.bind(s.agent);
+    s.agent.handle = async (q: unknown, cwd: string) => {
+      if ((q as Record<string, unknown>).op !== op) return real(q, cwd);
+      if (after) await real(q, cwd);
+      return INTERNAL;
+    };
+    return () => (s.agent.handle = real);
+  }
+  const resumed = (s: Setup) => s.server.events.filter(e => e.type === 'task.resume').map(e => String(e.id));
+
+  it('a submit answered internal, its event stored or not: exit 5, with the id, how to look for it and how to send it again; done so, it is in the ledger once', async () => {
+    for (const after of [true, false]) {
+      const s = setup();
+      await seed(s);
+      const mend = fails(s, 'submit', after);
+      const w = await tool(s, withKoine(s, CMD));
+      mend();
+      expect(w.code, w.text).toBe(5);
+      expect(w.text).not.toMatch(/refused:|nothing was written/);
+      const id = /^ {2}task\.resume \S+, id (\S+)$/m.exec(w.text)![1];
+      expect(resumed(s)).toEqual(after ? [id] : []);
+      expect(w.err).toEqual([[
+        'ledger:write: the ledger agent answered internal (internal error): it failed on the request and does not say how far it went. These may be stored, or wait in its queue:',
+        `  task.resume ${A}, id ${id}`,
+        'Do not write them again under new ids: what is stored would be in the ledger twice. Once the agent answers `ledger:write flush` (it says what waits, and what was refused when posted later), look for each id in the export, which holds a stored event within half a minute:',
+        '  git fetch origin ledger && git grep -F <id> origin/ledger -- :/events',
+        'Found: it is written, nothing to do. Not found, and nothing waiting: the same command with `--id <id>`; an id the ledger holds is refused, not stored again.',
+      ].join('\n')]);
+      expect((await tool(s, withKoine(s, [...CMD, '--id', id]))).code).toBe(0);
+      expect(resumed(s)).toEqual([id]);
+    }
+  });
+
+  it('a file of three drafts, the agent failing at the second: the text says to take those found out of the file first; done so, each is in the ledger once', async () => {
+    const s = setup();
+    await seed(s);
+    const file = path.join(s.koine, 'three.json');
+    const drafts = ['a', 'b', 'c'].map((basis, i) => ({ type: 'task.resume', subject: A, payload: { basis }, id: `three-00000${i}` }));
+    const save = (ds: unknown[]) => writeFileSync(file, JSON.stringify({ outcomes: ds.map(event => ({ status: 'preview', event })) }));
+    save(drafts);
+    const real = s.agent.handle.bind(s.agent);
+    // the first two are stored; the answer to the second makes the agent fail, and the third is not sent
+    s.agent.handle = async (q: unknown, cwd: string) => {
+      const r = q as { op: string; events: unknown[] };
+      if (r.op !== 'submit') return real(q, cwd);
+      await real({ ...r, events: r.events.slice(0, 2) }, cwd);
+      return INTERNAL;
+    };
+    const w = await tool(s, withKoine(s, ['submit', '--draft', file, '--write']));
+    s.agent.handle = real;
+    expect(w.code, w.text).toBe(5);
+    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent; an id the ledger holds is refused, not stored again.');
+    for (const d of drafts) expect(w.text).toContain(`\n  task.resume ${A}, id ${d.id}\n`);
+    const found = resumed(s);
+    expect(found).toEqual(['three-000000', 'three-000001']);
+    save(drafts.filter(d => !found.includes(d.id)));
+    expect((await tool(s, withKoine(s, ['submit', '--draft', file, '--write']))).code).toBe(0);
+    expect(resumed(s)).toEqual(drafts.map(d => d.id));
+  });
+
+  it('posted and not answered to the end: queued, with the id, that the server may hold it, and not to write it again; exit 0; in the ledger once, nothing refused later', async () => {
+    const s = setup();
+    await seed(s);
+    const h = await behindHttp(s.server);
+    try {
+      s.agent = new Agent({ ...s.deps, server: h.server });
+      const real = s.agent.handle.bind(s.agent);
+      // what the agent throws on, the socket answers `internal` (ledger/agent/socket.ts)
+      s.agent.handle = (q: unknown, cwd: string) => real(q, cwd).catch(() => INTERNAL);
+      h.o.cut = 'closes';
+      const w = await tool(s, withKoine(s, CMD));
+      h.o.cut = 'whole';
+      h.later();
+      // then as a session does on what it is told: refused, it writes the event again; queued, it lets the agent post
+      const then = await tool(s, withKoine(s, w.code === 0 ? ['flush'] : CMD));
+      expect({ code: w.code, err: w.err, then: [then.code, then.err], ledger: resumed(s) }).toEqual({ code: 0, err: [], then: [0, []], ledger: ['write-test-000001'] });
+      expect(w.out.slice(2)).toEqual([
+        '  0: queued (write-test-000001): sent, and the ledger server did not send the whole of its answer: terminated; the server may have stored it already. The agent reads the ledger again when homelab answers, and takes it out of its queue, or posts it when it is not there: do not write it again under a new id',
+        '1 event(s) of this project wait in the agent\'s queue; it posts them when homelab answers',
+      ]);
+      // one cut off again, and the next one waits without having been sent, as before
+      h.o.cut = 'closes';
+      expect((await tool(s, withKoine(s, CMD))).out).toContainEqual(expect.stringMatching(/^ {2}0: queued \(write-test-000002\): sent, and /));
+      expect((await tool(s, withKoine(s, CMD))).out).toContain('  0: queued (write-test-000003): homelab is not reachable; the agent posts it when it is');
+      expect(resumed(s)).toEqual(['write-test-000001', 'write-test-000002']);
+      h.o.cut = 'whole';
+      h.later();
+      const f = await tool(s, withKoine(s, ['flush']));
+      expect([f.code, f.err, f.out.slice(1)]).toEqual([0, [], []]);
+      expect(resumed(s)).toEqual(['write-test-000001', 'write-test-000002', 'write-test-000003']);
+    } finally {
+      await h.stop();
+    }
+  });
+
+  it('kept: a guard\'s refusal exits 1 as refused; the other commands\' internal is said as before', async () => {
+    const s = setup();
+    await seed(s);
+    const g = await tool(s, withKoine(s, ['slot.assign', A, '--decision', 'OD-D7', '--write']));
+    expect([g.code, g.text.includes('refused: decision-unanswered')]).toEqual([1, true]);
+    // refused by the guards at the write, the preview having passed
+    const real = s.agent.handle.bind(s.agent);
+    const wait = ['wait.set', A, '--reason', 'ci', '--criteria', 'D1', '--on', 'x', '--until', 'y', '--write'];
+    s.agent.handle = async (q: unknown, cwd: string) => {
+      if ((q as Record<string, unknown>).op === 'submit') s.server.inject({ id: 'other-writer-7', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' }, expect: 0, sig: SIG });
+      await s.agent.refresh();
+      return real(q, cwd);
+    };
+    const r = await tool(s, withKoine(s, wait));
+    expect([r.code, r.out.at(-1)], r.text).toEqual([1, expect.stringMatching(/^ {2}0: refused: wait-set: /)]);
+    s.agent.handle = real;
+    for (const [op, argv] of [['flush', ['flush']], ['take', ['take', 'OD-D', '--write']], ['preview', CMD]] as const) {
+      const mend = fails(s, op, false);
+      const n = s.server.events.length;
+      const i = await tool(s, withKoine(s, [...argv]));
+      mend();
+      expect([op, i.code, i.err, s.server.events.length]).toEqual([op, 1, ['refused: internal: internal error'], n]);
+    }
+  });
+});
+
+describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; DD-464)', () => {
+  it('previewed by the agent and by the local preview while it does not answer, and written: an open decision only the import holds', async () => {
+    const s = setup({ effectivity: { koine: '台账' } });
+    s.server.inject({ id: 'import-000001', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: { session: 'project', label: 'importer' }, at: '2026-12-07T09:00:00Z', expect: 0, sig: SIG,
+      payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } });
+    await s.agent.refresh();
+    const cmd = ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria', `${A}#D3`, '--asked-by', 'x'];
+    for (const unreachable of [false, true]) {
+      const p = await tool(s, withKoine(s, [...cmd, '--corrects', '1']), { unreachable });
+      expect([p.code, p.text.includes(`0: preview decision.open OD-D02: the guards pass; mode ledger, expect 0`)], p.text).toEqual([0, true]);
+      const no = await tool(s, withKoine(s, cmd), { unreachable });
+      expect([no.code, no.text.includes('refused: number-not-leased')], no.text).toEqual([1, true]);
+    }
+    const w = await tool(s, withKoine(s, [...cmd, '--corrects', '1', '--write']));
+    expect([w.code, w.out.at(-1)], w.text).toEqual([0, expect.stringMatching(/^ {2}0: stored as seq 2 /)]);
   });
 });
 

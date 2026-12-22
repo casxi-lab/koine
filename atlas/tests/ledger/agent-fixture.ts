@@ -6,10 +6,12 @@
 
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { eventHash } from '../../ledger/hash.ts';
 import { freeRun } from '../../ledger/fixtures.ts';
-import { Unreachable, type LedgerServer, type PostAnswer } from '../../ledger/agent/server.ts';
+import { httpServer, Unreachable, type LedgerServer, type PostAnswer } from '../../ledger/agent/server.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -166,4 +168,42 @@ export function missingFromBatch(dir: string, blob: string): { fired(): boolean;
   chmodSync(path.join(dir, 'git'), 0o755);
   process.env.PATH = `${dir}:${before}`;
   return { fired: () => existsSync(fired), back: () => void (process.env.PATH = before) };
+}
+
+/**
+ * A `FakeServer` behind an HTTP server on the loopback, as homelab is behind its port: `cut` says what becomes of
+ * the answer to `on` (the post by default), once the request was handled. `stalls`: the first 11 bytes of the body and
+ * nothing more, until the client's time limit; `closes`: the same, then the end of the connection; `page`: a whole body
+ * that is not JSON; `first` answers to `on` come whole before the one cut. `server` is a client with the time limit
+ * `limitMs`; `later` moves its clock past the backoff.
+ */
+export async function behindHttp(fake: FakeServer, limitMs = 30_000) {
+  const o = { cut: 'whole' as 'whole' | 'stalls' | 'closes' | 'page', on: '/api/ledger/events', first: 0, calls: [] as string[] };
+  const http = createServer((req, res) => {
+    let body = '';
+    req.setEncoding('utf8').on('data', (x: string) => (body += x)).on('end', () => void (async () => {
+      const url = new URL(req.url!, 'http://homelab');
+      o.calls.push(url.pathname);
+      const q = (body ? JSON.parse(body) : {}) as Record<string, unknown>;
+      let status = 200;
+      let value: unknown;
+      if (url.pathname === '/api/ledger/events') {
+        const { status: st, ...rest } = await fake.post(q.events as Record<string, unknown>[]);
+        [status, value] = [st, rest];
+      } else value = url.pathname === '/api/ledger/lease' ? await fake.quote(String(q.prefix), String(q.mode)) : await fake.after(Number(url.searchParams.get('after')));
+      const text = o.cut === 'page' ? '<html>a gateway</html>' : JSON.stringify(value);
+      res.writeHead(status, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)) });
+      if (url.pathname !== o.on || o.cut === 'whole' || o.cut === 'page' || o.first-- > 0) res.end(text);
+      else res.write(text.slice(0, 11), () => void (o.cut === 'closes' && res.socket!.end()));
+    })());
+  });
+  await new Promise<void>(r => http.listen(0, '127.0.0.1', () => r()));
+  const base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  let now = 0;
+  const client = (timeoutMs: number) => httpServer(base, 't', { timeoutMs, backoffMs: 1000, now: () => now });
+  const stop = () => new Promise<void>(r => {
+    http.close(() => r());
+    http.closeAllConnections();
+  });
+  return { o, client, server: client(limitMs), later: () => (now += 10_000), stop };
 }
