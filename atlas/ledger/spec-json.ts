@@ -4,7 +4,7 @@
 // states and verification result, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { ANSWER_NUMBERS, CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
@@ -71,9 +71,10 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       decision: `^OD-${alt(letters)}[0-9]+$`,
       prefix: `^${alt([...Object.keys(prefixes), ...SHARED_PREFIXES].sort())}$`,
       // A finding's stage (T61 `stage`: the project key, `/` and the version) and a finding event's basis
-      // where the table names its kinds: a decision, a record or a pull request (`仓库键#编号`).
+      // where the table names its kinds: a decision, an answer's number (any project's: ANSWER_NUMBERS), a
+      // record or a pull request (`仓库键#编号`).
       projectStage: `^${alt(keys.map(k => k.key))}/[0-9]+\\.[0-9]+$`,
-      basis: `^(?:OD-${alt(letters)}[0-9]+|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
+      basis: `^(?:OD-${alt(letters)}[0-9]+|${Object.values(ANSWER_NUMBERS).join('|')}|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
     },
     envelope: ENVELOPE,
     kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN')), spec.enumeration('严重度')),

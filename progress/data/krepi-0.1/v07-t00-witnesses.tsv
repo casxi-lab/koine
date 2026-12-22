@@ -1,0 +1,106 @@
+row	theorem	entry	kind	proved_in
+W001	Krepi.Spec.Waits.Witnesses.signalOk	waits::signal	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W002	Krepi.Spec.Waits.Witnesses.waitOk	waits::wait	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W003	Krepi.Spec.Waits.Witnesses.sleepOk	waits::sleep	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W004	Krepi.Spec.Waits.Witnesses.checkSourceOk	waits::check_source	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W005	Krepi.Spec.Waits.Witnesses.waitSetAddOk	waits::wait_set_add	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W006	Krepi.Spec.Waits.Witnesses.waitSetRemoveOk	waits::wait_set_remove	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W007	Krepi.Spec.Waits.Witnesses.sourcesOk	waits::sources	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W008	Krepi.Spec.Waits.Witnesses.waitSetWaitOk	waits::wait_set_wait	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W009	Krepi.Spec.Waits.Witnesses.beginOk	waits::begin	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W010	Krepi.Spec.Waits.Witnesses.deliverOk	waits::deliver	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W011	Krepi.Spec.Waits.Witnesses.completeOk	waits::complete	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W012	Krepi.Spec.Waits.Witnesses.firstDeadlineOk	waits::first_deadline	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W013	Krepi.Spec.Waits.Witnesses.sourceReadyOk	waits::source_ready	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W014	Krepi.Spec.Waits.Witnesses.drainOk	waits::drain	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W015	Krepi.Spec.Waits.Witnesses.revokedOk	waits::revoked	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W016	Krepi.Spec.Waits.Witnesses.unpauseOk	waits::unpause	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W017	Krepi.Spec.Waits.Witnesses.cancelOk	waits::cancel	成功	规格 PR（规格模块内以 decide 或 rfl 证完）
+W018	Krepi.Spec.Waits.Witnesses.signalInvalidBits	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W019	Krepi.Spec.Waits.Witnesses.signalInvalidHandle	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W020	Krepi.Spec.Waits.Witnesses.signalNoCapability	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W021	Krepi.Spec.Waits.Witnesses.signalStaleHandle	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W022	Krepi.Spec.Waits.Witnesses.signalWrongType	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W023	Krepi.Spec.Waits.Witnesses.signalStaleReference	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W024	Krepi.Spec.Waits.Witnesses.signalPermissionDenied	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W025	Krepi.Spec.Waits.Witnesses.signalRevocationPending	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W026	Krepi.Spec.Waits.Witnesses.signalTransferPending	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W027	Krepi.Spec.Waits.Witnesses.signalReferenceWrongPool	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W028	Krepi.Spec.Waits.Witnesses.signalReferenceStaleReference	waits::signal	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W029	Krepi.Spec.Waits.Witnesses.waitInvalidHandle	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W030	Krepi.Spec.Waits.Witnesses.waitNoCapability	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W031	Krepi.Spec.Waits.Witnesses.waitStaleHandle	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W032	Krepi.Spec.Waits.Witnesses.waitWrongType	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W033	Krepi.Spec.Waits.Witnesses.waitStaleReference	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W034	Krepi.Spec.Waits.Witnesses.waitPermissionDenied	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W035	Krepi.Spec.Waits.Witnesses.waitRevocationPending	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W036	Krepi.Spec.Waits.Witnesses.waitTransferPending	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W037	Krepi.Spec.Waits.Witnesses.waitGenerationExhausted	waits::wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W038	Krepi.Spec.Waits.Witnesses.sleepGenerationExhausted	waits::sleep	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W039	Krepi.Spec.Waits.Witnesses.checkSourceInvalidPosition	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W040	Krepi.Spec.Waits.Witnesses.checkSourceInvalidHandle	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W041	Krepi.Spec.Waits.Witnesses.checkSourceNoCapability	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W042	Krepi.Spec.Waits.Witnesses.checkSourceStaleHandle	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W043	Krepi.Spec.Waits.Witnesses.checkSourceWrongType	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W044	Krepi.Spec.Waits.Witnesses.checkSourceStaleReference	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W045	Krepi.Spec.Waits.Witnesses.checkSourcePermissionDenied	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W046	Krepi.Spec.Waits.Witnesses.checkSourceRevocationPending	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W047	Krepi.Spec.Waits.Witnesses.checkSourceTransferPending	waits::check_source	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W048	Krepi.Spec.Waits.Witnesses.waitSetAddInvalidPosition	waits::wait_set_add	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W049	Krepi.Spec.Waits.Witnesses.waitSetAddDuplicateSource	waits::wait_set_add	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W050	Krepi.Spec.Waits.Witnesses.waitSetAddPositionOccupied	waits::wait_set_add	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W051	Krepi.Spec.Waits.Witnesses.waitSetRemoveInvalidPosition	waits::wait_set_remove	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W052	Krepi.Spec.Waits.Witnesses.waitSetRemovePositionEmpty	waits::wait_set_remove	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W053	Krepi.Spec.Waits.Witnesses.waitSetWaitEmptyWaitSet	waits::wait_set_wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W054	Krepi.Spec.Waits.Witnesses.waitSetWaitGenerationExhausted	waits::wait_set_wait	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W055	Krepi.Spec.Waits.Witnesses.beginWrongPool	waits::begin	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W056	Krepi.Spec.Waits.Witnesses.beginStaleReference	waits::begin	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W057	Krepi.Spec.Waits.Witnesses.beginPendingWait	waits::begin	拒绝（InvalidState：已有待决的等待）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W058	Krepi.Spec.Waits.Witnesses.beginPaused	waits::begin	拒绝（InvalidState：暂停中）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W059	Krepi.Spec.Waits.Witnesses.beginDeadlinePassed	waits::begin	拒绝（InvalidState：截止已过）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W060	Krepi.Spec.Waits.Witnesses.beginGenerationExhausted	waits::begin	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W061	Krepi.Spec.Waits.Witnesses.deliverWrongPool	waits::deliver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W062	Krepi.Spec.Waits.Witnesses.deliverStaleReference	waits::deliver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W063	Krepi.Spec.Waits.Witnesses.deliverInvalidState	waits::deliver	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W064	Krepi.Spec.Waits.Witnesses.completeWrongPool	waits::complete	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W065	Krepi.Spec.Waits.Witnesses.completeStaleReference	waits::complete	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W066	Krepi.Spec.Waits.Witnesses.sourceReadyWrongPool	waits::source_ready	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W067	Krepi.Spec.Waits.Witnesses.sourceReadyStaleReference	waits::source_ready	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W068	Krepi.Spec.Waits.Witnesses.drainNotificationWrongPool	waits::drain	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W069	Krepi.Spec.Waits.Witnesses.drainNotificationStaleReference	waits::drain	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W070	Krepi.Spec.Waits.Witnesses.drainThreadWrongPool	waits::drain	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W071	Krepi.Spec.Waits.Witnesses.drainThreadStaleReference	waits::drain	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W072	Krepi.Spec.Waits.Witnesses.revokedWrongPool	waits::revoked	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W073	Krepi.Spec.Waits.Witnesses.revokedStaleReference	waits::revoked	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W074	Krepi.Spec.Waits.Witnesses.unpauseWrongPool	waits::unpause	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W075	Krepi.Spec.Waits.Witnesses.unpauseStaleReference	waits::unpause	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W076	Krepi.Spec.Waits.Witnesses.cancelWrongPool	waits::cancel	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W077	Krepi.Spec.Waits.Witnesses.cancelStaleReference	waits::cancel	拒绝	规格 PR（规格模块内以 decide 或 rfl 证完）
+W078	Krepi.Spec.Waits.Witnesses.signalInvalidBitsBeforeLookup	waits::signal	次序（位的形式先于查找）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W079	Krepi.Spec.Waits.Witnesses.waitLookupBeforeTimeout	waits::wait	次序（查找先于截止已过）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W080	Krepi.Spec.Waits.Witnesses.waitTimeoutBeforeWord	waits::wait	次序（截止已过先于字，位不消费）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W081	Krepi.Spec.Waits.Witnesses.waitWordBeforeGeneration	waits::wait	次序（字先于 GenerationExhausted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W082	Krepi.Spec.Waits.Witnesses.sleepPastBeforeGeneration	waits::sleep	次序（时间已到先于 GenerationExhausted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W083	Krepi.Spec.Waits.Witnesses.checkSourcePositionBeforeLookup	waits::check_source	次序（位置先于查找）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W084	Krepi.Spec.Waits.Witnesses.waitSetAddPositionBeforeDuplicate	waits::wait_set_add	次序（位置先于 DuplicateSource）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W085	Krepi.Spec.Waits.Witnesses.waitSetAddDuplicateBeforeOccupied	waits::wait_set_add	次序（DuplicateSource 先于 PositionOccupied）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W086	Krepi.Spec.Waits.Witnesses.waitSetWaitEmptyBeforeTimeout	waits::wait_set_wait	次序（EmptyWaitSet 先于截止已过）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W087	Krepi.Spec.Waits.Witnesses.waitSetWaitTimeoutBeforeRemoval	waits::wait_set_wait	次序（截止已过先于各位置的查找，登记不动）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W088	Krepi.Spec.Waits.Witnesses.waitSetWaitReportBeforeGeneration	waits::wait_set_wait	次序（报告先于 GenerationExhausted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W089	Krepi.Spec.Waits.Witnesses.beginInvalidStateBeforeGeneration	waits::begin	次序（InvalidState 先于 GenerationExhausted）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W090	Krepi.Spec.Waits.Witnesses.notAlwaysRejecting	每个入口	否定“一律拒绝”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W091	Krepi.Spec.Waits.Witnesses.notAlwaysSucceeding	有错误的每个入口	否定“一律成功”	规格 PR（规格模块内以 decide 或 rfl 证完）
+W092	Krepi.Spec.Waits.Witnesses.signalDirectBeforeWaitSet	waits::signal	形态：直接等待者先于更早开始的 wait-set 等待者，字清 0	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W093	Krepi.Spec.Waits.Witnesses.signalWaitSetKeepsWord	waits::signal	形态：只有 wait-set 等待者时完成第一个，字保留，其余仍在等	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W094	Krepi.Spec.Waits.Witnesses.signalNoWaiterCoalesces	waits::signal	形态：没有等待者时只合并	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W095	Krepi.Spec.Waits.Witnesses.waitSetWaitReportsBoth	waits::wait_set_wait	形态：同一次报告就绪与被移除两个集合	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W096	Krepi.Spec.Waits.Witnesses.expireInTableOrder	expire（组合转换）	形态：三个到期的等待依期限表的次序，sleep 以 ok 完成	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W097	Krepi.Spec.Waits.Witnesses.expireBeforeSignal	expire（组合转换）	形态：到期与 signal 同一时刻：只报告 Timeout，位留下	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W098	Krepi.Spec.Waits.Witnesses.completeOldGenerationNone	waits::complete	形态：旧代次给 none	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W099	Krepi.Spec.Waits.Witnesses.completeRevokedPauses	waits::complete	形态：通知与 wait set 各一：记暂停、不交出线程	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W100	Krepi.Spec.Waits.Witnesses.completeRefusedContextWritesNothing	waits::complete	形态：validate 拒绝时不写结果，线程照旧交出	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W101	Krepi.Spec.Waits.Witnesses.drainMixedOrder	waits::drain	形态：混排队列的次序	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W102	Krepi.Spec.Waits.Align.endpointSourceAdded	wait_set_add（组合操作）	形态：绑定线程登记 endpoint，经 `ipc::check_receiver`（KD-392）	规格 PR（对齐模块内以 decide 或 rfl 证完；不计入 D4）
+W103	Krepi.Spec.Waits.Align.endpointSourceNotReceiver	wait_set_add（组合操作）	形态：非绑定线程为 NotReceiver，先于 DuplicateSource（KD-392）	规格 PR（对齐模块内以 decide 或 rfl 证完；不计入 D4）
+W104	Krepi.Spec.Waits.TokenWitnesses.executingEnables	每个入口	令牌：执行中的 CPU 持有全部令牌时，事务就是入口	规格 PR（`Tokens` 模块内证完；不计入 D4）
+W105	Krepi.Spec.Waits.TokenWitnesses.missingTokenDisables	每个取令牌的入口	令牌：缺少所需令牌时事务不能执行	规格 PR（`Tokens` 模块内证完；不计入 D4）

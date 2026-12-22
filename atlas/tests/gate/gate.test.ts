@@ -14,6 +14,8 @@ import type { Core, Diagnostic } from '../../shared/model.ts';
 import { BARE_REFS_FROM, bareRefGate, bareRefs, gateReads, recordDay, unpairedLines } from '../../extractor/gate.ts';
 import { createContext } from '../../extractor/lib/context.ts';
 import { parseLineDiff } from '../../extractor/lib/git.ts';
+import { withTableSpec } from '../../extractor/lib/spec.ts';
+import { tableSpecOf } from '../../ledger/import/read.ts';
 import { parseMd } from '../../parse/md.ts';
 import { sync } from '../../extractor/main.ts';
 import { nextDay } from '../../extractor/timeline.ts';
@@ -245,6 +247,68 @@ describe('the gate on invented repositories', () => {
       'plans/a.md:11 gate-bare-pr: "#3" names no repository: write <repository>#3, the repository key before the number (as krepi#34); a number that is not a PR goes in inline code or is reworded',
     ]);
     rmSync(shallow, { recursive: true, force: true });
+  });
+});
+
+// koine/0.3/A04/T07 D3 (0.3's DD-467): the rollback's commit writes a project's pages back from the ledger.
+describe('the gate on the commit that rolls a project back', () => {
+  const tmp = tempDir('gate-rollback');
+  const root = join(tmp.dir, 'repos');
+  const build = join(root, 'casxi-build');
+  const BARE = '# x\n\n登记于 PR #12，见 main@c7bdb98\n';
+  const table = (rows: [string, string, string][]) => ['# 计划与进度跟踪', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |', ...rows.map(r => `| ${r.join(' | ')} |`), ''].join('\n');
+  const at = (state: string) => table([['krepi', '0.1', state], ['kyto', '0.1', '台账'], ['kosmo', '0.2', '已回退']]);
+  const TRACKING = 'docs/governance/tracking.md';
+  const [INDEX, MILESTONE] = ['progress/projects/krepi-0.1.md', 'progress/projects/krepi-0.1-f00.md'];
+  /** A page of another stage, a page beside the stage's that is no milestone page, one still in 台账, one rolled back before, a document. */
+  const OTHERS = ['docs/z.md', 'progress/projects/kosmo-0.2.md', 'progress/projects/krepi-0.1-notes.md', 'progress/projects/krepi-0.10.md', 'progress/projects/krepi-0.2.md', 'progress/projects/kyto-0.1.md'];
+  /** The table spec with T55 (koine's metadata.md pinned at koine@a5d29ea6), as a run has the one of the commit it reads. */
+  const spec = tableSpecOf(readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8'), '0'.repeat(40));
+  const errors = (paths: string[]) => paths.flatMap(p => [`${p}:3 gate-bare-pr`, `${p}:3 gate-bare-main`]);
+  const write = (paths: string[], text = BARE) => Object.fromEntries(paths.map(p => [p, text]));
+  let before = '';
+  const cacheBefore = process.env.ATLAS_CACHE;
+
+  beforeAll(() => {
+    process.env.ATLAS_CACHE = 'off';
+    initRepo(build, 'https://github.com/casxi-lab/koine.git');
+    before = commitFiles(build, { 'docs/governance/metadata.md': tree(join(FIX, 'before'))['docs/governance/metadata.md'], [TRACKING]: at('台账'), ...write([INDEX, MILESTONE, ...OTHERS], '# x\n') }, 'before', ON);
+  });
+  afterAll(() => {
+    if (cacheBefore === undefined) delete process.env.ATLAS_CACHE;
+    else process.env.ATLAS_CACHE = cacheBefore;
+    tmp.remove();
+  });
+
+  async function gate(read: { rev?: string; worktree?: string }): Promise<string[]> {
+    const opened = await createContext({
+      keys: ['casxi-build'], env: { CASXI_REPOS: root }, ...(read.rev ? { revs: { 'casxi-build': read.rev } } : {}), ...(read.worktree ? { worktree: read.worktree } : {}),
+    });
+    try {
+      return lines(await withTableSpec(spec, () => bareRefGate(opened.ctx!, { from: FROM })));
+    } finally {
+      opened.close();
+    }
+  }
+
+  it('does not judge the stage page and the milestone pages of the project whose row goes from 台账 to 已回退, in the commit and in a working tree; it judges every other page', async () => {
+    const back = commitFiles(build, { [TRACKING]: at('已回退'), ...write([INDEX, MILESTONE, ...OTHERS]) }, 'rollback', ON);
+    expect(await gate({ rev: back })).toEqual(errors(OTHERS));
+    const wt = join(tmp.dir, 'wt');
+    git(build, 'worktree', 'add', '--quiet', '--detach', wt, before);
+    writeFiles(wt, { [TRACKING]: at('已回退'), ...write([INDEX, MILESTONE, ...OTHERS]) });
+    expect(await gate({ worktree: wt })).toEqual(errors(OTHERS));
+    // the pull request after it: the row reads 已回退 at the first parent already
+    const after = commitFiles(build, write([INDEX], `${BARE}又见 PR #13\n`), 'after', ON);
+    expect(await gate({ rev: after })).toEqual([`${INDEX}:4 gate-bare-pr`]);
+  });
+
+  it('judges them where the row does not go from 台账 to 已回退', async () => {
+    for (const [i, state] of ['台账', '影子'].entries()) {
+      git(build, 'checkout', '--quiet', '-b', `other-${i}`, before);
+      const other = commitFiles(build, { [TRACKING]: at(state), ...write([INDEX, MILESTONE]) }, 'other', ON);
+      expect(await gate({ rev: other })).toEqual(errors([MILESTONE, INDEX]));
+    }
   });
 });
 

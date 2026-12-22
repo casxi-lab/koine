@@ -17,7 +17,7 @@
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
 | krino/0.1/H00 | IN PROGRESS | NOT RUN | 公开与仓库文字；2 个任务；T00 COMPLETE |
 | krino/0.1/H01 | PLANNED | NOT RUN | 作业、源码与行模式前端；3 个任务 |
-| krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 IN PROGRESS |
+| krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 BLOCKED |
 | krino/0.1/H03 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
 
 ## 任务
@@ -40,7 +40,7 @@
 | krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-04](#发现登记) |
 | krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H02/T01 | IN PROGRESS | NOT RUN | 批 1 进行中，预计勾 D1；`v0.1.0`；D3、D4 有判据级前提；见 [开工记录](../history/krino/2026-12-22-h02-t01-start.md) |
+| krino/0.1/H02/T01 | BLOCKED | NOT RUN | 已勾 D1；用 0/1 PR；等 `krino/0.1/E00/T00#D3` 与 `krino/0.1/E02/T01#D2`、`#D3`、`#D5`；`v0.1.0`；见 [停止记录](../history/krino/2026-12-22-h02-t01-stop.md)、[开工记录](../history/krino/2026-12-22-h02-t01-start.md) |
 | krino/0.1/H03/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 
 ## 版本检查点
@@ -65,7 +65,6 @@
 按 [推进队列](../../plans/krino-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 2 个可执行条目。
 
 1. `krino/0.1/H00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
-2. `krino/0.1/H02/T01`（活动，已开工）：批 1，D1；剩余预算 S，1 PR，用 0。
 
 ## 待负责人决定
 
@@ -87,6 +86,7 @@
 | OD-F05 | 2026-12-08 | 批准最终提案，按批准清单执行（选项文字：保留 GMP，许可分析交 krepi、答复前 release 只作开发者下载）；Pi 5 整板为 8 GB（第 31、32 题） | [ADR-0087](../../docs/decisions/0087-krino-project.md) 决策 5、13、21 |
 | OD-F06 | 2026-12-08 | 发现编号 FD、决定编号 OD-F（第 33 题定形式，第 36 题因 ND 与 krepi 的 ND-01–ND-03 冲突改定前缀与字母）；主线 E、C、H（第 33、34、36 题） | [ADR-0087](../../docs/decisions/0087-krino-project.md) 决策 1 |
 | OD-F07 | 2026-12-08 | krino 仓库与它在 koine 的记录 PR，审查与 CI 通过后由 krino 会话以 noreply 身份本机 `--no-ff` 自行合并；计划变更、ADR、转公开、标签与改别的项目页面仍经负责人（第 37 题） | [ADR-0087](../../docs/decisions/0087-krino-project.md) 决策 4；[任务行与执行](../../plans/krino.md#任务行与执行) 的“合并”一条 |
+| OD-F08 | 2026-12-22 | 键盘意见中的括号：kyto 翻盖键盘的三对括号可以放在 Shift 层，不能放在 Fn 层；反斜杠、Tab 或空格与其余常用记号仍在基本层单键直达（第 62 题） | [H02/T01 停止记录](../history/krino/2026-12-22-h02-t01-stop.md) |
 
 ## 发现登记
 

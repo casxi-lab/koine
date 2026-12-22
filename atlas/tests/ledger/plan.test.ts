@@ -176,6 +176,24 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     expect(cache.heads.size).toBe(heads + 1);
   });
 
+  it('PlanSource reads the stages asked for besides the overview\'s, a commit read already only when a stage was not asked for yet; what it keeps only grows (koine/0.3/A05/T10 D4)', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, 'plans/koine-0.4.md': stagePlanText('koine', '0.4', [{ id: 'koine/0.4/A00/T00' }]), ...RECORDS });
+    const c = git(r.work, 'rev-parse', 'HEAD');
+    const src = new PlanSource(r.work);
+    const stages = (p: PlanAt) => p.stages.map(x => `${x.project}/${x.stage}`);
+    const p1 = await src.load(c);
+    expect([stages(p1), src.view(spec, c, replay(spec, [])).criteria('koine/0.4/A00/T00')]).toEqual([['koine/0.3'], undefined]);
+    // the overview's own stage was asked for already: not read again
+    expect(await src.load(c, [['koine', '0.3']])).toBe(p1);
+    const p2 = await src.load(c, new Map([['koine', '0.4'], ['kyto', '0.9']]));
+    expect([stages(p2), p2.current]).toEqual([['koine/0.3', 'koine/0.4'], p1.current]);
+    expect(koineOf(p2)).toEqual(koineOf(p1));
+    expect(src.view(spec, c, replay(spec, [])).criteria('koine/0.4/A00/T00')).toEqual(['D1', 'D2']);
+    // a stage without a plan page (kyto 0.9) is left out and not looked for again; a call that asks less gets what is kept
+    expect(await src.load(c, [['kyto', '0.9'], ['koine', '0.4']])).toBe(p2);
+    expect(await src.load(c)).toBe(p2);
+  });
+
   it('a stage plan or a record the commit lists and git does not read: `load` throws with the path and the blob, and nothing is kept; once it reads, the same source gives the plan as if it had never failed, at that commit and at a later one (koine/0.3/A05/T09 D1 (iii), D2; DD-453)', LIMIT, async () => {
     const record = `${H}/2026-12-02-a00-t00-batch2.md`;
     const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });

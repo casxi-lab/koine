@@ -5,10 +5,11 @@
 // cannot be reached is `AgentUnreachable`: the tool reports why and writes nothing (OD-D290 question 3;
 // inventory no 81). Once a request other than a preview is written, no answer (the time limit, the
 // connection closed or failed) is `NoAnswer`: the agent may have taken it, so it is not said that
-// nothing was written (DD-427; `noAnswer` below). The rollback's second step (ledger/rollback/main.ts)
-// asks the agent through this client too, with the same agent's user (DD-335). Both take the agent's
-// user and the native module here (DD-337): a name is looked up as a name, and a module that cannot be
-// loaded is reported as such.
+// nothing was written (DD-427; `noAnswer` below). The writing tool reads an `internal` answer to a `submit`
+// the same way (`AgentFailed`, thrown by write/main.ts; koine/0.3/A05/T10 D2). The rollback's second step
+// (ledger/rollback/main.ts) asks the agent through this client too, with the same agent's user (DD-335).
+// Both take the agent's user and the native module here (DD-337): a name is looked up as a name, and a
+// module that cannot be loaded is reported as such.
 
 import { execFileSync } from 'node:child_process';
 import net from 'node:net';
@@ -23,6 +24,11 @@ export class NoAnswer extends AgentUnreachable {
     super(message);
   }
 }
+/**
+ * The agent answered `internal` to a `submit` (DD-460): it failed on the request at a point it does not tell, before or after
+ * an event was stored or queued. As with no answer, it is not said that nothing was written.
+ */
+export class AgentFailed extends NoAnswer {}
 export class PeerMismatch extends Error {}
 /** `--agent-user` names no user, or id gives no uid for it. */
 export class NoSuchUser extends Error {}
@@ -72,17 +78,19 @@ export interface ClientOptions {
 }
 
 /**
- * What is said of a request that got no answer (DD-427), the same for the writing tool, `record new` and the rollback: why,
- * that it was sent, its events with their ids, how to look for them, what is left to do of one that is stored (`found`),
- * and how to send the others with the ids they have (`again`). The server refuses an id it holds (409), so an event sent
- * again so is stored once at most. Of a request with no events (`take`, `flush`), `again` alone. `outside`: the projects
- * of drafts sent from no worktree, which wait unsigned until the tool runs in one of theirs, where `flush` also is run.
+ * What is said of a request that got no answer (DD-427), the same for the writing tool, `record new` and the rollback, and
+ * of a submit the agent answered `internal` (`AgentFailed`, DD-460; the writing tool and `record new`): why, that it was
+ * sent, its events with their ids, how to look for them, what is left to do of one that is stored (`found`), and how to
+ * send the others with the ids they have (`again`). The server refuses an id it holds (409), so an event sent again so is
+ * stored once at most. Of a request with no events (`take`, `flush`), `again` alone. `outside`: the projects of drafts
+ * sent from no worktree, which wait unsigned until the tool runs in one of theirs, where `flush` also is run.
  */
 export function noAnswer(e: NoAnswer, again: string, { found = 'nothing to do', outside }: { found?: string; outside?: string } = {}): string {
   const events = (e.request.events ?? []) as readonly { type?: unknown; subject?: unknown; id?: unknown }[];
   if (events.length === 0) return `no answer: ${e.message}. The request was sent, and the agent may have done it: ${again}`;
   return [
-    `no answer: ${e.message}. The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:`,
+    e instanceof AgentFailed ? `${e.message}: it failed on the request and does not say how far it went. These may be stored, or wait in its queue:`
+      : `no answer: ${e.message}. The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:`,
     ...events.map(ev => `  ${String(ev.type)} ${String(ev.subject)}, id ${String(ev.id)}`),
     `Do not write them again under new ids: what is stored would be in the ledger twice. ${outside === undefined
       ? 'Once the agent answers `ledger:write flush` (it says what waits, and what was refused when posted later),'

@@ -27,6 +27,9 @@
 | Lattice LIFCL-40-EVN（CrossLink-NX FPGA 评估板） | 负责人自备（2026-11-14 决定，不按 TS-11 授权采购，不纳入任何任务）；用途：评估，尚未纳入任务 | 1 | 已下单 | [下单记录](../history/kyto/2026-11-14-lifcl-40-evn-order.md) |
 | 东星强 DXQ667003-V0（6.67″ 20:9 柔性 AMOLED 裸面板，40 针 MIPI DSI） | 负责人 2026-12-15 的采购授权（TS-11，第 195 批题 3，[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md) 决策 3，`OD-M15`；含联系卖家/厂商核实规格书并下单）；用途：横握产品屏样件 | 2 块 | 已授权未下单 | [批 5 决策记录](../history/kyto/2026-12-15-e00-t00-decision.md) |
 | Raspberry Pi RP2040（QFN-56 微控制器，B2 步进）与 Snaptron F 系列标准 Peel-N-Place 金属穹顶片（30 颗/片） | 负责人 2026-12-15 的采购授权（TS-11，第 195 批题 3，[ADR-0100](../../docs/decisions/0100-kyto-landscape-keyboard-decision.md) 决策 4，`OD-M16`；含授权联系 Snaptron 厂商下单并索取单件规格书；定制面膜与试验板属 0.2 不在本授权内）；用途：横握键盘核心零件样件 | RP2040 5 颗装 1 包（5 颗）；Snaptron 金属穹顶 5 片（150 颗） | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-15-e00-t01-decision.md) |
+| Raspberry Pi Pico 2 带排针版（`SC1632`，微控制器 `RP2350`） | 负责人 2026-12-22 的采购授权（TS-11，第 202 批题 2，[ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) 决策 8，`OD-M19`）；用途：实验台（输入注入器） | 2 块（1 用 1 备） | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-22-h01-t00-decision.md) |
+| Magewell USB Capture HDMI Gen 2（`32060`） | 负责人 2026-12-22 的采购授权（TS-11，第 202 批题 2，[ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) 决策 8，`OD-M19`）；用途：实验台（显示采集） | 1 台 | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-22-h01-t00-decision.md) |
+| 注入与采集的配件：micro-HDMI 转标准 HDMI 线、标准 HDMI 线、USB 3.0 Type-A 转 USB-C 转接头、Raspberry Pi Debug Probe（`SC0889`）、带 5 V 供电线的 3.3 V USB 转串口线、micro-USB 转 USB-A 数据线 | 负责人 2026-12-22 的采购授权（TS-11，第 202 批题 2，[ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) 决策 8，`OD-M19`）；用途：实验台 | 数据线 2 条，其余各 1 | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-22-h01-t00-decision.md) |
 
 ## 待负责人决定
 
