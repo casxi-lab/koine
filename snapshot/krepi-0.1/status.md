@@ -19,7 +19,7 @@
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | IN PROGRESS | NOT RUN | capability 的规格与精化；2 个任务；T00 COMPLETE |
-| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 IN PROGRESS |
+| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 COMPLETE |
 | krepi/0.1/V07 | PLANNED | NOT RUN | 等待与通知的规格与精化；2 个任务 |
 | krepi/0.1/V08 | PLANNED | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务 |
 | krepi/0.1/V09 | PLANNED | NOT RUN | 创建语义的规格与精化；2 个任务 |
@@ -329,6 +329,8 @@
 | OD-K30 | 2026-11-18 | 推荐项：KD-190 经计划变更另立 S 级行，让金丝雀的期限与上限在运行时由登记算出（或按分片运行），不写进 `krepi/0.1/V01/T01` 的任务行；KD-186 取推荐项，金丝雀加入与 `formal.yml` 相同的 comparator 一步并计入判定。落实为 `krepi/0.1/V00/T13`，排在推进队列第 30 位，是 `krepi/0.1/V01/T01` 的验收依赖 | [计划变更记录](../../progress/history/krepi/2026-11-18-v00-t13-plan-change.md) |
 | OD-K28 | 2026-11-14 | 推荐项：经计划变更在 `krepi/0.1/V00` 新建 S 级行，删去这几句断言或改为核对登记与陈述侧一致，并加为 `krepi/0.1/V01/T00` 的验收依赖。落实为 `krepi/0.1/V00/T12`，排在推进队列第 27 位；负责人同日另确认把目标登记与豁免记录的同类测试句一并纳入 | [计划变更记录](../../progress/history/krepi/2026-11-14-v00-t12-plan-change.md) |
 | OD-K27 | 2026-11-14 | 登记时即由负责人决定（推荐项）：comparator 的 `permitted_axioms` 取该目标已证定理在同一运行的公理审计中报告并放行的公理，另加三条标准公理，`sorryAx` 除外，是放行集合的子集；证明模块中的原生判定（含 `bv_tac` 的 SAT 阶段）判 REJECTED 或工具失败，被用到而只在挑战导入之外声明的受信公理或 `axioms.json` 公理判工具失败；0.1 中第一个需要证明模块原生判定的目标先经计划变更另立 S 级行（KD-184）；ADR-0023 G-25 加读法注记，测试列不变 | [计划变更记录](../../progress/history/krepi/2026-11-14-plan-change.md#待负责人决定的变化)：`krepi/0.1/V00/T05` D1，krepi 交付计划护栏 13 与“证明的校验阶梯”，内核形式化契约校验阶梯第 4、5 项，ADR-0023 页首 |
+| OD-K110 | 2026-12-21 | `krepi/0.1/V06/T00` 批 2 中停止条件 8 的读法与处置（都是推荐项，不做计划变更）。`krepi-562` 第 1 题：只按调高 `maxHeartbeats` 上限读，计数超过 200,000 而不调高的不触发（未选：计数也算；STP 最后再问）。其后实测内核也执行默认上限，`krepi-566` 第 1 题：超限的 STP 先在默认上限内拆开判定，拆不成才只给超限的引理局部调高并填 `Heartbeats-Review`（未选：拆不成再问；直接局部调上限）；第 2 题：贴近上限的一条一并拆出余量（未选：照现在留着）。结果都拆成，没有调高 | [关闭记录](../../progress/history/krepi/2026-12-21-v06-t00-close.md#决定与读法) |
+| OD-K106 | 2026-12-21 | `krepi/0.1/V06/T00` 批 2 中停止条件 3 的例外（都是推荐项，不做计划变更）。`krepi-565`：ipc `proof.md` 说内核检查不受 `maxHeartbeats` 约束的一句不实（KD-394），许证明 PR 在表 IM 以外改这一段（未选：不改，登发现留后）；`krepi-569`：紧接的用时一句照现在的证明也不再成立，两句一并改（未选：只改第一句） | [关闭记录](../../progress/history/krepi/2026-12-21-v06-t00-close.md#决定与读法) |
 
 ## 发现登记
 
