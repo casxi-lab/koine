@@ -1941,7 +1941,7 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   its last run before the queue, with the shard the hash rule puts it in and that shard's vitest
   seconds on that run.
 - The thresholds' basis: the vitest job's `timeout-minutes` (12, so 720 s) less its preparation (the
-  job's seconds less those of its vitest step, 30 to 55 s on 74 push runs of `main`, the median 41 s;
+  job's seconds less those of its vitest step, 30 to 55 s on 80 push runs of `main`, the median 41 s;
   45 s is taken) leaves about 675 s for vitest. (a) is four fifths of that, to the nearest 10 s (540):
   the fifth left is for the variation between runs (three runs of the same files on `main` took from
   1191 to 1423 s in all) and for the tests added until the refresh merges. (b) is a tenth of (a), to
