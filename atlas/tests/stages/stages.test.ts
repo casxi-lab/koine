@@ -19,9 +19,10 @@ import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { checkStages, rangeMembers, retiredExempt, stageDocuments, type SwitchedStage } from '../../extractor/sources/stages.ts';
 import { currentStatusPages } from '../../extractor/sources/stage-pages.ts';
 import { ledgerOf } from '../../extractor/spec-gate.ts';
-import type { ProjectId } from '../../shared/model.ts';
+import type { Diagnostic, ProjectId } from '../../shared/model.ts';
 import {
-  DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
+  DEPTH_LIMIT, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KALYX_DEPTH_LIMIT, KALYX_FIXTURE_OVERVIEW,
+  KALYX_FIXTURE_PLAN, KALYX_FIXTURE_STATE, KALYX_OVERVIEW, KALYX_PLAN, KALYX_STATE, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
   KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
   SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
   SPLIT_STATE_F00, SPLIT_STATE_V00, STATE,
@@ -774,6 +775,8 @@ describe('RepositoryStages', () => {
   // reads no export), so its pointer pages are not judged as status pages; and the stage it switched at (`since`), which
   // the extractor takes from the export's cutover event (lib/ledger-view.ts) and the tree holds only as its pointer
   // pages (sinceIn), so that a stage closed after the switch is not judged on its pointer page either (0.3's DD-398).
+  // Its tasks thus all read PLANNED, so the judgments that turn on their work states are left to the extractor, which
+  // reads them in the export (STATE_CHECKS; 0.3's DD-458).
   const KOINE = fileURLToPath(new URL('../../../', import.meta.url));
   const files = new Map<string, string>();
   for (const dir of ['plans', 'progress/projects']) {
@@ -819,8 +822,22 @@ describe('RepositoryStages', () => {
       const plan = `plans/${project}-${s}.md`;
       return Array<string>(parseStagePlan(fs.get(plan)!, plan, ctx)!.milestones.length).fill('stage-status-missing');
     });
-  const check = (fs: ReadonlyMap<string, string>, project: string, ledger?: Map<string, SwitchedStage>) =>
+  /** What the checks give `project`: a project in `ledger` without its export, so each of its tasks as PLANNED. */
+  const read = (fs: ReadonlyMap<string, string>, project: string, ledger?: Map<string, SwitchedStage>) =>
     withTableSpec(spec, () => checkStages({ files: fs, projects: [project as ProjectId], ...(ledger ? { ledger } : {}) }, ctx));
+  /**
+   * The judgments that a task read PLANNED for want of a status row can make wrong: the queue and the depth, which leave
+   * out the COMPLETE tasks (extractor/sources/stages.ts). Of a project in 台账 they are the extractor's alone, on the
+   * export's work states: CI's job `extractor` runs it on every pull request, merge group and push (ledger-read.test.ts,
+   * no 81–83, has the reading with a rendered page).
+   */
+  const STATE_CHECKS = new Set(['stage-queue-order', 'stage-queue-dependency', 'stage-depth']);
+  const stateless = (diagnostics: readonly Diagnostic[]) => diagnostics.filter(d => !STATE_CHECKS.has(d.code));
+  /** What `read` gives, for a project in `ledger` without the judgments of STATE_CHECKS (0.3's DD-458). */
+  const check = (fs: ReadonlyMap<string, string>, project: string, ledger?: Map<string, SwitchedStage>) => {
+    const r = read(fs, project, ledger);
+    return ledger?.has(project) ? { ...r, diagnostics: stateless(r.diagnostics) } : r;
+  };
 
   it('has founded projects', () => {
     expect(foundedProjects(spec).length).toBeGreaterThan(0);
@@ -845,8 +862,9 @@ describe('RepositoryStages', () => {
     expect(ledgerOf(cut, spec).get('koine')).toBe(stage);
     expect(switched.get('progress/README.md')).toMatch(/^\| casξ · koine \| [^|]+ \| 见台账 \|/m);
     // the old reading: each milestone missing from its status page, of the stage and of each stage closed after the
-    // switch (their pages pointer pages too, from `since` on; 0.3's DD-398), and the current page's slots unparsed
-    const codes = check(switched, 'koine').diagnostics.map(d => d.code).sort();
+    // switch (their pages pointer pages too, from `since` on; 0.3's DD-398), and the current page's slots unparsed; what
+    // the tasks without a row there give the queue and the depth turns on the plan of the day (STATE_CHECKS)
+    const codes = stateless(check(switched, 'koine').diagnostics).map(d => d.code).sort();
     expect(codes).toEqual([...missingOnPointers(switched, 'koine', sinceIn(switched, 'koine', stage), stage), 'slot-count-unparsed'].sort());
     // the effectivity table's reading, as the extractor's: nothing
     expect(check(switched, 'koine', ledgerIn(cut, switched)).diagnostics.map(d => d.message)).toEqual([]);
@@ -887,5 +905,44 @@ describe('RepositoryStages', () => {
     const missing = missingOnPointers(tree, 'koine', since, stage);
     expect(missing.length).toBeGreaterThan(0);
     expect(check(tree, 'koine', without).diagnostics.map(d => d.code)).toEqual(missing);
+  });
+
+  it('a queue and a depth that hold only as a task is COMPLETE: judged on the status page in git, left to the extractor for a project in 台账 (0.3\'s DD-458, krepi\'s cutover)', () => {
+    // kalyx's fixture, its first task queued last and the depth limit 1: right with that task COMPLETE, else two tasks
+    // queued before it and a chain of two
+    const plan = KALYX_FIXTURE_PLAN.replace('| 1 | `kalyx/0.1/F00/T00` | 仓库规则 |', '| 1 | `kalyx/0.1/F00/T01` | 答案向量 |')
+      .replace('| 3 | `kalyx/0.1/F00/T01` | 答案向量 |', '| 3 | `kalyx/0.1/F00/T00` | 仓库规则 |');
+    const tree = (state: string) => new Map([[KALYX_PLAN, plan], [KALYX_STATE, state],
+      [KALYX_OVERVIEW, KALYX_FIXTURE_OVERVIEW.replace(`链深上限为 ${KALYX_DEPTH_LIMIT}`, '链深上限为 1')]]);
+    const inGit = (t00: string) => tree(KALYX_FIXTURE_STATE.replace('| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN |', `| kalyx/0.1/F00/T00 | ${t00} |`));
+    const codes = (r: { diagnostics: readonly Diagnostic[] }) => r.diagnostics.map(d => d.code);
+    const broken = ['stage-queue-order', 'stage-queue-order', 'stage-depth'];
+    const table = (stage: string, project = 'kalyx') => `## 台账生效表\n\n| 项目 | 阶段 | 状态 |\n| --- | --- | --- |\n| ${project} | ${stage} | 台账 |\n`;
+    // not in 台账: the status page in git has the states, and both judgments stand, with no project in 台账 and with
+    // another one there (the effectivity table given, without this project)
+    const others = ledgerIn(table('0.3', 'koine'), inGit('COMPLETE | PASS'))!;
+    expect([...others.keys()]).toEqual(['koine']);
+    for (const ledger of [undefined, others]) {
+      expect(codes(check(inGit('COMPLETE | PASS'), 'kalyx', ledger))).toEqual([]);
+      expect(codes(check(inGit('IN PROGRESS | NOT RUN'), 'kalyx', ledger))).toEqual(broken);
+    }
+    // in 台账, the page a pointer page: every task reads PLANNED, whatever the ledger has; the other judgments stand
+    const pointer = '# kalyx：当前状态\n\n## 任务\n\n本节的内容在 atlas 台账。\n';
+    const switched = tree(pointer);
+    const ledger = ledgerIn(table('0.1'), switched)!;
+    expect(ledger.get('kalyx')).toMatchObject({ stage: '0.1', since: '0.1' });
+    expect(codes(read(switched, 'kalyx', ledger))).toEqual(broken);
+    expect(codes(check(switched, 'kalyx', ledger))).toEqual([]);
+    const gap = new Map([...switched, [KALYX_PLAN, plan.replace('| 3 | `kalyx/0.1/F00/T00` |', '| 4 | `kalyx/0.1/F00/T00` |')]]);
+    expect(codes(check(gap, 'kalyx', ledger))).toEqual(['stage-queue-position']);
+    // its next stage, a task of which waits on one of the stage closed after the switch: the same of the queue across stages
+    const next = new Map([...switched, ['progress/projects/kalyx-0.2.md', pointer],
+      ['plans/kalyx-0.2.md', '# kalyx 0.2\n\n| ID | 成果 | 关闭条件 |\n| --- | --- | --- |\n| kalyx/0.2/F00 | 后续 | 本节任务全部 COMPLETE |\n\n### kalyx/0.2/F00 后续\n\n'
+        + '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |\n| --- | --- | --- | --- | --- | --- |\n| kalyx/0.2/F00/T00 | 后续 | `kalyx/0.1/F00/T00` | D1：判据 | — | S |\n\n'
+        + '## 推进队列\n\n| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n| 1 | `kalyx/0.2/F00/T00` | 后续 |\n']]);
+    const after = ledgerIn(table('0.2'), next)!;
+    expect(after.get('kalyx')).toMatchObject({ stage: '0.2', since: '0.1' });
+    expect(codes(read(next, 'kalyx', after))).toEqual(['stage-queue-order', 'stage-queue-order', 'stage-queue-dependency', 'stage-depth']);
+    expect(codes(check(next, 'kalyx', after))).toEqual([]);
   });
 });
