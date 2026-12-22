@@ -1,4 +1,4 @@
 prefix	from	to	next	state	seq
 CD	96	100	97	在用	7767
 OD-C	67	69	-	用尽	7756
-OD-C	70	72	72	在用	7922
+OD-C	70	72	-	用尽	7922

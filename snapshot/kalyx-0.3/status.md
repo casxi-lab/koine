@@ -137,6 +137,7 @@
 | OD-C69 | 2026-12-21 | 批准推荐项（A1+A2）：轻量计划变更将 V03/T00 D2 修订为陈述约 1,600 行、证明约 1,800 行（1.5x = 2,400/2,700，2.5x = 4,000/4,500），保持单任务与原预算（M，<=4 PR，完整门 <=2）；确认同时排除 4 个 0.5 节（545 行）与 2 个 A1 框架节（333 行），移除过时 maxSeriesBound/sumSeriesChecked（约 40 行），按 D3 写入原样 maximum -> .iterationLimit、零工作量预校验与 Undecided 状态 | [2026-12-21-wave7-plan-change](../../progress/history/kalyx/2026-12-21-wave7-plan-change.md) |
 | OD-C70 | 2026-12-21 | 批准推荐项（A3+A4）：轻量计划变更将 V05/T02 D2 修订为陈述约 2,500 行、证明约 3,800 行（1.5x = 3,750/5,700，2.5x = 6,250/9,500，三份合计同步调整为 5,200/6,200），保持单任务与原预算（M，<=4 PR 含证明 PR <=2，完整门 <=2），确认排除快照全节（1,662 行含 Environments 445 行 -> 1.0）与精确矩阵（约 621 行 -> 0.4）；0x4E ErasedPolynomial 在 F03/T00 与 V05/T02 按 CAS-ENC-001 决定 8 统一对零与常数多项式均计变量名长度 l（保持 ENC-R07 同公式与线长 O(cost) 上界；0.2 裸 PolynomialRing::storage 维持 (1, 4) 不动并在契约注明） | [2026-12-21-wave7-plan-change](../../progress/history/kalyx/2026-12-21-wave7-plan-change.md) |
 | OD-C71 | 2026-12-21 | 批准 V03/T00 PR 1（OD-C71，Approval kxap29，Approved-Statement-Hash 080adc1e700630a8a9ba2fa7dc5bab1e2dfe905e），按序列在 kalyx#163 后推送并过托管 CI 合入，随即启动独立证明作者 kxau20（PR 2） | — |
+| OD-C72 | 2026-12-21 | 批准 V05/T02 PR 1（OD-C72，Approval kxap31，Approved-Statement-Hash f51059dd57ea3fb4a35972bdaa6f6a5133e266d4），按序列在 V03/T00 PR 1 后推送并过托管 CI 合入，随即启动独立证明作者 kxau22（PR 2） | — |
 
 ## 发现登记
 
