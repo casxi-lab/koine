@@ -1,0 +1,86 @@
+criterion	kind	item	text	source
+D2	访问器	Text::as_str	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	List::len	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	List::is_empty	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	List::get	新写：取元；越界或无此键得 Unsupported	-
+D2	访问器	List::iter	新写：按存储次序迭代	-
+D2	访问器	Tuple::len	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Tuple::is_empty	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Tuple::get	新写：取元；越界或无此键得 Unsupported	-
+D2	访问器	Tuple::iter	新写：按存储次序迭代	-
+D2	访问器	Record::len	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Record::is_empty	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Record::keys	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Record::values	新写：按键序给出各值	-
+D2	访问器	Record::get	新写：取元；越界或无此键得 Unsupported	-
+D2	访问器	Record::iter	新写：按存储次序迭代	-
+D2	访问器	Map::len	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Map::is_empty	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Map::keys	冻结树已有，照搬	casxi-cas@f2d2fba:src/environment/collection.rs
+D2	访问器	Map::values	新写：按键序给出各值	-
+D2	访问器	Map::get	新写：取元；越界或无此键得 Unsupported	-
+D2	访问器	Map::iter	新写：按存储次序迭代	-
+D2	访问器	Value::as_text	取值；种类不符得 None，照现有 Value 的取值入口	-
+D2	访问器	Value::as_list	取值；种类不符得 None，照现有 Value 的取值入口	-
+D2	访问器	Value::as_tuple	取值；种类不符得 None，照现有 Value 的取值入口	-
+D2	访问器	Value::as_record	取值；种类不符得 None，照现有 Value 的取值入口	-
+D2	访问器	Value::as_map	取值；种类不符得 None，照现有 Value 的取值入口	-
+D2	受检构造	Text::new	UTF-8 文本，字节数准入	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	List::from_values	准入后建值	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Tuple::from_values	准入后建值	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Record::from_entries	键为标识符且唯一，否则 InvalidBinding	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Map::from_entries	键唯一，否则 InvalidBinding；存储按键序	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	MapKey 自 Truth	Truth::Unknown 得 Unsupported	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	MapKey 自 Integer	任意整数	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	MapKey 自文本	不作 Unicode 规范化	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Value::from_text	包成值并缓存存储	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Value::from_list	包成值并缓存存储	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Value::from_tuple	包成值并缓存存储	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Value::from_record	包成值并缓存存储	kalyx@17798129f:docs/components/value/contract.md
+D2	受检构造	Value::from_map	包成值并缓存存储	kalyx@17798129f:docs/components/value/contract.md
+D3	公式	容器	(1, 8)，列表、元组、记录、映射相同	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:302
+D3	公式	字符串	(1, 8+b)，b 为 UTF-8 字节数	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:302
+D3	公式	记录键	(0, b)，b 为 UTF-8 字节数	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:302
+D3	公式	映射键 Text	(0, b)，b 为 UTF-8 字节数	kalyx@17798129f:verification/Kalyx/Spec/Value/Cost.lean:105
+D3	公式	映射键 Integer	(0, bits+4)，与 Integer 作原子时的字节数相同（编码规格的 intBytes 同此）	kalyx@17798129f:src/number/integer.rs:356
+D3	公式	映射键 Bool	(0, 1)，与 Truth 作原子时的字节数相同（TRUTH_STORAGE）	kalyx@17798129f:src/value.rs:47
+D3	规模用例	键排序	n = 1,024 与 2n = 2,048 个逆序键，比较次数之比不超过 2.5；换掉冻结树的插入排序	casxi-cas@f2d2fba:src/environment/collection/tree.rs:717
+D3	计数测试	增量计费	深度 d 取 4、64、256 的列表各复制 50 次、比较 1 次，计费函数的调用次数与 d 无关	kalyx@17798129f:src/value/tests.rs:973
+D4	键序性质	自反	k = k；固定种子 256 组，三种键混合	kalyx@17798129f:docs/components/value/contract.md:248
+D4	键序性质	反对称	a ≤ b 且 b ≤ a 则 a = b；比较两个方向的结果相反；固定种子 256 组，三种键混合	kalyx@17798129f:docs/components/value/contract.md:248
+D4	键序性质	传递	a ≤ b 且 b ≤ c 则 a ≤ c；固定种子 256 组，三种键混合	kalyx@17798129f:docs/components/value/contract.md:248
+D4	措辞改写	COL-R10	版本 u64 溢出由 ResourceLimit 改归 Internal	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:386
+D4	措辞改写	COL-R12	限额改为统一的 Limits 池；请求失败不可在循环内接住	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:469
+D4	措辞改写	COL-R13	谓词未决得 MathState::Undecided；限额改为统一的 Limits 池	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:528
+D4	契约漂移	数据表的交付状态	contract.md 第 67 行与第 348–350 行说未实现，而 src/environment/collection/data.rs 已有 Column 与 DataTable；kalyx 契约写作推迟到 0.6	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/contract.md:67
+D4	契约漂移	变体数	contract.md 第 918 行写 101，enum Value 实有 104 个变体；kalyx 契约只引 104 行对应表	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/contract.md:918
+D4	契约漂移	COL-R11 的证明路径	requirements.md 第 456–458 行漏了 traversal-charges，proof.md 第 95 行把它归 COL-R01 与 COL-R11；补上	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/requirements.md:456
+D4	契约漂移	多列表逐元操作的长度	language-workflow/README.md 第 229–231、306–308 行要求先比长度并报 DimensionMismatch，contract.md 第 757–764 行的 zip 按最短截断；kalyx 契约写明 zip 截断、0.3 没有另外的逐元操作	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/contract.md:757
+D4	契约漂移	证明未闭合清单	proof.md 第 117–124、152–156、166–169、240 行与 verification/targets.json 第 9617、9626、9628、9632、10127、10167 行对不上；kalyx 契约不照抄清单，改链 open.json 与目标登记	casxi-cas@f2d2fba:docs/domains/cross-cutting/collections/proof.md:117
+D6	RB 输入	构造 text	“aé中😀b”，5 个字符、11 字节	-
+D6	RB 输入	构造 list	嵌套 8,191 层	-
+D6	RB 输入	构造 tuple	嵌套 8,191 层	-
+D6	RB 输入	构造 record	4,000 项（键为逆序）	-
+D6	RB 输入	构造 map	4,000 项（键为逆序）	-
+D6	RB 输入	取元 list	列表 [1, "é", [2, 3]] 的下标 0 与 2，越界下标 3	-
+D6	RB 输入	取元 tuple	元组 (1, "é", [2, 3]) 的下标 0 与 2，越界下标 3	-
+D6	RB 输入	取元 record	记录 {a: 1, b: "é", c: [2, 3]} 的键 a 与 c，无此键 d	-
+D6	RB 输入	取元 map	映射 {true: 1, 2: "é", "c": [2, 3]} 的键 true 与 "c"，无此键 false	-
+D6	RB 输入	切片 text	“aé中😀b”取 [1, 4)，得“é中😀”；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	RB 输入	切片 list	列表 [1, "é", [2, 3], 4, 5] 取 [1, 4)；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	RB 输入	切片 tuple	元组 (1, "é", [2, 3], 4, 5) 取 [1, 4)；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	RB 输入	拼接 text	“aé”与“中😀”；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	RB 输入	拼接 list	两个 3 项列表 [1, 2, 3] 与 ["é", [4], 5]；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	RB 输入	拼接 tuple	两个 3 项元组 (1, 2, 3) 与 ("é", [4], 5)；经 tree.rs、text.rs 的内部入口，公开操作归 kalyx/0.3/F03/T02	-
+D6	随机请求	固定种子 256 条	经构造、取元、切片、拼接的库入口，不 panic	-
+D6	泄漏用例	text	构造、复制、比较、释放，0 B	kalyx@17798129f:checks/allocation/src/main.rs
+D6	泄漏用例	list	构造、复制、比较、释放，0 B	kalyx@17798129f:checks/allocation/src/main.rs
+D6	泄漏用例	tuple	构造、复制、比较、释放，0 B	kalyx@17798129f:checks/allocation/src/main.rs
+D6	泄漏用例	record	构造、复制、比较、释放，0 B	kalyx@17798129f:checks/allocation/src/main.rs
+D6	泄漏用例	map	构造、复制、比较、释放，0 B	kalyx@17798129f:checks/allocation/src/main.rs
+D6	登记	text	VALUE_KINDS 一项，标签 0x44；docs/semantics.md 的值种类表一行，显示测试与往返测试两格先写 release 0.3, planned	kalyx@17798129f:src/value/kind.rs
+D6	登记	list	VALUE_KINDS 一项，标签 0x45；docs/semantics.md 的值种类表一行，显示测试与往返测试两格先写 release 0.3, planned	kalyx@17798129f:src/value/kind.rs
+D6	登记	tuple	VALUE_KINDS 一项，标签 0x46；docs/semantics.md 的值种类表一行，显示测试与往返测试两格先写 release 0.3, planned	kalyx@17798129f:src/value/kind.rs
+D6	登记	record	VALUE_KINDS 一项，标签 0x47；docs/semantics.md 的值种类表一行，显示测试与往返测试两格先写 release 0.3, planned	kalyx@17798129f:src/value/kind.rs
+D6	登记	map	VALUE_KINDS 一项，标签 0x48；docs/semantics.md 的值种类表一行，显示测试与往返测试两格先写 release 0.3, planned	kalyx@17798129f:src/value/kind.rs
+D6	架构页	Collection values 一行	写交付等级与首个生产调用者（集合命令）	kalyx@17798129f:docs/architecture.md:184
