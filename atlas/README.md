@@ -2344,7 +2344,12 @@ Beside them: `start <task> --record <path>` (the start's `claim.propose`, made w
 record's pull request opens; on a path ending `-single.md`, there and in `submit`, refused as
 `record new single` refuses the record: Records, below), `submit --draft <file>`, `take <prefix>`,
 `fill <file> …`, `flush`, `id verify`, `pending` and `record new` (Records, below). There is no `replay` and no `status`: the agent posts what waits itself,
-and every answer says what waits and what was refused when posted later.
+and every answer says what waits and what was refused when posted later. Each such refusal is told once,
+with the time the agent refused it and whose event it was (DD-435): a session's, the import's or the
+mirror's, the reconciler's, or not recorded (refused by an agent that did not record it yet); with
+`--json` each of `rejected` carries `at` and `source` (`session`, `importer`, `reconciler`,
+`not-recorded`). It is told with the project's next answer, which may come days after and in another
+session, and says nothing of the write that answer is about.
 
 - Preview and write. Without `--write` a command previews: the ledger agent's `preview` operation
   completes the drafts as a write would (`project`, `mode`, `source`, `actor`, `expect`, `id`; `at`
@@ -2354,8 +2359,8 @@ and every answer says what waits and what was refused when posted later.
   it is with `submit --draft <file> --write` (the ids kept, so what is stored is what was
   previewed). With `--write` the previewed drafts go to the agent (with `--json` too, the write's
   answer follows the draft on the standard output as a second JSON document); one refused for a stale `expect`
-  is previewed again on what the ledger now holds and sent once more, or the guard's reason is
-  reported. The actor is
+  is previewed again on what the ledger now holds and sent once more (an id the session gave, `--id` or
+  a draft file's, is kept; DD-427), or the guard's reason is reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
 - The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
   A draft the guards pass has the texts it puts into a status page's table cells checked too: a
@@ -2385,12 +2390,29 @@ and every answer says what waits and what was refused when posted later.
   DD-335). The native module is loaded before anything is sent: one that cannot be loaded (not built
   in the checkout, or built for another Node) is a usage error (exit 2) that says to run
   `npm run -s native:build` (DD-337).
-  An agent that does not answer is reported with the reason; nothing is written (exit 3) and the
-  preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
+  An agent that cannot be reached (nothing was sent), or does not answer the preview within 60 s, is
+  reported with the reason; nothing is written (exit 3) and the preview is judged locally (`local.ts`): the agent's own code, in memory, on the events of
   `origin/ledger` in the checkout and the pages of its `origin/main`, against a server never reached;
   nothing is kept. The project of the mode line and of the local preview is recognised from the tool's
   own working directory, the one the agent reads. An agent whose helper does not answer refuses with
   `peer-cwd` and the reason (exit 1).
+- Sent and not answered (`NoAnswer`, `client.ts`; DD-427; koine/0.3/A05/T08 D3). When a write (`submit`,
+  `take`, `flush`) was sent and no answer comes, within 60 s or before the connection closes, the agent
+  may have taken it and store it all the same, or may never read it: both have happened (seq 7324 and
+  7325 are one fact, written twice after the first was reported as not written; seq 7993 had not been
+  taken). So the tool does not say that nothing was written, and exits 5: it names each event sent with
+  its id, and what to do, in this order. Do not preview and write the fact anew: that gives a new id, and
+  the ledger would hold the fact twice. When the agent answers `flush` (what waits, and what was refused,
+  by id), look for the id in the export:
+  `git fetch origin ledger && git grep -F <id> origin/ledger -- :/events` (a running export holds a stored
+  event within half a minute). Found, it is written. Not found, and nothing waiting, send it again under
+  the same id: the same command with `--id <id>`, or the same `submit --draft <file> --write`, whose file
+  keeps its ids. Sent again so, it is stored once at most, even when it had been stored and was not found:
+  the server refuses an id it holds (`server-409`), and the tool says that the event is written (exit 1)
+  instead of taking it for a stale `expect`. A guard may refuse it before that, of a fact the ledger holds
+  already (`wait-set`): look for the id again. Outside a worktree the tool gives the ids itself, the
+  preview there giving none. `take` and `flush` are run again: a number taken without an answer goes
+  unused.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -2444,11 +2466,13 @@ and every answer says what waits and what was refused when posted later.
     agent does not answer the preview, a write with claims writes nothing (exit 3); when it answers
     the preview and not the write, or the write does not store a claim, the record is written and its
     claims are not handed, or not all (exit 3, or 1 for a claim refused; the line for the pull
-    request's body below says so):
-    the same `record new … --replace --write` hands them again once the agent answers (a claim
-    proposed again for the same record replaces the pending one: the ledger waits on the latest,
-    `pendingClaims` in `ledger/reconcile/decide.ts`), or `submit --draft <file> --write` writes the
-    drafts a `--json` preview printed. The start's claim stays `start <task> --record
+    request's body below says so). Not sent, or refused and corrected, the same `record new …
+    --replace --write` hands them once the agent answers (a claim proposed again for the same record
+    replaces the pending one: the ledger waits on the latest, `pendingClaims` in
+    `ledger/reconcile/decide.ts`), or `submit --draft <file> --write` writes the
+    drafts a `--json` preview printed. Sent and not answered (exit 5; above), they may be stored: the
+    tool prints them as a draft file, to be sent again with `submit --draft`, which keeps their ids, and
+    not with `record new`, which gives new ones. The start's claim stays `start <task> --record
     <path>`'s. `merged` is never proposed: the preview says the reconciler writes `record.merged` at the
     merge (OD-D602). A project without a row in the effectivity table writes the record only;
     `--no-claims` writes the file only (a probe pull request). The line for the pull request's body
@@ -2528,7 +2552,8 @@ and every answer says what waits and what was refused when posted later.
     written whose claims were not handed, or not all (the agent answering the preview and not the
     write, or a claim the write did not store or did not send), is a half state the tool tells and does
     not undo: the session hands them with the same `record new … --replace --write` once the agent
-    answers, or with `submit --draft` of a `--json` preview's drafts, and checks with `pending --pr <n>`
+    answers, or with `submit --draft` of a `--json` preview's drafts (sent and not answered, only with
+    the drafts the tool printed; exit 5), and checks with `pending --pr <n>`
     once the pull request is open; a claim queued and refused when posted later is told in a later
     answer (`rejected`), the agent's queue and its later sending as ever. The readback reads the
     worktree's tracked files, as `--worktree` does: a new file the record links to reads as missing
@@ -2570,15 +2595,18 @@ and every answer says what waits and what was refused when posted later.
   (after its question) and two leases this way; the batch open warned (DD-207) only because no
   merged record gives that batch's criteria yet.
 - Exit: 0 done, 1 refused (or a collision), 2 usage (also the native module that cannot be loaded), 3
-  the agent unreachable, 4 the peer is not the agent's user. Tests: `tests/ledger/write.test.ts` (each
+  the agent unreachable, 4 the peer is not the agent's user, 5 a write sent and not answered (its events
+  may be stored). Tests: `tests/ledger/write.test.ts` (each
   command previewed, written and refused, the drafts, the stale expect, the numbers and the two
   precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases, the cell texts in a worktree and outside one), `record.test.ts`
-  (the seven records, the refusals, the modes and claims, numbers, the readback injected and the
+  built, the modes and the offline cases, a write sent and not answered, a refusal told later, the cell
+  texts in a worktree and outside one), `record.test.ts`
+  (the seven records, the refusals, the modes and claims, the claims sent and not answered, numbers, the readback injected and the
   overlay, the single record's two steps), `record-readback-extractor.test.ts` (the readback that runs
   the extractor on an invented koine: the seven records, the new errors of the record and of another
   file; a file of its own, so that it runs in another unit-test shard than `record.test.ts`) and
-  `test-service.test.ts` (the tool on the test service, its server stopped and continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
+  `test-service.test.ts` (the tool on the test service, an id sent again, its server stopped and
+  continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
   the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
   unpinned citation in the rolled-back page).
 
@@ -3656,15 +3684,20 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   usage error (exit 2) that says to run `npm run -s native:build` (DD-337). Right after connecting,
   before a byte is sent, it reads the peer's credentials with it and disconnects unless the peer runs
   as that user; a peer that cannot be read is disconnected too (exit 4). When the rollback was written
-  and the voids were not, the message says so. Exit codes: 0, 2 usage (also the native module that
+  and the voids were not, the message says so. A request sent and not answered is reported as the
+  writing tool reports it, with the ids (exit 5; DD-427): the ids are named after the project, the stage
+  and `--commit` (a void's after its prefix and range too), so step 2 run again, once the export is
+  fetched, leaves out what the export holds and gives the rest the same ids, which the server stores
+  once. Exit codes: 0, 2 usage (also the native module that
   cannot be loaded), 3 the row, the overview's row, the export, a decision with no record, the record
   of `--record` (one that does not read, or does not list a decision it has to), the floor line, or the
-  agent refuses or does not answer, 4 the socket's peer is not the agent's user; `--record` with
+  agent refuses or is not reached, 4 the socket's peer is not the agent's user, 5 a request was sent and
+  not answered; `--record` with
   `--submit`, or a path outside the project's records, is a usage error.
 
 Tests: `tests/ledger/rollback.test.ts` (the five samples rendered back, the command, the floor and the
-voids, the socket's peer of step 2, a failure after the rollback was written and the native module not
-built, the records, the
+voids, the socket's peer of step 2, a failure after the rollback was written, a request not answered and
+the native module not built, the records, the
 findings and decisions after the cutover, the ADR numbers, the overview's row and 记入 of a decision
 recorded by `--record` only),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
