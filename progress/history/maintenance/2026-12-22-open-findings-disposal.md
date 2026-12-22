@@ -41,16 +41,16 @@ resolves: [DD-294, DD-342, DD-433, DD-434, DD-439, DD-442]
   - DD-425 与 DD-323（中，OPEN）是同一行断言（koine@af93e6b2:atlas/tests/lib/repos.test.ts:70），本机单跑仍失败；留 DD-323。
   - DD-436：误写的阶段只有登记所列五条，其后没有再写；0.3 改仓库根的 19 个任务都已 COMPLETE，本阶段不会再出现。
   - DD-446：两份记录仍是原文，已合并的记录不改写。
-- **DD-302**（中）：说的是 kyto 0.1 计划页的七条判据，归 kyto 定。先与 kyto 的项目会话说好，再由 koine 写 `finding.transfer`。
+- **DD-302**（中）：说的是 kyto 0.1 计划页的七条判据，归 kyto 定。经它同意已转出（seq 8527），由 kyto 以 MD-41 接收（seq 8532）。
 
 ## 审查
 
-- 复核 1（对 koine@`b3c0d0f6`，未参与编写的复核者；报告为工件目录 `maint-group-e/review1/report.md`，SHA-256 `ed37412f4749d82bd9607480d7f532d7cc7eab0ec0c3c3ad44e3df7a4e820e3f`）：changes，中 1、低 2、nit 3，全采纳：DD-308 由关闭改为留 OPEN（中），DD-294 补 kalyx 0.1 一行，补本节与“检查”（低），其余为出处与措辞。
-- 〔核对 1〕
+- 复核 1（对 koine@`b3c0d0f6`，未参与编写的复核者；报告为工件目录 `maint-group-e/review1/report.md`，SHA-256 `ed37412f4749d82bd9607480d7f532d7cc7eab0ec0c3c3ad44e3df7a4e820e3f`）：changes，中 1、低 2、nit 3，全采纳，改在 koine@`4e52c82d`：DD-308 由关闭改为留 OPEN（中），DD-294 补 kalyx 0.1 一行，补本节与“检查”（低），其余为出处与措辞。
+- 核对 1（对 koine@`ef67d309`，未参与编写、复核与改正）：pass，低 1、nit 1，都照改（DD-302 已转出，读数所据的提交）。
 
 ## 检查
 
-- `git diff --check`：无输出；`id verify`：没有新号，没有相撞；`pending`：宣称恰为 `resolves` 的六条。其余由 PR 上的 CI 核对。
+- 在 koine@`ef67d309` 上，`git diff --check`：无输出；`id verify`：没有新号，没有相撞；`pending`：宣称恰为 `resolves` 的六条。其余由 PR 上的 CI 核对。
 
 ## 之后
 
