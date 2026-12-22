@@ -2202,7 +2202,18 @@ are in [deploy/README.md](deploy/README.md#tests).
   as ever (DD-413). When the mirror lacks an event before it, it is not kept, and the drafts after it
   are not prepared: they are answered `skipped` with `not-read-back`, for the session to send again.
   So no draft is prepared on a mirror that lacks one stored before it in the same submit, to be
-  queued with a stale `expect` and refused and dropped when posted. Outside a worktree, events of no
+  queued with a stale `expect` and refused and dropped when posted. The other ways a session's events
+  are written keep one the same way (DD-431): the queue posted later (an internal writer's queued event
+  too), the drafts declared outside a worktree, signed in turn, and the lease `take` needs, whose
+  numbers are then handed out at once. Where one cannot be kept, the posting and the signing stop there,
+  the rest waiting in the queue as they are, and `take` answers `not-read-back`, not `lease-exhausted`:
+  the number is taken again when homelab answers. A mirror whose head is below the highest one the
+  server answered a post with is known to lack an event (as after an internal write that ended with
+  `busy`, below): a request then reads the ledger first, and while homelab does not answer nothing is
+  prepared on it, neither a session's drafts (each answered `skipped` with `not-read-back`), nor a
+  declared draft, nor a lease; numbers already leased are still handed out, and a preview is judged on
+  the mirror as it is. That head is kept in memory: an agent restarted while homelab does not answer
+  does not know that its mirror lacks an event. Outside a worktree, events of no
   task wait unsigned under the project they declare, until a request from that project's worktree. The
   writers in the agent's own process (the import and the mirror, the reconciler) write through
   `runInternal`, which hands them their outcomes only when every draft is stored and read back, or
@@ -2526,8 +2537,9 @@ and every answer says what waits and what was refused when posted later.
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
     one fails, it keeps that one in its mirror from the server's answer and prepares the next on it
     (Guards and the ledger agent; DD-413), or, when its mirror lacks an event before it, sends none of
-    the claims after it (`skipped`, `not-read-back`), which the record then has not handed. A record
-    written whose claims were not handed, or not all (the agent answering the preview and not the
+    the claims after it (`skipped`, `not-read-back`), which the record then has not handed; nor any of
+    them when its mirror lacked a stored event before the submit and homelab does not answer (DD-431). A
+    record written whose claims were not handed, or not all (the agent answering the preview and not the
     write, or a claim the write did not store or did not send), is a half state the tool tells and does
     not undo: the session hands them with the same `record new … --replace --write` once the agent
     answers, or with `submit --draft` of a `--json` preview's drafts, and checks with `pending --pr <n>`

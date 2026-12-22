@@ -570,6 +570,35 @@ describe('the internal writers\' events read back (DD-404; koine/0.3/A05/T06 D1 
     expect(held(server)).toEqual([1, 1, 1, 1]);
     expect(s.deps.store.project('koine').internal).toBeUndefined();
   });
+
+  it('a queued event posted later is stored, not lost, read back or not, and so is a session\'s queued after it (koine/0.3/A05/T07 D3, DD-431)', async () => {
+    for (const drops of [0, 1]) {
+      // homelab does not answer the first post; `drops`: it stops answering again once the queued event is stored
+      const server = new (class extends DroppingServer {
+        fails = 1;
+        override async post(events: readonly Record<string, unknown>[]) {
+          if (this.fails-- > 0) throw new Unreachable('the ledger server does not answer');
+          return super.post(events);
+        }
+      })();
+      server.dropAfterPosts = drops;
+      const s = setup({ server });
+      expect(await s.agent.runInternal('importer', IMPORTER, () => drafts)).toBe('busy');
+      server.online = false;
+      expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }], waiting: 2 });
+      expect(s.deps.store.project('koine').queue).toMatchObject([{ writer: 'importer' }, { signed: true }]);
+      for (let i = 0; i <= drops; i++) {
+        server.online = true;
+        await s.agent.refresh();
+      }
+      expect(s.deps.store.project('koine')).toMatchObject({ queue: [], rejections: [] });
+      expect(s.deps.store.project('koine').internal).toBeUndefined();
+      expect(server.events.map(e => [e.seq, e.type, e.expect])).toEqual([[1, 'genesis', 0], [2, 'task.resume', 0]]);
+      // the writer computes its commit again: the queued event is there, the other three are written after it
+      expect(goesOn(await s.agent.runInternal('importer', IMPORTER, () => drafts))).toBe(true);
+      expect(held(server)).toEqual([1, 1, 1, 1]);
+    }
+  });
 });
 
 describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)', () => {
@@ -645,6 +674,148 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
     expect(await submit(s2.agent, KOINE, [resume(), resume()])).toEqual({
       ok: true, project: 'koine', outcomes: [{ index: 0, id: ids[0], status: 'stored', seq: 1 }, { index: 1, id: ids[1], status: 'stored', seq: 3 }], waiting: 0, rejected: [],
     });
+  });
+});
+
+describe('the other ways a session\'s events are written, read back (DD-431; koine/0.3/A05/T07 D1 (f), D3)', () => {
+  /** Another writer's event of another subject, which the mirror has not read. */
+  const other = { id: 'other-000001', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' };
+  /** A question and its answer, the second standing on the first (`decision-not-open` without it). */
+  const asked = [
+    { type: 'decision.open', subject: 'OD-D1', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } },
+    { type: 'decision.answer', subject: 'OD-D1', payload: { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) } },
+  ];
+  /** Two drafts of one subject written outside any worktree, each declaring its project. */
+  const notices = ['koine#1', 'koine#2'].map(about => ({ type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about, kind: 'consult' } }));
+  const op = (s: ReturnType<typeof setup>, o: Record<string, unknown>) => s.agent.handle({ actor: ACTOR, ...o }, KOINE);
+  const held = (server: FakeServer) => server.events.map(e => [e.seq, e.type, e.expect]);
+  const queue = (s: ReturnType<typeof setup>) => s.deps.store.project('koine').queue;
+  /** A server that another writer's event reaches just before the event of `type`: that one cannot be kept in the mirror. */
+  const crossed = (type: string) => new (class extends DroppingServer {
+    override async post(events: readonly Record<string, unknown>[]) {
+      if (events[0].type === type && !this.events.some(e => e.id === other.id)) this.inject(other);
+      return super.post(events);
+    }
+  })();
+
+  it('the queue posted later (flushSigned): one stored and not read back; the next, which stands on it, is not judged on the mirror that lacks it, refused and dropped', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    server.dropAfterPosts = 2; // the lease, then the question
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    server.online = false;
+    expect(await submit(s.agent, KOINE, asked)).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }, { status: 'queued' }] });
+    // homelab is back: the next request posts what waits, and homelab stops answering once the question is stored
+    server.online = true;
+    expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 1 });
+    server.online = true;
+    expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
+    expect(held(server)).toEqual([[1, 'id.lease', 0], [2, 'decision.open', 0], [3, 'decision.answer', 2]]);
+  });
+
+  it('the queue posted later: one stored, not read back and not kept; the posting stops there, and the rest wait in the queue', async () => {
+    const server = crossed('decision.open');
+    const s = setup({ server });
+    server.dropAfterPosts = 2;
+    await op(s, { op: 'take', prefix: 'OD-D' });
+    server.online = false;
+    await submit(s.agent, KOINE, [asked[0], resume()]);
+    server.online = true;
+    expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 1 });
+    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'task.resume', expect: 0 } }]);
+    server.online = true;
+    expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
+    expect(held(server)).toEqual([[1, 'id.lease', 0], [2, 'task.resume', 0], [3, 'decision.open', 0], [4, 'task.resume', 0]]);
+  });
+
+  it('drafts declared outside a worktree (signDeclared): one stored and not read back; the next of its subject is not signed with a stale expect, refused and dropped when posted', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    await submit(s.agent, '/w/repos/koine', notices);
+    expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 1 });
+    server.online = true;
+    expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
+    expect(held(server)).toEqual([[1, 'notice.send', 0], [2, 'notice.send', 1]]);
+  });
+
+  it('drafts declared outside a worktree: one stored, not read back and not kept; the next waits on, unsigned, until the mirror is read back', async () => {
+    const server = crossed('notice.send');
+    const s = setup({ server });
+    await submit(s.agent, '/w/repos/koine', notices);
+    expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 1 });
+    expect(queue(s)).toMatchObject([{ signed: false }]);
+    // homelab still does not answer: the draft stays as it is
+    expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 1 });
+    expect(queue(s)).toMatchObject([{ signed: false }]);
+    server.online = true;
+    expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 0 });
+    expect(held(server)).toEqual([[1, 'task.resume', 0], [2, 'notice.send', 0], [3, 'notice.send', 2]]);
+  });
+
+  it('take: a lease stored and not read back gives its numbers, not lease-exhausted', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: true, project: 'koine', number: 'OD-D1', mode: 'shadow', waiting: 0, rejected: [] });
+    // offline as online (row 61)
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D2' });
+    expect(server.events.map(e => [e.type, e.payload])).toEqual([['id.lease', { from: 1, to: 10 }]]);
+  });
+
+  it('take: a lease stored, not read back and not kept is said as such; taken again it gives the numbers, and no second segment is leased', async () => {
+    const server = crossed('id.lease');
+    const s = setup({ server });
+    const first = await op(s, { op: 'take', prefix: 'OD-D' });
+    expect(first).toMatchObject({ ok: false, code: 'not-read-back', reason: expect.stringContaining('the lease of OD-D 1–10 is stored as seq 2') });
+    // homelab still does not answer: no other lease is prepared on the mirror that lacks this one
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'not-read-back', reason: expect.stringContaining('no lease of OD-D is prepared on it') });
+    server.online = true;
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(server.events.filter(e => e.type === 'id.lease')).toHaveLength(1);
+  });
+
+  it('submit on a mirror that already lacks a stored event (an internal writer\'s, not read back): it is read back first, and while homelab does not answer no draft is prepared with a stale expect', async () => {
+    const reconciler = { session: 'project', label: 'ledger-reconciler' };
+    const confirm = {
+      id: 'rc-probe-1', type: 'claim.confirm', project: 'koine', subject: A, mode: 'shadow',
+      payload: { claim: 'start', record: 'progress/history/koine/2026-12-05-a05-t00-start.md', values: {}, commit: 'c'.repeat(40) },
+    };
+    for (const back of [false, true]) {
+      const server = new DroppingServer();
+      const s = setup({ server });
+      expect(await s.agent.runInternal('reconciler', reconciler, () => [confirm])).toBe('busy');
+      expect([server.events.length, s.deps.store.head().seq]).toEqual([1, 0]);
+      server.online = back;
+      const answer = await submit(s.agent, KOINE, [resume(), resume()]);
+      server.online = true;
+      // what the session is told in its next answer: nothing refused when posted later
+      expect([...answer.rejected, ...(await op(s, { op: 'status' })).rejected]).toEqual([]);
+      if (back) expect(answer).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored', seq: 2 }, { status: 'stored', seq: 3 }] });
+      else {
+        const said = { status: 'skipped', code: 'not-read-back', reason: expect.stringMatching(/^the agent's mirror ends at seq 0 and homelab holds seq 1, not read back .*: no draft is prepared on it; send the drafts again when homelab answers$/) };
+        expect(answer).toMatchObject({ ok: false, waiting: 0, outcomes: [{ index: 0, ...said }, { index: 1, ...said }] });
+        expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 2 }, { status: 'stored', seq: 3 }] });
+      }
+      expect(held(server)).toEqual([[1, 'claim.confirm', 0], [2, 'task.resume', 1], [3, 'task.resume', 2]]);
+    }
+  });
+
+  it('read back: the queue posted later, the declared drafts and take answer as before the fix', async () => {
+    const s = setup();
+    const said = { ok: true, project: 'koine', waiting: 0, rejected: [] };
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D1', mode: 'shadow' });
+    s.server.online = false;
+    await submit(s.agent, KOINE, asked);
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D2', mode: 'shadow', waiting: 2 });
+    s.server.online = true;
+    expect(await op(s, { op: 'status' })).toEqual(said);
+    await submit(s.agent, '/w/repos/koine', notices);
+    expect(await op(s, { op: 'flush' })).toEqual(said);
+    expect(held(s.server)).toEqual([[1, 'id.lease', 0], [2, 'decision.open', 0], [3, 'decision.answer', 2], [4, 'notice.send', 0], [5, 'notice.send', 4]]);
+    // the segment used up while homelab does not answer: lease-exhausted, as before (row 64)
+    for (let n = 3; n <= 8; n++) await op(s, { op: 'take', prefix: 'OD-D' });
+    s.server.online = false;
+    for (let n = 9; n <= 10; n++) expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: `OD-D${n}`, mode: 'shadow' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: false, code: 'lease-exhausted', reason: 'no number of OD-D is left and the ledger server is unreachable', waiting: 0, rejected: [] });
   });
 });
 
