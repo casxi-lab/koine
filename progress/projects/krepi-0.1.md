@@ -24,7 +24,7 @@
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V04 | IN PROGRESS | NOT RUN | 调度预算账本的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V05 | IN PROGRESS | NOT RUN | capability 的规格与精化；2 个任务；T00 COMPLETE |
-| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 IN PROGRESS |
+| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 COMPLETE |
 | krepi/0.1/V07 | PLANNED | NOT RUN | 等待与通知的规格与精化；2 个任务 |
 | krepi/0.1/V08 | PLANNED | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务 |
 | krepi/0.1/V09 | PLANNED | NOT RUN | 创建语义的规格与精化；2 个任务 |
@@ -71,7 +71,7 @@
 
 1. `krepi/0.1/F03/T04`（活动，已开工）：批 3，D1、D2、D3、D6；剩余预算 M，≤4 PR，用 2。
 2. `krepi/0.1/F03/T01`（活动，已开工）：批 4，D1；剩余预算 L，≤7 PR，用 3。
-3. `krepi/0.1/V06/T00`（活动，已开工）：批 2，D2、D3、D5、D6；剩余预算 M，≤3 PR，用 1，完整门 ≤2 次，用 0。
+3. `krepi/0.1/V07/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，完整门 ≤2 次，用 0。
 
 ## 待负责人决定
 
@@ -89,7 +89,10 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K110 | 2026-12-21 | `krepi/0.1/V06/T00` 批 2 中停止条件 8 的读法与处置（都是推荐项，不做计划变更）。`krepi-562` 第 1 题：只按调高 `maxHeartbeats` 上限读，计数超过 200,000 而不调高的不触发（未选：计数也算；STP 最后再问）。其后实测内核也执行默认上限，`krepi-566` 第 1 题：超限的 STP 先在默认上限内拆开判定，拆不成才只给超限的引理局部调高并填 `Heartbeats-Review`（未选：拆不成再问；直接局部调上限）；第 2 题：贴近上限的一条一并拆出余量（未选：照现在留着）。结果都拆成，没有调高 | [关闭记录](../history/krepi/2026-12-21-v06-t00-close.md#决定与读法) |
+| OD-K106 | 2026-12-21 | `krepi/0.1/V06/T00` 批 2 中停止条件 3 的例外（都是推荐项，不做计划变更）。`krepi-565`：ipc `proof.md` 说内核检查不受 `maxHeartbeats` 约束的一句不实（KD-394），许证明 PR 在表 IM 以外改这一段（未选：不改，登发现留后）；`krepi-569`：紧接的用时一句同样不实，两句一并改（未选：只改第一句） | [关闭记录](../history/krepi/2026-12-21-v06-t00-close.md#决定与读法) |
 | OD-K104 | 2026-12-21 | `krepi/0.1/F03/T04` 批 3 开批前的计划变更（`krepi-559` 第 1–3 题，都是推荐项）。第 1 题（KD-377）：E6 经核心中新加的最小 `pub` 测试组合模块调用 objects 与两组件的入口，各函数登 OPEN；写集缓冲与审计计数的类型在该模块，静态在 E6 镜像（选项说明写“作该模块的 .bss 静态”，核心不放可写的静态，落笔理由见记录，由批准记录一并认可）；各函数同登 SC 的入口表（核心的 `pub` 项须是入口表的行）；`ledger`、`scheduler`、objects 原有的 `pub` 面不变（未选：放开 objects 与入口的可见性；改写 D2、不建 E6）。第 2 题（KD-381、KD-387）：测试组合分写集，先占槽并写回，再依次 `ledger::admit`、`scheduler::admit`，失败时丢弃并另以写集释放；生产组合者的写法由 `krepi/0.1/F04/T02`、`krepi/0.1/F03/T02` 开工时定（未选：本次就定生产也先写回占用；`admit` 改收组合者给出的槽）。第 3 题（KD-380）：两板的启动检查拒绝 `threads` 超过账本的记录数，账本加一个 `pub` 常量，不改 objects（选项说明中 boot 契约随改的一处在基线上不存在，不改，由批准记录一并认可；未选：objects 的容量检查加上界；只写前提、检查留 0.2）。 | [计划变更记录](../history/krepi/2026-12-21-f03-t04-b3-plan-change.md) |
+| OD-K103 | 2026-12-21 | `krepi/0.1/V06/T00` 批 2 开批时的决定（`krepi-556` 第 1、2 题，都是推荐项，不做计划变更）。第 1 题：证明现在写，证明 PR 的门与合并等 `krepi/0.1/F03/T01` 批 3 合并、撤 objects 豁免，D6 照原文 VERIFIED（未选：窗口内合并、D6 改读；先写，门前再问）。第 2 题：证明侧可导入 objects、budget-ledger、capabilities 下已证的引理模块，`finish_ok` 在 IPC 复制，不改表 IM 以外（未选：把 `finish_ok` 改公开；只导入规格层） | [关闭记录](../history/krepi/2026-12-21-v06-t00-close.md#决定与读法) |
 | OD-K102 | 2026-12-21 | `krepi/0.1/V06/T00` 批 1 合并时的决定（`krepi-554`，都是推荐项，不做计划变更）。第 1 题：豁免窗口内接受 main 上的 WAIVED 收据，现在合并 krepi#126（F03/T01 开工记录停止条件 13；未选：等 F03/T01 批 3 再合）。第 2 题：TS-07 第 7 项在豁免窗口内读作由豁免放行，main 上 objects 的 REJECTED 不触发本任务的停止，批 2 照常推进，F03/T01 批 3 合并起照原文（F03/T01 计划变更第 6 点，同 OD-K99；未选：只认到批 1、批 2 前再问；读作触发、本任务停） | [批 1 记录](../history/krepi/2026-12-21-v06-t00-batch1.md#偏离与读法) |
 | OD-K101 | 2026-12-20 | `krepi/0.1/V06/T00` 批 1 规格 PR krepi#126 第 3 次 REJECT（B3-M1）后的处置。`krepi-551` 第 1 题（非推荐项）：许完整的第 4 轮，修订照复核 R3 的改法（`BadgesFromCapability` 第三部分加 `s.PartyRuns p`），之后审查者 A4、B4 与复核 R4 再审，另加确认；任务行“陈述与规格审查 ≤3 轮”本批放宽为 ≤4 轮，第 4 轮再有主要发现即停下、由负责人再定（未选：只修一处、由确认者核对（推荐）；停在本批、另开第 2 个陈述 PR）。第 2 题（推荐项）：A3-S1 登为 KD-391（中），陈述侧不改，文档由第 4 轮修订如实改写（未选：只登发现、文档也留给承接者；视为阻断、在本 PR 改定义）。`krepi-552` 第 1 题（推荐项）：停止记录与计划变更同一 PR、状态不经 BLOCKED，确认与 CI 过后自行合并（先例 OD-K63、OD-K35；未选：先记 BLOCKED、计划变更另一 PR）。另补登 `krepi-543` 第 1 题（推荐项，当时没有先写进待负责人决定）：第 2 次 REJECT 后许第 3 轮、取 capabilities 可达前提（未选：结构不变量前提；撤下两项、只修截断） | [计划变更记录](../history/krepi/2026-12-20-v06-t00-plan-change.md) |
 | OD-K100 | 2026-12-20 | `krepi/0.1/F03/T01` 批 2 中的决定（推荐项，不做计划变更）。`krepi-549` 第 1 题：objects 的陈述不约束 capability 表，“`WriteSet::commit` 把缓冲中的表项副本写回它的槽、不写别的表项”与“`ObjectTable::new` 原样接过表项”两件改由 0.2「证明：对象生命周期、等待与顺序组合」承接（计划变更第 2 点原指 `krepi/0.1/V05/T01`，其 capabilities 目标到不了这两个函数），`krepi/0.1/V05/T01` 只承接 `stage` 复制表项与副本的读写；krepi#128 的 head 不改，PR 正文改一句如实说明，登 KD-390；objects `proof.md` 的 Not proved 加一条（约 6–8 行）许放进批 3 的文档例外（OD-K97）（未选：另做计划变更，在本 PR 的 `WriteSetCommit`、`ObjectTableNew` 加代码层条件，改 head、要第 2 轮审查） | [批 2 记录](../history/krepi/2026-12-20-f03-t01-batch2.md#偏离与读法) |
@@ -568,3 +571,4 @@
 | KD-369 | 2026-12-13 | ABSORBED | `krepi/0.1/F03/T06` 批 2（[批 2 记录](../history/krepi/2026-12-13-f03-t06-batch2.md#发现)） | （中）`krepi@d6f9a24:kernel/boards/qemu-virt/examples/el0-processes.rs:380` 的定时器周期写死为 `div_ceil(100)`，没有取板常量 `TIMER_RATE`；值现在相同，测试代码不随板常量变化 | 改为 `div_ceil(TIMER_RATE)`；由 `krepi/0.1/F03/T04`（定时器抢占）或先改该文件的任务改；`krepi/0.1/F03/T04` 开工时纳入（批 3，表 FM 的 FM10） | `krepi/0.1/F03/T04` |
 | KD-370 | 2026-12-13 | RESOLVED | `krepi/0.1/F03/T06` 批 2（[批 2 记录](../history/krepi/2026-12-13-f03-t06-batch2.md#发现)） | （中）E2 第 11 个角色解开 OS Lock 后不再上锁（`krepi@d6f9a24:kernel/boards/qemu-virt/examples/el0-processes.rs:591–630`）；AS 状态字段表（`krepi@d6f9a24:docs/domains/memory/address-space/contract.md:1100`）不写 `OSLAR_EL1` 的写者，References（同文件 :1404 起）缺 EC `0x32`、`MDSCR_EL1.SS` 与 `OSLAR_EL1` | 二选一：写明测试镜像为一次软件单步解开 OS Lock、之后保持解开，或在 `disarm_step` 中重新上锁；两种都补 References。由下一个改 AS 契约的任务改，候选 `krepi/0.1/F03/T04`；负责人在批 3 开批时把这几处列为 FM11 的例外时随批 3 改；已处置：`krepi/0.1/F03/T06` 批 3 照 `krepi-445` 第 4 题（OD-K78）只并文档部分：AS 状态字段表加 OS Lock 一行，写明测试镜像为一次软件单步解开 OS Lock、之后保持解开，References 补 EC `0x32`、`MDSCR_EL1.SS` 与 `OSLAR_EL1`（krepi#118 → main `42f3de6`，[关闭记录](../history/krepi/2026-12-14-f03-t06-close.md#发现)） | `krepi/0.1/F03/T06` |
 | KD-373 | 2026-12-14 | RESOLVED | `krepi/0.1/F03/T06` 批 3（[关闭记录](../history/krepi/2026-12-14-f03-t06-close.md#发现)；审查者 B 报为低，复核 R 定为中） | （中）`krepi@42f3de6:kernel/src/context.rs:28–33` 模块文档的状态分类，对保存的上下文只列两个线性化点（入口保存之末、两个写入口的写阶段之末）；CX 状态字段表（`krepi@42f3de6:docs/domains/boot-platform/context/contract.md:335`）本任务批 3 补了第三个：dispatch 把保存的 `elr` 退回 `SVC` 的写入。CC03 要求模块文档的所有者与线性化点照契约三行，现在不再照契约 | 在该段补这一点，用 CX 状态字段表的说法；改它要动核心文件、进形式化门的 scoped 运行，随一个不改变行为的源码改动 PR 做，由 `krepi/0.1/V03/T01` 或先改该文件的任务改；`krepi/0.1/V03/T01` [开工记录](../history/krepi/2026-12-17-v03-t01-start.md#执行者写定)纳入（第 10 条，OD-K89 第 1 题），该任务关闭时改为 RESOLVED；已处置：krepi#123 照 CX 状态字段表在该段补第三个线性化点，只改 `//!` 注释，提取不变（main `694dc76`，[关闭记录](../history/krepi/2026-12-19-v03-t01-close.md#发现)） | `krepi/0.1/V03/T01` |
+| KD-394 | 2026-12-21 | RESOLVED | `krepi/0.1/V06/T00` 批 2（证明会话第 1 波报告；[关闭记录](../history/krepi/2026-12-21-v06-t00-close.md#发现)） | （中）`krepi@7ee48a9:docs/domains/ipc-waits/ipc/proof.md:246–249` 说内核检查不受 `maxHeartbeats` 约束、`#count_heartbeats` 的计数不决定任何事，与实测不符：默认上限下内核在计数约 58.5 万处超时，`krepi-562` 的前提随之不成立 | 证明 PR 顺带改这一段（OD-K106）；已处置：krepi#131 改写为内核也执行默认上限、测试从字面量状态判定（[关闭记录](../history/krepi/2026-12-21-v06-t00-close.md#发现)） | `krepi/0.1/V06/T00` |
