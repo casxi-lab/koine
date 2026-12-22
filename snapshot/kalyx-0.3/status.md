@@ -139,6 +139,7 @@
 | OD-C71 | 2026-12-21 | 批准 V03/T00 PR 1（OD-C71，Approval kxap29，Approved-Statement-Hash 080adc1e700630a8a9ba2fa7dc5bab1e2dfe905e），按序列在 kalyx#163 后推送并过托管 CI 合入，随即启动独立证明作者 kxau20（PR 2） | [2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | OD-C72 | 2026-12-21 | 批准 V05/T02 PR 1（OD-C72，Approval kxap31，Approved-Statement-Hash f51059dd57ea3fb4a35972bdaa6f6a5133e266d4），按序列在 V03/T00 PR 1 后推送并过托管 CI 合入，随即启动独立证明作者 kxau22（PR 2） | [2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
 | OD-C73 | 2026-12-21 | 批准推荐项（OD-C73）：(a) 经 Koine 0.3 向 Krepi 报障 krepi-formal 镜像 6 个 Mathlib 哈希文件剥去前导零导致 EROFS 的缺陷；(b) 零命中的 V05/T02 PR 1（OD-C72）插队先合入并启动 kxau22；(c) V03/T00 PR 1（kalyx#164）仅删 Kernels 与 Series 两行未使用重导入（0 定义/0 陈述/0 #guard 改动）、在 V05/T02 PR 1 合入后变基并经独立审查核对仅此 2 行导入+变基差异后直接按新计算哈希（kxap29）合入；(d) 基础设施 TOOL_FAILURE（run 50942382258）不计入 V03/T00 完整门上限，PR 2（kxau20）避开 Equiv.Pi 推进 | [2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
+| OD-C74 | 2026-12-22 | 活动位改为 5，同时再加开两任务（两任务照推进队列取第 31、32 位：kalyx/0.3/V05/T03、kalyx/0.3/F04/T01） | — |
 
 ## 发现登记
 
