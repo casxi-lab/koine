@@ -1546,3 +1546,112 @@ describe('a stage plan main lists and git does not read (koine/0.3/A05/T09 D1 (i
     expect(await rc.selfCheck()).toEqual({ ok: true, problems: [] });
   });
 });
+
+describe('the plan is read for the stages of the table a commit is reconciled on (koine/0.3/A05/T10 D1 (vi), D4; DD-381)', () => {
+  const OVERVIEW = readFileSync(new URL('../fixtures/import/progress/README.md', import.meta.url), 'utf8');
+  /** The overview with koine at `stage`. */
+  const overview = (stage: string) => OVERVIEW.replaceAll('koine-0.3.md', `koine-${stage}.md`).replaceAll('koine 0.3', `koine ${stage}`);
+  const NEXT = 'koine/0.4/A00/T00';
+  const CLOSE = { 'progress/history/koine/2026-12-06-a05-t00-close.md': rec({ kind: 'close', date: '2026-12-06', task: A, batch: 1, closes: true, result: 'PASS', criteria_checked: ['D1'] }) };
+  /** An instantiation of koine 0.4: its plan, the overview and koine's row of the effectivity table. */
+  const INSTANTIATION = {
+    'progress/README.md': overview('0.4'), 'plans/koine-0.4.md': stagePlanText('koine', '0.4', [{ id: NEXT, criteria: ['D1'] }]), 'docs/governance/tracking.md': tracking({ koine: '台账' }, { koine: '0.4' }),
+    'progress/history/koine/2026-12-06-koine-0.4-instantiation.md': rec({ kind: 'instantiation', date: '2026-12-06' }),
+  };
+  /** koine on the ledger at 0.3 with A's start effective; `process()`: a new agent process with the views as the agent wires them (ledger/reconcile/views.ts). */
+  const real = () => {
+    const w = world({
+      effectivity: { koine: '台账' },
+      before: m => {
+        m.merge({ 'progress/README.md': overview('0.3'), 'plans/koine-0.3.md': stagePlanText('koine', '0.3', [{ id: A, criteria: ['D1'] }, { id: B, criteria: ['D1'] }]) });
+        m.merge({ [START]: startRec(A) });
+      },
+    });
+    w.server.inject({
+      id: 'import-000001', type: 'claim.confirm', project: 'koine', subject: A, expect: 0, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR, at: ROOT_TIME,
+      payload: { claim: 'start', record: START, values: {}, commit: w.since }, sig: `${'A'.repeat(86)}==`,
+    });
+    const views = () => reconcileViews(w.m.clone, () => spec, () => undefined);
+    return { ...w, views, process: () => new Reconciler({ ...w.deps, ...views() }) };
+  };
+  const task = (w: ReturnType<typeof real>) => {
+    const { closed, result, checked } = w.projection().groups.main.tasks[A];
+    return { closed, result, checked };
+  };
+
+  it('the merge of an instantiation holds the close record of a task of the old stage: reconciled, and the task is COMPLETE; the self-check, a rebuilt state and the review compute it the same', LIMIT, async () => {
+    const w = real();
+    const c = w.m.merge({ ...INSTANTIATION, ...CLOSE });
+    const rc = w.process();
+    expect(await rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect([rc.reconciledThrough(), w.state()?.alarms]).toEqual([c, {}]);
+    expect(w.written().slice(1).map(e => [e.type, e.subject, payload(e).claim ?? null, payload(e).commit])).toEqual([
+      ['claim.confirm', A, 'checked', c], ['record.merged', 'progress/history/koine/2026-12-06-a05-t00-close.md', null, c],
+      ['record.merged', 'progress/history/koine/2026-12-06-koine-0.4-instantiation.md', null, c], ['claim.confirm', A, 'close', c],
+    ]);
+    expect(task(w)).toEqual({ closed: true, result: 'PASS', checked: ['D1'] });
+    // the hourly check of a new process, and the state rebuilt after it was lost (nothing written)
+    expect(await w.process().selfCheck()).toEqual({ ok: true, problems: [] });
+    const n = w.server.events.length;
+    const again = lost({ ...w, deps: { ...w.deps, ...w.views() } });
+    expect(await again.rc.tick()).toEqual({ reconciled: 0, closed: 0 });
+    expect([again.rc.reconciledThrough(), again.state()?.alarms, w.server.events.length]).toEqual([c, {}, n]);
+    // the periodic review's recompute (ledger/review/review.ts), with views of its own
+    expect(await recompute({ spec, git: new CliGit(w.m.clone), events: w.server.events, ...w.views(), effectiveDay: undefined, start: w.since, through: c, base: w.state()?.base, tables: new TableReader(new CliGit(w.m.clone)) })).toEqual([]);
+    // the next commit is on the new stage's table
+    const c2 = w.m.merge({ 'progress/history/koine/2026-12-07-a00-t00-start.md': startRec(NEXT) });
+    expect(await rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect([rc.reconciledThrough(), w.projection().groups.main.tasks[NEXT].start]).toEqual([c2, 'effective']);
+  });
+
+  it('kept: a stage of the table without a plan page at the commit stays unknown, and the close waits for it with plan-unknown', LIMIT, async () => {
+    const w = real();
+    git(w.m.work, 'rm', '-q', 'plans/koine-0.3.md');
+    w.m.merge({ ...INSTANTIATION, ...CLOSE });
+    expect(await w.process().tick()).toEqual({ reconciled: 0, closed: 0, stopped: 'plan-unknown' });
+    expect(w.state()?.alarms.main).toMatchObject({ code: 'plan-unknown' });
+  });
+
+  it('kept: with the overview and the table at one stage, the events, the state and the self-check are what they were before the fix (written to T10_COMPARE_OUT when it is set)', LIMIT, async () => {
+    const w = real();
+    const rc = w.process();
+    const out: [string, unknown][] = [];
+    w.m.merge({ [B1]: batchRec(A, 1, { resolves: ['OD-D276'] }) });
+    out.push(['tick', await rc.tick()]);
+    w.m.merge({ ...CLOSE, 'progress/history/koine/2026-12-05-a05-t01-start.md': startRec(B) });
+    w.m.direct({ 'README.md': 'koine, straight on main\n' });
+    w.m.merge({ 'progress/history/koine/2026-12-06-a05-t01-close.md': rec({ kind: 'close', date: '2026-12-06', task: B, batch: 1, closes: true, result: 'QUALIFIED', criteria_checked: ['D1'] }) });
+    out.push(['tick', await rc.tick()]);
+    // the signature and the chain left out: the agent's key is new each run
+    out.push(['events', w.written().map(({ sig: _sig, hash: _hash, prev: _prev, ...e }) => e)]);
+    const check = await rc.selfCheck();
+    out.push(['self-check', check], ['state', w.state()]);
+    if (process.env.T10_COMPARE_OUT) writeFileSync(process.env.T10_COMPARE_OUT, `${JSON.stringify(out, null, 1)}\n`);
+    expect(check).toEqual({ ok: true, problems: [] });
+    expect([w.state()?.alarms, rc.reconciledThrough(), task(w).closed, w.projection().groups.main.tasks[B].result]).toEqual([{}, w.m.head(), true, 'QUALIFIED']);
+  });
+});
+
+describe('the time of a self-check that finds the same difference again (koine/0.3/A05/T10 D1 (vii), D4; DD-454)', () => {
+  it('each check is saved, so a new process reads the last one\'s time; the alarm keeps its first time and is logged once', LIMIT, async () => {
+    const w = world({ criteria: { [A]: ['D1'] } });
+    w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    const events = w.store.mirror().map(e => ({ ...e }));
+    const i = events.findIndex(e => e.source === 'reconciler' && e.type === 'claim.confirm');
+    events[i] = { ...events[i], payload: { ...payload(events[i]), values: { x: 1 } } };
+    w.tamper(events);
+    const saved: (string | undefined)[] = [];
+    const shown: (string | undefined)[] = [];
+    for (let n = 0; n < 3; n++) {
+      expect((await w.rc.selfCheck()).problems).toHaveLength(1);
+      saved.push(w.state()?.check?.at);
+      shown.push(w.rc.status()?.check?.at);
+    }
+    expect(new Set(shown).size).toBe(3);
+    expect(saved).toEqual(shown);
+    expect(new Reconciler({ ...w.deps }).status()?.check).toEqual(w.rc.status()?.check);
+    expect(w.state()!.alarms['self-check']!.at < saved[2]!).toBe(true);
+    expect(w.logs.filter(l => l.includes('"self-check"'))).toHaveLength(1);
+  });
+});

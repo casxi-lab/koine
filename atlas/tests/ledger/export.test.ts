@@ -7,7 +7,7 @@
 // test-service.test.ts.
 
 import { execFileSync } from 'node:child_process';
-import { generateKeyPairSync, type KeyObject } from 'node:crypto';
+import { createPrivateKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -592,6 +592,117 @@ describe('a file of the branch git lists and does not read, and what else holds 
 });
 
 // --- verified before it leaves --------------------------------------------------------------------
+
+describe('the record of what the export wrote is not saved (koine/0.3/A05/T10 D1 (viii), D4; DD-470)', () => {
+  const seqs = (origin: string) => show(origin, 'events/2026-12-05.jsonl').trim().split('\n').map(l => (JSON.parse(l) as LedgerEvent).seq);
+  /** An export whose record is kept in memory, `fail` telling how many of the next saves throw. */
+  function withRecord() {
+    const o = { fail: 0, kept: undefined as Record<string, string> | undefined, saves: 0 };
+    const s = setup({
+      written: {
+        load: () => o.kept,
+        save: w => {
+          o.saves++;
+          if (o.fail > 0) {
+            o.fail--;
+            throw new Error('ENOSPC: no space left on device, write');
+          }
+          o.kept = { ...w };
+        },
+      },
+    });
+    /** The snapshot files on the branch, path → blob id, as the record should hold them. */
+    const onBranch = () => Object.fromEntries(git(s.origin, 'ls-tree', '-r', 'ledger', 'snapshot/').trim().split('\n').map(l => [l.split('\t')[1], l.split(/[ \t]/)[2]]));
+    return { ...s, o, onBranch };
+  }
+  const WHY = 'ENOSPC: no space left on device, write';
+
+  it('the save fails once after a push: the batch counts as exported, the next one holds only the events after it, and a new process loads the branch', LIMIT, async () => {
+    const s = withRecord();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    s.add([notice('koine#2')]);
+    s.o.fail = 1;
+    const st = await s.exporter.tick();
+    expect(st).toMatchObject({ state: 'exported', head: { seq: 2, hash: s.server.events[1].hash }, unsaved: WHY });
+    expect([st.alarm, st.reason]).toEqual([undefined, undefined]);
+    s.add([notice('koine#3')]);
+    const next = await s.exporter.tick();
+    expect(next).toMatchObject({ state: 'exported', head: { seq: 3 } });
+    expect('unsaved' in next).toBe(false);
+    expect(show(s.origin, 'events/2026-12-05.jsonl')).toBe(s.server.events.map(e => `${jcs(e)}\n`).join(''));
+    expect(git(s.origin, 'log', '--reverse', '--format=%s', 'ledger').trim().split('\n')).toEqual(['ledger: export seq 1-1', 'ledger: export seq 2-2', 'ledger: export seq 3-3']);
+    expect(s.o.kept).toEqual(s.onBranch());
+    const again = await new Exporter(s.deps).tick();
+    expect([again.state, again.head.seq, again.alarm]).toEqual(['idle', 3, undefined]);
+    // the log says it once, and that it is saved again
+    expect(s.logs.filter(l => l.includes('the record of the snapshot files'))).toEqual([
+      `ledger exporter: the record of the snapshot files it wrote is not saved: ${JSON.stringify(WHY)}; the export goes on, and saves it again at each tick`, 'ledger exporter: the record of the snapshot files it wrote is saved again',
+    ]);
+    expect(s.logs.filter(l => l.includes('ALARM') || l.includes('failed'))).toEqual([]);
+  });
+
+  it('nothing new after it: the save is tried again at each tick and in the status until it is made; nothing is written twice', LIMIT, async () => {
+    const s = withRecord();
+    s.add([notice('koine#1')]);
+    await s.exporter.tick();
+    s.add([notice('koine#2')]);
+    s.o.fail = 3;
+    expect(await s.exporter.tick()).toMatchObject({ state: 'exported', unsaved: WHY });
+    for (const left of [1, 0]) {
+      expect(await s.exporter.tick()).toMatchObject({ state: 'idle', head: { seq: 2 }, unsaved: WHY });
+      expect(s.o.fail).toBe(left);
+    }
+    const st = await s.exporter.tick();
+    expect([st.state, 'unsaved' in st, s.o.kept]).toEqual(['idle', false, s.onBranch()]);
+    const saves = s.o.saves;
+    await s.exporter.tick();
+    expect([s.o.saves, seqs(s.origin), s.logs.filter(l => l.includes('is not saved')).length]).toEqual([saves, [1, 2], 1]);
+    expect((await new Exporter(s.deps).tick()).state).toBe('idle');
+  });
+
+  it('a new process before it is saved reads the older record: the next batch records what is written, with no alarm; a file written since and no more is taken out, with the alarm snapshot-removed', LIMIT, async () => {
+    for (const moves of [false, true]) {
+      const s = withRecord();
+      let stage = '0.3';
+      s.deps.view = () => view({ stages: new Map([['koine', stage]]), planTasks: () => [] });
+      s.add([notice('koine#1')]);
+      await s.exporter.tick();
+      s.add([notice('koine#2')]);
+      s.o.fail = 1;
+      expect((await s.exporter.tick()).unsaved).toBe(WHY);
+      if (moves) stage = '0.4';
+      s.add([notice('koine#3')]);
+      const st = await new Exporter(s.deps).tick();
+      expect([st.state, st.head.seq, seqs(s.origin)]).toEqual(['exported', 3, [1, 2, 3]]);
+      if (moves) expect(st.alarm).toMatchObject({ code: 'snapshot-removed', reason: 'the ledger branch held snapshot files this export did not write: "snapshot/koine-0.3/notices.tsv"' });
+      else expect(st.alarm).toBeUndefined();
+      expect(s.o.kept).toEqual(s.onBranch());
+    }
+  });
+
+  it('kept: every save made, the branch is what it was before the fix (written to T10_COMPARE_OUT when it is set)', LIMIT, async () => {
+    // one key and one numbering of the ids, so that two runs give the same events
+    const key = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), Buffer.alloc(32, 7)]), format: 'der', type: 'pkcs8' });
+    n = 900_000;
+    const o = { kept: undefined as Record<string, string> | undefined };
+    let stage = '0.3';
+    const s = setup({ key, written: { load: () => o.kept, save: w => (o.kept = { ...w }) }, view: () => view({ stages: new Map([['koine', stage]]) }), reconciledThrough: seq => 'c'.repeat(39) + String(seq) });
+    const states: unknown[] = [];
+    for (const [i, at] of ['2026-12-05T10:00:00Z', '2026-12-05T23:59:50Z', '2026-12-06T00:00:10Z', '2026-12-06T09:00:00Z'].entries()) {
+      if (i === 2) stage = '0.4';
+      s.add([notice(`koine#${i}`), { type: 'decision.open', subject: `OD-D${251 + i}`, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } }]);
+      s.at(at);
+      states.push(await s.exporter.tick());
+    }
+    states.push(await s.exporter.tick());
+    const tree = Object.fromEntries(git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger').trim().split('\n').map(f => [f, show(s.origin, f)]));
+    if (process.env.T10_COMPARE_OUT) writeFileSync(process.env.T10_COMPARE_OUT, `${JSON.stringify({ states, tree, written: o.kept, commits: git(s.origin, 'log', '--format=%H %s', 'ledger').trim().split('\n') }, null, 1)}\n`);
+    expect(Object.keys(tree).filter(f => f.startsWith('events/'))).toEqual(['events/2026-12-05.jsonl', 'events/2026-12-06.jsonl']);
+    expect(states).toMatchObject([2, 4, 6, 8].map(seq => ({ state: 'exported', head: { seq } })).concat([{ state: 'idle', head: { seq: 8 } }]));
+    expect((await new Exporter(s.deps).tick()).state).toBe('idle');
+  });
+});
 
 describe('T61 on the branch (row 91; the plan change of 2026-12-05, DD-213)', () => {
   it('the export writes findings.tsv from the injected findings projection, and the branch check knows it: a restarted export loads the branch and goes on', LIMIT, async () => {
