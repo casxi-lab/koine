@@ -13,8 +13,9 @@ import type { Core, Criterion, Milestone, Task, Version } from '../../shared/mod
 import type { Slice } from '../../shared/slice.ts';
 import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
+import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { koinePlan, ReadRepo, tracking, TS } from './fixture-read.ts';
+import { DONE, exportKoine, instantiateKoine, koinePlan, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
@@ -26,8 +27,8 @@ const repos: ReadRepo[] = [];
 afterEach(() => {
   for (const r of repos.splice(0)) r.remove();
 });
-const repo = () => {
-  const r = new ReadRepo();
+const repo = (...a: ConstructorParameters<typeof ReadRepo>) => {
+  const r = new ReadRepo(...a);
   repos.push(r);
   return r;
 };
@@ -94,7 +95,7 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     expect(codes(await bundle(r, c), 'active-slot')).toEqual([]);
   });
 
-  it('a task a plan change adds and the next stage\'s instantiation read PLANNED, NOT RUN without a diagnostic; the instantiation reads 0.3 as its first parent does (no 33, 57, 79; koine/0.3/A04/T03 D3)', LIMIT, async () => {
+  it('a task a plan change adds and the next stage\'s instantiation read PLANNED, NOT RUN without a diagnostic; the instantiation, and the pull request after it, read 0.3 as its first parent does (no 33, 57, 79; koine/0.3/A04/T03 D3, koine/0.3/A04/T07 D2)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
@@ -120,8 +121,8 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const n = await bundle(r, next);
     expect(koineWork(n).length).toBeGreaterThan(0);
     expect(n.entities.filter((e): e is Task => e.kind === 'task' && e.id.startsWith('koine/0.4/')).every(t => t.work === 'PLANNED' && t.result === 'NOT RUN')).toBe(true);
-    // 0.3, which the table of the first parent `added` names, is read from the export as there: its tasks', decisions' and
-    // findings' states are the first parent's bundle's, and the ADR and the record name defined entities
+    // 0.3, the latest stage the export holds, is read from the export as at the first parent `added`: its tasks', decisions'
+    // and findings' states are the first parent's bundle's, and the ADR and the record name defined entities
     const facts = (x: Core) => ({
       work: koineWork(x).filter(([id]) => String(id).startsWith('koine/0.3/')),
       registers: x.entities.filter(e => (e.kind === 'owner-decision' || e.kind === 'finding') && 'project' in e && e.project === 'koine')
@@ -137,15 +138,106 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     expect(aboutKoine(n)).toEqual(aboutKoine(b));
     const pending = n.diagnostics.filter(d => d.code === 'ledger-export-pending');
     expect(pending.length).toBe(1);
-    expect(pending[0].message).toContain('0.3, the stage of the table at the commit the run stands on, is read from snapshot/koine-0.3/');
-    // a commit whose first parent's table also names 0.4 (the next pull request, before the export writes 0.4) reads as
-    // before: only 0.4's directory, 0.3 closed with the ledger's states, its decisions and findings not read (0.3's DD-378)
+    expect(pending[0].message).toContain('0.3, the latest earlier stage the export holds, is read from snapshot/koine-0.3/');
+    // the next pull request, whose first parent's table names 0.4 too, before the export writes 0.4: 0.3 is still read from
+    // its directory, its decisions and findings still defined (koine/0.3/A04/T07 D2; OD-D641, 0.3's DD-378)
     const later = r.merge({ 'docs/x.md': '# x\n' });
     const l = await bundle(r, later);
-    expect(l.diagnostics.filter(d => d.code === 'ledger-export-pending').map(d => d.message)).toEqual([pending[0].message.replace(/; 0\.3, the stage of the table .*$/, '')]);
-    expect(entity<Task>(l, 'koine/0.3/A05/T00').work).toBe('COMPLETE');
-    expect(entity<Task>(l, 'koine/0.3/A05/T01').work).toBe('IN PROGRESS');
-    expect(dangling(l).filter(([, m]) => /OD-D274|DD-224/.test(String(m))).length).toBeGreaterThan(0);
+    expect(l.diagnostics.filter(d => d.code === 'ledger-export-pending').map(d => d.message)).toEqual([pending[0].message]);
+    expect(facts(l)).toEqual(facts(b));
+    expect(dangling(l)).toEqual(dangling(b));
+  });
+});
+
+/**
+ * koine/0.3/A04/T07 (D1 (i), (ii); D2): koine switched at 0.3 goes on to 0.4 and 0.5. An ADR and a record on main name a
+ * decision and a finding of 0.3 imported at the cutover (OD-D274, DD-224) and one of each the ledger took after it
+ * (OD-D291, DD-233). 0.3's queue holds a task before the COMPLETE one it depends on; 0.4's G00/T03 depends on a task of 0.3
+ * and its G00/T04 on G00/T03, the depth limit being 2. Each case reads a pull request after the instantiation's merge:
+ * its first parent names 0.4 already.
+ */
+describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-461, DD-378)', () => {
+  const NAMED = ['OD-D274', 'OD-D291', 'DD-224', 'DD-233'];
+  const STAGE = ['stage-queue-dependency', 'stage-queue-order', 'stage-depth'];
+  const stages = (c: Core) => c.diagnostics.filter(d => STAGE.includes(d.code)).map(d => [d.level, d.code]).sort();
+  const dangling = (c: Core, ids: readonly string[]) => c.diagnostics.filter(d => d.code === 'join-dangling-ref' && ids.some(id => d.message.includes(id))).map(d => [d.level, d.message]);
+  const pending = (c: Core) => c.diagnostics.filter(d => d.code === 'ledger-export-pending').map(d => [d.level, d.message]);
+  const T04 = 'koine/0.4/G00/T03';
+  /** koine switched at 0.3 and exported, the ADR and the record (naming `named`) merged, then 0.4 instantiated, its G00/T03 on `dep`. */
+  async function left(dep: string, named: readonly string[] = NAMED): Promise<{ r: ReadRepo; a: string; drafts: ReturnType<typeof sinceCutover>; base: string; next: string }> {
+    const r = repo({ koine: ['0.3', '影子'] }, { 'plans/koine.md': '# koine 交付计划\n\n链深上限为 2。\n', 'plans/koine-0.3.md': stagePlan('0.3', { 'koine/0.3/G00/T04': DONE }) });
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const c = r.cutover('koine');
+    const drafts = sinceCutover(c);
+    await exportKoine(r, a, c, '0.3', drafts);
+    const base = r.merge({
+      'docs/decisions/0100-sample.md': `---\nkind: adr\nstatus: accepted\ndate: 2026-12-07\nprojects: [koine]\nconcludes: [${named.filter(x => x.startsWith('OD-')).join(', ')}]\n---\n\n# ADR-0100：样例\n\n样例。\n`,
+      'progress/history/koine/2026-12-07-g00-t04-batch1.md': `---\nkind: batch\ndate: 2026-12-07\ntask: koine/0.3/G00/T04\nbatch: 1\ncriteria_unchecked: 1\nresolves: [${named.join(', ')}]\n---\n\n本批未勾选（第 1 次）\n\n# 批次记录：koine/0.3/G00/T04 批 1\n`,
+    });
+    return { r, a, drafts, base, next: instantiateKoine(r, '0.3', '0.4', stagePlan('0.4', { [T04]: dep, 'koine/0.4/G00/T04': T04 })) };
+  }
+  /** What the bundle holds of the named decisions and findings, without where each was read. */
+  const facts = (c: Core) => NAMED.map(id => entity<Record<string, unknown> | undefined>(c, id)).map(e => e && [e.id, e.state, e.title, e.question ?? e.text, e.tasks ?? e.ownerTasks, e.decidedText ?? e.owner]);
+
+  it('(i) the export has not written the new stage: 0.3 is read from its directory, whatever the first parent\'s table names', LIMIT, async () => {
+    const { r, base, next } = await left(DONE);
+    const b = await bundle(r, base);
+    expect(stages(b)).toEqual([]);
+    const n = await bundle(r, next);
+    const l = await bundle(r, r.merge({ 'docs/x.md': '# x\n' }));
+    expect(stages(l)).toEqual([]);
+    expect(dangling(l, NAMED)).toEqual([]);
+    expect(facts(l)).toEqual(facts(b));
+    // the instantiation itself reads the same, and both say which stage is read beside the new one
+    expect([stages(n), dangling(n, NAMED), facts(n)]).toEqual([[], [], facts(b)]);
+    expect(pending(l)).toEqual(pending(n));
+    expect(pending(l)).toEqual([['info', expect.stringContaining('; 0.3, the latest earlier stage the export holds, is read from snapshot/koine-0.3/')]]);
+  });
+
+  it('(ii) the export has written the new stage: 0.3 is the projection\'s of the events, the same without its directory on the branch', LIMIT, async () => {
+    const { r, a, drafts, base, next } = await left(DONE);
+    const b = await bundle(r, base);
+    await exportKoine(r, a, next, '0.4', drafts);
+    const later = r.merge({ 'docs/x.md': '# x\n' });
+    const l = await bundle(r, later);
+    expect(stages(l)).toEqual([]);
+    expect(dangling(l, NAMED)).toEqual([]);
+    expect(pending(l)).toEqual([]);
+    expect(entity<Task>(l, DONE).work).toBe('COMPLETE');
+    // as 0.3's rendered page gave them before, but for a table of the page now 0.4's (the decision asked and answered)
+    expect(facts(l)).toEqual(facts(b));
+    // the directory of 0.3 is not read (OD-D285 question 1): without it the bundle is the same but for the branch's commit
+    const files = Object.fromEntries(r.git('ls-tree', '-r', '--name-only', 'ledger').split('\n').filter(Boolean).map(f => [f, r.git('show', `ledger:${f}`)]));
+    expect(Object.keys(files).filter(f => f.startsWith('snapshot/koine-0.3/')).length).toBeGreaterThan(0);
+    const old = r.git('rev-parse', 'ledger').trim();
+    const now = commitBranch(r.work, Object.fromEntries(Object.entries(files).filter(([f]) => !f.startsWith('snapshot/koine-0.3/'))), r.git('show', '-s', '--format=%cI', later).trim());
+    const m = await bundle(r, later);
+    const same = (c: Core) => JSON.parse(JSON.stringify([c.entities, c.edges, c.diagnostics.filter(d => !d.code.startsWith('repo-'))]).replaceAll(old, '<ledger>').replaceAll(now, '<ledger>')) as unknown;
+    expect(same(m)).toEqual(same(l));
+  });
+
+  it('a dependency of 0.3 that is not COMPLETE, and numbers no stage registered, are still reported, before the export writes the new stage and after', LIMIT, async () => {
+    const { r, a, drafts, next } = await left(UNDONE, ['OD-D274', 'OD-D299', 'DD-224', 'DD-299']);
+    for (const write of [false, true]) {
+      if (write) await exportKoine(r, a, next, '0.4', drafts);
+      const l = await bundle(r, r.merge({ [`docs/x${write}.md`]: '# x\n' }));
+      expect(l.diagnostics.filter(d => d.code === 'stage-queue-dependency').map(d => [d.level, d.message])).toEqual([['error', `${T04}: depends on ${UNDONE}, which is neither COMPLETE nor queued`]]);
+      expect(dangling(l, ['OD-D299', 'DD-299']).map(([level, m]) => [level, String(m).split(':')[0]])).toEqual([['warning', 'adr.concludes'], ['warning', 'record.resolves'], ['info', 'record.resolves']]);
+    }
+  });
+
+  it('the next stage change: 0.5\'s instantiation reads 0.4 beside it and 0.3 from the events, and so does the pull request after it', LIMIT, async () => {
+    const { r, a, drafts, base, next } = await left(DONE);
+    const b = await bundle(r, base);
+    await exportKoine(r, a, next, '0.4', drafts);
+    const third = instantiateKoine(r, '0.4', '0.5', stagePlan('0.5'));
+    for (const rev of [third, r.merge({ 'docs/x.md': '# x\n' })]) {
+      const l = await bundle(r, rev);
+      expect(stages(l)).toEqual([]);
+      expect(dangling(l, NAMED)).toEqual([]);
+      expect(facts(l)).toEqual(facts(b));
+      expect(pending(l)).toEqual([['info', expect.stringContaining('; 0.4, the latest earlier stage the export holds, is read from snapshot/koine-0.4/')]]);
+    }
   });
 });
 

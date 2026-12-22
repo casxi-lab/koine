@@ -75,7 +75,7 @@
 import type { Diagnostic, Entity, ProjectId, Project, SourceRef, Version } from '../../shared/model.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage, type LedgerStage } from '../lib/ledger-view.ts';
+import { closedWork, compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
 import { projectNames, ruleHas } from '../lib/projects.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
@@ -202,6 +202,8 @@ export interface StagesInput {
    * the export writes tasks.tsv), and where a line of the rendered page is (its source on the `ledger` branch).
    */
   ledger?: ReadonlyMap<string, SwitchedStage>;
+  /** The projects rolled back to git → the low findings they took in 台账 (lib/ledger-view.ts lowTaken; koine/0.3/A04/T07 D3). */
+  lowTaken?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** A switched project's stage as the stage checks read it (StagesInput.ledger). */
@@ -219,15 +221,12 @@ export interface SwitchedStage {
   tasks?: ReadonlyMap<string, readonly [string, string]>;
   derived?: boolean;
   /**
-   * The earlier stage read beside `stage` while the export has not written `stage` (lib/ledger-view.ts LedgerStage.prior;
-   * koine/0.3/A04/T03 D3): checked on its rendered page as when the table named it.
+   * The work states of the tasks of the stages it left (lib/ledger-view.ts closedWork; koine/0.3/A04/T07 D2): what the
+   * queues and the dependency depth take for them. No page of those stages is read here.
    */
-  prior?: { stage: string; page?: string; slots?: ReadonlyMap<string, boolean>; tasks?: ReadonlyMap<string, readonly [string, string]>; derived?: boolean };
+  closed?: ReadonlyMap<string, string>;
   src(path: string, line?: number): SourceRef;
 }
-
-/** The stage of a switched project read from the export at `label`: its stage, or the one read beside it. */
-const exportRead = (sw: SwitchedStage | undefined, label: string) => (sw?.stage === label ? sw : sw?.prior?.stage === label ? sw.prior : undefined);
 
 export interface StagesResult {
   diagnostics: Diagnostic[];
@@ -355,7 +354,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   const states = new Map<string, string>();
   const stateAt = new Map<string, At>();
   /** The status rows read from a switched stage's rendered page: the stage as the export gives it (exportGives). */
-  const exportOf = new Map<string, NonNullable<ReturnType<typeof exportRead>>>();
+  const exportOf = new Map<string, SwitchedStage>();
   const queues = new Map<string, { path: string; entries: { line: number; place: string; id: string }[] }>();
   const plans = new Map<string, string>();
   const positions = new Map<string, Map<string, number>>();
@@ -392,9 +391,9 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     // A switched stage's status pages are pointer pages (the export's, koine/0.3/A05/T02 D3): its status rows are those
     // of the rendered page, none while the export has not written it (its tasks and milestones read PLANNED, NOT RUN).
     // A stage closed after the switch (from `since` to the current one): its pages are pointer pages too and its rows are
-    // the ledger's, not on a page the checks read (DD-214: the export's directory of a closed stage is not read).
-    // The stage read beside a new one the export has not written (koine/0.3/A04/T03 D3) is read as when the table named it.
-    const exported = exportRead(switched, label);
+    // the ledger's, not on a page the checks read; the queues and the depth take its tasks' states from
+    // SwitchedStage.closed (koine/0.3/A04/T07 D2).
+    const exported = switched?.stage === label ? switched : undefined;
     const ledgerStage = exported !== undefined;
     const closedLedger = !!switched && !ledgerStage && compareStages(label, switched.since ?? switched.stage) >= 0 && compareStages(label, switched.stage) < 0;
     if (ledgerStage || closedLedger) switchedStages.add(label);
@@ -593,6 +592,10 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     return isTask(id) ? [id] : [...new Set(defs.filter(isTask))];
   };
 
+  // Whether a task is COMPLETE to the queues and the depth: by its status row, or, of a stage a switched project left, by
+  // the ledger (SwitchedStage.closed).
+  const complete = (id: string): boolean => (states.get(id) ?? switched?.closed?.get(id)) === 'COMPLETE';
+
   for (const [label, { path, entries }] of queues) {
     const stageTasks = new Set([...tasks].filter(t => stageLabel(t) === label));
     const position = new Map<string, number>();
@@ -610,7 +613,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     for (const [id, place] of position) {
       for (const dep of definitions.get(id)!) {
         for (const needed of sorted(closure(dep))) {
-          if (states.get(needed) === 'COMPLETE' || !tasks.has(needed)) continue;
+          if (complete(needed) || !tasks.has(needed)) continue;
           const at = position.get(needed);
           if (at !== undefined) {
             if (at > place) report('stage-queue-order', `${id}: queued before its dependency ${needed}`, definedAt.get(id));
@@ -680,7 +683,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
       depth.set(id, 0);
       let below = 0;
       for (const dep of definitions.get(id)!) for (const needed of closure(dep)) below = Math.max(below, chain(needed));
-      depth.set(id, states.get(id) === 'COMPLETE' ? 0 : below + 1);
+      depth.set(id, complete(id) ? 0 : below + 1);
     }
     return depth.get(id)!;
   };
@@ -728,7 +731,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   checkStagePages({
     project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, closure,
     references: text => references(text, g), docs, prose, current, report,
-    ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.tasks ? { tasks: switched.tasks } : {}), ...(switched.derived ? { derived: true } : {}), ...(switched.prior ? { prior: switched.prior } : {}) } } : {}),
+    ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.tasks ? { tasks: switched.tasks } : {}), ...(switched.derived ? { derived: true } : {}) } } : {}),
+    ...(input.lowTaken?.has(name) ? { lowTaken: input.lowTaken.get(name) } : {}),
   });
 
   // References in every document: retired IDs, then cancelled and undefined IDs and ranges outside history and decisions.
@@ -812,12 +816,10 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
     if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parseMd(text));
   }
   for (const [project, sw] of input.ledger ?? []) {
-    for (const read of sw.prior ? [sw, sw.prior] : [sw]) {
-      if (read.page === undefined) continue;
-      const path = renderedPage(project, read.stage);
-      prose.set(path, proseLines(read.page));
-      docs.set(path, parseMd(read.page));
-    }
+    if (sw.page === undefined) continue;
+    const path = renderedPage(project, sw.stage);
+    prose.set(path, proseLines(sw.page));
+    docs.set(path, parseMd(sw.page));
   }
   const diagnostics: Diagnostic[] = [];
   const counts = new Map<ProjectId, StageCounts>();
@@ -875,18 +877,16 @@ export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>
     if (texts[i] !== undefined) files.set(path, texts[i]!);
   });
   const view = await ledgerViewOf(ctx);
-  const read = (sw: LedgerStage) => ({
-    stage: sw.stage, ...(sw.page !== undefined ? { page: sw.page } : {}),
+  const ledger = new Map([...view.switched].map(([project, sw]): [string, SwitchedStage] => [project, {
+    stage: sw.stage, since: sw.since, ...(sw.page !== undefined ? { page: sw.page } : {}),
     ...(sw.tasks ? { slots: new Map([...sw.tasks].flatMap(([id, t]) => (t.slot === undefined ? [] : [[id, t.slot] as const]))) } : {}),
     // the milestone rows of the rendered page against the T56 of the same export (koine/0.3/A05/T06 D3)
     ...(sw.tasks ? { tasks: new Map([...sw.tasks].map(([id, t]) => [id, [t.work, t.verdict] as const])) } : {}),
     ...(sw.derived ? { derived: true } : {}),
-  });
-  const ledger = new Map([...view.switched].map(([project, sw]): [string, SwitchedStage] => [project, {
-    ...read(sw), since: sw.since, ...(sw.prior ? { prior: read(sw.prior) } : {}),
+    closed: closedWork(view, project),
     src: (path, line) => ledgerSrc(view, ctx.build.key, path, line),
   }]));
-  const result = checkStages({ files, closed, ...(ledger.size > 0 ? { ledger } : {}) }, ctx);
+  const result = checkStages({ files, closed, ...(ledger.size > 0 ? { ledger } : {}), ...(view.lowTaken.size > 0 ? { lowTaken: view.lowTaken } : {}) }, ctx);
   part.diagnostics.push(...result.diagnostics);
   return { part, counts: stageCountLines(result.counts) };
 }
