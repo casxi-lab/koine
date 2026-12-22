@@ -58,7 +58,7 @@ docs/governance/metadata.md:487	变更	`decision.open` 的守卫，与 `finding.
 docs/decisions/0080-koine-ledger-rules.md:85	变更	决策 23：回退截止日是 `cutover` 事件的 `deadline`（合并日加 30 天）	不改：截止日的算法不变，窗口另以实例化下一阶段为止（ADR-0076 的注记）	OD-D643
 atlas/deploy/README.md:443	变更	部署事项（安装包与重装的做法）	不改：只写做法，重装的时机写在计划页	规则推出
 atlas/README.md:3485	变更	Reading the export 与 Rollback 两节	不改：随 `koine/0.3/A04/T07` 的 D4 改	OD-D641
-atlas/README.md:2149	变更	Guards and the ledger agent、The writing tool 与 Reconciler 三节	不改：随 `koine/0.3/A05/T10` 的 D5 改	OD-D641
+atlas/README.md:2149	变更	Guards and the ledger agent、The writing tool、Reconciler 与 Export and the key directory 四节	不改：随 `koine/0.3/A05/T10` 的 D5 改	OD-D641
 progress/history/koine/2026-12-21-a05-t08-start.md:115	变更	末尾追加的一节：那次重装另等 `koine/0.3/A05/T09`（koine#1479 加）	不改：这一句仍成立；`koine/0.3/A05/T08` 已关闭（koine#1502），重装不是它的判据，再看等不等 `koine/0.3/A05/T10` 是项目会话那天的事，写在任务行（理由见记录）	OD-D642;设计定;OD-D644
 progress/projects/koine-0.3.md:3	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：两个新任务的状态、“下一步”与活动位由台账与改好的计划算出	规则推出
 progress/README.md:14	计数与摘要	koine 一行的工作状态“见台账”	不改：该行不写任务数	规则推出
