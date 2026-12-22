@@ -38,7 +38,8 @@ const REASON_TEXT: Record<OldReason, string> = {
 /** What is to be read, and what the judgment needs of it. */
 export type Place =
   /** A history record (its path) or an ADR: `head` whether it has front matter. */
-  | { kind: 'record' | 'adr'; file: string; head: boolean }
+  | { kind: 'record'; file: string; head: boolean }
+  | { kind: 'adr'; file: string; head: boolean }
   /** A bare reference of a page. */
   | { kind: 'reference'; file: string }
   /** The title and branch of a koine PR (its id), or the file names of a koine commit without one. */

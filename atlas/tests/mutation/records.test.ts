@@ -43,7 +43,7 @@ const reading = (kind: string, wording: string, front = true): Reading => {
 };
 
 describe('a record with front matter, its body reworded', () => {
-  const cases = samples('记录种类');
+  const cases = samples(readFileSync(new URL('../../../progress/data/koine-0.3/a02-t01-samples.tsv', import.meta.url), 'utf8'), '记录种类');
 
   it('has a case for each kind of docs/governance/metadata.md, and those are the 18 frozen ones', () => {
     const { rules } = parseMetadataRules(readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8'), parseCtx('0'.repeat(40)));

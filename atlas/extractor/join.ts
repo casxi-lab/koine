@@ -754,7 +754,7 @@ export function join(input: JoinInput): JoinOutput {
       for (const [key, list] of read) counters.set(key, [...list, ...(counters.get(key) ?? [])].sort((a, b) => at.get(a.record)! - at.get(b.record)!));
     }
     // The batch after which a plan change last reopened a criterion (`criteria_reopened`): only ticks of later batches
-    // count, the last of them (metadata.md; 0.2's DD-251).
+    // count, the last of them (metadata.md; 0.3's DD-251).
     const reopened = new Map<string, number>();
     for (const r of rs) {
       for (const x of r.criteriaReopened ?? []) {

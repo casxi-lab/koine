@@ -3,7 +3,6 @@
 // for the fields that show that text as written. The cases are the frozen list progress/data/koine-0.3/a02-t01-samples.tsv:
 // its name, and in `verbatim` the fields that may hold the text.
 
-import { readFileSync } from 'node:fs';
 import { readTsv } from '../../extractor/lib/tsv.ts';
 import type { Edge, Entity } from '../../shared/model.ts';
 
@@ -52,11 +51,9 @@ export function differences(read: (wording: string) => Reading, allowed: readonl
     const walk = (x: unknown, y: unknown, at: string) => {
       if (JSON.stringify(x) === JSON.stringify(y)) return;
       if (allowed.includes(at) && shown(x, y)) { verbatim.add(at); return; }
-      const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object';
-      if (object(x) && object(y) && Array.isArray(x) === Array.isArray(y) && (!Array.isArray(x) || x.length === (y as unknown[]).length)) {
-        for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], Array.isArray(x) ? `${at}[]` : `${at}.${k}`);
-        return;
-      }
+      if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) { x.forEach((v, k) => walk(v, y[k], `${at}[]`)); return; }
+      const object = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+      if (object(x) && object(y)) { for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], `${at}.${k}`); return; }
       other.add(`${n}: ${at} ${JSON.stringify(x) ?? 'none'} → ${JSON.stringify(y) ?? 'none'}`);
     };
     const ia = index(a), ib = index(b);
@@ -68,9 +65,9 @@ export function differences(read: (wording: string) => Reading, allowed: readonl
 /** One frozen case: its name and the fields that may show the text. */
 export interface Sample { no: string; name: string; verbatim: string[] }
 
-/** The frozen cases of `group`, in the list's order. */
-export function samples(group: string): Sample[] {
-  const { table, problems } = readTsv(readFileSync(new URL('../../../progress/data/koine-0.3/a02-t01-samples.tsv', import.meta.url), 'utf8'), undefined, new Set(['verbatim']));
+/** The frozen cases of `group` in the list `text`, in its order. */
+export function samples(text: string, group: string): Sample[] {
+  const { table, problems } = readTsv(text, undefined, new Set(['verbatim']));
   if (problems.length > 0) throw new Error(`a02-t01-samples.tsv: ${JSON.stringify(problems[0])}`);
   const col = (name: string) => table.header.indexOf(name);
   return table.rows.map(r => r.fields).filter(f => f[col('group')] === group)
