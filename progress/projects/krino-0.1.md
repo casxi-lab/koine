@@ -15,7 +15,7 @@
 | krino/0.1/E02 | PLANNED | NOT RUN | 给 krepi 的首批与 8 GB 参考测量；2 个任务 |
 | krino/0.1/C00 | PLANNED | NOT RUN | 导出、检查器与分析器；3 个任务 |
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
-| krino/0.1/H00 | IN PROGRESS | NOT RUN | 公开与仓库文字；2 个任务，1 个已开工 |
+| krino/0.1/H00 | IN PROGRESS | NOT RUN | 公开与仓库文字；2 个任务；T00 IN PROGRESS |
 | krino/0.1/H01 | PLANNED | NOT RUN | 作业、源码与行模式前端；3 个任务 |
 | krino/0.1/H02 | PLANNED | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务 |
 | krino/0.1/H03 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
