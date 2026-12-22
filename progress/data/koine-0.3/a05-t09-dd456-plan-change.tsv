@@ -1,0 +1,39 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	页首：2026-12-21 加 `koine/0.3/A05/T09`（承接 DD-453、DD-455），共 11 个里程碑、48 个任务	不改：里程碑数与任务数不变；这一句写新建时的承接，只改任务行的计划变更不进页首（先例：给 `koine/0.3/A05/T07` 加 (d)、(e)、(f) 的三份）	规则推出
+plans/koine-0.3.md:20	计数与摘要	阶段门第 1 项：本页的 48 个任务	不改：任务数不变	规则推出
+plans/koine-0.3.md:50	计数与摘要	A05 的成果止于“导入、镜像与计划视图经 `GitTree` 的读失败的修复”；关闭条件 10 个任务全部 COMPLETE	成果加“（另并入导出器读 `ledger` 分支的读失败）”：导出器不经 `GitTree`，不在已列的成果之内（同给 `koine/0.3/A05/T07` 加 (e) 时的写法）；`GitTree` 的 `grep` 在其内；关闭条件不变	OD-D638;设计定
+plans/koine-0.3.md:54	落点	A05 的括注：`koine/0.3/A05/T03`–`koine/0.3/A05/T09` 不关闭代码	不改：并入的两处是修复，不关闭代码	规则推出
+plans/koine-0.3.md:96	适用范围	适用至 `koine/0.3/A05/T09`	不改：任务不变	规则推出
+plans/koine-0.3.md:109	适用范围	SR 的超限：预留行超过上限的条目由计划变更新建 S 级行	不改：DD-456、DD-457 不是预留行追加的条目，负责人定并入 `koine/0.3/A05/T09`（OD-D638），预留行的条目与分母不变	OD-D638
+plans/koine-0.3.md:110	计数与摘要	SR 的关闭条件：其余 47 个任务	不改：任务数不变	规则推出
+plans/koine-0.3.md:237	依赖	节点 A05T09 的标签：导入、镜像与计划视图经 GitTree 的读失败（DD-453、DD-455）	标签改为“导入、镜像、计划视图与导出器的 git 读失败（DD-453、DD-455、DD-456、DD-457）”；没有边，不改	规则推出
+plans/koine-0.3.md:240	依赖	`koine/0.3/A05/T09` 没有验收依赖、也没有任务依赖它，链深 1；开工前提是 `koine/0.3/A05/T08` 的 D2；那次重装等它的实现 PR 合并	不改：并入的两处不加依赖、不加前提，重装的先后不变（OD-D634）	OD-D638;规则推出
+plans/koine-0.3.md:243	依赖	各任务的移交数	不改：“不含”新加的两项指发现登记（TS-08），不指向其他里程碑的任务	规则推出
+plans/koine-0.3.md:244	依赖	`koine/0.3/A05/T09` 在为 0 的一组	不改	规则推出
+plans/koine-0.3.md:245	变更	前提表的导言止于第十二行（OD-D634、OD-D636）	不改：不加前提行	OD-D638
+plans/koine-0.3.md:260	变更	第十二行：`koine/0.3/A05/T09` 的 D1–D5 等 `koine/0.3/A05/T08#D2` 与理由	不改：判据键仍为 D1–D5，前提不变，并已满足（koine#1478 合并为 koine@`ae1d3770`，它的记录随 koine#1486 合并）；所写理由讲 DD-453、DD-455，仍成立；并入的两处不用那一批的内容，不另加理由	设计定
+plans/koine-0.3.md:367	计数与摘要	A05 导言末句止于新建 `koine/0.3/A05/T09`（承接 DD-453、DD-455，OD-D634、OD-D635）	加：导出器读 `ledger` 分支与 `GitTree` 的 `grep` 两处同类的读取由本计划变更在它开工时并入（承接 DD-456、DD-457，OD-D638）	OD-D638;规则推出
+plans/koine-0.3.md:369	计数与摘要	另承接……DD-453、DD-455（`koine/0.3/A05/T09`）；本节 10 个任务	加 DD-456、DD-457；任务数不变	OD-D638;规则推出
+plans/koine-0.3.md:381	变更	首格：那次重装又等 `koine/0.3/A05/T09` 的实现 PR 合并；“不含”	不改：重装的先后不变（OD-D634），它的 (a)–(c) 与判据不涉及导出器与 `GitTree`	OD-D638;规则推出
+plans/koine-0.3.md:382	变更	承接 DD-453、DD-455；D1–D5（三例复现，D4 另一例；防修过头四例）；“不含”；S，1 个 `atlas/` 的 PR	首格标题加导出器读 `ledger` 分支，重装一句加导出器一侧，加 DD-456、DD-457 与 OD-D638 的分析（`LedgerRepo.read` 与它的三处读者，`GitTree` 的 `grep` 与用它的两处；钉 koine@`315b741b`）与出处；D1 冻结项加 DD-456、DD-457、OD-D638，加复现 (iv) 导出器、(v) 编号下限；D2 改名“`GitTree`、`catFile` 与导出器的读法”，加 `grep` 与 `LedgerRepo.read` 的界线，防修过头由两例改为四例（没有匹配时照旧为空；还没有当天的事件文件时照旧新建）；D3 加导出器一轮停住、不写不推送、`held`、下一轮重试（载入分支时同样，不报 `branch`），编号下限读不出停在该提交，`expectedTags` 读不出报错，“三例”改“五例”，防修过头一例加导出器；D4 不改；D5 加 README 讲导出器的几句与 `tree.ts` 一条中的 `grep`，处置加 DD-456、DD-457；“不含”加不经 `LedgerRepo` 读 `ledger` 分支的各处与已导出的内容；判据仍为 5 条，规模与预算不变；原有各处钉 koine@`a9981323` 的行不改	OD-D638;设计定
+plans/koine-0.3.md:450	排序	排序第 26 条：那次重装另等第 27 条的 `koine/0.3/A05/T09` 的实现 PR 合并	不改	OD-D634
+plans/koine-0.3.md:451	排序	排序第 27 条：`koine/0.3/A05/T09` 第 46 位；标题与文件交集照新建时	加：本计划变更并入 DD-456、DD-457，位次、开工前提与那次重装的先后都不变；本任务另改 `atlas/ledger/export/`，在途的 `koine/0.3/A05/T07` 批 4 与 `koine/0.3/A05/T08` 批 2 都不改它；标题不改（同给 `koine/0.3/A05/T07` 加 (d)–(f) 时第 24 条的做法）	OD-D638;规则推出
+plans/koine-0.3.md:501	排序	第 45 位的目标格：那次重装另等 `koine/0.3/A05/T09` 的实现 PR 合并	不改	OD-D634
+plans/koine-0.3.md:502	排序	第 46 位的目标格：……镜像读失败设警报，0.3 的 DD-453、DD-455（OD-D634、OD-D635）	加“导出器读 `ledger` 分支与编号下限的读取同样分开（导出器停住、下一轮重试）”与 DD-456、DD-457、OD-D638；位次不变	OD-D638;规则推出
+plans/koine-0.3.md:518	预算	`koine/0.3/A05/T09`（1）；71 个；8 / 18 / 2；止损线 106	不改：仍为 1 个 PR（OD-D638）	OD-D638
+plans/koine-0.3.md:521	预算	任务总数 48（S 13、M 32、L 3）；A 主线 71 个（36 + 35）	不改：任务数、规模与 PR 数都不变	规则推出
+plans/koine-0.3.md:524	预算	末句止于新建 `koine/0.3/A05/T09`：任务 48 个、`atlas/` 的 PR 71 个	不改：本变更不加 PR、不加任务（不加 PR 的计划变更不进这一段，先例：给 `koine/0.3/A05/T07` 加 (e) 的一份）	规则推出
+plans/koine-0.3.md:526	预算	(1) `koine/0.3/A05/T00`–`koine/0.3/A05/T09` 的 PR 合计超过 39 个	不改：上限之和仍为 26，1.5 倍为 39	OD-D638;规则推出
+plans/koine-0.3.md:527	预算	要负责人批准合并的 PR	不改：`koine/0.3/A05/T09` 的 `atlas/` 的 PR 不在其列	规则推出
+plans/koine.md:84	计数与摘要	48 个任务；A05 的摘要含“`GitTree` 读失败的修复”	不改：任务数不变；摘要照新建时，不列并入各任务的部分（先例：DD-421、DD-431）	规则推出
+plans/koine-target-scope.md:188	计数与摘要	共 11 个里程碑、48 个任务	不改：任务数不变；同页首	规则推出
+plans/koine-target-scope.md:200	落点	A05 一行：`koine/0.3/A05/T09`（……读失败的修复与镜像读失败的警报，DD-453、DD-455）不关闭代码	括注加导出器读 `ledger` 分支的读失败与 DD-456、DD-457；仍不关闭代码	OD-D638;规则推出
+plans/koine-target-scope.md:208	预算	48 个任务；A 主线 28 个；`atlas/` 的 PR 71 个	不改：任务数与 PR 数都不变；A 主线括注中的任务名称照新建时	规则推出
+progress/data/koine-0.3/README.md:60	索引	-	加附表一行（接在 `a05-t09-plan-change.tsv` 一行之后）	规则推出
+progress/history/koine/2026-12-21-a05-t09-plan-change.md:50	变更	新建 `koine/0.3/A05/T09` 的计划变更记录：四例复现、四例防修过头	不改：已合并的记录不改写；变更后的判据以任务行与本计划变更的记录为准	规则推出
+progress/history/koine/2026-12-21-a05-t08-start.md:115	变更	`koine/0.3/A05/T08` 开工记录末尾追加的一节：那次重装另等 `koine/0.3/A05/T09` 的实现 PR 合并	不改：先后不变	OD-D634
+progress/projects/koine-0.3.md:3	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：指向页（事实的家）；`koine/0.3/A05/T09` 的状态与活动位由台账与改好的计划算出，两条发现的承接由 `finding.assign` 写进台账	规则推出
+docs/governance/metadata.md:434	适用范围	实施任务至 `koine/0.3/A05/T08`	不改：由 `koine/0.3/A05/T09` 的 D5 随实现 PR 加进	规则推出
+docs/governance/tracking.md:71	适用范围	台账生效表的导言：读本表的任务至 `koine/0.3/A05/T08`	不改：同上	规则推出
+atlas/README.md:2748	变更	Export and the key directory 一节 `exporter.ts`、`repo.ts` 两条（本行为后一条）与 Import 一节 `tree.ts` 一条	不改：随 `koine/0.3/A05/T09` 的 D5 改	OD-D638
+-	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，编号不变	规则推出
