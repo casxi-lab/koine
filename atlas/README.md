@@ -2202,7 +2202,18 @@ are in [deploy/README.md](deploy/README.md#tests).
   as ever (DD-413). When the mirror lacks an event before it, it is not kept, and the drafts after it
   are not prepared: they are answered `skipped` with `not-read-back`, for the session to send again.
   So no draft is prepared on a mirror that lacks one stored before it in the same submit, to be
-  queued with a stale `expect` and refused and dropped when posted. Outside a worktree, events of no
+  queued with a stale `expect` and refused and dropped when posted. The other ways a session's events
+  are written keep one the same way (DD-431): the queue posted later (an internal writer's queued event
+  too), the drafts declared outside a worktree, signed in turn, and the lease `take` needs, whose
+  numbers are then handed out at once. Where one cannot be kept, the posting and the signing stop there,
+  the rest waiting in the queue as they are, and `take` answers `not-read-back`, not `lease-exhausted`:
+  the number is taken again when homelab answers. A mirror whose head is below the highest one the
+  server answered a post with is known to lack an event (as after an internal write that ended with
+  `busy`, below): a request then reads the ledger first, and while homelab does not answer nothing is
+  prepared on it, neither a session's drafts (each answered `skipped` with `not-read-back`), nor a
+  declared draft, nor a lease; numbers already leased are still handed out, and a preview is judged on
+  the mirror as it is. That head is kept in memory: an agent restarted while homelab does not answer
+  does not know that its mirror lacks an event. Outside a worktree, events of no
   task wait unsigned under the project they declare, until a request from that project's worktree. The
   writers in the agent's own process (the import and the mirror, the reconciler) write through
   `runInternal`, which hands them their outcomes only when every draft is stored and read back, or
@@ -2398,7 +2409,9 @@ and every answer says what waits and what was refused when posted later.
   are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
   that project's worktree.
 - Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
-  that writes `batches` gives that batch (`latestBatches`, DD-207); a difference is a warning only.
+  that writes `batches` gives that batch, moved on by the batches stopped since (`batchPlan`, as the
+  下一步 item: Active slots and the next step, below; DD-207, DD-411), and the warning then names the
+  stop; a difference is a warning only.
 - Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
   one number per label, taken from the project's lease (only where the project writes `ledger`).
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
@@ -2524,8 +2537,9 @@ and every answer says what waits and what was refused when posted later.
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
     one fails, it keeps that one in its mirror from the server's answer and prepares the next on it
     (Guards and the ledger agent; DD-413), or, when its mirror lacks an event before it, sends none of
-    the claims after it (`skipped`, `not-read-back`), which the record then has not handed. A record
-    written whose claims were not handed, or not all (the agent answering the preview and not the
+    the claims after it (`skipped`, `not-read-back`), which the record then has not handed; nor any of
+    them when its mirror lacked a stored event before the submit and homelab does not answer (DD-431). A
+    record written whose claims were not handed, or not all (the agent answering the preview and not the
     write, or a claim the write did not store or did not send), is a half state the tool tells and does
     not undo: the session hands them with the same `record new … --replace --write` once the agent
     answers, or with `submit --draft` of a `--json` preview's drafts, and checks with `pending --pr <n>`
@@ -2592,8 +2606,9 @@ project.
 
 - Input. The plan (`PlanStage`): a stage's tasks with their queue positions, acceptance
   dependencies, criterion keys, reserved rows, budget cells and cancellations, the merged records of
-  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_unchecked`, whether
-  `criteria_progress` is there) and whether the stage gate's close record is merged. The ledger
+  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`,
+  `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
+  is merged. The ledger
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
   git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
@@ -2629,7 +2644,8 @@ project.
   `gate` (every task effective COMPLETE, the gate not closed). Shared-page notices about a task not
   acknowledged by all are shown beside it (已告知 n/m); a pending claim satisfies no condition. The
   下一步 items (T10): the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-  the latest merged record writing `batches`, 0.3's DD-207; `批 n，不勾判据` for an empty batch, 0.3's
+  the latest merged record writing `batches`, moved on by the batches stopped since, `batchPlan`,
+  below; 0.3's DD-207, DD-411; `批 n，不勾判据` for an empty batch, 0.3's
   DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
   `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
   records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
@@ -2637,6 +2653,20 @@ project.
   page rendered with it and read back would need the reader to know it. "Latest" is the order the
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
+- `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
+  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, moved on
+  by the batches stopped since (OD-D637; 0.3's DD-411; koine/0.3/A05/T07 D3). A stopped batch is one with
+  a stop record merged after that record and no later batch or close record of the same number (a batch
+  that went on under its number after the stop is an ordinary one; a decision record is not the batch
+  going on). The criteria planned for it that no record since the plan, up to its stop, and no decision
+  record of its number after the stop checks go to the next batch, and every batch after it moves one on;
+  several stopped batches are taken in turn, by number. So with D1 and D2, D3, D5 planned for batches 1
+  to 3 and batch 2 stopped with nothing checked, the next is `批 3，D3`, then `批 4，D5`. Nothing moves
+  where nothing is left: every criterion of the stopped batch checked, a batch planned as `[]`, or one
+  the plan does not list. A record that writes `batches` after the stop, or the stop record itself, is
+  read as it writes them. An ordinary batch that checks nothing moves nothing: the record that wants its
+  criteria planned again writes `batches`, as before. Whether the budget holds the batches so moved is
+  not judged here: `write-stop` still comes of the budget used.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
@@ -3149,7 +3179,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   is then confirmed before the row exists and changes nothing, so a row not RESOLVED on the page
   keeps the page's state in the projection, as when the mirror writes a row the ledger lacks after
   the records were replayed (ADR-0082 decision 18); a row RESOLVED on the page has RESOLVED in its
-  fact where a record's `resolves` gives it, else OPEN (等补记录). Before, the rows came first and the
+  fact where a record's `resolves` gives it, else OPEN (等补记录), also where an old `absorbs` or `defers`
+  lists it; and an old `rejects` changes no row's 承接任务. Before, the rows came first and the
   replay disposed of them. The events are the same, only their order differs; the mirror's commits
   keep the order (the facts that changed, then the commit's records), so a record merged after the
   import disposes of a row as before. Ids carry the commit and a digest of the content (`ig-` facts,
