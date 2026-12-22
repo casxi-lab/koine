@@ -1,6 +1,7 @@
 # kyto 0.1 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -15,20 +16,20 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.1/H00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #5–#8（main `76c4796`）；PR 用 4/4；[开工](../../progress/history/kyto/2026-11-12-h00-t00-start.md)、[批 1](../../progress/history/kyto/2026-11-13-h00-t00-batch1.md)、[批 2](../../progress/history/kyto/2026-11-13-h00-t00-batch2.md)、[批 3](../../progress/history/kyto/2026-11-13-h00-t00-batch3.md)、[关闭](../../progress/history/kyto/2026-11-13-h00-t00-close.md) |
-| kyto/0.1/H00/T01 | COMPLETE | PASS | D1–D6 勾选；kyto #9–#11（main `227816c`）；PR 用 3/3；[开工](../../progress/history/kyto/2026-11-13-h00-t01-start.md)、[批 1](../../progress/history/kyto/2026-11-13-h00-t01-batch1.md)、[批 2](../../progress/history/kyto/2026-11-13-h00-t01-batch2.md)、[关闭](../../progress/history/kyto/2026-11-13-h00-t01-close.md) |
-| kyto/0.1/H00/T02 | COMPLETE | PASS | D1–D6 勾选；kyto #12、#13、#16，ktema #3；PR 用 4/4；[开工](../../progress/history/kyto/2026-11-13-h00-t02-start.md)、[批 1](../../progress/history/kyto/2026-11-13-h00-t02-batch1.md)、[批 2](../../progress/history/kyto/2026-11-14-h00-t02-batch2.md)、[停止](../../progress/history/kyto/2026-11-15-h00-t02-stop.md)、[关闭](../../progress/history/kyto/2026-11-21-h00-t02-close.md) |
-| kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；kyto #17（main `855423c`）、ktema #4（main `26b29a1`），实机运行 6 次的收据在 ktema；PR 用 2/3；[开工](../../progress/history/kyto/2026-11-21-h00-t03-start.md)、[批 1](../../progress/history/kyto/2026-11-21-h00-t03-batch1.md)、[批 2](../../progress/history/kyto/2026-11-21-h00-t03-batch2.md)、[关闭](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
-| kyto/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；注入器与采集设备的比较与选型（两种板型通用）；验收依赖 `kyto/0.1/H00/T00`；设备采购由选型 ADR 写明是否授权 |
-| kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；注入与采集的设备抽象与模拟设备（A0）；验收依赖 `kyto/0.1/H01/T00` |
-| kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；[ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md)，kyto#18（`be6f3e2`）；PR 5/5；[开工](../../progress/history/kyto/2026-11-14-e00-t00-start.md)、[批 5](../../progress/history/kyto/2026-12-15-e00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
-| kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；[ADR-0100](../../docs/decisions/0100-kyto-landscape-keyboard-decision.md)，kyto#19（`029b48d`）；PR 3/3；[开工](../../progress/history/kyto/2026-11-14-e00-t01-start.md)、[批 3](../../progress/history/kyto/2026-12-15-e00-t01-decision.md)、[关闭](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
-| kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-power.md)；PR 用 2/4；D5 等两族形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-15-e00-t02-start.md)、[批 1](../../progress/history/kyto/2026-11-15-e00-t02-stop.md)、[计划变更](../../progress/history/kyto/2026-11-19-e00-t02-pouch-plan-change.md)、[批 2](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
-| kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-screen-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；[开工](../../progress/history/kyto/2026-11-18-e00-t03-start.md)、[批 1](../../progress/history/kyto/2026-11-18-e00-t03-stop.md)、[批 2](../../progress/history/kyto/2026-12-13-e00-t03-stop.md) |
-| kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；[提案](../../docs/proposals/kyto-keyboard-clamshell.md)及补充一（ADR-0095）；PR 用 2/3；D5 等翻盖形态 ADR 合入，不在活动位；D6 含 MD-18、MD-25；[开工](../../progress/history/kyto/2026-11-18-e00-t04-start.md)、[批 1](../../progress/history/kyto/2026-11-18-e00-t04-stop.md)、[批 2](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
-| kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；kyto #14（main `2736a16`）；PR 3/4；[开工](../../progress/history/kyto/2026-11-15-m00-t00-start.md)、[批 1](../../progress/history/kyto/2026-11-15-m00-t00-batch1.md)、[批 2](../../progress/history/kyto/2026-11-15-m00-t00-batch2.md)、[决策](../../progress/history/kyto/2026-11-15-m00-t00-decision.md)、[关闭](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
-| kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；[ADR-0097](../../docs/decisions/0097-kyto-landscape-form-decision.md)（0.1 暂不单选），kyto#20（`fe075cc`）；PR 6/6；[批 6](../../progress/history/kyto/2026-12-14-m00-t01-batch6.md)、[批 7](../../progress/history/kyto/2026-12-15-m00-t01-decision.md)、[关闭](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；[提案](../../docs/proposals/kyto-form-clamshell.md) koine#1246；PR 1/3；E00/T00、T01 均关闭解除顺让、回活动位待 D3 纸模；[开工](../../progress/history/kyto/2026-12-13-m00-t02-start.md)、[批 1](../../progress/history/kyto/2026-12-13-m00-t02-batch1.md)、[批 2 停止](../../progress/history/kyto/2026-12-15-m00-t02-stop.md) |
+| kyto/0.1/H00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-13-h00-t00-close](../../progress/history/kyto/2026-11-13-h00-t00-close.md) |
+| kyto/0.1/H00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-13-h00-t01-close](../../progress/history/kyto/2026-11-13-h00-t01-close.md) |
+| kyto/0.1/H00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t02-close](../../progress/history/kyto/2026-11-21-h00-t02-close.md) |
+| kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t03-close](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
+| kyto/0.1/H01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-15-e00-t00-close](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
+| kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
+| kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-11-22-e00-t02-stop](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
+| kyto/0.1/E00/T03 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t03-stop](../../progress/history/kyto/2026-12-13-e00-t03-stop.md) |
+| kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
+| kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
+| kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2；[2026-12-15-m00-t02-stop](../../progress/history/kyto/2026-12-15-m00-t02-stop.md) |
 
 ## 待负责人决定
 
