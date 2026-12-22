@@ -21,7 +21,6 @@
 // one reads only what changed. PlanSource keeps the last commits read for the reconciler and the
 // continuous mirror (their planAt is synchronous: `load` first, then `view`).
 
-import { execFile } from 'node:child_process';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { withTableSpec, type TableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
@@ -33,7 +32,7 @@ import { planView, type PlanRecord, type PlanStage, type PlanTask, type PlanView
 import type { Group, Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { tableSpecOf, withSpec } from './import/read.ts';
-import { BlobCache, GitTree } from './import/tree.ts';
+import { BlobCache, GitTree, readGit } from './import/tree.ts';
 import { readHead, type Head } from './reconcile/records.ts';
 
 /** The plan at a commit: its stages and each project's current stage. */
@@ -89,17 +88,6 @@ function mergeOrder(records: PlanRecord[], ranks: ReadonlyMap<string, number> | 
   return records.sort((a, b) => ranks.get(a.path)! - ranks.get(b.path)! || byName(a, b));
 }
 
-/** git in a clone, asynchronously, with a time limit and no terminal prompt (as ledger/import/tree.ts runs it). */
-function git(repo: string, args: string[], ok: number[] = [0], timeoutMs = 120_000): Promise<{ code: number; out: string }> {
-  return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 256 << 20, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }, (e, out) => {
-      const code = e ? (typeof (e as { code?: unknown }).code === 'number' ? (e as { code: number }).code : -1) : 0;
-      if (ok.includes(code)) resolve({ code, out });
-      else reject(new Error(`git ${args[0]}: ${e?.message ?? `exit ${code}`}`));
-    });
-  });
-}
-
 /**
  * The order the files under progress/history/ were added along main's first parents: each file's rank
  * is the position of the first-parent commit that added it (a merge's: by its diff against the first
@@ -118,14 +106,15 @@ export class AddOrder {
   /** The ranks at `commit`, read so that every one of `paths` added on its first parents has one. */
   async at(commit: string, paths: readonly string[]): Promise<ReadonlyMap<string, number>> {
     if (paths.every(p => this.ranks.has(p))) return this.ranks;
-    const after = this.head !== undefined && (await git(this.repo, ['merge-base', '--is-ancestor', this.head, commit], [0, 1])).code === 0;
+    const after = this.head !== undefined && (await readGit(this.repo, ['merge-base', '--is-ancestor', this.head, commit], [0, 1])).code === 0;
+    const range = after ? `${this.head}..${commit}` : commit;
+    // A merge commit's files are its diff against the first parent (stated, not left to git's default).
+    const out = (await readGit(this.repo, ['log', '--first-parent', '--diff-merges=first-parent', '--reverse', '--diff-filter=A', '--no-renames', '--name-only', '--format=%x00', range, '--', 'progress/history'])).out;
+    // Only once it is read: a read that fails leaves the ranks and the head as they were, for the next one.
     if (!after) {
       this.ranks = new Map();
       this.next = 0;
     }
-    const range = after ? `${this.head}..${commit}` : commit;
-    // A merge commit's files are its diff against the first parent (stated, not left to git's default).
-    const out = (await git(this.repo, ['log', '--first-parent', '--diff-merges=first-parent', '--reverse', '--diff-filter=A', '--no-renames', '--name-only', '--format=%x00', range, '--', 'progress/history'])).out;
     for (const block of out.split('\0').slice(1)) {
       const rank = this.next++;
       for (const line of block.split('\n')) if (line && !this.ranks.has(line)) this.ranks.set(line, rank);

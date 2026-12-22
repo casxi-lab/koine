@@ -60,10 +60,10 @@ import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.t
 import { verifyRun } from '../export/verify.ts';
 import { importAt } from '../import/importer.ts';
 import { tableSpecOf } from '../import/read.ts';
-import { catFile, GitTree } from '../import/tree.ts';
+import { catFile, GitTree, listedBlobs } from '../import/tree.ts';
 import { digestOf } from '../rebuild.ts';
 import type { Held } from '../reconcile/decide.ts';
-import { CliGit } from '../reconcile/git.ts';
+import { CliGit, GitReadError } from '../reconcile/git.ts';
 import { primeCarry, recompute, TableReader } from '../reconcile/reconcile.ts';
 import { readHead, readRecord, type Head } from '../reconcile/records.ts';
 import { reconcileViews, type ReconcileViews } from '../reconcile/views.ts';
@@ -158,7 +158,7 @@ export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<str
   return out;
 }
 
-/** The tags koine's checkpoint records on main name (`kind: checkpoint`, `tag: <koine key>@<name>`). */
+/** The tags koine's checkpoint records on main name (`kind: checkpoint`, `tag: <koine key>@<name>`); a record git does not read throws a GitReadError. */
 export async function expectedTags(repo: string, main: string): Promise<Set<string>> {
   const tree = new GitTree(repo, main);
   const paths = [...new Set((await tree.grep('^kind:[[:space:]]*["\']?checkpoint["\']?[[:space:]]*$', ['progress/history'])).map(l => l.path))];
@@ -365,8 +365,15 @@ export async function review(o: ReviewOptions): Promise<ReviewResult> {
     d.push(diag('error', REVIEW_CODES.refs, `the remote's branches and tags cannot be listed: ${o.refsError ?? 'not given'}`));
   } else {
     out.counts.refs = o.refs.length;
-    const tags = await expectedTags(repo, main);
-    const bad = unexpectedRefs(o.refs, tags);
+    // A checkpoint record git does not read may name any of the tags: none is told unexpected (koine/0.3/A05/T09 D3).
+    let tags: Set<string> | undefined;
+    try {
+      tags = await expectedTags(repo, main);
+    } catch (e) {
+      if (!(e instanceof GitReadError)) throw e;
+      d.push(diag('error', REVIEW_CODES.refs, `the checkpoint records of koine on main ${at8} cannot be read, so no tag is judged: ${e.message}`));
+    }
+    const bad = unexpectedRefs(tags ? o.refs : o.refs.filter(r => !r.ref.startsWith('refs/tags/')), tags ?? new Set());
     out.counts.unexpected = bad.length;
     for (const r of bad) {
       const tag = r.ref.startsWith('refs/tags/');
@@ -381,7 +388,7 @@ export async function review(o: ReviewOptions): Promise<ReviewResult> {
   return out;
 }
 
-/** The export branch at `tip` as the export loads it, with where each event is; a branch that does not load is an error. */
+/** The export branch at `tip` as the export loads it, with where each event is; a branch that does not load, or whose files git does not read, is an error. */
 async function readBranch(repo: string, tip: string, d: Diagnostic[]): Promise<{ events: LedgerEvent[]; head: HeadJson; locate: Locate } | undefined> {
   const entries = new Map<string, { mode: string; type: string; id: string }>();
   for (const entry of (await gitIn(repo, ['ls-tree', '-r', '-z', '--full-tree', tip])).out.split('\0')) {
@@ -390,7 +397,14 @@ async function readBranch(repo: string, tip: string, d: Diagnostic[]): Promise<{
     const [mode, type, id] = entry.slice(0, tab).split(' ');
     entries.set(entry.slice(tab + 1), { mode, type, id });
   }
-  const blobs = await catFile(repo, [...new Set([...entries.values()].filter(e => e.type === 'blob').map(e => e.id))]);
+  let blobs: Map<string, string>;
+  try {
+    blobs = await listedBlobs(repo, tip, [...entries].filter(([, e]) => e.type === 'blob').map(([path, e]) => ({ path, blob: e.id })));
+  } catch (e) {
+    if (!(e instanceof GitReadError)) throw e;
+    d.push(diag('error', REVIEW_CODES.branch, `the export branch ledger ${tip.slice(0, 8)} cannot be read: ${e.message}`));
+    return undefined;
+  }
   const text = (path: string) => {
     const e = entries.get(path);
     return e ? blobs.get(e.id) : undefined;

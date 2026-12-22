@@ -22,13 +22,15 @@ import type { ClosedPull, PullsReader } from '../../ledger/reconcile/github.ts';
 import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
+import { tableSpecOf } from '../../ledger/import/read.ts';
 import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
-import { A, ACTOR, FakeServer, gitStub, samplePlan, spec, stored } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, gitStub, hideObject, samplePlan, spec, stored } from './agent-fixture.ts';
+import { stagePlanText } from './plan-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
 const dirs: string[] = [];
@@ -1476,5 +1478,57 @@ describe('a read of git that fails (koine/0.3/A05/T08 D1 (a), D2; DD-430; design
     expect(w.state()?.alarms).toEqual({});
     expect(w.rc.reconciledThrough()).toBe(w.m.head());
     expect(w.rc.recordedIn('OD-D283')).toBe(adr);
+  });
+});
+
+describe('a stage plan main lists and git does not read (koine/0.3/A05/T09 D1 (iii), D2, D3; DD-453)', () => {
+  const PLAN = 'plans/koine-0.3.md';
+  const CLOSE = 'progress/history/koine/2026-12-06-a05-t00-close.md';
+  const planText = (criteria: string[]) => stagePlanText('koine', '0.3', [{ id: A, criteria }]);
+  const OVERVIEW = readFileSync(new URL('../fixtures/import/progress/README.md', import.meta.url), 'utf8');
+  /** The world with the plan read from main, as the agent wires it (ledger/reconcile/views.ts); `process()`: a new agent process, nothing read yet. */
+  const planned = () => {
+    const w = world({ before: m => m.merge({ 'progress/README.md': OVERVIEW, [PLAN]: planText(['D1', 'D2']) }) });
+    const process = () => new Reconciler({ ...w.deps, ...reconcileViews(w.m.clone, () => spec, () => tableSpecOf(METADATA, '0'.repeat(40))) });
+    return { ...w, process };
+  };
+  const unread = (c: string, blob: string) => `${PLAN} at ${c.slice(0, 8)}: ls-tree lists its blob ${blob}, and cat-file does not read it`;
+
+  it('the tick stops before the commit with the alarm git, nothing written; the plan back, the next round writes it, and a close after it is judged on the plan', LIMIT, async () => {
+    const w = planned();
+    const rc = w.process();
+    await rc.tick();
+    // the commit changes the plan: the close below needs the criteria it gives
+    const c = w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1', 'D2'] }), [PLAN]: planText(['D1', 'D2', 'D3']) });
+    git(w.m.clone, 'fetch', '-q', 'origin');
+    const h = hideObject(w.m.clone, `${c}:${PLAN}`);
+    expect(await rc.tick()).toEqual({ reconciled: 0, closed: 0, stopped: 'git' });
+    expect(w.state()?.alarms.git).toMatchObject({ code: 'git', reason: expect.stringContaining(`${c.slice(0, 8)}: the plan does not read: git cat-file --batch: exit 0: ${unread(c, h.id)}`) });
+    expect(rc.reconciledThrough()).toBe(w.since);
+    expect(w.written()).toEqual([]);
+    h.back();
+    expect(await rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect(w.state()?.alarms.git).toBeUndefined();
+    const c2 = w.m.merge({ [CLOSE]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 2, closes: true, result: 'PASS', criteria_checked: ['D3'] }) });
+    expect(await rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect(rc.reconciledThrough()).toBe(c2);
+    expect(w.brief()).toContainEqual(['claim.confirm', A, 'close']);
+    expect(await rc.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  it('the self-check says the claims cannot be computed again, with the commit and the path, and tells no difference; the plan back, it finds none', LIMIT, async () => {
+    const w = planned();
+    const c = w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }), [PLAN]: planText(['D1', 'D2', 'D3']) });
+    w.m.merge({ [CLOSE]: rec({ kind: 'close', date: '2026-12-06', task: A, batch: 2, closes: true, result: 'PASS', criteria_checked: ['D2', 'D3'] }) });
+    expect(await w.process().tick()).toEqual({ reconciled: 2, closed: 0 });
+    const h = hideObject(w.m.clone, `${c}:${PLAN}`);
+    const rc = w.process();
+    const r = await rc.selfCheck();
+    expect(r).toMatchObject({ ok: false, problems: [], notComputed: expect.stringMatching(/^the claims cannot be computed again from /) });
+    expect(r.notComputed).toContain(`${c.slice(0, 8)}: `);
+    expect(r.notComputed).toContain(unread(c, h.id));
+    expect(w.state()?.alarms['self-check']).toMatchObject({ code: 'not-computed' });
+    h.back();
+    expect(await rc.selfCheck()).toEqual({ ok: true, problems: [] });
   });
 });

@@ -1,0 +1,29 @@
+location	class	before	after	basis
+plans/krepi-0.1.md:52	排序	检查点表 v0.1.0-dev.2：16 项，位次 #17–#20、#41–#52	任务列加 V00/T19，17 项，位次 #17–#20、#41–#53；区间与位次改为文档元数据 T03 的现行写法	OD-K113
+plans/krepi-0.1.md:53–55	排序	检查点表 dev.3、dev.4、v0.1.0 的位次列：#53–#63；#64、#67–#80；#25、#37–#39、#65、#66、#81–#94	各加一：#54–#64；#65、#68–#81；#25、#37–#39、#66、#67、#82–#95；写法同上	规则推出
+plans/krepi-0.1.md:89	计数与摘要	里程碑表 V00 一行：16 个任务	成果列加“提取工具的枚举实例重名修补与换镜像”，17 个任务	规则推出
+plans/krepi-0.1.md:193	依赖	依赖图说明：V00 前一个节点的任务列表到 V00/T18	加 V00/T19	规则推出
+plans/krepi-0.1.md:359	排序	推进队列导言的排序句	加 V00/T19 紧排在 V04/T01 之前，是它陈述 PR 的门与合并的前置，不在验收依赖列	OD-K112;OD-K113
+plans/krepi-0.1.md:414–457	排序	推进队列第 52–94 位	第 52 位插入 V00/T19；原第 52–94 位顺延为第 53–95 位，次序不变	OD-K112;规则推出
+plans/krepi-0.1-v00.md:5	计数与摘要	V00 页导言的交付列举	加“修补提取工具给枚举实例取的重名并换一次镜像”一句	规则推出
+plans/krepi-0.1-v00.md:7	计数与摘要	V00 退出条件：本节 16 个任务	17 个任务	规则推出
+plans/krepi-0.1-v00.md:22	其他	-	新行 V00/T19：交付物、依赖 V00/T16、D1–D5、不含、M（≤2 PR，完整门 ≤2 次）	OD-K112;OD-K113
+plans/krepi-target-scope.md:77	落点	“证明工程与门”一行的 0.1 任务止于 V00/T16	加 V00/T19	规则推出
+docs/governance/task-scoping.md:78	适用范围	读法表 TS-07 第 5 项 krepi 一格的工具与门任务止于 V00/T16	加 V00/T19 与它的依据（OD-K112，记录）	规则推出
+progress/data/krepi-0.1/README.md:3	索引	导言列到新增 V00/T16 的记录，四份附表	加本记录，五份附表	规则推出
+progress/data/krepi-0.1/README.md:20	索引	-	新增本附表一行	规则推出
+progress/projects/krepi-0.1.md:21	计数与摘要	里程碑行 V00：16 个任务	17 个任务	规则推出
+progress/projects/krepi-0.1-v00.md:23	其他	-	新状态行 V00/T19：PLANNED，在活动位，承接 KD-344、KD-398	规则推出
+progress/projects/krepi-0.1-v04.md:8	其他	V04/T01：合并的前置为修 KD-344 的新 V00 行	合并的前置为 V00/T19，照 OD-K113 不记 BLOCKED	OD-K113
+progress/projects/krepi-0.1.md:72–75	排序	“下一步”三项：V04/T01、F03/T01、V07/T00（活动）	四项：V00/T19 排第 1 项；V07/T00 改为“可执行，不在活动位”	OD-K112
+progress/projects/krepi-0.1.md:85	排序	OD-K08：F04/T04 为队列第 83 位	第 84 位	规则推出
+progress/projects/krepi-0.1.md:93	其他	-	“已决定”加 OD-K113	OD-K113
+progress/projects/krepi-0.1.md:280	其他	KD-344 承接 V03/T01、V04/T01，含两类	补记；承接改为 V00/T19，只留第 (1) 类	OD-K112;OD-K113
+progress/projects/krepi-0.1.md:290	其他	KD-366：四个 F04 实现行开工时改名	补记：V00/T19 的 PR 2 合并后不必为重名改名；承接不变	OD-K113
+progress/projects/krepi-0.1.md:311	其他	KD-398 承接 V00/T18	补记根因；承接改为 V00/T19	OD-K112;OD-K113
+progress/projects/krepi-0.1.md:313	其他	-	新登记 KD-400（两个目标到达同一外部项时的重名），承接 V05/T01	OD-K113
+progress/projects/krepi-0.1.md:314	其他	-	新登记 KD-401（现有枚举名可按放开后的 R6 改名），承接任务待立行	OD-K113
+plans/kalyx-0.3.md:84	别线引用	krepi 前提一条：F05/T00 第 81 位、F05/T01 第 86 位	第 82、87 位	规则推出
+plans/kalyx-0.3.md:212	别线引用	同步基线一条：V00/T11 第 62 位、V00/T10 第 91 位	第 63、92 位	规则推出
+plans/kalyx-0.3.md:461	别线引用	krepi 到达预警：F05/T00 第 81 位、F05/T01 第 86 位、F04/T07 第 84 位、F06/T00 第 88 位、F06/T01 第 89 位	第 82、87、85、89、90 位	规则推出
+progress/projects/kalyx-0.3.md:23	别线引用	F05/T00 第 81 位、F06/T01 第 89 位	第 82、90 位	规则推出

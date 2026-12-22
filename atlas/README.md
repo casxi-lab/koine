@@ -2760,20 +2760,30 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the last commit of main the reconciler reconciled whose events are all at or below that `seq`, 0
   before it starts, the value last written while it rebuilds a lost state (Reconciler, below), and
   `exported_at`). Alarms go to the log, with what came
-  from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm). A
-  broken chain, a bad signature, a server whose events differ from the agent's, a branch that does
-  not load and a refused push pause the export until the agent restarts; an event no key of main
-  covers holds it, tried again each tick, so it goes out once the key's PR is merged. A branch that
-  holds anything the export does not write (a `.github/` pushed onto it would otherwise be carried on
-  and started by each push), a mode other than a plain file, or a `HEAD.json` that is not JSON does
-  not load, nor does a line of an events file that is not one JSON object in its JCS text. Snapshot
-  files the export wrote and no longer writes (the tables and page of a stage that is no longer the
-  project's current one, or a table it stops writing) keep their last content. What it wrote is
-  recorded as path → blob id in the agent's state (`export-written.json`), read again after a
-  restart; without the record the first batch takes the snapshot files on the branch as its own and
-  says so in the log. A batch takes out what else is under `snapshot/` and it does not write (a file
-  pushed under a name it may write, such as a `status.md` without the marker, or one of its own files
-  changed by someone else), with the alarm `snapshot-removed`; the export goes on.
+  from outside quoted as JSON, and to the agent's `status` answer (`export`: state, head, alarm, and
+  the `reason` below). A broken chain, a bad signature, a server whose events differ from the
+  agent's, a branch that does not load and a refused push pause the export until the agent
+  restarts; an event no key of main covers holds it, tried again each tick, so it goes out once the
+  key's PR is merged. A git command of the clone that fails holds it as well, a file of the branch
+  git lists and does not read among them, never taken for a file that is not there, a branch that
+  does not load or a `reconciled_through` of 0 (koine/0.3/A05/T09 D2, D3; DD-456): the alarm `git`,
+  logged once, with the error and the path when git gives one; nothing is written or pushed in that
+  round, the next tick reads it again, and the round that gets through clears the alarm, one with
+  nothing new included (an alarm `snapshot-removed` it took the place of then stands again until the
+  next batch). The three commands that connect to the remote (`ls-remote`, `fetch`, `push`) raise no
+  alarm when they fail, nor do a server that does not answer and an agent's mirror behind the branch:
+  the export is held and says why in `reason`, gone once it is not held (an alarm `git` still standing
+  keeps its place beside it). A branch that holds anything the export does not write (a `.github/`
+  pushed onto it would otherwise be carried on and started by each push), a mode other than a plain
+  file, or a `HEAD.json` that is not JSON does not load, nor does a line of an events file that is not
+  one JSON object in its JCS text. Snapshot files the export wrote and no longer writes (the tables
+  and page of a stage that is no longer the project's current one, or a table it stops writing) keep
+  their last content. What it wrote is recorded as path → blob id in the agent's state
+  (`export-written.json`), read again after a restart; without the record the first batch takes the
+  snapshot files on the branch as its own and says so in the log. A batch takes out what else is under
+  `snapshot/` and it does not write (a file pushed under a name it may write, such as a `status.md`
+  without the marker, or one of its own files changed by someone else), with the alarm
+  `snapshot-removed`; the export goes on.
 - `verify.ts`: the chain from the exported head (next seq, `prev`, recomputed `hash`) and the
   Ed25519 signature with the key directory's key for the event's seq; the events before the first
   failure are exported, that one and the rest are not.
@@ -2824,7 +2834,13 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   bypass it, always (koine's `metadata.md`, 导出、对账与重建), so GitHub refuses neither a push that is
   not a fast-forward nor a deletion by the export's key (DD-321).
   The branch's first commit has no parent, so it holds no `.github/` and starts no workflow; main's
-  workflows run on pushes to main only.
+  workflows run on pushes to main only. `read` gives a file of a commit: one its tree does not list
+  (`ls-tree`) is not there, as the first batch of a UTC day finds the day's events file; one listed that
+  git does not read throws with the path. A git command that fails is a `RepoGitError`, which says
+  whether the command connects to the remote; `exporter.ts` holds the export on it, and does not take it
+  for a branch that does not load (`BranchError`), nor does `loadBranch` (koine/0.3/A05/T09 D2). When the
+  push has gone through and only the clone's own ref cannot be moved, the batch is exported; the next
+  round that reads the remote fetches it.
 - `keys.ts`: the public key directory `atlas/ledger/keys/` on main. `keys.tsv` (columns `key`,
   `first_seq`, `last_seq`, `note`, in the dialect of the data files) has one row per key, in seq
   order: the first starts at seq 1, each next one right after the previous `last_seq`, and only the
@@ -3036,23 +3052,23 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   stop it with the alarm `state-lost`. A main that no longer holds the last commit reconciled
   (rewritten) is the alarm `main-rewritten`; a git failure is the alarm `git`; an effectivity table
   whose rows do not read is the alarm `effectivity`. A read through `git.ts` that fails is never
-  taken for a file or a parent that is not there (koine/0.3/A05/T08 D2, DD-430; a read through
-  `GitTree`, `atlas/ledger/import/tree.ts`, still takes a blob that `cat-file` answers `missing`
-  for one that is not there, DD-453): `git.ts` asks `ls-tree` whether
-  a path is there when `show` cannot read it and takes a commit's parents from `rev-list --parents` (a
-  root commit lists none), so only a path not there or a root commit is undefined, and any other
-  exit of git throws with the command, its exit code and its stderr; a record or ADR that `changes`
-  lists and git does not give there (or, changed, on the first parent) throws too, and so does the
-  effectivity table when a read of its pages fails (a page that is not there, or one without the
-  台账生效表 section, is still no table). A failed read stops the round at that commit with the alarm
-  `git` (the table's too, not `effectivity`): nothing of the commit is written, `through` stays before it, and the
-  next round reads it again; the import's mirror, which reads the table and the records through the
-  same functions, stays before it as well (its round fails, in the agent's log). The hourly self-check: `recompute` computes each commit's events
-  again, from the start with the primed carry, on the ledger as it was before that commit's first
+  taken for a file or a parent that is not there (koine/0.3/A05/T08 D2, DD-430), nor is one through
+  `GitTree` (`atlas/ledger/import/tree.ts`: the plan's reads, and the import's; koine/0.3/A05/T09 D2,
+  DD-453): `git.ts` asks `ls-tree` whether a path is there when `show` cannot read it and takes a
+  commit's parents from `rev-list --parents` (a root commit lists none), so only a path not there or a
+  root commit is undefined, and any other exit of git throws with the command, its exit code and its
+  stderr; a record or ADR that `changes` lists and git does not give there (or, changed, on the first
+  parent) throws too, and so does the effectivity table when a read of its pages fails (a page that is
+  not there, or one without the 台账生效表 section, is still no table). A failed read stops the
+  round at that commit with the alarm `git` (the table's and the plan's too, not `effectivity` or
+  `plan-unknown`): nothing of the commit is written, `through` stays before it, and the next round reads
+  it again; the import's mirror, which reads the table and the records through the same functions, stays
+  before it as well, with its own alarm `git` (Import, `mirror.ts`). The hourly self-check:
+  `recompute` computes each commit's events again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
-  project session registers a DD. A read through `git.ts` that fails there is no difference (one
-  through `GitTree` that `cat-file` answers `missing` for still can be, DD-453): the check
+  project session registers a DD. A read of git that fails there, the plan's through `GitTree` included
+  (koine/0.3/A05/T09 D3, DD-453), is no difference: the check
   (`check.notComputed`, problems empty) and the alarm `not-computed` (source `self-check`) say that
   the claims cannot be computed again from the start to `through`, with the commit and the reason,
   and the next hour computes them again. A difference is told as computed, not computed a second
@@ -3097,9 +3113,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   so the main group read for a commit holds every commit before it, and a criterion a plan change
   reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
   of koine/0.3/A05/T02). So any stop of the mirror (an alarm: a commit it cannot decide, a refused
-  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`) holds the reconciler too, for every project,
-  those read 台账 included; the agent's `status` shows the mirror's alarm beside the reconciler's state
-  (`reconcile.mirror`; verification 1 N5).
+  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`, `git`) holds the reconciler
+  too, for every project, those read 台账 included; the agent's `status` shows the mirror's alarm
+  beside the reconciler's state (`reconcile.mirror`; verification 1 N5).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
   closes included), and does not walk main from the root again.
 
@@ -3115,7 +3131,16 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
 
 - `tree.ts`: one pinned commit of a koine clone (never a working tree), read with `git ls-tree`,
   `git cat-file --batch` (texts kept by blob id, so the mirror reads an unchanged record once) and
-  `git grep`.
+  `git grep`. A path `ls-tree` does not list is not there; one it lists and git does not read (its
+  object gone, empty or without permission) throws a `GitReadError`, the error of `git.ts`, with the path
+  and the blob, and nothing of it is kept, so the next read asks git again (koine/0.3/A05/T09 D2,
+  DD-453): `cat-file --batch` answers `missing` for such a blob and exits 0. `git grep` leaves such a file
+  out, exits 0 or 1 and says so on stderr only (`error: '<commit>:<path>': unable to read <blob>`), which
+  throws too, so the floors of the numbers (`importer.ts`) are never computed with a file left out
+  (DD-457). Only that line does: a `warning:`, or an `error:` about something git does without (an empty
+  or damaged commit-graph, an alternate that is not there, a broken pack index left behind), is no failed
+  read, and a grep without a match gives no lines. A blob whose content is damaged throws from both:
+  `git grep` exits 128, and `cat-file --batch` exits 128 or answers `missing`, by where the damage is.
 - `read.ts`: a status page's seven tables by the table spec of that commit's `metadata.md` (T08,
   T09, T54, T12, T13, T14 with its `### 已处置`), each row's cells as written and its typed columns;
   krepi's task rows from the head table of each milestone page (ADR-0066). The 下一步 tags and the
@@ -3316,6 +3341,13 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   file that does not read) holds that commit with the alarm `answers-unread`, nothing of it written,
   so no fill is written from a file that may not be the latest; they are read again at the next round,
   and the alarm clears once the commit is written.
+  A read of git that fails in a round (through `git.ts`, `tree.ts` or the plan's), at the first import and
+  while a lost state is rebuilt too, stops the mirror before the commit with the alarm `git`, the commit
+  and the error in it (koine/0.3/A05/T09 D4, DD-455): nothing of the commit is written, `through` stays,
+  and the next round reads it again. As every alarm of the mirror it is logged once while it stands, is
+  in `import.alarm` and `reconcile.mirror` of the agent's `status`, and clears when the mirror moves on a
+  commit, or the import or the rebuilt state is written. An error that is no read of git (a table that
+  does not read among them) still ends the round with a line in the agent's log only.
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The same commit and the
@@ -3415,7 +3447,8 @@ clone): only their names and the commits they name. `review.ts`:
 1. Chain and signatures: the branch loads as the export loads it (`ledger/export/branch.ts`), then
    every event from seq 1 is verified as the export verifies it (`ledger/export/verify.ts`): the
    chain, and the signature with the key of main's `atlas/ledger/keys/` whose range holds its seq, so
-   after a change of key the old events are verified with the old key. A branch that does not load is
+   after a change of key the old events are verified with the old key. A branch that does not load, or
+   with a file git does not read (the error names the path and the blob; koine/0.3/A05/T09 D2), is
    `ledger-review-branch`; the first event that fails, `ledger-review-chain` or
    `ledger-review-signature` (no key covering its seq included), the events after it unverified.
 2. The projection replayed (设计定): each event's form under main's ledger spec, as the server checks
@@ -3436,11 +3469,11 @@ clone): only their names and the commits they name. `review.ts`:
    import's commit. A difference, a `reconciled_through` off main's first-parent history or before the
    import, a ledger with reconciled commits but no import event, or a commit that cannot be computed
    again is the error `ledger-reconcile-mismatch` (the code `/quality` reads as 对账不符,
-   koine/0.3/A05/T02). A read through `git.ts` that fails in the clone is one that cannot be
-   computed again, never a difference (a read through `GitTree`, `atlas/ledger/import/tree.ts`, that
-   `cat-file` answers `missing` for is still read as not there, DD-453): the error says the claims
-   cannot be computed again, with the commit and why (a git command that failed, with its exit code
-   and stderr; the Reconciler's reading, above; koine/0.3/A05/T08 D2).
+   koine/0.3/A05/T02). A read of git that fails in the clone, the plan's and the import's through
+   `GitTree` included (koine/0.3/A05/T09 D3, DD-453), is one that cannot be computed again, never a
+   difference: the error says the claims cannot be computed again, with the commit and why (a git
+   command that failed, with its exit code and stderr; the Reconciler's reading, above;
+   koine/0.3/A05/T08 D2).
 4. Every reference re-read (`ledger-review-reread`): each `claim.confirm` and `record.merged` names
    a commit of main's first-parent history and a record that is there at that commit; a reconciler's
    confirmation (its own and the import's replay, `im-`) is carried by that record's YAML head, its
@@ -3458,7 +3491,8 @@ clone): only their names and the commits they name. `review.ts`:
    the remote's refs); a tag when a checkpoint record of koine on main (`kind: checkpoint`, `tag`
    `koine@<name>` or `casxi-build@<name>`) names it; each other one is the warning
    `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
-   `ledger-review-refs`.
+   `ledger-review-refs`, and so are checkpoint records git does not read: no tag is judged then
+   (koine/0.3/A05/T09 D3).
 
 Without the export branch (`ledger-review-no-export`), or without a key on main (no directory, or
 `keys.tsv` with its header alone: `ledger-review-no-key`), every diagnostic is info and the run does

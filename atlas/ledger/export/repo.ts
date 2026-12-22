@@ -12,7 +12,10 @@
 // not fast-forwards and against deletion do not hold for the export's key (DD-321).
 //
 // git runs as a child process with a time limit, no terminal prompt and a low-speed limit for HTTP,
-// off the event loop.
+// off the event loop. A git command that fails is a RepoGitError, which says whether it is one that
+// connects to the remote (`ls-remote`, `fetch`, `push`; by the command, however it ended) or one of the
+// clone, whose failure is an alarm of the export (exporter.ts). A file the commit's tree lists and git
+// does not read is such a failure, never a file that is not there (koine/0.3/A05/T09 D2; DD-456).
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -28,6 +31,17 @@ export interface RepoOptions {
   remote?: string;
   timeoutMs?: number;
   identity: Identity;
+}
+
+/** The commands that connect to the remote; every other one reads or writes the clone only. */
+const REMOTE: ReadonlySet<string> = new Set(['ls-remote', 'fetch', 'push']);
+
+/** A git command of the export that failed; `remote`: one that connects to the remote. */
+export class RepoGitError extends Error {
+  constructor(message: string, readonly remote: boolean) {
+    super(message);
+    this.name = 'RepoGitError';
+  }
 }
 
 /** The SHA-1 of a git blob with this content (what `git hash-object` gives). */
@@ -51,8 +65,9 @@ export class LedgerRepo {
     this.identity = o.identity;
   }
 
-  /** Run git in the clone; rejects on a non-zero exit (with git's message), and kills it at the time limit. */
+  /** Run git in the clone; rejects with a RepoGitError on a non-zero exit (with git's message), and kills it at the time limit. */
   run(args: string[], o: { input?: string; env?: Record<string, string>; ok?: number[] } = {}): Promise<{ code: number; out: string }> {
+    const failed = (message: string) => new RepoGitError(message, REMOTE.has(args[0]));
     return new Promise((resolve, reject) => {
       const child = spawn(this.git, ['-C', this.dir, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -63,12 +78,12 @@ export class LedgerRepo {
       child.stdout.setEncoding('utf8').on('data', (x: string) => (out += x));
       child.stderr.setEncoding('utf8').on('data', (x: string) => (err += x));
       const timer = setTimeout(() => child.kill('SIGKILL'), this.timeoutMs);
-      child.on('error', e => (clearTimeout(timer), reject(new Error(`git ${args[0]}: ${e.message}`))));
+      child.on('error', e => (clearTimeout(timer), reject(failed(`git ${args[0]}: ${e.message}`))));
       child.on('close', (code, signal) => {
         clearTimeout(timer);
-        if (signal) return reject(new Error(`git ${args[0]}: killed (${signal}) after ${this.timeoutMs} ms`));
+        if (signal) return reject(failed(`git ${args[0]}: killed (${signal}) after ${this.timeoutMs} ms`));
         if (code === 0 || (o.ok ?? []).includes(code ?? -1)) return resolve({ code: code ?? 0, out });
-        reject(new Error(`git ${args[0]} exited ${code}: ${err.trim()}`));
+        reject(failed(`git ${args[0]} exited ${code}: ${err.trim()}`));
       });
       child.stdin.on('error', () => undefined);
       child.stdin.end(o.input ?? '');
@@ -86,11 +101,18 @@ export class LedgerRepo {
     return sha;
   }
 
-  /** A file's text at a commit, or undefined when the commit has no such file. */
+  /**
+   * A file's text at a commit, or undefined when the commit's tree does not list it (`ls-tree`: a file or a
+   * directory that is not there is an empty answer, exit 0). One listed that does not read, or a tree that
+   * does not, throws with the path (koine/0.3/A05/T09 D2; `cat-file -e` answers 1 for both).
+   */
   async read(commit: string, file: string): Promise<string | undefined> {
-    const { code } = await this.run(['cat-file', '-e', `${commit}:${file}`], { ok: [128, 1] });
-    if (code !== 0) return undefined;
-    return (await this.run(['cat-file', 'blob', `${commit}:${file}`])).out;
+    try {
+      const id = /^[0-7]+ blob ([0-9a-f]+)\t/.exec((await this.run(['ls-tree', '-z', '--full-tree', commit, '--', file])).out)?.[1];
+      return id === undefined ? undefined : (await this.run(['cat-file', 'blob', id])).out;
+    } catch (e) {
+      throw e instanceof RepoGitError ? new RepoGitError(`${file} at ${commit.slice(0, 8)} does not read: ${e.message}`, e.remote) : e;
+    }
   }
 
   /** Every entry of a commit's tree, recursively: path → mode, type and object id (none without a commit). */
@@ -139,10 +161,13 @@ export class LedgerRepo {
   async push(commit: string): Promise<'pushed' | 'rejected'> {
     const { code, out } = await this.run(['push', '--porcelain', this.remote, `${commit}:${LEDGER_REF}`], { ok: [1] });
     if (code === 0) {
-      await this.run(['update-ref', `refs/remotes/${this.remote}/ledger`, commit]);
+      // The remote has the batch, whatever becomes of the clone's own ref: failing here would make the export
+      // write the batch again. A ref left behind is fetched at the next `fetchTip`, where a cause that stands
+      // is told (koine/0.3/A05/T09 D3).
+      await this.run(['update-ref', `refs/remotes/${this.remote}/ledger`, commit]).catch(() => undefined);
       return 'pushed';
     }
     if (out.split('\n').some(l => l.startsWith('!\t'))) return 'rejected';
-    throw new Error(`git push failed: ${out.trim()}`);
+    throw new RepoGitError(`git push failed: ${out.trim()}`, true);
   }
 }

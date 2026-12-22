@@ -19,10 +19,11 @@
 //   (H2), which the agent signs and posts in turn with the sessions' requests. A commit it cannot
 //   decide (the plan view does not know), whose events are refused, or a main that no longer holds
 //   the last commit reconciled (rewritten, L2) stops it there, with an alarm; so does a read of git
-//   that fails (the alarm `git`, the table on the first parent's included: a failed read is never
-//   taken for a file or a parent that is not there, koine/0.3/A05/T08 D2). With the import's mirror
-//   (koine/0.3/A05/T02), a commit waits until the mirror has imported the one before it
-//   (`stopped: mirror`, no alarm): the agent alternates the two, one commit at a time.
+//   that fails (the alarm `git`, the table on the first parent's included: a failed read, git.ts's or the
+//   plan's through tree.ts, is never taken for a file or a parent that is not there, koine/0.3/A05/T08 D2
+//   and koine/0.3/A05/T09 D2). With the import's mirror (koine/0.3/A05/T02), a commit waits until the
+//   mirror has imported the one before it (`stopped: mirror`, no alarm): the agent alternates the two,
+//   one commit at a time.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
 //   such a pull request changed, proposed before it closed, with no open pull request changing the
 //   record, is rejected.
@@ -30,9 +31,9 @@
 //   start (with the primed carry) to the last commit reconciled, it computes each commit's events on
 //   the ledger as it was before that commit's first event, and compares them with the events the
 //   ledger holds (`recompute`, keeping the projection as it goes, L8). A read of git that fails is no
-//   difference: the check says the claims cannot be computed again, with the commit and the reason,
-//   and computes them at its next hour (koine/0.3/A05/T08 D2). The same function serves the
-//   import (koine/0.3/A05/T02) and the periodic review (D4).
+//   difference, the plan's reads included: the check says the claims cannot be computed again, with the
+//   commit and the reason, and computes them at its next hour (koine/0.3/A05/T08 D2, koine/0.3/A05/T09
+//   D3). The same function serves the import (koine/0.3/A05/T02) and the periodic review (D4).
 //
 // What it keeps is its own file in the agent's state directory: where it started and reached, the
 // seq each commit's events reach (HEAD.json's `reconciled_through` is the last commit whose events
@@ -54,7 +55,7 @@ import {
   advanceCarry, applyPending, copyCarry, decideMerge, draftIds, emptyCarry, NO_TABLE, pendingClaims,
   type Carry, type CommitTable, type Held, type MergeInput, type Pending, type ReconcileDraft, type ReconcilePlan,
 } from './decide.ts';
-import type { ReconcileGit } from './git.ts';
+import { GitReadError, type ReconcileGit } from './git.ts';
 import { RateLimited, type PullsReader } from './github.ts';
 import { adrConcludes, isOld, readHead, readRecord } from './records.ts';
 
@@ -203,7 +204,8 @@ export class TableReader {
 
 /**
  * The records and ADRs one commit adds or changes, read at the commit and (when changed) at its first parent.
- * A path `changes` lists that git does not give there throws, as a read that fails does (koine/0.3/A05/T08 D2).
+ * A path `changes` lists that git does not give there throws a GitReadError, as a read that fails does
+ * (koine/0.3/A05/T08 D2; the mirror tells it by its type, koine/0.3/A05/T09 D4).
  */
 export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: string, effectiveDay: string | undefined): Promise<MergeInput> {
   const changes = await git.changes(commit);
@@ -212,9 +214,9 @@ export async function readMerge(spec: LedgerSpec, git: ReconcileGit, commit: str
   const adrs: MergeInput['adrs'] = [];
   for (const c of changes) {
     const text = await git.show(commit, c.path);
-    if (text === undefined) throw new Error(`${c.path} is listed as added or changed at ${commit.slice(0, 8)}, and git does not give it there`);
+    if (text === undefined) throw new GitReadError(['show', `${commit}:${c.path}`], 'not there', `${c.path} is listed as added or changed at ${commit.slice(0, 8)}, and git does not give it there`);
     const was = c.status === 'M' && parent ? await git.show(parent, c.from ?? c.path) : undefined;
-    if (c.status === 'M' && parent && was === undefined) throw new Error(`${c.from ?? c.path} is listed as changed at ${commit.slice(0, 8)}, and git does not give it on its first parent ${parent.slice(0, 8)}`);
+    if (c.status === 'M' && parent && was === undefined) throw new GitReadError(['show', `${parent}:${c.from ?? c.path}`], 'not there', `${c.from ?? c.path} is listed as changed at ${commit.slice(0, 8)}, and git does not give it on its first parent ${parent.slice(0, 8)}`);
     if (c.path.startsWith('docs/decisions/')) {
       // Only what the ADR concludes that its first parent's did not (OD-D287).
       const had = adrConcludes(spec, readHead(was));
@@ -623,8 +625,9 @@ export class Reconciler {
   /**
    * The hourly check (inventory row 15): the claims computed again from main, from the start (with the
    * primed carry) to the last commit reconciled, compared with the ledger's. Problems are an error in
-   * the log and the status; the project session registers a DD. A read of git that fails is no problem:
-   * `notComputed` says which commit and why, with the alarm `not-computed` (koine/0.3/A05/T08 D2).
+   * the log and the status; the project session registers a DD. A read of git that fails, the plan's
+   * included, is no problem: `notComputed` says which commit and why, with the alarm `not-computed`
+   * (koine/0.3/A05/T08 D2, koine/0.3/A05/T09 D3).
    */
   async selfCheck(): Promise<{ ok: boolean; problems: string[]; notComputed?: string }> {
     const s = this.s;

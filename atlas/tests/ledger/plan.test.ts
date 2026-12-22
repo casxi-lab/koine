@@ -22,7 +22,7 @@ import { readRecord } from '../../ledger/reconcile/records.ts';
 import { batchPlan, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, FakeServer, sampleEffectivity, spec } from './agent-fixture.ts';
+import { ACTOR, FakeServer, hideObject, sampleEffectivity, spec } from './agent-fixture.ts';
 import { recordText, stagePlanText } from './plan-fixture.ts';
 
 const dirs: string[] = [];
@@ -174,6 +174,41 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const heads = cache.heads.size;
     await readPlan(new GitTree(r.work, c2, cache.blobs), cache);
     expect(cache.heads.size).toBe(heads + 1);
+  });
+
+  it('a stage plan or a record the commit lists and git does not read: `load` throws with the path and the blob, and nothing is kept; once it reads, the same source gives the plan as if it had never failed, at that commit and at a later one (koine/0.3/A05/T09 D1 (iii), D2; DD-453)', LIMIT, async () => {
+    const record = `${H}/2026-12-02-a00-t00-batch2.md`;
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const c1 = git(r.work, 'rev-parse', 'HEAD');
+    const c2 = r.commit({ 'README.md': 'x\n' });
+    const src = new PlanSource(r.work);
+    for (const file of ['plans/koine-0.3.md', record]) {
+      const h = hideObject(r.work, `${c1}:${file}`);
+      await expect(src.load(c1)).rejects.toThrow(`${file} at ${c1.slice(0, 8)}: ls-tree lists its blob ${h.id}, and cat-file does not read it`);
+      expect(src.view(spec, c1, replay(spec, []))).toBe(UNKNOWN);
+      h.back();
+    }
+    const good = new PlanSource(r.work);
+    expect(await src.load(c1)).toEqual(await good.load(c1));
+    expect([koineOf(await src.load(c1)).tasks.length, koineOf(await src.load(c1)).records.length]).toEqual([5, 4]);
+    expect(await src.load(c2)).toEqual(await good.load(c2));
+  });
+
+  it('a read of main\'s order that fails leaves the ranks AddOrder holds, and the commits it read are not taken for read again without them (koine/0.3/A05/T09 D2)', LIMIT, async () => {
+    const one = `${H}/2026-12-01-a00-t00-start.md`, two = `${H}/2026-12-05-a00-t00-batch1.md`, aside = `${H}/2026-12-05-a00-t00-batch2.md`;
+    const r = new Repo({ [one]: 'one\n' });
+    const root = git(r.work, 'rev-parse', 'HEAD');
+    const c2 = r.commit({ [two]: 'two\n' });
+    const order = new AddOrder(r.work);
+    const ranks = [...(await order.at(c2, [one, two]))];
+    // a commit not after the last one read: main's order is read from the root again
+    git(r.work, 'checkout', '-q', '-b', 'aside', root);
+    const c3 = r.commit({ [aside]: 'aside\n' });
+    const h = hideObject(r.work, `${c3}:progress/history`);
+    await expect(order.at(c3, [aside])).rejects.toThrow(/git log/);
+    h.back();
+    expect([...(await order.at(c2, [one, two]))]).toEqual(ranks);
+    expect([...(await order.at(c3, [aside])).keys()].sort()).toEqual([one, aside]);
   });
 });
 
