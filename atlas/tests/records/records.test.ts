@@ -15,11 +15,13 @@ import { scanRefs } from '../../shared/ids.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, detectKind, expandCriteria,
-  expandFindingRange, extractRecords, findCriteriaLine, inferRecordSeries, parseArtifactRef, parseContextEntry,
-  parseDayValue, parseProgress, parseProposal, parseRecord, prHints, reconcileMerges, recordPathInfo, repoTree,
-  type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
+  attachRecordGit, extractRecords, parseProposal, parseRecord, prHints, reconcileMerges, type MergeIndex, type ProposalDoc,
 } from '../../extractor/sources/records.ts';
+import {
+  affirmedWorkIds, artifactPaths, isPlanning, cjkNumber, dedupeFindingActs, detectKind, expandCriteria, expandFindingRange, findCriteriaLine,
+  inferRecordSeries, parseDayValue, parseProgress,
+} from '../../extractor/old-reading/records.ts';
+import { parseArtifactRef, parseContextEntry, recordPathInfo, repoTree, type ParsedRecord, type RecordOptions } from '../../extractor/lib/records.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 /** Records of the new projects with a task at c7bdb98 (141 when the planning record krepi/2026-11-03-layout-tiers-checkpoints took the F00/T00 it leaves alone). */
@@ -404,41 +406,46 @@ describe('front matter', () => {
   const RULES = parseMetadataRules(readFileSync(new URL('../fixtures/lib/metadata.md', import.meta.url), 'utf8'), ctx).rules;
   const WITH_RULES: RecordOptions = { ...HINTS, rules: RULES };
 
-  it('a record with front matter takes its fields from it and reports drift', () => {
+  it('a record with front matter takes its fields from it only: a key it does not write is none, whatever the text says', () => {
     const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
     const text = `---\nkind: batch\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\nbatch: 1\ncriteria_checked: [D4]\nprs: ["krepi#43", "casxi-build#999"]\nartifacts: ["krepi@540baf6:docs/domains/memory/vm/contract.md"]\nfindings: [KD-161]\nunknown_key: 1\n---\n\n${fixture('krepi__2026-11-11-f04-t08-batch1.md')}`;
     const { record: f, diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
     expect(f).toMatchObject({ fromFrontMatter: true, confidence: 'front-matter', checked: ['D4'], prs: ['krepi#43', 'casxi-build#999'], findings: ['KD-161'], batch: 1 });
     expect(f!.artifacts).toEqual([{ repo: 'krepi', sha: '540baf6', path: 'docs/domains/memory/vm/contract.md', role: 'contract', record: r.id }]);
-    expect(f!.fieldConfidence).toMatchObject({ criteria: 'front-matter', prs: 'front-matter', kind: 'front-matter', progress: 'low' });
-    // Fields absent from the front matter are still derived.
-    expect(f!.merges).toEqual(['krepi@540baf6']);
-    // The criteria line is found after the block; line numbers are those of the file.
+    expect(f!.fieldConfidence).toEqual({ criteria: 'front-matter', prs: 'front-matter', kind: 'front-matter', date: 'front-matter', task: 'front-matter', batch: 'front-matter', artifacts: 'front-matter', findings: 'front-matter' });
+    // The text merges `540baf6`, counts D-progress and names more: none of it is the record's.
+    expect([r.merges, f!.merges, f!.progress, f!.closes, f!.baseline, f!.resolves, f!.adrs]).toEqual([['krepi@540baf6'], [], {}, false, [], [], []]);
+    expect([f!.budgetStated, f!.looseProgress, f!.extra.ticks, f!.extra.findingTasks, f!.extra.selfPr]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    // What is shown as written: the criteria line (line numbers are those of the file) and the ADRs and PRs named.
     expect(f!.extra.criteriaLine).toBe(r.extra.criteriaLine! + 12);
-    expect(diagnostics.map(d => d.code).sort()).toEqual(['record-front-matter-differs', 'record-front-matter-key']);
-    // Without the rules page the keys are not checked.
-    expect(parseRecord(r.id, text, ctx, HINTS).diagnostics.map(d => d.code)).toEqual(['record-front-matter-differs']);
+    expect(f!.extra.nature).toBe(r.extra.nature);
+    // An unknown key is the front matter checks' (`front-matter-key`); nothing here reports it a second time (DD-250).
+    expect(diagnostics).toEqual([]);
+    expect(parseRecord(r.id, text, ctx, HINTS).diagnostics).toEqual([]);
   });
 
-  it('takes a batch number from the front matter only: no record-batch-missing (TS-09)', () => {
-    // A close record whose H1 and header have no batch number reports it; with `batch` in the
-    // front matter the record has its number and the info is withdrawn.
+  it('takes a batch number from the front matter only (TS-09)', () => {
     const { r, codes } = record('krepi__2026-11-04-f00-t01-close.md');
-    expect(codes).toContain('record-batch-missing');
+    expect([codes.includes('record-batch-missing'), r.batch]).toEqual([true, undefined]);
     const text = `---\nkind: close\ndate: 2026-11-04\ntask: krepi/0.1/F00/T01\nbatch: 1\ncriteria_checked: [D1, D2, D3, D4, D5, D6]\ncloses: true\n---\n\n${fixture('krepi__2026-11-04-f00-t01-close.md')}`;
     const { record: f, diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
-    expect(f!.batch).toBe(1);
-    expect(f!.fieldConfidence.batch).toBe('front-matter');
-    expect(diagnostics.map(d => d.code)).not.toContain('record-batch-missing');
-    // Front matter without `batch` leaves the info.
-    expect(parseRecord(r.id, text.replace('batch: 1\n', ''), ctx, WITH_RULES).diagnostics.map(d => d.code)).toContain('record-batch-missing');
+    expect([f!.batch, f!.fieldConfidence.batch, diagnostics]).toEqual([1, 'front-matter', []]);
+    // Without the key there is none: the front matter checks report a missing required key.
+    const none = parseRecord(r.id, text.replace('batch: 1\n', ''), ctx, WITH_RULES);
+    expect([none.record!.batch, none.diagnostics]).toEqual([undefined, []]);
   });
 
-  it('accepts criteria_reopened, a plan-change key of the metadata rules (2026-11-15)', () => {
-    const { r } = record('krepi__2026-11-11-f04-t08-batch1.md');
-    const text = `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - {task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}\n---\n\n# 计划变更\n`;
-    const { diagnostics } = parseRecord(r.id, text, ctx, WITH_RULES);
-    expect(diagnostics.filter(d => d.code === 'record-front-matter-key')).toEqual([]);
+  it('reads criteria_reopened of a plan change (2026-11-15); an item of another shape, and the whole key is not read', () => {
+    const text = (item: string) => `---\nkind: plan-change\ndate: 2026-11-15\ntasks: [kyto/0.1/M00/T00]\ncriteria_reopened:\n  - ${item}\n---\n\n# 计划变更\n`;
+    const read = (item: string) => parseRecord('progress/history/kyto/2026-11-15-x-plan-change.md', text(item), ctx, WITH_RULES).record!.criteriaReopened;
+    expect(read('{task: kyto/0.1/M00/T00, after_batch: 2, criteria: [D2, D3]}')).toEqual([{ task: 'kyto/0.1/M00/T00', afterBatch: 2, criteria: ['D2', 'D3'] }]);
+    expect(read('{task: kyto/0.1/M00/T00, criteria: [D2, D3]}')).toBeUndefined();
+  });
+
+  it('a block that does not parse is front matter all the same: nothing of the text stands in for it', () => {
+    const { record: f, diagnostics } = parseRecord('progress/history/krepi/2026-11-11-f04-t08-batch1.md', `---\nkind: [\n---\n\n${fixture('krepi__2026-11-11-f04-t08-batch1.md')}`, ctx, WITH_RULES);
+    expect(f).toMatchObject({ fromFrontMatter: true, recordKind: 'evidence', tasks: [], prs: [], confidence: 'low' });
+    expect(diagnostics.map(d => [d.level, d.code])).toEqual([['warning', 'record-front-matter-invalid']]);
   });
 
   it('reads the context key of a start record, a leading ./ dropped', () => {
@@ -484,33 +491,35 @@ describe('front matter', () => {
     }
   });
 
-  it('takes the kinds from the rules page: step is one, ledger is derived, not a front matter value', () => {
+  it('takes the kinds from the rules page: step and integration are two, ledger is derived, not a front matter value', () => {
     const path = 'progress/history/krepi/2026-11-11-f04-t08-step1.md';
-    const kinds = (kind: string, opts: RecordOptions) => parseRecord(path, `---\nkind: ${kind}\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\n---\n\n# 步骤记录\n`, ctx, opts)
-      .diagnostics.filter(d => d.code.startsWith('record-front-matter')).map(d => [d.level, d.code]);
-    expect(kinds('step', WITH_RULES)).toEqual([['info', 'record-front-matter-differs']]);
-    expect(kinds('ledger', WITH_RULES)).toEqual([['warning', 'record-front-matter-value']]);
-    expect(kinds('ledger', HINTS)).toEqual([['warning', 'record-front-matter-value']]);
-    expect(kinds('batch', WITH_RULES).map(([, c]) => c)).not.toContain('record-front-matter-value');
+    const read = (kind: string, opts: RecordOptions) => {
+      const { record: r, diagnostics } = parseRecord(path, `---\nkind: ${kind}\ndate: 2026-11-11\ntask: krepi/0.1/F04/T08\n---\n\n# 步骤记录\n`, ctx, opts);
+      return [r!.recordKind, diagnostics.map(d => [d.level, d.code])];
+    };
+    expect(read('step', WITH_RULES)).toEqual(['step', []]);
+    expect(read('integration', WITH_RULES)).toEqual(['integration', []]);
+    // A kind that is no record's: not read as what the title looks like.
+    for (const opts of [WITH_RULES, HINTS]) expect(read('ledger', opts)).toEqual(['evidence', [['warning', 'record-front-matter-value']]]);
+    // Every kind of the page's table has a member in the model (RecordKind).
+    for (const kind of RULES.recordKinds!) expect(read(kind, WITH_RULES)).toEqual([kind, []]);
   });
 });
 
 describe('proposals', () => {
   const proposal = (file: string) => parseProposal(`docs/proposals/${file}`, fixture(`proposal__${file}`), ctx).doc as ProposalDoc;
 
-  it('krepi comparison proposals: task, batch and criteria from 性质', () => {
+  it('a proposal without front matter names no task: neither its 性质 nor its title gives one (0.2\'s DD-168)', () => {
     const p = proposal('krepi-device-trust.md');
     expect(p).toMatchObject({ id: 'docs/proposals/krepi-device-trust.md', kind: 'doc', docKind: 'proposal', project: 'krepi', title: 'krepi 设备信任模型与 0.1 的 MMIO 授权方式：比较提案' });
-    expect(p.proposal).toEqual({ family: 'comparison', task: 'krepi/0.1/F01/T03', tasks: ['krepi/0.1/F01/T03'], batch: 2, criteria: ['D2'] });
-    expect(proposal('krepi-extraction-blockers.md').proposal).toEqual({ family: 'comparison', task: 'krepi/0.1/F01/T06', tasks: ['krepi/0.1/F01/T06'], criteria: ['D3'] });
+    expect(p.proposal).toEqual({ family: 'comparison', tasks: [], criteria: [] });
   });
 
-  it('CAS and SYS proposals: stable id and version, feature and proof tasks', () => {
-    expect(proposal('cas-context-budget.md').proposal).toMatchObject({ id: 'CAS-CTX-001', version: '3', family: 'cas-record', task: 'cas/0.5/F00/T00' });
-    expect(proposal('object-wait.md').proposal).toMatchObject({ id: 'SYS-WAIT-001', version: '1', family: 'sys-feature', task: 'system/V00/T03', tasks: ['system/V00/T03', 'system/V05/T02', 'system/V06/T03', 'system/V00/T04'] });
-    // The id only in a bullet; a range of tasks.
-    expect(proposal('low-level-proof-pilot.md').proposal).toMatchObject({ id: 'SYS-LOW-001', task: 'system/M08/T00' });
-    expect(proposal('low-level-proof-pilot.md').proposal.tasks).toContain('system/M08/T04');
+  it('CAS and SYS proposals: stable id and version, no task of their text', () => {
+    expect(proposal('cas-context-budget.md').proposal).toEqual({ id: 'CAS-CTX-001', version: '3', family: 'cas-record', tasks: [], criteria: [] });
+    expect(proposal('object-wait.md').proposal).toEqual({ id: 'SYS-WAIT-001', version: '1', family: 'sys-feature', tasks: [], criteria: [] });
+    // The id only in a bullet.
+    expect(proposal('low-level-proof-pilot.md').proposal).toMatchObject({ id: 'SYS-LOW-001' });
   });
 });
 
@@ -613,11 +622,10 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
     expect(owners.get('KD-34')).toBe('progress/history/krepi/2026-11-06-v00-t00-batch3.md');
   });
 
-  it('adds the 25 proposals with derived metadata', () => {
+  it('adds the 25 proposals, none of which had front matter with a task then', () => {
     expect(proposals).toHaveLength(25);
     expect(count(proposals, p => p.proposal.family)).toEqual({ 'cas-record': 9, 'sys-feature': 7, comparison: 6, selection: 1, position: 1, 'plan-change': 1 });
-    const krepi = proposals.filter(p => p.path.startsWith('docs/proposals/krepi-'));
-    expect(krepi.filter(p => p.proposal.task)).toHaveLength(7);   // all but krepi-proof-gate.md
+    expect(proposals.filter(p => p.proposal.task || p.proposal.tasks.length || p.proposal.criteria.length || p.proposal.decidedBy)).toEqual([]);
   });
 });
 

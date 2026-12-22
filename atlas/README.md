@@ -46,6 +46,7 @@ npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
+npm run -s record:heads -- [--data <dir>] [--repo <koine clone>]  # every record of a bundle against its front matter (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
 npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active entries
@@ -189,17 +190,70 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   has the first 7 digits of its SHA: a record's `merges` or `baseline` that writes more (8 in the
   front matter) names the same entity when the repository read has the commit (reachable from the
   head read); a repository that is not read keeps the id as written. A link to a koine PR
-  reads as `koine#<n>`. A record whose own PRs include another koine PR is that PR's work: the PR
-  that added the record is not one of its PRs. An unpinned koine file a record lists that is at
-  none of its merges is kept, pinned to the merge of the PR that added the record, when that PR
-  changed it.
+  reads as `koine#<n>`. An unpinned koine file a record lists that is at none of its merges is
+  kept, pinned to the merge of the PR that added the record, when that PR changed it.
+- A history record (`progress/history/`) with front matter is read from it only (`readRecordHead` of
+  `extractor/sources/records.ts`, koine/0.3/A02/T01; koine's `docs/governance/metadata.md`, 历史记录):
+  each field is what its key writes, and a key the record does not write is none (no task, no PR, not
+  0 used), whatever its text says; nothing of the text fills or corrects it. Its text gives the title
+  (the H1) and what is only shown: the first clause of 性质, the line of the criteria line, and the PRs
+  and ADRs it names beside its own (`mentionedPrs`, `citedAdrs`). Front matter that does not parse is
+  front matter with nothing in it. The same holds in the timeline (`recordHead`), and of a proposal's
+  task, batch, criteria and `decided_by` (`proposalHead`; its id, version and family are its text's).
+  - What it gives a task (`extractor/join.ts`): its batches and their ticks; a criterion a plan
+    change reopened (`criteria_reopened`) counts as checked by the last tick since only (DD-251):
+    that of a batch after `after_batch`, or of a record outside a numbered batch or of another task
+    added after the plan change, as the ledger's projection counts it; `criteria_others` ticks
+    another task's criterion (`via: 'criteria-others'`). A PR's tasks are those of the batch records
+    that write it in `prs` or `budget_prs` and of the records it added.
+  - The budget a task used (`Task.budgetUse`, 0.1's DD-18), by the unit of its budget cell: for 批
+    the koine PRs that added its batch, close, stop and single records, and its decision records
+    that tick a criterion or move a counter; for `atlas/` 的 PR the koine PRs, and for PR the
+    implementation repositories' (koine's too where the cell says `casxi-build`; its other wordings,
+    `koine` and `本仓库`, are batch 2's), that its batches write in `budget_prs`, else in `prs`. A PR
+    that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does not
+    write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
+  - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
+    finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
+  - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
+    with its front matter, key by key: the field is the key's value, and none where the key is not
+    written. One line per difference (record, key, the front matter's value, the entity's), then the
+    counts; exit 0 without a difference, 1 with one, 2 without a bundle or on a usage error. The commit
+    an artifact written without one was found at, and commit ids cut to 7 digits, are no differences.
+    `frozen` has no field in the entity and is counted apart. The same over the records of the working
+    tree as the reader gives them is `tests/records/record-heads.test.ts`.
+- The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) holds the functions that derive a
+  fact from the wording of a page, in one module whose only entry is `index.ts`
+  (`tests/old-reading/module.test.ts`); so far those of records, the timeline and the join, and
+  those of plans, cells, ADRs, references and status pages follow in batches 2 and 3. No rule is
+  added to it: a page it misreads gets the field. Each of its functions is called with the `Permit`
+  that `OldReading.permit` (`permit.ts`) gave for the file, the one judgment of whether a page may
+  be read so, from the ledger effectivity table (T55) of the commit read and from whether the file
+  has front matter, for one of these reasons:
+  - `no-front-matter`: a record of a directory whose project is not staged (`cas`, `system`, `roadmap`,
+    `linear.md`), or an ADR, without front matter;
+  - `archived-reference`: a bare reference in a page of `archive/` (no caller yet);
+  - `before-switch`: a record without front matter at a commit before its project's switch, and the
+    page of a stage closed before it;
+  - `pr-before-switch`: the title and branch of a koine PR merged before koine's switch
+    (koine@b7923f02), which name its project and tasks. A PR merged since has the tasks
+    of the records it added and of the batch records that write it; its project is that of the records
+    it added, else of the records it changed, else of the status pages it changed, else that of the
+    tasks of the batch records that write it, else `build`;
+  - `not-switched`: the page of a project without a row (or in 影子) at a commit where another is
+    switched, counted with its project (no caller yet);
+  - `rolled-back`: a project whose row says 已回退.
+  So a record without front matter in a staged project's directory is read by its file name and title
+  only once the project is switched. The calls are counted by function, reason and file: one info
+  `old-reading` per function and reason.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
   not reach is treated like one the repository does not have, whether or not the clone still holds
-  the object (history rewritten since, a branch never merged): the pin is dropped, the info
-  `artifact-pin-dropped` says the commit "is not a commit reachable from the <repository> head",
-  and the file is read as an unpinned one, so a fresh clone and an old one give the same bundle.
+  the object (history rewritten since, a branch never merged), so a fresh clone and an old one give the
+  same bundle: the pin front matter writes stays (`artifact-unconfirmed`, above); in a record without
+  front matter the pin is dropped, the info `artifact-pin-dropped` says the commit "is not a commit
+  reachable from the <repository> head", and the file is read as an unpinned one.
   The merges of a record and of a task count only when reachable in the same way. Repositories the
   extractor does not read keep their pins as written.
 - The project table of `progress/README.md` is judged by the stage checks (below), each row once, as
@@ -309,9 +363,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Rules read from koine at the commit read, never kept here: the front matter kinds and keys of
   history records and ADRs, the ADR relation types, the fields of the research, architecture,
   governance and product documents and the target-research groups are the tables of koine's
-  `docs/governance/metadata.md` (`extractor/lib/metadata.ts`). A key or kind outside them is a
-  warning (`record-front-matter-key`, `record-front-matter-value`, `adr-front-matter-field`,
-  `doc-front-matter-key`; a `kind` other than the document's category, `doc-front-matter-kind`);
+  `docs/governance/metadata.md` (`extractor/lib/metadata.ts`). A record's `kind` outside them, an
+  ADR's or a document's key is a warning (`record-front-matter-value`, `adr-front-matter-field`,
+  `doc-front-matter-key`; a `kind` other than the document's category, `doc-front-matter-kind`); a
+  record's key is the error `front-matter-key` of the front matter checks (below), reported once;
   a table not where the page puts it is `table-header-drift`, a row the extractor cannot read (a
   适用 term it does not know, a group row that is not a directory and a project key) is
   `metadata-rules-unread`, and a commit without the page gets the one info
@@ -807,9 +862,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the ones `cells` reads (the migration window: a migrated 状态 cell writes the state only, and a
   migrated kalyx page moves its catalogue codes out of 整体落点 and 拆分的代码): for krepi's and
   kyto's entries, kyto's taking their stage versions from them as before, and kalyx's codes; the
-  codes of krepi, kosmo, koine and kyto, which the old readings give no ids, get none. A
-  proposal's front matter keys `task`, `batch`, `criteria` and `decided_by` are read, each with its
-  shape only, into `ProposalInfo.head`, beside the fields inferred from its 性质 bullet.
+  codes of krepi, kosmo, koine and kyto, which the old readings give no ids, get none.
 - Components and sections (`extractor/sources/contracts.ts`). "Component" means two things here:
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
@@ -1301,11 +1354,12 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   each extraction as long as `npm run sync`.
 
 The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
-each place where the extractor's reading of the text (or the old reading of a table) and the field
-written for it differ: the list each migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`)
-freezes its project's rows from when it starts, and that `koine/0.3/A02/T01` switches the extractor
-by (koine/0.3/A02/T00 D3). Both sides are readings the extractor already has; nothing is read from
-prose that it does not read now. The code is [extractor/diff-list.ts](extractor/diff-list.ts).
+each place where the old reading of a table and the field written for it differ: the list each
+migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`) froze its project's rows from when it
+started, and that `koine/0.3/A02/T01` switches the extractor by (koine/0.3/A02/T00 D3). Both sides are
+readings the extractor already has; nothing is read from prose that it does not read now. The code is
+[extractor/diff-list.ts](extractor/diff-list.ts). The groups `record` and `proposal` it had went with
+the reading they compared: what has front matter is read from it only (above).
 
 ```sh
 npm run -s sync -- --worktree .. --out /path/to/scratch/data --diff-list /path/to/scratch/diff-list.tsv
@@ -1315,62 +1369,26 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
 - The file is one TSV in the dialect of koine's data files (`docs/governance/metadata.md`, 数据文件):
   a header line, then one line per row; `-` is none, `\-` a literal `-`, and `\\`, `\t`, `\n`, `\r`
   are escaped. The columns are `source`, `project`, `location`, `subject`, `field`, `inferred`,
-  `value`, `class`, `task` and `note`. `inferred` (the text's reading) and `value` (the field) are
+  `value`, `class`, `task` and `note`. `inferred` (the old reading) and `value` (the field) are
   lists, items separated by `;` (`\;` in an item). `value` is `-` where the field holds no items:
-  where it is not written, and where it is written but reads as none (an empty list, a key of a
-  proposal's head whose value does not read, a target-scope cell the grammar reads as empty). For a
-  record or a proposal, `location` tells the two apart; for a table's place, the note does (`the
-  field is not written yet` against `the field lacks what the old reading gives`; a P item or a
-  part name says the migration writes it). `location` is `path:line` at the commit read: the key's
-  line in the front matter, or the end of the block when the block does not write the key (for
-  `absorbs`, the line of `resolves`); a table's row. `task` is the migration task of the
-  row's project (none for the frozen ones, `system` and `cas`): a record of `maintenance/` is
-  koine's, and kyma's rows and those of the project table of `progress/README.md` go to koine's.
-- `source` is one of four groups, in this order in the file:
-  - `record`: each record with a front matter block, by key (`kind`, `date`, `task`, `tasks` other
-    than `task`, `batch`, the `criteria_*` keys, `closes`, `prs`, `merges`, `baseline`,
-    `artifacts`, `adrs`, `findings`, `resolves`, `denominators`, `budget_used`, and the
-    maintenance keys `projects`, `tag`, `commit`, `sample`, `event`): the record read from its text
-    alone (the reader without its front matter step) against the record as the extractor reads it.
-    The text's `findings` also take what a status page's register gives as the record's (来源), and
-    a start or plan-change record's `resolves` that the status page gives as ABSORBED is a row of
-    the field `absorbs` (ADR-0081 decisions 14, 30);
-  - `proposal`: each proposal with a front matter block, its `task`, `batch`, `criteria` and
-    `decided_by` as inferred (the H1 and 性质; `decided_by` from the ADRs that cite it) against the
-    block (0.2's DD-168);
+  where it is not written, and where it is written but reads as none (a target-scope cell the grammar
+  reads as empty); the note tells the two apart (`the field is not written yet` against `the field
+  lacks what the old reading gives`; a P item or a part name says the migration writes it). `location`
+  is `path:line` of the table's row at the commit read. `task` is the migration task of the row's
+  project (none for the frozen ones, `system` and `cas`); kyma's rows and those of the project table
+  of `progress/README.md` go to koine's.
+- `source` is one of two groups, in this order in the file:
   - `plan`: the stage plans of the current stages, by task and column: 预留 (T04) and plan changes
     written as rows of the queue table (P 项), the first clause of 预算 (T02, scale and limit), a
     criterion's prerequisites in the task row against the prerequisite table (T06), and the 日期
     and 仓库 of the project table (T16);
   - `scope`: the target-scope tables (the three cells, S03), by entry and column: 版本, 实例化编号,
     代码, 所挂条目, 状态 and 前提, the old reading against the cell as the grammar reads it.
-- `class`: `a` the field is missing or lacks items and the text's reading is a candidate value for
+- `class`: `a` the field is not written or lacks items, and the old reading is a candidate value for
   it, which the line checks row by row when its migration task (`koine/0.3/C00`) freezes the list
-  at its start (backfill); `b` the text's reading is a misreading, or misses what the field holds,
-  or reads a key the record's kind does not have (it goes when the extractor switches to the
-  fields); `c` both are written and they conflict (the line decides, or a finding is registered).
-  For a record's key (design):
-  - the block writes the key and the text gives nothing more: no row; it gives more: `c`, except
-    `kind`, which is the front matter's (`b`, ADR-0081 decision 2);
-  - a key the record's kind does not have (the kind its block writes, and that kind's keys in
-    `docs/governance/metadata.md`, 历史记录: the common keys, the table of keys by kind and the
-    kind's row): `b`, with the note `not a key of the kind`, written or not and whatever the other
-    rules say, since backfilling it would write a key the kind does not allow (`baseline` of a
-    `founding`, `instantiation` or `owner-pause` record, for one); the same for `absorbs`. Without
-    the page at the commit read, this is not asked;
-  - the block lacks a criteria tick the text gives, in a record before the effective day: `a`
-    (decision 27); a finding of a `review` record changed after it was added: `a` (decision 19);
-  - the block does not write the key: `a` when the key is new for the record's kind (ADR-0081's
-    new keys, `task` of a plan change, `baseline` and `denominators` outside a start record,
-    `criteria_checked` of a start record) and the record is before the effective day (decision
-    26), except `budget_used` of a closed task (`b`, not backfilled), and `task` of a plan change
-    before the effective day whose block writes `tasks` (`b`: the backfill, `koine/0.3/C00/T00`–`T04`,
-    wrote `task` on each of them that is a task's, so one left without is the stage-level, cross-task
-    kind, which has no task, decision 5; the extractor reads none for it, DD-347); else `b`
-    (decision 1: a key missing from a block is none);
-  - `absorbs` is `a` before the effective day, else `b`; a proposal's every difference is `c` (the
-    line decides, only the head changes); a table's place is `a` when the field is not written or
-    lacks items, `b` when the old reading lacks what it holds, `c` when each lacks something.
+  at its start (backfill); `b` the old reading is a misreading, or misses what the field holds (it
+  goes when the extractor switches to the fields); `c` both are written and each lacks something: the
+  line decides, or a finding is registered.
 - A split part of a target-scope page not yet migrated (`UNMIGRATED_PAGES`) whose name holds
   「名称」 of an entry and that names no entry otherwise is a row `拆分（部分名）`, class `a`: the
   old writing of the attached entry, which the grammar reads as part of the name (as the spec's
@@ -1379,8 +1397,6 @@ npm run -s sync -- --ref casxi-build=origin/main --out /path/to/scratch/data --d
 - The command prints the counts by class, by source and by project, then the mentions of
   target-scope entries by 「名称」 by the entry's project: all, and those written with the project's
   name before the names.
-- Time: building the list reads the records a second time, about 20 s on this machine; the run is
-  otherwise as long as `npm run sync`.
 
 `npm run slice` gives the context one task needs: a mandatory layer of the lines to read, and a
 pointer layer of the files they cite. It reads a bundle that already exists and, for the files the
@@ -1990,10 +2006,9 @@ math), `text.ts` gives the plain text of nodes, `frontmatter.ts` reads front mat
 package, YAML 1.2 core schema), `yaml.ts` reads a whole YAML file such as a workflow (YAML 1.2 core,
 a repeated key and an alias are errors with the file and line; The workflow check, above) and
 `slug.ts` gives GitHub's anchors (github-slugger). The extractor,
-the slice, replay and candidates commands and the scripts parse through them. Some readers still
-match lines of the text themselves to read facts from the prose (the record reader in
-`extractor/sources/records.ts` and the record heads of `extractor/timeline.ts`); they are to be
-replaced by fields. The candidates command reads lines as the repository's `scripts/check-docs.py`
+the slice, replay and candidates commands and the scripts parse through them. The old reading
+(`extractor/old-reading/`, above) matches lines of the text itself to read facts from the prose. The
+candidates command reads lines as the repository's `scripts/check-docs.py`
 and `scripts/check_metadata.py` did (until koine/0.3/A01/T03 batch 2 and A01/T00 batch 3), on purpose, since its
 figures were compared with theirs: it
 blanks the front matter and fenced code line by line, and finds the heading lines, the lead of a
@@ -2023,10 +2038,9 @@ tree, with the types in [shared/parse.ts](shared/parse.ts) (`ParsedWorkspace`, v
 Line numbers are those of the file as written. Raw strings are sliced from the file; plain strings
 are the rendered text (an escaped `\|` in a table cell is `|`, `<br>` a newline).
 
-The working tree's files are what `git ls-files` lists: the index (staged new files, and tracked
-files that a `.gitignore` matches, included) and the untracked files that no `.gitignore` of the
-tree ignores (`--exclude-per-directory=.gitignore`: `.git/info/exclude` and the user's global
-excludes are not read, so the list does not depend on the machine), that are regular files or
+The working tree's files are those of its index (`git ls-files -s`: staged new files, and tracked
+files that a `.gitignore` matches, included; untracked files not), the files a `--worktree` run of
+the extractor reads, by the same function (`GitRepo.worktreePaths`), that are regular files or
 symbolic links on disk. Deleted files are not listed. Content is read from the working tree. Git is
 only read (`ls-files`, `rev-parse`, `diff`, with `GIT_OPTIONAL_LOCKS=0`): nothing is written to the
 working tree, its index or the repository.

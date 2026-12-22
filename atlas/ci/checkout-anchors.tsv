@@ -6,5 +6,6 @@ ledger/rollback/main.ts	yes	rollback --repo; prepare {repo}; submit {repo}; cli 
 ledger/test-service.ts	yes	cli --seed if --reconcile
 ledger/write/main.ts	yes	run --koine; cli --koine
 parse/main.ts	yes	parseCommand --worktree; cli --worktree
+scripts/compare-record-heads.ts	yes	cli --repo
 scripts/write-fixture-bundle.ts	no	reads docs/governance/metadata.md of the checkout
 scripts/write-ledger-spec.ts	no	reads docs/governance/metadata.md of the checkout

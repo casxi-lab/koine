@@ -7,7 +7,8 @@
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Artifact, HistoryRecord, Task } from '../../shared/model.ts';
-import { checkRecordArtifacts, checkTaskArtifacts, confirmCandidates, gitArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
+import { checkRecordArtifacts, checkTaskArtifacts, gitArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
+import { confirmCandidates } from '../../extractor/old-reading/artifacts.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';

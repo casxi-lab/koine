@@ -12,9 +12,11 @@ import { parseMd } from '../../parse/md.ts';
 import { parseAdr } from '../../extractor/sources/adrs.ts';
 import { docHistory, docRefs, extractDocs, parseDoc } from '../../extractor/sources/docs.ts';
 import { extractPlans, planPaths, type PlanVersion } from '../../extractor/sources/plans.ts';
-import { attachRecordGit, dedupeFindingActs, parseRecord, recordPathInfo } from '../../extractor/sources/records.ts';
+import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
+import { dedupeFindingActs } from '../../extractor/old-reading/records.ts';
+import { recordPathInfo } from '../../extractor/lib/records.ts';
 import { extractStatus, pageMeta, targetId } from '../../extractor/sources/status.ts';
-import { isTrackedPage, parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO } from '../../extractor/timeline.ts';
+import { isTrackedPage, parseStatusSnapshot, recordHead, replayHistory, type RecordHead, type ReplayIO } from '../../extractor/timeline.ts';
 import type { Doc, ScopeItem } from '../../shared/model.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -236,7 +238,7 @@ describe('timeline across archive moves', () => {
   ]);
   const io: ReplayIO = {
     async page(b) { return parseStatusSnapshot(texts.get(b) ?? ''); },
-    async head(b): Promise<RecordHead> { return parseRecordHead(texts.get(b) ?? ''); },
+    async head(b): Promise<RecordHead> { return recordHead(texts.get(b) ?? ''); },
   };
   const before = commitOf(1, '2026-11-03T10:00:00-08:00', [change('A', PAGE, blob(1)), change('A', RECORD, blob(2)), change('A', PLAN, blob(3))], 1);
 

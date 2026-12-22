@@ -58,6 +58,7 @@ import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
 import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
+import { OldReading } from './old-reading/index.ts';
 import { ledgerViewOf, standsOn } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
 import { REPO_KEYS } from './lib/repos.ts';
@@ -201,16 +202,18 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
   const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env, opts.readExport));
+  // What the old reading may read at this commit, and the count of its calls (old-reading/; koine/0.3/A02/T01 D3).
+  const old = new OldReading(ledger.rows);
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
     // With the decisions and findings of the stages the switched projects left (sources/closed-stages.ts).
     timed(timings, '  status', async () => withClosedStages(await extractStatus(ctx), ledger, ctx.build.key)),
     timed(timings, '  adrs', () => extractAdrs(ctx)),
-    timed(timings, '  records', () => extractRecords(ctx)),
+    timed(timings, '  records', () => extractRecords(ctx, old)),
     timed(timings, '  docs', () => extractDocs(ctx)),
     timed(timings, '  components', () => extractComponents(ctx)),
     timed(timings, '  contracts', () => extractContracts(ctx)),
-    timed(timings, '  timeline', () => buildTimeline(ctx, { env })),
+    timed(timings, '  timeline', () => buildTimeline(ctx, { env, old })),
   ]));
   const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities)));
   const rules = await readMetadataRules(ctx);
@@ -271,8 +274,9 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
       ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...pages.diagnostics, ...citations.part.diagnostics,
       ...system.part.diagnostics, ...cas.part.diagnostics, ...quality],
-    ...(ids ? { ids } : {}), ledger,
+    ...(ids ? { ids } : {}), ledger, old,
   }));
+  out.core.diagnostics.push(...old.diagnostics());
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
   // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).

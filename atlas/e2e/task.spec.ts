@@ -298,9 +298,10 @@ test('task and milestone pages list their owner decisions and ADRs', async ({ pa
 });
 
 test('a record’s own PRs, its mentions, the task’s ADRs and its budget as the records state them', async ({ page }) => {
-  // coverage-2 / ux-desktop-9: the start record's PR is #326; the baselines are only mentions.
-  // coverage-1 / ux-desktop-2: ADR-0040 is F04/T08's (its start record and the same PR).
-  // data-adrs-records-6: the close record states the budget use (用 3 个).
+  // coverage-2 / ux-desktop-9: the start record's PR is #326; "krepi #42", its baseline's, is only a mention (a bare
+  // "#320" names no repository and is not one).
+  // coverage-1 / ux-desktop-2: ADR-0040 is F04/T08's (its start record's `adrs`).
+  // data-adrs-records-6: the budget use is the merged PRs of its batches (no record of it writes budget_used).
   const errors = watchErrors(page);
   await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
   await settle(page);
@@ -309,16 +310,14 @@ test('a record’s own PRs, its mentions, the task’s ADRs and its budget as th
   await expect(start.locator('a[data-entity="casxi-build#326"]')).toHaveCount(1);
   const mentioned = start.getByTestId('node-mentioned-prs');
   await expect(mentioned).toBeVisible();
-  await expect(mentioned.locator('a[data-entity="casxi-build#320"]')).toHaveCount(1);
-  // The PR row holds only the own PR: #320 is under 提及 alone.
-  await expect(start.locator('a[data-entity="casxi-build#320"]')).toHaveCount(1);
+  await expect(mentioned.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
+  // The PR row holds only the own PR: krepi#42 is under 提及 alone.
+  await expect(start.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
   const adr = main.locator('#outputs li').filter({ has: page.locator('a[data-entity="ADR-0040"]') }).first();
   await expect(adr.locator('[data-adr-via="record"]')).toBeVisible();
-  await expect(adr.locator('[data-adr-via="same-pr"]')).toBeVisible();
   const tile = main.getByTestId('budget-tile');
   await expect(tile).toContainText('实现 PR');
   await expect(tile).toContainText('/≤3');
-  await expect(tile).toContainText('按记录');
   await expect(main.getByTestId('budget-scope')).toContainText('只计实现仓库');
   // KD-114 names F04/T08 only to say it was rejected at the start.
   await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
@@ -327,8 +326,8 @@ test('a record’s own PRs, its mentions, the task’s ADRs and its budget as th
   expect(errors).toEqual([]);
 });
 
-test('ADRs are the task’s own; budget stated as one PR; artifacts the extractor could not read', async ({ page }) => {
-  // data-adrs-records-1: F00/T00 gets no ADR from planning records; its close says 合计按 1 个 PR 计.
+test('ADRs are the task’s own; budget of one PR; artifacts the extractor could not read', async ({ page }) => {
+  // data-adrs-records-1: F00/T00 gets no ADR from planning records; its records write no budget_used (their text says one).
   const errors = watchErrors(page);
   await page.goto(`${entityPath('krepi/0.1/F00/T00')}?theme=light`);
   await settle(page);
@@ -337,7 +336,7 @@ test('ADRs are the task’s own; budget stated as one PR; artifacts the extracto
   await expect(main.locator('[data-target="outputs"]').filter({ hasText: 'ADR' })).toContainText('0');
   const tile = main.getByTestId('budget-tile');
   await expect(tile).toContainText('/≤1');
-  await expect(tile).toContainText('按记录（合并 0）');
+  await expect(tile).not.toContainText('按记录');
   await shot(page, 'f00t00', 'light');
   // data-adrs-records-4: an empty artifact list of a completed task says the extractor could not
   // read them (the bundle is live data: pick such a task from it, if any is left).
