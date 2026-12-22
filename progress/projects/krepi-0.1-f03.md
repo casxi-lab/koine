@@ -5,7 +5,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #95 `111e71c`、#101 `b36da77`、#103 `77b1360`（PR 3/8）；FT23 上板 3/3，整份清单 PASS，作证据；KD-336、KD-337 新登记；见 [关闭记录](../history/krepi/2026-12-03-f03-t00-close.md)、[开工记录](../history/krepi/2026-11-30-f03-t00-start.md)、[批 3 中变更](../history/krepi/2026-12-03-f03-t00-b3-plan-change.md) |
-| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | 批 1–3 不勾判据（krepi#125 objects 源码与豁免，krepi#128 objects 陈述，krepi#129 objects 证明、撤豁免）；下一批批 4，表与 7 个入口；KD-383–KD-385、KD-390 新登记；见 [开工记录](../history/krepi/2026-12-19-f03-t01-start.md)、[计划变更记录](../history/krepi/2026-12-19-f03-t01-plan-change.md)、[批 3 记录](../history/krepi/2026-12-21-f03-t01-batch3.md) |
+| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | D1 已勾（批 4，krepi#132，表与 7 个入口；批 1–3 不勾判据）；D3 12/39；下一批批 5，撤权、转授与拆表的 5 个入口；KD-402–KD-406 新登记；见 [批 4 记录](../history/krepi/2026-12-22-f03-t01-batch4.md)、[开工记录](../history/krepi/2026-12-19-f03-t01-start.md)、[计划变更记录](../history/krepi/2026-12-19-f03-t01-plan-change.md) |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 全勾：批 1 账本（krepi#124），批 2 调度器（krepi#127），批 3 板接线与 QEMU 三例（krepi#130）；门 VERIFIED；KD-395–KD-398 新登记；见 [关闭记录](../history/krepi/2026-12-21-f03-t04-close.md)、[批 2 记录](../history/krepi/2026-12-20-f03-t04-batch2.md)、[开工记录](../history/krepi/2026-12-19-f03-t04-start.md) |
