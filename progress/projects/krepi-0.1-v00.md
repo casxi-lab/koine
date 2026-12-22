@@ -20,3 +20,4 @@
 | krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 均已勾选；krepi #84 `bbe9351`（PR 1/2，完整门 1/2）；校准 46162329441 清单 schema 3；门 46165437536 VERIFIED，main 推送的收据复核为 CURRENT；KD-281 已解决；见 [关闭记录](../history/krepi/2026-11-28-v00-t16-close.md)、[开工记录](../history/krepi/2026-11-28-v00-t16-start.md) |
 | krepi/0.1/V00/T17 | PLANNED | NOT RUN | 文档对账，承接发现登记 21 条（OD-K56，[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
 | krepi/0.1/V00/T18 | PLANNED | NOT RUN | 形式化工具收尾，承接发现登记 14 条，依赖 `krepi/0.1/V00/T11`（OD-K56，[计划变更](../history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/V00/T19 | PLANNED | NOT RUN | 在活动位，未写开工记录；修补提取工具的枚举实例重名并换镜像，承接 KD-344、KD-398（OD-K112、OD-K113，[计划变更](../history/krepi/2026-12-21-v00-t19-plan-change.md)） |
