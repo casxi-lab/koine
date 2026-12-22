@@ -1,9 +1,9 @@
 no	location	check	after_cutover	destination
-72	koine@846e1b00:atlas/extractor/spec-gate.ts:236	门：指向页上不判 T08、T09、T12、T13、T14 五类表的例外（:323 过滤）；五类表的规则本身仍判没有切换的项目的状态页	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
-73	koine@846e1b00:atlas/extractor/join.ts:1237	active-slot-mismatch：“下一步”的活动标记对 TS-17	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
-74	koine@846e1b00:atlas/extractor/join.ts:1240	active-slot-mismatch：“下一步”列出空闲的预留行	没有对象（krino 不设预留行，其余有预留行的阶段都属于已切换的项目）	`koine/0.3/A02/T01` D6 的清单可列入，或写明为 krino 以后加预留行而留，见发现（DD-465）
-75	koine@846e1b00:atlas/extractor/join.ts:1242	active-slot-mismatch：给了活动位而“下一步”没有列出	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
-76	koine@846e1b00:atlas/extractor/join.ts:1244	active-slot-mismatch：IN PROGRESS 的预留行没有列出	没有对象（krino 不设预留行，其余有预留行的阶段都属于已切换的项目）	`koine/0.3/A02/T01` D6 的清单可列入，或写明为 krino 以后加预留行而留，见发现（DD-465）
-77	koine@846e1b00:atlas/extractor/sources/stage-pages.ts:324	next-step-shape：“下一步”一节的形状	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
-78	koine@846e1b00:atlas/extractor/sources/stage-pages.ts:730	总览一行的工作状态由状态页的状态行推出（readme-state-value、readme-state-stale）	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
-79	koine@846e1b00:atlas/extractor/sources/stages.ts:489	stage-status-note：状态行第 4 列 300 字	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+72	koine@b69757f5:atlas/extractor/spec-gate.ts:236	门：指向页上不判 T08、T09、T12、T13、T14 五类表的例外（:323 过滤）；五类表的规则本身仍判没有切换的项目的状态页	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+73	koine@b69757f5:atlas/extractor/join.ts:1237	active-slot-mismatch：“下一步”的活动标记对 TS-17	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+74	koine@b69757f5:atlas/extractor/join.ts:1240	active-slot-mismatch：“下一步”列出空闲的预留行	没有对象（krino 不设预留行，其余有预留行的阶段都属于已切换的项目）	`koine/0.3/A02/T01` D6 的清单可列入，或写明为 krino 以后加预留行而留，见发现（DD-465）
+75	koine@b69757f5:atlas/extractor/join.ts:1242	active-slot-mismatch：给了活动位而“下一步”没有列出	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+76	koine@b69757f5:atlas/extractor/join.ts:1244	active-slot-mismatch：IN PROGRESS 的预留行没有列出	没有对象（krino 不设预留行，其余有预留行的阶段都属于已切换的项目）	`koine/0.3/A02/T01` D6 的清单可列入，或写明为 krino 以后加预留行而留，见发现（DD-465）
+77	koine@b69757f5:atlas/extractor/sources/stage-pages.ts:324	next-step-shape：“下一步”一节的形状	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+78	koine@b69757f5:atlas/extractor/sources/stage-pages.ts:730	总览一行的工作状态由状态页的状态行推出（readme-state-value、readme-state-stale）	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
+79	koine@b69757f5:atlas/extractor/sources/stages.ts:489	stage-status-note：状态行第 4 列 300 字	仍判 krino	`koine/0.3/A02/T01` D6 的清单由它开工时冻结；还有没有切换的项目时不删，见发现（DD-465）
