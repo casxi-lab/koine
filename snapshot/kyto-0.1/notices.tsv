@@ -3,4 +3,4 @@ seq	kind	about	to	acked
 8152	pre-merge	koine#1496（kyto/0.1/H01/T00 批 1 比较提案 docs/proposals/kyto-bench-input-display.md，另仅在 plans/kyto.md:139 补 1 行指向该提案的 Markdown 链接，不改状态指向页）进合并队列	koine;kosmo;krepi;krino	-
 8535	shared-page	koine#1527	kalyx;koine;kosmo;krepi;krino	-
 8577	pre-merge	koine#1527	kalyx;koine;kosmo;krepi;krino	-
-8768	pre-merge	koine#1547	krepi	-
+8768	pre-merge	koine#1547	krepi	krepi
