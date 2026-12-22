@@ -1,6 +1,7 @@
 # krepi 0.1 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -52,154 +53,154 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 均已勾选；`casxi-lab` 三仓 `main`：krepi `ac5b5f0`、kosmo `f123dcd`、kalyx `772b04f`；D1、D6 见 [关闭记录](../../progress/history/krepi/2026-11-03-f00-t00-close.md)，D2–D5 见 [开工记录](../../progress/history/krepi/2026-11-03-f00-t00-start.md) |
-| krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 均已勾选；三仓 PR #2 已合并，main：krepi `786f3f4`、kosmo `d69db12`、kalyx `4bdc6db`；含 2026-11-04 计划变更；见 [关闭记录](../../progress/history/krepi/2026-11-04-f00-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f00-t01-start.md) |
-| krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #6 `80b53df`、kosmo #3 `e603a8b`、kalyx #3 `28b6f50`；三仓规则集已建，探测 PR 被拒；见 [关闭记录](../../progress/history/krepi/2026-11-05-f00-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-05-f00-t02-start.md) |
-| krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 均已勾选；krepi #8 `02d9ef4`、#9 `30ef0be`、#11 `93473d1`；QEMU 运行器在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../../progress/history/krepi/2026-11-06-f00-t03-close.md)、[开工记录](../../progress/history/krepi/2026-11-05-f00-t03-start.md) |
-| krepi/0.1/F00/T04 | COMPLETE | PASS | D1–D6 已勾选；krepi#88 `dc9fce0`、ktema#5 `f75cafd`、ktema#6 `6653bcb`（PR 3/4）；首次定时运行 PASS、作证据（ktema `36ebb5d`）；KD-302 已解决；夜间 HIL 的固定维护人是负责人；见 [关闭记录](../../progress/history/krepi/2026-12-01-f00-t04-close.md)、[开工记录](../../progress/history/krepi/2026-11-28-f00-t04-start.md)、[计划变更](../../progress/history/krepi/2026-12-14-prereq-plan-change.md) |
-| krepi/0.1/F00/T05 | COMPLETE | PASS | D1–D5 均已勾选；krepi #64 `19837a6`；门 44822789089 VERIFIED，main 的 check 44829276808 上传台账，收据复核为 CURRENT；见 [关闭记录](../../progress/history/krepi/2026-11-20-f00-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-20-f00-t05-start.md) |
-| krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #21 `e88909c`、#23 `558a730`、#26 `cbcb10e`、#30 `3d3c62c`；见 [关闭记录](../../progress/history/krepi/2026-11-09-f00-t06-close.md)、[批 3 记录](../../progress/history/krepi/2026-11-09-f00-t06-batch3.md)、[开工记录](../../progress/history/krepi/2026-11-08-f00-t06-start.md) |
-| krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 均已勾选；三仓已转 public，`main` 改写为根提交：krepi `4eff5f6`、kosmo `d3eb41c`、kalyx `af403dd`（负责人决定，不开 PR）；见 [关闭记录](../../progress/history/krepi/2026-11-04-f00-t07-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f00-t07-start.md) |
-| krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 均已勾选；批 1 收紧三仓与组织的设置，改后 CodeQL krepi 42753020304、kosmo 42790738978、kalyx 42790749758 都为 success，未恢复；KD-26 已删去；见 [关闭记录](../../progress/history/krepi/2026-11-10-f00-t08-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-09-f00-t08-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-09-f00-t08-start.md) |
-| krepi/0.1/F00/T09 | COMPLETE | PASS | D1–D5 均已勾选；krepi #82 `eacbd86`、#86 `a024281`（PR 2/2）；合并后 main 的 check 46243784359 中 `cargo xtask check` 179 s、`formal step` 596 s、`qemu boot suite` 406 s，都低于时限的 80%；KD-267 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-29-f00-t09-close.md)、[开工记录](../../progress/history/krepi/2026-11-27-f00-t09-start.md) |
+| krepi/0.1/F00/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-03-f00-t00-start](../../progress/history/krepi/2026-11-03-f00-t00-start.md) |
+| krepi/0.1/F00/T01 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-04-f00-t01-close](../../progress/history/krepi/2026-11-04-f00-t01-close.md) |
+| krepi/0.1/F00/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-05-f00-t02-close](../../progress/history/krepi/2026-11-05-f00-t02-close.md) |
+| krepi/0.1/F00/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-06-f00-t03-close](../../progress/history/krepi/2026-11-06-f00-t03-close.md) |
+| krepi/0.1/F00/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-01-f00-t04-close](../../progress/history/krepi/2026-12-01-f00-t04-close.md) |
+| krepi/0.1/F00/T05 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-20-f00-t05-close](../../progress/history/krepi/2026-11-20-f00-t05-close.md) |
+| krepi/0.1/F00/T06 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-09-f00-t06-close](../../progress/history/krepi/2026-11-09-f00-t06-close.md) |
+| krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-04-f00-t07-close](../../progress/history/krepi/2026-11-04-f00-t07-close.md) |
+| krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-11-10-f00-t08-close](../../progress/history/krepi/2026-11-10-f00-t08-close.md) |
+| krepi/0.1/F00/T09 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-29-f00-t09-close](../../progress/history/krepi/2026-11-29-f00-t09-close.md) |
 
 ### krepi/0.1/F01
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0020；krepi PR #4 合并为 `2c8928a`（`docs/security.md`）；见 [关闭记录](../../progress/history/krepi/2026-11-05-f01-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f01-t00-start.md) |
-| krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0021，执行模型 (a) 在 `krepi/0.1/F03` 的实现行开工前生效；krepi PR #5 合并为 `a598edd`；见 [关闭记录](../../progress/history/krepi/2026-11-05-f01-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f01-t01-start.md) |
-| krepi/0.1/F01/T02 | COMPLETE | PASS | D1–D5 均已勾选；ADR-0034；krepi PR #28 合并为 `c3a40c7`（`docs/architecture.md`）；见 [关闭记录](../../progress/history/krepi/2026-11-09-f01-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-08-f01-t02-start.md)、[决策记录](../../progress/history/krepi/2026-11-09-f01-t02-decisions.md) |
-| krepi/0.1/F01/T03 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0035；krepi PR #33 合并为 `18811e6`（`docs/architecture.md`、`docs/security.md`）；KD-04、KD-56 已删去；见 [关闭记录](../../progress/history/krepi/2026-11-10-f01-t03-close.md)、[开工记录](../../progress/history/krepi/2026-11-09-f01-t03-start.md)、[决策记录](../../progress/history/krepi/2026-11-09-f01-t03-decisions.md) |
-| krepi/0.1/F01/T04 | COMPLETE | PASS | D1–D6 均已勾选；[ADR-0049](../../docs/decisions/0049-krepi-display-input-connections.md)；krepi #56 `e099b40`（`docs/architecture.md`）；见 [关闭记录](../../progress/history/krepi/2026-11-15-f01-t04-close.md)、[决策记录](../../progress/history/krepi/2026-11-15-f01-t04-decisions.md)、[开工记录](../../progress/history/krepi/2026-11-15-f01-t04-start.md) |
-| krepi/0.1/F01/T05 | PLANNED | NOT RUN | 器件参数取自 kyto 的电源选型 ADR（`kyto/0.1/E00/T02`，ADR-0031、ADR-0036） |
-| krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 均已勾选；ADR-0022；krepi PR #3 合并为 `032ccbd`（`docs/conventions/smp.md`、`provable-subset.md`）；见 [关闭记录](../../progress/history/krepi/2026-11-05-f01-t06-close.md)、[开工记录](../../progress/history/krepi/2026-11-04-f01-t06-start.md) |
+| krepi/0.1/F01/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-05-f01-t00-close](../../progress/history/krepi/2026-11-05-f01-t00-close.md) |
+| krepi/0.1/F01/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-05-f01-t01-close](../../progress/history/krepi/2026-11-05-f01-t01-close.md) |
+| krepi/0.1/F01/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-11-09-f01-t02-decisions](../../progress/history/krepi/2026-11-09-f01-t02-decisions.md) |
+| krepi/0.1/F01/T03 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-10-f01-t03-close](../../progress/history/krepi/2026-11-10-f01-t03-close.md) |
+| krepi/0.1/F01/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-f01-t04-close](../../progress/history/krepi/2026-11-15-f01-t04-close.md) |
+| krepi/0.1/F01/T05 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-05-f01-t06-close](../../progress/history/krepi/2026-11-05-f01-t06-close.md) |
 | krepi/0.1/F01/T07 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/F02
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F02/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #22 `a655ec6`、#25 `ae3debf`、#27 `08f863e`；QEMU 启动套件 12 个用例在 CI 的 QEMU 8.2.2 上通过；见 [关闭记录](../../progress/history/krepi/2026-11-09-f02-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-08-f02-t00-start.md) |
-| krepi/0.1/F02/T01 | COMPLETE | PASS | D1–D6 均已勾选；krepi #63 `705310f`、#65 `3128d4a`、#66 `61d38d3`（PR 3/4）；见[关闭记录](../../progress/history/krepi/2026-11-22-f02-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-19-f02-t01-start.md)、[计划变更](../../plans/krepi-id-migration.md#krepi01f02t01-批-3-中的计划变更2026-11-21) |
-| krepi/0.1/F02/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi #96 `421c1b5`、#98 `9b0ebad`、#99 `ff01f41`（PR 3/4）；上板整份清单 PASS，作证据；勘误 9 项已处置，KD-315、KD-316 新登记；见 [关闭记录](../../progress/history/krepi/2026-12-02-f02-t02-close.md)、[开工记录](../../progress/history/krepi/2026-12-01-f02-t02-start.md)、[计划变更](../../progress/history/krepi/2026-12-01-f02-t02-plan-change.md) |
-| krepi/0.1/F02/T03 | PLANNED | NOT RUN | Pi 5 判据经 HIL；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F02/T04 | COMPLETE | PASS | D1–D5 均已勾选；krepi #31 `271f80a`（布局文档）、#32 `8fe0bee`（fdt 与 page-tables 两份契约，冻结向量 90、53 项）；KD-10 已删去，KD-103、KD-104 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-10-f02-t04-close.md)、[开工记录](../../progress/history/krepi/2026-11-09-f02-t04-start.md)、[批 1](../../progress/history/krepi/2026-11-09-f02-t04-batch1.md) |
-| krepi/0.1/F02/T05 | COMPLETE | PASS | D1–D5 均已勾选；krepi #72 `d8cf185`（PR 1/2）；门 45518874575 VERIFIED，fdt 与 page-tables 为 SCOPED；KD-233、KD-257 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-24-f02-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-24-f02-t05-start.md) |
+| krepi/0.1/F02/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-09-f02-t00-close](../../progress/history/krepi/2026-11-09-f02-t00-close.md) |
+| krepi/0.1/F02/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-22-f02-t01-close](../../progress/history/krepi/2026-11-22-f02-t01-close.md) |
+| krepi/0.1/F02/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-02-f02-t02-close](../../progress/history/krepi/2026-12-02-f02-t02-close.md) |
+| krepi/0.1/F02/T03 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F02/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-10-f02-t04-close](../../progress/history/krepi/2026-11-10-f02-t04-close.md) |
+| krepi/0.1/F02/T05 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-24-f02-t05-close](../../progress/history/krepi/2026-11-24-f02-t05-close.md) |
 
 ### krepi/0.1/F03
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #95 `111e71c`、#101 `b36da77`、#103 `77b1360`（PR 3/8）；FT23 上板 3/3，整份清单 PASS，作证据；KD-336、KD-337 新登记；见 [关闭记录](../../progress/history/krepi/2026-12-03-f03-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-30-f03-t00-start.md)、[批 3 中变更](../../progress/history/krepi/2026-12-03-f03-t00-b3-plan-change.md) |
-| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | D1 已勾（批 4，krepi#132，表与 7 个入口；批 1–3 不勾判据）；D3 12/39；下一批批 5，撤权、转授与拆表的 5 个入口；KD-402–KD-406 新登记；见 [批 4 记录](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md)、[开工记录](../../progress/history/krepi/2026-12-19-f03-t01-start.md)、[计划变更记录](../../progress/history/krepi/2026-12-19-f03-t01-plan-change.md) |
-| krepi/0.1/F03/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F03/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 全勾：批 1 账本（krepi#124），批 2 调度器（krepi#127），批 3 板接线与 QEMU 三例（krepi#130）；门 VERIFIED；KD-395–KD-398 新登记；见 [关闭记录](../../progress/history/krepi/2026-12-21-f03-t04-close.md)、[批 2 记录](../../progress/history/krepi/2026-12-20-f03-t04-batch2.md)、[开工记录](../../progress/history/krepi/2026-12-19-f03-t04-start.md) |
-| krepi/0.1/F03/T05 | COMPLETE | PASS | D1–D6 均已勾选；krepi#110 `a92d8fb`、krepi#112 `dd66251`、krepi#114 `9d286b4`（PR 3/4）；新登 KD-348、KD-353–KD-359、KD-363；见 [关闭记录](../../progress/history/krepi/2026-12-12-f03-t05-close.md)、[开工记录](../../progress/history/krepi/2026-12-11-f03-t05-start.md)、[批 3 中的计划变更](../../progress/history/krepi/2026-12-12-f03-t05-b3-qemu-plan-change.md) |
-| krepi/0.1/F03/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi#116 `c2e2c86`、krepi#117 `d6f9a24`、krepi#118 `42f3de6`（PR 3/4）；KD-110 纳入；OD-K75–OD-K78；新登 KD-366–KD-373；见 [关闭记录](../../progress/history/krepi/2026-12-14-f03-t06-close.md)、[开工记录](../../progress/history/krepi/2026-12-13-f03-t06-start.md)、[批 2](../../progress/history/krepi/2026-12-13-f03-t06-batch2.md) |
-| krepi/0.1/F03/T07 | COMPLETE | PASS | D1–D4 均已勾选；krepi #35 `0f2fc85`（objects，向量 36 项）、#38 `5e3c8d8`（capabilities，向量 38 项）；负责人认可 3 项偏离；KD-121、KD-124、KD-125 新登记，KD-108 改写；见 [关闭记录](../../progress/history/krepi/2026-11-10-f03-t07-close.md)、[开工记录](../../progress/history/krepi/2026-11-10-f03-t07-start.md)、[批 1](../../progress/history/krepi/2026-11-10-f03-t07-batch1.md) |
-| krepi/0.1/F03/T08 | COMPLETE | PASS | D1–D5 均已勾选；krepi #41 `7c1d4bf`（scheduling）、#42 `7b131a5`（ipc-waits 与 capabilities 一格）；负责人认可 3 项偏离；KD-142–KD-144 新登记，KD-106、KD-125 已删去；见 [关闭记录](../../progress/history/krepi/2026-11-11-f03-t08-close.md)、[开工记录](../../progress/history/krepi/2026-11-10-f03-t08-start.md)、[批 1](../../progress/history/krepi/2026-11-11-f03-t08-batch1.md) |
-| krepi/0.1/F03/T09 | COMPLETE | PASS | D1–D4 均已勾选；krepi #34 `dc973a0`（context）、#39 `8af7f86`（address-space，page-tables 低区池 32 张）；KD-129、KD-130 新登记，KD-103、KD-115 改写；见 [关闭记录](../../progress/history/krepi/2026-11-10-f03-t09-close.md)、[开工记录](../../progress/history/krepi/2026-11-10-f03-t09-start.md)、[批 1](../../progress/history/krepi/2026-11-10-f03-t09-batch1.md) |
-| krepi/0.1/F03/T10 | PLANNED | NOT RUN | 预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
-| krepi/0.1/F03/T11 | PLANNED | NOT RUN | 预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
+| krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-03-f03-t00-close](../../progress/history/krepi/2026-12-03-f03-t00-close.md) |
+| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 4；[2026-12-22-f03-t01-batch4](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md) |
+| krepi/0.1/F03/T02 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F03/T03 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-f03-t04-close](../../progress/history/krepi/2026-12-21-f03-t04-close.md) |
+| krepi/0.1/F03/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-f03-t05-close](../../progress/history/krepi/2026-12-12-f03-t05-close.md) |
+| krepi/0.1/F03/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-14-f03-t06-close](../../progress/history/krepi/2026-12-14-f03-t06-close.md) |
+| krepi/0.1/F03/T07 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-11-10-f03-t07-close](../../progress/history/krepi/2026-11-10-f03-t07-close.md) |
+| krepi/0.1/F03/T08 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-11-f03-t08-close](../../progress/history/krepi/2026-11-11-f03-t08-close.md) |
+| krepi/0.1/F03/T09 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-11-10-f03-t09-close](../../progress/history/krepi/2026-11-10-f03-t09-close.md) |
+| krepi/0.1/F03/T10 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F03/T11 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/F04
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F04/T00 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T01 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T02 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T03 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T04 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T05 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T06 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T07 | PLANNED | NOT RUN | 锁定 kalyx 的标签提交（[ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md)）；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)）；前提句改指前提表（[计划变更](../../progress/history/krepi/2026-12-14-prereq-plan-change.md)） |
-| krepi/0.1/F04/T08 | COMPLETE | PASS | D1–D6 均已勾选；krepi #43 `540baf6`、#44 `b336dc3`、#45 `f6cfca2`；含两次计划变更；KD-173–KD-178 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-12-f04-t08-close.md)、[批 1](../../progress/history/krepi/2026-11-11-f04-t08-batch1.md)、[批 2](../../progress/history/krepi/2026-11-12-f04-t08-batch2.md)、[开工记录](../../progress/history/krepi/2026-11-11-f04-t08-start.md) |
-| krepi/0.1/F04/T09 | PLANNED | NOT RUN | 调用图与栈上界工具待 OD-K08；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F04/T10 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T01 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T02 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T03 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T04 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T05 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T06 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T07 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T08 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-12-f04-t08-close](../../progress/history/krepi/2026-11-12-f04-t08-close.md) |
+| krepi/0.1/F04/T09 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F04/T10 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/F05
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F05/T00 | PLANNED | NOT RUN | OD-K04 已由 [ADR-0034](../../docs/decisions/0034-krepi-process-posix-linux-baseline.md) 决策 13 决定（0.2 的线程运行时建在 newlib 上），本任务不变；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F05/T01 | PLANNED | NOT RUN | Pi 5 判据经 HIL；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F05/T02 | PLANNED | NOT RUN | Pi 5 判据经 HIL；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F05/T00 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F05/T02 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/F06
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 锁定 kalyx `v0.3.0`（KD-33 取 (b)），开工时尚无该标签即停在 D1（前提表，[计划变更](../../progress/history/krepi/2026-12-14-prereq-plan-change.md)）；交付物引用共用判据 FD（[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
+| krepi/0.1/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F06/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V00
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V00/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #10、#12–#17，main `b7c2b5d`；PR 与 main 的 formal 运行均为 VERIFIED；见 [关闭记录](../../progress/history/krepi/2026-11-07-v00-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-05-v00-t00-start.md) |
+| krepi/0.1/V00/T00 | COMPLETE | PASS | D1–D6 勾选；批 7；[2026-11-07-v00-t00-close](../../progress/history/krepi/2026-11-07-v00-t00-close.md) |
 | krepi/0.1/V00/T04 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T05 | COMPLETE | PASS | D1–D6 均已勾选；krepi #50 `ab35317`、#51 `437315b`、#52 `1c6cb9a`、#54 `9f41b6e`；main 的 ruleset 要求门的六个检查，探针 #53 经 GitHub 合并与本机推送都被拒；KD-187–KD-189 新登记，KD-40、KD-41、KD-117 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-14-v00-t05-close.md)、[开工记录](../../progress/history/krepi/2026-11-13-v00-t05-start.md) |
-| krepi/0.1/V00/T06 | COMPLETE | PASS | D1–D6 均已勾选；krepi #36 `9cc19e6`、#37 `d6eedb7`、#40 `e823ddc`；校准运行 42958986004 VERIFIED；见 [关闭记录](../../progress/history/krepi/2026-11-10-v00-t06-close.md)、[开工记录](../../progress/history/krepi/2026-11-10-v00-t06-start.md)、[批 1](../../progress/history/krepi/2026-11-10-v00-t06-batch1.md)、[批 2](../../progress/history/krepi/2026-11-10-v00-t06-batch2.md) |
-| krepi/0.1/V00/T07 | COMPLETE | PASS | D1–D6 均已勾选；krepi #46 `c63f9fd`、#47 `865f0d3`、#48 `7e291ff`、#49 `1922f76`；main `7e291ff` 上的分片门 VERIFIED，W=1，效率机制不加入；KD-182 新登记，KD-118、KD-138 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-13-v00-t07-close.md)、[开工记录](../../progress/history/krepi/2026-11-12-v00-t07-start.md) |
-| krepi/0.1/V00/T08 | PLANNED | NOT RUN | 预留行，已处置 0 项；空闲时不占活动位、不记 BLOCKED（ADR-0018） |
-| krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 均已勾选；krepi #18–#20，main `73b8aaa`；金丝雀第一次运行 42503814963 为 PASSED；见 [关闭记录](../../progress/history/krepi/2026-11-08-v00-t09-close.md)、[开工记录](../../progress/history/krepi/2026-11-07-v00-t09-start.md) |
+| krepi/0.1/V00/T05 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-14-v00-t05-close](../../progress/history/krepi/2026-11-14-v00-t05-close.md) |
+| krepi/0.1/V00/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-10-v00-t06-close](../../progress/history/krepi/2026-11-10-v00-t06-close.md) |
+| krepi/0.1/V00/T07 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-13-v00-t07-close](../../progress/history/krepi/2026-11-13-v00-t07-close.md) |
+| krepi/0.1/V00/T08 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-08-v00-t09-close](../../progress/history/krepi/2026-11-08-v00-t09-close.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T11 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T12 | COMPLETE | PASS | D1–D3 均已勾选；krepi #55 `177503e`；门 43768038255 VERIFIED，main 推送的收据复核为 CURRENT；KD-188 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-15-v00-t12-close.md)、[开工记录](../../progress/history/krepi/2026-11-15-v00-t12-start.md) |
-| krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 均已勾选；krepi #67 `852b53a`（PR 1/1，完整门 1/2）；门 45121110608 VERIFIED，main 推送的收据复核为 CURRENT；金丝雀 45127764198 BROKEN at gate（KD-238）；KD-186、KD-190 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-22-v00-t13-close.md)、[开工记录](../../progress/history/krepi/2026-11-22-v00-t13-start.md) |
-| krepi/0.1/V00/T14 | PLANNED | NOT RUN | 没有验收依赖，不在活动位，未写开工记录；承接 KD-212（koine 的 DD-22，ADR-0058 决策 3；[计划变更](../../progress/history/krepi/2026-11-19-v00-t14-plan-change.md)） |
-| krepi/0.1/V00/T15 | COMPLETE | PASS | D1–D6 均已勾选；krepi #76 `978ffd8`、#77 `20113b2`、#78 `b5400c9`、#79 `d6d66bd`（PR 4/6，完整门 1/3）；门 46008509468 VERIFIED（合成墙钟 1,492.064 s），main 推送的收据复核为 CURRENT；KD-269、KD-270、KD-274 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-27-v00-t15-close.md)、[开工记录](../../progress/history/krepi/2026-11-26-v00-t15-start.md) |
-| krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 均已勾选；krepi #84 `bbe9351`（PR 1/2，完整门 1/2）；校准 46162329441 清单 schema 3；门 46165437536 VERIFIED，main 推送的收据复核为 CURRENT；KD-281 已解决；见 [关闭记录](../../progress/history/krepi/2026-11-28-v00-t16-close.md)、[开工记录](../../progress/history/krepi/2026-11-28-v00-t16-start.md) |
-| krepi/0.1/V00/T17 | PLANNED | NOT RUN | 文档对账，承接发现登记 21 条（OD-K56，[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/V00/T18 | PLANNED | NOT RUN | 形式化工具收尾，承接发现登记 14 条，依赖 `krepi/0.1/V00/T11`（OD-K56，[计划变更](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)） |
-| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | 2 批（PR 1 新增：D1、D2；PR 2 切换：D3–D5，关闭），尚未勾判据；KD-344、KD-398 纳入；见 [开工记录](../../progress/history/krepi/2026-12-21-v00-t19-start.md) |
+| krepi/0.1/V00/T12 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-11-15-v00-t12-close](../../progress/history/krepi/2026-11-15-v00-t12-close.md) |
+| krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-11-22-v00-t13-close](../../progress/history/krepi/2026-11-22-v00-t13-close.md) |
+| krepi/0.1/V00/T14 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V00/T15 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-27-v00-t15-close](../../progress/history/krepi/2026-11-27-v00-t15-close.md) |
+| krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-28-v00-t16-close](../../progress/history/krepi/2026-11-28-v00-t16-close.md) |
+| krepi/0.1/V00/T17 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V00/T18 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | [2026-12-21-v00-t19-start](../../progress/history/krepi/2026-12-21-v00-t19-start.md) |
 
 ### krepi/0.1/V01
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V01/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #57 `16b05ca`、#59 `5a4e1c2`、#60 `1e664ce`、#61 `179b75c`、#62 `5448b88`；184 条陈述全部已证，门 44577607681 VERIFIED（完整门 1/2）；见 [关闭记录](../../progress/history/krepi/2026-11-19-v01-t00-close.md)、[开工记录](../../progress/history/krepi/2026-11-16-v01-t00-start.md) |
-| krepi/0.1/V01/T01 | COMPLETE | PASS | D1–D6 均已勾选；krepi #68、#70、#73、#75、#74、#81、#80、#83、#85，main `cb4f31c`（PR 9/9，完整门 3/4）；门 46203001653、46217538298 VERIFIED，main 推送的收据复核为 CURRENT；见 [关闭记录](../../progress/history/krepi/2026-11-28-v01-t01-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t01-start.md) |
-| krepi/0.1/V01/T02 | COMPLETE | PASS | D1–D5 均已勾选；krepi #69 `0699670`、#71 `5ffa296`；184 条陈述全部已证，门 45460535723 VERIFIED（完整门 1/2）；见 [关闭记录](../../progress/history/krepi/2026-11-24-v01-t02-close.md)、[开工记录](../../progress/history/krepi/2026-11-23-v01-t02-start.md) |
+| krepi/0.1/V01/T00 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-11-19-v01-t00-close](../../progress/history/krepi/2026-11-19-v01-t00-close.md) |
+| krepi/0.1/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 9；[2026-11-28-v01-t01-close](../../progress/history/krepi/2026-11-28-v01-t01-close.md) |
+| krepi/0.1/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-24-v01-t02-close](../../progress/history/krepi/2026-11-24-v01-t02-close.md) |
 
 ### krepi/0.1/V02
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V02/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #89 `bf8437a`（规格）、#92 `edfa3e4`（证明，`krau2`；PR 2/3）；114 条陈述已证，门 46354401095 VERIFIED（完整门 1/2，审查 1/3）；KD-297、KD-298 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v02-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v02-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v02-t00-start.md) |
-| krepi/0.1/V02/T01 | COMPLETE | PASS | D1–D6 均已勾选；改名 krepi#107 `11e9791`、陈述 krepi#106 `4429ae5`、证明 krepi#108 `ce40e2f`、登记 krepi#109 `adde591`；门 48740779581 VERIFIED（完整门 1/2），PR 4/4；KD-345 登记即处置；见 [关闭记录](../../progress/history/krepi/2026-12-10-v02-t01-close.md)、[开工记录](../../progress/history/krepi/2026-12-09-v02-t01-start.md) |
-| krepi/0.1/V02/T02 | COMPLETE | PASS | D1–D6 均已勾选；krepi#111 `11b013f`、krepi#113 `534e746`、krepi#115 `eedd9a1`（PR 3/3，完整门 0/2）；快速线 49086736994、夜间 49100554144；表 PT；KD-364 新登，KD-350、KD-352、KD-360–KD-362 RESOLVED；见 [关闭记录](../../progress/history/krepi/2026-12-13-v02-t02-close.md)、[开工](../../progress/history/krepi/2026-12-11-v02-t02-start.md) |
-| krepi/0.1/V02/T03 | COMPLETE | PASS | D1–D4 均已勾选；表 CA、DV；计划复核 OD-K64（`krepi-385`）：三行 PR 预算的计划变更由 KD-346 承接，组合道由 KD-347 交 `krepi/0.1/V00/T11`；KD-275、KD-332 RESOLVED；见 [关闭记录](../../progress/history/krepi/2026-12-11-v02-t03-close.md)、[开工记录](../../progress/history/krepi/2026-12-11-v02-t03-start.md) |
+| krepi/0.1/V02/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-29-v02-t00-close](../../progress/history/krepi/2026-11-29-v02-t00-close.md) |
+| krepi/0.1/V02/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-10-v02-t01-close](../../progress/history/krepi/2026-12-10-v02-t01-close.md) |
+| krepi/0.1/V02/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-13-v02-t02-close](../../progress/history/krepi/2026-12-13-v02-t02-close.md) |
+| krepi/0.1/V02/T03 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-11-v02-t03-close](../../progress/history/krepi/2026-12-11-v02-t03-close.md) |
 
 ### krepi/0.1/V03
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V03/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #90 `6da3fcf`（规格）、#91 `b89df74`（证明，`krau2`；PR 2/2）；40 条陈述全部已证，门 46349967193 VERIFIED（完整门 1/2，审查 1/3）；KD-296 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-29-v03-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-29-v03-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v03-t00-start.md) |
-| krepi/0.1/V03/T01 | COMPLETE | PASS | D1–D6 均已勾选；陈述 krepi#121 `51543b9`、证明 krepi#122 `8d334ea`（`krau2`）、登记 krepi#123 `694dc76`；门 50501835502 VERIFIED（完整门 1/2），PR 3/4；KD-368、KD-373 改为 RESOLVED；见 [关闭记录](../../progress/history/krepi/2026-12-19-v03-t01-close.md)、[开工记录](../../progress/history/krepi/2026-12-17-v03-t01-start.md) |
+| krepi/0.1/V03/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-29-v03-t00-close](../../progress/history/krepi/2026-11-29-v03-t00-close.md) |
+| krepi/0.1/V03/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v03-t01-close](../../progress/history/krepi/2026-12-19-v03-t01-close.md) |
 
 ### krepi/0.1/V04
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V04/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #93 `ae42cb9`（规格）、#94 `661a67a`（证明，`krau2`；PR 2/3）；129 条陈述已证，门 46558617418 VERIFIED（完整门 1/2，审查 1/3）；KD-300 新登记；见 [关闭记录](../../progress/history/krepi/2026-11-30-v04-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-11-30-v04-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-11-29-v04-t00-start.md) |
-| krepi/0.1/V04/T01 | IN PROGRESS | NOT RUN | 3 批加 1 个余量 PR，批 1 陈述 PR、不勾判据，合并的前置为 `krepi/0.1/V00/T19`，照 OD-K113 不记 BLOCKED；KD-299、KD-380 纳入，KD-399 新登记；见 [开工记录](../../progress/history/krepi/2026-12-21-v04-t01-start.md) |
+| krepi/0.1/V04/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-30-v04-t00-close](../../progress/history/krepi/2026-11-30-v04-t00-close.md) |
+| krepi/0.1/V04/T01 | IN PROGRESS | NOT RUN | [2026-12-21-v04-t01-start](../../progress/history/krepi/2026-12-21-v04-t01-start.md) |
 
 ### krepi/0.1/V05
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V05/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi#119 `1d8ba6f`（规格）、krepi#120 `9a8f1c3`（证明，`krau2`；PR 2/3）；172 条陈述已证，门 50076118199 VERIFIED（完整门 1/2，审查 2/3）；OD-K88 新登；见 [关闭记录](../../progress/history/krepi/2026-12-17-v05-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-12-16-v05-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-12-14-v05-t00-start.md) |
+| krepi/0.1/V05/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-v05-t00-close](../../progress/history/krepi/2026-12-17-v05-t00-close.md) |
 | krepi/0.1/V05/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V06
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V06/T00 | COMPLETE | PASS | D1–D6 全勾：批 1 规格 PR krepi#126（D1、D4），批 2 证明 PR krepi#131（D2、D3、D5、D6）；门 VERIFIED，134 条陈述都已证；KD-378、KD-391、KD-392 仍 OPEN；见 [关闭记录](../../progress/history/krepi/2026-12-21-v06-t00-close.md)、[批 1 记录](../../progress/history/krepi/2026-12-21-v06-t00-batch1.md)、[开工记录](../../progress/history/krepi/2026-12-19-v06-t00-start.md) |
+| krepi/0.1/V06/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-21-v06-t00-close](../../progress/history/krepi/2026-12-21-v06-t00-close.md) |
 | krepi/0.1/V06/T01 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V06/T02 | PLANNED | NOT RUN | 未开工 |
 
@@ -208,34 +209,34 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V07/T00 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V07/T01 | PLANNED | NOT RUN | 未开工；预算改为 L、≤5 PR（[计划变更](../../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)） |
+| krepi/0.1/V07/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V08
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V08/T00 | PLANNED | NOT RUN | 验收依赖加 `krepi/0.1/V04/T00`，D1 加与它的组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)） |
+| krepi/0.1/V08/T00 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V08/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V09
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V09/T00 | PLANNED | NOT RUN | D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)） |
+| krepi/0.1/V09/T00 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V09/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V10
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V10/T00 | PLANNED | NOT RUN | D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句，照改后的 vm 契约冻结（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)） |
-| krepi/0.1/V10/T01 | PLANNED | NOT RUN | 未开工；预算改为 L、≤5 PR（[计划变更](../../progress/history/krepi/2026-12-11-pr-budgets-plan-change.md)） |
+| krepi/0.1/V10/T00 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V10/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V11
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V11/T00 | PLANNED | NOT RUN | D1 加与 `krepi/0.1/V02/T00` 组合层对齐的一句（[计划变更](../../plans/krepi-id-migration.md#krepi01v02t00-开工时的计划变更2026-11-29)）；D1 加与 `krepi/0.1/V04/T00` 组合层对齐的一句、前一句改写为有限步序列，验收依赖加该任务与 `krepi/0.1/V06/T00`（[计划变更](../../plans/krepi-id-migration.md#krepi01v04t00-开工时的计划变更2026-11-29)） |
+| krepi/0.1/V11/T00 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 未开工 |
 
 ## 待负责人决定
