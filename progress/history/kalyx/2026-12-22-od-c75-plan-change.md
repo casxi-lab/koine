@@ -5,7 +5,7 @@ tasks: [kalyx/0.3/V05/T05, kalyx/0.3/V05/T02, kalyx/0.3/V05/T03, kalyx/0.3/V05/T
 baseline: [koine@af93e6b29, kalyx@17798129f, casxi-cas@f2d2fba]
 artifacts: [progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv, progress/data/kalyx-0.3/od-c75-plan-change.tsv]
 artifact_rows: {progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv: 17, progress/data/kalyx-0.3/od-c75-plan-change.tsv: 85}
-artifact_sha256: {progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv: "d37962c8c0c0df9f0d65e804e1424633d1c3ff8f5c4f96eb7d84c8669d2dd117", progress/data/kalyx-0.3/od-c75-plan-change.tsv: "11d33c7e748a71d3f3f2c1f453554b09a1705552d861d49656bcef8a406b66e4"}
+artifact_sha256: {progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv: "d37962c8c0c0df9f0d65e804e1424633d1c3ff8f5c4f96eb7d84c8669d2dd117", progress/data/kalyx-0.3/od-c75-plan-change.tsv: "486fc0d0541a5beb98ab21e087ece014632f0ac6fecce507275a03d8c48ea2bf"}
 findings: ["CD-99"]
 resolves: [OD-C75, OD-C76]
 ---

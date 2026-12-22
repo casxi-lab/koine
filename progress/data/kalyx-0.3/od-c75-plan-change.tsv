@@ -77,10 +77,10 @@ seq	location	category	before	after	basis
 76	docs/governance/task-scoping.md:83	别线引用	的上限各 2 次，1 次收口	的上限各 2 次（kalyx/0.3/V01/T00 为 4 次，OD-C65 A1），1 次收口	OD-C65 A1；规则推出
 77	docs/governance/task-scoping.md:83	别线引用	全版合计 50 次（	全版合计 54 次（实例化时 50 次；	规则推出
 78	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md:21	变更	暂无。	2026-12-22 负责人 OD-C76 A1（计划变更记录）给决策 10（DP10）的迭代阶段加标签 0x07（Repeat，命令 iter-repeat）：不引用用户函数的阶段由 5 种（0x00–0x04）变为 6 种，0x05、0x06 照旧；值编码契约的阶段表由 kalyx/0.3/V05/T03 的陈述 PR 改，值模型契约的 COL-R13 由 kalyx/0.3/F03/T03 改。正文不改。	OD-C76 A1；设计定
-79	progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv	索引	-	编码规格第一份与实现的出入表入库，17 行（开工清点 13 行，审查补 4 行，G10 的实现位置改正）	OD-C75 A1
-80	progress/data/kalyx-0.3/README.md	索引	-	加 f04-t01-spec-gaps.tsv 与本表两行	规则推出
+79	progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv:1	索引	-	编码规格第一份与实现的出入表入库，17 行（开工清点 13 行，审查补 4 行，G10 的实现位置改正）	OD-C75 A1
+80	progress/data/kalyx-0.3/README.md:39	索引	-	加 f04-t01-spec-gaps.tsv 与本表两行	规则推出
 81	plans/kalyx.md:93	变更	“每个组件每个版本最多出一个规格新版本”	不改：读法写在阶段计划，交付计划的规则照旧	OD-C75 A1
 82	plans/kalyx-0.3.md:193	依赖	跨里程碑移交收满 3 项的 8 个任务	不改：新行的“不含”写里程碑 kalyx/0.3/F04，不加移交	规则推出
 83	plans/kalyx-target-scope.md:170	计数与摘要	“A2 规格的下一版”一条只写项核心规格	不改：kalyx/0.3/V05/T05 是同一版的改正，目标全集只写到里程碑	规则推出
-84	docs/decisions/0096-kalyx-0.3-instantiation.md	预算	62 个任务、209 个 PR、完整门 50 次	不改：ADR 正文是实例化时的决定	规则推出
-85	progress/data/kalyx-0.3/instantiation-derived.tsv	索引	“0.3 的 62 个新任务行”	不改：历史记录的附表	规则推出
+84	docs/decisions/0096-kalyx-0.3-instantiation.md:249	预算	62 个任务、209 个 PR、完整门 50 次	不改：ADR 正文是实例化时的决定	规则推出
+85	progress/data/kalyx-0.3/README.md:17	索引	“0.3 的 62 个新任务行”	不改：历史记录的附表	规则推出
