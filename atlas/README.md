@@ -1822,7 +1822,13 @@ with its own `timeout-minutes` (set on each job; the workflow's head comment say
   event, the range, the number of paths and the scope (when full, the first path outside or the
   reason) in its timings step, and exits 0.
 - `extractor`: `git diff --check` of the change, `npm ci`, the type check and `npm run -s ci-extract`
-  (Use); every run.
+  (Use); every run. When a push run of `main` is past the review line of ADR-0101 decision 7 because
+  of this job (its seconds above 80% of its own `timeout-minutes`, or the run's wall clock past the
+  line with this job the longest), the koine project session raises its `timeout-minutes` by the rule
+  of decision 6 (its longer seconds on the last two complete push runs of `main`, times 1.5, rounded
+  up to the minute, at most 20) in a maintenance pull request of its own, whose record names the run,
+  with no new question to the owner (OD-D646); when the rule gives no more than the job has, nothing
+  changes and the run is only noted on DD-391; when 20 minutes would not do, it goes to the owner.
 - `vitest 1/4` to `vitest 4/4` (one matrix job per shard, `fail-fast: false`; Unit test shards, below)
   and `deploy` (`atlas/deploy`'s tests), only when the scope is `full`: they have the PostgreSQL 17
   service container and the ledger's driver installed from its lock file (Local PostgreSQL), the
@@ -1958,9 +1964,11 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   longest job when the wall clock is past) is handled by the three bullets above, under the owner's
   decision that set this rule, with no new question: the maintenance record of the refresh or of the
   new timeout names that run, and such a run that sets off none of them is only noted on DD-391, the
-  finding that tracks this line. A run past the line because of any other job, and the shard count
-  past 20 minutes, go to the owner as decision 7 says. Where the bullet above raises the timeout,
-  that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and only rerun.
+  finding that tracks this line. A run past the line because of the job `extractor` is handled as its
+  item under The workflow check, above, says (OD-D646); a run past it because of any other job, and
+  the shard count past 20 minutes, go to the owner as decision 7 says. Where the bullet above raises
+  the timeout, that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and
+  only rerun.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
 ## Parse layer
@@ -2525,7 +2533,7 @@ session, and says nothing of the write that answer is about.
     `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
     one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
     with a cold one), and the run without the record about a minute more; each run's time is told.
-    CI's job `extractor` has nine minutes.
+    CI's job `extractor` has its own `timeout-minutes` (The workflow check).
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close
     record), the day judged the earlier of the record's date and today (`startDay`: a start is made on
