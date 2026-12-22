@@ -1,0 +1,12 @@
+row	batch	class	paths	reading	estimate	cap	criterion	content
+FM01	1	生产	xtask/src/formal/premises.rs（新）；xtask/src/formal/mod.rs	插入行	700–800	1,300（批 1 的生产合计）	D2	声明到模块的索引（约 60）与文本检查
+FM02	1	生产	xtask/src/formal/registry.rs；xtask/src/formal/inventory.rs	插入行	90–110	计入 FM01	D1	`premises` 定型与静态规则；对非空 `premises` 的拒绝仍保留
+FM03	1	生产	xtask/src/formal/guard.rs	插入行	约 50	计入 FM01	D1	`registry-premise-changed`，两张表的长度随改
+FM04	1	生产	xtask/src/formal/base.rs；xtask/src/formal/run.rs	插入行	约 40	计入 FM01	D2	资格作业的单元 `premises`，不分片的整体运行也含它
+FM05	1	测试	同上各文件的测试模块；xtask/src/formal/fixtures/	插入行	约 750	1,100	D1、D2	表 XP 的批 1 各项、T01–T09 与 T15；KD-288 的测试（约 20）
+FM06	2	生产	xtask/src/formal/premises.rs	插入行	450–500	1,100（批 2 的生产合计）	D3	打印程序、解析、对齐与比较
+FM07	2	生产	xtask/src/formal/outcome.rs；xtask/src/formal/run.rs；xtask/src/formal/registry.rs	插入行	70–80	计入 FM06	D1、D3	调用点 `premise-terms`、打印、当场比较；最后一个提交撤销拒绝
+FM08	2	生产	xtask/src/formal/receipt.rs；xtask/src/formal/merge.rs	插入行	约 95	计入 FM06	D3、D4	收据字段、`checks.premises` 与合并的核对
+FM09	2	测试	同上各文件的测试模块；xtask/src/formal/fixtures/	插入行	约 600	900	D1、D3、D4	表 XP 的批 2 各项、T10–T14、T16–T18
+FM10	3	校准目标	verification/qualification/calibration/；.github/workflows/formal-calibration.yml；xtask/src/check/ci.rs 的同源测试	插入行	约 450	700	D5	消费目标（Rust、Lean、登记）、它的一道与部分，校准工作流的两行
+FM11	2、3	文档	docs/formal-verification.md；fdt、page-tables、objects、budget-ledger、capabilities、ipc 的 proof.md；docs/formal-upgrade.md	插入行	约 200	300	D1–D5	批 2：FV 的 Proof targets、Results、Receipt、Shards and merge、Guard、Legacy inventory and admission、Limitations 各节，与 6 份 proof.md 中“门还不检查前提”的句子；批 3：Lanes 与 Calibration target 两节
