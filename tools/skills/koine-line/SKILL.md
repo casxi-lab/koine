@@ -42,11 +42,11 @@
    ```sh
    cd <koine worktree>/atlas
    npm ci
-   cp -c -R <项目组工件目录>/atlas-pusher/work/data <工件目录>/data
-   npm run -s slice -- <任务编号> --data <工件目录>/data > <工件目录>/slice.txt
+   cp -c -R <项目组工件目录>/atlas-pusher/work/data <工件目录>/data-<UTC>
+   npm run -s slice -- <任务编号> --data <工件目录>/data-<UTC> > <工件目录>/slice.txt
    ```
 
-   `npm ci` 每个 worktree 做一次。数据包复制推送程序的一份（`artifacts/atlas-pusher/work/data/`，读的是各仓库的 main），不在本机另跑抽取；切片非要读分支上还没合并的改动时（CI 不给数据包），才以 `npm run sync -- --worktree .. --out <工件目录>/data` 重做一次，经 heavy.sh，一次一份（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条）。
+   `npm ci` 每个 worktree 做一次。数据包复制推送程序的一份（`artifacts/atlas-pusher/work/data/`，读的是它上一次成功时各仓库的 main，切片每段印出所读的提交），每次复制到一个新目录：目标已存在时 `cp` 会套成 `data/data`，切片照读旧的，不报错。不在本机另跑抽取；要读的合并比它新时，等下一次推送，或以 `git show origin/main:<路径>` 直接读那一页；切片非要读分支上还没合并的改动时（CI 不给数据包），才以 `npm run sync -- --worktree .. --out <工件目录>/data` 重做一次，经 heavy.sh，一次一份（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条）。
 10. 先读切片的必读层，再读开工记录 `context` 所列、切片没有给全的节。切片已知的两处限制：上限截断，复核的结论见 [`docs/decisions/0066-koine-page-split-review.md#上下文清单d5`](../../../docs/decisions/0066-koine-page-split-review.md#上下文清单d5) 决策 14–16（0.1 的 DD-29）；指针的来源，见 [`progress/projects/koine-0.1.md#已处置`](../../../progress/projects/koine-0.1.md#已处置) 的 DD-31。
 
 ## 续作文件
@@ -66,7 +66,7 @@
 
 ## 检查、合并与收尾
 
-18. 检查：以 PR 上的 CI 为准，推送之前不在本机先跑一遍（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条，各项目都适用；写 Lean 时的例外见同一条）。复现用的命令：koine 见 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，不建 `.venv`；实现仓库照它自己的 README。koine 的复核者与核对者读 PR 上的 CI，合 main 之后也不另派核对（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“审查”一条）。仍要在本机跑的重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
+18. 检查：以 PR 上的 CI 为准，CI 会跑的不在本机跑（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条，各项目都适用；写 Lean 时的例外见同一条）。复现用的命令：koine 见 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，不建 `.venv`；实现仓库照它自己的 README。koine 的复核者与核对者读 PR 上的 CI，合 main 之后也不另派核对（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“审查”一条）。仍要在本机跑的重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
 19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。未切换的项目照旧只在消息与记录中告知；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，发出告知时另写 `notice.send <任务编号> --to <项目键> --about <PR> --kind shared-page --write`，收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录（[`docs/governance/metadata.md#告知与回执`](../../../docs/governance/metadata.md#告知与回执)）。
 20. 合并：照本项目交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。未切换的项目照旧，批内阶段不另记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，请负责人批准合并时写 `batch.phase <任务编号> --batch <k> --phase awaiting-owner --write`，CI 与审查都过时（要负责人批准的在批准之后）写 `--phase ready`，有实现 PR 的批（实现仓库的批与 koine `atlas/` 的任务）在实现 PR 合并时写 `--phase recording`，koine 仓库根的批没有实现 PR、不写；等合并期间写 `wait.set`（`--reason merge`，`--on` 写 PR），合并后写 `wait.clear`（[`docs/governance/metadata.md#批内阶段`](../../../docs/governance/metadata.md#批内阶段)、[`docs/governance/metadata.md#等待原因`](../../../docs/governance/metadata.md#等待原因)）。
 21. 清理用过的 worktree：清理的条件见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“磁盘清理”一条，不在仓库中）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
