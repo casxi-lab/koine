@@ -1,0 +1,178 @@
+location	groups	source_text	destination
+casxi-cas@f2d2fba:src/environment/collection.rs:13	operation	//! The operations of the [`CollectionOperation`] family and the literal	kalyx/0.3/F03/T02
+casxi-cas@f2d2fba:src/environment/collection.rs:20	environment	use crate::environment::encode::Cost;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:21	function;environment	use crate::environment::{Binding, UserFunction, Value};	kalyx/0.3/F06/T01;kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection.rs:24	data	mod data;	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:25	data	pub use data::{Cell, CellRef, Column, ColumnSchema, DataTable};	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:26	array	mod array;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:27	array	pub use array::Array;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:29	array	pub(in crate::environment) use array::with_array_copies;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:30	display	mod display;	kalyx/0.3/F03/T02
+casxi-cas@f2d2fba:src/environment/collection.rs:31	iteration	pub(crate) mod iteration;	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:32	literal	pub(crate) mod literal;	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection.rs:33	operation	mod operation;	kalyx/0.3/F03/T02
+casxi-cas@f2d2fba:src/environment/collection.rs:34	specialized	mod specialized;	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:35	iteration	pub use iteration::{	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:36	iteration	IteratorAdvance, IteratorForecast, IteratorOperation, IteratorStep, IteratorValue,	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:44	operation	pub use operation::{CollectionOperand, CollectionOperation};	kalyx/0.3/F03/T02
+casxi-cas@f2d2fba:src/environment/collection.rs:45	data	mod data_operation;	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:46	data	pub use data_operation::DataOperation;	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:70	environment	within_value_budget(Cost { nodes: 1, bytes }, context)	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:114	environment	within_value_budget(total, context)	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:155	environment	within_value_budget(total, context)	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:259	environment	within_value_budget(cost, context)	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:263	environment	/// and `max_environment_nodes` in nodes and the smaller of	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:264	environment	/// `max_symbolic_bytes` and `max_environment_bytes` in bytes.	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:265	environment	fn within_value_budget(cost: Cost, context: &Context) -> Result<(usize, usize)> {	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:267	environment	if cost.nodes > limits.max_nodes.min(limits.max_environment_nodes) {	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:270	environment	if cost.bytes > limits.max_symbolic_bytes.min(limits.max_environment_bytes) {	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:281	function	Function(&'a UserFunction, &'a UserFunction),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:282	function	Captures(	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:283	function	std::collections::btree_map::Iter<'a, String, Value>,	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:284	function	std::collections::btree_map::Iter<'a, String, Value>,	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:294	function	pub(super) fn eq_user_functions(left: &UserFunction, right: &UserFunction) -> bool {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:295	function	eq_value_graph(ValueEqualityPair::Function(left, right))	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:318	function	ValueEqualityPair::Function(left, right) => {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:321	function	if !left.same_non_capture_fields(right) || left.capture_len() != right.capture_len() {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:324	function	pairs.push(ValueEqualityPair::Captures(	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:325	function	left.capture_entries(),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:326	function	right.capture_entries(),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:329	function	ValueEqualityPair::Captures(mut xs, mut ys) => match (xs.next(), ys.next()) {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:332	function	pairs.push(ValueEqualityPair::Captures(xs, ys));	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:344	array	Array(&'a Array),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:349	function	Callable(&'a std::sync::Arc<UserFunction>),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:350	iteration	Iterator(&'a IteratorValue),	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:356	array	Value::Array(v) => EqualityShape::Array(v),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:361	function	Value::Callable(v) => EqualityShape::Callable(v),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:362	iteration	Value::Iterator(v) => EqualityShape::Iterator(v),	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:373	array	(EqualityShape::Array(a), EqualityShape::Array(b))	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:394	function	(EqualityShape::Callable(a), EqualityShape::Callable(b)) => {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:395	function	if !std::sync::Arc::ptr_eq(a, b) {	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:396	function	pairs.push(ValueEqualityPair::Function(a, b));	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:399	iteration	(EqualityShape::Iterator(a), EqualityShape::Iterator(b)) if a == b => {}	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:416	data	(Tree::Column(a), Tree::Column(b)) if a == b => {}	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:417	data	(Tree::DataTable(a), Tree::DataTable(b)) if a == b => {}	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:421	array	(Tree::Array(ak, av), Tree::Array(bk, bv)) if ak == bk && av.len() == bv.len() => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:492	data	(Value::Column(a), Value::Column(b)) => a == b,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:493	data	(Value::DataTable(a), Value::DataTable(b)) => a == b,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:519	matrix	_ => eq_matrix_leaf(left, right),	随各矩阵变体
+casxi-cas@f2d2fba:src/environment/collection.rs:523	matrix	fn eq_matrix_leaf(left: &Value, right: &Value) -> bool {	随各矩阵变体
+casxi-cas@f2d2fba:src/environment/collection.rs:525	matrix	(Value::AlgebraicMatrix(a), Value::AlgebraicMatrix(b)) => a == b,	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:530	matrix	(Value::SparseMatrix(a), Value::SparseMatrix(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:533	matrix	(Value::NumericMatrixResult(a), Value::NumericMatrixResult(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:535	matrix	(Value::MatrixEstimate(a), Value::MatrixEstimate(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:536	matrix	(Value::BallMatrix(a), Value::BallMatrix(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:537	matrix	(Value::NumericMatrix(a), Value::NumericMatrix(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:538	matrix	(Value::MatrixOdeSolution(a), Value::MatrixOdeSolution(b)) => a == b,	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:556	matrix	(Value::FunctionMatrix(a), Value::FunctionMatrix(b)) => a == b,	目标全集 0.4–0.5
+casxi-cas@f2d2fba:src/environment/collection.rs:557	matrix	(Value::ParameterMatrix(a), Value::ParameterMatrix(b)) => a == b,	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:559	matrix	(Value::Matrix(a), Value::Matrix(b)) => a == b,	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:588	array	| Value::Array(_)	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:589	data	| Value::Column(_)	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:590	data	| Value::DataTable(_)	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:602	array	Value::Array(_) => Some("array"),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:603	data	Value::Column(_) => Some("column"),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:604	data	Value::DataTable(_) => Some("data table"),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:627	matrix	Value::Matrix(_) => "matrix",	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:628	function	Value::Callable(_) => "user function",	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:629	iteration	Value::Iterator(_) => "iterator",	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:663	array	Value::Array(Array { shape, items }) => Tree::Array(shape, items),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:664	data	Value::Column(value) => Tree::Column(value),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:665	data	Value::DataTable(value) => Tree::DataTable(value),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:676	data	Tree::Column(value) => Value::Column(std::mem::replace(value, data::empty_column())),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:677	data	Tree::DataTable(value) => Value::DataTable(std::mem::replace(value, data::empty_table())),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:685	array	Tree::Array(shape, items) => Value::Array(Array {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:698	environment	pub(in crate::environment) fn stored_cost(name: &str, binding: &Binding) -> Cost {	kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection.rs:700	environment	nodes: binding.cost.nodes,	kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection.rs:701	environment	bytes: binding.cost.bytes.saturating_sub(name.len()),	kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection.rs:706	environment	pub(crate) fn unknown(operation: &str, name: &str) -> Error {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection.rs:743	environment	let cost = value.environment_cost(context)?;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:794	matrix	Value::Number(_) | Value::Polynomial(_) | Value::Matrix(_) | Value::Boolean(_)	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:803	environment	let cost = self.environment_cost(context)?;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:820	environment	self.environment_cost(context)?;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:821	environment	other.environment_cost(context)?;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection.rs:866	array	Value::Array(array) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:868	array	array::record_result_copy();	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:869	array	Value::Array(Array {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:870	array	shape: array.shape.clone(),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:871	array	items: clone_value_trees(&array.items),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:900	array	Array(Vec<usize>),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:901	array	AtomArray(Vec<usize>),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:923	array	Value::Array(array) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:924	array	let child_shape = ValueTreeCloneShape::AtomArray(array.shape.clone());	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:926	array	frames.push((child_shape, &array.items, 0, Vec::new()));	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:951	data	Tree::Column(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:952	data	built.push(Tree::Column(value.clone()));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:955	data	Tree::DataTable(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:956	data	built.push(Tree::DataTable(value.clone()));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:963	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:964	array	let child_shape = ValueTreeCloneShape::Array(extents.clone());	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:993	array	ValueTreeCloneShape::Array(extents) => Some(Tree::Array(extents, built)),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:994	array	ValueTreeCloneShape::AtomArray(shape) => Some(Tree::Atom(Value::Array(Array {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:1033	array	| Value::Array(_) => None,	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection.rs:1034	data	Value::Column(value) => Some(Value::Column(value.clone())),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:1035	data	Value::DataTable(value) => Some(Value::DataTable(value.clone())),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection.rs:1056	function	Value::Callable(value) => Some(Value::Callable(value.clone())),	kalyx/0.3/F06/T01
+casxi-cas@f2d2fba:src/environment/collection.rs:1057	iteration	Value::Iterator(value) => Some(Value::Iterator(value.clone())),	kalyx/0.3/F03/T03
+casxi-cas@f2d2fba:src/environment/collection.rs:1098	matrix	Value::AlgebraicMatrix(value) => Some(Value::AlgebraicMatrix(value.clone())),	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:1103	matrix	Value::SparseMatrix(value) => Some(Value::SparseMatrix(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1106	matrix	Value::NumericMatrixResult(value) => Some(Value::NumericMatrixResult(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1108	matrix	Value::MatrixEstimate(value) => Some(Value::MatrixEstimate(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1109	matrix	Value::BallMatrix(value) => Some(Value::BallMatrix(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1110	matrix	Value::NumericMatrix(value) => Some(Value::NumericMatrix(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1111	matrix	Value::MatrixOdeSolution(value) => Some(Value::MatrixOdeSolution(value.clone())),	目标全集 0.6
+casxi-cas@f2d2fba:src/environment/collection.rs:1129	matrix	Value::FunctionMatrix(value) => Some(Value::FunctionMatrix(value.clone())),	目标全集 0.4–0.5
+casxi-cas@f2d2fba:src/environment/collection.rs:1130	matrix	Value::ParameterMatrix(value) => Some(Value::ParameterMatrix(value.clone())),	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection.rs:1134	matrix	Value::Matrix(value) => Some(Value::Matrix(value.clone())),	目标全集 0.4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:17	environment	use crate::environment::encode::Cost;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:29	data	Column(super::Column),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:30	data	DataTable(super::DataTable),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:36	array	Array(Vec<usize>, Vec<Tree<A>>),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:47	array	Array,	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:70	environment	/// `max_environment_nodes`.	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:73	environment	/// `max_symbolic_bytes` and `max_environment_bytes`.	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:127	array	| Tree::Array(_, items) => std::mem::take(items),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:128	data	Tree::Atom(_) | Tree::Text(_) | Tree::Column(_) | Tree::DataTable(_) => Vec::new(),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:155	array	// copied holds its CopyShape with copied keys or array extents, its source	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:162	array	Array(Vec<usize>),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:175	array	CopyShape::Array(extents) => Tree::Array(extents, built),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:196	data	Tree::Column(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:197	data	built.push(Tree::Column(value.copy(context)?));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:200	data	Tree::DataTable(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:201	data	built.push(Tree::DataTable(value.copy(context)?));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:221	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:223	array	super::array::record_result_copy();	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:226	array	frames.push((CopyShape::Array(copied), children, 0, Vec::new()));	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:278	data	Tree::Column(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:279	data	built.push(Tree::Column(value.clone()));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:282	data	Tree::DataTable(value) => {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:283	data	built.push(Tree::DataTable(value.clone()));	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:303	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:306	array	frames.push((CopyShape::Array(copied), children, 0, Vec::new()));	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:366	data	Tree::Column(a) => match &ys[next] {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:367	data	Tree::Column(b) => match a.equal(b, context)? {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:374	data	Tree::DataTable(a) => match &ys[next] {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:375	data	Tree::DataTable(b) => match a.equal(b, context)? {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:409	array	Tree::Array(shape, cs) => match &ys[next] {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:410	array	Tree::Array(other, ds) if cs.len() == ds.len() => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:453	data	Tree::Column(a) => match &ys[next] {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:454	data	Tree::Column(b) if a == b => (),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:457	data	Tree::DataTable(a) => match &ys[next] {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:458	data	Tree::DataTable(b) if a == b => (),	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:479	array	Tree::Array(shape, cs) => match &ys[next] {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:480	array	Tree::Array(other, ds) if shape == other && cs.len() == ds.len() => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:514	data	Tree::Column(value) => value.raw_cost(context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:515	data	Tree::DataTable(value) => value.raw_cost(context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:524	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:526	array	match array_cost(extents, context)? {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:583	data	Tree::Column(value) => value.check(context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:584	data	Tree::DataTable(value) => value.check(context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:590	array	| Tree::Array(_, children) => frames.push((children, 0)),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:622	environment	/// `max_environment_nodes` in nodes and the smaller of `max_symbolic_bytes`	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:623	environment	/// and `max_environment_bytes` in bytes, and then, inside a user call,	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:626	environment	/// above the frame totals is the error of `Context::check_call_temporary`.	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:629	environment	let nodes = smaller(limits.max_nodes, limits.max_environment_nodes);	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:630	environment	let bytes = smaller(limits.max_symbolic_bytes, limits.max_environment_bytes);	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:637	environment	context.check_call_temporary(cost.nodes, cost.bytes)?;	值模型 Storage 与 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:748	array	/// Array overhead: one container and one node/eight bytes per retained axis.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/tree.rs:749	array	pub(crate) fn array_cost(extents: &[usize], context: &mut Context) -> Result<Option<Cost>> {	目标全集 0.5 H4
