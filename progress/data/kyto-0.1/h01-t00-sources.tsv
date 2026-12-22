@@ -1,0 +1,22 @@
+id	kind	source	revision	sha256	supports
+cm5-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf	Release 3（2026-06-08）；沿用 E00/T00 2026-11-14 副本	80070fefd8db6e8abc6e146c8b7b5fb318ba129cc1e28826936d547fde79c863	§1、§2.4 两个 USB 3.0 与一个 DWC2 USB 2.0；§2.5.1 两路 HDMI 2.0；§4.2.1 断电零反向电压
+cm5io-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5io-datasheet.pdf	Release 3（2026-09-11）；沿用 E00/T00 2026-11-14 副本	4fd7f9edea384ccec4710943a886c5cd922dcdcd3b17f519325d3c70933f8f8e	§2–§3 两路全尺寸 HDMI 2.0、两个 USB 3.0 Type-A（约 1.2 A 限流）、J11 兼 5 V 与 DWC2 设备口
+pi5-brief	官方	https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf	Published November 2026；沿用 E00/T00 2026-11-14 副本	f1ca525452e6fa4e9592a6705e41fb811bf12709d0605fd7cc2099c1b25534f3	Pi 5 两路 4Kp60 micro HDMI 与 USB 3.0/2.0 Type-A 主机口规格
+rp1-periph	官方	https://datasheets.raspberrypi.com/rp1/rp1-peripherals.pdf	release 1.1（2023-11-07）；沿用 E00/T00 2026-11-14 副本	87fb7b24e8d9add075b849d095a107827610c0409ea194785af624c1ea986c3d	§1、第 5 章（p.62）RP1 双独立 xHCI（不支持 Device-mode），支撑双板 USB 主机端一致
+usb-hid-1.11	标准	https://www.usb.org/sites/default/files/hid1_11.pdf（USB-IF HID 1.11）	Version 1.11（5/27/01）；沿用 E00/T01 2026-11-14 副本	206272dacaf01ff34beda038b8ed59abbb02f028394896345c393bc026795d36	附录 B.1 启动键盘 8 字节报告；附录 C ErrorRollOver 与主机重复；附录 E 轮询间隔
+usb-hut	标准	https://usb.org/sites/default/files/hut1_6.pdf（USB-IF HUT 1.6）	Version 1.6（2025-01-26）；沿用 E00/T01 2026-11-14 副本	c2fbeeacdfdc813cae684d768aa5baf0a29b37216befca3b9218294d25f72c26	§10 键盘页 0x07 用法码定义与 Boot 支持列
+linux-cm5-dts	参考	raspberrypi/linux@e9b9343fc0b606010254bde60d32ef2b17ee13d3:arch/arm64/boot/dts/broadcom/bcm2712-rpi-cm5.dtsi（GPL）	rpi-6.18.y @ e9b9343；沿用 E00/T00 2026-11-14 副本	bd97a9e44686112354dfc17e7af54cec6eba67a2afdd06ce7110c838642ec87b	CM5 启用 RP1 双 USB（&rp1_usb0、&rp1_usb1）与 HDMI 节点（仅作参考）
+kyto-plan	治理	koine@42410c08:plans/kyto-0.1.md:85–96；koine@42410c08:plans/kyto.md:19–20、:143–188	42410c08	-	H01 里程碑、H01/T00 与 H01/T01 任务行、护栏 8/10、精简规则（级 1）、样件与公开写法
+target-scopes	治理	koine@42410c08:plans/kyto-target-scope.md:111；koine@42410c08:plans/krepi-target-scope.md:606–607、:622、:788；koine@42410c08:progress/projects/kyto-0.1.md:19–29	42410c08	-	D5 ADR 同提交改写的 L1–L6 基线位置（样件登记例外节、kyto 前提、krepi 跨项目行与 IF-04/05/20）
+hw-platform	记录	koine@42410c08:docs/architecture/hardware-platform.md:26–43	42410c08	-	Pi 5 与 CM5/CM5IO 已核对平台事实（USB、HDMI、断电零外压、CM5IO J11 与 1.2 A 限流）
+adr-0036	记录	koine@42410c08:docs/decisions/0036-kyma-into-kyto-and-hil.md:58–77	42410c08	-	HIL 归入 kyto、写入默认关闭与逐次授权、kyto/krepi 分工、MIT 与 CERN-OHL-P-2.0 路径许可
+adr-0039	记录	koine@42410c08:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:63–76	42410c08	-	决策 3–5 双开发板与 CM5 0.2 进 HIL；决策 7 嵌入式固件框架（Rust/MIT，微控制器由选型 ADR 引入）
+adr-0041	记录	koine@42410c08:docs/decisions/0041-kyto-long-term-plan.md:202–206、:269、:282	42410c08	-	决策 34（H01 第二段 0.2 队首）、35（两实例）、36（产品路径 HIL 归 B06）、决策 43 DB21 与 DB37
+adr-0049-0050	记录	koine@42410c08:docs/decisions/0049-krepi-display-input-connections.md:41–61；koine@42410c08:docs/decisions/0050-kyto-dwc2-device-port.md:44–51、:76	42410c08	-	ADR-0049 决策 1/2/5（HDMI0、RP1 xHCI USB HID，不含 DWC2）；ADR-0050 决策 1/2/5（DWC2 只作设备口）
+adr-0100	记录	koine@42410c08:docs/decisions/0100-kyto-landscape-keyboard-decision.md:59–61	42410c08	-	RP2040 在横握键盘侧正式引入与独立固件 ADR 边界（供注入器复用对照）
+kosmo-display-stack	记录	koine@42410c08:docs/proposals/kosmo-display-stack.md:77–89	42410c08	-	第 6–7 项：按键重复归 kosmo 服务器，注入器只表达按住时长、不发成串按下报告
+b-bench-test	研究	koine@42410c08:docs/research/kyto-target/b-bench-test.md:106–206	42410c08	-	B01 研究输入（两类候选方向、轮询与延迟模型、DB21/DB37、VBUS 隔断与卡键防护；推算与摘要不作标称）
+h01-plan-change	记录	koine@42410c08:progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md:1–69	42410c08	-	H01 第一段插入、两段分界、双板通用与单实验台数量读法
+owner-198	工件	kyto/0.1-line/owner-answers/owner-answers-kyto-198.json	2026-12-21（第 198 批，UTC 2026-12-22T01:51Z，OD-M17；seq 8003–8005）	305e1e24ddf02a2c2a0dfadf8c56c5a25af1414b61b95ae9e4c2d7749c94e8f6	题 1（代理上限与会话合并，不登号）、题 2（OD-M17：MD-29 改归闭环、MD-10 纳入 DB21/DB37）、题 3（B01 实查，不登号）
+kyto-bench-code	代码	kyto@fe075ccc:tools/kyto-bench/src/device.rs；kyto@fe075ccc:tools/kyto-bench-core/src/roles.rs；kyto@fe075ccc:tools/Cargo.toml	fe075ccc	-	现有 HIL 设备抽象（Clock/Nanos、DeviceError、Role 四角色、Workspace MIT 与锁定 crates.io 依赖）
+kyto-scope	代码	kyto@fe075ccc:docs/scope.md:116、:229–234	fe075ccc	-	D6 kyto PR 改写的 L7、L8 现状基线
