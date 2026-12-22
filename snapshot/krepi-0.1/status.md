@@ -93,7 +93,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-03-f03-t00-close](../../progress/history/krepi/2026-12-03-f03-t00-close.md) |
-| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 5（ready）；[2026-12-22-f03-t01-batch4](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md) |
+| krepi/0.1/F03/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 5（recording）；[2026-12-22-f03-t01-batch4](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md) |
 | krepi/0.1/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-f03-t04-close](../../progress/history/krepi/2026-12-21-f03-t04-close.md) |
@@ -187,7 +187,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V04/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-30-v04-t00-close](../../progress/history/krepi/2026-11-30-v04-t00-close.md) |
-| krepi/0.1/V04/T01 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2026-12-21-v04-t01-start](../../progress/history/krepi/2026-12-21-v04-t01-start.md) |
+| krepi/0.1/V04/T01 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-21-v04-t01-start](../../progress/history/krepi/2026-12-21-v04-t01-start.md) |
 
 ### krepi/0.1/V05
 
