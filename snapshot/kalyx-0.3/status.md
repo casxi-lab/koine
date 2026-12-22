@@ -20,7 +20,7 @@
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 COMPLETE；T00 IN PROGRESS |
 | kalyx/0.3/V03 | IN PROGRESS | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00 COMPLETE |
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00 COMPLETE |
-| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00、T02 COMPLETE |
+| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；6 个任务；T00、T02 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
 ## 任务
@@ -88,6 +88,7 @@
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V05/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -158,9 +159,11 @@
 | CD-96 | 2026-12-21 | OPEN | progress/history/koine/2026-12-20-c01-t01-close.md | （中）承接自 DD-210（seq 7764）：kalyx 2026-12-19、12-20 新写的 OD-C60–OD-C66 共 7 份回答文件缺 answer_id、tool、asked_by、answered_before、number 等过渡格式必填字段（OD-C60–OD-C65 另缺 task），重读为 no-file；OD-C67 起已合规（seq 7758） | 按 metadata.md 负责人的回答文件格式逐份补齐 OD-C60–OD-C66 共 7 份 JSON 并以 decision.answer 补登；补记（2026-12-22，progress/history/koine/2026-12-20-c01-t01-close.md）：OD-C60–OD-C66 的合规回答文件已另放项目组工件目录 `kalyx/owner-answers/cd96-canonical/`（旧文件不动，对照见同目录 `MANIFEST.tsv`），2026-12-22 以更正的 `decision.answer` 补登（seq 8463、8464、8466、8468、8470、8472、8474），检查器重读都为 `filled`。原登记写 OD-C67 起已合规，不确：OD-C67–OD-C73 的 6 份有选项说明写“原文无”，检查器判不合；台账中已有它们的回答与 SHA-256，重登会改决定日期，怎样收尾先问 koine 项目会话；补记（2026-12-22，progress/history/koine/2026-12-20-c01-t01-close.md）：更正原登记“OD-C67 起已合规”：OD-C67–OD-C73 的 6 份各有选项的 `description` 写“原文无”，这个写法只许转换出的文件用。照 koine 项目会话 2026-12-22 的答复不再更正：已入账、不影响快照，格式偏差接受。处置随 kalyx 的下一份记录以 `resolves` 写 | — |
 | CD-97 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f03-t01-start.md | （中）环境版本溢出的处理，值模型规格与会话契约不同：`kalyx@17798129f:verification/Kalyx/Spec/Value/Cost.lean:231–244` 的 `Env.assignChecked` 在版本到 u64 上限时给 `.resourceLimit .work`，并且在存储池检查之后才查；`kalyx@17798129f:docs/components/session/contract.md:49–52`、`:186–190` 写 `FaultKind::Internal`，并且先于存储池检查。已证的陈述没有固定这个错误种类与次序 | 会话环境实现之前定以哪一方为准：改规格的走规格下一版，改契约的随实现 PR；两侧的错误种类与检查次序一并对齐 | `kalyx/0.3/F05/T00` |
 | CD-98 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f03-t01-start.md | （低）限额对照的计数漏了 3 处：`casxi-cas@f2d2fba:src/environment/collection/literal.rs:486`、`:597`、`:623` 的 `literal nesting`（调用跨行书写）。计划的 `kalyx/0.3/F03/T01` 一行与 ADR-0102 的 DP05 写 39 处、21 种，实为 42 处、22 种；`literal nesting` 对到 `Depth`，不需要新字段 | 值模型契约中的数由 `kalyx/0.3/F03/T01` 批 2 改正；计划与 ADR 只是计数，不影响结论，以开工记录的限额对照表为准 | `kalyx/0.3/F03/T01` |
+| CD-99 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-od-c75-plan-change.md | （高）值编码规格第一份（`kalyx/0.3/V05/T02`，已证）与现行 Rust 类型、X5 计费公式有 17 处出入，逐项见 `progress/data/kalyx-0.3/f04-t01-spec-gaps.tsv`（G01–G17，`kalyx@17798129f`）：如零多项式的费用规格为 (2, 8+l)、代码为 (1, 4+l)，舍入方式 4 种对 5 种，精度设置 3 项对 7 项，深度限额规格没有核对。契约与已合并的测试都与代码一致，错在规格；照现行类型 15 条陈述中 7 条做不到，阻断 `kalyx/0.3/F04/T01` 的 D2、D5 | 规格出下一版（负责人 2026-12-22，OD-C75 A1）：由 `kalyx/0.3/V05/T05` 逐项给出落点并重新证明；`kalyx/0.3/F04/T01` 的批 1（框架、`number`、`binary64`）不等它 | `kalyx/0.3/V05/T05` |
 | CD-100 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-v04-t01-start.md | （中）`binary64-interval` 与它的 24 个变异中有 3 对改出同一份源码，每对只算得上一个变异：`outcome-reciprocal-zero-undecided` 与 `zero-reciprocal-is-undecided`，`outcome-reciprocal-crossing-value` 与 `straddling-reciprocal-gives-value`，`outcome-sqrt-negative-undecided` 与 `negative-sqrt-is-undecided`。`kalyx@17798129f:xtask/src/formal/registry.rs` 只限每个目标 30 个，不查重复；逐项见 `progress/data/kalyx-0.3/v04-t01-interval-mutants.tsv` 的 `same_edit_as` 一列 | 登记变异时每对留一个，或各改成不同的故障；分母随之写明 | `kalyx/0.3/V04/T03` |
 | CD-101 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-v04-t01-start.md | （中）ADR-0104 与 `kalyx@17798129f:docs/components/binary64/contract.md:266` 要求保留变异 `dd-not-normalized`，登记的 25 个双双精度变异中没有这个名字；它在来源中指“高位不是其值的最近舍入”，就是 `dd-add-skips-final-normalize` 与 `dd-multiply-skips-final-normalize` 的故障 | 不增补第 26 个；登记时把契约中的名字改为这两个，或写明对应 | `kalyx/0.3/V04/T04` |
 | CD-102 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-v04-t01-start.md | （中）FP-R 的编号两处不同：冻结需求（`casxi-cas@f2d2fba:docs/domains/cross-cutting/binary64/requirements.md`）中 FP-R09 是区间判零、FP-R10 是双双精度，阶段计划沿用它；`kalyx@17798129f:docs/components/binary64/contract.md:251`、`:300` 把双双精度写作 FP-R09、有理数互转写作 FP-R10 | 需求覆盖以一种编号列，并写出对照；0.3 收口时把契约的编号对齐到冻结需求 | `kalyx/0.3/V06/T00` |
+| CD-103 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-v05-t05-start.md | （高）值编码规格第一份与现行 Rust 类型、计费公式的出入，在 CD-99 的 17 项以外又查出 11 项（N01–N11，`progress/data/kalyx-0.3/v05-t05-gap-dispositions.tsv`）：如有理的代数数按多项式计费（`kalyx@17798129f:verification/Kalyx/Spec/Encoding/Values.lean:498`），球自己的位数没有字段（同文件 `:306`；`src/numerical/interval.rs:18`），重验本身受限额管而规格没有写（`src/coefficient/prime.rs:171`、`src/real_roots/algebraic.rs:459`）。与 CD-99 同类，阻断 `kalyx/0.3/F04/T01` 的 D2、D5 | 由 `kalyx/0.3/V05/T05` 与 CD-99 的 17 项一起逐项给出落点，分母 28 | `kalyx/0.3/V05/T05` |
 | CD-104 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-v05-t05-start.md | （中）四处构造时核对限额的合计小于写定的计费：`kalyx@17798129f:src/algebra/multivariate/division.rs:296` 不含环；`src/algebra/squarefree.rs:310`、`src/algebra/factorization.rs:883` 没有因子时、`src/algebra/rational.rs:1553` 三部分都空时不含变量名。结果造成之后，存进值时才可能超限 | 编码器用到这四种值时把合计与写定的计费对齐，边界各有 1 个测试 | `kalyx/0.3/F04/T01` |
 
 ### 已处置
