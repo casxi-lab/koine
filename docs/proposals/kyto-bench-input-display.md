@@ -487,3 +487,207 @@ criteria: [D1, D2, D3]
 4. **WCH `CH9329` 官网 SPA 下载页（`CH9329DS1_PDF.html`、`CH9329EVT_ZIP.html`）与压缩包内串口协议原件**：官网为动态 SPA 入口且评估包 ZIP 未下载解包，原厂协议检索摘要不作出处；CH9329 串口命令应答细节在正文中按 R02 标为“未知”。
 5. **第三方 `CH9329 + CH340` 成品模块零售页（AliExpress 等）**：缺少原厂公开原理图与授权分销目录，检索摘要不入渠道表。
 6. **Elgato Help Center 支持页、Magewell Blog 与 Apple Developer Documentation**：本次未抓取本地归档副本，不作为标称参数出处；C3 全部标称项严格限定于已归档的官方商品页 `ch-elgato-cl4k`。
+
+---
+
+## 补充一：注入器候选 Raspberry Pi Pico 2 H
+
+- **性质**：`kyto/0.1/H01/T00` 批 2 的补充，按 [2026-12-22 的计划变更](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md)（`OD-M18`）另列 **1 个**注入器候选，编号 **I4**：Raspberry Pi Pico 2 H（订货号 `SC1632`，微控制器 `RP2350`）。它按与原候选相同的参数写齐，并与最接近的候选 I1（Pico H，`RP2040`）逐项对照，供 D5 选型 ADR 比较。采集设备（C1–C3）不动。本节只比较，不采购，不询价（R12，TS-11）；不含固件代码（R03）；[比较与起草建议](#补充一的比较与起草建议p28)是起草建议，不是决定。
+- **与原提案的关系**：不改原提案的 YAML 头（`batch: 1`）、已有正文与[推荐默认](#推荐默认p28)。原文中需要更正或补充的几处写在[两值并存与更正](#补充一的两值并存与对原提案的更正)，不回改原文。
+- **判据与读法**：任务行 `koine@f6b73558:plans/kyto-0.1.md:95` 的 D1–D3；开工记录冻结的 R01–R18 与 P01–P28 中属于注入器的 P01–P11、P19、P22–P28，照计划变更记录“会话推出”第 1、4 条改读。
+- **基线与查询日期**：本仓库 `koine@f6b73558`，代码仓库 `kyto@fe075ccc`。新取的资料与渠道页面查询日期都是 `2026-12-22`（America/Los_Angeles 与 UTC 同日，`15:54–16:15 UTC`）；与 I1 共用的平台、标准与 `RP2040` 资料沿用原提案的副本。
+- **写法**：同原提案“写法口径”（标称、参考（源码）、计算、推理、未知分列）。写“同 I1”的格，出处见原提案 I1 同编号一格，不重抄。
+- **负责人的决定**：第 199 批（注入器一题自由作答）与第 200 批（澄清为 Pico 2 H × 2；所选不是推荐项）登为 `OD-M18`，原始回答与 SHA-256 见计划变更记录的“依据”。它定的是“先补比较，再写选型 ADR”；选定、数量与采购授权仍由 D5 选型 ADR 定。
+
+### 补充一的一览
+
+| 维度 | I4（Pico 2 H / RP2350） | I1（Pico H / RP2040，原提案） | 对本任务的影响 |
+| --- | --- | --- | --- |
+| 双板通用（P03）、速度（P04）、报告（P05）、控制链路（P07） | 全速 12 Mbps；8 字节启动键盘报告由固件发；`UART0` 经外置 USB-UART 接 Mac | 同左 | 无差别 |
+| 报主机取走时刻（P06） | 硬件在主机 `ACK` 后置 `BUFF_STATUS`；另有 SOF 时间戳寄存器 | 硬件在主机 `ACK` 后置 `BUFF_STATUS` | 都能报；I4 多一个可选的校准手段 |
+| 心跳中断释放全部键（P08） | 2 个定时器，看门狗最长约 16 s | 1 个定时器，看门狗装载值须加倍（`RP2040-E1`） | 都能做；I4 不需要加倍 |
+| 隔断 VBUS 与 `D+` 上拉（P10） | `D1` 加剪断 `+5 V` 线；上拉在芯片内，由固件控制 | 同左 | 都要固件守住；I4 另有一处手册没写明，须实测 |
+| 固件（P11） | 自写 Rust/MIT；控制器挂死的勘误 `RP2040-E15` 有硬件修复，但已发布的两个 crate 会关掉它，须写回一个寄存器 | 自写 Rust/MIT；`RP2040-E15` 没有硬件修复（已知触发条件不在本用途内） | I4 多一项固件工作，换来这项修复；不写回时与 I1 相同 |
+| 引入微控制器（R03） | `RP2350` 为新引入 | `RP2040` 已由 `ADR-0100` 引入，注入器侧仍须明示 | I4 使 kyto 多维护一种微控制器 |
+| 官方供货（P27） | 板：保证至少到 2040 年 1 月；芯片：未知 | 板：保证至少到 2028 年 1 月；芯片：预期至少生产到 2041 年 1 月（不是承诺） | I4 的板级承诺更长 |
+| 渠道（P25） | 查到带排针版的 2 家美国渠道均缺货，2 家英国渠道有货；`USD 6.00–7.50`、`GBP 5.70–5.80` | PiShop.us 有货（`376`）；`USD 5.00` | I1 现在更容易买到 |
+
+### 补充一 D1：逐项参数（P01–P11）
+
+| 编号 | 标称（制造商、官方或标准） | 出处 | 计算、参考（源码）或推理（不进标称列） |
+| --- | --- | --- | --- |
+| P01 | 制造商：Raspberry Pi Ltd；开发板：Raspberry Pi Pico 2 带排针版，订货号 `SC1632`（无排针版为 `SC1631`）；主控 `RP2350A`（QFN-60，30 个 GPIO），板上 4 MB QSPI flash（Winbond `W25Q32RV`）；micro-USB B 口、40 脚、3 针 SWD 口 | `i4-pico2-ds` §1 p.3–5、App. A.2 表 3 p.19；`i4-rp2350-ds` §1 表 1 p.13 | “Pico 2 H”是本仓库沿用 Pico H 的叫法，手册与渠道页写 “with header(s)” |
+| P02 | `Raspberry Pi Pico 2 Datasheet`（Release 5，Build date `03/07/2026`，Build version `d4e0f1799616`）；`RP2350 Datasheet`（Release 9，Build date `19/11/2026`，Build version `f6dffdf503a8`） | 两份手册的版权页 p.1；链接与 SHA-256 见[补充一的出处](#补充一的出处) | crate 的版本与许可见 P11、P24 |
+| P03 | 全速 USB 设备，接 Pi 5 与 CM5IO 上 RP1 的 USB 3.0 Type-A 主机口，两板通用；不接 CM5IO `J11` | `i4-rp2350-ds` §12.7.1 p.1058；平台一侧同 I1 | 与 I1 走同一条 RP1 xHCI 与启动键盘驱动路径（推理） |
+| P04 | USB 2.0 兼容全速设备（**Full Speed 12 Mbps**）；板上两只 27 Ω 串联电阻，引到 micro-USB 口 | `i4-rp2350-ds` §12.7.1.1.1 p.1058；`i4-pico2-ds` §5.7 p.18 | 轮询周期同 I1，最小 `1 ms` |
+| P05 | 支持中断端点，每个缓冲区至多 64 字节，容得下启动协议键盘的 8 字节报告；报告内容与“只表达按住时长”由固件实现（R04） | `i4-rp2350-ds` §12.7.1.1.1 p.1058、§12.7.3.7 p.1062、表 1304 p.1064；`usb-hid-1.11` 附录 B.1；`usb-hut` §10 | 参考（源码）：`embassy-usb` `0.6.0` 与 `0.7.0` 的 HID 默认拒绝主机的 `SET_PROTOCOL(Boot)`（`i4-embassy-usb-060:src/class/hid.rs:452–459`），固件须自己接受；RP235x 键盘示例的 `poll_ms` 为 `60`，须改为 `1`（`i4-embassy-ex-hid:72`）。两条都与芯片无关，I1 同样要做 |
+| P06 | **硬件支持**：Device IN 传输收到主机 `ACK` 后进入 status phase，置 `BUFF_STATUS`，可触发中断；另有 `SOF_TIMESTAMP_RAW` 与 `SOF_TIMESTAMP_LAST`（48 MHz、21 位，仅设备模式） | `i4-rp2350-ds` §12.7.3.8.2 p.1066、§12.7.5 p.1074、p.1079、p.1092 | 寄存器一览（p.1073–1074）中没有锁存“缓冲区完成时刻”的寄存器（归纳）。与 I1 相同：`write()` 返回早于主机取走，固件须等完成事件再回传（参考（源码）：`i1-embassy-rp-usb:613–651`，与已发布 `embassy-rp` `0.10.0` 的 `src/usb.rs` 逐字节相同）。SOF 时间戳可用来核对完成事件相对 1 ms 帧的位置（推理）。勘误 `RP2350-E12` 的受影响信号表中没有 `BUFF_STATUS`（p.1366–1367） |
+| P07 | 2 路 PL011（r1p5）UART，发送 FIFO 32×8，接收 FIFO 32×12；`GPIO0` 可作 `UART0` TX。官方的 Debug Probe 提供 3.3 V 的 USB-UART 与 SWD，主机平台写明含 Mac | `i4-rp2350-ds` §12.1 p.871、表 677 p.540；`i4-debug-brief` p.2–3 | 板上没有 USB-UART 桥（读图：原理图 p.20 只有 `U1`–`U3`），须外置，同 I1 |
+| P08 | 2 个系统定时器（`TIMER0`、`TIMER1`），各 64 位、1 µs 计数、4 个 alarm；看门狗装载值至多 `0xffffff`，约 16 s。看门狗在调试时默认暂停（3 个暂停位复位为 1） | `i4-rp2350-ds` §12.8.1 p.1094、§12.9.1 p.1105、§12.9.7 p.1108 | 心跳超时后释放全部键由固件实现，次序为：提交全零报告，等这份报告自己的完成事件或到达上限，再关 `D+` 上拉。上限从判定心跳超时起算，包括等待提交的时间：上一份报告没有被取走时，提交会一直等（参考（源码）：`i1-embassy-rp-usb:621–630`）；上一份报告的完成事件不算释放。到上限仍没有取走的，回执记为“释放未确认”，这时靠被测系统处理断开（推理；I1 同样要这样做，原提案没有写次序）。看门狗的 3 个暂停位在正式运行时清掉，否则内核处于调试状态或调试口访问总线时，看门狗会暂停；I1 同（`i1-rp2040-ds` p.523）。看门狗装载值不必加倍（参考（源码）：`i4-embassy-rp-wdt:111–118`）。看门狗复位哪些部件由选择寄存器定，复位值全为 0，见[断电零外压](#补充一的断电零外压要求) |
+| P09 | 供电：`VBUS`（Pin 40，5 V ± 10%）经 `D1` 到 `VSYS`，或直接供 `VSYS`（Pin 39，`1.8–5.5 V`）；`RT6150` 产生 3.3 V，`3V3` 脚建议负载 `< 300 mA`。**HID 注入工况的电流：未知**（手册未测）。最接近的已测工况（5 V VBUS，典型值）：`hello_usb` `12.74 mA`（63.7 mW）；USB 引导空闲 `5.47 mA`、引导峰值 `14.26 mA` | `i4-pico2-ds` §3.1 p.8–9、§3.3 p.12、§4.1.2 表 2 p.13、§5.4–§5.5 p.15 | 同 I1：由 Mac 一侧给 `VSYS` 供电并断开被测板 `+5 V`，被测板的 USB 供电消耗接近 `0 mA`（推理） |
+| P10 | **支持（板上二极管加剪断 `+5 V` 线）**：肖特基二极管 `D1` 只让 `VBUS` 流向 `VSYS`；板上没有 VBUS 开关（读图，p.20）。`GPIO0–25` 与调试脚在芯片断电时可以安全加电压，`GPIO26–29` 不可。`D+` 上拉在芯片内，`SIE_CTRL.PULLUP_EN` 复位值为 0（关），使能后为 `0.873–1.548 kΩ` 或 `1.398–3.063 kΩ`。没有 VBUS 时可用 `USB_PWR` 的覆盖位强制检测 | `i4-pico2-ds` §5.2 p.14、§5.4–§5.5 p.15–16、App. B p.20；`i4-rp2350-ds` §12.7.3.10 p.1069、`SIE_CTRL` p.1077、`USB_PWR` p.1085、表 1684 p.1337 | 上拉的阻值范围与 `RP2040` 相同（`i1-rp2040-ds` p.593）。手册没有给 `D1` 的反向漏电，`VBUS` 残压须实测。固件要守的条件见[断电零外压](#补充一的断电零外压要求) |
+| P11 | **需要固件**。微控制器 `Raspberry Pi Ltd RP2350`，手册见 P02。编程与恢复：按住 `BOOTSEL` 上电，由 ROM 的 USB 引导程序接收 UF2 或 PICOBOOT；3 针 SWD。引导程序在 ROM 中，不会被误覆盖 | `i4-pico2-ds` §5.1 p.14、§5.8 p.18；`i4-rp2350-ds` §4.1 p.311；R03 | 由 `kyto` 自写 Rust/MIT 固件（`ADR-0039` 决策 7）。推理（crate）：`embassy-rp` `0.10.0` 以 feature `rp235xa` 支持本芯片，目标 `thumbv8m.main-none-eabihf`（rustc Tier 2，`i4-rust-thumbv8m`），配 `embassy-usb` `0.6.0`；另一条路线是 `rp235x-hal` `0.4.0`。**关键源码陷阱**见下一节 |
+
+### 补充一的固件陷阱：LINESTATE_TUNING
+
+- **手册的要求**：`RP2350` 的 USB 控制器兼容 `RP2040` 的软件，只有一处例外，即启动与掉电之后须清 `MAIN_CTRL.PHY_ISO`；另外“Software should not clear this register”，指 `LINESTATE_TUNING`（`i4-rp2350-ds` §12.7.2 p.1059）。这个寄存器的第 3–7 位复位值为 1，各打开一项修复，其中 `SIE_RX_BITSTUFF_FIX` 修的是 `RP2040-E15`（设备控制器在 IN 传输中因总线错误挂死；p.1060、p.1087）。
+- **已发布的 crate 会清掉它**（参考（源码））：`embassy-rp` `0.10.0` 建立 USB 驱动时把 `0x00–0x98` 的寄存器逐字写 0（`i4-embassy-rp-crate:src/usb.rs:117–121`），`rp235x-hal` `0.4.0` 也是（`i4-rp235x-hal-crate:src/usb.rs:365–368`），两者都没有写回。`embassy` 主分支已改为复位外设并在注释中写明原因（`i4-embassy-rp-main:563–569`），截至查询日还没有发布。
+- **后果与处置**（推理）：修复被关掉之后，`RP2040-E15` 一类的挂死可能重新出现；一旦挂死，全零的释放报告也发不出去。手册记载的已知触发条件是 Pi 4 的 VL805 集线器加超过 50 字节的批量 IN 端点（`i1-rp2040-ds` p.607–608），本任务是 RP1 上 8 字节的中断 IN 端点，不在其中，所以是要堵上的隐患，不是已知故障。处置二选一：在清零之后、打开上拉之前把该寄存器写回复位值（`embassy-rp` 即 `Driver::new()` 之后、`Builder::build()` 之前），或钉住主分支的提交（这时 `rp-pac` 也是 git 依赖，`i4-embassy-rp-cargo:199`）。选哪一个由独立的固件 ADR 定。
+- **与 I1 相比**：`RP2040` 的手册中没有这个寄存器，I1 没有这项工作；但 `RP2040-E15` 影响 `RP2040` 的 B0、B1 与 B2，只有软件规避，没有硬件修复（`i1-rp2040-ds` p.607–608）。所以就这一项，I4 不写回时只是退回 I1 的状态，写回之后优于 I1；两者都要防控制器挂死，见 [P22](#补充一-d2工具抽象与工程边界p19p22p24)。
+
+### 补充一的断电零外压要求
+
+CM5 断电时任何引脚不得有外部电压（`cm5-ds` §4.2.1）。剪断 `+5 V` 线之后，USB 一侧剩下的主要来源是注入器的 `D+` 上拉。下列条件写给以后的固件 ADR 与 0.2 的自检；前 5 条 I1 同样适用，原提案的 P10 已写第 1 条的主要部分（没有写心跳超时时的次序）与 `Bus::disable()` 为空，其余是新写的：
+
+| 条件 | 依据 | 只对 I4 |
+| --- | --- | --- |
+| 1. 上电与看门狗复位之后，`D+` 上拉保持关闭；只在确认被测板上电后打开，断电前关闭；心跳超时后先照 P08 的次序释放按键，再关闭 | `PULLUP_EN` 复位为 0（`i4-rp2350-ds` p.1077）；`embassy-rp` 在 `start()` 中无条件打开，`Bus::disable()` 为空（`i1-embassy-rp-usb:345–348`、`:501–503`） | 否 |
+| 2. 固件不能靠库来关上拉：`Builder::build()` 时就已打开，`UsbDevice::disable()` 只调用空的 `Bus::disable()`；须直接写 `SIE_CTRL`，或复位外设（I4 上复位外设另见第 6 条） | 参考（源码）：`i4-embassy-usb-060:src/lib.rs:228`、`:299–301`；`i4-embassy-usb-070:src/device/builder.rs:453` | 否 |
+| 3. 由 Mac 按电源状态命令开关上拉：剪断 VBUS 之后，固件分不清“断开”与“挂起”，看不到被测板掉电。Mac 收到“上拉已关”的回执后才断被测板的电；没有回执时，先切断注入器的供电，或等它复位并回报上拉已关，再断被测板的电。I4 复位之后，须 `PHY_ISO` 已清、`PULLUP_EN` 为 0 才可回报已关，见第 6 条 | `i4-rp2350-ds` §12.7.3.8.4 p.1067。固件死锁时，上拉在看门狗复位之前一直开着，装载值至多：I4 约 16 s（p.1108），I1 约 8 s（计算，`i1-rp2040-ds` p.523） | 否 |
+| 4. 看门狗复位须包含 USB 控制器：选择寄存器复位值全为 0，不配置就不会关掉上拉（I4 上另见第 6 条） | `i4-rp2350-ds` `PSM` p.456、`RESETS` p.460；`i1-rp2040-ds` `RESETS` p.173。`embassy-rp` `0.10.0` 的看门狗启动时会选上 `RESETS`（`i4-embassy-rp-crate:src/watchdog.rs:74–79`） | 否 |
+| 5. 首次烧录与重刷时不接被测板：flash 中没有有效映像，或按住 `BOOTSEL` 时，ROM 引导程序会作为 USB 设备枚举，上拉不受固件控制（推理） | `i4-rp2350-ds` §5.2.2 p.339–340；`i1-rp2040-ds` §2.8.1 p.131 | 否 |
+| 6. 实测看门狗复位、以及经 `RESETS` 复位 USB 控制器之后，到固件清 `PHY_ISO` 为止的 `D+`：上拉原来开着时，会不会一直保持，手册没有写明（**未知**） | USB PHY 有隔离锁存，`PHY_ISO` 复位为 1（隔离），须由软件清除（`i4-rp2350-ds` §12.7.2 p.1059、p.1075）。GPIO 焊盘的同类锁存只由上电、欠压、`RUN` 拉低与两种调试复位来复位，看门狗与 `RESETS` 不在其中；已经隔离的焊盘经 `RESETS` 复位仍保持原状，没有隔离的回到复位状态，隔离位本身不随 `RESETS` 复位（§9.3 p.540、§9.7 p.544–545）。USB PHY 的 `PHY_ISO` 是否同 GPIO 的隔离位一样不随 `RESETS` 复位，手册没有写；若随之回到 1，是上拉先关，还是隔离先生效而锁住上拉，也没有写 | **是** |
+
+第 6 条不能从资料补齐，归 0.2 第二段的自检（原提案 P23 已要求同步核对 `D+` 残压），按复位来源分别测：上电、`RUN`、看门狗、`RESETS`。处置（推理）：
+
+- 可以预期的复位：先写 `SIE_CTRL` 关上拉，再复位；
+- 固件死锁引起的看门狗复位来不及先关上拉：固件一启动就经 `RESETS` 解除 USB 控制器的复位，并在 `PULLUP_EN` 为 0 时清 `PHY_ISO`，不等被测板上电，也不等建立 USB 驱动（`embassy-rp` 到 `Driver::new()` 才清它，`i4-embassy-rp-crate:src/usb.rs:117–121`）；
+- 实测仍不合要求时，外加隔离。
+
+### 补充一的芯片步进与勘误
+
+官方原理图写的是 `RP2350A0A2`（`i4-pico2-ds` App. B 图 11 p.20，读图），即 A2 步进；Adafruit 的 `6328` 页面也写随 A2 供货，但那段话自注 2024-09-09（`ch-adafruit-pico2h`，渠道参考）。现在市售的 `SC1632` 是否已换 A3 或 A4**未知**，到货后看封装印字，或读 `CHIP_ID.REVISION` 加 bootrom 版本字节（偏移 `0x13`）：A3 与 A4 的 `CHIP_ID.REVISION` 都是 `0x3`，要靠后者区分（`i4-rp2350-ds` §14.4 p.1328、App. C p.1349–1350）。与本用途有关的勘误（均见 `i4-rp2350-ds` App. D）：
+
+| 勘误 | 受影响步进 | 对注入器的影响与处置 |
+| --- | --- | --- |
+| `RP2350-E12`：USB 状态信号同步不足（p.1366–1367） | A2、A3、A4 | 使用 USB 时 `clk_sys` 须比 `clk_usb`（48 MHz）快至少 10%，由固件的时钟设置满足。A2 的 ROM 引导程序在极端条件下可能不可靠，备一条 SWD 恢复路径。**I1 有同一条勘误** `RP2040-E16`（B0–B2，规避相同，ROM 引导程序也没有修复，`i1-rp2040-ds` p.608） |
+| `RP2350-E9`：GPIO 输入漏电，典型约 120 µA（p.1358–1359） | A2 | 不影响 USB 引脚。`GPIO24`（VBUS 检测）的外部下拉 `R1` 为 10 kΩ（读图，`i4-pico2-ds` p.20），超过规避所需的 8.2 kΩ，A2 上不宜长开它的输入，本用途也用不到它。`GPIO1`（UART RX）接着适配器时由适配器驱动，不受影响；没接时开内部上拉 |
+| `RP2350-E10`：有分区表时 UF2 拖放失败（p.1351） | A2 | 不用分区表即不触发 |
+| `RP2350-E19`：`FRCE_OFF` 中某些位置位时，重启会挂起（p.1353） | A2 | 固件不置这些位即不触发，看门狗复位照常可用 |
+
+`E16`、`E20`、`E21` 涉及 OTP 数据与物理攻击；本用途不写 OTP、不启用安全启动，不受影响（推理）。
+
+### 补充一 D2：工具抽象与工程边界（P19、P22–P24）
+
+- **P19（工具抽象）**：`press`、`release`、`hold`、`release_all`、`sent_at` 与 `polled_at` 六项的对应关系与 I1 逐格相同，见[注入器与工具抽象对应](#注入器与工具抽象对应p19)的 I1 一列；`polled_at` 为 `Some(Nanos)`，由完成事件触发、经 `UART0` 回传、按 Mac 的 `Clock` 记录。选 I4 不改 `kyto/0.1/H01/T01` 的设备抽象。
+- **P22（两类负例）**：“控制链路断开”“未枚举”与“报告未被主机取走”的区分同 I1，“帧未变化”属采集设备，不变。下面两种情形会把实验台故障误记成被测对象的 `FAIL`，**I1 与 I4 都要防**，原提案没有写（推理）：
+  - **没有枚举，但原因在实验台**：上拉由 Mac 的命令打开，看门狗复位之后保持关闭，所以注入器重启、心跳超时或漏发命令都表现为“未枚举”；控制器在枚举阶段挂死、线没有接好、I4 的 `PHY_ISO` 没有清，现象也一样。回执须带上拉状态、复位原因与启动计数。同时满足下面四条而仍没有枚举，才算被测对象的“未枚举”，其余报实验台故障：上拉已经打开（I4 另须 `PHY_ISO` 已清）；这次打开上拉以来注入器没有重启；控制器没有判为挂死；线缆与接线已通过自检（怎样自检归 0.2）。`SIE_STATUS.BUS_RESET`（`i4-rp2350-ds` p.1078；`i1-rp2040-ds` p.391）记录收到过总线复位，可作主机看到了设备的旁证。
+  - **注入器自己的 USB 控制器挂死**：现象是没有枚举，或“完成事件不来”。I4 保留 `LINESTATE_TUNING` 的复位值，并可启用设备状态机看门狗 `DEV_SM_WATCHDOG`，它触发时有标志与中断（`i4-rp2350-ds` p.1060、p.1094）；它只看设备状态机有没有停在非空闲状态，没有触发不能证明没有挂死，所以 I4 也要保留固件超时。`RP2040` 没有这个看门狗，I1 只能靠固件超时等间接判断。怎样与“主机没有取走”分开，由固件 ADR 定。判为挂死时报实验台故障，并关上拉；已按下的键这时靠被测系统处理断开来释放，回执同 P08 记为“释放未确认”。
+- **P23（两板接法）**：同 I1，只接 RP1 的 USB 3.0 Type-A 口，不接 CM5IO `J11`；两板用同一条去 VBUS 的 micro-USB 线。Pico 2 H 与 Pico H 的 `VBUS`、`VSYS` 都是 Pin 40、Pin 39，`UART0` 都在 `GPIO0`、`GPIO1`（`i4-pico2-ds` p.8、p.13；`i1-pico-ds` §2.1 p.7），`bench/` 的接线不因选哪一块而变。
+- **P24（许可与固件写入）**：
+
+| 项 | 许可 | 出处 |
+| --- | --- | --- |
+| `kyto` 自写固件 | `MIT` | `ADR-0036` 决策 10 |
+| `embassy-rp` `0.10.0`、`embassy-usb` `0.6.0`、`usbd-hid` `0.10.2`、`rp235x-hal` `0.4.0` | `MIT OR Apache-2.0`（推理） | `i4-crates-rp`、`i4-embassy-usb-060`、`i1-usbd-hid`、`i4-rp235x-hal-crate` |
+| `picotool`（只在主机上运行，不并入固件） | BSD 三条款文本；它的依赖未核对（**未知**） | `i4-picotool-lic` |
+| UF2 格式说明与工具 | `MIT` | `i4-uf2-readme:336–338` |
+
+  没有 GPL 代码进入 `kyto`。选 I4 时由 D5 选型 ADR 引入 `RP2350`（注入器侧），写固件之前另立独立的固件 ADR（`ADR-0039` 决策 7）；固件写入按 `DB37` 以版本一次授权。`RP2350` 比 `RP2040` 多出 8 kB 一次性写入的 OTP，安全启动与关闭引导接口的标志都写在这里（`i4-rp2350-ds` §1 p.13、§5.2.2 p.340、§13 p.1184），写入不可逆（“irreversibly programmed”，§13 p.1180）；建议 D5 写明 `DB37` 的一次授权只含 flash 映像，不含写 OTP。
+
+### 补充一 D3：渠道与到位条件（P25–P27）
+
+#### 补充一的渠道（P25）
+
+声明同原提案的 P25：查询日期 `2026-12-22`，只作比较输入，不作承诺；单价未含运费。
+
+| 组件与料号 | 公开渠道 | 标称交期 | MOQ | 单价 | 库存状态 | 出处 ID |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pico 2 带排针（`SC1632`） | PiShop.us（页题写 Official Reseller） | 有货订单当日或次工作日发；USPS Priority 2–4 工作日；补货日期未知 | 未知 | `USD 6.00` | **缺货** | `ch-pishop-pico2h`、`ch-pishop-ship` |
+| Pico 2 带排针（Adafruit `6328`，页面未写 `SC1632`） | Adafruit | 有货订单通常 1–2 个工作日内发；补货日期未知 | 未知 | `USD 7.50` | **缺货** | `ch-adafruit-pico2h`、`ch-adafruit-ship` |
+| Pico 2 带排针（`SC1632`） | The Pi Hut（页面标 Approved Reseller） | 工作日英国时间 14:00 前下单力争当日发 | 未知（页默认 1） | `GBP 5.80`（含英国 VAT） | **有货**（数量未载明） | `ch-pihut-pico2h`、`ch-pihut-delivery` |
+| Pico 2 带排针（`SC1632`） | Pimoroni（页面标 Approved Reseller） | 工作日英国时间 14:00 前下单力争当日发 | 未知（页默认 1） | `GBP 5.70`（含英国 VAT；不含为 `GBP 4.75`） | **有货**（数量未载明） | `ch-pimoroni-pico2h`、`ch-pimoroni-ship` |
+| 配套：Raspberry Pi Debug Probe（`SC0889`，USB-UART 加 SWD，没有 5 V 脚） | PiShop.us | 同本表 PiShop.us 一行 | 未知 | `USD 12.00` | **有货**（`124`） | `ch-pishop-probe`、`ch-pishop-ship` |
+| 配套：Raspberry Pi Debug Probe（Adafruit `5699`） | Adafruit | 同本表 Adafruit `6328` 一行 | 未知 | `USD 12.00` | **有货** | `ch-adafruit-probe`、`ch-adafruit-ship` |
+| 配套：USB 转 TTL 串口线（Adafruit `954`，信号 3.3 V，带 5 V 500 mA 供电线） | Adafruit | 同本表 Adafruit `6328` 一行 | 未知 | `USD 9.95` | **有货** | `ch-adafruit-954`、`ch-adafruit-ship` |
+
+制造商建议零售价 `USD 6.00`，不含税，最小订量 `1+ pcs / Bulk`（`i4-pico2-ds` App. A.2 表 3 p.19）。
+
+#### 补充一的到位条件（P26）
+
+1. **建议数量**：单实验台 2 块 `SC1632`（按建议零售价合计 `USD 12.00`，计算），1 块在用，1 块用于固件开发与冷备，理由同原提案的 I1。第二实例仍按 TS-11 另行授权。
+2. **配套**：
+   - 去 VBUS 的 micro-USB 转 Type-A 数据线 1–2 条，同 I1，设计归 0.2 `bench/`。
+   - USB-UART 与 SWD：建议 1 个 Debug Probe，同时提供 `UART0` 链路与 A2 步进上较稳妥的恢复路径（只是建议；没有它也能经 USB 引导程序烧录）。随附的线有 3 针 JST 对 JST 与 JST 转 0.1 英寸母头、公头三种（`i4-debug-brief` p.3）；带排针版预焊了 3 针 JST-SH 调试座（`ch-pimoroni-pico2h`，渠道参考）。
+   - `VSYS` 的 5 V 供电：Debug Probe 没有 5 V 脚（`i4-debug-conn` p.1），须另有来源，例如带 5 V 线的串口线，或独立的 5 V 馈线。5 V 只接 Pin 39（`VSYS`），不接 Pin 40（`VBUS`）：接错时若线缆的 `+5 V` 没有剪断，会直接给断电的被测板供电。`D1` 只挡 `VSYS` 流向 `VBUS`，不挡反方向：`+5 V` 没有剪断的 USB 线（例如接 Mac 烧录时）不与 `VSYS` 的 5 V 同时接，要同时接就照手册在 `VSYS` 的馈线上再串一只肖特基二极管（`i4-pico2-ds` §5.5 p.16）。5 V 的回线与 Debug Probe 的地都接板上的 `GND`。这几点 I1 同样适用。
+   - 既有实验台的串口适配器能不能复用，由 0.2 核对，同原提案。
+3. **采购授权**：同原提案。本节不触发采购；由负责人在 D5 选型 ADR 中写明是否授权与数量，授权的设备登记进[样件登记](../../progress/projects/kyto-0.1.md#样件登记)。
+4. **开箱核对**：
+   - 型号：包装订货号 `SC1632`，芯片印字以 `RP2350A` 开头；记下印字中的步进。不要与 Pico H（`SC0917`）混放，两者板子尺寸与脚数相同；
+   - 数量与外观：同原提案的 I1；
+   - 随附资料：存档对应 `i4-pico2-ds` Release 5；
+   - `DB37`：到货不烧录，等固件 ADR 合入后按版本授权；首次上电与烧录时不接被测板。
+
+#### 补充一的停产、限购与运输（P27）
+
+- **供货承诺**：官方保证 Pico 2 至少供应到 **2040 年 1 月**（`i4-pico2-ds` App. A p.19），Pico 为 2028 年 1 月（`i1-pico-ds` App. A p.24）。Debug Probe 至少生产到 2028 年 1 月（`i4-debug-brief` p.3）。芯片一级，`RP2040` 预期至少生产到 2041 年 1 月（`i1-rp2040-ds` App. C p.610，预期，不是承诺），`RP2350` 手册中没有找到生产年限（**未知**）。
+- **限购**：所查页面没有写购买上限（**未知**）。
+- **运输**：PiShop.us 只发美国境内（`ch-pishop-ship`）。The Pi Hut 发国际订单，发往美国的标称时间为 Royal Mail Tracked 5–7 个工作日、DHL Express 2–3 个工作日（自发货起），运费在结账时计算，发往美国与欧盟的关税与税费在结账时付清（`ch-pihut-delivery`）。Pimoroni 发往美国的标称时间为 DHL Express 与 UPS Saver 1–3 个工作日、Royal Mail International Tracked 5–7 个工作日，进口税费都已预付（`ch-pimoroni-ship`；页面按目的地显示，取自归档页内嵌的数据，数据注明更新于 2026-11-18）；归档数据没有运费金额。
+
+### 补充一的比较与起草建议（P28）
+
+**以下是起草建议，供 D5 取舍，不是决定。** 原提案的推荐默认（I1，Pico H × 2）照原样保留。
+
+- **核对的结论**：I4 满足 P03–P11 与 D2 的要求，只有复位时的 `D+`（[断电零外压](#补充一的断电零外压要求)第 6 条）要实测才能下结论；没有发现使它不能用作注入器的事实。对本任务要的能力（取走时刻、心跳释放、VBUS 隔断、两类负例），I4 与 I1 等价，两者的脚位与接线也相同。
+- **I4 较好的地方**：板级供货承诺长 12 年；控制器挂死的 `RP2040-E15` 有硬件修复（以保留 `LINESTATE_TUNING` 为前提），另有 `DEV_SM_WATCHDOG`；多一个定时器与 SOF 时间戳；看门狗装载值不必加倍。手册写 “RP2350 fixes all RP2040 USB errata”（`i4-rp2350-ds` p.1059），但 `RP2040-E16` 以 `RP2350-E12` 延续，两者规避相同，不算 I4 的长处。
+- **I4 的代价**：固件多一项工作（保留 `LINESTATE_TUNING`）；多一项实测（复位时的 `D+`）；kyto 多引入一种微控制器，注入器与横握键盘（`RP2040`）不再共用同一个编译目标；所查美国渠道缺货，从英国买要加国际运费、税费与运输时间。
+- **起草建议**：只按比较结果看，两者能力等价，I1 现货更好、代价更少，原推荐 I1 仍成立。建议 D5 选定 **I4，2 块**，依据是负责人已表示要 Pico 2 H（`OD-M18`），而核对没有发现阻断的事实；这不是本节独立得出的推荐。选型 ADR 中写明：
+  1. 引入微控制器 `RP2350`（注入器侧），固件 ADR 另立；
+  2. 固件须保留 `LINESTATE_TUNING` 的复位值，用已发布的 crate 时写回；
+  3. [断电零外压](#补充一的断电零外压要求)六条作为固件 ADR 与 0.2 自检的输入；
+  4. `DB37` 的一次授权只含 flash 映像，不含写 OTP；
+  5. 不限定芯片步进，到货登记步进，A2 按上文的勘误表处置；
+  6. 是否授权采购（TS-11）：2 块 `SC1632` 的授权与数量，渠道（从有货的英国渠道买，或等美国渠道补货），以及配套件（去 VBUS 线、USB-UART、5 V 供电）是否一并授权。
+- **改选的条件**：0.2 开工前仍买不到 `SC1632`，或复位时的 `D+` 实测不合断电零外压又不愿外加隔离，改选 I1（Pico H `SC0917`）。接线不变，固件改编译目标与芯片相关的初始化；改选须另写 ADR。也可以改用无排针的 `SC1631` 自焊排针，这时不换微控制器，但仍不在本节候选之内，由负责人定。
+- **受影响的判据与下游任务**：同原提案 I1 的一条；另加 D5 须引入 `RP2350`，L2–L6 的措辞按 `RP2350` 写。
+
+### 补充一的两值并存与对原提案的更正
+
+1. **更正：crate 的配对。** 原提案（P02、P05、P11、P24）把 `embassy-rp` `0.10.0` 与 `embassy-usb` `0.7.0` 并列为 I1 的生态 crate，这两个版本不能一起用：前者要 `embassy-usb-driver` `^0.2.0`（`i4-crates-rp-deps`），后者要 `^0.3.0`（`i4-crates-usb070-deps`）。与 `0.10.0` 配对的是 `embassy-usb` `0.6.0`（`^0.2.0`，`i4-crates-usb060-deps`），它已有启动键盘的子类与协议常量，但没有原提案 P05 所引的 `KeyboardReport`（出自主分支的 `boot.rs`），报告结构用 `usbd-hid`。`0.7.0` 要配 `embassy` 主分支上还没有发布的 `embassy-rp`。I1 与 I4 都受影响，不影响候选的取舍；版本由固件 ADR 定。
+2. **`SC1632` 的名称**：Pico 2 手册的订货表把 `SC1632` 印作 “Raspberry Pi Pico with headers”，少了 “2”（`i4-pico2-ds` 表 3 p.19）；同一行的 EAN `5056561803968` 在 Pimoroni 页面上对应 Pico 2 带排针版（`ch-pimoroni-pico2h`）。
+3. **USB 版本的写法**：Pico 2 手册写 “USB1.1”（p.4、p.18），`RP2350` 手册写 “USB 2.0-compatible Full Speed”（p.1058），同一份手册的 p.13 又写 “USB 1.1 controller and PHY”；速率都是 12 Mbps。
+4. **`D+` 上拉的阻值**：原提案写 1.5 kΩ；两份芯片手册给的是两档范围 `0.873–1.548 kΩ` 与 `1.398–3.063 kΩ`（`i4-rp2350-ds` p.1337；`i1-rp2040-ds` p.593）。
+5. **补充：I1 的两条 USB 勘误。** 原提案的 I1 只写了 `RP2040-E1` 与 `RP2040-E5`，没有写 `RP2040-E15`（总线错误使设备控制器挂死）与 `RP2040-E16`（USB 状态信号同步不足），两条都影响 B0、B1 与 B2，没有硬件修复（`i1-rp2040-ds` p.607–608）。E15 的已知触发条件不在本用途内，处置见 [P22](#补充一-d2工具抽象与工程边界p19p22p24)；E16 要求 `clk_sys` 比 `clk_usb` 快至少 10%，由时钟设置满足。不改变原提案的推荐默认。
+6. **补充：I1 的释放次序与“未枚举”的判定。** 原提案的 P10 要求心跳超时后上拉关闭，没有写要先释放按键；P22 的 I1 一行把“未枚举”直接列为判 `FAIL`。这两处 I1 也照本补充的 P08（[逐项参数](#补充一-d1逐项参数p01p11)）与 [P22](#补充一-d2工具抽象与工程边界p19p22p24) 读。
+
+### 补充一的出处
+
+本地副本存工件目录 `kyto/0.1-line/h01-t00/research-pico2-20261222/`，不入库、不执行；取页时间与 HTTP 状态见各子目录的 `MANIFEST.tsv`（`ch-adafruit-954` 见 `channels/check-dl/fetchlog.txt`），本节所引各份都是 200。渠道页面都没有版本字段；`ch-pishop-ship` 沿用原提案出处表的一份。`RP2350` 与 Pico 2 两份手册的 PDF 页 = 印页 + 1。`.crate` 的行号指包内文件。
+
+| 出处 ID | 类别 | 文档 / 页面与版本 | 链接 | 本地副本 | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `i4-pico2-ds` | 制造商 | Raspberry Pi Pico 2 Datasheet，Release 5（`03/07/2026`，`d4e0f1799616`，24 页） | https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf | `chip/dl/pico-2-datasheet.pdf` | `cbcfaf881018c686495a2e53c7bd281e7e0a8217d79447d73eda7c8f74b7f675` |
+| `i4-rp2350-ds` | 制造商 | RP2350 Datasheet，Release 9（`19/11/2026`，`f6dffdf503a8`，1371 页） | https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf | `chip/dl/rp2350-datasheet.pdf` | `b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537` |
+| `i4-debug-brief` | 制造商 | Raspberry Pi Debug Probe Product Brief（Published `February 2023`） | https://datasheets.raspberrypi.com/debug/raspberry-pi-debug-probe-product-brief.pdf | `channels/dl/debug-probe-brief.pdf` | `6cea24b9317c770b464e2472d74661767468f110bde0452f525d489172759b2d` |
+| `i4-debug-conn` | 制造商 | Raspberry Pi 3-pin Debug Connector Specification（`RP-003139-SP-4`） | https://datasheets.raspberrypi.com/debug/debug-connector-specification.pdf | `channels/dl/debug-connector-specification.pdf` | `3172eab4da6271e3bfcbc5a081e2047ebd7caa9033f00566578839083b6beb4a` |
+| `i4-crates-rp` | 推理（crate） | crates.io `embassy-rp`（`0.10.0`，`2026-03-20`） | https://crates.io/api/v1/crates/embassy-rp | `software/crates-embassy-rp.json` | `651203ef0d36e383fd46345fc36dd28facb1b5be7d5f75f1a833aa8aead3a8d0` |
+| `i4-crates-rp-deps` | 推理（crate） | crates.io `embassy-rp` `0.10.0` 的依赖 | https://crates.io/api/v1/crates/embassy-rp/0.10.0/dependencies | `software/crates-embassy-rp-0.10.0-deps.json` | `dc96bf0f105c208106071b129eebf3d1f7376dd1da53a5d6761196657d0102bf` |
+| `i4-crates-usb060-deps` | 推理（crate） | crates.io `embassy-usb` `0.6.0` 的依赖 | https://crates.io/api/v1/crates/embassy-usb/0.6.0/dependencies | `software/crates-embassy-usb-0.6.0-deps.json` | `aa2c03e8b71dd1ecfd8ab67e9c8f5178ba6390691a4fdf03152d49548dc3a7e2` |
+| `i4-crates-usb070-deps` | 推理（crate） | crates.io `embassy-usb` `0.7.0` 的依赖 | https://crates.io/api/v1/crates/embassy-usb/0.7.0/dependencies | `software/crates-embassy-usb-0.7.0-deps.json` | `f25fd43fbad0e59d926a9ae33570ffb56531109c3ff3574f5a0346293ef8810a` |
+| `i4-embassy-rp-crate` | 参考（源码） | `embassy-rp` `0.10.0` 发布包 | https://static.crates.io/crates/embassy-rp/embassy-rp-0.10.0.crate | `software/embassy-rp-0.10.0.crate` | `5d98f472894c1ecffac5596c657af5305c57282d29e8746d7fec033951931bc8` |
+| `i4-embassy-usb-060` | 参考（源码） | `embassy-usb` `0.6.0` 发布包 | https://static.crates.io/crates/embassy-usb/embassy-usb-0.6.0.crate | `software/embassy-usb-0.6.0.crate` | `a25746d8b152b72fbf2a217f489a083dbbe243f281f09184a1f2cfbe9bbb245f` |
+| `i4-embassy-usb-070` | 参考（源码） | `embassy-usb` `0.7.0` 发布包 | https://static.crates.io/crates/embassy-usb/embassy-usb-0.7.0.crate | `software/embassy-usb-0.7.0.crate` | `14dc878959dadda5217b9694da5cf9d8aae9cb135684984abaef499f50db5a2b` |
+| `i4-rp235x-hal-crate` | 参考（源码） | `rp235x-hal` `0.4.0` 发布包（`MIT OR Apache-2.0`） | https://static.crates.io/crates/rp235x-hal/rp235x-hal-0.4.0.crate | `software/rp235x-hal-0.4.0.crate` | `871a18f1bdad479deb080891d65b4d61d000f06f8e4227071f8ca5aa39c25d3a` |
+| `i4-embassy-rp-main` | 参考（源码） | `embassy-rs/embassy@5d6862bcc2b4:embassy-rp/src/usb/device.rs`（主分支，`2026-12-21`） | https://raw.githubusercontent.com/embassy-rs/embassy/5d6862bcc2b428c63ebfbea0dd0fc40eff5cf64f/embassy-rp/src/usb/device.rs | `software/embassy_embassy-rp_src_usb_device.rs` | `4585d305f106a7bac09353a16b0ed83029a61d10e1267c9ee72b58ba43e0d403` |
+| `i4-embassy-rp-cargo` | 参考（源码） | `embassy-rs/embassy@5d6862bcc2b4:embassy-rp/Cargo.toml` | https://raw.githubusercontent.com/embassy-rs/embassy/5d6862bcc2b428c63ebfbea0dd0fc40eff5cf64f/embassy-rp/Cargo.toml | `software/embassy_embassy-rp_Cargo.toml` | `96f3aa6b41f4a3246eaa3828618a94d03456cb36ca597bf3b9ebae6a1a973e86` |
+| `i4-embassy-rp-wdt` | 参考（源码） | `embassy-rs/embassy@5d6862bcc2b4:embassy-rp/src/watchdog.rs` | https://raw.githubusercontent.com/embassy-rs/embassy/5d6862bcc2b428c63ebfbea0dd0fc40eff5cf64f/embassy-rp/src/watchdog.rs | `software/embassy_embassy-rp_src_watchdog.rs` | `ed197384d17c4d9ccd97cd8c979c8d6ba731544d079bb08202eefa4a67b9bb3f` |
+| `i4-embassy-ex-hid` | 参考（源码） | `embassy-rs/embassy@5d6862bcc2b4:examples/rp235x/`（USB HID 键盘示例） | https://raw.githubusercontent.com/embassy-rs/embassy/5d6862bcc2b428c63ebfbea0dd0fc40eff5cf64f/examples/rp235x/src/bin/usb_hid_keyboard.rs | `software/embassy_examples_rp235x_usb_hid_keyboard.rs` | `ac1f1cb56d823eee46d1e4e55dc83a5a0ea64825d04d1ccf9d4bc2d46284ab44` |
+| `i4-rust-thumbv8m` | 参考（源码） | `rust-lang/rust@df51ae0817a8`，`thumbv8m.main-none-eabi` 平台说明 | https://raw.githubusercontent.com/rust-lang/rust/df51ae0817a8e07181fc6314bd92d6d50b07ac6d/src/doc/rustc/src/platform-support/thumbv8m.main-none-eabi.md | `software/rust_thumbv8m.main-none-eabi.md` | `e02c1721775d43b7b6865b0d241ad73a474a1e54f477ebbd17b36f3a91209704` |
+| `i4-picotool-lic` | 参考（源码） | `raspberrypi/picotool@2041936441b4:LICENSE.TXT` | https://raw.githubusercontent.com/raspberrypi/picotool/2041936441b48a3cc53ae3da9e805229fe8f4e18/LICENSE.TXT | `software/picotool_LICENSE.TXT` | `483f865953435b66c443dee7558debe3cc3cf8fcbb6a112fd9fc6a795d53f1f6` |
+| `i4-uf2-readme` | 参考（源码） | `microsoft/uf2@70fdee51cf15:README.md` | https://raw.githubusercontent.com/microsoft/uf2/70fdee51cf15a487526e88ada2d52346596f80af/README.md | `software/uf2_README.md` | `61dda8a7a1b8ff6a576fd9d5df003356b0e71d2450e59a5823cf426c4378ff17` |
+| `ch-pishop-pico2h` | 渠道 | PiShop.us Raspberry Pi Pico 2 with Header `SC1632` | https://www.pishop.us/product/raspberry-pi-pico-2-with-header/ | `channels/dl/pishop-pico2-header.html` | `60a3ed3565982f63663ddddc3655a8cf9a4f0437b71a73622bd1c825f03c407a` |
+| `ch-adafruit-pico2h` | 渠道 | Adafruit `6328` Raspberry Pi Pico 2 with Header | https://www.adafruit.com/product/6328 | `channels/dl/adafruit-pico2-header.html` | `d0d94a2328eece3dc135a53f6e6f8ceebd0edae2baa95c78036efd4a82d4c444` |
+| `ch-pihut-pico2h` | 渠道 | The Pi Hut Raspberry Pi Pico 2，With Headers（`SC1632`） | https://thepihut.com/products/raspberry-pi-pico-2?variant=54063366701441 | `channels/dl/pihut-pico2-header.html` | `ea44cf7e2b4cf7b581f465604ede80340c0cdcdeac3c3a6ea01f9b737feeb319` |
+| `ch-pimoroni-pico2h` | 渠道 | Pimoroni Raspberry Pi Pico 2，带排针（`SC1632`） | https://shop.pimoroni.com/products/raspberry-pi-pico-2?variant=54906879213947 | `channels/dl/pimoroni-pico2-header.html` | `b166e351a5265b8cbf438ffeb09c467af508484e9fe76bcf8f4d3c81977f4be5` |
+| `ch-pishop-probe` | 渠道 | PiShop.us Raspberry Pi Debug Probe `SC0889` | https://www.pishop.us/product/raspberry-pi-debug-probe/ | `channels/dl/pishop-probe.html` | `622f04077df7351b5538986104349eedae0e2900df4e53b3891a4b2014dda6e9` |
+| `ch-adafruit-probe` | 渠道 | Adafruit `5699` Raspberry Pi Debug Probe | https://www.adafruit.com/product/5699 | `channels/dl/adafruit-probe.html` | `7ee1882e3522eb44df721a95640696515988ebb87ecd16d4ac5568a8f381d386` |
+| `ch-adafruit-954` | 渠道 | Adafruit `954` USB to TTL Serial Cable | https://www.adafruit.com/product/954 | `channels/check-dl/adafruit-954.html` | `4efe5fd6bcdd3fffeaa10c4670658d4eea52c70d1a128660ddc815aec6b6d2c8` |
+| `ch-adafruit-ship` | 渠道 | Adafruit 发货说明 | https://www.adafruit.com/shipping | `channels/dl/adafruit-ship.html` | `5e4c3ae471492d52ae138b64c066764f04f68cb5af4da054e4d4177dca2261fc` |
+| `ch-pihut-delivery` | 渠道 | The Pi Hut 配送说明 | https://thepihut.com/pages/delivery | `channels/dl/pihut-delivery.html` | `b7169af93d2a3d7a6e3c911bff2b16b3fe2520272b08088d3dd9cb200fd49a23` |
+| `ch-pimoroni-ship` | 渠道 | Pimoroni 配送说明 | https://shop.pimoroni.com/pages/shipping-information | `channels/dl/pimoroni-ship.html` | `5ec8852e1cb9b7fa2540ba13d0722b1c7173ed4d3ab0d4db115793406076d2b2` |
+
+### 补充一未取得的访问记录
+
+- DigiKey、Farnell 与 Core Electronics 的 `SC1632` 页面返回 HTTP 403，Mouser 的页面返回拒绝访问的内容，都没有取得可用副本，不入渠道表；检索摘要中的库存数不作出处。SparkFun 取到的是 `DEV-26124`（Pico 2）的页面，页内没有 `SC1632`；Kiwi Electronics 的页面返回 HTTP 404；两者也不入渠道表。
+- Raspberry Pi 官网的 Pico 2 产品页与 Pico 系列文档页返回 HTTP 403，步进与变体只按两份手册写。
+- 没有编译任何 crate 组合，本节对 crate 的陈述都来自源码与元数据。

@@ -581,7 +581,7 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
     case '引用列表':
       return splitOutside(parenless(plain), '、').every(x => isRef(x, r) || isEntryRef(x, projectKeys(r))) ? undefined : `"${v}" is not a list of references`;
     case '键名':
-      // OD-D257 question 4: the key-name columns are definitions, read as written (DD-212).
+      // As the value type writes it (DD-212); no repeats in a column: `counts` above (tableProblems).
       return /^`[a-z0-9_-]+`$/.test(raw) ? undefined : `"${raw}" is not a backticked key name`;
     case '仓库键':
       return r.spec.repoKeys.some(k => k.key === v) ? undefined : `"${v}" is not a repository key`;

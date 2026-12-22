@@ -2533,7 +2533,11 @@ session, and says nothing of the write that answer is about.
     `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
     one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
     with a cold one), and the run without the record about a minute more; each run's time is told.
-    CI's job `extractor` has its own `timeout-minutes` (The workflow check).
+    CI's job `extractor` has its own `timeout-minutes` (The workflow check). `--write` always reads
+    back (`--no-readback` with it is a usage error). To write a record without that run on the machine
+    and leave the check to CI's job `extractor`: preview with `--no-readback --json`, save
+    `record.text` as it is at `record.path`, then hand the claims, if it has any, with
+    `submit --draft <the JSON> --write`; the preview has judged the numbers and previewed the claims.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close
     record), the day judged the earlier of the record's date and today (`startDay`: a start is made on
@@ -2578,7 +2582,7 @@ session, and says nothing of the write that answer is about.
       single record's (`singlePath`; the facts index's `singleStarts`, a task's `singleStart`, the plan
       view's `singleStart`). `batch.open` opens batch 1 of such a task on its pending start, its record
       not merged (ADR-0083 decision 4), and only batch 1 while no batch was opened; the batch number and
-      the active slot are judged as for any task (Guards and the ledger agent, below).
+      the active slot are judged as for any task (Guards and the ledger agent, above).
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
     one fails, it keeps that one in its mirror from the server's answer and prepares the next on it
     (Guards and the ledger agent; DD-413), or, when its mirror lacks an event before it, sends none of
@@ -2994,8 +2998,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   one that fails is rejected; before it they are not judged. The start of a single record, and of a
   start record converted from one, is judged on the acceptance dependencies only, not the slot
   (`dependenciesOnly`; ADR-0083 decision 5, inventory no 36: a task pushed out of its slot after
-  batch 1 opened still merges). A start record is told as converted from a single record (decision 9:
-  only `kind`, the title and the file name's ending change) by the ledger, not its text: its task's
+  batch 1 opened still merges). A start record is told as converted from a single record (decision 9;
+  what changes: metadata.md 单份记录, 转为两份写法) by the ledger, not its text: its task's
   start claim is pending on a path ending `-single.md` in the same history directory. The claims
   pending there are read as the record's: the start is confirmed on the start record's path (where the
   periodic review re-reads it) and the claim on the old path rejected, naming the conversion, as is

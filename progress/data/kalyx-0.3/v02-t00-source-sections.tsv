@@ -1,0 +1,22 @@
+segment	start_line	end_line	lines	definitions	theorems	witness_theorems	title	class	destination
+S01	1	73	73	0	0	0	导言（import、模块说明、namespace、variable）	核心	本行：文字按 kalyx 的契约重写，不照抄
+S02	74	119	46	4	1	0	Errors	核心	本行；request_iff_failure 的去向见差异清单 X06
+S03	120	166	47	7	0	0	Result states and the internal channel	核心	本行
+S04	167	228	62	1	7	0	The partition of outcomes	核心	本行
+S05	229	379	151	5	9	0	Raising a bound	别的行或以后版本	级数循环与上限已由 kalyx/0.3/V03/T00 的 SummationLoopAndProgress 陈述；raisable_bind（333–354 行，上限可以加大这一条对顺序执行成立）不在那条陈述中，随 0.5、0.6 自己有上限的迭代方法；admitBound（上限超过 max_nodes 即请求失败）已作废，kalyx 如数采用上限（kalyx/0.3/F01/T03 D3）
+S06	380	428	49	4	2	0	Inner caps and option fields	别的行或以后版本	各方法族的选项字段规则，errors 契约 CTX-R09 归各迭代方法；0.3 的求值框架在 kalyx/0.3/F01/T04（A1），其余随 0.5、0.6 的方法族
+S07	429	534	106	1	5	0	The rule of the request context	别的行或以后版本	归各迭代方法（errors 契约 CTX-R09）：0.3 的求值框架在 kalyx/0.3/F01/T04（A1），其余随 0.5、0.6 的方法族；kalyx 的 Context 规格（kalyx/0.3/V02/T02）没有 liftInner，迭代上限不是上下文失败
+S08	535	710	176	14	11	0	Numerical evaluation, roots and integrals	别的行或以后版本	数值求值的状态在 kalyx/0.3/F01/T04（A1）；数值求根与求积在 0.6 的 I1–I7
+S09	711	792	82	7	3	0	Numeric matrices	别的行或以后版本	0.5 的 G0d 与 0.6 的 X6-MAT
+S10	793	898	106	6	2	0	Iterative model methods and initial-value problems	别的行或以后版本	0.6 的 I4（solve_root、RootResult::refine）、J1–J7 与 K1–K8
+S11	899	1146	248	9	12	3	The checks of an integration request	别的行或以后版本	0.6 的 K1–K8
+S12	1147	1208	62	3	4	0	Classifying the errors of an evaluation	别的行或以后版本	0.6 的 I4（solve_root、RootResult::refine）、J1–J7 与 K1–K8
+S13	1209	1429	221	6	3	0	Phases	别的行或以后版本	0.6 的 I4（solve_root、RootResult::refine）、J1–J7 与 K1–K8
+S14	1430	1525	96	6	2	0	The loop of a model method（evaluationStop 之前）	别的行或以后版本	0.6 的 I4（solve_root、RootResult::refine）、J1–J7 与 K1–K8
+S15	1526	1537	12	1	1	0	The loop of a model method（evaluationStop 与 evaluationStop_boundary）	核心	本行
+S16	1538	2022	485	6	19	0	The loop of a model method（evaluationStop 之后）	别的行或以后版本	0.6 的 I4（solve_root、RootResult::refine）、J1–J7 与 K1–K8
+S17	2023	2674	652	12	17	0	Dynamic fitting	别的行或以后版本	0.6 的 K6（动态拟合；契约 Messages 一节已定固定文本）
+S18	2675	3152	478	18	16	0	Root boxes	别的行或以后版本	0.6 的 I4
+S19	3153	3919	767	18	46	0	Correspondence with the former errors	别的行或以后版本	不移植：与冻结树更早的错误种类对照，kalyx 由 errors 契约的 Kinds of the earlier implementation 表承担；其中命令的退出状态（3876–3918 行）由命令行程序的契约承担（kalyx@17798129f:docs/components/cli/contract.md:184-191）
+S20	3920	3938	19	2	1	1	Witnesses（cancelledError、domainError 与 settle_witnesses）	核心	本行：并入规格测试
+S21	3939	4266	328	10	16	15	Witnesses（其余各族）	别的行或以后版本	随各自的族
