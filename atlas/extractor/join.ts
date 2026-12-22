@@ -685,9 +685,10 @@ export function join(input: JoinInput): JoinOutput {
       if (m) (stating.get(m[1]) ?? stating.set(m[1], []).get(m[1])!).push({ r, k: m[2], d });
     }
   }
-  /** Records in the order they were stated: day, the time they were added (the working tree's last), a start record after the others of one PR, path. */
+  /** The time a record was added, the working tree's last. */
+  const added = (r: HistoryRecord) => (r.addedAt ? Date.parse(r.addedAt) : Number.MAX_SAFE_INTEGER);
+  /** Records in the order they were stated: day, the time they were added, a start record after the others of one PR, path. */
   const statedOrder = (a: HistoryRecord, b: HistoryRecord) => {
-    const added = (r: HistoryRecord) => (r.addedAt ? Date.parse(r.addedAt) : Number.MAX_SAFE_INTEGER);
     return (a.day ?? '').localeCompare(b.day ?? '') || added(a) - added(b)
       || Number(a.recordKind === 'start') - Number(b.recordKind === 'start') || a.id.localeCompare(b.id);
   };
@@ -759,14 +760,20 @@ export function join(input: JoinInput): JoinOutput {
       const at = new Map(batches.map((b, i) => [b.record, i]));
       for (const [key, list] of read) counters.set(key, [...list, ...(counters.get(key) ?? [])].sort((a, b) => at.get(a.record)! - at.get(b.record)!));
     }
-    // The batch after which a plan change last reopened a criterion (`criteria_reopened`): only ticks of later batches
-    // count, the last of them (metadata.md; 0.3's DD-251).
-    const reopened = new Map<string, number>();
+    // The batch after which a plan change last reopened a criterion (`criteria_reopened`), and when that record was added:
+    // only ticks of later batches count, and of records outside a numbered batch those added later, the last of them all
+    // (metadata.md; 0.3's DD-251), as the ledger's projection has it.
+    const reopened = new Map<string, { after: number; at: number }>();
     for (const r of rs) {
       for (const x of r.criteriaReopened ?? []) {
-        if (x.task === t.id) for (const key of x.criteria) reopened.set(key, Math.max(x.afterBatch, reopened.get(key) ?? 0));
+        if (x.task !== t.id) continue;
+        for (const key of x.criteria) {
+          const last = reopened.get(key);
+          reopened.set(key, { after: Math.max(x.afterBatch, last?.after ?? 0), at: Math.max(added(r), last?.at ?? 0) });
+        }
       }
     }
+    const numbered = new Set(batches.map(b => b.record));
     // Ticks of records of other tasks (`criteria_others`), and those a record without front matter states outside its
     // criteria line (records.ts StatedTick).
     const others = records.filter(r => r.criteriaOthers?.some(ref => ref.startsWith(`${t.id}#`)));
@@ -776,18 +783,24 @@ export function join(input: JoinInput): JoinOutput {
       const c = criteria.get(cid);
       if (!c) continue;
       // A start record's `criteria_checked` ticks at batch 0 (ADR-0081 decision 8).
-      const after = reopened.get(c.key);
-      const ticking = batches.filter(b => b.checked.includes(c.key) && (after === undefined || b.n > after));
-      const atStart = after === undefined ? starts.find(r => r.fieldConfidence?.criteria === 'front-matter' && r.checked.includes(c.key)) : undefined;
-      const tick = after === undefined ? ticking[0] : ticking.at(-1);
+      const again = reopened.get(c.key);
+      const ticking = batches.filter(b => b.checked.includes(c.key) && (!again || b.n > again.after));
+      const atStart = !again ? starts.find(r => r.fieldConfidence?.criteria === 'front-matter' && r.checked.includes(c.key)) : undefined;
+      // Of a criterion reopened: the last record outside a numbered batch that ticks it since, unless a batch does later.
+      const since = !again ? undefined : [
+        ...primary.filter(r => r.checked.includes(c.key) && !numbered.has(r.id)), ...others.filter(r => r.criteriaOthers!.includes(c.id)),
+      ].filter(r => added(r) > again.at).sort((a, b) => added(a) - added(b)).at(-1);
+      const last = ticking.at(-1);
+      const tick = !again ? ticking[0] : since && last && added(since) > added(recordOf.get(last.record)!) ? undefined : last;
       if (atStart) c.checked = { batch: 0, record: atStart.id, ...(atStart.day ? { day: atStart.day } : {}), prs: ownPrs(t.id, atStart) };
       else if (tick) c.checked = { batch: tick.n, record: tick.record, ...(tick.day ? { day: tick.day } : {}), prs: tick.prs };
-      else if (after === undefined) {
+      else {
         // Ticked outside a numbered batch: the criteria line of another record of the task (a
         // directive or decision record), a record of another task, else a stated tick.
-        const other = primary.find(r => r.checked.includes(c.key));
-        const elsewhere = other ? undefined : others.find(r => r.criteriaOthers!.includes(c.id));
-        const hit = other || elsewhere ? undefined : stated.find(x => x.k.keys.includes(c.key));
+        const counts = (r: HistoryRecord) => !again || r === since;
+        const other = primary.find(r => r.checked.includes(c.key) && counts(r));
+        const elsewhere = other ? undefined : others.find(r => r.criteriaOthers!.includes(c.id) && counts(r));
+        const hit = again || other || elsewhere ? undefined : stated.find(x => x.k.keys.includes(c.key));
         let check: CriterionCheck | undefined;
         if (other) {
           check = { record: other.id, ...(other.day ? { day: other.day } : {}), prs: ownPrs(t.id, other), via: 'record-line', confidence: 'high' };

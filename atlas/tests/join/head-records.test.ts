@@ -84,6 +84,27 @@ describe('DD-251: a criterion a plan change reopened', () => {
     expect(checked(case_(tick(1, 'D1, D2'), change(2, 1, 'D1')), `${T}#D1`)).toBeUndefined();
     expect(checked(case_(tick(1, 'D1'), change(2, 1, 'D1'), tick(2, 'D1'), change(3, 2, 'D1')), `${T}#D1`)).toBeUndefined();
   });
+
+  // Another task's record (`criteria_others`) and a record outside a numbered batch, as the ledger's projection counts them:
+  // after the reopening only, and the last tick of all.
+  const O = 'koine/0.3/A02/T00';
+  const elsewhere = (n: number) => batch(O, n, `criteria_checked: [D1]\ncriteria_others: [${T}#D1]\n`, 300 + n);
+  const two = (...records: RecordFile[]): JoinCase => ({ tasks: [{ id: T }, { id: O }], records });
+
+  it('ticked by another task\'s record after the reopening: by it; by one before the reopening: not checked', () => {
+    expect(checked(two(tick(1, 'D1'), change(2, 1, 'D1'), elsewhere(3)), `${T}#D1`)).toMatchObject({ via: 'criteria-others', record: expect.stringContaining('a02-t00-batch3'), prs: ['casxi-build#303'] });
+    expect(checked(two(tick(1, 'D1'), elsewhere(2), change(3, 1, 'D1')), `${T}#D1`)).toBeUndefined();
+  });
+
+  it('ticked by a batch and by another task\'s record after the reopening: by the later of the two', () => {
+    expect(checked(two(tick(1, 'D1'), change(2, 1, 'D1'), elsewhere(3), tick(4, 'D1')), `${T}#D1`)).toMatchObject({ batch: 4 });
+    expect(checked(two(tick(1, 'D1'), change(2, 1, 'D1'), tick(3, 'D1'), elsewhere(4)), `${T}#D1`)).toMatchObject({ via: 'criteria-others', record: expect.stringContaining('a02-t00-batch4') });
+  });
+
+  it('ticked after the reopening by a record of the task that is no numbered batch: by it', () => {
+    const directive = file(T, 3, 'directive', 'criteria_checked: [D1]\n', 203);
+    expect(checked(case_(tick(1, 'D1'), change(2, 1, 'D1'), directive), `${T}#D1`)).toMatchObject({ via: 'record-line', record: expect.stringContaining('directive3') });
+  });
 });
 
 describe('criteria_others and the PRs of a task', () => {
