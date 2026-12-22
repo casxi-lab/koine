@@ -156,7 +156,7 @@
 | krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-28-v00-t16-close](../../progress/history/krepi/2026-11-28-v00-t16-close.md) |
 | krepi/0.1/V00/T17 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T18 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（review）；[2026-12-22-v00-t19-batch1](../../progress/history/krepi/2026-12-22-v00-t19-batch1.md) |
+| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（verifying）；[2026-12-22-v00-t19-batch1](../../progress/history/krepi/2026-12-22-v00-t19-batch1.md) |
 
 ### krepi/0.1/V01
 
