@@ -65,6 +65,7 @@ import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } fr
 import { extractAdrs } from './sources/adrs.ts';
 import { extractCas, FROZEN_LOCK_PIN_ENV } from './sources/cas.ts';
 import { extractCitations } from './sources/citations.ts';
+import { withClosedStages } from './sources/closed-stages.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
@@ -202,7 +203,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env, opts.readExport));
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx)),
-    timed(timings, '  status', () => extractStatus(ctx)),
+    // With the decisions and findings of the stages the switched projects left (sources/closed-stages.ts).
+    timed(timings, '  status', async () => withClosedStages(await extractStatus(ctx), ledger, ctx.build.key)),
     timed(timings, '  adrs', () => extractAdrs(ctx)),
     timed(timings, '  records', () => extractRecords(ctx)),
     timed(timings, '  docs', () => extractDocs(ctx)),
@@ -250,7 +252,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   if (ledger.switched.size > 0) {
     const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
     // The main commit the run stands on: a working tree's branch base, else the first parent of the commit read
-    // (lib/ledger-view.ts standsOn, which the view's reading of a new stage shares).
+    // (lib/ledger-view.ts standsOn).
     quality.push(...claimDiagnostics(ledger, ctx.build.key), ...await lagDiagnostic(ledger, ctx.build.key, await standsOn(ctx), isAncestor),
       ...unlinkedPrs(ledger, timeline.timeline, timeline.part.entities));
   }

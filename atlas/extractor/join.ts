@@ -62,7 +62,7 @@ import type { Part } from './lib/context.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
-import { EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
+import { EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, readBeside, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch } from './search.ts';
 import { searchBudget, shardSearch, type SearchShards } from './search-shards.ts';
@@ -599,7 +599,8 @@ export function join(input: JoinInput): JoinOutput {
   const frozen = new Set(versions.filter(v => v.phase === 'frozen').map(v => v.id));
   const archivedMissing: EntityId[] = [];
   // The switched projects' current stages, by version id, and their stages from the switch on (koine/0.3/A05/T02 D3); the
-  // stage read beside a new one the export has not written as when the table named it (stageReads; koine/0.3/A04/T03 D3).
+  // stage read beside a new one the export has not written as when the table named it (stageReads; koine/0.3/A04/T03 D3),
+  // but its page is not judged (koine/0.3/A04/T07 D2).
   const ledgerOf = new Map<EntityId, LedgerStage>((input.ledger ? stageReads(input.ledger) : []).map(s => [`${s.project}@${s.stage}`, s]));
   const ledgerVersion = (version: EntityId) => !!input.ledger && isLedgerStage(input.ledger, version.split('@')[0], version.split('@')[1]);
   // A task of a switched stage read from the export takes T56's work state, the active-slot function's as the export
@@ -622,8 +623,8 @@ export function join(input: JoinInput): JoinOutput {
       if (frozen.has(w.version)) archivedMissing.push(w.id);
       else if (ledgerVersion(w.version)) {
         // A stage of a switched project with no row of it (a task a plan change added, a stage closed after the switch,
-        // whose directory is not read, DD-214): the ledger's state when it has events of the task, else PLANNED, NOT
-        // RUN; a milestone as its tasks give it.
+        // whose directory is not read once the export has written the current one, koine/0.3/A04/T07 D2): the ledger's
+        // state when it has events of the task, else PLANNED, NOT RUN; a milestone as its tasks give it.
         const t = w.kind === 'task' ? input.ledger!.group?.tasks[w.id] : undefined;
         if (t && vocab().works.includes(t.work as Work)) {
           w.work = t.work as Work;
@@ -656,6 +657,7 @@ export function join(input: JoinInput): JoinOutput {
     if (byId.has(id)) continue;
     const [project, stage] = id.split('/');
     const read = ledgerOf.get(`${project}@${stage}`);
+    if (read && input.ledger && readBeside(input.ledger, read)) continue;
     const given = !!read && st[id].src.path === renderedPage(read.project, read.stage) && exportGives(id, read);
     note(given ? 'info' : 'warning', 'join-status-unknown', `status row ${id} names no task or milestone of the plans${given ? `; ${EXPORT_GIVES}` : ''}`, st[id].src);
   }

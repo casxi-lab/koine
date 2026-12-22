@@ -14,7 +14,7 @@ import { BUILD, createContext } from '../../extractor/lib/context.ts';
 import { isShadowReport } from '../../extractor/ledger-quality.ts';
 import { budgetCore, compareSides, itemBudgetCore, type ShadowSide } from '../../ledger/shadow/compare.ts';
 import { shadow, shadowReport, type ShadowResult } from '../../ledger/shadow/main.ts';
-import { activeSlots, type NextStepsFn } from '../../shared/ledger/next.ts';
+import { activeSlots, budgetText, type NextStepsFn } from '../../shared/ledger/next.ts';
 import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { Core } from '../../shared/model.ts';
 import { extractSample } from '../lib/sample-tree.ts';
@@ -229,6 +229,14 @@ describe('下一步\'s 剩余预算: the size, the limit and the budget used (OD
     for (const other of ['待定', 'M，≤4 批', '≤4 批，用 1']) expect(budgetCore(other)).toBe(other);
     expect(itemBudgetCore(item(full))).toBe(item(short));
     expect(itemBudgetCore('`koine/0.3/C00/T02`（活动，已开工）：批 2，D3')).toBe('`koine/0.3/C00/T02`（活动，已开工）：批 2，D3');
+  });
+
+  it('the item of a cell with links, the full gate\'s limit and the clause of TS-07 reads as the page\'s short form, which the rollback writes (koine/0.3/A04/T07 D3)', () => {
+    const cell = 'M，≤3 个 `atlas/` 的 PR（PR 1 新增；见 [关闭记录](../progress/history/koine/2026-12-05-g00-t03-close.md)、[交付计划](koine.md#任务行与执行)），完整门 ≤2 次；用尽按 TS-07 停止';
+    const text = budgetText(cell, { used: 0 });
+    expect(text).toBe(`${cell.replace('；用尽', '，用尽')}，用 0`);
+    expect(diff([item('M，≤3 个 `atlas/` 的 PR，用 0')], [item(text)])).toEqual([]);
+    expect(diff([item('M，≤3 个 `atlas/` 的 PR，用 1')], [item(text)])).toEqual([['koine/0.3/C00/T02', ...['1', '0'].map(n => `1. ${item(`M，≤3 个 atlas/ 的 PR，用 ${n}`).replace(/`/g, '')}`)]]);
   });
 
   it('the short form and the full text of the same values are equal', () => {

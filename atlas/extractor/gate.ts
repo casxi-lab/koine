@@ -14,7 +14,11 @@
 //   `--worktree` there is no such date); a line moved as it is (`unpairedLines`); and files other
 //   than Markdown documents (`isMarkdownDocument`: `*.md` outside atlas/), of which also the
 //   records under progress/history/ (archived ones too) whose file name starts with a day before
-//   BARE_REFS_FROM, and symbolic links.
+//   BARE_REFS_FROM, and symbolic links. Nor, in the commit that rolls a project back to git (its row of the
+//   ledger effectivity table reads 台账 at P and 已回退 at R), the status page of the stage the row names and
+//   that stage's milestone pages: the command writes them back (ledger/rollback/), so their lines are the
+//   registers' as they stood before the cutover or as the ledger took them, not new writing
+//   (`restoredPage`; koine/0.3/A04/T07 D3, 0.3's DD-467). Every other page of that commit is judged.
 // - The rule (`bareRefs`): a PR is written `<repository key>#<number>` and a commit
 //   `<repository key>@<commit>`, the keys being the page's (`MetadataRules.repoKeys`). The error
 //   `gate-bare-pr` is a `#<number>` that no repository key directly precedes, or a PR reference the
@@ -33,8 +37,9 @@ import { parseMd, type MdDoc } from '../parse/md.ts';
 import { RE_MAIN_REPO, RE_PR_REPO } from '../shared/ids.ts';
 import type { Day, Diagnostic } from '../shared/model.ts';
 import { originalPath } from './lib/archive.ts';
-import { diag, isMarkdownDocument, type ExtractCtx } from './lib/context.ts';
+import { diag, isMarkdownDocument, sourceRef, type ExtractCtx } from './lib/context.ts';
 import type { GitRepo, LineDiff } from './lib/git.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, ROLLED_BACK, statusPagePath, SWITCHED } from './lib/ledger-view.ts';
 import { METADATA_PAGE, readMetadataRules } from './lib/metadata.ts';
 import { maskUrls } from './sources/docs.ts';
 import { laDay } from './timeline.ts';
@@ -161,6 +166,18 @@ export function unpairedLines(diff: LineDiff, reads: (path: string, mode: string
   return out;
 }
 
+/**
+ * Whether a path is a status page the commit read writes back from the ledger, `base` and `head` being tracking.md at P
+ * and at R: the page of a project's stage, or one of its milestone pages, whose row of the effectivity table reads 台账
+ * at P and 已回退 at R. A table the run's spec does not read names none (its error is lib/ledger-view.ts's).
+ */
+export function restoredPage(base: string | undefined, head: string | undefined): (path: string) => boolean {
+  const rows = (text: string | undefined) => effectivityTable(text, line => sourceRef('', '', EFFECTIVITY_PAGE, line)).rows;
+  const was = new Set(rows(base).filter(r => r.state === SWITCHED).map(r => r.project));
+  const stems = rows(head).filter(r => r.state === ROLLED_BACK && was.has(r.project)).map(r => statusPagePath(r.project, r.stage).slice(0, -'.md'.length));
+  return path => stems.some(stem => path.startsWith(stem) && /^(?:-[a-z][0-9]{2})?\.md$/.test(path.slice(stem.length)));
+}
+
 /** The parents and the committer time of a commit, from its object (so a shallow clone's cut-off parents are still named). */
 export async function commitHeader(repo: GitRepo, sha: string): Promise<{ parents: string[]; time: number } | undefined> {
   const o = await repo.readObject(sha);
@@ -211,6 +228,8 @@ export async function bareRefGate(ctx: ExtractCtx, opts: { from?: Day } = {}): P
   const keys = (await readMetadataRules(ctx)).rules?.repoKeys;
   const keySet = keys ? new Set(keys) : undefined;
   const lines = unpairedLines(await ctx.build.lineDiff(base, head), (path, mode) => gateReads(path, mode, from));
+  const restored = restoredPage(await ctx.build.readFile(base, EFFECTIVITY_PAGE), await ctx.snap.readText(EFFECTIVITY_PAGE));
+  for (const path of [...lines.keys()].filter(restored)) lines.delete(path);
   const out: Diagnostic[] = [];
   for (const [path, set] of lines) {
     const text = await ctx.snap.readText(path);
