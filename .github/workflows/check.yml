@@ -23,7 +23,8 @@
 # 每个干活的作业打印各段的起止时刻与秒数，最后一步汇总，作时长的读数。时限（timeout-minutes）每个作业各设：照
 # ADR-0101 决策 6 取 koine/0.3/A04/T04 两次运行中该作业较长的秒数乘 1.5、向上取整到分钟，不少于 5、不超过 20 分钟；
 # 读数之前取决策 6 的估值（extractor 与 vitest 9 分钟，deploy、check 5 分钟）与决策 13 的下限（changes、
-# vitest-checkout 5 分钟）。action 按完整提交 SHA 钉住，注释写版本。
+# vitest-checkout 5 分钟）。extractor 过复核线之后照同一公式由 main 最近两次推送运行重定（OD-D646；
+# atlas/README.md 的 The workflow check 一节），现为 11 分钟。action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
 # merge_group：PR 进合并队列时 GitHub 发出（只有 checks_requested 一种），规则集要求的 check 在队列为它建的合并
@@ -114,7 +115,7 @@ jobs:
   extractor:
     name: extractor
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 9
+    timeout-minutes: 11
     permissions:
       contents: read
     env:
