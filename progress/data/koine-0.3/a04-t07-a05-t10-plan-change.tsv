@@ -18,8 +18,6 @@ plans/koine-0.3.md:355	计数与摘要	至 `koine/0.3/A04/T06` COMPLETE；另承
 plans/koine-0.3.md:366	变更	-	新任务行：S，1 个 `atlas/` 的 PR，验收依赖“—”，D1–D6；承接 DD-461、DD-378、DD-463、DD-467、DD-376、DD-377、DD-400、DD-466	OD-D641;OD-D643;设计定
 plans/koine-0.3.md:370	计数与摘要	A05 导言止于 `koine/0.3/A05/T09` 的并入	加一句：`koine/0.3/A05/T10` 的新建（承接 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454）	OD-D641;OD-D642
 plans/koine-0.3.md:372	计数与摘要	本节 10 个任务；不关闭代码的至 `koine/0.3/A05/T09`；另承接止于 DD-457	11 个任务；至 `koine/0.3/A05/T10`；加 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454	OD-D641;规则推出
-plans/koine-0.3.md:384	变更	首格：那次重装又等 `koine/0.3/A05/T09` 的实现 PR 合并（OD-D634）	加：三件都办完那天再看等不等 `koine/0.3/A05/T10`（写在它的任务行）；判据、“不含”与预算不变	OD-D642
-plans/koine-0.3.md:385	变更	首格：那次重装等本任务的实现 PR 合并（OD-D634）	加：那时再看等不等 `koine/0.3/A05/T10`（写在它的任务行）；判据、“不含”（含 DD-463 照台账中它的承接）与预算不变	OD-D642
 plans/koine-0.3.md:386	变更	-	新任务行：S，1 个 `atlas/` 的 PR，验收依赖“—”，D1–D5；承接 DD-460、DD-462、DD-468、DD-464、DD-348、DD-381、DD-454；重装的看法照 OD-D642 写全	OD-D641;OD-D642;设计定
 plans/koine-0.3.md:454	排序	第 26 条：那次重装又另等第 27 条的 `koine/0.3/A05/T09`	加：三件都办完那天再看等不等第 29 条的 `koine/0.3/A05/T10`	OD-D642
 plans/koine-0.3.md:455	排序	第 27 条：那次重装因此另等本任务的实现 PR 合并	加：那时再看等不等 `koine/0.3/A05/T10`（第 29 条）	OD-D642
@@ -48,18 +46,20 @@ plans/koine-0.3.md:109	适用范围	SR 的超限：预留行超过上限的条�
 plans/koine-0.3.md:118	变更	共用判据 CU：写明回退的步骤；窗口内的回退 PR 随一份计划变更合并	不改：判的是切换任务自己写的步骤（未关闭的只有 `koine/0.3/C01/T04`）；窗口收窄由所引决策 13 的注记给出，不加进它已冻结的判据	OD-D643;设计定
 plans/koine-0.3.md:247	变更	前提表止于第十二行	不改：两个任务都没有开工前提；`koine/0.3/A05/T10` 原拟等的 koine#1494 已合并（koine@`418a6f08`）	规则推出
 plans/koine-0.3.md:362	变更	第一父提交写旧阶段时另读旧阶段的目录（OD-D564、OD-D565）	不改：已 COMPLETE，任务行照旧；读法由 `koine/0.3/A04/T07` 的 D2 改（OD-D641）	OD-D641
+plans/koine-0.3.md:384	变更	首格：那次重装顺延到本任务关闭之后，又等 `koine/0.3/A05/T09` 的实现 PR 合并（OD-D634）	不改：原句仍成立；三件都办完那天再看等不等 `koine/0.3/A05/T10` 写在 `koine/0.3/A05/T10` 的任务行、依赖一节、排序与推进队列；本任务已关闭（koine#1502，koine@`a78b4c39`）	OD-D642;设计定
+plans/koine-0.3.md:385	变更	首格：那次重装等本任务的实现 PR 合并、随同一次重装生效（OD-D634）	不改：原句仍成立，再看等不等 `koine/0.3/A05/T10` 的写处同上；本任务的单份记录在 koine#1506（草稿），还没有合并，改它的任务行就成了它开工时或开工之后的计划变更：前者要先于它的记录合并，后者要把它转为两份写法（ADR-0083 决策 12、9）	OD-D642;设计定
 plans/koine-0.3.md:525	预算	48 批，止损线 72	不改：两个任务都只有 `atlas/` 的 PR	规则推出
 plans/koine-0.3.md:535	预算	本版要负责人批准合并的 PR	不改：两个任务的 PR 都不在此列	规则推出
 docs/governance/metadata.md:434	适用范围	实施任务至 `koine/0.3/A05/T08`	不改：`koine/0.3/A05/T10` 由它的 D5 随实现 PR 加进（同 `koine/0.3/A05/T06`–`koine/0.3/A05/T09` 的先例）；`koine/0.3/A04/T07` 改的是抽取器、回退命令与规则文字，不实施守卫与判定，不列（同 `koine/0.3/A04/T03`）	设计定
 docs/governance/tracking.md:71	适用范围	读台账生效表的任务至 `koine/0.3/A05/T08`	不改：同上	设计定
-docs/governance/metadata.md:655	变更	第一父提交写上一阶段时另读旧阶段的目录（OD-D564、OD-D565）	不改：规则页与代码同一个 PR 改（`koine/0.3/A04/T07` 的 D2、D4）；代码合并之前现行读法仍是这一条	OD-D641
+docs/governance/metadata.md:655	变更	第一父提交写上一阶段时另读旧阶段的目录（OD-D564、OD-D565）	不改：规则页与代码同一个 PR 改（`koine/0.3/A04/T07` 的 D2、D4；只读当前阶段的目录一句，即 OD-D285 第 1 题，那时也不改）；代码合并之前现行读法仍是这一条	OD-D641
 docs/governance/metadata.md:677	变更	“回退”一条，与其后“演练”一条、“编号与租约”一节	不改：由 `koine/0.3/A04/T07` 的 D4 写（OD-D643 定由它写进规则页）	OD-D643
 docs/governance/metadata.md:487	变更	`decision.open` 的守卫，与 `finding.assign`、`finding.note` 的 `basis`	不改：由 `koine/0.3/A05/T10` 的 D5 随实现 PR 改	OD-D641
 docs/decisions/0080-koine-ledger-rules.md:85	变更	决策 23：回退截止日是 `cutover` 事件的 `deadline`（合并日加 30 天）	不改：截止日的算法不变，窗口另以实例化下一阶段为止（ADR-0076 的注记）	OD-D643
 atlas/deploy/README.md:443	变更	部署事项（安装包与重装的做法）	不改：只写做法，重装的时机写在计划页	规则推出
 atlas/README.md:3485	变更	Reading the export 与 Rollback 两节	不改：随 `koine/0.3/A04/T07` 的 D4 改	OD-D641
 atlas/README.md:2149	变更	Guards and the ledger agent、The writing tool 与 Reconciler 三节	不改：随 `koine/0.3/A05/T10` 的 D5 改	OD-D641
-progress/history/koine/2026-12-21-a05-t08-start.md:115	变更	末尾追加的一节：那次重装另等 `koine/0.3/A05/T09`（koine#1479 加）	不改：这一句仍成立；`koine/0.3/A05/T08` 只剩关闭记录，重装不是它的判据，再看等不等 `koine/0.3/A05/T10` 是项目会话那天的事，写在任务行（理由见记录）	OD-D642;设计定
+progress/history/koine/2026-12-21-a05-t08-start.md:115	变更	末尾追加的一节：那次重装另等 `koine/0.3/A05/T09`（koine#1479 加）	不改：这一句仍成立；`koine/0.3/A05/T08` 已关闭（koine#1502），重装不是它的判据，再看等不等 `koine/0.3/A05/T10` 是项目会话那天的事，写在任务行（理由见记录）	OD-D642;设计定
 progress/projects/koine-0.3.md:3	计数与摘要	指向页（koine 自 koine#1364 起为“台账”）	不改：两个新任务的状态、“下一步”与活动位由台账与改好的计划算出	规则推出
 progress/README.md:14	计数与摘要	koine 一行的工作状态“见台账”	不改：该行不写任务数	规则推出
 -	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列，按编号引用的编号不变	规则推出
