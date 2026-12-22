@@ -1,0 +1,48 @@
+item	criterion	group	wire	content	basis
+text	D4	值种类	0x44	字节长度加 UTF-8 字节，不做 Unicode 规范化	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 42
+list	D4	值种类	0x45	元素个数加各元素的值体	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 43
+tuple	D4	值种类	0x46	元素个数加各元素的值体	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 44
+record	D4	值种类	0x47	条目数加（标识符键，值体），键按 UTF-8 严格升序	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 45
+map	D4	值种类	0x48	条目数加（键种类标签，键，值体），键按 MapKey 全序严格升序	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 46
+iterator	D4	值种类	0x49	阶段数加左先右后的后序阶段表，根居末	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md 附表 47
+CollectionCursor	D3	迭代阶段	0x00	源只收 list，index <= 长度；契约写 canonical source collection，这里照冻结实现收窄，由陈述 PR 修订编码契约，归语义类，纳入 A2 审查	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn list
+Range	D3	迭代阶段	0x01	next、end、step 都是整数，step != 0	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn range
+Count	D3	迭代阶段	0x02	next、step 都是整数，step != 0，不结束	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn counter
+Zip	D3	迭代阶段	0x03	left < right == self - 1，pending 是可选的左元素	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn zip
+Enumeration	D3	迭代阶段	0x04	积、排列、组合三种；源都是 list；位置合法才接受	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs
+MapKey.bool	D3	映射键	0x00	后接 0x00 或 0x01；Truth.unknown 没有编码，构造时得 Unsupported	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP06
+MapKey.integer	D3	映射键	0x01	后接规范的有符号整数	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP06
+MapKey.text	D3	映射键	0x02	后接规范的 UTF-8 串；标签 >= 0x03 得 InvalidEncoding	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP06
+MapKeyTagAndCanonicalOrder	D3	陈述草案	-	键标签往返与未知标签拒收；条目换序后编码相同；乱序与重复键得 invalid	kalyx@17798129f:docs/components/encoding/contract.md Maps
+IteratorCanonicalStages	D3	陈述草案	-	同一规范迭代器只有一种阶段表；未剪枝、共享、乱序与越界的阶段得 invalid	kalyx@17798129f:docs/components/encoding/contract.md Composite iterators
+IteratorResumption	D3	陈述草案	-	编码成功时，对任意步数 k，解码所得与原迭代器在 k 步内产出相同的元素、同时结束；步进只写纯函数，不作迭代的规格	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP10
+CompositeDepthBoundary	D3	陈述草案	-	编码与解码都在深度大于 maxDepth 时得 ResourceLimit(depth)，等于时不因深度失败	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP04
+CompositeCanonicalization	D4	陈述草案	-	规范化幂等，规范值不变，种类与标签不变，Same 是等价关系	kalyx@17798129f:docs/components/encoding/contract.md ENC-R02
+CompositeRoundTripAndSoundness	D4	陈述草案	-	限额内的规范值往返；接受的字节串恰是所解值的编码；超限得 ResourceLimit	kalyx@17798129f:docs/components/encoding/contract.md ENC-R04、ENC-R05
+CompositeInjectivityAndDigests	D4	陈述草案	-	编码相等当且仅当 Same；摘要作参数	kalyx@17798129f:docs/components/encoding/contract.md ENC-R02、ENC-R09
+CompositeStrictRejection	D4	陈述草案	-	截断、尾字节与第一、二份都不含的标签（四个留位除外）得 invalid；四个留位得 unsupported	kalyx@17798129f:docs/components/encoding/contract.md ENC-R06
+CompositeLimitMonotonicity	D4	陈述草案	-	放宽限额不改变 ok、invalid、unsupported 的结论	kalyx@17798129f:docs/components/encoding/contract.md ENC-R12
+CompositeExtendsPartOne	D4	陈述草案	-	第一份的 44 种值的编码与解码结果不变；负责人定第一份规格出下一版时随之修改	kalyx@17798129f:verification/Kalyx/Spec/Encoding/Codec.lean
+CompositeCostAgreement	D4	陈述草案	-	不含迭代器的值，计费等于 Value.cost，深度等于 Val.depth；原子成本取第一份规格的 Part1Value.cost，负责人就 kalyx/0.3/F04/T01 的出入另有决定时随之修改	kalyx@17798129f:verification/Kalyx/Spec/Value/Cost.lean
+CompositeWitnesses	D4	陈述草案	-	六种值、五种阶段、三种键与深度 128、129 的字节实例	kalyx@17798129f:docs/components/encoding/contract.md Testing obligations
+max_depth	D3	深度规则	-	界取 Limits.maxDepth，默认 128；只在字面量解析、编码与解码三处检查，运行时构造与步进不查；本份只陈述后两处	kalyx@17798129f:verification/Kalyx/Spec/Value/Cost.lean Limits.default、Collections.lean enforcesMaxDepth
+leaf	D3	深度规则	-	第一份的原子与 text 记 0	kalyx@17798129f:verification/Kalyx/Spec/Value/Collections.lean Val.depth
+container	D3	深度规则	-	list、tuple、record、map 各在子值的最大深度上加 1，空容器记 1	kalyx@17798129f:verification/Kalyx/Spec/Value/Collections.lean Val.depth
+stage	D3	深度规则	-	每个迭代阶段加 1，其下取子阶段、源集合与 pending 的最大深度	kalyx@17798129f:docs/components/value/contract.md Depth enforcement
+advance	D3	规范化草案	-	冻结实现的 advance 标志折进 next 或 positions，不写进字节；剩余 0 项的 Range 不折算，照 Finished 一行写；枚举没有后继时 done 为真、positions 为空	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn leaf
+Count 越过整数限额	D3	规范化草案	-	折算出的 next 超过 maxIntegerBits 时编码得 ResourceLimit(integerBits)；规格测试含 Count(2^4096-1, 1) 走一步之后的一例	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn advance_integer
+Finished	D3	规范化草案	-	已结束的阶段与剩余 0 项的 Range 都写成空 list 的 CollectionCursor，下标 0；解码遇到剩余 0 项的 Range 得 invalid，契约只写 step != 0，由陈述 PR 修订，归语义类	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs fn update_forecast
+forecast	D3	规范化草案	-	不写进字节，解码时重算	docs/decisions/0102-kalyx-0.3-value-model-and-encoding.md DP10
+标签	D4	依赖的形状	0x44..=0x49	六种的名字与标签	kalyx@17798129f:verification/Kalyx/Spec/Value/Kinds.lean
+键的变体与全序	D3	依赖的形状	-	MapKey 三个变体、MapKey.cmp，拒收 Truth.unknown	kalyx@17798129f:verification/Kalyx/Spec/Value/Truth.lean
+record 的键	D4	依赖的形状	-	ASCII 标识符，按 UTF-8 严格升序存放	kalyx@17798129f:verification/Kalyx/Spec/Value/Collections.lean WellFormed
+集合的计费	D4	依赖的形状	-	容器 (1, 8)，字符串 (1, 8+b)，键另加 (0, b(k))	kalyx@17798129f:verification/Kalyx/Spec/Value/Cost.lean
+整数键与布尔键的 b(k)	D4	依赖的形状	-	契约与规格都没写具体值，照 kalyx/0.3/F03/T01 就此请负责人作的决定	kalyx@17798129f:docs/components/value/contract.md COL-R08
+迭代器的计费	D4	依赖的形状	-	契约与规格都没写，照负责人就本行作的决定；next 折算之后，Range 与 Count 的数成本会与冻结快照不同	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs fn cost_work
+Mathlib.Topology.Algebra.Module.Equiv.Pi	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.Analysis.Complex.UpperHalfPlane.Manifold	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.CategoryTheory.Limits.Constructions.Equalizers	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.CategoryTheory.Monoidal.Rigid.Braided	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.CategoryTheory.SmallObject.TransfiniteCompositionLifting	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.Data.Set.Opposite	D5	不得导入	-	KD-398 所说 6 个中的一个，旧镜像中它的 .hash 文件缺前导零	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
+Mathlib.RingTheory.Ideal.Basis	D5	不得导入	-	KD-398 没有数到的第 7 个，缺前导零的是它的 .c.hash 文件	krepi/0.1/V00/T19 批 1 的镜像构建日志 image-bf0144b.log
