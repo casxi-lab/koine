@@ -261,6 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K123 | 2026-12-22 | 改契约，同类的也许（推荐）；规则本身不清楚或要改含义的仍停下问 | — |
 | OD-K121 | 2026-12-22 | 都并进 V00/T18（推荐） | [2026-12-22-v00-t18-plan-change](../../progress/history/krepi/2026-12-22-v00-t18-plan-change.md) |
 | OD-K120 | 2026-12-22 | 3 项都留（krepi-591 第 3 题选“批准，条件满足就合并（推荐）”，选项写明 3 个用例都留；同题对 krepi#133 的合并批准不登号） | — |
 | OD-K119 | 2026-12-22 | 五份回答都选推荐项。krepi-581 第 2 题（b059172757d077008bdd29c80be995620c853f6f82cc4bf9b8033965c1863e34）：许删 objects 中调用者已存在的过时注释与 `#[allow(dead_code)]`。krepi-582（ce2aa078da04af78ba1f90ce93394908e7f12b85405916d9501f2b3f3cd68a5b）：许改 budget-schedule 的两处概述，仍在 150 行之内。krepi-583（aba34e98412befde1c6746a03a31198a4b91934a8303bfcb2578745915c5a213）：许改四处契约文字（错误表一处没有用），再删 4 处标记。krepi-585（539cbe2e189db24aa4ea12dac9451fcd07176b507574c549e52e3be28df9f5c3）：过时的说法与契约三句都改（错误表一处没有用）。krepi-590 第 1 题：追认 formal-verification 两段、capabilities 契约三处、证明页两段。 | [2026-12-22-f03-t01-batch5](../../progress/history/krepi/2026-12-22-f03-t01-batch5.md) |
@@ -504,6 +505,7 @@
 | KD-425 | 2026-12-22 | OPEN | `krepi/0.1/F03/T01` 批 5（krepi#136） | （中）`krepi@93b7d51:kernel/src/objects/table.rs:180` 的注释仍说 `ObjectTable::entry` 由计划中的 capabilities 模块调用；该模块已实现而不调用它，`krepi@93b7d51:docs/domains/objects-capabilities/objects/contract.md:101` 已改为只有测试调用。`#[allow(dead_code)]` 应当保留 | 把注释改为只有测试调用；由下一个获准改 objects 源码的任务顺改 | — |
 | KD-426 | 2026-12-22 | OPEN | `krepi/0.1/F03/T01` 批 5（krepi#136） | （低）`krepi@93b7d51:docs/features/kernel/capabilities.md:178–180` 写 “An error of the write phase can leave the first deletions of a step on the copies”，没有盖住拆表一步中后一次删除的 `StaleReference`；契约（`krepi@93b7d51:docs/domains/objects-capabilities/capabilities/contract.md:738–753`、:790–802）已不把它归进写阶段。不变量排除这种情形，下一句仍要求组合者在任何错误之后丢弃写集，所以不误导实现 | 改为 “A later error can leave …”，随批 6 改功能文档时做 | `krepi/0.1/F03/T01` |
 | KD-427 | 2026-12-22 | OPEN | `krepi/0.1/V04/T01` 批 1（krepi#133） | （低）budget-ledger 契约的 Charging and debt 一节说扣减的闭式等于逐刻扣减、逐边界补充的模型（`krepi@4787432:docs/domains/scheduling/budget-ledger/contract.md:327–330`），没有写 b ≤ P 的条件；b > P 时两者不等（E = 0、P = 1、b = 2、s = 2、since = 2、now = 4 时闭式给 1，逐刻给 0）。同页 Bounds（`krepi@4787432:docs/domains/scheduling/budget-ledger/contract.md:199–202`）已写每个额度与 cap 都至多为 P，登记的性质 `ClosedFormIsTickModel` 也带这个前提，所以只是措辞。`Spec/BudgetLedger/Charge.lean` 与 `Properties.lean` 的两处同类说明已在 krepi#133 改正 | 该句加 “for a budget or cap of at most the period”，随登记 PR 改契约时做 | `krepi/0.1/V04/T01` |
+| KD-429 | 2026-12-22 | OPEN | `krepi/0.1/V07/T00` 批 1（规格起草第 3 步，停止条件 5） | （中）waits 契约的向量 waits-admission-2（`krepi@042a8bd:docs/domains/ipc-waits/waits/contract.md:1188`）说 T1 在 2 作 call 并排队之后，T2 “its receive on E2” 在自己的一例中阻塞；IPC 契约规定队列中有 call 时 receive 当即取走、不阻塞（`krepi@042a8bd:docs/domains/ipc-waits/ipc/contract.md:306–309`、`krepi@042a8bd:docs/domains/ipc-waits/ipc/contract.md:323–324`）。规格的重放给 ok、一个 reply 句柄、badge 9 与两个字；原型测试在取到 endpoint 之前就以 Capacity 拒绝，从没有断言过阻塞，所以是改写契约行时写错的 | `krepi/0.1/V07/T00` 的规格 PR 改正这一行（文档类，OD-K123），向量文件照改后的行写 | `krepi/0.1/V07/T00` |
 
 ### 已处置
 
