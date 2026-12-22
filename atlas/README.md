@@ -2398,7 +2398,9 @@ and every answer says what waits and what was refused when posted later.
   are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
   that project's worktree.
 - Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
-  that writes `batches` gives that batch (`latestBatches`, DD-207); a difference is a warning only.
+  that writes `batches` gives that batch, moved on by the batches stopped since (`batchPlan`, as the
+  下一步 item: Active slots and the next step, below; DD-207, DD-411), and the warning then names the
+  stop; a difference is a warning only.
 - Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
   one number per label, taken from the project's lease (only where the project writes `ledger`).
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
@@ -2592,8 +2594,9 @@ project.
 
 - Input. The plan (`PlanStage`): a stage's tasks with their queue positions, acceptance
   dependencies, criterion keys, reserved rows, budget cells and cancellations, the merged records of
-  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_unchecked`, whether
-  `criteria_progress` is there) and whether the stage gate's close record is merged. The ledger
+  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`,
+  `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
+  is merged. The ledger
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
   git) with, from the events, the `until` of each stop, when each wait was set, the claims pending
@@ -2629,7 +2632,8 @@ project.
   `gate` (every task effective COMPLETE, the gate not closed). Shared-page notices about a task not
   acknowledged by all are shown beside it (已告知 n/m); a pending claim satisfies no condition. The
   下一步 items (T10): the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-  the latest merged record writing `batches`, 0.3's DD-207; `批 n，不勾判据` for an empty batch, 0.3's
+  the latest merged record writing `batches`, moved on by the batches stopped since, `batchPlan`,
+  below; 0.3's DD-207, DD-411; `批 n，不勾判据` for an empty batch, 0.3's
   DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
   `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
   records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
@@ -2637,6 +2641,19 @@ project.
   page rendered with it and read back would need the reader to know it. "Latest" is the order the
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
+- `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
+  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, moved on
+  by the batches stopped since (OD-D637; 0.3's DD-411; koine/0.3/A05/T07 D3). A stopped batch is one with
+  a stop record merged after that record and no later batch record of the same number (a batch that went
+  on under its number after the stop is an ordinary one; a decision record is not the batch going on).
+  The criteria planned for it that no record since the plan, up to its stop, checks go to the next batch,
+  and every batch after it moves one on; several stopped batches are taken in turn, by number. So with
+  D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next is
+  `批 3，D3`, then `批 4，D5`. Nothing moves where nothing is left: every criterion of the stopped batch
+  checked, a batch planned as `[]`, or one the plan does not list. A record that writes `batches` after
+  the stop, or the stop record itself, is read as it writes them. An ordinary batch that checks nothing
+  moves nothing: the record that wants its criteria planned again writes `batches`, as before. Whether
+  the budget holds the batches so moved is not judged here: `write-stop` still comes of the budget used.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
