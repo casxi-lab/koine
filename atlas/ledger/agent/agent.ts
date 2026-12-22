@@ -93,7 +93,11 @@ export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
 export interface Kept { spec: LedgerSpec; state: Projection; index(): FactsIndex }
 export interface Draft { type: string; subject: string; payload: Record<string, unknown>; project?: string; source?: string; expect?: number; note?: string; corrects?: number; id?: string }
-/** `rewrites`: of a preview, the cells the table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts). */
+/**
+ * `code` and `reason` of a `queued` event: `may-be-stored`, when it was posted and no answer, or not the whole of one, came
+ * (koine/0.3/A05/T10 D2); one that waits without having been sent has neither. `rewrites`: of a preview, the cells the table writes otherwise than the draft's text
+ * (its pipes escaped; ledger/cells.ts).
+ */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
 export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
 
@@ -111,6 +115,9 @@ function sameSigned(stored: LedgerEvent, ev: Record<string, unknown>): boolean {
   const { seq: _s, prev: _p, hash: _h, ...body } = stored;
   return jcs(body) === jcs(ev);
 }
+
+/** What of an event is the fact: the rest (`at`, `expect`, `actor`, the signature) differs when it is sent again. The writing tool compares the same (write/main.ts). */
+export const FACT = ['type', 'project', 'subject', 'mode', 'payload', 'note', 'corrects'] as const;
 
 /** Whether a stored event comes from this unsigned draft: the same type, subject and payload. */
 function sameDraft(stored: LedgerEvent, draft: Record<string, unknown>): boolean {
@@ -320,7 +327,10 @@ export class Agent {
     return `the agent's mirror ends at seq ${this.d.store.head().seq} and homelab holds seq ${this.answered}, not read back (homelab did not answer)`;
   }
 
-  /** Read the events the mirror lacks; false when homelab is unreachable. */
+  /**
+   * Read the events the mirror lacks; false when homelab is unreachable. What the mirror holds by then leaves the queue,
+   * also when a later page failed (`settle`).
+   */
   private async sync(): Promise<boolean> {
     try {
       for (;;) {
@@ -334,18 +344,34 @@ export class Agent {
     } catch (e) {
       if (e instanceof Unreachable) return false;
       throw e;
+    } finally {
+      this.settle();
+    }
+  }
+
+  /**
+   * The signed queued events the mirror holds leave the queue as stored (DD-462): the server kept them and the answer was
+   * lost, so they are in the stored projection, and counted again as waiting they would give the drafts after them an
+   * `expect` one too high. Only the same event: another one under its id waits on, for the server's 409.
+   */
+  private settle(): void {
+    const waiting = new Map(this.signedEntries().map(e => [String(e.event.id), e]));
+    if (waiting.size === 0) return;
+    for (const ev of this.d.store.mirror()) {
+      const e = waiting.get(String(ev.id));
+      if (e && sameSigned(ev, e.event)) this.drop(e.project, e.order);
     }
   }
 
   // --- posting -------------------------------------------------------------------------------
 
   /** Post one signed event (stored: the server's seq and hash); 'unreachable' leaves it to the caller to queue. */
-  private async post(ev: Signed): Promise<{ status: 'stored'; seq: number; hash?: string } | { status: 'refused'; code: string; reason: string } | { status: 'unreachable' }> {
+  private async post(ev: Signed): Promise<{ status: 'stored'; seq: number; hash?: string } | { status: 'refused'; code: string; reason: string } | { status: 'unreachable'; sent: boolean; reason: string }> {
     let ans;
     try {
       ans = await this.d.server.post([ev]);
     } catch (e) {
-      if (e instanceof Unreachable) return { status: 'unreachable' };
+      if (e instanceof Unreachable) return { status: 'unreachable', sent: e.sent, reason: e.message };
       throw e;
     }
     if (ans.seq > this.answered) this.answered = ans.seq;
@@ -374,15 +400,15 @@ export class Agent {
    * next is judged on what the server holds; when it cannot be kept, the posting stops there and the rest wait in the queue.
    */
   private async flushSigned(): Promise<void> {
-    const entries = this.signedEntries();
-    if (entries.length === 0 || !(await this.sync())) return;
-    for (const e of entries) {
+    if (this.signedEntries().length === 0 || !(await this.sync())) return;
+    // Those the reading back found stored have left the queue (`settle`).
+    for (const e of this.signedEntries()) {
       if (this.behind()) return;
       const ev = e.event as Signed;
       const writer = e.writer;
-      // Stored already (the server kept it, the answer was lost): it leaves the queue as stored, not
-      // judged again on a state that holds it (verification L-b). Only the same event, though: another
-      // event under a reused id is posted, and the server's 409 is told (verification r2, L1).
+      // Read back stored since (after a post of this loop): it leaves the queue as stored, not judged
+      // again on a state that holds it (verification L-b). Only the same event, though: another event
+      // under a reused id is posted, and the server's 409 is told (verification r2, L1).
       const same = this.storedById().get(ev.id);
       if (same && sameSigned(same, ev)) {
         this.drop(e.project, e.order);
@@ -482,7 +508,8 @@ export class Agent {
   /**
    * Post a signed event, or queue it when homelab is unreachable or events already wait (an internal writer's marked with it, DD-404).
    * `keep` (a session's submit, DD-413; its declared drafts and its leases, DD-431): stored and not read back, the event is kept in
-   * the mirror from the server's answer (`keep`).
+   * the mirror from the server's answer (`keep`). Posted without a whole answer, the server may hold it: it waits as the
+   * others do, and leaves the queue when it is read back or is posted again then; the outcome says so (`may-be-stored`).
    */
   private async send(project: string, ev: Signed, writer?: InternalWriter, keep = false): Promise<Outcome> {
     const entry: QueueEntry = { signed: true, event: ev, ...(writer ? { writer } : {}) };
@@ -493,7 +520,7 @@ export class Agent {
     const r = await this.post(ev);
     if (r.status === 'unreachable') {
       this.enqueue(project, entry);
-      return { index: 0, id: ev.id, status: 'queued' };
+      return { index: 0, id: ev.id, status: 'queued', ...(r.sent ? { code: 'may-be-stored', reason: r.reason } : {}) };
     }
     if (r.status === 'refused') return { index: 0, id: ev.id, status: 'refused', code: r.code, reason: r.reason };
     if (keep) this.keep(ev, r.seq, r.hash);
@@ -644,7 +671,10 @@ export class Agent {
   /**
    * In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent, each kept
    * in the mirror when it is stored and not read back, as a submit's (DD-431). On a mirror known to lack an event none is
-   * prepared: they wait on, unsigned.
+   * prepared: they wait on, unsigned. A draft whose id the ledger holds with the same type, subject and payload was sent
+   * before: it leaves the queue with nothing said, unless its note, `corrects`, project or mode is another's
+   * (`differing`; DD-468): it was not stored, which is told (`id-conflict`). One of another type, subject or payload is
+   * judged and posted as any other, and refused by a guard or by the server's 409.
    */
   private async signDeclared(project: string): Promise<void> {
     const waiting = (this.d.store.project(project).queue as Entry[]).filter((e): e is Entry & { signed: false } => !e.signed);
@@ -654,6 +684,10 @@ export class Agent {
       const same = typeof e.draft.id === 'string' ? this.storedById().get(e.draft.id) : undefined;
       if (same && sameDraft(same, e.draft)) {
         this.drop(project, e.order); // sent before a crash took the agent down before it was dequeued
+        const other = this.differing(project, same, e.draft);
+        if (other.length > 0) {
+          this.reject(project, e.draft, 'id-conflict', `the ledger holds the id ${String(e.draft.id)} already, seq ${same.seq}, as another event (${other.join('; ')}): this draft was not stored; write it again without the id if it is to be`);
+        }
         continue;
       }
       // The entry leaves the queue only with a result: sent, queued signed, or refused and told (review L1).
@@ -668,6 +702,17 @@ export class Agent {
       this.drop(project, e.order);
       if (o.status === 'refused') this.reject(project, ev, o.code!, o.reason!);
     }
+  }
+
+  /**
+   * Where a stored event and an unsigned draft of `project` with its type, subject and payload differ in the rest of the
+   * fact (FACT), each named with both values: `project`, the mode the draft would be signed in now, `note`, `corrects`.
+   */
+  private differing(project: string, was: LedgerEvent, draft: Record<string, unknown>): string[] {
+    const now: Record<string, unknown> = { ...draft, project, mode: modeFor(this.d.effectivity(project), 'session') };
+    const say = (v: unknown) => (v === undefined || v === null ? 'none' : JSON.stringify(v));
+    return FACT.filter(k => k !== 'type' && k !== 'subject' && k !== 'payload' && (was[k] ?? null) !== (now[k] ?? null))
+      .map(k => `${k}: stored ${say(was[k])}, this draft's ${say(now[k])}`);
   }
 
   // --- numbers ---------------------------------------------------------------------------------

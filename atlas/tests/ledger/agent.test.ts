@@ -6,6 +6,8 @@
 
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -15,9 +17,10 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
 import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/export/keys.ts';
-import { Unreachable } from '../../ledger/agent/server.ts';
+import { httpServer, Unreachable, type LedgerServer } from '../../ledger/agent/server.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
+import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -901,5 +904,286 @@ describe('the agent signs only with the key main names for the next seq (batch 4
     await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
     expect(s.server.events).toMatchObject([{ type: 'notice.send', subject: 'koine', seq: 1 }]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+});
+
+/**
+ * The fixture's server behind an HTTP server on the loopback, as homelab is behind its port: `cut` says what becomes of
+ * the answer to `on` (the post by default), once the request was handled. `stalls`: the first 11 bytes of the body and
+ * nothing more, until the client's time limit; `closes`: the same, then the end of the connection; `page`: a whole body
+ * that is not JSON. `server` is a client with the time limit `limitMs`; `later` moves its clock past the backoff.
+ */
+async function behindHttp(fake: FakeServer, limitMs = 30_000) {
+  const o = { cut: 'whole' as 'whole' | 'stalls' | 'closes' | 'page', on: '/api/ledger/events', calls: [] as string[] };
+  const http = createServer((req, res) => {
+    let body = '';
+    req.setEncoding('utf8').on('data', (x: string) => (body += x)).on('end', () => void (async () => {
+      const url = new URL(req.url!, 'http://homelab');
+      o.calls.push(url.pathname);
+      const q = (body ? JSON.parse(body) : {}) as Record<string, unknown>;
+      let status = 200;
+      let value: unknown;
+      if (url.pathname === '/api/ledger/events') {
+        const { status: st, ...rest } = await fake.post(q.events as Record<string, unknown>[]);
+        [status, value] = [st, rest];
+      } else value = url.pathname === '/api/ledger/lease' ? await fake.quote(String(q.prefix), String(q.mode)) : await fake.after(Number(url.searchParams.get('after')));
+      const text = o.cut === 'page' ? '<html>a gateway</html>' : JSON.stringify(value);
+      res.writeHead(status, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)) });
+      if (url.pathname !== o.on || o.cut === 'whole' || o.cut === 'page') res.end(text);
+      else res.write(text.slice(0, 11), () => void (o.cut === 'closes' && res.socket!.end()));
+    })());
+  });
+  await new Promise<void>(r => http.listen(0, '127.0.0.1', () => r()));
+  const base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  let now = 0;
+  const client = (timeoutMs: number) => httpServer(base, 't', { timeoutMs, backoffMs: 1000, now: () => now });
+  const stop = () => new Promise<void>(r => {
+    http.close(() => r());
+    http.closeAllConnections();
+  });
+  return { o, client, server: client(limitMs), later: () => (now += 10_000), stop };
+}
+
+describe('an answer that does not come whole (koine/0.3/A05/T10 D1 (i), D2; DD-460)', () => {
+  const calls = [
+    ['post', '/api/ledger/events', (s: LedgerServer) => s.post([])],
+    ['rebuild', '/api/ledger/events', (s: LedgerServer) => s.rebuild!([])],
+    ['quote', '/api/ledger/lease', (s: LedgerServer) => s.quote('DD', 'shadow')],
+    ['after', '/api/ledger/wait', (s: LedgerServer) => s.after(0)],
+  ] as const;
+  const thrown = (p: Promise<unknown>) => p.then(() => 'an answer', (e: unknown) => e);
+
+  it('each of the client\'s calls: the body cut off is no answer, by the time limit or the connection\'s end; the client backs off after it', async () => {
+    for (const cut of ['stalls', 'closes'] as const) {
+      for (const [name, path, call] of calls) {
+        const h = await behindHttp(new FakeServer(), cut === 'stalls' ? 200 : 30_000);
+        try {
+          Object.assign(h.o, { cut, on: path });
+          const e = await thrown(call(h.server));
+          expect([cut, name, e instanceof Unreachable, (e as Error).name]).toEqual([cut, name, true, 'Error']);
+          expect((e as Unreachable).sent).toBe(true);
+          // at once again: no request goes out, as after any time homelab does not answer
+          const again = await thrown(call(h.server));
+          expect([again instanceof Unreachable, (again as Unreachable).sent, h.o.calls]).toEqual([true, false, [path]]);
+          // the backoff over and the answer whole, the client goes on (not asked of the client with the short time limit)
+          if (cut === 'closes') {
+            h.o.cut = 'whole';
+            h.later();
+            expect(await thrown(call(h.server))).toBe('an answer');
+            expect(h.o.calls).toEqual([path, path]);
+          }
+        } finally {
+          await h.stop();
+        }
+      }
+    }
+  });
+
+  it('a body that came whole and is not JSON is an answer of something else: an error, not homelab unreachable, and no backoff', async () => {
+    const h = await behindHttp(new FakeServer());
+    try {
+      h.o.cut = 'page';
+      for (const [name, , call] of calls) {
+        const e = await thrown(call(h.server));
+        expect([name, e instanceof SyntaxError, e instanceof Unreachable]).toEqual([name, true, false]);
+      }
+      expect(h.o.calls).toHaveLength(4);
+      // the agent fails on the request (the socket answers `internal`), and queues nothing
+      const s = setup({ server: h.server });
+      await expect(submit(s.agent, KOINE, [resume()])).rejects.toThrow(SyntaxError);
+      expect(s.deps.store.project('koine').queue).toEqual([]);
+    } finally {
+      await h.stop();
+    }
+  });
+
+  it('a connection never made is no answer either, and nothing was sent', async () => {
+    const h = await behindHttp(new FakeServer());
+    await h.stop();
+    const e = await thrown(h.server.post([]));
+    expect([e instanceof Unreachable, (e as Unreachable).sent]).toEqual([true, false]);
+    const s = setup({ server: h.client(30_000) });
+    expect((await submit(s.agent, KOINE, [resume()])).outcomes).toEqual([{ index: 0, id: 'agent-test-000001', status: 'queued' }]);
+  });
+
+  it('a submit of three, the first stored and its answer cut off: all three wait in the queue, and are in the ledger once each when it answers again, none refused', async () => {
+    for (const cut of ['stalls', 'closes'] as const) {
+      const fake = new FakeServer();
+      const h = await behindHttp(fake, cut === 'stalls' ? 200 : 30_000);
+      try {
+        // the client of the cut answer, then one whose time limit a loaded machine does not reach
+        let client = h.server;
+        const server: LedgerServer = { post: e => client.post(e), quote: (p, m) => client.quote(p, m), after: n => client.after(n) };
+        const s = setup({ server });
+        h.o.cut = cut;
+        const notice = (about: string) => ({ type: 'notice.send', subject: 'koine', payload: { to: ['krepi'], about, kind: 'consult' } });
+        const a = await submit(s.agent, KOINE, [resume(), resume(), notice('koine#1')]);
+        expect(a).toMatchObject({ ok: true, waiting: 3, rejected: [] });
+        expect(a.outcomes).toEqual([
+          { index: 0, id: 'agent-test-000001', status: 'queued', code: 'may-be-stored', reason: expect.stringMatching(/^the ledger server did not send the whole of its answer: /) },
+          { index: 1, id: 'agent-test-000002', status: 'queued' }, { index: 2, id: 'agent-test-000003', status: 'queued' },
+        ]);
+        expect([fake.events.map(e => e.id), h.o.calls]).toEqual([['agent-test-000001'], ['/api/ledger/events']]);
+        h.o.cut = 'whole';
+        client = h.client(30_000);
+        expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
+        expect(fake.events.map(e => [e.seq, e.id, e.expect])).toEqual([[1, 'agent-test-000001', 0], [2, 'agent-test-000002', 1], [3, 'agent-test-000003', 0]]);
+        expect(s.deps.store.head().seq).toBe(3);
+      } finally {
+        await h.stop();
+      }
+    }
+  });
+});
+
+/** The server stores a post and its answer is lost (`lose`); `pages`: how many readings of the events answer before one fails. */
+class LosingServer extends FakeServer {
+  lose = 0;
+  pages = Number.POSITIVE_INFINITY;
+  override async post(events: readonly Record<string, unknown>[]) {
+    const a = await super.post(events);
+    if (this.lose > 0) {
+      this.lose--;
+      this.online = false;
+      throw new Unreachable('the answer was lost', true);
+    }
+    return a;
+  }
+  override async after(seq: number) {
+    const a = await super.after(seq);
+    if (this.pages-- <= 0) {
+      this.online = false;
+      throw new Unreachable('the reading stopped');
+    }
+    return a;
+  }
+}
+
+describe('an event in the mirror and still in the queue (koine/0.3/A05/T10 D1 (ii), D2; DD-462)', () => {
+  const queue = (s: ReturnType<typeof setup>) => s.deps.store.project('koine').queue.map(e => (e.signed ? [e.event.id, e.event.expect] : ['unsigned']));
+  const id = (n: number) => `agent-test-${String(n).padStart(6, '0')}`;
+  const back = (server: LosingServer) => Object.assign(server, { online: true, pages: Number.POSITIVE_INFINITY });
+
+  it('read back by a page and the next page not answered: it leaves the queue then, and the next drafts of its subject take the expect the server will', async () => {
+    const server = new LosingServer();
+    const s = setup({ server });
+    server.lose = 1;
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued', code: 'may-be-stored' }], waiting: 1 });
+    // the next request reads one page (the event), and homelab stops answering before the second
+    Object.assign(server, { online: true, pages: 1 });
+    for (const n of [2, 3, 4]) expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ id: id(n), status: 'queued' }], rejected: [] });
+    expect([s.deps.store.head().seq, queue(s)]).toEqual([1, [[id(2), 1], [id(3), 2], [id(4), 3]]]);
+    back(server);
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ rejected: [], waiting: 0 });
+    expect(server.events.map(e => [e.seq, e.id, e.expect])).toEqual([[1, id(1), 0], [2, id(2), 1], [3, id(3), 2], [4, id(4), 3]]);
+  });
+
+  it('a mirror and a queue that both hold it on disk (the agent went down between the two): the same, though homelab does not answer', async () => {
+    const server = new LosingServer();
+    const s = setup({ server });
+    server.lose = 1;
+    await submit(s.agent, KOINE, [resume()]);
+    // the event read back and written to the mirror, the agent gone before the queue was written
+    new Store(s.dir).append(server.events);
+    const again = new Agent({ ...s.deps, store: new Store(s.dir) });
+    expect(await submit(again, KOINE, [resume()])).toMatchObject({ outcomes: [{ id: id(2), status: 'queued' }], waiting: 1 });
+    back(server);
+    expect(await again.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ rejected: [], waiting: 0 });
+    expect(server.events.map(e => [e.id, e.expect])).toEqual([[id(1), 0], [id(2), 1]]);
+  });
+
+  it('its subject is not among those that wait: numbers of a prefix are returned as when nothing of it is queued', async () => {
+    const server = new LosingServer();
+    const s = setup({ server });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D1' });
+    server.lose = 1;
+    await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 9, to: 10 } }]);
+    Object.assign(server, { online: true, pages: 1 });
+    expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 7, to: 8 } }])).toMatchObject({ outcomes: [{ status: 'queued' }] });
+  });
+
+  it('kept: not stored, it counts as before; the same id with other content stays in the queue, is posted, and the server\'s 409 is told', async () => {
+    const s = setup();
+    s.server.online = false;
+    await submit(s.agent, KOINE, [resume()]);
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued' }], waiting: 2 });
+    expect(queue(s)).toEqual([[id(1), 0], [id(2), 1]]);
+    s.server.online = true;
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ rejected: [], waiting: 0 });
+    expect(s.server.events.map(e => [e.id, e.expect])).toEqual([[id(1), 0], [id(2), 1]]);
+    // another event under the id of one that waits, in the mirror by a page before homelab stops answering
+    const server = new LosingServer();
+    const r = setup({ server });
+    server.online = false;
+    await submit(r.agent, KOINE, [{ ...resume(), id: 'reused-000001' }]);
+    server.inject({ id: 'reused-000001', type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T09:00:00Z', payload: { basis: 'b' }, expect: 0, sig: `${'A'.repeat(86)}==` });
+    Object.assign(server, { online: true, pages: 1 });
+    expect(await r.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ rejected: [], waiting: 1 });
+    back(server);
+    expect((await r.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409', reason: expect.stringContaining('with other content') }]);
+    expect([server.events.length, queue(r)]).toEqual([1, []]);
+  });
+});
+
+describe('a draft written outside a worktree under an id the ledger holds (koine/0.3/A05/T10 D1 (iii), D2; DD-468)', () => {
+  const notice = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' }, id: 'reused-000001' };
+  /** Stored in a worktree as `first`, written again outside as `second` once `between` happened, then posted from the worktree. */
+  async function twice(first: Record<string, unknown>, second: Record<string, unknown>, between: (table: Record<string, LedgerState>) => void = () => undefined, cwd = KOINE) {
+    const table: Record<string, LedgerState> = { ...Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const])), koine: '影子' };
+    const s = setup({ effectivity: p => table[p] });
+    if (first.project !== second.project) table.koine = '台账'; // ADR numbers are leased once every project is on the ledger
+    expect(await submit(s.agent, KOINE, [first])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });
+    between(table);
+    expect(await submit(s.agent, '/w/repos/koine', [second])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+    const a = await s.agent.handle({ op: 'flush', actor: ACTOR }, cwd);
+    expect(a.waiting).toBe(0);
+    expect(s.server.events).toHaveLength(1);
+    return a.rejected.map(r => [r.code, r.reason]);
+  }
+  const told = (what: string) => [['id-conflict', `the ledger holds the id reused-000001 already, seq 1, as another event (${what}): this draft was not stored; write it again without the id if it is to be`]];
+
+  it('its note, corrects, project or mode another\'s: not stored, and told which', async () => {
+    expect(await twice({ ...notice, note: 'n1' }, { ...notice, note: 'n2' })).toEqual(told('note: stored "n1", this draft\'s "n2"'));
+    expect(await twice(notice, { ...notice, corrects: 1 })).toEqual(told('corrects: stored none, this draft\'s 1'));
+    // the project switched to the ledger between the two
+    expect(await twice(notice, notice, t => (t.koine = '台账'))).toEqual(told('mode: stored "shadow", this draft\'s "ledger"'));
+    const adr = (project: string) => ({ type: 'id.lease', subject: 'ADR', project, payload: { from: 200, to: 200 }, id: 'reused-000001' });
+    expect(await twice(adr('koine'), adr('kalyx'), undefined, KALYX)).toEqual(told('project: stored "koine", this draft\'s "kalyx"'));
+    expect(await twice({ ...notice, note: 'n1' }, { ...notice, corrects: 1 })).toEqual(told('note: stored "n1", this draft\'s none; corrects: stored none, this draft\'s 1'));
+  });
+
+  it('kept: the same in all of them leaves the queue with nothing told; another payload is posted and refused by the server', async () => {
+    expect(await twice({ ...notice, note: 'n1' }, { ...notice, note: 'n1' })).toEqual([]);
+    expect(await twice(notice, notice)).toEqual([]);
+    expect(await twice(notice, { ...notice, payload: { ...notice.payload, about: 'koine#902' } })).toEqual([['server-409', expect.stringContaining('with other content')]]);
+  });
+});
+
+describe('a decision\'s registration corrected through the agent (koine/0.3/A05/T10 D1 (iv), D3; DD-464)', () => {
+  it('an open decision only the import holds, its number in no lease: previewed and stored, its tasks and criteria the draft\'s', async () => {
+    const s = setup({ effectivity: sampleEffectivity({ koine: '台账' }) });
+    s.server.inject({ id: 'import-000001', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T09:00:00Z', expect: 0, sig: `${'A'.repeat(86)}==`,
+      payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } });
+    await s.agent.refresh();
+    const open = { type: 'decision.open', subject: 'OD-D02', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [`${A}#D3`], asked_by: 'calculator-12' } };
+    expect((await submit(s.agent, KOINE, [open])).outcomes).toMatchObject([{ status: 'refused', code: 'number-not-leased' }]);
+    const fix = { ...open, corrects: 1 };
+    expect(await preview(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
+    expect(await submit(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 2 }] });
+    expect(replay(spec, s.server.events).groups.main.decisions['OD-D02']).toMatchObject({ state: 'open', tasks: [A], criteria: [`${A}#D3`], seq: 2 });
+    // corrected again it names the correction; one that names the row is refused
+    expect((await submit(s.agent, KOINE, [fix])).outcomes).toMatchObject([{ status: 'refused', code: 'not-the-registration' }]);
+    expect(await submit(s.agent, KOINE, [{ ...fix, corrects: 2 }])).toMatchObject({ ok: true });
+  });
+  it('an answer\'s number as the basis of finding.assign and finding.note: right in form (D1 (v))', async () => {
+    const s = setup({ plan: samplePlan({ defined: [A] }) });
+    const finding = { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] };
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-1' });
+    const on = (basis: string) => [{ type: 'finding.assign', subject: 'DD-1', payload: { assignees: [A], basis } }, { type: 'finding.note', subject: 'DD-1', payload: { text: 't', basis } }];
+    expect(await submit(s.agent, KOINE, [{ type: 'finding.open', subject: 'DD-1', payload: finding }])).toMatchObject({ ok: true });
+    for (const basis of ['krepi-580', 'kyto-150', 'krino-12', 'kalyx-20261204T0915Z', 'kosmo-20261201T080000Z', 'koine-20261222T0623Z']) {
+      expect([basis, (await submit(s.agent, KOINE, on(basis))).outcomes!.map(o => o.status)]).toEqual([basis, ['stored', 'stored']]);
+    }
+    for (const ev of on('koine-2026')) expect((await submit(s.agent, KOINE, [ev])).outcomes).toMatchObject([{ status: 'refused', code: 'form-400', reason: 'payload.basis is not a basis' }]);
   });
 });
