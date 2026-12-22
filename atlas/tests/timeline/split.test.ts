@@ -5,9 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
-import {
-  parseRecordHead, parseStatusSnapshot, replayHistory, timelineEntities, type RecordHead, type Replay, type ReplayIO,
-} from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, replayHistory, timelineEntities, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
+import { parseRecordHead } from '../../extractor/old-reading/timeline.ts';
 
 const PAGE = 'progress/projects/krepi-0.1.md';
 const PAGE_F00 = 'progress/projects/krepi-0.1-f00.md';

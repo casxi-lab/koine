@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
 import {
-  branchFirstCommits, branchProject, inferPrTasks, isTrackedPage, laDay, laTime, mergeEvents, nextDay, pageProject,
-  parseRecordHead, parseStatusSnapshot, proseFindingState, replayHistory, timelineEntities, titleProject,
-  type PageSnapshot, type RecordHead, type Replay, type ReplayIO,
+  branchFirstCommits, isTrackedPage, laDay, laTime, mergeEvents, nextDay, pageProject, parseStatusSnapshot, proseFindingState, replayHistory,
+  timelineEntities, type PageSnapshot, type RecordHead, type Replay, type ReplayIO,
 } from '../../extractor/timeline.ts';
+import { branchProject, inferPrTasks, parseRecordHead, titleProject } from '../../extractor/old-reading/timeline.ts';
 
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/timeline/${name}`, import.meta.url), 'utf8');
 

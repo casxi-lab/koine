@@ -7,15 +7,17 @@ import type {
   SourceRef, Stage, Tag, Task, Version,
 } from '../../shared/model.ts';
 import {
-  addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, countTasks, dedupeArtifacts,
-  diagnosticSummary, edgeKey, join, scopeNameMentions, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
-  versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
+  addedAfter, adrNamesTask, checkReferences, cleanEdges, countTasks, dedupeArtifacts, diagnosticSummary, edgeKey, join, scopeNameMentions,
+  mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
+  type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
+import { assignCounters, budgetUse } from '../../extractor/old-reading/join.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import { pageSlots, type PageTask } from '../../extractor/page-slots.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
+import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
 import type { RegisterTimes, StatusChangeX } from '../../extractor/timeline.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';

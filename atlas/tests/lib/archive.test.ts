@@ -12,9 +12,12 @@ import { parseMd } from '../../parse/md.ts';
 import { parseAdr } from '../../extractor/sources/adrs.ts';
 import { docHistory, docRefs, extractDocs, parseDoc } from '../../extractor/sources/docs.ts';
 import { extractPlans, planPaths, type PlanVersion } from '../../extractor/sources/plans.ts';
-import { attachRecordGit, dedupeFindingActs, parseRecord, recordPathInfo } from '../../extractor/sources/records.ts';
+import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
+import { dedupeFindingActs } from '../../extractor/old-reading/records.ts';
+import { recordPathInfo } from '../../extractor/lib/records.ts';
+import { parseRecordHead } from '../../extractor/old-reading/timeline.ts';
 import { extractStatus, pageMeta, targetId } from '../../extractor/sources/status.ts';
-import { isTrackedPage, parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO } from '../../extractor/timeline.ts';
+import { isTrackedPage, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO } from '../../extractor/timeline.ts';
 import type { Doc, ScopeItem } from '../../shared/model.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';

@@ -36,7 +36,8 @@ import { readMetadataRules } from './lib/metadata.ts';
 import { projectNames } from './lib/projects.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
 import { NEW_KEYS } from './record-gate.ts';
-import { readRecords, type ParsedRecord } from './sources/records.ts';
+import { readRecords } from './sources/records.ts';
+import type { ParsedRecord } from './lib/records.ts';
 import { SPEC_GATE_FROM, UNMIGRATED_PAGES } from './spec-gate.ts';
 
 export type DiffSource = 'record' | 'proposal' | 'plan' | 'scope';

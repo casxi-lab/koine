@@ -15,7 +15,8 @@ import {
   absorbRows, DIFF_LIST_COLUMNS, diffListCounts, diffListTsv, mentionCounts, planRows, proposalRows, recordClass, recordRows, relation, scopeRows,
   type DiffRow,
 } from '../../extractor/diff-list.ts';
-import { parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
+import { parseRecord } from '../../extractor/sources/records.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { UNMIGRATED_PAGES } from '../../extractor/spec-gate.ts';
 import type { Doc, Edge, Entity, Finding, Project, ScopeItem, Task, Version } from '../../shared/model.ts';
 

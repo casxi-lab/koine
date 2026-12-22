@@ -8,7 +8,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
-import { parseRecordHead, parseStatusSnapshot, replayHistory, type LedgerHistory, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, replayHistory, type LedgerHistory, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
+import { parseRecordHead } from '../../extractor/old-reading/timeline.ts';
 
 const PAGE = 'progress/projects/koine-0.3.md';
 const RENDERED = 'snapshot/koine-0.3/status.md';

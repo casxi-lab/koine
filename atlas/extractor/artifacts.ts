@@ -23,7 +23,6 @@
 import type { Artifact, Diagnostic, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
 import { BUILD, diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import type { GitRepo } from './lib/git.ts';
-import type { ArtifactCandidate } from './sources/records.ts';
 
 /** What the checks ask git (an interface so tests can answer without repositories). */
 export interface ArtifactGit {
@@ -182,7 +181,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
 }
 
 /** The record's merges by repository, in the record's order (`krepi@dc973a0` → krepi: [dc973a0]). */
-function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
+export function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const id of merges) {
     const at = id.indexOf('@');
@@ -194,53 +193,20 @@ function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
 }
 
 /** Whether a changed-path set covers `path` (a directory: any path under it). */
-const covers = (changed: ReadonlySet<string>, path: string) => (path.endsWith('/') ? [...changed].some(p => p.startsWith(path)) : changed.has(path));
+export const covers = (changed: ReadonlySet<string>, path: string) => (path.endsWith('/') ? [...changed].some(p => p.startsWith(path)) : changed.has(path));
 
 /** The one changed path that ends with `/<path>` (a path written relative to some directory). */
-function bySuffix(changed: ReadonlySet<string>, path: string): string | undefined {
+export function bySuffix(changed: ReadonlySet<string>, path: string): string | undefined {
   if (!path.includes('/') || path.endsWith('/')) return undefined;
   const hits = [...changed].filter(p => p.endsWith(`/${path}`));
   return hits.length === 1 ? hits[0] : undefined;
 }
 
-function roleOf(path: string): { role?: string } {
+export function roleOf(path: string): { role?: string } {
   const base = path.slice(path.lastIndexOf('/') + 1);
   if (base === 'contract.md') return { role: 'contract' };
   if (base === 'requirements.md') return { role: 'requirements' };
   return {};
-}
-
-/**
- * Candidates a record's own merges changed become its artifacts, pinned to the latest merge that
- * changed them ("三仓共用同一份 `xtask/src/workflows.rs`": in every repository the record merged into).
- * Returns the number of artifacts added.
- */
-export async function confirmCandidates(
-  records: readonly HistoryRecord[], candidates: ReadonlyMap<EntityId, readonly ArtifactCandidate[]>, git: ArtifactGit,
-): Promise<number> {
-  let added = 0;
-  await Promise.all(records.map(async r => {
-    const list = candidates.get(r.id);
-    if (!list?.length) return;
-    const merges = mergesByRepo(r.merges);
-    for (const c of list) {
-      for (const repo of c.everyRepo ? [...merges.keys()] : c.repos) {
-        const shas = merges.get(repo) ?? [];
-        for (const sha of [...shas].reverse()) {
-          const changed = await git.changed(repo, sha);
-          if (!changed) continue;
-          const path = covers(changed, c.path) ? c.path : bySuffix(changed, c.path);
-          if (!path) continue;
-          if (!r.artifacts.some(a => a.repo === repo && a.path === path)) {
-            r.artifacts.push({ repo, path, sha, ...roleOf(path), record: r.id });
-            added++;
-          }
-          break;
-        }
-      }
-    }
-  }));
-  return added;
 }
 
 /** Pinned to `sha`, or with the pin removed. */

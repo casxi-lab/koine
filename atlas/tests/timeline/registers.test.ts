@@ -10,7 +10,8 @@ import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
 import { readHistoricalRegisters } from '../../extractor/main.ts';
 import type { StatusPart } from '../../extractor/sources/status.ts';
-import { parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
+import { parseRecordHead } from '../../extractor/old-reading/timeline.ts';
 
 const blob = (n: number) => n.toString(16).padStart(40, 'b');
 const sha = (n: number) => n.toString(16).padEnd(40, 'c');

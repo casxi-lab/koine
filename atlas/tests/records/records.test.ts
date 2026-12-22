@@ -15,11 +15,13 @@ import { scanRefs } from '../../shared/ids.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../../extractor/lib/repos.ts';
 import {
-  affirmedWorkIds, artifactPaths, attachRecordGit, isPlanning, cjkNumber, dedupeFindingActs, detectKind, expandCriteria,
-  expandFindingRange, extractRecords, findCriteriaLine, inferRecordSeries, parseArtifactRef, parseContextEntry,
-  parseDayValue, parseProgress, parseProposal, parseRecord, prHints, reconcileMerges, recordPathInfo, repoTree,
-  type MergeIndex, type ParsedRecord, type ProposalDoc, type RecordOptions,
+  attachRecordGit, extractRecords, parseProposal, parseRecord, prHints, reconcileMerges, type MergeIndex, type ProposalDoc,
 } from '../../extractor/sources/records.ts';
+import {
+  affirmedWorkIds, artifactPaths, isPlanning, cjkNumber, dedupeFindingActs, detectKind, expandCriteria, expandFindingRange, findCriteriaLine,
+  inferRecordSeries, parseDayValue, parseProgress,
+} from '../../extractor/old-reading/records.ts';
+import { parseArtifactRef, parseContextEntry, recordPathInfo, repoTree, type ParsedRecord, type RecordOptions } from '../../extractor/lib/records.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 /** Records of the new projects with a task at c7bdb98 (141 when the planning record krepi/2026-11-03-layout-tiers-checkpoints took the F00/T00 it leaves alone). */
