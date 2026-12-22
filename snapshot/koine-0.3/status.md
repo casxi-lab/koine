@@ -439,6 +439,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D639 | 2026-12-21 | 走维护 PR (Recommended) | [2026-12-21-atlas-dd458](../../progress/history/maintenance/2026-12-21-atlas-dd458.md) |
 | OD-D640 | 2026-12-21 | 照此批准 (Recommended) | — |
 | OD-D642 | 2026-12-21 | 赶得上就一起 (Recommended) | — |
+| OD-D643 | 2026-12-21 | 写明不支持 (Recommended) | — |
 
 ## 发现登记
 
