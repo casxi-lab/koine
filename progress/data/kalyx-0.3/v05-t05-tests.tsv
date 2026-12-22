@@ -1,0 +1,46 @@
+test	items	change	input	expected
+T01	G01	改写	零多项式，有理数环，变量 abc	计费 (1, 7)；maxStorageBytes 为 7 时解码成功，为 6 时报 storageBytes
+T02	G01	改写	常数多项式 3，有理数环，变量 abc	计费 (1, 9)
+T03	G01	新增	零多项式，变量 x，整数环、素域 7、剩余类环 6 各一	计费 (1, 5)、(2, 12)、(2, 12)
+T04	G07	新增	零多项式，变量 x，数域 x^2-2，没有嵌入	计费 (8, 35)
+T05	G09	新增	x^3-2 的实根与一个非实根，都为 0x11，下标取全部根的 2 与 0	编码不同，各自往返
+T06	G02	新增	truth 的三个值	计费 (1, 1)
+T07	G02	新增	symbol abc	计费 (1, 3)
+T08	G02	新增	constant pi 与 i	计费 (1, 2) 与 (1, 1)
+T09	G02	新增	evidence 的四个值	计费 (1, 1)
+T10	G02	新增	0x00 的载荷 [07]，测试参数给计费 (3, 9)	计费 (3, 9)；maxNodes 为 2 时报 nodes
+T11	G03	新增	五种舍入方式；舍入字节 0x05	逐种往返，awayFromZero 写 0x04；0x05 得 invalid
+T12	G04	新增	precision 的七个字段，容差 0 与 1/2；再逐个改一个字段	往返；计费 (3, 11)；改动后的编码都不同
+T13	G05	新增	rounded-real 1/2，53 位，toNearestEven，三种 relation	三种编码不同，都往返，计费 (2, 7)
+T14	G06	新增	real-ball 与 complex-ball 的 19 种方法；字节 0x13	逐种往返；0x13 得 invalid
+T15	G07	新增	数域 x^2-2：没有嵌入，嵌入 0，嵌入 1；嵌入标志 0x02	三种编码不同，都往返；0x02 得 invalid
+T16	G07	新增	T04 的多项式改为嵌入 1	计费 (9, 40)
+T17	G08	新增	剩余类环模 1 的零多项式；模 0；模 1 带系数 1	往返，计费 (2, 10)；后两个得 invalid
+T18	G10	新增	测试参数拒绝的载荷 [FF]	decode 与 decodeStored 都得 invalid
+T19	G10	新增	0x10 的 x^2-1（可约）；x^2-2 的下标 2	都得 invalid
+T20	G10	新增	素域模 15 的零多项式	得 invalid
+T21	G11	改写	sqrt(2) 带两个不同的隔离区间；maxStorageBytes 取解码值的计费与少 1	解码值相同且不带区间；少 1 时报 storageBytes
+T22	G04;G12	改写	precision 53 位：maxExponent 为 10；maxIntegerBits 为 52。precision 3 位、保护位数 0、两个容差 1/8：maxIntegerBits 为 3；为 4	成功；报 integerBits；报 integerBits（容差的分母 4 位）；成功
+T23	G12	新增	real-ball 53 位、工作 64 位：maxIntegerBits 为 63	报 integerBits
+T24	G13	新增	symbol 的 pi、i、undefined；多项式变量 i；scope 的键 pi	都得 invalid
+T25	G14	新增	scope {abc: 1}；掩码 62、63、0	计费 (2, 12) 且往返；62 接受，63 与 0 得 invalid
+T26	G15	新增	query 的 true 配 proved、unknown 配 numericEvidence、true 配 refuted	前两个往返；第三个得 invalid
+T27	G16	新增	素域模 4294967311（33 位）	任何限额下都报 integerBits
+T28	G17	新增	深度 2 的载荷，maxDepth 为 1；number 1/2，maxDepth 为 0	都报 depth；maxDepth 各加 1 后成功
+T29	N01	新增	0x10 的 x-1/2，下标 0	计费 (2, 10)
+T30	N02	新增	0x19 的 x^3-x-1，下标 0，maxNodes 为 1	计费 (1, 43)，解码成功
+T31	N03;G11	新增	0x10 的 x^2-2，下标 1，测试参数给区间 [1, 2]	计费 (10, 45)
+T32	N04	新增	数域 x^2-2（没有嵌入）上的常数多项式 1，变量 x	计费 (8, 37)
+T33	N05	新增	0x11 的 x^3-2，线格式下标 2，测试参数给实根下标 0、区间 [1, 2]	计费 (10, 44)，按下标 0 计
+T34	N06	新增	real-ball 球位数 53、工作位数 85；端点 1/3	前者往返；后者得 invalid
+T35	N07	新增	rounded-real 1/3；1/2 以 towardNegative 配大于；1/2 以 towardNegative 配等于；0 以 towardNegative 配小于、配等于；-1/2 以 towardZero 配小于	依次为 invalid、invalid、往返、invalid、往返、invalid
+T36	N08	新增	precision 初始保护位数 17、最大 16；两个容差都为 0；位数加最大保护位数为 2^32	前两个得 invalid；第三个任何限额下都报 integerBits
+T37	N09	新增	relation 的 Complete 带 residual 载荷；PartialWithResidual 带同一载荷	前者得 invalid；后者往返
+T38	N10;G12	新增	precision 位数 2^32，maxIntegerBits 为 2^40；0x4E 的次数 2^63，maxExponent 为 2^64；precision 的迭代上限 2^64，各限额都为 2^70	报 integerBits；报 exponent；报 integerBits
+T39	G01	改写	44 种各一个样本（第一份原有的清单，换成新字段）	计数 44，标签互异，逐个往返
+T40	G01	改写	零多项式 abc，maxNodes 为 1、maxStorageBytes 为 4；maxNodes 为 0	报 storageBytes；报 nodes
+T41	N02;G10	新增	0x1A：x^3-2 的下标 0；同式下标 2（实根）；x^4+1 的下标 3（主根）；x^2+1 的下标 0	往返，计费 (1, 44)；后三个得 invalid
+T42	N02	新增	0x19 的 x^3-2，下标 0	得 invalid
+T43	G07;G10	新增	数域 x^2-2 嵌入 2；数域 x^2-1（可约），没有嵌入；都为零多项式	都得 invalid
+T44	N11	新增	素域 7 的零多项式，测试参数给重验 6 位：maxIntegerBits 为 5；为 6；素域 9，给 8 位，maxIntegerBits 为 8	报 integerBits；成功；得 invalid
+T45	N11;G11	新增	0x11 的 x^4+1，下标 0，测试参数给重验 6 位：maxIntegerBits 为 5；为 6；held 取解码值的计费	encodeChecked 都成功；decode 前者报 integerBits，后者得回该值
