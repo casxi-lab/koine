@@ -138,4 +138,4 @@ Markdown 链接与引用式链接定义只指向仓库之内：路径以 `/` 开
 - **入口可达。** 同一模块按 [入口可达](#入口可达) 判定 Markdown 文件与其他文件，不可达是错误（`doc-unreachable`）；已切换项目的记录与指向页照该节第二条从 [台账生效表](tracking.md#台账生效表) 读出。
 - **链接的目标。** `atlas/` 的抽取器按 [链接的目标](#链接的目标) 报 error `link-outside`（`atlas/extractor/sources/links.ts`）。
 - **YAML 头。** 抽取器（`atlas/extractor/sources/front-matter.ts`）按 [归档目录](#归档目录) 的“YAML 头”一条判定归档目录中的文件与路径值，测试在 `atlas/tests/records/`。
-- **测试。** `atlas/tests/documents/documents.test.ts`；改本页两张表的列或路径规则的写法、或改这些检查时，在 `atlas/` 中运行 `npx vitest run tests/documents`。本页的改动由作业 `check` 中的抽取器照上面各条判定。
+- **测试。** `atlas/tests/documents/documents.test.ts`；改本页两张表的列或路径规则的写法、或改这些检查时，由 PR 上 CI 的单元测试核对，复现时在 `atlas/` 中单跑 `npx vitest run tests/documents`。本页的改动由作业 `check` 中的抽取器照上面各条判定。

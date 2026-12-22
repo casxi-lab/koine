@@ -1555,4 +1555,4 @@ kalyx 的这张表是代码落点的家；krepi、kosmo、kyto 同表头的代�
 
 模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。研究、架构、治理与产品文档共用 [文档模板](../../templates/document.md)。
 
-修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。
+修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，由 PR 上 CI 的单元测试核对，复现时在 `atlas/` 中单跑 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。
