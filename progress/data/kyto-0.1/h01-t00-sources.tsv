@@ -1,4 +1,4 @@
-id	kind	source	revision	sha256	supports
+row	kind	source	revision	sha256	supports
 cm5-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf	Release 3（2026-06-08）；沿用 E00/T00 2026-11-14 副本	80070fefd8db6e8abc6e146c8b7b5fb318ba129cc1e28826936d547fde79c863	§1、§2.4 两个 USB 3.0 与一个 DWC2 USB 2.0；§2.5.1 两路 HDMI 2.0；§4.2.1 断电零反向电压
 cm5io-ds	官方	https://datasheets.raspberrypi.com/cm5/cm5io-datasheet.pdf	Release 3（2026-09-11）；沿用 E00/T00 2026-11-14 副本	4fd7f9edea384ccec4710943a886c5cd922dcdcd3b17f519325d3c70933f8f8e	§2–§3 两路全尺寸 HDMI 2.0、两个 USB 3.0 Type-A（约 1.2 A 限流）、J11 兼 5 V 与 DWC2 设备口
 pi5-brief	官方	https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-product-brief.pdf	Published November 2026；沿用 E00/T00 2026-11-14 副本	f1ca525452e6fa4e9592a6705e41fb811bf12709d0605fd7cc2099c1b25534f3	Pi 5 两路 4Kp60 micro HDMI 与 USB 3.0/2.0 Type-A 主机口规格
@@ -17,6 +17,6 @@ adr-0100	记录	koine@42410c08:docs/decisions/0100-kyto-landscape-keyboard-decis
 kosmo-display-stack	记录	koine@42410c08:docs/proposals/kosmo-display-stack.md:77–89	42410c08	-	第 6–7 项：按键重复归 kosmo 服务器，注入器只表达按住时长、不发成串按下报告
 b-bench-test	研究	koine@42410c08:docs/research/kyto-target/b-bench-test.md:106–206	42410c08	-	B01 研究输入（两类候选方向、轮询与延迟模型、DB21/DB37、VBUS 隔断与卡键防护；推算与摘要不作标称）
 h01-plan-change	记录	koine@42410c08:progress/history/kyto/2026-11-11-h01-first-segment-plan-change.md:1–69	42410c08	-	H01 第一段插入、两段分界、双板通用与单实验台数量读法
-owner-198	工件	kyto/0.1-line/owner-answers/owner-answers-kyto-198.json	2026-12-21（第 198 批，UTC 2026-12-22T01:51Z，OD-M17；seq 8003–8005）	305e1e24ddf02a2c2a0dfadf8c56c5a25af1414b61b95ae9e4c2d7749c94e8f6	题 1（代理上限与会话合并，不登号）、题 2（OD-M17：MD-29 改归闭环、MD-10 纳入 DB21/DB37）、题 3（B01 实查，不登号）
+owner-198	工件	kyto/0.1-line/owner-answers/owner-answers-kyto-198.json	2026-12-21（第 198 批，UTC 2026-12-22T01:51Z，OD-M17；台账#8003–台账#8005）	305e1e24ddf02a2c2a0dfadf8c56c5a25af1414b61b95ae9e4c2d7749c94e8f6	题 1（会话合并授权，不登号）、题 2（OD-M17：MD-29 改归闭环、MD-10 纳入 DB21/DB37）、题 3（B01 实查，不登号）
 kyto-bench-code	代码	kyto@fe075ccc:tools/kyto-bench/src/device.rs；kyto@fe075ccc:tools/kyto-bench-core/src/roles.rs；kyto@fe075ccc:tools/Cargo.toml	fe075ccc	-	现有 HIL 设备抽象（Clock/Nanos、DeviceError、Role 四角色、Workspace MIT 与锁定 crates.io 依赖）
 kyto-scope	代码	kyto@fe075ccc:docs/scope.md:116、:229–234	fe075ccc	-	D6 kyto PR 改写的 L7、L8 现状基线

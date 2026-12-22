@@ -1,4 +1,4 @@
-id	criterion	parameter	source_rule	basis
+row	criterion	parameter	source_rule	basis
 P01	D1	制造商与型号（组合方案按主部件分写，变体分写）	制造商公开资料；查不到写“未知”	koine@42410c08:plans/kyto-0.1.md:95 D1；R01
 P02	D1	资料出处：文档名/手册号、版本或发布日、链接、查询日与副本 SHA-256（源码写 仓库@提交:路径）	资料所印版本；无版本写“无版本字段”（R02）	koine@42410c08:plans/kyto-0.1.md:95 D1；R02
 P03	D1	Pi 5 与官方 CM5 IO Board 双板通用适用性（不能者不列）	制造商资料对照 pi5-brief、cm5-ds、cm5io-ds、rp1-periph；不推断	koine@42410c08:plans/kyto-0.1.md:95 D1；R01
