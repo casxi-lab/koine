@@ -34,6 +34,7 @@ import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
@@ -1378,6 +1379,31 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
     expect(seen).toEqual([{ replays: 0, same: true, keptAlike: true, drafts: 3 }]);
     expect(w.after(n).map(e => [e.type, e.mode])).toEqual([['claim.confirm', 'shadow'], ['record.merged', 'shadow'], ['genesis', 'derived'], ['claim.confirm', 'derived'], ['record.merged', 'derived']]);
+  });
+
+  it('the merge of an instantiation with the close record of a task of the old stage: mirrored on the plan of the stage the table gives, not held with plan-unknown (koine/0.3/A05/T10 D1 (vi), D4; DD-381)', LIMIT, async () => {
+    const T = 'koine/0.3/A05/T01';
+    const w = world({ before: r => void r.merge({ 'plans/koine-0.3.md': stagePlanText('koine', '0.3', [{ id: T, criteria: ['D1', 'D2'] }]) }) });
+    await w.round();
+    const n = w.l.server.events.length;
+    const next = (text: string) => text.replaceAll('koine/0.3/', 'koine/0.4/').replaceAll('koine-0.3', 'koine-0.4').replaceAll('koine 0.3', 'koine 0.4');
+    const c = w.r.merge({
+      'progress/README.md': next(w.r.read('progress/README.md')), 'progress/projects/koine-0.4.md': next(w.r.read('progress/projects/koine-0.3.md')),
+      'plans/koine-0.4.md': stagePlanText('koine', '0.4', [{ id: 'koine/0.4/A00/T00' }]), 'docs/governance/tracking.md': tracking({ koine: '影子' }).replace('| koine | 0.3 |', '| koine | 0.4 |'),
+      'progress/history/koine/2026-12-07-a05-t01-close.md': `---\nkind: close\ndate: 2026-12-07\ntask: ${T}\nbatch: 1\ncriteria_checked: [D1, D2]\ncloses: true\nresult: PASS\n---\n\n本批勾选：D1、D2\n`,
+    });
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    // the mirror with the views the agent wires (ledger/reconcile/views.ts)
+    const st: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(w.state())) as MirrorState };
+    const m = new Mirror({
+      spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute), ...reconcileViews(w.r.clone!, () => spec, () => undefined), effectiveDay: () => undefined,
+      state: { load: () => st.s, save: x => (st.s = JSON.parse(JSON.stringify(x)) as MirrorState) }, since: w.since, target: () => w.reconciler.reconciledThrough() as string, now: () => '2026-12-06T12:00:00Z',
+    });
+    expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect([st.s?.through, st.s?.alarm]).toEqual([c, undefined]);
+    const replayed = w.after(n).filter(e => e.mode === 'derived' && e.type === 'claim.confirm').map(e => [e.subject, (e.payload as { claim: string }).claim]);
+    expect(replayed).toEqual([[T, 'checked'], [T, 'close']]);
+    expect(replay(spec, w.l.server.events).groups.main.tasks[T]).toMatchObject({ closed: true, result: 'PASS' });
   });
 
   it('after a merge only what differs is written: one changed row is one event (no 23)', LIMIT, async () => {

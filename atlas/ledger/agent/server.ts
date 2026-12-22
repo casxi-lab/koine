@@ -1,8 +1,11 @@
 // The ledger agent's side of the server's ledger paths (atlas/deploy/README.md, Ledger): post events,
 // read a lease quote, read the events after a seq; and, for the rebuild (ledger/rebuild.ts), post
 // stored events with their seq, prev and hash into an empty ledger (`"rebuild": true`).
-// `Unreachable` is homelab not answering (no connection, a timeout, or a 5xx: the store failed or
-// the ledger is broken) — the agent then queues; any other answer is the server's word on the events.
+// `Unreachable` is homelab not answering (no connection, a timeout, an answer whose body does not come
+// whole, or a 5xx: the store failed or the ledger is broken) — the agent then queues; any other answer is
+// the server's word on the events. A body that came whole and is not JSON is an answer of something else
+// than the server (which gives every body's length): an error, not `Unreachable`, since a gateway that
+// answers a page every time would otherwise fill the queue with nothing said (koine/0.3/A05/T10 D2).
 //
 // The ledger token travels in a header, so the URL must be https, or http on the loopback only.
 // After an unreachable answer the client backs off: for `backoffMs` every call is unreachable at
@@ -10,7 +13,16 @@
 
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 
-export class Unreachable extends Error {}
+/**
+ * No answer, or not the whole of one. `sent`: the request may have reached the server, so what it hands over may be
+ * done there (a time limit, a connection lost, an answer cut off, a 5xx); false when it went nowhere (no connection
+ * made, or none tried while the client backs off).
+ */
+export class Unreachable extends Error {
+  constructor(message: string, readonly sent = false) {
+    super(message);
+  }
+}
 
 export interface PostResult { index: number; id?: string; status: number; seq?: number; hash?: string; error?: string; rolledBack?: boolean; skipped?: boolean }
 export interface PostAnswer { status: number; results: PostResult[]; seq: number; hash: string; error?: string }
@@ -40,6 +52,13 @@ export function checkServerUrl(base: string): URL {
   throw new Error(`the ledger server ${base} is neither https nor on the loopback: the token would travel in clear`);
 }
 
+/** Whether a failed fetch made no connection (refused, no address, no route): the request did not go out. */
+function notConnected(e: unknown): boolean {
+  const cause = (e as { cause?: { errors?: unknown } }).cause;
+  const each = (Array.isArray(cause?.errors) ? cause.errors : [cause]) as ({ code?: unknown; syscall?: unknown } | undefined)[];
+  return each.length > 0 && each.every(x => x?.syscall === 'connect' || x?.syscall === 'getaddrinfo' || x?.code === 'UND_ERR_CONNECT_TIMEOUT');
+}
+
 /** The server at `base` (the upload port's URL), with the ledger token. */
 export function httpServer(base: string, token: string, o: HttpOptions = {}): LedgerServer {
   checkServerUrl(base);
@@ -50,7 +69,8 @@ export function httpServer(base: string, token: string, o: HttpOptions = {}): Le
   let downUntil = 0;
   async function call(method: string, path: string, body?: unknown): Promise<{ status: number; value: Record<string, unknown> }> {
     if (now() < downUntil) throw new Unreachable('the ledger server did not answer a moment ago');
-    let res: Response;
+    let res: Response | undefined;
+    let text = '';
     try {
       res = await get(new URL(path, base), {
         method,
@@ -58,17 +78,18 @@ export function httpServer(base: string, token: string, o: HttpOptions = {}): Le
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
       });
+      // The time limit covers the body too: an answer is one when the whole of it is here (DD-460).
+      if (res.status < 500) text = await res.text();
     } catch (e) {
       downUntil = now() + backoffMs;
-      throw new Unreachable(`the ledger server does not answer: ${(e as Error).message}`);
+      throw new Unreachable(`the ledger server ${res ? 'did not send the whole of its answer' : 'does not answer'}: ${(e as Error).message}`, !notConnected(e));
     }
     if (res.status >= 500) {
       downUntil = now() + backoffMs;
-      throw new Unreachable(`the ledger server answers ${res.status}`);
+      throw new Unreachable(`the ledger server answers ${res.status}`, true);
     }
     downUntil = 0;
-    const value = (await res.json()) as Record<string, unknown>;
-    return { status: res.status, value };
+    return { status: res.status, value: JSON.parse(text) as Record<string, unknown> };
   }
   return {
     async post(events) {

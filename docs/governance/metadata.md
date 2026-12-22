@@ -165,12 +165,12 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | --- | --- | --- | --- | --- |
 | `start` | 开工记录（TS-06） | `task`、`baseline`（自生效日起另加 `batches`） | `denominators`、`context`、`batches`、`criteria_checked`、`absorbs`、`rejects`、`defers`、`reviews` | [开工记录](../../templates/task-start.md) |
 | `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（自生效日起另加 `budget_used`；`reviews` 自生效日起一律必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
-| `close` | 关闭任务的那一批的记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers`、`result` | 同上 |
+| `close` | 关闭任务的那一批的记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers`、`result` | [批次记录](../../templates/batch-record.md) |
 | `stop` | 停止记录（TS-07） | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews` | [批次记录](../../templates/batch-record.md) |
 | `decision` | 任务内的负责人决定 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
 | `single` | S 级任务的单份记录：开工与关闭合成一份（[ADR-0083](../decisions/0083-koine-single-record.md)，见 [单份记录](#单份记录)） | `task`、`baseline`、`frozen`、`batch`、`criteria_checked`，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `denominators`、`context`、`absorbs`、`rejects`、`defers`、`criteria_progress`、`criteria_others`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`result` | [单份记录](../../templates/single-record.md) |
 | `plan-change` | 计划变更、拆分与重新实例化 | 改动任务行时 `tasks`（见表下） | `criteria_reopened`（见表下）、`baseline`、`denominators`、`batches`、`criteria_others`、`absorbs`、`defers`、`reviews` | [计划变更记录](../../templates/plan-change-record.md) |
-| `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | 同上 |
+| `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | [计划变更记录](../../templates/plan-change-record.md) |
 | `founding` | 立项 | `projects` | — | — |
 | `instantiation` | 阶段实例化 | `projects` | — | — |
 | `checkpoint` | 版本检查点 | `tag`、`commit` | — | — |
@@ -431,7 +431,7 @@ successor: [krepi:docs/conventions/smp.md]
 本节是工作态事实在台账中的规则（[ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 1–14、30–33；细则与来源见 [ADR-0080](../decisions/0080-koine-ledger-rules.md)）。“台账”“宣称”“证据闸门”“指向页”与“台账生效表”照 [koine 交付计划](../../plans/koine.md#用语)，“项目会话”“任务会话”照 [ADR-0079](../decisions/0079-koine-plan-page-columns.md) 决策 4、5。
 
 - **生效。** 某项目照不照本节，以 [台账生效表](tracking.md#台账生效表) 为准：表中没有它、或状态为“影子”“已回退”的，照现行写法以 git 的状态页为准，本节只约束台账的代码与影子期的试写；状态为“台账”的，自它的切换 PR 合并起照本节。[负责人的回答文件](#负责人的回答文件) 一条例外，自 ADR-0080 合并起对五个项目都适用，对 krino 自立项起适用（[ADR-0087](../decisions/0087-krino-project.md) 决策 34）。
-- **实施。** 本节的判定由 `koine/0.3/A05/T00`–`koine/0.3/A05/T09` 与 `koine/0.3/A03/T01` 实施，状态转移的守卫只在 `atlas/shared` 的一份代码中（ADR-0076 决策 4），不进 `scripts/`（ADR-0074 决策 5）；它们合并之前本节只是规则文字。导出文件的方言见 [台账导出的文件](#台账导出的文件)，快照与台账生效表的列见 [T55](#t55-跟踪约定台账生效表)–[T61](#t61-台账快照发现)。
+- **实施。** 本节的判定由 `koine/0.3/A05/T00`–`koine/0.3/A05/T10` 与 `koine/0.3/A03/T01` 实施，状态转移的守卫只在 `atlas/shared` 的一份代码中（ADR-0076 决策 4），不进 `scripts/`（ADR-0074 决策 5）；它们合并之前本节只是规则文字。导出文件的方言见 [台账导出的文件](#台账导出的文件)，快照与台账生效表的列见 [T55](#t55-跟踪约定台账生效表)–[T61](#t61-台账快照发现)。
 
 ### 事实的家
 
@@ -484,7 +484,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `wait.set`、`wait.clear` | 任务 | `reason`（[等待原因](#等待原因) 中由会话写的 7 个值之一）、`criteria`、`on`、`until` | 同一任务同时只有一个等待原因 |
 | `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date`、`stage`（N 所属的阶段：实例化的下一阶段从 TS-17 的初值起，负责人 2026-12-07 定，OD-D295 第 3 题） | 决定已回答（ADR-0079 决策 2） |
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
-| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中 |
+| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中；更正（带 `corrects`，如补 `tasks`、`criteria`）不取号、不查租约，`corrects` 是该决定现行登记的 seq（原问、上一次更正或导入的行），且它仍未回答，仍只由项目会话写 |
 | `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256）；`answer` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 只对已提问的号；`source` 为 `transcribed` |
 | `id.lease`、`id.return`、`id.void` | 编号前缀 | `from`、`to` | 见 [编号与租约](#编号与租约) |
 | `finding.open`、`finding.grade`、`finding.assign`、`finding.transfer`、`finding.reopen`、`finding.note` | 发现编号 | 见 [发现](#发现) | 同左 |
@@ -532,10 +532,10 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | --- | --- | --- |
 | `finding.open` | `stage`、`date`、`severity`、`origin`（来源：任务与批次、PR 或记录）、`text`、`suggestion`、`assignees`（可空）；接收时另有 `from` | 号在本项目的租约中；`severity` 不是 `未分级`；`assignees` 的任务在计划中有定义、属本项目；带 `from` 时：源项目已切换的，`from` 是转给本项目、待接收的发现，源项目未切换的，`from` 是源项目已导入的 OPEN 发现 |
 | `finding.grade` | `severity`、`basis` | 未处置；不改为 `未分级` |
-| `finding.assign` | `assignees`、`basis`（决定编号或改归它的记录） | 状态为 OPEN；`assignees` 的任务在计划中有定义、属本项目 |
+| `finding.assign` | `assignees`、`basis`（决定编号、[回答号](#负责人的回答文件) 或改归它的记录） | 状态为 OPEN；`assignees` 的任务在计划中有定义、属本项目 |
 | `finding.transfer` | `to`（项目键，一转多时为列表）、`basis`；补录对方新号时另有 `to_id` | 状态为 OPEN；`to` 不是本项目 |
 | `finding.reopen` | `assignees`、`decision`（负责人指定承接任务的决定编号） | 状态为 DEFERRED；该决定已回答；`assignees` 可以是本项目下一阶段的任务，`stage` 不变 |
-| `finding.note` | `text`、`basis`（决定编号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
+| `finding.note` | `text`、`basis`（决定编号、回答号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
 
 - **格中文字**（`koine/0.3/A05/T06` D4，DD-407）：发现的 `origin`、`text`、`suggestion`，`finding.note` 的 `text`，决定的问题、选项与回答写进状态页表格的格中（导出的渲染页与回退渲染的状态页），照页的规则写：行号引文钉提交（[引用的写法](#引用的写法)）；竖线照写，渲染表格时转义为 `\|`（已转义的照所写保留，先例 KD-239）。`origin` 写登记它的任务与批次、PR 或记录，其中链到本仓库文件的链接写根形式（`/<路径>`），只链 main 上已有的文件；记录合并之前登记的发现，`origin` 写记录所在的 PR（如 `koine#1369`），不链记录的路径，合并之后不必更正（记录的 `findings` 列出它）。写入工具预演时（在 worktree 之中与之外）据此核对，与抽取器对 git 页的检查同一套读法：未钉提交的行号引文与链到 main 上没有的文件的 `origin` 拒绝，指明哪一格、哪一项（`origin` 只核对链接解析到的路径是否为 main 上的文件，不核对写法本身是否根形式）；会被读作分列的竖线不拒绝，预演示出转义后的格。
 - **转移与接收**（决策 5）：源项目写 `finding.transfer`，原条仍 OPEN、标“待接收”；对方以带 `from` 的 `finding.open` 接收，原条这时改为 TRANSFERRED、记下新号。对方未切换时，对方照现行另登、回执新号，源项目以更正事件补录 `to_id`，原条这时改为 TRANSFERRED；源项目未切换时，源项目在原页留 OPEN、写“已告知 <项目>，待接收”，对方接收之后才在原页记 TRANSFERRED，由连续镜像带入。部分转出不写 `finding.transfer`，对方不带 `from` 另登，原条留 OPEN；一转多时最后一个接收方登记之后原条才记 TRANSFERRED；拒收由源项目更正转出事件。
@@ -628,7 +628,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 - **何时、放在哪里。** 每次作答（一轮问题工具，或负责人在对话中说的一个决定）之后立即写一个文件，一次作答一个文件；放在本项目的项目组工件目录（不入库），文件名 `owner-answers-<回答号>.json`。回答号在项目内唯一，接各项目原有的序列：krepi 接 `owner-answers.md` 的项号（`krepi-<n>`），kyto 接 `decisions.md` 的批号（`kyto-<N>`），krino 接 `decisions.md` 的题号（`krino-<n>`；立项之前的第 1–40 题留在 `decisions.md`），kalyx、kosmo 写 `<项目键>-<UTC 时刻>`（如 `kalyx-20261204T0915Z`），koine 自 OD-D531 之后的作答起（首份为 `koine-20261213T1054Z`）同写 `koine-<UTC 时刻>`、此前用这次作答登的 `OD-D` 号（登不登号见下文“登不登号”一条）；转换出的文件照 `koine/0.3/C00/T05` 开工记录所写的回答号。
 - **内容。** UTF-8 的 JSON 对象，键如下表：
 
-| 键 | 必填 | 值 |
+| 字段 | 必填 | 值 |
 | --- | --- | --- |
 | `answer_id` | 是 | 回答号 |
 | `number` | 是 | 这次作答登进的决定编号的列表；没有为 `-` |
@@ -673,6 +673,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 ### 切换、回退与演练
 
+- **切换之前登号**（0.3 的 DD-403，OD-D650）：切换 PR 不登所切换项目的新号。镜像在它的合并提交上对该项目只读号的下限与记录、不读状态页的表，在它里面才登的决定与发现进不了台账；租约从下限之上取，已写进 git 的号合并之后也不能照原号补登。准备切换期间该项目的决定与新查出的发现，先由切换 PR 之外的 PR（该项目的记录 PR，或一个维护 PR，[先例](../../progress/history/maintenance/2026-12-17-c01-t00-b2-registrations.md)）登进状态页，等镜像导入、`ledger` 分支上读得到，再把 main 合进切换 PR 的分支；切换 PR 的记录要记入这些决定的，只以 `resolves` 写，`findings` 不列该项目的新号（别的已切换项目从租约取的号照常列）。赶不上的等 `cutover` 之后从租约取号再登记，取号之前不把号写进 git；合并之后才看到有号写进了 git 而没有进台账的，从租约另取新号登记，发现在 `origin`、决定在 `question` 中写明原号，原号算用过、不再分配（“赶不上的”起为设计定，随[维护记录](../../progress/history/maintenance/2026-12-22-key-names-and-cutover-numbers.md)审阅）。回退之后再次切换的同样。
 - **切换**（ADR-0076 决策 12）：切换 PR 把该项目当前阶段的状态页改为指向页，改进度总览一行与台账生效表一行（状态改为“台账”），照 ADR-0080 决策 32 改该项目的护栏 10 与依赖状态页的句子；合并之后写 `cutover` 事件，写入工具对该项目改为 `ledger` 模式，导入器停止镜像它。切换时仍未决的决定，项目会话在切换 PR 合并之后以更正事件补写 `tasks` 与 `criteria`（导入器不从文字读）。
 - **回退**（ADR-0076 决策 13）：回退 PR 把台账生效表中该行改为“已回退”、状态页渲染回现行格式；台账写 `rollback`，该项目未用的租约作废；回退之后取号以台账中分配过的最大号（含作废）为下限。koine 回退之后再次切换的任务行含影子、切换与试点（≥3 天，驳回为 0 或都已登记 DD）三条；`koine/0.3/C01/T01`–`koine/0.3/C01/T04` 的合并条件“koine 试点合格”读作最近一次切换的试点；`koine/0.3/C01/T00` 已关闭时不重开，回退时尚未关闭的，同一份计划变更把它未勾的切换与试点判据移到新任务行，新任务行在推进队列中排在 `koine/0.3/C01/T00` 之后、`koine/0.3/C01/T01` 之前。
 - **演练**（ADR-0076 决策 33）：代表 PR 的清单每个项目一份，在演练提交上冻结：每种带键的记录各一份（开工、批次、关闭、停止、决定、计划变更（含新任务行与 `criteria_reopened`）、负责人暂停，该项目用过的 `review` 与 `reply`），新阶段的实例化（新状态页直接是指向页），发现的登记与处置，跨项目的引用，旧记录的回填，该项目例外节的改动，检查点记录或样件记录。探测分支以 main 加该项目的切换改动为基，代表 PR 以探测分支为基，在本机以 required 作业 `check` 的同一组命令（抽取器一步为 `npm run -s ci-extract -- --rev <提交> --work <新目录>`，见 [提交前检查](../../CONTRIBUTING.md#提交前检查)）逐个运行，或在测试仓库上跑；“台账引用”一步用测试服务导出的 `ledger` 分支与测试公钥（同 `koine/0.3/A05/T01` D5）。演练报告写清单 @ 演练提交、各 PR 的结果与输出的 SHA-256。
@@ -725,7 +726,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | 审查结论 | `pass`、`changes` 或 `fail` | `changes` | 记录 `reviews` 每项的 `verdict`；各项目结论的对照见 [ADR-0081](../decisions/0081-koine-record-fields.md) 附表 A |
 | 引用列表 | 任务、里程碑、判据或标签的引用（照 [引用的写法](#引用的写法)）与条目引用（照 [三格的文法](#三格的文法)），以“、”分隔 | `krepi/0.1/F01/T04#D4`、`kalyx@v0.1.0` | — |
 | 是否 | `是` 或 `否` | `是` | — |
-| 键名 | 反引号中的 ASCII `snake_case` | `criteria_checked` | — |
+| 键名 | 反引号中的 ASCII 小写字母、数字、`_` 与 `-`，同一列中不重复 | `criteria_checked`、`plan-change` | YAML 头的键另照 [块的写法](#块的写法) 为 `snake_case` |
 | 仓库键 | [仓库键表](#仓库键表) 首列的值 | `koine` | — |
 | 项目键 | [项目键表](#项目键表) 首列的值 | `kalyx` | — |
 | 类别键 | [类别表](documents.md#类别表) 首列的值 | `stage-plan` | — |
@@ -1555,4 +1556,4 @@ kalyx 的这张表是代码落点的家；krepi、kosmo、kyto 同表头的代�
 
 模板带它所产生的文件的 YAML 头，值是占位（“待填写”）；检查脚本只核对模板的键与版式，值看起来像具体的编号、引用或日期即是错误。复制模板后按本页填写，删去没有内容的键。研究、架构、治理与产品文档共用 [文档模板](../../templates/document.md)。
 
-修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，另在 `atlas/` 中运行 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。
+修改本页的规则或 YAML 头的检查（`atlas/extractor/sources/front-matter.ts`）时，由 PR 上 CI 的单元测试核对，复现时在 `atlas/` 中单跑 `npx vitest run tests/records tests/lib/metadata.test.ts`。其中研究、架构与治理各一份加了 YAML 头的副本在 [`atlas/tests/fixtures/four-kinds/`](../../atlas/tests/fixtures/four-kinds/)（`koine/0.3/A01/T00` 批 3 从 `scripts/fixtures/four-kinds/` 移来），以 `.md.txt` 为后缀，不算仓库的文档；抽取器的测试（`atlas/tests/records/front-matter.test.ts`）把它们放回原路径，核对 YAML 头通过检查，块中埋下的问题报在文件的那一行（行号照文件，ADR-0057 决策 20）。

@@ -23,9 +23,9 @@
 //   same (设计定). Before the cutover they are not judged (no 34). A single record's start, and a start
 //   record's converted from one, is judged on the acceptance dependencies only, not the slot (ADR-0083
 //   decision 5; koine/0.3/A03/T00 inventory no 36).
-// - a start record converted from a single record (ADR-0083 decision 9: only `kind`, the title and the
-//   file name's ending change, `-single.md` to `-start.md`) is told by the ledger, not by its text: its
-//   task has a start claim pending on a single record's path in the same history directory
+// - a start record converted from a single record (ADR-0083 decision 9; what changes: metadata.md
+//   单份记录, 转为两份写法; the path from `-single.md` to `-start.md`) is told by the ledger, not by
+//   its text: its task has a start claim pending on a single record's path in the same history directory
 //   (shared/single.ts). The claims pending on that path are read as the converted record's: each is
 //   compared with the record's claim of the same subject and claim as if proposed on the new path, the
 //   record's claim is confirmed on the new path (the review re-reads it there), and the claim pending on

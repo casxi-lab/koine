@@ -25,7 +25,9 @@
 // judged locally (local.ts; no 81); once a record or some of the drafts are written, it says which and
 // exits 1. When a request that hands something over was sent and gets no answer, the agent may have taken
 // it: the tool says so, gives the ids sent, how to look for them and how to send them again with the same
-// ids, and exits 5 (DD-427; client.ts noAnswer). There is no
+// ids, and exits 5 (DD-427; client.ts noAnswer); so too when the agent answers a `submit` with `internal`
+// (DD-460). An event the agent posted without a whole answer waits in its queue: the tool says that the
+// server may hold it, and exits 0 as for any that waits. There is no
 // `replay` and no `status` (no 87). Batch opens are compared with the latest merged record that writes
 // `batches` (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
 // into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
@@ -40,8 +42,8 @@
 // Exit: 0 done (also when the export shows that the draft was written before, under its id: `held`), 1
 // refused, or the agent lost after the record or part of the drafts was written (or a collision of `id
 // verify`), 2 usage (also when the native module cannot be loaded, DD-337), 3 the agent unreachable and
-// nothing written, 4 the socket's peer is not the agent's user, 5 a request was sent and got no answer:
-// what it hands over may be written (DD-427).
+// nothing written, 4 the socket's peer is not the agent's user, 5 a request was sent and got no answer, or
+// a `submit` got `internal`: what it hands over may be written (DD-427, DD-460).
 
 import { randomUUID } from 'node:crypto';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -50,12 +52,12 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { batchPlan } from '../../shared/ledger/next.ts';
-import type { Answer, Outcome } from '../agent/agent.ts';
+import { FACT, type Answer, type Outcome } from '../agent/agent.ts';
 import { modeFor } from '../agent/effectivity.ts';
 import type { ReadPeer } from '../agent/socket.ts';
 import type { RejectionSource } from '../agent/store.ts';
 import { recognise } from '../agent/worktree.ts';
-import { AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
+import { AgentFailed, AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
 import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
@@ -157,7 +159,12 @@ async function main(deps: WriteDeps): Promise<number> {
 
   const actor = actorOf(args, d.env);
   const agent = agentOptions(d, args, (write && !recording) || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
-  const toAgent = async (request: Record<string, unknown>) => withSources(await (d.ask ?? askSocket)(agent!, { ...request, actor }));
+  const toAgent = async (request: Record<string, unknown>) => {
+    const a = withSources(await (d.ask ?? askSocket)(agent!, { ...request, actor }));
+    // A submit the agent failed on may have stored or queued some of its events (DD-460): not a refusal.
+    if (request.op === 'submit' && !a.ok && a.code === 'internal') throw new AgentFailed(`the ledger agent answered internal (${a.reason})`, { ...request, actor });
+    return a;
+  };
 
   if (recording) {
     // koine/0.3/A03/T00 (record.ts): a record is written in the project's koine worktree, the one the tool runs in.
@@ -240,13 +247,11 @@ async function main(deps: WriteDeps): Promise<number> {
 
 /** How the drafts of a command that got no answer are sent again with the ids they had (DD-427). */
 const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string => args.command !== 'submit' ? 'the same command with `--id <id>`'
-  : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})`;
+  : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})${
+    drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent` : ''}`;
 
 /** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`; the seq it names. */
 const ID_HELD = /^id .*?(?:seq (\d+) )?with other content$/;
-
-/** What of an event is the fact: the rest (`at`, `expect`, `actor`, the signature) differs when it is sent again. */
-const FACT = ['type', 'project', 'subject', 'mode', 'payload', 'note', 'corrects'] as const;
 
 /**
  * What a refusal of an id the ledger holds says of the event refused (DD-427), undefined for another refusal. The server
@@ -317,8 +322,8 @@ interface Sent { written?: readonly string[]; left?: readonly string[]; outside?
 
 /**
  * The agent's answer. Not reached (or a preview not answered): exit 3, nothing written; exit 1 once drafts of the same
- * command were written, naming them and those left. A request sent and not answered: exit 5, with `again`, how to send it
- * once more (DD-427). Without `again`, either is thrown as it is.
+ * command were written, naming them and those left. A request sent and not answered, or a submit answered `internal`:
+ * exit 5, with `again`, how to send it once more (DD-427, DD-460). Without `again`, either is thrown as it is.
  */
 async function reach(f: () => Promise<Answer>, again?: string, { written = [], left = [], outside }: Sent = {}): Promise<Answer> {
   try {
@@ -414,6 +419,8 @@ function outcomeLine(o: Outcome): string {
     case 'stored':
       return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
     case 'queued':
+      // Posted, with no answer or not the whole of one: the server may hold it (DD-460).
+      if (o.code === 'may-be-stored') return `  ${o.index}: queued (${o.id}): sent, and ${o.reason}; the server may have stored it already. The agent reads the ledger again when homelab answers, and takes it out of its queue, or posts it when it is not there: do not write it again under a new id`;
       return `  ${o.index}: queued (${o.id ?? 'unsigned'}): homelab is not reachable; the agent posts it when it is`;
     case 'outside':
       return [`  ${o.index}: ${o.reason}`, ...rewriteLines(o)].join('\n');

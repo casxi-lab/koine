@@ -318,6 +318,25 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(s.server.events.map(e => e.id)).toEqual(ids);
   });
 
+  it('the claims\' submit answered internal: the record is written, its claims may be stored, exit 5; sent again with their ids, each is in the ledger once (DD-460; koine/0.3/A05/T10 D2)', async () => {
+    const s = setup();
+    const rec = `progress/history/koine/${SAMPLES.close.file}`;
+    const w = await tool(s, ['record', 'new', 'close', ...SAMPLES.close.argv, '--write'], { submit: () => ({ ok: false, code: 'internal', reason: 'internal error', rejected: [] }) });
+    expect(w.code, w.text).toBe(5);
+    expect(w.text).not.toMatch(/refused:|nothing was written|were not stored/);
+    expect(status(s)).toBe(`?? ${rec}\n`);
+    const said = w.err.join('\n');
+    expect(said).toContain(`ledger:write: record new: ${rec} is written; its claims were handed, and the ledger agent answered internal (internal error): it failed on the request and does not say how far it went. These may be stored, or wait in its queue:\n  claim.propose ${T}, id record-test-`);
+    expect(said).toContain('without the drafts found, and `submit --draft <file> --write` (not `record new … --replace`, which gives new ids)');
+    expect(w.out.at(-1)).toBe(`台账：宣称已发出、代理答 \`internal\`，可能已存入（记录已写；怎样查证与补交见上）；合并后由对账器写 \`record.merged\`（${rec}）`);
+    const outcomes = (JSON.parse(w.out.at(-2)!) as { outcomes: { event: { id: string } }[] }).outcomes;
+    const ids = outcomes.map(o => o.event.id);
+    expect(ids.length).toBeGreaterThan(1);
+    // the stub stored them before it answered: all are found, none is left to send
+    expect(s.server.events.map(e => e.id)).toEqual(ids);
+    for (const id of ids) expect(said).toContain(`, id ${id}`);
+  });
+
   it('a claim the write does not store: the record is written, the claim handed again as the message says (R1-4)', async () => {
     const s = setup();
     const refuse = (a: Answer): Answer => ({ ...a, ok: false, outcomes: (a.outcomes ?? []).map((o, i) => (i === 1 ? { index: 1, status: 'refused', code: 'server-500', reason: 'refused (test)' } : o)) });
