@@ -261,6 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K121 | 2026-12-22 | 都并进 V00/T18（推荐） | — |
 | OD-K120 | 2026-12-22 | 3 项都留（krepi-591 第 3 题选“批准，条件满足就合并（推荐）”，选项写明 3 个用例都留；同题对 krepi#133 的合并批准不登号） | — |
 | OD-K119 | 2026-12-22 | 五份回答都选推荐项。krepi-581 第 2 题（b059172757d077008bdd29c80be995620c853f6f82cc4bf9b8033965c1863e34）：许删 objects 中调用者已存在的过时注释与 `#[allow(dead_code)]`。krepi-582（ce2aa078da04af78ba1f90ce93394908e7f12b85405916d9501f2b3f3cd68a5b）：许改 budget-schedule 的两处概述，仍在 150 行之内。krepi-583（aba34e98412befde1c6746a03a31198a4b91934a8303bfcb2578745915c5a213）：许改四处契约文字（错误表一处没有用），再删 4 处标记。krepi-585（539cbe2e189db24aa4ea12dac9451fcd07176b507574c549e52e3be28df9f5c3）：过时的说法与契约三句都改（错误表一处没有用）。krepi-590 第 1 题：追认 formal-verification 两段、capabilities 契约三处、证明页两段。 | — |
 | OD-K118 | 2026-12-22 | 现在就许 | [2026-12-22-v07-t00-plan-change](../../progress/history/krepi/2026-12-22-v07-t00-plan-change.md) |
