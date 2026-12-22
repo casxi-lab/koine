@@ -20,7 +20,7 @@
 | kyto/0.1/H00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-13-h00-t01-close](../../progress/history/kyto/2026-11-13-h00-t01-close.md) |
 | kyto/0.1/H00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t02-close](../../progress/history/kyto/2026-11-21-h00-t02-close.md) |
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t03-close](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
-| kyto/0.1/H01/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（ready）；[2026-12-22-h01-t00-batch2](../../progress/history/kyto/2026-12-22-h01-t00-batch2.md) |
+| kyto/0.1/H01/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 3（ready）；[2026-12-22-h01-t00-decision](../../progress/history/kyto/2026-12-22-h01-t00-decision.md) |
 | kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-15-e00-t00-close](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
@@ -61,7 +61,7 @@
 | OD-M16 | 2026-12-15 | 负责人作横握键盘 D5 选型决定：在 `ADR-0092`/`0097` 统一 5 行 `60 mm` 65 键穹顶片键盘前提下选定补充丙 `Snaptron` 金属穹顶片加定制面膜加 `Raspberry Pi RP2040`（路径一 USB HID，正式引入 `RP2040`，键距 `< 12.70 mm` 时同候选内取 `6/7 mm` 穹顶配 `PNP-06`/`PNP-07` 或定制阵列片，力档留 0.2 实测，在 `ADR-0049` 决策 5 内不接 DWC2、对 `krepi` 零新增义务；第 195 批题 2，推荐项）；同步按 TS-11 授权采购 `RP2040` 5 颗装 1 包与 `Snaptron` 金属穹顶 5 片 / 150 颗（含授权联系厂商下单并索取单件规格书，定制面膜与试验板属 0.2 不在本授权内，登记为 `已授权未下单`；第 195 批题 3，非推荐项） | [ADR-0100](../../docs/decisions/0100-kyto-landscape-keyboard-decision.md)；[批 3 决策记录](../../progress/history/kyto/2026-12-15-e00-t01-decision.md) |
 | OD-M17 | 2026-12-21 | (Recommended) MD-29 经台账 finding.assign 归至 kyto/0.1/H01/T00（登号 OD-M17），在 H01/T00 批 1 记录以 resolves 依据 koine@861a9598 闭环；同时开工记录纳入 MD-10 剩余两项（DB21、DB37）收尾 MD-10 | [2026-12-21-h01-t00-batch1](../../progress/history/kyto/2026-12-21-h01-t00-batch1.md) |
 | OD-M18 | 2026-12-22 | Pico 2 H × 2（先做计划变更并补一份比较，再写选型 ADR） | [2026-12-22-h01-t00-pico2-plan-change](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md) |
-| OD-M19 | 2026-12-22 | 注入器 Raspberry Pi Pico 2 H（SC1632，RP2350）× 2；设备和配件一起授权采购（注入器 2、Magewell 32060 × 1、所列配件），自选型 ADR 经负责人批准合并之后生效；都是推荐项 | — |
+| OD-M19 | 2026-12-22 | 注入器 Raspberry Pi Pico 2 H（SC1632，RP2350）× 2；设备和配件一起授权采购（注入器 2、Magewell 32060 × 1、所列配件），自选型 ADR 经负责人批准合并之后生效；都是推荐项 | [ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) |
 | OD-M20 | 2026-12-22 | 批准合并 (Recommended) | — |
 
 ## 发现登记
