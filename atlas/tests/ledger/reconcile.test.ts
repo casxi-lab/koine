@@ -1152,7 +1152,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(d({ kind: 'review', finding: 'DD-299' }, unwired)?.code).toBe('plan-unknown');
     expect(d({ kind: 'plan-change', basis: true, finding: 'DD-299' }, unwired)).toBeNull();
   });
-  it('R5 (M2): each project\'s answer number in its own shape; koine\'s is its OD number only', () => {
+  it('R5 (M2): each project\'s answer number in its own shape, and only its own (koine\'s: koine/0.3/A05/T10 D3, DD-348)', () => {
     expect(hasDecisionBasis(spec, 'koine', '回答文件 `doc-governance-2026-11-17/koine-03/a05-t01/owner-answers.json`')).toBe(false);
     expect(hasDecisionBasis(spec, 'koine', '见 koine-03 的工件')).toBe(false);
     expect(hasDecisionBasis(spec, 'krepi', '负责人 krepi-349 定')).toBe(true);
@@ -1162,6 +1162,10 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     expect(hasDecisionBasis(spec, 'kalyx', 'worktree kalyx-0.2-cd57')).toBe(false);
     expect(hasDecisionBasis(spec, 'kosmo', '回答 kosmo-20261201T080000Z')).toBe(true);
     expect(hasDecisionBasis(spec, 'kosmo', 'kosmo-12')).toBe(false);
+    expect(hasDecisionBasis(spec, 'koine', '负责人的回答 koine-20261222T0623Z 第 1 题定')).toBe(true);
+    expect(hasDecisionBasis(spec, 'koine', '回答文件 `koine-03/owner-answers-koine-20261222T062301Z.json`')).toBe(false); // the file's name, not the number
+    for (const free of ['koine-2026', 'koine-20261222', 'koine-20261222T0623', 'krepi-349', 'kosmo-20261222T0623Z']) expect([free, hasDecisionBasis(spec, 'koine', `负责人的回答 ${free}`)]).toEqual([free, false]);
+    expect(hasDecisionBasis(spec, 'kalyx', '回答 koine-20261222T0623Z')).toBe(false);
   });
   it('a disposition refused by the guard after the cutover is rejected, also without a pending claim', LIMIT, async () => {
     const w = world({ effectivity: { koine: '台账' }, assignees: { 'DD-204': [B] } });
@@ -1169,6 +1173,16 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     await w.rc.tick();
     expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: 'DD-204', mode: 'ledger', payload: { claim: 'finding' } });
     expect((w.written()[0].payload as Record<string, string>).reason).toMatch(/^not-assigned/);
+  });
+  it('a koine plan change without a task whose basis is the answer number alone disposes of a finding (koine/0.3/A05/T10 D1 (v), DD-348)', LIMIT, async () => {
+    const pc = 'progress/history/koine/2026-12-22-answer-plan-change.md';
+    for (const [basis, type, code] of [['koine-20261222T0623Z', 'claim.confirm', ''], ['koine-2026', 'claim.reject', 'no-basis']] as const) {
+      const w = world({ effectivity: { koine: '台账' }, assignees: { 'DD-204': [B] } });
+      w.m.merge({ [pc]: rec({ kind: 'plan-change', date: '2026-12-22', tasks: [B], resolves: ['DD-204'] }, `# 记录\n\n负责人的回答 ${basis} 第 1 题定。\n`) });
+      expect((await w.rc.tick()).stopped).toBeUndefined();
+      const got = w.written().filter(e => e.subject === 'DD-204').map(e => [e.type, String(payload(e).reason ?? '').split(':')[0]]);
+      expect([basis, got]).toEqual([basis, [[type, code]]]);
+    }
   });
   it('the findings view the agent wires reads the assignees from the findings projection (reconcileViews(...).findingsAt over findingView; koine/0.3/A03/T01 no 32, review 1 M-2): assigned confirms, another task is refused, a finding the ledger lacks is refused and the commit goes on (koine/0.3/A05/T04 D3)', LIMIT, async () => {
     // the agent's and the review's wiring (ledger/reconcile/views.ts); the plan view is the world's

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
 import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
-import { LEASE_SIZES } from '../../shared/ledger/kinds.ts';
+import { ANSWER_NUMBERS, LEASE_SIZES } from '../../shared/ledger/kinds.ts';
 import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
@@ -106,6 +106,47 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(answered, { ...answer, corrects: 2 })).toBe('not-the-answer');
     expect(judge(answered.slice(0, 2), { ...answer, corrects: 2 })).toBe('not-the-answer');
   });
+  it('decision.open with corrects: a registration corrected takes no number, whatever the lease; it names the one in force, still open (koine/0.3/A05/T10 D3, DD-464)', () => {
+    const q = (o: Record<string, unknown> = {}) => ({ question: 'q', options: ['a', 'b'], tasks: [], criteria: [], asked_by: 'x', ...o });
+    const open = (subject: string, o: Partial<GuardEvent> = {}) => ({ type: 'decision.open', subject, payload: q({ tasks: [A], criteria: [`${A}#D3`] }), ...o });
+    // An open decision only the import holds, its number older than any lease.
+    const imported = stored(1, 'genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' }, { mode: 'derived', source: 'importer' });
+    const events = [
+      imported, stored(2, 'id.lease', 'OD-D', { from: 236, to: 245 }), stored(3, 'decision.open', 'OD-D236', q()), stored(4, 'decision.open', 'OD-D237', q()),
+      stored(5, 'decision.answer', 'OD-D237', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' }),
+    ];
+    const state = (events: LedgerEvent[], id: string) => {
+      const { tasks, criteria, state: st, seq } = replay(spec, events).groups.shadow.decisions[id];
+      return { tasks, criteria, state: st, seq };
+    };
+    expect(judge(events, open('OD-D02', { corrects: 1 }))).toBeNull();
+    expect(judge(events, open('OD-D02', { corrects: 1, mode: 'ledger' }), { effectivity: sampleEffectivity({ koine: '台账' }) })).toBeNull();
+    // A number of the lease, still open, as before; and the correction in force is corrected in turn.
+    expect(judge(events, open('OD-D236', { corrects: 3 }))).toBeNull();
+    const corrected = [...events, stored(6, 'decision.open', 'OD-D02', open('OD-D02').payload, { corrects: 1 })];
+    expect(state(corrected, 'OD-D02')).toEqual({ tasks: [A], criteria: [`${A}#D3`], state: 'open', seq: 6 });
+    expect(judge(corrected, open('OD-D02', { corrects: 6 }))).toBeNull();
+    // Refused: no corrects and a number in no lease; another seq; an answered decision, by the answer's seq or
+    // the question's (stored, it would be open again and its answer lost); a decision the ledger does not hold.
+    expect(judge(events, open('OD-D02'))).toBe('number-not-leased');
+    expect(judge(events, open('OD-D236', { corrects: 2 }))).toBe('not-the-registration');
+    expect(judge(corrected, open('OD-D02', { corrects: 1 }))).toBe('not-the-registration');
+    expect(judge(events, open('OD-D237', { corrects: 5 }))).toBe('decision-not-open');
+    expect(judge(events, open('OD-D237', { corrects: 4 }))).toBe('decision-not-open');
+    expect(judge(events, open('OD-D238', { corrects: 3 }))).toBe('no-such-decision');
+  });
+  it('a correction of decision.open stays the project session\'s, though it takes no number (写入者)', () => {
+    const inMain = [stored(1, 'decision.open', 'OD-D02', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' }, { mode: 'ledger' })];
+    const fix = { type: 'decision.open', subject: 'OD-D02', corrects: 1, payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'x' } };
+    // a shadow trial corrects a decision only main holds, as a finding's
+    expect(judge(inMain, fix)).toBeNull();
+    expect(judge(inMain, { ...fix, mode: 'ledger' }, { effectivity: sampleEffectivity({ koine: '台账' }) })).toBeNull();
+    expect(judge(inMain, { ...fix, actor: { session: 'task', label: 't' } })).toBe('not-project-session');
+    expect(judge(inMain, { ...fix, actor: { session: 'task', label: 't', role: 'proof' } })).toBe('proof-not-by-project');
+    expect(judge(inMain, { ...fix, actor: { session: 'project', label: 'p', role: 'proof' } })).toBe('proof-takes-no-number');
+    expect(judge(inMain, fix, { writer: 'kalyx' })).toBe('other-project');
+    expect(judge(inMain, { ...fix, project: 'kalyx' }, { writer: 'kalyx' })).toBe('other-project-subject');
+  });
   it('id.lease: by the project session, as many numbers as the table gives, fewer only where the free run ends', () => {
     const lease = (from: number, to: number) => ({ type: 'id.lease', subject: 'DD', payload: { from, to } });
     expect(judge([], lease(210, 219))).toBeNull();
@@ -149,6 +190,28 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     }
     expect(table).toEqual(LEASE_SIZES);
     expect(spec.leaseSizes).toEqual(LEASE_SIZES);
+  });
+});
+
+describe('the answer numbers (负责人的回答文件; koine/0.3/A05/T10 D3)', () => {
+  it('ANSWER_NUMBERS has a shape for each project the page gives one, and the spec\'s basis reads them all', () => {
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const line = page.split('\n').find(l => l.startsWith('- **何时、放在哪里。**'))!;
+    // `krepi-<n>` and `kyto-<N>` count; `kalyx-20261204T0915Z` and `koine-<UTC 时刻>` are times (kosmo's, with kalyx's)
+    const counts = [...line.matchAll(/`([a-z]+)-<[nN]>`/g)].map(m => m[1]);
+    const times = Object.keys(ANSWER_NUMBERS).filter(k => !counts.includes(k));
+    expect(counts.sort()).toEqual(['krepi', 'krino', 'kyto']);
+    expect(times.sort()).toEqual(['koine', 'kosmo', 'kalyx'].sort());
+    for (const k of times) expect(line).toContain(k);
+    const basis = new RegExp(spec.shapes.basis);
+    for (const [k, shape] of Object.entries(ANSWER_NUMBERS)) {
+      const of = (tail: string) => [new RegExp(`^(?:${shape})$`).test(`${k}-${tail}`), basis.test(`${k}-${tail}`)];
+      const counted = counts.includes(k);
+      expect([k, of('150')]).toEqual([k, [counted, counted]]);
+      for (const time of ['20261204T0915Z', '20261204T091501Z']) expect([k, time, of(time)]).toEqual([k, time, [!counted, !counted]]);
+      expect([k, of('20261204'), of('20261204T0915Z-2'), of('')]).toEqual([k, [counted, counted], [false, false], [false, false]]);
+    }
+    expect(basis.test('kamp-1')).toBe(false);
   });
 });
 
