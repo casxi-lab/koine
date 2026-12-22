@@ -2,7 +2,7 @@
 // tiles are the section switch, URL `sec`):
 // - 诊断: the extractor's diagnostics grouped by level and code, each message with its source
 //   (in-site document at the line, and GitHub).
-// - 记录元数据: no history record carries front matter, so every field is inferred; confidence by
+// - 记录元数据: the records without front matter, whose fields are inferred; confidence by
 //   project and by field, and the records with their weakly read fields.
 // - 未解析引用: ids named in entity fields that are not entities, grouped by namespace with the
 //   likely reason, each with the entities that name it.

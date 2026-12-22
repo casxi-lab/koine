@@ -5,6 +5,7 @@
 
 import { posix } from 'node:path';
 import type { Artifact, ContextEntry, Day, Diagnostic, EntityId, HistoryRecord, ProjectId, RecordKind, RecordReview } from '../../shared/model.ts';
+import type { OldReading } from '../old-reading/index.ts';
 import type { MetadataRules } from './metadata.ts';
 import { projectNames } from './projects.ts';
 import { vocab } from './vocab.ts';
@@ -27,9 +28,9 @@ export interface RecordExtra {
   fileDay?: Day;
   /** File name without the date and `.md`. */
   slug?: string;
-  /** First clause of the `性质` / `类型` header bullet (plain text). */
+  /** First clause of the `性质` / `类型` header bullet (plain text, shown as written). */
   nature?: string;
-  /** Line of the TS-09 criteria line and what it says. */
+  /** Line of the TS-09 criteria line; what the record ticks is its front matter's (`criteria_checked`, `criteria_unchecked`). */
   criteriaLine?: number;
   criteriaState?: 'checked' | 'unchecked' | 'unchecked-uncounted';
   /** founding / instantiation: projects founded or instantiated. */
@@ -42,18 +43,18 @@ export interface RecordExtra {
   event?: 'ordered' | 'arrived' | 'unboxed';
   /** casxi-build commit that added the file (full SHA; also set for direct commits without a PR). */
   addedCommit?: string;
-  /** Criteria ticks the record states outside its TS-09 criteria line (see `StatedTick`). */
+  /** The old reading (a record without front matter): criteria ticks stated outside the TS-09 criteria line (see `StatedTick`). */
   ticks?: StatedTick[];
-  /** Records about several tasks: the task of the section that registers each finding. */
+  /** The old reading: a record about several tasks, the task of the section that registers each finding. */
   findingTasks?: Record<EntityId, EntityId>;
-  /** The casxi-build PR that adds the record carries its work ("本 PR 中的 ADR-0038"); see `attachRecordGit`. */
+  /** The old reading: the casxi-build PR that adds the record carries its work ("本 PR 中的 ADR-0038"); see `attachRecordGit`. */
   selfPr?: true;
   /** The entries of the front matter `context` key (start records). */
   context?: ContextEntry[];
 }
 
 /**
- * A criteria tick stated outside the TS-09 criteria line:
+ * A criteria tick stated outside the TS-09 criteria line of a record without front matter:
  * - 'section-line': a tick line under a task's heading of a record about several tasks
  *   ("## krepi/0.1/F01/T00" … "ADR PR 勾选：D3、D4、D5。"), or another tick line of the record (high);
  * - 'start-results': a start record's "开工时已取得的结果" items ("- **D2**：…") (medium);
@@ -84,13 +85,13 @@ export interface RecordOptions {
   prs?: PrHints;
   /** Component repositories at their heads (relative artifact paths; see `RecordReader.resolvePaths`). */
   trees?: Readonly<Record<string, RepoTree>>;
-  /** The front matter kinds and keys (lib/metadata.ts); without them the keys are not checked. */
+  /** The front matter kinds and enumerated values (lib/metadata.ts); without them the model's kinds are read and no `event`. */
   rules?: MetadataRules;
   /**
-   * Read the text only: the front matter is not applied, every field is the text's reading (the
-   * inferred side of the diff list, extractor/diff-list.ts; koine/0.3/A02/T00 D3). Off by default.
+   * Whether a record without front matter may be read by its text (old-reading/permit.ts) at the commit read;
+   * without it, that of a commit before every switch.
    */
-  prose?: boolean;
+  old?: OldReading;
 }
 
 /** The files and directories of a repository at one commit. */
@@ -153,14 +154,12 @@ export interface RecordResult {
 /**
  * The members of the model's RecordKind (the compiler keeps them equal to the type): the kinds a
  * record can be read as. Which kinds front matter may name is the page's (MetadataRules.recordKinds,
- * docs/governance/metadata.md T22); a kind the model has no member for is read as derived. `single`
- * (an S task's single record, ADR-0083) is read from the front matter's `kind` only: no title rule
- * derives it (detectKind; 共用判据 AT, koine/0.3/A03/T00 inventory no 28).
+ * docs/governance/metadata.md T22), each of them a member here (tests/records/records.test.ts).
  */
 const RECORD_KIND_MEMBERS = {
   start: true, batch: true, close: true, stop: true, decision: true, 'plan-change': true, single: true, 'owner-pause': true, founding: true,
-  instantiation: true, checkpoint: true, sample: true, maintenance: true, review: true, reply: true, directive: true, ledger: true,
-  evidence: true,
+  instantiation: true, checkpoint: true, sample: true, maintenance: true, review: true, reply: true, directive: true, step: true,
+  integration: true, ledger: true, evidence: true,
 } satisfies Record<RecordKind, true>;
 export const KIND_SET = new Set<string>(Object.keys(RECORD_KIND_MEMBERS));
 /** Kinds the extractor derives itself (a ledger page, an evidence file); never front matter values. */

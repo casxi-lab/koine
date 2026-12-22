@@ -30,6 +30,7 @@ export function batchLabel(b: Pick<Batch, 'n' | 'kind'>): string {
 
 /** How a tick outside a batch criteria line was read (tooltips and the digest). */
 export const TICK_VIA_LABEL: Record<TickVia, string> = {
+  'criteria-others': '别的任务的记录勾选（criteria_others）',
   'record-line': '记录自己的判据行',
   'section-line': '记录分节的判据行',
   'start-results': '开工记录已取得的结果',

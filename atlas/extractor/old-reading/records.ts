@@ -3,25 +3,22 @@
 // §1–§2). Moved from sources/records.ts by koine/0.3/A02/T01 with the function bodies unchanged; no rule is added here.
 
 import { posix } from 'node:path';
-import { SPEC_GATE_FROM } from '../spec-gate.ts';
-import type { Artifact, Day, Diagnostic, EntityId, Md, ProjectId, RecordKind, RecordReview, Result } from '../../shared/model.ts';
-import {
-  type ArtifactCandidate, type Confidence, DERIVED_KINDS, isNewDir, isRepoKey, KIND_SET, LEGACY_DIRS, parseArtifactRef, parseContextEntry,
-  type ParsedRecord, projectRepo, type RecordExtra, type RecordField, type RecordOptions, type RecordPath, review, roleOf, type StatedTick, uniq,
-} from '../lib/records.ts';
 import { normRepo, scanRefs } from '../../shared/ids.ts';
-import { BUILD, diag, type ParseCtx } from '../lib/context.ts';
-import { batchKinds, enumerated } from '../lib/metadata.ts';
-import { CHECKED_LINE, UNCHECKED_LINE } from '../sources/front-matter.ts';
-import { vocab } from '../lib/vocab.ts';
-import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
+import type { Artifact, Day, Diagnostic, EntityId, Md, ProjectId, RecordKind } from '../../shared/model.ts';
 import { type MdDoc, type MdHeading, plainText } from '../../parse/md.ts';
-import { githubRefs, maskUrls, resolveDocLink } from '../sources/docs.ts';
 import { originalPath } from '../lib/archive.ts';
+import { BUILD, diag, type ParseCtx } from '../lib/context.ts';
+import { batchKinds } from '../lib/metadata.ts';
+import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
+import {
+  type ArtifactCandidate, type Confidence, isNewDir, isRepoKey, LEGACY_DIRS, type ParsedRecord, projectRepo, type RecordExtra, type RecordField,
+  type RecordOptions, type RecordPath, type RecordResult, roleOf, type StatedTick, uniq,
+} from '../lib/records.ts';
 import { tableSpec } from '../lib/spec.ts';
+import { vocab } from '../lib/vocab.ts';
+import { githubRefs, maskUrls, resolveDocLink } from '../sources/docs.ts';
+import { CHECKED_LINE, UNCHECKED_LINE } from '../sources/front-matter.ts';
 
-/** Kinds read from the front matter's `kind` only, which no title rule derives (`single`, ADR-0083; 共用判据 AT). */
-const HEAD_ONLY_KINDS = new Set<string>(['single']);
 /** Kinds about one task's execution (the task comes from the H1 or the header). */
 const TASK_KINDS = new Set<RecordKind>(['start', 'batch', 'close', 'stop', 'decision', 'single', 'directive', 'review']);
 const TASK_SLUG = /^([a-z])(\d{2})-t(\d{2})(?:-(.+))?$/;
@@ -1776,134 +1773,8 @@ export class RecordReader {
     return {};
   }
 
-  // -- front matter --
-
-  applyFrontMatter(r: ParsedRecord): void {
-    const d = this.md.frontMatter.data;
-    if (!d) return;
-    r.fromFrontMatter = true;
-    const fm = (field: RecordField) => { this.fc[field] = 'front-matter'; };
-    const strs = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
-    const rules = this.opts.rules;
-    if (rules?.recordKeys) {
-      for (const key of Object.keys(d)) if (!rules.recordKeys.has(key)) this.warn('warning', 'record-front-matter-key', `unknown front matter key ${key}`, 1);
-    }
-    if (typeof d.kind === 'string') {
-      const own = KIND_SET.has(d.kind) && !DERIVED_KINDS.has(d.kind as RecordKind);
-      if (rules?.recordKinds ? !rules.recordKinds.has(d.kind) : !own) {
-        this.warn('warning', 'record-front-matter-value', `unknown kind ${d.kind}`, 1);
-      } else if (!own) {
-        this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind} has no record kind of its own here; read as ${r.recordKind}`, 1);
-      } else {
-        if (d.kind !== r.recordKind && !HEAD_ONLY_KINDS.has(d.kind)) this.warn('info', 'record-front-matter-differs', `front matter kind ${d.kind}, derived ${r.recordKind}`, 1);
-        r.recordKind = d.kind as RecordKind;
-        fm('kind');
-      }
-    } else {
-      this.warn('warning', 'record-front-matter-value', 'front matter without kind', 1);
-    }
-    if (typeof d.date === 'string') { r.day = d.date; fm('date'); }
-    if (typeof d.date_end === 'string') r.dayEnd = d.date_end;
-    if (typeof d.task === 'string') {
-      if (r.task && r.task !== d.task) this.warn('warning', 'record-front-matter-differs', `front matter task ${d.task}, the H1 names ${r.task}`, 1);
-      r.task = d.task;
-      fm('task');
-    } else if (r.task !== undefined && r.recordKind === 'plan-change' && d.task === undefined && strs(d.tasks) && (r.extra.fileDay ?? '') < SPEC_GATE_FROM) {
-      // A plan change before the effective day that writes tasks and still no task: the backfill (koine/0.3/C00/T00–T04,
-      // ADR-0081 decision 26) wrote task on each of them that is a task's, its line judging row by row, so this one is
-      // the stage-level, cross-task kind, which has no task (docs/governance/metadata.md#历史记录; decision 5), not the
-      // task or milestone its H1 names (DD-347). One the text gives no task is left as it is. From the effective day on,
-      // the text's reading goes with the switch (koine/0.3/A02/T01).
-      delete r.task;
-      fm('task');
-    }
-    const tasks = strs(d.tasks);
-    if (tasks) { r.tasks = uniq([...(r.task ? [r.task] : []), ...tasks]); fm('tasks'); }
-    if (typeof d.batch === 'number') {
-      if (r.batch !== undefined && r.batch !== d.batch) this.warn('warning', 'record-front-matter-differs', `front matter batch ${d.batch}, derived ${r.batch}`, 1);
-      r.batch = d.batch;
-      fm('batch');
-    }
-    const checked = strs(d.criteria_checked);
-    if (checked) {
-      if (this.extraCriteria && this.extraCriteria.join() !== checked.join()) {
-        this.warn('warning', 'record-front-matter-differs', `criteria_checked [${checked.join(', ')}] but the criteria line ticks [${this.extraCriteria.join(', ')}]`, 1);
-      }
-      r.checked = checked;
-      fm('criteria');
-    }
-    if (typeof d.criteria_unchecked === 'number') { r.unchecked = d.criteria_unchecked; fm('criteria'); }
-    if (d.criteria_progress && typeof d.criteria_progress === 'object' && !Array.isArray(d.criteria_progress)) {
-      r.progress = Object.fromEntries(Object.entries(d.criteria_progress as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
-      fm('progress');
-    }
-    if (typeof d.closes === 'boolean') { r.closes = d.closes; fm('closes'); }
-    for (const [key, field] of [['prs', 'prs'], ['merges', 'merges'], ['adrs', 'adrs'], ['findings', 'findings'], ['resolves', 'resolves'], ['baseline', 'baseline']] as const) {
-      const v = strs(d[key]);
-      // `koine#N`, `koine@sha` name the casxi-build repository under its new name (normRepo).
-      if (v) { r[field] = field === 'prs' || field === 'merges' || field === 'baseline' ? v.map(x => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k))) : v; fm(field); }
-    }
-    const arts = strs(d.artifacts);
-    if (arts) { r.artifacts = arts.map(s => ({ ...parseArtifactRef(s), record: r.id })); fm('artifacts'); }
-    if (d.denominators && typeof d.denominators === 'object' && !Array.isArray(d.denominators)) {
-      r.denominators = Object.fromEntries(Object.entries(d.denominators as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'number' ? { total: v } : { text: String(v) }]));
-      fm('denominators');
-    }
-    if (strs(d.projects)) { r.extra.projects = strs(d.projects) as ProjectId[]; fm('projects'); }
-    if (typeof d.tag === 'string') { r.extra.tag = d.tag; fm('tag'); }
-    if (typeof d.commit === 'string') { r.extra.commit = d.commit; fm('commit'); }
-    if (typeof d.sample === 'string') { r.extra.sample = d.sample; fm('sample'); }
-    // The values are metadata.md's (the event row of its table of keys by kind); without them none is read.
-    if (enumerated(rules?.sampleEvent, d.event)) { r.extra.event = d.event; fm('event'); }
-    const context = strs(d.context);
-    if (context) r.extra.context = context.map(parseContextEntry);
-    this.applyNewKeys(r, d);
-  }
-
-  /**
-   * The keys of ADR-0081 that no older field holds (S01; the fields of HistoryRecord after
-   * `answers`'s comment): read as written when the value has the key's shape, else not read; a key
-   * the record does not write stays absent (a missing key is none, not 0).
-   */
-  private applyNewKeys(r: ParsedRecord, d: Record<string, unknown>): void {
-    const strs = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
-    const nat = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined);
-    const map = <T>(v: unknown, item: (x: unknown) => x is T): Record<string, T> | undefined => {
-      if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
-      const e = Object.entries(v as Record<string, unknown>);
-      return e.every(([, x]) => item(x)) ? Object.fromEntries(e) as Record<string, T> : undefined;
-    };
-    const repo = (x: string) => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k));
-    const others = strs(d.criteria_others);
-    if (others) r.criteriaOthers = others;
-    const used = nat(d.budget_used);
-    if (used !== undefined) r.budgetUsed = used;
-    const budgetPrs = strs(d.budget_prs);
-    if (budgetPrs) r.budgetPrs = budgetPrs.map(repo);
-    const gate = nat(d.gate_runs_used);
-    if (gate !== undefined) r.gateRunsUsed = gate;
-    const rows = map(d.artifact_rows, (x): x is number => nat(x) !== undefined);
-    if (rows) r.artifactRows = rows;
-    const sums = map(d.artifact_sha256, (x): x is string => typeof x === 'string');
-    if (sums) r.artifactSha256 = sums;
-    for (const key of ['absorbs', 'rejects', 'defers'] as const) {
-      const v = strs(d[key]);
-      if (v) r[key] = v;
-    }
-    const plan = map(d.batches, (x): x is string[] => strs(x) !== undefined);
-    if (plan) r.batchPlan = plan;
-    if (Array.isArray(d.reviews)) {
-      const reviews = d.reviews.map(x => review(x, repo));
-      if (reviews.every(x => x !== undefined)) r.reviews = reviews as RecordReview[];
-    }
-    if (typeof d.result === 'string' && d.result !== '') r.result = d.result as Result;
-    const answers = strs(d.answers);
-    if (answers) r.answers = answers;
-  }
-
-  private extraCriteria?: string[];
-  /** The info `record-batch-missing` of `batch`, withdrawn when the front matter gives the number. */
-  private batchMissing?: Diagnostic;
+  /** The info `record-batch-missing` of `batch`. */
+  batchMissing?: Diagnostic;
 
   // -- everything --
 
@@ -1914,9 +1785,7 @@ export class RecordReader {
     const kindR = detectKind(this.info, this.h1Text, nature);
     const kind = kindR.kind;
     this.fc.kind = kindR.confidence;
-    // A kind read from the head only (HEAD_ONLY_KINDS) has no title rule to match or to differ from: no info on either.
-    const headOnly = !this.opts.prose && HEAD_ONLY_KINDS.has(String(this.md.frontMatter.data?.kind));
-    if (kindR.rule === 'fallback' && !headOnly) this.warn('info', 'record-kind-fallback', `no kind rule matched; read as ${kind}`, this.h1?.line);
+    if (kindR.rule === 'fallback') this.warn('info', 'record-kind-fallback', `no kind rule matched; read as ${kind}`, this.h1?.line);
     if (!this.h1) this.warn('warning', 'record-no-h1', 'no H1 heading', 1);
     const { task, tasks } = this.tasks(kind);
     const batch = this.batch(kind);
@@ -1931,7 +1800,6 @@ export class RecordReader {
     if (crit) {
       checked = crit.checked;
       unchecked = crit.unchecked;
-      this.extraCriteria = checked;
       this.fc.criteria = 'high';
       progress = parseProgress(crit.prose, looseProgress);
       if (Object.keys(progress).length > 0 || looseProgress.length > 0) this.fc.progress = 'low';
@@ -1986,10 +1854,6 @@ export class RecordReader {
       },
       fieldConfidence: this.fc,
     };
-    if (!this.opts.prose) this.applyFrontMatter(record);
-    // A batch number read from the front matter is the record's batch number (TS-09): nothing is missing.
-    if (record.batch !== undefined && this.batchMissing) this.diagnostics.splice(this.diagnostics.indexOf(this.batchMissing), 1);
-    if (this.md.frontMatter.error) this.warn('warning', 'record-front-matter-invalid', `front matter ignored: ${this.md.frontMatter.error}`, this.md.frontMatter.errorLine ?? 1);
     record.confidence = overallConfidence(record, kindR, this.legacy);
     return record;
   }
@@ -2073,6 +1937,14 @@ export function artifactPaths(token: string): string[] {
   const brace = /^(.*)\{([^{}]*)\}(.*)$/.exec(token);
   const expanded = brace ? brace[2].split(',').map(x => `${brace[1]}${x}${brace[3]}`) : [token];
   return expanded.filter(p => !/[{},]/.test(p) && (/^[^/]+\/[^/]+.*\/$/.test(p) || /\.[A-Za-z][A-Za-z0-9]{0,7}$/.test(p)));
+}
+
+/** One record without front matter (old-reading/index.ts counts the call); `md` is its text parsed. */
+export function readRecordText(path: string, info: RecordPath, md: MdDoc, ctx: ParseCtx, opts: RecordOptions): RecordResult {
+  const diagnostics: Diagnostic[] = [];
+  const reader = new RecordReader(path, info, md, ctx, opts, diagnostics);
+  const record = reader.read();
+  return { record, diagnostics, ...(reader.candidates.length > 0 ? { candidates: reader.candidates } : {}) };
 }
 
 /** Sort key of a record within its task: day, then path. */

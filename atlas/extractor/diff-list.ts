@@ -1,58 +1,48 @@
-// The diff list (koine/0.3/A02/T00 D3; koine's docs/decisions/0081-koine-record-fields.md decisions 1, 2, 19,
-// 26, 27 and 30): for the commit an extraction reads, each place where what the extractor infers now from
-// the text or the old reading of a table (`inferred`) and the field (`value`) differ, one row per place, in
-// four groups (`source`):
+// The diff list (koine/0.3/A02/T00 D3; koine's docs/decisions/0081-koine-record-fields.md decisions 26, 27 and 30): for
+// the commit an extraction reads, each place where what the extractor infers now from the old reading of a table
+// (`inferred`) and the field (`value`) differ, one row per place, in two groups (`source`):
 //
-//   record    a record with a front matter block × a key that the text also gives (KEYS): the record read
-//             from its text only (RecordOptions.prose) against the record read with its front matter;
-//   proposal  a proposal with a front matter block × task, batch, criteria, decided_by (0.2's DD-168):
-//             ProposalInfo's inferred fields against its `head`;
 //   plan      a stage plan of a current stage × row × column of S02 (T04 预留 and the P items, T02's first
 //             clause, T06's prerequisites) and the project table (T16 日期, 仓库) of progress/README.md;
 //   scope     a target-scope table × row × column of the three cells (versions, instantiation ids, codes,
 //             attached entries, state, prerequisites): ScopeItem's old fields against `cells`.
 //
+// The list's other two groups compared the front matter of records and proposals with what their text gives. That
+// reading is gone (koine/0.3/A02/T01): what has front matter is read from it only (sources/records.ts).
+//
 // Each row has a class:
 //
-//   a  the field is missing (or lacks items) and the text's reading is a candidate value for it, which the
-//      line checks row by row when its migration task (koine/0.3/C00) freezes the list at its start: backfill;
-//   b  the text's reading is a misreading, or misses what the field holds, or reads a key the record's kind
-//      does not have: it goes when the extractor switches to the fields (koine/0.3/A02/T01);
+//   a  the field is missing (or lacks items) and the old reading is a candidate value for it, which the line
+//      checks row by row when its migration task (koine/0.3/C00) freezes the list at its start: backfill;
+//   b  the old reading is a misreading, or misses what the field holds: it goes when the extractor switches to
+//      the fields (koine/0.3/A02/T01);
 //   c  both are written and they conflict: the line decides, or a finding is registered.
 //
-// How a row gets its class is set out at `recordClass`, `proposalRows`, `planRows` and `scopeRows`. The list
-// is the extraction's (`npm run sync -- … --diff-list <file>`, main.ts) and written as one TSV in the
-// dialect of koine's data files (docs/governance/metadata.md#数据文件): `inferred` and `value` are lists,
-// `value` is `-` where the field holds no items: not written, or written but read as none (an empty list, a
-// key of a proposal's head whose value does not read, a cell the grammar reads as empty); `location` (a
-// record's or proposal's key line, else the end of its block) or the note (a table place's) tells which. Nothing
-// here reads a fact from prose that the extractor does not read already (ADR-0074 decision 4): both sides
-// are readings the extractor has.
+// How a row gets its class is set out at `planRows` and `scopeRows`. The list is the extraction's (`npm run sync --
+// … --diff-list <file>`, main.ts) and written as one TSV in the dialect of koine's data files
+// (docs/governance/metadata.md#数据文件): `inferred` and `value` are lists, `value` is `-` where the field holds no
+// items: not written, or written but read as none (a cell the grammar reads as empty); the note tells which. Nothing
+// here reads a fact from prose that the extractor does not read already (ADR-0074 decision 4): both sides are
+// readings the extractor has.
 
-import { splitFrontMatter } from '../parse/frontmatter.ts';
-import type { Doc, Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project, Finding } from '../shared/model.ts';
+import type { Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project } from '../shared/model.ts';
 import type { ExtractCtx } from './lib/context.ts';
-import { readMetadataRules } from './lib/metadata.ts';
-import { projectNames } from './lib/projects.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
-import { NEW_KEYS } from './record-gate.ts';
-import { readRecords } from './sources/records.ts';
-import type { ParsedRecord } from './lib/records.ts';
-import { SPEC_GATE_FROM, UNMIGRATED_PAGES } from './spec-gate.ts';
+import { UNMIGRATED_PAGES } from './spec-gate.ts';
 
-export type DiffSource = 'record' | 'proposal' | 'plan' | 'scope';
+export type DiffSource = 'plan' | 'scope';
 export type DiffClass = 'a' | 'b' | 'c';
 
 /** One row of the diff list; `value` undefined where the field is not written. */
 export interface DiffRow {
   source: DiffSource;
-  /** The project the place belongs to (a record of maintenance/ is koine's). */
+  /** The project the place belongs to. */
   project?: string;
   /** `path:line` at the commit read. */
   location: string;
-  /** The record, proposal, task, criterion, project or target-scope entry. */
+  /** The task, criterion, project or target-scope entry. */
   subject: string;
-  /** The front matter key, or the column. */
+  /** The column. */
   field: string;
   inferred: string[];
   value?: string[];
@@ -139,267 +129,6 @@ function differs(inferred: readonly string[], value: readonly string[] | undefin
   const v = new Set(value ?? []), i = new Set(inferred);
   const extra = inferred.filter(x => !v.has(x)), missing = (value ?? []).filter(x => !i.has(x));
   return [extra.length ? `the text only: ${extra.join(', ')}` : '', missing.length ? `the field only: ${missing.join(', ')}` : ''].filter(Boolean).join('; ');
-}
-
-// ---- records ----
-
-/** A key of a record's front matter that the text also gives: what each reading holds, as items. */
-interface KeyReading {
-  key: string;
-  /** The text's reading (the record read with RecordOptions.prose). */
-  text: (r: ParsedRecord) => string[];
-  /** The field (the record read with its front matter, where the block writes the key). */
-  value: (r: ParsedRecord) => string[];
-}
-
-const one = (x: string | number | undefined): string[] => (x === undefined || x === '' ? [] : [String(x)]);
-/** Ticks the text states outside the criteria line, in this record (not "已在开工记录中取得", not a closing summary). */
-const ownTicks = (r: ParsedRecord) => (r.extra.ticks ?? []).filter(t => t.in === 'this' && t.from !== 'close-summary');
-
-/**
- * The keys compared, with the text's reading of each (koine's docs/governance/metadata.md#历史记录; the inference
- * list's items 1–12): `tasks` the tasks besides `task`; `criteria_checked` also takes the record's own ticks outside the criteria line, and
- * `criteria_others` the ticks of other tasks, as criterion references; `budget_used` the record's statement of its
- * budget use. Keys the text gives nothing for (`batches`, `reviews`, `absorbs`, `context`, …) are not compared.
- */
-export const KEYS: readonly KeyReading[] = [
-  { key: 'kind', text: r => [r.recordKind], value: r => [r.recordKind] },
-  { key: 'date', text: r => one(r.day), value: r => one(r.day) },
-  { key: 'task', text: r => one(r.task), value: r => one(r.task) },
-  { key: 'tasks', text: r => r.tasks.filter(t => t !== r.task), value: r => r.tasks.filter(t => t !== r.task) },
-  { key: 'batch', text: r => one(r.batch), value: r => one(r.batch) },
-  { key: 'criteria_checked', text: r => uniq([...r.checked, ...ownTicks(r).filter(t => t.task === r.task).flatMap(t => t.keys)]), value: r => r.checked },
-  { key: 'criteria_unchecked', text: r => one(r.unchecked), value: r => one(r.unchecked) },
-  { key: 'criteria_progress', text: r => Object.entries(r.progress).map(([k, v]) => `${k}=${v}`), value: r => Object.entries(r.progress).map(([k, v]) => `${k}=${v}`) },
-  {
-    key: 'criteria_others',
-    text: r => uniq(ownTicks(r).filter(t => t.task !== r.task).flatMap(t => t.keys.map(k => `${t.task}#${k}`))),
-    value: r => r.criteriaOthers ?? [],
-  },
-  { key: 'closes', text: r => (r.closes ? ['true'] : []), value: r => (r.closes ? ['true'] : []) },
-  { key: 'prs', text: r => r.prs, value: r => r.prs },
-  { key: 'merges', text: r => r.merges, value: r => r.merges },
-  { key: 'baseline', text: r => r.baseline, value: r => r.baseline },
-  { key: 'artifacts', text: r => uniq(r.artifacts.map(a => `${a.repo}:${a.path}`)), value: r => uniq(r.artifacts.map(a => `${a.repo}:${a.path}`)) },
-  { key: 'adrs', text: r => r.adrs, value: r => r.adrs },
-  { key: 'findings', text: r => r.findings, value: r => r.findings },
-  { key: 'resolves', text: r => r.resolves, value: r => r.resolves },
-  {
-    key: 'denominators',
-    text: r => Object.entries(r.denominators ?? {}).map(([k, v]) => `${k}=${v.total ?? v.text ?? ''}`),
-    value: r => Object.entries(r.denominators ?? {}).map(([k, v]) => `${k}=${v.total ?? v.text ?? ''}`),
-  },
-  { key: 'budget_used', text: r => one(r.budgetStated?.used), value: r => one(r.budgetUsed) },
-  { key: 'projects', text: r => r.extra.projects ?? [], value: r => r.extra.projects ?? [] },
-  { key: 'tag', text: r => one(r.extra.tag), value: r => one(r.extra.tag) },
-  { key: 'commit', text: r => one(r.extra.commit), value: r => one(r.extra.commit) },
-  { key: 'sample', text: r => one(r.extra.sample), value: r => one(r.extra.sample) },
-  { key: 'event', text: r => one(r.extra.event), value: r => one(r.extra.event) },
-];
-
-/**
- * Keys ADR-0081 sets or extends to a kind (its decisions 5–8 and 9–18; the gate's NEW_KEYS): a record before the
- * effective day could only write them in the text. Asked only of a kind that has the key (recordClass: a key not
- * of the kind is b before this).
- */
-function newForKind(key: string, kind: string): boolean {
-  if (NEW_KEYS.includes(key)) return true;
-  if (key === 'baseline' || key === 'denominators') return kind !== 'start';
-  if (key === 'task') return kind === 'plan-change';
-  if (key === 'criteria_checked') return kind === 'start';
-  return false;
-}
-
-/**
- * The class of a record's key where the readings differ, and why; undefined where the difference has no
- * consequence. The extractor reads a key the block writes from the block already (RecordReader.applyFrontMatter)
- * and the text's reading of every other key (until koine/0.3/A02/T01 switches), so:
- *
- * - the block writes the key and the text's reading gives nothing more (`text-lacks`): no row;
- * - the block writes the key and the text gives what it does not: c, both written and the line judges; except
- *   `kind`, b: the kind is the front matter's (ADR-0081 decision 2; the two krepi decision records that are also
- *   plan changes, krepi's answer 1.2), and the cases of a below where the block only lacks items;
- * - a key the record's kind does not have (`schema`: the kind as its block writes it and the keys the rules page
- *   gives that kind, MetadataRules.recordSchemas; docs/governance/metadata.md#历史记录): b, not a key of the kind,
- *   written or not and whatever the other rules say: backfilling it would write a key the kind does not allow, and
- *   the text's reading goes with the switch. Without the page's schemas (`schema` undefined) this is not asked;
- * - the block does not write the key (the extractor reads the text's now, and none after the switch), or lacks
- *   items the text gives: a for a record whose file name's day is before the effective day (SPEC_GATE_FROM) when
- *   the key is new for its kind (decision 26: S12 backfills it) or is a criteria tick (decision 27: ticks only in
- *   the text are backfilled); a for a finding of a `review` record changed after it was added (decision 19: a
- *   section appended without adding to the key; krepi's answer 3: KD-238, KD-335); else b, the text's reading
- *   goes with the switch (decision 1: a key missing from a block is none; 0.2's DD-166), `budget_used` of a
- *   record whose task is closed (`closed`) among them (decision 26: not backfilled);
- * - but `task` of a plan change before the effective day whose block writes `tasks` and no `task` (`writesTasks`):
- *   b, not a. The backfill (koine/0.3/C00/T00–T04) wrote `task` on each such record that is a task's, so one left
- *   without is the stage-level, cross-task kind, which has no task (decision 5); the extractor reads none for it
- *   (RecordReader.applyFrontMatter; DD-347), and the text's reading is a misreading, not a value to backfill.
- */
-export function recordClass(key: string, rel: Relation, written: boolean, r: Pick<ParsedRecord, 'recordKind' | 'amendedBy' | 'extra'>, closed = false,
-  schema?: KindSchema, writesTasks = false): { class: DiffClass; why: string } | undefined {
-  if (rel === 'equal' || rel === 'text-lacks') return undefined;
-  if (written && key === 'kind') return { class: 'b', why: 'the kind is the front matter\'s (ADR-0081 decision 2)' };
-  if (schema && !schema.keys.has(key)) return { class: 'b', why: notOfKind(key, schema.kind) };
-  if (!written && key === 'task' && r.recordKind === 'plan-change' && writesTasks && (r.extra.fileDay ?? '') < SPEC_GATE_FROM) {
-    return { class: 'b', why: 'a plan change the backfill left with tasks and no task is cross-task and has no task (ADR-0081 decision 5): the text\'s reading is a misreading, the extractor reads none (DD-347)' };
-  }
-  const before = (r.extra.fileDay ?? '') < SPEC_GATE_FROM;
-  const lacks = rel === 'field-lacks';
-  if (lacks && before && (key === 'criteria_checked' || key === 'criteria_others')) return { class: 'a', why: 'a tick only in the text, backfilled (ADR-0081 decision 27)' };
-  if (lacks && (key === 'findings' || key === 'resolves') && r.recordKind === 'review' && r.amendedBy.length > 0) {
-    return { class: 'a', why: 'a section appended without adding to the key (ADR-0081 decision 19)' };
-  }
-  if (written) return { class: 'c', why: 'both written: the extractor reads the block, the line judges whether it lacks this' };
-  if (closed && key === 'budget_used') return { class: 'b', why: 'a closed task\'s budget use is not backfilled (ADR-0081 decision 26)' };
-  if (before && newForKind(key, r.recordKind)) return { class: 'a', why: `${key} is new for ${r.recordKind} records, backfilled (ADR-0081 decision 26)` };
-  return { class: 'b', why: 'a key the block does not write is none: the text\'s reading goes with the switch (ADR-0081 decision 1)' };
-}
-
-/** A record kind as its front matter block writes it, with the keys the rules page gives that kind (`kind` included). */
-export interface KindSchema {
-  kind: string;
-  keys: ReadonlySet<string>;
-}
-
-/** Why a key not of the kind is b. */
-const notOfKind = (key: string, kind: string) =>
-  `not a key of the kind: ${kind} records have no ${key} (docs/governance/metadata.md#历史记录), the text's reading goes with the switch`;
-
-/** The schema of a record's kind, from its block's `kind` and the page's schemas; undefined when either is missing. */
-function schemaOf(kind: string | undefined, schemas: ReadonlyMap<string, ReadonlySet<string>> | undefined): KindSchema | undefined {
-  const keys = kind === undefined ? undefined : schemas?.get(kind);
-  return keys ? { kind: kind!, keys } : undefined;
-}
-
-/** The project a record belongs to: its directory's, koine for maintenance/. */
-function recordProject(r: ParsedRecord): string {
-  return r.project === 'build' ? 'koine' : r.project ?? 'koine';
-}
-
-/** The keys a front matter block writes, with their lines in the file (1-based), and its `kind` when it is a string. */
-function blockKeys(text: string): { keys: Map<string, number>; end: number; kind?: string } | undefined {
-  const fm = splitFrontMatter(text);
-  if (!fm.data || fm.raw === undefined || fm.endLine === undefined) return undefined;
-  const keys = new Map<string, number>();
-  fm.raw.split('\n').forEach((l, i) => {
-    const m = /^([A-Za-z_][A-Za-z0-9_]*):/.exec(l);
-    if (m && Object.hasOwn(fm.data!, m[1]) && !keys.has(m[1])) keys.set(m[1], i + 2);
-  });
-  const kind = fm.data.kind;
-  return { keys, end: fm.endLine, ...(typeof kind === 'string' ? { kind } : {}) };
-}
-
-/**
- * The rows of the records: every record with a front matter block (`withBlock`: as the extractor reads it, and
- * `fromText`: read from its text only, both by readRecords), each key of KEYS whose readings differ (recordClass).
- * `texts` gives a record's text by its path (for the block's keys and their lines). `registered` gives the findings
- * the status pages' registers attribute to a record (Finding.sourceRecord, the join's reading of 来源): the text's
- * reading of `findings` takes them too (krepi's answer 3: KD-335, registered by a line the text's reading does not read).
- * `closed` holds the tasks that are COMPLETE or CANCELLED. `schemas` gives the keys of each record kind (the rules
- * page's, MetadataRules.recordSchemas): a key not of the record's kind is b (recordClass).
- */
-export function recordRows(withBlock: readonly ParsedRecord[], fromText: readonly ParsedRecord[], texts: ReadonlyMap<string, string>,
-  registered: ReadonlyMap<EntityId, readonly EntityId[]> = new Map(), closed: ReadonlySet<EntityId> = new Set(),
-  schemas?: ReadonlyMap<string, ReadonlySet<string>>): DiffRow[] {
-  const text = new Map(fromText.map(r => [r.id, r]));
-  const out: DiffRow[] = [];
-  for (const r of withBlock) {
-    if (!r.fromFrontMatter) continue;
-    const p = text.get(r.id), raw = texts.get(r.src?.path ?? r.id);
-    const block = raw === undefined ? undefined : blockKeys(raw);
-    if (!p || !block) continue;
-    const path = r.src?.path ?? r.id, project = recordProject(r), schema = schemaOf(block.kind, schemas);
-    for (const k of KEYS) {
-      const written = block.keys.has(k.key);
-      const inferred = k.key === 'findings' ? uniq([...k.text(p), ...(registered.get(r.id) ?? [])]) : k.text(p);
-      const value = written ? k.value(r) : undefined;
-      const rel = relation(inferred, value);
-      const c = recordClass(k.key, rel, written, r, r.task !== undefined && closed.has(r.task), schema, block.keys.has('tasks'));
-      if (!c) continue;
-      const { class: cls, why } = c;
-      const fromRegister = k.key === 'findings' ? (registered.get(r.id) ?? []).filter(f => !k.text(p).includes(f) && !(value ?? []).includes(f)) : [];
-      out.push({
-        source: 'record', project, location: `${path}:${block.keys.get(k.key) ?? block.end}`, subject: r.id, field: k.key,
-        inferred: sorted(inferred), ...(value !== undefined ? { value: sorted(value) } : {}), class: cls,
-        ...(MIGRATION_TASKS[project] ? { task: MIGRATION_TASKS[project] } : {}),
-        note: [differs(inferred, value), fromRegister.length ? `${fromRegister.join(', ')} from the register's 来源 (Finding.sourceRecord)` : '', why].filter(Boolean).join('; '),
-      });
-    }
-  }
-  return out;
-}
-
-/**
- * Findings that a start or plan-change record lists in `resolves` and its status page gives as ABSORBED: they
- * belong in `absorbs` (ADR-0081 decision 14), and the list gives them so (decision 30: kyto writes absorbed ones
- * in `resolves`, kyto's answer 2.6; backfilled by S12, class a, for records before the effective day, else b). A
- * record whose kind has no `absorbs` (`schemas`, as for recordRows) is b, not a key of the kind.
- */
-export function absorbRows(withBlock: readonly ParsedRecord[], findings: ReadonlyMap<EntityId, Finding>, texts: ReadonlyMap<string, string>,
-  schemas?: ReadonlyMap<string, ReadonlySet<string>>): DiffRow[] {
-  const out: DiffRow[] = [];
-  for (const r of withBlock) {
-    if (!r.fromFrontMatter || (r.recordKind !== 'start' && r.recordKind !== 'plan-change')) continue;
-    const absorbed = r.resolves.filter(id => findings.get(id)?.state === 'absorbed' && !(r.absorbs ?? []).includes(id));
-    if (absorbed.length === 0) continue;
-    const raw = texts.get(r.src?.path ?? r.id), block = raw === undefined ? undefined : blockKeys(raw);
-    if (!block?.keys.has('resolves')) continue;
-    const path = r.src?.path ?? r.id, project = recordProject(r), before = (r.extra.fileDay ?? '') < SPEC_GATE_FROM;
-    const schema = schemaOf(block.kind, schemas), ofKind = !schema || schema.keys.has('absorbs');
-    out.push({
-      source: 'record', project, location: `${path}:${block.keys.get('absorbs') ?? block.keys.get('resolves')}`, subject: r.id, field: 'absorbs',
-      inferred: sorted(absorbed), ...(r.absorbs ? { value: sorted(r.absorbs) } : {}), class: before && ofKind ? 'a' : 'b',
-      ...(MIGRATION_TASKS[project] ? { task: MIGRATION_TASKS[project] } : {}),
-      note: `absorbed findings written in resolves (status page ABSORBED); absorbs is the key (ADR-0081 decisions 14, 30)${ofKind ? '' : `; ${notOfKind('absorbs', schema!.kind)}`}`,
-    });
-  }
-  return out;
-}
-
-// ---- proposals ----
-
-/** A proposal's project: its task's (head, else inferred), else the project key its file name starts with. */
-function proposalProject(d: Doc, projects: readonly string[]): string | undefined {
-  const t = d.proposal?.head?.task ?? d.proposal?.task;
-  if (t) return t.slice(0, t.indexOf('/'));
-  const base = (d.src?.path ?? d.id).replace(/^.*\//, '');
-  return projects.find(p => base.startsWith(`${p}-`));
-}
-
-/**
- * The rows of the proposals with a front matter block (0.2's DD-168): task, batch, criteria and decided_by, the
- * inferred field (ProposalInfo: the H1 and 性质; decided_by the ADRs that cite it in 依据, the join's) against
- * the block's key (ProposalInfo.head). Every difference is c: the line decides which is right and changes only the
- * head (koine/0.3/C00/T00–T04 D4). `texts` gives the proposal's text by its path.
- */
-export function proposalRows(docs: readonly Doc[], texts: ReadonlyMap<string, string>, projects: readonly string[]): DiffRow[] {
-  const out: DiffRow[] = [];
-  for (const d of docs) {
-    const p = d.proposal;
-    if (!p) continue;
-    const path = d.src?.path ?? d.id, raw = texts.get(path), block = raw === undefined ? undefined : blockKeys(raw);
-    if (!block) continue;
-    const head = p.head ?? {}, project = proposalProject(d, projects);
-    const pairs: [string, string[], string[] | undefined][] = [
-      ['task', one(p.task), block.keys.has('task') ? one(head.task) : undefined],
-      ['batch', one(p.batch), block.keys.has('batch') ? one(head.batch) : undefined],
-      ['criteria', p.criteria, block.keys.has('criteria') ? head.criteria ?? [] : undefined],
-      ['decided_by', p.decidedBy ?? [], block.keys.has('decided_by') ? head.decidedBy ?? [] : undefined],
-    ];
-    for (const [key, inferred, value] of pairs) {
-      const rel = relation(inferred, value);
-      if (rel === 'equal') continue;
-      const kind = key !== 'decided_by' ? 'the inference from the H1 and 性质 and the head differ'
-        : rel === 'text-lacks' ? 'the join names fewer ADRs than the head' : rel === 'field-lacks' ? 'the join names more ADRs than the head' : 'the join and the head name different ADRs';
-      out.push({
-        source: 'proposal', ...(project ? { project } : {}), location: `${path}:${block.keys.get(key) ?? block.end}`, subject: d.id, field: key,
-        inferred: sorted(inferred), ...(value !== undefined ? { value: sorted(value) } : {}), class: 'c',
-        ...(project && MIGRATION_TASKS[project] ? { task: MIGRATION_TASKS[project] } : {}),
-        note: `${differs(inferred, value)}; ${kind} (0.2's DD-168); the line decides which is right, only the head changes`,
-      });
-    }
-  }
-  return out;
 }
 
 // ---- plans ----
@@ -609,7 +338,7 @@ export function mentionCounts(shards: Readonly<Record<string, Readonly<Record<st
 
 // ---- the whole list ----
 
-/** What the list is built from: the extraction's entities and edges, and its context for the records and texts. */
+/** What the list is built from: the extraction's entities and edges, and its context for the pages' texts. */
 export interface DiffListInput {
   ctx: ExtractCtx;
   entities: readonly Entity[];
@@ -617,32 +346,15 @@ export interface DiffListInput {
   shards: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
-/** The diff list of the commit `ctx` reads, in the order: records, proposals, plans, target scope; and the mention counts. */
+/** The diff list of the commit `ctx` reads, in the order: plans, target scope; and the mention counts. */
 export async function buildDiffList(input: DiffListInput): Promise<{ rows: DiffRow[]; mentions: string[] }> {
   const { ctx, entities, edges } = input;
-  const [withBlock, fromText, { rules }] = await Promise.all([readRecords(ctx), readRecords(ctx, { prose: true }), readMetadataRules(ctx)]);
-  const schemas = rules?.recordSchemas;
-  const docs = entities.filter((e): e is Doc => e.kind === 'doc' && !!(e as Doc).proposal);
   const versions = entities.filter((e): e is Version => e.kind === 'version' && e.instantiated && e.phase === 'active');
   const planPaths = uniq([...versions.flatMap(v => (v.queueChanges ?? []).map(c => c.src?.path).filter((p): p is string => !!p)), PROJECT_TABLE]);
-  const paths = uniq([...withBlock.records.filter(r => r.fromFrontMatter).map(r => r.src?.path ?? r.id), ...docs.map(d => d.src?.path ?? d.id), ...planPaths]);
-  const texts = new Map<string, string>();
-  await Promise.all(paths.map(async p => { const t = await ctx.snap.readText(p); if (t !== undefined) texts.set(p, t); }));
-  const findings = new Map(entities.filter((e): e is Finding => e.kind === 'finding').map(f => [f.id, f]));
-  // The projects a proposal's file name may start with: the staged projects of the run's spec (lib/projects.ts), so a
-  // project founded later has its proposals as any other's, with no migration task.
-  const projects = projectNames().staged;
-  const lines = new Map(planPaths.map(p => [p, (texts.get(p) ?? '').split('\n')]));
+  const lines = new Map(await Promise.all(planPaths.map(async p => [p, ((await ctx.snap.readText(p)) ?? '').split('\n')] as const)));
   const scope = entities.filter((e): e is ScopeItem => e.kind === 'scope-item');
-  const registered = new Map<EntityId, EntityId[]>();
-  for (const f of findings.values()) if (f.sourceRecord) registered.set(f.sourceRecord, [...(registered.get(f.sourceRecord) ?? []), f.id]);
   return {
-    rows: [
-      ...recordRows(withBlock.records, fromText.records, texts, registered,
-        new Set(entities.filter((e): e is Task => e.kind === 'task' && (e.work === 'COMPLETE' || e.work === 'CANCELLED')).map(t => t.id)), schemas),
-      ...absorbRows(withBlock.records, findings, texts, schemas),
-      ...proposalRows(docs, texts, projects), ...planRows(entities, edges, lines), ...scopeRows(entities),
-    ],
+    rows: [...planRows(entities, edges, lines), ...scopeRows(entities)],
     mentions: mentionCounts(input.shards, scope),
   };
 }

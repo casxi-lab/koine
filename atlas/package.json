@@ -22,6 +22,7 @@
     "candidates": "tsx candidates/main.ts",
     "slice:golden": "tsx scripts/write-slice-golden.ts",
     "contracts:golden": "tsx scripts/write-contract-golden.ts",
+    "record:heads": "tsx scripts/compare-record-heads.ts",
     "ledger:spec": "tsx scripts/write-ledger-spec.ts",
     "ledger:fixtures": "tsx scripts/write-ledger-fixtures.ts",
     "native:build": "node native/peercred/build.mjs",

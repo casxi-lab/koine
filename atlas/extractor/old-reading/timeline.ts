@@ -34,7 +34,7 @@ export function parseRecordHead(text: string): RecordHead {
 // ---------------------------------------------------------------------------------------------
 // Pull request inference (pure)
 
-export const PROJECT_TOKENS: Record<string, ProjectId> = {
+const PROJECT_TOKENS: Record<string, ProjectId> = {
   krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto', koine: 'koine', kyma: 'kyma', system: 'system', cas: 'cas',
   kamp: 'kamp', krino: 'krino', kyklo: 'kyklo',
   foundation: 'cas', rewrite: 'cas', field: 'cas', runtime: 'system', shared: 'system', kernel: 'system',
@@ -133,4 +133,9 @@ export function inferPrTasks(input: PrTaskInput): EntityId[] {
   }
   for (const id of input.recordTasks) add(id);
   return out;
+}
+
+/** The project the file name of an ADR names (its first project token): the events of a commit without a PR. */
+export function slugProject(slug: string): ProjectId | undefined {
+  return slug.split('-').map(w => PROJECT_TOKENS[w]).find(x => x !== undefined);
 }

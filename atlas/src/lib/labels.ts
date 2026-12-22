@@ -136,6 +136,8 @@ export const RECORD_KIND_LABEL: Record<RecordKind, string> = {
   review: '审查',
   reply: '答复',
   directive: '负责人指令',
+  step: '步骤',
+  integration: '联合验收',
   ledger: '台账',
   evidence: '证据',
 };

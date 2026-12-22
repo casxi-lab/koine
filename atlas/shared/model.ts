@@ -301,19 +301,18 @@ export interface Task extends EntityBase {
   prs: EntityId[];             // implementation and casxi-build PRs, chronological
   adrs: EntityId[];            // ADRs the task introduced or decided (see adrLinks); not ADRs it only cites
   /**
-   * How each of `adrs` is the task's: 'record' (one of its own records introduces it: a decision
-   * record's ADR, "记入 ADR-0026", an ADR named by the record and added in the same PR),
-   * 'delivers' (the ADR's 交付 names the task's criteria), 'same-pr' (added in the same casxi-build
-   * PR as one of the task's own records, and the ADR names the task). `record`: the record.
+   * How each of `adrs` is the task's: 'record' (one of its own records introduces it, `adrs`) or
+   * 'delivers' (the ADR's 交付 names the task's criteria). `record`: the record. 'same-pr' is only in
+   * bundles written before koine/0.3/A02/T01.
    */
   adrLinks?: { adr: EntityId; via: ('record' | 'delivers' | 'same-pr')[]; record?: EntityId }[];
   /**
-   * PR budget use. `scope`: which PRs the budget counts, read from `budget.raw` ('components': only
-   * implementation-repository PRs, casxi-build record PRs not counted (TS-03); 'with-build':
-   * casxi-build PRs too, "ADR 与 kalyx 文档各 1 个", "casxi-build 1 个、krepi 1 个"; 'build': only
-   * casxi-build, "只改 casxi-build"). `used`/`prs`: the merged batch PRs in that scope (a casxi-build
-   * PR counts when it carries a batch, HistoryRecord.selfPr). `stated`: the latest figure a record
-   * of the task writes ("用 2 个", "预算 3 个 PR 中的第 2 个"), which wins where it is present.
+   * Budget use (join.ts taskBudget). `scope`: which PRs the budget counts, by the unit of its cell: 'build'
+   * casxi-build PRs (unit 批, the PR that added the record of each batch; unit `atlas/ 的 PR`, the
+   * batches' koine PRs), 'components' implementation-repository PRs only (TS-03), 'with-build' both ("ADR
+   * 与 kalyx 文档各 1 个"). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
+   * batches' PRs in that scope). `stated`: `budget_used` of the latest record that writes it, which wins
+   * where it is present, with the cell's limit. Of a task whose records have no front matter, as their text says.
    */
   budgetUse?: {
     scope: 'components' | 'with-build' | 'build'; used: number; prs: EntityId[];
@@ -427,20 +426,24 @@ export interface Criterion extends EntityBase {
   text: Md;
   denominator?: { total?: number; text?: Md; record?: EntityId };  // from the start record (分母清单)
   /**
-   * The first tick. Batch criteria lines carry no `via`; ticks stated elsewhere say how they were read
-   * (`section-line`: a per-section criteria line; `start-results`: results the start record already
-   * obtained; `line-note`: a note on another record's criteria line; `close-summary`: the close
-   * record's summary), with a confidence and, when the stating record is not `record`, `statedIn`.
+   * The first tick; of a criterion a plan change reopened (HistoryRecord.criteriaReopened), the last
+   * one of a later batch. A start record's `criteria_checked` is batch 0. Ticks of batches carry no
+   * `via`; the others say how they were read, with a confidence: `criteria-others` the
+   * `criteria_others` of a record of other tasks, `record-line` the criteria another record of the
+   * task ticks without a batch number, and of a record without front matter `section-line` (a
+   * per-section criteria line), `start-results` (results the start record already obtained),
+   * `line-note` (a note on another record's criteria line) and `close-summary` (the close record's
+   * summary); when the stating record is not `record`, `statedIn` is it.
    */
   checked?: {
     batch?: number; record: EntityId; day?: Day; prs: EntityId[];
-    via?: 'record-line' | 'section-line' | 'start-results' | 'line-note' | 'close-summary';
+    via?: 'criteria-others' | 'record-line' | 'section-line' | 'start-results' | 'line-note' | 'close-summary';
     confidence?: Confidence;
     statedIn?: EntityId;
   };
   /**
-   * Counter progress per batch, on the criterion whose 分母清单 names the counter's total (a counter
-   * the text ties to another criterion, or to none, moves when exactly one denominator total fits).
+   * Counter progress per batch: a record's `criteria_progress`, each counter the criterion's it is
+   * written under (of a record without front matter, the criterion whose 分母清单 names its total).
    * When a record writes several counters for one criterion ("7/28、1/4"), done/total are the one
    * whose total is the denominator's (else the first; never a sum) and `text` keeps them all as
    * written; `confidence` 'low' when the value fits no figure of the denominator (show the text, no meter).
@@ -463,11 +466,15 @@ export interface Batch {
   checked: string[];             // criteria keys ticked in this batch
   unchecked?: number;            // "本批未勾选（第 n 次）"
   progress: Record<string, string>;  // criterion key → "8/16"
+  /**
+   * The PRs of its record (`prs`); of a task whose budget counts batches, the casxi-build PR that added the record comes
+   * first, where it is the batch (docs/governance/metadata.md, 本记录所在的 PR 是否计入预算).
+   */
   prs: EntityId[];
   /**
-   * Merge commits (`krepi@0f2fc85`) of this batch's own PRs, in merge order: those the record's
-   * delivery items and merge tables name, never another batch's or task's that it cites; a merged
-   * PR of the batch whose merge the record does not name gains it from git.
+   * Merge commits (`krepi@0f2fc85`) of this batch's own PRs, in merge order: those its record names
+   * (`merges`), never another PR's; a merged PR of the batch whose merge the record does not name
+   * gains it from git.
    */
   merges: EntityId[];
   closes: boolean;
@@ -709,7 +716,7 @@ export type DeciderVia = 'front-matter' | 'adr-text' | 'adr-mentions' | 'registe
 
 export type RecordKind =
   | 'start' | 'batch' | 'close' | 'stop' | 'decision' | 'plan-change' | 'single' | 'owner-pause' | 'founding'
-  | 'instantiation' | 'checkpoint' | 'sample' | 'maintenance' | 'review' | 'reply' | 'directive'
+  | 'instantiation' | 'checkpoint' | 'sample' | 'maintenance' | 'review' | 'reply' | 'directive' | 'step' | 'integration'
   | 'ledger' | 'evidence';
 
 export type RecordField =
@@ -717,6 +724,12 @@ export type RecordField =
   | 'artifacts' | 'adrs' | 'findings' | 'resolves' | 'baseline' | 'denominators'
   | 'projects' | 'tag' | 'commit' | 'sample' | 'event';
 
+/**
+ * A history record. One with front matter (`fromFrontMatter`) is read from it only: a field below is what
+ * its key says, and a key it does not write is none (ADR-0081 decision 1), but the reading aids marked
+ * "text", which are shown as written and which nothing is derived from. A frozen record without front
+ * matter has the old reading's fields (extractor/old-reading/).
+ */
 export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   kind: 'record';
   project?: ProjectId;
@@ -731,33 +744,24 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   unchecked?: number;
   progress: Record<string, string>;
   closes: boolean;
-  /**
-   * The record's own PRs: what its batch delivered (the first sentence of a 交付 / 合并 / 批 n item,
-   * a "## 批 n — 交付：…" heading of its batch, the PR column of its batch's row), plus the PR that
-   * added it when `selfPr`. Legacy records (system, cas) keep every PR they name.
-   */
+  /** The PRs of its work: `prs`. A frozen record without front matter has every PR it names. */
   prs: EntityId[];
-  /** PRs the record names only in passing: baselines, rebases, citations, other batches' PRs. */
+  /**
+   * Text: PRs the record names with their repository or links, none of them its own (`prs`, `budgetPrs`,
+   * `addedBy`): baselines, rebases, citations, other batches' PRs.
+   */
   mentionedPrs?: EntityId[];
-  /** The casxi-build PR that added the record (`addedBy`) carries its work ("本 PR 中的 ADR-0038",
-   *  "交付：[显示栈提案] 原位修订"); it is then the first of `prs`. */
-  selfPr?: true;
   merges: EntityId[];
   /** Commits named as the baseline: a start record's, or (front matter `baseline`, ADR-0081 decision 6) the commits a batch, close, stop, decision, plan-change or review record's readings, changes or reviews rest on. */
   baseline: EntityId[];
   artifacts: Artifact[];
-  /**
-   * ADRs introduced or decided here: a decision record's "（ADR-NNNN）" H1, an ADR the text says the
-   * record's decisions went into ("记入 ADR-0026", "采纳", "新增", "ADR-0040 也在这个 PR 中提交"),
-   * and every ADR it names that the same casxi-build commit added (the join). Not plain citations.
-   */
+  /** ADRs introduced or decided here (`adrs`), not plain citations. */
   adrs: EntityId[];
-  /** Other ADRs the record names (citations: 依据, 性质, running text). */
+  /** Text: the other ADRs the record names or links (依据, 性质, running text). */
   citedAdrs?: EntityId[];
   findings: EntityId[];           // findings registered here (their Finding.sourceRecord is this record)
   resolves: EntityId[];           // findings/owner decisions resolved here
-  /** 分母清单 (start records): `counts` are the figures the item names outside parentheses ("冻结句
-   *  93 项；…Charon 7 项" → 93, 7); the join ties a counter to the criterion whose counts hold its total. */
+  /** `denominators`; `counts` (the figures of a 分母清单 item) are the old reading's, of a record without front matter. */
   denominators?: Record<string, { total?: number; text?: Md; counts?: number[] }>;
   // The keys of ADR-0081 (S01 of the 0.3 target scope) that no field above holds, read from the front
   // matter as written (koine's docs/governance/metadata.md#历史记录). A key the record does not write
@@ -769,6 +773,11 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   // checks artifact_rows and artifact_sha256 (and DD-206 the findings of absorbs, rejects and defers)
   // when a commit adds or changes a line of that key; an older record's value, and `answers` always,
   // is dropped without a diagnostic.
+  /**
+   * `criteria_reopened` of a plan change: the criteria of a task it reopens, whose ticks count again only when a batch after
+   * `afterBatch` makes them (docs/governance/metadata.md#计划变更的判据重开).
+   */
+  criteriaReopened?: { task: EntityId; afterBatch: number; criteria: string[] }[];
   /** `criteria_others`: the criteria of other tasks the record ticks, as criterion references (`<task>#Dn`; decision 9). */
   criteriaOthers?: EntityId[];
   /** `budget_used`: the task's budget used after this batch, in the unit of its budget cell's first clause (decision 10). */
@@ -883,7 +892,11 @@ export type DocKind =
   | 'record' | 'proposal' | 'research' | 'architecture' | 'governance' | 'product' | 'template'
   | 'migration' | 'archive' | 'data' | 'readme' | 'other';
 
-/** docs/proposals/* metadata (sources/records.ts). */
+/**
+ * docs/proposals/* metadata (sources/records.ts): `task`, `batch`, `criteria` and `decided_by` of its front matter
+ * (koine's docs/governance/metadata.md, 提案), none when it does not write them; `tasks` is its one task. The id, version
+ * and family are its own text's.
+ */
 export interface ProposalInfo {
   id?: string;                    // CAS-CTX-001, SYS-WAIT-001
   version?: string;
@@ -892,13 +905,7 @@ export interface ProposalInfo {
   tasks: EntityId[];
   batch?: number;
   criteria: string[];
-  decidedBy?: EntityId[];         // ADRs that cite it in 依据
-  /**
-   * The keys of its front matter (docs/governance/metadata.md, 提案), each read when it has its shape
-   * (koine/0.3/A02/T00, 0.2's DD-168): `task` a task id, `batch` a positive whole number, `criteria` criterion
-   * keys, `decided_by` ADRs. The fields above stay the old inferences (D5).
-   */
-  head?: { task?: EntityId; batch?: number; criteria?: string[]; decidedBy?: EntityId[] };
+  decidedBy?: EntityId[];         // decided_by
 }
 
 /**

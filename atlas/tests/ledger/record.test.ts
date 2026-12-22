@@ -425,10 +425,10 @@ describe('the readback (inventory no 23)', () => {
     expect(s.server.events).toEqual([]);
     expect([...s.reads[0].keys()]).toEqual([rec]);
     expect(s.reads[0].get(rec)).toMatch(/^---\nkind: stop\n/);
-    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-front-matter-differs', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
+    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-no-h1', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
     const ok = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
     expect(ok.code, ok.text).toBe(0);
-    expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-front-matter-differs');
+    expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-no-h1');
     s.answer = { ran: false, why: 'casxi-build cannot be read', ms: 1 };
     expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--replace'])).text).toContain('the readback did not run: casxi-build cannot be read');
   });

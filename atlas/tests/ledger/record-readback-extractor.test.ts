@@ -47,19 +47,20 @@ describe('the readback (inventory no 23)', () => {
     commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN }, 'plan');
     const rec = `progress/history/koine/${SAMPLES.batch.file}`;
     const good = `---\nkind: batch\ndate: ${DAY}\ntask: ${T}\nbatch: 2\ncriteria_checked: [D1]\nbudget_used: 2\nreviews: [{round: 1, role: review, commit: koine@abcdef12, verdict: pass, sha256: ${'a'.repeat(64)}}]\n---\n\n本批勾选：D1\n\n# 批次记录：${T} 批 2\n\n- 日期：${DAY}\n`;
-    const bad = `${good.replace('本批勾选：D1', '本批勾选：D2')}\n见 [x](../../nowhere.md)。\n`;
+    // Another criterion in the criteria line, no H1 (a warning of the record reader) and a broken link.
+    const bad = `${good.replace('本批勾选：D1', '本批勾选：D2').replace('# 批次记录', '## 批次记录')}\n见 [x](../../nowhere.md)。\n`;
     // Not committed yet, the file has no first-parent commit that adds it: that warning (timeline-path-unknown) is not told.
     // The invented koine's own errors (pages it lacks) are the run without the record's too: not new.
     const g = await readback(s.koine, new Map([[rec, good]]), s.env, s.extract);
     expect(g.ran && [g.errors, g.warnings, g.baseline, g.runs.length]).toEqual([[], [], true, 2]);
     const b = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
-    expect(b.ran && b.errors.map(d => d.code).sort()).toEqual(['link-target-missing', 'record-criteria-line']);
-    expect(b.ran && b.warnings.map(d => d.code)).toEqual(['record-front-matter-differs']);
+    expect(b.ran && b.errors.map(d => d.code).sort()).toEqual(['doc-title-count', 'link-target-missing', 'record-criteria-line']);
+    expect(b.ran && b.warnings.map(d => d.code)).toEqual(['record-no-h1']);
     expect(status(s)).toBe('');
-    // The file there with the broken link: only the criteria line's error is new.
+    // The file there with the broken link: only the criteria line's error and the missing title's are new.
     commitFiles(s.koine, { [rec]: good.replace('- 日期', '见 [x](../../nowhere.md)。\n\n- 日期') }, 'record');
     const again = await readback(s.koine, new Map([[rec, bad]]), s.env, s.extract);
-    expect(again.ran && [again.errors.map(d => d.code), again.baseline]).toEqual([['record-criteria-line'], true]);
+    expect(again.ran && [again.errors.map(d => d.code).sort(), again.baseline]).toEqual([['doc-title-count', 'record-criteria-line'], true]);
     // The run without the record ran once before the commit, for the two above, and once after it.
     expect(s.baselines).toBe(2);
   }, 120_000);

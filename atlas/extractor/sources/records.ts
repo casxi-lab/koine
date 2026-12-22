@@ -1,60 +1,222 @@
 // History records (progress/history/**) and proposals (docs/proposals/*.md), archived ones included
 // (lib/archive.ts).
 //
-// `parseRecord(path, text, ctx)` reads one record as committed at any casxi-build commit and returns
-// a HistoryRecord with a confidence per field (formats: casxi-atlas-survey history.md §1–§2, koine's
-// docs/governance/metadata.md#历史记录). `extractRecords(ctx)` reads every record at the head, fills the
-// fields that need neighbouring records (`inferRecordSeries`: batch numbers of the early krepi
-// closes, unchecked streaks), joins git (`attachRecordGit`: the casxi-build PR that added each
-// record and later amendments; `reconcileMerges`: the merge commits of each record's own PRs),
-// checks the artifacts against the component repositories (extractor/artifacts.ts) and adds the
-// proposals as Doc entities with derived metadata.
+// `parseRecord(path, text, ctx)` reads one record as committed at any casxi-build commit. A record with front matter is
+// read from it only (`readRecordHead`; koine's docs/governance/metadata.md#历史记录, ADR-0081 decision 1): each field
+// is what its key says, and a key the record does not write is none, whatever the text says. Its text gives the title
+// (H1) and what is only shown as written: the first clause of 性质, the line of the criteria line, and the PRs and ADRs
+// it names besides its own. A record without front matter has the old reading's fields where a reason lets it be read
+// (old-reading/), else nothing but its title and file name.
 //
-// Front matter is preferred when present (`fromFrontMatter`, confidence 'front-matter'); every
-// other field is derived from the H1, the header bullets, the criteria line and fixed phrases. The
-// kinds and keys the front matter may have are those of the page's tables at the commit read
-// (lib/metadata.ts); without the page they are not checked. Drift is reported as diagnostics,
-// never thrown.
+// `extractRecords(ctx)` reads every record at the head, joins git (`attachRecordGit`: the casxi-build PR that added each
+// record and later amendments), checks the artifacts against the component repositories (extractor/artifacts.ts) and
+// adds the proposals as Doc entities with the task, batch, criteria and ADRs of their front matter. The records without
+// front matter are filled and corrected among themselves and with git as before (`inferRecordSeries`,
+// `dedupeFindingActs`, `reconcileMerges`, `confirmCandidates`).
+//
+// The kinds and enumerated values a front matter key may have are those of the page's tables at the commit read
+// (lib/metadata.ts). Drift is reported as diagnostics, never thrown.
 
 import { posix } from 'node:path';
-import type { Diagnostic, Doc, EntityId, ProposalInfo } from '../../shared/model.ts';
+import type { Diagnostic, Doc, EntityId, ProjectId, ProposalInfo, RecordKind, Result } from '../../shared/model.ts';
+import { normRepo, scanRefs } from '../../shared/ids.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc } from '../../parse/md.ts';
-import { readMetadataRules } from '../lib/metadata.ts';
+import { enumerated, readMetadataRules } from '../lib/metadata.ts';
 import { projectNames } from '../lib/projects.ts';
-import { maskUrls, parseDoc } from './docs.ts';
+import { githubRefs, maskUrls, parseDoc, resolveDocLink } from './docs.ts';
 import { checkRecordArtifacts, gitArtifacts } from '../artifacts.ts';
 import {
-  type ArtifactCandidate, HISTORY_PATH, isNewDir, type ParsedRecord, type RecordOptions, recordPathInfo, type RecordResult, type RepoTree, repoTree,
-  uniq,
+  type ArtifactCandidate, type Confidence, DERIVED_KINDS, HISTORY_PATH, isNewDir, KIND_SET, parseArtifactRef, parseContextEntry, type ParsedRecord,
+  type RecordExtra, type RecordField, type RecordOptions, type RecordPath, recordPathInfo, type RecordResult, type RepoTree, repoTree, review, uniq,
 } from '../lib/records.ts';
-import { confirmCandidates, dedupeFindingActs, expandCriteria, inferRecordSeries, RecordReader, workIdsIn } from '../old-reading/index.ts';
+import { confirmCandidates, dedupeFindingActs, inferRecordSeries, OldReading, oldReading, readRecordText } from '../old-reading/index.ts';
 
 // ---- public parse ----
 
 /** Parse one history record (any commit). Undefined record when `path` is not under progress/history. */
 export function parseRecord(path: string, text: string, ctx: ParseCtx, opts: RecordOptions = {}): RecordResult {
   const info = recordPathInfo(path);
+  if (!info) return { diagnostics: [] };
+  const md = parseMd(text);
+  // A block that does not parse is front matter all the same (`frontMatterEnd`): the record has a head, with nothing in it.
+  const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
+  const permit = (opts.old ?? new OldReading()).permit({ kind: 'record', file: originalPath(path), head });
+  return permit ? readRecordText(permit, path, info, md, ctx, opts) : readRecordHead(path, info, md, ctx, opts);
+}
+
+const strings = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(x => typeof x === 'string') ? v as string[] : undefined);
+const text = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const natural = (v: unknown): number | undefined => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : undefined);
+/** A mapping whose values all are `item`s, else undefined (the whole key is not read). */
+const mapping = <T>(v: unknown, item: (x: unknown) => x is T): Record<string, T> | undefined => {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const e = Object.entries(v as Record<string, unknown>);
+  return e.every(([, x]) => item(x)) ? Object.fromEntries(e) as Record<string, T> : undefined;
+};
+/** `koine#N`, `koine@sha` name the casxi-build repository under its new name (normRepo). */
+const buildName = (x: string) => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k));
+
+/** One item of `criteria_reopened` (`{task, after_batch, criteria}`; front-matter.ts checks it against the task's records). */
+function reopenedItem(x: unknown): NonNullable<ParsedRecord['criteriaReopened']>[number] | undefined {
+  if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined;
+  const v = x as Record<string, unknown>;
+  const task = text(v.task), after = natural(v.after_batch), criteria = strings(v.criteria);
+  return task !== undefined && after !== undefined && criteria ? { task, afterBatch: after, criteria } : undefined;
+}
+
+/**
+ * The record of its front matter (and of a file whose text may not be read: nothing but the title). Each key is read
+ * when its value has the key's shape, else not at all; a key that is not written is absent, not 0 or a guess.
+ */
+function readRecordHead(path: string, info: RecordPath, md: MdDoc, ctx: ParseCtx, opts: RecordOptions): RecordResult {
   const diagnostics: Diagnostic[] = [];
-  if (!info) return { diagnostics };
-  const reader = new RecordReader(path, info, parseMd(text), ctx, opts, diagnostics);
-  const record = reader.read();
-  return { record, diagnostics, ...(reader.candidates.length > 0 && record.fieldConfidence.artifacts !== 'front-matter' ? { candidates: reader.candidates } : {}) };
+  const warn = (code: string, message: string, line = 1) => { diagnostics.push(diag('warning', code, `${path}: ${message}`, ctx.src(path, line))); };
+  const fm = md.frontMatter;
+  const d = fm.data ?? {};
+  const id = originalPath(path);
+  const h1 = md.headings.find(h => h.depth === 1);
+  if (!h1) warn('record-no-h1', 'no H1 heading');
+  if (fm.error) warn('record-front-matter-invalid', `front matter not read: ${fm.error}`, fm.errorLine ?? 1);
+  const fc: Partial<Record<RecordField, Confidence>> = {};
+  /** `v` when the record writes it; its field is then the front matter's. */
+  const read = <T>(field: RecordField, v: T | undefined): T | undefined => {
+    if (v !== undefined) fc[field] = 'front-matter';
+    return v;
+  };
+
+  const kinds = opts.rules?.recordKinds;
+  const known = (k: string) => KIND_SET.has(k) && !DERIVED_KINDS.has(k as RecordKind) && (kinds?.has(k) ?? true);
+  const written = text(d.kind);
+  const recordKind = read('kind', written !== undefined && known(written) ? written as RecordKind : undefined);
+  if (fm.data && recordKind === undefined) warn('record-front-matter-value', written === undefined ? 'front matter without kind' : `unknown kind ${written}`);
+
+  const task = read('task', text(d.task));
+  const checked = read('criteria', strings(d.criteria_checked));
+  const unchecked = read('criteria', typeof d.criteria_unchecked === 'number' ? d.criteria_unchecked : undefined);
+  const progress = d.criteria_progress && typeof d.criteria_progress === 'object' && !Array.isArray(d.criteria_progress)
+    ? read('progress', Object.fromEntries(Object.entries(d.criteria_progress as Record<string, unknown>).map(([k, v]) => [k, String(v)]))) : undefined;
+  const denominators = d.denominators && typeof d.denominators === 'object' && !Array.isArray(d.denominators)
+    ? read('denominators', Object.fromEntries(Object.entries(d.denominators as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'number' ? { total: v } : { text: String(v) }]))) : undefined;
+  const prs = read('prs', strings(d.prs))?.map(buildName) ?? [];
+  const budgetPrs = strings(d.budget_prs)?.map(buildName);
+  const adrs = read('adrs', strings(d.adrs)) ?? [];
+  const named = namedInText(path, md);
+  const mentionedPrs = named.prs.filter(p => !prs.includes(p) && !budgetPrs?.includes(p));
+  const citedAdrs = named.adrs.filter(a => !adrs.includes(a));
+  const line = criteriaLineOf(md);
+  const nature = natureOf(md);
+
+  const optional = {
+    day: read('date', text(d.date)), dayEnd: text(d.date_end), task, batch: read('batch', typeof d.batch === 'number' ? d.batch : undefined),
+    unchecked, denominators,
+    criteriaReopened: items(d.criteria_reopened, reopenedItem),
+    criteriaOthers: strings(d.criteria_others),
+    budgetUsed: natural(d.budget_used), budgetPrs, gateRunsUsed: natural(d.gate_runs_used),
+    artifactRows: mapping(d.artifact_rows, (x): x is number => natural(x) !== undefined),
+    artifactSha256: mapping(d.artifact_sha256, (x): x is string => typeof x === 'string'),
+    absorbs: strings(d.absorbs), rejects: strings(d.rejects), defers: strings(d.defers),
+    batchPlan: mapping(d.batches, (x): x is string[] => strings(x) !== undefined),
+    reviews: items(d.reviews, x => review(x, buildName)),
+    result: (text(d.result) || undefined) as Result | undefined,
+    answers: strings(d.answers),
+    mentionedPrs: mentionedPrs.length > 0 ? mentionedPrs : undefined,
+    citedAdrs: citedAdrs.length > 0 ? citedAdrs : undefined,
+  } satisfies Partial<ParsedRecord>;
+  const extra: RecordExtra = {
+    fileDay: info.fileDay, slug: info.slug, nature: nature || undefined, criteriaLine: line,
+    criteriaState: checked?.length ? 'checked' : unchecked !== undefined ? 'unchecked' : undefined,
+    projects: read('projects', strings(d.projects)) as ProjectId[] | undefined,
+    tag: read('tag', text(d.tag)), commit: read('commit', text(d.commit)), sample: read('sample', text(d.sample)),
+    // The values are metadata.md's (the event row of its table of keys by kind); without them none is read.
+    event: read('event', enumerated(opts.rules?.sampleEvent, d.event) ? d.event : undefined),
+    context: strings(d.context)?.map(parseContextEntry),
+  };
+  const record: ParsedRecord = {
+    id, kind: 'record', title: h1?.text || info.name, project: info.project, src: ctx.src(path, h1?.line ?? 1), dir: info.dir,
+    recordKind: recordKind ?? 'evidence',
+    tasks: uniq([...(task !== undefined ? [task] : []), ...(read('tasks', strings(d.tasks)) ?? [])]),
+    checked: checked ?? [],
+    progress: progress ?? {},
+    closes: read('closes', typeof d.closes === 'boolean' ? d.closes : undefined) ?? false,
+    prs,
+    merges: read('merges', strings(d.merges))?.map(buildName) ?? [],
+    baseline: read('baseline', strings(d.baseline))?.map(buildName) ?? [],
+    artifacts: (read('artifacts', strings(d.artifacts)) ?? []).map(s => ({ ...parseArtifactRef(s), record: id })),
+    adrs,
+    findings: read('findings', strings(d.findings)) ?? [],
+    resolves: read('resolves', strings(d.resolves)) ?? [],
+    amendedBy: [],
+    fromFrontMatter: fm.data !== undefined || fm.error !== undefined,
+    confidence: fm.data !== undefined ? 'front-matter' : 'low',
+    ...defined(optional),
+    extra: defined(extra),
+    fieldConfidence: fc,
+  };
+  return { record, diagnostics };
+}
+
+/** The items of a list key, or none of it when one has not the item's shape. */
+function items<T>(v: unknown, item: (x: unknown) => T | undefined): T[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v.map(item);
+  return out.every(x => x !== undefined) ? out as T[] : undefined;
+}
+
+/** `o` without its undefined keys. */
+const defined = <T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { [K in keyof T]: Exclude<T[K], undefined> };
+
+/** Line of the criteria line (TS-09): the first line of the body, or the first after its H1, that starts with 本批勾选 or 本批未勾选. */
+function criteriaLineOf(md: MdDoc): number | undefined {
+  let title = false;
+  for (let n = md.frontMatterEnd + 1; n <= md.lines.length; n++) {
+    const t = md.textOfLine(n).trim();
+    if (t === '') continue;
+    if (!title && /^# /.test(t)) { title = true; continue; }
+    return /^本批(?:未)?勾选/.test(t) ? n : undefined;
+  }
+  return undefined;
+}
+
+/** The first clause of the 性质 (类型) header bullet, as written (shown beside the title). */
+function natureOf(md: MdDoc): string {
+  const b = md.headerBullets().find(x => /^(?:性质|类型)$/.test(x.label));
+  return b ? plainText(b.value.split(/[。，；]/)[0] ?? '').trim() : '';
+}
+
+/** The PRs a record's text names with their repository or links, and the ADRs it names or links, outside code blocks. */
+function namedInText(path: string, md: MdDoc): { prs: EntityId[]; adrs: EntityId[] } {
+  const code = new Set(md.fencedCode().flatMap(c => Array.from({ length: c.endLine - c.line + 1 }, (_, i) => c.line + i)));
+  const prs: EntityId[] = [], adrs: EntityId[] = [];
+  for (const link of md.links()) {
+    const m = /^docs\/decisions\/(\d{4})-/.exec(resolveDocLink(path, link.url) ?? '');
+    if (m) adrs.push(`ADR-${m[1]}`);
+  }
+  for (let n = md.frontMatterEnd + 1; n <= md.lines.length; n++) {
+    if (code.has(n)) continue;
+    const raw = md.textOfLine(n);
+    for (const r of scanRefs(maskUrls(raw), { bareNumbers: false })) {
+      if (r.kind === 'pr') prs.push(r.id);
+      else if (r.kind === 'adr') adrs.push(r.id);
+    }
+    prs.push(...githubRefs(raw).map(r => buildName(r.id)).filter(x => x.includes('#')));
+  }
+  return { prs: uniq(prs), adrs: uniq(adrs) };
 }
 
 /**
  * Join casxi-build's first-parent log (oldest first, changes under progress/history, archived or
  * not): the PR and time that added each record and the PRs (or direct commits) that amended it
  * later. An archive move (lib/archive.ts) does not add the record and amends it only when it changed
- * the content. The adding PR is removed from `prs` and `mentionedPrs` (it is not named in the
- * record; docs/governance/metadata.md does not store it), except that a record whose adding PR carries its
- * work (`selfPr`: "本 PR 中的 ADR-0038", a delivery item without a PR number) lists it first in `prs`.
- * A record whose own PRs include another casxi-build PR is that PR's work: it is not `selfPr`, and
- * the adding PR stays out of `prs` (an `atlas/` PR of a koine batch, a koine PR a component
- * record's front matter names).
+ * the content. The adding PR is no PR the record mentions; the `prs` its front matter writes stay as
+ * written (the join adds the adding PR of a batch the budget counts by it, join.ts). Of a record
+ * without front matter the adding PR is removed from `prs` too, except that one whose adding PR
+ * carries its work (`selfPr`: "本 PR 中的 ADR-0038", a delivery item without a PR number) lists it
+ * first in `prs`, unless its own PRs include another casxi-build PR.
  */
 export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): void {
   const byId = new Map(records.map(r => [r.id, r]));
@@ -77,7 +239,7 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
     }
   }
   for (const r of records) {
-    if (r.addedBy) r.prs = r.prs.filter(p => p !== r.addedBy);
+    if (r.addedBy && !r.fromFrontMatter) r.prs = r.prs.filter(p => p !== r.addedBy);
     // Another casxi-build PR of its own carries the work, whether the adding PR is known or not yet
     // (a record on a branch read from a working tree).
     if (r.extra.selfPr && r.prs.some(p => p.startsWith(`${BUILD}#`))) delete r.extra.selfPr;
@@ -92,46 +254,31 @@ export function attachRecordGit(records: ParsedRecord[], commits: GitCommit[]): 
 
 // ---- proposals ----
 
-export interface ProposalMeta {
-  /** Stable proposal id (`CAS-CTX-001`, `SYS-WAIT-001`), when the proposal has one. */
-  id?: string;
-  /** Specification version as written in the id bullet ("3"). */
-  version?: string;
-  family: 'cas-record' | 'sys-feature' | 'comparison' | 'selection' | 'position' | 'plan-change' | 'other';
-  /** Owning task (krepi/kosmo: the 性质 bullet; CAS/SYS: the first feature/proof task). */
-  task?: EntityId;
-  tasks: EntityId[];
-  batch?: number;
-  criteria: string[];
-  /** The front matter's task, batch, criteria and decided_by, each read when it has its shape (proposalHead). */
-  head?: NonNullable<ProposalInfo['head']>;
-}
-
 export interface ProposalDoc extends Doc {
-  proposal: ProposalMeta;
+  proposal: ProposalInfo;
 }
 
 const PROPOSAL_ID = /(?<![A-Z0-9-])((?:CAS|SYS)-[A-Z0-9]+(?:-[A-Z0-9]+)*-\d{3})(?![A-Z0-9-])/;
 
+/** What a proposal's front matter says of it (docs/governance/metadata.md, 提案). */
+export type ProposalHead = Pick<ProposalInfo, 'task' | 'batch' | 'criteria' | 'decidedBy'>;
+
 /**
- * The keys of a proposal's front matter (docs/governance/metadata.md, 提案; koine/0.3/A02/T00, 0.2's DD-168),
- * each read only with its shape, else left out: `task` a task id (also one without a stage version, as the frozen
- * System's `system/V06/T00`), `batch` a whole number from 1,
- * `criteria` a list of criterion keys (`D3`), `decided_by` a list of ADRs (`ADR-0058`). Undefined when none reads.
+ * The keys of a proposal's front matter, each read only with its shape, else left out: `task` a task id (also one
+ * without a stage version, as the frozen System's `system/V06/T00`), `batch` a whole number from 1, `criteria` a list
+ * of criterion keys (`D3`), `decided_by` a list of ADRs (`ADR-0058`). A key it does not write is none.
  */
-export function proposalHead(data: Readonly<Record<string, unknown>> | undefined): ProposalMeta['head'] {
-  if (!data) return undefined;
+export function proposalHead(data: Readonly<Record<string, unknown>> | undefined): ProposalHead {
+  if (!data) return { criteria: [] };
   const list = (v: unknown, re: RegExp) => (Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'string' && re.test(x)) ? v as string[] : undefined);
   const task = typeof data.task === 'string' && /^[a-z]+\/(?:\d+\.\d+\/)?[A-Z]\d{2}\/T\d{2}$/.test(data.task) ? data.task : undefined;
   const batch = Number.isInteger(data.batch) && (data.batch as number) >= 1 ? data.batch as number : undefined;
-  const criteria = list(data.criteria, /^D\d+$/);
   const decidedBy = list(data.decided_by, /^ADR-\d{4}$/);
-  const head = { ...(task ? { task } : {}), ...(batch ? { batch } : {}), ...(criteria ? { criteria } : {}), ...(decidedBy ? { decidedBy } : {}) };
-  return Object.keys(head).length > 0 ? head : undefined;
+  return { ...(task ? { task } : {}), ...(batch ? { batch } : {}), criteria: list(data.criteria, /^D\d+$/) ?? [], ...(decidedBy ? { decidedBy } : {}) };
 }
 
-/** Proposal metadata from the H1 and header bullets (decided_by comes from ADR backlinks later); `head` from the front matter. */
-export function parseProposalMeta(path: string, md: MdDoc): ProposalMeta {
+/** What the text of a proposal names itself: its id and version, and the family its file name, id or 性质 bullet gives. */
+export function proposalText(path: string, md: MdDoc): Pick<ProposalInfo, 'id' | 'version' | 'family'> {
   const h1 = md.title ?? '';
   const bullets = md.headerBullets();
   const idBullet = bullets.find(b => /提案 ID/.test(b.label));
@@ -139,41 +286,23 @@ export function parseProposalMeta(path: string, md: MdDoc): ProposalMeta {
   const version = idBullet ? /`[^`]+`\s*\/\s*(\d+)|规格版本：\s*(\d+)/.exec(idBullet.value) : undefined;
   const nature = bullets.find(b => b.label === '性质');
   const natureText = nature ? plainText(nature.value) : '';
-  const base = posix.basename(path);
-  const family: ProposalMeta['family'] = base.startsWith('cas-') ? 'cas-record'
+  const family: ProposalInfo['family'] = posix.basename(path).startsWith('cas-') ? 'cas-record'
     : id?.startsWith('SYS-') ? 'sys-feature'
     : /立场清单/.test(natureText) ? 'position'
     : /(?<!不是)比较提案/.test(natureText) ? 'comparison'
     : /选型提案/.test(natureText) ? 'selection'
     : /计划变更提案/.test(natureText) ? 'plan-change'
     : 'other';
-  const taskBullets = bullets.filter(b => /^(?:功能任务 \/ 证明任务|执行责任|对应功能 \/ 证明任务|功能责任|证明责任)$/.test(b.label));
-  const sources = nature ? [nature, ...taskBullets] : taskBullets;
-  const tasks = uniq(sources.flatMap(b => workIdsIn(maskUrls(b.value)))).filter(t => /\/T\d{2}$/.test(t) || !nature);
-  const batch = /批\s*(\d+)/.exec(natureText)?.[1];
-  const crit = /(?:覆盖|对应)判据\s*(D\d+(?:\s*[–、]\s*D\d+)*)/.exec(natureText) ?? /\/T\d{2}\s*(?:批\s*\d+\s*的?\s*)?(D\d+(?:[–、]D\d+)*)/.exec(natureText);
-  // The spec's front matter of a proposal is that of the files other than cas-*.md.
-  const head = family === 'cas-record' ? undefined : proposalHead(md.frontMatter.data);
-  return {
-    ...(id ? { id } : {}),
-    ...(version ? { version: version[1] ?? version[2] } : {}),
-    family,
-    ...(tasks[0] ? { task: tasks[0] } : {}),
-    tasks,
-    ...(batch ? { batch: Number(batch) } : {}),
-    criteria: crit ? expandCriteria(crit[1].replace(/\s+/g, '')) : [],
-    ...(head ? { head } : {}),
-  };
+  return { ...(id ? { id } : {}), ...(version ? { version: version[1] ?? version[2] } : {}), family };
 }
 
 /** Proposal as a Doc entity with its metadata (contentShard comes from sources/docs.ts on merge). */
 export function parseProposal(path: string, text: string, ctx: ParseCtx): { doc: ProposalDoc; diagnostics: Diagnostic[] } {
   const { doc, md, diagnostics } = parseDoc(path, text, ctx);
-  const proposal = parseProposalMeta(path, md);
-  if (!proposal.task && proposal.family !== 'other') {
-    diagnostics.push(diag('info', 'proposal-no-task', `${path}: no owning task in the header bullets`, ctx.src(path, 1)));
-  }
-  return { doc: { ...doc, proposal }, diagnostics };
+  // Its task and tasks are the front matter's one; the page's proposal keys are those of the files other than cas-*.md.
+  const own = proposalText(path, md);
+  const head = proposalHead(own.family === 'cas-record' ? undefined : md.frontMatter.data);
+  return { doc: { ...doc, proposal: { ...own, ...head, tasks: head.task ? [head.task] : [] } }, diagnostics };
 }
 
 // ---- extraction at casxi-build's head ----
@@ -220,9 +349,9 @@ export interface MergeIndex {
 }
 
 /**
- * The merges of a record are the merge commits of its own PRs (git): a merge it names that is
- * another PR's leaves `merges`, an own PR whose merge it does not name adds it; in merge order.
- * Legacy records are left as they are. Returns info diagnostics.
+ * The merges of a record without front matter are the merge commits of its own PRs (git): a merge it
+ * names that is another PR's leaves `merges`, an own PR whose merge it does not name adds it; in merge
+ * order. Legacy records are left as they are. Returns info diagnostics.
  */
 export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?: ParseCtx): Diagnostic[] {
   const out: Diagnostic[] = [];
@@ -275,10 +404,10 @@ export async function repoTrees(ctx: ExtractCtx): Promise<Record<string, RepoTre
 
 /**
  * The records of progress/history/** at `ctx`'s head (archived ones included), each read by parseRecord, then
- * filled and checked against git as described in the header; with `prose`, every record is read from its text
- * only (RecordOptions.prose), through the same steps.
+ * filled and checked against git as described in the header.
  */
-export async function readRecords(ctx: ExtractCtx, opts: Pick<RecordOptions, 'prose'> = {}): Promise<{ records: ParsedRecord[]; diagnostics: Diagnostic[] }> {
+export async function readRecords(ctx: ExtractCtx, old?: OldReading): Promise<{ records: ParsedRecord[]; diagnostics: Diagnostic[] }> {
+  old ??= await oldReading(ctx.snap);
   const diagnostics: Diagnostic[] = [];
   const all = await ctx.snap.list();
   const paths = new Set(all);
@@ -297,29 +426,32 @@ export async function readRecords(ctx: ExtractCtx, opts: Pick<RecordOptions, 'pr
       return;
     }
     const dir = recordPathInfo(path)?.dir ?? '';
-    const read = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules, ...(opts.prose ? { prose: true } : {}) });
+    const read = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules, old });
     diagnostics.push(...read.diagnostics);
     if (read.record) records.push(read.record);
     if (read.record && read.candidates) candidates.set(read.record.id, read.candidates);
   });
-  diagnostics.push(...inferRecordSeries(records, ctx));
+  // The records the old reading may read are filled and corrected among themselves.
+  const olds = records.flatMap(r => { const permit = old.permit({ kind: 'record', file: r.id, head: r.fromFrontMatter }); return permit ? [{ r, permit }] : []; });
+  const oldRecords = olds.map(x => x.r), permits = olds.map(x => x.permit);
+  diagnostics.push(...inferRecordSeries(permits, oldRecords, ctx));
   attachRecordGit(records, log);
-  diagnostics.push(...dedupeFindingActs(records, ctx));
-  diagnostics.push(...reconcileMerges(records, merges, ctx));
-  // Artifacts against git: paths only the merges can confirm, then every artifact at its commit.
+  diagnostics.push(...dedupeFindingActs(permits, oldRecords, ctx));
+  diagnostics.push(...reconcileMerges(oldRecords, merges, ctx));
+  // Artifacts against git: of those the old reading reads, the paths only the merges can confirm; then every artifact at its commit.
   const git = gitArtifacts(ctx);
-  await confirmCandidates(records, candidates, git);
+  await confirmCandidates(permits, oldRecords, candidates, git);
   diagnostics.push(...await checkRecordArtifacts(records, git, ctx));
   await normalizeCommitIds(records, (repo, rev) => git.commit?.(repo, rev) ?? Promise.resolve(undefined));
   return { records, diagnostics };
 }
 
 /** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md (archived ones included). */
-export async function extractRecords(ctx: ExtractCtx): Promise<Part> {
+export async function extractRecords(ctx: ExtractCtx, old?: OldReading): Promise<Part> {
   const part = emptyPart();
   const proposalPaths = (await ctx.snap.listMarkdownByOriginalPath('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(originalPath(p)));
   const [{ records, diagnostics }, proposalTexts] = await Promise.all([
-    readRecords(ctx),
+    readRecords(ctx, old),
     Promise.all(proposalPaths.map(p => ctx.snap.readText(p))),
   ]);
   part.diagnostics.push(...diagnostics);

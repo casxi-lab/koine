@@ -16,6 +16,11 @@
 // Non-first-parent traversal is never used: it produces false delete/re-add events (survey
 // status.md, risks).
 //
+// The tasks of a record are its front matter's, and a casxi-build PR is about the tasks of the records
+// it added (the join adds those whose records name it). A record without front matter is read by its H1,
+// and a PR merged before koine's switch to the ledger by its title and branch, where old-reading/permit.ts
+// lets them, judged by the effectivity table (T55) as it is after each commit.
+//
 // The status reader is header-driven (parse/md.ts tables): the ID column is `ID`, `Task ID`, `引用`
 // or `阶段` (R stages), the status columns are `工作状态` and the first header starting with
 // `验证结果`, and the note column is `说明` or one of its historical names. Free-text verification
@@ -29,19 +34,23 @@ import type {
 } from '../shared/model.ts';
 import { isArchiveMove, isPureArchiveMove, originalPath } from './lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type Part } from './lib/context.ts';
+import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
 import { alternation, projectNames, projectPattern } from './lib/projects.ts';
 import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
-import { parseMd, type MdRow, type MdTable } from '../parse/md.ts';
+import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { inheritSameAs, odTitle, proseState, sameAsOf } from './sources/status.ts';
-import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, SWITCHED } from './lib/ledger-view.ts';
-import { branchProject, inferPrTasks, parseRecordHead, PROJECT_TOKENS, titleProject } from './old-reading/index.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, SWITCHED, type EffectivityRow } from './lib/ledger-view.ts';
+import { branchProject, inferPrTasks, OldReading, parseRecordHead, slugProject, titleProject } from './old-reading/index.ts';
 
-/** Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision ids, OD-D108). */
-export const TIMELINE_PARSER_VERSION = 3;
+/**
+ * Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision
+ * ids, OD-D108; 4: a record's tasks are its front matter's, its H1 kept as written, koine/0.3/A02/T01).
+ */
+export const TIMELINE_PARSER_VERSION = 4;
 
 // ---------------------------------------------------------------------------------------------
 // Result types (local extensions of the model are listed in the module report)
@@ -435,9 +444,24 @@ function pathStage(path: string): { project: string; stage?: string } | undefine
 export interface RecordHead {
   /** Plain H1 text. */
   title?: string;
-  /** Task ids the record is about: front matter `task`/`tasks`, else the work ids in the H1. */
+  /** The H1 as written, without `# `. */
+  h1?: string;
+  /** The tasks its front matter names (`task`, `tasks`), none without the keys. */
   tasks: EntityId[];
+  /** It has front matter (of the old reading of an H1: false). */
   fromFrontMatter: boolean;
+}
+
+/** Title and tasks of a history record or ADR: the H1 (one of the first 30 lines of the body) and its front matter. */
+export function recordHead(text: string): RecordHead {
+  const fm = splitFrontMatter(text);
+  const h1 = fm.body.split('\n').slice(0, 30).find(l => /^# \S/.test(l))?.slice(2).trim();
+  const list = [fm.data?.task, ...(Array.isArray(fm.data?.tasks) ? fm.data.tasks : [])].filter((x): x is string => typeof x === 'string');
+  return {
+    ...(h1 ? { title: plainText(h1), h1 } : {}),
+    tasks: [...new Set(list.filter(x => parseWorkId(x)?.isTask))],
+    fromFrontMatter: fm.data !== undefined || fm.error !== undefined,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -447,17 +471,17 @@ export interface RecordHead {
 export interface ReplayIO {
   page(blob: string, path: string): Promise<PageSnapshot>;
   head(blob: string, path: string): Promise<RecordHead>;
-  /** The switched projects and their export (koine/0.3/A05/T02 D3); without it history is read from the pages alone. */
+  /** The effectivity table and the export (koine/0.3/A05/T02 D3); without it no project is switched, and history is read from the pages alone. */
   ledger?: LedgerHistory;
 }
 
 /**
- * What the replay reads of the ledger (koine/0.3/A05/T02 D3): the switched projects a version of the ledger
- * effectivity table gives (project → the stage of a row whose 状态 is 台账), and the rendered page of a switched stage
- * at a time (the newest `ledger` branch commit that was there by then, and the page's blob in it).
+ * What the replay reads of the ledger (koine/0.3/A05/T02 D3): the rows of a version of the ledger effectivity table (a
+ * project whose 状态 is 台账 is switched, at the row's stage), and the rendered page of a switched stage at a time (the
+ * newest `ledger` branch commit that was there by then, and the page's blob in it).
  */
 export interface LedgerHistory {
-  switched(blob: string): Promise<Map<string, string>>;
+  rows(blob: string): Promise<EffectivityRow[]>;
   page(project: string, stage: string, ct: number): Promise<{ blob: string; commit: string } | undefined>;
 }
 
@@ -474,6 +498,8 @@ export interface ReplayOptions {
   burnupProjects?: readonly string[];
   /** Last day of the burn-up series (default: the day of the last commit). */
   lastDay?: Day;
+  /** Counts what the old reading reads (old-reading/permit.ts); each commit is judged by its own table. */
+  old?: OldReading;
 }
 
 /** Everything the replay derives; buildTimeline turns it into the TimelineResult. */
@@ -615,6 +641,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
   let switched = new Map<string, string>();           // switched project → stage, after the last commit (koine/0.3/A05/T02 D3)
   const ledgerCommitOf = new Map<string, string>();   // rendered page blob → the ledger commit it was read at
+  let old = (opts.old ?? new OldReading()).at([]);    // what the old reading may read after the last commit
 
   // CANCELLED tasks are not counted (as join.ts countTasks): cas 0.5 cancelled 60 rows on 2026-11-06.
   const bump = (version: string | undefined, r: Eff | undefined, sign: 1 | -1) => {
@@ -672,6 +699,14 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         : { created: when, lastChanged: when, changes: 1, prs: when.pr ? [when.pr] : [] };
     }
 
+    // ---- the effectivity table after this commit: which projects are switched, and what the old reading may read
+    const table = io.ledger && c.changes.find(ch => ch.path === EFFECTIVITY_PAGE);
+    if (table) {
+      const rows = table.status === 'D' ? [] : await io.ledger!.rows(table.blob);
+      switched = new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
+      old = old.at(rows);
+    }
+
     // ---- documents: ADRs, records, stage plans
     const recordsAdded: string[] = [];
     const recordTasks: string[] = [];
@@ -708,7 +743,9 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       if (RECORD_PATH.test(record)) {
         const added = ch.status === 'A' || ch.status === 'C' || (ch.status === 'R' && !RECORD_PATH.test(originalPath(ch.oldPath ?? '')));
         if (!added) continue;
-        const head = await io.head(ch.blob, ch.path);
+        const read = await io.head(ch.blob, ch.path);
+        const permit = old.permit({ kind: 'record', file: record, head: read.fromFrontMatter });
+        const head = permit && read.h1 ? parseRecordHead(permit, `# ${read.h1}`) : read;
         recordsAdded.push(record);
         for (const t of head.tasks) if (!recordTasks.includes(t)) recordTasks.push(t);
         const dir = record.split('/')[2] ?? '';
@@ -750,8 +787,6 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     // hold no rows), and its rows go back to the pages when a rollback leaves the table (koine/0.3/A05/T02 D3)
     const pageChanges = pageChangesOf(c.changes);
     if (io.ledger) {
-      const table = c.changes.find(ch => ch.path === EFFECTIVITY_PAGE);
-      if (table) switched = table.status === 'D' ? new Map() : await io.ledger.switched(table.blob);
       const want = new Map<string, { blob: string; commit: string }>();
       for (const [project, stage] of switched) {
         const at = await io.ledger.page(project, stage, c.ct);
@@ -955,24 +990,30 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       const files = [...new Set(c.changes.flatMap(ch => (ch.oldPath && ch.oldPath !== ch.path ? [ch.oldPath, ch.path] : [ch.path])))];
       const statusProjects = [...stages.keys()].filter(p => c.changes.some(ch => ch.path.startsWith(`progress/projects/${p}`)));
       const recordProjects = [...new Set(recordsAdded.map(p => recordProject(p.split('/')[2])).filter((x): x is ProjectId => x !== undefined))];
-      const project = titleProject(c.pr.title) ?? branchProject(c.pr.branch).project
+      const taskProjects = [...new Set(recordTasks.map(t => t.split('/')[0]))];
+      // From koine's switch on, a PR's project is that of the pages, the records and their tasks it touched, and its
+      // tasks are those records'; before it, its title and branch come first.
+      const permit = old.permit({ kind: 'pr', file: when.pr! });
+      const project = (permit ? titleProject(permit, c.pr.title) ?? branchProject(permit, c.pr.branch).project : undefined)
         ?? (statusProjects.length === 1 ? statusProjects[0] as ProjectId : undefined)
         ?? (recordProjects.length === 1 ? recordProjects[0] : undefined)
+        ?? (!permit && taskProjects.length === 1 ? taskProjects[0] as ProjectId : undefined)
         ?? 'build';
-      const tasks = inferPrTasks({
+      const tasks = permit ? inferPrTasks(permit, {
         title: c.pr.title, branch: c.pr.branch, project, stages: stages.get(project) ?? [...(knownStages.get(project) ?? [])],
         recordTasks, known: id => (firstSeen.get(id) ?? Infinity) <= ci,
-      });
+      }) : recordTasks;
       out.prs.push({ commit: c, when, files, records: recordsAdded, recordTasks, stages, tasks, project });
       for (const e of events) if (e.project === undefined && e.kind.startsWith('adr-')) e.project = project;
     } else {
       out.plain.push({ commit: c, when });
     }
-    // ADR events of commits without a PR: the first project token of the file slug, else casxi-build.
+    // ADR events of commits without a PR: before koine's switch the first project token of the file slug, else casxi-build.
     for (const e of events) {
       if (e.project !== undefined || !e.kind.startsWith('adr-')) continue;
       const slug = /^docs\/decisions\/\d{4}-([^/]+)\.md$/.exec(e.to ?? '')?.[1] ?? '';
-      e.project = slug.split('-').map(w => PROJECT_TOKENS[w]).find(x => x !== undefined) ?? 'build';
+      const permit = old.permit({ kind: 'pr', file: `${repo}@${c.sha.slice(0, 7)}` });
+      e.project = (permit ? slugProject(permit, slug) : undefined) ?? 'build';
     }
 
     events.sort((x, y) => KIND_ORDER[x.kind] - KIND_ORDER[y.kind] || x.entity.localeCompare(y.entity));
@@ -1125,7 +1166,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
           const text = await repo.readBlob(blob);
           if (text === undefined) return { tasks: [], fromFrontMatter: false };
           try {
-            return parseRecordHead(text);
+            return recordHead(text);
           } catch {
             return { tasks: [], fromFrontMatter: false, title: path };
           }
@@ -1139,7 +1180,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
 
 /**
  * The replay's reading of the ledger from `repo` (LedgerHistory; koine/0.3/A05/T02 D3): a tracking.md blob's
- * switched projects (lib/ledger-view.ts effectivityTable, by the run's table spec), and the rendered pages of the
+ * table rows (lib/ledger-view.ts effectivityTable, by the run's table spec), and the rendered pages of the
  * `ledger` branch (ATLAS_LEDGER_REF, else LEDGER_REFS) by time: its first-parent log over `snapshot/`, read once, when
  * a commit first has a switched project.
  */
@@ -1158,10 +1199,8 @@ export function gitLedgerHistory(repo: GitRepo, env: NodeJS.ProcessEnv = process
     return out;
   };
   return {
-    async switched(blob) {
-      const text = await repo.readBlob(blob);
-      const { rows } = effectivityTable(text, () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE));
-      return new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
+    async rows(blob) {
+      return effectivityTable(await repo.readBlob(blob), () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE)).rows;
     },
     async page(project, stage, ct) {
       pages ??= load();
