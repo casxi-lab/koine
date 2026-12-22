@@ -60,6 +60,7 @@
 | OD-M15 | 2026-12-15 | 负责人作横握产品屏 D5 选型决定：在 `ADR-0097` 锁定的 `6.67″ 20:9` 幅面下选定东星强 `DXQ667003-V0`（柔性原生 4 线 MIPI DSI `60 Hz`；路线 A 原生 DSI 优先，保留 `50 × 50 × 6.5 mm` 路线 C 兜底，0.2 前置核实驱动 IC 与外置 S-Wire AMOLED PMIC，在 `ADR-0049` 决策 5 内对 `krepi` 零新增义务；第 195 批题 1，推荐项）；同步按 TS-11 授权采购 `DXQ667003-V0` 样件 `2 块`（含联系卖家/厂商核实规格书并下单，登记为 `已授权未下单`；第 195 批题 3，非推荐项） | [ADR-0099](../../docs/decisions/0099-kyto-landscape-screen-decision.md)；[批 5 决策记录](../../progress/history/kyto/2026-12-15-e00-t00-decision.md) |
 | OD-M16 | 2026-12-15 | 负责人作横握键盘 D5 选型决定：在 `ADR-0092`/`0097` 统一 5 行 `60 mm` 65 键穹顶片键盘前提下选定补充丙 `Snaptron` 金属穹顶片加定制面膜加 `Raspberry Pi RP2040`（路径一 USB HID，正式引入 `RP2040`，键距 `< 12.70 mm` 时同候选内取 `6/7 mm` 穹顶配 `PNP-06`/`PNP-07` 或定制阵列片，力档留 0.2 实测，在 `ADR-0049` 决策 5 内不接 DWC2、对 `krepi` 零新增义务；第 195 批题 2，推荐项）；同步按 TS-11 授权采购 `RP2040` 5 颗装 1 包与 `Snaptron` 金属穹顶 5 片 / 150 颗（含授权联系厂商下单并索取单件规格书，定制面膜与试验板属 0.2 不在本授权内，登记为 `已授权未下单`；第 195 批题 3，非推荐项） | [ADR-0100](../../docs/decisions/0100-kyto-landscape-keyboard-decision.md)；[批 3 决策记录](../../progress/history/kyto/2026-12-15-e00-t01-decision.md) |
 | OD-M17 | 2026-12-21 | (Recommended) MD-29 经台账 finding.assign 归至 kyto/0.1/H01/T00（登号 OD-M17），在 H01/T00 批 1 记录以 resolves 依据 koine@861a9598 闭环；同时开工记录纳入 MD-10 剩余两项（DB21、DB37）收尾 MD-10 | [2026-12-21-h01-t00-batch1](../../progress/history/kyto/2026-12-21-h01-t00-batch1.md) |
+| OD-M18 | 2026-12-22 | Pico 2 H × 2（先做计划变更并补一份比较，再写选型 ADR） | — |
 
 ## 发现登记
 
