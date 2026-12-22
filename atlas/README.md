@@ -1932,9 +1932,9 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
   the table when (a) a shard's vitest seconds (the `vitest-<i>/4` line of its job's timings step)
-  are above 400 on two complete runs of the same files (two push runs of `main` in a row with no
+  are above 540 on two complete runs of the same files (two push runs of `main` in a row with no
   test file changed between them, or a run and its rerun), or (b) on one such run the files not in
-  the table add up to more than 40 s in one shard (their spans, as above). It does so in a pull
+  the table add up to more than 50 s in one shard (their spans, as above). It does so in a pull
   request of its own that names the runs it is taken from, as the next pull request it queues, under
   the owner's decision that set this rule (no new one), with a maintenance record that names those
   runs and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
@@ -1946,17 +1946,19 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   adds test files names in its description each added file whose span (as above) exceeded 30 s on
   its last run before the queue, with the shard the hash rule puts it in and that shard's vitest
   seconds on that run.
-- The thresholds' basis: the vitest job's `timeout-minutes` (9, so 540 s) less its preparation (the
-  job's seconds less those of its vitest step, 34 to 44 s when they were set; 45 s is taken) leaves
-  about 495 s for vitest. (a) leaves about a fifth of that for the variation between runs (three runs
-  of the same files on `main` took from 1191 to 1423 s in all) and for the tests added until the
-  refresh merges. (b) is about the spread that variation alone gave a table taken from one run when
-  (b) was set (on another run of the same files its shards came out up to 42 s above a quarter of the
-  total), so that a shard at a quarter of the total, plus that spread, plus (b) stays under 495 s
-  (356 + 42 + 40 = 438 s on the run that table was taken from); a single new file of 30 s is three
-  quarters of (b). With another timeout they scale with it. A refresh balances the shards but does
-  not shorten them: once a quarter of the table's total exceeds (a), no table brings every shard
-  under it, and the shard count or the timeout has to change instead.
+- The thresholds' basis: the vitest job's `timeout-minutes` (12, so 720 s) less its preparation (the
+  job's seconds less those of its vitest step, 30 to 55 s on the 80 push runs of `main` read when 12
+  was set, the median 41 s; 45 s is taken) leaves about 675 s for vitest. (a) is four fifths of that,
+  to the nearest 10 s (540): the fifth left is for the variation between runs (three runs of the same
+  files on `main` took from 1191 to 1423 s in all) and for the tests added until the refresh merges.
+  (b) is a tenth of (a), to the nearest 10 s (54, so 50): about the spread that variation alone gave
+  a table taken from one run (on another run of the same files its shards came out up to 42 s above a
+  quarter of the total), so that a shard at (a), plus that spread, plus (b) stays under 675 s (540 +
+  42 + 50 = 632 s); a single new file of 30 s is three fifths of (b). With another timeout both are
+  computed again in this way (9 minutes gave 400 and 40 s), in the pull request that sets it. A
+  refresh balances the shards but does not shorten them: once a quarter of the table's total exceeds
+  (a), no table brings every shard under it, and the shard count or the timeout has to change
+  instead.
 - When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
   had a shard above (a) on both of its two runs after the refresh (a table taken from three runs is
   first refreshed once more from five, above), the koine project session raises
