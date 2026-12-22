@@ -2,7 +2,7 @@
 kind: checkpoint
 date: 2026-12-22
 tag: kosmo@v0.2.0
-commit: kosmo@611f5992
+commit: kosmo@611f599
 ---
 
 # 检查点记录：kosmo v0.2.0
@@ -13,13 +13,13 @@ commit: kosmo@611f5992
 
 ## 阶段门核对
 
-1. **能力（`51102504480` 同运行）。** 5 VM：`menus_dialogs_vm` 6/6(9852)、`palette_vm` 8/8(9874)、`clipboard_vm` 2/2(9797)、`trusted_presentation_vm` 2/2(9975)、`reconnect_kill` 7/7(10098)+`reconnect_vm` 2/2(9890)、`undo` 6/6(8884)+`undo_sequences` 9/9(9528)。8 UC 全 1/1：`undo`(10122)、`grid`(10074)、`menus_dialogs`(9844)、`frame_clock`(10067)、`palette`(9866)、`clipboard`(9789)、`logical_outputs`(9836)、`reconnect`(10090)。
+1. **能力（`51102504480` 同运行）。** 5 VM（双跑逐字节等于期望）：`menus_dialogs_vm` 6/6(9852)、`palette_vm` 8/8(9874)、`clipboard_vm` 2/2(9797)、`trusted_presentation_vm` 2/2(9975)、`reconnect_kill` 7/7(10098)+`reconnect_vm` 2/2(9890)、`undo` 2/2(`display_server_e2e` 10044:10053,10054)。8 UC 全 1/1：`undo`(10122)、`grid`(10074)、`menus_dialogs`(9844)、`frame_clock`(10067)、`palette`(9866)、`clipboard`(9789)、`logical_outputs`(9836)、`reconnect`(10090)。
 2. **组件。** 剪贴板/标示/截屏纯核 A1（`F01/T03`–`T04`，穷举 0 违反、向量入库）；重连(`F07/T00`)、洪泛(`F05/T00`)、帧时钟(`F04/T00`)过；`kosmo@611f5992:docs/architecture.md:4643-4681` 39 行（23 A0、15 A1、1 未完 A1 `kosmo-scene` 延 0.5；`kosmo-shell` 3 项 planned）。
-3. **跨项目。** `ADR-0089`(`F00/T01`)；`ADR-0051` #1 截至 `611f5992` 未触发；`UD-59` `kosmo@26059b19:docs/requirements/display-and-devices.md`(65)；`IF-20` `kosmo@213f8f29:docs/features/display/server.md`(3)；`IF-12` 13 行 0 变(`F05/T01`)；`IF-23` `4902094c`+再登记 `kosmo@611f5992:docs/features/display/proto.md`(告 `Krepi 0.1` `seq 8512`)。
+3. **跨项目。** `ADR-0089`(`F00/T01`)；`ADR-0051` 第 1 条截至 `611f5992` 未触发；`UD-59` `kosmo@26059b19:docs/requirements/display-and-devices.md`(65)；`IF-20` `kosmo@213f8f29:docs/features/display/server.md`(3)；`IF-12` 13 行 0 变(`F05/T01`)；`IF-23` `4902094c`+再登记 `kosmo@611f5992:docs/features/display/proto.md`(告 `Krepi 0.1` `seq 8512`)。
 4. **覆盖。** `F08/T00` D4 `f08-t00-d4-coverage.tsv` 38/38 缺 0（11 Wayland、6 纯核 K9/15/21、3 追踪点、15 新控件+a11y、32 crate、4 放行+2 字体+27 受信 `.px`、7 `MANIFEST` 131 金样）。
 5. **任务。** 台账 22/22 `COMPLETE|PASS`（`F08/T00` `koine#1513`→`f8999a87`，`seq 8651`），无复核行。
 6. **CI。** `check` `51102504480`（`ubuntu-24.04-arm`，`611f5992`）`success`：**932.768 s**（<16m<20m；`layout 53.221`/`fmt 6.789`/`clippy 82.500`/`test 784.282`〔`xtask 179.226`/`display 68.505`/`framework 141.668`/`desktop 52.416`/probes `51.339`/`131.371`/`136.029`/hooks `16.410`/`1.068`/cap `6.246`〕；`OD-U133`；L10208、Xvfb L10327 过）；`CodeQL` `51102504433` 绿。
-7. **依赖/版本/公告。** `F08/T00` D1–D3 过；32 crate `0.2.0`/`publish=false`，`xtask 0.0.0`，`version.rs`(9984) 过。4 锁 `@ 611f5992`：`display/Cargo.lock` 184(81+4,`e415c2df5280`)、`framework/Cargo.lock` 104(87+1,`eb79c5ca6edc`)、`desktop/Cargo.lock` 107(87+1,`71063fb6ba83`)、`xtask/Cargo.lock` 36(35+1,`3e795ff20f47`)。`advisories.yml` `51117942033`（`611f5992`，`cargo-audit 0.23.0`，`advisory-db@29d9e4e844651b31bd6068413007e75158cdb6e4`，1,683 条）`success`：4 锁全 **0 漏洞 0 警告**。
+7. **依赖/版本/公告。** `F08/T00` D1–D3 过；32 crate `0.2.0`/`publish=false`，`xtask 0.0.0`，`version.rs`(9984) 过。4 锁 `@ 611f5992`：`display/Cargo.lock` 184(放行 81+4,`e415c2df5280`)、`framework/Cargo.lock` 104(放行 87+1,`eb79c5ca6edc`)、`desktop/Cargo.lock` 107(放行 87+1,`71063fb6ba83`)、`xtask/Cargo.lock` 36(放行 35+1,`3e795ff20f47`)。`advisories.yml` `51117942033`（`611f5992`，`cargo-audit 0.23.0`，`advisory-db@29d9e4e844651b31bd6068413007e75158cdb6e4`，1,683 条）`success`：4 锁全 **0 漏洞 0 警告**。
 
 ## PR 数
 
