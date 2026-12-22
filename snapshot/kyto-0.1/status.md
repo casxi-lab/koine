@@ -62,6 +62,7 @@
 | OD-M17 | 2026-12-21 | (Recommended) MD-29 经台账 finding.assign 归至 kyto/0.1/H01/T00（登号 OD-M17），在 H01/T00 批 1 记录以 resolves 依据 koine@861a9598 闭环；同时开工记录纳入 MD-10 剩余两项（DB21、DB37）收尾 MD-10 | [2026-12-21-h01-t00-batch1](../../progress/history/kyto/2026-12-21-h01-t00-batch1.md) |
 | OD-M18 | 2026-12-22 | Pico 2 H × 2（先做计划变更并补一份比较，再写选型 ADR） | [2026-12-22-h01-t00-pico2-plan-change](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md) |
 | OD-M19 | 2026-12-22 | 注入器 Raspberry Pi Pico 2 H（SC1632，RP2350）× 2；设备和配件一起授权采购（注入器 2、Magewell 32060 × 1、所列配件），自选型 ADR 经负责人批准合并之后生效；都是推荐项 | — |
+| OD-M20 | 2026-12-22 | 批准合并 (Recommended) | — |
 
 ## 发现登记
 
