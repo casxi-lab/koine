@@ -156,7 +156,7 @@
 | krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-28-v00-t16-close](../../progress/history/krepi/2026-11-28-v00-t16-close.md) |
 | krepi/0.1/V00/T17 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T18 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（verifying）；[2026-12-22-v00-t19-batch1](../../progress/history/krepi/2026-12-22-v00-t19-batch1.md) |
+| krepi/0.1/V00/T19 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（awaiting-owner）；[2026-12-22-v00-t19-batch1](../../progress/history/krepi/2026-12-22-v00-t19-batch1.md) |
 
 ### krepi/0.1/V01
 
@@ -239,6 +239,12 @@
 | krepi/0.1/V11/T00 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 未开工 |
 
+## 活动位数
+
+| 活动位数 | 决定 | 日期 |
+| --- | --- | --- |
+| 5 | OD-K115 | 2026-12-22 |
+
 ## 待负责人决定
 
 下列事项需要负责人决定；涉及的任务在决定前停在对应判据（TS-07 第 8 项；决策任务在 ADR 判据上等负责人决定时仍为 IN PROGRESS、占住活动位，不记 BLOCKED，见 [krepi 交付计划](../../plans/krepi.md#任务行与执行)“条文对应”），agent 不调查替代方案。决定记入 ADR 或计划变更后，从本表删去该行，在下面的“已决定”子表加一行，不在导言中写一句话（[文档元数据](../../docs/governance/metadata.md#计划与状态页的表)）；登记表改写之前作出的决定照原样留在导言中。OD-K01（CI runner 与分支保护）与 OD-K07（许可证）已由 [ADR-0018](../../docs/decisions/0018-krepi-0.1-plan-change.md) 作出结论，删除情况见 [计划变更记录](../../progress/history/krepi/2026-11-03-plan-change.md)；OD-K12、OD-K13、OD-K14 分别已由 [ADR-0020](../../docs/decisions/0020-krepi-threat-model-integrity.md)、[ADR-0021](../../docs/decisions/0021-krepi-object-abi-vm-execution.md)、[ADR-0022](../../docs/decisions/0022-krepi-extraction-blockers.md) 作出结论，删除情况见 [F01 决策记录](../../progress/history/krepi/2026-11-05-f01-decisions.md)；OD-K15 已由 [ADR-0023](../../docs/decisions/0023-krepi-proof-gate.md) 作出结论，删除情况见 [计划变更记录](../../progress/history/krepi/2026-11-05-proof-gate-plan-change.md)；OD-K16 由负责人 2026-11-06 决定取 (b)，删除情况见 `krepi/0.1/V00/T00` [开工记录](../../progress/history/krepi/2026-11-05-v00-t00-start.md#开工后的决定2026-11-06)；OD-K06、OD-K09、OD-K10 已由 [ADR-0024](../../docs/decisions/0024-kalyx-refoundation.md) 作出结论，删除情况见 [随附变更](../../plans/krepi-id-migration.md#2026-11-06-随-kalyx-立项的随附变更)；OD-K03（R04、R05 器件选型的时间与硬件仓库的建立）已由 [ADR-0031](../../docs/decisions/0031-kyma-kyto-hardware-line.md) 作出结论：硬件线现在启动，电气 kyma 与结构 kyto 立项，两仓在 ADR-0031 合入之后于 `casxi-lab` 建立（private），不设排期目标；R04 收据仍用开发显示与登记型号的 USB 键盘，产品屏与键盘驱动只在 0.2 实例化时样件已在实验台上才进 0.2，否则进 0.3「产品屏与键盘驱动」；`krepi/0.1/F01/T04` 前移到 `krepi/0.1/V00/T05` 之后，删除情况见 [随附的计划变更](../../plans/krepi-id-migration.md#随硬件线启动的计划变更2026-11-08)；OD-K17–OD-K20 由负责人 2026-11-08 登记时即作出决定（comparator 的回退、`bv_tac` 与原生判定公理、`krepi/0.1/F00/T04` 的建库与采购授权、决策任务等待 ADR 时的状态），不进本表，内容与落点见 [计划变更记录](../../progress/history/krepi/2026-11-08-plan-change.md#待负责人决定的变化)；OD-K04、OD-K21、OD-K22 已由 [ADR-0034](../../docs/decisions/0034-krepi-process-posix-linux-baseline.md) 作出结论（`krepi/0.1/F01/T02` 的 D3），删除情况见 [F01/T02 决策记录](../../progress/history/krepi/2026-11-09-f01-t02-decisions.md)；OD-K23、OD-K24 已由 [ADR-0035](../../docs/decisions/0035-krepi-storage-boot-device-trust.md) 作出结论（`krepi/0.1/F01/T03` 的 D3），删除情况见 [F01/T03 决策记录](../../progress/history/krepi/2026-11-09-f01-t03-decisions.md)；OD-K26（`krepi/0.1/F00/T04` 在 ADR-0036 与拆分它的 krepi 计划变更合入之前不开工）由 [该计划变更](../../plans/krepi-id-migration.md#拆分-krepi01f00t04-的计划变更2026-11-10) 办完，负责人 2026-11-10 同时决定本任务在「HIL 首版」关闭前暂停（见其状态行），删除情况见 [拆分记录](../../progress/history/krepi/2026-11-10-f00-t04-split.md)。
@@ -250,12 +256,12 @@
 | OD-K08 | EL1 调用图与栈上界工具的选型与固定方式；最迟在 `krepi/0.1/F04/T04`（队列第 84 位）开工之前决定 | `krepi/0.1/F04/T09` | `krepi/0.1/F04/T09` 先做 D4、D5（QEMU 与 Pi 5 的应急栈探针），在 D1 停止，D2、D3 不开工；栈最坏界仍为 0.2「证明门的预算、复用与进展登记」的 OPEN |
 | OD-K11 | 拆仓复核：krepi 是否、何时、按什么边界拆成多个仓库。触发条件见 [仓库内部布局与拆仓触发](../../plans/krepi.md#仓库内部布局与拆仓触发)：交付目标全集 0.4「平台 ABI/SDK v1 稳定契约」；第三方移植准备入库；用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB；出现外部的 SDK 消费者或独立的贡献者。第 5 条“OD-C01 决定拆出共享形式化工具仓”不再触发（OD-C01 取照抄，[ADR-0028](../../docs/decisions/0028-kalyx-0.2-instantiation.md)） | — | 保持单仓（ADR-0019）：内核工作区、`verification/` 与用户态工作区三块，两个工作区各有 `Cargo.lock`，依赖方向由 `cargo xtask check` 检查；任一触发条件成立时登记发现，在最近的阶段边界复核，结论写成新的 ADR；内核与它的规格、证明不拆 |
 | OD-K29 | 离线参考资料阅读（kyto 转来的需求）在 krepi 的目标全集里怎样安排；负责人 2026-11-16 已定本轮不排，留给能力目录的讨论（[ADR-0052](../../docs/decisions/0052-krepi-long-term-plan.md) 决策 26、46；[目标全集](../../plans/krepi-target-scope.md#未覆盖与归属待定)“未覆盖与归属待定”） | — | 等能力目录讨论的结论，在那之前不排进任何版本；有结论时由负责人批准的计划变更或 ADR 排入 |
-| OD-K115 | krepi 0.1 的活动位数 N（现为初值 3）与接着开工的任务。负责人在对话中主动定，没有提问。 | `krepi/0.1/V07/T00`、`krepi/0.1/V00/T11` | N 改为 5，照推进队列再开两个任务（krepi/0.1/V07/T00、krepi/0.1/V00/T11）；照旧为 3 |
 
 ### 已决定
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K115 | 2026-12-22 | 活动位改为 5，再开两任务 | — |
 | OD-K114 | 2026-12-22 | `krepi/0.1/F03/T01` 批 4 审查之后的决定（`krepi-580` 第 2、3 题，都是推荐项，不做计划变更；第 1 题批准 krepi#132，不登号）。第 2 题：QEMU 自检 `budget-schedule` 的两处偶发失败（KD-402）并入批 5 一起修，只改该测试镜像与测试约定页的两段，新增不超过 150 行，随批 5 审查（未选：另立 S 级行；只登记、失败时重跑）；第 3 题：追认 krepi#132 中表 FM05 字面以外的文档改动（未选：撤掉） | [批 4 记录](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md#偏离与读法) |
 | OD-K113 | 2026-12-21 | `krepi/0.1/V00/T19` 立行的计划变更（`krepi-578`）。第 1 题（推荐项）：照草稿新增该行（M，≤2 PR，完整门 ≤2 次，归 `v0.1.0-dev.2`），用候选目录分“先新增、后切换”两个 PR，两个 PR 之间门照常可用、不临时改 required 检查，`krepi/0.1/F03/T01` 批 4 不必等；KD-398 随它做，KD-344 的第 (2) 类另登 KD-400（未选：立行，但用现行两步做法；先不立）。第 2 题（自填）：“放开同名，现有为规避重名而命名的枚举型可按新规则重命名”，编码规则 R6 不再要求各目标的枚举名互不相同，取代 OD-K75 第 3 题中 R6 在全部目标中唯一的部分；改名另登 KD-401（未选：保留为命名规则）。第 3 题（推荐项）：`krepi/0.1/V04/T01` 的陈述 PR 等该行期间不记 BLOCKED，起草与审查照常，只有门与合并等它，偏离 TS-07 第 4、5 项（未选：照规则记 BLOCKED） | [计划变更记录](../../progress/history/krepi/2026-12-21-v00-t19-plan-change.md) |
 | OD-K112 | 2026-12-21 | KD-344（`krepi-577` 第 1、2 题，都是推荐项）。第 1 题：修工具，让提取出的枚举的 `Discriminant` 实例名不再落在根上，在 V00 另建 S 级行，排在 `krepi/0.1/V04/T01` 之前（未选：放宽门的核名规则；改账本的接口）；第 2 题：现在就开，占一个活动位，`krepi/0.1/V07/T00` 顺延；两个 PR 连着合，中间不合别的 krepi PR，与 `krepi/0.1/F03/T01` 批 4 谁先备好谁先合，批 4 的门已在跑就等它合完（未选：等批 4 合并后再换）。任务行由随后的计划变更建 | [开工记录](../../progress/history/krepi/2026-12-21-v04-t01-start.md#开工时的决定负责人-2026-12-21) |
