@@ -52,6 +52,10 @@ candidate	57	OD-K89	recorded_in	B	照导入	批 1 已写去向，沿用
 candidate	58	OD-K75	recorded_in	B	照导入	批 1 已写去向，沿用
 candidate	59	KD-66	state	D	照导入	批 1 已写去向，沿用
 candidate	60	krepi/0.1/F03/T01	wait	F	不确认	批 1 已写去向，沿用
+candidate	-	OD-K111	recorded_in	B	照导入	基线之后新出；照导入，记入处留空，链接留在 git 历史；此后的记录在 `resolves` 中列出它即有记入处
+candidate	-	OD-K112	recorded_in	B	照导入	基线之后新出；照导入：记入处为先在 `resolves` 中列出它的 progress/history/krepi/2026-12-21-v00-t19-plan-change.md（OD-D287），页上链接的另一份记录留在 git 历史
+candidate	-	krepi/0.1/V00/T19	wait	F	不确认	基线之后新出；不确认；切换之后由 krepi 以写入工具写
+candidate	-	krepi/0.1/V04/T01	wait	F	不确认	基线之后新出；不确认；切换之后由 krepi 以写入工具写
 answers	-	OD-K28	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
 answers	-	OD-K30	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
 answers	-	OD-K31	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
