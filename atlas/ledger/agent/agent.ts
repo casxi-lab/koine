@@ -355,11 +355,13 @@ export class Agent {
    * `expect` one too high. Only the same event: another one under its id waits on, for the server's 409.
    */
   private settle(): void {
-    const waiting = new Map(this.signedEntries().map(e => [String(e.event.id), e]));
-    if (waiting.size === 0) return;
-    for (const ev of this.d.store.mirror()) {
-      const e = waiting.get(String(ev.id));
-      if (e && sameSigned(ev, e.event)) this.drop(e.project, e.order);
+    const waiting = this.signedEntries();
+    if (waiting.length === 0) return;
+    const ids = new Set(waiting.map(e => String(e.event.id)));
+    const held = new Map(this.d.store.mirror().filter(ev => ids.has(String(ev.id))).map(ev => [String(ev.id), ev]));
+    for (const e of waiting) {
+      const ev = held.get(String(e.event.id));
+      if (ev && sameSigned(ev, e.event)) this.drop(e.project, e.order);
     }
   }
 

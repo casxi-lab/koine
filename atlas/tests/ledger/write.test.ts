@@ -27,7 +27,7 @@ import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import { FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
 
@@ -1146,7 +1146,7 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
     const w = await tool(s, withKoine(s, ['submit', '--draft', file, '--write']));
     s.agent.handle = real;
     expect(w.code, w.text).toBe(5);
-    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); of its 3 drafts, take those found out first: at one the ledger holds, the drafts after it are not sent; an id the ledger holds is refused, not stored again.');
+    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent; an id the ledger holds is refused, not stored again.');
     for (const d of drafts) expect(w.text).toContain(`\n  task.resume ${A}, id ${d.id}\n`);
     const found = resumed(s);
     expect(found).toEqual(['three-000000', 'three-000001']);
@@ -1158,25 +1158,36 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
   it('posted and not answered to the end: queued, with the id, that the server may hold it, and not to write it again; exit 0; in the ledger once, nothing refused later', async () => {
     const s = setup();
     await seed(s);
-    const post = s.server.post.bind(s.server);
-    s.server.post = async events => {
-      await post(events);
-      s.server.online = false;
-      s.server.post = post;
-      throw new Unreachable('the ledger server did not send the whole of its answer: terminated', true);
-    };
-    const w = await tool(s, withKoine(s, CMD));
-    expect([w.code, w.err], w.text).toEqual([0, []]);
-    expect(w.out.slice(2)).toEqual([
-      '  0: queued (write-test-000001): sent, and the ledger server did not send the whole of its answer: terminated; the server may have stored it already. The agent reads the ledger again when homelab answers, and takes it out of its queue, or posts it when it is not there: do not write it again under a new id',
-      '1 event(s) of this project wait in the agent\'s queue; it posts them when homelab answers',
-    ]);
-    // the next one waits without having been sent, as before
-    expect((await tool(s, withKoine(s, CMD))).out).toContain('  0: queued (write-test-000002): homelab is not reachable; the agent posts it when it is');
-    s.server.online = true;
-    const f = await tool(s, withKoine(s, ['flush']));
-    expect([f.code, f.err, f.out.slice(1)]).toEqual([0, [], []]);
-    expect(resumed(s)).toEqual(['write-test-000001', 'write-test-000002']);
+    const h = await behindHttp(s.server);
+    try {
+      s.agent = new Agent({ ...s.deps, server: h.server });
+      const real = s.agent.handle.bind(s.agent);
+      // what the agent throws on, the socket answers `internal` (ledger/agent/socket.ts)
+      s.agent.handle = (q: unknown, cwd: string) => real(q, cwd).catch(() => INTERNAL);
+      h.o.cut = 'closes';
+      const w = await tool(s, withKoine(s, CMD));
+      h.o.cut = 'whole';
+      h.later();
+      // then as a session does on what it is told: refused, it writes the event again; queued, it lets the agent post
+      const then = await tool(s, withKoine(s, w.code === 0 ? ['flush'] : CMD));
+      expect({ code: w.code, err: w.err, then: [then.code, then.err], ledger: resumed(s) }).toEqual({ code: 0, err: [], then: [0, []], ledger: ['write-test-000001'] });
+      expect(w.out.slice(2)).toEqual([
+        '  0: queued (write-test-000001): sent, and the ledger server did not send the whole of its answer: terminated; the server may have stored it already. The agent reads the ledger again when homelab answers, and takes it out of its queue, or posts it when it is not there: do not write it again under a new id',
+        '1 event(s) of this project wait in the agent\'s queue; it posts them when homelab answers',
+      ]);
+      // one cut off again, and the next one waits without having been sent, as before
+      h.o.cut = 'closes';
+      expect((await tool(s, withKoine(s, CMD))).out).toContainEqual(expect.stringMatching(/^ {2}0: queued \(write-test-000002\): sent, and /));
+      expect((await tool(s, withKoine(s, CMD))).out).toContain('  0: queued (write-test-000003): homelab is not reachable; the agent posts it when it is');
+      expect(resumed(s)).toEqual(['write-test-000001', 'write-test-000002']);
+      h.o.cut = 'whole';
+      h.later();
+      const f = await tool(s, withKoine(s, ['flush']));
+      expect([f.code, f.err, f.out.slice(1)]).toEqual([0, [], []]);
+      expect(resumed(s)).toEqual(['write-test-000001', 'write-test-000002', 'write-test-000003']);
+    } finally {
+      await h.stop();
+    }
   });
 
   it('kept: a guard\'s refusal exits 1 as refused; the other commands\' internal is said as before', async () => {

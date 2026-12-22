@@ -106,7 +106,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(answered, { ...answer, corrects: 2 })).toBe('not-the-answer');
     expect(judge(answered.slice(0, 2), { ...answer, corrects: 2 })).toBe('not-the-answer');
   });
-  it('decision.open with corrects: a registration corrected takes no number, whatever the lease; it names the one in force, still open (koine/0.3/A05/T10 D3, DD-464)', () => {
+  describe('decision.open with corrects (koine/0.3/A05/T10 D3, DD-464)', () => {
     const q = (o: Record<string, unknown> = {}) => ({ question: 'q', options: ['a', 'b'], tasks: [], criteria: [], asked_by: 'x', ...o });
     const open = (subject: string, o: Partial<GuardEvent> = {}) => ({ type: 'decision.open', subject, payload: q({ tasks: [A], criteria: [`${A}#D3`] }), ...o });
     // An open decision only the import holds, its number older than any lease.
@@ -115,25 +115,30 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
       imported, stored(2, 'id.lease', 'OD-D', { from: 236, to: 245 }), stored(3, 'decision.open', 'OD-D236', q()), stored(4, 'decision.open', 'OD-D237', q()),
       stored(5, 'decision.answer', 'OD-D237', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' }),
     ];
-    const state = (events: LedgerEvent[], id: string) => {
-      const { tasks, criteria, state: st, seq } = replay(spec, events).groups.shadow.decisions[id];
-      return { tasks, criteria, state: st, seq };
-    };
-    expect(judge(events, open('OD-D02', { corrects: 1 }))).toBeNull();
-    expect(judge(events, open('OD-D02', { corrects: 1, mode: 'ledger' }), { effectivity: sampleEffectivity({ koine: '台账' }) })).toBeNull();
-    // A number of the lease, still open, as before; and the correction in force is corrected in turn.
-    expect(judge(events, open('OD-D236', { corrects: 3 }))).toBeNull();
     const corrected = [...events, stored(6, 'decision.open', 'OD-D02', open('OD-D02').payload, { corrects: 1 })];
-    expect(state(corrected, 'OD-D02')).toEqual({ tasks: [A], criteria: [`${A}#D3`], state: 'open', seq: 6 });
-    expect(judge(corrected, open('OD-D02', { corrects: 6 }))).toBeNull();
-    // Refused: no corrects and a number in no lease; another seq; an answered decision, by the answer's seq or
-    // the question's (stored, it would be open again and its answer lost); a decision the ledger does not hold.
-    expect(judge(events, open('OD-D02'))).toBe('number-not-leased');
-    expect(judge(events, open('OD-D236', { corrects: 2 }))).toBe('not-the-registration');
-    expect(judge(corrected, open('OD-D02', { corrects: 1 }))).toBe('not-the-registration');
-    expect(judge(events, open('OD-D237', { corrects: 5 }))).toBe('decision-not-open');
-    expect(judge(events, open('OD-D237', { corrects: 4 }))).toBe('decision-not-open');
-    expect(judge(events, open('OD-D238', { corrects: 3 }))).toBe('no-such-decision');
+    it('a registration corrected takes no number, whatever the lease: it names the one in force, still open', () => {
+      expect(judge(events, open('OD-D02', { corrects: 1 }))).toBeNull();
+      expect(judge(events, open('OD-D02', { corrects: 1, mode: 'ledger' }), { effectivity: sampleEffectivity({ koine: '台账' }) })).toBeNull();
+      // A number of the lease, still open, as before; and the correction in force is corrected in turn.
+      expect(judge(events, open('OD-D236', { corrects: 3 }))).toBeNull();
+      const { tasks, criteria, state, seq } = replay(spec, corrected).groups.shadow.decisions['OD-D02'];
+      expect({ tasks, criteria, state, seq }).toEqual({ tasks: [A], criteria: [`${A}#D3`], state: 'open', seq: 6 });
+      expect(judge(corrected, open('OD-D02', { corrects: 6 }))).toBeNull();
+    });
+    it('refused: no corrects and a number in no lease; another seq; an answered decision, by the answer\'s seq or the question\'s; one the ledger does not hold', () => {
+      // Compared together, so that a failure shows each of them. An answered decision's correction, stored, would open it again, its answer lost.
+      expect({
+        noCorrects: judge(events, open('OD-D02')),
+        wrongSeq: judge(events, open('OD-D236', { corrects: 2 })),
+        correctedSince: judge(corrected, open('OD-D02', { corrects: 1 })),
+        answered: judge(events, open('OD-D237', { corrects: 5 })),
+        answeredByQuestion: judge(events, open('OD-D237', { corrects: 4 })),
+        unknown: judge(events, open('OD-D238', { corrects: 3 })),
+      }).toEqual({
+        noCorrects: 'number-not-leased', wrongSeq: 'not-the-registration', correctedSince: 'not-the-registration',
+        answered: 'decision-not-open', answeredByQuestion: 'decision-not-open', unknown: 'no-such-decision',
+      });
+    });
   });
   it('a correction of decision.open stays the project session\'s, though it takes no number (写入者)', () => {
     const inMain = [stored(1, 'decision.open', 'OD-D02', { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' }, { mode: 'ledger' })];

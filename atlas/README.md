@@ -2171,15 +2171,16 @@ are in [deploy/README.md](deploy/README.md#tests).
   size table of `编号与租约` gives (`LEASE_SIZES` in `kinds.ts`, checked against the page), fewer only
   where the free run ends. The six finding kinds have the 守卫 column of the table of 发现
   (koine/0.3/A03/T01 batch 3): a registration's number in the project's lease and never 未分级, a
-  correction's `corrects` the seq of the registration in force (a finding's correction and a
-  decision's alike take no number; a `decision.open` with `corrects`, such as one that adds `tasks`
-  and `criteria` to a decision the import holds, is not judged on the lease, only while the decision
-  is open, and stays the project session's; koine/0.3/A05/T10 D3, DD-464), the
+  correction's `corrects` the seq of the registration in force, the
   assignees tasks of the project the plan defines (`PlanView.taskDefined`), a receipt's `from` a
   finding transferred to the project and not yet received when its project is switched, else an
   OPEN one; a grade, an assignment and a transfer only of an OPEN finding (a transfer not to its own
   project, `to_id` one per project), a reopen only of a DEFERRED one with the decision answered, a
-  note of an OPEN or DEFERRED one. Kinds the page gives no guard have none. `batch.open` of a task
+  note of an OPEN or DEFERRED one. A `decision.open` that carries `corrects` (to add `tasks` and
+  `criteria` to a decision the import holds, say) takes no number and needs no lease either:
+  `corrects` is the seq of the decision's registration in force (the question, its last correction
+  or the imported row), the decision is still open, and only the project session writes it
+  (koine/0.3/A05/T10 D3, DD-464). Kinds the page gives no guard have none. `batch.open` of a task
   whose start is pending on a single record (`PlanView.singleStart`: a start claim pending on a path
   ending `-single.md`, from the facts index) opens its batch 1 without an effective start or a merged
   last record (ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 31), only while no batch was

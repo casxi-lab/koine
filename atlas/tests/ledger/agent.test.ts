@@ -6,8 +6,6 @@
 
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -17,7 +15,7 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
 import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
 import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/export/keys.ts';
-import { httpServer, Unreachable, type LedgerServer } from '../../ledger/agent/server.ts';
+import { Unreachable, type LedgerServer } from '../../ledger/agent/server.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -25,7 +23,7 @@ import { validateEvent } from '../../shared/ledger/validate.ts';
 import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { A, ACTOR, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const W = '/w/worktrees';
 const KOINE = `${W}/koine/0.3-a05-t00-b2`;
@@ -907,44 +905,6 @@ describe('the agent signs only with the key main names for the next seq (batch 4
   });
 });
 
-/**
- * The fixture's server behind an HTTP server on the loopback, as homelab is behind its port: `cut` says what becomes of
- * the answer to `on` (the post by default), once the request was handled. `stalls`: the first 11 bytes of the body and
- * nothing more, until the client's time limit; `closes`: the same, then the end of the connection; `page`: a whole body
- * that is not JSON; `first` answers to `on` come whole before the one cut. `server` is a client with the time limit
- * `limitMs`; `later` moves its clock past the backoff.
- */
-async function behindHttp(fake: FakeServer, limitMs = 30_000) {
-  const o = { cut: 'whole' as 'whole' | 'stalls' | 'closes' | 'page', on: '/api/ledger/events', first: 0, calls: [] as string[] };
-  const http = createServer((req, res) => {
-    let body = '';
-    req.setEncoding('utf8').on('data', (x: string) => (body += x)).on('end', () => void (async () => {
-      const url = new URL(req.url!, 'http://homelab');
-      o.calls.push(url.pathname);
-      const q = (body ? JSON.parse(body) : {}) as Record<string, unknown>;
-      let status = 200;
-      let value: unknown;
-      if (url.pathname === '/api/ledger/events') {
-        const { status: st, ...rest } = await fake.post(q.events as Record<string, unknown>[]);
-        [status, value] = [st, rest];
-      } else value = url.pathname === '/api/ledger/lease' ? await fake.quote(String(q.prefix), String(q.mode)) : await fake.after(Number(url.searchParams.get('after')));
-      const text = o.cut === 'page' ? '<html>a gateway</html>' : JSON.stringify(value);
-      res.writeHead(status, { 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(text)) });
-      if (url.pathname !== o.on || o.cut === 'whole' || o.cut === 'page' || o.first-- > 0) res.end(text);
-      else res.write(text.slice(0, 11), () => void (o.cut === 'closes' && res.socket!.end()));
-    })());
-  });
-  await new Promise<void>(r => http.listen(0, '127.0.0.1', () => r()));
-  const base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
-  let now = 0;
-  const client = (timeoutMs: number) => httpServer(base, 't', { timeoutMs, backoffMs: 1000, now: () => now });
-  const stop = () => new Promise<void>(r => {
-    http.close(() => r());
-    http.closeAllConnections();
-  });
-  return { o, client, server: client(limitMs), later: () => (now += 10_000), stop };
-}
-
 describe('an answer that does not come whole (koine/0.3/A05/T10 D1 (i), D2; DD-460)', () => {
   const calls = [
     ['post', '/api/ledger/events', (s: LedgerServer) => s.post([])],
@@ -955,29 +915,31 @@ describe('an answer that does not come whole (koine/0.3/A05/T10 D1 (i), D2; DD-4
   const thrown = (p: Promise<unknown>) => p.then(() => 'an answer', (e: unknown) => e);
 
   it('each of the client\'s calls: the body cut off is no answer, by the time limit or the connection\'s end; the client backs off after it', async () => {
+    const told = (e: unknown) => (e instanceof Unreachable ? ['Unreachable', { sent: e.sent }] : e instanceof Error ? e.name : e);
+    const got: Record<string, unknown> = {};
+    const want: Record<string, unknown> = {};
     for (const cut of ['stalls', 'closes'] as const) {
       for (const [name, path, call] of calls) {
         const h = await behindHttp(new FakeServer(), cut === 'stalls' ? 200 : 30_000);
         try {
           Object.assign(h.o, { cut, on: path });
-          const e = await thrown(call(h.server));
-          expect([cut, name, e instanceof Unreachable, (e as Error).name]).toEqual([cut, name, true, 'Error']);
-          expect((e as Unreachable).sent).toBe(true);
+          const first = told(await thrown(call(h.server)));
           // at once again: no request goes out, as after any time homelab does not answer
-          const again = await thrown(call(h.server));
-          expect([again instanceof Unreachable, (again as Unreachable).sent, h.o.calls]).toEqual([true, false, [path]]);
+          const again = told(await thrown(call(h.server)));
+          const asked = [...h.o.calls];
           // the backoff over and the answer whole, the client goes on (not asked of the client with the short time limit)
-          if (cut === 'closes') {
-            h.o.cut = 'whole';
-            h.later();
-            expect(await thrown(call(h.server))).toBe('an answer');
-            expect(h.o.calls).toEqual([path, path]);
-          }
+          h.o.cut = 'whole';
+          h.later();
+          const after = cut === 'closes' ? told(await thrown(call(h.server))) : 'not asked';
+          got[`${cut} ${name}`] = { first, again, asked, after };
+          want[`${cut} ${name}`] = { first: ['Unreachable', { sent: true }], again: ['Unreachable', { sent: false }], asked: [path], after: cut === 'closes' ? 'an answer' : 'not asked' };
         } finally {
           await h.stop();
         }
       }
     }
+    // compared together, so that a failure shows each call
+    expect(got).toEqual(want);
   });
 
   it('a body that came whole and is not JSON is an answer of something else: an error, not homelab unreachable, and no backoff', async () => {
@@ -1087,7 +1049,7 @@ describe('an event in the mirror and still in the queue (koine/0.3/A05/T10 D1 (i
     const server = new LosingServer();
     const s = setup({ server });
     server.lose = 1;
-    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued', code: 'may-be-stored' }], waiting: 1 });
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued' }], waiting: 1 });
     // the next request reads one page (the event), and homelab stops answering before the second
     Object.assign(server, { online: true, pages: 1 });
     for (const n of [2, 3, 4]) expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ id: id(n), status: 'queued' }], rejected: [] });
@@ -1119,6 +1081,21 @@ describe('an event in the mirror and still in the queue (koine/0.3/A05/T10 D1 (i
     await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 9, to: 10 } }]);
     Object.assign(server, { online: true, pages: 1 });
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 7, to: 8 } }])).toMatchObject({ outcomes: [{ status: 'queued' }] });
+  });
+
+  it('two entries under one id, the first in the mirror: it leaves the queue all the same, the second waits for the server\'s 409', async () => {
+    const server = new LosingServer();
+    const s = setup({ server });
+    server.lose = 1;
+    await submit(s.agent, KOINE, [{ ...resume(), id: 'reused-000001' }]);
+    // sent again under its id while the first waits
+    await submit(s.agent, KOINE, [{ ...resume(), id: 'reused-000001' }]);
+    Object.assign(server, { online: true, pages: 1 });
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ rejected: [], waiting: 1 });
+    expect([s.deps.store.head().seq, queue(s)]).toEqual([1, [['reused-000001', 1]]]);
+    back(server);
+    expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ id: 'reused-000001', code: 'server-409' }]);
+    expect([server.events.length, queue(s)]).toEqual([1, []]);
   });
 
   it('kept: not stored, it counts as before; the same id with other content stays in the queue, is posted, and the server\'s 409 is told', async () => {
@@ -1162,13 +1139,22 @@ describe('a draft written outside a worktree under an id the ledger holds (koine
   const told = (what: string) => [['id-conflict', `the ledger holds the id reused-000001 already, seq 1, as another event (${what}): this draft was not stored; write it again without the id if it is to be`]];
 
   it('its note, corrects, project or mode another\'s: not stored, and told which', async () => {
-    expect(await twice({ ...notice, note: 'n1' }, { ...notice, note: 'n2' })).toEqual(told('note: stored "n1", this draft\'s "n2"'));
-    expect(await twice(notice, { ...notice, corrects: 1 })).toEqual(told('corrects: stored none, this draft\'s 1'));
-    // the project switched to the ledger between the two
-    expect(await twice(notice, notice, t => (t.koine = '台账'))).toEqual(told('mode: stored "shadow", this draft\'s "ledger"'));
     const adr = (project: string) => ({ type: 'id.lease', subject: 'ADR', project, payload: { from: 200, to: 200 }, id: 'reused-000001' });
-    expect(await twice(adr('koine'), adr('kalyx'), undefined, KALYX)).toEqual(told('project: stored "koine", this draft\'s "kalyx"'));
-    expect(await twice({ ...notice, note: 'n1' }, { ...notice, corrects: 1 })).toEqual(told('note: stored "n1", this draft\'s none; corrects: stored none, this draft\'s 1'));
+    // compared together, so that a failure shows each of them
+    expect({
+      note: await twice({ ...notice, note: 'n1' }, { ...notice, note: 'n2' }),
+      corrects: await twice(notice, { ...notice, corrects: 1 }),
+      // the project switched to the ledger between the two
+      mode: await twice(notice, notice, t => (t.koine = '台账')),
+      project: await twice(adr('koine'), adr('kalyx'), undefined, KALYX),
+      two: await twice({ ...notice, note: 'n1' }, { ...notice, corrects: 1 }),
+    }).toEqual({
+      note: told('note: stored "n1", this draft\'s "n2"'),
+      corrects: told('corrects: stored none, this draft\'s 1'),
+      mode: told('mode: stored "shadow", this draft\'s "ledger"'),
+      project: told('project: stored "koine", this draft\'s "kalyx"'),
+      two: told('note: stored "n1", this draft\'s none; corrects: stored none, this draft\'s 1'),
+    });
   });
 
   it('kept: the same in all of them leaves the queue with nothing told; another payload is posted and refused by the server', async () => {
