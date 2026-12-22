@@ -273,7 +273,8 @@ export class Mirror {
   }
 
   /**
-   * Write a whole import's drafts; the outcome, or why not. A project the ledger already holds facts of
+   * Write a whole import's drafts (the findings' rows after the replay, write.ts `whole`; DD-384); the
+   * outcome, or why not. A project the ledger already holds facts of
    * imported at another commit is not imported whole again (its facts would go back to that commit):
    * `state-lost` (the first import rebuilds the state instead, `rebuild`; this is the guard behind it),
    * unless `finish`: the same import at the same commit, cut short, written whole (the agent skips what it
@@ -290,7 +291,7 @@ export class Mirror {
       again = finish ? undefined : r.projects.map(p => p.project)
         .find(p => events.some(e => e.type === 'genesis' && e.source === 'importer' && e.subject === p && !String(e.id ?? '').startsWith(own)));
       if (again !== undefined) return undefined;
-      return importDrafts({ spec: this.d.spec(), commit, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims }, events);
+      return importDrafts({ spec: this.d.spec(), commit, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims, whole: true }, events);
     });
     if (out === 'busy') return 'busy';
     if (out === 'held') {
@@ -456,7 +457,7 @@ export class Mirror {
     if (fresh.length > 0) {
       const r = await this.importAtCommit(through, fresh);
       if (r.hold) return r.hold;
-      const drafts = importDrafts({ spec, commit: through, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims, answersAside: true }, ledger);
+      const drafts = importDrafts({ spec, commit: through, projects: r.projects, facts: r.facts, replay: r.replay, claims: r.claims, answersAside: true, whole: true }, ledger);
       want.push(...drafts.map(d => asideId(d)));
       ledger = appended(ledger, drafts);
       carry = mergeCarry(carry, r.carry);
