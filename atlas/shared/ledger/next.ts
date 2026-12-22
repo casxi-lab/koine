@@ -40,7 +40,8 @@
 // what it needs, the cards and their full text are 0.4's L12. A pending claim is only shown (rule 58):
 // a pending close is not COMPLETE, a pending start not started, a pending criterion not effective. The
 // 下一步 items (T10) are the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-// the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; an
+// the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; moved on
+// by the batches stopped since, batchPlan: OD-D637, 0.3's DD-411; an
 // empty batch reads 批 n，不勾判据: 0.3's DD-183) and the remaining budget (budget_used and
 // gate_runs_used of the latest record that writes them, then the budget cell's other clauses as
 // written; ADR-0081 decision 30). "Latest" is the order the records merged: by the ledger's
@@ -83,6 +84,8 @@ export interface PlanRecord {
   batches?: Readonly<Record<string, readonly string[]>>;
   budgetUsed?: number;
   gateRunsUsed?: number;
+  /** `criteria_checked`: the criterion keys the record checks. */
+  checked?: readonly string[];
   /** `criteria_unchecked`: the n of 本批未勾选（第 n 次）. */
   unchecked?: number;
   /** The record carries `criteria_progress` (a counted criterion moved). */
@@ -411,9 +414,52 @@ export function keyText(keys: readonly string[]): string {
   return [...out, ...keys.filter(k => !/^D[0-9]+$/.test(k))].join('、');
 }
 
-/** The latest merged record of the task that writes `batches` (the start record or a later one; DD-207). */
-export function latestBatches(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): Readonly<Record<string, readonly string[]>> | undefined {
-  return [...recordsOf(plan, task, facts)].reverse().find(r => r.batches !== undefined)?.batches;
+/** The criteria planned for each batch of a task, as batchPlan reads them. */
+export interface BatchPlan {
+  /** Batch number → the criterion keys it is to check. */
+  batches: Readonly<Record<string, readonly string[]>>;
+  /** The stopped batches whose criteria left moved the batches after them, ascending; empty: `batches` as the record writes it. */
+  moved: readonly number[];
+}
+
+/**
+ * The criteria each batch of `task` is to check: `batches` of the latest merged record that writes it (the start
+ * record or a later one; DD-207), moved on by the batches stopped since (OD-D637, 0.3's DD-411); undefined when no
+ * merged record writes it. The one reading of open-batch, the 下一步 item and the writing tool's DD-207 warning.
+ *
+ * Only records merged after that one count (a stop record that writes `batches` itself has planned what follows it).
+ * A stopped batch is one with a stop record there and no later batch or close record of the same number: one that went
+ * on under its own number after the stop (krepi/0.1/V06/T00) is an ordinary batch. A decision record is not the batch
+ * going on, but what one of n's number checks after the stop is checked. For each stopped batch n, ascending, the
+ * criteria planned for n that neither a record after the plan, up to the stop, nor such a decision record checks go to
+ * batch n + 1, and every batch after n moves one on; with none left (all checked, `[]`, or n not planned) nothing moves.
+ * An ordinary batch that checks nothing moves nothing, and whether the budget holds the moved batches is not judged here
+ * (TS-07 is rule 5's, and people's).
+ */
+export function batchPlan(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): BatchPlan | undefined {
+  const rs = recordsOf(plan, task, facts);
+  const at = rs.findLastIndex(r => r.batches !== undefined);
+  if (at === -1) return undefined;
+  const since = rs.slice(at + 1);
+  /** Stopped batch → the place of its last stop record in `since`. */
+  const stops = new Map<number, number>();
+  for (const [i, r] of since.entries()) {
+    if (r.batch === undefined || !BATCH_KINDS.has(r.kind) || r.kind === 'decision') continue;
+    if (r.kind === 'stop') stops.set(r.batch, i);
+    else stops.delete(r.batch);
+  }
+  let batches: Readonly<Record<string, readonly string[]>> = rs[at].batches!;
+  const moved: number[] = [];
+  for (const [n, i] of [...stops].sort((a, b) => a[0] - b[0])) {
+    // Not every later record: a later batch checks a criterion as its own, which leaves the plan as it stands.
+    const counts = since.filter((r, j) => j <= i || (r.kind === 'decision' && r.batch === n));
+    const checked = new Set(counts.flatMap(r => r.checked ?? []));
+    const left = (own(batches, String(n)) ?? []).filter(c => !checked.has(c));
+    if (left.length === 0) continue;
+    batches = { ...Object.fromEntries(Object.entries(batches).map(([k, keys]) => [Number(k) > n ? String(Number(k) + 1) : k, keys])), [String(n + 1)]: left };
+    moved.push(n);
+  }
+  return { batches, moved };
 }
 
 /** The budget used and the full gate runs used, from the latest record that writes each (ADR-0081 decisions 10, 12); 0 before any batch record. */
@@ -500,8 +546,8 @@ function stepOf(
   const at = currentBatch(plan, t.id, x?.batch);
   if (started && !allEffective && !spent && recordMerged(plan, t.id, at)) {
     const k = (at ?? 0) + 1;
-    const batches = latestBatches(plan, t.id, facts);
-    const crit = batches && Object.hasOwn(batches, String(k)) ? [...batches[String(k)]] : null;
+    const planned = own(batchPlan(plan, t.id, facts)?.batches ?? {}, String(k));
+    const crit = planned ? [...planned] : null;
     return { kind: 'open-batch', batch: k, criteria: crit, askAgents: true };
   }
   // 9. Every criterion effective and no close claim: close. Criteria left NOT RUN (TS-11) are a `not-run`
@@ -521,9 +567,8 @@ function nextLine(plan: PlanStage, t: PlanTask, x: TaskFacts | undefined, s: Tas
   if (!started) criteria = '本批判据待开工记录';
   else {
     const k = inFlightOf(plan, t.id, x) ? x!.batch! : (currentBatch(plan, t.id, x?.batch) ?? 0) + 1;
-    const batches = latestBatches(plan, t.id, facts);
-    if (batches && Object.hasOwn(batches, String(k))) {
-      const keys = batches[String(k)];
+    const keys = own(batchPlan(plan, t.id, facts)?.batches ?? {}, String(k));
+    if (keys) {
       criteria = keys.length === 0 ? `批 ${k}，不勾判据` : `批 ${k}，${keyText(keys)}`;
     } else {
       const left = t.criteria.filter(c => !(x?.checked ?? []).includes(c));

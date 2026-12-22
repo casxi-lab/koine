@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import {
-  activeSlots, budgetText, initialSlots, keyText, nextSteps, planView, readBudget,
+  activeSlots, batchPlan, budgetText, initialSlots, keyText, nextSteps, planView, readBudget,
   type LedgerFacts, type NextStepsFn, type PlanRecord, type PlanStage, type PlanTask,
 } from '../../shared/ledger/next.ts';
 import { guard } from '../../shared/ledger/guards.ts';
@@ -60,6 +60,10 @@ class Ledger {
   }
   stop(task: string, until = '预算追加'): this {
     this.add('task.stop', task, { rule: 1, record: `progress/history/${task.split('/')[0]}/2026-12-04-stop.md`, until });
+    return this;
+  }
+  resume(task: string): this {
+    this.add('task.resume', task, { basis: 'OD-D303' });
     return this;
   }
   pause(task: string): this {
@@ -517,6 +521,88 @@ describe('下一步: the items (no 67, 69–72)', () => {
     const r = nextSteps(plan, new Ledger().start(A).open(A, 1).facts('koine'));
     expect(r.items[0].criteria).toBe('批 1，不勾判据');
     expect(r.items[0].text).toBe(`\`${A}\`（活动，已开工）：批 1，不勾判据；剩余预算 M，≤3 PR，用 0。`);
+  });
+});
+
+describe('the criteria of the batch after a stopped one (DD-411, OD-D637; koine/0.3/A05/T07 D1 (b), D3)', () => {
+  const A = K(0);
+  const start = rec(A, 'start', { batches: { 1: ['D1', 'D2'], 2: ['D3'], 3: ['D5'] } });
+  const b1 = rec(A, 'batch', { batch: 1, budgetUsed: 1, checked: ['D1', 'D2'] });
+  /** kyto/0.1/M00/T02's stop: batch 2, nothing checked, `batches` not written. */
+  const stop2 = rec(A, 'stop', { batch: 2, unchecked: 1 });
+  /** The 下一步 item's criteria and open-batch's after `records`: batch 1 opened, D1 and D2 (and `more`) checked, the task stopped and resumed. */
+  const next = (records: PlanRecord[], more: string[] = []) => {
+    const plan = stage('koine', '0.3', [task(A, { criteria: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'], budget: 'M；≤9 PR' })], records);
+    const r = nextSteps(plan, new Ledger().start(A).open(A, 1).check(A, ['D1', 'D2', ...more]).stop(A).resume(A).facts('koine'));
+    const step = r.tasks.get(A)!.step;
+    expect(step.kind).toBe('open-batch');
+    return [r.items[0].criteria, step.batch, step.criteria];
+  };
+
+  it('a stopped batch that checked none: its criteria go to the next batch and the batches after it move one on (design row 4)', () => {
+    expect(next([start, b1, stop2])).toEqual(['批 3，D3', 3, ['D3']]);
+    // batch 3 checks them: batch 4 is the plan's batch 3
+    expect(next([start, b1, stop2, rec(A, 'batch', { batch: 3, checked: ['D3'] })], ['D3'])).toEqual(['批 4，D5', 4, ['D5']]);
+    // once batch 3 is open (its record not merged), the item gives the same criteria
+    const open3 = new Ledger().start(A).open(A, 1).check(A, ['D1', 'D2']).stop(A).resume(A).open(A, 3);
+    expect(nextSteps(stage('koine', '0.3', [task(A)], [start, b1, stop2]), open3.facts('koine')).items[0].criteria).toBe('批 3，D3');
+  });
+
+  it('a record that writes `batches` again since the stop, or the stop record itself: as it writes them, as before (design row 9)', () => {
+    const again = { 3: ['D5'], 4: ['D3'] };
+    expect(next([start, b1, stop2, { ...rec(A, 'plan-change', { batches: again }), path: 'progress/history/koine/2026-12-04-plan-change.md' }])).toEqual(['批 3，D5', 3, ['D5']]);
+    expect(next([start, b1, { ...stop2, batches: again }])).toEqual(['批 3，D5', 3, ['D5']]);
+  });
+
+  it('a stopped batch that checked some: only those left go on', () => {
+    const plan = { ...start, batches: { 1: ['D1', 'D2'], 2: ['D3', 'D4'], 3: ['D5'] } };
+    const some = rec(A, 'stop', { batch: 2, checked: ['D3'] });
+    expect(next([plan, b1, some], ['D3'])).toEqual(['批 3，D4', 3, ['D4']]);
+    expect(next([plan, b1, some, rec(A, 'batch', { batch: 3, checked: ['D4'] })], ['D3', 'D4'])).toEqual(['批 4，D5', 4, ['D5']]);
+    // all of them checked, or one checked early by batch 1: nothing, or only the rest, is left
+    expect(next([plan, b1, rec(A, 'stop', { batch: 2, checked: ['D3', 'D4'] })], ['D3', 'D4'])).toEqual(['批 3，D5', 3, ['D5']]);
+    expect(next([plan, { ...b1, checked: ['D1', 'D2', 'D3'] }, stop2], ['D3'])).toEqual(['批 3，D4', 3, ['D4']]);
+  });
+
+  it('a decision record of the stopped batch\'s number, merged after the stop: what it checks is not left (koine#1492 review 1, R1-1)', () => {
+    const decided = rec(A, 'decision', { batch: 2, checked: ['D3'] });
+    expect(next([start, b1, stop2, decided], ['D3'])).toEqual(['批 3，D5', 3, ['D5']]);
+    // of two criteria, only the one it does not check goes on
+    expect(next([{ ...start, batches: { 1: ['D1', 'D2'], 2: ['D3', 'D4'], 3: ['D5'] } }, b1, stop2, decided], ['D3'])).toEqual(['批 3，D4', 3, ['D4']]);
+    // of the next batch's number it checks what went on to that batch, as that batch's record does
+    expect(next([start, b1, stop2, { ...decided, batch: 3 }], ['D3'])).toEqual(['批 4，D5', 4, ['D5']]);
+  });
+
+  it('several stopped batches, one after another or not: each moves the batches after it once', () => {
+    const stop3 = rec(A, 'stop', { batch: 3, unchecked: 2, progress: true });
+    expect(next([start, b1, stop2, stop3])).toEqual(['批 4，D3', 4, ['D3']]);
+    const b3 = rec(A, 'batch', { batch: 3, checked: ['D3'] });
+    expect(next([start, b1, stop2, b3, rec(A, 'stop', { batch: 4, unchecked: 1 })], ['D3'])).toEqual(['批 5，D5', 5, ['D5']]);
+    // two stop records of one batch are one stopped batch, and a decision record of its number is not the batch going on
+    expect(next([start, b1, stop2, { ...stop2, path: 'progress/history/koine/2026-12-04-again-stop.md' }])).toEqual(['批 3，D3', 3, ['D3']]);
+    expect(next([start, b1, stop2, rec(A, 'decision', { batch: 2, unchecked: 1 })])).toEqual(['批 3，D3', 3, ['D3']]);
+    // after a stop, an ordinary batch that checks nothing: the stop still moves the plan, that batch does not
+    expect(next([start, b1, stop2, rec(A, 'batch', { batch: 3, unchecked: 1 })])).toEqual(['批 4，D5', 4, ['D5']]);
+  });
+
+  it('what moves nothing: a stopped batch planned to check none or not planned, an ordinary batch that checks nothing, a batch that went on under its number after the stop', () => {
+    expect(next([{ ...start, batches: { 1: ['D1', 'D2'], 2: [], 3: ['D5'] } }, b1, stop2])).toEqual(['批 3，D5', 3, ['D5']]);
+    expect(next([{ ...start, batches: { 1: ['D1', 'D2'], 3: ['D5'] } }, b1, stop2])).toEqual(['批 3，D5', 3, ['D5']]);
+    expect(next([start, b1, rec(A, 'batch', { batch: 2, unchecked: 1 })])).toEqual(['批 3，D5', 3, ['D5']]);
+    // krepi/0.1/V06/T00: batch 1 stopped, then its record under the same number
+    expect(next([start, b1, stop2, rec(A, 'batch', { batch: 2, checked: ['D3'] })], ['D3'])).toEqual(['批 3，D5', 3, ['D5']]);
+  });
+
+  it('since is by the records\' merge order: a stop merged before the plan change that writes `batches` moves nothing (DD-207)', () => {
+    // by the plan's order the plan change comes before the stop; by the ledger's record.merged it merged after it
+    const pc = { ...rec(A, 'plan-change', { batches: { 2: ['D5'], 3: ['D3'] } }), path: 'progress/history/koine/2026-12-03-a00-t00-plan-change.md' };
+    const plan = stage('koine', '0.3', [task(A, { criteria: ['D1', 'D2', 'D3', 'D5'] })], [start, b1, pc, stop2]);
+    const l = new Ledger().start(A).open(A, 1).check(A, ['D1', 'D2']);
+    expect(nextSteps(plan, l.facts('koine')).items[0].criteria).toBe('批 3，D5');
+    expect(nextSteps(plan, l.merged(start.path).merged(b1.path).merged(stop2.path).merged(pc.path).facts('koine')).items[0].criteria).toBe('批 3，D3');
+    expect(batchPlan(plan, A)).toEqual({ batches: { 2: ['D5'], 3: ['D5'], 4: ['D3'] }, moved: [2] });
+    expect(batchPlan(plan, A, l.facts('koine'))).toEqual({ batches: { 2: ['D5'], 3: ['D3'] }, moved: [] });
+    expect(batchPlan({ ...plan, records: [b1, stop2] }, A)).toBeUndefined();
   });
 });
 

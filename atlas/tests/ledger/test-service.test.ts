@@ -374,6 +374,11 @@ describe('the test service (row 79)', () => {
     expect(first, err).toMatchObject({ code: 0 });
     expect(first.text).toContain('koine: 影子 in the effectivity table, mode shadow');
     expect(first.text).toContain('stored as seq 1');
+    // sent again under its id, as after a write with no answer (DD-427): the server's own refusal is told as what it is, and nothing is stored
+    const id = /stored as seq 1 \((\S+)\)/.exec(first.text)![1];
+    const again = await tool([...send('koine#1'), '--id', id]);
+    expect(again.code, again.text).toBe(1);
+    expect(again.text).toMatch(/refused: server-409: id \S+ is already the id of seq 1 with other content\nthe ledger holds the id \S+ already, seq 1, which this checkout's export does not show yet: /);
     const pid = Number(ready.serverPid);
     process.kill(pid, 'SIGSTOP');
     let queued;

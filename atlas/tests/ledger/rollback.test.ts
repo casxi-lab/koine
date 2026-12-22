@@ -28,7 +28,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
-import { AgentUnreachable, PeerMismatch } from '../../ledger/write/client.ts';
+import { NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
@@ -378,7 +378,7 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
     }
   });
 
-  it('a failure after the rollback was written says that the rollback was written and the voids were not (review 1 of koine#1207)', LIMIT, async () => {
+  it('a failure after the rollback was written says that the rollback was written, and the voids were not, or were sent and not answered (review 1 of koine#1207; DD-427)', LIMIT, async () => {
     // a lease koine never used: after the rollback, step 2 has its tail to void
     const r = await rolledBack(() => [{ type: 'id.lease', project: 'koine', subject: 'OD-D', payload: { from: 301, to: 310 }, mode: 'ledger' }]);
     // the stand-in answers the rollback and gives the voids no answer
@@ -387,8 +387,9 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       const uid = process.getuid!();
       const o = { repo: r.work, project: 'koine', socket: agent.sock, agentUid: uid, commit: 'c'.repeat(40) };
       const unanswered = await submit({ ...o, readPeer: () => ({ uid, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
-      expect(unanswered).toBeInstanceOf(AgentUnreachable);
-      expect((unanswered as Error).message).toMatch(/^the rollback was written, the voids were not: the ledger agent on \S+ gave no answer$/);
+      expect(unanswered).toBeInstanceOf(NoAnswer);
+      expect((unanswered as Error).message).toMatch(/^the rollback was written; no answer: the ledger agent on \S+ gave no answer\. The request was sent, and the agent may have taken it: .*:\n(?: {2}id\.void \S+, id \S+\n)* {2}id\.void OD-D, id rollback-koine-0\.3-c{12}-OD-D-301-310\n/);
+      expect((unanswered as Error).message).not.toMatch(/the voids were not|nothing was written/);
       expect(firstTypes(agent.seen)).toEqual(['rollback', 'id.void']);
       // the voids' connection has a peer of another uid: they are not sent
       let peers = 0;
@@ -400,6 +401,28 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       const first = await submit({ ...o, readPeer: () => ({ uid: uid + 1, gid: 0, pid: 1 }) }).catch((e: unknown) => e);
       expect((first as Error).message).not.toMatch(/the rollback was written/);
     } finally {
+      await agent.close();
+    }
+  });
+
+  it('DD-427: a rollback sent and not answered is not "nothing was written": exit 5, its id, and step 2 run again sends the same ids; not reached, exit 3 as before', LIMIT, async () => {
+    const r = await rolledBack();
+    const agent = await standIn(r.dir, () => false);
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void errors.push(a.join(' ')));
+    native.standIn = () => ({ uid: process.getuid!(), gid: 0, pid: 1 });
+    try {
+      const args = (sock: string) => ['--project', 'koine', '--repo', r.work, '--submit', sock, '--agent-user', String(process.getuid!()), '--commit', 'c'.repeat(40)];
+      for (const _ of [1, 2]) expect(await rollback(args(agent.sock), undefined, {})).toBe(5);
+      expect(agent.seen.map(q => (q.events as { id: string }[]).map(e => e.id))).toEqual([['rollback-koine-0.3-cccccccccccc'], ['rollback-koine-0.3-cccccccccccc']]);
+      expect(errors[0]).toContain('gave no answer. The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:\n  rollback koine, id rollback-koine-0.3-cccccccccccc\n');
+      expect(errors[0]).toContain('Found: it is written, and step 2 run again leaves it out and sends the rest. Not found, and nothing waiting: run step 2 again, which gives the events the same ids; an id the ledger holds is refused, not stored again.');
+      expect(errors[0]).not.toContain('nothing was written');
+      expect(await rollback(args(path.join(r.dir, 'none.sock')), undefined, {})).toBe(3);
+      expect(errors.at(-1)).toMatch(/^ledger:rollback: nothing was written: the ledger agent's socket \S+ does not answer: ENOENT; nothing was sent$/);
+    } finally {
+      native.standIn = undefined;
+      said.mockRestore();
       await agent.close();
     }
   });

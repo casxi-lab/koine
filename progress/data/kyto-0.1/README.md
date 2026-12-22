@@ -58,3 +58,7 @@
 | [h00-t03-layout.tsv](h00-t03-layout.tsv) | 同一任务在 kyto 与 ktema 新增与改动的文件：路径、所属 crate、职责、验证等级与所在 PR | `path`、`kind`、`crate`、`role`、`level`、`pr` | 开工记录冻结，此后只减不增 |
 | [h00-t03-tests.tsv](h00-t03-tests.tsv) | 同一任务各判据对应的测试、回读与实机运行及所在批次 | `id`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
 | [h00-t03-doc-locations.tsv](h00-t03-doc-locations.tsv) | D6 与批 1 使之不实的 kyto 文档位置（kyto@`851950c` 的行号）与所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；只在批 1 有相应改动时才改的各行，不需要时移出 |
+| [h01-t00-readings.tsv](h01-t00-readings.tsv) | `kyto/0.1/H01/T00` D1–D6 的细化与读法、双板通用前提、按键重复边界、`kyto-bench` 既有抽象对齐、第 198 批授权（`OD-M17`）、台账模式约束及 `MD-10`（`DB21`/`DB37`）与 `MD-29` 的处置 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h01-t00-parameters.tsv](h01-t00-parameters.tsv) | 同一任务提案中注入器与采集设备逐项写的参数（D1–D3 比较表的各行）与出处规则 | `row`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
+| [h01-t00-sources.tsv](h01-t00-sources.tsv) | 同一任务提案须引用的平台、标准、治理、研究、工件与代码基线出处：CM5、CM5IO、Pi 5、RP1 官方 PDF 与 USB HID 1.11、HUT 1.6 及内核设备树沿用既有已核验副本（带 SHA-256），本仓库记录与 ADR 钉 `koine@42410c08`，kyto 代码与文档钉 `kyto@fe075ccc`，第 198 批回答文件带完整 SHA-256；批 1 候选的器件数据手册与渠道页面写在提案出处表中 | `row`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
+| [h01-t00-doc-locations.tsv](h01-t00-doc-locations.tsv) | D5 的 ADR 提交要改的本仓库位置（`koine@42410c08` 的行号）与 D6 要改写的 kyto 文档位置（`kyto@fe075ccc` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |

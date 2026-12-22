@@ -1,0 +1,24 @@
+mutant	name	row	file	line	fails	required	note
+M01	new-margin-rounds-down	E01	kernel/src/ledger/accounts.rs	114	Ledger::new	-	余量照帽值向下取整：`ticks_up` 去掉 `+ (MICROS - 1)`
+M02	new-period-bound-inclusive	E01	kernel/src/ledger/accounts.rs	72	Ledger::new	-	检查 3 收下 2^62 ticks 的周期：`>=` 改 `>`；与源码变异 ordering 的一点相同
+M03	new-sum-without-margin	E01	kernel/src/ledger/accounts.rs	75	Ledger::new	-	检查 4 的和不计余量：调用处改为 `within(caps, 0, period)`
+M04	admit-zero-budget	E02	kernel/src/ledger/admission.rs	138	ledger::admit	-	线程形式；检查 1 收下额度 0：只改 control 一支为 `true`（本类检查有 :138、:149、:160 三处）；BLP:301 的行文收窄为 control
+M05	admit-holding-off-by-one	E02	kernel/src/ledger/admission.rs	172	ledger::admit	-	线程形式；检查 3 的 background 上限加 1；多出一个 tick 时 `carve`（:181）下溢，提取后的函数不返回，原代码返回 `AdmissionRejected`，不等价
+M06	admit-root-twice	E02	kernel/src/ledger/admission.rs	79	ledger::admit	-	root 形式；不读 root 标志：条件改 `false`；与源码变异 condition 的一点相同
+M07	release-with-source	E03	kernel/src/ledger/admission.rs	211	ledger::release	-	不拒绝有来源的子线程：条件改 `false`；与源码变异 condition 的一点相同
+M08	release-own-class-only	E03	kernel/src/ledger/admission.rs	215	ledger::release	-	只归还子线程本类的持有；落点 :215–216，替换含按类取值的 `match`，送审前先核对能提取（不能翻译的登记变异判 REJECTED，FV:3603–3608）；退路是 `restore` 少加一类
+M09	charge-partial-debt	E04	kernel/src/ledger/accounts.rs	236	ledger::charge	超额只部分记入 debt	同一周期内的一支中，超出余额的部分至多计一个 budget；记录与类账本共用 `charged`，两者同变
+M10	charge-to-borrower	E04	kernel/src/ledger/charging.rs	53	ledger::charge	扣减计到借用者	`spent` 写到运行的线程而不是上下文的所有者；借用时与原代码不同
+M11	charge-cpu-to-owner	E04	kernel/src/ledger/charging.rs	56	ledger::charge	-	`cpu` 加到所有者；落点 :56–61，读与写两处同改
+M12	replenish-banks-credit	E05	kernel/src/ledger/accounts.rs	187	ledger::replenish	补充攒下额度	线程与类两种目标；KD-299：`minus(spent, product)` 改 `spent - product`，去掉 0 处的截断；乘积大于 `spent` 时下溢、不返回，原代码返回 0，不等价；不用 `wrapping_sub`（那是巨额债务，不是攒额度）；BLP:309 的行文随改
+M13	replenish-one-boundary	E05	kernel/src/ledger/accounts.rs	186	ledger::replenish	-	线程与类两种目标；不论跨过几个边界只补一次，0 个边界仍不补
+M14	lend-depth-nine	E06	kernel/src/ledger/lending.rs	69	ledger::lend	深度上限差一	深度 9 的借出被收下：`>=` 改 `>`；与源码变异 ordering 的一点相同
+M15	lend-effective-unclipped	E06	kernel/src/ledger/lending.rs	77	ledger::lend	-	有效类不受借用者 ceiling 的限制：以出借者的有效类代替 ceiling，仍取与自己的类中较高者；BLP:312 的行文随改
+M16	lend-back-to-owner	E06	kernel/src/ledger/lending.rs	65	ledger::lend	-	不拒绝借回给出借者上下文的所有者：去掉第三个条件；出借者有来源时不等价
+M17	withdraw-keeps-effective	E07	kernel/src/ledger/lending.rs	132	ledger::withdraw	-	清来源而保留有效类；有效类被抬高过时不等价
+M18	withdraw-without-source	E07	kernel/src/ledger/lending.rs	127	ledger::withdraw	-	没有来源的记录也答 `Withdrawn`：条件改 `false`；与源码变异 condition 的一点相同
+M19	available-own-credit	E08	kernel/src/ledger/charging.rs	164	ledger::available	-	借用者的派发额度取自己的记录，类账本随之取自己的类
+M20	available-ignores-class	E08	kernel/src/ledger/charging.rs	147	ledger::available	-	派发额度不受类账本的限制：`smaller` 恒取前者；只有 `available` 调用它；与源码变异 condition 的一点相同
+M21	cpu-time-spent	E09	kernel/src/ledger/charging.rs	187	ledger::cpu_time	-	`cpu_time` 给出 `spent`
+S1	State.charge 的框架：运行的线程不是所有者时，其记录也在 now 更新	E04	verification/Krepi/Spec/BudgetLedger/Charge.lean	84	ledger::charge	-	人工规格变异（BLP:331）；反例是上次更新后跨过边界的借用者；预计先断性质 `ChargeToOwner` 的证明
+S2	State.admit 的检查 3 拒绝等于创建者持有的正额度	E02	verification/Krepi/Spec/BudgetLedger/Admission.lean	73	ledger::admit	-	人工规格变异（BLP:332）；线程形式；写作 `= 0 ∨ <`，只写 `<` 会连额度 0、持有 0 的类一起拒绝；预计先断见证 `admitOk` 与 STP `AdmissionAccepted`
