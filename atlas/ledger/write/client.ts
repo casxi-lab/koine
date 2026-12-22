@@ -2,17 +2,27 @@
 // JSON line each way. Right after connecting, before a byte is sent, the peer's credentials are read
 // with atlas/native/peercred, as the agent reads the writer's; a peer that is not the agent's user
 // is disconnected and nothing is sent (DD-203; OD-D289 question 3; inventory no 37). A socket that
-// does not answer is `AgentUnreachable`: the tool reports why and writes nothing (OD-D290 question 3;
-// inventory no 81). The rollback's second step (ledger/rollback/main.ts) asks the agent through this
-// client too, with the same agent's user (DD-335). Both take the agent's user and the native module
-// here (DD-337): a name is looked up as a name, and a module that cannot be loaded is reported as such.
+// cannot be reached is `AgentUnreachable`: the tool reports why and writes nothing (OD-D290 question 3;
+// inventory no 81). Once a request other than a preview is written, no answer (the time limit, the
+// connection closed or failed) is `NoAnswer`: the agent may have taken it, so it is not said that
+// nothing was written (DD-427; `noAnswer` below). The rollback's second step (ledger/rollback/main.ts)
+// asks the agent through this client too, with the same agent's user (DD-335). Both take the agent's
+// user and the native module here (DD-337): a name is looked up as a name, and a module that cannot be
+// loaded is reported as such.
 
 import { execFileSync } from 'node:child_process';
 import net from 'node:net';
 import type { Answer } from '../agent/agent.ts';
 import { loadPeercred, PEERCRED_PATH, peerOf, type ReadPeer } from '../agent/socket.ts';
 
+/** No answer, and nothing was handed over: the request was not sent, or it was a preview's. */
 export class AgentUnreachable extends Error {}
+/** The request, not a preview's, was written and no answer came (DD-427): the agent may have taken it, or may take it yet. */
+export class NoAnswer extends AgentUnreachable {
+  constructor(message: string, readonly request: Record<string, unknown>) {
+    super(message);
+  }
+}
 export class PeerMismatch extends Error {}
 /** `--agent-user` names no user, or id gives no uid for it. */
 export class NoSuchUser extends Error {}
@@ -61,11 +71,30 @@ export interface ClientOptions {
   timeoutMs?: number;
 }
 
+/**
+ * What is said of a request that got no answer (DD-427), the same for the writing tool, `record new` and the rollback: why,
+ * that it was sent, its events with their ids, how to look for them, what is left to do of one that is stored (`found`),
+ * and how to send the others with the ids they have (`again`). The server refuses an id it holds (409), so an event sent
+ * again so is stored once at most. Of a request with no events (`take`, `flush`), `again` alone.
+ */
+export function noAnswer(e: NoAnswer, again: string, found = 'nothing to do'): string {
+  const events = (e.request.events ?? []) as readonly { type?: unknown; subject?: unknown; id?: unknown }[];
+  if (events.length === 0) return `no answer: ${e.message}. The request was sent, and the agent may have done it: ${again}`;
+  return [
+    `no answer: ${e.message}. The request was sent, and the agent may have taken it: these may be stored, or wait in its queue:`,
+    ...events.map(ev => `  ${String(ev.type)} ${String(ev.subject)}, id ${String(ev.id)}`),
+    'Do not write them again under new ids: what is stored would be in the ledger twice. Once the agent answers `ledger:write flush` (it says what waits, and what was refused when posted later), look for each id in the export, which holds a stored event within half a minute:',
+    '  git fetch origin ledger && git grep -F <id> origin/ledger -- :/events',
+    `Found: it is written, ${found}. Not found, and nothing waiting: ${again}; an id the ledger holds is refused, not stored again.`,
+  ].join('\n');
+}
+
 export function ask(o: ClientOptions, request: Record<string, unknown>): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const c = net.createConnection(o.socket);
     let data = '';
-    let connected = false;
+    let sent = false;
+    const lost = (why: string) => reject(!sent ? new AgentUnreachable(`${why}; nothing was sent`) : request.op === 'preview' ? new AgentUnreachable(why) : new NoAnswer(why, request));
     let done = false;
     const finish = (f: () => void) => {
       if (done) return;
@@ -75,10 +104,9 @@ export function ask(o: ClientOptions, request: Record<string, unknown>): Promise
     c.setEncoding('utf8');
     c.setTimeout(o.timeoutMs ?? 60_000, () => {
       c.destroy();
-      finish(() => reject(new AgentUnreachable(`the ledger agent on ${o.socket} did not answer within ${(o.timeoutMs ?? 60_000) / 1000} s`)));
+      finish(() => lost(`the ledger agent on ${o.socket} did not answer within ${(o.timeoutMs ?? 60_000) / 1000} s`));
     });
     c.on('connect', () => {
-      connected = true;
       let uid: number;
       try {
         uid = peerOf(c, o.readPeer).uid;
@@ -90,6 +118,7 @@ export function ask(o: ClientOptions, request: Record<string, unknown>): Promise
         c.destroy();
         return finish(() => reject(new PeerMismatch(`the process on ${o.socket} runs as uid ${uid}, not the ledger agent's ${o.agentUid}; disconnected, nothing was sent`)));
       }
+      sent = true;
       c.write(`${JSON.stringify(request)}\n`);
     });
     c.on('data', x => (data += x));
@@ -97,9 +126,9 @@ export function ask(o: ClientOptions, request: Record<string, unknown>): Promise
       try {
         resolve(JSON.parse(data) as Answer);
       } catch {
-        reject(new AgentUnreachable(`the ledger agent on ${o.socket} gave no answer`));
+        lost(`the ledger agent on ${o.socket} gave no answer`);
       }
     }));
-    c.on('error', e => finish(() => reject(new AgentUnreachable(`the ledger agent's socket ${o.socket} ${connected ? 'failed' : 'does not answer'}: ${(e as NodeJS.ErrnoException).code ?? e.message}`))));
+    c.on('error', e => finish(() => lost(`the ledger agent's socket ${o.socket} ${sent ? 'failed' : 'does not answer'}: ${(e as NodeJS.ErrnoException).code ?? e.message}`)));
   });
 }

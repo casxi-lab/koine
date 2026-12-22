@@ -267,4 +267,5 @@ from where npm was run. Options: --socket (ATLAS_LEDGER_SOCKET), --agent-user
 (ATLAS_LEDGER_AGENT_USER: the ledger agent's user, checked on the socket), --koine (the checkout),
 --worktrees, --label/--session/--role (the actor; ATLAS_SESSION_LABEL), --note, --corrects, --id,
 --project (declared, outside a worktree). Exit: 0 done, 1 refused, 2 usage, 3 the agent unreachable
-(nothing written; the preview is local), 4 the socket's peer is not the agent's user.`;
+(nothing written; the preview is local), 4 the socket's peer is not the agent's user, 5 the request was
+sent and got no answer: its events may be written; look for their ids before sending them again.`;
