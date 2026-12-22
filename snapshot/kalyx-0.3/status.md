@@ -96,7 +96,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C73 | kalyx#164（V03/T00 PR 1）在托管 formal 门 run 50942382258 中其余 7 个通道与两个 A3 目标全过，仅 formal lane enclosures 遇基础设施 TOOL_FAILURE（EROFS error 30）：钉住镜像 krepi-formal 中有 6 个全十进制 Mathlib 哈希文件被剥去前导零（14-15 B），在只读容器中 Lake 重写失败。V05/T02 对这 6 个文件 0 命中；V03/T00 PR 1 仅两行未使用重导入传递命中 Equiv.Pi，删去后 0 命中且 0 定义/陈述/测试改动。如何处置？ | `kalyx/0.3/V03/T00`、`kalyx/0.3/V05/T02`、`kalyx/0.3/V03/T00#D1`、`kalyx/0.3/V03/T00#D5`、`kalyx/0.3/V05/T02#D5` | (Recommended) 立即经 Koine 0.3 向 Krepi 报障该镜像缺陷；让零命中的 V05/T02 PR 1（OD-C72）插队先合入并启动 kxau22；V03/T00 PR 1 仅删两行未使用重导入并在 V05/T02 PR 1 合入后变基经审查核对仅此差异后直接按新计算哈希（kxap29）合入；基础设施 TOOL_FAILURE（run 50942382258）不计入 V03/T00 完整门预算，PR 2（kxau20）避开 Equiv.Pi 推进；暂停 V03/T00 等待 Krepi 发布修复新镜像并经负责人决定更新 image-pin.json 后再合入；删去两行未使用导入并变基算出新哈希后再单次请负责人确认新哈希 |
 
 ### 已决定
 
@@ -139,6 +138,7 @@
 | OD-C70 | 2026-12-21 | 批准推荐项（A3+A4）：轻量计划变更将 V05/T02 D2 修订为陈述约 2,500 行、证明约 3,800 行（1.5x = 3,750/5,700，2.5x = 6,250/9,500，三份合计同步调整为 5,200/6,200），保持单任务与原预算（M，<=4 PR 含证明 PR <=2，完整门 <=2），确认排除快照全节（1,662 行含 Environments 445 行 -> 1.0）与精确矩阵（约 621 行 -> 0.4）；0x4E ErasedPolynomial 在 F03/T00 与 V05/T02 按 CAS-ENC-001 决定 8 统一对零与常数多项式均计变量名长度 l（保持 ENC-R07 同公式与线长 O(cost) 上界；0.2 裸 PolynomialRing::storage 维持 (1, 4) 不动并在契约注明） | [2026-12-21-wave7-plan-change](../../progress/history/kalyx/2026-12-21-wave7-plan-change.md) |
 | OD-C71 | 2026-12-21 | 批准 V03/T00 PR 1（OD-C71，Approval kxap29，Approved-Statement-Hash 080adc1e700630a8a9ba2fa7dc5bab1e2dfe905e），按序列在 kalyx#163 后推送并过托管 CI 合入，随即启动独立证明作者 kxau20（PR 2） | — |
 | OD-C72 | 2026-12-21 | 批准 V05/T02 PR 1（OD-C72，Approval kxap31，Approved-Statement-Hash f51059dd57ea3fb4a35972bdaa6f6a5133e266d4），按序列在 V03/T00 PR 1 后推送并过托管 CI 合入，随即启动独立证明作者 kxau22（PR 2） | — |
+| OD-C73 | 2026-12-21 | 批准推荐项（OD-C73）：(a) 经 Koine 0.3 向 Krepi 报障 krepi-formal 镜像 6 个 Mathlib 哈希文件剥去前导零导致 EROFS 的缺陷；(b) 零命中的 V05/T02 PR 1（OD-C72）插队先合入并启动 kxau22；(c) V03/T00 PR 1（kalyx#164）仅删 Kernels 与 Series 两行未使用重导入（0 定义/0 陈述/0 #guard 改动）、在 V05/T02 PR 1 合入后变基并经独立审查核对仅此 2 行导入+变基差异后直接按新计算哈希（kxap29）合入；(d) 基础设施 TOOL_FAILURE（run 50942382258）不计入 V03/T00 完整门上限，PR 2（kxau20）避开 Equiv.Pi 推进 | — |
 
 ## 发现登记
 
