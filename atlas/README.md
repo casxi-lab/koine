@@ -2656,16 +2656,17 @@ project.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
   the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, moved on
   by the batches stopped since (OD-D637; 0.3's DD-411; koine/0.3/A05/T07 D3). A stopped batch is one with
-  a stop record merged after that record and no later batch record of the same number (a batch that went
-  on under its number after the stop is an ordinary one; a decision record is not the batch going on).
-  The criteria planned for it that no record since the plan, up to its stop, checks go to the next batch,
-  and every batch after it moves one on; several stopped batches are taken in turn, by number. So with
-  D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next is
-  `批 3，D3`, then `批 4，D5`. Nothing moves where nothing is left: every criterion of the stopped batch
-  checked, a batch planned as `[]`, or one the plan does not list. A record that writes `batches` after
-  the stop, or the stop record itself, is read as it writes them. An ordinary batch that checks nothing
-  moves nothing: the record that wants its criteria planned again writes `batches`, as before. Whether
-  the budget holds the batches so moved is not judged here: `write-stop` still comes of the budget used.
+  a stop record merged after that record and no later batch or close record of the same number (a batch
+  that went on under its number after the stop is an ordinary one; a decision record is not the batch
+  going on). The criteria planned for it that no record since the plan, up to its stop, and no decision
+  record of its number after the stop checks go to the next batch, and every batch after it moves one on;
+  several stopped batches are taken in turn, by number. So with D1 and D2, D3, D5 planned for batches 1
+  to 3 and batch 2 stopped with nothing checked, the next is `批 3，D3`, then `批 4，D5`. Nothing moves
+  where nothing is left: every criterion of the stopped batch checked, a batch planned as `[]`, or one
+  the plan does not list. A record that writes `batches` after the stop, or the stop record itself, is
+  read as it writes them. An ordinary batch that checks nothing moves nothing: the record that wants its
+  criteria planned again writes `batches`, as before. Whether the budget holds the batches so moved is
+  not judged here: `write-stop` still comes of the budget used.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.

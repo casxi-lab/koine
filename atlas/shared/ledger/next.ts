@@ -428,12 +428,13 @@ export interface BatchPlan {
  * merged record writes it. The one reading of open-batch, the 下一步 item and the writing tool's DD-207 warning.
  *
  * Only records merged after that one count (a stop record that writes `batches` itself has planned what follows it).
- * A stopped batch is one with a stop record there and no later batch record of the same number: one that went on under
- * its own number after the stop (krepi/0.1/V06/T00) is an ordinary batch. A decision record is not the batch going on.
- * For each stopped batch n, ascending, the criteria planned for n that no record after the plan, up to the stop, checks
- * go to batch n + 1, and every batch after n moves one on; with none left (all checked, `[]`, or n not planned) nothing
- * moves. An ordinary batch that checks nothing moves nothing, and whether the budget holds the moved batches is not
- * judged here (TS-07 is rule 5's, and people's).
+ * A stopped batch is one with a stop record there and no later batch or close record of the same number: one that went
+ * on under its own number after the stop (krepi/0.1/V06/T00) is an ordinary batch. A decision record is not the batch
+ * going on, but what one of n's number checks after the stop is checked. For each stopped batch n, ascending, the
+ * criteria planned for n that neither a record after the plan, up to the stop, nor such a decision record checks go to
+ * batch n + 1, and every batch after n moves one on; with none left (all checked, `[]`, or n not planned) nothing moves.
+ * An ordinary batch that checks nothing moves nothing, and whether the budget holds the moved batches is not judged here
+ * (TS-07 is rule 5's, and people's).
  */
 export function batchPlan(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): BatchPlan | undefined {
   const rs = recordsOf(plan, task, facts);
@@ -450,7 +451,9 @@ export function batchPlan(plan: PlanStage, task: string, facts?: Pick<LedgerFact
   let batches: Readonly<Record<string, readonly string[]>> = rs[at].batches!;
   const moved: number[] = [];
   for (const [n, i] of [...stops].sort((a, b) => a[0] - b[0])) {
-    const checked = new Set(since.slice(0, i + 1).flatMap(r => r.checked ?? []));
+    // Not every later record: a later batch checks a criterion as its own, which leaves the plan as it stands.
+    const counts = since.filter((r, j) => j <= i || (r.kind === 'decision' && r.batch === n));
+    const checked = new Set(counts.flatMap(r => r.checked ?? []));
     const left = (own(batches, String(n)) ?? []).filter(c => !checked.has(c));
     if (left.length === 0) continue;
     batches = { ...Object.fromEntries(Object.entries(batches).map(([k, keys]) => [Number(k) > n ? String(Number(k) + 1) : k, keys])), [String(n + 1)]: left };

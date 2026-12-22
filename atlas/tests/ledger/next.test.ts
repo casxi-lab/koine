@@ -564,6 +564,15 @@ describe('the criteria of the batch after a stopped one (DD-411, OD-D637; koine/
     expect(next([plan, { ...b1, checked: ['D1', 'D2', 'D3'] }, stop2], ['D3'])).toEqual(['批 3，D4', 3, ['D4']]);
   });
 
+  it('a decision record of the stopped batch\'s number, merged after the stop: what it checks is not left (koine#1492 review 1, R1-1)', () => {
+    const decided = rec(A, 'decision', { batch: 2, checked: ['D3'] });
+    expect(next([start, b1, stop2, decided], ['D3'])).toEqual(['批 3，D5', 3, ['D5']]);
+    // of two criteria, only the one it does not check goes on
+    expect(next([{ ...start, batches: { 1: ['D1', 'D2'], 2: ['D3', 'D4'], 3: ['D5'] } }, b1, stop2, decided], ['D3'])).toEqual(['批 3，D4', 3, ['D4']]);
+    // of the next batch's number it checks what went on to that batch, as that batch's record does
+    expect(next([start, b1, stop2, { ...decided, batch: 3 }], ['D3'])).toEqual(['批 4，D5', 4, ['D5']]);
+  });
+
   it('several stopped batches, one after another or not: each moves the batches after it once', () => {
     const stop3 = rec(A, 'stop', { batch: 3, unchecked: 2, progress: true });
     expect(next([start, b1, stop2, stop3])).toEqual(['批 4，D3', 4, ['D3']]);
