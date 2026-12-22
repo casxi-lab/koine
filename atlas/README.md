@@ -2533,7 +2533,11 @@ session, and says nothing of the write that answer is about.
     `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
     one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
     with a cold one), and the run without the record about a minute more; each run's time is told.
-    CI's job `extractor` has its own `timeout-minutes` (The workflow check).
+    CI's job `extractor` has its own `timeout-minutes` (The workflow check). `--write` always reads
+    back (`--no-readback` with it is a usage error). To write a record without that run on the machine
+    and leave the check to CI's job `extractor`: preview with `--no-readback --json`, save
+    `record.text` as it is at `record.path`, then hand the claims, if it has any, with
+    `submit --draft <the JSON> --write`; the preview has judged the numbers and previewed the claims.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close
     record), the day judged the earlier of the record's date and today (`startDay`: a start is made on

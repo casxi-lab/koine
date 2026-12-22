@@ -1,0 +1,26 @@
+item	entry	disposition	encoding_rule
+E07	kalyx::number::Integer::bits	保留	变长整数与存储字节取绝对值的位长；编码另写符号字节
+E12	kalyx::Limits::max_integer_bits / LimitField::IntegerBits as checked by the operations of Integer and Rational, the integer kernel, Rational::parse_decimal, parse, Term::number and the new elements of Rationals	保留	解码按实际位数与 max_integer_bits 比较，不用运算入口的上界估计
+E15	kalyx::LimitExceeded::allowed for a bound that a machine width also sets: the exponent checks of Term::power, Term::product and parse, and the degree and exponent checks of the polynomials	保留	次数与指数的限额错误照现有写法报有效上界
+E19	kalyx::term::Term::compare and TermKind::rank, and the order in which Term::children, as_product, as_sum and negative_bases return parts	保留	子项次序即项的全序；写进编码契约，乱序即拒
+E20	kalyx::term::Term::equals	保留	往返以规范项的结构相等为准
+E21	kalyx::term::Term::product, power, divide and negate on sums, and the coefficient of as_product, the base of as_power and the bases of negative_bases that they leave	保留	和与积按内容与本原部分的规范形写出，解码核对重建结果不变
+E22	kalyx::term::Term::depth, and the depth that the term core and PolynomialRing::expand compare with max_depth	保留	解码的深度照叶为 1 计
+E23	kalyx::term::Term::size, and the nodes of StorageCost for Term that the term core checks against max_nodes	保留	解码的节点数照树规模计
+E29	kalyx::coefficient::PrimeResidue::value (the residue of an element of PrimeField)	保留	素域与剩余类环的系数写最小非负代表，超出模数即拒
+E44	kalyx::execute ("squarefree")	保留	因子次序照无平方分解的规范次序，乱序即拒
+E47	kalyx::real_roots::isolate_real_roots and kalyx::execute ("roots")	保留	根按升序，有理根写成点；乱序即拒
+E50	kalyx::algebra::factor_univariate and kalyx::execute ("factor")	保留	因子次序照一元分解的规范次序，乱序即拒
+E51	kalyx::algebra::partial_fractions and kalyx::execute ("apart")	保留	部分分式的项照规范次序，零分子项即拒
+E53	kalyx::coefficient::NumberField and kalyx::coefficient::NumberFieldElement (new, minimal_polynomial, generator, from_polynomial, as_polynomial, coefficients)	回显	数域的编码写出生成元名 a，别的名字即拒
+E54	kalyx::algebra::multivariate_divide and kalyx::execute ("mdiv")	回显	商的次序依除式次序；编码写出环的单项式序
+E56	kalyx::algebra::factor_multivariate and kalyx::execute ("mfactor")	回显	因子次序依环的单项式序；编码写出该序
+E58	kalyx::algebra::RationalFunction::derivative and kalyx::execute ("rat-diff")	保留	分母首一、已约分且条件首一，不合即拒
+E60	kalyx::real_roots::RealAlgebraic (from_root, from_rational, minimal_polynomial, format_display) and kalyx::execute ("alg", "alg-root", "minpoly")	保留	实根下标从 0 起按升序；写进编码契约
+E62	kalyx::execute ("alg-compare") and kalyx::term::Term (real algebraic constants, Term::from_real_algebraic, Term::compare, Term::display)	保留	代数常量在项中的次序照结构序，同 E19
+E64	kalyx::real_roots::{ComplexAlgebraic, ComplexRoots, isolate_complex_roots} and kalyx::execute ("complex", "complex-root", "complex-roots", "complex-minpoly")	保留	复根下标从 0 起按（实部，虚部）升序；实值换算见 G09
+E66	kalyx::term::Term (complex algebraic constants, Term::from_complex_algebraic, Term::as_complex_algebraic, Term::compare, Term::display) and kalyx::execute ("complex-equal")	保留	复代数常量在项中的次序照结构序，同 E19
+E67	kalyx::real_sets::{RealSet, RealInterval, Endpoint}, kalyx::syntax::parse_real_set, and kalyx::execute ("interval", "set", "set-union", "set-intersect", "set-difference", "set-complement")	保留	区间升序、互不相接，端点开闭逐个写出；不合即拒
+E68	kalyx::real_sets::{RealRelation, solve_inequality, solve_condition} and kalyx::execute ("ineq", "rel-and", "rel-or", "rel-not", "contains")	回显	关系的编码写出定义域、完备程度与剩余条件
+E69	kalyx::coefficient::NumberField::{with_embedding, embedding, same_parent} and kalyx::real_roots::{resolve_number_field_embedding, number_field_from_polynomial, number_field_from_embedding, number_field_embedding, format_number_field}	保留	嵌入下标从 0 起，次序同 E64；没有嵌入怎样写见 G07
+E70	kalyx::real_roots::{FieldElement, evaluate_field_element}, kalyx::syntax::{parse_number_field, parse_field_element}, and kalyx::execute ("number-field", "field-element", "field-value")	保留	域元素的局部生成元恒为 a，元素按升幂余式写
