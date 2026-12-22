@@ -127,7 +127,6 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
 
   it('the stage read beside a new one is the latest earlier one the export holds a page of, from the stage of the cutover on; without a `cutover` event no stage bounds it (koine/0.3/A04/T07 D2)', LIMIT, async () => {
     const r = repo();
-    const a = r.git('rev-parse', 'HEAD').trim();
     const c = r.cutover('koine');
     const cut = (stage: string) => koineEvent('cutover', 'koine', { stage, commit: c, deadline: '2027-01-06' });
     const page = (stage: string) => ({ [renderedPage('koine', stage)]: `# koine ${stage}（由台账生成，非权威）\n` });

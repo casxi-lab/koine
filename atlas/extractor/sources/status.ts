@@ -22,7 +22,7 @@ import { posix } from 'node:path';
 import type { Nodes } from 'mdast';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import type {
-  Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
+  Budget, Day, Diagnostic, Entity, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
   SourceRef, Work,
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
@@ -157,12 +157,12 @@ export function mergeProseDecision(prev: OwnerDecisionX, od: OwnerDecisionX): vo
  * two: kalyx 0.1 and 0.2): a row takes the place of what prose says, and prose adds its deciders to what is there.
  * False when `e` or what holds its number is no decision.
  */
-export function mergeDecision(entities: (OwnerDecisionX | FindingX | Sample)[], e: OwnerDecisionX | FindingX | Sample): boolean {
+export function mergeDecision(entities: Entity[], e: Entity): boolean {
   const at = entities.findIndex(x => x.id === e.id);
-  const prev = entities[at] as OwnerDecisionX | FindingX | Sample | undefined;
-  if (prev?.kind !== 'owner-decision' || e.kind !== 'owner-decision') return false;
-  if (prev.stateSource === 'prose' && e.stateSource !== 'prose') entities[at] = e;
-  else if (e.stateSource === 'prose') mergeProseDecision(prev, e);
+  if (at === -1 || entities[at].kind !== 'owner-decision' || e.kind !== 'owner-decision') return false;
+  const [prev, od] = [entities[at] as OwnerDecisionX, e as OwnerDecisionX];
+  if (prev.stateSource === 'prose' && od.stateSource !== 'prose') entities[at] = od;
+  else if (od.stateSource === 'prose') mergeProseDecision(prev, od);
   return true;
 }
 
