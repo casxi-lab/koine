@@ -185,8 +185,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     expect(stages(b)).toEqual([]);
     const n = await bundle(r, next);
     const l = await bundle(r, r.merge({ 'docs/x.md': '# x\n' }));
-    expect(stages(l)).toEqual([]);
-    expect(dangling(l, NAMED)).toEqual([]);
+    expect({ stages: stages(l), dangling: dangling(l, NAMED) }).toEqual({ stages: [], dangling: [] });
     expect(facts(l)).toEqual(facts(b));
     // the instantiation itself reads the same, and both say which stage is read beside the new one
     expect([stages(n), dangling(n, NAMED), facts(n)]).toEqual([[], [], facts(b)]);
@@ -200,8 +199,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     await exportKoine(r, a, next, '0.4', drafts);
     const later = r.merge({ 'docs/x.md': '# x\n' });
     const l = await bundle(r, later);
-    expect(stages(l)).toEqual([]);
-    expect(dangling(l, NAMED)).toEqual([]);
+    expect({ stages: stages(l), dangling: dangling(l, NAMED) }).toEqual({ stages: [], dangling: [] });
     expect(pending(l)).toEqual([]);
     expect(entity<Task>(l, DONE).work).toBe('COMPLETE');
     // as 0.3's rendered page gave them before, but for a table of the page now 0.4's (the decision asked and answered)
@@ -233,8 +231,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     const third = instantiateKoine(r, '0.4', '0.5', stagePlan('0.5'));
     for (const rev of [third, r.merge({ 'docs/x.md': '# x\n' })]) {
       const l = await bundle(r, rev);
-      expect(stages(l)).toEqual([]);
-      expect(dangling(l, NAMED)).toEqual([]);
+      expect({ stages: stages(l), dangling: dangling(l, NAMED) }).toEqual({ stages: [], dangling: [] });
       expect(facts(l)).toEqual(facts(b));
       expect(pending(l)).toEqual([['info', expect.stringContaining('; 0.4, the latest earlier stage the export holds, is read from snapshot/koine-0.4/')]]);
     }
