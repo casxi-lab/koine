@@ -18,7 +18,7 @@
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T02 COMPLETE |
-| kalyx/0.3/V03 | IN PROGRESS | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00 IN PROGRESS |
+| kalyx/0.3/V03 | IN PROGRESS | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00 COMPLETE |
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00 COMPLETE |
 | kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；5 个任务；T00 COMPLETE；T02 IN PROGRESS |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
@@ -76,7 +76,7 @@
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V03/T00 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-21-v03-t00-start](../../progress/history/kalyx/2026-12-21-v03-t00-start.md) |
+| kalyx/0.3/V03/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | kalyx/0.3/V03/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | PLANNED | NOT RUN | 未开工 |
@@ -136,9 +136,9 @@
 | OD-C68 | 2026-12-21 | (Recommended) 批准 V04/T00 PR 1（OD-C68，Approval: kxap27，Approved-Statement-Hash: c2e5d56d1e4f9d5f88a1b47b00201a8b6e9508a1），推送并过托管 CI 后合入，随即启动独立证明作者 kxau18（PR 2）与 Wave 6 收尾 | [2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | OD-C69 | 2026-12-21 | 批准推荐项（A1+A2）：轻量计划变更将 V03/T00 D2 修订为陈述约 1,600 行、证明约 1,800 行（1.5x = 2,400/2,700，2.5x = 4,000/4,500），保持单任务与原预算（M，<=4 PR，完整门 <=2）；确认同时排除 4 个 0.5 节（545 行）与 2 个 A1 框架节（333 行），移除过时 maxSeriesBound/sumSeriesChecked（约 40 行），按 D3 写入原样 maximum -> .iterationLimit、零工作量预校验与 Undecided 状态 | [2026-12-21-wave7-plan-change](../../progress/history/kalyx/2026-12-21-wave7-plan-change.md) |
 | OD-C70 | 2026-12-21 | 批准推荐项（A3+A4）：轻量计划变更将 V05/T02 D2 修订为陈述约 2,500 行、证明约 3,800 行（1.5x = 3,750/5,700，2.5x = 6,250/9,500，三份合计同步调整为 5,200/6,200），保持单任务与原预算（M，<=4 PR 含证明 PR <=2，完整门 <=2），确认排除快照全节（1,662 行含 Environments 445 行 -> 1.0）与精确矩阵（约 621 行 -> 0.4）；0x4E ErasedPolynomial 在 F03/T00 与 V05/T02 按 CAS-ENC-001 决定 8 统一对零与常数多项式均计变量名长度 l（保持 ENC-R07 同公式与线长 O(cost) 上界；0.2 裸 PolynomialRing::storage 维持 (1, 4) 不动并在契约注明） | [2026-12-21-wave7-plan-change](../../progress/history/kalyx/2026-12-21-wave7-plan-change.md) |
-| OD-C71 | 2026-12-21 | 批准 V03/T00 PR 1（OD-C71，Approval kxap29，Approved-Statement-Hash 080adc1e700630a8a9ba2fa7dc5bab1e2dfe905e），按序列在 kalyx#163 后推送并过托管 CI 合入，随即启动独立证明作者 kxau20（PR 2） | — |
+| OD-C71 | 2026-12-21 | 批准 V03/T00 PR 1（OD-C71，Approval kxap29，Approved-Statement-Hash 080adc1e700630a8a9ba2fa7dc5bab1e2dfe905e），按序列在 kalyx#163 后推送并过托管 CI 合入，随即启动独立证明作者 kxau20（PR 2） | [2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | OD-C72 | 2026-12-21 | 批准 V05/T02 PR 1（OD-C72，Approval kxap31，Approved-Statement-Hash f51059dd57ea3fb4a35972bdaa6f6a5133e266d4），按序列在 V03/T00 PR 1 后推送并过托管 CI 合入，随即启动独立证明作者 kxau22（PR 2） | — |
-| OD-C73 | 2026-12-21 | 批准推荐项（OD-C73）：(a) 经 Koine 0.3 向 Krepi 报障 krepi-formal 镜像 6 个 Mathlib 哈希文件剥去前导零导致 EROFS 的缺陷；(b) 零命中的 V05/T02 PR 1（OD-C72）插队先合入并启动 kxau22；(c) V03/T00 PR 1（kalyx#164）仅删 Kernels 与 Series 两行未使用重导入（0 定义/0 陈述/0 #guard 改动）、在 V05/T02 PR 1 合入后变基并经独立审查核对仅此 2 行导入+变基差异后直接按新计算哈希（kxap29）合入；(d) 基础设施 TOOL_FAILURE（run 50942382258）不计入 V03/T00 完整门上限，PR 2（kxau20）避开 Equiv.Pi 推进 | — |
+| OD-C73 | 2026-12-21 | 批准推荐项（OD-C73）：(a) 经 Koine 0.3 向 Krepi 报障 krepi-formal 镜像 6 个 Mathlib 哈希文件剥去前导零导致 EROFS 的缺陷；(b) 零命中的 V05/T02 PR 1（OD-C72）插队先合入并启动 kxau22；(c) V03/T00 PR 1（kalyx#164）仅删 Kernels 与 Series 两行未使用重导入（0 定义/0 陈述/0 #guard 改动）、在 V05/T02 PR 1 合入后变基并经独立审查核对仅此 2 行导入+变基差异后直接按新计算哈希（kxap29）合入；(d) 基础设施 TOOL_FAILURE（run 50942382258）不计入 V03/T00 完整门上限，PR 2（kxau20）避开 Equiv.Pi 推进 | [2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 
 ## 发现登记
 
