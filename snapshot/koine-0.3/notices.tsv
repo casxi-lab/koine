@@ -54,6 +54,6 @@ seq	kind	about	to	acked
 7944	pre-merge	koine#1479	kalyx;kosmo;krepi;krino;kyto	krepi
 7966	pre-merge	koine#1459	kalyx;kosmo;krepi;krino;kyto	krepi
 7967	pre-merge	koine#1450	kalyx;kosmo;krepi;krino;kyto	krepi
-7984	pre-merge	koine#1478	kalyx;kosmo;krepi;krino;kyto	krepi
+7984	pre-merge	koine#1478	kalyx;kosmo;krepi;krino;kyto	krepi;kyto
 7991	cutover	koine#1459	kalyx;kosmo;krepi;krino;kyto	-
 7992	cutover	koine#1458	kalyx;kosmo;krepi;krino;kyto	-
