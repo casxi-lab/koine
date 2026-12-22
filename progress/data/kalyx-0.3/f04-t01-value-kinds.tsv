@@ -1,0 +1,44 @@
+kind	wire_tag	rust_type	location	storage_rule	construct	order_pair	spec_form	batch	gaps
+term	0x00	Term	kalyx@17798129f:src/term.rs:151	Term::storage（树规模与字节）	Term 的受检构造，自底向上	同一和式的加项正序与逆序	structured	2	G02;G10;G17
+divrem	0x01	DivremAnswer	kalyx@17798129f:src/command.rs:477	无；公式由 kalyx/0.3/V05/T05 写定	两个 Term 字段，crate 内新增构造	两个字段的项各以两种次序建出	structured	2	G02;G10;G17
+gcdex	0x02	GcdexAnswer	kalyx@17798129f:src/command.rs:526	无；公式由 kalyx/0.3/V05/T05 写定	三个 Term 字段，crate 内新增构造	三个字段的项各以两种次序建出	structured	2	G02;G10;G17
+squarefree	0x03	SquarefreeDecomposition	kalyx@17798129f:src/algebra/squarefree.rs:80	无；公式由 kalyx/0.3/V05/T05 写定	没有公开构造，须新增带重验的 crate 内构造	被分解式以两种乘积次序展开	structured	3	G02;G10
+roots	0x04	RealRoots	kalyx@17798129f:src/real_roots.rs:308	RealRoots::storage	须新增带重验的 crate 内构造（区间端点进编码，核对隔离与升序）	多项式的项正序与逆序建出后求根	structured	3	G02;G10
+root-count	0x05	RootCount	kalyx@17798129f:src/real_roots.rs:67	RootCount::storage	两个计数，须新增 crate 内构造	求根计数与直接计数两条路径	structured	3	G02;G10
+function-value	0x06	FunctionValue	kalyx@17798129f:src/functions.rs:119	FunctionValue::storage（项、条件、假设之和）	FunctionValue::new 会改写项，须另设不改写而重验的构造	假设以两种次序加入	structured	2	G02;G10;G17
+factorization	0x07	Factorization	kalyx@17798129f:src/algebra/factorization.rs:241	无；公式由 kalyx/0.3/V05/T05 写定	没有公开构造，须新增带重验的 crate 内构造	被分解式以两种乘积次序展开	structured	3	G02;G10
+partial-fractions	0x08	PartialFractions	kalyx@17798129f:src/algebra/rational.rs:464	无；公式由 kalyx/0.3/V05/T05 写定	没有公开构造，须新增带重验的 crate 内构造	分母的因子以两种次序相乘	structured	3	G02;G10
+rational-function	0x09	RationalFunction	kalyx@17798129f:src/algebra/rational.rs:67	无；公式由 kalyx/0.3/V05/T05 写定	RationalFunction::from_polynomials 约分并首一化，解码核对结果不变	分子分母各乘同一因子前后	structured	3	G02;G10
+query	0x0A	QueryAnswer	kalyx@17798129f:src/command.rs:629	无；公式由 kalyx/0.3/V05/T05 写定	QueryAnswer::new（pub(super)，核对真值与证据相合）	假设以两种次序加入	query	2	G02;G10;G15;G17
+multivariate-ring	0x0B	MultivariateRing<Rationals>	kalyx@17798129f:src/multivariate.rs:83	无；公式由 kalyx/0.3/V05/T05 写定	MultivariateRing::new	同一变量表两次建环（变量次序是值的一部分，不得调换）	structured	3	G02;G10
+multivariate-polynomial	0x0C	MultivariatePolynomialAnswer	kalyx@17798129f:src/command.rs:802	无；公式由 kalyx/0.3/V05/T05 写定	环的 from_terms，再经 MultivariatePolynomialAnswer::new（pub(super)）	项以两种次序相加	structured	3	G02;G10
+multivariate-division	0x0D	MultivariateDivision	kalyx@17798129f:src/algebra/multivariate/division.rs:57	无；公式由 kalyx/0.3/V05/T05 写定	没有公开构造，须新增带重验的 crate 内构造	被除式的项以两种次序相加（除式次序是值的一部分）	structured	3	G02;G10
+multivariate-factorization	0x0E	MultivariateFactorization	kalyx@17798129f:src/algebra/multivariate/factor.rs:146	无；公式由 kalyx/0.3/V05/T05 写定	没有公开构造，须新增带重验的 crate 内构造	被分解式以两种乘积次序展开	structured	3	G02;G10
+series	0x0F	SeriesExpansion	kalyx@17798129f:src/functions/series.rs:89	SeriesExpansion::storage	没有公开构造，须新增带重验的 crate 内构造	原函数的加项以两种次序建出	structured	2	G02;G10;G17
+real-algebraic	0x10	RealAlgebraic	kalyx@17798129f:src/real_roots/algebraic.rs:90	RealAlgebraic::storage（含隔离区间）	RealAlgebraic::from_root（重新隔离）	最小多项式的项以两种次序建出	algebraic	2	G02;G10;G11
+complex-algebraic	0x11	ComplexAlgebraic	kalyx@17798129f:src/real_roots/complex.rs:130	ComplexAlgebraic::storage（含隔离矩形）	ComplexAlgebraic::from_root（重新隔离）	最小多项式的项以两种次序建出	algebraic	2	G02;G09;G10;G11
+complex-roots	0x12	ComplexRoots	kalyx@17798129f:src/real_roots/complex.rs:590	ComplexRoots::storage	须新增带重验的 crate 内构造	多项式的项正序与逆序建出后求根	structured	3	G02;G09;G10;G11
+real-set	0x13	RealSet	kalyx@17798129f:src/real_sets/interval.rs:303	RealSet::storage	区间逐个受检，核对升序与不相接	并集的两个操作数调换次序	structured	3	G02;G10;G11
+relation	0x14	RealRelation	kalyx@17798129f:src/real_sets/relation.rs:60	RealRelation::storage	RealRelation::from_parts（pub(crate)）	或关系的两个操作数调换次序	relation	3	G02;G10;G11;G17
+number-field	0x15	coefficient::NumberField	kalyx@17798129f:src/coefficient/number_field.rs:135	NumberField::storage	NumberField::new 或 with_embedding，均要 IrreducibleCertificate	最小多项式的项以两种次序建出	structured	3	G02;G07;G10
+field-element	0x16	real_roots::FieldElement	kalyx@17798129f:src/real_roots/number_field.rs:407	FieldElement::storage	FieldElement::new	元素的项以两种次序相加	structured	3	G02;G07;G10
+number	0x17	Term（TermKind::Number）	kalyx@17798129f:src/term.rs:160	Rational::storage，同规格	Term::number	未约分与已约分的分子分母	number	1	G17
+constant	0x18	Term（TermKind::Constant）	kalyx@17798129f:src/term.rs:160	Term::storage：(1, 名长)	Term::constant	两次独立构造	constant	2	G02;G17
+algebraic-constant	0x19	Term（TermKind::Constant，实代数数）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::from_real_algebraic	最小多项式的项以两种次序建出	algebraic	2	G02;G10;G17
+complex-algebraic-constant	0x1A	Term（TermKind::Constant，复代数数）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::from_complex_algebraic	最小多项式的项以两种次序建出	algebraic	2	G02;G10;G17
+symbol	0x1B	Term（TermKind::Symbol）	kalyx@17798129f:src/term.rs:160	Term::storage：(1, 名长)	Term::symbol	两次独立构造	symbol	2	G02;G13;G17
+call	0x1C	Term（TermKind::Call）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::call，解码核对结果不变	实参内的加项以两种次序建出	structured	2	G02;G10;G17
+piecewise	0x1D	Term（分段项）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::piecewise，解码核对结果不变	分支内的加项以两种次序建出（分支次序是值的一部分）	structured	2	G02;G10;G17
+formal-call	0x1E	Term（derivative 与 substitute）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::derivative 与 Term::substitute，解码核对结果不变	目标内的加项以两种次序建出	structured	2	G02;G10;G17
+power	0x1F	Term（TermKind::Power）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::power，解码核对结果不变	底的加项以两种次序建出	structured	2	G02;G10;G17
+product	0x20	Term（TermKind::Product）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::product，解码核对结果不变	因子正序与逆序	structured	2	G02;G10;G17
+sum	0x21	Term（TermKind::Sum）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::sum，解码核对结果不变	加项正序与逆序	structured	2	G02;G10;G17
+condition	0x22	Term（TermKind::Condition）	kalyx@17798129f:src/term.rs:160	Term::storage	Term::and、or、not、comparison、property、defined，解码核对结果不变	合取的操作数正序与逆序	structured	2	G02;G10;G17
+truth	0x23	Truth	kalyx@17798129f:src/shared.rs:122	TRUTH_STORAGE：(1, 1)	Value::from_truth	truth_from_bool 与直接取变体	truth	2	G02
+evidence	0x24	Evidence	kalyx@17798129f:src/shared.rs:47	无；公式由 kalyx/0.3/V05/T05 写定	按固定代码取变体	两次独立构造	evidence	2	G02
+precision	0x40	numerical::Precision	kalyx@17798129f:src/numerical.rs:163	Precision::storage：(1, 1) 加两个容差	Precision 的受检构造	选项以两种次序设定	precision	3	G02;G03;G04;G12
+real-ball	0x41	RealBallAnswer	kalyx@17798129f:src/command.rs:878	RealBall::storage；外层字段的公式由 kalyx/0.3/V05/T05 写定	RealBallAnswer::new（pub(crate)，不核对），解码先核对上下界与位数	端点未约分与已约分	realBall	3	G02;G06;G12
+complex-ball	0x42	ComplexBallAnswer	kalyx@17798129f:src/command.rs:996	ComplexBall::storage；外层字段的公式由 kalyx/0.3/V05/T05 写定	ComplexBallAnswer::new（pub(crate)，不核对），解码先核对上下界与位数	端点未约分与已约分	complexBall	3	G02;G06;G12
+rounded-real	0x43	RoundedReal	kalyx@17798129f:src/numerical.rs:88	RoundedReal::storage：(1, 1) 加值	须新增带重验的 crate 内构造	被舍入的值未约分与已约分	roundedReal	3	G02;G03;G05;G12
+binary64	0x4C	Binary64Value	kalyx@17798129f:src/value/binary64.rs:81	BINARY64_STORAGE：(1, 8)，同规格	Binary64Value::from_bits	from_bits 与 from_scalar	binary64	1	-
+polynomial	0x4E	ErasedPolynomial	kalyx@17798129f:src/value/polynomial.rs:73	ErasedPolynomial::storage	ErasedPolynomial 的五个 from_* 构造	项以两种次序相加	polynomial	3	G01;G07;G08;G10;G13;G16
