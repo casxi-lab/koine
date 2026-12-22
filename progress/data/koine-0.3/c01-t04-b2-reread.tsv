@@ -1,0 +1,97 @@
+part	no	subject	field	group	disposition	note
+candidate	1	OD-K02	tasks	A	确认	批 1 已写去向，沿用
+candidate	2	OD-K05	tasks	A	确认	批 1 已写去向，沿用
+candidate	3	OD-K08	tasks	A	确认	批 1 已写去向，沿用
+candidate	4	OD-K11	tasks	A	确认	批 1 已写去向，沿用
+candidate	5	OD-K29	tasks	A	确认	批 1 已写去向，沿用
+candidate	6	OD-K66	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	7	OD-K65	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	8	OD-K61	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	9	OD-K59	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	10	OD-K55	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	11	OD-K54	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	12	OD-K53	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	13	OD-K52	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	14	OD-K50	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	15	OD-K49	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	16	OD-K47	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	17	OD-K45	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	18	OD-K44	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	19	OD-K43	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	20	OD-K42	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	21	OD-K41	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	22	OD-K40	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	23	OD-K39	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	24	OD-K36	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	30	KD-206	state	D	照导入	批 1 已写去向，沿用
+candidate	31	krepi/0.1/F00/T00	start	E	照导入	批 1 已写去向，沿用
+candidate	32	krepi/0.1/F00/T01	start	E	照导入	批 1 已写去向，沿用
+candidate	33	krepi/0.1/F00/T02	start	E	照导入	批 1 已写去向，沿用
+candidate	34	krepi/0.1/F00/T03	start	E	照导入	批 1 已写去向，沿用
+candidate	35	krepi/0.1/F00/T06	start	E	照导入	批 1 已写去向，沿用
+candidate	36	krepi/0.1/F00/T07	start	E	照导入	批 1 已写去向，沿用
+candidate	37	krepi/0.1/F00/T08	start	E	照导入	批 1 已写去向，沿用
+candidate	38	krepi/0.1/F01/T00	start	E	照导入	批 1 已写去向，沿用
+candidate	39	krepi/0.1/F01/T01	start	E	照导入	批 1 已写去向，沿用
+candidate	40	krepi/0.1/F01/T02	start	E	照导入	批 1 已写去向，沿用
+candidate	41	krepi/0.1/F01/T03	start	E	照导入	批 1 已写去向，沿用
+candidate	42	krepi/0.1/F01/T06	start	E	照导入	批 1 已写去向，沿用
+candidate	43	krepi/0.1/F02/T00	start	E	照导入	批 1 已写去向，沿用
+candidate	44	krepi/0.1/F02/T04	start	E	照导入	批 1 已写去向，沿用
+candidate	46	krepi/0.1/F03/T07	start	E	照导入	批 1 已写去向，沿用
+candidate	47	krepi/0.1/F03/T08	start	E	照导入	批 1 已写去向，沿用
+candidate	48	krepi/0.1/F03/T09	start	E	照导入	批 1 已写去向，沿用
+candidate	49	krepi/0.1/F04/T08	start	E	照导入	批 1 已写去向，沿用
+candidate	50	krepi/0.1/V00/T00	start	E	照导入	批 1 已写去向，沿用
+candidate	51	krepi/0.1/V00/T06	start	E	照导入	批 1 已写去向，沿用
+candidate	52	krepi/0.1/V00/T09	start	E	照导入	批 1 已写去向，沿用
+candidate	54	OD-K93	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	55	OD-K92	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	56	OD-K91	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	57	OD-K89	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	58	OD-K75	recorded_in	B	照导入	批 1 已写去向，沿用
+candidate	59	KD-66	state	D	照导入	批 1 已写去向，沿用
+candidate	60	krepi/0.1/F03/T01	wait	F	不确认	批 1 已写去向，沿用
+candidate	-	OD-K112	recorded_in	B	照导入	基线之后新出；照导入：记入处为先在 `resolves` 中列出它的 progress/history/krepi/2026-12-21-v00-t19-plan-change.md（OD-D287），页上链接的另一份记录留在 git 历史
+candidate	-	krepi/0.1/V00/T19	wait	F	不确认	基线之后新出；不确认；切换之后由 krepi 以写入工具写
+candidate	-	krepi/0.1/V04/T01	wait	F	不确认	基线之后新出；不确认；切换之后由 krepi 以写入工具写
+answers	-	OD-K28	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K30	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K31	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K33	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K34	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K35	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K38	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K40	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K44	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K51	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K55	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K56	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K58	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K60	-	-	undecidable	几轮问完、题目不重合（DD-286 的情形），krepi 的指认见 DD-228 的 finding.note（seq 7535）
+answers	-	OD-K65	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K66	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K67	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K68	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K69	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K70	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K71	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K72	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K73	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K74	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K75	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K76	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K91	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K92	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K93	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K94	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K95	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K96	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K97	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K98	-	-	no-file	回答文件的 number 为 -，对照见 krepi 的 mapping.tsv（DD-228 的 finding.note，seq 7537）
+answers	-	OD-K101	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定
+answers	-	OD-K104	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定
+answers	-	OD-K105	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定
+answers	-	OD-K106	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定
+answers	-	OD-K110	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定
+answers	-	OD-K114	-	-	no-file	基线之后新登；回答文件的 number 没有写成列表或没有列它，去向 DD-228，改不改由 krepi 定

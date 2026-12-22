@@ -1,8 +1,3 @@
 # krepi/0.1/V03 上下文校验的规格与精化
 
-[krepi 0.1 阶段：当前状态](krepi-0.1.md) 的里程碑页；里程碑行、下一步、待负责人决定与发现登记见该页。
-
-| ID | 工作状态 | 验证结果 | 说明 |
-| --- | --- | --- | --- |
-| krepi/0.1/V03/T00 | COMPLETE | PASS | D1–D6 均已勾选；krepi #90 `6da3fcf`（规格）、#91 `b89df74`（证明，`krau2`；PR 2/2）；40 条陈述全部已证，门 46349967193 VERIFIED（完整门 1/2，审查 1/3）；KD-296 新登记；见 [关闭记录](../history/krepi/2026-11-29-v03-t00-close.md)、[批 1 记录](../history/krepi/2026-11-29-v03-t00-batch1.md)、[开工记录](../history/krepi/2026-11-29-v03-t00-start.md) |
-| krepi/0.1/V03/T01 | COMPLETE | PASS | D1–D6 均已勾选；陈述 krepi#121 `51543b9`、证明 krepi#122 `8d334ea`（`krau2`）、登记 krepi#123 `694dc76`；门 50501835502 VERIFIED（完整门 1/2），PR 3/4；KD-368、KD-373 改为 RESOLVED；见 [关闭记录](../history/krepi/2026-12-19-v03-t01-close.md)、[开工记录](../history/krepi/2026-12-17-v03-t01-start.md) |
+本页是里程碑 krepi/0.1/V03 的指向页：它的任务状态行在 atlas 台账（[atlas](https://atlas.erthoaers.com/e/krepi/0.1/V03)、[渲染页](https://github.com/casxi-lab/koine/blob/ledger/snapshot/krepi-0.1/status.md#krepi01v03)）；其余各节见 [krepi 0.1 的索引指向页](krepi-0.1.md)。
