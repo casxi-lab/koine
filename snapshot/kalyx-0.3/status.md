@@ -149,7 +149,7 @@
 | OD-C74 | 2026-12-22 | 活动位改为 5，同时再加开两任务（两任务照推进队列取第 31、32 位：kalyx/0.3/V05/T03、kalyx/0.3/F04/T01） | — |
 | OD-C75 | 2026-12-22 | 四题都选推荐项。第 1 题：规格出下一版（新增一行任务；F04/T01 先做没有出入的一批，其余两批与 V05/T03 等它合入）；第 2 题：V04/T01 上调为陈述 2,200、证明 4,800 行，不拆；第 3 题：补上三条依赖（V04/T02 依赖 V04/T01，V04/T03 与 V04/T04 依赖 V04/T02）；第 4 题：V05/T03 上调为陈述 2,100、证明 3,300 行，不拆 | [2026-12-22-od-c75-plan-change](../../progress/history/kalyx/2026-12-22-od-c75-plan-change.md) |
 | OD-C76 | 2026-12-22 | 两题都选推荐项。第 1 题：支持，加迭代阶段标签 0x07，修订 ADR-0102、编码契约与值模型契约；第 2 题：由 V05/T04 补，它的估计开工时一并重估 | [2026-12-22-od-c75-plan-change](../../progress/history/kalyx/2026-12-22-od-c75-plan-change.md) |
-| OD-C77 | 2026-12-22 | 两题都选推荐项。第 1 题：加第四种取值 RequiredRepeatable，写一份计划变更记录、ADR-0105 页首加后续变更、告知 kosmo；第 2 题：三处都改（公开名字清单、Status、Current deviations），会话一项写明还没有实现，由 F05/T00 做完再更新 | — |
+| OD-C77 | 2026-12-22 | 两题都选推荐项。第 1 题：加第四种取值 RequiredRepeatable，写一份计划变更记录、ADR-0105 页首加后续变更、告知 kosmo；第 2 题：三处都改（公开名字清单、Status、Current deviations），会话一项写明还没有实现，由 F05/T00 做完再更新 | [2026-12-22-od-c77-plan-change](../../progress/history/kalyx/2026-12-22-od-c77-plan-change.md) |
 | OD-C78 | 2026-12-22 | 两题都选推荐项。第 1 题：显示函数放在载荷接口 AtomPayload 上，另写一份短 ADR 说明 ADR-0102 DP01 的这一句以此为准，写好后仍请负责人批准；第 2 题：V04/T01 D3 的拆法随证明 PR 补写进 binary64 契约，经独立审查后勾选 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
 | OD-C79 | 2026-12-22 | A 照现稿批准 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
 
