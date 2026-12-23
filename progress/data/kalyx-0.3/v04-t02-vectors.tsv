@@ -1,0 +1,70 @@
+vector	target	function	form	input	expected	source
+V01	binary64-eft	Binary64::from_bits	直接计算	0x8000000000000000	0x8000000000000000	-
+V02	binary64-eft	Binary64::to_bits	直接计算	0xfff8000000000001	0xfff8000000000001	-
+V03	binary64-eft	classify	直接计算	0x0000000000000000	Zero	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:70
+V04	binary64-eft	classify	直接计算	0x0000000000000001	Subnormal	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:72
+V05	binary64-eft	classify	直接计算	0x000fffffffffffff	Subnormal	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:73
+V06	binary64-eft	classify	直接计算	0x0010000000000000	Normal	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:74
+V07	binary64-eft	classify	直接计算	0x7fefffffffffffff	Normal	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:75
+V08	binary64-eft	classify	直接计算	0xfff0000000000000	Infinite	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:77
+V09	binary64-eft	classify	直接计算	0x7ff0000000000001	Nan	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:80
+V10	binary64-eft	sign_bit	直接计算	0x0000000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:60
+V11	binary64-eft	sign_bit	直接计算	0x8000000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:61
+V12	binary64-eft	is_nan	直接计算	0x7ff0000000000001	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:80
+V13	binary64-eft	is_nan	直接计算	0x7ff0000000000000	false	-
+V14	binary64-eft	is_infinite	直接计算	0xfff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:77
+V15	binary64-eft	is_infinite	直接计算	0xfff8000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:79
+V16	binary64-eft	is_finite	直接计算	0x7fefffffffffffff	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:75
+V17	binary64-eft	is_finite	直接计算	0x7ff0000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:76
+V18	binary64-eft	is_zero	直接计算	0x8000000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:71
+V19	binary64-eft	is_zero	直接计算	0x0000000000000001	false	-
+V20	binary64-eft	negate	直接计算	0x0000000000000000	0x8000000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:84
+V21	binary64-eft	negate	直接计算	0x7ff8000000000000	0xfff8000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:86
+V22	binary64-eft	abs	直接计算	0xbff0000000000000	0x3ff0000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:87
+V23	binary64-eft	abs	直接计算	0xfff8000000000000	0x7ff8000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:88
+V24	binary64-eft	next_up	直接计算	0x0000000000000000	0x0000000000000001	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:40
+V25	binary64-eft	next_up	直接计算	0x8000000000000001	0x8000000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:42
+V26	binary64-eft	next_up	直接计算	0x3ff0000000000000	0x3ff0000000000001	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:38
+V27	binary64-eft	next_up	直接计算	0xbff0000000000000	0xbfefffffffffffff	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:39
+V28	binary64-eft	next_up	直接计算	0x7fefffffffffffff	0x7ff0000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:44
+V29	binary64-eft	next_up	直接计算	0x7ff0000000000000	0x7ff0000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:44
+V30	binary64-eft	next_up	直接计算	0x7ff8000000000000	0x7ff8000000000000	-
+V31	binary64-eft	next_down	直接计算	0x0000000000000000	0x8000000000000001	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:41
+V32	binary64-eft	next_down	直接计算	0x0000000000000001	0x0000000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:42
+V33	binary64-eft	next_down	直接计算	0xffefffffffffffff	0xfff0000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:45
+V34	binary64-eft	next_down	直接计算	0xfff0000000000000	0xfff0000000000000	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:45
+V35	binary64-eft	less	直接计算	0x3ff0000000000000, 0x3ff0000000000001	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:92
+V36	binary64-eft	less	直接计算	0xc000000000000000, 0xbff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:91
+V37	binary64-eft	less	直接计算	0xbff0000000000000, 0x3ff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:90
+V38	binary64-eft	less	直接计算	0x8000000000000000, 0x0000000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:97
+V39	binary64-eft	less	直接计算	0x3ff0000000000000, 0xbff0000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:96
+V40	binary64-eft	less	直接计算	0x7ff8000000000000, 0x3ff0000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:113
+V41	binary64-eft	less_or_equal	直接计算	0x3ff0000000000000, 0x3ff0000000000000	true	-
+V42	binary64-eft	less_or_equal	直接计算	0xbff0000000000000, 0xbff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:102
+V43	binary64-eft	less_or_equal	直接计算	0xfff0000000000000, 0x7ff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:104
+V44	binary64-eft	less_or_equal	直接计算	0x0000000000000000, 0x8000000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:101
+V45	binary64-eft	less_or_equal	直接计算	0x7ff0000000000000, 0xfff0000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:105
+V46	binary64-eft	less_or_equal	直接计算	0x3ff0000000000000, 0x7ff8000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:114
+V47	binary64-eft	equal	直接计算	0x8000000000000000, 0x0000000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:107
+V48	binary64-eft	equal	直接计算	0x3ff0000000000000, 0x3ff0000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:109
+V49	binary64-eft	equal	直接计算	0x3ff0000000000000, 0x3ff0000000000001	false	-
+V50	binary64-eft	equal	直接计算	0x7ff8000000000000, 0x7ff8000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:111
+V51	binary64-eft	identical	直接计算	0x0000000000000000, 0x0000000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:116
+V52	binary64-eft	identical	直接计算	0x0000000000000000, 0x8000000000000000	false	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:117
+V53	binary64-eft	identical	直接计算	0x7ff8000000000000, 0xfff8000000000000	true	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:118
+V54	binary64-eft	two_sum	前提下的见证	0x3ff0000000000000, 0x3ca0000000000000	(0x3ff0000000000000, 0x3ca0000000000000)	casxi-cas@f2d2fba:verification/Casxi/Proofs/Binary64TwoSumWitnesses.lean:58
+V55	binary64-eft	two_sum	前提下的见证	0x3ff0000000000000, 0x0000000000000001	(0x3ff0000000000000, 0x0000000000000001)	casxi-cas@f2d2fba:verification/Casxi/Proofs/Binary64TwoSumWitnesses.lean:84
+V56	binary64-eft	two_sum	前提下的见证	0x8000000000000000, 0x8000000000000000	(0x8000000000000000, 0x0000000000000000)	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Witnesses.lean:41
+V57	binary64-eft	two_product	前提下的见证	0x20b0000000000001, 0x22a0000000000001	(0x0360000000000002, 0x0000000000000002)	casxi-cas@f2d2fba:verification/Casxi/Proofs/Binary64TwoProductWitnesses.lean:144
+V58	binary64-positive-normalization	normalize_positive	直接计算	0x3ff0000000000000	(0x3ff0000000000000, 0)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:148
+V59	binary64-positive-normalization	normalize_positive	直接计算	0x3ff8000000000000	(0x3ff8000000000000, 0)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:149
+V60	binary64-positive-normalization	normalize_positive	直接计算	0x3fb999999999999a	(0x3ff999999999999a, -4)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:150
+V61	binary64-positive-normalization	normalize_positive	直接计算	0x4008000000000000	(0x3ff8000000000000, 1)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:151
+V62	binary64-positive-normalization	normalize_positive	直接计算	0x4340000000000001	(0x3ff0000000000001, 53)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:152
+V63	binary64-positive-normalization	normalize_positive	直接计算	0x0000000000000001	(0x3ff0000000000000, -1074)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:155
+V64	binary64-positive-normalization	normalize_positive	直接计算	0x0000000000000002	(0x3ff0000000000000, -1073)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:156
+V65	binary64-positive-normalization	normalize_positive	直接计算	0x0000000000000003	(0x3ff8000000000000, -1073)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:157
+V66	binary64-positive-normalization	normalize_positive	直接计算	0x0008000000000000	(0x3ff0000000000000, -1023)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:158
+V67	binary64-positive-normalization	normalize_positive	直接计算	0x000fffffffffffff	(0x3ffffffffffffffe, -1023)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:159
+V68	binary64-positive-normalization	normalize_positive	直接计算	0x0010000000000000	(0x3ff0000000000000, -1022)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:162
+V69	binary64-positive-normalization	normalize_positive	直接计算	0x7fefffffffffffff	(0x3fffffffffffffff, 1023)	kalyx@c5bf258aa:verification/Kalyx/SpecTests/Binary64/Tests.lean:163

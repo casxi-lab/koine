@@ -1,0 +1,31 @@
+criterion	kind	item	text	charges	source
+D3	显示格式	text	以双引号括起；双引号与反斜杠前加反斜杠，换行、回车、制表写作 \\n、\\r、\\t，其余控制字符（is_control）写作反斜杠加 u{小写十六进制，无前导零}；别的字符原样。次序对：Text::new 与切片、拼接得到的同一字符串	-	kalyx@5ed4afdc5:docs/semantics.md:436–452
+D3	显示格式	list	list(e1, e2)，空为 list()；元素照各自种类的显示，以“, ”隔开。次序对：from_values 与拼接得到的同一列表	-	kalyx@5ed4afdc5:docs/semantics.md:436–452
+D3	显示格式	tuple	tuple(e1, e2)，单项为 tuple(e1)，空为 tuple()。次序对：from_values 与拼接得到的同一元组	-	kalyx@5ed4afdc5:docs/semantics.md:436–452
+D3	显示格式	record	record(a: v, b: w)，空为 record()；键是标识符，照原样写，按 UTF-8 升序。次序对：条目两种输入次序	-	kalyx@5ed4afdc5:docs/semantics.md:436–452
+D3	显示格式	map	map(true: v, 2: w, "c": u)，空为 map()；键按布尔、整数、字符串的次序，布尔写 true、false，整数写十进制，字符串照 text。次序对：条目两种输入次序	-	kalyx@5ed4afdc5:docs/semantics.md:436–452
+D4	RB 输入	长度 text	“aé中😀b”，11 字节，得 5	11	-
+D4	RB 输入	长度 map	映射 {true: 1, 2: "é", "c": [2, 3]}，得 3	1	-
+D4	RB 输入	取元 text	“aé中😀b”的位置 2，得“中”；越界位置 5	37	-
+D4	RB 输入	取元 list	列表 [1, "é", [2, 3], 4, 5] 的位置 2；越界位置 5	14	-
+D4	RB 输入	取元 tuple	元组 (1, "é", [2, 3], 4, 5) 的位置 2；越界位置 5	14	-
+D4	RB 输入	切片 text	“aé中😀b”取 [1, 4)；另取 [0, 6) 与 [3, 2)；F03/T01 的用例改走公开入口	41	kalyx@5ed4afdc5:src/value/collection/tests.rs:2938
+D4	RB 输入	切片 list	列表 [1, "é", [2, 3], 4, 5]取 [1, 4)；另取 [0, 6) 与 [3, 2)；F03/T01 的用例改走公开入口	28	kalyx@5ed4afdc5:src/value/collection/tests.rs:2938
+D4	RB 输入	切片 tuple	元组 (1, "é", [2, 3], 4, 5)取 [1, 4)；另取 [0, 6) 与 [3, 2)；F03/T01 的用例改走公开入口	28	kalyx@5ed4afdc5:src/value/collection/tests.rs:2938
+D4	RB 输入	拼接 text	“aé”与“中😀”；F03/T01 的用例改走公开入口	5	kalyx@5ed4afdc5:src/value/collection/tests.rs:2964
+D4	RB 输入	拼接 list	[1, 2, 3] 与 ["é", [4], 5]；F03/T01 的用例改走公开入口	22	kalyx@5ed4afdc5:src/value/collection/tests.rs:2964
+D4	RB 输入	拼接 tuple	(1, 2, 3) 与 ("é", [4], 5)；F03/T01 的用例改走公开入口	22	kalyx@5ed4afdc5:src/value/collection/tests.rs:2964
+D4	RB 输入	相等 嵌套	含五种集合值的列表与分别建出的副本，得 True	61	-
+D4	RB 输入	取字段 有	记录 {a: 1, b: "é", c: [2, 3]} 的 c	16	-
+D4	RB 输入	取字段 无	同一记录的 d，得 Unsupported	3	-
+D4	RB 输入	查找 有	映射 {true: 1, 2: "é", "c": [2, 3]} 的 "c"	16	-
+D4	RB 输入	查找 无	同一映射的 false，得 Unsupported	3	-
+D4	RB 输入	包含 有	同一映射的 true，得 true	3	-
+D4	RB 输入	包含 无	同一映射的 3，得 false	3	-
+D4	RB 输入	显示 text	含双引号、反斜杠、换行、回车、制表、U+0001、U+007F、U+0085、é、😀 的字符串，显示 43 字节	20	-
+D4	RB 输入	显示 list	列表 [1, "é", [2, 3], 4, 5]，显示 31 字节	31	-
+D4	RB 输入	显示 tuple	元组 (1, "é", [2, 3], 4, 5)，显示 32 字节	31	-
+D4	RB 输入	显示 record	记录 {a: 1, b: "é", c: [2, 3]}，显示 36 字节	29	-
+D4	RB 输入	显示 map	映射 {true: 1, 2: "é", "c": [2, 3]}，显示 38 字节	31	-
+D4	RB 输入	显示 嵌套	列表，内含“aé中😀b”、元组 (1, true)、上述记录与上述映射，显示 113 字节	86	-
+D4	随机请求	固定种子 256 条	8 个操作与显示各经 Value 的入口，与普通向量算出的结果对照，不 panic；另计于 F03/T01 的 256 条之外	-	-

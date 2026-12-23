@@ -1,0 +1,122 @@
+case	criterion	group	production	input	expected	batch	note
+G01	D1	正例	literal_input	[1, "ok", true]	得 list(1, "ok", true)	1	-
+G02	D1	正例	literal_input	map("k": 2)	得 map("k": 2)	1	-
+G03	D1	负例	literal_input	let x = 1	Syntax 4–5	1	-
+G04	D1	负例	literal_input	[1, 2	Syntax 5–5	1	-
+G05	D1	正例	lit_expr	1 + 2 - 3	得 数 0	1	-
+G06	D1	正例	lit_expr	x + 1	得 项 x + 1	1	-
+G07	D1	负例	lit_expr	+1	Syntax 0–1	1	-
+G08	D1	负例	lit_expr	1 +	Syntax 3–3	1	-
+G09	D1	正例	lit_term	2 * 3 / 4	得 数 3/2	1	-
+G10	D1	正例	lit_term	x * y	得 项 x*y	1	-
+G11	D1	负例	lit_term	2 *	Syntax 3–3	1	-
+G12	D1	负例	lit_term	2 * / 3	Syntax 4–5	1	-
+G13	D1	正例	lit_unary	-x	得 项 -x	1	-
+G14	D1	正例	lit_unary	--2	得 数 2	1	-
+G15	D1	负例	lit_unary	-	Syntax 1–1	1	-
+G16	D1	负例	lit_unary	-(1 + )	Syntax 6–7	1	-
+G17	D1	正例	lit_power	2^3^2	得 数 512	1	-
+G18	D1	正例	lit_power	x^-2	得 项 x^(-2)	1	-
+G19	D1	负例	lit_power	2^	Syntax 2–2	1	-
+G20	D1	负例	lit_power	2**3	Syntax 2–3	1	-
+G21	D1	正例	lit_primary	(1 + 2)	得 数 3	1	-
+G22	D1	正例	lit_primary	"abc"	得 "abc"	1	-
+G23	D1	正例	lit_primary	[1, 2]	得 list(1, 2)	1	-
+G24	D1	负例	lit_primary	r.field	Syntax 1–7	1	-
+G25	D1	负例	lit_primary	1 2	Syntax 2–3	1	-
+G26	D1	正例	lit_call	sin(x)	得 项 sin(x)	1	-
+G27	D1	移交	lit_call	f(1, 2)	Syntax 0–1	1	契约的例子要调用表，parse_literal 没有；带调用表的正例归 kalyx/0.3/F06/T00
+G28	D1	负例	lit_call	sin()	Syntax 0–5	1	-
+G29	D1	负例	lit_call	nope(1)	Syntax 0–4	1	-
+G30	D1	正例	truth_lit	true	得 true	1	-
+G31	D1	正例	truth_lit	false	得 false	1	-
+G32	D1	负例	truth_lit	map(unknown: 1)	Syntax 4–11	1	-
+G33	D1	负例	truth_lit	map(TRUE: 1)	Syntax 4–8	1	-
+G34	D1	正例	integer_lit	0	得 0	1	-
+G35	D1	正例	integer_lit	42	得 42	1	-
+G36	D1	负例	integer_lit	map(1.5: 0)	Syntax 4–7	1	-
+G37	D1	负例	integer_lit	map(1_000: 0)	Syntax 5–6	1	-
+G38	D1	正例	string_lit	"hello"	得 "hello"	1	-
+G39	D1	正例	string_lit	"tab\\there\\u{1}\\u{1f600}"	得 "tab\\there\\u{1}😀"	1	-
+G40	D1	负例	string_lit	"unterminated	Syntax 0–13	1	-
+G41	D1	负例	string_lit	"a\\qb"	Syntax 2–4	1	-
+G42	D1	负例	string_lit	"\\u{d800}"	Syntax 1–9	1	-
+G43	D1	负例	string_lit	"\\0"	Syntax 1–3	1	-
+G44	D1	正例	list_lit	[]	得 list()	1	-
+G45	D1	正例	list_lit	[1, 2, 3]	得 list(1, 2, 3)	1	-
+G46	D1	正例	list_lit	list(1, [2, 3])	得 list(1, list(2, 3))	1	-
+G47	D1	负例	list_lit	[1, 2; 3, 4]	Syntax 5–6	1	-
+G48	D1	负例	list_lit	[1, 2,]	Syntax 6–7	1	-
+G49	D1	负例	list_lit	list(1,)	Syntax 7–8	1	-
+G50	D1	正例	tuple_lit	()	得 tuple()	1	-
+G51	D1	正例	tuple_lit	(1,)	得 tuple(1)	1	-
+G52	D1	正例	tuple_lit	(1, 2)	得 tuple(1, 2)	1	-
+G53	D1	正例	tuple_lit	tuple(1)	得 tuple(1)	1	-
+G54	D1	负例	tuple_lit	(1, 2,)	Syntax 6–7	1	原型收下了它；以契约为准
+G55	D1	负例	tuple_lit	tuple(1,)	Syntax 8–9	1	-
+G56	D1	正例	record_lit	{a: 1, b: 2}	得 record(a: 1, b: 2)	1	-
+G57	D1	正例	record_lit	record()	得 record()	1	-
+G58	D1	正例	record_lit	record(true: 1)	得 record(true: 1)	1	-
+G59	D1	负例	record_lit	{a: 1, a: 2}	InvalidBinding 7–8	1	-
+G60	D1	负例	record_lit	{a: 1, "b": 2}	Syntax 7–10	1	-
+G61	D1	负例	record_lit	{a: 1,}	Syntax 6–7	1	-
+G62	D1	正例	record_entry	record(a: 1)	得 record(a: 1)	1	契约只写片段 a: 1，补成完整的输入
+G63	D1	正例	record_entry	record(name: "kalyx")	得 record(name: "kalyx")	1	契约只写片段 name: "kalyx"，补成完整的输入
+G64	D1	负例	record_entry	record(a = 1)	Syntax 9–10	1	-
+G65	D1	负例	record_entry	record(a:)	Syntax 9–10	1	-
+G66	D1	正例	record_key	record(alpha: 1)	得 record(alpha: 1)	1	契约只写片段 alpha，补成完整的输入
+G67	D1	正例	record_key	record(field_1: 1)	得 record(field_1: 1)	1	契约只写片段 field_1，补成完整的输入
+G68	D1	负例	record_key	record(1a: 1)	Syntax 7–9	1	-
+G69	D1	负例	record_key	record("a": 1)	Syntax 7–10	1	-
+G70	D1	正例	map_lit	{}	得 map()	1	-
+G71	D1	正例	map_lit	{true: 1, -2: "a", "k": 3}	得 map(true: 1, -2: "a", "k": 3)	1	-
+G72	D1	正例	map_lit	map()	得 map()	1	-
+G73	D1	正例	map_lit	map(1: 2)	得 map(1: 2)	1	-
+G74	D1	负例	map_lit	{0: 1, -0: 2}	InvalidBinding 7–9	1	-
+G75	D1	负例	map_lit	map(unknown: 1)	Syntax 4–11	1	-
+G76	D1	负例	map_lit	map(1: 2,)	Syntax 9–10	1	-
+G77	D1	正例	map_entry	map("k": 1)	得 map("k": 1)	1	契约只写片段 "k": 1，补成完整的输入
+G78	D1	正例	map_entry	map(-1: true)	得 map(-1: true)	1	契约只写片段 -1: true，补成完整的输入
+G79	D1	负例	map_entry	{"k" => 1}	Syntax 5–6	1	-
+G80	D1	负例	map_entry	{"k":}	Syntax 5–6	1	-
+G81	D1	正例	map_key	map(true: 1)	得 map(true: 1)	1	契约只写片段 true，补成完整的输入
+G82	D1	正例	map_key	map(-7: 1)	得 map(-7: 1)	1	契约只写片段 -7，补成完整的输入
+G83	D1	正例	map_key	map("key": 1)	得 map("key": 1)	1	契约只写片段 "key"，补成完整的输入
+G84	D1	负例	map_key	map(unknown: 1)	Syntax 4–11	1	-
+G85	D1	负例	map_key	map(1.5: 1)	Syntax 4–7	1	-
+G86	D1	负例	map_key	map(x: 1)	Syntax 4–5	1	-
+Q1	D2	相等	list_lit	[1, [2, "é"]]	与 list(1, list(2, "é")) 按存储结构相等，费用相同	2	列表
+Q2	D2	相等	tuple_lit	(1,)	与 tuple(1) 按存储结构相等，费用相同	2	元组；另含 () 与 tuple()、(1, 2) 与 tuple(1, 2)
+Q3	D2	相等	record_lit	{b: 2, a: 1}	与 record(a: 1, b: 2) 按存储结构相等，费用相同	2	记录，两边写的次序不同
+Q4	D2	相等	map_lit	{"k": 3, -2: "a", true: 1}	与 map(true: 1, -2: "a", "k": 3) 按存储结构相等，费用相同	2	映射，三类键，两边写的次序不同
+V1	D2	求值	-	list(5, 7, "a")	得 list(5, 7, "a")，费用（4，31）	2	来源测试的同一输入与同一费用
+V2	D2	求值	-	[x + 1, unknown, true]	三个元素依次是项 x + 1、名为 unknown 的符号、真值 True	2	自由符号不报错
+V3	D2	求值失败	-	[[1] + 1]	Unsupported 1–4	2	集合作操作数，定位在操作数
+V4	D2	求值失败	-	true + 1	Unsupported 0–4	2	真值作操作数
+V5	D2	求值失败	-	sin("a")	Unsupported 4–7	2	字符串作函数参数
+V6	D2	求值失败	-	-"a"	Unsupported 1–4	2	字符串取负
+V7	D4	求值失败	-	[1, 1/0, 2]	DivisionByZero 4–7	2	同 parse 的定位；前一个元素已建好，随错误丢弃
+V8	D4	求值失败	-	{a: [1, 1/0], b: 2}	DivisionByZero 8–11	2	内层与外层都没有建完
+V9	D2	求值失败	-	[undefined]	OutsideDomain 1–10	2	只在 piecewise 的参数中惰性
+V10	D2	求值失败	-	[1/0, "a\\qb"]	Syntax 8–10	2	读入的错误先于任何求值
+X1	D4	深度	-	127 层 [ 包住 1	得值	2	语法深度 128，编码深度 128；max_depth 取默认 128
+X2	D4	深度	-	128 层 [ 包住 1	ResourceLimit（Depth）127–128	2	定位在第 128 个 [；判据的负例；max_depth 取默认 128
+X3	D4	深度	-	128 层 [，最里层为空	ResourceLimit（Depth）127–128	2	开括号时就查，不等元素；max_depth 取默认 128
+X4	D4	深度	-	125 层 [ 包住 x/y	得值	2	项的深度 3，合计 128；max_depth 取默认 128
+X5	D4	深度	-	126 层 [ 包住 x/y	ResourceLimit（Depth）126–129	2	语法深度 127 能过；加上项的深度为 129，不能编码；max_depth 取默认 128
+R1	D4	代表输入	-	"aé中😀b"	费用（1，19）；RB 全部项目，每个计费点注入取消	2	读入段计费 3 次：记号 2、数 0、语法节点 1、查键 0
+R2	D4	代表输入	-	[1, "é", [2, 3]]	费用（6，43）；RB 全部项目，每个计费点注入取消	2	读入段计费 21 次：记号 12、数 3、语法节点 6、查键 0
+R3	D4	代表输入	-	(1, "é", [2, 3])	费用（6，43）；RB 全部项目，每个计费点注入取消	2	读入段计费 21 次：记号 12、数 3、语法节点 6、查键 0
+R4	D4	代表输入	-	{a: 1, b: "é", c: [2, 3]}	费用（6，46）；RB 全部项目，每个计费点注入取消	2	读入段计费 36 次：记号 18、数 3、语法节点 12、查键 3
+R5	D4	代表输入	-	{true: 1, 2: "é", "c": [2, 3]}	费用（6，51）；RB 全部项目，每个计费点注入取消	2	读入段计费 37 次：记号 18、数 4、语法节点 12、查键 3
+R6	D4	代表输入	-	list(2^3 - 1, (1 + 1)/4)	费用（3，21）；RB 全部项目，每个计费点注入取消	2	含项的元素；读入段的计费次数由测试写定
+R7	D4	代表输入	-	[x + 1, sin(x), true]	费用照项的计费公式，由测试写定；RB 全部项目，每个计费点注入取消	2	含项的元素；读入段的计费次数由测试写定
+R8	D4	代表输入	-	[[], (), record(), {}, ""]	费用（6，48）；RB 全部项目，每个计费点注入取消	2	读入段计费 23 次：记号 17、数 0、语法节点 6、查键 0
+S1	D4	规模	-	8,191 层 [，最里层为空	得值；费用（8,191，65,528）；工作量不超过 200,000	2	在 2 MiB 栈上读入、比较、丢弃；估 16d 上下；限额按需调高，不注入取消，不标 ignore
+S2	D4	规模	-	8,191 层 list(，最里层为空	得值，与上一条相等；工作量不超过 250,000	2	估 20d 上下；限额按需调高，不注入取消，不标 ignore
+S3	D4	规模	-	深 4,095 与 8,191 层的 [	工作量之比不超过 2.5	2	计费随深度线性增长；CD-111；限额按需调高，不注入取消，不标 ignore
+S4	D4	规模	-	100,000 层 list( 包住 1	得值；费用（100,001，800,005）；去掉末尾的 ) 得 Syntax，部分结果在小栈上丢弃	2	来源测试的规模；限额按需调高，不注入取消，不标 ignore
+S5	D4	规模	-	2,000 个整数键、次序倒着写的 {…}	得值；语法节点 6,001	2	键数加倍时比较次数之比不超过 2.5（1,000 与 2,000）；限额按需调高，不注入取消，不标 ignore
+S6	D4	规模	-	1,000 个 1 的 […]	得值	2	语法深度 2，max_depth 取 2 能过；限额按需调高，不注入取消，不标 ignore
+Z1	D5	随机	-	固定种子，字符与记号的随机拼接 10,000 条（字母表含 [ ] { } ( ) " \\ : , ; 与 list、tuple、record、map、true、false）	不 panic；错误的定位落在字符边界；请求保留的内存不变	2	走 parse_literal
+Z2	D5	随机	-	固定种子，2,000 条随机生成的合法字面量，每条改动一处	同上；改动之前的原文都能读入，且括号写法与构造函数写法相等	2	走 parse_literal

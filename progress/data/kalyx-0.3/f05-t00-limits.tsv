@@ -1,0 +1,21 @@
+location	resource	fields	frozen_check	kalyx_check	test
+casxi-cas@f2d2fba:src/environment.rs:415	environment bytes	StorageBytes	旧值归还之后加上新绑定的字节数	饱和加，不另报溢出；由步骤 9 的 check_storage 判	assignment_storage_is_exact_at_max_storage_bytes
+casxi-cas@f2d2fba:src/environment.rs:424	environment bindings	Nodes	绑定个数加 1 的溢出	没有绑定个数的限额；每个绑定至少 1 个节点	the_number_of_bindings_is_bounded_by_max_nodes
+casxi-cas@f2d2fba:src/environment.rs:430	environment nodes	Nodes	旧值归还之后加上新绑定的节点数	同 415 行	assignment_storage_is_exact_at_max_nodes
+casxi-cas@f2d2fba:src/environment.rs:436	environment bytes	StorageBytes	同上，字节	同 415 行	assignment_storage_is_exact_at_max_storage_bytes
+casxi-cas@f2d2fba:src/environment.rs:527	environment version	-	版本溢出	FaultKind::Internal，不属限额，先于存储池检查	a_version_at_the_maximum_fails_as_internal_before_storage
+casxi-cas@f2d2fba:src/environment.rs:550	stored value encoding	-	每次读取重编各绑定	不搬：不重验各绑定（D2）	a_read_checks_no_binding_it_does_not_name
+casxi-cas@f2d2fba:src/environment.rs:811	substitution bindings	-	代入表的条数	subs 的角色 binding 照 0.2 已有的规则，不属会话	-
+casxi-cas@f2d2fba:src/environment.rs:968	binding name bytes	InputBytes	赋值名的长度	名字是操作数表的一项，由步骤 6 的字节和判；类型化方法直接查	a_name_longer_than_max_input_bytes_is_refused
+casxi-cas@f2d2fba:src/environment.rs:983	environment bindings	Nodes	绑定个数超限	同 424 行	the_number_of_bindings_is_bounded_by_max_nodes
+casxi-cas@f2d2fba:src/environment.rs:986	environment nodes	Nodes	合计节点超限	步骤 9 的 check_storage，作用域 Value	assignment_storage_is_exact_at_max_nodes
+casxi-cas@f2d2fba:src/environment.rs:989	environment bytes	StorageBytes	合计字节超限	步骤 9 的 check_storage，作用域 Value	assignment_storage_is_exact_at_max_storage_bytes
+casxi-cas@f2d2fba:src/environment/encode.rs:41	resolved expression payload	StorageBytes	展开后的字节	项的构造核查	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:43	resolved expression nodes	Nodes	展开后的节点	项的构造核查	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:67	resolved number bytes	StorageBytes	展开的数的字节数溢出	存储是饱和加，超限即报	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:74	symbol bytes	StorageBytes	展开的符号的字节数溢出	同 67 行	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:100	resolved expression payload	StorageBytes	不写变量的值补计变量名	各值种类的计费公式（kalyx/0.3/V05/T05 的计费表）	typed_values_are_stored_at_their_own_cost
+casxi-cas@f2d2fba:src/environment/encode.rs:296	expression nodes	Nodes	输入表达式的节点	解析器的限额，0.1 起已有	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:305	symbol bytes	StorageBytes	输入表达式的符号字节	解析器的限额，0.1 起已有	resolution_growth_is_bounded_by_the_term_checks
+casxi-cas@f2d2fba:src/environment/encode.rs:380	Boolean storage	StorageBytes	真值的存储	Truth 的计费公式，经缓存的存储	typed_values_are_stored_at_their_own_cost
+casxi-cas@f2d2fba:src/environment/encode.rs:506	division pair storage	Nodes;StorageBytes	商余对的合计溢出	Divrem 的计费公式，经缓存的存储	typed_values_are_stored_at_their_own_cost
