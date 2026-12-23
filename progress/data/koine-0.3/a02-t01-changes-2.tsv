@@ -1,7 +1,21 @@
 no	subject	inference	finding	baseline_count	after	batch	basis
-17	提案的种类	-	DD-486	33	`family` 改为 `other`，站点一律显示“提案”：比较提案 30、立场清单 1（`docs/proposals/kosmo-display-stack.md`）、选型提案 1（`docs/proposals/krepi-posix-baseline.md`）、计划变更提案 1（`docs/proposals/krepi-proof-gate.md`）；照文件名与编号认的两种（冻结的 CAS、System 提案）不变	3	OD-D662
-18	ADR 子决策的“负责人已定”标签	-	-	36	`tag` 删去：ADR-0037 的 23 个、ADR-0038 的 13 个；标签写在标题的注中的照旧读	3	OD-D662
-19	仓库的公开或私有	-	DD-493	10	`repo.visibility` 删去，项目页少“公开/私有”标签：build、cas、kalyx、kamp、kosmo、krepi、krino、kyklo、kyma、kyto；`repo.archived`（kyma）与项目的状态、冻结的日期与提交不变	3	OD-D662
-20	kalyx 0.3 的路线图阶段	-	DD-493	2	`kalyx@0.3` 的 `stages` 由 R03 改为 R03、R04，R04 的 `versions` 随之多 `kalyx@0.3`（同一变化的两侧，两个实体）	3	OD-D662
+17	提案的种类	-	DD-486	33	`family` 改为 `other`，站点一律显示“提案”：比较提案 30、立场清单 1（`docs/proposals/kosmo-display-stack.md`）、选型提案 1（`docs/proposals/krepi-posix-baseline.md`）、计划变更提案 1（`docs/proposals/krepi-proof-gate.md`）；照文件名与编号认的两种（冻结的 CAS、System 提案）不变	4	OD-D662
+18	ADR 子决策的“负责人已定”标签	-	-	36	`tag` 删去：ADR-0037 的 23 个、ADR-0038 的 13 个；标签写在标题的注中的照旧读	4	OD-D662
+19	仓库的公开或私有	-	DD-493	10	`repo.visibility` 删去，项目页少“公开/私有”标签：build、cas、kalyx、kamp、kosmo、krepi、krino、kyklo、kyma、kyto；`repo.archived`（kyma）与项目的状态、冻结的日期与提交不变	4	OD-D662
+20	kalyx 0.3 的路线图阶段	-	DD-493	2	`kalyx@0.3` 的 `stages` 由 R03 改为 R03、R04，R04 的 `versions` 随之多 `kalyx@0.3`（同一变化的两侧，两个实体）	4	OD-D662
 21	台账中没有的负责人决定：从哪里读	18	-	148	koine 126 个读 `progress/data/koine-0.3/od-d532-cleared.tsv`，krepi 20 个、kyto 1 个读记录头的 `resolves` 与 ADR 头的 `concludes`，OD-K16 读历史未决行，已决定由该行已删去给出；`state` 照旧为已决定；`stateSource` 由 `prose` 改为新值，`src` 由渲染页导言的一行改为所读的文件与行；第 12 类的“改取导出的事件”对它们以本类为准，“值变了的逐条写明”照旧	3	OD-D663
 22	台账中没有的负责人决定：结论	18	-	148	`decidedText` 变空：koine 126 个现为同一段导言，krepi 21 个、kyto 1 个现为导言中提到它的一句	3	OD-D663
+23	检查点上撤回的同名标签	-	-	1	`kalyx@v0.1.0` 的 `retracted` 改由两份检查点记录的头给出：提交 b07e0c5 照旧，标签对象 989293c 与“已按负责人决定撤回”一句不再有	3	OD-D665
+24	检查点的标签对象	-	-	6	`tagged.tagObject` 改取标签实体的 `object`：同一个对象，由 7、8 位改为全长，站点照旧显示短写：kalyx@v0.1.0、kalyx@v0.2.0、kosmo@v0.1.0-dev.1、kosmo@v0.1.0、kosmo@v0.2.0、krepi@v0.1.0-dev.1	3	OD-D665
+25	发现的批次	17	-	151	`sourceBatch` 改读记录头的 `findings` 与 `batch`：46 条变空（krepi 20、koine 17、kalyx 6、kyto 3），104 条由空变有，DD-217 由批 2 改为批 4；“来源”的原文照旧显示	3	OD-D665
+26	台账中没有的负责人决定：日期	18	-	143	`decidedDay` 读第 21 类的来源：koine 126 个、krepi 15 个、kyto 1 个由空变有，OD-K16 由 2026-11-06 变空；其余 5 个（OD-K17–OD-K20、OD-K26）不变	3	OD-D667
+27	在台账中问答的负责人决定：推荐	18	-	58	`recommendation` 由空变有，取 `decision.open` 的选项：koine 49、kalyx 7、krepi 1、kyto 1	3	OD-D667
+28	ADR 的决定日期	-	-	70	`decidedDays` 删去；14 页少“决定于……”标签：ADR-0024、ADR-0028、ADR-0029、ADR-0033、ADR-0041、ADR-0042、ADR-0059、ADR-0060、ADR-0071、ADR-0079、ADR-0080、ADR-0081、ADR-0084、ADR-0092；其余 56 份本来就不显示	4	OD-D665
+29	ADR 状态的字样	-	-	102	`statusHead` 删去，标签只照头的 `status`：7 份由“已采纳”改为部分被取代（ADR-0013、ADR-0015、ADR-0017、ADR-0018、ADR-0036、ADR-0073、ADR-0088），ADR-0077 改为已被取代，ADR-0009 由“采纳设计”改为“已采纳”；其余只少提示中的“（状态写作……）”；`status` 不变	4	OD-D665
+30	决定的“读法”标签	-	-	11	`tag` 删去：ADR-0018 的 5、6、7、9，ADR-0063 的 5，ADR-0065 的 2，ADR-0075 的 11，ADR-0076 的 2、26，ADR-0077 的 5，ADR-0083 的 14；标题的注照旧显示	4	OD-D665
+31	任务的 PR 用量	12	-	24	`budgetUse` 一律只计实现仓库的 PR：24 个的说明改为“实现 PR”，其中 18 个推出的数变小；11 个另有 `budget_used`，显示不变，7 个显示变小，都已完成：kalyx/0.1/F01/T00、kalyx/0.2/F00/T01、kalyx/0.2/F00/T02、kosmo/0.1/F00/T02、kosmo/0.1/F00/T03 由 2 变 1，kosmo/0.1/F00/T01、kyto/0.1/M00/T00 由 3 变 1	4	OD-D665
+32	项目的一句话介绍	-	-	2	`role` 在第一个“，”“：”或“；”处截断：koine 改为“casξ 的文档治理与工具”，kyma 改为“已停用的产品名”	4	OD-D665
+33	归档提案的版本号	-	-	16	`proposal.version` 删去，标签少“vN”：CAS 的 9 份、System 的 7 份；编号不变	4	OD-D665
+34	写作“仓库 的 main@提交”的裸引用	22	-	3	不再归到前面的仓库：3 个提交的反向链接共少 25 条（casxi-cas@d87d2bc 20、kosmo@deecfee 4、casxi-cas@9d14d31 1），正文中这 26 处（26 份文档）不再成链接	4	OD-D665
+35	ADR 有没有“公开性”一条	-	-	79	`publicWording` 删去；站点、切片与查询都不读它，没有可见的变化	4	OD-D665
+36	build 的来源行	-	-	1	`src` 由仓库总表的一行改为仓库键表中 koine 的一行；仓库不变	4	OD-D665

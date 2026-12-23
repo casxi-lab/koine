@@ -1,0 +1,30 @@
+no	location	reads	now	destination	changes	batch	basis
+x3	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:219–223	T31“登记方式”中的“接替冻结的”定继任	2 行（krepi、kalyx），2 条继任边	删去，只读进度总览项目表（T16）的“继任”；继任不变，两条继任边（system 到 krepi 0.1、cas 到 kalyx 0.1）的标签与来源行改取 T16，依据是推断清单第 19 项的 `rule`	-	4	OD-D662
+x4	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:243–250	T32“创建状态”中的“私有”“公开”定可见性，“已冻结”“已归档”“没有产品代码、计划”定状态	10 个项目	可见性删去；状态与归档只读 T16 的“状态”，且先读 T16 再到第 251 行取冻结的提交，否则 cas、kyma、system 的冻结提交会丢	19	4	OD-D662
+x5	koine@7d0cdc8d:atlas/extractor/sources/plans.ts:225	T33 的分句中有没有“依赖”“锁定”“不早于”，定它点名的版本承不承担该阶段	1 个版本	删去，点名的版本都算	20	4	OD-D662
+x6	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:335	进度总览“build 是协调仓库”一句定 build 的角色	1 个项目	写成固定文字“协调仓库”（题面许“变空或改成固定文字”）；只删正则会落到仓库总表的“职责”，那是题面没有说的第三种，不取	-	4	OD-D662
+x7	koine@7d0cdc8d:atlas/extractor/sources/plans-stage.ts:653	T06 没有“关系”列的三列变体，从“的 ADR（其 Dn）”一类写法认前提（调用在第 620 行）	现行页 0，归档的 kyma 0.1 一页	移进旧读法模块，只在读切换提交之前的提交时调用（在 D3 之内）；实体与边不变，info 诊断 `plan-prereq-row` 少 1 条、`plan-archived-relation` 的条数由 8 改为 3	-	4	OD-D662
+x8	koine@7d0cdc8d:atlas/extractor/sources/records.ts:291–294	提案“性质”中的“比较提案”等定种类（DD-486）	33 份提案	删去，只留照文件名与编号认的两种；文档页的标签（`koine@7d0cdc8d:atlas/src/views/entity/labels.ts:94`，现写“其他”）同改为“提案”	17	4	OD-D662
+x9	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:503	ADR 子决策正文中的“负责人”、日期与“选”定“负责人已定”标签	36 个决定	删去，写在标题的注中的照旧读	18	4	OD-D662
+x10	koine@7d0cdc8d:atlas/extractor/sources/status.ts:830	T11“标签”格后续分句中的“撤回”“撤销”“作废”定撤回的同名标签	1 个检查点	改读检查点记录头的 `tag` 与 `commit`：同名标签另有别的提交就列出	23	3	OD-D665
+x11	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:235	T32“仓库”格中的“（原 `X`）”定这一行归哪个项目，给出 build 的仓库	1 行，影响 build 与 koine	删去，build 的仓库改读仓库键表。该表没有 build 的行，照名字取 `casxi-build` 会得到改名之前的仓库，所以代码中写定 build 取 koine 的一行	36	4	OD-D665
+x12	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:60–65	交付计划首句“项目键……，显示名……，实现仓库……”给出显示名与仓库	6 份匹配，只有 koine 的仓库真正靠它	删去，读 T16 的 Project 与“仓库”两列；与 x11 一起做，值不变；诊断 `plan-project-header`、`plan-project-key` 同删	-	4	OD-D665
+x13	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:253–258	ADR“日期”一条中的“负责人的决定作于”“同日”“回答”“作答”定决定日期（写入在第 783 行）	70 份 ADR，14 页显示	删去；头的 `concludes` 只推得出其中 39 份，不改读	28	4	OD-D665
+x14	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:43;koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:45	T18 版本格中的“起”“之后”与“（暂记 x.y……）”认版本	4 个版本（kosmo 0.6、0.7，kalyx 与 kyto 的 1.0 之后），“起”0 处	写进规格（T18 的“版本”列与“引用的写法”中“版本”一行）；读法不变	-	4	OD-D666
+x15	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:46	同一格括注中的“浮动”定次序未定（写到先后边的标签在 `koine@7d0cdc8d:atlas/extractor/sources/plans.ts:276–279`）	2 个版本（kosmo 0.6、0.7）、3 条先后边	与 x14 写进同一句：“名称（暂记 x.y，次序浮动）”；总览的版本轨（`koine@7d0cdc8d:atlas/src/views/overview/VersionTrack.tsx:100`、`:126`）改读版本的 `floating`，不再认边上的字	-	4	OD-D666
+x16	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:101–102	T18“计划与状态”格中的“未实例化”把有链接的版本当作没有实例化	0 处	删去，只看有没有阶段计划的链接；诊断 `plan-version-state` 同删	-	4	OD-D665
+x17	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:313–328	ADR“状态”一条开头的字样作状态标签的文字（写入在第 784、790 行）	102 份 ADR；带头的 107 份都写了 `status`	删去，只读头的 `status`；没有头的 ADR-0008 不经这里	29	4	OD-D665
+x18	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:395	决定的标题注中的“读法”定“读法”标签	11 个决定，其中 5 个是误认	删去	30	4	OD-D665
+x19	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:392–394	决定的标题注或组标题的注中的“负责人已定”“规则推出”“设计定”“推荐默认”定来源标签	1,035 个决定（标题的注 981、组标题 54）	写进规格（ADR 一节）：注中写这四种之一，写了几种的取第一种；读法不变	-	4	OD-D666
+x20	koine@7d0cdc8d:atlas/extractor/sources/plans-util.ts:187–204	预算格括注中的“本仓库”“koine”“casxi-build”“ADR”“不计”“不另计”定用量算哪些仓库的 PR（用在 `koine@7d0cdc8d:atlas/extractor/join.ts:1603`、`:1611`）	305 个以 PR 计的任务中 30 个，24 个有用量	删去，一律只计实现仓库；记录头有 `budget_used` 的照旧以它为准	31	4	OD-D665
+x21	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:377	T31“是什么”格在“，取自”处截断，作一句话介绍	8 个项目	改为在第一个“，”“：”或“；”处截断	32	4	OD-D665
+x22	koine@7d0cdc8d:atlas/extractor/sources/plans-stage.ts:637–641	里程碑一节行首的“**退出条件：**”“**关闭的需求：**”给出这两个字段	129 个里程碑中 106 个、78 个	写进规格（阶段计划的里程碑一节）：两种行首标签；读法不变	-	4	OD-D666
+x23	koine@7d0cdc8d:atlas/extractor/sources/records.ts:284–286	提案首部标签含“提案 ID”的一条，给出编号与版本号	16 份归档提案有版本号，1 份的编号只靠它	版本号删去；编号改读 YAML 头的 `id`，`low-level-proof-pilot` 的种类也靠这个编号，先改读再删	33	4	OD-D665
+x24	koine@7d0cdc8d:atlas/extractor/sources/plans-stage.ts:281–283	归档计划首个引用块中的“已冻结（日期）”“已归档（日期）”定它是不是摘要	2 个版本（cas 0.5、kyma 0.1）	删去字样，照位置取第一个引用块；值不变，没有人读的日期同删	-	4	OD-D665
+x25	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:87–90	T18“计划与状态”格写“同上”时沿用上一行	18 格（kosmo 6、kalyx 5、kyto 5、koine 2）	同一个 PR 先把 4 份交付计划的 18 格照上一行写全，再删这几行；值不变	-	4	OD-D665
+x26	koine@7d0cdc8d:atlas/extractor/sources/plans-projects.ts:136	T18 关系格的分句以“不”开头，或含“不以”“不等”“不依赖”就不生边	0 处	删去	-	4	OD-D665
+x27	koine@7d0cdc8d:atlas/extractor/sources/plans-scope.ts:756	T36 项目格中的“CAS”当作 kalyx	32 行中 9 行靠它，改变实体的 0 处	删去	-	4	OD-D665
+x28	koine@7d0cdc8d:atlas/extractor/sources/status.ts:1375–1376	T14“来源”格中的“批 n”定登记的批次	522 条发现（krepi 238、koine 186、kosmo 51、kalyx 41、kyto 6）	改读记录头：`findings` 列有它、任务相同的那份记录的 `batch`	25	3	OD-D665
+x29	koine@7d0cdc8d:atlas/shared/ids.ts:181	“仓库 的 main@提交”中间的“的”，把提交归到前面的仓库	26 处，26 份文档（研究页 23、归档 3）	删去“的”；规格本来就把这种写法算作裸引用	34	4	OD-D665
+x30	koine@7d0cdc8d:atlas/extractor/sources/adrs.ts:793	ADR 首部有没有“公开性”一条	79 份 ADR	删去，没有人用	35	4	OD-D665
+x31	koine@7d0cdc8d:atlas/extractor/sources/status.ts:829	T11“标签”格中的“标签对象”给出标签对象的 SHA（写进实体在 `koine@7d0cdc8d:atlas/extractor/join.ts:1137`）	6 个检查点	改读标签实体的 `object`（`koine@7d0cdc8d:atlas/extractor/sources/components.ts:114`）；撤回的那个随 x10	24	3	OD-D665
