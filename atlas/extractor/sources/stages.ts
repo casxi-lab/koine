@@ -48,8 +48,8 @@
 // - Checkpoints (`stage-checkpoint-tags`, `stage-checkpoint-row`, `stage-checkpoint-overlap`,
 //   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`,
 //   `stage-checkpoint-reserved`; ADR-0019): tags in order, rows of five cells, a partition of the stage's tasks
-//   closed under dependencies, the positions of each checkpoint's tasks, the reserved tasks of the `**SR：` rule
-//   in the last checkpoint.
+//   closed under dependencies, the positions of each checkpoint's tasks, the reserved tasks (the queue's 预留
+//   column) in the last checkpoint.
 // - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`): a task receives at most
 //   HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the chain of
 //   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), the limit of
@@ -118,8 +118,6 @@ export const HANDOFF_LIMIT = 3;
 const DEPTH_TEXT = /链深上限为\s*(\d+)/;
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 const POSITIONS = /#(\d+)(?:–#(\d+))?/g;
-/** The rule that names a stage's reserved tasks (共用判据 SR). */
-const RESERVED_RULE = /^\*\*SR：.*$/;
 /** Directories and files where retired IDs are kept (history, decisions, archive, dated research and proposals). */
 const RETIRED_EXEMPT = new Set(['history', 'decisions', 'archive', 'research', 'proposals']);
 const RETIRED_LEDGER = 'id-migration';
@@ -668,10 +666,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
         }
       }
     }
-    const rule = prose.get(path)!.find(l => RESERVED_RULE.test(l));
-    // The SR line's tasks; where it names none (the migrated writing), the queue's 预留 column (plans-stage.ts queueReserved).
-    const named = [...(rule ? references(rule, g) : [])];
-    for (const id of sorted((named.length > 0 ? named : queueReserved(doc, legacy)).filter(x => owner.has(x)))) {
+    for (const id of sorted(queueReserved(doc, legacy).filter(x => owner.has(x)))) {
       if (owner.get(id) !== found.length - 1) report('stage-checkpoint-reserved', `${id}: reserved task is not in the last version checkpoint`, definedAt.get(id));
     }
   }
@@ -730,7 +725,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   // against 下一步 (sources/stage-pages.ts).
   checkStagePages({
     project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, closure,
-    references: text => references(text, g), docs, prose, current, report,
+    docs, prose, current, report,
     ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.tasks ? { tasks: switched.tasks } : {}), ...(switched.derived ? { derived: true } : {}) } } : {}),
     ...(input.lowTaken?.has(name) ? { lowTaken: input.lowTaken.get(name) } : {}),
   });

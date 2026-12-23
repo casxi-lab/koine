@@ -155,9 +155,7 @@ function recordOf(path: string, kind: string, day: string, task: string, body: s
 
 const PLAN_HEAD = ['# krepi 0.1', '', '## 任务', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |'];
 
-let T1_D1 = '';
-const T1_DELIVERABLE = '`boot` 组件与 page-tables 组件';
-const T3_DELIVERABLE = '`boot` 组件';
+let T1_D1 = '', T1_DELIVERABLE = '', T3_DELIVERABLE = '';
 
 function task(id: string, line: number, fields: Record<string, unknown> = {}): Task {
   return {
@@ -173,7 +171,7 @@ const criterion = (taskId: string, key: string, t: string): Criterion =>
 function withComponents(t: Task, criteria: Criterion[], records: DocSpec[]): Task {
   const own: OwnRecord[] = records.map(r => {
     const e = r.entity as unknown as OwnRecord & { context?: OwnRecord['context'] };
-    return { id: e.id, dir: 'krepi', artifacts: [], ...(e.context ? { context: e.context } : {}), src: (r.entity as Entity).src, text: r.text };
+    return { id: e.id, artifacts: [], ...(e.context ? { context: e.context } : {}), src: (r.entity as Entity).src, text: r.text };
   });
   const comps = contracts.filter((e): e is Component => e.kind === 'component');
   const res = taskComponents(t, criteria, own, componentIndex(comps, ['krepi', 'kalyx']));
@@ -184,14 +182,17 @@ interface Built { entities: Entity[]; docs: DocSpec[]; repos: RepoInfo[]; plan: 
 
 /** The bundle: T1 (every case of taking and leaving a section), T3 (the cap), at krepi K1 and kalyx X1. */
 function build(): Built {
-  T1_D1 = `D1：见 \`docs/architecture.md#layers\`、\`docs/architecture.md#kernel\`、\`docs/architecture.md#architecture\`、krepi@${K1.slice(0, 7)}:${PT}/specification.md#steps, 与 \`page-tables/contract.md#walk\`；\`page-tables/contract.md#entry-points\` 已按标题取。`;
+  const k = `krepi@${K1.slice(0, 7)}`;
+  T3_DELIVERABLE = `${k}:docs/domains/boot-platform/boot/contract.md`;
+  T1_DELIVERABLE = `${T3_DELIVERABLE} 与 \`${k}:${PT}\``;
+  T1_D1 = `D1：见 \`${k}:docs/architecture.md#layers\`、\`${k}:docs/architecture.md#kernel\`、\`${k}:docs/architecture.md#architecture\`、${k}:${PT}/specification.md#steps, 与 \`${k}:${PT}/contract.md#walk\`；\`${k}:${PT}/contract.md#entry-points\` 已按标题取。`;
   const start = recordOf('progress/history/krepi/2026-11-01-f01-t01-start.md', 'start', '2026-11-01', T1, ['Start.'], [
     `krepi@${K0.slice(0, 7)}:docs/domains/vm/vm/contract.md`,        // the whole file, at another commit
     `krepi@${K1.slice(0, 7)}:${PT}/proof.md#not-proved`,              // the same anchor
   ]);
   const batch = recordOf('progress/history/krepi/2026-11-02-f01-t01-batch1.md', 'batch', '2026-11-02', T1, [
-    '改 `docs/domains/vm/vm/contract.md`。',
-    `见 https://github.com/casxi-lab/krepi/blob/main/${PT}/requirements.md#%E8%BE%B9%E7%95%8C。`,
+    `改 krepi@${K0.slice(0, 7)}:docs/domains/vm/vm/contract.md。`,
+    `见 https://github.com/casxi-lab/krepi/blob/${K1}/${PT}/requirements.md#%E8%BE%B9%E7%95%8C。`,
   ]);
   const t1Criteria = [criterion(T1, 'D1', T1_D1)];
   const t1 = withComponents(task(T1, 7, { deliverable: T1_DELIVERABLE, criteria: [`${T1}#D1`], records: [start.entity.id, batch.entity.id] }), t1Criteria, [start, batch]);
@@ -261,7 +262,7 @@ describe('component segments', () => {
     expect(s.components.map(c => [c.component, c.sections])).toEqual([
       ['component:krepi/boot', 1], ['component:krepi/page-tables', 11], ['component:krepi/architecture', 1], ['component:krepi/vm', 0],
     ]);
-    expect(s.components[0].refs).toEqual([{ source: 'row', cell: 'deliverable', form: 'name' }]);
+    expect(s.components[0].refs).toEqual([{ source: 'row', cell: 'deliverable', form: 'at' }]);
     expect(s.segments.filter(x => x.kind === 'component')).toEqual([
       seg(S('docs/domains/boot-platform/boot/contract.md', 'entry-points'), 'heading', BOOT),
       // By heading: every heading of the table, in file order (contract, requirements, specification,
@@ -276,8 +277,8 @@ describe('component segments', () => {
       seg(S(`${PT}/requirements.md`, 'scope-1'), 'heading', PT_REQ),
       seg(S(`${PT}/specification.md`, 'dependencies'), 'heading', PT_SPEC),
       seg(S(`${PT}/proof.md`, 'unclosed-dependencies'), 'heading', PT_PROOF),
-      // By anchor, in file order: the end of a path (`page-tables/contract.md#walk`), a percent-encoded
-      // anchor with a 。 after it, an anchor with a comma after it; not #entry-points again.
+      // By anchor, in file order: a backticked reference, a percent-encoded anchor with a 。 after it,
+      // an anchor with a comma after it; not #entry-points again.
       seg(S(`${PT}/contract.md`, 'walk'), 'anchor', PT_CONTRACT),
       seg(S(`${PT}/requirements.md`, '边界'), 'anchor', PT_REQ),
       seg(S(`${PT}/specification.md`, 'steps'), 'anchor', PT_SPEC),
@@ -289,7 +290,8 @@ describe('component segments', () => {
     expect(s.segments.filter(x => x.kind === 'context').map(x => [x.id, x.sha])).toEqual([
       [`krepi@${K0.slice(0, 7)}:docs/domains/vm/vm/contract.md`, K0], [`krepi@${K1.slice(0, 7)}:${PT}/proof.md#not-proved`, K1],
     ]);
-    expect(s.pointers).toEqual([]);
+    // The contracts the row names at a commit are pointers too.
+    expect(s.pointers.map(p => [p.kind, p.path, p.sha])).toEqual([['contract', 'docs/domains/boot-platform/boot/contract.md', K1], ['contract', `${PT}/contract.md`, K1]]);
   });
 
   it('puts them after the findings and before the dependencies, and in the cap', async () => {
@@ -314,19 +316,19 @@ describe('component segments', () => {
     expect(out).toContain(`=== component ${S('docs/architecture.md', 'layers')}  krepi docs/architecture.md:5-12 @${K1.slice(0, 7)}  ${section(S('docs/architecture.md', 'layers')).bytes} bytes; component:krepi/architecture, by anchor`);
     const lines = out.filter(l => l.startsWith('component  '));
     expect(lines).toEqual([
-      'component  component:krepi/boot  1 section; row deliverable name',
-      'component  component:krepi/page-tables  11 sections; row deliverable name, row D1 at, row D1 path, context progress/history/krepi/2026-11-01-f01-t01-start.md, record progress/history/krepi/2026-11-02-f01-t01-batch1.md:10 url',
-      'component  component:krepi/architecture  1 section; row D1 path',
-      'component  component:krepi/vm  0 sections; context progress/history/krepi/2026-11-01-f01-t01-start.md, record progress/history/krepi/2026-11-02-f01-t01-batch1.md:9 path',
+      'component  component:krepi/boot  1 section; row deliverable at',
+      'component  component:krepi/page-tables  11 sections; row deliverable at, row D1 at, context progress/history/krepi/2026-11-01-f01-t01-start.md, record progress/history/krepi/2026-11-02-f01-t01-batch1.md:10 url',
+      'component  component:krepi/architecture  1 section; row D1 at',
+      'component  component:krepi/vm  0 sections; context progress/history/krepi/2026-11-01-f01-t01-start.md, record progress/history/krepi/2026-11-02-f01-t01-batch1.md:9 at',
     ]);
     // After the segments and the dropped ones, before the pointers.
     expect(out.indexOf(lines[0])).toBeGreaterThan(out.findIndex(l => l.startsWith('=== context ')));
-    expect(out.indexOf(lines[3]) + 1).toBe(out.indexOf('pointers  0'));
+    expect(out.indexOf(lines[3]) + 1).toBe(out.indexOf('pointers  2'));
     const t3 = (await slice([T3, '--data', data], { CASXI_REPOS: repos })).stdout.split('\n');
     expect(t3).toContain(`=== component ${boot.id}  krepi ${boot.src.path}:3-6 @${K1.slice(0, 7)}  truncated: lines 3-4 kept, 17 of 26 bytes; component:krepi/boot, by heading`);
     expect(t3.filter(l => l.startsWith('dropped  dependency'))).toHaveLength(3);
     // With dropped segments too, the component line comes after their lines and before the pointers.
-    const bootLine = t3.indexOf('component  component:krepi/boot  1 section; row deliverable name');
+    const bootLine = t3.indexOf('component  component:krepi/boot  1 section; row deliverable at');
     expect(bootLine).toBe(t3.findLastIndex(l => l.startsWith('dropped  ')) + 1);
     expect(t3[bootLine + 1]).toMatch(/^pointers {2}\d+$/);
   });
@@ -351,7 +353,7 @@ describe('component segments', () => {
     short[1] = { ...short[1], id: `${short[1].id}-short` };
     short[0] = { ...short[0], sections: [short[1].id] };
     const names = [poly.id, missingFile[0].id, missingCommit[0].id, short[0].id];
-    const t = task(T2, 8, { components: names.map(component => ({ component, refs: [{ source: 'row', cell: 'deliverable', form: 'name' }] })) });
+    const t = task(T2, 8, { components: names.map(component => ({ component, refs: [{ source: 'row', cell: 'deliverable', form: 'at' }] })) });
     const b = build();
     const entities = [...b.entities.filter(e => e.id !== T2), t, ...missingFile, ...missingCommit, ...short];
     const dir = await writeBundle(join(tmp.dir, 'unreadable', 'data'), entities, b.docs, b.repos);

@@ -14,10 +14,10 @@ import { parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import { expandNumberList, parseConcludes, parseDelivers, partOf, proseRelations, titleProjects } from '../../extractor/old-reading/adrs.ts';
 import {
-  adrHistory, decisionAnchor, expandNumberList, extractAdrs, linkAdrs, parseAdr, parseAdrDate,
-  parseAdrStatus, parseBaselines, parseConcludes, parseDelivers, partOf, proseRelations, resolveAdrLink,
-  titleProjects, type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
+  adrHistory, decisionAnchor, extractAdrs, linkAdrs, parseAdr, parseAdrDate, parseAdrStatus, parseBaselines, resolveAdrLink,
+  type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
 } from '../../extractor/sources/adrs.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
@@ -183,7 +183,6 @@ describe('ADR files', () => {
       header: [{ label: '日期', value: '2026-10-07（America/Los_Angeles）' }, { label: '状态', value: 'ACCEPTED，依据用户本次明确选择。' }],
     }));
     expect(adr.laterChanges).toMatch(/^2026-10-08 命名补充/);
-    expect(adr.laterChangeEntries).toEqual([expect.objectContaining({ day: '2026-10-08', adrs: ['ADR-0002'], line: 6, from: 'paragraph' })]);
     expect(decisions).toEqual([expect.objectContaining({ id: 'ADR-0001#1', key: '1', anchor: 'd1', scheme: 'prose', title: adr.title })]);
     expect(decisions[0].src).toEqual({ repo: 'casxi-build', path: 'docs/decisions/0001-multi-repository.md', sha: SHA, line: 8, endLine: 12, anchor: '决策' });
     expect(decisions[0].text).toMatch(/^Calculator 采用多个独立 Git 项目/);
@@ -197,11 +196,7 @@ describe('ADR files', () => {
     expect(p.decisions[1].title).toBe('内核提供任务、内存、句柄、通信、事件等待和时间等机制');
     expect(p.adr.relations).toEqual([]);
     expect(p.adr.header.map(h => h.label)).toEqual(['日期', '状态', '后续变更', '后续细化', '背景']);
-    expect(p.notedRelations.map(r => [r.from, r.type, r.to, r.part ?? ''])).toEqual([
-      ['ADR-0004', 'partially-supersedes', 'ADR-0003', '第 1 项'],
-      ['ADR-0006', 'supplements', 'ADR-0003', '第 3 项'],
-      ['ADR-0005', 'refines', 'ADR-0003', ''],
-    ]);
+    expect(p.adr.laterChanges!.match(/ADR-\d{4}/g)).toEqual(expect.arrayContaining(['ADR-0004', 'ADR-0006']));
   });
 
   it('reads ADR-0004: 替代范围 as a partial supersession and the ADR-0039 note', () => {
@@ -209,7 +204,7 @@ describe('ADR files', () => {
     expect(adr).toEqual(expect.objectContaining({ scheme: 'prose', decisionCount: 1, projects: ['system', 'krepi', 'kyto'] }));
     expect(rels(adr)).toEqual([['partially-supersedes', 'ADR-0003', '第 1 项']]);
     expect(adr.relations[0]).toEqual(expect.objectContaining({ verb: '替代范围', source: 'header', structured: false, line: 5 }));
-    expect(adr.laterChangeEntries.map(e => [e.day, e.adrs])).toEqual([['2026-11-11', ['ADR-0039']]]);
+    expect(adr.laterChanges).toMatch(/^2026-11-11 .*ADR-0039/);
   });
 
   it('reads the redirect stub and ADR-0009', () => {
@@ -230,7 +225,6 @@ describe('ADR files', () => {
     expect(decisions.map(d => d.title)).toEqual(['0.5.0 只做地基', 'CAS 引入形式化证明', '大整数后端保留并列入可信边界', '性能节奏暂停', '功能验收与形式化验收分开记录']);
     expect(rels(adr)).toEqual([['generalizes', 'ADR-0008', '']]);
     expect(adr.laterChanges).toMatch(/^同日（2026-10-13），用户决定/);
-    expect(adr.laterChangeEntries).toEqual([expect.objectContaining({ day: '2026-10-13', adrs: [], from: 'section', line: 34 })]);
     expect(adr.authorities.map(a => a.path)).toEqual(['progress/archive/cas-features.md', 'progress/archive/cas-0.5.md']);
   });
 
@@ -282,7 +276,6 @@ describe('ADR files', () => {
       ['supplements', 'ADR-0016', ''], ['keeps', 'ADR-0017', '决策 3'], ['keeps', 'ADR-0024', '“默认”第 3 项'],
       ['related', 'ADR-0028', ''], ['keeps', 'ADR-0029', ''],
     ]);
-    expect(adr.laterChangeEntries.map(e => [e.day, e.adrs])).toEqual([['2026-11-09', ['ADR-0033']]]);
     expect(adr.baselines.filter(b => b.primary).map(b => b.repo)).toEqual(['casxi-build', 'kosmo', 'kalyx']);
   });
 
@@ -294,7 +287,6 @@ describe('ADR files', () => {
       ['revises', 'ADR-0031', '决策 1；决策 6；决策 7；决策 8；决策 9；决策 11；决策 12；决策 13；决策 15'],
       ['revises', 'ADR-0018', '决策 9'], ['revises', 'ADR-0002', ''], ['supplements', 'ADR-0016', ''],
     ]);
-    expect(adr.laterChangeEntries.map(e => [e.day, e.adrs])).toEqual([['2026-11-10', ['ADR-0031']], ['2026-11-11', ['ADR-0039', 'ADR-0004']]]);
     expect(adr.ownerDecisions).toHaveLength(6);
   });
 
@@ -318,7 +310,6 @@ describe('ADR files', () => {
     expect(p.adr.decisions).toEqual(['ADR-0040#1', 'ADR-0040#2']);
     expect(p.decisions.map(d => d.tag)).toEqual(['负责人已定', '规则推出']);
     expect(p.adr.laterChanges).toBe('暂无。');
-    expect(p.adr.laterChangeEntries).toEqual([]);
   });
 
   it('prefers front matter (synthetic ADR)', () => {
@@ -334,8 +325,8 @@ describe('ADR files', () => {
     expect(p.adr.src?.line).toBe(14);
     expect(p.decisions.map(d => [d.key, d.tag, d.project])).toEqual([['1', '负责人已定', 'kyto'], ['2', '负责人已定', 'kyto'], ['3', '推荐默认', 'kyto']]);
     expect(p.decisions[1].steps?.map(s => [s.line, s.anchor])).toEqual([[28, 'd2-s1'], [29, 'd2-s2']]);
-    // The prose names another relation: reported, not used.
-    expect(p.diagnostics.map(d => d.code)).toEqual(['adr-front-matter-relations']);
+    // The prose names another relation: not used, and not reported.
+    expect(p.diagnostics).toEqual([]);
   });
 
   it('reports drift instead of throwing', () => {
@@ -573,16 +564,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at c7bdb98', () 
     expect([...byN.values()].filter(a => a.delivers.length > 0).map(a => a.number)).toEqual(Object.keys(DELIVERS).map(Number));
     for (const [n, ods] of Object.entries(CONCLUDES)) expect(byN.get(Number(n))!.concludes).toEqual(ods);
     expect([...byN.values()].filter(a => a.concludes.length > 0).map(a => a.number)).toEqual(Object.keys(CONCLUDES).map(Number));
-    // A later-change note adds no relation (koine/0.3/A01/T00 D4); one the relating ADR does not state is info at the note.
+    // A later-change note adds no relation (koine/0.3/A01/T00 D4): ADR-0001's names ADR-0002, which states none.
     expect(byN.get(2)!.relations).toEqual([]);
     expect(r.edges.some(e => e.from === 'ADR-0002')).toBe(false);
-    const unmatched = r.diagnostics.filter(d => d.code === 'adr-later-change-unmatched');
-    expect(unmatched.map(d => d.message)).toEqual(expect.arrayContaining([
-      'ADR-0001: 后续变更 notes supplements by ADR-0002, which it does not state',
-      'ADR-0003: 后续变更 notes supplements by ADR-0006, which it does not state',
-      'ADR-0036: 后续变更 notes partially-supersedes by ADR-0039, which it does not state',
-    ]));
-    expect(unmatched.find(d => d.message.startsWith('ADR-0001:'))!.src).toEqual(expect.objectContaining({ path: 'docs/decisions/0001-multi-repository.md', line: 6 }));
     expect(byN.get(6)!.relations.map(x => [x.type, x.to, x.part ?? ''])).toEqual([['supplements', 'ADR-0005', '']]);
     // Every edge is one relation; edges carry the relation type.
     expect(r.edges).toHaveLength([...byN.values()].reduce((n, a) => n + a.relations.length, 0));
@@ -647,6 +631,51 @@ describe.skipIf(!pinned)('extractAdrs on casxi-build at db5c805c', () => {
     } finally {
       build.close();
     }
+  });
+});
+
+describe('an ADR with front matter: its facts are the block\'s and its links\' (koine/0.3/A02/T01, inference 21)', () => {
+  const PLAN = '../../plans/koine-0.3.md#推进队列', RECORD = '../../progress/history/koine/2026-12-08-a02-t01-start.md', BASIS = '../../progress/history/koine/2026-12-07-x.md';
+  const block = 'projects: [koine]\nrelations:\n  - {type: revises, adr: ADR-0098, part: 决策 1}\nbasis: [progress/history/koine/2026-12-07-x.md]\n';
+  const adr = ({ front = block, status = `见 [计划](${PLAN})，[记录](${RECORD}) 与 [依据](${BASIS})，[ADR-0098](0098-a.md)`, relation = '修订 [ADR-0098](0098-a.md) 决策 1', title = '测试' }) =>
+    `---\nkind: adr\ndate: 2026-12-08\nstatus: accepted\n${front}---\n\n# ADR-0099：${title}\n\n- 日期：2026-12-08\n- 状态：已采纳；${status}。\n- 依据：[记录](${BASIS})。\n- 关系：${relation}。\n\n## 决策\n\n1. **甲。** 正文。\n`;
+  const parsed = (over: Parameters<typeof adr>[0] = {}) => parseAdr(adr(over), 'docs/decisions/0099-test.md', ctx, RULES);
+  const target = (note: string) => parseAdr(`---\nkind: adr\ndate: 2026-12-07\nstatus: accepted\nprojects: [koine]\n---\n\n# ADR-0098：甲\n\n- 日期：2026-12-07\n- 状态：已采纳。\n- 后续变更：${note}\n\n## 决策\n\n1. **甲。** 正文。\n`, 'docs/decisions/0098-a.md', ctx, RULES);
+
+  it('the pages and records its 状态 bullet links are its authorities and process records, whatever the sentence says', () => {
+    const read = (status: string) => { const { authorities, processRecords } = parsed({ status }).adr; return { authorities, processRecords }; };
+    const want = { authorities: [{ path: 'plans/koine-0.3.md', anchor: '推进队列', line: 14 }], processRecords: ['progress/history/koine/2026-12-08-a02-t01-start.md'] };
+    for (const [a, b] of [['见', ''], ['以', ' 为准'], ['不以', ' 为准'], ['过程不在', '']]) {
+      expect(read(`${a} [计划](${PLAN})、[记录](${RECORD}) 与 [依据](${BASIS})、[ADR-0098](0098-a.md)${b}`), `${a}…${b}`).toEqual(want);
+    }
+  });
+
+  it('its relations, projects, delivers and concludes are the block\'s: the prose adds none and is not compared', () => {
+    for (const relation of ['修订 [ADR-0098](0098-a.md) 决策 1', '取代 [ADR-0097](0097-a.md)；交付 `koine/0.3/A02/T01` D1；对 OD-D643 作出结论', '不修订 [ADR-0098](0098-a.md)']) {
+      const { adr: a, diagnostics } = parsed({ relation, title: 'krepi 的测试' });
+      expect([rels(a), a.projects, a.delivers, a.concludes, a.basis], relation).toEqual([[['revises', 'ADR-0098', '决策 1']], ['koine'], [], [], ['progress/history/koine/2026-12-07-x.md']]);
+      expect(diagnostics, relation).toEqual([]);
+    }
+    // A block without the keys, or one that is no ADR's, gives none of them; the title and the prose do not stand in.
+    for (const front of ['', 'projects: krepi\n']) {
+      const a = parsed({ front, relation: '修订 [ADR-0098](0098-a.md)；交付 `koine/0.3/A02/T01` D1', title: 'krepi 的测试' }).adr;
+      expect([a.relations, a.projects, a.delivers, a.basis, a.projectsFrom], front).toEqual([[], [], [], [], 'front-matter']);
+    }
+    const other = parseAdr(adr({}).replace('kind: adr', 'kind: record'), 'docs/decisions/0099-test.md', ctx, RULES);
+    expect([other.adr.relations, other.adr.projects, other.diagnostics.map(d => d.code)]).toEqual([[], [], ['adr-front-matter-field']]);
+  });
+
+  it('the related ADR has the relation from the relating one; its 后续变更 marks it by the number alone and is not taken apart', () => {
+    for (const note of ['2026-12-08 [ADR-0099](0099-test.md) 修订决策 1。', 'ADR-0099。', '2026-12-08 ADR-0099 补充决策 2，不修订决策 1；ADR-0097 取代本 ADR。']) {
+      const [a, b] = [parsed(), target(note)];
+      const { diagnostics } = linkAdrs([a, b], { leasedAdrs: new Set(Array.from({ length: 97 }, (_, i) => i + 1)) });
+      expect(b.adr.inbound.map(r => [r.from, r.type, r.noted, r.source]), note).toEqual([['ADR-0099', 'revises', true, 'front-matter']]);
+      expect(diagnostics, note).toEqual([]);
+      expect(b.adr.laterChanges).toBe(note);
+    }
+    const [a, b] = [parsed(), target('暂无。')];
+    linkAdrs([a, b]);
+    expect(b.adr.inbound.map(r => r.noted)).toEqual([undefined]);
   });
 });
 

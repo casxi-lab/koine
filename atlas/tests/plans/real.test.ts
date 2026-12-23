@@ -16,11 +16,11 @@ const PINNED = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 
 const of = <T extends Entity>(es: Entity[], kind: T['kind']) => es.filter(e => e.kind === kind) as T[];
 
-/** check_krepi_stages.py's guardrail-2 figure: the most cross-milestone handoff rows one task receives. */
+/** check_krepi_stages.py's guardrail-2 figure: the most cross-milestone handoff rows one task receives in its project. */
 function maxHandoffs(edges: Edge[], project: string): number {
   const recv = new Map<string, Set<string>>();
   for (const e of edges) {
-    if (e.kind !== 'handoff' || !e.structured || !e.from.startsWith(`${project}/`) || !/\/T\d\d$/.test(e.to)) continue;
+    if (e.kind !== 'handoff' || !e.structured || ![e.from, e.to].every(x => x.startsWith(`${project}/`)) || !/\/T\d\d$/.test(e.to)) continue;
     const ms = (id: string) => id.split('/').slice(0, 3).join('/');
     if (ms(e.from) === ms(e.to)) continue;
     if (!recv.has(e.to)) recv.set(e.to, new Set());
@@ -98,52 +98,46 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     const deps = (v: string) => part.edges.filter(e => e.kind === 'depends' && live.find(t => t.id === e.from)?.version === v).length;
     expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(deps)).toEqual([365, 17, 91, 72, 5]);
     const caps = (v: string) => live.filter(t => t.version === v).reduce((a, t) => a + (t.budget.prLimit ?? 0), 0);
-    // Batch budgets ("≤3 批（casxi-build…，不计 PR 预算）", "1 批（只改 casxi-build）") set no PR cap: krepi −4, kosmo −2.
-    expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(caps)).toEqual([291, 25, 116, 75, 36]);
+    // Batch budgets ("≤3 批（casxi-build…，不计 PR 预算）", "1 批（只改 casxi-build）") set no PR cap; nor does a cell of this
+    // commit whose limit is in other words ("krepi 1 个 PR", "合计按 1 个 PR 计"), which only the old reading took.
+    expect(['krepi@0.1', 'kalyx@0.1', 'kalyx@0.2', 'kosmo@0.1', 'kyto@0.1'].map(caps)).toEqual([275, 25, 116, 75, 36]);
     expect(['krepi', 'kalyx', 'kosmo', 'kyto'].map(p => maxHandoffs(part.edges, p))).toEqual([3, 3, 3, 2]);
 
     // Cross-project relations.
     const has = (from: string, to: string, kind: string) => part.edges.some(e => e.from === from && e.to === to && e.kind === kind);
-    expect(has('krepi/0.1/F04/T07', 'kalyx@v0.1.0', 'locks')).toBe(true);
-    expect(has('krepi/0.1/F06/T01', 'kalyx@0.3', 'locks')).toBe(true);
-    expect(has('krepi@0.1', 'kalyx@0.1', 'locks')).toBe(true);
+    // The locks this commit has in sentences only are not read (koine/0.3/A02/T01 item 20): they stand in T06 now.
+    expect(part.edges.filter(e => e.kind === 'locks' && !e.aggregate && e.from.includes('/'))).toEqual([]);
     expect(has('kosmo@0.4', 'krepi@0.2', 'pairs')).toBe(true);
     expect(has('system', 'krepi@0.1', 'sequence')).toBe(true);
-    expect(has('krepi/0.1/F00/T04#D4', 'kyto/0.1/H00', 'criterion-prereq')).toBe(true);
     expect(has('kyto/0.1/E00/T00#D5', 'krepi/0.1/F01/T04#D4', 'criterion-prereq')).toBe(true);
     // kosmo's 跨项目时点 table states deliveries: kosmo/0.1/F04/T02 supplies krepi/0.1/F01/T04 (data-plans-2).
     expect(part.edges.find(e => e.from === 'kosmo/0.1/F04/T02' && e.to === 'krepi/0.1/F01/T04' && e.kind === 'cross-ref')).toMatchObject({ structured: true, supplies: true });
     expect(has('krepi/0.1/F01/T04', 'kosmo/0.1/F04/T02', 'criterion-prereq')).toBe(false);
-    // Criterion prerequisites: the kyto 等待的判据 table (16) and the one clause labelled "前提（判据级的跨项目前提…）：…"
-    // (krepi/0.1/F00/T04 D4 waits on kyto/0.1/H00; its H00/T03 mention lies inside H00). No other prose mention is one.
+    // Criterion prerequisites: the kyto 等待的判据 table (16). The clause labelled "前提（判据级的跨项目前提…）：…" of
+    // krepi/0.1/F00/T04 D4, a mention of kyto/0.1/H00, is none.
     const crit = part.edges.filter(e => e.kind === 'criterion-prereq' && !e.aggregate && !e.src?.path.startsWith('plans/archive/'));
     expect(crit.every(e => e.structured)).toBe(true);
-    expect(crit.filter(e => !e.declared)).toHaveLength(16);
-    expect(crit.filter(e => e.declared).map(e => `${e.from}→${e.to}`)).toEqual(['krepi/0.1/F00/T04#D4→kyto/0.1/H00']);
-    expect(part.edges.find(e => e.aggregate && e.kind === 'criterion-prereq' && e.from === 'krepi@0.1' && e.to === 'kyto@0.1')).toMatchObject({ structured: true, label: '判据级前提 ×1' });
+    expect(crit).toHaveLength(16);
+    expect(has('krepi/0.1/F00/T04', 'kyto/0.1/H00', 'cross-ref')).toBe(true);
     // kyma 0.1's own table (archived) names ids retired with it; its edges into live projects are left out.
     expect(part.edges.filter(e => e.src?.path === 'plans/archive/kyma-0.1.md' && !e.to.startsWith('kyma'))).toEqual([]);
     // R stages: the roadmap places R04/R05 work in kyto 0.1 (data-plans-8).
     const stage = (k: string) => of<Entity & { versions: string[] }>(es, 'stage').find(s => s.id === k)!.versions;
     expect(stage('R04')).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
     expect(stage('R05')).toEqual(['krepi@0.3', 'kyto@0.1']);
-    // Target-scope relations (coverage-3): the hardware krepi 0.2/0.3 wait on, and their version summaries.
-    const scopePre = (from: string, to: string) => part.edges.some(e => e.targetScope && e.kind === 'version-prereq' && e.from === `scope:krepi:${from}` && e.to === `scope:kyto:${to}`);
-    expect(scopePre('设备权限、输入与显示', 'HIL 输入注入与显示采集')).toBe(true);
-    expect(scopePre('CM5 板级支持', 'HIL 的 CM5 板型')).toBe(true);
-    expect(scopePre('CM5 板级支持', 'CM5 载板首版')).toBe(true);
-    expect(scopePre('整机验收', '装配与散热')).toBe(true);
-    for (const [f, t] of [['krepi@0.2', 'kyto@0.1'], ['krepi@0.2', 'kyto@0.2+'], ['krepi@0.3', 'kyto@0.1'], ['krepi@0.3', 'kyto@0.2+']]) {
-      expect(part.edges.find(e => e.aggregate && e.targetScope && e.from === f && e.to === t)?.label, `${f} → ${t}`).toMatch(/^目标全集前提 ×\d+$/);
-    }
+    // Target-scope relations by the relation words of 三格的文法, which this commit's 前提 cells hardly write: one clause
+    // turned round ("…以本条目为前提"), the other references mentions.
+    const scopeEdges = part.edges.filter(e => e.targetScope && !e.aggregate);
+    expect(scopeEdges.filter(e => e.kind === 'version-prereq').map(e => `${e.from}→${e.to}`)).toEqual(['scope:krepi:设备权限、输入与显示→scope:kyto:HIL 输入注入与显示采集']);
+    expect(scopeEdges.find(e => e.from === 'scope:krepi:CM5 板级支持' && e.to === 'scope:kyto:HIL 的 CM5 板型')).toMatchObject({ kind: 'cross-ref', structured: false });
     for (const e of part.edges) {
       expect(e.src?.sha).toBe(PINNED);
       if (e.label) expect(e.label.length).toBeLessThanOrEqual(160);
     }
 
-    // Every entity has a source with a line; nothing above info.
+    // Every entity has a source with a line; nothing above info but the budgets this commit has in other words.
     for (const e of es) expect(e.src?.line, e.id).toBeGreaterThan(0);
-    expect(part.diagnostics.filter(d => d.level !== 'info')).toEqual([]);
+    expect(part.diagnostics.filter(d => d.level !== 'info' && d.code !== 'plan-budget-unparsed')).toEqual([]);
   });
 
   it('extracts at the current head without errors', async () => {

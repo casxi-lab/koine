@@ -3,26 +3,30 @@
 // in task rows and in the plan's own prerequisite tables. A stage plan split by milestone
 // (ADR-0066) is read as its index page joined with its milestone pages (joinStagePlan).
 //
+// What a plan states it states in a column (koine/0.3/A02/T01): prerequisites and locks in the tables T06 and T07,
+// reserved rows in the queue's 预留 column, the budget in the first clause of its cell; no wording of a row is read.
+//
 // Rules follow casxi-build scripts/check_krepi_stages.py (see the survey, plans.md §1–§7): tables
 // are found by header text, IDs use ASCII look-arounds and EN DASH ranges (shared/ids.ts), a
 // milestone reference stands for all of its tasks, every task row has six cells. Drift is reported
-// as diagnostics; a bad row never stops the parse.
+// as diagnostics; a bad row never stops the parse. What sources/stages.ts judges on the same tables (an ID defined
+// twice, cancelled and defined, or of another stage; a dependency undefined, cancelled or in a cycle; a missing queue;
+// the checkpoints' tags, members and positions) is reported there only (`stage-*`, 0.3's DD-220).
 
 import { posix } from 'node:path';
 import type {
-  Budget, Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
+  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
-import { bindTable, budgetScales, tableSpec, type BoundTable } from '../lib/spec.ts';
+import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
-  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, budgetHead, cell, labelAround, mentionRole, negatedBefore, oneLine,
-  parseBudget, parsePositions, plain, resolvePath, splitCriteria, splitTop, stripTicks, uniq,
+  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
+  splitCriteria, splitTop, stripTicks, uniq,
 } from './plans-util.ts';
-import { scopeRefs } from './plans-scope.ts';
-import { splitOutside } from '../lib/three-cells.ts';
+import { entryRefsAt, splitOutside } from '../lib/three-cells.ts';
 
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 
@@ -64,11 +68,10 @@ interface Row {
   criteria: Md;
   excludes: Md;
   deps: Md;
-  critParts: ReturnType<typeof splitCriteria>['parts'];
   depRefs: string[];
 }
 
-const workRefs = (raw: string): Ref[] => scanRefs(raw, { bareNumbers: false }).filter(r => r.kind === 'work');
+const workRefs = (raw: string): Ref[] => scanRefs(raw).filter(r => r.kind === 'work');
 
 /** The names of type `id`'s columns (lib/spec.ts) that a table bound by an old header lacks. */
 function headerMismatch(t: MdTable, b: BoundTable): string[] {
@@ -101,28 +104,9 @@ export function queueTable(doc: MdDoc, legacy: boolean): { section?: MdSection; 
 }
 
 /**
- * The scale and limit of a budget whose old reading gives no scale, from the head of its first clause
- * (Budget.head): `size`; a limit in `批` as `batchLimit`, in `PR` or `atlas/ 的 PR` as `prLimit`, with the
- * text after the scale up to the next “，” outside brackets as `prLimitText` (as the old reading takes it).
- */
-export function budgetFromHead(b: Budget, head: NonNullable<Budget['head']>): void {
-  if (!['S', 'M', 'L', 'XL'].includes(head.size)) return;
-  b.size = head.size as Budget['size'];
-  if (head.unit === '批') {
-    b.batchLimit = head.limit;
-    return;
-  }
-  b.prLimit = head.limit;
-  const afterScale = splitOutside(splitOutside(b.raw.trim(), '；')[0], '，')[1];
-  if (afterScale) b.prLimitText = afterScale.trim();
-}
-
-/**
- * The task ids the queue of a stage plan marks reserved (T04's 预留 cell `是`; ADR-0079 decision 9). The
- * reserved rows are the ones the `**SR：` line names; after the migration the line states the rule only
- * and names none, and the column gives them (koine/0.3/A02/T00 inventory no 71): the three readers
- * (Task.reserved here, sources/stages.ts and sources/stage-pages.ts) take these only then, or where the
- * plan has no `**SR：` line.
+ * The task ids the queue of a stage plan marks reserved (T04's 预留 cell `是`; ADR-0079 decision 9), the one reading of
+ * the reserved rows: Task.reserved here, sources/stages.ts and sources/stage-pages.ts. The `**SR：` line of a plan
+ * states the rule (共用判据 SR) and is text for people.
  */
 export function queueReserved(doc: MdDoc, legacy: boolean): string[] {
   const { table } = queueTable(doc, legacy);
@@ -349,14 +333,12 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         continue;
       }
       if (row.cells.length !== t.headers.length) d('warning', 'table-cell-count', `${id}: ${row.cells.length} cells, header has ${t.headers.length}`, row.line);
-      if (msRows.has(id)) d('error', 'plan-duplicate-milestone', `${id} defined twice`, row.line);
       msRows.set(id, { id, outcome: cell(row, c.outcome), close: cell(row, c.close), line: row.line });
     }
   }
 
   // ---- milestone sections and their task tables ----
   const rows: Row[] = [];
-  const taskIds = new Set<string>();
   const sections = new Map<string, MdSection>();
   const taskTablesOf = new Map<string, TaskTables['tables']>();
   for (const x of taskTables(doc, id => { const w = parseWorkId(id); return !!w && !w.isTask && own(id); }, legacy)) {
@@ -395,7 +377,6 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         if (r) {
           rows.push(r);
           ms.tasks.push(r.task.id);
-          taskIds.add(r.task.id);
         }
       }
     }
@@ -427,13 +408,9 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       if (id !== '') d('warning', 'plan-task-row', `${ms.id}: row ${JSON.stringify(id.slice(0, 40))} is not a task ID`, row.line);
       return undefined;
     }
-    if (!own(id)) {
-      d('error', 'plan-task-stage', `${id} does not belong to ${version}`, row.line);
-      return undefined;
-    }
+    if (!own(id)) return undefined;
     if (w.milestone !== ms.id) d('warning', 'plan-task-parent', `${id} is listed under ${ms.id}`, row.line);
     if (row.cells.length !== t.headers.length) d('warning', 'table-cell-count', `${id}: ${row.cells.length} cells, header has ${t.headers.length}`, row.line);
-    if (taskIds.has(id)) d('error', 'plan-duplicate-task', `${id} defined twice`, row.line);
     const deliverable = cell(row, ci.del), deps = cell(row, ci.dep), criteria = cell(row, ci.crit);
     const excludes = cell(row, ci.exc), budget = cell(row, ci.bud);
     const split = splitCriteria(criteria);
@@ -450,18 +427,8 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     const refs = workRefs(deps);
     const depRefs = uniq(refs.filter(r => parseWorkId(r.id)?.project === project).map(r => r.id));
     if (refs.length === 0 && !NONE.test(depsPlain) && !note) d('warning', 'plan-deps-unparsed', `${id}: 验收依赖 ${JSON.stringify(depsPlain.slice(0, 60))} names no ID`, row.line);
-    const b = parseBudget(budget);
-    // The head of the first clause as T02 writes it after the migration, the scales and units from the spec (ADR-0079 decision 10).
-    const head = budgetHead(plain(budget), scales, units);
-    if (head && (head.rest === '' || head.rest?.startsWith('，'))) {
-      const { rest: _rest, ...h } = head;
-      b.head = h;
-    }
-    // The migration window (koine/0.3/A02/T00 inventory no 71): a cell the old reading reads no scale from
-    // (`M，≤3 PR` is no `M；…`) takes its scale and limit from the head; the old reading stays first.
-    if (!b.size && b.head) budgetFromHead(b, b.head);
-    if (!b.size) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with S/M/L；`, row.line);
-    else if (b.prLimit === undefined && b.batchLimit === undefined) d('info', 'plan-budget-no-cap', `${id}: no PR cap in 预算`, row.line);
+    const b = readBudget(budget, scales, units, legacy || historyRun());
+    if (!b.head) d('warning', 'plan-budget-unparsed', `${id}: 预算 does not start with “<规模>，<上限> <单位>”`, row.line);
     const task: Task = {
       id, kind: 'task', title: id, project, version, milestone: ms.id, stream: w.stream,
       deliverable, deps: [], depsRaw: deps, ...(note ? { depsNote: note[1] } : {}),
@@ -470,11 +437,10 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       findings: [], artifacts: [], ...(split.lead ? { criteriaLead: split.lead } : {}), src: ctx.src(path, row.line),
     };
     out.tasks.push(task);
-    return { task, line: row.line, deliverable, criteria, excludes, deps, critParts: split.parts, depRefs };
+    return { task, line: row.line, deliverable, criteria, excludes, deps, depRefs };
   }
 
   // ---- cancelled tasks ----
-  const cancelledIds = new Set<string>();
   const cancelSec = doc.section('取消的任务', 2);
   if (cancelSec) {
     // T05: 取消的 ID, 取消日期, 原范围, 继任.
@@ -486,8 +452,6 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
           d('warning', 'plan-cancelled-row', `cancelled row ${JSON.stringify(id)} is not a ${version} task`, row.line);
           continue;
         }
-        if (taskIds.has(id)) d('error', 'plan-cancelled-defined', `${id} is cancelled and defined`, row.line);
-        cancelledIds.add(id);
         const scope = colCell(b, row, 2) ?? '';
         const day = /\d{4}-\d{2}-\d{2}/.exec(colCell(b, row, 1) ?? '')?.[0];
         out.cancelled.push({
@@ -520,29 +484,22 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         deps.push(ref);   // an earlier stage of the same project (allowed by the checker; resolved by the caller)
         continue;
       }
-      if (cancelledIds.has(ref)) d('error', 'plan-dep-cancelled', `${r.task.id} depends on cancelled ${ref}`, r.line);
-      const members = closure(ref);
-      if (members.length === 0) d('error', 'plan-dep-undefined', `${r.task.id} depends on undefined ${ref}`, r.line);
-      deps.push(...members.filter(m => m !== r.task.id));
+      deps.push(...closure(ref).filter(m => m !== r.task.id));
     }
     r.task.deps = uniq(deps);
     for (const dep of r.task.deps) {
       out.edges.push({ from: r.task.id, to: dep, kind: 'depends', structured: true, src: ctx.src(path, r.line) });
     }
   }
-  if (hasCycle(out.tasks)) d('error', 'plan-dep-cycle', 'the dependency graph has a cycle');
 
   // ---- progress queue ----
   // The positions, entries, order and the unqueued tasks are judged by sources/stages.ts on the same table
   // (queueTable), at the level of the checker it replaced (DD-169, koine/0.3/A01/T01 batch 1).
   const { section: queueSec, table: queue } = queueTable(doc, legacy);
-  const queueOf = new Map<string, number>();
   const queueCheckpoint = new Map<string, { tag: string; line: number }>();
-  if (!queueSec) d('error', 'plan-no-queue', 'no ## 推进队列 section');
-  else {
+  if (queueSec) {
     // T04: 位次, Task ID, 预留, 检查点, 线, 目标 (each variant has some of them).
-    if (!queue) d('error', 'plan-no-queue', `no queue table (one of the T04 headers: ${(tableSpec()?.type('T04')?.headers.slice(1) ?? []).map(h => `| ${h.join(' | ')} |`).join(', ')})`, queueSec.line);
-    else {
+    if (queue) {
       const { t: qt, b: qb } = queue;
       // The plan changes that are no tasks: the `P<n>：` items of a list before the table (T04, ADR-0079 decision 7).
       for (const item of doc.listItems(queueSec)) {
@@ -558,7 +515,6 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         const id = stripTicks(colCell(qb, row, 1) ?? '');
         const task = byId.get(id);
         if (!task) continue;
-        queueOf.set(id, n);
         task.queue = n;
         const goal = colCell(qb, row, 5);
         if (goal !== undefined && !NONE.test(goal.trim())) {
@@ -568,7 +524,7 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
         // The 线 cell, a structural column (koine 0.1–0.3); it orders only and gives no active slot (ADR-0079 decision 14).
         const line = colCell(qb, row, 4);
         if (line !== undefined && stripTicks(line) !== '' && !NONE.test(stripTicks(line))) task.queueLine = stripTicks(line);
-        // The 预留 cell (T04, ADR-0079 decision 9): 是 or —; the reserved rows are still the ones the SR line names (D5).
+        // The 预留 cell (T04, ADR-0079 decision 9): 是 or —.
         const reserved = colCell(qb, row, 2)?.trim();
         if (reserved === '是') task.queueReserved = true;
         else if (reserved !== undefined && NONE.test(reserved)) task.queueReserved = false;
@@ -588,34 +544,20 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       const { t: ct, b: cb } = checkpoints;
       const owner = new Map<string, string>();
       const found = ct.rows.filter(r => CHECKPOINT_TAG.test(stripTicks(colCell(cb, r, 0) ?? '')));
-      const expect = [...found.slice(1).map((_, i) => `v${stage}.0-dev.${i + 1}`), `v${stage}.0`];
       const tags = found.map(r => stripTicks(colCell(cb, r, 0)!));
-      if (found.length > 0 && tags.join() !== expect.join()) d('warning', 'plan-checkpoint-tags', `checkpoint tags are ${tags.join(', ')}, expected ${expect.join(', ')}`, ct.line);
       found.forEach((row, order) => {
         const tag = tags[order];
         const id = `${project}@${tag}`;
         const tasksCell = colCell(cb, row, 2) ?? '';
         const members: string[] = [];
         for (const r of workRefs(tasksCell)) {
-          if (!own(r.id)) continue;
-          if (cancelledIds.has(r.id)) d('error', 'plan-checkpoint-cancelled', `${tag} names cancelled ${r.id}`, row.line);
-          const c = closure(r.id);
-          if (c.length === 0 && !cancelledIds.has(r.id)) d('error', 'plan-checkpoint-undefined', `${tag} names undefined ${r.id}`, row.line);
-          members.push(...c);
+          if (own(r.id)) members.push(...closure(r.id));
         }
         const tasks = uniq(members);
-        for (const t of tasks) {
-          if (owner.has(t)) d('error', 'plan-checkpoint-overlap', `${t} belongs to ${owner.get(t)} and ${tag}`, row.line);
-          else owner.set(t, id);
-        }
+        for (const t of tasks) if (!owner.has(t)) owner.set(t, id);
         const stated = /（(\d+) 项/.exec(tasksCell)?.[1];
         if (stated && Number(stated) !== tasks.length) d('warning', 'plan-count-mismatch', `${tag}: 任务 states ${stated} tasks, the cell names ${tasks.length}`, row.line);
         const posRaw = colCell(cb, row, 3) ?? '';
-        const places = new Set(parsePositions(posRaw));
-        const actual = new Set(tasks.map(t => queueOf.get(t)).filter((n): n is number => n !== undefined));
-        if (places.size !== actual.size || [...places].some(p => !actual.has(p))) {
-          d('warning', 'plan-checkpoint-positions', `${tag}: 队列位次 ${posRaw} do not match the queue positions of its tasks`, row.line);
-        }
         const title = colCell(cb, row, 1) ?? '';
         const content = colCell(cb, row, 4);
         out.checkpoints.push({
@@ -627,13 +569,6 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
       for (const t of out.tasks) {
         const cp = owner.get(t.id);
         if (cp) t.checkpoint = cp;
-        else if (found.length > 0) d('error', 'plan-checkpoint-missing', `${t.id} belongs to no checkpoint`, t.src?.line);
-      }
-      for (const t of out.tasks) {
-        const order = (id?: string) => out.checkpoints.find(c => c.id === id)?.order ?? -1;
-        for (const dep of t.deps) {
-          if (order(owner.get(dep)) > order(t.checkpoint)) d('warning', 'plan-checkpoint-order', `${t.id} (${t.checkpoint}) depends on ${dep} of a later checkpoint`, t.src?.line);
-        }
       }
     }
   }
@@ -642,96 +577,42 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
     if (t && t.checkpoint !== `${project}@${q.tag}`) d('warning', 'plan-queue-checkpoint', `${id}: queue says ${q.tag}, checkpoint table says ${t.checkpoint ?? 'none'}`, q.line);
   }
 
-  // ---- relations written in task rows ----
+  // ---- references written in task rows ----
+  // What a row waits on and locks stands in the prerequisite tables (T06, T07) only; a work ID in its cells is a reference
+  // by its column, whatever the words around it say: 不含 hands work over, the other cells mention it.
   const push = (from: string, to: string, kind: EdgeKind, structured: boolean, line: number, label?: string) => {
     out.edges.push({ from, to, kind, structured, ...(label ? { label } : {}), src: ctx.src(path, line) });
   };
   for (const r of rows) {
     const id = r.task.id;
-    // Own-project handoffs: IDs named in 不含 (guardrail 2 counts the cross-milestone ones).
     for (const ref of workRefs(r.excludes)) {
-      const w = parseWorkId(ref.id)!;
-      if (w.project !== project) continue;
-      if (ref.id === id) continue;
-      push(id, ref.id, 'handoff', true, r.line, labelAround(r.excludes, ref.start, ref.end, ref.id));
+      if (ref.id !== id) push(id, ref.id, 'handoff', true, r.line, labelAround(r.excludes, ref.start, ref.end, ref.id));
     }
-    // Cross-project mentions, classified by column.
-    const cols: [Md, 'criteria' | 'excludes' | 'deliverable' | 'deps'][] = [
-      [r.deliverable, 'deliverable'], [r.deps, 'deps'], [r.criteria, 'criteria'], [r.excludes, 'excludes'],
-    ];
-    // IDs the row says it does not wait on ("不等 `X`" in any cell): no prerequisite of the row names them.
-    const notWaiting = new Set<string>();
-    for (const [raw] of cols) for (const ref of workRefs(raw)) if (negatedBefore(raw, ref.start)) notWaiting.add(ref.id);
-    for (const [raw, col] of cols) {
-      for (const ref of workRefs(raw)) {
-        const w = parseWorkId(ref.id);
-        if (!w || w.project === project) continue;
-        const label = labelAround(raw, ref.start, ref.end, ref.id);
-        if (col === 'criteria') {
-          // A criterion waits on another project's work only where its clause says so explicitly
-          // (mentionRole); conditional inputs, record-only and boundary mentions are references, and
-          // so is "作为 X 的前提" ('reverse': X's own plan row states what it waits on).
-          let role = mentionRole(raw, ref.start, ref.end);
-          if ((role === 'declared' || role === 'marked') && [...notWaiting].some(n => ref.id === n || ref.id.startsWith(`${n}/`))) {
-            if (role === 'declared') d('warning', 'plan-prereq-negated', `${id}: 完成判据 labels ${ref.id} a prerequisite, but the row says 不等 it`, r.line);
-            role = 'negated';
-          }
-          if (role === 'declared' || role === 'marked') {
-            const part = r.critParts.find(p => ref.start >= p.start && ref.start < p.end);
-            const crit = /(?:`?\s*)D(\d+)(?![0-9])/.exec(raw.slice(ref.end, ref.end + 6));
-            const to = crit && crit.index <= 2 ? `${ref.id}#D${crit[1]}` : ref.id;
-            out.edges.push({
-              from: part ? `${id}#${part.key}` : id, to: w.isTask ? to : ref.id, kind: 'criterion-prereq',
-              structured: role === 'declared', ...(role === 'declared' ? { declared: true as const } : {}), label, src: ctx.src(path, r.line),
-            });
-          } else {
-            push(id, ref.id, 'cross-ref', false, r.line, label);
-          }
-        } else if (col === 'excludes') {
-          push(id, ref.id, 'handoff', false, r.line, label);
-        } else if (col === 'deliverable') {
-          const seg = raw.slice(Math.max(0, ref.start - 80), ref.end);
-          const sentence = seg.slice(Math.max(seg.lastIndexOf('。'), seg.lastIndexOf('；')) + 1);
-          push(id, ref.id, sentence.includes('承接') ? 'takes-over' : 'cross-ref', false, r.line, label);
-        } else {
-          // Only the projects of PROJECT_RULES.foreignDependencies may (a warning); every other one, a project founded
-          // later too, writes its own dependencies only (OD-D355).
-          if (activeProjects().includes(w.project)) d(ruleHas('foreignDependencies', project) ? 'warning' : 'error', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the criteria`, r.line);
-          push(id, ref.id, 'cross-ref', false, r.line, label);
-        }
+    // Only the projects of PROJECT_RULES.foreignDependencies may name others in 验收依赖 (a warning); every other one, a
+    // project founded later too, writes its own dependencies only (OD-D355; the error stage-dep-foreign, sources/stages.ts).
+    if (ruleHas('foreignDependencies', project)) {
+      for (const ref of workRefs(r.deps)) {
+        const other = parseWorkId(ref.id)!.project;
+        if (other !== project && activeProjects().includes(other)) d('warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the prerequisite table`, r.line);
       }
     }
-    // Locked tags of another project: "锁定为 `v0.1.0`", "锁定 kalyx 标签 `v0.3.0`".
-    for (const raw of [r.deliverable, r.criteria]) {
-      for (const m of raw.matchAll(/锁定[^。；`]{0,16}`(v\d+\.\d+\.\d+(?:-dev\.\d+)?)`/g)) {
-        const before = raw.slice(0, m.index! + m[0].length);
-        const names = [...before.matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine)(?![0-9A-Za-z_/])/g)].map(x => x[1]);
-        const other = names.reverse().find(n => n !== project);
-        if (!other) continue;
-        const label = labelAround(raw, m.index!, m.index! + m[0].length, m[1]);
-        push(id, `${other}@${m[1]}`, 'locks', false, r.line, label);
+    for (const raw of [r.deliverable, r.deps, r.criteria]) {
+      for (const ref of workRefs(raw)) {
+        if (parseWorkId(ref.id)!.project !== project) push(id, ref.id, 'cross-ref', false, r.line, labelAround(raw, ref.start, ref.end, ref.id));
       }
     }
   }
-  // Cross-project mentions in milestone 成果 cells (e.g. kyto H00 "承接 `krepi/0.1/F00/T04` 的工具部分").
+  // Other projects' work IDs in the 成果 cells of the milestone tables.
   for (const ms of out.milestones) {
     const def = msRows.get(ms.id);
     if (!def) continue;
     for (const ref of workRefs(def.outcome)) {
-      const w = parseWorkId(ref.id);
-      if (!w || w.project === project) continue;
-      const seg = def.outcome.slice(Math.max(0, ref.start - 80), ref.end);
-      const sentence = seg.slice(Math.max(seg.lastIndexOf('。'), seg.lastIndexOf('；')) + 1);
-      push(ms.id, ref.id, sentence.includes('承接') ? 'takes-over' : 'cross-ref', false, def.line, labelAround(def.outcome, ref.start, ref.end, ref.id));
+      if (parseWorkId(ref.id)!.project !== project) push(ms.id, ref.id, 'cross-ref', false, def.line, labelAround(def.outcome, ref.start, ref.end, ref.id));
     }
   }
 
-  // ---- reserved rows: the tasks the `**SR：` line names (共用判据 SR; whether they are runnable is the join's) ----
-  const sr = /^\*\*SR：.*$/m.exec(doc.text);
-  const named = new Set(sr ? scanRefs(sr[0], { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id) : []);
-  // Where the line names none (the migrated writing), the queue's 预留 column (no 71).
-  for (const id of named.size === 0 ? queueReserved(doc, legacy) : []) named.add(id);
-  for (const t of out.tasks) if (named.has(t.id)) t.reserved = { runnable: false };
+  // ---- reserved rows: the queue's 预留 column (whether they are runnable is the join's) ----
+  for (const t of out.tasks) if (t.queueReserved) t.reserved = { runnable: false };
 
   // ---- structured prerequisite tables ----
   // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
@@ -822,12 +703,9 @@ function listRef(item: string): { ids: EntityId[]; project?: string } {
   if (w && w.id === (crit ? crit[1] : x) && (!crit || w.isTask)) return { ids: [x], project: w.project };
   const tag = /^([a-z][a-z0-9-]*)@(v\d+\.\d+\.\d+(?:-dev\.\d+)?)$/.exec(x);
   if (tag) return { ids: [x], project: tag[1] };
-  const entries = scopeRefs(x);
   const projects = tableSpec()?.projectKeys.map(k => k.key) ?? [];
-  if (entries.length > 0 && entries[0].start === 0 && entries[0].end === x.length && entries[0].project && projects.includes(entries[0].project)) {
-    return { ids: entries.map(e => `scope:${e.project}:${e.name}`), project: entries[0].project };
-  }
-  return { ids: [] };
+  const entry = entryRefsAt(x, projects)[0];
+  return entry && entry.start === 0 && entry.end === x.length ? { ids: entry.ref.ids, project: entry.ref.project } : { ids: [] };
 }
 
 /**
@@ -951,19 +829,4 @@ export function dedupeEdges(edges: Edge[]): Edge[] {
 function idx(list: string[], x: string): number {
   const i = list.indexOf(x);
   return i === -1 ? list.length : i;
-}
-
-function hasCycle(tasks: Task[]): boolean {
-  const deps = new Map(tasks.map(t => [t.id, t.deps]));
-  const state = new Map<string, 1 | 2>();
-  const visit = (id: string): boolean => {
-    const s = state.get(id);
-    if (s === 1) return true;
-    if (s === 2) return false;
-    state.set(id, 1);
-    for (const d of deps.get(id) ?? []) if (visit(d)) return true;
-    state.set(id, 2);
-    return false;
-  };
-  return tasks.some(t => visit(t.id));
 }

@@ -9,8 +9,9 @@ import { createContext, parseCtx, Snapshot } from '../../extractor/lib/context.t
 import type { GitCommit } from '../../extractor/lib/git.ts';
 import { parseMd } from '../../parse/md.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
 import {
-  buildShards, docHistory, docKindOf, docProjectOf, docRefs, extractDocs, mainRepoOf, maskUrls, mergeDocEntities,
+  buildShards, docHistory, docKindOf, docProjectOf, docRefs, extractDocs, maskUrls, mergeDocEntities,
   parseDoc, resolveDocLink, searchTextOf, shardGroupOf, truncateUtf8, type DocsExtract,
 } from '../../extractor/sources/docs.ts';
 
@@ -49,8 +50,6 @@ describe('kinds and projects by path', () => {
     expect(docProjectOf('docs/proposals/object-wait.md')).toBeUndefined();
     expect(docProjectOf('docs/decisions/0036-kyma-into-kyto-and-hil.md')).toBeUndefined();
     expect(docProjectOf('plans/roadmap.md')).toBeUndefined();
-    expect(['krepi', 'koine', 'cas', 'system', 'maintenance'].map(d => mainRepoOf(`progress/history/${d}/x.md`)))
-      .toEqual(['krepi', 'casxi-build', 'casxi-cas', 'casxi-system', undefined]);
   });
 });
 
@@ -111,10 +110,10 @@ describe('references', () => {
       '# 批次记录：krepi/0.1/F04/T08 批 1',
       '',
       '- 依据：[ADR-0040](../../../docs/decisions/0040-x.md)；[本记录](2026-11-11-x.md)；KD-140 与 KD-140。',
-      '- 交付：krepi PR #43，合并为 main@`540baf6`；见 [锚点](#02-前复核)。',
+      '- 交付：krepi PR #43，合并为 krepi main@`540baf6`；见 [锚点](#02-前复核)。',
       '- 链接：https://github.com/erthoaers/casxi-cas/pull/52 与 [开工](2026-11-11-y.md)、[缺失](missing.md)。',
     ].join('\n');
-    const refs = docRefs(path, parseMd(text), { paths: new Set([path, 'docs/decisions/0040-x.md', 'progress/history/krepi/2026-11-11-y.md']), mainRepo: 'krepi' });
+    const refs = docRefs(path, parseMd(text), { paths: new Set([path, 'docs/decisions/0040-x.md', 'progress/history/krepi/2026-11-11-y.md']) });
     expect(refs).toEqual([
       { target: 'krepi/0.1/F04/T08', line: 1 },
       { target: 'ADR-0040', line: 3 },
@@ -153,7 +152,7 @@ describe('references', () => {
   it('reads main@ in the frozen trees\' records by directory, a commit of koine\'s first-parent history as koine\'s', () => {
     const koine = 'ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12';
     const text = ['# CAS 记录', '', '- 合并为 main@`27702c8c`；分支（自 main@`ab12cd34`）。', '- casxi-build main@`5555555`。'].join('\n');
-    const read = (path: string) => docRefs(path, parseMd(text), { mainRepo: mainRepoOf(path), buildCommit: sha => koine.startsWith(sha) })
+    const read = (path: string) => docRefs(path, parseMd(text), { permit: new OldReading().permit({ kind: 'record', file: path, head: false }), buildCommit: sha => koine.startsWith(sha) })
       .filter(r => /@[0-9a-f]{7}$/.test(r.target)).map(r => [r.line, r.target]);
     expect(read('progress/history/cas/2026-10-10-x.md')).toEqual([[3, 'casxi-build@ab12cd3'], [3, 'casxi-cas@27702c8'], [4, 'casxi-build@5555555']]);
     expect(read('progress/history/system/2026-10-10-x.md')).toEqual([[3, 'casxi-build@ab12cd3'], [3, 'casxi-system@27702c8'], [4, 'casxi-build@5555555']]);

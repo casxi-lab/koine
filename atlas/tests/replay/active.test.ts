@@ -39,7 +39,7 @@ const stagePlan = (version: string, rows: [string, string][], lead: string[] = [
   '## 功能任务', '', `### kosmo/${version}/F00 基座`, '',
   '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
   ...rows.map(([id, deps]) => `| ${id} | 交付 | ${deps} | D1：写。 | — | S；1 PR |`), '',
-  '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', ...rows.map(([id], i) => `| ${i + 1} | \`${id}\` | 第 ${i + 1} |`),
+  '## 推进队列', '', '| 位次 | Task ID | 预留 | 目标 |', '| --- | --- | --- | --- |', ...rows.map(([id], i) => `| ${i + 1} | \`${id}\` | ${id === T(4) ? '是' : '—'} | 第 ${i + 1} |`),
 ]);
 /** A status page: the milestone's status row (the stage checks want one), then the tasks' `rows` (ID, work state, note). */
 const statusPage = (version: string, rows: [string, string, string][]) => text([
@@ -58,7 +58,7 @@ const FILES: Record<string, string> = {
   'AGENTS.md': '# AGENTS\n', 'CONTRIBUTING.md': '# Contributing\n', 'plans/kosmo.md': PROJECT_PLAN,
   'plans/kosmo-0.1.md': stagePlan('0.1', [
     [T(0), '—'], [T(1), `\`${T(0)}\``], [T(2), `\`${T(1)}\``], [T(3), '—'], [T(4), '—'], [T(5), '—'], [T(6), '—'], [T(7), '—'],
-  ], ['', `**SR：预留任务**：\`${T(4)}\` 是预留行，有归属它、尚未处置的发现时才可执行。`]),
+  ], ['', `**SR：预留任务**：\`${T(4)}\` 是预留行（推进队列的“预留”列），有归属它、尚未处置的发现时才可执行。`]),
   'progress/projects/kosmo-0.1.md': statusPage('0.1', [
     [T(0), 'COMPLETE', '—'], [T(1), 'IN PROGRESS', '批 1'], [T(2), 'PLANNED', '—'], [T(3), 'BLOCKED', '按 TS-07 第 1 项停止，预算用尽'],
     [T(4), 'PLANNED', '预留'], [T(5), 'PLANNED', '—'], [T(6), 'PLANNED', '—'], [T(7), 'PLANNED', '—'],

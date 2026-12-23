@@ -17,7 +17,7 @@
 //   judged either while the row is 已回退 (koine/0.3/A04/T07 D3, 0.3's DD-376). The last column, 承接任务, is — or backticked task IDs
 //   separated by 、, each once; this project's IDs there are defined and not cancelled (another project's are checked
 //   by that project's run as in running text).
-// - The reserved tasks of the plan's `**SR：` rule against the first task ID of each `## 下一步` item, on a page with
+// - The reserved tasks of the plan (the 预留 column of its queue) against the first task ID of each `## 下一步` item, on a page with
 //   the 承接任务 column (`reserved-next-step`; ADR-0056 decisions 11 and 14): IN PROGRESS starts an item; PLANNED
 //   without an OPEN entry that names it is idle and starts none; in koine (PROJECT_RULES.reservedFirst of
 //   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE, takes an active slot and starts
@@ -397,8 +397,6 @@ export interface StagePagesInput {
   states: ReadonlyMap<string, string>;
   /** The tasks a reference stands for (a milestone: its tasks). */
   closure: (id: string) => string[];
-  /** The IDs of the project that a text names, the members of valid ranges included. */
-  references: (text: string) => Set<string>;
   docs: ReadonlyMap<string, MdDoc>;
   /** Each document's lines without front matter and fenced code. */
   prose: ReadonlyMap<string, string[]>;
@@ -448,13 +446,9 @@ export function checkStagePages(input: StagePagesInput): void {
     const severity = input.switched === undefined && !RENDERED_PAGE.test(path);
     const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report, severity, input.lowTaken);
     if (assigned === undefined || stage.plan === undefined) continue;
-    const rule = input.prose.get(stage.plan)?.find(l => /^\*\*SR：/.test(l));
-    // The SR line's tasks; where it names none or the plan has no SR line (the migrated writing), the queue's 预留
-    // column (plans-stage.ts queueReserved), as Task.reserved and stage-checkpoint-reserved read them.
-    const named = rule === undefined ? [] : [...input.references(rule)];
+    // The queue's 预留 column, as Task.reserved and stage-checkpoint-reserved read it (plans-stage.ts queueReserved).
     const planDoc = input.docs.get(stage.plan);
-    // Old headers accepted too: only the spec's T04 header has the column.
-    const reserved = named.length > 0 || !planDoc ? named : queueReserved(planDoc, true);
+    const reserved = planDoc ? queueReserved(planDoc, false) : [];
     if (ledger && !ledger.slots) continue;
     // `listed`: the tasks in an active slot, by 下一步 or, on a switched stage, by the export (T56 slot).
     const listed = ledger ? new Set([...ledger.slots!].flatMap(([id, slot]) => (slot ? [id] : []))) : nextStepTasks(lines);

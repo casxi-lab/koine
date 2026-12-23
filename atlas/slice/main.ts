@@ -405,7 +405,7 @@ export async function ownRecords(atlas: Atlas, task: Task, linesOf: LinesOf): Pr
     if (!r || r.task !== task.id) continue;
     const text = isDoc(r) ? (await linesOf(r)).join('\n') : undefined;
     out.push({
-      id: r.id, dir: r.dir, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
+      id: r.id, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
       ...(text !== undefined ? { text } : {}),
     });
   }
@@ -641,8 +641,7 @@ class Slicer {
    * Item 9 of the layer: the rows of the prerequisite tables (T06) in which the task or one of its
    * criteria waits, one segment per row, by path and line (shared/slice.ts, `prerequisite`). The
    * rows are the source lines of the edges the extractor reads from such a table: `criterion-prereq`
-   * or `locks`, structured but not declared (a declared one is a clause of the task's own row), from
-   * the task or one of its criteria (a version summary starts at a version).
+   * or `locks`, from the task or one of its criteria (a version summary starts at a version).
    */
   async prerequisites(task: Task): Promise<Draft[]> {
     // By the row's source line: the task's ids in the order of Task.criteria (the task first), what
@@ -650,7 +649,7 @@ class Slicer {
     const rows = new Map<string, { src: NonNullable<Edge['src']>; prerequisite: SlicePrerequisite }>();
     for (const from of [task.id, ...task.criteria]) {
       for (const e of this.atlas.edgesFrom.get(from) ?? []) {
-        if ((e.kind !== 'criterion-prereq' && e.kind !== 'locks') || !e.structured || e.declared || !e.src?.line) continue;
+        if ((e.kind !== 'criterion-prereq' && e.kind !== 'locks') || !e.src?.line) continue;
         const k = `${e.src.repo}\0${e.src.path}\0${e.src.line}`;
         let row = rows.get(k);
         if (!row) {
@@ -883,7 +882,7 @@ class Slicer {
       }
     }
     if (koine) {
-      for (const r of scanRefs(text, { bareNumbers: false })) {
+      for (const r of scanRefs(text)) {
         if (r.kind === 'adr' && this.atlas.getAs(r.id, 'adr')) add(r.start, { kind: 'adr', id: r.id });
       }
       for (const m of text.matchAll(INLINE_LINK)) {

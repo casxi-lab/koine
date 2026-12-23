@@ -7,7 +7,7 @@
 // (lib/documents.ts). Two warnings watch the frozen material: `doc-frozen-edited` when a commit of
 // the first-parent history changed a frozen or archived file beyond the migration exception
 // (`frozenEdits`), `doc-frozen-basis` when an active or legacy document links to one without a
-// pinned commit and without marking the link as history (`frozenBasis`).
+// pinned commit (`frozenBasis`).
 //
 // The pure parts (`parseDoc`, `docRefs`, `searchTextOf`, `buildShards`, `docHistory`) work on any
 // commit's text; `extractDocs(ctx)` reads casxi-build at its head.
@@ -25,6 +25,7 @@ import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts'
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
+import { OldReading, oldReading, pageRefs, type Permit } from '../old-reading/index.ts';
 import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { projectNames } from '../lib/projects.ts';
@@ -264,16 +265,12 @@ export interface DocRef {
 export interface DocRefOptions {
   /** casxi-build paths at the commit; links to Markdown files outside it are dropped. */
   paths?: ReadonlySet<string>;
-  /** Repository of bare `#N` / `PR #N` (casxi-build when omitted). */
-  prRepo?: string;
-  /** Repository of `main@sha` the text writes no repository before (casxi-build when omitted). */
-  mainRepo?: string;
   /**
-   * Whether a SHA as written names a commit of koine's first-parent history read (`buildCommits`).
-   * Where `mainRepo` is a frozen tree's (casxi-cas, casxi-system), a `main@sha` the text writes no
-   * repository before is koine's when this says so: those records were written in the
-   * coordination repository, and some name its own commits.
+   * The leave to read its bare references too (the archive and the records without front matter; old-reading/references.ts):
+   * without it a `#N` or `main@sha` the text writes no repository for is no reference.
    */
+  permit?: Permit;
+  /** For `permit`: whether a SHA as written names a commit of koine's first-parent history read (`buildCommits`). */
   buildCommit?: (sha: string) => boolean;
 }
 
@@ -348,15 +345,12 @@ export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocR
     const adr = ADR_FILE.exec(file);
     if (adr) push(`ADR-${adr[1]}`, line, commit);
   };
-  const scan = { prRepo: opts.prRepo, mainRepo: opts.mainRepo };
-  const buildCommit = opts.mainRepo && FROZEN_TREE_REPOS.has(opts.mainRepo) ? opts.buildCommit : undefined;
+  const masked = md.lines.map(maskUrls);
+  const ids = opts.permit ? pageRefs(opts.permit, self, masked, opts.buildCommit) : masked.map(line => scanRefs(line).map(r => r.id));
   md.lines.forEach((raw, i) => {
     if (raw.trim() === '') return;
     const line = i + 1;
-    for (const r of scanRefs(maskUrls(raw), scan)) {
-      const sha = buildCommit && r.kind === 'commit' && r.inferredRepo ? /@`?([0-9a-f]{7,40})/.exec(r.raw)?.[1] : undefined;
-      push(sha && buildCommit!(sha) ? `${BUILD}@${sha.slice(0, 7)}` : r.id, line);
-    }
+    for (const id of ids[i]) push(id, line);
     for (const g of githubRefs(raw)) push(g.id, line);
     for (const p of pinnedRefs(raw)) {
       const file = docAt(p.path, opts.paths);
@@ -370,24 +364,6 @@ export function docRefs(path: string, md: MdDoc, opts: DocRefOptions = {}): DocR
     pushDoc(target, link.line);
   }
   return out.sort((a, b) => a.line - b.line || (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));
-}
-
-/**
- * The frozen trees' history directories (`progress/history/cas/`, `progress/history/system/`, now
- * under `archive/`) and the repository whose `main@sha` their records mean when the text writes none.
- */
-const FROZEN_TREE_DIRS: Record<string, string> = { cas: 'casxi-cas', system: 'casxi-system' };
-const FROZEN_TREE_REPOS: ReadonlySet<string> = new Set(Object.values(FROZEN_TREE_DIRS));
-
-/**
- * Repository whose `main@sha` a document means when the text writes none before it (`path` is the
- * document's id, its original path): the component of a component history record, casxi-build for
- * a koine record (koine is casxi-build, normRepo), casxi-cas and casxi-system for the frozen trees'
- * records, where a commit of koine's first-parent history stays koine's (`DocRefOptions.buildCommit`).
- */
-export function mainRepoOf(path: string): string | undefined {
-  const m = /^progress\/history\/(krepi|kalyx|kosmo|kyto|koine|cas|system)\//.exec(path);
-  return m ? FROZEN_TREE_DIRS[m[1]] ?? normRepo(m[1]) : undefined;
 }
 
 /**
@@ -475,16 +451,10 @@ export async function frozenEdits(
   return out;
 }
 
-/**
- * Words that mark a line's link to frozen material as a historical pointer rather than a basis
- * (`frozenBasis`); they are looked for in the line with its link destinations masked.
- */
-export const HISTORY_MARKERS = /冻结|归档|历史|旧|已结束|archive|legacy|只作参考|只用于引用/;
-
 /** A GitHub link into koine: its revision and path. */
 const KOINE_FILE_URL = /^https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build)\/(?:blob|tree|raw)\/([^/]+)\/([^?#]+)/;
 
-/** A link of a document to frozen or archived material taken as a basis. */
+/** A link of a document to frozen or archived material that pins no commit. */
 export interface FrozenBasis {
   line: number;
   target: string;
@@ -492,11 +462,11 @@ export interface FrozenBasis {
 }
 
 /**
- * The links of the document at `path` to frozen or archived files that pin no commit and whose line
- * does not mark them as history (HISTORY_MARKERS): relative links, reference definitions and GitHub
- * links into koine at a branch (a link at a commit is pinned, as is a `koine@<commit>:<path>`, which
- * is no link). `lifecycleAt(p)` is the lifecycle of the file at `p` of the commit read (undefined
- * when there is no such file). One per line and target.
+ * The links of the document at `path` to frozen or archived files that pin no commit, whatever their
+ * line says: relative links, reference definitions and GitHub links into koine at a branch (a link at
+ * a commit is pinned, as is a `koine@<commit>:<path>`, which is no link). `lifecycleAt(p)` is the
+ * lifecycle of the file at `p` of the commit read (undefined when there is no such file). One per line
+ * and target.
  */
 export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) => Lifecycle | undefined): FrozenBasis[] {
   const out: FrozenBasis[] = [];
@@ -517,7 +487,6 @@ export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) =>
     if (target === undefined) continue;
     const lifecycle = lifecycleAt(target);
     if (lifecycle !== 'frozen' && lifecycle !== 'archived') continue;
-    if (HISTORY_MARKERS.test(maskUrls(md.lines[d.line - 1] ?? ''))) continue;
     const key = `${d.line}\0${target}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -651,7 +620,8 @@ export interface DocsExtract {
   searchDocs: SearchDoc[];
 }
 
-export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
+export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<DocsExtract> {
+  old ??= await oldReading(ctx.snap);
   const part = emptyPart();
   const [{ rules }, documents] = await Promise.all([readMetadataRules(ctx), readDocumentRules(ctx)]);
   part.diagnostics.push(...documents.diagnostics);
@@ -688,7 +658,9 @@ export async function extractDocs(ctx: ExtractCtx): Promise<DocsExtract> {
     }
     docs.push(doc);
     shardInput.push({ id: doc.id, text });
-    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, mainRepo: mainRepoOf(doc.id), buildCommit }));
+    const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
+    const permit = old.permit({ kind: 'reference', file: path }) ?? (doc.kind === 'record' ? old.permit({ kind: 'record', file: doc.id, head }) : undefined);
+    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, permit, buildCommit }));
     searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: searchTextOf(md) });
   });
   const { shards, shardOf, oversized } = buildShards(shardInput);
@@ -722,7 +694,7 @@ async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: rea
     const md = mds.get(d.path);
     if (!md) continue;
     for (const b of frozenBasis(d.path, md, lifecycleAt)) {
-      out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (koine@<commit>:<path>) or say on the line that it points to history`, ctx.src(d.path, b.line)));
+      out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (https://github.com/casxi-lab/koine/blob/<commit>/<path>, or koine@<commit>:<path>)`, ctx.src(d.path, b.line)));
     }
   }
   return out;

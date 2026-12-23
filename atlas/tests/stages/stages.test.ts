@@ -25,7 +25,7 @@ import {
   KALYX_FIXTURE_PLAN, KALYX_FIXTURE_STATE, KALYX_OVERVIEW, KALYX_PLAN, KALYX_STATE, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
   KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
   SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
-  SPLIT_STATE_F00, SPLIT_STATE_V00, STATE,
+  SPLIT_STATE_F00, SPLIT_STATE_V00, STATE, withReserved,
 } from './fixture.ts';
 import { counts, ctx, LEDGER_DIGEST, Tree } from './tree.ts';
 
@@ -60,17 +60,54 @@ function expandVerificationDependency(t: Tree): void {
   t.replace(PLAN, '| 3 | `krepi/0.1/V00/T00` | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | CI |', '| 3 | `krepi/0.1/F00/T02` | CI |\n| 4 | `krepi/0.1/V00/T00` | 证明工程 |');
 }
 
-/** Add a version checkpoint table of [tag, tasks, positions] rows (the header of T03) and mark krepi/0.1/F00/T02 as reserved. */
+/** Add a version checkpoint table of [tag, tasks, positions] rows (the header of T03) and mark krepi/0.1/F00/T02 as reserved (the queue's 预留 column). */
 function addCheckpoints(t: Tree, rows: [string, string, string][]): void {
   const table = rows.map(([tag, tasks, places]) => `| \`${tag}\` | 版本 | ${tasks} | ${places} | — |\n`).join('');
-  t.replace(PLAN, '## 推进队列\n', `## 版本检查点\n\n| 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |\n| --- | --- | --- | --- | --- |\n${table}\n`
-    + '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）\n\n## 推进队列\n');
+  t.replace(PLAN, '## 推进队列\n', `## 版本检查点\n\n| 版本（标签） | 标题 | 任务 | 队列位次 | 检查点门之外的要求 |\n| --- | --- | --- | --- | --- |\n${table}\n## 推进队列\n`);
+  t.write(PLAN, withReserved(t.text(PLAN), 'krepi/0.1/F00/T02'));
 }
 
 const CHECKPOINTS: [string, string, string][] = [
   ['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T01`', '#1–#2'],
   ['v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T02`', '#3–#4'],
 ];
+
+describe('a defect of a stage plan is one diagnostic (0.3\'s DD-220)', () => {
+  // These checks judge it; the reader of the plan (sources/plans-stage.ts), which reported it too under a `plan-*` code,
+  // does not any more. A row per code taken out: the code, the change that brought it about, the code of the checks.
+  const dep = (to: string) => (t: Tree) => t.replace(PLAN, '| 证明工程 | `krepi/0.1/F00/T01` |', `| 证明工程 | \`${to}\` |`);
+  const checkpoints = (...rows: [string, string, string][]) => (t: Tree) => addCheckpoints(t, rows);
+  const cases: [was: string, change: (t: Tree) => void, now: string][] = [
+    ['plan-duplicate-milestone', t => t.replace(PLAN, '| krepi/0.1/V00 | 证明 |', '| krepi/0.1/F00 | 证明 |'), 'stage-definition-duplicate'],
+    ['plan-duplicate-task', t => t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/F00/T01 | CI'), 'stage-definition-duplicate'],
+    ['plan-task-stage', t => t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.2/F00/T02 | CI'), 'stage-id-stage'],
+    ['plan-cancelled-defined', t => t.replace(PLAN, '| krepi/0.1/F00/T02 | CI', '| krepi/0.1/V00/T01 | CI'), 'stage-cancelled-defined'],
+    ['plan-dep-cancelled', dep('krepi/0.1/V00/T01'), 'stage-dep-cancelled'],
+    ['plan-dep-undefined', dep('krepi/0.1/V99/T00'), 'stage-dep-undefined'],
+    ['plan-dep-cycle', t => t.replace(PLAN, '| 仓库 | — |', '| 仓库 | `krepi/0.1/V00/T00` |'), 'stage-dep-cycle'],
+    ['plan-no-queue', t => t.replace(PLAN, '## 推进队列', '## 顺序'), 'stage-queue-missing'],
+    ['plan-no-queue', t => t.replace(PLAN, '| 位次 | Task ID | 目标 |', '| 位次 | 任务 | 目标 |'), 'stage-queue-unqueued'],
+    ['plan-checkpoint-tags', checkpoints(['v0.1.0-dev.2', CHECKPOINTS[0][1], '#1–#2'], CHECKPOINTS[1]), 'stage-checkpoint-tags'],
+    ['plan-checkpoint-cancelled', checkpoints(CHECKPOINTS[0], ['v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T02`、`krepi/0.1/V00/T01`', '#3–#4']), 'stage-cancelled-named'],
+    ['plan-checkpoint-undefined', checkpoints(CHECKPOINTS[0], ['v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T02`、`krepi/0.1/F00/T07`', '#3–#4']), 'stage-reference-undefined'],
+    ['plan-checkpoint-overlap', checkpoints(CHECKPOINTS[0], ['v0.1.0', '`krepi/0.1/V00`、`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2–#4']), 'stage-checkpoint-overlap'],
+    ['plan-checkpoint-positions', checkpoints(CHECKPOINTS[0], ['v0.1.0', CHECKPOINTS[1][1], '#3']), 'stage-checkpoint-positions'],
+    ['plan-checkpoint-missing', checkpoints(CHECKPOINTS[0], ['v0.1.0', '`krepi/0.1/F00/T02`', '#4']), 'stage-checkpoint-missing'],
+    ['plan-checkpoint-order', checkpoints(['v0.1.0-dev.1', '`krepi/0.1/F00/T00`、`krepi/0.1/V00/T00`', '#1、#3'], ['v0.1.0', '`krepi/0.1/F00/T01`–`krepi/0.1/F00/T02`', '#2、#4']), 'stage-checkpoint-order'],
+  ];
+  it.each(cases)('%s', (was, change, now) => {
+    const t = fixture();
+    change(t);
+    expect(t.result().codes).toContain(now);
+    expect(parseStagePlan(t.text(PLAN), PLAN, ctx)!.diagnostics.map(d => d.code)).not.toContain(was);
+  });
+
+  it('plan-dep-foreign stays a warning where the rule lets the dependency cell name another project, and is no second error where it does not', () => {
+    const cell = (project: string) => FIXTURE_PLAN.replaceAll('krepi/', `${project}/`).replace(`| 证明工程 | \`${project}/0.1/F00/T01\` |`, `| 证明工程 | \`kosmo/0.1/F00/T00\` |`);
+    const reader = (project: string) => parseStagePlan(cell(project), `plans/${project}-0.1.md`, ctx)!.diagnostics.filter(d => d.code === 'plan-dep-foreign').map(d => d.level);
+    expect([reader('krepi'), reader('kyto')]).toEqual([['warning'], []]);
+  });
+});
 
 describe('FixtureStages', () => {
   it('fixture is valid', () => {
@@ -495,15 +532,6 @@ describe('FixtureStages', () => {
   it('reserved tasks are in the last checkpoint', () => {
     const t = fixture();
     addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T02`', '#1–#2、#4'], ['v0.1.0', '`krepi/0.1/V00/T00`', '#3']]);
-    t.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint');
-  });
-
-  it('reserved tasks of the 预留 column are in the last checkpoint (the SR line naming none; koine/0.3/A02/T00 no 71)', () => {
-    const t = fixture();
-    addCheckpoints(t, [['v0.1.0-dev.1', '`krepi/0.1/F00/T00`–`krepi/0.1/F00/T02`', '#1–#2、#4'], ['v0.1.0', '`krepi/0.1/V00/T00`', '#3']]);
-    t.replace(PLAN, '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T02`）', '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务');
-    t.replace(PLAN, '| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n| 1 | `krepi/0.1/F00/T00` | 仓库 |\n| 2 | `krepi/0.1/F00/T01` | 工具链 |\n| 3 | `krepi/0.1/V00/T00` | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | CI |\n',
-      '| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n| 1 | `krepi/0.1/F00/T00` | — | 仓库 |\n| 2 | `krepi/0.1/F00/T01` | — | 工具链 |\n| 3 | `krepi/0.1/V00/T00` | — | 证明工程 |\n| 4 | `krepi/0.1/F00/T02` | 是 | CI |\n');
     t.assertError('krepi/0.1/F00/T02: reserved task is not in the last version checkpoint');
   });
 

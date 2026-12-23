@@ -24,6 +24,10 @@ export interface Reading { entities: readonly Entity[]; edges: readonly Edge[] }
 export interface Differences { verbatim: string[]; other: string[] }
 
 const plain = (s: string) => s.replace(/[`*]/g, '');
+/** A label as the readers cut it: without the “…” at either end. */
+const uncut = (s: string) => plain(s).replace(/^…|…$/g, '');
+/** Whether `x` is a piece of `wording`, or of it without its notes in brackets. */
+const pieceOf = (x: string, wording: string) => uncut(x) !== '' && [plain(wording), plain(wording).replace(/（[^）]*）/g, '')].some(s => s.includes(uncut(x)));
 
 /** The entities by id, the edges by kind and ends (several of the same in their order). */
 function index(r: Reading): Map<string, Entity | Edge> {
@@ -38,7 +42,8 @@ function index(r: Reading): Map<string, Entity | Edge> {
 
 /**
  * What differs between the reading of the first wording and that of each other one, by `<kind of the entity or edge>.<field>`. A field
- * is `verbatim` when it is one of `allowed` and holds a piece of its own wording in both; any other difference (an entity
+ * is `verbatim` when it is one of `allowed` and holds a piece of its own wording in both, or the wording within the same
+ * text (what a cell writes before it, a name put before it); any other difference (an entity
  * or edge gained or lost, a list's length, a value) is `other`, with the values.
  */
 export function differences(read: (wording: string) => Reading, allowed: readonly string[], wordings: readonly string[] = WORDINGS): Differences {
@@ -47,7 +52,8 @@ export function differences(read: (wording: string) => Reading, allowed: readonl
   const a = read(first);
   rest.forEach((wording, i) => {
     const b = read(wording), n = `wording ${i + 2}`;
-    const shown = (x: unknown, y: unknown) => typeof x === 'string' && typeof y === 'string' && x !== '' && y !== '' && plain(first).includes(plain(x)) && plain(wording).includes(plain(y));
+    const shown = (x: unknown, y: unknown) => typeof x === 'string' && typeof y === 'string'
+      && ((pieceOf(x, first) && pieceOf(y, wording)) || (plain(x).includes(plain(first)) && plain(x).replace(plain(first), plain(wording)) === plain(y)));
     const walk = (x: unknown, y: unknown, at: string) => {
       if (JSON.stringify(x) === JSON.stringify(y)) return;
       if (allowed.includes(at) && shown(x, y)) { verbatim.add(at); return; }

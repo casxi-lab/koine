@@ -93,9 +93,9 @@ export function shortEdgeLabel(e: RoadEdge): string {
     case 'scope':
       return `目标全集 ×${e.count}`;
     case 'handoff':
-      return `${e.kind === 'takes-over' ? '承接' : '移交'} ×${e.count}`;
+      return `移交 ×${e.count}`;
     case 'ref':
-      return e.prose ? `正文判据 ×${e.count}` : e.supplies ? `供给 ×${e.count}` : e.scope ? `目标全集引用 ×${e.count}` : `引用 ×${e.count}`;
+      return e.supplies ? `供给 ×${e.count}` : e.scope ? `目标全集引用 ×${e.count}` : `引用 ×${e.count}`;
     default:
       return e.label;
   }
