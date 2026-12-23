@@ -121,9 +121,9 @@ describe.skipIf(!isRepo(BUILD_DIR))('plans of casxi-build at c7bdb98', async () 
     expect(has('krepi/0.1/F00/T04', 'kyto/0.1/H00', 'cross-ref')).toBe(true);
     // kyma 0.1's own table (archived) names ids retired with it; its edges into live projects are left out.
     expect(part.edges.filter(e => e.src?.path === 'plans/archive/kyma-0.1.md' && !e.to.startsWith('kyma'))).toEqual([]);
-    // R stages: the roadmap places R04/R05 work in kyto 0.1 (data-plans-8).
+    // R stages: every version the roadmap names for a stage, kalyx 0.3 of R04's lock clause too (koine/0.3/A02/T01, x5).
     const stage = (k: string) => of<Entity & { versions: string[] }>(es, 'stage').find(s => s.id === k)!.versions;
-    expect(stage('R04')).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    expect(stage('R04')).toEqual(['krepi@0.2', 'kalyx@0.3', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
     expect(stage('R05')).toEqual(['krepi@0.3', 'kyto@0.1']);
     // Target-scope relations by the relation words of 三格的文法, which this commit's 前提 cells hardly write: one clause
     // turned round ("…以本条目为前提"), the other references mentions.

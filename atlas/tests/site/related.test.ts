@@ -20,6 +20,7 @@ const related = () =>
     concludedOwnerDecisions(atlas: AtlasLike, adr: Entity): OdRow[];
     relatedAdrs(atlas: AtlasLike, tasks: string[], o?: { docPaths?: string[]; asOf?: string }): AdrRow[];
     relatedOwnerDecisions(atlas: AtlasLike, tasks: string[], o?: { adrs?: string[]; statusPaths?: string[] }): OdRow[];
+    versionOwnerDecisions(atlas: AtlasLike, v: Entity, tasks: string[], adrs: string[]): OdRow[];
     taskOwnerDecisions(atlas: AtlasLike, task: Entity): OdRow[];
   }>;
 
@@ -108,5 +109,22 @@ describe('ADRs and owner decisions of tasks', () => {
     const all = r.relatedOwnerDecisions(atlas, tasks, { statusPaths: [STATUS] }).map(o => o.od.id);
     expect(all).toEqual(['OD-K08', 'OD-K06', 'OD-K09', 'OD-K12']);
     expect(r.taskOwnerDecisions(atlas, atlas.get('krepi/0.1/F04/T09')!).map(o => o.od.id)).toEqual(['OD-K08']);
+  });
+
+  it('a version page lists what its registers hold: its status page, and the export\'s rendered page of a switched project', async () => {
+    const { buildAtlas } = await atlasModule();
+    const r = await related();
+    const rendered = 'snapshot/krepi-0.1/status.md', c = core();
+    const version = (id: string, x: Record<string, unknown>) => e({ id, kind: 'version', project: 'krepi', title: id, version: id.split('@')[1], milestones: [], checkpoints: [], ...x });
+    c.entities.push(
+      e({ id: STATUS, kind: 'doc', title: STATUS, path: STATUS, contentShard: 'status', headings: [] }),
+      version('krepi@0.1', { statusPage: STATUS, ledger: { sha: 'x', dir: 'snapshot/krepi-0.1', page: rendered } }),
+      version('krepi@0.0', { statusPage: STATUS }),
+      od('OD-K11', { state: 'open', present: true, src: { repo: 'casxi-build', path: rendered, sha: 'x' } }),
+    );
+    const atlas = buildAtlas(c);
+    const of = (id: string) => r.versionOwnerDecisions(atlas, atlas.get(id)!, [], []).map(o => [o.od.id, o.via.join('+')]);
+    expect(of('krepi@0.1')).toEqual([['OD-K08', 'register'], ['OD-K11', 'register'], ['OD-K06', 'register'], ['OD-K09', 'register'], ['OD-K12', 'register']]);
+    expect(of('krepi@0.0').map(([id]) => id)).toEqual(['OD-K08', 'OD-K06', 'OD-K09', 'OD-K12']);
   });
 });

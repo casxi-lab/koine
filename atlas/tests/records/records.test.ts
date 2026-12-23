@@ -512,14 +512,14 @@ describe('proposals', () => {
   it('a proposal without front matter names no task: neither its 性质 nor its title gives one (0.2\'s DD-168)', () => {
     const p = proposal('krepi-device-trust.md');
     expect(p).toMatchObject({ id: 'docs/proposals/krepi-device-trust.md', kind: 'doc', docKind: 'proposal', project: 'krepi', title: 'krepi 设备信任模型与 0.1 的 MMIO 授权方式：比较提案' });
-    expect(p.proposal).toEqual({ family: 'comparison', tasks: [], criteria: [] });
+    expect(p.proposal).toEqual({ family: 'other', tasks: [], criteria: [] });
   });
 
-  it('CAS and SYS proposals: stable id and version, no task of their text', () => {
-    expect(proposal('cas-context-budget.md').proposal).toEqual({ id: 'CAS-CTX-001', version: '3', family: 'cas-record', tasks: [], criteria: [] });
-    expect(proposal('object-wait.md').proposal).toEqual({ id: 'SYS-WAIT-001', version: '1', family: 'sys-feature', tasks: [], criteria: [] });
-    // The id only in a bullet.
-    expect(proposal('low-level-proof-pilot.md').proposal).toMatchObject({ id: 'SYS-LOW-001' });
+  it('CAS and SYS proposals: the stable id of their title, no task of their text', () => {
+    expect(proposal('cas-context-budget.md').proposal).toEqual({ id: 'CAS-CTX-001', family: 'cas-record', tasks: [], criteria: [] });
+    expect(proposal('object-wait.md').proposal).toEqual({ id: 'SYS-WAIT-001', family: 'sys-feature', tasks: [], criteria: [] });
+    // The id only in a bullet, before the page had front matter: none is read (proposal-head.test.ts has the head's).
+    expect(proposal('low-level-proof-pilot.md').proposal).toEqual({ family: 'other', tasks: [], criteria: [] });
   });
 });
 
@@ -624,7 +624,7 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
 
   it('adds the 25 proposals, none of which had front matter with a task then', () => {
     expect(proposals).toHaveLength(25);
-    expect(count(proposals, p => p.proposal.family)).toEqual({ 'cas-record': 9, 'sys-feature': 7, comparison: 6, selection: 1, position: 1, 'plan-change': 1 });
+    expect(count(proposals, p => p.proposal.family)).toEqual({ 'cas-record': 9, 'sys-feature': 6, other: 10 });
     expect(proposals.filter(p => p.proposal.task || p.proposal.tasks.length || p.proposal.criteria.length || p.proposal.decidedBy)).toEqual([]);
   });
 });

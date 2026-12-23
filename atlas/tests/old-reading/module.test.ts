@@ -1,12 +1,14 @@
 // The old reading (extractor/old-reading/; koine/0.3/A02/T01 D3): one module with one entry, the one judgment of whether a
 // place may be read so and for which reason, and the count of its calls.
 
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as oldIndex from '../../extractor/old-reading/index.ts';
 import { OldReading, type Place } from '../../extractor/old-reading/index.ts';
+import { readTsv, tsvList } from '../../extractor/lib/tsv.ts';
 import type { LedgerState } from '../../extractor/lib/ledger-view.ts';
 
 const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
@@ -29,6 +31,9 @@ function sources(): string[] {
 describe('one module, one entry', () => {
   const outside = sources().filter(p => !p.startsWith(`${MODULE}/`)).map(p => ({ path: relative(ATLAS, p), dir: dirname(p), text: readFileSync(p, 'utf8') }));
 
+  /** The old functions index.ts gives. */
+  const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n).sort();
+
   it('the rest of atlas/ imports old-reading/index.ts and nothing else of the directory', () => {
     const imported = outside.flatMap(s => [...s.text.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)].map(m => ({ path: s.path, target: resolve(s.dir, m[1]) })))
       .filter(i => i.target.startsWith(`${MODULE}/`));
@@ -37,16 +42,22 @@ describe('one module, one entry', () => {
   });
 
   it('its functions are defined nowhere else, and each call names the leave it was given', () => {
-    const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
-    expect(names.sort()).toEqual([
-      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
-      'frozenSentences', 'inferPrTasks', 'inferRecordSeries', 'inheritSameAs', 'introSources', 'judgeDecider', 'noteOwners', 'ownerTaskSplit', 'pageRefs',
-      'pageSlots', 'parseNext', 'parseOwnerDecisions', 'parseRecordHead', 'projectSentences', 'proseFindingState', 'proseSource', 'proseState', 'readAdrText',
-      'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject', 'transferredToOf',
-    ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
     // The site's own budgetUse is the view of Task.budgetUse.
     expect(defined).toEqual(['src/views/task/model.ts: budgetUse']);
+  });
+
+  // No rule is added to the old reading (D3): a page it misreads gets the field. A change that has to be made writes the
+  // list again, and its pull request says why (atlas/README.md, Use, the old reading).
+  it('is the module as closed: the list has each source file with its SHA-256, and every function index.ts gives', () => {
+    const list = readTsv(readFileSync(join(ATLAS, '../progress/data/koine-0.3/a02-t01-old-reading.tsv'), 'utf8')).table;
+    const files = readdirSync(MODULE).sort().map(f => [`atlas/extractor/old-reading/${f}`, createHash('sha256').update(readFileSync(join(MODULE, f))).digest('hex')]);
+    expect(files).toEqual(list.rows.map(r => r.fields.slice(0, 2)));
+    // each function in the row of the file index.ts takes it from (`import { x as xOf } from './file.ts'`)
+    const taken = new Map([...readFileSync(join(MODULE, 'index.ts'), 'utf8').matchAll(/^import \{([^}]*)\} from '\.\/([\w-]+\.ts)';/gm)]
+      .map(m => [`atlas/extractor/old-reading/${m[2]}`, [...m[1].matchAll(/(\w+) as \w+/g)].map(x => x[1]).sort()]));
+    expect(list.rows.map(r => [r.fields[0], tsvList(r.fields[2])])).toEqual(files.map(([f]) => [f, taken.get(f) ?? []]));
+    expect(names).toEqual([...taken.values()].flat().sort());
   });
 });
 
@@ -69,7 +80,7 @@ describe('whether a place may be read the old way', () => {
 
   it('a staged project\'s or a maintenance record without front matter only before the project\'s switch', () => {
     for (const p of ['koine/2026-11-18-a00-t00-start.md', 'maintenance/2026-11-01-x.md']) {
-      expect([[], shadow, koine, back].map(rows => reason(rows, record(p))), p).toEqual(['before-switch', 'before-switch', undefined, 'rolled-back']);
+      expect([[], shadow, koine, back].map(rows => reason(rows, record(p))), p).toEqual(['before-switch', 'before-switch', undefined, undefined]);
     }
     // each by its own row: koine's switch does not judge a krepi record
     expect(reason(koine, record('krepi/2026-11-03-x.md'))).toBe('before-switch');
@@ -80,21 +91,29 @@ describe('whether a place may be read the old way', () => {
     const places: Place[] = [{ kind: 'pr', file: 'casxi-build#1' }, { kind: 'reference', file: 'docs/architecture/x.md' }, { kind: 'reference', file: 'archive/plans/x.md' }];
     expect(places.map(p => reason([], p))).toEqual(['pr-before-switch', 'before-switch', 'archived-reference']);
     expect(places.map(p => reason(koine, p))).toEqual([undefined, undefined, 'archived-reference']);
-    expect(places.map(p => reason(back, p))).toEqual(['rolled-back', 'rolled-back', 'archived-reference']);
+    expect(places.map(p => reason(back, p))).toEqual([undefined, undefined, 'archived-reference']);
   });
 
-  it('a page: a stage closed before the switch, a project rolled back, and one that is not switched, counted with its project', () => {
+  it('a table of a stage plan by koine\'s switch, whatever project or directory the plan is of', () => {
+    for (const file of ['plans/kyto-0.1.md', 'plans/archive/kyma-0.1.md']) {
+      expect([[], shadow, koine, back].map(rows => reason(rows, { kind: 'plan', file })), file).toEqual(['before-switch', 'before-switch', undefined, undefined]);
+    }
+  });
+
+  it('a page: a stage closed before the switch, a project rolled back, judged as a switched one (OD-D653), and one that is not switched, counted with its project', () => {
     expect(reason(koine, page('koine', '0.3'))).toBeUndefined();
     expect(reason(koine, page('koine', '0.2'))).toBe('before-switch');
     // the stage the project switched at, when its row has moved on
     expect([reason([row('koine', '台账', '0.4')], page('koine', '0.3')), reason([row('koine', '台账', '0.4')], page('koine', '0.3', '0.3'))]).toEqual(['before-switch', undefined]);
-    expect(reason(back, page('koine', '0.3'))).toBe('rolled-back');
+    expect([reason(back, page('koine', '0.3')), reason(back, page('koine', '0.2'))]).toEqual([undefined, 'before-switch']);
     expect(reason([], page('koine', '0.3'))).toBe('before-switch');
     // an archived status page was frozen before the switch, and its project has no row to be counted by
     for (const [file, project] of [['archive/progress/archive/system.md', 'system'], ['progress/archive/cas-0.5.md', 'cas']]) expect(reason(koine, { kind: 'page', file, project })).toBe('before-switch');
     const old = new OldReading(koine);
     expect(old.permit(page('krino', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krino' });
     expect(new OldReading([...koine, row('krepi', '影子', '0.1')]).permit(page('krepi', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krepi' });
+    // beside a project rolled back alone too: not counted among D3's reasons
+    expect(new OldReading(back).permit(page('krino', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krino' });
   });
 });
 

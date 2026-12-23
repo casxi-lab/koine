@@ -46,7 +46,7 @@
 
 import type {
   Adr, Artifact, Backlinks, Batch, BundleIds, ChangeEvent, Checkpoint, Commit, Component, Confidence, Core, Criterion, Day, DeciderVia, Diagnostic,
-  Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, OwnerDecision,
+  Doc, DocFields, DocShard, Edge, Entity, EntityId, Finding, FindingState, HistoryRecord, Milestone, Origin, OwnerDecision,
   Phase, Project, ProjectId, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
@@ -60,13 +60,14 @@ import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
 import type { ContractsPart } from './sources/contracts.ts';
 import type { DocsExtract } from './sources/docs.ts';
+import type { PlansPart } from './sources/plans.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
 import { pageMeta, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
-import { budgetCounts } from './sources/plans-util.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { CLEARED } from './sources/stated-decisions.ts';
 import { OriginMarks } from './lib/origins.ts';
+import { varying } from '../shared/origins.ts';
 import type { PlanStage, Slots } from '../shared/ledger/next.ts';
 import { ledgerSlots } from './page-slots.ts';
 import {
@@ -93,7 +94,7 @@ export interface HistoricalRegisters {
 export interface JoinInput {
   generatedAt: Time;
   repos: RepoInfo[];
-  plans: Part;
+  plans: PlansPart;
   status: StatusPart;
   adrs: AdrsPart;
   records: Part;
@@ -345,53 +346,97 @@ export function join(input: JoinInput): JoinOutput {
   const marks = input.origins ?? new OriginMarks();
   /** The leave to read the wording of a status page at the commit read (`file`, of a stage of `project`). */
   const pagePermit = (file: string, project: string, stage: string | undefined): Permit | undefined => {
-    const since = input.ledger?.switched.get(project)?.since;
+    const since = input.ledger?.switched.get(project)?.since ?? input.ledger?.backSince.get(project);
     return old.permit({ kind: 'page', file, project, ...(stage !== undefined ? { stage } : {}), ...(since !== undefined ? { since } : {}) });
   };
   const stageOf = (version: EntityId): string => version.slice(version.indexOf('@') + 1);
 
-  // The origin marks of a finding and of an owner decision (lib/origins.ts), by the reading that gave its values: the
-  // ledger's (`ledger`), a register's column, the wording of a page or of a row its history had (`permit`), or a data
-  // file or front matter (`stated`).
+  // The origin marks (lib/origins.ts; shared/origins.ts FIELDS says which fields are marked one by one). A value read from a
+  // record without front matter or from the wording of a page is old, and so is what is put together from one (`derive`).
+  type Inputs = (readonly [EntityId, string])[];
+  /** The fields of `e` that have a value. */
+  const given = (e: Entity, ...fields: string[]): string[] => fields.filter(f => (e as unknown as Record<string, unknown>)[f] !== undefined);
+  /** Marked `old` with a leave, else `origin`. */
+  const mark = (id: EntityId, leave: Permit | undefined, origin: Exclude<Origin, 'old'>, ...fields: string[]): void =>
+    leave ? marks.old(leave, id, ...fields) : marks.set(id, origin, ...fields);
+  /** Whether a row stands in the export (its rendered page, else its event), not on a page of koine. */
+  const onLedger = (src: Diagnostic['src']): boolean => /^(?:snapshot|events)\/|^HEAD\.json$/.test(src?.path ?? '');
+  /** The leave to read the text of an ADR: one without front matter that is not the redirect stub. */
+  const adrLeave = (a: Adr): Permit | undefined => (a.fromFrontMatter || a.status === 'redirect' ? undefined : old.permit({ kind: 'adr', file: a.path ?? a.id, head: false }));
+
+  // A finding: read from the export, or from its row on a page, of which the columns give the cells and the wording the
+  // rest (`permit`; none of the current stage of a switched project). One a page of a closed stage defines may have its state
+  // and its tasks from the export (`ledger`; sources/ledger-registers.ts fromExport), and nothing else.
+  const sourceTaskFrom = new Map<EntityId, Inputs>(), sourceRecordFrom = new Map<EntityId, Inputs>();
   const markFinding = (f: FindingX): void => {
-    if (f.ledger) return marks.set(f.id, 'ledger', 'state', 'ownerTasks', 'assignees');
+    const exported = onLedger(f.src);
+    const cells = given(f, 'day', 'text', 'owner', 'resolvedTable', 'sourceText');
     const permit = f.stateSource === 'deleted' ? input.history?.permits?.get(f.id) : pagePermit(f.src?.path ?? '', f.project, pageMeta(f.src?.path ?? '')?.stage);
-    if (f.stateSource === 'column') marks.set(f.id, 'column', 'state');
-    else if (f.stateSource === 'deleted') marks.set(f.id, 'derived', 'state');
-    else if (permit) marks.old(permit, f.id, 'state');
-    if (f.assignees !== undefined) marks.set(f.id, 'column', 'ownerTasks', 'assignees');
-    else if (permit) marks.old(permit, f.id, 'ownerTasks');
+    if (exported) marks.set(f.id, 'ledger', ...cells, ...given(f, 'rejectedBy', 'transferredTo', 'sourceTask', 'sourcePr'));
+    else {
+      marks.set(f.id, 'column', ...cells);
+      // The 来源 cell names the task and the PR; without the column the text does, and the section's introduction a task.
+      if (f.sourceTask) mark(f.id, f.sourceText?.includes(f.sourceTask) ? undefined : permit, 'column', 'sourceTask');
+      if (f.sourcePr) mark(f.id, f.sourceText !== undefined ? undefined : permit, 'column', 'sourcePr');
+      if (permit) marks.old(permit, f.id, ...given(f, 'rejectedBy', 'sameAs', 'stateFrom', 'transferredTo'));
+    }
+    if (f.ledger) marks.set(f.id, 'ledger', 'state', 'ownerTasks', 'assignees');
+    else {
+      if (f.stateSource === 'column') marks.set(f.id, 'column', 'state');
+      else if (f.stateSource === 'deleted') marks.set(f.id, 'derived', 'state');
+      else if (permit) marks.old(permit, f.id, 'state');
+      if (f.assignees !== undefined) marks.set(f.id, 'column', 'ownerTasks', 'assignees');
+      else if (permit) marks.old(permit, f.id, 'ownerTasks');
+    }
+    // Its source, where the record that registered it, a status note or the PR that added the row gives it.
+    const from = sourceTaskFrom.get(f.id);
+    if (from) marks.derive(f.id, 'derived', ['sourceTask'], from);
+    if (f.sourceRecord) {
+      const name = f.sourceRecord.slice(f.sourceRecord.lastIndexOf('/') + 1);
+      const by = sourceRecordFrom.get(f.id);
+      // A row's link gives it, else the section's introduction.
+      if (by || exported || [f.sourceText, f.text].some(c => c?.includes(name))) marks.derive(f.id, 'derived', ['sourceRecord'], by ?? []);
+      else mark(f.id, permit, 'derived', 'sourceRecord');
+    }
+    if (f.stateHistory) mark(f.id, input.timeline.statePermits?.get(f.id), 'derived', 'stateHistory');
   };
   /** The leave to read a decision from the wording of the page that holds it; none for one of the ledger or that no register holds. */
   const leaveOf = (od: OwnerDecisionX): Permit | undefined => {
     if (od.ledger || od.stateSource === 'stated') return undefined;
     return od.stateSource === 'history' ? input.history?.permits?.get(od.id) : pagePermit(od.src?.path ?? '', od.project, pageMeta(od.src?.path ?? '')?.stage);
   };
+  // An owner decision, by the reading that gave its values: the ledger's (`ledger`), a register's column, the wording of a
+  // page (`permit`), or a data file or front matter (`stated`); and what its last open row filled in (`filled`).
+  const filled = new Map<EntityId, { permit: Permit; fields: string[] }>();
   const markDecision = (od: OwnerDecisionX, permit: Permit | undefined): void => {
     const register = od.decidedByLinks?.some(l => l.via.includes('register')) ?? false;
+    const asked = given(od, 'question', 'concerns', 'recommendation'), answer = given(od, 'decidedDay', 'decidedText'), by = ['decidedBy', ...given(od, 'decidedByLinks')];
     if (od.ledger) {
-      marks.set(od.id, 'ledger', 'state', 'tasks', 'answeredBy');
-      marks.set(od.id, register || !od.decidedBy?.length ? 'ledger' : 'field', 'decidedBy');
+      marks.set(od.id, 'ledger', 'state', 'tasks', 'answeredBy', ...asked, ...answer);
+      marks.set(od.id, register || !od.decidedBy?.length ? 'ledger' : 'field', ...by);
     } else if (od.stateSource === 'stated') {
-      // the tasks, when it has any, are its last open row's (marked where they are taken)
-      marks.set(od.id, od.src?.path === CLEARED ? 'column' : 'field', 'state', 'decidedBy', ...(od.tasks.length === 0 ? ['tasks'] : []));
+      marks.set(od.id, od.src?.path === CLEARED ? 'column' : 'field', 'state', 'tasks', ...by, ...answer);
+      marks.set(od.id, 'derived', ...asked);
     } else if (permit) {
-      marks.old(permit, od.id, 'tasks', 'decidedBy', 'answeredBy');
+      marks.old(permit, od.id, 'tasks', ...by, 'answeredBy');
       if (od.stateSource === 'table' || od.stateSource === 'decided-table') marks.set(od.id, 'column', 'state');
       // Its row is gone from the open table (removedIn): no wording says that it is decided.
       else if (od.stateSource === 'history') marks.set(od.id, 'derived', 'state');
       else marks.old(permit, od.id, 'state');
+      // The cells of its row; a decided row (T13) has no question.
+      if (od.stateSource === 'prose') marks.old(permit, od.id, ...asked, ...answer);
+      else {
+        marks.set(od.id, od.stateSource === 'decided-table' ? 'derived' : 'column', ...asked);
+        marks.set(od.id, 'column', ...answer);
+      }
     }
+    const row = filled.get(od.id);
+    if (row) marks.old(row.permit, od.id, ...row.fields);
   };
-  /** The edge of the ADR `a` to a decision it concludes, by what says so first: its front matter, its text, what holds the decision. */
-  const markConcludes = (a: Adr, l: { od: EntityId; via: readonly DeciderVia[] }, od: OwnerDecision | undefined, permit: Permit | undefined): void => {
-    const edge = { kind: 'concludes' as const, from: a.id, to: l.od };
-    const text = l.via.includes('adr-text') ? old.permit({ kind: 'adr', file: a.path ?? a.id, head: false }) : undefined;
-    const by = text ?? permit;
-    if (l.via.includes('front-matter')) marks.edge(edge, 'field');
-    else if (by) marks.oldEdge(by, edge);
-    else if (od?.stateSource === 'stated') marks.edge(edge, 'column');
-    else if (od?.ledger) marks.edge(edge, 'ledger');
+  /** What says first that the ADR `a` concludes a decision: its front matter, its text, what holds the decision (a leave: wording). */
+  const concludedBy = (a: Adr, l: { via: readonly DeciderVia[] }, od: OwnerDecisionX | undefined, permit: Permit | undefined): Permit | Exclude<Origin, 'old'> | undefined => {
+    if (l.via.includes('front-matter')) return 'field';
+    return (l.via.includes('adr-text') ? adrLeave(a) : undefined) ?? permit ?? (od?.stateSource === 'stated' ? 'column' : od?.ledger ? 'ledger' : undefined);
   };
 
   // ---- 1. entities, one per id ------------------------------------------------------------
@@ -455,6 +500,10 @@ export function join(input: JoinInput): JoinOutput {
   const prs = all<PullRequest>('pr');
   const findings = all<Finding>('finding') as FindingX[];
   const ods = all<OwnerDecision>('owner-decision') as OwnerDecisionX[];
+  for (const a of adrs) {
+    mark(a.id, adrLeave(a), a.fromFrontMatter ? 'field' : 'derived', ...given(a, 'projects', 'relations', 'delivers', 'basis'));
+    marks.set(a.id, a.fromFrontMatter && a.frontMatter?.status === a.status ? 'field' : 'derived', 'status');
+  }
 
   // ---- 1b. ADRs, records, documents: git times (the attribution below compares adding commits)
   const times = input.timeline.pathTimes;
@@ -545,7 +594,8 @@ export function join(input: JoinInput): JoinOutput {
   for (const w of [...tasks, ...milestones]) {
     const s = st[w.id] ?? (frozen.has(w.version) ? input.status.archived[w.id] : undefined);
     // Until a row or the ledger gives one: PLANNED, or CANCELLED by the plan's table (T05).
-    if (w.kind === 'task') marks.set(w.id, w.work === 'CANCELLED' ? 'column' : 'derived', 'work');
+    marks.set(w.id, w.work === 'CANCELLED' ? 'column' : 'derived', 'work');
+    marks.set(w.id, 'derived', 'result');
     if (!s) {
       if (w.kind === 'task' && w.work === 'CANCELLED') continue;
       if (frozen.has(w.version)) archivedMissing.push(w.id);
@@ -557,7 +607,7 @@ export function join(input: JoinInput): JoinOutput {
         if (t && vocab().works.includes(t.work as Work)) {
           w.work = t.work as Work;
           w.result = t.result as typeof w.result;
-          marks.set(w.id, 'ledger', 'work');
+          marks.set(w.id, 'ledger', 'work', 'result');
         }
         takeT56(w);
         if (w.kind === 'milestone') fromLedger.push(w);
@@ -566,17 +616,21 @@ export function join(input: JoinInput): JoinOutput {
     }
     if (!vocab().works.includes(s.work)) continue;
     w.work = s.work;
-    if (w.kind === 'task') marks.set(w.id, s.src.path === renderedPage(w.project, stageOf(w.version)) ? 'ledger' : 'column', 'work');
-    takeT56(w);
     w.result = s.result;
     if (s.note) w.note = s.note;
-    if (w.kind === 'task' && s.findingEvents?.length) w.findingEvents = s.findingEvents;
+    marks.set(w.id, s.src.path === renderedPage(w.project, stageOf(w.version)) ? 'ledger' : 'column', 'work', 'result', ...given(w, 'note'));
+    takeT56(w);
+    if (w.kind === 'task' && s.findingEvents?.length) {
+      w.findingEvents = s.findingEvents;
+      mark(w.id, pagePermit(s.src.path, w.project, stageOf(w.version)), 'derived', 'findingEvents');
+    }
   }
   for (const m of fromLedger) {
     const states = new Map(tasks.filter(t => t.milestone === m.id && t.work !== 'CANCELLED').map(t => [t.id, [t.work, t.result] as [string, string]]));
     const [work, result] = derivedMilestone([...states.keys()], states);
     m.work = work as Work;
     m.result = result as typeof m.result;
+    marks.set(m.id, 'derived', 'work', 'result');
   }
   if (archivedMissing.length > 0) {
     note('info', 'join-status-missing-archived', `${archivedMissing.length} tasks and milestones of frozen versions have no row on the archived status pages, e.g. ${archivedMissing[0]}`);
@@ -610,6 +664,13 @@ export function join(input: JoinInput): JoinOutput {
   }
 
   // ---- 3. records onto tasks and milestones; PRs ------------------------------------------
+  // What is found in the text of a record is no key of its front matter: computed, or old without front matter.
+  const inText = ['criteriaLine', 'mentionedPrs', 'citedAdrs'], stated = varying('record').filter(f => !inText.includes(f));
+  for (const r of records) {
+    const leave = old.permit({ kind: 'record', file: r.id, head: r.fromFrontMatter });
+    mark(r.id, leave, r.fromFrontMatter ? 'field' : 'derived', ...given(r, ...stated));
+    mark(r.id, leave, 'derived', ...given(r, ...inText));
+  }
   const recordsOf = new Map<EntityId, HistoryRecord[]>();
   const primaryOf = new Map<EntityId, HistoryRecord[]>();
   for (const r of records) {
@@ -623,6 +684,7 @@ export function join(input: JoinInput): JoinOutput {
   for (const m of milestones) {
     const rs = recordsOf.get(m.id);
     if (rs?.length) m.records = rs.map(r => r.id);
+    marks.derive(m.id, 'derived', ['records'], (rs ?? []).map(r => [r.id, 'tasks'] as const));
   }
 
   // PRs named by records. A PR a batch's record lists (`prs`, `budget_prs`) is about the task of the
@@ -633,6 +695,9 @@ export function join(input: JoinInput): JoinOutput {
   // names it: such a record names PRs in passing too ("main `dc973a0`（#34）", baselines) (prOwners).
   const prById = new Map(prs.map(p => [p.id, p]));
   const repoOfProject = (p: string | undefined) => (p ? byId.get(p)?.kind === 'project' && (byId.get(p) as Project).repo?.name : undefined) || p;
+  // The records a PR's tasks come from; before koine's switch its title and branch give them (timeline.ts prPermits).
+  const tasksFrom = new Map<EntityId, Inputs>();
+  const givenBy = (pr: EntityId, r: EntityId) => (tasksFrom.get(pr) ?? tasksFrom.set(pr, []).get(pr)!).push([r, 'task']);
   const listed = new Set<EntityId>();
   for (const r of records) {
     if (!r.fromFrontMatter || !batchKinds().has(r.recordKind)) continue;
@@ -663,18 +728,37 @@ export function join(input: JoinInput): JoinOutput {
     if (r.addedBy && task) {
       const pr = prById.get(r.addedBy);
       if (pr && !pr.tasks.includes(task)) pr.tasks.push(task);
+      if (pr) givenBy(pr.id, r.id);
     }
   }
+  const owned = new Map<EntityId, Permit>();
   for (const [id, task] of owners) {
     if (listed.has(id)) continue;
     const pr = prById.get(id)!;
-    if (get(task, 'task') && !pr.tasks.includes(task)) pr.tasks.push(task);
+    if (!get(task, 'task') || pr.tasks.includes(task)) continue;
+    pr.tasks.push(task);
+    // The record that names it (prOwners), else the status note of the task.
+    const rec = records.find(r => !r.fromFrontMatter && r.task === task && r.prs.includes(id));
+    const note = rec ? undefined : notePages.get((st[task] ?? input.status.archived[task])?.page ?? '');
+    if (rec) givenBy(id, rec.id);
+    else if (note) owned.set(id, note);
   }
   // A koine PR whose records and pages name no one project (timeline.ts, from koine's switch on) has that of its tasks.
   for (const p of prs) {
     if (p.project || p.repo !== 'casxi-build') continue;
     const own = uniq(p.tasks.map(t => t.split('/')[0] as ProjectId));
     p.project = own.length === 1 ? own[0] : 'build';
+  }
+  for (const p of prs) {
+    const wording = input.timeline.prPermits?.get(p.id), note = wording ?? owned.get(p.id);
+    if (note) marks.old(note, p.id, 'tasks');
+    else marks.derive(p.id, 'derived', ['tasks'], tasksFrom.get(p.id) ?? []);
+    // Of koine's PRs the project follows the tasks, and the records are those it added (git); a component's PR has its
+    // repository's project, and the records that name it.
+    const koine = p.repo === 'casxi-build';
+    if (wording) marks.old(wording, p.id, ...given(p, 'project'));
+    else marks.derive(p.id, 'derived', given(p, 'project'), koine ? [[p.id, 'tasks']] : []);
+    marks.derive(p.id, 'derived', ['records'], koine ? [] : p.records.map(id => [id, 'prs'] as const));
   }
   /**
    * The PRs of a task's own record that are the task's: those its front matter lists; of one without front matter,
@@ -742,6 +826,7 @@ export function join(input: JoinInput): JoinOutput {
     const rs = recordsOf.get(t.id) ?? [];
     const primary = primaryOf.get(t.id) ?? [];
     t.records = rs.map(r => r.id);
+    marks.derive(t.id, 'derived', ['records'], rs.map(r => [r.id, 'tasks'] as const));
     // Batches, in order: number, then day, the time the record was added, and kind (a stop or a
     // decision before the batch it interrupts, the close last: kalyx/0.1/F01/T04 批 1 停止 → 结案).
     const batches: Batch[] = [];
@@ -767,6 +852,7 @@ export function join(input: JoinInput): JoinOutput {
     batches.sort((a, b) => a.n - b.n || (a.day ?? '').localeCompare(b.day ?? '') || addedTime(a.record) - addedTime(b.record)
       || BATCH_RANK[a.kind] - BATCH_RANK[b.kind] || a.record.localeCompare(b.record));
     t.batches = batches;
+    marks.derive(t.id, 'derived', ['batches'], batches.map(b => [b.record, 'batch'] as const));
     // Criteria: first tick, counter progress, denominators.
     const starts = primary.filter(r => r.recordKind === 'start');
     // Denominators (ADR-0081 decision 7; 0.3's DD-211): each criterion's from the latest record that
@@ -866,9 +952,15 @@ export function join(input: JoinInput): JoinOutput {
         }
         if (check) c.checked = check;
       }
+      const seen = c.checked as CriterionCheck | undefined;
+      if (seen) marks.derive(c.id, 'derived', ['checked'], [[seen.record, 'checked'], ...(seen.statedIn ? [[seen.statedIn, 'ticks'] as const] : [])]);
       c.progress = counters.get(c.key) ?? [];
+      marks.derive(c.id, 'derived', ['progress'], c.progress.map(x => [x.record, 'progress'] as const));
       const d = denominators.get(c.key);
-      if (d) c.denominator = { ...(d.total !== undefined ? { total: d.total } : {}), ...(d.text ? { text: d.text } : {}), record: d.record };
+      if (d) {
+        c.denominator = { ...(d.total !== undefined ? { total: d.total } : {}), ...(d.text ? { text: d.text } : {}), record: d.record };
+        marks.derive(c.id, 'derived', ['denominator'], [[d.record, 'denominators']]);
+      }
     }
     // PRs: implementation PRs of the task's own records, the casxi-build PRs that added any of its
     // records, and PRs whose branch, title or records map to the task.
@@ -877,6 +969,11 @@ export function join(input: JoinInput): JoinOutput {
       ...rs.flatMap(r => (r.addedBy ? [r.addedBy] : [])),
       ...(prsOfTask.get(t.id) ?? []),
     ]).sort(byPrTime);
+    // Each PR by the first of the three that gives it: the record that lists it, the record it added, its own tasks.
+    const prFrom = new Map<EntityId, Inputs[number]>();
+    for (const r of rs) if (r.addedBy) prFrom.set(r.addedBy, [r.id, 'tasks']);
+    for (const r of primary) for (const id of r.prs) prFrom.set(id, [r.id, 'prs']);
+    marks.derive(t.id, 'derived', ['prs'], t.prs.map(id => prFrom.get(id) ?? [id, 'tasks']));
     // ADRs the task introduced or decided: those its own records introduce (`adrs`) and those whose
     // 交付 names its criteria. An ADR a record only cites is not one.
     const links = new Map<EntityId, { via: Set<AdrVia>; record?: EntityId }>();
@@ -889,18 +986,25 @@ export function join(input: JoinInput): JoinOutput {
     for (const r of primary) for (const a of r.adrs) if (adrById.has(a)) link(a, 'record', r.id);
     for (const a of adrsOfTask.get(t.id) ?? []) link(a, 'delivers');
     t.adrs = [...links.keys()].sort();
+    marks.derive(t.id, 'derived', ['adrs', ...(links.size > 0 ? ['adrLinks'] : [])],
+      [...links].flatMap(([adr, l]) => [...(l.record ? [[l.record, 'adrs'] as const] : []), ...(l.via.has('delivers') ? [[adr, 'delivers'] as const] : [])]));
     if (links.size > 0) {
       t.adrLinks = t.adrs.map(id => ({ adr: id, via: [...links.get(id)!.via].sort(), ...(links.get(id)!.record ? { record: links.get(id)!.record! } : {}) }));
     }
     t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
+    marks.derive(t.id, 'derived', ['artifacts'], primary.filter(r => r.artifacts.length > 0).map(r => [r.id, 'artifacts'] as const));
     const permits = [...permitOf.values()];
     const use = primary.length > 0 && permits.length === primary.length ? budgetUse(permits, t, batches, primary, id => prById.get(id))
-      : taskBudget(t, batches, primary, id => prById.get(id), id => adrById.get(id));
-    if (use) t.budgetUse = use;
+      : taskBudget(t, batches, primary, id => prById.get(id));
+    if (use) {
+      t.budgetUse = use;
+      marks.derive(t.id, 'derived', ['budgetUse'], primary.map(r => [r.id, 'prs'] as const));
+    }
     // started / closed. A single record (ADR-0083) is the start and the close: started on its date (the freeze day),
     // closed on date_end, the day its second section was written, else on its date (koine/0.3/A03/T00 inventory no 28).
     const startRec = starts[0] ?? primary.find(r => r.recordKind === 'single');
     const firstIn = t.statusHistory.find(h => h.work === 'IN PROGRESS');
+    let closedBy: EntityId | undefined;
     if (startRec?.day) t.started = startRec.day;
     else if (firstIn) t.started = dayOf(firstIn.t);
     if (t.work === 'COMPLETE') {
@@ -915,7 +1019,11 @@ export function join(input: JoinInput): JoinOutput {
         const firstComplete = t.statusHistory.find(h => h.work === 'COMPLETE');
         if (firstComplete) t.started = dayOf(firstComplete.t);
       }
+      if (closeDay) closedBy = closeRec!.id;
     }
+    // The day of the record, else of the row's first such state in the history of the page.
+    if (t.started) marks.derive(t.id, 'derived', ['started'], startRec?.day ? [[startRec.id, 'day']] : []);
+    if (t.closed) marks.derive(t.id, 'derived', ['closed'], closedBy ? [[closedBy, 'day']] : []);
   }
 
   // ---- 3b. components the tasks name (component-refs.ts) -------------------------------------
@@ -935,7 +1043,10 @@ export function join(input: JoinInput): JoinOutput {
       });
       const cs = t.criteria.map(id => criteria.get(id)).filter((c): c is Criterion => !!c);
       const res = taskComponents(t, cs, own, index);
-      if (res.components.length > 0) t.components = res.components;
+      if (res.components.length > 0) {
+        t.components = res.components;
+        marks.derive(t.id, 'derived', ['components'], own.map(r => [r.id, 'artifacts'] as const));
+      }
       for (const u of res.unresolved) {
         note('info', 'component-ref-unresolved', `${t.id}: ${u.repo}:${u.path} (${u.form}, ${u.where}) is no component file or directory at the ${u.repo} head`, u.src);
       }
@@ -1008,7 +1119,10 @@ export function join(input: JoinInput): JoinOutput {
     const reg = registrar(f, listing.get(f.id) ?? [], records, input.docs.backlinks[f.id] ?? []);
     const statusRec = f.sourceRecord ? recordById.get(f.sourceRecord) : undefined;
     if (statusRec && addedAfter(statusRec, f)) delete f.sourceRecord;
-    if (reg && (reg.samePr || !f.sourceRecord)) f.sourceRecord = reg.record.id;
+    if (reg && (reg.samePr || !f.sourceRecord)) {
+      f.sourceRecord = reg.record.id;
+      sourceRecordFrom.set(f.id, [[reg.record.id, 'findings']]);
+    }
     if (f.sourceTask && get(f.sourceTask, 'task')) { f.sourceFrom = 'status'; continue; }
     if (f.sourceTask) delete f.sourceTask;
     // A 来源 cell that names a PR is the row's stated source (the register writes the PR when no task
@@ -1018,6 +1132,7 @@ export function join(input: JoinInput): JoinOutput {
     if (fromNote) {
       f.sourceTask = fromNote;
       f.sourceFrom = 'note';
+      sourceTaskFrom.set(f.id, [[fromNote, 'findingEvents']]);
       continue;
     }
     // A record about several tasks: the task whose section registers it; else the record's task.
@@ -1027,13 +1142,14 @@ export function join(input: JoinInput): JoinOutput {
     if (fromRecord) {
       f.sourceTask = fromRecord;
       f.sourceFrom = 'record';
+      sourceTaskFrom.set(f.id, [[rec!.id, 'findings'], [rec!.id, 'task']]);
       continue;
     }
     const pr = f.addedIn?.pr ? prById.get(f.addedIn.pr) : undefined;
     if (pr) {
       const own = pr.tasks.filter(t => t.startsWith(`${f.project}/`));
       const pick = pr.tasks.length === 1 ? pr.tasks[0] : own.length === 1 ? own[0] : undefined;
-      if (pick) { f.sourceTask = pick; f.sourceFrom = 'pr'; }
+      if (pick) { f.sourceTask = pick; f.sourceFrom = 'pr'; sourceTaskFrom.set(f.id, [[pr.id, 'tasks']]); }
     }
   }
   // The batch that registered a finding: that of its source task's record whose front matter lists it (`findings`).
@@ -1066,6 +1182,9 @@ export function join(input: JoinInput): JoinOutput {
   for (const t of tasks) {
     const primary = primaryOf.get(t.id) ?? [];
     t.findings = uniq([...(findingsOf.get(t.id) ?? []), ...primary.flatMap(r => r.findings).filter(id => byId.has(id))]).sort(byNumber);
+    marks.derive(t.id, 'derived', ['findings'], [
+      ...(findingsOf.get(t.id) ?? []).map(id => [id, 'sourceTask'] as const), ...primary.filter(r => r.findings.length > 0).map(r => [r.id, 'findings'] as const),
+    ]);
   }
 
   // Owner decisions: the question, involved tasks and recommendation of a decided OD come from the
@@ -1074,17 +1193,18 @@ export function join(input: JoinInput): JoinOutput {
   const koineRepo = input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build';
   for (const od of ods) {
     const row = reg[od.id]?.lastRow;
-    // A row of the export's page has no leave of its own: one asked while its project was switched is read, the project
-    // rolled back, with that of the page that lists the decision now.
+    // A row of the export's page has no leave of its own, but that of the page that lists the decision now: none while the
+    // project is switched, nor once it is rolled back (OD-D653).
     const permit = row && (input.timeline.rowPermits?.get(od.id) ?? leaveOf(od));
     if (!row || !permit) continue;
-    const tasks = od.tasks;
+    const was = { ...od };
     fillFromRow(permit, od, od.ledger ? { ...row, concerns: '' } : row, koineRepo);
-    if (od.tasks !== tasks) marks.old(permit, od.id, 'tasks');
     if (od.ledger && od.concerns === '' && row.concerns) {
       od.concerns = row.concerns;
       od.fromRow = { repo: koineRepo, path: row.page, sha: row.commit, line: row.line };
     }
+    const fields = (['question', 'concerns', 'recommendation', 'tasks'] as const).filter(k => od[k] !== was[k]);
+    if (fields.length > 0) filled.set(od.id, { permit, fields });
   }
   // Decided by, and the inverse Adr.concludes, from the evidence for each (OD, decider) pair
   // (shared/model.ts DeciderVia); both sides then list the same pairs.
@@ -1180,6 +1300,10 @@ export function join(input: JoinInput): JoinOutput {
     const concludes = [...kept].filter(([, k]) => k.has(a.id)).map(([od]) => od).sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
     a.concludes = concludes;
     if (concludes.length > 0) a.concludesLinks = concludes.map(od => ({ od, ...linkOf(od, a.id) }));
+    const from = (a.concludesLinks ?? []).map(l => concludedBy(a, l, get<OwnerDecisionX>(l.od, 'owner-decision'), wordedBy.get(l.od)));
+    const leave = from.find((x): x is Permit => typeof x === 'object') ?? (from.length === 0 ? adrLeave(a) : undefined);
+    const one = from.length === 0 ? (a.fromFrontMatter ? 'field' : 'derived') : from.every(x => x === from[0]) ? from[0] as Exclude<Origin, 'old'> | undefined : undefined;
+    mark(a.id, leave, one ?? 'derived', ...given(a, 'concludes', 'concludesLinks'));
   }
   if (unconfirmed.length > 0) {
     note('info', 'join-od-decider-unconfirmed', `${unconfirmed.length} ADR(s) not counted as deciding an owner decision: the status page names them only among several ADRs for several ODs (no 分别), or they only came with the PR that removed the row, and nothing else names the pair: ${unconfirmed.join(', ')}`);
@@ -1279,7 +1403,10 @@ export function join(input: JoinInput): JoinOutput {
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
-      if (isComputed) t.activeComputed = true;
+      if (isComputed) {
+        t.activeComputed = true;
+        mark(t.id, permit, 'derived', 'activeComputed');
+      }
       if (switched) {
         // A stage of a switched project: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the export's T56 slot says who holds
         // a slot (the current stage's), and only a reserved row's is judged, against its findings (the rendered page's 承接任务).
@@ -1299,14 +1426,15 @@ export function join(input: JoinInput): JoinOutput {
       if (n) {
         t.activeLabel = n.raw;
         t.next = { ordinal: n.ordinal, tags: n.tags, ...(n.budget ? { budget: n.budget } : {}), ...(n.used !== undefined ? { used: n.used } : {}) };
+        mark(t.id, permit ?? pagePermit(n.src.path, t.project, stageOf(t.version)), 'derived', 'activeLabel', 'next');
       }
       const flagged = n?.active;
       t.active = flagged ?? isComputed;
       // 下一步 and what a task waits for are the page's wording (`wait` has no value there: the page gives none apart).
       if (permit) marks.old(permit, t.id, 'active', 'wait');
       else marks.set(t.id, 'derived', 'active');
-      // A switched project's page lists no 下一步: the check is the pages' (OD-D289 question 4).
-      if (fromLedger) continue;
+      // Judged only where the page's 下一步 may be read: a switched project's comes from the ledger (OD-D289 question 4), a rolled back one's is not read.
+      if (fromLedger || !permit) continue;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
       } else if (!n && isComputed) {
@@ -1343,6 +1471,10 @@ export function join(input: JoinInput): JoinOutput {
     // phase); progress/README.md's 工作状态 can lag behind (kosmo PLANNED while kosmo/0.1/F04/T02 is
     // COMPLETE), which the stage checks report as the error readme-state-stale (sources/stage-pages.ts checkOverview).
     const derived = projectStateOf(p.state, own);
+    // `build` has no row of its own: its role is fixed, and its state the initial one (sources/plans-projects.ts).
+    const row = p.id !== 'build';
+    marks.set(p.id, row ? 'column' : 'derived', 'role');
+    marks.set(p.id, row && derived === p.state && !input.ledger?.switched.has(p.id) ? 'column' : 'derived', 'state');
     // A switched project's README cell is `见台账`, no state (T16; the stage checks judge it): its versions give it.
     if (derived !== p.state && input.ledger?.switched.has(p.id)) p.state = derived;
     else if (derived !== p.state) {
@@ -1386,6 +1518,7 @@ export function join(input: JoinInput): JoinOutput {
       ...(k?.t ? { t: k.t } : {}), ...(k?.prId ? { pr: k.prId } : {}), ...(pr?.project ? { project: pr.project } : {}),
     };
     byId.set(id, c);
+    if (pr?.project) marks.derive(id, 'derived', ['project'], [[pr.id, 'project']]);
   };
   for (const r of records) for (const id of [...r.merges, ...r.baseline]) addCommit(id, true);
   for (const target of Object.keys(input.docs.backlinks)) if (/@[0-9a-f]{7,40}$/.test(target)) addCommit(target, false);
@@ -1394,6 +1527,12 @@ export function join(input: JoinInput): JoinOutput {
   const extraEdges: Edge[] = [];
   for (const a of adrs) {
     const structured = a.fromFrontMatter;
+    const leave = adrLeave(a);
+    if (leave) {
+      for (const c of a.delivers) marks.oldEdge(leave, { kind: 'delivers', from: a.id, to: c });
+      for (const b of a.basis) marks.oldEdge(leave, { kind: 'basis', from: a.id, to: b });
+      for (const x of a.relations) marks.oldEdge(leave, { kind: 'adr', from: a.id, to: x.to });
+    }
     for (const c of a.delivers) extraEdges.push({ from: a.id, to: c, kind: 'delivers', structured, ...(a.src ? { src: a.src } : {}) });
     // Structured from front matter or a `### 已决定` row; the source is the ADR when its own text
     // or front matter says so, else the status page (or the ADR when only a record says so).
@@ -1403,9 +1542,16 @@ export function join(input: JoinInput): JoinOutput {
       const table = (od?.stateSource === 'decided-table' || od?.stateSource === 'stated') && l.via.includes('register');
       const src = own || !l.via.includes('register') ? a.src : od?.src;
       extraEdges.push({ from: a.id, to: l.od, kind: 'concludes', structured: (structured && l.via.includes('front-matter')) || table, ...(src ? { src } : {}) });
-      markConcludes(a, l, od, wordedBy.get(l.od));
+      const by = concludedBy(a, l, od as OwnerDecisionX | undefined, wordedBy.get(l.od));
+      if (typeof by === 'object') marks.oldEdge(by, { kind: 'concludes', from: a.id, to: l.od });
+      else if (by) marks.edge({ kind: 'concludes', from: a.id, to: l.od }, by);
     }
     for (const b of a.basis) extraEdges.push({ from: a.id, to: b, kind: 'basis', structured, ...(a.src ? { src: a.src } : {}) });
+  }
+  // The prerequisites of a table T06 without 关系, read before the switch (the other plan edges have their kind's origin).
+  for (const e of input.plans.edges) {
+    const leave = e.kind === 'criterion-prereq' && !e.aggregate && e.src ? input.plans.prereqPermits?.get(`${e.src.path}:${e.src.line}`) : undefined;
+    if (leave) marks.oldEdge(leave, e);
   }
   const { edges, dropped } = cleanEdges([...input.plans.edges, ...input.adrs.edges, ...extraEdges], id => byId.has(id));
   for (const [kind, d] of dropped) {
@@ -1697,29 +1843,25 @@ export function carriesBatch(
 }
 
 /**
- * The budget of a task whose records have front matter: the scope of its cell (`批` and `atlas/ 的 PR` count koine PRs; for
- * `PR`, the implementation repositories' and, where the composition in the cell's first clause names them, koine's:
- * sources/plans-util.ts budgetCounts); the merged PRs its batches count, `budget_prs` where the record writes it, else the PRs
- * of the batch in the scope (of a cell that counts koine's, the PR that added the record with its ADR too, unless the clause
- * says the ADR's is not counted); and `budget_used` of the latest record that writes it, which wins.
+ * The budget of a task whose records have front matter: the scope of its cell's unit (`批` and `atlas/ 的 PR` count koine
+ * PRs, `PR` the implementation repositories', whatever the composition in brackets says; koine/0.3/A02/T01 batch 4); the
+ * merged PRs its batches count, `budget_prs` where the record writes it, else the PRs of the batch in the scope; and
+ * `budget_used` of the latest record that writes it, which wins.
  */
 export function taskBudget(
   t: Pick<Task, 'budget'>, batches: readonly Batch[], records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined,
-  adrOf: (id: EntityId) => Adr | undefined = () => undefined,
 ): Task['budgetUse'] | undefined {
   const last = [...records].reverse().find(r => r.budgetUsed !== undefined);
   if (batches.length === 0 && !last) return undefined;
   const unit = budgetUnit(t.budget);
-  const counts = unit === 'PR' && t.budget.head ? budgetCounts(t.budget.head) : undefined;
-  const scope: NonNullable<Task['budgetUse']>['scope'] = unit !== 'PR' ? 'build' : counts?.scope ?? 'components';
+  const scope = unit !== 'PR' ? 'build' : 'components';
   const byId = new Map(records.map(r => [r.id, r]));
   const counted = batches.flatMap(b => {
     const r = byId.get(b.record);
     const own = r?.addedBy && carriesBatch(r, t.budget, prOf(r.addedBy)) ? [r.addedBy] : [];
     if (r?.budgetPrs) return [...own, ...r.budgetPrs];
     if (unit === '批') return own;
-    const adr = scope === 'with-build' && counts?.adr && r?.addedBy && r.adrs.some(a => adrOf(a)?.pr === r.addedBy) ? [r.addedBy] : [];
-    return [...adr, ...b.prs.filter(id => (scope === 'with-build' ? true : id.startsWith('casxi-build#') === (scope === 'build')))];
+    return b.prs.filter(id => id.startsWith('casxi-build#') === (scope === 'build'));
   });
   const prs = uniq(counted).filter(id => !!prOf(id)?.mergedAt);
   const limit = t.budget.head?.limit;
@@ -1752,11 +1894,11 @@ export function headCounters(batches: readonly Batch[], at: (record: EntityId) =
 // ---------------------------------------------------------------------------------------------
 // Helpers
 
-/** A parsed record with its `extra` facts as top-level fields (HistoryRecord's optional fields). */
+/** A parsed record with its `extra` facts as top-level fields (HistoryRecord's optional fields), without `selfPr`: attachRecordGit's alone. */
 export function flattenRecord(r: ParsedRecord): HistoryRecord {
   const { extra, ...rest } = r;
   const out: HistoryRecord = { ...rest };
-  for (const [k, v] of Object.entries(extra ?? {})) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
+  for (const [k, v] of Object.entries(extra ?? {})) if (v !== undefined && k !== 'selfPr') (out as unknown as Record<string, unknown>)[k] = v;
   return out;
 }
 

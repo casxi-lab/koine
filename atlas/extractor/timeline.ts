@@ -42,8 +42,9 @@ import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib
 import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
+import { findingTablesOf } from './sources/stage-read.ts';
 import { odTitle } from './sources/status.ts';
-import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, SWITCHED, type EffectivityRow } from './lib/ledger-view.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, ROLLED_BACK, SWITCHED, type EffectivityRow } from './lib/ledger-view.ts';
 import {
   branchProject, inferPrTasks, inheritSameAs, OldReading, parseRecordHead, proseFindingState, sameAsOf, slugProject, titleProject, type Permit,
 } from './old-reading/index.ts';
@@ -51,9 +52,10 @@ import {
 /**
  * Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision
  * ids, OD-D108; 4: a record's tasks are its front matter's, its H1 kept as written, koine/0.3/A02/T01; 5: a finding
- * without the 状态 column keeps its 建议归属, whose wording the replay reads, the same task).
+ * without the 状态 column keeps its 建议归属, whose wording the replay reads, the same task; 6: the findings are those of
+ * the page's `## 发现登记`, their states the spec's, the same task).
  */
-export const TIMELINE_PARSER_VERSION = 5;
+export const TIMELINE_PARSER_VERSION = 6;
 
 // ---------------------------------------------------------------------------------------------
 // Result types (local extensions of the model are listed in the module report)
@@ -121,6 +123,10 @@ export interface TimelineResult {
   registerTimes: Record<EntityId, RegisterTimes>;
   /** The leave each decision's `lastRow` may be read with (old-reading/permit.ts), at its commit: none of a page of the export. */
   rowPermits?: Map<EntityId, Permit>;
+  /** The leave each koine PR's title and branch were read with for its project and tasks: of those merged before koine's switch. */
+  prPermits?: Map<EntityId, Permit>;
+  /** The leave a finding's `states` were read with, of one that had a row without the 状态 column. */
+  statePermits?: Map<EntityId, Permit>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -267,8 +273,9 @@ function wordedSnapshot(permit: Permit, snap: PageSnapshot): PageSnapshot {
 
 /**
  * Parse the registers of one status page version by their columns: milestone/task/R-stage status rows (T08, T09,
- * T17), findings (T14), owner decisions (T12, T13) and version checkpoints (T11), with the old
- * headers of lib/legacy.ts (a version in history). Pure; `text` is any commit's version of the page,
+ * T17), findings (T14, the tables sources/stage-read.ts findingTablesOf tells as the checks and the reader of the current
+ * pages take them, with the states of the spec: no version ever had another table or state, 0.3's DD-267 (b)), owner
+ * decisions (T12, T13) and version checkpoints (T11), with the old headers of lib/legacy.ts (a version in history). Pure; `text` is any commit's version of the page,
  * read with the run's table spec (lib/spec.ts).
  */
 export function snapshotColumns(text: string): PageSnapshot {
@@ -285,6 +292,7 @@ export function snapshotColumns(text: string): PageSnapshot {
   };
 
   const plainOf = (b: BoundTable, row: MdRow, i: number) => (b.col(i) === -1 ? undefined : row.plain[b.col(i)]);
+  const registers = new Map(findingTablesOf(doc, true).map(x => [x.t, x]));
   for (const t of doc.tables()) {
     const hs = t.headers.map(h => h.trim());
 
@@ -333,9 +341,8 @@ export function snapshotColumns(text: string): PageSnapshot {
     }
 
     // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务.
-    const fb = bindTable(t, 'T14', true);
+    const { bound: fb, disposed: resolvedTable } = registers.get(t) ?? {};
     if (fb) {
-      const resolvedTable = t.sectionPath.some(s => s.trim() === '已处置');
       const stateCol = fb.col(2);
       for (const row of t.rows) {
         width(t, row);
@@ -354,7 +361,7 @@ export function snapshotColumns(text: string): PageSnapshot {
         if (stateCol !== -1) {
           stateSource = 'column';
           const value = unticked(row.plain[stateCol] ?? '').toUpperCase();
-          state = v.legacyFindingStates[value] ?? 'unknown';
+          state = v.findingStates[value] ?? 'unknown';
           if (state === 'unknown') d('warning', 'finding-state-vocabulary', `${id}: 状态 "${excerpt(value, 30)}" is not in the vocabulary`, row.line);
         } else if (resolvedTable) {
           state = 'resolved';
@@ -533,8 +540,10 @@ export interface Replay {
   statusHistory: Record<EntityId, StatusChangeX[]>;
   pathTimes: Record<string, PathTimes>;
   registerTimes: Record<EntityId, RegisterTimes>;
-  /** TimelineResult.rowPermits. */
+  /** TimelineResult.rowPermits, prPermits and statePermits. */
   rowPermits: Map<EntityId, Permit>;
+  prPermits: Map<EntityId, Permit>;
+  statePermits: Map<EntityId, Permit>;
   burnup: Timeline['burnup'];
   /** Per PR commit: what inference needs. */
   prs: { commit: GitCommit; when: When; files: string[]; records: string[]; recordTasks: EntityId[]; stages: Map<string, string[]>; tasks: EntityId[]; project?: ProjectId }[];
@@ -653,7 +662,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const burnupProjects = new Set(opts.burnupProjects ?? projectNames().withStages);
   const union = new Union();
   const out: Replay = {
-    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, rowPermits: new Map(), burnup: {},
+    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, rowPermits: new Map(), prPermits: new Map(), statePermits: new Map(), burnup: {},
     prs: [], plain: [], diagnostics: [], pages: new Map(), rows: new Map(),
   };
   const firstSeen = new Map<string, number>();       // row id → commit index of first appearance
@@ -666,7 +675,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const blobOfPage = new Map<string, string>();      // tracked page → blob at the current commit
   const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
   let switched = new Map<string, string>();           // switched project → stage, after the last commit (koine/0.3/A05/T02 D3)
-  const since = new Map<string, string>();            // switched project → the stage it switched at
+  const since = new Map<string, string>();            // project switched, or rolled back since → the stage it switched at
   const ledgerCommitOf = new Map<string, string>();   // rendered page blob → the ledger commit it was read at
   let old = (opts.old ?? new OldReading()).at([]);    // what the old reading may read after the last commit
   /** The leave to read the wording of a status page as it is after the last commit. */
@@ -736,9 +745,11 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     const table = io.ledger && c.changes.find(ch => ch.path === EFFECTIVITY_PAGE);
     if (table) {
       const rows = table.status === 'D' ? [] : await io.ledger!.rows(table.blob);
-      switched = new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
-      for (const p of [...since.keys()]) if (!switched.has(p)) since.delete(p);
-      for (const [p, stage] of switched) if (!since.has(p)) since.set(p, stage);
+      const now = new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
+      // A project rolled back keeps the stage it switched at; one that switches again has a new one.
+      for (const p of [...since.keys()]) if (!rows.some(r => r.project === p && (r.state === SWITCHED || r.state === ROLLED_BACK))) since.delete(p);
+      for (const [p, stage] of now) if (!switched.has(p)) since.set(p, stage);
+      switched = now;
       old = old.at(rows);
     }
 
@@ -950,6 +961,10 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         const project = vocab().findingProjects.get(id.slice(0, 2)) ?? (a ? pageProject(a.page) : undefined);
         const reg = (out.registerTimes[id] ??= { kind: 'finding', states: [] });
         if (a) reg.page = a.page;
+        if (a && a.item.stateSource !== 'column' && a.item.state !== b?.item.state) {
+          const permit = pagePermit(a.page);
+          if (permit) out.statePermits.set(id, permit);
+        }
         if (a && !b) {
           reg.addedIn ??= when;
           delete reg.removedIn;
@@ -1035,6 +1050,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       // the records it changes or of the status pages it changes, the first of the three that is one project (none here:
       // the join gives that of its tasks); before it, its title and branch come first.
       const permit = old.permit({ kind: 'pr', file: when.pr! });
+      if (permit) out.prPermits.set(when.pr!, permit);
       const project = permit
         ? titleProject(permit, c.pr.title) ?? branchProject(permit, c.pr.branch).project ?? only(statusProjects) ?? only(recordProjects(recordsAdded)) ?? 'build'
         : only([...new Set(recordTasks.map(t => t.split('/')[0] as ProjectId))]) ?? only(recordProjects(files.filter(p => RECORD_PATH.test(p)))) ?? only(statusProjects);
@@ -1287,6 +1303,8 @@ export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env
     pathTimes,
     registerTimes: replay.registerTimes,
     rowPermits: replay.rowPermits,
+    prPermits: replay.prPermits,
+    statePermits: replay.statePermits,
   };
 }
 

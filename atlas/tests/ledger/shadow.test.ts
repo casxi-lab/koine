@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BUILD, createContext } from '../../extractor/lib/context.ts';
+import { CLOSED_BY } from '../../extractor/lib/ledger-view.ts';
 import { isShadowReport } from '../../extractor/ledger-quality.ts';
 import { budgetCore, compareSides, itemBudgetCore, type ShadowSide } from '../../ledger/shadow/compare.ts';
 import { shadow, shadowReport, type ShadowResult } from '../../ledger/shadow/main.ts';
@@ -31,7 +32,7 @@ const repo = (...a: ConstructorParameters<typeof ReadRepo>) => {
   repos.push(r);
   return r;
 };
-const SHADOW = { kalyx: ['0.2', '影子'], koine: ['0.3', '影子'], kosmo: ['0.1', '影子'], krepi: ['0.1', '已回退'], kyto: ['0.1', '影子'] } as const;
+const SHADOW = { kalyx: ['0.2', '影子'], koine: ['0.3', '影子'], kosmo: ['0.1', '影子'], krepi: ['0.1', '影子'], kyto: ['0.1', '影子'] } as const;
 
 /** The items of 下一步 a status page writes, without their numbers. */
 const pageItems = (text: string) => (/\n## 下一步\n([\s\S]*?)\n## /.exec(text)?.[1] ?? '').split('\n').flatMap(l => /^\d+\. (.*)$/.exec(l)?.[1] ?? []);
@@ -86,7 +87,7 @@ const SAMPLES = [
 ];
 
 describe('the shadow comparison on one commit (no 124)', () => {
-  it('compares every project T55 gives 影子 or 已回退, each at its current status page\'s stage, entities, edges and 下一步', LIMIT, async () => {
+  it('compares every project T55 gives 影子, each at its current status page\'s stage, entities, edges and 下一步', LIMIT, async () => {
     // T55 gives koine 0.2: the stage compared is the current status page's, 0.3 (the gate's snapshotTargets)
     const r = repo({ ...SHADOW, koine: ['0.2', '影子'] });
     const a = r.git('rev-parse', 'HEAD').trim();
@@ -126,13 +127,16 @@ describe('the shadow comparison on one commit (no 124)', () => {
     ]);
   });
 
-  it('a switched project is not compared; a stage the export has not written is one difference', LIMIT, async () => {
+  it('a switched project and one rolled back are not compared; a stage the export has not written is one difference', LIMIT, async () => {
     const r = repo(SHADOW);
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a, [], { view: { stages: new Map(Object.entries(STAGES).filter(([p]) => p !== 'kyto')) } });
-    const c = r.cutover('koine', { ...SHADOW, koine: ['0.3', '台账'] });
-    const res = await compare(r, c, sampleNext(() => []), ['koine', 'kyto']);
-    expect(res.skipped).toEqual([{ project: 'koine', reason: 'switched (台账): both sides read the export' }]);
+    const c = r.cutover('koine', { ...SHADOW, koine: ['0.3', '台账'], kosmo: ['0.1', '已回退'] });
+    const res = await compare(r, c, sampleNext(() => []), ['koine', 'kosmo', 'kyto']);
+    expect(res.skipped).toEqual([
+      { project: 'koine', reason: 'switched (台账): both sides read the export' },
+      { project: 'kosmo', reason: `rolled back (已回退): what its page words is not read before ${CLOSED_BY} is reverted` },
+    ]);
     expect([...res.compared]).toEqual([]);
     expect(res.report.differences.map(show)).toEqual(['kyto entity kyto@0.1: progress/projects/kyto-0.1.md | — (no snapshot/kyto-0.1/status.md)']);
   });

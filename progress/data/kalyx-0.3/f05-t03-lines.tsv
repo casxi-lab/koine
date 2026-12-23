@@ -1,0 +1,54 @@
+case	group	line	status	expected	line_span	basis	note
+L01	读法	gcd\tx\tx^2 - 1\t\tright=x - 1	0	操作数表：`right` 取 `x - 1`	-	契约	-
+L02	读法	gcd\tx\tx^2 - 1\t-\tright=x - 1	0	操作数表：`right` 取 `x - 1`	-	契约	LIMITS 写 `-` 与留空相同
+L03	读法	gcd\tx\tx^2 - 1\tmax_work=100000\tright=x - 1	0	操作数表：`right` 取 `x - 1`	-	契约	-
+L04	读法	gcd\tx\tx^2 - 1\t	1	操作数表：空；缺必需角色，`Syntax`，没有 span；标准错误为空	-	契约	四个字段，0.2 的读法
+L05	读法	gcd\tx\tx^2 - 1\t\t	1	操作数表：空；结果行同上一条	-	契约	第五个字段为空
+L06	读法	eval\t\t1 + 2\t\t	0	操作数表：空	-	契约	没有角色的操作带空的第五个字段
+L07	读法	subs\t\tx - y\t\tbinding=x = y;binding=y = x	0	操作数表：`binding` 取 `x = y`、`binding` 取 `y = x`	-	契约	只在第一个 `=` 处切开；可重复角色照写的次序
+L08	读法	gcd\tx\tx^2 - 1\t\tright=x - 1;right=	1	操作数表：`right` 取 `x - 1`、`right` 取空文本；角色重复，`Syntax`	-	契约	`TEXT` 可以为空
+L09	读法	eval\t\t1\t\ta=\\\\\\;\\t\\n\\r=	1	操作数表：`a` 取 `\\;\t\n\r=`；未知角色，`Unsupported`	-	契约	五种转义各一次
+L10	读法	gcd\tx\tx^2 - 1\t\t right=x	1	操作数表：` right` 取 `x`；未知角色，`Unsupported`	-	本任务取	`ROLE` 不去空白：契约只禁 `=`、`;`、`\\` 三种字节
+L11	读法	gcd\tx\tx^2 - 1\t\tright=x - 1\r	0	操作数表：`right` 取 `x - 1`	-	契约	行尾的一个回车去掉
+L12	读法	gcd\tx\tx^2 - 1\t\tright=x - 1\r\r	0	操作数表：`right` 取 `x - 1\r`	-	本任务取	只去一个；没有转义的回车是 `TEXT` 的字节
+L13	读法	ask\t\tx\t\tproperty=positive;scope=x: positive	0	操作数表：`property` 取 `positive`、`scope` 取 `x: positive`	-	契约	-
+L14	畸形	gcd\tx\tx^2 - 1\t\t;	2	空条目	15..15	契约	-
+L15	畸形	gcd\tx\tx^2 - 1\t\t;right=x	2	空条目	15..15	契约	-
+L16	畸形	gcd\tx\tx^2 - 1\t\tright=x;	2	空条目	23..23	契约	-
+L17	畸形	gcd\tx\tx^2 - 1\t\tright=x;;right=y	2	空条目	23..23	契约	-
+L18	畸形	gcd\tx\tx^2 - 1\t\tright	2	条目没有 `=`	15..20	契约	-
+L19	畸形	gcd\tx\tx^2 - 1\t\tright=x;scope	2	条目没有 `=`	23..28	契约	-
+L20	畸形	gcd\tx\tx^2 - 1\t\t=x	2	`ROLE` 为空	15..15	契约	-
+L21	畸形	gcd\tx\tx^2 - 1\t\tri\\ght=x	2	`ROLE` 中有 `\\`	17..18	契约	-
+L22	畸形	gcd\tx\tx^2 - 1\t\ta\\;b=x	2	`ROLE` 中有 `\\`	16..17	契约	`ROLE` 中不认转义
+L23	畸形	gcd\tx\tx^2 - 1\t\tright=x\\	2	末尾的 `\\`	22..23	契约	-
+L24	畸形	gcd\tx\tx^2 - 1\t\tright=x\\\r	2	末尾的 `\\`	22..23	契约	先去掉行尾的回车
+L25	畸形	gcd\tx\tx^2 - 1\t\tright=\\x	2	不认识的转义	21..23	契约	-
+L26	畸形	gcd\tx\tx^2 - 1\t\tright=\\=	2	不认识的转义	21..23	契约	-
+L27	畸形	gcd\tx\tx^2 - 1\t\tright=\\é	2	不认识的转义	21..24	契约	区间含整个字符，不切开多字节字符
+L28	畸形	gcd\tx\tx^2 - 1\t\tright=x\\\ty	2	多于五个字段	24..25	契约	先按制表符分字段，转义盖不住制表符
+L29	畸形	gcd\tx\tx^2 - 1\t\tright=x\t	2	多于五个字段	23..23	契约	第六个字段为空
+L30	畸形	gcd\tx\tx^2 - 1\t\tright=x\ta\tb	2	多于五个字段	23..26	契约	-
+L31	畸形	eval\tx\t1\tfoo=1	2	`LIMITS` 不合	9..14	契约	四个字段的行也写区间；0.2 的契约只要求诊断带行号
+L32	畸形	gcd\tx\tx^2 - 1\tmax_work=1x\tright	2	`LIMITS` 不合	14..25	本任务取	两处都不合时报靠左的一处
+L33	畸形	gcd\tx\tx^2 - 1\t\tright=<FF>	2	不是 UTF-8	21..22	契约	-
+L34	畸形	gcd\tx\tx^2 - 1\t\tright=x<E2><82>	2	不是 UTF-8	22..24	本任务取	末尾不完整的字符：区间到行末
+L35	畸形	eval\tx\t<FF>\t\ta\tb	2	不是 UTF-8	7..8	本任务取	先查 UTF-8，再分字段
+L36	换算	gcd\tx\tx^2 - 1\t\tright=x \\\\ 2	1	结果行的 span 是 `2..3`，在操作数 1	23..25	架构页	R84，文本含反斜杠
+L37	换算	gcd\tx\tx^2 - 1\t\tright=x + é	1	结果行的 span 是 `4..6`，在操作数 1	25..27	架构页	R85，文本非 ASCII
+L38	换算	gcd\tx\tx^2 - 1\t\tright=	1	结果行的 span 是 `0..0`，在操作数 1	21..21	架构页	R86，空文本
+L39	换算	gcd\tx\tx + 1/0\t\tright=x	1	结果行的 span 是 `4..7`，在操作数 0	10..13	架构页	R87，错误在操作数 0
+L40	换算	gcd\tx\tx^2 - 1\t\tright=x + (1	1	结果行的 span 是 `6..6`，在操作数 1	27..27	架构页	R88，错误在操作数 1
+L41	换算	fexpr\t\tsin(x)\t\tscope=x:\\tfoo	1	结果行的 span 是 `3..6`，在操作数 1	25..28	架构页	R89，错误在转义之后
+L42	换算	subs\t\tx + y\t\tbinding=x = 1;binding=y = 1/0	1	结果行的 span 是 `4..7`，在操作数 2	39..42	架构页	R90，错误在操作数 2
+L43	换算	rel-and\tx\tx <= 1/0\t\tright=x > 0	1	结果行的 span 是 `5..8`，在操作数 0（`0>ineq#0`）	15..18	架构页	R91，嵌套帧
+L44	换算	rel-and\tx\tx <= 1\t\tright=x > 1/0	1	结果行的 span 是 `4..7`，在操作数 1（`1>ineq#0`）	28..31	架构页	R92，嵌套帧
+L45	换算	gcd\tx\tx^2 - 1\tmax_work=20\tright=x - 1	1	结果行的 span 是 `0..1`，在操作数 0	6..7	架构页	R96，超限
+L46	换算	gcd\tx\tx^2 - 1\tmax_output_bytes=8\tright=x + (1	1	结果行的 span 是 `6..6`，在操作数 1	45..45	架构页	R97，回退行
+L47	换算	approx\t\t1\t\tprecision=bits: 53\\; rounding: nearest\\; abs: 1/0\\; rel: 0\\; guards: 8..16\\; iterations: 9;scope=-	1	结果行的 span 是 `34..37`，在操作数 1	57..60	架构页	基线得 `0..3`，CD-156 改后为本行所写；区间前有两个转义
+L48	换算	eval\tx\t1/0\t\t	1	结果行的 span 是 `0..3`，在操作数 0	7..10	本任务取	第五个字段为空也算有，所以写诊断
+L49	不写区间	eval\tx\t1/0	1	标准错误为空	-	本任务取	没有第五个字段的行，失败的请求照 0.2 不写诊断（`tests/cli.rs:533–535`、`vectors/r02.tsv` 的重放）
+L50	不写区间	gcd\tx\tx\t\tright=x;bogus=1	1	标准错误为空	-	契约	错误没有 span
+L51	不写区间	gcd\tx\tx^2 - 1\tmax_output_bytes=8\tright=x - 1	1	诊断“the result has no line”，不带区间	-	契约	结果没有行（X13）
+L52	换算	approx\t\t1\t\tprecision=bits: 53\\; rounding: nearest\\; abs: 1\\; rel: 0\\; guards: 8..16\\; iterations: 9;scope=x: foo	1	结果行的 span 是 `3..6`，在操作数 2	109..112	架构页	前一条的文字里有转义的分号，不能按行中的 `;` 数条目
+L53	畸形	gcd\tx\tx^2 - 1\tbogus\tright=x\ty	2	多于五个字段	28..29	本任务取	先查字段数，再查 `LIMITS`

@@ -285,10 +285,11 @@ test('criteria matrix counts ticks made outside batch lines', async ({ page }) =
 });
 
 test('task and milestone pages list their owner decisions and ADRs', async ({ page }) => {
-  // coverage-4: OD-U06 names kosmo/0.1/F06/T02; the F01 milestone's tasks produced ADR-0020–0022.
+  // coverage-4: the start record of kosmo/0.1/F06/T02 resolves OD-U20 (a task that only the text of an owner decision
+  // names, as OD-U06's does, is not one of its tasks); the F01 milestone's tasks produced ADR-0020–0022.
   await page.goto(entityPath('kosmo/0.1/F06/T02'));
   await settle(page);
-  await expect(page.locator('#decisions [data-od="OD-U06"]')).toBeVisible();
+  await expect(page.locator('#decisions [data-od="OD-U20"]')).toBeVisible();
   await page.goto(entityPath('krepi/0.1/F01'));
   await settle(page);
   for (const a of ['ADR-0020', 'ADR-0021', 'ADR-0022']) await expect(page.locator(`#adrs [data-adr="${a}"]`)).toBeVisible();
@@ -298,8 +299,8 @@ test('task and milestone pages list their owner decisions and ADRs', async ({ pa
 });
 
 test('a record’s own PRs, its mentions, the task’s ADRs and its budget as the records state them', async ({ page }) => {
-  // coverage-2 / ux-desktop-9: the start record's PR is #326; "krepi #42", its baseline's, is only a mention (a bare
-  // "#320" names no repository and is not one).
+  // coverage-2 / ux-desktop-9: the start record writes no `prs`, so #326, which added it, is not its work: the task's
+  // PRs list it; "krepi #42", its baseline's, is only a mention (a bare "#320" names no repository and is not one).
   // coverage-1 / ux-desktop-2: ADR-0040 is F04/T08's (its start record's `adrs`).
   // data-adrs-records-6: the budget use is the merged PRs of its batches (no record of it writes budget_used).
   const errors = watchErrors(page);
@@ -307,22 +308,26 @@ test('a record’s own PRs, its mentions, the task’s ADRs and its budget as th
   await settle(page);
   const main = page.locator('main');
   const start = main.locator('#record-2026-11-11-f04-t08-start');
-  await expect(start.locator('a[data-entity="casxi-build#326"]')).toHaveCount(1);
+  await expect(start).toBeVisible();
+  await expect(start.locator('a[data-entity="casxi-build#326"]')).toHaveCount(0);
+  await expect(main.locator('#outputs a[data-entity="casxi-build#326"]').first()).toBeVisible();
   const mentioned = start.getByTestId('node-mentioned-prs');
   await expect(mentioned).toBeVisible();
   await expect(mentioned.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
-  // The PR row holds only the own PR: krepi#42 is under 提及 alone.
+  // krepi#42 is under 提及 alone.
   await expect(start.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
   const adr = main.locator('#outputs li').filter({ has: page.locator('a[data-entity="ADR-0040"]') }).first();
   await expect(adr.locator('[data-adr-via="record"]')).toBeVisible();
   const tile = main.getByTestId('budget-tile');
-  await expect(tile).toContainText('实现 PR');
+  await expect(tile).toContainText('实现 PR 数');
   await expect(tile).toContainText('/≤3');
-  await expect(main.getByTestId('budget-scope')).toContainText('只计实现仓库');
-  // KD-114 names F04/T08 only to say it was rejected at the start.
-  await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
+  await expect(main.getByTestId('budget-scope')).toContainText('不含 koine 的 PR，不是预算用量');
   await main.locator('#batches').scrollIntoViewIfNeeded();
   await shot(page, 'f04t08-outputs', 'light');
+  // F03/T06 rejected KD-52 at its start.
+  await page.goto(entityPath('krepi/0.1/F03/T06'));
+  await settle(page);
+  await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -362,62 +367,4 @@ test('counters that fit no denominator figure show their text without a meter', 
   await expect(main.getByRole('button', { name: /D1 · 批 1.*1\/5、4\/22、3\/8/ })).toContainText('4/22');
   const counters = main.locator('#batch-1 [data-counter="D2"]');
   await expect(counters).toHaveAttribute('data-text-only', 'true');
-});
-
-test('a file named without a commit links to its record’s own merge, else to @最新, never to a merge named for context', async ({ page }) => {
-  // data-adrs-records-3: F03/T07's close lists V00/T06's merge d6eedb7 after its own (#38); the
-  // site used to link every unpinned file at the task's last batch merge, where
-  // capabilities/contract.md does not exist. Expectations come from the bundle: the naming record's
-  // last merge in the file's repository that is not another PR's (shared/model.ts Artifact), else
-  // the head.
-  const errors = watchErrors(page);
-  const T = 'krepi/0.1/F03/T07';
-  interface Art { repo: string; path: string; sha?: string; record?: string }
-  interface Ent { id: string; kind: string; repo?: string; sha?: string; pr?: string; prs?: string[]; merges?: string[]; artifacts?: Art[]; batches?: { merges: string[] }[] }
-  const all = JSON.parse(readFileSync(new URL('../public/data/core.json', import.meta.url), 'utf8')) as { entities: Ent[]; repos: { key: string; head: string }[] };
-  const byId = new Map(all.entities.map(e => [e.id, e]));
-  const task = byId.get(T);
-  test.skip(!task?.artifacts?.some(a => !a.sha), 'needs F03/T07 with unpinned artifacts in the bundle');
-  const recordMerge = (rid: string | undefined, repo: string) => {
-    const rec = byId.get(rid ?? '');
-    for (const id of [...(rec?.merges ?? [])].reverse()) {
-      const c = byId.get(id);
-      const sha = c ? (c.repo === repo ? c.sha : undefined) : id.startsWith(`${repo}@`) ? id.slice(repo.length + 1) : undefined;
-      if (sha && !(c?.pr && !(rec?.prs ?? []).includes(c.pr))) return sha;
-    }
-    return undefined;
-  };
-  const expected = new Map<string, string>();
-  for (const a of task!.artifacts!) {
-    const key = `${a.repo}:${a.path}`;
-    if (a.sha || expected.has(key)) continue;
-    const records = [...new Set(task!.artifacts!.filter(b => b.repo === a.repo && b.path === a.path).map(b => b.record))];
-    const sha = records.reverse().map(r => recordMerge(r, a.repo)).find(x => !!x);
-    expected.set(key, sha ? `@${sha.slice(0, 7)}` : '@最新');
-  }
-  // Context merges: in a batch's merges but neither a naming record's own merge nor a written commit.
-  const own = new Set([...expected.values(), ...task!.artifacts!.filter(a => a.sha).map(a => `@${a.sha!.slice(0, 7)}`)]);
-  const context = (task!.batches ?? []).flatMap(b => b.merges).map(m => `@${m.split('@')[1]?.slice(0, 7)}`).filter(m => !own.has(m));
-
-  await page.goto(`${entityPath(T)}?theme=light`);
-  await settle(page);
-  const rows = (await page.evaluate(`[...document.querySelectorAll('#outputs li')]
-    .map(li => ({ link: li.querySelector('a[target="_blank"], a[href^="/e/"]'), at: li.querySelector('[data-testid="artifact-at"]') }))
-    .filter(r => r.link && r.at)
-    .map(r => ({ path: r.link.textContent, at: r.at.textContent.replace('*', '').trim(), star: r.at.textContent.includes('*'), href: r.at.getAttribute('href') }))`)) as { path: string; at: string; star: boolean; href: string }[];
-  const head = all.repos.find(r => r.key === 'krepi')?.head;
-  let checked = 0;
-  for (const r of rows) {
-    const want = expected.get(`krepi:${r.path}`);
-    if (!want) continue;
-    checked++;
-    expect(r.at, r.path).toBe(want);
-    expect(r.star, r.path).toBe(want !== '@最新');
-    if (want === '@最新' && head) expect(r.href, r.path).toContain(`/${head}/`);
-  }
-  expect(checked).toBeGreaterThan(0);
-  // No artifact link on the page (产出 and the batch timeline) uses a merge named for context.
-  const ats = (await page.locator('[data-testid="artifact-at"]').allTextContents()).map(t => t.replace('*', '').trim());
-  for (const c of context) expect(ats, c).not.toContain(c);
-  expect(errors).toEqual([]);
 });

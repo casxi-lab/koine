@@ -1,0 +1,12 @@
+case	use	operation	variable	input	operands	frames	note
+F01	代表	gcd	x	x^2 - 1	right=x^2 - 2*x + 1	1	映到素域的一步
+F02	代表	mgcd	-	x^2 - y^2	variables=x, y;monomial_order=lex;right=x + y	3	两个变量：递归 2 层，加映到素域的一步
+F03	代表	mgcd	-	(x + y)*(y + z)	variables=x, y, z;monomial_order=lex;right=(x + z)*(y + z)	4	三个变量
+F04	代表	mfactor	-	(x + y)*(y + 1)	variables=x, y;monomial_order=lex	2	-
+F05	代表	mfactor	-	(x + y)^2*(y + 1)	variables=x, y;monomial_order=lex	4	有重因子
+F06	代表	roots	x	x^2 - 2	-	1	没有角色的操作
+F07	代表	alg-at	t	t^2 + 1	point=root(t^2 - 2, 1)	1	读操作数 1 的 `root` 时开帧，少 1 时在操作数 1 报
+F08	嵌套不计	rel-and	x	x <= 2	right=x > 0	0	嵌套类别 `ineq`
+F09	嵌套不计	alg-at	t	t^2 + 1	point=2	0	嵌套类别 `algebraic-evaluation`
+F10	嵌套不计	contains	-	Icc(0, 1)	point=1/2	0	嵌套类别 `membership`
+F11	嵌套不计	field-value	-	a	field=field(x - 2, 0)	0	嵌套类别 `complex-embedding`
