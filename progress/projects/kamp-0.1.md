@@ -28,9 +28,9 @@
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07、WD-09、WD-10](#发现登记) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08、WD-10、WD-12](#发现登记) |
-| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1 已勾，D2–D6 未勾；批 2；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md) |
+| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D5 已勾，D6 未勾；批 3；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../history/kamp/2026-12-23-e00-t00-batch2.md) |
 | kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
-| kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-15](#发现登记) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
 | kamp/0.1/P01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T00`（活动，已开工）：批 2，D2–D5；剩余预算 M，≤3 PR，用 1。
+1. `kamp/0.1/E00/T00`（活动，已开工）：批 3，D6；剩余预算 M，≤3 PR，用 2。
 2. `kamp/0.1/C02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
@@ -79,6 +79,7 @@
 | OD-W07 | 2026-12-23 | 0.1 各批的代理数与档位一次定好：不设人数上限，写作由会话自己做，写作与复核都用强档；人数由会话定，每个工作流少于 10 个代理 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261223T1301Z.json`（SHA-256 `f3e61c0362c5e13a2217db2ea936ec023537a39664e683bdcbb766911e0b455a`）；[交付计划](../../plans/kamp.md#任务行与执行) 的“活动位与会话” |
 | OD-W08 | 2026-12-23 | kamp 在 koine 0.3 期间照旧手写状态页，koine 0.4 实例化时再排接入（koine 的 OD-D674）；以后新立项的项目从立项起就用台账（OD-D676）。负责人先在 kamp 会话中说“立项时就采用台账格式，避免之后需要切换”，随后在 koine 会话中这样答定；前一份回答文件里会话的读法“现在就接入”作废 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261223T1506Z.json`（SHA-256 `c51113bf59c42e070a0d2d97aa85d424735edf88a7c7900177278fb1af83b21c`）、`artifacts/doc-governance-2026-11-17/koine-03/owner-answers-koine-20261223T1512Z.json`（SHA-256 `5aecf1e8fd9f65cb7e334feb8b7b5af5e387c721c332aa8c08f537c2a6666eb0`）；[koine 的计划变更](../history/koine/2026-12-23-gate-kamp-plan-change.md)；[交付计划](../../plans/kamp.md#跨项目关系) 的“koine”一条不用改 |
 | OD-W09 | 2026-12-23 | kamp#4 审满 3 轮仍有 1 条必改：准再派 1 人只看这次的改动，没有必改的就合并，有就再停下。只管这一次，不改评审分级 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261223T1552Z.json`（SHA-256 `ec9060256b0ed15298a7b8efa7addc1318611d6c93938d07fbd8f760c04c537b`）；[批 1 记录](../history/kamp/2026-12-23-c01-t00-batch1.md) |
+| OD-W10 | 2026-12-23 | kamp#6 审满 3 轮，没有必改，剩 1 条应改（贡献说明一句话）：准改完再派 1 人只看这次的改动，没有必改和应改的就合并，有就再停下。只管这一次，不改评审分级 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261223T2202Z.json`（SHA-256 `9ea0ef531402b4998ee248134bfe72a05697e6e01401e9729108cef9308e4f6b`）；[批 2 记录](../history/kamp/2026-12-23-e00-t00-batch2.md) |
 
 ## 发现登记
 
@@ -96,7 +97,8 @@
 | WD-10 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 批 1 | （中）写分界稿时改了研究稿的几处主张，研究页没有跟着改，有四处照研究页做会做错。一，给 kalyx 的字段表还列着“法线”（`koine@9c65f938:docs/research/kamp-target/z-engineering.md:851`），分界稿改为只请切点与方向，另补含义一层的版本号与折线的偏差界；二，绘图数据的轨迹负例（时间从 0.9 跳到 1.1，`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:145`）本身是合法的一步，解码判不出，改成停止处之后还有样本，见分界稿 KX-23；三，动作表带两份键位，用 `=` 与 `j` 打开键入框（`koine@9c65f938:docs/research/kamp-target/a-trace-analysis.md:1577–1582`），分界稿推荐 `=` 一律键入、`j` 归 kyklo、只留一份键位，kyklo 还没有答；四，kalyx 的工作量或输出限额用完，作业服务里应记失败，研究页记资源用尽（`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:1018`） | 以分界稿为准，对 Z04 一节的差别另列在它的“与研究稿不同的地方”（[分界稿](../../docs/proposals/kamp-boundary.md#与研究稿不同的地方)）。第一、三处由 `kamp/0.1/C02/T01` 照改，第二处由 `kamp/0.1/C01/T01` 照改，第四处在 0.2 实例化写 D08 的任务行时照改。会签改了主张的，由 `kamp/0.1/C00/T01` 再对一次 | `kamp/0.1/C01/T01`、`kamp/0.1/C02/T01`、`kamp/0.1/C00/T01` |
 | WD-11 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 开工 | （中）kamp 与 kosmo 的锁文件里同名的包，`deps` 一步只核对版本，不核对打开的特性。特性不同也可能改变画出的像素：kosmo 的 `num-traits` 由 kalyx 带入 `std` 特性（`koine@030c82a3:plans/kosmo.md:107`），kamp 的闭包里没有 kalyx，打开的特性多半不同（推断） | 第一次用 kosmo 的渲染库画图时，列出两边特性不同的包，画同一份显示列表比字节；有差别的，把特性对齐也加进 `deps` 一步 | `kamp/0.1/P00/T00` |
 | WD-12 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 送签 | （中）给 kalyx 的连续性需求里“区间变小，包络不变宽”一条，kalyx 会签时答签不了：它现有的程序就有反例（`kamp@7213fc4f:docs/requirements/kalyx.md:110–115`、`kamp@7213fc4f:docs/requirements/kalyx.md:148`）。它给的替换是：在一个区间上已证明连续，在它的每个子区间上也已证明连续，可以直接用；两次请求之间不承诺包络一定不变宽 | 与 WD-08 同一页，一起改；先核对替换的说法够不够粗细两级用（目标全集的 D10），改完给 kalyx 新的固定提交。答复全文 `artifacts/kamp/0.1-c00-t00/replies/kalyx-reply.md`，SHA-256 `53e84b5a3ccca373ab47ea34c840485e9c8584ef6a05a5ef2700d658d13d26e1` | `kamp/0.1/C02/T01` |
-| WD-13 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 批 1 | （中）检查自己的测试会写到真仓库。Git 在 hook 与 `git rebase -x` 里导出 `GIT_DIR`，`xtask/src/commits.rs` 的测试起 Git 时没有去掉它，于是测试里的 `update-ref` 改的是真仓库的当前分支与 `origin/main`，后者由所有 worktree 共用。kamp 在克隆里实测过，已在 kamp#5 改好。另外四个仓库的同一个测试写法相同，应当有同样的问题（由代码推断，没有在那里跑）：`kosmo@97328ea4:xtask/src/commits.rs:530`、`kalyx@53d0299b:xtask/src/commits.rs:542`、`kyto@420a42b1:xtask/src/commits.rs:389`、`krino@85475c1f:xtask/src/commits.rs:425` | 四个仓库由各自的项目会话改，kamp 不改；kamp 把现象与 `kamp@a017db3:xtask/src/repo.rs` 的改法告知四家，四家都回执以后处置 | `kamp/0.1/E00/T00` |
+| WD-13 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 批 1 | （中）检查自己的测试会写到真仓库。Git 在 hook 与 `git rebase -x` 里导出 `GIT_DIR`，`xtask/src/commits.rs` 的测试起 Git 时没有去掉它，于是测试里的 `update-ref` 改的是真仓库的当前分支与 `origin/main`，后者由所有 worktree 共用。kamp 在克隆里实测过，已在 kamp#5 改好。另外四个仓库的同一个测试写法相同，应当有同样的问题（由代码推断，没有在那里跑）：`kosmo@97328ea4:xtask/src/commits.rs:530`、`kalyx@53d0299b:xtask/src/commits.rs:542`、`kyto@420a42b1:xtask/src/commits.rs:389`、`krino@85475c1f:xtask/src/commits.rs:425`。krepi 没有这个测试，另有四处同类写法，其中 `krepi@d124adbe:xtask/src/suite/tests.rs:403` 还会提交与切分支（批 2 时查到，同样由代码推断） | 五个仓库由各自的项目会话改，kamp 不改；kamp 把现象与 `kamp@a017db3:xtask/src/repo.rs` 的改法告知五家，都回执以后处置。kyto（MD-48）、kalyx（CD-195）、krino 已回执，核实属实并各自登记；等 kosmo、krepi | `kamp/0.1/E00/T00` |
+| WD-15 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 批 2 | （中）kamp#6 第 3 轮审查与复核留下的小处，没有一处会让规则整条失效：一，`kosmo-testkit` 只供测试用，写进画图 crate 的一般依赖时 `layout` 与 `deps` 都不提；二，submodule 的仓库本身坏了时（不是 `deps/kosmo` 目录坏了），检查提示的命令恢复不了；三，`xtask/src/deps.rs` 讲锁文件的一条注释说得不准；四，四处测试盲点；五，`CONTRIBUTING.md` 里“操作系统”没有说是包所运行的那个，仓库别处用这个词指 krepi | 下一个改 `xtask` 的任务一起改。做法与写好的测试在 `artifacts/kamp/0.1-e00-t00/b2-r3/`（`report-a.md` 可改 3、`report-b.md` 可改 1–3、`work-b/tools/newtests.diff`）与 `b2-verify/report.md` | `kamp/0.1/E00/T02` |
 
 ### 已处置
 
