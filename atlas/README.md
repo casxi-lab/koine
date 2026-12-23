@@ -3132,13 +3132,30 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   the agent's `busy` (homelab unreachable, an event stored and not read back, or one left waiting in
   its queue) leaves the commit unreconciled, with no alarm, and it is computed again at a later
   round. An event of the reconciler's that waited in the queue and was refused when posted later is
-  told to the reconciler's next write that has drafts, whichever it is: a commit of main or a pull
-  request closed without a merge (`github.ts`, below), so the alarm is `main` or `github`
-  accordingly, on that commit or pull request (the server's or the guard's code; the reason names
-  the refused event's id and says it waited in the queue, and that id, not the commit or pull
-  request the alarm is on, says what was refused). That write is not made: its commit or pull
-  request is computed again at the next round, which clears the alarm; the commit or pull request
-  whose event was refused, left undone by its `busy`, is computed again too.
+  told to the reconciler's next write that has drafts, whichever it is: a commit of main, a start
+  proposed again or a pull request closed without a merge (both below), so the alarm is `main`,
+  `starts` or `github` accordingly, on that commit, start or pull request (the server's or the guard's
+  code; the reason names the refused event's id and says it waited in the queue, and that id, not what
+  the alarm is on, says what was refused). That write is not made: its commit, start or pull request
+  is computed again at the next round, which clears the alarm; the one whose event was refused, left
+  undone by its `busy`, is computed again too.
+- Starts proposed again (`proposedStarts` in `reconcile.ts`; DD-498): a start the guard rejected when its record
+  merged (the task pushed out of its slot meanwhile, a dependency not COMPLETE) is claimed by no later commit, since
+  a record already on the first parent claims only what is new. Once the task may start, the session proposes it
+  again on the same record (`start <task> --record <path>`). Each round, once main is followed to its head, a start
+  still pending on a record the ledger holds as merged is judged again when its project reads 台账 on the last commit
+  reconciled and the record's head claims it, where it merged and on main now: by the same guard (the
+  dependencies only, for a single record or a start record converted from one), on the plan at that commit and the
+  ledger when it is written, one start after the other. Passed, it is confirmed, its evidence the commit that merged
+  the record; refused, or not known yet, it stays pending and nothing is written. A task another record started
+  meanwhile is judged alike, as a second start record is when it merges, so that no claim is left pending on the
+  first. A later commit that changes the record still rejects the pending start (the change does not carry it),
+  which can then be proposed again. The event is no commit's: its id is `rc-start-` and the digest of its content,
+  so the self-check, a rebuilt state and the periodic review apply it, as they apply the rejections of pull requests
+  closed without a merge, and compute each commit's own events as before. A read of git that fails there, an
+  effectivity table on that commit that does not read (code `effectivity`; the reconciler goes on, and stops with
+  the alarm `main` at the next commit), or an event refused (the other starts are still judged), is the alarm
+  `starts`, cleared by the next round that goes through; the agent's `busy` leaves the start to the next round.
 - Where a decision is recorded (DD-222; OD-D287, written here as a design decision): the first
   record or ADR on main's first-parent history that lists the decision (a record's `resolves`, an
   ADR's `concludes`) keeps it, and later listings change nothing; a record and an ADR count only the
@@ -3160,7 +3177,7 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   commit), the last commit reconciled, the seq each later commit's events reach (HEAD.json's `reconciled_through` is the last
   commit whose events the export has written, review 1 L3), the last close handled and the numbers
   handled at that time, the held closes, the denominators, where each decision is recorded, the
-  highest batch that checked each criterion, one alarm per source (`git`, `main`, `github`,
+  highest batch that checked each criterion, one alarm per source (`git`, `main`, `starts`, `github`,
   `self-check`; each cleared by its own next success, L5), and the last check. At its first start,
   and after its state is lost, it primes: it walks main's first-parent history from the root to the
   start and keeps what carries regardless of the ledger (the denominators, where each decision is
@@ -3321,7 +3338,10 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   文件; the reading row by row in koine's `progress/data/koine-0.3/a05-t03-d1.tsv`): the owner's
   answer files, which are not in git. Only the directories given are read, each this level only or
   recursively, in the order given; a path met through two of them is read once, through the first;
-  symbolic links are not followed. A file is read when its name is `owner-answers-*.json` and does not
+  symbolic links are not followed. They are read asynchronously, one entry after the other (DD-469): the mirror reads
+  them all again at each commit it follows, tens of thousands of directories in practice, and a synchronous reading
+  kept the sessions, the reconciler and the export waiting for minutes; what the mirror then writes is computed in its
+  turn, on the ledger as it is after the reading. A file is read when its name is `owner-answers-*.json` and does not
   end in `.v<n>.json`, and it is a regular file of at most 1 MiB (`MAX_ANSWER_BYTES`; the largest given
   now is about 15 KB): it is checked with `lstat` and opened without following a link or waiting on a
   FIFO, and checked again once open. A directory that does not list, and an entry so named that is not

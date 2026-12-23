@@ -1,0 +1,28 @@
+crate	probe	entry	locations	why
+kosmo-math-model	kosmo-math-model::edit	EditBuffer::{insert_char, insert_text, insert_fragment, delete_backward, delete_forward, clear}	kosmo@611f5992:framework/math-model/src/buffer.rs:182;kosmo@611f5992:framework/math-model/src/buffer.rs:193;kosmo@611f5992:framework/math-model/src/buffer.rs:221;kosmo@611f5992:framework/math-model/src/buffer.rs:242;kosmo@611f5992:framework/math-model/src/buffer.rs:257;kosmo@611f5992:framework/math-model/src/buffer.rs:331	改内容并推进源版本的六个编辑操作；同类操作共用一个名字，同 kosmo-ui::surface_open
+kosmo-math-model	kosmo-math-model::restore	EditBuffer::restore	kosmo@611f5992:framework/math-model/src/buffer.rs:153	撤销与重做写回行内容的唯一入口
+kosmo-math-model	kosmo-math-model::completeness	{EditBuffer, Snapshot}::completeness	kosmo@611f5992:framework/math-model/src/buffer.rs:119;kosmo@611f5992:framework/math-model/src/buffer.rs:494	解析整行并给出空位或非法处，不是读字段
+kosmo-math-model	kosmo-math-model::judge	version::judge	kosmo@611f5992:framework/math-model/src/version.rs:157	结果新旧判定的唯一函数（自由函数，同 kosmo-testkit::find）
+kosmo-math-model	kosmo-math-model::render	DisplayItem::render_within（DisplayItem::render 也经它）	kosmo@611f5992:framework/math-model/src/display.rs:333	显示模型把结果写成一行文字的入口
+kosmo-math-kalyx	kosmo-math-kalyx::convert	convert	kosmo@611f5992:framework/math-kalyx/src/conversion.rs:57	编辑结构转 kalyx 线性文本
+kosmo-math-kalyx	kosmo-math-kalyx::map_span	map_span	kosmo@611f5992:framework/math-kalyx/src/span.rs:57	kalyx 错误区间映回行内位置
+kosmo-math-kalyx	kosmo-math-kalyx::read_back	read_back	kosmo@611f5992:framework/math-kalyx/src/read_back.rs:42	显示文字读回成一行
+kosmo-math-kalyx	kosmo-math-kalyx::read_output_line	read_output_line	kosmo@611f5992:framework/math-kalyx/src/output.rs:46	kalyx 输出行转显示模型
+kosmo-math-kalyx	kosmo-math-kalyx::run	<KalyxRunner as JobRunner<JobFlag>>::run	kosmo@611f5992:framework/math-kalyx/src/runner.rs:102	用 kalyx 执行一个作业的入口（在工作线程上），同 kosmo-testkit::run
+kosmo-math-controls	kosmo-math-controls::formula	<Formula<_> as Control>::draw	kosmo@611f5992:framework/math-controls/src/formula.rs:330	公式编辑控件；控件按 draw 各一个，同 kosmo-controls
+kosmo-math-controls	kosmo-math-controls::result_view	<ResultView as Control>::draw	kosmo@611f5992:framework/math-controls/src/result.rs:171	结果视图控件；同上
+kosmo-scratchpad	kosmo-scratchpad::edit	Scratchpad::{insert_char, insert_text, delete_backward, delete_forward, clear}{,_at}、insert_fragment_at（经内部 record_edit；reuse_at 查到条目后也经它）	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:130	带撤销记录的编辑；十一个公共变体第一步都到 record_edit，按 kosmo-client::reconnect 的先例放在内部函数
+kosmo-scratchpad	kosmo-scratchpad::undo	Scratchpad::undo	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:115	撤销一步
+kosmo-scratchpad	kosmo-scratchpad::redo	Scratchpad::redo	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:125	重做一步
+kosmo-scratchpad	kosmo-scratchpad::reuse	Scratchpad::reuse_at（Scratchpad::reuse 也经它）	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:331	把历史的输入或结果抄进当前行
+kosmo-scratchpad	kosmo-scratchpad::prepare	Scratchpad::prepare	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:375	提交的第一步
+kosmo-scratchpad	kosmo-scratchpad::accept	Scratchpad::accept	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:426	提交的第二步
+kosmo-scratchpad	kosmo-scratchpad::deliver	Scratchpad::deliver	kosmo@611f5992:framework/scratchpad/src/scratchpad.rs:463	作业终态写进历史，同 kosmo-ui::deliver
+kosmo-jobs	kosmo-jobs::open_session	JobLayer::open_session	kosmo@611f5992:framework/jobs/src/layer.rs:43	开会话，同 kosmo-server::open_session
+kosmo-jobs	kosmo-jobs::submit	JobLayer::submit	kosmo@611f5992:framework/jobs/src/layer.rs:54	提交作业
+kosmo-jobs	kosmo-jobs::cancel	JobLayer::cancel	kosmo@611f5992:framework/jobs/src/layer.rs:69	取消一个作业
+kosmo-jobs	kosmo-jobs::cancel_session	JobLayer::cancel_session（SessionCancel::cancel_session 也经它）	kosmo@611f5992:framework/jobs/src/layer.rs:77	取消一个会话的全部作业
+kosmo-jobs	kosmo-jobs::poll	JobLayer::poll	kosmo@611f5992:framework/jobs/src/layer.rs:86	不等待地应用到达的报告
+kosmo-jobs	kosmo-jobs::take	JobLayer::take	kosmo@611f5992:framework/jobs/src/layer.rs:95	取走终态，每个作业一次
+kosmo-jobs	kosmo-jobs::wait	JobLayer::wait	kosmo@611f5992:framework/jobs/src/layer.rs:102	等到终态并取走
+kosmo-jobs	kosmo-jobs::shutdown	JobLayer::shutdown（Drop 也经它）	kosmo@611f5992:framework/jobs/src/layer.rs:119	停后端并收尾
