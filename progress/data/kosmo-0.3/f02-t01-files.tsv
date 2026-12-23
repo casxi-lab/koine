@@ -36,6 +36,7 @@ framework/text/tests/math_font.rs	2	新测试二进制	-
 framework/text/tests/math_glyph_cache.rs	3	新测试二进制	-
 framework/text/tests/text_work.rs	3	新测试二进制，只在 `call-probes` 下	-
 framework/text/tests/data/	2;3	162 个码位、对照表、一屏公式	-
+framework/ui/Cargo.toml	3	`call-probes` 也打开 `kosmo-text` 的	-
 framework/ui/src/shell.rs	2;3	PR 2 只动 `start` 与资源常量及其文档；PR 3 加读取计数的方法	kosmo/0.3/F02/T05
 framework/ui/src/shell/tests.rs	2	补参数与第三个资源	kosmo/0.3/F02/T05
 framework/ui/src/lib.rs	2	“two fonts”一句	kosmo/0.3/F02/T00;kosmo/0.3/F02/T05
@@ -43,7 +44,7 @@ framework/ui/src/l10n.rs	2	测试里补参数	-
 framework/ui/src/layout/tests.rs	2	补参数	kosmo/0.3/F02/T00
 framework/ui/src/testing.rs	2	补参数	-
 framework/ui/tests/focus_nav.rs	2	补参数	-
-framework/ui/tests/frame_clock.rs	2	补第三个资源	kosmo/0.3/F02/T05
+framework/ui/tests/frame_clock.rs	2;3	补第三个资源；PR 3 核对从外壳读到的计数	kosmo/0.3/F02/T05
 framework/ui/tests/palette_model.rs	2	补第三个资源	kosmo/0.3/F02/T00
 framework/ui/tests/support/layout.rs	2	补参数	-
 framework/ui/tests/text_model.rs	2	补参数	-
