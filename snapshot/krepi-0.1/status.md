@@ -196,7 +196,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V05/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-v05-t00-close](../../progress/history/krepi/2026-12-17-v05-t00-close.md) |
-| krepi/0.1/V05/T01 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-22-v05-t01-start](../../progress/history/krepi/2026-12-22-v05-t01-start.md) |
+| krepi/0.1/V05/T01 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-23-v05-t01-batch1](../../progress/history/krepi/2026-12-23-v05-t01-batch1.md) |
 
 ### krepi/0.1/V06
 
@@ -269,7 +269,7 @@
 | OD-K151 | 2026-12-23 | 堵住，测试上限提到 1,200 行；正式代码与文档的上限不变；改完再请没参与过的审查者专门攻一次，通过才合并 | — |
 | OD-K150 | 2026-12-23 | 负责人原话：“我批准 24 小时内需要批准的合并可自行操作”；几选一的题、停止条件、清理与标签仍逐次问 | — |
 | OD-K149 | 2026-12-23 | 由账号 erthoaers 的“Krepi 0.1”接手，任务分派照最近 kosmo 与 kalyx 的做法创建会话；活动位数不变 | — |
-| OD-K148 | 2026-12-23 | 认可六条前提，D4 冻结为 W1、W2；陈述哈希 e41897aaf999000f3aaf98f6dc431f742b4f5e90 | — |
+| OD-K148 | 2026-12-23 | 认可六条前提，D4 冻结为 W1、W2；陈述哈希 e41897aaf999000f3aaf98f6dc431f742b4f5e90 | [2026-12-23-v05-t01-batch1](../../progress/history/krepi/2026-12-23-v05-t01-batch1.md) |
 | OD-K147 | 2026-12-23 | 提到前面（选推荐项）：下一个空名额先给 V09/T00 | [2026-12-23-f04-t11-plan-change](../../progress/history/krepi/2026-12-23-f04-t11-plan-change.md) |
 | OD-K146 | 2026-12-23 | 批准，照这样写进计划（选推荐项） | [2026-12-23-f04-t11-plan-change](../../progress/history/krepi/2026-12-23-f04-t11-plan-change.md) |
 | OD-K145 | 2026-12-23 | 批准，照这样合并（选推荐项）：合并之前先征询 kalyx 与 kosmo，合并之后告知 | [ADR-0117](../../docs/decisions/0117-krepi-a2-spec-review.md) |
@@ -561,6 +561,7 @@
 | KD-469 | 2026-12-23 | OPEN | `krepi/0.1/F03/T02` 批 2 第 2 步 | （中）`ipc::receive` 逐个写回被拒的 call，所以 ipc 的根到达 `Tables::write_counts`、`Ledger::commit`、`RunQueues::commit`；三者的 OPEN 行仍写 0.2 的组合证明（`krepi@d124adb:docs/domains/objects-capabilities/capabilities/contract.md:1123`、`krepi@d124adb:docs/domains/scheduling/budget-ledger/contract.md:917`、`krepi@d124adb:docs/domains/scheduling/scheduler/contract.md:927`） | 由批 2 第 5 步照表 IC 的 IC25 改为承接 ipc 目标的精化、阶段 0.1；`drop_counts` 与两个 `discard` 没有被到达，不改 | `krepi/0.1/F03/T02` |
 | KD-470 | 2026-12-23 | OPEN | kalyx 0.3 项目会话 2026-12-23 的告知（它的一个目标 23 个存活中 20 个如此），项目会话在 `krepi@7992b42` 上读代码核实 | （中）源码变异使证明模块构建失败，而 error 只落在义务没有列出的引理里时，`formal mutants` 记为存活：`krepi@7992b42:xtask/src/formal/mutants.rs` 的 `verdict` 只看 error 是否落在 `fails` 点名的定理的声明范围，Lean 在引理报错之后照样编译用到它的定理，义务定理自己不报错，于是归为 `Accepted`。存活的三类（`missing-lemma`、`no-theorem`、`equivalent`）都不合这种情形。方向保守，不会把真存活算成被拒。krepi 现有五个目标几乎碰不到：义务的 `theorems` 逐条列出所用的公开引理（账本 9 条义务列 130 条定理、覆盖 90 个函数），`private` 引理只有 context 的 11 条；五份清单合计 723 个变异，存活 2 个，都是等价。登记变异碰到过同一现象（KD-345），以补 `fails` 处置 | 改判法时取目标正常构建中义务定理的依赖闭包：error 落在闭包内的引理即算被拒，落在闭包之外的照旧；或单列一类。属于门判定的改动，不在 `krepi/0.1/V00/T18` 的 16 条与 `krepi/0.1/V00/T20` 之内；最近的去处是目标全集「证明：规格测试与变异工具」（0.4），先碰到的任务也可另立行。改之前照现有做法：把覆盖函数的引理写成公开定理并列进义务 | — |
 | KD-471 | 2026-12-23 | OPEN | `krepi/0.1/V00/T11` 批 2（krepi#141） | （中）门里同一份手写 Lean 要构建两次，没有任何检查比较两次的结果。道的基础轮（FV 的 Base round）构建一次，在那里核对定理的类型恰是登记的陈述，并跑 leanchecker 与 comparator；目标自己的 stage 再构建一次，在那里审计公理、核对类型（krepi#141 起）并打印前提的项。手写模块若在编译时读到所在的目录（`include_str`、elaborator 等），两次可以得到不同的项：合并比较的是目标 stage 里的陈述与前提，被独立复核的是道里的另一份。krepi#141 之前两次之间与目标 stage 之内都不核对，krepi#141 只补上目标 stage 之内的一半。现有的 Spec、Statements、Proofs 里没有这类写法，也还没有任何目标登记前提。负责人 2026-12-23 定写进限度，用之前必须堵上（krepi-626 第 1 题，OD-K156）。 | **期限：登记第一条前提之前必须堵上。** 三种堵法：(1) 源规则，在 `xtask/src/formal/lean.rs` 的 `source_problems` 里对 `Krepi/SpecTests/` 以外的手写模块禁止 `include_str`、`elab`、`elab_rules`、`run_cmd`、`run_elab`、`run_meta`、`run_tac`、`by_elab`、`initialize`、`simproc`、`meta`、`#eval`、`bv_check` 等能在编译时读文件或运行自写程序的写法（词表要核全，它是词法规则，不替代打印）；(2) 把打印挪到道的基础轮，与 leanchecker、comparator 看同一次构建（要改 ADR-0106 决策 2 与 `krepi/0.1/V00/T11` 的判据写法）；(3) 两次构建各印一份内容摘要，由合并比较。堵上之后改 FV 的 Limitations。 | `krepi/0.1/V06/T02` |
+| KD-472 | 2026-12-23 | OPEN | `krepi/0.1/V00/T11` 批 2（krepi#141） | （中）前提的比较分不出两个同名、同类型的生成声明：内核里若有一个模块或类型叫库的顶层名字（`core`、`alloc`、`std`，以及 Aeneas 放在根下的 `Str`、`Array` 等），它的项可以与库里同名的项印得一样（提供方是内核自己的定义，消费方是库里那一项的 axiom），也可以在只提取了它的那个目标里，被生成函数的函数体当成库的那个名字。现在 `kernel/src` 没有这样的模块，碰不到；六个目标试提取的 1,012 个生成声明里，跨目标同名的 61 个文字全部相同。负责人 2026-12-23 定写进限度、不加禁名规则（krepi-623 第 2 题，OD-K152）。 | 在登记第一条前提之前根治或加规则：把 `translation.json` 的 `rust_name` 交给打印程序，按 Rust 名比较；或在 `xtask/src/formal/classify.rs` 里拒绝内核的顶层名字与库的顶层名字相同（名单要另行核全）。 | `krepi/0.1/V06/T02` |
 
 ### 已处置
 
