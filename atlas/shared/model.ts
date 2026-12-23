@@ -552,9 +552,9 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   status: 'accepted' | 'proposed' | 'superseded' | 'partially-superseded' | 'redirect';
   projects: ProjectId[];
   header: { label: string; value: Md }[];   // all header bullets in order
-  relations: AdrRelation[];      // outgoing, from front matter or parsed 关系
+  relations: AdrRelation[];      // outgoing, from front matter (without one, the old reading of 关系)
   inbound: AdrRelation[];        // computed inverse (other ADRs pointing here)
-  laterChanges?: Md;             // 后续变更 bullet
+  laterChanges?: Md;             // 后续变更 bullet and section, as written
   decisions: EntityId[];
   delivers: EntityId[];          // task criteria ids
   /** Owner decisions concluded; the inverse of OwnerDecision.decidedBy (the join keeps both sides
@@ -576,13 +576,12 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   publicWording?: boolean;       // 公开性 bullet present
   projectsFrom?: 'front-matter' | 'curated' | 'title' | 'title+body';
   baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
-  /** Plans and status pages the 状态 bullet names as authoritative ("以 [X] 为准"). */
+  /** The pages the 状态 bullet links but ADRs and history records: the plans, status pages and rules of the decision. */
   authorities?: { path: string; anchor?: string; line: number }[];
   basisDocs?: string[];          // other documents linked in 依据 (in-page "#anchor" links are not documents)
   basisAdrs?: EntityId[];        // ADRs cited in 依据 (inputs, not relations)
-  processRecords?: EntityId[];   // records the 状态 bullet names ("过程见 [记录]")
+  processRecords?: EntityId[];   // history records the 状态 bullet links, not in `basis`
   ownerDecisions?: { n: number; text: Md; line: number }[];   // numbered 决定 n under 依据
-  laterChangeEntries?: { day?: Day; adrs: EntityId[]; text: Md; line: number; from: 'bullet' | 'section' | 'paragraph' | 'refines-bullet' }[];
 }
 
 export type AdrRelationType =
@@ -599,11 +598,10 @@ export interface AdrRelation {
   text?: Md;                     // the clause
   parts?: string[];              // every part phrase (part = them joined by "；")
   decisions?: string[];          // keys of the source ADR's own decisions that carry it
-  source?: 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title' | 'later-changes';
+  source?: 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title';
   structured?: boolean;          // read from front matter
-  line?: number;                 // line of the clause (in notedIn's file for 'later-changes')
+  line?: number;                 // line of the clause, or the end of the front matter
   noted?: boolean;               // the target's 后续变更 names the source
-  notedIn?: EntityId;            // ADR whose note states it (source 'later-changes')
 }
 
 export interface Decision extends EntityBase {

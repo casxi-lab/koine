@@ -7,12 +7,14 @@
 // - `timeline.ts`: the tasks an H1 names, and the project and tasks a PR's title and branch name.
 // - `artifacts.ts`: the artifacts a record names without saying its work made them.
 // - `join.ts`: the criterion a counter belongs to, and the budget a task used.
+// - `adrs.ts`: the relations, delivered criteria, concluded owner decisions and projects of an ADR without front matter.
 // - `permit.ts`: whether a page may be read so, for which reason, and the count of the calls.
 //
 // The functions were moved here with their bodies unchanged, and no rule is added to them: a record that is misread gets
 // front matter, and what has none keeps its reading. Each is called with the Permit (or the Permits, one per file read)
 // that OldReading.permit gave for what it reads.
 
+import { readAdrText as readAdrTextOf } from './adrs.ts';
 import { confirmCandidates as confirmCandidatesOf } from './artifacts.ts';
 import { assignCounters as assignCountersOf, budgetUse as budgetUseOf } from './join.ts';
 import type { Permit } from './permit.ts';
@@ -41,4 +43,5 @@ export const parseRecordHead = through('parseRecordHead', parseRecordHeadOf);
 export const branchProject = through('branchProject', branchProjectOf);
 export const titleProject = through('titleProject', titleProjectOf);
 export const inferPrTasks = through('inferPrTasks', inferPrTasksOf);
+export const readAdrText = through('readAdrText', readAdrTextOf);
 export const slugProject = through('slugProject', slugProjectOf);

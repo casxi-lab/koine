@@ -40,7 +40,7 @@ describe('one module, one entry', () => {
     const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
     expect(names.sort()).toEqual([
       'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'inferPrTasks', 'inferRecordSeries', 'parseRecordHead',
-      'readRecordText', 'slugProject', 'titleProject',
+      'readAdrText', 'readRecordText', 'slugProject', 'titleProject',
     ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
     // The site's own budgetUse is the view of Task.budgetUse.

@@ -208,7 +208,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     timed(timings, '  plans', () => extractPlans(ctx)),
     // With the decisions and findings of the stages the switched projects left (sources/closed-stages.ts).
     timed(timings, '  status', async () => withClosedStages(await extractStatus(ctx), ledger, ctx.build.key)),
-    timed(timings, '  adrs', () => extractAdrs(ctx)),
+    timed(timings, '  adrs', () => extractAdrs(ctx, old)),
     timed(timings, '  records', () => extractRecords(ctx, old)),
     timed(timings, '  docs', () => extractDocs(ctx)),
     timed(timings, '  components', () => extractComponents(ctx)),

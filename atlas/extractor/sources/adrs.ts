@@ -4,21 +4,17 @@
 // `0008-native-runtime-providers.md` (status 'redirect', id = its path). From each ADR: the number
 // and title (H1 after the full-width colon), the header bullets in order, the date and the days the
 // owner decided (日期), the status (状态 head), later changes (后续变更 bullet, the `## 后续变更` H2
-// of ADR-0010, the free dated paragraph of ADR-0001), projects, relations to other ADRs, decisions,
-// delivered task criteria (交付 …), concluded owner decisions (对 OD-… 作出结论, 结案 OD-…), basis
-// records and proposals (links in 依据), baselines (基线) and authority pointers (状态 "以 [X] 为准").
+// of ADR-0010, the free dated paragraph of ADR-0001; shown as written), projects, relations to other
+// ADRs, decisions, delivered task criteria, concluded owner decisions, basis records and proposals,
+// baselines (基线), and the pages and history records its 状态 bullet links.
 //
-// Front matter (koine's docs/governance/metadata.md#adr) is preferred when present: date, status,
-// projects, relations, delivers, concludes and basis then come from it (structured), the prose is
-// still read for the header, decisions and diagnostics; its keys and relation types are those of the
-// page's two tables at the commit read (lib/metadata.ts), not checked without the page. Without
-// front matter, relations are derived from the
-// 关系 bullet (and the legacy keys 替代范围, 细化范围, 关联), from the title and decision-title
-// parentheticals, and from other ADRs' 后续变更 notes: a verb table, bracket constructions
-// (与 … 一致, 在 … 之内, 把 … 推广), post-ref phrases (… 的读法, … 适用, … 不变), a negation and
-// boilerplate filter (不修订, 正文不改, 先例, 无关), and quoted text ignored. One relation per
-// (type, target ADR); parts (决策 3 的 P2, ① 的 R-T5、R-T6, 复核条件第 1 条 …) are merged. These are
-// heuristics (structured = false).
+// The projects, relations, delivers, concludes and basis of an ADR are its front matter's
+// (koine's docs/governance/metadata.md#adr) and nothing else's, so are its date and status when the
+// block gives them; its keys and relation types are those of the page's two tables at the commit read
+// (lib/metadata.ts), not checked without the page. The other side of a relation is computed from the
+// relating ADR (`linkAdrs`). An ADR without front matter (the versions of the frozen ones before the
+// backfill) has its relations, delivers, concludes and projects read from its prose by the old reading
+// (old-reading/adrs.ts; structured = false).
 //
 // Decision schemes (survey adrs.md §5): prose (one decision), numbered (`1. text`), bold
 // (`1. **标题。**`), grouped (bold items under `### group`, numbering continuous), circled
@@ -36,6 +32,7 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { OldReading, readAdrText } from '../old-reading/index.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { historyRun, tableSpec } from '../lib/spec.ts';
 import type { GitCommit } from '../lib/git.ts';
@@ -82,7 +79,7 @@ export const DECISION_TEXT_LIMIT = 6000;
 // Result types (local extensions of the model; listed in the module report as model requests)
 
 export type DecisionScheme = 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items';
-export type RelationSource = 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title' | 'later-changes';
+export type RelationSource = 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title';
 
 export interface AdrRelationX extends AdrRelation {
   /** Every part phrase found for this (type, target), in order; `part` is them joined by "；". */
@@ -92,12 +89,10 @@ export interface AdrRelationX extends AdrRelation {
   source: RelationSource;
   /** True when read from front matter. */
   structured: boolean;
-  /** Line of the clause in the ADR that states it (or in the target ADR, for later-change notes). */
+  /** Line of the clause in the ADR that states it (the end of its front matter for a structured one). */
   line?: number;
-  /** The target ADR's 后续变更 names the source ADR (only meaningful for revises/supersedes/…). */
+  /** The target ADR's 后续变更 names the source ADR. */
   noted?: boolean;
-  /** For source 'later-changes': the ADR whose note states the relation (`line` is in that file). */
-  notedIn?: EntityId;
 }
 
 export interface Baseline {
@@ -107,16 +102,6 @@ export interface Baseline {
   /** First SHA of the repository in the bullet (later ones are annotations). */
   primary: boolean;
   line: number;
-}
-
-export interface LaterChange {
-  day?: Day;
-  /** ADRs named in the entry (other than this one). */
-  adrs: EntityId[];
-  text: Md;
-  line: number;
-  /** Where the entry was written: the 后续变更 bullet, the `## 后续变更` section or a free paragraph. */
-  from: 'bullet' | 'section' | 'paragraph' | 'refines-bullet';
 }
 
 export interface OwnerDecisionItem {
@@ -145,16 +130,15 @@ export interface AdrX extends Adr {
   /** 日期 bullet as written. */
   dateText?: Md;
   baselines: Baseline[];
-  /** Plans and status pages the 状态 bullet names as authoritative ("以 [X] 为准"). */
+  /** The pages the 状态 bullet links (plans, status pages, rules) but ADRs and history records, in order. */
   authorities: DocPointer[];
   /** Other casxi-build documents linked from 依据 (plans, research, data files). */
   basisDocs: string[];
   /** ADRs linked from 依据 (cited inputs, not relations). */
   basisAdrs: EntityId[];
-  /** History records the 状态 bullet points to as the process record ("过程见 [记录](…)"); not in `basis`. */
+  /** History records the 状态 bullet links; not in `basis`. */
   processRecords: EntityId[];
   ownerDecisions: OwnerDecisionItem[];
-  laterChangeEntries: LaterChange[];
   /** 公开性 bullet present (public-wording rule). */
   publicWording: boolean;
   relations: AdrRelationX[];
@@ -183,10 +167,6 @@ export interface ParsedAdr {
   adr: AdrX;
   decisions: DecisionX[];
   diagnostics: Diagnostic[];
-  /** Relations other ADRs hold toward this one, as stated in this ADR's later-change notes (from = the other ADR). */
-  notedRelations: AdrRelationX[];
-  /** Relations derived from the prose even when front matter supplied them (for comparison). */
-  proseRelations: AdrRelationX[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -221,19 +201,6 @@ export function decisionAnchor(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
 }
 
-/** Expand "4、7", "5–7、9", "3–5" into ["4","7"], ["5","6","7","9"], ["3","4","5"]. */
-export function expandNumberList(s: string): string[] {
-  const out: string[] = [];
-  for (const piece of s.split(/[、,，和与及]/)) {
-    const m = /^\s*(\d+)\s*(?:[–—-]\s*(\d+))?\s*$/.exec(piece);
-    if (!m) continue;
-    const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
-    if (b < a || b - a > 100) continue;
-    for (let i = a; i <= b; i++) out.push(String(i));
-  }
-  return [...new Set(out)];
-}
-
 /**
  * Resolve a link URL found in a decision file to a casxi-build path (and anchor). `from` is the
  * file (an in-page "#anchor" link then resolves to it) or its directory (default; an in-page link
@@ -266,7 +233,8 @@ export function adrOfPath(path: string): EntityId | undefined {
   return m ? `ADR-${m[1]}` : undefined;
 }
 
-function lineAt(text: string, offset: number): number {
+/** The number of line breaks before `offset`. */
+export function lineAt(text: string, offset: number): number {
   let n = 0;
   for (let i = text.indexOf('\n'); i !== -1 && i < offset; i = text.indexOf('\n', i + 1)) n++;
   return n;
@@ -361,572 +329,7 @@ export function parseAdrStatus(value: string): { status: Adr['status']; head?: s
 }
 
 // ---------------------------------------------------------------------------------------------
-// Projects
-
-const TITLE_PROJECTS: [RegExp, ProjectId][] = [
-  [/krepi/, 'krepi'], [/kalyx/, 'kalyx'], [/kosmo/, 'kosmo'], [/kyto/, 'kyto'], [/koine/, 'koine'], [/kyma/, 'kyma'],
-  [/kamp/, 'kamp'], [/krino/, 'krino'], [/kyklo/, 'kyklo'],
-  [/\bCAS\b|casxi-cas/, 'cas'], [/\bSystem\b|casxi-system/, 'system'],
-];
-const FROZEN: ProjectId[] = ['system', 'cas', 'kyma'];
-
-/**
- * Projects of ADR-0001–0009, whose titles do not name one (survey table A: "SYS → kyto, krepi"
- * lists the successors a frozen-era decision still binds). Confidence 'owner'.
- */
-export const CURATED_PROJECTS: Record<number, ProjectId[]> = {
-  1: ['build'], 2: ['build'], 3: ['system'], 4: ['system', 'krepi', 'kyto'], 5: ['system'], 6: ['system'],
-  7: ['system', 'kosmo'], 8: ['system', 'krepi'], 9: ['system'],
-};
-
-/** Work IDs of another project mentioned at least this often in the decision section add it. */
-export const BODY_PROJECT_MIN = 3;
-
-/** Projects named in a title, active projects first, each in title order. */
-export function titleProjects(title: string): ProjectId[] {
-  const found: { p: ProjectId; at: number }[] = [];
-  for (const [re, p] of TITLE_PROJECTS) {
-    const m = re.exec(title);
-    if (m) found.push({ p, at: m.index });
-  }
-  found.sort((a, b) => Number(FROZEN.includes(a.p)) - Number(FROZEN.includes(b.p)) || a.at - b.at);
-  return found.map(f => f.p);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Prose masking and clauses
-
-interface Span { start: number; end: number }
-
-interface Masked {
-  /** Same length as the input: link URLs, code, math, quotes and （…） replaced by spaces. */
-  mask: string;
-  /** As `mask`, but quotes kept (part phrases such as “默认”第 3 项 read through it). */
-  light: string;
-  quotes: Span[];
-  parens: Span[];
-}
-
-function blank(chars: string[], s: number, e: number): void {
-  for (let i = s; i < e && i < chars.length; i++) if (chars[i] !== '\n') chars[i] = ' ';
-}
-
-/** Mask everything a verb search must not see; quotes and top-level parentheticals are recorded. */
-export function maskProse(raw: string): Masked {
-  const c = raw.split('');
-  const re = (r: RegExp, fn: (m: RegExpExecArray) => void) => {
-    for (const m of c.join('').matchAll(r)) fn(m as RegExpExecArray);
-  };
-  // Inline links and reference links: keep the text, blank the brackets and the target.
-  re(/\[([^[\]\n]*)\](\([^()\s]*(?:\([^()]*\)[^()\s]*)*(?:\s+"[^"]*")?\)|\[[^\]\n]*\])/g, m => {
-    blank(c, m.index, m.index + 1);
-    blank(c, m.index + 1 + m[1].length, m.index + m[0].length);
-  });
-  re(/<[a-z][^>\n]*>|<\/[a-z]+>/gi, m => blank(c, m.index, m.index + m[0].length));
-  re(/`[^`\n]*`/g, m => blank(c, m.index, m.index + m[0].length));
-  re(/\$[^$\n]+\$/g, m => blank(c, m.index, m.index + m[0].length));
-  const light = [...c];
-  const quotes: Span[] = [];
-  const pairs: [string, string][] = [['“', '”'], ['「', '」'], ['‘', '’']];
-  for (let i = 0; i < c.length; i++) {
-    const p = pairs.find(([o]) => o === c[i]);
-    if (!p) continue;
-    const j = c.indexOf(p[1], i + 1);
-    if (j === -1) continue;
-    quotes.push({ start: i, end: j + 1 });
-    blank(c, i, j + 1);
-    i = j;
-  }
-  re(/"[^"\n]*"/g, m => {
-    quotes.push({ start: m.index, end: m.index + m[0].length });
-    blank(c, m.index, m.index + m[0].length);
-  });
-  const parens: Span[] = [];
-  let depth = 0, open = -1;
-  for (let i = 0; i < c.length; i++) {
-    if (c[i] === '（') {
-      if (depth === 0) open = i;
-      depth++;
-    } else if (c[i] === '）' && depth > 0) {
-      depth--;
-      if (depth === 0) {
-        parens.push({ start: open, end: i + 1 });
-        blank(c, open, i + 1);
-        blank(light, open, i + 1);
-      }
-    }
-  }
-  return { mask: c.join(''), light: light.join(''), quotes, parens };
-}
-
-const inside = (spans: Span[], at: number) => spans.some(s => at >= s.start && at < s.end);
-
-/** Clause spans of a masked text: split at ；。： (and blank lines); `colon: false` keeps ：. */
-function clauses(mask: string, colon = true): Span[] {
-  const out: Span[] = [];
-  const sep = colon ? /[；。：]|\n\s*\n/g : /[；。]|\n\s*\n/g;
-  let start = 0;
-  for (const m of mask.matchAll(sep)) {
-    out.push({ start, end: m.index! });
-    start = m.index! + m[0].length;
-  }
-  out.push({ start, end: mask.length });
-  return out.filter(s => mask.slice(s.start, s.end).trim() !== '');
-}
-
-interface AdrRef { id: EntityId; start: number; end: number }
-
-/** ADR references in raw Markdown: `ADR-NNNN` mentions plus links to decision files with other text. */
-function adrRefs(raw: string, self?: EntityId): AdrRef[] {
-  const out: AdrRef[] = [];
-  for (const r of scanRefs(raw, { bareNumbers: false })) {
-    if (r.kind === 'adr' && r.id !== self) out.push({ id: r.id, start: r.start, end: r.end });
-  }
-  for (const m of raw.matchAll(/\[([^[\]\n]*)\]\(([^()\s]+)\)/g)) {
-    if (/ADR-\d{4}/.test(m[1])) continue;
-    const target = resolveAdrLink(m[2]);
-    const id = target ? adrOfPath(target.path) : undefined;
-    if (id && id !== self) out.push({ id, start: m.index!, end: m.index! + m[0].length });
-  }
-  return out.sort((a, b) => a.start - b.start);
-}
-
-// ---- part phrases ----
-
-const P_NUM = String.raw`(?:\d+(?:\.\d+)?|\(\d+\))`;
-const P_NUMS = String.raw`${P_NUM}(?:\s*[、–]\s*${P_NUM})*`;
-const P_ID = String.raw`(?:(?!ADR-)[A-Z]{1,3}-[A-Z]?\d+(?:\.\d+)?|[A-Z]\d+(?:-[a-z])?)`;
-const P_IDS = String.raw`${P_ID}(?:\s*[、–]\s*${P_ID})*`;
-const P_UNIT = String.raw`(?:(?:决策|决定)\s*${P_NUMS}(?:\s*\([a-z0-9]\))?(?:\s*第\s*${P_NUMS}\s*(?:步|项|小点|条))?` +
-  String.raw`|第\s*${P_NUMS}\s*(?:项|节|条|步|小点)(?:\s*风险\s*${P_NUM})?` +
-  String.raw`|复核条件(?:\s*第\s*${P_NUMS}\s*条)?|“默认”\s*第\s*${P_NUM}\s*项|[①-⑳](?:\s*[–、]\s*[①-⑳])*|${P_IDS})`;
-const PART_RE = new RegExp(String.raw`^[\s\u00a0]*(?:的\s*)?(${P_UNIT}(?:\s*(?:中的|的|中|与|和|及|、)\s*${P_UNIT})*)(?![0-9A-Za-z])`);
-
-/**
- * The part phrase at the start of `text` (prose after an ADR reference, links, code and
- * parentheticals blanked): "决策 3 的 P2", "OM-2、OM-3、OM-7", "① 的 R-T5、R-T6", "第 5 节风险 10",
- * "复核条件第 1、2、6 条", "“默认”第 3 项". "" when none.
- */
-export function partOf(text: string): string {
-  const m = PART_RE.exec(text);
-  if (!m) return '';
-  return m[1].replace(/[\s\u00a0]+/g, ' ').replace(/\s*、\s*/g, '、').replace(/\s*–\s*/g, '–').trim();
-}
-
-/** Whether part `q` already contains part `p` as a whole unit ("决策 15" does not contain "决策 1"). */
-function containsPart(q: string, p: string): boolean {
-  for (let i = q.indexOf(p); i !== -1; i = q.indexOf(p, i + 1)) {
-    const before = q[i - 1], after = q[i + p.length];
-    if (!(before && /[0-9A-Za-z.]/.test(before)) && !(after && /[0-9A-Za-z.]/.test(after))) return true;
-  }
-  return false;
-}
-
-// ---- verbs ----
-
-type VerbType = AdrRelationType | 'applies?';
-
-const PRE_VERBS: [RegExp, VerbType][] = [
-  [/^不(?:修订|修改|取代|替代|补充|细化)/, 'keeps'],
-  [/^部分取代/, 'partially-supersedes'],
-  [/^重新确定/, 'applies'],
-  [/^(?:取代|替代|替换)/, 'supersedes'],
-  [/^(?:修订|修改)/, 'revises'],
-  [/^补充/, 'supplements'],
-  [/^细化/, 'refines'],
-  [/^扩展/, 'extends'],
-  [/^推广/, 'generalizes'],
-  [/^(?:落实|执行|写定)/, 'implements'],
-  [/^(?:遵循|延续|继(?!续))/, 'consistent-with'],
-  [/^记录/, 'applies?'],
-  [/^保留/, 'keeps'],
-];
-const PRE_RE = /不(?:修订|修改|取代|替代|补充|细化)|部分取代|重新确定|取代|替代|替换|修订|修改|补充|细化|扩展|推广|落实|执行|写定|遵循|延续|继(?!续)|记录|保留/g;
-
-const BRACKETS: Record<string, [RegExp, AdrRelationType][]> = {
-  '与': [[/一致|同向|并行|共同实施/, 'consistent-with'], [/交叠/, 'overlaps']],
-  '在': [[/之内/, 'within']],
-  '把': [[/推广/, 'generalizes'], [/扩展/, 'extends'], [/用到/, 'applies']],
-};
-const OPEN_RE = /[与在把]/g;
-
-const POST_WORDS: [RegExp, AdrRelationType][] = [
-  [/读法/, 'reinterprets'], [/适用/, 'applies'], [/扩展/, 'extends'], [/推广/, 'generalizes'],
-  [/(?<!正文(?:的)?\s?)(?:不变|不改)/, 'keeps'],
-];
-
-/** Default relation of refs in legacy header keys that are themselves relation verbs. */
-const LABEL_TYPES: Record<string, AdrRelationType> = {
-  '替代范围': 'partially-supersedes', '细化范围': 'refines', '后续细化': 'refines', '关联': 'related', '关系': 'related',
-};
-
-interface Token { pos: number; end: number; verb: string; type?: VerbType; open?: string }
-
-function tokensOf(mask: string, span: Span): Token[] {
-  const s = mask.slice(span.start, span.end);
-  const out: Token[] = [];
-  for (const m of s.matchAll(PRE_RE)) {
-    const type = PRE_VERBS.find(([re]) => re.test(m[0]))![1];
-    out.push({ pos: span.start + m.index!, end: span.start + m.index! + m[0].length, verb: m[0], type });
-  }
-  for (const m of s.matchAll(OPEN_RE)) out.push({ pos: span.start + m.index!, end: span.start + m.index! + 1, verb: m[0], open: m[0] });
-  return out.sort((a, b) => a.pos - b.pos);
-}
-
-/** A relation as found in one clause, before merging (`proseRelations`). */
-export interface RawRelation {
-  type: AdrRelationType;
-  verb: string;
-  to: EntityId;
-  part: string;
-  text: Md;
-  line: number;
-  decisions: string[];
-  source: RelationSource;
-}
-
-export interface ProseOpts {
-  self?: EntityId;
-  /** Header key the text came from (默认 relation for refs without a verb). */
-  label?: string;
-  /** Strict: only explicit verbs and brackets (no post-ref phrases, label defaults or 'related'). */
-  strict?: boolean;
-  source: RelationSource;
-  /** File line of the first line of `raw`. */
-  line: number;
-  /** Own decision of a decision-title parenthetical. */
-  decision?: string;
-}
-
-const OWN_DECISION = /^(?:本 ADR )?决策 ?([\d、–\- ]+)(?:$|[，；])/;
-
-/** Relations stated in a piece of prose (one header value, a title, a parenthetical). */
-export function proseRelations(raw: string, opts: ProseOpts): RawRelation[] {
-  const out: RawRelation[] = [];
-  for (const seg of segmentsOf(raw)) processSegment(raw, seg, opts, out);
-  return out;
-}
-
-interface Segment extends Span {
-  /** A "- " sub-bullet: its first ADR is the subject every clause of the bullet is about. */
-  bullet: boolean;
-}
-
-/** Sub-bullet segments of a header value ("- …" lines at column 0 after dedent); one segment when none. */
-function segmentsOf(raw: string): Segment[] {
-  const lines = raw.split('\n');
-  const starts: number[] = [];
-  let off = 0;
-  const offsets = lines.map(l => { const o = off; off += l.length + 1; return o; });
-  lines.forEach((l, i) => { if (/^[-*] /.test(l)) starts.push(i); });
-  if (starts.length === 0) return [{ start: 0, end: raw.length, bullet: false }];
-  const out: Segment[] = [];
-  if (starts[0] > 0 && raw.slice(0, offsets[starts[0]]).trim() !== '') out.push({ start: 0, end: offsets[starts[0]], bullet: false });
-  starts.forEach((li, k) => {
-    const end = k + 1 < starts.length ? offsets[starts[k + 1]] : raw.length;
-    out.push({ start: offsets[li] + 2, end, bullet: true });
-  });
-  return out;
-}
-
-const PART_LEAD = /^(?:决策 ?\d|复核条件|第 ?\d|[①-⑳])/;
-const NOT_A_PART = /不变|不改|无关/;
-
-function addRawPart(r: RawRelation, p: string): void {
-  if (p) r.part = r.part ? `${r.part}；${p}` : p;
-}
-
-/**
- * Relations of one segment. A clause that has no ADR reference but starts with a part phrase
- * ("决策 10 中…", "复核条件中…") adds a part to the relation it continues: in a sub-bullet, the
- * bullet's latest positive relation; in a paragraph, only the relation of the clause just before
- * (a paragraph's "决策 4 …" usually means this ADR's own decision). A clause that names the same
- * ADR again without a verb does the same ("取代 X 的以下部分：X 决策 8 中…").
- */
-function processSegment(full: string, seg: Segment, opts: ProseOpts, out: RawRelation[]): void {
-  const raw = full.slice(seg.start, seg.end);
-  const { mask, light, quotes, parens } = maskProse(raw);
-  const refs = adrRefs(raw, opts.self).filter(r => !inside(quotes, r.start) && !inside(parens, r.start));
-  const lineOf = (at: number) => opts.line + lineAt(full, seg.start + at);
-  const subject = refs[0]?.id;
-  let latest: RawRelation | undefined;     // latest positive relation of the segment
-  let previous: RawRelation | undefined;   // the relation the previous clause stated or continued
-
-  for (const cl of clauses(mask)) {
-    const continues = seg.bullet ? latest : previous;
-    let stated: RawRelation | undefined;
-    const emit = (r: RawRelation) => {
-      out.push(r);
-      if (r.type !== 'related' && r.type !== 'keeps') { stated = r; latest = r; }
-    };
-    const inClause = refs.filter(r => r.start >= cl.start && r.start < cl.end);
-    const toks = tokensOf(mask, cl);
-    const clauseText = raw.slice(cl.start, cl.end).trim().replace(/^\*+\s*/, '').replace(/\s*\*+$/, '');
-    const own = parens
-      .filter(p => p.start >= cl.start && p.start < cl.end)
-      .map(p => OWN_DECISION.exec(raw.slice(p.start + 1, p.end - 1).trim()))
-      .flatMap(m => (m ? expandNumberList(m[1]) : []));
-    const decisions = opts.decision ? [opts.decision, ...own] : own;
-    const lead = mask.slice(cl.start, cl.end).replace(/^[\s*]+/, '');
-    const leadLight = light.slice(cl.start, cl.end).replace(/^[\s*]+/, '');
-
-    if (inClause.length === 0) {
-      if (opts.strict) { previous = undefined; continue; }
-      // "补充决策 6 的形式化组织": a verb with an implicit target, the segment's subject ADR.
-      const lv = /^(补充|修订|修改|取代|细化|落实|执行|写定)(?=\s*(?:决策|第|复核条件|[①-⑳]))/.exec(lead);
-      if (lv && subject) {
-        const type = PRE_VERBS.find(([re]) => re.test(lv[1]))![1] as AdrRelationType;
-        emit({
-          type, verb: lv[1], to: subject, part: partOf(leadLight.slice(lv[1].length)), text: clauseText,
-          line: lineOf(cl.start), decisions, source: opts.source,
-        });
-      } else if (continues && PART_LEAD.test(lead)) {
-        if (!NOT_A_PART.test(lead)) addRawPart(continues, partOf(leadLight));
-        stated = continues;
-      }
-      previous = stated;
-      continue;
-    }
-
-    inClause.forEach((ref, k) => {
-      const next = inClause[k + 1];
-      const untilNext = mask.slice(ref.end, next ? next.start : cl.end);
-      const after = mask.slice(ref.end, cl.end);
-      const lightNext = light.slice(ref.end, next ? next.start : cl.end);
-      const part = partOf(lightNext);
-      const pm = PART_RE.exec(lightNext);
-      const afterPart = pm ? lightNext.slice(pm[0].length) : lightNext;
-      let type: AdrRelationType | undefined;
-      let verb = '';
-      let skip = false;
-
-      // 1. The nearest verb or bracket opener before the ref.
-      const before = toks.filter(t => t.end <= ref.start).reverse();
-      for (const t of before) {
-        if (t.open) {
-          const nextPre = toks.find(x => x.type && x.pos >= ref.end);
-          const window = mask.slice(ref.end, nextPre ? nextPre.pos : cl.end);
-          const hit = BRACKETS[t.open].map(([re, ty]) => ({ m: re.exec(window), ty })).filter(x => x.m).sort((a, b) => a.m!.index - b.m!.index)[0];
-          if (hit) {
-            type = hit.ty;
-            verb = `${t.open}…${hit.m![0]}`;
-            break;
-          }
-          continue;
-        }
-        if (t.type === 'applies?') {
-          if (/适用/.test(after)) { type = 'applies'; verb = `${t.verb}…适用`; break; }
-          continue;
-        }
-        type = t.type as AdrRelationType;
-        verb = t.verb;
-        if (type !== 'revises' && type !== 'keeps' && /^\s*(?:中\s*)?的\s*读法/.test(afterPart)) {
-          type = 'reinterprets';
-          verb = '的读法';
-        }
-        break;
-      }
-      // 2. The relation being continued names the same ADR again.
-      if (!type && continues && ref.id === continues.to && !/不变|不改|无关|先例|正文/.test(after)) {
-        addRawPart(continues, part);
-        stated = continues;
-        return;
-      }
-      // 3. Post-ref phrases, boilerplate and citations.
-      if (!type && !opts.strict) {
-        if (/先例|无关/.test(untilNext)) skip = true;
-        else if (/^[^读适扩推]*正文/.test(untilNext)) skip = true;
-        else {
-          const hit = POST_WORDS.map(([re, ty]) => ({ m: re.exec(after), ty })).filter(x => x.m).sort((a, b) => a.m!.index - b.m!.index)[0];
-          if (hit) { type = hit.ty; verb = hit.m![0]; }
-        }
-        if (!skip && !type && opts.label) {
-          type = LABEL_TYPES[opts.label];
-          verb = opts.label;
-        }
-      }
-      if (skip || !type) return;
-      if (type === 'supersedes' && (part || /部分/.test(untilNext))) type = 'partially-supersedes';
-      emit({ type, verb, to: ref.id, part, text: clauseText, line: lineOf(ref.start), decisions, source: opts.source });
-    });
-    previous = stated;
-  }
-
-  // Parentheticals are clauses of their own: an outer verb does not govern a ref inside them.
-  for (const p of parens) {
-    const inner: Segment = { start: seg.start + p.start + 1, end: seg.start + p.end - 1, bullet: false };
-    if (inner.end <= inner.start) continue;
-    processSegment(full, inner, { ...opts, strict: true }, out);
-  }
-}
-
-/** Merge raw relations into one per (type, target); drop 'related'/'keeps' when a typed one exists. */
-function mergeRelations(from: EntityId, raws: RawRelation[], structured: boolean): AdrRelationX[] {
-  const byKey = new Map<string, AdrRelationX>();
-  for (const r of raws) {
-    if (r.to === from) continue;
-    const key = `${r.type} ${r.to}`;
-    let x = byKey.get(key);
-    if (!x) {
-      x = { type: r.type, verb: r.verb, from, to: r.to, text: r.text, parts: [], decisions: [], source: r.source, structured, line: r.line };
-      byKey.set(key, x);
-    }
-    for (const p of r.part ? r.part.split('；') : []) addPart(x.parts, p);
-    for (const d of r.decisions) if (!x.decisions.includes(d)) x.decisions.push(d);
-  }
-  const all = [...byKey.values()];
-  const positive = new Set(all.filter(r => r.type !== 'related' && r.type !== 'keeps').map(r => r.to));
-  const typed = new Set(all.filter(r => r.type !== 'related').map(r => r.to));
-  return all
-    .filter(r => !(r.type === 'related' && typed.has(r.to)) && !(r.type === 'keeps' && positive.has(r.to)))
-    .map(finishRelation);
-}
-
-function addPart(parts: string[], p: string): void {
-  if (!p || parts.some(q => containsPart(q, p))) return;
-  for (let i = parts.length - 1; i >= 0; i--) if (containsPart(p, parts[i])) parts.splice(i, 1);
-  parts.push(p);
-}
-
-function finishRelation(r: AdrRelationX): AdrRelationX {
-  const out: AdrRelationX = { ...r };
-  if (r.parts.length > 0) out.part = r.parts.join('；');
-  else delete out.part;
-  return out;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Later changes (后续变更): entries and the relations they note
-
-/** An entry starts with a date followed by the ADR or the person that changed the decision. */
-const ENTRY_START = /(?:^|(?<=[；。]\s*))(\d{4}-\d{2}-\d{2}) (?=\[?ADR-\d{4}|负责人|用户)/g;
-
-function laterEntries(raw: string, line: number, self: EntityId, from: LaterChange['from']): LaterChange[] {
-  const starts = [...raw.matchAll(ENTRY_START)].map(m => m.index!);
-  if (starts.length === 0 || starts[0] !== 0) starts.unshift(0);
-  const out: LaterChange[] = [];
-  starts.forEach((s, i) => {
-    const e = i + 1 < starts.length ? starts[i + 1] : raw.length;
-    const text = raw.slice(s, e).trim();
-    if (!text || /^暂无/.test(text)) return;
-    const day = /^(\d{4}-\d{2}-\d{2}) /.exec(text)?.[1] ?? /^同日（(\d{4}-\d{2}-\d{2})）/.exec(text)?.[1];
-    const adrs = [...new Set(adrRefs(text, self).map(r => r.id))];
-    out.push({ ...(day ? { day } : {}), adrs, text, line: line + lineAt(raw, s), from });
-  });
-  return out;
-}
-
-/**
- * Relations a later-change note records (from the named ADR to `self`): "[ADR-0039] 按…决定修订本
- * ADR", "由 ADR-0006 补充为…", "已由 [ADR-0004] 替换为…". Only the first ADR of a clause counts;
- * a verb whose object is another ADR ("修订 ADR-0004") is not about `self`. Negations never count.
- */
-interface NotedRaw extends RawRelation {
-  /** The ADR the note names (the relation's source). */
-  by: EntityId;
-}
-
-function notedRelations(raw: string, line: number, self: EntityId, label?: string): NotedRaw[] {
-  const out: NotedRaw[] = [];
-  const { mask, light, quotes } = maskProse(raw);
-  const refs = adrRefs(raw, self).filter(r => !inside(quotes, r.start));
-  for (const cl of clauses(mask, false)) {
-    const ref = refs.find(r => r.start >= cl.start && r.start < cl.end);
-    if (!ref) continue;
-    const toks = tokensOf(mask, cl).filter(t => t.type && t.type !== 'keeps' && t.type !== 'applies?');
-    let t = toks.find(x => x.pos >= ref.end);
-    let type: AdrRelationType | undefined;
-    if (t) {
-      const objectRef = refs.find(r => r.start >= t!.end && r.start < cl.end && mask.slice(t!.end, r.start).trim() === '');
-      if (objectRef) continue;
-    } else {
-      // A verb before the ref only as the entry's topic ("2026-10-08 命名补充：…见 [ADR-0002]").
-      t = toks.filter(x => x.end <= ref.start).pop();
-      if (t && !/^\s*(?:\d{4}-\d{2}-\d{2})?\s*\S{0,6}$/.test(mask.slice(cl.start, t.pos))) t = undefined;
-    }
-    if (t) type = t.type as AdrRelationType;
-    else if (label && LABEL_TYPES[label] && label !== '关联') type = LABEL_TYPES[label];
-    if (!type) continue;
-    let part = t ? partOf(light.slice(t.end, cl.end)) : '';
-    if (!part) part = partOf(light.slice(cl.start, cl.end).replace(/^\s*(?:\d{4}-\d{2}-\d{2}\s*)?/, ''));
-    if (type === 'supersedes' && part) type = 'partially-supersedes';
-    out.push({
-      type, verb: t?.verb ?? label ?? '', to: self, by: ref.id, part, text: raw.slice(cl.start, cl.end).trim(),
-      line: line + lineAt(raw, cl.start), decisions: [], source: 'later-changes',
-    });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Delivers, concludes, baselines
-
-const DELIVERS_RE = /交付\s*`?((?:krepi|kalyx|kosmo|kyto|koine|kyma)\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2})`?\s*(?:的\s*)?(D\d+(?:\s*[、–]\s*D?\d+)*)/g;
-
-/** Task criteria delivered: "交付 `krepi/0.1/F01/T00` D3–D5" → krepi/0.1/F01/T00#D3, #D4, #D5. */
-export function parseDelivers(raw: string): EntityId[] {
-  const out: EntityId[] = [];
-  for (const m of raw.matchAll(DELIVERS_RE)) {
-    for (const n of expandNumberList(m[2].replace(/D/g, ''))) out.push(`${m[1]}#D${n}`);
-  }
-  return [...new Set(out)];
-}
-
-const OD_RE = /OD-[A-Z]?\d{2,3}(?![0-9A-Za-z_])/g;
-
-// A verdict that follows the owner decisions it concludes: "OD-U03 由本 ADR 结案", "OD-K03 由此结案",
-// "OD-K06、OD-K09、OD-K10 按决策 14 结案", "OD-K10 随冻结结案", "…一次结案", "OD-K06 结案：…",
-// "OD-U01、OD-U04、OD-U05 由决定 5 回答" (ADR-0030). Not "…结案前/后/时", not "已结案" (an earlier
-// ADR's), and not after 待/等/未/须 ("待 OD-K05 结案").
-const NUMS = String.raw`\d+(?:\s*[、–]\s*\d+)*`;
-const TRAILING_VERDICT = new RegExp(
-  String.raw`(?:由本 ADR|由此|按决[策定]\s*${NUMS}|随[^\s、，；。：]{1,6}?|一次)?\s*(?:结案|作出结论)(?!前|之前|后|以后|时)` +
-  String.raw`|由(?:本 ADR|决[策定]\s*${NUMS})\s*(?:回答|作答)`, 'g');
-const NOT_YET = /(?:待|等|等到|直到|未|尚未|须|需|在)\s*$/;
-
-/**
- * Owner decisions concluded in a piece of prose: 对 … 作出结论, 结案 OD-…, and ODs followed by a
- * verdict (TRAILING_VERDICT). IDs in quotes are not read; parentheticals are read on their own.
- */
-export function parseConcludes(raw: string): string[] {
-  const out: string[] = [];
-  const visit = (text: string) => {
-    const { mask, quotes, parens } = maskProse(text);
-    const ods = [...text.matchAll(OD_RE)].map(m => ({ id: m[0], start: m.index!, end: m.index! + m[0].length }))
-      .filter(o => !inside(quotes, o.start) && !inside(parens, o.start));
-    for (const cl of clauses(mask)) {
-      const s = mask.slice(cl.start, cl.end);
-      const inCl = ods.filter(o => o.start >= cl.start && o.start < cl.end);
-      for (const m of s.matchAll(/作出结论/g)) {
-        const at = cl.start + m.index!;
-        const dui = s.lastIndexOf('对', m.index!);
-        if (dui === -1) continue;
-        for (const o of inCl) if (o.start > cl.start + dui && o.end <= at) out.push(o.id);
-      }
-      for (const m of s.matchAll(/结案/g)) {
-        let at = cl.start + m.index! + 2;
-        for (const o of inCl.filter(x => x.start >= at)) {
-          if (!/^[\s、，和与及]*$/.test(mask.slice(at, o.start))) break;
-          out.push(o.id);
-          at = o.end;
-        }
-      }
-      for (const m of s.matchAll(TRAILING_VERDICT)) {
-        let at = cl.start + m.index!;
-        const chain: string[] = [];
-        for (const o of [...inCl].reverse().filter(x => x.end <= at)) {
-          if (!/^[\s、，和与及]*$/.test(mask.slice(o.end, at))) break;
-          chain.unshift(o.id);
-          at = o.start;
-        }
-        if (chain.length > 0 && !NOT_YET.test(mask.slice(cl.start, at))) out.push(...chain);
-      }
-    }
-    for (const p of parens) visit(text.slice(p.start + 1, p.end - 1));
-  };
-  visit(raw);
-  return [...new Set(out)];
-}
+// Baselines
 
 const BASELINE_RE = /(?:`?(?:casxi-lab\/)?([A-Za-z][\w.-]*)`?)\s*(main|origin\/main)?@`([0-9a-f]{7,40})`/g;
 /**
@@ -980,7 +383,7 @@ export function parseBaselines(raw: string, line: number): Baseline[] {
 // ---------------------------------------------------------------------------------------------
 // Decisions
 
-function decisionSection(md: MdDoc): MdSection | undefined {
+export function decisionSection(md: MdDoc): MdSection | undefined {
   return md.allSections().find(s => s.depth === 2 && DECISION_SECTION.test(s.title.trim()));
 }
 
@@ -1038,9 +441,6 @@ interface DecisionsResult {
   decisions: DecisionX[];
   count: number;
   diagnostics: Diagnostic[];
-  /** Relations stated in decision-title parentheticals ("（修订 ADR-0017 决策 11）"). */
-  relations: RawRelation[];
-  concludes: string[];
 }
 
 const D_HEAD = /^(D\d+)\s+(.+)$/;
@@ -1059,8 +459,6 @@ function subKey(raw: string): { key: string; aliases?: string[] } {
 function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: ProjectId | undefined, srcf: SrcFn): DecisionsResult {
   const diagnostics: Diagnostic[] = [];
   const decisions: DecisionX[] = [];
-  const relations: RawRelation[] = [];
-  const concludes: string[] = [];
   const sec = decisionSection(md);
   const base = (key: string, scheme: DecisionScheme) => ({
     id: decisionId(adr, key), kind: 'decision' as const, adr, key, scheme, anchor: decisionAnchor(key),
@@ -1070,12 +468,12 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
   const prose = (text: string, line: number, endLine: number, anchor?: string): DecisionsResult => {
     const { text: t, truncated } = cap(text.trim());
     decisions.push({ ...base('1', 'prose'), title, text: t, ...(truncated ? { truncated } : {}), src: srcf(line, endLine, anchor) });
-    return { scheme: 'prose', decisions, count: 1, diagnostics, relations, concludes };
+    return { scheme: 'prose', decisions, count: 1, diagnostics };
   };
 
   if (!sec) {
     const h2 = md.allSections().filter(s => s.depth === 2);
-    if (h2.length === 0) return { scheme: 'prose', decisions, count: 0, diagnostics, relations, concludes };
+    if (h2.length === 0) return { scheme: 'prose', decisions, count: 0, diagnostics };
     const first = h2[0], last = h2[h2.length - 1];
     return prose(md.slice(first.line, last.endLine), first.line, last.endLine);
   }
@@ -1112,7 +510,7 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
         });
       }
     }
-    return { scheme: 'd-items', decisions, count, diagnostics, relations, concludes };
+    return { scheme: 'd-items', decisions, count, diagnostics };
   }
 
   // circled: ### ① 项表示 …
@@ -1129,7 +527,7 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
         text, ...(truncated ? { truncated } : {}), src: srcf(s.line, s.endLine, s.anchor),
       });
     }
-    return { scheme: 'circled', decisions, count, diagnostics, relations, concludes };
+    return { scheme: 'circled', decisions, count, diagnostics };
   }
 
   // Numbered items at column 0 inside the section (also under ### groups).
@@ -1165,12 +563,8 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
       text, ...(truncated ? { truncated } : {}), ...(steps.length > 0 ? { steps } : {}),
       src: srcf(item.line, item.endLine),
     });
-    if (t.note) {
-      relations.push(...proseRelations(t.note, { self: adr, strict: true, source: 'decision-title', line: item.line, decision: key }));
-      for (const m of t.note.matchAll(/((?:OD-[A-Z]?\d{2,3}[、，\s]*)+)的结论/g)) concludes.push(...(m[1].match(OD_RE) ?? []));
-    }
   });
-  return { scheme, decisions, count: items.length, diagnostics, relations, concludes };
+  return { scheme, decisions, count: items.length, diagnostics };
 }
 
 function stepsOf(all: MdListItem[], item: MdListItem, key: string): { n: number; line: number; anchor: string }[] {
@@ -1261,10 +655,10 @@ function readFrontMatter(md: MdDoc, adr: EntityId, srcf: SrcFn, diagnostics: Dia
 
 /**
  * Parse one decision file. `at` is a SourceRef of the file at its commit (repo, sha, path) or a
- * ParseCtx. Relations are this ADR's outgoing relations; inbound ones and relations noted in other
- * ADRs' 后续变更 are added by `linkAdrs`.
+ * ParseCtx. Relations are this ADR's outgoing relations; inbound ones are added by `linkAdrs`.
+ * `old`: whether an ADR without front matter may be read by the old reading (it may).
  */
-export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, rules?: MetadataRules): ParsedAdr {
+export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, rules?: MetadataRules, old: OldReading = new OldReading()): ParsedAdr {
   const srcf = srcFactory(path, at);
   const md = parseMd(text);
   const diagnostics: Diagnostic[] = [];
@@ -1286,11 +680,11 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
       number: n, statusText: '', status: 'redirect', projects: [], header: [], relations: [], inbound: [],
       decisions: [], delivers: [], concludes: [], basis: [], amendedBy: [], fromFrontMatter: false,
       path, scheme: 'redirect', decisionCount: 0, ...(target ? { redirectTo: target } : {}),
-      baselines: [], authorities: [], basisDocs: [], basisAdrs: [], processRecords: [], ownerDecisions: [], laterChangeEntries: [],
+      baselines: [], authorities: [], basisDocs: [], basisAdrs: [], processRecords: [], ownerDecisions: [],
       publicWording: false, projectsFrom: 'curated',
     };
     if (target) adr.summary = `历史入口，正式编号为 ${target}。`;
-    return { adr, decisions: [], diagnostics, notedRelations: [], proseRelations: [] };
+    return { adr, decisions: [], diagnostics };
   }
 
   const number = Number(titleM[1]);
@@ -1312,6 +706,8 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
   }
 
   const fm = readFrontMatter(md, id, srcf, diagnostics, rules);
+  // A block that does not parse, or is not an ADR's, is front matter all the same: the ADR has a head, with nothing in it.
+  const permit = old.permit({ kind: 'adr', file: path, head: md.frontMatter.data !== undefined || md.frontMatter.error !== undefined });
 
   // 日期
   const dateB = one('日期');
@@ -1329,49 +725,15 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
   if (!statusB) diagnostics.push(diag('warning', 'adr-status-missing', `${id}: no 状态 bullet`, srcf(h1!.line)));
   else if (!st.known) diagnostics.push(diag(fm?.status ? 'info' : 'warning', 'adr-status-unknown', `${id}: 状态 head not in the vocabulary`, srcf(statusB.line)));
 
-  // Later changes: bullet, H2 section (ADR-0010), free dated paragraphs in the header (ADR-0001).
-  const later: { raw: string; line: number; from: LaterChange['from']; label?: string }[] = [];
-  for (const b of byLabel('后续变更')) later.push({ raw: b.value, line: b.line, from: 'bullet' });
-  for (const p of headerParagraphs(md)) if (/^\d{4}-\d{2}-\d{2}/.test(p.raw)) later.push({ ...p, from: 'paragraph' });
+  // Later changes as written: bullet, H2 section (ADR-0010), free dated paragraphs in the header (ADR-0001).
+  const later = byLabel('后续变更').map(b => b.value);
+  for (const p of headerParagraphs(md)) if (/^\d{4}-\d{2}-\d{2}/.test(p)) later.push(p);
   const laterSec = md.allSections().find(s => s.depth === 2 && s.title.trim() === '后续变更');
-  if (laterSec) later.push({ raw: laterSec.body.trim(), line: laterSec.bodyLine + leadingBlank(laterSec.body), from: 'section' });
-  const laterChangeEntries = later.flatMap(l => laterEntries(l.raw, l.line, id, l.from));
-  const refinesB = byLabel('后续细化');
-  for (const b of refinesB) laterChangeEntries.push(...laterEntries(b.value, b.line, id, 'refines-bullet'));
-  const laterChanges = later.length > 0 ? later.map(l => l.raw).join('\n\n') : undefined;
-  const noted: AdrRelationX[] = [];
-  const notes: { raw: string; line: number; label?: string }[] = [...later, ...refinesB.map(b => ({ raw: b.value, line: b.line, label: '后续细化' }))];
-  for (const l of notes) {
-    for (const r of notedRelations(l.raw, l.line, id, l.label)) {
-      noted.push(finishRelation({
-        type: r.type, verb: r.verb, from: r.by, to: id, text: r.text, parts: r.part ? [r.part] : [], decisions: [],
-        source: 'later-changes', structured: false, line: r.line, notedIn: id,
-      }));
-    }
-  }
+  if (laterSec) later.push(laterSec.body.trim());
 
-  // Relations from the prose.
-  const raws: RawRelation[] = [];
-  for (const b of bullets) {
-    if (b.label === '关系' || b.label === '关联' || b.label === '替代范围' || b.label === '细化范围') {
-      raws.push(...proseRelations(b.value, { self: id, label: b.label, source: b.label === '关系' ? 'relations' : 'header', line: b.line }));
-    }
-  }
-  raws.push(...proseRelations(title, { self: id, strict: true, source: 'title', line: h1!.line }));
-  const project0 = fm?.projects?.[0];
-  const dec = parseDecisions(md, id, title, project0, srcf);
+  const dec = parseDecisions(md, id, title, fm?.projects?.[0], srcf);
   diagnostics.push(...dec.diagnostics);
-  raws.push(...dec.relations);
-  const prose = mergeRelations(id, raws, false);
 
-  // Delivers, concludes (关系, 状态, title, decision titles and texts), basis (依据).
-  const relB = byLabel('关系');
-  const relText = relB.map(b => b.value).join('\n');
-  const deliversProse = parseDelivers(relText);
-  const concludesProse = [...new Set([
-    ...parseConcludes(relText), ...(statusB ? parseConcludes(statusB.value) : []), ...parseConcludes(title), ...dec.concludes,
-    ...dec.decisions.flatMap(d => parseConcludes(d.text)),
-  ])].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const basisB = one('依据');
   const basisLinks = basisB ? md.links({ line: basisB.line, endLine: basisB.endLine }) : [];
   const basis: EntityId[] = [], basisDocs: string[] = [], basisAdrs: EntityId[] = [];
@@ -1393,69 +755,56 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
       .map(i => ({ n: i.number!, text: i.raw, line: i.line }))
     : [];
 
-  // Authority pointers in 状态 ("以 [X] 为准").
-  const authorities: DocPointer[] = statusB ? authorityLinks(md, statusB) : [];
-  const processRecords = statusB
-    ? [...new Set(md.links({ line: statusB.line, endLine: statusB.endLine }).map(l => resolveAdrLink(l.url)?.path)
-      .filter((x): x is string => x !== undefined).map(originalPath)
-      .filter(x => x.startsWith('progress/history/') && !basis.includes(x)))]
-    : [];
-
-  // Projects.
-  let projects: ProjectId[];
-  let projectsFrom: AdrX['projectsFrom'];
-  if (fm?.projects) { projects = fm.projects; projectsFrom = 'front-matter'; }
-  else if (CURATED_PROJECTS[number]) { projects = [...CURATED_PROJECTS[number]]; projectsFrom = 'curated'; }
-  else {
-    projects = titleProjects(title);
-    projectsFrom = 'title';
-    const extra = bodyProjects(md, deliversProse).filter(p => !projects.includes(p));
-    if (extra.length > 0) { projects.push(...extra); projectsFrom = 'title+body'; }
-    if (projects.length === 0) diagnostics.push(diag('info', 'adr-projects-none', `${id}: no project in the title or body`, srcf(h1!.line)));
-  }
+  // Relations, delivers, concludes, projects and basis: the front matter's; without one, the prose's and 依据's links.
+  const read = permit ? { ...readAdrText(permit, { id, number, title, titleLine: h1!.line, md, bullets, decisions: dec.decisions }), basis } : {
+    relations: fm?.relations ?? [], delivers: fm?.delivers ?? [], concludes: fm?.concludes ?? [], basis: fm?.basis ?? [],
+    projects: fm?.projects ?? [], projectsFrom: 'front-matter' as const,
+  };
+  const { projects } = read;
+  if (permit && projects.length === 0) diagnostics.push(diag('info', 'adr-projects-none', `${id}: no project in the title or body`, srcf(h1!.line)));
   const project = projects[0];
-  if (project && !project0) for (const d of dec.decisions) d.project = project;
+  if (project) for (const d of dec.decisions) d.project = project;
+
+  // The links of 状态: the history records of the decision, and the pages that hold what it decided.
+  const authorities: DocPointer[] = [], processRecords: EntityId[] = [];
+  for (const l of statusB ? md.links({ line: statusB.line, endLine: statusB.endLine }) : []) {
+    const t = resolveAdrLink(l.url, path);
+    if (!t || adrOfPath(t.path)) continue;
+    const target = originalPath(t.path);
+    if (!target.startsWith('progress/history/')) authorities.push({ path: t.path, ...(t.anchor ? { anchor: t.anchor } : {}), line: l.line });
+    else if (!read.basis.includes(target) && !processRecords.includes(target)) processRecords.push(target);
+  }
 
   const baselines = byLabel('基线').flatMap(b => parseBaselines(b.value, b.line));
-  const relations = fm ? (fm.relations ?? []) : prose;
-  if (fm) compareRelations(id, fm.relations ?? [], prose, srcf, diagnostics);
 
   const day = fm?.date ?? date.day;
   const adr: AdrX = {
     id, kind: 'adr', title, ...(project ? { project } : {}), src: srcf(h1!.line),
     number, ...(day ? { day } : {}),
     ...(date.decidedDays ? { decidedDays: date.decidedDays } : {}),
-    statusText: statusB?.value ?? '', status: fm?.status ?? st.status, projects, header, relations, inbound: [],
-    ...(laterChanges !== undefined ? { laterChanges } : {}),
+    statusText: statusB?.value ?? '', status: fm?.status ?? st.status, projects, header, relations: read.relations, inbound: [],
+    ...(later.length > 0 ? { laterChanges: later.join('\n\n') } : {}),
     decisions: dec.decisions.map(d => d.id),
-    delivers: fm ? (fm.delivers ?? []) : deliversProse,
-    concludes: fm ? (fm.concludes ?? []) : concludesProse,
-    basis: fm ? (fm.basis ?? []) : basis,
+    delivers: read.delivers, concludes: read.concludes, basis: read.basis,
     amendedBy: [], fromFrontMatter: fm !== undefined,
     path, scheme: dec.scheme, decisionCount: dec.count,
     ...(st.head ? { statusHead: st.head } : {}),
     ...(dateB ? { dateText: dateB.value } : {}),
-    baselines, authorities, basisDocs, basisAdrs, processRecords, ownerDecisions, laterChangeEntries,
-    publicWording: byLabel('公开性').length > 0, projectsFrom,
+    baselines, authorities, basisDocs, basisAdrs, processRecords, ownerDecisions,
+    publicWording: byLabel('公开性').length > 0, projectsFrom: read.projectsFrom,
   };
-  return { adr, decisions: dec.decisions, diagnostics, notedRelations: noted, proseRelations: prose };
-}
-
-function leadingBlank(s: string): number {
-  let n = 0;
-  for (const l of s.split('\n')) { if (l.trim() !== '') break; n++; }
-  return n;
+  return { adr, decisions: dec.decisions, diagnostics };
 }
 
 /** Paragraphs between the H1 and the first H2 (outside the header list). */
-function headerParagraphs(md: MdDoc): { raw: string; line: number }[] {
-  const out: { raw: string; line: number }[] = [];
+function headerParagraphs(md: MdDoc): string[] {
+  const out: string[] = [];
   const kids = md.root.children;
   const h1 = kids.findIndex(n => n.type === 'heading' && n.depth === 1);
   for (let i = h1 + 1; i < kids.length; i++) {
     const n = kids[i] as Nodes;
     if (n.type === 'heading') break;
-    if (n.type === 'paragraph') out.push({ raw: md.rawOf(n), line: n.position!.start.line });
+    if (n.type === 'paragraph') out.push(md.rawOf(n));
   }
   return out;
 }
@@ -1477,37 +826,13 @@ function authorityLinks(md: MdDoc, b: HeaderBullet): DocPointer[] {
   return out;
 }
 
-/** Projects whose work IDs the decision section mentions at least BODY_PROJECT_MIN times, plus delivered tasks' projects. */
-function bodyProjects(md: MdDoc, delivers: EntityId[]): ProjectId[] {
-  const counts = new Map<ProjectId, number>();
-  for (const d of delivers) counts.set(d.split('/')[0] as ProjectId, BODY_PROJECT_MIN);
-  const sec = decisionSection(md);
-  if (sec) {
-    for (const r of scanRefs(sec.body, { bareNumbers: false })) {
-      if (r.kind !== 'work') continue;
-      const p = r.id.split('/')[0];
-      if ((vocab().projects as readonly string[]).includes(p)) counts.set(p as ProjectId, (counts.get(p as ProjectId) ?? 0) + 1);
-    }
-  }
-  return [...counts.entries()].filter(([, n]) => n >= BODY_PROJECT_MIN).sort((a, b) => b[1] - a[1]).map(([p]) => p);
-}
-
-function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[], srcf: SrcFn, diagnostics: Diagnostic[]): void {
-  const key = (r: AdrRelationX) => `${r.type} ${r.to}`;
-  const a = new Set(fm.map(key)), b = new Set(prose.filter(r => r.type !== 'keeps').map(key));
-  const onlyProse = [...b].filter(k => !a.has(k)), onlyFm = [...a].filter(k => !b.has(k));
-  if (onlyProse.length > 0 || onlyFm.length > 0) {
-    diagnostics.push(diag('info', 'adr-front-matter-relations', `${id}: front matter relations differ from the prose (only front matter: ${onlyFm.join(', ') || '—'}; only prose: ${onlyProse.join(', ') || '—'})`, srcf(1)));
-  }
-}
-
 // ---------------------------------------------------------------------------------------------
 // All ADRs: numbering, noted relations, inbound, edges
 
 /**
  * Join parsed ADRs: check numbering (contiguous 0001…N, as check-docs.py), mark relations whose
- * target notes them, compute inbound relations, emit `adr` edges (label = relation type) and
- * report relation targets that do not exist. A note no relation matches is info; an ADR without
+ * target's 后续变更 names the relating ADR, compute inbound relations from the outgoing ones, emit
+ * `adr` edges (label = relation type) and report relation targets that do not exist. An ADR without
  * front matter whose revision the target's 后续变更 does not mention is info (with front matter,
  * the error adr-later-change of sources/front-matter.ts covers it). `voidAdrs`: ADR numbers voided
  * in the ledger (ADR-0076 decision 7: a voided number is never given again), which the numbering
@@ -1546,19 +871,6 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
     }
   }
 
-  // A target's later-change note marks the relation the relating ADR states; it adds none (koine/0.3/A01/T00
-  // D4: the relations that need a note come from relations, and a missing note is the error adr-later-change
-  // of the front matter checks, sources/front-matter.ts).
-  for (const p of numbered) {
-    for (const n of p.notedRelations) {
-      const from = byId.get(n.from);
-      if (!from) continue;
-      const same = from.relations.find(r => r.to === n.to && r.type === n.type);
-      if (same) { same.noted = true; continue; }
-      part.diagnostics.push(diag('info', 'adr-later-change-unmatched', `${n.to}: 后续变更 notes ${n.type} by ${n.from}, which ${from.fromFrontMatter ? 'its front matter does not list' : 'it does not state'}`, srcOf(p.adr, n.line)));
-    }
-  }
-
   for (const a of byId.values()) {
     a.relations = dropShadowed(a.relations);
     for (const r of a.relations) {
@@ -1568,10 +880,11 @@ export function linkAdrs(parsed: ParsedAdr[], ctx?: { src?: (path: string, line?
         part.diagnostics.push(diag('warning', 'adr-relation-target-missing', `${a.id}: ${r.type} ${r.to}, which does not exist`, at));
         continue;
       }
-      if (noted.has(r.type)) {
-        const mentioned = (target.laterChanges ?? '').includes(a.id) || target.laterChangeEntries.some(e => e.adrs.includes(a.id));
-        if (mentioned) r.noted = true;
-        else if (!a.fromFrontMatter) part.diagnostics.push(diag('info', 'adr-later-change-missing', `${target.id}: ${a.id} ${r.type} it, but its 后续变更 does not say so`, srcOf(target)));
+      // The target's 后续变更 marks the relation the relating ADR states and adds none (koine/0.3/A01/T00 D4); a missing
+      // note is the error adr-later-change of the front matter checks (sources/front-matter.ts).
+      if (target.laterChanges?.includes(a.id)) r.noted = true;
+      else if (noted.has(r.type) && !a.fromFrontMatter) {
+        part.diagnostics.push(diag('info', 'adr-later-change-missing', `${target.id}: ${a.id} ${r.type} it, but its 后续变更 does not say so`, srcOf(target)));
       }
       target.inbound.push(r);
       part.edges.push({ from: a.id, to: r.to, kind: 'adr', label: r.type, structured: r.structured, ...(at ? { src: at } : {}) } satisfies Edge);
@@ -1641,7 +954,7 @@ export interface AdrsPart extends Part {
   adrs: AdrX[];
 }
 
-export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
+export async function extractAdrs(ctx: ExtractCtx, old: OldReading = new OldReading()): Promise<AdrsPart> {
   const paths = (await ctx.snap.list(DECISIONS_DIR)).filter(p => /^docs\/decisions\/[^/]+\.md$/.test(p));
   const [texts, { rules }] = await Promise.all([Promise.all(paths.map(p => ctx.snap.readText(p))), readMetadataRules(ctx)]);
   const parsed: ParsedAdr[] = [];
@@ -1652,7 +965,7 @@ export async function extractAdrs(ctx: ExtractCtx): Promise<AdrsPart> {
       diagnostics.push(diag('error', 'adr-unreadable', `${path}: listed but not readable`, ctx.src(path)));
       return;
     }
-    parsed.push(parseAdr(text, path, ctx, rules));
+    parsed.push(parseAdr(text, path, ctx, rules, old));
   });
   try {
     const log = await firstParentHistory(ctx, { paths: [DECISIONS_DIR.slice(0, -1)] });
