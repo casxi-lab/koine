@@ -19,9 +19,10 @@
 //
 // The functions were moved here with their bodies unchanged, and no rule is added to them: a record that is misread gets
 // front matter, and what has none keeps its reading. Each is called with the Permit (or the Permits, one per file read)
-// that OldReading.permit gave for what it reads. One line was added since (koine/0.3/A02/T01 batch 2): mergeHits of
-// records.ts leaves out the merge of a homelab-build pull request, which the shared scanner no longer reads as koine's
-// build#N, so that the reading stays what it was.
+// that OldReading.permit gave for what it reads. Two lines were added since, so that a reading stays what it was: mergeHits
+// of records.ts leaves out the merge of a homelab-build pull request, which the shared scanner no longer reads as koine's
+// build#N (koine/0.3/A02/T01 batch 2), and pageRefs of references.ts still reads the repository of “仓库 的 main@…”, which
+// the scanner no longer does (batch 4).
 
 import { readAdrText as readAdrTextOf } from './adrs.ts';
 import { confirmCandidates as confirmCandidatesOf } from './artifacts.ts';

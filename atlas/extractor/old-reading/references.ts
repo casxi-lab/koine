@@ -1,6 +1,6 @@
 // The bare references of a page (old-reading/index.ts says when they may be read so): a `#N` or `main@<sha>` the text
 // writes no repository for, in the archive or in a frozen record. Moved from sources/docs.ts by koine/0.3/A02/T01 with the
-// function bodies unchanged; no rule is added here.
+// function bodies unchanged; no rule is added here but one line since, which keeps a reading (index.ts says which).
 
 import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type { EntityId } from '../../shared/model.ts';
@@ -15,7 +15,9 @@ import { BUILD } from '../lib/context.ts';
 export function pageRefs(path: string, masked: readonly string[], buildCommit?: (sha: string) => boolean): EntityId[][] {
   const mainRepo = mainRepoOf(path) ?? BUILD;
   const known = FROZEN_TREE_REPOS.has(mainRepo) ? buildCommit : undefined;
-  return masked.map(line => scanRefs(line, { prRepo: BUILD, mainRepo }).map(r => {
+  // “仓库 的 main@…” is the repository's here still (shared/ids.ts reads no 的 between them); the columns stay.
+  const kept = (line: string) => line.replace(/的(?=[\s`]*(?:origin\/)?main@)/g, ' ');
+  return masked.map(line => scanRefs(kept(line), { prRepo: BUILD, mainRepo }).map(r => {
     const sha = known && r.kind === 'commit' && r.inferredRepo ? /@`?([0-9a-f]{7,40})/.exec(r.raw)?.[1] : undefined;
     return sha && known!(sha) ? `${BUILD}@${sha.slice(0, 7)}` : r.id;
   }));

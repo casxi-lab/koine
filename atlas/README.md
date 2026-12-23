@@ -182,7 +182,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   error, exit 2, before anything is read.
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
-  (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
+  (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks or
   `origin/`) is that repository's commit in every document (`shared/ids.ts`); a repository key
   within a longer name (`homelab-build#136`) is none. A `#<n>`, `PR #<n>` or `main@<sha>` the text
   writes no repository for is text and no reference (0.2's DD-163, DD-196): the site marks
@@ -247,9 +247,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   prerequisite table without its 关系 column (kyto 0.1 before its migration; the archived kyma 0.1).
   Target scopes have none: a page of a closed stage or in history gives what its columns give, by
   the old headers above. No
-  rule is added to it: a page it misreads gets the field. One line was added to keep a reading: the
-  merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is left out of
-  the record that writes it (`mergeHits` of `records.ts`). Each of its functions is called with the `Permit`
+  rule is added to it: a page it misreads gets the field. Two lines were added to keep a
+  reading: the merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is
+  left out of the record that writes it (`mergeHits` of `records.ts`), and “仓库 的 `main@<sha>`” is
+  still that repository's commit on the pages it reads (`pageRefs` of `references.ts`), while elsewhere
+  a word between the two names no repository. Each of its functions is called with the `Permit`
   that `OldReading.permit` (`permit.ts`) gave for the file, the one judgment of whether a page may
   be read so, from the ledger effectivity table (T55) of the commit read and from whether the file
   has front matter, for one of these reasons:
