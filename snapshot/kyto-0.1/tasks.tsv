@@ -1,7 +1,7 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
 kyto/0.1/E00/T00	COMPLETE	PASS	生效	6	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5670
 kyto/0.1/E00/T01	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5704
-kyto/0.1/E00/T02	IN PROGRESS	NOT RUN	生效	4	review	1	-	-	-	是	D1;D2;D3;D4;D5	-	9861
+kyto/0.1/E00/T02	IN PROGRESS	NOT RUN	生效	4	fixing	1	-	-	-	是	D1;D2;D3;D4;D5	-	9867
 kyto/0.1/E00/T03	COMPLETE	PASS	生效	4	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	9798
 kyto/0.1/E00/T04	IN PROGRESS	NOT RUN	生效	4	recording	1	-	-	-	是	D1;D2;D3;D4;D5	D6	9835
 kyto/0.1/H00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3832
