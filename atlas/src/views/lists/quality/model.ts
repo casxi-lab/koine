@@ -119,7 +119,7 @@ const REF_FIELDS: Partial<Record<EntityKind, string[]>> = {
   criterion: ['task'],
   adr: ['decisions', 'delivers', 'concludes', 'basis', 'pr', 'amendedBy', 'redirectTo', 'basisAdrs', 'processRecords'],
   decision: ['adr'],
-  finding: ['version', 'ownerTasks', 'rejectedBy', 'stateFrom', 'sourceTask', 'sourceRecord', 'sameAs', 'transferredTo', 'sourcePr'],
+  finding: ['version', 'ownerTasks', 'rejectedBy', 'stateFrom', 'sourceTask', 'sourceRecord', 'sameAs', 'transferredTo', 'transferredAlso', 'sourcePr'],
   'owner-decision': ['tasks', 'decidedBy'],
   record: ['task', 'tasks', 'prs', 'mentionedPrs', 'merges', 'baseline', 'adrs', 'citedAdrs', 'findings', 'resolves', 'addedBy', 'amendedBy', 'commit'],
   pr: ['tasks', 'records'],

@@ -18,6 +18,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { entityHref, useAtlas } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
+import { askedSrc } from '@/lib/entity';
 import { mdToPlain } from '@/lib/format';
 import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
@@ -321,7 +322,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
 
       <div className="min-w-0">
         <Clamp lines={3} contentClassName="text-[14px] font-medium leading-relaxed text-ink-1">
-          <MarkdownView text={o.question || o.title} docPath={o.src?.path} sha={o.src?.sha} inline />
+          <MarkdownView text={o.question || o.title} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
         </Clamp>
       </div>
 
@@ -332,7 +333,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
               <dt className="mb-0.5 text-xs text-ink-3">涉及的任务与判据</dt>
               <dd className="min-w-0 text-ink-2">
                 <Clamp lines={2}>
-                  <MarkdownView text={concerns} docPath={o.src?.path} sha={o.src?.sha} inline />
+                  <MarkdownView text={concerns} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
                 </Clamp>
               </dd>
             </div>
@@ -342,7 +343,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
               <dt className="mb-0.5 text-xs text-ink-3">推荐默认与决定前的处理</dt>
               <dd className="min-w-0 text-ink-2">
                 <Clamp lines={2}>
-                  <MarkdownView text={o.recommendation} docPath={o.src?.path} sha={o.src?.sha} inline />
+                  <MarkdownView text={o.recommendation} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
                 </Clamp>
               </dd>
             </div>

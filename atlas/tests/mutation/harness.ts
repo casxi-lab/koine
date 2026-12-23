@@ -19,13 +19,27 @@ export const WORDINGS: readonly string[] = [
   `不处置 DD-166，也不由 koine#1510 交付；ADR-0074 不改，OD-D643 未定，不承接 ${F}，已取消。`,
 ];
 
+/**
+ * The wordings of a status page's cells, with the words the old reading of a page took a fact from (登记, 改写, 删去, 发现于,
+ * 原建议, 纯等待负责人决定, 开工时拒绝, 在活动位). They are run twice: with a finding and a decision no table of the page has
+ * (OUTSIDE), then with ones it has (INSIDE), as some of the old reading only adds what is missing and some only changes
+ * what is there.
+ */
+export const statusWordings = (finding: string, decision: string): readonly string[] => [
+  `${finding}、koine#1510、ADR-0074、${decision} 与 ${F} 见正文。`,
+  `${finding} 新登记，koine#1510 合并，随 ADR-0074；${decision} 已由负责人作出结论，${F} 开工时拒绝。`,
+  `${finding} 发现于 koine#1510，照 ADR-0074，纯等待负责人决定 ${decision}，不在活动位，原建议 ${F} 批 3。`,
+  `同 ${finding}，koine#1510 改写，ADR-0074 不改，负责人暂停，${decision} 决定后收尾，由 ${F} 发现的。`,
+  `${finding} 已删去，不由 koine#1510 交付；ADR-0074 作出结论 ${decision}（2026-12-01），例如 ${F} 已开工，在活动位，第 2 位。`,
+];
+
 export interface Reading { entities: readonly Entity[]; edges: readonly Edge[] }
 /** The fields that differ between two readings: those that hold the wording as written, and the others. */
 export interface Differences { verbatim: string[]; other: string[] }
 
 const plain = (s: string) => s.replace(/[`*]/g, '');
-/** A label as the readers cut it: without the “…” at either end. */
-const uncut = (s: string) => plain(s).replace(/^…|…$/g, '');
+/** A label as the readers cut it: without the grade a finding's title starts with, and the “…” at either end. */
+const uncut = (s: string) => plain(s).replace(/^（[高中低]）/, '').replace(/^…|…$/g, '');
 /** Whether `x` is a piece of `wording`, or of it without its notes in brackets. */
 const pieceOf = (x: string, wording: string) => uncut(x) !== '' && [plain(wording), plain(wording).replace(/（[^）]*）/g, '')].some(s => s.includes(uncut(x)));
 

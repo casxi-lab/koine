@@ -138,7 +138,7 @@ function byNumber(a: string, b: string): number {
 /** Whether a table the page wrote runs newest first (its first number above its last; krepi's 已决定). */
 const newestFirst = (page: readonly Fact[]) => page.length > 1 && byNumber(page[0].key, page[page.length - 1].key) > 0;
 /** `rows` with the ledger's `extra` rows after them, or before them, newest first, where the page's table (`page`) ran newest first. */
-const withExtra = (page: readonly Fact[], rows: string[][], extra: string[][]) => (newestFirst(page) ? [...[...extra].reverse(), ...rows] : [...rows, ...extra]);
+const withExtra = <T>(page: readonly Fact[], rows: T[], extra: T[]): T[] => (newestFirst(page) ? [...[...extra].reverse(), ...rows] : [...rows, ...extra]);
 
 const GRADES = new Set(['高', '中', '低']);
 /** A 发现 cell: the grade prefix (T14: （高）, （中）; （低）) and the text. */
@@ -194,29 +194,47 @@ function lastRecords(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<stri
 const line = (cells: readonly string[]) => `| ${cells.map(escapeCell).join(' | ')} |`;
 const table = (header: readonly string[], rows: readonly string[][]) => [line(header), line(header.map(() => '---')), ...rows.map(line)];
 
-/** The rendered page of a project's stage from the ledger's events (`group`: their main group, when the caller has it). */
-export function renderStatus(o: RenderOptions, project: string, stage: string, events: readonly LedgerEvent[], group?: Group): string {
-  const g = group ?? replay(o.spec, events).groups.main;
-  const facts = [...(genesisFacts(o.spec, events).get(project)?.values() ?? [])];
-  const here = renderedPath(project, stage);
+/** The pages of a stage: its index page, its milestone pages when it is split (ADR-0066), and whether a fact is of one of them. */
+function stagePages(project: string, stage: string) {
   const index = `progress/projects/${project}-${stage}.md`;
   const milestonePage = (p: string) => p.startsWith(`progress/projects/${project}-${stage}-`) && /^[a-z][0-9]{2}\.md$/.test(p.slice(`progress/projects/${project}-${stage}-`.length));
   const onPage = (f: Fact) => typeof f.value.page === 'string' && (f.value.page === index || milestonePage(f.value.page));
+  return { index, milestonePage, onPage };
+}
+
+/** Whether the ledger is authoritative for `project` (its last cutover in main is no rollback). */
+const isSwitched = (g: Group, project: string) => Object.hasOwn(g.cutovers, project) && g.cutovers[project].state === 'cutover';
+
+/** A link to a record or an ADR (its path from the root), relative to the page at `here`: ADR-nnnn, else the file's name. */
+function linkTo(at: string, here: string): string {
+  const adr = /^docs\/decisions\/([0-9]{4})-/.exec(at);
+  const label = adr ? `ADR-${adr[1]}` : at.slice(at.lastIndexOf('/') + 1).replace(/\.md$/, '');
+  return fromRoot(`[${label}](/${at})`, here);
+}
+
+/**
+ * A row of 待负责人决定 (T12) or 已决定 (T13) as the ledger gives it: its cells. `asked`: the T12 cells of a decided one
+ * the ledger holds the question of (it asked it, or the import had its open row).
+ */
+export interface DecisionLine { id: string; cells: string[]; asked?: string[] }
+/** A row of 发现登记 (T14): its cells, and the values behind them (the state of the spec, the assignees, the numbers it was transferred to). */
+export interface FindingLine { id: string; cells: string[]; state: string; assignees: string[]; to: string[] }
+/** The two registers of a stage, each table in the page's order. */
+export interface RegisterLines { open: DecisionLine[]; decided: DecisionLine[]; openFindings: FindingLine[]; disposed: FindingLine[] }
+
+/**
+ * The registers of a stage from the ledger (its events, their main group `g` and the imported facts), their links
+ * relative to the page at `here`: the rows renderStatus writes, and the ones the extractor reads (extractor/sources/
+ * ledger-registers.ts), so that the page and the bundle cannot differ.
+ */
+export function registerLines(o: Pick<RenderOptions, 'spec' | 'recordedIn'>, project: string, stage: string, events: readonly LedgerEvent[], g: Group, here = renderedPath(project, stage)): RegisterLines {
+  const facts = [...(genesisFacts(o.spec, events).get(project)?.values() ?? [])];
+  const { onPage } = stagePages(project, stage);
   const cellsOf = (f: Fact) => strList(f.value.cells).map(c => fromRoot(c, here));
   const of = (fact: string, pred: (f: Fact) => boolean = () => true) => facts.filter(f => f.fact === fact && onPage(f) && pred(f));
-  const header = (kind: TableKind) => o.names(TABLE_TYPE[kind]);
+  const switched = isSwitched(g, project);
 
-  const taskCells = (f: Fact): string[] => {
-    const c = cellsOf(f);
-    const t = Object.hasOwn(g.tasks, f.key) ? g.tasks[f.key] : undefined;
-    c[1] = o.work?.(f.key) ?? (t ? t.work : o.spec.work.planned);
-    c[2] = t ? t.result : o.spec.work.result;
-    return c;
-  };
   // A finding's cells: as imported, but, once the project is switched, for what the ledger holds otherwise (DD-240).
-  const switched = Object.hasOwn(g.cutovers, project) && g.cutovers[project].state === 'cutover';
-  // The stage's tasks the milestone and task tables are derived from, once the project is switched (koine/0.3/A05/T06 D3).
-  const stageTasks = switched && o.tasks ? o.tasks.filter(t => t.id.startsWith(`${project}/${stage}/`)) : undefined;
   const finding = (id: string): Finding | undefined => (switched && Object.hasOwn(g.findings, id) ? g.findings[id] : undefined);
   const findingCells = (f: Fact): string[] => {
     const c = cellsOf(f);
@@ -246,15 +264,9 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   // The decisions: an imported open one the ledger answered goes to 已决定; the ones the ledger asked are added (DD-240).
   const texts = decisionTexts(o.spec, events);
   const answered = (id: string) => switched && Object.hasOwn(g.decisions, id) && g.decisions[id].state === 'answered';
-  /** A link to a record or an ADR (its path from the root), relative to this page: ADR-nnnn, else the file's name. */
-  const linked = (at: string): string => {
-    const adr = /^docs\/decisions\/([0-9]{4})-/.exec(at);
-    const label = adr ? `ADR-${adr[1]}` : at.slice(at.lastIndexOf('/') + 1).replace(/\.md$/, '');
-    return fromRoot(`[${label}](/${at})`, here);
-  };
   const recorded = (id: string): string => {
     const at = o.recordedIn?.(id);
-    return at === undefined ? DASH : linked(at);
+    return at === undefined ? DASH : linkTo(at, here);
   };
   const decidedCells = (id: string): string[] => {
     const t = texts.get(id);
@@ -266,7 +278,51 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     return [id, typeof q.question === 'string' ? q.question : DASH, tasksCell([...d.tasks, ...d.criteria]), strList(q.options).join('；') || DASH];
   };
   const importedDecisions = new Set(facts.filter(f => f.fact === 'decision.row').map(f => f.key));
+  const askedHere = switched ? Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber) : [];
 
+  const openDecisions = ordered(of('decision.row', f => f.value.table === 'open'));
+  const decided = ordered(of('decision.row', f => f.value.table !== 'open'));
+  // Each finding in the table its state belongs to, in the order of the table it was imported from, so
+  // a row the import or the ledger moved (等补记录) leaves the rest of its old table in the page's order.
+  const findings = (table: string) => ordered(of('finding.row', f => (f.value.table === 'open') === (table === 'open')));
+  const [openRows, disposedRows] = [findings('open'), findings('disposed')];
+  const open = (id: string) => g.findings[id].state === o.spec.finding.open;
+  const importedLine = (f: Fact): DecisionLine => ({ id: f.key, cells: cellsOf(f) });
+  const askedOf = new Map(openDecisions.map(f => [f.key, cellsOf(f)]));
+  const answeredLine = (id: string): DecisionLine => ({ id, cells: decidedCells(id), asked: askedOf.get(id) ?? openCells(id) });
+  const findingLine = (f: Fact): FindingLine => {
+    const p = finding(f.key);
+    return { id: f.key, cells: findingCells(f), state: String(stateOf(f) ?? ''), assignees: p?.assignees ?? strList(f.value.assignees), to: p?.to_id ?? strList(f.value.to_id) };
+  };
+  const addedLine = (id: string): FindingLine => ({ id, cells: addedCells(id), state: g.findings[id].state, assignees: g.findings[id].assignees, to: g.findings[id].to_id });
+  return {
+    open: withExtra(openDecisions, openDecisions.filter(f => !answered(f.key)).map(importedLine), askedHere.filter(id => !answered(id)).map(id => ({ id, cells: openCells(id) }))),
+    decided: withExtra(decided, decided.map(importedLine), [...openDecisions.filter(f => answered(f.key)).map(f => f.key), ...askedHere.filter(answered)].sort(byNumber).map(answeredLine)),
+    openFindings: withExtra(openRows, [...openRows.filter(isOpen), ...disposedRows.filter(isOpen)].map(findingLine), added.filter(open).map(addedLine)),
+    disposed: withExtra(disposedRows, [...disposedRows.filter(f => !isOpen(f)), ...openRows.filter(f => !isOpen(f))].map(findingLine), added.filter(id => !open(id)).map(addedLine)),
+  };
+}
+
+/** The rendered page of a project's stage from the ledger's events (`group`: their main group, when the caller has it). */
+export function renderStatus(o: RenderOptions, project: string, stage: string, events: readonly LedgerEvent[], group?: Group): string {
+  const g = group ?? replay(o.spec, events).groups.main;
+  const facts = [...(genesisFacts(o.spec, events).get(project)?.values() ?? [])];
+  const here = renderedPath(project, stage);
+  const { index, milestonePage, onPage } = stagePages(project, stage);
+  const cellsOf = (f: Fact) => strList(f.value.cells).map(c => fromRoot(c, here));
+  const of = (fact: string, pred: (f: Fact) => boolean = () => true) => facts.filter(f => f.fact === fact && onPage(f) && pred(f));
+  const header = (kind: TableKind) => o.names(TABLE_TYPE[kind]);
+
+  const taskCells = (f: Fact): string[] => {
+    const c = cellsOf(f);
+    const t = Object.hasOwn(g.tasks, f.key) ? g.tasks[f.key] : undefined;
+    c[1] = o.work?.(f.key) ?? (t ? t.work : o.spec.work.planned);
+    c[2] = t ? t.result : o.spec.work.result;
+    return c;
+  };
+  const switched = isSwitched(g, project);
+  // The stage's tasks the milestone and task tables are derived from, once the project is switched (koine/0.3/A05/T06 D3).
+  const stageTasks = switched && o.tasks ? o.tasks.filter(t => t.id.startsWith(`${project}/${stage}/`)) : undefined;
   // The derived milestone and task tables (koine/0.3/A05/T06 D3): a milestone's tasks are those of `given` whose ID less
   // its last segment is the milestone's; the rows in the page's order, a milestone or task the import has no row of after
   // the imported ones (a task after the last row of its milestone, else at the end; on a split stage on its milestone's
@@ -299,6 +355,7 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
       order.splice(last === -1 ? order.length : last + 1, 0, { id, page });
     }
     const records = lastRecords(o.spec, events);
+    const linked = (at: string) => linkTo(at, here);
     const note = (t: TaskLine): string => {
       const parts: string[] = [];
       // T56 keeps a closed task's last phase (the close does not clear it): a COMPLETE task's note gives its batch alone
@@ -312,8 +369,6 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     };
     return { milestones, tasks: order.map(({ id, page }) => { const t = byId.get(id)!; return { page, cells: [id, t.work, t.result, note(t)] }; }) };
   }
-  const askedHere = switched ? Object.keys(g.decisions).filter(id => !importedDecisions.has(id) && ownerOf(o.spec, id) === project).sort(byNumber) : [];
-
   const out: string[] = [
     `# ${project} ${stage} 阶段：当前状态（${RENDER_MARK}）`,
     '',
@@ -347,17 +402,12 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
   // Only this stage's value (DD-233): the next stage's page starts from the initial value.
   const slots = slotsOf(g, project, stage);
   if (slots) section('slots', [[String(slots.slots), slots.decision === '' ? DASH : slots.decision, slots.date]]);
-  const openDecisions = ordered(of('decision.row', f => f.value.table === 'open'));
-  const decided = ordered(of('decision.row', f => f.value.table !== 'open'));
-  section('open-decisions', withExtra(openDecisions, openDecisions.filter(f => !answered(f.key)).map(cellsOf), askedHere.filter(id => !answered(id)).map(openCells)));
-  section('decided', withExtra(decided, decided.map(cellsOf), [...openDecisions.filter(f => answered(f.key)).map(f => f.key), ...askedHere.filter(answered)].sort(byNumber).map(decidedCells)));
-  // Each finding in the table its state belongs to, in the order of the table it was imported from, so
-  // a row the import or the ledger moved (等补记录) leaves the rest of its old table in the page's order.
-  const findings = (table: string) => ordered(of('finding.row', f => (f.value.table === 'open') === (table === 'open')));
-  const [openRows, disposedRows] = [findings('open'), findings('disposed')];
-  const open = (id: string) => g.findings[id].state === o.spec.finding.open;
-  section('open-findings', withExtra(openRows, [...openRows.filter(isOpen), ...disposedRows.filter(isOpen)].map(findingCells), added.filter(open).map(addedCells)));
-  section('disposed-findings', withExtra(disposedRows, [...disposedRows.filter(f => !isOpen(f)), ...openRows.filter(f => !isOpen(f))].map(findingCells), added.filter(id => !open(id)).map(addedCells)));
+  const lines = registerLines(o, project, stage, events, g);
+  const cells = (rows: readonly { cells: string[] }[]) => rows.map(r => r.cells);
+  section('open-decisions', cells(lines.open));
+  section('decided', cells(lines.decided));
+  section('open-findings', cells(lines.openFindings));
+  section('disposed-findings', cells(lines.disposed));
   return `${out.join('\n').replace(/\n+$/, '')}\n`;
 }
 

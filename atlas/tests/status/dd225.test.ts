@@ -7,8 +7,9 @@
 // marked "failed before"). The header before the migration has no 状态 and only the projects in progress; its rows are
 // read as before. A switched project's 见台账 is no error on either header (koine/0.3/A05/T02 batch 2, koine#988; on the
 // header before the migration it was one until then, as at koine@6c0da48b, the commit DD-225 was found on); another
-// project's 见台账 still is, beside the stage checks' readme-state-value (tests/stages/overview.test.ts), two diagnostics of
-// one problem of the kind 0.3's DD-226 lists. Every table is invented.
+// project's 见台账 still is where the stage checks do not judge the overview, as here, where the text is read on its own
+// (on the commit a run reads as current it is their readme-state-value alone: 0.3's DD-226, tests/status/duplicates.test.ts).
+// Every table is invented.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -86,7 +87,8 @@ describe('the project table after the migration (DD-225)', () => {
 
   it('the project entities take the same states as from the header before the migration and its paragraphs (failed before)', () => {
     // The overview of tests/fixtures/plans/ (header before the migration, the frozen, archived and repo-only projects in the
-    // paragraphs after the table), and the same with every project a row of the migration's header, the paragraphs kept.
+    // paragraphs after the table), and the same with every project a row of the migration's header, the paragraphs kept (not read
+    // beside the migration's columns).
     const before = fixture('progress-README.md');
     const table = before.slice(before.indexOf(OLD), before.indexOf('\n\n', before.indexOf(OLD)) + 1);
     const after = before.replace(table, NEW + [
@@ -94,9 +96,9 @@ describe('the project table after the migration (DD-225)', () => {
       '| casξ · kalyx | 进行 | IN PROGRESS | 2026-11-06 | — | kalyx | [kalyx 0.2 状态](projects/kalyx-0.2.md) |',
       '| casξ · kosmo | 进行 | PLANNED | 2026-11-08 | — | kosmo | [kosmo 0.1 状态](projects/kosmo-0.1.md) |',
       '| casξ · kyto | 进行 | PLANNED | 2026-11-08 | — | kyto | [kyto 0.1 状态](projects/kyto-0.1.md) |',
-      '| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](archive/system.md) |',
-      '| casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | casxi-cas | [CAS 状态归档](archive/cas.md) |',
-      '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md) |',
+      '| casxi · System | 冻结 | — | 2026-11-03 | krepi | casxi-system | [System 状态归档](archive/system.md)；[ADR-0017](../docs/decisions/0017-krepi-refoundation.md) |',
+      '| casxi · CAS | 冻结 | — | 2026-11-05 | kalyx | casxi-cas | [CAS 状态归档](archive/cas.md)；[ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) |',
+      '| casξ · kyma | 归档 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](archive/kyma-0.1.md)；[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) |',
       ...['kamp', 'krino', 'kyklo'].map(p => `| casξ · ${p} | 只建仓 | — | 2026-11-08 | — | ${p} | [仓库地图](../docs/governance/repositories.md) |`),
     ].map(r => `${r}\n`).join(''));
     expect(after).not.toBe(before);

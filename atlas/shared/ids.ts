@@ -14,7 +14,7 @@ const NR = '(?<![0-9A-Za-z_-])';  // before a repository key, nor a hyphen: `hom
 // stages no project: a run of the extractor configures its spec's (none without a spec); the site and the commands
 // slice and query configure the bundle's Core.ids, and a bundle that does not name its staged projects (an atlas/ before
 // koine/0.3/A02/T02 wrote it: no Core.ids, or one without `staged`) has them read from its own version entities
-// (src/data/atlas.ts buildAtlas, stagedProjectsOf); candidates assignees configures the bundle's metadata.md.
+// (src/data/atlas.ts buildAtlas, stagedProjectsOf).
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;

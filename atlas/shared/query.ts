@@ -9,15 +9,19 @@
 // lives at archive/<id>); this is the site's Atlas.fileAt (src/data/atlas.ts). Any other argument
 // is an entity id (EntityId in shared/model.ts). An argument that names nothing writes no JSON:
 // the command exits 1 with one line on standard error.
+//
+// `board` takes project keys, any number of them, in place of the argument (query/board.ts).
 
-import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, EntityKind } from './model.ts';
+import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, EntityKind, Origin, Origins, ProjectId, Work } from './model.ts';
 
+/** The subcommands about one entity. */
+export type EntityCommand = 'entity' | 'neighbors' | 'backlinks' | 'diagnostics';
 /** The subcommands. */
-export type QueryCommand = 'entity' | 'neighbors' | 'backlinks' | 'diagnostics';
+export type QueryCommand = EntityCommand | 'board';
 
 /** Fields every answer has. */
 export interface QueryAnswerBase {
-  command: QueryCommand;
+  command: EntityCommand;
   /** The argument as given (an id or a path). */
   input: string;
   /** The id of the entity it names; for a path, the entity the file stands for (an ADR file
@@ -103,5 +107,50 @@ export interface DiagnosticsAnswer extends QueryAnswerBase {
   diagnostics: Diagnostic[];
 }
 
-/** The JSON object a successful query writes. */
+/** The JSON object a successful query about an entity writes. */
 export type QueryAnswer = EntityAnswer | NeighborsAnswer | BacklinksAnswer | DiagnosticsAnswer;
+
+/** A value and where it comes from (Origin): null when the source gives none. `seq`: the ledger event it rests on. */
+export interface Sourced<T> { value: T | null; source: Origin; seq?: number }
+
+/** `--class`: the four classes of the board. */
+export type BoardClass = 'versions' | 'slots' | 'findings' | 'decisions';
+
+/** One project of the board: its current version's stage, and the classes asked for. */
+export interface BoardProject {
+  project: ProjectId;
+  /** The ledger effectivity table says 台账. */
+  switched: boolean;
+  stage: string;
+  /** Project.currentVersion. */
+  version?: Sourced<EntityId>;
+  /** N (Version.activeSlots, else the stage's initial value, `derived`) and the stage's tasks that are not cancelled: Task.work, Task.active, what the task waits for. */
+  slots?: { count: Sourced<number>; tasks: { id: EntityId; work: Sourced<Work>; slot: Sourced<boolean>; wait: Sourced<{ reason: string; on?: string; until?: string }> }[] };
+  /** Finding.state and Finding.ownerTasks of the findings the export has a row of; of a project not switched, of those on its current status page. */
+  findings?: { id: EntityId; state: Sourced<string>; tasks: Sourced<EntityId[]> }[];
+  /** OwnerDecision.state, .tasks, who answered it (`decision.answer`), and .decidedBy, the ADRs and records it is recorded in; of the same range. */
+  decisions?: { id: EntityId; state: Sourced<string>; tasks: Sourced<EntityId[]>; answeredBy: Sourced<string>; recordedIn: Sourced<EntityId[]> }[];
+  /** The project's other findings and decisions in the bundle, which are not listed. */
+  outside: { findings: number; decisions: number };
+  /** The values above by origin; a null and an empty list count too. */
+  sources: Record<Origin, number>;
+}
+
+/** `board`: the switched projects first. */
+export interface BoardAnswer {
+  command: 'board';
+  /** `--class`, as given; empty for the four. */
+  classes: BoardClass[];
+  /** The commits read: koine's, and the ledger branch's with the last seq. */
+  bundle: { koine: string; ledger?: string; seq?: number };
+  projects: BoardProject[];
+  /**
+   * The switched projects listed: their values read by wording, and the calls of the old reading the bundle was made with,
+   * for a reason outside D3 (shared/origins.ts D3_REASONS) and for a project rolled back.
+   */
+  switched: { old: number; oldCallsOutsideD3: number; oldCallsRolledBack: number };
+  /** The others listed: their values read by wording, and the calls for them. */
+  notSwitched: { project: ProjectId; old: number; oldCalls: number }[];
+  /** Core.origins.old. */
+  oldCalls: Origins['old'];
+}

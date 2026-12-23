@@ -55,18 +55,18 @@ import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
+import { OriginMarks } from './lib/origins.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
 import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
-import { OldReading } from './old-reading/index.ts';
-import { ledgerViewOf, standsOn } from './lib/ledger-view.ts';
+import { OldReading, type Permit } from './old-reading/index.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, ledgerViewOf, standsOn } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
 import { extractAdrs } from './sources/adrs.ts';
 import { extractCas, FROZEN_LOCK_PIN_ENV } from './sources/cas.ts';
 import { extractCitations } from './sources/citations.ts';
-import { withClosedStages } from './sources/closed-stages.ts';
 import { extractComponents } from './sources/components.ts';
 import { extractContracts } from './sources/contracts.ts';
 import { extractDocs } from './sources/docs.ts';
@@ -79,6 +79,7 @@ import { extractPlans } from './sources/plans.ts';
 import { extractReadings } from './sources/readings.ts';
 import { extractRecords } from './sources/records.ts';
 import { closedStagePlans, extractStages } from './sources/stages.ts';
+import { statedDecisions } from './sources/stated-decisions.ts';
 import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import { extractSystem } from './sources/system.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
@@ -103,8 +104,11 @@ async function timed<T>(timings: Timing[], label: string, fn: () => Promise<T>):
  * Findings and owner decisions whose rows were deleted from the status pages: parse the page as
  * it was just before the deleting commit (its first parent), old headers included, and take the
  * row. Only numbers of projects that are not frozen or archived (`archived`; lib/vocab.ts liveIds).
+ * `old`: the run's old reading; each page is judged by the effectivity table of the commit it is read at.
  */
-export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: TimelineResult, status: StatusPart, archived: ReadonlySet<string> = new Set()): Promise<HistoricalRegisters> {
+export async function readHistoricalRegisters(
+  ctx: ExtractCtx, timeline: TimelineResult, status: StatusPart, archived: ReadonlySet<string> = new Set(), old = new OldReading(),
+): Promise<HistoricalRegisters> {
   const live = liveIds(archived);
   const present = new Set(status.entities.map(e => e.id));
   const order = timeline.timeline.commits.map(c => c.sha);
@@ -121,17 +125,22 @@ export async function readHistoricalRegisters(ctx: ExtractCtx, timeline: Timelin
     g.ids.push(id);
     groups.set(key, g);
   }
-  const out: HistoricalRegisters = { findings: [], ownerDecisions: [] };
+  const permits = new Map<string, Permit>();
+  const out: HistoricalRegisters = { findings: [], ownerDecisions: [], permits };
   await Promise.all([...groups.values()].map(async g => {
     const text = await ctx.build.readFile(g.parent, g.page);
     const meta = pageMeta(g.page);
     if (text === undefined || !meta) return;
-    const page = parseStatusPage(text, sourceRef(ctx.build.key, g.parent, g.page), { ...meta, legacy: true });
+    const at = (path: string, line?: number) => sourceRef(ctx.build.key, g.parent, path, line);
+    const then = old.at(effectivityTable(await ctx.build.readFile(g.parent, EFFECTIVITY_PAGE), line => at(EFFECTIVITY_PAGE, line)).rows);
+    const page = parseStatusPage(text, at(g.page), { ...meta, legacy: true, old: then });
+    const permit = then.permit({ kind: 'page', file: g.page, project: meta.project, ...(meta.stage ? { stage: meta.stage } : {}) });
     for (const id of g.ids) {
       const f = page.findings.find(x => x.id === id);
       if (f) out.findings.push(f);
       const od = page.ownerDecisions.find(x => x.id === id);
       if (od) out.ownerDecisions.push(od);
+      if ((f || od) && permit) permits.set(id, permit);
     }
   }));
   const byId = (a: FindingX | OwnerDecisionX, b: FindingX | OwnerDecisionX) => a.id.localeCompare(b.id, 'en', { numeric: true });
@@ -205,9 +214,8 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   // What the old reading may read at this commit, and the count of its calls (old-reading/; koine/0.3/A02/T01 D3).
   const old = new OldReading(ledger.rows);
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
-    timed(timings, '  plans', () => extractPlans(ctx)),
-    // With the decisions and findings of the stages the switched projects left (sources/closed-stages.ts).
-    timed(timings, '  status', async () => withClosedStages(await extractStatus(ctx), ledger, ctx.build.key)),
+    timed(timings, '  plans', () => extractPlans(ctx, old)),
+    timed(timings, '  status', () => extractStatus(ctx, old)),
     timed(timings, '  adrs', () => extractAdrs(ctx, old)),
     timed(timings, '  records', () => extractRecords(ctx, old)),
     timed(timings, '  docs', () => extractDocs(ctx, old)),
@@ -215,7 +223,10 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     timed(timings, '  contracts', () => extractContracts(ctx)),
     timed(timings, '  timeline', () => buildTimeline(ctx, { env, old })),
   ]));
-  const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities)));
+  // The decisions of the switched projects that neither a page nor the ledger holds (sources/stated-decisions.ts).
+  const present = new Set(status.entities.map(e => e.id));
+  status.entities.push(...await statedDecisions(ctx, ledger, present, records.entities, adrs.entities));
+  const history = await timed(timings, 'historical register rows', () => readHistoricalRegisters(ctx, timeline, status, archivedProjects(plans.entities), old));
   const rules = await readMetadataRules(ctx);
   // The checks of front matter moved from scripts/check_metadata.py (sources/front-matter.ts).
   const frontMatter = await timed(timings, 'front matter', () => extractFrontMatter(ctx));
@@ -251,6 +262,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   opts.linkCounts?.push(...cas.counts);
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
+  const marks = new OriginMarks();
   const quality: Diagnostic[] = [...ledger.diagnostics];
   if (ledger.switched.size > 0) {
     const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
@@ -274,9 +286,13 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
       ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...pages.diagnostics, ...citations.part.diagnostics,
       ...system.part.diagnostics, ...cas.part.diagnostics, ...quality],
-    ...(ids ? { ids } : {}), ledger, old,
+    ...(ids ? { ids } : {}), ledger, old, origins: marks,
   }));
   out.core.diagnostics.push(...old.diagnostics());
+  // Where the marked values come from, and the same counts of the old reading as data (Core.origins).
+  const { origins, diagnostics: unmarked } = marks.origins(out.core, old);
+  out.core.origins = origins;
+  out.core.diagnostics.push(...unmarked);
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
   // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).

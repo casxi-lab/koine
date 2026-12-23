@@ -216,7 +216,9 @@ describe('a switched stage is read from the rendered page (no 28, 31, 32)', () =
     const after = await statusAt(r, c);
     const [x, y] = [facts(before, 'koine'), facts(after, 'koine')];
     expect(y.rows).toEqual(x.rows);
-    expect(y.decisions).toEqual(x.decisions);
+    // a decision's tasks are T57's: an imported row has none, its cell being text (T12; koine/0.3/A02/T01, 推断清单第 18 项)
+    expect(x.decisions.some(o => (o[3] as string[]).length > 0)).toBe(true);
+    expect(y.decisions).toEqual(x.decisions.map(o => [o[0], o[1], o[2], []]));
     // DD-201: RESOLVED on the page, but no record resolves it, so the ledger keeps it OPEN (等补记录; batch 1, no 6)
     const changed = (f: unknown[]) => f[0] === 'DD-201';
     expect(y.findings.filter(f => !changed(f))).toEqual(x.findings.filter(f => !changed(f)));
@@ -226,9 +228,11 @@ describe('a switched stage is read from the rendered page (no 28, 31, 32)', () =
     const row = after.status['koine/0.3/A05/T01'];
     expect([row.src.path, row.src.sha, row.page]).toEqual([renderedPage('koine', '0.3'), ledger, renderedPage('koine', '0.3')]);
     expect(after.nextItems.filter(n => n.task.startsWith('koine/'))).toEqual([]);
-    const f = after.entities.find(e => e.id === 'DD-224') as { src?: { path: string }; ledger?: unknown };
-    expect(f.src?.path).toBe(renderedPage('koine', '0.3'));
-    expect(f.ledger).toEqual({});
+    // a finding's values are the events' (its seq T61's), its source the row the export writes of it
+    const f = after.entities.find(e => e.id === 'DD-224') as { src?: { path: string; sha: string; line?: number }; ledger?: { seq?: number } };
+    expect([f.src?.path, f.src?.sha]).toEqual([renderedPage('koine', '0.3'), ledger]);
+    expect(r.git('show', `${ledger}:${f.src!.path}`).split('\n')[f.src!.line! - 1]).toMatch(/^\| DD-224 \|/);
+    expect(typeof f.ledger?.seq).toBe('number');
     // the other projects are read from their pages as before
     expect(facts(after, 'kalyx')).toEqual(facts(before, 'kalyx'));
     const said = (ds: StatusPart['diagnostics']) => ds.filter(d => d.level !== 'info').map(d => [d.level, d.code, d.message, d.src?.path]);
@@ -271,7 +275,7 @@ const FAULTY = [
   '## 附', '', '| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |', '| --- | --- | --- | --- |', '| OD-D291 | 甲 | 乙 | 丙 |', '',
 ].join('\n');
 
-describe('the status reader judges the rendered page (no 84–92, 94–101, 108, 149)', () => {
+describe('the status reader judges the milestone and task rows of the rendered page (no 84–92, 108, 149)', () => {
   it('each fault is reported at its line of the rendered page in the export; its 下一步 is not read', LIMIT, async () => {
     const r = repo();
     r.cutover('koine');
@@ -280,20 +284,21 @@ describe('the status reader judges the rendered page (no 84–92, 94–101, 108,
     const lineOf = (start: string) => FAULTY.split('\n').findIndex(l => l.startsWith(start)) + 1;
     const at = s.diagnostics.filter(d => d.src?.path === renderedPage('koine', '0.3')).map(d => [d.code, d.src?.line, d.src?.sha === ledger]);
     for (const [code, start] of [
-      ['table-header-drift', '| 编号 | 说明 |'], ['status-duplicate', '| koine/0.3/G00/T03 | COMPLETE | PASS | 重复 |'], ['status-foreign-id', '| kosmo/0.1/F00/T00'],
-      ['status-bad-id', '| 不是编号'], ['status-vocabulary', '| koine/0.3/A05/T00'], ['status-result-unparsed', '| koine/0.3/A05/T01'],
+      ['status-duplicate', '| koine/0.3/G00/T03 | COMPLETE | PASS | 重复 |'], ['status-foreign-id', '| kosmo/0.1/F00/T00'],
+      ['status-bad-id', '| 不是编号'], ['status-result-unparsed', '| koine/0.3/A05/T01'],
       ['table-row-width', '| koine/0.3/A05/T02'], ['status-free-text', '| koine/0.3/C00/T05'],
-      ['od-duplicate', '| OD-D290 | 甲 | 乙 | 丙 |'], ['od-bad-id', '| X-1'], ['od-bad-day', '| OD-D274'], ['od-bad-id', '| ZZ'],
-      ['finding-duplicate', '| DD-200 | 2026-11-30 | OPEN | 样例 | （中）重复'], ['finding-bad-id', '| D-1'], ['finding-prefix-project', '| KD-01'],
     ] as const) {
-      // od-duplicate is reported at the second of the two rows
-      const line = lineOf(start) + (code === 'od-duplicate' ? 1 : 0);
+      const line = lineOf(start);
       expect(at, `${code} at ${line}`).toContainEqual([code, line, true]);
     }
+    // the work state out of the vocabulary is the stage checks' alone (stage-status-row; 0.3's DD-220)
+    expect(at.some(([code]) => code === 'status-vocabulary')).toBe(false);
+    // its registers are not read: the decisions and findings are the events' (sources/ledger-registers.ts), here none
+    expect(at.filter(([code]) => /^(?:od|finding)-|^table-header-drift$/.test(code as string))).toEqual([]);
+    expect(s.entities.filter(e => (e.kind === 'finding' || e.kind === 'owner-decision') && e.src?.path !== 'progress/projects/koine-0.2.md' && e.project === 'koine')).toEqual([]);
     // the row of another project's task is also on that project's page: status rows on two pages
     expect(s.diagnostics.filter(d => d.code === 'status-duplicate' && d.message.includes('two pages')).map(d => [d.src?.path, d.src?.line]))
       .toContainEqual([renderedPage('koine', '0.3'), lineOf('| kosmo/0.1/F00/T00')]);
-    expect(at).toContainEqual(['od-table-place', lineOf('| 编号 | 待决定事项') + FAULTY.split('\n').slice(lineOf('| 编号 | 待决定事项')).findIndex(l => l.startsWith('| 编号 | 待决定事项')) + 1, true]);
     // 下一步 is the ledger's: the rendered page's (none is rendered) is not read
     expect(s.diagnostics.filter(d => d.code === 'next-item-unparsed' || d.code === 'next-unknown-task')).toEqual([]);
     expect(s.nextItems.filter(n => n.task.startsWith('koine/'))).toEqual([]);

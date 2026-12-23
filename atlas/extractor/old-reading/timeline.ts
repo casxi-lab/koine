@@ -1,12 +1,14 @@
 // The prose readings of the timeline (old-reading/index.ts says when they may run): the tasks a record or an ADR without
-// front matter names in its H1, and the project and tasks a casxi-build PR names in its title and branch. Moved from
+// front matter names in its H1, the project and tasks a casxi-build PR names in its title and branch, and the state the
+// 建议归属 cell of a finding words. Moved from
 // timeline.ts by koine/0.3/A02/T01 with the function bodies unchanged; no rule is added here.
 
 import type { RecordHead } from '../timeline.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { plainText } from '../../parse/md.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
-import type { EntityId, ProjectId } from '../../shared/model.ts';
+import type { EntityId, FindingState, ProjectId } from '../../shared/model.ts';
+import { proseState } from './status.ts';
 
 /** Title and tasks of a history record or ADR (front matter first; older krepi close records put the H1 on line 3). */
 export function parseRecordHead(text: string): RecordHead {
@@ -138,4 +140,9 @@ export function inferPrTasks(input: PrTaskInput): EntityId[] {
 /** The project the file name of an ADR names (its first project token): the events of a commit without a PR. */
 export function slugProject(slug: string): ProjectId | undefined {
   return slug.split('-').map(w => PROJECT_TOKENS[w]).find(x => x !== undefined);
+}
+
+/** Finding state written in prose at the start of 建议归属 (status.md §6; the rules of status.ts proseState). */
+export function proseFindingState(owner: string): FindingState | undefined {
+  return proseState(owner);
 }

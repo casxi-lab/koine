@@ -6,6 +6,7 @@ projects: [krepi]
 relations:
   - {type: supplements, adr: ADR-0019, part: "决策 2"}
 delivers: ["krepi/0.1/F01/T00#D3", "krepi/0.1/F01/T00#D4", "krepi/0.1/F01/T00#D5"]
+concludes: [OD-K12]
 basis: [docs/proposals/krepi-threat-model-integrity.md, progress/history/krepi/2026-11-04-f01-t00-start.md, progress/history/krepi/2026-11-05-f01-decisions.md]
 ---
 

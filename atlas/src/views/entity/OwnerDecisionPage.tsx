@@ -16,7 +16,7 @@ import { useTimeline } from '@/data';
 import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { dayOf } from '@/lib/format';
-import { workOf } from '@/lib/entity';
+import { askedSrc, workOf } from '@/lib/entity';
 import { AsOfStamp } from '@/views/asof-ui';
 import { registerSteps } from './FindingPage';
 import { STATE_SOURCE_LABEL } from './labels';
@@ -155,7 +155,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
         <Panel className="min-w-0 divide-y divide-line">
           <div className="flex min-w-0 flex-col gap-2 px-4 py-3.5 md:px-5">
             {od.question ? (
-              <MarkdownView text={od.question} docPath={od.src?.path} sha={od.src?.sha} className="text-[14.5px] leading-relaxed" />
+              <MarkdownView text={od.question} docPath={askedSrc(od)?.path} sha={askedSrc(od)?.sha} className="text-[14.5px] leading-relaxed" />
             ) : added ? (
               <>
                 <p className="text-[14.5px] leading-relaxed text-ink-1">{added}</p>
@@ -180,7 +180,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
             {od.concerns && od.concerns !== '—' && (
               <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:gap-3">
                 <span className="shrink-0 pt-0.5 text-xs text-ink-3">关注点</span>
-                <MarkdownView text={od.concerns} docPath={od.src?.path} className="min-w-0 text-[13px] text-ink-2" />
+                <MarkdownView text={od.concerns} docPath={askedSrc(od)?.path} className="min-w-0 text-[13px] text-ink-2" />
               </div>
             )}
           </div>
@@ -190,7 +190,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
             <div className="min-w-0 flex-1">
               <div className="mb-0.5 text-xs font-medium text-ink-3">推荐</div>
               {od.recommendation ? (
-                <MarkdownView text={od.recommendation} docPath={od.src?.path} sha={od.src?.sha} className="text-[13.5px] leading-relaxed" />
+                <MarkdownView text={od.recommendation} docPath={askedSrc(od)?.path} sha={askedSrc(od)?.sha} className="text-[13.5px] leading-relaxed" />
               ) : (
                 <span className="text-[13px] text-ink-3">状态页没有写推荐。</span>
               )}

@@ -9,12 +9,13 @@
 // also its 日期 (the day it was frozen or merged and archived), and the Project cell names its project in any case. The freeze ADR, which the paragraphs
 // gave (ADR-0017, ADR-0024, ADR-0036), a frozen or archived row links in its 当前权威记录 after the archive page (T16, the
 // owner's OD-D310): the first link of the cell to an ADR gives it, and a cell without one gives none, with no diagnostic.
-// The header before the migration and its paragraphs are read as before. Every table is invented after the fixture's
+// The header before the migration and its paragraphs are read as before (old-reading/overview.ts). Every table is invented after the fixture's
 // overview.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
 import { parseProjects } from '../../extractor/sources/plans.ts';
 
 const SHA = 'f'.repeat(40);
@@ -159,12 +160,12 @@ describe('what does not change', () => {
     expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
   });
 
-  it('with the migration\'s header and the paragraphs kept, the paragraphs still give the freeze ADR', () => {
-    for (const frozen of [FROZEN, FROZEN_BARE]) {
-      const f = read(migrated([...IN_PROGRESS, ...frozen, ...REPO_ONLY], true));
-      expect(said(f)).toEqual([]);
-      expect(view(f)).toEqual(view(read(BEFORE)));
-    }
+  it('with the migration\'s header the paragraphs are not read, though they are kept; without its columns only before koine\'s switch (koine/0.3/A02/T01)', () => {
+    const kept = (frozen: readonly string[]) => read(migrated([...IN_PROGRESS, ...frozen, ...REPO_ONLY], true));
+    expect(view(kept(FROZEN))).toEqual(view(read(BEFORE)));
+    expect([said(kept(FROZEN_BARE)), adrs(kept(FROZEN_BARE))]).toEqual([[], [null, null, null]]);
+    const switched = parseProjects(BEFORE, REPOSITORIES, [], ctx, [], new OldReading([{ project: 'koine', stage: '0.3', state: '台账' }]));
+    expect(['system', 'cas', 'kyma'].map(id => project(switched, id).frozenAt?.day ?? null)).toEqual([null, null, null]);
   });
 
   it('a repo-only row\'s 日期 is no freeze day, and no row in 进行 nor 继任 "—" gives a successor, nor their ADR links a freeze ADR', () => {

@@ -15,7 +15,7 @@ import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { DONE, exportKoine, instantiateKoine, koinePlan, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
+import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
@@ -61,8 +61,8 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const { commit: ledger } = await r.exportAt(a);
     const c = r.cutover('koine');
     const [before, after] = [await bundle(r, a), await bundle(r, c)];
-    // nothing new to say: no join-status-missing, active-slot-mismatch (下一步 is the ledger's), status-vocabulary or
-    // readme-state-* of the README's 见台账, no join-project-state-derived; the info ones too (the findings' and decisions'
+    // nothing new to say: no join-status-missing, active-slot-mismatch (下一步 is the ledger's) or readme-state-* of the
+    // README's 见台账, no join-project-state-derived; the info ones too (the findings' and decisions'
     // join-finding-late-claim, join-finding-source-record, join-od-decider-unconfirmed, join-dangling-ref; no 56, 60,
     // 61, 69), but for those that judge the documents' text, which the cutover PR changes (the pointer page): the two
     // that count it, and the link checks of the page (sources/links.ts; the samples' links that miss are on it); and the
@@ -265,8 +265,11 @@ describe('the slice of a switched stage\'s task (no 29)', () => {
   it('quotes its status row, findings and decisions from the rendered page at the ledger commit', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
-    const { commit: ledger } = await r.exportAt(a);
     const c = r.cutover('koine');
+    await exportKoine(r, a, c, '0.3', [
+      ...sinceCutover(c), koineEvent('decision.open', 'OD-D292', { question: '规则页先写哪一节', options: ['甲', '乙'], tasks: ['koine/0.3/G00/T04'], criteria: [], asked_by: 'koine' }),
+    ]);
+    const ledger = r.git('rev-parse', 'ledger').trim();
     const run = async (rev: string) => {
       const out = path.join(mkdtempSync(path.join(tmpdir(), 'sl-')), 'data');
       await bundle(r, rev, {}, out);
@@ -277,10 +280,11 @@ describe('the slice of a switched stage\'s task (no 29)', () => {
     const [before, after] = [await run(a), await run(c)];
     const seg = (s: Slice, kind: string) => s.segments.filter(x => x.kind === kind).map(x => ({ path: x.path, sha: x.sha, text: x.text }));
     const rendered = 'snapshot/koine-0.3/status.md';
-    // the decisions naming it: the same rows, from the page before and from the export after
-    expect(seg(before, 'owner-decision').length).toBe(1);
+    // the decisions naming it: before, the row whose 涉及任务 the wording of the page's cell gives; after, the one asked of
+    // it in the ledger, whose tasks T57 gives (an imported row has none; koine/0.3/A02/T01 D3), at its row of the export
+    expect(seg(before, 'owner-decision').map(x => x.text.split(' | ')[0])).toEqual(['| OD-D290']);
     expect(seg(after, 'owner-decision').map(x => [x.path, x.sha])).toEqual([[rendered, ledger]]);
-    expect(seg(after, 'owner-decision').map(x => x.text)).toEqual(seg(before, 'owner-decision').map(x => x.text));
+    expect(seg(after, 'owner-decision')[0].text).toMatch(/^\| OD-D292 \| 规则页先写哪一节 \|/);
     // its status row (the sample has no version table, so the page's version names no status page: no row before)
     expect(seg(after, 'status-row').map(x => [x.path, x.sha, x.text.split(' | ').slice(0, 3).join(' | ')])).toEqual([[rendered, ledger, '| koine/0.3/G00/T04 | IN PROGRESS | NOT RUN']]);
   });
