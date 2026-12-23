@@ -31,7 +31,7 @@
 | Magewell USB Capture HDMI Gen 2（`32060`） | 负责人 2026-12-22 的采购授权（TS-11，第 202 批题 2，[ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) 决策 8，`OD-M19`）；用途：实验台（显示采集） | 1 台 | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-22-h01-t00-decision.md) |
 | 注入与采集的配件：micro-HDMI 转标准 HDMI 线、标准 HDMI 线、USB 3.0 Type-A 转 USB-C 转接头、Raspberry Pi Debug Probe（`SC0889`）、带 5 V 供电线的 3.3 V USB 转串口线、micro-USB 转 USB-A 数据线 | 负责人 2026-12-22 的采购授权（TS-11，第 202 批题 2，[ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) 决策 8，`OD-M19`）；用途：实验台 | 数据线 2 条，其余各 1 | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-22-h01-t00-decision.md) |
 | 东星强 DXQ667003-V0（与横握同款，为翻盖另购） | 负责人 2026-12-23 的采购授权（TS-11，第 211 批题 1，[ADR-0111](../../docs/decisions/0111-kyto-clamshell-screen-decision.md) 决策 6，`OD-M25`；可与横握的 2 块一起下单）；用途：翻盖产品屏样件 | 2 块 | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-23-e00-t03-decision.md) |
-| Snaptron F 系列标准 Peel-N-Place 金属穹顶片（`PNP-06` 或 `PNP-07`，30 颗/片，为翻盖另购） | 负责人 2026-12-23 的采购授权（TS-11，第 211 批题 2，[ADR-0114](../../docs/decisions/0114-kyto-clamshell-keyboard-decision.md) 决策 7，`OD-M26`；可与横握的 5 片一起下单；定制面膜与试验板不在本授权内）；用途：翻盖键盘核心零件样件 | 6 片（180 颗） | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-23-e00-t04-decision.md) |
+| Snaptron F 系列标准 Peel-N-Place 金属穹顶片（`PNP-06` 或 `PNP-07`，30 颗/片，为翻盖另购） | 负责人 2026-12-23 的采购授权（TS-11，第 211 批题 2，[ADR-0114](../../docs/decisions/0114-kyto-clamshell-keyboard-decision.md) 决策 7，`OD-M26`；定制面膜与试验板不在本授权内）；用途：翻盖键盘核心零件样件 | 6 片（180 颗） | 已授权未下单 | [批 3 决策记录](../history/kyto/2026-12-23-e00-t04-decision.md) |
 
 ## 待负责人决定
 
