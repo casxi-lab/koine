@@ -1,6 +1,6 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
 kosmo/0.3/F00/T00	COMPLETE	PASS	生效	1	opened	-	-	-	-	否	D1;D2;D3;D4	-	9846
-kosmo/0.3/F00/T01	IN PROGRESS	NOT RUN	生效	2	opened	-	-	-	-	是	D1;D2;D3;D4;D5	D6	10009
+kosmo/0.3/F00/T01	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10030
 kosmo/0.3/F00/T02	IN PROGRESS	NOT RUN	生效	2	opened	-	-	-	-	是	D1	D3;D4	10026
 kosmo/0.3/F00/T03	COMPLETE	PASS	生效	1	ready	-	-	-	-	否	D1;D2;D3	-	9785
 kosmo/0.3/F01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
