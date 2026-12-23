@@ -14,7 +14,7 @@
 
 ## 仓库内部布局与拆仓触发
 
-布局见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 1、5；保持一个仓库与拆仓触发条件见 [{{ADR:krepi-repository-split}}](../docs/decisions/NNNN-krepi-single-repository.md)。
+布局见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 1、5；保持一个仓库与拆仓触发条件见 [ADR-0110](../docs/decisions/0110-krepi-single-repository.md)。
 
 - **单仓，三块布局。** `casxi-lab/krepi` 是一个仓库，内部分三块：
   - 内核工作区：EL1 内核、BSP、ABI crate 与 v1 清单，有自己的 `Cargo.lock`；
@@ -29,8 +29,8 @@
   - 镜像构建输入：提取输入，加用户态工作区目录树下的全部已跟踪文件（含 worker crate、sysroot 的配方与补丁，以及锁定 CAS 提交的 submodule 指针）。阶段门第 1 项与 `krepi/0.1/V00/T04` D5 按这组输入逐文件绑定镜像与阶段关闭提交，所以用户态代码同样受绑定。两个工作区目录树之外的 `verification/`、`docs/`、xtask、主机工具 crate 与 CI 配置不属于镜像构建输入。
   - 门输入：提取输入、`verification/`、工具链清单（`rust-toolchain.toml` 与 `krepi/0.1/F00/T01` 的按宿主工具链清单文件）、`xtask formal` 与 `.github/workflows/`。`xtask formal` 读作 xtask 的整个目录树（清单、`Cargo.lock` 与源码，含路径限定跳过的分类代码），因为 `formal` 与 xtask 的其他模块共用清单、锁文件与公共模块；`.github/workflows/` 定义形式化作业与 required 检查。PR 不改动门输入时判定为“不受影响”，跳过完整门；比较不做改名检测，改名与删除的两侧路径都计入（`krepi/0.1/V00/T05` D2）。
 - **`src/` 的读法。** 计划、任务行与 `formal guard` 中指 krepi 生产源码的 `src/`，读作两个工作区目录树下的 Rust 源码（含 `build.rs`）。可证明核心的源码目录也叫 `src/`（`kernel/src/`，ADR-0032），计划文字指核心时写全 `kernel/src/`，不简写为 `src/`。
-- **内核与它的规格、证明不拆。** 任何时候都不分仓，因为门按同一个提交判定它们：证明对象从这个提交的生产源码提取；门输入与阶段门的镜像按提交逐文件绑定；`verification/open.json` 由契约生成、与生产函数逐个对应；测试向量与收据也按这个提交判定。`formal guard` 不是理由，它要的是源码与证明分在不同的 PR（{{ADR:krepi-repository-split}} 决策 2，更正 ADR-0019 决策 1）。
-- **拆仓触发条件。** 下列各条写明什么时候做什么。要复核拆仓时（第 1 条数出不到三分之一或到了 0.8，第 4 条的后半，第 5 条）登记一条发现，结论写成新的 ADR，在那之前保持单仓；第 1 条数出三分之一及以上时，读数只写进该次计划变更记录。来历与数法的细目见 {{ADR:krepi-repository-split}} 决策 3、4、6。
+- **内核与它的规格、证明不拆。** 任何时候都不分仓，因为门按同一个提交判定它们：证明对象从这个提交的生产源码提取；门输入与阶段门的镜像按提交逐文件绑定；`verification/open.json` 由契约生成、与生产函数逐个对应；测试向量与收据也按这个提交判定。`formal guard` 不是理由，它要的是源码与证明分在不同的 PR（ADR-0110 决策 2，更正 ADR-0019 决策 1）。
+- **拆仓触发条件。** 下列各条写明什么时候做什么。要复核拆仓时（第 1 条数出不到三分之一或到了 0.8，第 4 条的后半，第 5 条）登记一条发现，结论写成新的 ADR，在那之前保持单仓；第 1 条数出三分之一及以上时，读数只写进该次计划变更记录。来历与数法的细目见 ADR-0110 决策 3、4、6。
   1. **用户态平台**（`user/`）复核两次。第一次在 0.2 实例化的计划变更中：数 krepi main 上自 `krepi/0.1/F04/T00` 的第一个实现 PR 起合并的 PR，动 `user/` 的（内核测试用的 `user/harness` 不算）中同时动 `kernel/` 的不到三分之一，才讨论分出去。第二次在交付目标全集 0.8「平台 ABI/SDK v1 稳定契约」时。
   2. **第三方移植。** 第一份系统自身不依赖的移植开工时，先建一个公开的移植配方仓，各份移植都放在里面，CPython 的构建配方也在其中；Lean 引擎在 krino，不算在内。“系统自身不依赖”指缺了这份移植，krepi 的默认镜像与 SDK 照样能构建和使用。sysroot（newlib 与 C、C++、Rust 三种）的配方与补丁放在 `user/` 内，不算这一条；glibc 归哪一边由 0.7 的队首定。
   3. **CI 变慢或缓存变大**，触发 CI 整改，不触发拆仓。作业墙钟超过时限的 80% 照 [触发检查](../docs/governance/proof-development.md#触发检查) 第 13 行；缓存超过 `krepi/0.1/F00/T06` D5 开工记录写定的阈值时登记发现，由负责人定怎样整改。

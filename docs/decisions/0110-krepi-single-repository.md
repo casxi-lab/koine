@@ -15,10 +15,10 @@ concludes: [OD-K11]
 basis: [progress/history/krepi/2026-12-22-repository-split-plan-change.md]
 ---
 
-# {{ADR:krepi-repository-split}}：krepi 保持一个仓库，改写拆仓触发条件（修订 ADR-0019）
+# ADR-0110：krepi 保持一个仓库，改写拆仓触发条件（修订 ADR-0019）
 
 - 日期：2026-12-22（America/Los_Angeles）；负责人的决定作于同日。
-- 编号：由 krepi 项目会话从台账领取。写作时 main（koine@`557f4c58a`）上最大的编号是 0109（[ADR-0109](0109-kyto-clamshell-form-decision.md)）。
+- 编号：0110，由 krepi 项目会话从台账领取。写作时 main（koine@`557f4c58a`）上最大的编号是 0109（[ADR-0109](0109-kyto-clamshell-form-decision.md)）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下面“依据”中的回答；标“规则推出”的由它按现行规则推出；标“设计定”的是研究的建议或写作时的选择，没有逐条问过，随本 ADR 一起请负责人批准；标“随本 PR 请负责人定”的三处写的是推荐的一案，批准时另以选择题请他选：第 4 条的使用者（决策 3）、CPython 的构建配方（决策 4）、新任务的位置（决策 5）。
 - 后续变更：暂无。
 - 依据（在项目组工件目录 `artifacts/krepi/`，不入库）：
@@ -158,4 +158,4 @@ basis: [progress/history/krepi/2026-12-22-repository-split-plan-change.md]
 
 ## 执行与证据
 
-本 ADR 与 [计划变更记录](../../progress/history/krepi/2026-12-22-repository-split-plan-change.md) 在同一个 koine PR 中，只记录负责人决定，按 TS-03 不计入任何任务预算。合入后，决策 4 由 `krepi/0.1/F05/T00` 执行，决策 5 由 `krepi/0.1/V00/T20` 执行，决策 6 的计数登记为发现 {{KD:gate-recount}}，决策 3 第 1 条的计数写进 krepi 0.2 实例化时要做的事（[0.2 页](../../plans/krepi-target-v0.2.md)）。
+本 ADR 与 [计划变更记录](../../progress/history/krepi/2026-12-22-repository-split-plan-change.md) 在同一个 koine PR 中，只记录负责人决定，按 TS-03 不计入任何任务预算。合入后，决策 4 由 `krepi/0.1/F05/T00` 执行，决策 5 由 `krepi/0.1/V00/T20` 执行，决策 6 的计数登记为发现 KD-442，决策 3 第 1 条的计数写进 krepi 0.2 实例化时要做的事（[0.2 页](../../plans/krepi-target-v0.2.md)）。

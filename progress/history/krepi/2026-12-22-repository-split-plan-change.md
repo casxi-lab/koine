@@ -6,20 +6,20 @@ baseline: [koine@557f4c58a, krepi@3ef6cae]
 artifacts: [progress/data/krepi-0.1/v00-t20-plan-change.tsv]
 artifact_rows: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: 36}
 artifact_sha256: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: "8d36b567c4eb670ad3a19303b82bf90f38ab6233e52d0c75fc76b72867530753"}
-adrs: ["{{ADR:krepi-repository-split}}"]
-findings: ["{{KD:gate-recount}}"]
-resolves: [OD-K11, "{{OD-K:split-adr-approval}}"]
+adrs: [ADR-0110]
+findings: [KD-442]
+resolves: [OD-K11, OD-K134]
 reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sha256: "dea9f2e83721190ecb63c555e5c6c8f1c8f6a758fd6f7835c039057431e825b0", pr: koine#PRNUM}]
 ---
 
 # 计划变更记录：krepi 保持单仓，换拆仓触发条件，新增 krepi/0.1/V00/T20
 
 - 日期/时区：2026-12-22（America/Los_Angeles）。
-- 性质：负责人批准的计划变更（TS-06），由 krepi 项目会话做，不属某个任务；与 [{{ADR:krepi-repository-split}}](../../../docs/decisions/NNNN-krepi-single-repository.md) 在同一个 PR 中。只记录负责人决定，按 TS-03 不计入任何任务预算。
+- 性质：负责人批准的计划变更（TS-06），由 krepi 项目会话做，不属某个任务；与 [ADR-0110](../../../docs/decisions/0110-krepi-single-repository.md) 在同一个 PR 中。只记录负责人决定，按 TS-03 不计入任何任务预算。
 - 依据（在项目组工件目录 `artifacts/krepi/`，不入库）：
   - `answers/owner-answers-krepi-600.json`（`430f6703d8375c93586b70488bbf6b11df74db803b6bed075765b2c3e3b06f67`）第 1–3 题，都选推荐项，登为 OD-K11 的回答：保持单仓并写 ADR；sysroot 留在 krepi，其余移植另建配方仓；先在 krepi 内单立任务整理门代码，kosmo 0.4 的 V00 之前重新计数。第 4 题是删研究用的克隆，不登号。
   - 研究报告 `split-study-2026-12-22/REPORT.md`（`42b9e5c8dbce60d619f78a382fc9a72801371c99376caf99604a86d5c98f9924`）。
-  - 三题没有逐条问过的（触发条件的文字、重新计数的数法、新任务行的写法与位次）标“设计定”，由负责人批准本 PR 时一并定：{{OD-K:split-adr-approval}}。其中三处写的是推荐的一案，标“随本 PR 请负责人定”，另以选择题请他选：新任务行的位置、CPython 的构建配方、触发条件第 4 条的使用者。
+  - 三题没有逐条问过的（触发条件的文字、重新计数的数法、新任务行的写法与位次）标“设计定”，由负责人批准本 PR 时一并定：OD-K134。其中三处写的是推荐的一案，标“随本 PR 请负责人定”，另以选择题请他选：新任务行的位置、CPython 的构建配方、触发条件第 4 条的使用者。
 - 基线：koine@`557f4c58a`，krepi@`3ef6cae`。
 
 ## 变更
@@ -78,7 +78,7 @@ reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sh
 
 ## 发现
 
-- {{KD:gate-recount}}（中，新登记）：kosmo 0.4 的 V00 开工之前，照 ADR 决策 6 重新计数证明门工具的跨界 PR，再请负责人定要不要拆。没有承接任务；由 krepi 的项目会话做，kosmo 实例化 0.4 时告知。
+- KD-442（中，新登记）：kosmo 0.4 的 V00 开工之前，照 ADR 决策 6 重新计数证明门工具的跨界 PR，再请负责人定要不要拆。没有承接任务；由 krepi 的项目会话做，kosmo 实例化 0.4 时告知。
 
 ## 告知
 
