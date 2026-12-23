@@ -2,21 +2,21 @@
 kind: plan-change
 date: 2026-12-23
 tasks: [kosmo/0.3/F02/T04, kosmo/0.3/F02/T05, kosmo/0.3/F03/T01, kosmo/0.3/F07/T01]
-baseline: [koine@ccafd8f1, kosmo@cbb635ca]
+baseline: [koine@ccafd8f1, kosmo@cbb635ca, kosmo@31d29226]
 denominators: {kosmo/0.3/F02/T05#D5: 16}
 resolves: [OD-U151, OD-U153]
-absorbs: [UD-149, UD-154, UD-156]
+absorbs: [UD-149, UD-154, UD-156, UD-165]
 reviews: [{round: 1, role: review, commit: koine@9c5d5021e9b91c1168c09bf24bad529ecd1e0603, verdict: changes, sha256: "391024572ec55af425793d3339f0a91d4de1f1b0795e63e5fd34f666a1b638c7"}, {round: 1, role: verify, commit: koine@e9100b995a797df1fdcf43fac7ee8ffe56ad176a, verdict: changes, sha256: "96ac581ad4d286b3e2850a6420f080009ba07ee9d4f161b58733c1bdb79fde1b"}]
 ---
 
-# 计划变更记录：精确作业的限额（OD-U151），另把三条发现写进任务行（OD-U153）
+# 计划变更记录：精确作业的限额（OD-U151），另把四条发现写进任务行（OD-U153）
 
 - 日期/时区：2026-12-23（America/Los_Angeles）
 - 性质：负责人批准的计划变更（TS-06），由项目会话做；按 TS-03 不计任务预算。任务数、PR 上限、依赖、队列与规模都不变
 - 依据：
   - OD-U151：负责人选“调到 1,000,000”。回答文件 `kosmo/owner-answers/owner-answers-kosmo-20261223T1711Z.json`，SHA-256 `363b6bfc1959eb125f13d9ea115f6b8a2bc29bff6cce6593b4426369246259e3`
-  - OD-U153：负责人准许项目会话到 2026-12-24T17:49Z 为止自行办理计划变更的合并，前提是 CI 与审查通过。三条发现的写法没有逐条问过负责人，依据只有这一项；修不修与放在哪里，已在进度报告里告诉过负责人。回答文件 `kosmo/owner-answers/owner-message-kosmo-20261223T1757Z.json`，SHA-256 `69d578dcbca9e6e184ccd6745356fd18181691cf89f9160be9fda4c36ad33691`
-- 基线：koine@`ccafd8f1`；源码事实照 kosmo@`cbb635ca`
+  - OD-U153：负责人准许项目会话到 2026-12-24T17:49Z 为止自行办理计划变更的合并，前提是 CI 与审查通过。四条发现的写法没有逐条问过负责人，依据只有这一项；修不修与放在哪里，已在进度报告里告诉过负责人。回答文件 `kosmo/owner-answers/owner-message-kosmo-20261223T1757Z.json`，SHA-256 `69d578dcbca9e6e184ccd6745356fd18181691cf89f9160be9fda4c36ad33691`
+- 基线：koine@`ccafd8f1`；源码事实照 kosmo@`cbb635ca`，UD-165 照 kosmo@`31d29226`
 
 ## 变更
 
@@ -26,6 +26,7 @@ reviews: [{round: 1, role: review, commit: koine@9c5d5021e9b91c1168c09bf24bad529
 | `kosmo/0.3/F02/T04` 的 PR 1 与 D1 | 没有写谁把公式的原点取整像素 | PR 1 的绘制一步把可度量叶子的基线与左边落到整像素；D1 加 1 例，逐字节判 | OD-U153；UD-154，[ADR-0113](../../../docs/decisions/0113-kosmo-two-dimensional-math.md) 决策 4 |
 | `kosmo/0.3/F02/T05` 的 PR 3 与 D5 | 被节流跳过的一拍不提交；15 种情形 | 跳过的一拍也呈现一次，画面没变时 1 像素；D5 改为 16 种，加“步长到 4、到 8 之后动画不停” | OD-U153；UD-149 |
 | `kosmo/0.3/F03/T01` 的 PR 2 与 D3 | 没有写主机窗口的协议版本 | PR 2 让主机窗口的服务器程序改用显示协议第 2 版，排在 `kosmo/0.3/F02/T05` 的 PR 3 之后，并核对行为差别与三页公开文档；D3 加 1 例，测的是程序真正用的配置 | OD-U153；UD-156 |
+| `kosmo/0.3/F03/T01` 的 PR 2、D3 与 D6 | 没有写。显示后端照会话连着编提交号，外壳照每个窗口数：弹出窗口提交过一次，主窗口的两种号就对不上，被节流的动画不再恢复 | PR 2 让显示后端按窗口编，与无头后端一致；D3 加 1 例；D6 写明这一处照显示后端已登记的 A1 | OD-U153；UD-165 |
 | [阶段计划](../../../plans/kosmo-0.3.md) 开头的决定清单 | 八个编号 | 十个，加 OD-U151 与 OD-U153 | 随本次变更 |
 | [目标全集](../../../plans/kosmo-target-scope.md) “与 krepi、kalyx 的接口”一节的导言 | “登记”一列由 kosmo 的任务写 | 加半句：kamp、krino 补登的行由它们自己的任务写 | 规则推出：[ADR-0116](../../../docs/decisions/0116-kamp-project.md) “关系”中 ADR-0033 一条；kamp 的一行已这样合并（koine#1666） |
 
@@ -39,7 +40,7 @@ reviews: [{round: 1, role: review, commit: koine@9c5d5021e9b91c1168c09bf24bad529
 ## 不变的
 
 - 近似作业的限额仍是 ADR-0113 决策 34 的 10,000,000。
-- 新增的测试二进制数不变：`kosmo/0.3/F02/T04`、`kosmo/0.3/F02/T05` 的用例放进 `framework` 已有的测试，主机窗口的一例放进 `kosmo-server-host` 已有的测试。评审级别不变；主机窗口的程序不改协商规则，仍按级 1。
+- 新增的测试二进制数不变：`kosmo/0.3/F02/T04`、`kosmo/0.3/F02/T05` 的用例放进 `framework` 已有的测试，主机窗口的一例放进 `kosmo-server-host` 已有的测试，提交号的一例放进 `framework` 已有的测试。评审级别不变；主机窗口的程序不改协商规则，仍按级 1。
 - `kosmo/0.3/F03/T01` 不加对 `kosmo/0.3/F02/T05` 的依赖：要等它的只有 PR 2，加了依赖连 PR 1 也不能开工，还要改推进队列的位次。先后写在交付物里。
 - `kosmo/0.3/F02/T05` 的开工记录不改（分母 15 是开工时冻结的），D5 的判定照本记录。它另要改两个现有测试的断言，因为它们把“跳过的一拍没有帧”写成了期望：`framework/sdk/tests/client_frame_scheduling.rs` 的 `client_frame_skips_under_overrun_throttle_and_draws_latest_state`，与 `frame_clock_dual_backend.rs` 的 `throttled_run_skips_frames_and_matches_unthrottled_end_state_pixels_on_both_backends`。改为核对画的拍数变少、跳过的一帧只有 1 像素，不算放宽；前一个测试里“跳过的一拍没有动画回调”的断言保留。前一个文件不在开工时的文件清单里，`kosmo/0.3/F02/T01` 的 PR 2 也改它，两处不相干，后合的一方变基。
 - 其余三个任务都还没有开工。
