@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.3/F00 | COMPLETE | PASS | kosmo/0.3/F00；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.3/F01 | PLANNED | NOT RUN | kosmo/0.3/F01；4 个任务 |
-| kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T01 IN PROGRESS |
+| kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T00、T01 IN PROGRESS |
 | kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
 | kosmo/0.3/F05 | PLANNED | NOT RUN | kosmo/0.3/F05；2 个任务 |
@@ -30,7 +30,7 @@
 | kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T00 | IN PROGRESS | NOT RUN | [2026-12-23-f02-t00-start](../../progress/history/kosmo/2026-12-23-f02-t00-start.md) |
 | kosmo/0.3/F02/T01 | IN PROGRESS | NOT RUN | [2026-12-23-f02-t01-start](../../progress/history/kosmo/2026-12-23-f02-t01-start.md) |
 | kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
