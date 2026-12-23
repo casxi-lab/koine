@@ -25,7 +25,7 @@
 | kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-15-e00-t00-close](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
 | kyto/0.1/E00/T02 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2；[2026-11-22-e00-t02-stop](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
-| kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（ready）；[2026-12-13-e00-t03-stop](../../progress/history/kyto/2026-12-13-e00-t03-stop.md) |
+| kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 3（ready）；[2026-12-23-e00-t03-decision](../../progress/history/kyto/2026-12-23-e00-t03-decision.md) |
 | kyto/0.1/E00/T04 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
@@ -67,7 +67,7 @@
 | OD-M22 | 2026-12-22 | 1.0 就装，照 v4 图纸的画法，随改版修订长期规划（第 207 批题 3） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
 | OD-M23 | 2026-12-22 | A1 重画放大，去掉备用驱动板的位置，和 A3 一起留到 0.2 打印草模；超过 185 × 95 × 21 mm 再问；A1 也装指点装置，与 A3 相同（第 209 批题 1、2） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
 | OD-M24 | 2026-12-22 | 批准合并；A1 用哪款电池留到电源选型时由负责人定（第 210 批题 1） | [2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
-| OD-M25 | 2026-12-23 | 选 DXQ667003-V0（与横握同款），并授权为翻盖另加买 2 块，可与横握的一起下单（第 211 批题 1）；审完由会话直接合并（题 4） | — |
+| OD-M25 | 2026-12-23 | 选 DXQ667003-V0（与横握同款），并授权为翻盖另加买 2 块，可与横握的一起下单（第 211 批题 1）；审完由会话直接合并（题 4） | [ADR-0111](../../docs/decisions/0111-kyto-clamshell-screen-decision.md) |
 | OD-M26 | 2026-12-23 | 选金属穹顶片加定制面膜加 RP2040（与横握同类），并授权为翻盖另加买 6 片穹顶片（180 颗）（第 211 批题 2）；审完由会话直接合并（题 4） | — |
 | OD-M27 | 2026-12-23 | S1（两块软包并联）与 S2（两节 21700 串联）两路都在 0.2 做原型（第 211 批题 3）；电池可拆或内置、样件等细节另问 | — |
 | OD-M28 | 2026-12-23 | A1 用两块 LP735977JH，整机限功率（约 21 W）；两族电池组都工具可拆；电源样件现在不买，0.2 板子设计好再授权（第 212 批题 1–3，都是推荐项）；审完由会话直接合并，时钟由主电池供电、软包只用自带保护板两处照题面（题 4） | — |
