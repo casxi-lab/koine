@@ -261,6 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K124 | 2026-12-22 | 六个，未用的写 0：阻塞与立即返回一致，改 WaitKind.form 与引用它的陈述、见证与向量行，契约行不改 | — |
 | OD-K123 | 2026-12-22 | 改契约，同类的也许（推荐）；规则本身不清楚或要改含义的仍停下问 | — |
 | OD-K122 | 2026-12-22 | 加一个小的测试组合模块（推荐）（`krepi-594` 第 1 题；回答文件 krepi/answers/owner-answers-krepi-594.json。第 2 题由批 6 的记录登号） | [2026-12-22-f03-t01-b6-plan-change](../../progress/history/krepi/2026-12-22-f03-t01-b6-plan-change.md) |
 | OD-K121 | 2026-12-22 | 都并进 V00/T18（推荐） | [2026-12-22-v00-t18-plan-change](../../progress/history/krepi/2026-12-22-v00-t18-plan-change.md) |
