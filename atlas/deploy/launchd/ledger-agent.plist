@@ -7,7 +7,10 @@
      in a root-owned directory), @CONFIG@ (its config file), @TMPDIR@ (the agent's own directory,
      mode 0700; the agent refuses to start otherwise) and @LOG@, copy it as root to
      /Library/LaunchDaemons/casxi.ledger-agent.plist (root:wheel, 0644), then
-       launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist -->
+       launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist
+     ProcessType Interactive (DD-469): without the key launchd throttles the job's CPU and I/O (Standard
+     is the same as no key), while sessions wait on the agent's socket for an answer. Not Adaptive: that
+     leaves the background limits only while the job holds XPC transactions, and the agent has none. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>casxi.ledger-agent</string>
@@ -25,6 +28,7 @@
   </dict>
   <key>KeepAlive</key><true/>
   <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
   <key>Umask</key><integer>63</integer>
   <key>StandardOutPath</key><string>@LOG@</string>
   <key>StandardErrorPath</key><string>@LOG@</string>

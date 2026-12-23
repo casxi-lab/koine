@@ -485,6 +485,8 @@ describe('the launchd template (row 49)', () => {
     expect(plist).toMatch(/<key>UserName<\/key><string>@USER@<\/string>/);
     expect(plist).toMatch(/<key>KeepAlive<\/key><true\/>/);
     expect(plist).toMatch(/<string>@NODE@<\/string>\s*<string>@AGENT@<\/string>/);
+    // not throttled by launchd (DD-469): any other value, or none, limits the job's CPU and I/O
+    expect(plist).toMatch(/<key>ProcessType<\/key><string>Interactive<\/string>/);
     const readme = readFileSync(new URL('../../deploy/README.md', import.meta.url), 'utf8');
     expect(readme).toContain('launchd/ledger-agent.plist');
     expect(readme).toContain('launchctl bootstrap system');

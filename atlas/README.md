@@ -3335,7 +3335,10 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   文件; the reading row by row in koine's `progress/data/koine-0.3/a05-t03-d1.tsv`): the owner's
   answer files, which are not in git. Only the directories given are read, each this level only or
   recursively, in the order given; a path met through two of them is read once, through the first;
-  symbolic links are not followed. A file is read when its name is `owner-answers-*.json` and does not
+  symbolic links are not followed. They are read asynchronously, one entry after the other (DD-469): the mirror reads
+  them all again at each commit it follows, tens of thousands of directories in practice, and a synchronous reading
+  kept the sessions, the reconciler and the export waiting for minutes; what the mirror then writes is computed in its
+  turn, on the ledger as it is after the reading. A file is read when its name is `owner-answers-*.json` and does not
   end in `.v<n>.json`, and it is a regular file of at most 1 MiB (`MAX_ANSWER_BYTES`; the largest given
   now is about 15 KB): it is checked with `lstat` and opened without following a link or waiting on a
   FIFO, and checked again once open. A directory that does not list, and an entry so named that is not
