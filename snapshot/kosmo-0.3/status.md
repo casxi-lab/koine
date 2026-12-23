@@ -30,7 +30,7 @@
 | kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F02/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（opened）；[2026-12-23-f02-t00-batch1](../../progress/history/kosmo/2026-12-23-f02-t00-batch1.md) |
+| kosmo/0.3/F02/T00 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（opened）；[2026-12-23-f02-t00-batch2](../../progress/history/kosmo/2026-12-23-f02-t00-batch2.md) |
 | kosmo/0.3/F02/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 2（opened）；[2026-12-23-f02-t01-batch1](../../progress/history/kosmo/2026-12-23-f02-t01-batch1.md) |
 | kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
