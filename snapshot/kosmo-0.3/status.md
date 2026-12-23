@@ -53,6 +53,12 @@
 | kosmo/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/P00/T00 | PLANNED | NOT RUN | 未开工 |
 
+## 活动位数
+
+| 活动位数 | 决定 | 日期 |
+| --- | --- | --- |
+| 6 | OD-U139 | 2026-12-22 |
+
 ## 待负责人决定
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
@@ -68,6 +74,7 @@
 | OD-U136 | 2026-12-22 | 第 1 题：照此写成 (Recommended)；第 2 题：提前 (Recommended)；第 3 题：认可为唯一例外 (Recommended)；第 4 题：按 PR 本来的级别 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
 | OD-U137 | 2026-12-22 | 批准 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
 | OD-U138 | 2026-12-22 | 第 1 题：kosmo 0.3 全版都这样做；第 2 题（自由作答）：任务会话默认用强档+ultracode，写作者、审核者等等按档位使用多代理工作流；第 3 题：不设上限；第 4 题：都由本会话问 | — |
+| OD-U139 | 2026-12-23 | 活动位改为6，同时开6项任务 | — |
 
 ## 发现登记
 

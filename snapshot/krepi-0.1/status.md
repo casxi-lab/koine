@@ -14,7 +14,7 @@
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；11 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
-| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；17 个任务；T00、T05–T07、T09、T12、T13、T15、T16、T19 COMPLETE；T11 IN PROGRESS |
+| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；18 个任务；T00、T05–T07、T09、T12、T13、T15、T16、T19 COMPLETE；T11 IN PROGRESS |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V02 | COMPLETE | PASS | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00–T03 COMPLETE |
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
@@ -157,6 +157,7 @@
 | krepi/0.1/V00/T17 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T18 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T19 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v00-t19-close](../../progress/history/krepi/2026-12-22-v00-t19-close.md) |
+| krepi/0.1/V00/T20 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V01
 
@@ -260,7 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-K134 | 2026-12-22 | 四题都选推荐项（`krepi-605`）：批准 ADR-0110 与计划变更；新任务放在 0.1、紧跟 `krepi/0.1/V00/T18`；CPython 的构建配方放进移植配方仓；兄弟项目算 SDK 的使用者，每次发布仍另行授权。 | — |
+| OD-K134 | 2026-12-22 | 四题都选推荐项（`krepi-605`）：批准 ADR-0110 与计划变更；新任务放在 0.1、紧跟 `krepi/0.1/V00/T18`；CPython 的构建配方放进移植配方仓；兄弟项目算 SDK 的使用者，每次发布仍另行授权。 | [ADR-0110](../../docs/decisions/0110-krepi-single-repository.md) |
 | OD-K133 | 2026-12-22 | 许改，单列报告（推荐）（`krepi-604` 第 3 题） | — |
 | OD-K132 | 2026-12-22 | 许，每批至多一次（推荐）（`krepi-604` 第 2 题） | [2026-12-22-f03-t02-start](../../progress/history/krepi/2026-12-22-f03-t02-start.md) |
 | OD-K131 | 2026-12-22 | 批准，三处都认可（推荐）（`krepi-604` 第 1 题） | [2026-12-22-f03-t02-plan-change](../../progress/history/krepi/2026-12-22-f03-t02-plan-change.md) |
@@ -280,7 +281,7 @@
 | OD-K117 | 2026-12-22 | 各自打印，合并时比（推荐） | [ADR-0106](../../docs/decisions/0106-krepi-premise-comparison-at-merge.md) |
 | OD-K116 | 2026-12-22 | 一起改，单列报告（推荐） | [2026-12-22-v00-t19-close](../../progress/history/krepi/2026-12-22-v00-t19-close.md) |
 | OD-K115 | 2026-12-22 | 活动位改为 5，再开两任务 | [2026-12-22-v07-t00-start](../../progress/history/krepi/2026-12-22-v07-t00-start.md) |
-| OD-K11 | 2026-12-22 | 三题都选推荐项（`krepi-600` 第 1–3 题）：确认单仓并写 ADR；sysroot 配方留在 krepi 的 `user/` 内、不算触发拆仓，第一份系统自身不依赖的移植开工时建一个公开的配方仓；证明门工具先在 krepi 内单立任务整理边界，期间照抄不变，kosmo 0.4 的 V00 之前重新计数再定。第 4 题（删研究用的克隆）不登号。 | — |
+| OD-K11 | 2026-12-22 | 三题都选推荐项（`krepi-600` 第 1–3 题）：确认单仓并写 ADR；sysroot 配方留在 krepi 的 `user/` 内、不算触发拆仓，第一份系统自身不依赖的移植开工时建一个公开的配方仓；证明门工具先在 krepi 内单立任务整理边界，期间照抄不变，kosmo 0.4 的 V00 之前重新计数再定。第 4 题（删研究用的克隆）不登号。 | [ADR-0110](../../docs/decisions/0110-krepi-single-repository.md) |
 | OD-K114 | 2026-12-22 | `krepi/0.1/F03/T01` 批 4 审查之后的决定（`krepi-580` 第 2、3 题，都是推荐项，不做计划变更；第 1 题批准 krepi#132，不登号）。第 2 题：QEMU 自检 `budget-schedule` 的两处偶发失败（KD-402）并入批 5 一起修，只改该测试镜像与测试约定页的两段，新增不超过 150 行，随批 5 审查（未选：另立 S 级行；只登记、失败时重跑）；第 3 题：追认 krepi#132 中表 FM05 字面以外的文档改动（未选：撤掉） | [批 4 记录](../../progress/history/krepi/2026-12-22-f03-t01-batch4.md#偏离与读法) |
 | OD-K113 | 2026-12-21 | `krepi/0.1/V00/T19` 立行的计划变更（`krepi-578`）。第 1 题（推荐项）：照草稿新增该行（M，≤2 PR，完整门 ≤2 次，归 `v0.1.0-dev.2`），用候选目录分“先新增、后切换”两个 PR，两个 PR 之间门照常可用、不临时改 required 检查，`krepi/0.1/F03/T01` 批 4 不必等；KD-398 随它做，KD-344 的第 (2) 类另登 KD-400（未选：立行，但用现行两步做法；先不立）。第 2 题（自填）：“放开同名，现有为规避重名而命名的枚举型可按新规则重命名”，编码规则 R6 不再要求各目标的枚举名互不相同，取代 OD-K75 第 3 题中 R6 在全部目标中唯一的部分；改名另登 KD-401（未选：保留为命名规则）。第 3 题（推荐项）：`krepi/0.1/V04/T01` 的陈述 PR 等该行期间不记 BLOCKED，起草与审查照常，只有门与合并等它，偏离 TS-07 第 4、5 项（未选：照规则记 BLOCKED） | [计划变更记录](../../progress/history/krepi/2026-12-21-v00-t19-plan-change.md) |
 | OD-K112 | 2026-12-21 | KD-344（`krepi-577` 第 1、2 题，都是推荐项）。第 1 题：修工具，让提取出的枚举的 `Discriminant` 实例名不再落在根上，在 V00 另建 S 级行，排在 `krepi/0.1/V04/T01` 之前（未选：放宽门的核名规则；改账本的接口）；第 2 题：现在就开，占一个活动位，`krepi/0.1/V07/T00` 顺延；两个 PR 连着合，中间不合别的 krepi PR，与 `krepi/0.1/F03/T01` 批 4 谁先备好谁先合，批 4 的门已在跑就等它合完（未选：等批 4 合并后再换）。任务行由随后的计划变更建 | [开工记录](../../progress/history/krepi/2026-12-21-v04-t01-start.md#开工时的决定负责人-2026-12-21) |
@@ -524,6 +525,7 @@
 | KD-440 | 2026-12-22 | OPEN | `krepi/0.1/V05/T01` 开工（koine#1590） | （中）capability 的 `close`、`abort`、`teardown_step` 在写了副本之后才释放对象并给 owner 还一项（`krepi@d2d42f2:kernel/src/capabilities.rs:939–942`、`krepi@d2d42f2:kernel/src/capabilities/removal.rs:350–374`），所以它们的精化定理要取一条前提：每个已分配的端点与通知，其 owner 是活的计费域，且该域这一项的 ordinary 用量不少于它拥有的个数。没有登记的陈述给出它：objects 的守恒（`krepi@d2d42f2:verification/Krepi/SpecProperties/Objects/Invariants.lean:254–255` 的 `Kernel.UsagesOwned`）只说 ordinary 与 control 之和，组合层又许以任一类创建（`krepi@d2d42f2:docs/domains/objects-capabilities/capabilities/specification.md:632`、:635），所以它不在 `krepi/0.1/V05/T00` 的 14 条不变量里；证明页（`krepi@d2d42f2:docs/domains/objects-capabilities/capabilities/proof.md:107`）把它写成内核状态上成立，没有写承接者。creation 契约写端点与通知只以 ordinary 类创建（`krepi@d2d42f2:docs/domains/objects-capabilities/creation/contract.md:276–280`、:314–317）。 | `krepi/0.1/V09/T00` 开工时把“端点与通知只以 ordinary 类创建，因此 control 用量为 0”写进它的陈述（与 KD-375 同处）；由它与 objects 的守恒推出这条前提属 0.2「证明：对象生命周期、等待与顺序组合」。`krepi/0.1/V05/T01` 的登记 PR 在 capabilities `proof.md` 的前提表单列一行、写明承接者。0.2 的部分由 `krepi/0.1/V09/T00` 关闭时以 `defers` 延后（触发：0.2 实例化）。 | `krepi/0.1/V09/T00` |
 | KD-441 | 2026-12-22 | OPEN | `krepi/0.1/V00/T11` 批 1 记录的核对（koine#1593） | （低）FV 教人把陈述写成 `@[expose] public def S : Prop := ...`（`krepi@01177ed:docs/formal-verification.md:4831–4832`），而 krepi#137 起的单元测试 `each_committed_statement_is_found_by_its_name` 与前提的检查只读行首没有修饰词的 `def … : Prop := …`（`krepi@01177ed:xtask/src/formal/premises.rs:1444–1486`）。照 FV 写法登记的陈述会使测试变红，断言只印陈述名；作前提或被重述的陈述会被拒。现有文件都用 `@[expose] public section` 加 `def`，没有受影响。由日志与代码推出，没有另跑。 | `krepi/0.1/V00/T11` 批 2 改 FV 的写法，或让检查认带修饰词的写法；测试的断言写出原因。 | `krepi/0.1/V00/T11` |
 | KD-442 | 2026-12-22 | OPEN | krepi 保持单仓的计划变更（koine#1598） | （中）负责人定证明门工具先照抄、在 kosmo 0.4 的 V00 之前重新计数再定要不要拆成共用仓库（OD-K11）。这次计数没有任务承接：它在 `krepi/0.1/V00/T20` 关闭之后、kosmo 0.4 的 V00 开工之前，忘了数，就会不经复核多出第三份副本。 | 照 ADR-0110 决策 6 数：`krepi/0.1/V00/T20` 关闭之后合进 krepi main 的 PR 中，取最近 10 个动过门的通用部分的，看其中非得成对的有几个。满 10 个且不超过 2 个时，建仓就有依据；不够 10 个就全数，写明个数，逐个写出判断，不套用这条线。由 krepi 的项目会话数，结果交负责人定；kosmo 的项目会话实例化 0.4 时告知。 | — |
+| KD-444 | 2026-12-22 | OPEN | krepi 保持单仓的计划变更（koine#1598）的征询，kosmo 0.3 实例化会话答复 | （低）ADR-0110 决策 3 的第 4 条写兄弟项目按发布的精确版本取用 SDK，每次发布另行授权。kosmo/0.3/F08/T00 D4 的参考交叉构建只做一次、只作参考，结果不进锁文件与 CI，判据没有写 SDK 从哪里取。照字面，这一次构建也要先等一次发布。ADR 没有写只作参考、不留依赖的一次构建算不算使用者，能不能直接用固定提交上重建的 SDK 包。 | `krepi/0.1/F05/T00` 开工时请负责人定，并告诉 kosmo 的项目会话；定之前不发布。 | `krepi/0.1/F05/T00` |
 
 ### 已处置
 
