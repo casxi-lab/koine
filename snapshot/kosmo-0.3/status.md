@@ -127,6 +127,7 @@
 | UD-178 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 第 1 轮审查（2026-12-23）；项目会话读码核过 | （中）`kosmo-ui` 的公开枚举变体 `CopyError::Busy` 与 `PasteError::Busy`（`framework/ui/src/clipboard.rs`）没有来源了：只有计算器用过它们，照 OD-U154 改过之后，作业在跑时复制、剪切与粘贴都照常可用。框架自己不产生这两个值 | v0.3.0 之后的版本边界复核对外发布时（UD-176）一并定：删掉，或留给应用自己用；删的话写进那个标签说明的“应用要改什么”一节 | — |
 | UD-179 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 第 1 轮审查（2026-12-23）；项目会话读码核过 | （中）已有 8 个作业没有结束时，计算器里的求值仍显示可用，提交被作业层以 `Rejected::Full` 拒绝，界面上没有提示。按 Enter 原来就是这样，菜单与命令面板同样如此 | `kosmo/0.3/F05/T00` 的 PR 2 做命令可用性的判断时一并处理：没有空位时把求值置灰并给出原因，或提交被拒时说明。开它的会话时写进开场说明，由它的开工记录承接 | — |
 | UD-180 | 2026-12-23 | OPEN | `kosmo/0.3/F01/T00` 的 kosmo#136 第 1 轮审查（2026-12-23） | （中）作业以失败结束而没有输出行时，终端与计算器写的 `the result does not fit the limits of the job`（`desktop/kosmo/src/output.rs`、`desktop/calc/src/entry.rs`）在 `desktop/` 没有测试。换到 kalyx 0.2.0 之后真实的后端也会走到这里：`expand x (x+1)^490` 在 `max_work` 为 1,000,000 时没有输出行 | 由 `kosmo/0.3/F01/T02` 改结果与错误的显示时补，终端与计算器各 1 例 | `kosmo/0.3/F01/T02` |
+| UD-181 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 合过 main 之后的核对（2026-12-23）；项目会话读码核过 | （中）`docs/features/desktop/calculator.md` 命令理由表的 `Evaluate` 一行与 `desktop/calc/src/app.rs` 的 `Blocked::LineIncomplete` 注释写求值不能用是因为行“有洞或不是表达式”。换到 kalyx 0.2.0 起，`f(x)` 这类 kalyx 不认识的调用在 kosmo 里仍算完整，求值可用，提交后由 kalyx 报语法错；照 kalyx 的意思读“表达式”会误会。显示给用户的原因文字是对的 | `kosmo/0.3/F01/T02` 的 PR 2（改这一页的下一个 PR）顺带改成“有洞或有不合法的部分”一类说法，并链到 `one-line-editing.md` 讲完整的一节；只改文档与注释，不改行为 | `kosmo/0.3/F01/T02` |
 
 ### 已处置
 
