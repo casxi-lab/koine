@@ -5,7 +5,7 @@ tasks: [krepi/0.1/V00/T20, krepi/0.1/F05/T00]
 baseline: [koine@557f4c58a, krepi@3ef6cae]
 artifacts: [progress/data/krepi-0.1/v00-t20-plan-change.tsv]
 artifact_rows: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: 36}
-artifact_sha256: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: "8d36b567c4eb670ad3a19303b82bf90f38ab6233e52d0c75fc76b72867530753"}
+artifact_sha256: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: "ba80e969cd7b6c7d06ac0070deb3d08ec92173fcc03371e97882bb49840ec365"}
 adrs: [ADR-0110]
 findings: [KD-442]
 resolves: [OD-K11, OD-K134]
@@ -19,7 +19,7 @@ reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sh
 - 依据（在项目组工件目录 `artifacts/krepi/`，不入库）：
   - `answers/owner-answers-krepi-600.json`（`430f6703d8375c93586b70488bbf6b11df74db803b6bed075765b2c3e3b06f67`）第 1–3 题，都选推荐项，登为 OD-K11 的回答：保持单仓并写 ADR；sysroot 留在 krepi，其余移植另建配方仓；先在 krepi 内单立任务整理门代码，kosmo 0.4 的 V00 之前重新计数。第 4 题是删研究用的克隆，不登号。
   - 研究报告 `split-study-2026-12-22/REPORT.md`（`42b9e5c8dbce60d619f78a382fc9a72801371c99376caf99604a86d5c98f9924`）。
-  - 三题没有逐条问过的（触发条件的文字、重新计数的数法、新任务行的写法与位次）标“设计定”，由负责人批准本 PR 时一并定：OD-K134。其中三处写的是推荐的一案，标“随本 PR 请负责人定”，另以选择题请他选：新任务行的位置、CPython 的构建配方、触发条件第 4 条的使用者。
+  - 三题没有逐条问过的（触发条件的文字、重新计数的数法、新任务行的写法与位次）标“设计定”，由负责人批准本 PR 时一并定，登 OD-K134：`answers/owner-answers-krepi-605.json`（`a75999eb9c3d424d21dc145956cfa021e5682cee4dc0a25b0cf328de1dd46448`）四题，都选推荐项。第 1 题批准 ADR 与本变更；第 2–4 题定新任务行的位置、CPython 的构建配方与触发条件第 4 条的使用者。
 - 基线：koine@`557f4c58a`，krepi@`3ef6cae`。
 
 ## 变更
@@ -28,21 +28,21 @@ reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sh
 
 | 位置 | 原文 | 改为 | 批准 |
 | --- | --- | --- | --- |
-| [拆仓触发条件](../../../plans/krepi.md#仓库内部布局与拆仓触发) | 五条旧条件，“复核登记为 OD-K11” | 五条新条件；新旧对照与理由在 ADR 决策 3 | 换掉：OD-K11；文字：设计定；第 4 条的使用者含兄弟项目：随本 PR 请负责人定 |
+| [拆仓触发条件](../../../plans/krepi.md#仓库内部布局与拆仓触发) | 五条旧条件，“复核登记为 OD-K11” | 五条新条件；新旧对照与理由在 ADR 决策 3 | 换掉：OD-K11；文字：设计定；第 4 条的使用者含兄弟项目：OD-K134 |
 | 同节，内核与证明不拆 | “同源提取、`formal guard` 与提取输入的逐文件绑定要求它们在同一个仓库” | 门按同一个提交判定它们；写明 `formal guard` 不是理由 | OD-K11 |
 | 同节，用户态工作区与镜像构建输入 | 没有提 sysroot | 加 sysroot 的配方与补丁 | OD-K11 |
 | [`krepi/0.1/F05/T00`](../../../plans/krepi-0.1-f05.md)，交付物 | “搬运 CRT、newlib sysroot 配方与 Rust target 补丁” | 其后加“，配方与补丁放在用户态工作区目录树 `user/` 内” | OD-K11 |
 | [V00 里程碑页](../../../plans/krepi-0.1-v00.md)任务表 | — | 新行 `krepi/0.1/V00/T20`：依赖 `krepi/0.1/V00/T18`，D1–D6，M，≤4 PR，完整门 ≤2 次 | 立行：OD-K11；写法：设计定 |
-| [推进队列](../../../plans/krepi-0.1.md#推进队列) | 95 项 | 第 68 位插入新行，原第 68–95 位各加一，共 96 项 | 随本 PR 请负责人定 |
+| [推进队列](../../../plans/krepi-0.1.md#推进队列) | 95 项 | 第 68 位插入新行，原第 68–95 位各加一，共 96 项 | OD-K134 |
 | [版本检查点表](../../../plans/krepi-0.1.md#版本检查点) | `v0.1.0` 20 项 | 21 项；`v0.1.0-dev.4` 与 `v0.1.0` 的位次顺延 | 规则推出 |
 | 里程碑表、V00 页的导言与退出条件 | 17 个任务 | 18 个任务 | 规则推出 |
-| 目标全集 [0.2](../../../plans/krepi-target-v0.2.md) 的 Q-065，与 0.4、0.7、0.8、0.9 的相应各句 | 移植与配方的仓库没有定 | 已答复，0.2 不再问；CPython 的构建配方进移植配方仓；只剩 glibc，0.7 队首定 | OD-K11；CPython：随本 PR 请负责人定；glibc 怎样问：设计定 |
+| 目标全集 [0.2](../../../plans/krepi-target-v0.2.md) 的 Q-065，与 0.4、0.7、0.8、0.9 的相应各句 | 移植与配方的仓库没有定 | 已答复，0.2 不再问；CPython 的构建配方进移植配方仓；只剩 glibc，0.7 队首定 | OD-K11；CPython：OD-K134；glibc 怎样问：设计定 |
 
 `krepi/0.1/F05/T00` 还没有开工，没有冻结过的分母；它的判据、依赖与预算不变。
 
 ## 放在哪里
 
-新任务行比较了三处，推荐第一处（随本 PR 请负责人定）：
+新任务行比较了三处，取第一处（负责人已定，OD-K134）：
 
 | 放在哪里 | 好处 | 代价 |
 | --- | --- | --- |
@@ -92,4 +92,4 @@ reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sh
 
 ## 审查
 
-第 1 轮，1 名核对者看 koine@`e26a90b47`：改后可合并，没有要推倒的；12 条意见（中 4、低 7，合并操作 1）。11 条已改，其中 D4 的第三个负例改成去掉一个用例的 `proof`：现有的 3 个证明各只有 1 条定理，只删定理时读入已会拒绝，测不到单元数的核对。第 12 条是合并 main 与取号脚本，已照做。
+第 1 轮，1 名核对者看 koine@`e26a90b47`：改后可合并，没有要推倒的；12 条意见（中 4、低 7，合并操作 1）。11 条已改，其中 D4 的第三个负例改成去掉一个用例的 `proof`：现有的 3 个证明各只有 1 条定理，只删定理时读入已会拒绝，测不到单元数的核对。第 12 条是合并 main 与取号脚本，已照做。确认者看 koine@`124e3929f`：只剩小改，低 2（推进队列导言的一句、触发条件第 2 条补 Lean），已改；另一条是把“请负责人定”的写法换成已定，负责人回答之后已换。
