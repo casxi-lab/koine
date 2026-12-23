@@ -15,7 +15,8 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import type { GitCommit } from '../../extractor/lib/git.ts';
 import { parseMd } from '../../parse/md.ts';
 import { docRefs, mainRepoOf } from '../../extractor/sources/docs.ts';
-import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
+import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 
 const ctx = parseCtx('0123456789abcdef0123456789abcdef01234567');
 const HINTS = { prs: { buildFloor: 160, maxMerged: { 'casxi-build': 620, krepi: 44, kalyx: 34, kosmo: 20, kyto: 3 } } };

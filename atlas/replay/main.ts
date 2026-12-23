@@ -60,7 +60,7 @@ import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { parseMd } from '../parse/md.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
-import { parseContextEntry } from '../extractor/sources/records.ts';
+import { parseContextEntry } from '../extractor/lib/records.ts';
 import { isCore, NoBundleError, readBundleFile } from '../query/main.ts';
 import { slice } from '../slice/main.ts';
 

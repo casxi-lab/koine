@@ -107,8 +107,6 @@ export interface MetadataRules {
   adrRelationTypes?: ReadonlySet<string>;
   /** History record kinds (`kind`). */
   recordKinds?: ReadonlySet<string>;
-  /** History record keys: the common ones and those of some kinds (set only when both tables are read). */
-  recordKeys?: ReadonlySet<string>;
   /** Fields of the research, architecture, governance and product documents (both tables). */
   docFields?: readonly DocFieldRule[];
   /** Target-research groups. */
@@ -247,7 +245,6 @@ export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: Metada
   const common = table('T23', 'common record key');
   // T24: 键, 种类, 值.
   const some = table('T24', 'record key by kind');
-  if (common && some) rules.recordKeys = new Set([...firstCells(common), ...firstCells(some)]);
   if (some) {
     rules.sampleEvent = enumerate([some], 'T24', 2, 'event', 'table of record keys by kind', SAMPLE_EVENT_MEMBERS);
     const kindsCol = spec?.index('T24', 1, some.headers) ?? -1;

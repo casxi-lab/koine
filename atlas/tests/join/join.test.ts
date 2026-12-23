@@ -7,15 +7,17 @@ import type {
   SourceRef, Stage, Tag, Task, Version,
 } from '../../shared/model.ts';
 import {
-  addedAfter, adrNamesTask, assignCounters, budgetUse, checkReferences, cleanEdges, countTasks, dedupeArtifacts,
-  diagnosticSummary, edgeKey, join, scopeNameMentions, mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn,
-  versionPhase, type ChangeEventX, type CriterionCheck, type JoinInput,
+  addedAfter, checkReferences, cleanEdges, countTasks, dedupeArtifacts, diagnosticSummary, edgeKey, join, scopeNameMentions,
+  mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
+  type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
+import { assignCounters, budgetUse } from '../../extractor/old-reading/join.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import { pageSlots, type PageTask } from '../../extractor/page-slots.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { attachRecordGit, parseRecord, type ParsedRecord } from '../../extractor/sources/records.ts';
+import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
 import type { RegisterTimes, StatusChangeX } from '../../extractor/timeline.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -486,7 +488,9 @@ describe('join', () => {
     expect(out.shards['misc-0']['ADR-0042']).toBe('# ADR-0042');
     expect(out.shards['misc-0'][ADR_PATH]).toBeUndefined();
     expect(e.get(START)).toMatchObject({ kind: 'record', recordKind: 'start', path: START, contentShard: 'misc-0', created: { commit: SHA } });
-    expect(e.get('docs/proposals/demo.md')).toMatchObject({ kind: 'doc', contentShard: 'docs-proposals-0', proposal: { decidedBy: ['ADR-0042'] } });
+    expect(e.get('docs/proposals/demo.md')).toMatchObject({ kind: 'doc', contentShard: 'docs-proposals-0' });
+    // decided_by is the proposal's front matter; an ADR whose basis is the proposal does not fill it in (0.2's DD-168).
+    expect((e.get('docs/proposals/demo.md') as Doc).proposal?.decidedBy).toBeUndefined();
     expect(out.core.entities.filter(x => x.kind === 'doc').every(x => (x as Doc).contentShard)).toBe(true);
     // Backlinks are re-keyed to the ADR id; mentions of ids that are not entities are dropped.
     expect(out.backlinks['KD-02']).toEqual([{ from: 'ADR-0042', line: 3 }, { from: 'plans/demo.md', line: 1 }]);
@@ -727,7 +731,7 @@ describe('attribution', () => {
     expect((e.get('krepi#3') as PullRequest).records).toEqual([START]);
   });
 
-  it('credits a task with the ADRs its records introduce, deliver or share a PR with when they name it; not citations', () => {
+  it('credits a task with the ADRs its records give and those that deliver one of its criteria; not citations, nor ADRs of the same PR', () => {
     const out = join(scenario());
     const e = byId(out);
     const t = e.get(T1) as Task;
@@ -736,7 +740,7 @@ describe('attribution', () => {
       { adr: 'ADR-0036', via: ['record'], record: STOP },
       // Added with batch 1 but naming no task: credited by its 交付 only.
       { adr: 'ADR-0038', via: ['delivers'] },
-      { adr: 'ADR-0040', via: ['record', 'same-pr'], record: START },
+      { adr: 'ADR-0040', via: ['record'], record: START },
     ]);
     // ADR-0040 is cited by the start record and added by the same PR: introduced there. ADR-0036 stays a citation.
     expect(e.get(START)).toMatchObject({ adrs: ['ADR-0040'], citedAdrs: ['ADR-0036'] });
@@ -860,13 +864,7 @@ describe('attribution', () => {
     }));
     const e = byId(out);
     expect(e.get(path)).toMatchObject({ prs: ['casxi-build#448'], addedBy: 'casxi-build#449' });
-    expect((e.get(path) as HistoryRecord).selfPr).toBeUndefined();
     expect((e.get(T) as Task).batches.map(b => [b.n, b.prs])).toEqual([[1, ['casxi-build#448']]]);
-  });
-
-  it('names the task in an ADR\'s 状态 or header', () => {
-    expect(adrNamesTask({ statusText: '本 ADR 与 `krepi/0.1/F04/T08` 的开工记录在同一个 PR 中提交', header: [] }, 'krepi/0.1/F04/T08')).toBe(true);
-    expect(adrNamesTask({ statusText: '', header: [{ label: '关系', value: '交付 `krepi/0.1/F04/T08` D2' }] }, 'krepi/0.1/F04/T0')).toBe(false);
   });
 
   it('drops an unpinned artifact where a record gives the same file its commit', () => {

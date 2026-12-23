@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
 import {
-  branchFirstCommits, branchProject, inferPrTasks, isTrackedPage, laDay, laTime, mergeEvents, nextDay, pageProject,
-  parseRecordHead, parseStatusSnapshot, proseFindingState, replayHistory, timelineEntities, titleProject,
-  type PageSnapshot, type RecordHead, type Replay, type ReplayIO,
+  branchFirstCommits, isTrackedPage, laDay, laTime, mergeEvents, nextDay, pageProject, parseStatusSnapshot, proseFindingState, recordHead, replayHistory,
+  timelineEntities, type PageSnapshot, type RecordHead, type Replay, type ReplayIO,
 } from '../../extractor/timeline.ts';
+import { branchProject, inferPrTasks, parseRecordHead, titleProject } from '../../extractor/old-reading/timeline.ts';
 
 const fixture = (name: string) => readFileSync(new URL(`../fixtures/timeline/${name}`, import.meta.url), 'utf8');
 
@@ -263,7 +263,7 @@ const texts = new Map<string, string>([
 
 const io: ReplayIO = {
   async page(b) { return parseStatusSnapshot(texts.get(b) ?? ''); },
-  async head(b): Promise<RecordHead> { return parseRecordHead(texts.get(b) ?? ''); },
+  async head(b): Promise<RecordHead> { return recordHead(texts.get(b) ?? ''); },
 };
 
 const change = (status: GitChange['status'], path: string, b: string, oldBlob = ZERO_SHA, oldPath?: string): GitChange => ({
