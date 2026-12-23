@@ -20,7 +20,7 @@
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/V03 | IN PROGRESS | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00 COMPLETE |
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；6 个任务；T00、T02、T05 COMPLETE；T03 IN PROGRESS |
+| kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；7 个任务；T00、T02、T05 COMPLETE；T03 IN PROGRESS |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
 ## 任务
@@ -90,6 +90,7 @@
 | kalyx/0.3/V05/T03 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-22-v05-t03-start](../../progress/history/kalyx/2026-12-22-v05-t03-start.md) |
 | kalyx/0.3/V05/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T05 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v05-t05-close](../../progress/history/kalyx/2026-12-22-v05-t05-close.md) |
+| kalyx/0.3/V05/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -206,6 +207,7 @@
 | CD-136 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f05-t00-start.md | （中）留给 kalyx/0.3/F05/T01 的 integration 4 行中，有 3 行用到 0.3 没有登记的命令，使它的 D3 有 1 行照原样做不到。casxi-cas@f2d2fba:tests/environment/sessions.rs:509 用 model-at、nl-*、ivp-* 等目标全集 0.6 的命令，0.3 重放不了，要登记差异或推迟；同文件 149 与 604 行用 cancel，69 个操作里没有它（kalyx@2463b9d7a:src/command/dispatch.rs 的 OPERATIONS），可以改用 rat-diff 取得有理函数值。 | `kalyx/0.3/F05/T01` 开工时处置：用 0.6 命令的一行登记差异或推迟，用 `cancel` 的两行改用 `rat-diff` | `kalyx/0.3/F05/T01` |
 | CD-137 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f05-t00-start.md | （中）progress/data/kalyx-0.3/f03-t01-tests.tsv 第 46、47 行把两个冻结的单元测试归给 kalyx/0.3/F05/T00，但两者大半是带着会话读入集合字面量：字面量由 kalyx/0.3/F03/T04 交付，按名取操作数由 kalyx/0.3/F05/T04 做。casxi-cas@f2d2fba:src/environment/collection/tests.rs:1584 的 bound_names_are_copied_whole_with_their_type 整项转 kalyx/0.3/F05/T04 D2；1619 的 list_and_tuple_remain_binding_names 中，本任务做以 list、tuple 作绑定名与 eval list + 1 得 4 的部分（用例 F02），字面量的部分也转 kalyx/0.3/F05/T04 D2。 | 两项的字面量部分列入 `kalyx/0.3/F05/T04` 的开工清单（D2） | `kalyx/0.3/F05/T04` |
 | CD-138 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f05-t00-start.md | （低）命令入口契约已会签的文字有几处没有写明，不影响实现，可以在下次送签时补：会话本身已超过请求限额时错误出在哪里，以及 session-clear 只计移除之后余下的部分（kalyx@2463b9d7a:docs/components/command/contract.md:1374–1375 只说计入每个请求，492–509 只写步骤 9 的检查）；session-set 所包操作的角色在读到 operation 之后才核（458–465 只写逐项查签名）；没有移除到绑定时版本也加 1（393–396）；ADR-0105 D2 专节的 4 条非阻塞建议（表 2 的 max_work 一格补四个类型化方法的计费、Value 的链接、移除是否跑步骤 9 的两项检查、存储池的检查处）。kalyx/0.3/F06/T01 要给仅会话操作的闭合清单增项（CD-129），那时必须送 krepi 会签，这几条随它一起。 | 下一次送签时一并补写，对方是 krepi 会话，另要负责人批准 | `kalyx/0.3/F06/T01` |
+| CD-139 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2 的审查（`kalyx#183`） | （中）元数据中的 `start_symbol` 是签名旁手写的名字，测试只与手写的表比，没有与实际调用的解析函数比（`kalyx@1711a1843:src/command/tests.rs:267`、`:345`） | `kalyx/0.3/F05/T03` 做入口完备性测试时，按元数据给每个角色配一条该读法的正例 | `kalyx/0.3/F05/T03` |
 
 ### 已处置
 
