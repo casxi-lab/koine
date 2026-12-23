@@ -19,6 +19,12 @@ import { groupOf, groupOfEvent, replay, type LedgerEvent } from '../../shared/le
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 
 export const spec = JSON.parse(readFileSync(new URL('../fixtures/ledger/spec.json', import.meta.url), 'utf8')) as LedgerSpec;
+/**
+ * The pinned metadata.md with krino's row of the project key table complete, as koine's own page has it: the fixture's row
+ * gives the prefix and the letter of its numbers only, and krino's tasks and stage page read only with its streams.
+ */
+export const KRINO_METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8')
+  .replace(/^\| `krino` \| krino \|.*$/m, '| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` |');
 
 export const A = 'koine/0.3/A05/T00';
 export const ACTOR = { session: 'project', label: 'calculator-12' };

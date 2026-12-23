@@ -12,7 +12,12 @@ import {
 } from '../../shared/ledger/next.ts';
 import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, spec } from './agent-fixture.ts';
+import { tableSpecOf } from '../../ledger/import/read.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { ACTOR, KRINO_METADATA, spec } from './agent-fixture.ts';
+
+/** The spec with krino's tasks (KRINO_METADATA). */
+const KRINO_SPEC = ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40)));
 
 // ---------------------------------------------------------------------------------------------
 // The ledger: events of the main group (mode `ledger`), in seq order.
@@ -115,8 +120,8 @@ class Ledger {
     this.add('genesis', project, { fact: 'slots.set', value: { slots: n, decision: '', date: '2026-11-20', page, cells: [] }, source: `koine@0000000:${page}:1` }, { mode: 'derived', source: 'importer' });
     return this;
   }
-  facts(project: string, stage?: string): LedgerFacts {
-    return ledgerFacts(spec, replay(spec, this.events).groups.main, project, factsIndex(spec, this.events), stage);
+  facts(project: string, stage?: string, s = spec): LedgerFacts {
+    return ledgerFacts(s, replay(s, this.events).groups.main, project, factsIndex(s, this.events), stage);
   }
 }
 
@@ -199,6 +204,25 @@ describe('the active slots (no 59–68)', () => {
     const k = ts.map(id => id.replace('kosmo/0.1', 'kalyx/0.2'));
     const lk = new Ledger().start(k[0]).start(k[1]).start(k[2]).start(k[3]).open(k[2], 1).open(k[3], 1).wait(k[3], 'counterpart').slots('kalyx', 2);
     expect(activeSlots(stage('kalyx', '0.2', k.map(id => task(id))), lk.facts('kalyx')).active).toEqual(k);
+  });
+
+  it('krino as kosmo: a started task out of the first N with its batch in flight yields at once while it waits on the owner or its counterpart, and stays for any other wait (koine/0.3/A05/T11 D1 (iv), D3; OD-D661)', () => {
+    /** Four started tasks, two slots, the batch of the last in flight, that task waiting for `reason`: whether it is listed, and its work state. */
+    const last = (project: string, reason?: 'owner-decision' | 'counterpart' | 'merge') => {
+      const ts = [0, 1, 2, 3].map(n => `${project}/0.1/${project === 'kyto' ? 'E' : 'H'}0${n}/T00`);
+      const l = new Ledger().slots(project, 2);
+      for (const id of ts) l.start(id);
+      l.open(ts[3], 1);
+      if (reason) l.wait(ts[3], reason);
+      const s = activeSlots(stage(project, '0.1', ts.map(id => task(id))), l.facts(project, undefined, KRINO_SPEC));
+      expect(s.active.slice(0, 2)).toEqual(ts.slice(0, 2));
+      return [s.active.includes(ts[3]), s.tasks.get(ts[3])!.work];
+    };
+    const [out, listed] = [[false, 'BLOCKED'], [true, 'IN PROGRESS']];
+    expect({ decision: last('krino', 'owner-decision'), counterpart: last('krino', 'counterpart') }).toEqual({ decision: out, counterpart: out });
+    expect({ none: last('krino'), merge: last('krino', 'merge') }).toEqual({ none: listed, merge: listed });
+    // the projects without the cell keep it listed
+    expect([last('kyto', 'owner-decision'), last('kyto', 'counterpart')]).toEqual([listed, listed]);
   });
 
   it('no 63 kyto: a decision task waiting on the owner holds its slot; one waiting on a criterion\'s prerequisite takes none and is BLOCKED', () => {

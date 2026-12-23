@@ -22,7 +22,7 @@
 //   an `owner-decision` or `after-decision` wait is listed and takes no slot;
 // - krepi: a reserved row runs only with an OPEN finding that names it in 承接任务, by place;
 // - kalyx, kyto: by place, waiting tasks hold their slots (kyto's prerequisite waits do not: they block);
-// - kosmo: by place; a decision, countersign or participation task waiting (`owner-decision`,
+// - kosmo, krino: by place; a decision, countersign or participation task waiting (`owner-decision`,
 //   `counterpart`) has no batch in flight, so outside the first N it yields at once.
 // A started task outside the first N whose batch is in flight (opened, its record not merged) stays
 // listed until that batch merges (TS-18 of every project: a reduced N, or a reserved row taking a slot;
@@ -150,6 +150,7 @@ export const PASS_OVER_WAITS: readonly string[] = ['owner-decision', 'after-deci
 const CELL: Readonly<Record<string, { reservedFirst?: boolean; passOver?: boolean; yieldAtOnce?: readonly string[] }>> = {
   koine: { reservedFirst: true, passOver: true },
   kosmo: { yieldAtOnce: ['owner-decision', 'counterpart'] },
+  krino: { yieldAtOnce: ['owner-decision', 'counterpart'] },
 };
 
 /** N when no `slots.set` gives it: koine 0.3 starts with 4, every other stage with 3 (TS-17 of each project). */
