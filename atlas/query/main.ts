@@ -6,12 +6,18 @@
 //   backlinks    the documents and entities that mention it (backlinks.json)
 //   diagnostics  the extractor's diagnostics on its file or lines (--level <level>..., --code <code>...)
 //
+// and, for the projects its arguments name (all of them without one):
+//
+//   board        the current version, the inputs of the active slots, the findings and the owner decisions, each value
+//                with where it comes from (--class <class>...; query/board.ts)
+//
 // The argument is an entity id or a koine path; paths are resolved by the site's Atlas.fileAt
 // (src/data/atlas.ts), so an archived file is also found under its original path. Output is text,
 // or with --json one object of the types in shared/query.ts. Exit code 0 when the argument names
 // an entity (whatever the answer holds), 1 when it names nothing (one line on standard error,
 // nothing on standard output), 2 on a usage error (an unknown edge kind or level included) or when
-// there is no bundle (a file it reads is missing, unreadable, not JSON or not of a bundle's shape),
+// there is no bundle (a file it reads is missing, unreadable, not JSON or not of a bundle's shape; for
+// `board`, one without the marks of where a value comes from, Core.origins),
 // 3 on any other failure, such as an entity or edge of the bundle without a field it reads (nothing
 // on standard output; the message on one line, then the stack trace, on standard error).
 //
@@ -26,8 +32,9 @@ import { parseArgs } from 'node:util';
 import type { Backlinks, Core, Diagnostic, EdgeKind, Entity, EntityId, SourceRef } from '../shared/model.ts';
 import type {
   Backlink, BacklinksAnswer, DiagnosticScope, DiagnosticsAnswer, EdgeDirection, EntityAnswer, EntityRef, Neighbor,
-  NeighborsAnswer, QueryAnswer, QueryCommand,
+  BoardClass, EntityCommand, NeighborsAnswer, QueryAnswer, QueryCommand,
 } from '../shared/query.ts';
+import { board, boardText, NoOriginsError, UnknownProjectError } from './board.ts';
 // The site's index over core.json. Its only import is a type import from '@shared/model', which
 // tsconfig.node.json maps to shared/*.ts (NodeNext needs the extension) so that this file is
 // type-checked; at run time the type import is erased, so tsx needs no alias.
@@ -39,7 +46,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 type Level = Diagnostic['level'];
 
 // Records over the union types, so the compiler checks that every value is listed.
-const COMMAND_SET: Record<QueryCommand, true> = { entity: true, neighbors: true, backlinks: true, diagnostics: true };
+const COMMAND_SET: Record<QueryCommand, true> = { entity: true, neighbors: true, backlinks: true, diagnostics: true, board: true };
+const CLASS_SET: Record<BoardClass, true> = { versions: true, slots: true, findings: true, decisions: true };
 /** The edge kinds of core.json (`mentions` exist only as backlinks). */
 const EDGE_KIND_SET: Record<Exclude<EdgeKind, 'mentions'>, true> = {
   depends: true, 'criterion-prereq': true, handoff: true, 'cross-ref': true, pairs: true,
@@ -51,6 +59,7 @@ const DIRECTIONS = ['out', 'in', 'both'] as const;
 export const COMMANDS = Object.keys(COMMAND_SET) as QueryCommand[];
 export const EDGE_KINDS = Object.keys(EDGE_KIND_SET) as EdgeKind[];
 export const LEVELS = Object.keys(LEVEL_SET) as Level[];
+export const CLASSES = Object.keys(CLASS_SET) as BoardClass[];
 
 const USAGE = [
   'usage: npm run query -- <command> <id-or-path> [--data <dir>] [--json]',
@@ -58,13 +67,16 @@ const USAGE = [
   '  neighbors    <id-or-path> [--edge <kind>]... [--direction out|in|both]',
   '  backlinks    <id-or-path>',
   '  diagnostics  <id-or-path> [--level error|warning|info]... [--code <code>]...',
+  '  board        [<project>]... [--class versions|slots|findings|decisions]...',
 ].join('\n');
 
 /** The options of `npm run query`. */
 export interface QueryOptions {
   command: QueryCommand;
-  /** The id or path to look up. */
+  /** The id or path to look up; empty for `board`. */
   arg: string;
+  /** The project keys of `board`; empty for all. */
+  projects: string[];
   /** `--data <dir>`, as given. */
   data?: string;
   json: boolean;
@@ -76,6 +88,8 @@ export interface QueryOptions {
   levels: Level[];
   /** `--code` (diagnostics); empty for every code. */
   codes: string[];
+  /** `--class` (board); empty for the four. */
+  classes: BoardClass[];
 }
 
 /** A command line `parseQueryArgs` rejects; the message says why. */
@@ -86,7 +100,7 @@ const isOneOf = <T extends string>(set: Record<T, true>, v: string): v is T => O
 /** Parse the command line of `npm run query`; throws UsageError. */
 export function parseQueryArgs(argv: readonly string[]): QueryOptions {
   let parsed: {
-    values: { data?: string; json?: boolean; edge?: string[]; direction?: string; level?: string[]; code?: string[] };
+    values: { data?: string; json?: boolean; edge?: string[]; direction?: string; level?: string[]; code?: string[]; class?: string[] };
     positionals: string[];
   };
   try {
@@ -99,6 +113,7 @@ export function parseQueryArgs(argv: readonly string[]): QueryOptions {
         direction: { type: 'string' },
         level: { type: 'string', multiple: true },
         code: { type: 'string', multiple: true },
+        class: { type: 'string', multiple: true },
       },
       strict: true,
       allowPositionals: true,
@@ -107,9 +122,11 @@ export function parseQueryArgs(argv: readonly string[]): QueryOptions {
     throw new UsageError((e as Error).message);
   }
   const { values, positionals } = parsed;
-  const [command, arg, ...extra] = positionals;
+  const [command, ...rest] = positionals;
   if (command === undefined) throw new UsageError('missing command');
   if (!isOneOf(COMMAND_SET, command)) throw new UsageError(`unknown command ${command} (known: ${COMMANDS.join(', ')})`);
+  const isBoard = command === 'board';
+  const [arg, ...extra] = isBoard ? [''] : rest;
   if (arg === undefined) throw new UsageError(`${command}: missing id or path`);
   if (extra.length > 0) throw new UsageError(`${command}: unexpected argument ${extra[0]}`);
   const onlyFor = (option: string, given: boolean, owner: QueryCommand) => {
@@ -119,6 +136,7 @@ export function parseQueryArgs(argv: readonly string[]): QueryOptions {
   onlyFor('direction', values.direction !== undefined, 'neighbors');
   onlyFor('level', values.level !== undefined, 'diagnostics');
   onlyFor('code', values.code !== undefined, 'diagnostics');
+  onlyFor('class', values.class !== undefined, 'board');
   const edges: EdgeKind[] = [];
   for (const kind of values.edge ?? []) {
     if (kind === 'mentions') throw new UsageError('--edge mentions: mentions are not edges of core.json; use the backlinks command');
@@ -132,8 +150,13 @@ export function parseQueryArgs(argv: readonly string[]): QueryOptions {
     if (!isOneOf(LEVEL_SET, level)) throw new UsageError(`--level ${level}: expected ${LEVELS.join(', ')}`);
     levels.push(level);
   }
+  const classes: BoardClass[] = [];
+  for (const c of values.class ?? []) {
+    if (!isOneOf(CLASS_SET, c)) throw new UsageError(`--class ${c}: expected ${CLASSES.join(', ')}`);
+    classes.push(c);
+  }
   return {
-    command, arg, ...(values.data !== undefined ? { data: values.data } : {}), json: values.json ?? false,
+    command, arg, projects: isBoard ? rest : [], classes, ...(values.data !== undefined ? { data: values.data } : {}), json: values.json ?? false,
     edges, direction: direction as QueryOptions['direction'], levels, codes: values.code ?? [],
   };
 }
@@ -212,7 +235,7 @@ const inScope = (s: DiagnosticScope, d: SourceRef | undefined) =>
   (s.line === undefined || (d.line !== undefined && d.line >= s.line && d.line <= (s.endLine ?? s.line)));
 
 /** Answer one query on a loaded bundle (`backlinks` is needed by that command only). */
-export function answer(opts: QueryOptions, atlas: Atlas, e: Entity, backlinks?: Backlinks): QueryAnswer {
+export function answer(opts: QueryOptions & { command: EntityCommand }, atlas: Atlas, e: Entity, backlinks?: Backlinks): QueryAnswer {
   const base = { input: opts.arg, id: e.id };
   switch (opts.command) {
     case 'entity':
@@ -340,14 +363,20 @@ async function runQuery(argv: readonly string[], env: Readonly<Record<string, st
   const dir = dataDir(opts.data, env);
   try {
     const core = await readBundleFile(dir, 'core.json', isCore, 'an object with the lists repos, entities, edges and diagnostics');
+    const { command } = opts;
+    if (command === 'board') {
+      const b = board(core, opts.projects, opts.classes);
+      return { code: 0, stdout: opts.json ? `${JSON.stringify(b, null, 2)}\n` : boardText(b), stderr: '' };
+    }
     const atlas = buildAtlas(core);
     const e = lookup(atlas, opts.arg);
     if (!e) return { code: 1, stdout: '', stderr: `unknown id or path: ${opts.arg}\n` };
-    const backlinks = opts.command === 'backlinks' ? await readBundleFile(dir, 'backlinks.json', isBacklinks, 'an object of lists') : undefined;
-    const a = answer(opts, atlas, e, backlinks);
+    const backlinks = command === 'backlinks' ? await readBundleFile(dir, 'backlinks.json', isBacklinks, 'an object of lists') : undefined;
+    const a = answer({ ...opts, command }, atlas, e, backlinks);
     return { code: 0, stdout: opts.json ? `${JSON.stringify(a, null, 2)}\n` : formatText(a, e), stderr: '' };
   } catch (e) {
-    if (!(e instanceof NoBundleError)) throw e;
+    if (e instanceof UnknownProjectError) return { code: 1, stdout: '', stderr: `${e.message}\n` };
+    if (!(e instanceof NoBundleError || e instanceof NoOriginsError)) throw e;
     return { code: 2, stdout: '', stderr: `${e.message}\n` };
   }
 }

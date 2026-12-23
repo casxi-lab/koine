@@ -1357,6 +1357,30 @@ export interface Core {
   ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
+  /** Where the marked values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
+  origins?: Origins;
+}
+
+/**
+ * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column of a structured table or a data
+ * file (`column`), the ledger export or its events (`ledger`), computed from other values, an initial one too (`derived`),
+ * or read from wording by the old reading (`old`; extractor/old-reading/).
+ */
+export type Origin = 'field' | 'column' | 'ledger' | 'derived' | 'old';
+
+/**
+ * The origins of the marked values (shared/origins.ts reads them). A field `default` does not name for the kind has no mark:
+ * a text as written, an identity, or a value whose mark is not written yet; a missing mark is never "not read by wording".
+ */
+export interface Origins {
+  /** The marked fields of each kind, with the origin a value has unless `except` lists it. */
+  default: Partial<Record<EntityKind, Record<string, Origin>>>;
+  /** The marked kinds of edges, likewise. */
+  edges: Partial<Record<EdgeKind, Origin>>;
+  /** The values whose origin is another: the ids with the same fields together; an edge is `<kind> <from> → <to>`, its field `edge`. */
+  except: { fields: Record<string, Origin>; ids: string[] }[];
+  /** The calls of the old reading, by function, reason and, for `not-switched`, project (the counts of the info `old-reading`). */
+  old: { name: string; reason: string; project?: string; calls: number; files: number }[];
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,

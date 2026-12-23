@@ -37,6 +37,7 @@ UI language: Chinese (labels as in koine). Code, comments and repo docs: English
 shared/model.ts        data contract (owner: lead; changes only by the lead)
 shared/config.ts       presentation config
 shared/query.ts        JSON output of the query command
+shared/origins.ts      the origin marks of core.json: the fields marked, how one is read
 shared/slice.ts        JSON output of the slice command
 shared/replay.ts       JSON output of the replay command
 shared/candidates.ts   JSON output of the candidates command
@@ -59,6 +60,7 @@ extractor/
   lib/metadata.ts      the tables of koine's docs/governance/metadata.md at the commit read (keys, kinds, groups)
   lib/documents.ts     the tables of koine's docs/governance/documents.md at the commit read (categories,
                        frozen list) and a file's category and lifecycle
+  lib/origins.ts       the collector of the origin marks
   sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
   sources/status.ts    status pages, progress/README, registers
   sources/ledger-registers.ts the decisions and findings of the switched projects, from the ledger's events
@@ -75,7 +77,8 @@ extractor/
   component-refs.ts    the components a task names (Task.components) and their two info diagnostics
   search.ts            search documents
   search-shards.ts     search shards and their manifest (search.json)
-query/main.ts          query command: one entity, its edges, backlinks and diagnostics, from a bundle
+query/main.ts          query command: one entity, its edges, backlinks and diagnostics, or a project's
+                       board (query/board.ts), from a bundle
 slice/main.ts          slice command: one task's mandatory layer and pointer layer, from a bundle and
                        read-only git for the context entries and contracts the bundle does not hold
 replay/main.ts         replay command: the slice at the commit before each start record against what

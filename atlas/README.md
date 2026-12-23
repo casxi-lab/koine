@@ -271,6 +271,21 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `old-reading` per function and reason. A parser of a page takes the `OldReading` as an argument;
   a call without one (a text read on its own, in a test or a script) has no table to judge by and reads
   the page as one before the switch, so the extractor passes it at every call.
+- Where a value comes from (`Core.origins`, `shared/model.ts` `Origins`; koine/0.3/A02/T01 D4): the
+  values of some fields have an origin mark, put on by the code that assigns the value
+  (`extractor/lib/origins.ts` `OriginMarks`): `ledger` (the export's events or snapshot tables),
+  `column` (a column or a fixed cell of a page's table), `field` (a key of front matter), `derived`
+  (computed from those, or a rule's initial value) and `old` (the old reading), which only a caller
+  with the `Permit` of the old function can put on. The marks are apart from the entities:
+  `default` gives the origin most values of a field have, by kind of entity, `edges` that of an
+  edge, `except` the ids whose value has another, and `old` the calls of the old reading as the info
+  `old-reading` counts them. Marked so far are the fields of the board (`npm run query -- board`,
+  below): `project.currentVersion`; `version.activeSlots`; `task.work`, `active` and `wait` (its
+  `ledger.wait`); `finding.state`, `ownerTasks` and `assignees`; `owner-decision.state`, `tasks`,
+  `decidedBy` and `answeredBy` (its `ledger.answeredBy`); and the `concludes` edges. A field that
+  `default` does not name has no mark yet, which says nothing of where its values come from, and is
+  not to be counted as read by structure; a bundle without `origins` was written before the marks.
+  A marked field with a value no code marked is the error `origin-missing`.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
@@ -1299,8 +1314,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   error (an unknown option, `--rev` or `--work` missing, empty or given twice, or a work directory
   that exists and is not an empty directory), before anything is created or cloned.
 
-`npm run query` answers questions about one entity from a bundle that already exists; it never
-runs the extractor and never writes to the bundle:
+`npm run query` answers questions about one entity, or gives the board of a project, from a bundle
+that already exists; it never runs the extractor and never writes to the bundle:
 
 ```sh
 npm run query -- entity krepi/0.1/F00/T02                            # the entity
@@ -1308,6 +1323,8 @@ npm run query -- entity docs/decisions/0036-kyma-into-kyto-and-hil.md   # the en
 npm run query -- neighbors krepi/0.1/F00/T02 --edge depends --direction in
 npm run query -- backlinks KD-72                                     # what mentions it
 npm run query -- diagnostics plans/krepi-0.1.md --level info
+npm run query -- board                                               # what the work rests on, and where each value comes from
+npm run query -- board krepi --class slots --class decisions
 npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
 ```
 
@@ -1326,20 +1343,34 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   document, record or ADR (at its current path); for any other entity, the lines from `src.line`
   to `src.endLine` of its source. `--level` and `--code` (both repeatable) keep those levels and
   codes. An entity without a source (a PR, a commit, a tag) has none.
+- `board [<project>]...`: for each project with a current version (or those named), four classes of
+  facts, each value with its origin mark (`Core.origins`, Use above) and, of a value from the ledger,
+  the seq it rests on: `versions` (the current version), `slots` (活动位数, and of each task of the
+  stage its work state, whether it is in a slot and what it waits for), `findings` (state, tasks) and
+  `decisions` (state, tasks, who answered, what records it). `--class <name>` (repeatable) keeps those
+  classes. The findings and decisions listed are those the export has a row of (T61, T57) or, of a
+  project that is not switched, those of its current status page; the others are counted (`outside`).
+  The projects that are not switched come after the others and are counted apart, as are the calls of
+  the old reading for them; `switched` gives, for the others together, the values read by the old
+  reading, its calls for a reason D3 of koine/0.3/A02/T01 does not allow, and those for a project
+  rolled back. The text lists the tasks in a slot or waiting and the open findings and decisions;
+  `--json` lists every value. A mark is on the four classes only: that a field has none is not that
+  it is read by structure (Use above).
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): only
   `core.json`, and `backlinks.json` for `backlinks`. Output is text, or with `--json` one object
   whose types are in [shared/query.ts](shared/query.ts). npm prints its own banner on standard
   output; use `npm run -s query` (or `npx tsx query/main.ts`) when a program reads the output.
-- Exit status: 0 when the argument names an entity, even when the answer is empty; 1 when it
-  names nothing (one line on standard error, nothing on standard output); 2 on a usage error (an
-  unknown command, option, edge kind, direction or level, or an option of another command) or when
-  there is no bundle (`core.json`, and `backlinks.json` for `backlinks`, missing, unreadable, or
-  not JSON of a bundle's shape); 3 on any other failure, such as an entity or an edge of the bundle
-  without a field the command reads: nothing on standard output, and on standard error the
-  exception's message on one line, then its stack trace.
-- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 11,400 entities
-  (`core.json` about 19 MB) each command takes 0.6–0.9 s, the first runs with a cold cache (a new
-  `TMPDIR`, where `tsx` keeps its compiled files) up to about 1.7 s.
+- Exit status: 0 when the argument names an entity, even when the answer is empty; 1 when it names
+  nothing, or no project with a current version (one line on standard error, nothing on standard
+  output); 2 on a usage error (an unknown command, option, edge kind, direction, level or class, or
+  an option of another command) or when there is no bundle (`core.json`, and `backlinks.json` for
+  `backlinks`, missing, unreadable, or not JSON of a bundle's shape), or for `board` one without
+  origin marks (written before koine/0.3/A02/T01 batch 3); 3 on any other failure, such as an
+  entity or an edge of the bundle without a field the command reads: nothing on standard output,
+  and on standard error the exception's message on one line, then its stack trace.
+- Time: a query takes at most 2 s, `tsx` start-up included. On a bundle of about 15,000 entities
+  (`core.json` about 26 MB) each command takes 0.5–0.7 s, `board` and a run with a cold cache (a new
+  `TMPDIR`, where `tsx` keeps its compiled files) included.
 
 `npm run diff` gives what two extractions differ in: the entities, edges and diagnostics of
 `core.json` one has and the other has not, or has otherwise, each with its source (repository,

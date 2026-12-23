@@ -55,6 +55,7 @@ import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
 import { isEntryPoint } from './lib/entry.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
+import { OriginMarks } from './lib/origins.ts';
 import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
 import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
@@ -261,6 +262,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   opts.linkCounts?.push(...cas.counts);
   // The ledger group of /quality (ledger-quality.ts): the export's claims, its lag and the PRs no claim confirms, and
   // the shadow report the run is given.
+  const marks = new OriginMarks();
   const quality: Diagnostic[] = [...ledger.diagnostics];
   if (ledger.switched.size > 0) {
     const isAncestor = async (a: string, b: string) => (await ctx.build.tryRun(['merge-base', '--is-ancestor', a, b])) !== undefined;
@@ -284,9 +286,13 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     diagnostics: [...(opts.diagnostics ?? []), ...specDiagnostics, ...rules.diagnostics, ...frontMatter.diagnostics, ...stages.diagnostics, ...readings.diagnostics,
       ...links.part.diagnostics, ...documents.part.diagnostics, ...math.diagnostics, ...pages.diagnostics, ...citations.part.diagnostics,
       ...system.part.diagnostics, ...cas.part.diagnostics, ...quality],
-    ...(ids ? { ids } : {}), ledger, old,
+    ...(ids ? { ids } : {}), ledger, old, origins: marks,
   }));
   out.core.diagnostics.push(...old.diagnostics());
+  // Where the marked values come from, and the same counts of the old reading as data (Core.origins).
+  const { origins, diagnostics: unmarked } = marks.origins(out.core, old);
+  out.core.origins = origins;
+  out.core.diagnostics.push(...unmarked);
   // Unpinned task artifacts against the task's last merge (artifacts.ts; the join is pure).
   out.core.diagnostics.push(...await timed(timings, 'task artifacts', () => checkTaskArtifacts(out.core.entities, gitArtifacts(ctx))));
   // The lines this commit (or working tree) adds, against the rule for PR and commit references (gate.ts).

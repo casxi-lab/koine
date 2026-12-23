@@ -1,5 +1,6 @@
 // The query command (query/main.ts, `npm run query`): entity, neighbors, backlinks and diagnostics
-// of one entity, read from an existing bundle; the argument is an id or a path (the site's
+// of one entity, and the board of the projects (query/board.ts; its values on whole runs of the extractor
+// are tests/ledger/origins.test.ts's), read from an existing bundle; the argument is an id or a path (the site's
 // Atlas.fileAt, so archived files also by their original paths); text or --json (the types of
 // shared/query.ts); exit codes 0 (found), 1 (unknown id or path: one line on standard error,
 // nothing on standard output), 2 (usage errors, unknown edge kinds and levels, no bundle) and 3
@@ -15,7 +16,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Backlinks, Core, Diagnostic, Edge, Entity } from '../../shared/model.ts';
-import type { BacklinksAnswer, DiagnosticsAnswer, EntityAnswer, NeighborsAnswer } from '../../shared/query.ts';
+import type { BacklinksAnswer, BoardAnswer, DiagnosticsAnswer, EntityAnswer, NeighborsAnswer } from '../../shared/query.ts';
+import { buildAtlas } from '../../src/data/atlas.ts';
 import { query, type QueryRun } from '../../query/main.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -256,6 +258,58 @@ const at = (path: string, line?: number, endLine?: number, repo = 'casxi-build')
   repo, path, sha: SHA, ...(line !== undefined ? { line } : {}), ...(endLine !== undefined ? { endLine } : {}),
 });
 
+describe('npm run query -- board', () => {
+  let data: string;
+  let core: Core;
+  const run = (...argv: string[]) => query(['board', ...argv, '--data', data], {});
+  const json = async (...argv: string[]) => JSON.parse((await run(...argv, '--json')).stdout) as BoardAnswer;
+
+  beforeAll(async () => {
+    data = join(tmp, 'board', 'data');
+    expect((await exec(TSX, ['scripts/write-fixture-bundle.ts', data])).code).toBe(0);
+    core = JSON.parse(await readFile(join(data, 'core.json'), 'utf8')) as Core;
+  });
+
+  it('lists the switched project first and counts the other apart', async () => {
+    const a = await json();
+    expect(a.projects.map(p => [p.project, p.switched, p.sources.old > 0])).toEqual([['kalyx', true, false], ['krepi', false, true]]);
+    expect([a.switched, a.notSwitched]).toEqual([{ old: 0, oldCallsOutsideD3: 0, oldCallsRolledBack: 0 }, [{ project: 'krepi', old: a.projects[1].sources.old, oldCalls: 1 }]]);
+    expect(a.bundle).toEqual({ koine: core.repos[0].head, ledger: core.ledger!.sha, seq: 42 });
+    // every value counts once, a null and an empty list too
+    const [, krepi] = a.projects;
+    expect(Object.values(krepi.sources).reduce((s, n) => s + n, 0)).toBe(2 + 3 * krepi.slots!.tasks.length + 2 * krepi.findings!.length + 4 * krepi.decisions!.length);
+    const text = (await run()).stdout;
+    expect(text).toMatch(/^board: koine [0-9a-f]{8}, ledger [0-9a-f]{8} seq 42\n\nkalyx 0\.2 \(switched\)\n {2}version {4}kalyx@0\.2 \[column\]\n {2}slots {6}3 \[derived\]; /);
+    expect(text).toMatch(/\nswitched: old values 0; old calls outside D3 0, for a project rolled back 0\n\nnot switched, counted apart\nkrepi 0\.1\n/);
+    expect((await run()).stdout).toBe(text);
+  });
+
+  it('gives the projects and the classes asked for', async () => {
+    const a = await json('krepi', '--class', 'versions', '--class', 'decisions');
+    expect(a.classes).toEqual(['versions', 'decisions']);
+    expect(a.projects.map(p => Object.keys(p))).toEqual([['project', 'switched', 'stage', 'version', 'decisions', 'outside', 'sources']]);
+    expect(a.projects[0].decisions!.map(d => [d.id, d.state.source, d.tasks.source])).toEqual([['OD-K05', 'column', 'old']]);
+  });
+
+  it('exits 1 for a key that names no project with a current version', async () => {
+    expect(await run('krepi', 'cas')).toEqual({ code: 1, stdout: '', stderr: 'unknown project, or one without a current version: cas (known: krepi, kalyx)\n' });
+  });
+
+  it('exits 2 on a bundle without the marks: no mark is not "nothing read by wording"', async () => {
+    const { origins, ...without } = core;
+    expect(origins).toBeDefined();
+    const dir = join(tmp, 'board-without', 'data');
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'core.json'), JSON.stringify(without));
+    expect(await query(['board', '--data', dir], {})).toEqual({ code: 2, stdout: '', stderr: 'the bundle has no origins (extracted before koine/0.3/A02/T01 batch 3)\n' });
+    // the site takes the same from both
+    const { core: _with, ...a } = buildAtlas(core);
+    const { core: _without, ...b } = buildAtlas(without as Core);
+    expect(JSON.stringify([...a.byId])).toBe(JSON.stringify([...b.byId]));
+    expect(Object.keys(a)).toEqual(Object.keys(b));
+  });
+});
+
 /** Write core.json (and backlinks.json when given) into a new directory under the temporary one. */
 async function bundle(name: string, core: Partial<Core>, backlinks?: Backlinks): Promise<string> {
   const dir = join(tmp, name, 'data');
@@ -353,6 +407,11 @@ describe('npm run query usage and bundle errors', () => {
       [['neighbors', 'KD-72', '--level', 'info'], /--level is an option of diagnostics, not of neighbors/],
       [['entity', 'KD-72', '--code', 'x'], /--code is an option of diagnostics/],
       [['entity', 'KD-72', '--data'], /argument missing/],
+      [['entity', 'KD-72', '--class', 'slots'], /--class is an option of board, not of entity/],
+      [['board', '--class', 'tasks'], /--class tasks: expected versions, slots, findings, decisions/],
+      [['board', '--edge', 'depends'], /--edge is an option of neighbors, not of board/],
+      [['board', 'krepi', '--level', 'info'], /--level is an option of diagnostics, not of board/],
+      [['board', '--direction', 'in'], /--direction is an option of neighbors, not of board/],
     ];
     for (const [argv, why] of cases) expectUsage(await query(argv, {}), why);
   });
