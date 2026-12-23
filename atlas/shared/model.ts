@@ -891,13 +891,12 @@ export type DocKind =
 
 /**
  * docs/proposals/* metadata (sources/records.ts): `task`, `batch`, `criteria` and `decided_by` of its front matter
- * (koine's docs/governance/metadata.md, 提案), none when it does not write them; `tasks` is its one task. The id, version
- * and family are its own text's.
+ * (koine's docs/governance/metadata.md, 提案), none when it does not write them; `tasks` is its one task. The id is its
+ * title's, else its front matter's, and the family its file name's (cas-*.md) or its id's (SYS-…).
  */
 export interface ProposalInfo {
   id?: string;                    // CAS-CTX-001, SYS-WAIT-001
-  version?: string;
-  family: 'cas-record' | 'sys-feature' | 'comparison' | 'selection' | 'position' | 'plan-change' | 'other';
+  family: 'cas-record' | 'sys-feature' | 'other';
   task?: EntityId;
   tasks: EntityId[];
   batch?: number;

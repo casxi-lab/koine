@@ -81,7 +81,7 @@ function DocHeader({ doc, versions }: { doc: Doc; versions: Version[] }) {
       badges={
         <>
           <Badge variant="muted">{DOC_KIND_LABEL[doc.docKind] ?? doc.docKind}</Badge>
-          {p && <Badge variant="outline">{PROPOSAL_FAMILY_LABEL[p.family] ?? p.family}{p.id ? ` · ${p.id}` : ''}{p.version ? ` v${p.version}` : ''}</Badge>}
+          {p && <Badge variant="outline">{PROPOSAL_FAMILY_LABEL[p.family] ?? p.family}{p.id ? ` · ${p.id}` : ''}</Badge>}
           <Badge variant="outline">{formatBytes(doc.bytes)}</Badge>
           {doc.frontMatter && <Badge variant="solid">有元数据</Badge>}
         </>

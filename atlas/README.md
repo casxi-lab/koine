@@ -206,7 +206,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (the H1) and what is only shown: the first clause of 性质, the line of the criteria line, and the PRs
   and ADRs it names beside its own (`mentionedPrs`, `citedAdrs`). Front matter that does not parse is
   front matter with nothing in it. The same holds in the timeline (`recordHead`), and of a proposal's
-  task, batch, criteria and `decided_by` (`proposalHead`; its id, version and family are its text's).
+  task, batch, criteria and `decided_by` (`proposalHead`), whose id is its
+  title's, else its front matter's `id`, and whose family is its file name's (`cas-*.md`) or its id's
+  (`SYS-…`).
   - What it gives a task (`extractor/join.ts`): its batches and their ticks; a criterion a plan
     change reopened (`criteria_reopened`) counts as checked by the last tick since only (DD-251):
     that of a batch after `after_batch`, or of a record outside a numbered batch or of another task

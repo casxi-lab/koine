@@ -86,11 +86,7 @@ export const RECORD_FIELD_LABEL: Record<RecordField, string> = {
 export const PROPOSAL_FAMILY_LABEL: Record<ProposalInfo['family'], string> = {
   'cas-record': 'CAS 记录',
   'sys-feature': '系统功能提案',
-  comparison: '比较',
-  selection: '选型',
-  position: '立场',
-  'plan-change': '计划变更',
-  other: '其他',
+  other: '提案',
 };
 
 export const SAMPLE_EVENT_LABEL: Record<NonNullable<HistoryRecord['event']>, string> = {

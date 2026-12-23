@@ -277,30 +277,18 @@ export function proposalHead(data: Readonly<Record<string, unknown>> | undefined
   return { ...(task ? { task } : {}), ...(batch ? { batch } : {}), criteria: list(data.criteria, /^D\d+$/) ?? [], ...(decidedBy ? { decidedBy } : {}) };
 }
 
-/** What the text of a proposal names itself: its id and version, and the family its file name, id or 性质 bullet gives. */
-export function proposalText(path: string, md: MdDoc): Pick<ProposalInfo, 'id' | 'version' | 'family'> {
-  const h1 = md.title ?? '';
-  const bullets = md.headerBullets();
-  const idBullet = bullets.find(b => /提案 ID/.test(b.label));
-  const id = PROPOSAL_ID.exec(h1)?.[1] ?? (idBullet ? PROPOSAL_ID.exec(idBullet.value)?.[1] : undefined);
-  const version = idBullet ? /`[^`]+`\s*\/\s*(\d+)|规格版本：\s*(\d+)/.exec(idBullet.value) : undefined;
-  const nature = bullets.find(b => b.label === '性质');
-  const natureText = nature ? plainText(nature.value) : '';
-  const family: ProposalInfo['family'] = posix.basename(path).startsWith('cas-') ? 'cas-record'
-    : id?.startsWith('SYS-') ? 'sys-feature'
-    : /立场清单/.test(natureText) ? 'position'
-    : /(?<!不是)比较提案/.test(natureText) ? 'comparison'
-    : /选型提案/.test(natureText) ? 'selection'
-    : /计划变更提案/.test(natureText) ? 'plan-change'
-    : 'other';
-  return { ...(id ? { id } : {}), ...(version ? { version: version[1] ?? version[2] } : {}), family };
+/** What a proposal is: its id (its title's, else its front matter's `id`), and the family its file name or id gives. */
+export function proposalId(path: string, md: MdDoc): Pick<ProposalInfo, 'id' | 'family'> {
+  const own = md.frontMatter.data?.id;
+  const id = PROPOSAL_ID.exec(md.title ?? '')?.[1] ?? (typeof own === 'string' ? PROPOSAL_ID.exec(own)?.[1] : undefined);
+  return { ...(id ? { id } : {}), family: posix.basename(path).startsWith('cas-') ? 'cas-record' : id?.startsWith('SYS-') ? 'sys-feature' : 'other' };
 }
 
 /** Proposal as a Doc entity with its metadata (contentShard comes from sources/docs.ts on merge). */
 export function parseProposal(path: string, text: string, ctx: ParseCtx): { doc: ProposalDoc; diagnostics: Diagnostic[] } {
   const { doc, md, diagnostics } = parseDoc(path, text, ctx);
   // Its task and tasks are the front matter's one; the page's proposal keys are those of the files other than cas-*.md.
-  const own = proposalText(path, md);
+  const own = proposalId(path, md);
   const head = proposalHead(own.family === 'cas-record' ? undefined : md.frontMatter.data);
   return { doc: { ...doc, proposal: { ...own, ...head, tasks: head.task ? [head.task] : [] } }, diagnostics };
 }

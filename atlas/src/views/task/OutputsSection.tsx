@@ -28,10 +28,6 @@ type PrFilter = (typeof PR_FILTERS)[number];
 export const PROPOSAL_FAMILY_LABEL: Record<string, string> = {
   'cas-record': 'CAS 记录',
   'sys-feature': '系统功能',
-  comparison: '比较提案',
-  selection: '选型提案',
-  position: '立场提案',
-  'plan-change': '计划变更',
   other: '提案',
 };
 
