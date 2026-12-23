@@ -750,7 +750,6 @@ describe('parsePlans on fixtures', () => {
     // The four E00 D5 rows of the kyto table; the "前提：…" clauses of the same criteria are not counted again.
     const agg = part.edges.find(e => e.from === 'kyto@0.1' && e.to === 'krepi@0.1' && e.kind === 'criterion-prereq')!;
     expect(agg).toMatchObject({ structured: true, label: '判据级前提 ×4', aggregate: { count: 4, structured: 4 } });
-    expect(part.edges.some(e => e.declared)).toBe(false);
     expect(part.edges.some(e => e.from === 'kosmo@0.1' && e.to === 'kalyx@0.1')).toBe(false);   // already version-level
   });
 

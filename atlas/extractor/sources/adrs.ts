@@ -26,7 +26,6 @@
 
 import { posix } from 'node:path';
 import type { Nodes } from 'mdast';
-import { scanRefs } from '../../shared/ids.ts';
 import type {
   Adr, AdrRelation, AdrRelationType, Day, Decision, Diagnostic, Edge, EntityId, Md, ProjectId, SourceRef,
 } from '../../shared/model.ts';
@@ -805,23 +804,6 @@ function headerParagraphs(md: MdDoc): string[] {
     const n = kids[i] as Nodes;
     if (n.type === 'heading') break;
     if (n.type === 'paragraph') out.push(md.rawOf(n));
-  }
-  return out;
-}
-
-function authorityLinks(md: MdDoc, b: HeaderBullet): DocPointer[] {
-  const out: DocPointer[] = [];
-  const raw = b.value;
-  let from = 0;
-  for (const l of md.links({ line: b.line, endLine: b.endLine })) {
-    const at = raw.indexOf(l.raw, from);
-    if (at === -1) continue;
-    from = at + l.raw.length;
-    const rest = raw.slice(from);
-    const stop = rest.search(/[；。]/);
-    if (!/为准/.test(stop === -1 ? rest : rest.slice(0, stop))) continue;
-    const t = resolveAdrLink(l.url);
-    if (t) out.push({ path: t.path, ...(t.anchor ? { anchor: t.anchor } : {}), line: l.line });
   }
   return out;
 }

@@ -79,7 +79,7 @@ const koine = (c: PlanCells) => planned({ 'plans/koine.md': delivery('koine', '0
 
 /** The target scope of `project`: `## <heading>` and a table of a type under it, one after the other. */
 const scope = (project: string, ...parts: [heading: string, table: string][]) => page(`# ${project} 目标全集`, '', ...parts.flatMap(([h, t]) => [h, '', t]));
-const S = '### S 显示', CODES = '## 代码目录\n\n### S 显示', SPLIT = '## 拆分的代码';
+const CODES = '## 代码目录\n\n### S 显示', SPLIT = '## 拆分的代码';
 const kalyx = (p: { old?: string; first?: string; whole?: string; split?: string }) => planned({
   'plans/kalyx.md': delivery('kalyx', '0.2'), 'plans/kalyx-target-scope.md': scope('kalyx',
     ['## 地基组件', typed('L06', [['ENG-VEC', '向量', '0.2', p.first ?? '调用者']])], ['## 旧项', typed('L05', [['R-01', p.old ?? '能力', '0.2']])],

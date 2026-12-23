@@ -160,6 +160,8 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
     for (const code of ['active-slot-mismatch', 'next-step-shape', 'reading-table', 'reading-columns']) expect(codes, code).not.toContain(code);
     expect(r.core.diagnostics.filter(d => d.level === 'warning' && d.code !== 'repo-missing').map(diagLine)).toEqual([
       'warning plan-missing plans/roadmap.md is missing', 'warning readme-no-stage-table progress/README.md has no R-stage table',
+      // the invented README.md links every file, the two archived pages of the frozen IDs too
+      ...['plans', 'progress'].map((d, i) => `warning doc-frozen-basis README.md:${3 + i}: links to archive/${d}/archive/system.md (archived) without a pinned commit; pin it (https://github.com/casxi-lab/koine/blob/<commit>/<path>, or koine@<commit>:<path>)`),
     ]);
   });
 
