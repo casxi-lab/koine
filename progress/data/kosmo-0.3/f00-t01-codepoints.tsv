@@ -1,0 +1,163 @@
+codepoint	unicode_name	group	use	basis
+U+0020	SPACE	ascii	只读字符块与一行线性文字中的空格；呈现树中的间距由运算符表给出，不画空格字形	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0021	EXCLAMATION MARK	ascii	只读字符块；条件中的 `!=` 画 U+2260	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0022	QUOTATION MARK	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0023	NUMBER SIGN	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0024	DOLLAR SIGN	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0025	PERCENT SIGN	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0026	AMPERSAND	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0027	APOSTROPHE	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0028	LEFT PARENTHESIS	ascii	圆括号；要伸缩	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0029	RIGHT PARENTHESIS	ascii	圆括号；要伸缩	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002A	ASTERISK	ascii	只读字符块；呈现树中的乘号画 U+22C5 或 U+00D7，或省略	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002B	PLUS SIGN	ascii	加号与正号	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002C	COMMA	ascii	函数参数与条件之间的逗号	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002D	HYPHEN-MINUS	ascii	只读字符块；呈现树中的减号与负号画 U+2212	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002E	FULL STOP	ascii	小数点；带点的名字原样画	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+002F	SOLIDUS	ascii	只读字符块；呈现树中的除法画分数线	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0030	DIGIT ZERO	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0031	DIGIT ONE	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0032	DIGIT TWO	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0033	DIGIT THREE	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0034	DIGIT FOUR	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0035	DIGIT FIVE	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0036	DIGIT SIX	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0037	DIGIT SEVEN	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0038	DIGIT EIGHT	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0039	DIGIT NINE	ascii	数字	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003A	COLON	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003B	SEMICOLON	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003C	LESS-THAN SIGN	ascii	关系运算符	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003D	EQUALS SIGN	ascii	条件中的 `==` 画作一个等号	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003E	GREATER-THAN SIGN	ascii	关系运算符	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+003F	QUESTION MARK	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0040	COMMERCIAL AT	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0041	LATIN CAPITAL LETTER A	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0042	LATIN CAPITAL LETTER B	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0043	LATIN CAPITAL LETTER C	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0044	LATIN CAPITAL LETTER D	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0045	LATIN CAPITAL LETTER E	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0046	LATIN CAPITAL LETTER F	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0047	LATIN CAPITAL LETTER G	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0048	LATIN CAPITAL LETTER H	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0049	LATIN CAPITAL LETTER I	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004A	LATIN CAPITAL LETTER J	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004B	LATIN CAPITAL LETTER K	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004C	LATIN CAPITAL LETTER L	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004D	LATIN CAPITAL LETTER M	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004E	LATIN CAPITAL LETTER N	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+004F	LATIN CAPITAL LETTER O	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0050	LATIN CAPITAL LETTER P	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0051	LATIN CAPITAL LETTER Q	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0052	LATIN CAPITAL LETTER R	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0053	LATIN CAPITAL LETTER S	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0054	LATIN CAPITAL LETTER T	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0055	LATIN CAPITAL LETTER U	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0056	LATIN CAPITAL LETTER V	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0057	LATIN CAPITAL LETTER W	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0058	LATIN CAPITAL LETTER X	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0059	LATIN CAPITAL LETTER Y	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005A	LATIN CAPITAL LETTER Z	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005B	LEFT SQUARE BRACKET	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005C	REVERSE SOLIDUS	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005D	RIGHT SQUARE BRACKET	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005E	CIRCUMFLEX ACCENT	ascii	只读字符块；呈现树中的乘方画上标	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+005F	LOW LINE	ascii	带 `_` 的名字原样画，0.3 不排成下标	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0060	GRAVE ACCENT	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0061	LATIN SMALL LETTER A	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0062	LATIN SMALL LETTER B	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0063	LATIN SMALL LETTER C	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0064	LATIN SMALL LETTER D	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0065	LATIN SMALL LETTER E	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0066	LATIN SMALL LETTER F	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0067	LATIN SMALL LETTER G	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0068	LATIN SMALL LETTER H	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0069	LATIN SMALL LETTER I	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006A	LATIN SMALL LETTER J	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006B	LATIN SMALL LETTER K	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006C	LATIN SMALL LETTER L	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006D	LATIN SMALL LETTER M	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006E	LATIN SMALL LETTER N	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+006F	LATIN SMALL LETTER O	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0070	LATIN SMALL LETTER P	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0071	LATIN SMALL LETTER Q	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0072	LATIN SMALL LETTER R	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0073	LATIN SMALL LETTER S	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0074	LATIN SMALL LETTER T	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0075	LATIN SMALL LETTER U	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0076	LATIN SMALL LETTER V	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0077	LATIN SMALL LETTER W	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0078	LATIN SMALL LETTER X	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+0079	LATIN SMALL LETTER Y	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+007A	LATIN SMALL LETTER Z	ascii	两个字母以上的名字与函数名（直体）；只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+007B	LEFT CURLY BRACKET	ascii	分段函数左侧的花括号；要伸缩	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+007C	VERTICAL LINE	ascii	绝对值的竖线；要伸缩	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+007D	RIGHT CURLY BRACKET	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+007E	TILDE	ascii	只读字符块	ADR-0043 决策 1 的输入字符集；kalyx 的显示文本是可打印 ASCII（kalyx@v0.2.0:docs/semantics.md）
+U+1D434	MATHEMATICAL ITALIC CAPITAL A	math-italic	一个字母的名字 `A`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D435	MATHEMATICAL ITALIC CAPITAL B	math-italic	一个字母的名字 `B`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D436	MATHEMATICAL ITALIC CAPITAL C	math-italic	一个字母的名字 `C`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D437	MATHEMATICAL ITALIC CAPITAL D	math-italic	一个字母的名字 `D`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D438	MATHEMATICAL ITALIC CAPITAL E	math-italic	一个字母的名字 `E`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D439	MATHEMATICAL ITALIC CAPITAL F	math-italic	一个字母的名字 `F`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43A	MATHEMATICAL ITALIC CAPITAL G	math-italic	一个字母的名字 `G`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43B	MATHEMATICAL ITALIC CAPITAL H	math-italic	一个字母的名字 `H`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43C	MATHEMATICAL ITALIC CAPITAL I	math-italic	一个字母的名字 `I`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43D	MATHEMATICAL ITALIC CAPITAL J	math-italic	一个字母的名字 `J`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43E	MATHEMATICAL ITALIC CAPITAL K	math-italic	一个字母的名字 `K`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D43F	MATHEMATICAL ITALIC CAPITAL L	math-italic	一个字母的名字 `L`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D440	MATHEMATICAL ITALIC CAPITAL M	math-italic	一个字母的名字 `M`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D441	MATHEMATICAL ITALIC CAPITAL N	math-italic	一个字母的名字 `N`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D442	MATHEMATICAL ITALIC CAPITAL O	math-italic	一个字母的名字 `O`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D443	MATHEMATICAL ITALIC CAPITAL P	math-italic	一个字母的名字 `P`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D444	MATHEMATICAL ITALIC CAPITAL Q	math-italic	一个字母的名字 `Q`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D445	MATHEMATICAL ITALIC CAPITAL R	math-italic	一个字母的名字 `R`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D446	MATHEMATICAL ITALIC CAPITAL S	math-italic	一个字母的名字 `S`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D447	MATHEMATICAL ITALIC CAPITAL T	math-italic	一个字母的名字 `T`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D448	MATHEMATICAL ITALIC CAPITAL U	math-italic	一个字母的名字 `U`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D449	MATHEMATICAL ITALIC CAPITAL V	math-italic	一个字母的名字 `V`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44A	MATHEMATICAL ITALIC CAPITAL W	math-italic	一个字母的名字 `W`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44B	MATHEMATICAL ITALIC CAPITAL X	math-italic	一个字母的名字 `X`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44C	MATHEMATICAL ITALIC CAPITAL Y	math-italic	一个字母的名字 `Y`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44D	MATHEMATICAL ITALIC CAPITAL Z	math-italic	一个字母的名字 `Z`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44E	MATHEMATICAL ITALIC SMALL A	math-italic	一个字母的名字 `a`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D44F	MATHEMATICAL ITALIC SMALL B	math-italic	一个字母的名字 `b`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D450	MATHEMATICAL ITALIC SMALL C	math-italic	一个字母的名字 `c`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D451	MATHEMATICAL ITALIC SMALL D	math-italic	一个字母的名字 `d`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D452	MATHEMATICAL ITALIC SMALL E	math-italic	一个字母的名字 `e`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D453	MATHEMATICAL ITALIC SMALL F	math-italic	一个字母的名字 `f`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D454	MATHEMATICAL ITALIC SMALL G	math-italic	一个字母的名字 `g`（数学斜体）	MathML Core 的 math-auto 映射
+U+210E	PLANCK CONSTANT	math-italic	一个字母的名字 `h`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D456	MATHEMATICAL ITALIC SMALL I	math-italic	一个字母的名字 `i`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D457	MATHEMATICAL ITALIC SMALL J	math-italic	一个字母的名字 `j`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D458	MATHEMATICAL ITALIC SMALL K	math-italic	一个字母的名字 `k`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D459	MATHEMATICAL ITALIC SMALL L	math-italic	一个字母的名字 `l`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45A	MATHEMATICAL ITALIC SMALL M	math-italic	一个字母的名字 `m`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45B	MATHEMATICAL ITALIC SMALL N	math-italic	一个字母的名字 `n`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45C	MATHEMATICAL ITALIC SMALL O	math-italic	一个字母的名字 `o`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45D	MATHEMATICAL ITALIC SMALL P	math-italic	一个字母的名字 `p`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45E	MATHEMATICAL ITALIC SMALL Q	math-italic	一个字母的名字 `q`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D45F	MATHEMATICAL ITALIC SMALL R	math-italic	一个字母的名字 `r`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D460	MATHEMATICAL ITALIC SMALL S	math-italic	一个字母的名字 `s`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D461	MATHEMATICAL ITALIC SMALL T	math-italic	一个字母的名字 `t`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D462	MATHEMATICAL ITALIC SMALL U	math-italic	一个字母的名字 `u`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D463	MATHEMATICAL ITALIC SMALL V	math-italic	一个字母的名字 `v`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D464	MATHEMATICAL ITALIC SMALL W	math-italic	一个字母的名字 `w`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D465	MATHEMATICAL ITALIC SMALL X	math-italic	一个字母的名字 `x`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D466	MATHEMATICAL ITALIC SMALL Y	math-italic	一个字母的名字 `y`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D467	MATHEMATICAL ITALIC SMALL Z	math-italic	一个字母的名字 `z`（数学斜体）	MathML Core 的 math-auto 映射
+U+1D70B	MATHEMATICAL ITALIC SMALL PI	math-italic	常数 `pi`（数学斜体，与一个字母的名字同例）	MathML Core 的 math-auto 映射；`pi` 是 kalyx 的保留名
+U+2212	MINUS SIGN	operator	减号与负号	二元运算与一元负号
+U+00D7	MULTIPLICATION SIGN	operator	两侧都是数时的乘号；科学记数与工程记数的乘号	显示设置（kosmo/0.3/F06/T00 D1）
+U+22C5	DOT OPERATOR	operator	不能省略的乘号	二元运算；省略乘号的规则见 ADR
+U+00B1	PLUS-MINUS SIGN	operator	近似值“中点 ± 半径”	近似行第 9 栏（kosmo/0.3/F07/T01 D1）
+U+2248	ALMOST EQUAL TO	relation	舍入过的值与近似值前面的记号	不冒充精确（kosmo/0.3/F06/T00 D2）
+U+2260	NOT EQUAL TO	relation	条件中的 `!=`	kalyx@v0.2.0:docs/semantics.md 的 relation
+U+2264	LESS-THAN OR EQUAL TO	relation	条件中的 `<=`	kalyx@v0.2.0:docs/semantics.md 的 relation
+U+2265	GREATER-THAN OR EQUAL TO	relation	条件中的 `>=`	kalyx@v0.2.0:docs/semantics.md 的 relation
+U+00AC	NOT SIGN	logic	条件中的 `not(…)`	kalyx@v0.2.0:docs/semantics.md 的 condition
+U+2227	LOGICAL AND	logic	条件中的 `and(…)`	kalyx@v0.2.0:docs/semantics.md 的 condition
+U+2228	LOGICAL OR	logic	条件中的 `or(…)`	kalyx@v0.2.0:docs/semantics.md 的 condition
+U+221A	SQUARE ROOT	radical	根号；要伸缩	平方根与 n 次根
+U+22EF	MIDLINE HORIZONTAL ELLIPSIS	ellipsis	省略节点	ADR-0043 决策 7 的省略节点（kosmo/0.3/F06/T01 D1）
+U+25A1	WHITE SQUARE	placeholder	线性文字中的空位；二维式子中的空位由引擎画框，不用字形	ADR-0043 决策 4；kosmo/0.3/F03/T00 D1
