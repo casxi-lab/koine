@@ -20,7 +20,6 @@ import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, ACTOR, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
@@ -30,6 +29,9 @@ const KOINE = `${W}/koine/0.3-a05-t00-b2`;
 const KRYPI = `${W}/krepi/v02-t01`;
 const KALYX = `${W}/kalyx/f04-t00`;
 const KYTO = `${W}/kyto/e00-t03`;
+const KRINO = `${W}/koine/krino-0.1-h00-t01`;
+/** The five projects whose rows decide where ADR numbers are taken (编号与租约, 下限), in 台账. */
+const FIVE: Record<string, LedgerState> = { koine: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账', krepi: '台账' };
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -213,17 +215,17 @@ describe('offline (rows 59–62)', () => {
   });
   it('numbers of the lease are used offline as online (row 61)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: true, number: 'OD-D01' });
     s.server.online = false;
     const take = await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE);
-    expect(take).toMatchObject({ ok: true, number: 'OD-D2' });
-    const open = { type: 'decision.open', subject: 'OD-D2', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } };
+    expect(take).toMatchObject({ ok: true, number: 'OD-D02' });
+    const open = { type: 'decision.open', subject: 'OD-D02', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } };
     expect(await submit(s.agent, KOINE, [open])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
     // Nothing of OD-D may be returned while its events wait (row 68).
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 5, to: 10 } }])).toMatchObject({ outcomes: [{ code: 'prefix-queued' }] });
     s.server.online = true;
     await s.agent.refresh();
-    expect(s.server.events.map(e => [e.type, e.subject])).toEqual([['id.lease', 'OD-D'], ['decision.open', 'OD-D2']]);
+    expect(s.server.events.map(e => [e.type, e.subject])).toEqual([['id.lease', 'OD-D'], ['decision.open', 'OD-D02']]);
   });
   it('outside a worktree, events of no task wait unsigned under their project, sent from that project\'s worktree only (row 62)', async () => {
     const s = setup();
@@ -242,7 +244,7 @@ describe('offline (rows 59–62)', () => {
 describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => {
   it('a return queued offline is posted later: the queue it is judged against leaves it out (M1)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D1' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D01' });
     s.server.online = false;
     expect(await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 6, to: 10 } }])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
     s.server.online = true;
@@ -340,8 +342,8 @@ describe('review 1: the queue and the order of checks (M1, M3, L1–L3)', () => 
 describe('leases and the mirror (rows 63–65)', () => {
   it('leases and queues are the project\'s, not the session\'s: a second session goes on with the numbers left (row 63)', async () => {
     const s = setup();
-    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-12' }, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-1' });
-    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-7' }, prefix: 'DD' }, `${W}/koine/0.3-g00-t03`)).toMatchObject({ number: 'DD-2' });
+    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-12' }, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-01' });
+    expect(await s.agent.handle({ op: 'take', actor: { session: 'project', label: 'calculator-7' }, prefix: 'DD' }, `${W}/koine/0.3-g00-t03`)).toMatchObject({ number: 'DD-02' });
     expect(s.deps.store.project('koine').taken).toEqual({ DD: [1, 2] });
     expect(s.deps.store.projects()).toEqual(['koine']);
   });
@@ -358,11 +360,10 @@ describe('leases and the mirror (rows 63–65)', () => {
     expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
   });
   it('ADR: the project that writes the ADR leases one number when it takes one, never ahead; offline it is refused as lease-exhausted (OD-D301 question 2)', async () => {
-    const all = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
     const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', actor: ACTOR, prefix: 'ADR' }, cwd);
     const before = setup();
     expect(await take(before.agent, KALYX)).toMatchObject({ ok: false, code: 'shared-before-all-ledger' });
-    const s = setup({ effectivity: sampleEffectivity(all) });
+    const s = setup({ effectivity: sampleEffectivity(FIVE) });
     s.server.inject({ id: 'ig-adr', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix: 'ADR', max: 83 }, source: 'koine@0000000:docs/decisions/0083-koine-single-record.md:1' } });
     expect(await take(s.agent, KALYX)).toMatchObject({ ok: true, project: 'kalyx', number: 'ADR-0084' });
     // kalyx's number is not koine's: koine leases the next one.
@@ -373,6 +374,25 @@ describe('leases and the mirror (rows 63–65)', () => {
     ]);
     s.server.online = false;
     expect(await take(s.agent, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
+  });
+  /** A session of `cwd` takes one number of `prefix` with the effectivity table `rows`, the floor of `prefix` at `floor`: the answer in short, and the leases. */
+  async function takes(cwd: string, prefix: string, floor: number, rows: Record<string, LedgerState>) {
+    const s = setup({ effectivity: sampleEffectivity(rows) });
+    s.server.inject({ id: `ig-${prefix.toLowerCase()}`, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix, max: floor }, source: 'koine@0000000:progress/README.md:1' } });
+    const a = await s.agent.handle({ op: 'take', actor: ACTOR, prefix }, cwd);
+    return [a.ok ? `${a.project} ${a.number}` : a.code, ...s.server.events.filter(e => e.type === 'id.lease').map(e => [e.project, e.mode, e.payload])];
+  }
+  it('krino in 台账 takes its numbers: FD leased five at a time, OD-F three (koine/0.3/A05/T11 D1 (i), D2)', async () => {
+    const rows = { ...FIVE, krino: '台账' as const };
+    expect({ FD: await takes(KRINO, 'FD', 5, rows), 'OD-F': await takes(KRINO, 'OD-F', 12, rows) }).toEqual({
+      FD: ['krino FD-06', ['krino', 'ledger', { from: 6, to: 10 }]], 'OD-F': ['krino OD-F13', ['krino', 'ledger', { from: 13, to: 15 }]],
+    });
+  });
+  it('koine takes an ADR number whatever krino\'s row reads, and none while one of the five is rolled back (koine/0.3/A05/T11 D1 (ii), D2; OD-D661)', async () => {
+    const koine = (krino?: LedgerState, others: Record<string, LedgerState> = {}) => takes(KOINE, 'ADR', 102, { ...FIVE, ...others, ...(krino ? { krino } : {}) });
+    const leased = ['koine ADR-0103', ['koine', 'ledger', { from: 103, to: 103 }]];
+    expect({ 'no row': await koine(), 影子: await koine('影子'), 台账: await koine('台账'), 已回退: await koine('已回退') }).toEqual({ 'no row': leased, 影子: leased, 台账: leased, 已回退: leased });
+    for (const krino of [undefined, '台账', '已回退'] as const) expect(await koine(krino, { kosmo: '已回退' })).toEqual(['shared-before-all-ledger']);
   });
   it('the mirror holds the stored events and the head, survives a restart, and refuses a broken chain (row 65)', async () => {
     const s = setup();
@@ -683,8 +703,8 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
   const other = { id: 'other-000001', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect: 0, sig: 'A'.repeat(86) + '==' };
   /** A question and its answer, the second standing on the first (`decision-not-open` without it). */
   const asked = [
-    { type: 'decision.open', subject: 'OD-D1', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } },
-    { type: 'decision.answer', subject: 'OD-D1', payload: { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) } },
+    { type: 'decision.open', subject: 'OD-D01', payload: { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'calculator-12' } },
+    { type: 'decision.answer', subject: 'OD-D01', payload: { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) } },
   ];
   /** Two drafts of one subject written outside any worktree, each declaring its project. */
   const notices = ['koine#1', 'koine#2'].map(about => ({ type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about, kind: 'consult' } }));
@@ -707,7 +727,7 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     const server = new DroppingServer();
     const s = setup({ server });
     server.dropAfterPosts = 2; // the lease, then the question
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D01' });
     server.online = false;
     expect(await submit(s.agent, KOINE, asked)).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }, { status: 'queued' }] });
     // homelab is back: the next request posts what waits, and homelab stops answering once the question is stored
@@ -723,12 +743,12 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     const s = setup({ server });
     // the lease waits to be posted; its numbers are handed out, and a question under one waits behind it
     expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'lease-exhausted', waiting: 1 });
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D01' });
     expect(await submit(s.agent, KOINE, [asked[0]])).toMatchObject({ ok: true, waiting: 2, outcomes: [{ status: 'queued' }] });
     // homelab is back, another writer's event comes first, and homelab stops answering once the lease is stored
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 1 });
-    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'decision.open', subject: 'OD-D1' } }]);
+    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'decision.open', subject: 'OD-D01' } }]);
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
     expect(held(server)).toEqual([[1, 'task.resume', 0], [2, 'id.lease', 0], [3, 'decision.open', 0]]);
@@ -761,9 +781,9 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
   it('take: a lease stored and not read back gives its numbers, not lease-exhausted', async () => {
     const server = new DroppingServer();
     const s = setup({ server });
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: true, project: 'koine', number: 'OD-D1', mode: 'shadow', waiting: 0, rejected: [] });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: true, project: 'koine', number: 'OD-D01', mode: 'shadow', waiting: 0, rejected: [] });
     // offline as online (row 61)
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D2' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D02' });
     expect(server.events.map(e => [e.type, e.payload])).toEqual([['id.lease', { from: 1, to: 10 }]]);
   });
 
@@ -775,7 +795,7 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     // homelab still does not answer: no other lease is prepared on the mirror that lacks this one
     expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: false, code: 'not-read-back', reason: expect.stringContaining('no lease of OD-D is prepared on it') });
     server.online = true;
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D1' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toMatchObject({ ok: true, number: 'OD-D01' });
     expect(server.events.filter(e => e.type === 'id.lease')).toHaveLength(1);
   });
 
@@ -808,10 +828,10 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
   it('read back: the queue posted later, the declared drafts and take answer as before the fix', async () => {
     const s = setup();
     const said = { ok: true, project: 'koine', waiting: 0, rejected: [] };
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D1', mode: 'shadow' });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D01', mode: 'shadow' });
     s.server.online = false;
     await submit(s.agent, KOINE, asked);
-    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D2', mode: 'shadow', waiting: 2 });
+    expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: 'OD-D02', mode: 'shadow', waiting: 2 });
     s.server.online = true;
     expect(await op(s, { op: 'status' })).toEqual(said);
     await submit(s.agent, '/w/repos/koine', notices);
@@ -820,7 +840,7 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     // the segment used up while homelab does not answer: lease-exhausted, as before (row 64)
     for (let n = 3; n <= 8; n++) await op(s, { op: 'take', prefix: 'OD-D' });
     s.server.online = false;
-    for (let n = 9; n <= 10; n++) expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: `OD-D${n}`, mode: 'shadow' });
+    for (let n = 9; n <= 10; n++) expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: `OD-D${String(n).padStart(2, '0')}`, mode: 'shadow' });
     expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: false, code: 'lease-exhausted', reason: 'no number of OD-D is left and the ledger server is unreachable', waiting: 0, rejected: [] });
   });
 });
@@ -1076,7 +1096,7 @@ describe('an event in the mirror and still in the queue (koine/0.3/A05/T10 D1 (i
   it('its subject is not among those that wait: numbers of a prefix are returned as when nothing of it is queued', async () => {
     const server = new LosingServer();
     const s = setup({ server });
-    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D1' });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D01' });
     server.lose = 1;
     await submit(s.agent, KOINE, [{ type: 'id.return', subject: 'OD-D', payload: { from: 9, to: 10 } }]);
     Object.assign(server, { online: true, pages: 1 });
@@ -1125,7 +1145,7 @@ describe('a draft written outside a worktree under an id the ledger holds (koine
   const notice = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' }, id: 'reused-000001' };
   /** Stored in a worktree as `first`, written again outside as `second` once `between` happened, then posted from the worktree. */
   async function twice(first: Record<string, unknown>, second: Record<string, unknown>, between: (table: Record<string, LedgerState>) => void = () => undefined, cwd = KOINE) {
-    const table: Record<string, LedgerState> = { ...Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const])), koine: '影子' };
+    const table: Record<string, LedgerState> = { ...FIVE, koine: '影子' };
     const s = setup({ effectivity: p => table[p] });
     if (first.project !== second.project) table.koine = '台账'; // ADR numbers are leased once every project is on the ledger
     expect(await submit(s.agent, KOINE, [first])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });
@@ -1183,9 +1203,9 @@ describe('a decision\'s registration corrected through the agent (koine/0.3/A05/
   it('an answer\'s number as the basis of finding.assign and finding.note: right in form (D1 (v))', async () => {
     const s = setup({ plan: samplePlan({ defined: [A] }) });
     const finding = { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] };
-    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-1' });
-    const on = (basis: string) => [{ type: 'finding.assign', subject: 'DD-1', payload: { assignees: [A], basis } }, { type: 'finding.note', subject: 'DD-1', payload: { text: 't', basis } }];
-    expect(await submit(s.agent, KOINE, [{ type: 'finding.open', subject: 'DD-1', payload: finding }])).toMatchObject({ ok: true });
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'DD' }, KOINE)).toMatchObject({ number: 'DD-01' });
+    const on = (basis: string) => [{ type: 'finding.assign', subject: 'DD-01', payload: { assignees: [A], basis } }, { type: 'finding.note', subject: 'DD-01', payload: { text: 't', basis } }];
+    expect(await submit(s.agent, KOINE, [{ type: 'finding.open', subject: 'DD-01', payload: finding }])).toMatchObject({ ok: true });
     for (const basis of ['krepi-580', 'kyto-150', 'krino-12', 'kalyx-20261204T0915Z', 'kosmo-20261201T080000Z', 'koine-20261222T0623Z']) {
       expect([basis, (await submit(s.agent, KOINE, on(basis))).outcomes!.map(o => o.status)]).toEqual([basis, ['stored', 'stored']]);
     }

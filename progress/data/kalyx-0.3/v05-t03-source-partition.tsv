@@ -1,0 +1,135 @@
+section	start_line	end_line	count	definitions	theorems	witnesses	destination
+(preamble)	1	13	13	0	0	0	导言，不搬
+(module doc)	14	142	129	0	0	0	导言，不搬
+Bytes, rejections, budgets and checks	143	218	76	7	6	0	kalyx/0.3/V05/T02
+Field readers	219	535	317	11	19	0	kalyx/0.3/V05/T02
+Integers and fractions	536	806	271	7	11	0	kalyx/0.3/V05/T02
+Identifiers and strings	807	1125	319	11	21	0	kalyx/0.3/V05/T02
+Receiving limits	1126	1209	84	6	1	0	kalyx/0.3/V05/T02
+Receiving limits	1210	1214	5	1	0	0	目标全集 0.4 精确矩阵
+Atoms, values and collection values	1215	1231	17	1	0	0	kalyx/0.3/V05/T02
+Atoms, values and collection values	1232	1351	120	5	8	0	kalyx/0.3/V05/T03
+Measures	1352	1402	51	5	3	0	kalyx/0.3/V05/T02
+Measures	1403	1431	29	6	0	0	目标全集 0.4 精确矩阵
+Measures	1432	1482	51	2	6	0	kalyx/0.3/V05/T02
+Measures	1483	1487	5	1	0	0	kalyx/0.3/V05/T03
+Measures	1488	1504	17	1	1	0	kalyx/0.3/V05/T02
+Measures	1505	1543	39	0	5	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1544	1561	18	2	1	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1562	1568	7	1	0	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1569	1574	6	1	0	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1575	1593	19	2	1	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1594	1608	15	0	2	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1609	1636	28	0	3	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1637	1758	122	1	7	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1759	1775	17	0	2	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1776	1793	18	1	0	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1794	1813	20	2	1	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1814	1837	24	3	1	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1838	1857	20	0	2	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1858	1887	30	0	3	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1888	1904	17	0	2	0	kalyx/0.3/V05/T03
+Canonical forms and the receiving limits	1905	1917	13	0	2	0	kalyx/0.3/V05/T02
+Canonical forms and the receiving limits	1918	1960	43	2	3	0	目标全集 0.4 精确矩阵
+Canonical forms and the receiving limits	1961	2031	71	0	5	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2032	2050	19	2	0	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2051	2057	7	1	0	0	目标全集 0.4 精确矩阵
+Interpretation into Mathlib	2058	2063	6	1	0	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2064	2111	48	4	3	0	kalyx/0.3/V05/T03
+Interpretation into Mathlib	2112	2188	77	1	6	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2189	2205	17	0	1	0	目标全集 0.4 精确矩阵
+Interpretation into Mathlib	2206	2226	21	0	2	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2227	2241	15	0	2	0	kalyx/0.3/V05/T03
+Interpretation into Mathlib	2242	2271	30	0	1	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2272	2283	12	0	1	0	kalyx/0.3/V05/T03
+Interpretation into Mathlib	2284	2346	63	0	4	0	kalyx/0.3/V05/T02
+Interpretation into Mathlib	2347	2358	12	0	1	0	目标全集 0.4 精确矩阵
+Interpretation into Mathlib	2359	2389	31	0	2	0	kalyx/0.3/V05/T03
+The codec and the value decoders	2390	2397	8	0	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2398	2408	11	3	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2409	2411	3	1	0	0	目标全集 0.4 精确矩阵
+Formats, encoders and decoders	2412	2417	6	2	0	0	kalyx/0.3/V05/T03
+Formats, encoders and decoders	2418	2421	4	1	0	0	目标全集 1.0 X7-SNAP
+Formats, encoders and decoders	2422	2432	11	2	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2433	2452	20	2	1	0	kalyx/0.3/V05/T03
+Formats, encoders and decoders	2453	2456	4	1	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2457	2465	9	1	0	0	kalyx/0.3/V05/T03
+Formats, encoders and decoders	2466	2520	55	9	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2521	2539	19	2	0	0	目标全集 0.4 精确矩阵
+Formats, encoders and decoders	2540	2546	7	1	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2547	2551	5	1	0	0	目标全集 0.4 精确矩阵
+Formats, encoders and decoders	2552	2573	22	2	0	0	kalyx/0.3/V05/T02
+Formats, encoders and decoders	2574	2591	18	1	0	0	目标全集 0.4 精确矩阵
+Formats, encoders and decoders	2592	2602	11	1	0	0	kalyx/0.3/V05/T03
+Formats, encoders and decoders	2603	2655	53	5	0	0	kalyx/0.3/V05/T02
+Combinators and budget arithmetic	2656	2726	71	0	10	0	kalyx/0.3/V05/T02
+Repeated items	2727	2792	66	0	2	0	kalyx/0.3/V05/T03
+Polynomial terms	2793	2968	176	0	8	0	kalyx/0.3/V05/T02
+Matrix entries	2969	3139	171	2	11	0	目标全集 0.4 精确矩阵
+Checked constructors	3140	3157	18	0	1	0	kalyx/0.3/V05/T02
+Checked constructors	3158	3170	13	0	1	0	目标全集 0.4 精确矩阵
+Round trip and soundness of the classes	3171	3229	59	0	5	0	kalyx/0.3/V05/T02
+Round trip and soundness of the classes	3230	3281	52	0	2	0	kalyx/0.3/V05/T03
+Round trip and soundness of the classes	3282	3368	87	0	2	0	kalyx/0.3/V05/T02
+Round trip and soundness of the classes	3369	3448	80	0	2	0	目标全集 0.4 精确矩阵
+Round trip and soundness of bodies	3449	3723	275	1	19	0	kalyx/0.3/V05/T02
+Round trip and soundness of bodies	3724	3740	17	0	1	0	kalyx/0.3/V05/T03
+Round trip and soundness of bodies	3741	3776	36	0	5	0	kalyx/0.3/V05/T02
+Injectivity of the encoding	3777	3834	58	0	5	0	kalyx/0.3/V05/T02
+Injectivity of the encoding	3835	3840	6	0	1	0	kalyx/0.3/V05/T03
+Injectivity of the encoding	3841	3869	29	0	1	0	kalyx/0.3/V05/T02
+Injectivity of the encoding	3870	3911	42	0	2	0	kalyx/0.3/V05/T03
+Injectivity of the encoding	3912	3980	69	0	6	0	kalyx/0.3/V05/T02
+Injectivity of the encoding	3981	4006	26	0	2	0	kalyx/0.3/V05/T03
+Injectivity of the encoding	4007	4013	7	0	1	0	kalyx/0.3/V05/T02
+Content digests	4014	4025	12	0	2	0	kalyx/0.3/V05/T02
+Kinds of rejection and monotonicity in the limits	4026	4168	143	1	19	0	kalyx/0.3/V05/T02
+Kinds of rejection and monotonicity in the limits	4169	4178	10	0	1	0	目标全集 0.4 精确矩阵
+Kinds of rejection and monotonicity in the limits	4179	4187	9	0	1	0	kalyx/0.3/V05/T03
+Kinds of rejection and monotonicity in the limits	4188	4397	210	0	10	0	kalyx/0.3/V05/T02
+Kinds of rejection and monotonicity in the limits	4398	4454	57	0	4	0	目标全集 0.4 精确矩阵
+Kinds of rejection and monotonicity in the limits	4455	4478	24	0	1	0	kalyx/0.3/V05/T03
+Kinds of rejection and monotonicity in the limits	4479	4505	27	0	2	0	kalyx/0.3/V05/T02
+Kinds of rejection and monotonicity in the limits	4506	4532	27	0	1	0	kalyx/0.3/V05/T03
+Kinds of rejection and monotonicity in the limits	4533	4571	39	0	1	0	kalyx/0.3/V05/T02
+Kinds of rejection and monotonicity in the limits	4572	4625	54	0	1	0	目标全集 0.4 精确矩阵
+Kinds of rejection and monotonicity in the limits	4626	4792	167	0	9	0	kalyx/0.3/V05/T02
+Early rejection, whatever follows	4793	4827	35	0	2	0	kalyx/0.3/V05/T02
+Early rejection, whatever follows	4828	4863	36	0	2	0	kalyx/0.3/V05/T03
+Early rejection, whatever follows	4864	4907	44	0	3	0	kalyx/0.3/V05/T02
+Early rejection, whatever follows	4908	4977	70	0	4	0	目标全集 0.4 精确矩阵
+Early rejection, whatever follows	4978	4991	14	0	1	0	kalyx/0.3/V05/T03
+Stored values	4992	5348	357	8	25	0	kalyx/0.3/V05/T02
+Snapshots	5349	5506	158	22	0	0	目标全集 1.0 X7-SNAP
+Measures and well-formedness	5507	5621	115	0	14	0	目标全集 1.0 X7-SNAP
+Round trip and soundness of bindings	5622	5772	151	0	4	0	目标全集 1.0 X7-SNAP
+Round trip and soundness of snapshots	5773	5919	147	0	9	0	目标全集 1.0 X7-SNAP
+Kinds of rejection and monotonicity in the limits	5920	6141	222	0	13	0	目标全集 1.0 X7-SNAP
+Early rejection, whatever follows	6142	6208	67	0	5	0	目标全集 1.0 X7-SNAP
+Formats	6209	6259	51	0	7	0	目标全集 1.0 X7-SNAP
+Environments of collection values	6260	6704	445	6	25	0	目标全集 1.0 X7-SNAP
+Context forms	6705	6769	65	8	0	0	kalyx/0.3/V05/T02
+Context forms	6770	6777	8	1	0	0	目标全集 1.0 X7-SNAP
+Context forms	6778	6788	11	2	0	0	kalyx/0.3/V05/T02
+Context forms	6789	6794	6	1	0	0	目标全集 1.0 X7-SNAP
+Context forms	6795	6807	13	2	0	0	kalyx/0.3/V05/T02
+Context forms	6808	6815	8	1	0	0	目标全集 1.0 X7-SNAP
+The charges	6816	6987	172	0	16	0	kalyx/0.3/V05/T02
+The charges	6988	6997	10	0	1	0	目标全集 1.0 X7-SNAP
+The charges	6998	7015	18	0	2	0	kalyx/0.3/V05/T02
+The charges	7016	7024	9	0	1	0	目标全集 1.0 X7-SNAP
+The charges	7025	7055	31	0	2	0	kalyx/0.3/V05/T02
+The charges	7056	7070	15	0	1	0	目标全集 1.0 X7-SNAP
+The charges	7071	7102	32	0	2	0	kalyx/0.3/V05/T02
+The charges	7103	7118	16	0	1	0	目标全集 1.0 X7-SNAP
+The checked encoders	7119	7195	77	0	5	0	kalyx/0.3/V05/T02
+The checked encoders	7196	7258	63	0	3	0	目标全集 1.0 X7-SNAP
+Values of the entry points	7259	7281	23	0	2	0	kalyx/0.3/V05/T02
+Values of the entry points	7282	7291	10	0	1	0	目标全集 1.0 X7-SNAP
+Values of the entry points	7292	7313	22	0	2	0	kalyx/0.3/V05/T02
+Values of the entry points	7314	7323	10	0	1	0	目标全集 1.0 X7-SNAP
+Witness data and witnesses	7324	7434	111	16	2	3	kalyx/0.3/V05/T02
+Witness data and witnesses	7435	7453	19	0	0	1	目标全集 0.4 精确矩阵
+Witness data and witnesses	7454	7787	334	0	0	12	kalyx/0.3/V05/T02
+Witness data and witnesses	7788	7937	150	0	0	3	目标全集 1.0 X7-SNAP
+Witness data and witnesses	7938	8001	64	0	0	2	kalyx/0.3/V05/T02

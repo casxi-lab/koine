@@ -35,66 +35,76 @@ const edit = (text: string, ...pairs: [string, string][]) => pairs.reduce((t, [f
   expect(t).toContain(from);
   return t.replace(from, to);
 }, text);
+/** kyto's version ids in its version table's order, which the landings are read against. */
+const ORDER = [...['0.1', '0.2', '0.3', '0.4', '0.5', '1.0', '1.1'].map(v => `kyto@${v}`), 'kyto@1.0+'];
 const codesOf = (es: readonly { code?: string }[]) => es.filter(e => e.code).map(e => e.code);
+/** The warnings of the excerpt's three entries, whose 代码 cells name codes it left out of the catalogue. */
+const UNKNOWN = [7, 8, 9].map(n => `warning scope-code-unknown ${n}`);
 const brief = (ds: readonly Diagnostic[]) => ds.map(d => `${d.level} ${d.code} ${d.src?.line ?? '-'}`);
 
 describe('kyto code catalogue (## 代码目录)', () => {
-  it('reads each row as a code entry without versions', () => {
-    const r = parseKytoScope(catalogue, SCOPE, ctx);
+  it('reads each row as a code entry, its versions those of its split parts, else of its landing (0.1\'s DD-112)', () => {
+    const r = parseKytoScope(catalogue, SCOPE, ctx, ORDER);
     expect(codesOf(r.items)).toEqual(['S01', 'S02', 'S03', 'S12', 'K01']);
     expect(r.items.find(i => i.code === 'S01')).toEqual({
       id: 'scope:kyto:S01', kind: 'scope-item', title: 'S01 屏的类型与技术取舍', project: 'kyto', name: 'S01', code: 'S01',
       summary: '屏的类型与技术取舍', domain: 'S 显示',
       research: { path: RESEARCH, anchor: 's01-屏的类型与技术取舍' },
-      // The 拆分的代码 cell is the text; 落点 is kept as written and read as no version.
+      // The 拆分的代码 cell is the text; 落点 is kept as written.
       text: '横握 0.1：选型（`kyto/0.1/E00/T00`）；翻盖 0.1：选型（`kyto/0.1/E00/T03`）',
-      landing: '0.1', versions: [], prerequisites: [], src: ctx.src(SCOPE, 21),
-      // 三格 read into `cells` (koine/0.3/A02/T00 inventory no 68); without the version table (no order given) 0.1 is a version of none.
+      landing: '0.1', version: 'kyto@0.1', versions: ['kyto@0.1'], instantiatedAs: ['kyto/0.1/E00/T00', 'kyto/0.1/E00/T03'], prerequisites: [], src: ctx.src(SCOPE, 21),
+      // 三格 read into `cells` (koine/0.3/A02/T00 inventory no 68).
       cells: {
-        landing: [{ items: [{ kind: 'version', text: '0.1', versions: [] }], versions: [] }],
+        landing: [{ items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], versions: ['kyto@0.1'] }],
         split: [
-          { line: '横握', items: [{ kind: 'version', text: '0.1', versions: [] }], name: '选型', versions: [], instantiatedAs: ['kyto/0.1/E00/T00'] },
-          { line: '翻盖', items: [{ kind: 'version', text: '0.1', versions: [] }], name: '选型', versions: [], instantiatedAs: ['kyto/0.1/E00/T03'] },
+          { line: '横握', items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], name: '选型', versions: ['kyto@0.1'], instantiatedAs: ['kyto/0.1/E00/T00'] },
+          { line: '翻盖', items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], name: '选型', versions: ['kyto@0.1'], instantiatedAs: ['kyto/0.1/E00/T03'] },
         ],
-        versions: [],
+        versions: ['kyto@0.1'],
       },
     });
-    // Without a 拆分的代码 row the text is the name; "1.0 之后" is no version either.
-    expect(r.items.find(i => i.code === 'S12')).toMatchObject({ text: '户外可读显示变体', landing: '1.0 之后', versions: [] });
+    // Without a 拆分的代码 row the text is the name.
+    expect(r.items.find(i => i.code === 'S12')).toMatchObject({ text: '户外可读显示变体', landing: '1.0 之后', versions: ['kyto@1.0+'] });
     expect(r.items.find(i => i.code === 'K01')).toMatchObject({
       title: 'K01 键位与布局', domain: 'K 键盘与按键机构', research: { path: 'docs/research/kyto-target/k-keyboard.md', anchor: 'k01-键位与布局' },
     });
-    expect(r.items.filter(i => i.code).every(i => !('version' in i) && !('level' in i))).toBe(true);
-    expect(r.diagnostics).toEqual([]);
+    expect(r.items.filter(i => i.code).every(i => !('level' in i))).toBe(true);
+    // The entries name codes the excerpt left out: one warning each, nothing else.
+    expect(brief(r.diagnostics)).toEqual(UNKNOWN);
   });
 
-  it('leaves the 「name」 items and their edges as they were read without the codes', () => {
+  it('reads the 「name」 items and their edges the same without the codes, and their 代码 cells as the catalogue\'s codes (0.1\'s DD-112)', () => {
     const r = parseKytoScope(catalogue, SCOPE, ctx);
     const withoutCatalogue = parseKytoScope(catalogue.replace(/## 代码目录[\s\S]*?(?=## 拆分的代码)/, ''), SCOPE, ctx);
     expect(codesOf(withoutCatalogue.items)).toEqual([]);
     const named = r.items.filter(i => !i.code);
     expect(r.items).toHaveLength(named.length + 5);
-    expect(named).toEqual(withoutCatalogue.items);
-    // The 代码 column of the 条目 table stays unread.
-    expect(named.map(i => [i.name, i.codes, i.codeParts])).toEqual([
-      ['HIL 首版', undefined, undefined], ['HIL 的 CM5 板型', undefined, undefined], ['HIL 工具的验证与维护', undefined, undefined],
-    ]);
-    const edges = (items: typeof r.items) => scopeRelations(items, id => items.some(i => i.id === id));
-    expect(edges(r.items)).toEqual(edges(withoutCatalogue.items));
-    expect(edges(r.items).map(e => `${e.kind} ${e.from} → ${e.to}`)).toEqual([
-      'version-prereq scope:kyto:HIL 的 CM5 板型 → scope:kyto:HIL 首版', 'version-prereq scope:kyto:HIL 工具的验证与维护 → scope:kyto:HIL 首版',
-    ]);
+    const without = (items: typeof named) => items.map(i => ({ ...i, codes: undefined }));
+    expect(without(named)).toEqual(without(withoutCatalogue.items));
+    expect(named.map(i => i.name)).toEqual(['HIL 首版', 'HIL 的 CM5 板型', 'HIL 工具的验证与维护']);
+    // None of them names a code of the excerpt; one that does links it.
+    expect(named.map(i => i.codes)).toEqual([[], [], []]);
+    const cell = catalogue.split('\n')[6].split(' | ')[2];
+    const one = parseKytoScope(edit(catalogue, [` | ${cell} | `, ' | S01、K01、S99 | ']), SCOPE, ctx, ORDER);
+    expect(one.items[0]).toMatchObject({ name: 'HIL 首版', codes: ['scope:kyto:S01', 'scope:kyto:K01'] });
+    const edges = (items: typeof r.items) => scopeRelations(items, id => items.some(i => i.id === id)).map(e => `${e.kind} ${e.from} → ${e.to}`);
+    // The excerpt's 前提 cells are of before the migration (「HIL 首版」 without its project): nothing is read of them.
+    expect(edges(r.items)).toEqual([]);
+    const migrated = edit(catalogue, ['| 「HIL 首版」 | 横握', '| 前提：kyto「HIL 首版」 | 横握']);
+    for (const text of [migrated, migrated.replace(/## 代码目录[\s\S]*?(?=## 拆分的代码)/, '')]) {
+      expect(edges(parseKytoScope(text, SCOPE, ctx, ORDER).items)).toEqual(['version-prereq scope:kyto:HIL 工具的验证与维护 → scope:kyto:HIL 首版']);
+    }
   });
 
   it('reads codes only where ## 代码目录 is: none and nothing reported at c7bdb98', () => {
     const before = fixture('kyto-target-scope-excerpt.md');
     // c7bdb98 is a version in history: its 条目 table has the old header (lib/legacy.ts).
-    const old = parseKytoScope(before, SCOPE, ctx, 'kyto@0.2+', [], true);
+    const old = parseKytoScope(before, SCOPE, ctx, ORDER, true);
     expect(old.items).toHaveLength(16);
     expect(codesOf(old.items)).toEqual([]);
     expect(old.diagnostics).toEqual([]);
     // The same commit with the catalogue sections after it has the codes.
-    const added = parseKytoScope(`${before}\n${catalogue.slice(catalogue.indexOf('## 代码目录'))}`, SCOPE, ctx, 'kyto@0.2+', [], true);
+    const added = parseKytoScope(`${before}\n${catalogue.slice(catalogue.indexOf('## 代码目录'))}`, SCOPE, ctx, ORDER, true);
     expect(added.items).toHaveLength(16 + 5);
     expect(codesOf(added.items)).toEqual(['S01', 'S02', 'S03', 'S12', 'K01']);
   });
@@ -117,12 +127,12 @@ describe('kyto code catalogue (## 代码目录)', () => {
     expect(codesOf(r.items)).toEqual(['S01', 'S02', 'S03']);
     expect(r.items.find(i => i.code === 'S01')!.src).toEqual(ctx.src(SCOPE, 21));
     expect(r.items.filter(i => i.code && i.code !== 'S01').map(i => i.research)).toEqual([undefined, undefined]);
-    expect(brief(r.diagnostics)).toEqual([
+    expect(brief(r.diagnostics)).toEqual([...UNKNOWN,
       'warning scope-code-research 22', 'warning scope-code-research 23', 'warning scope-code 24', 'warning scope-duplicate 25',
       'warning table-header-drift 33', 'warning table-header-drift 34',
     ]);
     const drift = `${SCOPE}: a row of a | 代码 | 名称 | 归属 | 版本 | table under ## 代码目录, expected | 代码 | 名称 | 归属 | 落点 |; not read`;
-    expect(r.diagnostics.map(d => d.message)).toEqual([
+    expect(r.diagnostics.slice(UNKNOWN.length).map(d => d.message)).toEqual([
       `${SCOPE}: S02 links no file under docs/research/; read without a research section`,
       `${SCOPE}: S03 links no file under docs/research/; read without a research section`,
       `${SCOPE}: "SS12" is not a code`,
@@ -142,7 +152,7 @@ describe('kyto code catalogue (## 代码目录)', () => {
     expect(noTable.diagnostics[0].message).toBe(`${SCOPE}: no | 代码 | 名称 | 归属 | 落点 | tables under ## 代码目录`);
     const total = parseKytoScope(edit(catalogue, ['清单共 5 个代码', '清单共 6 个代码']), SCOPE, ctx);
     expect(codesOf(total.items)).toHaveLength(5);
-    expect(total.diagnostics.map(d => [d.level, d.code, d.message])).toEqual([['warning', 'scope-count-mismatch', `${SCOPE}: states 6 codes, found 5`]]);
+    expect(total.diagnostics.slice(UNKNOWN.length).map(d => [d.level, d.code, d.message])).toEqual([['warning', 'scope-count-mismatch', `${SCOPE}: states 6 codes, found 5`]]);
   });
 });
 

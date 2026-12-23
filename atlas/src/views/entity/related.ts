@@ -45,7 +45,7 @@ export type AdrVia =
   | 'task'        // a task's records introduce or decide it (Task.adrs)
   | 'record'      // one of the group's own records introduces or decides it (milestone records)
   | 'delivers'    // its 交付 names criteria of the tasks
-  | 'authority';  // its 状态 bullet names the plan or status page as authoritative ("以 [X] 为准")
+  | 'authority';  // its 状态 bullet links the plan or status page
 
 export interface RelatedAdr {
   adr: Adr;

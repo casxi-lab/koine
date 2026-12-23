@@ -18,7 +18,7 @@ import { graphHref } from '@/views/graph/scope';
 import { Clamp, Muted } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 
-const ORDER: EdgeKind[] = ['sequence', 'pairs', 'version-prereq', 'locks', 'criterion-prereq', 'handoff', 'takes-over', 'cross-ref', 'depends'];
+const ORDER: EdgeKind[] = ['sequence', 'pairs', 'version-prereq', 'locks', 'criterion-prereq', 'handoff', 'cross-ref', 'depends'];
 
 const KIND_TITLE: Partial<Record<RelationGroupKey, string>> = {
   timing: '时点（并行进行，不是前提）',
@@ -28,7 +28,6 @@ const KIND_TITLE: Partial<Record<RelationGroupKey, string>> = {
   locks: '锁定',
   'criterion-prereq': '判据级前提',
   handoff: '移交',
-  'takes-over': '承接',
   'cross-ref': '引用',
   depends: '验收依赖',
 };
@@ -99,7 +98,6 @@ const WORDS: Partial<Record<EdgeKind, { out: string; in: string }>> = {
   locks: { out: '本版锁定', in: '锁定本版' },
   'criterion-prereq': { out: '本版判据等它', in: '它的判据等本版' },
   handoff: { out: '移交给', in: '移交来自' },
-  'takes-over': { out: '本版承接', in: '承接本版' },
   'cross-ref': { out: '本版引用', in: '引用本版' },
   depends: { out: '本版依赖', in: '依赖本版' },
 };

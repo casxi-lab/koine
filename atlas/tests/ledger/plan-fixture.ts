@@ -13,7 +13,7 @@ const TABLE = '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | �
 
 /**
  * A stage plan: milestones from the task IDs, a task table per milestone, the queue in row order,
- * the reserved rows named by an SR line, and the cancelled tasks' table.
+ * the reserved rows marked in the queue's 预留 column (an SR line has the rule), and the cancelled tasks' table.
  */
 export function stagePlanText(project: string, stage: string, rows: PlanRow[], o: { reserved?: string[]; cancelled?: string[] } = {}): string {
   const ms = [...new Set(rows.map(r => r.id.split('/').slice(0, 3).join('/')))];
@@ -30,8 +30,9 @@ export function stagePlanText(project: string, stage: string, rows: PlanRow[], o
     }
     out.push('');
   }
-  out.push('## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |');
-  rows.forEach((r, i) => out.push(`| ${i + 1} | \`${r.id}\` | 目标 ${i + 1} |`));
+  const mark = (id: string) => (o.reserved?.length ? ` ${o.reserved.includes(id) ? '是' : '—'} |` : '');
+  out.push('## 推进队列', '', ...(o.reserved?.length ? ['| 位次 | Task ID | 预留 | 目标 |', '| --- | --- | --- | --- |'] : ['| 位次 | Task ID | 目标 |', '| --- | --- | --- |']));
+  rows.forEach((r, i) => out.push(`| ${i + 1} | \`${r.id}\` |${mark(r.id)} 目标 ${i + 1} |`));
   out.push('', '## 取消的任务', '');
   if (o.cancelled?.length) {
     out.push('| 取消的 ID | 取消日期 | 原范围 | 继任 |', '| --- | --- | --- | --- |');

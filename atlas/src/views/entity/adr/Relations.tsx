@@ -120,9 +120,8 @@ function RelationRow({ r, dir, adr }: { r: AdrRelation; dir: 'out' | 'in'; adr: 
   // Parts name decisions of the ADR acted on (the target).
   const decisions = partDecisions(atlas, r.to, r.parts ?? (r.part ? [r.part] : []));
   const otherParts = (r.parts ?? []).filter(p => !/决策\s*(\d+|[①-⑳])|\bD\d+/.test(p));
-  // The clause line lives in the stating ADR's file, or in notedIn's file for 后续变更 notes.
-  const stater = r.source === 'later-changes' && r.notedIn ? r.notedIn : r.from;
-  const staterAdr = atlas.getAs(stater, 'adr');
+  // The clause line lives in the stating ADR's file.
+  const staterAdr = atlas.getAs(r.from, 'adr');
   const carried = (r.decisions ?? []).map(k => `${r.from}#${k}`).filter(id => atlas.byId.has(id));
   return (
     <div className="flex min-w-0 flex-col gap-1.5 px-3.5 py-2.5">
@@ -132,7 +131,7 @@ function RelationRow({ r, dir, adr }: { r: AdrRelation; dir: 'out' | 'in'; adr: 
           {o && <span className="ml-1.5 font-sans text-ink-2"><RichTitle text={o.title} /></span>}
         </EntityLink>
         {r.noted && (
-          <Badge size="sm" variant="muted" title={dir === 'out' ? '对方 ADR 的“后续变更”注记了这条关系' : '本 ADR 的“后续变更”注记了这条关系'}>
+          <Badge size="sm" variant="muted" title={dir === 'out' ? '对方 ADR 的“后续变更”写有本 ADR 的编号' : '本 ADR 的“后续变更”写有它的编号'}>
             已注记
           </Badge>
         )}

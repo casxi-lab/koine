@@ -645,7 +645,7 @@ function LegendNotes({ counts }: { counts: Map<EdgeGroup, number> }) {
         </span>
         <span className="flex items-center gap-1.5">
           <EdgeSample group="ref" structured={0} />
-          点线：正文提及（含正文中的判据级前提），不参与排序；默认隐藏
+          点线：任务行中的提及，不参与排序；默认隐藏
         </span>
         <span className="flex items-center gap-1.5">
           <EdgeSample group="scope" />

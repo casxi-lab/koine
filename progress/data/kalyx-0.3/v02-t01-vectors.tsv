@@ -1,0 +1,14 @@
+vector	function	spec_test	input	expected
+V01	settle	T01	Ok(值)	Ok(Settled::Value(同一个值))
+V02	settle	T02	Err(Halt::Stop(NotConverged, ElementarySeries))	Ok(Settled::State(NotConverged))，不是错误
+V03	settle	T03	Err(Halt::Stop(Unevaluated, ElementarySeries))	Ok(Settled::State(Unevaluated))，不是错误
+V04	settle	T04	Err(Halt::Stop(NotApplicable, ElementarySeries))	Ok(Settled::State(NotApplicable))，不是错误
+V05	settle	T05	Err(Halt::Stop(Undecided, ElementarySeries))	Ok(Settled::State(Undecided))，不是错误
+V06	settle	T06	Err(Halt::Stop(IterationLimit, ElementarySeries))	Ok(Settled::State(IterationLimit))，不是错误
+V07	settle	T07	Err(Halt::Error(e))，e 为 ResourceLimit，带 LimitExceeded，有跨度、无因果帧	同一个错误：种类、跨度、因果帧、超出的限额与消息五个部分都不变，不成为状态
+V08	settle	T10	Err(Halt::Error(e))，e 为 Fault(DivisionByZero)，有跨度，带两个因果帧	同一个错误：种类、跨度、因果帧、超出的限额与消息五个部分都不变，不成为状态
+V09	evaluation_stop	T12	Ok(方法自己的停止值)，capped 取另一个值	Ok(方法自己的停止值)，不是 capped
+V10	evaluation_stop	T17	Err(Halt::Stop(IterationLimit, ElementarySeries))	Ok(capped)：停止带的状态与 Cap 都不影响结果
+V11	evaluation_stop	T21	Err(Halt::Error(e))，e 为 Fault(DivisionByZero)，有跨度，带两个因果帧	同一个错误：种类、跨度、因果帧、超出的限额与消息五个部分都不变，不成为 capped
+V12	Halt::from	T24	Fault(DivisionByZero) 的错误，有跨度，带两个因果帧（与 V08 同一个错误）	Halt::Error(e)，五个部分不变
+V13	Cap::message	T23	Cap::ElementarySeries	传给 String::from 的文字是 elementary series did not reach its error target within the iteration bound，逐字相等

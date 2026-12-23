@@ -4,9 +4,12 @@
 // - `main@…` in a koine record: casxi-build, unless another repository is written before it.
 // - `main@…` after a written repository name, in records of other projects and in documents that
 //   are not records.
+// - A `#N`, `PR #N` or `main@…` without a repository: no reference (koine/0.3/A02/T01, inference 22) but in the archive and
+//   the records without front matter, which the old reading reads; the site marks it as unresolved.
 // - A record's own PR written as a link to koine; a data file only the record's PR added; a record
 //   whose own PRs include another koine PR.
 
+import type { Nodes, Root } from 'mdast';
 import { describe, expect, it } from 'vitest';
 import type { Artifact, HistoryRecord } from '../../shared/model.ts';
 import { scanRefs } from '../../shared/ids.ts';
@@ -14,16 +17,22 @@ import { checkRecordArtifacts, type ArtifactGit } from '../../extractor/artifact
 import { parseCtx } from '../../extractor/lib/context.ts';
 import type { GitCommit } from '../../extractor/lib/git.ts';
 import { parseMd } from '../../parse/md.ts';
-import { docRefs, mainRepoOf } from '../../extractor/sources/docs.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
+import { docRefs } from '../../extractor/sources/docs.ts';
 import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
 
 const ctx = parseCtx('0123456789abcdef0123456789abcdef01234567');
 const HINTS = { prs: { buildFloor: 160, maxMerged: { 'casxi-build': 620, krepi: 44, kalyx: 34, kosmo: 20, kyto: 3 } } };
 const parse = (path: string, lines: string[]) => parseRecord(`progress/history/${path}`, lines.join('\n'), ctx, HINTS).record!;
-/** Commit targets of the body refs of a document, as extractDocs reads them. */
+/** The leave to read the bare references of a page, as extractDocs asks for it (`head`: whether it has front matter), koine switched or not. */
+const permit = (path: string, head: boolean, switched: boolean) => {
+  const old = new OldReading(switched ? [{ project: 'koine', stage: '0.3', state: '台账' }] : []);
+  return old.permit({ kind: 'reference', file: path }) ?? (/(^|\/)progress\/history\//.test(path) ? old.permit({ kind: 'record', file: path, head }) : undefined);
+};
+/** Commit targets of the body refs of a document read the old way, as extractDocs reads those of a record without front matter. */
 const commits = (path: string, lines: string[]) =>
-  docRefs(path, parseMd(lines.join('\n')), { mainRepo: mainRepoOf(path) }).filter(r => /@[0-9a-f]{7}$/.test(r.target)).map(r => [r.line, r.target]);
+  docRefs(path, parseMd(lines.join('\n')), { permit: permit(path, false, false) }).filter(r => /@[0-9a-f]{7}$/.test(r.target)).map(r => [r.line, r.target]);
 const merge = (n: number, sha: string, path: string): GitCommit => ({
   sha, parents: [], t: '2026-11-21T10:00:00-08:00', ct: 1, author: '', authorEmail: '', subject: `Merge pull request #${n} from casxi-lab/x`, body: '',
   pr: { number: n }, changes: [{ status: 'A', path, blob: 'b'.repeat(40), oldBlob: '0'.repeat(40), mode: '100644', oldMode: '000000' }],
@@ -69,8 +78,76 @@ describe('main@ after a written repository', () => {
       '# 研究', '',
       '- kosmo main@`701c3aa2` 与 kyma main@`3dd6dd9`；main@`52c4a30b`。',
     ])).toEqual([[3, 'casxi-build@52c4a30'], [3, 'kosmo@701c3aa'], [3, 'kyma@3dd6dd9']]);
-    const refs = scanRefs('krepi main@`3128d4a7`，main@`52c4a30b`');
+    const refs = scanRefs('krepi main@`3128d4a7`，main@`52c4a30b`', { mainRepo: 'casxi-build' });
     expect(refs.map(r => [r.id, r.inferredRepo])).toEqual([['krepi@3128d4a', false], ['casxi-build@52c4a30', true]]);
+  });
+});
+
+describe('a PR or commit without a repository (inference 22)', () => {
+  const BARE = '合并为 main@`85452625`，PR #41、#42；写了仓库的 krepi#43、krepi main@`3128d4a7`。';
+  const targets = (path: string, head: boolean, switched = true) => docRefs(path, parseMd(BARE), { permit: permit(path, head, switched) }).map(r => r.target);
+  const WRITTEN = ['krepi#43', 'krepi@3128d4a'];
+
+  it('is no reference in a record with front matter, an ADR, a page and any text', () => {
+    expect(scanRefs(BARE).map(r => r.id)).toEqual(WRITTEN);
+    expect(targets('progress/history/koine/2026-12-08-x.md', true)).toEqual(WRITTEN);
+    for (const p of ['docs/decisions/0099-x.md', 'docs/architecture/overview.md', 'progress/projects/koine-0.2.md']) expect(targets(p, true), p).toEqual(WRITTEN);
+  });
+
+  it('is koine\'s PR, and a commit of the record\'s repository, in the archive and in a frozen record without front matter', () => {
+    const old = (repo: string) => ['casxi-build#41', 'casxi-build#42', `${repo}@8545262`, ...WRITTEN];
+    expect(targets('archive/plans/archive/system.md', false)).toEqual(old('casxi-build'));
+    expect(targets('progress/history/cas/2026-10-10-x.md', false)).toEqual(old('casxi-cas'));
+    // At a commit before koine's switch, every page.
+    expect(targets('docs/architecture/overview.md', true, false)).toEqual(old('casxi-build'));
+  });
+
+  it('a repository key within a longer name is none: homelab-build#136 is not koine\'s (0.2\'s DD-196)', () => {
+    const text = 'homelab-build#136、homelab-build PR #12、homelab-build@`85452625`、homelab-build main@`3128d4a7` 与 my-krepi#7；build#5、`casxi-lab/krepi#34`';
+    expect(scanRefs(text).map(r => r.id)).toEqual(['casxi-build#5', 'krepi#34']);
+    expect(docRefs('docs/x.md', parseMd(text), {}).map(r => r.target)).toEqual(['casxi-build#5', 'krepi#34']);
+  });
+
+  /** The site's reading of a text: the references it links, those it marks as unresolved with their title, the text shown. */
+  async function site(written: string) {
+    const { remarkEntityRefs } = await (import(/* @vite-ignore */ new URL('../../src/components/markdown/plugins.ts', import.meta.url).pathname) as Promise<{ remarkEntityRefs(o: { resolve: (id: string) => boolean }): (t: Root) => void }>);
+    const doc = parseMd(`${written}\n`);
+    const linked: string[] = [];
+    remarkEntityRefs({ resolve: id => { linked.push(id); return true; } })(doc.root);
+    const marked: [string, string][] = [];
+    let text = '';
+    const walk = (n: Nodes) => {
+      const p = (n.data as { hProperties?: { dataUnresolved?: string; title?: string } } | undefined)?.hProperties;
+      if (p?.dataUnresolved && 'children' in n) marked.push([(n.children[0] as { value: string }).value, p.title!]);
+      if ('value' in n && typeof n.value === 'string') text += n.value;
+      if ((n.type as string) === 'entityRef') text += (n.data as unknown as { hProperties: { dataLabel: string } }).hProperties.dataLabel;
+      if ('children' in n) for (const c of n.children as Nodes[]) walk(c);
+    };
+    walk(doc.root);
+    return { linked, marked, text };
+  }
+
+  it('is marked as unresolved on the site, in text and as inline code; a bare #N stays text', async () => {
+    const { linked, marked, text } = await site('排在 #3；PR #41 与 krepi#43，合并为 main@85452625，即 `main@85452625`、`krepi@3128d4a7` 与 `#41`。');
+    expect(linked).toEqual(['krepi#43', 'krepi@3128d4a']);
+    expect(marked).toEqual(['PR #41', 'main@85452625', 'main@85452625'].map(x => [x, '没有写仓库，未解析']));
+    expect(text).toBe('排在 #3；PR #41 与 krepi#43，合并为 main@85452625，即 main@85452625、krepi@3128d4a7 与 #41。');
+  });
+
+  it('the numbers of a list or a range after PR #N are marked with it; a number after other text is not', async () => {
+    expect((await site('PR #17–#29、PR #341、#342、#343，#5 与 #6；main@85452625、#7；#8、PR #9')).marked.map(m => m[0])).toEqual(['PR #17', '#29', 'PR #341', '#342', '#343', 'main@85452625', 'PR #9']);
+  });
+});
+
+describe('the merge of a pull request of a repository atlas does not read', () => {
+  it('is no commit of the record\'s component, in an archived record without front matter', () => {
+    const r = parse('cas/2026-10-09-integration.md', [
+      '# CAS 集成记录', '',
+      '两个 PR 核对后，homelab-build #127 合并为 `ae648f240a40fde2430a6225b6fa400ae393c2ae`，Homelab #151 合并为 `3eb2917022bc71f9c23dccac621cddbd5681c97e`。casxi-cas PR #12 合并为 `0abcdef1`。',
+    ]);
+    expect(r.merges).toEqual(['casxi-cas@0abcdef']);
+    // Nor by the fallback of a 合并 bullet, "main `sha`" on a line without a merge found.
+    expect(parse('cas/2026-10-09-integration.md', ['# CAS 集成记录', '', '- 合并：homelab-build #127 合并为 main `ae648f240a40`。']).merges).toEqual([]);
   });
 });
 

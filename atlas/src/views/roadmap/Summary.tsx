@@ -147,7 +147,7 @@ function VersionSummary({ card }: { card: RoadCard }) {
       </Block>
       {rel.hidden > 0 && (
         <p className="-mt-3 text-[11px] leading-relaxed text-ink-3" data-testid="summary-hidden-edges">
-          另有 {rel.hidden} 条连线属于图例中关闭的种类（如「引用」：正文提及，含只在正文中写到的判据级前提，不参与排序）。
+          另有 {rel.hidden} 条连线属于图例中关闭的种类（如「引用」：任务行中的提及，不参与排序）。
         </p>
       )}
 
@@ -432,7 +432,7 @@ export function EdgeItems({ edge: e }: { edge: RoadEdge }) {
             <li key={`${it.from}>${it.to}#${i}`} className="flex min-w-0 flex-col gap-1">
               <div className="flex min-w-0 flex-wrap items-center gap-1">
                 <StateChip id={it.from} size="sm" showTitle={false} statusIcon />
-                <span className="text-[11px] text-ink-3">{it.kind === 'handoff' ? '移交给' : it.kind === 'takes-over' ? '承接' : it.kind === 'cross-ref' ? '引用' : '等'}</span>
+                <span className="text-[11px] text-ink-3">{it.kind === 'handoff' ? '移交给' : it.kind === 'cross-ref' ? '引用' : '等'}</span>
                 <StateChip id={it.to} size="sm" showTitle={false} statusIcon />
                 <span className="text-[10.5px] text-ink-3">{it.structured ? '表格' : '正文'}</span>
               </div>

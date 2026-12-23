@@ -255,19 +255,19 @@ export interface Milestone extends EntityBase {
 export interface Budget {
   raw: Md;
   size?: 'S' | 'M' | 'L' | 'XL';
-  prLimit?: number;            // the first "≤N PR" figure
+  prLimit?: number;            // the limit of a budget in PR or atlas/ 的 PR
   prLimitText?: string;        // e.g. "≤4 PR（kyto）"
-  /** The first "≤N 批" figure: koine counts casxi-build-only tasks in batches (ADR-0054 decision 8). */
+  /** The limit of a budget in 批: koine counts the tasks that change only koine in batches (ADR-0054 decision 8). */
   batchLimit?: number;
   /**
-   * The first clause of the cell written as T02 has it after the migration, `<规模>，<上限> <单位>`
-   * (ADR-0079 decisions 10, 11): the scale and the unit, values the spec enumerates (T02's 预算 column,
-   * value type 预算单位); the limit as written, `≤N` (`atMost`) or `N`; the composition in the
-   * brackets right after the unit. Absent when the first clause is not written so (a page before its
-   * migration writes the scale only); `size`, `prLimit` and `batchLimit` are read as before, and from this
-   * head only where that reading reads no scale (the migration window, koine/0.3/A02/T00 inventory no 71).
+   * The first clause of the cell as T02 has it, `<规模>，<上限> <单位>` (ADR-0079 decisions 10, 11): the
+   * scale and the unit, values the spec enumerates (T02's 预算 column, value type 预算单位); the limit as
+   * written, `≤N` (`atMost`) or `N`; the composition in the brackets right after the unit; the rest of the
+   * clause ("，ADR PR 不计"). The one reading of the cell: `size`, `prLimit` and `batchLimit` are its scale and
+   * limit, and all are absent when the first clause is not written so. A closed stage's plan writes `<规模>；`,
+   * read as the same (extractor/lib/legacy.ts).
    */
-  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md; rest?: Md };
 }
 
 export interface Task extends EntityBase {
@@ -309,8 +309,9 @@ export interface Task extends EntityBase {
   /**
    * Budget use (join.ts taskBudget). `scope`: which PRs the budget counts, by the unit of its cell: 'build'
    * casxi-build PRs (unit 批, the PR that added the record of each batch; unit `atlas/ 的 PR`, the
-   * batches' koine PRs, the one that added the record with them where it changes atlas/), 'components' implementation-repository PRs only (TS-03), 'with-build' both ("ADR
-   * 与 kalyx 文档各 1 个"). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
+   * batches' koine PRs, the one that added the record with them where it changes atlas/; unit PR with the
+   * composition "koine"), 'components' implementation-repository PRs only (TS-03), 'with-build' both (a
+   * composition that names koine, 本仓库 or an ADR: "ADR 与 kalyx 文档各 1 个"). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
    * batches' PRs in that scope). `stated`: `budget_used` of the latest record that writes it, which wins
    * where it is present, with the cell's limit. Of a task whose records have no front matter, as their text says.
    */
@@ -330,7 +331,7 @@ export interface Task extends EntityBase {
   /** Text written before D1 in 完成判据 (krepi/0.1/V00/T08 reserved-row preamble). */
   criteriaLead?: Md;
   /**
-   * The task is a reserved row: its stage plan's `**SR：` line names it. `runnable`: a finding it
+   * The task is a reserved row: 是 in the 预留 column of its stage plan's queue (T04). `runnable`: a finding it
    * handles is open, which a PLANNED reserved row needs to take a slot. Where its version's status
    * page has the 承接任务 column (Version.assigneeColumn), an OPEN row of that page names it in the
    * column; elsewhere an open finding of any page names it in 建议归属 (Finding.ownerTasks).
@@ -402,11 +403,9 @@ export interface TaskComponent {
 
 /**
  * How a task names a component. `form`: 'at' `<repo>@<commit>:<path>`; 'url' a GitHub file or
- * directory link into the repository; 'path' a backticked path with a `/` (read in the repository
- * of the task's project in its row, of the record's directory in a record; never in a koine
- * record); 'artifact' an entry of the record's `artifacts`; 'context' an entry of the record's
- * `context` key; 'name' (row only) `<name> 组件` or `` `<name>` 组件`` (a component name of the
- * task's repository other than `architecture`, any case) or `` `<dir>` 组件`` (a directory path).
+ * directory link into the repository at a commit; 'artifact' an entry of the record's `artifacts`;
+ * 'context' an entry of the record's `context` key. A name (`<name> 组件`) and a path without a
+ * commit name none.
  */
 export interface ComponentRef {
   source: 'row' | 'record' | 'context';
@@ -414,8 +413,8 @@ export interface ComponentRef {
   cell?: string;
   /** source 'record' and 'context': the record. */
   record?: EntityId;
-  form: 'at' | 'url' | 'path' | 'artifact' | 'context' | 'name';
-  /** Line of the record's file (source 'record', forms 'at', 'url' and 'path'). */
+  form: 'at' | 'url' | 'artifact' | 'context';
+  /** Line of the record's file (source 'record', forms 'at' and 'url'). */
   line?: number;
 }
 
@@ -551,9 +550,9 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   status: 'accepted' | 'proposed' | 'superseded' | 'partially-superseded' | 'redirect';
   projects: ProjectId[];
   header: { label: string; value: Md }[];   // all header bullets in order
-  relations: AdrRelation[];      // outgoing, from front matter or parsed 关系
+  relations: AdrRelation[];      // outgoing, from front matter (without one, the old reading of 关系)
   inbound: AdrRelation[];        // computed inverse (other ADRs pointing here)
-  laterChanges?: Md;             // 后续变更 bullet
+  laterChanges?: Md;             // 后续变更 bullet and section, as written
   decisions: EntityId[];
   delivers: EntityId[];          // task criteria ids
   /** Owner decisions concluded; the inverse of OwnerDecision.decidedBy (the join keeps both sides
@@ -575,13 +574,12 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   publicWording?: boolean;       // 公开性 bullet present
   projectsFrom?: 'front-matter' | 'curated' | 'title' | 'title+body';
   baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
-  /** Plans and status pages the 状态 bullet names as authoritative ("以 [X] 为准"). */
+  /** The pages the 状态 bullet links but ADRs and history records: the plans, status pages and rules of the decision. */
   authorities?: { path: string; anchor?: string; line: number }[];
   basisDocs?: string[];          // other documents linked in 依据 (in-page "#anchor" links are not documents)
   basisAdrs?: EntityId[];        // ADRs cited in 依据 (inputs, not relations)
-  processRecords?: EntityId[];   // records the 状态 bullet names ("过程见 [记录]")
+  processRecords?: EntityId[];   // history records the 状态 bullet links, not in `basis`
   ownerDecisions?: { n: number; text: Md; line: number }[];   // numbered 决定 n under 依据
-  laterChangeEntries?: { day?: Day; adrs: EntityId[]; text: Md; line: number; from: 'bullet' | 'section' | 'paragraph' | 'refines-bullet' }[];
 }
 
 export type AdrRelationType =
@@ -598,11 +596,10 @@ export interface AdrRelation {
   text?: Md;                     // the clause
   parts?: string[];              // every part phrase (part = them joined by "；")
   decisions?: string[];          // keys of the source ADR's own decisions that carry it
-  source?: 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title' | 'later-changes';
+  source?: 'front-matter' | 'relations' | 'header' | 'title' | 'decision-title';
   structured?: boolean;          // read from front matter
-  line?: number;                 // line of the clause (in notedIn's file for 'later-changes')
+  line?: number;                 // line of the clause, or the end of the front matter
   noted?: boolean;               // the target's 后续变更 names the source
-  notedIn?: EntityId;            // ADR whose note states it (source 'later-changes')
 }
 
 export interface Decision extends EntityBase {
@@ -974,7 +971,8 @@ export interface ScopeItem extends EntityBase {
   kind: 'scope-item';
   project: ProjectId;
   name: string;                    // 「名称」
-  version?: EntityId;              // assigned version (only when exactly one)
+  /** The version it belongs to: krepi's entries the version of their page (ADR-0052 decision 10); else its only version. */
+  version?: EntityId;
   text: Md;
   prerequisites: Md[];
   versions?: EntityId[];           // every version it lands in
@@ -998,14 +996,15 @@ export interface ScopeItem extends EntityBase {
   assurance?: string;
   /** krepi, kosmo and kyto codes: the research section that defines the code (the link of the code cell). */
   research?: { path: string; anchor?: string };
-  /** krepi items: every code they carry, in any part. */
+  /** krepi's and kyto's entries: every code they carry, in any part (their 代码 cell). */
   codes?: EntityId[];
   /** krepi items: the 代码 cell by part (本版, 先行部分 and 余部 in a version; 浮动, 待定, 不排 in none). */
   codeParts?: ScopeCodePart[];
   /**
    * The three cells and the entry references as the spec's 三格的文法 writes them (koine/0.3/A02/T00 D1;
    * docs/governance/metadata.md): a cell written so, as a whole, is read into its field here; a cell that
-   * is not leaves its field out (OD-D319 question 4), its old reading in the fields above unchanged (D5).
+   * is not leaves its field out (OD-D319 question 4). `versions`, `instantiatedAs` and `prerequisites` above
+   * are given by these cells only (koine/0.3/A02/T01).
    */
   cells?: ScopeCells;
 }
@@ -1025,6 +1024,7 @@ export interface ScopeCells {
   /**
    * A code's versions: the union of its split parts' where it has a split row, else its landing's. A split row
    * not written so gives none (not the landing's, which lists a subset: krepi's the versions its scale counts).
+   * krepi's entries: the version of their page, then those of their code segments; kyto's entries: their lines'.
    */
   versions?: EntityId[];
   /** krepi's entry tables (L10): the 代码 cell by segment. */
@@ -1208,7 +1208,7 @@ export type Entity =
  * - `sequence` runs from the earlier version (or frozen predecessor project, e.g. `system`) to the later one;
  * - `depends`, `criterion-prereq`, `version-prereq` and `locks` run from the waiting or locking side
  *   to its prerequisite (`criterion-prereq` starts at a criterion id or a task id);
- * - `handoff` runs from the task whose 不含 names `to`; `takes-over` from the task that 承接 `to`;
+ * - `handoff` runs from the task whose 不含 names `to`;
  * - `cross-ref` runs from the mentioning task (or scope item) to the mentioned id; with `supplies`
  *   from the supplier to the consumer;
  * - `targetScope` `version-prereq` runs from the waiting scope item to its prerequisite (scope item,
@@ -1223,12 +1223,10 @@ export type Entity =
  * Adr.concludesLinks).
  *
  * `structured` is true when read from a table cell, a dependency column, front
- * matter or git, or from a clause written in a fixed grammar (the 配对与外部前提 cell; a 完成判据
- * clause labelled "前提：…", see `declared`); false when derived from prose (a mention of an ID in
- * running text). Prose `criterion-prereq` edges need an explicit prerequisite marker in their clause
- * ("以 X 为前提", "等 X", "X 已合入（跨项目）"); every other prose mention is `cross-ref`. Prose and
- * declared ones are dropped where a table states the same relation, where the row says "不等 X", or
- * (prose only; it becomes a `cross-ref`) where a table or declared edge runs the other way.
+ * matter or git, or from a clause written in a fixed grammar (the 配对与外部前提 cell, the prerequisite
+ * clauses of the target scopes); false for a mention of an ID in running text (`cross-ref`).
+ * What a task or criterion waits on or locks comes from the prerequisite tables only (T06, T07 of
+ * docs/governance/metadata.md; koine/0.3/A02/T01), whatever its row says of an ID it names.
  * Cross-project edges of plans archived with their project (kyma 0.1) into live projects are not
  * emitted: the archived ids are void.
  */
@@ -1242,9 +1240,6 @@ export interface Edge {
   /** Derived version-level summary of `count` task/criterion-level edges of this kind between two
    *  versions of different projects (`structured` of them from tables); label "判据级前提 ×15（表格 4）". */
   aggregate?: { count: number; structured: number };
-  /** `criterion-prereq` read from a 完成判据 clause that labels itself a prerequisite ("前提：…",
-   *  "前提（判据级的跨项目前提…）：…"); `structured` is true, though no table holds it. */
-  declared?: true;
   /** `version-prereq` from a timing clause of the 配对与外部前提 cell: `X 期间` ('during'), `X 后段`
    *  ('late': the later part of X, i.e. its last checkpoint), `X 门前后` ('around': around X's gate).
    *  They say when the version runs, not what it waits for (concurrency, not a prerequisite). */
@@ -1260,7 +1255,7 @@ export interface Edge {
    *  happens while the prerequisite is not met (no fact is read from it). */
   unmet?: Md;
   /** The krepi 跨项目条目 table (T36): the entry references of the row's krepi 落点 cell written as 三格的文法
-   *  writes them (koine/0.3/A02/T00 D1); the edge's ends are still the old reading's (D5). */
+   *  writes them (koine/0.3/A02/T00 D1): the edge starts at one of them. */
   entries?: EntryRef[];
 }
 
@@ -1268,7 +1263,6 @@ export type EdgeKind =
   | 'depends'          // 验收依赖 (task → prerequisite task)
   | 'criterion-prereq' // 判据级前提 (a criterion of `from` waits on `to`)
   | 'handoff'          // `to` is named in from's 不含 cell (work handed to `to`)
-  | 'takes-over'       // `from` 承接 part of `to`
   | 'cross-ref'        // other cross-project mention in a task row cell
   | 'pairs'            // version pairing (配对)
   | 'version-prereq'   // version-level prerequisite (前提, 锁定, 门在…之后); with `timing` a timing clause

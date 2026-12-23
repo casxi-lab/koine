@@ -340,7 +340,7 @@ interface WorkMention { ids: string[]; start: number; end: number }
 
 function workMentions(text: string): WorkMention[] {
   const out: WorkMention[] = [];
-  for (const r of scanRefs(text, { bareNumbers: false }).filter(x => x.kind === 'work')) {
+  for (const r of scanRefs(text).filter(x => x.kind === 'work')) {
     const prev = out.at(-1);
     if (prev && prev.start === r.start && r.range) { prev.ids.push(r.id); continue; }   // members of one range
     const m: WorkMention = { ids: [r.id], start: r.start, end: r.end };
@@ -1077,9 +1077,9 @@ function parseOwnerDecisions(ctx: PageCtx): OwnerDecisionX[] {
       const conclusion = cellOf(b, row, 2) ?? '';
       const recordCol = b.col(3);
       const decidedBy = uniq([
-        ...scanRefs(conclusion, { bareNumbers: false }).filter(r => r.kind === 'adr').map(r => r.id),
+        ...scanRefs(conclusion).filter(r => r.kind === 'adr').map(r => r.id),
         ...linkTargets(ctx, row.links.filter(l => recordCol === -1 || l.cell === recordCol)),
-        ...(recordCol !== -1 ? scanRefs(row.cells[recordCol], { bareNumbers: false }).filter(r => r.kind === 'adr').map(r => r.id) : []),
+        ...(recordCol !== -1 ? scanRefs(row.cells[recordCol]).filter(r => r.kind === 'adr').map(r => r.id) : []),
       ]);
       if (!DAY.test(day)) diagnostics.push(diag('warning', 'od-bad-day', `${number}: 决定日期 "${day}"`, at(row.line, undefined, anchor)));
       add({
@@ -1135,7 +1135,7 @@ function decidedInClause(ctx: PageCtx, p: Para, a: number, b: number, anchor: st
 
   // ADRs (text and decision-file links) and other link targets outside the titles, in order.
   const adrs: { id: string; at: number }[] = [];
-  for (const r of scanRefs(clause, { bareNumbers: false })) if (r.kind === 'adr' && !inTitle(r.start)) adrs.push({ id: r.id, at: r.start });
+  for (const r of scanRefs(clause)) if (r.kind === 'adr' && !inTitle(r.start)) adrs.push({ id: r.id, at: r.start });
   const others: string[] = [];
   for (const l of p.links) {
     if (l.start < a || l.end > b || inTitle(l.start - a)) continue;
@@ -1228,7 +1228,7 @@ function introSources(ctx: PageCtx, section: MdSection): Map<string, SourceHint>
       if (!/发现/.test(withoutUrls(clause))) continue;
       const occ = findingRefs(withoutUrls(clause));
       if (occ.length === 0) continue;
-      const task = scanRefs(withoutUrls(clause), { bareNumbers: false }).find(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)?.id;
+      const task = scanRefs(withoutUrls(clause)).find(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)?.id;
       const record = p.links
         .filter(l => l.start >= a && l.end <= b)
         .map(l => resolveLink(ctx.base, l.url)?.path)
@@ -1368,7 +1368,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       const sourceRaw = sourceCol !== -1 ? row.cells[sourceCol] : undefined;
       if (sourceRaw !== undefined) {
         f.sourceText = sourceRaw;
-        const task = scanRefs(sourceRaw, { bareNumbers: false }).find(r => r.kind === 'work')?.id;
+        const task = scanRefs(sourceRaw).find(r => r.kind === 'work')?.id;
         if (task) f.sourceTask = task;
         const pr = scanRefs(sourceRaw).find(r => r.kind === 'pr')?.id;
         if (pr) f.sourcePr = pr;

@@ -26,6 +26,5 @@ export const REL_LABEL: Partial<Record<EdgeKind, string>> = {
   depends: '验收依赖',
   'criterion-prereq': '判据级前提',
   handoff: '移交（不含列）',
-  'takes-over': '承接',
   'cross-ref': '跨项目引用',
 };

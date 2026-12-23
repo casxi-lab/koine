@@ -6,9 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
-import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
-import { ANSWER_NUMBERS, LEASE_SIZES } from '../../shared/ledger/kinds.ts';
-import { leasingProjects } from '../../shared/ledger/spec.ts';
+import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent, type LedgerState } from '../../shared/ledger/guards.ts';
+import { ANSWER_NUMBERS, LEASE_SIZES, SHARED_PREFIX_PROJECTS } from '../../shared/ledger/kinds.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 
@@ -16,13 +15,15 @@ const B = 'koine/0.3/A05/T01';
 const COMMIT = 'c'.repeat(40);
 
 /** The guards' answer for `ev` after `events`, as koine's writer unless `writer` says otherwise. */
-function judge(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): string | null {
+const judge = (...a: Parameters<typeof refusal>): string | null => refusal(...a)?.code ?? null;
+/** The refusal itself, with its reason. */
+function refusal(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): ReturnType<typeof guard> {
   const ctx: GuardContext = {
     spec, state: replay(spec, events), plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
     effectivity: sampleEffectivity({ koine: '影子', kalyx: '台账', kosmo: '已回退' }), writer: 'koine', ...o,
   };
   const full: GuardEvent = { project: 'koine', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, ...ev };
-  return guard(ctx, full)?.code ?? null;
+  return guard(ctx, full);
 }
 
 const started = [
@@ -90,6 +91,14 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge([], open)).toBe('number-not-leased');
     expect(judge(leasedDD, open)).toBeNull();
     expect(judge(leasedDD, { ...open, subject: 'OD-D246' })).toBe('number-not-leased');
+  });
+  it('a new number not written as numberSubject writes it is refused, a finding\'s and a decision\'s (DD-494)', () => {
+    const leased = [stored(1, 'id.lease', 'DD', { from: 1, to: 20 }), stored(2, 'id.lease', 'OD-D', { from: 1, to: 20 })];
+    const finding = { type: 'finding.open', payload: { stage: 'koine/0.3', date: '2026-12-22', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] } };
+    const decision = { type: 'decision.open', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } };
+    const said = (ev: object, subjects: string[]) => subjects.map(subject => judge(leased, { ...ev, subject } as Parameters<typeof judge>[1]));
+    expect(said(finding, ['DD-06', 'DD-12', 'DD-6', 'DD-006', 'DD-012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
+    expect(said(decision, ['OD-D06', 'OD-D12', 'OD-D6', 'OD-D006', 'OD-D012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
   });
   it('decision.answer: only to a question asked, transcribed', () => {
     const answer = { type: 'decision.answer', subject: 'OD-D236', payload: { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, source: 'transcribed' };
@@ -180,8 +189,16 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge([stored(1, 'rollback', 'koine', { stage: '0.3', commit: COMMIT })], v)).toBeNull();
   });
   it('numbers of a prefix: subjects and the other way round', () => {
-    expect(numberSubject('DD', 12)).toBe('DD-12');
-    expect(numberSubject('OD-D', 12)).toBe('OD-D12');
+    expect([1, 9, 10, 12, 99, 100, 494].map(n => numberSubject('DD', n))).toEqual(['DD-01', 'DD-09', 'DD-10', 'DD-12', 'DD-99', 'DD-100', 'DD-494']);
+    expect([1, 9, 10, 12, 99, 100, 664].map(n => numberSubject('OD-D', n))).toEqual(['OD-D01', 'OD-D09', 'OD-D10', 'OD-D12', 'OD-D99', 'OD-D100', 'OD-D664']);
+    // What the number of a prefix is written as is what the reference form of the rule page accepts (引用的写法; DD-494).
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    expect(page).toContain('；`-`，2–3 位数字 | `KD-65` |');
+    expect(page).toContain('或 `D`，2–3 位数字 | `OD-K09`、`OD-D108` |');
+    for (const p of ['FD', 'KD', 'OD-F', 'OD-K']) for (const n of [1, 9, 10, 100, 999]) {
+      expect(numberSubject(p, n)).toMatch(/^(?:[A-Z]{2}-|OD-[A-Z])[0-9]{2,3}$/);
+      expect(splitNumber(numberSubject(p, n))).toEqual({ prefix: p, n });
+    }
     expect(splitNumber('OD-K7')).toEqual({ prefix: 'OD-K', n: 7 });
     expect(splitNumber('CD-40')).toEqual({ prefix: 'CD', n: 40 });
   });
@@ -195,6 +212,12 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     }
     expect(table).toEqual(LEASE_SIZES);
     expect(spec.leaseSizes).toEqual(LEASE_SIZES);
+  });
+  it('krino in 台账 leases FD five at a time and OD-F three (koine/0.3/A05/T11 D1 (i), D2)', () => {
+    const krino = { effectivity: sampleEffectivity({ koine: '台账', krino: '台账' }), writer: 'krino' };
+    const lease = (subject: string, from: number, to: number) => judge([], { type: 'id.lease', subject, project: 'krino', mode: 'ledger', payload: { from, to } }, krino);
+    expect({ FD: lease('FD', 6, 10), 'OD-F': lease('OD-F', 13, 15) }).toEqual({ FD: null, 'OD-F': null });
+    expect([lease('FD', 6, 8), lease('OD-F', 13, 17), lease('DD', 1, 10)]).toEqual(['lease-size', 'lease-size', 'other-project-subject']);
   });
 });
 
@@ -221,9 +244,11 @@ describe('the answer numbers (负责人的回答文件; koine/0.3/A05/T10 D3)', 
 });
 
 describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-D301 question 2)', () => {
-  const ALL = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
+  /** The five projects whose rows decide it (编号与租约, 下限), written out here. */
+  const FIVE = ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'];
+  const ALL: Record<string, LedgerState> = Object.fromEntries(FIVE.map(p => [p, '台账' as const]));
   const lease = (project: string, from: number) => ({ type: 'id.lease', subject: 'ADR', project, mode: 'ledger', payload: { from, to: from } });
-  it('any project\'s session leases one ADR number, only once every leasing project reads 台账; never returned', () => {
+  it('any project\'s session leases one ADR number, only while the five read 台账; never returned', () => {
     const all = { effectivity: sampleEffectivity(ALL) };
     expect(judge([], lease('koine', 84))).toBe('shared-before-all-ledger');
     expect(judge([], lease('koine', 84), all)).toBeNull();
@@ -232,6 +257,32 @@ describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-
     expect(judge([], { ...lease('koine', 84), actor: { session: 'task', label: 'x' } }, all)).toBe('not-project-session');
     const leased = [stored(1, 'id.lease', 'ADR', { from: 84, to: 84 }, { mode: 'ledger' })];
     expect(judge(leased, { type: 'id.return', subject: 'ADR', mode: 'ledger', payload: { from: 84, to: 84 } }, all)).toBe('shared-no-return');
+  });
+  it('krino is not waited for: with no row, in 影子, in 台账 or rolled back, the others lease ADR numbers as before (koine/0.3/A05/T11 D1 (ii), D2; OD-D661)', () => {
+    const koine = (krino?: LedgerState) => judge([], lease('koine', 84), { effectivity: sampleEffectivity({ ...ALL, ...(krino ? { krino } : {}) }) });
+    expect({ 'no row': koine(), 影子: koine('影子'), 台账: koine('台账'), 已回退: koine('已回退') }).toEqual({ 'no row': null, 影子: null, 台账: null, 已回退: null });
+  });
+  it('one of the five rolled back, in 影子 or without a row: ADR numbers are taken in git for every project, krino in 台账 or not, the refusal naming that one (koine/0.3/A05/T11 D2; OD-D331)', () => {
+    const told = (rows: Record<string, LedgerState | undefined>, writer: string) => {
+      const known = Object.fromEntries(Object.entries(rows).filter((r): r is [string, LedgerState] => r[1] !== undefined));
+      const r = refusal([], lease(writer, 84), { effectivity: sampleEffectivity(known), writer });
+      return [r?.code, /: ([a-z, ]+)\)$/.exec(r?.reason ?? '')?.[1]];
+    };
+    for (const p of FIVE) {
+      for (const krino of [undefined, '影子', '台账', '已回退'] as const) {
+        for (const state of ['已回退', '影子', undefined] as const) {
+          const rows = { ...ALL, krino, [p]: state };
+          for (const writer of ['koine', 'krino']) expect([p, state, krino, writer, ...told(rows, writer)]).toEqual([p, state, krino, writer, 'shared-before-all-ledger', p]);
+        }
+      }
+    }
+  });
+  it('SHARED_PREFIX_PROJECTS is the five the page names (编号与租约, 下限)', () => {
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const floor = page.split('\n').find(l => l.startsWith('- **下限。**'))!;
+    const named = /“五个项目”指 ([a-z、]+) 与 ([a-z]+)/.exec(floor)!;
+    expect([...named[1].split('、'), named[2]].sort()).toEqual([...SHARED_PREFIX_PROJECTS].sort());
+    expect([...SHARED_PREFIX_PROJECTS].sort()).toEqual([...FIVE].sort());
   });
   it('the project session of any project takes an ADR number; a task or proof session does not', () => {
     expect(mayTake(spec, 'kyto', { session: 'project' }, 'ADR')).toBeNull();
@@ -422,6 +473,9 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj(opened, transfer({ to: [] }, { corrects: 3 }))).toBeNull();
     expect(fj(opened, transfer({ to: ['krepi', 'kalyx'], to_id: ['KD-1'] }))).toBe('to-id-mismatch');
     expect(fj(opened, transfer({ to: 'krepi', to_id: 'CD-40' }))).toBe('to-id-project');
+    // A number written by hand in another form would be stored for good and fail the gate (DD-494).
+    expect(['FD-06', 'FD-6', 'FD-006'].map(to_id => fj(opened, transfer({ to: 'krino', to_id })))).toEqual([null, 'number-form', 'number-form']);
+    expect(fj(opened, transfer({ to: ['krepi', 'kyto'], to_id: ['-', 'MD-6'] }))).toBe('number-form');
     expect(fj([...opened, confirm('defers')], transfer({ to: 'krepi' }))).toBe('finding-not-open');
   });
   it('finding.reopen: DEFERRED, the decision answered, the assignees defined tasks of the project; finding.note: OPEN or DEFERRED', () => {

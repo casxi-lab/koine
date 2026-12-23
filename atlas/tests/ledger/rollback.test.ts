@@ -28,7 +28,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
-import { NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
+import { AgentUnreachable, NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
@@ -525,6 +525,41 @@ describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D
     const g = replay(spec, (await readExport(r.work)).events).groups.main;
     expect(rollbackFloors(spec, g, 'koine').get('ADR')).toBe(103);
     expect(rollbackFloors(spec, g, 'koine', 120).get('ADR')).toBe(120);
+  });
+
+  it('krino\'s floor line does not take the others back to git for ADR numbers, while that of each of the five still does (koine/0.3/A05/T11 D2; OD-D661)', LIMIT, async () => {
+    const own = [
+      { type: 'id.lease', project: 'krino', subject: 'FD', payload: { from: 6, to: 10 }, mode: 'ledger' },
+      { type: 'id.lease', project: 'krino', subject: 'ADR', payload: { from: 104, to: 104 }, mode: 'ledger' },
+    ];
+    const row = (state: string) => tracking({ ...Object.fromEntries(Object.entries(STAGES).map(([p, s]) => [p, [s, '台账'] as const])), krino: ['0.1', state] });
+    const overview = (r: ReadRepo) => r.read('progress/README.md').replace(/^(\| casξ · kyto \| )(.*)$/m, '$1$2\n| casξ · krino | 见台账 | [krino 0.1 状态](projects/krino-0.1.md) |');
+    let since = '';
+    const { r, a, cutovers } = await switched(q => {
+      // krino joins last: its pointer page, its rows of the table and of the overview, in one merge
+      since = q.merge({ 'docs/governance/tracking.md': row('台账'), 'progress/README.md': overview(q), 'progress/projects/krino-0.1.md': pointerPage('krino', '0.1') });
+      return [...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own];
+    });
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const lineOf = async (project: string, stage: string) => (await prepare({ repo: r.work, rev, project, day: '2026-12-23', nextItems: () => [] })).files
+      .get(`progress/projects/${project}-${stage}.md`)!.split('\n').find(l => l.startsWith(FLOOR_LINE))!;
+    const krino = await lineOf('krino', '0.1');
+    expect(krino).toContain('`FD` 10');
+    expect(krino).not.toContain('`ADR`');
+    expect(krino).not.toContain('各项目都照它在 git 上取号');
+    expect(krino).toContain('ADR 号不因本项目回退而改在 git 上取');
+    for (const [p, stage] of Object.entries(STAGES)) {
+      const line = await lineOf(p, stage);
+      expect(line, p).toContain('`ADR` 104');
+      // the sentence of the five, word for word as before krino
+      expect(line.slice(line.indexOf('（')), p).toBe('（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331）。');
+    }
+    // the others go on leasing ADR numbers after krino's first step: krino's page is not below the ledger for that, and
+    // the second step goes on to the agent (there is none here)
+    r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'krino', day: '2026-12-23', nextItems: () => [] })).files));
+    await r.exportAt(a, [...cutoverDrafts(cutovers), ...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own, lease('koine', 105)]);
+    const step2 = submit({ repo: r.work, project: 'krino', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 1 }), commit: 'c'.repeat(40) });
+    await expect(step2).rejects.toThrow(AgentUnreachable);
   });
 
   it('voids the ADR numbers the project leased that main holds no file of, in main; another project\'s stay leased', LIMIT, async () => {

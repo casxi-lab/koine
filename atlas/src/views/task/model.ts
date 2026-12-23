@@ -640,8 +640,6 @@ export interface DepGroups {
   downstream: EntityId[];
   handoffOut: EdgeRow[];
   handoffIn: EdgeRow[];
-  takesOverOut: EdgeRow[];
-  takesOverIn: EdgeRow[];
   crossRefOut: EdgeRow[];
   crossRefIn: EdgeRow[];
   prereqOut: EdgeRow[];
@@ -680,8 +678,6 @@ export function depGroups(atlas: Atlas, task: Task): DepGroups {
     downstream,
     handoffOut: of(out, 'handoff', 'out'),
     handoffIn: of(inn, 'handoff', 'in'),
-    takesOverOut: of(out, 'takes-over', 'out'),
-    takesOverIn: of(inn, 'takes-over', 'in'),
     crossRefOut,
     crossRefIn,
     prereqOut,

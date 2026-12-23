@@ -131,7 +131,7 @@ Go 的 G/M/P 调度在 EL0 内运行，M 对应的系统线程、内存映射、
 
 ## 验证与交付入口
 
-任务、依赖与关闭条件原统一见 [System 计划](../../archive/plans/archive/system.md)，现见 [krepi 0.1 阶段计划](../../plans/krepi-0.1.md) 与 [krepi 目标全集](../../plans/krepi-target-scope.md)，旧 SL 编号见 [迁移对照](../../archive/plans/id-migration.md)。以下为共同验证规则。
+任务、依赖与关闭条件原统一见 [System 计划](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/archive/system.md)，现见 [krepi 0.1 阶段计划](../../plans/krepi-0.1.md) 与 [krepi 目标全集](../../plans/krepi-target-scope.md)，旧 SL 编号见 [迁移对照](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/id-migration.md)。以下为共同验证规则。
 
 每份结果固定工具链/库版本、配置、源码/制品身份、API 范围与缺口。正例覆盖动态集合、浮点/数学、真实文件往返、多线程/同步；反例覆盖 OOM、越权、失效资源、服务退出和重复装载/终止后资源基线。主机、交叉链接、QEMU 和 Pi 5 分别记录。
 

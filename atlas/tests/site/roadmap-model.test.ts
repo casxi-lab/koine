@@ -1,5 +1,5 @@
-// Roadmap rank model (src/views/roadmap/model.ts): prose-only criterion prerequisites never rank
-// and are drawn as 引用 (data-plans-3, coverage-8); timing clauses are drawn but do not rank;
+// Roadmap rank model (src/views/roadmap/model.ts): what a task's text says of another is a mention,
+// drawn as 引用, and never ranks (data-plans-3, coverage-8); timing clauses are drawn but do not rank;
 // supply rows point at the consumer; a checkpoint-less version caught in a cycle is split by
 // milestone so each part sits where its prerequisites put it (data-plans-3: kyto H00 above krepi
 // dev.1, kyto E00 below krepi v0.1.0).
@@ -33,13 +33,11 @@ describe('roadmap ranks', () => {
     expect(model.dropped).toEqual([]);
   });
 
-  it('a prose-only criterion prerequisite is drawn as 引用 and does not rank', async () => {
+  it('a mention is drawn as 引用 and does not rank', async () => {
     const { model, rank } = await build({ h00: false });
     const e = model.edges.find(x => x.items.some(i => i.to === 'kyto/0.1/H00'))!;
     expect(e.group).toBe('ref');
-    expect(e.prose).toBe(true);
     expect(e.constrains).toBe(false);
-    expect(e.label).toContain('正文提及的判据级前提');
     // Nothing changes in the ranks, no cycle, no split.
     expect(model.dropped).toEqual([]);
     expect(model.cardById.get('kyto@0.1')!.units).toEqual(['kyto@0.1']);

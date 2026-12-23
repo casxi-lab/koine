@@ -41,7 +41,7 @@ import { factKey } from '../../shared/ledger/genesis.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
-import { leasingProjects, type LedgerSpec } from '../../shared/ledger/spec.ts';
+import { sharedInGit, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { effectivityRowsWith } from '../agent/effectivity.ts';
 import { decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type ReconcileDraft, type ReconcilePlan } from '../reconcile/decide.ts';
 import type { ReconcileGit } from '../reconcile/git.ts';
@@ -219,10 +219,11 @@ export async function floors(tree: GitTree, spec: LedgerSpec, project: string): 
 }
 
 /**
- * The floor of the shared prefix ADR (编号与租约, 下限; OD-D301 question 4): once every leasing project
- * reads 台账 in the effectivity table at the tree's commit (the import of the last cutover's merge
- * commit), the highest number of `docs/decisions/<nnnn>-*.md`; before that, none (ADRs take their
- * numbers in git). References up to it count as allocated; a larger one must be in the ledger.
+ * The floor of the shared prefix ADR (编号与租约, 下限; OD-D301 question 4): once its five projects
+ * (sharedInGit) read 台账 in the effectivity table at the tree's commit (the import of the merge commit
+ * of the last one's cutover, or a later import), the highest number of `docs/decisions/<nnnn>-*.md`;
+ * before that, none (ADRs take their numbers in git). References up to it count as allocated; a larger
+ * one must be in the ledger.
  */
 export async function adrFloor(tree: GitTree, spec: LedgerSpec, ts: TableSpec): Promise<{ prefix: string; max: number; path: string; line: number } | undefined> {
   if (!(spec.sharedPrefixes ?? []).includes('ADR')) return undefined;
@@ -234,8 +235,7 @@ export async function adrFloor(tree: GitTree, spec: LedgerSpec, ts: TableSpec): 
   } catch {
     return undefined; // a table that does not read gives no floor (the gate reports the table)
   }
-  const leasing = leasingProjects(spec);
-  if (leasing.length === 0 || !leasing.every(p => rows.some(r => r.project === p && r.state === '台账'))) return undefined;
+  if (sharedInGit(p => rows.find(r => r.project === p)?.state).length > 0) return undefined;
   let best: { max: number; path: string } | undefined;
   for (const e of await tree.list(DECISIONS_DIR)) {
     const m = /^docs\/decisions\/([0-9]{4})-[^/]+\.md$/.exec(e.path);
@@ -303,7 +303,7 @@ interface Ctx {
  * a finding's `to_project`, `to_id` (lists) and `from_id`, and its `origin`; a stop's `stop.rule` and
  * `stop.until`; a pause's `pause.decision`; a wait's `wait.reason`, `wait.on`, `wait.until` and
  * `wait.criteria` (a list). A confirmed `wait.reason` makes the task's fact a `wait.set` (a criterion's
- * prerequisite in kosmo and kyto is a wait, not a stop: metadata.md, 等待原因). What the page says now
+ * prerequisite in kosmo, kyto and krino is a wait, not a stop: metadata.md, 等待原因). What the page says now
  * decides whether a confirmed value still holds (verification 1 N2): a wait only with a reason `wait.set`
  * writes (`written`); a BLOCKED row's values only while the row is BLOCKED and its latest stop or pause
  * record is the one confirmed (`record`); a wait of an IN PROGRESS row (a short one: counterpart, merge,
@@ -312,7 +312,7 @@ interface Ctx {
 export const CONFIRMED_FIELDS = ['to_project', 'to_id', 'from_id', 'origin', 'stop.rule', 'stop.until', 'pause.decision', 'wait.reason', 'wait.on', 'wait.until', 'wait.criteria'] as const;
 
 /** The projects whose stop records also stand for a criterion's prerequisite (metadata.md, 等待原因: 读法要求写停止记录的等待). */
-const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto']);
+const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto', 'krino']);
 
 /** A confirmed value of a subject's field, or undefined. */
 const confirmedOf = (x: Ctx, subject: string, field: string): string | undefined => x.confirmed.get(`${subject}\u0000${field}`);
@@ -502,7 +502,7 @@ function taskRow(x: Ctx, p: ImportedProject, r: Row, w: string, res: string, src
       const until = confirmedFor(x, r.id, 'stop.until', rec);
       fact(x, p.project, 'task.stop', { task: r.id, record: rec, rule: rule && /^[1-9][0-9]*$/.test(rule) ? Number(rule) : rule || DASH, until: until || DASH }, src);
       if (rule && until) {
-        // confirmed: a stop (in kosmo and kyto, the line confirmed it is no criterion's prerequisite)
+        // confirmed: a stop (in PREREQUISITE_STOPS' projects, the line confirmed it is no criterion's prerequisite)
       } else if (PREREQUISITE_STOPS.has(p.project)) {
         candidate(x, p.project, r.id, 'wait.reason', DASH, src, rec, '可能是判据级前提：是则台账记 wait.set prerequisite、不记 task.stop（metadata.md 等待原因），由该线确认 wait.reason、wait.on、wait.until；不是则确认 stop.rule、stop.until');
       } else {
