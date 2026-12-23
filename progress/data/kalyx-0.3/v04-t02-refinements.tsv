@@ -1,0 +1,13 @@
+refinement	target	functions	premises	frozen_obligations	content
+PremisesSatisfiable	binary64-eft	-	-	two-sum	存在满足 Primitives.Refines 的 P 与兑现它的四个函数；返回第一个操作数的加法不满足前提
+TwoSumRefines	binary64-eft	two_sum	P.Refines;DeliversAdd;DeliversSub	two-sum	对任意两个模式，返回的两个数解码后是 Format.twoSum 的两个分量
+TwoProductRefines	binary64-eft	two_product;negate	P.Refines;DeliversMul;DeliversFma	two-product	对任意两个模式，返回的两个数解码后是 Format.twoProduct 的两个分量
+TwoSumExactHolds	binary64-eft	two_sum	P.Refines;DeliversAdd;DeliversSub	two-sum-exact	对每个格式 TwoSumExact 成立（这一半没有前提）；于是 two_sum 的两个结果都有限时，和恰为 a + b
+TwoProductExactHolds	binary64-eft	two_product	P.Refines;DeliversMul;DeliversFma	two-product-exact	对每个格式 TwoProductExact 成立（这一半没有前提）；于是两个结果有限且 |a*b| 不小于 2^-969 时，和恰为 a * b
+RoundingBounds	binary64-eft	-	-	half-ulp-bound	对每个格式 HalfUlpBound 与 RelativeBound 成立
+BitOperationsRefine	binary64-eft	Binary64::from_bits;Binary64::to_bits;classify;sign_bit;is_nan;is_infinite;is_finite;is_zero;negate;abs;identical	-	bit-patterns	11 个函数对每个模式都返回，结果等于规格的位函数；构造与取回保留 64 位
+ComparisonsRefine	binary64-eft	less;less_or_equal;equal	-	bit-patterns	3 个比较对每两个模式都返回，结果等于规格的位函数
+NeighboursRefine	binary64-eft	next_up;next_down	-	neighbours	对每个模式都返回，结果等于 nextUpBits、nextDownBits
+EftVectorWitnesses	binary64-eft	two_sum;two_product;Binary64::from_bits;Binary64::to_bits;classify;sign_bit;is_nan;is_infinite;is_finite;is_zero;negate;abs;next_up;next_down;less;less_or_equal;equal;identical	P.Refines;DeliversAdd;DeliversSub;DeliversMul;DeliversFma	two-sum-exact;two-product-exact	向量清单中本目标的 57 条；前提只用在 two_sum 与 two_product 的 4 条
+NormalizePositiveRefines	binary64-positive-normalization	normalize_positive	-	normalization-word-readings;normalization-source-control;normalization-exact-decomposition	对每个正的有限模式都返回，尾数的模式与指数等于 normalizePositive
+NormalizationVectorWitnesses	binary64-positive-normalization	normalize_positive	-	-	向量清单中本目标的 12 条

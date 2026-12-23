@@ -1,0 +1,225 @@
+location	groups	source_text	destination
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:15	operand	use std::borrow::Cow;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:20	construction	List, Map, Record, Text, Tuple, admit_value, charge_copy, copy_with_cost, from_tree, grow,	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:21	environment;cost;position;construction	into_tree, mismatch, not_integer, position, stored_cost, unknown, with_article,	kalyx/0.3/F05/T04;值模型 Storage 与缓存的费用;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:23	cost	use crate::environment::encode::Cost;	值模型 Storage 与缓存的费用
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:24	environment	use crate::environment::{Environment, Value, check_name};	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:25	evaluator;position	use crate::{Context, Error, ErrorKind, Rational, Result, Truth, evaluate, parse};	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:38	operand	pub enum CollectionOperand<'a> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:48	operand	pub enum CollectionOperation<'a> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:50	operand;construction	Build(CollectionOperand<'a>),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:51	array	/// An array from a list/tuple of integer extents and a list/tuple of atoms.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:52	array	Array {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:53	operand	shape: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:54	operand	elements: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:56	array	/// The extents of an array as a list of integer Numbers.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:57	array;operand	ArrayShape(CollectionOperand<'a>),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:58	array	/// An array atom addressed by a list/tuple multi-index.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:59	array	ArrayIndex {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:60	array;operand	array: CollectionOperand<'a>,	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:61	operand	index: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:64	array	ArraySlice {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:65	array;operand	array: CollectionOperand<'a>,	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:66	operand	bounds: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:68	array;matrix	/// Explicitly convert a rank-two Number array to a rational matrix.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:69	array;matrix;operand	ArrayToMatrix(CollectionOperand<'a>),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:70	array;matrix	/// Explicitly convert a rational matrix to a rank-two Number array.	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:71	array;matrix;operand	MatrixToArray(CollectionOperand<'a>),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:73	operand;construction	List(&'a [CollectionOperand<'a>]),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:75	operand;construction	Tuple(&'a [CollectionOperand<'a>]),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:77	operand;construction	Record(&'a [(&'a str, CollectionOperand<'a>)]),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:79	operand;construction	Map(&'a [(&'a str, CollectionOperand<'a>)]),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:82	operand	record: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:87	operand	map: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:88	operand	key: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:92	operand	map: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:93	operand	key: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:97	operand	Length(CollectionOperand<'a>),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:101	operand	collection: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:102	operand	position: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:107	operand	collection: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:108	operand	start: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:109	operand	end: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:113	operand	left: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:114	operand	right: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:116	specialized	/// Convert one explicitly selected finite indexed field of a specialized	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:119	specialized	Specialized {	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:120	operand	source: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:125	operand	left: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:126	operand	right: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:132	operand	pub(in crate::environment) struct Operand<'a> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:133	operand	pub(in crate::environment) value: Cow<'a, Value>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:163	array	Shape::Record | Shape::Map | Shape::Array => unreachable!("sequence kind"),	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:168	position	Value::Number(Rational::from_integer(n.into()))	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:211	environment	impl Environment {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:214	operand	operation: CollectionOperation<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:218	array;operand	CollectionOperation::Array { shape, elements } => {	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:219	array	self.array_of(shape, elements, context)	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:221	array;operand	CollectionOperation::ArrayShape(operand) => self.array_shape(operand, context),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:222	array;operand	CollectionOperation::ArrayIndex { array, index } => {	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:223	array	self.array_index(array, index, context)	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:225	array;operand	CollectionOperation::ArraySlice { array, bounds } => {	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:226	array	self.array_slice(array, bounds, context)	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:228	array;matrix;operand	CollectionOperation::ArrayToMatrix(operand) => self.array_to_matrix(operand, context),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:229	array;matrix;operand	CollectionOperation::MatrixToArray(operand) => self.matrix_to_array(operand, context),	目标全集 0.5 H4;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:230	operand;construction	CollectionOperation::Build(operand) => self.build(operand, context),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:231	specialized;operand	CollectionOperation::Specialized { source, field } => {	目标全集 0.6 M1;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:232	specialized;operand	let source = self.collection_operand(source, "specialized conversion", context)?;	目标全集 0.6 M1;kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:233	specialized	super::specialized::convert(&source.value, field, context)	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:235	operand;construction	CollectionOperation::List(operands) => {	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:236	construction	self.sequence_of(Shape::List, operands, "list", context)	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:238	operand;construction	CollectionOperation::Tuple(operands) => {	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:239	construction	self.sequence_of(Shape::Tuple, operands, "tuple", context)	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:241	operand;construction	CollectionOperation::Record(entries) => self.keyed_of(entries, true, context),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:242	operand;construction	CollectionOperation::Map(entries) => self.keyed_of(entries, false, context),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:243	operand	CollectionOperation::Field { record, field } => self.field(record, field, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:244	operand	CollectionOperation::Lookup { map, key } => self.map_key(map, key, false, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:245	operand	CollectionOperation::Contains { map, key } => self.map_key(map, key, true, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:246	operand	CollectionOperation::Length(operand) => self.length(operand, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:247	operand	CollectionOperation::Element {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:249	position	position,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:250	position	} => self.element(collection, position, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:251	operand	CollectionOperation::Slice {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:256	operand	CollectionOperation::Concatenate { left, right } => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:259	operand	CollectionOperation::Equal { left, right } => self.equal(left, right, context),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:264	operand	pub(in crate::environment) fn collection_operand<'a>(	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:266	operand	operand: CollectionOperand<'a>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:269	operand	) -> Result<Operand<'a>> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:271	operand	CollectionOperand::Value(value) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:272	cost	let cost = value.environment_cost(context)?;	值模型 Storage 与缓存的费用
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:273	operand	Ok(Operand {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:274	operand	value: Cow::Borrowed(value),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:278	operand	CollectionOperand::Name(name) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:279	environment	check_name(name, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:280	environment	let binding = self	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:281	environment	.bindings	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:283	environment	.ok_or_else(|| unknown(operation, name))?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:284	operand	Ok(Operand {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:285	operand;environment	value: Cow::Borrowed(&binding.value),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:286	environment;cost	cost: stored_cost(name, binding),	kalyx/0.3/F05/T04;值模型 Storage 与缓存的费用
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:289	operand	CollectionOperand::Literal(source) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:291	literal	let tree = self.read_literal(source, &mut cost, context)?;	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:292	operand	Ok(Operand {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:293	operand	value: Cow::Owned(from_tree(tree)),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:302	operand	pub(in crate::environment::collection) fn position_operand(	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:304	operand	operand: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:308	position	) -> Result<Rational> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:310	operand	CollectionOperand::Value(value) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:311	cost	value.environment_cost(context)?;	值模型 Storage 与缓存的费用
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:313	position	return Err(not_integer(role, operation));	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:317	operand	CollectionOperand::Name(source) | CollectionOperand::Literal(source) => source,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:319	evaluator	let expression = parse(source, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:320	evaluator	let expression = self.resolve(&expression, context).map_err(|error| {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:322	position	not_integer(role, operation)	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:327	evaluator	evaluate(&expression, context)	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:330	operand;construction	fn build(&self, operand: CollectionOperand<'_>, context: &mut Context) -> Result<Value> {	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:331	operand	let operand = self.collection_operand(operand, "construction", context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:339	operand	Cow::Owned(value) => Ok(value),	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:340	operand;construction	Cow::Borrowed(value) => copy_with_cost(value, operand.cost, context),	kalyx/0.3/F05/T04;kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:346	construction	fn sequence_of(	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:349	operand	operands: &[CollectionOperand<'_>],	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:354	construction	grow(&mut total, tree::container(), context)?;	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:358	operand	CollectionOperand::Value(value) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:359	cost	let cost = value.environment_cost(context)?;	值模型 Storage 与缓存的费用
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:360	construction	grow(&mut total, cost, context)?;	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:362	construction	into_tree(value.clone())	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:364	operand	CollectionOperand::Name(name) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:365	operand	self.name_element(name, operation, &mut total, context)?	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:367	operand	CollectionOperand::Literal(source) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:368	literal	self.read_literal(source, &mut total, context)?	kalyx/0.3/F03/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:377	operand	fn length(&self, operand: CollectionOperand<'_>, context: &mut Context) -> Result<Value> {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:378	operand	let operand = self.collection_operand(operand, "length", context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:380	array	Value::Array(array) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:382	array	array.len()	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:411	operand	collection: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:412	operand	position_operand: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:416	operand	let operand = self.collection_operand(collection, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:417	operand	let at = self.position_operand(position_operand, "position", OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:428	position	let k = position(&at, "position", OPERATION, length)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:456	operand	collection: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:457	operand	start: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:458	operand	end: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:462	operand	let operand = self.collection_operand(collection, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:463	operand	let lo = self.position_operand(start, "start", OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:464	operand	let hi = self.position_operand(end, "end", OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:475	position	let lo = position(&lo, "start", OPERATION, length)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:476	position	let hi = position(&hi, "end", OPERATION, length)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:501	operand	left: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:502	operand	right: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:506	operand	let left = self.collection_operand(left, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:507	operand	let right = self.collection_operand(right, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:535	operand	left: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:536	operand	right: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:540	operand	let left = self.collection_operand(left, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:541	operand	let right = self.collection_operand(right, OPERATION, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:544	data	(Value::Column(a), Value::Column(b)) => a.equal(b, context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:545	data	(Value::DataTable(a), Value::DataTable(b)) => a.equal(b, context)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:546	array	(Value::Array(a), Value::Array(b)) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:584	construction	fn keyed_of(	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:586	operand	entries: &[(&str, CollectionOperand<'_>)],	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:592	operand	self.collection_operand(*operand, operation, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:596	construction	if record && !crate::expression::valid_symbol(key) {	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:597	construction	return Err(super::invalid_key(operation, key));	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:601	construction	return Err(super::duplicate_key(operation, key));	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:606	construction	grow(&mut total, tree::container(), context)?;	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:610	construction	grow(	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:620	operand	let resolved = self.collection_operand(*operand, operation, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:621	construction	grow(&mut total, resolved.cost, context)?;	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:623	operand	Cow::Owned(value) => value,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:624	operand	Cow::Borrowed(value) => {	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:629	construction	values.push(into_tree(value));	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:631	construction	tree::sort_entries(&mut keys, &mut values, context)?;	kalyx/0.3/F03/T01 已交付的受检构造
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:658	operand	operand: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:662	operand	let operand = self.collection_operand(operand, "field access", context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:675	operand	operand: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:676	operand	key: CollectionOperand<'_>,	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:681	operand	let operand = self.collection_operand(operand, operation, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:682	operand	let key = self.collection_operand(key, operation, context)?;	kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/operation.rs:694	boolean	return Ok(Value::Boolean(index.is_some()));	返回 bool
+casxi-cas@f2d2fba:src/environment/collection/display.rs:17	array	use super::{Array, List, Map, Record, Text, Tuple};	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:47	array	Shape::Array => "list(",	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:77	data	Tree::Column(value) => fmt::Display::fmt(value, f)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/display.rs:78	data	Tree::DataTable(value) => fmt::Display::fmt(value, f)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/display.rs:92	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:93	array	write_array_open(extents, f)?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:94	array	f.write_str(opening(Shape::Array))?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:95	array	frames.push((Shape::Array, None, children, 0));	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:103	array	f.write_str(if matches!(shape, Shape::Array) {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:115	debug	/// `Tuple([...])`. With `bracketed`, the elements are enclosed in `[` and	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:117	debug	fn debug_items<A: fmt::Debug>(	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:119	debug	bracketed: bool,	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:122	debug	if bracketed {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:133	debug	Tree::Atom(atom) => fmt::Debug::fmt(atom, f)?,	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:134	data	Tree::Column(value) => fmt::Display::fmt(value, f)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/display.rs:135	data	Tree::DataTable(value) => fmt::Display::fmt(value, f)?,	目标全集 0.6 M1
+casxi-cas@f2d2fba:src/environment/collection/display.rs:138	debug	fmt::Debug::fmt(text.as_str(), f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:151	debug	fmt::Debug::fmt(keys, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:155	array	Tree::Array(extents, children) => {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:156	array	f.write_str("Array(")?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:157	debug	fmt::Debug::fmt(extents, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:159	array	frames.push((Shape::Array, None, children, 0));	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:163	debug	fmt::Debug::fmt(keys, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:170	debug	} else if bracketed {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:177	debug	impl<A: fmt::Debug> fmt::Debug for Tree<A> {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:179	debug	debug_items(std::slice::from_ref(self), false, f)	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:189	debug	impl fmt::Debug for Text {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:191	debug	fmt::Debug::fmt(self.0.as_str(), f)	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:201	debug	impl fmt::Debug for List {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:203	debug	debug_items(&self.0, true, f)	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:213	debug	impl fmt::Debug for Tuple {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:215	debug	debug_items(&self.0, true, f)	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:229	debug	impl fmt::Debug for Record {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:232	debug	fmt::Debug::fmt(&self.keys, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:234	debug	debug_items(&self.values, true, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:238	debug	impl fmt::Debug for Map {	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:241	debug	fmt::Debug::fmt(&self.keys, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:243	debug	debug_items(&self.values, true, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:248	array	fn write_array_open(shape: &[usize], f: &mut fmt::Formatter<'_>) -> fmt::Result {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:249	array	f.write_str("array(list(")?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:258	array	impl fmt::Display for Array {	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:260	array	write_array_open(&self.shape, f)?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:261	array	display_container(Shape::Array, None, &self.items, f)	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:264	array;debug	impl fmt::Debug for Array {	目标全集 0.5 H4;不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:266	array	f.write_str("Array(")?;	目标全集 0.5 H4
+casxi-cas@f2d2fba:src/environment/collection/display.rs:267	debug	fmt::Debug::fmt(&self.shape, f)?;	不搬：本行定，调试输出保持浅层
+casxi-cas@f2d2fba:src/environment/collection/display.rs:269	debug	debug_items(&self.items, true, f)?;	不搬：本行定，调试输出保持浅层
