@@ -42,8 +42,8 @@ export function versionLabel(project: string, cellPlain: string): { id: EntityId
   if (plainVer) return { id: `${project}@${plainVer[1]}`, version: plainVer[1], floating: false };
   const open = /^(\d+\.\d+)\s*(起|之后)$/.exec(s);
   if (open) return { id: `${project}@${open[1]}+`, version: s, floating: false };
-  const named = /^(.+?)（暂记 (\d+\.\d+)(.*)）$/.exec(s);
-  if (named) return { id: `${project}@${named[2]}`, version: named[1].trim(), floating: /浮动/.test(named[3]) };
+  const named = /^(.+?)（暂记 (\d+\.\d+)(，次序浮动)?）$/.exec(s);
+  if (named) return { id: `${project}@${named[2]}`, version: named[1].trim(), floating: named[3] !== undefined };
   return undefined;
 }
 

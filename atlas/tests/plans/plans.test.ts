@@ -99,6 +99,9 @@ describe('cell helpers', () => {
     expect(versionLabel('kalyx', '1.0 之后')).toEqual({ id: 'kalyx@1.0+', version: '1.0 之后', floating: false });
     expect(versionLabel('krepi', '0.3')).toEqual({ id: 'krepi@0.3', version: '0.3', floating: false });
     expect(versionLabel('krepi', '未定')).toBeUndefined();
+    // the words the rules write, not any that hold 浮动
+    expect(versionLabel('kosmo', '编程与证明版（暂记 0.6）')).toEqual({ id: 'kosmo@0.6', version: '编程与证明版', floating: false });
+    expect(versionLabel('kosmo', '编程与证明版（暂记 0.6，次序不再浮动）')).toBeUndefined();
   });
 });
 
