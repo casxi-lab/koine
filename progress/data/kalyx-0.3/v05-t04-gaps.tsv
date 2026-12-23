@@ -1,0 +1,22 @@
+gap	topic	contract_location	other_location	difference	treatment	contract_change	review
+Y01	表达式的结构	kalyx@16f2a6881:docs/components/syntax/contract.md:902	kalyx@16f2a6881:src/syntax/tree.rs:126	骨架写了 SyntaxExpr、LiteralExpr、LitCondition，没有给出构造子	照产生式逐条写出 27 种形状，逐种同语法树对过，差别只有 Y04 所写的两种包装，与真值照位置分成 truth、ctrue 两种（语法树只有一种 Truth）；SyntaxExpr 是 LiteralExpr 中只用 core 形状的部分	新增	-
+Y02	形状的代码	kalyx@16f2a6881:docs/components/encoding/contract.md:285–293	-	编码契约只写“规范 AST”，没有代码、个数与模式的字节	代码 0x00–0x22 见形状表；模式 0x00、0x01；操作数种类 0x00、0x01；以后增加的形状接着往下编	新增	-
+Y03	数的写法	kalyx@16f2a6881:docs/semantics.md:125	-	产生式的数是有限小数，没有说 AST 保留不保留末尾的 0	取值的最简分数，分母只含 2、5；1.50 与 1.5 同一编码	新增	-
+Y04	链	kalyx@16f2a6881:docs/semantics.md:77	kalyx@16f2a6881:src/syntax/tree.rs:4–11	没有说 a + b + c 是一个节点还是两层。现行语法树一条链一个节点，但减号后的操作数另包一个取负节点，除号后的另包一个 Reciprocal 节点	一条链一个节点，记运算符，子节点是原来的操作数，不包取负，也没有 Reciprocal：运算符已写明，不丢信息，节点数与费用较省。F06/T00 编译时去掉这两种包装，它的类型表照此写明，两份对成一致之后才冻结。括号不记，(a + b) + c 与 a + b + c 是两棵树	新增	点名
+Y05	注册函数与用户函数的调用	kalyx@16f2a6881:docs/components/syntax/contract.md:713	-	两种调用文字相同，由表区分	同一形状，名字分开；用户函数的元数不在线上，不核对	新增	-
+Y06	字面量中的特殊形式	kalyx@16f2a6881:docs/components/syntax/contract.md:539	kalyx@16f2a6881:docs/components/syntax/contract.md:859	lit_call 的参数都写成 lit_expr，piecewise 的条件、derivative 的变量与 substitute 的绑定没有写	照 core 的形状，操作数可含字面量；条件照 lit_condition	文档	点名
+Y07	if 条件中的真值词	kalyx@16f2a6881:docs/components/syntax/contract.md:858	koine@5d2ecbddc:docs/decisions/0103-kalyx-0.3-grammar.md:305	true 既是 lit_condition 又是 lit_expr	两棵树都收、字节不同；解析器给哪一棵由 F06/T00 定	文档	-
+Y08	内置名在哪一步判	kalyx@16f2a6881:docs/components/syntax/contract.md:723	kalyx@16f2a6881:docs/components/encoding/contract.md:156	编码契约没有说函数名、参数、let 与 for 的变量是内置名时怎样	归“库能不能持有”，在全部限额之后判，得 invalid；与项的符号相同	新增	-
+Y09	参数等于函数名	kalyx@16f2a6881:docs/components/syntax/contract.md:736	kalyx@16f2a6881:docs/components/encoding/contract.md:285–293	编码契约只写参数互异	读到时判，得 invalid	新增	-
+Y10	捕获与函数体	kalyx@16f2a6881:docs/components/encoding/contract.md:285–293	-	没有说捕获键是否恰为函数体的自由名	不核对，照“解码只查类型自己的条件”的规则；多出的捕获照收	新增	点名
+Y11	函数、程序与流的费用	kalyx@16f2a6881:docs/components/encoding/contract.md:1440–1443	kalyx@16f2a6881:docs/components/program/contract.md:131–136	编码契约写每个种类都有费用公式；函数只写了捕获一项，程序、随机流与两个阶段没有公式	公式见形状表；流为 (1, 48 + 8 × 路径长)；阶段为 (1, 16 + 预测的字节) 加函数的费用。写进各组件契约，编码契约那一句随之成立	语义	点名
+Y12	AST 的深度	kalyx@16f2a6881:docs/components/program/contract.md:134–135	kalyx@16f2a6881:docs/components/syntax/contract.md:919–927	只写捕获层计入，没有写 AST 的各层	表达式与条件每层计 1，叶子计 1；语句块计 1，语句本身不计；函数计 1；命令调用计 1 层，词计一个结点、不加深度。解析算的层数较少：{ x^2*3 + 1 } 解析为 3，编码为 5；怎样使读得进的程序都能编码，由 F06/T00 编译时定，见开工记录的发现	语义	点名
+Y13	流的计数器与路径各项	kalyx@16f2a6881:docs/components/random-stream/contract.md:161	kalyx@16f2a6881:docs/components/encoding/contract.md:1019	写 u64，又写照载体原语；定宽 8 字节还是 uint 不明	取 uint；超过 2^64-1 得 ResourceLimit(IntegerBits)，与 precision 的迭代上限相同	文档	点名
+Y14	流的路径长度	kalyx@16f2a6881:docs/components/random-stream/contract.md:88	-	路径长度受 max_depth 限制，值的深度没有写	编码与解码都把长度与 max_depth 比，超过得 Depth；值自己的深度为 0，不随外层加	文档	-
+Y15	键与路径的关系	kalyx@16f2a6881:docs/components/random-stream/contract.md:85	-	没有说解码时核不核对键由种子与路径推出	不核对：种子不在值中	文档	-
+Y16	阶段中的函数	kalyx@16f2a6881:docs/components/encoding/contract.md:270	-	没有说阶段里的函数带不带标签 0x4A	不带：阶段已定下它的种类，照“种类已定的部分从第一个字段写起”	新增	-
+Y17	Filter 的预测	kalyx@d0a5b1168:docs/components/value/contract.md:690–691	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:367–374	契约写计划中的 filter 自己就是 Unknown，冻结代码在源为 Never 或 0 时保留源的预测	照冻结代码；Unknown 的字节为 0。契约那一句由陈述 PR 改	语义	点名
+Y18	施用函数停下	kalyx@16f2a6881:docs/components/value/contract.md:254–259	-	谓词未定时这一步怎样结束已写，状态没有写	步进加 stops 一种结果，状态不变；是未定、出错还是超限由施用函数一侧说，规格不分。续步的陈述对施用函数的前提见陈述草案	文档	-
+Y19	CommandCall	kalyx@16f2a6881:docs/components/syntax/contract.md:911	docs/decisions/0118-kalyx-0.3-command-calls.md：决策 5	骨架只留了 CommandCall 的位置；ADR-0118 定下写法与编码，编码契约还没有这一种，它的公共规则 7 又说由别的字段定下的不写	照那份决策：形状 commandcall，代码 0x22；种类字节与个数照写，是公共规则 7 的又一处例外，与开放表相符与否在全部限额之后判，不符得 invalid。开放表是规格的参数，不列命令名与舍入方式；它单作一个参数，不放进 Reval，免得第一份中用到 Reval 的 10 条随之重证	新增	点名
+Y20	预测的含义	kalyx@d0a5b1168:docs/components/value/contract.md:682–684	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:947–965	契约写 Exact(n) 是还剩 n 个。zip 的一侧是无穷源上的 filter、另一侧为 exact n 时，冻结代码给 exact n；filter 一直拒绝，zip 就不结束，也给不出 n 个	exact n 指至多给 n 个、结束时恰给了 n 个；never 指没有一次运行会结束；不含 filter、施用函数不停下时，exact n 恰给 n 个后结束。预测的算法不改	语义	点名
+Y21	带键部分的次序	kalyx@16f2a6881:docs/components/encoding/contract.md:427	kalyx@16f2a6881:docs/components/syntax/contract.md:548	编码契约的共同规则第 5 条要带键的部分（点名含代换的绑定）按键严格升序；形状表的 record、map、substitute 照源次序写	照同一条的前半句：次序属于值的，照值所持的次序写。语法树保留源次序，换了次序就是另一棵树；求出的记录与映射值仍按键排序。键互异照查，次序不查	文档	-

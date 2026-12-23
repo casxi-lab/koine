@@ -1,0 +1,5 @@
+state	kinds	tag	part	values	excluded
+M5 的流状态	random-stream	0x4D	第三份	值：生成器标识、键、计数器、分叉路径	无
+会话环境	全部 53 种	0x00–0x24、0x40–0x4F	三份	名字绑定的值各照自己的种类落在三份之一：第一份 44 种、第二份 6 种、第三份 3 种	名字到值的表、版本计数与快照格式：1.0 的 X7-SNAP
+用户函数与程序	user-function;program	0x4A、0x4B	第三份	函数连同捕获的值；捕获的值再照自己的种类落位	会话的 UserCallTable 由函数值推出，不另编码
+会话作用域的假设	assumption-scope	0x4F	第一份	名字与性质掩码	作用域与会话的绑定关系：1.0 的 X7-SNAP

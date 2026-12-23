@@ -1,0 +1,41 @@
+shape	class	code	own_data	children	cost	checked_on_read	checked_last	skeleton	core
+number	表达式	0x00	分子 uint、分母 uint	无	(1, rb)	最简；分母只含因子 2、5；不写符号，负数由 negate 表示	无	SyntaxExpr;LiteralExpr	是
+constant	表达式	0x01	常数代码（0x00 pi，0x01 i）	无	(1, 名字字节)	代码在表内	无	SyntaxExpr;LiteralExpr	是
+undefined	表达式	0x02	无	无	(1, 9)	无	无	SyntaxExpr;LiteralExpr	是
+symbol	表达式	0x03	名字	无	(1, 名字字节)	合法标识符	不是保留名 pi、i、undefined	SyntaxExpr;LiteralExpr	是
+negate	表达式	0x04	无	1 个表达式	(1, 0)	无	无	SyntaxExpr;LiteralExpr	是
+power	表达式	0x05	无	底、指数	(1, 0)	无	无	SyntaxExpr;LiteralExpr	是
+sum	表达式	0x06	个数 n、n-1 个运算符（0x00 +，0x01 -）	n 个表达式，源次序	(1, n)	n ≥ 2，运算符在表内	无	SyntaxExpr;LiteralExpr	是
+product	表达式	0x07	个数 n、n-1 个运算符（0x00 *，0x01 /）	n 个表达式，源次序	(1, n)	n ≥ 2，运算符在表内	无	SyntaxExpr;LiteralExpr	是
+call	表达式	0x08	函数名、个数 n	n 个表达式	(1, 名字字节)	合法标识符	11 个注册函数的元数相符（rootn 为 2，其余为 1）；不是其余 27 个内置名（3 个保留名、5 个特殊形式、4 个集合构造头、15 个条件头与真值词）	SyntaxExpr;LiteralExpr	是
+piecewise	表达式	0x09	无	条件、两个分支	(1, 0)	第一个子节点是条件	无	SyntaxExpr;LiteralExpr	是
+derivative	表达式	0x0A	变量名	被微分式、阶	(1, 名字字节)	合法标识符	变量不是保留名	SyntaxExpr;LiteralExpr	是
+substitute	表达式	0x0B	个数 n、n 个名字	目标、n 个值，源次序	(1, 名字字节之和)	n ≥ 1，名字互异	名字都不是保留名	SyntaxExpr;LiteralExpr	是
+root	表达式	0x0C	无	多项式、序号	(1, 0)	无	无	SyntaxExpr;LiteralExpr	是
+croot	表达式	0x0D	无	多项式、序号	(1, 0)	无	无	SyntaxExpr;LiteralExpr	是
+truth	表达式	0x0E	0x00 false，0x01 true	无	(1, 1)	代码在表内	无	LiteralExpr	否
+text	表达式	0x0F	字节长度、UTF-8 字节	无	(1, 8 + 字节数)	合法 UTF-8	无	LiteralExpr	否
+list	表达式	0x10	个数 n	n 个表达式	(1, 8)	无	无	LiteralExpr	否
+tuple	表达式	0x11	个数 n	n 个表达式	(1, 8)	无	无	LiteralExpr	否
+record	表达式	0x12	个数 n、n 个名字	n 个表达式，源次序	(1, 8 + 名字字节之和)	名字合法且互异；保留名可作键	无	LiteralExpr	否
+map	表达式	0x13	个数 n、n 个键（MapKey 编码）	n 个表达式，源次序	(1, 8 + 键的存储字节之和)	键互异；键不是 unknown	无	LiteralExpr	否
+ctrue	条件	0x14	0x00 false，0x01 true	无	(1, 0)	代码在表内	无	LitCondition	是
+comparison	条件	0x15	关系代码（0x00–0x05，同项的关系表）	左、右两个表达式	(1, 1)	代码在表内	无	LitCondition	是
+property	条件	0x16	性质代码（0x00–0x08，同项的性质表）	1 个表达式	(1, 1)	代码在表内	无	LitCondition	是
+defined	条件	0x17	无	1 个表达式	(1, 0)	无	无	LitCondition	是
+not	条件	0x18	无	1 个条件	(1, 0)	无	无	LitCondition	是
+and	条件	0x19	个数 n	n 个条件	(1, 0)	n ≥ 2	无	LitCondition	是
+or	条件	0x1A	个数 n	n 个条件	(1, 0)	n ≥ 2	无	LitCondition	是
+expr	语句	0x1B	无	程序表达式	(1, 0)	无	无	Stmt::Expr	-
+let	语句	0x1C	名字	程序表达式	(1, 名字字节)	合法标识符	不是保留名	Stmt::Let	-
+localfn	语句	0x1D	函数名、模式、参数表	函数体	同 function，不含捕获	同 function	同 function	Stmt::LocalFn	-
+for	语句	0x1E	变量名	来源（程序表达式）、语句块	(1, 名字字节)	合法标识符	不是保留名	Stmt::For	-
+return	语句	0x1F	无	程序表达式	(1, 0)	只在块的末位	无	Stmt::Return	-
+if	语句	0x20	无	程序条件、两个语句块	(1, 0)	只在块的末位	无	Stmt::If	-
+usercall	程序表达式	0x21	函数名、个数 n	n 个程序表达式	(1, 名字字节)	合法标识符	不是五类内置名（38 个）	ProgExpr::Call	-
+commandcall	程序表达式	0x22	命令名、操作数个数 n；照源次序每个操作数一个种类字节（0x00 值，0x01 词），词的文本紧跟在它的种类字节后面	其中的各个值（程序表达式），源次序	(1, 命令名字节)，每个词加 (1, 词的字节)	命令名的拼写：一个标识符，后面可有若干段连字符加字母、数字或下划线；n 不超过剩余的结点数，超过得 ResourceLimit(Nodes)；种类字节在表内；词是合法标识符	照开放表（规格的参数）：命令名在表中，n 是它允许的个数，每一位的种类相符，每个词是这一位可用的词	ProgExpr::CommandCall	-
+block	语句块	-	个数 n，没有形状字节	n 个语句	(1, 0)	n ≥ 1	无	ProgramBody	-
+immediate	函数体	-	模式 0x00	1 个只含 core 形状的表达式	不另计	子树中没有 core 为“否”的形状	无	FnBody::Immediate	-
+delayed	函数体	-	模式 0x01	语句块	不另计	无	无	FnBody::Delayed	-
+function	值体	-	标签 0x4A、函数名、模式、参数个数与各参数、函数体、捕获个数与各（名字，值体）	函数体、捕获的值	(1, 8 + 函数名字节)，每个参数 (1, 名字字节)，每个捕获加键字节与值的费用	名字合法；参数互异且不等于函数名；捕获键按 UTF-8 严格升序	函数名不是五类内置名（38 个）；参数不是保留名	CompiledFunction	-
+program	值体	-	标签 0x4B	语句块	(1, 8)	无	无	CompiledProgram	-
