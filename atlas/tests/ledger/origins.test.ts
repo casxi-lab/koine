@@ -193,6 +193,9 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect(tasks.length).toBeGreaterThan(0);
     expect(tasks.filter(t => (['active', 'next', 'activeLabel'] as const).some(k => t[k] !== undefined && read.of('task', t.id, k) === 'old')).map(t => t.id)).toEqual([]);
     expect(core.diagnostics.filter(d => d.code === 'active-slot-mismatch' && d.message.startsWith('koine/0.3/'))).toEqual([]);
+    // the functions that read a status page were called on no page more than while it was switched
+    const pageCalls = (c: Core) => c.origins!.old.filter(o => ['parseNext', 'parseOwnerDecisions', 'pageSlots', 'introSources', 'inheritSameAs'].includes(o.name));
+    expect(pageCalls(core)).toEqual(pageCalls(await bundle(r, i)));
   });
 });
 

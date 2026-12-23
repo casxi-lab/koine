@@ -3748,8 +3748,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   without a `cutover` event gives no earlier stage once it has the current stage's page (every
   switched project has the event).
 - A project the table gives as 已回退 is read from its pages (their columns, above); of the export are
-  read the events its active slots are worked out from, as 下一步 is not read, and the low findings it
-  took while in 台账 (`lowTaken`: a `finding.open` of main that is no correction, the
+  read the events its active slots are worked out from, as 下一步 is not read, the stage of its last
+  `cutover` event (`backSince`: its pages from that stage on are not read by their wording), and the
+  low findings it took while in 台账 (`lowTaken`: a `finding.open` of main that is no correction, the
   projection's last grade 低), which `finding-severity` does not judge on them (koine/0.3/A04/T07 D3,
   0.3's DD-376). A low finding imported at the cutover, or registered in git after the rollback, is
   judged.

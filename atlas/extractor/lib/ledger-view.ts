@@ -38,6 +38,7 @@
 //   rejected criteria) and the cutover commits; their claims give the ledger group of /quality
 //   (ledgerQuality below).
 // - Of a project the table gives as 已回退 the events give its active slots, as 下一步 is wording (join.ts),
+//   the stage it switched at (LedgerView.backSince: its pages from there on are not read by their wording),
 //   and which low findings it took while it was in 台账 (LedgerView.lowTaken; koine/0.3/A04/T07 D3, 0.3's
 //   DD-376): the page the rollback restored lists them, and the transition's severity rule, which lists no
 //   low finding on a page, does not judge them.
