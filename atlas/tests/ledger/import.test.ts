@@ -1549,6 +1549,46 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(w.mirror.alarmNow()).toBeUndefined();
   });
 
+  it('a session writes while the answer files are read (DD-469): answered before the reading ends, and what the mirror writes is computed after it, on the ledger that holds it', LIMIT, async () => {
+    const a = answersDir();
+    // The directories given, telling when the first and the last of them is read.
+    const told: string[] = [];
+    let first: (() => void) | undefined, last: (() => void) | undefined;
+    const telling = (dir: string, tell: () => void) => ({ recursive: false, get dir() { tell(); return dir; } });
+    const w = world({ answers: { artifacts: a.src.artifacts, dirs: [telling('koine-03', () => first?.()), telling('krepi', () => last?.())] } });
+    await w.round();
+    const page = w.r.merge(w.r.edit('progress/projects/koine-0.3.md', '| 已开工，未勾选；', '| 批 1 开了；'));
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    const n = w.l.server.events.length;
+    let answer: unknown;
+    first = () => {
+      first = undefined;
+      told.push('sent');
+      // Another writer's event of the subject the mirror writes (the facts' project), and a session's request.
+      w.l.server.inject({
+        id: 'other-000001', type: 'slots.set', project: 'koine', subject: 'koine', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T12:00:00Z',
+        payload: { slots: 5, decision: 'OD-D274', date: '2026-12-06', stage: '0.3' }, sig: `${'A'.repeat(86)}==`,
+      });
+      void w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'notice.send', subject: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } }] }, '/w/worktrees/koine/0.3-x')
+        .then(r => { answer = r; told.push('answered'); });
+    };
+    last = () => {
+      last = undefined;
+      told.push('last directory');
+    };
+    const run = w.l.agent.runInternal.bind(w.l.agent);
+    w.l.agent.runInternal = (source, actor, compute) => run(source, actor, (events, kept) => {
+      told.push(`computed on ${events.length - n} more, projection at ${kept.state.seq - n}`);
+      return compute(events, kept);
+    });
+    expect(await w.mirror.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect(answer).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: n + 2 }] });
+    expect(told).toEqual(['sent', 'answered', 'last directory', 'computed on 2 more, projection at 2']);
+    // its drafts stored at once, none refused for a stale `expect`
+    expect(w.after(n + 2).map(e => [e.type, e.subject, e.expect])).toEqual([['genesis', 'koine', n + 1]]);
+    expect([w.state()!.through, w.mirror.alarmNow()]).toEqual([page, undefined]);
+  });
+
   it('an intro the page adds, changes or drops while in the shadow period is written, written again or removed (DD-241)', LIMIT, async () => {
     const w = world();
     await w.round();

@@ -24,6 +24,12 @@
 //   and koine/0.3/A05/T09 D2). With the import's mirror (koine/0.3/A05/T02), a commit waits until the
 //   mirror has imported the one before it (`stopped: mirror`, no alarm): the agent alternates the two,
 //   one commit at a time.
+// - Starts proposed again (`proposedStarts`, DD-498): a start the guard rejected when its record merged is in no
+//   later commit, since a record already on the first parent claims only what is new. So once main is followed to
+//   its head, each start still pending on a record main holds, which claims it there, is judged by the guard of the
+//   merge on the ledger as it is and the plan at the last commit reconciled: confirmed with the commit that merged
+//   the record, or left pending. Its event is no commit's, as the pull requests' below: the self-check, a state
+//   rebuilt and the periodic review apply it and compute every commit's own events as before.
 // - Pull requests closed without a merge (github.ts, OD-D279 question 3): a pending claim of a record
 //   such a pull request changed, proposed before it closed, with no open pull request changing the
 //   record, is rejected.
@@ -46,22 +52,23 @@ import { effectivityReader, type EffectivityRow } from '../agent/effectivity.ts'
 import { FactsIndexer, type IndexSource } from '../../shared/ledger/facts.ts';
 import type { FindingView } from '../../shared/ledger/guards.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
-import { hasDecisionBasis } from '../../shared/ledger/guards.ts';
+import { hasDecisionBasis, startGuard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, emptyProjection, replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { sameDirectory } from '../../shared/single.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import {
-  advanceCarry, applyPending, copyCarry, decideMerge, draftIds, emptyCarry, NO_TABLE, pendingClaims,
+  advanceCarry, applyPending, copyCarry, decideMerge, draftIds, emptyCarry, inRange, NO_TABLE, pendingClaims,
   type Carry, type CommitTable, type Held, type MergeInput, type Pending, type ReconcileDraft, type ReconcilePlan,
 } from './decide.ts';
 import { GitReadError, type ReconcileGit } from './git.ts';
 import { RateLimited, type PullsReader } from './github.ts';
-import { adrConcludes, isOld, readHead, readRecord } from './records.ts';
+import { adrConcludes, isOld, readHead, readRecord, startsTask } from './records.ts';
 
 export const RECONCILER_ACTOR: Actor = { session: 'project', label: 'ledger-reconciler' };
 
-export type AlarmSource = 'git' | 'main' | 'github' | 'self-check';
+export type AlarmSource = 'git' | 'main' | 'starts' | 'github' | 'self-check';
 export interface Alarm { code: string; reason: string; at: string }
 
 /**
@@ -87,7 +94,7 @@ export interface ReconcileState extends Carry {
   closedDone?: number[];
   /** GitHub asked to wait until then. */
   pullsAfter?: string;
-  /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `github`, `self-check`. */
+  /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `starts` (proposedStarts), `github`, `self-check`. */
   alarms: Partial<Record<AlarmSource, Alarm>>;
   /** The last check; `notComputed`: why it could not compute the claims again (a read of git failed), nothing compared. */
   check?: { at: string; ok: boolean; problems: string[]; notComputed?: string };
@@ -162,7 +169,7 @@ export function reconcileEveryMs(value: unknown): number {
 const TRACKING = 'docs/governance/tracking.md';
 const METADATA = 'docs/governance/metadata.md';
 const MARKS = 500;
-/** A reconciler event's id names its commit (decide.ts, draftIds); the pull-request rejections' do not. */
+/** A reconciler event's id names its commit (decide.ts, draftIds); those of the pull requests' rejections (`rc-pr<n>-`) and of the starts proposed again (`rc-start-`) do not. */
 const COMMIT_ID = /^rc-([0-9a-f]{12})-/;
 
 /** An effectivity table whose rows do not read (not a read of git that failed): the alarm `effectivity`. */
@@ -325,7 +332,7 @@ export class Reconciler {
     this.save();
   }
 
-  /** One round: the prime when not done, main, then closed pull requests. One round at a time. */
+  /** One round: the prime when not done, main, then the starts proposed again and the closed pull requests. One round at a time. */
   async tick(): Promise<TickResult> {
     if (!this.s || this.busy) return { reconciled: 0, closed: 0 };
     this.busy = true;
@@ -339,6 +346,7 @@ export class Reconciler {
         if (stopped) return { reconciled: 0, closed: 0, stopped };
       }
       const r = await this.followMain();
+      if (!r.stopped) await this.proposedStarts();
       const closed = r.stopped ? 0 : await this.closedPulls();
       return { ...r, closed };
     } finally {
@@ -542,6 +550,62 @@ export class Reconciler {
     return { reconciled: n, closed: 0 };
   }
 
+  /**
+   * The starts pending on a record main holds already (DD-498): proposed again after the guard rejected them when the
+   * record merged (the task pushed out of its slot meanwhile, a dependency not COMPLETE). Of a project whose row reads
+   * 台账 on the last commit reconciled (the table the next commit is judged on), a start its record claims, where it
+   * merged and on main now, is judged by the guard of that merge, on the plan at that commit and the ledger when it is
+   * written: confirmed, the merge its evidence, or left pending without an event (refused, or not known yet). One write
+   * for each, so that a second is judged on the ledger the first left; one refused is the alarm, and the rest are
+   * still judged. The agent's `busy` leaves it to the next round.
+   */
+  private async proposedStarts(): Promise<void> {
+    const s = this.s!;
+    const spec = this.d.spec();
+    const events = this.d.events();
+    const merges = (record: string) => events.filter(e => e.type === 'record.merged' && e.subject === record).map(e => String(e.payload.commit));
+    const waiting = [...pendingClaims(events).values()].filter(p => p.group === 'main' && p.claim === 'start' && merges(p.record).length > 0).sort((a, b) => a.seq - b.seq);
+    const starts: { pending: Pending; commit: string; dependenciesOnly: boolean }[] = [];
+    try {
+      const table = waiting.length > 0 ? await this.tables.on(s.through) : NO_TABLE;
+      for (const p of waiting) {
+        if (!inRange(spec, table, p.subject) || table.effectivity(p.project) !== '台账') continue;
+        if (!startsTask(readHead(await this.d.git.show(s.through, p.record)), p.subject)) continue;
+        // The evidence: the first merge of the record whose head claims the start.
+        for (const commit of merges(p.record)) {
+          const head = readHead(await this.d.git.show(commit, p.record));
+          if (!startsTask(head, p.subject)) continue;
+          starts.push({ pending: p, commit, dependenciesOnly: head?.kind === 'single' || convertedAt(events, commit, p) });
+          break;
+        }
+      }
+      if (starts.length > 0) await this.d.planReady?.(s.through, table);
+    } catch (e) {
+      this.alarm('starts', e instanceof EffectivityTableError ? 'effectivity' : 'git', `the starts proposed again, on ${s.through.slice(0, 8)}: ${message(e)}`);
+      return;
+    }
+    let clear = true;
+    for (const { pending: p, commit, dependenciesOnly } of starts) {
+      const out = await this.d.write((evs, kept) => {
+        const k = kept?.spec === spec ? kept : undefined;
+        const state = k ? k.state : replay(spec, evs);
+        // Still pending. A task another record started meanwhile is judged alike, as a second start record is when it
+        // merges: left out, its claim would stay pending until the task closes.
+        const now = [...pendingClaims(evs).values()].some(q => q.group === 'main' && q.claim === 'start' && q.subject === p.subject && q.record === p.record);
+        if (!now) return [];
+        if (startGuard(this.d.planAt(s.through, state, k ? () => k.index() : evs), p.subject, { dependenciesOnly })) return [];
+        return draftIds('rc-start', [{ type: 'claim.confirm', project: p.project, subject: p.subject, mode: 'ledger', payload: { claim: 'start', record: p.record, values: {}, commit } }]);
+      });
+      if (out === 'busy' || out === 'held') return;
+      const refused = out.find(o => o.status === 'refused');
+      if (refused) {
+        this.alarm('starts', refused.code ?? 'refused', `the start of ${p.subject} proposed again on ${p.record}: ${refused.reason ?? ''}`);
+        clear = false;
+      }
+    }
+    if (clear) this.clear('starts');
+  }
+
   /** Pending claims of records changed by pull requests closed without a merge: rejected (inventory row 7). */
   private async closedPulls(): Promise<number> {
     const s = this.s!;
@@ -658,6 +722,13 @@ export class Reconciler {
   }
 }
 
+/**
+ * Whether `commit` merged the start record `p.record` as converted from a single record (ADR-0083 decision 9): it
+ * rejected the task's start on a single record's path in the same directory (decide.ts, `convertedFrom`).
+ */
+const convertedAt = (events: readonly LedgerEvent[], commit: string, p: Pending): boolean => events.some(e =>
+  e.type === 'claim.reject' && e.subject === p.subject && e.payload.claim === 'start' && String(e.id).startsWith(`rc-${commit.slice(0, 12)}-`) && sameDirectory(String(e.payload.record), p.record));
+
 /** The rejection of a pending claim whose pull request closed without a merge. */
 function closedReject(p: Pending, number: number): Omit<ReconcileDraft, 'id'> {
   return {
@@ -688,7 +759,8 @@ const comparable = (e: { type: string; project: string; subject: string; mode: s
  * The reconciler's events computed again from main (start, through], each commit's on the ledger as it
  * was before that commit's first event, and compared with the events the ledger holds for the commit
  * (their ids carry it). The projection and the pending claims are kept as the events go (L8). The
- * pull-request rejections are not from main and are not compared. Returns the differences.
+ * pull-request rejections are not from main and are not compared, nor are the starts proposed again
+ * (`proposedStarts`), which no commit gives. Returns the differences.
  */
 export async function recompute(r: RecomputeInput): Promise<string[]> {
   return (await recomputeState(r)).problems;
