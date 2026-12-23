@@ -62,3 +62,7 @@
 | [h01-t00-parameters.tsv](h01-t00-parameters.tsv) | 同一任务提案中注入器与采集设备逐项写的参数（D1–D3 比较表的各行）与出处规则 | `row`、`criterion`、`parameter`、`source_rule`、`basis` | 开工记录冻结，此后只减不增 |
 | [h01-t00-sources.tsv](h01-t00-sources.tsv) | 同一任务提案须引用的平台、标准、治理、研究、工件与代码基线出处：CM5、CM5IO、Pi 5、RP1 官方 PDF 与 USB HID 1.11、HUT 1.6 及内核设备树沿用既有已核验副本（带 SHA-256），本仓库记录与 ADR 钉 `koine@42410c08`，kyto 代码与文档钉 `kyto@fe075ccc`，第 198 批回答文件带完整 SHA-256；批 1 候选的器件数据手册与渠道页面写在提案出处表中 | `row`、`kind`、`source`、`revision`、`sha256`、`supports` | 开工记录冻结，此后只减不增 |
 | [h01-t00-doc-locations.tsv](h01-t00-doc-locations.tsv) | D5 的 ADR 提交要改的本仓库位置（`koine@42410c08` 的行号）与 D6 要改写的 kyto 文档位置（`kyto@fe075ccc` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增；行号在该 PR 时重写，处数不变 |
+| [h01-t01-readings.tsv](h01-t01-readings.tsv) | `kyto/0.1/H01/T01` D1–D5 的细化与读法：接口的位置与操作、不改 `Role` 与各格式、五种情形的结果、时间源、`MD-43` 的处置与评审级别 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h01-t01-mapping.tsv](h01-t01-mapping.tsv) | D1 要求的对应：两个接口的每一项在 ADR-0107 选定的设备上取自哪里 | `row`、`interface`、`device`、`source`、`basis` | 开工记录冻结，此后只减不增 |
+| [h01-t01-tests.tsv](h01-t01-tests.tsv) | 同一任务各判据对应的主机测试及所在批次 | `row`、`criterion`、`kind`、`test`、`place`、`batch` | 开工记录冻结，此后只减不增 |
+| [h01-t01-doc-locations.tsv](h01-t01-doc-locations.tsv) | D5 与 `MD-43` 要改写的 kyto 文档位置（`kyto@f5daa287` 的行号）及所在 PR | `file`、`lines`、`passage`、`pr` | 开工记录冻结，此后只减不增 |
