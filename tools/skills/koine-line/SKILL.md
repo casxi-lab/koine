@@ -1,4 +1,4 @@
-推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto、kamp、krino 或 koine，任务会话或项目会话）时先调用：开工与续作的第一步、取任务切片、续作文件，手写工作态在项目切换到台账前后的两种写法，再按手上的事转到另外五个 skill。
+推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo 或 koine，任务会话或项目会话）时先调用：开工与续作的第一步、取任务切片、续作文件，手写工作态在项目切换到台账前后的两种写法，再按手上的事转到另外五个 skill。
 
 # koine-line：推进任务
 
