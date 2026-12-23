@@ -3,5 +3,5 @@ no	subject	inference	finding	baseline_count	after	batch	basis
 18	ADR 子决策的“负责人已定”标签	-	-	36	`tag` 删去：ADR-0037 的 23 个、ADR-0038 的 13 个；标签写在标题的注中的照旧读	3	OD-D662
 19	仓库的公开或私有	-	DD-493	10	`repo.visibility` 删去，项目页少“公开/私有”标签：build、cas、kalyx、kamp、kosmo、krepi、krino、kyklo、kyma、kyto；`repo.archived`（kyma）与项目的状态、冻结的日期与提交不变	3	OD-D662
 20	kalyx 0.3 的路线图阶段	-	DD-493	2	`kalyx@0.3` 的 `stages` 由 R03 改为 R03、R04，R04 的 `versions` 随之多 `kalyx@0.3`（同一变化的两侧，两个实体）	3	OD-D662
-21	台账中没有的负责人决定：从哪里读	18	-	148	koine 126 个读 `progress/data/koine-0.3/od-d532-cleared.tsv`，krepi 20 个、kyto 1 个读记录头的 `resolves` 与 ADR 头的 `concludes`，OD-K16 读历史未决行；`state` 照旧为已决定；`stateSource` 由 `prose` 改为新值，`src` 由渲染页导言的一行改为所读的文件与行；第 12 类的“改取导出的事件”对它们以本类为准，“值变了的逐条写明”照旧	3	OD-D663
+21	台账中没有的负责人决定：从哪里读	18	-	148	koine 126 个读 `progress/data/koine-0.3/od-d532-cleared.tsv`，krepi 20 个、kyto 1 个读记录头的 `resolves` 与 ADR 头的 `concludes`，OD-K16 读历史未决行，已决定由该行已删去给出；`state` 照旧为已决定；`stateSource` 由 `prose` 改为新值，`src` 由渲染页导言的一行改为所读的文件与行；第 12 类的“改取导出的事件”对它们以本类为准，“值变了的逐条写明”照旧	3	OD-D663
 22	台账中没有的负责人决定：结论	18	-	148	`decidedText` 变空：koine 126 个现为同一段导言，krepi 21 个、kyto 1 个现为导言中提到它的一句	3	OD-D663
