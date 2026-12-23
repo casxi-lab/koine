@@ -1,0 +1,13 @@
+test	statement	input	expected	contract
+recordTable	RecordsFollowKeys	11 个键的名字、长度、元数与角色	与契约身份字段表逐项相同	-
+lookupExact	LookupFindsNames	11 个登记名，以及空串、sin 加零字节、SIN、si、sinh、9 字节的名字	11 个各得自己的键；其余都得 none	-
+resolveUnknown	LookupFindsNames	sinh 与一个跨度	Syntax，跨度原样带回	-
+callArity	CallErrorOrder	sin 带 2 个参数、rootn 带 1 个参数	都是 Syntax	-
+numericalTable	NumericalSlots	4 个数值槽 × 11 个函数	44 格与契约的表逐格相同；RealEnclosure 恰 3 格，Eligible 恰 4 格	-
+itemTable	VerifiedFacts	28 个填满的槽 × 11 个函数	308 格与契约的表逐格相同	-
+identityTable	IdentitiesHold	10 条恒等式	类、条件、函数名与个数同契约；3 类各 4、2、4 条	-
+degreeTemplates	CutsExact	rootn 次数 1、2、3	次数 1 没有割线，其余为 Root	-
+verifiedFactCount	VerifiedFacts	登记表算出的已验证集	恰 247 条：237 格与 10 条恒等式	FUN-R07
+verifiedFactPartition	VerifiedFacts	308 格	入列 237、不断言 60、不验证 11，三者不重不漏	FUN-R07
+unverifiedSlots	VerifiedFacts	未验证槽的清单	恰为 expansion 一个槽，另有 11 个豁免槽	FUN-R07
+falseFactsAreNew	FalseFactsRejected	19 个内容变异改过的登记表	每个改过的表的已验证集含有原表没有的一条，且该条就是 FalseFactsRejected 否定的那一条	FUN-R07
