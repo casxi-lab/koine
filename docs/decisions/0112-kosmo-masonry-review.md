@@ -40,7 +40,7 @@ basis: [progress/history/kosmo/2026-12-22-0.3-instantiation.md, progress/history
    | (4) 闭包、许可与构建脚本合 B20 | 不成立 | 许可都落在放行集合内，其中 5 个包用旧式写法 `MIT/Apache-2.0`，各要一条许可例外。不合的是构建脚本。`testing` 带入编译 C 的 libdeflate-sys（`libdeflate-sys@1.27.1:build.rs:22`），B20 禁止。不开 `testing` 也还有一个：masonry_core 以默认特性依赖 parley（`masonry_core@0.5.0:Cargo.toml:76–77`），在 Linux 上带入 yeslogic-fontconfig-sys，它的构建脚本查找并链接系统的 fontconfig（`yeslogic-fontconfig-sys@6.0.2:build.rs:8`）。链接可以改成运行时加载（`fontique@0.12.0:Cargo.toml:43` 的特性 `fontconfig-dlopen`，照清单推出，没有编译验证），包本身去不掉：它声明 `links`、构建依赖 pkg-config，过不了 kosmo 的检查（`kosmo@611f5992:CONTRIBUTING.md:870–873`），要逐个审查、记作例外 |
    | (5) 不起线程（B30） | 成立 | masonry 与 masonry_core 的源码没有起线程。新增的 119 个包里，测试之外有起线程或并行代码的是 oxipng、wyz、image、indexmap，分别由特性 `parallel`、`garbage`、`rayon`、`rayon` 打开，解析结果中都没有开 |
    | (6) R1–R11 能写成它的结构 | 不成立 | 11 条中 10 条能，R6 不能，见决策 2 |
-   | (7) 渲染与 ADR-0045 决策 37、38 能共存 | 不成立 | 自带的 CPU 画法固定打开 vello_cpu 的 `text`（`imaging_vello_cpu@0.0.3:Cargo.toml:80–86`），决策 38 第 1 点不许；`std` 与 `png` 是默认特性，可以关。它也不给出要重画的区域（`masonry_core@0.5.0:src/passes/paint.rs:45` 的 TODO），而 kosmo 只重画更新区域。不用它时，要自写一层，把 Masonry 画出的场景（`f64` 坐标，含渐变、模糊与滤镜，`imaging@0.0.2:src/record.rs:377`）转成 kosmo 的显示列表（26.6 定点，7 种命令，`kosmo@611f5992:framework/render/src/list.rs:255–313`） |
+   | (7) 渲染与 ADR-0045 决策 37、38 能共存 | 不成立 | 自带的 CPU 画法固定打开 vello_cpu 的 `text`（`imaging_vello_cpu@0.0.3:Cargo.toml:80–86`），决策 38 第 1 点不许；`std` 与 `png` 是默认特性，直接依赖它时可以关。它也不给出要重画的区域（`masonry_core@0.5.0:src/passes/paint.rs:45` 的 TODO），而 kosmo 只重画更新区域。不用它时，要自写一层，把 Masonry 画出的场景（`f64` 坐标，含渐变、模糊与滤镜，`imaging@0.0.2:src/record.rs:377`）转成 kosmo 的显示列表（26.6 定点，7 种命令，`kosmo@611f5992:framework/render/src/list.rs:255–313`） |
    | (8) 控件层的边界仍干净 | 不成立 | 边界之外也要改：视图比对改为经 `WidgetMut` 写入，焦点导航与按键绑定移进 Masonry 的焦点遍与控件，另加上一项的转换层。控件层之外直接要改的产品文件有 7 个（`framework/ui` 5 个，`desktop/calc` 2 个） |
 
 2. **R1–R11 逐条**（规则见 ADR-0045 决策 36）。“能”指不改 Masonry 的源码就能守住这条规则，可以由外层或自写的控件来做；标“没有试写”的只读了接口。
@@ -79,9 +79,9 @@ basis: [progress/history/kosmo/2026-12-22-0.3-instantiation.md, progress/history
 
 ### 下一次复核（D3）
 
-5. **新条件：下面三项都满足，才由当次的计划变更建复核行。** 对象是 crates.io 上最新的 masonry，或它拆出、提供现成控件的包；原来的判定（能画进 CPU 内存，依赖闭包没有 wgpu，只在源码仓库里出现的不算）照旧是前提。
+5. **新条件：下面三项都满足，才由当次的计划变更建复核行。** 对象是 crates.io 上最新的 masonry，或它拆出、提供现成控件的包；原来的判定（能画进 CPU 内存，依赖闭包没有 wgpu，只在源码仓库里出现的不算）照旧是前提。三项都按不带测试工具、换得掉控件层的一组特性量；前提里的 CPU 画法可以由带测试工具的一组满足。
    1. **依赖。** 加进 framework 之后，两个目标的闭包里没有一个新包要在放行表写构建脚本的例外（`links-exception`、`native-code-exception`、`download-exception`，`kosmo@611f5992:CONTRIBUTING.md:1023–1024`）；可以开关各包公开的特性。现在差 yeslogic-fontconfig-sys 一个。
-   2. **像素。** 解析结果中，路径与颜色的包（kurbo、peniko、color、polycool）和文字栈（parley、skrifa、read-fonts 一系，含 Masonry 另带的版本）都没有打开 `std`。现在都开着。
+   2. **像素。** 解析结果中，路径与颜色的包（kurbo、peniko、color、polycool）、光栅库（vello_cpu、vello_common、glifo、fearless_simd）和文字栈（parley、parley_engine、fontique、harfrust、skrifa、read-fonts，含 Masonry 另带的版本）都没有打开 `std`。现在开着的是前四个与 Masonry 另带的文字栈。
    3. **文字框。** 现成的文字框能只显示外面给的内容与选区，把按键交成编辑请求，由外面决定怎样改。现在内容与选区由它自己持有、自己改。
 
    前两项照 framework 的 `Cargo.lock` 做一次依赖解析就能判断，第三项看文字框的源码。三项是这次不成立的几处中最先要解决、也容易查的；都满足之后复核什么，照 ADR-0045 决策 52 的“复核的内容”，结论仍可能是不改用。
