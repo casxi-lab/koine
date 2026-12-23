@@ -82,6 +82,7 @@
 | FD-04 | 2026-12-08 | OPEN | 立项研究（[I07 的风险](../../docs/research/krino-target/i-interface.md#i07-检查记录面板与可信徽标的数据)） | （中）研究推导与目标全集的落点不同：I07（检查记录面板与可信徽标的数据）只落在 0.4，而 0.1 行模式的 `show <job>` 打印同样的字段与次序（I01），字段次序表实际在 0.1 就要定 | 维持目标全集的落点；记录字段的次序要不要在 0.1 定，在 `krino/0.1/H01/T02` 开工时复核，需要时纳入开工记录或经计划变更 | `krino/0.1/H01/T02` |
 | FD-05 | 2026-12-22 | OPEN | [H00/T00 关闭记录](../../progress/history/krino/2026-12-22-h00-t00-close.md) | （中）krino 的 `AGENTS.md`（`krino@85475c1:AGENTS.md:6`–`:9`）仍把引擎的构建配方判给 krepi，与 ADR-0087 决策 17 和改写后的范围页相反；`:21` 仍写 “the chosen proof system”，而证明系统已定为 Lean 与 Lake。它是在 krino 工作的代理先读的规则，会随转公开一起公开 | 转公开之前在 `krino/0.1/H00/T01` 的 krino PR 中改这两句；开工时纳入开工记录或拒绝 | `krino/0.1/H00/T01` |
 | FD-10 | 2026-12-23 | OPEN | koine#1637 | （中）krino 的交付计划没有写两件事：一批的代理预算含不含这一批记录 PR 的审查；开工记录的审查（看了哪个对象、结论与处置）写在哪里。`koine@99a8b048:plans/krino.md:117` 的“精简规则”只继承 kalyx 的 PR 规模、记录长度、负责人问题三条，kalyx 写这两件事的“评审分级”与“开工 PR 的审查”不在其内。S 级任务的单份记录除外：读法表 TS-06 一行 krino 一格已写明 | 由 krino 的下一次计划变更写进“精简规则”，经负责人批准；可以写“同 kalyx”，kamp 的写法见 koine#1640。写好后告诉 koine，由它改 `koine-review` 的四处 | — |
+| FD-11 | 2026-12-23 | OPEN | koine#1522 | （中）krino 的 `krino@85475c1:AGENTS.md:75`–`:80` 与 `krino@85475c1:CONTRIBUTING.md:3`–`:17` 仍要求提交之前先在本机跑 `cargo xtask check`，与“检查以 CI 为准”（OD-D648）相反；这两页是在 krino 工作的代理与外部贡献者先读的规则，会随转公开一起公开 | 在 `krino/0.1/H00/T01` 的 krino PR 中与 FD-05 一起改，写明以 PR 上的 CI 为准、本机只跑正在写的 crate 的检查与点名的测试；负责人已定随这个 PR 一起改（krino-66） | `krino/0.1/H00/T01` |
 
 ### 已处置
 
