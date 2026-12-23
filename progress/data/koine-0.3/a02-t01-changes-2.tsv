@@ -19,3 +19,4 @@ no	subject	inference	finding	baseline_count	after	batch	basis
 34	写作“仓库 的 main@提交”的裸引用	22	-	3	不再归到前面的仓库：3 个提交的反向链接共少 25 条（casxi-cas@d87d2bc 20、kosmo@deecfee 4、casxi-cas@9d14d31 1），正文中这 26 处（26 份文档）不再成链接	4	OD-D665
 35	ADR 有没有“公开性”一条	-	-	79	`publicWording` 删去；站点、切片与查询都不读它，没有可见的变化	4	OD-D665
 36	build 的来源行	-	-	1	`src` 由仓库总表的一行改为仓库键表中 koine 的一行；仓库不变	4	OD-D665
+37	随读法删去的诊断	-	DD-493	15	`adr-status-unknown` 5 条（x17）与 `adr-date-drift` 8 条（x13，分号之后不再解析，首个日期照旧与头核对）不再有；`plan-prereq-row` 1 条（x7）不再有；`plan-archived-relation` 1 条所写的条数由 8 改为 3（x7）；`plan-project-header`、`plan-project-key`（x12）与 `plan-version-state`（x16）同删，现在都是 0 条	4	OD-D662;OD-D665
