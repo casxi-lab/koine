@@ -28,7 +28,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
-import { NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
+import { AgentUnreachable, NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
@@ -558,9 +558,8 @@ describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D
     // the second step goes on to the agent (there is none here)
     r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'krino', day: '2026-12-23', nextItems: () => [] })).files));
     await r.exportAt(a, [...cutoverDrafts(cutovers), ...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own, lease('koine', 105)]);
-    const reached = await submit({ repo: r.work, project: 'krino', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), commit: 'c'.repeat(40) }).catch((e: unknown) => e);
-    expect(reached).toBeInstanceOf(Error);
-    expect(reached).not.toBeInstanceOf(RollbackError);
+    const step2 = submit({ repo: r.work, project: 'krino', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 1 }), commit: 'c'.repeat(40) });
+    await expect(step2).rejects.toThrow(AgentUnreachable);
   });
 
   it('voids the ADR numbers the project leased that main holds no file of, in main; another project\'s stay leased', LIMIT, async () => {

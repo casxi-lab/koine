@@ -282,7 +282,7 @@ export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Readin
     const isActive = listed.has(t);
     const wait = !x || isIdle ? null : shownWait(x, { inSlot: isActive, stopUntil: x.stopUntil ?? null });
     // A started task left out of the slots is BLOCKED (TS-18 of every project) even where another
-    // reason is shown first (a kosmo task waiting on its counterpart; wait.ts shows one reason).
+    // reason is shown first (a kosmo or krino task waiting on its counterpart; wait.ts shows one reason).
     const leftOut = x !== undefined && x.start === 'effective' && !x.closed && !isActive && !isIdle;
     const work = !x || isIdle ? reading.work.planned : leftOut ? reading.work.blocked : shownWork(reading, x, wait);
     out.set(t.id, { active: isActive, inSlot: held.includes(t), passedOver: t === passed, finishing: finishing.includes(t), idle: isIdle, runnable: runnable(t), wait, work });
