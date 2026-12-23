@@ -13,7 +13,7 @@ resolves: [DD-498, DD-469, OD-D669]
 
 - 负责人 2026-12-23T06:15Z 定（OD-D669，选推荐项“写一个小修复 PR，两个一起修”；项目组工件目录 `doc-governance-2026-11-17/koine-03/owner-answers-koine-20261223T0615Z.json`，SHA-256 `a14c99e856fecb94280d32fc2c839063f53dd5febaa1da030c4fd66a63600dfa`）：一个维护 PR 修两条发现，不计任务预算，随下一次重装生效，重装的时间到时另问。没选的：只修 DD-498；都留到 0.4。
 - 不对应任务行、不占活动位、不计预算，不改任务行、判据与分母，不写 ADR。
-- 下文的 `real/`、`before-fix/`、`bundles/` 在项目组工件目录 `doc-governance-2026-11-17/koine-03/maint-agent-fixes/`。
+- 下文的 `real/`、`before-fix/`、`fix1/`、`bundles/`、`review1/` 在项目组工件目录 `doc-governance-2026-11-17/koine-03/maint-agent-fixes/`。
 
 ## 问题
 
@@ -61,4 +61,4 @@ resolves: [DD-498, DD-469, OD-D669]
 ## 审查
 
 - 复核 1（未参与编写与勘查，对 koine@`eb7291b6`；报告为 `review1/report.md`，SHA-256 `af6efde6be555117752cb59bfb0ee88483fb0881f791dd5559c475aebbc74685`）：changes，低 3、nit 2，没有会确认错、写重或盖掉会话写入的路径。五条都照改：由别的记录开工的，旧的待证开工也判（R1-1）；规则页的括号改成重装前后都成立的写法（R1-2）；ADR-0080 加一条“后续变更”（R1-3）；README 补告警 `starts` 的一种来由（R1-4）；一条被拒，后面的照样判（R1-5）。
-- 〔核对 1〕
+- 核对 1（对 koine@`381f5475`）：pass，nit 2（“依据”的目录一句补 `fix1/`、`review1/`；README 一段折行），都照改。五条都改对，没有改出新错；复核 1 的 7 个反例在改后的代码上重跑通过，重建的包哈希相符。
