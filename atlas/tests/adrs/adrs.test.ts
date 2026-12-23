@@ -16,7 +16,7 @@ import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { expandNumberList, parseConcludes, parseDelivers, partOf, proseRelations, titleProjects } from '../../extractor/old-reading/adrs.ts';
 import {
-  adrHistory, decisionAnchor, extractAdrs, linkAdrs, parseAdr, parseAdrDate, parseAdrStatus, parseBaselines, resolveAdrLink,
+  adrHistory, decisionAnchor, extractAdrs, linkAdrs, parseAdr, parseAdrDate, parseBaselines, resolveAdrLink, tagOf,
   type AdrsPart, type AdrX, type DecisionX, type ParsedAdr,
 } from '../../extractor/sources/adrs.ts';
 
@@ -46,37 +46,23 @@ describe('helpers', () => {
     expect(parseAdr(text, 'docs/decisions/0099-demo.md', ctx).adr.concludes).toEqual(['OD-D104', 'OD-D105']);
   });
 
-  it('parses every 日期 variant', () => {
+  it('reads the day of a 日期 bullet; what follows the “；” is text, whatever its words', () => {
     expect(parseAdrDate('2026-10-07（America/Los_Angeles）')).toEqual({ day: '2026-10-07', exact: true });
     expect(parseAdrDate('2026-10-08。')).toEqual({ day: '2026-10-08', exact: true });
     expect(parseAdrDate('2026-10-13')).toEqual({ day: '2026-10-13', exact: true });
-    expect(parseAdrDate('2026-11-06（America/Los_Angeles）；负责人的决定作于 2026-11-05 至 11-06。'))
-      .toEqual({ day: '2026-11-06', decidedDays: { from: '2026-11-05', to: '2026-11-06' }, exact: true });
-    expect(parseAdrDate('2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-08。'))
-      .toEqual({ day: '2026-11-08', decidedDays: { from: '2026-11-08', to: '2026-11-08' }, exact: true });
-    expect(parseAdrDate('2026-11-10（America/Los_Angeles）；负责人的决定作于同日。').decidedDays).toEqual({ from: '2026-11-10', to: '2026-11-10' });
-    expect(parseAdrDate('2026-11-11（America/Los_Angeles）；负责人的决定与 krepi 的会签都作于同日。').decidedDays).toEqual({ from: '2026-11-11', to: '2026-11-11' });
+    for (const said of [
+      '负责人的决定作于 2026-11-05 至 11-06', '负责人的决定作于同日', '负责人的要求与决定作于 2026-11-11，另问的五题同日回答；第二轮的六项 2026-11-12 回答',
+      '负责人在会话中决定', '负责人的决定于 2026-11-12 经提问工具作出。另见记录',
+    ]) expect(parseAdrDate(`2026-11-06（America/Los_Angeles）；${said}。`), said).toEqual({ day: '2026-11-06', exact: true });
+    // Drift: something before the day, or after it without a “；”.
     expect(parseAdrDate('约 2026-11-12 前后')).toEqual({ day: '2026-11-12', exact: false });
+    expect(parseAdrDate('2026-11-12，负责人的决定作于同日。')).toEqual({ day: '2026-11-12', exact: false });
+    expect(parseAdrDate('明天')).toEqual({ exact: false });
   });
 
-  it('reads the 日期 forms of ADR-0041 and ADR-0042 and keeps drift for the rest', () => {
-    // ADR-0042 (casxi-build 6ee2e93): the owner's requests and decisions.
-    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人的要求与决定作于 2026-11-11。'))
-      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-11' }, exact: true });
-    // ADR-0041: further groups of answers, 同日 meaning the day stated last.
-    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人的决定作于 2026-11-11，起草前另问的五题、打印机一问与 krepi 评审意见中待负责人定的四项同日回答；krepi、kosmo 第二轮评审中交负责人的六项 2026-11-12 回答。'))
-      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-12' }, exact: true });
-    expect(parseAdrDate('2026-11-12；负责人的决定作于同日，评审中的两项同日回答。'))
-      .toEqual({ day: '2026-11-12', decidedDays: { from: '2026-11-12', to: '2026-11-12' }, exact: true });
-    // Drift: other wording, a decision after the ADR's day, a range that ends before it starts,
-    // an answer clause without a day or without a subject.
-    expect(parseAdrDate('2026-11-12（America/Los_Angeles）；负责人在会话中决定。')).toEqual({ day: '2026-11-12', exact: false });
-    expect(parseAdrDate('2026-11-10；负责人的决定作于 2026-11-11。'))
-      .toEqual({ day: '2026-11-10', decidedDays: { from: '2026-11-11', to: '2026-11-11' }, exact: false });
-    expect(parseAdrDate('2026-11-10；负责人的决定作于 2026-11-09 至 11-08。')).toEqual({ day: '2026-11-10', exact: false });
-    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11，其余各题随后回答。').exact).toBe(false);
-    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11，2026-11-12 回答。').exact).toBe(false);
-    expect(parseAdrDate('2026-11-12；负责人的决定作于 2026-11-11。另见记录。').exact).toBe(false);
+  it('tags a decision by its title\'s note alone, with the first of the four tags the spec lists', () => {
+    expect(['负责人已定，决定 1', '规则推出', '设计定；推荐默认', '推荐默认，负责人 2026-11-08 照写接受', '对决策 3 的读法', '补充 ADR-0018', undefined].map(tagOf))
+      .toEqual(['负责人已定', '规则推出', '设计定', '推荐默认', undefined, undefined, undefined]);
   });
 
   it('resolves links against the decision file; an in-page link names no other document', () => {
@@ -88,17 +74,6 @@ describe('helpers', () => {
     // ADR-0036's 依据 links "[不采纳的方案](#不采纳的方案)" (data-adrs-records-12): not a basis document.
     const { adr } = parse('0036-kyma-into-kyto-and-hil.md');
     expect(adr.basisDocs).toEqual([]);
-  });
-
-  it('maps status heads', () => {
-    expect(parseAdrStatus('ACCEPTED，依据用户本次明确选择。')).toEqual({ status: 'accepted', head: 'ACCEPTED', known: true });
-    expect(parseAdrStatus('架构方向已采纳；执行状态在项目记录维护。').head).toBe('架构方向已采纳');
-    expect(parseAdrStatus('采纳设计；依赖审计与移植验收独立').status).toBe('accepted');
-    expect(parseAdrStatus('已采纳（经负责人批准后合并）。').head).toBe('已采纳');
-    expect(parseAdrStatus('部分取代：决策 3 由 ADR-0050 取代。').status).toBe('partially-superseded');
-    expect(parseAdrStatus('已被 ADR-0050 取代。').status).toBe('superseded');
-    expect(parseAdrStatus('提议，待负责人批准。').status).toBe('proposed');
-    expect(parseAdrStatus('讨论中').known).toBe(false);
   });
 
   it('reads part phrases', () => {
@@ -178,7 +153,7 @@ describe('ADR files', () => {
   it('reads era-0 ADR-0001: prose decision and a dated free paragraph as later change', () => {
     const { adr, decisions, diagnostics } = parse('0001-multi-repository.md');
     expect(adr).toEqual(expect.objectContaining({
-      id: 'ADR-0001', number: 1, title: '独立仓库与施工协调仓库', day: '2026-10-07', status: 'accepted', statusHead: 'ACCEPTED',
+      id: 'ADR-0001', number: 1, title: '独立仓库与施工协调仓库', day: '2026-10-07', status: 'accepted',
       projects: ['build'], projectsFrom: 'curated', scheme: 'prose', decisionCount: 1, fromFrontMatter: false,
       header: [{ label: '日期', value: '2026-10-07（America/Los_Angeles）' }, { label: '状态', value: 'ACCEPTED，依据用户本次明确选择。' }],
     }));
@@ -191,7 +166,7 @@ describe('ADR files', () => {
 
   it('reads ADR-0003: plain numbered decisions, undated later changes, the 后续细化 note', () => {
     const p = parse('0003-extensible-application-platform.md');
-    expect(p.adr).toEqual(expect.objectContaining({ day: '2026-10-08', statusHead: '架构方向已采纳', scheme: 'numbered', decisionCount: 7 }));
+    expect(p.adr).toEqual(expect.objectContaining({ day: '2026-10-08', scheme: 'numbered', decisionCount: 7 }));
     expect(p.decisions.map(d => d.key)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
     expect(p.decisions[1].title).toBe('内核提供任务、内存、句柄、通信、事件等待和时间等机制');
     expect(p.adr.relations).toEqual([]);
@@ -215,7 +190,7 @@ describe('ADR files', () => {
     }));
     expect(alias.diagnostics).toEqual([]);
     const nine = parse('0009-native-runtime-providers.md');
-    expect(nine.adr).toEqual(expect.objectContaining({ id: 'ADR-0009', day: '2026-10-13', statusHead: '采纳设计', scheme: 'prose', decisionCount: 1 }));
+    expect(nine.adr).toEqual(expect.objectContaining({ id: 'ADR-0009', day: '2026-10-13', status: 'accepted', scheme: 'prose', decisionCount: 1 }));
     expect(rels(nine.adr)).toEqual([['related', 'ADR-0007', '']]);
   });
 
@@ -261,8 +236,8 @@ describe('ADR files', () => {
   it('reads ADR-0030: grouped decisions with tags, owner decisions, kept ADRs', () => {
     const { adr, decisions } = parse('0030-kosmo-project.md');
     expect(adr).toEqual(expect.objectContaining({
-      scheme: 'grouped', decisionCount: 14, day: '2026-11-08', decidedDays: { from: '2026-11-08', to: '2026-11-08' },
-      projects: ['kosmo', 'krepi'], projectsFrom: 'title+body', publicWording: true,
+      scheme: 'grouped', decisionCount: 14, day: '2026-11-08',
+      projects: ['kosmo', 'krepi'], projectsFrom: 'title+body',
     }));
     expect(decisions.map(d => d.tag)).toEqual([
       '负责人已定', '负责人已定', '负责人已定', '负责人已定', '负责人已定', '负责人已定', '负责人已定', '负责人已定', '负责人已定',
@@ -292,12 +267,15 @@ describe('ADR files', () => {
 
   it('reads ADR-0037 (excerpt): D items and their lettered sub-decisions', () => {
     const { adr, decisions } = parse('0037-excerpt.md', '0037-kalyx-term-core-extension-and-algebraic-numbers.md');
-    expect(adr).toEqual(expect.objectContaining({ scheme: 'd-items', decisionCount: 4, decidedDays: { from: '2026-11-10', to: '2026-11-10' } }));
+    expect(adr).toEqual(expect.objectContaining({ scheme: 'd-items', decisionCount: 4 }));
     expect(decisions.map(d => [d.key, d.parent ?? '', d.anchor])).toEqual([
       ['D1', '', 'd1'], ['D1-a', 'D1', 'd1-a'], ['D1-b', 'D1', 'd1-b'], ['D2', '', 'd2'], ['D2-a', 'D2', 'd2-a'],
       ['D3', '', 'd3'], ['D3-a', 'D3', 'd3-a'], ['D4', '', 'd4'],
     ]);
-    expect(decisions[1]).toEqual(expect.objectContaining({ title: '常量作底时的负指数', group: 'D1 调用构造器的规则边界', tag: '负责人已定' }));
+    expect(decisions[1]).toEqual(expect.objectContaining({ title: '常量作底时的负指数', group: 'D1 调用构造器的规则边界' }));
+    // Its text says the owner chose A; its title's note names no tag, so it has none.
+    expect(decisions[1].text).toContain('负责人 2026-11-10 选 A');
+    expect(decisions.map(d => d.tag)).toEqual(Array(8).fill(undefined));
     expect(adr.delivers).toEqual(['kalyx/0.2/F00/T02#D1', 'kalyx/0.2/F00/T02#D2', 'kalyx/0.2/F00/T02#D3', 'kalyx/0.2/F00/T02#D4']);
     expect(rels(adr)).toEqual([['within', 'ADR-0025', '①'], ['related', 'ADR-0028', '决策 19']]);
   });
@@ -317,7 +295,7 @@ describe('ADR files', () => {
     expect(p.adr).toEqual(expect.objectContaining({
       id: 'ADR-0041', fromFrontMatter: true, day: '2026-11-12', status: 'accepted', projects: ['kyto', 'krepi'], projectsFrom: 'front-matter',
       delivers: ['kyto/0.1/H00/T00#D2'], concludes: ['OD-M01'], basis: ['progress/history/kyto/2026-11-11-cm5-arrival.md'],
-      scheme: 'grouped', decisionCount: 3, decidedDays: { from: '2026-11-11', to: '2026-11-12' },
+      scheme: 'grouped', decisionCount: 3,
     }));
     expect(p.adr.relations.map(r => [r.type, r.to, r.part, r.structured, r.source])).toEqual([
       ['revises', 'ADR-0039', '决策 3', true, 'front-matter'], ['within', 'ADR-0036', '决策 4', true, 'front-matter'],
@@ -414,23 +392,16 @@ describe('ADR files', () => {
 
 const BUILD_DIR = repoDir('casxi-build');
 
-/** Survey table A: 日期 (day, decided range) and the merging PR (undefined = direct commit on main). */
-const TABLE_A: Record<number, [string, string | undefined, number | undefined]> = {
-  1: ['2026-10-07', undefined, undefined], 2: ['2026-10-08', undefined, undefined], 3: ['2026-10-08', undefined, undefined],
-  4: ['2026-10-08', undefined, undefined], 5: ['2026-10-08', undefined, undefined], 6: ['2026-10-08', undefined, undefined],
-  7: ['2026-10-08', undefined, undefined], 8: ['2026-10-11', undefined, 4], 9: ['2026-10-13', undefined, 11],
-  10: ['2026-10-13', undefined, 12], 11: ['2026-10-14', undefined, 16], 12: ['2026-10-19', undefined, 47],
-  13: ['2026-10-26', undefined, 58], 14: ['2026-10-27', undefined, 100], 15: ['2026-10-31', undefined, 120],
-  16: ['2026-11-01', undefined, 123], 17: ['2026-11-03', undefined, 162], 18: ['2026-11-03', undefined, 167],
-  19: ['2026-11-03', undefined, 168], 20: ['2026-11-05', undefined, 179], 21: ['2026-11-05', undefined, 179],
-  22: ['2026-11-05', undefined, 179], 23: ['2026-11-05', undefined, 185], 24: ['2026-11-06', '2026-11-05..2026-11-06', 191],
-  25: ['2026-11-06', undefined, 198], 26: ['2026-11-06', undefined, 214], 27: ['2026-11-07', undefined, 220],
-  28: ['2026-11-08', '2026-11-07..2026-11-08', 243], 29: ['2026-11-08', '2026-11-07..2026-11-08', 245],
-  30: ['2026-11-08', '2026-11-08..2026-11-08', 250], 31: ['2026-11-08', '2026-11-08..2026-11-08', 256],
-  32: ['2026-11-08', '2026-11-08..2026-11-08', 262], 33: ['2026-11-09', '2026-11-08..2026-11-09', 267],
-  34: ['2026-11-09', undefined, 273], 35: ['2026-11-09', undefined, 284], 36: ['2026-11-10', '2026-11-10..2026-11-10', 295],
-  37: ['2026-11-10', '2026-11-10..2026-11-10', 311], 38: ['2026-11-11', '2026-11-11..2026-11-11', 319],
-  39: ['2026-11-11', '2026-11-11..2026-11-11', 323], 40: ['2026-11-11', '2026-11-11..2026-11-11', 326],
+/** Survey table A: 日期 and the merging PR (undefined = direct commit on main). */
+const TABLE_A: Record<number, [string, number | undefined]> = {
+  1: ['2026-10-07', undefined], 2: ['2026-10-08', undefined], 3: ['2026-10-08', undefined], 4: ['2026-10-08', undefined], 5: ['2026-10-08', undefined],
+  6: ['2026-10-08', undefined], 7: ['2026-10-08', undefined], 8: ['2026-10-11', 4], 9: ['2026-10-13', 11], 10: ['2026-10-13', 12],
+  11: ['2026-10-14', 16], 12: ['2026-10-19', 47], 13: ['2026-10-26', 58], 14: ['2026-10-27', 100], 15: ['2026-10-31', 120],
+  16: ['2026-11-01', 123], 17: ['2026-11-03', 162], 18: ['2026-11-03', 167], 19: ['2026-11-03', 168], 20: ['2026-11-05', 179],
+  21: ['2026-11-05', 179], 22: ['2026-11-05', 179], 23: ['2026-11-05', 185], 24: ['2026-11-06', 191], 25: ['2026-11-06', 198],
+  26: ['2026-11-06', 214], 27: ['2026-11-07', 220], 28: ['2026-11-08', 243], 29: ['2026-11-08', 245], 30: ['2026-11-08', 250],
+  31: ['2026-11-08', 256], 32: ['2026-11-08', 262], 33: ['2026-11-09', 267], 34: ['2026-11-09', 273], 35: ['2026-11-09', 284],
+  36: ['2026-11-10', 295], 37: ['2026-11-10', 311], 38: ['2026-11-11', 319], 39: ['2026-11-11', 323], 40: ['2026-11-11', 326],
 };
 
 /** Survey §5: top-level decisions per ADR (prose ADRs count 1). */
@@ -514,15 +485,13 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at c7bdb98', () 
     expect(alias).toEqual(expect.objectContaining({ id: 'docs/decisions/0008-native-runtime-providers.md', redirectTo: 'ADR-0009', pr: 'casxi-build#11' }));
     expect(notInfo(r)).toEqual([]);
     expect(r.adrs.every(a => a.status === 'accepted' || a.status === 'redirect')).toBe(true);
-    expect(r.adrs.filter(a => a.status !== 'redirect').every(a => a.statusHead !== undefined && a.fromFrontMatter === false)).toBe(true);
+    expect(r.adrs.filter(a => a.status !== 'redirect').every(a => a.statusText !== '' && a.fromFrontMatter === false)).toBe(true);
   });
 
-  it('matches table A: dates, decided days and merge PRs', () => {
-    for (const [n, [day, decided, pr]] of Object.entries(TABLE_A)) {
+  it('matches table A: dates and merge PRs', () => {
+    for (const [n, [day, pr]] of Object.entries(TABLE_A)) {
       const a = byN.get(Number(n))!;
-      expect([a.id, a.day, a.decidedDays ? `${a.decidedDays.from}..${a.decidedDays.to}` : undefined, a.pr]).toEqual([
-        pad(Number(n)), day, decided, pr ? `casxi-build#${pr}` : undefined,
-      ]);
+      expect([a.id, a.day, a.pr]).toEqual([pad(Number(n)), day, pr ? `casxi-build#${pr}` : undefined]);
     }
     expect(byN.get(20)!.amendedBy).toEqual(['casxi-build#180', 'casxi-build#326']);
     expect(byN.get(36)!.amendedBy).toEqual(['casxi-build#304', 'casxi-build#314', 'casxi-build#323']);
@@ -597,8 +566,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('extractAdrs on casxi-build at 6ee2e93', () 
       });
       expect(r.diagnostics.filter(d => d.code === 'adr-date-drift')).toEqual([]);
       const byN = new Map(r.adrs.filter(a => a.status !== 'redirect').map(a => [a.number, a]));
-      expect(byN.get(41)).toMatchObject({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-12' } });
-      expect(byN.get(42)).toMatchObject({ day: '2026-11-12', decidedDays: { from: '2026-11-11', to: '2026-11-11' } });
+      expect(byN.get(41)).toMatchObject({ day: '2026-11-12' });
+      expect(byN.get(42)).toMatchObject({ day: '2026-11-12' });
       expect(r.adrs.flatMap(a => a.basisDocs ?? []).filter(p => !p.endsWith('.md') && !p.endsWith('.tsv'))).toEqual([]);
       expect(byN.get(36)!.basisDocs).toEqual([]);
       expect(byN.get(24)!.concludes).toEqual(['OD-K06', 'OD-K09', 'OD-K10']);
@@ -682,25 +651,29 @@ describe('an ADR with front matter: its facts are the block\'s and its links\' (
 describe('front matter is authoritative over the header prose', () => {
   const text = (fm: boolean) => `${fm ? '---\nkind: adr\ndate: 2026-11-12\nstatus: accepted\nprojects: [kosmo]\n---\n\n' : ''}# ADR-0099：测试
 
-- 日期：2026-11-12（America/Los_Angeles）；负责人的决定于 2026-11-12 经提问工具作出。
+- 日期：约 2026-11-12。
 - 状态：经负责人以提问工具逐项确认后采纳。
 
 ## 决策
 
 1. **一条。** 正文。
 `;
-  it('notes unusual 日期 and 状态 wording as info when the block gives date and status', () => {
+  it('notes a 日期 that does not start with the day as info when the block gives the date', () => {
     const p = parseAdr(text(true), 'docs/decisions/0099-test.md', ctx, RULES);
-    expect(p.adr.status).toBe('accepted');
-    for (const code of ['adr-date-drift', 'adr-status-unknown']) {
-      expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['info']);
-    }
+    expect(p.adr).toMatchObject({ status: 'accepted', day: '2026-11-12' });
+    expect(p.diagnostics.map(d => [d.level, d.code])).toEqual([['info', 'adr-date-drift']]);
   });
-  it('keeps them as warnings without front matter', () => {
+  it('keeps it as a warning without front matter', () => {
     const p = parseAdr(text(false), 'docs/decisions/0099-test.md', ctx);
-    for (const code of ['adr-date-drift', 'adr-status-unknown']) {
-      expect(p.diagnostics.filter(d => d.code === code).map(d => d.level)).toEqual(['warning']);
-    }
+    expect(p.adr).toMatchObject({ status: 'accepted', day: '2026-11-12' });
+    expect(p.diagnostics.filter(d => d.code.startsWith('adr-date') || d.code.startsWith('adr-status')).map(d => [d.level, d.code])).toEqual([['warning', 'adr-date-drift']]);
+  });
+  it('takes the status from the block, not from what the 状态 bullet says', () => {
+    const status = (front: string, said: string) => parseAdr(text(true).replace('status: accepted', front).replace('经负责人以提问工具逐项确认后采纳', said), 'docs/decisions/0099-test.md', ctx, RULES).adr;
+    expect(['已采纳', '采纳设计', '部分被 ADR-0050 取代', '提议，待负责人批准'].map(said => status('status: partially-superseded', said).status)).toEqual(Array(4).fill('partially-superseded'));
+    expect(status('status: accepted', '已被 ADR-0050 取代')).toMatchObject({ status: 'accepted', statusText: '已被 ADR-0050 取代。' });
+    // A value the spec does not list is the warning above and the ADR is accepted.
+    expect(status('status: maybe', '已被 ADR-0050 取代').status).toBe('accepted');
   });
 });
 

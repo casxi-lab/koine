@@ -45,7 +45,6 @@ export function AdrStatusBadge({ adr, size = 'md' }: { adr: Adr; size?: 'sm' | '
       size={size}
       variant={adr.status === 'accepted' ? 'outline' : 'dashed'}
       className={cn('text-ink-1', adr.status === 'accepted' && 'border-good/40')}
-      title={`${ADR_STATUS_LABEL[adr.status]}${adr.statusHead ? `（状态写作“${adr.statusHead}”）` : ''}`}
     >
       <Icon aria-hidden style={{ color: adr.status === 'accepted' ? 'var(--st-good)' : 'var(--ink-3)' }} strokeWidth={2.5} />
       {adrStatusText(adr)}
@@ -53,12 +52,8 @@ export function AdrStatusBadge({ adr, size = 'md' }: { adr: Adr; size?: 'sm' | '
   );
 }
 
-/** The status as casxi-build writes it ("已采纳", "采纳设计"); English or long heads fall back to the label. */
-export function adrStatusText(adr: Adr): string {
-  const head = adr.statusHead?.trim();
-  if (head && /[\u4e00-\u9fff]/.test(head) && head.length <= 6 && adr.status !== 'redirect') return head;
-  return adr.status === 'accepted' ? '已采纳' : ADR_STATUS_LABEL[adr.status];
-}
+/** The label of the ADR's status, as the ADRs write an accepted one. */
+const adrStatusText = (adr: Adr): string => (adr.status === 'accepted' ? '已采纳' : ADR_STATUS_LABEL[adr.status]);
 
 export const adrNumber = (a: Adr) => `ADR-${String(a.number).padStart(4, '0')}`;
 
@@ -127,7 +122,6 @@ export function AdrPage({ adr }: { adr: Adr }) {
 }
 
 function AdrHeader({ adr }: { adr: Adr }) {
-  const days = adr.decidedDays && adr.decidedDays.from !== adr.day ? adr.decidedDays : undefined;
   return (
     <EntityHeader
       entity={adr}
@@ -143,12 +137,6 @@ function AdrHeader({ adr }: { adr: Adr }) {
             <Badge variant="outline" title={adr.dateText ? `日期：${adr.dateText.replace(/\s+/g, ' ')}` : undefined}>
               <CalendarDays aria-hidden />
               {adr.day}
-            </Badge>
-          )}
-          {days && (
-            <Badge variant="muted">
-              决定于 {days.from}
-              {days.to !== days.from ? `–${days.to}` : ''}
             </Badge>
           )}
           <Badge variant="muted">{adr.decisions.length} 条决策</Badge>

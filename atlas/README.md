@@ -437,7 +437,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   product document (the field tables; also the values a category's default lifecycle of
   `documents.md` can take) and a sample record's `event` (the table of record keys by kind). A
   front matter value the cell does not give is not written into the entity (an ADR's other
-  `status` is the warning `adr-front-matter-field`, and its 状态 bullet gives the status); a row
+  `status` is the warning `adr-front-matter-field`, and the ADR is read as accepted); a row
   that gives no values is `metadata-rules-unread`, and then, as without the page, no value of that
   key is read. A value the cell gives that the model's type does not have (`Adr['status']`,
   `Lifecycle`, `HistoryRecord['event']` in `shared/model.ts`) is the error `metadata-value-untyped`

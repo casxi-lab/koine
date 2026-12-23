@@ -4,7 +4,7 @@
 // relations' two sides included, nor the page's backlinks change but for the text shown.
 
 import { describe, expect, it } from 'vitest';
-import type { Adr, Entity } from '../../shared/model.ts';
+import type { Adr, Decision, Entity } from '../../shared/model.ts';
 import { join } from '../../extractor/join.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseAdrs } from '../../extractor/sources/adrs.ts';
@@ -37,6 +37,14 @@ describe('prose reworded around its ids', () => {
 
   it('the same ADR without front matter: the wordings do reach the old reading', () => {
     expect(differences(w => adrs(w, ''), SHOWN).other.length).toBeGreaterThan(0);
+  });
+
+  it('an ADR\'s 日期 after the day, its 状态 and its decisions: the date and the status are the head\'s, the tag its title\'s note', () => {
+    const read = (decisions: (w: string) => string) => (w: string): Reading => adrs('x', `${HEAD}# ADR-0090：乙\n\n- 日期：2026-12-08；${w}。\n- 状态：${w}。\n\n${decisions(w)}\n`);
+    const items = read(w => `## 决策\n\n1. **甲（${w}）。** 乙。`), sub = read(w => `## 决策项\n\n### D1 甲\n\n甲。\n\n#### D1-a 乙\n\n${w}。`);
+    const wordings = ['见正文', '负责人的决定作于 2026-12-07', '负责人 2026-12-07 选 A', 'ADR-0074 的读法', '采纳设计', '部分被 ADR-0074 取代', '已被 ADR-0074 取代', '提议，待负责人批准'];
+    for (const x of [items, sub]) expect(differences(x, [...SHOWN, 'adr.dateText', 'decision.note'], wordings).other).toEqual([]);
+    expect([items('设计定'), sub('设计定')].map(r => (r.entities.find(e => e.kind === 'decision' && e.adr === 'ADR-0090' && !e.id.endsWith('#D1')) as Decision).tag)).toEqual(['设计定', undefined]);
   });
 
   it.each(['docs/governance/x.md', 'docs/decisions/0090-x.md', 'progress/history/krepi/2026-12-08-x.md', 'plans/koine.md'])('the references of %s are those written with their repository, whatever the words', path => {

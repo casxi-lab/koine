@@ -544,9 +544,6 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   kind: 'adr';
   number: number;
   day?: Day;
-  /** Days the owner decided, from the 日期 bullet: "负责人的(要求与)决定作于 2026-11-05 至 11-06",
-   *  "…作于同日", and the span of every later "…同日回答" / "…2026-11-12 回答" clause (ADR-0041). */
-  decidedDays?: { from: Day; to: Day };
   statusText: Md;                // 状态 bullet as written
   status: 'accepted' | 'proposed' | 'superseded' | 'partially-superseded' | 'redirect';
   projects: ProjectId[];
@@ -569,10 +566,8 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   // Parser details (sources/adrs.ts):
   scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items' | 'redirect';
   decisionCount?: number;        // top-level decisions
-  statusHead?: string;           // status head as written ("已采纳")
   dateText?: Md;                 // 日期 bullet as written
   redirectTo?: EntityId;         // the alias stub's target (ADR-0009)
-  publicWording?: boolean;       // 公开性 bullet present
   projectsFrom?: 'front-matter' | 'curated' | 'title' | 'title+body';
   baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
   /** The pages the 状态 bullet links but ADRs and history records: the plans, status pages and rules of the decision. */
@@ -608,7 +603,7 @@ export interface Decision extends EntityBase {
   adr: EntityId;
   key: string;                   // "15", "D1-a"
   group?: string;                // H3 group heading
-  tag?: string;                  // 负责人已定 / 推荐默认 / 规则推出 / 读法 …
+  tag?: string;                  // 负责人已定 / 规则推出 / 设计定 / 推荐默认, the first its title's note writes
   text: Md;
   anchor?: string;
   scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items';

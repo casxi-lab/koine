@@ -217,7 +217,6 @@ export const FIELD_LABEL: Record<string, string> = {
   checked: '已勾选',
   progress: '进度',
   day: '日期',
-  decidedDays: '决定日期',
   statusText: '状态（原文）',
   status: '状态',
   projects: '项目',

@@ -2,16 +2,16 @@
 //
 // One Adr per numbered file (ADR-0001 … ADR-NNNN, contiguous) plus the historical redirect stub
 // `0008-native-runtime-providers.md` (status 'redirect', id = its path). From each ADR: the number
-// and title (H1 after the full-width colon), the header bullets in order, the date and the days the
-// owner decided (日期), the status (状态 head), later changes (后续变更 bullet, the `## 后续变更` H2
-// of ADR-0010, the free dated paragraph of ADR-0001; shown as written), projects, relations to other
+// and title (H1 after the full-width colon), the header bullets in order, the date (日期), the status
+// (its front matter's; the 状态 bullet is shown as written), later changes (后续变更 bullet, the
+// `## 后续变更` H2 of ADR-0010, the free dated paragraph of ADR-0001; shown as written), projects, relations to other
 // ADRs, decisions, delivered task criteria, concluded owner decisions, basis records and proposals,
 // baselines (基线), and the pages and history records its 状态 bullet links.
 //
 // The projects, relations, delivers, concludes and basis of an ADR are its front matter's
-// (koine's docs/governance/metadata.md#adr) and nothing else's, so are its date and status when the
-// block gives them; its keys and relation types are those of the page's two tables at the commit read
-// (lib/metadata.ts), not checked without the page. The other side of a relation is computed from the
+// (koine's docs/governance/metadata.md#adr) and nothing else's, so are its status (accepted when no block
+// gives one) and its date when the block gives it; its keys and relation types are those of the page's two
+// tables at the commit read (lib/metadata.ts), not checked without the page. The other side of a relation is computed from the
 // relating ADR (`linkAdrs`). An ADR without front matter (the versions of the frozen ones before the
 // backfill) has its relations, delivers, concludes and projects read from its prose by the old reading
 // (old-reading/adrs.ts; structured = false).
@@ -68,8 +68,8 @@ export const HEADER_LABELS = [
   '范围修订', '背景', '替代范围', '细化范围', '后续细化', '关联',
 ] as const;
 
-/** Decision provenance tags in decision titles (ADR-0028 on). */
-export const DECISION_TAGS = ['负责人已定', '推荐默认', '规则推出', '设计定', '读法'] as const;
+/** Decision provenance tags in decision titles (ADR-0028 on; docs/governance/metadata.md#adr). */
+export const DECISION_TAGS = ['负责人已定', '推荐默认', '规则推出', '设计定'] as const;
 
 /** Upper bound of a decision's `text` (characters); the full text is in the document. */
 export const DECISION_TEXT_LIMIT = 6000;
@@ -122,8 +122,6 @@ export interface AdrX extends Adr {
   scheme: DecisionScheme | 'redirect';
   /** Top-level decisions (numbered items, circled sections, D items; 1 for prose). */
   decisionCount: number;
-  /** Status head as written ("已采纳", "ACCEPTED", …). */
-  statusHead?: string;
   /** The redirect target of the alias stub. */
   redirectTo?: EntityId;
   /** 日期 bullet as written. */
@@ -138,8 +136,6 @@ export interface AdrX extends Adr {
   /** History records the 状态 bullet links; not in `basis`. */
   processRecords: EntityId[];
   ownerDecisions: OwnerDecisionItem[];
-  /** 公开性 bullet present (public-wording rule). */
-  publicWording: boolean;
   relations: AdrRelationX[];
   inbound: AdrRelationX[];
   /** How `projects` was obtained. */
@@ -244,87 +240,26 @@ function cap(text: string): { text: string; truncated: boolean } {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 日期 and 状态
+// 日期
 
 // The head: the ADR's day, optionally the time zone.
-const DATE_HEAD = /^(\d{4}-\d{2}-\d{2})(?:（America\/Los_Angeles）)?/;
-// When a decision clause says it happened: 同日 (the date stated last), a day, or a day range whose
-// end may leave out the year ("2026-11-05 至 11-06").
-const WHEN = String.raw`(?:(同日)|\s*(\d{4}-\d{2}-\d{2})(?:\s*至\s*(\d{4}-)?(\d{2}-\d{2}))?)`;
-// "负责人的决定作于 …", "负责人的要求与决定作于 …" (ADR-0042), "负责人的决定与 krepi 的会签都作于 …" (ADR-0038).
-const DECIDED_CLAUSE = new RegExp(String.raw`^负责人的(?:要求与)?决定(?:与 krepi 的会签都)?作于${WHEN}$`);
-// A further group of answers and its day: "起草前另问的五题、…待负责人定的四项同日回答",
-// "krepi、kosmo 第二轮评审中交负责人的六项 2026-11-12 回答" (ADR-0041).
-const ANSWERED_CLAUSE = new RegExp(String.raw`^[^\d，；。]*?\S${WHEN}\s*(?:回答|作答)$`);
+const DATE_HEAD = /^(\d{4}-\d{2}-\d{2})(?:（America\/Los_Angeles）)?(?=；|$)/;
 
 export interface AdrDate {
   day?: Day;
-  decidedDays?: { from: Day; to: Day };
-  /** The bullet matched the documented grammar exactly. */
+  /** The bullet starts as the grammar says: the day alone, or before a “；”. */
   exact: boolean;
 }
 
 /**
- * Parse a 日期 value (survey §1 "Date grammar", extended):
- *
- *   DAY[（America/Los_Angeles）][；DECIDED[（，|；）ANSWERED]*][。]
- *   DECIDED  = 负责人的[要求与]决定[与 krepi 的会签都]作于 WHEN
- *   ANSWERED = <who or what, no digits> WHEN 回答
- *   WHEN     = 同日 | YYYY-MM-DD [至 [YYYY-]MM-DD]
- *
- * 同日 is the day stated last (the ADR's day in DECIDED). `decidedDays` spans every day the
- * clauses name. Anything else is drift (`exact` false, day = the first date written), and so is a
- * decision day after the ADR's day or a range that ends before it starts.
+ * Parse a 日期 value: `DAY[（America/Los_Angeles）][；…][。]`. What follows the first “；” is text (who decided on which
+ * day; koine/0.3/A02/T01 batch 4). Anything else is drift (`exact` false, day = the first date written).
  */
 export function parseAdrDate(value: string): AdrDate {
   const v = plainText(value).trim().replace(/。$/, '');
   const head = DATE_HEAD.exec(v);
-  const drift = (): AdrDate => {
-    const any = /\d{4}-\d{2}-\d{2}/.exec(v);
-    return any ? { day: any[0], exact: false } : { exact: false };
-  };
-  if (!head) return drift();
-  const day = head[1];
-  const rest = v.slice(head[0].length);
-  if (rest === '') return { day, exact: true };
-  if (!rest.startsWith('；')) return drift();
-  const parts = rest.slice(1).split(/[，；]/);
-  const days: Day[] = [];
-  let last = day;
-  for (let i = 0; i < parts.length; i++) {
-    const m = (i === 0 ? DECIDED_CLAUSE : ANSWERED_CLAUSE).exec(parts[i].trim());
-    if (!m) return drift();
-    if (m[1]) {
-      days.push(last);
-      continue;
-    }
-    const from = m[2];
-    const to = m[4] ? `${m[3] ? m[3].slice(0, 4) : from.slice(0, 4)}-${m[4]}` : from;
-    if (to < from) return drift();
-    days.push(from, to);
-    last = to;
-  }
-  const sorted = [...days].sort();
-  const decidedDays = { from: sorted[0], to: sorted.at(-1)! };
-  if (decidedDays.to > day) return { day, decidedDays, exact: false };
-  return { day, decidedDays, exact: true };
-}
-
-const STATUS_HEADS: [RegExp, Adr['status']][] = [
-  [/^(?:部分(?:被.{0,40}?)?(?:取代|替代)|PARTIALLY[ -]SUPERSEDED)/i, 'partially-superseded'],
-  [/^(?:已被.{0,40}?取代|已取代|SUPERSEDED)/i, 'superseded'],
-  [/^(?:提议|草案|待批准|PROPOSED)/i, 'proposed'],
-  [/^(?:ACCEPTED|架构方向已采纳|已采纳|采纳设计)/, 'accepted'],
-];
-
-/** Status of a 状态 value by its head (survey §2). `known` is false when no head matched. */
-export function parseAdrStatus(value: string): { status: Adr['status']; head?: string; known: boolean } {
-  const v = plainText(value).trim();
-  for (const [re, status] of STATUS_HEADS) {
-    const m = re.exec(v);
-    if (m) return { status, head: m[0], known: true };
-  }
-  return { status: 'accepted', known: false };
+  const day = head?.[1] ?? /\d{4}-\d{2}-\d{2}/.exec(v)?.[0];
+  return { ...(day ? { day } : {}), exact: head !== null };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -386,13 +321,10 @@ export function decisionSection(md: MdDoc): MdSection | undefined {
   return md.allSections().find(s => s.depth === 2 && DECISION_SECTION.test(s.title.trim()));
 }
 
-/** Tag of a title parenthetical: the earliest authority tag, else 读法. */
+/** Tag of a title parenthetical: the earliest of the provenance tags. */
 export function tagOf(note: string | undefined): string | undefined {
   if (!note) return undefined;
-  const hits = (['负责人已定', '推荐默认', '规则推出', '设计定'] as const)
-    .map(t => ({ t, at: note.indexOf(t) })).filter(h => h.at !== -1).sort((a, b) => a.at - b.at);
-  if (hits.length > 0) return hits[0].t;
-  return /读法/.test(note) ? '读法' : undefined;
+  return DECISION_TAGS.map(t => ({ t, at: note.indexOf(t) })).filter(h => h.at !== -1).sort((a, b) => a.at - b.at)[0]?.t;
 }
 
 /** Split "标题（注）" into the title and the trailing parenthetical. */
@@ -500,7 +432,7 @@ function parseDecisions(md: MdDoc, adr: EntityId, title: string, project: Projec
         const { key: k, aliases } = subKey(sm[1]);
         const st = splitNote(sm[2]);
         const body = md.slice(c.bodyLine, c.endLine).trim();
-        const tag = tagOf(st.note) ?? (/负责人 \d{4}-\d{2}-\d{2} 选/.test(body) ? '负责人已定' : undefined);
+        const tag = tagOf(st.note);
         const capped = cap(body);
         decisions.push({
           ...base(k, 'd-items'), title: st.title, parent: key, group: s.title, ...(aliases ? { aliases } : {}),
@@ -680,7 +612,7 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
       decisions: [], delivers: [], concludes: [], basis: [], amendedBy: [], fromFrontMatter: false,
       path, scheme: 'redirect', decisionCount: 0, ...(target ? { redirectTo: target } : {}),
       baselines: [], authorities: [], basisDocs: [], basisAdrs: [], processRecords: [], ownerDecisions: [],
-      publicWording: false, projectsFrom: 'curated',
+      projectsFrom: 'curated',
     };
     if (target) adr.summary = `历史入口，正式编号为 ${target}。`;
     return { adr, decisions: [], diagnostics };
@@ -720,9 +652,7 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
 
   // 状态
   const statusB = one('状态');
-  const st: { status: Adr['status']; head?: string; known: boolean } = statusB ? parseAdrStatus(statusB.value) : { status: 'accepted', known: false };
   if (!statusB) diagnostics.push(diag('warning', 'adr-status-missing', `${id}: no 状态 bullet`, srcf(h1!.line)));
-  else if (!st.known) diagnostics.push(diag(fm?.status ? 'info' : 'warning', 'adr-status-unknown', `${id}: 状态 head not in the vocabulary`, srcf(statusB.line)));
 
   // Later changes as written: bullet, H2 section (ADR-0010), free dated paragraphs in the header (ADR-0001).
   const later = byLabel('后续变更').map(b => b.value);
@@ -780,17 +710,15 @@ export function parseAdr(text: string, path: string, at: SourceRef | ParseCtx, r
   const adr: AdrX = {
     id, kind: 'adr', title, ...(project ? { project } : {}), src: srcf(h1!.line),
     number, ...(day ? { day } : {}),
-    ...(date.decidedDays ? { decidedDays: date.decidedDays } : {}),
-    statusText: statusB?.value ?? '', status: fm?.status ?? st.status, projects, header, relations: read.relations, inbound: [],
+    statusText: statusB?.value ?? '', status: fm?.status ?? 'accepted', projects, header, relations: read.relations, inbound: [],
     ...(later.length > 0 ? { laterChanges: later.join('\n\n') } : {}),
     decisions: dec.decisions.map(d => d.id),
     delivers: read.delivers, concludes: read.concludes, basis: read.basis,
     amendedBy: [], fromFrontMatter: fm !== undefined,
     path, scheme: dec.scheme, decisionCount: dec.count,
-    ...(st.head ? { statusHead: st.head } : {}),
     ...(dateB ? { dateText: dateB.value } : {}),
     baselines, authorities, basisDocs, basisAdrs, processRecords, ownerDecisions,
-    publicWording: byLabel('公开性').length > 0, projectsFrom: read.projectsFrom,
+    projectsFrom: read.projectsFrom,
   };
   return { adr, decisions: dec.decisions, diagnostics };
 }
