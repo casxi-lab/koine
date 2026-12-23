@@ -21,3 +21,4 @@ MapKey::logical_bytes	collection-tree-text	fn logical_bytes(&self) -> u64	kalyx@
 MapKey::order	collection-tree-text	fn order(&self, other: &Self) -> Ordering	kalyx@c95c65589:src/value/collection/key.rs:99-101	-	unclosed	-	MapKey.cmp	-	切断；不切就会带进 number::Integer 的三个函数
 MapKey::copy	collection-tree-text	fn copy(&self) -> Self	kalyx@c95c65589:src/value/collection/key.rs:103-105	-	unclosed	-	-	-	切断
 charge	collection-tree-text	pub(super) fn charge(context: &mut Context, units: u64) -> Result<()>	-	-	unclosed	-	ChargeModel.charge	-	改写时新加在 tree.rs 的包装，只转调 Context::charge 再切断；计费核心本身归 kalyx/0.3/V02/T03
+Tree::drop	collection-tree-text	fn drop(&mut self)	kalyx@c95c65589:src/value/collection/tree.rs:71-77	-	unclosed	-	-	-	类型 Tree 的释放代码，随类型译出；要证的函数都不调用它，不证，没有定理用到它；由计划变更加入（OD-C104）

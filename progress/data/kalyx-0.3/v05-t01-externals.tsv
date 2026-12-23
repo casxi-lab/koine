@@ -19,3 +19,4 @@ number::Integer 的 storage	切断的本地函数	src/number/integer.rs	kalyx@c9
 number::Integer 的 Clone::clone	切断的本地函数	src/number.rs	kalyx@c95c65589:src/number.rs:99	去掉	-	-	同上
 number::Integer 的 Ord::cmp	切断的本地函数	src/number.rs	kalyx@c95c65589:src/number.rs:99	去掉	-	-	同上
 bool 的 Ord::cmp	库函数	library/core/src/cmp.rs:2389	kalyx@c95c65589:src/value/collection/key.rs:58	去掉	-	-	只由 MapKey 派生的 cmp 到达，随切断去掉
+alloc::vec::Vec::append	库函数	library/alloc/src/vec/mod.rs:2979	kalyx@c95c65589:src/value/collection/tree.rs:75	保留	-	-	只有 Tree 的释放代码用到它；没有定理用到它，也不是假设；仍要逐项审查；由计划变更加入（OD-C104）

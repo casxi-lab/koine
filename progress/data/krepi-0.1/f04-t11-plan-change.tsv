@@ -1,0 +1,66 @@
+location	class	before	after	basis
+plans/krepi-0.1-f04.md:36	其他	-	| krepi/0.1/F04/T11 | krepi 的内核根 `KernelRoot` 与 root 的启动：核心模块 `creation` 的 `boot_root` 与 `acknowledge`，按 `krepi/0.1/F03/T09` 与 `krepi/0.1/F04/T08` 的契约建 root 的进程、线程、地址空间与初始上下文（地址空间契约第一个进程一节的第 3、5、7 步）；进程槽的表段由 32 页改为 33 页，放得下 `page_tables::Tables`；功能文档按共用判据 FD | `krepi/0.1/F03/T01`、`krepi/0.1/F03/T04`、`krepi/0.1/F03/T05`、`krepi/0.1/F03/T06`、`krepi/0.1/F04/T08`、`krepi/0.1/V09/T00`、`krepi/0.1/V00/T00`、`krepi/0.1/F01/T06`、`krepi/0.1/V00/T09` | D1：内核根。`KernelRoot` 在 `kernel/src/lib.rs`，只收已有代码的部件，字段与来源组件的对照为冻结清单（开工记录列出）；以后的组件由各自的实现行加字段。架构页、可证明子集规则 3 与规则 8 的示例改为与现有入口一致：入口以引用收它用到的部件，只有组合者（`creation`、`lifecycle`、`dispatch`）收 `&mut KernelRoot`；随改的契约句逐处列在开工记录。D2：表段。每个进程槽 33 页，32 页放表、1 页放使用数；`TABLES_PER_SPACE` 仍为 32；编译期断言一段放得下一个 `Tables<32, false>`；64 与 255 个进程的段两两不相交（主机测试）；两块板传给 `validate_capacities` 的每进程页数随改，恰好够与少 1 页各 1 例；段在划出时已清零，不按值构造；用 `Tables::reset` 还是直接作 `clone_kernel_from` 的目标，开工时定。D3：`boot_root` 与 `acknowledge`。creation 契约“The boot of the root”一节的步骤列成冻结清单（契约 @ 提交，N 步），每步写由本行做或由哪一行补；由后面的行补的是四段：装载部分的上限（`krepi/0.1/F04/T00`）、`root_vm_pages` 与 VM 区表的初始状态（`krepi/0.1/F04/T03`）、`lifecycle::init`（`krepi/0.1/F04/T05`）、设备目录 capability（`krepi/0.1/F04/T06`）。`RootSlots` 拒绝 1 例，拒绝后状态不变；占用与准入怎样分写集照开工时的决定（KD-381），契约随改。D4：QEMU 的 `root-boot` 镜像改经 `boot_root` 启动：root 的进程与线程在对象表中，两个固定句柄查得到，首次进入 EL0 并 PASS；镜像不再自己建 root 的下层表。D5：可提取性按共用判据 XG，入口为 `boot_root` 与 `acknowledge`（V09 组件）。D6：新入口与 `unsafe` 站点按共用判据 OP 登记；创建语义的证明（含 `boot_root` 与 `acknowledge`）归 `krepi/0.1/V09/T01`，对其他组件状态的效果承接目标全集 0.2「证明：对象生命周期、等待与顺序组合」。 | SVC 分派与装载上限的启动检查（`krepi/0.1/F04/T00`）；EL0 创建调用与测试组合模块的去留（`krepi/0.1/F04/T02`）；页池与 VM 区表的初始状态（`krepi/0.1/F04/T03`）；`lifecycle::init`（`krepi/0.1/F04/T05`）；设备目录 capability（`krepi/0.1/F04/T06`）；常驻 root 程序与默认镜像进入 EL0（`krepi/0.1/F04/T01`）；创建语义的精化（`krepi/0.1/V09/T01`） | M，≤3 PR |	OD-K143;OD-K144;OD-K146
+plans/krepi-0.1-f04.md:26	其他	段重叠、W+X、越界、未对齐 4 类拒绝各 1 例，拒绝后状态不变。	段重叠、W+X、越界、未对齐 4 类拒绝各 1 例，拒绝后状态不变。`boot_root` 随之改读启动配置的装载上限。	OD-K146
+plans/krepi-0.1-f04.md:29	其他	D6：新入口按共用判据 OP 登记；VM 的证明归	D6：`boot_root` 接上 VM 区表的初始状态与 `root_vm_pages`；新入口按共用判据 OP 登记；VM 的证明归	OD-K146
+plans/krepi-0.1-f04.md:31	其他	状态机的证明归 `krepi/0.1/V11/T01`。 |	`boot_root` 接上 `lifecycle::init`。状态机的证明归 `krepi/0.1/V11/T01`。 |	OD-K146
+plans/krepi-0.1-f04.md:32	其他	授权只能由 root 持有的目录 capability 签发。	授权只能由 root 持有的目录 capability 签发，`boot_root` 随之放入它。	OD-K146
+plans/krepi-0.1-v09.md:13	其他	`krepi/0.1/F04/T02` 必须采用的代码形状	`krepi/0.1/F04/T11`、`krepi/0.1/F04/T02` 必须采用的代码形状	规则推出
+plans/krepi-0.1-v09.md:13	其他	本任务 COMPLETE 之后 `krepi/0.1/F04/T02` 才能开工。	本任务 COMPLETE 之后 `krepi/0.1/F04/T11` 与 `krepi/0.1/F04/T02` 才能开工。	规则推出
+plans/krepi-0.1-v09.md:13	其他	| 实现（`krepi/0.1/F04/T02`）；	| 实现（`krepi/0.1/F04/T11`、`krepi/0.1/F04/T02`）；	规则推出
+plans/krepi-0.1-f04.md:5	计数与摘要	把内核对象核心接到 EL0，交付统一 SVC 分派	把内核对象核心接到 EL0，交付内核根与 root 的启动、统一 SVC 分派	规则推出
+plans/krepi-0.1-f04.md:7	计数与摘要	本节 11 个任务全部 COMPLETE	本节 12 个任务全部 COMPLETE	规则推出
+plans/krepi-0.1.md:77	计数与摘要	F04 组件需求与契约；统一 SVC 分派与 v1 清单	F04 组件需求与契约；内核根与 root 的启动；统一 SVC 分派与 v1 清单	规则推出
+plans/krepi-0.1.md:77	计数与摘要	| 11 个任务全部 COMPLETE；另核对 3 项	| 12 个任务全部 COMPLETE；另核对 3 项	规则推出
+plans/krepi-0.1.md:54	计数与摘要	`krepi/0.1/F04/T10`（15 项） | `#65`、`#69–#82`	`krepi/0.1/F04/T10`、`krepi/0.1/F04/T11`（16 项） | `#65–#67`、`#71–#83`	规则推出
+plans/krepi-0.1.md:153	适用范围	`krepi/0.1/F04/T10`、`krepi/0.1/F05/T00`	`krepi/0.1/F04/T10`、`krepi/0.1/F04/T11`、`krepi/0.1/F05/T00`	规则推出
+plans/krepi-0.1-f04.md:26	依赖	`krepi/0.1/F04/T08`、`krepi/0.1/V08/T00`、`krepi/0.1/V00/T00`、`krepi/0.1/F01/T06`、`krepi/0.1/V00/T09` | D1：v1 操作号清单为冻结清单	`krepi/0.1/F04/T08`、`krepi/0.1/F04/T11`、`krepi/0.1/V08/T00`、`krepi/0.1/V00/T00`、`krepi/0.1/F01/T06`、`krepi/0.1/V00/T09` | D1：v1 操作号清单为冻结清单	OD-K143
+plans/krepi-0.1-v09.md:5	依赖	它是 `krepi/0.1/F04/T02` 的验收依赖	它是 `krepi/0.1/F04/T11` 与 `krepi/0.1/F04/T02` 的验收依赖	规则推出
+plans/krepi-0.1-v09.md:14	依赖	| `krepi/0.1/V09/T00`、`krepi/0.1/F04/T02`、`krepi/0.1/V00/T05` | D1：登记与分片。	| `krepi/0.1/V09/T00`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T11`、`krepi/0.1/V00/T05` | D1：登记与分片。	规则推出
+plans/krepi-0.1.md:332	依赖	| 创建语义 | `krepi/0.1/F04/T08` / `krepi/0.1/F04/T02` |	| 创建语义 | `krepi/0.1/F04/T08` / `krepi/0.1/F04/T11`（`boot_root`）、`krepi/0.1/F04/T02` |	规则推出
+plans/krepi-0.1.md:428	排序	| 66 | `krepi/0.1/V00/T17` |	| 68 | `krepi/0.1/V00/T17` |	规则推出
+plans/krepi-0.1.md:429	排序	| 67 | `krepi/0.1/V00/T18` |	| 69 | `krepi/0.1/V00/T18` |	规则推出
+plans/krepi-0.1.md:430	排序	| 68 | `krepi/0.1/V00/T20` |	| 70 | `krepi/0.1/V00/T20` |	规则推出
+plans/krepi-0.1.md:431	排序	| 69 | `krepi/0.1/F04/T00` |	| 71 | `krepi/0.1/F04/T00` |	规则推出
+plans/krepi-0.1.md:432	排序	| 70 | `krepi/0.1/V09/T00` |	| 66 | `krepi/0.1/V09/T00` |	OD-K147
+plans/krepi-0.1.md:433	排序	| 71 | `krepi/0.1/F04/T02` |	| 72 | `krepi/0.1/F04/T02` |	规则推出
+plans/krepi-0.1.md:434	排序	| 72 | `krepi/0.1/V09/T01` |	| 73 | `krepi/0.1/V09/T01` |	规则推出
+plans/krepi-0.1.md:435	排序	| 73 | `krepi/0.1/V10/T00` |	| 74 | `krepi/0.1/V10/T00` |	规则推出
+plans/krepi-0.1.md:436	排序	| 74 | `krepi/0.1/F04/T03` |	| 75 | `krepi/0.1/F04/T03` |	规则推出
+plans/krepi-0.1.md:437	排序	| 75 | `krepi/0.1/V10/T01` |	| 76 | `krepi/0.1/V10/T01` |	规则推出
+plans/krepi-0.1.md:438	排序	| 76 | `krepi/0.1/V11/T00` |	| 77 | `krepi/0.1/V11/T00` |	规则推出
+plans/krepi-0.1.md:439	排序	| 77 | `krepi/0.1/F04/T05` |	| 78 | `krepi/0.1/F04/T05` |	规则推出
+plans/krepi-0.1.md:440	排序	| 78 | `krepi/0.1/V11/T01` |	| 79 | `krepi/0.1/V11/T01` |	规则推出
+plans/krepi-0.1.md:441	排序	| 79 | `krepi/0.1/F04/T06` |	| 80 | `krepi/0.1/F04/T06` |	规则推出
+plans/krepi-0.1.md:442	排序	| 80 | `krepi/0.1/F04/T01` |	| 81 | `krepi/0.1/F04/T01` |	规则推出
+plans/krepi-0.1.md:443	排序	| 81 | `krepi/0.1/V08/T01` |	| 82 | `krepi/0.1/V08/T01` |	规则推出
+plans/krepi-0.1.md:444	排序	| 82 | `krepi/0.1/F04/T10` |	| 83 | `krepi/0.1/F04/T10` |	规则推出
+plans/krepi-0.1.md:445	排序	| 83 | `krepi/0.1/F05/T00` |	| 84 | `krepi/0.1/F05/T00` |	规则推出
+plans/krepi-0.1.md:446	排序	| 84 | `krepi/0.1/F02/T03` |	| 85 | `krepi/0.1/F02/T03` |	规则推出
+plans/krepi-0.1.md:447	排序	| 85 | `krepi/0.1/F04/T04` |	| 86 | `krepi/0.1/F04/T04` |	规则推出
+plans/krepi-0.1.md:448	排序	| 86 | `krepi/0.1/F04/T07` |	| 87 | `krepi/0.1/F04/T07` |	规则推出
+plans/krepi-0.1.md:449	排序	| 87 | `krepi/0.1/F05/T02` |	| 88 | `krepi/0.1/F05/T02` |	规则推出
+plans/krepi-0.1.md:450	排序	| 88 | `krepi/0.1/F05/T01` |	| 89 | `krepi/0.1/F05/T01` |	规则推出
+plans/krepi-0.1.md:451	排序	| 89 | `krepi/0.1/F04/T09` |	| 90 | `krepi/0.1/F04/T09` |	规则推出
+plans/krepi-0.1.md:452	排序	| 90 | `krepi/0.1/F06/T00` |	| 91 | `krepi/0.1/F06/T00` |	规则推出
+plans/krepi-0.1.md:453	排序	| 91 | `krepi/0.1/F06/T01` |	| 92 | `krepi/0.1/F06/T01` |	规则推出
+plans/krepi-0.1.md:454	排序	| 92 | `krepi/0.1/V00/T14` |	| 93 | `krepi/0.1/V00/T14` |	规则推出
+plans/krepi-0.1.md:455	排序	| 93 | `krepi/0.1/V00/T10` |	| 94 | `krepi/0.1/V00/T10` |	规则推出
+plans/krepi-0.1.md:456	排序	| 94 | `krepi/0.1/V00/T04` |	| 95 | `krepi/0.1/V00/T04` |	规则推出
+plans/krepi-0.1.md:457	排序	| 95 | `krepi/0.1/F01/T07` |	| 96 | `krepi/0.1/F01/T07` |	规则推出
+plans/krepi-0.1.md:458	排序	| 96 | `krepi/0.1/F01/T05` |	| 97 | `krepi/0.1/F01/T05` |	规则推出
+plans/krepi-0.1.md:428	排序	-	| 67 | `krepi/0.1/F04/T11` | — | 内核根与 root 的启动 |	OD-K143;OD-K147
+plans/krepi-0.1.md:359	排序	它也属 `v0.1.0`。	它也属 `v0.1.0`。`krepi/0.1/V09/T00` 与 `krepi/0.1/F04/T11` 紧排在 `krepi/0.1/V08/T00` 之后、`krepi/0.1/V00/T17` 之前：先建好内核根与 root，`krepi/0.1/F04/T00` 的 EL0 用例才跑在真的 root 上；这两行在到 `krepi/0.1/F06/T01` 的最长链上，所以先于三项整理（负责人 2026-12-23 决定 OD-K143、OD-K147，[计划变更记录](../progress/history/krepi/2026-12-23-f04-t11-plan-change.md)）。	OD-K143;OD-K147
+plans/krepi-0.1.md:55	排序	`#66–#68`、`#83–#96`	`#68–#70`、`#84–#97`	规则推出
+plans/krepi-target-scope.md:612	落点	`krepi/0.1/F04/T00`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F05/T00`；证明	`krepi/0.1/F04/T00`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F04/T11`、`krepi/0.1/F05/T00`；证明	规则推出
+plans/krepi-target-scope.md:620	落点	| IF-18 | `krepi/0.1/F04/T01`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`、	| IF-18 | `krepi/0.1/F04/T01`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T11`、	规则推出
+plans/krepi-0.1-f04.md:12	落点	死亡通知与重启，`krepi/0.1/F04/T01`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`）	死亡通知与重启，`krepi/0.1/F04/T01`、`krepi/0.1/F04/T02`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T11`）	规则推出
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T00`（krepi 推进队列第 83 位）	`krepi/0.1/F05/T00`（krepi 推进队列第 84 位）	规则推出
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T01`（第 88 位）	`krepi/0.1/F05/T01`（第 89 位）	规则推出
+plans/kalyx-0.3.md:215	别线引用	`krepi/0.1/V00/T10`（第 93 位）	`krepi/0.1/V00/T10`（第 94 位）	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F05/T00`（第 83 位）	`krepi/0.1/F05/T00`（第 84 位）	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F05/T01`（第 88 位）	`krepi/0.1/F05/T01`（第 89 位）	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F04/T07`（第 86 位）	`krepi/0.1/F04/T07`（第 87 位）	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F06/T00`（第 90 位）	`krepi/0.1/F06/T00`（第 91 位）	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F06/T01` 在第 91 位	`krepi/0.1/F06/T01` 在第 92 位	规则推出
+progress/data/krepi-0.1/README.md:21	索引	-	| [f04-t11-plan-change.tsv](f04-t11-plan-change.tsv) | 新增 `krepi/0.1/F04/T11`、把进程槽的表段改为 33 页的 [计划变更记录](../../history/krepi/2026-12-23-f04-t11-plan-change.md) 的附表：随之改的每一处 | `location`、`class`、`before`、`after`、`basis` | 随该记录合入，不再改；`location` 的行号在 koine@`30f66bf56` 上，新加的行写它前一行的行号；`before` 与 `after` 是原文，新加的行 `before` 为 `-`；其余各列的写法同 `v00-t20-plan-change.tsv` 一行 |	规则推出
+progress/data/krepi-0.1/README.md:3	索引	与新增 `krepi/0.1/V00/T20` 的 [计划变更记录](../../history/krepi/2026-12-22-repository-split-plan-change.md) 的六份附表	、新增 `krepi/0.1/V00/T20` 的 [计划变更记录](../../history/krepi/2026-12-22-repository-split-plan-change.md) 与新增 `krepi/0.1/F04/T11` 的 [计划变更记录](../../history/krepi/2026-12-23-f04-t11-plan-change.md) 的七份附表	规则推出
