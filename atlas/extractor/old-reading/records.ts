@@ -1,6 +1,7 @@
 // The prose reader of history records without front matter (old-reading/index.ts says when it may run). Each field is
 // derived from the H1, the header bullets, the criteria line and fixed phrases (formats: casxi-atlas-survey history.md
-// §1–§2). Moved from sources/records.ts by koine/0.3/A02/T01 with the function bodies unchanged; no rule is added here.
+// §1–§2). Moved from sources/records.ts by koine/0.3/A02/T01 with the function bodies unchanged but for one line of
+// mergeHits (index.ts says which); no rule is added here.
 
 import { posix } from 'node:path';
 import { normRepo, scanRefs } from '../../shared/ids.ts';
@@ -1118,7 +1119,7 @@ export class RecordReader {
         const own = inSentence.filter(h => this.ownPrIds?.has(h.id));
         const pr = own.at(-1) ?? inSentence.at(-1);
         // "homelab-build #127 … 合并为 `ae648f2`": the pull request is of a repository atlas does not read, and so is its merge.
-        if (!pr && /homelab-build\s*#\d/.test(t.slice(start, at))) continue;
+        if (!pr && /homelab-build\s*#\d/.test(t.slice(start, at))) { found = true; continue; }
         out.push({ repo: pr?.repo ?? this.mergeRepo(n, at), sha: m[1], line: n, col: at, ...(pr ? { pr } : {}), delivery });
         found = true;
       }

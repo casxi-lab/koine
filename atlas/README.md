@@ -185,7 +185,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `origin/`) is that repository's commit in every document (`shared/ids.ts`); a repository key
   within a longer name (`homelab-build#136`) is none. A `#<n>`, `PR #<n>` or `main@<sha>` the text
   writes no repository for is text and no reference (0.2's DD-163, DD-196): the site marks
-  `PR #<n>` and `main@<sha>` as unresolved (`src/components/markdown/plugins.ts`; no link, the
+  `PR #<n>`, the numbers of its list or range after it (`PR #17–#29`, `PR #341、#342`) and
+  `main@<sha>` as unresolved (`src/components/markdown/plugins.ts`; no link, the
   title 没有写仓库，未解析). Only the old reading (below) still gives it a repository, in a page of
   `archive/` and in a record without front matter: a number is koine's PR, and a `main@<sha>` is
   the component's in a component's history record, the frozen tree's (`casxi-cas@`,
@@ -222,7 +223,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     composition in brackets names koine (`koine`, `casxi-build`, 本仓库) or an ADR
     (`ADR 与 kalyx 文档各 1 个`), and counts koine's alone when it is nothing but the name
     (`（koine）`); a part of the clause that says 不计 or 不另计 names nothing that counts, and one that
-    says so of the ADR leaves out the PR that added the task's ADR, which counts otherwise.
+    says so of the ADR leaves out the PR that added the task's ADR, which counts otherwise. The parts of
+    the composition are separated by “；” and those of the rest of the clause by “，”: a 不计 after a
+    “，” inside the brackets belongs to the whole part before it, which then names nothing that counts.
   - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
     finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
   - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
@@ -244,7 +247,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`tests/old-reading/module.test.ts`); so far those of records, the timeline, the join, ADRs and
   bare references, and those of status pages follow in batch 3. Plans and target scopes have none:
   a page of a closed stage or in history gives what its columns give, by the old headers above. No
-  rule is added to it: a page it misreads gets the field. Each of its functions is called with the `Permit`
+  rule is added to it: a page it misreads gets the field. One line was added to keep a reading: the
+  merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is left out of
+  the record that writes it (`mergeHits` of `records.ts`). Each of its functions is called with the `Permit`
   that `OldReading.permit` (`permit.ts`) gave for the file, the one judgment of whether a page may
   be read so, from the ledger effectivity table (T55) of the commit read and from whether the file
   has front matter, for one of these reasons:

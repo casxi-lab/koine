@@ -1,7 +1,7 @@
 // The old reading (koine/0.3/A02/T01 D3): the functions of the extractor that derive a fact from the wording of a page, in
-// one module; so far those of records, the timeline and the join, and those of plans, cells, ADRs, references and status
-// pages follow in batches 2 and 3. This file is its only entry; the rest of atlas/ imports nothing else of this directory
-// (tests/old-reading/module.test.ts).
+// one module; so far those of records, the timeline, the join, ADRs and bare references, and those of status pages follow
+// in batch 3. Plans and target scopes have none. This file is its only entry; the rest of atlas/ imports nothing else of
+// this directory (tests/old-reading/module.test.ts).
 //
 // - `records.ts`: a history record without front matter, field by field, and its task's series.
 // - `timeline.ts`: the tasks an H1 names, and the project and tasks a PR's title and branch name.
@@ -13,7 +13,9 @@
 //
 // The functions were moved here with their bodies unchanged, and no rule is added to them: a record that is misread gets
 // front matter, and what has none keeps its reading. Each is called with the Permit (or the Permits, one per file read)
-// that OldReading.permit gave for what it reads.
+// that OldReading.permit gave for what it reads. One line was added since (koine/0.3/A02/T01 batch 2): mergeHits of
+// records.ts leaves out the merge of a homelab-build pull request, which the shared scanner no longer reads as koine's
+// build#N, so that the reading stays what it was.
 
 import { readAdrText as readAdrTextOf } from './adrs.ts';
 import { confirmCandidates as confirmCandidatesOf } from './artifacts.ts';

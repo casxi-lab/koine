@@ -108,9 +108,10 @@ describe('a PR or commit without a repository (inference 22)', () => {
     expect(docRefs('docs/x.md', parseMd(text), {}).map(r => r.target)).toEqual(['casxi-build#5', 'krepi#34']);
   });
 
-  it('is marked as unresolved on the site, in text and as inline code; a bare #N stays text', async () => {
+  /** The site's reading of a text: the references it links, those it marks as unresolved with their title, the text shown. */
+  async function site(written: string) {
     const { remarkEntityRefs } = await (import(/* @vite-ignore */ new URL('../../src/components/markdown/plugins.ts', import.meta.url).pathname) as Promise<{ remarkEntityRefs(o: { resolve: (id: string) => boolean }): (t: Root) => void }>);
-    const doc = parseMd('排在 #3；PR #41 与 krepi#43，合并为 main@85452625，即 `main@85452625`、`krepi@3128d4a7` 与 `#41`。\n');
+    const doc = parseMd(`${written}\n`);
     const linked: string[] = [];
     remarkEntityRefs({ resolve: id => { linked.push(id); return true; } })(doc.root);
     const marked: [string, string][] = [];
@@ -123,9 +124,18 @@ describe('a PR or commit without a repository (inference 22)', () => {
       if ('children' in n) for (const c of n.children as Nodes[]) walk(c);
     };
     walk(doc.root);
+    return { linked, marked, text };
+  }
+
+  it('is marked as unresolved on the site, in text and as inline code; a bare #N stays text', async () => {
+    const { linked, marked, text } = await site('排在 #3；PR #41 与 krepi#43，合并为 main@85452625，即 `main@85452625`、`krepi@3128d4a7` 与 `#41`。');
     expect(linked).toEqual(['krepi#43', 'krepi@3128d4a']);
     expect(marked).toEqual(['PR #41', 'main@85452625', 'main@85452625'].map(x => [x, '没有写仓库，未解析']));
     expect(text).toBe('排在 #3；PR #41 与 krepi#43，合并为 main@85452625，即 main@85452625、krepi@3128d4a7 与 #41。');
+  });
+
+  it('the numbers of a list or a range after PR #N are marked with it; a number after other text is not', async () => {
+    expect((await site('PR #17–#29、PR #341、#342、#343，#5 与 #6；main@85452625、#7；#8、PR #9')).marked.map(m => m[0])).toEqual(['PR #17', '#29', 'PR #341', '#342', '#343', 'main@85452625', 'PR #9']);
   });
 });
 
@@ -136,6 +146,8 @@ describe('the merge of a pull request of a repository atlas does not read', () =
       '两个 PR 核对后，homelab-build #127 合并为 `ae648f240a40fde2430a6225b6fa400ae393c2ae`，Homelab #151 合并为 `3eb2917022bc71f9c23dccac621cddbd5681c97e`。casxi-cas PR #12 合并为 `0abcdef1`。',
     ]);
     expect(r.merges).toEqual(['casxi-cas@0abcdef']);
+    // Nor by the fallback of a 合并 bullet, "main `sha`" on a line without a merge found.
+    expect(parse('cas/2026-10-09-integration.md', ['# CAS 集成记录', '', '- 合并：homelab-build #127 合并为 main `ae648f240a40`。']).merges).toEqual([]);
   });
 });
 

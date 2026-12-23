@@ -99,8 +99,18 @@ const unresolved = (child: PhrasingContent): PhrasingContent =>
     data: { hName: 'span', hProperties: { className: ['md-unresolved'], title: '没有写仓库，未解析', dataUnresolved: '1' } },
   }) as PhrasingContent;
 
-/** The references of a text without a repository that are marked: "PR #N" and `main@sha`; a bare "#N" is too often a queue position or list number. */
-const markedBare = (value: string) => bareReferences(value).filter(r => !r.raw.startsWith('#'));
+/**
+ * The references of a text without a repository that are marked: "PR #N" with the numbers of its list or range ("PR #17–#29",
+ * "PR #341、#342"), and `main@sha`; any other "#N" is too often a queue position or list number.
+ */
+function markedBare(value: string) {
+  const out: ReturnType<typeof bareReferences> = [];
+  for (const r of bareReferences(value)) {
+    const last = out.at(-1);
+    if (!r.raw.startsWith('#') || (last && !last.raw.startsWith('main') && /^[、–]$/.test(value.slice(last.end, r.start)))) out.push(r);
+  }
+  return out;
+}
 
 const DECISION_AFTER = /^ ?决策 ?(\d+)/;
 
