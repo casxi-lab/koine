@@ -4,8 +4,8 @@ date: 2026-12-22
 tasks: [koine/0.3/A05/T11, koine/0.3/C01/T05, koine/0.3/A05, koine/0.3/C01]
 baseline: [koine@8b99605a, koine@62efe1e1]
 artifacts: [progress/data/koine-0.3/krino-ledger-plan-change.tsv]
-artifact_rows: {progress/data/koine-0.3/krino-ledger-plan-change.tsv: 88}
-artifact_sha256: {progress/data/koine-0.3/krino-ledger-plan-change.tsv: b4f2f5f6655e9b8a9b676751d144a91431e2c6a55f4f273e5dc6571e0430014b}
+artifact_rows: {progress/data/koine-0.3/krino-ledger-plan-change.tsv: 92}
+artifact_sha256: {progress/data/koine-0.3/krino-ledger-plan-change.tsv: e788d438f8227c0d4377335e20445aa6ed874a59db13856c7ca1b0e38d62f5c5}
 resolves: [OD-D661]
 ---
 
@@ -25,8 +25,7 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 3. ADR 号从台账领与否，只看 koine、kalyx、kosmo、kyto、krepi 五个项目，改 OD-D331 的读法：krino 退回时，别的项目照旧在线领号，krino 的 ADR 号由 koine 代领。
 4. 台账代理的那次重装，至多为 `koine/0.3/A05/T11` 等 24 小时（到 2026-12-23T18:24Z）；不为 krino 另做一次。
 5. 0.3 收尾时还没做完的移到 0.4，不再问。
-6. 每批派写作 1、复核 1、核对 1。
-7. krino 交付计划中记录怎样合并的一句，由切换 PR 改准。
+6. krino 交付计划中记录怎样合并的一句，由切换 PR 改准。
 
 第 2 题定的：影子不设天数与记录份数，只核一次、差异须为 0；切换演练只做 krino 特有的 7 份。第 3 题定的：切换 PR 预先批准，条件逐条写在 `koine/0.3/C01/T05` 的 D5；有一条不成立就停下再问，写了原因也不算。
 
@@ -38,7 +37,7 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 | --- | --- | --- | --- |
 | [0.3 阶段计划](../../../plans/koine-0.3.md#koine03a05-台账) A05 一节 | 11 个任务 | 新增 `koine/0.3/A05/T11`：S，1 个 `atlas/` 的 PR，D1–D5 | OD-D661 |
 | 同页 [C01 一节](../../../plans/koine-0.3.md#koine03c01-台账的导入与按项目切换) | 5 个任务，krino 不在内（OD-D344） | 新增 `koine/0.3/C01/T05`：S，1 批，D1–D5，承接 DD-270 | OD-D661 |
-| 同页阶段门第 10、13、16 项 | 只数五个项目 | 加 krino；移到 0.4 的除外 | OD-D661 |
+| 同页阶段门第 10、12、13、16 项 | 第 12 项写“各项目”，其余只数五个项目 | 四项都数 krino，移到 0.4 的除外 | OD-D661 |
 | 同页前提表 | 十二行 | 第十三行：切换 PR 等 `koine/0.3/A04/T07`（已 COMPLETE）、`koine/0.3/A05/T11` 与重装 | OD-D661 |
 | 同页推进队列与排序 | 50 位，排序至第 29 条 | 第 50、51 位与排序第 30、31 条；`koine/0.3/A04/T00` 由 50 移到 52 | OD-D661 |
 | 同页预算与台账专有止损 (1) | 仓库根 48 批、止损 72；`atlas/` 73 个、止损 109；A05 合计 40 | 49、73；74、111；42 | OD-D661 |
@@ -71,12 +70,12 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 
 ## 合并
 
-阶段计划、交付计划、目标全集、跟踪约定、文档元数据与 ADR 是共享页面：开 PR 时告知各项目会话并写 `notice.send`（`--kind shared-page`），进队之前再告知（`--kind pre-merge`）。避开台账代理的重装与别的项目的回退。
+阶段计划、交付计划、目标全集、跟踪约定、文档元数据与 ADR 是共享页面：开 PR 时告知各项目会话并写 `notice.send`（`--kind shared-page`），进队之前再告知（`--kind pre-merge`）。避开台账代理的重装与别的项目的回退。进队之前代理重装过的，导入命令与演练照新装的提交重跑；krino 的状态页、记录、0.1 计划或进度总览在 main 上又变过的，导入命令重跑。
 
 **这个 PR 一合并就触发导入，而导入关系到全部项目。** 对账器要等镜像处理完前一个提交才往前走（`koine@62efe1e1:atlas/ledger/reconcile/reconcile.ts:459–478`）：
 
 - 正常时：导入的几分钟里，全部项目的对账停着，合并了的开工、勾选、关闭与发现处置晚一点才生效。测试服务上停了 5 分 0 秒与 6 分 53 秒；生产上估计从合并算起 10–15 分钟（推断）。会话写台账不受影响。
-- 卡住时：这几样对五个已切换的项目都不再生效，不会自己好，多半没有警报；写了的事件不丢，修好之后补上。单靠再合一个删行的 PR 解不开。合并之后有人守着看，30 分钟没有走过去就当作卡住，马上告诉负责人；救法照题面的两种（停下代理改 `import.json`，动手之前先问；或改代码再装），步骤在工件目录 `plan-change-draft.md` 第 4.3 节。
+- 卡住时：这几样对五个已切换的项目都不再生效，不会自己好，多半没有警报；写了的事件不丢，修好之后补上。单靠再合一个删行的 PR 解不开。合并之后有人守着看，30 分钟没有走过去就当作卡住，马上告诉负责人；救法照题面的两种（krino 的事件一条都没有写进去时，停下代理改 `import.json`，动手之前先问；已写进一部分的，只能改代码再装），步骤在工件目录 `plan-change-draft.md` 第 4.3 节。
 
 ## 旧新对照
 
@@ -85,6 +84,6 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 ## 核对
 
 - **“后来才加一行”的演练**（2026-12-22，测试服务，台账代理现装的 koine@`9d263beb`）：krino 的 58 条事件都写入，没有被拒；镜像走过加行的提交，两遍用 5 分 7 秒与 6 分 59 秒；其后合并的 kalyx、krepi 记录照常确认；krino 的 `cutover` 过守卫。另故意卡住：没有警报，删行解不开，改代码与改 `import.json` 都解得开。报告在工件目录 `late-row/report.md`（SHA-256 `98a9076c299e3564d1beb4ec7c25a0398309376691e5bd3b73b6f6d3721c4c45`）与 `late-row/check1-report.md`。
-- **合并结果上的导入**（进队之前要有的一遍；本机经 `heavy.sh --short`，CI 跑的是 PR 的代码、不输出导入结果，给不出）：台账代理现装的 koine@`9d263beb` 的导入命令，读本分支与 main 的试合并（koine@`cd31c120` 合到 koine@`f05df2db`，没有推送；其后本分支只改本记录），435 秒跑完，退出 0。共 58 条：创世 48（任务 18、里程碑 9、决定 8、发现 5、编号下限 3、节首文字 3、活动位数 1、任务停止 1），重放 10（记录合并 5、宣称确认 5）；差异 0；候选 1 条，为 `krino/0.1/H02/T01` 的 `stop.until`；下限 `FD` 5、`OD-F` 12、`ADR` 107。`events.jsonl` 的 SHA-256 `0534ec0cad7dc1a1601239411bee56a9d8434be286d0a7d37ba849ea2b7cee77`。与演练时的 58 条相比，只有 `FD` 下限的出处与 `ADR` 下限（105 → 107）不同。另以本分支的代码（`atlas/` 与 main 相同）在前一次试合并上与现装的代码各跑一遍，两份事件逐条相同（`events.jsonl` 都是 `30589c03d1d7ac651a80be571b5f5fe2340570b65df950922fb94ea993c47ede`）。输出在工件目录 `pr/import/`。
+- **合并结果上的导入**（进队之前要有的一遍；本机经 `heavy.sh --short`，CI 跑的是 PR 的代码、不输出导入结果，给不出）：台账代理现装的 koine@`9d263beb` 的导入命令，读本分支与 main 的试合并（koine@`cd31c120` 合到 koine@`f05df2db`，没有推送；其后本分支只改文字：本记录、附表与它的索引、阶段门第 12 项、目标全集、ADR-0076 的注记；krino 的页与生效表一行没有动），435 秒跑完，退出 0。共 58 条：创世 48（任务 18、里程碑 9、决定 8、发现 5、编号下限 3、节首文字 3、活动位数 1、任务停止 1），重放 10（记录合并 5、宣称确认 5）；差异 0；候选 1 条，为 `krino/0.1/H02/T01` 的 `stop.until`；下限 `FD` 5、`OD-F` 12、`ADR` 107。`events.jsonl` 的 SHA-256 `0534ec0cad7dc1a1601239411bee56a9d8434be286d0a7d37ba849ea2b7cee77`。与演练时的 58 条相比，只有 `FD` 下限的出处与 `ADR` 下限（105 → 107）不同。另以本分支的代码（`atlas/` 与 main 相同）在前一次试合并上与现装的代码各跑一遍，两份事件逐条相同（`events.jsonl` 都是 `30589c03d1d7ac651a80be571b5f5fe2340570b65df950922fb94ea993c47ede`）。输出在工件目录 `pr/import/`。
 - 任务数、规模、预算与止损、依赖图与“传递下游”、链深、推进队列 1–52 与跨里程碑移交以脚本从任务行重算，与各处所写相同（工件目录 `pr/verify.out`）。
 - 依赖图、活动位、`id verify` 与审查的结果在 PR 正文。
