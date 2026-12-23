@@ -176,7 +176,9 @@ export function readBudget(raw: Md, scales: readonly string[], units: readonly s
   if (head.unit === '批') b.batchLimit = head.limit;
   else {
     b.prLimit = head.limit;
-    b.prLimitText = splitOutside(splitOutside(written, '；')[0], '，')[1].trim();
+    // None where the separator stands in a code span or a link (`M，≤3 PR` in backticks): the head reads the plain text.
+    const [size, limit] = splitOutside(splitOutside(written, '；')[0], '，');
+    if (limit !== undefined && plain(size).trim() === head.size) b.prLimitText = limit;
   }
   return b;
 }

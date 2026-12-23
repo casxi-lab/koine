@@ -196,6 +196,17 @@ describe('a budget is its first clause (koine/0.3/A02/T01 item 12, 0.3\'s DD-293
     expect(unparsed(parse(plan({ budgets: { 'A04/T00': 'M，3 次' } })))).toEqual([`${PATH}: ${K('A04/T00')}: 预算 does not start with “<规模>，<上限> <单位>”`]);
   });
 
+  it('a first clause within a code span or a link is read as its plain text, without the text of its limit', () => {
+    for (const cell of ['`M，≤3 PR`', '[M，≤3 PR](koine.md)', '`M，≤3 PR`；含开工', '`M，≤3 PR`，另一子句']) {
+      const text = plan({ budgets: { 'A00/T00': cell } });
+      expect(() => parse(text), cell).not.toThrow();
+      const s = parse(text);
+      expect([cell, ...read(s)[0]]).toEqual([cell, 'M', 3, undefined, undefined]);
+      expect(unparsed(s)).toEqual([]);
+    }
+    expect(read(parse(plan({ budgets: { 'A00/T00': '`M`，`≤3 PR`' } })))[0]).toEqual(['M', 3, '`≤3 PR`', undefined]);
+  });
+
   it('the plan of a closed stage writes “<规模>；”, read by lib/legacy.ts', () => {
     const s = parseStagePlan(plan({ budgets }), PATH, ctx, [], true)!;
     expect(read(s)[0]).toEqual(['M', 3, '≤3 PR', undefined]);
