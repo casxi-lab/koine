@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { board, boardText } from '../../query/board.ts';
 import type { Core, Origin, Task } from '../../shared/model.ts';
-import { edgeKey } from '../../shared/origins.ts';
+import { edgeKey, originReader } from '../../shared/origins.ts';
 import type { BoardProject } from '../../shared/query.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
@@ -118,6 +118,12 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect([marked.filter(id => !ids.has(id)), new Set(marked).size]).toEqual([[], marked.length]);
     const old = origins!.except.filter(x => (Object.values(x.fields) as Origin[]).includes('old')).flatMap(x => x.ids);
     expect(old.filter(id => /^koine\//.test(id) || /^DD-2/.test(id))).toEqual([]);
+    // a finding of a stage closed before the switch: its row's cells are the page's columns, its state the export's
+    const read = originReader(origins!);
+    // the active slots computed for a switched project are the ledger's events', not its page's wording
+    expect([...new Set(core.entities.filter(e => e.kind === 'task' && e.activeComputed).map(t => read.of('task', t.id, 'activeComputed')))]).toEqual(['derived']);
+    expect(['text', 'day', 'state', 'ownerTasks'].map(f => read.of('finding', 'DD-150', f))).toEqual(['column', 'column', 'ledger', 'ledger']);
+    expect(['text', 'day', 'sourceText', 'state', 'ownerTasks'].map(f => read.of('finding', 'DD-234', f))).toEqual(['ledger', 'ledger', 'ledger', 'ledger', 'ledger']);
     expect(origins!.old.map(x => `${x.name}: ${x.calls} call(s) on ${x.files} file(s) or PR(s), ${x.reason}${x.project ? ` ${x.project}` : ''}`))
       .toEqual(core.diagnostics.filter(d => d.code === 'old-reading').map(d => d.message.replace(/ \([^)]*\)$/, '')));
 
@@ -148,6 +154,8 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     const core = await bundle(r, back);
     // a decision asked and answered while the project was switched: its question is that of its row on the export's page
     expect(core.entities.find(e => e.id === 'OD-D292')).toMatchObject({ state: 'decided', stateSource: 'decided-table', question: '先写哪一节', tasks: [T04], recommendation: '甲；乙', fromRow: { path: `${SNAPSHOT}/status.md` } });
+    const read = originReader(core.origins!);
+    expect([...new Set(core.entities.filter(e => e.kind === 'task' && e.activeComputed).flatMap(t => ['active', 'activeComputed'].map(f => read.of('task', t.id, f))))]).toEqual(['old']);
     const all = board(core, [], []);
     expect(all.projects.find(p => p.project === 'koine')).toMatchObject({ switched: false, slots: { count: { value: 6, source: 'column' } } });
     expect([all.switched.oldCallsRolledBack > 0, all.switched.oldCallsOutsideD3]).toEqual([true, 0]);

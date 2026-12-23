@@ -2,7 +2,8 @@
 // are the proposal's (koine/0.3/A02/T01 D2; koine/0.3/A02/T00 inventory no 85–88 of
 // progress/data/koine-0.3/a02-t00-inventory.tsv, 0.2's DD-168; extractor/sources/records.ts proposalHead). Each
 // key is read only with its shape, else left out, and a key the head does not write is none: neither the 性质
-// bullet nor an ADR that cites the proposal gives one. The CAS records (cas-*.md) have no such keys.
+// bullet nor an ADR that cites the proposal gives one. The CAS records (cas-*.md) have no such keys. Its family is its
+// file name's or its id's, and its id its title's or its head's, whatever its bullets say.
 
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
@@ -16,7 +17,7 @@ function proposal(head: string[], file = 'koine-example.md'): ProposalDoc['propo
   return (parseProposal(`docs/proposals/${file}`, text, ctx).doc as ProposalDoc).proposal;
 }
 /** What a head without the four keys gives, whatever the 性质 bullet says. */
-const NONE = { family: 'comparison', tasks: [], criteria: [] };
+const NONE = { family: 'other', tasks: [], criteria: [] };
 const T00 = 'koine/0.3/G00/T00', T01 = 'koine/0.3/G00/T01';
 
 describe('提案的头 (no 85–88)', () => {
@@ -43,5 +44,22 @@ describe('提案的头 (no 85–88)', () => {
     for (const bad of ['decided_by: ADR-0078', 'decided_by: [0078]', 'decided_by: [ADR-78]']) expect(proposal([bad])).toEqual(NONE);
     // The CAS records are no proposals of the spec's front matter: their keys are not read.
     expect(proposal(['decided_by: [ADR-0078]', `task: ${T00}`], 'cas-example.md')).toEqual({ ...NONE, family: 'cas-record' });
+  });
+
+  it('the id of a head is that of a proposal whose title writes none; a 提案 ID bullet gives neither an id nor a version', () => {
+    const read = (head: string[], title: string, bullets: string[] = []) =>
+      (parseProposal('docs/proposals/example.md', ['---', 'kind: proposal', 'status: decided', ...head, '---', '', `# ${title}`, '', ...bullets, ''].join('\n'), ctx).doc as ProposalDoc).proposal;
+    const none = { tasks: [], criteria: [] };
+    expect(read(['id: SYS-LOW-001'], '低层证明试点')).toEqual({ ...none, id: 'SYS-LOW-001', family: 'sys-feature' });
+    expect(read(['id: SYS-LOW-001'], 'SYS-WAIT-001：对象等待')).toMatchObject({ id: 'SYS-WAIT-001' });
+    for (const bad of ['id: 低层', 'id: 1', 'id: [SYS-LOW-001]']) expect(read([bad], '低层证明试点'), bad).toEqual({ ...none, family: 'other' });
+    expect(read([], '低层证明试点', ['- 稳定提案 ID / 规格版本：`SYS-LOW-001` / 1。'])).toEqual({ ...none, family: 'other' });
+  });
+
+  it('its 性质 gives no family', () => {
+    for (const nature of ['比较提案', '立场清单', '选型提案', '计划变更提案', '不是比较提案']) {
+      const text = `---\nkind: proposal\nstatus: decided\n---\n\n# 示例\n\n- **性质**：${nature}。\n`;
+      expect((parseProposal('docs/proposals/koine-example.md', text, ctx).doc as ProposalDoc).proposal, nature).toEqual(NONE);
+    }
   });
 });

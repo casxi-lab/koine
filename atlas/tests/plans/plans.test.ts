@@ -37,6 +37,9 @@ import {
 import { consumerTable, dedupeEdges } from '../../extractor/sources/plans-stage.ts';
 import { cellReading } from '../../extractor/sources/plans-scope.ts';
 import { labelAround, readBudget, splitCriteria, splitTop } from '../../extractor/sources/plans-util.ts';
+import { SPEC_PAGE, tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const ctx = parseCtx(SHA);
@@ -96,6 +99,9 @@ describe('cell helpers', () => {
     expect(versionLabel('kalyx', '1.0 之后')).toEqual({ id: 'kalyx@1.0+', version: '1.0 之后', floating: false });
     expect(versionLabel('krepi', '0.3')).toEqual({ id: 'krepi@0.3', version: '0.3', floating: false });
     expect(versionLabel('krepi', '未定')).toBeUndefined();
+    // the words the rules write, not any that hold 浮动
+    expect(versionLabel('kosmo', '编程与证明版（暂记 0.6）')).toEqual({ id: 'kosmo@0.6', version: '编程与证明版', floating: false });
+    expect(versionLabel('kosmo', '编程与证明版（暂记 0.6，次序不再浮动）')).toBeUndefined();
   });
 });
 
@@ -294,8 +300,6 @@ describe('project plans: version tables', () => {
 
   it('krepi: 阶段 table with the R-stage column and gates', () => {
     const k = plan('krepi');
-    expect(k.displayName).toBe('casξ · krepi');
-    expect(k.repo).toEqual({ owner: 'casxi-lab', name: 'krepi' });
     expect(k.versions.map(v => [v.id, v.stages, v.instantiated, v.phase])).toEqual([
       ['krepi@0.1', ['R01', 'R03'], true, 'planned'], ['krepi@0.2', ['R04'], false, 'future'],
       ['krepi@0.3', ['R05', 'R06'], false, 'future'], ['krepi@0.4', [], false, 'future'], ['krepi@0.5', [], false, 'future'],
@@ -306,18 +310,48 @@ describe('project plans: version tables', () => {
     expect(k.diagnostics).toEqual([]);
   });
 
-  it('kalyx: 同上 rows, 1.0 之后, R stages from the contents', () => {
+  it('kalyx: the cells of 计划与状态 as written, 1.0 之后, R stages from the contents', () => {
     const k = plan('kalyx');
     expect(k.versions.map(v => v.id)).toEqual(['kalyx@0.1', 'kalyx@0.2', 'kalyx@0.3', 'kalyx@0.4', 'kalyx@0.5', 'kalyx@0.6', 'kalyx@0.7', 'kalyx@1.0', 'kalyx@1.0+']);
     expect(ver(k.versions, 'kalyx@1.0+')).toMatchObject({ version: '1.0 之后', instantiated: false, phase: 'future' });
     expect(ver(k.versions, 'kalyx@0.2')).toMatchObject({ instantiated: true, plan: 'plans/kalyx-0.2.md' });
     expect(ver(k.versions, 'kalyx@0.4').instantiated).toBe(false);
-    // "同上" in 计划与状态 reads as the cell of the row above.
     expect(ver(k.versions, 'kalyx@0.3').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
-    expect(ver(k.versions, 'kalyx@0.6').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
-    expect(ver(k.versions, 'kalyx@1.0+').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
+    expect(ver(k.versions, 'kalyx@0.6').planCell).toBe('同上');   // the page of the time; the gate asks for the link
     expect(ver(k.versions, 'kalyx@0.1').stages).toEqual(['R02']);
     expect(ver(k.versions, 'kalyx@0.3').stages).toEqual(['R03']);
+  });
+
+  // koine/0.3/A02/T01 batch 4: what a row links and names, whatever the words of its cells say (x16, x25, x26).
+  const rows = (...cells: [version: string, relations: string, plan: string][]) => parseProjectPlan(['# koine', '', '## 版本', '',
+    '| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |', ...cells.map(([v, rel, p]) => `| ${v} | 主题 | 要点 | ${rel} | ${p} |`), ''].join('\n'), 'plans/koine.md', ctx)!;
+
+  it('同上 in 计划与状态 takes nothing from the row above (x25)', () => {
+    const k = rows(['0.1', '—', '[计划](koine-0.1.md)、[状态](../progress/projects/koine-0.1.md)'], ['0.2', '—', '同上']);
+    expect(k.versions.map(v => [v.plan, v.statusPage, v.planCell])).toEqual([
+      ['plans/koine-0.1.md', 'progress/projects/koine-0.1.md', '[计划](koine-0.1.md)、[状态](../progress/projects/koine-0.1.md)'], [undefined, undefined, '同上'],
+    ]);
+    expect(k.versions.map(v => v.instantiated)).toEqual([true, false]);
+  });
+
+  it('a version is instantiated when its row links a stage plan, whatever the cell says (x16)', () => {
+    const k = rows(['0.1', '—', '[计划](koine-0.1.md)，未实例化'], ['0.2', '—', '已实例化']);
+    expect(k.versions.map(v => [v.instantiated, v.phase, v.plan])).toEqual([[true, 'planned', 'plans/koine-0.1.md'], [false, 'future', undefined]]);
+    expect(k.diagnostics.filter(d => d.level !== 'info')).toEqual([]);
+  });
+
+  it('a stage plan the version table does not link is reported (x16)', () => {
+    const table = '# koine\n\n## 版本\n\n| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n| 0.1 | 主题 | 要点 | — | 未实例化 |\n';
+    const part = parsePlans({ 'plans/koine.md': table, 'plans/koine-0.1.md': '# koine 0.1\n' }, ctx);
+    expect(part.diagnostics.filter(d => d.code === 'plan-version-state').map(d => d.message)).toEqual([
+      'koine@0.1: plans/koine-0.1.md exists, and the version table of plans/koine.md does not link it',
+    ]);
+  });
+
+  it('a clause of 配对与外部前提 that names a version is a relation, whatever the words around it say (x26)', () => {
+    const k = rows(['0.1', '不依赖 krepi 0.1；不以 kosmo 0.2 的验收为前提；不等 kyto 0.1；与 kalyx 0.3 配对', '—']);
+    expect(k.edges.map(e => [e.kind, e.to])).toEqual([['version-prereq', 'krepi@0.1'], ['version-prereq', 'kosmo@0.2'], ['version-prereq', 'kyto@0.1'], ['pairs', 'kalyx@0.3']]);
+    expect(k.diagnostics.filter(d => d.level !== 'info')).toEqual([]);
   });
 
   it('kosmo: floating versions and the 配对与外部前提 column', () => {
@@ -325,12 +359,13 @@ describe('project plans: version tables', () => {
     expect(ver(k.versions, 'kosmo@0.6')).toMatchObject({ version: '编程与证明版', floating: true, title: 'kosmo 编程与证明版' });
     expect(ver(k.versions, 'kosmo@0.7')).toMatchObject({ version: '结构化数学版', floating: true });
     expect(ver(k.versions, 'kosmo@0.1').relationsCell).toBe('krepi 0.1 期间；kalyx `v0.1.0`');
-    expect(kinds(k.edges)).toEqual({ 'version-prereq': 6, pairs: 5 });
+    expect(kinds(k.edges)).toEqual({ 'version-prereq': 7, pairs: 5 });
     expect(has(k.edges, 'kosmo@0.1', 'krepi@0.1', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.1', 'kalyx@v0.1.0', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.3', 'kalyx@v0.3.0', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.7', 'kalyx@0.7', 'pairs')).toBe(true);
-    expect(k.edges.some(e => e.from === 'kosmo@0.2' && e.to.startsWith('krepi/'))).toBe(false);   // "不以 … 为实例化前提"
+    // "不以 `krepi/0.1/F01/T04` 的 ADR 为实例化前提": the id counts; the page of today does not write such a clause.
+    expect(has(k.edges, 'kosmo@0.2', 'krepi/0.1/F01/T04', 'version-prereq')).toBe(true);
     // Timing clauses place the version against another one; they are not prerequisites (data-plans-5).
     const timing = (from: string, to: string) => k.edges.find(e => e.from === from && e.to === to && e.kind === 'version-prereq')?.timing;
     expect(timing('kosmo@0.1', 'krepi@0.1')).toBe('during');    // krepi 0.1 期间
@@ -374,17 +409,18 @@ describe('projects', () => {
       ['kamp', 'repo-only'], ['krino', 'repo-only'], ['kyklo', 'repo-only'], ['kyma', 'archived'],
       ['system', 'frozen'], ['cas', 'frozen'],
     ]);
-    expect(p('krepi')).toMatchObject({ displayName: 'casξ · krepi', role: 'casξ 的操作系统', currentVersion: 'krepi@0.1', repo: { owner: 'casxi-lab', name: 'krepi', visibility: 'public' } });
+    expect(p('krepi')).toMatchObject({ displayName: 'casξ · krepi', role: 'casξ 的操作系统', currentVersion: 'krepi@0.1', repo: { owner: 'casxi-lab', name: 'krepi' } });
+    expect(facts.projects.filter(x => x.repo && 'visibility' in x.repo)).toEqual([]);   // 公开 and 私有 of 创建状态 are text
     expect(p('kalyx').currentVersion).toBe('kalyx@0.2');
     expect(p('kyto').versions).toEqual(['kyto@0.1', 'kyto@0.2+']);
-    expect(p('kamp').repo).toEqual({ owner: 'casxi-lab', name: 'kamp', visibility: 'private' });
+    expect(p('kamp').repo).toEqual({ owner: 'casxi-lab', name: 'kamp' });
     expect(p('build')).toMatchObject({ displayName: 'casxi-build', role: '协调仓库', repo: { owner: 'erthoaers', name: 'casxi-build' } });
     expect(facts.diagnostics).toEqual([]);
   });
 
-  it('reads the project build from the repository table\'s row of casxi-lab/koine (原 casxi-build)', () => {
+  it('the row of casxi-lab/koine (原 casxi-build) is koine\'s; build takes koine\'s row of the repository key table (x6, x11)', () => {
     // The table since the transfer (koine's docs/governance/repositories.md): the coordination
-    // repository's row names koine and its former name; build keeps it, koine does not take it.
+    // repository's row names koine and its former name, which is text.
     const repositories = fixture('repositories-excerpt.md').replace(
       '| `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |',
       '| `casxi-lab/koine`（原 `casxi-build`） | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，私有；2026-11-17 由 `erthoaers/casxi-build` 转移并改名 |',
@@ -392,10 +428,51 @@ describe('projects', () => {
     expect(repositories).not.toBe(fixture('repositories-excerpt.md'));
     const moved = parseProjects(fixture('progress-README.md'), repositories, plans, ctx, []);
     const build = moved.projects.find(x => x.id === 'build')!;
-    expect(build).toMatchObject({ displayName: 'casxi-build', state: 'active', repo: { owner: 'casxi-lab', name: 'koine', visibility: 'private' } });
-    expect(build.src).toEqual(p('build').src);
-    expect(moved.projects.find(x => x.id === 'koine')).toBeUndefined();
+    expect(build).toMatchObject({ displayName: 'casxi-build', role: '协调仓库', state: 'active' });
+    expect(build.repo).toEqual({ owner: 'casxi-lab', name: 'koine' });
+    expect(build.src).toEqual(ctx.src(SPEC_PAGE, tableSpec()!.repoKeyLines.get('koine')));
+    expect(SPEC_PAGE_TEXT.split('\n')[build.src!.line! - 1]).toMatch(/^\| `koine` \| `casxi-lab\/koine` \|/);
+    const koine = moved.projects.find(x => x.id === 'koine')!;
+    expect(koine).toMatchObject({ repo: { owner: 'casxi-lab', name: 'koine' }, src: { path: 'docs/governance/repositories.md' } });
     expect(moved.diagnostics).toEqual([]);
+    // What the overview says of build is text, and a run of history reads the key table of another commit: no line of it.
+    const silent = parseProjects(fixture('progress-README.md').replace('build 是协调仓库', 'build 另列'), repositories, plans, ctx, []);
+    expect(silent.projects.find(x => x.id === 'build')).toEqual(build);
+    const past = withTableSpec(tableSpec(), () => parseProjects(fixture('progress-README.md'), repositories, plans, ctx, []), true);
+    expect(past.projects.find(x => x.id === 'build')).toEqual({ ...build, src: undefined });
+  });
+
+  it('a repository without a row takes its first key\'s of the overview\'s 仓库, whatever its delivery plan says (x12)', () => {
+    const row = '| casξ · koine | 进行 | 见台账 | 2026-11-17 | — | koine、krepi | [koine 0.3 状态](projects/koine-0.3.md) |';
+    const readme = `# 进度总览\n\n## 已启动的项目\n\n| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n${row}\n`;
+    const text = (head: string) => `# koine 交付计划\n\n${head}\n\n## 版本\n\n| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n| 0.3 | 主题 | 要点 | — | [计划](koine-0.3.md) |\n`;
+    const read = (head: string) => {
+      const plan = parseProjectPlan(text(head), 'plans/koine.md', ctx)!;
+      return { said: plan.diagnostics, ...parseProjects(readme, undefined, [plan], ctx, []) };
+    };
+    for (const head of ['说明。', '项目键 `krepi`，显示名 `别名`，实现仓库 `别处/别库`。']) {
+      const r = read(head);
+      expect(r.projects.find(x => x.id === 'koine')).toMatchObject({ displayName: 'casξ · koine', repo: { owner: 'casxi-lab', name: 'koine' }, repos: ['koine', 'krepi'], versions: ['koine@0.3'] });
+      expect(r.said).toEqual([]);
+    }
+  });
+
+  it('the role is the first clause of 是什么, up to its first ，, ： or ； (x21)', () => {
+    const roles = ['已停用的产品名，原为电气设计；不再分配', '文档治理与工具，也是项目管理的专用仓库', '绘图，取自 καμπύλη', '桌面环境：显示协议', '几何；构造'].map(what =>
+      parseProjects(undefined, `# 仓库\n\n| 产品名 | 是什么 | 仓库 | 登记方式 |\n| --- | --- | --- | --- |\n| krepi | ${what} | \`casxi-lab/krepi\` | 建仓 |\n`, [], ctx, []).projects.find(x => x.id === 'krepi')?.role);
+    expect(roles).toEqual(['已停用的产品名', '文档治理与工具', '绘图', '桌面环境', '几何']);
+  });
+
+  it('a project is frozen or archived by the overview\'s 状态 only, and its repository row gives the commit, whatever its words (x4)', () => {
+    const overview = (state: string) => `# 进度总览\n\n## 已启动的项目\n\n| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n| casξ · kyma | ${state} | — | 2026-11-10 | kyto | kyma | [仓库地图](../docs/governance/repositories.md) |\n`;
+    const table = (state: string) => `# 仓库\n\n| 仓库 | 职责 | 本仓测试/验证 | 创建触发点 | 创建状态 |\n| --- | --- | --- | --- | --- |\n| \`casxi-lab/kyma\` | 电气设计 | 不再接受改动 | 立项 | ${state} |\n`;
+    const kyma = (state: string, words: string) => parseProjects(overview(state), table(words), [], ctx, []).projects.find(x => x.id === 'kyma')!;
+    // 冻结 with a cell that only names the commit; 归档 with one that says 已冻结; 只建仓 with one that says 已归档.
+    expect(kyma('冻结', '`kyma@3dd6dd9`')).toMatchObject({ state: 'frozen', frozenAt: { day: '2026-11-10', ref: '3dd6dd9' }, repo: { owner: 'casxi-lab', name: 'kyma' } });
+    expect(kyma('冻结', '`kyma@3dd6dd9`').repo).not.toHaveProperty('archived');
+    expect(kyma('归档', '已冻结，公开；`kyma@3dd6dd9`')).toMatchObject({ state: 'archived', frozenAt: { ref: '3dd6dd9' }, repo: { archived: true } });
+    expect(kyma('只建仓', '已归档（只读），私有；`kyma@3dd6dd9`')).toMatchObject({ state: 'repo-only', repo: { owner: 'casxi-lab', name: 'kyma' } });
+    expect(kyma('只建仓', '已归档（只读），私有；`kyma@3dd6dd9`').frozenAt).toBeUndefined();
   });
 
   it('dates frozen predecessors and names their successors', () => {
@@ -621,6 +698,15 @@ describe('target-scope relations (coverage-3; the clauses of 三格的文法, 0.
     expect(items.find(i => i.id === S('krepi', 'CM5 板级支持'))!.prerequisites).toEqual(['前提：kyto「HIL 的 CM5 板型」「CM5 载板首版」']);
   });
 
+  it('the project of a 跨项目条目 row is the key its 项目 cell writes: CAS names none (x27)', () => {
+    const text = ['## 跨项目条目', '', ...table(['项目', '条目', 'krepi 需要的内容', 'krepi 落点', '时间与决定'], [
+      ['CAS', '数值', '内容', 'krepi「甲」', '—'], ['CAS（kalyx）', '数值', '内容', 'krepi「乙」', '—'],
+    ])].join('\n');
+    const has = (id: string) => ['scope:krepi:甲', 'scope:krepi:乙', 'scope:kalyx:数值'].includes(id);
+    const { edges } = krepiCrossProject(text, 'plans/krepi-target-scope.md', ctx, has, cellReading('krepi', versions('krepi', '0.1')));
+    expect(edges.map(e => [e.from, e.to])).toEqual([['scope:krepi:乙', 'scope:kalyx:数值']]);
+  });
+
   it('reads the krepi 跨项目条目 table: krepi items of 落点 wait on what the row names', () => {
     const cross = krepiCrossProject(krepiDoc, 'plans/krepi-target-scope.md', ctx, id => ids.has(id), cellReading('krepi', versions('krepi', '0.1', '0.2', '0.3')));
     // The row whose 落点 names only a task is left to the stage plans.
@@ -727,9 +813,10 @@ describe('parsePlans on fixtures', () => {
   it('joins stage plans into versions and stages into versions', () => {
     expect(get<PlanVersion>('kalyx@0.1')).toMatchObject({ milestones: ['kalyx/0.1/F00', 'kalyx/0.1/F01', 'kalyx/0.1/F02'], checkpoints: ['kalyx@v0.1.0'] });
     expect(get<Stage>('R03').versions).toEqual(['krepi@0.1', 'kalyx@0.3']);
-    // The roadmap places R04/R05 work in kyto 0.1 ("产品屏与键盘的比较与选型在 kyto 0.1", "电源选型、CAD 工具与形态草模在
-    // kyto 0.1"); R04's lock clause names kalyx 0.3 as a dependency, which does not carry R04 (data-plans-8).
-    expect(get<Stage>('R04').versions).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    // The roadmap names kyto 0.1 for R04 and R05 ("产品屏与键盘的比较与选型在 kyto 0.1", "电源选型、CAD 工具与形态草模在
+    // kyto 0.1") and kalyx 0.3 in R04's lock clause: every version the cell writes has the stage, whatever the clause says (x5).
+    expect(get<Stage>('R04').versions).toEqual(['krepi@0.2', 'kalyx@0.3', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    expect(get<PlanVersion>('kalyx@0.3').stages).toEqual(['R03', 'R04']);
     expect(get<Stage>('R05').versions).toEqual(['krepi@0.3', 'kyto@0.1']);
     expect(get<PlanVersion>('kyto@0.1').stages).toEqual(['R04', 'R05']);
     expect(get<Project>('kyto').versions).toEqual(['kyto@0.1', 'kyto@0.2+']);
@@ -785,12 +872,37 @@ describe('stage plans archived with their project', () => {
     expect(s).toMatchObject({ project: 'kyma', stage: '0.1', version: 'kyma@0.1', path: PATH });
     expect(s.milestones.map(m => m.id)).toEqual(['kyma/0.1/F00']);
     expect(s.tasks.map(t => t.id)).toEqual(['kyma/0.1/F00/T00', 'kyma/0.1/F00/T01', 'kyma/0.1/F00/T02']);
-    expect(s.archived).toMatchObject({ day: '2026-11-10', statusPage: 'progress/archive/kyma-0.1.md' });
+    expect(s.archived).toMatchObject({ statusPage: 'progress/archive/kyma-0.1.md' });
     expect(s.archived!.banner).toMatch(/^\*\*已冻结（2026-11-10）。\*\* 本页随 \[ADR-0036\]/);
     expect(s.archived!.goal).toMatch(/^0\.1 只做比较与选型/);
     expect(s.diagnostics.every(d => d.level === 'info')).toBe(true);
     // The same text at a live path is an ordinary stage plan.
     expect(parseStagePlan(fixture('kyma-0.1-archived.md'), 'plans/kyma-0.1.md', ctx)!.archived).toBeUndefined();
+  });
+
+  it('takes the first block quote for the banner, whatever it says (x24)', () => {
+    const text = fixture('kyma-0.1-archived.md').replace('**已冻结（2026-11-10）。**', '**不再更新。**');
+    expect(text).not.toBe(fixture('kyma-0.1-archived.md'));
+    expect(parseStagePlan(text, PATH, ctx)!.archived!.banner).toMatch(/^\*\*不再更新。\*\* 本页随 \[ADR-0036\]/);
+  });
+
+  it('its prerequisite table without 关系 is read only at a commit before koine\'s switch, each table counted (x7)', () => {
+    const read = (path: string, name: string, old: OldReading) => {
+      const s = parseStagePlan(fixture(name), path, ctx, [], true, old)!;
+      const waits = s.edges.filter(e => e.kind === 'criterion-prereq');
+      return { leaves: () => waits.map(e => s.prereqPermits.get(`${e.src!.path}:${e.src!.line}`)?.file), edges: waits.length, others: s.edges.filter(e => e.kind !== 'criterion-prereq'), tasks: s.tasks, said: s.diagnostics.filter(d => d.code === 'plan-prereq-row').length };
+    };
+    const switched = [{ project: 'koine', stage: '0.3', state: '台账' as const }];
+    for (const [path, name] of [[PATH, 'kyma-0.1-archived.md'], ['plans/kyto-0.1.md', 'kyto-0.1.md']] as const) {
+      const [before, after] = [new OldReading(), new OldReading(switched)];
+      const [was, now] = [read(path, name, before), read(path, name, after)];
+      expect([was.edges > 0, now.edges, now.said], path).toEqual([true, 0, 0]);
+      expect([now.others, now.tasks], path).toEqual([was.others, was.tasks]);
+      expect(before.counts().map(c => [c.name, c.reason, [...c.files]])).toEqual([['criterionPrereqTable', 'before-switch', [[path, 1]]]]);
+      expect(after.counts()).toEqual([]);
+      // each row's leave is given to the join, which marks its edges old (D4)
+      expect(was.leaves(), path).toEqual(Array.from({ length: was.edges }, () => path));
+    }
   });
 
   it('becomes a frozen version without version summaries of its retired cross-project ids', () => {
