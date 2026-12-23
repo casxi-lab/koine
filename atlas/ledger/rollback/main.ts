@@ -10,7 +10,9 @@
 // is in) the project's row of the effectivity table (T55) must read 台账; from the export on the `ledger` branch
 // (--ledger, else origin/ledger, else ledger) it renders the stage's status page (and a split stage's milestone pages)
 // back to the current format (rollback.ts): the seven tables from the ledger, 下一步 from atlas/shared/ledger/next.ts
-// nextSteps for the plan at --rev and the ledger's facts, the head and the section intros of the pages before the
+// nextSteps for the plan at --rev and the ledger's facts, its 剩余预算 written as T10 has it (the size, the limit of the
+// budget cell's first clause without its note in parentheses, and the use; ledger/shadow/compare.ts itemBudgetCore, the
+// comparison's reading; koine/0.3/A04/T07 D3, 0.3's DD-467), the head and the section intros of the pages before the
 // cutover (the first parent of the cutover's merge commit, the ledger's `cutover` event or --since), the exception
 // sections of the pointer page (those it added after the template's), the floor line, and the records the project
 // merged from the cutover on (first-parent history of progress/history/<project>/, the cutover's merge commit
@@ -69,6 +71,7 @@ import { tableSpecOf } from '../import/read.ts';
 import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
+import { itemBudgetCore } from '../shadow/compare.ts';
 import { ledgerSpec } from '../spec-json.ts';
 import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
@@ -223,7 +226,7 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   // N is that of the stage at --rev (DD-233), as the export's T56 takes it: another stage's slots.set is not this one's
   const facts = ledgerFacts(spec, group, o.project, factsIndex(spec, events), row.stage);
   const next = o.nextItems?.(o.project, row.stage)
-    ?? (planStage ? (o.next ?? nextSteps)(planStage, facts, spec).items.map(x => x.text) : []);
+    ?? (planStage ? (o.next ?? nextSteps)(planStage, facts, spec).items.map(x => itemBudgetCore(x.text)) : []);
   // Each task's work state the active-slot function's, as T56 has it (an idle reserved row PLANNED; DD-356, DD-352).
   const slots = planStage ? activeSlots(planStage, facts, spec) : undefined;
   const voids = voidInput(o.repo, rev, events);

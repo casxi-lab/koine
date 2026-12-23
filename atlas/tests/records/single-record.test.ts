@@ -83,8 +83,10 @@ describe('the extractor reads a single record from its head (inventory no 28)', 
     // The draft stage: the start side only, no batch and no criteria.
     const d = parseRecord(PATH, draft(), ctx, { rules: RULES }).record!;
     expect([d.recordKind, d.task, d.batch, d.checked, d.closes, d.denominators]).toEqual(['single', T, undefined, [], false, { D2: { total: 4 } }]);
-    // The text only (the diff list's inferred side): no rule reads single from a title.
-    expect(parseRecord(PATH, complete(), ctx, { rules: RULES, prose: true }).record!.recordKind).not.toBe('single');
+    // The kind is the head's alone (0.3's DD-445): the title of a close record does not make it one, and no reading of the
+    // text is left to differ from the head.
+    const titled = parseRecord(PATH, complete().replace(/^# .*$/m, `# 关闭记录：${T}`), ctx, { rules: RULES });
+    expect([titled.record!.recordKind, titled.diagnostics]).toEqual(['single', []]);
   });
 
   it('joins a completed single record as its task\'s start (its date) and close (date_end), batch 1 a close batch', () => {

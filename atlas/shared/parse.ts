@@ -154,7 +154,7 @@ export type ParsedFile = FileFacts & {
   blob: string;
   /** Size of the content in bytes. */
   bytes: number;
-  /** In the index (false: an untracked file that no `.gitignore` ignores). */
+  /** In the index (false: a file only given in memory, ParseOptions.overrides). */
   tracked: boolean;
 };
 

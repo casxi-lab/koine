@@ -10,7 +10,7 @@ import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
 import { readHistoricalRegisters } from '../../extractor/main.ts';
 import type { StatusPart } from '../../extractor/sources/status.ts';
-import { parseRecordHead, parseStatusSnapshot, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, recordHead, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
 
 const blob = (n: number) => n.toString(16).padStart(40, 'b');
 const sha = (n: number) => n.toString(16).padEnd(40, 'c');
@@ -113,7 +113,7 @@ describe('replayHistory registers and frozen versions', () => {
   ]);
   const io: ReplayIO = {
     async page(b) { return parseStatusSnapshot(texts.get(b) ?? ''); },
-    async head(b): Promise<RecordHead> { return parseRecordHead(texts.get(b) ?? ''); },
+    async head(b): Promise<RecordHead> { return recordHead(texts.get(b) ?? ''); },
   };
   const LOG = [
     commitOf(1, '2026-11-03T10:00:00-08:00', [change('A', KREPI, blob(1)), change('A', CAS, blob(11))]),

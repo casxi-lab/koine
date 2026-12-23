@@ -1,7 +1,7 @@
 // The parse layer over a working tree (parse/workspace.ts) and its command (parse/main.ts), on an
-// invented repository (tests/lib/temp-repo.ts): which files a working tree has (0.2 DD-169: untracked
-// files are in, as far as the tree's .gitignore files say), the changed files between two commits,
-// and that nothing is written to the working tree, its index or the repository.
+// invented repository (tests/lib/temp-repo.ts): which files a working tree has (those of its index, as the
+// extractor reads one; 0.3 DD-267), the changed files between two commits, and that nothing is written to the
+// working tree, its index or the repository.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -54,8 +54,8 @@ beforeAll(() => {
   git(repo, 'add', '--all');
   git(repo, 'commit', '--quiet', '--no-verify', '-m', 'second');
   c2 = git(repo, 'rev-parse', 'HEAD').trim();
-  // Working tree: a staged new file, an untracked file, ignored ones, a deleted tracked file, and one
-  // that only .git/info/exclude ignores.
+  // Working tree: a staged new file, untracked files (one ignored by .gitignore, one in an ignored directory, one
+  // that only .git/info/exclude ignores), and a deleted tracked file.
   writeFiles(repo, {
     'staged.md': '# Staged\n',
     'untracked.md': '# Untracked\n',
@@ -74,19 +74,17 @@ afterAll(() => {
   tmp.remove();
 });
 
-describe('the files of a working tree (0.2 DD-169)', () => {
-  it('lists the index and the untracked files no .gitignore ignores, present on disk, in git order', async () => {
-    expect((await listWorkspace(repo)).map(f => [f.path, f.tracked, f.link])).toEqual([
-      ['.gitignore', true, false],
-      ['README.md', true, false],
-      ['d.md', true, false],
-      ['info-only.md', false, false],
-      ['kept.log', true, false],
-      ['link.md', true, true],
-      ['progress/data/x.tsv', true, false],
-      ['staged.md', true, false],
-      ['sub/y.tsv', true, false],
-      ['untracked.md', false, false],
+describe('the files of a working tree (0.3 DD-267)', () => {
+  it('lists the files of the index that are present on disk, in git order; untracked files are not in', async () => {
+    expect((await listWorkspace(repo)).map(f => [f.path, f.link])).toEqual([
+      ['.gitignore', false],
+      ['README.md', false],
+      ['d.md', false],
+      ['kept.log', false],
+      ['link.md', true],
+      ['progress/data/x.tsv', false],
+      ['staged.md', false],
+      ['sub/y.tsv', false],
     ]);
   });
 
@@ -96,7 +94,8 @@ describe('the files of a working tree (0.2 DD-169)', () => {
     expect(ws.head).toBe(c2);
     const by = new Map(ws.files.map(f => [f.path, f]));
     expect(by.get('README.md')).toEqual(parseFile('README.md', '# Readme\n\nchanged\n'));
-    expect(by.get('untracked.md')).toEqual(parseFile('untracked.md', '# Untracked\n', false));
+    expect(by.get('staged.md')).toEqual(parseFile('staged.md', '# Staged\n'));
+    expect(by.has('untracked.md')).toBe(false);
     expect(by.get('link.md')).toEqual({ path: 'link.md', blob: blobId(new TextEncoder().encode('README.md')), bytes: 9, tracked: true, kind: 'other' });
     expect(by.get('progress/data/x.tsv')).toMatchObject({ kind: 'tsv', header: ['a', 'b'], rows: [{ line: 2, cells: ['1', '2'] }] });
     expect(by.get('sub/y.tsv')).toMatchObject({ kind: 'other' });
@@ -108,8 +107,8 @@ describe('the files of a working tree (0.2 DD-169)', () => {
     expect((await parseWorkspace(repo, { paths: ['progress/', 'd.md'] })).files.map(f => f.path)).toEqual(['d.md', 'progress/data/x.tsv']);
     const parsed: string[] = [];
     const ws = await parseWorkspace(repo, {
-      paths: ['d.md', 'new.md', 'untracked.md'],
-      overrides: new Map([['d.md', '# D2\n'], ['new.md', '# New\n'], ['untracked.md', null]]),
+      paths: ['d.md', 'new.md', 'staged.md'],
+      overrides: new Map([['d.md', '# D2\n'], ['new.md', '# New\n'], ['staged.md', null]]),
       onParse: p => parsed.push(p),
     });
     expect(ws.files.map(f => [f.path, f.tracked, f.kind === 'markdown' ? f.headings[0].text : ''])).toEqual([['d.md', true, 'D2'], ['new.md', false, 'New']]);
@@ -145,7 +144,7 @@ describe('npm run parse', () => {
     const run = await parseCommand(['--worktree', repo]);
     expect(run.code).toBe(0);
     const ws = JSON.parse(run.stdout) as ParsedWorkspace;
-    expect(ws.files.map(f => f.path)).toContain('untracked.md');
+    expect(ws.files.map(f => f.path)).toContain('staged.md');
     const out = join(tmp.dir, 'out', 'ws.json');
     mkdirSync(join(tmp.dir, 'out'));
     expect(await parseCommand(['--worktree', repo, '--out', out, 'd.md'])).toEqual({ code: 0, stdout: '', stderr: '' });
@@ -165,7 +164,7 @@ describe('npm run parse', () => {
     const run = await parseCommand(['--worktree', repo, '--measure', '--cache', join(tmp.dir, 'measure-cache'), '--edit', 'README.md', '--add', 'progress/new.md']);
     expect(run.code).toBe(0);
     const m = JSON.parse(run.stdout);
-    expect(m).toMatchObject({ head: c2, files: 10, markdown: 5, tsv: 1, cold: { parsed: 6 }, warm: { parsed: 2, edited: 'README.md', added: 'progress/new.md' } });
+    expect(m).toMatchObject({ head: c2, files: 8, markdown: 3, tsv: 1, cold: { parsed: 4 }, warm: { parsed: 2, edited: 'README.md', added: 'progress/new.md' } });
     expect(MEASURE_RECORD.startsWith('---\nkind: batch\n')).toBe(true);
     expect(readFileSync(join(repo, 'README.md'), 'utf8')).toBe('# Readme\n\nchanged\n');
   });

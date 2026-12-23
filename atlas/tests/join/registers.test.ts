@@ -12,7 +12,7 @@ import type {
 import {
   fillFromRow, frozenPhaseHistory, join, judgeDecider, markTaskEvents, projectStateOf, recordStatesDecider, type DeciderEvidence, type JoinInput,
 } from '../../extractor/join.ts';
-import type { ParsedRecord } from '../../extractor/sources/records.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import type { FindingX, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import type { RegisterTimes } from '../../extractor/timeline.ts';
 

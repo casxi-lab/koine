@@ -22,7 +22,7 @@ import type { Slice, SliceSegment } from '../../shared/slice.ts';
 import { componentIndex, sectionAnchor, taskComponents, type OwnRecord } from '../../extractor/component-refs.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { readContracts } from '../../extractor/sources/contracts.ts';
-import { parseContextEntry } from '../../extractor/sources/records.ts';
+import { parseContextEntry } from '../../extractor/lib/records.ts';
 import { CAP, COMPONENT_HEADINGS, slice } from '../../slice/main.ts';
 import { commitFiles, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.ts';
 import { at, doc, koineRepo, writeBundle, type DocSpec } from './bundle.ts';
