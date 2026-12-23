@@ -16,7 +16,7 @@ kalyx/0.3/F02/T02	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	7787
 kalyx/0.3/F03/T00	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	8115
 kalyx/0.3/F03/T01	COMPLETE	PASS	生效	3	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	9337
 kalyx/0.3/F03/T02	COMPLETE	PASS	生效	1	opened	-	-	-	-	否	D1;D2;D3;D4	-	9582
-kalyx/0.3/F03/T03	IN PROGRESS	NOT RUN	生效	3	verifying	1	-	-	-	是	D4	-	10579
+kalyx/0.3/F03/T03	IN PROGRESS	NOT RUN	生效	3	ready	1	-	-	-	是	D4	-	10580
 kalyx/0.3/F03/T04	IN PROGRESS	NOT RUN	生效	2	review	4	-	-	-	是	D1	-	10556
 kalyx/0.3/F04/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	7001
 kalyx/0.3/F04/T01	IN PROGRESS	NOT RUN	生效	4	ready	1	-	-	-	是	D3;D4	-	10573
