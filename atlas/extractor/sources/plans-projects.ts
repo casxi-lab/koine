@@ -18,7 +18,7 @@ import { cell, NONE, plain, resolvePath, splitTop, stageFile, stripTicks } from 
 export interface PlanVersion extends Version {
   /** 阶段门 of the krepi 阶段 table. */
   gate?: Md;
-  /** 计划与状态 cell as written; "同上" is replaced by the cell of the row above. */
+  /** 计划与状态 cell as written. */
   planCell?: Md;
   /** Whether the order of the version is not fixed (kosmo 编程与证明版, 结构化数学版). */
   floating?: boolean;
@@ -75,7 +75,6 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
   const c = {
     v: 0, theme: b.col(1), contents: b.col(2), stages: b.col(3), gate: b.col(4), rel: b.col(5), plan: b.col(6),
   };
-  let prevPlan: { plan?: string; status?: string; cell: string } | undefined;
   t.rows.forEach((row, order) => {
     const label = row.plain[0] ?? '';
     const v = versionLabel(project, label);
@@ -83,24 +82,17 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
       d('warning', 'plan-version-label', `version cell ${JSON.stringify(label)} is not a version`, row.line);
       return;
     }
-    let planCell = cell(row, c.plan);
+    // 计划与状态: the stage plan and the status page the row links; a version is instantiated when it links a stage plan.
+    const planCell = cell(row, c.plan);
     let planPath: string | undefined, statusPath: string | undefined;
-    if (plain(planCell) === '同上' && prevPlan) {
-      planPath = prevPlan.plan;
-      statusPath = prevPlan.status;
-      planCell = prevPlan.cell;
-    } else {
-      for (const l of row.links.filter(x => x.cell === c.plan)) {
-        const p = resolvePath(path, l.url);
-        if (!p) continue;
-        if (stageFile().test(p)) planPath = p;
-        else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
-      }
-      prevPlan = { plan: planPath, status: statusPath, cell: planCell };
+    for (const l of row.links.filter(x => x.cell === c.plan)) {
+      const p = resolvePath(path, l.url);
+      if (!p) continue;
+      if (stageFile().test(p)) planPath = p;
+      else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
     }
     if (planPath && known && !known.has(planPath)) d('warning', 'plan-version-missing-plan', `${v.id}: links ${planPath}, which does not exist`, row.line);
-    const instantiated = planPath !== undefined && !/未实例化/.test(plain(planCell));
-    if (planPath && !instantiated) d('warning', 'plan-version-state', `${v.id}: plan linked but marked 未实例化`, row.line);
+    const instantiated = planPath !== undefined;
     const theme = cell(row, c.theme), contents = cell(row, c.contents), gate = cell(row, c.gate);
     const stageCell = cell(row, c.stages);
     const stageText = c.stages >= 0 ? stageCell : `${theme} ${contents}`;
@@ -127,14 +119,14 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
  * other-project version (`kosmo 0.4`), tag (kalyx `v0.3.0`) or target-scope item (kyto「…」),
  * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后 (version-prereq). Timing
  * clauses — `X 期间`, `X 后段`, `X 门前后` — are version-prereq edges with `timing` set: they place the
- * version in time against X and are not prerequisites. Negated clauses ("不以 … 为前提") are not
- * relations. Tags point at `<p>@<tag>` (the caller maps a tag without a checkpoint to its version).
+ * version in time against X and are not prerequisites. What a clause names counts whatever the words
+ * around it say (OD-D665): one that says what the version does not wait on is not written here. Tags
+ * point at `<p>@<tag>` (the caller maps a tag without a checkpoint to its version).
  */
 export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path: string, line: number, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
   for (const clause of splitTop(raw, '；')) {
     const text = plain(clause);
-    if (/^不|不以|不等|不依赖/.test(text)) continue;
     const P = projectGroup();
     const when = new RegExp(`${P} \\d+\\.\\d+\\s*(期间|后段|门前后)`).exec(text)?.[2];
     const timing = when === '期间' ? 'during' as const : when === '后段' ? 'late' as const : when === '门前后' ? 'around' as const : undefined;

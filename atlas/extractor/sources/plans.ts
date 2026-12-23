@@ -142,7 +142,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
       versions.set(v.id, v);
       plans.find(p => p.project === s.project)?.versions.push(v);
     } else if (!v.instantiated) {
-      d.push(diag('warning', 'plan-version-state', `${s.version}: ${s.path} exists but plans/${s.project}.md says 未实例化`, v.src));
+      d.push(diag('warning', 'plan-version-state', `${s.version}: ${s.path} exists, and the version table of plans/${s.project}.md does not link it`, v.src));
     }
     v.milestones = s.milestones.map(m => m.id);
     v.checkpoints = s.checkpoints.map(c => c.id);

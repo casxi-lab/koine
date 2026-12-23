@@ -306,18 +306,48 @@ describe('project plans: version tables', () => {
     expect(k.diagnostics).toEqual([]);
   });
 
-  it('kalyx: 同上 rows, 1.0 之后, R stages from the contents', () => {
+  it('kalyx: the cells of 计划与状态 as written, 1.0 之后, R stages from the contents', () => {
     const k = plan('kalyx');
     expect(k.versions.map(v => v.id)).toEqual(['kalyx@0.1', 'kalyx@0.2', 'kalyx@0.3', 'kalyx@0.4', 'kalyx@0.5', 'kalyx@0.6', 'kalyx@0.7', 'kalyx@1.0', 'kalyx@1.0+']);
     expect(ver(k.versions, 'kalyx@1.0+')).toMatchObject({ version: '1.0 之后', instantiated: false, phase: 'future' });
     expect(ver(k.versions, 'kalyx@0.2')).toMatchObject({ instantiated: true, plan: 'plans/kalyx-0.2.md' });
     expect(ver(k.versions, 'kalyx@0.4').instantiated).toBe(false);
-    // "同上" in 计划与状态 reads as the cell of the row above.
     expect(ver(k.versions, 'kalyx@0.3').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
-    expect(ver(k.versions, 'kalyx@0.6').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
-    expect(ver(k.versions, 'kalyx@1.0+').planCell).toBe('[目标全集](kalyx-target-scope.md)，未实例化');
+    expect(ver(k.versions, 'kalyx@0.6').planCell).toBe('同上');   // the page of the time; the gate asks for the link
     expect(ver(k.versions, 'kalyx@0.1').stages).toEqual(['R02']);
     expect(ver(k.versions, 'kalyx@0.3').stages).toEqual(['R03']);
+  });
+
+  // koine/0.3/A02/T01 batch 4: what a row links and names, whatever the words of its cells say (x16, x25, x26).
+  const rows = (...cells: [version: string, relations: string, plan: string][]) => parseProjectPlan(['# koine', '', '## 版本', '',
+    '| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |', ...cells.map(([v, rel, p]) => `| ${v} | 主题 | 要点 | ${rel} | ${p} |`), ''].join('\n'), 'plans/koine.md', ctx)!;
+
+  it('同上 in 计划与状态 takes nothing from the row above (x25)', () => {
+    const k = rows(['0.1', '—', '[计划](koine-0.1.md)、[状态](../progress/projects/koine-0.1.md)'], ['0.2', '—', '同上']);
+    expect(k.versions.map(v => [v.plan, v.statusPage, v.planCell])).toEqual([
+      ['plans/koine-0.1.md', 'progress/projects/koine-0.1.md', '[计划](koine-0.1.md)、[状态](../progress/projects/koine-0.1.md)'], [undefined, undefined, '同上'],
+    ]);
+    expect(k.versions.map(v => v.instantiated)).toEqual([true, false]);
+  });
+
+  it('a version is instantiated when its row links a stage plan, whatever the cell says (x16)', () => {
+    const k = rows(['0.1', '—', '[计划](koine-0.1.md)，未实例化'], ['0.2', '—', '已实例化']);
+    expect(k.versions.map(v => [v.instantiated, v.phase, v.plan])).toEqual([[true, 'planned', 'plans/koine-0.1.md'], [false, 'future', undefined]]);
+    expect(k.diagnostics.filter(d => d.level !== 'info')).toEqual([]);
+  });
+
+  it('a stage plan the version table does not link is reported (x16)', () => {
+    const table = '# koine\n\n## 版本\n\n| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n| 0.1 | 主题 | 要点 | — | 未实例化 |\n';
+    const part = parsePlans({ 'plans/koine.md': table, 'plans/koine-0.1.md': '# koine 0.1\n' }, ctx);
+    expect(part.diagnostics.filter(d => d.code === 'plan-version-state').map(d => d.message)).toEqual([
+      'koine@0.1: plans/koine-0.1.md exists, and the version table of plans/koine.md does not link it',
+    ]);
+  });
+
+  it('a clause of 配对与外部前提 that names a version is a relation, whatever the words around it say (x26)', () => {
+    const k = rows(['0.1', '不依赖 krepi 0.1；不以 kosmo 0.2 的验收为前提；不等 kyto 0.1；与 kalyx 0.3 配对', '—']);
+    expect(k.edges.map(e => [e.kind, e.to])).toEqual([['version-prereq', 'krepi@0.1'], ['version-prereq', 'kosmo@0.2'], ['version-prereq', 'kyto@0.1'], ['pairs', 'kalyx@0.3']]);
+    expect(k.diagnostics.filter(d => d.level !== 'info')).toEqual([]);
   });
 
   it('kosmo: floating versions and the 配对与外部前提 column', () => {
@@ -325,12 +355,13 @@ describe('project plans: version tables', () => {
     expect(ver(k.versions, 'kosmo@0.6')).toMatchObject({ version: '编程与证明版', floating: true, title: 'kosmo 编程与证明版' });
     expect(ver(k.versions, 'kosmo@0.7')).toMatchObject({ version: '结构化数学版', floating: true });
     expect(ver(k.versions, 'kosmo@0.1').relationsCell).toBe('krepi 0.1 期间；kalyx `v0.1.0`');
-    expect(kinds(k.edges)).toEqual({ 'version-prereq': 6, pairs: 5 });
+    expect(kinds(k.edges)).toEqual({ 'version-prereq': 7, pairs: 5 });
     expect(has(k.edges, 'kosmo@0.1', 'krepi@0.1', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.1', 'kalyx@v0.1.0', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.3', 'kalyx@v0.3.0', 'version-prereq')).toBe(true);
     expect(has(k.edges, 'kosmo@0.7', 'kalyx@0.7', 'pairs')).toBe(true);
-    expect(k.edges.some(e => e.from === 'kosmo@0.2' && e.to.startsWith('krepi/'))).toBe(false);   // "不以 … 为实例化前提"
+    // "不以 `krepi/0.1/F01/T04` 的 ADR 为实例化前提": the id counts; the page of today does not write such a clause.
+    expect(has(k.edges, 'kosmo@0.2', 'krepi/0.1/F01/T04', 'version-prereq')).toBe(true);
     // Timing clauses place the version against another one; they are not prerequisites (data-plans-5).
     const timing = (from: string, to: string) => k.edges.find(e => e.from === from && e.to === to && e.kind === 'version-prereq')?.timing;
     expect(timing('kosmo@0.1', 'krepi@0.1')).toBe('during');    // krepi 0.1 期间
@@ -619,6 +650,15 @@ describe('target-scope relations (coverage-3; the clauses of 三格的文法, 0.
     }
     // The prerequisites of an entry are its clauses as written.
     expect(items.find(i => i.id === S('krepi', 'CM5 板级支持'))!.prerequisites).toEqual(['前提：kyto「HIL 的 CM5 板型」「CM5 载板首版」']);
+  });
+
+  it('the project of a 跨项目条目 row is the key its 项目 cell writes: CAS names none (x27)', () => {
+    const text = ['## 跨项目条目', '', ...table(['项目', '条目', 'krepi 需要的内容', 'krepi 落点', '时间与决定'], [
+      ['CAS', '数值', '内容', 'krepi「甲」', '—'], ['CAS（kalyx）', '数值', '内容', 'krepi「乙」', '—'],
+    ])].join('\n');
+    const has = (id: string) => ['scope:krepi:甲', 'scope:krepi:乙', 'scope:kalyx:数值'].includes(id);
+    const { edges } = krepiCrossProject(text, 'plans/krepi-target-scope.md', ctx, has, cellReading('krepi', versions('krepi', '0.1')));
+    expect(edges.map(e => [e.from, e.to])).toEqual([['scope:krepi:乙', 'scope:kalyx:数值']]);
   });
 
   it('reads the krepi 跨项目条目 table: krepi items of 落点 wait on what the row names', () => {

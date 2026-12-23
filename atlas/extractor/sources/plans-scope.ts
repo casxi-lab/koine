@@ -753,8 +753,7 @@ export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has
   const unresolved: string[] = [];
   for (const row of t.rows) {
     const projCell = plain(cellAt(b, row, 0) ?? '');
-    const projects = uniq([...projCell.matchAll(new RegExp(projectWord(), 'g'))].map(m => m[1]).concat(/CAS/.test(projCell) ? ['kalyx'] : []))
-      .filter(p => p !== 'krepi');
+    const projects = uniq([...projCell.matchAll(new RegExp(projectWord(), 'g'))].map(m => m[1])).filter(p => p !== 'krepi');
     const name = plain(cellAt(b, row, 1) ?? '');
     const landing = cellAt(b, row, 3) ?? '';
     const when = cellAt(b, row, 4) ?? '';
