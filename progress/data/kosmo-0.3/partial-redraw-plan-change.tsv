@@ -58,7 +58,7 @@ plans/kosmo-0.3.md:644	预算	降到 75 个	降到 78 个	规则推出
 plans/kosmo-0.3.md:645	预算	dev.1 超过 96 个	超过 100 个（67 的 1.5 倍为 100.5）	规则推出
 plans/kosmo-0.3.md:646	排序	第 28 位	第 29 位	规则推出
 plans/kosmo.md:134	计数与摘要	版本表 0.3：30 个任务	31 个	规则推出
-plans/kosmo.md:214	变更	级 0：1 轮、1 个视角	kosmo 的 ADR 在改正之后可再核对 1 次	负责人 2026-12-23，OD-U142
+plans/kosmo.md:214	变更	级 0：1 轮、1 个视角	级 0 改正之后可由原审查者再核对 1 次	负责人 2026-12-23，OD-U142、OD-U145
 plans/kosmo-target-scope.md:14	预算	0.3 的预算 78 个 PR	81 个，任务数多 1 个	负责人 2026-12-23，OD-U143
 plans/kosmo-target-scope.md:51	预算	30、78	31、81	规则推出
 plans/kosmo-target-scope.md:60	预算	约 200、501、391–427	约 201、504、393–429	规则推出

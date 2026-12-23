@@ -8,7 +8,7 @@ resolves: [OD-U139, OD-U142, OD-U143, OD-U145]
 reviews: [{round: 1, role: review, commit: koine@91a406c65e83fd6d70c15c7f26221a29670c8080, verdict: changes, sha256: ad888af18d2eed028d7725357b1a7a3e4694fce814d4ee639bc172927d9c0c3e, pr: koine#1618}]
 artifacts: [progress/data/kosmo-0.3/partial-redraw-plan-change.tsv]
 artifact_rows: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 66}
-artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 7a8baac31876bac2657dea7fcfff28f43d3e9753616557efdf3096ba6348a903}
+artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: b774548fe234f144d8958a3dd81db8864ec13cb2dacd8b5ee065e9855c0483f9}
 ---
 
 # 计划变更记录：加 `kosmo/0.3/F02/T05` 局部重画，并照补充 ADR 改 7 行判据
