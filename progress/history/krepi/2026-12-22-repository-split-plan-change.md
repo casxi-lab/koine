@@ -9,7 +9,7 @@ artifact_sha256: {progress/data/krepi-0.1/v00-t20-plan-change.tsv: "8d36b567c4eb
 adrs: [ADR-0110]
 findings: [KD-442]
 resolves: [OD-K11, OD-K134]
-reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sha256: "dea9f2e83721190ecb63c555e5c6c8f1c8f6a758fd6f7835c039057431e825b0", pr: koine#PRNUM}]
+reviews: [{round: 1, role: review, commit: koine@e26a90b47, verdict: changes, sha256: "dea9f2e83721190ecb63c555e5c6c8f1c8f6a758fd6f7835c039057431e825b0", pr: koine#1598}, {round: 1, role: verify, commit: koine@124e3929f, verdict: changes, sha256: "26c89d010feb49733bba7e6f92319658cdf84e0dc6cfac79b6dc746d5bf83378", pr: koine#1598}]
 ---
 
 # 计划变更记录：krepi 保持单仓，换拆仓触发条件，新增 krepi/0.1/V00/T20
