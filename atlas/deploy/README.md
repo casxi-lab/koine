@@ -305,7 +305,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    lost), it then rebuilds its state from them, writing nothing, up to the last commit whose events
    the ledger holds, and reconciles on from there; otherwise from `since`. Its state is
    `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
-   the alarms by source: `git`, `main`, `github`, `self-check`, and the last hourly check). After
+   the alarms by source: `git`, `main`, `starts`, `github`, `self-check`, and the last hourly check). After
    the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
    session decides; the agent is stopped while `reconcile.json` is changed as
    [../README.md](../README.md#reconciler) says (After a stop), and started again.

@@ -23,8 +23,9 @@ import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
-import { isOld, readRecord } from '../../ledger/reconcile/records.ts';
+import { isOld, readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
+import { notCarried } from '../../ledger/review/review.ts';
 import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
@@ -670,6 +671,246 @@ describe('the guards when the record merges (no 13, 14, 34; review 1 H2)', () =>
     const c2 = w.m.merge({ 'progress/history/koine/2026-12-04-a05-t01-start.md': startRec(B) });
     await w.rc.tick();
     expect(calls).toEqual([[c1, 0], [c2, 2]]);
+  });
+});
+
+describe('a start proposed again on a record main holds (rejected when its record merged; DD-498)', () => {
+  const START_B = 'progress/history/koine/2026-12-04-a05-t01-start.md';
+  const AGAIN = 'progress/history/koine/2026-12-06-a05-t00-restart-start.md';
+  const SINGLE = 'progress/history/koine/2026-12-05-a05-t00-single.md';
+  const DEP = 'koine/0.3/A04/T00';
+  type Tasks = Projection['groups']['main']['tasks'];
+  const of = (t: Tasks, id: string) => (Object.hasOwn(t, id) ? t[id] : undefined);
+  /** A plan view on the ledger's state, as the agent's is: a task holds a slot once the ledger assigns it one; `more` says the rest. */
+  const slotPlan = (more: (t: Tasks) => Partial<ReconcilePlan> = () => ({})) => (_commit: string, state: Projection): ReconcilePlan => {
+    const t = state.groups.main.tasks;
+    return { ...samplePlan(), dependenciesComplete: () => true, inActiveSlot: id => of(t, id)?.slot === 'assign', criteria: () => ['D1', 'D2'], cancelled: () => false, ...more(t) };
+  };
+  /** Every start waits for DEP. */
+  const depPlan = slotPlan(t => ({ dependenciesComplete: () => of(t, DEP)?.closed === true }));
+  type World = ReturnType<typeof world>;
+  let n = 0;
+  /** Another writer's event of the main group, in the server (the agent reads it at its next request). */
+  const inject = (w: World, type: string, subject: string, body: Record<string, unknown>, source = 'session') => w.server.inject({
+    id: `other-${String(++n).padStart(6, '0')}`, type, project: 'koine', subject, expect: 0, mode: 'ledger', source, actor: source === 'session' ? ACTOR : RECONCILER_ACTOR,
+    at: '2026-12-06T11:00:00Z', payload: body, sig: `${'A'.repeat(86)}==`,
+  });
+  const put = async (w: World, ...e: [string, string, Record<string, unknown>, string?]) => {
+    inject(w, ...e);
+    await w.agent.refresh();
+  };
+  const slot = (w: World, to: 'assign' | 'release', task = A) => put(w, `slot.${to}`, task, { decision: 'OD-D01' });
+  const again = (w: World, record = START, task = A) => put(w, 'claim.propose', task, { claim: 'start', record, values: {} });
+  const closeDep = (w: World, task = DEP) => put(w, 'claim.confirm', task, { claim: 'close', record: 'progress/history/koine/2026-12-06-x-close.md', values: { result: 'PASS' }, commit: 'f'.repeat(40) }, 'importer');
+  /** koine in 台账, A's start proposed, its record merged while the guard refuses it. */
+  const rejected = async (o: WorldOptions = {}) => {
+    const w = world({ effectivity: { koine: '台账' }, planAt: slotPlan(), ...o });
+    w.propose(A, 'start', START, {}, 'ledger');
+    const merge = w.m.merge({ [START]: startRec(A) });
+    await w.rc.tick();
+    expect(w.brief()).toEqual([['claim.reject', A, 'start'], ['record.merged', START, null]]);
+    return { w, merge };
+  };
+  const started = (w: World, task = A) => w.projection().groups.main.tasks[task].start;
+  /** The reconciler's events after the first `k`. */
+  const since = (w: World, k: number) => w.brief().slice(k);
+
+  it('back in its slot and proposed again, it is confirmed at the next round, main unmoved, with the merge of its record; once, after a restart and a lost state too; no commit is computed otherwise', LIMIT, async () => {
+    const asked: string[] = [];
+    const { w, merge } = await rejected({ planAt: (c, state) => (asked.push(c), slotPlan()(c, state)) });
+    const head = w.m.merge({ 'docs/x.md': '# not a record\n' });
+    await slot(w, 'assign');
+    await w.rc.tick();
+    expect(w.written()).toHaveLength(2); // not proposed again: the rejection stands
+    await again(w);
+    await w.rc.tick();
+    expect(since(w, 2)).toEqual([['claim.confirm', A, 'start']]);
+    const e = w.written()[2];
+    expect([e.payload, e.mode]).toEqual([{ claim: 'start', record: START, values: {}, commit: merge }, 'ledger']);
+    expect(String(e.id)).toMatch(/^rc-start-[0-9a-f]{16}$/); // named after no commit
+    expect(verifyEvent(w.publicKey, e as unknown as Record<string, unknown>)).toBe(true);
+    expect(started(w)).toBe('effective');
+    expect(asked.at(-1)).toBe(head); // judged on the plan at the last commit reconciled, not at the merge
+    // the periodic review re-reads it at that commit (review.ts, row 61)
+    expect(notCarried(spec, START, A, payload(e), readHead(git(w.m.work, 'show', `${merge}:${START}`)))).toBeUndefined();
+    await w.rc.tick();
+    await new Reconciler(w.deps).tick(); // the agent restarted
+    expect(w.written()).toHaveLength(3);
+    w.m.merge({ [B1]: batchRec(A, 1, { criteria_checked: ['D1'] }) });
+    await w.rc.tick();
+    expect(since(w, 3)).toEqual([['claim.confirm', A, 'checked'], ['record.merged', B1, null]]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+    const l = lost(w);
+    await l.rc.tick();
+    expect(w.written()).toHaveLength(5);
+    expect(l.state()).toMatchObject({ through: w.m.head(), held: w.state()!.held, checkedBy: w.state()!.checkedBy });
+    expect((await l.rc.selfCheck()).problems).toEqual([]);
+  });
+
+  it('two of them for one slot: the one proposed first takes it, and the other, judged on the ledger that leaves, waits for the next', LIMIT, async () => {
+    // One slot, held by a started task that is not closed.
+    const oneSlot = slotPlan(t => ({ dependenciesComplete: () => of(t, DEP)?.closed === true, inActiveSlot: id => Object.keys(t).every(x => x === id || t[x].start !== 'effective' || t[x].closed) }));
+    const w = world({ effectivity: { koine: '台账' }, planAt: oneSlot });
+    w.m.merge({ [START]: startRec(A), [START_B]: startRec(B) });
+    await w.rc.tick();
+    expect(w.brief().filter(x => x[0] === 'claim.reject')).toEqual([['claim.reject', A, 'start'], ['claim.reject', B, 'start']]);
+    await closeDep(w);
+    await again(w, START_B, B);
+    await again(w);
+    await w.rc.tick();
+    expect(since(w, 4)).toEqual([['claim.confirm', B, 'start']]);
+    await w.rc.tick();
+    expect([started(w), w.written().length]).toEqual(['pending', 5]);
+    await closeDep(w, B);
+    await w.rc.tick();
+    expect(since(w, 5)).toEqual([['claim.confirm', A, 'start']]);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+
+  it('what a session writes while the records are read counts: released from its slot meanwhile, it stays pending', LIMIT, async () => {
+    let meanwhile: (() => void) | undefined;
+    const { w } = await rejected({
+      git: g => ({
+        remoteMain: () => g.remoteMain(), fetch: () => g.fetch(), head: () => g.head(), firstParents: (a, b) => g.firstParents(a, b), changes: c => g.changes(c),
+        show: (c, p) => { if (p === START) { meanwhile?.(); meanwhile = undefined; } return g.show(c, p); }, parent: c => g.parent(c),
+        isAncestor: (a, b) => g.isAncestor(a, b), commitTime: c => g.commitTime(c), has: c => g.has(c),
+      }),
+    });
+    await slot(w, 'assign');
+    await again(w);
+    let wrote = false;
+    meanwhile = () => { wrote = true; inject(w, 'slot.release', A, { decision: 'OD-D01' }); };
+    await w.rc.tick();
+    expect([wrote, w.written().length, started(w)]).toEqual([true, 2, 'pending']);
+    await slot(w, 'assign');
+    await w.rc.tick();
+    expect(since(w, 2)).toEqual([['claim.confirm', A, 'start']]);
+  });
+
+  it('the agent busy (stored and not read back, or waiting in its queue): written once, whichever round finds it', LIMIT, async () => {
+    for (const stored of [true, false]) {
+      const { w } = await rejected();
+      await slot(w, 'assign');
+      await again(w);
+      const post = w.server.post.bind(w.server);
+      let first = true;
+      w.server.post = async events => {
+        if (!first) return post(events);
+        first = false;
+        if (!stored) throw new Unreachable('the ledger server does not answer');
+        const a = await post(events);
+        w.server.online = false; // the link drops before the reading back
+        return a;
+      };
+      await w.rc.tick();
+      await w.rc.tick();
+      expect([first, w.store.project('koine').queue.length, w.rc.status()?.alarms]).toEqual([false, stored ? 0 : 1, {}]);
+      w.server.online = true;
+      await w.agent.refresh();
+      await w.rc.tick();
+      await w.rc.tick();
+      expect(since(w, 2)).toEqual([['claim.confirm', A, 'start']]);
+      expect([started(w), w.rc.status()?.alarms, w.store.project('koine').rejections]).toEqual(['effective', {}, []]);
+    }
+  });
+
+  it('refused again it stays pending without an event; a section appended to its record rejects it with that commit, as ever; proposed once more it is confirmed with the first merge', LIMIT, async () => {
+    const { w, merge } = await rejected();
+    await again(w);
+    await w.rc.tick();
+    expect([w.written().length, started(w), w.rc.status()?.alarms]).toEqual([2, 'pending', {}]);
+    w.m.merge({ [START]: `${startRec(A)}\n## 追加的一节\n` });
+    await w.rc.tick();
+    expect(since(w, 2)).toEqual([['claim.reject', A, 'start'], ['record.merged', START, null]]);
+    expect(payload(w.written()[2]).reason).toBe('the merged record does not carry it');
+    await again(w);
+    await slot(w, 'assign');
+    await w.rc.tick();
+    expect(since(w, 4)).toEqual([['claim.confirm', A, 'start']]);
+    expect(payload(w.written()[4]).commit).toBe(merge);
+    expect((await w.rc.selfCheck()).problems).toEqual([]);
+  });
+
+  it('a plan view that does not know, or its project rolled back (that commit the last reconciled), leaves it pending', LIMIT, async () => {
+    let known = false;
+    const { w } = await rejected({ planAt: (c, state) => ({ ...slotPlan()(c, state), ...(known || state.seq < 4 ? {} : { inActiveSlot: () => undefined }) }) });
+    await slot(w, 'assign');
+    await again(w);
+    await w.rc.tick();
+    expect([w.written().length, w.rc.status()?.alarms]).toEqual([2, {}]);
+    known = true;
+    w.table({ koine: '已回退' });
+    await w.rc.tick();
+    expect([w.rc.reconciledThrough(), w.written().length, started(w)]).toEqual([w.m.head(), 2, 'pending']);
+    w.table({ koine: '台账' });
+    await w.rc.tick();
+    expect(since(w, 2)).toEqual([['claim.confirm', A, 'start']]);
+  });
+
+  it('a read of git that fails there is the alarm `starts`: nothing written, judged again at the next round, which clears it', LIMIT, async () => {
+    let fail = false;
+    const { w } = await rejected({
+      git: g => ({
+        remoteMain: () => g.remoteMain(), fetch: () => g.fetch(), head: () => g.head(), firstParents: (a, b) => g.firstParents(a, b), changes: c => g.changes(c),
+        show: (c, p) => (fail && p === START ? Promise.reject(new Error('git show: broken')) : g.show(c, p)), parent: c => g.parent(c),
+        isAncestor: (a, b) => g.isAncestor(a, b), commitTime: c => g.commitTime(c), has: c => g.has(c),
+      }),
+    });
+    await slot(w, 'assign');
+    await again(w);
+    fail = true;
+    expect((await w.rc.tick()).stopped).toBeUndefined();
+    expect(w.written()).toHaveLength(2);
+    expect(w.rc.status()?.alarms).toMatchObject({ starts: { code: 'git', reason: expect.stringContaining('git show: broken') } });
+    fail = false;
+    await w.rc.tick();
+    expect(since(w, 2)).toEqual([['claim.confirm', A, 'start']]);
+    expect(w.rc.status()?.alarms).toEqual({});
+  });
+
+  it('a single record\'s, and that of a start record converted from one, on the acceptance dependencies only, as when it merged (ADR-0083 decision 5)', LIMIT, async () => {
+    const single = rec({ kind: 'single', date: '2026-12-05', task: A, baseline: ['koine@3191947d'], batch: 1, criteria_checked: ['D1'], closes: true, result: 'PASS' });
+    for (const [record, text] of [[SINGLE, single], [START, startRec(A)]]) {
+      const w = world({ effectivity: { koine: '台账' }, planAt: depPlan, effectiveDay: '2026-12-01' });
+      w.propose(A, 'start', SINGLE, {}, 'ledger');
+      w.m.merge({ [record]: text });
+      await w.rc.tick();
+      expect(w.written()[0]).toMatchObject({ type: 'claim.reject', subject: A, payload: { claim: 'start', record: SINGLE, reason: expect.stringMatching(/^dependencies-incomplete/) } });
+      const k = w.written().length;
+      await again(w, record);
+      await w.rc.tick();
+      expect(w.written()).toHaveLength(k);
+      await closeDep(w);
+      await w.rc.tick();
+      expect(since(w, k)).toEqual([['claim.confirm', A, 'start']]); // A holds no slot
+      expect(payload(w.written()[k]).record).toBe(record);
+    }
+  });
+
+  it('as before: a draft single record\'s start, a start on a record that does not claim it, and a second start record of the task (koine#1586) after the first was rejected', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '台账' }, planAt: slotPlan() });
+    await slot(w, 'assign');
+    w.m.merge({ [B1]: batchRec(A, 1, {}), [START_B]: startRec(B) });
+    await w.rc.tick();
+    const k = w.written().length;
+    for (const record of [SINGLE, B1, START_B]) await again(w, record);
+    await w.rc.tick();
+    expect([w.written().length, w.rc.status()?.alarms]).toEqual([k, {}]);
+    // the first record's start rejected, and proposed again or not; the second record, merged once A holds a slot, starts it, once
+    for (const pending of [true, false]) {
+      const { w: x } = await rejected();
+      if (pending) await again(x);
+      await again(x, AGAIN);
+      await x.rc.tick();
+      expect(x.written()).toHaveLength(2);
+      await slot(x, 'assign');
+      const c = x.m.merge({ [AGAIN]: startRec(A, { date: '2026-12-06' }) });
+      await x.rc.tick();
+      await x.rc.tick();
+      expect(since(x, 2)).toEqual([['claim.confirm', A, 'start'], ['record.merged', AGAIN, null]]);
+      expect(payload(x.written()[2])).toMatchObject({ record: AGAIN, commit: c });
+      expect((await x.rc.selfCheck()).problems).toEqual([]);
+    }
   });
 });
 

@@ -113,6 +113,9 @@ const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision']);
 const START_KINDS = new Set(['start', 'single']);
 const CLOSE_KINDS = new Set(['close', 'single']);
 
+/** Whether a record's head is the evidence of `task`'s start, whether or not it is new on main. */
+export const startsTask = (head: Head | undefined, task: string): boolean => typeof head?.kind === 'string' && START_KINDS.has(head.kind) && head.task === task;
+
 /** The task a criterion reference names, and its criterion key. */
 export function splitRef(spec: LedgerSpec, ref: string): { task: string; crit: string } | undefined {
   const i = ref.lastIndexOf('#');
