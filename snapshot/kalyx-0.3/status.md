@@ -81,7 +81,7 @@
 | kalyx/0.3/V03/T01 | IN PROGRESS | NOT RUN | [2026-12-23-v03-t01-start](../../progress/history/kalyx/2026-12-23-v03-t01-start.md) |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
-| kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | 批 1（awaiting-owner）；[2026-12-22-v04-t02-restart-start](../../progress/history/kalyx/2026-12-22-v04-t02-restart-start.md) |
+| kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | D2 勾选；批 1（awaiting-owner）；[2026-12-23-v04-t02-batch1](../../progress/history/kalyx/2026-12-23-v04-t02-batch1.md) |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
@@ -166,7 +166,7 @@
 | OD-C89 | 2026-12-22 | 只改契约文字：代码不动，另开一个小 PR 改正表 2 的 max_frames 一行与空输入的两处，先请 krepi 会签，再由负责人批准；kalyx/0.3/F05/T02 批 3 照原计划做，在 Current deviations 里先写明这两处 | — |
 | OD-C90 | 2026-12-23 | 上调，不拆：陈述侧 1,800（拆版线 2,700，上限 4,500），证明侧 3,500（5,250 与 8,750）；kalyx#190 还没有合并时另加前提一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C91 | 2026-12-23 | 契约的句子随 V02/T04 的陈述 PR 改正，源码注释由 kalyx/0.3/F07/T02 改，代码不动 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
-| OD-C92 | 2026-12-23 | 照现稿批准：并入别的 PR 后重算陈述哈希，12 条陈述内容不变就合并；52 次只在契约写明怎样读出 | — |
+| OD-C92 | 2026-12-23 | 照现稿批准：并入别的 PR 后重算陈述哈希，12 条陈述内容不变就合并；52 次只在契约写明怎样读出 | [2026-12-23-v04-t02-batch1](../../progress/history/kalyx/2026-12-23-v04-t02-batch1.md) |
 | OD-C93 | 2026-12-23 | 照现稿批准，连同标准库造字符串函数这一项信任与命令入口契约的一段说明：陈述内容不变，改好用词、重算哈希后合并 | [2026-12-23-v02-t01-batch1](../../progress/history/kalyx/2026-12-23-v02-t01-batch1.md) |
 | OD-C94 | 2026-12-23 | 两样都公开：加一个由命令结果得到值的函数，和引擎版本三项的读法，由 kalyx/0.3/F05/T05 交付，不加任务，不动已会签的接口 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C95 | 2026-12-23 | 能：kalyx/0.3/F04/T01 批 3 合入、并在 main 上核对 26 种载荷都能装进 Value 之后就开批 2，改前提表一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
