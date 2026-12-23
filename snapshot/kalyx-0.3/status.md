@@ -72,7 +72,7 @@
 | kalyx/0.3/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
 | kalyx/0.3/V02/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-22-v02-t00-close](../../progress/history/kalyx/2026-12-22-v02-t00-close.md) |
-| kalyx/0.3/V02/T01 | IN PROGRESS | NOT RUN | D2、D6 勾选；批 2（recording）；[2026-12-23-v02-t01-batch2](../../progress/history/kalyx/2026-12-23-v02-t01-batch2.md) |
+| kalyx/0.3/V02/T01 | IN PROGRESS | NOT RUN | D2、D6 勾选；批 3（opened）；[2026-12-23-v02-t01-batch2](../../progress/history/kalyx/2026-12-23-v02-t01-batch2.md) |
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
@@ -179,7 +179,7 @@
 | OD-C102 | 2026-12-23 | 接手后按照现在 kosmo 0.3 的模式分派任务会话 | — |
 | OD-C103 | 2026-12-23 | A1 能，先批补充 ADR 再做；A2 上调，不拆：陈述 2,500 行、证明 6,500 行（到 9,750 行停下问）；A3 允许，并一次给到另外三个任务（V02/T05、V04/T03、V04/T04）；A4 算完成，照 OD-C101 办 | [2026-12-23-od-c103-plan-change](../../progress/history/kalyx/2026-12-23-od-c103-plan-change.md) |
 | OD-C104 | 2026-12-23 | A1 源码不动，清单各加一项（D1 22→23，D4 36→37）；A2 并进 V02/T03 的源码改写 PR，V06/T00 的判据写明四个函数的例外；A3 确认 | [2026-12-23-od-c103-plan-change](../../progress/history/kalyx/2026-12-23-od-c103-plan-change.md) |
-| OD-C105 | 2026-12-23 | A1 提高到 2,500 行，判据、PR 数、完整门次数不变；A2 跟着改，从 V02/T04、V05/T04 起，以后各版照此，已关闭的不重审；A3 全部删，动手前重跑核对；A4 登进去，写成实例化时要逐条答复的请求，不是承诺 | — |
+| OD-C105 | 2026-12-23 | A1 提高到 2,500 行，判据、PR 数、完整门次数不变；A2 跟着改，从 V02/T04、V05/T04 起，以后各版照此，已关闭的不重审；A3 全部删，动手前重跑核对；A4 登进去，写成实例化时要逐条答复的请求，不是承诺 | [2026-12-23-od-c105-plan-change](../../progress/history/kalyx/2026-12-23-od-c105-plan-change.md) |
 
 ## 发现登记
 
