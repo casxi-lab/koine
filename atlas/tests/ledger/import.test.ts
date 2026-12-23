@@ -10,7 +10,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,7 @@ import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
 import { alternate, ANSWERS_UNREAD, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
 import { catFile, GitTree } from '../../ledger/import/tree.ts';
 import { importDrafts } from '../../ledger/import/write.ts';
@@ -43,7 +44,7 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, FakeServer, gitStub, hideObject, missingFromBatch, samplePlan, spec } from './agent-fixture.ts';
+import { ACTOR, FakeServer, gitStub, hideObject, KRINO_METADATA, missingFromBatch, samplePlan, spec } from './agent-fixture.ts';
 
 // The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
 // projection the agent keeps, not from a replay); it replays as before.
@@ -418,6 +419,26 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     const odd = await imported(r, c, { confirmed: parseConfirmed(`subject\tfield\tvalue\trecord\n${KY}\twait.reason\tsomething\t${STOP}\n`) });
     expect(factOf(odd, 'task.stop', KY)).toBeDefined();
     expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
+  });
+
+  it('a stop of krino may be a criterion\'s prerequisite too: the candidate asks for wait.reason; the fact is the task.stop as before (koine/0.3/A05/T11 D3)', LIMIT, async () => {
+    // krino in 影子, its page and records kyto's samples under krino's numbers
+    const krino = (p: string) => readFileSync(path.join(SAMPLES, p), 'utf8').replaceAll('kyto', 'krino').replaceAll('MD-', 'FD-').replaceAll('OD-M', 'OD-F');
+    const STOP = 'progress/history/krino/2026-11-30-e00-t02-stop.md';
+    const r = new Repo(undefined, {
+      'docs/governance/metadata.md': KRINO_METADATA,
+      'docs/governance/tracking.md': tracking({ koine: '台账', kyto: '影子' }).replace('| kyto | 0.1 | 影子 |', '| kyto | 0.1 | 影子 |\n| krino | 0.1 | 影子 |'),
+      'progress/README.md': readFileSync(path.join(SAMPLES, 'progress/README.md'), 'utf8').replace(/^(\| casξ · )kyto( \|.*)$/m, l => `${l}\n${l.replaceAll('kyto', 'krino')}`),
+      'progress/projects/krino-0.1.md': krino('progress/projects/kyto-0.1.md'),
+      ...Object.fromEntries(readdirSync(path.join(SAMPLES, 'progress/history/kyto')).map(f => [`progress/history/krino/${f}`, krino(`progress/history/kyto/${f}`)])),
+    });
+    const res = await importAt({ spec: ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40))), tree: new GitTree(r.work, r.head()), git: new CliGit(r.work), projects: ['krino', 'kyto'], planAt, effectiveDay: () => undefined });
+    const stops = (p: string) => {
+      const task = `${p}/0.1/E00/T02`;
+      return [factOf(res, 'task.stop', task)!.value, candidatesOf(res, task).map(c => [c.field, c.value_source, c.reason.slice(0, 9)])];
+    };
+    expect(stops('krino')).toEqual([{ task: 'krino/0.1/E00/T02', record: STOP, rule: '—', until: '—' }, [['wait.reason', STOP, '可能是判据级前提：']]]);
+    expect(stops('kyto')).toEqual(JSON.parse(JSON.stringify(stops('krino')).replaceAll('krino', 'kyto')));
   });
 
   it('a confirmed value holds only while the page still says it: a BLOCKED row\'s while its stop record is the one confirmed, a reason only if wait.set writes it (verification 1 N2)', LIMIT, async () => {
