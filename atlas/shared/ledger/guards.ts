@@ -15,8 +15,9 @@
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
 // task.pause, task.unpause, wait.clear and notice.send have no guard.
 
-import { groupOfEvent, ownerOf, type Finding, type Group, type Projection } from './projection.ts';
-import { isSharedPrefix, leasingProjects, type LedgerSpec } from './spec.ts';
+import { ANSWER_NUMBERS, SHARED_PREFIX_PROJECTS } from './kinds.ts';
+import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type Projection } from './projection.ts';
+import { isSharedPrefix, sharedInGit, type LedgerSpec } from './spec.ts';
 
 /** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
 export interface PlanView {
@@ -109,10 +110,10 @@ export function splitNumber(subject: string): { prefix: string; n: number } | un
   return m ? { prefix: m[1], n: Number(m[2]) } : undefined;
 }
 
-/** The events that take a new number (写入者: the finding's registration, not its correction; decision.open, id.lease). */
+/** The events that take a new number (写入者: a finding's or a decision's registration, not its correction; id.lease). */
 export function takesNewNumber(_spec: LedgerSpec, _g: Group, ev: GuardEvent): boolean {
-  if (ev.type === 'decision.open' || ev.type === 'id.lease') return true;
-  return ev.type === 'finding.open' && ev.corrects === undefined;
+  if (ev.type === 'id.lease') return true;
+  return (ev.type === 'finding.open' || ev.type === 'decision.open') && ev.corrects === undefined;
 }
 
 /** The stage a task belongs to (`koine/0.3/A03/T01` → `koine/0.3`). */
@@ -171,6 +172,9 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
   }
 }
 
+/** A decision as decision.open's correction reads it: in the event's group, else in main (a shadow trial on a decision main holds; as findingOf). */
+const decisionOf = (ctx: GuardContext, g: Group, id: string): Decision | undefined => own(g.decisions, id) ?? own(ctx.state.groups.main.decisions, id);
+
 function answered(g: Group, decision: unknown): GuardRefusal | null {
   const d = typeof decision === 'string' ? own(g.decisions, decision) : undefined;
   return d?.state === 'answered' ? null : refuse('decision-unanswered', `${String(decision)} is not answered`);
@@ -192,11 +196,12 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
   const from = pl.from as number, to = pl.to as number;
   switch (ev.type) {
     case 'id.lease': {
-      // A shared prefix (ADR) is leased only once every leasing project reads 台账 (ADR-0076 decision
-      // 7; OD-D301 question 2); until then ADRs take their numbers in git.
+      // A shared prefix (ADR) is leased only while its five projects all read 台账 (ADR-0076 decision 7;
+      // OD-D301 question 2; sharedInGit); before that, and after one of them rolled back, ADRs take their
+      // numbers in git. A project that joined later is not asked (OD-D661).
       if (isSharedPrefix(ctx.spec, ev.subject)) {
-        const before = leasingProjects(ctx.spec).filter(p => ctx.effectivity(p) !== '台账');
-        if (before.length > 0) return refuse('shared-before-all-ledger', `${ev.subject} numbers are taken in git until every project reads 台账 (not yet: ${before.join(', ')})`);
+        const outside = sharedInGit(p => ctx.effectivity(p));
+        if (outside.length > 0) return refuse('shared-before-all-ledger', `${ev.subject} numbers are taken in git unless ${SHARED_PREFIX_PROJECTS.join(', ')} all read 台账 (not now: ${outside.join(', ')})`);
       }
       // As many numbers as the table gives; fewer only where the free run ends (returned numbers go
       // first, and a returned tail may be shorter than a lease).
@@ -229,6 +234,15 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       return tri(closed, ctx.plan, `whether ${ev.project}'s stage is closed`) ?? refuse('void-too-early', `numbers are void only after ${ev.project}'s stage closes or rolls back`);
     }
     case 'decision.open': {
+      if (ev.corrects !== undefined) {
+        // A registration corrected (its tasks and criteria added; koine/0.3/A05/T10 D3) takes no number: it
+        // names the registration in force, the decision.open, its last correction or the imported row, whose
+        // number may be older than any lease; and only while the decision is open, so that no answer is lost.
+        const d = decisionOf(ctx, g, ev.subject);
+        if (!d) return refuse('no-such-decision', `${ev.subject} is not in the ledger`);
+        if (d.state !== 'open') return refuse('decision-not-open', `${ev.subject} is answered: its registration is not corrected`);
+        return d.seq === ev.corrects ? null : refuse('not-the-registration', `${ev.subject}'s registration in force is seq ${d.seq}, not ${ev.corrects}`);
+      }
       const num = splitNumber(ev.subject);
       return num && leased(g, num.prefix, num.n) ? null : refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
     }
@@ -353,6 +367,10 @@ function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
   if (takesNewNumber(ctx.spec, g, ev)) {
     if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
     if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+  } else if (ev.type === 'decision.open') {
+    // A registration's correction takes no number, but stays the project session's (写入者; koine/0.3/A05/T10 D3).
+    if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session registers no decision, nor corrects one');
+    if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} is written by the project session, a correction too`);
   }
   if (ctx.writer === undefined) return null;
   if (ev.project !== ctx.writer) return refuse('other-project', `the event is ${ev.project}'s, the writer is ${ctx.writer}'s`);
@@ -461,26 +479,14 @@ export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposi
 }
 
 /**
- * The shape of each project's answer number (koine's metadata.md, 负责人的回答文件, 何时、放在哪里):
- * krepi numbers its items (`krepi-<n>`), kyto its batches (`kyto-<N>`), kalyx and kosmo write a UTC
- * time (`kalyx-20261204T0915Z`); koine's answer number is its OD number, so it has no other shape.
- */
-const ANSWER_NUMBER: Record<string, string> = {
-  krepi: 'krepi-[0-9]+',
-  kyto: 'kyto-[0-9]+',
-  kalyx: 'kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
-  kosmo: 'kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z',
-};
-
-/**
  * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
- * project's decision letter, or the project's answer number in its own shape (ADR-0082 decision 7).
- * Only the writing is checked, never the answer file.
+ * project's decision letter, or the project's answer number in its own shape (ANSWER_NUMBERS;
+ * ADR-0082 decision 7). Only the writing is checked, never the answer file.
  */
 export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
   const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
   const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
-  const shape = Object.hasOwn(ANSWER_NUMBER, project) ? ANSWER_NUMBER[project] : undefined;
+  const shape = Object.hasOwn(ANSWER_NUMBERS, project) ? ANSWER_NUMBERS[project] : undefined;
   const answer = shape !== undefined && new RegExp(`(?<![A-Za-z0-9-])${shape}(?![A-Za-z0-9.-])`).test(body);
   return od || answer;
 }

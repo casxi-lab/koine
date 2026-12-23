@@ -1,0 +1,16 @@
+row	interface	device	source	basis
+M01	注入：四个操作	Raspberry Pi Pico 2 H	Mac 经 `UART0` 发命令，固件更新按键状态，提交 1 份 8 字节启动协议键盘报告。自打开设备起，驱动在各操作之间也自行维持心跳	ADR-0107；提案 P19、P22（补充一）
+M02	注入：`hold` 的等待	Raspberry Pi Pico 2 H	驱动按 Mac 的 `Clock` 等满时长再发释放	ADR-0107；提案 P19、P22（补充一）
+M03	注入：发送时刻	Raspberry Pi Pico 2 H	命令写入串口时的 `Clock`	ADR-0107；提案 P19、P22（补充一）
+M04	注入：在某时刻被取走	Raspberry Pi Pico 2 H	固件由这份报告的完成事件触发、经 `UART0` 回传，Mac 收到时按 `Clock` 记，含串口传输时延	ADR-0107；提案 P19、P22（补充一）
+M05	注入：到期限仍没有取走	Raspberry Pi Pico 2 H	固件仍有应答而没有完成事件；没有枚举且 P22 的四条都满足时也报这一项	ADR-0107；提案 P19、P22（补充一）
+M06	注入：取走的时刻未知	Raspberry Pi Pico 2 H	用不到，留给不能报告的设备	ADR-0107；提案 P19、P22（补充一）
+M07	注入：控制链路断开	Raspberry Pi Pico 2 H	串口读写失败，或回执、心跳超时。固件在心跳超时后自行提交全部释放的报告，主机是否取走可能未知（P08）	ADR-0107；提案 P19、P22（补充一）
+M08	注入：设备的其他失败	Raspberry Pi Pico 2 H	USB 控制器判为挂死、上拉没有打开、注入器重启过等 P22 所列实验台一侧的原因。上拉的开关随被测板上下电编排，属 0.2 的实物驱动，不在本接口（提案第 215 行）	ADR-0107；提案 P19、P22（补充一）
+M09	采集：像素格式	Magewell USB Capture HDMI Gen 2	与 Mac 协商的输出格式；出厂为 `YUY2`，启用后为 `RGB24` 或 `RGB32`	ADR-0107；提案 P20、P22
+M10	采集：是否无损	Magewell USB Capture HDMI Gen 2	只在 ADR-0107 决策 3 的条件都满足并经 0.2 的回环验明之后报“是”，否则报“否”	ADR-0107；提案 P20、P22
+M11	采集：分辨率与帧周期	Magewell USB Capture HDMI Gen 2	协商的输出模式	ADR-0107；提案 P20、P22
+M12	采集：信号状态	Magewell USB Capture HDMI Gen 2	能直接读出，或在 0.2 实测可以判定时，才报锁定；认出设备内置的无信号图时报失锁；其余报未知。不用厂商 SDK 能否直接读出，尚未知	ADR-0107；提案 P20、P22
+M13	采集：帧的序号与时刻	Magewell USB Capture HDMI Gen 2	驱动的计数，与采集回调到达时的 `Clock`	ADR-0107；提案 P20、P22
+M14	采集：截止时间前没有新帧	Magewell USB Capture HDMI Gen 2	到截止时间没有采集回调	ADR-0107；提案 P20、P22
+M15	采集：设备的失败	Magewell USB Capture HDMI Gen 2	设备没有枚举，或中途拔出	ADR-0107；提案 P20、P22

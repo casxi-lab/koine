@@ -6,6 +6,8 @@
 // read only for its exception sections. The samples are the importer's (tests/fixtures/import/, 护栏 8),
 // exported through batch 1's importer and renderer (fixture-read.ts).
 
+import { rmSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
@@ -15,9 +17,9 @@ import { vocab } from '../../extractor/lib/vocab.ts';
 import { extractStatus, type StatusPart } from '../../extractor/sources/status.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
 import type { Sample } from '../../shared/model.ts';
-import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
+import { branchFiles, chain, commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { NEW_ROW, ROWS_01, SAMPLES_01, sampleSection } from '../status/samples-fixture.ts';
-import { ReadRepo, TS, pointerPage, tracking } from './fixture-read.ts';
+import { exportKoine, koineEvent, ReadRepo, sinceCutover, TS, pointerPage, tracking } from './fixture-read.ts';
 
 const LIMIT = { timeout: 120_000 };
 const repos: ReadRepo[] = [];
@@ -85,7 +87,7 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     expect(v.switched.get('koine')?.page).toBeUndefined();
   });
 
-  it('reads the stage of the table at the branch tip; a new stage has no directory yet, its instantiation reads the first parent\'s stage beside it; an old commit reads its stage (DD-214; koine/0.3/A04/T03 D3)', LIMIT, async () => {
+  it('reads the stage of the table at the branch tip; a new stage has no directory yet, the latest earlier stage of the export is read beside it; an old commit reads its stage (DD-214; koine/0.3/A04/T03 D3, koine/0.3/A04/T07 D2)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
@@ -95,9 +97,9 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     expect(v.switched.get('koine')?.dir).toBe('snapshot/koine-0.3');
     expect(v.switched.get('koine')?.page).toContain('由台账生成，非权威');
     expect(v.switched.get('koine')?.prior).toBeUndefined();
-    // the instantiation of 0.4 changes the table's 阶段: the tip has no snapshot/koine-0.4/ yet, and keeps koine-0.3/,
-    // which the table of its first parent `c` names: 0.3 is read beside 0.4 as `c` reads it (the rehearsal's r10, 0.3's
-    // DD-373); 0.4 has no page, its tasks and milestones read PLANNED, NOT RUN
+    // the instantiation of 0.4 changes the table's 阶段: the tip has no snapshot/koine-0.4/ yet, and keeps koine-0.3/, the
+    // latest stage it holds a page of: 0.3 is read beside 0.4 as `c` reads it (the rehearsal's r10, 0.3's DD-373); 0.4 has
+    // no page, its tasks and milestones read PLANNED, NOT RUN
     const d = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '台账'] }) });
     const w = await viewAt(r, d);
     expect(w.switched.get('koine')?.dir).toBe('snapshot/koine-0.4');
@@ -106,7 +108,10 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     const { prior: _none, ...first } = v.switched.get('koine')!;
     expect(prior).toEqual(first);
     expect(w.diagnostics.map(x => [x.level, x.code])).toEqual([['info', 'ledger-export-pending']]);
-    expect(w.diagnostics[0].message).toContain('0.3, the stage of the table at the commit the run stands on, is read from snapshot/koine-0.3/');
+    expect(w.diagnostics[0].message).toContain('0.3, the latest earlier stage the export holds, is read from snapshot/koine-0.3/');
+    // the next pull request, whose first parent names 0.4 already, reads the same (koine/0.3/A04/T07 D2; OD-D641)
+    const later = await viewAt(r, r.merge({ 'docs/x.md': '# x\n' }));
+    expect([later.switched, later.diagnostics.map(x => x.message)]).toEqual([w.switched, w.diagnostics.map(x => x.message)]);
     // a commit whose table still says 0.3 reads 0.3 at the same tip
     expect((await viewAt(r, c)).switched.get('koine')?.page).toBe(v.switched.get('koine')?.page);
   });
@@ -118,6 +123,63 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     commitBranch(r.work, { ...files, '.github/workflows/x.yml': 'on: push\n' }, '2026-12-07T09:00:00Z');
     const v = await viewAt(r, r.cutover('koine'));
     expect(v.diagnostics.map(d => [d.level, d.code])).toEqual([['error', 'ledger-export-unreadable']]);
+  });
+
+  it('the stage read beside a new one is the latest earlier one the export holds a page of, from the stage of the cutover on; without a `cutover` event no stage bounds it (koine/0.3/A04/T07 D2)', LIMIT, async () => {
+    const r = repo();
+    const c = r.cutover('koine');
+    const cut = (stage: string) => koineEvent('cutover', 'koine', { stage, commit: c, deadline: '2027-01-06' });
+    const page = (stage: string) => ({ [renderedPage('koine', stage)]: `# koine ${stage}（由台账生成，非权威）\n` });
+    const at = async (events: EventDraft[], files: Record<string, string>, stage: string) => {
+      commitBranch(r.work, branchFiles(chain(events), files), '2026-12-07T09:00:00Z');
+      const s = (await viewAt(r, r.merge({ 'docs/governance/tracking.md': tracking({ koine: [stage, '台账'] }) }))).switched.get('koine')!;
+      return [s.prior?.stage, s.since];
+    };
+    const files = { ...page('0.2'), ...page('0.3'), ...page('0.9'), ...page('0.10'), ...page('0.12') };
+    // 0.10 is later than 0.9 and 0.12 than the new stage
+    expect(await at([cut('0.3')], files, '0.11')).toEqual(['0.10', '0.3']);
+    // a directory without the page is not a stage the export has written
+    expect(await at([cut('0.3')], { ...page('0.3'), 'snapshot/koine-0.4/tasks.tsv': 'task\n' }, '0.5')).toEqual(['0.3', '0.3']);
+    // 0.2 is before the cutover's stage: its pages are in git
+    expect(await at([cut('0.3')], page('0.2'), '0.4')).toEqual([undefined, '0.3']);
+    expect(await at([koineEvent('id.lease', 'DD', { from: 232, to: 240 })], page('0.2'), '0.5')).toEqual(['0.2', '0.2']);
+  });
+
+  /** koine switched at 0.3 and exported whole (`c`), then 0.4 instantiated (`next`), whose stage the export has not written; what a read of a commit says. */
+  async function exported(r: ReadRepo): Promise<{ c: string; next: string; said(commit: string): Promise<unknown[]>; listed(): string[] }> {
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const c = r.cutover('koine');
+    await exportKoine(r, a, c, '0.3', sinceCutover(c));
+    const next = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '台账'] }) });
+    return {
+      c, next, said: async commit => (await viewAt(r, commit)).diagnostics.map(d => [d.level, d.code, d.src?.path]),
+      listed: () => r.git('ls-tree', '-r', '--name-only', 'ledger').split('\n').filter(Boolean),
+    };
+  }
+  const PENDING = ['info', 'ledger-export-pending', 'docs/governance/tracking.md'];
+
+  it.each(['tasks.tsv', 'status.md', 'findings.tsv', 'decisions.tsv'])('(iii) %s, listed by the branch and not read by git, is an error naming it, not a file the export has not written (koine/0.3/A04/T07 D1, D2; 0.3\'s DD-463)', LIMIT, async name => {
+    const r = repo();
+    const { c, next, said, listed } = await exported(r);
+    expect([await said(c), await said(next)]).toEqual([[], [PENDING]]);
+    const file = `snapshot/koine-0.3/${name}`;
+    const blob = r.git('rev-parse', `ledger:${file}`).trim();
+    rmSync(path.join(r.work, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    expect(listed()).toContain(file);
+    const unreadable = ['error', 'ledger-export-unreadable', file];
+    // the stage read beside a new one is read the same way, and 0.4 is still the stage the export has not written
+    expect([await said(c), await said(next)]).toEqual([[unreadable], [unreadable, PENDING]]);
+  });
+
+  it('a snapshot file the branch does not list is not written yet, as before: nothing is said of tasks.tsv, and a stage without status.md is info (koine/0.3/A04/T07 D2)', LIMIT, async () => {
+    const r = repo();
+    const { c, said, listed } = await exported(r);
+    const all = Object.fromEntries(listed().map(f => [f, r.git('show', `ledger:${f}`)]));
+    const without = (name: string) => commitBranch(r.work, Object.fromEntries(Object.entries(all).filter(([f]) => f !== `snapshot/koine-0.3/${name}`)), '2026-12-07T13:00:00Z');
+    without('tasks.tsv');
+    expect(await said(c)).toEqual([]);
+    without('status.md');
+    expect(await said(c)).toEqual([PENDING]);
   });
 
   it('ATLAS_LEDGER_REF names another ref of the branch', LIMIT, async () => {

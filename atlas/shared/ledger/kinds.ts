@@ -123,18 +123,45 @@ export const DISPOSITIONS = ['resolves', 'absorbs', 'defers', 'rejects'] as cons
  */
 export const LEASE_SIZES: Record<string, number> = {
   KD: 10, UD: 10, DD: 10, 'OD-D': 10,
-  CD: 5, MD: 5,
-  'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3,
+  CD: 5, MD: 5, FD: 5,
+  'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3,
   ADR: 1,
 };
 
 /**
  * Prefixes no one project holds (编号与租约; OD-D301 question 2): the project session of the project
  * that writes an ADR leases one number online when it needs it (no lease ahead, no top-up, no
- * return), and the number goes under that project, as the lease event's `project`. Leased only once
- * every leasing project reads 台账 (ADR-0076 decision 7).
+ * return), and the number goes under that project, as the lease event's `project`. Leased only while
+ * every project of SHARED_PREFIX_PROJECTS reads 台账 (ADR-0076 decision 7).
  */
 export const SHARED_PREFIXES: readonly string[] = ['ADR'];
+
+/**
+ * The projects whose rows of the effectivity table decide where the numbers of a shared prefix come
+ * from (编号与租约, 下限): all of them in 台账, from the ledger, for every project; one of them not, or
+ * rolled back, in git, for every project (OD-D331). These five and no other (OD-D661): a project that
+ * joins later is not waited for, and while it has not cut over or is rolled back, koine's project
+ * session leases an ADR number for it. The one definition; sharedInGit (spec.ts) reads it.
+ */
+export const SHARED_PREFIX_PROJECTS: readonly string[] = ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'];
+
+/**
+ * The shape of each project's answer number (metadata.md 负责人的回答文件, 何时、放在哪里): krepi, kyto and
+ * krino count (`krepi-<n>`), kalyx, kosmo and koine write a UTC time to the minute or the second
+ * (`koine-20261222T0623Z`). The one table, read for the reconciler's basis (hasDecisionBasis in
+ * guards.ts: the project's own) and for a finding event's `basis` (ledger/spec-json.ts: any of the six);
+ * JavaScript and Python read the shapes alike.
+ */
+const COUNT = '[0-9]+';
+const UTC_TIME = '[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z';
+export const ANSWER_NUMBERS: Record<string, string> = {
+  krepi: `krepi-${COUNT}`,
+  kyto: `kyto-${COUNT}`,
+  krino: `krino-${COUNT}`,
+  kalyx: `kalyx-${UTC_TIME}`,
+  kosmo: `kosmo-${UTC_TIME}`,
+  koine: `koine-${UTC_TIME}`,
+};
 
 /** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
 export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
@@ -211,8 +238,8 @@ export const KINDS: Record<string, KindDef> = {
   'id.void': { subject: ['prefix'], payload: range },
   // 发现 (metadata.md; ADR-0082 decisions 2, 5, 14): `severity` is one of the table spec's 严重度
   // (ledger/spec-json.ts makes it the enumeration; that a session never writes 未分级 is the guard's),
-  // `stage` the stage that registers it (T61: `koine/0.3`), `basis` a decision, a record or a pull
-  // request where the table names them. `to` is one project or a list (一转多), `to_id` the new numbers
+  // `stage` the stage that registers it (T61: `koine/0.3`), `basis` a decision, an owner's answer by its
+  // number, a record or a pull request where the table names them. `to` is one project or a list (一转多), `to_id` the new numbers
   // in the order of `to`, `-` where not yet received (T61).
   'finding.open': {
     subject: ['finding'],

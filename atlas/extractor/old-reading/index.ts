@@ -1,0 +1,44 @@
+// The old reading (koine/0.3/A02/T01 D3): the functions of the extractor that derive a fact from the wording of a page, in
+// one module; so far those of records, the timeline and the join, and those of plans, cells, ADRs, references and status
+// pages follow in batches 2 and 3. This file is its only entry; the rest of atlas/ imports nothing else of this directory
+// (tests/old-reading/module.test.ts).
+//
+// - `records.ts`: a history record without front matter, field by field, and its task's series.
+// - `timeline.ts`: the tasks an H1 names, and the project and tasks a PR's title and branch name.
+// - `artifacts.ts`: the artifacts a record names without saying its work made them.
+// - `join.ts`: the criterion a counter belongs to, and the budget a task used.
+// - `permit.ts`: whether a page may be read so, for which reason, and the count of the calls.
+//
+// The functions were moved here with their bodies unchanged, and no rule is added to them: a record that is misread gets
+// front matter, and what has none keeps its reading. Each is called with the Permit (or the Permits, one per file read)
+// that OldReading.permit gave for what it reads.
+
+import { confirmCandidates as confirmCandidatesOf } from './artifacts.ts';
+import { assignCounters as assignCountersOf, budgetUse as budgetUseOf } from './join.ts';
+import type { Permit } from './permit.ts';
+import { dedupeFindingActs as dedupeFindingActsOf, inferRecordSeries as inferRecordSeriesOf, readRecordText as readRecordTextOf } from './records.ts';
+import {
+  branchProject as branchProjectOf, inferPrTasks as inferPrTasksOf, parseRecordHead as parseRecordHeadOf, slugProject as slugProjectOf,
+  titleProject as titleProjectOf,
+} from './timeline.ts';
+
+export { OldReading, oldReading, Permit, type OldReadingCount, type OldReason, type Place } from './permit.ts';
+export type { Denominators } from './join.ts';
+
+/** `f` called with the leave to read: every permit counts one call of it. */
+const through = <A extends unknown[], R>(name: string, f: (...args: A) => R) => (permit: Permit | readonly Permit[], ...args: A): R => {
+  for (const p of 'reason' in permit ? [permit] : permit) p.count(name);
+  return f(...args);
+};
+
+export const readRecordText = through('readRecordText', readRecordTextOf);
+export const inferRecordSeries = through('inferRecordSeries', inferRecordSeriesOf);
+export const dedupeFindingActs = through('dedupeFindingActs', dedupeFindingActsOf);
+export const confirmCandidates = through('confirmCandidates', confirmCandidatesOf);
+export const assignCounters = through('assignCounters', assignCountersOf);
+export const budgetUse = through('budgetUse', budgetUseOf);
+export const parseRecordHead = through('parseRecordHead', parseRecordHeadOf);
+export const branchProject = through('branchProject', branchProjectOf);
+export const titleProject = through('titleProject', titleProjectOf);
+export const inferPrTasks = through('inferPrTasks', inferPrTasksOf);
+export const slugProject = through('slugProject', slugProjectOf);

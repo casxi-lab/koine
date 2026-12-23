@@ -279,7 +279,9 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    that failed at start leaves the old directory), every write is refused with `key-not-in-use`, and
    drafts queued outside a worktree wait unsigned; so after that start, check that `status` names a
    koine main commit (`koine`) that holds the key's PR before the writes resume. `status` on the socket shows the export's state and
-   alarm, and `reason` when it is held without an alarm that says why; a paused export (a broken
+   alarm, `reason` when it is held without an alarm that says why, and `unsaved` while its record of
+   the snapshot files it wrote (`export-written.json` in the state directory) cannot be saved, which
+   holds nothing (a full or read-only disk: mend it, and the next tick saves it); a paused export (a broken
    chain, a bad signature, a server that differs from the agent's mirror, a branch that does not load,
    a refused push) resumes only when the agent restarts, after the cause is understood (a server that
    differs from the branch is rebuilt from it: [Rebuilding the ledger](#rebuilding-the-ledger)). A

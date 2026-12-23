@@ -1,0 +1,9 @@
+file	lines	passage	pr
+docs/scope.md	:9	L1：“no other part has been chosen”改为只说设备的部件（`MD-43`）	1
+docs/scope.md	:12–17	L2：首段“partly written”的各项与“every other part has the status `planned`”：加上输入注入与显示采集的接口与模拟设备	1
+docs/scope.md	:112	L3：Bench tool 一行 Status 的接口清单与末句“Input injection, display capture and other measurements remain”	1
+docs/scope.md	:116	L4：Input injection and display capture 一行的 Status：改为 `partial`，链接接口与两个模拟设备，写明实物驱动、注入器固件、运行计划步骤、收据字段与判定尚未做（D5）	1
+CONTRIBUTING.md	:333–345	L5：Hardware-in-the-loop bench 一节讲设备接口的一段：另有两个接口，只有模拟设备，还没有命令使用（D5）	1
+README.md	:110–111	L6：“no other part has been chosen”改为只说设备的部件（`MD-43`）	1
+README.md	:134–135	L7：Status 中“The tool has no input injection or display capture yet”	1
+README.md	:123–128	L8：Status 中“The tool has the interfaces of four kinds of device”一句	1

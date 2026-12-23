@@ -8,9 +8,9 @@
 //   text reference with 7 name the same `casxi-build@<7>`.
 // - A link pinned to a koine commit (`koine@<commit>:<path>`, a GitHub link at a commit) is a
 //   backlink of the document it names, a current one or an archived one, with the commit.
-// - A record whose batch number is in its front matter only has no `record-batch-missing`; one
-//   without a batch number anywhere still has it (and the error front-matter-required, the one error). The coordination project `build` takes its
-//   source and repository from the repository table's row of casxi-lab/koine (原 `casxi-build`).
+// - A record's batch number is its front matter's; one without the key has none (the error front-matter-required, the
+//   one error). The coordination project `build` takes its source and repository from the repository table's row of
+//   casxi-lab/koine (原 `casxi-build`).
 // The sample tree is tests/fixtures/sample-tree/ (tests/lib/sample-tree.ts) plus the
 // files below. No network.
 
@@ -68,8 +68,8 @@ beforeAll(async () => {
       `- 合并为 main@\`${koine1.slice(0, 7)}\`。`,
       `- 依据：koine@\`${koine1.slice(0, 8)}\`:${RESEARCH}#控件 与 [归档的记录](https://github.com/casxi-lab/koine/blob/${koine1}/${CAS_RECORD})。`, '',
     ].join('\n'),
-    // Front matter without a batch (the key a close record needs): the extractor still reports the batch missing,
-    // and the front matter checks report the key (front-matter-required, the one error of the run).
+    // Front matter without a batch (the key a close record needs): the front matter checks report the key
+    // (front-matter-required, the one error of the run).
     [CLOSE]: ['---', 'kind: close', 'date: 2026-11-30', 'task: koine/0.1/G00/T00', 'criteria_checked: [D1]', 'closes: true', '---', '',
       '本批勾选：D1', '', '# 关闭记录：koine/0.1/G00/T00', '', '- 本批勾选：D1。', ''].join('\n'),
     [REPOSITORIES]: [
@@ -131,10 +131,10 @@ describe('the four readings, through the whole extractor', () => {
     expect(from(CAS_RECORD, BATCH)).toEqual([{ from: BATCH, line: 15, commit: koine1 }]);
   });
 
-  it('takes a batch number from the front matter, and still reports a record without one', () => {
+  it('takes a batch number from the front matter only; a record without the key has none, the front matter checks\' error', () => {
     expect(entity<HistoryRecord>(BATCH)?.batch).toBe(1);
-    expect(diagnostics('record-batch-missing', BATCH)).toEqual([]);
-    expect(diagnostics('record-batch-missing', CLOSE)).toHaveLength(1);
+    expect(entity<HistoryRecord>(CLOSE)?.batch).toBeUndefined();
+    expect([BATCH, CLOSE].flatMap(p => diagnostics('record-batch-missing', p))).toEqual([]);
   });
 
   it('takes the source and the repository of the project build from the row of casxi-lab/koine', () => {

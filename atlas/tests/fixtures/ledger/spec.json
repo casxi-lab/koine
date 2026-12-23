@@ -39,11 +39,11 @@
     "task": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}$",
     "criterionRef": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*$",
     "progressKey": "^(?:D[1-9][0-9]*|(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*)$",
-    "finding": "^(?:KD|CD|UD|MD|ED|DD|DS)-[0-9]+$",
-    "decision": "^OD-(?:K|C|U|M|D)[0-9]+$",
-    "prefix": "^(?:ADR|CD|DD|DS|ED|KD|MD|OD-C|OD-D|OD-K|OD-M|OD-U|UD)$",
+    "finding": "^(?:KD|CD|UD|MD|FD|ED|DD|DS)-[0-9]+$",
+    "decision": "^OD-(?:K|C|U|M|F|D)[0-9]+$",
+    "prefix": "^(?:ADR|CD|DD|DS|ED|FD|KD|MD|OD-C|OD-D|OD-F|OD-K|OD-M|OD-U|UD)$",
     "projectStage": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)/[0-9]+\\.[0-9]+$",
-    "basis": "^(?:OD-(?:K|C|U|M|D)[0-9]+|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$"
+    "basis": "^(?:OD-(?:K|C|U|M|F|D)[0-9]+|krepi-[0-9]+|kyto-[0-9]+|krino-[0-9]+|kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|koine-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$"
   },
   "envelope": {
     "id": [
@@ -1588,6 +1588,8 @@
     "OD-U": "kosmo",
     "MD": "kyto",
     "OD-M": "kyto",
+    "FD": "krino",
+    "OD-F": "krino",
     "ED": "kyma",
     "DD": "koine",
     "OD-D": "koine",
@@ -1600,10 +1602,12 @@
     "OD-D": 10,
     "CD": 5,
     "MD": 5,
+    "FD": 5,
     "OD-K": 3,
     "OD-C": 3,
     "OD-U": 3,
     "OD-M": 3,
+    "OD-F": 3,
     "ADR": 1
   },
   "sharedPrefixes": [

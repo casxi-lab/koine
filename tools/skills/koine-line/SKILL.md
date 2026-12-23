@@ -1,4 +1,4 @@
-推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto 或 koine，任务会话或项目会话）时先调用：开工与续作的第一步、取任务切片、续作文件，手写工作态在项目切换到台账前后的两种写法，再按手上的事转到另外五个 skill。
+推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto、krino 或 koine，任务会话或项目会话）时先调用：开工与续作的第一步、取任务切片、续作文件，手写工作态在项目切换到台账前后的两种写法，再按手上的事转到另外五个 skill。
 
 # koine-line：推进任务
 
@@ -9,7 +9,7 @@
 本 skill 与另外五个中手写工作态的步骤（状态页的任务行、里程碑行、活动位数与“下一步”，待负责人决定与发现两表，编号，告知，批内阶段与审查轮次）按项目的切换状态各写两句；切换状态以 [`docs/governance/tracking.md#台账生效表`](../../../docs/governance/tracking.md#台账生效表) 为准。
 
 - 未切换（表中没有该项目，或为“影子”“已回退”）：照旧手写 git 上的状态页。
-- 已切换（为“台账”）：该项目当前阶段的状态页是指向页，不改（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；工作态由会话在任务的 worktree 中用写入工具写进台账：`cd <worktree>/atlas && npm run -s ledger:write -- <命令> … --write`，不加 `--write` 只预演（命令与选项见 [`atlas/README.md#the-writing-tool`](../../../atlas/README.md#the-writing-tool)，事件与守卫见 [`docs/governance/metadata.md#台账`](../../../docs/governance/metadata.md#台账)）；台账代理按写入工具进程的工作目录认项目（代理自己读，写入工具没有 `--cwd`，给了即用法错误）：krepi、kalyx、kosmo、kyto 的会话在目录名以本项目键加 `-` 开头的 koine worktree 中运行；在 koine 的其他 worktree 中运行会被认作 koine，写本项目的主体即被拒（[`docs/governance/metadata.md#写入者`](../../../docs/governance/metadata.md#写入者) 的“认项目”一条）；读工作态看 `ledger` 分支上该项目当前阶段的快照与渲染页（`snapshot/<项目>-<阶段>/`，[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。记录照旧写、照旧经 PR 合并，其中的宣称由对账器确认；一份记录宣称了什么、台账中待证的是哪些，用 `npm run -s ledger:write -- pending --pr <编号>` 看。
+- 已切换（为“台账”）：该项目当前阶段的状态页是指向页，不改（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；工作态由会话在任务的 worktree 中用写入工具写进台账：`cd <worktree>/atlas && npm run -s ledger:write -- <命令> … --write`，不加 `--write` 只预演（命令与选项见 [`atlas/README.md#the-writing-tool`](../../../atlas/README.md#the-writing-tool)，事件与守卫见 [`docs/governance/metadata.md#台账`](../../../docs/governance/metadata.md#台账)）；台账代理按写入工具进程的工作目录认项目（代理自己读，写入工具没有 `--cwd`，给了即用法错误）：krepi、kalyx、kosmo、kyto、krino 的会话在目录名以本项目键加 `-` 开头的 koine worktree 中运行；在 koine 的其他 worktree 中运行会被认作 koine，写本项目的主体即被拒（[`docs/governance/metadata.md#写入者`](../../../docs/governance/metadata.md#写入者) 的“认项目”一条）；读工作态看 `ledger` 分支上该项目当前阶段的快照与渲染页（`snapshot/<项目>-<阶段>/`，[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。记录照旧写、照旧经 PR 合并，其中的宣称由对账器确认；一份记录宣称了什么、台账中待证的是哪些，用 `npm run -s ledger:write -- pending --pr <编号>` 看。
 - 影子期中的 koine（表中 koine 为“影子”）：照未切换的写，另以写入工具把同一件事试写一次（这时它取 `shadow` 模式；试写的号只作对照，不写进记录，[`docs/governance/metadata.md#三种模式`](../../../docs/governance/metadata.md#三种模式)）。影子期中的其他项目只照未切换的写。
 - 写台账的是会话：会话派出的代理与工作流不写，只交回预演输出（加 `--json`）或事件草稿，会话核对后以 `submit --draft <文件> --write` 写；代理起草的记录中要新登的号写占位，由项目会话在提交之前填入（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“写台账”一段）。
 
@@ -42,11 +42,11 @@
    ```sh
    cd <koine worktree>/atlas
    npm ci
-   npm run sync -- --worktree .. --out <工件目录>/data
-   npm run -s slice -- <任务编号> --data <工件目录>/data > <工件目录>/slice.txt
+   cp -c -R <项目组工件目录>/atlas-pusher/work/data <工件目录>/data-<UTC>
+   npm run -s slice -- <任务编号> --data <工件目录>/data-<UTC> > <工件目录>/slice.txt
    ```
 
-   `npm ci` 每个 worktree 做一次；不改 koine 时，也可以把推送程序的数据包（`artifacts/atlas-pusher/work/data/`）复制一份到工件目录，作 `--data`。
+   `npm ci` 每个 worktree 做一次。数据包复制推送程序的一份（`artifacts/atlas-pusher/work/data/`，读的是它上一次成功时各仓库的 main，切片每段印出所读的提交），每次复制到一个新目录：目标已存在时 `cp` 会套成 `data/data`，切片照读旧的，不报错。不在本机另跑抽取；要读的合并比它新时，等下一次推送，或以 `git show origin/main:<路径>` 直接读那一页；切片非要读分支上还没合并的改动时（CI 不给数据包），才以 `npm run sync -- --worktree .. --out <工件目录>/data` 重做一次，经 heavy.sh，一次一份（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条）。
 10. 先读切片的必读层，再读开工记录 `context` 所列、切片没有给全的节。切片已知的两处限制：上限截断，复核的结论见 [`docs/decisions/0066-koine-page-split-review.md#上下文清单d5`](../../../docs/decisions/0066-koine-page-split-review.md#上下文清单d5) 决策 14–16（0.1 的 DD-29）；指针的来源，见 [`progress/projects/koine-0.1.md#已处置`](../../../progress/projects/koine-0.1.md#已处置) 的 DD-31。
 
 ## 续作文件
@@ -66,9 +66,9 @@
 
 ## 检查、合并与收尾
 
-18. 检查：koine 照 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，与 CI 工作流 `check`（汇总作业 `check` 与它 `needs` 的各作业）同一组命令，新建的 worktree 在 `atlas/` 中 `npm ci` 一次，不建 `.venv`；koine 的复核者与核对者读 PR 上的 CI，合 main 之后也不另派核对（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“审查”一条）；实现仓库照它自己的 README。重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
+18. 检查：以 PR 上的 CI 为准，CI 会跑的不在本机跑（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条，各项目都适用；写 Lean 时的例外见同一条）。复现用的命令：koine 见 [`CONTRIBUTING.md#提交前检查`](../../../CONTRIBUTING.md#提交前检查)，不建 `.venv`；实现仓库照它自己的 README。koine 的复核者与核对者读 PR 上的 CI，合 main 之后也不另派核对（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“审查”一条）。仍要在本机跑的重任务经 heavy.sh，用法见 [`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“重任务”一节，不在仓库中）。
 19. 改共享页面（哪些页算，见 [`plans/koine.md#用语`](../../../plans/koine.md#用语)）的 PR，告知与合并的时机照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条。未切换的项目照旧只在消息与记录中告知；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，发出告知时另写 `notice.send <任务编号> --to <项目键> --about <PR> --kind shared-page --write`，收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录（[`docs/governance/metadata.md#告知与回执`](../../../docs/governance/metadata.md#告知与回执)）。
-20. 合并：照本项目交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。未切换的项目照旧，批内阶段不另记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，请负责人批准合并时写 `batch.phase <任务编号> --batch <k> --phase awaiting-owner --write`，CI 与审查都过时（要负责人批准的在批准之后）写 `--phase ready`，有实现 PR 的批（实现仓库的批与 koine `atlas/` 的任务）在实现 PR 合并时写 `--phase recording`，koine 仓库根的批没有实现 PR、不写；等合并期间写 `wait.set`（`--reason merge`，`--on` 写 PR），合并后写 `wait.clear`（[`docs/governance/metadata.md#批内阶段`](../../../docs/governance/metadata.md#批内阶段)、[`docs/governance/metadata.md#等待原因`](../../../docs/governance/metadata.md#等待原因)）。
+20. 合并：照本项目交付计划“任务行与执行”中的“合并”一条（[`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行)、[`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)、[`plans/kalyx.md#任务行与执行`](../../../plans/kalyx.md#任务行与执行)、[`plans/kosmo.md#任务行与执行`](../../../plans/kosmo.md#任务行与执行)、[`plans/kyto.md#任务行与执行`](../../../plans/kyto.md#任务行与执行)、[`plans/krino.md#任务行与执行`](../../../plans/krino.md#任务行与执行)）。合并的 PR 动了 `tools/skills/`，接着照 [`tools/skills/README.md#更新`](../README.md#更新) 快进 `skills-live`。未切换的项目照旧，批内阶段不另记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，请负责人批准合并时写 `batch.phase <任务编号> --batch <k> --phase awaiting-owner --write`，CI 与审查都过时（要负责人批准的在批准之后）写 `--phase ready`，有实现 PR 的批（实现仓库的批与 koine `atlas/` 的任务）在实现 PR 合并时写 `--phase recording`，koine 仓库根的批没有实现 PR、不写；等合并期间写 `wait.set`（`--reason merge`，`--on` 写 PR），合并后写 `wait.clear`（[`docs/governance/metadata.md#批内阶段`](../../../docs/governance/metadata.md#批内阶段)、[`docs/governance/metadata.md#等待原因`](../../../docs/governance/metadata.md#等待原因)）。
 21. 清理用过的 worktree：清理的条件见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“磁盘清理”一条，不在仓库中）；`skills-live` 不在清理之列，见 [`progress/WORKSPACE.md`](../../../progress/WORKSPACE.md) 中它的一行。
 
 ## 停下

@@ -5,9 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
-import {
-  parseRecordHead, parseStatusSnapshot, replayHistory, timelineEntities, type RecordHead, type Replay, type ReplayIO,
-} from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, recordHead, replayHistory, timelineEntities, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
 
 const PAGE = 'progress/projects/krepi-0.1.md';
 const PAGE_F00 = 'progress/projects/krepi-0.1-f00.md';
@@ -33,7 +31,7 @@ const texts = new Map<string, string>([
 ]);
 const io: ReplayIO = {
   async page(b) { return parseStatusSnapshot(texts.get(b) ?? ''); },
-  async head(b): Promise<RecordHead> { return parseRecordHead(texts.get(b) ?? ''); },
+  async head(b): Promise<RecordHead> { return recordHead(texts.get(b) ?? ''); },
 };
 const change = (status: GitChange['status'], path: string, b: string, oldBlob = ZERO_SHA): GitChange => ({
   status, path, blob: b, oldBlob, mode: '100644', oldMode: status === 'A' ? '000000' : '100644',

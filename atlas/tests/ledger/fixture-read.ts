@@ -20,6 +20,7 @@ import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
+import { findingRows } from '../../shared/ledger/findings.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { branchFiles, chain, commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { git, GIT_ENV } from '../lib/temp-repo.ts';
@@ -28,7 +29,8 @@ import { samplePlan, spec } from './agent-fixture.ts';
 /**
  * koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md, the import tests'
  * copy; 0.3's DD-234): the sample repositories hold it, and the numbers the live page gains would move their floors,
- * definitions and diagnostics.
+ * definitions and diagnostics. Its krino row has the finding prefix and the decision letter only, as tests/lib/spec-setup.ts
+ * says of its page.
  */
 export const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 export const TS = tableSpecOf(METADATA, '0'.repeat(40));
@@ -98,6 +100,59 @@ export function pointerPage(project: string, stage: string): string {
   const one = '本节的内容在 atlas 台账（[渲染页](https://example.invalid/ledger)）。';
   return [`# ${project} ${stage} 阶段：当前状态（指向页）`, '', '本页是指向页：工作态在 atlas 台账。', '',
     ...['里程碑', '任务', '活动位数', '下一步', '待负责人决定'].flatMap(h => [`## ${h}`, '', one, '']), '### 已决定', '', one, '', '## 发现登记', '', one, '', '### 已处置', '', one, ''].join('\n');
+}
+
+// ---- koine after its cutover: the next stage, or back in git (koine/0.3/A04/T07)
+
+/** A task of the sample that is COMPLETE, queued third in its stage, and one that is IN PROGRESS. */
+export const DONE = 'koine/0.3/A05/T00';
+export const UNDONE = 'koine/0.3/A05/T01';
+
+/** An event of koine as a session writes it while the project is in 台账. */
+export const koineEvent = (type: string, subject: string, payload: Record<string, unknown>, o: Partial<EventDraft> = {}): EventDraft => ({ type, project: 'koine', subject, payload, mode: 'ledger', ...o });
+/** A `finding.open` of koine 0.3 in 台账. */
+export const openFinding = (id: string, severity: '高' | '中' | '低', text: string, o: Partial<EventDraft> = {}): EventDraft =>
+  koineEvent('finding.open', id, { stage: 'koine/0.3', date: '2026-12-08', severity, origin: '`koine/0.3/A05/T01` 批 2', text, suggestion: '样例', assignees: [] }, o);
+
+/** koine's `cutover` at `commit`, then what the ledger took of 0.3: a low and a medium finding, and a decision asked and answered. */
+export const sinceCutover = (commit: string): EventDraft[] => [
+  koineEvent('cutover', 'koine', { stage: '0.3', commit, deadline: '2027-01-06' }),
+  koineEvent('id.lease', 'DD', { from: 232, to: 240 }),
+  openFinding('DD-232', '低', '切换期间登记的低级发现'), openFinding('DD-233', '中', '切换期间登记的中级发现，见 PR #7'),
+  koineEvent('id.lease', 'OD-D', { from: 291, to: 293 }),
+  koineEvent('decision.open', 'OD-D291', { question: '甲还是乙', options: ['甲', '乙'], tasks: [UNDONE], criteria: [], asked_by: 'koine' }),
+  koineEvent('decision.answer', 'OD-D291', { answer: '甲', answered_by: 'owner', file: 'owner-answers.json', sha256: 'a'.repeat(64) }, { at: '2026-12-08T20:00:00Z' }),
+];
+
+/** koinePlan's plan at `stage`, the 验收依赖 cells of `deps` (task → what it depends on) filled in. */
+export const stagePlan = (stage: string, deps: Readonly<Record<string, string>> = {}): string => Object.entries(deps).reduce(
+  (plan, [task, dep]) => plan.replace(new RegExp(`^\\| ${task} \\| ([^|]*) \\| — \\|`, 'm'), `| ${task} | $1 | \`${dep}\` |`),
+  koinePlan().replaceAll('koine/0.3/', `koine/${stage}/`).replace('# koine 0.3', `# koine ${stage}`),
+);
+
+/** The instantiation pull request of koine `to` after `from` in 台账: the table's 阶段, the plan, the pointer page and the overview's links. */
+export const instantiateKoine = (r: ReadRepo, from: string, to: string, plan: string): string => r.merge({
+  'docs/governance/tracking.md': tracking({ koine: [to, '台账'] }), [`plans/koine-${to}.md`]: plan, [`progress/projects/koine-${to}.md`]: pointerPage('koine', to),
+  'progress/README.md': r.read('progress/README.md').replace(`[koine ${from} 状态](projects/koine-${from}.md)；[${from} 阶段计划](../plans/koine-${from}.md)`, `[koine ${to} 状态](projects/koine-${to}.md)；[${to} 阶段计划](../plans/koine-${to}.md)`),
+});
+
+/**
+ * The export as the agent writes it with koine at `stage` on the plan of `rev`: the samples imported at `at`, then
+ * `drafts`; T56, T61 and the rendered page of that stage, the directories of koine's other stages left as they are on
+ * the branch (导出、对账与重建, 旧阶段的快照).
+ */
+export async function exportKoine(r: ReadRepo, at: string, rev: string, stage: string, drafts: readonly EventDraft[]): Promise<void> {
+  const files = (): Record<string, string> => Object.fromEntries(r.git('for-each-ref', '--format=%(refname)', 'refs/heads/ledger') === '' ? []
+    : r.git('ls-tree', '-r', '--name-only', 'ledger').split('\n').filter(Boolean).map(f => [f, r.git('show', `ledger:${f}`)]));
+  const old = files();
+  const plan = await readPlan(new GitTree(r.work, rev), new PlanCache(), new Map(), undefined, new AddOrder(r.work));
+  const tasks = (p: string, s: string) => plan.stages.find(x => x.project === p && x.stage === s)?.tasks.filter(t => !t.cancelled).map(t => t.id);
+  await r.exportAt(at, drafts, { view: {
+    stages: new Map(Object.entries({ ...STAGES, koine: stage })), planTasks: (p, s) => tasks(p, s) ?? (p === 'koine' ? [] : undefined), inActiveSlot: () => true,
+    findings: (p, i) => (p === 'koine' ? findingRows(spec, i.group, p) : undefined),
+  } });
+  const kept = Object.entries(old).filter(([f]) => f.startsWith('snapshot/koine-') && !f.startsWith(`snapshot/koine-${stage}/`));
+  if (kept.length > 0) commitBranch(r.work, { ...Object.fromEntries(kept), ...files() }, r.git('show', '-s', '--format=%cI', 'ledger').trim());
 }
 
 /** The criteria of the samples' tasks (the plan view koine/0.3/A03/T01 wires). */

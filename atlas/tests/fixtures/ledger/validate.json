@@ -3668,6 +3668,231 @@
     "status": 0
   },
   {
+    "name": "finding.assign basis an answer of krepi",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krepi-580"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis an answer of kyto",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "kyto-150"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis an answer of krino",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krino-12"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis an answer of kalyx",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "kalyx-20261204T0915Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis an answer of kosmo, to the second",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "kosmo-20261201T080000Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis an answer of koine",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "koine-20261222T0623Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis koine and a year",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "koine-2026"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.assign basis an answer of koine and more",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "koine-20261222T0623Z 第 1 题"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.assign basis a time under krepi",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krepi-20261222T0623Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 400
+  },
+  {
     "name": "finding.assign basis in words",
     "event": {
       "id": "fixture-finding.assign-DD-205",
@@ -3817,6 +4042,167 @@
         "decision": "DD-1"
       },
       "sig": "me0jEYcQ4iUGlSrO6zoBqaczp6d/SINaaTLfa1SML+2AYkjHwjWCjKehOf2m4tnJI5STbBeJvnVPrepKbiZ0xg=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.note basis an answer of krepi",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "krepi-580"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis an answer of kyto",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "kyto-150"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis an answer of krino",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "krino-12"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis an answer of kalyx",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "kalyx-20261204T0915Z"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis an answer of kosmo",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "kosmo-20261201T0800Z"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis an answer of koine, to the second",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "koine-20261222T062300Z"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis koine and a year",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "koine-2026"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
     },
     "status": 400
   },

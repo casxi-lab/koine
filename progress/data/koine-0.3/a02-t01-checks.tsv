@@ -1,0 +1,91 @@
+no	counted	location	code	category	reads	after_cutover	destination
+1	否	koine@05c5689d:atlas/ci/warnings.ts:153	register-finding	register	登记表的发现编号须在状态页上	告警登记表	留
+2	否	koine@05c5689d:atlas/extractor/join.ts:580	join-finding-late-claim	finding	T14 登记行对记录	krino 的状态页	留
+3	否	koine@05c5689d:atlas/extractor/join.ts:634	join-status-missing	status-row	计划中有而无状态行	各项目（计划页或导出）	留
+4	否	koine@05c5689d:atlas/extractor/join.ts:660	join-status-unknown	status-row	T08/T09 状态行	krino 的状态页	留
+5	否	koine@05c5689d:atlas/extractor/join.ts:970	join-finding-history-missing	history	T14 的历史（回放）	各项目切换之前的提交（时间线）	留
+6	否	koine@05c5689d:atlas/extractor/join.ts:1051	join-finding-source-record	finding	T14 来源格对记录	krino 的状态页	留
+7	否	koine@05c5689d:atlas/extractor/join.ts:1144	join-od-decider-unconfirmed	decision	T13 记入格对 ADR	krino 的状态页	留
+8	否	koine@05c5689d:atlas/extractor/join.ts:1222	active-slot-mismatch	reserved	预留行：T10 对 T14 承接任务列	已切换的项目（导出的 slot）	留
+9	否	koine@05c5689d:atlas/extractor/join.ts:1224	active-slot-mismatch	reserved	预留行：T09 对 T10	已切换的项目（导出的 slot）	留
+10	否	koine@05c5689d:atlas/extractor/join.ts:1237	active-slot-mismatch	next	T10 对 TS-17（受检的镜像）	krino 的状态页	留
+11	是	koine@05c5689d:atlas/extractor/join.ts:1240	active-slot-mismatch	reserved	预留行：T10 对 T14 承接任务列	没有对象：这两个分支只看设预留行而没有切换的项目，krino 不设预留行	删去，同一处由 `reserved-next-step` 判（DD-223）
+12	否	koine@05c5689d:atlas/extractor/join.ts:1242	active-slot-mismatch	next	T10 对 TS-17（受检的镜像）	krino 的状态页	留
+13	是	koine@05c5689d:atlas/extractor/join.ts:1244	active-slot-mismatch	reserved	预留行：T09 对 T10	没有对象：这两个分支只看设预留行而没有切换的项目，krino 不设预留行	删去，同一处由 `reserved-next-step` 判（DD-223）
+14	否	koine@05c5689d:atlas/extractor/join.ts:1280	join-project-state-derived	overview	T16 工作状态对各版本	进度总览的项目表（各项目照旧手写一行）	留
+15	否	koine@05c5689d:atlas/extractor/join.ts:1288	join-current-version	overview	T16 第一个链接所指的版本	进度总览的项目表（各项目照旧手写一行）	留
+16	否	koine@05c5689d:atlas/extractor/join.ts:1596	join-dangling-ref	reference	引用对发现、决定实体（实体读自状态页）	全部文档的引用	留
+17	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:303	slot-count-unparsed	slots	T54 活动位数	krino 的状态页	留
+18	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:324	next-step-shape	next	T10 下一步的写法与条数（受检的镜像）	krino 的状态页	留
+19	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:468	reserved-next-step	reserved	预留行：T09 对 T10	已切换的项目（导出的 slot）	留
+20	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:470	reserved-next-step	reserved	预留行：T10 对 T14 承接任务列	已切换的项目（导出的 slot）	留
+21	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:472	reserved-next-step	reserved	预留行：T10 对 T14 承接任务列与依赖	已切换的项目（导出的 slot）	留
+22	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:491	finding-register	finding	T14 发现两表的表头	krino 的状态页	留
+23	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:495	finding-register	finding	T14 发现两表的表头相同	krino 的状态页	留
+24	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:505	finding-state-table	finding	T14 发现的状态对所在的表	krino 的状态页	留
+25	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:507	finding-state-table	finding	T14 发现的状态对所在的表	krino 的状态页	留
+26	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:511	finding-date	finding	T14 发现的日期	krino 的状态页	留
+27	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:513	finding-severity	finding	T14 发现的分级前缀	krino 的状态页	留
+28	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:519	finding-register	finding	T14 发现登记的承接任务列	krino 的状态页	留
+29	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:530	finding-assignee-format	finding	T14 承接任务列	krino 的状态页	留
+30	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:535	finding-assignee-format	finding	T14 承接任务列	krino 的状态页	留
+31	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:539	finding-assignee-unknown	finding	T14 承接任务列对计划	krino 的状态页	留
+32	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:540	finding-assignee-unknown	finding	T14 承接任务列对计划	krino 的状态页	留
+33	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:580	stage-status-queue-position	status-row	T09 说明格不写队列位次	krino 的状态页	留
+34	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:595	stage-milestone-state	mirror	T08 里程碑行对任务（受检的镜像）	krino 的状态页	留
+35	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:599	stage-milestone-note	mirror	T08 里程碑行的说明对任务（受检的镜像）	krino 的状态页	留
+36	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:699	readme-project-row	overview	T16 该项目一行的格数	进度总览的项目表（各项目照旧手写一行）	留
+37	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:710	readme-state-value	overview	T16 该项目一行的工作状态对状态行	进度总览的项目表（各项目照旧手写一行）	留
+38	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:717	readme-record-link	overview	T16 该项目一行的第一个链接	进度总览的项目表（各项目照旧手写一行）	留
+39	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:723	readme-record-link	overview	T16 该项目一行的第一个链接	进度总览的项目表（各项目照旧手写一行）	留
+40	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:730	readme-state-value	overview	T16 该项目一行的工作状态对状态行	进度总览的项目表（各项目照旧手写一行）	留
+41	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:732	readme-state-stale	overview	T16 该项目一行的工作状态对状态行	进度总览的项目表（各项目照旧手写一行）	留
+42	否	koine@05c5689d:atlas/extractor/sources/stage-pages.ts:734	readme-state-stale	overview	T16 该项目一行的工作状态对状态行	进度总览的项目表（各项目照旧手写一行）	留
+43	否	koine@05c5689d:atlas/extractor/sources/stages.ts:425	stage-page-row	status-row	里程碑状态页上的任务状态行（计划一侧同码）	各项目（计划页或导出）	留
+44	否	koine@05c5689d:atlas/extractor/sources/stages.ts:435	stage-page-row	status-row	里程碑状态页上的任务状态行（计划一侧同码）	各项目（计划页或导出）	留
+45	否	koine@05c5689d:atlas/extractor/sources/stages.ts:452	stage-id-invalid	status-row	状态行的编号（计划一侧同码）	各项目（计划页或导出）	留
+46	否	koine@05c5689d:atlas/extractor/sources/stages.ts:456	stage-id-stage	status-row	状态行的编号属本阶段（计划一侧同码）	各项目（计划页或导出）	留
+47	否	koine@05c5689d:atlas/extractor/sources/stages.ts:480	stage-status-duplicate	status-row	T08/T09 状态行	krino 的状态页	留
+48	否	koine@05c5689d:atlas/extractor/sources/stages.ts:482	stage-status-row	status-row	T08/T09 状态行	krino 的状态页	留
+49	否	koine@05c5689d:atlas/extractor/sources/stages.ts:489	stage-status-note	status-row	T08/T09 说明格的字数（TS-19）	krino 的状态页	留
+50	否	koine@05c5689d:atlas/extractor/sources/stages.ts:493	stage-status-unpassed	status-row	T08/T09 状态行	krino 的状态页	留
+51	否	koine@05c5689d:atlas/extractor/sources/stages.ts:544	stage-status-cancelled	status-row	T08/T09 状态行	krino 的状态页	留
+52	否	koine@05c5689d:atlas/extractor/sources/stages.ts:545	stage-status-undefined	status-row	T08/T09 状态行	krino 的状态页	留
+53	否	koine@05c5689d:atlas/extractor/sources/stages.ts:551	stage-status-missing	status-row	里程碑缺状态行	krino 的状态页	留
+54	否	koine@05c5689d:atlas/extractor/sources/stages.ts:556	stage-complete-dependency	mirror	里程碑行对任务（受检的镜像）；任务一支对依赖	各项目（计划页或导出）	留
+55	否	koine@05c5689d:atlas/extractor/sources/stages.ts:616	stage-queue-order	status-input	推进队列，以状态行的 COMPLETE 为输入	各项目（状态取自导出）	留
+56	否	koine@05c5689d:atlas/extractor/sources/stages.ts:618	stage-queue-dependency	status-input	推进队列，以状态行的 COMPLETE 为输入	各项目（状态取自导出）	留
+57	否	koine@05c5689d:atlas/extractor/sources/stages.ts:704	stage-depth	status-input	链深，以状态行的 COMPLETE 为输入	各项目（状态取自导出）	留
+58	否	koine@05c5689d:atlas/extractor/sources/status.ts:684	table-header-drift	page	状态页上各类表的表头（含 T08、T09、T12–T14）	krino 的状态页	留
+59	否	koine@05c5689d:atlas/extractor/sources/status.ts:695	table-row-width	page	状态页上各类表的格数（含 T08、T09、T12–T14）	krino 的状态页	留；只有进度总览项目表那一处的调用（同一文件 `:1487`）合并，由 `readme-project-row` 报（DD-226），不计入 2；阶段表的调用（`:1574`）照留
+60	否	koine@05c5689d:atlas/extractor/sources/status.ts:720	status-header-variant	page	状态表表头的变体	krino 的状态页	留
+61	否	koine@05c5689d:atlas/extractor/sources/status.ts:727	status-bad-id	status-row	T08/T09 状态行	krino 的状态页	留
+62	否	koine@05c5689d:atlas/extractor/sources/status.ts:731	status-foreign-id	status-row	T08/T09 状态行	krino 的状态页	留
+63	否	koine@05c5689d:atlas/extractor/sources/status.ts:736	status-vocabulary	status-row	T08/T09 状态行	krino 的状态页	合并为一条，由 `stage-status-row` 报（DD-220），不计入 2
+64	否	koine@05c5689d:atlas/extractor/sources/status.ts:742	status-result-unparsed	status-row	T08/T09 状态行	krino 的状态页	留
+65	否	koine@05c5689d:atlas/extractor/sources/status.ts:746	status-free-text	status-row	T08/T09 状态行	krino 的状态页	留
+66	否	koine@05c5689d:atlas/extractor/sources/status.ts:762	status-duplicate	status-row	T08/T09 状态行	krino 的状态页	留
+67	否	koine@05c5689d:atlas/extractor/sources/status.ts:914	next-item-unparsed	next	T10 下一步（受检的镜像）	krino 的状态页	合并为一条，由 `next-step-shape` 报（DD-223），不计入 2
+68	否	koine@05c5689d:atlas/extractor/sources/status.ts:1001	od-duplicate	decision	T12/T13 决定	krino 的状态页	留
+69	否	koine@05c5689d:atlas/extractor/sources/status.ts:1022	od-table-place	decision	T12/T13 决定表所在的节	krino 的状态页	留
+70	否	koine@05c5689d:atlas/extractor/sources/status.ts:1036	od-bad-id	decision	T12/T13 决定	krino 的状态页	留
+71	否	koine@05c5689d:atlas/extractor/sources/status.ts:1059	od-bad-id	decision	T12/T13 决定	krino 的状态页	留
+72	否	koine@05c5689d:atlas/extractor/sources/status.ts:1070	od-bad-day	decision	T13 已决定的日期	krino 的状态页	留
+73	否	koine@05c5689d:atlas/extractor/sources/status.ts:1296	finding-bad-id	finding	T14 发现	krino 的状态页	留
+74	否	koine@05c5689d:atlas/extractor/sources/status.ts:1301	finding-duplicate	finding	T14 发现	krino 的状态页	留
+75	否	koine@05c5689d:atlas/extractor/sources/status.ts:1307	finding-prefix-project	finding	T14 发现	krino 的状态页	留
+76	否	koine@05c5689d:atlas/extractor/sources/status.ts:1492	readme-unknown-project	overview	T16 该项目一行的项目名	进度总览的项目表（各项目照旧手写一行）	留
+77	否	koine@05c5689d:atlas/extractor/sources/status.ts:1500	status-vocabulary	overview	T16 该项目一行的状态（生命周期）	进度总览的项目表（各项目照旧手写一行）	留（与 `readme-state-value` 判的不是同一格）
+78	否	koine@05c5689d:atlas/extractor/sources/status.ts:1506	status-vocabulary	overview	T16 该项目一行的工作状态	进度总览的项目表（各项目照旧手写一行）	合并为一条，由 `readme-state-value` 报（DD-226），不计入 2
+79	否	koine@05c5689d:atlas/extractor/sources/status.ts:1690	status-duplicate	status-row	T08/T09 状态行	krino 的状态页	留
+80	否	koine@05c5689d:atlas/extractor/sources/status.ts:1718	next-unknown-task	next	T10 下一步对状态行（受检的镜像）	krino 的状态页	留
+81	否	koine@05c5689d:atlas/extractor/timeline.ts:247	table-row-width	history	历史版本的表格数（回放）	各项目切换之前的提交（时间线）	留
+82	否	koine@05c5689d:atlas/extractor/timeline.ts:273	status-row-id	history	历史版本的状态行（回放）	各项目切换之前的提交（时间线）	留
+83	否	koine@05c5689d:atlas/extractor/timeline.ts:277	status-row-duplicate	history	历史版本的状态行（回放）	各项目切换之前的提交（时间线）	留
+84	否	koine@05c5689d:atlas/extractor/timeline.ts:285	status-vocabulary	history	历史版本的状态行（回放）	各项目切换之前的提交（时间线）	留
+85	否	koine@05c5689d:atlas/extractor/timeline.ts:286	status-vocabulary	history	历史版本的状态行（回放）	各项目切换之前的提交（时间线）	留
+86	否	koine@05c5689d:atlas/extractor/timeline.ts:308	finding-bad-id	history	历史版本的发现（回放）	各项目切换之前的提交（时间线）	留
+87	否	koine@05c5689d:atlas/extractor/timeline.ts:312	finding-duplicate	history	历史版本的发现（回放）	各项目切换之前的提交（时间线）	留
+88	否	koine@05c5689d:atlas/extractor/timeline.ts:322	finding-state-vocabulary	history	历史版本的发现（回放）	各项目切换之前的提交（时间线）	留
+89	否	koine@05c5689d:atlas/extractor/timeline.ts:347	od-bad-id	history	历史版本的决定（回放）	各项目切换之前的提交（时间线）	留
+90	否	koine@05c5689d:atlas/extractor/timeline.ts:351	od-duplicate	history	历史版本的决定（回放）	各项目切换之前的提交（时间线）	留

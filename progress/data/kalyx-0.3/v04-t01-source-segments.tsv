@@ -1,0 +1,14 @@
+segment	disposition	title	spans	lines	definitions	theorems	statement_lines	proof_lines	statements	reason
+S1	本份	邻值（值层）	1244–1635;1684–1771;1777–2009	713	4	41	133	519	NeighbourSteps	承接 OD-C66 A2 留下的邻值部分
+S2	本份	邻值（位模式步进）	2535–2736;2780–2868	291	1	22	54	214	NeighbourSteps	承接 OD-C66 A2 留下的步进部分
+S3	本份	由最近舍入推出定向舍入	3095–3778	684	0	37	180	449	DirectedRoundingFromNearest	src/binary64/directed.rs 的规格来源
+S4	本份	有界区间	3922–4341	420	17	25	182	156	BoundedIntervalOperations	端点为实数的区间运算、错误与未决状态
+S5	本份	无界区间	4342–4761;4786–4787	422	14	27	120	233	ExtendedIntervalOperations	端点为扩展实数，含溢出
+S6	本份	公开边界	4788–4872	85	4	6	43	13	PublicScalarBoundary	FP-R05，A2 陈述、A1 测试（ADR-0104 DP04）；三条定理用到的 fromF64 随 X1 移出，改用 toReal 陈述
+S7	本份	双双精度	4873–5058;5071–5087;5099–5100	205	7	9	93	79	DoubleDoubleNormalization;DoubleDoubleErrorDomains	规范化与误差、完成性定义域（ADR-0104 DP03）
+S8	本份	见证：舍入、区间、公开边界与步进	6255–6280;6370–6390;6426–6475;7098–7130;7201–7283;7336–7355;7369–7501	366	0	17	107	239	IntervalWitnesses	directed_witness 5 行已含在第一份的 RoundingAndOperationWitnesses 中，不重复登记；xinterval_witness 删去用到 toInterval 的第三项（来源 7209、7223 行，随 X2 移出）
+S9	本份	见证：双双精度	6476–6864	389	0	18	82	289	DoubleDoubleWitnesses	反例与非平凡性
+X1	移出	binary64 输入	3779–3877	99	3	7	40	46	-	有理数与 binary64 互转的规格不做（任务行“不含”，A1）
+X2	移出	转换到 RealBall	4762–4785	24	1	2	10	11	-	同 X1，对应 src/binary64/conversion.rs
+X3	移出	基本函数的误差界	5059–5070;5088–5098	23	1	1	18	3	-	可重现基本函数的规格不做（V04/T00 任务行“不含”，A1）
+X4	移出	输入转换的见证	7131–7200	70	1	1	40	28	-	同 X1

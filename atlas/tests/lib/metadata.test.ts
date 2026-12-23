@@ -6,7 +6,8 @@
 // a value the model's type does not have is an error.
 //
 // Fixtures: tests/fixtures/lib/metadata.md is koine's docs/governance/metadata.md as koine@5de7af56 has it (koine/0.3/A01/T00
-// batch 1, before the ## 台账 section and T55–T60 of koine#886)
+// batch 1, before the ## 台账 section and T55–T60 of koine#886,
+// but for krino's row, as spec-setup.ts says)
 // (the table spec, ADR-0078; its tables are found as the spec gives them);
 // tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
 
@@ -34,8 +35,8 @@ const withoutRow = (start: string) => PAGE.split('\n').filter(l => !l.startsWith
 
 const START = 'progress/history/koine/2026-11-20-a02-t00-start.md';
 const startRecord = (extra: string) => `---\nkind: start\ndate: 2026-11-20\ntask: koine/0.1/A02/T00\nbaseline: [koine@ad2567b9]\n${extra}---\n\n# 开工记录：koine/0.1/A02/T00\n`;
-const recordKeyWarnings = (text: string, page: string) =>
-  parseRecord(START, text, ctx, { rules: rulesOf(page).rules }).diagnostics.filter(d => d.code === 'record-front-matter-key').map(d => d.message.replace(`${START}: `, ''));
+const recordKeyErrors = (text: string, page: string) =>
+  check({ [START]: text }, { page }).filter(d => d.code === 'front-matter-key').map(d => d.message.replace(`${START}:1: `, ''));
 
 const ADR_PATH = 'docs/decisions/0099-x.md';
 const adr = (extra: string) => `---\nkind: adr\ndate: 2026-11-20\nstatus: accepted\nprojects: [koine]\n${extra}---\n\n# ADR-0099：x\n\n- 日期：2026-11-20\n- 状态：已采纳。\n\n## 决策\n\n决策。\n`;
@@ -52,8 +53,9 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(rules.recordKinds!.size).toBe(17);
     expect(['step', 'integration'].every(k => rules.recordKinds!.has(k))).toBe(true);
     expect(rules.recordKinds!.has('ledger')).toBe(false);
-    expect(rules.recordKeys!.size).toBe(11 + 14);
-    expect(['context', 'criteria_reopened', 'date_end'].every(k => rules.recordKeys!.has(k))).toBe(true);
+    const recordKeys = new Set([...rules.recordSchemas!.values()].flatMap(s => [...s]));
+    expect(recordKeys.size).toBe(11 + 14);
+    expect(['context', 'criteria_reopened', 'date_end'].every(k => recordKeys.has(k))).toBe(true);
     expect(rules.docFields!.map(f => [f.key, f.scopes.length])).toEqual([
       ['kind', 6], ['date', 3], ['baseline', 3], ['codes', 1], ['lifecycle', 6], ['successor', 6], ['projects', 4],
     ]);
@@ -113,13 +115,13 @@ describe('the tables of docs/governance/metadata.md', () => {
 
   it('knows a record key only when the page\'s table has it', () => {
     const text = startRecord('owner_note: "x"\n');
-    expect(recordKeyWarnings(text, PAGE)).toEqual(['unknown front matter key owner_note']);
+    expect(recordKeyErrors(text, PAGE)).toEqual(['unknown keys for kind start: owner_note']);
     // One row added to the common key table: the key is known.
-    expect(recordKeyWarnings(text, withRow('| `resolves` | 本记录解决的发现与负责人决定项 |', '| `owner_note` | 说明 |'))).toEqual([]);
-    // The context row taken out: a start record's context is unknown again.
+    expect(recordKeyErrors(text, withRow('| `resolves` | 本记录解决的发现与负责人决定项 |', '| `owner_note` | 说明 |'))).toEqual([]);
+    // The context row and its name in the kind's row taken out: a start record's context is unknown again.
     const context = startRecord('context:\n  - plans/koine.md\n');
-    expect(recordKeyWarnings(context, PAGE)).toEqual([]);
-    expect(recordKeyWarnings(context, withoutRow('| `context` | `start` |'))).toEqual(['unknown front matter key context']);
+    expect(recordKeyErrors(context, PAGE)).toEqual([]);
+    expect(recordKeyErrors(context, withoutRow('| `context` | `start` |').replace('| `denominators`、`context` |', '| `denominators` |'))).toEqual(['unknown keys for kind start: context']);
   });
 
   it('knows an ADR key only when the page\'s table has it', () => {
@@ -147,9 +149,9 @@ describe('the tables of docs/governance/metadata.md', () => {
     const page = PAGE.replace('| 键 | 值 |\n', '| 键名 | 值 |\n');
     const { rules, diagnostics } = rulesOf(page);
     expect(diagnostics.map(d => [d.level, d.code])).toEqual([['warning', 'table-header-drift']]);
-    expect(rules.recordKeys).toBeUndefined();
+    expect(rules.recordSchemas).toBeUndefined();
     expect(rules.recordKinds?.size).toBe(17);
-    expect(recordKeyWarnings(startRecord('owner_note: "x"\n'), page)).toEqual([]);
+    expect(recordKeyErrors(startRecord('owner_note: "x"\n'), page)).toEqual([]);
   });
 
   it('reports a 适用 term or a group row it cannot read and leaves it out', () => {
@@ -168,7 +170,6 @@ describe('the tables of docs/governance/metadata.md', () => {
     expect(got.diagnostics.map(d => [d.level, d.code])).toEqual([['info', 'metadata-rules-missing']]);
     // Read once per context.
     expect(await readMetadataRules(missing)).toBe(got);
-    expect(parseRecord(START, startRecord('owner_note: "x"\n'), ctx).diagnostics.filter(d => d.code === 'record-front-matter-key')).toEqual([]);
     expect(parseAdr(adr('reviewers: [koine]\n'), ADR_PATH, ctx).diagnostics.filter(d => d.code === 'adr-front-matter-field')).toEqual([]);
   });
 });

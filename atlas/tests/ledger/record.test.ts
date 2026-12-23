@@ -21,6 +21,7 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
+import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
 import { spec } from './agent-fixture.ts';
@@ -318,6 +319,25 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(s.server.events.map(e => e.id)).toEqual(ids);
   });
 
+  it('the claims\' submit answered internal: the record is written, its claims may be stored, exit 5; sent again with their ids, each is in the ledger once (DD-460; koine/0.3/A05/T10 D2)', async () => {
+    const s = setup();
+    const rec = `progress/history/koine/${SAMPLES.close.file}`;
+    const w = await tool(s, ['record', 'new', 'close', ...SAMPLES.close.argv, '--write'], { submit: () => ({ ok: false, code: 'internal', reason: 'internal error', rejected: [] }) });
+    expect(w.code, w.text).toBe(5);
+    expect(w.text).not.toMatch(/refused:|nothing was written|were not stored/);
+    expect(status(s)).toBe(`?? ${rec}\n`);
+    const said = w.err.join('\n');
+    expect(said).toContain(`ledger:write: record new: ${rec} is written; its claims were handed, and the ledger agent answered internal (internal error): it failed on the request and does not say how far it went. These may be stored, or wait in its queue:\n  claim.propose ${T}, id record-test-`);
+    expect(said).toContain('without the drafts found, and `submit --draft <file> --write` (not `record new … --replace`, which gives new ids)');
+    expect(w.out.at(-1)).toBe(`台账：宣称已发出、代理答 \`internal\`，可能已存入（记录已写；怎样查证与补交见上）；合并后由对账器写 \`record.merged\`（${rec}）`);
+    const outcomes = (JSON.parse(w.out.at(-2)!) as { outcomes: { event: { id: string } }[] }).outcomes;
+    const ids = outcomes.map(o => o.event.id);
+    expect(ids.length).toBeGreaterThan(1);
+    // the stub stored them before it answered: all are found, none is left to send
+    expect(s.server.events.map(e => e.id)).toEqual(ids);
+    for (const id of ids) expect(said).toContain(`, id ${id}`);
+  });
+
   it('a claim the write does not store: the record is written, the claim handed again as the message says (R1-4)', async () => {
     const s = setup();
     const refuse = (a: Answer): Answer => ({ ...a, ok: false, outcomes: (a.outcomes ?? []).map((o, i) => (i === 1 ? { index: 1, status: 'refused', code: 'server-500', reason: 'refused (test)' } : o)) });
@@ -408,6 +428,20 @@ describe('numbers (inventory no 13, 24, 25)', () => {
     expect(ref.text).toContain('refused: ledger-ref-unknown: OD-D20 is neither in the ledger nor at most the floor of OD-D');
     expect(status(s)).toBe('');
   });
+  it('an ADR number is judged while the five read 台账, whatever krino\'s row reads, and not once one of the five is rolled back (koine/0.3/A05/T11 D2; OD-D331, OD-D661)', async () => {
+    const five: Record<string, LedgerState> = { koine: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账', krepi: '台账' };
+    const write = async (rows: Record<string, LedgerState>) => {
+      const s = setup();
+      s.local = { ...s.local, ledger: { tip: 'b'.repeat(40), at: NOW }, pages: { ...s.local.pages, effectivity: new Map(Object.entries(rows)), keys: new KeyDirectory([{ key: 'test', first: 1, last: null, public: createPublicKey(s.deps.key) }]) } };
+      writeFileSync(path.join(s.root, 'body.md'), '照 ADR-0098。\n');
+      const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--body', path.join(s.root, 'body.md')]);
+      return [r.code, /refused: (ledger-ref-[a-z]+: ADR-\d{4})/.exec(r.text)?.[1] ?? 'none refused'];
+    };
+    const judged = [1, 'ledger-ref-unleased: ADR-0098'];
+    expect({ 'no row': await write(five), 影子: await write({ ...five, krino: '影子' }), 台账: await write({ ...five, krino: '台账' }), 已回退: await write({ ...five, krino: '已回退' }) })
+      .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
+    expect(await write({ ...five, kosmo: '已回退', krino: '台账' })).toEqual([0, 'none refused']);
+  });
 });
 
 describe('the readback (inventory no 23)', () => {
@@ -425,10 +459,10 @@ describe('the readback (inventory no 23)', () => {
     expect(s.server.events).toEqual([]);
     expect([...s.reads[0].keys()]).toEqual([rec]);
     expect(s.reads[0].get(rec)).toMatch(/^---\nkind: stop\n/);
-    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-front-matter-differs', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
+    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-no-h1', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
     const ok = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
     expect(ok.code, ok.text).toBe(0);
-    expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-front-matter-differs');
+    expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-no-h1');
     s.answer = { ran: false, why: 'casxi-build cannot be read', ms: 1 };
     expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--replace'])).text).toContain('the readback did not run: casxi-build cannot be read');
   });

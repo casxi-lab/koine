@@ -163,12 +163,12 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
     ]);
   });
 
-  it('gives its proposal to kzeta in the diff list (DD-282: the projects of proposals are the key table\'s)', () => {
+  it('gives its plan and its target scope to kzeta in the diff list', () => {
     const { table, problems } = readTsv(r.list, undefined, new Set(['inferred', 'value']));
     expect(problems).toEqual([]);
     expect(table.header).toEqual([...DIFF_LIST_COLUMNS]);
-    const rows = table.rows.map(x => x.fields).filter(f => f[3] === 'docs/proposals/kzeta-sample.md');
-    expect(rows.length).toBeGreaterThan(0);
+    const rows = table.rows.map(x => x.fields);
+    expect(new Set(rows.map(f => f[0]))).toEqual(new Set(['plan', 'scope']));
     // project kzeta; no migration task: a project founded later has none.
     expect(rows.map(f => [f[1], f[8]])).toEqual(rows.map(() => ['kzeta', '-']));
   });

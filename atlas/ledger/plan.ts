@@ -19,7 +19,9 @@
 // Nothing is read from prose. Texts are read through the import's GitTree (one cat-file per commit for
 // what is new, by blob), and the parsed plans and heads are kept by blob, so walking commits one by
 // one reads only what changed. PlanSource keeps the last commits read for the reconciler and the
-// continuous mirror (their planAt is synchronous: `load` first, then `view`).
+// continuous mirror (their planAt is synchronous: `load` first, then `view`), each with the stages it was
+// read for: the overview's, and those of the effectivity table on the commit's first parent
+// (reconcile/views.ts; koine/0.3/A05/T10 D4).
 
 import { parseCtx } from '../extractor/lib/context.ts';
 import { withTableSpec, type TableSpec } from '../extractor/lib/spec.ts';
@@ -147,11 +149,11 @@ function specOf(metadata: string | undefined, commit: string): TableSpec | undef
 }
 
 /**
- * The plan at the tree's commit; `extra` adds stages (project → stage) to the overview's current ones;
- * `fallback` is the spec a commit without one is read with, as history; `order` gives the records'
- * merge order from git (without it, the order of their names).
+ * The plan at the tree's commit; `extra` adds stages (project and stage; one whose plan is not at the commit is
+ * left out) to the overview's current ones; `fallback` is the spec a commit without one is read with, as history;
+ * `order` gives the records' merge order from git (without it, the order of their names).
  */
-export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: ReadonlyMap<string, string> = new Map(), fallback?: TableSpec, order?: AddOrder): Promise<PlanAt> {
+export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: Iterable<readonly [string, string]> = [], fallback?: TableSpec, order?: AddOrder): Promise<PlanAt> {
   const own = specOf(await tree.read('docs/governance/metadata.md'), tree.commit);
   const history = own === undefined;
   const ts = own ?? fallback;
@@ -229,7 +231,8 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */
 export class PlanSource {
   private readonly cache = new PlanCache();
-  private readonly byCommit = new Map<string, PlanAt>();
+  /** The plan read at each commit, and the stages it was read for (`<project>/<stage>`), those without a plan there too. */
+  private readonly byCommit = new Map<string, { plan: PlanAt; asked: ReadonlySet<string> }>();
   private readonly order: AddOrder;
 
   /** `fallback`: the spec a commit without one is read with (main's, or the pinned commit's). */
@@ -237,19 +240,26 @@ export class PlanSource {
     this.order = new AddOrder(repo);
   }
 
-  /** Read the plan at `commit` (again only what changed since the commits read before). */
-  async load(commit: string): Promise<PlanAt> {
+  /**
+   * Read the plan at `commit` (again only what changed since the commits read before): the stages the overview links,
+   * and `extra`. Kept for the commit it answers any later call that asks no other stage; one that does reads it once
+   * more, with every stage asked for so far, so what is kept only grows.
+   */
+  async load(commit: string, extra: Iterable<readonly [string, string]> = []): Promise<PlanAt> {
     const have = this.byCommit.get(commit);
-    if (have) return have;
-    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache, new Map(), this.o.fallback?.(), this.order);
-    this.byCommit.set(commit, plan);
+    const stages = [...extra].map(([p, s]) => `${p}/${s}`);
+    if (have && stages.every(k => have.asked.has(k))) return have.plan;
+    const asked = new Set([...(have?.asked ?? []), ...stages]);
+    const plan = await readPlan(new GitTree(this.repo, commit, this.cache.blobs), this.cache, [...asked].map(k => k.split('/') as [string, string]), this.o.fallback?.(), this.order);
+    for (const [p, s] of plan.current) asked.add(`${p}/${s}`);
+    this.byCommit.set(commit, { plan, asked });
     while (this.byCommit.size > (this.o.keep ?? 16)) this.byCommit.delete(this.byCommit.keys().next().value!);
     return plan;
   }
 
   /** The plan read at `commit`, or undefined when `load` has not read it. */
   at(commit: string): PlanAt | undefined {
-    return this.byCommit.get(commit);
+    return this.byCommit.get(commit)?.plan;
   }
 
   /** The plan view at `commit` on a projection (and its events); before `load` read the commit, every answer is undefined. */

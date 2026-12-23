@@ -10,7 +10,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,12 +28,14 @@ import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
 import { alternate, ANSWERS_UNREAD, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
 import { catFile, GitTree } from '../../ledger/import/tree.ts';
 import { importDrafts } from '../../ledger/import/write.ts';
 import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
@@ -42,7 +44,7 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { ACTOR, FakeServer, gitStub, hideObject, missingFromBatch, samplePlan, spec } from './agent-fixture.ts';
+import { ACTOR, FakeServer, gitStub, hideObject, KRINO_METADATA, missingFromBatch, samplePlan, spec } from './agent-fixture.ts';
 
 // The replay of shared/ledger/projection.ts, counted (DD-242: the mirror starts a followed commit from a copy of the
 // projection the agent keeps, not from a replay); it replays as before.
@@ -417,6 +419,26 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     const odd = await imported(r, c, { confirmed: parseConfirmed(`subject\tfield\tvalue\trecord\n${KY}\twait.reason\tsomething\t${STOP}\n`) });
     expect(factOf(odd, 'task.stop', KY)).toBeDefined();
     expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
+  });
+
+  it('a stop of krino may be a criterion\'s prerequisite too: the candidate asks for wait.reason; the fact is the task.stop as before (koine/0.3/A05/T11 D3)', LIMIT, async () => {
+    // krino in 影子, its page and records kyto's samples under krino's numbers
+    const krino = (p: string) => readFileSync(path.join(SAMPLES, p), 'utf8').replaceAll('kyto', 'krino').replaceAll('MD-', 'FD-').replaceAll('OD-M', 'OD-F');
+    const STOP = 'progress/history/krino/2026-11-30-e00-t02-stop.md';
+    const r = new Repo(undefined, {
+      'docs/governance/metadata.md': KRINO_METADATA,
+      'docs/governance/tracking.md': tracking({ koine: '台账', kyto: '影子' }).replace('| kyto | 0.1 | 影子 |', '| kyto | 0.1 | 影子 |\n| krino | 0.1 | 影子 |'),
+      'progress/README.md': readFileSync(path.join(SAMPLES, 'progress/README.md'), 'utf8').replace(/^(\| casξ · )kyto( \|.*)$/m, l => `${l}\n${l.replaceAll('kyto', 'krino')}`),
+      'progress/projects/krino-0.1.md': krino('progress/projects/kyto-0.1.md'),
+      ...Object.fromEntries(readdirSync(path.join(SAMPLES, 'progress/history/kyto')).map(f => [`progress/history/krino/${f}`, krino(`progress/history/kyto/${f}`)])),
+    });
+    const res = await importAt({ spec: ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40))), tree: new GitTree(r.work, r.head()), git: new CliGit(r.work), projects: ['krino', 'kyto'], planAt, effectiveDay: () => undefined });
+    const stops = (p: string) => {
+      const task = `${p}/0.1/E00/T02`;
+      return [factOf(res, 'task.stop', task)!.value, candidatesOf(res, task).map(c => [c.field, c.value_source, c.reason.slice(0, 9)])];
+    };
+    expect(stops('krino')).toEqual([{ task: 'krino/0.1/E00/T02', record: STOP, rule: '—', until: '—' }, [['wait.reason', STOP, '可能是判据级前提：']]]);
+    expect(stops('kyto')).toEqual(JSON.parse(JSON.stringify(stops('krino')).replaceAll('krino', 'kyto')));
   });
 
   it('a confirmed value holds only while the page still says it: a BLOCKED row\'s while its stop record is the one confirmed, a reason only if wait.set writes it (verification 1 N2)', LIMIT, async () => {
@@ -1380,6 +1402,31 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(w.after(n).map(e => [e.type, e.mode])).toEqual([['claim.confirm', 'shadow'], ['record.merged', 'shadow'], ['genesis', 'derived'], ['claim.confirm', 'derived'], ['record.merged', 'derived']]);
   });
 
+  it('the merge of an instantiation with the close record of a task of the old stage: mirrored on the plan of the stage the table gives, not held with plan-unknown (koine/0.3/A05/T10 D1 (vi), D4; DD-381)', LIMIT, async () => {
+    const T = 'koine/0.3/A05/T01';
+    const w = world({ before: r => void r.merge({ 'plans/koine-0.3.md': stagePlanText('koine', '0.3', [{ id: T, criteria: ['D1', 'D2'] }]) }) });
+    await w.round();
+    const n = w.l.server.events.length;
+    const next = (text: string) => text.replaceAll('koine/0.3/', 'koine/0.4/').replaceAll('koine-0.3', 'koine-0.4').replaceAll('koine 0.3', 'koine 0.4');
+    const c = w.r.merge({
+      'progress/README.md': next(w.r.read('progress/README.md')), 'progress/projects/koine-0.4.md': next(w.r.read('progress/projects/koine-0.3.md')),
+      'plans/koine-0.4.md': stagePlanText('koine', '0.4', [{ id: 'koine/0.4/A00/T00' }]), 'docs/governance/tracking.md': tracking({ koine: '影子' }).replace('| koine | 0.3 |', '| koine | 0.4 |'),
+      'progress/history/koine/2026-12-07-a05-t01-close.md': `---\nkind: close\ndate: 2026-12-07\ntask: ${T}\nbatch: 1\ncriteria_checked: [D1, D2]\ncloses: true\nresult: PASS\n---\n\n本批勾选：D1、D2\n`,
+    });
+    expect(await w.reconciler.tick()).toMatchObject({ reconciled: 1 });
+    // the mirror with the views the agent wires (ledger/reconcile/views.ts)
+    const st: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(w.state())) as MirrorState };
+    const m = new Mirror({
+      spec: () => spec, repo: w.r.clone!, git: new CliGit(w.r.clone!), write: compute => w.l.agent.runInternal('importer', IMPORTER_ACTOR, compute), ...reconcileViews(w.r.clone!, () => spec, () => undefined), effectiveDay: () => undefined,
+      state: { load: () => st.s, save: x => (st.s = JSON.parse(JSON.stringify(x)) as MirrorState) }, since: w.since, target: () => w.reconciler.reconciledThrough() as string, now: () => '2026-12-06T12:00:00Z',
+    });
+    expect(await m.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect([st.s?.through, st.s?.alarm]).toEqual([c, undefined]);
+    const replayed = w.after(n).filter(e => e.mode === 'derived' && e.type === 'claim.confirm').map(e => [e.subject, (e.payload as { claim: string }).claim]);
+    expect(replayed).toEqual([[T, 'checked'], [T, 'close']]);
+    expect(replay(spec, w.l.server.events).groups.main.tasks[T]).toMatchObject({ closed: true, result: 'PASS' });
+  });
+
   it('after a merge only what differs is written: one changed row is one event (no 23)', LIMIT, async () => {
     const w = world();
     await w.round();
@@ -1859,7 +1906,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
 });
 
 describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {
-  const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };
+  const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1', krino: '0.1' };
   const tracking = (rows: Record<string, string>) => ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |',
     ...Object.entries(rows).map(([p, st]) => `| ${p} | ${STAGES[p]} | ${st} |`), ''].join('\n');
   const tree = (rows: Record<string, string>) => ({
@@ -1867,10 +1914,15 @@ describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 q
     read: async (p: string) => (p === 'docs/governance/tracking.md' ? tracking(rows) : undefined),
     list: async (dir: string) => (dir === 'docs/decisions' ? ['docs/decisions/0076-a.md', 'docs/decisions/0083-b.md', 'docs/decisions/README.md'].map(path => ({ path, blob: 'b' })) : []),
   }) as unknown as GitTree;
-  const five = Object.fromEntries(Object.keys(STAGES).map(p => [p, '台账']));
-  it('is written once every leasing project reads 台账 (the import of the last cutover): the highest ADR of docs/decisions/', async () => {
+  const five = Object.fromEntries(['koine', 'krepi', 'kalyx', 'kosmo', 'kyto'].map(p => [p, '台账']));
+  it('is written once the five read 台账 (the import of the last cutover): the highest ADR of docs/decisions/', async () => {
     expect(await adrFloor(tree(five), spec, TS)).toEqual({ prefix: 'ADR', max: 83, path: 'docs/decisions/0083-b.md', line: 1 });
     expect(await adrFloor(tree({ ...five, kyto: '影子' }), spec, TS)).toBeUndefined();
     expect(await adrFloor(tree({ koine: '台账' }), spec, TS)).toBeUndefined();
+  });
+  it('does not wait for krino, nor does krino make up for one of the five (koine/0.3/A05/T11 D2; OD-D661)', async () => {
+    const max = async (rows: Record<string, string>) => (await adrFloor(tree(rows), spec, TS))?.max;
+    expect({ 影子: await max({ ...five, krino: '影子' }), 台账: await max({ ...five, krino: '台账' }), 已回退: await max({ ...five, krino: '已回退' }) }).toEqual({ 影子: 83, 台账: 83, 已回退: 83 });
+    expect(await max({ ...five, kosmo: '已回退', krino: '台账' })).toBeUndefined();
   });
 });

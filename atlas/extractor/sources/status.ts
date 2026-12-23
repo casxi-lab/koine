@@ -22,12 +22,12 @@ import { posix } from 'node:path';
 import type { Nodes } from 'mdast';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import type {
-  Budget, Day, Diagnostic, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
+  Budget, Day, Diagnostic, Entity, EntityId, Finding, FindingState, Md, OwnerDecision, Project, ProjectId, Result, Sample,
   SourceRef, Work,
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
-import { ledgerSrc, ledgerViewOf, pointerOf, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
+import { ledgerSrc, ledgerViewOf, pointerOf, readBeside, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
 import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable, headerText, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
@@ -150,6 +150,20 @@ export function mergeProseDecision(prev: OwnerDecisionX, od: OwnerDecisionX): vo
   const listed = uniq([...(prev.listedAdrs ?? []), ...(od.listedAdrs ?? [])]).filter(id => !sure.has(id));
   if (listed.length > 0) prev.listedAdrs = listed;
   else delete prev.listedAdrs;
+}
+
+/**
+ * A decision `e` that `entities` hold already, from another page of the project (the same decided OD can be named on
+ * two: kalyx 0.1 and 0.2): a row takes the place of what prose says, and prose adds its deciders to what is there.
+ * False when `e` or what holds its number is no decision.
+ */
+export function mergeDecision(entities: Entity[], e: Entity): boolean {
+  const at = entities.findIndex(x => x.id === e.id);
+  if (at === -1 || entities[at].kind !== 'owner-decision' || e.kind !== 'owner-decision') return false;
+  const [prev, od] = [entities[at] as OwnerDecisionX, e as OwnerDecisionX];
+  if (prev.stateSource === 'prose' && od.stateSource !== 'prose') entities[at] = od;
+  else if (od.stateSource === 'prose') mergeProseDecision(prev, od);
+  return true;
 }
 
 export interface StatusPageInfo {
@@ -1630,13 +1644,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   const entityIds = new Set<string>();
   const addEntity = (e: OwnerDecisionX | FindingX | Sample, which: string) => {
     if (entityIds.has(e.id)) {
-      // The same decided OD can be named on two pages of a project (kalyx 0.1 and 0.2).
-      const prev = out.entities.find(x => x.id === e.id) as OwnerDecisionX | undefined;
-      if (prev?.kind === 'owner-decision' && e.kind === 'owner-decision') {
-        if (prev.stateSource === 'prose' && e.stateSource !== 'prose') out.entities[out.entities.indexOf(prev)] = e;
-        else if (e.stateSource === 'prose') mergeProseDecision(prev, e as OwnerDecisionX);
-        return;
-      }
+      if (mergeDecision(out.entities, e)) return;
       out.diagnostics.push(diag('warning', `${which}-duplicate`, `${e.id} appears on more than one status page; the first is kept`, e.src));
       return;
     }
@@ -1662,7 +1670,9 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   // A switched project's current stage (the ledger effectivity table, koine/0.3/A05/T02 D3): its status pages are
   // pointer pages, read only for the exception sections that stay on them; the seven sections come from the rendered
   // page of the export, read after the pages (its rows, decisions and findings carry the export's commit and seq). The
-  // stage read beside a new one the export has not written is read so too (stageReads; koine/0.3/A04/T03 D3).
+  // stage read beside a new one the export has not written is read so too (stageReads; koine/0.3/A04/T03 D3), for its
+  // tasks' states and the definitions of its decisions and findings: what the reading says of its page is not reported
+  // (koine/0.3/A04/T07 D2). The other stages the project left are sources/closed-stages.ts's.
   const pages: { text: string; src: SourceRef; opts: StatusPageOptions; stage?: LedgerStage }[] = [];
   for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
     const meta = pageMeta(path);
@@ -1680,7 +1690,10 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     if (s.page === undefined) continue;
     pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage) }, stage: s });
   }
+  /** The rendered pages read beside a new stage, whose diagnostics are left out. */
+  const beside = new Set<string>();
   for (const { text, src, opts, stage } of pages) {
+    const said = out.diagnostics.length;
     const res = parseStatusPage(text, src, opts);
     if (stage) markLedger(res, stage);
     out.pages.push(res.page);
@@ -1711,11 +1724,15 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     else if (res.samples.length > 0) {
       out.diagnostics.push(diag('info', 'sample-closed-stage', `${res.samples.length} rows of the sample register are not samples: the page is not the project's current stage page (the first link of its overview row; T15)`, res.samples[0].src));
     }
+    if (stage && readBeside(ledger, stage)) {
+      beside.add(src.path);
+      out.diagnostics.length = said;
+    }
   }
 
   // After every page: a task's status row may be on a milestone page of the page that names it (ADR-0066).
   for (const n of out.nextItems) {
-    if (!out.status[n.task]) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
+    if (!out.status[n.task] && !(n.src && beside.has(n.src.path))) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
   }
 
   for (const path of await ctx.snap.listMarkdownByOriginalPath('progress/archive/')) {

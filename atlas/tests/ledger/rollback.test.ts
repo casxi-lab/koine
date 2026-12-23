@@ -28,7 +28,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare, readExport, rollback, RollbackError, submit } from '../../ledger/rollback/main.ts';
 import { FLOOR_LINE, RECORDS_LINE, rollbackFloors, voidDrafts } from '../../ledger/rollback/rollback.ts';
-import { NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
+import { AgentUnreachable, NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
@@ -36,7 +36,7 @@ import { replay, slotsOf, type LedgerEvent } from '../../shared/ledger/projectio
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { spec } from './agent-fixture.ts';
-import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planWithG00T05, pointerPage, ReadRepo, STAGES, tracking } from './fixture-read.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, exportKoine, koineEvent, koinePlan, openFinding, planWithG00T05, pointerPage, ReadRepo, sinceCutover, STAGES, tracking, UNDONE } from './fixture-read.ts';
 
 /**
  * Where `loadPeercred` loads the native module from: where it is asked, or, while a case sets `missing` (DD-337), a
@@ -527,6 +527,41 @@ describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D
     expect(rollbackFloors(spec, g, 'koine', 120).get('ADR')).toBe(120);
   });
 
+  it('krino\'s floor line does not take the others back to git for ADR numbers, while that of each of the five still does (koine/0.3/A05/T11 D2; OD-D661)', LIMIT, async () => {
+    const own = [
+      { type: 'id.lease', project: 'krino', subject: 'FD', payload: { from: 6, to: 10 }, mode: 'ledger' },
+      { type: 'id.lease', project: 'krino', subject: 'ADR', payload: { from: 104, to: 104 }, mode: 'ledger' },
+    ];
+    const row = (state: string) => tracking({ ...Object.fromEntries(Object.entries(STAGES).map(([p, s]) => [p, [s, '台账'] as const])), krino: ['0.1', state] });
+    const overview = (r: ReadRepo) => r.read('progress/README.md').replace(/^(\| casξ · kyto \| )(.*)$/m, '$1$2\n| casξ · krino | 见台账 | [krino 0.1 状态](projects/krino-0.1.md) |');
+    let since = '';
+    const { r, a, cutovers } = await switched(q => {
+      // krino joins last: its pointer page, its rows of the table and of the overview, in one merge
+      since = q.merge({ 'docs/governance/tracking.md': row('台账'), 'progress/README.md': overview(q), 'progress/projects/krino-0.1.md': pointerPage('krino', '0.1') });
+      return [...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own];
+    });
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const lineOf = async (project: string, stage: string) => (await prepare({ repo: r.work, rev, project, day: '2026-12-23', nextItems: () => [] })).files
+      .get(`progress/projects/${project}-${stage}.md`)!.split('\n').find(l => l.startsWith(FLOOR_LINE))!;
+    const krino = await lineOf('krino', '0.1');
+    expect(krino).toContain('`FD` 10');
+    expect(krino).not.toContain('`ADR`');
+    expect(krino).not.toContain('各项目都照它在 git 上取号');
+    expect(krino).toContain('ADR 号不因本项目回退而改在 git 上取');
+    for (const [p, stage] of Object.entries(STAGES)) {
+      const line = await lineOf(p, stage);
+      expect(line, p).toContain('`ADR` 104');
+      // the sentence of the five, word for word as before krino
+      expect(line.slice(line.indexOf('（')), p).toBe('（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331）。');
+    }
+    // the others go on leasing ADR numbers after krino's first step: krino's page is not below the ledger for that, and
+    // the second step goes on to the agent (there is none here)
+    r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'krino', day: '2026-12-23', nextItems: () => [] })).files));
+    await r.exportAt(a, [...cutoverDrafts(cutovers), ...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own, lease('koine', 105)]);
+    const step2 = submit({ repo: r.work, project: 'krino', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 1 }), commit: 'c'.repeat(40) });
+    await expect(step2).rejects.toThrow(AgentUnreachable);
+  });
+
   it('voids the ADR numbers the project leased that main holds no file of, in main; another project\'s stay leased', LIMIT, async () => {
     const { r, a, cutovers } = await switched(() => leases);
     r.merge({ 'docs/decisions/0100-koine-sample.md': '# ADR-0100：甲\n' });
@@ -757,5 +792,72 @@ describe('the milestone and task tables of the page rendered back (DD-408; koine
       `| koine/0.3/G00/T04 | COMPLETE | PASS | D1、D2 勾选；${link} |`,
       '| koine/0.3/G00/T05 | PLANNED | NOT RUN | 未开工 |',
     ]);
+  });
+});
+
+/**
+ * koine/0.3/A04/T07 (D1 (iv), (v); D3): the rollback pull request, and those after it, against the checks of the page it
+ * restores. A finding registered before the cutover names pull requests with bare numbers, as pages wrote them before
+ * the gate; the budget cell of an active task holds a note in parentheses with two links relative to plans/, the limit
+ * of the full gate and the clause of TS-07; the ledger took a low and a medium finding (the second names a bare
+ * number) while koine was in 台账.
+ */
+describe('the rollback pull request and those after it pass the checks of the restored page (koine/0.3/A04/T07 D3; 0.3\'s DD-467, DD-376)', () => {
+  const PAGE = 'progress/projects/koine-0.3.md';
+  const CELL = 'M，≤3 个 `atlas/` 的 PR（PR 1 新增；见 [关闭记录](../progress/history/koine/2026-12-05-g00-t03-close.md)、[交付计划](koine.md#任务行与执行)），完整门 ≤2 次；用尽按 TS-07 停止';
+  const plan = koinePlan().replace(new RegExp(`^(\\| ${UNDONE} \\|.*\\| )M；≤3 个 PR \\|$`, 'm'), `$1${CELL} |`);
+  /** `page` with `line` added after the last row of the findings table under `heading`. */
+  const added = (page: string, heading: string, line: string): string => {
+    const t = page.split('\n');
+    let at = t.findIndex((l, n) => n > t.indexOf(heading) && l.startsWith('|'));
+    while (t[at + 1]?.startsWith('|')) at++;
+    t.splice(at + 1, 0, line);
+    return t.join('\n');
+  };
+  const run = async (r: ReadRepo, rev: string) => (await extractSample(r.work, rev, path.join(mkdtempSync(path.join(tmpdir(), 'rb-')), 'data'))).core.diagnostics;
+  const said = (ds: Awaited<ReturnType<typeof run>>, ...codes: string[]) => ds.filter(d => codes.includes(d.code)).map(d => [d.level, d.code, d.src?.path, d.src?.line]);
+  /** koine switched, exported with `events` after sinceCutover's (its decision left out: nothing records it), and its rollback merged with `files`. */
+  async function rolledBack(events: EventDraft[] = [], files: Record<string, string> = {}): Promise<{ r: ReadRepo; rev: string; text: string }> {
+    const r = repo({ koine: ['0.3', '影子'] }, { 'plans/koine-0.3.md': plan });
+    const a = r.merge({ [PAGE]: r.read(PAGE).replace('导出的快照没有写阶段目录的去留', '导出的快照没有写阶段目录的去留（PR #12、kalyx #60）') });
+    const c = r.cutover('koine');
+    await exportKoine(r, a, c, '0.3', [...sinceCutover(c).filter(d => !d.type.startsWith('decision.')), ...events]);
+    const res = await prepare({ repo: r.work, rev: c, project: 'koine', day: '2026-12-08' });
+    return { r, text: res.files.get(PAGE)!, rev: r.merge({ ...Object.fromEntries(res.files), ...files }) };
+  }
+
+  it('(iv) the lines the rollback restores are no new bare references, on the page of the project rolled back alone', LIMIT, async () => {
+    // another project's page and a document changed in the same pull request are judged as before
+    const kyto = 'progress/projects/kyto-0.1.md';
+    const { r, rev, text } = await rolledBack([], { 'docs/z.md': '# z\n\n见 PR #99。\n', [kyto]: `${readFileSync(new URL(`../fixtures/import/${kyto}`, import.meta.url), 'utf8').trimEnd()}\n\n见 PR #98。\n` });
+    expect(text).toContain('（PR #12、kalyx #60）');
+    expect(text).toContain('见 PR #7');
+    expect(said(await run(r, rev), 'gate-bare-pr', 'gate-bare-main')).toEqual([
+      ['error', 'gate-bare-pr', 'docs/z.md', 3], ['error', 'gate-bare-pr', kyto, r.read(kyto).trimEnd().split('\n').length],
+    ]);
+  });
+
+  it('(iv) 下一步 gives the size, the limit of the first clause and the use of a budget, not the other clauses and links of the plan\'s cell', LIMIT, async () => {
+    const { r, rev, text } = await rolledBack();
+    expect(said(await run(r, rev), 'next-step-shape', 'link-target-missing').filter(([, , page]) => page === PAGE)).toEqual([]);
+    expect(pageItems(text)).toContain(`\`${UNDONE}\`（活动，已开工）：D1、D2；剩余预算 M，≤3 个 \`atlas/\` 的 PR，用 0。`);
+  });
+
+  it('(v) a low finding the ledger took while the project was in 台账 is no finding-severity while the row reads 已回退: in the rollback, after it, disposed; one taken in git after it, or low before the cutover, is', LIMIT, async () => {
+    // DD-234: registered 中 and regraded 低; DD-235: registered 低, then 中 (its row says so); DD-224, on the page before the
+    // cutover, regraded 低 while the project was in 台账: not registered then, so judged (the task row does not take it in)
+    const grade = (id: string, severity: string) => koineEvent('finding.grade', id, { severity, basis: 'koine#1' });
+    const { r, rev, text } = await rolledBack([openFinding('DD-234', '中', '改判的发现'), grade('DD-234', '低'), openFinding('DD-235', '低', '改判的发现'), grade('DD-235', '中'), grade('DD-224', '低')]);
+    for (const [id, severity] of [['DD-232', '低'], ['DD-234', '低'], ['DD-235', '中'], ['DD-224', '低']]) expect(text).toMatch(new RegExp(`^\\| ${id} \\|.*\\| （${severity}）`, 'm'));
+    const line = text.split('\n').find(l => l.startsWith('| DD-232 '))!;
+    const moved = added(text.replace(`${line}\n`, ''), '### 已处置', line.replace(' | OPEN | ', ' | DEFERRED | '));
+    const inGit = added(moved, '## 发现登记', `| DD-241 | 2026-12-09 | OPEN | \`${UNDONE}\` 批 3 | （低）回退之后在 git 上新登的低级发现 | 样例 | — |`);
+    const pages: [string, string, string][] = [['the rollback', text, rev], ['the next one', text, r.merge({ 'docs/x.md': '# x\n' })], ['disposed', moved, r.merge({ [PAGE]: moved })], ['taken in git', inGit, r.merge({ [PAGE]: inGit })]];
+    const got: [string, string[]][] = [];
+    for (const [what, page, at] of pages) {
+      const ds = (await run(r, at)).filter(d => d.code === 'finding-severity' && d.src?.path === PAGE);
+      got.push([what, ds.map(d => /^\| (\S+) \|/.exec(page.split('\n')[d.src!.line! - 1])![1]).sort()]);
+    }
+    expect(got).toEqual([['the rollback', ['DD-224']], ['the next one', ['DD-224']], ['disposed', ['DD-224']], ['taken in git', ['DD-224', 'DD-241']]]);
   });
 });

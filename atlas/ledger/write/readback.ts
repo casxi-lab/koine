@@ -13,7 +13,8 @@
 // any file) is not. A worktree without errors
 // runs once. The file's warnings are listed and do not block (CI compares them with its warning register), but for
 // `timeline-path-unknown`, which a file no commit adds yet always has (the branch's commit adds it). The time of each
-// run is reported: CI's job runs within its timeout (9 minutes); a run here takes about as long as `npm run sync`.
+// run is reported: CI's job runs within its `timeout-minutes` (.github/workflows/check.yml); a run here takes about
+// as long as `npm run sync`.
 
 import type { Diagnostic } from '../../shared/model.ts';
 import { BUILD, createContext } from '../../extractor/lib/context.ts';
