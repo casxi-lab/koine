@@ -1,5 +1,6 @@
 prefix	from	to	next	state	seq
 ADR	108	108	-	用尽	9161
+ADR	118	118	-	用尽	10329
 CD	96	100	-	用尽	7767
 CD	101	105	-	用尽	8492
 CD	106	110	-	用尽	8571
