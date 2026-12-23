@@ -159,4 +159,4 @@ kosmo@647a87fe:framework/jobs/src/request.rs:145	限额	/// The work units that 
 kosmo@647a87fe:framework/jobs/src/request.rs:170	限额	max_work: 100_000,	改为 1_000_000：唯一改变行为的一处（RD-27）
 kosmo@647a87fe:framework/jobs/src/request.rs:419	限额	（419–437 行）fn the_default_limits_are_those_of_kalyx()	期望改为 1_000_000，测试改名，不再说缺省值都是 kalyx 的
 kosmo@647a87fe:framework/math-kalyx/src/runner/tests.rs:77	限额	（77–91 行）fn the_default_limits_of_a_job_are_those_of_kalyx_field_by_field()	改为：除 max_work 外逐项等于 kalyx 0.2.0 的缺省值，max_work 为 1,000,000；测试改名
-kosmo@647a87fe:docs/features/math/formula-conversion.md:126	规则	## Limits（一节末尾新加一条）	公开说明旧结果会因限额丢失：kalyx 0.2.0 对大整数的乘除与乘方按位数计费，数乘一个和的算法也改了，所以有些 0.1.0 算得出的输入会报资源超限；不只系数长的展开，长整数的求值与个别只含大系数的式子也会。写明用户看到的是 kosmo 自己的限额（max_work 1,000,000）之下的结果（RD-13、RD-27）
+kosmo@647a87fe:docs/features/math/formula-conversion.md:126	规则	## Limits（一节末尾新加一条）	公开说明旧结果会因限额丢失，三个原因都写：kalyx 0.2.0 对大整数的乘除按字数计费，整数次乘方也按每一步的字数计费，数乘一个和的算法也改了；所以有些 0.1.0 算得出的输入会报资源超限，不只系数长的展开，没有乘除、没有展开的长整数求值与个别只含大系数的式子也会。写明用户看到的是 kosmo 自己的限额（max_work 1,000,000）之下的结果（RD-13、RD-27）
