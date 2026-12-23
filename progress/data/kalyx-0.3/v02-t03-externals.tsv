@@ -1,0 +1,14 @@
+item	kind	location	outcome	premise	functions	note
+alloc.string.String.Insts.CoreConvertFromShared0Str.from	function	kalyx@308ed4231:src/error.rs:321	removed	-	Error::resource_limit;Error::cancelled;Error::deadline_exceeded;Context::check_parameter	`result-states` 已在 Lean 根上声明同一条，两个目标不能一起合并（CD-130）；批 1 收进 `text` 与 `limit_message`
+alloc.string.String.push_str	function	kalyx@308ed4231:src/error.rs:322	removed	-	Error::resource_limit	收进 `limit_message`
+alloc.string.String.Insts.CoreOpsDerefDerefStr.deref	function	kalyx@308ed4231:src/error.rs:322	removed	-	Error::resource_limit	`LimitId::name` 带进来的，收进 `limit_message`
+context.observer.Observer	type	kalyx@308ed4231:src/context/observer.rs:125-128	translated	-	Context::charge;Context::with_timeout	`V05/T01` 的目标在根上声明同名的不透明类型（CD-167）；批 1 之后本目标照译这个结构，名字落在自己的命名空间
+context.observer.Observer.cancelled	function	kalyx@308ed4231:src/context/observer.rs:136-138	translated	-	Context::observe	批 1 之后照译并证明
+context.observer.Observer.reached	function	kalyx@308ed4231:src/context/observer.rs:141-143	translated	-	Context::poll_deadline;Context::deadline_reached	批 1 之后照译并证明
+context.observer.Observer.now	function	kalyx@308ed4231:src/context/observer.rs:146-148	translated	-	Context::with_timeout	批 1 之后照译并证明
+context.handle.ClockHandle	type	-	kept	-	Observer::reached;Observer::now	批 1 新建于 `src/context/handle.rs`，包着 `Box<dyn Clock>`
+context.handle.ProbeHandle	type	-	kept	-	Observer::cancelled	批 1 新建于 `src/context/handle.rs`，包着 `Box<dyn CancelProbe>`
+context.handle.ClockHandle.now	function	-	kept	ReadingsReturn	Observer::reached;Observer::now	假设：每次调用正常返回一个 `u64` 与新的句柄；不说读数是多少，也不说单调
+context.handle.ProbeHandle.cancelled	function	-	kept	ReadingsReturn	Observer::cancelled	假设：每次调用正常返回一个真值与新的句柄；不说取消之后保持取消
+error.text	function	-	kept	TextReturns	Error::cancelled;Error::deadline_exceeded;Context::check_parameter	假设：正常返回一个 `String`；不说内容，所以错误文字与参数名的内容不在结论之内
+error.limit_message	function	-	kept	TextReturns	Error::resource_limit	假设：正常返回一个 `String`；不说内容

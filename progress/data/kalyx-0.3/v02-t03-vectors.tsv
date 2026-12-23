@@ -1,0 +1,45 @@
+vector	function	form	input	expected	location
+V01	overrun_bound	直接计算	last_large 0	4032	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:45
+V02	overrun_bound	直接计算	last_large 64	4032	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:46
+V03	overrun_bound	直接计算	last_large 4032	4032	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:47
+V04	overrun_bound	直接计算	last_large 50000	50000	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:48
+V05	Context::charge	前提下的见证	限额取规格测试的 `smallLimits`，无截止；工作量 0，收 4	成功，工作量 4	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:64
+V06	Context::charge	前提下的见证	同上；工作量 4，收 6	成功，工作量 10，恰到上限	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:65
+V07	Context::charge	前提下的见证	同上；工作量 8，收 3	限额 Work，上限 10，Required 11；工作量仍为 8	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:72
+V08	Context::charge	前提下的见证	同上；工作量 8，收 2^64−1	限额 Work，上限 10，Bound 2^64−1；工作量仍为 8	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:73
+V09	Context::charge	前提下的见证	有截止、余额 63；收 100，已取消且两次读数都到期	Cancelled；状态不变	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:81
+V10	Context::charge	前提下的见证	有截止、余额 63；收 11，只有第二次读数到期	DeadlineExceeded；到期记下，工作量 0，余额 62	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:82
+V11	Context::charge	前提下的见证	到期已记下；收 1，读数都未到期	DeadlineExceeded；状态不变	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:83
+V12	Context::with_deadline	前提下的见证	到期已记下、余额 62；重设截止	到期清除，余额 0	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:88
+V13	Context::charge	前提下的见证	接 V12；收 1，读数未到期	读钟一次，成功，工作量 1	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:90
+V14	Context::charge	前提下的见证	有截止、余额 0；收 1，未到期	余额 63	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:98
+V15	Context::charge	前提下的见证	有截止、余额 63；收 64，未到期	读钟一次，余额 0	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:100
+V16	Context::poll_deadline	前提下的见证	有截止、余额 63；连续 63 次数额 1	都不读钟，余额 0	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:107
+V17	Context::poll_deadline	前提下的见证	接 V16；再一次数额 1	读钟一次	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:108
+V18	Context::charge_output	前提下的见证	限额取规格测试的 `smallLimits`，有截止；输出 0，写 7，第二次读数到期	限额 OutputBytes，上限 6，Required 7；不再读钟，工作量与输出都为 0	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:116
+V19	Context::charge_output	前提下的见证	同上；写 5	成功，工作量 5，输出 5	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:118
+V20	Context::charge_output	前提下的见证	接 V19；写 2	限额 OutputBytes，上限 6，Required 7；工作量与输出仍为 5	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:120
+V21	Context::charge_output	前提下的见证	工作量 8、输出 0；写 4，第二次读数到期	DeadlineExceeded；到期记下，工作量 8，输出 0	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:127
+V22	Context::charge_output	前提下的见证	接 V19；写 2^64−1，第二次读数到期	限额 OutputBytes，上限 6，Bound 2^64−1；不再读钟	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:129
+V23	Context::check	直接计算	max_depth 257；Depth 257	成功	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:139
+V24	Context::check	前提下的见证	max_depth 257；Depth 258	限额 Depth，上限 257，Required 258，无作用域	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:140
+V25	Context::check	直接计算	max_integer_bits 2^40；IntegerBits 2^40	成功	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:141
+V26	Context::check	前提下的见证	同上；IntegerBits 2^40＋1	限额 IntegerBits，上限 2^40，Required 2^40＋1	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:142
+V27	Context::check_width_at	直接计算	max_exponent 2^40；Exponent，宽度 100，值 100	成功	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:143
+V28	Context::check_width_at	前提下的见证	同上；值 101	限额 Exponent，上限 100，Required 101	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:144
+V29	Context::check_width_at	直接计算	max_nodes 5；Nodes，宽度 1，值 5	成功，宽度不起作用	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:145
+V30	Context::check_bound_at	前提下的见证	max_nodes 5；Nodes，值超出 u64	限额 Nodes，上限 5，Bound 2^64−1，作用域 Value	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:146
+V31	Context::check_bound_at	前提下的见证	max_storage_bytes 20；StorageBytes，值超出 u64	限额 StorageBytes，上限 20，Bound 2^64−1，作用域 Value	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:147
+V32	Context::check_bound_at	前提下的见证	max_work 10；Work，值超出 u64	限额 Work，上限 10，Bound 2^64−1，无作用域	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:148
+V33	Context::check_width_at	前提下的见证	Exponent，宽度 100，值超出 u64	限额 Exponent，上限 100，Bound 2^64−1	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:149
+V34	Context::check	前提下的见证	max_nodes 5，没有帧与预留；Nodes 6	限额 Nodes，上限 5，Required 6，作用域 Value	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:150
+V35	Context::check	前提下的见证	max_storage_bytes 20，没有帧与预留；StorageBytes 21	限额 StorageBytes，上限 20，Required 21，作用域 Value	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:151
+V36	Context::check_parameter	前提下的见证	名字 rows，上限 4，值 5	限额为参数，上限 4，Required 5，无作用域	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:152
+V37	Context::check_storage	前提下的见证	上限 5 与 20；费用（6，25），作用域 Value	先报 Nodes：上限 5，Required 6	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:157
+V38	Context::reserve	直接计算	费用（0，0）	成功，令牌费用（0，0），状态不变	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:158
+V39	Context::reserve	直接计算	费用（3，12）	成功，保留总量（3，12）	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:159
+V40	Context::reserve	前提下的见证	接 V39；费用（3，1）	限额 Nodes，上限 5，Required 6，作用域 Temporary；状态不变	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:160
+V41	Context::reserve	前提下的见证	接 V39；费用（1，9）	限额 StorageBytes，上限 20，Required 21，作用域 Temporary；状态不变	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:161
+V42	Context::release	直接计算	接 V39；释放（3，12）	回到预留之前的状态	kalyx@308ed4231:verification/Kalyx/SpecTests/Context/Tests.lean:167
+V43	lower	直接计算	（4，12）与（1，20）	（1，12）	-
+V44	Context::with_timeout	前提下的见证	读数 2^64−2，时限 5	截止为 2^64−1，不回绕	-

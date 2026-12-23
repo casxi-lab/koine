@@ -4,6 +4,7 @@ tests/documents/frozen-lock.test.ts	progress/data/koine-0.3/a01-t03-frozen-lock.
 tests/mutation/records.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
 tests/mutation/status.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
 tests/mutation/tables.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
+tests/old-reading/module.test.ts	progress/data/koine-0.3/a02-t01-old-reading.tsv
 tests/plans/code-lists.test.ts	progress/data/koine-0.3/a04-t01-d2-cases.tsv
 tests/records/head-only.test.ts	progress/history/kosmo/2026-11-14-f00-t04-close.md
 tests/records/record-heads.test.ts	progress/history/**/*.md; archive/progress/history/**/*.md

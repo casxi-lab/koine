@@ -1,0 +1,19 @@
+refinement	functions	premises	spec_definitions	missing_spec	contract	rejects	statement_lines_est	proof_lines_est
+ContextAbstractionFaithful	-	-	CoreState;CoreState.Valid	提取出的 `Context` 到 `CoreState` 的抽象函数	docs/components/context/contract.md#rules	抽象时漏掉 `credit`、`expired` 或预留的合计	40	40
+PremisesSatisfiable	-	ReadingsReturn;TextReturns	-	两组前提本身	docs/components/context/contract.md#extractability	互相矛盾、使其余各条空真的前提	45	40
+ReadingsRefine	Observer::cancelled;Observer::reached;Observer::now	ReadingsReturn	Observations	读数到 `Observations` 的对应	docs/components/context/contract.md#injection	读数等于截止时刻时不算到期；一次调用读两次	35	40
+ErrorConstructorsRefine	retained_exceeded;field_exceeded;Error::resource_limit;Error::cancelled;Error::deadline_exceeded;LimitExceeded::new;LimitExceeded::id	TextReturns	Failure;fieldExceeded;retainedExceeded	提取出的 `Error` 到 `Failure` 的抽象函数	docs/components/context/contract.md#ctx-r07	错误种类、限额字段、作用域、上限或数额报错；丢掉位置；帧不为空	70	110
+StorageArithmeticRefines	lower;Storage::new;Storage::saturating_add;Storage::saturating_sub;Storage::eq	-	Storage.satAdd;Storage.satSub;Storage.lower	-	docs/components/context/contract.md#storage-costs	溢出回绕；两个分量互换；`lower` 取大	35	60
+AccessorsRefine	Reserved::cost;Context::limits;Context::work_used;Context::output_used;Context::retained;Limits::get	-	CoreState.retained;Limits.get	-	docs/components/context/contract.md#frames-and-temporaries	读数方法改了状态；`retained` 漏掉预留；`Limits::get` 对错字段	45	50
+OverrunBoundRefines	overrun_bound	-	overrunBound	-	docs/components/context/contract.md#reading-the-clock	比较反向；常数不是 64 乘 63	15	25
+DeadlineRefines	Context::with_deadline;Context::with_timeout	ReadingsReturn	CoreState.withDeadline;CoreState.withTimeout;CoreState.timeoutDeadline	-	docs/components/context/contract.md#ctx-r03	保留旧的读数余额或旧的到期；时限加法回绕	45	60
+PollRefines	Context::observe;Context::poll_deadline	ReadingsReturn;TextReturns	CoreState.poll;CoreState.readsClock	-	docs/components/context/contract.md#reading-the-clock	先看到期再看取消；大额收费之后仍留余额；到期没有记下；该读时不读	70	170
+WorkAdmissionRefines	Context::admit_work;Context::exhausted;Context::deadline_reached	ReadingsReturn;TextReturns	CoreState.admitWork	-	docs/components/context/contract.md#ctx-r01	恰到上限时拒绝；溢出回绕；用尽之前不再读一次时钟	55	130
+ChargeRefines	Context::charge;Context::charge_at	ReadingsReturn;TextReturns	CoreState.charge;CoreState.clockReadings	-	docs/components/context/contract.md#ctx-r02	失败时记了工作量；读钟次数与规格不同	50	150
+ChargeOutputRefines	Context::charge_output;Context::admit_output	ReadingsReturn;TextReturns	CoreState.chargeOutput;CoreState.admitOutput	-	docs/components/context/contract.md#bounded-output	先查工作量再查输出；只记两者之一	55	170
+ChargeLawsHold	Context::charge	ReadingsReturn;TextReturns	ChargeLaws;observedSeq	`ChargeLaws` 的五个参数怎样取自提取出的类型	docs/components/context/contract.md#ctx-r01	计费改动了限额、帧表或预留	50	130
+StorageAdmissionRefines	Context::check_storage;Context::check_storage_at;Context::admit;fit	TextReturns	CoreState.fit;CoreState.admit;CoreState.checkStorage	-	docs/components/context/contract.md#ctx-r08	和溢出时报成确切数额；先查字节再查节点；漏掉帧或预留	60	150
+ChecksRefine	Context::check;Context::check_at;Context::check_bound_at;Context::check_width_at	TextReturns	CoreState.check;CoreState.checkBound;CoreState.checkWidth	-	docs/components/context/contract.md#limits	恰到上限时拒绝；宽度取大；超出 `u64` 的数额放行；字节报成节点	70	170
+CheckParameterRefines	Context::check_parameter	TextReturns	CoreState.checkParameter	参数名取 `text` 返回的字符串，不与传入的名字比较内容	docs/components/context/contract.md#limits	把传入的值报成上限	20	35
+ReservationsRefine	Context::reserve;Context::release	TextReturns	CoreState.reserve;CoreState.release	-	docs/components/context/contract.md#ctx-r08	失败时已改状态；覆盖外层的预留；释放时清零；预留记工作量	50	110
+CoreInvariantHolds	Context::charge;Context::charge_output;Context::reserve;Context::release	ReadingsReturn;TextReturns	CoreState.Valid	-	docs/components/context/contract.md#rules	任一公开的记账操作之后工作量、输出或保留总量越过限额	35	70

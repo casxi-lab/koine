@@ -1129,7 +1129,7 @@ export async function extractStatus(ctx: ExtractCtx, given?: OldReading): Promis
     if (text === undefined) continue;
     const pointer = pointerOf(ledger, meta.project, meta.stage) !== undefined;
     const judged = !historyRun() && planned.has(`plans/${meta.project}-${meta.stage}.md`);
-    const since = ledger.switched.get(meta.project)?.since;
+    const since = ledger.switched.get(meta.project)?.since ?? ledger.backSince.get(meta.project);
     // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
     pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), judged, old, ...(since !== undefined ? { since } : {}), ...(pointer ? { pointer } : {}) } });
   }

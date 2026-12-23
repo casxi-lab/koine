@@ -101,8 +101,8 @@ export function board(core: Core, keys: readonly string[], classes: readonly Boa
     bundle: { koine: koine?.head ?? '', ...(ledger ? { ledger: ledger.sha, seq: ledger.seq } : {}) },
     projects,
     switched: {
-      old: sum(projects.filter(p => p.switched), p => p.sources.old), oldCallsRolledBack: calls(c => c.reason === 'rolled-back'),
-      oldCallsOutsideD3: calls(c => c.reason !== 'not-switched' && c.reason !== 'rolled-back' && !D3_REASONS.includes(c.reason)),
+      old: sum(projects.filter(p => p.switched), p => p.sources.old),
+      oldCallsOutsideD3: calls(c => c.reason !== 'not-switched' && !D3_REASONS.includes(c.reason)),
     },
     notSwitched: projects.filter(p => !p.switched).map(p => ({ project: p.project, old: p.sources.old, oldCalls: calls(c => c.reason === 'not-switched' && c.project === p.project) })),
     oldCalls: origins.old,
@@ -149,7 +149,7 @@ export function boardText(a: BoardAnswer): string {
     out.push('');
     say(p);
   }
-  out.push('', `switched: old values ${a.switched.old}; old calls outside D3 ${a.switched.oldCallsOutsideD3}, for a project rolled back ${a.switched.oldCallsRolledBack}`);
+  out.push('', `switched: old values ${a.switched.old}; old calls outside D3 ${a.switched.oldCallsOutsideD3}`);
   const apart = a.projects.filter(x => !x.switched);
   if (apart.length > 0) out.push('', 'not switched, counted apart');
   for (const p of apart) {

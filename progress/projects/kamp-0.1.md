@@ -28,7 +28,7 @@
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07、WD-09、WD-10](#发现登记) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08、WD-10、WD-12](#发现登记) |
-| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D6 未勾；批 1；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md) |
+| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1 已勾，D2–D6 未勾；批 2；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md) |
 | kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记) |
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T00`（活动，已开工）：批 1，D1；剩余预算 M，≤3 PR，用 0。
+1. `kamp/0.1/E00/T00`（活动，已开工）：批 2，D2–D5；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/C02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
@@ -96,6 +96,7 @@
 | WD-10 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 批 1 | （中）写分界稿时改了研究稿的几处主张，研究页没有跟着改，有四处照研究页做会做错。一，给 kalyx 的字段表还列着“法线”（`koine@9c65f938:docs/research/kamp-target/z-engineering.md:851`），分界稿改为只请切点与方向，另补含义一层的版本号与折线的偏差界；二，绘图数据的轨迹负例（时间从 0.9 跳到 1.1，`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:145`）本身是合法的一步，解码判不出，改成停止处之后还有样本，见分界稿 KX-23；三，动作表带两份键位，用 `=` 与 `j` 打开键入框（`koine@9c65f938:docs/research/kamp-target/a-trace-analysis.md:1577–1582`），分界稿推荐 `=` 一律键入、`j` 归 kyklo、只留一份键位，kyklo 还没有答；四，kalyx 的工作量或输出限额用完，作业服务里应记失败，研究页记资源用尽（`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:1018`） | 以分界稿为准，对 Z04 一节的差别另列在它的“与研究稿不同的地方”（[分界稿](../../docs/proposals/kamp-boundary.md#与研究稿不同的地方)）。第一、三处由 `kamp/0.1/C02/T01` 照改，第二处由 `kamp/0.1/C01/T01` 照改，第四处在 0.2 实例化写 D08 的任务行时照改。会签改了主张的，由 `kamp/0.1/C00/T01` 再对一次 | `kamp/0.1/C01/T01`、`kamp/0.1/C02/T01`、`kamp/0.1/C00/T01` |
 | WD-11 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 开工 | （中）kamp 与 kosmo 的锁文件里同名的包，`deps` 一步只核对版本，不核对打开的特性。特性不同也可能改变画出的像素：kosmo 的 `num-traits` 由 kalyx 带入 `std` 特性（`koine@030c82a3:plans/kosmo.md:107`），kamp 的闭包里没有 kalyx，打开的特性多半不同（推断） | 第一次用 kosmo 的渲染库画图时，列出两边特性不同的包，画同一份显示列表比字节；有差别的，把特性对齐也加进 `deps` 一步 | `kamp/0.1/P00/T00` |
 | WD-12 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 送签 | （中）给 kalyx 的连续性需求里“区间变小，包络不变宽”一条，kalyx 会签时答签不了：它现有的程序就有反例（`kamp@7213fc4f:docs/requirements/kalyx.md:110–115`、`kamp@7213fc4f:docs/requirements/kalyx.md:148`）。它给的替换是：在一个区间上已证明连续，在它的每个子区间上也已证明连续，可以直接用；两次请求之间不承诺包络一定不变宽 | 与 WD-08 同一页，一起改；先核对替换的说法够不够粗细两级用（目标全集的 D10），改完给 kalyx 新的固定提交。答复全文 `artifacts/kamp/0.1-c00-t00/replies/kalyx-reply.md`，SHA-256 `53e84b5a3ccca373ab47ea34c840485e9c8584ef6a05a5ef2700d658d13d26e1` | `kamp/0.1/C02/T01` |
+| WD-13 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 批 1 | （中）检查自己的测试会写到真仓库。Git 在 hook 与 `git rebase -x` 里导出 `GIT_DIR`，`xtask/src/commits.rs` 的测试起 Git 时没有去掉它，于是测试里的 `update-ref` 改的是真仓库的当前分支与 `origin/main`，后者由所有 worktree 共用。kamp 在克隆里实测过，已在 kamp#5 改好。另外四个仓库的同一个测试写法相同，应当有同样的问题（由代码推断，没有在那里跑）：`kosmo@97328ea4:xtask/src/commits.rs:530`、`kalyx@53d0299b:xtask/src/commits.rs:542`、`kyto@420a42b1:xtask/src/commits.rs:389`、`krino@85475c1f:xtask/src/commits.rs:425` | 四个仓库由各自的项目会话改，kamp 不改；kamp 把现象与 `kamp@a017db3:xtask/src/repo.rs` 的改法告知四家，四家都回执以后处置 | `kamp/0.1/E00/T00` |
 
 ### 已处置
 
@@ -103,3 +104,4 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | WD-01 | 2026-12-23 | RESOLVED | [ADR-0116](../../docs/decisions/0116-kamp-project.md) | （中）krepi 的计划文字还按 kamp 没有立项写。目标全集三处写“没有产品代码与计划”“各自立项时”“立项与实例化时定”（`koine@6c4d5b4b6:plans/krepi-target-scope.md:791`、`koine@6c4d5b4b6:plans/krepi-target-scope.md:816`、`koine@6c4d5b4b6:plans/krepi-target-scope.md:826`），版本与范围现在由 ADR-0116 决策 4 与 kamp 目标全集写定。0.2 实例化要问的 B-20 组里，“应用怎样进镜像”一条只写了 kyklo 仓库私有（`koine@6c4d5b4b6:plans/krepi-target-v0.2.md:119`），没有写 kamp 现在也是私有，公开的 krepi 同样锁不了它的提交 | krepi 的项目会话起草 krepi 的计划变更；kamp 不改 krepi 的页面，立项合并后告知，进镜像的一问随 `kamp/0.1/C01/T00` 交给 krepi 的请求再提一次。已办：krepi 的几处由 koine#1652 改好，进镜像的一问随 krepi-2 提了（[批 1 记录](../history/kamp/2026-12-23-c01-t00-batch1.md)） | `kamp/0.1/C01/T00` |
 | WD-03 | 2026-12-23 | RESOLVED | [ADR-0116](../../docs/decisions/0116-kamp-project.md) | （中）kosmo 目标全集里图形的登记时点与立项的安排不同。IF-12 一行写“kamp、kyklo 与数据应用在各自立项时补登”（`koine@6c4d5b4b6:plans/kosmo-target-scope.md:958`），kamp 的补登不随立项 PR，由 `kamp/0.1/C01/T00` 在 krepi 0.2 实例化之前做。另有两处还按 kamp 没有立项写：“kamp、kyklo（各自立项时）”（`koine@6c4d5b4b6:plans/kosmo-target-scope.md:974`）与“kamp、kyklo 没有 Project”（`koine@6c4d5b4b6:plans/kosmo-target-scope.md:1104`） | IF-12 的补登由承接任务登在该行之下，立项合并后先告知 kosmo 推后到哪里；另两处由 kosmo 的项目会话在它自己的计划变更中改。已办：三处旧句由 koine#1664 改好，IF-12 的补登由 koine#1666 登记（[关闭记录](../history/kamp/2026-12-23-c01-t00-close.md)） | `kamp/0.1/C01/T00` |
+| WD-14 | 2026-12-23 | RESOLVED | `kamp/0.1/E00/T00` 批 1 | （中）研究稿 Z01 的验证方法写“`kamp-spec`、`kamp-data` 在没有 submodule 的检出里也能编译与测试”（`koine@030c82a3:docs/research/kamp-target/z-engineering.md:230`），实测做不到：同一工作区里只要有一个成员以路径依赖 kosmo，Cargo 就要先读到它的清单，读不到时整个工作区都打不开 | 不做。没有判据要求它；要做就得把这两个 crate 移出 `plot/`，会改布局。没有取 submodule 时，检查先报要跑哪条命令（批 2 的 `deps` 步） | `kamp/0.1/E00/T00` |
