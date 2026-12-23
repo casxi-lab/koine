@@ -8,7 +8,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
-import { parseRecordHead, parseStatusSnapshot, replayHistory, type LedgerHistory, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
+import type { LedgerState } from '../../extractor/lib/ledger-view.ts';
+import { parseStatusSnapshot, recordHead, replayHistory, type LedgerHistory, type RecordHead, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
 
 const PAGE = 'progress/projects/koine-0.3.md';
 const RENDERED = 'snapshot/koine-0.3/status.md';
@@ -47,10 +48,9 @@ const texts = new Map<string, string>([
 /** The export: the rendered page of koine 0.3 by the time each ledger commit was written. */
 const EXPORTS = [{ h: 9, blob: blob(11), commit: ledgerSha(1) }, { h: 10, blob: blob(12), commit: ledgerSha(2) }, { h: 13, blob: blob(13), commit: ledgerSha(3) }];
 const ledger: LedgerHistory = {
-  async switched(b) {
-    const t = texts.get(b) ?? '';
-    const m = /^(\w+) (\d+\.\d+) 台账$/.exec(t);
-    return new Map(m ? [[m[1], m[2]]] : []);
+  async rows(b) {
+    const m = /^(\w+) (\d+\.\d+) (台账|已回退)$/.exec(texts.get(b) ?? '');
+    return m ? [{ project: m[1], stage: m[2], state: m[3] as LedgerState }] : [];
   },
   async page(project, stage, at) {
     if (project !== 'koine' || stage !== '0.3') return undefined;
@@ -60,7 +60,7 @@ const ledger: LedgerHistory = {
 };
 const io: ReplayIO = {
   async page(b) { return parseStatusSnapshot(texts.get(b) ?? ''); },
-  async head(b): Promise<RecordHead> { return parseRecordHead(texts.get(b) ?? ''); },
+  async head(b): Promise<RecordHead> { return recordHead(texts.get(b) ?? ''); },
   ledger,
 };
 const change = (status: GitChange['status'], path: string, b: string, oldBlob = ZERO_SHA): GitChange => ({

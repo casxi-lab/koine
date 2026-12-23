@@ -1,12 +1,11 @@
 // Artifacts checked against git.
 //
-// sources/records.ts reads the files a record names from its text alone. This module checks them
-// against the repositories (lib/git.ts):
-// - `confirmCandidates`: a path the criterion text names without saying the work made it
-//   (ArtifactCandidate) is an artifact when one of the record's own merges changed it, pinned to
-//   that merge; a path written relative to a directory the text does not state is resolved by the
-//   unique changed path that ends with it.
-// - `checkRecordArtifacts`, the safety net: every artifact of a record must exist at its commit. A
+// sources/records.ts reads the files a record's front matter lists (`artifacts`); the old reading takes those a
+// record without front matter names in its text, and confirms some of them (old-reading/artifacts.ts). This module
+// checks them against the repositories (lib/git.ts):
+// - `checkRecordArtifacts`, the safety net: every artifact of a record must exist at its commit. Those the front
+//   matter lists stay, as written: one that is not at its commit, or nowhere the rules below look, is an info
+//   (`artifact-unconfirmed`), and one written without a commit takes the commit found. Of a record without front matter, a
 //   pin to a commit that the head read for its repository does not reach is dropped, whether or
 //   not the clone still holds the object (`gitArtifacts`); an unpinned file is pinned to the
 //   record's latest merge in its repository that has it (records.ts `reconcileMerges`: the merges
@@ -23,7 +22,6 @@
 import type { Artifact, Diagnostic, Entity, EntityId, HistoryRecord, Task } from '../shared/model.ts';
 import { BUILD, diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import type { GitRepo } from './lib/git.ts';
-import type { ArtifactCandidate } from './sources/records.ts';
 
 /** What the checks ask git (an interface so tests can answer without repositories). */
 export interface ArtifactGit {
@@ -182,7 +180,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
 }
 
 /** The record's merges by repository, in the record's order (`krepi@dc973a0` → krepi: [dc973a0]). */
-function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
+export function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const id of merges) {
     const at = id.indexOf('@');
@@ -194,53 +192,20 @@ function mergesByRepo(merges: readonly EntityId[]): Map<string, string[]> {
 }
 
 /** Whether a changed-path set covers `path` (a directory: any path under it). */
-const covers = (changed: ReadonlySet<string>, path: string) => (path.endsWith('/') ? [...changed].some(p => p.startsWith(path)) : changed.has(path));
+export const covers = (changed: ReadonlySet<string>, path: string) => (path.endsWith('/') ? [...changed].some(p => p.startsWith(path)) : changed.has(path));
 
 /** The one changed path that ends with `/<path>` (a path written relative to some directory). */
-function bySuffix(changed: ReadonlySet<string>, path: string): string | undefined {
+export function bySuffix(changed: ReadonlySet<string>, path: string): string | undefined {
   if (!path.includes('/') || path.endsWith('/')) return undefined;
   const hits = [...changed].filter(p => p.endsWith(`/${path}`));
   return hits.length === 1 ? hits[0] : undefined;
 }
 
-function roleOf(path: string): { role?: string } {
+export function roleOf(path: string): { role?: string } {
   const base = path.slice(path.lastIndexOf('/') + 1);
   if (base === 'contract.md') return { role: 'contract' };
   if (base === 'requirements.md') return { role: 'requirements' };
   return {};
-}
-
-/**
- * Candidates a record's own merges changed become its artifacts, pinned to the latest merge that
- * changed them ("三仓共用同一份 `xtask/src/workflows.rs`": in every repository the record merged into).
- * Returns the number of artifacts added.
- */
-export async function confirmCandidates(
-  records: readonly HistoryRecord[], candidates: ReadonlyMap<EntityId, readonly ArtifactCandidate[]>, git: ArtifactGit,
-): Promise<number> {
-  let added = 0;
-  await Promise.all(records.map(async r => {
-    const list = candidates.get(r.id);
-    if (!list?.length) return;
-    const merges = mergesByRepo(r.merges);
-    for (const c of list) {
-      for (const repo of c.everyRepo ? [...merges.keys()] : c.repos) {
-        const shas = merges.get(repo) ?? [];
-        for (const sha of [...shas].reverse()) {
-          const changed = await git.changed(repo, sha);
-          if (!changed) continue;
-          const path = covers(changed, c.path) ? c.path : bySuffix(changed, c.path);
-          if (!path) continue;
-          if (!r.artifacts.some(a => a.repo === repo && a.path === path)) {
-            r.artifacts.push({ repo, path, sha, ...roleOf(path), record: r.id });
-            added++;
-          }
-          break;
-        }
-      }
-    }
-  }));
-  return added;
 }
 
 /** Pinned to `sha`, or with the pin removed. */
@@ -260,6 +225,8 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
     if (r.artifacts.length === 0) return;
     const merges = mergesByRepo(r.merges);
     const kept: Artifact[] = [];
+    // What the front matter lists is the record's, whatever git says of it (ADR-0081): nothing is dropped, renamed or merged.
+    const written = r.fieldConfidence?.artifacts === 'front-matter';
     for (const a0 of r.artifacts) {
       let a = a0;
       const label = () => `${a.repo}:${a.path}`;
@@ -267,6 +234,11 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
       if (!head) { kept.push(a); continue; }
       if (a.sha) {
         const at = await git.exists(a.repo, a.sha, a.path);
+        if (written) {
+          if (!at) say(r, 'artifact-unconfirmed', `${label()}${at === undefined ? `: ${a.sha} is not a commit reachable from the ${a.repo} head` : ` is not at ${a.sha}`}; kept as the front matter writes it`);
+          kept.push(a);
+          continue;
+        }
         if (at === undefined) {
           say(r, 'artifact-pin-dropped', `${label()}: ${a.sha} is not a commit reachable from the ${a.repo} head; the pin is dropped`);
           a = withSha(a, undefined);
@@ -300,6 +272,7 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
           kept.push(a);
           continue;
         }
+        if (written) { say(r, 'artifact-unconfirmed', `${label()} was never in ${a.repo}; kept as the front matter writes it`); kept.push(a); continue; }
         say(r, 'artifact-dropped', `${label()} was never in ${a.repo}; dropped`);
         continue;
       }
@@ -317,7 +290,7 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
         }
       }
       if (placed) continue;
-      for (const sha of [...shas].reverse()) {
+      for (const sha of written ? [] : [...shas].reverse()) {
         const changed = await git.changed(a.repo, sha);
         const full = changed ? bySuffix(changed, a.path) : undefined;
         if (full) {
@@ -335,9 +308,11 @@ export async function checkRecordArtifacts(records: readonly HistoryRecord[], gi
         if (added && changed && covers(changed, a.path)) { kept.push(withSha(a, added.slice(0, 8))); continue; }
         if (await git.branchChanged?.(BUILD, r.src?.path ?? r.id, a.path)) { kept.push(a); continue; }
       }
+      if (written) { say(r, 'artifact-unconfirmed', `${label()} is at none of the record's merges in ${a.repo} (${shas.join(', ')}); kept as the front matter writes it`); kept.push(a); continue; }
       const ever = await git.ever(a.repo, a.path);
       say(r, 'artifact-dropped', `${label()} is at none of the record's merges in ${a.repo} (${shas.join(', ')})${ever ? '' : ' and was never in the repository'}; dropped`);
     }
+    if (written) { r.artifacts = kept; return; }
     // A path resolved to one the record already lists, pinned and unpinned: one entry.
     const seen = new Map<string, Artifact>();
     for (const a of kept) {

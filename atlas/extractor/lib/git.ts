@@ -587,18 +587,6 @@ export class GitRepo {
     return this.presentInWorktree([...modes]);
   }
 
-  /**
-   * Untracked files of the working tree that no `.gitignore` of the tree ignores (`git ls-files
-   * --others --exclude-per-directory=.gitignore -z`): `.git/info/exclude` and the user's global
-   * excludes file are not read, so the list does not depend on the machine. Regular files and
-   * symbolic links only (with their modes, as in `worktreePaths`); nested repositories are skipped.
-   */
-  async untrackedPaths(): Promise<{ path: string; mode: string }[]> {
-    const out = await this.run(['-c', 'core.fsmonitor=false', 'ls-files', '--others', '--exclude-per-directory=.gitignore', '-z']);
-    const paths = out.split('\0').filter(p => p !== '' && !p.endsWith('/'));
-    return this.presentInWorktree(paths.map(p => [p, '100644']));
-  }
-
   /** Of `entries` (path, index mode), those that are regular files or symbolic links in the working tree. */
   private async presentInWorktree(entries: [string, string][]): Promise<{ path: string; mode: string }[]> {
     // Whether the relative directory `d` is a directory reached through directories only (memoised).

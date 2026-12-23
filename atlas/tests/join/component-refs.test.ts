@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { Component, Criterion, Entity, SourceRef, Task } from '../../shared/model.ts';
 import { componentIndex, namesContractFile, resolveComponent, resolveFile, taskComponents, textRefs, type OwnRecord } from '../../extractor/component-refs.ts';
 import { join, type JoinInput } from '../../extractor/join.ts';
-import type { ParsedRecord } from '../../extractor/sources/records.ts';
+import type { ParsedRecord } from '../../extractor/lib/records.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const at = (path: string, line?: number, repo = 'casxi-build'): SourceRef => ({ repo, path, sha: SHA, ...(line ? { line } : {}) });

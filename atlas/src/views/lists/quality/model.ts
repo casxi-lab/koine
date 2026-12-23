@@ -1,5 +1,5 @@
 // Data-quality model: extractor diagnostics grouped by level and code (with Chinese readings of the
-// codes), confidence of the history records (none carry front matter, so every field is inferred),
+// codes), confidence of the history records (inferred fields are those without front matter),
 // and references in entity fields that do not resolve to an entity, grouped by namespace.
 
 import type { Diagnostic, EntityKind, HistoryRecord, RecordField } from '@shared/model';
@@ -18,6 +18,8 @@ export const CODE_LABEL: Record<string, string> = {
   'status-header-variant': '状态表的表头与常见写法不同',
   'readme-state-stale': 'progress/README.md 的状态落后于状态页',
   'adr-later-change-missing': '被修改的 ADR 的“后续变更”没有记下修改它的 ADR',
+  'old-reading': '旧读法的调用（没有字段可读的旧页，按函数与理由计）',
+  'artifact-unconfirmed': '记录头中的工件在所写的提交上找不到（照写保留）',
   'record-date-mismatch': '记录文件名的日期与日期行不同',
   'record-batch-missing': '批次或关闭记录没有写批号',
   'record-pr-repo-corrected': '记录中的 PR 仓库按编号范围更正',
@@ -25,7 +27,6 @@ export const CODE_LABEL: Record<string, string> = {
   'record-batch-inferred': '批号由更早的批次记录推断',
   'record-unchecked-inferred': '“本批未勾选”的次数由推断得到',
   'record-finding-repeated': '同一发现被后来的记录再次登记（只计最早一次）',
-  'proposal-no-task': '提案页首没有写归属任务',
   'component-merge-without-pr': '组件仓库的合并提交标题中没有 PR 编号',
   'timeline-adr-alias': 'ADR 编号被别名文件重用',
   'status-row-id': '历史版本的状态行没有任务编号',

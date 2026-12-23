@@ -4,7 +4,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Core, Entity, RepoInfo } from '../../shared/model.ts';
-import { parseContextEntry } from '../../extractor/sources/records.ts';
+import { parseContextEntry } from '../../extractor/lib/records.ts';
 
 export const SHA = '0123456789abcdef0123456789abcdef01234567';
 

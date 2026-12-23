@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.1/H01/T00
 batch: 1
 criteria: [D1, D2, D3]
+decided_by: [ADR-0107]
 ---
 
 # kyto HIL 输入注入与显示采集：比较提案
