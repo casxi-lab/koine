@@ -48,4 +48,4 @@ resolves: [DD-494, OD-D664]
 ## 审查
 
 - 复核 1（对 koine@`e0b0d376`；报告为项目组工件目录 `doc-governance-2026-11-17/koine-03/maint-number-pad/review1/report.md`，SHA-256 `0bc4b9a7428ae734bed3cbe9dc45dd9a760038940c7dd16949ce683fe51e2720`）：pass，中 2、低 2、nit 1。它在本机测试服务上走通了 krino 取号、登记到导出，得到 `FD-06`，手写 `FD-6` 被拒；换回改前的 `guards.ts`，15 例失败。中（`finding.transfer` 的 `to_id`）、低（`id verify` 的提示）与 nit（一处正则、一个用例名）照改；中（1000 号）与低（规则页的“守卫”一列）登记为 DD-495。
-- 核对 1：〔待补〕
+- 核对 1（未参与编写、复核与改正，对 koine@`7d413b09`；报告为同目录 `verify1/report.md`，SHA-256 `023041a620bd1053b747c9780f8b8dbf8007f08ac8bb4ed5f3feee1d8bc395bd`）：pass，nit 1，只涉及 PR 正文的一句，照改；此后只填这一条。
