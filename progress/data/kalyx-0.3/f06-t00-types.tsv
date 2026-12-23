@@ -1,0 +1,16 @@
+type	visibility	module	content	built_by	used_by	batch	note
+UserCallTable	公开	kalyx::syntax	名字到元数的只读表；new()、insert(name, arity)、arity(name)、len()、is_empty()；没有 dyn，不进注册表	调用方（会话、程序）	kalyx/0.3/F05/T00;kalyx/0.3/F06/T01	1	insert 同名时以后写的为准；写入内置名不报错，也不起作用（T08）；查表不另计费，名字的字节已在读入时计过
+CompiledExpr	公开、不透明	kalyx::program	一个 SyntaxExpr	parse_with_calls	kalyx/0.3/F06/T01;kalyx/0.3/F06/T02	2	读入不求值，所以 1/0 能编译
+CompiledFunction	公开、不透明	kalyx::program	name、params、body: FnBody；可读 name() 与 params()	parse_user_function	kalyx/0.3/F06/T01;kalyx/0.3/F06/T02;kalyx/0.3/V05/T04	2	局部函数用同一类型
+CompiledProgram	公开、不透明	kalyx::program	body: ProgramBody	parse_program	kalyx/0.3/F06/T01;kalyx/0.3/F06/T02;kalyx/0.3/V05/T04	2	-
+CompiledCall	公开、不透明	kalyx::program	name、args: Vec<ProgExpr>；可读 name()	parse_call	kalyx/0.3/F06/T01;kalyx/0.3/F06/T02	2	-
+FnBody	crate 内	kalyx::program	Immediate(SyntaxExpr) 或 Delayed(ProgramBody)	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	-
+ProgramBody	crate 内	kalyx::program	statements: Vec<Stmt>，非空	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	-
+Stmt	crate 内	kalyx::program	Expr、Let、LocalFn、For、Return、If 六种，字段照契约的骨架；Return 与 If 只在末位	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	-
+ProgExpr	crate 内	kalyx::program	Lit(LiteralExpr)、Call { name, args: Vec<ProgExpr> } 或 CommandCall { command, operands: Vec<CommandOperand> }	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	Call 的 name 不是五类内置名（T10）；CommandCall 对应形状表的 commandcall（0x22），command 存成文本，没有 run 与区间
+ProgCond	crate 内	kalyx::program	Cond(LitCondition) 或 Expr(ProgExpr)	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	-
+SyntaxExpr	crate 内	kalyx::program	0.1–0.2 expression 的结点：数、常量、undefined、符号、取负、和、积、幂、调用（内置函数与用户函数同一种，由名字分开）、五个特殊形式与代数数头。一条链一个结点，记各个运算符，子结点是原来的操作数	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	契约只给了名字，形状由本表定，与 kalyx/0.3/V05/T04 的形状表逐种对应（共 14 种）；没有区间，名字存成文本；没有倒数，减号后的操作数不另包取负，语法树的这两种包装在编译时去掉
+LiteralExpr	crate 内	kalyx::program	SyntaxExpr 的结点，加真值、字符串、list、tuple、record、map	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	同上，加 6 种；条目照源次序，键用 MapKey
+LitCondition	crate 内	kalyx::program	真值、not、and、or、defined、9 个性质谓词、6 种比较，操作数是 LiteralExpr 的结点	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	同上，7 种；SyntaxExpr 中 piecewise 的条件也用它，操作数只取 SyntaxExpr 的结点
+CommandOperand	crate 内	kalyx::program	Value(ProgExpr) 或 Word(文本)	编译	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	2	命令调用的一位操作数，{{ADR:command-calls}} 决策 5 的 Operand；换名是因为 kalyx::command 已有公开的 Operand。词是数据：不求值，不算自由名，计一个结点，不加深度
+ProgramCommand	crate 内	kalyx::syntax	开放表的一行：命令名；允许的操作数个数，可以是任意个；各个词位，与那一位可用的词（任何标识符，或写定的几个）。全表是常量 PROGRAM_COMMANDS，22 行，按名字查	常量，照 {{ADR:command-calls}} 决策 3	kalyx/0.3/F06/T01;kalyx/0.3/V05/T04	1	在 src/syntax/commands.rs；不进 crate::registry，也不登记操作；执行机、与分派表对照的测试和值编码最后查的一步归 F06/T01；V05/T04 的规格以这张表为参数

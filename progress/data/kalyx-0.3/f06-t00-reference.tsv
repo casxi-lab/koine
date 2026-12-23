@@ -1,0 +1,48 @@
+kind	location	count	content	disposition	difference	batch	cases
+段	casxi-cas@f2d2fba:src/environment/user.rs:1-21	21	模块说明、引用与子模块	重写	说明改写到程序契约与新模块	-	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:22-64	43	DefinitionMode、Promotion、UserOperation	改写	两种模式成为 FnBody；Promotion 不搬	2	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:65-106	42	UserFunction 与相等	改写	结构换成 CompiledFunction，捕获的值归 kalyx/0.3/F06/T01	2	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:107-116	10	错误的构造	不搬	用 kalyx 的错误	-	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:117-160	44	names：按文本切词求自由名	不搬	按词切会把绑定名与内置头都算进来；规则改用依赖契约的八条	3	F01
+段	casxi-cas@f2d2fba:src/environment/user.rs:161-176	16	访问器	改写	只留 name 与 params	2	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:177-300	124	create：声明检查、捕获、形参改名	拆开	声明检查移到读入；捕获与代换归 kalyx/0.3/F06/T01	1	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:301-404	104	存储费用、迭代器用的捕获接口、调用	不搬	归 kalyx/0.3/F06/T01	-	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:405-421	17	显示	不搬	规范显示归 kalyx/0.3/F06/T01	-	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:422-444	23	declaration：切声明头	重写	由产生式 fn_def 与 param_list 代替	1	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:445-719	275	会话的命令接口、局部绑定、匿名函数、compute_user、单次命令、迭代器辅助	不搬	归 kalyx/0.3/F06/T01；匿名函数 0.3 不做	-	-
+段	casxi-cas@f2d2fba:src/environment/user.rs:720-952	233	测试辅助与 4 个切词测试	见测试行	-	-	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:1-31	31	Statement 与 Program	重写	语句的内容由源文本改为编译结构；分支与循环两种照留	2	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:32-100	69	不递归的相等	不搬	平铺的数组直接比较	-	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:101-234	134	按字符切分：字符串、分隔符、then、块	不搬	由词法器与文法代替	-	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:235-262	28	resets_work：找 --work	不搬	语句不带选项，--work 之后的数读不进来	-	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:263-383	121	Program::parse	重写	由产生式 block 与各语句代替；语句表的次序与尾语句规则照旧	1	-
+段	casxi-cas@f2d2fba:src/environment/user/program.rs:384-620	237	测试	见测试行	-	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:910-1113	204	捕获时跳过键与字符串的文本扫描	不搬	按结点算，键与字符串本来就不是符号；kalyx/0.3/F03/T04 的对照表把它留给了本任务	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/machine.rs:1-786	786	执行机	不搬	归 kalyx/0.3/F06/T01	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/machine/loop_tests.rs:1-679	679	执行机的测试	不搬	归 kalyx/0.3/F06/T01	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/program/equality_trial_tests.rs:1-242	242	旧相等的对照测试	不搬	相等的写法换了，没有旧派生可比	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/members.rs:1-668	668	member、promote	不搬	member 与 promote 在 0.3 不做	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/numeric_matrix_members.rs:1-148	148	矩阵结果的 member	不搬	member 与 promote 在 0.3 不做	-	-
+文件	casxi-cas@f2d2fba:src/environment/user/sparse_members.rs:1-70	70	稀疏结果的 member	不搬	member 与 promote 在 0.3 不做	-	-
+测试	casxi-cas@f2d2fba:src/environment/user.rs:817	1	legacy_empty_tokens_unicode_separators_and_quoted_candidates_keep_work	不搬	测的是切词的费用	-	-
+测试	casxi-cas@f2d2fba:src/environment/user.rs:839	1	array_constructor_heads_and_ordinary_array_symbols_have_distinct_spans	不搬	array 头 0.3 没有；同类的情形由与内置头同名的用例覆盖	-	F33
+测试	casxi-cas@f2d2fba:src/environment/user.rs:864	1	ordinary_array_expressions_keep_every_legacy_name_scan_budget_prefix	不搬	测的是切词的费用	-	-
+测试	casxi-cas@f2d2fba:src/environment/user.rs:921	1	keyed_capture_scan_checks_the_request_before_building_metadata	不搬	没有这次扫描	-	-
+测试	casxi-cas@f2d2fba:src/environment/user/program.rs:502	1	sources_without_strings_scan_as_before	不搬	与旧切分的对照	-	-
+测试	casxi-cas@f2d2fba:src/environment/user/program.rs:547	1	strings_are_data_to_the_splitters	改写	改为经文法读入的字符串用例	1	F37;P29
+测试	casxi-cas@f2d2fba:src/environment/user/program.rs:582	1	programs_keep_the_text_of_their_strings	改写	核对编译结构中的字符串；--work 一条成为负例	1	P24;P29
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:246	1	immediate_hygiene_snapshot_alias_and_simultaneous_parameters	拆开	3 条错误声明带入；fn bad(x) = 1/0 在读入时合法，求值归 kalyx/0.3/F06/T01	1	G27;G29;G30
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:292	1	delayed_locals_closures_higher_order_and_timing	拆开	4 条错误的块带入，其余归 kalyx/0.3/F06/T01	1	G07;P24;P28;G40
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:704	1	strings_in_programs_are_data	拆开	自由名与未闭合的字符串带入，其余归 kalyx/0.3/F06/T01	3	F37;P29
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1178	1	keyed_heads_and_nested_field_names_are_data_but_values_are_captured	拆开	只取自由名	3	F35;F36
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1207	1	field_operand_does_not_capture_its_same_named_binding	拆开	只取自由名；col-field r; field 改写成 run col-field(r, field)，求值归 kalyx/0.3/F06/T01	3	F40
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1225	1	then_and_else_are_field_data_in_standalone_calculations	拆开	同上	3	F45
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1244	1	new_map_command_heads_are_data_while_operand_names_are_references	拆开	只取自由名；改写成 run col-lookup(m, key) 与 run col-contains(m, key)，求值归 kalyx/0.3/F06/T01	3	F44
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1260	1	ordinary_record_and_map_names_and_callable_names_keep_their_captures	拆开	record 与 map 作符号照算；fn record(x) 改为冲突负例	3	F33;N22
+测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1274	1	irrelevant_large_key_bindings_do_not_inflate_closure_storage	不搬	测的是闭包的存储，归 kalyx/0.3/F06/T01	-	-
+测试	casxi-cas@f2d2fba:tests/environment/program_loops.rs:294	1	loop_keywords_inside_strings_and_nested_blocks_are_data	拆开	5 条负例去掉命令后带入；照 {{ADR:command-calls}} 决策 8 写成 run iter-range(0, 1) 的重放归 kalyx/0.3/F06/T01	1	P23;G50;G51;P22;G40
+限额	casxi-cas@f2d2fba:src/environment/user.rs:186	1	形参个数受 max_environment_bindings 管	并入	每个参数名一个语法节点，由 max_nodes 管	-	-
+限额	casxi-cas@f2d2fba:src/environment/user/program.rs:268	1	程序嵌套不超过 64 层	并入	由 max_depth 管，默认 128	-	-
+限额	casxi-cas@f2d2fba:src/environment/user/program.rs:143	1	分隔符嵌套不超过 128 层	并入	同上	-	-
+限额	casxi-cas@f2d2fba:src/environment/user.rs:145	1	自由名个数受 max_nodes 管	照旧	结果先核对 max_nodes 与 max_storage_bytes	-	-
+限额	casxi-cas@f2d2fba:src/environment/user.rs:237	1	捕获的嵌套不超过 64 层	不在本任务	归 kalyx/0.3/F06/T01	-	-

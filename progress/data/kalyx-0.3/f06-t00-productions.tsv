@@ -1,0 +1,21 @@
+production	location	rule_line	positive	negative	compiled	cases
+fn_input	kalyx@d0a5b1168:docs/components/syntax/contract.md:948	838	2	2	CompiledFunction	G01;G02;G03;G04
+program_input	kalyx@d0a5b1168:docs/components/syntax/contract.md:949	839	2	2	CompiledProgram	G05;G06;G07;G08
+call_input	kalyx@d0a5b1168:docs/components/syntax/contract.md:950	840	2	2	CompiledCall	G09;G10;G11;G12
+user_call	kalyx@d0a5b1168:docs/components/syntax/contract.md:951	843	2	2	CompiledExpr 中的用户调用	G13;G14;G15;G16
+fn_def	kalyx@d0a5b1168:docs/components/syntax/contract.md:952	847	3	5	CompiledFunction（局部的为 Stmt::LocalFn）	G17;G18;G19;G20;G21;G22;G23;G24
+param_list	kalyx@d0a5b1168:docs/components/syntax/contract.md:953	849	2	4	CompiledFunction 的 params	G25;G26;G27;G28;G29;G30
+block	kalyx@d0a5b1168:docs/components/syntax/contract.md:954	850	2	4	ProgramBody	G31;G32;G33;G34;G35;G36
+stmt	kalyx@d0a5b1168:docs/components/syntax/contract.md:955	851	3	2	Stmt	G37;G38;G39;G40;G41
+let_stmt	kalyx@d0a5b1168:docs/components/syntax/contract.md:956	852	2	3	Stmt::Let	G42;G43;G44;G45;G46
+for_stmt	kalyx@d0a5b1168:docs/components/syntax/contract.md:957	853	2	3	Stmt::For	G47;G48;G49;G50;G51
+return_stmt	kalyx@d0a5b1168:docs/components/syntax/contract.md:958	854	2	2	Stmt::Return	G52;G53;G54;G55
+if_stmt	kalyx@d0a5b1168:docs/components/syntax/contract.md:959	855	2	3	Stmt::If	G56;G57;G58;G59;G60
+call_form	kalyx@d0a5b1168:docs/components/syntax/contract.md:960	856	2	3	CompiledCall 或 ProgExpr::Call	G61;G62;G63;G64;G65
+prog_expr	kalyx@d0a5b1168:docs/components/syntax/contract.md:961;koine@{{KOINE:command-calls}}:docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md:102	857	4	3	ProgExpr	G66;G67;G68;G69;G70;G84;G85
+prog_cond	kalyx@d0a5b1168:docs/components/syntax/contract.md:962	858	3	2	ProgCond	G71;G72;G73;G74;G75
+lit_condition	kalyx@d0a5b1168:docs/components/syntax/contract.md:963	859	4	3	LitCondition	G76;G77;G78;G79;G80;G81;G82
+command_form	koine@{{KOINE:command-calls}}:docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md:103	92	3	4	ProgExpr::CommandCall	G86;G87;G88;G89;G90;G91;G92
+command_name	koine@{{KOINE:command-calls}}:docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md:104	93	2	3	CommandCall 的 command	G93;G94;G95;G96;G97
+command_operand	koine@{{KOINE:command-calls}}:docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md:105	94	2	2	CommandOperand	G98;G99;G100;G101
+operand_word	koine@{{KOINE:command-calls}}:docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md:106	95	2	3	CommandOperand::Word	G102;G103;G104;G105;G106
