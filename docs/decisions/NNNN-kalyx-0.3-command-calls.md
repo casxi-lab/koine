@@ -18,7 +18,7 @@ concludes: [OD-C103, OD-C106]
 - 状态：草稿，待负责人批准。写法、开放哪些命令、能放哪里三题，负责人已定（OD-C106 A1–A3）；全文连同随附的计划变更（决策 9）另等负责人批准一次（OD-C103 A1 的要求），批准后 `status` 改为 `accepted`。写明“负责人已定”“负责人未选”“负责人已否”的直接来自 OD-C103、OD-C104 或 OD-C106；标“设计定”的是写作时的选择，理由写在旁边，随全文一起批准。
 - 后续变更：暂无。
 - 依据：
-  - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1425Z.json`（SHA-256 `5e92c18e04b289c15f0d5fee297a275b8f2b45537387275f966518899885599c`，不入库），登为 OD-C103。A1 选推荐项“能，先批补充 ADR 再做”。选项说明：“补充 ADR 定写法、开放哪些命令（至少 iter-*、col-*、precision、approx，会改动会话的不开放）、能放的位置。并进程序文法任务 F06/T00 的第一批，PR 上限仍为 4。”A2–A4 与本文无关，由另一个 PR（koine#1651）承接。
+  - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1425Z.json`（SHA-256 `5e92c18e04b289c15f0d5fee297a275b8f2b45537387275f966518899885599c`，不入库），登为 OD-C103。A1 选推荐项“能，先批补充 ADR 再做”。选项说明：“补充 ADR 定写法、开放哪些命令（至少 iter-*、col-*、precision、approx，会改动会话的不开放）、能放的位置。并进程序文法任务 F06/T00 的第一批，PR 上限仍为 4。代价：F06/T00 要等 ADR 批准，执行机任务 F06/T01 的工作量增加，值编码规格多一种形状。”A2–A4 与本文无关，由另一个 PR（koine#1651）承接。
   - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1431Z.json`（SHA-256 `eb0a3da0f27e1d78d86fad789af1fb3c0538fe916ca80519632f2e2a9b4cf6cc`，不入库），登为 OD-C104。A3 改正 ADR-0105 的规则 1，本文的规则 9 照改正后的读法写。
   - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1614Z.json`（SHA-256 `3fb6d2556b5966aef24712715092a0ac3c1aa999ab3425345af2aa08db67fe80`，不入库），登为 OD-C106。三题都选推荐项：A1 写法，A2 开放 22 个，A3 能放的位置。
 - 关系：修订 [ADR-0103](0103-kalyx-0.3-grammar.md) 四处、[ADR-0105](0105-kalyx-0.3-session.md) 两处（规则 9 与算例 11–13），见 YAML 头。两份的正文不改，页首各有注记。

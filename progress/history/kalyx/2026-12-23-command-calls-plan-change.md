@@ -5,7 +5,8 @@ tasks: [kalyx/0.3/F05/T04, kalyx/0.3/F06, kalyx/0.3/F06/T00, kalyx/0.3/F06/T01, 
 baseline: [koine@6b21c62dd, kalyx@bc0e421d9]
 artifacts: [progress/data/kalyx-0.3/command-calls-plan-change.tsv]
 artifact_rows: {progress/data/kalyx-0.3/command-calls-plan-change.tsv: 38}
-artifact_sha256: {progress/data/kalyx-0.3/command-calls-plan-change.tsv: "96d3bd5e1d7e50385531ad7cd7a37d79209fda1e9a0d0845ead4b30d6810dd7d"}
+artifact_sha256: {progress/data/kalyx-0.3/command-calls-plan-change.tsv: "9c59829b131293025ed74a25202441ab83f44952dacc04f5feae29ee57b90a29"}
+reviews: [{round: 1, role: review, lens: grammar, commit: koine@75912a7de, verdict: changes, sha256: "ba8c2e700695e549d8cd22227d52f577f508016d47a9852dcfb0a875a1973132"}, {round: 1, role: review, lens: impact, commit: koine@75912a7de, verdict: changes, sha256: "abbb387d3da7ce42f4aed7e402d10e305e1904ef6638d13cfc1f29dd0cd820de"}, {round: 2, role: review, lens: grammar, commit: koine@c4706fad5, verdict: changes, sha256: "a055e58ac77e45e3056af80b49724b4e6aee98db4ce5e66862440047c4178ecf"}, {round: 2, role: review, lens: impact, commit: koine@c4706fad5, verdict: changes, sha256: "ced591bd8574987377352ef6a7021f322803c50f244241353eb823db226a4869"}, {round: 2, role: verify, commit: koine@eecd55edb, verdict: pass, sha256: "45dc6466f1722cf1b621b14ce9e33b58331599c5380553f948a05d12919692db"}, {round: 3, role: review, commit: koine@7d0b02933, verdict: pass, sha256: "3743ed5086cd988e6c83dbaa4510d131e3aefbb66fc777623c06cfb948776f99"}]
 resolves: [OD-C105, OD-C106]
 adrs: ["{{ADR:command-calls}}"]
 ---
@@ -40,7 +41,7 @@ adrs: ["{{ADR:command-calls}}"]
 
 ## 为什么改
 
-- **任务行要跟着写法走。** 任务行原来只写“写法由一份补充 ADR 定”，没有说谁建表、谁执行、谁规格、谁测。写法定了，这几件事分到已有的任务，不另开任务。
+- **任务行要跟着写法走。** `kalyx/0.3/F06` 一节的导言原来只写“写法由一份补充 ADR 定”；任务行只提到重放程序内的 `approx`，没有说谁建表、谁执行、谁规格、谁测。写法定了，这几件事分到已有的任务，不另开任务。
 - **ADR 的次数。** 5 次是实例化时的数。ADR-0108 在 OD-C79 批准时这一处没有改，一并补上；加上本次的 ADR 是 7 次。
 - **两句说明。** 命令入口契约写着别处不登记操作。开放表会列出操作名，所以加两句说明它不登记。契约的改动要负责人批准，两句随 ADR 批准；krepi 会话看过，无异议。
 - **留给 `kalyx/0.3/F06/T01` 的旧测试。** `kalyx/0.3/F05/T04` 的切片里有几个测试要先定义用户函数或运行程序，那时还没有执行机，跑不了。
@@ -61,4 +62,6 @@ adrs: ["{{ADR:command-calls}}"]
 
 - 脚本与输出在 `artifacts/kalyx/0.3-command-calls/` 的 `scripts/` 与 `checks.txt`：改动只落在附表所列的行；表格列数、任务行数、PR 与完整门的合计、队列、依赖图与链深同改动前；所加链接的页面与锚点都在；附表的行号与内容对得上；ADR 决策 9 的表与计划页逐条相符。
 - 没有编译 Lean，没有运行 CI 或门。
-- 审查：{{REVIEW}}
+- 审查：审查与核对都另派代理做，报告不入库，SHA-256 见头部。
+  - ADR 正文 2 轮，每轮两个视角：文法与编码（`grammar`）、使用者与下游任务（`impact`）。报告 `review-r{1,2}-{grammar,impact}.md`，结论都是 changes：第 1 轮 major 4，第 2 轮 major 0、minor 7。第 2 轮的改正另由一人核对，pass（note 1），报告 `verify-r2.md`。
+  - 成稿（ADR 与本次计划变更）1 轮 1 个视角，记作第 3 轮：pass（minor 2、note 6），报告 `review-r3.md`；逐条处置在 `response-r3.md`。
