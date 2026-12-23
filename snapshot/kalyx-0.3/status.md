@@ -78,7 +78,7 @@
 | kalyx/0.3/V02/T04 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-v02-t04-start](../../progress/history/kalyx/2026-12-23-v02-t04-start.md) |
 | kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V03/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
-| kalyx/0.3/V03/T01 | IN PROGRESS | NOT RUN | 批 2（review）；[2026-12-23-v03-t01-batch1](../../progress/history/kalyx/2026-12-23-v03-t01-batch1.md) |
+| kalyx/0.3/V03/T01 | IN PROGRESS | NOT RUN | 批 2（fixing）；[2026-12-23-v03-t01-batch1](../../progress/history/kalyx/2026-12-23-v03-t01-batch1.md) |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
 | kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | D1、D2、D4–D6 勾选；批 4（opened）；[2026-12-23-v04-t02-batch3](../../progress/history/kalyx/2026-12-23-v04-t02-batch3.md) |
@@ -185,7 +185,7 @@
 | OD-C108 | 2026-12-23 | 批准合并 kalyx#204（head 4c3b21bb7，之后只再并入 main） | [2026-12-23-f05-t02-close](../../progress/history/kalyx/2026-12-23-f05-t02-close.md) |
 | OD-C109 | 2026-12-23 | 批准全文与随附的计划变更，命令入口契约加的两句英文在内 | [ADR-0118](../../docs/decisions/0118-kalyx-0.3-command-calls.md) |
 | OD-C110 | 2026-12-23 | 适用，到 2026-12-24T17:49:21Z：CI 与审查都过了的合并、陈述 PR 和计划变更由项目会话自行批准并合入，记录写明依据，事后列清单；要在几个做法里选的、正式发布、转公开、删除仍先问 | — |
-| OD-C111 | 2026-12-23 | A1 在 `kalyx/0.3/V02/T03` 的陈述 PR 里补，受影响的一条证明随后在本任务的证明 PR 里重证，计划写一句说明；A2 算满足；A3 几类全要（二维三类、图形分析、三维曲面、方向场与相图），都由 Kamp 出，0.7 的开工等它；A4 清理，连诊断的一起，删前逐个再核 | — |
+| OD-C111 | 2026-12-23 | A1 在 `kalyx/0.3/V02/T03` 的陈述 PR 里补，受影响的一条证明随后在本任务的证明 PR 里重证，计划写一句说明；A2 算满足；A3 几类全要（二维三类、图形分析、三维曲面、方向场与相图），都由 Kamp 出，0.7 的开工等它；A4 清理，连诊断的一起，删前逐个再核 | [2026-12-23-od-c111-plan-change](../../progress/history/kalyx/2026-12-23-od-c111-plan-change.md) |
 
 ## 发现登记
 
