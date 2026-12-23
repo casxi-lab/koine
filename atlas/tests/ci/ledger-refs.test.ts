@@ -95,6 +95,7 @@ const POINTERS: Record<string, string> = {
   'progress/projects/kalyx-0.2.md': '# kalyx 0.2\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.2.0 | 未打 | — |\n\nkrepi 到达预警：截至 2026-12-06 未触发。\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
   'progress/projects/kosmo-0.1.md': '# kosmo 0.1\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0 | 未打 | — |\n',
   'progress/projects/kyto-0.1.md': '# kyto 0.1\n\n本页指向 atlas 台账。\n\n## 样件登记\n\n| 样件（型号） | 依据 | 数量 | 状态 | 记录 |\n| --- | --- | --- | --- | --- |\n| A | x | 1 | 在用 | — |\n',
+  'progress/projects/krino-0.1.md': '# krino 0.1\n\n本页指向 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n\n## 版本检查点\n\n| 检查点 | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0-dev.1 | 未打 | — |\n',
 };
 const OLD = 'progress/history/koine/2026-11-20-a01-t00-batch1.md';
 const MERGED = 'progress/history/koine/2026-12-05-a05-t00-batch3.md';
@@ -453,6 +454,17 @@ describe('pointer pages (rows 44, 45)', () => {
     expect(r.failed).toBe(false);
   });
 
+  it('krino’s is 版本检查点, no other section of its page (koine/0.3/A05/T11 D1 (iii), D3)', LIMIT, async () => {
+    const six = world({ ...five, krino: '台账' });
+    const PAGE = 'progress/projects/krino-0.1.md';
+    const checkpoint = await step(six, six.change(edit(PAGE, '| v0.1.0-dev.1 | 未打 | — |', '| v0.1.0-dev.1 | v0.1.0-dev.1 | [记录](x.md) |')));
+    expect(problems(checkpoint.lines)).toEqual([]);
+    expect(checkpoint.failed).toBe(false);
+    const other = await step(six, six.change(edit(PAGE, '本节的内容在 atlas 台账。', '| krino/0.1/H02/T01 | IN PROGRESS | NOT RUN | x |')));
+    expect(problems(other.lines)).toEqual([expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of krino \(台账 at the first parent\) changes outside ## 版本检查点; .*krino-0\.1\.md:7\)$/)]);
+    expect(other.failed).toBe(true);
+  });
+
   it('passes a rollback and a new stage, which change the project’s row', LIMIT, async () => {
     const back = await step(w, w.change({ 'docs/governance/tracking.md': tracking({ ...five, koine: '已回退' }), 'progress/projects/koine-0.3.md': '# koine 0.3 阶段：当前状态\n\n## 任务\n\n| ID | 工作状态 | 验证结果 | 说明 |\n' }));
     expect(problems(back.lines)).toEqual([]);
@@ -467,7 +479,7 @@ describe('pointer pages (rows 44, 45)', () => {
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'krepi')).toBeUndefined();
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'koine')).toBe(11);
     expect(pointerChange(page, undefined, 'krepi')).toBe(0);
-    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'kyto']);
+    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'krino', 'kyto']);
   });
 });
 

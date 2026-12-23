@@ -89,7 +89,7 @@ const DECISIONS_DIR = 'docs/decisions';
 const MAINTENANCE = 'maintenance';
 
 /**
- * The exception sections of 指向页 (metadata.md, 例外节; OD-D203 question 9, ADR-0080 decision 20):
+ * The exception sections of 指向页 (metadata.md, 例外节; OD-D203 question 9, ADR-0080 decision 20; krino's by OD-D661):
  * per project, the `## ` sections whose body may change and the lines of the page head (before the
  * first `## `) that may. kalyx's krepi arrival warning is in its 版本检查点 section.
  */
@@ -98,6 +98,7 @@ export const POINTER_EXCEPTIONS: Readonly<Record<string, { sections: readonly st
   kalyx: { sections: ['版本检查点'] },
   kosmo: { sections: ['版本检查点'] },
   kyto: { sections: ['样件登记'] },
+  krino: { sections: ['版本检查点'] },
 };
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
