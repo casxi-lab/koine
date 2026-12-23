@@ -1,0 +1,172 @@
+item	finding	batch	location	change	cosigned
+I001	CD-162	1	kalyx@1d27f1368:tests/command.rs:9–10	改为不与固定的消息文字比较，只查缺角色的消息以角色名结尾、保留名的消息不含旧措辞等几处。	-
+I002	CD-162	1	kalyx@1d27f1368:src/main.rs:75	帮助中状态 0 的一行改为给出值或状态（程序的输出文字）。	-
+I003	CD-162	1	kalyx@1d27f1368:README.md:213–214	两行都改为值或状态（a value or a state）。	-
+I004	CD-179	1	kalyx@1d27f1368:src/command/tests.rs:1433–1436	改为：帧在这里手工构造，是为了不经真实请求逐类核对位置的写法；经真实请求的测试在 `tests/command.rs`。	-
+I005	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:40–43	改为第五个字段与整行 span 已在 `src/main.rs` 实现，只有 `kalyx repl` 还没有实现；链接 Current deviations 的半句保留。	-
+I006	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:23–28	在已实现的部分加上行模式的第五个字段 `OPERANDS`、整行 span 与它们的测试名；可与 40-43 的改写合为一处。	-
+I007	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:55–57	删去“(planned)”。	-
+I008	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:60	去掉对标准错误诊断的 planned，只在 REPL 提示一半保留 planned。	-
+I009	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:180–184	补一条整行 span 的规则：从行首数字节，诊断的格式，转义过的文字怎样折回行中的字节，每一类畸形的行取哪一段（空条目是所在处的空区间，缺 `=` 是整条，多出的字段从第六个到行末，坏转义是反斜杠与其后的字符，`LIMITS` 是整个字段，其余见 `f05-t03-lines.tsv`），哪些情形不写。	-
+I010	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:297–300	只留 `kalyx repl` 一项为 planned，前两项归入已覆盖。	-
+I011	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:309–313	测试写好后删去 planned。	-
+I012	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:313–314	比对测试写好后删去 planned。	-
+I013	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:343	数目照实际剩下的条目写。	-
+I014	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:345–348	整条删去。	-
+I015	CD-127	1	kalyx@1d27f1368:docs/components/cli/contract.md:349–352	整条删去。	-
+I016	CD-127	1	kalyx@1d27f1368:docs/semantics.md:1181–1183	补一句指向命令行契约中整行 span 的规则。	-
+I017	CD-127	1	kalyx@1d27f1368:docs/architecture.md:170	改为只有 `kalyx repl` 没有实现、planned for 0.3；最后这半由 F06/T03 删去。	-
+I018	CD-127	1	kalyx@1d27f1368:docs/architecture.md:1787–1789	写明只有标准错误诊断中的 span 数整行的字节，由索引与偏移换算，结果行不变。	-
+I019	CD-127	1	kalyx@1d27f1368:docs/architecture.md:1589–1590	补一句：0.3 用 `--operand` 与行模式的第五个字段给出角色操作数。	-
+I020	CD-127	1	kalyx@1d27f1368:README.md:246–248	整句删去。	-
+I021	CD-127	1	kalyx@1d27f1368:README.md:241	标题去掉“and operands in line mode”。	-
+I022	CD-127	1	kalyx@1d27f1368:README.md:75–78	补上行模式用第五个字段给出。	-
+I023	CD-127	1	kalyx@1d27f1368:README.md:188–189	写上可选的第五个字段 `ROLE=TEXT` 条目，并加一条例子（如 `divrem` 的 `divisor`）。	-
+I024	CD-127	1	kalyx@1d27f1368:README.md:203–207	补一句第五个字段的 `;` 分隔与转义，指向 `docs/semantics.md` 的行格式。	-
+I025	CD-127	1	kalyx@1d27f1368:README.md:218–219	补一句：错误在一行中的位置写在诊断里，结果行不变。	-
+I026	CD-127	1	kalyx@1d27f1368:tests/cli.rs:1–8	测试加上后，在列举中补上行模式的操作数字段、两种模式与库入口的逐字节比对、整行 span 的诊断。	-
+I027	CD-127	1	kalyx@1d27f1368:src/main.rs:591–618;kalyx@1d27f1368:src/main.rs:442–457;kalyx@1d27f1368:src/main.rs:459–502;kalyx@1d27f1368:src/main.rs:546–547	读第五个字段（`f05-t03-lines.tsv` 的读法与畸形两组），对带第五个字段的行中有 span 的错误写整行 span；注释与诊断文字随之改。`Reply::Failed` 仍是没有字段的变体，位置另行交回，用到它的现有测试不动。	-
+I028	CD-127	1	kalyx@1d27f1368:src/main.rs:5–13;kalyx@1d27f1368:src/main.rs:61–84;kalyx@1d27f1368:src/main.rs:414–417	模块注释、帮助与终端提示写上第五个字段与整行 span。	-
+I029	CD-127	1	kalyx@1d27f1368:src/main.rs:1114;kalyx@1d27f1368:src/main.rs:1138–1143	测试改名为至多五个字段；原有的例子全部保留，另加 `f05-t03-lines.tsv` 的 53 行。	-
+I030	CD-139	1	kalyx@1d27f1368:src/command/tests.rs:351–441	保留手写的表，另加一个由元数据驱动的测试：每个起始符号一条见证文字，逐操作逐角色换上，以读入与被拒的见证认出读法；69 个不需会话的操作共 75 个角色，三个会话操作的 4 个角色经 `Session::execute`。	-
+I031	CD-156	1	kalyx@1d27f1368:src/command/numerical.rs:361–396	拆分显示文字时算出 `abs`、`rel` 两段在操作数中的偏移，改调 `parse_shifted_rational`；收什么文字、计费与读的次序都不变。	-
+I032	CD-156	1	kalyx@1d27f1368:tests/command.rs:15397–15502	在这个测试之后另加一个：`abs`、`rel` 写坏的七例（两数各一例除以零、坏记号、空的、段间多空格、括号过深、不是有理数）看种类、span、框架与 `error-at` 行，其余几段写坏的一例 span 不变。	-
+I033	CD-158	1	kalyx@1d27f1368:tests/command.rs:76–77	删去三个操作的手写名单，改遍历 `kalyx::command::operations()`，配每个操作一条代表请求；分派表加操作而没写就失败，与 D1 的完备性测试用同一张表。	-
+I034	CD-158	1	kalyx@1d27f1368:tests/command.rs:353–368;kalyx@1d27f1368:tests/command.rs:370–393	空输入与没有操作数两个测试跑全部读 `input` 的操作；关系三个操作的行是 `error-at`，缺必需角色的另断言没有 span；`poly-ring` 与会话操作各写理由。	-
+I035	CD-158	1	kalyx@1d27f1368:tests/command.rs:395–429	未知角色的测试跑全部操作，角色名换成没有操作登记的 `no_such_role`；按字节比较角色名的部分改用有角色的操作。	-
+I036	CD-158	1	kalyx@1d27f1368:tests/command.rs:541–565;kalyx@1d27f1368:tests/command.rs:2148–2166	默认设置与深输入两个测试跑全部操作，输入按操作的读法给；不适用的写理由。	-
+I037	CD-158	1	kalyx@1d27f1368:tests/command.rs:1469–1500;kalyx@1d27f1368:tests/random_requests.rs:143–147	两处名单是抽样用的三个多项式操作，不换（换了会改变固定种子的流），只改名字与注释；`tests/vectors.rs:44` 只检查 `r02.tsv` 的格式，不动。	-
+I038	CD-158;CD-172	1	kalyx@1d27f1368:tests/command.rs:2016–2069;kalyx@1d27f1368:tests/command.rs:2111–2146	首次计费之前失败的请求：取消标志下与期限已过时，对不读变量的 14 个操作各试 `max_depth` 为 0（空输入也算）、首字符不成记号、输入过长；对读变量的 15 个操作试反例（变量先计费，报 `Cancelled`）；40 个要必需角色的操作试缺角色。	-
+I039	CD-158	1	kalyx@1d27f1368:tests/command.rs:13723–13730	删去空转的断言，框架与位置的断言保留。	-
+I040	CD-158	1	kalyx@1d27f1368:tests/cli.rs:509–541	在其后加一例：行模式中一行的值没有行，退出 1，诊断带行号，后面的行照跑（退出码表 X13）。	-
+I041	CD-172	1	kalyx@1d27f1368:tests/command.rs:1888–2014	作业一级补两组：请求在首次计费之前以自己的错误结束，而作业已取消或期限已过；行是后备行，作业停在 `cancelled` 或 `resource_exhausted`，后面的请求不跑。	-
+I042	CD-160	2	kalyx@1d27f1368:docs/architecture.md:1917	以 `max_frames` 为界的只有帧：操作在自己的步骤中或读操作数时开的帧，以及计划中的用户函数调用与程序块开的帧；进入嵌套操作不开帧，不计入。	-
+I043	CD-160	2	kalyx@1d27f1368:docs/components/context/contract.md:261–265	CTX-R05 写成：旧实现按命令计的深度不沿用，进入嵌套操作（四个嵌套类别，以及 `session-set` 所运行的操作）不开帧；以 `max_frames` 为界的只有帧：操作在自己的步骤中或读操作数时开的帧，以及计划中的用户函数调用与程序块开的帧；进入嵌套操作不开帧，不计入。用户函数与程序仍属计划的半句保留。	-
+I044	CD-160	2	kalyx@1d27f1368:docs/components/context/contract.md:329	与架构页 1917 行同一说法。	-
+I045	CD-160	2	kalyx@1d27f1368:vectors/README.md:472	改为：没有对应的限额，进入嵌套操作不开帧，不计入 `max_frames`。	-
+I046	CD-160	2	kalyx@1d27f1368:PORTING.md:100	改为：三个测试由嵌套命令改写为测一般帧表的进入与离开，因为进入嵌套操作不开帧；删去“嵌套命令是帧”与“0.3 才来”。	-
+I047	CD-160	2	kalyx@1d27f1368:PORTING.md:100	改为只有调用帧变成一般帧表；命令深度不沿用，进入嵌套操作不开帧。	-
+I048	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:362–367	改为：通常可由放大所指字段或参数解除，但库的固定上限（`allowed` 是上限值，不是字段值）与超出 `u64` 的量除外，指向命令入口契约的 Fixed bounds；同段补一句素数个数与素数大小的上限以 `max_work` 报出。	-
+I049	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:199–204	同错误契约：写明固定上限与超出 `u64` 的量是例外，指向命令入口契约的 Fixed bounds。	-
+I050	CD-162	2	kalyx@1d27f1368:src/error.rs:486–488	改为：只有库创建它；放大所指限额到所需的量通常解除，固定上限（`allowed` 是上限值）与超出 `u64` 的量除外。	-
+I051	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:24–25	改为：请求失败只由库内的代码构造，主要是请求上下文，`ResourceLimit` 另有代数模块与会话模块。	-
+I052	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:289–291	改为只有库内代码经 crate 内部的构造函数构造请求失败，库外不能构造。	-
+I053	CD-162	2	kalyx@1d27f1368:docs/architecture.md:2176–2177	同 `src/error.rs:287–290`；不写“库外没有公开的途径”。	-
+I054	CD-162	2	kalyx@1d27f1368:src/error.rs:287–290	改为：请求失败只由库内的代码构造（`Cancelled` 与 `DeadlineExceeded` 只由请求上下文构造，`ResourceLimit` 另有代数模块与会话模块），`Error::new` 不能构造它们。	-
+I055	CD-162	2	kalyx@1d27f1368:docs/components/context/contract.md:281–283	改为上下文的检查点照给定的值用各字段；个别操作另有库的固定上限（机器宽度、级数次数、素数个数与大小），以所指字段报出、`allowed` 为上限值，指向命令入口契约的 Fixed bounds。	-
+I056	CD-162	2	kalyx@1d27f1368:src/context/limits.rs:9–11	同 `docs/components/context/contract.md:281–283`。	-
+I057	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:191–195	保留规则，补一句现有的例外（固定上限以字段报出、`allowed` 为上限值），指向命令入口契约的 Fixed bounds。	-
+I058	CD-162	2	kalyx@1d27f1368:docs/architecture.md:1905–1906	补上例外：级数次数、素数个数与大小另有常数上限，以所指字段报出。	-
+I059	CD-162	2	kalyx@1d27f1368:src/command.rs:193–194	改为：对读 `input` 的操作，空的或只有空白的输入报 `Syntax`，位置在输入末尾；不读 `input` 的操作忽略它。补一句：缺必需角色报 `Syntax`，不带 span。	-
+I060	CD-162	2	kalyx@1d27f1368:src/command.rs:334–344	不再抄名单，举两三个例子，指向 `kalyx::command::operations` 或契约的操作索引。	-
+I061	CD-162	2	kalyx@1d27f1368:src/command.rs:346–355	改为由 `OperationMeta::reads_variable` 判断哪些操作读变量，只举例，不列全名单。	-
+I062	CD-162	2	kalyx@1d27f1368:src/command.rs:294–301	改为举两三个例子，并指向 `OperationMeta::roles`。	-
+I063	CD-162	2	kalyx@1d27f1368:src/command.rs:1256–1257	补上 `f-subs`。	-
+I064	CD-162	2	kalyx@1d27f1368:src/command.rs:1318–1320	补一句：`approx` 不收敛时返回 `NotConverged`、`Undecided`、`IterationLimit` 或 `NotApplicable`（照命令入口契约 824–829 行）。	-
+I065	CD-162	2	kalyx@1d27f1368:docs/semantics.md:751–752	补上 `approx` 可以以 `NotConverged`、`Undecided`、`IterationLimit` 或 `NotApplicable` 结束。	-
+I066	CD-162	2	kalyx@1d27f1368:docs/semantics.md:989–990	改为 `factor`、`apart` 可得 `NotApplicable`，`approx` 可得四种状态，示例中的 `IterationLimit` 由 `approx` 在迭代上限用完时得到。	-
+I067	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:277–280	改为：消息的措辞不属接口；多数测试只比种类、span、帧与限额；命令入口与会话的测试另查消息的一部分或长度（指向命令入口契约的 Testing obligations 第 9 条），代数与集合值的三处测试与库自己的固定文字比较。	-
+I068	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:577–578	收窄到错误组件自己的测试（`tests/errors.rs` 与 `src/error.rs`）。	-
+I069	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:367–369	与错误契约同样收窄，写明措辞不属接口，不说没有测试比较。	-
+I070	CD-162	2	kalyx@1d27f1368:docs/architecture.md:2199–2200	随错误契约一起改。	-
+I071	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:644–646	277–280 与 577–578 两处写明例外之后保留 None。	-
+I072	CD-162	2	kalyx@1d27f1368:docs/architecture.md:1610–1612	照契约改为：读 `input` 的操作在第 7 步报它，位置在输入末尾的空 span。	-
+I073	CD-162	2	kalyx@1d27f1368:docs/architecture.md:1613–1614	照契约写：先照符号名规则检查、不计费，再计一个单位加每字节一个，由环计，或由不建环的操作（如 `f-diff`）自己计。	-
+I074	CD-162	2	kalyx@1d27f1368:docs/architecture.md:1625–1626	照契约写：`input` 在前、角色随后，除非操作另有次序，指向契约的 The order of reading。	-
+I075	CD-162	2	kalyx@1d27f1368:docs/architecture.md:1627	补半句并指向契约的 The order of reading。	-
+I076	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:998–1000	改为先查取消、再查期限，然后查累计输出上限，最后计工作量。	是
+I077	CD-162	2	kalyx@1d27f1368:docs/architecture.md:2042–2043	改为先查取消、再查期限，然后查累计输出上限，最后计工作量。	-
+I078	CD-162	2	kalyx@1d27f1368:src/command/line.rs:50–52	改次序：每个字段先查取消与期限，再查输出上限，再计工作量。	-
+I079	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:281–283	同 `docs/architecture.md:2042–2043`。	-
+I080	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:1037–1039	补上写行时查到取消或期限已过的情形，指向同页 1293–1300 行的一段；并提到 A failed line 一条所列的其他失败。	是
+I081	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:1432	补“或写行时查到取消或期限已过”，指向同页 1293–1300 行。	是
+I082	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:1433	同上一行。	是
+I083	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:1926–1928	补上写行时查到取消或期限已过的情形。	是
+I084	CD-162	3	kalyx@1d27f1368:docs/components/command/contract.md:1591	参数模式一栏补上期限；REPL 一栏补上取消与期限，依据是 REPL 契约 160–171 行；行模式没有期限，不改。	是
+I085	CD-162	3	kalyx@1d27f1368:tests/command.rs:1675–1676	契约改后注释随之改为“一种情形是……”。	-
+I086	CD-162	2	kalyx@1d27f1368:docs/components/context/contract.md:92–93	改为：`Cancelled` 与 `DeadlineExceeded` 只在这里构造，`ResourceLimit` 主要在这里构造，另有代数的固定上限与会话对数量的补报。	-
+I087	CD-162	2	kalyx@1d27f1368:docs/components/errors/contract.md:172–173	改为总是由库内代码构造的真正的请求失败，不说总来自请求上下文。	-
+I088	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:309–310	改为只由库内代码构造，库外不能用构造函数得到。	-
+I089	CD-162	2	kalyx@1d27f1368:src/error.rs:64–65	改为：只有库构造它们；与 287–290、486–488 行一起改。	-
+I090	CD-162	2	kalyx@1d27f1368:src/error.rs:318–319	改为：由请求上下文或库内另作检查的代码报出，带调用者给的 span。	-
+I091	CD-162	2	kalyx@1d27f1368:docs/components/context/contract.md:315–317	补上库的固定上限这个例外，指向命令入口契约的 Fixed bounds，与同页 281-283 行一起改。	-
+I092	CD-162	2	kalyx@1d27f1368:docs/conventions/public-api.md:226–227	补上例外：库的固定上限以所指字段报出，`allowed` 为上限值，这时该字段本身没有用尽。	-
+I093	CD-162	2	kalyx@1d27f1368:docs/architecture.md:2215–2216	限定为机器宽度的上限，另写素数的固定上限以 `max_work` 报出、`allowed` 为上限值；约定页 200-201 行同改。	-
+I094	CD-162	2	kalyx@1d27f1368:src/command.rs:1544–1547	改为凡读变量的操作（`OperationMeta::reads_variable`），不列名单；顺带补上 `mdiff` 的 `UnknownSymbol`。	-
+I095	CD-162	2	kalyx@1d27f1368:src/command.rs:1565–1566	改为：读操作数的错误带该操作数的序号，操作本身的错误带 0。	-
+I096	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:510–518	写明：`bits` 只收 `u32` 的十进制数字（可有前导零，不收 + 或 -）；不是的在操作数 0 报 `Syntax`，span 是去掉首尾 ASCII 空白的文字，空的或只有空白时是文字末尾的空 span（n..n）。0 与超过 `max_integer_bits` 不在这里报，留到第 8 步。	-
+I097	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:511	写明：去掉首尾 ASCII 空白后逐字等于五个名字之一（区分大小写）；不是的在 `rounding` 自己的操作数报 `Syntax`，span 是去掉首尾空白的文字，空的或只有空白时是末尾的空 span。`precision` 与 `round` 同一规则。	-
+I098	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:513–514	写明：与 `bits` 同一规则，在各自的操作数报 `Syntax`，span 是去掉首尾空白的文字，空的时是末尾的空 span；0 是合法的。	-
+I099	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:514	写明：只收 `usize` 的十进制数字，不带符号；不是的在自己的操作数报 `Syntax`，span 规则与 `bits` 相同；0 是合法的。	-
+I100	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:512–513	写明：由解析器按 `input` 读，解析与建值的错误（`Syntax`、`DivisionByZero` 等）保留自己的种类与 span，落在该角色的操作数，空文本是 `Syntax` 与末尾的空 span；读得通但结果不是有理数的，含自由符号的、以及 pi、sqrt(2) 这类没有符号的值，都在该操作数报 `UnknownSymbol`，没有 span。	-
+I101	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:515–516	补一句：没有 span，没有操作数位置，在读完 `bits` 之后、读任何角色之前查。	-
+I102	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:516–518	写明第 8 步的先后：先 `bits`（0 报 `OutsideDomain`，超过 `max_integer_bits` 报 `ResourceLimit`），再容差（有负的或两个都为零，`OutsideDomain`），再保护位（initial 大于 max 报 `OutsideDomain`，`bits` 加 `max_guard_bits` 超过 2^32-1 报指明 `max_integer_bits` 的 `ResourceLimit`），最后迭代次数（没有自己的取值错误，只有限额检查）；都在操作数 0，不在那个角色，没有 span。	-
+I103	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:510–518	写明第 7 步按 `bits`、`rounding`、`abs_tolerance`、`rel_tolerance`、`initial_guard_bits`、`max_guard_bits`、`max_iterations` 的次序读，与请求表里的先后无关，先读到的错先报，并都先于第 8 步的取值检查；操作数位置是该项在请求表里的序号。	-
+I104	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:519–522	写明：按 `bits`、`real_lower`、`real_upper`、`imag_lower`、`imag_upper` 的次序读；端点的规则与容差相同，即解析器的错误带自己的 span，读得通但不是有理数的报 `UnknownSymbol`、没有 span，都在该端点的操作数。	-
+I105	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:522–523	补一句：没有 span、没有操作数位置，在读完 `bits` 之后、读端点之前查。	-
+I106	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:523–524	写明第 8 步的先后：`bits`（0 报 `OutsideDomain`，超过 `max_integer_bits` 报 `ResourceLimit`）；实部端点颠倒（`InvalidInterval`）；实部端点舍入所需的位数超限（`ResourceLimit`）；虚部端点颠倒；虚部端点舍入超限。都在操作数 0，没有 span。	-
+I107	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:528–530	写明：按 `input`、`bits`、`rounding` 的次序读，`input` 的规则与容差相同（操作数 0），`bits` 与 `rounding` 的规则与 `precision` 相同，落在各自的操作数；第 8 步查 `bits` 为 0（`OutsideDomain`）、`bits` 或舍入所需的位数超过 `max_integer_bits`（`ResourceLimit`），都在操作数 0，没有 span。	-
+I108	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:531	写明：`input` 的语法错误最先报（操作数 0，带 span，空文本是末尾的空 span）；建值与求值的错误都在角色读完之后，操作数 0，求值的错误没有 span。	-
+I109	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:532–534	写明：去掉首尾 ASCII 空白后以 `bits:` 开头的按显示文字读，否则按 `u32` 的十进制数字读。六项的个数、次序、前缀，四个整数或舍入名不合时，在 `precision` 的操作数报 `Syntax`，span 是整个去掉首尾空白的文字，空的或只有空白时是末尾的空 span；`abs`、`rel` 两个数自己的错误另写。	-
+I110	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:532–534	照 CD-156 改后的代码写：`abs`、`rel` 的解析错误在 `precision` 的操作数，保留自己的种类，span 从操作数开头算起，空的是那个数所在处的空 span；不是有理数的报 `UnknownSymbol`，没有 span。	-
+I111	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:532–534	照代码写清所收的文字：四个整数可带一个前导 `+` 或前导零；分号、冒号与 `..` 旁的空白随意；`abs`、`rel` 是算出有理数的 `input` 表达式。不改代码。	-
+I112	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:532–534	写明：位数为 0 报 `OutsideDomain`，超过 `max_integer_bits` 报 `ResourceLimit`；显示文字依次查位数、容差、保护位、迭代次数，错误种类同 `precision` 操作；都在 `precision` 的操作数，没有 span，先于 `scope` 与 `binding`。	-
+I113	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:535	写明：去掉首尾 ASCII 空白后等于 - 的是空范围；其他按 `scope_input` 读，错误在 `scope` 的操作数，带解析器的 span：不合文法或属性名不认识的报 `Syntax`，空的或只有空白时是末尾的空 span（要写 -），保留名报 `Unsupported`，互相矛盾的事实报 `ContradictoryAssumptions`。	-
+I114	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:538–539	改成：缺 =、用了比较号、左边空、左边不是标识符或是保留名、右边空、重名、球的外形不对，报 `InvalidBinding`；右边表达式或球端点的解析与建值错误保留自己的种类（如 1+ 报 `Syntax`，1/0 报 `DivisionByZero`），端点不是有理数的报 `UnknownSymbol`。	-
+I115	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:536–540	写明都在该 `binding` 的操作数，依次查：缺 = 时 span 是去掉首尾空白的整条；比较号时是那两个字节；左边空时是 = 处的空 span；名字不合或是保留名时是名字；右边空时是文字末尾的空 span；重名时是后一条的名字；然后才读右边。各条按请求表里的先后逐条读完。	-
+I116	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:536–540	写明：右边以 [ 开头的按实球读，以 ( 开头且其后第一个非空白字符是 [ 的按复球读；外形不对的 `InvalidBinding` 的 span 是那个球的文字（复球里某一部分不对时只是那一部分）；端点按逗号直接切开，所以端点里不能有带逗号的调用；端点表达式的错误 span 从操作数开头算起，端点不是有理数的 `UnknownSymbol` 没有 span。	-
+I117	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:539–540	补上：在该 `binding` 的操作数，没有 span，先于 `input` 的建值；复球先查实部再查虚部；端点次序对而舍入到 `precision` 的位数时超限的，在同一处报 `ResourceLimit`。	-
+I118	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:536	写明：EXPR 里的符号只能由会话的绑定得到值（读这个操作数时替换一次，存下的表达式里的符号不再查）；会话之外总是没有值，同一请求的别的 `binding` 也不算；求值用到这个绑定而符号没有值时报 `UnknownSymbol`，在操作数 0，没有 span，如 `x = y` 加 `y = 2`。	-
+I119	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:536	写明：绑定的表达式在求值用到这个名字时才求值，用不到时其中没有值的符号不报错；`scope` 提到的名字算用到，没有绑定的也报 `UnknownSymbol`（操作数 0），即使 `input` 里没有它；但表达式的语法与建值错误（如 1/0）在读入时就报，与用不用到无关。	-
+I120	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:531–547	补上：求值用到而没有值的符号报 `UnknownSymbol`；违反假设或定义域条件报 `OutsideDomain`，都在操作数 0、没有 span；依次查 `scope` 的假设（按名字的字节序）、定义域条件、值；不能判定的提高精度重试，到上限仍不能判定时是 Settled::State(Undecided)。	-
+I121	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:531–538	补一句：会话绑定了的名字在 `input` 中换成存下的式子；同名的 `binding` 仍给 `scope` 提到的这个名字与存下的式子里剩下的同名符号提供值。细节指向会话契约的 Bound names in operands。	-
+I122	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:551–560	改为：保护位用到 `max_guard_bits` 仍不够才是 `NotConverged`；任何一次尝试的工作位数或中间数的位数超过 `max_integer_bits` 时，请求在操作数 0 报指明它的 `ResourceLimit`，不是状态。默认的保护位按 `max_integer_bits` 截过，只保证工作位数不超限。	-
+I123	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:512–515	补一句默认值，并写明 `approx` 只给位数时与 `precision` 只给 `bits` 和 nearest 时相同。	-
+I124	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:516–518	补一句：`precision` 与 `approx` 读入时都不把这个和与 `max_integer_bits` 比；求值到某一次尝试的工作位数超限时，`approx` 才报 `ResourceLimit`，在操作数 0。	-
+I125	CD-175	2	kalyx@1d27f1368:docs/components/numerical/contract.md:512–513;kalyx@1d27f1368:docs/components/numerical/contract.md:520–522;kalyx@1d27f1368:docs/components/numerical/contract.md:528	写成：替换会话绑定的名字之后是有理数的表达式，指向会话契约 Bound names in operands，并点名 `abs`、`rel` 与球的端点也替换。替换的错误在该操作数，没有 span；绑定的值不是式子时报 `Unsupported`。	-
+I126	CD-175	2	kalyx@1d27f1368:docs/components/value/contract.md:920	改为数值契约 Display 一节的写法 `bits: <b>; rounding: <r>; abs: <a>; rel: <rel>; guards: <i>..<m>; iterations: <n>`，或只指向那一节。	-
+I127	CD-175	2	kalyx@1d27f1368:src/command/dispatch.rs:2549–2550	注释改成：值不是有理数时报 `UnknownSymbol`，不论是因为有符号，还是 `pi`、根式这类常数。错误文字不改。	-
+I128	CD-177	3	kalyx@1d27f1368:docs/components/command/contract.md:179–180	在这一句之后补：这条保证不含任何一项限额造成的失败或没有输出行（不只是 `max_work`，还有 `max_integer_bits` 等），并指向 580–581 行的“work is not compared across releases”。	是
+I129	CD-177	3	kalyx@1d27f1368:docs/components/command/contract.md:181–183	新加的例外写成对 179–183 行两条都适用。	是
+I130	CD-177	3	kalyx@1d27f1368:docs/semantics.md:51–53	在 53 行这句之后补一句短的：读法相同不等于在同一限额下仍得出结果，并链到命令入口契约新加的那句。	-
+I131	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1336	改为：操作按各自签名读角色，签名见命令入口契约的操作索引。	-
+I132	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1336–1337	改为：答案是 Answer 的某个变体，各操作的变体见操作索引。	-
+I133	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1337	改为：四个嵌套类别由 `alg-at`、`rel-and`、`rel-or`、`rel-not`、`contains` 与 `field-value` 六个操作进入，名单见回退行一节。	-
+I134	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1337–1343	改为：文法的七个起始符号已在 `docs/semantics.md` 定下并实现；角色 `variables`、`property`、`monomial_order`、`binding` 与 0.3 的几个数值、会话角色由命令入口自己读，读法见命令入口契约与各组件契约。	-
+I135	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1343–1345	改为：这里点名的命令都已实现，登记在分派表。	-
+I136	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1365–1366	从起始符号表删去这两行。	-
+I137	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1479–1480	随 1365–1366 行一并删去。	-
+I138	CD-179	2	kalyx@1d27f1368:docs/components/errors/contract.md:38–39	改为：命令入口的 `msubs`、`subs`、`f-subs` 与 `approx` 对写错、用保留名或重复的绑定报 `InvalidBinding`（`approx` 另对写错的球字面量报它）。	-
+I139	CD-179	2	kalyx@1d27f1368:docs/components/errors/contract.md:258–259	把报告者写成 `msubs`、`subs`、`f-subs`；0.3 起 `approx` 的绑定也报。	-
+I140	CD-179	2	kalyx@1d27f1368:docs/components/errors/contract.md:512	末列写成命令入口的代入操作 `msubs`、`subs`、`f-subs`，0.2。	-
+I141	CD-179;CD-105	2	kalyx@1d27f1368:src/error.rs:228–231	改为：进入嵌套类别的操作（`alg-at`、`field-value`、`contains`、`rel-and`、`rel-or`、`rel-not`）在入口帧之后加该类别的帧，名单见命令入口契约的回退行一节。	-
+I142	CD-179;CD-105	2	kalyx@1d27f1368:src/error.rs:428–430	与 228-231 行同样改写，列全六个操作或指到契约的名单。	-
+I143	CD-105	2	kalyx@1d27f1368:src/error.rs:129–134	改为：由数域元素的比较与四则、抹去系数类型的多项式的同父检查与加减乘、两个实关系的 and 与 or、因式分解的 `recompose` 报告；分派表的命令不会产生它；系数域的方法仍假定元素属于接收者而不报告。	-
+I144	CD-179	2	kalyx@1d27f1368:docs/semantics.md:209–212	在这句后补一句：操作数表的角色 `binding` 由命令入口拆开，名字是保留名时报 `InvalidBinding`，span 为该名字。	-
+I145	CD-179	2	kalyx@1d27f1368:docs/semantics.md:587–589	补一段：`fexpr`、`f-refine`、`f-ask`、`f-diff`、`f-series`、`f-subs`、`approx` 的 `input` 与 `f-subs`、`approx` 绑定的右边，在条件未定时，一支整个是 `undefined`（可带括号）就取另一支，并把 `c`（前支为 `undefined` 时是 `not(c)`）并入条件；两支都是，或并入后的条件化为 false，都报 `OutsideDomain`，span 为整个 `piecewise`；`undefined` 在其他位置仍报 `OutsideDomain`。指向 FEX-R03。	-
+I146	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1350–1354	改为名字以 `docs/semantics.md` 为准；含表达式、条件、集合、数域或作用域的操作数由文法读，名字表、关键字、位数与精度等由命令入口直接读。	-
+I147	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1553–1554	与 1350-1354 行一并改，删去或限定“由文法以该角色的起始符号读”。	-
+I148	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1360	改为 `binding_input` 由库入口 `parse_binding` 读；角色 `binding` 由命令入口拆开，只有等号右边经文法读。	-
+I149	CD-179	2	kalyx@1d27f1368:docs/architecture.md:1576	改为 0.2 的操作共用这 19 个角色名，0.3 加的角色见命令入口契约的操作索引。	-
+I150	CD-179	2	kalyx@1d27f1368:docs/architecture.md:517	`f-refine` 已实现，去掉 planned。	-
+I151	CD-179	2	kalyx@1d27f1368:docs/architecture.md:649–650	`ineq`、`rel-and`、`rel-or`、`rel-not` 已实现，去掉 planned。	-
+I152	CD-179	2	kalyx@1d27f1368:docs/architecture.md:755–756	改为 `f-refine`、`ask`、`f-ask`、`at` 也已实现。	-
+I153	CD-179	2	kalyx@1d27f1368:docs/architecture.md:2184–2185	与错误契约 258-259 行同样改，写成命令入口的代入操作 `msubs`、`subs`、`f-subs`。	-
+I154	CD-179	2	kalyx@1d27f1368:src/command/bindings.rs:1;kalyx@1d27f1368:src/command/bindings.rs:8–10	加上 `approx`：名字与等号的拆分同用，右边是球字面量或由 `read_function` 读。	-
+I155	CD-179	2	kalyx@1d27f1368:src/error.rs:143	改为不合或重复的绑定、名字或键，不限于代入请求。	-
+I156	CD-179	2	kalyx@1d27f1368:docs/semantics.md:402–403	在表下或格中注明：操作数表的角色 `binding` 报 `InvalidBinding`，指到 209-212 行新补的一句。	-
+I157	CD-105	2	kalyx@1d27f1368:docs/components/errors/contract.md:30–32	补上这三类报告者，与 `src/error.rs` 新注释同一份名单。	-
+I158	CD-105	2	kalyx@1d27f1368:docs/architecture.md:1043–1051	改为：`FieldElement` 与 `ErasedPolynomial` 存这样的一对并在合并前比较父结构，前者经 `require_same_parent`。	-
+I159	CD-105	2	kalyx@1d27f1368:docs/components/numbers/contract.md:692–693	改为：`FieldElement` 的比较与四则调用它，指到同页 103 行。	-
+I160	CD-105	2	kalyx@1d27f1368:docs/components/numbers/contract.md:1985–1987	删去没有调用者与带该属性的说法。	-
+I161	CD-105	2	kalyx@1d27f1368:docs/components/polynomials/contract.md:200–201	改为本组件没有这样的值，值模型的 `ErasedPolynomial` 存这样的一对并检查父结构。	-
+I162	CD-105	2	kalyx@1d27f1368:docs/components/polynomials/contract.md:861–867	把句子限定为 `expand` 与 `diff` 的结局，并写明 `ErasedPolynomial` 已存这样的一对。	-
+I163	CD-127	3	kalyx@1d27f1368:docs/components/command/contract.md:2220–2223	整条删去。	否
+I164	CD-127	3	kalyx@1d27f1368:docs/components/command/contract.md:2197–2198	数目照删去第五个字段一条之后实际剩下的条目写。	否
+I165	CD-127	3	kalyx@1d27f1368:docs/components/command/contract.md:251–253	去掉“the fifth field of line mode”，只留用户函数与 REPL 没有实现、会话只实现一部分。	否
+I166	CD-127	3	kalyx@1d27f1368:docs/components/command/contract.md:283–288	“一个请求在参数模式与行模式怎样写”由排除改为包含；参数解析、标准流、行的读取仍排除，指向 `docs/semantics.md` 与命令行契约。	否
+I167	CD-156	3	kalyx@1d27f1368:docs/components/command/contract.md:2230–2238	删去 Current deviations 中这一条。	否
+I168	CD-156	3	kalyx@1d27f1368:docs/components/command/contract.md:1888–1896	CMD-R10 的 Evidence 加上新测试的名字。	否
+I169	-	3	kalyx@1d27f1368:docs/components/command/contract.md:1578	在 Unified exit codes 之前加一节，写进 D1 的写法规则：两种模式怎样由文字得到操作数表（次序、可重复的角色、转义、空的第五个字段），两种写法得到同一个 `Request`；文法与诊断指向命令行契约。	否
+I170	CD-156	3	kalyx@1d27f1368:docs/components/command/contract.md:2193–2195	引言说头两组偏差含“the span in the display text of a precision”，随删去的那一条改写。	否
+I171	-	3	kalyx@1d27f1368:docs/components/command/contract.md:3–43	页首的会签清单加上本次的日期与范围，措辞以送签文件为准。	是
