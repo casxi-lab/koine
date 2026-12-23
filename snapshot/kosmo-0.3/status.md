@@ -73,6 +73,7 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | UD-138 | 2026-12-22 | OPEN | kosmo 0.3 实例化（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)） | （中）设备登记的系统键除核对键外，按下都变成“切换”：保留键表只分停止键与系统键两类，注释里举例的主屏键也归系统键（`kosmo@611f5992:display/focus/src/reserved.rs:8-16`）；服务器把系统键的按下一律以 `PolicyGlobalKey::Switch` 交给窗口策略（`kosmo@611f5992:display/server/src/session.rs:8066-8084`），`Home`、`Back` 等动作只有测试会触发。主机的缺省保留键只有停止、核对、切换三个（`kosmo@611f5992:display/server/src/server_loop.rs:100-113`），0.3 不受影响；0.4 接设备键盘之前要改 | 归目标全集 0.4 的 H01（设备第一屏），由 kosmo 0.4 实例化定承接任务；与打开 Scratchpad 的全局快捷键一起改，要在 `v0.4.0-dev.1` 冻结显示协议之前 | — |
+| UD-139 | 2026-12-22 | OPEN | kosmo 0.3 实例化（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)） | （中）公开的 kosmo 仓库里，源码与测试的注释仍写着决定编号、发现编号与带任务号的文件名：在 `kosmo@611f5992` 上粗查 33 行、12 个文件（检索 ADR、OD、UD、IF、CAP、里程碑与任务号，含小写连写），如 `kosmo@611f5992:display/server/src/session.rs:1`、`kosmo@611f5992:display/server/tests/d1_sessions.rs:1-2`。它们指向私有仓库里的内容，公开读者查不到，也不合公开文字不写计划编号的规则 | 由 `kosmo/0.3/F00/T02` D6 清到 0；准确数在它的开工记录写定，注释改用规则的名字，不用条号 | `kosmo/0.3/F00/T02` |
 
 ### 已处置
 
