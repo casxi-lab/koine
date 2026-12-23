@@ -261,6 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K127 | 2026-12-22 | 本任务先写最小的一份（推荐）（`krepi-602` 第 1 题） | — |
 | OD-K126 | 2026-12-22 | 改归 krepi/0.1/F05/T02：不在关闭之前上板；重跑时 pi5-object-table 与 pi5-default 一起跑 | [2026-12-22-f03-t01-close](../../progress/history/krepi/2026-12-22-f03-t01-close.md) |
 | OD-K125 | 2026-12-22 | 两份回答都选推荐项。krepi-592 第 2 题（31126563a27992a94396f1f0e2ebd3e124ead384aef5a0fba29b9f79ec5b8b76）：许改 objects 功能页的 Limitations 与 objects 契约三处，实现时再发现的同类过时说法照此改并逐条列出，改契约的含义仍先问。krepi-594 第 2 题（b7c7822efb4ba6b36ab4cbd348dc240f6cf9a4d287db1468d381f8b1112ddd63）：许改两个示例镜像的注释与 README 转录样例，许在本机用一次性的计时镜像跑一次 QEMU，许重生成 open.json。 | [2026-12-22-f03-t01-close](../../progress/history/krepi/2026-12-22-f03-t01-close.md) |
 | OD-K124 | 2026-12-22 | 六个，未用的写 0：阻塞与立即返回一致，改 WaitKind.form 与引用它的陈述、见证与向量行，契约行不改 | — |
@@ -518,6 +519,7 @@
 | KD-436 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （低）capabilities 契约入口表 `Tables::commit` 与 `Tables::abort` 一行写 `ipc` 在转授没有提交时调 `abort`（`krepi@d2d42f2:docs/domains/objects-capabilities/capabilities/contract.md:94`），源码注释同（`krepi@d2d42f2:kernel/src/capabilities.rs:771`）；ipc 契约写它从不调 `Tables::abort`（`krepi@d2d42f2:docs/domains/ipc-waits/ipc/contract.md:597–603`）。 | 以 ipc 契约为准，两处改为 0.1 没有组合者调用；注释随 `krepi/0.1/F03/T02` 批 1、契约随批 2 改。 | `krepi/0.1/F03/T02` |
 | KD-437 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （中）`krepi/0.1/F03/T02` 的 endpoint 字段按槽号存在 256 项的表里，槽号不小于 256 的 endpoint 读作没有写过、写入不生效。两板默认容量是 256（`krepi@d2d42f2:kernel/boards/pi5/src/object_wiring.rs:145`），但启动检查只拒绝超过 256 的线程数（OD-K104），不查 endpoint。`krepi/0.1/F03/T02` 不接两板的启动，现在没有实际影响。 | 第一个把 ipc 状态接进启动的任务加同样的检查与主机测试（257 个拒、256 个过），或把表改为从启动时划出的存储取。 | `krepi/0.1/F04/T02` |
 | KD-438 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （中）`krepi/0.1/F04/T02` 的创建调用要在占用 endpoint 槽的写集里调 `ipc::init_endpoint`（`krepi@d2d42f2:docs/domains/objects-capabilities/creation/contract.md:280`、`krepi@d2d42f2:docs/domains/ipc-waits/ipc/contract.md:111`），它的验收依赖没有 `krepi/0.1/F03/T02`（`koine@391c3242:plans/krepi-0.1-f04.md:28`），现在只靠推进队列的位次（第 57、70 位）隔开。 | 由 `krepi/0.1/F03/T02` 开工时的计划变更补上这一依赖；合入即处置。 | `krepi/0.1/F03/T02` |
+| KD-439 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （中）ipc 契约的测试义务写：ABI 清单有了操作之后，两个进程从 EL0 做带截止与转授的 call、receive、reply（`krepi@d2d42f2:docs/domains/ipc-waits/ipc/contract.md:1190–1191`）。`krepi/0.1/F03/T02` 没有系统调用，只在 EL1 做；`krepi/0.1/F04/T05` 把三个调用加入清单，它的 D1 只要求每个新操作号 1 个非法参数负例，D3 是强杀，没有一条写成功的往返（`koine@391c3242:plans/krepi-0.1-f04.md:31`）。 | `krepi/0.1/F04/T05` 开工时把这一条写进 D1 或 D3 的用例，或由计划变更加一例。 | `krepi/0.1/F04/T05` |
 
 ### 已处置
 
