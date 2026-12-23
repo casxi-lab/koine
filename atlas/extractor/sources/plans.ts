@@ -120,7 +120,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   };
   const stages: StagePlan[] = [];
   for (const path of Object.keys(files).filter(p => stageFile().test(p) || archivedStageFile().test(p)).sort()) {
-    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path));
+    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path), opts.old);
     if (s) stages.push(s);
   }
 

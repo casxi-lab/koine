@@ -38,6 +38,7 @@ import { consumerTable, dedupeEdges } from '../../extractor/sources/plans-stage.
 import { cellReading } from '../../extractor/sources/plans-scope.ts';
 import { labelAround, readBudget, splitCriteria, splitTop } from '../../extractor/sources/plans-util.ts';
 import { SPEC_PAGE, tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
@@ -868,12 +869,34 @@ describe('stage plans archived with their project', () => {
     expect(s).toMatchObject({ project: 'kyma', stage: '0.1', version: 'kyma@0.1', path: PATH });
     expect(s.milestones.map(m => m.id)).toEqual(['kyma/0.1/F00']);
     expect(s.tasks.map(t => t.id)).toEqual(['kyma/0.1/F00/T00', 'kyma/0.1/F00/T01', 'kyma/0.1/F00/T02']);
-    expect(s.archived).toMatchObject({ day: '2026-11-10', statusPage: 'progress/archive/kyma-0.1.md' });
+    expect(s.archived).toMatchObject({ statusPage: 'progress/archive/kyma-0.1.md' });
     expect(s.archived!.banner).toMatch(/^\*\*已冻结（2026-11-10）。\*\* 本页随 \[ADR-0036\]/);
     expect(s.archived!.goal).toMatch(/^0\.1 只做比较与选型/);
     expect(s.diagnostics.every(d => d.level === 'info')).toBe(true);
     // The same text at a live path is an ordinary stage plan.
     expect(parseStagePlan(fixture('kyma-0.1-archived.md'), 'plans/kyma-0.1.md', ctx)!.archived).toBeUndefined();
+  });
+
+  it('takes the first block quote for the banner, whatever it says (x24)', () => {
+    const text = fixture('kyma-0.1-archived.md').replace('**已冻结（2026-11-10）。**', '**不再更新。**');
+    expect(text).not.toBe(fixture('kyma-0.1-archived.md'));
+    expect(parseStagePlan(text, PATH, ctx)!.archived!.banner).toMatch(/^\*\*不再更新。\*\* 本页随 \[ADR-0036\]/);
+  });
+
+  it('its prerequisite table without 关系 is read only at a commit before koine\'s switch, each table counted (x7)', () => {
+    const read = (path: string, name: string, old: OldReading) => {
+      const s = parseStagePlan(fixture(name), path, ctx, [], true, old)!;
+      return { edges: s.edges.filter(e => e.kind === 'criterion-prereq').length, others: s.edges.filter(e => e.kind !== 'criterion-prereq'), tasks: s.tasks, said: s.diagnostics.filter(d => d.code === 'plan-prereq-row').length };
+    };
+    const switched = [{ project: 'koine', stage: '0.3', state: '台账' as const }];
+    for (const [path, name] of [[PATH, 'kyma-0.1-archived.md'], ['plans/kyto-0.1.md', 'kyto-0.1.md']] as const) {
+      const [before, after] = [new OldReading(), new OldReading(switched)];
+      const [was, now] = [read(path, name, before), read(path, name, after)];
+      expect([was.edges > 0, now.edges, now.said], path).toEqual([true, 0, 0]);
+      expect([now.others, now.tasks], path).toEqual([was.others, was.tasks]);
+      expect(before.counts().map(c => [c.name, c.reason, [...c.files]])).toEqual([['criterionPrereqTable', 'before-switch', [[path, 1]]]]);
+      expect(after.counts()).toEqual([]);
+    }
   });
 
   it('becomes a frozen version without version summaries of its retired cross-project ids', () => {

@@ -246,7 +246,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) holds the functions that derive a
   fact from the wording of a page, in one module whose only entry is `index.ts`
   (`tests/old-reading/module.test.ts`): those of records, the timeline, the join, ADRs, bare
-  references and status pages. Plans and target scopes have none: a page of a closed stage or in history gives what its columns give, by the old headers above. No
+  references, status pages, and one of the plans: `criterionPrereqTable` of `plans.ts`, the
+  prerequisite table without its 关系 column (kyto 0.1 before its migration; the archived kyma 0.1).
+  Target scopes have none: a page of a closed stage or in history gives what its columns give, by
+  the old headers above. No
   rule is added to it: a page it misreads gets the field. One line was added to keep a reading: the
   merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is left out of
   the record that writes it (`mergeHits` of `records.ts`). Each of its functions is called with the `Permit`
@@ -256,8 +259,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   - `no-front-matter`: a record of a directory whose project is not staged (`cas`, `system`, `roadmap`,
     `linear.md`), or an ADR, without front matter;
   - `archived-reference`: a bare reference in a page of `archive/`;
-  - `before-switch`: a record without front matter at a commit before its project's switch, and the
-    page of a stage closed before it;
+  - `before-switch`: a record without front matter at a commit before its project's switch, the
+    page of a stage closed before it, and the prerequisite table without 关系 of a stage plan at a
+    commit before koine's switch (the plans are koine's pages, whatever project they are of);
   - `pr-before-switch`: the title and branch of a koine PR merged before koine's switch
     (koine@b7923f02), which name its project and tasks. A PR merged since has the tasks
     of the records it added and of the batch records that write it; its project is that of the records
@@ -890,7 +894,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
   criterion to each task, milestone, criterion, tag (the checkpoint `<project>@<tag>`) or entry
   reference (`scope:<project>:<name>`), `criterion-prereq` for 前提 and `locks` for 锁定, with
-  未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
+  未满足时 as written (`Edge.unmet`; the header without 关系 only the old reading reads, above); the head of
   a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
   (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
   `extractor/sources/plans-util.ts`), from which alone the task has its scale (`size`), its limit
@@ -1551,7 +1555,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   relation; the row of a prerequisite in another project is on the waiting task's plan as any other
   is, the other project's ids in `on`. Only the row is taken: the lines of what is waited on are not
   (a task waited on that is also a dependency has its rows and records in `dependency`, once), nor
-  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系), a
+  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系;
+  no page of today has it, and only a bundle of a commit before koine's switch gives its edges), a
   cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
   read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
   holds it). Over the cap the rows come before the `context` segments, which are cut first; a row

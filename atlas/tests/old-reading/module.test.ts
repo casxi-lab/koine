@@ -39,7 +39,7 @@ describe('one module, one entry', () => {
   it('its functions are defined nowhere else, and each call names the leave it was given', () => {
     const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
     expect(names.sort()).toEqual([
-      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
+      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'criterionPrereqTable', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
       'frozenSentences', 'inferPrTasks', 'inferRecordSeries', 'inheritSameAs', 'introSources', 'judgeDecider', 'noteOwners', 'ownerTaskSplit', 'pageRefs',
       'pageSlots', 'parseNext', 'parseOwnerDecisions', 'parseRecordHead', 'projectSentences', 'proseFindingState', 'proseSource', 'proseState', 'readAdrText',
       'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject', 'transferredToOf',
@@ -81,6 +81,12 @@ describe('whether a place may be read the old way', () => {
     expect(places.map(p => reason([], p))).toEqual(['pr-before-switch', 'before-switch', 'archived-reference']);
     expect(places.map(p => reason(koine, p))).toEqual([undefined, undefined, 'archived-reference']);
     expect(places.map(p => reason(back, p))).toEqual(['rolled-back', 'rolled-back', 'archived-reference']);
+  });
+
+  it('a table of a stage plan by koine\'s switch, whatever project or directory the plan is of', () => {
+    for (const file of ['plans/kyto-0.1.md', 'plans/archive/kyma-0.1.md']) {
+      expect([[], shadow, koine, back].map(rows => reason(rows, { kind: 'plan', file })), file).toEqual(['before-switch', 'before-switch', undefined, 'rolled-back']);
+    }
   });
 
   it('a page: a stage closed before the switch, a project rolled back, and one that is not switched, counted with its project', () => {

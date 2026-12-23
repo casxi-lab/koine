@@ -1,5 +1,5 @@
 // The old reading (koine/0.3/A02/T01 D3): the functions of the extractor that derive a fact from the wording of a page, in
-// one module. Plans and target scopes have none. This file is its only entry; the rest of atlas/ imports nothing else of
+// one module. Target scopes have none. This file is its only entry; the rest of atlas/ imports nothing else of
 // this directory (tests/old-reading/module.test.ts).
 //
 // - `records.ts`: a history record without front matter, field by field, and its task's series.
@@ -10,6 +10,7 @@
 //   owner decision, and the last open row of one.
 // - `adrs.ts`: the relations, delivered criteria, concluded owner decisions and projects of an ADR without front matter.
 // - `references.ts`: the bare references of a page of the archive or a record without front matter.
+// - `plans.ts`: the criterion prerequisite table of a stage plan written without its 关系 column.
 // - `status.ts`: the 下一步 list, the owner decisions, the findings' states, tasks and sources, and the findings a note names,
 //   of a status page.
 // - `slots.ts`: the active slots of a stage from its status page.
@@ -30,6 +31,7 @@ import {
 } from './join.ts';
 import { frozenSentences as frozenSentencesOf, projectSentences as projectSentencesOf } from './overview.ts';
 import type { Permit } from './permit.ts';
+import { criterionPrereqTable as criterionPrereqTableOf } from './plans.ts';
 import { dedupeFindingActs as dedupeFindingActsOf, inferRecordSeries as inferRecordSeriesOf, readRecordText as readRecordTextOf } from './records.ts';
 import { pageRefs as pageRefsOf } from './references.ts';
 import { pageSlots as pageSlotsOf } from './slots.ts';
@@ -66,6 +68,7 @@ export const titleProject = through('titleProject', titleProjectOf);
 export const inferPrTasks = through('inferPrTasks', inferPrTasksOf);
 export const readAdrText = through('readAdrText', readAdrTextOf);
 export const pageRefs = through('pageRefs', pageRefsOf);
+export const criterionPrereqTable = through('criterionPrereqTable', criterionPrereqTableOf);
 export const slugProject = through('slugProject', slugProjectOf);
 export const proseFindingState = through('proseFindingState', proseFindingStateOf);
 export const noteOwners = through('noteOwners', noteOwnersOf);
