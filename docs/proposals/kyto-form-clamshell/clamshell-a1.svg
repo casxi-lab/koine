@@ -79,7 +79,6 @@
 <rect class="key" id="key-3-2" x="47.6" y="63.7" width="10" height="9" rx="0.9"/>
 <rect class="key" id="key-3-3" x="58.8" y="63.7" width="10" height="9" rx="0.9"/>
 <rect class="key" id="key-3-4" x="70" y="63.7" width="10" height="9" rx="0.9"/>
-<rect class="key" id="key-3-5" x="81.2" y="63.7" width="10" height="9" rx="0.9"/>
 <rect class="key" id="key-3-6" x="92.4" y="63.7" width="10" height="9" rx="0.9"/>
 <rect class="key" id="key-3-7" x="103.6" y="63.7" width="10" height="9" rx="0.9"/>
 <rect class="key" id="key-3-8" x="114.8" y="63.7" width="10" height="9" rx="0.9"/>
@@ -125,8 +124,8 @@
 <circle class="hole" id="hole-4" cx="181" cy="27.5" r="1.25"/>
 <rect class="lidd" id="lid" x="12" y="28" width="182" height="86" rx="1.5"/>
 <rect class="aa" id="active-area" x="25.72" y="36.224" width="154.56" height="69.552"/>
-<text class="l" x="43.75" y="105.55" text-anchor="middle">cell 1, 78.5 x 59.5</text>
-<text class="l" x="105.25" y="105.55" text-anchor="middle">cell 2, 78.5 x 59.5</text>
+<text class="l" x="43.75" y="105.55" text-anchor="middle">cell pocket 1, 60.5 x 79.5</text>
+<text class="l" x="105.25" y="105.55" text-anchor="middle">cell pocket 2, 60.5 x 79.5</text>
 <text class="l" x="164" y="99.8" text-anchor="middle">CM5</text>
 <text class="l" x="160.5" y="44.8" text-anchor="middle">power</text>
 <text class="l" x="189.5" y="43.8" text-anchor="middle">ant.</text>
@@ -145,6 +144,7 @@
 <rect class="lid" id="section-lid" x="223.25" y="28" width="4.85" height="86"/>
 <rect class="bat" x="209.5" y="33" width="8.4" height="79.5"/>
 <rect class="cm5" x="210.5" y="72" width="7.44" height="40"/>
+<rect class="pwr" id="section-power" fill-opacity=".45" stroke-dasharray="1.6 .9" x="209.5" y="32" width="8" height="32"/>
 <rect class="pcbs" id="section-carrier" x="217.94" y="24" width="1.6" height="88"/>
 <rect class="kb" id="section-keyboard" x="219.75" y="32.5" width="3.2" height="61.2"/>
 <rect class="panel" id="section-panel" x="223.95" y="33.77" width="1.65" height="74.46"/>
@@ -161,13 +161,14 @@
 <rect class="bat" fill-opacity=".5" stroke-dasharray="1.6 .9" x="13.5" y="138.2" width="60.5" height="8.4"/>
 <rect class="bat" fill-opacity=".5" stroke-dasharray="1.6 .9" x="75" y="138.2" width="60.5" height="8.4"/>
 <rect class="cm5" fill-opacity=".5" stroke-dasharray="1.6 .9" x="136.5" y="138.16" width="55" height="7.44"/>
+<rect class="pwr" fill-opacity=".5" stroke-dasharray="1.6 .9" x="144" y="138.6" width="33" height="8"/>
 <text class="v" x="204" y="138.5">View 4: open 135 deg, scale 0.35:1</text>
 <polygon class="ol" points="208,172 238.1,172 238.1,172 240.2,172 240.2,167.275 238.1,167.275 238.1,166.662 208,166.662"/>
 <polygon class="lid" id="open-lid" points="260.607,143.262 239.323,164.546 240.524,165.746 261.807,144.462"/>
 <line class="desk" x1="204" y1="172" x2="265.795" y2="172"/>
 <text class="l" x="208" y="175">desk; open 153.7 deep x 82.1 high</text>
 <rect class="bat" x="236" y="26" width="3" height="2.4"/>
-<text class="s" x="240.2" y="28">cells</text>
+<text class="s" x="240.2" y="28">cells, cell pockets</text>
 <rect class="cm5" x="236" y="29.5" width="3" height="2.4"/>
 <text class="s" x="240.2" y="31.5">CM5 55 x 40, 7.44 high</text>
 <rect class="pwr" x="236" y="33" width="3" height="2.4"/>
@@ -188,7 +189,7 @@
 <text class="s" x="240.2" y="59.5">hall sensor</text>
 <rect class="fan" x="236" y="61" width="3" height="2.4"/>
 <text class="s" x="240.2" y="63">fan header</text>
-<text class="s" x="12" y="156">Keyboard: 14 x 6 cells at 11.2 x 10.2 mm, 81 keys</text>
+<text class="s" x="12" y="156">Keyboard: 14 x 6 cells at 11.2 x 10.2 mm, 80 keys; stick in its own cell</text>
 <text class="s" x="12" y="159.5">Dome sheet, 3.2 mm stack; glass to key tops 1.0 mm when closed</text>
 <text class="s" x="12" y="163">Hinge barrel 5 mm over a 6 mm rear strip lowered to 13.5 mm</text>
 <text class="s" x="12" y="166.5">Carrier: four M2.5 holes, at least 3.5 mm clear</text>
