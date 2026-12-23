@@ -16,6 +16,7 @@ import { sourceRef, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { checkStages } from '../../extractor/sources/stages.ts';
 import { extractStatus, type FindingX, type StatusPart } from '../../extractor/sources/status.ts';
+import { snapshotColumns } from '../../extractor/timeline.ts';
 import { KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE } from '../stages/fixture.ts';
 import { ctx, LEDGER_DIGEST } from '../stages/tree.ts';
 
@@ -101,6 +102,12 @@ describe('a defect the stage checks judge is not said again by the status reader
 describe('the findings tables of a page, and which are disposed of, by one function (0.3\'s DD-267 (d))', () => {
   const T14 = '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |\n| --- | --- | --- | --- | --- | --- | --- |\n';
   const row = (id: string, state: string) => `| ${id} | 2026-11-20 | ${state} | 开工 | 发现 | 建议 | — |\n`;
+  const FOUR = '| 编号 | 日期 | 发现 | 建议归属 |\n| --- | --- | --- | --- |\n';
+  /** The state the timeline gives each finding of a version of the page, by a table without the 状态 column too. */
+  const timeline = (section: string) => {
+    const s = snapshotColumns(`# 页\n\n${section}`);
+    return { findings: s.findings.map(f => [f.id, f.state, f.stateSource]), said: s.diagnostics.map(d => d.code) };
+  };
   /** Whether the reader takes each finding as disposed of, and what the checks say of its state against its table. */
   async function both(section: string) {
     const f = { ...FILES, [KOINE_STATE]: `${FILES[KOINE_STATE]}\n## 发现登记\n\n${section}` };
@@ -117,5 +124,16 @@ describe('the findings tables of a page, and which are disposed of, by one funct
   it('a heading 已处置 of another depth is not T14\'s: its table is not disposed of', async () => {
     const got = await both(`${T14}${row('DD-01', 'OPEN')}\n#### 已处置\n\n${T14}${row('DD-02', 'RESOLVED')}`);
     expect(got).toEqual({ reader: [['DD-01', false], ['DD-02', false]], checks: ['DD-02'] });
+  });
+
+  it('the timeline reads the same tables of every version: none outside the section, disposed of by the same heading (DD-267 (b))', () => {
+    const table = (id: string) => `${FOUR}| ${id} | 2026-11-20 | 发现 | 建议 |\n`;
+    expect(timeline(`${table('DD-01')}\n## 发现登记\n\n${table('DD-02')}\n### 已处置\n\n${table('DD-03')}\n### 附\n\n${table('DD-04')}\n## 附录\n\n### 已处置\n\n${table('DD-05')}`).findings)
+      .toEqual([['DD-02', 'open', 'none'], ['DD-03', 'resolved', 'prose'], ['DD-04', 'open', 'none']]);
+  });
+
+  it('the timeline reads the states of the spec alone: AWAITING-OWNER, which no version has, is none (DD-267 (b))', () => {
+    expect(timeline(`## 发现登记\n\n${T14}${row('DD-01', 'OPEN')}${row('DD-02', 'AWAITING-OWNER')}`))
+      .toEqual({ findings: [['DD-01', 'open', 'column'], ['DD-02', 'unknown', 'column']], said: ['finding-state-vocabulary'] });
   });
 });

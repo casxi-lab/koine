@@ -401,8 +401,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   every page of a head read as history): the archived status pages, a project's status pages other than the one the overview's row links
   first, the versions the timeline replays and the historical register rows, and the frozen and
   closed stage plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
-  `PlansOptions`, `parseProgressReadme`). The timeline's page cache is keyed by the spec's
-  fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  `PlansOptions`, `parseProgressReadme`). The timeline takes a version's findings from the tables the
+  checks and the reader of the current pages take (`findingTablesOf` of `extractor/sources/stage-read.ts`:
+  those under `## 发现登记`), by the old headers of T14 too, as history keeps them, and their states by
+  the spec's values alone: no version of a page has a findings table elsewhere or another state. The
+  timeline's page cache is keyed by the spec's fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
   header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
   same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
   spec of the main head at the time of the run, and history only through that table. The stage
