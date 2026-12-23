@@ -89,7 +89,7 @@ queued → running → completed / failed / cancelled / resource_exhausted
 | 输出/曲线点/消息大小 | 拆块、背压或显式截断；保持 GUI 和取消通道可用 |
 | GUI 帧/字体/图像/历史缓存 | 与计算内存分开计量；低内存时可丢弃可重建缓存 |
 
-具体数字由真实样例测量后制定。实物配置见已冻结的 [System 项目](../../archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）；从板级内存图扣除固件、内核、显示及其他保留区后制定应用预算，不硬编码未经验证的应用可用容量或把标称容量全部交给证明编译器。物理地址与设备窗口使用完整的 64 位表示，详见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)。不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。
+具体数字由真实样例测量后制定。实物配置见已冻结的 [System 项目](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/progress/archive/system.md#硬件基线)（2026-11-03 冻结，不再更新）；从板级内存图扣除固件、内核、显示及其他保留区后制定应用预算，不硬编码未经验证的应用可用容量或把标称容量全部交给证明编译器。物理地址与设备窗口使用完整的 64 位表示，详见 [ADR-0004](../decisions/0004-raspberry-pi-5-platform.md)。不得用固定 icount QEMU 数据承诺交互延迟或真机内存余量。
 
 ## GUI、文档与计算后端
 

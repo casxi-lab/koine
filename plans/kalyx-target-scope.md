@@ -1,6 +1,6 @@
 # kalyx 目标全集
 
-整理日期：2026-11-06（America/Los_Angeles）。本文定义 kalyx 在 0.1 之后的目标范围：0.2–1.0 各版本交付什么、依赖什么、怎样过门，以及 1.0 之后按使用加深的部分。依据是 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与其中记录的负责人决定，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)。功能域 A–Q、子功能 A1–Q7 与横切工程 X1–X8 的定义不在本文复述，以归档的 [CAS 目标功能全集](../archive/plans/archive/cas-target-scope.md)（下称归档全集）与 [各域研究文档](../docs/research/cas-target/) 为准；归档全集的“当前基础”一列是 2026-10-13 对冻结树的快照，不描述 kalyx。
+整理日期：2026-11-06（America/Los_Angeles）。本文定义 kalyx 在 0.1 之后的目标范围：0.2–1.0 各版本交付什么、依赖什么、怎样过门，以及 1.0 之后按使用加深的部分。依据是 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md) 与其中记录的负责人决定，过程见 [立项记录](../progress/history/kalyx/2026-11-06-refoundation.md)。功能域 A–Q、子功能 A1–Q7 与横切工程 X1–X8 的定义不在本文复述，以归档的 [CAS 目标功能全集](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/archive/cas-target-scope.md)（下称归档全集）与 [各域研究文档](../docs/research/cas-target/) 为准；归档全集的“当前基础”一列是 2026-10-13 对冻结树的快照，不描述 kalyx。
 
 本文只定义范围，不分配里程碑与任务编号，也不表示任何条目已经批准实施；已实例化的版本只记下里程碑编号。0.1–0.3 的里程碑、任务与推进队列以 [0.1 阶段计划](kalyx-0.1.md)、[0.2 阶段计划](kalyx-0.2.md)、[0.3 阶段计划](kalyx-0.3.md) 为准；执行状态与待负责人决定以 [0.1 阶段状态](../progress/projects/kalyx-0.1.md)、[0.2 阶段状态](../progress/projects/kalyx-0.2.md)、[0.3 阶段状态](../progress/projects/kalyx-0.3.md) 为准，krepi 会话的外部答复记在 0.1 阶段状态；编号、等级表与护栏子集以 [kalyx 交付计划](kalyx.md) 为准。冻结树指 casxi-cas 的 `f2d2fba`（标签 `legacy/2026-11-05`），只作参考与差分神谕，它的测试与证明不计为 kalyx 的验收。
 

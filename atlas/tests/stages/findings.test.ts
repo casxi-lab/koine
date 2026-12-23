@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { entryDate, LEGACY_FINDING_HEADER, SEVERITY_FROM } from '../../extractor/sources/stage-pages.ts';
 import {
   FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW,
-  KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, STATE,
+  KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, STATE, withReserved,
 } from './fixture.ts';
 import { Tree } from './tree.ts';
 
@@ -48,22 +48,14 @@ describe('KoineFindings', () => {
   const koine = () => new Tree([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, KOINE_FIXTURE_STATE], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]], 'koine');
   const page = (t: Tree, ...sections: string[]) => t.append(KOINE_STATE, sections.join(''));
 
-  /** Add the reserved task koine/0.1/A00/T01 (its plan row, queue entry, SR rule and status row). */
+  /** Add the reserved task koine/0.1/A00/T01 (its plan row, its queue entry marked in the 预留 column, and its status row). */
   function reserve(t: Tree, state = 'PLANNED', deps = '—'): void {
     const row = '| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |\n';
     t.replace(KOINE_PLAN, row, `${row}| koine/0.1/A00/T01 | 预留 | ${deps} | D1：条目 | — | L |\n`);
     t.replace(KOINE_PLAN, '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n', '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n');
-    t.replace(KOINE_PLAN, '## 推进队列\n', '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）\n\n## 推进队列\n');
+    t.write(KOINE_PLAN, withReserved(t.text(KOINE_PLAN), 'koine/0.1/A00/T01'));
     const status = '| koine/0.1/A00/T00 | PLANNED | NOT RUN | 队列第 1 位 |\n';
     t.replace(KOINE_STATE, status, `${status}| koine/0.1/A00/T01 | ${state} | NOT RUN | 预留，已处置 0 项 |\n`);
-  }
-
-  /** reserve() as a migrated page writes it: the queue's 预留 column marks the task, the SR line states the rule only (koine/0.3/A02/T00 no 71). */
-  function reserveByColumn(t: Tree): void {
-    reserve(t);
-    t.replace(KOINE_PLAN, '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）', '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务');
-    t.replace(KOINE_PLAN, '| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n| P0 | — | 立项 |\n| 1 | `koine/0.1/A00/T00` | CI |\n| 2 | `koine/0.1/G00/T00` | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n',
-      '- P0：立项\n\n| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n| 1 | `koine/0.1/A00/T00` | — | CI |\n| 2 | `koine/0.1/G00/T00` | — | 类别与生命周期 |\n| 3 | `koine/0.1/C00/T00` | — | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 是 | 预留 |\n');
   }
 
   it('valid cells', () => {
@@ -155,26 +147,17 @@ describe('KoineFindings', () => {
     expect(later.errors()).toEqual([]);
   });
 
-  it('the reserved task of the 预留 column, the SR line naming none, is checked as the line\'s (S7, S8; koine/0.3/A02/T00 no 71)', () => {
-    const runnable = koine();
-    reserveByColumn(runnable);
-    page(runnable, nextSteps('koine/0.1/A00/T00'), register([finding('DD-01', { assignee: '`koine/0.1/A00/T01`' })]));
-    runnable.assertError('reserved task koine/0.1/A00/T01 is runnable');
-    const idle = koine();
-    reserveByColumn(idle);
-    page(idle, nextSteps('koine/0.1/A00/T01'), register([finding('DD-01', { assignee: '`koine/0.1/C00/T00`' })]));
-    idle.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务');
-    const listed = koine();
-    reserveByColumn(listed);
-    page(listed, nextSteps('koine/0.1/A00/T01', 'koine/0.1/G00/T00'), register([finding('DD-01', { assignee: '`koine/0.1/A00/T01`' })]));
-    expect(listed.errors()).toEqual([]);
-  });
-
-  it('the reserved task of the 预留 column is checked where the plan has no SR line too, as Task.reserved and the checkpoints read it (koine/0.3/A02/T00 no 71)', () => {
+  it('the reserved task is the 预留 column\'s, whatever the SR line names (koine/0.3/A02/T01 item 20)', () => {
+    // The line's `koine/0.1/G00/T00` is no reserved row: 下一步 may list it with no OPEN finding naming it.
+    const line = (t: Tree) => t.replace(KOINE_PLAN, '## 推进队列\n', '**SR：预留任务的规则**（适用 `koine/0.1/G00/T00`）\n\n## 推进队列\n');
+    const named = koine();
+    line(named);
+    page(named, nextSteps('koine/0.1/A00/T00', 'koine/0.1/G00/T00'), register());
+    expect(named.errors()).toEqual([]);
     const t = koine();
-    reserveByColumn(t);
-    t.replace(KOINE_PLAN, '**SR：预留任务的规则**：推进队列中“预留”一列写 `是` 的任务\n\n', '');
-    page(t, nextSteps('koine/0.1/A00/T01'), register([finding('DD-01', { assignee: '`koine/0.1/C00/T00`' })]));
+    reserve(t);
+    line(t);
+    page(t, nextSteps('koine/0.1/A00/T01'), register());
     t.assertError('reserved task koine/0.1/A00/T01 is idle: no OPEN finding names it in 承接任务');
   });
 
@@ -280,10 +263,10 @@ describe('KoineFindings', () => {
 });
 
 describe('KrepiFindings', () => {
-  // The 承接任务 column on a krepi page: krepi/0.1/F00/T00 is the reserved task (its SR rule added).
+  // The 承接任务 column on a krepi page: krepi/0.1/F00/T00 is the reserved task (marked in its queue).
   function krepi(): Tree {
     const t = new Tree([[PLAN, FIXTURE_PLAN], [STATE, FIXTURE_STATE], [OVERVIEW, FIXTURE_OVERVIEW], [MIGRATION, FIXTURE_MIGRATION]], 'krepi');
-    t.replace(PLAN, '## 推进队列\n', '**SR：预留任务的规则**（适用 `krepi/0.1/F00/T00`）\n\n## 推进队列\n');
+    t.write(PLAN, withReserved(FIXTURE_PLAN, 'krepi/0.1/F00/T00'));
     t.replace(STATE, '| krepi/0.1/F00/T00 | IN PROGRESS | NOT RUN | 队列第 1 位 |', '| krepi/0.1/F00/T00 | PLANNED | NOT RUN | 预留，已处置 0 项 |');
     return t;
   }

@@ -203,7 +203,7 @@ const RULES_PAGE = [
   '# rules', '',
   '- 依据 [r](../../archive/progress/history/cas/r.md)。',                                                         // 3: reported
   `- 见 [r](https://github.com/casxi-lab/koine/blob/${SHA}/archive/progress/history/cas/r.md)。`,                // 4: pinned
-  '- 历史：[r](../../archive/progress/history/cas/r.md)。',                                                       // 5: marked as history
+  '- 历史：旧的已归档，只作参考：[r](../../archive/progress/history/cas/r.md)。',                                     // 5: reported, whatever the words
   '- 依据 [s][s]，与 [x](x.md)。',                                                                              // 6: a reference (its definition counts) and an active file
   '- 依据 [a](https://github.com/casxi-lab/koine/blob/main/docs/governance/cas-a.md)。',                          // 7: a branch is no pin
   '',
@@ -278,16 +278,17 @@ describe('frozen material on an invented repository', () => {
     expect(git(build, 'diff', '-M', '--name-status', `${commits.links}^`, commits.links).trim()).toMatch(/^R\d+\tprogress\/history\/cas\/r\.md\tarchive\/progress\/history\/cas\/r\.md$/);
   });
 
-  it('reports links of current pages to frozen material that pin no commit and do not say it is history (doc-frozen-basis)', () => {
+  it('reports links of current pages to frozen material that pin no commit, whatever the line says (doc-frozen-basis)', () => {
     const basis = of('doc-frozen-basis');
     expect(basis.map(d => [d.level, d.src?.path, d.src?.line])).toEqual([
       ['warning', 'docs/governance/rules.md', 3],
+      ['warning', 'docs/governance/rules.md', 5],
       ['warning', 'docs/governance/rules.md', 7],
       ['warning', 'docs/governance/rules.md', 9],
       ['warning', 'docs/research/legacy.md', 9],
     ]);
     expect(basis[0].message).toContain('links to archive/progress/history/cas/r.md (archived)');
-    expect(basis[1].message).toContain('links to docs/governance/cas-a.md (frozen)');
-    expect(basis[2].message).toContain('links to archive/progress/history/cas/s.md (archived)');
+    expect(basis[2].message).toContain('links to docs/governance/cas-a.md (frozen)');
+    expect(basis[3].message).toContain('links to archive/progress/history/cas/s.md (archived)');
   });
 });

@@ -22,7 +22,7 @@ const ADR_VIA: Record<AdrVia, string> = {
   task: '任务的记录引入或决定',
   record: '记录引入或决定',
   delivers: '交付其判据',
-  authority: '以本版计划或状态页为准',
+  authority: '“状态”一条链接本版计划或状态页',
 };
 
 const OD_VIA: Record<OdVia, string> = {

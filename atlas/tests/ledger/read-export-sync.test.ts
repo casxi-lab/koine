@@ -65,11 +65,12 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     // readme-state-* of the README's 见台账, no join-project-state-derived; the info ones too (the findings' and decisions'
     // join-finding-late-claim, join-finding-source-record, join-od-decider-unconfirmed, join-dangling-ref; no 56, 60,
     // 61, 69), but for those that judge the documents' text, which the cutover PR changes (the pointer page): the two
-    // that count it, and the link checks of the page (sources/links.ts; the samples' links that miss are on it)
+    // that count it, and the link checks of the page (sources/links.ts; the samples' links that miss are on it); and the
+    // counts of the old readings, which koine's rules, plans and architecture take only before its switch
     const text = (d: Core['diagnostics'][number]) => d.code.startsWith('link-') && d.src?.path === 'progress/projects/koine-0.3.md';
     const saidOn = (c: Core) => said({ ...c, diagnostics: c.diagnostics.filter(d => !text(d)) });
     expect(saidOn(after)).toEqual(saidOn(before));
-    const all = (c: Core) => c.diagnostics.filter(d => !d.code.startsWith('repo-') && d.code !== 'join-backlink-unresolved' && d.code !== 'search-budget' && !text(d))
+    const all = (c: Core) => c.diagnostics.filter(d => !d.code.startsWith('repo-') && d.code !== 'join-backlink-unresolved' && d.code !== 'search-budget' && d.code !== 'old-reading' && !text(d))
       .map(d => `${d.level} ${d.code} ${d.message}`).sort();
     expect(all(after)).toEqual(all(before));
     expect(koineWork(after)).toEqual(koineWork(before));
@@ -113,8 +114,8 @@ describe('the bundle across the cutover (no 28, 31, 55, 57, 62, 64, 67, 105–11
     const b = await bundle(r, added);
     expect([entity<Task>(b, 'koine/0.3/A05/T03').work, entity<Task>(b, 'koine/0.3/A05/T03').result]).toEqual(['PLANNED', 'NOT RUN']);
     expect(b.diagnostics.filter(d => /status-missing|status-unknown/.test(d.code) && d.message.includes('koine/0.3'))).toEqual([]);
-    // koine 0.4: the table's 阶段, the plan, a pointer page and the README's link
-    const plan4 = koinePlan().replaceAll('koine/0.3/', 'koine/0.4/').replace('# koine 0.3', '# koine 0.4');
+    // koine 0.4: the table's 阶段, the plan (its 预算 cells written as T02 says), a pointer page and the README's link
+    const plan4 = koinePlan().replaceAll('koine/0.3/', 'koine/0.4/').replace('# koine 0.3', '# koine 0.4').replaceAll('| M；≤3 个 PR |', '| M，≤3 PR |');
     const readme = r.read('progress/README.md').replace('[koine 0.3 状态](projects/koine-0.3.md)；[0.3 阶段计划](../plans/koine-0.3.md)', '[koine 0.4 状态](projects/koine-0.4.md)；[0.4 阶段计划](../plans/koine-0.4.md)');
     const pointer = r.read('progress/projects/koine-0.3.md').replaceAll('0.3', '0.4');
     const next = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '台账'] }), 'plans/koine-0.4.md': plan4, 'progress/projects/koine-0.4.md': pointer, 'progress/README.md': readme });

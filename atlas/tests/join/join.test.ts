@@ -228,13 +228,13 @@ describe('small rules', () => {
       e('a', 'b', 'depends'), e('a', 'b', 'depends', { structured: true }),
       e('x', 'y', 'adr', { label: 'revises' }), e('x', 'y', 'adr', { label: 'supplements' }),
       e('v1', 'v2', 'version-prereq', { structured: true }), e('v1', 'v2', 'version-prereq', { aggregate: { count: 3, structured: 0 }, label: '版本前提 ×3' }),
-      e('a', 'system/M17/T03', 'takes-over'), e('a', 'system/M18/T00', 'takes-over'),
+      e('a', 'system/M17/T03', 'handoff'), e('a', 'system/M18/T00', 'handoff'),
     ], id => !id.startsWith('system/'));
     expect(edges).toHaveLength(5);
     expect(edges.find(x => x.kind === 'depends')!.structured).toBe(true);
     expect(edges.filter(x => x.kind === 'adr').map(x => x.label)).toEqual(['revises', 'supplements']);
     expect(edges.filter(x => x.kind === 'version-prereq')).toHaveLength(2);
-    expect(dropped.get('takes-over')!.count).toBe(2);
+    expect(dropped.get('handoff')!.count).toBe(2);
   });
 
   it('keeps target-scope summaries apart from task-level ones of the same kind and versions', () => {
@@ -248,19 +248,24 @@ describe('small rules', () => {
     expect(edgeKey(agg(1))).not.toBe(edgeKey(agg(1, { targetScope: true })));
   });
 
-  it('reads 「名称」 mentions of scope items as backlinks, not their own row', () => {
-    // Lines as in casxi-build 6ee2e93: plans/kyto-target-scope.md (the row and a 前提 cell) and an ADR.
+  it('reads the entry references of scope items (the project before 「名称」) as backlinks, not their own row (koine/0.3/A02/T01 item 25)', () => {
     const SCOPE = 'plans/kyto-target-scope.md', ADR = 'docs/decisions/0039-kyto-form-families-and-cm5-platform.md';
     const items = [
-      { id: 'scope:kyto:HIL 的 CM5 板型', name: 'HIL 的 CM5 板型', src: at(SCOPE, 2) },
-      { id: 'scope:kyto:CM5 载板首版', name: 'CM5 载板首版', src: at(SCOPE, 3) },
+      { id: 'scope:kyto:HIL 的 CM5 板型', name: 'HIL 的 CM5 板型', project: 'kyto', src: at(SCOPE, 2) },
+      { id: 'scope:kyto:CM5 载板首版', name: 'CM5 载板首版', project: 'kyto', src: at(SCOPE, 3) },
     ];
     const shards = {
-      'plans-0': { [SCOPE]: ['| 条目 | 内容 |', '| HIL 的 CM5 板型 | CM5 上的 HIL |', '| CM5 载板首版 | 以「HIL 的 CM5 板型」为前提；「CM5 载板首版」另测 |'].join('\n') },
-      'adr-0': { [ADR]: '- 关系：「HIL 的 CM5 板型」与「HIL 的 CM5 板型」同在一行；「不存在的条目」不是条目。' },
+      'plans-0': { [SCOPE]: ['| 条目 | 内容 |', '| HIL 的 CM5 板型 | CM5 上的 HIL |', '| CM5 载板首版 | 前提：kyto「HIL 的 CM5 板型」；kyto「CM5 载板首版」另测 |'].join('\n') },
+      'adr-0': { [ADR]: [
+        '- 关系：kyto「HIL 的 CM5 板型」与 kyto 目标全集 0.2「HIL 的 CM5 板型」同在一行；kyto「不存在的条目」不是条目。',
+        // Without its project, or with another one's, 「名称」 is text (R01, 0.2's C00): no backlink.
+        '「CM5 载板首版」；krepi「CM5 载板首版」。',
+        '[kyto「CM5 载板首版」](x.md)、kyto「HIL 的 CM5 板型」「CM5 载板首版」。',
+      ].join('\n') },
     };
     expect(scopeNameMentions(shards, items)).toEqual({
-      'scope:kyto:HIL 的 CM5 板型': [{ from: ADR, line: 1 }, { from: SCOPE, line: 3 }],
+      'scope:kyto:CM5 载板首版': [{ from: ADR, line: 3 }],
+      'scope:kyto:HIL 的 CM5 板型': [{ from: ADR, line: 1 }, { from: ADR, line: 3 }, { from: SCOPE, line: 3 }],
     });
   });
 
@@ -331,7 +336,7 @@ describe('join', () => {
       ],
       planEdges: [
         { from: T2, to: T0, kind: 'depends', structured: true },
-        { from: T3, to: 'system/M17/T03', kind: 'takes-over', structured: false },
+        { from: T3, to: 'system/M17/T03', kind: 'handoff', structured: false },
       ],
       status: {
         [T0]: status(T0, { work: 'COMPLETE', result: 'PASS' }),
@@ -521,8 +526,8 @@ describe('join', () => {
     expect(kinds).toContain(`delivers:ADR-0042>${T3}#D1`);
     expect(kinds).toContain('concludes:ADR-0042>OD-K01');
     expect(kinds).toContain('basis:ADR-0042>docs/proposals/demo.md');
-    expect(kinds.some(k => k.startsWith('takes-over'))).toBe(false);
-    expect(out.core.diagnostics.find(d => d.code === 'join-edge-dropped')!.message).toMatch(/^1 takes-over edges/);
+    expect(kinds.some(k => k.startsWith('handoff'))).toBe(false);
+    expect(out.core.diagnostics.find(d => d.code === 'join-edge-dropped')!.message).toMatch(/^1 handoff edges/);
     // The merge commit a record names becomes a Commit entity linked to its PR.
     expect(byId(out).get('krepi@abc1234')).toMatchObject({ kind: 'commit', pr: 'krepi#5', sha: 'abc1234abc1234abc1234abc1234abc1234abc12', title: 'impl' });
     expect(out.searchDocs.find(d => d.id === 'ADR-0042')).toBeDefined();

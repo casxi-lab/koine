@@ -244,7 +244,7 @@ describe('the test service (row 79)', () => {
     const origin = String(ready.origin);
     // the switched project takes a number: the agent leases DD's first segment
     const took = await ask(socket, cwd, { op: 'take', actor, prefix: 'DD' });
-    expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]+$/) });
+    expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]{2,3}$/) });
     const leases = async () => gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/leases.tsv').catch(() => '');
     const until = async (what: string, ok: () => Promise<boolean>) => {
       for (let i = 0; i < 60; i++) {
@@ -262,7 +262,7 @@ describe('the test service (row 79)', () => {
     const leased = (await leases()).split('\n').slice(1).filter(Boolean).map(l => l.split('\t'));
     // (the temporary koine has no status page of a project in 台账: the rendered page's head is enough here)
     mkdirSync(path.join(work, 'progress/projects'), { recursive: true });
-    writeFileSync(path.join(work, 'progress/projects/koine-0.3.md'), `# koine 0.3 阶段：当前状态\n\n${floorLine(new Map([['DD', Number(leased[0][2])]]))}\n`);
+    writeFileSync(path.join(work, 'progress/projects/koine-0.3.md'), `# koine 0.3 阶段：当前状态\n\n${floorLine(new Map([['DD', Number(leased[0][2])]]), 'koine')}\n`);
     await gitAsync(work, 'add', '-A');
     await gitAsync(work, '-c', 'user.name=t', '-c', 'user.email=t@koine.invalid', 'commit', '-q', '-m', 'rollback of koine');
     await gitAsync(work, 'push', '-q', 'origin', 'HEAD:main');

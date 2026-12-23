@@ -19,6 +19,7 @@
 
 import { leasedPrefixes, numbersInGit, numberTokens, NUMBER_DIRS, type NumberToken } from '../../ci/ledger-refs.ts';
 import type { GitRepo } from '../../extractor/lib/git.ts';
+import { numberSubject } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOfEvent, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
@@ -58,7 +59,7 @@ export interface Collision { token: string; path: string; line: number; message:
 
 /** The numbers `rev` uses first since it left `base` (merge base `from`): each once, at its first added line. */
 export async function newNumbers(git: GitRepo, spec: LedgerSpec, from: string, rev: string): Promise<NewNumber[]> {
-  const { prefixes } = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec);
   const diff = await git.lineDiff(from, rev);
   const seen = new Map<string, NewNumber>();
   for (const f of diff.files) {
@@ -108,7 +109,7 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  */
 export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string, base: string): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[] }> {
   const from = (await git.run(['merge-base', base, rev])).trim();
-  const { prefixes } = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec);
   const fresh = await newNumbers(git, spec, from, rev);
   const collisions: Collision[] = [];
   const onBase = await numbersInGit(git, base, fresh.map(x => x.token), prefixes, true);
@@ -120,7 +121,7 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
       const own = fresh.filter(y => y.prefix === x.prefix && !onBase.has(y.token)).map(y => y.n);
       next.set(x.prefix, Math.max(await highest(git, base, x.prefix, prefixes), ...own) + 1);
     }
-    const free = x.prefix === 'ADR' ? `ADR-${pad4(next.get(x.prefix)!)}` : x.prefix.startsWith('OD-') ? `${x.prefix}${next.get(x.prefix)}` : `${x.prefix}-${next.get(x.prefix)}`;
+    const free = numberSubject(x.prefix, next.get(x.prefix)!);
     next.set(x.prefix, next.get(x.prefix)! + 1);
     collisions.push({ token: x.token, path: x.path, line: x.line, message: `${x.token} is new here and on ${base} since the branch left it${at ? ` (${at})` : ''}: take ${free}` });
   }

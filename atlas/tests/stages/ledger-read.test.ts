@@ -12,7 +12,7 @@ import { renderedPage } from '../../extractor/lib/ledger-view.ts';
 import type { ProjectId } from '../../shared/model.ts';
 import {
   FIXTURE_MIGRATION, README, SPLIT_README, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, SPLIT_FIXTURE_PLAN,
-  SPLIT_FIXTURE_PLAN_F00, SPLIT_FIXTURE_PLAN_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_STATE_F00, SPLIT_STATE_V00, PLAN, STATE,
+  SPLIT_FIXTURE_PLAN_F00, SPLIT_FIXTURE_PLAN_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_STATE_F00, SPLIT_STATE_V00, PLAN, STATE, withReserved,
 } from './fixture.ts';
 import { ctx, LEDGER_DIGEST } from './tree.ts';
 
@@ -112,13 +112,12 @@ describe('the queue and the depth take the export\'s work states (no 81–83)', 
 
 describe('the findings register, the slots and the reserved row of a switched stage (no 63, 65, 66, 93, 102–104, 137–144)', () => {
   const koineFiles = (): Map<string, string> => new Map([[KOINE_PLAN, KOINE_FIXTURE_PLAN], [KOINE_STATE, POINTER], [KOINE_OVERVIEW, KOINE_FIXTURE_OVERVIEW]]);
-  /** koine 0.1 with the reserved task koine/0.1/A00/T01 (the plan's SR rule; findings.test.ts `reserve`). */
+  /** koine 0.1 with the reserved task koine/0.1/A00/T01 (the queue's 预留 column; findings.test.ts `reserve`). */
   const reserved = (): Map<string, string> => {
     const f = koineFiles();
     const row = '| koine/0.1/C00/T00 | 归档迁移 | `koine/0.1/G00/T00` | D1：迁移 | — | M |\n';
-    f.set(KOINE_PLAN, KOINE_FIXTURE_PLAN.replace(row, `${row}| koine/0.1/A00/T01 | 预留 | — | D1：条目 | — | L |\n`)
-      .replace('| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n', '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n')
-      .replace('## 推进队列\n', '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）\n\n## 推进队列\n'));
+    f.set(KOINE_PLAN, withReserved(KOINE_FIXTURE_PLAN.replace(row, `${row}| koine/0.1/A00/T01 | 预留 | — | D1：条目 | — | L |\n`)
+      .replace('| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n', '| 3 | `koine/0.1/C00/T00` | 归档迁移 |\n| 4 | `koine/0.1/A00/T01` | 预留 |\n'), 'koine/0.1/A00/T01'));
     return f;
   };
   const rendered = (rows: string, findings: string, slots = '') => `# koine 0.1（由台账生成，非权威）\n\n## 里程碑\n\n${KOINE_FIXTURE_STATE.split('\n').slice(2, 7).join('\n')}\n\n## 任务\n\n${HEAD}${rows}${slots}\n## 发现登记\n\n${FINDINGS}${findings}\n### 已处置\n\n${FINDINGS}`;
