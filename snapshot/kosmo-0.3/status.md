@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.3/F00 | IN PROGRESS | NOT RUN | kosmo/0.3/F00；4 个任务；T01、T02 IN PROGRESS |
+| kosmo/0.3/F00 | IN PROGRESS | NOT RUN | kosmo/0.3/F00；4 个任务；T03 COMPLETE；T01、T02 IN PROGRESS |
 | kosmo/0.3/F01 | PLANNED | NOT RUN | kosmo/0.3/F01；4 个任务 |
 | kosmo/0.3/F02 | PLANNED | NOT RUN | kosmo/0.3/F02；5 个任务 |
 | kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
@@ -25,7 +25,7 @@
 | kosmo/0.3/F00/T00 | PLANNED | NOT RUN | 批 1（opened） |
 | kosmo/0.3/F00/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-f00-t01-start](../../progress/history/kosmo/2026-12-23-f00-t01-start.md) |
 | kosmo/0.3/F00/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-22-f00-t02-start](../../progress/history/kosmo/2026-12-22-f00-t02-start.md) |
-| kosmo/0.3/F00/T03 | PLANNED | NOT RUN | 批 1（ready） |
+| kosmo/0.3/F00/T03 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-22-f00-t03-single](../../progress/history/kosmo/2026-12-22-f00-t03-single.md) |
 | kosmo/0.3/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
@@ -75,7 +75,7 @@
 | OD-U137 | 2026-12-22 | 批准 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
 | OD-U138 | 2026-12-22 | 第 1 题：kosmo 0.3 全版都这样做；第 2 题（自由作答）：任务会话默认用强档+ultracode，写作者、审核者等等按档位使用多代理工作流；第 3 题：不设上限；第 4 题：都由本会话问 | — |
 | OD-U139 | 2026-12-23 | 活动位改为6，同时开6项任务 | — |
-| OD-U140 | 2026-12-23 | (1) 继续自建，不改用；(2) 换成三条新条件，每个版本开始时查一次。两题都选推荐项，即批准 koine#1602 的 ADR 原文（koine@243fc616a） | — |
+| OD-U140 | 2026-12-23 | (1) 继续自建，不改用；(2) 换成三条新条件，每个版本开始时查一次。两题都选推荐项，即批准 koine#1602 的 ADR 原文（koine@243fc616a） | [ADR-0112](../../docs/decisions/0112-kosmo-masonry-review.md) |
 | OD-U141 | 2026-12-23 | Fira Math | — |
 | OD-U142 | 2026-12-23 | 以后 kosmo 的 ADR 都可在改正之后加 1 次核对，由原审查者只核改动；写进交付计划的评审分级；0.3 两份 ADR 照此，已多做的追认 | — |
 
