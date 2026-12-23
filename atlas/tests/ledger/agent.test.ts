@@ -20,7 +20,6 @@ import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { leasingProjects } from '../../shared/ledger/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, ACTOR, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
@@ -30,6 +29,9 @@ const KOINE = `${W}/koine/0.3-a05-t00-b2`;
 const KRYPI = `${W}/krepi/v02-t01`;
 const KALYX = `${W}/kalyx/f04-t00`;
 const KYTO = `${W}/kyto/e00-t03`;
+const KRINO = `${W}/koine/krino-0.1-h00-t01`;
+/** The five projects whose rows decide where ADR numbers are taken (编号与租约, 下限), in 台账. */
+const FIVE: Record<string, LedgerState> = { koine: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账', krepi: '台账' };
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -358,11 +360,10 @@ describe('leases and the mirror (rows 63–65)', () => {
     expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
   });
   it('ADR: the project that writes the ADR leases one number when it takes one, never ahead; offline it is refused as lease-exhausted (OD-D301 question 2)', async () => {
-    const all = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
     const take = (agent: Agent, cwd: string) => agent.handle({ op: 'take', actor: ACTOR, prefix: 'ADR' }, cwd);
     const before = setup();
     expect(await take(before.agent, KALYX)).toMatchObject({ ok: false, code: 'shared-before-all-ledger' });
-    const s = setup({ effectivity: sampleEffectivity(all) });
+    const s = setup({ effectivity: sampleEffectivity(FIVE) });
     s.server.inject({ id: 'ig-adr', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix: 'ADR', max: 83 }, source: 'koine@0000000:docs/decisions/0083-koine-single-record.md:1' } });
     expect(await take(s.agent, KALYX)).toMatchObject({ ok: true, project: 'kalyx', number: 'ADR-0084' });
     // kalyx's number is not koine's: koine leases the next one.
@@ -373,6 +374,25 @@ describe('leases and the mirror (rows 63–65)', () => {
     ]);
     s.server.online = false;
     expect(await take(s.agent, KOINE)).toMatchObject({ ok: false, code: 'lease-exhausted' });
+  });
+  /** A session of `cwd` takes one number of `prefix` with the effectivity table `rows`, the floor of `prefix` at `floor`: the answer in short, and the leases. */
+  async function takes(cwd: string, prefix: string, floor: number, rows: Record<string, LedgerState>) {
+    const s = setup({ effectivity: sampleEffectivity(rows) });
+    s.server.inject({ id: `ig-${prefix.toLowerCase()}`, type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: { fact: 'id.floor', value: { prefix, max: floor }, source: 'koine@0000000:progress/README.md:1' } });
+    const a = await s.agent.handle({ op: 'take', actor: ACTOR, prefix }, cwd);
+    return [a.ok ? `${a.project} ${a.number}` : a.code, ...s.server.events.filter(e => e.type === 'id.lease').map(e => [e.project, e.mode, e.payload])];
+  }
+  it('krino in 台账 takes its numbers: FD leased five at a time, OD-F three (koine/0.3/A05/T11 D1 (i), D2)', async () => {
+    const rows = { ...FIVE, krino: '台账' as const };
+    expect({ FD: await takes(KRINO, 'FD', 5, rows), 'OD-F': await takes(KRINO, 'OD-F', 12, rows) }).toEqual({
+      FD: ['krino FD-6', ['krino', 'ledger', { from: 6, to: 10 }]], 'OD-F': ['krino OD-F13', ['krino', 'ledger', { from: 13, to: 15 }]],
+    });
+  });
+  it('koine takes an ADR number whatever krino\'s row reads, and none while one of the five is rolled back (koine/0.3/A05/T11 D1 (ii), D2; OD-D661)', async () => {
+    const koine = (krino?: LedgerState, others: Record<string, LedgerState> = {}) => takes(KOINE, 'ADR', 102, { ...FIVE, ...others, ...(krino ? { krino } : {}) });
+    const leased = ['koine ADR-0103', ['koine', 'ledger', { from: 103, to: 103 }]];
+    expect({ 'no row': await koine(), 影子: await koine('影子'), 台账: await koine('台账'), 已回退: await koine('已回退') }).toEqual({ 'no row': leased, 影子: leased, 台账: leased, 已回退: leased });
+    for (const krino of [undefined, '台账', '已回退'] as const) expect(await koine(krino, { kosmo: '已回退' })).toEqual(['shared-before-all-ledger']);
   });
   it('the mirror holds the stored events and the head, survives a restart, and refuses a broken chain (row 65)', async () => {
     const s = setup();
@@ -1125,7 +1145,7 @@ describe('a draft written outside a worktree under an id the ledger holds (koine
   const notice = { type: 'notice.send', subject: 'koine', project: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' }, id: 'reused-000001' };
   /** Stored in a worktree as `first`, written again outside as `second` once `between` happened, then posted from the worktree. */
   async function twice(first: Record<string, unknown>, second: Record<string, unknown>, between: (table: Record<string, LedgerState>) => void = () => undefined, cwd = KOINE) {
-    const table: Record<string, LedgerState> = { ...Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const])), koine: '影子' };
+    const table: Record<string, LedgerState> = { ...FIVE, koine: '影子' };
     const s = setup({ effectivity: p => table[p] });
     if (first.project !== second.project) table.koine = '台账'; // ADR numbers are leased once every project is on the ledger
     expect(await submit(s.agent, KOINE, [first])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });

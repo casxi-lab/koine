@@ -22,11 +22,15 @@
 //
 // The numbers (编号与租约, 下限 and 作废; ADR-0076 decision 13). The project's own prefixes: the floor is the largest number
 // the ledger ever leased, voided included, and the unused tails of its leases are voided. The shared prefix ADR, once the
-// ledger leased ADR numbers (every project read 台账; OD-D301 question 2): a rollback takes every project back to git for
-// ADR numbers, from above the larger of the ledger's largest (voided included) and main's largest in docs/decisions/, and
-// the ADR numbers the project leased whose file main does not hold are voided (OD-D331; DD-243).
+// ledger leased ADR numbers (its five projects read 台账; OD-D301 question 2): a rollback of one of the five
+// (SHARED_PREFIX_PROJECTS in kinds.ts) takes every project back to git for ADR numbers, from above the larger of the
+// ledger's largest (voided included) and main's largest in docs/decisions/. A rollback of another project (krino) changes
+// nothing for ADR numbers: the others go on leasing, koine's project session leases that project's, and its page gives
+// no floor of ADR (OD-D661). Of either, the ADR numbers the project leased whose file main does not hold are voided
+// (OD-D331; DD-243).
 
 import { posix } from 'node:path';
+import { SHARED_PREFIX_PROJECTS } from '../../shared/ledger/kinds.ts';
 import { floorAfterRollback, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
@@ -82,26 +86,34 @@ export interface RollbackInput {
 export const statusPage = (project: string, stage: string) => `progress/projects/${project}-${stage}.md`;
 
 /**
- * The floor of each of the project's prefixes after its rollback: the largest number ever leased, voided included; and of
- * a shared prefix (ADR) the ledger leased numbers of, the larger of that and `adrOnMain`, main's largest ADR number
- * (OD-D331: every project takes ADR numbers in git again from there). Without `adrOnMain`, the ledger's alone (what the
- * second step compares the page's floor with: no lease of ADR comes after a rollback).
+ * The floor of each of the project's prefixes after its rollback: the largest number ever leased, voided included; and,
+ * after a rollback of one of SHARED_PREFIX_PROJECTS, of a shared prefix (ADR) the ledger leased numbers of, the larger of
+ * that and `adrOnMain`, main's largest ADR number (OD-D331: every project takes ADR numbers in git again from there).
+ * Without `adrOnMain`, the ledger's alone (what the second step compares the page's floor with: no lease of ADR comes
+ * after such a rollback). Another project's rollback has no floor of ADR (OD-D661): ADR numbers are leased as before, so
+ * one written on the page would be lower than the ledger's at the next lease.
  */
 export function rollbackFloors(spec: LedgerSpec, g: Group, project: string, adrOnMain?: number): Map<string, number> {
   const out = new Map<string, number>();
   for (const prefix of Object.keys(g.leases).sort()) {
     const shared = isSharedPrefix(spec, prefix);
     if (own(spec.prefixes, prefix) !== project && !shared) continue;
-    if (shared && g.leases[prefix].segments.length === 0) continue;
+    if (shared && (g.leases[prefix].segments.length === 0 || !SHARED_PREFIX_PROJECTS.includes(project))) continue;
     out.set(prefix, Math.max(floorAfterRollback(g.leases[prefix]), shared ? adrOnMain ?? 0 : 0));
   }
   return out;
 }
 
-/** The floor line: each prefix's floor, and that git takes the numbers after it (ADR's for every project, OD-D331). */
-export function floorLine(floors: ReadonlyMap<string, number>): string {
+/**
+ * The floor line of `project`'s page: each prefix's floor, and that git takes the numbers after it (ADR's for every
+ * project, OD-D331); for a project not of SHARED_PREFIX_PROJECTS, that its rollback leaves the ADR numbers as they were
+ * taken (OD-D661).
+ */
+export function floorLine(floors: ReadonlyMap<string, number>, project: string): string {
   const each = [...floors].map(([p, n]) => `\`${p}\` ${n}`).join('、');
-  const adr = floors.has('ADR') ? '；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331' : '';
+  const five = SHARED_PREFIX_PROJECTS;
+  const adr = !five.includes(project) ? `；ADR 号不因本项目回退而改在 git 上取：${five.join('、')} 都为“台账”时照旧从台账领，本项目的由 koine 的项目会话代领，OD-D661`
+    : floors.has('ADR') ? '；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331' : '';
   return `${FLOOR_LINE}${each || '—'}（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13${adr}）。`;
 }
 
@@ -236,7 +248,7 @@ export function rollbackPages(i: RollbackInput): Map<string, string> {
   if (updatedAt === -1) head.splice(head.findIndex(l => l.startsWith('# ')) + 1, 0, '', updated);
   else head.splice(updatedAt, 0, updated);
   const last = head.reduce((at, _, n) => (bullet(n) ? n : at), -1);
-  head.splice(last + 1, 0, floorLine(rollbackFloors(i.spec, i.group, i.project, i.adrOnMain)),
+  head.splice(last + 1, 0, floorLine(rollbackFloors(i.spec, i.group, i.project, i.adrOnMain), i.project),
     ...(i.records.length ? [`${RECORDS_LINE}${i.records.map(r => `[${r.slice(r.lastIndexOf('/') + 1, -3)}](${posix.relative(posix.dirname(index), r)})`).join('、')}。`] : []));
   const page: string[] = [...trimBlank(head), ''];
 

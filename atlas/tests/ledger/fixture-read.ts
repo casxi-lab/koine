@@ -29,7 +29,8 @@ import { samplePlan, spec } from './agent-fixture.ts';
 /**
  * koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md, the import tests'
  * copy; 0.3's DD-234): the sample repositories hold it, and the numbers the live page gains would move their floors,
- * definitions and diagnostics.
+ * definitions and diagnostics. Its krino row has the finding prefix and the decision letter only, as tests/lib/spec-setup.ts
+ * says of its page.
  */
 export const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 export const TS = tableSpecOf(METADATA, '0'.repeat(40));

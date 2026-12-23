@@ -160,7 +160,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   export](#reading-the-export)), not its leases: `npm run ci-extract` reads them and passes the
   voided and the leased numbers (台账引用, below), from the branch's main group whenever the branch
   reads, whatever the effectivity table says (after the last project in 台账 rolled back too,
-  DD-266); there are none before every project that leases reads 台账 (ADR-0076 decision 7).
+  DD-266); there are none before koine, kalyx, kosmo, kyto and krepi all read 台账 (ADR-0076
+  decision 7).
   Without `--void-adr`, `--leased-adr` and `--ref casxi-build=…` (the CI entry's run, which passes
   them), a run at `origin/main` (the pusher's) and a `--worktree` run read them themselves at the
   commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
@@ -1180,8 +1181,8 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     from 影子 or 已回退 into 台账 is judged as before it; a project without a row, in 影子 or in
     已回退 is not judged. Without such a project the step logs one line and judges nothing; it
     still reads the ADR numbers (below).
-  - Numbers: each finding or decision number of a prefix the ledger leases (the five projects'; the
-    frozen ones' prefixes are not leased) on a line the change adds to a record of such a project
+  - Numbers: each finding or decision number of a prefix the ledger leases (the five projects' and
+    krino's; the frozen ones' are not leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
     once per record at its first line. A maintenance record (`progress/history/maintenance/`) holds
     one project's numbers, the project by their prefix (ADR-0082 decision 6): there each finding or
@@ -1199,18 +1200,22 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     `ledger-ref-signature`). Any other number, of any project, is a reference: it must be at most
     its prefix's floor (the import's, raised by the mirror), lie in a segment of the ledger or be
     named by an event (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
-    count as they are; shadow trial leases do not. Once every project that leases reads 台账, a new
-    `ADR-<nnnn>` is judged as a new number of the prefix ADR (references to ADRs are not, an ADR
-    number having no floor in the ledger); the ADR numbers the ledger voided and still leases go
-    to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without such a
-    project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a project
-    of its YAML head; one on a voided number passes the step and is the extractor's `adr-numbering`
-    (DD-272).
+    count as they are; shadow trial leases do not. While koine, kalyx, kosmo, kyto and krepi all read
+    台账, a new `ADR-<nnnn>` is judged as a new number of the prefix ADR, and a reference to an ADR as
+    any reference: at most ADR's floor, or in the ledger. The ADR numbers the ledger voided and still
+    leases go to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without
+    such a project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a
+    project of its YAML head (krino's, while it has not cut over or is rolled back, one koine's project
+    session leased, the head naming koine too); one on a voided number passes the step and is the
+    extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
+    (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
+    lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers;
+    krino, which joined later, does not count (OD-D661).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
-    sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's and kosmo's `## 版本检查点`, kalyx's
-    krepi arrival warning being in it, kyto's `## 样件登记`, krepi's head line 每周运行; a section's
-    heading itself stays), unless the change changes that project's row of the table (a rollback,
+    sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's, kosmo's and krino's `## 版本检查点`,
+    kalyx's krepi arrival warning being in it, kyto's `## 样件登记`, krepi's head line 每周运行; a
+    section's heading itself stays), unless the change changes that project's row of the table (a rollback,
     a new stage): `ledger-pointer-changed`, at the first line that differs.
   - Each problem is a line `ci-extract: error: <code>: <message> (<path>:<line>)`; a number not
     found says at which seq and time the export read was written, and to run the job again once the
@@ -2380,9 +2385,9 @@ koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's
 agent recognises the project from the working directory of the tool's process, which it reads itself
 (Guards and the ledger agent, above; koine/0.3/A05/T03 D3), and under `npm run` that is the `atlas/` of
 the checkout it runs in. There is no `--cwd` (a usage error, exit 2): run the tool in the project's
-worktree (for krepi, kalyx, kosmo and kyto, a koine worktree whose name starts with the project's key
-and `-`, or their own repository's). npm's `INIT_CWD` (else the working directory) is only where the
-relative paths of `--draft`, `--file` (after the artifacts directory) and `fill` are read from. A command
+worktree (for krepi, kalyx, kosmo, kyto and krino, a koine worktree whose name starts with the project's
+key and `-`, or their own repository's). npm's `INIT_CWD` (else the working directory) is only where
+the relative paths of `--draft`, `--file` (after the artifacts directory) and `fill` are read from. A command
 per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
 `task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
 `slot.release`, `decision.open`, `decision.answer`, `id.lease`, `id.return`, `id.void`,
@@ -2725,17 +2730,18 @@ project.
   blocks (等待原因), every dependency effective COMPLETE, not an idle reserved row. Only wait reasons
   and the owner's designations are read (0.2's DD-167). koine: a runnable reserved row first, and the
   first decision task to arrive at `owner-decision` or `after-decision` listed without a slot; krepi:
-  a reserved row only with an OPEN finding of its stage naming it; kosmo: a waiting decision,
-  countersign or participation task (`owner-decision`, `counterpart`) out of the first N yields at
-  once. A started task out of the first N whose batch is in flight (opened, its record not merged)
-  stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it,
+  a reserved row only with an OPEN finding of its stage naming it; kosmo and krino: a waiting
+  decision, countersign or participation task (`owner-decision`, `counterpart`) out of the first N
+  yields at once. A started task out of the first N whose batch is in flight (opened, its record not
+  merged) stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it,
   no batch in flight, and neither stopped nor paused is idle: PLANNED, no slot, not BLOCKED, whatever
   its effective start says (SR; 0.3's DD-227). A `slot.assign` holds a slot ahead of the queue (TS-17:
   every task IN PROGRESS holds a slot); a `slot.release` only undoes it, and the slots then follow the
   queue: it cannot take away a slot the queue gives (OD-D293 question 1). The wait shown is
   `shownWait`'s; a started task left out reads BLOCKED. A task with a wait of its own shows that wait,
-  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a kosmo task waiting on its
-  counterpart out of the first N shows `counterpart` in T56 while its work state reads BLOCKED.
+  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a kosmo or krino task waiting
+  on its counterpart out of the first N shows `counterpart` in T56 while its work state reads
+  BLOCKED.
 - `nextSteps`: for each task the first rule of decision 17 that holds, of the 12 that 0.3 has the
   inputs for (OD-D290 question 1): COMPLETE or cancelled (`complete`, `cancelled`; a pending close
   `close-pending`); an open decision naming it (`answer`, `authorize`); paused, stopped or a blocking
@@ -3247,7 +3253,7 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   at the next import and take the candidate's place: a finding's `to_project`, `to_id`, `from_id`
   and `origin`, a stop's `stop.rule` and `stop.until`, a pause's `pause.decision`, a wait's
   `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` makes the
-  task's fact a `wait.set`, not a `task.stop`: in kosmo and kyto a stop record may stand for a
+  task's fact a `wait.set`, not a `task.stop`: in kosmo, kyto and krino a stop record may stand for a
   criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows get the
   candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A confirmed value holds
   only while the page still says what it was confirmed for (verification 1 N2): a wait only with a
@@ -3833,7 +3839,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   `- 取号下限：` (each prefix's largest number the ledger ever leased, voided included: git takes
   numbers after it; once the ledger leased ADR numbers, `ADR` too, the larger of the ledger's
   largest and main's largest in `docs/decisions/` at `--rev`, every project taking ADR numbers in
-  git from there, OD-D331) and `- 切换期间合并的记录：` with a link to each record the first-parent history
+  git from there, OD-D331; of a project outside `SHARED_PREFIX_PROJECTS`, krino, no `ADR`: its line
+  says instead that ADR numbers go on being leased and that koine's project session leases its own,
+  OD-D661) and `- 切换期间合并的记录：` with a link to each record the first-parent history
   added under `progress/history/<project>/` from the cutover's merge commit on (the cutover pull
   request's own included; so the status page reaches them, 入口可达); tracking.md with the row 已回退
   and the overview's row `见台账` back to IN PROGRESS (`overviewRow`: the cell under 工作状态 of the
