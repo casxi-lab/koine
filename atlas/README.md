@@ -3147,12 +3147,15 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   reconciled and the record's head claims it, where it merged and on main now: by the same guard (the
   dependencies only, for a single record or a start record converted from one), on the plan at that commit and the
   ledger when it is written, one start after the other. Passed, it is confirmed, its evidence the commit that merged
-  the record; refused, or not known yet, it stays pending and nothing is written. A later commit that changes the
-  record still rejects the pending start (the change does not carry it), which can then be proposed again. The
-  event is no commit's: its id is `rc-start-` and the digest of its content, so the self-check, a rebuilt state and
-  the periodic review apply it, as they apply the rejections of pull requests closed without a merge, and compute
-  each commit's own events as before. A read of git that fails there, or an event refused, is the alarm `starts`,
-  cleared by the next round that goes through; the agent's `busy` leaves the start to the next round.
+  the record; refused, or not known yet, it stays pending and nothing is written. A task another record started
+  meanwhile is judged alike, as a second start record is when it merges, so that no claim is left pending on the
+  first. A later commit that changes the record still rejects the pending start (the change does not carry it),
+  which can then be proposed again. The event is no commit's: its id is `rc-start-` and the digest of its content,
+  so the self-check, a rebuilt state and the periodic review apply it, as they apply the rejections of pull requests
+  closed without a merge, and compute each commit's own events as before. A read of git that fails there, an effectivity table on that commit that does
+  not read (code `effectivity`; the reconciler goes on, and stops with the alarm `main` at the next commit), or an
+  event refused (the other starts are still judged), is the alarm `starts`, cleared by the next round that goes
+  through; the agent's `busy` leaves the start to the next round.
 - Where a decision is recorded (DD-222; OD-D287, written here as a design decision): the first
   record or ADR on main's first-parent history that lists the decision (a record's `resolves`, an
   ADR's `concludes`) keeps it, and later listings change nothing; a record and an ADR count only the

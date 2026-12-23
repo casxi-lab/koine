@@ -868,6 +868,28 @@ describe('a start proposed again on a record main holds (rejected when its recor
     expect(w.rc.status()?.alarms).toEqual({});
   });
 
+  it('one the server refuses is the alarm `starts`, and those after it are judged in the same round', LIMIT, async () => {
+    const w = world({ effectivity: { koine: '台账' }, planAt: slotPlan() });
+    w.m.merge({ [START]: startRec(A), [START_B]: startRec(B) });
+    await w.rc.tick();
+    const k = w.written().length;
+    for (const [record, task] of [[START, A], [START_B, B]]) {
+      await slot(w, 'assign', task);
+      await again(w, record, task);
+    }
+    const post = w.server.post.bind(w.server);
+    w.server.post = async events => (events.some(e => e.subject === A)
+      ? { status: 400, results: [{ index: 0, status: 400, error: 'refused' }], seq: w.server.events.length, hash: String(w.server.events.at(-1)!.hash) }
+      : post(events));
+    await w.rc.tick();
+    expect(since(w, k)).toEqual([['claim.confirm', B, 'start']]);
+    expect(w.rc.status()?.alarms).toMatchObject({ starts: { reason: expect.stringContaining(`the start of ${A} proposed again on ${START}`) } });
+    w.server.post = post;
+    await w.rc.tick();
+    expect(since(w, k + 1)).toEqual([['claim.confirm', A, 'start']]);
+    expect(w.rc.status()?.alarms).toEqual({});
+  });
+
   it('a single record\'s, and that of a start record converted from one, on the acceptance dependencies only, as when it merged (ADR-0083 decision 5)', LIMIT, async () => {
     const single = rec({ kind: 'single', date: '2026-12-05', task: A, baseline: ['koine@3191947d'], batch: 1, criteria_checked: ['D1'], closes: true, result: 'PASS' });
     for (const [record, text] of [[SINGLE, single], [START, startRec(A)]]) {
@@ -898,7 +920,7 @@ describe('a start proposed again on a record main holds (rejected when its recor
     expect([w.written().length, w.rc.status()?.alarms]).toEqual([k, {}]);
     // the first record's start rejected, and proposed again or not; the second record, merged once A holds a slot, starts it, once
     for (const pending of [true, false]) {
-      const { w: x } = await rejected();
+      const { w: x, merge } = await rejected();
       if (pending) await again(x);
       await again(x, AGAIN);
       await x.rc.tick();
@@ -907,8 +929,11 @@ describe('a start proposed again on a record main holds (rejected when its recor
       const c = x.m.merge({ [AGAIN]: startRec(A, { date: '2026-12-06' }) });
       await x.rc.tick();
       await x.rc.tick();
-      expect(since(x, 2)).toEqual([['claim.confirm', A, 'start'], ['record.merged', AGAIN, null]]);
+      // The first record's, left pending, is judged too: the task is started already, and no claim stays pending on it.
+      expect(since(x, 2)).toEqual([['claim.confirm', A, 'start'], ['record.merged', AGAIN, null], ...(pending ? [['claim.confirm', A, 'start']] : [])]);
       expect(payload(x.written()[2])).toMatchObject({ record: AGAIN, commit: c });
+      if (pending) expect(payload(x.written()[4])).toMatchObject({ record: START, commit: merge });
+      expect([started(x), [...pendingClaims(x.server.events).values()], x.rc.status()?.alarms]).toEqual(['effective', [], {}]);
       expect((await x.rc.selfCheck()).problems).toEqual([]);
     }
   });

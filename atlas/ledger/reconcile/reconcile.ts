@@ -556,7 +556,8 @@ export class Reconciler {
    * 台账 on the last commit reconciled (the table the next commit is judged on), a start its record claims, where it
    * merged and on main now, is judged by the guard of that merge, on the plan at that commit and the ledger when it is
    * written: confirmed, the merge its evidence, or left pending without an event (refused, or not known yet). One write
-   * for each, so that a second is judged on the ledger the first left. The agent's `busy` leaves it to the next round.
+   * for each, so that a second is judged on the ledger the first left; one refused is the alarm, and the rest are
+   * still judged. The agent's `busy` leaves it to the next round.
    */
   private async proposedStarts(): Promise<void> {
     const s = this.s!;
@@ -583,13 +584,15 @@ export class Reconciler {
       this.alarm('starts', e instanceof EffectivityTableError ? 'effectivity' : 'git', `the starts proposed again, on ${s.through.slice(0, 8)}: ${message(e)}`);
       return;
     }
+    let clear = true;
     for (const { pending: p, commit, dependenciesOnly } of starts) {
       const out = await this.d.write((evs, kept) => {
         const k = kept?.spec === spec ? kept : undefined;
         const state = k ? k.state : replay(spec, evs);
-        // Still pending, and the task not started by another record meanwhile.
+        // Still pending. A task another record started meanwhile is judged alike, as a second start record is when it
+        // merges: left out, its claim would stay pending until the task closes.
         const now = [...pendingClaims(evs).values()].some(q => q.group === 'main' && q.claim === 'start' && q.subject === p.subject && q.record === p.record);
-        if (!now || state.groups.main.tasks[p.subject]?.start === 'effective') return [];
+        if (!now) return [];
         if (startGuard(this.d.planAt(s.through, state, k ? () => k.index() : evs), p.subject, { dependenciesOnly })) return [];
         return draftIds('rc-start', [{ type: 'claim.confirm', project: p.project, subject: p.subject, mode: 'ledger', payload: { claim: 'start', record: p.record, values: {}, commit } }]);
       });
@@ -597,10 +600,10 @@ export class Reconciler {
       const refused = out.find(o => o.status === 'refused');
       if (refused) {
         this.alarm('starts', refused.code ?? 'refused', `the start of ${p.subject} proposed again on ${p.record}: ${refused.reason ?? ''}`);
-        return;
+        clear = false;
       }
     }
-    this.clear('starts');
+    if (clear) this.clear('starts');
   }
 
   /** Pending claims of records changed by pull requests closed without a merge: rejected (inventory row 7). */
