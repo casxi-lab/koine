@@ -82,8 +82,8 @@
 | OD-U143 | 2026-12-23 | 批准，局部重画与键盘溢出合成一个任务，共 31 个任务（koine#1618，koine@f1630d8d8） | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
 | OD-U144 | 2026-12-23 | 批准，含题中写明的两处与原计划不同的地方：近似计算用自己的固定上限，是精确计算的 100 倍；定义一旦成功，晚到的取消不撤回它，改用撤销恢复（koine#1613，koine@d485987c0） | [2026-12-23-f00-t01-batch1](../../progress/history/kosmo/2026-12-23-f00-t01-batch1.md) |
 | OD-U145 | 2026-12-23 | 也准 1 次：以后 kosmo 级 0 审查改正之后都可由原审查者再核对 1 次，更多仍不准；追认 kosmo/0.3/F00/T00 多做的核对（kosmo#116 两次，koine#1601 两次） | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
-| OD-U146 | 2026-12-23 | 全部以 ADR 为准：ADR-0113 不改，由一次计划变更改 17 个任务行的字面，不加任务与 PR 预算；从面板插入上标时选中的内容作底，与键入 ^ 相同 | — |
-| OD-U147 | 2026-12-23 | 照 ADR 做，差别写进开工记录，不再逐条问；用户感觉得到的由项目会话在进度报告里说明。ADR 自己没写清楚或两份 ADR 相抵的照旧问 | — |
+| OD-U146 | 2026-12-23 | 全部以 ADR 为准：ADR-0113 不改，由一次计划变更改 17 个任务行的字面，不加任务与 PR 预算；从面板插入上标时选中的内容作底，与键入 ^ 相同 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
+| OD-U147 | 2026-12-23 | 照 ADR 做，差别写进开工记录，不再逐条问；用户感觉得到的由项目会话在进度报告里说明。ADR 自己没写清楚或两份 ADR 相抵的照旧问 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
 
 ## 发现登记
 
