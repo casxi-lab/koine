@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.3/F00 | COMPLETE | PASS | kosmo/0.3/F00；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.3/F01 | PLANNED | NOT RUN | kosmo/0.3/F01；4 个任务 |
-| kosmo/0.3/F02 | PLANNED | NOT RUN | kosmo/0.3/F02；6 个任务 |
+| kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T01 IN PROGRESS |
 | kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
 | kosmo/0.3/F05 | PLANNED | NOT RUN | kosmo/0.3/F05；2 个任务 |
@@ -31,7 +31,7 @@
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T01 | IN PROGRESS | NOT RUN | [2026-12-23-f02-t01-start](../../progress/history/kosmo/2026-12-23-f02-t01-start.md) |
 | kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T04 | PLANNED | NOT RUN | 未开工 |
@@ -86,7 +86,7 @@
 | OD-U146 | 2026-12-23 | 全部以 ADR 为准：ADR-0113 不改，由一次计划变更改 17 个任务行的字面，不加任务与 PR 预算；从面板插入上标时选中的内容作底，与键入 ^ 相同 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
 | OD-U147 | 2026-12-23 | 照 ADR 做，差别写进开工记录，不再逐条问；用户感觉得到的由项目会话在进度报告里说明。ADR 自己没写清楚或两份 ADR 相抵的照旧问 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
 | OD-U148 | 2026-12-23 | 跟着更新：只要结果区显示的还是这一条，就和历史里的这一条一样 | [2026-12-23-f00-t01-close](../../progress/history/kosmo/2026-12-23-f00-t01-close.md) |
-| OD-U149 | 2026-12-23 | 跟着 krepi 改成两名：一名看需求、一名看 Lean 严格性，不设复核者，取更严的结论，改动由一名确认者核对，另照 krepi 的三样要求；负责人仍只抽查 | — |
+| OD-U149 | 2026-12-23 | 跟着 krepi 改成两名：一名看需求、一名看 Lean 严格性，不设复核者，取更严的结论，改动由一名确认者核对，另照 krepi 的三样要求；负责人仍只抽查 | [2026-12-23-a2-review-plan-change](../../progress/history/kosmo/2026-12-23-a2-review-plan-change.md) |
 
 ## 发现登记
 
