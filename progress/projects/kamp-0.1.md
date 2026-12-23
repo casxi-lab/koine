@@ -11,7 +11,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kamp/0.1/C00 | PLANNED | NOT RUN | 分界 ADR；2 个任务 |
-| kamp/0.1/C01 | PLANNED | NOT RUN | 文档格式与绘图数据；2 个任务 |
+| kamp/0.1/C01 | IN PROGRESS | NOT RUN | 文档格式与绘图数据；2 个任务；T00 IN PROGRESS |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；2 个任务；T00 COMPLETE |
 | kamp/0.1/E00 | PLANNED | NOT RUN | 仓库、文档与规则；3 个任务 |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | kamp/0.1/C00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-05](#发现登记) |
 | kamp/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-05](#发现登记) |
-| kamp/0.1/C01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-01、WD-03](#发现登记) |
+| kamp/0.1/C01/T00 | IN PROGRESS | NOT RUN | D1–D6 未勾；批 1；`v0.1.0`；承接 [WD-01、WD-03](#发现登记)；[开工](../history/kamp/2026-12-23-c01-t00-start.md) |
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04](#发现登记) |
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/C01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+1. `kamp/0.1/C01/T00`（活动，已开工）：批 1，D1、D2、D4、D5、D6；剩余预算 M，≤2 PR，用 0。
 2. `kamp/0.1/C00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 3. `kamp/0.1/E00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 
