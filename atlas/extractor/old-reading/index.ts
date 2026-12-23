@@ -36,7 +36,7 @@ import { pageSlots as pageSlotsOf } from './slots.ts';
 import {
   findingEventsOf as findingEventsOfOf, findingIntroSources as findingIntroSourcesOf, inheritSameAs as inheritSameAsOf, introSources as introSourcesOf,
   ownerTaskSplit as ownerTaskSplitOf, parseNext as parseNextOf, parseOwnerDecisions as parseOwnerDecisionsOf, proseSource as proseSourceOf,
-  proseState as proseStateOf, sameAsOf as sameAsOfOf,
+  proseState as proseStateOf, sameAsOf as sameAsOfOf, transferredToOf as transferredToOfOf,
 } from './status.ts';
 import {
   branchProject as branchProjectOf, inferPrTasks as inferPrTasksOf, parseRecordHead as parseRecordHeadOf, proseFindingState as proseFindingStateOf,
@@ -77,6 +77,7 @@ export const parseNext = through('parseNext', parseNextOf);
 export const parseOwnerDecisions = through('parseOwnerDecisions', parseOwnerDecisionsOf);
 export const proseState = through('proseState', proseStateOf);
 export const sameAsOf = through('sameAsOf', sameAsOfOf);
+export const transferredToOf = through('transferredToOf', transferredToOfOf);
 export const inheritSameAs: <F extends Parameters<typeof inheritSameAsOf>[0][number]>(permit: Permit | readonly Permit[], findings: F[]) => void = through('inheritSameAs', inheritSameAsOf);
 export const introSources = through('introSources', introSourcesOf);
 export const findingIntroSources = through('findingIntroSources', findingIntroSourcesOf);

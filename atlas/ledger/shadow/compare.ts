@@ -7,7 +7,9 @@
 //   compared as JSON, but for the fields that say where or how a value was read, not what it is (READ_FIELDS: the
 //   source, the export's marks, the history of the commits that wrote it, how a decider was read), and a task's item of
 //   下一步 (NEXT_FIELDS: compared as 下一步 below; a stage read from the export has none, its 下一步 is the ledger's). A
-//   field one side has and the other lacks is a difference too (`—`).
+//   field one side has and the other lacks is a difference too (`—`). What the page's side alone reads from wording
+//   (the old reading) is left out, as the export's side has no such reading: WORDED_FIELDS and the decisions a page names
+//   in prose alone; the texts they are read from are compared (koine/0.3/A02/T01 batch 3).
 // - Edges: those from or to an entity of a compared project, by kind, from and to; an edge one side lacks is a
 //   difference.
 // - 下一步: each item by its task, its place and text with the differences of writing taken out (the import's
@@ -29,6 +31,16 @@ export type ShadowDifference = ShadowReport['differences'][number];
 
 /** The fields of an entity that say where or how it was read (the source, the export's marks, the commits' history). */
 export const READ_FIELDS: ReadonlySet<string> = new Set(['src', 'ledger', 'statusHistory', 'stateHistory', 'addedIn', 'removedIn', 'fromRow', 'decidedByLinks']);
+/**
+ * The fields of a decision and of a finding that the page's side reads from the wording of a cell or an intro
+ * (extractor/old-reading/), and the export's only as the events state them: the cells are compared as they are.
+ */
+export const WORDED_FIELDS: Readonly<Partial<Record<Entity['kind'], ReadonlySet<string>>>> = {
+  'owner-decision': new Set(['tasks']),
+  finding: new Set(['rejectedBy', 'sameAs', 'transferredTo', 'transferredAlso', 'sourceRecord']),
+};
+/** A decision the intro of a page's 待负责人决定 names and no table has: the old reading's alone. */
+const worded = (e: Entity) => e.kind === 'owner-decision' && e.stateSource === 'prose';
 /** A task's item of 下一步 as the page writes it (compared as 下一步, kind `next`). */
 export const NEXT_FIELDS: ReadonlySet<string> = new Set(['next', 'activeLabel']);
 
@@ -59,21 +71,22 @@ function entityFields(entities: readonly Entity[], projects: ReadonlySet<string>
   const out = new Map<string, [string, string]>();
   for (const e of entities) {
     const p = projectOf(projects, e.id, e.project);
-    if (p === undefined) continue;
+    if (p === undefined || worded(e)) continue;
     for (const [field, value] of Object.entries(e)) {
-      if (READ_FIELDS.has(field) || NEXT_FIELDS.has(field) || value === undefined) continue;
-      out.set(`${e.id} ${field}`, [p, canonical(value)]);
+      if (READ_FIELDS.has(field) || NEXT_FIELDS.has(field) || WORDED_FIELDS[e.kind]?.has(field) || value === undefined) continue;
+      // the event that set 活动位数 is the export's mark (T60)
+      out.set(`${e.id} ${field}`, [p, canonical(field === 'activeSlots' ? { ...value, seq: undefined } : value)]);
     }
   }
   return out;
 }
 
-/** Each compared edge: `<kind> <from> → <to>` → [project, value without its source]. */
-function edgeKeys(edges: readonly Edge[], projects: ReadonlySet<string>, ids: ReadonlyMap<string, string | undefined>): Map<string, [string, string]> {
+/** Each compared edge: `<kind> <from> → <to>` → [project, value without its source]; those of the entities `left` out are not. */
+function edgeKeys(edges: readonly Edge[], projects: ReadonlySet<string>, ids: ReadonlyMap<string, string | undefined>, left: ReadonlySet<string>): Map<string, [string, string]> {
   const out = new Map<string, [string, string]>();
   for (const e of edges) {
     const p = projectOf(projects, e.from, ids.get(e.from)) ?? projectOf(projects, e.to, ids.get(e.to));
-    if (p === undefined) continue;
+    if (p === undefined || left.has(e.from) || left.has(e.to)) continue;
     const { src: _src, ...rest } = e;
     out.set(`${e.kind} ${e.from} → ${e.to}`, [p, canonical(rest)]);
   }
@@ -163,9 +176,10 @@ export function compareSides(projects: readonly string[], page: ShadowSide, exp:
 } {
   const set = new Set(projects);
   const idsOf = (c: ShadowSide['core']) => new Map(c.entities.map(e => [e.id, e.project]));
+  const left = new Set([page, exp].flatMap(s => s.core.entities.filter(worded).map(e => e.id)));
   const sides = [page, exp].map(s => {
     const ids = idsOf(s.core);
-    return { entity: entityFields(s.core.entities, set), edge: edgeKeys(s.core.edges, set, ids), next: nextItems(s.next, set, pageOf) };
+    return { entity: entityFields(s.core.entities, set), edge: edgeKeys(s.core.edges, set, ids, left), next: nextItems(s.next, set, pageOf) };
   });
   const differences: ShadowDifference[] = [];
   for (const kind of ['entity', 'edge', 'next'] as const) differ(kind, sides[0][kind], sides[1][kind], differences);

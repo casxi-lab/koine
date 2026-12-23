@@ -159,12 +159,14 @@ describe('kalyx 0.1 status page (closed stage)', () => {
     expect([...p.status.values()].every(s => s.work === 'COMPLETE' && s.result === 'PASS')).toBe(true);
     expect(p.checkpoints).toEqual([expect.objectContaining({
       id: 'kalyx@v0.1.0', project: 'kalyx', version: 'kalyx@0.1', tag: 'v0.1.0', order: 0, tagged: true,
-      sha: 'f9ca441', tagObject: 'f86d501',
-      retracted: [{ sha: 'b07e0c5', tagObject: '989293c', text: '首次打的 → `b07e0c5`（标签对象 `989293c`）已按负责人决定撤回' }],
+      sha: 'f9ca441',
       records: ['progress/history/kalyx/2026-11-07-checkpoint-v0.1.0-retag.md', 'progress/history/kalyx/2026-11-07-checkpoint-v0.1.0.md'],
       day: '2026-11-07',
     })]);
     expect(p.checkpoints[0].src.line).toBe(43);
+    // The tag object and the retracted tag of the cell's wording are the join's, from the tag and the checkpoint records.
+    expect(p.checkpoints[0]).not.toHaveProperty('tagObject');
+    expect(p.checkpoints[0]).not.toHaveProperty('retracted');
   });
 
   it('has no 下一步 items (prose only)', () => {
@@ -350,7 +352,7 @@ describe('historical and future formats', () => {
       ['MD-23', 'unknown', 'column', false], ['MD-20', 'resolved', 'column', true],
     ]);
     expect(finding(p, 'MD-21')).toEqual(expect.objectContaining({
-      sourceTask: 'kyto/0.2/H00/T00', sourceBatch: 2, sourceText: '`kyto/0.2/H00/T00` 批 2',
+      sourceTask: 'kyto/0.2/H00/T00', sourceText: '`kyto/0.2/H00/T00` 批 2',
       sourceRecord: 'progress/history/kyto/2026-11-21-h00-t00-batch2.md',
       ownerTasks: ['kyto/0.2/H00/T01', 'kyto/0.2/H00/T02'],
     }));

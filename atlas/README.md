@@ -245,9 +245,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   records, those to anything else but an ADR the pages its status rests on (`authorities`).
 - The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) holds the functions that derive a
   fact from the wording of a page, in one module whose only entry is `index.ts`
-  (`tests/old-reading/module.test.ts`); so far those of records, the timeline, the join, ADRs and
-  bare references, and those of status pages follow in batch 3. Plans and target scopes have none:
-  a page of a closed stage or in history gives what its columns give, by the old headers above. No
+  (`tests/old-reading/module.test.ts`): those of records, the timeline, the join, ADRs, bare
+  references and status pages. Plans and target scopes have none: a page of a closed stage or in history gives what its columns give, by the old headers above. No
   rule is added to it: a page it misreads gets the field. One line was added to keep a reading: the
   merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is left out of
   the record that writes it (`mergeHits` of `records.ts`). Each of its functions is called with the `Permit`
@@ -265,11 +264,13 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     it added, else of the records it changed, else of the status pages it changed, else that of the
     tasks of the batch records that write it, else `build`;
   - `not-switched`: the page of a project without a row (or in 影子) at a commit where another is
-    switched, counted with its project (no caller yet);
+    switched, counted with its project;
   - `rolled-back`: a project whose row says 已回退.
   So a record without front matter in a staged project's directory is read by its file name and title
   only once the project is switched. The calls are counted by function, reason and file: one info
-  `old-reading` per function and reason.
+  `old-reading` per function and reason. A parser of a page takes the `OldReading` as an argument;
+  a call without one (a text read on its own, in a test or a script) has no table to judge by and reads
+  the page as one before the switch, so the extractor passes it at every call.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
@@ -295,7 +296,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   project (0.2's DD-148); no other table's rows count. An overview without the project table is
   `readme-project-table`, a row without the header's cells `readme-project-row`. After the
   migration's header (`Project|状态|工作状态|…`) only the rows whose 状态 is 进行 are judged, and not
-  those whose 工作状态 is 见台账.
+  those whose 工作状态 is 见台账. On a page these checks judge, the reader of the overview says none
+  of this again (0.3's DD-226): a work state out of the vocabulary, no project table and a row
+  without the header's cells are reported here only, once; on a commit read as history, where the
+  checks do not run, the reader reports them.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
   usage error (an unknown option or repository, a repository given twice, `--worktree` with
   `--ref casxi-build=…`, a `--void-adr` or `--leased-adr` that is not four digits or is 0000).
@@ -543,7 +547,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `stage-queue-dependency`: the queue (TS-17) lists each task of the stage once, from position 1 without a gap, after
   the unfinished tasks it depends on. The stage plan reader judges none of what these checks judge (DD-169, 0.3's
   DD-220): an ID defined twice, of another stage, or cancelled and defined, a dependency undefined, cancelled or in a
-  cycle, the queue, and the checkpoints' tags, members and positions are reported here only, once. `stage-checkpoint-tags`,
+  cycle, the queue, and the checkpoints' tags, members and positions are reported here only, once. Nor does the reader
+  of the status pages say again that a row's work state is out of the vocabulary (`stage-status-row`) or that an item of
+  下一步 starts with no task (`next-step-shape`; 0.3's DD-223), but on a page these checks do not judge: one in history,
+  one of `progress/archive/`, one of a stage without a plan, a row of another stage or project. `stage-checkpoint-tags`,
   `stage-checkpoint-row`, `stage-checkpoint-overlap`,
   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
   version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`: guardrails 2 and 9, the
@@ -812,13 +819,15 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` names none (the stage checks report it, the error `finding-assignee-format`, and an id
   of the page's project no stage plan defines or a cancelled one, `finding-assignee-unknown`; another
-  project's id is that project's undefined reference). Without the column the
-  tasks are read from 建议归属. A reserved row is a task its stage plan's queue marks 是 under 预留
+  project's id is that project's undefined reference). Of a switched project the tasks are the
+  export's (Reading the export); on a page without the column that the old reading may read (above)
+  they are read from 建议归属. A reserved row is a task its stage plan's queue marks 是 under 预留
   (`Task.reserved`); while PLANNED it is runnable only when a finding it handles is open: by the
   column of an OPEN row of its own status page where that page has the column
-  (`Version.assigneeColumn`), else by 建议归属 of an open finding of any page. Where the page has
-  the column, `active-slot-mismatch` also reports an idle reserved row that 下一步 lists and an
-  IN PROGRESS one it does not.
+  (`Version.assigneeColumn`), else by the tasks of an open finding of any page. Where the page has
+  the column, an idle reserved row that 下一步 lists and an IN PROGRESS one it does not are the
+  error `reserved-next-step` of the stage checks (below), and nothing else reports them (0.3's
+  DD-225); of a switched project `active-slot-mismatch` compares them with T56's `slot`.
 - Active slots (TS-17) are computed over each stage's 推进队列 and cross-checked with 下一步
   (`active-slot-mismatch`): the first N runnable items of the queue, N being the one row of the
   table in the `## 活动位数` section of the stage's status page (T54 of
@@ -836,9 +845,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
   14). The version takes the section's row as written (`Version.activeSlots`: N, the decision that
   set it and the day). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
-  the next step) for every project (OD-D289 question 4): `extractor/page-slots.ts` turns a status
-  page's facts into its input (`pageSlots`: the reading of the status row and note above, kept there
-  until koine/0.3/A02/T01 seals it), and a switched project's slots come from the ledger, which
+  the next step) for every project (OD-D289 question 4): `extractor/old-reading/slots.ts` turns a status
+  page's facts into its input (`pageSlots`, whose reading of the note is the old reading's), and a switched project's slots come from the ledger, which
   下一步 is not checked against: the extractor reads T56's `slot`, the function's reading the export
   writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
   (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the
@@ -3673,10 +3681,8 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   (from the cutover's on, `LedgerStage.prior`; without a `cutover` event no stage bounds it) is read
   from its directory, whatever the table of the first parent says. Every other one, and all of them
   once the export has the current stage's page, comes from the events: the states from the
-  projection, the registers from the page the export would render of that stage
-  (`sources/closed-stages.ts`: `ledger/import/render.ts` on the exported events, read as a rendered
-  page is), each entity's source the line of the event that registered it, `finding.open`,
-  `decision.open` or the imported row. No directory of an earlier stage is read then. An export
+  projection, the registers as those of the current stage (below), each entity's source the line of
+  the event that registered it, `finding.open`, `decision.open` or the imported row. No directory of an earlier stage is read then. An export
   without a `cutover` event gives no earlier stage once it has the current stage's page (every
   switched project has the event).
 - A project the table gives as 已回退 is read from its pages; of the export only the low findings it
@@ -3686,9 +3692,10 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   judged.
 - The pages: a switched project's status pages from its cutover stage on are pointer pages, read
   only for their exception sections (版本检查点, 样件登记, whose samples are the current stage page's,
-  pointer pages alike); the status rows, 活动位数, decisions and findings come from the rendered
-  page, whose sources are the branch commit and
-  `snapshot/<project>-<stage>/status.md` (`sources/status.ts`). The rendered page is read as its status
+  pointer pages alike); the status rows come from the rendered page, whose sources are the branch
+  commit and `snapshot/<project>-<stage>/status.md` (`sources/status.ts`), and nothing is read from
+  the wording of a note, 下一步 or a paragraph beside a table. 活动位数 is the row of `slots.tsv` (T60),
+  the rule's initial value without one. The rendered page is read as its status
   page writes it (`ledger-view.ts` `pageForm`; inventory no 75): the export writes its relative links
   relative to the snapshot (`../../progress/history/…`), the extractor rebases them to
   `progress/projects/<project>-<stage>.md` before it counts a status note's characters or resolves a
@@ -3717,6 +3724,21 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   T56's `slot` (not at all while the export writes no `tasks.tsv`). The progress overview's row of a
   switched project, and only of one, says `见台账` (`readme-state-value` otherwise), its first link
   still the pointer page.
+- The registers (`sources/ledger-registers.ts`, koine/0.3/A02/T01 D3): the decisions and findings of
+  every stage that is the ledger's come from the events, by the one function that gives the rows the
+  export renders (`registerLines` of `ledger/import/render.ts`), so an entity shows a cell as the
+  page does. A decision's question, options and tasks are those of `decision.open` (an imported row
+  has no tasks: its 涉及任务 is text), its answer and day `decision.answer`'s, and what records it
+  T57's `recorded_in`, the links of 记入 and the ADRs whose head `concludes` it. A finding's state,
+  tasks and transfers are the projection's (T61), the tasks that declined it those of the confirmed
+  claims' `rejects`; its 来源 gives the task, the PR and the record it links, and the batch is that of
+  the record that registers it. 来源, 发现 and 建议归属 are texts. The source of an entity is its row on the
+  stage's rendered page where that page is read, else the event's line. A finding that the page of a
+  stage closed before the switch defines and T61 lists has T61's state and tasks (`fromExport`).
+- The decisions that are in no register (`sources/stated-decisions.ts`): the numbers taken out of
+  koine's registers by OD-D532 and OD-D534, from `progress/data/koine-0.3/od-d532-cleared.tsv`; and
+  those the import found in use (`id.floor`) without a row, from the head of the record that
+  `resolves` one, else of the ADR that `concludes` it. They have no ledger mark.
 - The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
   of a switched project, one the export holds in `findings.tsv` (T61) or `decisions.tsv` (T57)
   (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
@@ -3728,12 +3750,12 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   has no row of (a task a plan change added) and what is of a stage closed after the switch and not
   read beside the current one is the ledger's state
   when it has events of the task, else PLANNED, NOT RUN, without `join-status-missing`; the active
-  slots are T56's `slot` (`pageSlots` over the rendered page's rows where T56 is not written; no
+  slots are T56's `slot` (the function on the export's events where T56 is not written; no
   `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked, its state as the rendered
   page's row (else the projection) gives it, not T56's work state: T56 is the export's reading at
   the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names
-  the export, `Task.ledger` T56's seq, start
-  and slot, `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
+  the export, `Task.ledger` T56's seq, start, slot and what the task waits for (`wait`, `wait_on`,
+  `until`), `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.
 - History (`timeline.ts`): from the commit whose table switches a project, its rendered page as the
   branch had it at each commit's time is one more tracked page; a stage closed while switched keeps
@@ -3806,8 +3828,11 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   `snapshotTargets` takes the export's directories; a stage the export has not written is one
   difference and the project's other values are not compared.
 - Compared (`compare.ts`): each entity of a compared project field by field, without the fields that
-  say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history) and
-  without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
+  say where or how a value was read (`READ_FIELDS`: the source, the export's marks, the history),
+  without what the page's side alone reads from wording (`WORDED_FIELDS`: a decision's tasks, a
+  finding's rejections and transfers and the record its section's intro names; the decisions named in
+  prose alone, with their edges: the old reading, which the export's side has not; the cells and texts
+  it reads are compared), and without the task's item of 下一步; each edge from or to one of its entities, by kind, from and to;
   and 下一步, item by item by its task, place and text with the import's differences of writing taken
   out (`normalCell`) and its 剩余预算 read as T10's value, the size, the limit and the budget used
   (`budgetCore`: the note in parentheses after the first clause's limit and the other clauses left
@@ -3828,8 +3853,8 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   cannot be read.
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
-import's 等补记录 alone: the section intros, kosmo's findings sources and the decisions kyto and krepi
-decided in prose, read the same on the rendered page, DD-241; the four exit codes; 剩余预算's short
+import's 等补记录 alone: what the section intros say, kosmo's findings sources and the decisions kyto
+and krepi decided in prose, is the old reading's; the four exit codes; 剩余预算's short
 form and full text, OD-D537; N of the compared stage when another stage's `slots.set` is later, DD-397).
 
 ### Rollback

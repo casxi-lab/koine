@@ -17,6 +17,11 @@
 // position in the type's column list; a free-text verification cell (`PASS，仅模拟：…`) contributes
 // its leading vocabulary token. Drift is reported as Diagnostics, never thrown. Survey:
 // casxi-atlas-survey/status.md and git.md §3.
+//
+// What only the wording gives (下一步, a decision named in prose, the state, source and tasks of a finding without the
+// columns, the paragraphs of the overview before T16 had 状态 and 继任) is the old reading's (extractor/old-reading/),
+// called with the permit the page has; the decisions and findings of a switched project come from the ledger's events
+// (ledger-registers.ts).
 
 import { posix } from 'node:path';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
@@ -26,15 +31,19 @@ import type {
 } from '../../shared/model.ts';
 import { originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
-import { ledgerSrc, ledgerViewOf, pointerOf, readBeside, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage } from '../lib/ledger-view.ts';
+import {
+  closedStages, ledgerSrc, ledgerViewOf, pointerOf, readBeside, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage,
+} from '../lib/ledger-view.ts';
 import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
-import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
+import { bindTable, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import {
   findingEventsOf, inheritSameAs, introSources, OldReading, ownerTaskSplit, parseNext, parseOwnerDecisions, projectSentences, proseSource, proseState, sameAsOf,
-  type Permit, type SourceHint,
+  transferredToOf, type Permit, type SourceHint,
 } from '../old-reading/index.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import { fromExport, ledgerRegisters } from './ledger-registers.ts';
+import { findingTablesOf } from './stage-read.ts';
 
 /** Bump when the parse result changes shape or meaning (cache keys, consumers). */
 export const STATUS_PARSER_VERSION = 1;
@@ -81,9 +90,6 @@ export interface CheckpointStatus {
   /** 收据 cell as written; undefined for "—". */
   receipt?: Md;
   sha?: string;                  // commit the tag points to, as written (short)
-  tagObject?: string;
-  /** Earlier tags of the same name that were withdrawn (`首次打的 → … 已按负责人决定撤回`). */
-  retracted: { sha?: string; tagObject?: string; text: Md }[];
   /** Receipt records (casxi-build paths), in cell order; the first is current. */
   records: EntityId[];
   /** Day of the first receipt record (from its file name). */
@@ -121,7 +127,6 @@ export interface FindingX extends Finding {
   transferredTo?: EntityId;
   /** PR named as the source (`PR #314 评审`, or the 来源 column). */
   sourcePr?: EntityId;
-  sourceBatch?: number;
   /** 来源 cell as written (6-column format). */
   sourceText?: Md;
   /** Row is in the `### 已处置` sub-table. */
@@ -129,8 +134,11 @@ export interface FindingX extends Finding {
 }
 
 export interface OwnerDecisionX extends OwnerDecision {
-  /** Where the state comes from: an open row, a `### 已决定` row, or the section intro prose. */
-  stateSource: 'table' | 'decided-table' | 'prose';
+  /**
+   * Where the state comes from: an open row, a `### 已决定` row, the section intro prose, or a data file or front matter
+   * of a decision no register holds (sources/stated-decisions.ts); 'history' is the join's, of a row a past commit had.
+   */
+  stateSource: 'table' | 'decided-table' | 'prose' | 'history' | 'stated';
   decidedDay?: Day;
   /** The prose clause or the 结论 cell that records the decision. */
   decidedText?: Md;
@@ -140,6 +148,8 @@ export interface OwnerDecisionX extends OwnerDecision {
    * only when other evidence names the pair, and removes this field (not in the bundle).
    */
   listedAdrs?: EntityId[];
+  /** The records whose front matter `resolves` it, of one no register holds; the join removes this field (not in the bundle). */
+  resolvedBy?: EntityId[];
 }
 
 /** Merge a prose mention of a decided OD into an earlier one: deciders add up; an ADR stays
@@ -189,8 +199,8 @@ export interface StatusPageInfo {
    * error `slot-count-unparsed`).
    */
   slots?: number;
-  /** The other two cells of that row (T54): the decision that set N (none for "—") and the day it took effect, when written so. */
-  slotsSet?: { decision?: EntityId; day?: Day };
+  /** The other two cells of that row (T54): the decision that set N (none for "—") and the day it took effect, when written so; a switched stage's from T60, with its seq. */
+  slotsSet?: { decision?: EntityId; day?: Day; seq?: number };
 }
 
 export interface StatusPage {
@@ -201,6 +211,8 @@ export interface StatusPage {
   ownerDecisions: OwnerDecisionX[];
   findings: FindingX[];
   samples: Sample[];
+  /** A rendered page's rows of its decisions and findings (registerRows). */
+  rows?: ReadonlyMap<string, SourceRef>;
   updated?: Day;
   diagnostics: Diagnostic[];
 }
@@ -393,8 +405,9 @@ export interface StatusPageOptions {
    */
   pointer?: boolean;
   /**
-   * The page is the export's rendered page of a switched stage (koine/0.3/A05/T02 D3): its 下一步 is the ledger's (the
-   * renderer writes none) and is not read, nor are the exception sections, which stay on the pointer page.
+   * The page is the export's rendered page of a switched stage (koine/0.3/A05/T02 D3): only its milestone and task rows
+   * are read. Its decisions and findings are read from the events it was rendered from (sources/ledger-registers.ts;
+   * koine/0.3/A02/T01 D3), its 活动位数 is T60's, and the exception sections stay on the pointer page.
    */
   rendered?: boolean;
   /**
@@ -409,6 +422,12 @@ export interface StatusPageOptions {
   old?: OldReading;
   /** The stage the project switched at, when it did (LedgerStage.since): its earlier stages were closed before the switch. */
   since?: string;
+  /**
+   * The stage checks judge the page (sources/stages.ts, stage-pages.ts: a page of a stage with a plan, not in history nor in
+   * the archive): what they report of it the reader does not say again, a task row's work state (`stage-status-row`; 0.3's
+   * DD-220) and, on the current page, an item of 下一步 (`next-step-shape`; DD-223). Default false.
+   */
+  judged?: boolean;
 }
 
 /**
@@ -452,14 +471,20 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
   };
 
   const permit = (opts.old ?? new OldReading()).permit({ kind: 'page', file: src.path, project: proj, ...(stage ? { stage } : {}), ...(opts.since ? { since: opts.since } : {}) });
-  const ctx: PageCtx = { doc, src, base: opts.base ?? src.path, at, diagnostics, project: proj, stage, version, legacy: opts.legacy ?? false, permit };
+  const ctx: PageCtx = { doc, src, base: opts.base ?? src.path, at, diagnostics, project: proj, stage, version, legacy: opts.legacy ?? false, judged: opts.judged ?? false, permit };
   const status = opts.pointer ? new Map<EntityId, StatusInfo>() : parseStatusTables(ctx);
   const result: StatusPage = {
     page, status, checkpoints: [], next: [], ownerDecisions: [], findings: [], samples: [],
     ...(updated ? { updated } : {}), diagnostics,
   };
   if (opts.registers === false) return result;
-  if (!opts.rendered) result.checkpoints = parseCheckpoints(ctx);
+  if (opts.rendered) {
+    const register = findingTablesOf(doc, false).find(x => x.bound)?.bound;
+    if (register) page.assigneeColumn = register.col(6) !== -1;
+    result.rows = registerRows(ctx);
+    return result;
+  }
+  result.checkpoints = parseCheckpoints(ctx);
   if (opts.pointer) {
     result.samples = parseSamples(ctx);
     return result;
@@ -469,12 +494,16 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
     page.slots = slots.count;
     if (slots.decision || slots.day) page.slotsSet = { ...(slots.decision ? { decision: slots.decision } : {}), ...(slots.day ? { day: slots.day } : {}) };
   }
-  if (permit && !opts.rendered) result.next = parseNext(permit, ctx);
-  if (permit) result.ownerDecisions = parseOwnerDecisions(permit, ctx);
+  if (permit) {
+    const said = diagnostics.length;
+    result.next = parseNext(permit, ctx);
+    if (opts.judged && !opts.legacy) diagnostics.length = said;   // next-item-unparsed alone
+    result.ownerDecisions = parseOwnerDecisions(permit, ctx);
+  }
   const register = parseFindings(ctx);
   result.findings = register.findings;
   if (register.assigneeColumn !== undefined) page.assigneeColumn = register.assigneeColumn;
-  if (!opts.rendered) result.samples = parseSamples(ctx);
+  result.samples = parseSamples(ctx);
   return result;
 }
 
@@ -490,6 +519,8 @@ export interface PageCtx {
   version?: string;
   /** Read the old headers too (StatusPageOptions.legacy). */
   legacy: boolean;
+  /** The stage checks judge the page (StatusPageOptions.judged). */
+  judged?: boolean;
   /** The leave to read its wording, when it may be (StatusPageOptions.old). */
   permit?: Permit;
 }
@@ -570,7 +601,8 @@ function parseStatusTables(ctx: PageCtx): Map<EntityId, StatusInfo> {
       const wt = leadingToken<Work>(row.plain[work], v.workToken);
       const rt = leadingToken<Result>(row.plain[result], v.resultToken);
       if (!wt) {
-        diagnostics.push(diag('error', 'status-vocabulary', `${ident}: work state "${truncate(row.plain[work], 40)}" is not in the vocabulary`, at(row.line, undefined, anchor)));
+        // The checks judge the rows of the page's own stage alone.
+        if (!(ctx.judged && w.project === ctx.project && w.stage === ctx.stage)) diagnostics.push(diag('error', 'status-vocabulary', `${ident}: work state "${truncate(row.plain[work], 40)}" is not in the vocabulary`, at(row.line, undefined, anchor)));
         continue;
       }
       const info: StatusInfo = { id: ident, kind: w.isTask ? 'task' : 'milestone', work: wt.value, result: rt?.value ?? 'NOT RUN', page: ctx.src.path, src: at(row.line, undefined, anchor) };
@@ -621,22 +653,12 @@ function parseCheckpoints(ctx: PageCtx): CheckpointStatus[] {
       const tagPlain = (plainOfCol(b, row, 1) ?? '').trim();
       const cp: CheckpointStatus = {
         id: `${ctx.project}@${tag}`, project: ctx.project, ...(ctx.version ? { version: ctx.version } : {}), tag, order: out.length,
-        tagged: false, tagCell, retracted: [], records: [], src: at(row.line, undefined, anchor),
+        tagged: false, tagCell, records: [], src: at(row.line, undefined, anchor),
       };
       if (tagPlain !== '未打' && tagPlain !== '' && tagPlain !== '—') {
-        const segments = tagCell.split('；');
-        segments.forEach((seg, i) => {
-          const sha = /→\s*`?([0-9a-f]{7,40})`?/.exec(seg)?.[1];
-          const tagObject = /标签对象\s*`?([0-9a-f]{7,40})`?/.exec(seg)?.[1];
-          if (i === 0 || !/撤回|撤销|作废/.test(seg)) {
-            if (cp.sha === undefined && sha) {
-              cp.sha = sha;
-              if (tagObject) cp.tagObject = tagObject;
-            }
-          } else {
-            cp.retracted.push({ ...(sha ? { sha } : {}), ...(tagObject ? { tagObject } : {}), text: seg.trim() });
-          }
-        });
+        // The commit of the tag in force is the cell's first; an earlier tag of the name is a checkpoint record's (join.ts).
+        const sha = /→\s*`?([0-9a-f]{7,40})`?/.exec(tagCell)?.[1];
+        if (sha) cp.sha = sha;
         cp.tagged = cp.sha !== undefined;
         if (!cp.tagged) diagnostics.push(diag('warning', 'checkpoint-tag-unparsed', `${cp.id}: tag cell names no commit`, cp.src));
       }
@@ -676,6 +698,18 @@ function parseSlotCount(ctx: PageCtx): { count: number; decision?: EntityId; day
     ...(/^OD-[A-Z]?\d+$/.test(decision) ? { decision } : {}),
     ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { day } : {}),
   };
+}
+
+/** The row of each decision and finding on a rendered page: the first of its 编号 in the tables of the two registers (T12–T14), with the anchor a page's row has. */
+function registerRows({ doc, at }: PageCtx): Map<string, SourceRef> {
+  const out = new Map<string, SourceRef>();
+  const findings = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
+  for (const t of doc.tables()) {
+    if (!t.sectionPath.some(s => s === '待负责人决定' || s === '发现登记')) continue;
+    const anchor = findings?.contains(t.line) ? findings.anchor : t.section?.anchor;
+    for (const row of t.rows) if (!out.has(row.plain[0])) out.set(row.plain[0], at(row.line, undefined, anchor));
+  }
+  return out;
 }
 
 // ---- owner decisions
@@ -749,6 +783,18 @@ export function assigneesOf(cell: string): { tasks: EntityId[]; problem?: string
   return { tasks };
 }
 
+/**
+ * The record that registered a finding, of the repository paths its 来源 and 发现 cells link to: the record of an active
+ * project whose slug names the source task, else `hint` (a section intro's), else the first one not dated after the
+ * finding (later links are follow-ups added when the row was rewritten).
+ */
+export function sourceRecordOf(links: readonly string[], sourceTask: EntityId | undefined, day: Day | undefined, hint?: EntityId): EntityId | undefined {
+  const records = uniq(links.filter(p => activeDirs().test(p)));
+  const slug = sourceTask ? taskSlug(sourceTask) : undefined;
+  const bySlug = slug ? records.find(r => r.includes(`-${slug}-`) || r.endsWith(`-${slug}.md`)) : undefined;
+  return bySlug ?? hint ?? records.find(r => !day || (dayOfRecord(r) ?? '') <= day);
+}
+
 function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: boolean } {
   const { doc, at, diagnostics } = ctx;
   const out: FindingX[] = [];
@@ -762,10 +808,10 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
   // that is not current: lib/legacy.ts).
   reportDrift(ctx, ['T14']);
   // T14: 编号, 日期, 状态, 来源, 发现, 建议归属, 承接任务 (the early registers of lib/legacy.ts lack some), only in the
-  // `## 发现登记` section and its `### 已处置` (the spec's T14; 0.2's DD-169).
-  for (const { t, b } of section ? typed(ctx, 'T14', section) : []) {
-    const anchor = (section && section.contains(t.line) ? section.anchor : t.section?.anchor) ?? '';
-    const resolvedTable = t.sectionPath.some(s => s === '已处置');
+  // `## 发现登记` section and its `### 已处置` (the spec's T14; 0.2's DD-169), as the stage checks find them (stage-read.ts).
+  for (const { t, bound: b, disposed: resolvedTable } of findingTablesOf(doc, ctx.legacy)) {
+    if (!b) continue;
+    const anchor = section?.anchor ?? '';
     const stateCol = b.col(2);
     const sourceCol = b.col(3);
     const textCol = b.col(4);
@@ -829,8 +875,8 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (resolvedTable) f.resolvedTable = true;
       const same = permit ? sameAsOf(permit, ownerPlain) : [];
       if (same.length > 0) f.sameAs = same;
-      const moved = /登记为\s*([A-Z]{2}-\d{2,3})/.exec(ownerPlain);
-      if (moved && state === 'transferred') f.transferredTo = moved[1];
+      const moved = permit && state === 'transferred' ? transferredToOf(permit, ownerPlain) : undefined;
+      if (moved) f.transferredTo = moved;
 
       // Source: the 来源 column, else prose in 发现, else the section intro.
       const sourceRaw = sourceCol !== -1 ? row.cells[sourceCol] : undefined;
@@ -840,29 +886,17 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
         if (task) f.sourceTask = task;
         const pr = scanRefs(sourceRaw).find(r => r.kind === 'pr')?.id;
         if (pr) f.sourcePr = pr;
-        const batch = /批\s*(\d+)/.exec(sourceRaw);
-        if (batch) f.sourceBatch = Number(batch[1]);
       } else {
         const proseSrc = permit ? proseSource(permit, text) : {};
         if (proseSrc.task) f.sourceTask = proseSrc.task;
-        if (proseSrc.batch !== undefined) f.sourceBatch = proseSrc.batch;
         if (proseSrc.pr) f.sourcePr = proseSrc.pr;
       }
-      // Record: a link in the row whose slug names the source task, else the intro's record, else the
-      // first link to an active project's history that is not dated after the finding (later links
-      // are follow-ups added when the row was rewritten).
       const hint = hints.get(number);
       // The intro's task only fills in a source the row does not state: a 来源 cell naming a PR (the
       // register writes the PR when no task produced the row, casxi-build #362 item 7) stays the PR.
       if (!f.sourceTask && !f.sourcePr && hint?.task) f.sourceTask = hint.task;
       const linkCells = new Set([textCol, sourceCol].filter(i => i !== -1));
-      const records = uniq(row.links.filter(l => linkCells.has(l.cell))
-        .map(l => resolveLink(ctx.base, l.url)?.path)
-        .filter((x): x is string => x !== undefined && activeDirs().test(x)));
-      const slug = f.sourceTask ? taskSlug(f.sourceTask) : undefined;
-      const bySlug = slug ? records.find(r => r.includes(`-${slug}-`) || r.endsWith(`-${slug}.md`)) : undefined;
-      const dated = records.find(r => !f.day || (dayOfRecord(r) ?? '') <= f.day);
-      const record = bySlug ?? hint?.record ?? dated;
+      const record = sourceRecordOf(row.links.filter(l => linkCells.has(l.cell)).flatMap(l => resolveLink(ctx.base, l.url)?.path ?? []), f.sourceTask, f.day, hint?.record);
       if (record) f.sourceRecord = record;
       out.push(f);
     }
@@ -933,9 +967,14 @@ export function projectKey(displayName: string): ProjectId | undefined {
  * switched to the ledger (the effectivity table), whose 工作状态 `见台账` is not a vocabulary error; it changes
  * the diagnostics only, not the projects read, so the readers that take only the rows' status pages (the gate's
  * rules, the ledger's plan and its importer) pass none. `old`: what the old reading may read (old-reading/permit.ts),
- * by default as before the switch.
+ * by default as before the switch. `judged`: the stage checks judge this version (sources/stage-pages.ts checkOverview, the
+ * overview of the commit read), so what they report of it is not said again: a missing project table
+ * (`readme-project-table`), a row without the header's cells (`readme-project-row`) and a work state out of the vocabulary
+ * (`readme-state-value`; 0.3's DD-226).
  */
-export function parseProgressReadme(text: string, src: SourceRef, legacy = false, switched: ReadonlySet<string> = new Set(), old = new OldReading()): ProgressReadme {
+export function parseProgressReadme(
+  text: string, src: SourceRef, legacy = false, switched: ReadonlySet<string> = new Set(), old = new OldReading(), judged = false,
+): ProgressReadme {
   const doc = parseMd(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const diagnostics: Diagnostic[] = [];
@@ -951,7 +990,7 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
     const anchor = projectTable.section?.anchor;
     const recordCol = pb.col(6);
     for (const row of projectTable.rows) {
-      if (!rowWidth(pctx, projectTable, row, 'project')) continue;
+      if (judged ? row.cells.length < projectTable.headers.length : !rowWidth(pctx, projectTable, row, 'project')) continue;
       const displayName = row.plain[0].trim();
       const key = projectKey(displayName);
       const rsrc = at(row.line, undefined, anchor);
@@ -967,10 +1006,9 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
       if (written !== undefined && !v.projectStates.has(written)) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: project state "${written}" is not in the vocabulary`, rsrc));
       const wt = inProgress ? leadingToken<Work>(plainOfCol(pb, row, 2) ?? '', v.workToken) : undefined;
       // A switched project's work state is the ledger's: its cell is `见台账` (T16; metadata.md#指向页, koine/0.3/A05/T02 D3).
-      // Another project's `见台账` is not in the vocabulary, and the stage checks give it as readme-state-value too
-      // (sources/stage-pages.ts checkOverview): two diagnostics of one problem, of the kind 0.3's DD-226 lists.
+      // Another project's `见台账` is not in the vocabulary.
       const fromLedger = switched.has(key) && (plainOfCol(pb, row, 2) ?? '').trim() === STATE_FROM_LEDGER;
-      if (inProgress && !wt && !fromLedger) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
+      if (inProgress && !wt && !fromLedger && !judged) diagnostics.push(diag('error', 'status-vocabulary', `${displayName}: work state "${plainOfCol(pb, row, 2)}" is not in the vocabulary`, rsrc));
       const recordLinks = row.links.filter(l => recordCol === -1 || l.cell === recordCol);
       const links = linkTargets(pctx, recordLinks);
       // docs/governance/tracking.md#工作状态与验证结果: the row's status page is the first link of the cell.
@@ -984,7 +1022,7 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
         links, src: rsrc,
       });
     }
-  } else {
+  } else if (!judged) {
     diagnostics.push(diag('info', 'readme-no-project-table', 'progress/README.md has no project table', at()));
   }
 
@@ -1040,20 +1078,11 @@ export function parseProgressReadme(text: string, src: SourceRef, legacy = false
 // ---------------------------------------------------------------------------------------------
 // Extraction at casxi-build's head
 
-/** Read every status page, archived status page and progress/README.md at `ctx.buildHead`. */
-/** The export's seq (T57, T61) and pending disposition (T61) on the decisions and findings of a rendered page. */
-function markLedger(res: StatusPage, stage: LedgerStage): void {
-  for (const f of res.findings) {
-    const row = stage.findings?.get(f.id);
-    f.ledger = { ...(row?.seq !== undefined ? { seq: row.seq } : {}), ...(row?.pending ? { pending: row.pending } : {}) };
-  }
-  for (const od of res.ownerDecisions) {
-    const seq = stage.decisions?.get(od.id);
-    od.ledger = seq !== undefined ? { seq } : {};
-  }
-}
-
-export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
+/**
+ * Read every status page, archived status page and progress/README.md at `ctx.buildHead`. `old`: what the old reading may
+ * read at that commit (old-reading/permit.ts); by default as its effectivity table says.
+ */
+export async function extractStatus(ctx: ExtractCtx, given?: OldReading): Promise<StatusPart> {
   const part = emptyPart();
   const out: StatusPart = {
     ...part, status: {}, archived: {}, next: {}, nextItems: [], active: [], checkpoints: {}, pages: [], projects: [], stages: [],
@@ -1074,8 +1103,9 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   const readmePath = 'progress/README.md';
   const readme = await ctx.snap.readText(readmePath);
   const ledger = await ledgerViewOf(ctx);
+  const old = given ?? new OldReading(ledger.rows);
   const switched = new Set(ledger.switched.keys());
-  const overview = readme === undefined ? undefined : parseProgressReadme(readme, ctx.src(readmePath), false, switched);
+  const overview = readme === undefined ? undefined : parseProgressReadme(readme, ctx.src(readmePath), false, switched, old, !historyRun());
   const current = new Map((overview?.projects ?? []).flatMap(p => (p.statusPage ? [[p.project, p.statusPage] as const] : [])));
   const isCurrent = (path: string, project: ProjectId) => {
     const page = current.get(project);
@@ -1085,11 +1115,14 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
   };
 
   // A switched project's current stage (the ledger effectivity table, koine/0.3/A05/T02 D3): its status pages are
-  // pointer pages, read only for the exception sections that stay on them; the seven sections come from the rendered
-  // page of the export, read after the pages (its rows, decisions and findings carry the export's commit and seq). The
-  // stage read beside a new one the export has not written is read so too (stageReads; koine/0.3/A04/T03 D3), for its
-  // tasks' states and the definitions of its decisions and findings: what the reading says of its page is not reported
-  // (koine/0.3/A04/T07 D2). The other stages the project left are sources/closed-stages.ts's.
+  // pointer pages, read only for the exception sections that stay on them; the milestones and tasks come from the
+  // rendered page of the export, read after the pages, the decisions and findings from the events it was rendered from
+  // (sources/ledger-registers.ts), 活动位数 from T60. The stage read beside a new one the export has not written is read
+  // so too (stageReads; koine/0.3/A04/T03 D3), for its tasks' states and the definitions of its decisions and findings:
+  // what the reading says of its page is not reported (koine/0.3/A04/T07 D2).
+  const registers = switched.size > 0 ? ledgerRegisters(ledger, ctx.build.key) : undefined;
+  // The stages with a plan: the stage checks judge their pages (sources/stages.ts), on a commit read as current.
+  const planned = new Set((await ctx.snap.listMarkdown('plans/')).map(originalPath));
   const pages: { text: string; src: SourceRef; opts: StatusPageOptions; stage?: LedgerStage }[] = [];
   for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
     const meta = pageMeta(path);
@@ -1100,19 +1133,34 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
     const pointer = pointerOf(ledger, meta.project, meta.stage) !== undefined;
+    const judged = !historyRun() && planned.has(`plans/${meta.project}-${meta.stage}.md`);
+    const since = ledger.switched.get(meta.project)?.since;
     // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
-    pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), ...(pointer ? { pointer } : {}) } });
+    pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), judged, old, ...(since !== undefined ? { since } : {}), ...(pointer ? { pointer } : {}) } });
   }
   for (const s of stageReads(ledger)) {
     if (s.page === undefined) continue;
-    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage) }, stage: s });
+    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage), judged: !historyRun() && planned.has(`plans/${s.project}-${s.stage}.md`), old, since: s.since }, stage: s });
   }
   /** The rendered pages read beside a new stage, whose diagnostics are left out. */
   const beside = new Set<string>();
   for (const { text, src, opts, stage } of pages) {
     const said = out.diagnostics.length;
     const res = parseStatusPage(text, src, opts);
-    if (stage) markLedger(res, stage);
+    if (stage) {
+      const read = registers?.(stage.project, stage.stage, stage, res.rows);
+      if (read) {
+        res.ownerDecisions = read.decisions;
+        res.findings = read.findings;
+      } else {
+        out.diagnostics.push(diag('error', 'ledger-export-unreadable', `${stage.project} ${stage.stage}: docs/governance/metadata.md gives no ledger spec, so the events are not read; its decisions and findings are not entities`, src));
+      }
+      const n = stage.slots;
+      if (n) {
+        res.page.slots = n.count;
+        res.page.slotsSet = { ...(n.decision ? { decision: n.decision } : {}), ...(n.day ? { day: n.day } : {}), ...(n.seq !== undefined ? { seq: n.seq } : {}) };
+      }
+    }
     out.pages.push(res.page);
     out.diagnostics.push(...res.diagnostics);
     for (const [id, s] of res.status) {
@@ -1147,6 +1195,19 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     }
   }
 
+  // The decisions and findings of the other stages the switched projects left (closedStages; koine/0.3/A04/T07 D2, 0.3's
+  // DD-378 and DD-461), so that the documents and records that name one name an entity. One that a page defines keeps that
+  // page's entity (a decision the ledger asked is on the current stage's too), but for a decision named in prose alone.
+  for (const { project, stage } of closedStages(ledger)) {
+    const read = registers?.(project, stage);
+    for (const e of read ? [...read.decisions, ...read.findings] : []) {
+      if (entityIds.has(e.id)) mergeDecision(out.entities, e);
+      else addEntity(e, 'register');
+    }
+  }
+  // A finding a page of a stage closed before the switch defines, and T61 has: its state and who handles it are the ledger's.
+  for (const e of out.entities) if (e.kind === 'finding') fromExport(ledger, e as FindingX);
+
   // After every page: a task's status row may be on a milestone page of the page that names it (ADR-0066).
   for (const n of out.nextItems) {
     if (!out.status[n.task] && !(n.src && beside.has(n.src.path))) out.diagnostics.push(diag('warning', 'next-unknown-task', `下一步 names ${n.task}, which has no status row`, n.src));
@@ -1157,7 +1218,7 @@ export async function extractStatus(ctx: ExtractCtx): Promise<StatusPart> {
     if (!meta) continue;
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
-    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: false, legacy: true });
+    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: false, legacy: true, old });
     out.pages.push(res.page);
     // Archived pages are frozen: header variants and free-text cells there are expected.
     out.diagnostics.push(...res.diagnostics.map(d => (d.level === 'error' ? d : { ...d, level: 'info' as const })));

@@ -656,11 +656,11 @@ describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05
     const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
     expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(0);
     const files = writtenUnder(out);
-    // the rollback pull request merged: the extractor on its overview row (readme-state-value, status-vocabulary)
+    // the rollback pull request merged: the extractor on its overview row (readme-state-value)
     const c = r.merge(files);
     const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbx-')), 'data'))).core;
     const line = files['progress/README.md'].split('\n').findIndex(l => l.startsWith('| casξ · koine |')) + 1;
-    const said = core.diagnostics.filter(d => (d.code === 'readme-state-value' || d.code === 'status-vocabulary') && d.src?.path === 'progress/README.md' && d.src.line === line);
+    const said = core.diagnostics.filter(d => d.code === 'readme-state-value' && d.src?.path === 'progress/README.md' && d.src.line === line);
     expect(said.map(d => [d.level, d.code, d.message])).toEqual([]);
     expect(files['progress/README.md']).toBe(before.replace('| casξ · koine | 进行 | 见台账 |', '| casξ · koine | 进行 | IN PROGRESS |'));
   });

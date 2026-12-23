@@ -96,7 +96,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
             )}
             {f.transferredTo && (
               <Fact label={<span className="inline-flex items-center gap-1"><ArrowRightLeft className="size-3.5" aria-hidden />登记为</span>}>
-                <EntityChip id={f.transferredTo} size="sm" />
+                <ChipRow ids={[f.transferredTo, ...(f.transferredAlso ?? [])]} />
               </Fact>
             )}
           </div>

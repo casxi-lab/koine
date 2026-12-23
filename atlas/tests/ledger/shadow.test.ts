@@ -76,7 +76,8 @@ const show = (d: ShadowResult['report']['differences'][number]) => `${d.project}
 /**
  * The differences every comparison of the samples has: the import's (batch 1). The section intros (kosmo's sources of
  * UD-01 and UD-02 in 发现登记, the decisions kyto and krepi decided in the prose of 待负责人决定) are on the rendered page
- * as on the status page, so they give none (DD-241).
+ * as on the status page (DD-241); what the page's side reads of their wording is the old reading's, which the comparison
+ * leaves out (WORDED_FIELDS; koine/0.3/A02/T01), so they give none.
  */
 const SAMPLES = [
   // 等补记录 (batch 1, no 6): RESOLVED on the page, no record resolves it, so the ledger keeps it OPEN

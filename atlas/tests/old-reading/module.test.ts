@@ -42,7 +42,7 @@ describe('one module, one entry', () => {
       'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
       'frozenSentences', 'inferPrTasks', 'inferRecordSeries', 'inheritSameAs', 'introSources', 'judgeDecider', 'noteOwners', 'ownerTaskSplit', 'pageRefs',
       'pageSlots', 'parseNext', 'parseOwnerDecisions', 'parseRecordHead', 'projectSentences', 'proseFindingState', 'proseSource', 'proseState', 'readAdrText',
-      'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject',
+      'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject', 'transferredToOf',
     ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
     // The site's own budgetUse is the view of Task.budgetUse.

@@ -1,11 +1,12 @@
 // The readings that the stage checks share (sources/stages.ts for the plans, sources/stage-pages.ts for the status
-// pages and the progress overview; koine/0.3/A01/T01): the streams and the IDs of the projects in the stage format, a
+// pages and the progress overview; koine/0.3/A01/T01), and the reader of the status pages (sources/status.ts) the one that
+// tells the findings tables (findingTablesOf): the streams and the IDs of the projects in the stage format, a
 // table cell and a section as scripts/check_krepi_stages.py read them, and the rows of the tables of a type of the
 // table spec.
 
-import type { MdDoc } from '../../parse/md.ts';
+import type { MdDoc, MdTable } from '../../parse/md.ts';
 import { projectNames, projectPattern } from '../lib/projects.ts';
-import { bindTable } from '../lib/spec.ts';
+import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 
 /**
  * The stream letters of each project in the stage format (plans/<p>.md): the founded projects of the key table, each
@@ -41,4 +42,21 @@ export interface Row {
 /** The rows of the tables of `types` on the page, in document order. */
 export function typedRows(doc: MdDoc, types: readonly string[], legacy: boolean): Row[] {
   return doc.tables().filter(t => bindTable(t, types, legacy)).flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(bare) })));
+}
+
+/**
+ * The findings tables of the `## 发现登记` section (T14; 0.3's DD-267 (d)): the ones whose header starts with 编号, 日期 and
+ * 状态, or is T14's (`legacy`: an old header of it too, lib/legacy.ts), in document order; `bound` its columns, without
+ * which the table is not read as T14's; `disposed` whether it is under the section's `### 已处置`.
+ */
+export function findingTablesOf(doc: MdDoc, legacy: boolean): { t: MdTable; bound?: BoundTable; disposed: boolean }[] {
+  const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
+  if (!section) return [];
+  const disposed = doc.allSections().filter(s => s.depth === 3 && s.title === '已处置' && section.contains(s.line));
+  const first = (tableSpec()?.names('T14') ?? []).slice(0, 3);
+  return doc.tables(section).flatMap(t => {
+    const bound = bindTable(t, 'T14', legacy);
+    if (!bound && !(first.length === 3 && first.every((h, i) => t.headers[i]?.trim() === h))) return [];
+    return [{ t, ...(bound ? { bound } : {}), disposed: disposed.some(s => s.contains(t.line)) }];
+  });
 }

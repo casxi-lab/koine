@@ -7,7 +7,7 @@
 // use the site's path aliases), not by this one.
 
 import { describe, expect, it } from 'vitest';
-import type { Core, Doc, Entity } from '../../shared/model.ts';
+import type { Core, Doc, Entity, SourceRef } from '../../shared/model.ts';
 
 interface AtlasLike { docFor(id: string): Doc | undefined }
 const SITE_ATLAS = new URL('../../src/data/atlas.ts', import.meta.url).pathname;
@@ -47,5 +47,14 @@ describe('the document of an entity page', () => {
     expect(atlas.docFor(PATH)?.title).toBe('koine 的架构页');
     expect(atlas.docFor('krepi/0.1/F00/T00')?.id).toBe(PLAN);
     expect(atlas.docFor('no/such/entity')).toBeUndefined();
+  });
+});
+
+describe('the page the links of a decision\'s question start from', () => {
+  it('its last open row where the question was read from one, else its source', async () => {
+    const { askedSrc } = (await import(/* @vite-ignore */ new URL('../../src/lib/entity.ts', import.meta.url).pathname)) as { askedSrc(od: { src?: SourceRef; fromRow?: SourceRef }): SourceRef | undefined };
+    const src = { repo: 'casxi-build', path: 'docs/decisions/0020-krepi-threat-model-integrity.md', sha: SHA, line: 1 };
+    const fromRow = { repo: 'casxi-build', path: 'progress/projects/krepi-0.1.md', sha: KRSHA, line: 40 };
+    expect([askedSrc({ src, fromRow }), askedSrc({ src }), askedSrc({})]).toEqual([fromRow, src, undefined]);
   });
 });

@@ -339,7 +339,7 @@ function FindingDetail({ f }: { f: Finding }) {
     f.sourcePr && { key: 'spr', label: '来源 PR', value: <EntityChip id={f.sourcePr} /> },
     f.ownerTasks.length > 0 && { key: 'own', label: '归属任务', value: <ChipList ids={f.ownerTasks} max={8} statusIcon showTitle wrap /> },
     f.sameAs?.length && { key: 'same', label: '同', value: <ChipList ids={f.sameAs} max={6} wrap /> },
-    f.transferredTo && { key: 'tr', label: '登记为', value: <EntityChip id={f.transferredTo} /> },
+    f.transferredTo && { key: 'tr', label: '登记为', value: <ChipList ids={[f.transferredTo, ...(f.transferredAlso ?? [])]} max={6} wrap /> },
     f.addedIn && { key: 'add', label: '登记于', value: <span className="flex flex-wrap items-center gap-1.5">{f.addedIn.pr && <EntityChip id={f.addedIn.pr} size="sm" />}<span className="tabular text-xs text-ink-3">{formatTime(f.addedIn.t)}</span></span> },
     f.removedIn && { key: 'rm', label: '删除于', value: <span className="flex flex-wrap items-center gap-1.5">{f.removedIn.pr && <EntityChip id={f.removedIn.pr} size="sm" />}<span className="tabular text-xs text-ink-3">{formatTime(f.removedIn.t)}</span></span> },
   ].filter(Boolean) as { key: string; label: string; value: React.ReactNode }[];

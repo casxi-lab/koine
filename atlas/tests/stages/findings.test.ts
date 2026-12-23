@@ -183,6 +183,11 @@ describe('KoineFindings', () => {
     reserve(listed, 'IN PROGRESS');
     page(listed, nextSteps('koine/0.1/A00/T01'), register([], [finding('DD-01', { status: 'ABSORBED', assignee: '`koine/0.1/A00/T01`' })]));
     expect(listed.errors()).toEqual([]);
+    // A dependency not COMPLETE keeps it out of the active slots, not off the list (the join no longer says so: koine/0.3/A02/T01 D6).
+    const waiting = koine();
+    reserve(waiting, 'IN PROGRESS', '`koine/0.1/G00/T00`');
+    page(waiting, nextSteps('koine/0.1/A00/T00'), register([], [finding('DD-01', { status: 'ABSORBED', assignee: '`koine/0.1/A00/T01`' })]));
+    waiting.assertError('reserved task koine/0.1/A00/T01 is IN PROGRESS, but no item of 下一步 starts with it');
   });
 
   // The 状态 of an entry and its table, and the two cases of reassignment (ADR-0070 decisions 13–15, OD-D94).

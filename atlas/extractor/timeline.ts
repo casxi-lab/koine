@@ -119,6 +119,8 @@ export interface TimelineResult {
   pathTimes: Record<string, PathTimes>;
   /** Every finding and owner decision that ever appeared on first-parent main. */
   registerTimes: Record<EntityId, RegisterTimes>;
+  /** The leave each decision's `lastRow` may be read with (old-reading/permit.ts), at its commit: none of a page of the export. */
+  rowPermits?: Map<EntityId, Permit>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -531,6 +533,8 @@ export interface Replay {
   statusHistory: Record<EntityId, StatusChangeX[]>;
   pathTimes: Record<string, PathTimes>;
   registerTimes: Record<EntityId, RegisterTimes>;
+  /** TimelineResult.rowPermits. */
+  rowPermits: Map<EntityId, Permit>;
   burnup: Timeline['burnup'];
   /** Per PR commit: what inference needs. */
   prs: { commit: GitCommit; when: When; files: string[]; records: string[]; recordTasks: EntityId[]; stages: Map<string, string[]>; tasks: EntityId[]; project?: ProjectId }[];
@@ -649,7 +653,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const burnupProjects = new Set(opts.burnupProjects ?? projectNames().withStages);
   const union = new Union();
   const out: Replay = {
-    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, burnup: {},
+    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, rowPermits: new Map(), burnup: {},
     prs: [], plain: [], diagnostics: [], pages: new Map(), rows: new Map(),
   };
   const firstSeen = new Map<string, number>();       // row id → commit index of first appearance
@@ -974,6 +978,9 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
             question: it.question!, concerns: it.concerns ?? '', ...(it.recommendation !== undefined ? { recommendation: it.recommendation } : {}),
             title: it.title ?? id, commit: c.sha, page: a.page, line: it.line,
           };
+          const permit = pagePermit(a.page);
+          if (permit) out.rowPermits.set(id, permit);
+          else out.rowPermits.delete(id);
         }
         const wasOpen = b?.item.state === 'open', isOpen = a?.item.state === 'open';
         const before_ = b?.item.state ?? 'absent', after_ = a?.item.state ?? 'absent';
@@ -1279,6 +1286,7 @@ export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env
     statusHistory: replay.statusHistory,
     pathTimes,
     registerTimes: replay.registerTimes,
+    rowPermits: replay.rowPermits,
   };
 }
 

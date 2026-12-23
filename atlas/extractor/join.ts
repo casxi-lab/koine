@@ -61,12 +61,15 @@ import type { ComponentsResult } from './sources/components.ts';
 import type { ContractsPart } from './sources/contracts.ts';
 import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
-import { type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import { pageMeta, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import { budgetCounts } from './sources/plans-util.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
-import type { Slots } from '../shared/ledger/next.ts';
-import { EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, readBeside, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
+import type { PlanStage, Slots } from '../shared/ledger/next.ts';
+import { ledgerSlots } from './page-slots.ts';
+import {
+  EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, readBeside, renderedPage, stageReads, statusPagePath, type LedgerStage, type LedgerView,
+} from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch } from './search.ts';
 import { searchBudget, shardSearch, type SearchShards } from './search-shards.ts';
@@ -81,6 +84,8 @@ import {
 export interface HistoricalRegisters {
   findings: FindingX[];
   ownerDecisions: OwnerDecisionX[];
+  /** The leave each row's page was read with (old-reading/permit.ts), at the commit it was read at. */
+  permits?: ReadonlyMap<EntityId, Permit>;
 }
 
 export interface JoinInput {
@@ -106,10 +111,9 @@ export interface JoinInput {
   old?: OldReading;
   /**
    * The active slots of a switched project's stage from the ledger's events and the plan (page-slots.ts, ledgerSlots),
-   * for a caller that holds them; undefined: the stage's rows give them (pageSlots). The extractor gives none: a
-   * switched stage's slots are T56's `slot` in `ledger`, the reading of the same function that the export writes
-   * (ledger/export/snapshot.ts), and pageSlots' over the rendered page's rows only where the export writes no T56
-   * (koine/0.3/A05/T02 D3).
+   * for a caller that holds them. The extractor gives none: a switched stage's slots are T56's `slot` in `ledger`, the
+   * reading of the same function that the export writes (ledger/export/snapshot.ts), and where the export writes no T56
+   * the join runs it on the events of `ledger` and the plan's entities (koine/0.3/A05/T02 D3; koine/0.3/A02/T01 D3).
    */
   ledgerSlots?(version: EntityId): Slots | undefined;
 }
@@ -128,7 +132,7 @@ export interface JoinOutput {
 const uniq = <T>(xs: Iterable<T>): T[] => [...new Set(xs)];
 
 /** A flattened record with the facts of RecordExtra that HistoryRecord has no field for yet. */
-type RecordX = HistoryRecord & Pick<RecordExtra, 'ticks' | 'findingTasks'>;
+type RecordX = HistoryRecord & Pick<RecordExtra, 'ticks' | 'findingTasks' | 'tag' | 'commit'>;
 
 /**
  * How a criterion tick was read when it is not a numbered batch's criteria line: 'record-line'
@@ -218,6 +222,15 @@ export function scopeNameMentions(
   }
   for (const list of Object.values(out)) list.sort((x, y) => (x.from < y.from ? -1 : x.from > y.from ? 1 : (x.line ?? 0) - (y.line ?? 0)));
   return out;
+}
+
+/**
+ * How sure a decider is that structured places give (T57 and the 记入 cell, a data file, front matter), as judgeDecider
+ * grades one a page's row gives: an ADR and what two of them give are 'high', else 'medium'; the record whose front
+ * matter `resolves` a decision no register holds (`stated`) is what says it was decided, so it is 'high' too.
+ */
+function statedDecider(id: EntityId, via: ReadonlySet<DeciderVia>, stated: boolean): Confidence {
+  return /^ADR-\d{4}$/.test(id) || (via.has('record') && (stated || via.has('register'))) ? 'high' : 'medium';
 }
 
 const DECIDER_VIA_ORDER: readonly DeciderVia[] = ['front-matter', 'adr-text', 'register', 'record', 'adr-mentions', 'same-pr'];
@@ -325,6 +338,12 @@ export function join(input: JoinInput): JoinOutput {
   const diagnostics: Diagnostic[] = [];
   const note = (level: Diagnostic['level'], code: string, message: string, src?: Diagnostic['src']) => diagnostics.push(diag(level, code, message, src));
   const old = input.old ?? new OldReading(input.ledger?.rows);
+  /** The leave to read the wording of a status page at the commit read (`file`, of a stage of `project`). */
+  const pagePermit = (file: string, project: string, stage: string | undefined): Permit | undefined => {
+    const since = input.ledger?.switched.get(project)?.since;
+    return old.permit({ kind: 'page', file, project, ...(stage !== undefined ? { stage } : {}), ...(since !== undefined ? { since } : {}) });
+  };
+  const stageOf = (version: EntityId): string => version.slice(version.indexOf('@') + 1);
 
   // ---- 1. entities, one per id ------------------------------------------------------------
   const byId = new Map<EntityId, Entity>();
@@ -571,8 +590,16 @@ export function join(input: JoinInput): JoinOutput {
       if (!pr.tasks.includes(task!)) pr.tasks.push(task!);
     }
   }
-  const pages = new OldReading().permit({ kind: 'page', file: 'progress/projects/', project: 'koine' })!;
-  const owners = prOwners(records.filter(r => !r.fromFrontMatter), id => prById.get(id), noteOwners(pages, tasks, id => prById.get(id), repoOfProject));
+  // The notes of the pages whose wording may be read, page by page (old-reading/).
+  const notePages = new Map<string, Permit | undefined>();
+  const noted = tasks.filter(t => {
+    const page = t.note ? (st[t.id] ?? input.status.archived[t.id])?.page : undefined;
+    if (page === undefined) return false;
+    if (!notePages.has(page)) notePages.set(page, pagePermit(page, t.project, stageOf(t.version)));
+    return notePages.get(page) !== undefined;
+  });
+  const owners = prOwners(records.filter(r => !r.fromFrontMatter), id => prById.get(id),
+    noteOwners([...notePages.values()].filter(p => p !== undefined), noted, id => prById.get(id), repoOfProject));
   for (const r of records) {
     const task = r.task && get<Task>(r.task, 'task') ? r.task : undefined;
     for (const id of [...r.prs, ...(r.mentionedPrs ?? [])]) {
@@ -867,7 +894,7 @@ export function join(input: JoinInput): JoinOutput {
 
   // ---- 4. findings and owner decisions ------------------------------------------------------
   const reg = input.timeline.registerTimes;
-  const history2 = structuredClone(input.history ?? { findings: [], ownerDecisions: [] });
+  const history2 = structuredClone({ findings: input.history?.findings ?? [], ownerDecisions: input.history?.ownerDecisions ?? [] });
   // The numbers of projects that are not frozen or archived (lib/vocab.ts); the others' rows are not entities.
   const live = liveIds(archivedProjects(input.plans.entities as readonly { kind: string; id: string; state?: string }[]));
   let skippedArchived = 0;
@@ -955,6 +982,11 @@ export function join(input: JoinInput): JoinOutput {
       if (pick) { f.sourceTask = pick; f.sourceFrom = 'pr'; }
     }
   }
+  // The batch that registered a finding: that of its source task's record whose front matter lists it (`findings`).
+  for (const f of findings) {
+    const batch = listing.get(f.id)?.find(r => r.fromFrontMatter && r.batch !== undefined && r.task === f.sourceTask)?.batch;
+    if (batch !== undefined) f.sourceBatch = batch;
+  }
   // A record without front matter registers exactly the findings it is the source record of: a
   // finding it lists that another record registered leaves its list, one whose source it is joins it.
   // Batches follow. What front matter lists (`findings`) stays as written.
@@ -983,18 +1015,29 @@ export function join(input: JoinInput): JoinOutput {
 
   // Owner decisions: the question, involved tasks and recommendation of a decided OD come from the
   // last version of its open-table row when the current page no longer has them (the intro prose
-  // keeps at most a title).
+  // keeps at most a title). The tasks of one the ledger holds are T57's alone: a row's cell is text (T12).
+  const koineRepo = input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build';
   for (const od of ods) {
     const row = reg[od.id]?.lastRow;
-    if (row) fillFromRow(pages, od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
+    const permit = row && input.timeline.rowPermits?.get(od.id);
+    if (!row || !permit) continue;
+    fillFromRow(permit, od, od.ledger ? { ...row, concerns: '' } : row, koineRepo);
+    if (od.ledger && od.concerns === '' && row.concerns) {
+      od.concerns = row.concerns;
+      od.fromRow = { repo: koineRepo, path: row.page, sha: row.commit, line: row.line };
+    }
   }
   // Decided by, and the inverse Adr.concludes, from the evidence for each (OD, decider) pair
-  // (shared/model.ts DeciderVia): the ADR's own concludes (front matter or text), the status page
-  // (sources/status.ts: the clause's one ADR, the 分别 pairing, the 已决定 row, the record linked as
-  // where the deletion is noted), the records the removing PR added (resolving the OD, or a clause
-  // "OD-K12 已由 ADR-0020 作出结论"), the ADR naming the OD, and the ADR or record coming with the
-  // removing PR (casxi-build#179 added ADR-0020/21/22 and removed OD-K12/13/14). judgeDecider keeps
-  // a decider and gives its confidence; both sides then list the same pairs.
+  // (shared/model.ts DeciderVia); both sides then list the same pairs.
+  // - A decision the ledger holds (T57), and one no register holds (sources/stated-decisions.ts): the ADRs whose front
+  //   matter `concludes` it, where it is recorded (`recorded_in`, the 记入 cell, the data file), and the records whose
+  //   front matter `resolves` it when nothing else holds it; no text says who decided it. What else names such a pair (the
+  //   ADR naming the OD, a record or an ADR the removing PR added) is listed with it, and adds none.
+  // - The others, read from a page (old-reading/): the ADR's own concludes (front matter or text), the status page
+  //   (sources/status.ts: the clause's one ADR, the 分别 pairing, the 已决定 row, the record linked as where the deletion
+  //   is noted), the records the removing PR added (resolving the OD, or a clause "OD-K12 已由 ADR-0020 作出结论"), the
+  //   ADR naming the OD, and the ADR or record coming with the removing PR (casxi-build#179 added ADR-0020/21/22 and
+  //   removed OD-K12/13/14). judgeDecider keeps a decider and gives its confidence.
   const backlinks = input.docs.backlinks;
   // Backlinks come keyed by document id (an ADR's file path); compare by entity id.
   const mentions = (target: EntityId, from: EntityId) => (backlinks[target] ?? []).some(b => (rekey.get(b.from) ?? b.from) === from);
@@ -1009,7 +1052,12 @@ export function join(input: JoinInput): JoinOutput {
     return m.get(id) ?? m.set(id, { via: new Set() }).get(id)!;
   };
   for (const a of adrs) for (const od of a.concludes) evOf(od, a.id).via.add(a.fromFrontMatter ? 'front-matter' : 'adr-text');
+  // The leave to read who decided a decision from the wording of the page that holds it.
+  const wordedBy = new Map<EntityId, Permit>();
   for (const od of ods) {
+    const permit = od.ledger || od.stateSource === 'stated' ? undefined
+      : od.stateSource === 'history' ? input.history?.permits?.get(od.id) : pagePermit(od.src?.path ?? '', od.project, pageMeta(od.src?.path ?? '')?.stage);
+    if (permit) wordedBy.set(od.id, permit);
     const listed = new Set(od.listedAdrs ?? []);
     for (const id of od.decidedBy ?? []) {
       const ev = evOf(od.id, id);
@@ -1017,16 +1065,19 @@ export function join(input: JoinInput): JoinOutput {
       if (listed.has(id)) ev.listed = true;
       if (od.stateSource === 'decided-table') ev.table = true;
     }
+    for (const id of od.resolvedBy ?? []) evOf(od.id, id).via.add('record');
+    const known = evidence.get(od.id);
+    const also = (id: EntityId, via: DeciderVia) => { if (permit) evOf(od.id, id).via.add(via); else known?.get(id)?.via.add(via); };
     const pr = od.removedIn?.pr;
     if (pr) {
       for (const r of records) {
         if (r.addedBy !== pr) continue;
-        if (r.resolves.includes(od.id)) evOf(od.id, r.id).via.add('record');
-        else if (mentions(od.id, r.id)) evOf(od.id, r.id).via.add('same-pr');
-        const text = textOf(r.id);
-        for (const a of text ? recordStatesDecider(pages, text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
+        if (r.resolves.includes(od.id)) also(r.id, 'record');
+        else if (mentions(od.id, r.id)) also(r.id, 'same-pr');
+        const text = permit ? textOf(r.id) : undefined;
+        for (const a of permit && text ? recordStatesDecider(permit, text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
       }
-      for (const a of adrs) if (a.pr === pr && mentions(od.id, a.id)) evOf(od.id, a.id).via.add('same-pr');
+      for (const a of adrs) if (a.pr === pr && mentions(od.id, a.id)) also(a.id, 'same-pr');
     }
     for (const [id, ev] of evidence.get(od.id) ?? []) if (isAdrId(id) && mentions(od.id, id)) ev.via.add('adr-mentions');
   }
@@ -1034,9 +1085,16 @@ export function join(input: JoinInput): JoinOutput {
   const unconfirmed: string[] = [];
   for (const [odId, m] of evidence) {
     const k = new Map<EntityId, Confidence>();
-    for (const [id, ev] of m) { const c = judgeDecider(pages, id, ev); if (c) k.set(id, c); }
+    const permit = wordedBy.get(odId);
+    if (!permit) {
+      const od = byId.get(odId);
+      for (const [id, ev] of m) k.set(id, statedDecider(id, ev.via, od?.kind === 'owner-decision' && (od as OwnerDecisionX).stateSource === 'stated'));
+      kept.set(odId, k);
+      continue;
+    }
+    for (const [id, ev] of m) { const c = judgeDecider(permit, id, ev); if (c) k.set(id, c); }
     if (![...k.keys()].some(isAdrId)) {
-      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(pages, id, ev, true) : undefined; if (c) k.set(id, c); }
+      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(permit, id, ev, true) : undefined; if (c) k.set(id, c); }
     }
     for (const [id, ev] of m) if (isAdrId(id) && !k.has(id) && (ev.via.has('register') || ev.via.has('same-pr'))) unconfirmed.push(`${odId}←${id}`);
     kept.set(odId, k);
@@ -1057,6 +1115,7 @@ export function join(input: JoinInput): JoinOutput {
     if (ids.length > 0) od.decidedByLinks = ids.map(id => ({ id, ...linkOf(od.id, id) }));
     if (ids.length > 0 && od.state === 'open' && !od.present) od.state = 'decided';
     delete od.listedAdrs;
+    delete od.resolvedBy;
   }
   // The inverse: an ADR concludes exactly the ODs it decides (OD-K12 → ADR-0020).
   for (const a of adrs) {
@@ -1082,7 +1141,6 @@ export function join(input: JoinInput): JoinOutput {
     }
     if (s.receipt) c.receipt = s.receipt;
     if (s.records.length) c.receiptRecords = s.records;
-    if (s.retracted.length) c.retracted = s.retracted;
     if (s.tagged) {
       const tagId = `tag:${projectRepo(c.project)}/${c.tag}`;
       const tag = tagById.get(tagId);
@@ -1092,9 +1150,18 @@ export function join(input: JoinInput): JoinOutput {
       c.tagged = {
         ...(tag ? { sha: tag.sha } : s.sha ? { sha: s.sha } : {}),
         ...(s.day ? { day: s.day } : tag?.t ? { day: dayOf(tag.t)! } : {}),
-        ...(s.tagObject ? { tagObject: s.tagObject } : {}),
+        ...(tag?.object ? { tagObject: tag.object } : {}),
         ...(tag ? { entity: tag.id } : {}),
       };
+      // The commits the project's other checkpoint records give the same tag name (`tag`, `commit`): retracted tags.
+      const name = `${projectRepo(c.project)}@${c.tag}`;
+      const now = c.tagged.sha ?? '';
+      const others = uniq(records.flatMap(r => {
+        const { tag: tagged, commit } = r as RecordX;
+        const sha = r.recordKind === 'checkpoint' && tagged === name ? commit?.split('@')[1] : undefined;
+        return sha && !now.startsWith(sha) ? [sha] : [];
+      }));
+      if (others.length > 0) c.retracted = others.map(sha => ({ sha, text: '' }));
       if (!tag) note('info', 'join-checkpoint-tag-unread', `${c.id}: tagged per the status page, but ${tagId} is not a local tag of the component repository`, s.src);
     }
   }
@@ -1114,7 +1181,8 @@ export function join(input: JoinInput): JoinOutput {
     slotsOf.set(p.version, p.slots);
     // The row as written (T54): N, the decision that set it and the day it took effect.
     const v = get<Version>(p.version, 'version');
-    if (v) v.activeSlots = { count: p.slots, ...p.slotsSet };
+    if (!v) continue;
+    v.activeSlots = { count: p.slots, ...p.slotsSet };
   }
   for (const v of versions) if (columnOf.has(v.id)) v.assigneeColumn = columnOf.get(v.id);
   const reservedRunnable = (t: Task) => (columnOf.get(t.version)
@@ -1122,16 +1190,33 @@ export function join(input: JoinInput): JoinOutput {
     : findings.some(f => f.present && f.state === 'open' && f.ownerTasks.includes(t.id)));
   for (const t of tasks) if (t.reserved) t.reserved.runnable = reservedRunnable(t);
   const runnableReserved = (id: EntityId) => get<Task>(id, 'task')?.reserved?.runnable ?? false;
+  /** The active slots of a switched project's stage: T56's `slot` where the export wrote it, else the function's on the events and the plan's entities. */
+  const eventSlots = (version: EntityId, vt: readonly Task[]): Pick<Slots, 'active'> | undefined => {
+    const rows = ledgerOf.get(version)?.tasks;
+    if (rows) return { active: [...rows].filter(([, r]) => r.slot === true).map(([id]) => id) };
+    const { spec, events } = input.ledger ?? {};
+    if (!spec || !events) return undefined;
+    const plan: PlanStage = {
+      project: version.split('@')[0], stage: stageOf(version),
+      tasks: vt.map(t => ({
+        id: t.id, deps: t.deps, criteria: t.criteria.map(c => c.slice(c.indexOf('#') + 1)), ...(t.queue !== undefined ? { queue: t.queue } : {}), ...(t.reserved ? { reserved: true } : {}),
+      })),
+      records: records.filter(r => r.fromFrontMatter && r.task && get<Task>(r.task, 'task')?.version === version)
+        .map(r => ({ path: r.path ?? r.id, kind: r.recordKind, task: r.task!, checked: r.checked, ...(r.batch !== undefined ? { batch: r.batch } : {}) })),
+    };
+    return ledgerSlots(spec, plan, events);
+  };
   for (const v of versions) {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
-    // The one active-slot function (atlas/shared/ledger/next.ts) for every project: a switched one's
-    // from the ledger (input.ledgerSlots), the others' from their status pages (old-reading/slots.ts).
+    // The one active-slot function (atlas/shared/ledger/next.ts) for every project: a switched one's as T56 has it, or
+    // from the events (input.ledgerSlots, eventSlots), the others' from their status pages (old-reading/slots.ts).
     const fromLedger = input.ledgerSlots?.(v.id);
-    const computed = new Set((fromLedger ?? pageSlots(pages, v.project, v.id.slice(v.id.indexOf('@') + 1), vt, workOf, {
-      slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved,
-    })).active);
     const switched = ledgerVersion(v.id);
+    const permit = fromLedger || switched ? undefined : pagePermit(statusPagePath(v.project, stageOf(v.id)), v.project, stageOf(v.id));
+    const computed = new Set((fromLedger ?? (permit ? pageSlots(permit, v.project, stageOf(v.id), vt, workOf, {
+      slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved,
+    }) : eventSlots(v.id, vt)))?.active ?? []);
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
@@ -1159,13 +1244,8 @@ export function join(input: JoinInput): JoinOutput {
       if (fromLedger) continue;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
-      } else if (n && v.assigneeColumn && t.reserved && t.work === 'PLANNED' && !t.reserved.runnable) {
-        // With the 承接任务 column an idle reserved row starts no 下一步 item, whatever the item's tags say.
-        note('warning', 'active-slot-mismatch', `${t.id}: 下一步 lists it, but the reserved row is idle: no OPEN finding names it in 承接任务`, n.src);
       } else if (!n && isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: TS-17 over the queue gives an active slot, but 下一步 does not list it`, st[t.id]?.src ?? t.src);
-      } else if (!n && v.assigneeColumn && t.reserved && t.work === 'IN PROGRESS') {
-        note('warning', 'active-slot-mismatch', `${t.id}: the reserved row is IN PROGRESS, but 下一步 does not list it`, st[t.id]?.src ?? t.src);
       }
     }
   }
@@ -1249,7 +1329,7 @@ export function join(input: JoinInput): JoinOutput {
     for (const l of a.concludesLinks ?? []) {
       const own = l.via.includes('front-matter') || l.via.includes('adr-text');
       const od = get<OwnerDecision>(l.od, 'owner-decision');
-      const table = od?.stateSource === 'decided-table' && l.via.includes('register');
+      const table = (od?.stateSource === 'decided-table' || od?.stateSource === 'stated') && l.via.includes('register');
       const src = own || !l.via.includes('register') ? a.src : od?.src;
       extraEdges.push({ from: a.id, to: l.od, kind: 'concludes', structured: (structured && l.via.includes('front-matter')) || table, ...(src ? { src } : {}) });
     }
@@ -1356,7 +1436,7 @@ export function markLedger(view: LedgerView, ledgerOf: ReadonlyMap<EntityId, Led
     const s = ledgerOf.get(t.version);
     if (!s) continue;
     const row = s.tasks?.get(t.id);
-    t.ledger = { ...(row?.seq !== undefined ? { seq: row.seq } : {}), ...(row?.start ? { start: row.start } : {}), ...(row?.slot !== undefined ? { slot: row.slot } : {}) };
+    t.ledger = { ...(row?.seq !== undefined ? { seq: row.seq } : {}), ...(row?.start ? { start: row.start } : {}), ...(row?.slot !== undefined ? { slot: row.slot } : {}), ...(row?.wait ? { wait: row.wait } : {}) };
     const g = view.group?.tasks[t.id];
     if (!g) continue;
     for (const [state, keys] of [['pending', g.pending], ['rejected', g.rejected]] as const) {
@@ -1460,7 +1540,7 @@ function refsOf(e: Entity): Refs {
     case 'decision': return [['adr', [e.adr]]];
     case 'finding': return [
       ['version', [e.version]], ['ownerTasks', e.ownerTasks], ['sourceTask', [e.sourceTask]], ['sourceRecord', [e.sourceRecord]], ['sourcePr', [e.sourcePr]],
-      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo]], ['rejectedBy', e.rejectedBy ?? []], ['stateFrom', [e.stateFrom]],
+      ['sameAs', e.sameAs ?? []], ['transferredTo', [e.transferredTo, ...(e.transferredAlso ?? [])]], ['rejectedBy', e.rejectedBy ?? []], ['stateFrom', [e.stateFrom]],
     ];
     case 'owner-decision': return [['tasks', e.tasks], ['decidedBy', e.decidedBy ?? []]];
     case 'record': return 'recordKind' in e ? [

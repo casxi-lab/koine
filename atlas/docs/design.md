@@ -61,6 +61,9 @@ extractor/
                        frozen list) and a file's category and lifecycle
   sources/plans.ts     stage plans, project plans, target scopes, roadmap, capabilities
   sources/status.ts    status pages, progress/README, registers
+  sources/ledger-registers.ts the decisions and findings of the switched projects, from the ledger's events
+  sources/stated-decisions.ts the switched projects' decisions no register holds, from a data file and heads
+  old-reading/         the functions that read a fact from wording, for what D3 of koine/0.3/A02/T01 allows
   sources/adrs.ts      ADRs and decisions
   sources/records.ts   history records and proposals
   sources/docs.ts      document index + text shards for every Markdown file; the frozen-material warnings

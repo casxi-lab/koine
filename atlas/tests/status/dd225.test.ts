@@ -7,8 +7,9 @@
 // marked "failed before"). The header before the migration has no 状态 and only the projects in progress; its rows are
 // read as before. A switched project's 见台账 is no error on either header (koine/0.3/A05/T02 batch 2, koine#988; on the
 // header before the migration it was one until then, as at koine@6c0da48b, the commit DD-225 was found on); another
-// project's 见台账 still is, beside the stage checks' readme-state-value (tests/stages/overview.test.ts), two diagnostics of
-// one problem of the kind 0.3's DD-226 lists. Every table is invented.
+// project's 见台账 still is where the stage checks do not judge the overview, as here, where the text is read on its own
+// (on the commit a run reads as current it is their readme-state-value alone: 0.3's DD-226, tests/status/duplicates.test.ts).
+// Every table is invented.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

@@ -510,6 +510,11 @@ export function sameAsOf(ownerPlain: string): EntityId[] {
   return uniq([...ownerPlain.matchAll(/(?:^|[；，\s])同 ([A-Z]{2}-\d{2,3})/g)].map(m => m[1]));
 }
 
+/** The number a transferred finding was registered as elsewhere, by its 建议归属 as plain text ("已在 [...] 登记为 KD-72"). */
+export function transferredToOf(ownerPlain: string): EntityId | undefined {
+  return /登记为\s*([A-Z]{2}-\d{2,3})/.exec(ownerPlain)?.[1];
+}
+
 /**
  * A finding whose 建议归属 is only "同 KD-34" (no state of its own: no 状态 column, no prose
  * state) has the state of the finding it repeats, when that one is on the same register and has

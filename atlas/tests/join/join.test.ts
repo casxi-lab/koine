@@ -347,7 +347,7 @@ describe('join', () => {
       },
       next: [next(T2, 1, true), next(T3, 2, false)],
       stages: [{ key: 'R03', name: '串口计算器', work: 'IN PROGRESS', result: 'NOT RUN', evidence: '联合证据', links: [], src: at('progress/README.md', 29) }],
-      checkpoints: { 'krepi@v0.1.0': { id: 'krepi@v0.1.0', project: 'krepi', version: 'krepi@0.1', tag: 'v0.1.0', order: 0, tagged: false, tagCell: '未打', retracted: [], records: [], src: at(PAGE, 60) } },
+      checkpoints: { 'krepi@v0.1.0': { id: 'krepi@v0.1.0', project: 'krepi', version: 'krepi@0.1', tag: 'v0.1.0', order: 0, tagged: false, tagCell: '未打', records: [], src: at(PAGE, 60) } },
       statusEntities: [
         finding('KD-01', { sourceTask: T0 }),
         finding('KD-02'),
