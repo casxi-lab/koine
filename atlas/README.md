@@ -246,9 +246,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   references, status pages, and one of the plans: `criterionPrereqTable` of `plans.ts`, the
   prerequisite table without its 关系 column (kyto 0.1 before its migration; the archived kyma 0.1).
   Target scopes have none: a page of a closed stage or in history gives what its columns give, by
-  the old headers above. No
-  rule is added to it: a page it misreads gets the field. Two lines were added to keep a
-  reading: the merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is
+  the old headers above. It is closed: no rule is added to it, and a page it misreads gets the field.
+  `progress/data/koine-0.3/a02-t01-old-reading.tsv` lists its files with their SHA-256 and the
+  functions `index.ts` takes from each, and the test above fails when one is added, removed or changed;
+  a change that has to be made writes the list again (`shasum -a 256 extractor/old-reading/*`), and its
+  pull request says why. Two lines were added to keep a reading, before it was closed: the merge of a
+  homelab-build pull request, which is no longer read as koine's `build#N`, is
   left out of the record that writes it (`mergeHits` of `records.ts`), and “仓库 的 `main@<sha>`” is
   still that repository's commit on the pages it reads (`pageRefs` of `references.ts`), while elsewhere
   a word between the two names no repository. Each of its functions is called with the `Permit`
@@ -267,8 +270,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     it added, else of the records it changed, else of the status pages it changed, else that of the
     tasks of the batch records that write it, else `build`;
   - `not-switched`: the page of a project without a row (or in 影子) at a commit where another is
-    switched, counted with its project;
-  - `rolled-back`: a project whose row says 已回退.
+    switched, counted with its project.
+  A project whose row says 已回退 is judged as a switched one, and the row is the error
+  `ledger-rolled-back`: since koine#0000 (OD-D653) nothing is read by the wording of a page written after
+  the switch, so a rollback first reverts that pull request (Rollback, below).
   So a record without front matter in a staged project's directory is read by its file name and title
   only once the project is switched. The calls are counted by function, reason and file: one info
   `old-reading` per function and reason. A parser of a page takes the `OldReading` as an argument;
@@ -1375,9 +1380,9 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   project that is not switched, those of its current status page; the others are counted (`outside`).
   The projects that are not switched come after the others and are counted apart, as are the calls of
   the old reading for them; `switched` gives, for the others together, the values read by the old
-  reading, its calls for a reason D3 of koine/0.3/A02/T01 does not allow, and those for a project
-  rolled back. The text lists the tasks in a slot or waiting and the open findings and decisions;
-  `--json` lists every value. The marks of every other value are in `Core.origins` (Use above).
+  reading and its calls for a reason D3 of koine/0.3/A02/T01 does not allow. The text lists the tasks
+  in a slot or waiting and the open findings and decisions; `--json` lists every value. The marks of
+  every other value are in `Core.origins` (Use above).
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): only
   `core.json`, and `backlinks.json` for `backlinks`. Output is text, or with `--json` one object
   whose types are in [shared/query.ts](shared/query.ts). npm prints its own banner on standard
@@ -3706,7 +3711,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
 - Which projects: the ledger effectivity table (T55, `docs/governance/tracking.md#台账生效表`) at the
   commit read (`extractor/lib/ledger-view.ts`), read by the one reader of the table
   (`ledger/agent/effectivity.ts` `effectivityRowsWith`, as the gate and the agent read it). 台账 is
-  switched; 影子, 已回退 and no row are read from the pages (a rollback reads the page again). A table
+  switched; 影子 and no row are read from the pages; 已回退 is the error `ledger-rolled-back`, and until
+  koine#0000 is reverted its pages are read by their columns only (work states, findings, 活动位数),
+  nothing by their wording, so no 下一步 and no owner decision (Rollback, below). A table
   that does not read (a state or a stage it does not know) is the error `ledger-table-row` and every
   project is read from its pages; a row whose project is no project key, or a project's second row,
   is the same error and that project is read from its pages. Of a project's two rows the extractor
@@ -3739,8 +3746,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   the event that registered it, `finding.open`, `decision.open` or the imported row. No directory of an earlier stage is read then. An export
   without a `cutover` event gives no earlier stage once it has the current stage's page (every
   switched project has the event).
-- A project the table gives as 已回退 is read from its pages; of the export only the low findings it
-  took while in 台账 are read (`lowTaken`: a `finding.open` of main that is no correction, the
+- A project the table gives as 已回退 is read from its pages (their columns, above); of the export are
+  read the events its active slots are worked out from, as 下一步 is not read, and the low findings it
+  took while in 台账 (`lowTaken`: a `finding.open` of main that is no correction, the
   projection's last grade 低), which `finding-severity` does not judge on them (koine/0.3/A04/T07 D3,
   0.3's DD-376). A low finding imported at the cutover, or registered in git after the rollback, is
   judged.
@@ -3877,8 +3885,9 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   it; the other repositories as `sync` reads them) it runs the extractor twice: as every run does
   (the pages), and with the compared projects read from the export (`buildBundle`'s `readExport`, the
   view's `readLedgerView` taking them as switched). The compared projects are `--project`, else those
-  T55 gives 影子 or 已回退; a project 台账 reads the export on both sides and is skipped. Each is read
-  at the stage of its current status page (the overview's first link), as the gate's
+  T55 gives 影子; a project 台账 reads the export on both sides and is skipped, and so is one 已回退, as
+  what its page words is not read before koine#0000 is reverted. Each is read at the stage of its
+  current status page (the overview's first link), as the gate's
   `snapshotTargets` takes the export's directories; a stage the export has not written is one
   difference and the project's other values are not compared.
 - Compared (`compare.ts`): each entity of a compared project field by field, without the fields that
@@ -3912,6 +3921,19 @@ and krepi decided in prose, is the old reading's; the four exit codes; 剩余预
 form and full text, OD-D537; N of the compared stage when another stage's `slots.set` is later, DD-397).
 
 ### Rollback
+
+Since koine#0000 (koine/0.3/A02/T01, OD-D653) the extractor reads nothing by the wording of a page a
+switched project wrote after its switch, and 已回退 in the effectivity table is an error. So a rollback
+starts with a pull request of its own that reverts koine#0000, merged before the first step below:
+
+- The revert keeps `progress/data/koine-0.3/a02-t01-old-reading.tsv` and its row in that directory's
+  README, which the closing record of koine/0.3/A02/T01 links; the test that reads the list goes with
+  the revert.
+- When the server's image already holds koine#0000, pin the image to the revert before the rollback pull
+  request is merged: the pusher makes the site's data with the extractor of the image's commit
+  (`deploy/atlas_pusher/pusher.py`), which would leave out the project's 下一步 and decisions and give the
+  error. The ledger agent need not be reinstalled for it: its importer gives the old reading no
+  effectivity table, so the pages in git are read as those before a switch.
 
 The rollback of a switched project (koine's `metadata.md`, 切换、回退与演练 and 编号与租约; ADR-0076
 decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/`, in two steps:
