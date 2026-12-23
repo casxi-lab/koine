@@ -34,12 +34,14 @@
 //   by the mirror; 导入时的下限), lie in a segment of the ledger or be named by an event. The importer's
 //   and the mirror's events (`source: importer`, mode `derived`, ids `im-`, `ig-`, `ic-`) are in the
 //   main group and count as they are; shadow trial leases do not (三种模式).
-// - ADR numbers (rows 37, 43; OD-D301 questions 2–4): only when each project that leases reads 台账
-//   at `base`; otherwise ADRs take numbers in git as now. The shared prefix ADR is leased one number
-//   at a time by the project that writes the ADR, the number under that project. In a record a new
-//   `ADR-<nnnn>` is judged as a new number with the prefix ADR, and a reference as any reference: at
-//   most ADR's floor (the highest ADR in docs/decisions/ when the last project cut over, which the
-//   import of that cutover wrote) or in the ledger. An ADR file the change adds
+// - ADR numbers (rows 37, 43; OD-D301 questions 2–4): only while koine, kalyx, kosmo, kyto and krepi all
+//   read 台账 at `base` (sharedInGit in shared/ledger/spec.ts, as the lease's guard); otherwise ADRs take
+//   numbers in git as now. A project that joined later does not count, and while it is not in 台账 its ADR
+//   holds a number koine's project session leased, the head naming koine too (OD-D661). The shared prefix
+//   ADR is leased one number at a time by the project that writes the ADR, the number under that project.
+//   In a record a new `ADR-<nnnn>` is judged as a new number with the prefix ADR, and a reference as any
+//   reference: at most ADR's floor (the highest ADR in docs/decisions/ when the last of the five cut over,
+//   which the import of that cutover wrote) or in the ledger. An ADR file the change adds
 //   (`docs/decisions/<nnnn>-*.md`, not at `base`) must hold a number leased to one of the projects of
 //   its YAML head, the lease's signature verified; a voided one passes here and is left to the
 //   extractor: the ADR numbers voided in the ledger (segments of ADR in the state void) go to it, its
@@ -73,7 +75,7 @@ import { readHead, readRecord } from '../ledger/reconcile/records.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export/keys.ts';
 import { ledgerSpec } from '../ledger/spec-json.ts';
 import { replay, type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../shared/ledger/spec.ts';
+import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
 
 /** The page that holds the effectivity table (T55). */
 const TRACKING = 'docs/governance/tracking.md';
@@ -104,10 +106,9 @@ const pad4 = (n: number) => String(n).padStart(4, '0');
 /** One number on a line: as written, its lease prefix and its value. */
 export interface NumberToken { token: string; prefix: string; n: number }
 
-/** The prefixes the ledger leases (the ledger spec's lease sizes) and the projects that hold them. */
-export function leasedPrefixes(spec: LedgerSpec): { prefixes: string[]; projects: Set<string> } {
-  const prefixes = Object.keys(spec.leaseSizes).filter(p => Object.hasOwn(spec.prefixes, p)).sort();
-  return { prefixes, projects: new Set(prefixes.map(p => spec.prefixes[p])) };
+/** The prefixes of one project the ledger leases (the ledger spec's lease sizes), without the shared ones (ADR). */
+export function leasedPrefixes(spec: LedgerSpec): string[] {
+  return Object.keys(spec.leaseSizes).filter(p => Object.hasOwn(spec.prefixes, p)).sort();
 }
 
 /**
@@ -257,7 +258,7 @@ export interface LedgerRefs {
   ledger: Map<string, string>;
   /** Projects whose row of the table differs between `base` and `rev` (their pointer pages are not judged). */
   rowChanged: Set<string>;
-  /** Every leasing project reads 台账 at `base` (ADR numbers are judged). */
+  /** The five projects of the shared prefix ADR read 台账 at `base` (sharedInGit): ADR numbers are judged. */
   allLedger: boolean;
   spec?: LedgerSpec;
   view?: LedgerView;
@@ -385,8 +386,7 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
     return { refs: out };
   }
   out.spec = spec;
-  const leasing = leasedPrefixes(spec).projects;
-  out.allLedger = leasing.size > 0 && [...leasing].every(p => out.ledger.has(p));
+  out.allLedger = sharedInGit(p => (out.ledger.has(p) ? '台账' : undefined)).length === 0;
 
   // The key directory of the first parent (main's, never the change's own). Only a directory that is
   // not there, or whose keys.tsv has its header alone, makes the step info only (ADR-0076 decision 10:
@@ -504,7 +504,7 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
 
   // Numbers (rows 36–40, 50) and new ADR numbers (row 37); without the branch nothing is read.
   if (!refs.view || !refs.spec) return out;
-  const { prefixes } = leasedPrefixes(refs.spec);
+  const prefixes = leasedPrefixes(refs.spec);
   const diff = await git.lineDiff(base, refs.rev);
   const found: { path: string; project: string; line: number; t: NumberToken; referenceOnly: boolean }[] = [];
   for (const f of diff.files) {

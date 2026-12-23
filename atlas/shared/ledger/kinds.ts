@@ -131,10 +131,19 @@ export const LEASE_SIZES: Record<string, number> = {
 /**
  * Prefixes no one project holds (编号与租约; OD-D301 question 2): the project session of the project
  * that writes an ADR leases one number online when it needs it (no lease ahead, no top-up, no
- * return), and the number goes under that project, as the lease event's `project`. Leased only once
- * every leasing project reads 台账 (ADR-0076 decision 7).
+ * return), and the number goes under that project, as the lease event's `project`. Leased only while
+ * every project of SHARED_PREFIX_PROJECTS reads 台账 (ADR-0076 decision 7).
  */
 export const SHARED_PREFIXES: readonly string[] = ['ADR'];
+
+/**
+ * The projects whose rows of the effectivity table decide where the numbers of a shared prefix come
+ * from (编号与租约, 下限): all of them in 台账, from the ledger, for every project; one of them not, or
+ * rolled back, in git, for every project (OD-D331). These five and no other (OD-D661): a project that
+ * joins later is not waited for, and while it has not cut over or is rolled back, koine's project
+ * session leases an ADR number for it. The one definition; sharedInGit (spec.ts) reads it.
+ */
+export const SHARED_PREFIX_PROJECTS: readonly string[] = ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'];
 
 /**
  * The shape of each project's answer number (metadata.md 负责人的回答文件, 何时、放在哪里): krepi, kyto and

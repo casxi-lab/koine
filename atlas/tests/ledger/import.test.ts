@@ -1885,7 +1885,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
 });
 
 describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 question 4)', () => {
-  const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };
+  const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1', krino: '0.1' };
   const tracking = (rows: Record<string, string>) => ['# 跟踪约定', '', '## 台账生效表', '', '| 项目 | 阶段 | 状态 |', '| --- | --- | --- |',
     ...Object.entries(rows).map(([p, st]) => `| ${p} | ${STAGES[p]} | ${st} |`), ''].join('\n');
   const tree = (rows: Record<string, string>) => ({
@@ -1893,10 +1893,15 @@ describe('the floor of ADR numbers (koine/0.3/A03/T01 inventory no 20; OD-D301 q
     read: async (p: string) => (p === 'docs/governance/tracking.md' ? tracking(rows) : undefined),
     list: async (dir: string) => (dir === 'docs/decisions' ? ['docs/decisions/0076-a.md', 'docs/decisions/0083-b.md', 'docs/decisions/README.md'].map(path => ({ path, blob: 'b' })) : []),
   }) as unknown as GitTree;
-  const five = Object.fromEntries(Object.keys(STAGES).map(p => [p, '台账']));
-  it('is written once every leasing project reads 台账 (the import of the last cutover): the highest ADR of docs/decisions/', async () => {
+  const five = Object.fromEntries(['koine', 'krepi', 'kalyx', 'kosmo', 'kyto'].map(p => [p, '台账']));
+  it('is written once the five read 台账 (the import of the last cutover): the highest ADR of docs/decisions/', async () => {
     expect(await adrFloor(tree(five), spec, TS)).toEqual({ prefix: 'ADR', max: 83, path: 'docs/decisions/0083-b.md', line: 1 });
     expect(await adrFloor(tree({ ...five, kyto: '影子' }), spec, TS)).toBeUndefined();
     expect(await adrFloor(tree({ koine: '台账' }), spec, TS)).toBeUndefined();
+  });
+  it('does not wait for krino, nor does krino make up for one of the five (koine/0.3/A05/T11 D2; OD-D661)', async () => {
+    const max = async (rows: Record<string, string>) => (await adrFloor(tree(rows), spec, TS))?.max;
+    expect({ 影子: await max({ ...five, krino: '影子' }), 台账: await max({ ...five, krino: '台账' }), 已回退: await max({ ...five, krino: '已回退' }) }).toEqual({ 影子: 83, 台账: 83, 已回退: 83 });
+    expect(await max({ ...five, kosmo: '已回退', krino: '台账' })).toBeUndefined();
   });
 });
