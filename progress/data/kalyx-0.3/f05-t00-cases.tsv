@@ -1,0 +1,83 @@
+case	criterion	group	input	expected	test	batch
+E01	D1	入口	Session::new() 之后读 version、len、is_empty	0、0、true，工作量为 0	a_new_session_is_empty_at_version_zero	批 1
+E02	D2	结构	guard 扫描 src/session.rs 与 src/session/	没有构造 Context 的调用，guard 的规则不改	cargo xtask guard（已有）	批 1
+E03	D1	入口：赋值	define("a", eval 1/3) 与同内容的 session-set 请求	两个 Outcome 与 committed 行逐字节相同	define_gives_the_outcome_of_session_set	批 1
+E04	D1	入口：读取	a = 1/3 之后 session-get，name = a	value 行，文本 1/3，不提交	session_get_reads_one_binding	批 1
+E05	D1	入口：读取	空会话上 session-get，name = a	UnknownSymbol	session_get_refuses_an_unbound_name	批 1
+E06	D1	入口：清除	a、b 已绑定，session-clear，name = a	committed 行，文本 1；b 不变，版本加 1	session_clear_removes_one_binding	批 1
+E07	D1	入口：清除	a、b 已绑定，session-clear，不带角色	committed 行，文本 2；会话为空，版本加 1	session_clear_removes_every_binding	批 1
+E08	D1	入口：清除	session-clear，name = 2a	InvalidBinding，会话不变	session_clear_refuses_an_invalid_name	批 1
+E09	D1	入口：列出	依次绑定 b、B、_、a1、a 之后 session-vars	文本的列表 B、_、a、a1、b（按字节序），不提交	session_vars_lists_names_in_byte_order	批 2
+E10	D1	入口：列出	session-vars 带角色 name	Unsupported，位置为 1	session_vars_reads_no_role	批 2
+E11	D1	入口：读取	get("a") 已绑定	Ok(Some)，值与存进的相等	get_returns_a_copy_of_the_value	批 1
+E12	D1	入口：读取	get("b") 未绑定；get("2a")	Ok(None)；InvalidBinding	get_tells_an_unbound_name_from_an_invalid_one	批 1
+E13	D1	入口：列出	list_names，绑定次序打乱	严格按字节序递增	list_names_is_in_byte_order	批 2
+E14	D1	入口：列出	list_names，max_storage_bytes 比名字的字节数少 1	ResourceLimit(StorageBytes)	list_names_checks_storage_before_it_allocates	批 2
+E15	D1	入口：清除	remove("a") 已绑定	true，版本加 1	remove_commits_one_removal	批 1
+E16	D1	入口：清除	remove("b") 未绑定	false，版本照契约字面加 1	remove_of_an_unbound_name_still_commits	批 1
+E17	D1	入口：清除	clear，3 个绑定	3，版本加 1	clear_commits_every_removal	批 1
+E18	D1	入口：清除	clear，空会话	0，版本照契约字面加 1	clear_of_an_empty_session_still_commits	批 1
+V01	D2	版本不符	版本为 1，execute 带 context_version = 0	StaleEnvironment，不带 span 与帧，会话不变	an_old_context_version_is_stale	批 1
+V02	D2	版本不符	版本为 1，四个类型化方法各带 0	StaleEnvironment 四次，会话不变	typed_methods_refuse_an_old_version	批 1
+V03	D2	版本不符	版本为 1，execute 带 context_version = 2	StaleEnvironment	a_future_context_version_is_stale	批 1
+V04	D2	版本不符	版本为 1，get 带 2	StaleEnvironment	typed_methods_refuse_a_future_version	批 1
+V05	D2	计费先报	版本不符且 max_work = 0，另取消、过期各 1 次	ResourceLimit(Work)、Cancelled、DeadlineExceeded	the_charge_of_the_version_check_fails_first	批 1
+V06	D2	计费先报	四个类型化方法，同 V05	同 V05	the_charge_of_a_typed_method_fails_first	批 1
+V07	D2	提交	赋值、替换、单个清除、全部清除各 1 次	版本依次为 1、2、3、4	every_commit_advances_the_version_by_one	批 1
+V08	D2	提交	session-set 所包的 approx 以结果状态结束	state 行 5 栏，不提交，版本不变	a_result_state_commits_nothing	批 1
+V09	D2	回显	session-set 项 1/3	committed 行 9 栏，第 5 栏为 context_version + 1	a_committed_term_has_nine_fields	批 1
+V10	D1	回显	session-set 所包 ball 与复数球各 1 次	committed 行 10 栏	a_committed_ball_has_ten_fields	批 2
+V11	D2	回显	max_output_bytes 比 committed 行少 1	写行失败，不写半行；会话已提交	a_line_that_does_not_fit_leaves_the_commit	批 1
+V12	D2	无状态	execute 遇本任务的 4 个仅会话的操作	Unsupported，工作量为 0，文案不含操作名	stateless_execute_refuses_session_operations	批 1
+V13	D2	回显	同一个 session-set 请求执行两次	第二次 StaleEnvironment	a_repeated_commit_is_stale	批 1
+C01	D1	溢出	版本为 u64::MAX，session-set、session-clear，存储同时超限	Internal，会话不变	a_version_at_the_maximum_fails_as_internal_before_storage	批 1
+C02	D1	溢出	版本为 u64::MAX，remove、clear	Internal，会话不变	typed_removals_fail_as_internal_at_the_maximum	批 1
+N01	D3	名字规则	绑定名 pi、i、undefined	Unsupported 三次，会话不变	reserved_names_are_not_bound	批 1
+N02	D3	名字规则	绑定名：空、2a、a b、中文、a-b	InvalidBinding 五次，会话不变	names_that_are_no_identifiers_are_not_bound	批 1
+N03	D1	入口：赋值	session-set 不带 name；不带 operation	缺角色的 Syntax，文案以角色名结尾	session_set_needs_a_name_and_an_operation	批 1
+N04	D1	入口：赋值	session-set 所包 session-set、session-clear、session-get、session-vars 与表外的名字	Unsupported 五次，位置为 operation 一项的序号，会话不变	session_set_wraps_no_session_operation	批 1
+N05	D1	入口：赋值	session-set 所包 at x^2，变量 x：角色 point = 3 放在 operation 之后；放在之前；另以 at 不读的角色 divisor 放在 operation 之前	前两次都绑定 9，工作量与 committed 行相同；第三次 Unsupported，位置为 divisor 一项的原序号	session_set_does_not_depend_on_the_order_of_the_table	批 1
+N06	D1	入口：赋值	session-set 所包 set，输入 (0,1)	按 set 的起始符号读，绑定实数集	session_set_reads_its_input_as_the_wrapped_operation_does	批 2
+N07	D3	名字规则	绑定 a = 5 之后 field-element，元素 a + 1	元素仍含生成元，不变成 6	a_binding_named_a_does_not_enter_an_element	批 1
+N08	D3	名字规则	绑定 z = 7 之后 eval root(z^2 - 2, 1) 与 croot(z^2 + 1, 0)	与空会话的结果逐字节相同	bindings_do_not_reach_the_symbol_of_root_and_croot	批 1
+N09	D1	读操作数	a = x + 1，x = 2，再 simplify a + x	x + 3：值中的 x 不再查	stored_names_are_replaced_once	批 1
+N10	D1	读操作数	p 绑定商余对，再 eval p + 1	Unsupported，会话不变	a_binding_that_is_no_term_is_not_an_operand	批 2
+N11	D1	读操作数	x = 2 之后 diff x^2，变量 x	0：输入先代入成 4 再求导，同冻结树（casxi-cas@f2d2fba:src/environment.rs:627–648）	a_bound_variable_is_replaced_in_the_input	批 1
+N12	D1	入口：赋值	session-set 有 name 与 point，没有 operation	Syntax，没有位置，文案以 operation 结尾；不报 point	a_missing_operation_is_reported_before_the_roles_it_would_read	批 1
+R01	D1	结构	src/command/ 的非测试代码	语法入口只在 operands.rs 的读入口中调用	operands_are_read_in_one_place	批 1
+R02	D1	结构	内存中的源码副本加一处直接调用 parse	检查失败	a_second_place_that_reads_operands_is_found	批 1
+D01	D2	规模	n = 1024 与 2048 个绑定，各读 1 次（get 与 eval 1 + a）	核对绑定的次数之比 ≤ 1.2（cfg(test) 计数）	a_read_does_not_grow_with_the_bindings	批 1
+D02	D2	规模	同 D01，绑定的指数超过本请求的 max_exponent，读另一个名字	成功：没有用到的绑定不核	a_read_checks_no_binding_it_does_not_name	批 1
+D03	D1	确定性	同一串 40 个请求重跑 2 次	计费、Outcome 与行逐字节相同	the_same_requests_give_the_same_lines	批 2
+L01	D4	限额两侧：节点	空会话上赋值，max_nodes 恰为所需	通过，版本加 1	assignment_storage_is_exact_at_max_nodes	批 1
+L02	D4	限额两侧：节点	同 L01，少 1	ResourceLimit(Nodes)，会话与版本不变	assignment_storage_is_exact_at_max_nodes	批 1
+L03	D4	限额两侧：字节	空会话上以 64 个字符的名字赋值，max_storage_bytes 恰为提交后的合计	通过，版本加 1	assignment_storage_is_exact_at_max_storage_bytes	批 1
+L04	D4	限额两侧：字节	同 L03，少 1	ResourceLimit(StorageBytes)，作用域 Value，会话与版本不变	assignment_storage_is_exact_at_max_storage_bytes	批 1
+L05	D4	存储池	会话的合计为 S 个节点，本请求的 max_nodes 为 S - 2，eval 1	ResourceLimit(Nodes)，量为 Required(S + 1)，错误行中同此数；出在读入 1 处，会话不变	a_session_over_the_limits_refuses_a_read	批 1
+L06	D4	存储池	会话的合计已超限：session-clear 全部、clear、remove；再以 session-clear 移除一个而余下仍超限	前三个成功；最后一个在步骤 9 得 ResourceLimit，会话不变	a_session_over_the_limits_can_be_cleared	批 1
+L07	D4	存储池	a 占满 max_nodes 之后 eval 1，再以 1 替换 a	两次都是 ResourceLimit(Nodes)：步骤 3–8 中旧绑定与新值都计入	stored_bindings_count_in_every_request	批 1
+L08	D4	存储	27 种 Answer 各绑定 1 次再读回	读回的值与原来相等；存储为名字的字节加值的缓存存储	typed_values_are_stored_at_their_own_cost	批 2
+L09	D4	存储池	以 64 个字符的名字替换一个绑定，上限放得下新旧两个值而放不下两份名字	通过：步骤 9 归还旧绑定的名字与值	a_replaced_binding_is_credited	批 1
+L10	D4	资源名	ex6 的情形：两个绑定占满 max_nodes，再绑定第三个	ResourceLimit(Nodes)，版本不变；没有绑定个数的限额	the_number_of_bindings_is_bounded_by_max_nodes	批 1
+L11	D4	资源名	绑定名比 max_input_bytes 长 1	ResourceLimit(InputBytes)，会话不变	a_name_longer_than_max_input_bytes_is_refused	批 1
+L12	D4	资源名	big = (x+1)^20，再 simplify 0*(big+big+big)，max_nodes 比展开后少	ResourceLimit(Nodes)；默认限额下得 0	resolution_growth_is_bounded_by_the_term_checks	批 1
+L13	D4	存储池	a 的节点数超过 max_nodes 的一半而不超过它：session-get a，再以 Session::get 读 a	前者 ResourceLimit(Nodes)：读回的值与会话的合计相加，会话不变；后者 Ok(Some)	session_get_counts_the_binding_and_the_copy	批 1
+B01	D1	代表输入（RB）	session-set a，所包 eval 1/3	新绑定；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B02	D1	代表输入（RB）	a = 2 之后 session-set a，所包 simplify (a+1)^3	以旧值算新值并替换；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B03	D1	代表输入（RB）	session-set p，所包 divrem x^3 - 1 与 x - 1	带角色的所包操作，类型化值；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B04	D1	代表输入（RB）	session-set r，所包 approx sqrt(2)	10 栏的 committed 行；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B05	D1	代表输入（RB）	a、b、c 已绑定，session-clear b	移除一个；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B06	D1	代表输入（RB）	a、b、c 已绑定，session-clear	移除全部；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B07	D1	代表输入（RB）	a = 1/3，session-get a	按名读取；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B08	D1	代表输入（RB）	a、b、c 已绑定，session-vars	列出；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B09	D1	代表输入（RB）	a、b 已绑定，eval a*b + 1	只读请求取两个绑定；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B10	D1	代表输入（RB）	get、list_names、remove、clear 各 1 次	没有命令行形式的四个入口；工作量与存储恰够时通过、少 1 时 ResourceLimit，第 1 至第 K 次计费处各取消一次；之后会话、版本与 Context::retained() 不变	representative_requests_roll_back	批 2
+B11	D1	随机请求（RB）	固定种子，256 串、每串 40 个请求，经 Session::execute，12 种操作混用，约四分之一带错	10,240 个请求都不 panic；版本只随提交加 1；失败之后会话不变	random_sessions_do_not_panic	批 2
+B12	D1	深度（RB）	2 MiB 线程栈，a = x 之后反复以 simplify (a + 1)^(1/2) 赋给 a，max_depth 取默认的 128，max_work 放宽	深度不超过 128 的各次都提交；超过的第一次 ResourceLimit(Depth)，会话与版本不变；读回、显示与丢弃都不溢出	nested_assignments_stop_at_max_depth	批 1
+A01	D6	分配器	checks/allocation 加 1 串：赋值、替换、读取、列出、超限、清除	100 次之后每次都回到基线，0 B	cargo xtask check 的 kalyx-allocation	批 2
+A02	D6	分配器	同一串的提交后写行失败、步骤 9 失败各 1 次	同 A01	cargo xtask check 的 kalyx-allocation	批 2
+X01	D6	契约	命令入口契约、errors 契约与已会签草案逐项对照	会签清单之内的文字不改；要改的先送签	审查时逐条对照，不是测试	批 3
+X02	D6	调用关系（CR）	经 Session::define 绑定后以 get 取回 Value	得到只能由值模型构造的 Value，且种类与存储相符	session_values_are_values_of_the_value_model	批 2
+F01	D1	承接的单元测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1016	4 节点 31 字节的列表加名字 1 字节：上限 32 通过、31 失败；数按 kalyx 的公式重定	collection_values_are_stored_whole	批 2
+F02	D3	承接的单元测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1619	本任务取 list、tuple 作绑定名与 eval list + 1 = 4 的部分；字面量的部分与同文件 1584 行的 bound_names_are_copied_whole_with_their_type 整项转 kalyx/0.3/F05/T04 D2，见发现	list_and_tuple_are_names_of_bindings	批 1
+F03	D1	承接的单元测试	casxi-cas@f2d2fba:src/environment/collection/interruption_tests.rs:42	本任务取“中断之后版本与绑定不变”的断言，由 B01–B10 覆盖	representative_requests_roll_back	批 2

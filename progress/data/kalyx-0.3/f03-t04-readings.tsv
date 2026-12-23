@@ -1,0 +1,20 @@
+reading	topic	criterion	rule	basis	source	cases
+T01	入口	D3	签名是 `parse_literal(source: &str, context: &mut Context) -> Result<Value>`，起始符号 `literal_input`；只在 `kalyx::syntax` 中，不在 crate 根导出；失败时恢复请求保留的内存	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:476;koine@16d24588b:docs/decisions/0103-kalyx-0.3-grammar.md:149	V1
+T02	词法模式	D1	词法器的 `allow_colon` 换成 `LexMode::{Core, Scope, Extended}`；已有 7 个入口仍用前两种，接受的文本不变；`&` 与 `!` 归 kalyx/0.3/F05/T01	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:512–592	G01;V1
+T03	Extended 的记号	D1	`:=` 与 `;` 在这个模式中一次作成记号，本行的产生式都不用它们，读到即 Syntax；kalyx/0.3/F06/T00 接着用，不再改记号	本任务定	kalyx@2463b9d7a:docs/components/syntax/contract.md:512–592	G47;G79
+T04	集合作操作数	D1	集合、字符串与真值写在 `+ - * / ^`、取负与函数参数中能读入，建值时报 Unsupported，定位在该操作数；来源报 UnsupportedValue。这个判断在 `src/syntax/build.rs` 建项的循环中，随批 1 交付	本任务定	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1584–1617	V3;V4;V5;V6
+T05	符号	D2	自由符号留作项，不报未知符号；`unknown` 是符号；`true`、`false` 建成真值。查绑定的名字归 kalyx/0.3/F05/T00	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:676–693	V2
+T06	特殊形式	D1	`piecewise` 的条件、`derivative` 的变量与 `substitute` 的绑定照 0.2 的参数位置读，其中的操作数可以是字面量；`lit_call` 的产生式只写了表达式，由本行补一句。条件头的真值写法归 kalyx/0.3/F06/T00	本任务定	kalyx@2463b9d7a:docs/components/syntax/contract.md:624;kalyx@2463b9d7a:docs/semantics.md:399	G26
+T07	记录的键	D1	收任何合法的名字，含 `pi`、`i`、`undefined`；只有花括号写法把 `true`、`false` 读作真值键	照契约推出	kalyx@2463b9d7a:docs/components/syntax/contract.md:676–693;kalyx@2463b9d7a:docs/components/value/contract.md:323–351	G58;G66
+T08	整数键	D1	只收数字：`01` 与 `1` 是同一个键，`1.0` 不收；`-` 与数字之间可以有空白，不收 `--2` 与括号	照契约推出	kalyx@2463b9d7a:docs/components/syntax/contract.md:626;kalyx@2463b9d7a:docs/components/syntax/contract.md:641	G74;G85
+T09	查重键	D1	读完一个键就按解码后的键查重，`"a"` 与 `"\\u{61}"` 相同；报 InvalidBinding，定位在后一个键。每个键计 1，字符串键与记录的键另计字节数	本任务定	kalyx@2463b9d7a:docs/components/syntax/contract.md:689–696;kalyx@2463b9d7a:docs/components/syntax/contract.md:769–776	G59;G74
+T10	语法节点	D1	容器、条目、键与元素各是一个语法节点，各计 1；条目比值多一个节点，所以键多的映射先到 `max_nodes`	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:763–768	S5
+T11	转义的定位	D1	照来源测试：`\\u41` 定位到 `\\u`，`\\u{}` 到右花括号，超过 6 位到第 7 位；没有闭合的字符串从引号到输入末尾	照来源	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1491–1520	G40;G41;G42;G43
+T12	末尾的逗号	D1	只有 `(e,)` 可以；其他写法报 Syntax，定位在右括号	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:804–809	G48;G49;G54;G55;G61;G76
+T13	错误的次序	D2	读入的错误都先于求值；求值从左到右、先元素后容器，第一个错误返回	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:769–776	V7;V8;V10
+T14	构造次序（CD-111）	D2	读完之后以显式的栈自底向上建值，元素的项由批 1 交付的 crate 内接口按语法节点的下标建：开容器时记（1，8），每加一个键或元素先核对累计的节点再核对字节，子树移进父容器，不复制；最后只经一次受检构造入口。键的核对、拒收的值、存储形式与费用都同公开构造函数，由相等测试证	本任务定	kalyx@2463b9d7a:docs/components/value/contract.md:363–370	Q1;Q2;Q3;Q4;S1;S3
+T15	构造的计费（CD-111）	D4	由代码推出、没有运行，都按最里层放一个数算：逐层走公开入口，外加一层时里面已有 k 层，计 13k+19，k 从 0 到 8,190，8,191 层共 436,203,514（S1 的最里层为空，每层计 13k+11，共 436,137,986）；照上一条约 16d+14，即 131,070（`list(` 写法约 163,834）。默认的 `max_work` 是 100,000，规模用例调高它	本任务定	kalyx@2463b9d7a:src/value/collection.rs:113;kalyx@2463b9d7a:src/value/collection.rs:357–367;kalyx@2463b9d7a:src/value/collection.rs:488;kalyx@2463b9d7a:src/value/collection/tree.rs:704	S1;S2;S3
+T16	深度（CD-131）	D4	两项都查：语法深度（输入为第 1 层，每开一个容器加 1）；放下一个项时，外面的容器数加项的深度也不超过 `max_depth`，定位在该元素。所以 `parse_literal` 返回的值在同一限额下都能编码。值模型契约的一段照此改写，运行时的构造照旧不查	本任务定	kalyx@2463b9d7a:docs/components/syntax/contract.md:756–762;kalyx@2463b9d7a:docs/components/value/contract.md:243–248;kalyx@2463b9d7a:docs/components/encoding/contract.md:500–504	X1;X2;X3;X4;X5
+T17	深度的说法（CD-131）	D4	文法契约本来就把整个输入算第 1 层，所以 128 层列表里放一个数读不进来；真正的出入是深度大于 1 的项作叶，如 126 层里的 `x/y`	照契约推出	kalyx@2463b9d7a:docs/components/syntax/contract.md:756–762	X2;X5
+T18	留给命令的形	D3	调用头的判定只在一个函数中，kalyx/0.3/F06/T00 在那里接调用表；会话与 `col-*` 命令直接调用 `parse_literal`。本行不加命令，不改 `start_symbol()`，不处理 CD-128、CD-129	ADR 与契约	kalyx@2463b9d7a:docs/components/syntax/contract.md:484–493	-
+T19	取消与失败	D4	每个计费点都能取消；失败或取消之后没有值返回，已建的部分丢弃，`Context::retained()` 回到调用之前，输入不变	判据	koine@16d24588b:plans/kalyx-0.3.md:279	R1;R2;R3;R4;R5;R6;R7;R8;V7;V8

@@ -1,0 +1,138 @@
+location	category	before	after	basis
+README.md:14	索引	“继续当前工作”一行的 kosmo 入口指 0.2 当前状态	指 0.3 当前状态	规则推出；koine 0.3 答复第 1 问
+README.md:16	索引	“查看具体任务与依赖”一行指 kosmo 0.2 阶段，上一阶段 0.1	指 0.3 阶段，上一阶段 0.2	规则推出；koine 0.3 答复第 1 问
+progress/README.md:11	索引	项目表 kosmo 一行链接 0.2 状态与 0.2 阶段计划	链接 0.3 状态与 0.3 阶段计划；工作状态一格仍写“见台账”；与台账生效表同一 PR	规则推出；koine 0.3 答复第 1 问
+docs/governance/tracking.md:77	变更	台账生效表 kosmo 一行：0.2、台账	0.3、台账；抽取器与台账代理从合并起按 0.3 读	规则推出；koine 0.3 答复第 1 问
+docs/governance/metadata.md:858	适用范围	落点词表“不排”一行的“用于”只写 krepi	krepi、kosmo：“用于”一格的事实更新，含义不变	OD-U137
+docs/governance/repositories.md:39	索引	正文与仓库表中 kosmo 的状态链接都指 0.1 状态	都指 0.3 阶段状态。同改的行：8	规则推出
+docs/governance/task-scoping.md:80	索引	TS-07 第 8 项的 kosmo 一格指 0.2 状态页的“待负责人决定”	指 0.3 状态页	规则推出；koine 0.3 答复第 1 问
+docs/governance/task-scoping.md:81	索引	TS-08 的 kosmo 一格指 0.2 状态页的“发现登记”	指 0.3 状态页	规则推出；koine 0.3 答复第 1 问
+docs/architecture/application-platform.md:8	索引	页首“实际验收见”一句：kosmo 0.1、0.2 的阶段状态	加 0.3 的阶段状态	规则推出；koine 0.3 答复第 1 问
+docs/architecture/application-platform.md:132	索引	“实施与验证入口”一节：kosmo 0.1、0.2 的阶段状态	加 0.3 的阶段状态	规则推出；koine 0.3 答复第 1 问
+plans/kosmo-0.2.md:3	索引	页首没有写 0.2 已关闭，也没有写下一阶段	加一句：0.2 已以 v0.2.0 关闭，下一阶段见 0.3 阶段计划	koine 0.3 答复第 1 问（建议做）
+plans/kosmo.md:3	索引	页首：当前状态从 0.2 阶段状态进入	从 0.3 阶段状态进入	规则推出
+plans/kosmo.md:36	变更	CI 一条：目标 10 min、上限 20 min；开工记录冻结逐工作区的用时；超过上限的 80%（960 s）登记发现；接近上限时先减组数、加缓存；拆作业由负责人批准，在同一 PR 改规则集	main 的读数超过 900 s 时登记发现，依次去重复、拆成并行作业、加缓存、减尚未冻结的组数；1,200 s 是硬限；拆开后按用时最长的一个作业计，汇总作业沿用检查名，规则集不改；0.3 的拆作业已准许；开工记录冻结数得清的量，秒数只记录。改写 ADR-0033 决策 34 与 B17 的数、次序与冻结的对象，不改 ADR 正文	先降时、后拆作业与准许：OD-U134；900 s 与按最长的作业计：OD-U136；其余写法：OD-U137
+plans/kosmo.md:107	变更	传递依赖一条的例子把 num-traits 的 std 与 libm 都写在 kalyx 0.1.0 名下	std 由 kalyx 0.1.0 带入，libm 由光栅依赖开启；规则与 kalyx 侧收紧的去处不变	OD-U137；kalyx 2026-12-22 的答复
+plans/kosmo.md:120	索引	编号表：切换之前在“当前版本状态页”	切换之前登记在各版状态页，最后是 0.2 的，链接不变	规则推出
+plans/kosmo.md:121	索引	编号表：切换之前在“当前版本状态页”	切换之前登记在各版状态页，最后是 0.2 的，链接不变	规则推出
+plans/kosmo.md:128	计数与摘要	版本导言：0.1、0.2 已实例化，0.3–1.0 只在目标全集	0.1、0.2、0.3 已实例化，0.4–1.0 只在目标全集	规则推出
+plans/kosmo.md:134	计数与摘要	版本表 0.3 行：要点没有规模，计划与状态为“目标全集，未实例化”	要点写 10 个里程碑、30 个任务与两个检查点各交什么；计划与状态链接 0.3 阶段计划与 0.3 阶段状态	规则推出；OD-U134
+plans/kosmo.md:135	索引	版本表 0.4 行的计划与状态为“同上”（抽取器照抄上一格）	写全：目标全集，未实例化；0.5 起各行的“同上”随它读	koine 0.3 答复第 1 问
+plans/kosmo.md:186	变更	UC：每个工作区多一次带探针特性的测试构建，计入 CI 的时间预算	加：这一遍在 display 与 framework 只运行目标表列出的测试，目标表与源码一致由检查核对，其余只由 clippy 核对能编译；desktop 照旧全部运行	OD-U134
+plans/kosmo.md:187	变更	合并一条：会话在 detached worktree 中以 noreply 身份本机 --no-ff 合并并推送 main	kosmo 仓库的 PR 用 gh pr merge --merge，分支上的提交用 noreply 身份，分支名、提交说明与 PR 正文不出现私有仓库名、计划编号与任务号	负责人 2026-12-16 的回答（kosmo/owner-answers/owner-answers-kosmo-20261216T1618Z.json 第 2 问，SHA-256 f519f0b4c9dcd0a86fc2364956b7f4907ab3547a24cd6cff9e19eb3578079c46）；OD-U123；OD-U137
+plans/kosmo.md:216	变更	精简规则级 2 一格没有写 std 接口放行表	加：表的格式与检查规则按级 2；表立好以后，只往表里加一条路径的 PR 按它本来的级别	OD-U136
+plans/kosmo.md:231	落点	验证分级 A0 一格止于窗口策略模块	加 0.3 的二维排版引擎、字符网格、断行与省略、模板与函数目录、数的格式与显示设置、近似显示、性能计数	规则推出
+plans/kosmo.md:232	落点	验证分级 A1 一格没有 0.3 的组件	加 0.3 的二维编辑结构、呈现树、提交组判定、会话与临时上下文、历史操作与两级撤销	规则推出
+plans/kosmo.md:242	变更	形式化工具：首次照抄之后每版实例化时对照 krepi main 同步一次，版本内不再同步	改由该版的同步任务同步，基线在它的开工记录中冻结，版本内不再同步，经计划变更追加的除外；与 kalyx、krepi 两页的现行写法一致	ADR-0096 决策 20；OD-U137
+plans/kosmo-target-scope.md:5	索引	页首：计划与状态页只列 0.1、0.2	加 0.3 阶段计划与 0.3 阶段状态	规则推出
+plans/kosmo-target-scope.md:14	预算	规模一条：实际用量约为预算的七成；超出指引的写了 0.1、0.5、0.8	写 0.1、0.2 的实际比例 85%（69/81）与 78%（46/59）；加 0.3 的预算 78 个 PR 超出指引，由负责人认可、用两个检查点控制	规则推出；OD-U134
+plans/kosmo-target-scope.md:34	排序	锚 K2：0.3 中 kalyx 0.2 的升级排在队尾	排在前部，理由见 0.3 一节的“前提”	OD-U136
+plans/kosmo-target-scope.md:51	计数与摘要	版本结构表 0.3 行：内容含矩阵输入的编辑模型与导出；只设 v0.3.0；规模约 21、55	内容去掉 E10，“导出”改“结果的复制”，加“已实例化”；检查点 v0.3.0-dev.1、v0.3.0；规模 30、78（实例化预算）	规则推出；OD-U134；OD-U135（导出）
+plans/kosmo-target-scope.md:55	预算	版本结构表结构化数学版一行：结构化输入、内容型 MathML；规模约 17、44	加矩阵与向量输入，导出改为 LaTeX 与两种 MathML；规模约 18、46（E10 移来，1 个任务、2 个 PR）	OD-U134（移出）；OD-U137（去处）；OD-U135（Y12）
+plans/kosmo-target-scope.md:58	落点	版本结构表“1.0 之后”一行没有 G04、Y12	加 G04 的双向文字、Y12 的 UnicodeMath	OD-U134（移出双向文字）；OD-U137（去处）
+plans/kosmo-target-scope.md:60	预算	到 1.0 合计约 190 个任务、PR 上限约 476；按七成约 333 个	约 200、501（0.3 取实例化预算，结构化数学版加 E10）；按 85% 与 78% 折算约 391–427 个	规则推出
+plans/kosmo-target-scope.md:153	落点	代码目录 G04：0.1、0.3	0.1、0.3、1.0 之后	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:192	落点	代码目录 E10：0.3、0.7	0.7	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:218	落点	代码目录 Y12：0.3、0.7、0.8	0.3、0.7、0.8、1.0 之后	OD-U137
+plans/kosmo-target-scope.md:328	落点	代码目录 I04：0.1、0.3	0.1	OD-U134；OD-U137
+plans/kosmo-target-scope.md:445	排序	0.3 的首个里程碑只写数学排版与字体的决定；字体只写 OFL 与资产规则	加：候选也收只有 CFF 轮廓的 OTF；这项决定排推进队列第 3 位，第 1、2 位是对 krepi 需求的逐版更新与基座	OD-U135（CFF）；OD-U137（次序）
+plans/kosmo-target-scope.md:446	计数与摘要	0.3 的内容：33 个代码或部分	31 个（去掉 E10、I04；可选的 I07 仍在内）	规则推出
+plans/kosmo-target-scope.md:448	落点	0.3 内容 G：G04（回退与双向文字）	G04（字体回退）	OD-U134
+plans/kosmo-target-scope.md:449	落点	0.3 内容 E：含 E10（编辑模型）	去掉 E10	OD-U134
+plans/kosmo-target-scope.md:450	落点	0.3 内容 Y：Y12（纯文本与表现型导出）	Y12（线性文本的复制）	OD-U135
+plans/kosmo-target-scope.md:453	落点	0.3 内容 I：I04（原始模式（可选））、I07	只留 I07，文字不变	OD-U134
+plans/kosmo-target-scope.md:455	排序	0.3 的前提：锚 K2 只挡 kalyx 0.2 的升级，排在队尾	锚 K2 已于 2026-12-14 到达，升级排在前部，写明理由	OD-U136
+plans/kosmo-target-scope.md:456	计数与摘要	0.3 的状态：未实例化	已实例化 kosmo/0.3/F00–F08、P00，见 0.3 阶段计划	规则推出
+plans/kosmo-target-scope.md:457	计数与摘要	0.3 只设 v0.3.0；约 21 个任务、PR 上限约 55	设 v0.3.0-dev.1 与 v0.3.0；10 个里程碑、30 个任务、实例化预算 78 个 PR，超出指引由负责人认可	OD-U134
+plans/kosmo-target-scope.md:462	变更	0.3 门第 2 项：帧时间与确定性工作量计数门，阈值在测量前定	加读法：CI 只对计数设门，帧时间只记录；Pi 5 上的测量只作参考	OD-U137（读法）；OD-U135（Pi 5）
+plans/kosmo-target-scope.md:464	变更	0.3 门第 4 项：止于主题记号覆盖每个控件	加：每个新控件有无障碍角色与名字，二维公式与结果另有线性文字；句末注明随 0.3 的实例化批准	OD-U137
+plans/kosmo-target-scope.md:468	变更	kalyx 的升级：0.3 收集合字面量与程序语法	收集合字面量、赋值、单行函数定义与函数调用；多行程序、写在一行里的语句块与字符串输入随代码编辑器（C07）	OD-U134；OD-U137（语句块与字符串输入）
+plans/kosmo-target-scope.md:469	变更	近似显示：是否请 kalyx 给出十进制中点与半径，在 kalyx 0.3 实例化时提出	已有答复：近似值的结果行恒有第 9 栏，kosmo 照原文显示	ADR-0104 的 DP01
+plans/kosmo-target-scope.md:470	变更	显示设置：极坐标形式以作业求得，没有写精确与近似之分	加：0.3 只给近似的模与辐角（弧度），精确的写法等 kalyx 0.7	OD-U137
+plans/kosmo-target-scope.md:471	变更	函数目录与模板：没有写第二个操作数从哪里键入	加：0.3 只有终端命令；计算器里的输入栏在结构化数学版（E11）	OD-U137
+plans/kosmo-target-scope.md:472	变更	矩阵与向量：线性写法向 kalyx 询问，答复之前只做编辑模型	写法留到 kalyx 0.4；0.3 不做矩阵输入，编辑模型与转换都在结构化数学版；写提前的条件	OD-U134（移出）；OD-U137（去处与提前的条件）；ADR-0103 的 DP09
+plans/kosmo-target-scope.md:473	落点	Scratchpad 的临时上下文：外壳给全局快捷键，没有写版本	快捷键移到 0.4，由 H01 做，须在 v0.4.0-dev.1 冻结显示协议之前加入	OD-U135（移到 0.4）；OD-U137（H01 与期限）
+plans/kosmo-target-scope.md:475	落点	-	新加一条：结果只复制线性文本，LaTeX、两种 MathML 与多种表示在结构化数学版，UnicodeMath 与双向文字在 1.0 之后；写双向文字提前的条件	OD-U135（LaTeX、MathML）；OD-U134（移出双向文字）；OD-U137（其余的去处与提前的条件）
+plans/kosmo-target-scope.md:476	落点	-	新加一条：二维模板只有六种；矩阵的排版语料随 E10，大运算符、上下限与重音的排版以及求导、积分与求和的模板随 E12 的升级，都在结构化数学版；for、if 模板随 C07；下标输入模板不做、没有排版本	OD-U137
+plans/kosmo-target-scope.md:477	落点	可选内容：I04 在 0.3 可选；I07 由负责人要求时插入	两项 0.3 都不做；I04 的原始模式没有排版本；I07 的插入条件不变	OD-U134；OD-U137（I04 的落点）
+plans/kosmo-target-scope.md:490	落点	0.4 内容 H：H01（设备第一屏）	H01 加 Scratchpad 的全局快捷键与系统键的动作	OD-U135（快捷键移到 0.4）；OD-U137（系统键）
+plans/kosmo-target-scope.md:510	变更	0.4 的第一屏外壳：没有写快捷键与系统键	加：快捷键所需的外壳事件在冻结协议 v0 之前加入；设备登记的系统键现在都只会变成“切换”，在 0.4 改	OD-U135（快捷键移到 0.4）；OD-U137（期限与系统键）
+plans/kosmo-target-scope.md:511	落点	-	0.4 的范围说明新加一条：开关与单选组、分隔视图、列表的虚拟化与多选随首个调用者在 0.4 建（C01，UD-118），不另计代码与部分	OD-U137
+plans/kosmo-target-scope.md:551	落点	-	0.5 的范围说明新加一条：复选框、键位提示条随首个调用者在 0.5 建（C01，UD-118），不另计代码与部分	OD-U137
+plans/kosmo-target-scope.md:593	落点	结构化数学版内容 E：E10（结构化输入）	E10（整体）	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:594	落点	结构化数学版内容 Y：Y12（内容型 MathML）	Y12（LaTeX、两种 MathML 与多种表示一起复制）	OD-U135（LaTeX、MathML）；OD-U137（其余的去处）
+plans/kosmo-target-scope.md:599	预算	结构化数学版：约 17 个任务、PR 上限约 44	约 18、46，含 0.3 移来的 E10（1 个任务、2 个 PR）	规则推出
+plans/kosmo-target-scope.md:603	变更	结构化数学版门第 1 项：结构化输入输出、单位与显示设置等	前面加矩阵与向量输入	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:610	落点	以 kalyx 0.7 为前提的部分：矩阵转换（E10 的结构化输入部分）；没有写 0.3 不做的外形	矩阵的转换（E10）；加：随 kalyx 的升级（E12）补上大运算符、上下限与重音的排版，以及求导、积分与求和的二维模板	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:611	落点	-	新加一条：矩阵与向量的编辑模型与排版语料（E10）、LaTeX 与表现型 MathML 等（Y12）；计算器里第二个操作数的输入栏也在这一版（E11）	OD-U134（移出 E10）；OD-U135（LaTeX、MathML）；OD-U137（其余的去处与输入栏）
+plans/kosmo-target-scope.md:691	落点	1.0 之后的清单 G：G03	加 G04（双向文字）	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:692	落点	-	1.0 之后的清单新加一行 Y：Y12（UnicodeMath）	OD-U137
+plans/kosmo-target-scope.md:695	变更	1.0 之后的理由：没有写双向文字与 UnicodeMath	加两条理由与双向文字的提前条件	OD-U137
+plans/kosmo-target-scope.md:699	计数与摘要	拆分的代码导言：100 个代码；实例化只写到 0.2	99 个；写明“不排”的读法；加 0.3 的里程碑编号、计划页与 code-tasks.tsv 的链接，格中不写任务编号	规则推出；koine 0.3 答复第 1 问
+plans/kosmo-target-scope.md:742	落点	拆分表 G04 的 0.3：回退与双向文字	0.3：字体回退；1.0 之后：双向文字	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:745	落点	拆分表 C01 的 0.2：其余基础控件	加括注：没有调用者的控件各随哪个代码建（UD-118）	OD-U137
+plans/kosmo-target-scope.md:748	落点	拆分表 E02 与 E12 两行之间有 E10 一行（0.3：编辑模型；0.7：结构化输入）	删去 E10 一行：它整体落在 0.7，不再是拆分的代码	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:759	落点	拆分表 Y12：0.3 纯文本与表现型导出；0.7 内容型 MathML；0.8 图像导出	0.3 线性文本的复制；0.7 LaTeX、两种 MathML 与多种表示一起复制；0.8 图像导出；1.0 之后 UnicodeMath	OD-U135（LaTeX、MathML）；OD-U137（其余的去处）
+plans/kosmo-target-scope.md:770	落点	拆分表 H01 的 0.4：设备第一屏	加 Scratchpad 的全局快捷键与系统键的动作，括注写期限	OD-U135（快捷键移到 0.4）；OD-U137（期限与系统键）
+plans/kosmo-target-scope.md:786	落点	拆分表 I04 的 0.3：原始模式（可选）	不排：原始模式（可选，0.3 不做，未排版本）	OD-U134；OD-U137
+plans/kosmo-target-scope.md:807	计数与摘要	代码清单导言：97 个整体、100 个拆分；实例化只写到 0.2	98 个整体、99 个拆分；2026-12-22 重核一次；加 0.3 的里程碑编号	规则推出
+plans/kosmo-target-scope.md:817	计数与摘要	代码清单 0.7 行：14 个整体代码	加 E10，15 个	规则推出
+plans/kosmo-target-scope.md:832	计数与摘要	条目表「kalyx 升级与文法扩展」：未实例化	部分实例化：kosmo/0.3/F01–F03、F07（只写里程碑编号；任务编号在 code-tasks.tsv）	规则推出
+plans/kosmo-target-scope.md:833	计数与摘要	条目表「近似显示与显示设置」：未实例化	部分实例化：kosmo/0.3/F05–F07	规则推出
+plans/kosmo-target-scope.md:834	计数与摘要	条目表「二维公式编辑」：未实例化；只写结构化输入在结构化数学版	部分实例化：kosmo/0.3/F00–F03、F06；加矩阵与向量输入（E10）在结构化数学版	规则推出；OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:835	计数与摘要	条目表「Scratchpad 其余部分」：未实例化	部分实例化：kosmo/0.3/F03–F07	规则推出
+plans/kosmo-target-scope.md:836	落点	条目表「主机交互前端」：终端的行内编辑在 0.3，可选	可选，0.3 不做，未排版本	OD-U134；OD-U137
+plans/kosmo-target-scope.md:893	落点	CAP-02 的备注只写矩阵的线性写法由 kalyx 决定	加：0.3 不含矩阵编辑与矩阵的排版语料，都在结构化数学版	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:894	落点	CAP-03 的备注为空	写明 E12 只指单位字面量（结构化数学版）	规则推出
+plans/kosmo-target-scope.md:903	落点	CAP-12 的代码没有 E15	加 E15	规则推出
+plans/kosmo-target-scope.md:913	落点	CAP-22 的代码没有 G 域	加 G 域	规则推出
+plans/kosmo-target-scope.md:922	落点	IF-03 的代码：E16、E05、E06、E07、Y01、Y02、Y06	加 E02、E09、E12、E17、Y07	规则推出
+plans/kosmo-target-scope.md:963	落点	-	接口表新加一行：std 接口放行表，落点 Z04，登记由 kosmo/0.3/F08/T00 写入	规则推出
+plans/kosmo-target-scope.md:1054	索引	“以后”子表的导言：原文在清单	加：L03、L06 两行随 0.3 的实例化改过，以本表为准	规则推出
+plans/kosmo-target-scope.md:1060	落点	L03：0.3 的 E10（编辑模型）；结构化数学版的 E10（结构化输入）	结构化数学版的 E10（矩阵与向量输入）	OD-U134（移出）；OD-U137（去处）
+plans/kosmo-target-scope.md:1063	落点	L06：0.3 的 E12 与 N17；结构化数学版的 Y06 与 Y08	0.3 加 Y07、Y08（极坐标只给近似的模与辐角）；结构化数学版的 Y08 写明精确的极坐标写法	OD-U137
+docs/research/kosmo-target-foundations.md:46	落点	域研究总页“1.0 之后”的括注没有双向文字与 UnicodeMath	加双向文字、UnicodeMath 的导出	OD-U137
+docs/research/kosmo-target/e-math-editing.md:883	落点	E10 的版本落点：0.3 编辑模型，结构化数学版结构化输入；行列操作在 0.3	结构化数学版：全部，行列操作随它；写原定与移出、提前的条件。同改的行：344、399	OD-U134（移出）；OD-U137（去处）
+docs/research/kosmo-target/e-math-editing.md:888	落点	E10 的要点：0.3 交付的矩阵编辑不能计算	编辑模型若先于转换交付就不能求值，两者因此放在同一版	OD-U137
+docs/research/kosmo-target/e-math-editing.md:788	落点	E09 的版本落点：0.3 全部，没有写外形的范围	加：外形只做用得到的六种，其余的去处见目标全集 0.3 的范围说明	OD-U137
+docs/research/kosmo-target/e-math-editing.md:1017	排序	E12 的版本落点：kalyx 0.2 的升级排在队尾	排在前部	OD-U136
+docs/research/kosmo-target/e-math-editing.md:1047	落点	模板表：函数定义、for、if 等程序模板同在一行，都在 0.3	拆成两行：单行函数定义在 0.3；for、if 等程序模板随代码编辑器（C07），不在 kosmo 0.3。同改的行：1048、1074	OD-U134；OD-U137
+docs/research/kosmo-target/e-math-editing.md:1094	落点	E13 的版本落点：函数类与程序模板随 E12 的两次升级可用；微积分模板在结构上可以先有	函数类模板与函数定义模板随两次升级可用；程序块的模板随代码编辑器（C07）；求导、积分与求和的二维模板 0.3 不做，随 E12 在结构化数学版的升级	OD-U134；OD-U137
+docs/research/kosmo-target/e-math-editing.md:1402	依赖	0.3 的次序图含 E10 编辑模型	去掉 E10	OD-U134
+docs/research/kosmo-target/e-math-editing.md:1404	依赖	0.3 的次序图：E13 程序模板	E13 函数定义模板	OD-U134
+docs/research/kosmo-target/e-math-editing.md:1405	依赖	0.7 的次序图：E10 结构化输入	E10 矩阵与向量输入	OD-U134（移出）；OD-U137（去处）
+docs/research/kosmo-target/e-math-editing.md:1413	排序	0.3 的次序说明：两次升级都在队尾；含矩阵模型与程序模板	kalyx 0.2 的升级在前部，kalyx 0.3 的升级在队尾；去掉矩阵模型，程序模板改为函数定义模板	OD-U136；OD-U134
+docs/research/kosmo-target/y-math-typesetting.md:1199	落点	Y12 的版本落点：0.3 线性文本、二维文字、UnicodeMath、LaTeX、MathML 与多表示的打包；0.7 内容型 MathML	0.3：线性文本的复制；0.7：LaTeX、两种 MathML 与多种表示一起复制；1.0 之后：UnicodeMath；二维文字随多种表示一起复制。同改的行：40、42、45、1130、1131、1132、1133、1138、1200、1202、1265、1398、1401、1404	OD-U135（LaTeX、MathML）；OD-U137（其余的去处）
+docs/research/kosmo-target/y-math-typesetting.md:378	落点	Y03 的版本落点：0.3 全部实现	外形只做用得到的几种；矩阵、大运算符、上下限与重音在结构化数学版	OD-U137
+docs/research/kosmo-target/y-math-typesetting.md:154	排序	P0 的行种类随 kalyx 0.2 的升级，排在 0.3 的队尾	排在前部；队尾只剩 Y07。同改的行：40、257、1398、1399	OD-U136
+docs/research/kosmo-target/y-math-typesetting.md:490	落点	Y04 与 I04：原始模式在 0.3，可选	0.3 不做、未排版本。同改的行：465	OD-U134；OD-U137（I04 的落点）
+docs/research/kosmo-target/y-math-typesetting.md:1090	依赖	Y11（0.5）的前置：Y12 在 0.3 的表现型导出机制	这一机制改到结构化数学版，写明晚于 Y11 所在的 0.5	OD-U135
+docs/research/kosmo-target/g-rendering-text.md:426	落点	G04 的版本落点：0.3 回退与双向文字	0.3：字体回退；新加一条“1.0 之后：双向文字”，写提前的条件。同改的行：346、420、427、432、435、650、653	OD-U134（移出）；OD-U137（去处）
+docs/research/kosmo-target/c-controls.md:151	落点	C01 的版本落点：0.2 其余基础控件	加：没有调用者的不在 0.2 建，各随首个调用者（UD-118）；示例标题随改。同改的行：36、85、90、1266	OD-U137
+docs/research/kosmo-target/c-controls.md:239	落点	双向文字在 0.3 补上	1.0 之后补上。同改的行：227	OD-U134（移出）；OD-U137（去处）
+docs/research/kosmo-target/w-framework-core.md:782	落点	W 域引 G04：0.3 的回退与双向文字	0.3 的字体回退、1.0 之后的双向文字	OD-U134（移出）；OD-U137（去处）
+docs/research/kosmo-target/i-platform-integration.md:428	落点	I04 的版本落点：0.3 原始模式（可选）	不排：原始模式（可选，0.3 不做，未排版本）；建议次序中 I07 也写明 0.3 不做。同改的行：361、395、408、1113	OD-U134；OD-U137（I04 的落点）
+docs/research/kosmo-target/n-documents-linked-values.md:292	落点	N 域引 I04：原始模式终端是 0.3 的可选内容	可选，0.3 不做、未排版本	OD-U134；OD-U137（I04 的落点）
+docs/research/kosmo-target/h-desktop-environment.md:159	落点	H01 的版本落点：0.4 设备第一屏	加 Scratchpad 的全局快捷键与系统键的动作，写加入的期限。同改的行：1393	OD-U135（快捷键移到 0.4）；OD-U137（期限与系统键）
+docs/research/kosmo-target/u-views-first-party-apps.md:1199	落点	U 域引 kalyx 0.3 的程序语法作为作业输入，只列 E12	加注语句块与多行程序随代码编辑器，代码加 C07	OD-U134；OD-U137
+plans/kosmo-0.3.md:3	计数与摘要	-	新页：10 个里程碑、30 个任务，设 v0.3.0-dev.1 与 v0.3.0 两个检查点；代码到任务的对照在 code-tasks.tsv	OD-U136；OD-U134
+plans/kosmo-0.3.md:88	计数与摘要	-	版本检查点表：v0.3.0-dev.1 收 24 项、第 1–24 位；v0.3.0 收 6 项、第 25–30 位	OD-U134；OD-U136
+plans/kosmo-0.3.md:283	适用范围	-	共用判据与“用到的行”表：VM、GD、VS、RB、DP、KX、UC 七条都用，KX 首次使用	规则推出
+plans/kosmo-0.3.md:376	依赖	-	链深 11，上限 12；跨里程碑移交最多 3 项，收满的有 4 个	规则推出
+plans/kosmo-0.3.md:557	排序	-	推进队列 30 位，N=3 取初值；开局第 1–4 位可执行	规则推出；OD-U136
+plans/kosmo-0.3.md:614	预算	-	预算 78 个 PR（v0.3.0-dev.1 为 64，v0.3.0 为 14），止损线 117	OD-U134；OD-U136
+progress/projects/kosmo-0.3.md:3	索引	-	新页：指向页，标题与 0.2 的指向页逐个对应；不设“活动位数”一节，活动位数取初值 3	koine 0.3 答复第 1 问
+progress/projects/kosmo-0.3.md:21	计数与摘要	-	版本检查点表：v0.3.0-dev.1、v0.3.0 都未打	OD-U134
+progress/data/kosmo-0.3/README.md:11	索引	-	新目录：README 登记实例化记录的三张附表	规则推出
+plans/kosmo.md:166	别线引用	滚动实例化：每版宜在 15–30 个任务、30–60 个 PR 之内	不改：krino、koine 引用这一条，0.3 的超出写在 0.3 阶段计划与目标全集	OD-U134
+plans/kosmo.md:225	变更	V 主线：形式化作业单独、非 required，照抄与同步的做法同 kalyx	不改：0.3 没有 V 主线；kalyx 已把几项形式化检查设为 required，kosmo 跟不跟在 0.4 实例化时交负责人定	规则推出
+plans/kosmo.md:244	变更	kalyx 一条：只经 kalyx 的输出行读取结果	不改：值编码与摘要只用于核对与保存一句，随 kosmo/0.3/F07/T03 的 PR 加	OD-U137
+plans/kyto.md:19	别线引用	kyto 交付计划写“同 kosmo”的条目：公开仓库的写法、计划变更的登记等	不改：所引的条文不在 kosmo 交付计划随 0.3 实例化改动的 14 行里，受影响 0 处	规则推出
+plans/krino.md:68	别线引用	krino 交付计划写“同 kosmo”的条目：标签、版本号、检查点、滚动实例化、等待等	不改：所引的条文不在 kosmo 交付计划随 0.3 实例化改动的 14 行里，受影响 0 处	规则推出
+plans/koine.md:92	别线引用	koine 的止损引用 kosmo 的滚动实例化	不改：该条未动	规则推出
+plans/roadmap.md:9	别线引用	R04 的叙述：0.1 的内容与“0.2–1.0 见交付计划”	不改：写的是 0.1 的内容，其余版本仍从交付计划进入	koine 0.3 答复第 1 问
+docs/governance/tracking.md:16	索引	编号示例中 kosmo 的里程碑为 0.1 的	不改：示例说明写法，规则不变	规则推出
+docs/architecture/formula-conversion.md:15	落点	IF-03 约定：0.2、0.3 两节随目标全集 0.3 的 E16	不改：仍成立；由 kosmo/0.3/F01/T03 与 kosmo/0.3/F07/T03 的 PR 加节	规则推出
+progress/projects/kosmo-0.2.md:3	索引	0.2 的指向页	不改：指向页的内容在台账，下一阶段的链接写在 0.2 阶段计划的页首	koine 0.3 答复第 1 问
+progress/projects/kosmo-0.1.md:4	索引	0.1 状态页的页首：0.3–1.0 见目标全集	不改：0.3 的计划与状态可从目标全集进入	规则推出
+plans/kosmo-target-scope.md:958	落点	接口表 IF-12 一行：需求 v1 的登记	不改：v2 由 kosmo/0.3/F07/T04 登记时追加	规则推出
