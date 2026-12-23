@@ -38,8 +38,8 @@ resolves: [OD-C77, OD-C78]
 
 ## 发现
 
-- （中）CD-128：会话中 `eval`、`expand`、`diff` 一类读 `input` 的操作能不能含用户函数调用，契约没有写明。会话契约说操作数的解析对着 `UserCallTable` 的只读视图进行（`kalyx@afd337d21:docs/components/session/contract.md:176–180`），命令入口契约只写以 `input` 读（`kalyx@afd337d21:docs/components/command/contract.md:571–573`），没有说改用 `parse_with_calls`。归 `kalyx/0.3/F06/T00`、`kalyx/0.3/F05/T00`。
-- （中）CD-129：集合字面量与程序由哪个操作、哪个起始符号读，契约没有写明：单独一行 `[1, 2]`、`session-set` 的输入、`col-*` 的操作数，以及执行 `program { … }` 的操作（会话操作的闭合清单中没有它，`kalyx@afd337d21:docs/components/command/contract.md:649–672`）。归 `kalyx/0.3/F05/T00`、`kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T01`。
+- （中）CD-128：会话中 `eval`、`expand`、`diff` 一类读 `input` 的操作能不能含用户函数调用，契约没有写明，字面也不一致。会话契约说操作数的解析对着 `UserCallTable` 的只读视图进行（`kalyx@afd337d21:docs/components/session/contract.md:176–180`）；命令入口契约说各操作都用 `parse` 读（`kalyx@afd337d21:docs/components/command/contract.md:690–694`），而 `parse` 传空表。归 `kalyx/0.3/F05/T00`（解析留成可带函数表）、`kalyx/0.3/F06/T00`（交付 `parse_with_calls`）、`kalyx/0.3/F06/T01`（接进会话的求值，补正例与负例）。
+- （中）CD-129：集合字面量与程序由哪个操作、哪个起始符号读，契约没有写明：单独一行 `[1, 2]` 与 `col-*` 的操作数；`session-set` 所包的请求用哪个操作读集合字面量（`kalyx@afd337d21:docs/components/session/contract.md:134–138` 只说带着该请求的各字段）；执行 `program { … }` 的操作叫什么（`kalyx@afd337d21:docs/components/program/contract.md:226–228` 没有给名字，会话操作的闭合清单中也没有，`kalyx@afd337d21:docs/components/command/contract.md:649–672`）。归 `kalyx/0.3/F05/T00`、`kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T01`。
 - 以上两项是核对 kosmo 0.3 的询问时看到的，不在本次批准之内，只登记；要改会签的文字时先送签。
 - （低）CD-127：命令入口契约还没有实现的几项，写进 Current deviations（1978–1980 行）之后由谁删去，计划没有写；CD-120 只说了会话一项由 `kalyx/0.3/F05/T00` 更新。建议由实现它们的任务各自更新：
   - 行模式的第 5 个字段（`kalyx@afd337d21:docs/components/command/contract.md:1405`）由 `kalyx/0.3/F05/T03`，REPL 的退出码（同一行）由 `kalyx/0.3/F06/T03`；
@@ -55,3 +55,4 @@ resolves: [OD-C77, OD-C78]
 
 - 算出来的数都不变。脚本 `artifacts/kalyx/0.3-od-c75/scripts/check_plan.py` 对改动前后的计划各跑一次（输出在 `artifacts/kalyx/0.3-od-c77/draft-checks.txt`），都是 ALL OK：63 个任务，214 个 PR，完整门 54 次，1.5 倍线 321，19 个任务行含级 2 改动，队列第 1–63 位，链深 11。
 - 四处都在原行内改，两页的行号不变。
+- 审查：级 0，两轮，每轮一名没有参与起草的代理。第 1 轮看草稿，changes（报告 `draft-review-od-c77.md`，SHA-256 `b5439bce71ff7bfa241423805553e21bb0bc9dbbcc9e48c09766b1a6f85518dd`）；第 2 轮看 `koine@56a136547`，changes（中 1、低 3，`review-r2.md`，SHA-256 `e0c4f16528531114c2d0a622d11adb2f740b38abb3ee12c32c5ac7b9bd819ed5`）；意见都已改入。两份在 `artifacts/kalyx/0.3-od-c77/`，不入库。
