@@ -104,6 +104,8 @@
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
 | OD-C85 | kalyx/0.3/F03/T04 的 D3 要把新解析入口 parse_literal 的名字写进 api/root-names.txt；kalyx/0.3/F06/T00 的 D2 与 kalyx/0.3/F06/T03 的 D5 写法相同。但 ADR-0103 的 DP10（OD-C52 A3）写新解析入口不增 crate 根导出，而 api/root-names.txt 只列 crate 根的名字，多写一个 tests/root_names.rs 就不过。两边不能都照字面做到，以哪一边为准？ | `kalyx/0.3/F03/T04`、`kalyx/0.3/F06/T00`、`kalyx/0.3/F06/T03`、`kalyx/0.3/F03/T04#D3`、`kalyx/0.3/F06/T00#D2`、`kalyx/0.3/F06/T03#D5` | 照 ADR-0103：入口只在模块里，名字写进所属契约，api/root-names.txt 只收新增的 crate 根名字；以一次计划变更改正三处判据的措辞；照判据字面：入口在 crate 根再导出，名字写进 api/root-names.txt；修订 ADR-0103 的 DP10 与公开接口约定 3 |
+| OD-C86 | 值模型的 Lean 规格与已会签的会话契约在“给会话赋值”一步不一致：版本号到 u64 上限时，契约报 Internal 并先于存储检查，规格 Env.assignChecked（kalyx@2463b9d7a:verification/Kalyx/Spec/Value/Cost.lean:231–242）报 ResourceLimit(Work) 并排在存储检查之后，也不拒绝保留名（CD-97）。实现照契约，已定。规格何时改正、由哪个任务改？ | `kalyx/0.3/F05/T00`、`kalyx/0.3/V05/T01`、`kalyx/0.3/F05/T00#D2` | 另立一个小任务，只改正这一处规格与受影响的证明；由 kalyx/0.3/V05/T01 顺带改正，它的预算加 1 个规格 PR；推迟到 0.4 的规格下一版，v0.3.0 带着这处已写明的不一致发布 |
+| OD-C87 | kalyx/0.3/F05/T00 的批 2（勾 D1、D4、D5）要用 kalyx/0.3/F03/T02 批 1 的列表显示与 kalyx/0.3/F04/T01 批 3 的各值种类接口，两者都不在它的依赖列，也不在计划的前提表。怎样处理？ | `kalyx/0.3/F05/T00`、`kalyx/0.3/F05/T00#D1`、`kalyx/0.3/F05/T00#D4`、`kalyx/0.3/F05/T00#D5` | 写进前提表：D1、D4、D5 等这两批合入，批 1（D2、D3）不等，照常开工；不写前提：由本任务自己补缺的接口与列表显示，与正在进行的两个任务改同样的文件 |
 
 ### 已决定
 
