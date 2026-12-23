@@ -42,7 +42,7 @@ casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:921–924	4	改写
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:925–934	10	不带入	2	-	kalyx/0.3/F03/T03	append_shifted：共享节点之后没有下标要移
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:935	1	切除	-	function	kalyx/0.3/F06/T01	append_shifted 中 Map、Filter 的分支
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:936–945	10	不带入	2	-	kalyx/0.3/F03/T03	append_shifted 的其余
-casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:946–963	18	搬运	2	-	kalyx/0.3/F03/T03	zip_forecast
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:946–963	18	搬运	2	-	kalyx/0.3/F03/T03	zip_forecast；有待配对的值时左侧先加 1 再传入，见出入表 S17
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:964–1013	50	改写	1	-	kalyx/0.3/F03/T03	list_lengths、copy_sources
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1014–1053	40	改写	3	-	kalyx/0.3/F03/T03	tuple_values、enumerated_tuple
 casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1054–1058	5	改写	2	-	kalyx/0.3/F03/T03	Clone

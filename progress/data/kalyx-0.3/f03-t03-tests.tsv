@@ -38,13 +38,14 @@ casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:586	cardin
 casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:620	word_boundaries_have_no_wrapping_counter_or_sentinel	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	基数改为 Integer
 casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:712	every_budget_prefix_preserves_errors_work_and_borrowed_positions	搬运	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	-
 casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:731	malformed_positions_and_cancelled_requests_do_not_mutate_state	搬运	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	-
--	zip_takes_three_steps_and_ends_with_the_input_it_consults	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2
+-	zip_takes_three_steps_and_ends_with_the_input_it_consults	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；不含 filter 的一半取自 tests.rs:172–192、200–208：依次得 Skip、元组、Done；第一步之后留着左侧给出的值，剩余个数仍为 1，见出入表 S17；两侧都是 range(0, 256, 1) 时第一步之后剩 256 个，漏加 1 会得 255，费用少 1 字节
 -	iterator_costs_follow_the_formula_and_each_limit_is_exact	新写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	D2 的计费公式
 -	equal_iterators_compare_by_their_stored_forms	新写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	D1；存储形相同为 True，不同为 Unknown
 -	zero_steps_and_values_that_are_no_list_are_refused	新写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/tests.rs	D1；InvalidInterval 与 Unsupported
+-	choices_of_no_positions_are_the_product_without_factors	新写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/tests.rs	D1；见出入表 S16；permutations 与 combinations 的 k 为 0 时，阶段为直积，来源与位置都空，k 为 0，剩 1 个；来源不是列表仍得 Unsupported；有因子的 product 存的 k 也为 0
 -	a_forecast_rejects_before_the_first_step	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；物化的预测不计费、不改 Context，永不结束的在第一步之前报 Nodes
 -	a_counter_reports_the_integer_limit_only_at_the_step_that_needs_it	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；见出入表 S03
--	finished_iterators_stay_finished_and_keep_their_stage	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；见出入表 S01、S02
+-	finished_iterators_stay_finished_and_keep_their_stage	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；见出入表 S01、S02；左侧较长的 zip 结束后仍留着待配对的值，再推进仍得 Done，剩余个数为 0
 -	doubling_a_list_multiplies_the_cost_calls_of_its_materialization_by_at_most_two_and_a_half	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2 规模用例一
 -	doubling_the_steps_multiplies_the_cost_calls_by_at_most_two_and_a_half	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2 规模用例二
 -	a_hundred_thousand_nested_zips_use_a_fixed_stack	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D3
@@ -55,5 +56,5 @@ casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:731	malfor
 -	storage_limits_hold_without_a_work_limit	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5
 -	iterators_are_built_and_stepped_within_their_exact_bounds	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5；17 个代表输入
 -	random_requests_end_with_their_value_or_a_listed_error	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5；256 条
--	iterator_display_determinism_and_output_bounds	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；文本见出入表 S15；批 2 核 6 种阶段的初始状态，推进之后与结束之后的状态在批 3 补上；输出字节恰够时成功，少 1 时得 ResourceLimit
--	iterator_display_grammar_parses_back	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；读回根阶段与各字段，再写出同样的文本；区间与计数另由字段重建，存储形相同；批次同上一行
+-	iterator_display_determinism_and_output_bounds	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；文本见出入表 S15；批 2 核 6 种阶段的初始状态，推进之后与结束之后的状态在批 3 补上，其中 zip(range(0, 2, 1), range(0, 1, 1)) 依次写 pending=none、推进一步 pending=term、再一步 pending=none、第三步与结束之后 pending=term；输出字节恰够时成功，少 1 时得 ResourceLimit
+-	iterator_display_grammar_parses_back	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；读回根阶段与各字段，再写出同样的文本；区间与计数另由字段重建，存储形相同；批次同上一行，批 3 补有待配对值的 zip

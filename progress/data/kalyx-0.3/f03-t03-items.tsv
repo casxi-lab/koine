@@ -3,10 +3,10 @@ D1	受检构造	IteratorValue::range	半开区间，步长为非零整数	casxi-
 D1	受检构造	IteratorValue::counter	永不结束的计数，步长非零	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:272–295
 D1	受检构造	IteratorValue::repeat	反复给出同一个值，命令 iter-repeat	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:298–322
 D1	受检构造	IteratorValue::list	逐个给出列表的元素	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:325–358
-D1	受检构造	IteratorValue::zip	两个输入成对，随先结束的一个结束	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:481–516
-D1	受检构造	IteratorValue::product	列表的直积，没有因子时给出一个空元组	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:589–591
-D1	受检构造	IteratorValue::permutations	取 k 个位置的排列	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:593–600
-D1	受检构造	IteratorValue::combinations	取 k 个位置的组合	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:602–609
+D1	受检构造	IteratorValue::zip	两个输入成对，随先结束的一个结束；一步只问一侧，左侧给出的值先作为待配对的值留在阶段中，下一步再问右侧	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:481–516、709、735–741
+D1	受检构造	IteratorValue::product	列表的直积，没有因子时给出一个空元组；k 存 0	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:589–591
+D1	受检构造	IteratorValue::permutations	取 k 个位置的排列；k 为 0 时换成没有因子的直积，见出入表 S16	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:593–600、533–549
+D1	受检构造	IteratorValue::combinations	取 k 个位置的组合；k 为 0 时换成没有因子的直积，见出入表 S16	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:602–609、533–549
 D1	恢复	collection.rs:31	src/value/collection.rs 声明 iteration 模块	casxi-cas@f2d2fba:src/environment/collection.rs:31
 D1	恢复	collection.rs:35	src/value.rs 与 collection.rs 再导出	casxi-cas@f2d2fba:src/environment/collection.rs:35
 D1	恢复	collection.rs:36	再导出 IteratorAdvance、IteratorForecast、IteratorStep、IteratorValue；IteratorOperation 归 kalyx/0.3/F05/T04	casxi-cas@f2d2fba:src/environment/collection.rs:36
@@ -18,8 +18,8 @@ D1	恢复	collection.rs:1057	复制：Value 的引用计数与 clone_box	casxi-c
 D1	契约	COL-R13 补列 Repeat	两张表述都改：需求表一行与“Canonical forms of iterators”一节的阶段清单（OD-C76 A1）	kalyx@5ed4afdc5:docs/components/value/contract.md:793
 D2	驱动	step	推进一次并给出下一个值，原值不变；返回 Settled，状态留给 filter	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:678–680
 D2	驱动	materialize	先查预测，再逐步推进并准入每个元素	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:682–685
-D2	计费公式	迭代器	(1, 8) 加各阶段的费用；区间 0 到 2 步长 1 为 (5, 40)	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:80–83
-D2	计费公式	阶段	(1, 16+f)，f 为预测个数的字节数，未知与永不结束时为 0；枚举另加 8 乘以（位置数+来源数）	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:84–109
+D2	计费公式	迭代器	(1, 8) 加各阶段的费用；区间 0 到 2 步长 1 为 (5, 40)。值模型契约还没有迭代器的公式，这四条由本行在批 2 写进它的 Storage cost formulas 一节，kalyx/0.3/V05/T03 引用	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:80–83
+D2	计费公式	阶段	(1, 16+f)，f 为剩余个数的字节数，未知与永不结束时为 0，zip 的剩余个数照出入表 S17 算；枚举另加 8 乘以（位置数+来源数）	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:84–109
 D2	计费公式	阶段中的整数	位长 l 的整数 (1, l+4)，与它作值时相同	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:259–271
 D2	计费公式	阶段中的值	来源、反复的值与待配对的值按各自缓存的费用计	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:239–252
 D2	平方模式	每步重算	poll 每个事件都调 recost，把该阶段连同它保留的整个来源重算一遍：n 个元素的列表物化要 n² 量级；改为节点缓存子树费用，一步只重算路径上各节点自身的一项	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:752–754、810–822；graph.rs:28–30、48–190
