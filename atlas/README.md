@@ -1291,12 +1291,12 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     any reference: at most ADR's floor, or in the ledger. The ADR numbers the ledger voided and still
     leases go to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without
     such a project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a
-    project of its YAML head (krino's, while it has not cut over or is rolled back, one koine's project
-    session leased, the head naming koine too); one on a voided number passes the step and is the
-    extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
+    project of its YAML head (for a project not in 台账, that is with no row, 影子 or 已回退, which has no
+    lease: a number koine's project session leased, the head naming koine too); one on a voided number
+    passes the step and is the extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
     (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
-    lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers;
-    krino, which joined later, does not count (OD-D661).
+    lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers; a
+    project that joined later does not count (OD-D661).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's, kosmo's and krino's `## 版本检查点`,
@@ -2465,8 +2465,8 @@ koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's
 agent recognises the project from the working directory of the tool's process, which it reads itself
 (Guards and the ledger agent, above; koine/0.3/A05/T03 D3), and under `npm run` that is the `atlas/` of
 the checkout it runs in. There is no `--cwd` (a usage error, exit 2): run the tool in the project's
-worktree (for krepi, kalyx, kosmo, kyto and krino, a koine worktree whose name starts with the project's
-key and `-`, or their own repository's). npm's `INIT_CWD` (else the working directory) is only where
+worktree (for a project other than koine, a koine worktree whose name starts with the project's key and
+`-`, or its own repository's). npm's `INIT_CWD` (else the working directory) is only where
 the relative paths of `--draft`, `--file` (after the artifacts directory) and `fill` are read from. A command
 per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
 `task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,
