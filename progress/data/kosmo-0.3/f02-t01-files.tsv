@@ -13,11 +13,11 @@ README.md	1	款数与许可	-
 docs/architecture.md	1;2;3	“Glyphs”“Text stack”“Fonts”“Math font”四节、“Determinism rules”的字体来源一条、外部包表的 `skrifa` 一行、组件表一行	kosmo/0.3/F02/T05
 docs/scope.md	2	第 123 行的字体一句	-
 docs/features/framework/text.md	1;2;3	全页	-
-docs/features/framework/runtime.md	2	取字体的三处	kosmo/0.3/F02/T05;kosmo/0.3/F02/T00
+docs/features/framework/runtime.md	2;3	取字体的几处；PR 3 写读取计数的方法	kosmo/0.3/F02/T05;kosmo/0.3/F02/T00
 docs/features/framework/layout.md	2	“two fonts”两处	kosmo/0.3/F02/T00;kosmo/0.3/F02/T05
 docs/features/desktop/calculator.md	2	资源一句	-
 framework/text/Cargo.toml	2	说明一行	-
-framework/text/src/lib.rs	2;3	文档与导出	-
+framework/text/src/lib.rs	1;2;3	文档与导出	-
 framework/text/src/fonts.rs	2;3	第三款、轮廓检查、错误名、计数	-
 framework/text/src/math.rs	2;3	新文件：`MathFont`	-
 framework/text/src/math/	2;3	新目录：读表、裁切与各自的测试	-
@@ -29,14 +29,14 @@ framework/text/tests/support/golden.rs	3	新金样	-
 framework/text/tests/golden.rs	3	新金样	-
 framework/text/tests/golden/	3	新金样与 MANIFEST	-
 framework/text/tests/determinism.rs	2	另一个进程的掩码	-
-framework/text/tests/coverage.rs	2	补参数	-
+framework/text/tests/coverage.rs	2	数学字体的文件与码位清单	-
 framework/text/tests/text_seams.rs	2	补参数	-
 framework/text/tests/trusted_assets.rs	2	若用到字体集则补参数	-
 framework/text/tests/math_font.rs	2	新测试二进制	-
 framework/text/tests/math_glyph_cache.rs	3	新测试二进制	-
 framework/text/tests/text_work.rs	3	新测试二进制，只在 `call-probes` 下	-
 framework/text/tests/data/	2;3	162 个码位、对照表、一屏公式	-
-framework/ui/src/shell.rs	2	只动 `start` 与资源常量及其文档	kosmo/0.3/F02/T05
+framework/ui/src/shell.rs	2;3	PR 2 只动 `start` 与资源常量及其文档；PR 3 加读取计数的方法	kosmo/0.3/F02/T05
 framework/ui/src/shell/tests.rs	2	补参数与第三个资源	kosmo/0.3/F02/T05
 framework/ui/src/lib.rs	2	“two fonts”一句	kosmo/0.3/F02/T00;kosmo/0.3/F02/T05
 framework/ui/src/l10n.rs	2	测试里补参数	-
@@ -64,3 +64,12 @@ desktop/calc/src/run.rs	2	补第三个资源	-
 desktop/calc/src/app/tests.rs	2	补参数	-
 desktop/calc/tests/focus_nav.rs	2	补参数与第三个资源	-
 desktop/shell/src/view.rs	2	补参数	-
+desktop/calc/src/lib.rs	2	“two fonts”一句	-
+desktop/calc/tests/support/mod.rs	2	“two fonts”两句	-
+desktop/kosmo/src/calculator.rs	2	“two fonts”一句	-
+framework/ui/src/layout.rs	2	“two fonts”一句	kosmo/0.3/F02/T00
+framework/controls/src/lib.rs	2	“two bundled fonts”一句	-
+framework/controls/src/label.rs	2	“two bundled fonts”一句	-
+docs/features/desktop/shell.md	2	“two bundled fonts”一句	-
+docs/features/framework/controls.md	2	“two bundled fonts”一句	kosmo/0.3/F02/T00
+docs/features/framework/localization.md	2	“both bundled fonts”一句	-
