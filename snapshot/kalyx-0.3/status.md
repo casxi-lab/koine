@@ -239,6 +239,7 @@
 | CD-165 | 2026-12-23 | OPEN | kalyx/0.3/V03/T01 的开工清点 | （高）照现行源码，级数求和的两个证明目标登记不了：`kalyx@c95c65589:src/number.rs:318`、`:324` 与 `:900`、`:910` 各有两个登记键相同的 From；Error::new 带进 String::from，result-states 已在 Lean 根上声明它；两个目标都要切断 Context，会在根上重名，合并步骤只放过同指纹的定理（`kalyx@c95c65589:xtask/src/formal/merge.rs:563–570`）。都由代码与旧输出推出，没有实跑 | 批 1 先改源码，行为不变（OD-C100）：求和循环取泛型，数的转换与错误的构造收进私有包装函数并在那里切断；合并前重新试提取 1 次 | `kalyx/0.3/V03/T01` |
 | CD-166 | 2026-12-23 | OPEN | kalyx/0.3/V05/T01 的开工清点 | （中）`kalyx@233ed017d:src/value/collection/tree.rs:102` 的 mem::take 没有库模型；Context::charge（177 行等）与 Ordering 的比较（654 行）同 kalyx/0.3/V03/T01 的目标在 Lean 根上重名（重名是推出的，没有实跑） | 批 1 改写源码：mem::replace、match 与 tree.rs 的 charge 包装；合并前试提取一次核对 | `kalyx/0.3/V05/T01` |
 | CD-167 | 2026-12-23 | OPEN | kalyx/0.3/V05/T01 的开工清点 | （高）不透明类型 Observer（`kalyx@233ed017d:src/context/observer.rs:125`）会由 kalyx/0.3/V05/T01 与 kalyx/0.3/V02/T03 的目标各在 Lean 根上声明一次，合并步骤会拒绝（推出，没有实跑） | kalyx/0.3/V02/T03 把 src/context.rs 的记账字段拆成不含 Observer 的结构（级 2）；kalyx/0.3/V05/T01 不取泛型 | `kalyx/0.3/V02/T03` |
+| CD-168 | 2026-12-23 | OPEN | kalyx/0.3/V03/T01 批 1 记录的起草与审查（`kalyx#198`） | （中）初等内核（pi、exp、log、sin 等）的非零工作量在测试中没有写死的期望值：`kalyx@0c09ada99:src/numerical/rb_tests.rs:116` 先量出工作量，`:215` 只与这个量出的数比，再以少 1 的预算查超限；`src/numerical/elementary/enclosures_tests.rs` 与 `tests/numerical.rs` 也只与自己量出的数比。写死的只有 `src/numerical/summer/tests.rs` 的求和循环。内核少计 1 单位，这些测试查不出（由代码推出，没有实跑） | 在 `src/numerical/rb_tests.rs` 给一两个固定输入写死 `work_used`，如 `pi(32, 64)` 为 21,369、`enclose_exp([1/2], 32, 64)` 为 34,389；期望由契约的计费表另算一遍再写 | `kalyx/0.3/V03/T01` |
 
 ### 已处置
 
