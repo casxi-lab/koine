@@ -1,26 +1,27 @@
 ---
 kind: adr
 date: 2026-12-23
-status: proposed
+status: accepted
 projects: [kalyx]
 relations:
   - {type: revises, adr: ADR-0103, part: "规范文法甲的 prog_expr、乙的 ProgExpr、D2 专表甲的记号表与乙的关键字位置表：各加命令调用一种"}
   - {type: revises, adr: ADR-0105, part: "D4 专节：二的判断规则加第 9 条（命令调用），三的算例加 11–13"}
   - {type: consistent-with, adr: ADR-0038, part: "S1 与 S3：文法只在原来报错的位置上扩展，关键字只按位置取义"}
   - {type: consistent-with, adr: ADR-0102, part: "DP10：用户函数与程序的编码不含源文本"}
-concludes: [OD-C103, OD-C106]
+concludes: [OD-C103, OD-C106, OD-C109]
 ---
 
 # {{ADR:command-calls}}：kalyx 0.3 的程序里怎样写命令调用
 
 - 日期：2026-12-23（America/Los_Angeles）；负责人定方向也在同日。
 - 编号：{{ADR:command-calls}}，由 kalyx 项目会话从台账领取。写作时 main（`koine@6b21c62dd`）上最大的编号是 0117。
-- 状态：草稿，待负责人批准。写法、开放哪些命令、能放哪里三题，负责人已定（OD-C106 A1–A3）；全文连同随附的计划变更（决策 9）另等负责人批准一次（OD-C103 A1 的要求），批准后 `status` 改为 `accepted`。写明“负责人已定”“负责人未选”“负责人已否”的直接来自 OD-C103、OD-C104 或 OD-C106；标“设计定”的是写作时的选择，理由写在旁边，随全文一起批准。
+- 状态：已采纳。写法、开放哪些命令、能放哪里三题，负责人已定（OD-C106 A1–A3）；负责人 2026-12-23（UTC）批准全文与随附的计划变更（决策 9），登为 OD-C109。写明“负责人已定”“负责人未选”“负责人已否”的直接来自 OD-C103、OD-C104 或 OD-C106；标“设计定”的是写作时的选择，理由写在旁边，随全文一起批准。
 - 后续变更：暂无。
 - 依据：
   - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1425Z.json`（SHA-256 `5e92c18e04b289c15f0d5fee297a275b8f2b45537387275f966518899885599c`，不入库），登为 OD-C103。A1 选推荐项“能，先批补充 ADR 再做”。选项说明：“补充 ADR 定写法、开放哪些命令（至少 iter-*、col-*、precision、approx，会改动会话的不开放）、能放的位置。并进程序文法任务 F06/T00 的第一批，PR 上限仍为 4。代价：F06/T00 要等 ADR 批准，执行机任务 F06/T01 的工作量增加，值编码规格多一种形状。”A2–A4 与本文无关，由另一个 PR（koine#1651）承接。
   - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1431Z.json`（SHA-256 `eb0a3da0f27e1d78d86fad789af1fb3c0538fe916ca80519632f2e2a9b4cf6cc`，不入库），登为 OD-C104。A3 改正 ADR-0105 的规则 1，本文的规则 9 照改正后的读法写。
   - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1614Z.json`（SHA-256 `3fb6d2556b5966aef24712715092a0ac3c1aa999ab3425345af2aa08db67fe80`，不入库），登为 OD-C106。三题都选推荐项：A1 写法，A2 开放 22 个，A3 能放的位置。
+  - `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1645Z.json`（SHA-256 `34346573fb9d82a8e0ab4ea7ccce954d4155509b247365f8ed2c1701841882bd`，不入库），登为 OD-C109：批准本文（题 4）。
 - 关系：修订 [ADR-0103](0103-kalyx-0.3-grammar.md) 四处、[ADR-0105](0105-kalyx-0.3-session.md) 两处（规则 9 与算例 11–13），见 YAML 头。两份的正文不改，页首各有注记。
 - 基线：`koine@6b21c62dd`；`kalyx@bc0e421d9`；冻结树 `casxi-cas@f2d2fba`。
 - 公开性：本文在私有仓库中。写进 kalyx 的文字只写文法与行为，不写本文、决定、发现与任务的编号。
@@ -36,7 +37,7 @@ concludes: [OD-C103, OD-C106]
 
 ## 问负责人的题
 
-题 1–3 在 2026-12-23 问过，都选推荐项（OD-C106）。没有选的候选写在“不采纳的方案”。题 4 还没有答。
+题 1–3 在 2026-12-23 问过，都选推荐项（OD-C106）。没有选的候选写在“不采纳的方案”。题 4 另问，负责人已批准（OD-C109）。
 
 | 题 | 负责人选的 | 选项写明的代价与限制 | 写进 |
 | --- | --- | --- | --- |
@@ -46,7 +47,7 @@ concludes: [OD-C103, OD-C106]
 
 题 2 的题干另写明：以后要加操作数简单的命令，加一行表、接上执行、补测试就行，文法、字节格式与证明都不改；别的命令要另写一份决定。“操作数简单”的准确意思见第 11 条。
 
-**题 4（待负责人批准）：批准本文。** 批准包括两样附带的东西：
+**题 4（负责人已批准，OD-C109）：批准本文。** 批准包括两样附带的东西：
 
 - 决策 9 的计划变更。新增的判据主要在 `kalyx/0.3/F06/T01` D1（3 个测试，每个命令 ≥1 条正例）；`kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T00`、`kalyx/0.3/F06/T02`、`kalyx/0.3/F06/T04` 与 `kalyx/0.3/V05/T04` 各补一两句。任务数、依赖与 PR 上限不变。
 - 命令入口契约加两句英文（第 10 条）。命令入口契约的改动要负责人批准（`plans/kalyx.md`“合并”一条），批准本文就包括这两句，写进 kalyx 时文字不变就不再问。
@@ -454,6 +455,6 @@ kalyx 的文档由各批顺带改（行号为 `kalyx@bc0e421d9`）：
 ## 执行与证据
 
 - 本文与计划变更、计划变更记录、两处页首注记在同一个 koine PR。OD-C105 A4 定的目标全集登记（Kamp 的六条请求）也随这个 PR 合（`artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T1540Z.json`，SHA-256 `f4868a7f2b78c22d715683850cfb5929a87d1a852cb20a98d777b7ef3a8f27da`，不入库）。这个 PR 只记录负责人的决定，照 TS-03 不计入任何任务预算。
-- `concludes` 只能列整号：OD-C103 中本文只管 A1。题 4 的回答另登一个号，登了之后 `concludes` 加上它。
+- `concludes` 只能列整号：OD-C103 中本文只管 A1。题 4 的回答登为 OD-C109。
 - 次序：本文接着 koine#1651（OD-C103 A2–A4 与 OD-C104）与 koine#1656（OD-C105 A2）改相同的任务行，两个都已在基线中。
 - 核对的命令是 `python3 -I check.py`、`python3 -I ambiguity.py`、`python3 -I examples.py`、`python3 -I codec.py` 与 `python3 -I ops.py`，在“原型结果”一节所写的目录中运行，2026-12-23 五个都以 0 退出。各文件的摘要在那个目录的 `SHA256SUMS`（SHA-256 `61c5a66ee4fc3d2c2c9b6116ab799619537045255da7ef199bb266831a0414a0`）；重跑评审的程序的日志是其中的 `r3-*.log`，程序在 `review-r1-grammar/` 与 `review-r2-grammar/`。只跑了 Python 原型，没有跑 Rust 或 Lean。
