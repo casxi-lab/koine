@@ -1,0 +1,37 @@
+location	class	before	after	basis
+plans/krepi-0.1-v00.md:27	其他	-	新行 V00/T20：交付物、依赖 V00/T18、D1–D6、不含、M（≤4 PR，完整门 ≤2 次）	OD-K11;设计定
+plans/krepi-0.1-v00.md:5	计数与摘要	V00 页导言止于文档对账与工具收尾两行	加“再整理门代码的边界……不改门的行为”一句	规则推出
+plans/krepi-0.1-v00.md:7	计数与摘要	V00 退出条件：本节 17 个任务	18 个任务	规则推出
+plans/krepi-0.1.md:54	排序	检查点表 dev.4 的位次 #65、#68–#81	#65、#69–#82	规则推出
+plans/krepi-0.1.md:55	排序	检查点表 v0.1.0：20 项，位次 #25、#37–#39、#66、#67、#82–#95	标题与任务列加 V00/T20，21 项，位次 #25、#37–#39、#66–#68、#83–#96	OD-K134
+plans/krepi-0.1.md:89	计数与摘要	里程碑表 V00 一行：17 个任务	成果列加“证明门代码的边界整理”，18 个任务	规则推出
+plans/krepi-0.1.md:193	依赖	依赖图说明：V00 前一个节点的任务列表到 V00/T19	加 V00/T20	规则推出
+plans/krepi-0.1.md:359	排序	推进队列导言的排序句止于 V00/T19	加 V00/T20 紧排在 V00/T18 之后、依赖它与理由，属 v0.1.0	OD-K134
+plans/krepi-0.1.md:430–458	排序	推进队列第 68–95 位	第 68 位插入 V00/T20；原第 68–95 位顺延为第 69–96 位，次序不变	OD-K134
+plans/krepi-target-scope.md:77	落点	“证明工程与门”一行的 0.1 任务止于 V00/T19	加 V00/T20	规则推出
+docs/governance/task-scoping.md:78	适用范围	读法表 TS-07 第 5 项 krepi 一格的工具与门任务止于 V00/T19	加 V00/T20 与它的依据（OD-K11，记录）	规则推出
+progress/data/krepi-0.1/README.md:3	索引	导言列到新增 V00/T19 的记录，五份附表	加本记录，六份附表	规则推出
+progress/data/krepi-0.1/README.md:21	索引	-	新增本附表一行	规则推出
+plans/kalyx-0.3.md:84	别线引用	krepi 前提一条：F05/T00 第 82 位、F05/T01 第 87 位	第 83、88 位	规则推出
+plans/kalyx-0.3.md:215	别线引用	同步基线一条：V00/T10 第 92 位	第 93 位；V00/T11 仍为第 63 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	krepi 到达预警：F05/T00 第 82 位、F05/T01 第 87 位、F04/T07 第 85 位、F06/T00 第 89 位、F06/T01 第 90 位	第 83、88、86、90、91 位	规则推出
+plans/krepi.md:17	其他	“仓库内部布局与拆仓触发”一节的出处只写 ADR-0019	另写本次的 ADR；去掉“0.1 期间”	OD-K11
+plans/krepi.md:22	其他	用户态工作区：root、服务、驱动、SDK 与 worker	加 sysroot 的配方与补丁	OD-K11
+plans/krepi.md:29	其他	镜像构建输入的括注：worker crate 与 submodule 指针	加 sysroot 的配方与补丁	OD-K11
+plans/krepi.md:32	其他	理由含 formal guard	改写理由，写明 formal guard 不是理由	OD-K11
+plans/krepi.md:33–38	其他	五条旧条件，复核登记为 OD-K11	五条新条件，不再设常开的决定项	OD-K11;OD-K134;设计定
+plans/krepi-0.1-f05.md:20	其他	F05/T00 的交付物没有写配方放在哪里	加“配方与补丁放在用户态工作区目录树 user/ 内”	OD-K11
+plans/krepi-target-scope.md:744	其他	没有归属，0.2 实例化时问	Lean 在 krino，CPython 的构建配方进移植配方仓；归属已定	OD-K11;OD-K134
+plans/krepi-target-scope.md:793	其他	krepi 交付构建配方，组件的归属没有定	去掉构建配方，写明两个引擎的配方在哪里	OD-K11;OD-K134
+plans/krepi-target-v0.2.md:104	其他	Q-065 三问都没有答	已答复，本版不再问，只剩 glibc 由 0.7 定；加拆仓触发第 1 条的计数	OD-K11;OD-K134;设计定
+plans/krepi-target-v0.2.md:48	其他	「线程化运行时、熵与挂钟」的前提格引 Q-065	删去，本版不再问	规则推出
+plans/krepi-target-v0.4.md:39	其他	「并行作业，Python 与 Lean 首样例」的前提格没有写配方放在哪里	取 CPython 时放进移植配方仓，还没有仓库时由 0.4 实例化立行建仓	OD-K134
+plans/krepi-target-v0.7.md:7	其他	队首：移植入库触发拆仓复核	队首只定 glibc 的配方归哪一边	设计定
+plans/krepi-target-v0.8.md:7	其他	队首：稳定契约是触发条件	写明复核的是用户态平台	规则推出
+plans/krepi-target-v0.8.md:47	其他	「完整 CPython 生态」没有写构建配方放在哪里	加括注	OD-K134
+plans/krepi-target-v0.9.md:52	其他	引用旧的触发第 2 条	改引新文字，Q-065 写作已答复；所问的事不变	规则推出
+docs/governance/repositories.md:34	其他	0.1 期间单仓，复核登记为 OD-K11	单仓；加 sysroot 配方；删去登记一句	OD-K11
+docs/governance/repositories.md:47	其他	OD-K11 登记在待负责人决定	OD-K11 已结案	OD-K11
+docs/governance/repositories.md:65	其他	-	加移植配方仓一句	OD-K11
+docs/decisions/0019-krepi-layout-tiers-checkpoints.md:16	其他	-	页首注记加一句	规则推出
+docs/decisions/0052-krepi-long-term-plan.md:44	其他	暂无	页首注记	规则推出
