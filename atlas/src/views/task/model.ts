@@ -320,12 +320,16 @@ export function nodePrs(rec: Pick<HistoryRecord, 'prs' | 'mentionedPrs'> | undef
 
 export type BudgetScope = NonNullable<Task['budgetUse']>['scope'];
 
-/** Which PRs a budget counts (Task.budgetUse.scope, read from the budget cell). */
-export const BUDGET_SCOPE_LABEL: Record<BudgetScope, { short: string; long: string }> = {
-  components: { short: '实现 PR', long: '只计实现仓库的 PR（casxi-build 记录 PR 不计）' },
+/** What the figure is of a task none of whose records writes `budget_used`: the PRs its scope counts (Task.budgetUse.scope). */
+const BUDGET_SCOPE_LABEL: Record<BudgetScope, { short: string; long: string }> = {
+  components: { short: '实现 PR 数', long: '已合并的实现仓库 PR 数，不含 koine 的 PR，不是预算用量；预算把 koine 的 PR 计入的，实际用量以关闭记录为准' },
   'with-build': { short: 'PR 预算', long: '实现仓库与 casxi-build 的 PR 都计' },
   build: { short: 'casxi-build PR', long: '只改 casxi-build，计 casxi-build 的 PR' },
 };
+
+/** What the budget figure shown is: the usage a record writes, else the PRs the scope counts. */
+export const budgetLabel = (b: Pick<BudgetUse, 'scope' | 'stated'>): { short: string; long: string } =>
+  b.stated ? { short: '预算用量', long: '记录写明的预算用量（budget_used）' } : BUDGET_SCOPE_LABEL[b.scope];
 
 export interface BudgetUse {
   size?: string;
@@ -351,7 +355,7 @@ const inScope = (scope: BudgetScope, id: EntityId) =>
   scope === 'build' ? id.startsWith(`${BUILD_REPO}#`) : scope === 'components' ? !id.startsWith(`${BUILD_REPO}#`) : true;
 
 /**
- * PR budget use. Reads Task.budgetUse (scope from the budget cell; the merged batch PRs in that
+ * PR budget use. Reads Task.budgetUse (scope from the unit of the budget cell; the merged batch PRs in that
  * scope; the record's own statement, which wins). Under as-of only the PRs and records of that day
  * count. Without budgetUse (older bundles): merged implementation PRs.
  */

@@ -80,8 +80,9 @@ export const LEGACY_HEADERS: readonly LegacyHeader[] = [
 
 /**
  * 发现状态 values that only the old registers wrote, as they spelled them: AWAITING-OWNER is no value of the spec, so a
- * current page that writes it has an entry in the wrong table (sources/stage-pages.ts, 0.2's DD-169); the readers of
- * pages with the old headers (history, closed stages) take it as awaiting-owner (lib/vocab.ts legacyFindingStates).
+ * current page that writes it has an entry in the wrong table (sources/stage-pages.ts, 0.2's DD-169); the reader of the
+ * status pages takes it as awaiting-owner on a page it reads with the old headers, a closed stage's (lib/vocab.ts
+ * legacyFindingStates). The timeline does not: no version of a page has it (0.3's DD-267 (b)).
  */
 export const LEGACY_FINDING_STATES: readonly { value: string; state: 'awaiting-owner' }[] = [
   { value: 'AWAITING-OWNER', state: 'awaiting-owner' }, { value: 'AWAITING_OWNER', state: 'awaiting-owner' },

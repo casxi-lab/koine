@@ -187,8 +187,9 @@ Leave `state.lock`, `seq`, `queue/`, `leases/`, `state/` and `log/` in place.
   with the protection of OD-D510), and that one running longer than 15 minutes is logged
   (`short-overrun`) because the others' wait depends on it. No other item changes: the
   queue-jumping item (`--front --need 2`) and the lock-free list stay as they are.
-- Tell the active project sessions once (koine, krepi, kalyx, kosmo, kyto, krino), before
-  and after the switch: `--short` jobs may now backfill normal slots that the head of the
+- Tell the active project sessions (of the projects in the
+  [project key table](../../docs/governance/metadata.md#项目键表)) once, before and after
+  the switch: `--short` jobs may now backfill normal slots that the head of the
   queue cannot use, so short jobs start sooner while a `--need 2` or `--need 3` job waits;
   the head is protected (slots that backfills hold count as its own; no backfill past a
   `--front` head or one that has waited 15 minutes); `--status` marks a backfilled slot; a

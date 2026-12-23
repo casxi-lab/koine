@@ -24,7 +24,7 @@
 # ADR-0101 决策 6 取 koine/0.3/A04/T04 两次运行中该作业较长的秒数乘 1.5、向上取整到分钟，不少于 5、不超过 20 分钟；
 # 读数之前取决策 6 的估值（extractor 与 vitest 9 分钟，deploy、check 5 分钟）与决策 13 的下限（changes、
 # vitest-checkout 5 分钟）。之后照同一公式由 main 最近两次推送运行重定的：extractor 过复核线（OD-D646；
-# atlas/README.md 的 The workflow check 一节），现为 11 分钟；vitest 各片在重取的用时表之后仍过阈值（OD-D612；同页的
+# atlas/README.md 的 The workflow check 一节），现为 13 分钟；vitest 各片在重取的用时表之后仍过阈值（OD-D612；同页的
 # Unit test shards 一节），现为 12 分钟。action 按完整提交 SHA 钉住，注释写版本。
 name: check
 
@@ -116,7 +116,7 @@ jobs:
   extractor:
     name: extractor
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 11
+    timeout-minutes: 13
     permissions:
       contents: read
     env:

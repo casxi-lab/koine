@@ -26,7 +26,7 @@ import { entityHref, useAtlas, useTimeline } from '@/data';
 import { atOrBefore, useAsOf } from '@/data/asof';
 import { mdToPlain } from '@/lib/format';
 import { useAtlasAt } from '@/views/atlasAt';
-import { relatedAdrs, relatedOwnerDecisions } from '@/views/entity/related';
+import { relatedAdrs, versionOwnerDecisions } from '@/views/entity/related';
 import { RelatedAdrList, RelatedOdList } from '@/views/task/RelatedSections';
 import { cn } from '@/lib/cn';
 import { graphHref } from '@/views/graph/scope';
@@ -109,8 +109,8 @@ export function VersionPage({ version: v }: { version: Version }) {
     [atlasNow, taskIds, plan?.path, status?.path, asOf],
   );
   const odRows = useMemo(
-    () => relatedOwnerDecisions(atlasNow, taskIds, { adrs: adrRows.map(a => a.adr.id), statusPaths: status ? [status.path] : [] }),
-    [atlasNow, taskIds, adrRows, status],
+    () => versionOwnerDecisions(atlasNow, v, taskIds, adrRows.map(a => a.adr.id)),
+    [atlasNow, v, taskIds, adrRows],
   );
   const openOds = odRows.filter(o => o.od.state === 'open').length;
   // krepi has one target-scope page per version since ADR-0052; the others one page per project.

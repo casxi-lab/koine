@@ -1,0 +1,9 @@
+frozen_function	frozen_half	frozen_axioms	current_function	current_axioms	source	note
+begin_call_frame	帧表	1	帧表一半的 OPEN 行	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+check_call_temporary	帧表	1	帧表一半的 OPEN 行	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+set_call_frame_cost	帧表	1	帧表一半的 OPEN 行	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+bits	计费核心	1	`Context::check_at`	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+charge	计费核心	1	`Context::charge_at`、`Context::observe`	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+deadline_exceeded	计费核心	1	`Error::deadline_exceeded`	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+enter_command	计费核心	1	kalyx 没有对应的函数（命令深度移出，CTX-R05）	-	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的
+exhausted	计费核心	1	`Context::exhausted`	0	2026-12-19 的试提取（`kalyx@3f7fbac3`，旧工具）；改写之后由批 1 的试提取与批 2 的 CI 再核	字符串字面量的长度证明带来的

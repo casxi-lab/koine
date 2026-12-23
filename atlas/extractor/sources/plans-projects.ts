@@ -1,6 +1,7 @@
 // Projects and versions: the version tables of plans/<p>.md (krepi 阶段; kalyx, kosmo, kyto 版本),
-// the project header sentence of each plan, progress/README.md (启动状态, current pages, frozen
-// predecessors) and docs/governance/repositories.md (product names, repositories, frozen commits).
+// progress/README.md (names, states, repositories, current pages, frozen predecessors) and
+// docs/governance/repositories.md (what a product is, the repositories, frozen commits). A fact is
+// read from the column that holds it, not from the words of a cell (koine/0.3/A02/T01 batch 4).
 
 import type {
   Diagnostic, Edge, EdgeKind, EntityId, Md, Project, ProjectId, RepoInfo, Version,
@@ -10,7 +11,7 @@ import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd } from '../../parse/md.ts';
 import { alternation, projectNames } from '../lib/projects.ts';
 import { frozenSentences, OldReading } from '../old-reading/index.ts';
-import { cellAt, headerText, typedTables } from '../lib/spec.ts';
+import { cellAt, headerText, historyRun, SPEC_PAGE, tableSpec, typedTables } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { cell, NONE, plain, resolvePath, splitTop, stageFile, stripTicks } from './plans-util.ts';
 
@@ -18,7 +19,7 @@ import { cell, NONE, plain, resolvePath, splitTop, stageFile, stripTicks } from 
 export interface PlanVersion extends Version {
   /** 阶段门 of the krepi 阶段 table. */
   gate?: Md;
-  /** 计划与状态 cell as written; "同上" is replaced by the cell of the row above. */
+  /** 计划与状态 cell as written. */
   planCell?: Md;
   /** Whether the order of the version is not fixed (kosmo 编程与证明版, 结构化数学版). */
   floating?: boolean;
@@ -26,8 +27,6 @@ export interface PlanVersion extends Version {
 
 export interface ProjectPlan {
   project: ProjectId;
-  displayName?: string;
-  repo?: { owner: string; name: string };
   versions: PlanVersion[];
   edges: Edge[];
   diagnostics: Diagnostic[];
@@ -43,12 +42,12 @@ export function versionLabel(project: string, cellPlain: string): { id: EntityId
   if (plainVer) return { id: `${project}@${plainVer[1]}`, version: plainVer[1], floating: false };
   const open = /^(\d+\.\d+)\s*(起|之后)$/.exec(s);
   if (open) return { id: `${project}@${open[1]}+`, version: s, floating: false };
-  const named = /^(.+?)（暂记 (\d+\.\d+)(.*)）$/.exec(s);
-  if (named) return { id: `${project}@${named[2]}`, version: named[1].trim(), floating: /浮动/.test(named[3]) };
+  const named = /^(.+?)（暂记 (\d+\.\d+)(，次序浮动)?）$/.exec(s);
+  if (named) return { id: `${project}@${named[2]}`, version: named[1].trim(), floating: named[3] !== undefined };
   return undefined;
 }
 
-/** Parse plans/<p>.md: header sentence and version table. `known` holds the paths that exist. */
+/** Parse plans/<p>.md: its version table. `known` holds the paths that exist. */
 export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: ReadonlySet<string>): ProjectPlan | undefined {
   const pm = /^plans\/([a-z]+)\.md$/.exec(path);
   if (!pm || !projectNames().staged.includes(pm[1])) return undefined;
@@ -57,13 +56,6 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
   const out: ProjectPlan = { project, versions: [], edges: [], diagnostics: [] };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     out.diagnostics.push(diag(level, code, `${path}: ${message}`, ctx.src(path, line)));
-
-  const head = /项目键 `([a-z]+)`，显示名 `([^`]+)`，实现仓库 `([^`/]+)\/([^`]+)`/.exec(text);
-  if (head) {
-    if (head[1] !== project) d('warning', 'plan-project-key', `project key ${head[1]} in plans/${project}.md`);
-    out.displayName = head[2];
-    out.repo = { owner: head[3], name: head[4] };
-  } else d('info', 'plan-project-header', 'no "项目键 …，显示名 …，实现仓库 …" sentence');
 
   // T18: 版本 (krepi: 阶段), 主题, 内容 (or 要点), 对应跨项目阶段, 阶段门, 配对与外部前提, 计划与状态; one of its variants.
   const found = typedTables(doc.tables(), 'T18')[0];
@@ -75,7 +67,6 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
   const c = {
     v: 0, theme: b.col(1), contents: b.col(2), stages: b.col(3), gate: b.col(4), rel: b.col(5), plan: b.col(6),
   };
-  let prevPlan: { plan?: string; status?: string; cell: string } | undefined;
   t.rows.forEach((row, order) => {
     const label = row.plain[0] ?? '';
     const v = versionLabel(project, label);
@@ -83,24 +74,17 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
       d('warning', 'plan-version-label', `version cell ${JSON.stringify(label)} is not a version`, row.line);
       return;
     }
-    let planCell = cell(row, c.plan);
+    // 计划与状态: the stage plan and the status page the row links; a version is instantiated when it links a stage plan.
+    const planCell = cell(row, c.plan);
     let planPath: string | undefined, statusPath: string | undefined;
-    if (plain(planCell) === '同上' && prevPlan) {
-      planPath = prevPlan.plan;
-      statusPath = prevPlan.status;
-      planCell = prevPlan.cell;
-    } else {
-      for (const l of row.links.filter(x => x.cell === c.plan)) {
-        const p = resolvePath(path, l.url);
-        if (!p) continue;
-        if (stageFile().test(p)) planPath = p;
-        else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
-      }
-      prevPlan = { plan: planPath, status: statusPath, cell: planCell };
+    for (const l of row.links.filter(x => x.cell === c.plan)) {
+      const p = resolvePath(path, l.url);
+      if (!p) continue;
+      if (stageFile().test(p)) planPath = p;
+      else if (/^progress\/projects\/[a-z]+-\d+\.\d+\.md$/.test(p)) statusPath = p;
     }
     if (planPath && known && !known.has(planPath)) d('warning', 'plan-version-missing-plan', `${v.id}: links ${planPath}, which does not exist`, row.line);
-    const instantiated = planPath !== undefined && !/未实例化/.test(plain(planCell));
-    if (planPath && !instantiated) d('warning', 'plan-version-state', `${v.id}: plan linked but marked 未实例化`, row.line);
+    const instantiated = planPath !== undefined;
     const theme = cell(row, c.theme), contents = cell(row, c.contents), gate = cell(row, c.gate);
     const stageCell = cell(row, c.stages);
     const stageText = c.stages >= 0 ? stageCell : `${theme} ${contents}`;
@@ -127,14 +111,14 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
  * other-project version (`kosmo 0.4`), tag (kalyx `v0.3.0`) or target-scope item (kyto「…」),
  * introduced by 与 … 配对 (pairs), 锁定 … (locks), 前提：…, 门在 … 之后 (version-prereq). Timing
  * clauses — `X 期间`, `X 后段`, `X 门前后` — are version-prereq edges with `timing` set: they place the
- * version in time against X and are not prerequisites. Negated clauses ("不以 … 为前提") are not
- * relations. Tags point at `<p>@<tag>` (the caller maps a tag without a checkpoint to its version).
+ * version in time against X and are not prerequisites. What a clause names counts whatever the words
+ * around it say (OD-D665): one that says what the version does not wait on is not written here. Tags
+ * point at `<p>@<tag>` (the caller maps a tag without a checkpoint to its version).
  */
 export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path: string, line: number, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
   for (const clause of splitTop(raw, '；')) {
     const text = plain(clause);
-    if (/^不|不以|不等|不依赖/.test(text)) continue;
     const P = projectGroup();
     const when = new RegExp(`${P} \\d+\\.\\d+\\s*(期间|后段|门前后)`).exec(text)?.[2];
     const timing = when === '期间' ? 'during' as const : when === '后段' ? 'late' as const : when === '门前后' ? 'around' as const : undefined;
@@ -173,7 +157,7 @@ export function projectOfName(name: string): ProjectId | undefined {
 
 export interface ProjectFacts {
   projects: Project[];
-  /** Frozen predecessor → successor (from 接替/并入 statements and the overview's 继任 column). */
+  /** Frozen predecessor → successor (the overview's 继任 column; before it, the sentences after the table). */
   successors: { from: ProjectId; to: ProjectId; src?: ReturnType<ParseCtx['src']>; label: string }[];
   diagnostics: Diagnostic[];
 }
@@ -184,9 +168,12 @@ export interface ProjectFacts {
  */
 const FROZEN_COMMIT = /(?<![0-9A-Za-z_-])(?:main|[a-z][a-z0-9-]*)@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])(?!`?:)/;
 
+/** The role of the coordination repository: no table has a row of `build`. */
+const BUILD_ROLE = '协调仓库';
+
 /**
  * Project entities from progress/README.md and docs/governance/repositories.md, completed with the
- * plan headers. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build); `old` is what the
+ * versions of the plans. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build); `old` is what the
  * old reading may read (old-reading/permit.ts), by default as before the switch.
  */
 export function parseProjects(
@@ -201,6 +188,7 @@ export function parseProjects(
     return x;
   };
   const successors: ProjectFacts['successors'] = [];
+  const commits = new Map<ProjectId, string>();
 
   // Product names and repositories.
   if (repositories) {
@@ -217,46 +205,28 @@ export function parseProjects(
       p.role = roleOf(plain(what).replace(/（[^）]*）/g, ''));
       p.summary = what;
       p.src ??= ctx.src(REPOS, row.line);
-      const reg = plain(cellAt(nb, row, 3) ?? '');
-      const succ = /接替冻结的 ([\w/-]+)/.exec(reg);
-      if (succ) {
-        const from = projectOfName(succ[1].split('/').pop()!);
-        if (from) successors.push({ from, to: key, label: `接替冻结的 ${succ[1]}`, src: ctx.src(REPOS, row.line) });
-      }
     }
     // T32: 仓库, 职责, 本仓测试/验证, 创建触发点, 创建状态.
     const repoTyped = typedTables(doc.tables(), 'T32')[0];
     if (!repoTyped) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 仓库 table (${headerText('T32')})`, ctx.src(REPOS)));
     for (const row of repoTyped?.t.rows ?? []) {
       const rb = repoTyped!.b;
-      // The repository is the cell's first code span; a former name after it (`casxi-lab/koine`（原
-      // `casxi-build`）) that is a project's names the project of the row: the coordination project
-      // `build` keeps the repository it was renamed to (koine's own comes from its plan).
+      // The repository is the cell's first code span, and the row is its project's: `casxi-lab/koine`（原
+      // `casxi-build`） is koine's, and build has none (below).
       const cell = cellAt(rb, row, 0) ?? '';
       const full = /`([^`]+)`/.exec(cell)?.[1].trim() ?? stripTicks(cell);
-      const former = /（原\s*`([^`]+)`）/.exec(cell)?.[1].trim();
       const [owner, name] = full.includes('/') ? full.split('/') : ['', full];
-      const key = (former ? projectOfName(former.split('/').pop()!) : undefined) ?? projectOfName(name);
+      const key = projectOfName(name);
       if (!key) continue;
       const p = get(key);
-      const state = plain(cellAt(rb, row, 4) ?? '');
       const duty = cellAt(rb, row, 1) ?? '';
-      // "private（MIT），转公开须负责人授权": the first clause decides; private before public.
-      const head = state.split(/[；，]转公开/)[0];
-      const visibility = /私有|private/.test(head) ? 'private' : /公开|public/.test(head) ? 'public' : undefined;
-      const archived = /^已归档/.test(state);
-      p.repo = { owner, name, ...(visibility ? { visibility } : {}), ...(archived ? { archived: true } : {}) };
+      p.repo = { owner, name };
       p.duty = plain(duty);
-      if (/^已冻结/.test(state)) p.state = 'frozen';
-      else if (archived) p.state = 'archived';
-      else if (/没有产品代码、计划/.test(state)) p.state ??= 'repo-only';
-      if (p.state === 'frozen' || p.state === 'archived') {
-        // The freeze commit: `<repository key>@<commit>` (T32 of docs/governance/metadata.md), or
-        // `main@<commit>` as the rows written before it have it, else a full SHA in backticks.
-        const sha = FROZEN_COMMIT.exec(`${duty} ${cellAt(rb, row, 4)}`)?.[1]
-          ?? /`([0-9a-f]{40})`/.exec(duty)?.[1];
-        if (sha) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ref: sha.slice(0, 7) };
-      }
+      // The commit of the row, the freeze commit of a frozen or archived project (the overview says which are, T16; below):
+      // `<repository key>@<commit>` (T32 of docs/governance/metadata.md), or `main@<commit>` as the rows written before it
+      // have it, else a full SHA in backticks. 创建状态 is text: no state and no visibility is read from it.
+      const sha = FROZEN_COMMIT.exec(`${duty} ${cellAt(rb, row, 4)}`)?.[1] ?? /`([0-9a-f]{40})`/.exec(duty)?.[1];
+      if (sha) commits.set(key, sha.slice(0, 7));
       p.src ??= ctx.src(REPOS, row.line);
     }
   }
@@ -286,6 +256,9 @@ export function parseProjects(
         if (/^\d{4}-\d{2}-\d{2}$/.test(stateDay)) p.stateDay = stateDay;
         const repos = splitTop(plain(cellAt(pb, row, 5) ?? ''), '、').map(x => x.trim()).filter(x => x !== '' && !NONE.test(x));
         if (repos.length > 0) p.repos = repos;
+        // The repository of a project the repository table has no row of: the first key's (the repository key table).
+        const [owner, repoName] = (tableSpec()?.repoKeys.find(k => k.key === repos[0])?.repo ?? '').split('/');
+        if (repoName) p.repo ??= { owner, name: repoName };
       }
       if (written === undefined || (states.has(written) && fixed === undefined)) {
         const work = plain(cellAt(pb, row, 2) ?? '');
@@ -320,16 +293,30 @@ export function parseProjects(
     // Before the migration's columns, the sentences after the table give the freeze and the successor.
     const permit = projectTyped && projectTyped.b.col(1) !== -1 ? undefined : old.permit({ kind: 'page', file: README, project: 'koine' });
     if (permit) frozenSentences(permit, doc, { get, successors, src: line => ctx.src(README, line) });
-    const build = /build 是(协调仓库)/.exec(readme);
-    if (build) get('build').role ??= build[1];
+    // The coordination project `build` has no row: its role is fixed, and its repository is koine's, which it was renamed to
+    // (the row of the repository key table; a commit before the rename has its row in the repository table).
+    const build = get('build'), koine = tableSpec()?.repoKeys.find(k => k.key === 'koine');
+    build.role ??= BUILD_ROLE;
+    if (!build.repo && koine) {
+      const [owner, name] = koine.repo.split('/');
+      build.repo = { owner, name };
+      // A run of history reads the key table of the main head, whose line this commit's page does not have.
+      const line = historyRun() ? undefined : tableSpec()!.repoKeyLines.get('koine');
+      if (line !== undefined) build.src ??= ctx.src(SPEC_PAGE, line);
+    }
   }
   for (const s of successors) get(s.from).successor ??= s.to;
+  // The states are read: the commit of a frozen or archived project's repository row, and the archived repositories.
+  for (const p of acc.values()) {
+    if (p.state !== 'frozen' && p.state !== 'archived') continue;
+    const ref = commits.get(p.id);
+    if (ref) p.frozenAt = { ...(p.frozenAt ?? { day: '' }), ref };
+    if (p.state === 'archived' && p.repo) p.repo.archived = true;
+  }
 
-  // Plans: display names, implementation repositories, versions.
+  // Plans: versions.
   for (const plan of plans) {
     const p = get(plan.project);
-    if (plan.displayName) p.displayName = plan.displayName;
-    if (plan.repo && !p.repo) p.repo = plan.repo;
     p.versions = plan.versions.map(v => v.id);
     p.state ??= 'planned';
   }
@@ -360,9 +347,9 @@ export function parseProjects(
   return { projects, successors, diagnostics: diags };
 }
 
-/** Short role from a 是什么 cell: the part before "，取自", "：" or "；". */
+/** Short role from a 是什么 cell: the part before its first "，", "：" or "；". */
 function roleOf(what: string): string {
-  const cut = what.search(/，取自|：|；/);
+  const cut = what.search(/[，：；]/);
   return (cut === -1 ? what : what.slice(0, cut)).trim();
 }
 

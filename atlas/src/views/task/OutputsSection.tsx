@@ -16,7 +16,7 @@ import { ADR_STATUS_LABEL, RECORD_KIND_LABEL } from '@/lib/labels';
 import { RichTitle } from '@/components/RichTitle';
 import { ArtifactLink, RecordChip } from './links';
 import {
-  ADR_VIA_LABEL, adrRows, artifactRows, BUDGET_SCOPE_LABEL, budgetUse, mentionedPrs, proposalsOf, prRows, recordAdrMentions, type BudgetUse, type PrRow,
+  ADR_VIA_LABEL, adrRows, artifactRows, budgetLabel, budgetUse, mentionedPrs, proposalsOf, prRows, recordAdrMentions, type BudgetUse, type PrRow,
 } from './model';
 import { RepoTag } from './RepoTag';
 import { Muted, PageSection } from './ui';
@@ -28,10 +28,6 @@ type PrFilter = (typeof PR_FILTERS)[number];
 export const PROPOSAL_FAMILY_LABEL: Record<string, string> = {
   'cas-record': 'CAS 记录',
   'sys-feature': '系统功能',
-  comparison: '比较提案',
-  selection: '选型提案',
-  position: '立场提案',
-  'plan-change': '计划变更',
   other: '提案',
 };
 
@@ -196,7 +192,7 @@ function PrTable({ rows, mentioned, budget }: { rows: PrRow[]; mentioned: string
           </div>
           <ul>
             {shown.map(r => (
-              <PrLine key={r.id} row={r} counted={counted.has(r.id)} />
+              <PrLine key={r.id} row={r} counted={counted.has(r.id) ? (budget.scope === 'components' && !budget.stated ? '计入实现 PR 数' : '计入预算') : undefined} />
             ))}
           </ul>
           {shown.length === 0 && <p className="px-4 py-4 text-[13px] text-ink-3">这一类没有 PR。</p>}
@@ -204,9 +200,8 @@ function PrTable({ rows, mentioned, budget }: { rows: PrRow[]; mentioned: string
       )}
       {rows.length > 0 && (
         <p className="text-[11px] text-ink-3" data-testid="budget-scope">
-          预算：{BUDGET_SCOPE_LABEL[budget.scope].long}；计入 {budget.counted} 个
-          {budget.stated && <>，记录写明用 <span className="tabular text-ink-2">{budget.stated.used}</span> 个</>}
-          。
+          {budgetLabel(budget).short} <span className="tabular text-ink-2">{budget.used}</span>：{budgetLabel(budget).long}
+          {budget.stated && `；已合并的批次 PR ${budget.counted} 个`}。
         </p>
       )}
       {mentioned.length > 0 && (
@@ -221,7 +216,7 @@ function PrTable({ rows, mentioned, budget }: { rows: PrRow[]; mentioned: string
   );
 }
 
-function PrLine({ row: r, counted }: { row: PrRow; counted: boolean }) {
+function PrLine({ row: r, counted }: { row: PrRow; counted?: string }) {
   const pr = r.pr;
   const role = !pr
     ? '不在合并记录中'
@@ -249,7 +244,7 @@ function PrLine({ row: r, counted }: { row: PrRow; counted: boolean }) {
       </span>
       <span className="text-xs text-ink-2 max-md:text-ink-3">
         {role}
-        {counted && <span className="ml-1 whitespace-nowrap rounded border border-line px-1 text-[10px] text-ink-3" title="计入 PR 预算">计入预算</span>}
+        {counted && <span className="ml-1 whitespace-nowrap rounded border border-line px-1 text-[10px] text-ink-3">{counted}</span>}
       </span>
       <span className="tabular hidden text-xs text-ink-2 md:block" title={pr?.mergeCommit}>
         {pr?.mergedAt ? dayOf(pr.mergedAt) : '—'}

@@ -182,7 +182,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   error, exit 2, before anything is read.
 - Commits and PRs are read in the repository the text writes, koine, casxi-build and build being
   one repository (`casxi-build@<sha>`, `casxi-build#<n>`): `main@<sha>` after a repository name
-  (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks, 的 or
+  (an owner prefix such as `casxi-lab/` allowed, and between them only spaces, backticks or
   `origin/`) is that repository's commit in every document (`shared/ids.ts`); a repository key
   within a longer name (`homelab-build#136`) is none. A `#<n>`, `PR #<n>` or `main@<sha>` the text
   writes no repository for is text and no reference (0.2's DD-163, DD-196): the site marks
@@ -206,7 +206,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (the H1) and what is only shown: the first clause of 性质, the line of the criteria line, and the PRs
   and ADRs it names beside its own (`mentionedPrs`, `citedAdrs`). Front matter that does not parse is
   front matter with nothing in it. The same holds in the timeline (`recordHead`), and of a proposal's
-  task, batch, criteria and `decided_by` (`proposalHead`; its id, version and family are its text's).
+  task, batch, criteria and `decided_by` (`proposalHead`), whose id is its
+  title's, else its front matter's `id`, and whose family is its file name's (`cas-*.md`) or its id's
+  (`SYS-…`).
   - What it gives a task (`extractor/join.ts`): its batches and their ticks; a criterion a plan
     change reopened (`criteria_reopened`) counts as checked by the last tick since only (DD-251):
     that of a batch after `after_batch`, or of a record outside a numbered batch or of another task
@@ -219,14 +221,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     implementation repositories', that its batches write in `budget_prs`, else in `prs`. A PR
     that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does not
     write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
-    Whether a budget in PR counts koine's too is read from the first clause of the cell only
-    (`budgetCounts` of `extractor/sources/plans-util.ts`; ADR-0079 decision 11): it does when the
-    composition in brackets names koine (`koine`, `casxi-build`, 本仓库) or an ADR
-    (`ADR 与 kalyx 文档各 1 个`), and counts koine's alone when it is nothing but the name
-    (`（koine）`); a part of the clause that says 不计 or 不另计 names nothing that counts, and one that
-    says so of the ADR leaves out the PR that added the task's ADR, which counts otherwise. The parts of
-    the composition are separated by “；” and those of the rest of the clause by “，”: a 不计 after a
-    “，” inside the brackets belongs to the whole part before it, which then names nothing that counts.
+    A budget in PR counts the implementation repositories' only, whatever the composition in brackets
+    says of koine's: of a task whose budget counts those too the figure is less than was used, unless its
+    records write `budget_used` or `budget_prs`, and the task page names it 实现 PR 数.
   - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
     finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
   - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
@@ -246,18 +243,24 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - The old reading (`extractor/old-reading/`, koine/0.3/A02/T01) holds the functions that derive a
   fact from the wording of a page, in one module whose only entry is `index.ts`
   (`tests/old-reading/module.test.ts`): those of records, the timeline, the join, ADRs, bare
-  references and status pages. Plans and target scopes have none: a page of a closed stage or in history gives what its columns give, by the old headers above. No
-  rule is added to it: a page it misreads gets the field. One line was added to keep a reading: the
-  merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is left out of
-  the record that writes it (`mergeHits` of `records.ts`). Each of its functions is called with the `Permit`
+  references, status pages, and one of the plans: `criterionPrereqTable` of `plans.ts`, the
+  prerequisite table without its 关系 column (kyto 0.1 before its migration; the archived kyma 0.1).
+  Target scopes have none: a page of a closed stage or in history gives what its columns give, by
+  the old headers above. No
+  rule is added to it: a page it misreads gets the field. Two lines were added to keep a
+  reading: the merge of a homelab-build pull request, which is no longer read as koine's `build#N`, is
+  left out of the record that writes it (`mergeHits` of `records.ts`), and “仓库 的 `main@<sha>`” is
+  still that repository's commit on the pages it reads (`pageRefs` of `references.ts`), while elsewhere
+  a word between the two names no repository. Each of its functions is called with the `Permit`
   that `OldReading.permit` (`permit.ts`) gave for the file, the one judgment of whether a page may
   be read so, from the ledger effectivity table (T55) of the commit read and from whether the file
   has front matter, for one of these reasons:
   - `no-front-matter`: a record of a directory whose project is not staged (`cas`, `system`, `roadmap`,
     `linear.md`), or an ADR, without front matter;
   - `archived-reference`: a bare reference in a page of `archive/`;
-  - `before-switch`: a record without front matter at a commit before its project's switch, and the
-    page of a stage closed before it;
+  - `before-switch`: a record without front matter at a commit before its project's switch, the
+    page of a stage closed before it, and the prerequisite table without 关系 of a stage plan at a
+    commit before koine's switch (the plans are koine's pages, whatever project they are of);
   - `pr-before-switch`: the title and branch of a koine PR merged before koine's switch
     (koine@b7923f02), which name its project and tasks. A PR merged since has the tasks
     of the records it added and of the batch records that write it; its project is that of the records
@@ -271,25 +274,34 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `old-reading` per function and reason. A parser of a page takes the `OldReading` as an argument;
   a call without one (a text read on its own, in a test or a script) has no table to judge by and reads
   the page as one before the switch, so the extractor passes it at every call.
-- Where a value comes from (`Core.origins`, `shared/model.ts` `Origins`; koine/0.3/A02/T01 D4): the
-  values of some fields have an origin mark, put on by the code that assigns the value
-  (`extractor/lib/origins.ts` `OriginMarks`): `ledger` (the export's events or snapshot tables),
-  `column` (a column or a fixed cell of a page's table), `field` (a key of front matter), `derived`
-  (computed from those, or a rule's initial value) and `old` (the old reading), which only a caller
-  with the `Permit` of the old function can put on. The marks are apart from the entities:
-  `default` gives the origin most values of a field have, by kind of entity, `edges` that of an
-  edge, `except` the ids whose value has another, and `old` the calls of the old reading as the info
-  `old-reading` counts them. Marked so far are the fields of the board (`npm run query -- board`,
-  below): `project.currentVersion`; `version.activeSlots`; `task.work`, `active` and `wait` (its
-  `ledger.wait`); `finding.state`, `ownerTasks` and `assignees`; `owner-decision.state`, `tasks`,
-  `decidedBy` and `answeredBy` (its `ledger.answeredBy`); and the `concludes` edges. A field that
-  `default` does not name has no mark yet, which says nothing of where its values come from, and is
-  not to be counted as read by structure; a bundle without `origins` was written before the marks.
-  A marked field with a value no code marked is the error `origin-missing`. A task that the
+- Where a value comes from (`Core.origins`, `shared/model.ts` `Origins`; koine/0.3/A02/T01 D4): every
+  value of an entity and every edge has an origin mark. `FIELDS` and `EDGES` of `shared/origins.ts`
+  say of each field and kind of edge what it is, and where the origin depends on what was read, the
+  code that assigns the value marks it (`extractor/lib/origins.ts` `OriginMarks`). The origins:
+  `ledger` (the export's events or snapshot tables), `column` (a column or a fixed cell of a table, a
+  data file, or a place the rules fix, as a heading, a numbered item or a labelled line), `field` (a
+  key of front matter), `derived` (computed from those, from git or a path, or a rule's initial value)
+  and `old` (the old reading), which only a caller with the `Permit` of the old function can put on.
+  The marks are apart from the entities: `default` gives the origin most values of a field have, by
+  kind of entity, `edges` that of an edge, `except` the ids whose value has another, and `old` the
+  calls of the old reading as the info `old-reading` counts them. A value put together from others is
+  `old` when one of them is, and an aggregate edge (`Edge.aggregate`) is `derived`. Without a mark are
+  the entity's name (`id`, `kind`, `title`, `project`, a `url`) and its `src`, what says how it was read
+  (`fromFrontMatter`, `stateSource`, `confidence` and the like), `ledger`, which is a source itself, and
+  the texts shown as written, which `text` lists by kind: their source is the entity's `src`. The
+  project of a PR and of a commit is marked, as it is worked out, and so are the PRs and the ADRs found
+  in the text of a record (`mentionedPrs`, `citedAdrs`). `backlinks.json` and `timeline.json`
+  have no marks; the bare references an archived page is read for are among the calls in `old`. A
+  bundle without `origins` was written before the marks, and one whose `default` lacks a value field of
+  `FIELDS` by an earlier `atlas/`. A value that needs a mark and has none is the error
+  `origin-missing`, as is a field `FIELDS` does not have. A task that the
   export's rendered page lists and T56 does not has the work state of that row, marked `ledger` and
   without a seq. A field made of several sources has the mark of the register's part: `decidedBy` is
   `ledger` when the ledger names one of them, though the ADRs that conclude the decision come from
   their heads (the `concludes` edge says so). A seq of 0 is T56's: no event of the task yet.
+  `doc.proposal` is marked `field` as a whole, though its family is its file name's or its id's and its
+  id may be its title's; and at a commit before the overview's columns, what the sentences after its
+  table give of a project has the default mark.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
@@ -393,8 +405,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   every page of a head read as history): the archived status pages, a project's status pages other than the one the overview's row links
   first, the versions the timeline replays and the historical register rows, and the frozen and
   closed stage plans; the parsers take a `legacy` option for a version given to them (`StatusPageOptions`,
-  `PlansOptions`, `parseProgressReadme`). The timeline's page cache is keyed by the spec's
-  fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  `PlansOptions`, `parseProgressReadme`). The timeline takes a version's findings from the tables the
+  checks and the reader of the current pages take (`findingTablesOf` of `extractor/sources/stage-read.ts`:
+  those under `## 发现登记`), by the old headers of T14 too, as history keeps them, and their states by
+  the spec's values alone: no version of a page has a findings table elsewhere or another state. The
+  timeline's page cache is keyed by the spec's fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
   header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
   same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
   spec of the main head at the time of the run, and history only through that table. The stage
@@ -433,7 +448,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   product document (the field tables; also the values a category's default lifecycle of
   `documents.md` can take) and a sample record's `event` (the table of record keys by kind). A
   front matter value the cell does not give is not written into the entity (an ADR's other
-  `status` is the warning `adr-front-matter-field`, and its 状态 bullet gives the status); a row
+  `status` is the warning `adr-front-matter-field`, and the ADR is read as accepted); a row
   that gives no values is `metadata-rules-unread`, and then, as without the page, no value of that
   key is read. A value the cell gives that the model's type does not have (`Adr['status']`,
   `Lifecycle`, `HistoryRecord['event']` in `shared/model.ts`) is the error `metadata-value-untyped`
@@ -809,8 +824,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   is styled twice. Every other founded project, one of these three founded later too, takes in the
   key table's order: the next lane from 5 (the repository-only and coordination lanes move down by
   one each), its colour, its key as label, as the five's labels in `STYLES` are (OD-D429; not its
-  entity's `displayName`, the `casξ · <key>` of its delivery plan's line 3 and of the progress
-  overview), and its entity's `role` as role; a role the entity does not state (info
+  entity's `displayName`, the `casξ · <key>` of the progress overview), and its entity's `role` as
+  role; a role the entity does not state (info
   `project-no-role`) is shown as none, never filled in from prose or this file. krino's colour
   is its own (`LOGO_COLORS`, OD-D413): light `#6250d6`, the tile of its
   logo, as the five's light steps are their logos'; dark `#9085e9`, the reference palette's dark
@@ -890,12 +905,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `等待的判据|前提|关系|未满足时` (T06), whose reference lists give an edge from each waiting
   criterion to each task, milestone, criterion, tag (the checkpoint `<project>@<tag>`) or entry
   reference (`scope:<project>:<name>`), `criterion-prereq` for 前提 and `locks` for 锁定, with
-  未满足时 as written (`Edge.unmet`, on the edges of kyto 0.1's header without 关系 too); the head of
+  未满足时 as written (`Edge.unmet`; the header without 关系 only the old reading reads, above); the head of
   a budget cell's first clause, `<规模>，<上限> <单位>` and the composition in brackets after it
   (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
   `extractor/sources/plans-util.ts`), from which alone the task has its scale (`size`), its limit
   (`batchLimit` in 批, else `prLimit` with the text after the scale up to the next “，” as
-  `prLimitText`) and whose PRs count (above), the clauses after the first “；” being text for people:
+  `prLimitText`), the composition and the clauses after the first “；” being text for people:
   a cell whose first clause is not written so has none of them and is the warning
   `plan-budget-unparsed`, but for the `<规模>；<上限>` of a closed stage's plan and of one in history,
   which is still read (`budgetCell` of `extractor/lib/legacy.ts`); and, under
@@ -1276,12 +1291,12 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     any reference: at most ADR's floor, or in the ledger. The ADR numbers the ledger voided and still
     leases go to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without
     such a project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a
-    project of its YAML head (krino's, while it has not cut over or is rolled back, one koine's project
-    session leased, the head naming koine too); one on a voided number passes the step and is the
-    extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
+    project of its YAML head (for a project not in 台账, that is with no row, 影子 or 已回退, which has no
+    lease: a number koine's project session leased, the head naming koine too); one on a voided number
+    passes the step and is the extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
     (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
-    lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers;
-    krino, which joined later, does not count (OD-D661).
+    lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers; a
+    project that joined later does not count (OD-D661).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's, kosmo's and krino's `## 版本检查点`,
@@ -1362,8 +1377,7 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   the old reading for them; `switched` gives, for the others together, the values read by the old
   reading, its calls for a reason D3 of koine/0.3/A02/T01 does not allow, and those for a project
   rolled back. The text lists the tasks in a slot or waiting and the open findings and decisions;
-  `--json` lists every value. A mark is on the four classes only: that a field has none is not that
-  it is read by structure (Use above).
+  `--json` lists every value. The marks of every other value are in `Core.origins` (Use above).
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): only
   `core.json`, and `backlinks.json` for `backlinks`. Output is text, or with `--json` one object
   whose types are in [shared/query.ts](shared/query.ts). npm prints its own banner on standard
@@ -1551,7 +1565,8 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   relation; the row of a prerequisite in another project is on the waiting task's plan as any other
   is, the other project's ids in `on`. Only the row is taken: the lines of what is waited on are not
   (a task waited on that is also a dependency has its rows and records in `dependency`, once), nor
-  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系), a
+  the rows in which other tasks wait on this one. In kyto 0.1's variant of the table (without 关系;
+  no page of today has it, and only a bundle of a commit before koine's switch gives its edges), a
   cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
   read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
   holds it). Over the cap the rows come before the `context` segments, which are cut first; a row
@@ -2450,8 +2465,8 @@ koine/0.3/A03/T01 D1 and D3) is how a session writes the ledger, from the task's
 agent recognises the project from the working directory of the tool's process, which it reads itself
 (Guards and the ledger agent, above; koine/0.3/A05/T03 D3), and under `npm run` that is the `atlas/` of
 the checkout it runs in. There is no `--cwd` (a usage error, exit 2): run the tool in the project's
-worktree (for krepi, kalyx, kosmo, kyto and krino, a koine worktree whose name starts with the project's
-key and `-`, or their own repository's). npm's `INIT_CWD` (else the working directory) is only where
+worktree (for a project other than koine, a koine worktree whose name starts with the project's key and
+`-`, or its own repository's). npm's `INIT_CWD` (else the working directory) is only where
 the relative paths of `--draft`, `--file` (after the artifacts directory) and `fill` are read from. A command
 per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `task.stop`,
 `task.resume`, `task.pause`, `task.unpause`, `wait.set`, `wait.clear`, `slots.set`, `slot.assign`,

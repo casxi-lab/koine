@@ -1,0 +1,40 @@
+number	slot	slot_group	state	frozen_slot	verified	no_fact	unverified	statement	difference
+1	domain	节点、定义域与割线	填满	domain	11	0	0	DomainsExact	含义相同
+2	support	节点、定义域与割线	填满	support	11	0	0	DomainsExact	冻结规格不验证，现在入列
+3	cut	节点、定义域与割线	填满	cut	11	0	0	CutsExact	含义相同
+4	closed_side	节点、定义域与割线	填满	-	11	0	0	CutsExact	同主值范围
+5	cut_value	节点、定义域与割线	填满	-	11	0	0	CutsExact	同主值范围
+6	principal_range	节点、定义域与割线	填满	-	6	5	0	PrincipalRanges	冻结规格有含义，但说它不是登记数据
+7	at_zero	特殊值与对称	填满	at_zero	9	2	0	PointValues	含义相同，枚举改名
+8	at_one	特殊值与对称	填满	at_one	6	5	0	PointValues	含义相同，枚举改名
+9	at_minus_one	特殊值与对称	填满	at_minus_one	3	8	0	PointValues	含义相同，枚举改名
+10	at_unit	特殊值与对称	填满	at_unit	1	10	0	PointValues	含义相同，枚举改名
+11	family	特殊值与对称	填满	family	6	5	0	PointValues	另加 Modulus
+12	quarter_turns	特殊值与对称	填满	quarter_turns	3	8	0	PointValues	含义相同，枚举改名
+13	undefined_points	特殊值与对称	填满	-	11	0	0	DomainsExact	冻结规格只有个别点的定理
+14	period	特殊值与对称	填满	period	11	0	0	Symmetries	NoPeriod 的意思强于冻结规格
+15	parity	特殊值与对称	填满	parity	11	0	0	Symmetries	冻结树 4 格标为未实现，现在都有值；另加 Reflection
+16	sign_rule	特殊值与对称	填满	sign_rule	1	10	0	Symmetries	含义相同，枚举改名
+17	conjugation	特殊值与对称	填满	-	11	0	0	Symmetries	冻结规格没有含义
+18	zeros_and_poles	特殊值与对称	填满	-	11	0	0	ZerosAndPoles	冻结规格只有 tan 的零点与无定义点
+19	derivative	导数	填满	derivative	11	0	0	DerivativesOnRegions	含义相同，枚举改名
+20	region	导数	填满	region	11	0	0	DerivativesOnRegions	rootn 次数 1 时复区域是全平面
+21	expansion	级数	填满	expansion	0	0	11	VerifiedFacts	两边都不验证：它写的是求级数的方法
+22	pole_expansion	级数	填满	singular	11	0	0	ZerosAndPoles	由冻结的 singular 槽拆出，冻结规格不验证
+23	branch_expansion	级数	豁免	singular	0	0	0	ExemptSlotsEmpty	由冻结的 singular 槽拆出，豁免到 0.5
+24	at_plus_infinity	级数	豁免	at_plus_infinity	0	0	0	ExemptSlotsEmpty	冻结树有登记值，现在豁免到 0.5
+25	at_minus_infinity	级数	豁免	at_minus_infinity	0	0	0	ExemptSlotsEmpty	冻结树有登记值，现在豁免到 0.5
+26	kernel	数值求值	填满	kernel	11	0	0	NumericalSlots	冻结规格不验证，现在入列
+27	requirement	数值求值	填满	requirement	11	0	0	NumericalSlots	冻结规格不验证，现在入列
+28	taylor_model	数值求值	填满	taylor_model	4	7	0	NumericalSlots	冻结规格不验证，现在入列
+29	binary64	数值求值	填满	binary64	11	0	0	NumericalSlots	冻结规格不验证，现在入列；类型由 Option 改为枚举
+30	antiderivative	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+31	integration_result	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+32	derivative_family	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+33	summation	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+34	inversion	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+35	limit_rule	连接规则	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+36	output_name	其他字段	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+37	dimensions	其他字段	豁免	-	0	0	0	ExemptSlotsEmpty	冻结树没有这个槽，豁免
+38	analyticity	其他字段	填满	-	11	0	0	AnalyticityHolds	冻结规格没有含义
+39	inference	其他字段	填满	inference	11	0	0	InferenceHolds	冻结规格不验证，现在入列

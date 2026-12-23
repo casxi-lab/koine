@@ -116,8 +116,8 @@ export interface Project extends EntityBase {
   displayName: string;      // e.g. "casξ · krepi"
   role: string;             // e.g. "内核与系统"
   /** Projects of progress/README.md's 已启动项目 table: from their versions, 'active' once one is
-   *  active or done (the join); frozen, archived and repo-only ones from docs/governance/repositories.md
-   *  and the README's freeze lines. */
+   *  active or done (the join); frozen, archived and repo-only ones from its 状态 (T16), before that
+   *  column from the README's freeze lines. */
   state: ProjectState;
   /**
    * The state progress/README.md's 工作状态 gives when it differs from `state` (kosmo: 'planned'
@@ -125,7 +125,7 @@ export interface Project extends EntityBase {
    * reported as the error readme-state-stale (extractor/sources/stage-pages.ts checkOverview). Absent when the two agree.
    */
   readmeState?: ProjectState;
-  repo?: { owner: string; name: string; visibility?: 'public' | 'private'; archived?: boolean };
+  repo?: { owner: string; name: string; archived?: boolean };
   currentVersion?: EntityId;
   versions: EntityId[];     // in order
   frozenAt?: { day: Day; ref?: string; adr?: EntityId };  // e.g. casxi-cas f2d2fba, ADR-0024
@@ -310,11 +310,11 @@ export interface Task extends EntityBase {
   /**
    * Budget use (join.ts taskBudget). `scope`: which PRs the budget counts, by the unit of its cell: 'build'
    * casxi-build PRs (unit 批, the PR that added the record of each batch; unit `atlas/ 的 PR`, the
-   * batches' koine PRs, the one that added the record with them where it changes atlas/; unit PR with the
-   * composition "koine"), 'components' implementation-repository PRs only (TS-03), 'with-build' both (a
-   * composition that names koine, 本仓库 or an ADR: "ADR 与 kalyx 文档各 1 个"). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
-   * batches' PRs in that scope). `stated`: `budget_used` of the latest record that writes it, which wins
-   * where it is present, with the cell's limit. Of a task whose records have no front matter, as their text says.
+   * batches' koine PRs, the one that added the record with them where it changes atlas/), 'components'
+   * implementation-repository PRs (unit PR). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
+   * batches' PRs in that scope); a budget in PR that counts koine's too says less here than was used. `stated`: `budget_used`
+   * of the latest record that writes it, which wins where it is present, with the cell's limit. Of a task whose records have no
+   * front matter, as their text says; only there is the scope 'with-build', both.
    */
   budgetUse?: {
     scope: 'components' | 'with-build' | 'build'; used: number; prs: EntityId[];
@@ -544,9 +544,6 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   kind: 'adr';
   number: number;
   day?: Day;
-  /** Days the owner decided, from the 日期 bullet: "负责人的(要求与)决定作于 2026-11-05 至 11-06",
-   *  "…作于同日", and the span of every later "…同日回答" / "…2026-11-12 回答" clause (ADR-0041). */
-  decidedDays?: { from: Day; to: Day };
   statusText: Md;                // 状态 bullet as written
   status: 'accepted' | 'proposed' | 'superseded' | 'partially-superseded' | 'redirect';
   projects: ProjectId[];
@@ -569,10 +566,8 @@ export interface Adr extends EntityBase, Partial<DocFields> {
   // Parser details (sources/adrs.ts):
   scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items' | 'redirect';
   decisionCount?: number;        // top-level decisions
-  statusHead?: string;           // status head as written ("已采纳")
   dateText?: Md;                 // 日期 bullet as written
   redirectTo?: EntityId;         // the alias stub's target (ADR-0009)
-  publicWording?: boolean;       // 公开性 bullet present
   projectsFrom?: 'front-matter' | 'curated' | 'title' | 'title+body';
   baselines?: { repo: string; ref?: string; sha: string; primary: boolean; line: number }[];
   /** The pages the 状态 bullet links but ADRs and history records: the plans, status pages and rules of the decision. */
@@ -608,7 +603,7 @@ export interface Decision extends EntityBase {
   adr: EntityId;
   key: string;                   // "15", "D1-a"
   group?: string;                // H3 group heading
-  tag?: string;                  // 负责人已定 / 推荐默认 / 规则推出 / 读法 …
+  tag?: string;                  // 负责人已定 / 规则推出 / 设计定 / 推荐默认, the first its title's note writes
   text: Md;
   anchor?: string;
   scheme?: 'prose' | 'numbered' | 'bold' | 'grouped' | 'circled' | 'd-items';
@@ -896,13 +891,12 @@ export type DocKind =
 
 /**
  * docs/proposals/* metadata (sources/records.ts): `task`, `batch`, `criteria` and `decided_by` of its front matter
- * (koine's docs/governance/metadata.md, 提案), none when it does not write them; `tasks` is its one task. The id, version
- * and family are its own text's.
+ * (koine's docs/governance/metadata.md, 提案), none when it does not write them; `tasks` is its one task. The id is its
+ * title's, else its front matter's, and the family its file name's (cas-*.md) or its id's (SYS-…).
  */
 export interface ProposalInfo {
   id?: string;                    // CAS-CTX-001, SYS-WAIT-001
-  version?: string;
-  family: 'cas-record' | 'sys-feature' | 'comparison' | 'selection' | 'position' | 'plan-change' | 'other';
+  family: 'cas-record' | 'sys-feature' | 'other';
   task?: EntityId;
   tasks: EntityId[];
   batch?: number;
@@ -1357,26 +1351,29 @@ export interface Core {
   ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
-  /** Where the marked values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
+  /** Where the values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
   origins?: Origins;
 }
 
 /**
- * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column of a structured table or a data
- * file (`column`), the ledger export or its events (`ledger`), computed from other values, an initial one too (`derived`),
- * or read from wording by the old reading (`old`; extractor/old-reading/).
+ * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column or a fixed cell of a table, a data
+ * file or a place the rules fix, as a heading, a numbered item or a labelled line (`column`), the ledger export or its events
+ * (`ledger`), computed from other values, from git or a path, an initial one too (`derived`), or read from wording by the old
+ * reading (`old`; extractor/old-reading/).
  */
 export type Origin = 'field' | 'column' | 'ledger' | 'derived' | 'old';
 
 /**
- * The origins of the marked values (shared/origins.ts reads them). A field `default` does not name for the kind has no mark:
- * a text as written, an identity, or a value whose mark is not written yet; a missing mark is never "not read by wording".
+ * The origins of the values (shared/origins.ts reads them, and says in `FIELDS` what each field is). A field `default` does not
+ * name for the kind has none: a text shown as written (`text`), or what the entity is and how it was read.
  */
 export interface Origins {
-  /** The marked fields of each kind, with the origin a value has unless `except` lists it. */
+  /** The value fields of each kind, with the origin a value has unless `except` lists it. */
   default: Partial<Record<EntityKind, Record<string, Origin>>>;
-  /** The marked kinds of edges, likewise. */
+  /** The kinds of edges, likewise; an aggregate (`Edge.aggregate`) is `derived`. */
   edges: Partial<Record<EdgeKind, Origin>>;
+  /** The fields of each kind that hold a text as written: its source is the entity's `src`. Absent before batch 4. */
+  text?: Partial<Record<EntityKind, string[]>>;
   /** The values whose origin is another: the ids with the same fields together; an edge is `<kind> <from> → <to>`, its field `edge`. */
   except: { fields: Record<string, Origin>; ids: string[] }[];
   /** The calls of the old reading, by function, reason and, for `not-switched`, project (the counts of the info `old-reading`). */
