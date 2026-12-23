@@ -1,0 +1,8 @@
+statement	location	functions	refinement	note
+SameErrorHasFiveParts	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:41-43	-	ErrorAbstractionFaithful	不说函数，说明“同一个错误”是五个部分都相同；精化时抽象函数要分得开这五个部分
+BoundaryRule	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:58-69	settle;evaluation_stop	SettleRefines;EvaluationStopRefines	第 1 条说 settle，第 2 条说 evaluation_stop；其余两条是规则本身的推论
+SettleOutcomes	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:81-86	settle	SettleRefines	三种结果各自当且仅当运行怎样结束
+EvaluationStopOutcomes	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:100-109	evaluation_stop	EvaluationStopRefines	三种结果各自当且仅当运行怎样结束；停止的状态与 Cap 不影响结果
+FirstHaltEndsComputation	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:126-136	-	-	先停止的一步决定结果：其中 settle 与 evaluation_stop 对这一步给出什么，由两个边界的精化得出；用 ? 顺序执行没有提取出的函数，本行不精化
+ErrorEntersUnchanged	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:145-148	Halt::from	HaltFromRefines	第 1 条说 Halt::from；后两条说错误经两个边界不变，由两个边界的精化得出
+CapTextAndState	kalyx@afd337d21:verification/Kalyx/Statements/ResultStates/Core.lean:158-162	Cap::message	CapMessageRefines	第 1 条说 Cap::message 的文字；后两条说到达上限时两个边界的结果，由两个边界的精化得出
