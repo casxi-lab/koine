@@ -53,7 +53,11 @@ describe('one module, one entry', () => {
     const list = readTsv(readFileSync(join(ATLAS, '../progress/data/koine-0.3/a02-t01-old-reading.tsv'), 'utf8')).table;
     const files = readdirSync(MODULE).sort().map(f => [`atlas/extractor/old-reading/${f}`, createHash('sha256').update(readFileSync(join(MODULE, f))).digest('hex')]);
     expect(files).toEqual(list.rows.map(r => r.fields.slice(0, 2)));
-    expect(names).toEqual(list.rows.flatMap(r => tsvList(r.fields[2])).sort());
+    // each function in the row of the file index.ts takes it from (`import { x as xOf } from './file.ts'`)
+    const taken = new Map([...readFileSync(join(MODULE, 'index.ts'), 'utf8').matchAll(/^import \{([^}]*)\} from '\.\/([\w-]+\.ts)';/gm)]
+      .map(m => [`atlas/extractor/old-reading/${m[2]}`, [...m[1].matchAll(/(\w+) as \w+/g)].map(x => x[1]).sort()]));
+    expect(list.rows.map(r => [r.fields[0], tsvList(r.fields[2])])).toEqual(files.map(([f]) => [f, taken.get(f) ?? []]));
+    expect(names).toEqual([...taken.values()].flat().sort());
   });
 });
 
