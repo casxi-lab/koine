@@ -1,0 +1,25 @@
+axiom	location	origin	baseline	kalyx_target
+CasxiGen.CollectionValues.algebra.polynomial.Polynomial.validate._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9511	固定字符串 "polynomial size"（15 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.advanced.add_polynomial_cost._native.decide.ax_3✝	casxi-cas@f2d2fba:verification/targets.json:9515	固定字符串 "algebra result storage"（22 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.algorithms.Polynomial.check_input_length._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9519	固定字符串 "polynomial input"（16 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.algorithms.Polynomial.check_pair._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9523	固定字符串 "polynomial variables must match"（31 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.algorithms.Polynomial.evaluate._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9527	固定字符串 "evaluation point has a zero denominator"（39 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.insertion.check._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9531	固定字符串 "polynomial terms"（16 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.insertion.check._native.decide.ax_3✝	casxi-cas@f2d2fba:verification/targets.json:9535	固定字符串 "polynomial degree"（17 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.algebra.polynomial.interface.RationalPolynomials.Insts.Casxi_casAlgebraFieldUnivariatePolynomialsPolynomialRatioBigInt.begin_division._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9539	固定字符串 "division by zero polynomial"（27 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.context.Context.bits._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9543	固定字符串 "integer bits"（12 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.environment.collection.data.add._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9547	固定字符串 "typed data cost"（15 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.environment.collection.data.cell_cost._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9551	固定字符串 "column: missing cell in compact payload"（39 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.environment.collection.data.number_cost._native.decide.ax_2✝	casxi-cas@f2d2fba:verification/targets.json:9555	固定字符串 "resolved number bytes"（21 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.environment.collection.data.text_cost._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9559	固定字符串 "column text cost"（16 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.RealRoot.bisect_with_left_sign._native.decide.ax_3✝	casxi-cas@f2d2fba:verification/targets.json:9563	固定字符串 "irreducible nonlinear factor has a rational root"（48 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.certificate_view.View.check._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9567	固定字符串 "root multiplicity"（17 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.certificate_view.check_polynomial._native.decide.ax_3✝	casxi-cas@f2d2fba:verification/targets.json:9571	固定字符串 "root defining degree with multiplicity"（38 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.check_cost._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9575	固定字符串 "real root result storage"（24 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.rational_argument_check._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9579	固定字符串 "root endpoint or width has a zero denominator"（45 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.sturm.Sturm.closed_count.closure_1.Insts.CoreOpsFunctionFnOnceTupleError.call_once._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9583	固定字符串 "negative Sturm root count"（25 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.sturm.charge_chain_cells._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9587	固定字符串 "Sturm chain coefficient cells"（29 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.equations.real_roots.sturm.positive_at_infinity._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9591	固定字符串 "nonzero Sturm element"（21 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.number.preflight_bound._native.decide.ax_3✝	casxi-cas@f2d2fba:verification/targets.json:9595	固定字符串 "division by zero"（16 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.numerical.bound._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9599	固定字符串 "numerical storage"（17 字节）的 toStr 转换	不放行	不到达
+CasxiGen.CollectionValues.numerical.precision_bits._native.decide.ax_1✝	casxi-cas@f2d2fba:verification/targets.json:9603	固定字符串 "numeric precision must be positive"（34 字节）的 toStr 转换	不放行	不到达

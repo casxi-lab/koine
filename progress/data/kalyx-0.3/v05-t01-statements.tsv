@@ -1,0 +1,8 @@
+statement	kind	location	functions	refinement	note
+TextScanAndSliceBounds	陈述	kalyx@c95c65589:verification/Kalyx/Statements/Value.lean:378-409	starts_character;char_count;char_offset;smaller;slice_bounds	StartsCharacterRefines;CharCountRefines;CharOffsetRefines;SmallerRefines;SliceBoundsRefines	精化之后，A2 的界与计费数直接适用于提取出的函数；最后一款说 sliceList，不属本目标
+TreeTraversalAndKeyCompare	陈述	kalyx@c95c65589:verification/Kalyx/Statements/Value.lean:414-458	compare_keys;finish;copy_items;equal_items;equal_walk	CompareKeysRefines;FinishRefines;CopyItemsRefines;EqualItemsRefines;EqualWalkRefines	精化对任何计费函数说；A2 中只有 equalItems 与 equalList 相合的一款要求树成形，精化本身不要求
+给已绑定的名字再赋值	规格测试	kalyx@7621f2cac:verification/Kalyx/SpecTests/Value.lean:226-240	-	-	CD-159：给 x 再赋值，activeFrames 为零，限额 16，1，9；先扣旧绑定再加，(0，1)+(1，8)=(1，9)，应成功，剩一个绑定，版本加 1
+已占存储恰够	规格测试	kalyx@7621f2cac:verification/Kalyx/SpecTests/Value.lean:241-242	-	-	CD-159：给 y 赋值，activeFrames 为（1，8），限额 16，3，26；(2，18)+(1，8)=(3，26)，应成功，两个绑定，版本加 1
+已占存储超一个节点	规格测试	kalyx@7621f2cac:verification/Kalyx/SpecTests/Value.lean:241-242	-	-	CD-159：同前而限额 16，2，18；3 大于 2，应得 resourceLimit nodes，环境不变
+用户决定 16	范围决定	koine@05c5689de:archive/progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md:39	-	-	迭代步调用的函数看不到循环体的帧费用；本目标的 10 个函数不涉及迭代、帧与存储准入，精化义务不因它收窄
+用户决定 19	范围决定	koine@05c5689de:archive/progress/history/cas/2026-10-19-rewriting-collections-binary64-contracts.md:42	-	-	同一收窄扩到建出集合值的迭代步；结论同上
