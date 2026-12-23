@@ -209,6 +209,8 @@
 | CD-138 | 2026-12-22 | OPEN | progress/history/kalyx/2026-12-22-f05-t00-start.md | （低）命令入口契约已会签的文字有几处没有写明，不影响实现，可以在下次送签时补：会话本身已超过请求限额时错误出在哪里，以及 session-clear 只计移除之后余下的部分（kalyx@2463b9d7a:docs/components/command/contract.md:1374–1375 只说计入每个请求，492–509 只写步骤 9 的检查）；session-set 所包操作的角色在读到 operation 之后才核（458–465 只写逐项查签名）；没有移除到绑定时版本也加 1（393–396）；ADR-0105 D2 专节的 4 条非阻塞建议（表 2 的 max_work 一格补四个类型化方法的计费、Value 的链接、移除是否跑步骤 9 的两项检查、存储池的检查处）。kalyx/0.3/F06/T01 要给仅会话操作的闭合清单增项（CD-129），那时必须送 krepi 会签，这几条随它一起。 | 下一次送签时一并补写，对方是 krepi 会话，另要负责人批准 | `kalyx/0.3/F06/T01` |
 | CD-139 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2 的审查（`kalyx#183`） | （中）元数据中的 `start_symbol` 是签名旁手写的名字，测试只与手写的表比，没有与实际调用的解析函数比（`kalyx@1711a1843:src/command/tests.rs:267`、`:345`） | `kalyx/0.3/F05/T03` 做入口完备性测试时，按元数据给每个角色配一条该读法的正例 | `kalyx/0.3/F05/T03` |
 | CD-140 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2 的审查（`kalyx#183`） | （中）计划仍写要角色操作数的操作 36 个（`koine@baf93d48b:plans/kalyx-0.3.md:21`、`:54`、`:307`、`:308`），冻结的操作清单与测试是 40 个：0.3 加了 `precision`、`ball`、`round`、`approx`。它是 `kalyx/0.3/F05/T03` D1 的分母与 D3 的下限 | `kalyx/0.3/F05/T03` 开工时按 40 个冻结，计划文字走计划变更 | `kalyx/0.3/F05/T03` |
+| CD-141 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2（`kalyx#183`） | （低）命令入口契约另有三处过时，不在 `OD-C77` 所列的三处内：Scope 写只有三个操作（`kalyx@1711a1843:docs/components/command/contract.md:226`、`:251`），Testing obligations 写操作不读角色（1928 行），请求次序第 4 步写三个操作没有角色（468–470 行，属会签的文字，要先送签） | 由 `kalyx/0.3/F05/T00` 改这份契约的一批处理 | `kalyx/0.3/F05/T00` |
+| CD-142 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2（`kalyx#183`） | （低）README 仍写 0.2 交付 65 个操作（`kalyx@1711a1843:README.md:17`），现为 69 个；`docs/components/real-roots/contract.md:944` 仍把经程序重放的一行写作用法错误 | 由 `kalyx/0.3/F07/T02` 随发布改 | `kalyx/0.3/F07/T02` |
 
 ### 已处置
 
