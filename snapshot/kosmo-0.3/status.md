@@ -22,7 +22,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.3/F00/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F00/T00 | PLANNED | NOT RUN | 批 1（opened） |
 | kosmo/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F00/T03 | PLANNED | NOT RUN | 批 1（opened） |
@@ -82,6 +82,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | UD-138 | 2026-12-22 | OPEN | kosmo 0.3 实例化（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)） | （中）设备登记的系统键除核对键外，按下都变成“切换”：保留键表只分停止键与系统键两类，注释里举例的主屏键也归系统键（`kosmo@611f5992:display/focus/src/reserved.rs:8-16`）；服务器把系统键的按下一律以 `PolicyGlobalKey::Switch` 交给窗口策略（`kosmo@611f5992:display/server/src/session.rs:8066-8084`），`Home`、`Back` 等动作只有测试会触发。主机的缺省保留键只有停止、核对、切换三个（`kosmo@611f5992:display/server/src/server_loop.rs:100-113`），0.3 不受影响；0.4 接设备键盘之前要改 | 归目标全集 0.4 的 H01（设备第一屏），由 kosmo 0.4 实例化定承接任务；与打开 Scratchpad 的全局快捷键一起改，要在 `v0.4.0-dev.1` 冻结显示协议之前 | — |
 | UD-139 | 2026-12-22 | OPEN | kosmo 0.3 实例化（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)） | （中）公开的 kosmo 仓库里，源码与测试的注释仍写着决定编号、发现编号与带任务号的文件名：在 `kosmo@611f5992` 上粗查 33 行、12 个文件（检索 ADR、OD、UD、IF、CAP、里程碑与任务号，含小写连写），如 `kosmo@611f5992:display/server/src/session.rs:1`、`kosmo@611f5992:display/server/tests/d1_sessions.rs:1-2`。它们指向私有仓库里的内容，公开读者查不到，也不合公开文字不写计划编号的规则 | 由 `kosmo/0.3/F00/T02` D6 清到 0；准确数在它的开工记录写定，注释改用规则的名字，不用条号 | `kosmo/0.3/F00/T02` |
+| UD-140 | 2026-12-23 | OPEN | `kosmo/0.3/F00/T00` 核对需求 59 与实现审查（koine#1601、kosmo#116） | （中）两件事，都是公开文档与源码不合，只改文档。(1) 事件队列的保留槽 R，两页文档与源码说法不同。`kosmo@611f5992:docs/architecture.md:2750-2754`（传输规则第 6 条）与 `kosmo@611f5992:docs/features/display/proto.md:397-400` 写 R 在会话版本 2 有扩展（`Session.Lost`、`Clipboard.SnapshotData`；后一页把外壳的 64 项队列也算进扩展），但没有写加几格。源码没有加：每条连接的环容量都是 `C_E + DEFAULT_RESERVED_EVENT_SLOTS` = 98（`kosmo@611f5992:display/server-headless/src/host.rs:24`、`kosmo@611f5992:display/server-headless/src/host_transport.rs:399`），环满时帧留在服务器自己的队列里（`kosmo@611f5992:display/server/src/server_loop.rs:3149-3154`）。同一页 `kosmo@611f5992:docs/architecture.md:2809` 的“baseline `B_max + 2`”也暗示有扩展。需求 59 改后写 R = B_max + 2、两种会话相同，并链接到传输规则，两页要改成同一说法。环的 98 又是常量，不随会话的缓冲配额变：`kosmo@611f5992:display/server-headless/tests/d4_headless_fairness.rs:688-693` 把配额设为 72，环仍是 98 帧，照 B_max + 2 应为 138，所以算式只在默认配额 32 时与源码相等，多出的帧先由服务器留着，之后再放或按规则丢弃。(2) 传输的帧长上限：`kosmo@611f5992:docs/architecture.md:3818-3820`（客户端传输端口第 2 点）写上限是构造参数，版本 1 为 512、版本 2 起为 8,192；源码的四个传输实现都直接用常量 `MAX_FRAME_V2`，构造函数没有这个参数（`kosmo@611f5992:display/server-headless/src/host.rs:789`、`kosmo@611f5992:display/server-headless/src/host.rs:984`、`kosmo@611f5992:display/server-headless/src/host_transport.rs:383`、`kosmo@611f5992:display/server-headless/src/host_transport.rs:800`、`kosmo@611f5992:framework/client/src/channel.rs:124`、`kosmo@611f5992:framework/client/src/channel.rs:216`），端口也没有把会话版本告诉传输的方法 | (1) 两页改为：R 是 B_max + 2，版本 2 与外壳会话都不加槽；环满时服务器把帧留在自己的内存里，之后再放或丢弃，外壳事件至多留 64 个。只改文档。由 `kosmo/0.3/F00/T02` 的批 3 在 kosmo#116 合并之后对齐；对齐时写明环的容量是常量，或让传输的容量照配额取。(2) 按源码改这一处：传输一律接受至多 8,192 字节的帧，会话版本的上限由编解码一侧检查 | `kosmo/0.3/F00/T02` |
 
 ### 已处置
 
