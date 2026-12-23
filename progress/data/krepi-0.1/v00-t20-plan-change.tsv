@@ -21,13 +21,15 @@ plans/krepi.md:29	其他	镜像构建输入的括注：worker crate 与 submodul
 plans/krepi.md:32	其他	理由含 formal guard	改写理由，写明 formal guard 不是理由	OD-K11
 plans/krepi.md:33–38	其他	五条旧条件，复核登记为 OD-K11	五条新条件，不再设常开的决定项	OD-K11;设计定
 plans/krepi-0.1-f05.md:20	其他	F05/T00 的交付物没有写配方放在哪里	加“配方与补丁放在用户态工作区目录树 user/ 内”	OD-K11
-plans/krepi-target-scope.md:744	其他	没有归属	Lean 在 krino；只剩 CPython 的构建配方没有定	OD-K11;规则推出
-plans/krepi-target-v0.2.md:104	其他	Q-065 三问都没有答	写明已答的部分，只剩 CPython 一问；加拆仓触发第 1 条的计数	OD-K11;设计定
-plans/krepi-target-v0.2.md:48	其他	「线程化运行时、熵与挂钟」的前提格引 Q-065	删去，改由 0.4 首样例一行引	规则推出
-plans/krepi-target-v0.4.md:39	其他	「并行作业，Python 与 Lean 首样例」的前提格没有引 Q-065	加上	规则推出
+plans/krepi-target-scope.md:744	其他	没有归属，0.2 实例化时问	Lean 在 krino，CPython 的构建配方进移植配方仓；归属已定	OD-K11;设计定
+plans/krepi-target-scope.md:793	其他	krepi 交付构建配方，组件的归属没有定	去掉构建配方，写明两个引擎的配方在哪里	OD-K11;设计定
+plans/krepi-target-v0.2.md:104	其他	Q-065 三问都没有答	已答复，本版不再问，只剩 glibc 由 0.7 定；加拆仓触发第 1 条的计数	OD-K11;设计定
+plans/krepi-target-v0.2.md:48	其他	「线程化运行时、熵与挂钟」的前提格引 Q-065	删去，本版不再问	规则推出
+plans/krepi-target-v0.4.md:39	其他	「并行作业，Python 与 Lean 首样例」的前提格没有写配方放在哪里	取 CPython 时放进移植配方仓，还没有仓库时由 0.4 实例化立行建仓	设计定
 plans/krepi-target-v0.7.md:7	其他	队首：移植入库触发拆仓复核	队首只定 glibc 的配方归哪一边	设计定
 plans/krepi-target-v0.8.md:7	其他	队首：稳定契约是触发条件	写明复核的是用户态平台	规则推出
-plans/krepi-target-v0.9.md:52	其他	引用旧的触发第 2 条	改引新文字；所问的事不变	规则推出
+plans/krepi-target-v0.8.md:47	其他	「完整 CPython 生态」没有写构建配方放在哪里	加括注	设计定
+plans/krepi-target-v0.9.md:52	其他	引用旧的触发第 2 条	改引新文字，Q-065 写作已答复；所问的事不变	规则推出
 docs/governance/repositories.md:34	其他	0.1 期间单仓，复核登记为 OD-K11	单仓；加 sysroot 配方；删去登记一句	OD-K11
 docs/governance/repositories.md:47	其他	OD-K11 登记在待负责人决定	OD-K11 已结案	OD-K11
 docs/governance/repositories.md:65	其他	-	加移植配方仓一句	OD-K11
