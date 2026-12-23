@@ -809,8 +809,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   is styled twice. Every other founded project, one of these three founded later too, takes in the
   key table's order: the next lane from 5 (the repository-only and coordination lanes move down by
   one each), its colour, its key as label, as the five's labels in `STYLES` are (OD-D429; not its
-  entity's `displayName`, the `casξ · <key>` of its delivery plan's line 3 and of the progress
-  overview), and its entity's `role` as role; a role the entity does not state (info
+  entity's `displayName`, the `casξ · <key>` of the progress overview), and its entity's `role` as
+  role; a role the entity does not state (info
   `project-no-role`) is shown as none, never filled in from prose or this file. krino's colour
   is its own (`LOGO_COLORS`, OD-D413): light `#6250d6`, the tile of its
   logo, as the five's light steps are their logos'; dark `#9085e9`, the reference palette's dark

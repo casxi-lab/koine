@@ -116,8 +116,8 @@ export interface Project extends EntityBase {
   displayName: string;      // e.g. "casξ · krepi"
   role: string;             // e.g. "内核与系统"
   /** Projects of progress/README.md's 已启动项目 table: from their versions, 'active' once one is
-   *  active or done (the join); frozen, archived and repo-only ones from docs/governance/repositories.md
-   *  and the README's freeze lines. */
+   *  active or done (the join); frozen, archived and repo-only ones from its 状态 (T16), before that
+   *  column from the README's freeze lines. */
   state: ProjectState;
   /**
    * The state progress/README.md's 工作状态 gives when it differs from `state` (kosmo: 'planned'
@@ -125,7 +125,7 @@ export interface Project extends EntityBase {
    * reported as the error readme-state-stale (extractor/sources/stage-pages.ts checkOverview). Absent when the two agree.
    */
   readmeState?: ProjectState;
-  repo?: { owner: string; name: string; visibility?: 'public' | 'private'; archived?: boolean };
+  repo?: { owner: string; name: string; archived?: boolean };
   currentVersion?: EntityId;
   versions: EntityId[];     // in order
   frozenAt?: { day: Day; ref?: string; adr?: EntityId };  // e.g. casxi-cas f2d2fba, ADR-0024

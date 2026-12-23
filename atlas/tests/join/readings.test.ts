@@ -137,12 +137,9 @@ describe('the four readings, through the whole extractor', () => {
     expect([BATCH, CLOSE].flatMap(p => diagnostics('record-batch-missing', p))).toEqual([]);
   });
 
-  it('takes the source and the repository of the project build from the row of casxi-lab/koine', () => {
-    expect(entity<Project>('build')).toMatchObject({
-      src: { path: REPOSITORIES, line: 13 }, repo: { owner: 'casxi-lab', name: 'koine', visibility: 'private' },
-    });
-    // The repository table's row is build's, not koine's (whose repository comes from its plan; the sample has none).
-    expect(entity<Project>('koine')?.src).not.toMatchObject({ path: REPOSITORIES, line: 13 });
-    expect(entity<Project>('koine')?.repo).toBeUndefined();
+  it('gives the row of casxi-lab/koine to koine, and build its fixed role and the repository of koine\'s row of the key table', () => {
+    expect(entity<Project>('koine')).toMatchObject({ repo: { owner: 'casxi-lab', name: 'koine' } });
+    expect(entity<Project>('koine')?.repo).not.toHaveProperty('visibility');
+    expect(entity<Project>('build')).toMatchObject({ role: '协调仓库', src: { path: 'docs/governance/metadata.md' }, repo: { owner: 'casxi-lab', name: 'koine' } });
   });
 });

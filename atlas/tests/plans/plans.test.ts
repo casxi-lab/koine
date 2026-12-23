@@ -37,6 +37,8 @@ import {
 import { consumerTable, dedupeEdges } from '../../extractor/sources/plans-stage.ts';
 import { cellReading } from '../../extractor/sources/plans-scope.ts';
 import { labelAround, readBudget, splitCriteria, splitTop } from '../../extractor/sources/plans-util.ts';
+import { SPEC_PAGE, tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 const SHA = 'c7bdb985e364e31b0faf4fe334e566c271d4307e';
 const ctx = parseCtx(SHA);
@@ -294,8 +296,6 @@ describe('project plans: version tables', () => {
 
   it('krepi: 阶段 table with the R-stage column and gates', () => {
     const k = plan('krepi');
-    expect(k.displayName).toBe('casξ · krepi');
-    expect(k.repo).toEqual({ owner: 'casxi-lab', name: 'krepi' });
     expect(k.versions.map(v => [v.id, v.stages, v.instantiated, v.phase])).toEqual([
       ['krepi@0.1', ['R01', 'R03'], true, 'planned'], ['krepi@0.2', ['R04'], false, 'future'],
       ['krepi@0.3', ['R05', 'R06'], false, 'future'], ['krepi@0.4', [], false, 'future'], ['krepi@0.5', [], false, 'future'],
@@ -405,17 +405,18 @@ describe('projects', () => {
       ['kamp', 'repo-only'], ['krino', 'repo-only'], ['kyklo', 'repo-only'], ['kyma', 'archived'],
       ['system', 'frozen'], ['cas', 'frozen'],
     ]);
-    expect(p('krepi')).toMatchObject({ displayName: 'casξ · krepi', role: 'casξ 的操作系统', currentVersion: 'krepi@0.1', repo: { owner: 'casxi-lab', name: 'krepi', visibility: 'public' } });
+    expect(p('krepi')).toMatchObject({ displayName: 'casξ · krepi', role: 'casξ 的操作系统', currentVersion: 'krepi@0.1', repo: { owner: 'casxi-lab', name: 'krepi' } });
+    expect(facts.projects.filter(x => x.repo && 'visibility' in x.repo)).toEqual([]);   // 公开 and 私有 of 创建状态 are text
     expect(p('kalyx').currentVersion).toBe('kalyx@0.2');
     expect(p('kyto').versions).toEqual(['kyto@0.1', 'kyto@0.2+']);
-    expect(p('kamp').repo).toEqual({ owner: 'casxi-lab', name: 'kamp', visibility: 'private' });
+    expect(p('kamp').repo).toEqual({ owner: 'casxi-lab', name: 'kamp' });
     expect(p('build')).toMatchObject({ displayName: 'casxi-build', role: '协调仓库', repo: { owner: 'erthoaers', name: 'casxi-build' } });
     expect(facts.diagnostics).toEqual([]);
   });
 
-  it('reads the project build from the repository table\'s row of casxi-lab/koine (原 casxi-build)', () => {
+  it('the row of casxi-lab/koine (原 casxi-build) is koine\'s; build takes koine\'s row of the repository key table (x6, x11)', () => {
     // The table since the transfer (koine's docs/governance/repositories.md): the coordination
-    // repository's row names koine and its former name; build keeps it, koine does not take it.
+    // repository's row names koine and its former name, which is text.
     const repositories = fixture('repositories-excerpt.md').replace(
       '| `casxi-build` | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，本地 |',
       '| `casxi-lab/koine`（原 `casxi-build`） | 整体施工图、接口协调、阶段计划、进度与版本引用 | 文档链接、状态一致性、提交钩子 | 规划初始化 | 已建立，私有；2026-11-17 由 `erthoaers/casxi-build` 转移并改名 |',
@@ -423,10 +424,51 @@ describe('projects', () => {
     expect(repositories).not.toBe(fixture('repositories-excerpt.md'));
     const moved = parseProjects(fixture('progress-README.md'), repositories, plans, ctx, []);
     const build = moved.projects.find(x => x.id === 'build')!;
-    expect(build).toMatchObject({ displayName: 'casxi-build', state: 'active', repo: { owner: 'casxi-lab', name: 'koine', visibility: 'private' } });
-    expect(build.src).toEqual(p('build').src);
-    expect(moved.projects.find(x => x.id === 'koine')).toBeUndefined();
+    expect(build).toMatchObject({ displayName: 'casxi-build', role: '协调仓库', state: 'active' });
+    expect(build.repo).toEqual({ owner: 'casxi-lab', name: 'koine' });
+    expect(build.src).toEqual(ctx.src(SPEC_PAGE, tableSpec()!.repoKeyLines.get('koine')));
+    expect(SPEC_PAGE_TEXT.split('\n')[build.src!.line! - 1]).toMatch(/^\| `koine` \| `casxi-lab\/koine` \|/);
+    const koine = moved.projects.find(x => x.id === 'koine')!;
+    expect(koine).toMatchObject({ repo: { owner: 'casxi-lab', name: 'koine' }, src: { path: 'docs/governance/repositories.md' } });
     expect(moved.diagnostics).toEqual([]);
+    // What the overview says of build is text, and a run of history reads the key table of another commit: no line of it.
+    const silent = parseProjects(fixture('progress-README.md').replace('build 是协调仓库', 'build 另列'), repositories, plans, ctx, []);
+    expect(silent.projects.find(x => x.id === 'build')).toEqual(build);
+    const past = withTableSpec(tableSpec(), () => parseProjects(fixture('progress-README.md'), repositories, plans, ctx, []), true);
+    expect(past.projects.find(x => x.id === 'build')).toEqual({ ...build, src: undefined });
+  });
+
+  it('a repository without a row takes its first key\'s of the overview\'s 仓库, whatever its delivery plan says (x12)', () => {
+    const row = '| casξ · koine | 进行 | 见台账 | 2026-11-17 | — | koine、krepi | [koine 0.3 状态](projects/koine-0.3.md) |';
+    const readme = `# 进度总览\n\n## 已启动的项目\n\n| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n${row}\n`;
+    const text = (head: string) => `# koine 交付计划\n\n${head}\n\n## 版本\n\n| 版本 | 主题 | 要点 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n| 0.3 | 主题 | 要点 | — | [计划](koine-0.3.md) |\n`;
+    const read = (head: string) => {
+      const plan = parseProjectPlan(text(head), 'plans/koine.md', ctx)!;
+      return { said: plan.diagnostics, ...parseProjects(readme, undefined, [plan], ctx, []) };
+    };
+    for (const head of ['说明。', '项目键 `krepi`，显示名 `别名`，实现仓库 `别处/别库`。']) {
+      const r = read(head);
+      expect(r.projects.find(x => x.id === 'koine')).toMatchObject({ displayName: 'casξ · koine', repo: { owner: 'casxi-lab', name: 'koine' }, repos: ['koine', 'krepi'], versions: ['koine@0.3'] });
+      expect(r.said).toEqual([]);
+    }
+  });
+
+  it('the role is the first clause of 是什么, up to its first ，, ： or ； (x21)', () => {
+    const roles = ['已停用的产品名，原为电气设计；不再分配', '文档治理与工具，也是项目管理的专用仓库', '绘图，取自 καμπύλη', '桌面环境：显示协议', '几何；构造'].map(what =>
+      parseProjects(undefined, `# 仓库\n\n| 产品名 | 是什么 | 仓库 | 登记方式 |\n| --- | --- | --- | --- |\n| krepi | ${what} | \`casxi-lab/krepi\` | 建仓 |\n`, [], ctx, []).projects.find(x => x.id === 'krepi')?.role);
+    expect(roles).toEqual(['已停用的产品名', '文档治理与工具', '绘图', '桌面环境', '几何']);
+  });
+
+  it('a project is frozen or archived by the overview\'s 状态 only, and its repository row gives the commit, whatever its words (x4)', () => {
+    const overview = (state: string) => `# 进度总览\n\n## 已启动的项目\n\n| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n| casξ · kyma | ${state} | — | 2026-11-10 | kyto | kyma | [仓库地图](../docs/governance/repositories.md) |\n`;
+    const table = (state: string) => `# 仓库\n\n| 仓库 | 职责 | 本仓测试/验证 | 创建触发点 | 创建状态 |\n| --- | --- | --- | --- | --- |\n| \`casxi-lab/kyma\` | 电气设计 | 不再接受改动 | 立项 | ${state} |\n`;
+    const kyma = (state: string, words: string) => parseProjects(overview(state), table(words), [], ctx, []).projects.find(x => x.id === 'kyma')!;
+    // 冻结 with a cell that only names the commit; 归档 with one that says 已冻结; 只建仓 with one that says 已归档.
+    expect(kyma('冻结', '`kyma@3dd6dd9`')).toMatchObject({ state: 'frozen', frozenAt: { day: '2026-11-10', ref: '3dd6dd9' }, repo: { owner: 'casxi-lab', name: 'kyma' } });
+    expect(kyma('冻结', '`kyma@3dd6dd9`').repo).not.toHaveProperty('archived');
+    expect(kyma('归档', '已冻结，公开；`kyma@3dd6dd9`')).toMatchObject({ state: 'archived', frozenAt: { ref: '3dd6dd9' }, repo: { archived: true } });
+    expect(kyma('只建仓', '已归档（只读），私有；`kyma@3dd6dd9`')).toMatchObject({ state: 'repo-only', repo: { owner: 'casxi-lab', name: 'kyma' } });
+    expect(kyma('只建仓', '已归档（只读），私有；`kyma@3dd6dd9`').frozenAt).toBeUndefined();
   });
 
   it('dates frozen predecessors and names their successors', () => {

@@ -69,14 +69,13 @@ describe('the project table after the migration (DD-225)', () => {
     const r = read(text);
     expect(said(r)).toEqual([['error', 'status-vocabulary', 7, 'casξ · krepi: project state "进行中" is not in the vocabulary']]);
     expect(states(r)).toEqual([['krepi', 'active', null, 'progress/projects/krepi-0.1.md']]);
-    // Nor does the row set the project entity's state: it is the one the other sources give, as without the overview.
-    // For krepi none gives one (the default); for kyma the repository table's 已归档 does, which such a row of kyma
-    // neither replaces nor clears.
+    // Nor does the row set the project entity's state: no other source gives one (the default), as without the overview;
+    // the repository table's 已归档 of kyma is text (koine/0.3/A02/T01 batch 4).
     const entity = (id: string, readme?: string) => parseProjects(readme, fixture('repositories-excerpt.md'), [], parseCtx(SHA), []).projects.find(p => p.id === id)?.state;
     expect(entity('krepi')).toBe('repo-only');
     expect(entity('krepi', text)).toBe(entity('krepi'));
     const kyma = overview(NEW, ['| casξ · kyma | 归档中 | — | 2026-11-10 | kyto | kyma | [kyma 0.1 状态归档](../archive/progress/archive/kyma-0.1.md) |']);
-    expect(entity('kyma')).toBe('archived');
+    expect(entity('kyma')).toBe('repo-only');
     expect(entity('kyma', kyma)).toBe(entity('kyma'));
   });
 

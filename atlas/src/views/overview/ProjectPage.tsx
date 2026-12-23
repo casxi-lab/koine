@@ -201,7 +201,6 @@ export function ProjectPage({ project: p }: { project: Project }) {
                 <ExternalLink className="size-3 text-ink-3" aria-hidden />
               </a>
             )}
-            {p.repo?.visibility && <Badge size="md" variant="muted">{p.repo.visibility === 'public' ? '公开' : '私有'}</Badge>}
             {p.repo?.archived && (
               <Badge size="md" variant="dashed">
                 <Archive />

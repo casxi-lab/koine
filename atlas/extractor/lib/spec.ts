@@ -129,6 +129,8 @@ export class TableSpec {
     readonly projectKeys: readonly ProjectKey[],
     /** The words of the section 三格的文法 (lib/three-cells.ts), when the page has it: the target scopes' cells are read by them. */
     readonly threeCells?: ThreeCellWords,
+    /** Repository key → the line of its row on the page. Not in the fingerprint: where a row stands changes no parse. */
+    readonly repoKeyLines: ReadonlyMap<string, number> = new Map(),
   ) {}
 
   type(id: string): TableType | undefined {
@@ -259,6 +261,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
   // The key tables: T27's columns, split at the columns its row key names.
   const keyType = types.get('T27');
   const repoKeys: RepoKey[] = [];
+  const repoKeyLines = new Map<string, number>();
   const projectKeys: ProjectKey[] = [];
   if (keyType) {
     const names = keyType.columns.map(c => c.name);
@@ -275,7 +278,9 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
       if (!projectTable) unread(`no project key table (| ${projectHeader.join(' | ')} |)`, refs.line);
       for (const r of repoTable?.rows ?? []) {
         const key = plainKey(r.plain[0] ?? '');
-        if (key) repoKeys.push({ key, repo: plainKey(r.plain[1] ?? ''), usedFor: (r.plain[2] ?? '').trim() });
+        if (!key) continue;
+        repoKeys.push({ key, repo: plainKey(r.plain[1] ?? ''), usedFor: (r.plain[2] ?? '').trim() });
+        if (!repoKeyLines.has(key)) repoKeyLines.set(key, r.line);
       }
       // The project key table's columns, by position: key, project, finding prefix, decision letter,
       // mainline letters, code shapes.
@@ -293,7 +298,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
       }
     }
   }
-  return { spec: new TableSpec(types, enums, repoKeys, projectKeys, readThreeCellWords(text, projectKeys.map(p => p.key))), diagnostics };
+  return { spec: new TableSpec(types, enums, repoKeys, projectKeys, readThreeCellWords(text, projectKeys.map(p => p.key)), repoKeyLines), diagnostics };
 }
 
 /** The spec of a run: `history` when the head has none and is read as history (see the module comment). */

@@ -279,7 +279,7 @@ const add = <T extends Entity>(e: T): T => {
 
 const project = (id: ProjectId, role: string, version: EntityId, owner = 'casxi-lab'): Project => ({
   id, kind: 'project', title: id, project: id, displayName: `casξ · ${id}`, role, state: 'active',
-  repo: { owner, name: id, visibility: 'public' }, currentVersion: version, versions: [version],
+  repo: { owner, name: id }, currentVersion: version, versions: [version],
   summary: `${id} 的当前版本是 ${version.split('@')[1]}。`,
 });
 add(project('krepi', '内核与系统', 'krepi@0.1'));

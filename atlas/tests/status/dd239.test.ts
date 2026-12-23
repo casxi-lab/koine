@@ -79,10 +79,11 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(project(after, 'system')).toMatchObject({ state: 'frozen', displayName: 'casxi · System', frozenAt: { day: '2026-11-03', ref: 'ec8305c', adr: 'ADR-0017' }, successor: 'krepi' });
     expect(project(after, 'cas')).toMatchObject({ state: 'frozen', displayName: 'casxi · CAS', frozenAt: { day: '2026-11-05', ref: 'f2d2fba', adr: 'ADR-0024' }, successor: 'kalyx' });
     expect(project(after, 'kyma')).toMatchObject({ state: 'archived', displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto' });
-    // System's and CAS's successions are the product name table's (接替冻结的 …), as before; kyma's is its row's.
+    // Each succession is its row's (继任); what the product name table says of it (接替冻结的 …) is text since
+    // koine/0.3/A02/T01 batch 4.
     expect(successions(after)).toEqual([
-      ['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14],
-      ['cas', 'kalyx', '接替冻结的 erthoaers/casxi-cas', 'docs/governance/repositories.md', 16],
+      ['system', 'krepi', 'casxi · System 于 2026-11-03 冻结，继任 krepi', README, lineOf(text, FROZEN[0])],
+      ['cas', 'kalyx', 'casxi · CAS 于 2026-11-05 冻结，继任 kalyx', README, lineOf(text, FROZEN[1])],
       ['kyma', 'kyto', 'casξ · kyma 于 2026-11-10 归档，继任 kyto', README, lineOf(text, FROZEN[2])],
     ]);
     expect(project(after, 'system').src).toEqual(ctx.src(README, lineOf(text, FROZEN[0])));
@@ -121,13 +122,13 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(adrs(f)).toEqual(['ADR-0017', null, 'ADR-0036']);
   });
 
-  it('a row\'s 继任 names the project\'s successor where the product name table names another, as a paragraph does (failed before)', () => {
-    // The product name table pairs System with krepi (接替冻结的 erthoaers/casxi-system). A row naming kalyx gives the
-    // project kalyx, as the paragraph "… 冻结，重新立项为 kalyx" does (below); the succession, and so the edge, stays the table's.
+  it('a row\'s 继任 names the project\'s successor and its succession, though the product name table\'s text names another (failed before)', () => {
+    // The product name table writes 接替冻结的 `erthoaers/casxi-system` in krepi's row; that is text.
     const row = '| casxi · System | 冻结 | — | 2026-11-03 | kalyx | casxi-system | [System 状态归档](archive/system.md) |';
-    const f = read(migrated([row, ...FROZEN.slice(1)]));
+    const text = migrated([row, ...FROZEN.slice(1)]);
+    const f = read(text);
     expect(project(f, 'system').successor).toBe('kalyx');
-    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
+    expect(successions(f)[0]).toEqual(['system', 'kalyx', 'casxi · System 于 2026-11-03 冻结，继任 kalyx', README, lineOf(text, row)]);
   });
 
   it('names the project of a Project cell in any case (failed before)', () => {
@@ -154,10 +155,11 @@ describe('what does not change', () => {
     expect(successions(f)[2]).toEqual(['kyma', 'kyto', 'casξ · kyma 于 2026-11-10 并入 kyto 并归档（ADR-0036）', README, kyma]);
   });
 
-  it('a paragraph names the project\'s successor where the product name table names another', () => {
+  it('a paragraph names the project\'s successor and its succession where the product name table names another', () => {
     const f = read(BEFORE.replace('冻结，重新立项为 krepi', '冻结，重新立项为 kalyx'));
     expect(project(f, 'system').successor).toBe('kalyx');
-    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
+    expect(successions(f)[0].slice(0, 2)).toEqual(['system', 'kalyx']);
+    expect(successions(f)[0][3]).toBe(README);
   });
 
   it('with the migration\'s header the paragraphs are not read, though they are kept; without its columns only before koine\'s switch (koine/0.3/A02/T01)', () => {
