@@ -1,0 +1,30 @@
+row	group	item	reading	source
+M01	measure	运行	run 51265184517，分支 tmp/v04-t01-measure 的 9db4a23717a06e926e29f8fb6d5a3392b12b39b4（a381d22 加两个提交：账本部分的预算临时 3,300 s；放开手动运行的一行），源码变异 budget-ledger 九种算子；attempt 1 06:22:57–07:43:40，attempt 2 07:44:36–09:08:45，attempt 3 09:10:21–10:17:06（2026-12-23 UTC）；每次重跑前先下载前次的全部制品（各 17 个制品、75 个文件，SHA256SUMS 核对通过）	开工记录写定第 6 条；measure/readings.md；measure/a1–a3
+M02	measure	合并记录	三次都 VERIFIED、complete，各 1,203 个单元都 VERIFIED，三道硬门与五项 checks 都为真，problems 0；SHA-256 53344f76798f…、8699917cb55e…、e6f11260fe3e…	各 attempt 的 merge/record.json
+M03	measure	qualification	1,694.675 / 1,637.914 / 1,694.689 s；取 attempt 1（规定：源码变异读它的收据）	a1 收据 e10aa4ca3a5c…，disk_peak 659279872，cgroup_memory_peak 3977990144
+M04	measure	lane/budget-ledger	465.226 / 473.129 / 481.883 s；取 attempt 3；默认预算 2,400 s（KD-347 要的道实测）	a3 收据 0e46541cfa99…，disk_peak 249876480，cgroup_memory_peak 2894229504
+M05	measure	lane/capabilities	306.284 / 304.107 / 329.083 s；取 attempt 3	a3 收据 43f4538210b2…，disk_peak 267018240，cgroup_memory_peak 2895327232
+M06	measure	lane/context	330.904 / 347.911 / 342.251 s；取 attempt 2	a2 收据 800740f50dfb…，disk_peak 167268352，cgroup_memory_peak 2833620992
+M07	measure	lane/fdt	1,424.744 / 1,479.319 / 1,469.777 s；取 attempt 2	a2 收据 e2c6c5aabb17…，disk_peak 437972992，cgroup_memory_peak 7513571328
+M08	measure	lane/ipc	324.754 / 318.274 / 350.512 s；取 attempt 3（新条目）	a3 收据 074a2fdeca2d…，disk_peak 347250688，cgroup_memory_peak 2907111424
+M09	measure	lane/objects	605.6 / 623.506 / 579.273 s；取 attempt 2	a2 收据 e69a2979e101…，disk_peak 283389952，cgroup_memory_peak 3251838976
+M10	measure	lane/page-tables	942.219 / 925.379 / 950.323 s；取 attempt 3	a3 收据 898fd8edaeb1…，disk_peak 459722752，cgroup_memory_peak 3648708608
+M11	measure	target/budget-ledger/1	448.763 / 457.626 / 460.239 s（目标自身 435.609 / 438.906 / 447.949 s）；取 attempt 3（新条目）；22 个单元三次都 VERIFIED；生成的 Funs.lean 9bb17007…、Types.lean f315fae0… 三次相同	a3 收据 dce481ee6ad5…，disk_peak 1544650752，cgroup_memory_peak 5273538560
+M12	measure	L1–L6	三次都在界内：最长作业 1,694.675 / 1,637.914 / 1,694.689 s（资格作业；L2 2,880 s），cgroup 峰值最高 10,285,015,040 / 9,947,250,688 / 10,435,403,776 B（target/fdt/2；L4 13,372,738,764 B），合成墙钟 1,739.812 / 1,667.757 / 1,724.645 s，合并 45.137 / 29.843 / 29.956 s，可用空间至少为磁盘峰值的 36.0 倍（target/page-tables/1）	measure/x/limits.txt；gate-check-a1..3.txt
+M13	measure	预算（写定第 6 条）	t = 460.239 s；1.5t = 690.36 s，向上取整到分钟为 720 s；≤1,800 s；1.25t = 575.30 s ≤ 720 s；t ≤ 1,440 s，k = 1；部分之和 720 s ≤ 7,200 s；变异 21 ≤ 30	M11
+M14	measure	登记变异	21 个三次都 VERIFIED：各为 PROOF_FAILURE、exit 1，没有信号、超时与心跳超时；每个变异的全部错误恰落在 fails 中的一个定理内，位置三次逐行相同；fails 共 64 项，出过错误的 21 项（14 条不同的定理），其余是根的精化定理与调用者的三元组，照 context、objects 的读法列入	measure/x/mapm-a1..3.txt、norm-a1..3.txt；review/r1-R.md 第一节
+M15	measure	源码变异	取 attempt 1：schema 3，算子 9，生成 198，killed 196，构建不了 0，存活 2，untranslated 0，另有 28 个点没有唯一的查找文字、不生成；作业 2,806.793 s（预算 14,400 s）；attempt 2、3 计数与存活者相同（3,055.343 s、1,962.356 s），不用。登记的清单只另填两个存活者的 class 与 reason	a1 的 formal-mutants-budget-ledger-1 制品，SHA-256 a933a0130b0f2177d6f7ca1a2246ebad37388f5e18bdaef7ec55ad32a76a665f
+M16	measure	失败的作业	三次都只有 6 个作业失败，都是设计如此：formal fast、formal guard 不判 workflow_dispatch 的运行；formal merge、axioms、leanchecker、comparator 只在 main 的 workflow_dispatch 上运行；合并步骤在 formal parts 中照常完成	measure/a1–a3-jobs.tsv
+M17	measure	保留条目的对照	6 个保留部分中 4 个本次超过原条目：context/1 174.551 s（原 172.215 s）、objects/1 676.98 s（648.838 s）、fdt/2 1,114.048 s（1,061.634 s）、page-tables/1 965.94 s（957.822 s）；登记预算 300、1,020、1,620、1,440 s 都不低于 1.25t；保留条目照 FV 仍是测得它们的那次运行的读数，不改	review/r1-R.md 补漏第 5 条；measure/readings.md
+S01	summary	数据来源	行数按各合并提交对第一父的差异计，krepi#143 按 head f96d8cb 对 3ef6cae 计；树的规模取 f96d8cb 上的文件；生成定义按批 1 本机提取计（与测量的生成哈希相同）；心跳取测量 attempt 1–3 的道收据	record/tmp 的 sizes.py、tree_sizes.py 与日志
+S02	summary	PR 与审查轮次	krepi PR 3/4：陈述 krepi#133（cdbf4f7）、证明 krepi#138（d9b5256）、登记 krepi#143，通道 (b) 的改写 PR 未用；陈述审查 1/3 轮（krrv25），实现审查 1/2 轮加改后确认（krrv28）；完整门次数见关闭记录	各批记录
+S03	summary	陈述	9 条精化陈述；陈述侧新模块 7 个 795 行（Statements/BudgetLedger/）；义务的定理 130 条，proof_modules 13 个；statements.json 中本组件 138 条（性质与不变量 111、规格测试 18、精化 9），全库 901 条都为 proved	krepi@f96d8cb
+S04	summary	规格、性质与 STP	本任务只在 krepi#133 改：规格 +7/−7 与性质 +232/−120（文档字符串与说明，命题与定义不变），SpecTests +91/−37（Replay、Builder 与文档字符串）；树上规格 10 个模块 2,174 行，性质 2 个 1,116 行，SpecTests 3 个 1,114 行	sizes.log、tree-sizes.log
+S05	summary	证明	精化模块 13 个 3,307 行（krepi#133 的计划态 +146，krepi#138 证明侧 +3,343/−186）；Proofs/BudgetLedger/ 共 41 个模块 8,700 行（含 krepi/0.1/V04/T00 的证明）；停止线 9,500 行（按插入行计用了 3,345）	sizes.log、tree-sizes.log；批 2 记录
+S06	summary	生成定义（不入库）	KrepiGen/BudgetLedger/Funs.lean 1,729 行，Types.lean 341 行	b1/scratch/gen-4787432…
+S07	summary	三个 PR 的改动	krepi#133 25 个文件 +1,366/−202；krepi#138 18 个 +3,352/−195；krepi#143 19 个 +1,294/−274（注册表与清单 +692/−68，资格 crate +263、qualify.rs +7/−4，文档 +328/−198，两张 SVG +4/−4）；合计 +6,012/−671；全任务文档净增 134（上限 400）	sizes.log
+S08	summary	变异	登记 21 个，都在点名的定理处失败；源码变异 198 个，killed 196，存活 2（都为 equivalent），untranslated 0；人工规格变异 2 条，都使原精化证明失败	M14、M15；关闭记录 D3
+S09	summary	工时与代理	开工记录合并（koine#1498，2026-12-22T06:07:22Z）到 krepi#143 合并（2026-12-23T12:01:40Z）约 1 天 5 小时 54 分钟；krau1 一侧：开工 12（读者 6、起草 1、复看 2、记录核对 2、确认 1），批 1 共 10（实现 3，审查 A 1、B 1（Gemini）、复核 1、确认 1，记录起草 1、核对 1、确认 1），批 2 共 3（独立核对 1，记录核对 1、确认 1），批 3 共 8（实现 1、填写 1、FC 1、T 1（Gemini）、复核 1、改正 1、确认 1、记录起草 1；本记录的核对与确认另计），合计 33，其中 Gemini 2；开工与批 1 按产物文件计。krau2 一侧 18 个子代理（批 2 记录）。会话与负责人没有计时	各批记录、续作文件与产物文件
+S10	summary	审查时长	陈述审查 krrv25 一轮：A 23 min、B 39 min、复核 19 min、确认 13 min；实现审查 krrv28 一轮（不计入陈述审查）：FC 12 min、T 13 min 并行，复核 8 min，改正 3 min，确认 1 min	krrv25；b3/review/ 各报告与 r1-pipeline.json
+S11	summary	门耗时	合并 head 上的门（合成墙钟）：krepi#133 1,725.258 s、krepi#138 1,657.334 s；krepi#143 见关闭记录“门与合并”，只有它计入完整门；测量运行不计	各批记录
+S12	summary	心跳	lane budget-ledger 共 725 条有计数，合计约 356,300，最高 17,008（Refinement.CopiesLemmas.frame_append），没有超过 50,000 的；收据列为 missing 的 87 条不计数；其中精化模块 232 条，最高同上，missing 78；9 条登记的精化定理至多 8（Refinement.Admission.ledgerAdmit）；krepi/0.1/V04/T00 的 129 条至多 761（Stp.noChangeAccepted）；三次 attempt 的合计最多差 10	measure/a1–a3 的 formal-part-lane-budget-ledger 收据

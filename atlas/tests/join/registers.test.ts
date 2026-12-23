@@ -9,12 +9,13 @@ import { describe, expect, it } from 'vitest';
 import type {
   Adr, ChangeEvent, Doc, Entity, HistoryRecord, OwnerDecision, Project, PullRequest, SourceRef, Task, Version,
 } from '../../shared/model.ts';
-import {
-  fillFromRow, frozenPhaseHistory, join, judgeDecider, markTaskEvents, projectStateOf, recordStatesDecider, type DeciderEvidence, type JoinInput,
-} from '../../extractor/join.ts';
+import { frozenPhaseHistory, join, markTaskEvents, projectStateOf, type JoinInput } from '../../extractor/join.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
+import { fillFromRow, judgeDecider, recordStatesDecider, type DeciderEvidence } from '../../extractor/old-reading/join.ts';
 import type { FindingX, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import type { RegisterTimes } from '../../extractor/timeline.ts';
+import { joinInput } from '../lib/join-input.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const at = (path: string, line?: number): SourceRef => ({ repo: 'casxi-build', path, sha: SHA, ...(line ? { line } : {}) });
@@ -252,6 +253,7 @@ function scenario(): JoinInput {
         'OD-K14': { kind: 'owner-decision', page: PAGE, removedIn: removed, states: [] },
         'KD-30': { kind: 'finding', page: PAGE, removedIn: { ...removed, pr: 'casxi-build#188' }, states: [{ ...removed, state: 'awaiting-owner' }, { ...removed, state: 'deleted' }] },
       },
+      rowPermits: new Map([['OD-K12', new OldReading().permit({ kind: 'page', file: PAGE, project: 'krepi', stage: '0.1' })!]]),
     },
     history: {
       findings: [deletedFinding],
@@ -359,5 +361,29 @@ describe('join: registers and counts', () => {
   it('marks start and close events in the bundle timeline', () => {
     // T00: an owner pause, no start. T01: listed IN PROGRESS in the commit that added its start record.
     expect(marked(out.timeline.events)).toEqual([`2026-11-07 ${K('T01')} task-started`]);
+  });
+});
+
+describe('join: what the wording of a cell gave, from structure (koine/0.3/A02/T01 D2, D3)', () => {
+  const T = 'kosmo/0.1/F00/T00', HISTORY = 'progress/history/kosmo/2026-12-08';
+  const record = (kind: string, keys: string[]) => ['---', `kind: ${kind}`, 'date: 2026-12-08', ...keys, '---', '', '# 记录', ''].join('\n');
+
+  it('the batch that found a finding is that of the record that registers it, not a “批 3” of its 来源', () => {
+    const batch = (n: number, findings: string) => ({ path: `${HISTORY}-f00-t00-batch${n}.md`, pr: n, text: record('batch', [`task: ${T}`, `batch: ${n}`, 'criteria_unchecked: 1', `findings: [${findings}]`]) });
+    const input = joinInput({ tasks: [{ id: T }], records: [batch(1, 'UD-01'), batch(2, 'UD-02')], findings: ['UD-01', 'UD-02', 'UD-03'] });
+    for (const f of input.status.entities as FindingX[]) { f.project = 'kosmo'; f.sourceText = `\`${T}\` 批 3`; f.sourceTask = T; }
+    const found = join(input).core.entities.filter(e => e.kind === 'finding') as FindingX[];
+    expect(found.map(f => [f.id, f.sourceBatch])).toEqual([['UD-01', 1], ['UD-02', 2], ['UD-03', undefined]]);
+  });
+
+  it('the tag object of a checkpoint is the tag\'s, and the retracted commits of the name are the other checkpoint records\'', () => {
+    const checkpoint = (n: number, tag: string, commit: string) => ({ path: `${HISTORY}-checkpoint-${n}.md`, text: record('checkpoint', [`tag: ${tag}`, `commit: kosmo@${commit}`]) });
+    const input = joinInput({ tasks: [{ id: T }], records: [checkpoint(1, 'kosmo@v0.1.0', 'aaaaaaa'), checkpoint(2, 'kosmo@v0.1.0', 'bbbbbbb'), checkpoint(3, 'kosmo@v0.1.0-dev.1', 'ccccccc')] });
+    const id = 'kosmo@v0.1.0', sha = 'b'.repeat(40);
+    input.plans.entities.push({ id, kind: 'checkpoint', title: id, project: 'kosmo', version: 'kosmo@0.1', tag: 'v0.1.0', order: 0, tasks: [T], src: at('plans/kosmo-0.1.md') } as unknown as Entity);
+    input.components.part.entities.push({ id: 'tag:kosmo/v0.1.0', kind: 'tag', title: 'v0.1.0', repo: 'kosmo', name: 'v0.1.0', sha, annotated: true, object: 'd'.repeat(40), onMain: true } as unknown as Entity);
+    input.status.checkpoints[id] = { id, project: 'kosmo', version: 'kosmo@0.1', tag: 'v0.1.0', order: 0, tagged: true, tagCell: '`v0.1.0` → `bbbbbbb`', sha: 'bbbbbbb', records: [], src: at('progress/projects/kosmo-0.1.md') };
+    const c = join(input).core.entities.find(e => e.id === id);
+    expect(c).toMatchObject({ tagged: { sha, tagObject: 'd'.repeat(40), entity: 'tag:kosmo/v0.1.0' }, retracted: [{ sha: 'aaaaaaa', text: '' }] });
   });
 });

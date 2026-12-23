@@ -1,6 +1,6 @@
 // Display helpers for entities (short labels, preview text, status of any kind).
 
-import type { Entity, EntityId, Phase, StatusCounts, Work } from '@shared/model';
+import type { Entity, EntityId, OwnerDecision, Phase, SourceRef, StatusCounts, Work } from '@shared/model';
 import { kindOfId } from '@shared/ids';
 import { mdToPlain } from './format';
 
@@ -55,6 +55,11 @@ export function previewText(e: Entity, max = 220): string {
                         : e.kind === 'adr' && 'statusText' in e ? e.statusText
                           : undefined);
   return mdToPlain(md, max);
+}
+
+/** Where the question, the concerns and the recommendation of an owner decision were read, whose page their relative links start from. */
+export function askedSrc(od: Pick<OwnerDecision, 'src' | 'fromRow'>): SourceRef | undefined {
+  return od.fromRow ?? od.src;
 }
 
 /** Work state when the entity has one (tasks, milestones, stages). */

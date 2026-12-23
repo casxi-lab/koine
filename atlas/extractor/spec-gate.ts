@@ -49,7 +49,7 @@
 //   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
 import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.ts';
-import { exportedIds, ledgerViewOf } from './lib/ledger-view.ts';
+import { exportedIds, ledgerViewOf, SWITCHED } from './lib/ledger-view.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
 import { SINGLE_FROM } from '../shared/single.ts';
@@ -64,6 +64,7 @@ import {
 } from './lib/three-cells.ts';
 import { readTsv, tsvItems, tsvValue } from './lib/tsv.ts';
 import { dataDir, dataFileProblems, datedRecordDay, readRecordRules, recordProblems, registeredFiles, registerProblems, singleEarlyProblems, type FrozenCommit, type RecordRules } from './record-gate.ts';
+import { OldReading } from './old-reading/index.ts';
 import { KNOWN_TYPE } from './sources/citations.ts';
 import { budgetHead } from './sources/plans-util.ts';
 import { parseProgressReadme } from './sources/status.ts';
@@ -770,12 +771,15 @@ export function rulesFromTexts(texts: RuleTexts, entities: readonly Entity[], pc
 function rulesWithSpec(texts: Required<Pick<RuleTexts, 'spec'>> & RuleTexts, entities: readonly Entity[], pctx: ParseCtx, s: TableSpec, exported?: ExportedIds): GateRules {
   const names = categoryNames(texts.documents, s);
   const documents = texts.documents === undefined ? undefined : parseDocumentRules(texts.documents, pctx).rules;
-  const overview = texts.readme === undefined ? undefined : parseProgressReadme(texts.readme, pctx.src('progress/README.md'));
+  const ledger = ledgerOf(texts.tracking, s);
+  // Only the rows' first links are taken; what the old reading may read of the page is judged by the table as in the run.
+  const old = new OldReading([...ledger].map(([project, stage]) => ({ project, stage, state: SWITCHED })));
+  const overview = texts.readme === undefined ? undefined : parseProgressReadme(texts.readme, pctx.src('progress/README.md'), false, new Set(ledger.keys()), old);
   const currentStatus = new Set((overview?.projects ?? []).flatMap(p => (p.statusPage ? [p.statusPage] : [])));
   const words = readThreeCellWords(texts.spec, s.projectKeys.map(p => p.key));
   return {
     spec: s, places: readTypePlaces(texts.spec, names), ...(documents ? { documents } : {}), ...(words ? { words } : {}),
-    defs: definitionsOf(entities, names.values(), exported), currentStatus, ledger: ledgerOf(texts.tracking, s), records: readRecordRules(texts.spec, s),
+    defs: definitionsOf(entities, names.values(), exported), currentStatus, ledger, records: readRecordRules(texts.spec, s),
   };
 }
 

@@ -99,7 +99,7 @@ describe('the overview\'s row of a switched project (no 67, 68, 105–112, 148)'
 
   it('a project that is not switched does not say 见台账; a switched one says nothing else', { timeout: 300_000 }, async () => {
     // not switched: 见台账 is no work state, and the README's state differs from the versions'
-    expect(said(await run('见台账', false))).toEqual([['error', 'readme-state-value'], ['error', 'status-vocabulary'], ['info', 'join-project-state-derived']]);
+    expect(said(await run('见台账', false))).toEqual([['error', 'readme-state-value'], ['info', 'join-project-state-derived']]);
     expect(said(await run('IN PROGRESS', true))).toEqual([['error', 'readme-state-value']]);
     // the same page read from git: the README's PLANNED is right
     expect(said(await run('PLANNED', false))).toEqual([]);
