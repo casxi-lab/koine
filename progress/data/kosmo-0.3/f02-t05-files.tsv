@@ -3,6 +3,7 @@ framework/backend-display/src/lib.rs	1	收到溢出后补发焦点离开与整�
 framework/backend-display/tests/d3_headless_server.rs	1	真实服务器一例	-
 framework/client/src/session.rs	1	溢出事件的说明	-
 framework/platform/src/event.rs	1	提交号写 0 的说明，不动类型	-
+framework/testkit/src/script.rs	1	脚本文法里提交号 0 的说明	-
 framework/ui/src/shell.rs	1;3	PR 1 加一个条件：提交号 0 不交给帧时钟；PR 3 节拍不再记整面、直接呈现之后整面	kosmo/0.3/F02/T01
 framework/ui/src/round/tests.rs	1	框架一侧的按键一例	kosmo/0.3/F02/T00
 framework/sdk/tests/frame_clock_dual_backend.rs	1;3	PR 1 加两例与对端的键盘；PR 3 加连着跳过节拍一例	kosmo/0.3/F02/T01
