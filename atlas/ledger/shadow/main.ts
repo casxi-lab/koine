@@ -7,8 +7,9 @@
 // extractor twice: once as every run does (the pages), once with the compared projects read from the export
 // (extractor/main.ts BundleOptions.readExport), each at the stage of its current status page (the overview's first
 // link, as the gate's snapshotTargets takes the export's directories, koine@57c777d3:atlas/extractor/spec-gate.ts:775–786).
-// The compared projects: `--project`, else those the ledger effectivity table (T55) gives 影子 or 已回退 at the commit;
-// a project switched (台账) reads the export on both sides and is not compared. 下一步: the page's is the status page's
+// The compared projects: `--project`, else those the ledger effectivity table (T55) gives 影子 at the commit; a
+// project switched (台账) reads the export on both sides and is not compared, nor is one rolled back, whose page's wording
+// is not read (extractor/old-reading/permit.ts). 下一步: the page's is the status page's
 // list (the tasks' items, in order); the export's is the injected NextStepsFn's for the export's ledger (the plan at
 // the commit, ledger/plan.ts readPlan, and the facts of the exported events, shared/ledger/facts.ts, with N of the
 // compared stage: its own slots.set, as the export's T56 and the snapshot's 下一步 take it, ledger/plan.ts viewOn;
@@ -26,7 +27,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { BUILD, createContext, type ExtractCtx, type OpenedContext } from '../../extractor/lib/context.ts';
 import { isEntryPoint } from '../../extractor/lib/entry.ts';
-import { ledgerViewOf, statusPagePath } from '../../extractor/lib/ledger-view.ts';
+import { CLOSED_BY, ledgerViewOf, ROLLED_BACK, statusPagePath } from '../../extractor/lib/ledger-view.ts';
 import { REPO_KEYS } from '../../extractor/lib/repos.ts';
 import type { ShadowReport } from '../../extractor/ledger-quality.ts';
 import { buildBundle } from '../../extractor/main.ts';
@@ -38,8 +39,8 @@ import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { compareSides, type ShadowDifference } from './compare.ts';
 
-/** The states of T55 whose projects are compared (the table's 影子; 已回退 reads as 影子). */
-export const COMPARED_STATES: readonly string[] = ['影子', '已回退'];
+/** The state of T55 whose projects are compared. */
+export const COMPARED_STATE = '影子';
 
 export interface ShadowOptions {
   /**
@@ -49,7 +50,7 @@ export interface ShadowOptions {
   open: (build?: string) => Promise<OpenedContext>;
   /** The day the report covers (America/Los_Angeles). */
   day: string;
-  /** The compared projects; default COMPARED_STATES' projects of T55. */
+  /** The compared projects; default the projects T55 gives COMPARED_STATE. */
   projects?: readonly string[];
   next: NextStepsFn;
   env?: NodeJS.ProcessEnv;
@@ -97,12 +98,13 @@ export async function shadowReport(o: ShadowOptions): Promise<ShadowResult> {
     a.close();
   }
   const skipped: ShadowResult['skipped'] = [];
-  const asked = o.projects ?? rows.filter(r => COMPARED_STATES.includes(r.state)).map(r => r.project);
+  const asked = o.projects ?? rows.filter(r => r.state === COMPARED_STATE).map(r => r.project);
   const compared = new Map<string, string>();
   for (const p of [...new Set(asked)].sort()) {
     const state = rows.find(r => r.project === p)?.state;
     const stage = plan.current.get(p);
     if (state === '台账') skipped.push({ project: p, reason: 'switched (台账): both sides read the export' });
+    else if (state === ROLLED_BACK) skipped.push({ project: p, reason: `rolled back (${ROLLED_BACK}): what its page words is not read before ${CLOSED_BY} is reverted` });
     else if (stage === undefined) skipped.push({ project: p, reason: 'the overview links no current status page' });
     else compared.set(p, stage);
   }

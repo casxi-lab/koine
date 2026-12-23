@@ -111,6 +111,9 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
     expect([of('casxi-build#7', 'tasks'), of('casxi-build#8', 'tasks')]).toEqual([{ tasks: 'old' }, { tasks: 'derived' }]);
     // the project of a PR follows its tasks, a commit's its PR's
     expect(['casxi-build#7', 'casxi-build#8', 'casxi-build@7777777', 'casxi-build@8888888'].map(id => of(id, 'project').project)).toEqual(['old', 'derived', 'old', 'derived']);
+    // a PR with no leave of its own whose record was read the old way: its tasks are that record's, its project theirs
+    const { of: added } = marked({ tasks: [{ id: A }], records: [{ path: `${RECORDS}/2026-12-08-a02-t01-batch1.md`, text: headless(A), pr: 9 }] }, undefined, []);
+    expect(added('casxi-build#9', 'tasks', 'project')).toEqual({ tasks: 'old', project: 'old' });
     // the PRs of a task: one that only its title gives is old, one that added its record is the record's, whenever it merged
     expect([of(A, 'prs'), of(B, 'prs')]).toEqual([{ prs: 'old' }, { prs: 'derived' }]);
     const both = run(['casxi-build#7', 'casxi-build#8']);

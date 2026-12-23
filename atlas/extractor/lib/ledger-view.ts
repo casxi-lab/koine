@@ -4,8 +4,11 @@
 // - Which projects: the ledger effectivity table (台账生效表, T55) of docs/governance/tracking.md at the
 //   commit read, by the run's table spec and the one reader of the table (ledger/agent/effectivity.ts,
 //   as the gate and the agent read it). A project whose row says 台账 is switched at that commit: its
-//   current stage (the row's 阶段) is read from the export and its status page is a pointer page; 影子,
-//   已回退 and a project without a row are read from their pages (a rollback reads the page again). With
+//   current stage (the row's 阶段) is read from the export and its status page is a pointer page; 影子
+//   and a project without a row are read from their pages. 已回退 is the error `ledger-rolled-back`:
+//   such a project's pages from the stage it switched at on are read by their columns only, nothing by
+//   their wording, until the pull request that closed the old reading (CLOSED_BY) is reverted (OD-D653;
+//   old-reading/permit.ts); those of the stages closed before the switch are read as before. With
 //   no project in 台账 or 已回退 nothing else is read, so the bundle is byte for byte the one before
 //   (共用判据 AT 第 2 条; the before-and-after comparison of each PR).
 // - Which export: the `ledger` branch of the koine repository (LEDGER_REFS, or ATLAS_LEDGER_REF) at its
@@ -34,16 +37,18 @@
 //   judgment, ADR-0076 decision 4) for the criteria a claim leaves pending or rejected (T56 writes no
 //   rejected criteria) and the cutover commits; their claims give the ledger group of /quality
 //   (ledgerQuality below).
-// - A project the table gives as 已回退 is read from its pages, but for one fact of the events: which
-//   low findings it took while it was in 台账 (LedgerView.lowTaken; koine/0.3/A04/T07 D3, 0.3's DD-376).
-//   The page the rollback restored lists them, and the transition's severity rule, which lists no low
-//   finding on a page, does not judge them.
+// - Of a project the table gives as 已回退 the events give its active slots, as 下一步 is wording (join.ts),
+//   the stage it switched at (LedgerView.backSince: its pages from there on are not read by their wording),
+//   and which low findings it took while it was in 台账 (LedgerView.lowTaken; koine/0.3/A04/T07 D3, 0.3's
+//   DD-376): the page the rollback restored lists them, and the transition's severity rule, which lists no
+//   low finding on a page, does not judge them.
 //
 // The diagnostics: `ledger-table-row` (error: a T55 row the extractor cannot read; the project is read
-// from its pages), `ledger-export-missing` (error: a project in 台账 or 已回退 and no `ledger` branch),
+// from its pages), `ledger-rolled-back` (error: a project in 已回退, whose pages' wording is not read),
+// `ledger-export-missing` (error: a project in 台账 or 已回退 and no `ledger` branch),
 // `ledger-export-unreadable` (error: the branch is not what the export writes, or a file of a stage it lists
-// cannot be read), `ledger-export-pending`
-// (info). Sources on the branch are `SourceRef`s at the branch commit (the site links them there).
+// cannot be read), `ledger-export-pending` (info). Sources on the branch are `SourceRef`s at the branch
+// commit (the site links them there).
 
 import type { Diagnostic, LedgerInfo, ProjectId, SourceRef } from '../../shared/model.ts';
 export { seqLine } from '../../shared/ledger-refs.ts';
@@ -70,6 +75,8 @@ export type LedgerState = (typeof LEDGER_STATES)[number];
 export const SWITCHED: LedgerState = '台账';
 /** The state of a project rolled back to git. */
 export const ROLLED_BACK: LedgerState = '已回退';
+/** The pull request that took the reading of a rolled back project's pages away: what a rollback reverts first (OD-D653). */
+export const CLOSED_BY = 'koine#1693';
 const STAGE = /^[0-9]+\.[0-9]+$/;
 /** The work state cell of a switched project's row of the progress overview (T16; metadata.md#指向页). */
 export const STATE_FROM_LEDGER = '见台账';
@@ -179,11 +186,13 @@ export interface LedgerView {
   merged: Set<string>;
   /** The projects the table gives as 已回退 → the low findings they took while in 台账 (lowTaken). */
   lowTaken: Map<string, ReadonlySet<string>>;
+  /** The projects the table gives as 已回退 → the stage they switched at (their last `cutover` event): the pages from it on are not read by their wording. */
+  backSince: Map<string, string>;
   diagnostics: Diagnostic[];
 }
 
 /** No project in 台账 or 已回退: what every run before the first cutover reads. */
-const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), lowTaken: new Map(), diagnostics });
+const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics });
 
 /**
  * The rows of the effectivity table in tracking.md's text, read by the one reader of the table
@@ -371,6 +380,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   for (const [project, stage] of read ?? []) if (!switchedRows.some(r => r.project === project)) switchedRows.push({ project, stage, state: SWITCHED });
   const back = table.rows.filter(r => r.state === ROLLED_BACK && !switchedRows.some(x => x.project === r.project));
   const view = NONE(table.rows, table.diagnostics);
+  for (const r of back) view.diagnostics.push(diag('error', 'ledger-rolled-back', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55) gives ${r.project} as ${ROLLED_BACK}, and what its status pages word since its switch is no longer read (koine/0.3/A02/T01, OD-D653): revert ${CLOSED_BY} in a pull request of its own first, then roll back (docs/governance/metadata.md, 切换、回退与演练)`, snap.src(EFFECTIVITY_PAGE, r.line)));
   if (switchedRows.length === 0 && back.length === 0) return view;
   /** What a run without the export reads instead. */
   const without = [
@@ -426,6 +436,11 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   }
   view.events = events;
   if (spec) for (const r of back) view.lowTaken.set(r.project, lowTaken(spec, view.group!, events, r.project));
+  for (const r of back) {
+    // a cutover is main's in any mode, and the `rollback` that takes its place in the projection may name a later stage
+    const cut = events.findLast(ev => ev.type === 'cutover' && ev.subject === r.project)?.payload as { stage?: unknown } | undefined;
+    if (typeof cut?.stage === 'string' && STAGE.test(cut.stage)) view.backSince.set(r.project, cut.stage);
+  }
   const switched = new Set(switchedRows.map(r => r.project));
   Object.assign(view, claimsOf(spec, events, switched));
   /** The stage of the project's `cutover` event. */

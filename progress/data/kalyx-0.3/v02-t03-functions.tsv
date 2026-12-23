@@ -1,0 +1,66 @@
+function	part	location	start	disposition	refinement	note
+overrun_bound	core	kalyx@308ed4231:src/context.rs:81-87	是	proves	OverrunBoundRefines	-
+Reserved::cost	core	kalyx@308ed4231:src/context.rs:117-119	是	proves	AccessorsRefine	-
+Context::with_deadline	core	kalyx@308ed4231:src/context.rs:226-231	是	proves	DeadlineRefines	-
+Context::with_timeout	core	kalyx@308ed4231:src/context.rs:237-240	是	proves	DeadlineRefines	-
+Context::limits	core	kalyx@308ed4231:src/context.rs:244-246	是	proves	AccessorsRefine	-
+Context::work_used	core	kalyx@308ed4231:src/context.rs:250-252	是	proves	AccessorsRefine	-
+Context::output_used	core	kalyx@308ed4231:src/context.rs:256-258	是	proves	AccessorsRefine	-
+Context::retained	core	kalyx@308ed4231:src/context.rs:286-289	是	proves	AccessorsRefine	-
+Context::charge	core	kalyx@308ed4231:src/context.rs:304-306	是	proves	ChargeRefines;ChargeLawsHold;CoreInvariantHolds	-
+Context::charge_at	core	kalyx@308ed4231:src/context.rs:309-314	是	proves	ChargeRefines	-
+Context::charge_output	core	kalyx@308ed4231:src/context.rs:326-333	是	proves	ChargeOutputRefines;CoreInvariantHolds	-
+Context::observe	core	kalyx@308ed4231:src/context.rs:336-344	是	proves	PollRefines	-
+Context::poll_deadline	core	kalyx@308ed4231:src/context.rs:350-371	是	proves	PollRefines	-
+Context::admit_work	core	kalyx@308ed4231:src/context.rs:374-383	是	proves	WorkAdmissionRefines	-
+Context::exhausted	core	kalyx@308ed4231:src/context.rs:387-393	是	proves	WorkAdmissionRefines	-
+Context::deadline_reached	core	kalyx@308ed4231:src/context.rs:396-401	是	proves	WorkAdmissionRefines	-
+Context::admit_output	core	kalyx@308ed4231:src/context.rs:404-426	是	proves	ChargeOutputRefines	-
+Context::check	core	kalyx@308ed4231:src/context.rs:441-443	是	proves	ChecksRefine	-
+Context::check_at	core	kalyx@308ed4231:src/context.rs:446-473	是	proves	ChecksRefine	-
+Context::check_bound_at	core	kalyx@308ed4231:src/context.rs:481-513	是	proves	ChecksRefine	-
+Context::check_width_at	core	kalyx@308ed4231:src/context.rs:523-553	是	proves	ChecksRefine	-
+Context::check_parameter	core	kalyx@308ed4231:src/context.rs:562-573	是	proves	CheckParameterRefines	批 1 把 `String::from(name)` 换成 `text(name)`
+Context::check_storage	core	kalyx@308ed4231:src/context.rs:585-587	是	proves	StorageAdmissionRefines	-
+Context::check_storage_at	core	kalyx@308ed4231:src/context.rs:590-598	是	proves	StorageAdmissionRefines	-
+Context::admit	core	kalyx@308ed4231:src/context.rs:602-644	是	proves	StorageAdmissionRefines	-
+Context::reserve	core	kalyx@308ed4231:src/context.rs:657-665	是	proves	ReservationsRefine;CoreInvariantHolds	-
+Context::release	core	kalyx@308ed4231:src/context.rs:668-671	是	proves	ReservationsRefine;CoreInvariantHolds	-
+lower	core	kalyx@308ed4231:src/context.rs:961-973	是	proves	StorageArithmeticRefines	-
+fit	core	kalyx@308ed4231:src/context.rs:985-998	是	proves	StorageAdmissionRefines	-
+retained_exceeded	core	kalyx@308ed4231:src/context.rs:1010-1023	是	proves	ErrorConstructorsRefine	-
+field_exceeded	core	kalyx@308ed4231:src/context.rs:1030-1038	是	proves	ErrorConstructorsRefine	-
+Context::fmt	core	kalyx@308ed4231:src/context.rs:915-926	否	open	-	`DebugStruct::field` 收 `&dyn Debug`，钉住的 Aeneas 不译 dyn；不在本行证，批 1 把承接版本由 0.3 改为 0.4（OD-C64 A2、OD-C104 A2）
+clone_guard::not_clone	core	kalyx@308ed4231:src/context.rs:1048-1048	否	removed	-	批 1 改成特征的关联常量，三处编译期检查的作用不变，函数与它的 OPEN 行一起消失（OD-C103 A3）
+Context::open_frames	frames	kalyx@308ed4231:src/context.rs:262-264	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::frame_cost	frames	kalyx@308ed4231:src/context.rs:269-281	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::enter_frame	frames	kalyx@308ed4231:src/context.rs:683-708	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::push_frame	frames	kalyx@308ed4231:src/context.rs:712-721	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::set_frame_cost	frames	kalyx@308ed4231:src/context.rs:737-756	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::write_frame_cost	frames	kalyx@308ed4231:src/context.rs:765-774	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::leave_frame	frames	kalyx@308ed4231:src/context.rs:785-799	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::mark	frames	kalyx@308ed4231:src/context.rs:845-851	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::restore	frames	kalyx@308ed4231:src/context.rs:885-901	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::truncate_frames	frames	kalyx@308ed4231:src/context.rs:806-811	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::frame_count	frames	kalyx@308ed4231:src/context.rs:904-909	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+without_frames	frames	kalyx@308ed4231:src/context.rs:930-938	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+opened_since	frames	kalyx@308ed4231:src/context.rs:945-958	否	open	-	帧表，再顺延第①类（OD-C61 A3），`open.json` 已承接 0.4，不登记目标
+Context::new	frames	kalyx@308ed4231:src/context.rs:194-196	否	open	-	参数带 dyn，负责人已明裁承接 0.4（OD-C61 A3），不登记目标
+Context::with_observers	frames	kalyx@308ed4231:src/context.rs:201-219	否	open	-	参数带 dyn，负责人已明裁承接 0.4（OD-C61 A3），不登记目标
+Observer::cancelled	reached	kalyx@308ed4231:src/context/observer.rs:136-138	否	proves	ReadingsRefine	批 1 之后只转调句柄
+Observer::reached	reached	kalyx@308ed4231:src/context/observer.rs:141-143	否	proves	ReadingsRefine	批 1 之后只转调句柄；`reached` 的比较因此落在证明之内
+Observer::now	reached	kalyx@308ed4231:src/context/observer.rs:146-148	否	proves	ReadingsRefine	批 1 之后只转调句柄
+Error::resource_limit	reached	kalyx@308ed4231:src/error.rs:320-329	否	proves	ErrorConstructorsRefine	批 1 把造文字的几行换成 `text` 或 `limit_message`
+Error::cancelled	reached	kalyx@308ed4231:src/error.rs:333-340	否	proves	ErrorConstructorsRefine	批 1 把造文字的几行换成 `text` 或 `limit_message`
+Error::deadline_exceeded	reached	kalyx@308ed4231:src/error.rs:344-351	否	proves	ErrorConstructorsRefine	批 1 把造文字的几行换成 `text` 或 `limit_message`
+LimitExceeded::new	reached	kalyx@308ed4231:src/error.rs:505-517	否	proves	ErrorConstructorsRefine	-
+LimitExceeded::id	reached	kalyx@308ed4231:src/error.rs:521-523	否	proves	ErrorConstructorsRefine	-
+Storage::new	reached	kalyx@308ed4231:src/context/storage.rs:32-34	否	proves	StorageArithmeticRefines	-
+Storage::saturating_add	reached	kalyx@308ed4231:src/context/storage.rs:42-47	否	proves	StorageArithmeticRefines	-
+Storage::saturating_sub	reached	kalyx@308ed4231:src/context/storage.rs:51-56	否	proves	StorageArithmeticRefines	-
+Limits::get	reached	kalyx@308ed4231:src/context/limits.rs:136-148	否	proves	AccessorsRefine	-
+Storage::eq	reached	kalyx@308ed4231:src/context/storage.rs:17-24	否	derived	StorageArithmeticRefines	派生的 `PartialEq`，由 `reserve` 的 `cost == Storage::ZERO` 到达，写进目标的 `derived`
+ClockHandle::now	cut	-	否	unclosed	ReadingsRefine	批 1 新建于 `src/context/handle.rs`，时钟一次读数，内部是 dyn 调用；切断，写成定理的假设，只说会正常返回（OD-C103 A4）
+ProbeHandle::cancelled	cut	-	否	unclosed	ReadingsRefine	批 1 新建于 `src/context/handle.rs`，探针一次读数，内部是 dyn 调用；切断，写成定理的假设，只说会正常返回（OD-C103 A4）
+text	cut	-	否	unclosed	ErrorConstructorsRefine	批 1 新建于 `src/error.rs`，`&str` 复制成 `String`；切断，写成定理的假设，只说会正常返回（OD-C103 A4）
+limit_message	cut	-	否	unclosed	ErrorConstructorsRefine	批 1 新建于 `src/error.rs`，限额名拼成错误文字；切断，写成定理的假设，只说会正常返回（OD-C103 A4）

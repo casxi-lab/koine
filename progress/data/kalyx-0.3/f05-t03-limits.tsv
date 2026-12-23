@@ -1,0 +1,12 @@
+case	use	operation	variable	input	operands	work	line_work	storage	requests	seed	note
+B01	代表	gcd	x	x^2 - 1	right=x^2 - 2*x + 1	942	964	44	-	-	R05
+B02	代表	subs	-	x - y	binding=x = y;binding=y = x	104	128	15	-	-	R39
+B03	代表	mfactor	-	x^2 - y^2	variables=x, y;monomial_order=lex	5852	5972	69	-	-	R25
+B04	代表	f-series	x	log(x)	center=1;order=3	287	400	105	-	-	R31
+B05	代表	field-value	-	a^2	field=field(t^2 + 1, 1)	3956	3996	62	-	-	R65
+B06	代表	rel-and	x	1/x > 0	right=x <= 2	289	402	87	-	-	R60
+B07	代表	precision	-	53	rounding=nearest	70	210	115	-	-	R66
+B08	代表	set-union	-	Icc(-1, 1)	right=Ioo(1, 2)	77	121	35	-	-	R55
+B09	深度	gcd	x	x^2 - 1	right=1000 层括号包着 x	-	-	-	-	-	限额 `max_depth=1010`；2 MiB 线程栈；默认限额下 128 层即报 `max_depth`
+B10	随机行	-	-	-	-	-	-	-	4000	0x5EED_0000_0000_0503	经 `request_of_line` 与执行，不 panic；与同一请求直接建的 `Request` 的行相同
+B11	随机参数	-	-	-	-	-	-	-	2000	0x5EED_0000_0000_0504	经 `invocation` 与执行，不 panic

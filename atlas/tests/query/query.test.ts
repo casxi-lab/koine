@@ -273,14 +273,14 @@ describe('npm run query -- board', () => {
   it('lists the switched project first and counts the other apart', async () => {
     const a = await json();
     expect(a.projects.map(p => [p.project, p.switched, p.sources.old > 0])).toEqual([['kalyx', true, false], ['krepi', false, true]]);
-    expect([a.switched, a.notSwitched]).toEqual([{ old: 0, oldCallsOutsideD3: 0, oldCallsRolledBack: 0 }, [{ project: 'krepi', old: a.projects[1].sources.old, oldCalls: 1 }]]);
+    expect([a.switched, a.notSwitched]).toEqual([{ old: 0, oldCallsOutsideD3: 0 }, [{ project: 'krepi', old: a.projects[1].sources.old, oldCalls: 1 }]]);
     expect(a.bundle).toEqual({ koine: core.repos[0].head, ledger: core.ledger!.sha, seq: 42 });
     // every value counts once, a null and an empty list too
     const [, krepi] = a.projects;
     expect(Object.values(krepi.sources).reduce((s, n) => s + n, 0)).toBe(2 + 3 * krepi.slots!.tasks.length + 2 * krepi.findings!.length + 4 * krepi.decisions!.length);
     const text = (await run()).stdout;
     expect(text).toMatch(/^board: koine [0-9a-f]{8}, ledger [0-9a-f]{8} seq 42\n\nkalyx 0\.2 \(switched\)\n {2}version {4}kalyx@0\.2 \[column\]\n {2}slots {6}3 \[derived\]; /);
-    expect(text).toMatch(/\nswitched: old values 0; old calls outside D3 0, for a project rolled back 0\n\nnot switched, counted apart\nkrepi 0\.1\n/);
+    expect(text).toMatch(/\nswitched: old values 0; old calls outside D3 0\n\nnot switched, counted apart\nkrepi 0\.1\n/);
     expect((await run()).stdout).toBe(text);
   });
 
