@@ -51,7 +51,7 @@
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T00 | BLOCKED | NOT RUN | D2、D3 勾选；批 1（opened）；[2026-12-23-f05-t00-batch1](../../progress/history/kalyx/2026-12-23-f05-t00-batch1.md) |
 | kalyx/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F05/T02 | IN PROGRESS | NOT RUN | D1、D3–D5 勾选；批 3（opened）；[2026-12-22-f05-t02-batch2](../../progress/history/kalyx/2026-12-22-f05-t02-batch2.md) |
+| kalyx/0.3/F05/T02 | IN PROGRESS | NOT RUN | D1、D3–D5 勾选；批 3（opened）；[2026-12-23-f05-t02-batch3](../../progress/history/kalyx/2026-12-23-f05-t02-batch3.md) |
 | kalyx/0.3/F05/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
@@ -163,7 +163,7 @@
 | OD-C86 | 2026-12-22 | 另立一个小任务，只改正这一处规格与受影响的证明 | [2026-12-22-od-c85-plan-change](../../progress/history/kalyx/2026-12-22-od-c85-plan-change.md) |
 | OD-C87 | 2026-12-22 | 写进前提表：D1、D4、D5 等这两批合入，批 1（D2、D3）不等，照常开工 | [2026-12-22-od-c85-plan-change](../../progress/history/kalyx/2026-12-22-od-c85-plan-change.md) |
 | OD-C88 | 2026-12-22 | 在 GitHub 托管的 ubuntu-24.04-arm 上做：一个不合并的临时分支上的一次性工作流，按摘要取新镜像，用证明门的同一组容器参数核对 7 个模块的 .hash 并编译一次；以计划变更改掉判据中的“本机” | [2026-12-22-od-c85-plan-change](../../progress/history/kalyx/2026-12-22-od-c85-plan-change.md) |
-| OD-C89 | 2026-12-22 | 只改契约文字：代码不动，另开一个小 PR 改正表 2 的 max_frames 一行与空输入的两处，先请 krepi 会签，再由负责人批准；kalyx/0.3/F05/T02 批 3 照原计划做，在 Current deviations 里先写明这两处 | — |
+| OD-C89 | 2026-12-22 | 只改契约文字：代码不动，另开一个小 PR 改正表 2 的 max_frames 一行与空输入的两处，先请 krepi 会签，再由负责人批准；kalyx/0.3/F05/T02 批 3 照原计划做，在 Current deviations 里先写明这两处 | [2026-12-23-f05-t02-batch3](../../progress/history/kalyx/2026-12-23-f05-t02-batch3.md) |
 | OD-C90 | 2026-12-23 | 上调，不拆：陈述侧 1,800（拆版线 2,700，上限 4,500），证明侧 3,500（5,250 与 8,750）；kalyx#190 还没有合并时另加前提一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C91 | 2026-12-23 | 契约的句子随 V02/T04 的陈述 PR 改正，源码注释由 kalyx/0.3/F07/T02 改，代码不动 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C92 | 2026-12-23 | 照现稿批准：并入别的 PR 后重算陈述哈希，12 条陈述内容不变就合并；52 次只在契约写明怎样读出 | [2026-12-23-v04-t02-batch1](../../progress/history/kalyx/2026-12-23-v04-t02-batch1.md) |
@@ -171,7 +171,7 @@
 | OD-C94 | 2026-12-23 | 两样都公开：加一个由命令结果得到值的函数，和引擎版本三项的读法，由 kalyx/0.3/F05/T05 交付，不加任务，不动已会签的接口 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C95 | 2026-12-23 | 能：kalyx/0.3/F04/T01 批 3 合入、并在 main 上核对 26 种载荷都能装进 Value 之后就开批 2，改前提表一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C96 | 2026-12-23 | 上调，不拆：证明侧估计改为 5,500 行，拆版线改为 8,250，上限仍是 8,250；分两个证明 PR 写完，在原定 4 个 PR 之内 | [2026-12-23-od-c96-plan-change](../../progress/history/kalyx/2026-12-23-od-c96-plan-change.md) |
-| OD-C97 | 2026-12-23 | 批准合并 kalyx#191，五处都以代码为准；会签的文字由下一个 PR 一次改正，先请 krepi 会签再请负责人批准，在 v0.3.0 之前完成，用掉 kalyx/0.3/F05/T02 最后一个 PR 名额 | — |
+| OD-C97 | 2026-12-23 | 批准合并 kalyx#191，五处都以代码为准；会签的文字由下一个 PR 一次改正，先请 krepi 会签再请负责人批准，在 v0.3.0 之前完成，用掉 kalyx/0.3/F05/T02 最后一个 PR 名额 | [2026-12-23-f05-t02-batch3](../../progress/history/kalyx/2026-12-23-f05-t02-batch3.md) |
 | OD-C98 | 2026-12-23 | 以代码为准：文字改成只数操作自己开的帧，kalyx/0.3/F05/T03 的判据改测这些帧恰到上界与多 1 层；已发布的行为不变，用户函数的帧仍归 kalyx/0.3/F06 | [2026-12-23-od-c96-plan-change](../../progress/history/kalyx/2026-12-23-od-c96-plan-change.md) |
 | OD-C99 | 2026-12-23 | 改共用判据 L2：kalyx 的 PR 写契约的节名，所依据的 ADR、草案或决定的编号写在 koine 的批次记录 | [2026-12-23-od-c96-plan-change](../../progress/history/kalyx/2026-12-23-od-c96-plan-change.md) |
 | OD-C100 | 2026-12-23 | 两行都先改写源码再写陈述：kalyx/0.3/V03/T01 净增约 90–130 行，kalyx/0.3/V05/T01 约 40 行，行为不变，不动工具；PR 数仍在上限 5 与 4 之内。适用于这两行 | [2026-12-23-od-c96-plan-change](../../progress/history/kalyx/2026-12-23-od-c96-plan-change.md) |
@@ -241,6 +241,7 @@
 | CD-166 | 2026-12-23 | OPEN | kalyx/0.3/V05/T01 的开工清点 | （中）`kalyx@233ed017d:src/value/collection/tree.rs:102` 的 mem::take 没有库模型；Context::charge（177 行等）与 Ordering 的比较（654 行）同 kalyx/0.3/V03/T01 的目标在 Lean 根上重名（重名是推出的，没有实跑） | 批 1 改写源码：mem::replace、match 与 tree.rs 的 charge 包装；合并前试提取一次核对 | `kalyx/0.3/V05/T01` |
 | CD-167 | 2026-12-23 | OPEN | kalyx/0.3/V05/T01 的开工清点 | （高）不透明类型 Observer（`kalyx@233ed017d:src/context/observer.rs:125`）会由 kalyx/0.3/V05/T01 与 kalyx/0.3/V02/T03 的目标各在 Lean 根上声明一次，合并步骤会拒绝（推出，没有实跑） | kalyx/0.3/V02/T03 把 src/context.rs 的记账字段拆成不含 Observer 的结构（级 2）；kalyx/0.3/V05/T01 不取泛型 | `kalyx/0.3/V02/T03` |
 | CD-168 | 2026-12-23 | OPEN | kalyx/0.3/V03/T01 批 1 记录的起草与审查（`kalyx#198`） | （中）初等内核（pi、exp、log、sin 等）的非零工作量在测试中没有写死的期望值：`kalyx@0c09ada99:src/numerical/rb_tests.rs:116` 先量出工作量，`:215` 只与这个量出的数比，再以少 1 的预算查超限；`src/numerical/elementary/enclosures_tests.rs` 与 `tests/numerical.rs` 也只与自己量出的数比。写死的只有 `src/numerical/summer/tests.rs` 的求和循环。内核少计 1 单位，这些测试查不出（由代码推出，没有实跑） | 在 `src/numerical/rb_tests.rs` 给一两个固定输入写死 `work_used`，如 `pi(32, 64)` 为 21,369、`enclose_exp([1/2], 32, 64)` 为 34,389；期望由契约的计费表另算一遍再写 | `kalyx/0.3/V03/T01` |
+| CD-169 | 2026-12-23 | OPEN | kalyx/0.3/V04/T02 批 2 的收尾（`kalyx#200`），起草批 3 派单时读代码看到 | （中）通道 `binary64` 超过 720 s 时要求“合并前先拆道”（`koine@fcbc45c69:progress/history/kalyx/2026-12-22-v04-t02-start.md:59`），但只改 `lanes.json` 拆不了：模块归哪个组件由目录 `<层>/<组件>/` 决定（`kalyx@fa5130cb9:xtask/src/formal/inventory.rs:500–520`），一个组件只能在一条通道，有组件的模块也不能单列（`kalyx@fa5130cb9:xtask/src/formal/lanes.rs:82–135`）。五次门的实测为 353 到 529 s，以后 directed、interval、double-double 的证明都进同一目录 | 开工之前定好拆法：新的精化模块从一开始就放进新的组件目录，并在 `lanes.json` 另开一条通道；已有文件要不要移，按 kalyx#200 与登记 PR 的实测再定 | `kalyx/0.3/V04/T03` |
 | CD-170 | 2026-12-23 | OPEN | kalyx/0.3/V04/T02 批 2 的收尾（`kalyx#200`），起草批 3 派单时读代码看到 | （中）计划态的登记有两处没有检查：(1) 计划态目标的 `proves`、`unclosed`、`opaque`、`unconstrained` 没有和提取结果比对，`classify` 只对正式目标运行（`kalyx@fa5130cb9:xtask/src/formal/run.rs:1390`）。陈述 PR 登记错了，门照样 VERIFIED，要到登记 PR 才发现，那时会用掉一次收口门；kalyx#188 登记的两个目标就从没由门核过，这次是手工核的。(2) 证明写完之后，目标漏改正式或陈述漏改已证，读代码没有找到会失败的检查：公理审计与 comparator 都跳过计划态的陈述（`kalyx@fa5130cb9:xtask/src/formal/base.rs:719`、`kalyx@fa5130cb9:xtask/src/formal/comparator.rs:50–55`），合并步骤只要求正式目标有分片（`kalyx@fa5130cb9:xtask/src/formal/merge.rs:69`）。这次由 `b3/check.py` 与计数核 | 0.3 之内，A3 陈述 PR 的审查者照 `formal scoped` 的提取结果手工核一次登记，或在登记之前跑一次不合并的诊断；登记 PR 的审查者核计划态条数与 `sorry` 个数相等。另请 krepi 在上游让计划态目标也跑 `classify`，并对没有 `sorry` 却仍为计划态的陈述给出提示 | `kalyx/0.3/V03/T01` |
 
 ### 已处置
