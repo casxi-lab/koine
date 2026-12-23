@@ -1,0 +1,58 @@
+no	counted	name	destination	commits	batch	sealed	removed	grep_at_head	note
+1	是	带 YAML 头的记录缺键时回退正文	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	RecordReader 的正文一侧	applyFrontMatter	0	-
+2	是	记录的种类与所属任务（H1、性质、依据）	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	detectKind;nature;tasks;parseRecordHead	-	-	-
+3	是	批号	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	batch;cjkNumber;inferRecordSeries	-	-	-
+4	是	本批的 PR、只被提及的 PR、合并提交与组件 PR 的归属	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	prs;prRole;prSplit;mergeHits;merges;clauseRepo;mentionClause	-	-	-
+5	是	加入本记录的 koine PR 是否承担本批工作（selfPr）	改为字段;封存	koine@507cbb9e;koine@abb95d0f;koine@7e6252bc	1	SELF_PR	-	-	-
+6	是	基线	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	baseline	-	-	-
+7	是	产物	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	resolvePaths;artifacts;confirmCandidates	-	-	-
+8	是	记录引入的 ADR，任务与 ADR 的对应	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	adrs	adrNamesTask	0	-
+9	是	发现的登记与处置（记录一侧）	改为字段;改读台账导出;封存	koine@507cbb9e;koine@abb95d0f	1	findings;classifyFindingText;VERB;openingActor;dedupeFindingActs	-	-	-
+10	是	判据行以外的勾选与计数进度	改为字段;封存	koine@507cbb9e;koine@abb95d0f;koine@1eca8b28	1	findCriteriaLine;START_TICKS;parseProgress;statedTicks;assignCounters	-	-	-
+11	是	分母	改为字段;封存	koine@507cbb9e;koine@abb95d0f	1	denominators	-	-	-
+12	是	预算的用量与计数口径	改为字段;封存	koine@507cbb9e;koine@abb95d0f;koine@7e6252bc;koine@d6a1955b;koine@90c13db9	1;2	budgetStated;parseNextBudget	atlas/extractor/join.ts:"function budgetUse(";parseBudget	0	-
+13	是	提案的任务、批次、判据与决定它的 ADR	改为字段	koine@507cbb9e;koine@abb95d0f	1	-	parseProposalMeta;atlas/extractor/join.ts:"p.proposal.decidedBy = uniq("	0	-
+14	是	“下一步”：活动位、是否开工、位次与预算	改读台账导出;封存	koine@a683f6b6;koine@d26ae674	3	parseNext;classifyActive	-	-	-
+15	是	等待负责人与 BLOCKED 的原因（活动位计算的输入）	改读台账导出;封存	koine@a683f6b6;koine@d26ae674	3	NOTE_WAITS;blockedOnlyBySlot;pageFacts;pageSlots	-	-	-
+16	是	状态行说明中的发现事件、PR 与位次	改读台账导出;封存	koine@a683f6b6;koine@d26ae674	3	findingEventsOf;noteOwners	-	-	-
+17	是	发现登记：拒绝、改归、转移、同上与来源	改读台账导出;封存	koine@a683f6b6;koine@d26ae674	3	DECLINED;ownerTaskSplit;proseState;inheritSameAs;introSources;findingIntroSources;proseFindingState	-	-	-
+18	是	负责人决定项由谁决定、涉及哪些任务	改读台账导出;封存	koine@a683f6b6;koine@d26ae674;koine@efe7644a;koine@06f5343a	3	decidedInClause;parseOwnerDecisions;proseSource;recordStatesDecider;judgeDecider	-	-	-
+19	是	项目生命周期与进度总览	改为字段;封存	koine@a683f6b6;koine@d26ae674	3	parseProgressReadme 的两处正则（只供历史提交）	-	-	-
+20	是	阶段计划：跨项目前提、交接、锁定与预留行	改为字段	koine@d6a1955b	2	-	mentionRole;negatedBefore;atlas/extractor/sources/plans-stage.ts:"锁定[^";atlas/extractor/sources/plans-stage.ts:"sentence.includes('承接')";atlas/extractor/sources/plans-stage.ts:"SR：.*$"	0	-
+21	是	ADR：后续变更注记、权威页、过程记录与决策级的来源	改为字段;封存	koine@72e12370	2	proseRelations;parseDelivers;parseConcludes;titleProjects;CURATED_PROJECTS	laterEntries;compareRelations	0	-
+22	是	引用的仓库：裸 #N、main@、短 SHA、R 阶段	删去;封存	koine@03a7735e;koine@ff5ea698;koine@10be5c5c	2	mainRepoOf;REPO_WORD	-	-	-
+23	是	链接是依据还是历史指针	删去	koine@506324fe;koine@53d3897b;koine@268cacb3;koine@8f64eae8;koine@f71ca9a4	2	-	HISTORY_MARKERS	0	-
+24	是	任务涉及的组件，koine PR 属于哪个任务	改为字段;封存	koine@507cbb9e;koine@abb95d0f;koine@7e6252bc;koine@47990a23	1;2	inferPrTasks;branchProject;titleProject	atlas/extractor/component-refs.ts:"form: 'name', repo";atlas/extractor/component-refs.ts:"form: 'path', repo"	0	-
+25	是	目标全集：落点版本与实例化	改为字段	koine@d6a1955b;koine@00cf2082	2	-	atlas/extractor/sources/plans-scope.ts:landingVersions;atlas/extractor/sources/plans-scope.ts:idsOr	0	-
+26	是	规格本身写在句子里	改为字段	koine@f0bcb86e	2	-	-	-	-
+x1	否	目标全集条目表的前提：引用的方向与种类	改为字段	koine@d6a1955b;koine@00cf2082	2	-	atlas/extractor/sources/plans-scope.ts:prereqs	0	DD-186
+x2	否	链深上限从交付计划护栏 9 的句子读	不处置	-	-	-	-	-	DD-219，开工时拒绝
+x3	否	T31“登记方式”中的“接替冻结的”定继任	改为字段	koine@c1c57665	4	-	-	-	继任只读进度总览项目表（T16）的列
+x4	否	T32“创建状态”中的“私有”“公开”定可见性，“已冻结”“已归档”“没有产品代码、计划”定状态	删去;改为字段	koine@c1c57665	4	-	-	-	公开或私有删去；状态与归档只读 T16 的列
+x5	否	T33 的分句中有没有“依赖”“锁定”“不早于”，定它点名的版本承不承担该阶段	删去	koine@95deecbe	4	-	-	-	点名的版本都算
+x6	否	进度总览“build 是协调仓库”一句定 build 的角色	固定文字	koine@c1c57665	4	-	-	-	写作“协调仓库”
+x7	否	T06 没有“关系”列的三列变体，从“的 ADR（其 Dn）”一类写法认前提	封存	koine@6eb0da7b	4	-	-	-	没有“关系”列的前提表由旧读法模块持许可才读
+x8	否	提案“性质”中的“比较提案”等定种类（DD-486）	删去	koine@e0a97263	4	-	-	-	种类只照文件名与编号（DD-486）
+x9	否	ADR 子决策正文中的“负责人”、日期与“选”定“负责人已定”标签	删去	koine@4230a132	4	-	-	-	标签只认标题与组标题的括注
+x10	否	T11“标签”格后续分句中的“撤回”“撤销”“作废”定撤回的同名标签	改为字段	koine@d26ae674	3	-	-	-	读检查点记录头的 `tag`、`commit`
+x11	否	T32“仓库”格中的“（原 `X`）”定这一行归哪个项目，给出 build 的仓库	改为字段	koine@c1c57665	4	-	-	-	build 的仓库读仓库键表的 koine 一行
+x12	否	交付计划首句“项目键……，显示名……，实现仓库……”给出显示名与仓库	改为字段	koine@c1c57665	4	-	-	-	显示名与仓库读 T16 的两列
+x13	否	ADR“日期”一条中的“负责人的决定作于”“同日”“回答”“作答”定决定日期	删去	koine@4230a132	4	-	-	-	日期只认开头一个
+x14	否	T18 版本格中的“起”“之后”与“（暂记 x.y……）”认版本	写进规格	koine@ee81d4c8;koine@c2af3895	4	-	-	-	T18“版本”列的写法；读法收紧到所写的字样，现有各格的值不变
+x15	否	同一格括注中的“浮动”定次序未定	写进规格	koine@ee81d4c8;koine@c2af3895	4	-	-	-	与 x14 同一句；站点的版本轨改读版本的 `floating`
+x16	否	T18“计划与状态”格中的“未实例化”把有链接的版本当作没有实例化	删去	koine@a1ab9f5e	4	-	-	-	只看有没有阶段计划的链接
+x17	否	ADR“状态”一条开头的字样作状态标签的文字	改为字段	koine@4230a132	4	-	-	-	只读头的 `status`
+x18	否	决定的标题注中的“读法”定“读法”标签	删去	koine@4230a132	4	-	-	-	-
+x19	否	决定的标题注或组标题的注中的“负责人已定”“规则推出”“设计定”“推荐默认”定来源标签	写进规格	koine@ee81d4c8;koine@672c3eb7	4	-	-	-	四种来源标签；读法不变
+x20	否	预算格括注中的“本仓库”“koine”“casxi-build”“ADR”“不计”“不另计”定用量算哪些仓库的 PR	改为字段	koine@d9f8e7eb	4	-	-	-	以 PR 计的只数实现仓库的，头写了 `budget_used`、`budget_prs` 的照头
+x21	否	T31“是什么”格在“，取自”处截断，作一句话介绍	删去	koine@c1c57665	4	-	-	-	在第一个“，”“：”“；”处截断
+x22	否	里程碑一节行首的“**退出条件：**”“**关闭的需求：**”给出这两个字段	写进规格	koine@ee81d4c8;koine@672c3eb7	4	-	-	-	里程碑一节的两个标签；读法不变
+x23	否	提案首部标签含“提案 ID”的一条，给出编号与版本号	删去;改为字段	koine@e0a97263	4	-	-	-	版本号删去；编号照标题，没有的读头的 `id`
+x24	否	归档计划首个引用块中的“已冻结（日期）”“已归档（日期）”定它是不是摘要	删去	koine@6eb0da7b	4	-	-	-	取第一个引用块，不看字样
+x25	否	T18“计划与状态”格写“同上”时沿用上一行	删去	koine@a1ab9f5e	4	-	-	-	四份交付计划余下的 17 格先写全
+x26	否	T18 关系格的分句以“不”开头，或含“不以”“不等”“不依赖”就不生边	删去	koine@a1ab9f5e	4	-	-	-	写在格里的编号都算
+x27	否	T36 项目格中的“CAS”当作 kalyx	删去	koine@a1ab9f5e	4	-	-	-	只认项目键
+x28	否	T14“来源”格中的“批 n”定登记的批次	改为字段	koine@d26ae674	3	-	-	-	读记录头的 `findings` 与 `batch`
+x29	否	“仓库 的 main@提交”中间的“的”，把提交归到前面的仓库	删去;封存	koine@acf64021	4	-	-	-	归档页与没有头的记录由旧读法照旧读
+x30	否	ADR 首部有没有“公开性”一条	删去	koine@4230a132	4	-	-	-	没有人用
+x31	否	T11“标签”格中的“标签对象”给出标签对象的 SHA	改为字段	koine@d26ae674	3	-	-	-	读标签实体的 `object`

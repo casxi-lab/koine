@@ -1,0 +1,396 @@
+case	criterion	group	entry	input	expected	batch	note
+G01	D1	契约正例	parse_user_function	fn sq(x) = x^2	读成 Function sq(x) Immediate (^ x 2)	1	fn_input（1）
+G02	D1	契约正例	parse_user_function	fn step(x) := { return x + 1 }	读成 Function step(x) Delayed {Return (+ x 1)}	1	fn_input（2）
+G03	D1	契约负例	parse_user_function	fn sin(x) = x	InvalidBinding 3–6	1	fn_input（1）
+G04	D1	契约负例	parse_user_function	fn pi(x) = x	Unsupported 3–5	1	fn_input（2）
+G05	D1	契约正例	parse_program	program { let x = 1; return x + 2 }	读成 Program{Let x 1; Return (+ x 2)}	1	program_input（1）
+G06	D1	契约正例	parse_program	{ return 42 }	读成 Program{Return 42}	1	program_input（2）
+G07	D1	契约负例	parse_program	{}	Syntax 1–2	1	program_input（1）
+G08	D1	契约负例	parse_program	program 1	Syntax 8–9	1	program_input（2）
+G09	D1	契约正例	parse_call	call sq(3)	读成 Call sq(3)	1	call_input（1）
+G10	D1	契约正例	parse_call	call mix(1, call sq(2))	读成 Call mix(1, Call sq(2))	1	call_input（2）
+G11	D1	契约负例	parse_call	call sq; 3	Syntax 7–8	1	call_input（1）
+G12	D1	契约负例	parse_call	call sq(3,)	Syntax 10–11	1	call_input（2）
+G13	D1	契约正例	parse_with_calls	f(x, 1)	读成 user f(x, 1)	1	user_call（1）；函数表 f 为 2 元、c 为 0 元
+G14	D1	契约正例	parse_with_calls	c()	读成 user c()	1	user_call（2）；函数表 f 为 2 元、c 为 0 元
+G15	D1	契约负例	parse_with_calls	f(x)	Syntax 0–4	1	user_call（1）；函数表 f 为 2 元、c 为 0 元
+G16	D1	契约负例	parse_with_calls	unknown_fn(1)	Syntax 0–10	1	user_call（2）；函数表 f 为 2 元、c 为 0 元
+G17	D1	契约正例	parse_user_function	fn f(x) = x + 1	读成 Function f(x) Immediate (+ x 1)	1	fn_def（1）
+G18	D1	契约正例	parse_user_function	fn g() := { return 0 }	读成 Function g() Delayed {Return 0}	1	fn_def（2）
+G19	D1	契约正例	parse_user_function	fn h(x, y) := { let z = x + y; return z }	读成 Function h(x, y) Delayed {Let z (+ x y); Return z}	1	fn_def（3）
+G20	D1	契约负例	parse_user_function	fn f(x) = { return x }	Syntax 10–11	1	fn_def（1）
+G21	D1	契约负例	parse_user_function	fn f(x) := x + 1	Syntax 11–12	1	fn_def（2）
+G22	D1	契约负例	parse_user_function	fn root(x) = x	InvalidBinding 3–7	1	fn_def（3）
+G23	D1	契约负例	parse_user_function	fn list(x) = x	InvalidBinding 3–7	1	fn_def（4）
+G24	D1	契约负例	parse_user_function	fn not(x) = x	InvalidBinding 3–6	1	fn_def（5）
+G25	D1	契约正例	parse_user_function	fn f(x) = 1	读成 Function f(x) Immediate 1	1	param_list（1）；契约只写片段 x
+G26	D1	契约正例	parse_user_function	fn f(x, y, z) = 1	读成 Function f(x, y, z) Immediate 1	1	param_list（2）；契约只写片段 x, y, z
+G27	D1	契约负例	parse_user_function	fn f(x, x) = x	InvalidBinding 8–9	1	param_list（1）
+G28	D1	契约负例	parse_user_function	fn f(x,) = x	Syntax 7–8	1	param_list（2）
+G29	D1	契约负例	parse_user_function	fn f(pi) = 1	Unsupported 5–7	1	param_list（3）
+G30	D1	契约负例	parse_user_function	fn f(f) = f	InvalidBinding 5–6	1	param_list（4）
+G31	D1	契约正例	parse_program	{ 1 }	读成 Program{Expr 1}	1	block（1）
+G32	D1	契约正例	parse_program	{ let x = 2; return x * x }	读成 Program{Let x 2; Return (* x x)}	1	block（2）
+G33	D1	契约负例	parse_program	{}	Syntax 1–2	1	block（1）
+G34	D1	契约负例	parse_program	{ 1; }	Syntax 5–6	1	block（2）
+G35	D1	契约负例	parse_program	{ 1;; 2 }	Syntax 4–5	1	block（3）
+G36	D1	契约负例	parse_program	{ 1 | 2 }	Syntax 4–5	1	block（4）
+G37	D1	契约正例	parse_program	{ let x = 1 }	读成 Program{Let x 1}	1	stmt（1）；契约只写片段 let x = 1
+G38	D1	契约正例	parse_program	{ return x }	读成 Program{Return x}	1	stmt（2）；契约只写片段 return x
+G39	D1	契约正例	parse_program	{ x + 1 }	读成 Program{Expr (+ x 1)}	1	stmt（3）；契约只写片段 x + 1
+G40	D1	契约负例	parse_program	{ return 1; 2 }	Syntax 10–11	1	stmt（1）
+G41	D1	契约负例	parse_program	{ if x == 0 then { 1 } else { 2 }; 3 }	Syntax 33–34	1	stmt（2）
+G42	D1	契约正例	parse_program	{ let a = 1 + 2 }	读成 Program{Let a (+ 1 2)}	1	let_stmt（1）；契约只写片段 let a = 1 + 2
+G43	D1	契约正例	parse_program	{ let m = {true: 1} }	读成 Program{Let m map(true: 1)}	1	let_stmt（2）；契约只写片段 let m = {true: 1}
+G44	D1	契约负例	parse_program	{ let pi = 1 }	Unsupported 6–8	1	let_stmt（1）；契约只写片段 let pi = 1
+G45	D1	契约负例	parse_program	{ let a := 1 }	Syntax 8–10	1	let_stmt（2）；契约只写片段 let a := 1
+G46	D1	契约负例	parse_program	{ let a = }	Syntax 10–11	1	let_stmt（3）；契约只写片段 let a =
+G47	D1	契约正例	parse_program	{ for x in [1, 2, 3] do { x + 1 } }	读成 Program{For x list(1, 2, 3) {Expr (+ x 1)}}	1	for_stmt（1）；契约只写片段 for x in [1, 2, 3] do { x + 1 }
+G48	D1	契约正例	parse_program	{ for k in list(1, 2) do { let y = k; y } }	读成 Program{For k list(1, 2) {Let y k; Expr y}}	1	for_stmt（2）；契约只写片段 for k in list(1, 2) do { let y = k; y }
+G49	D1	契约负例	parse_program	{ for pi in [1] do { 1 } }	Unsupported 6–8	1	for_stmt（1）；契约只写片段 for pi in [1] do { 1 }
+G50	D1	契约负例	parse_program	{ for x in [1] { 1 } }	Syntax 15–16	1	for_stmt（2）；契约只写片段 for x in [1] { 1 }
+G51	D1	契约负例	parse_program	{ for x in [1] do 1 }	Syntax 18–19	1	for_stmt（3）；契约只写片段 for x in [1] do 1
+G52	D1	契约正例	parse_program	{ return x + 1 }	读成 Program{Return (+ x 1)}	1	return_stmt（1）
+G53	D1	契约正例	parse_program	{ return call f(2) }	读成 Program{Return Call f(2)}	1	return_stmt（2）
+G54	D1	契约负例	parse_program	{ return }	Syntax 9–10	1	return_stmt（1）
+G55	D1	契约负例	parse_program	{ return 1; return 2 }	Syntax 10–11	1	return_stmt（2）
+G56	D1	契约正例	parse_program	{ if x == 0 then { 1 } else { 2 } }	读成 Program{If Cond (== x 0) {Expr 1} {Expr 2}}	1	if_stmt（1）
+G57	D1	契约正例	parse_program	{ if true then { return 1 } else { return 0 } }	读成 Program{If Cond true {Return 1} {Return 0}}	1	if_stmt（2）
+G58	D1	契约负例	parse_program	{ if-zero x then { 1 } else { 2 } }	Syntax 10–11	1	if_stmt（1）
+G59	D1	契约负例	parse_program	{ if (x == 0) then { 1 } else { 2 } }	Syntax 8–10	1	if_stmt（2）
+G60	D1	契约负例	parse_program	{ if x == 0 then { 1 } }	Syntax 23–24	1	if_stmt（3）
+G61	D1	契约正例	parse_call	call f()	读成 Call f()	1	call_form（1）
+G62	D1	契约正例	parse_call	call g(1, call f(2))	读成 Call g(1, Call f(2))	1	call_form（2）
+G63	D1	契约负例	parse_call	call f; 1	Syntax 6–7	1	call_form（1）
+G64	D1	契约负例	parse_call	call 1(2)	Syntax 5–6	1	call_form（2）
+G65	D1	契约负例	parse_call	call f(1,)	Syntax 9–10	1	call_form（3）
+G66	D1	契约正例	parse_program	{ call f(x) }	读成 Program{Expr Call f(x)}	1	prog_expr（1）；契约只写片段 call f(x)
+G67	D1	契约正例	parse_program	{ [1, 2] }	读成 Program{Expr list(1, 2)}	1	prog_expr（2）；契约只写片段 [1, 2]
+G68	D1	契约正例	parse_program	{ x + 1 }	读成 Program{Expr (+ x 1)}	1	prog_expr（3）；契约只写片段 x + 1
+G69	D1	契约负例	parse_program	{ return let x = 1 }	Syntax 13–14	1	prog_expr（1）
+G70	D1	契约负例	parse_program	{ return r.field }	Syntax 10–16	1	prog_expr（2）
+G71	D1	契约正例	parse_program	{ if x == 0 then { 1 } else { 2 } }	读成 Program{If Cond (== x 0) {Expr 1} {Expr 2}}	1	prog_cond（1）；契约只写片段 x == 0
+G72	D1	契约正例	parse_program	{ if and(x > 0, is_integer(x)) then { 1 } else { 2 } }	读成 Program{If Cond (and (> x 0) (is_integer x)) {Expr 1} {Expr 2}}	1	prog_cond（2）；契约只写片段 and(x > 0, is_integer(x))
+G73	D1	契约正例	parse_program	{ if call pred(x) then { 1 } else { 2 } }	读成 Program{If Expr Call pred(x) {Expr 1} {Expr 2}}	1	prog_cond（3）；契约只写片段 call pred(x)
+G74	D1	契约负例	parse_program	{ if (x == 0) then { 1 } else { 2 } }	Syntax 8–10	1	prog_cond（1）
+G75	D1	契约负例	parse_program	{ if 0 < x < 1 then { 1 } else { 2 } }	Syntax 11–12	1	prog_cond（2）；区间照 0.2 的条件（现有测试）
+G76	D1	契约正例	parse_program	{ if true then { 1 } else { 2 } }	读成 Program{If Cond true {Expr 1} {Expr 2}}	1	lit_condition（1）；契约只写片段 true
+G77	D1	契约正例	parse_program	{ if not(x == 0) then { 1 } else { 2 } }	读成 Program{If Cond (not (== x 0)) {Expr 1} {Expr 2}}	1	lit_condition（2）；契约只写片段 not(x == 0)
+G78	D1	契约正例	parse_program	{ if defined("a") then { 1 } else { 2 } }	读成 Program{If Cond (defined "a") {Expr 1} {Expr 2}}	1	lit_condition（3）；契约只写片段 defined("a")
+G79	D1	契约正例	parse_program	{ if [1, 2] == list(1, 2) then { 1 } else { 2 } }	读成 Program{If Cond (== list(1, 2) list(1, 2)) {Expr 1} {Expr 2}}	1	lit_condition（4）；契约只写片段 [1, 2] == list(1, 2)
+G80	D1	契约负例	parse_program	{ if (x == 0) then { 1 } else { 2 } }	Syntax 8–10	1	lit_condition（1）
+G81	D1	契约负例	parse_program	{ if is_prime(x) then { 1 } else { 2 } }	Syntax 5–13	1	lit_condition（2）
+G82	D1	契约负例	parse_program	{ if and(true) then { 1 } else { 2 } }	Syntax 5–14	1	lit_condition（3）；区间照 0.2 的条件（现有测试）
+G83	D1	契约正例	parse_program	{ f(1, 2) }	读成 Program{Expr user f(1, 2)}	1	F03/T04 移交的 lit_call 正例；函数表 f 为 2 元
+G84	D1	契约正例	parse_program	{ return run col-len(s) }	读成 Program{Return run col-len(s)}	1	prog_expr（ADR-0118 正例 1）
+G85	D1	契约负例	parse_program	{ return (run col-len(s)) }	Syntax 14–17	1	prog_expr（ADR-0118 负例 1）
+G86	D1	契约正例	parse_program	{ run iter-range(0, 3) }	读成 Program{Expr run iter-range(0, 3)}	1	command_form（ADR-0118 正例 1）；原文只写片段 run iter-range(0, 3)
+G87	D1	契约正例	parse_program	{ run col-elem(run iter-collect(s), 0) }	读成 Program{Expr run col-elem(run iter-collect(s), 0)}	1	command_form（ADR-0118 正例 2）；原文只写片段 run col-elem(run iter-collect(s), 0)
+G88	D1	契约正例	parse_program	{ run iter-product() }	读成 Program{Expr run iter-product()}	1	command_form（ADR-0118 正例 3）；原文只写片段 run iter-product()
+G89	D1	契约负例	parse_program	{ run iter-range 0; 3 }	Syntax 6–10	1	command_form（ADR-0118 负例 1）；原文只写片段 run iter-range 0; 3
+G90	D1	契约负例	parse_program	{ run iter-range(0,) }	Syntax 19–20	1	command_form（ADR-0118 负例 2）；原文只写片段 run iter-range(0,)
+G91	D1	契约负例	parse_program	{ run iter-range(0) }	Syntax 6–19	1	command_form（ADR-0118 负例 3）；原文只写片段 run iter-range(0)
+G92	D1	契约负例	parse_program	{ 1 + run col-len(s) }	Syntax 10–13	1	command_form（ADR-0118 负例 4）；原文只写片段 1 + run col-len(s)
+G93	D1	契约正例	parse_program	{ run col-len(s) }	读成 Program{Expr run col-len(s)}	1	command_name（ADR-0118 正例 1）；原文只写片段 run col-len(s)
+G94	D1	契约正例	parse_program	{ run precision(40, nearest) }	读成 Program{Expr run precision(40, 词:nearest)}	1	command_name（ADR-0118 正例 2）；原文只写片段 run precision(40, nearest)
+G95	D1	契约负例	parse_program	{ run simplify(x) }	Unsupported 6–14	1	command_name（ADR-0118 负例 1）；原文只写片段 run simplify(x)
+G96	D1	契约负例	parse_program	{ run iter - range(0, 3) }	Syntax 6–10	1	command_name（ADR-0118 负例 2）；原文只写片段 run iter - range(0, 3)
+G97	D1	契约负例	parse_program	{ run 1(2) }	Syntax 6–7	1	command_name（ADR-0118 负例 3）；原文只写片段 run 1(2)
+G98	D1	契约正例	parse_program	{ run iter-map(s, inc) }	读成 Program{Expr run iter-map(s, inc)}	1	command_operand（ADR-0118 正例 1）；原文只写片段 run iter-map(s, inc)
+G99	D1	契约正例	parse_program	{ run approx(sin(t), call f(8)) }	读成 Program{Expr run approx(sin(t), Call f(8))}	1	command_operand（ADR-0118 正例 2）；原文只写片段 run approx(sin(t), call f(8))
+G100	D1	契约负例	parse_program	{ run col-len({ 1 }) }	Syntax 18–19	1	command_operand（ADR-0118 负例 1）；原文只写片段 run col-len({ 1 })
+G101	D1	契约负例	parse_program	{ run col-len(let x = 1) }	Syntax 18–19	1	command_operand（ADR-0118 负例 2）；原文只写片段 run col-len(let x = 1)
+G102	D1	契约正例	parse_program	{ run col-field(r, then) }	读成 Program{Expr run col-field(r, 词:then)}	1	operand_word（ADR-0118 正例 1）；原文只写片段 run col-field(r, then)
+G103	D1	契约正例	parse_program	{ run precision(8, down) }	读成 Program{Expr run precision(8, 词:down)}	1	operand_word（ADR-0118 正例 2）；原文只写片段 run precision(8, down)
+G104	D1	契约负例	parse_program	{ run col-field(r, "x") }	Syntax 19–22	1	operand_word（ADR-0118 负例 1）；原文只写片段 run col-field(r, "x")
+G105	D1	契约负例	parse_program	{ run precision(8, closest) }	Syntax 19–26	1	operand_word（ADR-0118 负例 2）；原文只写片段 run precision(8, closest)
+G106	D1	契约负例	parse_program	{ run col-field(r, run col-len(s)) }	Syntax 23–26	1	operand_word（ADR-0118 负例 3）；原文只写片段 run col-field(r, run col-len(s))
+K01	D1	普通符号	parse	fn + program + let + for + in + do + return + if + then + else + call	合法，各词是符号	1	literal_tests.rs 现有的测试输入；和的 11 项都是符号
+K02	D1	普通符号	parse	fn	合法，各词是符号	1	单个词
+K03	D1	普通符号	parse	program	合法，各词是符号	1	单个词
+K04	D1	普通符号	parse	call	合法，各词是符号	1	单个词
+K05	D1	普通符号	parse	let	合法，各词是符号	1	单个词
+K06	D1	普通符号	parse	for	合法，各词是符号	1	单个词
+K07	D1	普通符号	parse	in	合法，各词是符号	1	单个词
+K08	D1	普通符号	parse	do	合法，各词是符号	1	单个词
+K09	D1	普通符号	parse	return	合法，各词是符号	1	单个词
+K10	D1	普通符号	parse	if	合法，各词是符号	1	单个词
+K11	D1	普通符号	parse	then	合法，各词是符号	1	单个词
+K12	D1	普通符号	parse	else	合法，各词是符号	1	单个词
+K13	D1	普通符号	parse	true	合法，各词是符号	1	单个词
+K14	D1	普通符号	parse	false	合法，各词是符号	1	单个词
+K15	D1	普通符号	parse	let + 1	合法，各词是符号	1	ADR-0103 正文
+K16	D1	普通符号	parse	for * x	合法，各词是符号	1	ADR-0103 正文
+K17	D1	普通符号	parse	fn + 1	合法，各词是符号	1	ADR-0103 正文
+K18	D1	普通符号	parse_condition	call == 1	合法，各词是符号	1	ADR-0103 正文
+K19	D1	普通符号	parse_binding	let = for + 1	合法，各词是符号	1	绑定名
+K20	D1	普通符号	parse_scope	for: real, in: integer	合法，各词是符号	1	作用域中的名字
+K21	D1	普通符号	parse_literal 的语法树	[let, for, program]	合法，各词是符号	1	字面量中的元素
+K22	D1	普通符号	parse	let(1)	Syntax 0–3	1	没有这个函数，照旧
+K23	D1	普通符号	parse	fn(x)	Syntax 0–2	1	没有这个函数，照旧
+K24	D1	普通符号	parse	call(1)	Syntax 0–4	1	没有这个函数，照旧
+K25	D1	普通符号	parse	run	合法，各词是符号	1	单个词；现有入口不认 run
+K26	D1	普通符号	parse	run(1)	Syntax 0–3	1	没有这个函数，照旧
+K27	D1	普通符号	parse	run iter-range(0, 3)	Syntax 4–8	1	命令调用只在程序、延迟体与 call 的参数中
+P01	D1	位置	parse_program	{ (let) + 1 }	读成 Program{Expr (+ let 1)}	1	-
+P02	D1	位置	parse_program	{ in }	读成 Program{Expr in}	1	-
+P03	D1	位置	parse_program	{ call }	读成 Program{Expr call}	1	-
+P04	D1	位置	parse_program	{ call + 1 }	读成 Program{Expr (+ call 1)}	1	-
+P05	D1	位置	parse_program	{ program }	读成 Program{Expr program}	1	-
+P06	D1	位置	parse_program	{ for in in in do { in } }	读成 Program{For in in {Expr in}}	1	-
+P07	D1	位置	parse_program	{ if then == 1 then { then } else { else } }	读成 Program{If Cond (== then 1) {Expr then} {Expr else}}	1	-
+P08	D1	位置	parse_program	{ let then = 1; then }	读成 Program{Let then 1; Expr then}	1	-
+P09	D1	位置	parse_program	{ if x then { 1 } else { 2 } }	读成 Program{If Expr x {Expr 1} {Expr 2}}	1	-
+P10	D1	位置	parse_program	{ if (true) == x then { 1 } else { 2 } }	读成 Program{If Cond (== true x) {Expr 1} {Expr 2}}	1	-
+P11	D1	位置	parse_program	{ {a: 1} }	读成 Program{Expr record(a: 1)}	1	-
+P12	D1	位置	parse_program	{ [1]; "a"; true }	读成 Program{Expr list(1); Expr "a"; Expr true}	1	-
+P13	D1	位置	parse_program	{ let + 1 }	Syntax 6–7	1	语句开头的 let 总是关键字
+P14	D1	位置	parse_program	{ call f }	Syntax 7–8	1	call 后面是名字、再后面是左括号才是调用形；这里它是符号
+P15	D1	位置	parse_program	{ call f(1) + 1 }	Syntax 12–13	1	调用形不是表达式的操作数
+P16	D1	位置	parse_program	{ if call f(x) == 1 then { 1 } else { 2 } }	Syntax 15–17	1	同上
+P17	D1	位置	parse_program	{ [call f(1)] }	Syntax 8–9	1	同上
+P18	D1	位置	parse_program	{ return (call f(1)) }	Syntax 15–16	1	同上
+P19	D1	位置	parse_program	{ if true == x then { 1 } else { 2 } }	Syntax 10–12	1	条件开头的 true 是真值字面量，同 condition_input
+P20	D1	位置	parse_program	{ if not(x) then { 1 } else { 2 } }	Syntax 10–11	1	not 的参数是条件
+P21	D1	位置	parse_program	{ [1; 2] }	Syntax 4–5	1	分号不进方括号
+P22	D1	位置	parse_program	{ for x in [1] do { 1 } trailing }	Syntax 24–32	1	改写自冻结测试
+P23	D1	位置	parse_program	{ for x [1] do { 1 } }	Syntax 8–9	1	改写自冻结测试：缺 in
+P24	D1	位置	parse_program	{ 1 --work 999 }	Syntax 11–14	1	改写自冻结测试：语句不带选项
+P25	D1	位置	parse_program	{ let y = return 1 }	Syntax 17–18	1	语句不作 prog_expr
+P26	D1	位置	parse_program	{ 1 } 2	Syntax 6–7	1	块后有多余的记号
+P27	D1	位置	parse_program	{ defined(x) }	Syntax 2–9	1	条件头只在条件位置
+P28	D1	位置	parse_program	{ :clear }	Syntax 2–3	1	改写自冻结测试：没有冒号命令
+P29	D1	位置	parse_program	{ "abc }	Syntax 2–8	1	没有闭合的字符串从引号到输入末尾
+P30	D1	位置	parse_user_function	fn f(x) = [x]	Syntax 10–11	1	立即体是 expression，不收集合
+P31	D1	位置	parse_user_function	fn f(x) = list(x)	Syntax 10–14	1	同上
+P32	D1	位置	parse_user_function	fn f(x) = 1; 2	Syntax 11–12	1	定义后有多余的记号
+P33	D1	位置	parse_user_function	fn f(x) = true	读成 Function f(x) Immediate true	1	这里的 true 是符号，同 input
+P34	D1	位置	parse_user_function	fn f(x) = (x, 1)	Syntax 12–13	1	圆括号在立即体中只是分组，不是元组
+P35	D1	位置	parse_user_function	fn f(x) = ()	Syntax 11–12	1	同上：没有空元组
+P36	D1	位置	parse_program	{ if call then { 1 } else { 2 } }	读成 Program{If Expr call {Expr 1} {Expr 2}}	1	then 后面不是左括号，call 是符号
+P37	D1	位置	parse_program	{ run }	读成 Program{Expr run}	1	后面没有名字与左括号，run 是符号
+P38	D1	位置	parse_program	{ run + 1 }	读成 Program{Expr (+ run 1)}	1	同上
+P39	D1	位置	parse_program	{ let run = 1; run + 1 }	读成 Program{Let run 1; Expr (+ run 1)}	1	同上，绑定名
+P40	D1	位置	parse_program	{ for x in run do { x } }	读成 Program{For x run {Expr x}}	1	do 后面不是左括号
+P41	D1	位置	parse_program	{ if run then { 1 } else { 2 } }	读成 Program{If Expr run {Expr 1} {Expr 2}}	1	then 后面不是左括号
+P42	D1	位置	parse_program	{ call run(3) }	读成 Program{Expr Call run(3)}	1	run 作函数名
+P43	D1	位置	parse_program	{ for x in call do { x } }	读成 Program{For x call {Expr x}}	1	do 后面不是左括号，call 是符号
+P44	D1	位置	parse_program	{ let run = 1; run col-len(s) }	读成 Program{Let run 1; Expr run col-len(s)}	1	同名的绑定不改 run 的取义
+P45	D1	位置	parse_program	{ if run col-equal(a, b) then { 1 } else { 2 } }	读成 Program{If Expr run col-equal(a, b) {Expr 1} {Expr 2}}	1	命令调用作 if 的整个条件
+P46	D1	位置	parse_program	{ run\niter-range (0, 3) }	读成 Program{Expr run iter-range(0, 3)}	1	run、命令名与左括号之间可以有空白
+P47	D1	位置	parse_user_function	fn f(x) := { return run col-len(x) }	读成 Function f(x) Delayed {Return run col-len(x)}	1	延迟体中同程序
+P48	D1	位置	parse_call	call f(run col-len(s), 1)	读成 Call f(run col-len(s), 1)	1	call 的参数
+P49	D1	位置	parse_program	{ (run f(1)) }	Syntax 7–8	1	圆括号里不是 prog_expr 的开头
+P50	D1	位置	parse_program	{ [run f(1)] }	Syntax 7–8	1	列表元素同上
+P51	D1	位置	parse_program	{ run x }	Syntax 6–7	1	没有左括号，run 是符号
+P52	D1	位置	parse_program	{ let a = run\nlet b = 1 }	Syntax 14–17	1	两句之间漏了分号，照没有命令调用时报错
+P53	D1	位置	parse_program	{ run (x) }	Syntax 2–5	1	run 后面直接是左括号：没有这个函数
+P54	D1	位置	parse_program	{ run iter- range(0, 3) }	Syntax 6–10	1	连字符后面不是名字的字节，命令名只到 iter
+P55	D1	位置	parse_program	{ run col-len(s) == 0 }	Syntax 17–19	1	命令调用不是表达式的操作数
+P56	D1	位置	parse_program	{ if run col-len(s) == 0 then { 1 } else { 2 } }	Syntax 20–22	1	同上，不能放进比较
+P57	D1	位置	parse_program	{ if and(run col-equal(a, b), true) then { 1 } else { 2 } }	Syntax 13–16	1	同上，不能放进 and
+P58	D1	位置	parse_user_function	fn f(x) = run col-len(x)	Syntax 14–17	1	立即体是 expression
+P59	D1	位置	parse_program	{ for x in run do (x) }	Unsupported 15–17	1	run 后面是名字与左括号，名字不在开放表中
+P60	D1	位置	parse_program	{ run iter_range(0, 3) }	Unsupported 6–16	1	下划线的写法不是命令名
+N01	D4	冲突名	parse_user_function	fn pi(x) = x	Unsupported 3–5	1	保留名
+N02	D4	冲突名	parse_user_function	fn i(x) = x	Unsupported 3–4	1	保留名
+N03	D4	冲突名	parse_user_function	fn undefined(x) = x	Unsupported 3–12	1	保留名
+N04	D4	冲突名	parse_user_function	fn sin(x) = x	InvalidBinding 3–6	1	注册函数
+N05	D4	冲突名	parse_user_function	fn cos(x) = x	InvalidBinding 3–6	1	注册函数
+N06	D4	冲突名	parse_user_function	fn tan(x) = x	InvalidBinding 3–6	1	注册函数
+N07	D4	冲突名	parse_user_function	fn asin(x) = x	InvalidBinding 3–7	1	注册函数
+N08	D4	冲突名	parse_user_function	fn acos(x) = x	InvalidBinding 3–7	1	注册函数
+N09	D4	冲突名	parse_user_function	fn atan(x) = x	InvalidBinding 3–7	1	注册函数
+N10	D4	冲突名	parse_user_function	fn exp(x) = x	InvalidBinding 3–6	1	注册函数
+N11	D4	冲突名	parse_user_function	fn log(x) = x	InvalidBinding 3–6	1	注册函数
+N12	D4	冲突名	parse_user_function	fn sqrt(x) = x	InvalidBinding 3–7	1	注册函数
+N13	D4	冲突名	parse_user_function	fn rootn(x) = x	InvalidBinding 3–8	1	注册函数
+N14	D4	冲突名	parse_user_function	fn abs(x) = x	InvalidBinding 3–6	1	注册函数
+N15	D4	冲突名	parse_user_function	fn piecewise(x) = x	InvalidBinding 3–12	1	特殊形式与代数数头
+N16	D4	冲突名	parse_user_function	fn derivative(x) = x	InvalidBinding 3–13	1	特殊形式与代数数头
+N17	D4	冲突名	parse_user_function	fn substitute(x) = x	InvalidBinding 3–13	1	特殊形式与代数数头
+N18	D4	冲突名	parse_user_function	fn root(x) = x	InvalidBinding 3–7	1	特殊形式与代数数头
+N19	D4	冲突名	parse_user_function	fn croot(x) = x	InvalidBinding 3–8	1	特殊形式与代数数头
+N20	D4	冲突名	parse_user_function	fn list(x) = x	InvalidBinding 3–7	1	集合头
+N21	D4	冲突名	parse_user_function	fn tuple(x) = x	InvalidBinding 3–8	1	集合头
+N22	D4	冲突名	parse_user_function	fn record(x) = x	InvalidBinding 3–9	1	集合头
+N23	D4	冲突名	parse_user_function	fn map(x) = x	InvalidBinding 3–6	1	集合头
+N24	D4	冲突名	parse_user_function	fn not(x) = x	InvalidBinding 3–6	1	条件头与真值
+N25	D4	冲突名	parse_user_function	fn and(x) = x	InvalidBinding 3–6	1	条件头与真值
+N26	D4	冲突名	parse_user_function	fn or(x) = x	InvalidBinding 3–5	1	条件头与真值
+N27	D4	冲突名	parse_user_function	fn defined(x) = x	InvalidBinding 3–10	1	条件头与真值
+N28	D4	冲突名	parse_user_function	fn is_complex(x) = x	InvalidBinding 3–13	1	条件头与真值
+N29	D4	冲突名	parse_user_function	fn is_real(x) = x	InvalidBinding 3–10	1	条件头与真值
+N30	D4	冲突名	parse_user_function	fn is_integer(x) = x	InvalidBinding 3–13	1	条件头与真值
+N31	D4	冲突名	parse_user_function	fn is_positive(x) = x	InvalidBinding 3–14	1	条件头与真值
+N32	D4	冲突名	parse_user_function	fn is_negative(x) = x	InvalidBinding 3–14	1	条件头与真值
+N33	D4	冲突名	parse_user_function	fn is_nonnegative(x) = x	InvalidBinding 3–17	1	条件头与真值
+N34	D4	冲突名	parse_user_function	fn is_nonpositive(x) = x	InvalidBinding 3–17	1	条件头与真值
+N35	D4	冲突名	parse_user_function	fn is_zero(x) = x	InvalidBinding 3–10	1	条件头与真值
+N36	D4	冲突名	parse_user_function	fn is_nonzero(x) = x	InvalidBinding 3–13	1	条件头与真值
+N37	D4	冲突名	parse_user_function	fn true(x) = x	InvalidBinding 3–7	1	条件头与真值
+N38	D4	冲突名	parse_user_function	fn false(x) = x	InvalidBinding 3–8	1	条件头与真值
+N39	D4	可用名	parse_user_function	fn is_prime(x) = x	读成 Function is_prime(x) Immediate x	1	不在五类之中
+N40	D4	可用名	parse_user_function	fn unknown(x) = x	读成 Function unknown(x) Immediate x	1	不在五类之中
+N41	D4	可用名	parse_user_function	fn call(x) = x	读成 Function call(x) Immediate x	1	不在五类之中
+N42	D4	可用名	parse_user_function	fn let(x) = x	读成 Function let(x) Immediate x	1	不在五类之中
+N43	D4	冲突名	parse_program	{ fn sin(x) = x; 1 }	InvalidBinding 5–8	1	局部定义同一规则
+N44	D4	可用名	parse_user_function	fn run(x) = x	读成 Function run(x) Immediate x	1	不在五类之中
+A01	D4	调用表	parse_with_calls	sin(1)	读成 sin(1)	1	函数表：sin 为 2 元；内置头在前，不查函数表
+A02	D4	调用表	parse_with_calls	f(g(x), 2)	读成 user f(user g(x), 2)	1	函数表：f 为 2 元、g 为 1 元
+A03	D4	调用表	parse_with_calls	c(1)	Syntax 0–4	1	函数表：c 为 0 元；元数不符，区间是整个调用
+A04	D4	调用表	parse_program	{ if is_prime(x) then { 1 } else { 2 } }	读成 Program{If Expr user is_prime(x) {Expr 1} {Expr 2}}	1	函数表：is_prime 为 1 元；条件位置先查 9 个谓词再查函数表
+A05	D4	调用表	parse_call	call f(1, 2)	Syntax 5–12	1	函数表：f 为 1 元；元数不符，从函数名起到右括号
+A06	D4	调用表	parse_call	call f(1, 2)	读成 Call f(1, 2)	1	函数表：空；不在表中的名字运行时再判
+A07	D4	调用表	parse_program	{ let f = 1; f(2) }	Syntax 13–14	1	函数表：f 为 1 元；局部名遮蔽函数表
+A08	D4	调用表	parse_program	{ fn f(x, y) = x; call f(1, 2) }	读成 Program{LocalFn Function f(x, y) Immediate x; Expr Call f(1, 2)}	1	函数表：f 为 1 元；同上，不核元数
+A09	D4	调用表	parse_user_function	fn f(x) = f(x) + 1	读成 Function f(x) Immediate (+ user f(x) 1)	1	函数表：f 为 1 元；立即体中的同名指外层
+A10	D4	调用表	parse_user_function	fn f(x) := { f(x) }	Syntax 13–14	1	函数表：f 为 1 元；延迟体中 f 是自身，要写 call f(x)
+A11	D4	调用表	parse_user_function	fn h(f) = f(1)	Syntax 10–11	1	函数表：f 为 1 元；参数遮蔽函数表
+A12	D4	调用表	注册表	fn f(x) = x	读入前后 registry::lookup("f") 都是 None，条目数仍为 11	1	用户函数没有注册表条目
+A13	D4	调用表	parse_program	{ f([1], "a") }	读成 Program{Expr user f(list(1), "a")}	1	函数表：f 为 2 元；程序中的参数是 lit_expr
+A14	D4	调用表	parse_with_calls	f([1])	Syntax 2–3	1	函数表：f 为 1 元；参数是 expression，不收集合
+A15	D4	调用表	parse_with_calls	let(1)	读成 user let(1)	1	函数表：let 为 1 元；关键字作函数名：在表中就是调用
+A16	D4	调用表	parse_call	call sin(1)	Syntax 5–8	1	函数表：空；内置名不能调用，区间是那个名字
+A17	D4	调用表	parse_call	call pi(1)	Unsupported 5–7	1	函数表：空；保留名，同别的名字位置
+A18	D4	调用表	parse_user_function	fn g(list) := { call list(1) }	Syntax 21–25	1	函数表：空；内置名作参数合法，作 call 的名字不合法，不看遮蔽
+A19	D4	调用表	parse_program	{ run(3) }	读成 Program{Expr user run(3)}	1	函数表：run 为 1 元；run 后面直接是左括号：在表中就是调用，同 call 与 let
+A20	D4	调用表	parse_program	{ run col-len(s) }	读成 Program{Expr run col-len(s)}	1	函数表：run、col 各 1 元；引导词不受函数表影响，命令名不查函数表
+A21	D4	调用表	parse_program	{ is_real(1) }	Syntax 2–9	1	函数表：is_real 为 1 元；条件头写进表不起作用，值位上同空表（T08）
+A22	D4	调用表	parse_program	{ true(1) }	Syntax 2–6	1	函数表：true 为 1 元；真值词写进表不起作用（T08）
+A23	D4	调用表	parse_program	{ if true(1) then { 1 } else { 2 } }	Syntax 5–9	1	函数表：true 为 1 元；条件位置也一样（T08）
+A24	D4	调用表	parse_with_calls	pi(1)	Syntax 0–2	1	函数表：pi 为 1 元；pi 写进表不起作用（T08）
+A25	D4	调用表	parse_with_calls	list(1)	Syntax 0–4	1	函数表：list 为 1 元；集合头写进表不起作用，这里只有扩展模式才认（T08）
+A26	D4	调用表	函数表	38 个内置名各以 1 元写进函数表，各写作 { 名字(a) }、{ if 名字(a) then { 1 } else { 2 } } 与 parse_with_calls 的 名字(a)，共 114 段	读入的成败、语法树、错误种类与区间都同空表	1	五类的名字写进表都不起作用（T08）
+C01	D1	开放表	parse_program	{ run iter-range(0, 3) }	读成 Program{Expr run iter-range(0, 3)}	1	iter-range，2 个操作数
+C02	D1	开放表	parse_program	{ run iter-range(0, 10, 2) }	读成 Program{Expr run iter-range(0, 10, 2)}	1	iter-range，3 个操作数
+C03	D1	开放表	parse_program	{ run iter-counter(1) }	读成 Program{Expr run iter-counter(1)}	1	iter-counter，1 个操作数
+C04	D1	开放表	parse_program	{ run iter-counter(1, 2) }	读成 Program{Expr run iter-counter(1, 2)}	1	iter-counter，2 个操作数
+C05	D1	开放表	parse_program	{ run iter-repeat(x) }	读成 Program{Expr run iter-repeat(x)}	1	iter-repeat，1 个操作数
+C06	D1	开放表	parse_program	{ run iter-list([1, 2]) }	读成 Program{Expr run iter-list(list(1, 2))}	1	iter-list，1 个操作数
+C07	D1	开放表	parse_program	{ run iter-collect(s) }	读成 Program{Expr run iter-collect(s)}	1	iter-collect，1 个操作数
+C08	D1	开放表	parse_program	{ run iter-step(s) }	读成 Program{Expr run iter-step(s)}	1	iter-step，1 个操作数
+C09	D1	开放表	parse_program	{ run iter-map(s, inc) }	读成 Program{Expr run iter-map(s, inc)}	1	iter-map，2 个操作数
+C10	D1	开放表	parse_program	{ run iter-filter(s, even) }	读成 Program{Expr run iter-filter(s, even)}	1	iter-filter，2 个操作数
+C11	D1	开放表	parse_program	{ run iter-zip(s, t) }	读成 Program{Expr run iter-zip(s, t)}	1	iter-zip，2 个操作数
+C12	D1	开放表	parse_program	{ run iter-permutations([1, 2], 2) }	读成 Program{Expr run iter-permutations(list(1, 2), 2)}	1	iter-permutations，2 个操作数
+C13	D1	开放表	parse_program	{ run iter-combinations(l, k) }	读成 Program{Expr run iter-combinations(l, k)}	1	iter-combinations，2 个操作数
+C14	D1	开放表	parse_program	{ run iter-product() }	读成 Program{Expr run iter-product()}	1	iter-product，0 个操作数
+C15	D1	开放表	parse_program	{ run iter-product([1], [2], [3]) }	读成 Program{Expr run iter-product(list(1), list(2), list(3))}	1	iter-product，3 个操作数
+C16	D1	开放表	parse_program	{ run col-len("ab") }	读成 Program{Expr run col-len("ab")}	1	col-len，1 个操作数
+C17	D1	开放表	parse_program	{ run col-elem(l, 0) }	读成 Program{Expr run col-elem(l, 0)}	1	col-elem，2 个操作数
+C18	D1	开放表	parse_program	{ run col-concat(a, b) }	读成 Program{Expr run col-concat(a, b)}	1	col-concat，2 个操作数
+C19	D1	开放表	parse_program	{ run col-equal(a, b) }	读成 Program{Expr run col-equal(a, b)}	1	col-equal，2 个操作数
+C20	D1	开放表	parse_program	{ run col-lookup(m, "k") }	读成 Program{Expr run col-lookup(m, "k")}	1	col-lookup，2 个操作数
+C21	D1	开放表	parse_program	{ run col-contains(m, 1) }	读成 Program{Expr run col-contains(m, 1)}	1	col-contains，2 个操作数
+C22	D1	开放表	parse_program	{ run col-slice(l, 0, 2) }	读成 Program{Expr run col-slice(l, 0, 2)}	1	col-slice，3 个操作数
+C23	D1	开放表	parse_program	{ run col-field(r, x) }	读成 Program{Expr run col-field(r, 词:x)}	1	col-field，2 个操作数
+C24	D1	开放表	parse_program	{ run precision(8, up) }	读成 Program{Expr run precision(8, 词:up)}	1	precision，2 个操作数
+C25	D1	开放表	parse_program	{ run precision(8, down, 0, 1/2) }	读成 Program{Expr run precision(8, 词:down, 0, (* 1 /2))}	1	precision，4 个操作数
+C26	D1	开放表	parse_program	{ run precision(8, zero, 0, 1/2, 4, 16) }	读成 Program{Expr run precision(8, 词:zero, 0, (* 1 /2), 4, 16)}	1	precision，6 个操作数
+C27	D1	开放表	parse_program	{ run precision(8, away, 0, 1/2, 4, 16, 9) }	读成 Program{Expr run precision(8, 词:away, 0, (* 1 /2), 4, 16, 9)}	1	precision，7 个操作数
+C28	D1	开放表	parse_program	{ run approx(x, 20) }	读成 Program{Expr run approx(x, 20)}	1	approx，2 个操作数
+C29	D1	开放表	parse_program	22 个命令各写 0–8 个操作数，共 198 条	个数在表中的 35 条合法；其余 163 条报 Syntax，区间从命令名起到右括号	1	词位写表中可用的词，其余写符号
+C30	D1	开放表	parse_program	命令入口契约的操作索引中不开放的 71 个，与 ADR 所列、索引中还没有的 13 个，共 84 个，各写作 { run 名字(x) }	都报 Unsupported，区间是命令名；消息是固定文字，不含命令名	1	名单照 ADR-0118 决策 3；索引取 kalyx@3f4cce60e 的 73 个，比那份 ADR 写作时多 session-vars 一个，它原在没有登记的一组中
+C31	D1	命令调用	parse_program	{ run eval(1,) }	Unsupported 6–10	1	名字读完就查表，不等操作数
+C32	D1	命令调用	parse_program	{ run precision(40, nearest, 0) }	Syntax 6–31	1	个数在 2、4、6、7 之外，中间的 3 也不行
+C33	D1	命令调用	parse_program	{ run col-field() }	Syntax 6–17	1	没有操作数
+C34	D1	命令调用	parse_program	{ run approx(sin(t), {}, 20) }	Syntax 6–28	1	approx 没有作用域一位
+C35	D1	命令调用	parse_program	{ run precision(8, closest, 1) }	Syntax 19–26	1	词先于个数报错
+C36	D1	命令调用	parse_program	{ run col-field(r, 1) }	Syntax 19–20	1	词位只收标识符
+C37	D1	命令调用	parse_program	{ run col-field(r, a + b) }	Syntax 21–22	1	词是一个标识符，后面只能是逗号或右括号
+C38	D1	命令调用	parse_program	{ run col-field(r, pi) }	读成 Program{Expr run col-field(r, 词:pi)}	1	保留名作字段名
+C39	D1	命令调用	parse_program	{ run col-field(r, true) }	读成 Program{Expr run col-field(r, 词:true)}	1	真值的写法作字段名
+C40	D1	命令调用	parse_program	{ run col-field(r, run) }	读成 Program{Expr run col-field(r, 词:run)}	1	run 作字段名
+C41	D1	命令调用	parse_program	{ run col-len(then) }	读成 Program{Expr run col-len(then)}	1	值位上的 then 是符号，不是词
+C42	D1	命令调用	parse_program	{ run iter-map(run iter-range(0, call f(2)), g) }	读成 Program{Expr run iter-map(run iter-range(0, Call f(2)), g)}	1	命令调用与 call 互相嵌套
+E01	D2	结构	parse_program	{ [1] } 与 { list(1) }	相等	2	两种写法
+E02	D2	结构	parse_program	program { 1.50 } 与 { 1.5 }	相等	2	关键字与数的写法不留痕迹
+E03	D2	结构	parse_program	{ (x + 1) } 与 { x + 1 }	相等	2	括号与空白不留痕迹
+E04	D2	结构	parse_program	{ call f(2) } 与 { f(2) }	不等	2	函数表 f 为 1 元；调用形与表达式中的调用是两种结点
+E05	D2	结构	parse_program	{ {a: 1, b: 2} } 与 { {b: 2, a: 1} }	不等	2	条目照源次序保存
+E06	D2	字面量入口	functions::build	{ "a" } 的语法树交给建项	Unsupported，定位在字面量	2	CD-163，值位置
+E07	D2	字面量入口	functions::build	diff 的求导对象为 [x] 的语法树	Unsupported，定位在字面量	2	CD-163，求导对象位置
+E08	D2	结构	parse_program	{ a - b } 与 { a + -b }	不等	2	减是链的运算符，不另包取负
+E09	D2	结构	parse_program	{ (a + b) + c } 与 { a + b + c }	不等	2	一条链一个结点，括号中的链自成一个
+E10	D2	结构	parse_program	{ run col-len(s) } 与 { run  col-len ( s ) }	相等	2	空白不留痕迹
+E11	D2	结构	parse_program	{ run col-field(r, x) } 与 { run col-field(r, y) }	不等	2	词存在结点中
+L01	D2	入口	parse_with_calls	f(x, 1) + sin(y)	合法；预算恰好时成功，少 1 时 ResourceLimit，每个计费点都能取消，失败后不留下存储	2	函数表 f 为 2 元
+L02	D2	入口	parse_user_function	fn h(x, y) := { let z = x + y; return z }	合法；预算恰好时成功，少 1 时 ResourceLimit，每个计费点都能取消，失败后不留下存储	2	-
+L03	D2	入口	parse_program	program { for k in list(1, 2) do { let y = k; y }; call g(1) }	合法；预算恰好时成功，少 1 时 ResourceLimit，每个计费点都能取消，失败后不留下存储	2	-
+L04	D2	入口	parse_call	call g(1, call f(2), [3])	合法；预算恰好时成功，少 1 时 ResourceLimit，每个计费点都能取消，失败后不留下存储	2	-
+L05	D2	入口	parse_with_calls	语料中 input 的 21,337 个操作数	空表时读入的成败、错误种类、区间与工作量同 parse 的读入一步	2	读入一步由 crate 内的函数取；parse 建项时的错误不在内
+L06	D2	限额	parse_program	{ 1; 2; 3 }	max_nodes 少 1 时 ResourceLimit（Nodes）	2	编译按节点计费的负例
+L07	D2	限额	parse_program	{ 1; 1; …; 1 }，共 1,000 句	max_depth 为 2 时合法，为 1 时 ResourceLimit（Depth）	2	一个块只加一层
+L08	D2	限额	parse_program	for x in l do { … } 嵌套，连外层共 20,000 个块	max_depth 为 20,001（其余限额调高）时合法，2 MiB 栈	2	编译、相等、复制、释放都不递归
+L09	D2	限额	parse_program	for x in l do { … } 嵌套，连外层共 128 个块	ResourceLimit（Depth），定位在第 128 个左花括号，2 MiB 栈	2	默认 max_depth 为 128；127 个块合法
+L10	D2	限额	parse_program	{ let x = 1; return x + 2 }	语法结点 6 个：读入在 max_nodes 为 6 时成功，为 5 时 ResourceLimit（Nodes）	1	照 T12 数，由 crate 内的读入函数核对
+L11	D2	限额	parse_user_function	fn f(x, y) = x + y	语法结点 6 个：读入在 max_nodes 为 6 时成功，为 5 时 ResourceLimit（Nodes）	1	照 T12 数，由 crate 内的读入函数核对
+L12	D2	限额	parse_program	{ a - b }	语法结点 4 个：读入在 max_nodes 为 4 时成功，为 3 时 ResourceLimit（Nodes）	1	照 T12 数，由 crate 内的读入函数核对
+L13	D2	限额	parse_program	{ for j in l do { if j == 0 then { 1 } else { call g(-j) } } }	语法结点 12 个：读入在 max_nodes 为 12 时成功，为 11 时 ResourceLimit（Nodes）	1	照 T12 数，由 crate 内的读入函数核对
+L14	D2	限额	parse_program	{ let x = 1; return x + 2 }	编译后的结点 8 个：入口在 max_nodes 为 8 时成功，为 7 时 ResourceLimit（Nodes）	2	照 T12 数
+L15	D2	限额	parse_user_function	fn f(x, y) = x + y	编译后的结点 6 个：入口在 max_nodes 为 6 时成功，为 5 时 ResourceLimit（Nodes）	2	照 T12 数
+L16	D2	限额	parse_program	{ a - b }	编译后的结点 6 个：入口在 max_nodes 为 6 时成功，为 5 时 ResourceLimit（Nodes）	2	照 T12 数
+L17	D2	限额	parse_program	{ for j in l do { if j == 0 then { 1 } else { call g(-j) } } }	编译后的结点 17 个：入口在 max_nodes 为 17 时成功，为 16 时 ResourceLimit（Nodes）	2	照 T12 数
+L18	D2	限额	parse_program	{ x^2*3 + 1 }	max_depth 为 5 时合法；为 4 时读入成功（语法深度 3），编译得 ResourceLimit（Depth） 2–3	2	照 T24 数；定位在最先超限的结点 x
+L19	D2	入口	parse_program	{ let n = run col-len(run iter-collect(s)); run precision(n, nearest) }	合法；预算恰好时成功，少 1 时 ResourceLimit，每个计费点都能取消，失败后不留下存储	2	命令调用
+L20	D2	限额	parse_program	{ run col-field(r, then) }	语法结点 4 个：读入在 max_nodes 为 4 时成功，为 3 时 ResourceLimit（Nodes）	1	照 T12 数：语句、命令调用、r、词各 1，命令名不计；由 crate 内的读入函数核对
+L21	D2	限额	parse_program	{ run col-field(r, then) }	编译后的结点 6 个：入口在 max_nodes 为 6 时成功，为 5 时 ResourceLimit（Nodes）	2	照 T12 数：程序、语句块、语句、命令调用、r、词各 1
+L22	D2	限额	parse_program	{ run col-len(run iter-collect(s)) }	max_depth 为 4 时读入成功；为 3 时 ResourceLimit（Depth） 30–31	1	命令调用的左圆括号开一层（T13）；由 crate 内的读入函数核对
+L23	D2	限额	parse_program	{ run col-len(run iter-collect(x^2*3 + 1)) }	max_depth 为 7 时合法；为 6 时读入成功（语法深度 5），编译得 ResourceLimit（Depth） 31–32	2	照 T24 数：语句块、两个命令调用、和、积、幂、x；定位在最先超限的结点 x
+L24	D2	限额	parse_program	{ run + x } 与 { ran + x }	读入的工作量相同	1	往后看是不是引导词，不另计费
+L25	D2	限额	parse_program	{ run iter-list(…run iter-list(x)…) }，嵌套 126 层与 127 层	126 层合法；127 层 ResourceLimit（Depth），定位在最里面的左圆括号，2 MiB 栈	2	默认 max_depth 为 128：输入、语句块与 126 层
+L26	D2	限额	parse_program	{ run iter-list(…run iter-list(x)…) }，嵌套 20,000 层	max_depth 为 20,002（其余限额调高）时合法，2 MiB 栈	2	编译、相等、复制、释放都不递归
+L27	D2	限额	parse_program	{ fn g(x) = x^2; call g(3) }	语法结点 8 个：读入在 max_nodes 为 8 时成功，为 7 时 ResourceLimit（Nodes）	1	照 T12 数：函数定义 1（不再另算语句）、参数 1、x、2 与幂 3、语句、调用形、3 各 1；由 crate 内的读入函数核对
+L28	D2	限额	parse_program	{ fn g(x) = x^2; call g(3) }	编译后的结点 10 个：入口在 max_nodes 为 10 时成功，为 9 时 ResourceLimit（Nodes）	2	照 T12 数：上一条的 8 个，加程序与语句块；同 kalyx/0.3/V05/T04 的 P05
+F01	D3	自由名	parse_with_calls	a*x + b	自由名 {a, b, x}	3	依赖契约算例 1
+F02	D3	自由名	parse_program	{ [1 + 2, "hi", true, pi] }	自由名 {}	3	依赖契约算例 2；契约记作 Expr，集合只有扩展模式能读
+F03	D3	自由名	parse_program	program { let a = a + 1; a * b }	自由名 {a, b}	3	依赖契约算例 3
+F04	D3	自由名	parse_program	program { let a = 10; a + 5 }	自由名 {}	3	依赖契约算例 4
+F05	D3	自由名	parse_program	program { let unused = k + 1; 42 }	自由名 {k}	3	依赖契约算例 5
+F06	D3	自由名	parse_user_function	fn f(x, y) = x^2 + y + a + sin(x)	自由名 {a}	3	依赖契约算例 6
+F07	D3	自由名	parse_program	program { let acc = init; for j in xs do { let t = j + step }; if j == 0 then { return acc } else { return fallback } }	自由名 {fallback, init, j, step, xs}	3	依赖契约算例 7；契约的循环变量写作 i，是保留名，读不进来，这里换成 j
+F08	D3	自由名	parse_user_function	fn fac(n) := { if n == 0 then { return base } else { let p = call fac(n - 1); return n * p } }	自由名 {base}	3	依赖契约算例 8
+F09	D3	自由名	parse_call	call affine(z)	自由名 {affine, z}	3	依赖契约算例 9
+F10	D3	自由名	parse_program	program { fn helper(u) = u + k; let r = call helper(2); return call g(r) }	自由名 {g, k}	3	依赖契约算例 10
+F11	D3	自由名	parse_with_calls	pi	自由名 {}	3	规格测试第 1 条的源文本
+F12	D3	自由名	parse_with_calls	root(x^3 - x - 1, 0)	自由名 {}	3	规格测试第 2 条的源文本
+F13	D3	自由名	parse_with_calls	croot(x^3 + 2, 0)	自由名 {}	3	规格测试第 3 条的源文本
+F14	D3	自由名	parse_with_calls	sin(x + y)	自由名 {x, y}	3	规格测试第 4 条的源文本
+F15	D3	自由名	parse_with_calls	piecewise(x > 0, y, z)	自由名 {x, y, z}	3	规格测试第 5 条的源文本
+F16	D3	自由名	parse_with_calls	piecewise(pi > 0, 1, 2)	自由名 {}	3	规格测试第 6 条的源文本
+F17	D3	自由名	parse_program	{ if and(true, defined(x)) then { 1 } else { 2 } }	自由名 {x}	3	规格测试第 7 条的源文本，条件放进 if
+F18	D3	自由名	parse_program	{ if and(x < y, is_real(z)) then { 1 } else { 2 } }	自由名 {x, y, z}	3	规格测试第 8 条的源文本，条件放进 if
+F19	D3	自由名	parse_program	{ if and(not(x == 0), or(is_positive(y), defined(z))) then { 1 } else { 2 } }	自由名 {x, y, z}	3	规格测试第 9 条的源文本，条件放进 if
+F20	D3	自由名	parse_with_calls	derivative(pi, x, 1)	自由名 {}	3	规格测试第 10 条的源文本
+F21	D3	自由名	parse_with_calls	derivative(x^2, x, 1)	自由名 {x}	3	规格测试第 11 条的源文本
+F22	D3	自由名	parse_with_calls	derivative(pi, x, y)	自由名 {y}	3	规格测试第 12 条的源文本；阶是符号，项的构造函数建不出
+F23	D3	自由名	parse_with_calls	substitute(x^2, x = 2)	自由名 {}	3	规格测试第 13 条的源文本
+F24	D3	自由名	parse_with_calls	substitute(x + y, x = z)	自由名 {y, z}	3	规格测试第 14 条的源文本
+F25	D3	自由名	parse_with_calls	substitute(x^2, x = x + 1)	自由名 {x}	3	规格测试第 15 条的源文本
+F26	D3	自由名	parse_with_calls	substitute(substitute(x + y + z, x = y), x = 2, y = z)	自由名 {z}	3	规格测试第 16 条的源文本
+F27	D3	自由名	parse_program	{ let a = 1; a }	自由名 {}	3	绑定名
+F28	D3	自由名	parse_user_function	fn f(x) = x + y	自由名 {y}	3	参数名
+F29	D3	自由名	parse_program	{ for j in xs do { j } }	自由名 {xs}	3	循环变量
+F30	D3	自由名	parse_program	{ fn h(u) = u; call h(k) }	自由名 {k}	3	局部函数名
+F31	D3	自由名	parse_user_function	fn f(n) := { call f(n) }	自由名 {}	3	延迟函数的自身名
+F32	D3	自由名	parse_user_function	fn f(x) = f + x	自由名 {f}	3	立即函数的同名指外层
+F33	D3	自由名	parse_with_calls	sin + list + true + not	自由名 {list, not, sin, true}	3	与内置头同名的符号照算
+F34	D3	自由名	parse_program	{ if a == 0 then { let b = 1; b } else { b } }	自由名 {a, b}	3	分支的绑定不外泄
+F35	D3	自由名	parse_program	{ {record: record, field: field} }	自由名 {field, record}	3	改写自冻结测试：记录的键不算
+F36	D3	自由名	parse_program	{ map("payload": {inner: payload}) }	自由名 {payload}	3	改写自冻结测试：字符串与键不算
+F37	D3	自由名	parse_program	{ let s = "a s then"; s }	自由名 {}	3	改写自冻结测试：字符串里的词不算
+F38	D3	自由名	parse_with_calls	root(f(x) - 2, k)	自由名 {f, k}	3	函数表 f 为 1 元；代数数第一个参数中的符号不算，其中的用户函数名与第二个参数照算
+F39	D3	自由名	parse_program	program { let n = run col-len(xs); run iter-range(0, n) }	自由名 {xs}	3	ADR-0118 算例 11：命令名与 run 不算；n 是局部名
+F40	D3	自由名	parse_user_function	fn read() := { run col-field(r, field) }	自由名 {r}	3	ADR-0118 算例 12：字段名是数据
+F41	D3	自由名	parse_program	program { fn dec(x) = x - k; let s = run iter-map(xs, inc); run iter-map(s, dec) }	自由名 {inc, k, xs}	3	ADR-0118 算例 13：inc 是会话的函数，dec 是局部函数
+F42	D3	自由名	parse_program	{ run precision(k, nearest) }	自由名 {k}	3	舍入方式是词，不算
+F43	D3	自由名	parse_program	{ run iter-map(xs, run) }	自由名 {run, xs}	3	引导词不算，作值的 run 是普通符号，照算
+F44	D3	自由名	parse_user_function	fn has_key() := { run col-contains(m, key) }	自由名 {key, m}	3	改写自冻结测试：col 与 contains 不算，值操作数照算
+F45	D3	自由名	parse_user_function	fn read_then() := { run col-field(r, then) }	自由名 {r}	3	改写自冻结测试：字段名 then 不算
+M01	D5	差异	OPERATIONS	member	不在分派表，报 Unsupported	2	ADR-0105 DP07，推迟到 0.4
+M02	D5	差异	OPERATIONS	promote	不在分派表，报 Unsupported	2	ADR-0105 DP07，推迟到 0.7
+M03	D5	差异	terminal_session.tsv	line_296–line_299、line_306–line_309	8 行登进差异清单	2	其中 5 行直接用 member、promote，3 行是它们的下游
+Z01	D3	随机	parse_with_calls	10,000 个随机项的显示文本	编译结构的自由名等于 Term::free_symbols；源文本的自由名包含项的自由名	3	种子 0x5EED_0000_0306_0001
+Z02	D5	随机	四个入口	10,000 条由记号与非 ASCII 字符随机拼接的源文本	不 panic，错误区间落在源文本之内	2	种子 0x5EED_0000_0306_0002
+Z03	D5	随机	四个入口	2,000 条生成的合法程序，各改动一处	改动之前都合法，20 条产生式各出现不少于 100 次，22 个开放的命令各出现不少于 20 次；改动之后不 panic	2	种子 0x5EED_0000_0306_0003
