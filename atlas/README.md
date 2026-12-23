@@ -289,7 +289,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the entity's name (`id`, `kind`, `title`, `project`, a `url`) and its `src`, what says how it was read
   (`fromFrontMatter`, `stateSource`, `confidence` and the like), `ledger`, which is a source itself, and
   the texts shown as written, which `text` lists by kind: their source is the entity's `src`. The
-  project of a PR and of a commit is marked, as it is worked out. `backlinks.json` and `timeline.json`
+  project of a PR and of a commit is marked, as it is worked out, and so are the PRs and the ADRs found
+  in the text of a record (`mentionedPrs`, `citedAdrs`). `backlinks.json` and `timeline.json`
   have no marks; the bare references an archived page is read for are among the calls in `old`. A
   bundle without `origins` was written before the marks, and one whose `default` lacks a value field of
   `FIELDS` by an earlier `atlas/`. A value that needs a mark and has none is the error
@@ -298,6 +299,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   without a seq. A field made of several sources has the mark of the register's part: `decidedBy` is
   `ledger` when the ledger names one of them, though the ADRs that conclude the decision come from
   their heads (the `concludes` edge says so). A seq of 0 is T56's: no event of the task yet.
+  `doc.proposal` is marked `field` as a whole, though its family is its file name's or its id's and its
+  id may be its title's; and at a commit before the overview's columns, what the sentences after its
+  table give of a project has the default mark.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does

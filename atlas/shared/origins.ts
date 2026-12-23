@@ -63,7 +63,7 @@ export const FIELDS = {
   task: {
     project: 'own', version: 'own', summary: 'text', deliverable: 'text', depsRaw: 'text', depsNote: 'text', excludes: 'text', criteriaLead: 'text',
     milestone: 'column', stream: 'column', deps: 'column', criteria: 'column', budget: 'column', queue: 'column', queueLabel: 'column', queueLine: 'column',
-    queueReserved: 'column', checkpoint: 'column', cancelled: 'column', reserved: 'derived', activeComputed: 'derived', statusHistory: 'derived',
+    queueReserved: 'column', checkpoint: 'column', cancelled: 'column', reserved: 'derived', activeComputed: 'derived*', statusHistory: 'derived',
     work: 'ledger*', result: 'ledger*', note: 'ledger*', active: 'ledger*', wait: 'ledger*', activeLabel: 'old*', next: 'old*', findingEvents: 'old*',
     started: 'derived*', closed: 'derived*', records: 'derived*', batches: 'derived*', prs: 'derived*', adrs: 'derived*', adrLinks: 'derived*',
     budgetUse: 'derived*', findings: 'derived*', artifacts: 'derived*', components: 'derived*',
@@ -104,8 +104,8 @@ export const FIELDS = {
   sample: { project: 'own', summary: 'text', basis: 'column', quantity: 'column', state: 'column', records: 'column' },
   record: {
     ...FILE, project: 'own', summary: 'text', nature: 'text', fromFrontMatter: 'own', confidence: 'own', fieldConfidence: 'own',
-    dir: 'derived', fileDay: 'derived', slug: 'derived', addedBy: 'derived', addedAt: 'derived', addedCommit: 'derived', amendedBy: 'derived', criteriaLine: 'derived',
-    mentionedPrs: 'text', citedAdrs: 'text',
+    dir: 'derived', fileDay: 'derived', slug: 'derived', addedBy: 'derived', addedAt: 'derived', addedCommit: 'derived', amendedBy: 'derived', criteriaLine: 'derived*',
+    mentionedPrs: 'derived*', citedAdrs: 'derived*',
     recordKind: 'field*', day: 'field*', dayEnd: 'field*', task: 'field*', tasks: 'field*', batch: 'field*', checked: 'field*', unchecked: 'field*', progress: 'field*',
     closes: 'field*', prs: 'field*', merges: 'field*', baseline: 'field*', artifacts: 'field*', adrs: 'field*', findings: 'field*', resolves: 'field*',
     denominators: 'field*', projects: 'field*', tag: 'field*', commit: 'field*', sample: 'field*', event: 'field*', criteriaState: 'field*',

@@ -11,10 +11,12 @@ import type {
 } from '../../shared/model.ts';
 import { frozenPhaseHistory, join, markTaskEvents, projectStateOf, type JoinInput } from '../../extractor/join.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
+import { OriginMarks } from '../../extractor/lib/origins.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { fillFromRow, judgeDecider, recordStatesDecider, type DeciderEvidence } from '../../extractor/old-reading/join.ts';
 import type { FindingX, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import type { RegisterTimes } from '../../extractor/timeline.ts';
+import { originReader } from '../../shared/origins.ts';
 import { joinInput } from '../lib/join-input.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
@@ -296,6 +298,19 @@ describe('join: owner decisions named in a list of several ADRs', () => {
 describe('join: registers and counts', () => {
   const out = join(scenario());
   const e = new Map(out.core.entities.map(x => [x.id, x]));
+
+  it('marks what the prose of a page and the last open row say of a decision as read the old way, the cells of a table as a column\'s', () => {
+    const input = scenario(), old = new OldReading(), marks = new OriginMarks();
+    // a row of the decided table (T13) has no question: its last open row gives it
+    input.status.entities.push({ ...decided('OD-K15', ['ADR-0020']), stateSource: 'decided-table', decidedText: '甲' } as OwnerDecisionX);
+    input.timeline.registerTimes['OD-K15'] = { ...input.timeline.registerTimes['OD-K12'] };
+    const permit = input.timeline.rowPermits!.get('OD-K12')!;
+    input.timeline.rowPermits!.set('OD-K15', permit);
+    const { core } = join({ ...input, old, origins: marks });
+    const read = originReader(marks.origins(core, old).origins), fields = ['state', 'question', 'concerns', 'tasks', 'decidedBy', 'decidedText'];
+    expect(core.entities.find(x => x.id === 'OD-K15')).toMatchObject({ question: '威胁模型与完整性策略', tasks: ['krepi/0.1/F01/T00'] });
+    expect(['OD-K13', 'OD-K15'].map(id => fields.map(f => read.of('owner-decision', id, f)))).toEqual([fields.map(() => 'old'), ['column', 'old', 'old', 'old', 'old', 'column']]);
+  });
 
   it('names only the ADR the status page pairs with the OD, or one that names it, as deciding it', () => {
     expect((e.get('OD-K12') as OwnerDecision).decidedBy).toEqual(['ADR-0020', 'progress/history/krepi/2026-11-05-f01-decisions.md']);

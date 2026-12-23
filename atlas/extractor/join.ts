@@ -664,7 +664,13 @@ export function join(input: JoinInput): JoinOutput {
   }
 
   // ---- 3. records onto tasks and milestones; PRs ------------------------------------------
-  for (const r of records) mark(r.id, old.permit({ kind: 'record', file: r.id, head: r.fromFrontMatter }), r.fromFrontMatter ? 'field' : 'derived', ...given(r, ...varying('record')));
+  // What is found in the text of a record is no key of its front matter: computed, or old without front matter.
+  const inText = ['criteriaLine', 'mentionedPrs', 'citedAdrs'], stated = varying('record').filter(f => !inText.includes(f));
+  for (const r of records) {
+    const leave = old.permit({ kind: 'record', file: r.id, head: r.fromFrontMatter });
+    mark(r.id, leave, r.fromFrontMatter ? 'field' : 'derived', ...given(r, ...stated));
+    mark(r.id, leave, 'derived', ...given(r, ...inText));
+  }
   const recordsOf = new Map<EntityId, HistoryRecord[]>();
   const primaryOf = new Map<EntityId, HistoryRecord[]>();
   for (const r of records) {
@@ -1397,7 +1403,10 @@ export function join(input: JoinInput): JoinOutput {
     for (const t of vt) {
       const n = nextOf.get(t.id);
       const isComputed = computed.has(t.id);
-      if (isComputed) t.activeComputed = true;
+      if (isComputed) {
+        t.activeComputed = true;
+        mark(t.id, permit, 'derived', 'activeComputed');
+      }
       if (switched) {
         // A stage of a switched project: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the export's T56 slot says who holds
         // a slot (the current stage's), and only a reserved row's is judged, against its findings (the rendered page's 承接任务).
