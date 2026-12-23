@@ -1,12 +1,14 @@
 // The old reading (extractor/old-reading/; koine/0.3/A02/T01 D3): one module with one entry, the one judgment of whether a
 // place may be read so and for which reason, and the count of its calls.
 
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as oldIndex from '../../extractor/old-reading/index.ts';
 import { OldReading, type Place } from '../../extractor/old-reading/index.ts';
+import { readTsv, tsvList } from '../../extractor/lib/tsv.ts';
 import type { LedgerState } from '../../extractor/lib/ledger-view.ts';
 
 const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
@@ -29,6 +31,9 @@ function sources(): string[] {
 describe('one module, one entry', () => {
   const outside = sources().filter(p => !p.startsWith(`${MODULE}/`)).map(p => ({ path: relative(ATLAS, p), dir: dirname(p), text: readFileSync(p, 'utf8') }));
 
+  /** The old functions index.ts gives. */
+  const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n).sort();
+
   it('the rest of atlas/ imports old-reading/index.ts and nothing else of the directory', () => {
     const imported = outside.flatMap(s => [...s.text.matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)].map(m => ({ path: s.path, target: resolve(s.dir, m[1]) })))
       .filter(i => i.target.startsWith(`${MODULE}/`));
@@ -37,16 +42,18 @@ describe('one module, one entry', () => {
   });
 
   it('its functions are defined nowhere else, and each call names the leave it was given', () => {
-    const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
-    expect(names.sort()).toEqual([
-      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'criterionPrereqTable', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
-      'frozenSentences', 'inferPrTasks', 'inferRecordSeries', 'inheritSameAs', 'introSources', 'judgeDecider', 'noteOwners', 'ownerTaskSplit', 'pageRefs',
-      'pageSlots', 'parseNext', 'parseOwnerDecisions', 'parseRecordHead', 'projectSentences', 'proseFindingState', 'proseSource', 'proseState', 'readAdrText',
-      'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject', 'transferredToOf',
-    ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
     // The site's own budgetUse is the view of Task.budgetUse.
     expect(defined).toEqual(['src/views/task/model.ts: budgetUse']);
+  });
+
+  // No rule is added to the old reading (D3): a page it misreads gets the field. A change that has to be made writes the
+  // list again, and its pull request says why (atlas/README.md, Use, the old reading).
+  it('is the module as closed: the list has each source file with its SHA-256, and every function index.ts gives', () => {
+    const list = readTsv(readFileSync(join(ATLAS, '../progress/data/koine-0.3/a02-t01-old-reading.tsv'), 'utf8')).table;
+    const files = readdirSync(MODULE).sort().map(f => [`atlas/extractor/old-reading/${f}`, createHash('sha256').update(readFileSync(join(MODULE, f))).digest('hex')]);
+    expect(files).toEqual(list.rows.map(r => r.fields.slice(0, 2)));
+    expect(names).toEqual(list.rows.flatMap(r => tsvList(r.fields[2])).sort());
   });
 });
 
