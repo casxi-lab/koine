@@ -77,8 +77,8 @@ slice/main.ts          slice command: one task's mandatory layer and pointer lay
                        read-only git for the context entries and contracts the bundle does not hold
 replay/main.ts         replay command: the slice at the commit before each start record against what
                        that record cites (bundles from the extractor; read-only git)
-candidates/main.ts     candidates command: backfill values of the four document kinds' front matter and
-                       of the 承接任务 column, from a bundle (and read-only git for snapshot commits)
+candidates/main.ts     candidates command: backfill values of the four document kinds' front matter,
+                       from a bundle (and read-only git for snapshot commits)
 diff/main.ts           diff command: what two extractions differ in, each side a bundle already
                        written or koine at a revision or working tree extracted in a child process
 diff/compare.ts        the comparison: entities, edges and diagnostics added, removed, changed or

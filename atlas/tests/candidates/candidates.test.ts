@@ -1,7 +1,7 @@
 // The candidates command (candidates/main.ts, `npm run candidates`): the backfill values of the four
-// document kinds' front matter (kind, date, baseline, codes) and of the 承接任务 column, read from an
-// existing bundle; text or --json (shared/candidates.ts); exit codes 0, 1 (--page not a current
-// stage status page), 2 (usage, no bundle) and 3 (any other failure); the same output on every run.
+// document kinds' front matter (kind, date, baseline, codes), read from an existing bundle; text or
+// --json (shared/candidates.ts); exit codes 0, 2 (usage, no bundle) and 3 (any other failure); the
+// same output on every run. The headings are the parse layer's, as the gate's (0.3's DD-231).
 //
 // Inputs: a bundle built here and written to a temporary directory, with the rules pages
 // tests/fixtures/lib/metadata.md (koine's docs/governance/metadata.md beside atlas/) and tests/fixtures/lib/documents.md (koine
@@ -14,7 +14,11 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Core, Entity } from '../../shared/model.ts';
 import type { Candidates } from '../../shared/candidates.ts';
-import { candidates, headingAnchors, leadLines, proseLines, type CandidatesRun } from '../../candidates/main.ts';
+import { candidates, leadLines, proseLines, type CandidatesRun } from '../../candidates/main.ts';
+import { parseCtx } from '../../extractor/lib/context.ts';
+import { parseDocumentRules } from '../../extractor/lib/documents.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
+import { checkFrontMatter } from '../../extractor/sources/front-matter.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -52,7 +56,12 @@ const docEntity = (d: DocSpec, shard: string): Entity => ({
 } as unknown as Entity);
 
 /** What a variant bundle leaves out of the rules pages. */
-interface Variant { noRepoKeys?: boolean; noDocumentsPage?: boolean }
+interface Variant {
+  noRepoKeys?: boolean;
+  noDocumentsPage?: boolean;
+  /** Texts in place of the bundle's, by path. */
+  texts?: Record<string, string>;
+}
 
 /** The research and other documents of the bundle (texts use the checkouts' commits). */
 function documents(variant: Variant = {}): DocSpec[] {
@@ -100,7 +109,7 @@ function documents(variant: Variant = {}): DocSpec[] {
   ].join('\n');
   // Without the repository key table (its header is not T27's columns any more).
   const metadata = variant.noRepoKeys ? METADATA.replace('| 仓库键 | 仓库 | 用于 |', '| 仓库的键 | 仓库 | 用于 |') : METADATA;
-  return [
+  const docs: DocSpec[] = [
     { path: 'docs/governance/metadata.md', category: 'governance', lifecycle: 'active', text: metadata },
     ...(variant.noDocumentsPage ? [] : [{ path: 'docs/governance/documents.md', category: 'governance', lifecycle: 'active', text: DOCUMENTS }]),
     { path: 'docs/architecture/overview.md', category: 'architecture', lifecycle: 'active', text: '# 总体架构\n\n日期：2026-11-01\n' },
@@ -131,41 +140,14 @@ function documents(variant: Variant = {}): DocSpec[] {
       ].join('\n'),
     },
   ];
+  return docs.map(d => ({ ...d, text: variant.texts?.[d.path] ?? d.text }));
 }
-
-const KOINE_PAGE = 'progress/projects/koine-0.1.md';
-const KREPI_PAGE = 'progress/projects/krepi-0.1.md';
-
-/** The koine page: a register with the 承接任务 column (rows on lines 7–9 and 15). */
-const koinePage = [
-  '# koine 0.1 阶段状态', '', '## 发现登记', '',
-  '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |',
-  '| --- | --- | --- | --- | --- | --- | --- |',
-  '| DD-10 | 2026-11-17 | OPEN | — | 一 | `koine/0.1/A02/T00` 承接 | `koine/0.1/A02/T00` |',
-  '| DD-11 | 2026-11-17 | OPEN | — | 二 | 不改，交负责人决定 | `koine/0.1/A02/T00` |',
-  '| DD-12 | 2026-11-17 | OPEN | — | 三 | `koine/0.1/A02/T00` 承接 | koine/0.1/A02/T00 |',
-  '', '### 已处置', '',
-  '| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |',
-  '| --- | --- | --- | --- | --- | --- | --- |',
-  '| DD-09 | 2026-11-17 | RESOLVED | — | 四 | 写明不属于本版 | — |',
-  '',
-].join('\n');
-
-const finding = (id: string, page: string, line: number, owner: string, extra: Record<string, unknown> = {}): Entity => ({
-  id, kind: 'finding', title: id, number: id, project: page.includes('koine') ? 'koine' : 'krepi', text: '', owner, state: 'open',
-  stateSource: 'column', ownerTasks: [], present: true, src: { repo: 'casxi-build', path: page, sha: HEAD, line }, ...extra,
-} as unknown as Entity);
-
-const task = (id: string, extra: Record<string, unknown> = {}): Entity => ({ id, kind: 'task', title: id, work: 'PLANNED', ...extra } as unknown as Entity);
 
 /** Write the bundle to `<dir>/data` (core.json and one shard per document); returns the data directory. */
 function writeBundle(dir: string, variant: Variant = {}): string {
   const data = join(dir, 'data');
   mkdirSync(join(data, 'docs'), { recursive: true });
   const docs = documents(variant);
-  docs.push({ path: KOINE_PAGE, category: 'status', lifecycle: 'active', text: koinePage });
-  docs.push({ path: KREPI_PAGE, category: 'status', lifecycle: 'active', text: '# krepi 0.1 阶段状态\n' });
-  docs.push({ path: 'progress/projects/kalyx-0.1.md', category: 'status', lifecycle: 'active', text: '# kalyx 0.1\n' });
   const shard: Record<string, string> = {};
   const entities: Entity[] = [];
   for (const d of docs) {
@@ -173,43 +155,6 @@ function writeBundle(dir: string, variant: Variant = {}): string {
     shard[e.id] = d.text;
     entities.push(e);
   }
-  entities.push(
-    { id: 'krepi', kind: 'project', title: 'krepi', project: 'krepi', currentVersion: 'krepi@0.1', versions: ['krepi@0.1'] } as unknown as Entity,
-    { id: 'koine', kind: 'project', title: 'koine', project: 'koine', currentVersion: 'koine@0.1', versions: ['koine@0.1'] } as unknown as Entity,
-    { id: 'kalyx', kind: 'project', title: 'kalyx', project: 'kalyx', currentVersion: 'kalyx@0.2', versions: ['kalyx@0.1', 'kalyx@0.2'] } as unknown as Entity,
-    { id: 'cas', kind: 'project', title: 'cas', project: 'cas', versions: [] } as unknown as Entity,
-    { id: 'krepi@0.1', kind: 'version', title: 'krepi 0.1', project: 'krepi', statusPage: KREPI_PAGE, assigneeColumn: false } as unknown as Entity,
-    { id: 'koine@0.1', kind: 'version', title: 'koine 0.1', project: 'koine', statusPage: KOINE_PAGE, assigneeColumn: true } as unknown as Entity,
-    { id: 'kalyx@0.1', kind: 'version', title: 'kalyx 0.1', project: 'kalyx', statusPage: 'progress/projects/kalyx-0.1.md' } as unknown as Entity,
-    // kalyx 0.2 has no status page in this bundle: the project has no current stage status page.
-    { id: 'kalyx@0.2', kind: 'version', title: 'kalyx 0.2', project: 'kalyx' } as unknown as Entity,
-    task('krepi/0.1/F02/T00'), task('krepi/0.1/F02/T01'), task('krepi/0.1/F03/T07'), task('koine/0.1/A02/T00'),
-    // A task of the archived cas 0.5: defined, but not one the 承接任务 column can name.
-    task('cas/0.5/F00/T00', { work: 'COMPLETE' }),
-    task('krepi/0.1/F01/T09', { work: 'CANCELLED', cancelled: { day: '2026-11-10' } }),
-    { id: 'krepi/0.1/F02', kind: 'milestone', title: 'F02' } as unknown as Entity,
-    // krepi: no column; the rows in the order of their lines, the 已处置 table after the main table.
-    finding('KD-03', KREPI_PAGE, 30, '`krepi/0.1/F02/T00` 开工时纳入或拒绝'),
-    finding('KD-01', KREPI_PAGE, 10, '`krepi/0.1/F02/T00` 开工时拒绝；改由下一个改动该页的任务处理'),
-    finding('KD-02', KREPI_PAGE, 11, '宜在 main 上处理，例如已由 `krepi/0.1/F03/T07` 条目承接的豁免目标'),
-    finding('KD-04', KREPI_PAGE, 12, '`krepi/0.1/F02` 的某个任务'),
-    finding('KD-05', KREPI_PAGE, 13, '`krepi/0.1/F02/T00` 或 `krepi/0.1/F02/T01` 开工时纳入'),
-    finding('KD-06', KREPI_PAGE, 14, '`krepi/0.1/F09/T00` 开工时纳入'),
-    finding('KD-07', KREPI_PAGE, 15, '`krepi/0.1/F01/T09` 开工时纳入'),
-    finding('KD-08', KREPI_PAGE, 16, '是否改写交负责人决定'),
-    finding('KD-09', KREPI_PAGE, 17, '已处置：随 [记录](../history/x.md) 改写'),
-    finding('KD-12', KREPI_PAGE, 19, '`krepi/0.1/F02/T00` 是否改写交负责人决定'),
-    finding('KD-13', KREPI_PAGE, 20, '`krepi/0.1/F02/T00`–`T01` 开工时纳入'),
-    finding('KD-14', KREPI_PAGE, 21, '`cas/0.5/F00/T00` 开工时纳入'),
-    finding('KD-15', KREPI_PAGE, 22, '`krepi/0.1/F02/T00` 开工时纳入；它关闭之前仍未纳入的，改由同一里程碑中下一个开工、并且会改动这一页的发现登记与下一步两处的任务纳入，现在看是 `krepi/0.1/F02/T01` 纳入'),
-    finding('KD-10', KREPI_PAGE, 40, '`krepi/0.1/F02/T01` 开工时纳入', { resolvedTable: true, state: 'resolved' }),
-    finding('KD-11', KREPI_PAGE, 18, '`krepi/0.1/F02/T00` 开工时纳入', { present: false }),
-    // koine: the column, rows on the lines of koinePage.
-    finding('DD-10', KOINE_PAGE, 7, '`koine/0.1/A02/T00` 承接', { assignees: ['koine/0.1/A02/T00'], ownerTasks: ['koine/0.1/A02/T00'] }),
-    finding('DD-11', KOINE_PAGE, 8, '不改，交负责人决定', { assignees: ['koine/0.1/A02/T00'], ownerTasks: ['koine/0.1/A02/T00'] }),
-    finding('DD-12', KOINE_PAGE, 9, '`koine/0.1/A02/T00` 承接', { assignees: [] }),
-    finding('DD-09', KOINE_PAGE, 15, '写明不属于本版', { assignees: [], resolvedTable: true, state: 'resolved' }),
-  );
   const core: Core = {
     schema: 1, generatedAt: '2026-11-21T00:00:00-08:00',
     repos: [{ key: 'casxi-build', owner: 'casxi-lab', name: 'koine', head: HEAD, ref: 'worktree', url: 'https://github.com/casxi-lab/koine' }],
@@ -263,15 +208,6 @@ describe('reading a document as check_metadata.py does', () => {
     expect(leadLines(['x', '# t', '', 'a', '### b', '## c', 'd'])).toEqual([
       { line: 3, text: '' }, { line: 4, text: 'a' }, { line: 5, text: '### b' }]);
     expect(leadLines(['no title'])).toEqual([]);
-  });
-
-  it('makes anchors as check-docs.py did', () => {
-    const a = headingAnchors(['## AP01 应用登记', '## AP01 应用登记', '### [链接](x.md) 与 <b>标签</b>：甲、乙', '#### A–B (c) d_e', 'x', '#没有空格']);
-    expect([...a]).toEqual([[1, 'ap01-应用登记'], [2, 'ap01-应用登记-1'], [3, '链接-与-标签甲乙'], [4, 'ab-c-d_e']]);
-    // GitHub's anchors, as scripts/heading_anchors.py made them: circled digits are dropped, text in angle brackets
-    // that is no tag stays, code spans keep their content, and a repeat skips an anchor already used.
-    const b = headingAnchors(['## ① 项表示', '## a', '## a', '## a-1', '# CAS-<主题>-<序号>：<标题>', '## `Vec<T>` 与 [x](y.md)']);
-    expect([...b]).toEqual([[1, '-项表示'], [2, 'a'], [3, 'a-1'], [4, 'a-1-1'], [5, 'cas-主题-序号标题'], [6, 'vect-与-x']]);
   });
 });
 
@@ -402,58 +338,40 @@ describe('four-kinds', () => {
   });
 });
 
-describe('assignees', () => {
-  it('reads 建议归属 on a page without the column', async () => {
-    const c = await json('assignees', '--page', KREPI_PAGE);
-    expect(c.page).toBe(KREPI_PAGE);
-    expect(c.rows.map(r => [r.target, r.candidate, r.status])).toEqual([
-      ['KD-01', '—', 'mechanical'], ['KD-02', '—', 'mechanical'], ['KD-04', '?', 'needs-owner'], ['KD-05', '?', 'needs-owner'],
-      ['KD-06', '?', 'needs-owner'], ['KD-07', '?', 'needs-owner'], ['KD-08', '—', 'mechanical'], ['KD-09', '—', 'mechanical'],
-      ['KD-12', '`krepi/0.1/F02/T00`', 'mechanical'], ['KD-13', '?', 'needs-owner'], ['KD-14', '?', 'needs-owner'], ['KD-15', '?', 'needs-owner'],
-      ['KD-03', '`krepi/0.1/F02/T00`', 'mechanical'], ['KD-10', '`krepi/0.1/F02/T01`', 'mechanical'],
-    ]);
-    const basis = Object.fromEntries(c.rows.map(r => [r.target, r.basis]));
-    expect(basis['KD-01']).toBe('建议归属 names krepi/0.1/F02/T00 only to say it did not take it: "krepi/0.1/F02/T00 开工时拒绝；改由下一个改动该页的任务处理"');
-    expect(basis['KD-02']).toBe('建议归属 names krepi/0.1/F03/T07 only in an example: "宜在 main 上处理，例如已由 krepi/0.1/F03/T07 条目承接的豁免目标"');
-    expect(basis['KD-03']).toBe('建议归属 names krepi/0.1/F02/T00: "krepi/0.1/F02/T00 开工时纳入或拒绝"');
-    expect(basis['KD-04']).toBe('建议归属 names krepi/0.1/F02, which is not a task: "krepi/0.1/F02 的某个任务"');
-    expect(basis['KD-05']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
-      + '"krepi/0.1/F02/T00 或 krepi/0.1/F02/T01 开工时纳入"');
-    expect(basis['KD-06']).toBe('建议归属 names krepi/0.1/F09/T00, which no stage plan defines (or it is cancelled): "krepi/0.1/F09/T00 开工时纳入"');
-    expect(basis['KD-07']).toMatch(/^建议归属 names krepi\/0\.1\/F01\/T09, which no stage plan defines \(or it is cancelled\)/);
-    expect(basis['KD-08']).toBe('建议归属 names no task and leaves it to the owner: "是否改写交负责人决定"');
-    expect(basis['KD-09']).toBe('建议归属 names no task: "已处置：随 [记录] 改写"');
-    // A task named and the decision left to the owner as well: the reading names the task.
-    expect(basis['KD-12']).toBe('建议归属 names krepi/0.1/F02/T00: "krepi/0.1/F02/T00 是否改写交负责人决定"');
-    // A range is the tasks in it; only the first is written out, so the quotation is around it.
-    expect(basis['KD-13']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
-      + '"krepi/0.1/F02/T00–T01 开工时纳入"');
-    expect(basis['KD-14']).toBe('建议归属 names cas/0.5/F00/T00, which the 承接任务 column cannot name: "cas/0.5/F00/T00 开工时纳入"');
-    // Tasks far apart: the quotation runs from before the first to after the last, uncut.
-    expect(basis['KD-15']).toBe('建议归属 names 2 tasks, krepi/0.1/F02/T00, krepi/0.1/F02/T01: which of them handle it is judged row by row (ADR-0056 复核条件): '
-      + '"krepi/0.1/F02/T00 开工时纳入；它关闭之前仍未纳入的，改由同一里程碑中下一个开工、并且会改动这一页的发现登记与下一步两处的任务纳入，现在看是 krepi/0.1/F02/T01 纳入"');
-    expect(c.rows.every(r => r.path === KREPI_PAGE && r.written === undefined)).toBe(true);
-    expect(c.rows.find(r => r.target === 'KD-10')!.line).toBe(40);
+// The headings of a domain document and of the code table are the parse layer's (parse/md.ts), as the gate reads them
+// (extractor/sources/front-matter.ts codeTable, checkCodes): one reading, so a candidate written as front matter passes
+// the gate. Before koine/0.3/A02/T01 batch 3 the command read ATX headings at the start of a line only (0.3's DD-231).
+describe('the headings of a document are the ones the gate reads (0.3\'s DD-231)', () => {
+  const AP = 'docs/research/krepi-target/ap-application.md';
+  const TABLE = 'plans/krepi-target-codes.md';
+  const head = '# krepi 目标域 AP：应用平台服务\n\n整理日期：2026-11-16。\n\n';
+  const table = (anchor: string) => `# 代码目录\n\n## 代码目录\n\n| 代码 | 名称 |\n| --- | --- |\n| [AP01](../${AP}#${anchor}) | 应用登记 |\n\n## 附录\n`;
+
+  /** The `codes` row of the domain document, and what the gate says of codes once the candidate is its front matter. */
+  async function read(name: string, text: string, codes: string) {
+    const r = await candidates(['four-kinds', '--json', '--data', writeBundle(join(tmp.dir, name), { texts: { [AP]: text, [TABLE]: codes } })], env());
+    expect([r.code, r.stderr]).toEqual([0, '']);
+    const row = (JSON.parse(r.stdout) as Candidates).rows.find(x => x.target === AP && x.field === 'codes')!;
+    const ctx = parseCtx(HEAD);
+    const files = new Map([[AP, `---\nkind: research\ndate: 2026-11-16\ncodes: ${row.candidate}\n---\n\n${text}`], [TABLE, codes]]);
+    const gate = checkFrontMatter({ files, rules: parseMetadataRules(METADATA, ctx).rules, documents: parseDocumentRules(DOCUMENTS, ctx).rules! }, ctx)
+      .filter(d => d.src?.path === AP && /\bcodes?\b/.test(d.message)).map(d => d.message);
+    return { row: [row.candidate, row.status, row.basis], gate };
+  }
+
+  it('counts a Setext heading of the same name among the anchors', async () => {
+    const got = await read('setext-same-name', `${head}AP01 应用登记\n===\n\n## AP01 应用登记\n`, table('ap01-应用登记-1'));
+    expect(got).toEqual({ row: ['[AP01]', 'mechanical', `1 code section, lines 8; ${TABLE} rows 7 link each to its section`], gate: [] });
   });
 
-  it('compares the cell as written on a page with the column', async () => {
-    const c = await json('assignees', '--page', `./${KOINE_PAGE}`);
-    expect(c.page).toBe(KOINE_PAGE);
-    expect(c.rows.map(r => [r.target, r.written, r.candidate, r.status])).toEqual([
-      ['DD-10', '`koine/0.1/A02/T00`', '`koine/0.1/A02/T00`', 'matches'],
-      ['DD-11', '`koine/0.1/A02/T00`', '—', 'differs'],
-      ['DD-12', 'koine/0.1/A02/T00', '`koine/0.1/A02/T00`', 'differs'],
-      ['DD-09', '—', '—', 'matches'],
-    ]);
-    expect(c.rows[0].basis).toBe('column as written; 建议归属 names koine/0.1/A02/T00: "koine/0.1/A02/T00 承接"');
-    expect(c.rows[1].basis).toBe('column `koine/0.1/A02/T00`, not as 建议归属 gives; 建议归属 names no task and leaves it to the owner: "不改，交负责人决定"');
+  it('reads a code section written as a Setext heading', async () => {
+    const got = await read('setext-section', `${head}AP01 应用登记\n---\n`, table('ap01-应用登记'));
+    expect(got).toEqual({ row: ['[AP01]', 'mechanical', `1 code section, lines 5; ${TABLE} rows 7 link each to its section`], gate: [] });
   });
 
-  it('gives every current stage status page, by path, without --page', async () => {
-    const c = await json('assignees');
-    expect(c.page).toBeUndefined();
-    expect([...new Set(c.rows.map(r => r.path))]).toEqual([KOINE_PAGE, KREPI_PAGE]);
-    expect(c.rows).toHaveLength(18);
+  it('counts a heading of the same name in a block quote among the anchors', async () => {
+    const got = await read('quoted-same-name', `${head}> #### AP01 应用登记\n\n## AP01 应用登记\n`, table('ap01-应用登记-1'));
+    expect(got).toEqual({ row: ['[AP01]', 'mechanical', `1 code section, lines 7; ${TABLE} rows 7 link each to its section`], gate: [] });
   });
 });
 
@@ -465,24 +383,14 @@ describe('output, exit codes and runs', () => {
     expect(new Set(c.rows.map(r => r.status))).toEqual(new Set(['mechanical', 'needs-owner']));
     expect(c.rows.filter(r => r.status === 'needs-owner').every(r => r.candidate.includes('?'))).toBe(true);
     expect(c.rows.filter(r => r.status === 'mechanical').every(r => !r.candidate.includes('?'))).toBe(true);
-    const a = await json('assignees');
-    expect(new Set(a.rows.map(r => r.status))).toEqual(new Set(['mechanical', 'needs-owner', 'matches', 'differs']));
-  });
-
-  it('exits 1 when --page is not a current stage status page', async () => {
-    for (const page of ['progress/projects/kalyx-0.1.md', 'plans/koine.md']) {
-      const r = await run('assignees', '--page', page);
-      expect(r.code).toBe(1);
-      expect(r.stdout).toBe('');
-      expect(r.stderr).toBe(`not a current stage status page: ${page} (pages: ${KOINE_PAGE}, ${KREPI_PAGE})\n`);
-    }
   });
 
   it('exits 2 on a usage error or without a bundle', async () => {
     for (const [argv, why] of [
       [[], /^missing command\n/], [['five-kinds'], /^unknown command five-kinds/], [['four-kinds', 'x'], /^four-kinds: unexpected argument x/],
-      [['four-kinds', '--page', KREPI_PAGE], /^--page is an option of assignees, not of four-kinds/], [['assignees', '--level', 'info'], /Unknown option '--level'/],
-      [['assignees', '--page'], /--page/],
+      [['four-kinds', '--level', 'info'], /Unknown option '--level'/],
+      // The backfill of the 承接任务 column is done: no `assignees`, no --page (koine/0.3/A02/T01 batch 3).
+      [['assignees'], /^unknown command assignees \(known: four-kinds\)/], [['four-kinds', '--page', 'plans/koine.md'], /Unknown option '--page'/],
     ] as [string[], RegExp][]) {
       const r = await candidates(argv, env());
       expect(r.code).toBe(2);
@@ -502,33 +410,30 @@ describe('output, exit codes and runs', () => {
   });
 
   it('exits 3 on any other failure, with the message and the stack trace (DD-96)', async () => {
-    // A finding of a current stage status page without 建议归属 (Finding.owner), which assignees reads.
-    const broken = writeBundle(join(tmp.dir, 'no-owner'));
+    // An entity that is no object.
+    const broken = writeBundle(join(tmp.dir, 'no-entity'));
     const core = JSON.parse(readFileSync(join(broken, 'core.json'), 'utf8')) as Core;
-    for (const e of core.entities) if (e.id === 'DD-10') delete (e as { owner?: string }).owner;
-    writeFileSync(join(broken, 'core.json'), JSON.stringify(core));
-    const r = await candidates(['assignees', '--data', broken], env());
+    writeFileSync(join(broken, 'core.json'), JSON.stringify({ ...core, entities: [...core.entities, null] }));
+    const r = await candidates(['four-kinds', '--data', broken], env());
     expect(r.code).toBe(3);
     expect(r.stdout).toBe('');
     const [message, first, ...rest] = r.stderr.split('\n');
-    expect(message).toMatch(/undefined/);
+    expect(message).toMatch(/null/);
     expect(first).toBe(`TypeError: ${message}`);
     expect(rest[0]).toMatch(/^\s+at /);
     // From the entry point too: the exit status is 3, not Node's 1 for an exception.
-    const e = await exec(TSX, ['candidates/main.ts', 'assignees', '--data', broken], { ...process.env, CASXI_REPOS: repos });
+    const e = await exec(TSX, ['candidates/main.ts', 'four-kinds', '--data', broken], { ...process.env, CASXI_REPOS: repos });
     expect([e.code, e.stdout, e.stderr.split('\n')[0]]).toEqual([3, '', message]);
   });
 
   it('writes the same bytes on every run, also as the entry point', async () => {
     const e = { ...process.env, CASXI_REPOS: repos };
-    for (const kind of ['four-kinds', 'assignees']) {
-      const first = await exec(TSX, ['candidates/main.ts', kind, '--data', data], e);
-      const second = await exec(TSX, ['candidates/main.ts', kind, '--data', data], e);
-      expect(first.code).toBe(0);
-      expect(first.stderr).toBe('');
-      expect(second).toEqual(first);
-      expect(first.stdout).toBe((await run(kind)).stdout);
-    }
+    const first = await exec(TSX, ['candidates/main.ts', 'four-kinds', '--data', data], e);
+    const second = await exec(TSX, ['candidates/main.ts', 'four-kinds', '--data', data], e);
+    expect(first.code).toBe(0);
+    expect(first.stderr).toBe('');
+    expect(second).toEqual(first);
+    expect(first.stdout).toBe((await run('four-kinds')).stdout);
     const usage = await exec(TSX, ['candidates/main.ts'], e);
     expect(usage.code).toBe(2);
   });
