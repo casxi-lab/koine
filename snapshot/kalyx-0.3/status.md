@@ -10,7 +10,7 @@
 | kalyx/0.3/F00 | COMPLETE | PASS | 共用类型与决策；6 个任务；T00–T05 COMPLETE |
 | kalyx/0.3/F01 | COMPLETE | PASS | 数值内核；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/F03 | IN PROGRESS | NOT RUN | 值模型与集合值；5 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| kalyx/0.3/F03 | IN PROGRESS | NOT RUN | 值模型与集合值；5 个任务；T00、T01 COMPLETE；T02、T03 IN PROGRESS |
 | kalyx/0.3/F04 | IN PROGRESS | NOT RUN | 值编码；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务；T02 IN PROGRESS |
 | kalyx/0.3/F06 | PLANNED | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务 |
@@ -44,7 +44,7 @@
 | kalyx/0.3/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-21-f03-t00-close](../../progress/history/kalyx/2026-12-21-f03-t00-close.md) |
 | kalyx/0.3/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-22-f03-t01-close](../../progress/history/kalyx/2026-12-22-f03-t01-close.md) |
 | kalyx/0.3/F03/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-22-f03-t02-start](../../progress/history/kalyx/2026-12-22-f03-t02-start.md) |
-| kalyx/0.3/F03/T03 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F03/T03 | IN PROGRESS | NOT RUN | [2026-12-22-f03-t03-start](../../progress/history/kalyx/2026-12-22-f03-t03-start.md) |
 | kalyx/0.3/F03/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F04/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-19-f04-t00-close](../../progress/history/kalyx/2026-12-19-f04-t00-close.md) |
 | kalyx/0.3/F04/T01 | IN PROGRESS | NOT RUN | D3、D4 勾选；批 2（opened）；[2026-12-22-f04-t01-batch1](../../progress/history/kalyx/2026-12-22-f04-t01-batch1.md) |
