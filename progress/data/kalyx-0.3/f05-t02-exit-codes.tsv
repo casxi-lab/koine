@@ -1,0 +1,22 @@
+row	code	mode	trigger	state	batch	tests
+X01	0	参数模式	请求得到值或结果状态，且行已写出	已有	1	argument_mode_runs_each_operation
+X02	0	参数模式	`--version`、`--help`、`-h` 写完	已有；帮助改为生成	2	version_writes_the_package_version;help_writes_the_usage_to_standard_output;the_help_lists_every_operation_of_the_dispatch_table;a_help_without_a_registered_operation_fails_the_check
+X03	1	参数模式	请求以错误结束（`Fault`、`ResourceLimit`、`Cancelled`、`DeadlineExceeded`）	已有；`DeadlineExceeded` 随 `--deadline` 才能到达	1	argument_mode_writes_an_error_line_and_exits_with_1;a_deadline_that_passes_ends_the_request_on_a_fake_clock
+X04	1	参数模式	得到值或结果状态，但它的行放不进请求的限额，或写行时到期，没有行	放不进限额一种已有；写行时到期随 `--deadline` 才能到达，诊断文字由批 1 改	1	argument_mode_takes_limits;a_value_whose_deadline_passes_while_its_line_is_written_has_no_line
+X05	2	参数模式	参数不是 UTF-8、未知选项、选项缺值或取值不合	已有；新选项的取值由本任务加	1	usage_errors_are_rejected;every_invalid_work_value_reports_one_message;invalid_deadlines_are_rejected
+X06	2	参数模式	选项互相冲突：`--work` 与 `--limits` 的 `work` 或 `max_work`，`--var` 与位置 VARIABLE	本任务	1	work_conflicts_with_limits_in_both_orders;var_conflicts_with_a_positional_variable
+X07	2	参数模式	已登记的操作缺必需操作数（INPUT 或必需角色）	缺 INPUT 已有；缺必需角色现在退出 1，由本任务改	2	a_recognized_operation_without_a_required_operand_is_a_usage_error
+X08	2	参数模式	未登记的操作带 0 个或多于 2 个位置参数；已登记的操作多于 2 个	已有	2	usage_errors_exit_with_2_and_write_no_line
+X09	3	参数模式	写或刷新标准输出失败	已有	1	version_and_help_to_a_closed_pipe_exit_with_3;a_failed_write_is_reported_and_never_panics
+X10	3	参数模式	`kalyx repl` 找不到或不能执行 `kalyx-repl`	不在本任务，归 kalyx/0.3/F06/T03	-	-
+X11	0	行模式	每一行（含 0 行）都得到值或结果状态并写出	已有	1	line_mode_answers_every_line;line_mode_reports_errors_and_goes_on
+X12	1	行模式	至少一行以错误结束，且没有 2、3；少于四个字段的行仍是请求	已有，不改	1	line_mode_reports_errors_and_goes_on;a_line_holds_up_to_four_fields_and_the_missing_ones_are_empty
+X13	1	行模式	至少一行的值或结果状态没有行，且没有 2、3	已有	1	replies_map_to_exit_statuses;a_value_whose_line_exceeds_its_limits_is_not_written
+X14	2	行模式	至少一行不是请求：不是 UTF-8、多于四个字段、LIMITS 不合	已有	1	line_mode_reports_errors_and_goes_on;a_line_that_is_not_a_request_is_rejected
+X15	2	行模式	第 5 个字段 OPERANDS 不合，或多于五个字段	不在本任务，归 kalyx/0.3/F05/T03	-	-
+X16	3	行模式	读标准输入或写标准输出失败，立即停下	已有	1	a_read_failure_exits_with_3;a_write_failure_stops_line_mode_at_once
+X17	0	REPL	以 `:quit`、`:exit` 或输入结束退出，且没有失败的请求	REPL 还不存在，归 kalyx/0.3/F06/T03	-	-
+X18	1	REPL	至少一个请求以错误结束，含运行中被 Ctrl-C 取消的	同上	-	-
+X19	1	REPL	至少一个请求的值或结果状态没有行	同上	-	-
+X20	2	REPL	缺必需操作数、`let` 或选项写错、未知的 `:` 命令	同上	-	-
+X21	3	REPL	读标准输入或写标准输出失败，立即停下	同上	-	-
