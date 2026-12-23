@@ -103,6 +103,8 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-C77 | kalyx/0.3/F05/T02 的两题。第 1 题：公开的角色出现方式 RolePresence 要不要加第四种取值（必需且可重复）；第 2 题：命令入口契约的级 2 一批改哪几处 | `kalyx/0.3/F05/T02`、`kalyx/0.3/F05/T00`、`kalyx/0.3/F05/T02#D2`、`kalyx/0.3/F05/T02#D3`、`kalyx/0.3/F05/T02#D5` | 第 1 题：加第四种 RequiredRepeatable；第 1 题：保留三种，RoleMeta 加 is_required()；第 1 题：保留三种，把 binding 报成 Required；第 2 题：名字清单、Status、Current deviations 三处都改；第 2 题：只补名字清单，另两处留给 F05/T00；第 2 题：不做这一批，三处都留给 F05/T00 |
+| OD-C78 | 两题。第 1 题：非集合值种类的显示函数登记在哪里，以 ADR-0102 DP01 的描述符还是已合并代码的载荷接口为准；第 2 题：kalyx/0.3/V04/T01 D3 要求拆法在陈述 PR 中冻结而陈述 PR 漏写，能不能由证明 PR 补写后勾选 | `kalyx/0.3/F03/T02`、`kalyx/0.3/F03/T03`、`kalyx/0.3/V04/T01`、`kalyx/0.3/F03/T02#D3`、`kalyx/0.3/V04/T01#D3` | 第 1 题：放在载荷接口 AtomPayload 上，另写一份短 ADR；第 1 题：照 DP01 放进 KindDescriptor；第 2 题：由证明 PR 补写，经审查后勾选；第 2 题：另开一个只改文档的 PR 补写 |
 
 ### 已决定
 
