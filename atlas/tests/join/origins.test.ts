@@ -39,14 +39,18 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
     expect([of(`${RECORDS}/2026-12-08-a02-t01-batch1.md`, 'task', 'day'), of(`${RECORDS}/2026-12-08-a02-t02-batch1.md`, 'task', 'day')]).toEqual([{ task: 'old', day: 'old' }, { task: 'field', day: 'field' }]);
   });
 
-  it('the tasks of a koine PR merged before the switch are its title\'s (old), after it its records\' (derived); a task with one of the first is old too', () => {
-    const { of, core } = marked({ tasks: [{ id: A }, { id: B }], records: [{ path: `${RECORDS}/2026-12-08-a02-t02-batch1.md`, text: front(B), pr: 8 }], prs: ['casxi-build#7'] }, input => {
+  it('the tasks of a koine PR merged before the switch are its title\'s (old), after it its records\' (derived)', () => {
+    const run = (before: string[]) => marked({ tasks: [{ id: A }, { id: B }], records: [{ path: `${RECORDS}/2026-12-08-a02-t02-batch1.md`, text: front(B), pr: 8 }], prs: ['casxi-build#7'] }, input => {
       (input.timeline.part.entities.find(e => e.id === 'casxi-build#7') as PullRequest).tasks = [A];
-      input.timeline.prPermits = new Map([['casxi-build#7', new OldReading().permit({ kind: 'pr', file: 'casxi-build#7' })!]]);
+      input.timeline.prPermits = new Map(before.map(id => [id, new OldReading().permit({ kind: 'pr', file: id })!]));
     });
+    const { of, core } = run(['casxi-build#7']);
     expect(['casxi-build#7', 'casxi-build#8'].map(id => (core.entities.find(e => e.id === id) as PullRequest).tasks)).toEqual([[A], [B]]);
     expect([of('casxi-build#7', 'tasks'), of('casxi-build#8', 'tasks')]).toEqual([{ tasks: 'old' }, { tasks: 'derived' }]);
+    // the PRs of a task: one that only its title gives is old, one that added its record is the record's, whenever it merged
     expect([of(A, 'prs'), of(B, 'prs')]).toEqual([{ prs: 'old' }, { prs: 'derived' }]);
+    const both = run(['casxi-build#7', 'casxi-build#8']);
+    expect([both.of('casxi-build#8', 'tasks'), both.of(B, 'prs')]).toEqual([{ tasks: 'old' }, { prs: 'derived' }]);
   });
 
   it('a finding on the page of a stage closed before the switch: the cells are the columns\', what its wording says is old, its state may be the export\'s', () => {

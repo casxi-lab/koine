@@ -963,8 +963,11 @@ export function join(input: JoinInput): JoinOutput {
       ...rs.flatMap(r => (r.addedBy ? [r.addedBy] : [])),
       ...(prsOfTask.get(t.id) ?? []),
     ]).sort(byPrTime);
-    const recordPrs = primary.filter(r => r.prs.length > 0).map(r => [r.id, 'prs'] as const);
-    marks.derive(t.id, 'derived', ['prs'], [...t.prs.map(id => [id, 'tasks'] as const), ...recordPrs]);
+    // Each PR by the first of the three that gives it: the record that lists it, the record it added, its own tasks.
+    const prFrom = new Map<EntityId, Inputs[number]>();
+    for (const r of rs) if (r.addedBy) prFrom.set(r.addedBy, [r.id, 'tasks']);
+    for (const r of primary) for (const id of r.prs) prFrom.set(id, [r.id, 'prs']);
+    marks.derive(t.id, 'derived', ['prs'], t.prs.map(id => prFrom.get(id) ?? [id, 'tasks']));
     // ADRs the task introduced or decided: those its own records introduce (`adrs`) and those whose
     // 交付 names its criteria. An ADR a record only cites is not one.
     const links = new Map<EntityId, { via: Set<AdrVia>; record?: EntityId }>();
@@ -983,7 +986,7 @@ export function join(input: JoinInput): JoinOutput {
       t.adrLinks = t.adrs.map(id => ({ adr: id, via: [...links.get(id)!.via].sort(), ...(links.get(id)!.record ? { record: links.get(id)!.record! } : {}) }));
     }
     t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
-    marks.derive(t.id, 'derived', ['artifacts'], primary.map(r => [r.id, 'artifacts'] as const));
+    marks.derive(t.id, 'derived', ['artifacts'], primary.filter(r => r.artifacts.length > 0).map(r => [r.id, 'artifacts'] as const));
     const permits = [...permitOf.values()];
     const use = primary.length > 0 && permits.length === primary.length ? budgetUse(permits, t, batches, primary, id => prById.get(id))
       : taskBudget(t, batches, primary, id => prById.get(id));
