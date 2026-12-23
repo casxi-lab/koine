@@ -1,7 +1,10 @@
 // Setup of every test file (vitest.config.ts setupFiles): the table spec, the metadata rules and the
 // identifier keys that parsers see outside an extractor run, read from tests/fixtures/lib/metadata.md
 // (koine's docs/governance/metadata.md as koine@5de7af56 has it, koine/0.3/A01/T00 batch 1, before the
-// ## 台账 section and T55–T60 of koine#886; tests/fixtures/sample-tree holds the same page). A run (extractor/main.ts buildBundle)
+// ## 台账 section and T55–T60 of koine#886; tests/fixtures/sample-tree holds the same page), but for
+// krino's row of the project key table: it has the finding prefix FD and the decision letter F, which
+// the lease sizes need (ledger/spec-json.ts; koine/0.3/A05/T11 D1), and still no stream letter, so
+// krino is not founded here. A run (extractor/main.ts buildBundle)
 // reads its own from the repository it reads, and restores these after.
 
 import { createHash } from 'node:crypto';

@@ -31,7 +31,8 @@
 // notes the criteria checked, the batch and its phase and the last merged record (koine/0.3/A05/T06 D3, 0.3's DD-408).
 //
 // The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
-// in docs/decisions/ at --rev (OD-D331, DD-243).
+// in docs/decisions/ at --rev (OD-D331, DD-243). It does for the five projects whose rollback takes ADR numbers back to
+// git (SHARED_PREFIX_PROJECTS in kinds.ts); another project's line says that they go on as before (OD-D661).
 //
 // The second form, after the rollback pull request is merged and the agent reads its row as 已回退, writes through the
 // ledger agent's socket, as the project's session in whose worktree it runs (the agent recognises the project from the

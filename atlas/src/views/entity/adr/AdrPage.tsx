@@ -77,12 +77,11 @@ export function AdrPage({ adr }: { adr: Adr }) {
 
   const links = adr.delivers.length + concluded.length + adr.basis.length + (adr.basisDocs?.length ?? 0) + (adr.ownerDecisions?.length ?? 0)
     + (adr.baselines?.length ?? 0) + (adr.processRecords?.length ?? 0) + (adr.authorities?.length ?? 0) + (adr.basisAdrs?.length ?? 0);
-  const later = adr.laterChangeEntries?.length ?? 0;
   const sections: NavSection[] = [
     { id: 'decisions', label: '决策', count: adr.decisions.length },
     { id: 'relations', label: '关系', count: adr.relations.length + adr.inbound.length },
     ...(links > 0 ? [{ id: 'links', label: '交付与依据', count: links }] : []),
-    ...(later > 0 || adr.laterChanges ? [{ id: 'later', label: '后续变更', count: later || undefined }] : []),
+    ...(adr.laterChanges ? [{ id: 'later', label: '后续变更' }] : []),
     { id: 'history', label: '文件历史', count: 1 + adr.amendedBy.length },
     { id: 'mentions', label: '被引用' },
     ...(doc ? [{ id: 'source', label: '原文', children: docHeadings(doc) }] : []),
@@ -113,7 +112,7 @@ export function AdrPage({ adr }: { adr: Adr }) {
       <DecisionsSection adr={adr} citeCounts={citeCounts} />
       <RelationsSection adr={adr} />
       {links > 0 && <LinksSection adr={adr} concluded={concluded} />}
-      {(later > 0 || adr.laterChanges) && <LaterSection adr={adr} />}
+      {adr.laterChanges && <LaterSection text={adr.laterChanges} path={adr.path} />}
       <HistorySection adr={adr} />
       <MentionsSection
         target={adr.id}
@@ -266,7 +265,7 @@ function LinksSection({ adr, concluded }: { adr: Adr; concluded: ConcludedOd[] }
     },
     { key: 'process', label: '过程记录', wide: true, value: (adr.processRecords?.length ?? 0) > 0 && <ChipRow ids={adr.processRecords!} /> },
     {
-      key: 'authorities', label: '以之为准', wide: true, hint: '“状态”一条写明以这些计划或状态页为准',
+      key: 'authorities', label: '状态所指的页', wide: true, hint: '“状态”一条链接的计划、状态页与规则页',
       value: (adr.authorities?.length ?? 0) > 0 && (
         <span className="flex flex-wrap gap-1.5">
           {adr.authorities!.map((a, i) => {
@@ -353,36 +352,12 @@ function CritLabel({ k, checked }: { k: string; checked: boolean }) {
 // ------------------------------------------------------------------------------------------------
 // 后续变更
 
-function LaterSection({ adr }: { adr: Adr }) {
-  const entries = adr.laterChangeEntries ?? [];
+function LaterSection({ text, path }: { text: string; path?: string }) {
   return (
-    <PageSection id="later" title="后续变更" count={entries.length || undefined} description="其他 ADR 或负责人之后对本 ADR 的修订与读法（本文正文不改）">
-      {entries.length === 0 && adr.laterChanges ? (
-        <Panel className="px-4 py-3">
-          <MarkdownView text={adr.laterChanges} docPath={adr.path} className="text-[13px]" />
-        </Panel>
-      ) : (
-        <ol className="relative flex min-w-0 flex-col">
-          {entries.map((e, i) => (
-            <li key={i} className="relative grid grid-cols-[0.75rem_minmax(0,1fr)] gap-x-3 pb-4 last:pb-0">
-              {i < entries.length - 1 && <span aria-hidden className="absolute bottom-0 left-[5.5px] top-3.5 w-px bg-line" />}
-              <span aria-hidden className="relative z-[1] mt-1.5 size-3 rounded-full border-2 border-ink-3 bg-surface" />
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  {e.day && <span className="tabular font-medium text-ink-1">{e.day}</span>}
-                  <ChipRow ids={e.adrs.filter(a => a !== adr.id)} />
-                  <Link to={entityHref(adr.id, { lines: { start: e.line } })} className="ml-auto font-mono text-[11px] text-ink-3 no-underline hover:text-ink-1">
-                    L{e.line}
-                  </Link>
-                </div>
-                <Clamp lines={4} contentClassName="text-[13px] leading-relaxed text-ink-2">
-                  <MarkdownView text={e.text} inline docPath={adr.path} />
-                </Clamp>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+    <PageSection id="later" title="后续变更" description="其他 ADR 或负责人之后对本 ADR 的修订与读法（本文正文不改）">
+      <Panel className="px-4 py-3">
+        <MarkdownView text={text} docPath={path} className="text-[13px]" />
+      </Panel>
     </PageSection>
   );
 }

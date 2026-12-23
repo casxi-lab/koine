@@ -9,7 +9,7 @@ Reported:
 
 - A bare number #12 and PR #13.
 - With a repository name: kalyx PR #59, kalyx #60 and kalyx PR#61.
-- Not repository keys: build#12, system#7 and homelab-build#145.
+- Not repository keys: build#12 and system#7.
 - Link text: [PR #14](https://github.com/casxi-lab/koine/pull/14) and [see kalyx PR#62][ref].
 - Commits: main@c7bdb98, main@`c7bdb98`, koine main@c7bdb98, kyto origin/main@abcdef0 and `main@1234abc`.
 - Quoted: 「PR #15」.
@@ -23,7 +23,7 @@ Reported:
 Not reported:
 
 - Written right: krepi#34, casxi-build#319, koine#879, krepi@dc973a0, `kalyx#59`.
-- Words before the number: PR#12, homelab#10, a/#1, &#8212;, C#2, x-#3.
+- Words before the number: PR#12, homelab#10, homelab-build#145, a/#1, &#8212;, C#2, x-#3.
 - Not a number or not a commit: #12a, #abc, main@c7bdb98x, domain@c7bdb98, x-main@c7bdb98, main@C7BDB98, main@123456.
 - In inline code: `#12`, `PR #12`, `mov r0, #4`.
 - A code span over two lines: `x #30

@@ -85,7 +85,7 @@ const version = (id: string, x: Record<string, unknown>) => {
 };
 
 export interface FixtureOptions {
-  /** The krepi dev.1 → kyto H00 prerequisite: from a table / labelled clause (true) or prose (false); absent when undefined. */
+  /** The krepi dev.1 → kyto H00 relation: a prerequisite of the table (true) or a mention (false); absent when undefined. */
   h00?: boolean;
   extraEdges?: Edge[];
   extraEntities?: Entity[];
@@ -148,7 +148,7 @@ export function fixtureCore(o: FixtureOptions = {}): Core {
     { from: 'kyto/0.1/M00/T01#D1', to: 'kyto/0.1/E00/T00#D4', kind: 'criterion-prereq', structured: true },
     ...(o.h00 === undefined
       ? []
-      : [{ from: 'krepi/0.1/F00/T04#D4', to: 'kyto/0.1/H00', kind: 'criterion-prereq', structured: o.h00, ...(o.h00 ? { declared: true } : {}), label: 'HIL 首版' } as Edge]),
+      : [{ from: 'krepi/0.1/F00/T04#D4', to: 'kyto/0.1/H00', kind: o.h00 ? 'criterion-prereq' : 'cross-ref', structured: o.h00, label: 'HIL 首版' } as Edge]),
     ...(o.extraEdges ?? []),
   ];
   return { schema: 1, generatedAt: T('2026-11-12'), repos: [], entities, edges, diagnostics: [] };

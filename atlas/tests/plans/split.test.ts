@@ -69,8 +69,8 @@ describe('a stage plan split by milestone', () => {
     expect(after.criteria.find(c => c.id === 'krepi/0.1/F00/T00#D2')?.src?.path).toBe(F00);
     expect(at(after.cancelled[0])).toEqual([PLAN, line(PLAN, '| krepi/0.1/V00/T01 |'), undefined]);
     expect(after.checkpoints[0].src?.path).toBe(PLAN);
-    const takesOver = after.edges.find(e => e.kind === 'takes-over');
-    expect([takesOver?.from, takesOver?.src?.path]).toEqual(['krepi/0.1/F00/T01', F00]);
+    const named = after.edges.find(e => e.kind === 'cross-ref');
+    expect([named?.from, named?.src?.path]).toEqual(['krepi/0.1/F00/T01', F00]);
     expect(after.path).toBe(PLAN);
   });
 

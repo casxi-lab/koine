@@ -2,8 +2,8 @@
 // metadata.md; ADR-0078, OD-D185 questions 6–10) into `cells` of each entry (shared/model.ts ScopeCells) and the T36
 // edges' `entries`: koine/0.3/A02/T00 batch 3, inventory no 34–69 of progress/data/koine-0.3/a02-t00-inventory.tsv,
 // one case each, named by it (no 71 in tests/plans/plan-columns.test.ts and tests/stages). A cell written as the grammar says, as a whole, is read; one that is not leaves its field
-// out (OD-D319 question 4), and the old readings beside `cells` stay as they were (D5), whichever writing a row has: each
-// table case has a row of each writing. The pages are invented, written as the target scopes write them; the words of
+// out (OD-D319 question 4), and so are the versions, prerequisites and instantiation ids of the entry, which are the
+// cells' alone (koine/0.3/A02/T01 item 25): each table case has a row of each writing. The pages are invented, written as the target scopes write them; the words of
 // the grammar are those of the spec fixture (tests/lib/spec-setup.ts).
 
 import { describe, expect, it } from 'vitest';
@@ -14,6 +14,7 @@ import { entryCodeProblems, landingProblems } from '../../extractor/lib/three-ce
 import {
   krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiScope, parseKytoScope,
 } from '../../extractor/sources/plans-scope.ts';
+import { parsePlans } from '../../extractor/sources/plans.ts';
 
 const SHA = 'f'.repeat(40);
 const ctx = parseCtx(SHA);
@@ -49,7 +50,7 @@ function krepiItems(v: string, rows: string[][], codes = krepiCodes([['KO01', '�
 function kyto(items: string[][], codes: string[][] = [], split: string[][] = []) {
   const text = ['# kyto 目标全集', '', '## 条目', '', ...table(['条目', '内容', '代码', '需求编号', '前提', '落点（横握；翻盖；共用）', '状态'], items),
     '## 代码目录', '', '### S 显示', '', ...table(['代码', '名称', '归属', '落点'], codes), '## 拆分的代码', '', ...table(L07, split)].join('\n');
-  return parseKytoScope(text, 'plans/kyto-target-scope.md', ctx, undefined, KYTO);
+  return parseKytoScope(text, 'plans/kyto-target-scope.md', ctx, KYTO);
 }
 /** kalyx's target scope: 地基组件 (L06), 旧项 (L05), 整体落点 (L09) and 拆分的代码 (L08). */
 function kalyx(opts: { components?: string[][]; old?: string[][]; whole?: string[][]; split?: string[][] }) {
@@ -67,8 +68,8 @@ function codeScope(project: 'kosmo' | 'koine', rows: string[][], split: string[]
 /** How cells are read for `project` (plans-scope.ts cellReading), from the spec fixture. */
 const reading = (project: ProjectId, versions: readonly EntityId[]) => ({ words: tableSpec()!.threeCells!, keys: tableSpec()!, project, versions });
 
-describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', () => {
-  it('no 34: L01 krepi 的代码目录 — the landing (versions only) and 所挂条目 as entry references; the old fields as before', () => {
+describe('三格的表头：每种一例，新旧写法各一行 (no 34–45); an entry\'s versions are the ones its cells give (item 25, 0.3\'s DD-273)', () => {
+  it('no 34: L01 krepi 的代码目录 — the landing (versions only) and 所挂条目 as entry references', () => {
     const r = parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([
       ['KO01', '对象表', 'krepi「对象与能力」', 'A2', '0.2、0.3'],
       ['KO02', '能力', '「对象与能力」', 'A2', '0.2（余部见拆分的代码）'],
@@ -77,15 +78,14 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
     expect(n.cells?.versions).toEqual(['krepi@0.2', 'krepi@0.3']);
     expect(n.cells?.attached).toEqual([{ project: 'krepi', names: ['对象与能力'], ids: ['scope:krepi:对象与能力'] }]);
     expect(o.cells).toBeUndefined();
-    expect([n.versions, o.versions]).toEqual([['krepi@0.2', 'krepi@0.3'], ['krepi@0.2']]);
+    expect([n.versions, o.versions]).toEqual([['krepi@0.2', 'krepi@0.3'], []]);
   });
 
-  it('no 35: L02 kosmo 的代码目录 — the landing read; the old versions as before', () => {
+  it('no 35: L02 kosmo 的代码目录 — the landing read', () => {
     const r = codeScope('kosmo', [['S01', '协议', '0.1–0.3'], ['S02', '服务器', '0.2（暂定）']]);
     expect(entry(r.items, 'scope:kosmo:S01').cells?.versions).toEqual(['kosmo@0.1', 'kosmo@0.2', 'kosmo@0.3']);
     expect(entry(r.items, 'scope:kosmo:S02').cells).toBeUndefined();
-    // The old reading takes the two versions it names, not the range (D5).
-    expect(r.items.map(i => i.versions)).toEqual([['kosmo@0.1', 'kosmo@0.3'], ['kosmo@0.2']]);
+    expect(r.items.map(i => i.versions)).toEqual([['kosmo@0.1', 'kosmo@0.2', 'kosmo@0.3'], []]);
   });
 
   it('no 36: L03 koine 的代码目录 — the landing with its instantiation ids in brackets', () => {
@@ -97,28 +97,29 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
       { items: [{ kind: 'version', text: '0.1', versions: ['koine@0.1'] }], versions: ['koine@0.1'], instantiatedAs: ['koine/0.1/G00/T00'] },
     ]);
     expect(entry(r.items, 'scope:koine:D05').cells).toBeUndefined();
-    expect(r.items.map(i => i.versions)).toEqual([['koine@0.1'], ['koine@0.2']]);
+    expect(r.items.map(i => i.versions)).toEqual([['koine@0.1'], []]);
   });
 
-  it('no 37: L04 kyto 的代码目录 — the landing read (its versions in `cells` only, `versions` stays empty, D5)', () => {
+  it('no 37: L04 kyto 的代码目录 — the landing read', () => {
     const r = kyto([], [['S01', '屏', '自研', '0.1'], ['S02', '背光', '自研', '0.1（选型之后）']]);
     expect(entry(r.items, 'scope:kyto:S01').cells).toEqual({ landing: [{ items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], versions: ['kyto@0.1'] }], versions: ['kyto@0.1'] });
     expect(entry(r.items, 'scope:kyto:S02').cells).toBeUndefined();
-    expect(r.items.map(i => i.versions)).toEqual([[], []]);
+    expect(r.items.map(i => i.versions)).toEqual([['kyto@0.1'], []]);
   });
 
   it('no 38: L05 kalyx 的旧项 — the catalogue landing is the code\'s (OD-D185 question 10)', () => {
     const r = kalyx({ old: [['A0', '函数表达式', '0.2'], ['A1', '多项式', '0.2；`approx` 在 0.3']], whole: [['0.2', 'A0、A1', '2']] });
     expect(entry(r.items, 'scope:kalyx:A0').cells?.landing).toEqual([{ items: [{ kind: 'version', text: '0.2', versions: ['kalyx@0.2'] }], versions: ['kalyx@0.2'] }]);
+    // A1's catalogue cell is not written so: nothing is read, not 整体落点's row in its place.
     expect(entry(r.items, 'scope:kalyx:A1').cells).toBeUndefined();
-    expect(r.items.map(i => i.versions)).toEqual([['kalyx@0.2'], ['kalyx@0.2']]);
+    expect(r.items.map(i => i.versions)).toEqual([['kalyx@0.2'], []]);
   });
 
   it('no 39: L06 kalyx 的地基组件 — a migrated code only in the catalogue is an entry (no scope-unplaced); an old one is still reported', () => {
     const r = kalyx({ components: [['ENG-VEC', '工程基座', '0.1：R02 向量；0.2 队首：全量导出', '测试设施'], ['ENG-DOC', '文档', '0.2（说明）', '文档']] });
     const n = entry(r.items, 'scope:kalyx:ENG-VEC');
     expect(n.cells?.versions).toEqual(['kalyx@0.1', 'kalyx@0.2']);
-    expect(n.versions).toEqual([]);
+    expect(n.versions).toEqual(['kalyx@0.1', 'kalyx@0.2']);
     expect(r.items.some(i => i.id === 'scope:kalyx:ENG-DOC')).toBe(false);
     expect(r.diagnostics.map(d => d.code)).toEqual(['scope-unplaced']);
   });
@@ -150,32 +151,33 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
     ]);
     expect(entry(r.items, 'scope:kalyx:F0').cells?.versions).toEqual(['kalyx@0.2']);
     expect(entry(r.items, 'scope:kalyx:X3').cells).toBeUndefined();
-    expect(r.items.map(i => i.versions)).toEqual([['kalyx@0.2'], ['kalyx@0.2'], ['kalyx@0.3']]);
+    expect(r.items.map(i => i.versions)).toEqual([['kalyx@0.2'], ['kalyx@0.2'], []]);
   });
 
-  it('no 43: L10 krepi 的条目表 — the code cell, 前提与待决定 and 状态; the old fields as before', () => {
+  it('no 43: L10 krepi 的条目表 — the code cell, 前提与待决定 and 状态', () => {
     const r = krepiItems('0.2', [
       ['对象与能力', '对象表', '本版：KO01、KO02（格式）。余部：0.3（KO03）', '—', '—', '前提：krepi「存储栈」', '未实例化'],
       ['存储栈', '块设备', '本版：KO01 等', '—', '—', '前提：「对象与能力」', '已实例化：`krepi/0.2/F01`'],
     ]);
     const n = entry(r.items, 'scope:krepi:对象与能力'), o = entry(r.items, 'scope:krepi:存储栈');
-    expect(Object.keys(n.cells ?? {})).toEqual(['segments', 'prerequisites', 'state']);
+    expect(Object.keys(n.cells ?? {})).toEqual(['segments', 'versions', 'prerequisites', 'state']);
     expect(o.cells).toBeUndefined();
-    expect([n.versions, n.codes, o.instantiatedAs]).toEqual([['krepi@0.2', 'krepi@0.3'], ['scope:krepi:KO01', 'scope:krepi:KO02', 'scope:krepi:KO03'], ['krepi/0.2/F01']]);
+    // A row not written so belongs to its page's version all the same (DD-340), and has no ids (状态 names none now).
+    expect([n.versions, n.codes, o.versions, o.instantiatedAs]).toEqual([['krepi@0.2', 'krepi@0.3'], ['scope:krepi:KO01', 'scope:krepi:KO02', 'scope:krepi:KO03'], ['krepi@0.2'], undefined]);
   });
 
-  it('no 44: L11 kyto 的条目表 — 代码, 前提, the landing by line and 状态; the old fields as before', () => {
+  it('no 44: L11 kyto 的条目表 — 代码, 前提, the landing by line and 状态', () => {
     const r = kyto([
       ['外壳首版', '外壳', 'S01、S02', 'N01', '前提：kyto「CM5 载板首版」', '横握 0.3；翻盖 0.4–0.5；共用 —', '未实例化'],
       ['样件验收', '验收', '见下', 'N02', '前提：「CM5 载板首版」之后', '横握 0.2；翻盖 0.2（可移 0.3）；共用 —', '已实例化：`kyto/0.1/E00`'],
     ], [['S01', '屏', '自研', '0.3'], ['S02', '背光', '自研', '0.4']]);
     const n = entry(r.items, 'scope:kyto:外壳首版'), o = entry(r.items, 'scope:kyto:样件验收');
-    expect(Object.keys(n.cells ?? {})).toEqual(['codes', 'prerequisites', 'lines', 'state']);
+    expect(Object.keys(n.cells ?? {})).toEqual(['codes', 'prerequisites', 'lines', 'versions', 'state']);
     expect(o.cells).toBeUndefined();
-    expect([n.versions, o.versions, o.instantiatedAs]).toEqual([['kyto@0.3', 'kyto@0.4', 'kyto@0.5'], ['kyto@0.1', 'kyto@0.2', 'kyto@0.3'], ['kyto/0.1/E00']]);
+    expect([n.versions, n.codes, o.versions, o.instantiatedAs]).toEqual([['kyto@0.3', 'kyto@0.4', 'kyto@0.5'], ['scope:kyto:S01', 'scope:kyto:S02'], [], undefined]);
   });
 
-  it('no 45: T36 krepi 的跨项目条目 — the krepi 落点 cell\'s entry references, the project named; the edges as before', () => {
+  it('no 45: T36 krepi 的跨项目条目 — the krepi 落点 cell\'s entry references, the project named; a row whose 落点 names the entry without it gives no edge', () => {
     const text = ['# krepi 目标全集', '', '## 跨项目条目', '',
       ...table(['项目', '条目', 'krepi 需要的内容', 'krepi 落点', '时间与决定'], [
         ['kyto', 'HIL 首版', '实验台', 'krepi 0.2「对象与能力」', '—'],
@@ -185,8 +187,8 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
     const r = krepiCrossProject(text, 'plans/krepi-target-scope.md', ctx, has, reading('krepi', KREPI));
     expect(r.edges.map(e => [e.from, e.to, e.entries ?? null])).toEqual([
       ['scope:krepi:对象与能力', 'scope:kyto:HIL 首版', [{ project: 'krepi', version: '0.2', names: ['对象与能力'], ids: ['scope:krepi:对象与能力'] }]],
-      ['scope:krepi:存储栈', 'scope:kyto:外壳首版', null],
     ]);
+    expect(r.diagnostics.map(d => d.code)).toEqual(['scope-cross-project-unresolved']);
   });
 });
 
@@ -259,11 +261,11 @@ describe('三格的文法：每项一例，修复前读不出 (no 46–67)', () 
   it('no 57: 代码的版本是各部分版本的并集 — the split parts\' (〔表外〕 too), not the catalogue\'s subset', () => {
     const r = parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([['KO01', '对象表', '—', 'A2', '0.2']], [['KO01', '对象表', '0.3：撤销；0.2：格式；0.5：证明〔表外〕']]), false, KREPI);
     const e = entry(r.items, 'scope:krepi:KO01');
-    expect([e.cells?.versions, e.versions]).toEqual([['krepi@0.2', 'krepi@0.3', 'krepi@0.5'], ['krepi@0.2']]);
+    expect([e.cells?.versions, e.versions]).toEqual([['krepi@0.2', 'krepi@0.3', 'krepi@0.5'], ['krepi@0.2', 'krepi@0.3', 'krepi@0.5']]);
     // A split row not written so gives no versions, not the catalogue's subset (no reading in part, OD-D319 question 4).
     const unread = parseKrepiScope('', 'plans/krepi-target-scope.md', ctx, {}, krepiCodes([['KO01', '对象表', '—', 'A2', '0.2']], [['KO01', '对象表', '0.2：格式；撤销 0.3']]), false, KREPI);
     const u = entry(unread.items, 'scope:krepi:KO01');
-    expect([Object.keys(u.cells ?? {}), u.cells?.versions, u.versions]).toEqual([['landing'], undefined, ['krepi@0.2']]);
+    expect([Object.keys(u.cells ?? {}), u.cells?.versions, u.versions]).toEqual([['landing'], undefined, []]);
   });
 
   it('no 58: krepi 条目表代码格的段 — 本版 (the page\'s version), 先行部分, 余部 and a landing word, codes with their part names', () => {
@@ -337,18 +339,80 @@ describe('三格的文法：每项一例，修复前读不出 (no 46–67)', () 
     ]);
   });
 
-  it('no 67: 条目引用 — “（原名「X」）” in the entry cell registers the alias; the old reading as before', () => {
+  it('no 67: 条目引用 — “（原名「X」）” in the entry cell registers the alias', () => {
     const r = krepiItems('0.2', [['文档服务与应用平台（原名「文档与 GUI 桥接」）', '文档', '本版：KO01', '—', '—', '—', '未实例化']]);
     const e = entry(r.items, 'scope:krepi:文档服务与应用平台');
     expect([e.cells?.aliases, e.text]).toEqual([['文档与 GUI 桥接'], '原名「文档与 GUI 桥接」。文档']);
   });
 });
 
+describe('the version a krepi entry belongs to (0.3\'s DD-340; ADR-0052 decision 10)', () => {
+  // The two rows of the diff list the migration left (no 1551, 1552): an entry whose codes all land in later versions,
+  // and one none of whose codes land in a numbered version. Both belong to the version of the page they are on.
+  it('is the version of its page, the versions of its codes beside it in `cells`; the list of versions loses none', () => {
+    const r = krepiItems('0.2', [
+      ['差分随机测试推广决定', '内容', '余部：0.4（KO01）', '—', '—', '—', '未实例化'],
+      ['定版前余项', '内容', '不排：KO02', '—', '—', '—', '未实例化'],
+      ['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）', '—', '—', '—', '未实例化'],
+    ]);
+    expect(['差分随机测试推广决定', '定版前余项', '存储栈'].map(n => entry(r.items, `scope:krepi:${n}`)).map(e => [e.version, e.versions, e.cells?.versions])).toEqual([
+      ['krepi@0.2', ['krepi@0.2', 'krepi@0.4'], ['krepi@0.2', 'krepi@0.4']],
+      ['krepi@0.2', ['krepi@0.2'], ['krepi@0.2']],
+      ['krepi@0.2', ['krepi@0.2', 'krepi@0.3'], ['krepi@0.2', 'krepi@0.3']],
+    ]);
+  });
+
+  it('stays the page\'s where a version of the codes is no row of the version table', () => {
+    const page = ['# krepi 目标全集：0.2', '', ...table(['条目', '内容', '代码', '覆盖需求', '承接的旧任务', '前提与待决定', '状态'],
+      [['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）；0.4（KO03）', '—', '—', '—', '未实例化']])].join('\n');
+    const versions = ['# krepi 交付计划', '', '## 阶段路线', '', ...table(['阶段', '主题', '对应跨项目阶段', '阶段门', '配对与外部前提', '计划与状态'],
+      ['0.1', '0.2', '0.3'].map(v => [v, '主题', '—', '—', '—', '—']))].join('\n');
+    const part = parsePlans({ 'plans/krepi.md': versions, 'plans/krepi-target-scope.md': '# krepi 目标全集\n', 'plans/krepi-target-v0.2.md': page }, ctx);
+    const e = part.entities.find(x => x.id === 'scope:krepi:存储栈') as ScopeItem;
+    expect([e.version, e.versions]).toEqual(['krepi@0.2', ['krepi@0.2', 'krepi@0.3']]);
+  });
+});
+
+describe('what an entry of the bundle has is what its cells give (koine/0.3/A02/T01 item 25 and x1), through parsePlans', () => {
+  const versions = (p: string, header: string[], vs: string[]) => [`# ${p} 交付计划`, '', '## 阶段路线', '', ...table(header, vs.map(v => [v, ...header.slice(1).map(() => '—')]))].join('\n');
+  const T18 = ['阶段', '主题', '对应跨项目阶段', '阶段门', '配对与外部前提', '计划与状态'], T19 = ['版本', '主题', '内容', '配对与外部前提', '计划与状态'];
+  const items = (files: Record<string, string>) => parsePlans(files, ctx).entities.filter((e): e is ScopeItem => e.kind === 'scope-item');
+  const L10 = ['条目', '内容', '代码', '覆盖需求', '承接的旧任务', '前提与待决定', '状态'];
+
+  it('0.1\'s DD-112: kyto\'s codes have the versions of their landings, and its entries the codes of their 代码 cells', () => {
+    const scope = ['# kyto 目标全集', '', '## 条目', '', ...table(['条目', '内容', '代码', '需求编号', '前提', '落点（横握；翻盖；共用）', '状态'],
+      [['外壳首版', '外壳', 'S01、S02', 'N01', '—', '横握 0.2；翻盖 0.3；共用 —', '未实例化']]),
+    '## 代码目录', '', '### S 显示', '', ...table(['代码', '名称', '归属', '落点'], [['S01', '屏', '自研', '0.2–0.3'], ['S02', '背光', '自研', '0.1']]),
+    '## 拆分的代码', '', ...table(L07, [['S01', '屏', '横握 0.2：选型；翻盖 0.3：选型（`kyto/0.3/E00`）']])].join('\n');
+    const all = items({ 'plans/kyto.md': versions('kyto', T18, ['0.1', '0.2', '0.3']), 'plans/kyto-target-scope.md': scope });
+    expect(['S01', 'S02', '外壳首版'].map(n => entry(all, `scope:kyto:${n}`)).map(e => [e.versions, e.version ?? null, e.codes ?? null, e.instantiatedAs ?? null])).toEqual([
+      [['kyto@0.2', 'kyto@0.3'], null, null, ['kyto/0.3/E00']], [['kyto@0.1'], 'kyto@0.1', null, null],
+      [['kyto@0.2', 'kyto@0.3'], null, ['scope:kyto:S01', 'scope:kyto:S02'], null],
+    ]);
+  });
+
+  it('0.3\'s DD-273: a kalyx code that only the catalogue lists has the versions of its landing', () => {
+    const scope = ['# kalyx 目标全集', '', '## 地基组件', '', ...table(['代码', '组件', '落点', '计划的首个生产调用者'], [['ENG-VEC', '向量', '0.1：R02；0.2 队首：全量导出', '测试设施'], ['BC-CONV', '接口约定', '0.1', '全部']]),
+      '## 整体落点', '', ...table(['版本', '代码', '个数'], [['0.1', 'BC-CONV', '1']]), '## 拆分的代码', '', ...table(['代码', '各部分的落点'], [])].join('\n');
+    const all = items({ 'plans/kalyx.md': versions('kalyx', T19, ['0.1', '0.2']), 'plans/kalyx-target-scope.md': scope });
+    expect(['ENG-VEC', 'BC-CONV'].map(c => entry(all, `scope:kalyx:${c}`).versions)).toEqual([['kalyx@0.1', 'kalyx@0.2'], ['kalyx@0.1']]);
+  });
+
+  it('0.3\'s DD-186: the prerequisites of an entry are its clauses as 三格的文法 reads them; nothing of a cell not written so', () => {
+    const page = ['# krepi 目标全集：0.2', '', ...table(L10, [
+      ['存储栈', '块设备', '—', '—', '—', '前提：krepi「对象与能力」；见 ADR-0041 决策 3', '未实例化'],
+      ['对象与能力', '对象表', '—', '—', '—', '前提：「存储栈」', '未实例化'],
+    ])].join('\n');
+    const all = items({ 'plans/krepi.md': versions('krepi', T18, ['0.1', '0.2']), 'plans/krepi-target-scope.md': '# krepi 目标全集\n', 'plans/krepi-target-v0.2.md': page });
+    expect(['存储栈', '对象与能力'].map(n => entry(all, `scope:krepi:${n}`).prerequisites)).toEqual([['前提：krepi「对象与能力」', '见 ADR-0041 决策 3'], []]);
+  });
+});
+
 describe('kyto 的代码 (no 68–69, 0.1\'s DD-112)', () => {
-  it('no 68: 代码目录按落点取版本 — into `cells`, the split parts\' union where the code is split; `versions` stays empty until the switch', () => {
+  it('no 68: 代码目录按落点取版本 — the split parts\' union where the code is split', () => {
     const r = kyto([], [['S01', '屏', '自研', '0.2–0.4'], ['S02', '背光', '自研', '0.2']], [['S02', '背光', '横握 0.2：选型；翻盖 0.3：选型']]);
     expect(r.items.map(i => [i.id, i.cells?.versions, i.versions])).toEqual([
-      ['scope:kyto:S01', ['kyto@0.2', 'kyto@0.3', 'kyto@0.4'], []], ['scope:kyto:S02', ['kyto@0.2', 'kyto@0.3'], []],
+      ['scope:kyto:S01', ['kyto@0.2', 'kyto@0.3', 'kyto@0.4'], ['kyto@0.2', 'kyto@0.3', 'kyto@0.4']], ['scope:kyto:S02', ['kyto@0.2', 'kyto@0.3'], ['kyto@0.2', 'kyto@0.3']],
     ]);
   });
 
@@ -360,25 +424,30 @@ describe('kyto 的代码 (no 68–69, 0.1\'s DD-112)', () => {
       ['乙', '内容', 'S01 等', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
       ['丙', '内容', 'S01、S02（背光部分）', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化'],
     ], [['S01', '屏', '自研', '0.1'], ['S02', '背光', '自研', '0.1']]);
-    expect(['甲', '乙', '丙'].map(x => entry(r.items, `scope:kyto:${x}`).cells?.codes)).toEqual([['scope:kyto:S01', 'scope:kyto:S02'], undefined, undefined]);
-    // The old reading still reads no codes for the entries (D5).
-    expect(entry(r.items, 'scope:kyto:甲').codes).toBeUndefined();
+    for (const read of [(e: ScopeItem) => e.cells?.codes, (e: ScopeItem) => e.codes]) {
+      expect(['甲', '乙', '丙'].map(x => read(entry(r.items, `scope:kyto:${x}`)))).toEqual([['scope:kyto:S01', 'scope:kyto:S02'], undefined, undefined]);
+    }
+  });
+
+  it('a code the catalogue does not list is reported and left out of the entry\'s codes, as krepi\'s are', () => {
+    const r = kyto([['甲', '内容', 'S01、S09', 'N01', '—', '横握 0.1；翻盖 0.1；共用 —', '未实例化']], [['S01', '屏', '自研', '0.1']]);
+    expect(entry(r.items, 'scope:kyto:甲').codes).toEqual(['scope:kyto:S01']);
+    expect(r.diagnostics.map(d => [d.level, d.code])).toEqual([['warning', 'scope-code-unknown'], ['warning', 'scope-code-research']]);
   });
 });
 
-describe('the migration window for the instantiation ids (no 71): a migrated row reads as it did before its migration', () => {
-  // A migrated 状态 cell writes the state only and the ids move to the cell the landing is in (OD-D185 question 7); a
-  // migrated kalyx page moves its catalogue codes out of 整体落点 and 拆分的代码. Where the old reading reads no ids,
-  // `instantiatedAs` is the ones `cells` reads; where it reads any, its own (D5). One table, a row of each writing.
+describe('the instantiation ids (no 71)', () => {
+  // The ids stand in the cell the landing is in (OD-D185 question 7) and are read there only (koine/0.3/A02/T01 item 25):
+  // the ones a 状态 cell names, the writing before the migration, are not.
 
-  it('krepi\'s entries: the ids after the codes of the 代码 cell where 状态 names none', () => {
+  it('krepi\'s entries: the ids after the codes of the 代码 cell', () => {
     const r = krepiItems('0.2', [
       ['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）', '—', '—', '—', '部分实例化：`krepi/0.2/F01`、`krepi/0.3/F02`'],
       ['对象与能力', '对象表', '本版：KO01（`krepi/0.2/F01`）、KO02（格式）。余部：0.3（KO03（`krepi/0.3/F02`））', '—', '—', '—', '部分实例化'],
       ['文件系统', '文件', '本版：KO02（`krepi/0.2/F03`）', '—', '—', '—', '已实例化：`krepi/0.2/F04`'],
     ]);
     expect(['存储栈', '对象与能力', '文件系统'].map(n => entry(r.items, `scope:krepi:${n}`).instantiatedAs)).toEqual([
-      ['krepi/0.2/F01', 'krepi/0.3/F02'], ['krepi/0.2/F01', 'krepi/0.3/F02'], ['krepi/0.2/F04'],
+      undefined, ['krepi/0.2/F01', 'krepi/0.3/F02'], ['krepi/0.2/F03'],
     ]);
     // The bracket after a code is its ids where each piece is one, else its part name.
     expect(entry(r.items, 'scope:krepi:对象与能力').cells?.segments?.[0].parts[0].codes).toEqual([
@@ -386,24 +455,24 @@ describe('the migration window for the instantiation ids (no 71): a migrated row
     ]);
   });
 
-  it('kyto\'s entries: the ids of the 落点 cell where 状态 names none, the stage versions taken from them as before', () => {
+  it('kyto\'s entries: the ids of the 落点 cell, and the versions of their stages', () => {
     const r = kyto([
       ['电源首版', '电源', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 规则：电源一份', '部分实例化：`kyto/0.1/E00/T02`'],
       ['电源二版', '电源', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 规则：电源一份（`kyto/0.1/E00/T02`）', '部分实例化'],
       ['外壳首版', '外壳', 'S01', 'N01', '—', '横握 0.3；翻盖 0.3；共用 —', '未实例化'],
     ], [['S01', '屏', '自研', '0.1']]);
     expect(['电源首版', '电源二版', '外壳首版'].map(n => [entry(r.items, `scope:kyto:${n}`).instantiatedAs ?? null, entry(r.items, `scope:kyto:${n}`).versions])).toEqual([
-      [['kyto/0.1/E00/T02'], ['kyto@0.1', 'kyto@0.3']], [['kyto/0.1/E00/T02'], ['kyto@0.1', 'kyto@0.3']], [null, ['kyto@0.3']],
+      [null, ['kyto@0.3']], [['kyto/0.1/E00/T02'], ['kyto@0.1', 'kyto@0.3']], [null, ['kyto@0.3']],
     ]);
   });
 
-  it('kalyx\'s catalogue codes: the ids of the catalogue\'s landing where 整体落点 and 拆分的代码 list the code no more (its versions in `cells` only, D5)', () => {
+  it('kalyx\'s catalogue codes: the ids and versions of the catalogue\'s landing, whatever 整体落点 lists beside', () => {
     const r = kalyx({
       components: [['ENG-VEC', '向量', '0.1', '测试设施'], ['ENG-DOC', '文档', '0.1（`kalyx/0.1/F02`）', '文档'], ['ENG-RUN', '运行', '0.1（`kalyx/0.1/F03`）', '运行']],
       whole: [['0.1', 'ENG-VEC（`kalyx/0.1/F01`）、ENG-RUN', '2']],
     });
     expect(['ENG-VEC', 'ENG-RUN', 'ENG-DOC'].map(c => [entry(r.items, `scope:kalyx:${c}`).instantiatedAs ?? null, entry(r.items, `scope:kalyx:${c}`).versions])).toEqual([
-      [['kalyx/0.1/F01'], ['kalyx@0.1']], [['kalyx/0.1/F03'], ['kalyx@0.1']], [['kalyx/0.1/F02'], []],
+      [null, ['kalyx@0.1']], [['kalyx/0.1/F03'], ['kalyx@0.1']], [['kalyx/0.1/F02'], ['kalyx@0.1']],
     ]);
     expect(r.diagnostics.map(d => d.code)).toEqual([]);
   });

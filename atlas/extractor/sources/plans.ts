@@ -37,7 +37,7 @@ export type { StagePlan } from './plans-stage.ts';
 export { parseStagePlan } from './plans-stage.ts';
 export { parseProjectPlan, parseProjects, parseRelations, versionLabel } from './plans-projects.ts';
 export {
-  krepiCodeParts, krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations, scopeRefs,
+  krepiCodeParts, krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiCodes, parseKrepiScope, parseKytoScope, scopeRelations,
 } from './plans-scope.ts';
 export { parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 
@@ -76,9 +76,9 @@ export interface PlansOptions {
   legacy?: boolean;
 }
 
-const AGGREGATED: ReadonlySet<EdgeKind> = new Set<EdgeKind>(['criterion-prereq', 'handoff', 'takes-over', 'cross-ref', 'locks', 'version-prereq', 'depends']);
+const AGGREGATED: ReadonlySet<EdgeKind> = new Set<EdgeKind>(['criterion-prereq', 'handoff', 'cross-ref', 'locks', 'version-prereq', 'depends']);
 const KIND_LABEL: Partial<Record<EdgeKind, string>> = {
-  'criterion-prereq': '判据级前提', handoff: '移交', 'takes-over': '承接', 'cross-ref': '引用', locks: '锁定',
+  'criterion-prereq': '判据级前提', handoff: '移交', 'cross-ref': '引用', locks: '锁定',
   'version-prereq': '版本前提', depends: '验收依赖',
 };
 
@@ -158,7 +158,6 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   // Target scopes.
   const items: PlanScopeItem[] = [];
   const scopeOf = (p: string) => `plans/${p}-target-scope.md`;
-  const open = (p: string) => plans.find(x => x.project === p)?.versions.find(v => /起$/.test(v.version))?.id;
   const versionOrder = (p: string) => (plans.find(x => x.project === p)?.versions ?? []).slice().sort((a, b) => a.order - b.order).map(v => v.id);
   // The projects with tables of their own (krepi, kalyx, kyto: L01, L04–L06, L08–L11, T36, T37) have their parsers; every
   // other founded project's target scope is read by the code catalogue (L02 or L03) and the split codes (L07), with
@@ -170,7 +169,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
         Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy, versionOrder('krepi'))
       : undefined,
     kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope], versionOrder('kalyx')) : undefined,
-    kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, open('kyto'), versionOrder('kyto'), opts.legacy) : undefined,
+    kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, versionOrder('kyto'), opts.legacy) : undefined,
   };
   const codeScope = (p: string) => (files[scopeOf(p)] !== undefined ? parseCodeScope(p, files[scopeOf(p)], scopeOf(p), ctx, versionOrder(p)) : undefined);
   for (const p of activeProjects()) {
@@ -185,8 +184,11 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
       const unknown = it.versions.filter(v => !versions.has(v));
       if (unknown.length > 0) {
         it.versions = it.versions.filter(v => versions.has(v));
-        if (it.versions.length === 1) it.version = it.versions[0];
-        else delete it.version;
+        // The version it belongs to stays when it is a row (krepi's entries: their page's); else its only version.
+        if (it.version === undefined || !versions.has(it.version)) {
+          if (it.versions.length === 1) it.version = it.versions[0];
+          else delete it.version;
+        }
         if (unknown.some(v => !/\+$/.test(v))) d.push(diag('info', 'scope-version-unknown', `${it.id}: lands in ${unknown.join(', ')}, which is not a version row`, it.src));
       }
       for (const v of it.versions) {
@@ -258,7 +260,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   }
   scopeEdges = withoutJoinedRefs(dedupeEdges(scopeEdges));
   d.push(...twoWay(scopeEdges, ctx));
-  let edges: Edge[] = [...reconcilePrereqs(stageEdges, d), ...plans.flatMap(p => p.edges), ...scopeEdges];
+  let edges: Edge[] = [...withoutWaitedRefs(stageEdges), ...plans.flatMap(p => p.edges), ...scopeEdges];
   edges = edges.map(e => ({ ...e, to: resolveTag(e.to, checkpointIds, versions) }));
   for (const e of edges) {
     for (const end of [e.from, e.to]) {
@@ -376,41 +378,12 @@ const workOf = (id: EntityId) => id.split('#')[0];
 const within = (outer: EntityId, inner: EntityId) => inner === outer || inner.startsWith(`${outer}/`);
 
 /**
- * Cross-file checks of the criterion prerequisites read from 完成判据 prose (structured false, or
- * `declared`) against the tables (structured, not declared):
- * - one a table row already states (same waiting criterion, same prerequisite task) is dropped;
- * - a prose one contradicted by a table or declared prerequisite in the opposite direction becomes
- *   a `cross-ref`; a declared one so contradicted stays and is reported (plan-prereq-two-way);
- * - a prose or declared one whose prerequisite lies inside another prerequisite of the same criterion
- *   ("`kyto/0.1/H00` 的关闭记录已合入…经 `kyto/0.1/H00/T03` 实机鉴定": H00/T03 is part of H00) is
- *   dropped;
- * - a prose `cross-ref` between two tasks that a prerequisite of the same direction already joins
- *   is dropped.
+ * Without the mentions (`cross-ref`, structured false) a prerequisite table already states: one between two tasks that a
+ * `criterion-prereq` of the same direction joins (from a criterion of the task, to the work item or one that holds it).
  */
-export function reconcilePrereqs(edges: readonly Edge[], diags: Diagnostic[] = []): Edge[] {
-  const cp = edges.filter(e => e.kind === 'criterion-prereq');
-  const table = cp.filter(e => e.structured && !e.declared);
-  const strong = cp.filter(e => e.structured);
-  const fromProse = (e: Edge) => e.kind === 'criterion-prereq' && !(e.structured && !e.declared);
-  let out: Edge[] = [];
-  for (const e of edges) {
-    if (!fromProse(e)) {
-      out.push(e);
-      continue;
-    }
-    if (table.some(t => t.from === e.from && workOf(t.to) === workOf(e.to))) continue;
-    const against = strong.find(q => q !== e && within(workOf(e.to), workOf(q.from)) && within(workOf(q.to), workOf(e.from)));
-    if (!against) out.push(e);
-    else if (e.declared) {
-      out.push(e);
-      diags.push(diag('warning', 'plan-prereq-two-way', `${e.from} declares ${e.to} its prerequisite, and ${against.from} waits on ${against.to}`, e.src));
-    } else out.push({ ...e, from: workOf(e.from), to: workOf(e.to), kind: 'cross-ref' });
-  }
-  const kept = out.filter(e => e.kind === 'criterion-prereq');
-  out = out.filter(e => !(fromProse(e)
-    && kept.some(q => q !== e && q.from === e.from && workOf(q.to) !== workOf(e.to) && within(workOf(q.to), workOf(e.to)))));
-  const waits = out.filter(e => e.kind === 'criterion-prereq');
-  return out.filter(e => !(e.kind === 'cross-ref' && !e.structured
+export function withoutWaitedRefs(edges: readonly Edge[]): Edge[] {
+  const waits = edges.filter(e => e.kind === 'criterion-prereq');
+  return edges.filter(e => !(e.kind === 'cross-ref' && !e.structured
     && waits.some(w => workOf(w.from) === workOf(e.from) && within(workOf(w.to), workOf(e.to)))));
 }
 

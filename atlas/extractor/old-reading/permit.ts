@@ -7,7 +7,7 @@
 //
 // - `no-front-matter`: a frozen record without front matter (the directories of projects that are not staged: system, cas,
 //   roadmap, linear.md) or an ADR without it (ADR-0008's old file);
-// - `archived-reference`: a bare reference in a page of the archive directory (no caller yet);
+// - `archived-reference`: a bare reference in a page of the archive directory;
 // - `before-switch`: a commit before the project's switch (its row not yet 台账), and the page of a stage it closed before;
 // - `pr-before-switch`: a koine PR merged before koine's switch, whose tasks only its title or branch name;
 // - `not-switched`: the page of a project that is not switched (no row, or 影子) at a commit others are; counted apart,

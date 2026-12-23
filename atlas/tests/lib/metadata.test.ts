@@ -6,7 +6,8 @@
 // a value the model's type does not have is an error.
 //
 // Fixtures: tests/fixtures/lib/metadata.md is koine's docs/governance/metadata.md as koine@5de7af56 has it (koine/0.3/A01/T00
-// batch 1, before the ## 台账 section and T55–T60 of koine#886)
+// batch 1, before the ## 台账 section and T55–T60 of koine#886,
+// but for krino's row, as spec-setup.ts says)
 // (the table spec, ADR-0078; its tables are found as the spec gives them);
 // tests/fixtures/lib/documents.md is docs/governance/documents.md at koine 0efdaeba.
 

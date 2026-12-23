@@ -14,7 +14,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { workOf } from '@/lib/entity';
-import { EDGE_LABEL } from '@/lib/labels';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
@@ -46,8 +45,6 @@ export function DepsSection({ task }: { task: Task }) {
     const typedAll: { key: string; title: string; rows: EdgeRow[] }[] = [
       { key: 'ho', title: '移交给（不含列）', rows: g.handoffOut },
       { key: 'hi', title: '承接自（对方不含列点名本任务）', rows: g.handoffIn },
-      { key: 'to', title: EDGE_LABEL['takes-over'].out, rows: g.takesOverOut },
-      { key: 'ti', title: EDGE_LABEL['takes-over'].in, rows: g.takesOverIn },
       { key: 'po', title: '判据级前提（本任务的判据等待）', rows: g.prereqOut },
       { key: 'pi', title: '是其判据级前提', rows: g.prereqIn },
       // 消费方 tables (Edge.supplies): what this task supplies to another project, by when; not a prerequisite.

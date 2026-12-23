@@ -21,6 +21,7 @@ import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
+import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
 import { spec } from './agent-fixture.ts';
@@ -426,6 +427,20 @@ describe('numbers (inventory no 13, 24, 25)', () => {
     expect(ref.code).toBe(1);
     expect(ref.text).toContain('refused: ledger-ref-unknown: OD-D20 is neither in the ledger nor at most the floor of OD-D');
     expect(status(s)).toBe('');
+  });
+  it('an ADR number is judged while the five read 台账, whatever krino\'s row reads, and not once one of the five is rolled back (koine/0.3/A05/T11 D2; OD-D331, OD-D661)', async () => {
+    const five: Record<string, LedgerState> = { koine: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账', krepi: '台账' };
+    const write = async (rows: Record<string, LedgerState>) => {
+      const s = setup();
+      s.local = { ...s.local, ledger: { tip: 'b'.repeat(40), at: NOW }, pages: { ...s.local.pages, effectivity: new Map(Object.entries(rows)), keys: new KeyDirectory([{ key: 'test', first: 1, last: null, public: createPublicKey(s.deps.key) }]) } };
+      writeFileSync(path.join(s.root, 'body.md'), '照 ADR-0098。\n');
+      const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--body', path.join(s.root, 'body.md')]);
+      return [r.code, /refused: (ledger-ref-[a-z]+: ADR-\d{4})/.exec(r.text)?.[1] ?? 'none refused'];
+    };
+    const judged = [1, 'ledger-ref-unleased: ADR-0098'];
+    expect({ 'no row': await write(five), 影子: await write({ ...five, krino: '影子' }), 台账: await write({ ...five, krino: '台账' }), 已回退: await write({ ...five, krino: '已回退' }) })
+      .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
+    expect(await write({ ...five, kosmo: '已回退', krino: '台账' })).toEqual([0, 'none refused']);
   });
 });
 

@@ -15,9 +15,9 @@
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
 // task.pause, task.unpause, wait.clear and notice.send have no guard.
 
-import { ANSWER_NUMBERS } from './kinds.ts';
+import { ANSWER_NUMBERS, SHARED_PREFIX_PROJECTS } from './kinds.ts';
 import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type Projection } from './projection.ts';
-import { isSharedPrefix, leasingProjects, type LedgerSpec } from './spec.ts';
+import { isSharedPrefix, sharedInGit, type LedgerSpec } from './spec.ts';
 
 /** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
 export interface PlanView {
@@ -196,11 +196,12 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
   const from = pl.from as number, to = pl.to as number;
   switch (ev.type) {
     case 'id.lease': {
-      // A shared prefix (ADR) is leased only once every leasing project reads 台账 (ADR-0076 decision
-      // 7; OD-D301 question 2); until then ADRs take their numbers in git.
+      // A shared prefix (ADR) is leased only while its five projects all read 台账 (ADR-0076 decision 7;
+      // OD-D301 question 2; sharedInGit); before that, and after one of them rolled back, ADRs take their
+      // numbers in git. A project that joined later is not asked (OD-D661).
       if (isSharedPrefix(ctx.spec, ev.subject)) {
-        const before = leasingProjects(ctx.spec).filter(p => ctx.effectivity(p) !== '台账');
-        if (before.length > 0) return refuse('shared-before-all-ledger', `${ev.subject} numbers are taken in git until every project reads 台账 (not yet: ${before.join(', ')})`);
+        const outside = sharedInGit(p => ctx.effectivity(p));
+        if (outside.length > 0) return refuse('shared-before-all-ledger', `${ev.subject} numbers are taken in git unless ${SHARED_PREFIX_PROJECTS.join(', ')} all read 台账 (not now: ${outside.join(', ')})`);
       }
       // As many numbers as the table gives; fewer only where the free run ends (returned numbers go
       // first, and a returned tail may be shorter than a lease).
