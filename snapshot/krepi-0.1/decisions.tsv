@@ -2,7 +2,7 @@ id	state	asked_at	answered_at	tasks	criteria	answer_file	sha256	recorded_in	seq
 OD-K02	待决	2026-12-23T07:16:26Z	-	krepi/0.1/F00/T01	krepi/0.1/F00/T01#D1	-	-	-	9566
 OD-K05	待决	-	-	-	-	-	-	-	733
 OD-K08	待决	2026-12-23T07:16:21Z	-	krepi/0.1/F04/T09	krepi/0.1/F04/T09#D1	-	-	-	9565
-OD-K11	待决	-	-	-	-	-	-	-	735
+OD-K11	已决定	2026-12-23T07:34:42Z	2026-12-23T07:34:48Z	-	-	krepi/answers/owner-answers-krepi-600.json	430f6703d8375c93586b70488bbf6b11df74db803b6bed075765b2c3e3b06f67	-	9587
 OD-K27	已决定	-	-	-	-	doc-governance-2026-11-17/koine-03/answer-files/converted/krepi/owner-answers-krepi-v00-t05-batch3-decisions-2026-11-14-4.json	f91e0c24860d2480bc1a311033799440af1d25e655ebbd966ebe62f4e61befd3	progress/history/krepi/2026-11-14-plan-change.md	776
 OD-K28	已决定	-	-	-	-	-	-	progress/history/krepi/2026-11-14-v00-t12-plan-change.md	775
 OD-K29	待决	-	-	-	-	-	-	-	736
