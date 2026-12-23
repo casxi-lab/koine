@@ -1,0 +1,39 @@
+seq	location	category	before	after	basis
+1	plans/kalyx-0.3.md:55	计数与摘要	（文法、编译结构、	（文法、命令调用、编译结构、	待负责人批准（题 4）；OD-C103 A1
+2	plans/kalyx-0.3.md:87	计数与摘要	批准 ADR 5 次（实例化 ADR 与四份决策）	批准 ADR 7 次（实例化 ADR、四份决策、ADR-0108 与 {{ADR:command-calls}}；实例化时为 5 次）	待负责人批准（题 4）；ADR-0108 是补上的，OD-C79
+3	plans/kalyx-0.3.md:87	计数与摘要	OD-C89、OD-C97，见 计划变更）	OD-C89、OD-C97，见 计划变更），另有 kalyx/0.3/F06/T00 批 1 的两句说明，随 {{ADR:command-calls}} 一起批准	待负责人批准（题 4）
+4	plans/kalyx-0.3.md:310	变更	其中以用户函数为步的行	其中以用户函数为步、要定义用户函数或运行程序的行	待负责人批准（题 4）；规则推出
+5	plans/kalyx-0.3.md:316	变更	写法由一份补充 ADR 定，另走一个 PR；kalyx/0.3/F06/T00 的第一批与 kalyx/0.3/V05/T04 冻结形状表都等它（OD-C103，见 计划变更）。	写法照 {{ADR:command-calls}}（OD-C103、OD-C106，见 计划变更）。	待负责人批准（题 4）；OD-C103 A1、OD-C106
+6	plans/kalyx-0.3.md:324	变更	属程序的条数在开工记录按 kalyx/0.3/F00/T03 D4 冻结	属程序的条数在开工记录按 kalyx/0.3/F00/T03 D4 冻结，另含 {{ADR:command-calls}} 的命令调用 4 条，prog_expr 照它多一种	待负责人批准（题 4）；OD-C106 A1、A3
+7	plans/kalyx-0.3.md:324	变更	（类型清单写进契约）	（类型清单写进契约），含命令调用的结点与开放表（{{ADR:command-calls}} 决策 3、5）	待负责人批准（题 4）；OD-C106 A2
+8	plans/kalyx-0.3.md:324	变更	绑定名、参数名与 for 的循环变量不算自由名（各 ≥1 条）	绑定名、参数名与 for 的循环变量不算自由名（各 ≥1 条）；命令名、run、字段名与舍入方式也不算（各 ≥1 条）	待负责人批准（题 4）；设计定（决策 6）
+9	plans/kalyx-0.3.md:325	变更	（冻结的 machine.rs 786 行只作参照）	（冻结的 machine.rs 786 行只作参照），含程序中的命令调用（{{ADR:command-calls}} 决策 7）：开放表的每个命令都在分派表中，操作数的个数与次序相符（1 个测试），每个命令在程序中 ≥1 条正例，错误不加嵌套帧（1 个测试），approx 的状态成为程序的结果（1 个测试）	待负责人批准（题 4）；OD-C106 A1–A3；测试是设计定
+10	plans/kalyx-0.3.md:325	变更	登记进值种类表，有 P0 显示	登记进值种类表，有 P0 显示（其中命令调用的显示照 {{ADR:command-calls}} 决策 5）	待负责人批准（题 4）；设计定
+11	plans/kalyx-0.3.md:325	变更	按序重放并不再标为待启用（terminal_session 的 12 行由 kalyx/0.3/F06/T04 D3 启用）	按序重放并不再标为待启用（terminal_session 的 12 行由 kalyx/0.3/F06/T04 D3 启用），用到命令的 31 个集成测试照 {{ADR:command-calls}} 决策 8 的表改写、登差异或推迟	待负责人批准（题 4）；规则推出
+12	plans/kalyx-0.3.md:326	变更	（不少于 8 条；规则 1、规则 4、算例 2 与算例 7 照 ADR-0105 页首“后续变更”，OD-C104）	（不少于 8 条；规则 1、规则 4、算例 2 与算例 7 照 ADR-0105 页首“后续变更”，OD-C104），含 {{ADR:command-calls}} 的 3 条	待负责人批准（题 4）；设计定（决策 6）
+13	plans/kalyx-0.3.md:326	变更	供 krepi 按固定提交登记	供 krepi 按固定提交登记，其中命令调用 ≥3 条	待负责人批准（题 4）；设计定（决策 6）
+14	plans/kalyx-0.3.md:328	变更	（program 内的 approx）	（program 内的 approx，写法照 {{ADR:command-calls}}）	待负责人批准（题 4）；OD-C106 A1
+15	plans/kalyx-0.3.md:435	变更	程序的抽象语法照文法 ADR 的产生式	程序的抽象语法照文法 ADR 与 {{ADR:command-calls}} 的产生式	待负责人批准（题 4）；OD-C106 A1
+16	plans/kalyx-0.3.md:435	变更	捕获值按值编码（捕获即冻结）	捕获值按值编码（捕获即冻结），函数体与程序中的命令调用照 {{ADR:command-calls}} 决策 5 的形状，陈述以开放表为参数，不列命令名	待负责人批准（题 4）；设计定（决策 5）
+17	plans/kalyx-0.3.md:435	变更	以文法 ADR 为准裁定	以文法 ADR 与 {{ADR:command-calls}} 为准裁定	待负责人批准（题 4）；规则推出
+18	docs/decisions/0103-kalyx-0.3-grammar.md:21	变更	- 后续变更：暂无。	- 后续变更：2026-12-23 {{ADR:command-calls}} 修订四处，正文不改（负责人 OD-C103 A1、OD-C106）。(1) 规范文法甲的 prog_expr 多一种 command_form，写作 run iter-range(0, 3)，连这一条共有新产生式 4 条。(2) 乙的 ProgExpr 多一种 CommandCall，没有源码与区间。(3) D2 专表甲多一个记号：命令名，只在 run 之后读成一个记号。(4) D2 专表乙多一行 run，按位置取义，不是保留名。决策 4 的 call f(a, b) 与决策 7 的禁用名不变。	规则推出（ADR 的修订关系要注记）；OD-C103 A1、OD-C106
+19	docs/decisions/0105-kalyx-0.3-session.md:23	变更	-	2026-12-23 {{ADR:command-calls}} 给 D4 专节的判断规则加第 9 条（命令调用：只看值操作数，命令名、run、字段名与舍入方式不算名字）与算例 11–13（负责人 OD-C103 A1、OD-C106）。	规则推出（同上）；规则与算例是设计定（决策 6）
+20	plans/kalyx-target-scope.md:225	落点	-	- kamp 的首批请求，正文在 kamp@cdd3567b:docs/requirements/kalyx.md，按最晚答复的时点分写在 0.5、0.6 与 0.7，实例化时逐条答，收不收那时定，不是承诺（OD-C105 A4）。本版一条（第 1 节）：对区间求值时另给一个连续性字段，取“已证连续”“已证不连续”“没有证明”之一，不把求值成功当作连续；同一工作精度下，输入区间变小，包络不变宽；契约附它的 13 行判定表。它也接受另一种写法：不加字段，契约保证求值成功就是已证连续。本版实例化之前答，最晚 0.6 实例化之前。	OD-C105 A4
+21	plans/kalyx-target-scope.md:252	落点	-	- kamp 的请求（出处与读法同 0.5），实例化时逐条答：	OD-C105 A4
+22	plans/kalyx-target-scope.md:253	落点	-	- 连续性一条 0.5 没有答的，这里要答。研究稿 koine@9e92df61e:docs/research/cas-target/q-graphics-geometry.md:78 把求值成功读作已证连续，有三处与它合不上：P6 在分段条件未决时取两个分支包络的并（koine@9e92df61e:docs/research/cas-target/p-interchange.md:448）；A2 在包络含间断点时取两侧值的并包络，状态为未收敛（koine@9e92df61e:docs/research/cas-target/a-functions.md:215）；numerical_root 先做区间连续性预检、再二分（kalyx@bc0e421d9:docs/components/numerical/contract.md:389–400），预检若以求值成功为准，跳跃点会被当成根（推断，没有实跑）。	OD-C105 A4
+23	plans/kalyx-target-scope.md:254	落点	-	- 轨迹入口收一份以数据写的停止判据：离给定的点或离自己太近就停，沿稠密输出按给定的间隔检查（第 2 节）。	OD-C105 A4
+24	plans/kalyx-target-scope.md:255	落点	-	- 微分方程的数值解与拟合结果，在 0.7 的图形内核交付之前能不能先画成点，答能或不能即可（第 3 节）；v0.6.0 打标签之前答。	OD-C105 A4
+25	plans/kalyx-target-scope.md:256	落点	-	- 编译结果把参数的值作输入，换值不重新编译；参数的值收不收代数数（第 5 节）。	OD-C105 A4
+26	plans/kalyx-target-scope.md:282	落点	-	- kamp 的请求（出处与读法同 0.5），实例化之前答：采样用例集由谁建、放在哪里、用什么许可（第 4 节）；采样、分析与轨迹各入口的进度与分块由单独的接收器参数送出，不放进上下文（第 6 节，与 kalyx@bc0e421d9:docs/conventions/public-api.md:348–349 的现行约定相同），随与 kamp 的分界 ADR 定。	OD-C105 A4
+27	docs/research/cas-target/o-language-workflow.md:518	变更	- Context::with_progress(sink)；ProgressEvent	- 进度由单独的接收器参数送出，不放进 Context（照 kalyx@bc0e421d9:docs/conventions/public-api.md:348–349）；ProgressEvent	OD-C105 A4
+28	progress/data/kalyx-0.3/README.md:50	索引	-	加本表一行，放在 od-c103 一行之后	规则推出
+29	docs/decisions/0096-kalyx-0.3-instantiation.md:164	计数与摘要	| 批准 ADR | 5 次 |	不改：ADR 正文是实例化时的数，现数在计划页；照 od-c96-plan-change.tsv 第 50 条	规则推出
+30	plans/kalyx-0.3.md:310	变更	col-specialized 的处置在开工记录写定	不改：ADR 决策 3 只说程序里不开放它；它在分派表登记不登记仍由开工记录定	OD-C106 A2
+31	plans/kalyx-0.3.md:325	变更	取结果状态 Undecided 或错误，二选一	不改：照 ADR 决策 7 第 21 条选状态；值契约已写定，字面不用动	规则推出
+32	plans/kalyx-0.3.md:325	变更	(1) 帧核算要改会签清单中回退行的帧上界时停下	不改：命令调用不加嵌套帧，条件不触发；消息变长时照实改 M 与 B 的当前值，不要会签（ADR 第 19 条）	设计定（决策 7）
+33	plans/kalyx-0.3.md:435	预算	陈述侧估计约 2,500 行	不改：命令调用约加 80 行，仍在 3,750 行的拆版线之内；开工记录复核后冻结	OD-C103 A2；估计
+34	plans/kalyx-0.3.md:435	预算	两名未参与编写的审查者	不改：OD-C105 A2 的改动，由另一份计划变更承接，本次不动	OD-C105 A2
+35	plans/kalyx-0.3.md:562	预算	| 计划变更线 | — |	不改：各行的 PR 与完整门上限都没有动	规则推出
+36	plans/kalyx-0.3.md:194	依赖	- **传递下游**	不改：验收依赖列没有动	规则推出
+37	plans/kalyx-target-scope.md:389	落点	| CAP-19 的能力集合 |	不改：只登记，不预占版本；ADR“未改变的事项”第 6 条记下以后要同样判断的一处	规则推出
+38	progress/projects/kalyx-0.3.md:1	计数与摘要	0.3 阶段状态（指向页）	不改：状态由台账推出	规则推出
