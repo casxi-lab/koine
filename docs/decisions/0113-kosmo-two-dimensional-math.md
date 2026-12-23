@@ -28,7 +28,7 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
   - 只增修订 [ADR-0043](0043-kosmo-edit-structure-versions-jobs-events.md) 五处：决策 9 的一句“槽中已有的结果在区域版本改变之后显示为旧版本”加一个例外（决策 38 第 1 条），决策 10 第 2、3 点与决策 15、16（决策 26、29）。正文不改，页首“后续变更”随本 PR 加注记；其余各条只细化。
   - 补充 [ADR-0045](0045-kosmo-framework-rendering-determinism.md) 的 L6 与 L7，并修订它决策 39 第 2 点的一句“版面不读轮廓”：文字的版面仍不读轮廓，只有数学排版读字形的墨迹盒（决策 24）。正文不改，页首随本 PR 加注记。同一决策第 1 点的“CFF 轮廓转入时量化一次”不变，只是所锁字体库给出的坐标已在 1/64 像素的网格上，这一次不改变任何值（决策 10）。它的决策 41 写“不预定 0.3 的数学字体”，字体集只收 TrueType 是代码与 kosmo 文档的现状，不是那份 ADR 的决定。
   - 落实 [ADR-0033](0033-kosmo-long-term-plan.md) 决策 31；复核 [ADR-0090](0090-kosmo-display-framework-02-supplement.md) 决策 8 一次（决策 12）。
-- 基线：koine@`33f6fe7c7`；kosmo@`611f599`（`v0.2.0`）；kalyx 标签 `v0.2.0` 与 main@`08e233b`。kalyx 对五个问题的答复（基线 main@`41e30dca3`）在项目组工件目录 `artifacts/kalyx/0.3-line/consults-20261223/kosmo-reply.md`。取自 kalyx main 的事实都还没有发布，由 `kosmo/0.3/F07/T00` D2 按 `v0.3.0` 标签重核；与标签不同时先按标签改判据，再写代码。
+- 基线：koine@`33f6fe7c7`；kosmo@`611f599`（`v0.2.0`）；kalyx 标签 `v0.2.0` 与 main（kalyx@`08e233b`）。kalyx 对五个问题的答复（基线 kalyx@`41e30dca3`）在项目组工件目录 `artifacts/kalyx/0.3-line/consults-20261223/kosmo-reply.md`。取自 kalyx main 的事实都还没有发布，由 `kosmo/0.3/F07/T00` D2 按 `v0.3.0` 标签重核；与标签不同时先按标签改判据，再写代码。
 - 公开性：本 ADR 在私有的 koine 仓库中。写进 kosmo 的规则用英文，不带编号与私有仓库名。
 
 ## 背景
