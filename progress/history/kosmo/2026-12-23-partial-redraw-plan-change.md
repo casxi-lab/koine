@@ -4,7 +4,8 @@ date: 2026-12-23
 tasks: [kosmo/0.3/F02, kosmo/0.3/F02/T02, kosmo/0.3/F02/T05, kosmo/0.3/F03/T02, kosmo/0.3/F04/T00, kosmo/0.3/F06/T01, kosmo/0.3/F07/T01, kosmo/0.3/F07/T02, kosmo/0.3/F07/T04, kosmo/0.3/P00/T00]
 baseline: [koine@386dd02e, kosmo@af96e3ed]
 findings: [UD-148, UD-149]
-resolves: [OD-U143]
+resolves: [OD-U139, OD-U142, OD-U143, OD-U145]
+reviews: [{round: 1, role: review, commit: koine@91a406c65e83fd6d70c15c7f26221a29670c8080, verdict: changes, sha256: ad888af18d2eed028d7725357b1a7a3e4694fce814d4ee639bc172927d9c0c3e, pr: koine#1618}]
 artifacts: [progress/data/kosmo-0.3/partial-redraw-plan-change.tsv]
 artifact_rows: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 66}
 artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 7a8baac31876bac2657dea7fcfff28f43d3e9753616557efdf3096ba6348a903}
@@ -15,8 +16,8 @@ artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 7a8baa
 - 日期/时区：2026-12-23（America/Los_Angeles）
 - 性质：负责人批准的计划变更（TS-06），由项目会话做；按 TS-03 不计任务预算。要改的任务都没有开工，不重开判据，也不改冻结的分母
 - 依据：
-  - OD-U143，回答文件 `@@FILE@@`，SHA-256 `@@SHA@@`，负责人所选：@@ANSWER@@
-  - 同一 PR 对齐两项已有的决定：OD-U139（活动位 6 个）写进阶段计划，OD-U142（ADR 改正之后可再核对 1 次）写进交付计划的评审分级
+  - OD-U143，回答文件 `kosmo/owner-answers/owner-answers-kosmo-20261223T1022Z.json`，SHA-256 `f7457c8990964146221d11cc1e423f8a742cf773447b0116249045108d8eef70`，负责人所选：“批准，合成一个任务”
+  - 同一 PR 对齐另外三项决定：OD-U139（活动位 6 个）写进阶段计划；OD-U142（ADR 改正之后可再核对 1 次）与 OD-U145（级 0 的其他种类也可以，与 OD-U143 同一份回答文件）写进交付计划的评审分级
   - 发现 UD-145、UD-146，与 `kosmo/0.3/F00/T01` 写 ADR 时查出的判据冲突
 - 基线：koine@`386dd02e`、kosmo@`af96e3ed`
 
@@ -43,7 +44,7 @@ artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 7a8baa
 | [目标全集](../../../plans/kosmo-target-scope.md) IF-23 一行 | UD-125 第 1–2 项仍 OPEN | 已由 `kosmo#116` 改齐 | `kosmo/0.3/F00/T00` 的登记 |
 | 两份 ADR 的送审 | 一起送负责人 | 各自写完就送 | OD-U143 |
 | 阶段计划的活动位与走法 | N=3 | N=6 | OD-U139 |
-| [交付计划](../../../plans/kosmo.md) 级 0 | 1 轮、1 个视角 | ADR 在改正之后可由原审查者再核对 1 次 | OD-U142 |
+| [交付计划](../../../plans/kosmo.md) 级 0 | 1 轮、1 个视角 | 改正之后可由原审查者再核对 1 次 | OD-U142、OD-U145 |
 
 逐处见 [附表](../../data/kosmo-0.3/partial-redraw-plan-change.tsv)。目标全集的落点不改：更新区域属 G01，0.1 已交付它的类型与各层的局部重画，这一行补上“算出区域”一步。
 
