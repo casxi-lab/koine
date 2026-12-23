@@ -1,5 +1,5 @@
 // The keys of ADR-0081 (S01 of the 0.3 target scope; koine/0.3/A02/T00 D1, inventory no 1–17) read into
-// the record entity (sources/records.ts applyFrontMatter): each key from a record that writes it, a
+// the record entity (sources/records.ts readRecordHead): each key from a record that writes it, a
 // key a record does not write absent (none, not 0 or []), and nothing of it inferred from the text.
 
 import { describe, expect, it } from 'vitest';
@@ -24,9 +24,9 @@ describe('the keys of ADR-0081 in the record entity', () => {
   it('no 2: the main task of a plan change, with tasks and alone', () => {
     const withTasks = read('2026-12-08-a02-t00-plan-change.md', 'plan-change', 'task: koine/0.3/A02/T00\ntasks: [koine/0.3/A02/T00, koine/0.3/A02/T01]\n');
     expect([withTasks.task, withTasks.tasks]).toEqual(['koine/0.3/A02/T00', ['koine/0.3/A02/T00', 'koine/0.3/A02/T01']]);
-    // Without `tasks` the other tasks are the text's (none here; D5: no reading switches); the join takes `task` with them.
+    // `tasks` of the entity is every task the head names, `task` first.
     const alone = read('2026-12-08-a02-t00-plan-change.md', 'plan-change', 'task: koine/0.3/A02/T00\n');
-    expect([alone.task, alone.tasks, alone.fieldConfidence.task]).toEqual(['koine/0.3/A02/T00', [], 'front-matter']);
+    expect([alone.task, alone.tasks, alone.fieldConfidence.task]).toEqual(['koine/0.3/A02/T00', ['koine/0.3/A02/T00'], 'front-matter']);
   });
 
   it('no 3: denominators of a batch and a plan change, a criterion reference kept as written', () => {

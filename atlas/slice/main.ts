@@ -491,10 +491,13 @@ class Slicer {
     return { kind, id, ...extra, repo: src.repo, path: src.path, sha: f.sha, line, endLine, lines: lines.slice(line - 1, endLine) };
   }
 
-  /** A draft of the line of an entity's source: from the bundle, or through git when it is on the `ledger` branch (a switched stage). */
+  /**
+   * A draft of the line of an entity's source: from the bundle, or through git when it is on the `ledger` branch (a switched
+   * stage's rendered page; the event that registered a decision or finding of a stage the project left, koine/0.3/A04/T07 D2).
+   */
   private async sourceLine(kind: SegmentKind, id: string, src: { repo: string; sha: string; path: string; line?: number }, extra: Partial<Draft> = {}): Promise<Draft | undefined> {
     if (!src.line) return undefined;
-    if (src.path.startsWith('snapshot/')) return this.fileDraft(kind, id, src, src.line, src.line, extra);
+    if (/^(?:snapshot|events)\//.test(src.path)) return this.fileDraft(kind, id, src, src.line, src.line, extra);
     return this.draft(kind, id, this.doc(src.path, id), src.line, src.line, extra);
   }
 

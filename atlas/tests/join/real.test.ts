@@ -178,10 +178,10 @@ describe.skipIf(!available)('the joined bundle at casxi-build f0b5f3e', () => {
 
   const rec = (path: string) => get<HistoryRecord>(`progress/history/${path}`);
 
-  it('ADRs: same PR as the task\'s record, 交付, 记入; planning records that leave a task alone give it none', () => {
+  it('ADRs: the task\'s records, 交付, 记入; planning records that leave a task alone give it none', () => {
     // coverage-1, ux-desktop-2, data-adrs-records-2: "ADR-0040 也在这个 PR 中提交" (casxi-build#326).
     expect(get<Task>('krepi/0.1/F04/T08').adrs).toEqual(['ADR-0040']);
-    expect(get<Task>('krepi/0.1/F04/T08').adrLinks).toEqual([{ adr: 'ADR-0040', via: ['record', 'same-pr'], record: 'progress/history/krepi/2026-11-11-f04-t08-start.md' }]);
+    expect(get<Task>('krepi/0.1/F04/T08').adrLinks).toEqual([{ adr: 'ADR-0040', via: ['record'], record: 'progress/history/krepi/2026-11-11-f04-t08-start.md' }]);
     expect(rec('krepi/2026-11-11-f04-t08-start.md').adrs).toEqual(['ADR-0040']);
     // data-adrs-records-1: "不开工任何任务…；`krepi/0.1/F00/T00` 的 COMPLETE 不重开".
     expect(get<Task>('krepi/0.1/F00/T00').adrs).toEqual([]);
