@@ -48,14 +48,14 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
 
 1. **排版引擎自己写（设计定）。** 新 crate `kosmo-math-layout`，只依赖 `kosmo-math-model` 与框架的基础 crate，外部包 0 个，坐标是 26.6 定点整数。
 
-   | | 自己写 | `formel` 0.5.1 |
-   | --- | --- | --- |
-   | 坐标 | `Fx`，`i32`，1/64 像素 | 全程 `f32` |
-   | 外部依赖 | 新增 0 个；MATH 表由已锁的 `read-fonts` 0.46.0 读 | 锁文件多 7 个包，放行表 87 项变 94 项 |
-   | 对已锁字体库 | 不变 | 出现 2 组重复版本；它的字体库关不掉 `std`，与 ADR-0045 决策 45 冲突 |
-   | 接口稳定性 | 由 kosmo 定 | 36 天 12 个版本，11 次升级有 7 次改了公开接口 |
-   | 版面查询、节点上限、增量重排 | 照 ADR-0043 决策 7 做 | 五类查询都没有，没有深度与节点上限，每次整棵重排 |
-   | 工作量 | 估 3,000–5,000 行 | 改接口、补查询与上限之后并不更少 |
+   | | 自己写 | `formel` 0.5.1 | 依据（K 是 kosmo@`611f599`，F 是 `formel` 0.5.1 的发布包） |
+   | --- | --- | --- | --- |
+   | 坐标 | `Fx`，`i32`，1/64 像素 | 全程 `f32` | K:`display/types/src/geometry.rs:29`；F:`src/host/geometry.rs:8-54`、`src/typesetting/engine/lbox.rs:8-90` |
+   | 外部依赖 | 新增 0 个；MATH 表由已锁的 `read-fonts` 0.46.0 读 | 锁文件多 7 个包，放行表 87 项变 94 项 | K:`framework/Cargo.lock`、`framework/allowlist.toml`；F:`Cargo.toml` |
+   | 对已锁字体库 | 不变 | `harfrust` 与 `read-fonts` 各出现两个版本，`std` 关不掉，与 ADR-0045 决策 45 冲突 | K:`framework/Cargo.lock:209`、`:756`；F:`Cargo.toml` |
+   | 接口稳定性 | 由 kosmo 定 | 36 天 12 个版本，11 次升级有 7 次改了公开接口；0.5.1 还改了分式的排法 | 逐版比较公开项，工件目录 `research/engine/work/api-diff.txt` |
+   | 版面查询、上限、增量重排 | 照 ADR-0043 决策 7 做 | 五类查询都没有；宿主给的树没有深度与节点上限；每次整棵重排 | F:`src/host/output.rs`、`src/typesetting/engine/mod.rs:30-38` |
+   | 工作量（估计） | 3,000–5,000 行 | 适配层 1,650–2,800 行，其中没有增量重排 | 工件目录 `research/engine/report.md` 第 5、7 节 |
 
    唯一的原型在工件目录 `prototype/`：用 kosmo 自己的光栅器排出 `(1/2)^x`、`x^(2^2)`、两层分式等 7 个公式，样张见决策 9。
 
@@ -143,8 +143,8 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
    - 字体文件是上游发布附件，逐字节不改；许可文件取自标签 `v0.3.4`，存名统一为 `OFL.txt`，内容不改。
 
 10. **字体集收两种轮廓（待负责人选定，随决策 9）。** `FontSet` 收 TrueType（`glyf` 与 `loca`）与 CFF（`CFF ` 表）；CFF2、只有位图的字体与字体集合照旧拒绝。
-    - 所锁的 skrifa 0.49.0 不开提示时，CFF 坐标先乘比例成 26.6 整数，再放进 16.16，所以交出来的都是 1/64 像素的整数倍，进 26.6 不再舍入。源码与实测一致：6 个字体文件、34 个尺寸，约 9,970 万个坐标，例外 0 个。
-    - 错误名 `NotTrueType` 改为 `UnsupportedOutlines`，文字是 “font {} has neither TrueType nor CFF outlines”；新增 `NoMathTable`，用于数学字体没有 MATH 表或表读不出。
+    - 所锁的 skrifa 0.49.0 不开提示时，CFF 坐标先乘比例成 26.6 整数，再放进 16.16，所以交出来的都是 1/64 像素的整数倍，进 26.6 不再舍入。源码与实测一致：四款各自的 CFF 文件，60 个尺寸，43,388,726 个坐标，例外 0 个。
+    - 错误名 `NotTrueType` 改为 `UnsupportedOutlines`，适用范围照旧：不是字体文件、是字体集合、没有所收的轮廓、不能登记成恰好一款字体。文字是 “the bytes of font {} are not one font with TrueType or CFF outlines”。新增 `NoMathTable`，用于数学字体没有 MATH 表或表读不出。
     - 若负责人选 STIX Two Math 的 TrueType 文件，CFF 仍被拒，`NotTrueType` 不改名，`NoMathTable` 照加。
 
 11. **回退次序与缺字写死（设计定）。** 公式里的字符先找数学字体，再找已随包的 Fira Sans，都没有时画数学字体的 `.notdef` 并计数。不查系统字体，次序不随载入先后变化。伸缩字形、常数与间距只取自数学字体。界面文字的两款字体不变，不参与回退。
@@ -222,7 +222,7 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
 
 20. **跨块的选区扩大到外层（设计定）。** 选区照旧是同一块里的锚点与活动端。活动端要离开槽位时，选区换到外层块，恰好盖住整个模板，锚点在来的那一侧；同方向再按就继续扩大，反方向在外层块里缩小，不回到槽位里。例：光标在 1/2 的分母末尾，按一次扩选右得到选中整个分式；接着按扩选左得到空选区，光标在分式之前。
 
-21. **上下键先移动，到边界才翻历史（任务行已定）。** 公式先问引擎的几何移动：分子到分母、底到指数一类。连续按上下键时横坐标不变，按别的键后清掉。引擎答“出界”时公式控件返回未处理，计算器把这个键用作历史的上下键，在 0.3 是滚动或选条目，不是把旧式子取回行里。
+21. **上下键先移动，到边界才翻历史（任务行已定）。** 公式先问引擎的几何移动：分子到分母、底到指数一类。连续按上下键时横坐标不变，按别的键后清掉。引擎答“出界”时公式控件返回未处理，计算器把这个键用作历史的上下键，在 0.3 是滚动或选条目，不是把旧式子取回行里。例：式子只有 1/2，光标在分子，按下键到分母；再按一次下键，式子与光标不变，历史收到这个键。
     - 几何移动读上一次布局的盒。同一轮里前面的键已经产生了消息时，这个键与它之后的键推迟到下一轮，所以一次按键不会丢，也不会按过时的位置移动。
 
 22. **撤销恢复原来的标识（设计定）。** 每个结构操作恰一步。撤销放回的是整份快照，块与模板带原来的 `NodeId`，光标与选区同时放回；标识计数器不倒退，源版本照旧加 1。“从不复用”说的是分配：新建的节点永远得到新号。例：插入分式得到标识 5–7，撤销，再插入一个分式得到 8–10；撤销两次、重做一次，回来的仍是 5–7。
@@ -333,18 +333,24 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
     - 一个作业至多放一个会改会话的请求。同一作业的请求共用一组版本，第二个必然过期。
     - runner 给每个会话记两个数：kosmo 的上下文版本与 kalyx 会话自己的版本，执行前换算，回显检查用 kosmo 的那个。撤销会换一个新会话（决策 38），它的版本从头数，kosmo 的版本不能跟着倒退。请求的版本与 runner 所记的不同时不调用 kalyx，按 kalyx 的 `StaleEnvironment` 报告。
 
-29. **报告与终态记录增三个可选值（前两个为任务行已定，第三个为设计定）。**
+29. **报告与终态记录增两个可选值（值编码与引擎版本为任务行已定，提交后的上下文版本为设计定）。**
 
     ```rust
     impl RequestReport {
-        pub fn with_encoding(self, bytes: Vec<u8>) -> RequestReport;     // the canonical encoding of the value
-        pub fn with_engine(self, engine: EngineVersion) -> RequestReport;
+        pub fn with_encoding(self, encoding: ValueEncoding) -> RequestReport;
         pub fn with_context_after(self, version: ContextVersion) -> RequestReport;
     }
+    /// The canonical encoding of a value and the engine that wrote it.
+    pub struct ValueEncoding { pub bytes: Vec<u8>, pub engine: EngineVersion }
     pub struct EngineVersion { pub package: String, pub encoding: u8, pub semantics: u8 }
+    impl TerminalRecord {
+        /// One entry for each request that ran, in order; empty for a `cancelled` job.
+        pub fn encodings(&self) -> &[Option<ValueEncoding>];
+        pub fn context_after(&self) -> Option<ContextVersion>;
+    }
     ```
 
-    - `encoding` 与 `engine` 只在得到值时有，供核对与保存，不用于显示；显示仍只读输出行。编码的字节与行一样计入 `max_output_bytes`，写不下时没有编码，不影响结果。项仍不离开作业线程。这是对 ADR-0043 决策 15 的只增修订。
+    - 编码与引擎版本总是一起出现，只在得到值时有，供核对与保存，不用于显示；显示仍只读输出行。编码的字节与行一样计入 `max_output_bytes`，写不下时没有编码，不影响结果。项仍不离开作业线程。这是对 ADR-0043 决策 15 的只增修订。
     - `context_after` 是这次请求提交定义之后的上下文版本，没有提交就没有。它在取消时也带：**已经提交的定义不因为晚到的取消而撤回**。作业照旧终于 `cancelled`、不交付行，但终态记录保留 `context_after`，镜像据此推进，条目写“定义已生效，可以撤销”。这是对 ADR-0043 决策 10 第 3 点与决策 16 的只增修订。写输出行失败时同样带它。
     - 所以“被取消的定义不改上下文”读作：在提交之前停下的不改；之后的照报告推进。
     - 值编码与引擎版本的取法 kalyx 还没有公开，照标签写；届时仍没有公开的引擎版本，就写常量并由测试与锁文件核对。
@@ -355,8 +361,8 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
 
     ```rust
     // kosmo-ui
-    pub trait Measure: Eq + 'static {
-        type Boxes: 'static;
+    pub trait Measure: Debug + Eq + 'static {
+        type Boxes: Debug + Eq + 'static;
         fn measure(&self, size: FontSize, cx: &mut MeasureContext<'_>) -> Measured<Self::Boxes>;
     }
     pub struct Measured<B> { pub size: Size, pub baseline: Fx, pub boxes: B }
@@ -377,10 +383,10 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
     }
     ```
 
-    四件事：
+    `Node` 与布局树照旧派生 `Hash`；叶子与盒只把类型写进散列，相等由值判。四件事：
     - **内容标识就是内容的值。** 增量布局比较叶子的值，不相等就重排；没有另设的版本号，所以不会改了内容忘了改号。同一次分配直接判相等，不逐项比。
     - **度量只来自 `MeasureContext`**：可用宽度、字体集与记号表。`measure` 不读时钟、控件状态或应用数据，同样的输入得到同样的盒。
-    - **盒留到绘制。** 布局把 `boxes` 放在这个表面的布局树里，绘制与下一轮的按键处理都从那里取，不再算一次。都不变时整份沿用。
+    - **盒留到绘制。** 布局把 `boxes` 放在这个表面的布局树里，绘制与下一轮的按键处理都从那里取，不再算一次。都不变时整份沿用。盒要能比较相等，因为增量布局的测试拿整棵布局树与从头布局的比。
     - **默认的无障碍节点**是没有名字的 `GenericContainer`。默认映射逐种列出全部布局节点，去掉现有的兜底分支，新增一种而不写映射就编译不过。
     - 返回的尺寸超过布局坐标上限时压到上限；画到自己框外的部分被裁掉。行布局按叶子给的基线对齐。
 
@@ -398,7 +404,14 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
     - 记号是 `Reduction::{First, Second}`，不带数学的名字。绘制的字号检查只对可度量叶子放行这两级，别的控件照旧只有三个字号。
     - 新增颜色记号 `Selection`：标准主题 `#CCE0FF`，高对比主题 `#003A8C`。选区画在字后面，上面只用 `Text` 与 `TextSecondary`：对比度标准是 12.99 与 5.23，高对比是 10.59 与 8.02。错误色在高对比的选区上只有 4.36，所以选区里的错误只画底线，不换字色。
 
-32. **命令状态带可选的禁用原因（设计定）。** `CommandState` 增 `reason: Option<String>`，由 `disabled_because(reason)` 设置，同时把 `enabled` 设为假；可用的命令没有原因。菜单与面板把它写在第二行，无障碍节点写进 `description`。没有原因时快照的文字一处不变。执行置灰的命令照旧返回 `Disabled`，不带文字。子菜单在 0.3 不带原因。
+32. **命令状态带可选的禁用原因（设计定）。**
+
+    ```rust
+    pub struct CommandState { /* … */ pub reason: Option<String> }       // `None` in `new`; ignored while enabled
+    impl CommandState { pub fn disabled_because(self, reason: impl Into<String>) -> Self; }
+    ```
+
+    `disabled_because` 同时把 `enabled` 设为假；可用的命令带了原因也不写出。菜单与面板把它写在第二行，无障碍节点写进 `description`。没有原因时快照的文字一处不变。执行置灰的命令照旧返回 `Disabled`，不带文字。子菜单在 0.3 不带原因。
 
 ### 提交组与近似（D5、L2）
 
@@ -525,7 +538,7 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
 ## 执行与证据
 
 - 本 ADR 随 `kosmo/0.3/F00/T01` 批 1 的 PR 合入，同一 PR 填规则表的 `choice` 与 `reason` 两列，加运算符表，在 ADR-0043 页首加注记。批 2 把规则与签名写进 kosmo 的 `docs/architecture.md` 与 `docs/scope.md`。
-- 工件目录 `artifacts/kosmo/0.3-f00-t01/`：`research/` 是五份核对报告与数据，`prototype/` 是原型，`specimen/` 是样张。重做样张：`heavy.sh --short tools/specimens.sh`；重算本页数值：`python3 -I tools/numbers.py tools`。
+- 工件目录 `artifacts/kosmo/0.3-f00-t01/`：`research/` 是五份核对报告与数据，`prototype/` 是原型，`specimen/` 是样张。重做样张：`heavy.sh --short tools/specimens.sh`；重算决策 5、31 的数值：`python3 -I tools/numbers.py tools`；字体准则：`research/fonts/work/` 中的 `criteria.py`、`asm.py`、`cov.py`（都以 `python3 -I <脚本> <该目录>` 运行）与 `probe.sh`（轮廓坐标），结果是 `research/fonts/` 的 `criteria.tsv`、`assembly.tsv`、`files.tsv`、`outline-probe.tsv`。
 - 给下游的输入，不改各任务的判据：
   - `kosmo/0.3/F02/T00`：决策 21 的 `Context::measured` 与 `defer`、决策 30–32。
   - `kosmo/0.3/F02/T01`：决策 8–12。`kosmo/0.3/F02/T02`：决策 1–6、24。`kosmo/0.3/F02/T03`：决策 7、14、24、25。
