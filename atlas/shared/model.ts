@@ -198,10 +198,11 @@ export interface Version extends EntityBase {
   queueChanges?: { key: string; text: Md; src?: SourceRef }[];
   /**
    * The one row of the `## 活动位数` section of its status page (T54, ADR-0079 decision 2): the number
-   * of active slots, the decision that set it (none for "—") and the day it took effect. Absent
+   * of active slots, the decision that set it (none for "—") and the day it took effect; of a switched
+   * project's stage the row of T60, with its seq. Absent
    * without the section; the active slots then take the initial value.
    */
-  activeSlots?: { count: number; decision?: EntityId; day?: Day };
+  activeSlots?: { count: number; decision?: EntityId; day?: Day; seq?: number };
 }
 
 export interface StatusCounts {
@@ -225,7 +226,7 @@ export interface Checkpoint extends EntityBase {
   /** Set when the status page says the tag exists. `sha` is the full SHA when the component tag
    *  resolves, else as written; `entity` is the Tag entity (`tag:<repo>/<tag>`) when it exists. */
   tagged?: { sha?: string; day?: Day; tagObject?: string; entity?: EntityId };
-  /** Earlier tags of the same name that were retracted (status page tag cell). */
+  /** Earlier tags of the same name that were retracted: the commits other checkpoint records of the tag name (`tag`, `commit`); `text` is empty since. */
   retracted?: { sha?: string; tagObject?: string; text: Md }[];
   /** Records the 收据 cell links. */
   receiptRecords?: EntityId[];
@@ -347,10 +348,10 @@ export interface Task extends EntityBase {
   components?: TaskComponent[];
   /**
    * A task of a switched project (Version.ledger): the ledger's start (T56 `start`: 待证 `pending`,
-   * 生效 `effective`), its slot (T56 `slot`, when the export writes tasks.tsv) and the seq of the last
+   * 生效 `effective`), its slot (T56 `slot`, when the export writes tasks.tsv), what it waits for (`wait`, `wait_on`, `until`) and the seq of the last
    * event its row rests on (the source mark `台账#seq`, ADR-0076 decision 15).
    */
-  ledger?: LedgerMark & { start?: 'pending' | 'effective'; slot?: boolean };
+  ledger?: LedgerMark & { start?: 'pending' | 'effective'; slot?: boolean; wait?: { reason: string; on?: string; until?: string } };
 }
 
 /**
@@ -649,7 +650,10 @@ export interface Finding extends EntityBase {
   present: boolean;              // still on the status page at HEAD
   sameAs?: EntityId[];           // 同 KD-34
   transferredTo?: EntityId;      // 登记为 KD-72
+  /** The other numbers it was transferred to, when more than one project took it (T61 `to_id`). */
+  transferredAlso?: EntityId[];
   sourcePr?: EntityId;
+  /** The `batch` of the record of `sourceTask` whose front matter registers it (`findings`). */
   sourceBatch?: number;
   sourceText?: Md;               // 来源 cell as written
   resolvedTable?: boolean;       // row in `### 已处置`
@@ -678,15 +682,16 @@ export interface OwnerDecision extends EntityBase {
   addedIn?: { t: Time; commit: string; pr?: EntityId };
   removedIn?: { t: Time; commit: string; pr?: EntityId };   // left the open table
   present: boolean;              // row in a register table at HEAD (open or 已决定)
-  stateSource?: 'table' | 'decided-table' | 'prose' | 'history';
+  /** 'stated': no register holds it; a data file, or the front matter of a record or an ADR, says it was decided. */
+  stateSource?: 'table' | 'decided-table' | 'prose' | 'history' | 'stated';
   decidedDay?: Day;
   decidedText?: Md;
   stateHistory?: { t: Time; commit: string; pr?: EntityId; state: string }[];
   /** Decided ODs: the last version of the row in the open table (git history), where `question`,
    *  `concerns`, `tasks` and `recommendation` were read when the current page no longer has them. */
   fromRow?: SourceRef;
-  /** A decision of a switched project (koine/0.3/A05/T02 D3): T57's `seq`. */
-  ledger?: LedgerMark;
+  /** A decision of a switched project (koine/0.3/A05/T02 D3): T57's `seq`, and who answered it (`decision.answer`'s `answered_by`). */
+  ledger?: LedgerMark & { answeredBy?: string };
 }
 
 /**
@@ -1352,6 +1357,30 @@ export interface Core {
   ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
+  /** Where the marked values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
+  origins?: Origins;
+}
+
+/**
+ * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column of a structured table or a data
+ * file (`column`), the ledger export or its events (`ledger`), computed from other values, an initial one too (`derived`),
+ * or read from wording by the old reading (`old`; extractor/old-reading/).
+ */
+export type Origin = 'field' | 'column' | 'ledger' | 'derived' | 'old';
+
+/**
+ * The origins of the marked values (shared/origins.ts reads them). A field `default` does not name for the kind has no mark:
+ * a text as written, an identity, or a value whose mark is not written yet; a missing mark is never "not read by wording".
+ */
+export interface Origins {
+  /** The marked fields of each kind, with the origin a value has unless `except` lists it. */
+  default: Partial<Record<EntityKind, Record<string, Origin>>>;
+  /** The marked kinds of edges, likewise. */
+  edges: Partial<Record<EdgeKind, Origin>>;
+  /** The values whose origin is another: the ids with the same fields together; an edge is `<kind> <from> → <to>`, its field `edge`. */
+  except: { fields: Record<string, Origin>; ids: string[] }[];
+  /** The calls of the old reading, by function, reason and, for `not-switched`, project (the counts of the info `old-reading`). */
+  old: { name: string; reason: string; project?: string; calls: number; files: number }[];
 }
 
 /** data/backlinks.json: entity → documents/entities mentioning it (with line numbers). Scope items,

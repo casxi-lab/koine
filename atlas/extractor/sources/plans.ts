@@ -18,6 +18,7 @@ import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, RepoInfo } from '../
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { alternation, projectPattern } from '../lib/projects.ts';
+import type { OldReading } from '../old-reading/index.ts';
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
@@ -74,6 +75,8 @@ export interface PlansOptions {
    * headers of lib/legacy.ts too. The extractor reads the current pages (default false).
    */
   legacy?: boolean;
+  /** What the old reading may read (old-reading/permit.ts); by default as before the switch. */
+  old?: OldReading;
 }
 
 const AGGREGATED: ReadonlySet<EdgeKind> = new Set<EdgeKind>(['criterion-prereq', 'handoff', 'cross-ref', 'locks', 'version-prereq', 'depends']);
@@ -101,7 +104,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     const plan = parseProjectPlan(files[path], path, ctx, known);
     if (plan) plans.push(plan);
   }
-  const facts = parseProjects(files[PLAN_SOURCES.readme], files[PLAN_SOURCES.repositories], plans, ctx, opts.repos);
+  const facts = parseProjects(files[PLAN_SOURCES.readme], files[PLAN_SOURCES.repositories], plans, ctx, opts.repos, opts.old);
 
   // A closed stage: its version row comes before the project's current version in the version table
   // (progress/README.md names the current one); its plan keeps the headers it was written with (lib/legacy.ts).
@@ -424,9 +427,9 @@ const order = (p: string) => (activeProjects().indexOf(p) + 1 || 99);
  * paths (lib/archive.ts: the plan parsers match paths), with source references where the files are.
  * A link in an archived plan is therefore resolved from the original path, which is right only for
  * links into the archive directory; the one link the parsers read there is the archived plan's link
- * to its archived status page.
+ * to its archived status page. `old`: what the old reading may read at that commit (old-reading/permit.ts).
  */
-export async function extractPlans(ctx: ExtractCtx): Promise<Part> {
+export async function extractPlans(ctx: ExtractCtx, old?: OldReading): Promise<Part> {
   const all = await ctx.snap.list();
   const real = new Map(planPaths(all).map(p => [originalPath(p), p]));
   const files: Record<string, string> = {};
@@ -435,5 +438,5 @@ export async function extractPlans(ctx: ExtractCtx): Promise<Part> {
     if (text !== undefined) files[p] = text;
   }));
   const src: ParseCtx['src'] = (path, line, endLine, anchor) => ctx.src(real.get(path) ?? path, line, endLine, anchor);
-  return parsePlans(files, { buildHead: ctx.buildHead, src }, { repos: ctx.infos, known: all.map(originalPath) });
+  return parsePlans(files, { buildHead: ctx.buildHead, src }, { repos: ctx.infos, known: all.map(originalPath), ...(old ? { old } : {}) });
 }

@@ -1,0 +1,32 @@
+path	prs	change	tasks
+framework/backend-display/src/lib.rs	1	收到溢出后补发焦点离开与整面重画的事件，清剪贴板；测试模块 `overflow`	-
+framework/backend-display/tests/d3_headless_server.rs	1	真实服务器一例	-
+framework/client/src/session.rs	1	溢出事件的说明	-
+framework/platform/src/event.rs	1	提交号写 0 的说明，不动类型	-
+framework/testkit/src/script.rs	1	脚本文法里提交号 0 的说明	-
+framework/ui/src/shell.rs	1;3	PR 1 加一个条件：提交号 0 不交给帧时钟；PR 3 节拍不再记整面、直接呈现之后整面	kosmo/0.3/F02/T01
+framework/ui/src/round/tests.rs	1	框架一侧的按键一例	kosmo/0.3/F02/T00
+framework/sdk/tests/frame_clock_dual_backend.rs	1;3	PR 1 加两例与对端的键盘；PR 3 加连着跳过节拍一例	kosmo/0.3/F02/T01
+desktop/calc/tests/display_server_e2e.rs	1;3	PR 1 加丢弃一帧一例；PR 3 加四个脚本的逐帧核对	-
+display/server-headless/tests/quota_and_flood.rs	1	UD-153：等连接数归零	-
+docs/features/framework/display-backend.md	1	“Keyboard overflow”一节与一条要求	-
+docs/features/framework/platform-interface.md	1	提交号 0 的说明两行	kosmo/0.3/F02/T00
+docs/architecture.md	1;2;3	PR 1 溢出与呈现反馈的几条；PR 2 组件表 `kosmo-render` 一行；PR 3 “为更新区域生成显示列表”与绘制一遍的几处	kosmo/0.3/F01/T00;kosmo/0.3/F02/T00;kosmo/0.3/F02/T01;kosmo/0.3/F08/T00
+framework/render/src/diff.rs	2	新文件：`update_region` 与单元测试	-
+framework/render/src/lib.rs	2	导出与文档	-
+framework/render/tests/partial_redraw.rs	2	1,000 组随机对照、反例与固定例	-
+docs/features/framework/rendering.md	2;3	算更新区域一节、限制与要求	-
+framework/ui/src/round.rs	3	留存上一份、整份生成、比较；要呈现的窗口	kosmo/0.3/F02/T00
+framework/ui/src/round/tests/draw.rs	3	随规则改的断言与新例	-
+framework/ui/src/shell/tests.rs	3	没有归还、呈现失败、推送失败三种改断言；新例	kosmo/0.3/F02/T00;kosmo/0.3/F02/T01
+framework/ui/src/app.rs	3	只改“整面画”的两句文档	kosmo/0.3/F02/T00
+framework/ui/src/lib.rs	3	只改绘制一遍的几句文档	kosmo/0.3/F02/T00;kosmo/0.3/F02/T01
+framework/ui/tests/frame_clock.rs	3	光标一例的断言	kosmo/0.3/F02/T01
+framework/ui/tests/scroll.rs	3	一句注释	-
+framework/backend-headless/tests/focus_nav_vm.rs	3	两处 `full-redraws` 的断言	kosmo/0.3/F02/T01
+framework/backend-headless/tests/scripts/	3	五个 `.expected`，只改 `full-redraws` 行	-
+desktop/shell/src/overlay.rs	3	对话框与面板各留一份没有提交的列表	kosmo/0.3/F02/T00
+desktop/calc/tests/palette.rs	3	公式 (1) 与 (7) 各一例	-
+desktop/kosmo/tests/palette_vm.rs	3	外壳的面板键入与移动选中项各一例	-
+docs/features/framework/runtime.md	3	绘制、呈现的各步与限制	kosmo/0.3/F02/T00;kosmo/0.3/F02/T01
+docs/features/framework/layout.md	3	绘制的两段	kosmo/0.3/F02/T00;kosmo/0.3/F02/T01

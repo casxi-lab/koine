@@ -1,4 +1,4 @@
-// Register rules of sources/status.ts: which tasks a 建议归属 cell assigns and which it says
+// Register rules of sources/status.ts and old-reading/status.ts: which tasks a 建议归属 cell assigns and which it says
 // rejected the finding (data-registers-7, ux-desktop-3), prose states once the owner decided
 // (data-registers-5, KD-33) and "同 KD-34" rows taking the state of the row they repeat.
 //
@@ -12,10 +12,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceRef } from '../../extractor/lib/context.ts';
-import {
-  inheritSameAs, mergeProseDecision, ownerTaskSplit, parseNextBudget, parseProgressReadme, parseStatusPage, proseState, sameAsOf, workIds,
-  type FindingX, type OwnerDecisionX,
-} from '../../extractor/sources/status.ts';
+import { inheritSameAs, ownerTaskSplit, parseNextBudget, proseState, sameAsOf } from '../../extractor/old-reading/status.ts';
+import { mergeProseDecision, parseProgressReadme, parseStatusPage, workIds, type FindingX, type OwnerDecisionX } from '../../extractor/sources/status.ts';
 
 const SHA = '91b6edde01680defa47a3313b25907d6fdd2dc44';
 const PAGE = 'progress/projects/krepi-0.1.md';

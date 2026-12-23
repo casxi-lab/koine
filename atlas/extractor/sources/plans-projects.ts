@@ -9,6 +9,7 @@ import { scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parseMd } from '../../parse/md.ts';
 import { alternation, projectNames } from '../lib/projects.ts';
+import { frozenSentences, OldReading } from '../old-reading/index.ts';
 import { cellAt, headerText, typedTables } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
 import { cell, NONE, plain, resolvePath, splitTop, stageFile, stripTicks } from './plans-util.ts';
@@ -33,7 +34,7 @@ export interface ProjectPlan {
 }
 
 /** A project named in a version table cell or a sentence of progress/README.md: a staged project (lib/projects.ts), as group 1. */
-const projectGroup = () => `(${alternation(projectNames().staged)})`;
+export const projectGroup = () => `(${alternation(projectNames().staged)})`;
 
 /** Version id and label of a version-table cell: "0.1", "0.2 起", "1.0 之后", "编程与证明版（暂记 0.6，次序浮动）". */
 export function versionLabel(project: string, cellPlain: string): { id: EntityId; version: string; floating: boolean } | undefined {
@@ -165,7 +166,7 @@ const REPO_PROJECT: Record<string, ProjectId> = { 'casxi-build': 'build', 'casxi
  * The project a product name, a repository name or a project key names, in any case (the overview writes
  * `casxi · System`, `casxi · CAS`; 0.3's DD-239): a key of the spec's project key table (lib/vocab.ts).
  */
-function projectOfName(name: string): ProjectId | undefined {
+export function projectOfName(name: string): ProjectId | undefined {
   const lower = name.toLowerCase();
   return REPO_PROJECT[lower] ?? vocab().projects.find(p => p === lower);
 }
@@ -185,10 +186,11 @@ const FROZEN_COMMIT = /(?<![0-9A-Za-z_-])(?:main|[a-z][a-z0-9-]*)@`?([0-9a-f]{7,
 
 /**
  * Project entities from progress/README.md and docs/governance/repositories.md, completed with the
- * plan headers. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build).
+ * plan headers. `repos` (RepoInfo of the run) fills in owners the documents leave out (casxi-build); `old` is what the
+ * old reading may read (old-reading/permit.ts), by default as before the switch.
  */
 export function parseProjects(
-  readme: string | undefined, repositories: string | undefined, plans: ProjectPlan[], ctx: ParseCtx, repos: readonly RepoInfo[] = [],
+  readme: string | undefined, repositories: string | undefined, plans: ProjectPlan[], ctx: ParseCtx, repos: readonly RepoInfo[] = [], old = new OldReading(),
 ): ProjectFacts {
   const diags: Diagnostic[] = [];
   const README = 'progress/README.md', REPOS = 'docs/governance/repositories.md';
@@ -315,23 +317,9 @@ export function parseProjects(
       if (m) p.currentVersion = `${m[1]}@${m[2]}`;
       p.src = ctx.src(README, row.line);
     }
-    doc.lines.forEach((line, i) => {
-      const m = /^(casxi|casξ) · (\S+) 于 (\d{4}-\d{2}-\d{2}) (冻结|并入)/.exec(line);
-      if (!m) return;
-      const key = projectOfName(m[2].toLowerCase());
-      if (!key) return;
-      const p = get(key);
-      const sentence = line.slice(0, line.indexOf('。') === -1 ? undefined : line.indexOf('。'));
-      const adr = /ADR-(\d{4})/.exec(sentence);
-      p.displayName ??= `${m[1]} · ${m[2]}`;
-      p.frozenAt = { ...(p.frozenAt ?? {}), day: m[3], ...(adr ? { adr: `ADR-${adr[1]}` } : {}) };
-      const succ = new RegExp(`(?<![0-9A-Za-z_/])${projectGroup()}(?![0-9A-Za-z_/])`).exec(sentence.slice(m[0].length - m[4].length));
-      if (succ) {
-        p.successor = succ[1] as ProjectId;
-        if (!successors.some(s => s.from === key)) successors.push({ from: key, to: succ[1] as ProjectId, label: plain(sentence).slice(0, 160), src: ctx.src(README, i + 1) });
-      }
-      p.state ??= m[4] === '冻结' ? 'frozen' : 'archived';
-    });
+    // Before the migration's columns, the sentences after the table give the freeze and the successor.
+    const permit = projectTyped && projectTyped.b.col(1) !== -1 ? undefined : old.permit({ kind: 'page', file: README, project: 'koine' });
+    if (permit) frozenSentences(permit, doc, { get, successors, src: line => ctx.src(README, line) });
     const build = /build 是(协调仓库)/.exec(readme);
     if (build) get('build').role ??= build[1];
   }

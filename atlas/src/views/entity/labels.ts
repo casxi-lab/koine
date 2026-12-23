@@ -108,6 +108,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
   table: '待决定表',
   'decided-table': '已决定表',
   history: '历史',
+  stated: '数据文件、记录头或 ADR 头',
 };
 
 export const SOURCE_FROM_LABEL: Record<string, string> = {

@@ -189,7 +189,7 @@ kalyx 从 0.1 起算，casxi-cas 的版本序列止于 v0.4.0。
 
 范围说明：
 
-- ENG-FORMAL 承接 0.3 的 OPEN：清单以 0.3 中负责人登号确认的为准，分两种，0.2 登记而照 ADR-0096 的三类再顺延的（如 context-budget 的帧表一半），与 0.3 首次登记即记 OPEN 的；各目标的规格已在 0.3 写成并登记（OD-C36 A2、OD-C39 A2）。经 `kalyx/0.3/V00/T02` 试提取与负责人 2026-12-19 确认（OD-C61），0.2 承接条目中确入本版 ENG-FORMAL 的项为：`src/coefficient/prime` 整条（第②类缺前提检查与 `from_integer` 第①类缺库模型差分）、`src/coefficient/prime.rs` 中 6 个 `num-bigint` 构造/素性函数（第①类缺库模型差分）、`src/context.rs` 中 13 个帧表函数（第①类缺 `Vec::truncate` 库模型差分）与 2 个 `dyn` 构造器 `Context::{new, with_observers}`（D4 非三类条目经负责人明裁入 0.4）；其余承接条目维持 0.3 VERIFIED（第③类为 0 项）。另有一件不是 OPEN：`kalyx/0.3/V03/T01`（series summer）把没有证过的数值函数写成定理的假设，本版有了库模型比对之后去掉；它对区间运算的假设以后另立精化目标，版本未定；它与 `kalyx/0.3/V05/T01` 的其余假设何时去掉没有定（OD-C101，见 [计划变更](../progress/history/kalyx/2026-12-23-od-c96-plan-change.md)）。
+- ENG-FORMAL 承接 0.3 的 OPEN：清单以 0.3 中负责人登号确认的为准，分两种，0.2 登记而照 ADR-0096 的三类再顺延的（如 context-budget 的帧表一半），与 0.3 首次登记即记 OPEN 的；各目标的规格已在 0.3 写成并登记（OD-C36 A2、OD-C39 A2）。经 `kalyx/0.3/V00/T02` 试提取与负责人 2026-12-19 确认（OD-C61），0.2 承接条目中确入本版 ENG-FORMAL 的项为：`src/coefficient/prime` 整条（第②类缺前提检查与 `from_integer` 第①类缺库模型差分）、`src/coefficient/prime.rs` 中 6 个 `num-bigint` 构造/素性函数（第①类缺库模型差分）、`src/context.rs` 中 13 个帧表函数（第①类缺 `Vec::truncate` 库模型差分）与 2 个 `dyn` 构造器 `Context::{new, with_observers}`（D4 非三类条目经负责人明裁入 0.4）；`Context::fmt` 与 `MonomialOrder::fmt` 两个格式化函数也入本版（OD-C64，同样不属三类，承接版本由 `kalyx/0.3/V02/T03` 的改写 PR 改，OD-C104）；其余承接条目维持 0.3 VERIFIED（第③类为 0 项）。另有一件不是 OPEN：`kalyx/0.3/V03/T01`（series summer）把没有证过的数值函数写成定理的假设，本版有了库模型比对之后去掉；它对区间运算的假设以后另立精化目标，版本未定；它与 `kalyx/0.3/V05/T01` 的其余假设何时去掉没有定（OD-C101，见 [计划变更](../progress/history/kalyx/2026-12-23-od-c96-plan-change.md)）。`kalyx/0.3/V02/T03`（context-budget 的计费核心）也把 4 个切断的函数写成假设（OD-C103，见 [计划变更](../progress/history/kalyx/2026-12-23-od-c103-plan-change.md)）：造文字的两条等字符串的库模型，版本未定；读时钟与读取消探针的两条包括调用方自己的实现，不会去掉。
 - X1 的 A2 规格下一版承接 0.2 的发现 CD-20、CD-21（系数域）与 CD-37（多元多项式），随 X1-EXT、X8 排入（OD-C37 A3）；其中素域乘积界一项已由 0.3 的 prime-field 精化（`kalyx/0.3/V01`）核对。
 - 域内次序参照 [代数与数论研究](../docs/research/cas-target/f-algebra-number-theory.md) 与 [线性代数研究](../docs/research/cas-target/g-linear-algebra.md) 的建议顺序，实例化时各用一行引用写进里程碑。
 - X1-EXT 的微分域塔在本版交付，首个调用者是 0.5 的 C1；X8 的首份资源画像是 X1-EXT 中 $K(t)$ 约分的实测。
@@ -222,6 +222,7 @@ kalyx 从 0.1 起算，casxi-cas 的版本序列止于 v0.4.0。
 - 覆盖型依赖由后到的一方登记：B10 规则的持久化由 1.0 的 O6 纳入；H3 的数值求值由 0.6 的 I2 接管。
 - H4 是 X5 多维数组的首个调用者：冻结树集合的多维数组部分随 H4 在本版搬，`array*` 6 个旧命令的向量在本版重放（OD-C37 A4）。
 - `simplify` 保持规范化语义，B7 用新命令名（决策 17）。
+- kamp 的首批请求，正文在 `kamp@cdd3567b:docs/requirements/kalyx.md`，按希望答复的时点分写在 0.5、0.6 与 0.7，实例化时逐条答，收不收那时定，不是承诺（OD-C105 A4）。本版一条（第 1 节）：对区间求值时另给一个连续性字段，取“已证连续”“已证不连续”“没有证明”之一，不把求值成功当作连续；同一工作精度下，输入区间变小，包络不变宽；契约附它的 13 行判定表。它也接受另一种写法：不加字段，契约保证求值成功就是已证连续（条件见原文）。本版实例化之前答，最晚 0.6 实例化之前。
 
 ### 0.6 数值计算
 
@@ -248,6 +249,11 @@ kalyx 从 0.1 起算，casxi-cas 的版本序列止于 v0.4.0。
 - I2 的准随机求积与 M5 共用同一实现；P6 与 I3 共用求值轨迹的表示，P6 又是 I7 与 0.7 中 Q1 的硬前提；批量输入容器用 0.3 的 O1。
 - M1 是 X5 数据表与专门化转换的首个调用者：冻结树集合的这两部分随 M1 在本版搬，`data-*` 8 个旧命令的向量在本版重放（OD-C37 A4、OD-C42 A3）。
 - 跨版本连接在本版接通：H3 被保持的场积分交给 I2；J3 的 Farkas 与无界射线证书、I4 的区间根证书按 P7 格式登记；0.2 留下的 `Evidence::NumericEvidence` 首个公开产生者移交按 [ADR-0104](../docs/decisions/0104-kalyx-0.3-numerical-and-random.md)（OD-C57 A4）由本版 P7 数值证据源承接（0.3 登记为例外，单列于 `kalyx/0.3/F07/T00` D5）。M4 用到的 C1、C2、C5 已在 0.5 交付。
+- kamp 的请求（出处与读法同 0.5），实例化时逐条答：
+  - 连续性一条 0.5 没有答的，这里要答。研究稿 `koine@9e92df61e:docs/research/cas-target/q-graphics-geometry.md:78` 把求值成功读作已证连续，有三处与它合不上：P6 在分段条件未决时取两个分支包络的并（`koine@9e92df61e:docs/research/cas-target/p-interchange.md:448`）；A2 在包络含间断点时取两侧值的并包络，状态为未收敛（`koine@9e92df61e:docs/research/cas-target/a-functions.md:215`）；`numerical_root` 先做区间连续性预检、再二分（`kalyx@bc0e421d9:docs/components/numerical/contract.md:389–400`），预检若以求值成功为准，跳跃点会被当成根（推断，没有实跑）。
+  - 轨迹入口收一份以数据写的停止判据：离给定的点或离自己太近就停，沿稠密输出按给定的间隔检查（第 2 节）。
+  - 微分方程的数值解与拟合结果，在 0.7 的图形内核交付之前能不能先画成点，答能或不能即可（第 3 节）；`v0.6.0` 打标签之前答。
+  - 编译结果把参数的值作输入，换值不重新编译；参数的值收不收代数数（第 5 节）。
 
 ### 0.7 应用内核与用户语言
 
@@ -273,6 +279,7 @@ kalyx 从 0.1 起算，casxi-cas 的版本序列止于 v0.4.0。
 - O8 把 `settings` 与 `settings_version` 落实为正式的设置上下文：角度、进制、精确或近似、复数域模式，在结果中回显，也可以作为依赖；A1 的复主值延拓随复数域模式，作为带版本的语义变更。
 - O5 在本版只交付纯性检查，依赖提取在 0.3（决定 24），边界见 [决定与边界](#决定与边界)；O3 的纯性标注是纯性检查的前提，同版交付。
 - P1 一次补齐全部已登记函数的规范线性形式、LaTeX 与两种 MathML；位数、记数法、分数样式与极坐标由 P1 生成并回显；近似值的十进制显示规则已在 0.3 定下（`approx` 输出行尾的十进制字段，OD-C38 A4），P1 沿用。P2 由编辑器的公式树构造表达式，形式函数须显式声明。
+- kamp 的请求（出处与读法同 0.5），实例化之前答：采样用例集由谁建、放在哪里、用什么许可（第 4 节）；采样、分析与轨迹各入口的进度与分块由单独的接收器参数送出，不放进上下文（第 6 节，与 `kalyx@bc0e421d9:docs/conventions/public-api.md:348–349` 的现行约定相同），随与 kamp 的分界 ADR 定。
 
 ### 1.0 工作流、集成与定版
 

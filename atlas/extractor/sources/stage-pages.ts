@@ -21,7 +21,8 @@
 //   the 承接任务 column (`reserved-next-step`; ADR-0056 decisions 11 and 14): IN PROGRESS starts an item; PLANNED
 //   without an OPEN entry that names it is idle and starts none; in koine (PROJECT_RULES.reservedFirst of
 //   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE, takes an active slot and starts
-//   an item.
+//   an item. The join compares the slots of TS-17 with `## 下一步` (`active-slot-mismatch`), reserved rows included, and
+//   has no check of its own for these (0.3's DD-223).
 // - The current stage status pages (the first link of the record cell of each row of the progress overview's project
 //   table, T16, with their milestone pages), except those of UNREWRITTEN_STATUS_PAGES (koine/0.2/G01/T00, D2 and D3;
 //   docs/governance/metadata.md#计划与状态页的表): a task row's note names no queue position
@@ -51,7 +52,7 @@ import type { ProjectId } from '../../shared/model.ts';
 import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
 import { ruleHas } from '../lib/projects.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
-import { ident, sectionSpan, typedRows } from './stage-read.ts';
+import { findingTablesOf, ident, sectionSpan, typedRows } from './stage-read.ts';
 import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
 import { DERIVED_MARK } from '../../ledger/export/snapshot.ts';
 import { assigneeCell } from './status.ts';
@@ -152,15 +153,10 @@ interface FindingTable {
   rows: { line: number; cells: string[] }[];
 }
 
-/** The tables of the `## 发现登记` section whose header starts with 编号, 日期 and 状态 (the checker's finding_tables). */
+/** The findings tables of the page as the reader of the status pages finds them (stage-read.ts findingTablesOf). */
 export function findingTables(doc: MdDoc): FindingTable[] {
-  const section = doc.allSections().find(s => s.depth === 2 && s.title === '发现登记');
-  if (!section) return [];
-  const disposed = doc.allSections().find(s => s.depth === 3 && s.title === '已处置' && s.line > section.line && section.contains(s.line));
-  const first = findingHeaders().header.slice(0, 3);
-  return doc.tables(section).filter(t => sameList(t.headers.slice(0, 3), first)).map(t => ({
-    line: t.line, header: t.headers.map(h => h.trim()), disposed: disposed !== undefined && t.line > disposed.line,
-    rows: t.rows.map(r => ({ line: r.line, cells: r.cells })),
+  return findingTablesOf(doc, false).map(({ t, disposed }) => ({
+    line: t.line, header: t.headers.map(h => h.trim()), disposed, rows: t.rows.map(r => ({ line: r.line, cells: r.cells })),
   }));
 }
 

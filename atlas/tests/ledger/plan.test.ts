@@ -10,7 +10,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { pageSlots, ledgerSlots } from '../../extractor/page-slots.ts';
+import { pageSlots } from '../../extractor/old-reading/slots.ts';
+import { ledgerSlots } from '../../extractor/page-slots.ts';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';

@@ -14,9 +14,11 @@ import { fileURLToPath } from 'node:url';
 import { parseMd } from '../parse/md.ts';
 import { configureIds, scanRefs } from '../shared/ids.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
+import { OriginMarks } from '../extractor/lib/origins.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
 import { mergeDocFields } from '../extractor/join.ts';
+import { OldReading } from '../extractor/old-reading/index.ts';
 import { shardSearch } from '../extractor/search-shards.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
@@ -659,6 +661,26 @@ const core: Core = {
   ],
 };
 const timeline: Timeline = { commits, events, burnup };
+
+// Where the marked values come from (Core.origins): kalyx 0.2 reads as the switched project, krepi 0.1 from its status page.
+const old = new OldReading([{ project: 'kalyx', stage: '0.2', state: '台账' }]);
+const worded = old.permit({ kind: 'page', file: STATUS_KREPI, project: 'krepi', stage: '0.1' })!;
+worded.count('parseNext');
+const marks = new OriginMarks();
+for (const e of entities) {
+  if (e.kind === 'project') marks.set(e.id, 'column', 'currentVersion');
+  else if (e.kind === 'task' && e.project === 'kalyx') marks.set(e.id, 'ledger', 'work', 'active', 'wait');
+  else if (e.kind === 'task') {
+    marks.set(e.id, 'column', 'work');
+    marks.old(worded, e.id, 'active', 'wait');
+  } else if (e.kind === 'finding') marks.set(e.id, 'column', 'state', 'ownerTasks', 'assignees');
+  else if (e.kind === 'owner-decision') {
+    marks.set(e.id, 'column', 'state');
+    marks.old(worded, e.id, 'tasks', 'decidedBy', 'answeredBy');
+  }
+}
+for (const e of edges) if (e.kind === 'concludes') marks.edge(e, 'field');
+core.origins = marks.origins(core, old).origins;
 
 const files: [string, unknown][] = [
   ['core.json', core],

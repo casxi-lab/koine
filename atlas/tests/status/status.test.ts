@@ -91,11 +91,9 @@ describe('kyto 0.1 status page', () => {
     expect(rows.filter(s => s.kind === 'milestone').map(s => s.id)).toEqual(['kyto/0.1/H00', 'kyto/0.1/H01', 'kyto/0.1/E00', 'kyto/0.1/M00']);
     expect(rows.every(s => s.work === 'PLANNED' && s.result === 'NOT RUN')).toBe(true);
     const t = p.status.get('kyto/0.1/H00/T00')!;
-    expect(t).toEqual(expect.objectContaining({ kind: 'task', queue: 1, page: 'progress/projects/kyto-0.1.md' }));
+    expect(t).toEqual(expect.objectContaining({ kind: 'task', page: 'progress/projects/kyto-0.1.md' }));
     expect(t.src).toEqual({ repo: 'casxi-build', path: 'progress/projects/kyto-0.1.md', sha: SHA, line: 22, anchor: '任务' });
     expect(t.note).toContain('[计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md)');
-    expect(p.status.get('kyto/0.1/M00/T02')?.queue).toBe(14);
-    expect(p.status.get('kyto/0.1/H00')?.queue).toBeUndefined();     // "队列第 1–4 位" is a range
   });
 
   it('has no checkpoint section and three active 下一步 items', () => {
@@ -161,12 +159,14 @@ describe('kalyx 0.1 status page (closed stage)', () => {
     expect([...p.status.values()].every(s => s.work === 'COMPLETE' && s.result === 'PASS')).toBe(true);
     expect(p.checkpoints).toEqual([expect.objectContaining({
       id: 'kalyx@v0.1.0', project: 'kalyx', version: 'kalyx@0.1', tag: 'v0.1.0', order: 0, tagged: true,
-      sha: 'f9ca441', tagObject: 'f86d501',
-      retracted: [{ sha: 'b07e0c5', tagObject: '989293c', text: '首次打的 → `b07e0c5`（标签对象 `989293c`）已按负责人决定撤回' }],
+      sha: 'f9ca441',
       records: ['progress/history/kalyx/2026-11-07-checkpoint-v0.1.0-retag.md', 'progress/history/kalyx/2026-11-07-checkpoint-v0.1.0.md'],
       day: '2026-11-07',
     })]);
     expect(p.checkpoints[0].src.line).toBe(43);
+    // The tag object and the retracted tag of the cell's wording are the join's, from the tag and the checkpoint records.
+    expect(p.checkpoints[0]).not.toHaveProperty('tagObject');
+    expect(p.checkpoints[0]).not.toHaveProperty('retracted');
   });
 
   it('has no 下一步 items (prose only)', () => {
@@ -246,8 +246,8 @@ describe('krepi 0.1 status page (excerpt)', () => {
 
   it('reads BLOCKED and IN PROGRESS rows and finding events in notes', () => {
     expect(notInfo(p)).toEqual([]);
-    expect(p.status.get('krepi/0.1/F00/T04')).toEqual(expect.objectContaining({ work: 'BLOCKED', result: 'NOT RUN', queue: 23 }));
-    expect(p.status.get('krepi/0.1/F04/T08')).toEqual(expect.objectContaining({ work: 'IN PROGRESS', queue: 20 }));
+    expect(p.status.get('krepi/0.1/F00/T04')).toEqual(expect.objectContaining({ work: 'BLOCKED', result: 'NOT RUN' }));
+    expect(p.status.get('krepi/0.1/F04/T08')).toEqual(expect.objectContaining({ work: 'IN PROGRESS' }));
     expect(p.status.get('krepi/0.1/F04/T08')?.findingEvents).toEqual(
       ['KD-161', 'KD-162', 'KD-163'].map(finding => ({ finding, event: 'registered' })));
     expect(p.status.get('krepi/0.1/F03/T08')?.findingEvents).toEqual([
@@ -352,7 +352,7 @@ describe('historical and future formats', () => {
       ['MD-23', 'unknown', 'column', false], ['MD-20', 'resolved', 'column', true],
     ]);
     expect(finding(p, 'MD-21')).toEqual(expect.objectContaining({
-      sourceTask: 'kyto/0.2/H00/T00', sourceBatch: 2, sourceText: '`kyto/0.2/H00/T00` 批 2',
+      sourceTask: 'kyto/0.2/H00/T00', sourceText: '`kyto/0.2/H00/T00` 批 2',
       sourceRecord: 'progress/history/kyto/2026-11-21-h00-t00-batch2.md',
       ownerTasks: ['kyto/0.2/H00/T01', 'kyto/0.2/H00/T02'],
     }));

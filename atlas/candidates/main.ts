@@ -1,51 +1,46 @@
-// Candidates command (`npm run candidates -- <four-kinds|assignees>`): the values a backfill writes,
+// Candidates command (`npm run candidates -- four-kinds`): the values a backfill writes,
 // read from an existing bundle, each with what it rests on. It never runs the extractor and never
 // writes to the bundle or a repository.
 //
 //   four-kinds  the front matter fields of the research, architecture, governance and product
 //               documents that can be filled in mechanically (kind, date, baseline, codes), read as
 //               koine's scripts/check_metadata.py read them (docs/governance/metadata.md#研究架构治理与产品)
-//   assignees   the 承接任务 cell of every row of the two findings tables of each current stage
-//               status page, from 建议归属 (docs/governance/metadata.md#计划与状态页的表); on a page
-//               that has the column, whether the cell as written matches it
 //
+// The backfill of the 承接任务 column (koine/0.1/C00/T02, 2026-11) had the subcommand `assignees`, which read 建议归属
+// (the old reading ownerTaskSplit); koine/0.3/A02/T01 batch 3 removed it: the column is written and the ledger assigns.
 // A value the reading cannot decide is `?` (status needs-owner) and the basis says why. Output is
 // text, one header line and one tab-separated line per row (target, field, candidate, basis), or
 // with --json one object of the types in shared/candidates.ts. The bundle is the directory given by
 // --data, else ATLAS_DATA_OUT, else public/data. Snapshot commits are looked up in the local
 // checkouts the extractor reads (extractor/lib/repos.ts) with `git rev-parse` only. Exit code 0 with
-// the rows (some needing the owner, or none), 1 when --page is not a current stage status page of
-// the bundle, 2 on a usage error or when there is no bundle, 3 on any other failure (nothing on
-// standard output; the message on one line, then the stack trace, on standard error).
+// the rows (some needing the owner, or none), 2 on a usage error or when there is no bundle, 3 on any
+// other failure (nothing on standard output; the message on one line, then the stack trace, on
+// standard error).
 
 import { posix } from 'node:path';
 import { parseArgs } from 'node:util';
-import type { Core, Doc, Entity, EntityId, Finding, Project, Version } from '../shared/model.ts';
+import type { Core, Doc, Entity, EntityId } from '../shared/model.ts';
 import { HIDDEN_LIFECYCLES } from '../shared/model.ts';
 import type { CandidateKind, CandidateRow, Candidates } from '../shared/candidates.ts';
-import { configureIds, idKeys, parseWorkId } from '../shared/ids.ts';
 import { originalPath } from '../extractor/lib/archive.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { DOCUMENTS_PAGE, globMatch, parseDocumentRules, type DocumentRules } from '../extractor/lib/documents.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
-import { parseMd } from '../parse/md.ts';
+import { parseMd, type MdDoc } from '../parse/md.ts';
 import { docScopeOf, METADATA_PAGE, parseMetadataRules, type MetadataRules, type ResearchGroup } from '../extractor/lib/metadata.ts';
 import { parseTableSpec, withTableSpec } from '../extractor/lib/spec.ts';
-import { codeShape, vocab } from '../extractor/lib/vocab.ts';
+import { codeShape } from '../extractor/lib/vocab.ts';
 import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
-import { createSlugger } from '../parse/slug.ts';
-import { assigneesOf, ownerTaskSplit, workIds } from '../extractor/sources/status.ts';
 import { dataDir, isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { shardLines, type Env, type LinesOf } from '../slice/main.ts';
 
-const KIND_SET: Record<CandidateKind, true> = { 'four-kinds': true, assignees: true };
+const KIND_SET: Record<CandidateKind, true> = { 'four-kinds': true };
 export const KINDS = Object.keys(KIND_SET) as CandidateKind[];
 
 const USAGE = [
-  'usage: npm run candidates -- <four-kinds|assignees> [--data <dir>] [--page <path>] [--json]',
+  'usage: npm run candidates -- four-kinds [--data <dir>] [--json]',
   '  four-kinds   kind, date, baseline and codes of the research, architecture, governance and product documents',
-  '  assignees    the 承接任务 cell of every findings row of the current stage status pages (--page: one of them)',
 ].join('\n');
 
 /** The options of `npm run candidates`. */
@@ -53,8 +48,6 @@ export interface CandidatesOptions {
   kind: CandidateKind;
   /** `--data <dir>`, as given. */
   data?: string;
-  /** `--page <path>` (assignees). */
-  page?: string;
   json: boolean;
 }
 
@@ -63,11 +56,11 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run candidates`; throws UsageError. */
 export function parseCandidatesArgs(argv: readonly string[]): CandidatesOptions {
-  let parsed: { values: { data?: string; page?: string; json?: boolean }; positionals: string[] };
+  let parsed: { values: { data?: string; json?: boolean }; positionals: string[] };
   try {
     parsed = parseArgs({
       args: [...argv],
-      options: { data: { type: 'string' }, page: { type: 'string' }, json: { type: 'boolean' } },
+      options: { data: { type: 'string' }, json: { type: 'boolean' } },
       strict: true,
       allowPositionals: true,
     });
@@ -79,11 +72,7 @@ export function parseCandidatesArgs(argv: readonly string[]): CandidatesOptions 
   if (kind === undefined) throw new UsageError('missing command');
   if (!Object.hasOwn(KIND_SET, kind)) throw new UsageError(`unknown command ${kind} (known: ${KINDS.join(', ')})`);
   if (extra.length > 0) throw new UsageError(`${kind}: unexpected argument ${extra[0]}`);
-  if (values.page !== undefined && kind !== 'assignees') throw new UsageError(`--page is an option of assignees, not of ${kind}`);
-  return {
-    kind: kind as CandidateKind, json: values.json ?? false,
-    ...(values.data !== undefined ? { data: values.data } : {}), ...(values.page !== undefined ? { page: values.page } : {}),
-  };
+  return { kind: kind as CandidateKind, json: values.json ?? false, ...(values.data !== undefined ? { data: values.data } : {}) };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -122,34 +111,11 @@ export function leadLines(prose: readonly string[]): { line: number; text: strin
   return out;
 }
 
-const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/u;
-
-/**
- * The anchor of the heading on each line, as check-docs.py made anchors (koine's scripts/heading_anchors.py, deleted in
- * koine/0.3/A01/T02 batch 1): GitHub's, github-slugger on the heading's rendered text, with -1, -2 … for repeats that
- * skip anchors already used. The heading lines are check-docs.py's (ATX headings at the start of a line); their text is
- * the one parse/md.ts renders.
- */
-export function headingAnchors(prose: readonly string[]): Map<number, string> {
-  const next = createSlugger();
-  const out = new Map<number, string>();
-  prose.forEach((line, i) => {
-    const h = HEADING.exec(line);
-    if (h) out.set(i + 1, next(parseMd(line).headings[0]?.text ?? h[2]));
-  });
-  return out;
-}
-
 // The readings of docs/governance/metadata.md#页首的行与对应的字段 and #代码, as check_metadata.py wrote them.
 /** The date line: the first non-empty line of the lead opens with a label ending in 日期, a full-width colon and a date. */
 const DATE_LINE = /^(?:- )?[^\s：]*日期：(\d{4}-\d{2}-\d{2})/u;
 /** A commit in the lead: `@` and 7–40 hexadecimal digits, in backticks or not; followed by `:` it quotes a file. */
 const LEAD_COMMIT = /@`?([0-9a-f]{7,40})(?![0-9A-Za-z_])`?(:?)/g;
-/**
- * A code section: a level-2 or level-3 heading whose text starts with a code, a word that the code
- * shapes of the group's project match (the project key table, DD-149; extractor/lib/vocab.ts codeShape).
- */
-const SECTION_HEADING = /^(#{2,3}) (\S+)(?: |$)/;
 /** A row of a code table that links a word, a code when the code shapes match it. */
 const LINK_ROW = /^\| \[([^\]\s]+)\]\(<?([^)\s>]+)>?\) \|/;
 
@@ -207,24 +173,6 @@ async function rulesPage<T>(inp: Input, path: string, parse: (text: string) => T
   return doc ? parse((await inp.linesOf(doc)).join('\n')) : undefined;
 }
 
-/**
- * Run `fn` with the table spec of the bundle's metadata.md and the identifier grammar of its key tables, as the extractor
- * read them (koine/0.3/A02/T02): the 承接任务 column names the tasks of the founded projects of the project key table
- * (extractor/sources/status.ts assigneesOf). The grammar is restored after; without the page, `fn` runs as it is.
- */
-async function withBundleSpec<T>(inp: Input, fn: () => Promise<T>): Promise<T> {
-  const ctx = parseCtx(inp.core.repos.find(r => r.key === 'casxi-build')?.head ?? '');
-  const spec = await rulesPage(inp, METADATA_PAGE, t => parseTableSpec(t, ctx).spec);
-  if (!spec) return fn();
-  const before = idKeys();
-  configureIds(vocab(spec).ids);
-  try {
-    return await withTableSpec(spec, fn);
-  } finally {
-    configureIds(before);
-  }
-}
-
 // ------------------------------------------------------------------------------------------------
 // four-kinds
 
@@ -263,22 +211,28 @@ class Checkouts {
 const checkoutOf = (key: string): string | undefined =>
   key === 'koine' ? 'casxi-build' : (REPO_KEYS as readonly string[]).includes(key) ? key : undefined;
 
+/**
+ * A document's headings and their anchors from the parse layer, as the gate reads the code tables and code sections
+ * (extractor/sources/front-matter.ts codeTable, checkCodes; koine/0.3/A02/T01, 0.3's DD-231): a candidate is what the
+ * gate accepts, with Setext headings and the headings of block quotes and lists counted among the anchors.
+ */
+const headingsOf = (lines: readonly string[]): Pick<MdDoc, 'headings'> => parseMd(lines.join('\n'));
+
 interface CodeEntry { line: number; path: string; anchor: string }
 
 /** The rows of a group's code table: code → the rows that link it, with the file and anchor linked. */
 async function codeTable(inp: Input, table: NonNullable<ResearchGroup['codeTable']>, project: string): Promise<Map<string, CodeEntry[]> | string> {
   const doc = inp.docs.get(table.path);
   if (!doc) return `the code table ${table.path} is not in the bundle`;
-  const prose = proseLines(await inp.linesOf(doc));
-  const anchors = headingAnchors(prose);
-  const start = [...anchors].find(([, a]) => a === table.anchor)?.[0];
-  if (start === undefined) return `${table.path} has no section #${table.anchor}`;
-  const level = HEADING.exec(prose[start - 1])![1].length;
+  const lines = await inp.linesOf(doc);
+  const prose = proseLines(lines);
+  const { headings } = headingsOf(lines);
+  const heading = headings.find(h => h.anchor === table.anchor);
+  if (!heading) return `${table.path} has no section #${table.anchor}`;
+  const end = headings.find(h => h.line > heading.line && h.depth <= heading.depth)?.line ?? prose.length + 1;
   const out = new Map<string, CodeEntry[]>();
-  for (let n = start + 1; n <= prose.length; n++) {
-    const line = prose[n - 1];
-    if (new RegExp(`^#{1,${level}}\\s`).test(line)) break;
-    const m = LINK_ROW.exec(line);
+  for (let n = heading.line + 1; n < end; n++) {
+    const m = LINK_ROW.exec(prose[n - 1]);
     if (!m || !codeShape(project).test(m[1])) continue;
     const hash = m[2].indexOf('#');
     const target = hash === -1 ? m[2] : m[2].slice(0, hash);
@@ -303,7 +257,8 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
     basis: rule ? `category table row ${category}${pattern ? `, path rule ${pattern}` : ''}` : `category ${category} of the bundle`,
   });
   if (category !== 'research') return rows;
-  const prose = proseLines(await inp.linesOf(doc));
+  const lines = await inp.linesOf(doc);
+  const prose = proseLines(lines);
   const lead = leadLines(prose);
 
   // date: the date line.
@@ -350,12 +305,11 @@ async function documentRows(inp: Input, doc: Doc, docRules: DocumentRules | unde
   const { scope } = docScopeOf(target, meta?.researchGroups);
   if (scope !== 'research-domain') return rows;
   const group = meta!.researchGroups!.find(g => target.startsWith(g.dir))!;
-  const anchors = headingAnchors(prose);
-  const sections: { line: number; code: string; anchor: string }[] = [];
-  prose.forEach((l, i) => {
-    const m = SECTION_HEADING.exec(l);
-    if (m && codeShape(group.project).test(m[2])) sections.push({ line: i + 1, code: m[2], anchor: anchors.get(i + 1) ?? '' });
-  });
+  // A code section is a level-2 or level-3 heading whose text starts with a code, a word that the code shapes of the
+  // group's project match (the project key table, DD-149; extractor/lib/vocab.ts codeShape).
+  const sections = headingsOf(lines).headings.filter(h => h.depth === 2 || h.depth === 3)
+    .map(h => ({ line: h.line, code: /^(\S+)(?: |$)/.exec(h.text)?.[1] ?? '', anchor: h.anchor }))
+    .filter(s => codeShape(group.project).test(s.code));
   const problems: string[] = [];
   const prefix = posix.basename(target).split('-')[0].toUpperCase();
   if (sections.length === 0) problems.push('no code section');
@@ -423,90 +377,6 @@ async function fourKinds(inp: Input): Promise<CandidateRow[]> {
 }
 
 // ------------------------------------------------------------------------------------------------
-// assignees
-
-/** The current stage status pages: the status page of each project's current version, by path. */
-export function stagePages(inp: Input): { path: string; column: boolean }[] {
-  const out: { path: string; column: boolean }[] = [];
-  for (const e of inp.core.entities) {
-    if (e.kind !== 'project') continue;
-    const v = (e as Project).currentVersion ? inp.entities.get((e as Project).currentVersion!) as Version | undefined : undefined;
-    const doc = v?.statusPage ? inp.docs.get(v.statusPage) : undefined;
-    if (doc) out.push({ path: doc.path, column: v!.assigneeColumn === true });
-  }
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-}
-
-/** `—`, or the tasks backticked and joined by `、` (the column's writing). */
-const cell = (tasks: readonly string[]) => (tasks.length === 0 ? '—' : tasks.map(t => `\`${t}\``).join('、'));
-
-/**
- * What 建议归属 gives for the column: the reading of the extractor (ownerTaskSplit) and the column's rules.
- * `mechanical` means the reading alone decides; a task it names is the extractor's inference, which
- * can name a task the cell does not assign the finding to, so koine/0.1/C00/T02 checks each row.
- */
-export function fromOwner(owner: string, defined: ReadonlySet<string>): { candidate: string; mechanical: boolean; basis: string } {
-  const { owners, rejected } = ownerTaskSplit(owner);
-  const named = workIds(owner);
-  const examples = named.filter(id => !owners.includes(id) && !rejected.includes(id));
-  const text = owner.replace(/\]\([^)]*\)/g, ']').replace(/`/g, '');
-  /** The words from 20 characters before `text[i]` to 40 after the `n` characters from there, cut to `max`. */
-  const around = (i: number, n: number, max = 80) => quote(`${i > 20 ? '…' : ''}${text.slice(Math.max(0, i - 20), i + n + 40)}`, max);
-  /** The words around the ids as written (a range's inner ids are not), else the whole cell. */
-  const at = (...ids: string[]) => {
-    const found = ids.map(id => ({ i: text.indexOf(id), n: id.length })).filter(x => x.i !== -1);
-    if (found.length === 0) return quote(text);
-    const from = Math.min(...found.map(x => x.i)), to = Math.max(...found.map(x => x.i + x.n));
-    return around(from, to - from, Math.max(80, to - from + 62));
-  };
-  const tasks = owners.filter(id => parseWorkId(id)?.isTask);
-  const others = owners.filter(id => !parseWorkId(id)?.isTask);
-  if (others.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${others.join(', ')}, which is not a task: ${at(others[0])}` };
-  // The column names only tasks of the founded projects (assigneesOf, check_krepi_stages.py; koine/0.3/A02/T02).
-  const offColumn = tasks.filter(id => assigneesOf(`\`${id}\``).problem !== undefined);
-  if (offColumn.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${offColumn.join(', ')}, which the 承接任务 column cannot name: ${at(offColumn[0])}` };
-  const unknown = tasks.filter(id => !defined.has(id));
-  if (unknown.length > 0) return { candidate: '?', mechanical: false, basis: `建议归属 names ${unknown.join(', ')}, which no stage plan defines (or it is cancelled): ${at(unknown[0])}` };
-  if (tasks.length > 1) return { candidate: '?', mechanical: false, basis: `建议归属 names ${tasks.length} tasks, ${tasks.join(', ')}: which of them handle it is judged row by row (ADR-0056 复核条件): ${at(...tasks)}` };
-  if (tasks.length === 1) return { candidate: cell(tasks), mechanical: true, basis: `建议归属 names ${tasks[0]}: ${at(tasks[0])}` };
-  if (rejected.length > 0) return { candidate: '—', mechanical: true, basis: `建议归属 names ${rejected.join(', ')} only to say ${rejected.length > 1 ? 'they' : 'it'} did not take it: ${at(rejected[0])}` };
-  if (examples.length > 0) return { candidate: '—', mechanical: true, basis: `建议归属 names ${examples.join(', ')} only in an example: ${at(examples[0])}` };
-  const left = /交(?:由)?负责人/.exec(text);
-  if (left) return { candidate: '—', mechanical: true, basis: `建议归属 names no task and leaves it to the owner: ${around(left.index, left[0].length)}` };
-  return { candidate: '—', mechanical: true, basis: `建议归属 names no task${text.trim() ? `: ${quote(text)}` : ''}` };
-}
-
-async function assignees(inp: Input, pages: { path: string; column: boolean }[]): Promise<CandidateRow[]> {
-  const defined = new Set(inp.core.entities.filter(e => e.kind === 'task' && (e as { work?: string }).work !== 'CANCELLED' && !(e as { cancelled?: unknown }).cancelled).map(e => e.id));
-  const rows: CandidateRow[] = [];
-  for (const page of pages) {
-    const findings = inp.core.entities.filter((e): e is Finding => e.kind === 'finding' && (e as Finding).present && e.src?.path === page.path)
-      .sort((a, b) => (a.src!.line ?? 0) - (b.src!.line ?? 0));
-    // The 承接任务 cell as written, by row line (the last cell of a table whose last header is the column).
-    const written = new Map<number, string>();
-    if (page.column) {
-      const doc = inp.docs.get(page.path)!;
-      for (const t of parseMd((await inp.linesOf(doc)).join('\n')).tables()) {
-        if (t.headers.at(-1) !== '承接任务') continue;
-        for (const r of t.rows) written.set(r.line, (r.cells[t.headers.length - 1] ?? '').trim());
-      }
-    }
-    for (const f of findings) {
-      const g = fromOwner(f.owner, defined);
-      const base = { target: f.number, field: '承接任务', candidate: g.candidate, path: page.path, ...(f.src?.line !== undefined ? { line: f.src.line } : {}) };
-      if (!page.column) {
-        rows.push({ ...base, status: g.mechanical ? 'mechanical' : 'needs-owner', basis: g.basis });
-        continue;
-      }
-      const w = written.get(f.src?.line ?? -1) ?? '';
-      const same = w === g.candidate;
-      rows.push({ ...base, status: same ? 'matches' : 'differs', written: w, basis: same ? `column as written; ${g.basis}` : `column ${w === '' ? '(empty)' : w}, not as 建议归属 gives; ${g.basis}` });
-    }
-  }
-  return rows;
-}
-
-// ------------------------------------------------------------------------------------------------
 // Output and entry point
 
 /** The text output: a header line, then one tab-separated line per row. */
@@ -543,21 +413,7 @@ async function runCandidates(argv: readonly string[], env: Env): Promise<Candida
   try {
     const core = await readBundleFile(dir, 'core.json', isCore, 'an object with the lists repos, entities, edges and diagnostics');
     const inp = input(core, shardLines(dir), env);
-    let rows: CandidateRow[];
-    let page: string | undefined;
-    if (opts.kind === 'four-kinds') rows = await fourKinds(inp);
-    else {
-      const pages = stagePages(inp);
-      let chosen = pages;
-      if (opts.page !== undefined) {
-        const p = posix.normalize(opts.page.replace(/^\.\//, ''));
-        chosen = pages.filter(x => x.path === p);
-        if (chosen.length === 0) return { code: 1, stdout: '', stderr: `not a current stage status page: ${opts.page} (pages: ${pages.map(x => x.path).join(', ')})\n` };
-        page = chosen[0].path;
-      }
-      rows = await withBundleSpec(inp, () => assignees(inp, chosen));
-    }
-    const out: Candidates = { kind: opts.kind, repos: core.repos.map(r => ({ key: r.key, head: r.head })), ...(page ? { page } : {}), rows };
+    const out: Candidates = { kind: opts.kind, repos: core.repos.map(r => ({ key: r.key, head: r.head })), rows: await fourKinds(inp) };
     return { code: 0, stdout: opts.json ? `${JSON.stringify(out, null, 2)}\n` : formatText(out), stderr: '' };
   } catch (e) {
     if (!(e instanceof NoBundleError)) throw e;

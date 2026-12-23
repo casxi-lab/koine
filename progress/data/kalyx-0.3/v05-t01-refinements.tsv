@@ -1,0 +1,15 @@
+refinement	functions	premises	frozen_obligations	content
+PremisesSatisfiable	-	-	-	下面各前提能同时兑现：给出一组具体的函数满足它们；反例一条：返回第一个元素的 pop 不满足 PopsLast
+TreeAbstractionFaithful	-	-	-	把提取出的 Tree、MapKey、SliceBounds、CopyShape、Truth 译成规格类型的函数保持区别：两棵树的像相等时，除整数外逐处相同，整数处只得出 integerOf 相等。不要求 integerOf 是单射：number.Integer 是没有内容的 axiom 类型，单射的存在证不出来
+StartsCharacterRefines	starts_character	-	text-scan	对每个字节正常返回，值等于 startsCharacter
+CharCountRefines	char_count	BytesOf;ChargeRefines	text-scan	返回值、错误与结束时的 context 都等于 charCount
+CharOffsetRefines	char_offset	BytesOf;ChargeRefines	text-scan	同上，对任何位置等于 charOffset
+SmallerRefines	smaller	-	traversal-charges	对任何两个 u64 等于 smaller
+SliceBoundsRefines	slice_bounds	-	slice-bounds	对任何三个 usize 等于 sliceBounds
+CompareKeysRefines	compare_keys	KeyImplements;ChargeRefines	key-comparison-sequence;key-comparison-success	对任何键类型与任何 Key 实现等于 compareKeys；键长到 u64::MAX 时饱和加法与规格不同，由 KeyImplements 排除；KeyImplements 只说陈述中出现的键
+SameKeysRefines	same_keys;same_keys_walk	KeyImplements;ChargeRefines	key-comparison-success	等于 sameKeys，长度不同时不计费
+FinishRefines	finish	-	traversal-charges	四种形状逐个等于 finish
+CopyItemsRefines	copy_items	PopsLast;StringClone;MapKeyImplements;AtomReturns;ChargeRefines;StackFits	traversal-charges	对任何 Atom 实现等于 copyItems，包括每次计费失败时的错误与 context
+EqualWalkRefines	equal_walk	PopsLast;StringLen;StringEq;StringCmp;MapKeyImplements;AtomReturns;ChargeRefines;StackFits;StringsFit;SameLength	traversal-charges	两边等长时等于从 true 起的 equalWalk；原子比较返回的错误原样传出
+EqualItemsRefines	equal_items	PopsLast;StringLen;StringEq;StringCmp;MapKeyImplements;AtomReturns;ChargeRefines;StackFits;StringsFit	traversal-charges	等于 equalItems，不要求等长
+CollectionVectorWitnesses	starts_character;char_count;char_offset;smaller;slice_bounds;compare_keys;finish;copy_items;equal_items;equal_walk	同各函数的前提	-	向量清单的各条

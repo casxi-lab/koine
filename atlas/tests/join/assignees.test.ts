@@ -2,8 +2,9 @@
 // scenarios S1–S12 of the repository's scripts/test_krepi_stages.py (its KoineFindings and
 // KrepiFindings cases) state them for the check script: the cells are read by sources/status.ts,
 // the reserved rows come from the stage plan's SR line (sources/plans-stage.ts) and the join
-// computes whether they are runnable and cross-checks 下一步. Where the script reports an error, the
-// extractor gives a warning (active-slot-mismatch); the cells themselves are judged by the stage checks, the script's
+// computes whether they are runnable. The join compares the active slots with 下一步 (the warning
+// active-slot-mismatch); whether 下一步 lists a reserved row is the stage checks' alone (the error reserved-next-step,
+// sources/stage-pages.ts; koine/0.3/A02/T01 D6), as are the cells themselves, the script's
 // judgments that koine/0.3/A01/T01 batch 2 moved (sources/stage-pages.ts, errors finding-assignee-format and
 // finding-assignee-unknown, tests/stages/findings.test.ts), so the reader and the join only read them;
 // where the script's rule is one the extractor does not apply (the pages of LEGACY_FINDING_HEADER,
@@ -231,7 +232,7 @@ describe('reserved rows (S7–S12)', () => {
 
   it('S8: no OPEN row names it, yet 下一步 starts an item with it', () => {
     const fs = [finding('DD-01', KOINE_PAGE, assigned([C0]))];
-    expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([`${A1}: 下一步 lists it, but the reserved row is idle: no OPEN finding names it in 承接任务`]);
+    expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([]);   // reserved-next-step says it
     // An item names it later: the item is the first task's (the page parser takes the first id).
     const p = parsePage(statusPage([], [], NEW_HEADER, NEW_HEADER, `## 下一步\n\n1. \`${A0}\`：之后才是 \`${A1}\`。\n`));
     expect(p.next.map(n => n.task)).toEqual([A0]);
@@ -244,7 +245,7 @@ describe('reserved rows (S7–S12)', () => {
     const kd189 = finding('KD-189', KREPI_PAGE, { ...assigned([]), owner: `负责人决定；\`${T0}\` 只是例句` });
     const run = (listed: string[]) => slotWarnings(input(tasks, [kd189], listed.map((id, i) => next(id, i + 1, KREPI_PAGE)), [pageInfo(KREPI_PAGE, true)]));
     expect(run([T1])).toEqual([]);
-    expect(run([T0, T1])).toEqual([`${T0}: 下一步 lists it, but the reserved row is idle: no OPEN finding names it in 承接任务`]);
+    expect(run([T0, T1])).toEqual([]);
   });
 
   it('S7, krepi: a runnable reserved row waits for its queue position among the first three runnable tasks', () => {
@@ -259,7 +260,7 @@ describe('reserved rows (S7–S12)', () => {
 
   it('S10: the row that names it is RESOLVED in the disposed table', () => {
     const fs = [finding('DD-01', KOINE_PAGE, { ...assigned([A1]), state: 'resolved', resolvedTable: true })];
-    expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([`${A1}: 下一步 lists it, but the reserved row is idle: no OPEN finding names it in 承接任务`]);
+    expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([]);
     expect(slotWarnings(koine({}, fs, [A0, G0]))).toEqual([]);
   });
 
@@ -279,8 +280,8 @@ describe('reserved rows (S7–S12)', () => {
     const fs = [finding('DD-01', KOINE_PAGE, { ...assigned([A1]), state: 'absorbed' })];
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A1, A0, G0]))).toEqual([]);
-    // Outside the active slots (a dependency is not COMPLETE) it is still IN PROGRESS: 下一步 lists it.
-    expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, G0]))).toEqual([`${A1}: the reserved row is IN PROGRESS, but 下一步 does not list it`]);
+    // Outside the active slots (a dependency is not COMPLETE) it is still IN PROGRESS, so 下一步 lists it: reserved-next-step's.
+    expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, G0]))).toEqual([]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, A1, G0]))).toEqual([]);
   });
 

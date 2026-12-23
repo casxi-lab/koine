@@ -2,6 +2,7 @@ file	reads
 tests/documents/cas-refs.test.ts	progress/data/koine-0.3/a01-t03-cas-refs.tsv
 tests/documents/frozen-lock.test.ts	progress/data/koine-0.3/a01-t03-frozen-lock.tsv; progress/history/koine/2026-12-08-a01-t03-start.md
 tests/mutation/records.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
+tests/mutation/status.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
 tests/mutation/tables.test.ts	progress/data/koine-0.3/a02-t01-samples.tsv
 tests/plans/code-lists.test.ts	progress/data/koine-0.3/a04-t01-d2-cases.tsv
 tests/records/head-only.test.ts	progress/history/kosmo/2026-11-14-f00-t04-close.md
