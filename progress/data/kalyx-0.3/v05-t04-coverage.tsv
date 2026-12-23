@@ -1,0 +1,10 @@
+kind	tag	part	stored	context	statements	own_statements	stored_test	context_test
+text	0x44	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R01	C01
+list	0x45	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R02	C02
+tuple	0x46	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R03	C03
+record	0x47	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R04	C04
+map	0x48	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R05	C05
+iterator	0x49	第二份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R06	C06
+user-function	0x4A	第三份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R07	C07
+program	0x4B	第三份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R08	C08
+random-stream	0x4D	第三份	缺	缺	StoredCompositeValues;CompositeContextEntryPoints	0	R09	C09

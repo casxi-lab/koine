@@ -1,0 +1,61 @@
+production	location	shapes	note	tasks
+expression	kalyx@16f2a6881:docs/semantics.md:77	sum	只有一个 term 时不成节点	-
+term	kalyx@16f2a6881:docs/semantics.md:78	product	只有一个 unary 时不成节点	-
+unary	kalyx@16f2a6881:docs/semantics.md:79	negate	取负成节点	-
+power	kalyx@16f2a6881:docs/semantics.md:80	power	没有指数时不成节点	-
+primary	kalyx@16f2a6881:docs/semantics.md:81	-	括号不成节点；其余各选项落到各自的形状	-
+value_call	kalyx@16f2a6881:docs/semantics.md:86	-	六个选项落到各自的形状	-
+registered_call	kalyx@16f2a6881:docs/semantics.md:92	call	与用户函数调用同一形状，由名字分开	-
+piecewise_call	kalyx@16f2a6881:docs/semantics.md:93	piecewise	-	-
+derivative_call	kalyx@16f2a6881:docs/semantics.md:94	derivative	-	-
+substitute_call	kalyx@16f2a6881:docs/semantics.md:95	substitute	-	-
+real_root_call	kalyx@16f2a6881:docs/semantics.md:96	root	-	-
+complex_root_call	kalyx@16f2a6881:docs/semantics.md:97	croot	-	-
+binding	kalyx@16f2a6881:docs/semantics.md:98	substitute	名字与值并入 substitute	-
+condition	kalyx@16f2a6881:docs/semantics.md:100	ctrue	两个真值词；其余选项落到各自的形状	-
+connective_call	kalyx@16f2a6881:docs/semantics.md:105	not;and;or	-	-
+predicate_call	kalyx@16f2a6881:docs/semantics.md:107	defined;property	-	-
+property_head	kalyx@16f2a6881:docs/semantics.md:108	property	写成性质代码	-
+comparison	kalyx@16f2a6881:docs/semantics.md:109	comparison	-	-
+relation	kalyx@16f2a6881:docs/semantics.md:110	comparison	写成关系代码	-
+property_name	kalyx@16f2a6881:docs/semantics.md:113	property	写成性质代码	-
+number	kalyx@16f2a6881:docs/semantics.md:125	number	值取最简分数，末尾的 0 不保留	-
+identifier	kalyx@16f2a6881:docs/semantics.md:126	constant;undefined;symbol	pi、i 与 undefined 各成一种，其余是名字	-
+literal_input	kalyx@16f2a6881:docs/components/syntax/contract.md:531	-	入口，不是值种类的一部分	kalyx/0.3/F03/T04
+lit_expr	kalyx@16f2a6881:docs/components/syntax/contract.md:532	sum	同 expression	kalyx/0.3/F03/T04
+lit_term	kalyx@16f2a6881:docs/components/syntax/contract.md:533	product	同 term	kalyx/0.3/F03/T04
+lit_unary	kalyx@16f2a6881:docs/components/syntax/contract.md:534	negate	同 unary	kalyx/0.3/F03/T04
+lit_power	kalyx@16f2a6881:docs/components/syntax/contract.md:535	power	同 power	kalyx/0.3/F03/T04
+lit_primary	kalyx@16f2a6881:docs/components/syntax/contract.md:536	-	各选项落到各自的形状	kalyx/0.3/F03/T04
+lit_call	kalyx@16f2a6881:docs/components/syntax/contract.md:539	call;piecewise;derivative;substitute;root;croot	特殊形式照 core 的形状，子节点可含字面量	kalyx/0.3/F03/T04
+truth_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:540	truth	条件位置的真值词写成 ctrue	kalyx/0.3/F03/T04
+integer_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:541	map	只在 map 的键中单独出现	kalyx/0.3/F03/T04
+string_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:542	text	写解码后的文本	kalyx/0.3/F03/T04
+list_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:543	list	两种写法同一形状	kalyx/0.3/F03/T04
+tuple_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:545	tuple	两种写法同一形状	kalyx/0.3/F03/T04
+record_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:548	record	两种写法同一形状	kalyx/0.3/F03/T04
+record_entry	kalyx@16f2a6881:docs/components/syntax/contract.md:550	record	-	kalyx/0.3/F03/T04
+record_key	kalyx@16f2a6881:docs/components/syntax/contract.md:551	record	-	kalyx/0.3/F03/T04
+map_lit	kalyx@16f2a6881:docs/components/syntax/contract.md:552	map	两种写法同一形状	kalyx/0.3/F03/T04
+map_entry	kalyx@16f2a6881:docs/components/syntax/contract.md:555	map	-	kalyx/0.3/F03/T04
+map_key	kalyx@16f2a6881:docs/components/syntax/contract.md:556	map	-	kalyx/0.3/F03/T04
+fn_input	kalyx@16f2a6881:docs/components/syntax/contract.md:838	function	入口；捕获由会话在定义时加入	kalyx/0.3/F06/T00
+program_input	kalyx@16f2a6881:docs/components/syntax/contract.md:839	program	入口；有没有 program 一词同一形状	kalyx/0.3/F06/T00
+call_input	kalyx@16f2a6881:docs/components/syntax/contract.md:840	-	入口；CompiledCall 不是值种类，不编码	kalyx/0.3/F06/T00
+user_call	kalyx@16f2a6881:docs/components/syntax/contract.md:843	call	名字不是内置名的 call	kalyx/0.3/F06/T00
+fn_def	kalyx@16f2a6881:docs/components/syntax/contract.md:847	localfn;function;immediate;delayed	会话层的定义成 function，块内的成 localfn	kalyx/0.3/F06/T00
+param_list	kalyx@16f2a6881:docs/components/syntax/contract.md:849	localfn;function	-	kalyx/0.3/F06/T00
+block	kalyx@16f2a6881:docs/components/syntax/contract.md:850	block	-	kalyx/0.3/F06/T00
+stmt	kalyx@16f2a6881:docs/components/syntax/contract.md:851	expr	其余选项落到各自的形状	kalyx/0.3/F06/T00
+let_stmt	kalyx@16f2a6881:docs/components/syntax/contract.md:852	let	-	kalyx/0.3/F06/T00
+for_stmt	kalyx@16f2a6881:docs/components/syntax/contract.md:853	for	-	kalyx/0.3/F06/T00
+return_stmt	kalyx@16f2a6881:docs/components/syntax/contract.md:854	return	-	kalyx/0.3/F06/T00
+if_stmt	kalyx@16f2a6881:docs/components/syntax/contract.md:855	if	-	kalyx/0.3/F06/T00
+call_form	kalyx@16f2a6881:docs/components/syntax/contract.md:856	usercall	-	kalyx/0.3/F06/T00
+prog_expr	kalyx@16f2a6881:docs/components/syntax/contract.md:857	-	三个选项落到各自的形状，不另加一层；第三个是 command_form	kalyx/0.3/F06/T00
+prog_cond	kalyx@16f2a6881:docs/components/syntax/contract.md:858	-	条件与表达式的形状代码不重叠，不另加一层	kalyx/0.3/F06/T00
+lit_condition	kalyx@16f2a6881:docs/components/syntax/contract.md:859	ctrue;comparison;property;defined;not;and;or	比较与谓词的操作数可含字面量	kalyx/0.3/F06/T00
+command_form	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	引导词 run、空白与括号不写	kalyx/0.3/F06/T00
+command_name	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	写成命令名的文本；在不在开放表中最后查	kalyx/0.3/F06/T00
+command_operand	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	每位前写一个种类字节；值另落到它自己的形状	kalyx/0.3/F06/T00
+operand_word	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	词的文本，紧跟在种类字节 0x01 之后；是数据，不成 symbol	kalyx/0.3/F06/T00
