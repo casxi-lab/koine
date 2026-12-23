@@ -18,7 +18,7 @@ import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, RepoInfo } from '../
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { alternation, projectPattern } from '../lib/projects.ts';
-import type { OldReading } from '../old-reading/index.ts';
+import type { OldReading, Permit } from '../old-reading/index.ts';
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
@@ -27,7 +27,7 @@ import {
 } from './plans-scope.ts';
 import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
 import {
-  activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, splitTop, stagedProjects, stageFile,
+  activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, stagedProjects, stageFile,
   uniq, versionOfAny,
 } from './plans-util.ts';
 
@@ -85,9 +85,12 @@ const KIND_LABEL: Partial<Record<EdgeKind, string>> = {
   'version-prereq': '版本前提', depends: '验收依赖',
 };
 
+/** What the plan sources give, with the leave of the rows the old reading read (StagePlan.prereqPermits). */
+export type PlansPart = Part & { prereqPermits?: ReadonlyMap<string, Permit> };
+
 /** Parse every plan source in `files` (path → text). */
-export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCtx, opts: PlansOptions = {}): Part {
-  const part = emptyPart();
+export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCtx, opts: PlansOptions = {}): PlansPart {
+  const part: PlansPart = emptyPart();
   // Existence checks of linked plans and status pages run only when the commit's file list is given.
   const known = opts.known ? new Set([...opts.known, ...Object.keys(files)]) : undefined;
   const d = part.diagnostics;
@@ -120,7 +123,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   };
   const stages: StagePlan[] = [];
   for (const path of Object.keys(files).filter(p => stageFile().test(p) || archivedStageFile().test(p)).sort()) {
-    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path));
+    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path), opts.old);
     if (s) stages.push(s);
   }
 
@@ -142,7 +145,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
       versions.set(v.id, v);
       plans.find(p => p.project === s.project)?.versions.push(v);
     } else if (!v.instantiated) {
-      d.push(diag('warning', 'plan-version-state', `${s.version}: ${s.path} exists but plans/${s.project}.md says 未实例化`, v.src));
+      d.push(diag('warning', 'plan-version-state', `${s.version}: ${s.path} exists, and the version table of plans/${s.project}.md does not link it`, v.src));
     }
     v.milestones = s.milestones.map(m => m.id);
     v.checkpoints = s.checkpoints.map(c => c.id);
@@ -218,18 +221,14 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     }
   }
   // R stages: krepi's version table has a stage column; the others name R0x in theme or contents.
-  // The roadmap's 仓库启动/依赖 cell adds the versions it places stage work in ("产品屏与键盘的比较与
-  // 选型在 kyto 0.1", "System 侧收据在 krepi 0.2"); its dependency and lock clauses ("依赖 R01/R02、
-  // kalyx 0.3 的 binary64 标量", "CAS 锁定的 kalyx 标签不早于 `v0.3.0`（…在 kalyx 0.3 的 X6）") name
-  // versions the stage needs, not versions that carry it.
+  // The roadmap's 仓库启动/依赖 cell adds every version it writes, whatever the clause says of it ("产品屏与
+  // 键盘的比较与选型在 kyto 0.1", "CAS 锁定的 kalyx 标签不早于 `v0.3.0`（…在 kalyx 0.3 的 X6）"): the versions
+  // the stage is worked on in or waits for (OD-D662).
   const stageKeys = (roadmap?.stages ?? []).map(st => st.key);
   for (const st of roadmap?.stages ?? []) {
-    for (const clause of splitTop(st.start, '；')) {
-      if (/依赖|锁定|不早于/.test(plain(clause))) continue;
-      for (const m of plain(clause).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)(?![0-9.])/g)) {
-        const v = versions.get(`${m[1]}@${m[2]}`);
-        if (v && !v.stages.includes(st.key)) v.stages = [...v.stages, st.key].sort((a, b) => stageKeys.indexOf(a) - stageKeys.indexOf(b));
-      }
+    for (const m of plain(st.start).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)(?![0-9.])/g)) {
+      const v = versions.get(`${m[1]}@${m[2]}`);
+      if (v && !v.stages.includes(st.key)) v.stages = [...v.stages, st.key].sort((a, b) => stageKeys.indexOf(a) - stageKeys.indexOf(b));
     }
   }
   for (const st of roadmap?.stages ?? []) {
@@ -300,6 +299,8 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   }));
   part.edges = [...dedupeEdges(edges), ...dedupeEdges(aggregate(live, checkpointIds, scopeSpan))];
   part.entities = entities;
+  const permits = stages.flatMap(s => [...s.prereqPermits]);
+  if (permits.length > 0) part.prereqPermits = new Map(permits);
   return part;
 }
 
@@ -429,7 +430,7 @@ const order = (p: string) => (activeProjects().indexOf(p) + 1 || 99);
  * links into the archive directory; the one link the parsers read there is the archived plan's link
  * to its archived status page. `old`: what the old reading may read at that commit (old-reading/permit.ts).
  */
-export async function extractPlans(ctx: ExtractCtx, old?: OldReading): Promise<Part> {
+export async function extractPlans(ctx: ExtractCtx, old?: OldReading): Promise<PlansPart> {
   const all = await ctx.snap.list();
   const real = new Map(planPaths(all).map(p => [originalPath(p), p]));
   const files: Record<string, string> = {};

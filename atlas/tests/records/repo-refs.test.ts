@@ -94,10 +94,20 @@ describe('a PR or commit without a repository (inference 22)', () => {
     for (const p of ['docs/decisions/0099-x.md', 'docs/architecture/overview.md', 'progress/projects/koine-0.2.md']) expect(targets(p, true), p).toEqual(WRITTEN);
   });
 
+  it('nor does a repository before “的”: the word between it and main@ is text', () => {
+    expect(scanRefs('`casxi-cas` 的 `main@d87d2bc5`；krepi 的 origin/main@`3128d4a7`；kosmo `main@701c3aa2`').map(r => r.id)).toEqual(['kosmo@701c3aa']);
+    expect(targets('docs/research/cas-target/a-functions.md', true)).toEqual(WRITTEN);
+  });
+
   it('is koine\'s PR, and a commit of the record\'s repository, in the archive and in a frozen record without front matter', () => {
     const old = (repo: string) => ['casxi-build#41', 'casxi-build#42', `${repo}@8545262`, ...WRITTEN];
     expect(targets('archive/plans/archive/system.md', false)).toEqual(old('casxi-build'));
     expect(targets('progress/history/cas/2026-10-10-x.md', false)).toEqual(old('casxi-cas'));
+    // “仓库 的 main@…” is the repository's there, as it was.
+    const said = '现状依据 `casxi-cas` 的 `main@d87d2bc5`；krepi 的 origin/main@`3128d4a7`。';
+    const of = (path: string, head: boolean, switched = true) => docRefs(path, parseMd(said), { permit: permit(path, head, switched) }).map(r => r.target);
+    expect(of('archive/plans/archive/cas-target-scope.md', false)).toEqual(['casxi-cas@d87d2bc', 'krepi@3128d4a']);
+    expect(of('docs/research/cas-target/a-functions.md', true, false)).toEqual(['casxi-cas@d87d2bc', 'krepi@3128d4a']);
     // At a commit before koine's switch, every page.
     expect(targets('docs/architecture/overview.md', true, false)).toEqual(old('casxi-build'));
   });

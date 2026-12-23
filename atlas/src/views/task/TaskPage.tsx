@@ -15,7 +15,7 @@ import { CriteriaSection } from './CriteriaSection';
 import { DepsSection } from './DepsSection';
 import { FindingsSection } from './FindingsSection';
 import {
-  adrRows, artifactRows, BUDGET_SCOPE_LABEL, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
+  adrRows, artifactRows, budgetLabel, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
 } from './model';
 import { OutputsSection } from './OutputsSection';
 import { RelatedOdList } from './RelatedSections';
@@ -140,8 +140,8 @@ export function TaskPage({ task }: { task: Task }) {
                 <span>判据</span>
                 <Meter ratio={rows.length ? (rows.length - unchecked) / rows.length : 0} tone="good" width="w-14" label={`${rows.length - unchecked}/${rows.length}`} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-ink-3" title={BUDGET_SCOPE_LABEL[budget.scope].long}>
-                <span>{BUDGET_SCOPE_LABEL[budget.scope].short}</span>
+              <div className="flex items-center justify-between gap-2 text-ink-3" title={budgetLabel(budget).long}>
+                <span>{budgetLabel(budget).short}</span>
                 <span className="inline-flex items-center gap-1.5">
                   <PipMeter used={budget.used} cap={budget.cap} done={task.work === 'COMPLETE'} compact={(budget.cap ?? 0) > 5} />
                   <span className="tabular text-ink-2">
