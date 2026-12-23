@@ -7,7 +7,7 @@ denominators: {kalyx/0.3/V05/T01#D1: 23, kalyx/0.3/V05/T01#D4: 37}
 artifacts: [progress/data/kalyx-0.3/od-c103-plan-change.tsv, progress/data/kalyx-0.3/v05-t01-functions.tsv, progress/data/kalyx-0.3/v05-t01-externals.tsv]
 artifact_rows: {progress/data/kalyx-0.3/od-c103-plan-change.tsv: 61, progress/data/kalyx-0.3/v05-t01-functions.tsv: 23, progress/data/kalyx-0.3/v05-t01-externals.tsv: 21}
 artifact_sha256: {progress/data/kalyx-0.3/od-c103-plan-change.tsv: "739199957f854bbc171e561ab0d40f30c7bdb0432d0bee7a6028d23c00a0c883", progress/data/kalyx-0.3/v05-t01-functions.tsv: fb94961d70ddba7688c9079fdcbba78c2cadf8db4bd96ee300e00a2580550526, progress/data/kalyx-0.3/v05-t01-externals.tsv: "87db875d89e170ef355d1413da36811d8d1925b5531b4c0e17de788c5710e50e"}
-reviews: [{round: 1, role: review, commit: koine@5f21eaaea, verdict: pass, sha256: "eb1f9a1cc4c8b1de6290c48360185c8c167574656b814c166d9166c7b826ac09"}]
+reviews: [{round: 1, role: review, commit: koine@5f21eaaea, verdict: pass, sha256: "eb1f9a1cc4c8b1de6290c48360185c8c167574656b814c166d9166c7b826ac09"}, {round: 1, role: verify, commit: koine@2dc3ddffe, verdict: pass, sha256: "9432e5e9a81039638cbab307dcfa77877982b940c91160945bc3e4620cecfda4"}]
 resolves: [OD-C103, OD-C104]
 ---
 
@@ -60,4 +60,5 @@ resolves: [OD-C103, OD-C104]
 - 脚本与输出在 `artifacts/kalyx/0.3-od-c103/`：各表的合计、队列、依赖图与链深同改动前；其余已关闭的 32 行逐字未改；没有删去判据。
 - 没有编译 Lean，没有运行 CI 或门。
 - 审查：级 0，1 轮，一名没有参与起草的代理看 `koine@5f21eaaea`，结论 pass（minor 2、note 4）。报告 `artifacts/kalyx/0.3-od-c103/review-r1.md`（不入库），SHA-256 `eb1f9a1cc4c8b1de6290c48360185c8c167574656b814c166d9166c7b826ac09`。
-- 处置：两条 minor 都已改正：`not_clone` 的去向，局部遮蔽的名字。note 补进三处：`var` 的来处，组织原则指到四个例外，照 PT 的重试。另一条 note 说 kamp 的六条请求还没有批准，会拖住 `kalyx/0.3/V05/T01`：目标全集 0.5、0.6、0.7 与 O 域研究中的文字已撤出，另走一个 PR。审查者写明改后不必再审，没有再审。
+- 处置：两条 minor 都已改正：`not_clone` 的去向，局部遮蔽的名字。note 补进三处：`var` 的来处，组织原则指到四个例外，照 PT 的重试。另一条 note 说 kamp 的六条请求还没有批准，会拖住 `kalyx/0.3/V05/T01`：目标全集 0.5、0.6、0.7 与 O 域研究中的文字已撤出，另走一个 PR。审查者写明两条 minor 改后不必再审。
+- 核对：另一名没有参与起草与改正的代理核对了改正之后的全部差异（`koine@2dc3ddffe`），结论 pass（note 1：本节原来的末句把“不必再审”说宽了，已改）。报告 `artifacts/kalyx/0.3-od-c103/verify-r1.md`（不入库），SHA-256 `9432e5e9a81039638cbab307dcfa77877982b940c91160945bc3e4620cecfda4`。
