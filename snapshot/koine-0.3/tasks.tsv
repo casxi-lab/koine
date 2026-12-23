@@ -30,7 +30,7 @@ koine/0.3/A05/T07	COMPLETE	PASS	生效	4	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6
 koine/0.3/A05/T08	COMPLETE	PASS	生效	2	recording	2	-	-	-	否	D1;D2;D3;D4;D5	-	8241
 koine/0.3/A05/T09	COMPLETE	PASS	生效	1	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	8440
 koine/0.3/A05/T10	COMPLETE	PASS	生效	1	recording	-	-	-	-	否	D1;D2;D3;D4;D5	-	8949
-koine/0.3/A05/T11	PLANNED	NOT RUN	待证	1	ready	-	-	-	-	是	-	-	9140
+koine/0.3/A05/T11	PLANNED	NOT RUN	待证	1	recording	-	-	-	-	是	-	-	9169
 koine/0.3/C00/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3663
 koine/0.3/C00/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4173
 koine/0.3/C00/T02	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5073
