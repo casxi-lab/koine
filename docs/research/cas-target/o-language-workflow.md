@@ -515,7 +515,7 @@ X7 与 P3 是硬前提；O4（模块身份）、O5（定义与依赖）、O8（�
 
 以下名称均为拟定。
 
-- `Context::with_progress(sink)`；`ProgressEvent`（阶段、已完成数、可选的总数、已用工作量），标注 `#[non_exhaustive]`。
+- 进度由单独的接收器参数送出，不放进 `Context`（照 `kalyx@bc0e421d9:docs/conventions/public-api.md:348–349`）；`ProgressEvent`（阶段、已完成数、可选的总数、已用工作量），标注 `#[non_exhaustive]`。
 - 流式入口 `evaluate_streaming(request, sink, c: &mut Context) -> Result<StreamSummary>`；`StreamSummary` 含块数与完整性字段（`Complete`、`PartialWithResidual`）。
 - `Value::Checkpoint`；可续算的结果类型在其状态枚举中增加 `Paused`；`resume(checkpoint, options, c: &mut Context)`。
 - 终态：成功是 `Ok`；取消、超时、超限是 `Err`，与非流式请求相同。接收器报告消费者已离开时按取消处理。
