@@ -155,7 +155,7 @@ basis: [progress/history/kosmo/2026-12-23-f00-t01-start.md]
     - 所锁的 skrifa 0.49.0 不开提示时，CFF 坐标在 `read-fonts@0.46.0:src/ps/charstring.rs:1619` 的 `TransformSink::transform` 里先乘比例成 26.6 整数，再左移 10 位放进 16.16，所以交出来的都是 1/64 像素的整数倍，进 26.6 不再舍入。实测一致：四款各自的 CFF 文件，60 个尺寸，43,388,726 个坐标，例外 0 个。
     - 错误名 `NotTrueType` 改为 `UnsupportedOutlines`，适用范围照旧：不是字体文件、是字体集合、没有所收的轮廓、不能登记成恰好一款字体。文字是 “the bytes of font {} are not one font with TrueType or CFF outlines”。新增 `NoMathTable`，用于数学字体没有 MATH 表、表读不出，或 `OS/2` 表没有 `sxHeight`。
 
-11. **回退次序与缺字写死（设计定）。** 公式里的字符先找数学字体，再找已随包的 Fira Sans，都没有时画数学字体的 `.notdef`。不查系统字体，次序不随载入先后变化。伸缩字形、常数与间距只取自数学字体。界面文字的两款字体不变，不参与回退。缺字由字形自己带标记，由用它的一方计数（决策 24 的 `missing_glyphs`）；字体集不计数，否则次数会随重排变。
+11. **回退次序与缺字写死（设计定）。** 公式里的字符先找数学字体，再找已随包的 Fira Sans，都没有时画数学字体的 `.notdef`。不查系统字体，次序不随载入先后变化。伸缩字形、常数与间距只取自数学字体。界面文字的两款字体不变，不参与回退。缺字由字形自己带标记，由用它的一方计数（决策 24 的 `missing_glyphs`）；字体集不计数，否则次数会随重排变。`kosmo/0.3/F02/T01` D4 的“画固定的缺字形并计数”照此读：测试数带标记的字形。
 
     ```rust
     // kosmo-text
