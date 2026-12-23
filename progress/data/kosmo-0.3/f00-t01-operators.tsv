@@ -1,0 +1,26 @@
+codepoint	char	unicode_name	form	lspace_18em	rspace_18em	core_category	core_lspace_18em	core_rspace_18em	stretchy	symmetric	script_spacing_18em	mathclass	note
+U+002B	+	PLUS SIGN	infix	4	4	B	4	4	no	no	0	V	kalyx 没有一元加号，不列前缀形式
+U+2212	−	MINUS SIGN	infix	4	4	B	4	4	no	no	0	V	减
+U+2212	−	MINUS SIGN	prefix	0	0	D	0	0	no	no	0	V	负
+U+00D7	×	MULTIPLICATION SIGN	infix	3	3	C	3	3	no	no	0	B	TeX 是 4 与 4
+U+22C5	⋅	DOT OPERATOR	infix	3	3	C	3	3	no	no	0	B	TeX 是 4 与 4
+U+003D	=	EQUALS SIGN	infix	5	5	Default	5	5	no	no	0	R	-
+U+2260	≠	NOT EQUAL TO	infix	5	5	Default	5	5	no	no	0	R	-
+U+003C	<	LESS-THAN SIGN	infix	5	5	Default	5	5	no	no	0	R	-
+U+2264	≤	LESS-THAN OR EQUAL TO	infix	5	5	Default	5	5	no	no	0	R	-
+U+003E	>	GREATER-THAN SIGN	infix	5	5	Default	5	5	no	no	0	R	-
+U+2265	≥	GREATER-THAN OR EQUAL TO	infix	5	5	Default	5	5	no	no	0	R	-
+U+00AC	¬	NOT SIGN	prefix	0	0	D	0	0	no	no	0	U	-
+U+2227	∧	LOGICAL AND	infix	4	4	B	4	4	no	no	0	B	-
+U+2228	∨	LOGICAL OR	infix	4	4	B	4	4	no	no	0	B	-
+U+002C	,	COMMA	infix	0	3	M	0	3	no	no	0	P	Core 另标 separator
+U+0028	(	LEFT PARENTHESIS	prefix	0	0	F	0	0	yes	yes	0	O	-
+U+0029	)	RIGHT PARENTHESIS	postfix	0	0	G	0	0	yes	yes	0	C	-
+U+007B	{	LEFT CURLY BRACKET	prefix	0	0	F	0	0	yes	yes	0	O	分段函数；与表之间的 3/18 em 由表给，不在本表
+U+007C	|	VERTICAL LINE	prefix	0	0	F	0	0	yes	yes	0	F	绝对值左
+U+007C	|	VERTICAL LINE	postfix	0	0	G	0	0	yes	yes	0	F	绝对值右；Core 的 infix 形式是 ForceDefault，不伸缩，0.3 不用
+U+00B1	±	PLUS-MINUS SIGN	infix	4	4	B	4	4	no	no	0	V	-
+U+2248	≈	ALMOST EQUAL TO	infix	5	5	Default	5	5	no	no	0	R	近似结果在行首：左间距按 row_edge_spacing 归 0
+U+22EF	⋯	MIDLINE HORIZONTAL ELLIPSIS	atom	0	0	Default	5	5	no	no	0	R	省略处不是关系，按普通原子排；与 Core 唯一不同的一行
+U+2061	-	FUNCTION APPLICATION	infix	0	0	K	0	0	no	no	0	B	不画；函数名与左圆括号之间为 0
+U+2062	-	INVISIBLE TIMES	infix	0	0	K	0	0	no	no	3	B	不画；左或右紧邻两个字母以上的直体名字时两侧合计 3，脚本中也保留（TeX 代码 2）；否则 0。引擎认它，0.3 的呈现变换不产生它
