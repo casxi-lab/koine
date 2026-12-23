@@ -211,6 +211,7 @@
 | CD-140 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2 的审查（`kalyx#183`） | （中）计划仍写要角色操作数的操作 36 个（`koine@baf93d48b:plans/kalyx-0.3.md:21`、`:54`、`:307`、`:308`），冻结的操作清单与测试是 40 个：0.3 加了 `precision`、`ball`、`round`、`approx`。它是 `kalyx/0.3/F05/T03` D1 的分母与 D3 的下限 | `kalyx/0.3/F05/T03` 开工时按 40 个冻结，计划文字走计划变更 | `kalyx/0.3/F05/T03` |
 | CD-141 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2（`kalyx#183`） | （低）命令入口契约另有三处过时，不在 `OD-C77` 所列的三处内：Scope 写只有三个操作（`kalyx@1711a1843:docs/components/command/contract.md:226`、`:251`），Testing obligations 写操作不读角色（1928 行），请求次序第 4 步写三个操作没有角色（468–470 行，属会签的文字，要先送签） | 由 `kalyx/0.3/F05/T00` 改这份契约的一批处理 | `kalyx/0.3/F05/T00` |
 | CD-142 | 2026-12-22 | OPEN | kalyx/0.3/F05/T02 批 2（`kalyx#183`） | （低）README 仍写 0.2 交付 65 个操作（`kalyx@1711a1843:README.md:17`），现为 69 个；`docs/components/real-roots/contract.md:944` 仍把经程序重放的一行写作用法错误 | 由 `kalyx/0.3/F07/T02` 随发布改 | `kalyx/0.3/F07/T02` |
+| CD-143 | 2026-12-22 | OPEN | kalyx/0.3/F04/T01 批 2 的第 2 轮审查（`kalyx#184`） | （中）`kalyx@764714364:src/real_roots/complex/order.rs:456` 的 `delta_re_bit_threshold` 仍按 `max_integer_bits` 二选一：`8 * bits(S)` 放得下时用 S^8 的较紧的界，否则用较松的界，两个分支的计费与门槛都不同。与 CD-113 同类，也与 `docs/conventions/public-api.md` 第 8 节（计费不依赖限额）不合。解码走不到不同的分支：抽样 24,000 个随机多项式，隔离所需位宽的下界最少是切换点的 1.7 倍；这是抽样，不是证明 | 照 CD-113 的办法：门槛不随限额变，先列受影响的向量与测试再改 | `kalyx/0.3/F04/T01` |
 
 ### 已处置
 
