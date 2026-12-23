@@ -1,0 +1,62 @@
+location	group	kind	now	target
+kosmo@611f5992:display/server-headless/src/host_transport.rs:212	编号	决定编号	/// (ADR-0051 Decision 54 item 6).	host transport wake-up rule: another thread wakes the server's `wait` only through one byte on a local socket pair ("Host transport" in docs/architecture.md)
+kosmo@611f5992:display/server/src/input.rs:2	编号	决定编号	//! packetization, resync, and repeat/long-press timers (ADR-0051 Decisions 35, 39–42).	input device port, layer keys, and repeat and long-press timing ("Input device port", "Layer keys and layer state", "Key maps")
+kosmo@611f5992:display/server/src/input.rs:754	编号	决定编号	// Catch up timers up to `time` BEFORE emitting Release (Decision 42.4).	repeat catch-up rule: due repeats are emitted before the release of the same key
+kosmo@611f5992:display/server/src/keymap.rs:2	编号	决定编号	//! and `ModSet` layer encoding (ADR-0051 Decisions 39, 41, 43).	key map, layer-state and host key map rules ("Key maps", "Layer keys and layer state", "Host key map")
+kosmo@611f5992:display/server/src/keymap.rs:62	编号	决定编号	/// Seat-wide keyboard repeat and long-press settings (ADR-0051 Decision 42).	repeat and long-press timing rule
+kosmo@611f5992:display/server/src/keymap.rs:95	编号	决定编号	/// Logical modifier layer supported by v0 keymaps (ADR-0051 Decision 40).	layer key rule: Shift and Alpha latch and lock, Fn is held ("Layer keys and layer state")
+kosmo@611f5992:display/server/src/keymap.rs:106	编号	决定编号	/// State of a single logical layer in `ModSet` high 8 bits (ADR-0051 Decision 41).	layer-state encoding of `ModSet` (off, held, latched, locked)
+kosmo@611f5992:display/server/src/keymap.rs:159	编号	决定编号	/// Mutually exclusive timing behavior for a mapped normal key (ADR-0051 Decision 42).	one timing behaviour per key: repeat or long press, never both
+kosmo@611f5992:display/server/src/keymap.rs:263	编号	决定编号	/// (ADR-0051 Decision 41).	layer-state encoding of `ModSet` (off, held, latched, locked)
+kosmo@611f5992:display/server/src/keymap.rs:283	编号	决定编号	/// Statically validated server keymap (ADR-0051 Decision 39).	static key map validation rule ("Key maps")
+kosmo@611f5992:display/server/src/keymap.rs:474	编号	决定编号	/// Constructs the `HOST_US` ANSI keymap (ADR-0051 Decision 43) with zero panics.	host key map rule: US ANSI layout without layer keys ("Host key map")
+kosmo@611f5992:display/server/src/port_conformance.rs:4	编号	带任务号的文件名	//! negative/boundary case matching `f08-t03-d3-ports.tsv`.	drop the file name: one positive and one negative or boundary case for each server port check
+kosmo@611f5992:display/server/src/ports.rs:1	编号	决定编号	//! Server-side device, session transport, and stop-port traits (ADR-0051 Decisions 33–38, 46, 47).	device, session transport and stop-request ports ("Device ports", "Stop-request port", "Client transport port")
+kosmo@611f5992:display/server/src/ports.rs:44	编号	决定编号	/// and all device/transport/stop ports (ADR-0051 Decision 33).	root server port rule: one clock and one unified wait ("Port structure")
+kosmo@611f5992:display/server/src/ports.rs:96	编号	决定编号	/// Value `0` is invalid and rejected by [`DeviceEpoch::new`]. Per ADR-0051	device-epoch equality rule ("Display device port")
+kosmo@611f5992:display/server/src/ports.rs:97	编号	决定编号	/// Decision 34.1, epochs have equality-only semantics (`!=` indicates a	device-epoch equality rule: epochs compare only for equality
+kosmo@611f5992:display/server/src/ports.rs:293	编号	决定编号	/// Optional/subset capabilities advertised by a [`DisplayDevice`] (ADR-0051 Decision 36).	optional display capabilities and the framebuffer subset ("Display device port")
+kosmo@611f5992:display/server/src/ports.rs:307	编号	决定编号	/// Minimum framebuffer subset profile (ADR-0051 Decision 36 items 7–10 absent).	minimum framebuffer subset: every optional capability absent
+kosmo@611f5992:display/server/src/ports.rs:509	编号	决定编号	/// Display device port representing a single display engine service (ADR-0051 Decision 34).	display device port
+kosmo@611f5992:display/server/src/ports.rs:607	编号	决定编号	/// Input device port representing a single input device service (ADR-0051 Decision 35).	input device port
+kosmo@611f5992:display/server/src/ports.rs:691	编号	决定编号	/// Server-side client session transport port (ADR-0051 Decision 47).	server end of the client transport port
+kosmo@611f5992:display/server/src/ports.rs:799	编号	决定编号	/// Supervisor stop-request port (ADR-0051 Decision 46).	stop-request port
+kosmo@611f5992:display/server/src/server_loop.rs:1	编号	决定编号	//! Single-threaded 4-priority server event loop (ADR-0051 Decisions 30–32, 36–37).	event-loop priority, slicing and fairness rules, with the display device's commit rules
+kosmo@611f5992:display/server/src/server_loop.rs:2269	编号	决定编号	// Preemption checkpoint after EVERY client frame (Decision 30.3).	preemption checkpoint rule: priorities 0 and 1 are drained after every client request frame
+kosmo@611f5992:display/server/src/session.rs:1	编号	发现编号	//! Server assembly: policy grants, per-session quotas, `UD-111` view-tree	per-session view quota rule (say: view-tree integration under per-session view quotas)
+kosmo@611f5992:display/server/src/session.rs:259	编号	发现编号	/// the default quotas and every registered peer entry (`UD-111`).	quota ceiling rule: the pure cores are built with the component-wise maximum of all session quotas
+kosmo@611f5992:display/server/src/session.rs:3359	编号	发现编号	// UD-111: Enforce per-session view quota against ViewTree BEFORE Register.	per-session view quota rule: checked against the view tree before registration
+kosmo@611f5992:display/server/tests/d1_sessions.rs:1	编号	发现编号	//! D1 session, role, quota, `UD-111`, negative self-escalation, and close-cleanup tests	per-session view quota
+kosmo@611f5992:display/server/tests/d1_sessions.rs:2	编号	发现编号、带任务号的文件名	//! matching `f08-t03-d1-sessions.tsv` (`G01`–`G06`, `SE01`, `CL01`, `UD-111`).	drop the file name and the row numbers: name the cases (role identity, no self-escalation, close cleanup, per-session view quota)
+kosmo@611f5992:display/server/tests/d1_sessions.rs:512	编号	发现编号	fn g06_and_ud111_concurrent_sessions_enforce_distinct_view_quotas() {	fn concurrent_sessions_enforce_distinct_view_quotas
+kosmo@611f5992:display/server/tests/d1_sessions.rs:531	编号	发现编号	// UD-111: ViewTree uses ceiling views_per_session == 3 and views == 4 * 3 == 12.	quota ceiling rule: the view tree is built with the largest per-session quota
+kosmo@611f5992:display/server/tests/d2_input.rs:2	编号	发现编号	//! focus-change repeat cancellation (`FC01`), and IRQ timestamp (`UD-41`) tests	device timestamp rule: a key event keeps the time of its input record, not the server's clock
+kosmo@611f5992:display/server/tests/d2_input.rs:3	编号	发现编号、带任务号的文件名	//! matching `f08-t03-d2-input.tsv` (`I01`–`I12`, `FC01`, `UD41`).	drop the file name and the row numbers: name the cases (key map, layers, timing, resync, stop key, device timestamp)
+kosmo@611f5992:display/server/tests/d2_input.rs:1877	编号	发现编号	fn ud41_irq_timestamp_preserved_distinct_from_server_now() {	fn irq_timestamp_preserved_distinct_from_server_now
+kosmo@611f5992:framework/client/src/host.rs:78	编号	决定编号	/// Unix-socket + `SCM_RIGHTS` + shared-memory [`ClientTransport`] (ADR-0051 Decision 48).	client end of the host transport ("Host transport")
+kosmo@611f5992:framework/client/src/lib.rs:2	编号	决定编号	//! memory host transport, and stateful [`ClientSession`] (ADR-0051 Decisions 48, 54).	client transport port and host transport ("Client transport port", "Host transport")
+kosmo@611f5992:framework/client/src/transport.rs:1	编号	决定编号	//! Client-side display transport port trait and error types (ADR-0051 Decision 48).	client transport port ("Client transport port")
+kosmo@611f5992:framework/client/src/transport.rs:38	编号	决定编号	/// Client-side display transport port (ADR-0051 Decision 48).	client transport port ("Client transport port")
+kosmo@611f5992:framework/client/tests/d2_headless_server.rs:116	编号	带任务号的文件名	let sock = dir.join(format!("k-t04-{pid}-{seq}.sock"));	socket file prefix by purpose: kosmo-client-{pid}-{seq}.sock (keep it short: socket paths have a length limit)
+kosmo@611f5992:framework/client/tests/d2_headless_server.rs:117	编号	带任务号的文件名	let ctrl = dir.join(format!("k-t04-{pid}-{seq}.ctrl"));	socket file prefix by purpose: kosmo-client-{pid}-{seq}.ctrl
+kosmo@611f5992:docs/features/framework/controls.md:4	文档	判据	第 4–7 行：16 个基本控件	20 个，补 command palettes、palette lists、palette options、single-line text inputs；由测试数出
+kosmo@611f5992:docs/features/framework/controls.md:55	文档	判据	第 55–70 行：控件表 16 行	20 行，补 CommandPalette、PaletteList、PaletteOption、TextInput；测试比集合
+kosmo@611f5992:docs/features/framework/controls.md:72	文档	同页	第 72–81 行：谁处理命令、谁绘制列举不全	照源码补齐
+kosmo@611f5992:docs/features/framework/controls.md:304	文档	判据	第 304–306 行：本 crate 32 份、全仓 115 份金样	40 份、131 份；由测试从 MANIFEST 数出
+kosmo@611f5992:docs/features/framework/controls.md:307	文档	同页	第 307–310 行：menu、submenu、dialog 三组画布尺寸不对，漏 4 个场景	照 tests/support/mod.rs 的场景改
+kosmo@611f5992:docs/features/framework/controls.md:343	文档	同页	写没有文本框	已有单行 TextInput，改为没有多行文本框
+kosmo@611f5992:docs/features/framework/controls.md:358	文档	同页	第 358 行起：需求 1、2 写“每个基本控件”，只列 5 个	写明是最先的 5 个，或指到其余控件的需求
+kosmo@611f5992:docs/features/framework/controls.md:546	文档	判据	第 546–549 行：11 个控件、共 32 份金样	与上面的数一致，每个数只留一处
+kosmo@611f5992:docs/features/framework/platform-interface.md:11	文档	判据	第 11–14 行：显示服务器后端过 19 条，其余待接	26 条全过
+kosmo@611f5992:docs/features/framework/platform-interface.md:222	文档	同页	BackendSupport::ALL	BackendSupport::FULL（ALL 不存在）
+kosmo@611f5992:docs/features/framework/platform-interface.md:228	文档	判据	第 228–230 行：DISPLAY_SUPPORT 三项为 false、19 条	三项为 true、1..=26；由测试从源码取
+kosmo@611f5992:docs/features/framework/platform-interface.md:388	文档	判据	第 388–393 行：19 条、19 个缺陷包装、unsupported-operations 测试集	26 条、26 个包装；那个测试集已不存在
+kosmo@611f5992:docs/features/framework/platform-interface.md:669	文档	同页	nine named keys	thirteen
+kosmo@611f5992:docs/features/framework/platform-interface.md:895	文档	同页	第 895–906 行：探针列举不全	不列举，指向 CONTRIBUTING.md 的表
+kosmo@611f5992:docs/features/framework/platform-interface.md:918	文档	同页	第 918–919 行：同层依赖 kosmo-testkit 的只写两个 crate	与 layout.toml 一致
+kosmo@611f5992:docs/features/framework/platform-interface.md:943	文档	判据	第 943–948 行：19 条，未接的扩展返回 Unsupported	26 条；只有 Session v1 的对端才返回 Unsupported
+kosmo@611f5992:docs/features/framework/platform-interface.md:971	文档	同页	第 971–975 行：8 个公共入口，只有 framework 有探针	三个工作区都有探针，数不写在这里
+kosmo@611f5992:docs/features/framework/platform-interface.md:992	文档	同页	探针遍的特性列举不全	与 PROBE_PASSES 一致
+kosmo@611f5992:CONTRIBUTING.md:925	文档	判据	示例中 serde 1.0.229	1.0.230，与 xtask/Cargo.toml 一致
+kosmo@611f5992:display/proto/src/session.rs:33	文档	判据	注释写 MAX_SESSION_OBJECTS = 32	128，与 display/proto/src/bounds.rs 的常量一致
+kosmo@611f5992:display/proto/src/session.rs:221	文档	判据	注释写 MAX_SESSION_OBJECTS = 32	同上；第 220、222 行的 32 是两个数组的长度，不改
