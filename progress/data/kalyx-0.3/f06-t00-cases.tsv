@@ -291,7 +291,7 @@ C26	D1	开放表	parse_program	{ run precision(8, zero, 0, 1/2, 4, 16) }	读成 
 C27	D1	开放表	parse_program	{ run precision(8, away, 0, 1/2, 4, 16, 9) }	读成 Program{Expr run precision(8, 词:away, 0, (* 1 /2), 4, 16, 9)}	1	precision，7 个操作数
 C28	D1	开放表	parse_program	{ run approx(x, 20) }	读成 Program{Expr run approx(x, 20)}	1	approx，2 个操作数
 C29	D1	开放表	parse_program	22 个命令各写 0–8 个操作数，共 198 条	个数在表中的 35 条合法；其余 163 条报 Syntax，区间从命令名起到右括号	1	词位写表中可用的词，其余写符号
-C30	D1	开放表	parse_program	命令入口契约的操作索引中不开放的 70 个，与 ADR 所列还没有登记的 14 个，各写作 { run 名字(x) }	都报 Unsupported，区间是命令名；消息是固定文字，不含命令名	1	名单照 ADR-0118 决策 3；索引取 kalyx@d0a5b1168 的 72 个
+C30	D1	开放表	parse_program	命令入口契约的操作索引中不开放的 71 个，与 ADR 所列、索引中还没有的 13 个，共 84 个，各写作 { run 名字(x) }	都报 Unsupported，区间是命令名；消息是固定文字，不含命令名	1	名单照 ADR-0118 决策 3；索引取 kalyx@3f4cce60e 的 73 个，比那份 ADR 写作时多 session-vars 一个，它原在没有登记的一组中
 C31	D1	命令调用	parse_program	{ run eval(1,) }	Unsupported 6–10	1	名字读完就查表，不等操作数
 C32	D1	命令调用	parse_program	{ run precision(40, nearest, 0) }	Syntax 6–31	1	个数在 2、4、6、7 之外，中间的 3 也不行
 C33	D1	命令调用	parse_program	{ run col-field() }	Syntax 6–17	1	没有操作数
