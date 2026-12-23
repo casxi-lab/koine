@@ -142,8 +142,13 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     const a = r.git('rev-parse', 'HEAD').trim();
     const c = r.cutover('koine');
     await exportKoine(r, a, c, '0.3', taken(c));
-    const back = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.3', '已回退'], kosmo: ['0.1', '台账'] }), [PAGE]: page });
-    const all = board(await bundle(r, back), [], []);
+    r.merge({ 'docs/while-switched.md': '# 切换期间的一次合并\n' });
+    const row = '| 编号 | 决定日期 | 结论 | 记入 |\n| --- | --- | --- | --- |\n';
+    const back = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.3', '已回退'], kosmo: ['0.1', '台账'] }), [PAGE]: edited([row, `${row}| OD-D292 | 2026-12-08 | 甲 | — |\n`]) });
+    const core = await bundle(r, back);
+    // a decision asked and answered while the project was switched: its question is that of its row on the export's page
+    expect(core.entities.find(e => e.id === 'OD-D292')).toMatchObject({ state: 'decided', stateSource: 'decided-table', question: '先写哪一节', tasks: [T04], recommendation: '甲；乙', fromRow: { path: `${SNAPSHOT}/status.md` } });
+    const all = board(core, [], []);
     expect(all.projects.find(p => p.project === 'koine')).toMatchObject({ switched: false, slots: { count: { value: 6, source: 'column' } } });
     expect([all.switched.oldCallsRolledBack > 0, all.switched.oldCallsOutsideD3]).toEqual([true, 0]);
   });

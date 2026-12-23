@@ -362,6 +362,11 @@ export function join(input: JoinInput): JoinOutput {
     if (f.assignees !== undefined) marks.set(f.id, 'column', 'ownerTasks', 'assignees');
     else if (permit) marks.old(permit, f.id, 'ownerTasks');
   };
+  /** The leave to read a decision from the wording of the page that holds it; none for one of the ledger or that no register holds. */
+  const leaveOf = (od: OwnerDecisionX): Permit | undefined => {
+    if (od.ledger || od.stateSource === 'stated') return undefined;
+    return od.stateSource === 'history' ? input.history?.permits?.get(od.id) : pagePermit(od.src?.path ?? '', od.project, pageMeta(od.src?.path ?? '')?.stage);
+  };
   const markDecision = (od: OwnerDecisionX, permit: Permit | undefined): void => {
     const register = od.decidedByLinks?.some(l => l.via.includes('register')) ?? false;
     if (od.ledger) {
@@ -1067,7 +1072,9 @@ export function join(input: JoinInput): JoinOutput {
   const koineRepo = input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build';
   for (const od of ods) {
     const row = reg[od.id]?.lastRow;
-    const permit = row && input.timeline.rowPermits?.get(od.id);
+    // A row of the export's page has no leave of its own: one asked while its project was switched is read, the project
+    // rolled back, with that of the page that lists the decision now.
+    const permit = row && (input.timeline.rowPermits?.get(od.id) ?? leaveOf(od));
     if (!row || !permit) continue;
     const tasks = od.tasks;
     fillFromRow(permit, od, od.ledger ? { ...row, concerns: '' } : row, koineRepo);
@@ -1102,11 +1109,9 @@ export function join(input: JoinInput): JoinOutput {
     return m.get(id) ?? m.set(id, { via: new Set() }).get(id)!;
   };
   for (const a of adrs) for (const od of a.concludes) evOf(od, a.id).via.add(a.fromFrontMatter ? 'front-matter' : 'adr-text');
-  // The leave to read who decided a decision from the wording of the page that holds it.
   const wordedBy = new Map<EntityId, Permit>();
   for (const od of ods) {
-    const permit = od.ledger || od.stateSource === 'stated' ? undefined
-      : od.stateSource === 'history' ? input.history?.permits?.get(od.id) : pagePermit(od.src?.path ?? '', od.project, pageMeta(od.src?.path ?? '')?.stage);
+    const permit = leaveOf(od);
     if (permit) wordedBy.set(od.id, permit);
     const listed = new Set(od.listedAdrs ?? []);
     for (const id of od.decidedBy ?? []) {
