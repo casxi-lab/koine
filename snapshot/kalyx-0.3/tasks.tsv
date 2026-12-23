@@ -14,7 +14,7 @@ kalyx/0.3/F02/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	7608
 kalyx/0.3/F02/T01	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	7598
 kalyx/0.3/F02/T02	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	7787
 kalyx/0.3/F03/T00	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	8115
-kalyx/0.3/F03/T01	IN PROGRESS	NOT RUN	生效	3	opened	-	-	-	-	是	D3;D4;D5;D6	-	9049
+kalyx/0.3/F03/T01	IN PROGRESS	NOT RUN	生效	3	recording	-	-	-	-	是	D3;D4;D5;D6	-	9295
 kalyx/0.3/F03/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F03/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F03/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
@@ -49,7 +49,7 @@ kalyx/0.3/V02/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/V02/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/V02/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/V03/T00	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4;D5	-	8226
-kalyx/0.3/V03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kalyx/0.3/V03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	9296
 kalyx/0.3/V04/T00	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4	-	7838
 kalyx/0.3/V04/T01	COMPLETE	PASS	生效	2	recording	-	-	-	-	否	D1;D2;D3;D4;D5	-	9261
 kalyx/0.3/V04/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
