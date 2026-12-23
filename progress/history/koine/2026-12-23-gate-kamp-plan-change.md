@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-23
 baseline: [koine@9e92df61]
-reviews: [{round: 1, role: review, commit: koine@d8778560, verdict: changes, sha256: e3fc4c13d7ee3f603a99f40ad4d7b1ce1b64576b7975243f766143558c9aa79f, pr: koine#1646}]
+reviews: [{round: 1, role: review, commit: koine@d8778560, verdict: changes, sha256: e3fc4c13d7ee3f603a99f40ad4d7b1ce1b64576b7975243f766143558c9aa79f, pr: koine#1646}, {round: 1, role: verify, commit: koine@b6fb9159, verdict: pass, sha256: aeb7c2825cae4df227870979152a5efe5346c903148b194625e8b59faedf2ad7, pr: koine#1646}]
 resolves: [OD-D673]
 ---
 
@@ -40,7 +40,7 @@ resolves: [OD-D673]
 
 - 任务行、判据、分母、验收依赖、推进队列与预算；台账生效表；kamp 的各页。
 - 第 16 项与[目标全集](../../../plans/koine-target-scope.md) 0.3 的退出门：两处的“六个项目”是[台账生效表](../../../docs/governance/tracking.md#台账生效表)中的六行（koine、kalyx、kosmo、kyto、krepi、krino），没有 kamp。退出门的“当前阶段的状态页都是指向页”说的也是这六个；“S04 所列各阶段的发现都已导入台账”由 `koine/0.3/C01` 的六个任务执行，同样没有 kamp。所以这次不改退出门，也没有比它放宽。
-- DD-510（kamp 要不要、何时接入台账）照旧 OPEN，0.4 实例化时问负责人。
+- DD-510（kamp 要不要、何时接入台账）照旧 OPEN；本记录写成之后，负责人同日定在 0.4 接入（OD-D674），与本变更相合。
 - 不写 ADR：负责人直接定的阶段门读法，不改任何 ADR 的决策。
 
 ## 旧新对照
