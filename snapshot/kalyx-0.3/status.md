@@ -72,7 +72,7 @@
 | kalyx/0.3/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
 | kalyx/0.3/V02/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-22-v02-t00-close](../../progress/history/kalyx/2026-12-22-v02-t00-close.md) |
-| kalyx/0.3/V02/T01 | IN PROGRESS | NOT RUN | 批 1（awaiting-owner）；[2026-12-22-v02-t01-restart-start](../../progress/history/kalyx/2026-12-22-v02-t01-restart-start.md) |
+| kalyx/0.3/V02/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 1（awaiting-owner）；[2026-12-23-v02-t01-batch1](../../progress/history/kalyx/2026-12-23-v02-t01-batch1.md) |
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
@@ -154,7 +154,7 @@
 | OD-C77 | 2026-12-22 | 两题都选推荐项。第 1 题：加第四种取值 RequiredRepeatable，写一份计划变更记录、ADR-0105 页首加后续变更、告知 kosmo；第 2 题：三处都改（公开名字清单、Status、Current deviations），会话一项写明还没有实现，由 F05/T00 做完再更新 | [2026-12-22-od-c77-plan-change](../../progress/history/kalyx/2026-12-22-od-c77-plan-change.md) |
 | OD-C78 | 2026-12-22 | 两题都选推荐项。第 1 题：显示函数放在载荷接口 AtomPayload 上，另写一份短 ADR 说明 ADR-0102 DP01 的这一句以此为准，写好后仍请负责人批准；第 2 题：V04/T01 D3 的拆法随证明 PR 补写进 binary64 契约，经独立审查后勾选 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
 | OD-C79 | 2026-12-22 | A 照现稿批准 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
-| OD-C80 | 2026-12-22 | 一名用 Gemini：两名审查者中一名由 Gemini 会话做，项目会话经 agentapi 自行开；以后的 A3 陈述 PR 与级 2 多视角审查都照此，其余审查仍由 Claude 代理做 | — |
+| OD-C80 | 2026-12-22 | 一名用 Gemini：两名审查者中一名由 Gemini 会话做，项目会话经 agentapi 自行开；以后的 A3 陈述 PR 与级 2 多视角审查都照此，其余审查仍由 Claude 代理做 | [2026-12-23-v02-t01-batch1](../../progress/history/kalyx/2026-12-23-v02-t01-batch1.md) |
 | OD-C81 | 2026-12-22 | 现在写计划变更，在 kalyx/0.3/V03/T01 之前追加一次同步，约 1 个 PR 加 1 次完整门 | [2026-12-22-od-c81-plan-change](../../progress/history/kalyx/2026-12-22-od-c81-plan-change.md) |
 | OD-C82 | 2026-12-22 | 加到 7 个 | — |
 | OD-C83 | 2026-12-22 | 不动工具，改为切断调用原语的那个函数：binary64-interval 切断 directed 的 5 个函数，另两个目标在各自模块加私有的包装函数（4 个与 5 个）再切断；代价是两行各用掉预算中的 1 个改写 PR，这些切断点逐个独立审查 | — |
@@ -167,7 +167,7 @@
 | OD-C90 | 2026-12-23 | 上调，不拆：陈述侧 1,800（拆版线 2,700，上限 4,500），证明侧 3,500（5,250 与 8,750）；kalyx#190 还没有合并时另加前提一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C91 | 2026-12-23 | 契约的句子随 V02/T04 的陈述 PR 改正，源码注释由 kalyx/0.3/F07/T02 改，代码不动 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C92 | 2026-12-23 | 照现稿批准：并入别的 PR 后重算陈述哈希，12 条陈述内容不变就合并；52 次只在契约写明怎样读出 | — |
-| OD-C93 | 2026-12-23 | 照现稿批准，连同标准库造字符串函数这一项信任与命令入口契约的一段说明：陈述内容不变，改好用词、重算哈希后合并 | — |
+| OD-C93 | 2026-12-23 | 照现稿批准，连同标准库造字符串函数这一项信任与命令入口契约的一段说明：陈述内容不变，改好用词、重算哈希后合并 | [2026-12-23-v02-t01-batch1](../../progress/history/kalyx/2026-12-23-v02-t01-batch1.md) |
 | OD-C94 | 2026-12-23 | 两样都公开：加一个由命令结果得到值的函数，和引擎版本三项的读法，由 kalyx/0.3/F05/T05 交付，不加任务，不动已会签的接口 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C95 | 2026-12-23 | 能：kalyx/0.3/F04/T01 批 3 合入、并在 main 上核对 26 种载荷都能装进 Value 之后就开批 2，改前提表一行 | [2026-12-23-od-c90-plan-change](../../progress/history/kalyx/2026-12-23-od-c90-plan-change.md) |
 | OD-C96 | 2026-12-23 | 上调，不拆：证明侧估计改为 5,500 行，拆版线改为 8,250，上限仍是 8,250；分两个证明 PR 写完，在原定 4 个 PR 之内 | — |
