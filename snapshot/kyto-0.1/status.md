@@ -29,7 +29,7 @@
 | kyto/0.1/E00/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-23-e00-t04-close](../../progress/history/kyto/2026-12-23-e00-t04-close.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 4（ready）；[2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 5（opened）；[2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
 
 ## 待负责人决定
 
@@ -71,6 +71,7 @@
 | OD-M26 | 2026-12-23 | 选金属穹顶片加定制面膜加 RP2040（与横握同类），并授权为翻盖另加买 6 片穹顶片（180 颗）（第 211 批题 2）；审完由会话直接合并（题 4） | [ADR-0114](../../docs/decisions/0114-kyto-clamshell-keyboard-decision.md) |
 | OD-M27 | 2026-12-23 | S1（两块软包并联）与 S2（两节 21700 串联）两路都在 0.2 做原型（第 211 批题 3）；电池可拆或内置、样件等细节另问 | [ADR-0115](../../docs/decisions/0115-kyto-power-decision.md) |
 | OD-M28 | 2026-12-23 | A1 用两块 LP735977JH，整机限功率（约 21 W）；两族电池组都工具可拆；电源样件现在不买，0.2 板子设计好再授权（第 212 批题 1–3，都是推荐项）；审完由会话直接合并，时钟由主电池供电、软包只用自带保护板两处照题面（题 4） | [ADR-0115](../../docs/decisions/0115-kyto-power-decision.md) |
+| OD-M29 | 2026-12-23 | 改到 0.2 的打印草模上量（推荐项）：0.1 只如实记录折过、试过哪几套与据此作的取舍，写明没有实测、没有照片、A1 新图没折过；选这项即批准计划变更，审查与 CI 通过后由会话合并 | — |
 
 ## 发现登记
 
