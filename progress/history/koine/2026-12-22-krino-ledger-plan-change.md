@@ -14,7 +14,7 @@ resolves: [OD-D661]
 - 日期/时区：2026-12-22（America/Los_Angeles；读数写 UTC）。
 - 性质：负责人批准的计划变更（[TS-06](../../../docs/governance/task-scoping.md#开工与执行)），项目会话做；不计入任何任务预算（TS-03）。同一个 PR 加台账生效表中 krino 一行“影子”，这一行也由负责人批准（见“设计定的几处”）。不开工任何任务，不改 `koine/0.3/A04/T07`、`koine/0.3/A05/T10`、`koine/0.3/A02/T01` 的任务行。
 - 依据：OD-D661（下一节）。起因是 krino 0.1 的项目会话转来的请求（`artifacts/krino/0.1-line/owner-answers-krino-63.json`，SHA-256 `aecb9b89d8b3f82049b56ab85d5257c8c4ee88c7af024a047de6cbc7dca39a97`）；估算与三案的比较在工件目录的 `estimate.md`。
-- 基线：koine@`8b99605a`；代码行钉 koine@`62efe1e1`（合并 koine#1540、koine#1542、koine#1550 之后，所引的几处缺口仍在）。台账读数取 ledger@`01c04d0a`（seq 8968）。工件目录：项目组工件目录 `doc-governance-2026-11-17/koine-03/krino-onboard/`。
+- 基线：koine@`8b99605a`；代码行钉 koine@`62efe1e1`（合并 koine#1540、koine#1542、koine#1550 之后，所引的几处缺口仍在）。台账读数取 ledger@`846ead45`（seq 9012）。工件目录：项目组工件目录 `doc-governance-2026-11-17/koine-03/krino-onboard/`。
 
 ## 负责人的决定
 
@@ -39,7 +39,7 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 | [0.3 阶段计划](../../../plans/koine-0.3.md#koine03a05-台账) A05 一节 | 11 个任务 | 新增 `koine/0.3/A05/T11`：S，1 个 `atlas/` 的 PR，D1–D5 | OD-D661 |
 | 同页 [C01 一节](../../../plans/koine-0.3.md#koine03c01-台账的导入与按项目切换) | 5 个任务，krino 不在内（OD-D344） | 新增 `koine/0.3/C01/T05`：S，1 批，D1–D5，承接 DD-270 | OD-D661 |
 | 同页阶段门第 10、13、16 项 | 只数五个项目 | 加 krino；移到 0.4 的除外 | OD-D661 |
-| 同页前提表 | 十二行 | 第十三行：切换 PR 等 `koine/0.3/A04/T07`、`koine/0.3/A05/T11` 与重装 | OD-D661 |
+| 同页前提表 | 十二行 | 第十三行：切换 PR 等 `koine/0.3/A04/T07`（已 COMPLETE）、`koine/0.3/A05/T11` 与重装 | OD-D661 |
 | 同页推进队列与排序 | 50 位，排序至第 29 条 | 第 50、51 位与排序第 30、31 条；`koine/0.3/A04/T00` 由 50 移到 52 | OD-D661 |
 | 同页预算与台账专有止损 (1) | 仓库根 48 批、止损 72；`atlas/` 73 个、止损 109；A05 合计 40 | 49、73；74、111；42 | OD-D661 |
 | 由任务数算出的各处（同页、[交付计划](../../../plans/koine.md#版本)、[目标全集](../../../plans/koine-target-scope.md)） | 50 个任务（S 15、M 32、L 3） | 52（S 17、M 32、L 3） | 规则推出 |
@@ -85,6 +85,6 @@ OD-D661（回答文件 `doc-governance-2026-11-17/koine-03/owner-answers-koine-2
 ## 核对
 
 - **“后来才加一行”的演练**（2026-12-22，测试服务，台账代理现装的 koine@`9d263beb`）：krino 的 58 条事件都写入，没有被拒；镜像走过加行的提交，两遍用 5 分 7 秒与 6 分 59 秒；其后合并的 kalyx、krepi 记录照常确认；krino 的 `cutover` 过守卫。另故意卡住：没有警报，删行解不开，改代码与改 `import.json` 都解得开。报告在工件目录 `late-row/report.md`（SHA-256 `98a9076c299e3564d1beb4ec7c25a0398309376691e5bd3b73b6f6d3721c4c45`）与 `late-row/check1-report.md`。
-- **合并结果上的导入**（进队之前）：读数待填。
+- **合并结果上的导入**（进队之前要有的一遍；本机经 `heavy.sh --short`，CI 跑的是 PR 的代码、不输出导入结果，给不出）：台账代理现装的 koine@`9d263beb` 的导入命令，读本分支与 main 的试合并（koine@`cd31c120` 合到 koine@`f05df2db`，没有推送；其后本分支只改本记录），435 秒跑完，退出 0。共 58 条：创世 48（任务 18、里程碑 9、决定 8、发现 5、编号下限 3、节首文字 3、活动位数 1、任务停止 1），重放 10（记录合并 5、宣称确认 5）；差异 0；候选 1 条，为 `krino/0.1/H02/T01` 的 `stop.until`；下限 `FD` 5、`OD-F` 12、`ADR` 107。`events.jsonl` 的 SHA-256 `0534ec0cad7dc1a1601239411bee56a9d8434be286d0a7d37ba849ea2b7cee77`。与演练时的 58 条相比，只有 `FD` 下限的出处与 `ADR` 下限（105 → 107）不同。另以本分支的代码（`atlas/` 与 main 相同）在前一次试合并上与现装的代码各跑一遍，两份事件逐条相同（`events.jsonl` 都是 `30589c03d1d7ac651a80be571b5f5fe2340570b65df950922fb94ea993c47ede`）。输出在工件目录 `pr/import/`。
 - 任务数、规模、预算与止损、依赖图与“传递下游”、链深、推进队列 1–52 与跨里程碑移交以脚本从任务行重算，与各处所写相同（工件目录 `pr/verify.out`）。
 - 依赖图、活动位、`id verify` 与审查的结果在 PR 正文。
