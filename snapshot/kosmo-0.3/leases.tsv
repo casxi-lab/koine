@@ -1,4 +1,5 @@
 prefix	from	to	next	state	seq
+ADR	112	112	112	在用	9627
 OD-U	133	135	-	用尽	8587
 OD-U	136	138	-	用尽	9313
 OD-U	139	141	140	在用	9314
