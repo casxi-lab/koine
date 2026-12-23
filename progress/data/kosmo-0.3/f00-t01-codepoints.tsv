@@ -160,4 +160,4 @@ U+2227	LOGICAL AND	logic	条件中的 `and(…)`	kalyx@v0.2.0:docs/semantics.md 
 U+2228	LOGICAL OR	logic	条件中的 `or(…)`	kalyx@v0.2.0:docs/semantics.md 的 condition
 U+221A	SQUARE ROOT	radical	根号；要伸缩	平方根与 n 次根
 U+22EF	MIDLINE HORIZONTAL ELLIPSIS	ellipsis	省略节点	ADR-0043 决策 7 的省略节点（kosmo/0.3/F06/T01 D1）
-U+25A1	WHITE SQUARE	placeholder	线性文字中的空位；二维式子中的空位由引擎画框，不用字形	ADR-0043 决策 3；kosmo/0.3/F03/T00 D1
+U+25A1	WHITE SQUARE	placeholder	线性文字中的空位；二维式子中的空位由引擎画框，不用字形	ADR-0043 决策 4；kosmo/0.3/F03/T00 D1
