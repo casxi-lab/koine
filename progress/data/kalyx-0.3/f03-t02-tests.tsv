@@ -1,0 +1,15 @@
+location	module	test	source_lines	change	adaptation
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1111	values	displays_determine_the_kind	29	改写	to_string 改经 Value::display；另加记录与映射各 1 例
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1142	values	debug_output_names_every_kind	13	改写	断言改为 kalyx 的浅层调试输出写出种类与元素个数，不逐层展开
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1745	operations	ex1_list_length_element_and_slice	33	改写	只留按值的一支，位置改 usize；按名、按文字与 2 - one 的求值归 kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1780	operations	ex2_strings_count_characters	12	改写	按名取操作数改为按值
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1794	operations	ex3_concatenation_and_display	35	改写	操作数由受检构造建出；Op::List、Op::Tuple、Op::Build 三段改经 from_values 只核显示
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1831	operations	ex7_equality_is_three_valued	29	改写	经已有的 Value::equal；操作数由受检构造建出，k 用符号项
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1862	operations	errors_name_the_operation_and_keep_their_order	155	改写	核错误种类、固定消息与先后；越界与无此键的消息同 F03/T01 的 get，不写操作名、位置与长度，来源中核这些文字的断言不带入，写进 PORTING.md；非整数、负数、不小于 2^64 的位置与 UnknownSymbol 归 kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2019	operations	a_type_mismatch_comes_before_the_cost_of_the_result	21	改写	限额换成 max_storage_bytes，操作数在限额之外先建好
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2042	operations	slices_and_concatenations_of_generated_values	79	改写	200 组照旧，改经 Value 的入口与 Value::storage
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2123	operations	results_cost_exactly_what_was_admitted	33	改写	三项限额并为 max_nodes 与 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2203	operations	every_operation_needs_its_exact_work	24	改写	不经环境，直接对 8 个操作与显示逐个工作量核对；环境与版本不变的断言归 kalyx/0.3/F05/T00
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2229	operations	copies_are_charged_their_cost_and_leave_operands_unchanged	28	改写	环境中的绑定改为值本身，操作前后以 stored_eq 与 storage 比较
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:2331	operations	deep_values_are_operated_on_without_native_recursion	17	改写	深度 2、8,191、100,000 照旧，在 64 KiB 栈上；去掉环境的一段，把类型提升的两条断言改为 as_term 得 None，另加显示文字的断言
+casxi-cas@f2d2fba:src/environment/collection/tests.rs:1188	values	deep_values_are_handled_without_native_recursion	5	接收拆分	只接显示与逐层 Debug 的断言（第 1188–1192 行）：显示并入上一条；逐层 Debug 不搬，改断言浅层输出不随深度变长

@@ -1,0 +1,149 @@
+location	lines	disposition	batch	group	destination	text
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1–7	7	改写	1	-	kalyx/0.3/F03/T03	文件头与引用：Cost 改 Storage，Arc 改 Rc
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:8	1	改写	1	function	kalyx/0.3/F03/T03	引入 UserFunction 的一半切除，归 kalyx/0.3/F06/T01；Value 留下
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:9–14	6	改写	1	-	kalyx/0.3/F03/T03	引用与 enumeration 模块的声明；BigUint、Rational 改 Integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:15	1	搬运	2	-	kalyx/0.3/F03/T03	graph 模块的声明
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:16	1	切除	-	operation	kalyx/0.3/F05/T04	operation 模块的声明
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:17	1	搬运	1	-	kalyx/0.3/F03/T03	引入 EnumerationKind
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:18	1	切除	-	operation	kalyx/0.3/F05/T04	再导出 IteratorOperation
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:19–21	3	搬运	1	-	kalyx/0.3/F03/T03	测试模块的声明
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:22–23	2	切除	-	function	kalyx/0.3/F06/T01	再导出测试用的 with_map_forecast_copies
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:24–39	16	改写	1	-	kalyx/0.3/F03/T03	IteratorForecast 与 IteratorValue：个数由 BigUint 改为 Integer，快照改为引用计数的节点
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:40–59	20	切除	-	function	kalyx/0.3/F06/T01	PreparedMapAppend
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:60–91	32	改写	1	-	kalyx/0.3/F03/T03	Snapshot、Stage 与 Kind 的叶变体：阶段数组改为引用计数的节点；去掉 advance 标记
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:92–99	8	切除	-	function	kalyx/0.3/F06/T01	Kind::Map、Kind::Filter
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:100–104	5	改写	2	-	kalyx/0.3/F03/T03	Kind::Zip：下标改为子节点
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:105–112	8	改写	1	-	kalyx/0.3/F03/T03	Kind::Enumeration：positions 存下一个要给出的位置，加 done，去掉 advance
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:113	1	不带入	1	-	kalyx/0.3/F03/T03	Kind::Finished：结束状态由各阶段的游标表示，规范编码没有这个阶段
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:114–115	2	搬运	1	-	kalyx/0.3/F03/T03	Kind 的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:116–137	22	改写	3	-	kalyx/0.3/F03/T03	IteratorStep、IteratorAdvance、Flow 与 Poll::Complete
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:138	1	切除	-	function	kalyx/0.3/F06/T01	Poll::Call
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:139–145	7	改写	3	-	kalyx/0.3/F03/T03	Cursor：快照改为打开的一条路径
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:146	1	切除	-	function	kalyx/0.3/F06/T01	Cursor::waiting，等待用户函数的结果
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:147–158	12	改写	1	-	kalyx/0.3/F03/T03	mismatch 与 integer：参数类型为 Integer，不再核对是不是整数
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:159–358	200	改写	1	-	kalyx/0.3/F03/T03	IteratorValue 的取用、build、singleton、empty 与 range、counter、repeat、list 四个构造
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:359–403	45	切除	-	function	kalyx/0.3/F06/T01	wrap：map 与 filter 的构造
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:404–469	66	切除	-	function	kalyx/0.3/F06/T01	prepare_map_append、commit_map_append
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:470–479	10	切除	-	function	kalyx/0.3/F06/T01	map、filter
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:480–516	37	改写	2	-	kalyx/0.3/F03/T03	zip：不再复制两边的阶段数组
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:517–609	93	改写	1	-	kalyx/0.3/F03/T03	enumerate 与 product、permutations、combinations
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:610–614	5	改写	1	-	kalyx/0.3/F03/T03	forecast：读节点缓存的预测，不再按根的下标取
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:615–655	41	改写	2	-	kalyx/0.3/F03/T03	preflight：四个预算改为 max_nodes 与 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:656–689	34	改写	3	-	kalyx/0.3/F03/T03	cursor（662、666–667 每次核算并复制整个快照）、step、materialize、storage_cost
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:690–697	8	改写	3	-	kalyx/0.3/F03/T03	poll 的开头
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:698–701	4	切除	-	function	kalyx/0.3/F06/T01	下行：Map、Filter 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:702–716	15	改写	3	-	kalyx/0.3/F03/T03	下行：Zip 与叶
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:717–732	16	切除	-	function	kalyx/0.3/F06/T01	上行：Map、Filter 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:733–761	29	改写	3	-	kalyx/0.3/F03/T03	上行：Zip；752–754 每个事件都重算阶段费用
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:762–808	47	切除	-	function	kalyx/0.3/F06/T01	call_copy_cost、take_argument、resume
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:809–841	33	改写	3	-	kalyx/0.3/F03/T03	recost（810–822 重算整个阶段）、retained_cost、finish（833–835 再核算全部阶段）、restart
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:842–920	79	改写	3	-	kalyx/0.3/F03/T03	update_forecast 与 leaf：叶的一步
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:921–924	4	改写	1	-	kalyx/0.3/F03/T03	add：改用受检的费用和
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:925–934	10	不带入	2	-	kalyx/0.3/F03/T03	append_shifted：共享节点之后没有下标要移
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:935	1	切除	-	function	kalyx/0.3/F06/T01	append_shifted 中 Map、Filter 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:936–945	10	不带入	2	-	kalyx/0.3/F03/T03	append_shifted 的其余
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:946–963	18	搬运	2	-	kalyx/0.3/F03/T03	zip_forecast；有待配对的值时左侧先加 1 再传入，见出入表 S17
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:964–1013	50	改写	1	-	kalyx/0.3/F03/T03	list_lengths、copy_sources
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1014–1053	40	改写	3	-	kalyx/0.3/F03/T03	tuple_values、enumerated_tuple
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1054–1058	5	改写	2	-	kalyx/0.3/F03/T03	Clone
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1059–1064	6	改写	2	-	kalyx/0.3/F03/T03	PartialEq、Eq：改为计费的 stored_eq 与 value_equal
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1065–1072	8	改写	1	-	kalyx/0.3/F03/T03	Debug：没有阶段数组，不再写阶段个数
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1073–1077	5	改写	2	-	kalyx/0.3/F03/T03	Display：改为计输出字节的 display，文本见出入表 S15
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1078–1091	14	改写	2	-	kalyx/0.3/F03/T03	Drop
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1092–1122	31	改写	1	-	kalyx/0.3/F03/T03	prepare_stage_costs、forecast_bytes、stages_cost、sources_cost
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1123–1138	16	改写	3	-	kalyx/0.3/F03/T03	advance_integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:1139–1154	16	搬运	1	-	kalyx/0.3/F03/T03	any_empty_source
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:1–11	11	改写	2	-	kalyx/0.3/F03/T03	文件头与 Visit 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:12	1	切除	-	function	kalyx/0.3/F06/T01	Visit::Captures
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:13–16	4	改写	2	-	kalyx/0.3/F03/T03	Visit 的其余
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:17–18	2	切除	-	function	kalyx/0.3/F06/T01	Visit::Function、FunctionEnd
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:19–20	2	搬运	2	-	kalyx/0.3/F03/T03	Visit 的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:21–31	11	不带入	1	-	kalyx/0.3/F03/T03	cost、stage_cost：费用缓存在节点，不再遍历
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:32–46	15	切除	-	function	kalyx/0.3/F06/T01	map_stage_cost
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:47–72	26	不带入	1	-	kalyx/0.3/F03/T03	cost_work 的开头与兄弟游标：存储核算重写
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:73–79	7	切除	-	function	kalyx/0.3/F06/T01	cost_work：捕获的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:80–114	35	改写	1	-	kalyx/0.3/F03/T03	cost_work：快照与阶段的公式，逐节点计
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:115–118	4	切除	-	function	kalyx/0.3/F06/T01	cost_work：Callable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:119–122	4	不带入	1	-	kalyx/0.3/F03/T03	cost_work：字符串；值的费用取缓存
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:123–127	5	切除	-	array	目标全集 0.5 H4	cost_work：Value::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:128–150	23	不带入	1	-	kalyx/0.3/F03/T03	cost_work：集合与原子；值的费用取缓存
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:151–152	2	切除	-	data	目标全集 0.6 M1	cost_work：Column、DataTable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:153–160	8	不带入	1	-	kalyx/0.3/F03/T03	cost_work：树的字符串、列表与元组
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:161–165	5	切除	-	array	目标全集 0.5 H4	cost_work：Tree::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:166–170	5	不带入	1	-	kalyx/0.3/F03/T03	cost_work：树的记录与映射
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:171–184	14	切除	-	function	kalyx/0.3/F06/T01	cost_work：Function、FunctionEnd 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:185–191	7	不带入	1	-	kalyx/0.3/F03/T03	cost_work 的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:192–213	22	改写	1	-	kalyx/0.3/F03/T03	stage_numbers
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:214–224	11	不带入	1	-	kalyx/0.3/F03/T03	keyed：集合核心已有 key_cost
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:225–227	3	改写	2	-	kalyx/0.3/F03/T03	push_stages，深度遍历用：阶段数组改为节点
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:228–230	3	搬运	2	-	kalyx/0.3/F03/T03	push_trees，深度遍历用
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:231–238	8	切除	-	function	kalyx/0.3/F06/T01	push_captures
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:239–242	4	搬运	2	-	kalyx/0.3/F03/T03	push_stage_values 的叶
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:243–245	3	切除	-	function	kalyx/0.3/F06/T01	push_stage_values：Map、Filter 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:246–248	3	改写	2	-	kalyx/0.3/F03/T03	push_stage_values：Zip 的分支另加两侧的节点
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:249–256	8	搬运	2	-	kalyx/0.3/F03/T03	push_stage_values 的其余与 push_values
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:257–272	16	改写	1	-	kalyx/0.3/F03/T03	number_cost：整数的费用取它作值时的 (1, 位数+4)
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:273–276	4	改写	2	-	kalyx/0.3/F03/T03	Pair 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:277–280	4	切除	-	function	kalyx/0.3/F06/T01	Pair::Captures
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:281–284	4	改写	2	-	kalyx/0.3/F03/T03	Pair 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:285	1	切除	-	function	kalyx/0.3/F06/T01	Pair::Function
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:286	1	改写	2	-	kalyx/0.3/F03/T03	Pair 的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:287	1	改写	2	array-word	kalyx/0.3/F03/T03	注释里的 array 指 Rust 的数组，不是数组值；随 equal 改写
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:288–324	37	改写	2	-	kalyx/0.3/F03/T03	equal、advance_pair：计费，不用指针捷径
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:325	1	切除	-	function	kalyx/0.3/F06/T01	advance_pair：捕获的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:326–329	4	改写	2	-	kalyx/0.3/F03/T03	advance_pair 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:330–332	3	切除	-	function	kalyx/0.3/F06/T01	advance_pair：Function 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:333–342	10	改写	2	-	kalyx/0.3/F03/T03	advance_value 的开头
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:343–346	4	切除	-	function	kalyx/0.3/F06/T01	advance_value：Callable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:347–349	3	切除	-	array	目标全集 0.5 H4	advance_value：Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:350–369	20	改写	2	-	kalyx/0.3/F03/T03	advance_value 的其余、advance_tree 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:370–371	2	切除	-	data	目标全集 0.6 M1	advance_tree：Column、DataTable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:372	1	搬运	2	-	kalyx/0.3/F03/T03	advance_tree：列表与元组
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:373	1	切除	-	array	目标全集 0.5 H4	advance_tree：Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:374–402	29	改写	2	-	kalyx/0.3/F03/T03	advance_tree 的其余、advance_iterator、pair_stages
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:403–415	13	切除	-	array	目标全集 0.5 H4	pair_array_items
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:416–429	14	搬运	2	-	kalyx/0.3/F03/T03	pair_trees、pair_values
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:430–454	25	切除	-	function	kalyx/0.3/F06/T01	advance_captures、pair_captures
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:455–499	45	改写	2	-	kalyx/0.3/F03/T03	pair_stage：Range、Counter、Repeat、List
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:500–522	23	切除	-	function	kalyx/0.3/F06/T01	pair_stage：Map、Filter
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:523–572	50	改写	2	-	kalyx/0.3/F03/T03	pair_stage 的其余、Owned 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:573	1	切除	-	function	kalyx/0.3/F06/T01	Owned::Captures
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:574–576	3	改写	2	-	kalyx/0.3/F03/T03	Owned 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:577	1	切除	-	function	kalyx/0.3/F06/T01	Owned::Function
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:578–609	32	改写	2	-	kalyx/0.3/F03/T03	release、release_stages、release_work 的开头：释放由值的引用计数驱动
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:610–615	6	切除	-	function	kalyx/0.3/F06/T01	release_work：捕获的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:616–620	5	改写	2	-	kalyx/0.3/F03/T03	release_work：快照
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:621–625	5	切除	-	function	kalyx/0.3/F06/T01	release_work：Function 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:626–631	6	改写	2	-	kalyx/0.3/F03/T03	release_work：迭代器值
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:632	1	切除	-	function	kalyx/0.3/F06/T01	release_work：Callable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:633–636	4	改写	2	-	kalyx/0.3/F03/T03	release_work：四种容器
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:637	1	切除	-	array	目标全集 0.5 H4	release_work：Value::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:638–648	11	改写	2	-	kalyx/0.3/F03/T03	release_work：树
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:649	1	切除	-	array	目标全集 0.5 H4	release_work：Tree::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:650	1	切除	-	data	目标全集 0.6 M1	release_work：Column、DataTable；同一行的 Text 留下
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:651–660	10	改写	2	-	kalyx/0.3/F03/T03	release_work 的结尾、push_owned_stage 的一部分
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:661–663	3	切除	-	function	kalyx/0.3/F06/T01	push_owned_stage：Map、Filter 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:664–678	15	改写	2	-	kalyx/0.3/F03/T03	push_owned_* 的其余
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:679–703	25	改写	3	-	kalyx/0.3/F03/T03	value_capture_depth、depth_work 的开头：改为数集合容器与迭代阶段
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:704–709	6	切除	-	function	kalyx/0.3/F06/T01	depth_work：捕获的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:710–713	4	改写	3	-	kalyx/0.3/F03/T03	depth_work：快照、阶段与迭代器值
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:714	1	切除	-	function	kalyx/0.3/F06/T01	depth_work：Callable 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:715–718	4	改写	3	-	kalyx/0.3/F03/T03	depth_work：四种容器
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:719	1	切除	-	array	目标全集 0.5 H4	depth_work：Value::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:720–727	8	改写	3	-	kalyx/0.3/F03/T03	depth_work：树
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:728	1	切除	-	array	目标全集 0.5 H4	depth_work：Tree::Array 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:729–730	2	改写	3	-	kalyx/0.3/F03/T03	depth_work：树的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:731–732	2	切除	-	function	kalyx/0.3/F06/T01	depth_work：Function、FunctionEnd 的分支
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:733–737	5	改写	3	-	kalyx/0.3/F03/T03	depth_work 的结尾
+casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:738–759	22	搬运	2	-	kalyx/0.3/F03/T03	测试计数 WORK_PEAK
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:1–20	20	改写	1	-	kalyx/0.3/F03/T03	文件头与引用：BigUint 改 Integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:21–27	7	搬运	1	-	kalyx/0.3/F03/T03	EnumerationKind
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:28–55	28	改写	1	-	kalyx/0.3/F03/T03	count：返回的个数由 BigUint 改为 Integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:56–140	85	搬运	1	-	kalyx/0.3/F03/T03	first、advance
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:141–155	15	搬运	1	-	kalyx/0.3/F03/T03	source_length、invalid_positions：DimensionMismatch 的产生处
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:156–169	14	搬运	1	-	kalyx/0.3/F03/T03	has_empty_factor
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:170–211	42	改写	1	-	kalyx/0.3/F03/T03	元数据的字节与基数运算：两个字节预算改为 max_storage_bytes，乘除经 Integer 的 scratch 运算
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:212–278	67	改写	1	-	kalyx/0.3/F03/T03	product_count、arrangement_count、gcd、combination_count
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:279–314	36	改写	1	-	kalyx/0.3/F03/T03	position_bytes 至 copied_positions：check_call_temporary 改为 Context::check_storage
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:315–468	154	搬运	1	-	kalyx/0.3/F03/T03	prefix_contains、validate_positions 与三种后继
+casxi-cas@f2d2fba:src/environment/collection/iteration/operation.rs:1–252	252	切除	-	operation	kalyx/0.3/F05/T04	按名取操作数的一层，整个文件不搬
