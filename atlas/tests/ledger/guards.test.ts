@@ -6,9 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { factOf, genesisFacts } from '../../shared/ledger/genesis.ts';
-import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
-import { ANSWER_NUMBERS, LEASE_SIZES } from '../../shared/ledger/kinds.ts';
-import { leasingProjects } from '../../shared/ledger/spec.ts';
+import { guard, mayTake, numberSubject, splitNumber, type GuardContext, type GuardEvent, type LedgerState } from '../../shared/ledger/guards.ts';
+import { ANSWER_NUMBERS, LEASE_SIZES, SHARED_PREFIX_PROJECTS } from '../../shared/ledger/kinds.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 
@@ -16,13 +15,15 @@ const B = 'koine/0.3/A05/T01';
 const COMMIT = 'c'.repeat(40);
 
 /** The guards' answer for `ev` after `events`, as koine's writer unless `writer` says otherwise. */
-function judge(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): string | null {
+const judge = (...a: Parameters<typeof refusal>): string | null => refusal(...a)?.code ?? null;
+/** The refusal itself, with its reason. */
+function refusal(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): ReturnType<typeof guard> {
   const ctx: GuardContext = {
     spec, state: replay(spec, events), plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
     effectivity: sampleEffectivity({ koine: '影子', kalyx: '台账', kosmo: '已回退' }), writer: 'koine', ...o,
   };
   const full: GuardEvent = { project: 'koine', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, ...ev };
-  return guard(ctx, full)?.code ?? null;
+  return guard(ctx, full);
 }
 
 const started = [
@@ -196,6 +197,12 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(table).toEqual(LEASE_SIZES);
     expect(spec.leaseSizes).toEqual(LEASE_SIZES);
   });
+  it('krino in 台账 leases FD five at a time and OD-F three (koine/0.3/A05/T11 D1 (i), D2)', () => {
+    const krino = { effectivity: sampleEffectivity({ koine: '台账', krino: '台账' }), writer: 'krino' };
+    const lease = (subject: string, from: number, to: number) => judge([], { type: 'id.lease', subject, project: 'krino', mode: 'ledger', payload: { from, to } }, krino);
+    expect({ FD: lease('FD', 6, 10), 'OD-F': lease('OD-F', 13, 15) }).toEqual({ FD: null, 'OD-F': null });
+    expect([lease('FD', 6, 8), lease('OD-F', 13, 17), lease('DD', 1, 10)]).toEqual(['lease-size', 'lease-size', 'other-project-subject']);
+  });
 });
 
 describe('the answer numbers (负责人的回答文件; koine/0.3/A05/T10 D3)', () => {
@@ -221,9 +228,11 @@ describe('the answer numbers (负责人的回答文件; koine/0.3/A05/T10 D3)', 
 });
 
 describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-D301 question 2)', () => {
-  const ALL = Object.fromEntries(leasingProjects(spec).map(p => [p, '台账' as const]));
+  /** The five projects whose rows decide it (编号与租约, 下限), written out here. */
+  const FIVE = ['koine', 'kalyx', 'kosmo', 'kyto', 'krepi'];
+  const ALL: Record<string, LedgerState> = Object.fromEntries(FIVE.map(p => [p, '台账' as const]));
   const lease = (project: string, from: number) => ({ type: 'id.lease', subject: 'ADR', project, mode: 'ledger', payload: { from, to: from } });
-  it('any project\'s session leases one ADR number, only once every leasing project reads 台账; never returned', () => {
+  it('any project\'s session leases one ADR number, only while the five read 台账; never returned', () => {
     const all = { effectivity: sampleEffectivity(ALL) };
     expect(judge([], lease('koine', 84))).toBe('shared-before-all-ledger');
     expect(judge([], lease('koine', 84), all)).toBeNull();
@@ -232,6 +241,32 @@ describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-
     expect(judge([], { ...lease('koine', 84), actor: { session: 'task', label: 'x' } }, all)).toBe('not-project-session');
     const leased = [stored(1, 'id.lease', 'ADR', { from: 84, to: 84 }, { mode: 'ledger' })];
     expect(judge(leased, { type: 'id.return', subject: 'ADR', mode: 'ledger', payload: { from: 84, to: 84 } }, all)).toBe('shared-no-return');
+  });
+  it('krino is not waited for: with no row, in 影子, in 台账 or rolled back, the others lease ADR numbers as before (koine/0.3/A05/T11 D1 (ii), D2; OD-D661)', () => {
+    const koine = (krino?: LedgerState) => judge([], lease('koine', 84), { effectivity: sampleEffectivity({ ...ALL, ...(krino ? { krino } : {}) }) });
+    expect({ 'no row': koine(), 影子: koine('影子'), 台账: koine('台账'), 已回退: koine('已回退') }).toEqual({ 'no row': null, 影子: null, 台账: null, 已回退: null });
+  });
+  it('one of the five rolled back, in 影子 or without a row: ADR numbers are taken in git for every project, krino in 台账 or not, the refusal naming that one (koine/0.3/A05/T11 D2; OD-D331)', () => {
+    const told = (rows: Record<string, LedgerState | undefined>, writer: string) => {
+      const known = Object.fromEntries(Object.entries(rows).filter((r): r is [string, LedgerState] => r[1] !== undefined));
+      const r = refusal([], lease(writer, 84), { effectivity: sampleEffectivity(known), writer });
+      return [r?.code, /: ([a-z, ]+)\)$/.exec(r?.reason ?? '')?.[1]];
+    };
+    for (const p of FIVE) {
+      for (const krino of [undefined, '影子', '台账', '已回退'] as const) {
+        for (const state of ['已回退', '影子', undefined] as const) {
+          const rows = { ...ALL, krino, [p]: state };
+          for (const writer of ['koine', 'krino']) expect([p, state, krino, writer, ...told(rows, writer)]).toEqual([p, state, krino, writer, 'shared-before-all-ledger', p]);
+        }
+      }
+    }
+  });
+  it('SHARED_PREFIX_PROJECTS is the five the page names (编号与租约, 下限)', () => {
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const floor = page.split('\n').find(l => l.startsWith('- **下限。**'))!;
+    const named = /“五个项目”指 ([a-z、]+) 与 ([a-z]+)/.exec(floor)!;
+    expect([...named[1].split('、'), named[2]].sort()).toEqual([...SHARED_PREFIX_PROJECTS].sort());
+    expect([...SHARED_PREFIX_PROJECTS].sort()).toEqual([...FIVE].sort());
   });
   it('the project session of any project takes an ADR number; a task or proof session does not', () => {
     expect(mayTake(spec, 'kyto', { session: 'project' }, 'ADR')).toBeNull();
