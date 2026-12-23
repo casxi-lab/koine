@@ -240,22 +240,22 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     const s = setup();
     expect((await tool(s, ['id.lease', 'DD', '--from', '1', '--to', '10', '--write'])).code).toBe(0);
     for (const n of [1, 2]) {
-      const f = await tool(s, ['finding.open', `DD-${n}`, '--stage', 'koine/0.3', '--date', DAY, '--severity', '中', '--origin', `${T} 批 1`, '--text', '缺一例', '--suggestion', '补上', '--assignees', T, '--write']);
+      const f = await tool(s, ['finding.open', `DD-0${n}`, '--stage', 'koine/0.3', '--date', DAY, '--severity', '中', '--origin', `${T} 批 1`, '--text', '缺一例', '--suggestion', '补上', '--assignees', T, '--write']);
       expect(f.code, f.text).toBe(0);
     }
-    const b = await tool(s, ['record', 'new', 'batch', ...SAMPLES.batch.argv, '--criteria-progress', 'D4=1/3', '--resolves', 'DD-1', '--defers', 'DD-2']);
+    const b = await tool(s, ['record', 'new', 'batch', ...SAMPLES.batch.argv, '--criteria-progress', 'D4=1/3', '--resolves', 'DD-01', '--defers', 'DD-02']);
     expect(b.code, b.text).toBe(0);
     expect(b.text).toContain(`claim: progress ${T} {"criteria_progress":{"D4":"1/3"}}`);
-    expect(b.text).toContain('claim: finding DD-1 {"resolves":["DD-1"]}');
-    expect(b.text).toContain('claim: finding DD-2 {"defers":["DD-2"]}');
+    expect(b.text).toContain('claim: finding DD-01 {"resolves":["DD-01"]}');
+    expect(b.text).toContain('claim: finding DD-02 {"defers":["DD-02"]}');
     // Absorbed (no 18): a finding the ledger has passes the guards.
-    const ab = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--absorbs', 'DD-1']);
+    const ab = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--absorbs', 'DD-01']);
     expect(ab.code, ab.text).toBe(0);
-    expect(ab.text).toMatch(/claim: finding DD-1 \{"absorbs":\["DD-1"\][^}]*\}/);
+    expect(ab.text).toMatch(/claim: finding DD-01 \{"absorbs":\["DD-01"\][^}]*\}/);
     expect(ab.text).toContain('the guards pass');
-    const st = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--rejects', 'DD-2', '--absorbs', 'DD-9', '--write']);
+    const st = await tool(s, ['record', 'new', 'start', ...SAMPLES.start.argv, '--rejects', 'DD-02', '--absorbs', 'DD-09', '--write']);
     expect(st.code).toBe(1);
-    expect(st.text).toContain(`claim: finding DD-2 {"rejects":["DD-2"],"task":"${T}"}`);
+    expect(st.text).toContain(`claim: finding DD-02 {"rejects":["DD-02"],"task":"${T}"}`);
     expect(st.text).toContain('no-such-finding');
     expect(st.text).toContain('a claim of the record is refused by the guards; nothing written');
     expect(status(s)).toBe('');

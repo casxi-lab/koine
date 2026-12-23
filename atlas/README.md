@@ -2322,7 +2322,9 @@ are in [deploy/README.md](deploy/README.md#tests).
   project, the queue, the numbers taken from the leases and the refusals not yet told (a session's, and
   an internal writer's until that writer is told); `take` hands out the next number of
   the project's lease, leases the next segment when one number is left and homelab answers, and
-  refuses with `lease-exhausted` when none is left and homelab does not. `socket.ts` serves the local
+  refuses with `lease-exhausted` when none is left and homelab does not. A finding's or a decision's
+  number is written with at least two digits (`FD-06`), and the guard refuses a new one written
+  otherwise with `number-form` (DD-494). `socket.ts` serves the local
   socket: it reads the peer's uid and pid in the `connection` callback, before any await, with the
   native module below, and serves only the owner's uid; in the same callback it reads the peer
   process's start time (`proc.ts`: sysctl `KERN_PROC_PID` on macOS, field 22 of `/proc/<pid>/stat` on

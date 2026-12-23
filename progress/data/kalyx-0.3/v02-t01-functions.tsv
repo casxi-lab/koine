@@ -1,0 +1,5 @@
+function	signature	location	start_from	spec_statements	refinement	extracted	unconstrained	open_entry
+Cap::message	pub(crate) fn message(self) -> String	kalyx@afd337d21:src/error.rs:780-786	crate::error::Cap::message	CapTextAndState	CapMessageRefines	是	alloc::string::String::from<&str>	kalyx@afd337d21:verification/open.json:446
+Halt::from	fn from(error: Error) -> Self	kalyx@afd337d21:src/error.rs:801-803	{impl core::convert::From for crate::error::Halt}::from	ErrorEntersUnchanged	HaltFromRefines	是	-	kalyx@afd337d21:verification/open.json:454
+evaluation_stop	pub(crate) fn evaluation_stop<S>(run: Run<S>, capped: S) -> Result<S>	kalyx@afd337d21:src/error.rs:833-839	crate::error::evaluation_stop	EvaluationStopOutcomes;BoundaryRule	EvaluationStopRefines	是	-	kalyx@afd337d21:verification/open.json:462
+settle	pub(crate) fn settle<T>(run: Run<T>) -> Result<Settled<T>>	kalyx@afd337d21:src/error.rs:814-820	crate::error::settle	SettleOutcomes;BoundaryRule	SettleRefines	是	-	kalyx@afd337d21:verification/open.json:470

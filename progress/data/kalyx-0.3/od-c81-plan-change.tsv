@@ -53,7 +53,7 @@ seq	location	category	before	after	basis
 52	plans/kalyx.md:175	变更	0.3 之内要带入 krepi 之后合入的门功能时，走计划变更追加一次同步，规模另计。	0.3 之内要带入 krepi 之后合入的门功能时，走计划变更追加一次同步，规模另计；已追加一次（kalyx/0.3/V00/T03，OD-C81，见 计划变更）。	OD-C81
 53	plans/kalyx-target-scope.md:166	变更	本版之内要带入 krepi 之后合入的门功能时，走计划变更追加一次同步。规格变异	本版之内要带入 krepi 之后合入的门功能时，走计划变更追加一次同步；已追加一次（kalyx/0.3/V00/T03，OD-C81，见 计划变更）。规格变异	OD-C81
 54	docs/governance/task-scoping.md:83	别线引用	全版合计 54 次（实例化时 50 次；	全版合计 56 次（实例化时 50 次；	规则推出
-55	progress/data/kalyx-0.3/README.md:55	索引	-	加本表一行	规则推出
+55	progress/data/kalyx-0.3/README.md:63	索引	-	加本表一行	规则推出
 56	plans/kalyx-0.3.md:465	依赖	krepi 到达预警	不改：这一条只写核对 krepi 队列的时机，没有写同步几次	规则推出
 57	plans/kalyx-0.3.md:193	依赖	收满 3 项的有 8 个	不改：新行的“不含”只移交给 kalyx/0.3/V03/T01 一项，没有新的任务收满	规则推出
 58	plans/kalyx-0.3.md:466	依赖	链深 ≤12（0.3 为 11）	不改：加行之后重算，链深仍为 11	规则推出
