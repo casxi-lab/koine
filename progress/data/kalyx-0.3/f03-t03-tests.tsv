@@ -1,0 +1,59 @@
+location	test	disposition	destination	batch	kalyx_file	note
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:87	signed_big_ranges_have_exact_remaining_forecasts_and_no_sentinel_overflow	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	有理数参数改为 Integer；显示的文字比对改为逐个取值；步长为零得 InvalidInterval 的断言留下
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:136	mapping_filtering_are_real_calls_and_preserve_error_and_count_semantics	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:172	zip_has_three_steps_and_keeps_pending_left_across_right_skips	他行	kalyx/0.3/F06/T01	-	-	不含 filter 的一半由新写的 zip_takes_three_steps_and_ends_with_the_input_it_consults 覆盖
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:223	positional_enumerations_match_independent_fixed_oracles	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	显示的文字比对改为逐个取值
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:254	prediction_is_pure_and_overrides_later_call_errors_even_with_cancelled_expired_context	他行	kalyx/0.3/F06/T01	-	-	不含函数的一半由新写的 a_forecast_rejects_before_the_first_step 覆盖
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:290	every_budget_prefix_fails_without_mutating_source_or_leaking_frames	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:325	cancellation_deadline_and_stricter_receiving_limits_cover_retained_inputs	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	取消与假时钟经 Context::with_observers 注入，不用冻结树的 cancellation_probe；接收方较严的整数位数在下一步报限额
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:364	accumulator_admission_includes_the_live_cursor_before_append	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	两对限额并为 max_nodes 与 max_storage_bytes；游标与累积的列表都经 Context::reserve 占用
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:394	wide_graph_revalidation_does_not_preallocate_an_uncharged_worklist	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/tests.rs	上一行的去向表写 kalyx/0.3/F06/T01，但它只用 product，没有用户函数，改归本行；费用取缓存，前半不再适用，留下 40 个来源超出字节限额的后半
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:471	deep_maps_use_a_fixed_native_stack	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:476	hundred_thousand_maps_step_materialize_copy_and_release	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:482	alternating_iterator_collection_and_callable_graphs_release_last_shared_owners	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:551	huge_natural_choice_counts_are_empty_instead_of_word_conversion_errors	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	断言物化得 list()，要等驱动，所以在批 3；取出的个数改用 usize::MAX；2^64 这样的个数由按名取操作数的一层收下，归 kalyx/0.3/F05/T04
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:589	ordinary_scalar_names_remain_usable_in_iterator_programs	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:602	callback_materialization_and_step_keep_call_depth_and_restore_outer_frames	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:647	iterator_cost_formula_and_each_exact_constructor_limit_are_independent	他行	kalyx/0.3/F06/T01	-	-	区间与 zip 的公式由新写的 iterator_costs_follow_the_formula_and_each_limit_is_exact 覆盖
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:692	raw_shared_pointer_shortcuts_preserve_structural_results_and_logical_cost	他行	kalyx/0.3/F06/T01	-	-	不含函数的一半由新写的 equal_iterators_compare_by_their_stored_forms 覆盖
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:730	product_revalidates_all_inputs_before_kind_checks_and_skips_empty_copies	他行	kalyx/0.3/F05/T04	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:765	range_retained_number_lower_bound_precedes_large_forecast_arithmetic	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/tests.rs	核对结构化限额 StorageBytes，不比对消息文字
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:782	existing_iterator_measurement_does_not_recount_frames_but_copy_reserves_pending	改写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	调用帧改为 Context 中已占的存储；计费改为取缓存，留下“推进要把占用算进去”的断言
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:848	iterator_worklists_follow_depth_instead_of_sibling_width	改写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	相等改用计费的 stored_eq；仍数工作表的峰值
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:883	iterator_worklists_bound_deep_shared_and_final_owner_paths	改写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	经公开构造逐层建值；共享的一份释放时只减引用计数
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:942	iterator_worklists_cursor_every_sibling_container_kind	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1009	prepared_map_append_matches_public_map_and_preserves_shared_snapshots	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1031	prepared_map_append_charges_do_not_depend_on_arc_aliases	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1049	failed_map_preparation_never_changes_the_source_and_checks_new_captures	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1091	prepared_map_results_are_fully_revalidated_by_stricter_receivers	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1117	prepared_map_admits_exact_forecast_before_copying_it	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1199	borrowed_map_stage_cost_preserves_validation_and_work_boundaries	他行	kalyx/0.3/F06/T01	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1260	iterator_leaf_fallback_matches_independent_pair_classes	改写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	去掉用户函数捕获的一层，改为 Repeat 中的列表；布尔并入 Truth，去掉 IterationLimit 一类
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1311	iterator_leaf_fallback_keeps_deep_mixed_captures_on_a_fixed_stack	改写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	去掉用户函数捕获的一层，5,000 层交替的 Repeat 与列表照旧
+casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:1373	array_iterator_hundred_thousand_mixed_levels_use_a_fixed_stack	他行	目标全集 0.5 H4	-	-	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:490	fixed_cartesian_and_three_position_oracles	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	基数改为 Integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:537	equal_values_at_different_positions_are_distinct_choices	搬运	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:554	zero_empty_and_impossible_choices_do_not_allocate_k	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	基数改为 Integer；两个字节预算改为 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:586	cardinality_is_exact_metadata_beyond_usize_and_number_bits	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	基数改为 Integer；两个字节预算改为 max_storage_bytes
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:620	word_boundaries_have_no_wrapping_counter_or_sentinel	改写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	基数改为 Integer
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:712	every_budget_prefix_preserves_errors_work_and_borrowed_positions	搬运	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	-
+casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:731	malformed_positions_and_cancelled_requests_do_not_mutate_state	搬运	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	-
+-	zip_takes_three_steps_and_ends_with_the_input_it_consults	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2
+-	iterator_costs_follow_the_formula_and_each_limit_is_exact	新写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	D2 的计费公式
+-	equal_iterators_compare_by_their_stored_forms	新写	kalyx/0.3/F03/T03	2	src/value/collection/iteration/tests.rs	D1；存储形相同为 True，不同为 Unknown
+-	zero_steps_and_values_that_are_no_list_are_refused	新写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/tests.rs	D1；InvalidInterval 与 Unsupported
+-	a_forecast_rejects_before_the_first_step	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；物化的预测不计费、不改 Context，永不结束的在第一步之前报 Nodes
+-	a_counter_reports_the_integer_limit_only_at_the_step_that_needs_it	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；见出入表 S03
+-	finished_iterators_stay_finished_and_keep_their_stage	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2；见出入表 S01、S02
+-	doubling_a_list_multiplies_the_cost_calls_of_its_materialization_by_at_most_two_and_a_half	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2 规模用例一
+-	doubling_the_steps_multiplies_the_cost_calls_by_at_most_two_and_a_half	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D2 规模用例二
+-	a_hundred_thousand_nested_zips_use_a_fixed_stack	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D3
+-	a_hundred_thousand_alternating_lists_and_iterators_use_a_fixed_stack	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D3
+-	a_value_of_exactly_max_depth_levels_is_admitted	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D3 正例
+-	one_level_beyond_max_depth_is_refused	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D3 负例
+-	malformed_enumeration_states_are_refused	新写	kalyx/0.3/F03/T03	1	src/value/collection/iteration/enumeration.rs	D4；5 条负例
+-	storage_limits_hold_without_a_work_limit	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5
+-	iterators_are_built_and_stepped_within_their_exact_bounds	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5；17 个代表输入
+-	random_requests_end_with_their_value_or_a_listed_error	新写	kalyx/0.3/F03/T03	3	src/value/collection/iteration/tests.rs	D5；256 条
+-	iterator_display_determinism_and_output_bounds	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；文本见出入表 S15；批 2 核 6 种阶段的初始状态，推进之后与结束之后的状态在批 3 补上；输出字节恰够时成功，少 1 时得 ResourceLimit
+-	iterator_display_grammar_parses_back	新写	kalyx/0.3/F03/T03	2	tests/value.rs	D6；读回根阶段与各字段，再写出同样的文本；区间与计数另由字段重建，存储形相同；批次同上一行
