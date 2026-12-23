@@ -22,7 +22,8 @@
 // - The rule (`bareRefs`): a PR is written `<repository key>#<number>` and a commit
 //   `<repository key>@<commit>`, the keys being the page's (`MetadataRules.repoKeys`). The error
 //   `gate-bare-pr` is a `#<number>` that no repository key directly precedes, or a PR reference the
-//   site reads in a repository (`RE_PR_REPO` of shared/ids.ts) that is not written key, `#`, number;
+//   site reads in a repository (`RE_PR_REPO` of shared/ids.ts; no key within a longer name, `homelab-build#145`, 0.2's
+//   DD-196) that is not written key, `#`, number;
 //   `gate-bare-main` is `main@<commit>`, whatever is written before it; `台账#<seq>` is no PR reference. Not read: the front matter,
 //   code blocks and block quotes at any depth, link destinations, reference definitions and URLs
 //   (`maskUrls`); link text is read. A `#<number>` that `RE_PR_REPO` does not read is not reported

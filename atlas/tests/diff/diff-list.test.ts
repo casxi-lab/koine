@@ -15,7 +15,7 @@ import {
   type DiffRow,
 } from '../../extractor/diff-list.ts';
 import { UNMIGRATED_PAGES } from '../../extractor/spec-gate.ts';
-import type { Edge, Entity, Project, ScopeItem, Task, Version } from '../../shared/model.ts';
+import type { Entity, Project, ScopeItem, Task, Version } from '../../shared/model.ts';
 
 const SHA = '0'.repeat(40);
 const H = 'progress/history';
@@ -27,7 +27,7 @@ describe('relation', () => {
   });
 });
 
-describe('plans (no 82: S02\'s columns of the current stages\' plans and the project table)', () => {
+describe('plans (no 82): the P items of the current stages\' queues and the project table; what else S02\'s columns give is read from them only', () => {
   const version = { id: 'krepi@0.1', kind: 'version', project: 'krepi', instantiated: true, phase: 'active',
     queueChanges: [{ key: 'P0', text: '拆页', src: { repo: 'casxi-build', path: 'plans/krepi-0.1.md', line: 3 } }, { key: 'P1', text: '加列', src: { repo: 'casxi-build', path: 'plans/krepi-0.1.md', line: 1 } }] } as unknown as Version;
   const task = (id: string, line: number, more: Partial<Task>) => ({ id, kind: 'task', project: 'krepi', version: 'krepi@0.1', budget: { raw: '' }, src: { repo: 'casxi-build', path: 'plans/krepi-0.1.md', line }, ...more }) as unknown as Task;
@@ -36,33 +36,20 @@ describe('plans (no 82: S02\'s columns of the current stages\' plans and the pro
     task('krepi/0.1/V00/T08', 10, { reserved: { runnable: false }, budget: { raw: 'M；≤3 PR', size: 'M', prLimit: 3 } }),
     task('krepi/0.1/V00/T09', 11, { queueReserved: false, budget: { raw: 'L，≤5 PR', size: 'L', prLimit: 5, head: { size: 'L', limit: 5, atMost: true, unit: 'PR' } } }),
     task('krepi/0.1/V00/T10', 12, { budget: { raw: 'S，3 批', size: 'S', batchLimit: 2, head: { size: 'S', limit: 3, atMost: false, unit: '批' } } }),
-    { ...task('krepi/0.0/V00/T00', 13, { reserved: { runnable: false } }), version: 'krepi@0.0' } as Task,
     { id: 'kyma', kind: 'project', displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10' }, repo: { owner: 'casxi-lab', name: 'kyma' }, src: { repo: 'casxi-build', path: 'docs/governance/repositories.md', line: 25 } } as unknown as Project,
     { id: 'krepi', kind: 'project', displayName: 'casξ · krepi', repo: { owner: 'casxi-lab', name: 'krepi' }, repos: ['krepi'] } as unknown as Project,
   ];
-  const src = (line: number) => ({ repo: 'casxi-build', path: 'plans/krepi-0.1.md', sha: SHA, line });
-  const edges: Edge[] = [
-    { from: 'krepi/0.1/V00/T08#D2', to: 'kyto/0.1/H00/T02#D1', kind: 'criterion-prereq', structured: true, src: src(10) },
-    { from: 'krepi/0.1/V00/T09#D1', to: 'kalyx/0.2/F00/T00', kind: 'criterion-prereq', structured: true, src: src(30) },
-    { from: 'krepi/0.1/V00/T10#D1', to: 'koine/0.3/A02/T00#D1', kind: 'criterion-prereq', structured: true, src: src(12) },
-    { from: 'krepi/0.1/V00/T10#D1', to: 'koine/0.3/A02/T00#D1', kind: 'criterion-prereq', structured: true, src: src(31) },
-  ];
   const lines = new Map([['plans/krepi-0.1.md', ['- P1：加列', '', '| P0 | — | — | — | — | 拆页 |']], ['progress/README.md', ['| Project |', '| casξ · krepi | IN PROGRESS |']]]);
 
-  it('预留, 预算, P items and 前提 of the current stages, 日期 and 仓库 of the project table', () => {
-    const rows = planRows(entities, edges, lines);
+  it('P items of the current stages, 日期 and 仓库 of the project table; no row of 预留 or 预算 (0.3\'s DD-293: 32 rows went with the old reading of the limit)', () => {
+    const rows = planRows(entities, lines);
     expect(rows.map(r => [r.subject, r.field, r.inferred, r.value, r.class, r.location])).toEqual([
-      ['krepi/0.1/V00/T08', '预留', ['是'], undefined, 'a', 'plans/krepi-0.1.md:10'],
-      ['krepi/0.1/V00/T08', '预算', ['上限=≤3', '规模=M'], undefined, 'a', 'plans/krepi-0.1.md:10'],
-      ['krepi/0.1/V00/T10', '预算', ['上限=≤2', '规模=S'], ['上限=3', '单位=批', '规模=S'], 'c', 'plans/krepi-0.1.md:12'],
       ['krepi@0.1 P0', 'P 项', ['P0'], undefined, 'a', 'plans/krepi-0.1.md:3'],
-      ['krepi/0.1/V00/T08#D2', '前提', ['前提 kyto/0.1/H00/T02#D1'], undefined, 'a', 'plans/krepi-0.1.md:10'],
-      ['krepi/0.1/V00/T09#D1', '前提', [], ['前提 kalyx/0.2/F00/T00'], 'b', 'plans/krepi-0.1.md:30'],
       ['project:kyma', '日期', ['2026-11-10'], undefined, 'a', 'docs/governance/repositories.md:25'],
       ['project:kyma', '仓库', ['kyma'], undefined, 'a', 'docs/governance/repositories.md:25'],
     ]);
     // The project table is koine's whatever the row's project; the rest by the project's migration task.
-    expect(rows.map(r => r.task)).toEqual([...Array(6).fill('koine/0.3/C00/T04'), 'koine/0.3/C00/T00', 'koine/0.3/C00/T00']);
+    expect(rows.map(r => r.task)).toEqual(['koine/0.3/C00/T04', 'koine/0.3/C00/T00', 'koine/0.3/C00/T00']);
   });
 });
 
@@ -73,8 +60,9 @@ describe('the target scope (no 82: the three cells; part names once every page i
   const item = (id: string, more: Partial<ScopeItem>) => ({ id, kind: 'scope-item', name: id.split(':')[2], prerequisites: [], src: { repo: 'casxi-build', path: 'plans/krepi-target-v0.2.md', line: 22 }, ...more }) as unknown as ScopeItem;
   const v = (n: string) => ({ kind: 'version' as const, text: n, versions: [`krepi@${n}`] });
 
-  it('old fields against cells; a part name holding 「名称」 of an entry gives no row now that no page is left unmigrated', () => {
-    const entry = item('scope:krepi:线程、等待、上调与用户拷贝', { project: 'krepi', src: { repo: 'casxi-build', path: 'plans/krepi-target-v0.2.md', sha: SHA, line: 30 } });
+  it('the krepi entries\' codes and the states against their cells; nothing of versions, ids and attached entries, read from the cells only', () => {
+    const entry = item('scope:krepi:线程、等待、上调与用户拷贝', { project: 'krepi', codes: ['scope:krepi:KO02', 'scope:krepi:KO08'], status: '未实例化', src: { repo: 'casxi-build', path: 'plans/krepi-target-v0.2.md', sha: SHA, line: 30 },
+      cells: { segments: [{ head: '本版', parts: [{ versions: ['krepi@0.2'], codes: [{ code: 'scope:krepi:KO02' }] }] }] } });
     const code = item('scope:krepi:KO08', {
       project: 'krepi', level: 'code', items: [entry.id], versions: ['krepi@0.2', 'krepi@0.7'],
       cells: {
@@ -88,13 +76,12 @@ describe('the target scope (no 82: the three cells; part names once every page i
     const rows = scopeRows([entry, code, kyto]);
     expect(UNMIGRATED_PAGES.size).toBe(0);
     expect(rows.map(r => [r.subject, r.field, r.inferred, r.value, r.class, r.task])).toEqual([
-      ['scope:krepi:KO08', '所挂条目', [entry.id], undefined, 'a', 'koine/0.3/C00/T04'],
-      ['scope:kyto:S01', '版本', [], ['kyto@0.1'], 'b', 'koine/0.3/C00/T02'],
-      ['scope:kyto:S01', '实例化编号', [], ['kyto/0.1/E00/T00'], 'b', 'koine/0.3/C00/T02'],
+      [entry.id, '代码', ['scope:krepi:KO02', 'scope:krepi:KO08'], ['scope:krepi:KO02'], 'a', 'koine/0.3/C00/T04'],
+      [entry.id, '状态', ['未实例化'], undefined, 'a', 'koine/0.3/C00/T04'],
     ]);
     expect(rows.filter(r => (r.note ?? '').includes('UNMIGRATED_PAGES'))).toEqual([]);
     // The same on the code catalogue page (migrated in koine/0.3/C00/T04 batch 3).
-    expect(scopeRows([entry, { ...code, src: { repo: 'casxi-build', path: 'plans/krepi-target-codes.md', sha: SHA, line: 22 } }]).map(r => r.field)).toEqual(['所挂条目']);
+    expect(scopeRows([entry, { ...code, src: { repo: 'casxi-build', path: 'plans/krepi-target-codes.md', sha: SHA, line: 22 } }]).map(r => r.field)).toEqual(['代码', '状态']);
   });
 });
 
