@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.1/E00/T02
 batch: 1
 criteria: [D1, D2, D3]
+decided_by: [ADR-0115]
 ---
 
 # kyto 电池、充电与电源管理：比较提案

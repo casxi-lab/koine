@@ -1,0 +1,50 @@
+item	kind	location	frozen	after_batch1	wrapper	premise	callers	note
+Context::charge	本地函数	kalyx@c95c65589:src/context.rs:304-306	charge	切断	-	ContextReturns	ExpSeries::term;power_two;precision_bits	-
+Context::check	本地函数	kalyx@c95c65589:src/context.rs:441-443	bits	切断	-	ContextReturns	check_precision_bits;power_two	-
+Context::check_bound_at	本地函数	kalyx@c95c65589:src/context.rs:481-513	limit	切断	-	ContextReturns	exp_point	-
+Context::check_width_at	本地函数	kalyx@c95c65589:src/context.rs:523-553	-	切断	-	ContextReturns	floor_log2;power_two	另带 WidthBounded：对 IntegerBits 查 Some(n) 成功时，n 不超过所给的宽度；对 Nodes 与 StorageBytes 不看宽度，所以只对 IntegerBits 说
+Context::limits	本地函数	kalyx@c95c65589:src/context.rs:244-246	limits	切断	-	ContextReturns	exp_point	-
+Context::mark	本地函数	kalyx@c95c65589:src/context.rs:845-851	-	切断	-	ContextReturns	sum_series	只由 series-kernels 一侧的特征实现调用
+Context::restore	本地函数	kalyx@c95c65589:src/context.rs:885-901	-	切断	-	ContextReturns	sum_series	只由 series-kernels 一侧的特征实现调用
+RealBall::add	本地函数	kalyx@c95c65589:src/numerical/interval.rs:122-128	add	切断	-	BallDelivers	AtanSeries::accumulate;ExpSeries::accumulate;LogSeries::accumulate;atan_unit;log_point	-
+RealBall::divide	本地函数	kalyx@c95c65589:src/numerical/interval.rs:172-186	divide	切断	-	BallDelivers	divide_positive	-
+RealBall::from_bounds	本地函数	kalyx@c95c65589:src/numerical/interval.rs:25-51	from_bounds	切断	-	BallDelivers	RealBall::atan_run;RealBall::exp_run;RealBall::log_run;enclose;widen	-
+RealBall::from_rational	本地函数	kalyx@c95c65589:src/numerical/interval.rs:53-55	from_rational	切断	-	BallDelivers	point	-
+RealBall::multiply	本地函数	kalyx@c95c65589:src/numerical/interval.rs:138-149	multiply	切断	-	BallDelivers	AtanSeries::advance;ExpSeries::term;LogSeries::advance;RealBall::pi_run;log_point;log_series	-
+RealBall::negate	本地函数	kalyx@c95c65589:src/numerical/interval.rs:113-120	negate	切断	-	BallDelivers	atan_point;atan_series	-
+RealBall::reciprocal	本地函数	kalyx@c95c65589:src/numerical/interval.rs:151-170	reciprocal	切断	-	BallDelivers	reciprocal_positive	-
+RealBall::square	本地函数	kalyx@c95c65589:src/numerical/interval.rs:188-198	square	切断	-	BallDelivers	atan_series;log_series;square_repeatedly	-
+RealBall::storage_cost	本地函数	kalyx@c95c65589:src/numerical/interval.rs:253-256	storage_cost	切断	-	BallDelivers	RealBall::atan_run;RealBall::exp_run;RealBall::log_run	-
+RealBall::subtract	本地函数	kalyx@c95c65589:src/numerical/interval.rs:130-136	subtract	切断	-	BallDelivers	AtanSeries::accumulate;RealBall::pi_run;atan_positive	-
+Integer::from(i64)	本地函数	kalyx@c95c65589:src/number.rs:318-320	-	收进包装函数	half;fraction	-	RealBall::pi_run;atan_positive;halve;log_point	与另一个 From 实现同一个登记键，工具拒绝登记
+Integer::from(u64)	本地函数	kalyx@c95c65589:src/number.rs:324-326	-	收进包装函数	natural	-	exp_point;step_odd;step_plus_one	与另一个 From 实现同一个登记键，工具拒绝登记
+Integer::bits	本地函数	kalyx@c95c65589:src/number.rs:106-108	-	切断	-	NumberDelivers	floor_log2	-
+Integer::div_rem_rounded	本地函数	kalyx@c95c65589:src/number.rs:157-174	-	切断	-	NumberDelivers	exp_point	-
+Integer::increment	本地函数	kalyx@c95c65589:src/number.rs:146-148	-	切断	-	NumberDelivers	exp_point;step_odd;step_plus_one	-
+Integer::is_zero	本地函数	kalyx@c95c65589:src/number.rs:112-114	-	切断	-	NumberDelivers	exp_point	-
+Integer::magnitude_u64	本地函数	kalyx@c95c65589:src/number.rs:130-132	-	切断	-	NumberDelivers	exp_point	-
+Integer::shl_bits	本地函数	kalyx@c95c65589:src/number.rs:136-138	-	切断	-	NumberDelivers	step_odd	-
+Rational::clone	本地函数	kalyx@c95c65589:src/number.rs:384	-	切断	-	NumberDelivers	RealBall::clone	-
+Rational::from(i64)	本地函数	kalyx@c95c65589:src/number.rs:910-912	-	收进包装函数	integer	-	integer	与另一个 From 实现同一个登记键，工具拒绝登记
+Rational::from(Integer)	本地函数	kalyx@c95c65589:src/number.rs:900-905	-	收进包装函数	whole	-	exp_point;step_odd;step_plus_one	与另一个 From 实现同一个登记键，工具拒绝登记
+Rational::abs_unchecked	本地函数	kalyx@c95c65589:src/number.rs:835-841	-	切断	-	NumberDelivers	atan_point;atan_series;exp_point;halve	-
+Rational::add	本地函数	kalyx@c95c65589:src/number.rs:530-532	binary	切断	-	NumberDelivers	atan_unit;enclose;log_point;widen	-
+Rational::compare	本地函数	kalyx@c95c65589:src/number.rs:762-769	dyadic_cmp	切断	-	NumberDelivers	compare	-
+Rational::divide	本地函数	kalyx@c95c65589:src/number.rs:587-589	binary	切断	-	NumberDelivers	atan_positive;atan_unit;halve;log_point	-
+Rational::dyadic_unchecked	本地函数	kalyx@c95c65589:src/number.rs:857-859	-	收进包装函数	half	-	atan_positive;halve	-
+Rational::is_negative	本地函数	kalyx@c95c65589:src/number.rs:509-511	-	切断	-	NumberDelivers	atan_point;atan_series;exp_point	-
+Rational::is_positive	本地函数	kalyx@c95c65589:src/number.rs:503-505	-	切断	-	NumberDelivers	RealBall::log_run;floor_log2;log_point	-
+Rational::is_zero	本地函数	kalyx@c95c65589:src/number.rs:497-499	-	切断	-	NumberDelivers	atan_series;exp_point;log_series	-
+Rational::multiply	本地函数	kalyx@c95c65589:src/number.rs:571-573	binary	切断	-	NumberDelivers	AtanSeries::tail;ExpSeries::tail;LogSeries::tail	-
+Rational::new	本地函数	kalyx@c95c65589:src/number.rs:430-439	-	收进包装函数	fraction	-	RealBall::pi_run;log_point	-
+Rational::power_of_two_unchecked	本地函数	kalyx@c95c65589:src/number.rs:846-853	-	切断	-	NumberDelivers	power_two	-
+Rational::subtract	本地函数	kalyx@c95c65589:src/number.rs:540-542	binary	切断	-	NumberDelivers	atan_unit;log_point;widen	-
+natural	包装函数	-	-	切断	-	NumberDelivers	exp_point;step_odd;step_plus_one	u64 到 Integer；批 1 新写，私有，名字以该 PR 为准
+whole	包装函数	-	-	切断	-	NumberDelivers	exp_point;step_odd;step_plus_one	Integer 到 Rational；批 1 新写，私有，名字以该 PR 为准
+half	包装函数	-	-	切断	-	NumberDelivers	atan_positive;halve	有理数 1/2；批 1 新写，私有，名字以该 PR 为准
+fraction	包装函数	-	-	切断	-	NumberDelivers	log_point;RealBall::pi_run	两个 i64 的商，计费；批 1 新写，私有，名字以该 PR 为准
+integer	包装函数	kalyx@c95c65589:src/numerical/elementary.rs:21-23	-	切断	-	NumberDelivers	ExpSeries::tail;LogSeries::tail;AtanSeries::tail;int;halve;log_point;atan_positive	i64 到 Rational，已有的函数
+fault	包装函数	-	-	切断	-	FaultReturns	check_precision_bits;outside;divide_positive;reciprocal_positive;exp_point	种类与文字到 Error，不含 String::from；批 1 新写，私有，名字以该 PR 为准
+String::from<&str>	外部函数	-	无约束项	收进包装函数	fault	-	Error::new	result-states 已在根上声明同名的公理
+Context	外部类型	kalyx@c95c65589:src/context.rs:156-188	无约束项（其字段的类型）	切断	-	-	sum_series 以外的全部内核	里面的 Observer 含 Box<dyn …>，工具译不出；V05/T01 改切 Observer，与本行不撞名
+BigInt	外部类型	-	无约束项	切断	-	-	Integer 的字段	类型仍在生成代码中，但没有任何 num-* 函数调用；不改切 Integer，那是 V05/T01 切断的类型
