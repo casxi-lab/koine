@@ -25,7 +25,7 @@
 | kosmo/0.3/F00/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F00/T03 | PLANNED | NOT RUN | 批 1（opened） |
 | kosmo/0.3/F01/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
