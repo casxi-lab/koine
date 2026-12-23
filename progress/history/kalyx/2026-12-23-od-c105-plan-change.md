@@ -3,7 +3,7 @@ kind: plan-change
 date: 2026-12-23
 tasks: [kalyx/0.3/V02/T04, kalyx/0.3/V05/T04]
 baseline: [koine@04c6af81e]
-reviews: [{round: 1, role: review, commit: koine@57dd064ba, verdict: pass, sha256: "79ad9826d8b4b5bd125df369dd44ed3bb5276b0971bdfa8c482933b01a815dd0"}]
+reviews: [{round: 1, role: review, commit: koine@57dd064ba, verdict: pass, sha256: "79ad9826d8b4b5bd125df369dd44ed3bb5276b0971bdfa8c482933b01a815dd0"}, {round: 1, role: verify, commit: koine@c8611bf8a, verdict: changes, sha256: "246469d1393aeee69d702a36f233bc433c05d74a56b1279b016dbf8a784308c4"}, {round: 1, role: verify, commit: koine@992ac116e, verdict: pass, sha256: "2da537ba61b6b8506a047a5c61fc6acb87f012b5453f8752405c0d6e64a1127b"}]
 resolves: [OD-C105]
 ---
 
@@ -30,12 +30,10 @@ resolves: [OD-C105]
 
 报告看了两组数据。它写成时还有 1 条主要发现没有复核完；照它开头的会话注，11 条现在都已确认。
 
-- **少一名审查者会漏什么。** krepi 的 12 个规格与陈述 PR 用两名审查者加一名复核者，审了 19 轮，主要发现 11 条。需求视角单独找到 1 条，两个视角都找到 2 条，只有 Lean 严格性视角找到 7 条，1 条三份报告都漏、由改正的人发现。只留需求视角，只看得到 3 条。限度：两个视角各用一家的模型，分不清起作用的是换视角还是换一家。
+- **少一名审查者会漏什么。** krepi 的 12 个规格与陈述 PR 用两名审查者加一名复核者，审了 19 轮，主要发现 11 条。需求视角单独找到 1 条，两个视角都找到 2 条，只有 Lean 严格性视角找到 7 条，1 条三份报告都漏、由改正的人发现。只留需求视角，只看得到 3 条。限度：有主要发现的几个 PR，两个视角各用一家的模型，分不清起作用的是换视角还是换一家。
 - **一名审查者实际漏了什么。** kalyx 按原规则审了 16 个 A2 规格 PR，3 份接受之后又出问题。最重的是值编码第一份：15 条陈述都证完了，写编码器时才查出 28 处与契约或代码不符。
 
 陈述写假了，后面的证明会撞上；规格与契约或代码不一样，证明查不出来。A3 后面还有精化，A2 没有。对照表补的就是这一处；改错试验与核原文防的是陈述写假、写弱。
-
-代价是每轮多一名审查者，以往多为 15–70 分钟，还要另开一家的会话。
 
 ## 答复没有写明的细处
 
@@ -64,5 +62,5 @@ resolves: [OD-C105]
 
 - 脚本与输出在 `artifacts/kalyx/0.3-od-c105/`：改动只落在上表所列的 5 行，其余各行逐字未变；表格列数、任务行数、合计、队列、依赖图与链深同改动前；所加链接的页面与锚点都在。
 - 没有编译 Lean，没有运行门。
-- 审查：级 0，1 轮，1 个视角，一名没有参与起草的代理看 `koine@57dd064ba`，结论 pass（minor 6、note 6）。报告 `artifacts/kalyx/0.3-od-c105/review-r1.md`（不入库），SHA-256 `79ad9826d8b4b5bd125df369dd44ed3bb5276b0971bdfa8c482933b01a815dd0`。
-- 处置：6 条 minor 都属实，都已改，逐条见同目录 `response-r1.md`。改正由另一名代理核对，见 `reviews` 的 `verify` 项。
+- 审查：级 0，1 轮，1 个视角，一名没有参与起草的代理看 `koine@57dd064ba`，结论 pass（minor 6、note 6）。报告 `review-r1.md` 在上述目录（不入库），SHA-256 见头部。
+- 处置：6 条 minor 都属实，都已改，逐条见同目录 `response-r1.md`。改正由另外两名代理先后核对：第一次 changes（minor 2，已改：停止条件指到哪一句，交付计划一页指到 SP 的例外），第二次 pass（note 1，已改）。报告 `verify-r1.md`、`verify-r2.md`。
