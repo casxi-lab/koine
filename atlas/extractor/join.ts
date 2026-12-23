@@ -378,6 +378,8 @@ export function join(input: JoinInput): JoinOutput {
     } else if (permit) {
       marks.old(permit, od.id, 'tasks', 'decidedBy', 'answeredBy');
       if (od.stateSource === 'table' || od.stateSource === 'decided-table') marks.set(od.id, 'column', 'state');
+      // Its row is gone from the open table (removedIn): no wording says that it is decided.
+      else if (od.stateSource === 'history') marks.set(od.id, 'derived', 'state');
       else marks.old(permit, od.id, 'state');
     }
   };

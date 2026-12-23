@@ -13,6 +13,8 @@ import {
 } from '../../extractor/join.ts';
 import { assignCounters, budgetUse, noteOwners } from '../../extractor/old-reading/join.ts';
 import { pageSlots, type PageTask } from '../../extractor/old-reading/slots.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
+import { OriginMarks } from '../../extractor/lib/origins.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
@@ -951,6 +953,14 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
     expect(e.get('OD-D104')).toMatchObject({ kind: 'owner-decision', state: 'decided', present: false, stateSource: 'history' });
     expect(e.has('OD-D1000')).toBe(false);
     expect(out.core.diagnostics.find(d => d.code === 'join-archived-register')).toBeUndefined();
+  });
+
+  it('marks the state of a deleted decision derived, what its last row words old (koine/0.3/A02/T01 D4)', () => {
+    const old = new OldReading(), origins = new OriginMarks();
+    const permit = old.permit({ kind: 'page', file: PAGE, project: 'koine', stage: '0.1' })!;
+    const out = join({ ...input({ history: { findings: [], ownerDecisions: [odX('OD-D104')], permits: new Map([['OD-D104', permit]]) } }), origins });
+    const marked = origins.origins(out.core, old).origins.except.find(x => x.ids.includes('OD-D104'));
+    expect(marked?.fields).toEqual({ answeredBy: 'old', decidedBy: 'old', state: 'derived', tasks: 'old' });
   });
 
   it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {
