@@ -17,9 +17,9 @@
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
 | kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；4 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T00、T02 COMPLETE |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/V03 | IN PROGRESS | NOT RUN | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00 COMPLETE |
-| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00、T01 COMPLETE |
+| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | kalyx/0.3/V05 | IN PROGRESS | NOT RUN | 值模型、集合与值编码的规格与精化；6 个任务；T00、T02、T05 COMPLETE；T03 IN PROGRESS |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 
@@ -72,7 +72,7 @@
 | kalyx/0.3/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
 | kalyx/0.3/V02/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-22-v02-t00-close](../../progress/history/kalyx/2026-12-22-v02-t00-close.md) |
-| kalyx/0.3/V02/T01 | PLANNED | NOT RUN | [2026-12-22-v02-t01-start](../../progress/history/kalyx/2026-12-22-v02-t01-start.md) |
+| kalyx/0.3/V02/T01 | IN PROGRESS | NOT RUN | [2026-12-22-v02-t01-restart-start](../../progress/history/kalyx/2026-12-22-v02-t01-restart-start.md) |
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T04 | PLANNED | NOT RUN | 未开工 |
@@ -81,7 +81,7 @@
 | kalyx/0.3/V03/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
-| kalyx/0.3/V04/T02 | PLANNED | NOT RUN | [2026-12-22-v04-t02-start](../../progress/history/kalyx/2026-12-22-v04-t02-start.md) |
+| kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | [2026-12-22-v04-t02-restart-start](../../progress/history/kalyx/2026-12-22-v04-t02-restart-start.md) |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
@@ -104,7 +104,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C88 | kalyx/0.3/V00/T03 的 D4 要在新镜像中核对 7 个 Mathlib 模块的 .hash 文件，并编译一个同时导入它们的临时 Lean 文件，判据写明在本机用新镜像的容器做一次。本机没有容器运行时（docker 是断链，也没有 colima、podman），内存 16 GiB、交换区已用约九成，镜像解开约 13.6 GB。这一次核对在哪里做？不挡开工，挡同步 PR 合并 | `kalyx/0.3/V00/T03`、`kalyx/0.3/V00/T03#D4` | 在 GitHub 托管的 ubuntu-24.04-arm 上，用一个不合并的临时分支的工作流按摘要取新镜像，以门的同一组容器参数核对并编译一次；以计划变更把判据中的“本机”改为托管运行器；在本机装容器运行时，数据放 Repository 盘，判据不改；不用容器：流式读取镜像层核对 .hash 文件，编译用本机同版本的工具做；要改判据 |
 
 ### 已决定
 
@@ -162,6 +161,7 @@
 | OD-C85 | 2026-12-22 | 照 ADR-0103：入口只在模块里，名字写进所属契约，api/root-names.txt 只收新增的 crate 根名字；以一次计划变更改正三处判据的措辞 | — |
 | OD-C86 | 2026-12-22 | 另立一个小任务，只改正这一处规格与受影响的证明 | — |
 | OD-C87 | 2026-12-22 | 写进前提表：D1、D4、D5 等这两批合入，批 1（D2、D3）不等，照常开工 | — |
+| OD-C88 | 2026-12-22 | 在 GitHub 托管的 ubuntu-24.04-arm 上做：一个不合并的临时分支上的一次性工作流，按摘要取新镜像，用证明门的同一组容器参数核对 7 个模块的 .hash 并编译一次；以计划变更改掉判据中的“本机” | — |
 
 ## 发现登记
 
