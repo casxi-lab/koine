@@ -207,22 +207,27 @@ describe('the active slots (no 59–68)', () => {
   });
 
   it('krino as kosmo: a started task out of the first N with its batch in flight yields at once while it waits on the owner or its counterpart, and stays for any other wait (koine/0.3/A05/T11 D1 (iv), D3; OD-D661)', () => {
-    /** Four started tasks, two slots, the batch of the last in flight, that task waiting for `reason`: whether it is listed, and its work state. */
-    const last = (project: string, reason?: 'owner-decision' | 'counterpart' | 'merge') => {
-      const ts = [0, 1, 2, 3].map(n => `${project}/0.1/${project === 'kyto' ? 'E' : 'H'}0${n}/T00`);
+    /** Four started tasks, two slots, the batches of the third and the fourth in flight, the fourth waiting for `reason`: whether the fourth is listed, its work state and the wait shown. */
+    const fourth = (project: string, reason?: string) => {
+      const ts = [0, 1, 2, 3].map(n => `${project}/0.1/${project === 'krino' ? 'H' : project === 'kyto' ? 'E' : 'F'}0${n}/T00`);
       const l = new Ledger().slots(project, 2);
       for (const id of ts) l.start(id);
-      l.open(ts[3], 1);
+      l.open(ts[2], 1).open(ts[3], 1);
       if (reason) l.wait(ts[3], reason);
       const s = activeSlots(stage(project, '0.1', ts.map(id => task(id))), l.facts(project, undefined, KRINO_SPEC));
-      expect(s.active.slice(0, 2)).toEqual(ts.slice(0, 2));
-      return [s.active.includes(ts[3]), s.tasks.get(ts[3])!.work];
+      expect(s.active.slice(0, 3)).toEqual(ts.slice(0, 3));
+      const x = s.tasks.get(ts[3])!;
+      return [s.active.includes(ts[3]), x.work, x.wait?.reason ?? null];
     };
-    const [out, listed] = [[false, 'BLOCKED'], [true, 'IN PROGRESS']];
-    expect({ decision: last('krino', 'owner-decision'), counterpart: last('krino', 'counterpart') }).toEqual({ decision: out, counterpart: out });
-    expect({ none: last('krino'), merge: last('krino', 'merge') }).toEqual({ none: listed, merge: listed });
-    // the projects without the cell keep it listed
-    expect([last('kyto', 'owner-decision'), last('kyto', 'counterpart')]).toEqual([listed, listed]);
+    const waits = (project: string) => ['owner-decision', 'counterpart'].map(reason => fourth(project, reason));
+    const out = [[false, 'BLOCKED', 'owner-decision'], [false, 'BLOCKED', 'counterpart']];
+    // a project without the cell (kyto) keeps it listed
+    expect({ krino: waits('krino'), kosmo: waits('kosmo'), kyto: waits('kyto') })
+      .toEqual({ krino: out, kosmo: out, kyto: [[true, 'IN PROGRESS', 'owner-decision'], [true, 'IN PROGRESS', 'counterpart']] });
+    for (const reason of [undefined, 'merge', 'after-decision']) {
+      expect(fourth('krino', reason), reason).toEqual([true, 'IN PROGRESS', reason ?? null]);
+      expect(fourth('kosmo', reason), reason).toEqual([true, 'IN PROGRESS', reason ?? null]);
+    }
   });
 
   it('no 63 kyto: a decision task waiting on the owner holds its slot; one waiting on a criterion\'s prerequisite takes none and is BLOCKED', () => {

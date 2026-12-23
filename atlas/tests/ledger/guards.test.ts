@@ -15,13 +15,15 @@ const B = 'koine/0.3/A05/T01';
 const COMMIT = 'c'.repeat(40);
 
 /** The guards' answer for `ev` after `events`, as koine's writer unless `writer` says otherwise. */
-function judge(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): string | null {
+const judge = (...a: Parameters<typeof refusal>): string | null => refusal(...a)?.code ?? null;
+/** The refusal itself, with its reason. */
+function refusal(events: LedgerEvent[], ev: Partial<GuardEvent> & { type: string; subject: string; payload: Record<string, unknown> }, o: Partial<GuardContext> = {}): ReturnType<typeof guard> {
   const ctx: GuardContext = {
     spec, state: replay(spec, events), plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
     effectivity: sampleEffectivity({ koine: '影子', kalyx: '台账', kosmo: '已回退' }), writer: 'koine', ...o,
   };
   const full: GuardEvent = { project: 'koine', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'x' }, ...ev };
-  return guard(ctx, full)?.code ?? null;
+  return guard(ctx, full);
 }
 
 const started = [
@@ -244,18 +246,20 @@ describe('ADR numbers: the shared prefix (koine/0.3/A03/T01 inventory no 20; OD-
     const koine = (krino?: LedgerState) => judge([], lease('koine', 84), { effectivity: sampleEffectivity({ ...ALL, ...(krino ? { krino } : {}) }) });
     expect({ 'no row': koine(), 影子: koine('影子'), 台账: koine('台账'), 已回退: koine('已回退') }).toEqual({ 'no row': null, 影子: null, 台账: null, 已回退: null });
   });
-  it('one of the five rolled back, in 影子 or without a row: ADR numbers are taken in git for every project, krino in 台账 or not (OD-D331)', () => {
-    const { [FIVE[0]]: _, ...others } = ALL;
+  it('one of the five rolled back, in 影子 or without a row: ADR numbers are taken in git for every project, krino in 台账 or not, the refusal naming that one (koine/0.3/A05/T11 D2; OD-D331)', () => {
+    const told = (rows: Record<string, LedgerState | undefined>, writer: string) => {
+      const known = Object.fromEntries(Object.entries(rows).filter((r): r is [string, LedgerState] => r[1] !== undefined));
+      const r = refusal([], lease(writer, 84), { effectivity: sampleEffectivity(known), writer });
+      return [r?.code, /: ([a-z, ]+)\)$/.exec(r?.reason ?? '')?.[1]];
+    };
     for (const p of FIVE) {
       for (const krino of [undefined, '影子', '台账', '已回退'] as const) {
-        for (const state of ['已回退', '影子'] as const) {
-          const effectivity = sampleEffectivity({ ...ALL, ...(krino ? { krino } : {}), [p]: state });
-          expect([p, state, krino, judge([], lease('koine', 84), { effectivity }), judge([], lease('krino', 84), { effectivity, writer: 'krino' })])
-            .toEqual([p, state, krino, 'shared-before-all-ledger', 'shared-before-all-ledger']);
+        for (const state of ['已回退', '影子', undefined] as const) {
+          const rows = { ...ALL, krino, [p]: state };
+          for (const writer of ['koine', 'krino']) expect([p, state, krino, writer, ...told(rows, writer)]).toEqual([p, state, krino, writer, 'shared-before-all-ledger', p]);
         }
       }
     }
-    expect(judge([], lease('kalyx', 84), { effectivity: sampleEffectivity({ ...others, krino: '台账' }), writer: 'kalyx' })).toBe('shared-before-all-ledger');
   });
   it('SHARED_PREFIX_PROJECTS is the five the page names (编号与租约, 下限)', () => {
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');

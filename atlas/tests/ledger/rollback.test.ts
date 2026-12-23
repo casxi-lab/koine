@@ -551,7 +551,8 @@ describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D
     for (const [p, stage] of Object.entries(STAGES)) {
       const line = await lineOf(p, stage);
       expect(line, p).toContain('`ADR` 104');
-      expect(line, p).toContain('各项目都照它在 git 上取号，OD-D331');
+      // the sentence of the five, word for word as before krino
+      expect(line.slice(line.indexOf('（')), p).toBe('（台账中分配过的最大号，含作废；回退之后在 git 上取号从下一个起，ADR-0076 决策 13；`ADR` 另取 main 上的最大号中较大的一个，各项目都照它在 git 上取号，OD-D331）。');
     }
     // the others go on leasing ADR numbers after krino's first step: krino's page is not below the ledger for that, and
     // the second step goes on to the agent (there is none here)
