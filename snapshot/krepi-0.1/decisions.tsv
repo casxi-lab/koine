@@ -1,5 +1,5 @@
 id	state	asked_at	answered_at	tasks	criteria	answer_file	sha256	recorded_in	seq
-OD-K02	待决	-	-	-	-	-	-	-	732
+OD-K02	待决	2026-12-23T07:16:26Z	-	krepi/0.1/F00/T01	krepi/0.1/F00/T01#D1	-	-	-	9566
 OD-K05	待决	-	-	-	-	-	-	-	733
 OD-K08	待决	2026-12-23T07:16:21Z	-	krepi/0.1/F04/T09	krepi/0.1/F04/T09#D1	-	-	-	9565
 OD-K11	待决	-	-	-	-	-	-	-	735
