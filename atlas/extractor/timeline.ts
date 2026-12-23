@@ -44,7 +44,7 @@ import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
 import { commitUrl, prUrl } from './lib/repos.ts';
 import { findingTablesOf } from './sources/stage-read.ts';
 import { odTitle } from './sources/status.ts';
-import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, SWITCHED, type EffectivityRow } from './lib/ledger-view.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, LEDGER_REFS, pageForm, ROLLED_BACK, SWITCHED, type EffectivityRow } from './lib/ledger-view.ts';
 import {
   branchProject, inferPrTasks, inheritSameAs, OldReading, parseRecordHead, proseFindingState, sameAsOf, slugProject, titleProject, type Permit,
 } from './old-reading/index.ts';
@@ -675,7 +675,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const blobOfPage = new Map<string, string>();      // tracked page → blob at the current commit
   const reportedBlobs = new Set<string>();            // page blobs whose diagnostics were collected
   let switched = new Map<string, string>();           // switched project → stage, after the last commit (koine/0.3/A05/T02 D3)
-  const since = new Map<string, string>();            // switched project → the stage it switched at
+  const since = new Map<string, string>();            // project switched, or rolled back since → the stage it switched at
   const ledgerCommitOf = new Map<string, string>();   // rendered page blob → the ledger commit it was read at
   let old = (opts.old ?? new OldReading()).at([]);    // what the old reading may read after the last commit
   /** The leave to read the wording of a status page as it is after the last commit. */
@@ -745,9 +745,11 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     const table = io.ledger && c.changes.find(ch => ch.path === EFFECTIVITY_PAGE);
     if (table) {
       const rows = table.status === 'D' ? [] : await io.ledger!.rows(table.blob);
-      switched = new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
-      for (const p of [...since.keys()]) if (!switched.has(p)) since.delete(p);
-      for (const [p, stage] of switched) if (!since.has(p)) since.set(p, stage);
+      const now = new Map(rows.filter(r => r.state === SWITCHED).map(r => [r.project, r.stage]));
+      // A project rolled back keeps the stage it switched at; one that switches again has a new one.
+      for (const p of [...since.keys()]) if (!rows.some(r => r.project === p && (r.state === SWITCHED || r.state === ROLLED_BACK))) since.delete(p);
+      for (const [p, stage] of now) if (!switched.has(p)) since.set(p, stage);
+      switched = now;
       old = old.at(rows);
     }
 
