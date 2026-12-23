@@ -22,7 +22,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kamp/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1–D5 未勾；批 1；`v0.1.0`；承接 [WD-04、WD-05](#发现登记)；[开工](../history/kamp/2026-12-23-c00-t00-start.md) |
+| kamp/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1–D5 未勾；批 1；`v0.1.0`；承接 [WD-04、WD-05](#发现登记)；[开工](../history/kamp/2026-12-23-c00-t00-start.md)、[分界稿](../../docs/proposals/kamp-boundary.md) |
 | kamp/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-05](#发现登记) |
 | kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c01-t00-start.md)、[批 1](../history/kamp/2026-12-23-c01-t00-batch1.md)、[关闭](../history/kamp/2026-12-23-c01-t00-close.md) |
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07](#发现登记) |
