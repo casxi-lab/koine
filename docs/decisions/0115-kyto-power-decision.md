@@ -130,7 +130,7 @@ basis: [docs/proposals/kyto-power.md, docs/proposals/kyto-form-clamshell.md, doc
 ## 复核条件
 
 - 横握或翻盖的唯一形态定下：按决策 4 定电源。
-- 0.2 实测 A1 限在约 21 W 时 CM5 与屏幕不能正常工作，或一块断开的情形不安全：交负责人，A1 可能出局。
+- 0.2 实测 A1 的限值要明显低于约 21 W，或限在约 21 W 时 CM5 与屏幕不能正常工作，或一块断开的情形不安全：交负责人，A1 可能出局。
 - A3 或 A1 的电池组做不成工具可拆，或外廓因此超过 ADR-0109 的上限：交负责人。
 - 任一路的主要器件停产或长期缺货（`LM61460` 在提案查询时缺货）：先按提案的替代件换，换不了再重看方案。
 
@@ -138,5 +138,5 @@ basis: [docs/proposals/kyto-power.md, docs/proposals/kyto-form-clamshell.md, doc
 
 ## 执行与证据
 
-- 与[批 3 决策记录](../../progress/history/kyto/2026-12-23-e00-t02-decision.md)、提案的 YAML 头、krepi 目标全集的 4 处（覆盖矩阵 IF-07、CAP-18 两行，跨项目条目“电源电路”一行，与 [0.6 一页](../../plans/krepi-target-v0.6.md)「电源、热与生命周期设备」一行及同页门项的一句）、kyto 目标全集两行、[接口清单](../architecture/interfaces.md)“电池和电源电路”一行、硬件平台契约一句在同一个 PR，不计任务预算（TS-03）。
+- 与[批 3 决策记录](../../progress/history/kyto/2026-12-23-e00-t02-decision.md)、提案的 YAML 头、krepi 目标全集的 5 处（覆盖矩阵 IF-07、CAP-18 两行，跨项目条目“电源电路”一行，与 [0.6 一页](../../plans/krepi-target-v0.6.md)「电源、热与生命周期设备」一行及同页门项的一句）、kyto 目标全集两行、[接口清单](../architecture/interfaces.md)“电池和电源电路”一行、硬件平台契约一句在同一个 PR，不计任务预算（TS-03）。
 - 级 0 审查，至多 2 个代理。合入之后告知 krepi，再开 D6 的 kyto PR。
