@@ -1,23 +1,23 @@
 reading_id	criterion	item	reading
 RD-01	D1	哪些 crate 算设备上运行	布局表（kosmo@647a87fe:layout.toml）里没有标“只在主机上运行”的 crate 都算，新 crate 默认算。标五个：kosmo-proto-conformance、kosmo-server-headless、kosmo-server-host、kosmo-testkit 与程序 kosmo。kosmo-backend-headless 不标，因为 kosmo-sdk 的正常依赖里有它
 RD-02	D1	程序 kosmo 为什么标	研究把它写作主机终端前端（koine@833a92c89:docs/research/kosmo-target/i-platform-integration.md 的 I04），设备上的程序由 krepi 的集成入口构建（同页 I09）；它接的是主机的作业后端与主机的终端。计划里粗扫的 54 个把它算在设备一边，这里不算
-RD-03	D1	哪些模块算只在主机上运行	kosmo-client 的 host、host_sys、conformance 与 kosmo-jobs 的 stub，共 4 个。conformance 直接用 host 与 host_sys 的类型，现在却没有平台条件；stub 用线程。PR 1 给这两个模块补上与 host 相同的平台条件，公开接口在两个主机目标上不变
-RD-04	D1	标记怎样写、怎样防滥用	布局表加两个键：crate 级的 host-only，与列出库根模块名的 host-only-modules。被列的模块在库根的声明必须带 #[cfg(any(target_os = "linux", target_os = "macos"))]，缺了即报错；列了不存在的模块、已标 crate 又列模块，也报错。所以不能只靠加标记绕开表
+RD-03	D1	哪些模块算只在主机上运行	kosmo-client 的 host、host_sys、channel、conformance 与 kosmo-jobs 的 stub，共 5 个。channel 自述只供测试与模拟，非测试代码没有用它；conformance 直接用 host 与 host_sys 的类型；stub 用线程。PR 1 给后三个与它们的再导出补上与 host 相同的平台条件，两个主机目标上的公开接口不变。conformance 里对传输泛型的一半以后要在设备上跑，本任务不拆，批 1 登一条低级发现，承接写目标全集 0.4。kosmo-jobs 的 controllable 也只供测试，但它用的路径都有同名的，标了也不减少登记，所以不标
+RD-04	D1	标记怎样写、怎样防滥用	布局表加两个键：crate 级的 host-only，与列出库根模块名的 host-only-modules。被列的模块在库根的声明必须带 #[cfg(any(target_os = "linux", target_os = "macos"))]，缺了即报错；列了不存在的模块、已标 crate 又列模块，也报错。检查器判断不了标得对不对，所以五个 crate 与五个模块的名字另固定在检查器里（同各层的次序一样）：布局表与它不一致即报错，要加标就得改检查器，按级 2 评审
 RD-05	D1	数哪些代码	设备 crate 的 src/ 下全部 .rs，减去三类：标了的模块及只由它带进来的文件；test 与全部特性都关时条件必为假的项，及只由它们带进来的文件；注释、文档与字符串。平台条件一律当作可能成立，照数
 RD-06	D1	一个路径怎样记	只数以 std 开头的路径，跟随 use、别名、extern crate、类型别名、嵌套的 use 与宏里的记号，写成 std 的完整路径；到第一个大写开头的段为止（std::sync::atomic::Ordering::Relaxed 记作 std::sync::atomic::Ordering）；宏记作 std::名字!；同一 crate 用了模块里更长的路径时，模块自身的导入不另记。同一路径不论几处、几个 crate 用，表里只有一条，crates 一栏列出用它的 crate
-RD-07	D1	不数的	core 与 alloc 的路径；预导入的名字（Vec、String、Box、format! 一类，源码里不写路径）；经别的 crate 转手的项；宏拼出来的路径。这几条限度写进 CONTRIBUTING.md。设备代码里对 std 模块的通配导入（use std::x::*）数不清，检查器直接拒绝；现有代码没有这种写法
-RD-08	D1	粗扫数	在 kosmo@647a87fe 上照上面的数法用脚本粗扫：不去掉主机一边时 65 个，去掉后 23 个路径、100 个（路径, crate）对，逐条见粗扫表。计划写的 69 与 54 出自实例化时的另一次粗扫：54 只去掉两个服务器后端与测试支撑，仍含程序 kosmo、kosmo-client 的主机传输与 kosmo-jobs 的线程后端所用的约 30 个（io、os、thread、process 等）。两次粗扫都不看宏；准确条数以 PR 1 的检查器为准，差别写进批 1 的记录
+RD-07	D1	不数的	core 与 alloc 的路径；预导入的名字（Vec、String、Box、format! 一类，源码里不写路径）；由类型推断得来的类型与方法（如 Mutex::lock 给出的 MutexGuard）；只在 std 里的固有方法（如 f64::floor，设备上要数学库）；经别的 crate 或本 crate 再导出的项；其余同布局一步已写明的限度（CONTRIBUTING.md 的 The layout step）。现有设备代码没有后四种写法。新的几条写进 CONTRIBUTING.md。设备代码里对 std 模块的通配导入（use std::x::*）数不清，检查器直接拒绝；现有代码没有这种写法
+RD-08	D1	粗扫数	在 kosmo@647a87fe 上照上面的数法用脚本粗扫：不去掉主机一边时 65 个，去掉后 22 个路径、96 个（路径, crate）对，逐条见粗扫表。计划写的 69 与 54 出自实例化时的另一次粗扫，54 只去掉两个服务器后端与测试支撑。54 到 22 的差：减去只有主机一边用的 26 个（含 std::sync::Mutex），减去只在测试或 test-hooks 里用的 5 个（Cell、RefCell、Rc、catch_unwind、AssertUnwindSafe），减去照这里的数法不另记的 3 个（std::fmt、std::io、std::sync::Mutex::new），加上那次漏扫的 2 个（std::fmt::Display、std::iter::from_fn）。两次粗扫都不看宏；准确条数以 PR 1 的检查器为准，差别写进批 1 的记录
 RD-09	D1	表的四项	xtask/std-paths.toml 每条写 path、crates、purpose、device，都不空：purpose 写这些 crate 拿它做什么，device 写设备上由哪项能力承接（语言核心、堆分配、锁一类），不写 krepi 的 target 名
 RD-10	D1	PR 1 的表填到哪里	仓库自身要通过（D2），检查器一合入就要有完整的表，所以 PR 1 照扫出的结果把四项都填上，不设临时开关；PR 2 改用 core、alloc 之后逐条复核、删去没人用的。D1 在批 2 勾
-RD-11	D1	同名的改用 core、alloc	粗扫的 23 个里 22 个有同名的，只有 std::sync::Mutex 没有。PR 2 只改没有别的活动任务在改的 crate，名单开工前交项目会话核对；其余的先登记，由改那个 crate 的行顺手去掉。改了几处按（路径, crate）对与源码行数各记一个数
+RD-11	D1	同名的改用 core、alloc	粗扫的 22 个在 core 或 alloc 里都有同名的。PR 2 只改没有别的活动任务在改的 crate，名单开工前交项目会话核对；其余的先登记，由改那个 crate 的行顺手去掉，所以表会越改越短；全部改完时设备代码自己不再写 std 路径，登记里照实写明。改了几处按（路径, crate）对与源码行数各记一个数
 RD-12	D2	六个负例	合成树上各一个，每个只触发要验的那一条，并核对报出的文件、行号与原因：表外路径；线程或文件；设备 crate 依赖只在主机运行的 crate；表里有没人用的一条；别名与嵌套的 use；宏里的路径。别名与嵌套的两种写法放在同一个负例里
 RD-13	D2	线程或文件	平台边界所列的项（kosmo@647a87fe:xtask/src/layout/platform.rs:162-212：线程、文件、进程、环境变量、真实时钟、标准流等）在设备代码里一律不许，写进表也不放行；crate 已登记的平台类别只对标了的模块有效
-RD-14	D2	依赖只在主机运行的 crate	只看正常依赖与构建依赖；开发依赖不管。可选的 kosmo-testkit 依赖照旧由调用探针那条规则管（只有 call-probes 能打开它），这里放行
+RD-14	D2	依赖只在主机运行的 crate	只看正常依赖与构建依赖；开发依赖不管。可选的 kosmo-testkit 依赖照旧由调用探针那条规则管（只有 call-probes 能打开它），这里放行。模块一级另加一条：设备代码写到被标的模块（crate::<模块>、<crate>::<模块>，经 kosmo-sdk 的再导出也算）或库根由它再导出的名字，而所在的项没有同一平台条件的，报错；经 super 或宏拼出来的查不到，写成限度
 RD-15	D2	没人用的一条	两种都报：整条路径没有设备 crate 用；crates 一栏里有不用它的 crate。空项、重复的路径、不认识的 crate、只在主机运行的 crate 也报
 RD-16	D2	只扩展现有扫描器	沿用 platform.rs 的名字解析与 source.rs 的条件求值，不另写解析器，不加依赖；检查在 cargo xtask check 的 layout 一步里，CI 不加构建、作业或测试二进制
 RD-17	D2	承接 UD-152	检查器要用 item_end 判断被条件去掉的项到哪里为止，所以纳入：PR 1 改三处（for 的迭代器是块、条件以泛型的 > 结尾、匹配分支的块后面再接 .f() 或 ?），各补一条用例
 RD-18	D3	登记	填目标全集“与 krepi、kalyx 的接口”表已有的 IF-21 一行的“登记”格：提交取 PR 2 合入 main 的合并提交，条数取那时的表。告知由本任务起草、项目会话发，发出时间写进批 2 的记录
-RD-19	D4	取哪一种结果	冻结前重读台账：krepi/0.1/F05/T00 为 PLANNED（ledger 分支 31881f3be，2026-12-23T15:59:34Z），所以不做交叉构建。批 2 登记风险，把 UD-51 与 ADR-0045 复核条件第 3 条的锚改到目标全集 0.4；以后它先完成也不回头做
-RD-20	D4	锚写在哪里	目标全集 0.4 的 I08（krepi 设备后端）；ADR-0045 正文不改，只在页首加“后续变更”一条；UD-51 由项目会话在台账补记并改归。风险不另开发现，写在 UD-51 的补记里
+RD-19	D4	取哪一种结果	冻结前重读台账：krepi/0.1/F05/T00 为 PLANNED（ledger 分支 94a510075，2026-12-23T16:07:49Z），所以不做交叉构建。批 2 登记风险并改锚（见下一条）；以后它先完成也不回头做
+RD-20	D4	锚写在哪里	目标全集 0.4 的 I08（krepi 设备后端）。UD-51 现在不写处置的键，仍为 OPEN：批 2 先由项目会话在台账补记风险，再由批 2 的记录以 defers 延后，触发条件写“目标全集 0.4 的 I08 实例化”；风险不另开发现。ADR-0045 正文不改，只在页首加“后续变更”一条。目标全集同页改两处：0.1 的框架路线一条里“到 0.3 的 Z04 复核”，与 I08 一行补上这次交叉构建
 RD-21	D4	其余各项	新增测试二进制 0 个：用例加在 xtask 现有的单元测试里。组件表改 xtask/ 那一行（kosmo@647a87fe:docs/architecture.md:5886）。公开写法检索对提交说明、分支名、PR 与改动的行各做一次，0 命中
-RD-22	D4	同页的旧文字	改到 UD-151 清单所列的页时，顺手改那一页自己的几处并写明是第几条：docs/architecture.md 的第 10 条与勘误所补的一处，CONTRIBUTING.md 的第 11 条，PR 2 改 kosmo-calc 时的第 2 条。这些行计入 TS-15 的 20%
+RD-22	D4	同页的旧文字	改到 UD-151 清单所列的页时，顺手改那一页自己的几处并写明是第几条：docs/architecture.md 的第 10 条与勘误所补的一处，CONTRIBUTING.md 的第 11 条，PR 2 改到别的页或文件时照清单与勘误同样处理（例如 kosmo-server 的 keymap.rs）。这些行计入 TS-15 的 20%
