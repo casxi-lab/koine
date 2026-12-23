@@ -358,10 +358,10 @@ test('long documents stay responsive under 4× CPU throttling', async ({ page, c
 });
 
 test('finding page lists the tasks that rejected it as 已拒绝', async ({ page }) => {
-  // Finding.rejectedBy: KD-61's 建议归属 names six tasks only to say they did not take it.
-  const f = core().entities.find(e => e.id === 'KD-61') as { rejectedBy?: string[] } | undefined;
+  // Finding.rejectedBy: krepi/0.1/F03/T06 rejected KD-52 at its start; krepi/0.1/F03/T04 absorbed it.
+  const f = core().entities.find(e => e.id === 'KD-52') as { rejectedBy?: string[] } | undefined;
   test.skip(!f?.rejectedBy?.length, 'no rejectedBy in the bundle');
-  await page.goto(entityPath('KD-61'));
+  await page.goto(entityPath('KD-52'));
   await settle(page);
   const rejected = page.getByTestId('finding-rejected');
   await expect(rejected).toContainText('已拒绝');
