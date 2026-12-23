@@ -1513,7 +1513,8 @@ function compareRelations(id: EntityId, fm: AdrRelationX[], prose: AdrRelationX[
  * in the ledger (ADR-0076 decision 7: a voided number is never given again), which the numbering
  * holds as placeholders; the CI entry reads them from the ledger branch (koine/0.3/A05/T01 D3, inventory
  * row 43), and `npm run sync` the same way at origin/main and in a working tree (DD-260). There are
- * none before every project has read 台账; a project's rollback voids its ADR numbers not merged (OD-D331).
+ * none before koine, kalyx, kosmo, kyto and krepi all read 台账 (SHARED_PREFIX_PROJECTS in shared/ledger/kinds.ts);
+ * a project's rollback voids its ADR numbers not merged (OD-D331).
  * An ADR that holds a voided number is `adr-numbering` too, naming the number (DD-272, OD-D345): a number
  * is voided only while no ADR holds it, so that ADR took it after the void (the CI entry leaves it here).
  * `leasedAdrs`: ADR numbers the ledger still leases, held as the voided ones are (DD-265, OD-D338): a
