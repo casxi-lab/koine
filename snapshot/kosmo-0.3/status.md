@@ -84,6 +84,7 @@
 | OD-U145 | 2026-12-23 | 也准 1 次：以后 kosmo 级 0 审查改正之后都可由原审查者再核对 1 次，更多仍不准；追认 kosmo/0.3/F00/T00 多做的核对（kosmo#116 两次，koine#1601 两次） | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
 | OD-U146 | 2026-12-23 | 全部以 ADR 为准：ADR-0113 不改，由一次计划变更改 17 个任务行的字面，不加任务与 PR 预算；从面板插入上标时选中的内容作底，与键入 ^ 相同 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
 | OD-U147 | 2026-12-23 | 照 ADR 做，差别写进开工记录，不再逐条问；用户感觉得到的由项目会话在进度报告里说明。ADR 自己没写清楚或两份 ADR 相抵的照旧问 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
+| OD-U148 | 2026-12-23 | 跟着更新：只要结果区显示的还是这一条，就和历史里的这一条一样 | — |
 
 ## 发现登记
 
