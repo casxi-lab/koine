@@ -29,14 +29,14 @@ resolves: [DD-490, DD-509]
 | `koine-line`“两种写法”、`koine-record` 第 2 步（从哪个 worktree 运行写入工具） | 改为“koine 以外的项目”。前一处仍在“已切换”一条之下，现在不管 kamp；后一处管 kamp：`record new` 不看切换状态，项目与 worktree 不合即拒（`koine@02c9db2f:atlas/ledger/write/record.ts:508`） |
 | `koine-record` 第 20 步（负责人问题） | 改为“koine、krepi 以外的项目”照各自的“精简规则”；正文在 kalyx 一份，其余各份写“同 kalyx” |
 | `koine-review` 第 2 步（评审分级） | 改为“koine、krepi 以外的项目”照各自的“精简规则” |
-| `koine-review` 第 2、4、5、6 步（代理预算含不含记录 PR 的审查，开工记录的审查怎样记、写在哪里） | kamp 与 krino 的交付计划都没有写，写明还没有权威页，指到下面“另登的发现”一节 |
+| `koine-review` 第 2、4、5、6 步（代理预算含不含记录 PR 的审查，开工记录的审查怎样记、写在哪里） | kamp 写在它的“精简规则”（koine#1640）；krino 的交付计划还没有写，写明还没有权威页，指到 krino 的发现 FD-10 |
 | [koine 交付计划](../../../plans/koine.md) 的“编号与文件”、“共享页面的改动”与“跨项目关系” | 改为“其他各项目”，后两处指明是读法表中 koine 以外的各列；讲切换的一句注明 0.3 的 C01 没有 kamp，它要不要、何时切换还没有定（DD-510） |
 | [`templates/task-start.md`](../../../templates/task-start.md) 的“基线”与“审查” | 实现仓库指向 [仓库键表](../../../docs/governance/metadata.md#仓库键表)；不写“审查”一条的，改为“其他项目” |
 | [`templates/integration-record.md`](../../../templates/integration-record.md) | 编号中的项目指向项目键表 |
 
-## 另登的发现
+## krino 还没有写的
 
-kamp 与 krino 的交付计划没有写两件事：代理预算含不含记录 PR 的审查，开工记录的审查写在哪里。由 koine 的项目会话另登一条发现（中），转两个项目各自定；写好之后，koine 改 `koine-review` 的四处。S 级任务的单份记录除外：冻结一节的草稿审阅记入草稿 PR 正文与工件目录（读法表 TS-06 一行 kosmo 一格；krino 同，kamp 切换之后同样）。
+krino 的交付计划没有写两件事：代理预算含不含记录 PR 的审查，开工记录的审查写在哪里。krino 的项目会话已登 FD-10，由它自己的计划变更写；写好之后，koine 改 `koine-review` 的四处。kamp 原来同样没有写，已由 koine#1640 补上。S 级任务的单份记录除外：冻结一节的草稿审阅记入草稿 PR 正文与工件目录（读法表 TS-06 一行 kosmo 一格；krino 同）。
 
 ## 特意不改的
 
@@ -48,7 +48,7 @@ kamp 与 krino 的交付计划没有写两件事：代理预算含不含记录 P
 
 ## 谁受影响
 
-- **kamp**：照这五份 skill 与两份模板写记录、改计划、开 PR 与审查时，各步都说到了 kamp；它的交付计划还没有写的，写明登记在哪里。
+- **kamp**：照这五份 skill 与两份模板写记录、改计划、开 PR 与审查时，各步都说到了 kamp。
 - **krino**：`koine-review` 与两份模板现在把它算进来。
 - **koine**：改共享页面的 PR，从此也告知 kamp 的项目会话。
 - **krepi、kalyx、kosmo、kyto**：做法不变；已写成与正在写的记录都不用改。
