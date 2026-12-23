@@ -1,0 +1,53 @@
+function	target	location	start	ownership	frozen	refinement	note
+sum_series	series-summer	kalyx@c95c65589:src/numerical/summer.rs:71-86	是	proves	proves	SummerRollbackRefines	series-kernels 中也译出，记 unclosed；清点归 series-summer
+sum_series_steps	series-summer	kalyx@c95c65589:src/numerical/summer.rs:89-109	否	proves	-	SummerLoopRefines;SummerHaltsPassThrough;SummerBoundVerbatim	series-kernels 中也译出，记 unclosed；含一个循环
+small	series-kernels	kalyx@c95c65589:src/numerical/summer.rs:115-121	否	proves	proves	StopRuleRefines	-
+integer	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:21-23	否	unclosed	unclosed	-	批 1 之后改为切断，见边界表
+point	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:25-27	否	proves	unclosed	EncloseRefines	冻结目标记 unclosed，本行证
+int	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:29-31	否	proves	unclosed	EncloseRefines	冻结目标记 unclosed，本行证
+widen	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:33-37	否	proves	unclosed	EncloseRefines	冻结目标记 unclosed，本行证
+outside	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:39-41	否	proves	unclosed	LogKernelsRefine;KernelRunsRefine	冻结目标记 unclosed，本行证
+divide_positive	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:54-68	否	proves	-	ExpHooksRefine;LogHooksRefine;AtanHooksRefine;AtanKernelsRefine	-
+reciprocal_positive	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:71-80	否	proves	-	ExpPointRefines	-
+step_plus_one	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:127-133	否	proves	-	ExpHooksRefine	-
+step_odd	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:137-146	否	proves	-	LogHooksRefine;AtanHooksRefine	-
+enclose	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:268-282	否	proves	proves	EncloseRefines	-
+ExpSeries::term	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:294-299	是	proves	proves	ExpHooksRefine	-
+ExpSeries::tail	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:301-303	是	proves	proves	ExpHooksRefine	-
+ExpSeries::accumulate	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:305-314	是	proves	proves	ExpHooksRefine	-
+ExpSeries::advance	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:316-325	是	proves	proves	ExpHooksRefine	-
+LogSeries::term	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:338-341	是	proves	proves	LogHooksRefine	-
+LogSeries::tail	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:343-345	是	proves	proves	LogHooksRefine	-
+LogSeries::accumulate	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:347-356	是	proves	proves	LogHooksRefine	-
+LogSeries::advance	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:358-367	是	proves	proves	LogHooksRefine	-
+AtanSeries::term	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:381-384	是	proves	proves	AtanHooksRefine	-
+AtanSeries::tail	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:386-388	是	proves	proves	AtanHooksRefine	-
+AtanSeries::accumulate	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:390-403	是	proves	proves	AtanHooksRefine	-
+AtanSeries::advance	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:405-414	是	proves	proves	AtanHooksRefine	-
+above	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:480-485	否	proves	proves	ReductionLoopsRefine	-
+halve	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:489-499	否	proves	proves	ReductionLoopsRefine	含一个循环
+square_repeatedly	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:502-514	否	proves	proves	ReductionLoopsRefine	含一个循环
+exp_point	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:516-550	是	proves	unclosed	ExpPointRefines	冻结目标记 unclosed，本行证
+log_series	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:553-575	是	proves	unclosed	LogKernelsRefine	冻结目标记 unclosed，本行证
+log_point	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:577-595	是	proves	unclosed	LogKernelsRefine	冻结目标记 unclosed，本行证
+atan_series	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:597-617	是	proves	unclosed	AtanKernelsRefine	冻结目标记 unclosed，本行证
+atan_unit	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:620-642	否	proves	-	AtanKernelsRefine	-
+atan_positive	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:645-660	否	proves	-	AtanKernelsRefine	-
+atan_point	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:662-668	是	proves	unclosed	AtanKernelsRefine	冻结目标记 unclosed，本行证
+RealBall::pi_run	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:731-740	是	proves	proves	PiRunRefines	-
+RealBall::exp_run	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:751-758	是	proves	proves	KernelRunsRefine	-
+RealBall::log_run	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:769-792	是	proves	proves	KernelRunsRefine	-
+RealBall::atan_run	series-kernels	kalyx@c95c65589:src/numerical/elementary.rs:803-810	是	proves	proves	KernelRunsRefine	-
+check_precision_bits	series-kernels	kalyx@c95c65589:src/numerical.rs:328-337	否	proves	-	KernelRunsRefine	-
+precision_bits	series-kernels	kalyx@c95c65589:src/numerical.rs:340-343	否	proves	unclosed	KernelRunsRefine;PiRunRefines	冻结目标记 unclosed，本行证
+compare	series-kernels	kalyx@c95c65589:src/numerical.rs:365-367	否	proves	unclosed	StopRuleRefines	冻结目标记 unclosed，本行证
+power_two	series-kernels	kalyx@c95c65589:src/numerical.rs:371-385	否	proves	unclosed	PowerTwoRefines	冻结目标记 unclosed，本行证
+floor_log2	series-kernels	kalyx@c95c65589:src/numerical.rs:388-412	否	proves	unclosed	LogKernelsRefine	冻结目标记 unclosed，本行证
+magnitude	series-kernels	kalyx@c95c65589:src/numerical.rs:418-424	否	proves	-	PowerTwoRefines	-
+RealBall::clone	series-kernels	kalyx@c95c65589:src/numerical/interval.rs:16	否	unclosed	-	-	派生的方法，只在 exp_point 复制初始项
+RealBall::lower	series-kernels	kalyx@c95c65589:src/numerical/interval.rs:57-59	否	unclosed	unclosed	-	取字段
+RealBall::upper	series-kernels	kalyx@c95c65589:src/numerical/interval.rs:61-63	否	unclosed	unclosed	-	取字段
+Rational::numerator	series-kernels	kalyx@c95c65589:src/number.rs:485-487	否	unclosed	-	-	取字段
+Rational::denominator	series-kernels	kalyx@c95c65589:src/number.rs:491-493	否	unclosed	-	-	取字段
+Error::new	series-kernels	kalyx@c95c65589:src/error.rs:308-315	否	unclosed	unclosed	-	批 1 之后收进切断的包装函数 fault，不再译出
+Halt::from	series-kernels	kalyx@c95c65589:src/error.rs:801-803	否	unclosed	unclosed	-	清点归 result-states；这里由各内核的陈述用到
