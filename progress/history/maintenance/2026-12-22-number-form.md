@@ -31,7 +31,7 @@ resolves: [DD-494, OD-D664]
 | --- | --- |
 | `atlas/shared/ledger/guards.ts` 的 `numberSubject` | 发现号与决定号补到两位：`FD-06`、`OD-D01`；三位的照旧，ADR 号仍是四位 |
 | 同一文件的守卫 | `finding.open` 与 `decision.open` 新登的号不是 `numberSubject` 给的写法就拒绝，代码 `number-form`，理由里写出该怎样写。更正（带 `corrects`）不经这一条 |
-| `atlas/tests/ledger/` | `agent.test.ts`、`write.test.ts` 的期望值改为两位；`guards.test.ts` 加 1–9、100 以上的写法与守卫拒绝的用例，并核对规则页的两行写的是 2–3 位 |
+| `atlas/tests/ledger/` | `agent.test.ts`、`write.test.ts` 与 `record.test.ts` 的期望值改为两位；`guards.test.ts` 加 1–9、100 以上的写法与守卫拒绝的用例，并核对规则页的两行写的是 2–3 位 |
 | `atlas/README.md` | 取号一段补一句 |
 
 - 守卫多一条是设计定：号可以由会话手写，只改取号挡不住手写的 `FD-6`。
