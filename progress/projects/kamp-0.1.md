@@ -10,7 +10,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kamp/0.1/C00 | PLANNED | NOT RUN | 分界 ADR；2 个任务 |
+| kamp/0.1/C00 | IN PROGRESS | NOT RUN | 分界 ADR；2 个任务；T00 IN PROGRESS |
 | kamp/0.1/C01 | IN PROGRESS | NOT RUN | 文档格式与绘图数据；2 个任务；T00 COMPLETE |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；2 个任务；T00 COMPLETE |
 | kamp/0.1/E00 | PLANNED | NOT RUN | 仓库、文档与规则；3 个任务 |
@@ -22,12 +22,12 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kamp/0.1/C00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-05](#发现登记) |
+| kamp/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1–D5 未勾；批 1；`v0.1.0`；承接 [WD-04、WD-05](#发现登记)；[开工](../history/kamp/2026-12-23-c00-t00-start.md) |
 | kamp/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-05](#发现登记) |
 | kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c01-t00-start.md)、[批 1](../history/kamp/2026-12-23-c01-t00-batch1.md)、[关闭](../history/kamp/2026-12-23-c01-t00-close.md) |
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07](#发现登记) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
-| kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04](#发现登记) |
+| kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08](#发现登记) |
 | kamp/0.1/E00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/C00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
+1. `kamp/0.1/C00/T00`（活动，已开工）：批 1，D1–D5；剩余预算 S，1 PR，用 0。
 2. `kamp/0.1/E00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
 3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
@@ -91,6 +91,7 @@
 | WD-05 | 2026-12-23 | OPEN | [ADR-0116](../../docs/decisions/0116-kamp-project.md) | （中）分界 ADR 可能拆成两份，kosmo 的文字写的是整份。ADR-0033 的 B68 写“分界 ADR 在 kalyx 0.7 实例化之前”（`koine@6c4d5b4b6:docs/decisions/0033-kosmo-long-term-plan.md:347`），kosmo 目标全集的前提与门同样不分份（`koine@6c4d5b4b6:plans/kosmo-target-scope.md:597`、`koine@6c4d5b4b6:plans/kosmo-target-scope.md:605`）；负责人已定前一份先合入就算满足 kalyx 0.7 的前提（Q-N3 乙，ADR-0116 决策 14） | 分界 ADR 的稿子写明这一读法；真的拆开时，前一份写明与 ADR-0033 的关系并在 ADR-0033 加注记，kosmo 目标全集的两处由 kosmo 改 | `kamp/0.1/C00/T00`、`kamp/0.1/C00/T01` |
 | WD-06 | 2026-12-23 | OPEN | `kamp/0.1/C01/T00` 批 1 | （中）“指点与触摸在 1.0 之后”要复核了。ADR-0116 写着，kosmo 改了“1.0 的原生应用只用按键”，或 kyklo 的触摸在 1.0 里的分量定下来，就复核决策 19 与默认-15（`koine@ab19125d:docs/decisions/0116-kamp-project.md:276`；目标全集写的是 kyklo“若把触摸放进 1.0”，`koine@ab19125d:plans/kamp-target-scope.md:1170`）。后一个条件已成立：负责人 2026-12-23 把 kyklo 的触摸定为 1.0 的浮动内容，写进 1.0 的计划，先做不等别人的部分，kosmo、krepi、kyto 没到时写“等待”，不挡过门（`artifacts/kyklo/owner-answers/owner-answers-kyklo-20261223T1506Z.json` 的 Q9，SHA-256 `b9e5e8111ffc2b90776ebb32642f6e10a94f39f9cceb9e917cbaf0dd68ef7585`）。kosmo 的一句没有变 | 推荐不改：1.0 之前仍只留位，不实现。0.2 实例化时随别的题问负责人；在那之前 kosmo 改了那一句的，提前问 | — |
 | WD-07 | 2026-12-23 | OPEN | `kamp/0.1/C01/T00` 批 1 | （中）kamp#4 的复核与批 1 记录的审查留下几处没有改，都不动已写的字节：一、给视图状态加必有字段，版本一节有两种读法，升主版本还是只升视图状态自己的版本（`kamp@7213fc4f:docs/requirements/saved-graphs.md:417–419`、`kamp@7213fc4f:docs/requirements/saved-graphs.md:431–433`）；二、需求 9 说能重算的数据不进文档，与需求 6 准许提供方存一份画面字面不合（`kamp@7213fc4f:docs/requirements/saved-graphs.md:194–195`）；三、带值钉在图上的标记，在它的类别被拒绝时显示不显示，两页都没有写（`kamp@7213fc4f:docs/requirements/saved-graphs.md:199–201`、`kamp@7213fc4f:docs/requirements/krepi.md:138`）；四、核对脚本的自检没有换两行次序的改动页，也没有改错规则 1 后两个数的例子的改动页，脚本入口失效时 `cargo xtask check` 照样通过（`kamp@7213fc4f:docs/requirements/checks/saved_graphs.py:882–899`、`kamp@7213fc4f:docs/requirements/checks/saved_graphs.py:822`、`kamp@7213fc4f:docs/requirements/checks/saved_graphs.py:943–944`） | `kamp/0.1/C01/T01`：它在同一目录写绘图数据的格式页，也往同一步检查里加脚本。改法见 `artifacts/kamp/0.1-c01-t00/review-verify/report.json`。在 krepi 0.2 实例化之前改完，之后要走接口变更流程；改了格式页，IF-12 登记行的提交跟着更新；改了 krepi 一页，告知 krepi | `kamp/0.1/C01/T01` |
+| WD-08 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 开工 | （中）kamp 给 kalyx 的连续性需求只写了式子在区间上连续（`kamp@7213fc4f:docs/requirements/kalyx.md:77`），没有写几何应用 kyklo 也用同一个三值字段。kyklo 请在旁边注明：问的是构造里一个从动点在驱动参数的一段闭区间上连不连续，三种说法的意思不变。那一条的期限是 kalyx 0.5 实例化之前，最晚 0.6 之前，比分界 ADR 早 | 下一个改那一页的任务加一句，写明只是多一个读者，不请 kalyx 在那时做几何的计算；加完告知 kalyx 与 kyklo。`kamp/0.1/C02/T01` 开工时纳入。kalyx 0.5 先要实例化的，单独先加 | `kamp/0.1/C02/T01` |
 
 ### 已处置
 
