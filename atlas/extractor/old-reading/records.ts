@@ -1117,6 +1117,8 @@ export class RecordReader {
         const inSentence = lineHits.filter(h => h.col >= start && h.col < at && !explains(t, h.col));
         const own = inSentence.filter(h => this.ownPrIds?.has(h.id));
         const pr = own.at(-1) ?? inSentence.at(-1);
+        // "homelab-build #127 … 合并为 `ae648f2`": the pull request is of a repository atlas does not read, and so is its merge.
+        if (!pr && /homelab-build\s*#\d/.test(t.slice(start, at))) continue;
         out.push({ repo: pr?.repo ?? this.mergeRepo(n, at), sha: m[1], line: n, col: at, ...(pr ? { pr } : {}), delivery });
         found = true;
       }

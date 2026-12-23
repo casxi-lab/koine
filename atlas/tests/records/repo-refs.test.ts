@@ -129,6 +129,16 @@ describe('a PR or commit without a repository (inference 22)', () => {
   });
 });
 
+describe('the merge of a pull request of a repository atlas does not read', () => {
+  it('is no commit of the record\'s component, in an archived record without front matter', () => {
+    const r = parse('cas/2026-10-09-integration.md', [
+      '# CAS 集成记录', '',
+      '两个 PR 核对后，homelab-build #127 合并为 `ae648f240a40fde2430a6225b6fa400ae393c2ae`，Homelab #151 合并为 `3eb2917022bc71f9c23dccac621cddbd5681c97e`。casxi-cas PR #12 合并为 `0abcdef1`。',
+    ]);
+    expect(r.merges).toEqual(['casxi-cas@0abcdef']);
+  });
+});
+
 describe('a record\'s own PRs', () => {
   it('a link to a koine PR reads as koine#N does', () => {
     const link = parse('koine/2026-11-21-a02-t00-batch2.md', [
