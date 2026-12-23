@@ -28,7 +28,7 @@
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07、WD-09、WD-10](#发现登记) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08、WD-10、WD-12](#发现登记) |
-| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D6 未勾；批 1；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md) |
+| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1 已勾，D2–D6 未勾；批 2；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md) |
 | kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记) |
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T00`（活动，已开工）：批 1，D1；剩余预算 M，≤3 PR，用 0。
+1. `kamp/0.1/E00/T00`（活动，已开工）：批 2，D2–D5；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/C02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
