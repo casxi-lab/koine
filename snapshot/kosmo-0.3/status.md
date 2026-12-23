@@ -72,6 +72,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
+| UD-138 | 2026-12-22 | OPEN | kosmo 0.3 实例化（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)） | （中）设备登记的系统键除核对键外，按下都变成“切换”：保留键表只分停止键与系统键两类，注释里举例的主屏键也归系统键（`kosmo@611f5992:display/focus/src/reserved.rs:8-16`）；服务器把系统键的按下一律以 `PolicyGlobalKey::Switch` 交给窗口策略（`kosmo@611f5992:display/server/src/session.rs:8066-8084`），`Home`、`Back` 等动作只有测试会触发。主机的缺省保留键只有停止、核对、切换三个（`kosmo@611f5992:display/server/src/server_loop.rs:100-113`），0.3 不受影响；0.4 接设备键盘之前要改 | 归目标全集 0.4 的 H01（设备第一屏），由 kosmo 0.4 实例化定承接任务；与打开 Scratchpad 的全局快捷键一起改，要在 `v0.4.0-dev.1` 冻结显示协议之前 | — |
 
 ### 已处置
 
