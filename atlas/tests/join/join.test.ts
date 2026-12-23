@@ -8,13 +8,13 @@ import type {
 } from '../../shared/model.ts';
 import {
   addedAfter, checkReferences, cleanEdges, countTasks, dedupeArtifacts, diagnosticSummary, edgeKey, join, scopeNameMentions,
-  mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
+  mergeDiagnostics, missingReason, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
   type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
-import { assignCounters, budgetUse } from '../../extractor/old-reading/join.ts';
+import { assignCounters, budgetUse, noteOwners } from '../../extractor/old-reading/join.ts';
+import { pageSlots, type PageTask } from '../../extractor/old-reading/slots.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
-import { pageSlots, type PageTask } from '../../extractor/page-slots.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';

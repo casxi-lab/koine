@@ -9,10 +9,9 @@ import { describe, expect, it } from 'vitest';
 import type {
   Adr, ChangeEvent, Doc, Entity, HistoryRecord, OwnerDecision, Project, PullRequest, SourceRef, Task, Version,
 } from '../../shared/model.ts';
-import {
-  fillFromRow, frozenPhaseHistory, join, judgeDecider, markTaskEvents, projectStateOf, recordStatesDecider, type DeciderEvidence, type JoinInput,
-} from '../../extractor/join.ts';
+import { frozenPhaseHistory, join, markTaskEvents, projectStateOf, type JoinInput } from '../../extractor/join.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
+import { fillFromRow, judgeDecider, recordStatesDecider, type DeciderEvidence } from '../../extractor/old-reading/join.ts';
 import type { FindingX, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import type { RegisterTimes } from '../../extractor/timeline.ts';
 

@@ -9,7 +9,7 @@
 //   timeline; started/closed from start/close records, else from the status history;
 // - active slots per TS-17 (the first N runnable queue items per stage, N from the status page's
 //   活动位数, else 3; each project's cell of TS-17 and TS-18), by the one function of
-//   shared/ledger/next.ts (page-slots.ts gives it a page's facts), cross-checked against the 下一步
+//   shared/ledger/next.ts (old-reading/slots.ts gives it a page's facts), cross-checked against the 下一步
 //   flags, which win;
 // - records onto tasks (records, batches, criteria ticks and those reopened, counter progress, PRs
 //   per batch, ADRs with how each is the task's, findings, artifacts, budget use) and onto PRs (a PR
@@ -50,7 +50,7 @@ import type {
   Phase, Project, ProjectId, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { parseWorkId, scanRefs } from '../shared/ids.ts';
+import { parseWorkId } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import { batchKinds } from './lib/metadata.ts';
 import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
@@ -61,17 +61,18 @@ import type { ComponentsResult } from './sources/components.ts';
 import type { ContractsPart } from './sources/contracts.ts';
 import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
-import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import { type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import { budgetCounts } from './sources/plans-util.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
-import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
 import { EXPORT_GIVES, exportGives, isLedgerStage, ledgerInfo, readBeside, renderedPage, stageReads, type LedgerStage, type LedgerView } from './lib/ledger-view.ts';
 import type { RegisterTimes, TimelineResult } from './timeline.ts';
 import { buildSearch } from './search.ts';
 import { searchBudget, shardSearch, type SearchShards } from './search-shards.ts';
-import { assignCounters, budgetUse, OldReading, type Denominators, type Permit } from './old-reading/index.ts';
+import {
+  assignCounters, budgetUse, fillFromRow, judgeDecider, noteOwners, OldReading, pageSlots, recordStatesDecider, type DeciderEvidence, type Denominators, type Permit,
+} from './old-reading/index.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Input and output
@@ -219,51 +220,7 @@ export function scopeNameMentions(
   return out;
 }
 
-/**
- * ADRs a record's text says decided `od`: a clause (split at ；。, parentheticals left out) that
- * names the OD and an ADR (as `ADR-NNNN` or a link to its file) with 作出结论 / 结案 / 决定 / 回答
- * ("OD-K12 已由 [ADR-0020](…) 作出结论，从状态页删去"). "待负责人决定", "未决定" and "决定前" do not count.
- */
-export function recordStatesDecider(text: string, od: EntityId): EntityId[] {
-  const out: EntityId[] = [];
-  const odRe = new RegExp(`${od}(?![0-9A-Za-z])`);
-  for (const line of text.split('\n')) {
-    if (!line.includes(od)) continue;
-    for (const raw of line.split(/[；。]/)) {
-      const cl = raw.replace(/（[^（）]*）/g, '').replace(/待(?:负责人)?决定|未(?:作出)?决定|决定(?:之)?前/g, '');
-      if (!odRe.test(cl) || !/作出结论|结案|决定|回答/.test(cl)) continue;
-      for (const m of cl.matchAll(/ADR-(\d{4})(?!\d)|decisions\/(\d{4})-[^)\s]*\.md/g)) out.push(`ADR-${m[1] ?? m[2]}`);
-    }
-  }
-  return uniq(out);
-}
-
 const DECIDER_VIA_ORDER: readonly DeciderVia[] = ['front-matter', 'adr-text', 'register', 'record', 'adr-mentions', 'same-pr'];
-
-/** The evidence for one (owner decision, decider) pair. `listed`: the page names the ADR only in an
- *  unpaired list of several ADRs for several ODs; `table`: a `### 已决定` row names it. */
-export interface DeciderEvidence { via: Set<DeciderVia>; listed?: boolean; table?: boolean }
-
-/**
- * Whether an evidence set makes `id` a decider, and how sure (shared/model.ts DeciderVia). An ADR
- * needs front matter, its own text, an unlisted page clause, a record of the removing PR, or a
- * listed page clause with its own mention; `fallback` (no other ADR decides the OD) also admits an
- * ADR the removing PR added that names the OD. A record or document needs any evidence.
- */
-export function judgeDecider(id: EntityId, ev: DeciderEvidence, fallback = false): Confidence | undefined {
-  const v = ev.via;
-  const register = v.has('register') && !ev.listed;
-  if (!/^ADR-\d{4}$/.test(id)) {
-    if (register && v.has('record')) return 'high';
-    if (register || v.has('record')) return 'medium';
-    return v.size > 0 ? 'low' : undefined;
-  }
-  const strong = Number(register) + Number(v.has('record'));
-  if (v.has('front-matter') || v.has('adr-text') || (register && ev.table) || strong >= 2 || (strong === 1 && v.has('adr-mentions'))) return 'high';
-  if (strong === 1 || (v.has('register') && v.has('adr-mentions'))) return 'medium';
-  if (fallback && v.has('adr-mentions') && v.has('same-pr')) return 'low';
-  return undefined;
-}
 
 /**
  * Phase history of a frozen version (Version.phaseHistory): the phase of each day of its burn-up
@@ -614,7 +571,8 @@ export function join(input: JoinInput): JoinOutput {
       if (!pr.tasks.includes(task!)) pr.tasks.push(task!);
     }
   }
-  const owners = prOwners(records.filter(r => !r.fromFrontMatter), id => prById.get(id), noteOwners(tasks, id => prById.get(id), repoOfProject));
+  const pages = new OldReading().permit({ kind: 'page', file: 'progress/projects/', project: 'koine' })!;
+  const owners = prOwners(records.filter(r => !r.fromFrontMatter), id => prById.get(id), noteOwners(pages, tasks, id => prById.get(id), repoOfProject));
   for (const r of records) {
     const task = r.task && get<Task>(r.task, 'task') ? r.task : undefined;
     for (const id of [...r.prs, ...(r.mentionedPrs ?? [])]) {
@@ -1028,7 +986,7 @@ export function join(input: JoinInput): JoinOutput {
   // keeps at most a title).
   for (const od of ods) {
     const row = reg[od.id]?.lastRow;
-    if (row) fillFromRow(od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
+    if (row) fillFromRow(pages, od, row, input.repos.find(r => r.key === 'casxi-build')?.key ?? 'casxi-build');
   }
   // Decided by, and the inverse Adr.concludes, from the evidence for each (OD, decider) pair
   // (shared/model.ts DeciderVia): the ADR's own concludes (front matter or text), the status page
@@ -1066,7 +1024,7 @@ export function join(input: JoinInput): JoinOutput {
         if (r.resolves.includes(od.id)) evOf(od.id, r.id).via.add('record');
         else if (mentions(od.id, r.id)) evOf(od.id, r.id).via.add('same-pr');
         const text = textOf(r.id);
-        for (const a of text ? recordStatesDecider(text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
+        for (const a of text ? recordStatesDecider(pages, text, od.id) : []) if (adrById.has(a)) evOf(od.id, a).via.add('record');
       }
       for (const a of adrs) if (a.pr === pr && mentions(od.id, a.id)) evOf(od.id, a.id).via.add('same-pr');
     }
@@ -1076,9 +1034,9 @@ export function join(input: JoinInput): JoinOutput {
   const unconfirmed: string[] = [];
   for (const [odId, m] of evidence) {
     const k = new Map<EntityId, Confidence>();
-    for (const [id, ev] of m) { const c = judgeDecider(id, ev); if (c) k.set(id, c); }
+    for (const [id, ev] of m) { const c = judgeDecider(pages, id, ev); if (c) k.set(id, c); }
     if (![...k.keys()].some(isAdrId)) {
-      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(id, ev, true) : undefined; if (c) k.set(id, c); }
+      for (const [id, ev] of m) { const c = isAdrId(id) ? judgeDecider(pages, id, ev, true) : undefined; if (c) k.set(id, c); }
     }
     for (const [id, ev] of m) if (isAdrId(id) && !k.has(id) && (ev.via.has('register') || ev.via.has('same-pr'))) unconfirmed.push(`${odId}←${id}`);
     kept.set(odId, k);
@@ -1168,9 +1126,9 @@ export function join(input: JoinInput): JoinOutput {
     const vt = tasks.filter(t => t.version === v.id && t.work !== 'CANCELLED');
     if (vt.length === 0 || frozen.has(v.id)) continue;
     // The one active-slot function (atlas/shared/ledger/next.ts) for every project: a switched one's
-    // from the ledger (input.ledgerSlots), the others' from their status pages (page-slots.ts).
+    // from the ledger (input.ledgerSlots), the others' from their status pages (old-reading/slots.ts).
     const fromLedger = input.ledgerSlots?.(v.id);
-    const computed = new Set((fromLedger ?? pageSlots(v.project, v.id.slice(v.id.indexOf('@') + 1), vt, workOf, {
+    const computed = new Set((fromLedger ?? pageSlots(pages, v.project, v.id.slice(v.id.indexOf('@') + 1), vt, workOf, {
       slots: slotsOf.get(v.id) ?? INITIAL_SLOTS, reservedRunnable: runnableReserved,
     })).active);
     const switched = ledgerVersion(v.id);
@@ -1728,29 +1686,6 @@ export function registrar(
   return ok[0] ? { record: ok[0], samePr: false } : undefined;
 }
 
-/**
- * Component PRs named in the tasks' status notes ("krepi #34 `dc973a0`、#39 `8af7f86`"); bare
- * numbers are read as PRs of the task's own repository. A PR named by exactly one task's note is
- * that task's.
- */
-export function noteOwners(
-  tasks: readonly Pick<Task, 'id' | 'project' | 'note'>[], prOf: (id: EntityId) => PullRequest | undefined,
-  repoOf: (project: string | undefined) => string | undefined,
-): Map<EntityId, EntityId> {
-  const named = new Map<EntityId, Set<EntityId>>();
-  for (const t of tasks) {
-    if (!t.note) continue;
-    const repo = repoOf(t.project);
-    for (const ref of scanRefs(t.note.replace(/\]\([^)]*\)/g, ']'), { prRepo: repo })) {
-      if (ref.kind !== 'pr') continue;
-      const pr = prOf(ref.id);
-      if (!pr || pr.repo === 'casxi-build') continue;
-      (named.get(ref.id) ?? named.set(ref.id, new Set()).get(ref.id)!).add(t.id);
-    }
-  }
-  return new Map([...named].filter(([, ts]) => ts.size === 1).map(([id, ts]) => [id, [...ts][0]]));
-}
-
 /** One artifact per repository, path and commit; a path without a commit is dropped where a record gives its commit. */
 export function dedupeArtifacts(list: Artifact[]): Artifact[] {
   const seen = new Set<string>();
@@ -1763,42 +1698,6 @@ export function dedupeArtifacts(list: Artifact[]): Artifact[] {
     out.push(a);
   }
   return out;
-}
-
-/**
- * Fill a decided owner decision from the last version of its open-table row (RegisterTimes.lastRow)
- * where the current page has less: a decided OD survives only as a clause of the intro prose
- * ("OD-K04、OD-K21、OD-K22 已由 ADR-0034 作出结论"), at most with a title in parentheses, or as a
- * `### 已决定` row without the question. The question becomes the row's (a prose title is kept as
- * the title), the involved tasks gain those of its 涉及 cell, and `fromRow` names the row. An OD
- * still in an open table at HEAD is left as it is. Returns whether anything was filled.
- */
-export function fillFromRow(od: OwnerDecision, row: NonNullable<RegisterTimes['lastRow']>, repo: string): boolean {
-  if (od.stateSource === 'table') return false;
-  let filled = false;
-  if (row.question && (od.question === '' || od.stateSource === 'prose') && od.question !== row.question) {
-    od.question = row.question;
-    filled = true;
-  }
-  if (od.concerns === '' && row.concerns) {
-    od.concerns = row.concerns;
-    filled = true;
-  }
-  const tasks = uniq([...od.tasks, ...workIds(row.concerns)]);
-  if (tasks.length > od.tasks.length) {
-    od.tasks = tasks;
-    filled = true;
-  }
-  if (od.recommendation === undefined && row.recommendation) {
-    od.recommendation = row.recommendation;
-    filled = true;
-  }
-  if ((od.title === od.id || od.title === '') && row.title && row.title !== od.id) {
-    od.title = row.title;
-    filled = true;
-  }
-  if (filled) od.fromRow = { repo, path: row.page, sha: row.commit, line: row.line };
-  return filled;
 }
 
 const workOfCell = (cell: string | undefined): Work | undefined => vocab().works.find(w => cell?.split('/')[0].trim() === w);

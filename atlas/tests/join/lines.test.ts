@@ -15,7 +15,7 @@ import { parseCtx, sourceRef } from '../../extractor/lib/context.ts';
 import { join, type JoinInput } from '../../extractor/join.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { parseStatusPage } from '../../extractor/sources/status.ts';
-import { pageSlots } from '../../extractor/page-slots.ts';
+import { pageSlots } from '../../extractor/old-reading/slots.ts';
 
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 

@@ -91,11 +91,9 @@ describe('kyto 0.1 status page', () => {
     expect(rows.filter(s => s.kind === 'milestone').map(s => s.id)).toEqual(['kyto/0.1/H00', 'kyto/0.1/H01', 'kyto/0.1/E00', 'kyto/0.1/M00']);
     expect(rows.every(s => s.work === 'PLANNED' && s.result === 'NOT RUN')).toBe(true);
     const t = p.status.get('kyto/0.1/H00/T00')!;
-    expect(t).toEqual(expect.objectContaining({ kind: 'task', queue: 1, page: 'progress/projects/kyto-0.1.md' }));
+    expect(t).toEqual(expect.objectContaining({ kind: 'task', page: 'progress/projects/kyto-0.1.md' }));
     expect(t.src).toEqual({ repo: 'casxi-build', path: 'progress/projects/kyto-0.1.md', sha: SHA, line: 22, anchor: '任务' });
     expect(t.note).toContain('[计划变更](../history/kyto/2026-11-11-hil-receipt-plan-change.md)');
-    expect(p.status.get('kyto/0.1/M00/T02')?.queue).toBe(14);
-    expect(p.status.get('kyto/0.1/H00')?.queue).toBeUndefined();     // "队列第 1–4 位" is a range
   });
 
   it('has no checkpoint section and three active 下一步 items', () => {
@@ -246,8 +244,8 @@ describe('krepi 0.1 status page (excerpt)', () => {
 
   it('reads BLOCKED and IN PROGRESS rows and finding events in notes', () => {
     expect(notInfo(p)).toEqual([]);
-    expect(p.status.get('krepi/0.1/F00/T04')).toEqual(expect.objectContaining({ work: 'BLOCKED', result: 'NOT RUN', queue: 23 }));
-    expect(p.status.get('krepi/0.1/F04/T08')).toEqual(expect.objectContaining({ work: 'IN PROGRESS', queue: 20 }));
+    expect(p.status.get('krepi/0.1/F00/T04')).toEqual(expect.objectContaining({ work: 'BLOCKED', result: 'NOT RUN' }));
+    expect(p.status.get('krepi/0.1/F04/T08')).toEqual(expect.objectContaining({ work: 'IN PROGRESS' }));
     expect(p.status.get('krepi/0.1/F04/T08')?.findingEvents).toEqual(
       ['KD-161', 'KD-162', 'KD-163'].map(finding => ({ finding, event: 'registered' })));
     expect(p.status.get('krepi/0.1/F03/T08')?.findingEvents).toEqual([

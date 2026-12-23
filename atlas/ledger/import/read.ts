@@ -15,7 +15,8 @@
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec, plainAt, tableSpec, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { vocab } from '../../extractor/lib/vocab.ts';
-import { findingIntroSources, parseStatusPage, type NextItem, type SourceHint } from '../../extractor/sources/status.ts';
+import { findingIntroSources, OldReading, type SourceHint } from '../../extractor/old-reading/index.ts';
+import { parseStatusPage, type NextItem } from '../../extractor/sources/status.ts';
 import { parseMd, type MdDoc, type MdSection } from '../../parse/md.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
 
@@ -155,6 +156,8 @@ export function readPage(path: string, text: string, commit: string, o: { milest
   const registers = o.registers !== false;
   const src = { repo: 'casxi-build', path, sha: commit };
   const next = registers ? parseStatusPage(text, src).next : [];
-  const hints = registers ? findingIntroSources(text, src) : new Map<string, SourceHint>();
+  // The importer reads the page of a project before its switch (old-reading/permit.ts).
+  const permit = registers ? new OldReading().permit({ kind: 'page', file: path, project: '' }) : undefined;
+  const hints = permit ? findingIntroSources(permit, text, src) : new Map<string, SourceHint>();
   return { path, rows, next, hints, misfits, headings, headers, intros };
 }
