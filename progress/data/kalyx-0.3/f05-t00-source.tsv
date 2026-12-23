@@ -1,0 +1,32 @@
+location	rows	part	treatment	destination
+casxi-cas@f2d2fba:src/environment.rs:1–71	71	导入与 40 多个子模块的声明	不搬	各功能归各自的版本
+casxi-cas@f2d2fba:src/environment.rs:72–178	107	枚举 Operation	不搬	Request 与分派表已有
+casxi-cas@f2d2fba:src/environment.rs:179–197	19	结构体 Request	不搬	kalyx::Request 已有，environment_version 即 context_version
+casxi-cas@f2d2fba:src/environment.rs:198–336	139	枚举 Value 与两个构造	不搬	kalyx::value::Value 已有
+casxi-cas@f2d2fba:src/environment.rs:337–345	9	结构体 Evaluation	不搬	Outcome 与 committed_context_version
+casxi-cas@f2d2fba:src/environment.rs:346–383	38	绑定、环境与三个不计费的查询	参照重写	src/session.rs：有序映射、合计存储、版本
+casxi-cas@f2d2fba:src/environment.rs:384–398	15	evaluate	参照重写	Session::execute 的步骤 2b 与 3–8
+casxi-cas@f2d2fba:src/environment.rs:399–451	53	define：旧值归还、限额、版本与提交的次序	参照重写	步骤 9；次序照契约：先版本溢出，后存储池
+casxi-cas@f2d2fba:src/environment.rs:452–475	24	query	参照重写	Session::get、session-get
+casxi-cas@f2d2fba:src/environment.rs:476–485	10	names	参照重写	Session::list_names、session-vars
+casxi-cas@f2d2fba:src/environment.rs:486–508	23	remove	参照重写	Session::remove、session-clear 带 name；空移除照契约也加 1
+casxi-cas@f2d2fba:src/environment.rs:509–522	14	clear	参照重写	Session::clear、session-clear；空清除照契约也加 1
+casxi-cas@f2d2fba:src/environment.rs:523–528	6	next_version	参照重写	溢出改为 Internal
+casxi-cas@f2d2fba:src/environment.rs:529–540	12	check_version	参照重写	步骤 2b；先计 1 单位再比
+casxi-cas@f2d2fba:src/environment.rs:541–555	15	check：每次读取重验全部绑定	不搬	平方模式，D2 去掉
+casxi-cas@f2d2fba:src/environment.rs:556–559	4	resolve	参照重写	读操作数的唯一入口，读完即以存储的项代入
+casxi-cas@f2d2fba:src/environment.rs:560–831	272	compute 与各操作的分派	不搬	分派表已有
+casxi-cas@f2d2fba:src/environment.rs:832–946	115	whole_binding：哪些种类整个取用	不搬	以存储名作操作数归 kalyx/0.3/F05/T01
+casxi-cas@f2d2fba:src/environment.rs:947–963	17	copy_binding：复制前按存储计费	参照重写	取用绑定时按缓存的存储查限额
+casxi-cas@f2d2fba:src/environment.rs:964–979	16	check_name	参照重写	名字规则：InvalidBinding；保留名另报 Unsupported
+casxi-cas@f2d2fba:src/environment.rs:980–992	13	check_capacity	不搬	Context::check_storage
+casxi-cas@f2d2fba:src/environment.rs:993–997	5	without_span	参照重写	代入与提交阶段的错误不带 span
+casxi-cas@f2d2fba:src/environment.rs:998–1118	121	Value 的显示	不搬	各种类的显示已有
+casxi-cas@f2d2fba:src/environment.rs:1119–1168	50	单元测试 1 个	改写	a_version_at_the_maximum_fails_as_internal_before_storage
+casxi-cas@f2d2fba:src/environment/encode.rs:1–143	143	Cost、Arena 与逐种编码的构造	不搬	Storage 与项的构造已有
+casxi-cas@f2d2fba:src/environment/encode.rs:144–289	146	把值编码成表达式	不搬	只有项代入表达式；其他种类报 Unsupported，归 kalyx/0.3/F05/T01
+casxi-cas@f2d2fba:src/environment/encode.rs:290–324	35	resolve：单趟代入	参照重写	functions::substitute_term 同时代入，值中的名字不再查
+casxi-cas@f2d2fba:src/environment/encode.rs:325–336	12	into_expression 与 cost	不搬	同上
+casxi-cas@f2d2fba:src/environment/encode.rs:337–464	128	Value::check：逐值重验	不搬	D2 去掉
+casxi-cas@f2d2fba:src/environment/encode.rs:465–645	181	environment_cost 与各种类的存储估计	不搬	Value::storage；公式归 kalyx/0.3/F04/T01
+casxi-cas@f2d2fba:src/environment/encode.rs:646–839	194	单元测试 2 个	不搬	存储公式的测试随 kalyx/0.3/F04/T01
