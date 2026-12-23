@@ -1,0 +1,63 @@
+vector	target	function	input	expected
+V01	series-summer	sum_series	bits=0;maximum=0;tails=无	走满 0 步后以 IterationLimit 停止；共推进 0 次
+V02	series-summer	sum_series	bits=0;maximum=1;tails=1	走满 1 步后以 IterationLimit 停止；共推进 1 次
+V03	series-summer	sum_series	bits=0;maximum=1;tails=1/16	第 0 步停下：返回加过 0 个候选项的和与尾项 1/16
+V04	series-summer	sum_series	bits=0;maximum=2;tails=1/8,1/16	第 1 步停下：返回加过 1 个候选项的和与尾项 1/16
+V05	series-summer	sum_series	bits=0;maximum=2;tails=1/8,1/8	走满 2 步后以 IterationLimit 停止；共推进 2 次
+V06	series-summer	sum_series	bits=0;maximum=3;tails=1/8,1/8,1/32	第 2 步停下：返回加过 2 个候选项的和与尾项 1/32
+V07	series-summer	sum_series	bits=0;maximum=1;tails=65537/1048576	走满 1 步后以 IterationLimit 停止；共推进 1 次
+V08	series-summer	sum_series	bits=8;maximum=1;tails=1/4096	第 0 步停下：返回加过 0 个候选项的和与尾项 1/4096
+V09	series-summer	sum_series	maximum=2；第 1 步的 term 失败	原样返回这次停止；第 1 步的 tail 与后面的钩子都不调用；恢复到进入时的标记
+V10	series-summer	sum_series	maximum=2；第 0 步的 tail 失败	原样返回；停止规则、accumulate 与 advance 都不调用；恢复
+V11	series-summer	sum_series	maximum=2；第 0 步的停止规则报错 e	返回 Halt::Error(e)；accumulate 不调用；恢复
+V12	series-summer	sum_series	maximum=2；第 0 步的 accumulate 以 Stop 结束	原样返回这个 Stop，不变成迭代上限；advance 不调用；恢复
+V13	series-summer	sum_series	maximum=2；第 0 步的 advance 报错 e	返回 Halt::Error(e)；第 1 步不开始；恢复
+V14	series-summer	sum_series	maximum=2；第 0 步就停下	成功返回；不调用 restore
+V15	series-kernels	small	bits=1	与 2^-5 比较
+V16	series-kernels	small	bits=53	与 2^-57 比较
+V17	series-kernels	small	bits=4294967295;usize=64	与 2^-4294967299 比较
+V18	series-kernels	power_two	exponent=0	先查 IntegerBits 1，再计费 1，结果 2^0
+V19	series-kernels	power_two	exponent=-5	先查 IntegerBits 6，再计费 6，结果 2^-5
+V20	series-kernels	power_two	exponent=10	先查 IntegerBits 11，再计费 11，结果 2^10
+V21	series-kernels	power_two	exponent=-9223372036854775808;usize=64	先查 IntegerBits 9223372036854775809，再计费 9223372036854775809，结果 2^-9223372036854775808
+V22	series-kernels	step_plus_one	index=0	除数 1
+V23	series-kernels	step_plus_one	index=1	除数 2
+V24	series-kernels	step_plus_one	index=18446744073709551615;usize=64	除数 18446744073709551616
+V25	series-kernels	step_odd	index=0	除数 1
+V26	series-kernels	step_odd	index=1	除数 3
+V27	series-kernels	step_odd	index=9223372036854775808;usize=64	除数 18446744073709551617
+V28	series-kernels	AtanSeries::accumulate	index=0	加
+V29	series-kernels	AtanSeries::accumulate	index=1	减
+V30	series-kernels	AtanSeries::accumulate	index=2	加
+V31	series-kernels	AtanSeries::accumulate	index=3	减
+V32	series-kernels	ExpSeries::tail	候选项的上端 1/8	尾项 1/4
+V33	series-kernels	LogSeries::tail	候选项的上端 1/8	尾项 3/8
+V34	series-kernels	AtanSeries::tail	候选项的上端 1/8	尾项 1/4
+V35	series-kernels	halve	q=0	余下 0，减半 0 次
+V36	series-kernels	halve	q=1/2	余下 1/2，减半 0 次
+V37	series-kernels	halve	q=3/4	余下 3/8，减半 1 次
+V38	series-kernels	halve	q=-3	余下 3/8，减半 3 次
+V39	series-kernels	halve	q=100	余下 25/64，减半 8 次
+V40	series-kernels	log_point	q=1	指数 0，m = 1，在 0 处算级数，不加 log 2
+V41	series-kernels	log_point	q=2	指数 1，m = 1，在 0 处算级数，再加 1 倍的 log 2
+V42	series-kernels	log_point	q=3	指数 1，m = 3/2，在 1/5 处算级数，再加 1 倍的 log 2
+V43	series-kernels	log_point	q=1/3	指数 -2，m = 4/3，在 1/7 处算级数，再加 -2 倍的 log 2
+V44	series-kernels	log_point	q=0	OutsideDomain 错误，不计费
+V45	series-kernels	log_point	q=-1	OutsideDomain 错误，不计费
+V46	series-kernels	atan_point	q=0	0 处的级数
+V47	series-kernels	atan_point	q=1/2	1/2 处的级数
+V48	series-kernels	atan_point	q=3/4	pi/4 加 -1/7 处的级数
+V49	series-kernels	atan_point	q=1	pi/4 加 0 处的级数
+V50	series-kernels	atan_point	q=2	pi/2 减（1/2 处的级数）
+V51	series-kernels	atan_point	q=4/3	pi/2 减（pi/4 加 -1/7 处的级数）
+V52	series-kernels	atan_point	q=-3/4	pi/4 加 -1/7 处的级数，再取负
+V53	series-kernels	exp_point	q=0	点 1，不算级数
+V54	series-kernels	exp_point	q=1/2	在 1/2 处算级数，平方 0 次
+V55	series-kernels	exp_point	q=-3	在 3/8 处算级数，平方 3 次，再取倒数
+V56	series-kernels	exp_point	q=max_integer_bits	不超限，照常计算
+V57	series-kernels	exp_point	q=max_integer_bits+1/2	IntegerBits 的资源错误，需要 max_integer_bits+1
+V58	series-kernels	RealBall::log_run	区间 [1, 2]	两端各算一次，先下端
+V59	series-kernels	RealBall::log_run	区间 [-1, 1]	Undecided 状态
+V60	series-kernels	RealBall::log_run	区间 [0, 1]	Undecided 状态
+V61	series-kernels	RealBall::log_run	区间 [-2, 0]	OutsideDomain 错误，不计费
+V62	series-kernels	RealBall::pi_run	-	16 倍的 1/5 处级数减 4 倍的 1/239 处级数，先算 1/5
