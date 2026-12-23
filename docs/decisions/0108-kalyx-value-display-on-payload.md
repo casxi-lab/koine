@@ -1,11 +1,11 @@
 ---
 kind: adr
 date: 2026-12-22
-status: proposed
+status: accepted
 projects: [kalyx]
 relations:
   - {type: revises, adr: ADR-0102, part: "决策 1（DP01）选定项 A 的一句：经静态 KindDescriptor 表登记留位标记与显示/判等/编码钩子"}
-concludes: [OD-C78]
+concludes: [OD-C78, OD-C79]
 basis: [progress/history/kalyx/2026-12-21-f03-t00-close.md]
 ---
 
@@ -13,7 +13,7 @@ basis: [progress/history/kalyx/2026-12-21-f03-t00-close.md]
 
 - 日期：2026-12-22（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0108，由 kalyx 项目会话从台账领取。写作时 main（`koine@457c01218`）上最大的编号是 0107。
-- 状态：待批准（`proposed`）。显示函数的位置负责人已定（OD-C78 第 1 题），本文的文字还没有经负责人批准。标“负责人已定”的直接来自该题；标“设计定”的是写作时的选择，随本文一起请负责人批准。
+- 状态：已采纳。负责人 2026-12-22 批准本文的文字（OD-C79，回答文件 `artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T0310Z.json`，SHA-256 `cbe606142a5b23a21888af561c02fac279544bd7dfdbdf3c3722eb229233cd19`，不入库）。标“负责人已定”的直接来自 OD-C78 第 1 题；标“设计定”的是写作时的选择，随本文一起批准。
 - 后续变更：暂无。
 - 依据：`artifacts/kalyx/0.3-line/owner-answers-kalyx-20261223T0248Z.json`（SHA-256 `5c7e3c9dfebddc883f38f4cee0cb045c9b08ae33c8c6ac1338ae3c713aa1aa18`，不入库）第 3 题，登为 OD-C78 第 1 题，选推荐项“放在载荷接口上”。选项说明：“与已合并的代码一致，改动最小，也不影响要做形式化证明的部分。需要另写一份短 ADR，说明 ADR-0102 的这一句以此为准；写好后仍请您批准。”第 2 题（`kalyx/0.3/V04/T01` D3 的补写）由同日的计划变更记录承接。已合并的判等、描述符与留位由 `kalyx/0.3/F03/T00` 交付，见其[关闭记录](../../progress/history/kalyx/2026-12-21-f03-t00-close.md)。
 - 关系：修订 [ADR-0102](0102-kalyx-0.3-value-model-and-encoding.md) 决策 1 的一句，它的正文不改，页首注记随本 PR 加入。
