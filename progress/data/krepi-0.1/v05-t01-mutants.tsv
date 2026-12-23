@@ -1,0 +1,29 @@
+mutant	name	row	file	line	fails	required	note
+M01	new-size-unchecked	E01	kernel/src/capabilities.rs	473	Tables::new	-	`!=` 改 `<`：收下比需要多的存储；entries 多一项时原代码答 InvalidConfiguration
+M02	new-generation-zero	E01	kernel/src/capabilities/entry.rs	93	Tables::new	-	每个表项以代次 0 写入；与源码变异 literal 的一点相同
+M03	lookup-bound-inclusive	E02	kernel/src/capabilities/lookup.rs	167	Tables::lookup	-	检查 1 收下槽号 `capability_slots`：答 NoCapability，原代码答 InvalidHandle；`named` 由取句柄的各根共用；与源码变异 ordering 的一点相同
+M04	lookup-ignores-generation	E02	kernel/src/capabilities/lookup.rs	173	Tables::lookup	不查代次的句柄	检查 3 略去；与源码变异 condition 的一点相同
+M05	lookup-ignores-ancestors	E02	kernel/src/capabilities/lookup.rs	94	Tables::lookup	不读活祖先的标记	只改 `lookup`；取源、关闭与撤权走 `ancestors`，不受影响
+M06	derive-rights-unchecked	E03	kernel/src/capabilities/placing.rs	100	Tables::derive	派生增权	源只需 GRANT；落在 `placing::derive`（`derive` 与 `reserve` 共用），不改 `lookup::source`
+M07	derive-badge-twice	E03	kernel/src/capabilities/placing.rs	234	Tables::derive	-	已有 badge 的源再设非零 badge 也收下；原代码答 InvalidBadge
+M08	derive-depth-seventeen	E03	kernel/src/capabilities/placing.rs	154	Tables::derive	-	活祖先 16 个的源也收下，`child_path` 丢掉第 17 个引用；原代码答 DepthExceeded；`derive`、`copy`、`reserve` 共用；与源码变异 ordering 的一点相同
+M09	copy-without-grant	E04	kernel/src/capabilities/placing.rs	121	Tables::copy	-	GRANT 在共用的 `lookup::source` 里并入，不改它：只在 `placing::copy` 中给所查的副本补上 GRANT，新表项仍取 `source.rights`；送审前先核能提取（结构更新取自 `*source`）
+M10	copy-drops-badge	E04	kernel/src/capabilities/placing.rs	132	Tables::copy	-	`copy` 给新表项 badge 0；源有 badge 时不等价
+M11	close-drops-children	E05	kernel/src/capabilities/removal.rs	293	Tables::close	-	`head`、`tail` 两处同形，取多行查找一次改两处；有活子项的表项关闭后，子项不在兄弟链中
+M12	close-same-generation	E05	kernel/src/capabilities/removal.rs	322	Tables::close	-	删除后槽留在原代次，旧句柄会再次命中；`deleted` 由各删除共用
+M13	close-release-early	E05	kernel/src/capabilities/removal.rs	194	Tables::close	最后一个 capability 之前释放对象	删除前计数为 2 时就释放；文件中另有一处 `if count == 0`（`count_after`），所以取两行
+M14	revoke-batch-three	E06	kernel/src/capabilities/revocation.rs	117	Tables::revoke	一步删的个数不是 `REVOKE_BATCH`	`revoke-batch-five`（CPP:353）改写：计划只有 4 个位置，`Tables::step` 写死 4 次删除，常量另有断言（capabilities.rs:437），第 5 个没有单点写法；改为一步至多删 3 个，子树 ≥4 个时不等价；名称与 CPP 行文随改
+M15	revoke-removes-target	E06	kernel/src/capabilities/revocation.rs	130	Tables::revoke	-	完成的一步把目标放进最后一个位置删去，不再改标记；子树剩不到 4 个时不等价
+M16	revoke-pre-order	E06	kernel/src/capabilities/revocation.rs	142	Tables::revoke	-	删目标的第一个子项而不是它下面的叶；该子项有子项时不等价
+M17	install-any-bit	E07	kernel/src/capabilities/placing.rs	55	Tables::install	-	收下种类没有定义的位；原代码答 InvalidRights
+M18	install-uncounted	E07	kernel/src/capabilities/placing.rs	312	Tables::install	-	只对没有父项的填充（即 `install`）不加计数；`fill` 由四个填充入口共用
+M19	reserve-visible	E08	kernel/src/capabilities/transfer.rs	27	Tables::reserve	-	复制的保留项在提交前就可用
+M20	reserve-move-unmarked	E08	kernel/src/capabilities/placing.rs	309	Tables::reserve	-	转让的保留不写进源的 `moving`；与源码变异 condition 的一点相同
+M21	commit-ignores-mark	E09	kernel/src/capabilities/transfer.rs	59	Tables::commit	-	活祖先有标记的保留也提交；与源码变异 condition 的一点相同
+M22	commit-move-keeps-source	E09	kernel/src/capabilities/transfer.rs	55	Tables::commit	-	检查照旧，不删源
+M23	abort-gone-deletes	E09	kernel/src/capabilities/transfer.rs	91	Tables::abort	-	保留已不在时仍删它的槽；槽已另有 capability 时不等价
+M24	teardown-ignores-pending	E10	kernel/src/capabilities/revocation.rs	98	Tables::teardown_step	-	批内有待决撤销的目标时直接删它；与源码变异 condition 的一点相同
+M25	teardown-batch-five	E10	kernel/src/capabilities/revocation.rs	337	Tables::teardown_step	-	CPP:364 的行文改写：一步仍只关 4 个槽，进度前移 5 个，漏掉一个槽；理由同 `revoke-batch-three`
+M26	count-ignores-generation	E11	kernel/src/capabilities/counts.rs	120	Tables::count	-	代次由 objects 的 `resolve` 查，不改那边的源码：改在只由 `count` 调用的 `counts::read`，过期引用答该槽的计数
+S1	State.remove 的框架：关闭另从每个子项的 path 中删去被关闭项的引用	E05	verification/Krepi/Spec/Capabilities/Close.lean	142	Tables::close	-	人工规格变异（CPP:378）；反例是关闭有子项的表项，实现不改子项的 path；预计先断性质与不变量的证明，照改到能构建再看精化定理
+S2	State.newPath 的界：恰为 `MAX_DEPTH` 个引用的新路径也拒绝	E03	verification/Krepi/Spec/Capabilities/Derive.lean	122	Tables::derive	-	人工规格变异（CPP:379）：`<` 改 `≤`；反例是深度 16 的派生；预计先断 STP `DepthAccepted`
