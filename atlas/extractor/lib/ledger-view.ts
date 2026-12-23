@@ -74,7 +74,7 @@ export const SWITCHED: LedgerState = '台账';
 /** The state of a project rolled back to git. */
 export const ROLLED_BACK: LedgerState = '已回退';
 /** The pull request that took the reading of a rolled back project's pages away: what a rollback reverts first (OD-D653). */
-export const CLOSED_BY = 'koine#0000';
+export const CLOSED_BY = 'koine#1693';
 const STAGE = /^[0-9]+\.[0-9]+$/;
 /** The work state cell of a switched project's row of the progress overview (T16; metadata.md#指向页). */
 export const STATE_FROM_LEDGER = '见台账';
