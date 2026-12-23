@@ -1,26 +1,27 @@
 location	kind	text	message
-kosmo@647a87fe:desktop/calc/src/app.rs:1440	命令	Evaluate	CmdEvaluate（现有）
-kosmo@647a87fe:desktop/calc/src/app.rs:1441	命令	Cancel	CmdCancel（现有）
-kosmo@647a87fe:desktop/calc/src/app.rs:1442	命令	Undo	CmdUndo（现有）
-kosmo@647a87fe:desktop/calc/src/app.rs:1443	命令	Redo	CmdRedo（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1440	命令	Evaluate	cmd.evaluate（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1441	命令	Cancel	cmd.cancel（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1442	命令	Undo	cmd.undo（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1443	命令	Redo	cmd.redo（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1447	命令	Context Menu	cmd.context_menu
 kosmo@647a87fe:desktop/calc/src/app.rs:1448	命令	Switch Operation	cmd.switch_operation
 kosmo@647a87fe:desktop/calc/src/app.rs:1450	命令	Clear Line	cmd.clear_line
-kosmo@647a87fe:desktop/calc/src/app.rs:1453	命令	Evaluate	CmdEvaluate（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1453	命令	Evaluate	cmd.evaluate（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1458	命令	Differentiate x	cmd.differentiate_x
 kosmo@647a87fe:desktop/calc/src/app.rs:1462	命令	Scroll Up	cmd.scroll_up
 kosmo@647a87fe:desktop/calc/src/app.rs:1463	命令	Scroll Down	cmd.scroll_down
 kosmo@647a87fe:desktop/calc/src/app.rs:1464	命令	Page Up	cmd.page_up
 kosmo@647a87fe:desktop/calc/src/app.rs:1465	命令	Page Down	cmd.page_down
 kosmo@647a87fe:desktop/calc/src/app.rs:1537	子菜单	Operation	menu.operation
-kosmo@647a87fe:desktop/calc/src/app.rs:1543	菜单标题	Calculator	CalcWindowTitle（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1543	菜单标题	Calculator	calc.window_title（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1564	子菜单	Operation	menu.operation
-kosmo@647a87fe:desktop/calc/src/app.rs:1569	菜单标题	Calculator	CalcWindowTitle（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1569	菜单标题	Calculator	calc.window_title（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1577	菜单标题	Clipboard	menu.clipboard
-kosmo@647a87fe:desktop/calc/src/app.rs:1593	菜单标题	Calculator	CalcWindowTitle（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1593	菜单标题	Calculator	calc.window_title（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1605	子菜单	Operation	menu.operation
-kosmo@647a87fe:desktop/calc/src/app.rs:1610	菜单标题	Calculator	CalcWindowTitle（现有）
+kosmo@647a87fe:desktop/calc/src/app.rs:1610	菜单标题	Calculator	calc.window_title（现有）
 kosmo@647a87fe:desktop/calc/src/app.rs:1627	历史动作	Reuse Input	cmd.reuse_input
 kosmo@647a87fe:desktop/calc/src/app.rs:1630	历史动作	Reuse Result	cmd.reuse_result
 kosmo@647a87fe:desktop/calc/src/app.rs:1635	子菜单	Scroll	menu.scroll
 kosmo@647a87fe:desktop/calc/src/app.rs:1645	菜单标题	History Entry	menu.history_entry
+kosmo@647a87fe:desktop/calc/src/app.rs:2311	菜单的无障碍名字	Calculator menu	menu.calculator

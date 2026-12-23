@@ -6,25 +6,27 @@ RD-04	D2	内容标识	照决策 30：内容的值就是标识，没有版本号�
 RD-05	D2	三种情形怎样比	三种情形各由增量布局与从头布局得一棵树，以 == 比（含盒）并以快照文字比。“只改宽度”改根约束。算没算由测试叶子自己计数；不改记录里 layout 一行的格式，也不加数
 RD-06	D2	previous 从哪里来	现有的留用条件是约束、记号表、字体集都相同；previous 只要求字体集相同，所以在这个条件之前另取。随机改动的比较测试加一种会用 previous 的叶子
 RD-07	D2	盒留到绘制	绘制从布局树取盒；计数在布局之后、绘制之后各读一次，相等
-RD-08	D2	Context::measured 何时答 None	照决策 30 的两种：本轮更早的一个键已产生过消息；控件还没有布局。回执、报告与计时器的消息不算。另加一种：视图已标为要重建（粘贴、从面板执行命令之后，下一轮先收键、后重建视图），这时盒同样是旧的。不改签名
-RD-09	D2	defer 的区域代次（ADR 没有写）	推迟的键保留原来的焦点戳与收到它那一轮的区域代次，下一轮照常再查一遍；其间焦点离开、区域前进或窗口关闭的，照现有的原因丢弃并计数。依据：docs/architecture.md 写明缓冲的键在区域前进时丢弃、不换戳。只有键等，焦点与窗口事件不等
-RD-10	D2	defer 怎样推迟	这个键与本轮其后所有窗口的键都等到下一轮，排在新事件之前。排在最前的一个不再推迟，按控件没有处理它继续（上层控件、默认导航、应用命令）；别的可以再推迟，所以每轮至少少一个。推迟的这一次已产生的消息、请求与计时器都收回，状态收不回，文档写明先调用 defer。在按键之外调用没有效果
+RD-08	D2	Context::measured 何时答 None	照决策 30 的两种：本轮更早的一个键已产生过消息；控件还没有布局。回执、报告、计时器与焦点、窗口事件的消息不算：它们都在全部按键之后才更新。另加一种：驱动在两轮之间改了模型，把视图标为要重建（粘贴、剪切成功、从面板执行命令），下一轮先收键、后重建视图，盒同样是旧的。签名不变，PR 1 改公开文档里它的注释
+RD-09	D2	defer 的区域代次	推迟的键保留原来的焦点戳与收到它那一轮的区域代次，下一轮照常再查一遍；其间焦点离开、区域前进或窗口关闭的，照现有的原因丢弃并计数。这是 ADR-0113 决策 21“一次按键不会丢”的例外：下一轮只丢已不属于这个焦点或区域的键，并且计数。依据：docs/architecture.md 写明缓冲的键在区域前进时丢弃、不换戳；换戳会把键送错窗口。只有键等，焦点与窗口事件不等。PR 1 把公开文档“it is neither lost …”一句改成带这个例外
+RD-10	D2	defer 怎样推迟	这个键与本轮其后所有窗口的键都等到下一轮，排在新事件之前。排在最前的一个不再推迟，按控件没有处理它继续（上层控件、默认导航、应用命令）；别的可以再推迟，所以每轮至少少一个。例外：视图标为要重建的那一轮（RD-08 的另一种），排在最前的也可以再等一轮，因为那一轮末尾必重建视图、重新布局；不然“粘贴、↓”同批时 ↓ 会直接去翻历史。每多等一轮都要驱动再标一次，所以有限。加用例：同一批“产生消息的键、↓”之间驱动标了要重建，↓ 按新的盒移动；一直没有布局的仍只等一次。推迟的这一次已产生的消息、请求与计时器都收回，状态收不回，文档写明先调用 defer。在按键之外调用没有效果
 RD-11	D2	defer 怎样写进记录（ADR 没有写）	每等一轮写一行 deferred key …，内容同现有的键一行、没有结果；轮到它时写现有的 key … 一行。不以 key 开头，因为测试的放行计划数的是 key 行。没有推迟时记录逐字节不变；有键在等时这一轮的截止时间就是现在，循环不阻塞
-RD-12	D2	defer 没有判据	ADR-0113“执行与证据”把 Context::measured 与 defer 交给本任务，任务行没有写到。照做并加单元测试（框架 framework/ui/src/round/tests/ 新文件），不加判据，随批 1 的审查核对
+RD-12	D2	defer 没有判据	ADR-0113“执行与证据”把 Context::measured 与 defer 交给本任务，任务行没有写到。照做并加单元测试（框架 framework/ui/src/round/tests/ 新文件），不加判据，随批 1 的审查核对；数 TS-15 时不算“与判据无关”
 RD-13	D3	对齐	行布局现有 RowAlign::Baseline 已按盒的基线对齐，叶子给出基线即可；三种混放各 1 例，写出期望坐标
 RD-14	D3	缩小的字号谁能用	照决策 31：只有可度量叶子。绘制时控件的盒带叶子的盒才放行，放行该字号档三个字号的两级共 6 个值；别的控件画同一字号仍被拒。“没登记的字号仍被拒（1 例）”之外，另加“普通控件画缩小字号被拒”1 例
 RD-15	D3	24 个值	四档 × 三个字号 × 两级，照 max(fx(比例, 字号, 100), 512) 以整数算过，与 ADR 的表逐个相同。舍入用 kosmo_types 的最近舍入，不能用截断的 DrawContext::scale_ratio（24 个里会错 16 个）
 RD-16	D3	对比度检查算不算错误色	现有检查是一张写死的 14 对表（framework/ui/src/tokens.rs），错误色作文字算，但只与 Background、Surface 配对，不会自动与新底色配对。加 (Text, Selection)、(TextSecondary, Selection) 两对，标准 4.5、高对比 7.0，共 16 对；错误色与选区不配对，文档写明选区里的错误只画底线
 RD-17	D3	金样 0 处	指对齐、字号与底色（批 1、批 2）。批 3 里新写了原因的行本来就要变，见 D4
-RD-18	D3	记号检查的范围	kosmo-controls 照旧用严的规则。kosmo-math-controls 与计算器的非测试源码用较窄的一条：颜色构造一律不许；Fx::from_pixels、Fx::from_units 的参数只由整数字面量组成的不许。例外 2 处，按文件与原文登记，各只许出现一次，用不到的例外报错：framework/math-controls/src/formula.rs:514 的 Fx::from_units(32)、desktop/calc/src/app.rs:2378 的 Fx::from_pixels(1)（行号 @647a87fe）。这份名单与 0.3 实例化时的数相同。读 TOKENS 不在判据里，不加
-RD-19	D4	哪些命令写原因	计算器 command_states 里全部会置灰的命令，共 14 种情形（撤销、重做、清空当前行、求值、取消、切换操作两种与其总项、上下文菜单）；作业在跑时先说作业。只写任务行点名的三个，同一张菜单里会一行有原因、一行没有。剪贴板与历史条目两种菜单产品里打不开，不写原因，作“没有原因的旧条目”
+RD-18	D3	记号检查的范围	kosmo-controls 照旧用严的规则。kosmo-math-controls 与计算器的非测试源码用较窄的一条：颜色构造一律不许；Fx::from_pixels、Fx::from_units 的参数只由整数字面量组成的不许。例外 2 处，按文件与原文登记，各只许出现一次，用不到的例外报错：framework/math-controls/src/formula.rs:514 的 Fx::from_units(32)、desktop/calc/src/app.rs:2378 的 Fx::from_pixels(1)（行号 @647a87fe）。这份名单与 0.3 实例化时的数相同。只看这两个函数的直接参数；经别的写法得到的四处像素尺寸不算，照旧：formula.rs:387 的 px(1)、:535 的 rect_px(…, 1, …) 是画线的一个像素，desktop/calc/src/run.rs:581、:648 的 DamageRect::new(8, 8, 80, 8) 是弹出窗口的锚点。检查器的说明与 CONTRIBUTING.md 写明这个界限。读 TOKENS 不在判据里，不加
+RD-19	D4	哪些命令写原因	计算器 command_states 里除 Copy、Cut、Paste 之外会置灰的命令，共 14 种情形（撤销、重做、清空当前行、求值、取消、切换操作两种与其总项、上下文菜单）；作业在跑时先说作业。只写任务行点名的三个，同一张菜单里会一行有原因、一行没有。Copy、Cut、Paste 只在剪贴板与历史条目两种菜单里，产品里打不开，不写原因，作“没有原因的旧条目”；上下文菜单一种现在也没有界面显示它，照写，免得以后漏
 RD-20	D4	哪些快照会变	写了原因的行：计算器的命令状态快照与打开菜单的几帧像素摘要，照显式更新命令重写，在批 3 逐份列出。没有原因的行、外壳与控件金样 0 处
 RD-21	D4	两份消息目录	英文与德文（framework/ui/assets/l10n/en.msg、de.msg）。随包字体没有中文字形，不加中文
-RD-22	D4	写死的名字（分母 25）	kosmo/0.3/F02/T00 名字表 25 处：命令 13、历史动作 2、子菜单 4、菜单标题 6。用伪本地化核对剩 0 处：每个标签都带方括号。对话框与无障碍名字不在“命令表与菜单”之内
-RD-23	D4	滚到看得见	计算器菜单、计算器面板、外壳面板三处按固定行高估偏移，改成算上第二行。计算器菜单在 125% 以上本来就会切掉第 6 项与最后一项，这条判据要求整行看得见，一并改；四个字号档都测
+RD-22	D4	写死的名字（分母 26）	kosmo/0.3/F02/T00 名字表 26 处：命令 13、历史动作 2、子菜单 4、菜单标题 6、菜单的无障碍名字 1。同一标题在 MenuModel::empty 里的第二处字面量一并换成取来的名字，不另计。用伪本地化核对剩 0 处：每个标签都带方括号。不在“命令表与菜单”之内的登记为发现、不在本任务改：面板的三个无障碍名字（app.rs:2419、:2424、:2447）与清空对话框的文字
+RD-23	D4	滚到看得见	计算器菜单、计算器面板、外壳面板三处按固定行高估偏移，改成算上第二行。计算器菜单在 125% 以上本来就会切掉第 6 项与最后一项，这条判据要求整行看得见，一并改。看不看得见以布局得到的选中行的盒判，不以估算判：原因折成几行时，驱动在一轮之后读布局，选中行没有整行露出就再改一次偏移，估算够用的帧不变；一行比视口还高时露出它的上缘。“第 6 项”指第 6 个可以选中的条目，分隔线不算（计算器菜单是下标 6，面板是下标 5）。测四个界面（计算器菜单、计算器面板、外壳菜单、外壳面板），四个字号档、两份目录；外壳没有带原因的命令，用测试的条目
 RD-24	D4	原因的样子	第二行，Small、TextSecondary；无障碍写 description。子菜单不带原因
 RD-25	D4	UC	探针 kosmo-ui::disabled_because 与 kosmo-controls::command_reason，由 desktop/kosmo 现有的菜单与面板调用关系测试核对
 RD-26	D5	两张表（分母 22）	基础控件 20 行（xtask 已核对名单）加记号一列，数学控件 2 行（公式输入、结果视图）列记号、角色、名字与线性文字
 RD-27	D6	访问数的定义	布局过程每进入一个控件算 1 次；整棵子树沿用时只算它的根 1 次；事先比较节点的一遍不算。编在 call-probes 下，放在运行时里，不进记录、不进布局树
-RD-28	D6	新增测试二进制	framework 2：measured_leaf、layout_visits（后者进探针目标表，两遍都跑，逐份比金样）；desktop 0。现有数 99 与 33，上限 147 与 49
+RD-28	D6	新增测试二进制	framework 2：measured_leaf、layout_visits（后者进探针目标表，两遍都跑，逐份比金样）；desktop 0。现有数 99 与 33，上限 147 与 49（数目在各 PR 合并前照当时的 main 重数）。新增金样 0 份
 RD-29	D6	探针	叶子的度量入口加 kosmo-ui::measured_leaf，供 kosmo/0.3/F02/T04 D5 核对；计算器在此之前不经过它，现有五个“探针恰好相等”的测试不变
+RD-30	D6	不出现数学类型名	查 framework/ui/src 与文档里讲 kosmo-ui 的段落：本任务新增与改动的行里，kosmo_math、kosmo-math 开头的路径与这些 crate 的公开类型名（EditBuffer、Item 等）0 命中，逐 PR 查。照公开的 docs/architecture.md，kosmo-ui 只可以用版本模块；基线上已有的命中不动、不算：framework/ui/src 的 slot.rs:3、:50–73，lib.rs:151，clipboard.rs:15–16，l10n.rs 的单元测试 :841、:1277–1279，以及 runtime.md、localization.md 讲它们的几句
+RD-31	D1–D6	主要改的文件	批 1：framework/ui/src 的 measure.rs（新）、layout.rs、app.rs、paint.rs、access.rs、round.rs、lib.rs 与它们的测试，framework/ui/tests/measured_leaf.rs（新），docs/architecture.md，docs/features/framework 的 runtime.md、layout.md、accessibility.md，CONTRIBUTING.md。批 2：framework/ui/src 的 tokens.rs、measure.rs、app.rs、paint.rs、round.rs，framework/ui/tests/layout_visits.rs（新），xtask/src/check.rs、xtask/src/layout/tokens.rs，layout.md、controls.md、CONTRIBUTING.md。批 3：framework/ui/src 的 menu.rs、l10n.rs 与两份消息目录，framework/controls/src 的 menu.rs、command_palette.rs，desktop/shell/src/overlay.rs，desktop/calc/src 的 app.rs、run.rs，desktop/kosmo/tests 的菜单与面板数据，controls.md、accessibility.md、localization.md、docs/features/desktop/calculator.md
