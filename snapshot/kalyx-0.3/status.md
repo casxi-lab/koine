@@ -45,7 +45,7 @@
 | kalyx/0.3/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-22-f03-t01-close](../../progress/history/kalyx/2026-12-22-f03-t01-close.md) |
 | kalyx/0.3/F03/T02 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-22-f03-t02-close](../../progress/history/kalyx/2026-12-22-f03-t02-close.md) |
 | kalyx/0.3/F03/T03 | IN PROGRESS | NOT RUN | D4 勾选；批 2（opened）；[2026-12-23-f03-t03-batch1](../../progress/history/kalyx/2026-12-23-f03-t03-batch1.md) |
-| kalyx/0.3/F03/T04 | IN PROGRESS | NOT RUN | D1 勾选；批 2（opened）；[2026-12-23-f03-t04-batch1](../../progress/history/kalyx/2026-12-23-f03-t04-batch1.md) |
+| kalyx/0.3/F03/T04 | IN PROGRESS | NOT RUN | D1 勾选；批 2（implementing）；[2026-12-23-f03-t04-batch1](../../progress/history/kalyx/2026-12-23-f03-t04-batch1.md) |
 | kalyx/0.3/F04/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-19-f04-t00-close](../../progress/history/kalyx/2026-12-19-f04-t00-close.md) |
 | kalyx/0.3/F04/T01 | IN PROGRESS | NOT RUN | D3、D4 勾选；批 3（opened）；[2026-12-23-f04-t01-batch2](../../progress/history/kalyx/2026-12-23-f04-t01-batch2.md) |
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
@@ -81,7 +81,7 @@
 | kalyx/0.3/V03/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-v03-t01-start](../../progress/history/kalyx/2026-12-23-v03-t01-start.md) |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
-| kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | D2 勾选；批 2（opened）；[2026-12-23-v04-t02-batch1](../../progress/history/kalyx/2026-12-23-v04-t02-batch1.md) |
+| kalyx/0.3/V04/T02 | IN PROGRESS | NOT RUN | D2 勾选；批 2（ready）；[2026-12-23-v04-t02-batch1](../../progress/history/kalyx/2026-12-23-v04-t02-batch1.md) |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |

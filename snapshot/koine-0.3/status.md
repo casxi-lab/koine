@@ -471,6 +471,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D668 | 2026-12-22 | 拆成两个 PR，上限加到 5 个 | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
 | OD-D669 | 2026-12-22 | 一个维护 PR 两条一起修，随下一次重装 | [2026-12-22-agent-start-and-stall](../../progress/history/maintenance/2026-12-22-agent-start-and-stall.md) |
 | OD-D670 | 2026-12-23 | 留到 koine 0.4 再修；下次重装只装 koine#1594 | — |
+| OD-D671 | 2026-12-23 | 放进 koine 0.4 第一批 | — |
 
 ## 发现登记
 
