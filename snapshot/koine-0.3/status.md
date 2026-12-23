@@ -459,7 +459,7 @@ OD-D532、OD-D534 照 OD-D531 的新规则清理本表：操作性回答的行�
 | OD-D658 | 2026-12-22 | 推广到所有写 Rust 的项目 (Recommended) | [2026-12-22-od-d658-rust-exception](../../progress/history/maintenance/2026-12-22-od-d658-rust-exception.md) |
 | OD-D659 | 2026-12-22 | 认可这一次 (Recommended) | [2026-12-22-a05-t10-single](../../progress/history/koine/2026-12-22-a05-t10-single.md) |
 | OD-D660 | 2026-12-22 | 从计划表里取名字 (Recommended) | — |
-| OD-D661 | 2026-12-22 | 第 1 题：现在就做，0.3 不等它 (Recommended)；第 2 题：两处都省 (Recommended)；第 3 题：条件都满足就合并 (Recommended) | — |
+| OD-D661 | 2026-12-22 | 第 1 题：现在就做，0.3 不等它 (Recommended)；第 2 题：两处都省 (Recommended)；第 3 题：条件都满足就合并 (Recommended) | [2026-12-22-krino-ledger-plan-change](../../progress/history/koine/2026-12-22-krino-ledger-plan-change.md) |
 
 ## 发现登记
 
