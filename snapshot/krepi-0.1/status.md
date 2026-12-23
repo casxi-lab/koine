@@ -534,6 +534,7 @@
 | KD-448 | 2026-12-23 | OPEN | `krepi/0.1/F03/T02` 批 1 第 1 轮审查的复核 | （低）`[None; N]`（`Option` 的数组重复式）让提取带出没有模型的外部项 `Option::clone`，登记正式目标时会被拒；`provable-subset.md` 与资格用例 `const-array-repeat` 都没有盖住它。批 1 的一处已改成逐项写出。 | `krepi/0.1/F03/T02` 批 2 加一个资格用例，或在可证明子集的约定页加一句。 | `krepi/0.1/F03/T02` |
 | KD-449 | 2026-12-23 | OPEN | `krepi/0.1/V04/T01` 批 3（krepi#143） | （低）krepi 有几处早先就过时的文字：fdt 与 page-tables 契约的引言仍说证明页在“计划”证明（`krepi@f96d8cb:docs/domains/boot-platform/fdt/contract.md:23`、`krepi@f96d8cb:docs/domains/memory/page-tables/contract.md:16`），两个目标都早已是正式目标；功能索引中内核内存、对象表、设备树三行的 Theorems 仍为 `none`；README 状态表的 IPC 一行与架构图说明仍把 IPC 写作没有规格与证明 | 由文档对账任务一并改；此前有任务改到这几页的，由它顺改 | `krepi/0.1/V00/T17` |
 | KD-450 | 2026-12-23 | OPEN | kamp 项目会话转来（kamp 的 WD-01，`koine#1627`） | （低）krepi 的计划有几处仍按 kamp 没有立项写，而 kamp 已于 2026-12-23 立项（ADR-0116）：`koine@6c4d5b4b6:plans/krepi-target-scope.md:791`、:826 写“没有产品代码与计划”，:816 写“各自立项时”；`koine@6c4d5b4b6:plans/krepi-target-v0.2.md:119` 问应用怎样进镜像时只写了 kyklo 仓库私有，kamp 现在也是私有，公开的 krepi 同样锁不了它的提交 | 下一次改这几页的计划变更一并改；至迟在 krepi 0.2 实例化时。kamp 给 krepi 的八条需求由 `kamp/0.1/C01/T00` 交出，实例化快开始时先告知 kamp 的项目会话 | — |
+| KD-451 | 2026-12-23 | OPEN | koine 项目会话核对 `koine#1637` 时商定 | （低）`plans/krepi.md`“任务行与执行”没有写怎样问负责人，skill `koine-record` 第 20 步也没有写 krepi 照哪里；kalyx 等项目写在各自交付计划“负责人问题”一条。krepi 现在的做法：用选择题，2–3 项、推荐在前、中文、题面自足，回答当即存成回答文件 | 随下一次计划变更（与 KD-450 同批）在 `plans/krepi.md` 加“负责人问题”一条，照现在的做法写，负责人批准；合并之后告知 koine 的项目会话，由它把 `koine-record` 第 20 步改为照各自交付计划 | — |
 
 ### 已处置
 
