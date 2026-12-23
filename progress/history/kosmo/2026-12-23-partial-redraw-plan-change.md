@@ -6,8 +6,8 @@ baseline: [koine@386dd02e, kosmo@af96e3ed]
 findings: [UD-148, UD-149]
 resolves: [OD-U143]
 artifacts: [progress/data/kosmo-0.3/partial-redraw-plan-change.tsv]
-artifact_rows: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 65}
-artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: e4a1777298699274f22308507663753141430bedaa50d6e93759df938a3f22ed}
+artifact_rows: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 66}
+artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 7a8baac31876bac2657dea7fcfff28f43d3e9753616557efdf3096ba6348a903}
 ---
 
 # 计划变更记录：加 `kosmo/0.3/F02/T05` 局部重画，并照补充 ADR 改 7 行判据
