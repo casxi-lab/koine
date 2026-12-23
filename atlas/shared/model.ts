@@ -403,11 +403,9 @@ export interface TaskComponent {
 
 /**
  * How a task names a component. `form`: 'at' `<repo>@<commit>:<path>`; 'url' a GitHub file or
- * directory link into the repository; 'path' a backticked path with a `/` (read in the repository
- * of the task's project in its row, of the record's directory in a record; never in a koine
- * record); 'artifact' an entry of the record's `artifacts`; 'context' an entry of the record's
- * `context` key; 'name' (row only) `<name> 组件` or `` `<name>` 组件`` (a component name of the
- * task's repository other than `architecture`, any case) or `` `<dir>` 组件`` (a directory path).
+ * directory link into the repository at a commit; 'artifact' an entry of the record's `artifacts`;
+ * 'context' an entry of the record's `context` key. A name (`<name> 组件`) and a path without a
+ * commit name none.
  */
 export interface ComponentRef {
   source: 'row' | 'record' | 'context';
@@ -415,8 +413,8 @@ export interface ComponentRef {
   cell?: string;
   /** source 'record' and 'context': the record. */
   record?: EntityId;
-  form: 'at' | 'url' | 'path' | 'artifact' | 'context' | 'name';
-  /** Line of the record's file (source 'record', forms 'at', 'url' and 'path'). */
+  form: 'at' | 'url' | 'artifact' | 'context';
+  /** Line of the record's file (source 'record', forms 'at' and 'url'). */
   line?: number;
 }
 

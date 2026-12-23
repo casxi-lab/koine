@@ -405,7 +405,7 @@ export async function ownRecords(atlas: Atlas, task: Task, linesOf: LinesOf): Pr
     if (!r || r.task !== task.id) continue;
     const text = isDoc(r) ? (await linesOf(r)).join('\n') : undefined;
     out.push({
-      id: r.id, dir: r.dir, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
+      id: r.id, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
       ...(text !== undefined ? { text } : {}),
     });
   }

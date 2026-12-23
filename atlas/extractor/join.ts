@@ -890,7 +890,7 @@ export function join(input: JoinInput): JoinOutput {
       const own = (primaryOf.get(t.id) ?? []).map(r => {
         const text = textOfDoc(r.id);
         return {
-          id: r.id, dir: r.dir, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
+          id: r.id, artifacts: r.artifacts, ...(r.context ? { context: r.context } : {}), ...(r.src ? { src: r.src } : {}),
           ...(text !== undefined ? { text } : {}),
         };
       });
