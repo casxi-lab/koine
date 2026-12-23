@@ -87,11 +87,13 @@ export function landingVersions(project: string, text: string): EntityId[] {
 
 const scopeId = (project: string, key: string) => `scope:${project}:${key}`;
 
+/** `fields.version`: the version it belongs to (krepi's entries); without it, its only version. */
 function item(project: ProjectId, key: string, title: string, fields: Partial<PlanScopeItem>, src: PlanScopeItem['src']): PlanScopeItem {
   const versions = fields.versions ?? [];
+  const version = fields.version ?? (versions.length === 1 ? versions[0] : undefined);
   return {
     id: scopeId(project, key), kind: 'scope-item', title, project, name: key, text: '', prerequisites: [],
-    ...fields, versions, ...(versions.length === 1 ? { version: versions[0] } : {}), ...(src ? { src } : {}),
+    ...fields, versions, ...(version !== undefined ? { version } : {}), ...(src ? { src } : {}),
   };
 }
 
@@ -218,14 +220,19 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
       const covers = cellAt(b, row, 3);
       // 三格的文法: the 代码 cell by segment, 前提与待决定 by clause (its pending decisions too), 状态 and the former names.
       const aliases = readAliases(cellName);
+      const segments = reading && codeCell !== undefined ? readCodeSegments(plainCell(b, row, 2) ?? '', reading, version) : undefined;
       const cells = reading ? cellsOf({
-        segments: codeCell !== undefined ? readCodeSegments(plainCell(b, row, 2) ?? '', reading, version) : undefined,
+        segments,
+        // The version page it is on, then its codes' (ADR-0052 decision 10; 0.3's DD-340).
+        versions: segments && uniq([...(version ? [version] : []), ...segments.flatMap(s => s.parts.flatMap(p => p.versions))]),
         prerequisites: b.col(5) !== -1 ? readPrerequisites(cellAt(b, row, 5) ?? '', reading, { pending: true }) : undefined,
         state: status !== undefined ? readState(plainCell(b, row, 6) ?? '', states()) : undefined,
         aliases: aliases.length > 0 ? aliases : undefined,
       }) : {};
       out.items.push(item('krepi', name, name, {
         text: former ? `${former[1]}。${text}` : text, versions, prerequisites: prereqs(cellAt(b, row, 5)),
+        // An entry belongs to the version of its page, whatever versions its codes land in (ADR-0052 decision 10).
+        ...(version ? { version } : {}),
         ...(status ? { status } : {}), ...(covers ? { covers } : {}),
         ...(landing ? { landing } : {}),
         ...(codeParts.length > 0 ? { codeParts, codes: uniq(codeParts.flatMap(x => x.codes)) } : {}),
@@ -444,10 +451,12 @@ function kytoItems(doc: MdDoc, path: string, ctx: ParseCtx, openVersion: EntityI
     if (!name) continue;
     const status = cellAt(b, row, 6) ?? '';
     // 三格的文法: the 代码 column (DD-112), 前提 by clause, 落点 by line and 状态.
+    const lines = reading && landCol >= 0 ? readLines(plainCell(b, row, 5) ?? '', reading) : undefined;
     const cells = reading ? cellsOf({
       codes: codeListOf(reading, plainCell(b, row, 2)),
       prerequisites: preCol >= 0 ? readPrerequisites(cell(row, preCol), reading) : undefined,
-      lines: landCol >= 0 ? readLines(plainCell(b, row, 5) ?? '', reading) : undefined,
+      lines,
+      versions: lines && partVersions(lines.flatMap(l => l.parts), reading!),
       state: readState(plainCell(b, row, 6) ?? '', states()),
     }) : {};
     // The ids of 状态; where it names none (a migrated row: the 落点 cell has them), the ones `cells` reads.

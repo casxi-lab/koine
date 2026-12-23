@@ -14,6 +14,7 @@ import { entryCodeProblems, landingProblems } from '../../extractor/lib/three-ce
 import {
   krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiScope, parseKytoScope,
 } from '../../extractor/sources/plans-scope.ts';
+import { parsePlans } from '../../extractor/sources/plans.ts';
 
 const SHA = 'f'.repeat(40);
 const ctx = parseCtx(SHA);
@@ -159,7 +160,7 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
       ['存储栈', '块设备', '本版：KO01 等', '—', '—', '前提：「对象与能力」', '已实例化：`krepi/0.2/F01`'],
     ]);
     const n = entry(r.items, 'scope:krepi:对象与能力'), o = entry(r.items, 'scope:krepi:存储栈');
-    expect(Object.keys(n.cells ?? {})).toEqual(['segments', 'prerequisites', 'state']);
+    expect(Object.keys(n.cells ?? {})).toEqual(['segments', 'versions', 'prerequisites', 'state']);
     expect(o.cells).toBeUndefined();
     expect([n.versions, n.codes, o.instantiatedAs]).toEqual([['krepi@0.2', 'krepi@0.3'], ['scope:krepi:KO01', 'scope:krepi:KO02', 'scope:krepi:KO03'], ['krepi/0.2/F01']]);
   });
@@ -170,7 +171,7 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45)', 
       ['样件验收', '验收', '见下', 'N02', '前提：「CM5 载板首版」之后', '横握 0.2；翻盖 0.2（可移 0.3）；共用 —', '已实例化：`kyto/0.1/E00`'],
     ], [['S01', '屏', '自研', '0.3'], ['S02', '背光', '自研', '0.4']]);
     const n = entry(r.items, 'scope:kyto:外壳首版'), o = entry(r.items, 'scope:kyto:样件验收');
-    expect(Object.keys(n.cells ?? {})).toEqual(['codes', 'prerequisites', 'lines', 'state']);
+    expect(Object.keys(n.cells ?? {})).toEqual(['codes', 'prerequisites', 'lines', 'versions', 'state']);
     expect(o.cells).toBeUndefined();
     expect([n.versions, o.versions, o.instantiatedAs]).toEqual([['kyto@0.3', 'kyto@0.4', 'kyto@0.5'], ['kyto@0.1', 'kyto@0.2', 'kyto@0.3'], ['kyto/0.1/E00']]);
   });
@@ -341,6 +342,33 @@ describe('三格的文法：每项一例，修复前读不出 (no 46–67)', () 
     const r = krepiItems('0.2', [['文档服务与应用平台（原名「文档与 GUI 桥接」）', '文档', '本版：KO01', '—', '—', '—', '未实例化']]);
     const e = entry(r.items, 'scope:krepi:文档服务与应用平台');
     expect([e.cells?.aliases, e.text]).toEqual([['文档与 GUI 桥接'], '原名「文档与 GUI 桥接」。文档']);
+  });
+});
+
+describe('the version a krepi entry belongs to (0.3\'s DD-340; ADR-0052 decision 10)', () => {
+  // The two rows of the diff list the migration left (no 1551, 1552): an entry whose codes all land in later versions,
+  // and one none of whose codes land in a numbered version. Both belong to the version of the page they are on.
+  it('is the version of its page, the versions of its codes beside it in `cells`; the list of versions loses none', () => {
+    const r = krepiItems('0.2', [
+      ['差分随机测试推广决定', '内容', '余部：0.4（KO01）', '—', '—', '—', '未实例化'],
+      ['定版前余项', '内容', '不排：KO02', '—', '—', '—', '未实例化'],
+      ['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）', '—', '—', '—', '未实例化'],
+    ]);
+    expect(['差分随机测试推广决定', '定版前余项', '存储栈'].map(n => entry(r.items, `scope:krepi:${n}`)).map(e => [e.version, e.versions, e.cells?.versions])).toEqual([
+      ['krepi@0.2', ['krepi@0.2', 'krepi@0.4'], ['krepi@0.2', 'krepi@0.4']],
+      ['krepi@0.2', ['krepi@0.2'], ['krepi@0.2']],
+      ['krepi@0.2', ['krepi@0.2', 'krepi@0.3'], ['krepi@0.2', 'krepi@0.3']],
+    ]);
+  });
+
+  it('stays the page\'s where a version of the codes is no row of the version table', () => {
+    const page = ['# krepi 目标全集：0.2', '', ...table(['条目', '内容', '代码', '覆盖需求', '承接的旧任务', '前提与待决定', '状态'],
+      [['存储栈', '块设备', '本版：KO01。余部：0.3（KO03）；0.4（KO03）', '—', '—', '—', '未实例化']])].join('\n');
+    const versions = ['# krepi 交付计划', '', '## 阶段路线', '', ...table(['阶段', '主题', '对应跨项目阶段', '阶段门', '配对与外部前提', '计划与状态'],
+      ['0.1', '0.2', '0.3'].map(v => [v, '主题', '—', '—', '—', '—']))].join('\n');
+    const part = parsePlans({ 'plans/krepi.md': versions, 'plans/krepi-target-scope.md': '# krepi 目标全集\n', 'plans/krepi-target-v0.2.md': page }, ctx);
+    const e = part.entities.find(x => x.id === 'scope:krepi:存储栈') as ScopeItem;
+    expect([e.version, e.versions]).toEqual(['krepi@0.2', ['krepi@0.2', 'krepi@0.3']]);
   });
 });
 

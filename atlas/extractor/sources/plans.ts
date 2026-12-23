@@ -185,8 +185,11 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
       const unknown = it.versions.filter(v => !versions.has(v));
       if (unknown.length > 0) {
         it.versions = it.versions.filter(v => versions.has(v));
-        if (it.versions.length === 1) it.version = it.versions[0];
-        else delete it.version;
+        // The version it belongs to stays when it is a row (krepi's entries: their page's); else its only version.
+        if (it.version === undefined || !versions.has(it.version)) {
+          if (it.versions.length === 1) it.version = it.versions[0];
+          else delete it.version;
+        }
         if (unknown.some(v => !/\+$/.test(v))) d.push(diag('info', 'scope-version-unknown', `${it.id}: lands in ${unknown.join(', ')}, which is not a version row`, it.src));
       }
       for (const v of it.versions) {

@@ -66,6 +66,33 @@ describe('plans (no 82: S02\'s columns of the current stages\' plans and the pro
   });
 });
 
+describe('a prerequisite of a whole task (0.3\'s DD-396): the table writes it in the row of a criterion', () => {
+  // The two rows of the diff list the migration left (no 1540, 1542): the criteria text locks a tag for the task, the
+  // prerequisite table has the same lock in the task's `#D1` row (docs/governance/metadata.md#t06-阶段计划前提表).
+  const version = { id: 'krepi@0.1', kind: 'version', project: 'krepi', instantiated: true, phase: 'active' } as unknown as Version;
+  const task = (id: string, line: number) => ({ id, kind: 'task', project: 'krepi', version: 'krepi@0.1', budget: { raw: '' }, src: { repo: 'casxi-build', path: 'plans/krepi-0.1-f04.md', line } }) as unknown as Task;
+  const edge = (from: string, to: string, kind: 'locks' | 'criterion-prereq', path: string, line: number): Edge =>
+    ({ from, to, kind, structured: true, src: { repo: 'casxi-build', path, sha: SHA, line } });
+  const entities: Entity[] = [version, task('krepi/0.1/F04/T07', 33), task('krepi/0.1/F06/T01', 34), task('krepi/0.1/F06/T02', 35)];
+  const edges = [
+    edge('krepi/0.1/F04/T07', 'kalyx@v0.1.0', 'locks', 'plans/krepi-0.1-f04.md', 33),
+    edge('krepi/0.1/F04/T07#D1', 'kalyx@v0.1.0', 'locks', 'plans/krepi-0.1.md', 222),
+    // Only the text's: another tag than the table's, and one of a task the table does not list.
+    edge('krepi/0.1/F06/T01', 'kalyx@v0.3.0', 'locks', 'plans/krepi-0.1-f04.md', 34),
+    edge('krepi/0.1/F06/T01#D1', 'kalyx@v0.2.0', 'locks', 'plans/krepi-0.1.md', 223),
+    edge('krepi/0.1/F06/T02', 'kalyx@v0.3.0', 'locks', 'plans/krepi-0.1-f04.md', 35),
+  ];
+
+  it('is given by the table when a criterion of the task has it, and still missing when none has', () => {
+    expect(planRows(entities, edges, new Map()).filter(r => r.field === '前提').map(r => [r.subject, r.inferred, r.value, r.class])).toEqual([
+      ['krepi/0.1/F04/T07#D1', [], ['锁定 kalyx@v0.1.0'], 'b'],
+      ['krepi/0.1/F06/T01', ['锁定 kalyx@v0.3.0'], undefined, 'a'],
+      ['krepi/0.1/F06/T01#D1', [], ['锁定 kalyx@v0.2.0'], 'b'],
+      ['krepi/0.1/F06/T02', ['锁定 kalyx@v0.3.0'], undefined, 'a'],
+    ]);
+  });
+});
+
 describe('the target scope (no 82: the three cells; part names once every page is migrated)', () => {
   // No page is left in UNMIGRATED_PAGES since koine/0.3/C00/T04 batch 4 (the code's page here, plans/krepi-target-v0.2.md,
   // left it then, as plans/krepi-target-codes.md did in batch 3): a part name holding 「名称」 of an entry is the part's

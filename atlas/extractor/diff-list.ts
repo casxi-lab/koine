@@ -180,7 +180,9 @@ function budgetItems(t: Task, head: boolean): string[] | undefined {
  * - P items (T04): a plan change written as a row of the queue table (the writing before the migration) is a,
  *   to move to the list before the table; `lines` gives a plan page's lines by path;
  * - 前提 (T06): a criterion's prerequisites the criteria text gives (the old reading's `criterion-prereq` and
- *   `locks` edges from the task row) against those of the prerequisite table, by waiting criterion;
+ *   `locks` edges from the task row) against those of the prerequisite table, by waiting criterion; one the text
+ *   gives the whole task is the task's when the table gives it to a criterion of that task (0.3's DD-396: the table
+ *   writes a task's lock in the `#D1` row, T06's writing of a prerequisite of the whole task);
  * - 日期 and 仓库 of the project table (T16): Project.frozenAt's day and the hard-written repository against
  *   Project.stateDay and Project.repos.
  */
@@ -224,6 +226,11 @@ export function planRows(entities: readonly Entity[], edges: readonly Edge[], li
     (fromRow ? g.text : g.table).push(`${e.kind === 'locks' ? '锁定' : '前提'} ${e.to}`);
     if (fromRow || !g.src) g.src = e.src;
   }
+  for (const [from, g] of byFrom) {
+    if (from.includes('#')) continue;
+    const rows = new Set([...byFrom].filter(([f]) => f.startsWith(`${from}#`)).flatMap(([, x]) => x.table));
+    g.table.push(...g.text.filter(x => rows.has(x)));
+  }
   for (const [from, g] of [...byFrom].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))) {
     add(tableRow('plan', g.project, `${g.src?.path}:${g.src?.line ?? 1}`, from, '前提', g.text, g.table.length > 0 ? g.table : undefined, 'T06'));
   }
@@ -255,7 +262,7 @@ function namedEntries(name: string, byName: ReadonlyMap<string, EntityId>): Enti
  * The rows of the target-scope tables (the three cells, S03): for each entry, the old reading against the cell's
  * field (ScopeItem.cells; a cell not written as the grammar says has none, OD-D319 question 4):
  *
- * - 版本: ScopeItem.versions against cells.versions (codes), the segments' (krepi entries) or the lines' (kyto);
+ * - 版本: ScopeItem.versions against cells.versions (codes; krepi's and kyto's entries, 0.3's DD-340);
  * - 实例化编号: ScopeItem.instantiatedAs against the ids of the cells' notes and segments;
  * - 代码: the krepi entries' ScopeItem.codes against their segments', kyto's entries (none before) against cells.codes;
  * - 所挂条目: krepi codes' ScopeItem.items against cells.attached;
@@ -274,9 +281,7 @@ export function scopeRows(entities: readonly Entity[]): DiffRow[] {
   for (const it of items) {
     const c = it.cells, project = it.project, at = loc(it, it.id);
     const path = it.src?.path ?? '', unmigrated = UNMIGRATED_PAGES.has(path) ? 'the page is not migrated yet (UNMIGRATED_PAGES)' : '';
-    const segVersions = c?.segments ? uniq(c.segments.flatMap(s => s.parts.flatMap(p => p.versions))) : undefined;
-    const lineVersions = c?.lines ? uniq(c.lines.flatMap(l => l.parts.flatMap(p => p.versions))) : undefined;
-    add(tableRow('scope', project, at, it.id, '版本', it.versions ?? [], c?.versions ?? segVersions ?? lineVersions, unmigrated));
+    add(tableRow('scope', project, at, it.id, '版本', it.versions ?? [], c?.versions, unmigrated));
     const ids = c ? uniq([...partsIds(c.landing), ...partsIds(c.split), ...(c.lines ?? []).flatMap(l => partsIds(l.parts)),
       ...(c.segments ?? []).flatMap(s => s.parts.flatMap(p => p.codes.flatMap(x => x.instantiatedAs ?? [])))]) : undefined;
     const idsRead = c && (c.landing || c.split || c.lines || c.segments) ? ids : undefined;

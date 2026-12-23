@@ -974,7 +974,8 @@ export interface ScopeItem extends EntityBase {
   kind: 'scope-item';
   project: ProjectId;
   name: string;                    // 「名称」
-  version?: EntityId;              // assigned version (only when exactly one)
+  /** The version it belongs to: krepi's entries the version of their page (ADR-0052 decision 10); else its only version. */
+  version?: EntityId;
   text: Md;
   prerequisites: Md[];
   versions?: EntityId[];           // every version it lands in
@@ -1025,6 +1026,7 @@ export interface ScopeCells {
   /**
    * A code's versions: the union of its split parts' where it has a split row, else its landing's. A split row
    * not written so gives none (not the landing's, which lists a subset: krepi's the versions its scale counts).
+   * krepi's entries: the version of their page, then those of their code segments; kyto's entries: their lines'.
    */
   versions?: EntityId[];
   /** krepi's entry tables (L10): the 代码 cell by segment. */
