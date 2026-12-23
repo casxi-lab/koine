@@ -1,0 +1,7 @@
+function	target	signature	location	start_from	ownership	externals	statements	note
+named	function-registry-lookup	fn named(record: &FunctionRecord, name: &[u8]) -> bool	kalyx@08e233bfb:src/registry.rs:162-174	crate::registry::named	proves	-	LookupFindsNames	一个循环；私有
+lookup	function-registry-lookup	pub(crate) fn lookup(name: &[u8]) -> Option<FunctionId>	kalyx@08e233bfb:src/registry.rs:179-188	crate::registry::lookup	proves	-	LookupFindsNames	一个循环
+resolve	function-registry-lookup	pub(crate) fn resolve(name: &[u8], span: Option<Span>) -> Result<FunctionId>	kalyx@08e233bfb:src/registry.rs:194-199	crate::registry::resolve	proves	String::from	LookupFindsNames	带入唯一的无约束外部项 String::from，并与 result-states 核心共用 6 个枚举
+record	function-registry-lookup	pub(crate) fn record(id: FunctionId) -> FunctionRecord	kalyx@08e233bfb:src/registry.rs:202-216	crate::registry::record	proves	-	RecordsFollowKeys	读 RECORDS
+items	function-registry-items	pub(crate) fn items(id: FunctionId) -> FunctionItems	kalyx@08e233bfb:src/registry.rs:1402-1416	crate::registry::items	proves	-	VerifiedFacts;ExemptSlotsEmpty	读 ITEMS；11 × 39 格
+identity	function-registry-items	pub(crate) fn identity(id: FunctionIdentityId) -> FunctionIdentity	kalyx@08e233bfb:src/registry.rs:1563-1576	crate::registry::identity	proves	-	IdentitiesHold	读 IDENTITIES；10 条
