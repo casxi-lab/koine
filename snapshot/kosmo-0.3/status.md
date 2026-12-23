@@ -31,7 +31,7 @@
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T00 | IN PROGRESS | NOT RUN | [2026-12-23-f02-t00-start](../../progress/history/kosmo/2026-12-23-f02-t00-start.md) |
-| kosmo/0.3/F02/T01 | IN PROGRESS | NOT RUN | [2026-12-23-f02-t01-start](../../progress/history/kosmo/2026-12-23-f02-t01-start.md) |
+| kosmo/0.3/F02/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-f02-t01-start](../../progress/history/kosmo/2026-12-23-f02-t01-start.md) |
 | kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T04 | PLANNED | NOT RUN | 未开工 |
