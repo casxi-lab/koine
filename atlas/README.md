@@ -221,14 +221,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     implementation repositories', that its batches write in `budget_prs`, else in `prs`. A PR
     that adds such a record and changes `atlas/` as well is an `atlas/` PR its record does not
     write, and is counted with them. `stated` is `budget_used` of the latest record that writes it.
-    Whether a budget in PR counts koine's too is read from the first clause of the cell only
-    (`budgetCounts` of `extractor/sources/plans-util.ts`; ADR-0079 decision 11): it does when the
-    composition in brackets names koine (`koine`, `casxi-build`, 本仓库) or an ADR
-    (`ADR 与 kalyx 文档各 1 个`), and counts koine's alone when it is nothing but the name
-    (`（koine）`); a part of the clause that says 不计 or 不另计 names nothing that counts, and one that
-    says so of the ADR leaves out the PR that added the task's ADR, which counts otherwise. The parts of
-    the composition are separated by “；” and those of the rest of the clause by “，”: a 不计 after a
-    “，” inside the brackets belongs to the whole part before it, which then names nothing that counts.
+    A budget in PR counts the implementation repositories' only, whatever the composition in brackets
+    says of koine's: of a task whose budget counts those too the figure is less than was used, unless its
+    records write `budget_used` or `budget_prs`, and the task page names it 实现 PR 数.
   - The files of its `artifacts` stay as written: one that is not at its commit, or that no rule below
     finds, is the info `artifact-unconfirmed`; one written without a commit takes the commit found.
   - `npm run -s record:heads` (`scripts/compare-record-heads.ts`) compares every record of a bundle
@@ -901,7 +896,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`Budget.head`, by the one reading the gate's `spec-cell-constraint` takes, `budgetHead` of
   `extractor/sources/plans-util.ts`), from which alone the task has its scale (`size`), its limit
   (`batchLimit` in 批, else `prLimit` with the text after the scale up to the next “，” as
-  `prLimitText`) and whose PRs count (above), the clauses after the first “；” being text for people:
+  `prLimitText`), the composition and the clauses after the first “；” being text for people:
   a cell whose first clause is not written so has none of them and is the warning
   `plan-budget-unparsed`, but for the `<规模>；<上限>` of a closed stage's plan and of one in history,
   which is still read (`budgetCell` of `extractor/lib/legacy.ts`); and, under

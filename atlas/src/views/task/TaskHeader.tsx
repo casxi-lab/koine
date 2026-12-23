@@ -23,7 +23,7 @@ import { relativeDay } from '@/lib/format';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
-import { BUDGET_SCOPE_LABEL, dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
+import { budgetLabel, dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
 import type { TaskSources } from './sources';
 import { Clamp, PipMeter } from './ui';
 
@@ -304,8 +304,8 @@ function Figures({ task, f, onJump, today }: { task: Task; f: HeaderFigures; onJ
       <Tile
         target="outputs"
         testId="budget-tile"
-        label={BUDGET_SCOPE_LABEL[b.scope].short}
-        title={[BUDGET_SCOPE_LABEL[b.scope].long, b.stated ? `记录写明：${b.stated.text}` : `已合并的批次 PR ${b.counted} 个`].join('\n')}
+        label={budgetLabel(b).short}
+        title={[budgetLabel(b).long, b.stated ? `记录写明：${b.stated.text}` : `已合并的批次 PR ${b.counted} 个`].join('\n')}
         onClick={() => onJump('outputs')}
         value={
           <>

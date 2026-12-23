@@ -310,11 +310,11 @@ export interface Task extends EntityBase {
   /**
    * Budget use (join.ts taskBudget). `scope`: which PRs the budget counts, by the unit of its cell: 'build'
    * casxi-build PRs (unit 批, the PR that added the record of each batch; unit `atlas/ 的 PR`, the
-   * batches' koine PRs, the one that added the record with them where it changes atlas/; unit PR with the
-   * composition "koine"), 'components' implementation-repository PRs only (TS-03), 'with-build' both (a
-   * composition that names koine, 本仓库 or an ADR: "ADR 与 kalyx 文档各 1 个"). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
-   * batches' PRs in that scope). `stated`: `budget_used` of the latest record that writes it, which wins
-   * where it is present, with the cell's limit. Of a task whose records have no front matter, as their text says.
+   * batches' koine PRs, the one that added the record with them where it changes atlas/), 'components'
+   * implementation-repository PRs (unit PR). `used`/`prs`: the merged PRs the batches' records count (`budget_prs`, else the
+   * batches' PRs in that scope); a budget in PR that counts koine's too says less here than was used. `stated`: `budget_used`
+   * of the latest record that writes it, which wins where it is present, with the cell's limit. Of a task whose records have no
+   * front matter, as their text says; only there is the scope 'with-build', both.
    */
   budgetUse?: {
     scope: 'components' | 'with-build' | 'build'; used: number; prs: EntityId[];

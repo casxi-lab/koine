@@ -66,7 +66,7 @@ describe('DD-18: the budget a task used, in the unit of its cell', () => {
   });
 });
 
-describe('whose PRs a budget in PR counts: what the composition of its cell names (0.3 A02/T01 item 12)', () => {
+describe('a budget in PR counts the implementation repositories\' PRs, whatever the composition of its cell says', () => {
   /** The budget of a task whose 预算 cell is `cell`, as the plan's reader gives it; `closed`: the plan of a closed stage. */
   const budget = (task: string, cell: string, closed = false): Task['budget'] => {
     const [project, stage] = task.split('/'), milestone = task.slice(0, task.lastIndexOf('/'));
@@ -83,25 +83,25 @@ describe('whose PRs a budget in PR counts: what the composition of its cell name
       prs: ['casxi-build#90', 'casxi-build#91', `${project}#5`], adrs: [{ id: 'ADR-0900', pr: 'casxi-build#102' }],
     }, task);
   };
-  const KOINE = ['casxi-build#90', 'casxi-build#91'];
 
-  it.each<[why: string, task: string, cell: string, scope: 'components' | 'build' | 'with-build', prs: string[]]>([
-    ['the cell names koine alone', 'kalyx/0.2/V00/T01', 'S，1 PR（koine）；完整门 0 次（只做本机核对）；评审按级 0；用尽按 TS-07 停止', 'build', KOINE],
-    ['koine and the project', 'krepi/0.1/F01/T00', 'M，≤2 PR（koine 1 个、krepi 1 个）', 'with-build', ['casxi-build#90', 'krepi#5', 'casxi-build#102', 'casxi-build#91']],
-    ['本仓库; the ADR\'s PR is said not to count', 'kyto/0.1/M00/T00', 'M，≤4 PR（本仓库：提案、补充各 1 个；kyto 1 个；备用 1 个），ADR 与计划变更的 PR 不计（TS-03），试跑分支不开 PR、不计（ADR-0047）；超限按 TS-07 停止',
-      'with-build', ['casxi-build#90', 'kyto#5', 'casxi-build#91']],
-    ['本仓库, without what it is for', 'kyto/0.1/M00/T01', 'M，≤6 PR（本仓库 5 个、kyto 1 个），ADR 与计划变更的 PR 不计；超限按 TS-07 停止', 'with-build', ['casxi-build#90', 'kyto#5', 'casxi-build#91']],
-    ['an ADR, which is a PR of koine', 'kalyx/0.3/F00/T04', 'M，≤3 PR（ADR 1，kalyx 文档 1，命令入口契约的级 2 一批 1）；评审按级 0（ADR 草稿）', 'with-build', ['casxi-build#90', 'kalyx#5', 'casxi-build#102', 'casxi-build#91']],
-    ['koine, whose PRs it says do not count', 'krepi/0.1/F01/T03', 'S，1 PR（krepi；koine 的提案与 ADR 不计）', 'components', ['krepi#5']],
-    ['the number of an ADR in the composition', 'krepi/0.1/V03/T01', 'M，≤4 PR（陈述 PR 1 个，ADR-0022 通道 (b) 的改写 PR ≤1 个），完整门 ≤2 次', 'components', ['krepi#5']],
-    ['no composition; koine in a later clause', 'krepi/0.1/V00/T14', 'S，1 PR（krepi），不跑完整门；koine 的记录 PR 不计（TS-03）', 'components', ['krepi#5']],
-  ])('%s: %s', (_why, task, cell, scope, prs) => {
-    expect(of(task, cell)).toEqual({ scope, used: prs.length, prs });
+  it.each<[why: string, task: string, cell: string]>([
+    ['the cell names koine alone', 'kalyx/0.2/V00/T01', 'S，1 PR（koine）；完整门 0 次（只做本机核对）；评审按级 0；用尽按 TS-07 停止'],
+    ['koine and the project', 'krepi/0.1/F01/T00', 'M，≤2 PR（koine 1 个、krepi 1 个）'],
+    ['本仓库', 'kyto/0.1/M00/T00', 'M，≤4 PR（本仓库：提案、补充各 1 个；kyto 1 个；备用 1 个），ADR 与计划变更的 PR 不计（TS-03），试跑分支不开 PR、不计（ADR-0047）；超限按 TS-07 停止'],
+    ['an ADR, which is a PR of koine', 'kalyx/0.3/F00/T04', 'M，≤3 PR（ADR 与 kalyx 文档各 1 个，命令入口契约的级 2 一批 1）；评审按级 0（ADR 草稿）'],
+    ['koine, whose PRs it says do not count', 'krepi/0.1/F01/T03', 'S，1 PR（krepi；koine 的提案与 ADR 不计）'],
+    ['no composition; koine in a later clause', 'krepi/0.1/V00/T14', 'S，1 PR（krepi），不跑完整门；koine 的记录 PR 不计（TS-03）'],
+  ])('%s: %s', (_why, task, cell) => {
+    expect(of(task, cell)).toEqual({ scope: 'components', used: 1, prs: [`${task.split('/')[0]}#5`] });
   });
 
   it('a closed stage\'s “<规模>；” cell the same', () => {
-    expect(of('kosmo/0.1/F00/T01', 'M；≤2 PR（ADR 与 kosmo 文档各 1 个，沿用立项计划与 kalyx 0.2 的口径）；用尽按 TS-07 停止', true)?.scope).toBe('with-build');
-    expect(of('kosmo/0.1/F04/T01', 'S；1 PR（kosmo 文档；koine 的登记随记录 PR，不另计）；评审按级 0；用尽按 TS-07 停止', true)?.scope).toBe('components');
+    expect(of('kosmo/0.1/F00/T01', 'M；≤2 PR（ADR 与 kosmo 文档各 1 个，沿用立项计划与 kalyx 0.2 的口径）；用尽按 TS-07 停止', true)).toEqual({ scope: 'components', used: 1, prs: ['kosmo#5'] });
+  });
+
+  it('a PR of koine a record writes in budget_prs still counts', () => {
+    expect(use({ tasks: [{ id: K }], records: [batch(K, 1, 'prs: [koine#90, krepi#5]\nbudget_prs: [koine#90, krepi#5]\n', 101)], prs: ['casxi-build#90', 'krepi#5'] }, K))
+      .toEqual({ scope: 'components', used: 2, prs: ['casxi-build#90', 'krepi#5'] });
   });
 });
 

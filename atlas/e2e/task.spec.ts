@@ -316,9 +316,9 @@ test('a record’s own PRs, its mentions, the task’s ADRs and its budget as th
   const adr = main.locator('#outputs li').filter({ has: page.locator('a[data-entity="ADR-0040"]') }).first();
   await expect(adr.locator('[data-adr-via="record"]')).toBeVisible();
   const tile = main.getByTestId('budget-tile');
-  await expect(tile).toContainText('实现 PR');
+  await expect(tile).toContainText('实现 PR 数');
   await expect(tile).toContainText('/≤3');
-  await expect(main.getByTestId('budget-scope')).toContainText('只计实现仓库');
+  await expect(main.getByTestId('budget-scope')).toContainText('不含 koine 的 PR，不是预算用量');
   // KD-114 names F04/T08 only to say it was rejected at the start.
   await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
   await main.locator('#batches').scrollIntoViewIfNeeded();

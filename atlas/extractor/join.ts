@@ -63,7 +63,6 @@ import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
 import { pageMeta, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
-import { budgetCounts } from './sources/plans-util.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { CLEARED } from './sources/stated-decisions.ts';
 import { OriginMarks } from './lib/origins.ts';
@@ -895,7 +894,7 @@ export function join(input: JoinInput): JoinOutput {
     t.artifacts = dedupeArtifacts(primary.flatMap(r => r.artifacts));
     const permits = [...permitOf.values()];
     const use = primary.length > 0 && permits.length === primary.length ? budgetUse(permits, t, batches, primary, id => prById.get(id))
-      : taskBudget(t, batches, primary, id => prById.get(id), id => adrById.get(id));
+      : taskBudget(t, batches, primary, id => prById.get(id));
     if (use) t.budgetUse = use;
     // started / closed. A single record (ADR-0083) is the start and the close: started on its date (the freeze day),
     // closed on date_end, the day its second section was written, else on its date (koine/0.3/A03/T00 inventory no 28).
@@ -1697,29 +1696,25 @@ export function carriesBatch(
 }
 
 /**
- * The budget of a task whose records have front matter: the scope of its cell (`批` and `atlas/ 的 PR` count koine PRs; for
- * `PR`, the implementation repositories' and, where the composition in the cell's first clause names them, koine's:
- * sources/plans-util.ts budgetCounts); the merged PRs its batches count, `budget_prs` where the record writes it, else the PRs
- * of the batch in the scope (of a cell that counts koine's, the PR that added the record with its ADR too, unless the clause
- * says the ADR's is not counted); and `budget_used` of the latest record that writes it, which wins.
+ * The budget of a task whose records have front matter: the scope of its cell's unit (`批` and `atlas/ 的 PR` count koine
+ * PRs, `PR` the implementation repositories', whatever the composition in brackets says; koine/0.3/A02/T01 batch 4); the
+ * merged PRs its batches count, `budget_prs` where the record writes it, else the PRs of the batch in the scope; and
+ * `budget_used` of the latest record that writes it, which wins.
  */
 export function taskBudget(
   t: Pick<Task, 'budget'>, batches: readonly Batch[], records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined,
-  adrOf: (id: EntityId) => Adr | undefined = () => undefined,
 ): Task['budgetUse'] | undefined {
   const last = [...records].reverse().find(r => r.budgetUsed !== undefined);
   if (batches.length === 0 && !last) return undefined;
   const unit = budgetUnit(t.budget);
-  const counts = unit === 'PR' && t.budget.head ? budgetCounts(t.budget.head) : undefined;
-  const scope: NonNullable<Task['budgetUse']>['scope'] = unit !== 'PR' ? 'build' : counts?.scope ?? 'components';
+  const scope = unit !== 'PR' ? 'build' : 'components';
   const byId = new Map(records.map(r => [r.id, r]));
   const counted = batches.flatMap(b => {
     const r = byId.get(b.record);
     const own = r?.addedBy && carriesBatch(r, t.budget, prOf(r.addedBy)) ? [r.addedBy] : [];
     if (r?.budgetPrs) return [...own, ...r.budgetPrs];
     if (unit === '批') return own;
-    const adr = scope === 'with-build' && counts?.adr && r?.addedBy && r.adrs.some(a => adrOf(a)?.pr === r.addedBy) ? [r.addedBy] : [];
-    return [...adr, ...b.prs.filter(id => (scope === 'with-build' ? true : id.startsWith('casxi-build#') === (scope === 'build')))];
+    return b.prs.filter(id => id.startsWith('casxi-build#') === (scope === 'build'));
   });
   const prs = uniq(counted).filter(id => !!prOf(id)?.mergedAt);
   const limit = t.budget.head?.limit;
