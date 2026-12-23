@@ -15,16 +15,17 @@
 
 import { posix } from 'node:path';
 import type {
-  Checkpoint, Criterion, Day, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
+  Checkpoint, Criterion, Diagnostic, Edge, EdgeKind, EntityId, Md, Milestone, ProjectId, Task, Version,
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
+import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
   activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
-  splitCriteria, splitTop, stripTicks, uniq,
+  splitCriteria, stripTicks, uniq,
 } from './plans-util.ts';
 import { entryRefsAt, splitOutside } from '../lib/three-cells.ts';
 
@@ -45,14 +46,14 @@ export interface StagePlan {
   criteria: Criterion[];
   checkpoints: Checkpoint[];
   edges: Edge[];
+  /** The leave each row of a table T06 without 关系 was read with, by `<path>:<line>`: its edges are old (lib/origins.ts). */
+  prereqPermits: Map<string, Permit>;
   diagnostics: Diagnostic[];
   /** The plan changes of the queue that are no tasks (Version.queueChanges). */
   queueChanges: NonNullable<Version['queueChanges']>;
   /** Archived with its project (plans/archive/<p>-<stage>.md): a frozen version. */
   archived?: {
-    /** Day of the `> **已冻结（YYYY-MM-DD）。**` banner. */
-    day?: Day;
-    /** The banner paragraph as written. */
+    /** The page's first block quote as written: the banner that says it is frozen. */
     banner?: Md;
     /** First paragraph of `## 阶段目标`. */
     goal?: Md;
@@ -237,9 +238,12 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
  * summarised per code as 'info' (a frozen page is never edited again, so the older formats it was
  * written in are expected). `pages` are the milestone pages of a live plan split by milestone
  * (milestonePages): the plan is then read joined with them (joinStagePlan), and the source of
- * each entity and diagnostic is the page its line comes from.
+ * each entity and diagnostic is the page its line comes from. `old`: whether the variant of T06 without 关系 may be
+ * read (old-reading/plans.ts), by default as before the switch.
  */
-export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = [], closed = false): StagePlan | undefined {
+export function parseStagePlan(
+  text: string, path: string, ctx: ParseCtx, pages: readonly MilestonePage[] = [], closed = false, old = new OldReading(),
+): StagePlan | undefined {
   const live = stageFile().exec(path);
   const fm = live ?? archivedStageFile().exec(path);
   if (!fm) return undefined;
@@ -252,12 +256,12 @@ export function parseStagePlan(text: string, path: string, ctx: ParseCtx, pages:
       const b = where(endLine);
       return ctx.src(a.path, a.line, b && b.path === a.path ? b.line : undefined, anchor);
     };
-    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed);
+    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed, old);
     out.diagnostics.push(...joined.diagnostics);
     return out;
   }
   const doc = parseMd(text);
-  const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx, undefined, closed);
+  const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx, undefined, closed, old);
   if (live) return out;
   out.archived = archiveFacts(doc, path, out.project, out.stage);
   out.diagnostics = summarizeArchived(out.diagnostics);
@@ -278,9 +282,7 @@ function archiveFacts(doc: MdDoc, path: string, project: string, stage: string):
   const out: NonNullable<StagePlan['archived']> = {};
   const quote = doc.root.children.find(n => n.type === 'blockquote');
   const banner = quote ? doc.rawOf(quote).replace(/^>\s?/gm, '').trim() : undefined;
-  const day = banner ? /已(?:冻结|归档)（(\d{4}-\d{2}-\d{2})）/.exec(banner)?.[1] : undefined;
-  if (banner && day) out.banner = banner;
-  if (day) out.day = day;
+  if (banner) out.banner = banner;
   const goalSec = doc.section('阶段目标', 2);
   if (goalSec) {
     const para = doc.root.children.find(n => n.type === 'paragraph' && n.position && n.position.start.line > goalSec.line && n.position.start.line <= goalSec.endLine);
@@ -298,11 +300,13 @@ function archiveFacts(doc: MdDoc, path: string, project: string, stage: string):
 }
 
 /** `pathAt` names the page a line of a joined plan comes from, for the messages (the path otherwise). */
-function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx, pathAt?: (line?: number) => string, closed = false): StagePlan {
+function parseStage(
+  doc: MdDoc, path: string, project: ProjectId, stage: string, ctx: ParseCtx, pathAt: ((line?: number) => string) | undefined, closed: boolean, old: OldReading,
+): StagePlan {
   const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
-    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [], queueChanges: [],
+    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], prereqPermits: new Map(), diagnostics: [], queueChanges: [],
   };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     out.diagnostics.push(diag(level, code, `${pathAt?.(line) ?? path}: ${message}`, ctx.src(path, line)));
@@ -615,9 +619,16 @@ function parseStage(doc: MdDoc, path: string, project: ProjectId, stage: string,
   for (const t of out.tasks) if (t.queueReserved) t.reserved = { runnable: false };
 
   // ---- structured prerequisite tables ----
-  // T06 (等待的判据, 前提, 关系, 未满足时, or the variant without 关系) and T07.
+  // T06 (等待的判据, 前提, 关系, 未满足时) and T07. The variant of T06 without 关系 only the old reading reads, at a commit
+  // before the switch.
   for (const { t, b } of typed(doc.tables(), 'T06', legacy)) {
-    out.edges.push(...(b.col(2) === -1 ? criterionPrereqTable(t, project, path, ctx, out.diagnostics) : prerequisiteTable(t, b, project, path, ctx, out.diagnostics)));
+    if (b.col(2) !== -1) out.edges.push(...prerequisiteTable(t, b, project, path, ctx, out.diagnostics));
+    else {
+      const permit = old.permit({ kind: 'plan', file: path });
+      const read = permit ? criterionPrereqTable(permit, t, project, path, ctx, out.diagnostics) : [];
+      for (const e of read) out.prereqPermits.set(`${e.src!.path}:${e.src!.line}`, permit!);
+      out.edges.push(...read);
+    }
   }
   for (const { t } of typed(doc.tables(), 'T07', legacy)) out.edges.push(...consumerTable(t, project, version, path, ctx, out.diagnostics));
 
@@ -645,52 +656,6 @@ export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md
 }
 
 /**
- * The kyto-style criterion prerequisite table `| 等待的判据 | 前提 | 未满足时 |`: cell 0 names the
- * waiting criterion ("（`kyto/0.1/E00/T00` D5）"), 前提 lists clauses separated by "；", each naming
- * one or more IDs and the criterion they refer to ("`X` 的 ADR（其 D4）", "`X`、`Y` 的 D4"). "同上"
- * repeats the row above.
- */
-export function criterionPrereqTable(t: MdTable, project: ProjectId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
-  const out: Edge[] = [];
-  let prev: { to: string; label: string }[] = [];
-  let prevUnmet = '';
-  const [waitCol, preCol, unmetCol] = [0, 1, 3].map(i => tableSpec()?.index('T06', i, t.headers) ?? -1);
-  for (const row of t.rows) {
-    const waitRaw = cell(row, waitCol);
-    const preRaw = cell(row, preCol);
-    // 未满足时 as written (T06; ADR-0079 decision 8), "同上" the row above's, as for 前提: a note, no fact read from it.
-    const written = unmetCol === -1 ? '' : cell(row, unmetCol).trim();
-    const unmet = plain(written) === '同上' ? prevUnmet : NONE.test(written) ? '' : written;
-    prevUnmet = unmet;
-    const waiting = criterionRefs(waitRaw)[0];
-    if (!waiting) {
-      diags.push(diag('warning', 'plan-prereq-row', `${path}: 等待的判据 names no criterion`, ctx.src(path, row.line)));
-      continue;
-    }
-    let targets: { to: string; label: string }[];
-    if (plain(preRaw) === '同上') targets = prev;
-    else {
-      targets = [];
-      for (const clause of splitTop(preRaw, '；')) {
-        const label = plain(clause);
-        for (const to of criterionRefs(clause, true)) targets.push({ to, label });
-      }
-      prev = targets;
-    }
-    if (targets.length === 0) diags.push(diag('warning', 'plan-prereq-row', `${path}: 前提 of ${waiting} names no ID`, ctx.src(path, row.line)));
-    for (const tg of targets) {
-      const cross = parseWorkId(tg.to.split('#')[0])?.project !== project;
-      out.push({
-        from: waiting, to: tg.to, kind: 'criterion-prereq', structured: true,
-        label: tg.label + (cross && !tg.label.includes('跨项目') ? '（跨项目）' : ''),
-        src: ctx.src(path, row.line), ...(unmet ? { unmet } : {}),
-      });
-    }
-  }
-  return out;
-}
-
-/**
  * A reference of a reference list (引用列表 of docs/governance/metadata.md: a task, milestone or criterion,
  * a tag `<repository key>@<tag>`, or an entry reference `krepi「名称」`, names written together sharing the
  * project) as the entities it stands for: the work ID, the criterion `<task>#Dn`, the checkpoint
@@ -715,7 +680,7 @@ function listRef(item: string): { ids: EntityId[]; project?: string } {
  * reference of 前提: `criterion-prereq` for 前提, `locks` for 锁定, labelled with the reference as written
  * (and 跨项目 for another project's), the row's 未满足时 as `unmet` (no fact is read from it). "同上" is not
  * written in this header and not read: a cell that names nothing is reported. The variant without 关系
- * (kyto 0.1 before its migration) is criterionPrereqTable's.
+ * (kyto 0.1 before its migration) is the old reading's (old-reading/plans.ts criterionPrereqTable).
  */
 function prerequisiteTable(t: MdTable, b: BoundTable, project: ProjectId, path: string, ctx: ParseCtx, diags: Diagnostic[]): Edge[] {
   const out: Edge[] = [];
@@ -753,23 +718,6 @@ function prerequisiteTable(t: MdTable, b: BoundTable, project: ProjectId, path: 
     }
   }
   return out;
-}
-
-/**
- * Criterion ids named in `raw`: each work ID followed by "Dn" (directly or via "（其 Dn）"), or, with
- * `shared`, all IDs of a clause taking the first "Dn" after the first ID ("`X`、`Y` 的 D4").
- */
-function criterionRefs(raw: string, shared = false): string[] {
-  const refs = workRefs(raw).filter(r => parseWorkId(r.id)?.isTask);
-  if (refs.length === 0) return [];
-  if (shared) {
-    const d = /D(\d+)/.exec(raw.slice(refs[0].end));
-    return uniq(refs.map(r => (d ? `${r.id}#D${d[1]}` : r.id)));
-  }
-  return uniq(refs.map(r => {
-    const d = /^`?\s*(?:的 ADR（其 )?D(\d+)/.exec(raw.slice(r.end));
-    return d ? `${r.id}#D${d[1]}` : r.id;
-  }));
 }
 
 /**

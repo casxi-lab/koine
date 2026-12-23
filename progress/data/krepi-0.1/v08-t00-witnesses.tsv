@@ -1,0 +1,61 @@
+row	theorem	entry	kind	causes	proved_in
+W001	Krepi.Spec.Dispatch.Witnesses.syscallOk	dispatch::syscall	成功	一个用全部六个参数寄存器的操作与一个不用寄存器的操作，各给出操作与值	规格 PR（规格模块内以 decide 或 rfl 证完）
+W002	Krepi.Spec.Loader.Witnesses.planNewOk	loader::Plan::new	成功	无段的计划，三个字段原样	规格 PR（规格模块内以 decide 或 rfl 证完）
+W003	Krepi.Spec.Loader.Witnesses.segmentOk	loader::validate	成功	R、RX、RW 各一段，接在已有的段之后	规格 PR（规格模块内以 decide 或 rfl 证完）
+W004	Krepi.Spec.Loader.Witnesses.commitOk	loader::validate	成功	入口在 RX 段的首条与末条指令；私有页为 RW 页加栈	规格 PR（规格模块内以 decide 或 rfl 证完）
+W005	Krepi.Spec.Loader.Witnesses.limitsOk	loader::validate	成功	给出原样的七个字段；计划不为 none 时也同样	规格 PR（规格模块内以 decide 或 rfl 证完）
+W006	Krepi.Spec.Dispatch.Witnesses.syscallImmediate	dispatch::syscall	拒绝	立即数 1、0xFFFF：UNSUPPORTED_OPERATION	规格 PR（规格模块内以 decide 或 rfl 证完）
+W007	Krepi.Spec.Dispatch.Witnesses.syscallVersion	dispatch::syscall	拒绝	x7 为 0、2、2^32、2^64−1：UNSUPPORTED_VERSION	规格 PR（规格模块内以 decide 或 rfl 证完）
+W008	Krepi.Spec.Dispatch.Witnesses.syscallNumber	dispatch::syscall	拒绝	x8 高位非 0、0、无行的生产号、默认映像的诊断号、测试映像中无行的诊断号，五种原因：UNSUPPORTED_OPERATION	规格 PR（规格模块内以 decide 或 rfl 证完）
+W009	Krepi.Spec.Dispatch.Witnesses.syscallReserved	dispatch::syscall	拒绝	x6 非 0：INVALID_ARGUMENT	规格 PR（规格模块内以 decide 或 rfl 证完）
+W010	Krepi.Spec.Dispatch.Witnesses.syscallUnused	dispatch::syscall	拒绝	不用的寄存器非 0，首个与末个各一例：INVALID_ARGUMENT	规格 PR（规格模块内以 decide 或 rfl 证完）
+W011	Krepi.Spec.Loader.Witnesses.segmentSizes	loader::validate	拒绝	memory_bytes 为 0；file_bytes 大于 memory_bytes：Bounds	规格 PR（规格模块内以 decide 或 rfl 证完）
+W012	Krepi.Spec.Loader.Witnesses.segmentAlignment	loader::validate	拒绝	address、offset、memory_bytes 各未对齐：Alignment	规格 PR（规格模块内以 decide 或 rfl 证完）
+W013	Krepi.Spec.Loader.Witnesses.segmentOverflow	loader::validate	拒绝	address 一侧与 offset 一侧，和恰为 2^64：Overflow	规格 PR（规格模块内以 decide 或 rfl 证完）
+W014	Krepi.Spec.Loader.Witnesses.segmentPermissions	loader::validate	拒绝	flags 为 0、2、3、7：Permissions	规格 PR（规格模块内以 decide 或 rfl 证完）
+W015	Krepi.Spec.Loader.Witnesses.segmentImmutableTail	loader::validate	拒绝	R 与 RX 各一段的 file_bytes 小于 memory_bytes：Bounds	规格 PR（规格模块内以 decide 或 rfl 证完）
+W016	Krepi.Spec.Loader.Witnesses.segmentRange	loader::validate	拒绝	IMAGE_BASE 之下、伸到 guard、在栈内、上限使段范围为空：Bounds	规格 PR（规格模块内以 decide 或 rfl 证完）
+W017	Krepi.Spec.Loader.Witnesses.segmentNotStaged	loader::validate	拒绝	计划为 none：NotStaged	规格 PR（规格模块内以 decide 或 rfl 证完）
+W018	Krepi.Spec.Loader.Witnesses.segmentTruncated	loader::validate	拒绝	超过映像字节上取整到页的一页：Truncated	规格 PR（规格模块内以 decide 或 rfl 证完）
+W019	Krepi.Spec.Loader.Witnesses.segmentOverlap	loader::validate	拒绝	与已有段共首页、共末页、包含它：Overlap	规格 PR（规格模块内以 decide 或 rfl 证完）
+W020	Krepi.Spec.Loader.Witnesses.segmentCapacity	loader::validate	拒绝	已有 image_segments 个段；image_segments 大于 8 而计划已有 8 个段：Capacity	规格 PR（规格模块内以 decide 或 rfl 证完）
+W021	Krepi.Spec.Loader.Witnesses.segmentPrivatePages	loader::validate	拒绝	RW 页多一页：PrivatePages	规格 PR（规格模块内以 decide 或 rfl 证完）
+W022	Krepi.Spec.Loader.Witnesses.commitAlignment	loader::validate	拒绝	入口不是 4 的倍数：Entry	规格 PR（规格模块内以 decide 或 rfl 证完）
+W023	Krepi.Spec.Loader.Witnesses.commitNotStaged	loader::validate	拒绝	计划为 none：NotStaged	规格 PR（规格模块内以 decide 或 rfl 证完）
+W024	Krepi.Spec.Loader.Witnesses.commitEmpty	loader::validate	拒绝	没有段：Capacity（没有段必没有含入口的 RX 段，所以也见证它先于第 3 项的 Entry）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W025	Krepi.Spec.Loader.Witnesses.commitEntry	loader::validate	拒绝	入口在 R 段、在 RW 段、在段外、恰在 RX 段末端：Entry	规格 PR（规格模块内以 decide 或 rfl 证完）
+W026	Krepi.Spec.Loader.Witnesses.commitPrivatePages	loader::validate	拒绝	RW 页加栈多一页：PrivatePages	规格 PR（规格模块内以 decide 或 rfl 证完）
+W027	Krepi.Spec.Loader.Witnesses.limitsLength	loader::validate	拒绝	记录 91 字节：InvalidConfiguration	规格 PR（规格模块内以 decide 或 rfl 证完）
+W028	Krepi.Spec.Loader.Witnesses.limitsRange	loader::validate	拒绝	七个字段各为 0；六个有硬上限的字段各多 1：InvalidConfiguration	规格 PR（规格模块内以 decide 或 rfl 证完）
+W029	Krepi.Spec.Loader.Witnesses.limitsStack	loader::validate	拒绝	栈加 guard 占满窗口；栈大于私有页：InvalidConfiguration	规格 PR（规格模块内以 decide 或 rfl 证完）
+W030	Krepi.Spec.Loader.Witnesses.limitsTables	loader::validate	拒绝	N−K 为 14、21、22 时窗口多一页：WindowTables	规格 PR（规格模块内以 decide 或 rfl 证完）
+W031	Krepi.Spec.Loader.Witnesses.limitsRoot	loader::validate	拒绝	root_private_pages 少一页：RootPrivatePages	规格 PR（规格模块内以 decide 或 rfl 证完）
+W032	Krepi.Spec.Loader.Witnesses.limitsBundle	loader::validate	拒绝	启动包多一页；目录多一项：BundleLimits	规格 PR（规格模块内以 decide 或 rfl 证完）
+W033	Krepi.Spec.Dispatch.Witnesses.immediateBeforeVersion	dispatch::syscall	次序	立即数先于版本	规格 PR（规格模块内以 decide 或 rfl 证完）
+W034	Krepi.Spec.Dispatch.Witnesses.versionBeforeNumber	dispatch::syscall	次序	版本先于号	规格 PR（规格模块内以 decide 或 rfl 证完）
+W035	Krepi.Spec.Dispatch.Witnesses.numberBeforeReserved	dispatch::syscall	次序	号先于 x6	规格 PR（规格模块内以 decide 或 rfl 证完）
+W036	Krepi.Spec.Loader.Witnesses.sizesBeforeAlignment	loader::validate	次序	段步 1 先于 2	规格 PR（规格模块内以 decide 或 rfl 证完）
+W037	Krepi.Spec.Loader.Witnesses.alignmentBeforeOverflow	loader::validate	次序	段步 2 先于 3	规格 PR（规格模块内以 decide 或 rfl 证完）
+W038	Krepi.Spec.Loader.Witnesses.overflowBeforePermissions	loader::validate	次序	段步 3 先于 4	规格 PR（规格模块内以 decide 或 rfl 证完）
+W039	Krepi.Spec.Loader.Witnesses.permissionsBeforeRange	loader::validate	次序	段步 4 先于 6（4 与 5 不能同时破）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W040	Krepi.Spec.Loader.Witnesses.rangeBeforeNotStaged	loader::validate	次序	段步 6 先于 7	规格 PR（规格模块内以 decide 或 rfl 证完）
+W041	Krepi.Spec.Loader.Witnesses.truncatedBeforeOverlap	loader::validate	次序	段步 8 先于 9（7 与 8 不能同时破：计划为 none 时没有映像的字节数）	规格 PR（规格模块内以 decide 或 rfl 证完）
+W042	Krepi.Spec.Loader.Witnesses.overlapBeforeCapacity	loader::validate	次序	段步 9 先于 10	规格 PR（规格模块内以 decide 或 rfl 证完）
+W043	Krepi.Spec.Loader.Witnesses.capacityBeforePrivatePages	loader::validate	次序	段步 10 先于 11	规格 PR（规格模块内以 decide 或 rfl 证完）
+W044	Krepi.Spec.Loader.Witnesses.commitAlignmentBeforeNotStaged	loader::validate	次序	提交步 1 先于 2	规格 PR（规格模块内以 decide 或 rfl 证完）
+W045	Krepi.Spec.Loader.Witnesses.commitEntryBeforePrivatePages	loader::validate	次序	提交步 3 先于 4	规格 PR（规格模块内以 decide 或 rfl 证完）
+W046	Krepi.Spec.Loader.Witnesses.limitsStackBeforeTables	loader::validate	次序	Limits 步 3 先于 4	规格 PR（规格模块内以 decide 或 rfl 证完）
+W047	Krepi.Spec.Loader.Witnesses.limitsTablesBeforeRoot	loader::validate	次序	Limits 步 4 先于 5	规格 PR（规格模块内以 decide 或 rfl 证完）
+W048	Krepi.Spec.Loader.Witnesses.limitsRootBeforeBundle	loader::validate	次序	Limits 步 5 先于 6	规格 PR（规格模块内以 decide 或 rfl 证完）
+W049	Krepi.Spec.Dispatch.Witnesses.syscallNotAlwaysRejecting	dispatch::syscall	否定“一律拒绝”	返回错误的常函数不合 `syscallOk`	规格 PR（规格模块内以 decide 或 rfl 证完）
+W050	Krepi.Spec.Dispatch.Witnesses.syscallNotAlwaysSucceeding	dispatch::syscall	否定“一律成功”	对每个号都接受的函数不合拒绝见证	规格 PR（规格模块内以 decide 或 rfl 证完）
+W051	Krepi.Spec.Loader.Witnesses.validateNotAlwaysRejecting	loader::validate	否定“一律拒绝”	三个步骤各一例	规格 PR（规格模块内以 decide 或 rfl 证完）
+W052	Krepi.Spec.Loader.Witnesses.validateNotAlwaysSucceeding	loader::validate	否定“一律成功”	三个步骤各一例	规格 PR（规格模块内以 decide 或 rfl 证完）
+W053	Krepi.Spec.Dispatch.Witnesses.rightsOfOperations	表 SO 的 31 行	形态	31 个操作逐行：左边是 `Use.kind`、`Use.right` 与 `Checks` 算出的种类与权利，右边是契约表 :408–440 的字面种类与权利；不写成表等于表	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W054	Krepi.Spec.Dispatch.StopWitnesses.preemptCharges	停止模型	形态	到截止与标志置位各一例：恰一步 `account`，记录、类别账本与 CPU 时间的字面值	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W055	Krepi.Spec.Dispatch.StopWitnesses.yieldCharges	停止模型	形态	同上	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W056	Krepi.Spec.Dispatch.StopWitnesses.blockCharges	停止模型	形态	wait、sleep、wait_set_wait 的 `block`，跨一次周期边界	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W057	Krepi.Spec.Dispatch.StopWitnesses.continueChargesNothing	停止模型	形态	没到截止又没有标志的返回：零步	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W058	Krepi.Spec.Dispatch.ResultWitnesses.resultForms	收尾模型	形态	成功、拒绝、阻塞、不返回、Again 五种收尾的寄存器与 `elr`	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W059	Krepi.Spec.Loader.TokenWitnesses.bootPublishes	`loader::Limits`	令牌	启动 CPU 恰发布一次，得到被接受的上限	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W060	Krepi.Spec.Loader.TokenWitnesses.publishedOnce	`loader::Limits`	令牌	分两种写：已发布时，发布不能执行；Limits 步被拒时，发布给出它的错误。两种都不改字段；前提写成输入条件	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）

@@ -8,13 +8,15 @@ import type {
 } from '../../shared/model.ts';
 import {
   addedAfter, checkReferences, cleanEdges, countTasks, dedupeArtifacts, diagnosticSummary, edgeKey, join, scopeNameMentions,
-  mergeDiagnostics, missingReason, noteOwners, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
+  mergeDiagnostics, missingReason, parseCounter, prOwners, registrar, retargetEvent, standIn, versionPhase, type ChangeEventX,
   type CriterionCheck, type JoinInput,
 } from '../../extractor/join.ts';
-import { assignCounters, budgetUse } from '../../extractor/old-reading/join.ts';
+import { assignCounters, budgetUse, noteOwners } from '../../extractor/old-reading/join.ts';
+import { pageSlots, type PageTask } from '../../extractor/old-reading/slots.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
+import { OriginMarks } from '../../extractor/lib/origins.ts';
 import type { ParsedRecord } from '../../extractor/lib/records.ts';
 import { buildSearchDocs, searchPlain } from '../../extractor/search.ts';
-import { pageSlots, type PageTask } from '../../extractor/page-slots.ts';
 import type { FindingX, NextItem, OwnerDecisionX, StatusInfo } from '../../extractor/sources/status.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { attachRecordGit, parseRecord } from '../../extractor/sources/records.ts';
@@ -154,7 +156,7 @@ describe('small rules', () => {
   });
 
   // The extractor's active slots, by the one function of shared/ledger/next.ts on the status pages'
-  // facts (page-slots.ts; koine/0.3/A03/T01 D2, no 79): these cases are the ones computeActiveSlots
+  // facts (old-reading/slots.ts; koine/0.3/A03/T01 D2, no 79): these cases are the ones computeActiveSlots
   // had, with the same results (the pages of projects not switched read as before).
   const slotsOf = (project: string, tasks: readonly PageTask[], w: (id: string) => never, o: { slots?: number; reservedRunnable?: (id: string) => boolean } = {}) =>
     pageSlots(project, '0.1', tasks, w, { slots: o.slots ?? 3, ...(o.reservedRunnable ? { reservedRunnable: o.reservedRunnable } : {}) }).active;
@@ -347,7 +349,7 @@ describe('join', () => {
       },
       next: [next(T2, 1, true), next(T3, 2, false)],
       stages: [{ key: 'R03', name: '串口计算器', work: 'IN PROGRESS', result: 'NOT RUN', evidence: '联合证据', links: [], src: at('progress/README.md', 29) }],
-      checkpoints: { 'krepi@v0.1.0': { id: 'krepi@v0.1.0', project: 'krepi', version: 'krepi@0.1', tag: 'v0.1.0', order: 0, tagged: false, tagCell: '未打', retracted: [], records: [], src: at(PAGE, 60) } },
+      checkpoints: { 'krepi@v0.1.0': { id: 'krepi@v0.1.0', project: 'krepi', version: 'krepi@0.1', tag: 'v0.1.0', order: 0, tagged: false, tagCell: '未打', records: [], src: at(PAGE, 60) } },
       statusEntities: [
         finding('KD-01', { sourceTask: T0 }),
         finding('KD-02'),
@@ -951,6 +953,14 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
     expect(e.get('OD-D104')).toMatchObject({ kind: 'owner-decision', state: 'decided', present: false, stateSource: 'history' });
     expect(e.has('OD-D1000')).toBe(false);
     expect(out.core.diagnostics.find(d => d.code === 'join-archived-register')).toBeUndefined();
+  });
+
+  it('marks the state of a deleted decision derived, the cells of its last row column, what that row words old (koine/0.3/A02/T01 D4)', () => {
+    const old = new OldReading(), origins = new OriginMarks();
+    const permit = old.permit({ kind: 'page', file: PAGE, project: 'koine', stage: '0.1' })!;
+    const out = join({ ...input({ history: { findings: [], ownerDecisions: [odX('OD-D104')], permits: new Map([['OD-D104', permit]]) } }), origins });
+    const marked = origins.origins(out.core, old).origins.except.find(x => x.ids.includes('OD-D104'));
+    expect(marked?.fields).toEqual({ answeredBy: 'old', concerns: 'column', decidedBy: 'old', question: 'column', state: 'derived', tasks: 'old' });
   });
 
   it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {

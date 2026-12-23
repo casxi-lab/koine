@@ -13,10 +13,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMd } from '../parse/md.ts';
 import { configureIds, scanRefs } from '../shared/ids.ts';
+import { defaults, varying } from '../shared/origins.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
+import { OriginMarks } from '../extractor/lib/origins.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
 import { mergeDocFields } from '../extractor/join.ts';
+import { OldReading } from '../extractor/old-reading/index.ts';
 import { shardSearch } from '../extractor/search-shards.ts';
 import type {
   Adr, Backlinks, ChangeEvent, Core, Criterion, Decision, Doc, DocKind, Edge, Entity, EntityId, Finding,
@@ -277,7 +280,7 @@ const add = <T extends Entity>(e: T): T => {
 
 const project = (id: ProjectId, role: string, version: EntityId, owner = 'casxi-lab'): Project => ({
   id, kind: 'project', title: id, project: id, displayName: `casξ · ${id}`, role, state: 'active',
-  repo: { owner, name: id, visibility: 'public' }, currentVersion: version, versions: [version],
+  repo: { owner, name: id }, currentVersion: version, versions: [version],
   summary: `${id} 的当前版本是 ${version.split('@')[1]}。`,
 });
 add(project('krepi', '内核与系统', 'krepi@0.1'));
@@ -659,6 +662,36 @@ const core: Core = {
   ],
 };
 const timeline: Timeline = { commits, events, burnup };
+
+// Where the marked values come from (Core.origins): kalyx 0.2 reads as the switched project, krepi 0.1 from its status page.
+const old = new OldReading([{ project: 'kalyx', stage: '0.2', state: '台账' }]);
+const worded = old.permit({ kind: 'page', file: STATUS_KREPI, project: 'krepi', stage: '0.1' })!;
+worded.count('parseNext');
+const marks = new OriginMarks();
+// every value that needs a mark has the default of its field first, then those the pages here show otherwise
+for (const e of entities) {
+  for (const f of varying(e.kind)) {
+    const origin = defaults(e.kind)[f];
+    if (origin === 'old') marks.old(worded, e.id, f);
+    else marks.set(e.id, origin, f);
+  }
+}
+for (const e of entities) {
+  if (e.kind === 'project') marks.set(e.id, 'column', 'currentVersion');
+  else if (e.kind === 'task' && e.project === 'kalyx') marks.set(e.id, 'ledger', 'work', 'active', 'wait');
+  else if (e.kind === 'task') {
+    marks.set(e.id, 'column', 'work');
+    marks.old(worded, e.id, 'active', 'wait');
+  } else if (e.kind === 'finding') marks.set(e.id, 'column', 'state', 'ownerTasks', 'assignees');
+  else if (e.kind === 'owner-decision') {
+    marks.set(e.id, 'column', 'state');
+    marks.old(worded, e.id, 'tasks', 'decidedBy', 'answeredBy');
+  }
+}
+for (const e of edges) if (e.kind === 'concludes') marks.edge(e, 'field');
+const marked = marks.origins(core, old);
+if (marked.diagnostics.length > 0) throw new Error(marked.diagnostics.map(d => d.message).join('\n'));
+core.origins = marked.origins;
 
 const files: [string, unknown][] = [
   ['core.json', core],

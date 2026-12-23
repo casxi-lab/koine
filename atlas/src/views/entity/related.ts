@@ -7,7 +7,7 @@
 //
 // No runtime path-alias imports: tests/site loads this module directly.
 
-import type { Adr, Day, Edge, EntityId, OwnerDecision, Task } from '@shared/model';
+import type { Adr, Day, Edge, EntityId, OwnerDecision, Task, Version } from '@shared/model';
 import type { Atlas } from '@/data';
 
 /** How an owner decision is tied to an ADR it was concluded by. */
@@ -154,6 +154,15 @@ export function relatedOwnerDecisions(atlas: Atlas, taskIds: EntityId[], o: Rela
   }
   const rank = (r: RelatedOd) => (r.od.state === 'open' ? 0 : 1);
   return out.sort((a, b) => rank(a) - rank(b) || odNumber(a.od, b.od));
+}
+
+/**
+ * Owner decisions of a version page: those of its tasks and related ADRs, and those its registers hold, on its status page
+ * and, for a switched project, on the rendered page of the export (Version.ledger; the status page is a pointer page then).
+ */
+export function versionOwnerDecisions(atlas: Atlas, v: Version, taskIds: EntityId[], adrs: EntityId[]): RelatedOd[] {
+  const statusPaths = [v.statusPage && atlas.docs.get(v.statusPage)?.path, v.ledger?.page].filter((x): x is string => !!x);
+  return relatedOwnerDecisions(atlas, taskIds, { adrs, statusPaths });
 }
 
 /** Owner decisions concerning one task (named in 涉及, decided by its records or its ADRs). */

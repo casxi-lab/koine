@@ -13,8 +13,8 @@
 //   export's files, the events a chain, HEAD.json the last). Of a switched project only the directory of
 //   the stage the table names is read, `snapshot/<project>-<stage>/` (0.3's DD-214, OD-D285 question 1:
 //   the snapshots of an earlier stage stay on the branch, and a commit whose table names that stage
-//   reads them): the rendered page status.md and the snapshots tasks.tsv (T56), decisions.tsv (T57) and
-//   findings.tsv (T61), by their header names. A stage the export has not written yet (the
+//   reads them): the rendered page status.md and the snapshots tasks.tsv (T56), decisions.tsv (T57), slots.tsv
+//   (T60) and findings.tsv (T61), by their header names. A stage the export has not written yet (the
 //   instantiation PR of a switched project's new stage) has no page there: its tasks and milestones
 //   read PLANNED, NOT RUN (info `ledger-export-pending`). A file the branch lists and git does not
 //   read is none of these: the error `ledger-export-unreadable` names it (koine/0.3/A04/T07 D2, 0.3's
@@ -28,7 +28,7 @@
 //     tasks.tsv, decisions.tsv and findings.tsv, whatever stage the table of the first parent names
 //     (koine/0.3/A04/T03 D3 read it only while that table still named it).
 //   - Every other one, and all of them once the export has written S, is the projection's of the events
-//     (closedStages; sources/closed-stages.ts; closedWork): no directory of an earlier stage is read
+//     (closedStages; sources/ledger-registers.ts; closedWork): no directory of an earlier stage is read
 //     (OD-D285 question 1).
 // - The events are replayed with the shared projection (atlas/shared/ledger/projection.ts; one
 //   judgment, ADR-0076 decision 4) for the criteria a claim leaves pending or rejected (T56 writes no
@@ -95,9 +95,15 @@ export function pageForm(text: string, project: string, stage: string): string {
 }
 
 /** A row of T56 (tasks.tsv) as the extractor reads it; `work` is the task's work state in the join (DD-352). */
-export interface TaskRow { work: string; verdict: string; start?: 'pending' | 'effective'; slot?: boolean; checked: string[]; pending: string[]; seq?: number }
+export interface TaskRow {
+  work: string; verdict: string; start?: 'pending' | 'effective'; slot?: boolean; checked: string[]; pending: string[]; seq?: number;
+  /** Why the task waits (`wait`), what for (`wait_on`) and until when (`until`). */
+  wait?: { reason: string; on?: string; until?: string };
+}
 /** A row of T61 (findings.tsv). */
-export interface FindingRow { stage: string; state: string; pending?: string; seq?: number }
+export interface FindingRow { stage: string; state: string; assignees: string[]; pending?: string; seq?: number }
+/** The row of T60 (slots.tsv): the number of active slots, the decision that set it and the day it took effect. */
+export interface SlotsRow { count: number; decision?: string; day?: string; seq?: number }
 
 /** One switched project: the stage read and what the export holds of it. */
 export interface LedgerStage {
@@ -124,6 +130,8 @@ export interface LedgerStage {
   findings?: Map<string, FindingRow>;
   /** T57: decision → seq. */
   decisions?: Map<string, number | undefined>;
+  /** T60; undefined without a row (the initial number, shared/ledger/next.ts initialSlots). */
+  slots?: SlotsRow;
   /** T57's `recorded_in`: decision → the record or ADR it is recorded in, of every stage of the project (the export's rows are the project's). */
   recordedIn?: Map<string, string>;
   /**
@@ -247,11 +255,14 @@ function taskRows(text: string | undefined): Map<string, TaskRow> | undefined {
     if (!task) continue;
     const start = tsvValue(r.start ?? '-');
     const slot = tsvValue(r.slot ?? '-');
+    // An imported wait has "—" where the page named nothing.
+    const [reason, on, until] = [r.wait, r.wait_on, r.until].map(x => tsvValue(x === undefined || x === '—' ? '-' : x));
     out.set(task, {
       work: tsvValue(r.work_state ?? '-') ?? '', verdict: tsvValue(r.verdict ?? '-') ?? '',
       ...(start === '待证' ? { start: 'pending' as const } : start === '生效' ? { start: 'effective' as const } : {}),
       ...(slot === '是' ? { slot: true } : slot === '否' ? { slot: false } : {}),
       checked: tsvList(r.criteria_checked ?? '-'), pending: tsvList(r.criteria_pending ?? '-'),
+      ...(reason ? { wait: { reason, ...(on ? { on } : {}), ...(until ? { until } : {}) } } : {}),
       ...(intOf(r.seq) !== undefined ? { seq: intOf(r.seq) } : {}),
     });
   }
@@ -266,7 +277,7 @@ function findingRows(text: string | undefined): Map<string, FindingRow> | undefi
     const id = tsvValue(r.id ?? '-');
     if (!id) continue;
     const pending = tsvValue(r.pending ?? '-');
-    out.set(id, { stage: tsvValue(r.stage ?? '-') ?? '', state: tsvValue(r.state ?? '-') ?? '', ...(pending ? { pending } : {}), ...(intOf(r.seq) !== undefined ? { seq: intOf(r.seq) } : {}) });
+    out.set(id, { stage: tsvValue(r.stage ?? '-') ?? '', state: tsvValue(r.state ?? '-') ?? '', assignees: tsvList(r.assignees ?? '-'), ...(pending ? { pending } : {}), ...(intOf(r.seq) !== undefined ? { seq: intOf(r.seq) } : {}) });
   }
   return out;
 }
@@ -275,6 +286,15 @@ function decisionRows(text: string | undefined): Map<string, number | undefined>
   const rows = snapshotRows(text);
   if (!rows) return undefined;
   return new Map(rows.flatMap(r => { const id = tsvValue(r.id ?? '-'); return id ? [[id, intOf(r.seq)] as const] : []; }));
+}
+
+/** T60's one row. */
+function slotsRow(text: string | undefined): SlotsRow | undefined {
+  const r = snapshotRows(text)?.[0];
+  const count = intOf(r?.slots);
+  if (!r || !count) return undefined;
+  const [decision, day, seq] = [tsvValue(r.decision ?? '-'), tsvValue(r.date ?? '-'), intOf(r.seq)];
+  return { count, ...(decision ? { decision } : {}), ...(day ? { day } : {}), ...(seq !== undefined ? { seq } : {}) };
 }
 
 /** T57's `recorded_in` (LedgerStage.recordedIn). */
@@ -425,7 +445,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
       }
       return text;
     };
-    const [page, tasks, findings, decisions] = [await file('status.md'), await file('tasks.tsv'), await file('findings.tsv'), await file('decisions.tsv')];
+    const [page, tasks, findings, decisions, slots] = [await file('status.md'), await file('tasks.tsv'), await file('findings.tsv'), await file('decisions.tsv'), await file('slots.tsv')];
     const cut = cutAt(project);
     const stage: LedgerStage = { project: project as ProjectId, stage: label, since: cut !== undefined && compareStages(cut, label) <= 0 ? cut : label, dir };
     if (page !== undefined) stage.page = pageForm(page, project, label);
@@ -434,6 +454,8 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     if (t) stage.tasks = t;
     if (f) stage.findings = f;
     if (d) stage.decisions = d;
+    const n = slotsRow(slots);
+    if (n) stage.slots = n;
     const recorded = recordedInRows(decisions);
     if (recorded) stage.recordedIn = recorded;
     return stage;

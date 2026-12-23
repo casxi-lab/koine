@@ -8,6 +8,7 @@ relations:
   - {type: within, adr: ADR-0018, part: "决策 3"}
   - {type: consistent-with, adr: ADR-0020, part: "P19；X7"}
 delivers: ["krepi/0.1/F01/T01#D4", "krepi/0.1/F01/T01#D5"]
+concludes: [OD-K13]
 basis: [docs/proposals/krepi-object-abi-vm-execution.md, progress/history/krepi/2026-11-04-f01-t01-start.md, progress/history/krepi/2026-11-05-f01-decisions.md]
 ---
 

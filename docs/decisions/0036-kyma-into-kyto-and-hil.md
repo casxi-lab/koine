@@ -8,6 +8,7 @@ relations:
   - {type: revises, adr: ADR-0018, part: "决策 9；页首登记的命名例外 casxi-lab/krepi-hil"}
   - {type: revises, adr: ADR-0002, part: "仓库对应表"}
   - {type: supplements, adr: ADR-0016}
+concludes: [OD-M01]
 ---
 
 # ADR-0036：kyma 并入 kyto，HIL 归入 kyto

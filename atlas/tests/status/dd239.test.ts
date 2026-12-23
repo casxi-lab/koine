@@ -9,12 +9,13 @@
 // also its 日期 (the day it was frozen or merged and archived), and the Project cell names its project in any case. The freeze ADR, which the paragraphs
 // gave (ADR-0017, ADR-0024, ADR-0036), a frozen or archived row links in its 当前权威记录 after the archive page (T16, the
 // owner's OD-D310): the first link of the cell to an ADR gives it, and a cell without one gives none, with no diagnostic.
-// The header before the migration and its paragraphs are read as before. Every table is invented after the fixture's
+// The header before the migration and its paragraphs are read as before (old-reading/overview.ts). Every table is invented after the fixture's
 // overview.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
+import { OldReading } from '../../extractor/old-reading/index.ts';
 import { parseProjects } from '../../extractor/sources/plans.ts';
 
 const SHA = 'f'.repeat(40);
@@ -78,10 +79,11 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(project(after, 'system')).toMatchObject({ state: 'frozen', displayName: 'casxi · System', frozenAt: { day: '2026-11-03', ref: 'ec8305c', adr: 'ADR-0017' }, successor: 'krepi' });
     expect(project(after, 'cas')).toMatchObject({ state: 'frozen', displayName: 'casxi · CAS', frozenAt: { day: '2026-11-05', ref: 'f2d2fba', adr: 'ADR-0024' }, successor: 'kalyx' });
     expect(project(after, 'kyma')).toMatchObject({ state: 'archived', displayName: 'casξ · kyma', frozenAt: { day: '2026-11-10', ref: '3dd6dd9', adr: 'ADR-0036' }, successor: 'kyto' });
-    // System's and CAS's successions are the product name table's (接替冻结的 …), as before; kyma's is its row's.
+    // Each succession is its row's (继任); what the product name table says of it (接替冻结的 …) is text since
+    // koine/0.3/A02/T01 batch 4.
     expect(successions(after)).toEqual([
-      ['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14],
-      ['cas', 'kalyx', '接替冻结的 erthoaers/casxi-cas', 'docs/governance/repositories.md', 16],
+      ['system', 'krepi', 'casxi · System 于 2026-11-03 冻结，继任 krepi', README, lineOf(text, FROZEN[0])],
+      ['cas', 'kalyx', 'casxi · CAS 于 2026-11-05 冻结，继任 kalyx', README, lineOf(text, FROZEN[1])],
       ['kyma', 'kyto', 'casξ · kyma 于 2026-11-10 归档，继任 kyto', README, lineOf(text, FROZEN[2])],
     ]);
     expect(project(after, 'system').src).toEqual(ctx.src(README, lineOf(text, FROZEN[0])));
@@ -120,13 +122,13 @@ describe('the project table after the migration, without the paragraphs (DD-239)
     expect(adrs(f)).toEqual(['ADR-0017', null, 'ADR-0036']);
   });
 
-  it('a row\'s 继任 names the project\'s successor where the product name table names another, as a paragraph does (failed before)', () => {
-    // The product name table pairs System with krepi (接替冻结的 erthoaers/casxi-system). A row naming kalyx gives the
-    // project kalyx, as the paragraph "… 冻结，重新立项为 kalyx" does (below); the succession, and so the edge, stays the table's.
+  it('a row\'s 继任 names the project\'s successor and its succession, though the product name table\'s text names another (failed before)', () => {
+    // The product name table writes 接替冻结的 `erthoaers/casxi-system` in krepi's row; that is text.
     const row = '| casxi · System | 冻结 | — | 2026-11-03 | kalyx | casxi-system | [System 状态归档](archive/system.md) |';
-    const f = read(migrated([row, ...FROZEN.slice(1)]));
+    const text = migrated([row, ...FROZEN.slice(1)]);
+    const f = read(text);
     expect(project(f, 'system').successor).toBe('kalyx');
-    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
+    expect(successions(f)[0]).toEqual(['system', 'kalyx', 'casxi · System 于 2026-11-03 冻结，继任 kalyx', README, lineOf(text, row)]);
   });
 
   it('names the project of a Project cell in any case (failed before)', () => {
@@ -153,18 +155,19 @@ describe('what does not change', () => {
     expect(successions(f)[2]).toEqual(['kyma', 'kyto', 'casξ · kyma 于 2026-11-10 并入 kyto 并归档（ADR-0036）', README, kyma]);
   });
 
-  it('a paragraph names the project\'s successor where the product name table names another', () => {
+  it('a paragraph names the project\'s successor and its succession where the product name table names another', () => {
     const f = read(BEFORE.replace('冻结，重新立项为 krepi', '冻结，重新立项为 kalyx'));
     expect(project(f, 'system').successor).toBe('kalyx');
-    expect(successions(f)[0]).toEqual(['system', 'krepi', '接替冻结的 erthoaers/casxi-system', 'docs/governance/repositories.md', 14]);
+    expect(successions(f)[0].slice(0, 2)).toEqual(['system', 'kalyx']);
+    expect(successions(f)[0][3]).toBe(README);
   });
 
-  it('with the migration\'s header and the paragraphs kept, the paragraphs still give the freeze ADR', () => {
-    for (const frozen of [FROZEN, FROZEN_BARE]) {
-      const f = read(migrated([...IN_PROGRESS, ...frozen, ...REPO_ONLY], true));
-      expect(said(f)).toEqual([]);
-      expect(view(f)).toEqual(view(read(BEFORE)));
-    }
+  it('with the migration\'s header the paragraphs are not read, though they are kept; without its columns only before koine\'s switch (koine/0.3/A02/T01)', () => {
+    const kept = (frozen: readonly string[]) => read(migrated([...IN_PROGRESS, ...frozen, ...REPO_ONLY], true));
+    expect(view(kept(FROZEN))).toEqual(view(read(BEFORE)));
+    expect([said(kept(FROZEN_BARE)), adrs(kept(FROZEN_BARE))]).toEqual([[], [null, null, null]]);
+    const switched = parseProjects(BEFORE, REPOSITORIES, [], ctx, [], new OldReading([{ project: 'koine', stage: '0.3', state: '台账' }]));
+    expect(['system', 'cas', 'kyma'].map(id => project(switched, id).frozenAt?.day ?? null)).toEqual([null, null, null]);
   });
 
   it('a repo-only row\'s 日期 is no freeze day, and no row in 进行 nor 继任 "—" gives a successor, nor their ADR links a freeze ADR', () => {

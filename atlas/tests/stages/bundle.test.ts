@@ -5,13 +5,15 @@
 // state of an entry against its table is judged once, at error level (sources/stage-pages.ts), where before no part of
 // the run judged it; AWAITING-OWNER is no state of the spec on a current page; a table of T14's header outside
 // `## 发现登记` is no register. The run reads the sample tree (tests/lib/sample-tree.ts) with its koine 0.1 plan
-// and status page replaced.
+// and status page replaced. Last, a reserved row against 下一步 (inventory nos 11 and 13 of koine/0.3/A02/T01 D6): the
+// stage checks judge it, `reserved-next-step`, and the join, which said it again as `active-slot-mismatch`, does not.
 
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Core } from '../../shared/model.ts';
 import { tempDir } from '../lib/temp-repo.ts';
 import { extractSample, sampleRepo } from '../lib/sample-tree.ts';
+import { withReserved } from './fixture.ts';
 
 const PLAN = 'plans/koine-0.1.md';
 const TEXT = [
@@ -74,19 +76,24 @@ const tmp = tempDir('stages-bundle');
 let core: Core;
 let code = -1;
 
-beforeAll(async () => {
-  const repo = join(tmp.dir, 'koine');
-  const rev = sampleRepo(repo, { [PLAN]: TEXT, [STATE]: STATE_TEXT });
+/** The bundle of the sample tree with `files`, and the run's exit code. */
+async function bundle(name: string, files: Record<string, string>): Promise<{ code: number; core: Core }> {
+  const repo = join(tmp.dir, name, 'koine');
+  const rev = sampleRepo(repo, files);
   const quiet = vi.spyOn(console, 'log').mockImplementation(() => {});
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
-    ({ code, core } = await extractSample(repo, rev, join(tmp.dir, 'data')));
+    return await extractSample(repo, rev, join(tmp.dir, name, 'data'));
   } finally {
     quiet.mockRestore();
     warn.mockRestore();
     error.mockRestore();
   }
+}
+
+beforeAll(async () => {
+  ({ code, core } = await bundle('defects', { [PLAN]: TEXT, [STATE]: STATE_TEXT }));
 });
 
 afterAll(() => tmp.remove());
@@ -108,12 +115,14 @@ describe('the queue in a run of the extractor', () => {
 });
 
 describe('the findings register in a run of the extractor', () => {
-  it('judges the state of an entry against its table once, at error level (DD-151, DD-169)', () => {
+  it('judges the state of an entry against its table once, at error level (DD-151, DD-169); the timeline warns of a word the spec lacks (DD-267 (b))', () => {
     const findings = core.diagnostics.filter(d => d.src?.path === STATE && /^finding-/.test(d.code));
     expect(findings.map(d => [d.level, d.code, d.message])).toEqual([
       ['error', 'finding-state-table', `${STATE}:19: DD-01 is 'AWAITING-OWNER' in the open findings table; a disposed entry moves under ### 已处置 (ADR-0070)`],
       ['error', 'finding-state-table', `${STATE}:25: DD-02 is 'OPEN' under ### 已处置, which holds ABSORBED, RESOLVED, TRANSFERRED, DEFERRED; `
         + 'an entry that is OPEN again (a DEFERRED entry whose handling task the owner named) moves back to the open table (ADR-0070)'],
+      // its version of the page, as of any other word: AWAITING-OWNER is an old spelling to no reader of this page
+      ['warning', 'finding-state-vocabulary', 'DD-01: 状态 "AWAITING-OWNER" is not in the vocabulary'],
     ]);
   });
 
@@ -122,5 +131,28 @@ describe('the findings register in a run of the extractor', () => {
     expect(state('DD-01')?.state).toBe('unknown');
     expect(state('DD-02')?.state).toBe('open');
     expect(state('DD-03')).toBeUndefined();
+  });
+});
+
+describe('a reserved row against 下一步 in a run of the extractor (koine/0.3/A02/T01 D6)', () => {
+  // the reserved T02 waits for T01, so it holds no active slot whether or not it is IN PROGRESS
+  const plan = withReserved(TEXT.replace('| 规则页 2 | — |', '| 规则页 2 | `koine/0.1/G00/T01` |'), 'koine/0.1/G00/T02');
+  const page = (state: string, next: string, tags: string, finding: string) => [
+    '# koine 0.1 阶段：当前状态', '', '## 里程碑与任务', '',
+    '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |',
+    '| koine/0.1/G00/T00 | PLANNED | NOT RUN | — |', `| koine/0.1/G00/T02 | ${state} | NOT RUN | 预留 |`, '',
+    '## 下一步', '', `1. \`${next}\`（${tags}）：批 1，D1；剩余预算 S，≤1 个 PR，用 0。`, '',
+    '## 发现登记', '', `${REGISTER}| DD-01 | 2026-11-20 | OPEN | 开工 | 发现 | 建议 | ${finding} |`, '',
+  ].join('\n');
+  /** What a run says of the reserved task and 下一步. */
+  const said = async (name: string, text: string) => (await bundle(name, { [PLAN]: plan, [STATE]: text })).core.diagnostics
+    .filter(d => /^(?:active-slot-mismatch|reserved-)/.test(d.code) && d.message.includes('koine/0.1/G00/T02')).map(d => [d.level, d.code]);
+
+  it('an idle reserved row that 下一步 lists is one diagnostic, an error (no 11)', async () => {
+    expect(await said('idle', page('PLANNED', 'koine/0.1/G00/T02', '不在活动位，未开工', '—'))).toEqual([['error', 'reserved-next-step']]);
+  });
+
+  it('a reserved row IN PROGRESS that 下一步 does not list is one diagnostic, an error (no 13)', async () => {
+    expect(await said('started', page('IN PROGRESS', 'koine/0.1/G00/T00', '活动，未开工', '`koine/0.1/G00/T02`'))).toEqual([['error', 'reserved-next-step']]);
   });
 });

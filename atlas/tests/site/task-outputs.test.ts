@@ -156,6 +156,16 @@ describe('PR budget use', () => {
   });
 });
 
+describe('what the budget figure is called', () => {
+  it('the usage a record writes, else the implementation PRs merged, which is not the budget\'s usage', async () => {
+    const m = await model();
+    const stated = { used: 5, limit: 5, text: 'budget_used: 5', record: CLOSE };
+    expect(m.budgetLabel({ scope: 'components', stated: undefined })).toEqual({ short: '实现 PR 数', long: expect.stringContaining('不含 koine 的 PR，不是预算用量') });
+    for (const scope of ['components', 'build', 'with-build'] as const) expect(m.budgetLabel({ scope, stated }).short).toBe('预算用量');
+    expect(m.budgetLabel({ scope: 'build', stated: undefined }).short).toBe('casxi-build PR');
+  });
+});
+
 describe('criterion counters', () => {
   it('never sums several counters', async () => {
     const m = await model();

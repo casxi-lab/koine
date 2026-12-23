@@ -9,8 +9,8 @@
 //   (planView's criteria and cancellations, ledger/plan.ts reads the plan at the commit);
 // - the export's T56 (slot, wait and work state);
 // - the extractor's active-slot check, for every project (OD-D289 question 4): a project not switched
-//   gives the facts of its status page (extractor/page-slots.ts converts them; the old reading of the
-//   status note stays there, koine/0.3/A02/T01 seals it), a switched one the export;
+//   gives the facts of its status page (extractor/old-reading/slots.ts converts them, the old reading of
+//   the status note included), a switched one the export;
 // - the shadow comparison of koine/0.3/A05/T02 D4, injected as a NextStepsFn.
 //
 // Active slots (activeSlots): the first N runnable items of the queue (TS-17), N from `slots.set`, else

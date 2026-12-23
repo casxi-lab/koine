@@ -14,7 +14,7 @@ const NR = '(?<![0-9A-Za-z_-])';  // before a repository key, nor a hyphen: `hom
 // stages no project: a run of the extractor configures its spec's (none without a spec); the site and the commands
 // slice and query configure the bundle's Core.ids, and a bundle that does not name its staged projects (an atlas/ before
 // koine/0.3/A02/T02 wrote it: no Core.ids, or one without `staged`) has them read from its own version entities
-// (src/data/atlas.ts buildAtlas, stagedProjectsOf); candidates assignees configures the bundle's metadata.md.
+// (src/data/atlas.ts buildAtlas, stagedProjectsOf).
 const SYSTEM = `system/[MV]\\d{2}(?:/T\\d{2})?`;
 const CAS = `cas/(?:\\d+\\.\\d+/)?[MFPV]\\d{2}(?:/T\\d{2})?`;
 const workPattern = (staged: string) => `(?:${staged === NONE ? '' : `(?:${staged})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?|`}${SYSTEM}|${CAS})`;
@@ -157,9 +157,9 @@ let RE_COMMIT = /(?!)/g;
 // day>.jsonl:<line>` or a snapshot's `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`, maybe in backticks; its
 // id `<repository key>@<commit>:<path>:<line>`, the commit as written (koine/0.3/A05/T02 D3).
 let RE_LEDGER_LINE = /(?!)/g;
-// The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` 的 main@…", "kalyx
+// The repository written before `main@` ("krepi main@…", "`casxi-lab/kyto` main@…", "kalyx
 // origin/main@…"): a name (an owner prefix such as `casxi-lab/` before it is allowed), then only
-// whitespace, backticks, "的" and "origin/" up to `main@`.
+// whitespace, backticks and "origin/" up to `main@`. A word between them ("kyto 的 main@…") is text.
 export let RE_MAIN_REPO = /(?!)/;
 
 /**
@@ -178,7 +178,7 @@ export function configureIds(k: IdKeys): void {
   RE_PR_REPO = new RegExp(`${NR}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
   RE_COMMIT = new RegExp(`${NR}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
   RE_LEDGER_LINE = new RegExp(`${NR}(${repos})@\`?([0-9a-f]{7,40})\`?:((?:events/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.jsonl)|(?:snapshot/[a-z][a-z0-9-]*-[0-9]+\\.[0-9]+/[a-z]+\\.(?:tsv|md))):([0-9]+)${NA}`, 'g');
-  RE_MAIN_REPO = new RegExp(`${NR}(${repos})(?:\\s|\`|的|origin/)+$`);
+  RE_MAIN_REPO = new RegExp(`${NR}(${repos})(?:\\s|\`|origin/)+$`);
 }
 
 /**

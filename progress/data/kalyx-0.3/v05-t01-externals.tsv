@@ -1,0 +1,22 @@
+item	kind	defined_at	location	outcome	premise	functions	note
+alloc::vec::Vec::pop	库函数	library/alloc/src/vec/mod.rs:2901	kalyx@c95c65589:src/value/collection/tree.rs:176;kalyx@c95c65589:src/value/collection/tree.rs:209;kalyx@c95c65589:src/value/collection/tree.rs:313	保留	PopsLast	copy_items;equal_items;equal_walk	避不开；取出并返回最后一个元素；照 OD-C101 作假设，CD-107 由此处置
+alloc::string::String::len	库函数	library/alloc/src/string.rs:1902	kalyx@c95c65589:src/value/collection/tree.rs:328;kalyx@c95c65589:src/value/collection/key.rs:28	保留	StringLen	equal_items;equal_walk	返回 UTF-8 字节数；只对字节数不超过 isize::MAX 的串要求，否则不可满足
+alloc::string::String 的 PartialEq::eq	库函数	library/alloc/src/string.rs:350	kalyx@c95c65589:src/value/collection/tree.rs:330	保留	StringEq	equal_items;equal_walk	相等当且仅当是同一个串
+alloc::string::String 的 Ord::cmp	库函数	library/alloc/src/string.rs:350	kalyx@c95c65589:src/value/collection/key.rs:32	保留	StringCmp	equal_items;equal_walk	结果是规格的 compareString
+alloc::string::String 的 Clone::clone	库函数	library/alloc/src/string.rs:2425	kalyx@c95c65589:src/value/collection/tree.rs:185;kalyx@c95c65589:src/value/collection/key.rs:36	保留	StringClone	copy_items	返回同一个串
+core::str::as_bytes	库函数	library/core/src/str/mod.rs:514	kalyx@c95c65589:src/value/collection/text.rs:20;kalyx@c95c65589:src/value/collection/text.rs:37	保留	BytesOf	char_count;char_offset	只假设返回了某张字节表，结论对这张表说
+value::collection::tree::charge	切断的本地函数	改写时新加	kalyx@c95c65589:src/value/collection/tree.rs:177;kalyx@c95c65589:src/value/collection/tree.rs:314;kalyx@c95c65589:src/value/collection/tree.rs:329;kalyx@c95c65589:src/value/collection/tree.rs:620;kalyx@c95c65589:src/value/collection/tree.rs:640;kalyx@c95c65589:src/value/collection/text.rs:24;kalyx@c95c65589:src/value/collection/text.rs:41	保留	ChargeRefines	char_count;char_offset;compare_keys;copy_items;equal_items;equal_walk	正常返回，成败与新的 context 由抽象的计费函数给出；失败时的 context 也保留
+Key for MapKey 的 logical_bytes	切断的本地函数	src/value/collection/key.rs	kalyx@c95c65589:src/value/collection/key.rs:91-97	保留	MapKeyImplements	equal_items;equal_walk	返回 mapKeyLen
+Key for MapKey 的 order	切断的本地函数	src/value/collection/key.rs	kalyx@c95c65589:src/value/collection/key.rs:99-101	保留	MapKeyImplements	equal_items;equal_walk	结果是规格的 MapKey.cmp
+Key for MapKey 的 copy	切断的本地函数	src/value/collection/key.rs	kalyx@c95c65589:src/value/collection/key.rs:103-105	保留	MapKeyImplements	copy_items	返回同一个键
+context::observer::Observer	不透明类型	src/context/observer.rs	kalyx@c95c65589:src/context/observer.rs:125	保留	-	-	Context 的字段；与 V02/T03 的试提取同名，由 V02/T03 避开（CD-167）
+number::Integer	不透明类型	src/number.rs	kalyx@c95c65589:src/number.rs:100	保留	-	-	MapKey 的字段；以抽象的 integerOf 解释成整数
+context::Context::charge	切断的本地函数	src/context.rs	kalyx@c95c65589:src/context.rs:304	去掉	-	-	与 series-summation 同名；改成调用 tree.rs 的包装
+core::cmp::Ordering 的 PartialEq::eq	库函数	library/core/src/cmp.rs:413	kalyx@c95c65589:src/value/collection/tree.rs:654	去掉	-	-	与 series-summation 同名；改成 match
+core::mem::take	库函数	library/core/src/mem/mod.rs:894	kalyx@c95c65589:src/value/collection/tree.rs:102	去掉	-	-	改成 mem::replace，库中有它的模型
+alloc::vec::Vec 的 Default::default	库函数	library/alloc/src/vec/mod.rs:4417	kalyx@c95c65589:src/value/collection/tree.rs:102	去掉	-	-	由 mem::take 带出，随它去掉
+number::Integer 的 storage	切断的本地函数	src/number/integer.rs	kalyx@c95c65589:src/number/integer.rs:359	去掉	-	-	只由 Key for MapKey 到达，随切断去掉
+number::Integer 的 Clone::clone	切断的本地函数	src/number.rs	kalyx@c95c65589:src/number.rs:99	去掉	-	-	同上
+number::Integer 的 Ord::cmp	切断的本地函数	src/number.rs	kalyx@c95c65589:src/number.rs:99	去掉	-	-	同上
+bool 的 Ord::cmp	库函数	library/core/src/cmp.rs:2389	kalyx@c95c65589:src/value/collection/key.rs:58	去掉	-	-	只由 MapKey 派生的 cmp 到达，随切断去掉
+alloc::vec::Vec::append	库函数	library/alloc/src/vec/mod.rs:2979	kalyx@c95c65589:src/value/collection/tree.rs:75	保留	-	-	只有 Tree 的释放代码用到它；没有定理用到它，也不是假设；仍要逐项审查；由计划变更加入（OD-C104）

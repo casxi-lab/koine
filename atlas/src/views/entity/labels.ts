@@ -2,7 +2,7 @@
 // Presentation only: every value shown comes from the bundle.
 
 import {
-  BookOpen, Compass, PencilRuler, ThumbsUp, UserRoundCheck, Workflow, type LucideIcon,
+  Compass, PencilRuler, ThumbsUp, UserRoundCheck, Workflow, type LucideIcon,
 } from 'lucide-react';
 import type { AdrRelationType, HistoryRecord, ProposalInfo, RecordField } from '@shared/model';
 
@@ -47,10 +47,9 @@ export const DECISION_TAG: Record<string, { icon: LucideIcon; strong?: boolean; 
   负责人已定: { icon: UserRoundCheck, strong: true, hint: '直接来自负责人的决定' },
   推荐默认: { icon: ThumbsUp, hint: '负责人接受的推荐默认' },
   规则推出: { icon: Workflow, hint: '由决定按规则或先例推出' },
-  读法: { icon: BookOpen, hint: '对既有条文的读法' },
   设计定: { icon: PencilRuler, hint: '设计中确定，随 ADR 审阅' },
 };
-export const DECISION_TAG_ORDER = ['负责人已定', '推荐默认', '规则推出', '设计定', '读法'];
+export const DECISION_TAG_ORDER = ['负责人已定', '推荐默认', '规则推出', '设计定'];
 export const FallbackTagIcon = Compass;
 
 export const CONFIDENCE_LABEL: Record<HistoryRecord['confidence'], string> = {
@@ -87,11 +86,7 @@ export const RECORD_FIELD_LABEL: Record<RecordField, string> = {
 export const PROPOSAL_FAMILY_LABEL: Record<ProposalInfo['family'], string> = {
   'cas-record': 'CAS 记录',
   'sys-feature': '系统功能提案',
-  comparison: '比较',
-  selection: '选型',
-  position: '立场',
-  'plan-change': '计划变更',
-  other: '其他',
+  other: '提案',
 };
 
 export const SAMPLE_EVENT_LABEL: Record<NonNullable<HistoryRecord['event']>, string> = {
@@ -108,6 +103,7 @@ export const STATE_SOURCE_LABEL: Record<string, string> = {
   table: '待决定表',
   'decided-table': '已决定表',
   history: '历史',
+  stated: '数据文件、记录头或 ADR 头',
 };
 
 export const SOURCE_FROM_LABEL: Record<string, string> = {

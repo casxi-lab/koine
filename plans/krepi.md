@@ -119,7 +119,7 @@
 - **阶段内全为完整任务行**：当前阶段的任务行都按 TS 规则写完整判据，不设纲要行（TS-04 的纲要只在实例化之前存在于目标全集，不进任务表）。
 - **功能与证明分开关闭**：F 任务按自身判据关闭；规格、证明与门由 V 任务交付。新增内核入口时，契约行在组件的 `requirements.md` 与 `contract.md` 中登记入口、错误码与 OPEN 义务；没有 V 任务的组件，由实现行自身的契约判据登记。这就是 TS-13 所说的入口提案。
 - **规格先行**：有规格任务的组件按“契约行 → 规格行 → 实现行 → 精化行”推进（护栏 11）：契约行是规格行的验收依赖，规格行是首个实现行的验收依赖，精化行排在实现行之后。V 任务排在 F 任务之前只是排序做法，不改变编号的含义。
-- **陈述 PR 与证明 PR**：改动陈述侧（定义见 [Lean 布局](#形式化验证的组织) 一条）的 PR 是陈述 PR。规格行、精化行与组合行的第一个 PR 就是陈述 PR，即检查点：交付规格、不变量清单与定理陈述骨架，证明为计划态（`statements.json` 中标为计划态，不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对陈述哈希；阶段关闭时计划态为 0）。陈述 PR 由两名未参与编写的审查者（一人从需求与契约出发，一人从 Lean 严格性出发）加一名复核者审查，修订是同一个 PR 上的提交，审查轮次上限 3，结论经复核者确认、负责人批准之后才合并，记录按 koine 的规格审查模板写入历史。只做到 A2 的组件（[验证分级](#验证分级)），规格 PR 同样是陈述 PR，带 `spec` 标签，由 `formal guard` 比对陈述哈希，但审查按 A2 的规则，不适用上述两名审查者、复核者与负责人逐个批准。只补证明的 PR 是证明 PR：不改规格、公开陈述、`externals/`、公理与 Rust 源码；证明作者与该组件规格的作者是不同的 agent 会话（护栏 13）。证明 PR 由门判定，不设审查轮次。档位（级 2，[ADR-0084](../docs/decisions/0084-koine-agent-model-effort.md)；负责人 2026-12-08 定，OD-K62，[计划变更记录](../progress/history/krepi/2026-12-08-model-tiers-plan-change.md)）：规格作者、陈述 PR 的两名审查者与复核者都取强，两名审查者中至少一名换另一家（决策 12），修订之后的确认者（核对）取中；精化行、组合行的实现审查与新增模型、无约束项、受信公理、切断点的独立审查（[规格审查](../docs/governance/proof-development.md#规格审查)）同此；证明作者取强，由另开的会话承担时，派出方在请求或交接中写明，该会话在续作文件中记下所用的模型与等级（决策 24）；证明 PR 不因换家一条另派审查者。
+- **陈述 PR 与证明 PR**：改动陈述侧（定义见 [Lean 布局](#形式化验证的组织) 一条）的 PR 是陈述 PR。规格行、精化行与组合行的第一个 PR 就是陈述 PR，即检查点：交付规格、不变量清单与定理陈述骨架，证明为计划态（`statements.json` 中标为计划态，不进公理白名单报告与 comparator 挑战，只由 `formal guard` 比对陈述哈希；阶段关闭时计划态为 0）。陈述 PR 由两名未参与编写的审查者（一人从需求与契约出发，一人从 Lean 严格性出发）加一名复核者审查，修订是同一个 PR 上的提交，审查轮次上限 3，结论经复核者确认、负责人批准之后才合并，记录按 koine 的规格审查模板写入历史。只做到 A2 的组件（[验证分级](#验证分级)），规格 PR 同样是陈述 PR，带 `spec` 标签，由 `formal guard` 比对陈述哈希，但审查按 A2 的规则，不适用上述复核者与负责人逐个批准。只补证明的 PR 是证明 PR：不改规格、公开陈述、`externals/`、公理与 Rust 源码；证明作者与该组件规格的作者是不同的 agent 会话（护栏 13）。证明 PR 由门判定，不设审查轮次。档位（级 2，[ADR-0084](../docs/decisions/0084-koine-agent-model-effort.md)；负责人 2026-12-08 定，OD-K62，[计划变更记录](../progress/history/krepi/2026-12-08-model-tiers-plan-change.md)）：规格作者、陈述 PR 的两名审查者与复核者都取强，两名审查者中至少一名换另一家（决策 12），修订之后的确认者（核对）取中；精化行、组合行的实现审查与新增模型、无约束项、受信公理、切断点的独立审查（[规格审查](../docs/governance/proof-development.md#规格审查)）同此；证明作者取强，由另开的会话承担时，派出方在请求或交接中写明，该会话在续作文件中记下所用的模型与等级（决策 24）；证明 PR 不因换家一条另派审查者。
 - **缺陷与重设计通道**：V 任务发现的问题分三路处理，V 任务自己不改变功能行为：
   - (a) 会改变行为的实现缺陷登记为发现，由预留行 `krepi/0.1/F03/T10` 以最小反例、修复与回归处理；
   - (b) 冻结范围内、不改变行为的改写由 V 任务自己做，单独 1 个 PR，依据 `krepi/0.1/F01/T06` 的 ADR，以逐字副本差分对照返回值、错误码与状态改动；
@@ -141,6 +141,7 @@
   | 批次、关闭与决定记录 | 1 名核对者；改入之后需要时 1 名确认者 | 同上 |
   | 一般 krepi PR（如门改动 PR 与 F 线的实现 PR，krepi#64、krepi#68） | 两名审查者加一名复核者，≤2 轮；第 2 轮仍没有 ACCEPT 或 ACCEPT WITH CHANGES 时按 TS-07 停止 | 只改说明文档的读作级 0：作者、审查者与复核者中；其余（改代码、门、内核、CI、Lean、配置或依赖，或改契约与规格文档 `requirements.md`、`contract.md`、`specification.md`、`proof.md`）读作级 2：作者、两名审查者与复核者强，至少一名审查者换另一家 |
 - **放行**：下一项由负责人逐项放行；开工与开批之前问负责人代理数与停止点（负责人 2026-11-11 定，[ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 2、6）。
+- **负责人问题**：要负责人定的事用选择题问：中文，每题 2–3 项，推荐的在前，写明各项的代价；题面自足，只看题面就能答。回答当即存成回答文件，登不登号照 [文档元数据](../docs/governance/metadata.md#负责人的回答文件) 中各项目共用的“登不登号”一条（负责人 2026-12-23 定，OD-K145，[计划变更记录](../progress/history/krepi/2026-12-23-plan-housekeeping-plan-change.md)）。
 - **角色**：证明作者（`PF`）：与规格作者分开的证明会话，承接规格行、精化行与组合行在陈述 PR 之后的证明 PR 与登记 PR；不占活动位，不进推进队列；它的发现与决定由项目会话代登（决策 6）。
 - **活动位核对**：已切换之后，活动位由台账算出、不再与“下一步”核对；台账算出的活动位有误的，登记为发现、告知 koine 的项目会话，照常推进。
 - **规模上限的读法**：开工记录“预算与批次”中的行数上限表写明每一行按净增（插入减删除）还是按插入行计，生产代码、测试与文档各按哪种；批次与关闭记录报告两种读数（负责人 2026-11-22 定、2026-11-23 定由本条写进，KD-250，[决策记录](../progress/history/krepi/2026-11-23-v01-t01-decision.md)）。加资格用例的任务，开工记录的行数上限表中资格用例所在一行另列 `xtask/src/formal/qualify.rs` 的冻结名单与 `docs/porting/verification-qualification.md`，只为列出可改的文件，`docs/` 下的读数仍计入文档一行、按净增（负责人 2026-12-13 定，KD-367，OD-K76，[计划变更记录](../progress/history/krepi/2026-12-13-f03-t06-b2-plan-change.md)）。
@@ -222,7 +223,7 @@
 
 ### 验证分级
 
-决定见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 2。等级按组件的角色定，不按所在仓库定。
+决定见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 2，其中 A2 的审查由 [ADR-0117](../docs/decisions/0117-krepi-a2-spec-review.md) 修订。等级按组件的角色定，不按所在仓库定。
 
 | 等级 | 交付 | 声明用语 |
 | --- | --- | --- |
@@ -240,7 +241,12 @@
   - SDK、移植与工具：A0–A1。
 - **承接。** EL0 可信基与上述两类协议的 A2 由目标全集 0.6「EL0 可信基可执行规格」交付，其先行部分在 0.2、0.3 与 0.5：root 服务清单里独占授予与双持有者的表达、提前的几个纯逻辑小对象、过渡等级与组件表首版在 0.2，做 DMA 的驱动、受信 mailbox 服务与驱动共享队列协议的规格随 DMA 调用的证明在 0.3，块服务、只读映像服务与 Job 服务取消和回收状态机的可执行规格在 0.5，其余组件分哪几批由 0.2 实例化的计划变更提问；0.6 之后新增的可信基组件在其实例化的阶段按同一规则定级。0.1 不为分级新增 V 任务。
 - **升级。** 从 A2 升到 A3 只对“纯核心”：不用内部可变性、不用 `unsafe`、不依赖 std 的状态机或计算。组件按“纯核心加外壳”编写。
-- **审查。** A2 的规格由一名未参与编写的审查者从需求出发审查，负责人抽查，先审性质层。A2 的规格 PR 仍是陈述 PR：带 `spec` 标签，PR 描述写 A2 审查记录的编号，`formal guard` 照常比对陈述哈希，只是不适用陈述 PR 的两名审查者、复核者与负责人逐个批准。A3 与 A4 沿用 [陈述 PR 与证明 PR](#任务行与执行) 的规则。A2 的审查强度在 `v0.1.0-dev.2` 复核。档位：A2 的规格读作级 2，规格作者与唯一的审查者都取强，换不换另一家照 [ADR-0084](../docs/decisions/0084-koine-agent-model-effort.md) 决策 12（负责人 2026-12-08 定，OD-K62）。
+- **审查。** A2 的规格由两名未参与编写的审查者审查，一名从需求与契约出发，一名从 Lean 严格性出发，都先审性质层；负责人抽查，不逐个批准（负责人 2026-12-23 定，OD-K139）。不设复核者，轮结论取两份中最严的，要求的修改由一名确认者核对（[ADR-0117](../docs/decisions/0117-krepi-a2-spec-review.md)，OD-K145）。另有三样要求（OD-K139，细目见 ADR）：
+  - 对照表，随规格 PR 交：规格与契约逐条对；已有代码的，另逐字段、逐错误码对。
+  - 改错试验，随规格 PR 交：每条性质至少拿一个故意写错的规格去试，必须被拒绝。
+  - 核登记的原文，由审查者做：读带全部括号打印出来的陈述，或直接对登记的陈述找反例，不用手抄的另一版；改正之后的新文字照样核。
+
+  A2 的规格 PR 仍是陈述 PR：带 `spec` 标签，PR 描述写 A2 审查记录的编号，`formal guard` 照常比对陈述哈希，只是不适用陈述 PR 的复核者与负责人逐个批准。A3 与 A4 沿用 [陈述 PR 与证明 PR](#任务行与执行) 的规则。档位：A2 的规格读作级 2（负责人 2026-12-08 定，OD-K62），规格作者与两名审查者都取强，至少一名审查者换另一家（[ADR-0084](../docs/decisions/0084-koine-agent-model-effort.md) 决策 12，[ADR-0085](../docs/decisions/0085-koine-single-view-same-vendor.md)），确认者取中。
 - **声明。** 阶段声明逐组件写明等级（0.1 为 `krepi/0.1/V00/T04` D4）；EL0 可信基组件当期未达 A2 的，写明当前等级与承接条目。
 - **与板的档次。** 验证等级按组件定，同板的档次（[阶段](#阶段) 一节的“板的档次”一条）正交：板在哪一档不改组件的等级，声明按板分列（[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 17）。
 
@@ -286,4 +292,4 @@
 - **kosmo（`casxi-lab/kosmo`，κόσμος，桌面环境与桌面应用 GUI 开发框架）**：显示协议与显示服务器、GUI 框架与 SDK、桌面环境与系统界面都在 kosmo（[ADR-0033](../docs/decisions/0033-kosmo-long-term-plan.md)）；与 krepi 同时初始化，随三个仓库一起公开。R04 的交互闭环使用 kosmo，krepi 侧的落点在目标全集 0.2「R04 交互闭环」。krepi 的显示与输入驱动以显示设备服务与输入设备服务交给 kosmo 的显示服务器，分界见 [计划变更](krepi-id-migration.md#随-kosmo-显示栈定位的计划变更2026-11-09)；kosmo 定义的设备端口与传输端口由 krepi 的集成入口实现（集成入口以 submodule 锁定 kosmo 的标签提交），kosmo 不依赖 krepi 的 crate。
 - **kyto（`casxi-lab/kyto`，κύτος，硬件：电气设计、结构设计与 HIL）**：按 [ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md) 立项、按 [ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md) 并入原 kyma，在 `casxi-lab` 建仓，2026-11-10 按 ADR-0036 决策 12 转公开，计划见 [kyto 交付计划](kyto.md)；kyma 已归档（[归档记录](../progress/history/maintenance/2026-11-10-kyma-archive.md)，计划冻结在 [kyma 计划归档](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/archive/kyma.md)）；krepi 侧的承接见目标全集的跨项目条目。kyto 管 HIL 怎样运行（工具、板型描述、收据格式与判定原语、自检、实验台硬件），krepi 管运行什么、怎样算通过（HIL 回归清单、版本登记表、krepi 的 Pi 5 判据与结论）；kyto 可按固定提交照抄 krepi 公开的 MIT 源码，在 kyto 写来源记录（krepi 的提交与路径），照抄不给 krepi 增加义务；krepi 的构建与检查不依赖 kyto，kyto 不依赖 krepi 的 crate（ADR-0036 决策 5、6；负责人 2026-11-10）；krepi 不以 git 依赖或 submodule 固定 kyto，所用 kyto 提交只记在收据与版本登记表；kyto 发现的 krepi 源码缺陷告知 krepi 会话，由 krepi 决定是否登记发现（同 kalyx 的先例）。私有实验室实例库 `casxi-lab/ktema` 不是产品仓库，在 `kyto/0.1/H00/T02` 或 `krepi/0.1/F00/T04` 中先开工者开工时建立（ADR-0036 决策 6）。kyto 首个产品有横握手持直板（简称横握）与翻盖小本（简称翻盖）两个形态族，横握领先一版；两族的首版整机样机都是 CM5 加 kyto 自研载板，载板的核心电路块两族共用、每族一块主板；开发板为 Pi 5 整板与 CM5 加官方 CM5 IO Board（[ADR-0039](../docs/decisions/0039-kyto-form-families-and-cm5-platform.md)，修订 ADR-0004）。krepi 0.1 与 kyto 0.1「HIL 首版」（`kyto/0.1/H00`）只用 Pi 5；CM5 的板级支持自 0.4 起，不要实物的板级底座在 0.2，见目标全集 0.4「CM5 板级支持」与跨项目条目 kyto「CM5 载板」「HIL 的 CM5 板型」。
 - **跨项目阶段**：[路线图](roadmap.md) 的 R01 在 0.1 收尾，R03 在 0.1 交付 System 侧收据，R04 在 0.2（合并镜像上的重跑在 0.3），R05 与 R06 在 0.6；其余各版没有对应的 R 阶段。
-- **其他产品名与仓库**：整机与总品牌 casξ 只登记，不建仓；绘图 kamp 与动态几何 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 在 `casxi-lab` 建仓，没有产品代码与计划；形式化工作台 krino 同按 ADR-0029 建仓，2026-12-08 立项（[ADR-0087](../docs/decisions/0087-krino-project.md)），范围见 [krino 目标全集](krino-target-scope.md)；krepi 侧的承接见 [krepi 目标全集](krepi-target-scope.md)“其他组件”一行。
+- **其他产品名与仓库**：整机与总品牌 casξ 只登记，不建仓；动态几何 kyklo 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 在 `casxi-lab` 建仓，没有产品代码与计划；形式化工作台 krino 同按 ADR-0029 建仓，2026-12-08 立项（[ADR-0087](../docs/decisions/0087-krino-project.md)），范围见 [krino 目标全集](krino-target-scope.md)；绘图 kamp 同按 ADR-0029 建仓，2026-12-23 立项（[ADR-0116](../docs/decisions/0116-kamp-project.md)），范围见 [kamp 目标全集](kamp-target-scope.md)；krepi 侧的承接见 [krepi 目标全集](krepi-target-scope.md)“其他组件”一行。

@@ -11,14 +11,14 @@
 // - `before-switch`: a commit before the project's switch (its row not yet 台账), and the page of a stage it closed before;
 // - `pr-before-switch`: a koine PR merged before koine's switch, whose tasks only its title or branch name;
 // - `not-switched`: the page of a project that is not switched (no row, or 影子) at a commit others are; counted apart,
-//   with the project (no caller yet);
+//   with the project;
 // - `rolled-back`: a project whose row says 已回退 (until the closing PR of the task takes this reason away).
 //
 // An old function is called with the Permit it was given (old-reading/index.ts), so a call without a reason does not
 // type-check; each call is counted by function, file and reason, and the counts are the info `old-reading`.
 
 import type { Diagnostic } from '../../shared/model.ts';
-import { ARCHIVE_DIR } from '../lib/archive.ts';
+import { ARCHIVE_DIR, originalPath } from '../lib/archive.ts';
 import { diag, type Snapshot } from '../lib/context.ts';
 import { compareStages, EFFECTIVITY_PAGE, effectivityTable, SWITCHED, type LedgerState } from '../lib/ledger-view.ts';
 import { recordPathInfo } from '../lib/records.ts';
@@ -42,6 +42,8 @@ export type Place =
   | { kind: 'adr'; file: string; head: boolean }
   /** A bare reference of a page. */
   | { kind: 'reference'; file: string }
+  /** A table of a stage plan written without a column it has now. The plans are koine's pages, whatever project they are of. */
+  | { kind: 'plan'; file: string }
   /** The title and branch of a koine PR (its id), or the file names of a koine commit without one. */
   | { kind: 'pr'; file: string }
   /** A status page, a stage plan or the overview's lines of a project; `since`: the stage the project switched at. */
@@ -50,7 +52,7 @@ export type Place =
 /** The rows of the effectivity table the judgment reads. */
 export type Row = { project: string; stage: string; state: LedgerState };
 
-/** The project whose repository koine is: its row judges koine's PRs, ADRs and references. */
+/** The project whose repository koine is: its row judges koine's PRs, ADRs, references and the tables of its stage plans. */
 const KOINE = 'koine';
 
 /** The leave to call an old function on one file, for one reason. */
@@ -96,6 +98,9 @@ export class OldReading {
     }
     if (p.kind === 'reference') return p.file.startsWith(ARCHIVE_DIR) ? { reason: 'archived-reference' } : this.before(KOINE, 'before-switch');
     if (p.kind === 'pr') return this.before(KOINE, 'pr-before-switch');
+    if (p.kind === 'plan') return this.before(KOINE, 'before-switch');
+    // An archived status page was frozen before the switch, whatever its project (cas, system and kyma have no row).
+    if (originalPath(p.file).startsWith('progress/archive/')) return { reason: 'before-switch' };
     const row = this.rows.get(p.project);
     if (row?.state === SWITCHED) return p.stage !== undefined && compareStages(p.stage, p.since ?? row.stage) < 0 ? { reason: 'before-switch' } : undefined;
     if (row?.state === '已回退') return { reason: 'rolled-back' };

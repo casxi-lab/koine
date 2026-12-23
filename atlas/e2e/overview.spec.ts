@@ -428,7 +428,8 @@ test('version page: cancelled and frozen counts, as-of findings, ADRs and owner 
   // coverage-4: ADRs and owner decisions of the version.
   await page.goto(entityPath('kosmo@0.1'));
   await settle(page);
-  await expect(page.locator('#decisions [data-od="OD-U06"]')).toBeVisible();
+  await page.locator('#decisions').getByRole('button', { name: /已决定/ }).click();
+  await expect(page.locator('#decisions [data-od="OD-U20"]')).toBeVisible();
   await page.goto(entityPath('krepi@0.1'));
   await settle(page);
   await expect(page.locator('#adrs [data-adr]').first()).toBeVisible();

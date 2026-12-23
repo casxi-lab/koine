@@ -1,0 +1,41 @@
+segment	disposition	title	location	lines	definitions	theorems	definition_lines	statement_lines	proof_lines	destination	statements	reason
+F01	改	导言与名字空间	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1-66	66	0	0	0	0	0	Spec/Registry/*.lean	-	说明重写；冻结说明中“值与主值范围不是槽”等几句已不成立
+F02	改	键、名字、元数与查找	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:67-150	84	5	6	38	12	21	Spec/Registry/Records.lean	RecordsFollowKeys;LookupFindsNames	查找由 String 改为字节切片加 8 字节补零，另加不与保留字重名、不以 is_ 开头、角色与 Syntax
+F03	搬	语义：主值根、自然数次数、semantics	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:151-221	71	3	6	28	13	18	Spec/Registry/Semantics.lean	DomainsExact	-
+F04	改	调用的错误次序	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:222-293	72	2	5	16	20	23	Spec/Registry/Semantics.lean	CallErrorOrder	错误类换成 result-states 规格的 FaultKind
+F05	搬	特殊值与定义域事实的形式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:294-307	14	2	0	7	0	0	Spec/Registry/Facts.lean	DomainsExact;PointValues	-
+F06	改	参数位置、导数与区域的形式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:308-425	118	10	5	74	12	9	Spec/Registry/Facts.lean	DerivativesOnRegions	Region.complex 对根恒取割开的平面，改为 rootn 次数 1 时取全平面（出入表 G19）；其余定义照搬
+F07	不带入	三种幂的语义	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:426-491	66	3	8	13	24	12	-	-	整数幂已在 Kalyx.Spec.Terms 的 zpowMeaning；有理指数幂与一般幂不是 kalyx 的项
+F08	改	恒等式两侧的项与恒等式的形式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:492-592	101	6	1	77	3	1	Spec/Registry/Identities.lean	IdentitiesHold	去掉有理指数幂与一般幂；KeepsLeftDomain 要另说左边恰在条件处有定义
+F09	不带入	幂的恒等式与反例	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:593-679	87	0	10	0	31	46	-	-	属项核心的幂规则，Kalyx.Spec.Terms 已有；不是注册表的登记
+F10	搬	十一个函数的定义域	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:680-815	136	0	17	0	39	76	Proofs/Registry/Domains.lean	DomainsExact	-
+F11	搬	特殊值与无定义点	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:816-932	117	0	28	0	60	27	Proofs/Registry/Values.lean	PointValues	-
+F12	搬	导数公式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:933-1106	174	0	20	0	85	67	Proofs/Registry/Derivatives.lean	DerivativesOnRegions	导数模块要新镜像，已随 kalyx#190 合并
+F13	搬	导数的反例	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1107-1171	65	0	5	0	21	39	Proofs/Registry/Derivatives.lean	DerivativesOnRegions;FalseFactsRejected	导数模块要新镜像，已随 kalyx#190 合并
+F14	改	区域的集合	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1172-1285	114	0	3	0	22	87	Proofs/Registry/Derivatives.lean	DerivativesOnRegions	rootn 次数 1 时割线为空，复路径的区域改为全平面
+F15	搬	奇偶与周期	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1286-1335	50	0	7	0	21	20	Proofs/Registry/Symmetries.lean	Symmetries	-
+F16	改	登记的恒等式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1336-1414	79	0	9	0	21	49	Proofs/Registry/Identities.lean	IdentitiesHold	log_exp 由实数放宽到主值带；root_pow 由 k=n 推广到每个 k≥1，并含 sqrt
+F17	搬	模的符号规则	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1415-1432	18	0	2	0	6	10	Proofs/Registry/Symmetries.lean	Symmetries	-
+F18	搬	恒等式的反例	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1433-1467	35	0	3	0	14	18	Proofs/Registry/Identities.lean	FalseFactsRejected	-
+F19	搬	割线、尖锐部分与上侧取值的形式	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1468-1554	87	7	4	45	8	13	Spec/Registry/Facts.lean	CutsExact	-
+F20	搬	割线的一般引理	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1555-1642	88	0	9	0	41	38	Proofs/Registry/Cuts.lean	CutsExact	-
+F21	搬	各函数的割线	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1643-1880	238	0	21	0	58	159	Proofs/Registry/Cuts.lean	CutsExact	-
+F22	搬	割线的反例	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1881-1931	51	0	5	0	21	25	Proofs/Registry/Cuts.lean	CutsExact;FalseFactsRejected	-
+F23	改	割线上的值取自上侧	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:1932-2053	122	0	9	0	34	79	Proofs/Registry/Cuts.lean	CutsExact	改陈述为 closed_side 与 cut_value 两槽，冻结规格中它们不是登记数据
+F24	搬	主值范围	casxi-cas@f2d2fba:verification/Casxi/Spec/Functions.lean:2054-2133	80	0	4	0	30	45	Proofs/Registry/Values.lean	PrincipalRanges	现在是登记的槽
+P01	不带入	导言、标识与键的对应、字节的读法	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:1-113	113	5	2	32	2	0	归 V02/T05	-	对着提取代码写
+P02	不带入	记录表与规格的对应	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:114-172	59	3	5	14	21	14	归 V02/T05	-	对着提取代码写
+P03	不带入	生成代码的步进引理	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:173-212	40	0	4	0	14	20	归 V02/T05	-	对着提取代码写
+P04	不带入	named 的精化	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:213-297	85	2	2	7	13	59	归 V02/T05	-	对着提取代码写
+P05	不带入	lookup 的精化	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:298-453	156	0	9	0	36	109	归 V02/T05	-	对着提取代码写
+P06	不带入	record 的精化	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:454-511	58	0	5	0	28	23	归 V02/T05	-	对着提取代码写
+P07	不带入	root_record 的精化	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry.lean:512-592	81	1	3	4	24	46	已不成立	-	现行注册表没有 root_record；次数 2 归 sqrt 由恒等式 SqrtEqRootn 与项核心承担
+I01	改	导言	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:1-90	90	1	0	3	0	0	Spec/Registry/Facts.lean	-	说明重写
+I02	不带入	items 的精化	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:91-138	48	2	3	16	12	13	归 V02/T05	-	对着提取代码写
+I03	改	定义域标签的含义	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:139-174	36	1	1	13	5	14	Spec/Registry/Facts.lean	DomainsExact	量词由提取的表改为规格侧的登记表
+I04	改	割线标签的含义与逐函数核对	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:175-269	95	4	2	33	10	44	Spec/Registry/Facts.lean;Proofs/Registry/Cuts.lean	CutsExact	同上
+I05	改	点值标签的含义与逐函数核对	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:270-333	64	2	1	19	8	32	Spec/Registry/Facts.lean;Proofs/Registry/Values.lean	PointValues	同上
+I06	改	值族与四分之一周表的含义与核对	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:334-491	158	3	5	36	17	95	Spec/Registry/Facts.lean;Proofs/Registry/Values.lean	PointValues	另加值族 Modulus
+I07	改	周期、奇偶与符号规则的含义与核对	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:492-754	263	9	20	55	71	106	Spec/Registry/Facts.lean;Proofs/Registry/Symmetries.lean	Symmetries	另加 Reflection；abs、asin、atan 的奇偶由未实现改为已登记
+I08	改	导数公式在区域上成立	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:755-1002	248	6	7	51	34	148	Spec/Registry/Facts.lean;Proofs/Registry/Derivatives.lean	DerivativesOnRegions	同定义域一段；导数模块要新镜像，已随 kalyx#190 合并
+I09	搬	内容变异改出的假事实被拒	casxi-cas@f2d2fba:verification/Casxi/Proofs/FunctionRegistry/Items.lean:1003-1259	257	0	20	0	99	129	Proofs/Registry/Rejections.lean	FalseFactsRejected	枚举名照现行代码

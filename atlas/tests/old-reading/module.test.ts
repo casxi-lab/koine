@@ -39,8 +39,10 @@ describe('one module, one entry', () => {
   it('its functions are defined nowhere else, and each call names the leave it was given', () => {
     const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
     expect(names.sort()).toEqual([
-      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'inferPrTasks', 'inferRecordSeries', 'pageRefs', 'parseRecordHead',
-      'readAdrText', 'readRecordText', 'slugProject', 'titleProject',
+      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'criterionPrereqTable', 'dedupeFindingActs', 'fillFromRow', 'findingEventsOf', 'findingIntroSources',
+      'frozenSentences', 'inferPrTasks', 'inferRecordSeries', 'inheritSameAs', 'introSources', 'judgeDecider', 'noteOwners', 'ownerTaskSplit', 'pageRefs',
+      'pageSlots', 'parseNext', 'parseOwnerDecisions', 'parseRecordHead', 'projectSentences', 'proseFindingState', 'proseSource', 'proseState', 'readAdrText',
+      'readRecordText', 'recordStatesDecider', 'sameAsOf', 'slugProject', 'titleProject', 'transferredToOf',
     ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
     // The site's own budgetUse is the view of Task.budgetUse.
@@ -81,6 +83,12 @@ describe('whether a place may be read the old way', () => {
     expect(places.map(p => reason(back, p))).toEqual(['rolled-back', 'rolled-back', 'archived-reference']);
   });
 
+  it('a table of a stage plan by koine\'s switch, whatever project or directory the plan is of', () => {
+    for (const file of ['plans/kyto-0.1.md', 'plans/archive/kyma-0.1.md']) {
+      expect([[], shadow, koine, back].map(rows => reason(rows, { kind: 'plan', file })), file).toEqual(['before-switch', 'before-switch', undefined, 'rolled-back']);
+    }
+  });
+
   it('a page: a stage closed before the switch, a project rolled back, and one that is not switched, counted with its project', () => {
     expect(reason(koine, page('koine', '0.3'))).toBeUndefined();
     expect(reason(koine, page('koine', '0.2'))).toBe('before-switch');
@@ -88,6 +96,8 @@ describe('whether a place may be read the old way', () => {
     expect([reason([row('koine', '台账', '0.4')], page('koine', '0.3')), reason([row('koine', '台账', '0.4')], page('koine', '0.3', '0.3'))]).toEqual(['before-switch', undefined]);
     expect(reason(back, page('koine', '0.3'))).toBe('rolled-back');
     expect(reason([], page('koine', '0.3'))).toBe('before-switch');
+    // an archived status page was frozen before the switch, and its project has no row to be counted by
+    for (const [file, project] of [['archive/progress/archive/system.md', 'system'], ['progress/archive/cas-0.5.md', 'cas']]) expect(reason(koine, { kind: 'page', file, project })).toBe('before-switch');
     const old = new OldReading(koine);
     expect(old.permit(page('krino', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krino' });
     expect(new OldReading([...koine, row('krepi', '影子', '0.1')]).permit(page('krepi', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krepi' });
