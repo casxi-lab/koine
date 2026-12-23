@@ -2,6 +2,10 @@
 // and 68–78 of the frozen list; harness.ts): the narrative cells of a table (a type without one: the paragraph before and
 // after it) are reworded around their ids, and nothing the readers make of the page changes but the text shown.
 //
+// A case may have wordings of its own, run beside those of the harness: the words the readers of its table took a fact from
+// until batch 4 (T18's 不依赖, T31's 接替冻结的, T32's 已冻结, 私有 and 公开, T33's 依赖 and 锁定; no 36 and 49–51), each naming
+// the same ids and versions.
+//
 // Plans, target scopes, the roadmap, the catalogues and the repository pages are read by parsePlans and joined with the
 // PR, ADR, finding and task the ids name; the overview by parseProgressReadme; a rules page by what reads it (the
 // metadata rules, the table spec, the documents' rules, the reading table), a data file or a register by its reader. The
@@ -128,8 +132,13 @@ const documents = (name: string, basis: string) => thing('documents', parseDocum
 const gate: GateRules = { spec: tableSpec()!, places: new Map(), defs: definitionsOf([{ id: IDS.task, kind: 'task', title: '', budget: { raw: '' } } as unknown as Entity]), currentStatus: new Set(), ledger: new Map() };
 const files = (w: string) => typed('T39', [['[a](a.tsv)', w, '`path`、`note`、`tasks`（列表）', w]]);
 
-/** One case: the reading of the page with `w` in it, something the page gives (its id), and the fields seen to hold the text beside the frozen ones. */
-interface Case { read: (w: string) => Reading; gives: string; also?: readonly string[] }
+/** What the wordings of a case's own name, the same in each. */
+const NAMED = `DD-166、koine#1510、ADR-0074、OD-D643 与 \`${IDS.task}\``;
+/**
+ * One case: the reading of the page with `w` in it, something the page gives (its id), the fields seen to hold the text beside
+ * the frozen ones, and wordings of its own (the first only names the ids).
+ */
+interface Case { read: (w: string) => Reading; gives: string; also?: readonly string[]; words?: readonly string[] }
 const CASES: Readonly<Record<string, Case>> = {
   T01: { read: w => koine({ T01: { 成果: w, 关闭条件: w } }), gives: 'koine/0.3/F00' },
   T02: { read: w => koine({ T02: { 交付物: w, 完成判据: `D1：${w}`, 不含: w, 预算: `M，≤2 个 \`atlas/\` 的 PR；${w}` } }), gives: 'koine/0.3/F00/T00#D1' },
@@ -145,6 +154,7 @@ const CASES: Readonly<Record<string, Case>> = {
   T18: {
     read: w => planned({ 'plans/krepi.md': delivery('krepi', '0.1', { 主题: w, 阶段门: w }), 'plans/koine.md': delivery('koine', '0.3', { 主题: w, 要点: w, 配对与外部前提: `${w}；前提：krepi 0.1` }), 'plans/koine-0.3.md': stagePlan('koine', '0.3') }),
     gives: 'version-prereq koine@0.3 → krepi@0.1', also: ['version.gate'],
+    words: [`前提：${NAMED}`, `不依赖 ${NAMED}`, `不以 ${NAMED} 为前提`, `不等 ${NAMED}`, `开工不等 ${NAMED}，也不依赖它们`],
   },
   T19: { read: w => rules(rulesPage('键 | 必填 | 值', 1, 2, reworded(w))), gives: 'rules' },
   T20: { read: w => rules(rulesPage('键 | 必填 | 值', 2, 2, reworded(w))), gives: 'rules' },
@@ -158,9 +168,24 @@ const CASES: Readonly<Record<string, Case>> = {
   T28: { read: w => documents(w, '依据'), gives: 'documents' },
   T29: { read: w => documents('名称', w), gives: 'documents' },
   T30: { read: w => thing('readings', checkReadingTable(page('# 任务边界', '', '## 读法表', '', table(readingHeader(), [...ROWS.map(r => [r, ...readingHeader().slice(1).map(() => w)]), ['TS-99', ...readingHeader().slice(1).map(() => w)]])))), gives: 'readings' },
-  T31: { read: w => repositories({ T31: w }), gives: 'krepi', also: ['project.summary', 'project.role'] },
-  T32: { read: w => repositories({ T32: { a: w } }), gives: 'krepi' },
-  T33: { read: w => planned({ 'plans/roadmap.md': roadmap(w) }), gives: 'R06' },
+  T31: {
+    read: w => repositories({ T31: w }), gives: 'krepi', also: ['project.summary', 'project.role'],
+    words: [
+      `${NAMED} 见正文。`, `建仓；接替冻结的 \`erthoaers/casxi-system\`，${NAMED} 见正文。`, `不接替冻结的 \`erthoaers/casxi-cas\`；${NAMED} 未定。`,
+      `已并入归档，继任未定，${NAMED} 承接。`,
+    ],
+  },
+  T32: {
+    read: w => repositories({ T32: { a: w } }), gives: 'krepi',
+    words: [
+      `${NAMED} 见正文。`, `已冻结（2026-12-01）；${NAMED} 见正文。`, `已归档（只读），私有；${NAMED} 见正文。`,
+      `已建立，公开（MIT）；没有产品代码、计划与 Project；${NAMED}。`, `private（MIT），转公开须负责人授权；${NAMED}。`,
+    ],
+  },
+  T33: {
+    read: w => planned({ 'plans/roadmap.md': roadmap(w) }), gives: 'R06',
+    words: [`在 krepi 0.1 交付，${NAMED} 见正文`, `依赖 krepi 0.1，${NAMED} 见正文`, `krepi 0.1 锁定，${NAMED} 承接`, `不早于 krepi 0.1，${NAMED} 未定`, `不在 krepi 0.1，${NAMED} 见正文`],
+  },
   T34: { read: w => planned({ 'docs/product/capabilities.md': page('# 能力', '', '## 能力', '', typed('T34', [['CAP-01 科学计算', w, w]])) }), gives: 'CAP-01' },
   T35: { read: w => planned({ 'docs/architecture/interfaces.md': page('# 接口', '', '## 初始接口清单', '', typed('T35', [['IF-01 启动', 'krepi', w, w]])) }), gives: 'IF-01', also: ['interface.acceptance'] },
   T36: {
@@ -203,11 +228,11 @@ describe('a table, its narrative cells reworded', () => {
   });
 
   it.each(cases)('no $no: $name', ({ type, verbatim }) => {
-    const { read, gives, also = [] } = CASES[type];
+    const { read, gives, also = [], words = [] } = CASES[type];
     expect(ids(read(WORDINGS[0])), 'the page is read').toContain(gives);
     const frozen = verbatim.filter(v => /^[a-z-]+\.[A-Za-z.]+$/.test(v));
-    const got = differences(read, [...frozen, ...also]);
-    expect({ verbatim: [...got.verbatim].sort(), other: got.other }).toEqual({ verbatim: [...new Set([...frozen, ...also])].sort(), other: [] });
+    const got = [WORDINGS, words].filter(w => w.length > 0).map(w => differences(read, [...frozen, ...also], w));
+    expect({ verbatim: [...new Set(got.flatMap(g => g.verbatim))].sort(), other: got.flatMap(g => g.other) }).toEqual({ verbatim: [...new Set([...frozen, ...also])].sort(), other: [] });
   });
 
   it('the fingerprint of the table spec is the page\'s text, so T27\'s 用于 changes it (the frozen exception)', () => {
