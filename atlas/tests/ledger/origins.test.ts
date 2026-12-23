@@ -17,7 +17,7 @@ import { CLOSED_BY } from '../../extractor/lib/ledger-view.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { exportKoine, koineEvent, openFinding, ReadRepo, sinceCutover, tracking, UNDONE } from './fixture-read.ts';
+import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan, tracking, UNDONE } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
 const T04 = 'koine/0.3/G00/T04';
@@ -177,6 +177,22 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect(board(both, ['kosmo'], []).notSwitched).toEqual([{ project: 'kosmo', old: 0, oldCalls: 0 }]);
     expect(both.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
     expect((await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-rolled-back')).toEqual([]);
+  });
+
+  it('a project rolled back after it left the stage it switched at: the page of that stage is not read by its wording either (OD-D653)', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const c = r.cutover('koine');
+    await exportKoine(r, a, c, '0.3', sinceCutover(c));
+    const i = instantiateKoine(r, '0.3', '0.4', stagePlan('0.4'));
+    await exportKoine(r, a, i, '0.4', sinceCutover(c));
+    // its 0.3 page is back in git, 下一步 and the notes with it
+    const core = await bundle(r, r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '已回退'] }), [PAGE]: page }));
+    const read = originReader(core.origins!);
+    const tasks = core.entities.filter((e): e is Task => e.kind === 'task' && e.version === 'koine@0.3');
+    expect(tasks.length).toBeGreaterThan(0);
+    expect(tasks.filter(t => (['active', 'next', 'activeLabel'] as const).some(k => t[k] !== undefined && read.of('task', t.id, k) === 'old')).map(t => t.id)).toEqual([]);
+    expect(core.diagnostics.filter(d => d.code === 'active-slot-mismatch' && d.message.startsWith('koine/0.3/'))).toEqual([]);
   });
 });
 

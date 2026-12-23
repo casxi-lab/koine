@@ -8,7 +8,7 @@ import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
 import type { LedgerState } from '../../extractor/lib/ledger-view.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
-import { parseStatusSnapshot, recordHead, replayHistory, type LedgerHistory, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
+import { parseStatusSnapshot, recordHead, replayHistory, snapshotColumns, type LedgerHistory, type Replay, type ReplayIO } from '../../extractor/timeline.ts';
 
 const PAGE = 'progress/projects/koine-0.3.md', TRACKING = 'docs/governance/tracking.md';
 const T03 = 'koine/0.3/G00/T03', T04 = 'koine/0.3/G00/T04';
@@ -19,6 +19,8 @@ const sha = (n: number) => n.toString(16).padEnd(40, 'c');
 
 const KOSMO_PAGE = 'progress/projects/kosmo-0.2.md';
 
+const FINDINGS = ['# koine 0.3', '', '## 发现登记', '', '| 编号 | 日期 | 发现 | 建议归属 |', '| --- | --- | --- | --- |', '| DD-01 | 2026-12-07 | x | 已处置 |', ''].join('\n');
+
 const texts = new Map<string, string>([
   [blob(1), ['# koine 0.3', '', '## 任务', '', '| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |', row('koine/0.3/G00'), row(T03), row(T04), ''].join('\n')],
   [blob(2), '# koine 0.3 阶段里程碑\n'],
@@ -28,6 +30,9 @@ const texts = new Map<string, string>([
   [blob(5), `---\nkind: maintenance\n---\n\n# 维护记录：${T04}\n`],
   // tracking.md versions: the row of koine in the effectivity table each holds
   [blob(30), 'none'], [blob(31), 'koine 0.3 台账'], [blob(32), 'koine 0.3 已回退'],
+  [blob(33), 'koine 0.4 台账'], [blob(34), 'koine 0.4 已回退'],
+  // a page whose findings' states only 建议归属 words
+  [blob(40), FINDINGS],
 ]);
 const ledger: LedgerHistory = {
   async rows(b) {
@@ -90,6 +95,25 @@ describe('the tasks of koine\'s PRs around the switch', () => {
 
   it('after a rollback: none by its title either, as while switched', () => {
     expect(tasks(7)).toEqual([]);
+  });
+
+  it('a page of the stage the project switched at, after its row moved on: not read by its wording while switched or rolled back (OD-D653); after a second switch at 0.4 that stage is closed before the switch', async () => {
+    // the columns alone, as the extractor reads a page: the wording is left to the leave the replay asks for
+    const columns: ReplayIO = { ...io, async page(b) { return snapshotColumns(texts.get(b) ?? ''); } };
+    const read = async (rows: number[]) => {
+      const at = new OldReading();
+      await replayHistory([
+        pr(1, T04, [add(TRACKING, blob(31))]),
+        ...rows.map((b, i) => pr(i + 2, T04, [edit(TRACKING, blob(b), blob([31, ...rows][i]))])),
+        pr(rows.length + 2, T04, [add(PAGE, blob(40))]),
+      ], columns, { lastDay: '2026-12-07', old: at });
+      return at.counts().filter(c => c.name === 'proseFindingState').map(c => c.reason);
+    };
+    expect([await read([33]), await read([33, 34]), await read([33, 34, 33])]).toEqual([[], [], ['before-switch']]);
+    // the page before any switch has the wording to read
+    const none = new OldReading();
+    await replayHistory([pr(1, T04, [add(PAGE, blob(40))])], columns, { lastDay: '2026-12-07', old: none });
+    expect(none.counts().map(c => c.name)).toContain('proseFindingState');
   });
 
   it('counts the calls of the old reading by reason: the PRs before the switch, the record with an H1 only, none after the rollback', () => {

@@ -346,7 +346,7 @@ export function join(input: JoinInput): JoinOutput {
   const marks = input.origins ?? new OriginMarks();
   /** The leave to read the wording of a status page at the commit read (`file`, of a stage of `project`). */
   const pagePermit = (file: string, project: string, stage: string | undefined): Permit | undefined => {
-    const since = input.ledger?.switched.get(project)?.since;
+    const since = input.ledger?.switched.get(project)?.since ?? input.ledger?.backSince.get(project);
     return old.permit({ kind: 'page', file, project, ...(stage !== undefined ? { stage } : {}), ...(since !== undefined ? { since } : {}) });
   };
   const stageOf = (version: EntityId): string => version.slice(version.indexOf('@') + 1);
@@ -1433,7 +1433,7 @@ export function join(input: JoinInput): JoinOutput {
       // 下一步 and what a task waits for are the page's wording (`wait` has no value there: the page gives none apart).
       if (permit) marks.old(permit, t.id, 'active', 'wait');
       else marks.set(t.id, 'derived', 'active');
-      // A switched project's page lists no 下一步, and a rolled back one's is not read: the check is the pages' (OD-D289 question 4).
+      // Judged only where the page's 下一步 may be read: a switched project's comes from the ledger (OD-D289 question 4), a rolled back one's is not read.
       if (fromLedger || !permit) continue;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);

@@ -3712,8 +3712,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   commit read (`extractor/lib/ledger-view.ts`), read by the one reader of the table
   (`ledger/agent/effectivity.ts` `effectivityRowsWith`, as the gate and the agent read it). 台账 is
   switched; 影子 and no row are read from the pages; 已回退 is the error `ledger-rolled-back`, and until
-  koine#1693 is reverted its pages are read by their columns only (work states, findings, 活动位数),
-  nothing by their wording, so no 下一步 and no owner decision (Rollback, below). A table
+  koine#1693 is reverted its pages from the stage it switched at on are read by their columns only (work
+  states, findings, 活动位数), nothing by their wording, so no 下一步 and no owner decision; the pages of
+  the stages closed before the switch are read as before (Rollback, below). A table
   that does not read (a state or a stage it does not know) is the error `ledger-table-row` and every
   project is read from its pages; a row whose project is no project key, or a project's second row,
   is the same error and that project is read from its pages. Of a project's two rows the extractor

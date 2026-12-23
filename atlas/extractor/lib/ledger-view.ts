@@ -6,8 +6,9 @@
 //   as the gate and the agent read it). A project whose row says 台账 is switched at that commit: its
 //   current stage (the row's 阶段) is read from the export and its status page is a pointer page; 影子
 //   and a project without a row are read from their pages. 已回退 is the error `ledger-rolled-back`:
-//   such a project's pages are read by their columns only, nothing by their wording, until the pull
-//   request that closed the old reading (CLOSED_BY) is reverted (OD-D653; old-reading/permit.ts). With
+//   such a project's pages from the stage it switched at on are read by their columns only, nothing by
+//   their wording, until the pull request that closed the old reading (CLOSED_BY) is reverted (OD-D653;
+//   old-reading/permit.ts); those of the stages closed before the switch are read as before. With
 //   no project in 台账 or 已回退 nothing else is read, so the bundle is byte for byte the one before
 //   (共用判据 AT 第 2 条; the before-and-after comparison of each PR).
 // - Which export: the `ledger` branch of the koine repository (LEDGER_REFS, or ATLAS_LEDGER_REF) at its
@@ -184,11 +185,13 @@ export interface LedgerView {
   merged: Set<string>;
   /** The projects the table gives as 已回退 → the low findings they took while in 台账 (lowTaken). */
   lowTaken: Map<string, ReadonlySet<string>>;
+  /** The projects the table gives as 已回退 → the stage they switched at (their last `cutover` event): the pages from it on are not read by their wording. */
+  backSince: Map<string, string>;
   diagnostics: Diagnostic[];
 }
 
 /** No project in 台账 or 已回退: what every run before the first cutover reads. */
-const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), lowTaken: new Map(), diagnostics });
+const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics });
 
 /**
  * The rows of the effectivity table in tracking.md's text, read by the one reader of the table
@@ -376,7 +379,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   for (const [project, stage] of read ?? []) if (!switchedRows.some(r => r.project === project)) switchedRows.push({ project, stage, state: SWITCHED });
   const back = table.rows.filter(r => r.state === ROLLED_BACK && !switchedRows.some(x => x.project === r.project));
   const view = NONE(table.rows, table.diagnostics);
-  for (const r of back) view.diagnostics.push(diag('error', 'ledger-rolled-back', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55) gives ${r.project} as ${ROLLED_BACK}, and what its status pages word is no longer read (koine/0.3/A02/T01, OD-D653): revert ${CLOSED_BY} in a pull request of its own first, then roll back (docs/governance/metadata.md, 切换、回退与演练)`, snap.src(EFFECTIVITY_PAGE, r.line)));
+  for (const r of back) view.diagnostics.push(diag('error', 'ledger-rolled-back', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55) gives ${r.project} as ${ROLLED_BACK}, and what its status pages word since its switch is no longer read (koine/0.3/A02/T01, OD-D653): revert ${CLOSED_BY} in a pull request of its own first, then roll back (docs/governance/metadata.md, 切换、回退与演练)`, snap.src(EFFECTIVITY_PAGE, r.line)));
   if (switchedRows.length === 0 && back.length === 0) return view;
   /** What a run without the export reads instead. */
   const without = [
@@ -432,6 +435,11 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   }
   view.events = events;
   if (spec) for (const r of back) view.lowTaken.set(r.project, lowTaken(spec, view.group!, events, r.project));
+  for (const r of back) {
+    // a cutover is main's in any mode, and the `rollback` that takes its place in the projection may name a later stage
+    const cut = events.findLast(ev => ev.type === 'cutover' && ev.subject === r.project)?.payload as { stage?: unknown } | undefined;
+    if (typeof cut?.stage === 'string' && STAGE.test(cut.stage)) view.backSince.set(r.project, cut.stage);
+  }
   const switched = new Set(switchedRows.map(r => r.project));
   Object.assign(view, claimsOf(spec, events, switched));
   /** The stage of the project's `cutover` event. */
