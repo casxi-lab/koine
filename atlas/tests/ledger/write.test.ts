@@ -70,15 +70,15 @@ function setup(o: { effectivity?: Record<string, LedgerState>; plan?: PlanView; 
   return { root, w, koine: path.join(w, 'koine/0.3-a03-t01-b2'), server, agent: new Agent(deps), deps, local, online: { agent: true } };
 }
 
-/** Events another writer stored (the start of A made effective, OD-D's lease, OD-D1 asked and answered, a notice from krepi to koine). */
+/** Events another writer stored (the start of A made effective, OD-D's lease, OD-D01 asked and answered, a notice from krepi to koine). */
 async function seed(s: Setup, mode = 'shadow'): Promise<void> {
   const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Record<string, unknown> = {}) =>
     s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode, source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, expect: 0, sig: SIG, ...o });
   ev('claim.propose', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {} });
   ev('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {}, commit: HEX }, { source: 'reconciler', id: 'seed-confirm' });
   ev('id.lease', 'OD-D', { from: 1, to: 10 });
-  ev('decision.open', 'OD-D1', { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'seed' });
-  ev('decision.answer', 'OD-D1', { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) }, { source: 'transcribed' });
+  ev('decision.open', 'OD-D01', { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'seed' });
+  ev('decision.answer', 'OD-D01', { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) }, { source: 'transcribed' });
   ev('notice.send', 'krepi', { to: ['koine'], about: 'koine#1', kind: 'consult' }, { project: 'krepi' });
   expect(await s.agent.refresh()).toBe(true);
 }
@@ -122,27 +122,27 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
       [['batch.phase', A, '--batch', '1', '--phase', 'implementing'], 'batch.phase', ['batch.phase', A, '--batch', '2', '--phase', 'review'], 'batch-not-open'],
       [['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'koine#1', '--until', 'CI'], 'wait.set', ['wait.set', A, '--reason', 'merge', '--criteria=', '--on', 'x', '--until', 'y'], 'wait-set'],
       [['wait.clear', A, '--reason', 'ci'], 'wait.clear', ['wait.clear', A, '--reason', 'not-a-reason'], 'form-'],
-      [['slots.set', '--slots', '2', '--decision', 'OD-D1', '--date', '2026-12-07'], 'slots.set', ['slots.set', '--slots', '2', '--decision', 'OD-D9', '--date', '2026-12-07'], 'decision-unanswered'],
-      [['slot.assign', A, '--decision', 'OD-D1'], 'slot.assign', ['slot.assign', A, '--decision', 'OD-D7'], 'decision-unanswered'],
-      [['slot.release', A, '--decision', 'OD-D1'], 'slot.release', ['slot.release', A, '--decision', 'OD-D7'], 'decision-unanswered'],
-      [['decision.open', 'OD-D2', '--question', 'q, with a comma', '--options', 'a, b', '--options', 'c', '--tasks', A, '--criteria', `${A}#D1`, '--asked-by', 'calculator-12'], 'decision.open',
+      [['slots.set', '--slots', '2', '--decision', 'OD-D01', '--date', '2026-12-07'], 'slots.set', ['slots.set', '--slots', '2', '--decision', 'OD-D09', '--date', '2026-12-07'], 'decision-unanswered'],
+      [['slot.assign', A, '--decision', 'OD-D01'], 'slot.assign', ['slot.assign', A, '--decision', 'OD-D07'], 'decision-unanswered'],
+      [['slot.release', A, '--decision', 'OD-D01'], 'slot.release', ['slot.release', A, '--decision', 'OD-D07'], 'decision-unanswered'],
+      [['decision.open', 'OD-D02', '--question', 'q, with a comma', '--options', 'a, b', '--options', 'c', '--tasks', A, '--criteria', `${A}#D1`, '--asked-by', 'calculator-12'], 'decision.open',
         ['decision.open', 'OD-D11', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'], 'number-not-leased'],
-      [['decision.answer', 'OD-D2', '--answer', 'c', '--answered-by', 'owner', '--file', 'answer.json'], 'decision.answer', ['decision.answer', 'OD-D5', '--answer', 'a', '--answered-by', 'o', '--file', 'answer.json'], 'decision-not-open'],
-      [['task.pause', A, '--decision', 'OD-D1', '--record', 'r'], 'task.pause', ['task.pause', A, '--decision', 'X1', '--record', 'r'], 'form-'],
+      [['decision.answer', 'OD-D02', '--answer', 'c', '--answered-by', 'owner', '--file', 'answer.json'], 'decision.answer', ['decision.answer', 'OD-D05', '--answer', 'a', '--answered-by', 'o', '--file', 'answer.json'], 'decision-not-open'],
+      [['task.pause', A, '--decision', 'OD-D01', '--record', 'r'], 'task.pause', ['task.pause', A, '--decision', 'X1', '--record', 'r'], 'form-'],
       [['task.unpause', A, '--file', 'answer.json', '--record', 'r'], 'task.unpause', ['task.unpause', A, '--decision', 'X1', '--record', 'r'], 'form-'],
       [['task.stop', A, '--rule', '50', '--record', 'progress/history/koine/x.md', '--until', '—'], 'task.stop', ['task.stop', 'koine/0.3/A03/T02', '--rule', '50', '--record', 'r', '--until', '—'], 'start-not-effective'],
-      [['task.resume', A, '--basis', 'OD-D1'], 'task.resume', ['task.resume', A, '--basis='], 'form-'],
+      [['task.resume', A, '--basis', 'OD-D01'], 'task.resume', ['task.resume', A, '--basis='], 'form-'],
       [['id.lease', 'OD-D', '--from', '11', '--to', '20'], 'id.lease', ['id.lease', 'OD-D', '--from', '21', '--to', '25'], 'lease-size'],
       [['id.return', 'OD-D', '--from', '15', '--to', '20'], 'id.return', ['id.return', 'OD-D', '--from', '3', '--to', '4'], 'not-a-leased-tail'],
       [['id.void', 'OD-D', '--from', '5', '--to', '10'], 'id.void', ['id.void', 'KD', '--from', '1', '--to', '2'], 'other-project-subject'],
       // the findings (发现; no 25–30): DD's lease first, then a finding registered, graded, assigned, noted and transferred
       [['id.lease', 'DD', '--from', '1', '--to', '10'], 'id.lease', undefined, ''],
-      [['finding.open', 'DD-1', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中', '--origin', 'koine/0.3/A03/T01 批 3', '--text', '节导言没有渲染', '--suggestion', '改归 koine/0.3/A03/T01', '--assignees', A], 'finding.open',
-        ['finding.open', 'DD-2', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '未分级', '--origin', 'o', '--text', 't', '--suggestion', 's', '--assignees='], 'unclassified'],
-      [['finding.grade', 'DD-1', '--severity', '高', '--basis', '复核 1'], 'finding.grade', ['finding.grade', 'DD-9', '--severity', '高', '--basis', 'b'], 'no-such-finding'],
-      [['finding.assign', 'DD-1', '--assignees', A, '--basis', 'OD-D1'], 'finding.assign', ['finding.assign', 'DD-1', '--assignees', 'kalyx/0.2/F04/T00', '--basis', 'OD-D1'], 'other-project-task'],
-      [['finding.note', 'DD-1', '--text', '补的依据', '--basis', 'koine#1'], 'finding.note', ['finding.note', 'DD-1', '--text', 't', '--basis', '复核时'], 'form-'],
-      [['finding.transfer', 'DD-1', '--to', 'krepi,kalyx', '--basis', 'OD-D1', '--to-id', '-,CD-40'], 'finding.transfer', ['finding.transfer', 'DD-1', '--to', 'koine', '--basis', 'b'], 'transfer-to-self'],
+      [['finding.open', 'DD-01', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中', '--origin', 'koine/0.3/A03/T01 批 3', '--text', '节导言没有渲染', '--suggestion', '改归 koine/0.3/A03/T01', '--assignees', A], 'finding.open',
+        ['finding.open', 'DD-02', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '未分级', '--origin', 'o', '--text', 't', '--suggestion', 's', '--assignees='], 'unclassified'],
+      [['finding.grade', 'DD-01', '--severity', '高', '--basis', '复核 1'], 'finding.grade', ['finding.grade', 'DD-09', '--severity', '高', '--basis', 'b'], 'no-such-finding'],
+      [['finding.assign', 'DD-01', '--assignees', A, '--basis', 'OD-D01'], 'finding.assign', ['finding.assign', 'DD-01', '--assignees', 'kalyx/0.2/F04/T00', '--basis', 'OD-D01'], 'other-project-task'],
+      [['finding.note', 'DD-01', '--text', '补的依据', '--basis', 'koine#1'], 'finding.note', ['finding.note', 'DD-01', '--text', 't', '--basis', '复核时'], 'form-'],
+      [['finding.transfer', 'DD-01', '--to', 'krepi,kalyx', '--basis', 'OD-D01', '--to-id', '-,CD-40'], 'finding.transfer', ['finding.transfer', 'DD-01', '--to', 'koine', '--basis', 'b'], 'transfer-to-self'],
       [['notice.send', A, '--to', 'krepi,kalyx', '--about', 'koine#999', '--kind', 'pre-merge'], 'notice.send', ['notice.send', A, '--to', 'krepi', '--about', 'x', '--kind', 'gossip'], 'form-'],
       [['notice.ack', '--notice', '6', '--from', 'koine', '--summary', 'read'], 'notice.ack', ['notice.ack', '--notice', '999', '--from', 'koine', '--summary', 's'], 'no-such-notice'],
       [['start', A, '--record', 'progress/history/koine/2026-12-06-a03-t01-start.md'], 'claim.propose', ['start', 'koine/0.3/A03/T02', '--record', 'progress/history/koine/2026-12-08-a03-t02-start.md'], 'dependencies-incomplete'],
@@ -169,22 +169,22 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
       covered.add(argv[0]);
     }
     // finding.reopen: a DEFERRED finding (the reconciler's defers), the decision answered
-    s.server.inject({ id: 'seed-defers', type: 'claim.confirm', project: 'koine', subject: 'DD-1', mode: 'shadow', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'finding', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: { defers: ['DD-1'] }, commit: HEX }, expect: 0, sig: SIG });
+    s.server.inject({ id: 'seed-defers', type: 'claim.confirm', project: 'koine', subject: 'DD-01', mode: 'shadow', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'finding', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: { defers: ['DD-01'] }, commit: HEX }, expect: 0, sig: SIG });
     expect(await s.agent.refresh()).toBe(true);
-    const reopen = ['finding.reopen', 'DD-1', '--assignees', A, '--decision', 'OD-D1'];
-    expect((await tool(s, withKoine(s, ['finding.reopen', 'DD-1', '--assignees', A, '--decision', 'OD-D9', '--write']))).text).toContain('refused: decision-unanswered');
+    const reopen = ['finding.reopen', 'DD-01', '--assignees', A, '--decision', 'OD-D01'];
+    expect((await tool(s, withKoine(s, ['finding.reopen', 'DD-01', '--assignees', A, '--decision', 'OD-D09', '--write']))).text).toContain('refused: decision-unanswered');
     expect((await tool(s, withKoine(s, [...reopen, '--write']))).code).toBe(0);
-    expect(s.server.events.at(-1)).toMatchObject({ type: 'finding.reopen', payload: { assignees: [A], decision: 'OD-D1' } });
+    expect(s.server.events.at(-1)).toMatchObject({ type: 'finding.reopen', payload: { assignees: [A], decision: 'OD-D01' } });
     covered.add('finding.reopen');
     expect([...covered].filter(c => c !== 'start').sort()).toEqual([...SESSION_KINDS].sort());
     // the finding as the tool wrote it: a list given for `to` and `to_id` (one value or a list, T61)
-    expect(s.server.events.find(e => e.type === 'finding.transfer')?.payload).toEqual({ to: ['krepi', 'kalyx'], basis: 'OD-D1', to_id: ['-', 'CD-40'] });
+    expect(s.server.events.find(e => e.type === 'finding.transfer')?.payload).toEqual({ to: ['krepi', 'kalyx'], basis: 'OD-D01', to_id: ['-', 'CD-40'] });
     expect(s.server.events.find(e => e.type === 'finding.open')?.payload).toEqual({ stage: 'koine/0.3', date: '2026-12-07', severity: '中', origin: 'koine/0.3/A03/T01 批 3', text: '节导言没有渲染', suggestion: '改归 koine/0.3/A03/T01', assignees: [A] });
     // slots.set carries the stage of the project's row (DD-233); the answer file's SHA-256 is its bytes'.
     expect(s.server.events.find(e => e.type === 'slots.set')?.payload).toMatchObject({ slots: 2, stage: '0.3' });
-    expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D2')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
+    expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D02')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
     expect(s.server.events.find(e => e.type === 'batch.open')?.payload).toEqual({ batch: 1, criteria: ['D1', 'D3'], agents: { writers: 1, reviewers: 1, verifiers: 0 } });
-    expect(s.server.events.find(e => e.type === 'decision.open' && e.subject === 'OD-D2')?.payload).toMatchObject({ question: 'q, with a comma', options: ['a, b', 'c'], criteria: [`${A}#D1`] });
+    expect(s.server.events.find(e => e.type === 'decision.open' && e.subject === 'OD-D02')?.payload).toMatchObject({ question: 'q, with a comma', options: ['a, b', 'c'], criteria: [`${A}#D1`] });
   });
 
   it('fills actor and the agent the rest; a proof session\'s event goes through the project session (no 3)', async () => {
@@ -229,7 +229,7 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     const written = Object.keys(WAIT_REASONS).filter(k => WAIT_REASONS[k].written);
     expect(written).toHaveLength(7);
     for (const reason of written) {
-      const set = await tool(s, withKoine(s, ['wait.set', A, '--reason', reason, '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--write']));
+      const set = await tool(s, withKoine(s, ['wait.set', A, '--reason', reason, '--criteria', 'D1', '--on', 'OD-D01', '--until', '—', '--write']));
       expect(set.code, `${reason}: ${set.text}`).toBe(0);
       expect((await tool(s, withKoine(s, ['wait.clear', A, '--reason', reason, '--write']))).code).toBe(0);
     }
@@ -245,19 +245,19 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     const s = setup();
     await seed(s);
     const file = path.join(s.koine, 'owner-answers.json');
-    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"a"}]}\n');
-    await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
-    const first = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'a', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']));
+    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"a"}]}\n');
+    await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    const first = await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'a', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']));
     expect(first.code).toBe(0);
     const seq = s.server.events.at(-1)!.seq;
     expect(s.server.events.at(-1)).toMatchObject({ source: 'transcribed', payload: { file: 'owner-answers.json', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
     // The owner corrected the answer; the file changed; the transcription is corrected by a new event.
-    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"b","first_answer":"a"}]}\n');
-    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']))).text).toContain('decision-not-open');
-    const fixed = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--corrects', String(seq), '--write']));
+    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"b","first_answer":"a"}]}\n');
+    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']))).text).toContain('decision-not-open');
+    const fixed = await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--corrects', String(seq), '--write']));
     expect(fixed.code, fixed.text).toBe(0);
     expect(s.server.events.at(-1)).toMatchObject({ corrects: seq, payload: { answer: 'b', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
-    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--sha256', '0'.repeat(64)]))).code).toBe(2);
+    expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--sha256', '0'.repeat(64)]))).code).toBe(2);
   });
   it('decision.answer from a worktree: the file is the answer file\'s path in the project group\'s artifacts directory, as 事件 writes it (no 15; the D5 trial)', async () => {
     const s = setup();
@@ -266,12 +266,12 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     const artifacts = path.join(s.w, '..', 'artifacts');
     mkdirSync(path.join(artifacts, 'koine-03'), { recursive: true });
     const file = path.join(artifacts, 'koine-03', 'owner-answers-od-d2.json');
-    writeFileSync(file, '{"answer_id":"OD-D2","answers":[{"answer":"a"}]}\n');
+    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"a"}]}\n');
     const sum = createHash('sha256').update(readFileSync(file)).digest('hex');
-    await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
     // As the rule writes it, and as a path from the worktree to the same file: both written as the former.
     for (const given of ['koine-03/owner-answers-od-d2.json', '../../../artifacts/koine-03/owner-answers-od-d2.json']) {
-      const p = await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', 'a', '--answered-by', 'owner', '--file', given, '--json']));
+      const p = await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'a', '--answered-by', 'owner', '--file', given, '--json']));
       expect(p.code, p.text).toBe(0);
       expect(p.text).toContain('"file": "koine-03/owner-answers-od-d2.json"');
       expect(p.text).toContain(`"sha256": "${sum}"`);
@@ -310,7 +310,7 @@ describe('drafts and the stale expect (no 2, 4)', () => {
   it('a preview printed with --json is a draft: the standard output is the draft alone (the mode on the standard error; the D5 trial); written from it, the stored event is the previewed one', async () => {
     const s = setup();
     await seed(s);
-    const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'owner-decision', '--criteria', 'D1', '--on', 'OD-D1', '--until', '—', '--json']));
+    const p = await tool(s, withKoine(s, ['wait.set', A, '--reason', 'owner-decision', '--criteria', 'D1', '--on', 'OD-D01', '--until', '—', '--json']));
     expect(p.code).toBe(0);
     expect(p.err).toContain('koine: 影子 in the effectivity table, mode shadow');
     // The output as a shell writes it to a file (`> draft.json`), nothing taken off.
@@ -387,7 +387,7 @@ describe('numbers (no 16–24)', () => {
     expect((await tool(s, withKoine(s, ['take', 'OD-D']))).text).toContain('preview: with --write');
     const t = await tool(s, withKoine(s, ['take', 'OD-D', '--write']));
     expect(t.code, t.text).toBe(0);
-    expect(t.out.at(-1)).toBe('OD-D1 (shadow: a trial for comparison; it does not go into a record, 三种模式)');
+    expect(t.out.at(-1)).toBe('OD-D01 (shadow: a trial for comparison; it does not go into a record, 三种模式)');
     // The shadow trial lease is in the shadow group: main's leases hold nothing (no 85).
     expect(s.server.events).toMatchObject([{ type: 'id.lease', mode: 'shadow', subject: 'OD-D' }]);
   });
@@ -403,7 +403,7 @@ describe('numbers (no 16–24)', () => {
     expect(readFileSync(rec, 'utf8')).toBe(text);
     const w = await tool(s, withKoine(s, ['fill', 'r.md', '--write']));
     expect(w.code, w.text).toBe(0);
-    expect(readFileSync(rec, 'utf8')).toBe('# r\n\n- OD-D1 and OD-D2; again OD-D1.\n- DD-1\n');
+    expect(readFileSync(rec, 'utf8')).toBe('# r\n\n- OD-D01 and OD-D02; again OD-D01.\n- DD-01\n');
     expect(s.server.events.map(e => [e.type, e.subject, e.mode])).toEqual([['id.lease', 'OD-D', 'ledger'], ['id.lease', 'DD', 'ledger']]);
     // In a shadow trial nothing is taken for a record.
     const sh = setup();
@@ -413,7 +413,7 @@ describe('numbers (no 16–24)', () => {
     expect(refused.text).toContain('numbers of a shadow trial do not go into a record');
     expect(sh.server.events).toEqual([]);
     expect(placeholders(spec, new Map([['f', '{{XX:a}}']]))).toBeInstanceOf(Error);
-    expect(filled(new Map([['f', '{{DD:a}} {{DD:b}}']]), new Map([['DD:a', 'DD-3']])).get('f')).toBe('DD-3 {{DD:b}}');
+    expect(filled(new Map([['f', '{{DD:a}} {{DD:b}}']]), new Map([['DD:a', 'DD-03']])).get('f')).toBe('DD-03 {{DD:b}}');
   });
 
   it('a project in 台账 takes numbers only from its own lease; ADR numbers wait for every project (no 20)', async () => {
@@ -1193,7 +1193,7 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
   it('kept: a guard\'s refusal exits 1 as refused; the other commands\' internal is said as before', async () => {
     const s = setup();
     await seed(s);
-    const g = await tool(s, withKoine(s, ['slot.assign', A, '--decision', 'OD-D7', '--write']));
+    const g = await tool(s, withKoine(s, ['slot.assign', A, '--decision', 'OD-D07', '--write']));
     expect([g.code, g.text.includes('refused: decision-unanswered')]).toEqual([1, true]);
     // refused by the guards at the write, the preview having passed
     const real = s.agent.handle.bind(s.agent);
@@ -1239,7 +1239,7 @@ describe('what was refused when posted later says when, and whose event it was (
   /** An importer's event of koine and a session's, both queued while homelab is down, and both stale when it is back. */
   async function twoRefused(s: Setup): Promise<void> {
     await seed(s);
-    const draft = { type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', payload: { fact: 'decision.row', value: { id: 'OD-D9', removed: true }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } };
+    const draft = { type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', payload: { fact: 'decision.row', value: { id: 'OD-D09', removed: true }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } };
     const post = s.server.post.bind(s.server);
     // homelab answers the importer's reading and not its post
     s.server.post = async () => {
@@ -1341,7 +1341,7 @@ describe('the project is the one of the process\'s working directory (koine/0.3/
     expect(existsSync(path.join(s.koine, 'draft.json'))).toBe(false);
     // --file: the artifacts directory first, then INIT_CWD.
     writeFileSync(path.join(elsewhere, 'answer.json'), '{"answer":"c"}\n');
-    expect((await tool(s, withKoine(s, ['task.pause', A, '--decision', 'OD-D1', '--record', 'r', '--write']))).code).toBe(0);
+    expect((await tool(s, withKoine(s, ['task.pause', A, '--decision', 'OD-D01', '--record', 'r', '--write']))).code).toBe(0);
     const u = await tool(s, withKoine(s, ['task.unpause', A, '--file', 'answer.json', '--record', 'r', '--write']), { initCwd: elsewhere });
     expect(u.code, u.text).toBe(0);
     expect(s.server.events.at(-1)).toMatchObject({ type: 'task.unpause', project: 'koine', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"c"}\n').digest('hex') } });
@@ -1370,8 +1370,8 @@ async function withFiles(s: Setup): Promise<void> {
   expect((await tool(s, withKoine(s, ['id.lease', 'DD', '--from', '1', '--to', '10', '--write']))).code).toBe(0);
 }
 
-/** A finding.open (DD-1, or `o.id`) with `text` and the other cells as given; no assignee (the local preview's plan has no stage). */
-const findingOpen = (text: string, o: { id?: string; origin?: string; suggestion?: string } = {}) => ['finding.open', o.id ?? 'DD-1', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中',
+/** A finding.open (DD-01, or `o.id`) with `text` and the other cells as given; no assignee (the local preview's plan has no stage). */
+const findingOpen = (text: string, o: { id?: string; origin?: string; suggestion?: string } = {}) => ['finding.open', o.id ?? 'DD-01', '--stage', 'koine/0.3', '--date', '2026-12-07', '--severity', '中',
   '--origin', o.origin ?? 'koine/0.3/A03/T01 批 3', '--text', text, '--suggestion', o.suggestion ?? '改归 koine/0.3/A03/T01', '--assignees='];
 
 /** An `origin` linking a record not merged yet (DD-404–DD-406's first registrations, seq 6608–6610). */
@@ -1395,9 +1395,9 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
     }
     // written: the event holds the text as the session wrote it; the table escapes it (render.ts)
     expect((await tool(s, withKoine(s, [...findingOpen(piped), '--write']))).code).toBe(0);
-    expect(s.server.events.at(-1)).toMatchObject({ type: 'finding.open', subject: 'DD-1', payload: { text: piped } });
+    expect(s.server.events.at(-1)).toMatchObject({ type: 'finding.open', subject: 'DD-01', payload: { text: piped } });
     // a pipe already escaped (KD-239's page) is no column break: nothing shown
-    const again = await tool(s, withKoine(s, ['finding.note', 'DD-1', '--text', 'KD-239 的格写 `\\|\\|`', '--basis', 'koine#1', '--json']));
+    const again = await tool(s, withKoine(s, ['finding.note', 'DD-01', '--text', 'KD-239 的格写 `\\|\\|`', '--basis', 'koine#1', '--json']));
     expect(again.code, again.text).toBe(0);
     expect((JSON.parse(again.out.join('\n')) as Answer).outcomes![0]).not.toHaveProperty('rewrites');
   });
@@ -1433,14 +1433,14 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
     named(await tool(s, withKoine(s, findingOpen('t', { origin: bad }))), 'payload.origin', 'T14 来源');
     named(await tool(s, withKoine(s, findingOpen('t', { suggestion: bad }))), 'payload.suggestion', 'T14 建议归属');
     expect((await tool(s, withKoine(s, [...findingOpen('t'), '--write']))).code).toBe(0);
-    named(await tool(s, withKoine(s, ['finding.note', 'DD-1', '--text', bad, '--basis', 'koine#1'])), 'payload.text', 'T14 建议归属');
-    named(await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', bad, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.question', 'T12 待决定事项');
-    named(await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--options', bad, '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.options[1]', 'T12 推荐默认值与决定前的处理');
-    expect((await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']))).code).toBe(0);
+    named(await tool(s, withKoine(s, ['finding.note', 'DD-01', '--text', bad, '--basis', 'koine#1'])), 'payload.text', 'T14 建议归属');
+    named(await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', bad, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.question', 'T12 待决定事项');
+    named(await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', bad, '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.options[1]', 'T12 推荐默认值与决定前的处理');
+    expect((await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']))).code).toBe(0);
     writeFileSync(path.join(s.koine, 'answer.json'), '{"answer":"a"}\n');
-    named(await tool(s, withKoine(s, ['decision.answer', 'OD-D2', '--answer', bad, '--answered-by', 'owner', '--file', 'answer.json'])), 'payload.answer', 'T13 结论');
+    named(await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', bad, '--answered-by', 'owner', '--file', 'answer.json'])), 'payload.answer', 'T13 结论');
     // two problems: both named, the first's item the code
-    const two = await tool(s, withKoine(s, findingOpen(bad, { id: 'DD-2', suggestion: '另见 progress/projects/koine-0.3.md:3' })));
+    const two = await tool(s, withKoine(s, findingOpen(bad, { id: 'DD-02', suggestion: '另见 progress/projects/koine-0.3.md:3' })));
     expect(two.text).toMatch(/refused: cell-citation: payload\.text \(T14 发现\), cell-citation: .*; payload\.suggestion \(T14 建议归属\), cell-citation: the line citation progress\/projects\/koine-0\.3\.md:3 /);
   });
 
@@ -1449,7 +1449,7 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
   const outsideCase = async (s: Setup, o: { unreachable?: boolean }) => {
     const at = { cwd: path.join(s.root, 'repos/koine'), ...o };
     // a decision asked from the main checkout: its question cites a line unpinned
-    const c = await tool(s, withKoine(s, ['decision.open', 'OD-D2', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x']), at);
+    const c = await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x']), at);
     expect(c.text).toContain('is in no worktree');
     if (o.unreachable) expect(c.text).toContain('local preview on origin/ledger');
     expect.soft([c.code, c.text]).toEqual([1, expect.stringContaining('refused: cell-citation: payload.question (T12 待决定事项), cell-citation: the line citation atlas/ledger/rollback/rollback.ts:300 names atlas/ledger/rollback/rollback.ts without a commit')]);
@@ -1468,7 +1468,7 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
     await outsideCase(s, {});
     // written from outside: the drafts the preview refuses are not queued; the one it passes waits
     const outside = { cwd: path.join(s.root, 'repos/koine') };
-    for (const argv of [['decision.open', 'OD-D2', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'], [...findingOpen('t', { origin: OUTSIDE_UNMERGED }), '--project', 'koine']]) {
+    for (const argv of [['decision.open', 'OD-D02', '--project', 'koine', '--question', '见 atlas/ledger/rollback/rollback.ts:300', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'], [...findingOpen('t', { origin: OUTSIDE_UNMERGED }), '--project', 'koine']]) {
       expect.soft((await tool(s, withKoine(s, [...argv, '--write']), outside)).code).toBe(1);
     }
     expect.soft(s.deps.store.project('koine').queue).toEqual([]);
@@ -1517,8 +1517,8 @@ describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发
 
 describe('the command line', () => {
   it('lists, maps and switches', () => {
-    const a = parseArgv(['decision.open', 'OD-D2', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
-    expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D2'], switches: new Set(['write']) });
+    const a = parseArgv(['decision.open', 'OD-D02', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
+    expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D02'], switches: new Set(['write']) });
     expect(draftOf('decision.open', a, { spec, pathsFrom: '/' }).payload).toMatchObject({ options: ['a', 'b, c'], criteria: ['x#D1', 'y#D2'] });
     expect(parseArgv(['id', 'verify', '--rev', 'x']).command).toBe('id verify');
     expect(draftOf('batch.open', parseArgv(['batch.open', A, '--batch', '2', '--criteria', 'D1', '--agents', '4']), { spec, pathsFrom: '/' }).payload).toMatchObject({ agents: { total: 4 } });

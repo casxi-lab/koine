@@ -92,6 +92,14 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(leasedDD, open)).toBeNull();
     expect(judge(leasedDD, { ...open, subject: 'OD-D246' })).toBe('number-not-leased');
   });
+  it('a new number not in its two- or three-digit form is refused, a finding\'s and a decision\'s (DD-494)', () => {
+    const leased = [stored(1, 'id.lease', 'DD', { from: 1, to: 20 }), stored(2, 'id.lease', 'OD-D', { from: 1, to: 20 })];
+    const finding = { type: 'finding.open', payload: { stage: 'koine/0.3', date: '2026-12-22', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] } };
+    const decision = { type: 'decision.open', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } };
+    const said = (ev: object, subjects: string[]) => subjects.map(subject => judge(leased, { ...ev, subject } as Parameters<typeof judge>[1]));
+    expect(said(finding, ['DD-06', 'DD-12', 'DD-6', 'DD-006', 'DD-012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
+    expect(said(decision, ['OD-D06', 'OD-D12', 'OD-D6', 'OD-D006', 'OD-D012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
+  });
   it('decision.answer: only to a question asked, transcribed', () => {
     const answer = { type: 'decision.answer', subject: 'OD-D236', payload: { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, source: 'transcribed' };
     expect(judge(leasedDD, answer)).toBe('decision-not-open');
@@ -181,8 +189,16 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge([stored(1, 'rollback', 'koine', { stage: '0.3', commit: COMMIT })], v)).toBeNull();
   });
   it('numbers of a prefix: subjects and the other way round', () => {
-    expect(numberSubject('DD', 12)).toBe('DD-12');
-    expect(numberSubject('OD-D', 12)).toBe('OD-D12');
+    expect([1, 9, 10, 12, 99, 100, 494].map(n => numberSubject('DD', n))).toEqual(['DD-01', 'DD-09', 'DD-10', 'DD-12', 'DD-99', 'DD-100', 'DD-494']);
+    expect([1, 9, 10, 12, 99, 100, 664].map(n => numberSubject('OD-D', n))).toEqual(['OD-D01', 'OD-D09', 'OD-D10', 'OD-D12', 'OD-D99', 'OD-D100', 'OD-D664']);
+    // What the number of a prefix is written as is what the reference form of the rule page accepts (引用的写法; DD-494).
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    expect(page).toContain('；`-`，2–3 位数字 | `KD-65` |');
+    expect(page).toContain('或 `D`，2–3 位数字 | `OD-K09`、`OD-D108` |');
+    for (const p of ['FD', 'KD', 'OD-F', 'OD-K']) for (const n of [1, 9, 10, 100, 999]) {
+      expect(numberSubject(p, n)).toMatch(/^(?:[A-Z]{2}-|OD-[A-Z])[0-9]{2,3}$/);
+      expect(splitNumber(numberSubject(p, n))).toEqual({ prefix: p, n });
+    }
     expect(splitNumber('OD-K7')).toEqual({ prefix: 'OD-K', n: 7 });
     expect(splitNumber('CD-40')).toEqual({ prefix: 'CD', n: 40 });
   });
