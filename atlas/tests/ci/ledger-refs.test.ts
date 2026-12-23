@@ -154,8 +154,8 @@ const NEW = 'progress/history/koine/2026-12-06-a05-t01-batch2.md';
 describe('the numbers on a line and the prefixes the ledger leases', () => {
   const { prefixes, projects } = leasedPrefixes(SPEC);
 
-  it('leases the five projects’ prefixes, not the frozen ones', () => {
-    expect([...projects].sort()).toEqual(['kalyx', 'koine', 'kosmo', 'krepi', 'kyto']);
+  it('leases the six projects’ prefixes, not the frozen ones', () => {
+    expect([...projects].sort()).toEqual(['kalyx', 'koine', 'kosmo', 'krepi', 'krino', 'kyto']);
     expect(prefixes).not.toContain('ED');
     expect(prefixes).not.toContain('DS');
   });

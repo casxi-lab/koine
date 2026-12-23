@@ -88,8 +88,8 @@ describe('the table spec of docs/governance/metadata.md', () => {
       key: 'kalyx', name: 'kalyx', findingPrefix: 'CD', decisionLetter: 'C', streams: ['F', 'P', 'V'],
       codeShapes: ['[A-Z]{1}[0-9]{1,2}', '[A-Z]{1}[0-9]{1}[a-z]{1}', '[A-Z0-9]+(-[A-Z0-9]+)+'],
     });
-    expect([...SPEC.findingPrefixes()]).toEqual([['KD', 'krepi'], ['CD', 'kalyx'], ['UD', 'kosmo'], ['MD', 'kyto'], ['ED', 'kyma'], ['DD', 'koine'], ['DS', 'system']]);
-    expect([...SPEC.decisionLetters().keys()]).toEqual(['K', 'C', 'U', 'M', 'D']);
+    expect([...SPEC.findingPrefixes()]).toEqual([['KD', 'krepi'], ['CD', 'kalyx'], ['UD', 'kosmo'], ['MD', 'kyto'], ['FD', 'krino'], ['ED', 'kyma'], ['DD', 'koine'], ['DS', 'system']]);
+    expect([...SPEC.decisionLetters().keys()]).toEqual(['K', 'C', 'U', 'M', 'F', 'D']);
   });
 
   it('gives nothing without the 表类型 section, and names a type it cannot read', () => {
