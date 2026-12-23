@@ -258,6 +258,7 @@
 | CD-182 | 2026-12-23 | OPEN | 起草 `kalyx/0.3/V02/T03` 的开工记录时查到（推出，没有实跑） | （高）上下文组件的 A3 目标照现行源码登记不了。① `Observer` 与 `CancelFlag` 同在 `src/context/observer.rs`，第 10 行用了 `std::sync::atomic`（`kalyx@62c3dfc38:src/context/observer.rs:10`）；目标到达或切断的函数所在的文件要进契约的模块清单，进了清单就受可证明子集检查，而它拒绝 `atomic`。② 目标到达的 `String::from` 也是 `result-states` 的外部项，两个目标不许重名，与 CD-130 同一类 | 由 `kalyx/0.3/V02/T03` 批 1 的源码改写 PR 处理，行为不变：时钟与探针各包进句柄，原子类型移到清单以外的文件，`String::from` 收进本模块的私有函数。审查通过后、加 `full-check` 前试提取一次，结果与冻结清单不同就停下 | `kalyx/0.3/V02/T03` |
 | CD-183 | 2026-12-23 | OPEN | 起草 `kalyx/0.3/V05/T04` 的开工记录时查到（草稿未入库） | （低）编码契约说每个值种类在所属组件的契约里都有准确的存储费用公式（`kalyx@62c3dfc38:docs/components/encoding/contract.md:1567`），与事实不符：用户函数只写了捕获一项，程序、随机流与两个高阶迭代阶段（`Map`、`Filter`）没有写 | 由 `kalyx/0.3/V05/T04` 批 1 的陈述 PR 补齐公式，照它冻结的形状表；契约那一句随之成立 | `kalyx/0.3/V05/T04` |
 | CD-184 | 2026-12-23 | OPEN | 起草 `kalyx/0.3/F06/T00` 的开工记录时查到（草稿未入库） | （低）ADR-0105 的 DP07 定 0.3 不做 `member` 与 `promote`，冻结用例中因此有 8 行不能照搬（`line_296`–`299`、`line_306`–`309`，5 行直接用到，3 行在它们的下游），而差异清单现有的 18 个类别没有一类对应 | `kalyx/0.3/F06/T00` 批 2 登记这 8 行时写明原因与依据；类别由 `kalyx/0.3/F07/T02` 连同差异清单一起交负责人接受 | `kalyx/0.3/F06/T00`、`kalyx/0.3/F07/T02` |
+| CD-185 | 2026-12-23 | OPEN | `kalyx/0.3/F03/T04` 批 2（`kalyx#203`）并入 main 时查到 | （低）`src/value/collection/tree.rs` 中 `Tree` 的注释写只有 `take_children` 把子树移走（`kalyx#202` 改的）。`kalyx#203` 合入后不全真：`src/value/collection/literal.rs` 的 `finished` 用 `std::mem::take` 把子树移进五种载荷。行为没有问题 | 由 `kalyx/0.3/F07/T02` 与别的注释改正一起改准这一句；在它之前若有任务要改 `tree.rs`，可以顺带改掉 | `kalyx/0.3/F07/T02` |
 
 ### 已处置
 
