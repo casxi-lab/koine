@@ -1,0 +1,32 @@
+row	line	operation	contract	arguments	registers	rights	spec	stop
+O01	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:410	copy	Capabilities	source, slot	2	`source`: GRANT	`Checks.source 0`	无
+O02	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:411	derive	Capabilities	source, rights, slot, badge	4	`source`: GRANT and every requested right	`Checks.source rights`	无
+O03	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:412	close	Capabilities	handle	1	`handle`: None	`Checks.close`	无
+O04	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:413	revoke	Capabilities	handle	1	`handle`: REVOKE	`Checks.revoke`	无
+O05	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:414	call	IPC	endpoint, words (2), deadline, transfer	由清单定	`endpoint`: SEND; the source of a transfer: GRANT and the requested rights	`Use.call`；转授的源 `Checks.source rights`	block（IPC 组合，V06/T00 已对齐）
+O06	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:415	receive	IPC	endpoint, deadline, reply_slot, transfer_slot	4	`endpoint`: RECEIVE, for its bound thread	`Use.receive`	block（IPC 组合，V06/T00 已对齐）
+O07	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:416	reply	IPC	reply, words (2)	3	`reply`: REPLY	`Use.reply`	无
+O08	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:417	signal	Waits	target, bits	2	`target`: SIGNAL on a notification	`Use.signal`	无
+O09	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:418	wait	Waits	handle, deadline	2	`handle`: WAIT on a notification	`Use.wait`	block
+O10	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:419	sleep	Waits	deadline	1	None	无	block
+O11	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:420	wait_set_add	Waits	position, handle	2	`handle`: WAIT on a notification, or RECEIVE on an endpoint	`Use.wait` 或 `Use.receive`，依源的种类	无
+O12	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:421	wait_set_remove	Waits	position	1	None	无	无
+O13	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:422	wait_set_wait	Waits	deadline	1	None	无	block
+O14	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:423	yield	Scheduler	无	0	None	无	yield_now
+O15	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:424	create_endpoint	Creation	create, thread, slot	3	`create`: CREATE on the caller's process; `thread`: CONTROL	`Use.create`、`Use.bindReceiver`	无
+O16	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:425	create_notification	Creation	create, slot	2	`create`: CREATE on the caller's process	`Use.create`	无
+O17	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:426	spawn_begin	Creation	create, slots_and_masks, page_shares, object_shares, image	5	`create`: CREATE on the caller's process	`Use.create`	无
+O18	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:427	spawn_segment	Creation	offset, file_bytes, address, memory_bytes, flags	5	None	无	无
+O19	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:428	spawn_grant	Creation	source, rights, slot	3	`source`: GRANT and every requested right	`Checks.source rights`	无
+O20	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:429	spawn_commit	Creation	create, entry, class_and_ceiling, amount_control, amount_interactive, amount_background	6	`create`: CREATE on the caller's process; the source of each grant: GRANT and its rights	`Use.create`；每个 grant 的源 `Checks.source rights`	无
+O21	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:430	spawn_abort	Creation	无	0	None	无	无
+O22	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:431	reserve	VM	address, pages	2	None: it takes no handle	无	无
+O23	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:432	commit	VM	address, pages	2	None: it takes no handle	无	无
+O24	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:433	decommit	VM	address, pages	2	None: it takes no handle	无	无
+O25	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:434	mprotect	VM	address, pages, protection	3	None: it takes no handle	无	无
+O26	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:435	release	VM	address	1	None: it takes no handle	无	无
+O27	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:436	exit	Lifecycle	code	1	None	无	无
+O28	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:437	kill	Lifecycle	process	1	`process`: CONTROL	`Use.kill`	无
+O29	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:438	query	Lifecycle	process, selector	2	`process`: OBSERVE	`Use.query`	无
+O30	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:439	reap	Lifecycle	process	1	`process`: CONTROL, with the caller's process its owner	`Use.reap`	无
+O31	krepi@ea4f29f:docs/domains/runtime-sdk/dispatch/contract.md:440	watch	Lifecycle	process, notification, bits	3	`process`: OBSERVE; `notification`: SIGNAL	`Use.subscribe`、`Use.signal`	无
