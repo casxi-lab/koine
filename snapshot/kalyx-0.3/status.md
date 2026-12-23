@@ -51,7 +51,7 @@
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；批 2（implementing）；[2026-12-23-f05-t00-batch1](../../progress/history/kalyx/2026-12-23-f05-t00-batch1.md) |
 | kalyx/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F05/T02 | IN PROGRESS | NOT RUN | D1、D3–D5 勾选；批 4（review）；[2026-12-23-f05-t02-batch3](../../progress/history/kalyx/2026-12-23-f05-t02-batch3.md) |
+| kalyx/0.3/F05/T02 | IN PROGRESS | NOT RUN | D1、D3–D5 勾选；批 4（verifying）；[2026-12-23-f05-t02-batch3](../../progress/history/kalyx/2026-12-23-f05-t02-batch3.md) |
 | kalyx/0.3/F05/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
