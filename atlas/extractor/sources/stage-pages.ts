@@ -21,7 +21,8 @@
 //   the 承接任务 column (`reserved-next-step`; ADR-0056 decisions 11 and 14): IN PROGRESS starts an item; PLANNED
 //   without an OPEN entry that names it is idle and starts none; in koine (PROJECT_RULES.reservedFirst of
 //   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE, takes an active slot and starts
-//   an item. The join compares the other tasks' slots with `## 下一步` and says nothing of these (0.3's DD-225).
+//   an item. The join compares the slots of TS-17 with `## 下一步` (`active-slot-mismatch`), reserved rows included, and
+//   has no check of its own for these (0.3's DD-223).
 // - The current stage status pages (the first link of the record cell of each row of the progress overview's project
 //   table, T16, with their milestone pages), except those of UNREWRITTEN_STATUS_PAGES (koine/0.2/G01/T00, D2 and D3;
 //   docs/governance/metadata.md#计划与状态页的表): a task row's note names no queue position

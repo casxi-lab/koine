@@ -285,7 +285,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `decidedBy` and `answeredBy` (its `ledger.answeredBy`); and the `concludes` edges. A field that
   `default` does not name has no mark yet, which says nothing of where its values come from, and is
   not to be counted as read by structure; a bundle without `origins` was written before the marks.
-  A marked field with a value no code marked is the error `origin-missing`.
+  A marked field with a value no code marked is the error `origin-missing`. A task without a T56 row
+  has the work state of its row on the export's rendered page, marked `ledger` and without a seq. A
+  field made of several sources has the mark of the register's part: `decidedBy` is `ledger` when the
+  ledger names one of them, though the ADRs that conclude the decision come from their heads (the
+  `concludes` edge says so). A seq of 0 is T56's: no event of the task yet.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
   HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
@@ -840,9 +844,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   (`Task.reserved`); while PLANNED it is runnable only when a finding it handles is open: by the
   column of an OPEN row of its own status page where that page has the column
   (`Version.assigneeColumn`), else by the tasks of an open finding of any page. Where the page has
-  the column, an idle reserved row that 下一步 lists and an IN PROGRESS one it does not are the
-  error `reserved-next-step` of the stage checks (below), and nothing else reports them (0.3's
-  DD-225); of a switched project `active-slot-mismatch` compares them with T56's `slot`.
+  the column, the stage checks (below) judge a reserved row against 下一步 (the error
+  `reserved-next-step`), and the join has no check of its own for an idle one that is listed or an
+  IN PROGRESS one that is not (0.3's DD-223). Its comparison of 下一步 with the slots of TS-17
+  (`active-slot-mismatch`) still names such a row when the two differ, as when the item of an idle
+  row is tagged 活动; of a switched project `active-slot-mismatch` compares reserved rows with T56's
+  `slot`.
 - Active slots (TS-17) are computed over each stage's 推进队列 and cross-checked with 下一步
   (`active-slot-mismatch`): the first N runnable items of the queue, N being the one row of the
   table in the `## 活动位数` section of the stage's status page (T54 of
