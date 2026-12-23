@@ -242,11 +242,13 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    `koine` (that clone), `fetchMinutes`, `peercred` (the installed `peercred.node`, an absolute
    path; there is no default) and `cwdHelper` (the working-directory helper's socket of step 10, an
    absolute path; there is no default, and the agent does not start without it).
-5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `TMPDIR` the directory of
-   step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as root to
-   `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
+5. `launchd/ledger-agent.plist` (`UserName` the agent's user, `KeepAlive`, `ProcessType` Interactive,
+   `TMPDIR` the directory of step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as
+   root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
    `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
-   building and installing the bundle again (the lease sizes, among others, are the installed code's).
+   building and installing the bundle again (the lease sizes, among others, are the installed code's), and the
+   plist too when the template changed: launchd reads it when the job is loaded, so boot the job out and bootstrap
+   it again.
    Every directory above the bundle, `peercred.node`, the config, the Node and the plist is owned by
    root and writable by no one else, so none of them can be renamed and replaced.
 6. Check it twice: another user is refused at the directory's permissions; root, which passes them,
@@ -305,7 +307,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    lost), it then rebuilds its state from them, writing nothing, up to the last commit whose events
    the ledger holds, and reconciles on from there; otherwise from `since`. Its state is
    `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
-   the alarms by source: `git`, `main`, `github`, `self-check`, and the last hourly check). After
+   the alarms by source: `git`, `main`, `starts`, `github`, `self-check`, and the last hourly check). After
    the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
    session decides; the agent is stopped while `reconcile.json` is changed as
    [../README.md](../README.md#reconciler) says (After a stop), and started again.
