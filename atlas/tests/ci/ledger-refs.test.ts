@@ -36,7 +36,7 @@ const LIMIT = { timeout: 60_000 };
 const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 const TABLE = parseTableSpec(METADATA, parseCtx('0'.repeat(40))).spec!;
 const SPEC = ledgerSpec(TABLE);
-const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1' };
+const STAGES: Record<string, string> = { koine: '0.3', krepi: '0.1', kalyx: '0.2', kosmo: '0.1', kyto: '0.1', krino: '0.1' };
 
 /** tracking.md with the effectivity table only: project → state, at STAGES (or `stages`). */
 const tracking = (rows: Record<string, string>, stages: Record<string, string> = {}) =>
@@ -95,6 +95,7 @@ const POINTERS: Record<string, string> = {
   'progress/projects/kalyx-0.2.md': '# kalyx 0.2\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.2.0 | 未打 | — |\n\nkrepi 到达预警：截至 2026-12-06 未触发。\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
   'progress/projects/kosmo-0.1.md': '# kosmo 0.1\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0 | 未打 | — |\n',
   'progress/projects/kyto-0.1.md': '# kyto 0.1\n\n本页指向 atlas 台账。\n\n## 样件登记\n\n| 样件（型号） | 依据 | 数量 | 状态 | 记录 |\n| --- | --- | --- | --- | --- |\n| A | x | 1 | 在用 | — |\n',
+  'progress/projects/krino-0.1.md': '# krino 0.1\n\n本页指向 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n\n## 版本检查点\n\n| 检查点 | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0-dev.1 | 未打 | — |\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
 };
 const OLD = 'progress/history/koine/2026-11-20-a01-t00-batch1.md';
 const MERGED = 'progress/history/koine/2026-12-05-a05-t00-batch3.md';
@@ -152,10 +153,10 @@ const record = (head: Record<string, unknown>, body = '# 记录\n') => `---\n${O
 const NEW = 'progress/history/koine/2026-12-06-a05-t01-batch2.md';
 
 describe('the numbers on a line and the prefixes the ledger leases', () => {
-  const { prefixes, projects } = leasedPrefixes(SPEC);
+  const prefixes = leasedPrefixes(SPEC);
 
-  it('leases the five projects’ prefixes, not the frozen ones', () => {
-    expect([...projects].sort()).toEqual(['kalyx', 'koine', 'kosmo', 'krepi', 'kyto']);
+  it('leases the six projects’ prefixes, not the frozen ones', () => {
+    expect([...new Set(prefixes.map(p => SPEC.prefixes[p]))].sort()).toEqual(['kalyx', 'koine', 'kosmo', 'krepi', 'krino', 'kyto']);
     expect(prefixes).not.toContain('ED');
     expect(prefixes).not.toContain('DS');
   });
@@ -334,7 +335,7 @@ describe('references (rows 38–40)', () => {
 describe('ADR numbers (rows 37, 43)', () => {
   const five = { koine: '台账', krepi: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账' };
 
-  it('are taken in git, not judged, while a project that leases is not in 台账', LIMIT, async () => {
+  it('are taken in git, not judged, while one of the five is not in 台账', LIMIT, async () => {
     const w = world({ koine: '台账' });
     const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n照 ADR-0098。\n') }));
     expect(problems(r.lines)).toEqual([]);
@@ -370,9 +371,35 @@ describe('ADR numbers (rows 37, 43)', () => {
     const forged = world(five, { ledger: [...LEDGER, lease('koine', 'ADR', 103, 103, { key: OTHER })] });
     expect(problems((await step(forged, forged.change(adr('0103', ['koine'])))).lines))
       .toEqual([expect.stringMatching(/^error: ledger-ref-signature: ADR-0103: the signature of its lease/)]);
-    // Before every leasing project reads 台账, ADR files take their numbers in git as now.
+    // Before the five read 台账, ADR files take their numbers in git as now.
     const before = world({ koine: '台账' });
     expect(problems((await step(before, before.change(adr('0102', ['koine'])))).lines)).toEqual([]);
+  });
+
+  it('are judged while the five read 台账, whatever krino\'s row reads, and not once one of the five is rolled back (koine/0.3/A05/T11 D2; OD-D331, OD-D661)', LIMIT, async () => {
+    const ledger = [...LEDGER, floor('koine', 'ADR', 83)];
+    const read = async (rows: Record<string, string>) => {
+      const w = world(rows, { ledger });
+      const r = await step(w, w.change({
+        [NEW]: record({}, '# 记录\n\n照 ADR-0100 与 ADR-0098。\n'),
+        'docs/decisions/0102-x.md': '---\nkind: adr\ndate: 2026-12-07\nstatus: accepted\nprojects: [koine]\n---\n\n# ADR-0102：x\n',
+      }));
+      return [r.refs.allLedger, ...problems(r.lines).map(l => /^error: ([a-z-]+): .*?(ADR-\d{4}) (?:is new|and lies in no lease)/.exec(l)?.slice(1).join(' ') ?? l).sort()];
+    };
+    const judged = [true, 'ledger-ref-unleased ADR-0098', 'ledger-ref-unleased ADR-0102'];
+    expect({ 'no row': await read(five), 影子: await read({ ...five, krino: '影子' }), 台账: await read({ ...five, krino: '台账' }), 已回退: await read({ ...five, krino: '已回退' }) })
+      .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
+    expect(await read({ ...five, kalyx: '已回退', krino: '台账' })).toEqual([false]);
+  });
+
+  it('krino rolled back: its new ADR holds a number koine leased for it, its head naming koine too (koine/0.3/A05/T11 D2)', LIMIT, async () => {
+    const w = world({ ...five, krino: '已回退' }, { ledger: [...LEDGER, floor('koine', 'ADR', 83)] });
+    const adr = (n: string, projects: string[]) => ({ [`docs/decisions/${n}-x.md`]: `---\nkind: adr\ndate: 2026-12-07\nstatus: accepted\nprojects: [${projects.join(', ')}]\n---\n\n# ADR-${n}：x\n` });
+    const r = await step(w, w.change(adr('0100', ['krino', 'koine'])));
+    expect([r.refs.allLedger, r.failed, problems(r.lines)]).toEqual([true, false, []]);
+    // without koine in the head the number is another project's; one nobody leased is refused
+    expect(problems((await step(w, w.change(adr('0100', ['krino'])))).lines)).toEqual([expect.stringMatching(/^error: ledger-ref-other-project: ADR-0100 is new and leased to koine/)]);
+    expect(problems((await step(w, w.change(adr('0102', ['krino', 'koine'])))).lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: the new ADR file/)]);
   });
 
   it('gives the voided ADR numbers and the leased ones to the extractor (DD-265)', LIMIT, async () => {
@@ -430,6 +457,19 @@ describe('pointer pages (rows 44, 45)', () => {
     expect(r.failed).toBe(false);
   });
 
+  it('krino’s is 版本检查点, no other section of its page (koine/0.3/A05/T11 D1 (iii), D3)', LIMIT, async () => {
+    const six = world({ ...five, krino: '台账' });
+    const PAGE = 'progress/projects/krino-0.1.md';
+    const checkpoint = await step(six, six.change(edit(PAGE, '| v0.1.0-dev.1 | 未打 | — |', '| v0.1.0-dev.1 | v0.1.0-dev.1 | [记录](x.md) |')));
+    expect(problems(checkpoint.lines)).toEqual([]);
+    expect(checkpoint.failed).toBe(false);
+    for (const [section, row, line] of [['任务', '| krino/0.1/H02/T01 | IN PROGRESS | NOT RUN | x |', 7], ['发现登记', '| FD-06 | 2026-12-23 | OPEN | x | y | z | — |', 17]] as const) {
+      const other = await step(six, six.change(edit(PAGE, `## ${section}\n\n本节的内容在 atlas 台账。`, `## ${section}\n\n${row}`)));
+      expect(problems(other.lines), section).toEqual([expect.stringMatching(new RegExp(`^error: ledger-pointer-changed: the pointer page of krino \\(台账 at the first parent\\) changes outside ## 版本检查点; .*krino-0\\.1\\.md:${line}\\)$`))]);
+      expect(other.failed, section).toBe(true);
+    }
+  });
+
   it('passes a rollback and a new stage, which change the project’s row', LIMIT, async () => {
     const back = await step(w, w.change({ 'docs/governance/tracking.md': tracking({ ...five, koine: '已回退' }), 'progress/projects/koine-0.3.md': '# koine 0.3 阶段：当前状态\n\n## 任务\n\n| ID | 工作状态 | 验证结果 | 说明 |\n' }));
     expect(problems(back.lines)).toEqual([]);
@@ -444,7 +484,7 @@ describe('pointer pages (rows 44, 45)', () => {
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'krepi')).toBeUndefined();
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'koine')).toBe(11);
     expect(pointerChange(page, undefined, 'krepi')).toBe(0);
-    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'kyto']);
+    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'krino', 'kyto']);
   });
 });
 

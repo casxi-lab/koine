@@ -58,7 +58,7 @@ export interface Collision { token: string; path: string; line: number; message:
 
 /** The numbers `rev` uses first since it left `base` (merge base `from`): each once, at its first added line. */
 export async function newNumbers(git: GitRepo, spec: LedgerSpec, from: string, rev: string): Promise<NewNumber[]> {
-  const { prefixes } = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec);
   const diff = await git.lineDiff(from, rev);
   const seen = new Map<string, NewNumber>();
   for (const f of diff.files) {
@@ -108,7 +108,7 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  */
 export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string, base: string): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[] }> {
   const from = (await git.run(['merge-base', base, rev])).trim();
-  const { prefixes } = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec);
   const fresh = await newNumbers(git, spec, from, rev);
   const collisions: Collision[] = [];
   const onBase = await numbersInGit(git, base, fresh.map(x => x.token), prefixes, true);
