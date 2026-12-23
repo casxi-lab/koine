@@ -1,0 +1,15 @@
+statement	location	usage	refinement	note
+RealEnclosuresAndRounding	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Arithmetic.lean:36	引用	EncloseRefines;KernelInclusion	包含关系与向外舍入的定义；from_bounds 的前提照它写
+IntervalArithmeticInclusion	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Arithmetic.lean:58	引用	KernelInclusion	球运算的前提 BallDelivers 的结论取自它
+ComplexRectangleInclusion	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Arithmetic.lean:100	不用	-	复数矩形不在目标中
+MonotoneKernelsInclusion	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Arithmetic.lean:121	引用	KernelInclusion	三个 _run 由两端的包含推出整个区间的包含
+SeriesRemainderAndTaylorBounds	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Series.lean:38	引用	KernelInclusion	三个级数的余项界
+EvaluatorErrorBounds	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Series.lean:84	不用	-	0.5 的求值器所用的误差界
+SummationLoopAndProgress	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Series.lean:123	对照	SummerLoopRefines;SummerBoundVerbatim;SummerVectorWitnesses	summation 与 sumSeries；上限为 0 立即停止
+ElementarySeriesContracts	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Series.lean:173	对照	StopRuleRefines;ExpHooksRefine;LogHooksRefine;AtanHooksRefine;EncloseRefines;LogKernelsRefine;AtanKernelsRefine;PiRunRefines;KernelInclusion	估值下的停止规则、尾项系数、余项形状、约化与 Machin 公式
+DomainClassificationAndRoot	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Domains.lean:30	对照	KernelRunsRefine	只用 logPlacement 与 logOutcome；开方与反三角不在目标中
+ExpAndDomainOutcomes	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Domains.lean:80	对照	ExpPointRefines;KernelRunsRefine	expPoint 与先下端后上端的 expOutcome
+KernelAccountingAndCancellation	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Accounting.lean:34	对照	PowerTwoRefines;StopRuleRefines;ExpHooksRefine	只对照计费的位置与数额；取消的轮询在切断的 charge 之内，不精化
+PreValidationAndRollback	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Accounting.lean:90	对照	SummerRollbackRefines;KernelRunsRefine	checkPrecisionBits、preValidateLog 与 sumSeriesWithRollback
+ArithmeticAndKernelWitnesses	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Witnesses.lean:24	不用	-	具体的例子；本行的向量另算
+SeriesAndAccountingWitnesses	kalyx@c95c65589:verification/Kalyx/Statements/Enclosures/Witnesses.lean:70	不用	-	具体的例子；本行的向量另算
