@@ -12,4 +12,4 @@ kyto/0.1/H01/T00	COMPLETE	PASS	生效	4	ready	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	89
 kyto/0.1/H01/T01	COMPLETE	PASS	生效	1	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	9062
 kyto/0.1/M00/T00	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3836
 kyto/0.1/M00/T01	COMPLETE	PASS	生效	9	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	5906
-kyto/0.1/M00/T02	IN PROGRESS	NOT RUN	生效	6	recording	-	-	-	-	是	D1;D2;D3;D4;D5	-	10339
+kyto/0.1/M00/T02	COMPLETE	PASS	生效	6	recording	-	-	-	-	否	D1;D2;D3;D4;D5	-	10344

@@ -10,7 +10,7 @@
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | COMPLETE | PASS | HIL 输入注入与显示采集（第一段）；2 个任务；T00、T01 COMPLETE |
 | kyto/0.1/E00 | COMPLETE | PASS | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00–T04 COMPLETE |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| kyto/0.1/M00 | COMPLETE | PASS | 工具与结构草模；3 个任务；T00–T02 COMPLETE |
 
 ## 任务
 
@@ -29,7 +29,7 @@
 | kyto/0.1/E00/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-23-e00-t04-close](../../progress/history/kyto/2026-12-23-e00-t04-close.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 6（recording）；[2026-12-23-m00-t02-batch5](../../progress/history/kyto/2026-12-23-m00-t02-batch5.md) |
+| kyto/0.1/M00/T02 | COMPLETE | PASS | D1–D5 勾选；批 6；[2026-12-23-m00-t02-close](../../progress/history/kyto/2026-12-23-m00-t02-close.md) |
 
 ## 待负责人决定
 
