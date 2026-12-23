@@ -716,9 +716,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
     a link at a commit and a `koine@<commit>:<path>` are pinned), whatever its line says: that the
     link is only history is no reason to leave the commit out. One per line and target; documents of
     the other lifecycles (records, ADRs, proposals and research are reference unless their front
-    matter says otherwise) are not checked. A link that alone makes its target reachable from
-    `README.md` cannot be pinned (`doc-unreachable` takes no link with a scheme) and is registered
-    in `extractor-warnings.tsv`, as are those of a closed stage's status page.
+    matter says otherwise) are not checked. Registered in `extractor-warnings.tsv` are the links of a
+    closed stage's status page and those that cannot be pinned: one that alone makes its target
+    reachable from `README.md` (`doc-unreachable` takes no link with a scheme), and those on a line
+    with a bare reference, which the gate below judges once the line changes.
 - Backlinks (`backlinks.json`): each document's mentions of an entity, one per line, by the
   entity's id (an ADR file by its ADR id). A link pinned to a koine commit, `koine@<commit>:<path>`
   or `casxi-build@<commit>:<path>` (the commit may be in backticks; a line, a line range or an
