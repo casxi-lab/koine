@@ -64,7 +64,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-U150 | 可度量叶子（ADR-0113 决策 30 的 `Measure`）的内容类型与盒的类型，要不要在 `Debug + Eq + 'static` 之外再要求可以跨线程移动与共享（`Send + Sync`） | `kosmo/0.3/F02/T00` | 加上（推荐）：`Shell` 照旧能跨线程移动，现有测试不改；不加，照 ADR 原文：`Shell` 只能留在建它的线程里，重连测试的 7 处场景要改写 |
 
 ### 已决定
 
@@ -87,6 +86,7 @@
 | OD-U147 | 2026-12-23 | 照 ADR 做，差别写进开工记录，不再逐条问；用户感觉得到的由项目会话在进度报告里说明。ADR 自己没写清楚或两份 ADR 相抵的照旧问 | [2026-12-23-adr-0113-wording-plan-change](../../progress/history/kosmo/2026-12-23-adr-0113-wording-plan-change.md) |
 | OD-U148 | 2026-12-23 | 跟着更新：只要结果区显示的还是这一条，就和历史里的这一条一样 | [2026-12-23-f00-t01-close](../../progress/history/kosmo/2026-12-23-f00-t01-close.md) |
 | OD-U149 | 2026-12-23 | 跟着 krepi 改成两名：一名看需求、一名看 Lean 严格性，不设复核者，取更严的结论，改动由一名确认者核对，另照 krepi 的三样要求；负责人仍只抽查 | [2026-12-23-a2-review-plan-change](../../progress/history/kosmo/2026-12-23-a2-review-plan-change.md) |
+| OD-U150 | 2026-12-23 | 加上：`Measure` 与它的 `Boxes` 都写成 `Debug + Eq + Send + Sync + 'static`；ADR-0113 页首“后续变更”加一句，正文不改 | — |
 
 ## 发现登记
 
