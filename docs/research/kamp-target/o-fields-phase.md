@@ -119,7 +119,7 @@ $(0,0)$ 与 $(1,1)$ 都是水平线段，不是平衡点：一阶方程的水平
 **实际应用**
 
 - 常微分方程课程的第一步就是看斜率场，再在上面描解曲线。
-- TI-Nspire CX II 有 Slope 与 Direction 两种场，前者用于一个一阶方程，后者要恰好两个；ClassPad II 有一阶（Slope Field）、二阶（Phase Plane）与 $n$ 阶（无场）三类；HP Prime 与 GeoGebra 只有斜率场 [7][8][9][10]。TI-84、NumWorks、fx-CG50、fx-CG100、Desmos 的手册里没有找到微分方程图形。
+- TI-Nspire CX II 有 Slope 与 Direction 两种场，前者用于一个一阶方程，后者要恰好两个；ClassPad II 有一阶（Slope Field）、二阶（Phase Plane）与 $n$ 阶（无场）三类；HP Prime 与 GeoGebra 只有斜率场 [7]、[8]、[9]、[10]。TI-84、NumWorks、fx-CG50、fx-CG100、Desmos 的手册里没有找到微分方程图形。
 - 值得学的：GeoGebra 的格点数与线段长度分开调。容易误导的：名词混用，学生分不清图上的短线有没有方向。
 
 **接口与结果**
@@ -311,7 +311,7 @@ struct FieldStyle { density: Density, cue: ModulusCue, reference: Option<PowerOf
 **实际应用**
 
 - 课堂上最常做的是同一个方程配几个初值，看解族；其次是单摆、捕食模型的相图。
-- ClassPad II 的解可选向前、向后、双向，拖初值用手写笔；TI-Nspire 每个方程可加几组初值，非自治时要使用者给一个 $x$ 值才画方向场；GeoGebra 的终点可以小于起点，得到反向的解 [7][8][10]。
+- ClassPad II 的解可选向前、向后、双向，拖初值用手写笔；TI-Nspire 每个方程可加几组初值，非自治时要使用者给一个 $x$ 值才画方向场；GeoGebra 的终点可以小于起点，得到反向的解 [7]、[8]、[10]。
 - 值得学的是 GeoGebra 把起点绑在可动的点上。查过的手册里没有见到哪一家在图上写明“为什么停在这里”。
 
 **接口与结果**
@@ -450,7 +450,7 @@ struct StopInfo { reason: OdeStop, at_t: f64, edge: Option<Edge> }
 
 - matplotlib 的 `streamplot` 是更粗的变体：密度为 1 时全图分 30×30 格，每格至多一条线，种子从边界往里转，过短的线丢掉，每条一个箭头 [4]。Wolfram 的 `StreamPlot` 说明默认“密度大致均匀”，没有定义的地方不画 [11]。
 - 2001 年的用户实验 [5] 比了六种画法。画出积分曲线的几种都比箭头格点好。Turk–Banks 的优化流线判断粒子走向最快，准确度只比部分画法略好；三项任务合起来最好的是**规则格点播种的定长流线**。论文没有测 Jobard–Lefer，也说明有些差别不显著，所以它只支持“要画流线”，不支持“要用这种布置”。取 Jobard–Lefer 的理由是疏密均匀、没有随机数，这是研究的判断。箭头格点与流线互相补充，本域两样都给，默认只开箭头。
-- 随机优化的 Turk–Banks 1996 质量好但慢（同一张表里 20 到 47 秒），结果依赖随机种子，不取 [2][3]。最远点播种（Mebarki 等 2005）更快、线更长，要 Delaunay 剖分与稳健的几何判定；现成实现在 CGAL 里，是 GPL。间距 24 像素时线数只有几十条，先用不着。
+- 随机优化的 Turk–Banks 1996 质量好但慢（同一张表里 20 到 47 秒），结果依赖随机种子，不取 [2]、[3]。最远点播种（Mebarki 等 2005）更快、线更长，要 Delaunay 剖分与稳健的几何判定；现成实现在 CGAL 里，是 GPL。间距 24 像素时线数只有几十条，先用不着。
 - 出处只取算法，不取任何一家的源码。
 
 **接口与结果**
@@ -730,7 +730,7 @@ struct SeparatrixRequest { saddle: EquilibriumId, offset: OffsetPx /* ε，屏�
 
 **实际应用**
 
-- GeoGebra 把 `SolveODE` 的起点绑在自由点上，拖动点就重算；点也能用方向键移动，修饰键把步长乘 0.1 或 10。ClassPad II 用手写笔拖初值点，TI-Nspire 每个方程可列几组初值 [7][8][10]。
+- GeoGebra 把 `SolveODE` 的起点绑在自由点上，拖动点就重算；点也能用方向键移动，修饰键把步长乘 0.1 或 10。ClassPad II 用手写笔拖初值点，TI-Nspire 每个方程可列几组初值 [7]、[8]、[10]。
 - 课堂上的用法：同一方程放三五个初值看解族；拖一个初值找分界线。
 
 **接口与结果**
@@ -848,7 +848,7 @@ fn apply(spec: &mut OdeLayerSpec, edit: InitialPointEdit, step: (Q, Q)) -> Resul
 
 **实际应用**
 
-- TI-Nspire 让使用者选 Euler 或 Runge–Kutta 并设误差容限，下限 $10^{-14}$ [7]；GeoGebra 的容差写死在源码里，手册不说；ClassPad 与 HP Prime 的手册没有写方法 [8][9][10]。查过的手册里没有见到哪一家在图旁写“这是估计”。
+- TI-Nspire 让使用者选 Euler 或 Runge–Kutta 并设误差容限，下限 $10^{-14}$ [7]；GeoGebra 的容差写死在源码里，手册不说；ClassPad 与 HP Prime 的手册没有写方法 [8]、[9]、[10]。查过的手册里没有见到哪一家在图旁写“这是估计”。
 - 课堂上先要的是两句：这条线可信到什么程度，为什么停在这里。方法名与容差给要核对的人看（推断）。
 
 **接口与结果**

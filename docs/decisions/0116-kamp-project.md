@@ -53,7 +53,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
   - 改变 [ADR-0029](0029-kamp-krino-kyklo-repositories.md) 决策 4 中“CI 只用 GitHub 托管的 `ubuntu-24.04-arm` runner”一句对 kamp 的读法，正文不改：每版收尾另准在 x86_64 的托管机上手动跑一次（决策 9）。负责人的选项文字是“立项 ADR 里给 ADR-0029 补一条”；原句写“只用”，所以关系登作改变读法，并在 ADR-0029 页首的“后续变更”加注记，随本 PR 加入。
   - ADR-0029 的决策 3、决策 5 与复核条件第 1、2 条适用于 kamp：决策 5 写“三个仓库的工作启动时按跟踪约定另立项目”，本 ADR 即 kamp 的这一步；复核条件第 1 条的结论见决策 12，第 2 条（转公开）留到转公开时（决策 13）。
   - 落实 [ADR-0052](0052-krepi-long-term-plan.md) 决策 44 中 kamp 的一项：该条写六样组件“内容与版本到各自实例化时定”，本 ADR 为 kamp 立 Project，并定下版本。
-  - [ADR-0033](0033-kosmo-long-term-plan.md) 的决策 22 与复核条件中“kamp、kyklo、krino 之一在首次发布之前立项（决策 22）”一条适用于本次立项，复核结论见决策 10。
+  - [ADR-0033](0033-kosmo-long-term-plan.md) 的决策 22 与复核条件中“kamp、kyklo、krino 之一在首次发布之前立项（决策 22）”一条适用于本次立项，复核结论见决策 10。它的 B28 写 kamp 在立项时补登 IF-12，本 ADR 推后到 `kamp/0.1/C01/T00`，仍在 krepi 0.2 实例化之前，同 krino 的先例。
   - 落实 [ADR-0058](0058-koine-architecture-split.md) 决策 5：该条要求 kamp 立项时由立项的 ADR 写定两处文档的分界，见决策 11。
   - 版本结构遵循 [ADR-0024](0024-kalyx-refoundation.md) 决策 4，立项即写定各版的主题与门；图形的数学归 kalyx 与它的决策 19 一致。立项的形式延续 [ADR-0030](0030-kosmo-project.md) 与 [ADR-0087](0087-krino-project.md)。
   - [ADR-0079](0079-koine-plan-page-columns.md) 决策 1–5 适用于活动位数与会话（决策 3）；[ADR-0084](0084-koine-agent-model-effort.md) 决策 8、9、11、12、15 与 [ADR-0085](0085-koine-single-view-same-vendor.md) 适用于评审的档位（决策 22）。
@@ -79,7 +79,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
 1. **立项，只实例化 0.1（负责人已定，Q-N1、P-1；TS 规则与文件布局为规则推出）。** 在现有的 `casxi-lab/kamp` 中立 Project，现在只做 0.1。
    - P-1 一并批准了三样：目标全集、共用约定与九份域文档作 kamp 以后排计划的依据；立项；0.1 的范围与预算。选项文字是“目标全集、立项、0.1 的范围与预算一起批。合并之前你仍能改或否。”题面写明：不包含转公开、打标签与 0.2 开工，PR 审完还要再请负责人批准才合并。
    - 研究文档中标“研究的推荐”的取舍没有逐条问过，以后仍可逐条否决。
-   - TS-01–TS-19 适用于 kamp 的全部任务，读法写在 [读法表](../governance/task-scoping.md#读法表) 的 kamp 一列，以该表为准（ADR-0059）。koine 对各项目通行的规则，如记录的写法与长度上限、表的类型、负责人的回答文件、S 级任务用单份记录，对 kamp 同样适用（规则推出）。kamp 立项时没有切换到台账，工作态写在状态页上；什么时候切换由 koine 以后安排，切换之后的读法也写在该表。
+   - TS-01–TS-19 适用于 kamp 的全部任务，读法写在 [读法表](../governance/task-scoping.md#读法表) 的 kamp 一列，以该表为准（ADR-0059）。koine 对各项目通行的规则，如记录的写法与长度上限、表的类型、负责人的回答文件，对 kamp 同样适用（规则推出）。kamp 立项时没有切换到台账，工作态写在状态页上；S 级任务的单份记录也要到切换之后才用，在那之前照旧写开工与关闭两份（ADR-0083 决策 13）；什么时候切换由 koine 以后安排，切换之后的读法也写在该表。
    - 文件：总则 `plans/kamp.md`；版本计划 `plans/kamp-<版本>.md`；状态页 `progress/projects/kamp-<版本>.md`；目标全集 `plans/kamp-target-scope.md`，不分配里程碑与任务编号；研究在 `docs/research/kamp-target-foundations.md` 与 `docs/research/kamp-target/`，与目标全集不一致时以目标全集为准；历史 `progress/history/kamp/`。
 2. **编号（负责人已定，P-5、P-6；主线的划分规则与代码形状为设计定）。** 项目键 `kamp`，显示名 `casξ · kamp`。里程碑写 `kamp/<版本>/<主线><序号>`，任务再加 `/T<序号>`。发现从 WD-01 起，决定从 OD-W01 起，都跨版本接续。目标全集的代码形状为 `[A-Z]{1}[0-9]{2}`，九个域是 M、D、F、V、A、S、O、L、Z。三条主线：
    - C，契约与数据：分界、文档与绘图数据的格式、给别的项目的请求、图形规格、kalyx 数据的接入。
@@ -124,7 +124,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
 
 ### 仓库与依赖
 
-9. **CI（负责人已定，Q-N6；结果怎样记为设计定）。** 必过的检查仍只有托管 `ubuntu-24.04-arm` 上的一个作业，作业名 `cargo xtask check` 与规则集都不改（`kamp@87dc2ade:.github/workflows/check.yml:17`「runs-on: ubuntu-24.04-arm」）。每版收尾由 kamp 的会话手动在 x86_64 的托管机上跑一次同样的检查，这是 ADR-0029 决策 4 对 kamp 的一条例外。它不在推送与 PR 上触发，不进规则集。
+9. **CI（负责人已定，Q-N6；结果怎样记为设计定）。** 必过的检查仍只有托管 `ubuntu-24.04-arm` 上的一个作业，作业名 `cargo xtask check` 与规则集都不改（`kamp@87dc2ade:.github/workflows/check.yml:17`「runs-on: ubuntu-24.04-arm」）。每版收尾由 kamp 的会话手动在 x86_64 的托管机上跑一次同样的检查，这是 ADR-0029 决策 4 对 kamp 的一条例外。它不在推送与 PR 上触发，不进规则集；只手动触发的工作流由收尾任务 `kamp/0.1/E01/T00` 加。
    - 结果写进检查点记录。与 Arm 上不同时登记发现，不挡标签；相同时，标签说明才可以写“换处理器也相同”。
    - 它抓的是代码里依赖平台的写法，不是使用者会碰到的问题（题面）。
 10. **以 submodule 锁 kosmo 的标签提交（规则推出，ADR-0033 决策 22；目录与首次锁的版本为设计定）。** 这是 ADR-0033 复核条件“kamp、kyklo、krino 之一在首次发布之前立项”的复核结论：kosmo 还没有对外发布，kamp 照它的决策 22 过渡。
@@ -144,7 +144,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
     | 过时之处 | 位置 | 何时改 |
     | --- | --- | --- |
     | 写作经“GUI bridge”上屏，或渲染路径由 krepi 决定、还没有定；实际已定在 CPU 上画（ADR-0049 决策 3） | `README.md` 70–74；`AGENTS.md` 21–22；`docs/scope.md` 45–48、69、71、74、97–98、117–119 | 0.1 |
-    | 只把 kosmo 说成界面与外壳，没有说它是框架 | `README.md` 80 | 0.1 |
+    | 只把 kosmo 说成界面与外壳，没有说它是框架 | `README.md` 80；`docs/scope.md` 50–53 | 0.1 |
     | 写着还没有公开的 kyklo 仓库的路径 | `README.md` 84 | 0.1，最晚在转公开之前 |
     | 取消的作业什么也不发布，照字面停止之后什么也不留 | `AGENTS.md` 17–19；`docs/scope.md` 74 | 0.1，照决策 17 |
     | 应用生命周期缺提供的区域类型与应用之间的调用；是否复用绘图库、屏幕与键盘写着没有定 | `docs/scope.md` 76、120–124、136 | 0.1 |
@@ -152,7 +152,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
     | 平移缩放归谁、与 kalyx 和 kosmo 的分界写着没有定 | `README.md` 37–38；`docs/scope.md` 71、125–132 | 分界 ADR 合入之后，在 0.3 |
     | 拟合图归谁、响应时间写着没有定 | `docs/scope.md` 107–109、133–135；137–139 | 前一件等 Q-C10，后一件等实测 |
 
-    kosmo 登记的 UD-26（三仓的 README 把 kosmo 称为 user interface and shell）写明由各仓首个改 README 或范围页的任务纳入（`koine@6c4d5b4b6:progress/projects/kosmo-0.1.md:284`「三仓有工作时由其首个改动 README 或范围页的任务纳入」）；kamp 的一份就是这个任务，改完由项目会话告知 kosmo。
+    kosmo 登记的 UD-26（三仓的 README 与范围页把 kosmo 称为 user interface and shell）写明由各仓首个改 README 或范围页的任务纳入（`koine@6c4d5b4b6:progress/projects/kosmo-0.1.md:284`「三仓有工作时由其首个改动 README 或范围页的任务纳入」）；kamp 的一份就是这个任务，改完由项目会话告知 kosmo。
 
 13. **公开（转公开另行授权为规则推出，ADR-0029 决策 3；写法为设计定）。** kamp 现在私有，什么时候转公开没有定（Q-C3），本 ADR 不授权。写进 kamp 仓库的文字、提交说明与 PR，从现在起就照公开仓库写：英文，不写里程碑、任务与决定的编号，不提私有仓库，免得转公开之前返工。`kamp/0.1/E00/T01` 先把已有的全部提交查一遍有没有不该公开的内容；真要转公开时，对新增的提交再查一遍。
 
@@ -205,7 +205,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
 ### 规则
 
 20. **PR 怎样数（规则推出，TS-03 末句；同 kalyx 与 krino）。** 按实现仓库的 PR 计：`koine@6c4d5b4b6:docs/governance/task-scoping.md:24`「同一批在 koine 的记录 PR（开工记录、历史记录、状态行）不另计；只改 koine 的任务按 koine 的 PR 计。」所以分界 ADR 的两个任务各计 1 个 koine 的 PR；`kamp/0.1/C01/T00` 在 koine 的登记 PR 是它的交付物，计入它的上限。立项 PR 与计划变更不计。
-21. **合并照 krino（负责人已定，P-8）。** kamp 仓库的 PR 与它在 koine 的记录 PR，审查与 CI 通过后由 kamp 的会话以 noreply 身份在本机 `--no-ff` 自行合并。计划变更、ADR、转公开、标签与改别的项目的页面，仍要负责人批准（选项文字）。立项 PR 等负责人批准。负责人可以随时收回这项授权。
+21. **合并照 krino（由谁合并、哪些要批准为负责人已定，P-8；怎样合并为规则推出）。** kamp 仓库的 PR 与它在 koine 的记录 PR，审查与 CI 通过后由 kamp 的会话自行合并：kamp 仓库的以 noreply 身份在本机 `--no-ff` 合并（ADR-0029 决策 4）；koine 的经合并队列合并，进队的命令照 [koine 交付计划](../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条（OD-D461）。计划变更、ADR、转公开、标签与改别的项目的页面，仍要负责人批准（选项文字）。立项 PR 等负责人批准。负责人可以随时收回这项授权。
 22. **评审分三级（负责人已定，P-8；轮数、各级的范围与档位为设计定）。** 视角数照题面：记录与文档 1 个，一般代码 2 个，接口、许可与依赖 3 个。
     - 级 0，一轮一个视角：记录、计划行、文档、给别的项目的请求、ADR 草稿。
     - 级 1，两轮两个视角，另加一次复核：有测试、不属于级 2 的代码。
@@ -287,7 +287,7 @@ concludes: [OD-W01, OD-W02, OD-W03, OD-W04]
 
 本 ADR 随 koine 的一次计划变更落地（决策 16），改动与核对见 [立项记录](../../progress/history/kamp/2026-12-23-founding.md)。合入时不开工任何任务，不打标签，不授予任何 PASS，不转公开，不改 kamp 仓库。
 
-开 PR 时，由项目会话告知 krepi、kalyx、kosmo、kyto、krino 与 koine 的项目会话本 PR 改到的共享页（照 [koine 交付计划](../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条）。PR 开出之后只把 main 合进分支，不变基，不强推。合并之前再查一次 ADR 号与 WD、OD-W 有没有被占用，并请负责人批准。
+开 PR 时，由项目会话告知 krepi、kalyx、kosmo、kyto、krino 与 koine 的项目会话本 PR 改到的共享页（照 [koine 交付计划](../../plans/koine.md#任务行与执行) 中“共享页面的改动”一条）。进队之前另告知 kosmo：IF-12 的补登不随本 PR。PR 开出之后不变基，不强推；只在有文本冲突，或 `check` 要读 main 上后来的提交才能通过时，才把 main 合进分支。合并之前再查一次 ADR 号与 WD、OD-W 有没有被占用，并请负责人批准；批准之后经合并队列合并（OD-D461）。
 
 合并之后由项目会话做三件事：
 

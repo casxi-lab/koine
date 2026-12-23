@@ -1,6 +1,6 @@
 # 当前工作区
 
-更新时间：2026-12-10（America/Los_Angeles）。本页只定位 checkout、worktree 与本机路径；本页不记当前提交，开始工作时核对实时 Git，远端与 submodule 以各仓实时 Git 配置为准（[一次工作的记录流程](../docs/governance/tracking.md#一次工作的记录流程) 第 1 步）。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。2026-11-08 之前登记的工作树行与清理记录已移到 [工作区归档](../archive/progress/archive/workspace.md)，只供查阅。
+更新时间：2026-12-23（America/Los_Angeles）。本页只定位 checkout、worktree 与本机路径；本页不记当前提交，开始工作时核对实时 Git，远端与 submodule 以各仓实时 Git 配置为准（[一次工作的记录流程](../docs/governance/tracking.md#一次工作的记录流程) 第 1 步）。存储遵循项目组新的目录约定：稳定入口 `~/Documents/Repository`，主 checkout 在 `projects/calculator/repos/`，worktree 在 `projects/calculator/worktrees/<repo>/<topic>/`；存储盘未挂载时停止，旧路径仅作兼容，历史收据路径保留。2026-11-08 之前登记的工作树行与清理记录已移到 [工作区归档](../archive/progress/archive/workspace.md)，只供查阅。
 
 krepi、kosmo、kalyx、kamp、krino、kyklo、kyto 与 ktema 的主 checkout 已设 `core.hooksPath=.githooks`（[本地启用](../CONTRIBUTING.md#本地启用)），提交身份为仓库内设置的 GitHub noreply 地址。
 
