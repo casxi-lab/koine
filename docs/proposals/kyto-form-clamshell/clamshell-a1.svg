@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="277mm" height="190mm" viewBox="0 0 277 190">
+<title>Clamshell A1: 6.67 in 20:9, two pouch cells (kyto/0.1/M00/T02, layout for comparison)</title>
+<desc>Closed 182.0 x 92.0 x 20.10 mm; base 15.25, lid 4.85; no driver board bay; pointing stick with two buttons; opens to 135 deg</desc>
+<defs><marker id="a" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z"/></marker><style>.ol{fill:#fafafa;stroke:#000;stroke-width:.45}.lid{fill:#eef2f6;stroke:#111;stroke-width:.4}.lidd{fill:none;stroke:#1e4b7a;stroke-width:.35;stroke-dasharray:2.8 1.2}
+.aa{fill:none;stroke:#2a7bbf;stroke-width:.25;stroke-dasharray:1.5 .9}.panel{fill:#cfe5fa;stroke:#1e4b7a;stroke-width:.2}.key{fill:none;stroke:#8a8a8a;stroke-width:.16}.keyhot{fill:#ffe5a3;stroke:#000;stroke-width:.25}
+.cm5{fill:#f8d3cc;stroke:#b0281a;stroke-width:.35}.bay{fill:#e6d7ee;stroke:#6c3483;stroke-width:.35}.pwr{fill:#fce9c4;stroke:#996504;stroke-width:.3}.bat{fill:#d7efe0;stroke:#1f7a3a;stroke-width:.35}
+.pcb{fill:none;stroke:#0f766e;stroke-width:.3;stroke-dasharray:2 .8}.pcbs{fill:#99d5cd;stroke:#0f766e;stroke-width:.15}.kb{fill:#d9d9d9;stroke:#333;stroke-width:.2}.port{fill:#1f2937;stroke:none}.ant{fill:#dbe3ec;stroke:#475569;stroke-width:.25;stroke-dasharray:1.1 .6}
+.hinge{fill:#5c6670;stroke:#111;stroke-width:.25}.hingep{fill:#5c6670;fill-opacity:.75;stroke:#111;stroke-width:.2}.hole{fill:#fff;stroke:#111;stroke-width:.3}.stick{fill:#dc2626;stroke:#7f1d1d;stroke-width:.25}.ofn{fill:#334155;stroke:#000;stroke-width:.25}.hall{fill:#0d9488;stroke:none}.fan{fill:#7a3d9a;stroke:none}
+.dim{fill:none;stroke:#000;stroke-width:.18}.desk{stroke:#666;stroke-width:.25;stroke-dasharray:2 1}text{font-family:Helvetica,Arial,sans-serif;fill:#000}.h{font-size:3.4px;font-weight:bold}.s{font-size:2.3px}.v{font-size:2.5px;font-weight:bold}
+.l{font-size:2.2px;paint-order:stroke;stroke:#fff;stroke-width:.6px;stroke-linejoin:round}.k{font-size:1.9px}</style></defs>
+<rect width="277" height="190" fill="#fff"/>
+<text class="h" x="12" y="7">Clamshell A1: 6.67 in 20:9, two pouch cells (kyto/0.1/M00/T02, layout for comparison)</text>
+<text class="s" x="12" y="11">Closed 182.0 x 92.0 x 20.10 mm; base 15.25, lid 4.85; no driver board bay; pointing stick with two buttons; opens to 135 deg</text>
+<text class="v" x="12" y="15.8">View 1: plan, 1:1 (base with parts, lid outline dashed; rear edge on top)</text>
+<rect class="ol" id="base" x="12" y="22" width="182" height="92" rx="1.5"/>
+<rect class="bat" id="cell-1" x="13.5" y="33" width="60.5" height="79.5"/>
+<rect class="bat" id="cell-2" x="75" y="33" width="60.5" height="79.5"/>
+<rect class="cm5" id="CM5" x="136.5" y="72" width="55" height="40"/>
+<rect class="pwr" id="power" x="144" y="32" width="33" height="32"/>
+<rect class="ant" id="antenna-window" x="185" y="32" width="9" height="22"/>
+<rect class="fan" id="fan-header" x="148" y="25.5" width="6" height="4"/>
+<rect class="hall" id="hall-sensor" x="42" y="109.8" width="9" height="2.2"/>
+<rect class="port" id="port-USB-C" x="185.5" y="59" width="8.5" height="9"/>
+<rect class="port" id="port-service" x="56" y="22" width="18" height="8.5"/>
+<rect class="port" id="port-host-1" x="78" y="22" width="12" height="8.5"/>
+<rect class="port" id="port-HDMI-1" x="94" y="22" width="8" height="8.5"/>
+<rect class="port" id="port-host-2" x="106" y="22" width="12" height="8.5"/>
+<rect class="port" id="port-HDMI-0" x="122" y="22" width="8" height="8.5"/>
+<polygon class="pcb" id="carrier" points="52,32.5 136,32.5 136,112 192,112 192,56 184,56 184,24 52,24"/>
+<rect class="hingep" id="hinge-1" x="18" y="22.5" width="30" height="5" rx="0.4"/>
+<rect class="hingep" id="hinge-2" x="156" y="22.5" width="30" height="5" rx="0.4"/>
+<rect class="keyhot" id="key-0-0" x="25.2" y="33.1" width="10" height="9" rx="0.9"/>
+<text class="k" x="30.2" y="38.3" text-anchor="middle">STOP</text>
+<rect class="key" id="key-0-1" x="36.4" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-2" x="47.6" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-3" x="58.8" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-4" x="70" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-5" x="81.2" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-6" x="92.4" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-7" x="103.6" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-8" x="114.8" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-9" x="126" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-10" x="137.2" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-11" x="148.4" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-0-12" x="159.6" y="33.1" width="10" height="9" rx="0.9"/>
+<rect class="keyhot" id="key-0-13" x="170.8" y="33.1" width="10" height="9" rx="0.9"/>
+<text class="k" x="175.8" y="38.3" text-anchor="middle">PWR</text>
+<rect class="key" id="key-1-0" x="25.2" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-1" x="36.4" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-2" x="47.6" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-3" x="58.8" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-4" x="70" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-5" x="81.2" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-6" x="92.4" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-7" x="103.6" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-8" x="114.8" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-9" x="126" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-10" x="137.2" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-11" x="148.4" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-12" x="159.6" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-1-13" x="170.8" y="43.3" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-0" x="25.2" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-1" x="36.4" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-2" x="47.6" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-3" x="58.8" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-4" x="70" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-5" x="81.2" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-6" x="92.4" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-7" x="103.6" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-8" x="114.8" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-9" x="126" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-10" x="137.2" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-11" x="148.4" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-12" x="159.6" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-2-13" x="170.8" y="53.5" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-0" x="25.2" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-1" x="36.4" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-2" x="47.6" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-3" x="58.8" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-4" x="70" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-6" x="92.4" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-7" x="103.6" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-8" x="114.8" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-9" x="126" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-10" x="137.2" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-11" x="148.4" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-12" x="159.6" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-3-13" x="170.8" y="63.7" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-0" x="25.2" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-1" x="36.4" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-2" x="47.6" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-3" x="58.8" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-4" x="70" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-5" x="81.2" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-6" x="92.4" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-7" x="103.6" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-8" x="114.8" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-9" x="126" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-10" x="137.2" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-11" x="148.4" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-12" x="159.6" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-4-13" x="170.8" y="73.9" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-0" x="25.2" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-1" x="36.4" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-2" x="47.6" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-3" x="58.8" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-4" x="70" y="84.1" width="43.6" height="9" rx="0.9"/>
+<text class="k" x="91.8" y="89.3" text-anchor="middle">SPACE</text>
+<rect class="key" id="key-5-8" x="114.8" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-9" x="126" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-10" x="137.2" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-11" x="148.4" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-12" x="159.6" y="84.1" width="10" height="9" rx="0.9"/>
+<rect class="key" id="key-5-13" x="170.8" y="84.1" width="10" height="9" rx="0.9"/>
+<circle class="stick" id="stick" cx="86.2" cy="68.2" r="2.75"/>
+<rect class="kb" id="button-left" x="80.8" y="95.5" width="21" height="5.5" rx="0.9"/>
+<text class="k" x="91.3" y="98.95" text-anchor="middle">left</text>
+<rect class="kb" id="button-right" x="104.2" y="95.5" width="21" height="5.5" rx="0.9"/>
+<text class="k" x="114.7" y="98.95" text-anchor="middle">right</text>
+<circle class="hole" id="hole-1" cx="140" cy="68" r="1.25"/>
+<circle class="hole" id="hole-2" cx="181" cy="68" r="1.25"/>
+<circle class="hole" id="hole-3" cx="140" cy="27.5" r="1.25"/>
+<circle class="hole" id="hole-4" cx="181" cy="27.5" r="1.25"/>
+<rect class="lidd" id="lid" x="12" y="28" width="182" height="86" rx="1.5"/>
+<rect class="aa" id="active-area" x="25.72" y="36.224" width="154.56" height="69.552"/>
+<text class="l" x="43.75" y="105.55" text-anchor="middle">cell pocket 1, 60.5 x 79.5</text>
+<text class="l" x="105.25" y="105.55" text-anchor="middle">cell pocket 2, 60.5 x 79.5</text>
+<text class="l" x="164" y="99.8" text-anchor="middle">CM5</text>
+<text class="l" x="160.5" y="44.8" text-anchor="middle">power</text>
+<text class="l" x="189.5" y="43.8" text-anchor="middle">ant.</text>
+<text class="l" x="184.7" y="64.3" text-anchor="end">USB-C</text>
+<text class="k" x="65" y="21" text-anchor="middle">service</text>
+<text class="k" x="84" y="21" text-anchor="middle">host 1</text>
+<text class="k" x="98" y="21" text-anchor="middle">HDMI 1</text>
+<text class="k" x="112" y="21" text-anchor="middle">host 2</text>
+<text class="k" x="126" y="21" text-anchor="middle">HDMI 0</text>
+<line class="dim" x1="12" y1="118" x2="194" y2="118" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="103" y="121" text-anchor="middle">182.0</text>
+<line class="dim" x1="8" y1="114" x2="8" y2="22" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="7" y="68" text-anchor="middle" transform="rotate(-90 7 68)">92.0</text>
+<text class="v" x="205" y="15.8">View 2: section, 1:1</text>
+<polygon class="ol" id="section-base" points="208,114 223.25,114 223.25,28 221.5,28 221.5,22 208,22"/>
+<rect class="lid" id="section-lid" x="223.25" y="28" width="4.85" height="86"/>
+<rect class="bat" x="209.5" y="33" width="8.4" height="79.5"/>
+<rect class="cm5" x="210.5" y="72" width="7.44" height="40"/>
+<rect class="pwr" id="section-power" fill-opacity=".45" stroke-dasharray="1.6 .9" x="209.5" y="32" width="8" height="32"/>
+<rect class="pcbs" id="section-carrier" x="217.94" y="24" width="1.6" height="88"/>
+<rect class="kb" id="section-keyboard" x="219.75" y="32.5" width="3.2" height="61.2"/>
+<rect class="panel" id="section-panel" x="223.95" y="33.77" width="1.65" height="74.46"/>
+<circle class="hinge" id="axis" cx="225.55" cy="25" r="2.5"/>
+<line class="dim" x1="208" y1="118" x2="223.25" y2="118" marker-start="url(#a)" marker-end="url(#a)"/>
+<line class="dim" x1="223.25" y1="118" x2="228.1" y2="118" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="215.625" y="121" text-anchor="middle">15.25</text>
+<text class="l" x="227.175" y="121" text-anchor="middle">4.85</text>
+<line class="dim" x1="208" y1="123.5" x2="228.1" y2="123.5" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="l" x="218.05" y="126.5" text-anchor="middle">20.10</text>
+<text class="v" x="12" y="125.8">View 3: front, 1:1 (parts dashed)</text>
+<rect class="ol" id="front-base" x="12" y="132.85" width="182" height="15.25" rx="1"/>
+<rect class="lid" id="front-lid" x="12" y="128" width="182" height="4.85" rx="1"/>
+<rect class="bat" fill-opacity=".5" stroke-dasharray="1.6 .9" x="13.5" y="138.2" width="60.5" height="8.4"/>
+<rect class="bat" fill-opacity=".5" stroke-dasharray="1.6 .9" x="75" y="138.2" width="60.5" height="8.4"/>
+<rect class="cm5" fill-opacity=".5" stroke-dasharray="1.6 .9" x="136.5" y="138.16" width="55" height="7.44"/>
+<rect class="pwr" fill-opacity=".5" stroke-dasharray="1.6 .9" x="144" y="138.6" width="33" height="8"/>
+<text class="v" x="204" y="138.5">View 4: open 135 deg, scale 0.35:1</text>
+<polygon class="ol" points="208,172 238.1,172 238.1,172 240.2,172 240.2,167.275 238.1,167.275 238.1,166.662 208,166.662"/>
+<polygon class="lid" id="open-lid" points="260.607,143.262 239.323,164.546 240.524,165.746 261.807,144.462"/>
+<line class="desk" x1="204" y1="172" x2="265.795" y2="172"/>
+<text class="l" x="208" y="175">desk; open 153.7 deep x 82.1 high</text>
+<rect class="bat" x="236" y="26" width="3" height="2.4"/>
+<text class="s" x="240.2" y="28">cells, cell pockets</text>
+<rect class="cm5" x="236" y="29.5" width="3" height="2.4"/>
+<text class="s" x="240.2" y="31.5">CM5 55 x 40, 7.44 high</text>
+<rect class="pwr" x="236" y="33" width="3" height="2.4"/>
+<text class="s" x="240.2" y="35">power area</text>
+<rect class="pcbs" x="236" y="36.5" width="3" height="2.4"/>
+<text class="s" x="240.2" y="38.5">carrier board</text>
+<rect class="kb" x="236" y="40" width="3" height="2.4"/>
+<text class="s" x="240.2" y="42">keyboard, buttons</text>
+<rect class="panel" x="236" y="43.5" width="3" height="2.4"/>
+<text class="s" x="240.2" y="45.5">screen</text>
+<rect class="ant" x="236" y="47" width="3" height="2.4"/>
+<text class="s" x="240.2" y="49">antenna window</text>
+<rect class="port" x="236" y="50.5" width="3" height="2.4"/>
+<text class="s" x="240.2" y="52.5">ports, 8.5 deep</text>
+<rect class="hinge" x="236" y="54" width="3" height="2.4"/>
+<text class="s" x="240.2" y="56">hinge barrel</text>
+<rect class="hall" x="236" y="57.5" width="3" height="2.4"/>
+<text class="s" x="240.2" y="59.5">hall sensor</text>
+<rect class="fan" x="236" y="61" width="3" height="2.4"/>
+<text class="s" x="240.2" y="63">fan header</text>
+<text class="s" x="12" y="156">Keyboard: 14 x 6 cells at 11.2 x 10.2 mm, 80 keys; stick in its own cell</text>
+<text class="s" x="12" y="159.5">Dome sheet, 3.2 mm stack; glass to key tops 1.0 mm when closed</text>
+<text class="s" x="12" y="163">Hinge barrel 5 mm over a 6 mm rear strip lowered to 13.5 mm</text>
+<text class="s" x="12" y="166.5">Carrier: four M2.5 holes, at least 3.5 mm clear</text>
+<text class="s" x="12" y="170">Screen must be driven directly over MIPI DSI</text>
+<text class="s" x="12" y="173.5">Dimensions in mm; walls 1.5 mm</text>
+<line class="dim" x1="12" y1="186" x2="112" y2="186" id="scale-100" stroke-width=".4"/>
+<line class="dim" x1="12" y1="186" x2="12" y2="183.8"/>
+<line class="dim" x1="22" y1="186" x2="22" y2="184.7"/>
+<line class="dim" x1="32" y1="186" x2="32" y2="184.7"/>
+<line class="dim" x1="42" y1="186" x2="42" y2="184.7"/>
+<line class="dim" x1="52" y1="186" x2="52" y2="184.7"/>
+<line class="dim" x1="62" y1="186" x2="62" y2="183.8"/>
+<line class="dim" x1="72" y1="186" x2="72" y2="184.7"/>
+<line class="dim" x1="82" y1="186" x2="82" y2="184.7"/>
+<line class="dim" x1="92" y1="186" x2="92" y2="184.7"/>
+<line class="dim" x1="102" y1="186" x2="102" y2="184.7"/>
+<line class="dim" x1="112" y1="186" x2="112" y2="183.8"/>
+<text class="s" x="114" y="186">100.0 mm at 1:1; print at 100 % and check with a ruler</text>
+</svg>
