@@ -8,6 +8,7 @@ const NONE = '(?!)';
 const alt = (xs: readonly string[]) => (xs.length > 0 ? [...xs].sort((a, b) => b.length - a.length || a.localeCompare(b)).map(x => x.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|') : NONE);
 const NB = '(?<![0-9A-Za-z_])';   // no ASCII word character before
 const NA = '(?![0-9A-Za-z_])';    // no ASCII word character after
+const NR = '(?<![0-9A-Za-z_-])';  // before a repository key, nor a hyphen: `homelab-build#12` is not build's (0.2's DD-196)
 // The staged work IDs are those of the projects IdKeys.staged names (configureIds, configureStaged); the frozen System's
 // and CAS's keep their own shapes. A grammar that is not configured, or configured with keys that have no `staged`,
 // stages no project: a run of the extractor configures its spec's (none without a spec); the site and the commands
@@ -92,7 +93,7 @@ export interface Ref {
   end: number;
   raw: string;
   range?: boolean;     // member of an expanded range
-  /** For pr/commit refs whose repository was not written: the default the caller should confirm. */
+  /** A pr or commit whose repository the text does not write: the one of the options (the old reading's). */
   inferredRepo?: boolean;
 }
 
@@ -146,11 +147,11 @@ let keys: Required<IdKeys> = { repos: [], findings: [], decisions: [], staged: [
 let RE_FINDING = /(?!)/g;
 let RE_OD = /(?!)/g;
 let FINDING_KIND = /(?!)/;
-// "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319"; and bare "PR #314" / "#314" (casxi-build).
+// "krepi PR #34", "krepi #34", "krepi#34", "casxi-build #319".
 // Exported (with RE_MAIN_REPO) for the gate (extractor/gate.ts): ES module bindings are live, so an
 // importer reads the pattern configureIds last set.
 export let RE_PR_REPO = /(?!)/g;
-// "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (repository from context).
+// "krepi@`dc973a0`", "krepi@dc973a0", "main@`c7bdb98`" (its repository written before it, RE_MAIN_REPO).
 let RE_COMMIT = /(?!)/g;
 // A line of the export pinned to a commit of the `ledger` branch (引用的写法 “台账事实”): `koine@<commit>:events/<UTC
 // day>.jsonl:<line>` or a snapshot's `koine@<commit>:snapshot/<project>-<stage>/<file>:<line>`, maybe in backticks; its
@@ -174,10 +175,10 @@ export function configureIds(k: IdKeys): void {
   RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,3}${NA}`, 'g');
   RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,3}${NA}`, 'g');
   FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
-  RE_PR_REPO = new RegExp(`${NB}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
-  RE_COMMIT = new RegExp(`${NB}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
-  RE_LEDGER_LINE = new RegExp(`${NB}(${repos})@\`?([0-9a-f]{7,40})\`?:((?:events/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.jsonl)|(?:snapshot/[a-z][a-z0-9-]*-[0-9]+\\.[0-9]+/[a-z]+\\.(?:tsv|md))):([0-9]+)${NA}`, 'g');
-  RE_MAIN_REPO = new RegExp(`${NB}(${repos})(?:\\s|\`|的|origin/)+$`);
+  RE_PR_REPO = new RegExp(`${NR}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
+  RE_COMMIT = new RegExp(`${NR}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
+  RE_LEDGER_LINE = new RegExp(`${NR}(${repos})@\`?([0-9a-f]{7,40})\`?:((?:events/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.jsonl)|(?:snapshot/[a-z][a-z0-9-]*-[0-9]+\\.[0-9]+/[a-z]+\\.(?:tsv|md))):([0-9]+)${NA}`, 'g');
+  RE_MAIN_REPO = new RegExp(`${NR}(${repos})(?:\\s|\`|的|origin/)+$`);
 }
 
 /**
@@ -202,14 +203,14 @@ function overlaps(taken: [number, number][], s: number, e: number) {
 }
 
 /**
- * Find references in plain text (Markdown source is fine: backticks around IDs are tolerated).
- * Options: `prRepo` names the repository of bare `#N` / `PR #N` numbers (casxi-build when omitted:
- * that is what casxi-build documents mean by them); `mainRepo` names the repository of `main@sha`
- * (casxi-build when omitted; a record about krepi work usually means krepi) unless the text writes a
- * repository before it (RE_MAIN_REPO: "krepi main@…", koine and build read as casxi-build);
- * `bareNumbers: false` disables bare `#N` matching.
+ * Find references in plain text (Markdown source is fine: backticks around IDs are tolerated). A PR
+ * is one whose repository the text writes, and so is a commit (`main@sha` after a repository,
+ * RE_MAIN_REPO: "krepi main@…"; koine and build are casxi-build): a bare `#N`, `PR #N` or `main@sha`
+ * names no repository and is text (koine/0.3/A02/T01, inference 22; `bareReferences` finds them).
+ * Only the old reading (extractor/old-reading/) gives the repository a page's context stands for:
+ * `prRepo` that of the bare numbers, `mainRepo` that of the bare `main@sha`.
  */
-export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: string; bareNumbers?: boolean } = {}): Ref[] {
+export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: string } = {}): Ref[] {
   const out: Ref[] = [];
   const taken: [number, number][] = [];
   const push = (r: Ref) => { out.push(r); };
@@ -255,8 +256,8 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
     push({ kind: 'pr', id: `${normRepo(m[1])}#${m[2]}`, start: s, end: e, raw: m[0] });
     claim(s, e);
   }
-  if (opts.bareNumbers !== false) {
-    const repo = opts.prRepo ?? 'casxi-build';
+  if (opts.prRepo !== undefined) {
+    const repo = opts.prRepo;
     for (const m of text.matchAll(RE_PR_BARE)) {
       const s = m.index!, e = s + m[0].length;
       if (overlaps(taken, s, e)) continue;
@@ -268,12 +269,17 @@ export function scanRefs(text: string, opts: { prRepo?: string; mainRepo?: strin
     const s = m.index!, e = s + m[0].length;
     if (overlaps(taken, s, e)) continue;
     const written = m[1] === 'main' ? RE_MAIN_REPO.exec(text.slice(0, s))?.[1] : m[1];
-    const inferred = written === undefined;
-    const repo = inferred ? (opts.mainRepo ?? 'casxi-build') : normRepo(written);
-    push({ kind: 'commit', id: `${repo}@${m[2].slice(0, 7)}`, start: s, end: e, raw: m[0], inferredRepo: inferred });
+    const repo = written === undefined ? opts.mainRepo : normRepo(written);
+    if (repo === undefined) continue;
+    push({ kind: 'commit', id: `${repo}@${m[2].slice(0, 7)}`, start: s, end: e, raw: m[0], inferredRepo: written === undefined });
     claim(s, e);
   }
   return out.sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+}
+
+/** The references of a text that name no repository (`PR #12`, `#12`, `main@c7bdb98`), in order: none is an entity. */
+export function bareReferences(text: string): Pick<Ref, 'start' | 'end' | 'raw'>[] {
+  return scanRefs(text, { prRepo: '', mainRepo: '' }).filter(r => r.inferredRepo).map(({ start, end, raw }) => ({ start, end, raw }));
 }
 
 /** Entity kind of an entity id (best effort from its shape). */

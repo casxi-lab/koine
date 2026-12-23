@@ -573,7 +573,7 @@ const known = new Set(entities.map(e => e.id));
 const backlinks: Backlinks = {};
 for (const [id, text] of Object.entries(shard)) {
   text.split('\n').forEach((l, i) => {
-    for (const r of scanRefs(l, { bareNumbers: false })) {
+    for (const r of scanRefs(l)) {
       if (!known.has(r.id) || r.id === id) continue;
       const list = (backlinks[r.id] ??= []);
       if (!list.some(b => b.from === id && b.line === i + 1)) list.push({ from: id, line: i + 1 });

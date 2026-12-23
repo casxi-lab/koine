@@ -71,7 +71,7 @@ interface Row {
   depRefs: string[];
 }
 
-const workRefs = (raw: string): Ref[] => scanRefs(raw, { bareNumbers: false }).filter(r => r.kind === 'work');
+const workRefs = (raw: string): Ref[] => scanRefs(raw).filter(r => r.kind === 'work');
 
 /** The names of type `id`'s columns (lib/spec.ts) that a table bound by an old header lacks. */
 function headerMismatch(t: MdTable, b: BoundTable): string[] {

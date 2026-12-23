@@ -15,7 +15,7 @@ const C = '0123abcd';
 describe('ledger references (no 36)', () => {
   it('台账#<seq> is a ledger reference, its digits no PR', () => {
     const refs = scanRefs('无编号的事实写 台账#1024，对照 #12 与 `台账#7`。');
-    expect(refs.map(r => [r.kind, r.id])).toEqual([['ledger', '台账#1024'], ['pr', 'casxi-build#12'], ['ledger', '台账#7']]);
+    expect(refs.map(r => [r.kind, r.id])).toEqual([['ledger', '台账#1024'], ['ledger', '台账#7']]);
     expect(refSeq('台账#1024')).toBe(1024);
     expect(refSeq('casxi-build#12')).toBeUndefined();
   });

@@ -56,7 +56,6 @@ describe('the rule', () => {
       '11 gate-bare-pr kalyx PR#61 -> kalyx#61',
       '12 gate-bare-pr build#12 -> <repository>#12',
       '12 gate-bare-pr system#7 -> <repository>#7',
-      '12 gate-bare-pr build#145 -> <repository>#145',
       '13 gate-bare-pr PR #14 -> <repository>#14',
       '13 gate-bare-pr kalyx PR#62 -> kalyx#62',
       '14 gate-bare-main main@c7bdb98 -> <repository>@c7bdb98',

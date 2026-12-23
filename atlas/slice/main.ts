@@ -882,7 +882,7 @@ class Slicer {
       }
     }
     if (koine) {
-      for (const r of scanRefs(text, { bareNumbers: false })) {
+      for (const r of scanRefs(text)) {
         if (r.kind === 'adr' && this.atlas.getAs(r.id, 'adr')) add(r.start, { kind: 'adr', id: r.id });
       }
       for (const m of text.matchAll(INLINE_LINK)) {

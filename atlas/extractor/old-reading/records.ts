@@ -31,7 +31,7 @@ const NA = '(?![0-9A-Za-z_])';
 
 /** Work ids (tasks and milestones, ranges expanded) in text, in order of appearance. */
 export function workIdsIn(text: string): EntityId[] {
-  return uniq(scanRefs(text, { bareNumbers: false }).filter(r => r.kind === 'work').map(r => r.id));
+  return uniq(scanRefs(text).filter(r => r.kind === 'work').map(r => r.id));
 }
 
 /**
@@ -864,7 +864,7 @@ export class RecordReader {
         if (m && isRepoKey(m[1])) explicit.push({ id: `${normRepo(m[1])}#${m[2]}`, repo: normRepo(m[1]), n: Number(m[2]), line: n, col: g.index, end: close >= 0 ? close + 1 : g.index, inferred: false });
       }
       const lineBare: { n: number; start: number; end: number; pr: boolean; queue: boolean }[] = [];
-      for (const r of scanRefs(masked, { bareNumbers: true })) {
+      for (const r of scanRefs(masked, { prRepo: BUILD })) {
         if (r.kind !== 'pr') continue;
         const num = Number(r.id.slice(r.id.indexOf('#') + 1));
         const before = masked.slice(Math.max(0, r.start - 40), r.start);
@@ -1214,7 +1214,7 @@ export class RecordReader {
           if (start === 0) return undefined;
           return new RegExp(`^\\s*\`?(?:(?:casxi-lab|erthoaers)\\/)?${REPO}(?=[\\s@\`])`).exec(line.slice(start, at))?.[1];
         };
-        for (const r of scanRefs(line, { bareNumbers: false })) {
+        for (const r of scanRefs(line, { mainRepo: BUILD })) {
           if (r.kind !== 'commit') continue;
           let id = r.id;
           if (r.inferredRepo) {
@@ -1504,7 +1504,7 @@ export class RecordReader {
     }
     for (const n of this.body()) {
       const masked = this.masked[n - 1];
-      for (const r of scanRefs(masked, { bareNumbers: false })) {
+      for (const r of scanRefs(masked)) {
         if (r.kind !== 'adr') continue;
         if (/不(?:另)?(?:写|新增|立|开)\s*(?:新的?)?\s*$/.test(masked.slice(Math.max(0, r.start - 8), r.start))) continue;
         cited.push(r.id);

@@ -185,7 +185,7 @@ interface AdrRef { id: EntityId; start: number; end: number }
 /** ADR references in raw Markdown: `ADR-NNNN` mentions plus links to decision files with other text. */
 function adrRefs(raw: string, self?: EntityId): AdrRef[] {
   const out: AdrRef[] = [];
-  for (const r of scanRefs(raw, { bareNumbers: false })) {
+  for (const r of scanRefs(raw)) {
     if (r.kind === 'adr' && r.id !== self) out.push({ id: r.id, start: r.start, end: r.end });
   }
   for (const m of raw.matchAll(/\[([^[\]\n]*)\]\(([^()\s]+)\)/g)) {
@@ -577,7 +577,7 @@ function bodyProjects(md: MdDoc, delivers: EntityId[]): ProjectId[] {
   for (const d of delivers) counts.set(d.split('/')[0] as ProjectId, BODY_PROJECT_MIN);
   const sec = decisionSection(md);
   if (sec) {
-    for (const r of scanRefs(sec.body, { bareNumbers: false })) {
+    for (const r of scanRefs(sec.body)) {
       if (r.kind !== 'work') continue;
       const p = r.id.split('/')[0];
       if ((vocab().projects as readonly string[]).includes(p)) counts.set(p as ProjectId, (counts.get(p as ProjectId) ?? 0) + 1);

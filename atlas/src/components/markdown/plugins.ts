@@ -3,7 +3,7 @@
 import type { Element, Root as HastRoot } from 'hast';
 import type { Nodes, Parent, PhrasingContent, Root } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
-import { scanRefs, type Ref } from '@shared/ids';
+import { bareReferences, scanRefs, type Ref } from '@shared/ids';
 import { createSlugger } from '../../../parse/slug.ts';
 import { headingText } from '../../../parse/text.ts';
 
@@ -71,8 +71,6 @@ export function remarkLinks(opts: { rewrite: (url: string, text?: string) => Lin
 export interface RefOptions {
   /** True when the id exists in the bundle (unresolved references stay plain text). */
   resolve: (id: string) => boolean;
-  prRepo?: string;
-  mainRepo?: string;
   /** Where a ledger reference (`台账#<seq>`, a pinned line of the export) points; undefined leaves it text (koine/0.3/A05/T02 D3). */
   ledgerHref?: (id: string) => string | undefined;
 }
@@ -94,16 +92,34 @@ function refNode(id: string, label: string, code: boolean, position?: Nodes['pos
   } as unknown as PhrasingContent;
 }
 
+/** A reference that writes no repository, marked as unresolved (`child`: the text, or the code span it is). */
+const unresolved = (child: PhrasingContent): PhrasingContent =>
+  ({
+    type: 'emphasis', children: [child],
+    data: { hName: 'span', hProperties: { className: ['md-unresolved'], title: '没有写仓库，未解析', dataUnresolved: '1' } },
+  }) as PhrasingContent;
+
+/** The references of a text without a repository that are marked: "PR #N" and `main@sha`; a bare "#N" is too often a queue position or list number. */
+const markedBare = (value: string) => bareReferences(value).filter(r => !r.raw.startsWith('#'));
+
 const DECISION_AFTER = /^ ?决策 ?(\d+)/;
 
 /** Split one text value into text + entity reference nodes. Returns undefined when unchanged. */
 function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefined {
-  const refs = scanRefs(value, { prRepo: opts.prRepo, mainRepo: opts.mainRepo });
-  if (refs.length === 0) return undefined;
+  const refs = scanRefs(value);
+  const bare = markedBare(value);
+  if (refs.length === 0 && bare.length === 0) return undefined;
   const out: PhrasingContent[] = [];
   let pos = 0;
-  const text = (s: string) => {
-    if (s) out.push({ type: 'text', value: s });
+  // The text up to `end`, its references without a repository marked.
+  const textTo = (end: number) => {
+    for (const r of bare) {
+      if (r.start < pos || r.end > end) continue;
+      if (r.start > pos) out.push({ type: 'text', value: value.slice(pos, r.start) });
+      out.push(unresolved({ type: 'text', value: r.raw }));
+      pos = r.end;
+    }
+    if (end > pos) out.push({ type: 'text', value: value.slice(pos, end) });
   };
   // Group range members (same start/end) so a range renders as "first–last".
   const groups: Ref[][] = [];
@@ -112,12 +128,10 @@ function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefin
     if (last && last[0].start === r.start && last[0].end === r.end) last.push(r);
     else groups.push([r]);
   }
-  let changed = false;
+  let changed = bare.length > 0;
   for (const g of groups) {
     const r = g[0];
     if (r.start < pos) continue;
-    // Bare "#N" is too often a queue position or list number; only "PR #N" names a PR.
-    if (r.kind === 'pr' && r.inferredRepo && !/^PR /.test(r.raw)) continue;
     if (r.range) {
       const members = g.map(m => m.id);
       const first = members[0];
@@ -126,9 +140,9 @@ function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefin
       const dash = r.raw.indexOf('–');
       const left = r.raw.slice(0, dash).replace(/`/g, '');
       const right = r.raw.slice(dash + 1).replace(/`/g, '');
-      text(value.slice(pos, r.start));
+      textTo(r.start);
       out.push(opts.resolve(first) ? refNode(first, left, false) : { type: 'text', value: left });
-      text('–');
+      out.push({ type: 'text', value: '–' });
       out.push(opts.resolve(lastId) ? refNode(lastId, right, false) : { type: 'text', value: right });
       pos = r.end;
       changed = true;
@@ -137,7 +151,7 @@ function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefin
     if (r.kind === 'ledger') {
       const href = opts.ledgerHref?.(r.id);
       if (!href) continue;
-      text(value.slice(pos, r.start));
+      textTo(r.start);
       out.push(ledgerLink(href, { type: 'text', value: r.raw }));
       pos = r.end;
       changed = true;
@@ -153,19 +167,21 @@ function splitText(value: string, opts: RefOptions): PhrasingContent[] | undefin
       }
     }
     if (!opts.resolve(id)) continue;
-    text(value.slice(pos, r.start));
+    textTo(r.start);
     out.push(refNode(id, value.slice(r.start, end), false));
     pos = end;
     changed = true;
   }
   if (!changed) return undefined;
-  text(value.slice(pos));
+  textTo(value.length);
   return out;
 }
 
 /**
  * Entity references in text become chips. Skipped inside links, headings and definitions. Inline
- * code whose whole content is one reference (docs put IDs in backticks) becomes a chip too.
+ * code whose whole content is one reference (docs put IDs in backticks) becomes a chip too. A PR or
+ * commit whose repository the text does not write is no reference: it stays text, marked as unresolved
+ * (koine/0.3/A02/T01, inference 22; 0.2's DD-163).
  */
 export function remarkEntityRefs(opts: RefOptions) {
   return (tree: Root) => {
@@ -175,12 +191,14 @@ export function remarkEntityRefs(opts: RefOptions) {
       if (!parent || index === undefined) return;
       if (node.type === 'inlineCode') {
         const v = node.value.trim();
-        const refs = scanRefs(v, { prRepo: opts.prRepo, mainRepo: opts.mainRepo, bareNumbers: false });
+        const refs = scanRefs(v);
         const whole = refs.length === 1 && refs[0].start === 0 && refs[0].end === v.length && !refs[0].range;
         const href = whole && refs[0].kind === 'ledger' ? opts.ledgerHref?.(refs[0].id) : undefined;
         if (href) (parent.children as Nodes[])[index] = ledgerLink(href, node) as Nodes;
         else if (whole && refs[0].kind !== 'ledger' && opts.resolve(refs[0].id)) {
           (parent.children as Nodes[])[index] = refNode(refs[0].id, v, true, node.position);
+        } else if (refs.length === 0 && markedBare(v).some(r => r.start === 0 && r.end === v.length)) {
+          (parent.children as Nodes[])[index] = unresolved(node) as Nodes;
         }
         return SKIP;
       }

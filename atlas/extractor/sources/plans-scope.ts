@@ -763,7 +763,7 @@ export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has
     const to: EntityId[] = [];
     for (const p of projects) if (has(`scope:${p}:${name}`)) to.push(`scope:${p}:${name}`);
     for (const r of reading ? entryRefsIn(plainCell(b, row, 4) ?? '', reading) : []) if (projects.includes(r.project)) to.push(...r.ids.filter(has));
-    for (const r of scanRefs(when, { bareNumbers: false })) if (r.kind === 'work' && projects.includes(parseWorkId(r.id)?.project ?? '')) to.push(r.id);
+    for (const r of scanRefs(when)) if (r.kind === 'work' && projects.includes(parseWorkId(r.id)?.project ?? '')) to.push(r.id);
     if (from.length === 0 || to.length === 0) {
       if (from.length > 0 || /「/.test(landing)) unresolved.push(`${projCell} ${name}`);
       continue;

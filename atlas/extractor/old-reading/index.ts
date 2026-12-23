@@ -8,6 +8,7 @@
 // - `artifacts.ts`: the artifacts a record names without saying its work made them.
 // - `join.ts`: the criterion a counter belongs to, and the budget a task used.
 // - `adrs.ts`: the relations, delivered criteria, concluded owner decisions and projects of an ADR without front matter.
+// - `references.ts`: the bare references of a page of the archive or a record without front matter.
 // - `permit.ts`: whether a page may be read so, for which reason, and the count of the calls.
 //
 // The functions were moved here with their bodies unchanged, and no rule is added to them: a record that is misread gets
@@ -19,6 +20,7 @@ import { confirmCandidates as confirmCandidatesOf } from './artifacts.ts';
 import { assignCounters as assignCountersOf, budgetUse as budgetUseOf } from './join.ts';
 import type { Permit } from './permit.ts';
 import { dedupeFindingActs as dedupeFindingActsOf, inferRecordSeries as inferRecordSeriesOf, readRecordText as readRecordTextOf } from './records.ts';
+import { pageRefs as pageRefsOf } from './references.ts';
 import {
   branchProject as branchProjectOf, inferPrTasks as inferPrTasksOf, parseRecordHead as parseRecordHeadOf, slugProject as slugProjectOf,
   titleProject as titleProjectOf,
@@ -44,4 +46,5 @@ export const branchProject = through('branchProject', branchProjectOf);
 export const titleProject = through('titleProject', titleProjectOf);
 export const inferPrTasks = through('inferPrTasks', inferPrTasksOf);
 export const readAdrText = through('readAdrText', readAdrTextOf);
+export const pageRefs = through('pageRefs', pageRefsOf);
 export const slugProject = through('slugProject', slugProjectOf);

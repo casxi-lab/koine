@@ -210,7 +210,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
     timed(timings, '  status', async () => withClosedStages(await extractStatus(ctx), ledger, ctx.build.key)),
     timed(timings, '  adrs', () => extractAdrs(ctx, old)),
     timed(timings, '  records', () => extractRecords(ctx, old)),
-    timed(timings, '  docs', () => extractDocs(ctx)),
+    timed(timings, '  docs', () => extractDocs(ctx, old)),
     timed(timings, '  components', () => extractComponents(ctx)),
     timed(timings, '  contracts', () => extractContracts(ctx)),
     timed(timings, '  timeline', () => buildTimeline(ctx, { env, old })),

@@ -103,7 +103,7 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
     const theme = cell(row, c.theme), contents = cell(row, c.contents), gate = cell(row, c.gate);
     const stageCell = cell(row, c.stages);
     const stageText = c.stages >= 0 ? stageCell : `${theme} ${contents}`;
-    const stages = [...new Set(scanRefs(stageText, { bareNumbers: false }).filter(r => r.kind === 'stage').map(r => r.id))];
+    const stages = [...new Set(scanRefs(stageText).filter(r => r.kind === 'stage').map(r => r.id))];
     const relations = cell(row, c.rel);
     const version: PlanVersion = {
       id: v.id, kind: 'version', title: `${project} ${v.version}`, project, version: v.version, order,
@@ -145,7 +145,7 @@ export function parseRelations(raw: Md, from: EntityId, project: ProjectId, path
     const tag = new RegExp(`${P} \`?(v\\d+\\.\\d+\\.\\d+(?:-dev\\.\\d+)?)\`?`).exec(text);
     const item = new RegExp(`${P}(?: (\\d+\\.\\d+))?(?: 目标全集)?「([^」]+)」`).exec(text);
     const ver = new RegExp(`(?<![0-9A-Za-z_/])${P} (\\d+\\.\\d+)(?![0-9.])`).exec(text);
-    const work = scanRefs(clause, { bareNumbers: false }).filter(r => r.kind === 'work');
+    const work = scanRefs(clause).filter(r => r.kind === 'work');
     if (pair && pair[1] !== project) add(`${pair[1]}@${pair[2]}`, 'pairs');
     else if (tag && tag[1] !== project) add(`${tag[1]}@${tag[2]}`, kindOf('version-prereq'));
     else if (item && item[1] !== project) add(`scope:${item[1]}:${item[3]}`, kindOf('version-prereq'));

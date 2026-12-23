@@ -199,7 +199,7 @@ function namedInText(path: string, md: MdDoc): { prs: EntityId[]; adrs: EntityId
   for (let n = md.frontMatterEnd + 1; n <= md.lines.length; n++) {
     if (code.has(n)) continue;
     const raw = md.textOfLine(n);
-    for (const r of scanRefs(maskUrls(raw), { bareNumbers: false })) {
+    for (const r of scanRefs(maskUrls(raw))) {
       if (r.kind === 'pr') prs.push(r.id);
       else if (r.kind === 'adr') adrs.push(r.id);
     }

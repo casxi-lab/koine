@@ -39,7 +39,7 @@ describe('one module, one entry', () => {
   it('its functions are defined nowhere else, and each call names the leave it was given', () => {
     const names = Object.entries(oldIndex).filter(([n, v]) => typeof v === 'function' && !['OldReading', 'oldReading', 'Permit'].includes(n)).map(([n]) => n);
     expect(names.sort()).toEqual([
-      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'inferPrTasks', 'inferRecordSeries', 'parseRecordHead',
+      'assignCounters', 'branchProject', 'budgetUse', 'confirmCandidates', 'dedupeFindingActs', 'inferPrTasks', 'inferRecordSeries', 'pageRefs', 'parseRecordHead',
       'readAdrText', 'readRecordText', 'slugProject', 'titleProject',
     ]);
     const defined = outside.flatMap(s => names.filter(n => new RegExp(`(?:function|const) ${n}\\b`).test(s.text)).map(n => `${s.path}: ${n}`));
