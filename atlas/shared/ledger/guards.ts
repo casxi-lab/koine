@@ -116,14 +116,20 @@ export function splitNumber(subject: string): { prefix: string; n: number } | un
 }
 
 /**
- * A new finding or decision number: in the project's lease, and in the form `numberSubject` gives. `FD-6`
- * for `FD-06` is refused here, because the gate refuses it once it is stored and the ledger only grows (DD-494).
+ * A number written by hand has the form `numberSubject` gives: `FD-6` for `FD-06` is refused, because
+ * the gate refuses it once it is stored and exported, and the ledger only grows (DD-494).
  */
+function numberForm(subject: string): GuardRefusal | null {
+  const num = splitNumber(subject);
+  const form = num && numberSubject(num.prefix, num.n);
+  return form === undefined || subject === form ? null : refuse('number-form', `${subject} is written ${form}`);
+}
+
+/** A new finding or decision number: in the project's lease, and written as `numberSubject` writes it. */
 function newNumberGuard(g: Group, ev: GuardEvent): GuardRefusal | null {
   const num = splitNumber(ev.subject);
   if (!num || !leased(g, num.prefix, num.n)) return refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
-  const form = numberSubject(num.prefix, num.n);
-  return ev.subject === form ? null : refuse('number-form', `${ev.subject} is written ${form}`);
+  return numberForm(ev.subject);
 }
 
 /** The events that take a new number (写入者: a finding's or a decision's registration, not its correction; id.lease). */
@@ -358,7 +364,10 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
       const ids: unknown[] = typeof pl.to_id === 'string' ? [pl.to_id] : Array.isArray(pl.to_id) ? pl.to_id : [];
       if (ids.length !== to.length) return refuse('to-id-mismatch', `to_id names ${ids.length} number(s) for ${to.length} project(s)`);
       for (let i = 0; i < to.length; i++) {
-        if (ids[i] !== '-' && ownerOf(ctx.spec, String(ids[i])) !== to[i]) return refuse('to-id-project', `${String(ids[i])} is not a finding of ${to[i]}`);
+        if (ids[i] === '-') continue;
+        if (ownerOf(ctx.spec, String(ids[i])) !== to[i]) return refuse('to-id-project', `${String(ids[i])} is not a finding of ${to[i]}`);
+        const form = numberForm(String(ids[i]));
+        if (form) return form;
       }
       return null;
     }

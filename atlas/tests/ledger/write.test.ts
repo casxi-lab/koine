@@ -476,6 +476,20 @@ describe('id verify and pending (no 21–24)', () => {
     expect(r.text).toContain('ADR-0038 leaves ADR-0037 free on main');
   });
 
+  it('the number it names is written as the ledger writes it: FD-06 taken on main meanwhile → FD-07, OD-F08 → OD-F09 (DD-494)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    const page = '# krino\n\n- FD-06、OD-F08\n';
+    for (const [branch, file] of [['topic', 'a'], ['main', 'b']]) {
+      git('checkout', '-q', branch);
+      writeFileSync(path.join(repo, `progress/projects/krino-${file}.md`), page);
+      git('add', '-A');
+      git('commit', '-q', '-m', file);
+    }
+    const v = await verifyNumbers(new GitRepo(repo), spec, 'topic', 'main');
+    expect(v.collisions.map(c => c.message.replace(/.*: take /, '')).sort()).toEqual(['ADR-0037', 'FD-07', 'OD-D55', 'OD-F09']);
+  });
+
   it('no collision: exit 0', async () => {
     const s = setup();
     const { repo, git } = precedentRepo(s.root);

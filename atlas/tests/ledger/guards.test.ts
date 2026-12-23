@@ -92,7 +92,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(leasedDD, open)).toBeNull();
     expect(judge(leasedDD, { ...open, subject: 'OD-D246' })).toBe('number-not-leased');
   });
-  it('a new number not in its two- or three-digit form is refused, a finding\'s and a decision\'s (DD-494)', () => {
+  it('a new number not written as numberSubject writes it is refused, a finding\'s and a decision\'s (DD-494)', () => {
     const leased = [stored(1, 'id.lease', 'DD', { from: 1, to: 20 }), stored(2, 'id.lease', 'OD-D', { from: 1, to: 20 })];
     const finding = { type: 'finding.open', payload: { stage: 'koine/0.3', date: '2026-12-22', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] } };
     const decision = { type: 'decision.open', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } };
@@ -473,6 +473,9 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj(opened, transfer({ to: [] }, { corrects: 3 }))).toBeNull();
     expect(fj(opened, transfer({ to: ['krepi', 'kalyx'], to_id: ['KD-1'] }))).toBe('to-id-mismatch');
     expect(fj(opened, transfer({ to: 'krepi', to_id: 'CD-40' }))).toBe('to-id-project');
+    // A number written by hand in another form would be stored for good and fail the gate (DD-494).
+    expect(['FD-06', 'FD-6', 'FD-006'].map(to_id => fj(opened, transfer({ to: 'krino', to_id })))).toEqual([null, 'number-form', 'number-form']);
+    expect(fj(opened, transfer({ to: ['krepi', 'kyto'], to_id: ['-', 'MD-6'] }))).toBe('number-form');
     expect(fj([...opened, confirm('defers')], transfer({ to: 'krepi' }))).toBe('finding-not-open');
   });
   it('finding.reopen: DEFERRED, the decision answered, the assignees defined tasks of the project; finding.note: OPEN or DEFERRED', () => {

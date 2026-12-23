@@ -1,6 +1,7 @@
 ---
 kind: maintenance
 date: 2026-12-22
+findings: [DD-495]
 resolves: [DD-494, OD-D664]
 ---
 
@@ -30,12 +31,14 @@ resolves: [DD-494, OD-D664]
 | 处 | 改动 |
 | --- | --- |
 | `atlas/shared/ledger/guards.ts` 的 `numberSubject` | 发现号与决定号补到两位：`FD-06`、`OD-D01`；三位的照旧，ADR 号仍是四位 |
-| 同一文件的守卫 | `finding.open` 与 `decision.open` 新登的号不是 `numberSubject` 给的写法就拒绝，代码 `number-form`，理由里写出该怎样写。更正（带 `corrects`）不经这一条 |
-| `atlas/tests/ledger/` | `agent.test.ts`、`write.test.ts` 与 `record.test.ts` 的期望值改为两位；`guards.test.ts` 加 1–9、100 以上的写法与守卫拒绝的用例，并核对规则页的两行写的是 2–3 位 |
+| 同一文件的守卫 | 手写的号不是 `numberSubject` 给的写法就拒绝，代码 `number-form`，理由里写出该怎样写：`finding.open` 与 `decision.open` 新登的号，`finding.transfer` 补录的对方新号（`to_id`）。登记的更正（带 `corrects`）不经这一条 |
+| `atlas/ledger/write/numbers.ts` | `id verify` 撞号时提示的号也由 `numberSubject` 写 |
+| `atlas/tests/ledger/` | `agent.test.ts`、`write.test.ts` 与 `record.test.ts` 的期望值改为两位；`guards.test.ts` 加 1–9、100 以上的写法与守卫拒绝的用例，并核对规则页的两行写的是 2–3 位；`write.test.ts` 加 `id verify` 的一位数用例；`test-service.test.ts` 的号收紧为 2–3 位 |
 | `atlas/README.md` | 取号一段补一句 |
 
-- 守卫多一条是设计定：号可以由会话手写，只改取号挡不住手写的 `FD-6`。
-- 不收紧台账规格的形状（`atlas/ledger/spec-json.ts` 的 `finding`、`decision`）：台账服务端与代理共用那份规格，改它要连服务端一起换，守卫已经够用。
+- 守卫多一条是设计定：号可以由会话手写，只改取号挡不住手写的 `FD-6`。`to_id` 一处由复核 1 找到，后果与 DD-494 相同，所以一起改。
+- 不收紧台账规格的形状（`atlas/ledger/spec-json.ts` 的 `finding`、`decision`）：台账服务端与代理共用那份规格，改它要连服务端一起换；手写号的三处都有守卫挡住，没有必要。
+- 到 1000 号时会再挡一次（规则与抽取器只认 2–3 位），以及规则页的“守卫”一列还没有写这条守卫，两件登记为 DD-495（中），不在本 PR 改。
 - 对已有的事件没有影响：ledger@`875c8483` 的 14 份 `findings.tsv` 与 `decisions.tsv` 中没有一位数的号。
 
 ## 何时生效
@@ -44,4 +47,5 @@ resolves: [DD-494, OD-D664]
 
 ## 审查
 
-- 复核 1：〔待补〕
+- 复核 1（对 koine@`e0b0d376`；报告为项目组工件目录 `doc-governance-2026-11-17/koine-03/maint-number-pad/review1/report.md`，SHA-256 `0bc4b9a7428ae734bed3cbe9dc45dd9a760038940c7dd16949ce683fe51e2720`）：pass，中 2、低 2、nit 1。它在本机测试服务上走通了 krino 取号、登记到导出，得到 `FD-06`，手写 `FD-6` 被拒；换回改前的 `guards.ts`，15 例失败。中（`finding.transfer` 的 `to_id`）、低（`id verify` 的提示）与 nit（一处正则、一个用例名）照改；中（1000 号）与低（规则页的“守卫”一列）登记为 DD-495。
+- 核对 1：〔待补〕

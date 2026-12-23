@@ -19,6 +19,7 @@
 
 import { leasedPrefixes, numbersInGit, numberTokens, NUMBER_DIRS, type NumberToken } from '../../ci/ledger-refs.ts';
 import type { GitRepo } from '../../extractor/lib/git.ts';
+import { numberSubject } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOfEvent, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
@@ -120,7 +121,7 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
       const own = fresh.filter(y => y.prefix === x.prefix && !onBase.has(y.token)).map(y => y.n);
       next.set(x.prefix, Math.max(await highest(git, base, x.prefix, prefixes), ...own) + 1);
     }
-    const free = x.prefix === 'ADR' ? `ADR-${pad4(next.get(x.prefix)!)}` : x.prefix.startsWith('OD-') ? `${x.prefix}${next.get(x.prefix)}` : `${x.prefix}-${next.get(x.prefix)}`;
+    const free = numberSubject(x.prefix, next.get(x.prefix)!);
     next.set(x.prefix, next.get(x.prefix)! + 1);
     collisions.push({ token: x.token, path: x.path, line: x.line, message: `${x.token} is new here and on ${base} since the branch left it${at ? ` (${at})` : ''}: take ${free}` });
   }
