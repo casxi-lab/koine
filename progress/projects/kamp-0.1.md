@@ -13,7 +13,7 @@
 | kamp/0.1/C00 | IN PROGRESS | NOT RUN | 分界 ADR；2 个任务；T00 COMPLETE |
 | kamp/0.1/C01 | IN PROGRESS | NOT RUN | 文档格式与绘图数据；2 个任务；T00 COMPLETE |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；2 个任务；T00 COMPLETE |
-| kamp/0.1/E00 | PLANNED | NOT RUN | 仓库、文档与规则；3 个任务 |
+| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00 IN PROGRESS |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | PLANNED | NOT RUN | 二维原型与首测；1 个任务 |
 | kamp/0.1/P01 | PLANNED | NOT RUN | 三维原型与首测；1 个任务 |
@@ -27,12 +27,12 @@
 | kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c01-t00-start.md)、[批 1](../history/kamp/2026-12-23-c01-t00-batch1.md)、[关闭](../history/kamp/2026-12-23-c01-t00-close.md) |
 | kamp/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-07、WD-09、WD-10](#发现登记) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
-| kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08、WD-10](#发现登记) |
-| kamp/0.1/E00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| kamp/0.1/C02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-04、WD-08、WD-10、WD-12](#发现登记) |
+| kamp/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1–D6 未勾；批 1；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md) |
 | kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记) |
-| kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
+| kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
 | kamp/0.1/P01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
 
 ## 版本检查点
@@ -55,7 +55,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
+1. `kamp/0.1/E00/T00`（活动，已开工）：批 1，D1；剩余预算 M，≤3 PR，用 0。
 2. `kamp/0.1/C02/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
 
@@ -94,6 +94,8 @@
 | WD-08 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 开工 | （中）kamp 给 kalyx 的连续性需求只写了式子在区间上连续（`kamp@7213fc4f:docs/requirements/kalyx.md:77`），没有写几何应用 kyklo 也用同一个三值字段。kyklo 请在旁边注明：问的是构造里一个从动点在驱动参数的一段闭区间上连不连续，三种说法的意思不变。那一条的期限是 kalyx 0.5 实例化之前，最晚 0.6 之前，比分界 ADR 早 | 下一个改那一页的任务加一句，写明只是多一个读者，不请 kalyx 在那时做几何的计算；加完告知 kalyx 与 kyklo。`kamp/0.1/C02/T01` 开工时纳入。kalyx 0.5 先要实例化的，单独先加 | `kamp/0.1/C02/T01` |
 | WD-09 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 批 1 | （中）kamp 请 krepi 准许计算进程在两个作业之间留着编译好的表达式，需求页却没有写除此之外还留什么、怎样保证上一个作业的数据不漏到下一个；内存只给了整个进程 64 MiB 的起步估计，没有写两个作业之间留下的部分最多占多少（`kamp@7213fc4f:docs/requirements/krepi.md:164–199`）。krepi 的答复写明，这一条能不能照 kamp 的意思定，就看这三样；它要在 krepi 0.2 实例化之前看到 | 与 WD-07 改同一目录的页，一起改；写完把新的固定提交发给 krepi。krepi 0.2 先要实例化的，单独先写。krepi 的答复全文 `artifacts/krepi/kamp-requests/reply.md`，SHA-256 `91d161236d5bedc41f0f172e167f846cc7f4b486fd007e8391a07dcde316e8e4` | `kamp/0.1/C01/T01` |
 | WD-10 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 批 1 | （中）写分界稿时改了研究稿的几处主张，研究页没有跟着改，有四处照研究页做会做错。一，给 kalyx 的字段表还列着“法线”（`koine@9c65f938:docs/research/kamp-target/z-engineering.md:851`），分界稿改为只请切点与方向，另补含义一层的版本号与折线的偏差界；二，绘图数据的轨迹负例（时间从 0.9 跳到 1.1，`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:145`）本身是合法的一步，解码判不出，改成停止处之后还有样本，见分界稿 KX-23；三，动作表带两份键位，用 `=` 与 `j` 打开键入框（`koine@9c65f938:docs/research/kamp-target/a-trace-analysis.md:1577–1582`），分界稿推荐 `=` 一律键入、`j` 归 kyklo、只留一份键位，kyklo 还没有答；四，kalyx 的工作量或输出限额用完，作业服务里应记失败，研究页记资源用尽（`koine@9c65f938:docs/research/kamp-target/d-data-jobs.md:1018`） | 以分界稿为准，对 Z04 一节的差别另列在它的“与研究稿不同的地方”（[分界稿](../../docs/proposals/kamp-boundary.md#与研究稿不同的地方)）。第一、三处由 `kamp/0.1/C02/T01` 照改，第二处由 `kamp/0.1/C01/T01` 照改，第四处在 0.2 实例化写 D08 的任务行时照改。会签改了主张的，由 `kamp/0.1/C00/T01` 再对一次 | `kamp/0.1/C01/T01`、`kamp/0.1/C02/T01`、`kamp/0.1/C00/T01` |
+| WD-11 | 2026-12-23 | OPEN | `kamp/0.1/E00/T00` 开工 | （中）kamp 与 kosmo 的锁文件里同名的包，`deps` 一步只核对版本，不核对打开的特性。特性不同也可能改变画出的像素：kosmo 的 `num-traits` 由 kalyx 带入 `std` 特性（`koine@030c82a3:plans/kosmo.md:107`），kamp 的闭包里没有 kalyx，打开的特性多半不同（推断） | 第一次用 kosmo 的渲染库画图时，列出两边特性不同的包，画同一份显示列表比字节；有差别的，把特性对齐也加进 `deps` 一步 | `kamp/0.1/P00/T00` |
+| WD-12 | 2026-12-23 | OPEN | `kamp/0.1/C00/T00` 送签 | （中）给 kalyx 的连续性需求里“区间变小，包络不变宽”一条，kalyx 会签时答签不了：它现有的程序就有反例（`kamp@7213fc4f:docs/requirements/kalyx.md:110–115`、`kamp@7213fc4f:docs/requirements/kalyx.md:148`）。它给的替换是：在一个区间上已证明连续，在它的每个子区间上也已证明连续，可以直接用；两次请求之间不承诺包络一定不变宽 | 与 WD-08 同一页，一起改；先核对替换的说法够不够粗细两级用（目标全集的 D10），改完给 kalyx 新的固定提交。答复全文 `artifacts/kamp/0.1-c00-t00/replies/kalyx-reply.md`，SHA-256 `53e84b5a3ccca373ab47ea34c840485e9c8584ef6a05a5ef2700d658d13d26e1` | `kamp/0.1/C02/T01` |
 
 ### 已处置
 
