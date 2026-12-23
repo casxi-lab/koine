@@ -277,6 +277,7 @@
   .md tr:last-child > td { border-bottom: 0; }
   .md :where(th, td) + :where(th, td) { border-left: 1px solid var(--line); }
   .md input[type='checkbox'] { margin-right: 0.4em; vertical-align: -1px; }
+  .md .md-unresolved { text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
   .md .md-hl {
     background: var(--hl);
     box-shadow: inset 3px 0 0 var(--hl-edge);

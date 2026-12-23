@@ -55,9 +55,6 @@ export interface MarkdownViewProps {
   inline?: boolean;
   /** Turn entity references into chips (default true). */
   linkRefs?: boolean;
-  /** Repository of bare `PR #N` and of `main@sha` in this text (defaults: casxi-build). */
-  prRepo?: string;
-  mainRepo?: string;
   className?: string;
 }
 
@@ -99,7 +96,7 @@ export function makeLinkRewriter(atlas: Atlas, docPath: string | undefined, repo
     }
     if (/\.md$/i.test(target)) {
       // A link naming a finding into the register of a switched project's pointer page goes to the finding's entry.
-      const finding = text ? scanRefs(text, { bareNumbers: false }).find(r => r.kind === 'finding' && atlas.byId.has(r.id))?.id : undefined;
+      const finding = text ? scanRefs(text).find(r => r.kind === 'finding' && atlas.byId.has(r.id))?.id : undefined;
       const relinked = findingRelink(target, anchor, finding, atlas.core.ledger);
       if (relinked) return { href: entityHref(relinked), internal: true };
       const id = atlas.entityByPath.get(target)?.id ?? target;
@@ -201,7 +198,7 @@ const INLINE_COMPONENTS: Components = {
 
 export const MarkdownView = memo(function MarkdownView({
   text, docPath, repo = 'casxi-build', sha, lineOffset = 0, highlight, scrollToHighlight, headings, inline,
-  linkRefs = true, prRepo, mainRepo, className,
+  linkRefs = true, className,
 }: MarkdownViewProps) {
   const atlas = useAtlas();
   const ref = useRef<HTMLDivElement>(null);
@@ -225,9 +222,9 @@ export const MarkdownView = memo(function MarkdownView({
       [remarkHeadingIds, { lineOffset, anchors }],
       [remarkLinks, { rewrite }],
       ...(atlas.core.ledger?.closedStageFindings ? [[remarkRowMarks, { mark }]] : []),
-      ...(linkRefs ? [[remarkEntityRefs, { resolve, prRepo, mainRepo, ledgerHref }]] : []),
+      ...(linkRefs ? [[remarkEntityRefs, { resolve, ledgerHref }]] : []),
     ] as NonNullable<ComponentProps<typeof Markdown>['remarkPlugins']>;
-  }, [atlas, docPath, repo, sha, lineOffset, headings, linkRefs, prRepo, mainRepo]);
+  }, [atlas, docPath, repo, sha, lineOffset, headings, linkRefs]);
 
   const rehypePlugins = useMemo(
     () =>

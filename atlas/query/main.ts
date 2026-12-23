@@ -42,7 +42,7 @@ type Level = Diagnostic['level'];
 const COMMAND_SET: Record<QueryCommand, true> = { entity: true, neighbors: true, backlinks: true, diagnostics: true };
 /** The edge kinds of core.json (`mentions` exist only as backlinks). */
 const EDGE_KIND_SET: Record<Exclude<EdgeKind, 'mentions'>, true> = {
-  depends: true, 'criterion-prereq': true, handoff: true, 'takes-over': true, 'cross-ref': true, pairs: true,
+  depends: true, 'criterion-prereq': true, handoff: true, 'cross-ref': true, pairs: true,
   'version-prereq': true, locks: true, sequence: true, adr: true, delivers: true, concludes: true, basis: true,
 };
 const LEVEL_SET: Record<Level, true> = { error: true, warning: true, info: true };

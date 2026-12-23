@@ -322,6 +322,11 @@ export function ScopeItemPage({ item: s }: { item: ScopeItem }) {
               <ChipRow ids={covers} showTitle={false} />
             </Fact>
           )}
+          {codeParts.length === 0 && !!s.codes?.length && (
+            <Fact label="代码">
+              <ChipRow ids={s.codes} showTitle={false} />
+            </Fact>
+          )}
           {(s.items?.length || s.attachedText) && (
             <Fact label="所挂条目">
               {s.items?.length ? <ChipRow ids={s.items} showTitle={false} /> : md(s.attachedText!, s, 'text-xs')}

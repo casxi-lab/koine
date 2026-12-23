@@ -89,6 +89,16 @@ export const LEGACY_FINDING_STATES: readonly { value: string; state: 'awaiting-o
 ];
 
 /**
+ * A 预算 cell (T02) of a closed stage's plan, or of one in history, as T02 writes it now: those plans were written before
+ * ADR-0079 decision 10 and are not rewritten, and separate the scale (one of `scales`) from the limit with "；"
+ * ("M；≤3 PR；…").
+ */
+export const budgetCell = (raw: string, scales: readonly string[]): string => {
+  const cell = raw.trim(), scale = scales.find(x => cell.startsWith(`${x}；`));
+  return scale === undefined ? cell : `${scale}，${cell.slice(scale.length + 1).trim()}`;
+};
+
+/**
  * Decision numbers outside the project key table: the frozen projects' old numbers, read only in
  * their archived material (`archive/` and the history of the pages archived there). A number
  * without a letter elsewhere (krepi's numbers before its migration, in ADRs, research and plans) is

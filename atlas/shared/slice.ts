@@ -63,9 +63,8 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   line, once however many of them wait in it and however many prerequisites it names, in the order
  *   of the rows (by path, then line). A row is read from the bundle's edges, not from the page: the
  *   source lines of the `criterion-prereq` (前提) and `locks` (锁定) edges the extractor reads from a
- *   prerequisite table (structured, not `declared`) that start at the task or one of its criteria
- *   (SlicePrerequisite). A prerequisite clause of the task's own row (declared or prose) is in its
- *   `task-row` segment; the lines of what is waited on (its plan row, status row, records) are not
+ *   prerequisite table that start at the task or one of its criteria (SlicePrerequisite). What the
+ *   task's own row says is in its `task-row` segment; the lines of what is waited on (its plan row, status row, records) are not
  *   taken (a task waited on that is also a dependency has them in `dependency`), nor the rows in
  *   which other tasks wait on this one.
  * - `context`: each entry of the `context` key of the task's latest start record (or single record), in the order
