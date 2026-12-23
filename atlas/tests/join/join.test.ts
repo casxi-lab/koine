@@ -955,12 +955,12 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
     expect(out.core.diagnostics.find(d => d.code === 'join-archived-register')).toBeUndefined();
   });
 
-  it('marks the state of a deleted decision derived, what its last row words old (koine/0.3/A02/T01 D4)', () => {
+  it('marks the state of a deleted decision derived, the cells of its last row column, what that row words old (koine/0.3/A02/T01 D4)', () => {
     const old = new OldReading(), origins = new OriginMarks();
     const permit = old.permit({ kind: 'page', file: PAGE, project: 'koine', stage: '0.1' })!;
     const out = join({ ...input({ history: { findings: [], ownerDecisions: [odX('OD-D104')], permits: new Map([['OD-D104', permit]]) } }), origins });
     const marked = origins.origins(out.core, old).origins.except.find(x => x.ids.includes('OD-D104'));
-    expect(marked?.fields).toEqual({ answeredBy: 'old', decidedBy: 'old', state: 'derived', tasks: 'old' });
+    expect(marked?.fields).toEqual({ answeredBy: 'old', concerns: 'column', decidedBy: 'old', question: 'column', state: 'derived', tasks: 'old' });
   });
 
   it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {

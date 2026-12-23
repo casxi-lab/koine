@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { board, boardText } from '../../query/board.ts';
 import type { Core, Origin, Task } from '../../shared/model.ts';
-import { edgeKey } from '../../shared/origins.ts';
+import { edgeKey, originReader } from '../../shared/origins.ts';
 import type { BoardProject } from '../../shared/query.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
@@ -118,6 +118,10 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect([marked.filter(id => !ids.has(id)), new Set(marked).size]).toEqual([[], marked.length]);
     const old = origins!.except.filter(x => (Object.values(x.fields) as Origin[]).includes('old')).flatMap(x => x.ids);
     expect(old.filter(id => /^koine\//.test(id) || /^DD-2/.test(id))).toEqual([]);
+    // a finding of a stage closed before the switch: its row's cells are the page's columns, its state the export's
+    const read = originReader(origins!);
+    expect(['text', 'day', 'state', 'ownerTasks'].map(f => read.of('finding', 'DD-150', f))).toEqual(['column', 'column', 'ledger', 'ledger']);
+    expect(['text', 'day', 'sourceText', 'state', 'ownerTasks'].map(f => read.of('finding', 'DD-234', f))).toEqual(['ledger', 'ledger', 'ledger', 'ledger', 'ledger']);
     expect(origins!.old.map(x => `${x.name}: ${x.calls} call(s) on ${x.files} file(s) or PR(s), ${x.reason}${x.project ? ` ${x.project}` : ''}`))
       .toEqual(core.diagnostics.filter(d => d.code === 'old-reading').map(d => d.message.replace(/ \([^)]*\)$/, '')));
 

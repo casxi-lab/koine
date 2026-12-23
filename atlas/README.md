@@ -274,21 +274,26 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `old-reading` per function and reason. A parser of a page takes the `OldReading` as an argument;
   a call without one (a text read on its own, in a test or a script) has no table to judge by and reads
   the page as one before the switch, so the extractor passes it at every call.
-- Where a value comes from (`Core.origins`, `shared/model.ts` `Origins`; koine/0.3/A02/T01 D4): the
-  values of some fields have an origin mark, put on by the code that assigns the value
-  (`extractor/lib/origins.ts` `OriginMarks`): `ledger` (the export's events or snapshot tables),
-  `column` (a column or a fixed cell of a page's table), `field` (a key of front matter), `derived`
-  (computed from those, or a rule's initial value) and `old` (the old reading), which only a caller
-  with the `Permit` of the old function can put on. The marks are apart from the entities:
-  `default` gives the origin most values of a field have, by kind of entity, `edges` that of an
-  edge, `except` the ids whose value has another, and `old` the calls of the old reading as the info
-  `old-reading` counts them. Marked so far are the fields of the board (`npm run query -- board`,
-  below): `project.currentVersion`; `version.activeSlots`; `task.work`, `active` and `wait` (its
-  `ledger.wait`); `finding.state`, `ownerTasks` and `assignees`; `owner-decision.state`, `tasks`,
-  `decidedBy` and `answeredBy` (its `ledger.answeredBy`); and the `concludes` edges. A field that
-  `default` does not name has no mark yet, which says nothing of where its values come from, and is
-  not to be counted as read by structure; a bundle without `origins` was written before the marks.
-  A marked field with a value no code marked is the error `origin-missing`. A task that the
+- Where a value comes from (`Core.origins`, `shared/model.ts` `Origins`; koine/0.3/A02/T01 D4): every
+  value of an entity and every edge has an origin mark. `FIELDS` and `EDGES` of `shared/origins.ts`
+  say of each field and kind of edge what it is, and where the origin depends on what was read, the
+  code that assigns the value marks it (`extractor/lib/origins.ts` `OriginMarks`). The origins:
+  `ledger` (the export's events or snapshot tables), `column` (a column or a fixed cell of a table, a
+  data file, or a place the rules fix, as a heading, a numbered item or a labelled line), `field` (a
+  key of front matter), `derived` (computed from those, from git or a path, or a rule's initial value)
+  and `old` (the old reading), which only a caller with the `Permit` of the old function can put on.
+  The marks are apart from the entities: `default` gives the origin most values of a field have, by
+  kind of entity, `edges` that of an edge, `except` the ids whose value has another, and `old` the
+  calls of the old reading as the info `old-reading` counts them. A value put together from others is
+  `old` when one of them is, and an aggregate edge (`Edge.aggregate`) is `derived`. Without a mark are
+  the entity's name (`id`, `kind`, `title`, `project`, a `url`) and its `src`, what says how it was read
+  (`fromFrontMatter`, `stateSource`, `confidence` and the like), `ledger`, which is a source itself, and
+  the texts shown as written, which `text` lists by kind: their source is the entity's `src`. The
+  project of a PR and of a commit is marked, as it is worked out. `backlinks.json` and `timeline.json`
+  have no marks; the bare references an archived page is read for are among the calls in `old`. A
+  bundle without `origins` was written before the marks, and one whose `default` lacks a value field of
+  `FIELDS` by an earlier `atlas/`. A value that needs a mark and has none is the error
+  `origin-missing`, as is a field `FIELDS` does not have. A task that the
   export's rendered page lists and T56 does not has the work state of that row, marked `ledger` and
   without a seq. A field made of several sources has the mark of the register's part: `decidedBy` is
   `ledger` when the ledger names one of them, though the ADRs that conclude the decision come from
@@ -1365,8 +1370,7 @@ npm run -s query -- neighbors ADR-0036 --json --data /path/to/scratch/data
   the old reading for them; `switched` gives, for the others together, the values read by the old
   reading, its calls for a reason D3 of koine/0.3/A02/T01 does not allow, and those for a project
   rolled back. The text lists the tasks in a slot or waiting and the open findings and decisions;
-  `--json` lists every value. A mark is on the four classes only: that a field has none is not that
-  it is read by structure (Use above).
+  `--json` lists every value. The marks of every other value are in `Core.origins` (Use above).
 - The bundle is read from `--data <dir>` (else `$ATLAS_DATA_OUT`, else `public/data/`): only
   `core.json`, and `backlinks.json` for `backlinks`. Output is text, or with `--json` one object
   whose types are in [shared/query.ts](shared/query.ts). npm prints its own banner on standard

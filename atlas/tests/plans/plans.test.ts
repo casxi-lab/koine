@@ -886,7 +886,8 @@ describe('stage plans archived with their project', () => {
   it('its prerequisite table without 关系 is read only at a commit before koine\'s switch, each table counted (x7)', () => {
     const read = (path: string, name: string, old: OldReading) => {
       const s = parseStagePlan(fixture(name), path, ctx, [], true, old)!;
-      return { edges: s.edges.filter(e => e.kind === 'criterion-prereq').length, others: s.edges.filter(e => e.kind !== 'criterion-prereq'), tasks: s.tasks, said: s.diagnostics.filter(d => d.code === 'plan-prereq-row').length };
+      const waits = s.edges.filter(e => e.kind === 'criterion-prereq');
+      return { leaves: () => waits.map(e => s.prereqPermits.get(`${e.src!.path}:${e.src!.line}`)?.file), edges: waits.length, others: s.edges.filter(e => e.kind !== 'criterion-prereq'), tasks: s.tasks, said: s.diagnostics.filter(d => d.code === 'plan-prereq-row').length };
     };
     const switched = [{ project: 'koine', stage: '0.3', state: '台账' as const }];
     for (const [path, name] of [[PATH, 'kyma-0.1-archived.md'], ['plans/kyto-0.1.md', 'kyto-0.1.md']] as const) {
@@ -896,6 +897,8 @@ describe('stage plans archived with their project', () => {
       expect([now.others, now.tasks], path).toEqual([was.others, was.tasks]);
       expect(before.counts().map(c => [c.name, c.reason, [...c.files]])).toEqual([['criterionPrereqTable', 'before-switch', [[path, 1]]]]);
       expect(after.counts()).toEqual([]);
+      // each row's leave is given to the join, which marks its edges old (D4)
+      expect(was.leaves(), path).toEqual(Array.from({ length: was.edges }, () => path));
     }
   });
 

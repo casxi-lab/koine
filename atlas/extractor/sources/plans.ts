@@ -18,7 +18,7 @@ import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, RepoInfo } from '../
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { alternation, projectPattern } from '../lib/projects.ts';
-import type { OldReading } from '../old-reading/index.ts';
+import type { OldReading, Permit } from '../old-reading/index.ts';
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
@@ -85,9 +85,12 @@ const KIND_LABEL: Partial<Record<EdgeKind, string>> = {
   'version-prereq': '版本前提', depends: '验收依赖',
 };
 
+/** What the plan sources give, with the leave of the rows the old reading read (StagePlan.prereqPermits). */
+export type PlansPart = Part & { prereqPermits?: ReadonlyMap<string, Permit> };
+
 /** Parse every plan source in `files` (path → text). */
-export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCtx, opts: PlansOptions = {}): Part {
-  const part = emptyPart();
+export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCtx, opts: PlansOptions = {}): PlansPart {
+  const part: PlansPart = emptyPart();
   // Existence checks of linked plans and status pages run only when the commit's file list is given.
   const known = opts.known ? new Set([...opts.known, ...Object.keys(files)]) : undefined;
   const d = part.diagnostics;
@@ -296,6 +299,8 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   }));
   part.edges = [...dedupeEdges(edges), ...dedupeEdges(aggregate(live, checkpointIds, scopeSpan))];
   part.entities = entities;
+  const permits = stages.flatMap(s => [...s.prereqPermits]);
+  if (permits.length > 0) part.prereqPermits = new Map(permits);
   return part;
 }
 
@@ -425,7 +430,7 @@ const order = (p: string) => (activeProjects().indexOf(p) + 1 || 99);
  * links into the archive directory; the one link the parsers read there is the archived plan's link
  * to its archived status page. `old`: what the old reading may read at that commit (old-reading/permit.ts).
  */
-export async function extractPlans(ctx: ExtractCtx, old?: OldReading): Promise<Part> {
+export async function extractPlans(ctx: ExtractCtx, old?: OldReading): Promise<PlansPart> {
   const all = await ctx.snap.list();
   const real = new Map(planPaths(all).map(p => [originalPath(p), p]));
   const files: Record<string, string> = {};

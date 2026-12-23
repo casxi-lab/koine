@@ -121,6 +121,10 @@ export interface TimelineResult {
   registerTimes: Record<EntityId, RegisterTimes>;
   /** The leave each decision's `lastRow` may be read with (old-reading/permit.ts), at its commit: none of a page of the export. */
   rowPermits?: Map<EntityId, Permit>;
+  /** The leave each koine PR's title and branch were read with for its project and tasks: of those merged before koine's switch. */
+  prPermits?: Map<EntityId, Permit>;
+  /** The leave a finding's `states` were read with, of one that had a row without the 状态 column. */
+  statePermits?: Map<EntityId, Permit>;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -533,8 +537,10 @@ export interface Replay {
   statusHistory: Record<EntityId, StatusChangeX[]>;
   pathTimes: Record<string, PathTimes>;
   registerTimes: Record<EntityId, RegisterTimes>;
-  /** TimelineResult.rowPermits. */
+  /** TimelineResult.rowPermits, prPermits and statePermits. */
   rowPermits: Map<EntityId, Permit>;
+  prPermits: Map<EntityId, Permit>;
+  statePermits: Map<EntityId, Permit>;
   burnup: Timeline['burnup'];
   /** Per PR commit: what inference needs. */
   prs: { commit: GitCommit; when: When; files: string[]; records: string[]; recordTasks: EntityId[]; stages: Map<string, string[]>; tasks: EntityId[]; project?: ProjectId }[];
@@ -653,7 +659,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
   const burnupProjects = new Set(opts.burnupProjects ?? projectNames().withStages);
   const union = new Union();
   const out: Replay = {
-    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, rowPermits: new Map(), burnup: {},
+    commits: [], events: [], statusHistory: {}, pathTimes: {}, registerTimes: {}, rowPermits: new Map(), prPermits: new Map(), statePermits: new Map(), burnup: {},
     prs: [], plain: [], diagnostics: [], pages: new Map(), rows: new Map(),
   };
   const firstSeen = new Map<string, number>();       // row id → commit index of first appearance
@@ -950,6 +956,10 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
         const project = vocab().findingProjects.get(id.slice(0, 2)) ?? (a ? pageProject(a.page) : undefined);
         const reg = (out.registerTimes[id] ??= { kind: 'finding', states: [] });
         if (a) reg.page = a.page;
+        if (a && a.item.stateSource !== 'column' && a.item.state !== b?.item.state) {
+          const permit = pagePermit(a.page);
+          if (permit) out.statePermits.set(id, permit);
+        }
         if (a && !b) {
           reg.addedIn ??= when;
           delete reg.removedIn;
@@ -1035,6 +1045,7 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
       // the records it changes or of the status pages it changes, the first of the three that is one project (none here:
       // the join gives that of its tasks); before it, its title and branch come first.
       const permit = old.permit({ kind: 'pr', file: when.pr! });
+      if (permit) out.prPermits.set(when.pr!, permit);
       const project = permit
         ? titleProject(permit, c.pr.title) ?? branchProject(permit, c.pr.branch).project ?? only(statusProjects) ?? only(recordProjects(recordsAdded)) ?? 'build'
         : only([...new Set(recordTasks.map(t => t.split('/')[0] as ProjectId))]) ?? only(recordProjects(files.filter(p => RECORD_PATH.test(p)))) ?? only(statusProjects);
@@ -1287,6 +1298,8 @@ export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env
     pathTimes,
     registerTimes: replay.registerTimes,
     rowPermits: replay.rowPermits,
+    prPermits: replay.prPermits,
+    statePermits: replay.statePermits,
   };
 }
 

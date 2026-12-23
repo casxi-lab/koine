@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMd } from '../parse/md.ts';
 import { configureIds, scanRefs } from '../shared/ids.ts';
+import { defaults, varying } from '../shared/origins.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { OriginMarks } from '../extractor/lib/origins.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
@@ -667,6 +668,14 @@ const old = new OldReading([{ project: 'kalyx', stage: '0.2', state: '台账' }]
 const worded = old.permit({ kind: 'page', file: STATUS_KREPI, project: 'krepi', stage: '0.1' })!;
 worded.count('parseNext');
 const marks = new OriginMarks();
+// every value that needs a mark has the default of its field first, then those the pages here show otherwise
+for (const e of entities) {
+  for (const f of varying(e.kind)) {
+    const origin = defaults(e.kind)[f];
+    if (origin === 'old') marks.old(worded, e.id, f);
+    else marks.set(e.id, origin, f);
+  }
+}
 for (const e of entities) {
   if (e.kind === 'project') marks.set(e.id, 'column', 'currentVersion');
   else if (e.kind === 'task' && e.project === 'kalyx') marks.set(e.id, 'ledger', 'work', 'active', 'wait');
@@ -680,7 +689,9 @@ for (const e of entities) {
   }
 }
 for (const e of edges) if (e.kind === 'concludes') marks.edge(e, 'field');
-core.origins = marks.origins(core, old).origins;
+const marked = marks.origins(core, old);
+if (marked.diagnostics.length > 0) throw new Error(marked.diagnostics.map(d => d.message).join('\n'));
+core.origins = marked.origins;
 
 const files: [string, unknown][] = [
   ['core.json', core],

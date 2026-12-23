@@ -20,7 +20,7 @@ import type {
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
-import { criterionPrereqTable, OldReading } from '../old-reading/index.ts';
+import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
 import {
@@ -46,6 +46,8 @@ export interface StagePlan {
   criteria: Criterion[];
   checkpoints: Checkpoint[];
   edges: Edge[];
+  /** The leave each row of a table T06 without 关系 was read with, by `<path>:<line>`: its edges are old (lib/origins.ts). */
+  prereqPermits: Map<string, Permit>;
   diagnostics: Diagnostic[];
   /** The plan changes of the queue that are no tasks (Version.queueChanges). */
   queueChanges: NonNullable<Version['queueChanges']>;
@@ -304,7 +306,7 @@ function parseStage(
   const version = `${project}@${stage}`;
   const out: StagePlan = {
     project, stage, version, path, title: doc.title,
-    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], diagnostics: [], queueChanges: [],
+    milestones: [], tasks: [], cancelled: [], criteria: [], checkpoints: [], edges: [], prereqPermits: new Map(), diagnostics: [], queueChanges: [],
   };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     out.diagnostics.push(diag(level, code, `${pathAt?.(line) ?? path}: ${message}`, ctx.src(path, line)));
@@ -623,7 +625,9 @@ function parseStage(
     if (b.col(2) !== -1) out.edges.push(...prerequisiteTable(t, b, project, path, ctx, out.diagnostics));
     else {
       const permit = old.permit({ kind: 'plan', file: path });
-      if (permit) out.edges.push(...criterionPrereqTable(permit, t, project, path, ctx, out.diagnostics));
+      const read = permit ? criterionPrereqTable(permit, t, project, path, ctx, out.diagnostics) : [];
+      for (const e of read) out.prereqPermits.set(`${e.src!.path}:${e.src!.line}`, permit!);
+      out.edges.push(...read);
     }
   }
   for (const { t } of typed(doc.tables(), 'T07', legacy)) out.edges.push(...consumerTable(t, project, version, path, ctx, out.diagnostics));

@@ -95,6 +95,8 @@ describe('the tasks of koine\'s PRs around the switch', () => {
   it('counts the calls of the old reading by reason: the PRs before the switch, the record with an H1 only, the rollback', () => {
     const files = (name: string) => old.counts().filter(c => c.name === name).map(c => [c.reason, [...c.files.keys()]]);
     expect(files('inferPrTasks')).toEqual([['pr-before-switch', ['casxi-build#1', 'casxi-build#2']], ['rolled-back', ['casxi-build#7']]]);
+    // the same leaves are the join's to mark the tasks the title gave (TimelineResult.prPermits, D4)
+    expect([...r.prPermits].map(([pr, permit]) => [pr, permit.reason])).toEqual([['casxi-build#1', 'pr-before-switch'], ['casxi-build#2', 'pr-before-switch'], ['casxi-build#7', 'rolled-back']]);
     expect(files('parseRecordHead')).toEqual([['before-switch', [`${RECORDS}/2026-12-07-g00-t04-batch1.md`]]]);
   });
 });

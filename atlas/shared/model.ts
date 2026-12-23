@@ -1351,26 +1351,29 @@ export interface Core {
   ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
-  /** Where the marked values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
+  /** Where the values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
   origins?: Origins;
 }
 
 /**
- * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column of a structured table or a data
- * file (`column`), the ledger export or its events (`ledger`), computed from other values, an initial one too (`derived`),
- * or read from wording by the old reading (`old`; extractor/old-reading/).
+ * Where a value comes from (koine/0.3/A02/T01 D4): a front matter field (`field`), a column or a fixed cell of a table, a data
+ * file or a place the rules fix, as a heading, a numbered item or a labelled line (`column`), the ledger export or its events
+ * (`ledger`), computed from other values, from git or a path, an initial one too (`derived`), or read from wording by the old
+ * reading (`old`; extractor/old-reading/).
  */
 export type Origin = 'field' | 'column' | 'ledger' | 'derived' | 'old';
 
 /**
- * The origins of the marked values (shared/origins.ts reads them). A field `default` does not name for the kind has no mark:
- * a text as written, an identity, or a value whose mark is not written yet; a missing mark is never "not read by wording".
+ * The origins of the values (shared/origins.ts reads them, and says in `FIELDS` what each field is). A field `default` does not
+ * name for the kind has none: a text shown as written (`text`), or what the entity is and how it was read.
  */
 export interface Origins {
-  /** The marked fields of each kind, with the origin a value has unless `except` lists it. */
+  /** The value fields of each kind, with the origin a value has unless `except` lists it. */
   default: Partial<Record<EntityKind, Record<string, Origin>>>;
-  /** The marked kinds of edges, likewise. */
+  /** The kinds of edges, likewise; an aggregate (`Edge.aggregate`) is `derived`. */
   edges: Partial<Record<EdgeKind, Origin>>;
+  /** The fields of each kind that hold a text as written: its source is the entity's `src`. Absent before batch 4. */
+  text?: Partial<Record<EntityKind, string[]>>;
   /** The values whose origin is another: the ids with the same fields together; an edge is `<kind> <from> → <to>`, its field `edge`. */
   except: { fields: Record<string, Origin>; ids: string[] }[];
   /** The calls of the old reading, by function, reason and, for `not-switched`, project (the counts of the info `old-reading`). */
