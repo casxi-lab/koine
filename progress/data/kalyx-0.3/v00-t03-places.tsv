@@ -1,0 +1,88 @@
+group	location	hits	action	change	item
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:157	1	改	换新 SHA	.gitattributes
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:158	1	改	换新 SHA	.github/pull_request_template.md
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:159	1	改	换新 SHA	.github/scripts/deadline.sh
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:160	1	改	换新 SHA	.github/workflows/check.yml
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:161	1	改	换新 SHA	.github/workflows/formal.yml
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:162	2	改	换新 SHA	verification/Kalyx/Qualification/Arithmetic.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:163	2	改	换新 SHA	verification/Kalyx/Qualification/Checked.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:164	1	改	换新 SHA	verification/Kalyx/Qualification/Models/Arc.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:165	1	改	换新 SHA	verification/Kalyx/Qualification/Models/FromStr.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:166	2	改	换新 SHA	verification/Kalyx/Qualification/SingleLoop.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:167	1	改	换新 SHA	verification/axioms.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:168	2	改	换新 SHA	verification/externals/
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:169	1	改	换新 SHA	verification/extraction.toml
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:170	1	改	换新 SHA	verification/image-pin.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:171	1	改	换新 SHA	verification/lake-manifest.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:172	1	改	换新 SHA	verification/lakefile.toml
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:173	1	改	换新 SHA；“四条组件分道”改为现状的 10 条，不再逐条抄预算	verification/lanes.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:174	1	改	换新 SHA	verification/lean-toolchain
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:175	1	改	换新 SHA	verification/models.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:176	1	改	换新 SHA	verification/open.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:177	2	改	换新 SHA	verification/qualification/
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:178	1	改	换新 SHA；写明只有四条组件分道有实测	verification/shards.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:179	1	改	换新 SHA	verification/statements.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:180	1	改	换新 SHA；“空表”改为 kalyx 自己登记的目标	verification/targets.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:181	1	改	换新 SHA	verification/tcb.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:182	1	改	换新 SHA	verification/toolchain.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:183	1	改	换新 SHA	verification/tooling/LICENSE-Apache-2.0
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:184	1	改	换新 SHA	verification/tooling/aeneas-option-unwrap-mut-and-prefix.patch
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:185	1	改	换新 SHA	verification/waivers.json
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:186	1	改	换新 SHA	xtask/Cargo.lock
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:187	1	改	换新 SHA	xtask/Cargo.toml
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:188	1	改	换新 SHA	xtask/src/check.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:189	1	改	换新 SHA	xtask/src/check/formal.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:190	1	改	换新 SHA	xtask/src/check/lanes.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:191	1	改	换新 SHA	xtask/src/formal/base.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:192	1	改	换新 SHA	xtask/src/formal/classify.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:193	1	改	换新 SHA	xtask/src/formal/comparator.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:194	1	改	换新 SHA	xtask/src/formal/externals.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:195	2	改	换新 SHA	xtask/src/formal/extract.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:196	1	改	换新 SHA	xtask/src/formal/fixture.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:197	1	改	换新 SHA	xtask/src/formal/fixtures/
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:198	1	改	换新 SHA	xtask/src/formal/guard.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:199	2	改	换新 SHA	xtask/src/formal/inventory.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:200	1	改	换新 SHA	xtask/src/formal/lanes.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:201	2	改	换新 SHA	xtask/src/formal/lean.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:202	1	改	换新 SHA	xtask/src/formal/merge.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:203	1	改	换新 SHA	xtask/src/formal/mod.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:204	1	改	换新 SHA	xtask/src/formal/mutants.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:205	2	改	换新 SHA	xtask/src/formal/outcome.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:206	1	改	换新 SHA	xtask/src/formal/paths.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:207	1	改	换新 SHA	xtask/src/formal/process.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:208	2	改	换新 SHA	xtask/src/formal/qualify.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:209	1	改	换新 SHA	xtask/src/formal/receipt.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:210	2	改	换新 SHA	xtask/src/formal/registry.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:211	1	改	换新 SHA	xtask/src/formal/run.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:212	1	改	换新 SHA	xtask/src/formal/storage.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:213	1	改	换新 SHA；“没有带入的测试”加 8 个，逐个写理由	xtask/src/formal/toolchain.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:214	1	改	换新 SHA	xtask/src/formal/vectors.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:215	1	改	换新 SHA	xtask/src/formal/vectors/Driver.lean
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:216	1	改	换新 SHA	xtask/src/formal/waiver.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:217	1	改	换新 SHA	xtask/src/main.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:218	1	改	换新 SHA	xtask/src/receipt.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:219	1	改	换新 SHA	xtask/src/repo.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:220	1	改	换新 SHA	xtask/src/scratch.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:221	1	改	换新 SHA	xtask/src/subset.rs
+旧基线 SHA	kalyx@53671a5ef:PORTING.md:222	1	改	换新 SHA	xtask/src/workflows.rs
+旧基线 SHA	kalyx@53671a5ef:docs/conventions/provable-subset.md:6	1	改	换新 SHA；新基线上两个锚点都在	指针页
+旧基线 SHA	kalyx@53671a5ef:docs/conventions/provable-subset.md:7	1	改	换新 SHA；新基线上两个锚点都在	指针页
+旧基线 SHA	kalyx@53671a5ef:docs/conventions/provable-subset.md:18	1	改	换新 SHA；新基线上两个锚点都在	指针页
+旧基线 SHA	kalyx@53671a5ef:docs/conventions/provable-subset.md:29	1	改	换新 SHA；新基线上两个锚点都在	指针页
+R6	kalyx@53671a5ef:docs/conventions/provable-subset.md:15	-	改	照新基线改写整节（:15–24）：几个目标可以有同名的枚举，也可以各自提取同一个枚举；同一个外部项仍不可以；kalyx 自己另守一条，证明目标提取的不同枚举仍各取不同的名字	规则页
+R6	kalyx@53671a5ef:docs/components/syntax/contract.md:1134	-	改	“在 kalyx 中唯一”对 SyntaxStep 不属实：src/functions/build.rs:99 另有一个同名的私有枚举；改为写明这一处例外，不改源码	syntax 契约
+R6	kalyx@53671a5ef:docs/components/command/contract.md:1972	-	不改	CommandOperation 在 src/ 中只有一处，仍属实	command 契约
+R6	kalyx@53671a5ef:docs/components/multivariate/contract.md:667	-	不改	src/multivariate/ 的类型名在 src/ 的非测试代码中没有重名，仍属实	multivariate 契约
+R6	kalyx@53671a5ef:docs/components/polynomials/contract.md:1716	-	不改	所列 3 个名字各只有一处，仍属实	polynomials 契约
+R6	kalyx@53671a5ef:docs/components/registry/contract.md:947	-	不改	所列名字各只有一处，仍属实	registry 契约
+R6	kalyx@53671a5ef:docs/components/terms/contract.md:1872	-	不改	所列 13 个名字各只有一处，仍属实	terms 契约
+R6	kalyx@53671a5ef:docs/components/numbers/contract.md:1930	-	不改	引用整组写法 R1–R7，不讲 R6 的内容	numbers 契约
+R6	kalyx@53671a5ef:docs/components/numbers/contract.md:1896	-	不改	同上	numbers 契约
+R6	kalyx@53671a5ef:docs/components/registry/contract.md:938	-	不改	引用整组写法 R1–R7，不讲 R6 的内容	registry 契约
+R6	kalyx@53671a5ef:docs/components/terms/contract.md:1857	-	不改	引用整组写法 R1–R7，不讲 R6 的内容	terms 契约
+R6	kalyx@53671a5ef:verification/qualification/src/lib.rs:8905	-	不改	照抄的注释，只说这个用例怎样提取，仍属实	资格用例的代码
+R6	kalyx@53671a5ef:verification/qualification/cases.json:1737	-	改	随照抄换入：预期由 ill-typed 改为 translated，去掉 type_errors_in	资格用例
+R6	kalyx@53671a5ef:xtask/src/formal/qualify.rs:1177	-	不改	用例名单，名字不变	用例名单的测试
+R6	kalyx@53671a5ef:xtask/src/formal/qualify.rs:2060	-	不改	日志分类测试用的旧报错文字，上游也没有改	日志分类的测试
+说明页	kalyx@53671a5ef:docs/formal-verification.md:280	-	改	Tools 一节加一句：换钉之后，还没有并入 main 的 PR 跑门会以工具失败停下，并入后重跑	镜像的钉
+说明页	kalyx@53671a5ef:docs/formal-verification.md:839	-	改	Provable subset 一节加一句并链接规则页 R6：几个目标可以各自提取同一个枚举，同一个外部项只能由一个目标提取	R6 的指向

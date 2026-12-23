@@ -1,0 +1,9 @@
+test	location	group	reason
+the_candidate_of_the_commit_passes_its_check	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1303	候选目录	读 verification/image/candidate/，kalyx 不放候选
+a_candidate_with_its_patch_that_is_not_in_force_passes	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1316	候选目录	试的是 check_candidate，只为候选写
+a_candidate_with_another_patch_than_it_pins_fails	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1321	候选目录	试的是 check_candidate，只为候选写；生效的补丁已由 a_patch_digest_that_differs_fails 试
+a_candidate_that_is_in_force_fails_in_any_layout_and_of_any_origin	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1328	候选目录	试的是 check_candidate，只为候选写
+both_image_workflows_take_a_candidate_before_they_read_a_pin	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1352	镜像工作流	读 formal-image-build.yml 与 formal-image-publish.yml，kalyx 没有
+the_recipe_restores_the_leading_zeros_of_a_decimal_hash	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1405	镜像配方	运行 verification/image/recipe.sh 的 pad_hashes，kalyx 没有配方
+the_image_restores_the_zeros_of_the_library_that_it_builds	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1413	镜像配方	读 verification/image/Dockerfile，kalyx 没有配方
+the_recipe_refuses_every_other_hash_file_and_their_absence	krepi@d2d42f229:xtask/src/formal/toolchain.rs:1420	镜像配方	运行 verification/image/recipe.sh 的 pad_hashes，kalyx 没有配方

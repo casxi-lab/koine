@@ -1,0 +1,47 @@
+rewrite_id	scope	files	touched	kept	tests
+R00	表头下的名字映射表及全部级 1 改名/级 2 改写文件	PORTING.md	是	换入的文件都先改名再合并，三个不改名的字符串照旧	the_generated_namespace_is_outside_the_handwritten_one;the_committed_case_list_is_frozen
+R01	Layout（新增 package/root_project/mutants/shards/lanes/waivers 6 字段）、Layout::PRODUCTION 与 the_production_layout_names_tracked_files	xtask/src/formal/mod.rs	否	上游这次没有改这些文件，照旧	the_production_layout_names_tracked_files
+R02	pub mod canary、pub mod drt、COMMANDS、cli()、run() 与命令行测试	xtask/src/formal/mod.rs	否	上游这次没有改这些文件，照旧	the_command_line_is_read
+R03	环境变量常量与工作流 env 映射	xtask/src/formal/run.rs;xtask/src/formal/process.rs;xtask/src/formal/guard.rs;xtask/src/formal/vectors.rs;xtask/src/formal/receipt.rs;xtask/src/formal/comparator.rs;xtask/src/formal/merge.rs;xtask/src/formal/mutants.rs;xtask/src/check.rs;.github/workflows/formal.yml	是	formal.yml 与 run.rs 只换钉版值，变量名照旧	the_trigger_variable_gives_the_mode_of_a_ci_run;the_runs_directory_of_the_variable_holds_the_stage
+R04	check_kernel、export_and_check 调用、use crate::manifests 及根包依赖核对测试	xtask/src/formal/run.rs	是	run.rs 只换一处摘要，根包核对照旧	a_registry_package_that_the_list_does_not_name_rejects_the_run;a_path_dependency_of_the_root_package_rejects_the_run
+R05	Site::CargoMetadata、Tool::CargoMetadata 及相关测试断言	xtask/src/formal/outcome.rs;xtask/src/formal/toolchain.rs;xtask/src/formal/run.rs	是	run.rs 与 toolchain.rs 只换钉版值，没有加回 CargoMetadata	every_tool_gets_exactly_its_variables;the_words_have_their_receipt_names_and_the_sites_their_caps
+R06	gate_inputs 与路径分类测试	xtask/src/formal/paths.rs	否	上游这次没有改这些文件，照旧	the_gate_inputs_are_defined_once;a_change_of_the_root_package_is_affected
+R07	Fixture::new、lock 及夹具初始化	xtask/src/formal/fixture.rs;xtask/src/scratch.rs	否	上游这次没有改这些文件，照旧	an_empty_pipeline_on_a_clean_snapshot_is_verified
+R08	check 的源码路径与测试、CD-05 与 CD-19 核对	xtask/src/formal/guard.rs	否	上游这次没有改这些文件，照旧	a_proof_change_with_a_source_change_fails;the_pull_request_template_holds_the_guard_fields
+R09	RULES、Record、module-list 测试与两处模块/命令说明	xtask/src/formal/guard.rs;xtask/src/formal/mod.rs	否	上游这次没有改这些文件，照旧	a_module_list_entry_removed_or_narrowed_without_approval_fails
+R10	[package] 段、Configuration/Package 结构与测试	verification/extraction.toml;xtask/src/formal/extract.rs	是	上游只改讲内核目标的注释，不带入	the_extraction_configuration_is_read
+R11	契约路径解析与测试	xtask/src/formal/inventory.rs;xtask/src/subset.rs;xtask/src/formal/vectors.rs;xtask/src/formal/mod.rs	否	上游这次没有改这些文件，照旧	the_paths_of_the_extractability_sections_are_read;open_json_is_generated_from_the_open_obligations_tables
+R12	subset 的 check/copy/build/run 与 inventory 的 roots/command	xtask/src/subset.rs;xtask/src/formal/inventory.rs	否	上游这次没有改这些文件，照旧	the_step_checks_the_listed_files_and_runs_the_cases;roots_are_read_from_cargo_metadata
+R13	覆盖棘轮清点范围、DESCRIPTION 与测试（共用判据 L2 独立批）	xtask/src/formal/inventory.rs;xtask/src/formal/mod.rs;xtask/src/subset.rs;verification/open.json	是	上游改的是 krepi 的 open.json，不带入；清点范围照旧	a2_only_module_stays_in_subset_and_is_not_audited_by_the_ratchet;the_committed_repository_passes_the_a3_coverage_ratchet
+R14	STAGE_LIMIT 与阶段上限测试（共用判据 L2 独立批）	xtask/src/formal/inventory.rs	否	上游这次没有改这些文件，照旧	open_obligation_stage_0_4_is_accepted;open_obligation_stage_0_5_is_rejected
+R15	各组件 Extractability 节 paths 块	docs/components/context/contract.md;docs/components/errors/contract.md;docs/components/multivariate/contract.md;docs/components/numbers/contract.md;docs/components/polynomials/contract.md;docs/components/registry/contract.md;docs/components/terms/contract.md	否	各契约的 paths 块不动	the_committed_registries_have_no_problem
+R16	全文件作业结构、触发、并发组与环境变量	.github/workflows/formal.yml	是	只换 IMAGE 一行，作业结构与触发照旧	the_committed_workflows_pull_the_pinned_image;the_needs_of_the_jobs_of_the_gate_are_those_of_the_table_after_the_limits
+R17	测试 the_formal_step_names_the_fixture_replay	xtask/src/formal/vectors.rs	否	上游这次没有改这些文件，照旧	the_formal_step_names_the_fixture_replay
+R18	读排除项的 3 个测试（IMAGE_CHECK、MEASURE_WORKFLOW、krepi-tools）	xtask/src/formal/toolchain.rs;xtask/src/formal/mod.rs	是	原来两个读排除项的测试仍不带入，另加 8 个，见 v00-t03-tests.tsv	the_published_version_manifest_agrees_with_the_committed_manifest;the_committed_manifest_parses_and_pins_the_committed_patch
+R19	hash 与 statements	verification/statements.json	是	上游改的是 krepi 的陈述表，不带入；kalyx 的陈述与哈希不变	the_committed_registries_have_no_problem;the_statement_hash_is_the_tree_of_the_documented_recipe
+R20	Command、COMMANDS、mod 声明与命令分派	xtask/src/main.rs	否	上游这次没有改这些文件，照旧	the_command_line_takes_the_options_in_any_order
+R21	steps、道调度、workflows 步骤与步骤顺序测试	xtask/src/check.rs	否	上游这次没有改这些文件，照旧	every_step_is_in_one_segment_or_lane;the_committed_repository_has_no_calibration_project_files
+R22	Tree::insert 公开性及 kalyx 测试	xtask/src/repo.rs	否	上游这次没有改这些文件，照旧	insert_adds_and_replaces_entries;is_within_compares_whole_components
+R23	全文	xtask/src/workflows.rs	否	仍与上游逐字节相同	the_valid_workflow_passes
+R24	[dependencies] 与说明注释	xtask/Cargo.toml	否	不需要新依赖，照旧	an_expiry_is_a_date_of_the_calendar_in_its_written_form
+R25	新增锁包	xtask/Cargo.lock	否	上游这次没有改这些文件，照旧	an_expiry_is_a_date_of_the_calendar_in_its_written_form
+R26	[package].exclude 与 [workspace].exclude	Cargo.toml	否	上游这次没有改这些文件，照旧	the_qualification_crate_is_a_workspace_of_one_package
+R27	NOT_PACKAGE	xtask/src/guard.rs	否	上游这次没有改这些文件，照旧	scans_the_rust_files_of_the_package_outside_src
+R28	serde_json 写出与道/步收据字段	xtask/src/receipt.rs	否	上游这次没有改这些文件，照旧	renders_every_field;strings_with_json_specials_read_back_unchanged
+R29	全部 krepi 来源行与 Tests not carried over	PORTING.md	否	66 行 krepi 来源换新 SHA，toolchain.rs 一行加 8 个测试，lanes、shards、targets 三行改到现状，见 v00-t03-places.tsv	valid_links_and_anchors_pass
+R30	PR 流程、检查步骤与命令列表	AGENTS.md;CONTRIBUTING.md;README.md	是	不改；上游的 README 不带入	valid_links_and_anchors_pass
+R31	Vectors in CI 节与 provable-subset 链接	docs/formal-verification.md	是	加两处说明，Vectors in CI 一节照旧	the_formal_step_names_the_fixture_replay;the_statement_hash_is_the_tree_of_the_documented_recipe
+R32	check_targets 与 rust_targets_without_the_extraction_triple_fail 测试	xtask/src/formal/toolchain.rs	是	toolchain.rs 只换钉版值，宿主三元组照旧接受	rust_targets_without_the_extraction_triple_fail
+R33	parts 及其测试	xtask/src/check/formal.rs	否	上游这次没有改这些文件，照旧	the_formal_step_runs_its_parts_in_order_in_the_pinned_image
+R34	并行道调度与 Action::Tests	xtask/src/check/lanes.rs	否	上游这次没有改这些文件，照旧	a_parallel_check_that_passes_records_every_step
+R35	check、formal 与 summary 三个作业	.github/workflows/check.yml	否	上游这次没有改这些文件，照旧	the_committed_check_workflow_partitions_every_lane_and_summarizes_both_jobs
+R36	读排除项 verification/qualification/calibration/ 与 formal-calibration.yml 的单元测试，及 mutants.rs 夹具根路径	xtask/src/formal/base.rs;xtask/src/formal/comparator.rs;xtask/src/formal/lanes.rs;xtask/src/formal/lean.rs;xtask/src/formal/merge.rs;xtask/src/formal/mod.rs;xtask/src/formal/mutants.rs;xtask/src/formal/run.rs	是	run.rs 只换一处摘要，校准仍不带入	the_committed_lanes_hold_the_hand_written_modules_of_production;the_limits_of_the_workflows_cover_the_deadlines_of_their_gates_and_receipts
+R37	schema 与空表	verification/targets.json	是	上游改的是 krepi 的目标，不带入	the_committed_registries_have_no_problem
+R38	[[lean_exe]] krepiDrtObjects	verification/lakefile.toml	否	上游这次没有改这些文件，照旧	the_lake_project_can_build_its_root_module;the_lake_project_pins_the_lean_and_mathlib_of_the_manifest
+R39	最小单道登记	verification/lanes.json	是	上游改的是 krepi 的分道，不带入	the_committed_lanes_hold_the_hand_written_modules_of_production
+R40	最小单分片登记	verification/shards.json	是	上游改的是 krepi 的实测，不带入；kalyx 的实测不重写	the_shard_plan_is_checked_and_formal_targets_without_an_entry_are_listed
+R41	新建指针页（CD-08）	docs/conventions/provable-subset.md	是	R6 一节照新基线改写，4 处 SHA 换新	valid_links_and_anchors_pass;computes_github_anchors
+A1	依赖源码在容器外取得、核对后只读挂入（kalyx@de4da1a）	xtask/src/formal/vendor.rs;xtask/src/formal/mod.rs;xtask/src/formal/extract.rs;xtask/src/formal/run.rs;xtask/src/formal/qualify.rs;xtask/src/formal/mutants.rs;.github/workflows/formal.yml	是	formal.yml、run.rs、qualify.rs 换入上游改动后仍保留 vendor 的各处	rejects_a_crate_whose_checksum_does_not_match_cargo_lock;a_relative_or_tampered_vendor_dir_fails_the_package_check;vendor_directory_adds_offline_cargo_source_replacement_args
+A2	镜像中没有 cc，链接改用 Lean 自带的 leanc（kalyx@52c9284）	xtask/src/formal/vendor.rs;xtask/src/formal/extract.rs;xtask/src/formal/run.rs;xtask/src/formal/mutants.rs	是	run.rs 只换一处摘要，照旧	linux_host_linker_selects_bundled_leanc_only_on_linux_aarch64
+A3	运行时只清点正式目标所指的文件（kalyx@f010b54）	xtask/src/formal/inventory.rs;xtask/src/formal/run.rs	是	run.rs 只换一处摘要，照旧	formal_run_inventory_scopes_to_formal_target_files_and_stays_fail_closed
+A4	公共模块可以分在不同的分道，一个模块仍只在一道（kalyx@de4da1a）	xtask/src/formal/lanes.rs;xtask/src/formal/inventory.rs	否	上游这次没有改这些文件，照旧	distinct_shared_modules_may_live_in_distinct_lanes

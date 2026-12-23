@@ -1,0 +1,37 @@
+krepi_path	added	deleted	action	taken	conflicts	rewrites	note
+.gitattributes	3	2	照抄	+3/-2	0	-	逐字节照抄；第二条规则指 krepi 的候选目录，kalyx 没有这个目录，规则不起作用
+.github/assets/architecture-dark.svg	14	12	不带入	-	-	-	krepi 的架构图
+.github/assets/architecture.svg	14	12	不带入	-	-	-	krepi 的架构图
+.github/workflows/formal-calibration.yml	1	1	不带入	-	-	-	校准的工作流，kalyx 没有校准目标
+.github/workflows/formal-image-build.yml	11	0	不带入	-	-	-	镜像的构建，kalyx 按摘要取自 krepi
+.github/workflows/formal-image-publish.yml	12	1	不带入	-	-	-	镜像的发布，kalyx 按摘要取自 krepi
+.github/workflows/formal-measure.yml	1	1	不带入	-	-	-	krepi 的测量工作流
+.github/workflows/formal.yml	1	1	改写	+1/-1	0	R00;R03;R16	只换 IMAGE 一行的摘要；14 类作业、KALYX_FORMAL_ 前缀与依赖源码挂入照旧
+README.md	29	17	不带入	-	-	-	krepi 的仓库说明，kalyx 有自己的同名文件
+docs/conventions/provable-subset.md	45	51	自己的文档	改写 R6 一节、换 4 处 SHA	-	R41	指针页；怎样改见 v00-t03-places.tsv
+docs/formal-upgrade.md	19	10	不带入	-	-	-	讲怎样升级工具与造镜像，kalyx 没有这一页
+docs/formal-verification.md	127	70	自己的文档	加两处说明	-	R31	上游这页的改动大多讲 krepi 自己的目标、镜像配方与候选目录，kalyx 不适用；怎样改见 v00-t03-places.tsv
+docs/porting/verification-qualification.md	83	12	不带入	-	-	-	krepi 的移植记录，kalyx 用自己的 PORTING.md 并链接它
+suites.toml	8	0	不带入	-	-	-	krepi 的 QEMU 套件
+verification/drt/objects/corpus.txt	15	12	不带入	-	-	-	差分随机测试的语料，kalyx 没有带入 drt
+verification/extraction.toml	3	3	不带入	-	-	-	krepi 自己的登记：只改了讲 krepi 内核目标的注释
+verification/image-pin.json	2	2	照抄	+2/-2	0	-	逐字节照抄：新镜像的摘要与来源提交
+verification/image/Dockerfile	10	9	不带入	-	-	-	镜像的配方
+verification/image/recipe.sh	36	0	不带入	-	-	-	镜像的配方（补齐 .hash 前导零的一步在这里）
+verification/lanes.json	8	0	不带入	-	-	-	krepi 自己的登记：分道
+verification/open.json	460	4	不带入	-	-	-	krepi 自己的登记：OPEN 条目
+verification/qualification/cases.json	110	2	照抄	+110/-2	0	R00	改名后逐字节照抄：新加 8 个用例，r6-same-enum-name 的预期由 ill-typed 改为 translated
+verification/qualification/src/lib.rs	637	0	照抄	+637/-0	0	R00	改名后逐字节照抄：新加 8 个用例的代码
+verification/shards.json	46	30	不带入	-	-	-	krepi 自己的登记：分片的实测
+verification/statements.json	1061	173	不带入	-	-	-	krepi 自己的登记：陈述与哈希
+verification/targets.json	395	8	不带入	-	-	-	krepi 自己的登记：证明目标
+verification/toolchain.json	2	2	照抄	+2/-2	0	-	逐字节照抄：补丁的摘要与来源说明
+verification/tooling/aeneas-option-unwrap-mut-and-prefix.patch	24	1	照抄	+24/-1	0	-	逐字节照抄：给枚举的 Discriminant 实例取名，放进枚举自己的命名空间
+xtask/src/formal/drt/generate.rs	2	2	不带入	-	-	-	差分随机测试，kalyx 没有带入 drt
+xtask/src/formal/fixtures/image/versions.json	3	3	照抄	+3/-3	0	-	逐字节照抄：新镜像自报的版本
+xtask/src/formal/qualify.rs	12	4	改写	+12/-4	0	R00;A1	用例名单与计数（156 个用例、159 个单元）；extract::Request 的 vendor: None 一行照旧
+xtask/src/formal/run.rs	1	1	改写	+1/-1	0	R00;R03;R04;R05;R36	只换版本清单夹具的 SHA-256 一处；根包核对等改写照旧
+xtask/src/formal/toolchain.rs	161	5	改写	+5/-5	0	R00;R05;R18;R32	只取 5 行钉版值；上游另加的 156 行（8 个测试、4 个辅助函数、1 个常量与 2 个引用）不带入，见 v00-t03-tests.tsv
+xtask/src/image.rs	2	1	不带入	-	-	-	krepi 的镜像与 QEMU 工具
+xtask/src/suite/tests.rs	2	2	不带入	-	-	-	krepi 的 QEMU 套件
+xtask/tests/suite.rs	6	6	不带入	-	-	-	krepi 的 QEMU 套件
