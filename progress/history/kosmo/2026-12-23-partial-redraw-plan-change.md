@@ -3,6 +3,7 @@ kind: plan-change
 date: 2026-12-23
 tasks: [kosmo/0.3/F02, kosmo/0.3/F02/T02, kosmo/0.3/F02/T05, kosmo/0.3/F03/T02, kosmo/0.3/F04/T00, kosmo/0.3/F06/T01, kosmo/0.3/F07/T01, kosmo/0.3/F07/T02, kosmo/0.3/F07/T04, kosmo/0.3/P00/T00]
 baseline: [koine@386dd02e, kosmo@af96e3ed]
+findings: [UD-148, UD-149]
 resolves: [OD-U143]
 artifacts: [progress/data/kosmo-0.3/partial-redraw-plan-change.tsv]
 artifact_rows: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: 65}
@@ -22,8 +23,8 @@ artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: e4a177
 ## 为什么
 
 1. **计数门现在过不了。** `kosmo/0.3/P00/T00` D3 的 (1) 与 (7) 限制按一键、光标闪一次要重画的像素，而框架的更新区域只有整面或没有（`kosmo@af96e3ed:framework/ui/src/round.rs:1249-1297`；动画节拍一处在 `kosmo@af96e3ed:framework/ui/src/shell.rs:462-515`）。0.3 没有哪一行做这件事（UD-146）。
-2. **键盘溢出后窗口以为自己还有焦点。** 显示后端收到溢出事件什么也不做（`kosmo@af96e3ed:framework/backend-display/src/lib.rs:1091`），与架构页的客户端规则不合（UD-145）。后果比登记时写的轻：重复按键由服务器停，留下的是光标照闪、撤销组不收口。
-3. **两件放在一行。** 溢出时服务器丢弃一帧的通知也会丢（`kosmo@af96e3ed:display/server/src/session.rs:8632-8641`）。今天下一次改动画整面，会自己补上；只画变了的部分以后，那一块会一直是旧画面。所以溢出之后每个窗口必须先整面画一次，这一条先做。
+2. **键盘溢出后窗口以为自己还有焦点。** 显示后端收到溢出事件什么也不做（`kosmo@af96e3ed:framework/backend-display/src/lib.rs:1091`），与架构页的客户端规则不合（UD-145）。后果比登记时写的轻：重复按键由服务器停；留下的是光标照闪，前后几次编辑仍算作同一步撤销。
+3. **两件放在一行。** 溢出时服务器丢弃一帧的通知也会丢（`kosmo@af96e3ed:display/server/src/session.rs:8632-8641`）。今天下一次改动画整面，会自己补上；只画变了的部分以后，那一块会一直是旧画面。所以溢出之后每个窗口必须先整面画一次，这一条先做。桌面外壳有几处直接调用一轮函数，会丢掉前一轮的帧（`kosmo@af96e3ed:desktop/shell/src/overlay.rs:1873-1938`），也因此一起改。
 4. **公式 (1) 原文不总成立。** 有当前结果时按第一键，结果行也变；在函数调用里，提示会出现或消失；作业在跑时有进度动画。所以写明起始状态，并取按键前后两个盒的并集。
 
 ## 变更
@@ -38,7 +39,8 @@ artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: e4a177
 | `kosmo/0.3/F07/T02` D3 | 被取消、超时、超限的定义不改上下文 | 分提交之前与提交之后：之后的照旧生效，可以撤销一次 | OD-U143 |
 | `kosmo/0.3/F07/T04` D1 | 每条成功的结果都存值编码 | 只存得到值的结果 | OD-U143 |
 | 规模 | 30 个任务、78 个 PR，做计划变更的线 117 | 31 个、81 个，线 121；任务数比每版 30 个的指引多 1 个 | OD-U143 |
-| [ADR-0045](../../../docs/decisions/0045-kosmo-framework-rendering-determinism.md) “后续变更” | 决策 2 第 6 遍“对更新区域生成显示列表”没有注记 | 加一句读法：先生成整份列表，再比较得出更新区域；正文、遍数与接口不改 | OD-U143 |
+| [ADR-0045](../../../docs/decisions/0045-kosmo-framework-rendering-determinism.md) “后续变更” | 决策 2 第 6 遍“对更新区域生成显示列表”没有注记 | 加一句读法：这一遍之内先生成整份列表，再比较得出更新区域；正文、八遍的先后与接口不改 | OD-U143 |
+| [目标全集](../../../plans/kosmo-target-scope.md) IF-23 一行 | UD-125 第 1–2 项仍 OPEN | 已由 `kosmo#116` 改齐 | `kosmo/0.3/F00/T00` 的登记 |
 | 两份 ADR 的送审 | 一起送负责人 | 各自写完就送 | OD-U143 |
 | 阶段计划的活动位与走法 | N=3 | N=6 | OD-U139 |
 | [交付计划](../../../plans/kosmo.md) 级 0 | 1 轮、1 个视角 | ADR 在改正之后可由原审查者再核对 1 次 | OD-U142 |
@@ -57,5 +59,5 @@ artifact_sha256: {progress/data/kosmo-0.3/partial-redraw-plan-change.tsv: e4a177
 ## 核对
 
 - 脚本重算（护栏 9）：31 行，无环，链深 11（上限 12），跨里程碑移交最多 3 项，队列位次全部合依赖，图中的边与依赖列一致；PR 合计 81，`v0.3.0-dev.1` 25 行、67 个，前 14 位合计仍是 36。
-- 抽取器与审查的结果写在 PR 正文。
+- 审查：级 0，1 人 1 轮，看 koine@`91a406c65`，结论为要改：中 3、低 8、建议 2，全部采纳。报告在工件目录 `kosmo/0.3-line/plan-change-1/review/`；抽取器的结果写在 PR 正文。
 - 告知：krepi、kalyx、kyto、krino 与 koine 的项目会话，写台账 `notice.send`。没有别的项目按位次引用 kosmo 0.3 的行。
