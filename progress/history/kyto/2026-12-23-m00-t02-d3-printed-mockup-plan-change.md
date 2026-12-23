@@ -4,6 +4,7 @@ date: 2026-12-23
 task: kyto/0.1/M00/T02
 tasks: [kyto/0.1/M00/T02]
 baseline: [koine@ab19125d]
+reviews: [{round: 1, role: review, commit: koine@f48f4e2a, verdict: changes, pr: koine#1661, sha256: b3a85ae91a7acbd92fba5f2d30c0a3e932792b2e16e41c01e924fc2970432851}, {round: 1, role: verify, commit: koine@ccdf364f, verdict: pass, pr: koine#1661, sha256: 0c8cc45781525907cbe82e8c917d2167d681d02176f44b23cc83fc4642caf2d8}]
 resolves: [OD-M29]
 ---
 
@@ -13,6 +14,7 @@ resolves: [OD-M29]
 - 性质：负责人批准的计划变更（TS-06），与批 5 记录同一 PR 合入。只改 `kyto/0.1/M00/T02` D3、0.1 阶段门第 4 项与由它们牵动的几页；不选型，不授权采购（TS-11），不授予任何 PASS；按 TS-03 不计入任何任务预算，属 [kyto 0.1 推进队列](../../../plans/kyto-0.1.md#推进队列) P0。
 - 依据：负责人在对话中说“准备关闭 kyto 0.1 的最后一项任务吧，解除 0.2 实例化的阻挡”，随后在问翻盖纸模的实测记录怎么处理的一题中选推荐项“改到 0.2 的打印草模上量”。没有选“我现在补回执和照片”（判据不改，A1 用新图重折）与“只补 A3，A1 改到 0.2”。题面写明的代价：放大后的 A1 要到 0.2 才第一次拿到手里。回答文件 `kyto/0.1-line/owner-answers/owner-answers-kyto-213.json`（SHA-256 `b9d5522a6c14c6ed69f1d8fe3af0551b7db498bc2cc366dc1c97597f2392ce26`），不入库。
 - 基线：`koine@ab19125d`。
+- 审查：级 0，1 名审查者。第 1 轮 `changes`（minor 4、nit 3，没有 major），全部采纳；核对 `pass`。报告在 `kyto/0.1-m00-t02/batch5-close/reviews/`，不入库。
 
 ## 为什么要变更
 
