@@ -1,0 +1,52 @@
+vector	function	form	input	expected	source
+V01	starts_character	直接计算	0x00	true	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:210
+V02	starts_character	直接计算	0x7f	true	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:210
+V03	starts_character	直接计算	0x80	false	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:210
+V04	starts_character	直接计算	0xbf	false	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:210
+V05	starts_character	直接计算	0xc0	true	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:210
+V06	starts_character	直接计算	0xff	true	-
+V07	smaller	直接计算	3, 7	3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:232
+V08	smaller	直接计算	9, 4	4	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:232
+V09	smaller	直接计算	5, 5	5	-
+V10	smaller	直接计算	0, 18446744073709551615	0	-
+V11	slice_bounds	直接计算	length 5, lo 1, hi 4	Within	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:236
+V12	slice_bounds	直接计算	length 5, lo 4, hi 2	StartAfterEnd	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:236
+V13	slice_bounds	直接计算	length 5, lo 6, hi 7	EndBeyond	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:236
+V14	slice_bounds	直接计算	length 5, lo 7, hi 6	EndBeyond	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:236
+V15	slice_bounds	直接计算	length 5, lo 5, hi 5	Within	-
+V16	slice_bounds	直接计算	length 5, lo 0, hi 5	Within	-
+V17	slice_bounds	直接计算	length 0, lo 0, hi 0	Within	-
+V18	slice_bounds	直接计算	length 5, lo 0, hi 6	EndBeyond	-
+V19	finish	直接计算	List, [1]	List([1])	-
+V20	finish	直接计算	Tuple, [1]	Tuple([1])	-
+V21	finish	直接计算	Record(["a"]), [1]	Record(["a"], [1])	-
+V22	finish	直接计算	Map([false]), [1]	Map([false], [1])	-
+V23	char_count	前提下的见证	空；限额 0	0，已用 0	-
+V24	char_count	前提下的见证	c3 a9 61；限额 3	2，已用 3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:218
+V25	char_count	前提下的见证	c3 a9 61；限额 2	work 错误	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:218
+V26	char_count	前提下的见证	f0 9f 98 80；限额 4	1，已用 4	-
+V27	char_offset	前提下的见证	c3 a9 61，位置 0；限额 1	0，已用 1	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:224
+V28	char_offset	前提下的见证	c3 a9 61，位置 1；限额 3	2，已用 3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:224
+V29	char_offset	前提下的见证	c3 a9 61，位置 2；限额 3	3，已用 3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:224
+V30	char_offset	前提下的见证	c3 a9 61，位置 1；限额 2	work 错误	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:224
+V31	char_offset	前提下的见证	空，位置 0；限额 0	0，已用 0	-
+V32	compare_keys	前提下的见证	"ab", "abcd"；限额 3	Less，已用 3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:242
+V33	compare_keys	前提下的见证	"ab", "abcd"；限额 2	work 错误	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:242
+V34	compare_keys	前提下的见证	"b", "a"；限额 2	Greater，已用 2	-
+V35	compare_keys	前提下的见证	"a", "a"；限额 2	Equal，已用 2	-
+V36	compare_keys	前提下的见证	"é", "z"；限额 2	Greater，已用 2	-
+V37	copy_items	前提下的见证	[]；限额 1	同一组元素，已用 1	-
+V38	copy_items	前提下的见证	[1, Map([false], ["ok"])]；限额 10	同一组元素，已用 6	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:257
+V39	copy_items	前提下的见证	[1, Map([false], ["ok"])]；限额 5	work 错误	-
+V40	copy_items	前提下的见证	[List[List[]]]；限额 5	同一组元素，已用 5	-
+V41	equal_items	前提下的见证	[List[x, 1]] 与 [List[y, 1]]；限额 20	Unknown，已用 5	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:267
+V42	equal_items	前提下的见证	[List[x, 1]] 与 [List[y, 1]]；限额 4	work 错误	-
+V43	equal_items	前提下的见证	[List[x, 1]] 与 [List[y, 2]]；限额 20	False，已用 3	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:267
+V44	equal_items	前提下的见证	[List[x, 1]] 与 []；限额 0	False，已用 0	kalyx@c95c65589:verification/Kalyx/SpecTests/Value.lean:267
+V45	equal_items	前提下的见证	["ab"] 与 ["ab"]；限额 5	True，已用 5	-
+V46	equal_items	前提下的见证	["ab"] 与 ["abc"]；限额 4	False，已用 4	-
+V47	equal_items	前提下的见证	[Record(["a"], [1])] 与 [Record(["b"], [1])]；限额 3	False，已用 3	-
+V48	equal_items	前提下的见证	[List[]] 与 [Tuple[]]；限额 1	False，已用 1	-
+V49	equal_walk	前提下的见证	[] 与 []；限额 1	True，已用 1	-
+V50	equal_walk	前提下的见证	[x, 1] 与 [y, 1]；限额 3	Unknown，已用 3	-
+V51	equal_walk	前提下的见证	[x, 1] 与 [y, 2]；限额 2	False，已用 2	-
