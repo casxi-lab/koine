@@ -1,0 +1,14 @@
+row	criterion	reading	basis
+R01	D1	位置：两个接口（输入注入 `KeyInjector`、显示采集 `DisplayCapture`）与它们的结果类型写在 `tools/kyto-bench/src/device.rs`；模拟设备各 1 个，写在 `tools/kyto-bench/src/sim/` 的 `injector.rs` 与 `capture.rs`，故障开关加进 `Knobs`。只属于 `kyto-bench` 一个 crate，不加外部依赖	koine@8b99605a5:plans/kyto-0.1.md:96 D1；kyto@f5daa287:tools/kyto-bench/src/device.rs、sim/world.rs
+R02	D1	已有的 `Role`、`DeviceError` 与 `Bench` 不改：`Role` 是实例配置 `[devices]` 与收据中设备故障所用的名字，加一个值就改了实例配置、实验台硬件版本与收据的格式（级 3，任务行“不含”收据字段）。两类新设备用自己的错误类型，角色随 0.2 第二段接入运行计划时一并加；提案第 210 行所说“新增角色”照此读	kyto@f5daa287:tools/kyto-bench-core/src/roles.rs、instance.rs；koine@8b99605a5:plans/kyto-0.1.md:96 不含；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md:210
+R03	D1	注入的操作：`press`、`release`、`hold`、`release_all`。键用 USB HID 键盘页（0x07）的用法编号，取 0x04–0xE7，其中 0xE0–0xE7 是修饰键；0x00–0x03 是空与错误码，不能作键。每个操作发 1 份写明当前全部按住键的报告；修饰键之外至多同时按住 6 个，第 7 个被拒并且不发报告（启动协议键盘的 8 字节报告只容 6 个）	h01-t00-readings.tsv 的 R04；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P19
+R04	D1	按住：`hold` 给出键与时长，先发按下，自按下的发送时刻起满该时长发释放，中间不发别的报告；应答含按下与释放各 1 份应答。按键重复由被测软件产生，注入器不发	h01-t00-readings.tsv 的 R04；kyto@f5daa287:docs/scope.md:116
+R05	D1	应答：`sent_at` 是命令发给设备的时刻；取走一项有三个取值：在某时刻被主机取走、到期限仍没有取走、设备不能报告（未知）。每个操作由调用者给出等主机取走的时限；不能报告的设备不等。没有取走不等于撤回：主机之后仍可能取走，下一份报告到达时才被替换	koine@8b99605a5:plans/kyto-0.1.md:96 D1；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P19
+R06	D1	采集的能力：是否无损、像素格式（RGB24、RGB32、YUY2、UYVY）、宽与高、帧周期、信号状态。信号状态三个取值：锁定、失锁、未知（选定的设备能否读出锁定尚未知）。“无损”指输入与输出的分辨率、量化范围一致时逐位相同；不能确认的报为有损	koine@8b99605a5:plans/kyto-0.1.md:96 D1；ADR-0107 决策 3；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P20
+R07	D1	取帧：`next_frame` 在给定的截止时间之前返回下一帧，帧带序号、到达时刻与原始字节。设备只留最新一帧，被替换的帧表现为序号跳过；截止时间已过时不等，有已到的新帧就给，没有就立即返回。设备自己产生的无信号图不作为帧返回	kyto@f5daa287:tools/kyto-bench/src/device.rs `Console::receive`；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P20、P22
+R08	D2	五种情形的结果互不相同：报告没有被取走是应答中的取值；控制链路断开是错误，与设备的其他失败分开；截止时间前没有新帧与信号失锁是取帧的两个结果，前者带上一帧的序号；有损是能力中的取值。每种 1 个主机测试（h01-t01-tests.tsv 的 T01–T05）。设备层只报告，不判 FAIL 或实验台故障	koine@8b99605a5:plans/kyto-0.1.md:96 D2；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P22
+R09	D2	控制链路在等待回执或按住期间断开，也报为链路断开；此后设备按住哪些键为未知，接口文档写明。模拟注入器不模拟心跳与固件的自动释放，它们属注入器固件（固件 ADR）	ADR-0107 决策 4、6；koine@8b99605a5:docs/proposals/kyto-bench-input-display.md P08、P22
+R10	D3	模拟设备只从共用的模拟世界取时刻，等待只推进它；睡眠与墙钟已由 Clippy 在全部目标中禁用。2 s 测试核对四处：按下与释放的发送时刻相差 2 s、世界时刻、主机看到的两份报告的时刻、中间没有别的报告	koine@8b99605a5:plans/kyto-0.1.md:96 D3；护栏 8；kyto@f5daa287:tools/clippy.toml
+R11	D4	合并后 kyto main 上托管 `cargo xtask check` 的运行 ID 写入关闭记录	koine@8b99605a5:plans/kyto-0.1.md:96 D4
+R12	D5	改写位置见 h01-t01-doc-locations.tsv（L1–L7）；因本任务而不实的句子（L2、L3、L7）与 `MD-43` 的两句（L1、L6）在同一 PR 改。英文，不写编号、过程、供应商与私有仓库名	koine@8b99605a5:plans/kyto-0.1.md:96 D5；MD-43
+R13	-	验证等级 A0；代码 PR 按级 2 评审（2 轮、每轮 2 个视角，另加 1 次复核），记录 PR 按级 0。负责人第 205 批（kyto-205，2026-12-22）选“开工，一次授权到关闭”：开工记录、至多 2 个 kyto PR 与关闭记录由会话合并；计划之外的决定另问	koine@8b99605a5:plans/kyto.md 精简规则、验证分级

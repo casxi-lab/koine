@@ -1,0 +1,11 @@
+row	criterion	kind	test	place	batch
+T01	D2	负例	an_untaken_report_is_reported_as_not_taken	tools/kyto-bench/src/sim/injector.rs	1
+T02	D2	负例	a_broken_control_link_is_told_from_an_untaken_report	tools/kyto-bench/src/sim/injector.rs	1
+T03	D2	负例	no_new_frame_by_the_deadline_keeps_the_last_number	tools/kyto-bench/src/sim/capture.rs	1
+T04	D2	负例	a_lost_signal_is_told_from_a_missing_frame	tools/kyto-bench/src/sim/capture.rs	1
+T05	D2	负例	a_lossy_output_says_that_it_is_lossy	tools/kyto-bench/src/sim/capture.rs	1
+T06	D3	正例	a_two_second_hold_releases_two_seconds_later	tools/kyto-bench/src/sim/injector.rs	1
+T07	D1	正例	the_host_sees_each_press_and_release_in_order	tools/kyto-bench/src/sim/injector.rs	1
+T08	D1	负例	a_device_that_cannot_tell_reports_the_time_as_unknown	tools/kyto-bench/src/sim/injector.rs	1
+T09	D1	负例	a_seventh_key_is_refused_without_a_report	tools/kyto-bench/src/sim/injector.rs	1
+T10	D1	正例	frames_come_in_order_with_their_numbers_and_times	tools/kyto-bench/src/sim/capture.rs	1
