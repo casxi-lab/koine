@@ -36,8 +36,8 @@ advance	D3	规范化草案	-	冻结的 advance 标志不存在：next、下标�
 枚举的 done	D3	规范化草案	-	done 为 0x01 时各位置停在最后一组，没有后继；别的位置记 done 得 invalid	CD-125
 枚举的 k	D3	规范化草案	-	直积的 k 为 0，位置个数等于源的个数；排列与组合恰有一个源，1 不大于 k、k 不大于长度，位置个数为 k。k 为 0 的排列与组合在构造时已换成没有因子的直积	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:533–549、589–591
 取不出的枚举	D3	规范化草案	-	个数为 0 的枚举在构造时换成空列表的游标，这里写不出合法的位置	F03/T03 出入表 S05；casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:525–532
-待配对的值	D3	规范化草案	-	照所给的值接受，不核对它是不是左侧刚给出的；结束的 zip 可以留着它	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:709、735–741
-forecast	D3	规范化草案	-	不写进字节，由状态算出：游标、区间与枚举取剩余个数（枚举以全部位置组的列表定义），Count 与 Repeat 不结束；zip 取两侧较小的，有待配对值时左侧加 1	kalyx@14b7f63d4:docs/components/encoding/contract.md:222–223；casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:947–961
+待配对的值	D3	规范化草案	-	照所给的值接受，不核对它是不是左侧刚给出的；结束的 zip 可以留着它（冻结代码结束时丢掉它，kalyx 不设 Finished，所以留着）	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:709、735–741、842–847；F03/T03 出入表 S01
+forecast	D3	规范化草案	-	不写进字节，由状态算出：游标、区间与枚举取剩余个数（枚举以全部位置组的列表定义），Count 与 Repeat 不结束；zip 取两侧较小的，有待配对值时左侧加 1	kalyx@14b7f63d4:docs/components/encoding/contract.md:222–223；casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:735–746、842–857、947–961；F03/T03 出入表 S17
 共用的节点	D3	规范化草案	-	实现中两处引用同一个节点时按树写两遍，计费也计两遍	kalyx@14b7f63d4:docs/components/encoding/contract.md:213–214；casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:499–515
 整数越限	D3	规范化草案	-	Count 的 next 可以比 maxIntegerBits 多 1 位，编码得 ResourceLimit(integerBits)；区间越过终点时 next 已记为 end，不会越限	F03/T03 出入表 S03
 容器与字符串	D4	计费	-	容器 (1, 8)；字符串 (1, 8+b)；记录键与文本键加 (0, b)	kalyx@14b7f63d4:docs/components/value/contract.md:439–442；kalyx@14b7f63d4:src/value/collection/tree.rs:132–142
