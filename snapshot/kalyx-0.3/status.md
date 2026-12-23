@@ -79,7 +79,7 @@
 | kalyx/0.3/V03/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | kalyx/0.3/V03/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
-| kalyx/0.3/V04/T01 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 2（opened）；[2026-12-22-v04-t01-batch1](../../progress/history/kalyx/2026-12-22-v04-t01-batch1.md) |
+| kalyx/0.3/V04/T01 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 2（ready）；[2026-12-22-v04-t01-batch1](../../progress/history/kalyx/2026-12-22-v04-t01-batch1.md) |
 | kalyx/0.3/V04/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
@@ -88,7 +88,7 @@
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
 | kalyx/0.3/V05/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T04 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/V05/T05 | IN PROGRESS | NOT RUN | D1、D3 勾选；批 2（opened）；[2026-12-22-v05-t05-batch1](../../progress/history/kalyx/2026-12-22-v05-t05-batch1.md) |
+| kalyx/0.3/V05/T05 | IN PROGRESS | NOT RUN | D1、D3 勾选；批 2（ready）；[2026-12-22-v05-t05-batch1](../../progress/history/kalyx/2026-12-22-v05-t05-batch1.md) |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -103,7 +103,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C78 | 两题。第 1 题：非集合值种类的显示函数登记在哪里，以 ADR-0102 DP01 的描述符还是已合并代码的载荷接口为准；第 2 题：kalyx/0.3/V04/T01 D3 要求拆法在陈述 PR 中冻结而陈述 PR 漏写，能不能由证明 PR 补写后勾选 | `kalyx/0.3/F03/T02`、`kalyx/0.3/F03/T03`、`kalyx/0.3/V04/T01`、`kalyx/0.3/F03/T02#D3`、`kalyx/0.3/V04/T01#D3` | 第 1 题：放在载荷接口 AtomPayload 上，另写一份短 ADR；第 1 题：照 DP01 放进 KindDescriptor；第 2 题：由证明 PR 补写，经审查后勾选；第 2 题：另开一个只改文档的 PR 补写 |
 
 ### 已决定
 
@@ -151,6 +150,7 @@
 | OD-C75 | 2026-12-22 | 四题都选推荐项。第 1 题：规格出下一版（新增一行任务；F04/T01 先做没有出入的一批，其余两批与 V05/T03 等它合入）；第 2 题：V04/T01 上调为陈述 2,200、证明 4,800 行，不拆；第 3 题：补上三条依赖（V04/T02 依赖 V04/T01，V04/T03 与 V04/T04 依赖 V04/T02）；第 4 题：V05/T03 上调为陈述 2,100、证明 3,300 行，不拆 | [2026-12-22-od-c75-plan-change](../../progress/history/kalyx/2026-12-22-od-c75-plan-change.md) |
 | OD-C76 | 2026-12-22 | 两题都选推荐项。第 1 题：支持，加迭代阶段标签 0x07，修订 ADR-0102、编码契约与值模型契约；第 2 题：由 V05/T04 补，它的估计开工时一并重估 | [2026-12-22-od-c75-plan-change](../../progress/history/kalyx/2026-12-22-od-c75-plan-change.md) |
 | OD-C77 | 2026-12-22 | 两题都选推荐项。第 1 题：加第四种取值 RequiredRepeatable，写一份计划变更记录、ADR-0105 页首加后续变更、告知 kosmo；第 2 题：三处都改（公开名字清单、Status、Current deviations），会话一项写明还没有实现，由 F05/T00 做完再更新 | — |
+| OD-C78 | 2026-12-22 | 两题都选推荐项。第 1 题：显示函数放在载荷接口 AtomPayload 上，另写一份短 ADR 说明 ADR-0102 DP01 的这一句以此为准，写好后仍请负责人批准；第 2 题：V04/T01 D3 的拆法随证明 PR 补写进 binary64 契约，经独立审查后勾选 | — |
 
 ## 发现登记
 
