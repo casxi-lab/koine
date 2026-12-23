@@ -527,6 +527,41 @@ describe('the numbers of ADR after a rollback, once the ledger leased them (OD-D
     expect(rollbackFloors(spec, g, 'koine', 120).get('ADR')).toBe(120);
   });
 
+  it('krino\'s floor line does not take the others back to git for ADR numbers, while that of each of the five still does (koine/0.3/A05/T11 D2; OD-D661)', LIMIT, async () => {
+    const own = [
+      { type: 'id.lease', project: 'krino', subject: 'FD', payload: { from: 6, to: 10 }, mode: 'ledger' },
+      { type: 'id.lease', project: 'krino', subject: 'ADR', payload: { from: 104, to: 104 }, mode: 'ledger' },
+    ];
+    const row = (state: string) => tracking({ ...Object.fromEntries(Object.entries(STAGES).map(([p, s]) => [p, [s, '台账'] as const])), krino: ['0.1', state] });
+    const overview = (r: ReadRepo) => r.read('progress/README.md').replace(/^(\| casξ · kyto \| )(.*)$/m, '$1$2\n| casξ · krino | 见台账 | [krino 0.1 状态](projects/krino-0.1.md) |');
+    let since = '';
+    const { r, a, cutovers } = await switched(q => {
+      // krino joins last: its pointer page, its rows of the table and of the overview, in one merge
+      since = q.merge({ 'docs/governance/tracking.md': row('台账'), 'progress/README.md': overview(q), 'progress/projects/krino-0.1.md': pointerPage('krino', '0.1') });
+      return [...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own];
+    });
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const lineOf = async (project: string, stage: string) => (await prepare({ repo: r.work, rev, project, day: '2026-12-23', nextItems: () => [] })).files
+      .get(`progress/projects/${project}-${stage}.md`)!.split('\n').find(l => l.startsWith(FLOOR_LINE))!;
+    const krino = await lineOf('krino', '0.1');
+    expect(krino).toContain('`FD` 10');
+    expect(krino).not.toContain('`ADR`');
+    expect(krino).not.toContain('各项目都照它在 git 上取号');
+    expect(krino).toContain('ADR 号不因本项目回退而改在 git 上取');
+    for (const [p, stage] of Object.entries(STAGES)) {
+      const line = await lineOf(p, stage);
+      expect(line, p).toContain('`ADR` 104');
+      expect(line, p).toContain('各项目都照它在 git 上取号，OD-D331');
+    }
+    // the others go on leasing ADR numbers after krino's first step: krino's page is not below the ledger for that, and
+    // the second step goes on to the agent (there is none here)
+    r.merge(Object.fromEntries((await prepare({ repo: r.work, rev, project: 'krino', day: '2026-12-23', nextItems: () => [] })).files));
+    await r.exportAt(a, [...cutoverDrafts(cutovers), ...leases, { type: 'cutover', project: 'krino', subject: 'krino', payload: { stage: '0.1', commit: since, deadline: '2027-01-06' } }, ...own, lease('koine', 105)]);
+    const reached = await submit({ repo: r.work, project: 'krino', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), commit: 'c'.repeat(40) }).catch((e: unknown) => e);
+    expect(reached).toBeInstanceOf(Error);
+    expect(reached).not.toBeInstanceOf(RollbackError);
+  });
+
   it('voids the ADR numbers the project leased that main holds no file of, in main; another project\'s stay leased', LIMIT, async () => {
     const { r, a, cutovers } = await switched(() => leases);
     r.merge({ 'docs/decisions/0100-koine-sample.md': '# ADR-0100：甲\n' });
