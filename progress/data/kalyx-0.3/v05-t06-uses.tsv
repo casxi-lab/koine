@@ -1,0 +1,26 @@
+use	symbol	location	side	action	batch	reason
+U01	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:223–243	规格	改	批 1	说明与正文：加保留名、版本移到存储之前、种类改为 internal
+U02	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:248	规格	不改	-	defineAtomic 只调用它，五种结果逐一转交
+U03	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Statements/Value.lean:363	陈述	不改	-	只写成功时：绑定、其余绑定、版本加 1、存储合格、不重名
+U04	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Statements/Value.lean:371	陈述	不改	-	只写没有成功时，不写种类与次序
+U05	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Proofs/Value/Cost.lean:209	证明	改	批 1、批 2	成功时的一款照旧的次序拆分支，编不过；批 1 改为 sorry，批 2 重写
+U06	Env.assignChecked	kalyx@08e233bfb:verification/Kalyx/Proofs/Value/Cost.lean:241	证明	不改	-	按结果的五种情形分，不展开定义
+U07	Env.assignChecked	kalyx@08e233bfb:docs/components/value/contract.md:974	契约	改	批 1	974–976 行从这里起到段末的一整句删去，其余不动
+U08	Env.defineAtomic	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:246	规格	不改	-	定义与说明都仍成立
+U09	Env.defineAtomic	kalyx@08e233bfb:verification/Kalyx/Statements/Value.lean:372	陈述	不改	-	失败时交回原环境
+U10	Env.defineAtomic	kalyx@08e233bfb:verification/Kalyx/Proofs/Value/Cost.lean:240	证明	不改	-	同第 241 行
+U11	ValueFault	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Kinds.lean:40–53	规格	改	批 1	末尾加构造 internal，两处说明补上会话赋值；DecidableEq 与 Repr 由 deriving 重新生成
+U12	ValueFault	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Kinds.lean:70	规格	不改	-	ValueOutcome.fault 带它为参数，派生不逐个写构造
+U13	ValueFault	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Truth.lean:87	规格	不改	-	说明文字，只提 unsupported
+U14	ValueFault	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Truth.lean:92	规格	不改	-	FilterDecision.fault 带它为参数
+U15	ValueFault	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Truth.lean:123	规格	不改	-	说明文字，只提 unsupported
+U16	ValueFault	kalyx@08e233bfb:verification/Kalyx/SpecTests/Value.lean:68	规格测试	不改	-	两个种类以 == 比，用派生的判等
+U17	UnifiedLimitsAdmission	kalyx@08e233bfb:verification/Kalyx/Statements/Value.lean:42	陈述	不改	-	清单中的一条说明
+U18	UnifiedLimitsAdmission	kalyx@08e233bfb:verification/Kalyx/Statements/Value.lean:333	陈述	不改	-	14 条合取，用到会话赋值的是末两款
+U19	UnifiedLimitsAdmission	kalyx@08e233bfb:verification/Kalyx/Proofs/Value/Cost.lean:124–125	证明	改	批 1、批 2	定理名与类型不变；批 1 之后为计划态，批 2 恢复已证
+U20	UnifiedLimitsAdmission	kalyx@08e233bfb:verification/statements.json:1164	登记	改	批 1、批 2	state：批 1 改为 planned，批 2 改回 proved
+U21	规格测试	kalyx@08e233bfb:verification/Kalyx/SpecTests/Value.lean:202–208	规格测试	改	批 1	在存储池两条之后加 A01–A17 与所用的小定义
+U22	陈述哈希	kalyx@08e233bfb:verification/statements.json:3	登记	改	批 1	陈述侧文件改了，哈希重算；批 2 不变
+U23	陈述哈希	kalyx@08e233bfb:docs/formal-verification.md:51	登记	改	批 1、批 2	已证与计划态的条数
+U24	陈述哈希	kalyx@08e233bfb:docs/formal-verification.md:70–72	登记	改	批 1、批 2	条数、没有计划态与 sorry 为 0 的说法、哈希
+U25	陈述哈希	kalyx@08e233bfb:docs/formal-verification.md:236	登记	改	批 1、批 2	条数与哈希

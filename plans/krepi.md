@@ -14,28 +14,28 @@
 
 ## 仓库内部布局与拆仓触发
 
-决定见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 1、5。
+布局见 [ADR-0019](../docs/decisions/0019-krepi-layout-tiers-checkpoints.md) 决策 1、5；保持一个仓库与拆仓触发条件见 [ADR-0110](../docs/decisions/0110-krepi-single-repository.md)。
 
-- **单仓，三块布局。** 0.1 期间 `casxi-lab/krepi` 是一个仓库，内部分三块：
+- **单仓，三块布局。** `casxi-lab/krepi` 是一个仓库，内部分三块：
   - 内核工作区：EL1 内核、BSP、ABI crate 与 v1 清单，有自己的 `Cargo.lock`；
   - `verification/`：Lean 工程、注册表与工具清单，见 [形式化验证的组织](#形式化验证的组织)；
-  - 用户态工作区：root、服务、驱动、SDK 与 worker，有自己的 `Cargo.lock`。worker crate 是用户态工作区的成员，不列入它的 `default-members`，与它共用 `Cargo.lock`，只由专用 CI 作业构建；`krepi/0.1/F04/T07` D1、`krepi/0.1/F06/T01` D1 与 `krepi/0.1/F04/T04` D4 所说的“krepi 默认工作区之外”按此理解。
+  - 用户态工作区：root、服务、驱动、SDK、sysroot 的配方与补丁，以及 worker，有自己的 `Cargo.lock`。worker crate 是用户态工作区的成员，不列入它的 `default-members`，与它共用 `Cargo.lock`，只由专用 CI 作业构建；`krepi/0.1/F04/T07` D1、`krepi/0.1/F06/T01` D1 与 `krepi/0.1/F04/T04` D4 所说的“krepi 默认工作区之外”按此理解。
 
   两个工作区的根目录互不包含，也都不是仓库根；xtask 与主机工具 crate 在两个工作区目录树之外。两个工作区的目录名、ABI crate 名，以及 xtask 与主机工具 crate 的位置，由 `krepi/0.1/F00/T01` D5 写定并写进 krepi `docs/architecture.md`。
 - **依赖方向。** 内核工作区的 crate 不依赖内核工作区目录树之外的 crate，所以也不依赖用户态工作区的 crate；用户态工作区的 crate 只经 ABI crate 依赖内核工作区。`cargo xtask check` 机械检查这两条（`krepi/0.1/F00/T01` D4）。
 - **内核工作区的 crate 划分。** 决定见 [ADR-0032](../docs/decisions/0032-krepi-kernel-crate-layout.md)。可证明核心 `krepi-kernel` 是 `kernel/` 的根包，源码在 `kernel/src/`：不依赖任何 crate，禁止 `unsafe`，除 `#[cfg(test)]` 外不写 `cfg`，每个组件一个模块。`kernel/arch`（`krepi-arch`）放汇编、系统寄存器、cache/TLB 原语、适配层与各板共用的 GICv2 和通用计时器，只依赖核心；每块板一个 crate `kernel/boards/<板>`（`krepi-<板>`），只依赖 arch 与核心；`kernel/abi`（`krepi-abi`）是叶子，核心也不依赖它。依赖边与根清单的形状由 manifests 步骤与门机械核对。作用于内核工作区的 cargo 命令写 `-p` 或 `--workspace`（`cargo fmt` 写 `--all`，门的 Charon 调用除外）：`cargo xtask check` 的命令步骤与默认镜像的构建命令由测试核对，CI 与文档中的命令由审查核对。规则写进 krepi `docs/architecture.md`。用户态工作区的布局在首批代码入库时确定。0.2 实例化的计划变更把 `kernel/arch` 拆成 `kernel/arch/<isa>`，现有内容成为 `kernel/arch/aarch64`，0.1 不动；自 0.2 实例化起，arch 的指令集架构部分只放体系结构标准件，SoC 的厂商件另有共用的落点，形状由 0.2 实例化答 Q-057 时定（[ADR-0065](../docs/decisions/0065-krepi-portability.md) 决策 5–7）。
 - **三组输入。**
   - 提取输入：内核工作区目录树下的全部已跟踪文件，加仓库根的 `rust-toolchain.toml` 与 `.cargo/`。
-  - 镜像构建输入：提取输入，加用户态工作区目录树下的全部已跟踪文件（含 worker crate 与锁定 CAS 提交的 submodule 指针）。阶段门第 1 项与 `krepi/0.1/V00/T04` D5 按这组输入逐文件绑定镜像与阶段关闭提交，所以用户态代码同样受绑定。两个工作区目录树之外的 `verification/`、`docs/`、xtask、主机工具 crate 与 CI 配置不属于镜像构建输入。
+  - 镜像构建输入：提取输入，加用户态工作区目录树下的全部已跟踪文件（含 worker crate、sysroot 的配方与补丁，以及锁定 CAS 提交的 submodule 指针）。阶段门第 1 项与 `krepi/0.1/V00/T04` D5 按这组输入逐文件绑定镜像与阶段关闭提交，所以用户态代码同样受绑定。两个工作区目录树之外的 `verification/`、`docs/`、xtask、主机工具 crate 与 CI 配置不属于镜像构建输入。
   - 门输入：提取输入、`verification/`、工具链清单（`rust-toolchain.toml` 与 `krepi/0.1/F00/T01` 的按宿主工具链清单文件）、`xtask formal` 与 `.github/workflows/`。`xtask formal` 读作 xtask 的整个目录树（清单、`Cargo.lock` 与源码，含路径限定跳过的分类代码），因为 `formal` 与 xtask 的其他模块共用清单、锁文件与公共模块；`.github/workflows/` 定义形式化作业与 required 检查。PR 不改动门输入时判定为“不受影响”，跳过完整门；比较不做改名检测，改名与删除的两侧路径都计入（`krepi/0.1/V00/T05` D2）。
 - **`src/` 的读法。** 计划、任务行与 `formal guard` 中指 krepi 生产源码的 `src/`，读作两个工作区目录树下的 Rust 源码（含 `build.rs`）。可证明核心的源码目录也叫 `src/`（`kernel/src/`，ADR-0032），计划文字指核心时写全 `kernel/src/`，不简写为 `src/`。
-- **内核与它的规格、证明不拆。** 同源提取、`formal guard` 与提取输入的逐文件绑定要求它们在同一个仓库，任何时候都不分仓。
-- **拆仓触发条件。** 下列任一条成立时登记一条发现，在最近的阶段边界复核拆仓，结论写成新的 ADR。复核登记为 OD-K11，决定之前保持单仓。
-  1. 交付目标全集 0.8「平台 ABI/SDK v1 稳定契约」；
-  2. 第三方移植准备入库，此时先分出一个移植与配方仓库；
-  3. 用户态快速线超过 20 min，或 Actions 缓存逼近 10 GB（超过 `krepi/0.1/F00/T06` D5 开工记录写定的阈值）；
-  4. 出现外部的 SDK 消费者或独立的贡献者；
-  5. 不再触发（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）。原条件：OD-C01 决定拆出共享形式化工具仓时；OD-C01 取照抄，这一条件不再出现。
+- **内核与它的规格、证明不拆。** 任何时候都不分仓，因为门按同一个提交判定它们：证明对象从这个提交的生产源码提取；门输入与阶段门的镜像按提交逐文件绑定；`verification/open.json` 由契约生成、与生产函数逐个对应；测试向量与收据也按这个提交判定。`formal guard` 不是理由，它要的是源码与证明分在不同的 PR（ADR-0110 决策 2，更正 ADR-0019 决策 1）。
+- **拆仓触发条件。** 下列各条写明什么时候做什么。要复核拆仓时（第 1 条数出不到三分之一或到了 0.8，第 4 条的后半，第 5 条）登记一条发现，结论写成新的 ADR，在那之前保持单仓；第 1 条数出三分之一及以上时，读数只写进该次计划变更记录。来历与数法的细目见 ADR-0110 决策 3、4、6。
+  1. **用户态平台**（`user/`）复核两次。第一次在 0.2 实例化的计划变更中：数 krepi main 上自 `krepi/0.1/F04/T00` 的第一个实现 PR 起合并的 PR，动 `user/` 的（内核测试用的 `user/harness` 不算）中同时动 `kernel/` 的不到三分之一，才讨论分出去。第二次在交付目标全集 0.8「平台 ABI/SDK v1 稳定契约」时。
+  2. **第三方移植。** 第一份系统自身不依赖的移植开工时，先建一个公开的移植配方仓，各份移植都放在里面，CPython 的构建配方也在其中；Lean 引擎在 krino，不算在内。“系统自身不依赖”指缺了这份移植，krepi 的默认镜像与 SDK 照样能构建和使用。sysroot（newlib 与 C、C++、Rust 三种）的配方与补丁放在 `user/` 内，不算这一条；glibc 归哪一边由 0.7 的队首定。
+  3. **CI 变慢或缓存变大**，触发 CI 整改，不触发拆仓。作业墙钟超过时限的 80% 照 [触发检查](../docs/governance/proof-development.md#触发检查) 第 13 行；缓存超过 `krepi/0.1/F00/T06` D5 开工记录写定的阈值时登记发现，由负责人定怎样整改。
+  4. **外部的使用者**（含兄弟项目）触发发布 `krepi-abi` 与 SDK，按精确版本取用，不触发拆仓；某一部分有了独立的维护者，才复核拆出这一部分。
+  5. **证明门工具。** 第三个仓库照抄证明门之前（现行计划是 kosmo 0.4 的 V00）重新计数，再定要不要拆成共用仓库；边界先由 `krepi/0.1/V00/T20` 整理。在那之前照抄不变（[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）。
 - **等级不随仓库变化。** 组件的验证等级按角色定，见 [验证分级](#验证分级)。
 
 ## 里程碑编号
