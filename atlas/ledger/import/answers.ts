@@ -7,6 +7,9 @@
 //   or recursively, in the order given (no 1, 3); given none, it reads none and fills nothing (no 2).
 //   A path met through several given directories is read once, through the first (no 5). Symbolic
 //   links are not followed.
+// - The directories and files are read one after the other, asynchronously (DD-469): the agent reads them in its own
+//   process, some directories hold tens of thousands below them, and a synchronous reading kept its event loop, and so
+//   the sessions' requests, waiting to its end.
 // - A file is read when its name is `owner-answers-*.json` and does not end in `.v<n>.json` (the
 //   versions a rewrite left beside it; no 4), and it is a regular file (lstat, then opened without
 //   following a link) of at most MAX_ANSWER_BYTES. An entry so named that is not read, and a directory
@@ -40,7 +43,8 @@
 // Nothing is read from a file's prose: only the keys of the table, as values.
 
 import { createHash } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readSync, realpathSync, statSync, type Dirent, type Stats } from 'node:fs';
+import { constants, realpathSync, statSync, type Dirent, type Stats } from 'node:fs';
+import { lstat, open, readdir, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { nthSunday } from '../../shared/ledger/projection.ts';
 import { tsvTable } from '../export/tsv.ts';
@@ -152,11 +156,11 @@ export const dirLabel = (d: AnswerDir): string => (d.recursive ? `${d.dir}/**` :
  * without waiting (a FIFO), and checked again on the open file, so a file swapped between the two is not
  * followed or waited on.
  */
-function readOne(full: string, name: string): { bytes: Buffer } | { reason: string; uncertain: boolean } {
+async function readOne(full: string, name: string): Promise<{ bytes: Buffer } | { reason: string; uncertain: boolean }> {
   if (/[\n\r]/.test(name)) return { reason: 'a newline in the name: not read', uncertain: true };
   let st: Stats;
   try {
-    st = lstatSync(full);
+    st = await lstat(full);
   } catch (e) {
     return { reason: `unreadable: ${codeOf(e)}`, uncertain: true };
   }
@@ -164,20 +168,20 @@ function readOne(full: string, name: string): { bytes: Buffer } | { reason: stri
   const large = { reason: `larger than ${MAX_ANSWER_BYTES} bytes: not read`, uncertain: true };
   if (!st.isFile()) return { reason: 'not a regular file', uncertain: true };
   if (st.size > MAX_ANSWER_BYTES) return large;
-  let fd: number;
+  let file: FileHandle;
   try {
-    fd = openSync(full, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+    file = await open(full, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   } catch (e) {
     return { reason: `unreadable: ${codeOf(e)}`, uncertain: true };
   }
   try {
-    const open = fstatSync(fd);
-    if (!open.isFile()) return { reason: 'not a regular file', uncertain: true };
-    const buf = Buffer.allocUnsafe(Math.min(open.size, MAX_ANSWER_BYTES) + 1);
+    const now = await file.stat();
+    if (!now.isFile()) return { reason: 'not a regular file', uncertain: true };
+    const buf = Buffer.allocUnsafe(Math.min(now.size, MAX_ANSWER_BYTES) + 1);
     const chunks: Buffer[] = [];
     let n = 0;
     for (;;) {
-      const k = readSync(fd, buf, 0, buf.length, null);
+      const { bytesRead: k } = await file.read(buf, 0, buf.length, null);
       if (k === 0) break;
       n += k;
       if (n > MAX_ANSWER_BYTES) return large;
@@ -187,7 +191,7 @@ function readOne(full: string, name: string): { bytes: Buffer } | { reason: stri
   } catch (e) {
     return { reason: `unreadable: ${codeOf(e)}`, uncertain: true };
   } finally {
-    closeSync(fd);
+    await file.close();
   }
 }
 
@@ -195,23 +199,24 @@ function readOne(full: string, name: string): { bytes: Buffer } | { reason: stri
  * The answer files of the directories given, in the order given; a path met again is not read again (no 1,
  * 4, 5). A directory that does not list and an entry named as an answer file that is not read are listed
  * (`unread`, each path once) and do not stop the reading; `uncertain` holds each directory given (its order)
- * through which an entry that may hold an answer was met.
+ * through which an entry that may hold an answer was met. One read at a time, in the order the result lists them; the
+ * process goes on with its other work between two of them.
  */
-export function readAnswerFiles(src: AnswerSource): AnswerRead {
+export async function readAnswerFiles(src: AnswerSource): Promise<AnswerRead> {
   const read = new Set<string>();
   const missed = new Map<string, Unread>();
   const files: ReadFile[] = [];
   const uncertain = new Set<number>();
-  src.dirs.forEach((d, order) => {
+  for (const [order, d] of src.dirs.entries()) {
     const label = dirLabel(d);
     const miss = (rel: string, reason: string, unsure: boolean) => {
       if (unsure) uncertain.add(order);
       if (!missed.has(rel)) missed.set(rel, { dir: label, order, path: rel, reason, uncertain: unsure });
     };
-    const walk = (abs: string) => {
+    const walk = async (abs: string): Promise<void> => {
       let entries: Dirent[];
       try {
-        entries = readdirSync(abs, { withFileTypes: true });
+        entries = await readdir(abs, { withFileTypes: true });
       } catch (e) {
         miss(`${inside(src.artifacts, abs) || '.'}/`, `unreadable: ${codeOf(e)}`, true);
         return;
@@ -219,7 +224,7 @@ export function readAnswerFiles(src: AnswerSource): AnswerRead {
       for (const e of entries.sort((a, b) => byCode(a.name, b.name))) {
         const full = path.join(abs, e.name);
         if (e.isDirectory()) {
-          if (d.recursive) walk(full);
+          if (d.recursive) await walk(full);
           continue;
         }
         if (!NAME.test(e.name) || OLD_VERSION.test(e.name)) continue;
@@ -230,7 +235,7 @@ export function readAnswerFiles(src: AnswerSource): AnswerRead {
           if (before.uncertain) uncertain.add(order);
           continue;
         }
-        const got = readOne(full, e.name);
+        const got = await readOne(full, e.name);
         if ('bytes' in got) {
           read.add(rel);
           files.push({ dir: label, order, path: rel, bytes: got.bytes });
@@ -239,8 +244,8 @@ export function readAnswerFiles(src: AnswerSource): AnswerRead {
         }
       }
     };
-    walk(path.resolve(src.artifacts, d.dir));
-  });
+    await walk(path.resolve(src.artifacts, d.dir));
+  }
   return { files, unread: [...missed.values()], uncertain: [...uncertain].sort((a, b) => a - b) };
 }
 
@@ -485,7 +490,7 @@ export function answerFills(report: AnswerReport): Map<string, { file: string; s
 /** What the import reads besides the pages, at a commit (`read`: the commit's tree); undefined when no directory is given (no 2). */
 export async function answerInput(src: AnswerSource | undefined, tree: { read(p: string): Promise<string | undefined> }): Promise<AnswerInput | undefined> {
   if (!src || src.dirs.length === 0) return undefined;
-  return { given: [...src.dirs], ...readAnswerFiles(src), manifest: parseManifest(await tree.read(MANIFEST)) };
+  return { given: [...src.dirs], ...(await readAnswerFiles(src)), manifest: parseManifest(await tree.read(MANIFEST)) };
 }
 
 /** answers.tsv (no 17). */
