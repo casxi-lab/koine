@@ -15,9 +15,9 @@
 | koine/0.3/A02 | IN PROGRESS | NOT RUN | 抽取器按字段读；3 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
 | koine/0.3/A03 | COMPLETE | PASS | 写入工具与 skill；2 个任务；T00、T01 COMPLETE |
 | koine/0.3/A04 | IN PROGRESS | NOT RUN | 预留；8 个任务；T01–T07 COMPLETE |
-| koine/0.3/A05 | COMPLETE | PASS | 台账；11 个任务；T00–T10 COMPLETE |
+| koine/0.3/A05 | IN PROGRESS | NOT RUN | 台账；12 个任务；T00–T10 COMPLETE |
 | koine/0.3/C00 | COMPLETE | PASS | 存量的机械迁移（git 一侧）；6 个任务；T00–T05 COMPLETE |
-| koine/0.3/C01 | COMPLETE | PASS | 台账的导入与按项目切换；5 个任务；T00–T04 COMPLETE |
+| koine/0.3/C01 | IN PROGRESS | NOT RUN | 台账的导入与按项目切换；6 个任务；T00–T04 COMPLETE |
 
 ## 任务
 
@@ -62,6 +62,7 @@
 | koine/0.3/A05/T08 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-a05-t08-close](../../progress/history/koine/2026-12-21-a05-t08-close.md) |
 | koine/0.3/A05/T09 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-21-a05-t09-single](../../progress/history/koine/2026-12-21-a05-t09-single.md) |
 | koine/0.3/A05/T10 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-a05-t10-single](../../progress/history/koine/2026-12-22-a05-t10-single.md) |
+| koine/0.3/A05/T11 | PLANNED | NOT RUN | 未开工 |
 | koine/0.3/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-11-c00-t00-close](../../progress/history/koine/2026-12-11-c00-t00-close.md) |
 | koine/0.3/C00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-c00-t01-close](../../progress/history/koine/2026-12-12-c00-t01-close.md) |
 | koine/0.3/C00/T02 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-13-c00-t02-close](../../progress/history/koine/2026-12-13-c00-t02-close.md) |
@@ -73,6 +74,7 @@
 | koine/0.3/C01/T02 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-20-c01-t02-close](../../progress/history/koine/2026-12-20-c01-t02-close.md) |
 | koine/0.3/C01/T03 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-20-c01-t03-close](../../progress/history/koine/2026-12-20-c01-t03-close.md) |
 | koine/0.3/C01/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-c01-t04-close](../../progress/history/koine/2026-12-21-c01-t04-close.md) |
+| koine/0.3/C01/T05 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
 

@@ -1,0 +1,9 @@
+id	state	asked_at	answered_at	tasks	criteria	answer_file	sha256	recorded_in	seq
+OD-F01	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9104
+OD-F02	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9105
+OD-F03	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9106
+OD-F04	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9107
+OD-F05	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9108
+OD-F06	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9109
+OD-F07	已决定	-	-	-	-	-	-	docs/decisions/0087-krino-project.md	9110
+OD-F08	已决定	-	-	-	-	-	-	progress/history/krino/2026-12-22-h02-t01-stop.md	9111
