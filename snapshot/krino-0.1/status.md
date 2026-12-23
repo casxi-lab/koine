@@ -70,6 +70,7 @@
 | OD-F07 | 2026-12-08 | krino 仓库与它在 koine 的记录 PR，审查与 CI 通过后由 krino 会话以 noreply 身份本机 `--no-ff` 自行合并；计划变更、ADR、转公开、标签与改别的项目页面仍经负责人（第 37 题） | [ADR-0087](../../docs/decisions/0087-krino-project.md) 决策 4；[任务行与执行](../../plans/krino.md#任务行与执行) 的“合并”一条 |
 | OD-F08 | 2026-12-22 | 键盘意见中的括号：kyto 翻盖键盘的三对括号可以放在 Shift 层，不能放在 Fn 层；反斜杠、Tab 或空格与其余常用记号仍在基本层单键直达（第 62 题） | [H02/T01 停止记录](../../progress/history/krino/2026-12-22-h02-t01-stop.md) |
 | OD-F13 | 2026-12-23 | 接手后按照 Kalyx、Kosmo 模式分派任务 | — |
+| OD-F14 | 2026-12-23 | 接受，照原计划做 (Recommended) | — |
 
 ## 发现登记
 
