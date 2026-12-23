@@ -9,3 +9,4 @@ T07	D1	正例	the_host_sees_each_press_and_release_in_order	tools/kyto-bench/src
 T08	D1	负例	a_device_that_cannot_tell_reports_the_time_as_unknown	tools/kyto-bench/src/sim/injector.rs	1
 T09	D1	负例	a_seventh_key_is_refused_without_a_report	tools/kyto-bench/src/sim/injector.rs	1
 T10	D1	正例	frames_come_in_order_with_their_numbers_and_times	tools/kyto-bench/src/sim/capture.rs	1
+T11	D1	正例	release_all_sends_one_report_with_no_key_down	tools/kyto-bench/src/sim/injector.rs	1
