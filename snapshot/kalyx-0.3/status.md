@@ -49,7 +49,7 @@
 | kalyx/0.3/F04/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-19-f04-t00-close](../../progress/history/kalyx/2026-12-19-f04-t00-close.md) |
 | kalyx/0.3/F04/T01 | IN PROGRESS | NOT RUN | D3、D4 勾选；批 4（opened）；[2026-12-23-f04-t01-batch3](../../progress/history/kalyx/2026-12-23-f04-t01-batch3.md) |
 | kalyx/0.3/F04/T02 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F05/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；批 2（ready）；[2026-12-23-f05-t00-batch1](../../progress/history/kalyx/2026-12-23-f05-t00-batch1.md) |
+| kalyx/0.3/F05/T00 | IN PROGRESS | NOT RUN | D2、D3 勾选；批 2（recording）；[2026-12-23-f05-t00-batch1](../../progress/history/kalyx/2026-12-23-f05-t00-batch1.md) |
 | kalyx/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-12-23-f05-t02-close](../../progress/history/kalyx/2026-12-23-f05-t02-close.md) |
 | kalyx/0.3/F05/T03 | IN PROGRESS | NOT RUN | [2026-12-23-f05-t03-start](../../progress/history/kalyx/2026-12-23-f05-t03-start.md) |
@@ -85,7 +85,7 @@
 | kalyx/0.3/V04/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
-| kalyx/0.3/V05/T01 | IN PROGRESS | NOT RUN | 批 2（review）；[2026-12-23-v05-t01-batch1](../../progress/history/kalyx/2026-12-23-v05-t01-batch1.md) |
+| kalyx/0.3/V05/T01 | IN PROGRESS | NOT RUN | 批 2（fixing）；[2026-12-23-v05-t01-batch1](../../progress/history/kalyx/2026-12-23-v05-t01-batch1.md) |
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
 | kalyx/0.3/V05/T03 | IN PROGRESS | NOT RUN | D1、D3、D4 勾选；批 3（ready）；[2026-12-23-v05-t03-batch2](../../progress/history/kalyx/2026-12-23-v05-t03-batch2.md) |
 | kalyx/0.3/V05/T04 | PLANNED | NOT RUN | 未开工 |
