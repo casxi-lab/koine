@@ -809,9 +809,10 @@ describe('parsePlans on fixtures', () => {
   it('joins stage plans into versions and stages into versions', () => {
     expect(get<PlanVersion>('kalyx@0.1')).toMatchObject({ milestones: ['kalyx/0.1/F00', 'kalyx/0.1/F01', 'kalyx/0.1/F02'], checkpoints: ['kalyx@v0.1.0'] });
     expect(get<Stage>('R03').versions).toEqual(['krepi@0.1', 'kalyx@0.3']);
-    // The roadmap places R04/R05 work in kyto 0.1 ("产品屏与键盘的比较与选型在 kyto 0.1", "电源选型、CAD 工具与形态草模在
-    // kyto 0.1"); R04's lock clause names kalyx 0.3 as a dependency, which does not carry R04 (data-plans-8).
-    expect(get<Stage>('R04').versions).toEqual(['krepi@0.2', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    // The roadmap names kyto 0.1 for R04 and R05 ("产品屏与键盘的比较与选型在 kyto 0.1", "电源选型、CAD 工具与形态草模在
+    // kyto 0.1") and kalyx 0.3 in R04's lock clause: every version the cell writes has the stage, whatever the clause says (x5).
+    expect(get<Stage>('R04').versions).toEqual(['krepi@0.2', 'kalyx@0.3', 'kosmo@0.1', 'kosmo@0.4', 'kyto@0.1']);
+    expect(get<PlanVersion>('kalyx@0.3').stages).toEqual(['R03', 'R04']);
     expect(get<Stage>('R05').versions).toEqual(['krepi@0.3', 'kyto@0.1']);
     expect(get<PlanVersion>('kyto@0.1').stages).toEqual(['R04', 'R05']);
     expect(get<Project>('kyto').versions).toEqual(['kyto@0.1', 'kyto@0.2+']);

@@ -27,7 +27,7 @@ import {
 } from './plans-scope.ts';
 import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
 import {
-  activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, splitTop, stagedProjects, stageFile,
+  activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, stagedProjects, stageFile,
   uniq, versionOfAny,
 } from './plans-util.ts';
 
@@ -218,18 +218,14 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
     }
   }
   // R stages: krepi's version table has a stage column; the others name R0x in theme or contents.
-  // The roadmap's 仓库启动/依赖 cell adds the versions it places stage work in ("产品屏与键盘的比较与
-  // 选型在 kyto 0.1", "System 侧收据在 krepi 0.2"); its dependency and lock clauses ("依赖 R01/R02、
-  // kalyx 0.3 的 binary64 标量", "CAS 锁定的 kalyx 标签不早于 `v0.3.0`（…在 kalyx 0.3 的 X6）") name
-  // versions the stage needs, not versions that carry it.
+  // The roadmap's 仓库启动/依赖 cell adds every version it writes, whatever the clause says of it ("产品屏与
+  // 键盘的比较与选型在 kyto 0.1", "CAS 锁定的 kalyx 标签不早于 `v0.3.0`（…在 kalyx 0.3 的 X6）"): the versions
+  // the stage is worked on in or waits for (OD-D662).
   const stageKeys = (roadmap?.stages ?? []).map(st => st.key);
   for (const st of roadmap?.stages ?? []) {
-    for (const clause of splitTop(st.start, '；')) {
-      if (/依赖|锁定|不早于/.test(plain(clause))) continue;
-      for (const m of plain(clause).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)(?![0-9.])/g)) {
-        const v = versions.get(`${m[1]}@${m[2]}`);
-        if (v && !v.stages.includes(st.key)) v.stages = [...v.stages, st.key].sort((a, b) => stageKeys.indexOf(a) - stageKeys.indexOf(b));
-      }
+    for (const m of plain(st.start).matchAll(/(?<![0-9A-Za-z_/])(krepi|kalyx|kosmo|kyto|koine) (\d+\.\d+)(?![0-9.])/g)) {
+      const v = versions.get(`${m[1]}@${m[2]}`);
+      if (v && !v.stages.includes(st.key)) v.stages = [...v.stages, st.key].sort((a, b) => stageKeys.indexOf(a) - stageKeys.indexOf(b));
     }
   }
   for (const st of roadmap?.stages ?? []) {
