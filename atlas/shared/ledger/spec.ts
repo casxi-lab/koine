@@ -3,7 +3,7 @@
 // (atlas/deploy/atlas_server/ledger.py) all read this value, never kinds.ts directly, so the two
 // languages interpret one form.
 
-import type { KindDef, LedgerType } from './kinds.ts';
+import { SHARED_PREFIX_PROJECTS, type KindDef, type LedgerType } from './kinds.ts';
 
 export interface LedgerSpec {
   version: 1;
@@ -39,7 +39,13 @@ export interface LedgerSpec {
 /** Whether `prefix` is a shared lease prefix (`ADR`). */
 export const isSharedPrefix = (spec: LedgerSpec, prefix: unknown): boolean => typeof prefix === 'string' && (spec.sharedPrefixes ?? []).includes(prefix);
 
-/** The projects that lease numbers: those holding a prefix with a lease size (the frozen projects' prefixes are not leased). */
-export function leasingProjects(spec: LedgerSpec): string[] {
-  return [...new Set(Object.keys(spec.leaseSizes).filter(p => Object.hasOwn(spec.prefixes, p)).map(p => spec.prefixes[p]))].sort();
+/**
+ * The projects of SHARED_PREFIX_PROJECTS that do not read 台账, `state` giving a project's state in the
+ * effectivity table: with none, the numbers of the shared prefixes (ADR) come from the ledger, else they
+ * are taken in git. The one reading of the guard of `id.lease` (guards.ts), the importer's floor of ADR
+ * (ledger/import/importer.ts), CI's step 台账引用 (ci/ledger-refs.ts) and the writing tool's check of a
+ * record's numbers (ledger/write/record.ts).
+ */
+export function sharedInGit(state: (project: string) => string | undefined): string[] {
+  return SHARED_PREFIX_PROJECTS.filter(p => state(p) !== '台账');
 }

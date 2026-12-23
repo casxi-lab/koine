@@ -57,7 +57,7 @@ import { FREEZE_HEADING, SECOND_HEADING, sectionOf, SINGLE_FROM, singleEnding } 
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ownerOf, replay } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { sharedInGit, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { Answer } from '../agent/agent.ts';
 import { KeyDirectory } from '../export/keys.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
@@ -807,8 +807,8 @@ export function prLine(p: { project: string; hasRow: boolean; mode?: string; cla
 
 /** The numbers of the record judged as CI's step 台账引用 judges them (ci/ledger-refs.ts), on the exported events and main's key directory. */
 async function numberProblems(git: GitRepo, spec: Local['pages']['spec'], local: Local, project: string, text: string): Promise<{ refused: { code: string; message: string; line: number }[]; info: string[] }> {
-  const { prefixes, projects } = leasedPrefixes(spec);
-  const allLedger = projects.size > 0 && [...projects].every(p => local.pages.effectivity.get(p) === '台账');
+  const prefixes = leasedPrefixes(spec);
+  const allLedger = sharedInGit(p => local.pages.effectivity.get(p)).length === 0;
   const tokens = new Map<string, { t: NumberToken; line: number }>();
   text.split('\n').forEach((l, i) => {
     for (const t of numberTokens(l, prefixes, allLedger)) if (!tokens.has(t.token)) tokens.set(t.token, { t, line: i + 1 });
