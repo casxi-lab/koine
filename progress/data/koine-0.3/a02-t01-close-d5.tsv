@@ -1,0 +1,79 @@
+no	group	name	batch	test	start_commit	before_fix	log
+1	记录种类	start	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+2	记录种类	batch	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+3	记录种类	close	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+4	记录种类	stop	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+5	记录种类	decision	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+6	记录种类	single	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+7	记录种类	plan-change	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+8	记录种类	owner-pause	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+9	记录种类	founding	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+10	记录种类	instantiation	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+11	记录种类	checkpoint	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+12	记录种类	sample	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+13	记录种类	maintenance	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+14	记录种类	review	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+15	记录种类	reply	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+16	记录种类	directive	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+17	记录种类	step	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+18	记录种类	integration	1	atlas/tests/mutation/records.test.ts	会变	失败	b1/before-fix/mutation-base.tsv
+19	表类型	T01 阶段计划：里程碑表	2	atlas/tests/mutation/tables.test.ts	会变	失败	b2/before-fix/mutation-tables.log
+20	表类型	T02 阶段计划：任务表	2	atlas/tests/mutation/tables.test.ts	会变	失败	b2/before-fix/mutation-tables.log
+21	表类型	T03 阶段计划：版本检查点表	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+22	表类型	T04 阶段计划：推进队列	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+23	表类型	T05 阶段计划：取消的任务	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+24	表类型	T06 阶段计划：前提表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+25	表类型	T07 阶段计划：跨项目的最迟时点	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+26	表类型	T08 状态页：里程碑的状态行	3	atlas/tests/mutation/status.test.ts	会变	失败	start/checks/mutation-start-commit.tsv
+27	表类型	T09 状态页：任务的状态行	3	atlas/tests/mutation/status.test.ts	会变	失败	b3/before-fix/mutation-status.log
+28	表类型	T10 状态页：“下一步”	3	atlas/tests/mutation/status.test.ts	会变	失败	start/checks/mutation-start-commit.tsv
+29	表类型	T11 状态页：版本检查点表	3	atlas/tests/mutation/status.test.ts	不变	不变	b3/before-fix/mutation-status.log
+30	表类型	T12 状态页：待负责人决定（未决）	3	atlas/tests/mutation/status.test.ts	批中先试	失败	b3/before-fix/mutation-status.log
+31	表类型	T13 状态页：已决定	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+32	表类型	T14 状态页：发现登记与已处置	3	atlas/tests/mutation/status.test.ts	会变	失败	b3/before-fix/mutation-status.log
+33	表类型	T15 状态页：样件登记	3	atlas/tests/mutation/status.test.ts	不变	不变	b3/before-fix/mutation-status.log
+34	表类型	T16 进度总览：项目表	3	atlas/tests/mutation/status.test.ts	会变	失败	b3/before-fix/mutation-status.log
+35	表类型	T17 进度总览：跨项目阶段	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+36	表类型	T18 交付计划：版本表	2;4	atlas/tests/mutation/tables.test.ts	批中先试	失败	b4/before-fix/mutation.log
+37	表类型	T19 文档元数据：ADR 的键表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+38	表类型	T20 文档元数据：提案的键表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+39	表类型	T21 文档元数据：ADR 的关系种类表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+40	表类型	T22 文档元数据：记录的种类表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+41	表类型	T23 文档元数据：记录的共用键表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+42	表类型	T24 文档元数据：各种类另有的键	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+43	表类型	T25 文档元数据：四类文档的字段表（两张）	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+44	表类型	T26 文档元数据：目标研究的组表	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+45	表类型	T27 文档元数据：仓库键表与项目键表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+46	表类型	T28 文档类别与生命周期：类别表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+47	表类型	T29 文档类别与生命周期：冻结清单	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+48	表类型	T30 任务边界规则：读法表	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+49	表类型	T31 仓库地图：产品名表	4	atlas/tests/mutation/tables.test.ts	不变	失败	b4/before-fix/mutation.log
+50	表类型	T32 仓库地图：仓库表	4	atlas/tests/mutation/tables.test.ts	批中先试	失败	b4/before-fix/mutation.log
+51	表类型	T33 路线图：阶段表	4	atlas/tests/mutation/tables.test.ts	不变	失败	b4/before-fix/mutation.log
+52	表类型	T34 产品：能力表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+53	表类型	T35 架构：初始接口清单	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+54	表类型	T36 目标全集：krepi 的跨项目条目	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+55	表类型	T37 目标全集：krepi 的代码清单	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+56	表类型	T38 数据文件	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+57	表类型	T39 数据目录的文件表	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+58	表类型	T40 已知清单	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+59	表类型	T41 warning 登记表	2	atlas/tests/mutation/tables.test.ts	批中先试	不变	b2/before-fix/mutation-tables.log
+60	表类型	T54 状态页：活动位数	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+61	表类型	T55 跟踪约定：台账生效表	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+62	表类型	T56 台账快照：任务	3	atlas/tests/mutation/status.test.ts	批中先试	缺值	b3/before-fix/mutation-status.log
+63	表类型	T57 台账快照：决定	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+64	表类型	T58 台账快照：租约	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+65	表类型	T59 台账快照：告知	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+66	表类型	T60 台账快照：活动位数	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+67	表类型	T61 台账快照：发现	3	atlas/tests/mutation/status.test.ts	批中先试	不变	b3/before-fix/mutation-status.log
+68	表类型	L01 目标全集：krepi 的代码目录	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+69	表类型	L02 目标全集：代码目录（kosmo 与没有专用表类型的项目）	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+70	表类型	L03 目标全集：koine 的代码目录	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+71	表类型	L04 目标全集：kyto 的代码目录	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+72	表类型	L05 目标全集：kalyx 的旧项	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+73	表类型	L06 目标全集：kalyx 的地基组件	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+74	表类型	L07 目标全集：拆分的代码（kalyx 之外的项目）	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+75	表类型	L08 目标全集：kalyx 的拆分的代码	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+76	表类型	L09 目标全集：kalyx 的整体落点	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+77	表类型	L10 目标全集：krepi 的条目表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
+78	表类型	L11 目标全集：kyto 的条目表	2	atlas/tests/mutation/tables.test.ts	不变	不变	b2/before-fix/mutation-tables.log
