@@ -1,6 +1,7 @@
 # krino 0.1 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -20,24 +21,24 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-02、FD-03](#发现登记) |
-| krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-01](#发现登记) |
-| krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；需要实机 |
-| krino/0.1/C00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H00/T00 | COMPLETE | PASS | 已勾 D1–D5（krino#3）；用 1/1 PR；`v0.1.0-dev.1`；见 [关闭记录](../../progress/history/krino/2026-12-22-h00-t00-close.md)、[开工记录](../../progress/history/krino/2026-12-22-h00-t00-start.md) |
-| krino/0.1/H00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-05](#发现登记) |
-| krino/0.1/H01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1`；承接 [FD-04](#发现登记) |
-| krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0-dev.1` |
-| krino/0.1/H02/T01 | BLOCKED | NOT RUN | 已勾 D1；用 0/1 PR；等 `krino/0.1/E00/T00#D3` 与 `krino/0.1/E02/T01#D2`、`#D3`、`#D5`；`v0.1.0`；见 [停止记录](../../progress/history/krino/2026-12-22-h02-t01-stop.md)、[开工记录](../../progress/history/krino/2026-12-22-h02-t01-start.md) |
-| krino/0.1/H03/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0` |
+| krino/0.1/E00/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C00/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C00/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-h00-t00-close](../../progress/history/krino/2026-12-22-h00-t00-close.md) |
+| krino/0.1/H00/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H01/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/H02/T01 | BLOCKED | NOT RUN | D1 勾选；批 1；[2026-12-22-h02-t01-stop](../../progress/history/krino/2026-12-22-h02-t01-stop.md) |
+| krino/0.1/H03/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
 
