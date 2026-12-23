@@ -7,7 +7,7 @@
 // (lib/documents.ts). Two warnings watch the frozen material: `doc-frozen-edited` when a commit of
 // the first-parent history changed a frozen or archived file beyond the migration exception
 // (`frozenEdits`), `doc-frozen-basis` when an active or legacy document links to one without a
-// pinned commit and without marking the link as history (`frozenBasis`).
+// pinned commit (`frozenBasis`).
 //
 // The pure parts (`parseDoc`, `docRefs`, `searchTextOf`, `buildShards`, `docHistory`) work on any
 // commit's text; `extractDocs(ctx)` reads casxi-build at its head.
@@ -17,7 +17,7 @@
 // folds the Doc fields into them, so every id appears once in the bundle.
 
 import { posix } from 'node:path';
-import { scanRefs } from '../../shared/ids.ts';
+import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type {
   Backlinks, Diagnostic, Doc, DocKind, DocMetadata, DocShard, Entity, EntityId, Lifecycle, ProjectId, SearchDoc, Time,
 } from '../../shared/model.ts';
@@ -451,16 +451,10 @@ export async function frozenEdits(
   return out;
 }
 
-/**
- * Words that mark a line's link to frozen material as a historical pointer rather than a basis
- * (`frozenBasis`); they are looked for in the line with its link destinations masked.
- */
-export const HISTORY_MARKERS = /冻结|归档|历史|旧|已结束|archive|legacy|只作参考|只用于引用/;
-
 /** A GitHub link into koine: its revision and path. */
 const KOINE_FILE_URL = /^https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build)\/(?:blob|tree|raw)\/([^/]+)\/([^?#]+)/;
 
-/** A link of a document to frozen or archived material taken as a basis. */
+/** A link of a document to frozen or archived material that pins no commit. */
 export interface FrozenBasis {
   line: number;
   target: string;
@@ -468,11 +462,11 @@ export interface FrozenBasis {
 }
 
 /**
- * The links of the document at `path` to frozen or archived files that pin no commit and whose line
- * does not mark them as history (HISTORY_MARKERS): relative links, reference definitions and GitHub
- * links into koine at a branch (a link at a commit is pinned, as is a `koine@<commit>:<path>`, which
- * is no link). `lifecycleAt(p)` is the lifecycle of the file at `p` of the commit read (undefined
- * when there is no such file). One per line and target.
+ * The links of the document at `path` to frozen or archived files that pin no commit, whatever their
+ * line says: relative links, reference definitions and GitHub links into koine at a branch (a link at
+ * a commit is pinned, as is a `koine@<commit>:<path>`, which is no link). `lifecycleAt(p)` is the
+ * lifecycle of the file at `p` of the commit read (undefined when there is no such file). One per line
+ * and target.
  */
 export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) => Lifecycle | undefined): FrozenBasis[] {
   const out: FrozenBasis[] = [];
@@ -493,7 +487,6 @@ export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) =>
     if (target === undefined) continue;
     const lifecycle = lifecycleAt(target);
     if (lifecycle !== 'frozen' && lifecycle !== 'archived') continue;
-    if (HISTORY_MARKERS.test(maskUrls(md.lines[d.line - 1] ?? ''))) continue;
     const key = `${d.line}\0${target}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -701,7 +694,7 @@ async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: rea
     const md = mds.get(d.path);
     if (!md) continue;
     for (const b of frozenBasis(d.path, md, lifecycleAt)) {
-      out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (koine@<commit>:<path>) or say on the line that it points to history`, ctx.src(d.path, b.line)));
+      out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (https://github.com/casxi-lab/koine/blob/<commit>/<path>, or koine@<commit>:<path>)`, ctx.src(d.path, b.line)));
     }
   }
   return out;
