@@ -1,0 +1,93 @@
+location	category	before	after	basis
+plans/koine-0.3.md:3	计数与摘要	共 11 个里程碑、50 个任务；不设中间检查点	共 11 个里程碑、50 个任务；2026-12-22 经 计划变更（OD-D661，改 OD-D344）在 `koine/0.3/A05` 加 `koine/0.3/A05/T11`（krino 接入台账的代码）、在 `koine/0.3/C01` 加 `koine/0.3/C01/T05`（krino 切换到台账，承接 DD-270），共 11 个里程碑、52 个任务；不设中间检查点	OD-D661
+plans/koine-0.3.md:9	计数与摘要	按项目切换（S14，koine 先）。0.2 中	按项目切换（S14，koine 先；krino 立项在后，由 `koine/0.3/C01/T05` 单独导入、最后切换）。0.2 中	OD-D661
+plans/koine-0.3.md:20	计数与摘要	本页的 50 个任务	本页的 52 个任务	规则推出
+plans/koine-0.3.md:29	变更	当前阶段的状态页都是指向页（`koine/0.3/C01/T00`–`koine/0.3/C01/T04`）	当前阶段的状态页都是指向页（`koine/0.3/C01/T00`–`koine/0.3/C01/T05`；krino 照 `koine/0.3/C01/T05` 移到 0.4 的，它的一页不算）	OD-D661
+plans/koine-0.3.md:31	变更	（门核对指向页不改，第 8 项）	（门核对指向页不改，第 8 项；krino 照 `koine/0.3/C01/T05` 移到 0.4 的，它的一页不算）	OD-D661
+plans/koine-0.3.md:32	变更	`koine/0.3/C01/T00`–`koine/0.3/C01/T04` 记录中的导入候选表	`koine/0.3/C01/T00`–`koine/0.3/C01/T05`（krino 照 `koine/0.3/C01/T05` 移到 0.4 的，不数它）记录中的导入候选表	OD-D661
+plans/koine-0.3.md:35	变更	五个项目都在台账生效表中、状态为“台账”（或负责人	六个项目都在台账生效表中、状态为“台账”（krino 照 `koine/0.3/C01/T05` 移到 0.4 的，只数其余五个；或负责人	OD-D661
+plans/koine-0.3.md:50	计数与摘要	台账代理的写入、守卫、对账器与导出器余下缺陷的修复	台账代理的写入、守卫、对账器与导出器余下缺陷的修复；krino 接入台账的代码（租约大小、ADR 号的判法、例外节与让位）	OD-D661
+plans/koine-0.3.md:50	计数与摘要	11 个任务全部 COMPLETE	12 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:52	计数与摘要	其后 kalyx、kyto、kosmo、krepi 各一个切换任务	其后 kalyx、kyto、kosmo、krepi 各一个切换任务，最后是立项较晚的 krino	OD-D661
+plans/koine-0.3.md:52	计数与摘要	5 个任务全部 COMPLETE	6 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:54	计数与摘要	`koine/0.3/A05/T03`–`koine/0.3/A05/T10` 不关闭代码	`koine/0.3/A05/T03`–`koine/0.3/A05/T11` 不关闭代码	规则推出
+plans/koine-0.3.md:63	计数与摘要	其余四个依次切，	其余四个依次切，krino 立项在后、由 `koine/0.3/C01/T05` 最后切（OD-D661），	OD-D661
+plans/koine-0.3.md:96	适用范围	`koine/0.3/A05/T00`–`koine/0.3/A05/T10`	`koine/0.3/A05/T00`–`koine/0.3/A05/T11`	规则推出
+plans/koine-0.3.md:110	计数与摘要	0.3 的其余 49 个任务	0.3 的其余 51 个任务	规则推出
+plans/koine-0.3.md:112	适用范围	`koine/0.3/C01/T00`–`koine/0.3/C01/T04`	`koine/0.3/C01/T00`–`koine/0.3/C01/T05`	OD-D661
+plans/koine-0.3.md:117	适用范围	经负责人批准合并（交付计划“合并”一条）	经负责人批准合并（交付计划“合并”一条；`koine/0.3/C01/T05` 的由 OD-D661 预先批准，条件写在它的 D5）	OD-D661
+plans/koine-0.3.md:240	依赖	-	加节点 A05T11（没有边）与 C01T05，C01T05 的五条边来自 A01T01、A01T02、A03T01、A05T01、A05T02（同其余切换任务），共 7 行	OD-D661
+plans/koine-0.3.md:249	依赖	写在它的任务行与推进队列排序第 29 条（OD-D641、OD-D642）。为留余量	写在它的任务行与推进队列排序第 29 条（OD-D641、OD-D642）。`koine/0.3/A05/T11` 同样没有验收依赖，也没有任务依赖它，链深 1，没有开工前提；`koine/0.3/C01/T05` 的验收依赖同其余切换任务、都已 COMPLETE，也没有任务依赖它，链深 1；它的切换 PR 等 `koine/0.3/A04/T07`、`koine/0.3/A05/T11` 与台账代理的重装，写在同一张前提表（OD-D661）。为留余量	OD-D661
+plans/koine-0.3.md:249	依赖	C01 的五个任务也互不依赖（koine 先、krepi 后由推进队列的位次保证，“koine 试点合格”是后四个切换 PR 的合并条件）	C01 的六个任务也互不依赖（koine 先、krepi 后、krino 最后由推进队列的位次保证，“koine 试点合格”是其余切换 PR 的合并条件，已满足）	规则推出
+plans/koine-0.3.md:249	依赖	最大为 2，只有 `koine/0.3/A02/T01`（如 `koine/0.3/C01/T04` → `koine/0.3/A02/T01`），其余不超过 1（2026-12-09 照检查脚本的读数改写）	最大为 1（2026-12-22 照检查脚本的读数改写：`koine/0.3/C01/T04` 已 COMPLETE）	规则推出
+plans/koine-0.3.md:252	依赖	`koine/0.3/A05/T10` 1（`koine/0.3/A04/T07` 的“不含”）	`koine/0.3/A05/T10` 1（`koine/0.3/A04/T07` 的“不含”）；`koine/0.3/A05/T11` 1（`koine/0.3/C01/T05` 的“不含”）；`koine/0.3/C01/T05` 1（`koine/0.3/A05/T11` 的“不含”）	规则推出
+plans/koine-0.3.md:253	依赖	`koine/0.3/G00/T00` 26、`koine/0.3/G00/T05` 23、`koine/0.3/A00/T00` 21、`koine/0.3/A01/T00` 18、`koine/0.3/G00/T01` 16、`koine/0.3/A00/T01` 14、`koine/0.3/A01/T01` 12、`koine/0.3/A01/T02` 12、`koine/0.3/A05/T00` 10、`koine/0.3/G00/T02` 9、`koine/0.3/G00/T03` 8、`koine/0.3/A00/T02` 7、`koine/0.3/A02/T00` 7、`koine/0.3/A05/T01` 7、`koine/0.3/A03/T01` 6、`koine/0.3/A05/T02` 6	`koine/0.3/G00/T00` 27、`koine/0.3/G00/T05` 24、`koine/0.3/A00/T00` 22、`koine/0.3/A01/T00` 19、`koine/0.3/G00/T01` 17、`koine/0.3/A00/T01` 15、`koine/0.3/A01/T01` 13、`koine/0.3/A01/T02` 13、`koine/0.3/A05/T00` 11、`koine/0.3/G00/T02` 9、`koine/0.3/G00/T03` 9、`koine/0.3/A05/T01` 8、`koine/0.3/A00/T02` 7、`koine/0.3/A02/T00` 7、`koine/0.3/A03/T01` 7、`koine/0.3/A05/T02` 7	规则推出
+plans/koine-0.3.md:253	依赖	`koine/0.3/A05/T10` 为 0）	`koine/0.3/A05/T10`、`koine/0.3/A05/T11`、`koine/0.3/C01/T05` 为 0）	规则推出
+plans/koine-0.3.md:254	依赖	OD-D634、OD-D636）：	OD-D634、OD-D636；第十三行见 计划变更，OD-D661）：	OD-D661
+plans/koine-0.3.md:270	依赖	前提表止于第十二行	加第十三行：`koine/0.3/C01/T05#D3` 等 `koine/0.3/A04/T07`、`koine/0.3/A05/T11` 与台账代理的重装	OD-D661
+plans/koine-0.3.md:378	计数与摘要	OD-D641、OD-D642、OD-D644）。	OD-D641、OD-D642、OD-D644）；krino 接入台账所需的租约大小、ADR 号的判法、例外节与让位由 2026-12-22 的 计划变更 在本节新建（`koine/0.3/A05/T11`，OD-D661）。	OD-D661
+plans/koine-0.3.md:380	计数与摘要	本节 11 个任务全部 COMPLETE	本节 12 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:380	计数与摘要	`koine/0.3/A05/T03`–`koine/0.3/A05/T10` 不关闭代码	`koine/0.3/A05/T03`–`koine/0.3/A05/T11` 不关闭代码	规则推出
+plans/koine-0.3.md:395	变更	-	新任务行 `koine/0.3/A05/T11`：S，1 个 `atlas/` 的 PR，验收依赖“—”，D1–D5	OD-D661;设计定
+plans/koine-0.3.md:418	计数与摘要	krepi 各一个切换任务（	krepi 各一个切换任务，最后是立项较晚的 krino（	OD-D661
+plans/koine-0.3.md:420	计数与摘要	本节 5 个任务全部 COMPLETE	本节 6 个任务全部 COMPLETE	规则推出
+plans/koine-0.3.md:422	计数与摘要	五个任务彼此不互相依赖	六个任务彼此不互相依赖	规则推出
+plans/koine-0.3.md:422	计数与摘要	是其余四个切换 PR 的合并条件	是其余五个切换 PR 的合并条件	规则推出
+plans/koine-0.3.md:422	计数与摘要	S 级的 `koine/0.3/C01/T01`–`koine/0.3/C01/T03` 照 S05 写单份记录	S 级的 `koine/0.3/C01/T01`–`koine/0.3/C01/T03`、`koine/0.3/C01/T05` 照 S05 写单份记录	规则推出
+plans/koine-0.3.md:431	变更	-	新任务行 `koine/0.3/C01/T05`：S，1 批，验收依赖同其余切换任务，D1–D5，承接 DD-270	OD-D661;设计定
+plans/koine-0.3.md:468	排序	-	加排序第 30、31 条：两个新任务的位次、活动位、合并先后与移到 0.4 的触发点	OD-D661;设计定
+plans/koine-0.3.md:524	排序	-	加推进队列第 50 位 `koine/0.3/A05/T11`、第 51 位 `koine/0.3/C01/T05`	OD-D661
+plans/koine-0.3.md:526	排序	| 50 | `koine/0.3/A04/T00` |	| 52 | `koine/0.3/A04/T00` |	规则推出
+plans/koine-0.3.md:530	适用范围	`koine/0.3/C01/T00`–`koine/0.3/C01/T04` 不是这一格所说的	`koine/0.3/C01/T00`–`koine/0.3/C01/T05` 不是这一格所说的	规则推出
+plans/koine-0.3.md:539	预算	`koine/0.3/C01/T04`（2） | 48 批 | 5 / 14 / 0 | 72：超过 72 批即超出	`koine/0.3/C01/T04`（2）、`koine/0.3/C01/T05`（1） | 49 批 | 6 / 14 / 0 | 73：超过 73 批即超出	OD-D661
+plans/koine-0.3.md:540	预算	`koine/0.3/A05/T10`（1） | 73 个 | 10 / 18 / 2 | 109：超过 109 个即超出	`koine/0.3/A05/T10`（1）、`koine/0.3/A05/T11`（1） | 74 个 | 11 / 18 / 2 | 111：超过 111 个即超出	OD-D661
+plans/koine-0.3.md:543	预算	任务总数为 50（S 15、M 32、L 3）	任务总数为 52（S 17、M 32、L 3）	规则推出
+plans/koine-0.3.md:543	预算	A 主线 73 个 `atlas/` 的 PR	A 主线 74 个 `atlas/` 的 PR	规则推出
+plans/koine-0.3.md:543	预算	`koine/0.3/A05` 的任务 36 个），G 与 C 主线 48 批	`koine/0.3/A05` 的任务 37 个），G 与 C 主线 49 批	规则推出
+plans/koine-0.3.md:546	预算	任务 50 个、`atlas/` 的 PR 73 个；照 OD-D369 不触发范围复核。	任务 50 个、`atlas/` 的 PR 73 个；照 OD-D369 不触发范围复核。2026-12-22 的 计划变更（OD-D661）加 `koine/0.3/A05/T11`（S，1 个 `atlas/` 的 PR）与 `koine/0.3/C01/T05`（S，1 批），任务 52 个、仓库根 49 批、`atlas/` 的 PR 74 个；照 OD-D369 不触发范围复核。	OD-D661
+plans/koine-0.3.md:548	预算	(1) `koine/0.3/A05/T00`–`koine/0.3/A05/T10` 的 PR 合计超过 40 个（27 的 1.5 倍向下取整，	(1) `koine/0.3/A05/T00`–`koine/0.3/A05/T11` 的 PR 合计超过 42 个（28 的 1.5 倍，2026-12-22 新建 `koine/0.3/A05/T11` 的计划变更照 OD-D556、OD-D561 的读法计入新任务，OD-D661；加 `koine/0.3/A05/T11` 之前为 `koine/0.3/A05/T00`–`koine/0.3/A05/T10`、40 个（27 的 1.5 倍向下取整，	OD-D661
+plans/koine-0.3.md:548	预算	负责人定，OD-D641；加 `koine/0.3/A05/T10` 之前为	负责人定，OD-D641）；加 `koine/0.3/A05/T10` 之前为	规则推出
+plans/koine-0.3.md:549	预算	`koine/0.3/C01/T00`–`koine/0.3/C01/T04` 的切换 PR 与回退 PR	`koine/0.3/C01/T00`–`koine/0.3/C01/T05` 的切换 PR 与回退 PR（`koine/0.3/C01/T05` 的切换 PR 已由 OD-D661 预先批准）	OD-D661
+plans/koine.md:38	适用范围	（`koine/0.3/C01/T00`–`koine/0.3/C01/T04`）的外部前提	（`koine/0.3/C01/T00`–`koine/0.3/C01/T05`）的外部前提	规则推出
+plans/koine.md:84	计数与摘要	11 个里程碑、50 个任务（实例化时	11 个里程碑、52 个任务（实例化时	规则推出
+plans/koine.md:84	计数与摘要	余下缺陷的修复 `koine/0.3/A05/T10`）	余下缺陷的修复 `koine/0.3/A05/T10`，2026-12-22 的计划变更加 krino 接入台账的代码 `koine/0.3/A05/T11` 与 krino 的切换 `koine/0.3/C01/T05`）	OD-D661
+plans/koine.md:111	适用范围	（0.3 为 `koine/0.3/C01/T00`–`koine/0.3/C01/T04`，ADR-0076 决策 12、13）	（0.3 为 `koine/0.3/C01/T00`–`koine/0.3/C01/T05`，ADR-0076 决策 12、13；其中 `koine/0.3/C01/T05` 的切换 PR 由负责人 OD-D661 预先批准，条件写在它的 D5）	OD-D661
+plans/koine.md:135	适用范围	- **krepi、kalyx、kosmo、kyto**：	- **krepi、kalyx、kosmo、kyto、krino**：	OD-D661
+plans/koine-target-scope.md:119	落点	0.3：台账中的执行（`koine/0.3/C01/T00–T04`）	0.3：台账中的执行（`koine/0.3/C01/T00–T05`）	OD-D661
+plans/koine-target-scope.md:129	落点	按项目切换（koine 先，试点合格之后 kalyx、kyto、kosmo、krepi）	按项目切换（koine 先，试点合格之后 kalyx、kyto、kosmo、krepi；krino 立项在后，另行导入、最后切换，OD-D661）	OD-D661
+plans/koine-target-scope.md:129	落点	0.3：切换（`koine/0.3/C01/T00–T04`）	0.3：切换（`koine/0.3/C01/T00–T05`）	OD-D661
+plans/koine-target-scope.md:188	计数与摘要	共 11 个里程碑、50 个任务。任务行、推进队列与阶段门见	共 11 个里程碑、50 个任务；2026-12-22 的 计划变更 加 `koine/0.3/A05/T11`（krino 接入台账的代码）与 `koine/0.3/C01/T05`（krino 切换到台账，DD-270，OD-D661），共 11 个里程碑、52 个任务。任务行、推进队列与阶段门见	OD-D661
+plans/koine-target-scope.md:200	落点	DD-457）与 `koine/0.3/A05/T10`	DD-457）、`koine/0.3/A05/T10`	规则推出
+plans/koine-target-scope.md:200	落点	DD-464、DD-348、DD-381、DD-454、DD-470）不关闭代码	DD-464、DD-348、DD-381、DD-454、DD-470）与 `koine/0.3/A05/T11`（krino 接入台账的代码，OD-D661）不关闭代码	OD-D661
+plans/koine-target-scope.md:206	排序	其余四个项目的切换；	其余四个项目的切换，krino 最后（`koine/0.3/C01/T05`，OD-D661）；	OD-D661
+plans/koine-target-scope.md:207	变更	切换：五个项目都在台账生效表中	切换：六个项目都在台账生效表中（krino 照 `koine/0.3/C01/T05` 移到 0.4 的，只数其余五个）	OD-D661
+plans/koine-target-scope.md:208	预算	50 个任务（实例化 23 个	52 个任务（实例化 23 个	规则推出
+plans/koine-target-scope.md:208	预算	2026-12-21 的加 3 个）：G 主线 7 个，A 主线 30 个（含	2026-12-21 的加 3 个，2026-12-22 的加 2 个）：G 主线 7 个，A 主线 31 个（含	规则推出
+plans/koine-target-scope.md:208	预算	与导出器余下缺陷的修复），C 主线 11 个，	与导出器余下缺陷的修复，2026-12-22 的 krino 接入台账的代码），C 主线 12 个，	规则推出
+plans/koine-target-scope.md:208	预算	仓库根 48 批、`atlas/` 的 PR 73 个	仓库根 49 批、`atlas/` 的 PR 74 个	规则推出
+plans/koine-target-scope.md:208	预算	`koine/0.3/A05/T10` 1 个）	`koine/0.3/A05/T10` 1 个，2026-12-22 新增的 `koine/0.3/A05/T11` 1 个）	规则推出
+plans/koine-target-scope.md:214	落点	0.3 过门：五个项目都已切换到台账（工作态读台账，内容读 git）	0.3 过门：0.3 阶段门所列的项目都已切换到台账（工作态读台账，内容读 git；krino 没有在 0.3 切换的，由本版的实例化建行）	OD-D661
+docs/governance/tracking.md:80	变更	台账生效表止于 krepi 一行	加一行：krino、0.1、影子	OD-D661
+docs/governance/metadata.md:614	适用范围	不在台账生效表中、没有租约的项目（现为 krino；	没有切换到台账（不在台账生效表中，或为“影子”）、没有租约的项目（现为 krino；	规则推出
+docs/decisions/0076-koine-ledger-task-board.md:26	变更	“后续变更”止于 OD-D653 的一条	末尾加一条：2026-12-22 负责人 OD-D661（计划变更）把第六个项目 krino 按决策 11–14、33 接入台账，改 OD-D344：krino 不在决策 11 的一起导入之列，由“影子”一行的合并单独导入；决策 12 的影子天数与记录份数对 krino 不设，对照差异须为 0；决策 33 的演练对 krino 只做它特有的 7 份（列在 `koine/0.3/C01/T05` 的 D4）；切换 PR 的批准由同一决定预先给出，条件写在 D5；决策 13 的回退窗口照旧，`koine/0.3/A02/T01` 收口的 PR 合并之后同样要先撤掉它再退（OD-D653）；决策 7 的 ADR 号（负责人 2026-12-07、12-08 的 OD-D301、OD-D331）只看 koine、kalyx、kosmo、kyto、krepi 五个项目，krino 没有切换或退回都不使别的项目回到 git 取号，它退回时的 ADR 号由 koine 代领；规则页“编号与租约”的文字与代码由 `koine/0.3/A05/T11` 改，它合并之前照现行读法。正文不改。	OD-D661
+progress/data/koine-0.3/README.md:69	索引	-	加附表一行	规则推出
+plans/koine-0.3.md:23	变更	阶段门第 4 项：台账生效表中为“台账”的项目，来源为旧读法的值为 0；没有切换的另列两个数、不计入	不改：krino 成为“台账”起自然计入；第 3、7 项说的是变异测试与推断的去向，与 krino 无关	规则推出
+plans/koine-0.3.md:30	变更	阶段门第 11 项：五个项目三格的表	不改：分母在 `koine/0.3/G00/T00` D1 冻结；krino 立项就照新写法（OD-D344）	规则推出
+plans/koine-0.3.md:118	变更	共用判据 CU 的回退一条	不改：照用；`koine/0.3/A02/T01` 收口的 PR 合并之后回退多一步（OD-D653），由那个 PR 写进规则页	OD-D653;规则推出
+plans/koine-0.3.md:345	变更	D3、D4、D6 与依赖	不改：没有切换的项目另列、不计入；D6 只删没有对象的 2 处（OD-D654）；不以 `koine/0.3/C01/T05` 为验收依赖	OD-D661
+plans/koine-0.3.md:346	变更	“不含”：krino 接入台账（OD-D344；发现登记 DD-270）	不改：已 COMPLETE，任务行照旧；DD-270 由 `koine/0.3/C01/T05` 承接	规则推出
+plans/koine-0.3.md:374	变更	D4：没有租约的项目（现为 krino）的 ADR 由 koine 代领号	不改任务行：`koine/0.3/A05/T10` 一行同样不改	规则推出
+plans/koine-target-scope.md:204	变更	五个项目在本版内按项目切换到台账；五个项目在本版内依次切换	不改：负责人 2026-12-03 所定的原句，krino 的加入写在同一节的前提、退出门与规模估计三条	规则推出
+docs/governance/metadata.md:434	适用范围	实施任务至 `koine/0.3/A05/T10`	不改：`koine/0.3/A05/T11` 由它的 D4 随实现 PR 加进；tracking.md:71 同	规则推出
+docs/governance/metadata.md:605	变更	租约的大小表，“下限”一条中“之后有项目回退时，各项目都回到 git 取 ADR 号”	不改：由 `koine/0.3/A05/T11` 与代码同一个 PR 改（测试拿规则页与代码对照）；在它合并之前现行读法仍是这一条	OD-D661
+docs/governance/metadata.md:663	变更	例外节没有 krino	不改：由 `koine/0.3/A05/T11` 与代码同一个 PR 改	OD-D661
+docs/governance/metadata.md:679	变更	“回退”“演练”两条，与生效表导言中讲“已回退”的句子、`atlas/README.md` 的 Rollback 一节	不改：由 `koine/0.3/A02/T01` 收口的 PR 改	OD-D653
+docs/decisions/0080-koine-ledger-rules.md:22	变更	“后续变更”	不改：由 `koine/0.3/A05/T11` 与代码同一个 PR 改	OD-D661
+docs/decisions/0087-krino-project.md:190	变更	决策 34：各规则对 krino 照条文适用	不改：读法表 krino 一列已写切换之后的读法	规则推出
+plans/krino.md:36	变更	编号表两行、“活动位与会话”一条、护栏 10：依赖状态页的句子	不改：由 `koine/0.3/C01/T05` 的切换 PR 改	OD-D661
+plans/krino.md:80	变更	“合并”一条：koine 的记录 PR 也写本机合并	不改：由 `koine/0.3/C01/T05` 的切换 PR 改 koine 记录 PR 的一半（经合并队列，OD-D461）；krino 仓库的 PR 照旧	OD-D661
+plans/krino.md:81	变更	同 kosmo（kosmo 那条已写切换之后的做法）	不改：krino 切换之后成立；移到 0.4 的登记为发现	规则推出
+plans/krino-0.1.md:177	变更	“推进队列”导言中依赖状态页的句子	不改：由 `koine/0.3/C01/T05` 的切换 PR 改	OD-D661
+progress/README.md:13	变更	krino 一行：IN PROGRESS	不改：影子期内照旧手写；由 `koine/0.3/C01/T05` 的切换 PR 改	OD-D661
+progress/projects/koine-0.3.md:3	计数与摘要	指向页	不改：两个新任务的状态与活动位由台账与改好的计划算出	规则推出
+-	别线引用	-	0：其他项目的页面不按位次引用本页的推进队列；`koine/0.3/A04/T00` 的位次只在本页写	规则推出
