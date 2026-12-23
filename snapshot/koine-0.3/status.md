@@ -74,7 +74,7 @@
 | koine/0.3/C01/T02 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-20-c01-t02-close](../../progress/history/koine/2026-12-20-c01-t02-close.md) |
 | koine/0.3/C01/T03 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-20-c01-t03-close](../../progress/history/koine/2026-12-20-c01-t03-close.md) |
 | koine/0.3/C01/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-c01-t04-close](../../progress/history/koine/2026-12-21-c01-t04-close.md) |
-| koine/0.3/C01/T05 | PLANNED | NOT RUN | 未开工 |
+| koine/0.3/C01/T05 | PLANNED | NOT RUN | 批 1（opened） |
 
 ## 活动位数
 
