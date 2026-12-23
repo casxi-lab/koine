@@ -244,7 +244,7 @@ describe('the test service (row 79)', () => {
     const origin = String(ready.origin);
     // the switched project takes a number: the agent leases DD's first segment
     const took = await ask(socket, cwd, { op: 'take', actor, prefix: 'DD' });
-    expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]+$/) });
+    expect(took, err).toMatchObject({ ok: true, number: expect.stringMatching(/^DD-[0-9]{2,3}$/) });
     const leases = async () => gitAsync(origin, 'show', 'ledger:snapshot/koine-0.3/leases.tsv').catch(() => '');
     const until = async (what: string, ok: () => Promise<boolean>) => {
       for (let i = 0; i < 60; i++) {
