@@ -29,7 +29,7 @@
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 3（verifying）；[2026-12-15-m00-t02-stop](../../progress/history/kyto/2026-12-15-m00-t02-stop.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 3（awaiting-owner）；[2026-12-15-m00-t02-stop](../../progress/history/kyto/2026-12-15-m00-t02-stop.md) |
 
 ## 待负责人决定
 
