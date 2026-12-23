@@ -10,7 +10,7 @@ desktop/calc/tests/display_server_e2e.rs	1;3	PR 1 加丢弃一帧一例；PR 3 �
 display/server-headless/tests/quota_and_flood.rs	1	UD-153：等连接数归零	-
 docs/features/framework/display-backend.md	1	“Keyboard overflow”一节与一条要求	-
 docs/features/framework/platform-interface.md	1	提交号 0 的说明两行	kosmo/0.3/F02/T00
-docs/architecture.md	1;2;3	PR 1 溢出与呈现反馈的几条；PR 2 组件表 `kosmo-render` 一行；PR 3 “为更新区域生成显示列表”与绘制一遍的几处	kosmo/0.3/F02/T00;kosmo/0.3/F02/T01
+docs/architecture.md	1;2;3	PR 1 溢出与呈现反馈的几条；PR 2 组件表 `kosmo-render` 一行；PR 3 “为更新区域生成显示列表”与绘制一遍的几处	kosmo/0.3/F01/T00;kosmo/0.3/F02/T00;kosmo/0.3/F02/T01;kosmo/0.3/F08/T00
 framework/render/src/diff.rs	2	新文件：`update_region` 与单元测试	-
 framework/render/src/lib.rs	2	导出与文档	-
 framework/render/tests/partial_redraw.rs	2	1,000 组随机对照、反例与固定例	-
