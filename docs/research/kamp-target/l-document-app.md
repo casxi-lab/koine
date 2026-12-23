@@ -125,7 +125,7 @@ pub enum ViewWindow { Own(ViewIntent), Shared }   // Shared：用文档页存的
 
 `ViewIntent` 见 [V01](v-viewport.md#v01-视口接入与图层宿主)，`BoxView` 与 `Camera` 见 [S 域](s-surfaces-3d.md)，`TracePos` 见 [A02](a-trace-analysis.md#a02-追踪与精确读数)，`LegendPlace` 见 [F13](f-render-2d.md#f13-图例与保证等级)。`PanelSet` 只记哪些面板开着。
 
-**补登草案。** 每条照 kosmo 第一版的体例写：`kosmo@611f5992:docs/requirements/typed-values.md:14-16`「Each states what kosmo saves or exchanges and what typed values must provide for it: the representation, the version marks, the size bound and the handling of unknown types」。提供方可以逐条接受或拒绝。kosmo 已有的第 7、9 两条与“以后”一节的共享规则直接引用，不重写。M01 在内存里给每个参数引用记名字与标识；写成字节时这两样都在外层的引用表里，规格字节只写表的序号。作者的描述只在外层，规格里没有。
+**补登草案。** 每条照 kosmo 第一版的体例写：`kosmo@611f5992:docs/requirements/typed-values.md:14-16`「Each states what kosmo saves or exchanges and what typed values must provide for it: the representation, the version marks, the size bound and the handling of unknown types」。提供方可以逐条接受或拒绝。kosmo 已有的第 7、9 两条与“以后”一节的共享规则直接引用，不重写。M01 在内存里给每个参数引用记名字与标识；写成字节时这两样都在外层的引用表里，规格字节只写表的序号。作者的描述只在外层，规格里没有。写进 kamp 仓库时编号改成 1 至 9，去掉 kosmo-7、data-1 与子功能代码；“首次需要”写功能，例如“图形能保存进文档时”“文档格式的第一版”，对应的版本只写在 kosmo 目标全集的登记行里。
 
 1. **图-1 图形区域的内容。** 表示：类型标签 `kamp.graph`、模式版本、一段有界的字节与一段可选的文字描述。字节文档服务只存不读，做法与 kosmo 第 7 条相同。描述是纯文字，至多 4,096 字节，另带一份 32 字节的摘要，记写它时图的内容；文字可以给不能显示图的一方用，摘要文档服务不解读。版本标记：主、次两段，另带源版本。上限：文档服务的接口至少容得下 262,144 字节，读者先比长度再分配。未知种类：见图-7。现状：kamp 没有保存任何东西。留给提供方：标签与版本怎样写成字节、上限的最终数字。首次需要：kamp 0.5。
 2. **图-2 对共享值的引用。** 表示：一张表，每条是：式子里用的名字、共享值的稳定标识、用途（参数、函数、数据列）、期望的种类；放在规格字节之外，文档服务据此建依赖与标记过期。共享值改名时标识不变，图照常能算；式子里仍写原来的名字，图层列表写明“a 就是文档里的 k”。要把式子也改过来，由 kamp 提交一次编辑，算一个撤销步。版本标记：表随源版本变；取到的值带环境版本。上限：64 条。未知种类：期望的种类对不上时，那一层显示错误，引用保留。现状：kamp 没有保存任何东西。留给提供方：标识怎样编码、改名怎样通知。首次需要：kamp 0.5。
