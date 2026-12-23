@@ -1,0 +1,12 @@
+source	source_rows	start_symbol	operands	valid	invalid	brackets	brackets_valid	quotes_or_semicolons	commas	commas_valid	colons	colons_valid
+vectors/r02.tsv	58	input	107	106	1	0	0	0	0	0	0	0
+vectors/cli_cases.tsv	160	input	255	214	41	21	0	0	33	7	15	0
+vectors/cli_cases.tsv	160	binding_input	17	15	2	0	0	0	0	0	0	0
+vectors/cli_cases.tsv	160	scope_input	4	4	0	0	0	0	0	0	4	4
+vectors/cli_cases.tsv	160	set_input	8	0	8	6	0	0	7	0	0	0
+vectors/library.tsv	9853	input	12016	11547	469	0	0	0	877	717	0	0
+vectors/library.tsv	9853	condition_input	231	165	66	0	0	0	150	84	0	0
+vectors/library.tsv	9853	scope_input	6888	6888	0	0	0	0	0	0	6888	6888
+vectors/root_calls.tsv	972	input	972	888	84	0	0	0	708	636	0	0
+vectors/root_calls.tsv	972	scope_input	486	486	0	0	0	0	0	0	486	486
+tests/fixtures（17 个）	3536	input	7987	7987	0	0	0	0	0	0	0	0

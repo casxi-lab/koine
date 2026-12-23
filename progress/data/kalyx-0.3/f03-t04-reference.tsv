@@ -1,0 +1,34 @@
+kind	location	count	content	disposition	difference	batch	cases
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:1-36	36	模块说明与引用	重写	说明改写到值模型契约与新模块	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:37-62	26	`syntax`、`skip_string`：错误的构造与字符串的跳读	不搬	字符串在词法器中一次作成记号	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:63-148	86	`Unit`、`unit`、`escape`、`code_point`：字符串的一个字符与转义	规则照旧	移到 `src/syntax/`，转义的集合、控制字符与定位照旧	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:149-199	51	`read_string`、`read_quoted`：解码与增长	改写	解码照旧；先按记号的字节计费，建值时核对累计费用	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:200-249	50	`opening`、`space`、`element_end`：认开头、跳空白、找元素的末尾	不搬	归单一文法；括号写法、花括号写法与 `(e,)` 是新加的	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:250-275	26	`Open`、`keyed`、`finish`：打开的容器与收尾	改写	次序照旧：自底向上移入，累计费用；收尾改经受检构造入口	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:276-336	61	`entry_key`：条目的键	改写	映射另收真值与整数键；`record("a": 1)` 不再收	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:337-517	181	`KeyToken` 与逐字符比较、`validate_keys`：先查重键与括号层数	改写	查键次序照旧，先于求值；改在读入时按解码后的键查，不另扫一遍	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:518-656	139	`Environment::read_literal`：主循环	改写	显式的栈照旧；计费改为逐记号，不再先按整段长度计；`array(` 一支归目标全集 0.5 的 H4	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:657-725	69	`literal_element`、`name_element`、`copy_binding_element`：元素的求值与查名字	不搬	元素建成项，不求数值，不报未知符号；查绑定归 kalyx/0.3/F05/T00	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:726-812	87	`literal_position`、`keyed_command`、`iterator_command`：命令位置的判断	不搬	命令的操作数按起始符号读，归 kalyx/0.3/F05/T04	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:813-909	97	`array_constructor` 等 4 个函数：数组与数据表命令的判断	不搬	数组归目标全集 0.5 的 H4，数据表归 0.6 的 M1	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:910-1113	204	`probe_string_end`、`has_capture_syntax`、`field_token_end`、`field_data_end`、`capture_data`：捕获与 `r.field` 的改写	不搬	捕获归 kalyx/0.3/F06/T00；`r.field` 不收（ADR-0103 DP08）	-	-
+段	casxi-cas@f2d2fba:src/environment/collection/literal.rs:1114-1169	56	文件内的 3 个测试	见测试各行	-	-	-
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1416	-	`literals_build_the_values_they_display`	改写带入	值与费用照旧；调用改为 `parse_literal`	2	V1;R6;Q1
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1447	-	`displays_read_back_as_the_same_values`	改写带入	由测试自己写出构造函数写法再读回，200 组照旧；显示之后读回归 kalyx/0.3/F05/T04	2	Z2
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1461	-	`escapes_read_back_as_their_characters`	改写带入	只换调用	2	G39
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1473	-	`the_text_of_a_string_is_never_parsed`	改写带入	只换调用	2	G38
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1491	-	`malformed_text_is_a_syntax_error_with_its_span`	改写带入	没有闭合的容器定位在输入末尾，末尾的逗号定位在右括号，多余的输入定位在第一个多余的记号；转义与控制字符的定位照旧	1	G04;G25;G40;G41;G42;G43;G49
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1522	-	`literals_are_bounded_by_the_parser_limits`	改写带入	限额名改为 `max_depth`，语法深度从 1 起，所以数值各加 1	2	X1;X2;X3
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1551	-	`every_growth_step_is_admitted_against_the_value_budget`	改写带入	四个限额合为 `max_nodes` 与 `max_storage_bytes`，错误按 `LimitId` 比	2	V1;R2
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1644	-	`reading_charges_every_byte_before_it_starts`	改写带入	改为逐记号计费；0 至工作量逐个预算都失败、恰好够时成功，照旧	2	R2;R5
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1667	-	`deep_literals_are_read_without_native_recursion`	改写带入	100,000 层与小栈照旧	2	S4
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1584	-	`bound_names_are_copied_whole_with_their_type`	归别的任务	kalyx/0.3/F05/T00	-	-
+测试	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1619	-	`list_and_tuple_remain_binding_names`	归别的任务	kalyx/0.3/F05/T00	-	-
+测试	casxi-cas@f2d2fba:src/environment/collection/literal.rs:1118	-	`array_constructor_probe_respects_calculation_and_quoted_boundaries`	归别的任务	目标全集 0.5 的 H4	-	-
+测试	casxi-cas@f2d2fba:src/environment/collection/literal.rs:1142	-	`strings_end_after_their_closing_quote`	改写带入	改测词法器给出的字符串记号的末尾	1	G38
+测试	casxi-cas@f2d2fba:src/environment/collection/literal.rs:1155	-	`unterminated_strings_are_syntax_errors_with_their_span`	改写带入	改测词法器，定位照旧	1	G40
+限额	casxi-cas@f2d2fba:src/environment/collection/literal.rs:183	-	`collection cost`	改写带入	`max_nodes` 与 `max_storage_bytes`，建值时逐步核对	-	R1;R2;V1
+限额	casxi-cas@f2d2fba:src/environment/collection/literal.rs:485	-	`literal nesting`（查键时）	改写带入	`max_depth`，与下一处合为一次检查	-	X2;X3
+限额	casxi-cas@f2d2fba:src/environment/collection/literal.rs:533	-	`literal bytes`	改写带入	`max_input_bytes`，已有的检查	-	R2
+限额	casxi-cas@f2d2fba:src/environment/collection/literal.rs:622	-	`literal nesting`（建值时）	改写带入	`max_depth`，另查项的深度	-	X2;X5
+限额	casxi-cas@f2d2fba:src/environment/collection/literal.rs:596	-	`literal nesting`（`array(`）	归别的任务	目标全集 0.5 的 H4	-	-
