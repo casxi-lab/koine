@@ -859,9 +859,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   only under TS-18 is runnable and taken by place. The 线 cells
   of a queue are still read (`Task.queueLine`) but no longer give slots (ADR-0079 decisions 1 and
   14). The version takes the section's row as written (`Version.activeSlots`: N, the decision that
-  set it and the day). The slots are those of the one function of `shared/ledger/next.ts` (Ledger, Active slots and
-  the next step) for every project (OD-D289 question 4): `extractor/old-reading/slots.ts` turns a status
-  page's facts into its input (`pageSlots`, whose reading of the note is the old reading's), and a switched project's slots come from the ledger, which
+  set it and the day). The slots are those of the one function of `shared/ledger/next.ts` (Ledger,
+  Active slots and the next step) for every project (OD-D289 question 4):
+  `extractor/old-reading/slots.ts` turns a status page's facts into its input (`pageSlots`, whose
+  reading of the note is the old reading's), and a switched project's slots come from the ledger, which
   下一步 is not checked against: the extractor reads T56's `slot`, the function's reading the export
   writes (koine/0.3/A05/T02 D3, [Reading the export](#reading-the-export)); `JoinInput.ledgerSlots`
   (`ledgerSlots` over the exported events and the plan) is for a caller that holds them, and the

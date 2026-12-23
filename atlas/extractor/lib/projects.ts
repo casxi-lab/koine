@@ -45,7 +45,7 @@ export const PROJECT_RULES = {
   reservedFirst: ['koine'],
   /** The same cell: a decision task whose note says it waits is passed over (sources/stage-pages.ts, the importer). */
   passOver: ['koine'],
-  /** The same cell: the two waits a status note may name (extractor/page-slots.ts pageFacts). */
+  /** The same cell: the two waits a status note may name (extractor/old-reading/slots.ts pageFacts). */
   noteWaits: ['koine'],
 } as const satisfies Record<string, readonly string[]>;
 

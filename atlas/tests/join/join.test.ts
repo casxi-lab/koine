@@ -154,7 +154,7 @@ describe('small rules', () => {
   });
 
   // The extractor's active slots, by the one function of shared/ledger/next.ts on the status pages'
-  // facts (page-slots.ts; koine/0.3/A03/T01 D2, no 79): these cases are the ones computeActiveSlots
+  // facts (old-reading/slots.ts; koine/0.3/A03/T01 D2, no 79): these cases are the ones computeActiveSlots
   // had, with the same results (the pages of projects not switched read as before).
   const slotsOf = (project: string, tasks: readonly PageTask[], w: (id: string) => never, o: { slots?: number; reservedRunnable?: (id: string) => boolean } = {}) =>
     pageSlots(project, '0.1', tasks, w, { slots: o.slots ?? 3, ...(o.reservedRunnable ? { reservedRunnable: o.reservedRunnable } : {}) }).active;
