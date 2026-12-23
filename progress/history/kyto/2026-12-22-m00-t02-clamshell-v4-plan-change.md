@@ -5,7 +5,7 @@ task: kyto/0.1/M00/T02
 tasks: [kyto/0.1/M00/T02]
 baseline: [koine@4827f226]
 batches: {4: [D1, D2], 5: [D3], 6: [D5]}
-reviews: [{round: 1, role: review, commit: koine@34fc675d, verdict: changes, pr: koine#1576, sha256: d9dc5e91b24a8142d0d0417c2c80a0fc0e56741f01fd4ded7f9895126ad88d32}]
+reviews: [{round: 1, role: review, commit: koine@34fc675d, verdict: changes, pr: koine#1576, sha256: d9dc5e91b24a8142d0d0417c2c80a0fc0e56741f01fd4ded7f9895126ad88d32}, {round: 1, role: verify, commit: koine@b81ebbd5, verdict: changes, pr: koine#1576, sha256: "5707eb50f155355b07e0b5d0b8b4f16f403bbabe58bc5db0b928509beaa7aad3"}]
 criteria_reopened: [{task: kyto/0.1/M00/T02, after_batch: 2, criteria: [D1, D2]}]
 adrs: [ADR-0109]
 ---
@@ -53,8 +53,8 @@ D3–D5 的文字，依赖、规模（M）、推进队列位次、链深与其�
    | 条目 | 改读 |
    | --- | --- |
    | R01、R05、P01、P04、P06 | 候选、键盘网格与电池照 ADR-0109 决策 2；P04 另写两套的指点装置的位置、占用的键位与合盖间隙 |
-   | R02、P02、P16 | 不再列 7.0″ 对照与 Clamshell-C 的一行；键盘对照 `PG1316S` 与 Choc V1，写明放得下还是放不下 |
-   | P03、P08，R01、R04 中的舱位与 `DFR1262` 包络 | A1 不设舱位，只按能直接驱动的屏画，写明代价（ADR-0109 决策 2、7）；A3 照旧 |
+   | R02、R12、P02、P16 | 不再列 7.0″ 对照与 Clamshell-C 的一行；键盘对照 `PG1316S` 与 Choc V1，写明放得下还是放不下 |
+   | P03、P08，R01、R04、R14、P02、P10 中的路线 C 与 `DFR1262` 包络 | A1 不设舱位，只按能直接驱动的屏画，写明代价（ADR-0109 决策 2、7）；A3 照旧 |
    | R04、R09、R14、P10 | 两套都把 CM5 放在底座（L-B），写屏幕半边（L-L）的各项不适用 |
    | R13、R15、P05 | 开关高度与行程取穹顶片的出处；出处写“未知”的照写 |
    | P09 | 开合角范围由改版逐套写出，A3 的图纸按 0–150° |
