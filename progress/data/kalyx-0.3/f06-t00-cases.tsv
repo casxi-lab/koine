@@ -82,29 +82,29 @@ G80	D1	契约负例	parse_program	{ if (x == 0) then { 1 } else { 2 } }	Syntax 8
 G81	D1	契约负例	parse_program	{ if is_prime(x) then { 1 } else { 2 } }	Syntax 5–13	1	lit_condition（2）
 G82	D1	契约负例	parse_program	{ if and(true) then { 1 } else { 2 } }	Syntax 5–14	1	lit_condition（3）；区间照 0.2 的条件（现有测试）
 G83	D1	契约正例	parse_program	{ f(1, 2) }	读成 Program{Expr user f(1, 2)}	1	F03/T04 移交的 lit_call 正例；函数表 f 为 2 元
-G84	D1	契约正例	parse_program	{ return run col-len(s) }	读成 Program{Return run col-len(s)}	1	prog_expr（{{ADR:command-calls}} 正例 1）
-G85	D1	契约负例	parse_program	{ return (run col-len(s)) }	Syntax 14–17	1	prog_expr（{{ADR:command-calls}} 负例 1）
-G86	D1	契约正例	parse_program	{ run iter-range(0, 3) }	读成 Program{Expr run iter-range(0, 3)}	1	command_form（{{ADR:command-calls}} 正例 1）；原文只写片段 run iter-range(0, 3)
-G87	D1	契约正例	parse_program	{ run col-elem(run iter-collect(s), 0) }	读成 Program{Expr run col-elem(run iter-collect(s), 0)}	1	command_form（{{ADR:command-calls}} 正例 2）；原文只写片段 run col-elem(run iter-collect(s), 0)
-G88	D1	契约正例	parse_program	{ run iter-product() }	读成 Program{Expr run iter-product()}	1	command_form（{{ADR:command-calls}} 正例 3）；原文只写片段 run iter-product()
-G89	D1	契约负例	parse_program	{ run iter-range 0; 3 }	Syntax 6–10	1	command_form（{{ADR:command-calls}} 负例 1）；原文只写片段 run iter-range 0; 3
-G90	D1	契约负例	parse_program	{ run iter-range(0,) }	Syntax 19–20	1	command_form（{{ADR:command-calls}} 负例 2）；原文只写片段 run iter-range(0,)
-G91	D1	契约负例	parse_program	{ run iter-range(0) }	Syntax 6–19	1	command_form（{{ADR:command-calls}} 负例 3）；原文只写片段 run iter-range(0)
-G92	D1	契约负例	parse_program	{ 1 + run col-len(s) }	Syntax 10–13	1	command_form（{{ADR:command-calls}} 负例 4）；原文只写片段 1 + run col-len(s)
-G93	D1	契约正例	parse_program	{ run col-len(s) }	读成 Program{Expr run col-len(s)}	1	command_name（{{ADR:command-calls}} 正例 1）；原文只写片段 run col-len(s)
-G94	D1	契约正例	parse_program	{ run precision(40, nearest) }	读成 Program{Expr run precision(40, 词:nearest)}	1	command_name（{{ADR:command-calls}} 正例 2）；原文只写片段 run precision(40, nearest)
-G95	D1	契约负例	parse_program	{ run simplify(x) }	Unsupported 6–14	1	command_name（{{ADR:command-calls}} 负例 1）；原文只写片段 run simplify(x)
-G96	D1	契约负例	parse_program	{ run iter - range(0, 3) }	Syntax 6–10	1	command_name（{{ADR:command-calls}} 负例 2）；原文只写片段 run iter - range(0, 3)
-G97	D1	契约负例	parse_program	{ run 1(2) }	Syntax 6–7	1	command_name（{{ADR:command-calls}} 负例 3）；原文只写片段 run 1(2)
-G98	D1	契约正例	parse_program	{ run iter-map(s, inc) }	读成 Program{Expr run iter-map(s, inc)}	1	command_operand（{{ADR:command-calls}} 正例 1）；原文只写片段 run iter-map(s, inc)
-G99	D1	契约正例	parse_program	{ run approx(sin(t), call f(8)) }	读成 Program{Expr run approx(sin(t), Call f(8))}	1	command_operand（{{ADR:command-calls}} 正例 2）；原文只写片段 run approx(sin(t), call f(8))
-G100	D1	契约负例	parse_program	{ run col-len({ 1 }) }	Syntax 18–19	1	command_operand（{{ADR:command-calls}} 负例 1）；原文只写片段 run col-len({ 1 })
-G101	D1	契约负例	parse_program	{ run col-len(let x = 1) }	Syntax 18–19	1	command_operand（{{ADR:command-calls}} 负例 2）；原文只写片段 run col-len(let x = 1)
-G102	D1	契约正例	parse_program	{ run col-field(r, then) }	读成 Program{Expr run col-field(r, 词:then)}	1	operand_word（{{ADR:command-calls}} 正例 1）；原文只写片段 run col-field(r, then)
-G103	D1	契约正例	parse_program	{ run precision(8, down) }	读成 Program{Expr run precision(8, 词:down)}	1	operand_word（{{ADR:command-calls}} 正例 2）；原文只写片段 run precision(8, down)
-G104	D1	契约负例	parse_program	{ run col-field(r, "x") }	Syntax 19–22	1	operand_word（{{ADR:command-calls}} 负例 1）；原文只写片段 run col-field(r, "x")
-G105	D1	契约负例	parse_program	{ run precision(8, closest) }	Syntax 19–26	1	operand_word（{{ADR:command-calls}} 负例 2）；原文只写片段 run precision(8, closest)
-G106	D1	契约负例	parse_program	{ run col-field(r, run col-len(s)) }	Syntax 23–26	1	operand_word（{{ADR:command-calls}} 负例 3）；原文只写片段 run col-field(r, run col-len(s))
+G84	D1	契约正例	parse_program	{ return run col-len(s) }	读成 Program{Return run col-len(s)}	1	prog_expr（ADR-0118 正例 1）
+G85	D1	契约负例	parse_program	{ return (run col-len(s)) }	Syntax 14–17	1	prog_expr（ADR-0118 负例 1）
+G86	D1	契约正例	parse_program	{ run iter-range(0, 3) }	读成 Program{Expr run iter-range(0, 3)}	1	command_form（ADR-0118 正例 1）；原文只写片段 run iter-range(0, 3)
+G87	D1	契约正例	parse_program	{ run col-elem(run iter-collect(s), 0) }	读成 Program{Expr run col-elem(run iter-collect(s), 0)}	1	command_form（ADR-0118 正例 2）；原文只写片段 run col-elem(run iter-collect(s), 0)
+G88	D1	契约正例	parse_program	{ run iter-product() }	读成 Program{Expr run iter-product()}	1	command_form（ADR-0118 正例 3）；原文只写片段 run iter-product()
+G89	D1	契约负例	parse_program	{ run iter-range 0; 3 }	Syntax 6–10	1	command_form（ADR-0118 负例 1）；原文只写片段 run iter-range 0; 3
+G90	D1	契约负例	parse_program	{ run iter-range(0,) }	Syntax 19–20	1	command_form（ADR-0118 负例 2）；原文只写片段 run iter-range(0,)
+G91	D1	契约负例	parse_program	{ run iter-range(0) }	Syntax 6–19	1	command_form（ADR-0118 负例 3）；原文只写片段 run iter-range(0)
+G92	D1	契约负例	parse_program	{ 1 + run col-len(s) }	Syntax 10–13	1	command_form（ADR-0118 负例 4）；原文只写片段 1 + run col-len(s)
+G93	D1	契约正例	parse_program	{ run col-len(s) }	读成 Program{Expr run col-len(s)}	1	command_name（ADR-0118 正例 1）；原文只写片段 run col-len(s)
+G94	D1	契约正例	parse_program	{ run precision(40, nearest) }	读成 Program{Expr run precision(40, 词:nearest)}	1	command_name（ADR-0118 正例 2）；原文只写片段 run precision(40, nearest)
+G95	D1	契约负例	parse_program	{ run simplify(x) }	Unsupported 6–14	1	command_name（ADR-0118 负例 1）；原文只写片段 run simplify(x)
+G96	D1	契约负例	parse_program	{ run iter - range(0, 3) }	Syntax 6–10	1	command_name（ADR-0118 负例 2）；原文只写片段 run iter - range(0, 3)
+G97	D1	契约负例	parse_program	{ run 1(2) }	Syntax 6–7	1	command_name（ADR-0118 负例 3）；原文只写片段 run 1(2)
+G98	D1	契约正例	parse_program	{ run iter-map(s, inc) }	读成 Program{Expr run iter-map(s, inc)}	1	command_operand（ADR-0118 正例 1）；原文只写片段 run iter-map(s, inc)
+G99	D1	契约正例	parse_program	{ run approx(sin(t), call f(8)) }	读成 Program{Expr run approx(sin(t), Call f(8))}	1	command_operand（ADR-0118 正例 2）；原文只写片段 run approx(sin(t), call f(8))
+G100	D1	契约负例	parse_program	{ run col-len({ 1 }) }	Syntax 18–19	1	command_operand（ADR-0118 负例 1）；原文只写片段 run col-len({ 1 })
+G101	D1	契约负例	parse_program	{ run col-len(let x = 1) }	Syntax 18–19	1	command_operand（ADR-0118 负例 2）；原文只写片段 run col-len(let x = 1)
+G102	D1	契约正例	parse_program	{ run col-field(r, then) }	读成 Program{Expr run col-field(r, 词:then)}	1	operand_word（ADR-0118 正例 1）；原文只写片段 run col-field(r, then)
+G103	D1	契约正例	parse_program	{ run precision(8, down) }	读成 Program{Expr run precision(8, 词:down)}	1	operand_word（ADR-0118 正例 2）；原文只写片段 run precision(8, down)
+G104	D1	契约负例	parse_program	{ run col-field(r, "x") }	Syntax 19–22	1	operand_word（ADR-0118 负例 1）；原文只写片段 run col-field(r, "x")
+G105	D1	契约负例	parse_program	{ run precision(8, closest) }	Syntax 19–26	1	operand_word（ADR-0118 负例 2）；原文只写片段 run precision(8, closest)
+G106	D1	契约负例	parse_program	{ run col-field(r, run col-len(s)) }	Syntax 23–26	1	operand_word（ADR-0118 负例 3）；原文只写片段 run col-field(r, run col-len(s))
 K01	D1	普通符号	parse	fn + program + let + for + in + do + return + if + then + else + call	合法，各词是符号	1	literal_tests.rs 现有的测试输入；和的 11 项都是符号
 K02	D1	普通符号	parse	fn	合法，各词是符号	1	单个词
 K03	D1	普通符号	parse	program	合法，各词是符号	1	单个词
@@ -291,7 +291,7 @@ C26	D1	开放表	parse_program	{ run precision(8, zero, 0, 1/2, 4, 16) }	读成 
 C27	D1	开放表	parse_program	{ run precision(8, away, 0, 1/2, 4, 16, 9) }	读成 Program{Expr run precision(8, 词:away, 0, (* 1 /2), 4, 16, 9)}	1	precision，7 个操作数
 C28	D1	开放表	parse_program	{ run approx(x, 20) }	读成 Program{Expr run approx(x, 20)}	1	approx，2 个操作数
 C29	D1	开放表	parse_program	22 个命令各写 0–8 个操作数，共 198 条	个数在表中的 35 条合法；其余 163 条报 Syntax，区间从命令名起到右括号	1	词位写表中可用的词，其余写符号
-C30	D1	开放表	parse_program	命令入口契约的操作索引中不开放的 70 个，与 ADR 所列还没有登记的 14 个，各写作 { run 名字(x) }	都报 Unsupported，区间是命令名；消息是固定文字，不含命令名	1	名单照 {{ADR:command-calls}} 决策 3；索引取 kalyx@d0a5b1168 的 72 个
+C30	D1	开放表	parse_program	命令入口契约的操作索引中不开放的 70 个，与 ADR 所列还没有登记的 14 个，各写作 { run 名字(x) }	都报 Unsupported，区间是命令名；消息是固定文字，不含命令名	1	名单照 ADR-0118 决策 3；索引取 kalyx@d0a5b1168 的 72 个
 C31	D1	命令调用	parse_program	{ run eval(1,) }	Unsupported 6–10	1	名字读完就查表，不等操作数
 C32	D1	命令调用	parse_program	{ run precision(40, nearest, 0) }	Syntax 6–31	1	个数在 2、4、6、7 之外，中间的 3 也不行
 C33	D1	命令调用	parse_program	{ run col-field() }	Syntax 6–17	1	没有操作数
@@ -381,9 +381,9 @@ F35	D3	自由名	parse_program	{ {record: record, field: field} }	自由名 {fie
 F36	D3	自由名	parse_program	{ map("payload": {inner: payload}) }	自由名 {payload}	3	改写自冻结测试：字符串与键不算
 F37	D3	自由名	parse_program	{ let s = "a s then"; s }	自由名 {}	3	改写自冻结测试：字符串里的词不算
 F38	D3	自由名	parse_with_calls	root(f(x) - 2, k)	自由名 {f, k}	3	函数表 f 为 1 元；代数数第一个参数中的符号不算，其中的用户函数名与第二个参数照算
-F39	D3	自由名	parse_program	program { let n = run col-len(xs); run iter-range(0, n) }	自由名 {xs}	3	{{ADR:command-calls}} 算例 11：命令名与 run 不算；n 是局部名
-F40	D3	自由名	parse_user_function	fn read() := { run col-field(r, field) }	自由名 {r}	3	{{ADR:command-calls}} 算例 12：字段名是数据
-F41	D3	自由名	parse_program	program { fn dec(x) = x - k; let s = run iter-map(xs, inc); run iter-map(s, dec) }	自由名 {inc, k, xs}	3	{{ADR:command-calls}} 算例 13：inc 是会话的函数，dec 是局部函数
+F39	D3	自由名	parse_program	program { let n = run col-len(xs); run iter-range(0, n) }	自由名 {xs}	3	ADR-0118 算例 11：命令名与 run 不算；n 是局部名
+F40	D3	自由名	parse_user_function	fn read() := { run col-field(r, field) }	自由名 {r}	3	ADR-0118 算例 12：字段名是数据
+F41	D3	自由名	parse_program	program { fn dec(x) = x - k; let s = run iter-map(xs, inc); run iter-map(s, dec) }	自由名 {inc, k, xs}	3	ADR-0118 算例 13：inc 是会话的函数，dec 是局部函数
 F42	D3	自由名	parse_program	{ run precision(k, nearest) }	自由名 {k}	3	舍入方式是词，不算
 F43	D3	自由名	parse_program	{ run iter-map(xs, run) }	自由名 {run, xs}	3	引导词不算，作值的 run 是普通符号，照算
 F44	D3	自由名	parse_user_function	fn has_key() := { run col-contains(m, key) }	自由名 {key, m}	3	改写自冻结测试：col 与 contains 不算，值操作数照算

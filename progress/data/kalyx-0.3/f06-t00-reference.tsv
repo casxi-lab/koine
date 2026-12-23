@@ -40,7 +40,7 @@ kind	location	count	content	disposition	difference	batch	cases
 测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1244	1	new_map_command_heads_are_data_while_operand_names_are_references	拆开	只取自由名；改写成 run col-lookup(m, key) 与 run col-contains(m, key)，求值归 kalyx/0.3/F06/T01	3	F44
 测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1260	1	ordinary_record_and_map_names_and_callable_names_keep_their_captures	拆开	record 与 map 作符号照算；fn record(x) 改为冲突负例	3	F33;N22
 测试	casxi-cas@f2d2fba:tests/environment/user_functions.rs:1274	1	irrelevant_large_key_bindings_do_not_inflate_closure_storage	不搬	测的是闭包的存储，归 kalyx/0.3/F06/T01	-	-
-测试	casxi-cas@f2d2fba:tests/environment/program_loops.rs:294	1	loop_keywords_inside_strings_and_nested_blocks_are_data	拆开	5 条负例去掉命令后带入；照 {{ADR:command-calls}} 决策 8 写成 run iter-range(0, 1) 的重放归 kalyx/0.3/F06/T01	1	P23;G50;G51;P22;G40
+测试	casxi-cas@f2d2fba:tests/environment/program_loops.rs:294	1	loop_keywords_inside_strings_and_nested_blocks_are_data	拆开	5 条负例去掉命令后带入；照 ADR-0118 决策 8 写成 run iter-range(0, 1) 的重放归 kalyx/0.3/F06/T01	1	P23;G50;G51;P22;G40
 限额	casxi-cas@f2d2fba:src/environment/user.rs:186	1	形参个数受 max_environment_bindings 管	并入	每个参数名一个语法节点，由 max_nodes 管	-	-
 限额	casxi-cas@f2d2fba:src/environment/user/program.rs:268	1	程序嵌套不超过 64 层	并入	由 max_depth 管，默认 128	-	-
 限额	casxi-cas@f2d2fba:src/environment/user/program.rs:143	1	分隔符嵌套不超过 128 层	并入	同上	-	-
