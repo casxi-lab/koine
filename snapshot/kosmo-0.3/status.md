@@ -1,0 +1,79 @@
+# kosmo 0.3 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.3/F00 | PLANNED | NOT RUN | kosmo/0.3/F00；4 个任务 |
+| kosmo/0.3/F01 | PLANNED | NOT RUN | kosmo/0.3/F01；4 个任务 |
+| kosmo/0.3/F02 | PLANNED | NOT RUN | kosmo/0.3/F02；5 个任务 |
+| kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
+| kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
+| kosmo/0.3/F05 | PLANNED | NOT RUN | kosmo/0.3/F05；2 个任务 |
+| kosmo/0.3/F06 | PLANNED | NOT RUN | kosmo/0.3/F06；3 个任务 |
+| kosmo/0.3/F07 | PLANNED | NOT RUN | kosmo/0.3/F07；5 个任务 |
+| kosmo/0.3/F08 | PLANNED | NOT RUN | kosmo/0.3/F08；2 个任务 |
+| kosmo/0.3/P00 | PLANNED | NOT RUN | kosmo/0.3/P00；1 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kosmo/0.3/F00/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F00/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F00/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F00/T03 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F01/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T04 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F05/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F07/T03 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F07/T04 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F08/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/P00/T00 | PLANNED | NOT RUN | 未开工 |
+
+## 待负责人决定
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+| OD-U133 | 2026-12-22 | (Recommended) 认可为同树托管机噪声，登 OD-U 号接受并按 PASS 关闭（不重跑 CI） | — |
+| OD-U134 | 2026-12-22 | 第 1 题：内容保留，两个检查点 (Recommended)；第 2 题：先降时，拆作业作后备 (Recommended)；第 3 题：双向文字 (Recommended)、矩阵编辑 (Recommended)、终端原始模式 (Recommended)、直接驱动产品屏 (Recommended)；第 4 题：集合与单行定义 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
+| OD-U135 | 2026-12-22 | 第 1 题：全局快捷键 (Recommended)、复制成 LaTeX/MathML (Recommended)；第 2 题：一份合定 (Recommended)；第 3 题：放开 CFF；第 4 题：加，只作参考 | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
+| OD-U136 | 2026-12-22 | 第 1 题：照此写成 (Recommended)；第 2 题：提前 (Recommended)；第 3 题：认可为唯一例外 (Recommended)；第 4 题：按 PR 本来的级别 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
+| OD-U137 | 2026-12-22 | 批准 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
+
+## 发现登记
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
