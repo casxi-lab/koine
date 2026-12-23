@@ -63,6 +63,8 @@
 | OD-M18 | 2026-12-22 | Pico 2 H × 2（先做计划变更并补一份比较，再写选型 ADR） | [2026-12-22-h01-t00-pico2-plan-change](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md) |
 | OD-M19 | 2026-12-22 | 注入器 Raspberry Pi Pico 2 H（SC1632，RP2350）× 2；设备和配件一起授权采购（注入器 2、Magewell 32060 × 1、所列配件），自选型 ADR 经负责人批准合并之后生效；都是推荐项 | [ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) |
 | OD-M20 | 2026-12-22 | 批准合并 (Recommended) | [2026-12-22-h01-t00-close](../../progress/history/kyto/2026-12-22-h01-t00-close.md) |
+| OD-M21 | 2026-12-22 | 锁 6.67″ 20:9，留 A1 与 A3，唯一形态到 0.2 打印草模再定；正式图照纸模的尺寸与布局；授权到提案改版合并，预算 ≤3 → ≤4 PR（第 207 批题 1、2、4 与第 208 批） | — |
+| OD-M22 | 2026-12-22 | 1.0 就装，照 v4 图纸的画法，随改版修订长期规划（第 207 批题 3） | — |
 
 ## 发现登记
 
