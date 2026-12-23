@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | kosmo/0.3/F00 | IN PROGRESS | NOT RUN | kosmo/0.3/F00；4 个任务；T00、T03 COMPLETE；T01、T02 IN PROGRESS |
 | kosmo/0.3/F01 | PLANNED | NOT RUN | kosmo/0.3/F01；4 个任务 |
-| kosmo/0.3/F02 | PLANNED | NOT RUN | kosmo/0.3/F02；5 个任务 |
+| kosmo/0.3/F02 | PLANNED | NOT RUN | kosmo/0.3/F02；6 个任务 |
 | kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
 | kosmo/0.3/F05 | PLANNED | NOT RUN | kosmo/0.3/F05；2 个任务 |
@@ -35,6 +35,7 @@
 | kosmo/0.3/F02/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T04 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F02/T05 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F03/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
@@ -74,13 +75,13 @@
 | OD-U136 | 2026-12-22 | 第 1 题：照此写成 (Recommended)；第 2 题：提前 (Recommended)；第 3 题：认可为唯一例外 (Recommended)；第 4 题：按 PR 本来的级别 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
 | OD-U137 | 2026-12-22 | 批准 (Recommended) | [2026-12-22-0.3-instantiation](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md) |
 | OD-U138 | 2026-12-22 | 第 1 题：kosmo 0.3 全版都这样做；第 2 题（自由作答）：任务会话默认用强档+ultracode，写作者、审核者等等按档位使用多代理工作流；第 3 题：不设上限；第 4 题：都由本会话问 | — |
-| OD-U139 | 2026-12-23 | 活动位改为6，同时开6项任务 | — |
+| OD-U139 | 2026-12-23 | 活动位改为6，同时开6项任务 | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
 | OD-U140 | 2026-12-23 | (1) 继续自建，不改用；(2) 换成三条新条件，每个版本开始时查一次。两题都选推荐项，即批准 koine#1602 的 ADR 原文（koine@243fc616a） | [ADR-0112](../../docs/decisions/0112-kosmo-masonry-review.md) |
 | OD-U141 | 2026-12-23 | Fira Math | — |
-| OD-U142 | 2026-12-23 | 以后 kosmo 的 ADR 都可在改正之后加 1 次核对，由原审查者只核改动；写进交付计划的评审分级；0.3 两份 ADR 照此，已多做的追认 | — |
-| OD-U143 | 2026-12-23 | 批准，局部重画与键盘溢出合成一个任务，共 31 个任务（koine#1618，koine@f1630d8d8） | — |
+| OD-U142 | 2026-12-23 | 以后 kosmo 的 ADR 都可在改正之后加 1 次核对，由原审查者只核改动；写进交付计划的评审分级；0.3 两份 ADR 照此，已多做的追认 | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
+| OD-U143 | 2026-12-23 | 批准，局部重画与键盘溢出合成一个任务，共 31 个任务（koine#1618，koine@f1630d8d8） | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
 | OD-U144 | 2026-12-23 | 批准，含题中写明的两处与原计划不同的地方：近似计算用自己的固定上限，是精确计算的 100 倍；定义一旦成功，晚到的取消不撤回它，改用撤销恢复（koine#1613，koine@d485987c0） | — |
-| OD-U145 | 2026-12-23 | 也准 1 次：以后 kosmo 级 0 审查改正之后都可由原审查者再核对 1 次，更多仍不准；追认 kosmo/0.3/F00/T00 多做的核对（kosmo#116 两次，koine#1601 两次） | — |
+| OD-U145 | 2026-12-23 | 也准 1 次：以后 kosmo 级 0 审查改正之后都可由原审查者再核对 1 次，更多仍不准；追认 kosmo/0.3/F00/T00 多做的核对（kosmo#116 两次，koine#1601 两次） | [2026-12-23-partial-redraw-plan-change](../../progress/history/kosmo/2026-12-23-partial-redraw-plan-change.md) |
 
 ## 发现登记
 
