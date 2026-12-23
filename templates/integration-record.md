@@ -12,7 +12,7 @@ artifacts: []
 YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`tasks` 列出参与联合验收的各项目任务或里程碑的完整 ID；`prs`、`merges` 与 `artifacts` 是被测的 PR、合并提交与制品，没有时删去该行。
 
 - 日期/时区：待填写
-- 各 Project/Milestone/Task 与联合验收范围：待填写（分别写完整 ID，写法如 `<项目>/<阶段>/<主线><序号>/T<序号>`，项目为 krepi、kalyx、kosmo 或 kyto；整体路线图阶段另写 RNN）
+- 各 Project/Milestone/Task 与联合验收范围：待填写（分别写完整 ID，写法如 `<项目>/<阶段>/<主线><序号>/T<序号>`，项目取 [项目键表](../docs/governance/metadata.md#项目键表) 的键；整体路线图阶段另写 RNN）
 - 工作状态：PLANNED
 - 验证结果：NOT RUN
 
