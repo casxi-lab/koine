@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
-| kyto/0.1/H01 | IN PROGRESS | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务；T00 COMPLETE |
+| kyto/0.1/H01 | IN PROGRESS | NOT RUN | HIL 输入注入与显示采集（第一段）；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 COMPLETE；T02–T04 BLOCKED |
 | kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 
@@ -21,7 +21,7 @@
 | kyto/0.1/H00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t02-close](../../progress/history/kyto/2026-11-21-h00-t02-close.md) |
 | kyto/0.1/H00/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-21-h00-t03-close](../../progress/history/kyto/2026-11-21-h00-t03-close.md) |
 | kyto/0.1/H01/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-22-h01-t00-close](../../progress/history/kyto/2026-12-22-h01-t00-close.md) |
-| kyto/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.1/H01/T01 | IN PROGRESS | NOT RUN | [2026-12-22-h01-t01-start](../../progress/history/kyto/2026-12-22-h01-t01-start.md) |
 | kyto/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-15-e00-t00-close](../../progress/history/kyto/2026-12-15-e00-t00-close.md) |
 | kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
 | kyto/0.1/E00/T02 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-11-22-e00-t02-stop](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
