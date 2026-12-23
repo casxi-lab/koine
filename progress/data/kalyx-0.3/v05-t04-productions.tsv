@@ -55,7 +55,7 @@ call_form	kalyx@16f2a6881:docs/components/syntax/contract.md:856	usercall	-	kaly
 prog_expr	kalyx@16f2a6881:docs/components/syntax/contract.md:857	-	三个选项落到各自的形状，不另加一层；第三个是 command_form	kalyx/0.3/F06/T00
 prog_cond	kalyx@16f2a6881:docs/components/syntax/contract.md:858	-	条件与表达式的形状代码不重叠，不另加一层	kalyx/0.3/F06/T00
 lit_condition	kalyx@16f2a6881:docs/components/syntax/contract.md:859	ctrue;comparison;property;defined;not;and;or	比较与谓词的操作数可含字面量	kalyx/0.3/F06/T00
-command_form	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	引导词 run、空白与括号不写	kalyx/0.3/F06/T00
-command_name	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	写成命令名的文本；在不在开放表中最后查	kalyx/0.3/F06/T00
-command_operand	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	每位前写一个种类字节；值另落到它自己的形状	kalyx/0.3/F06/T00
-operand_word	docs/decisions/{{ADRN:command-calls}}-kalyx-0.3-command-calls.md：决策 1	commandcall	词的文本，紧跟在种类字节 0x01 之后；是数据，不成 symbol	kalyx/0.3/F06/T00
+command_form	docs/decisions/0118-kalyx-0.3-command-calls.md：决策 1	commandcall	引导词 run、空白与括号不写	kalyx/0.3/F06/T00
+command_name	docs/decisions/0118-kalyx-0.3-command-calls.md：决策 1	commandcall	写成命令名的文本；在不在开放表中最后查	kalyx/0.3/F06/T00
+command_operand	docs/decisions/0118-kalyx-0.3-command-calls.md：决策 1	commandcall	每位前写一个种类字节；值另落到它自己的形状	kalyx/0.3/F06/T00
+operand_word	docs/decisions/0118-kalyx-0.3-command-calls.md：决策 1	commandcall	词的文本，紧跟在种类字节 0x01 之后；是数据，不成 symbol	kalyx/0.3/F06/T00
