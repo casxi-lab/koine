@@ -2,13 +2,14 @@
 // the commit an extraction reads, each place where what the extractor infers now from the old reading of a table
 // (`inferred`) and the field (`value`) differ, one row per place, in two groups (`source`):
 //
-//   plan      a stage plan of a current stage × row × column of S02 (T04 预留 and the P items, T02's first
-//             clause, T06's prerequisites) and the project table (T16 日期, 仓库) of progress/README.md;
-//   scope     a target-scope table × row × column of the three cells (versions, instantiation ids, codes,
-//             attached entries, state, prerequisites): ScopeItem's old fields against `cells`.
+//   plan      a stage plan of a current stage: the P items of the queue (T04); and the project table (T16 日期,
+//             仓库) of progress/README.md;
+//   scope     a target-scope table × row × column of the three cells (krepi's codes, the state): ScopeItem's fields
+//             read from the cell as written against `cells`.
 //
-// The list's other two groups compared the front matter of records and proposals with what their text gives. That
-// reading is gone (koine/0.3/A02/T01): what has front matter is read from it only (sources/records.ts).
+// What else it compared is read once since koine/0.3/A02/T01, from the field: records and proposals from their front matter
+// (sources/records.ts); a plan's reserved rows, budget and prerequisites from their columns (sources/plans-stage.ts); an
+// entry's versions, instantiation ids, attached entries and prerequisites from its cells (sources/plans-scope.ts).
 //
 // Each row has a class:
 //
@@ -25,7 +26,7 @@
 // here reads a fact from prose that the extractor does not read already (ADR-0074 decision 4): both sides are
 // readings the extractor has.
 
-import type { Edge, Entity, EntityId, LandingPart, ScopeItem, Task, Version, Project } from '../shared/model.ts';
+import type { Entity, EntityId, ScopeItem, Version, Project } from '../shared/model.ts';
 import type { ExtractCtx } from './lib/context.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
 import { UNMIGRATED_PAGES } from './spec-gate.ts';
@@ -162,46 +163,17 @@ const loc = (e: { src?: { path: string; line?: number } }, fallback: string) => 
 /** The page of the project table (T16). */
 export const PROJECT_TABLE = 'progress/README.md';
 
-/** A budget's first clause as items: the old reading (`size`, `prLimit` or `batchLimit`) or the head (T02). */
-function budgetItems(t: Task, head: boolean): string[] | undefined {
-  const b = t.budget;
-  if (head) return b.head ? [`规模=${b.head.size}`, `上限=${b.head.atMost ? '≤' : ''}${b.head.limit}`, `单位=${b.head.unit}`] : undefined;
-  const limit = b.prLimit !== undefined ? [`上限=≤${b.prLimit}`, 'PR'] : b.batchLimit !== undefined ? [`上限=≤${b.batchLimit}`, '批'] : undefined;
-  return [...(b.size ? [`规模=${b.size}`] : []), ...(limit ? [limit[0]] : [])];
-}
-
 /**
  * The rows of the stage plans of the current stages (Version.phase 'active') and of the project table:
  *
- * - 预留 (T04): the old reading (Task.reserved: the SR line names it) against the column (Task.queueReserved), a
- *   task not reserved either way giving no row;
- * - 预算 (T02's first clause): scale and limit as the old reading gives them against the head (Budget.head); the
- *   old reading's unit is not compared (it tells PR from 批 only);
  * - P items (T04): a plan change written as a row of the queue table (the writing before the migration) is a,
  *   to move to the list before the table; `lines` gives a plan page's lines by path;
- * - 前提 (T06): a criterion's prerequisites the criteria text gives (the old reading's `criterion-prereq` and
- *   `locks` edges from the task row) against those of the prerequisite table, by waiting criterion; one the text
- *   gives the whole task is the task's when the table gives it to a criterion of that task (0.3's DD-396: the table
- *   writes a task's lock in the `#D1` row, T06's writing of a prerequisite of the whole task);
  * - 日期 and 仓库 of the project table (T16): Project.frozenAt's day and the hard-written repository against
  *   Project.stateDay and Project.repos.
  */
-export function planRows(entities: readonly Entity[], edges: readonly Edge[], lines: ReadonlyMap<string, readonly string[]>): DiffRow[] {
+export function planRows(entities: readonly Entity[], lines: ReadonlyMap<string, readonly string[]>): DiffRow[] {
   const out: DiffRow[] = [];
-  const add = (r: DiffRow | undefined) => { if (r) out.push(r); };
   const versions = entities.filter((e): e is Version => e.kind === 'version' && e.instantiated && e.phase === 'active');
-  const current = new Set(versions.map(v => v.id));
-  const tasks = entities.filter((e): e is Task => e.kind === 'task' && current.has(e.version));
-  const rowLines = new Set(tasks.map(t => `${t.src?.path}:${t.src?.line}`));
-  for (const t of tasks) {
-    const project = t.project, at = loc(t, t.id);
-    const reservedText = t.reserved ? ['是'] : [], reservedField = t.queueReserved === undefined ? undefined : t.queueReserved ? ['是'] : [];
-    if (t.reserved || t.queueReserved) add(tableRow('plan', project, at, t.id, '预留', reservedText, reservedField, 'T04'));
-    const head = budgetItems(t, true), old = budgetItems(t, false) ?? [];
-    const comparable = head?.filter(x => !x.startsWith('单位='));
-    const row = tableRow('plan', project, at, t.id, '预算', old, head === undefined ? undefined : comparable, 'T02, first clause');
-    if (row) { if (head) row.value = sorted(head); out.push(row); }
-  }
   for (const v of versions) {
     for (const c of v.queueChanges ?? []) {
       const path = c.src?.path, line = c.src?.line;
@@ -213,26 +185,6 @@ export function planRows(entities: readonly Entity[], edges: readonly Edge[], li
         note: 'a plan change written as a row of the queue table: the migration moves it to the list before the table (T04, ADR-0079 decision 7)',
       });
     }
-  }
-  // Prerequisites by waiting criterion: the old reading's edges come from the task rows, the table's from its rows.
-  const byFrom = new Map<string, { text: string[]; table: string[]; src?: Edge['src']; project: string }>();
-  const taskOf = new Map(tasks.map(t => [t.id, t]));
-  for (const e of edges) {
-    if (e.kind !== 'criterion-prereq' && e.kind !== 'locks') continue;
-    const task = taskOf.get(e.from.replace(/#D\d+$/, ''));
-    if (!task) continue;
-    const fromRow = rowLines.has(`${e.src?.path}:${e.src?.line}`);
-    const g = byFrom.get(e.from) ?? byFrom.set(e.from, { text: [], table: [], project: task.project }).get(e.from)!;
-    (fromRow ? g.text : g.table).push(`${e.kind === 'locks' ? '锁定' : '前提'} ${e.to}`);
-    if (fromRow || !g.src) g.src = e.src;
-  }
-  for (const [from, g] of byFrom) {
-    if (from.includes('#')) continue;
-    const rows = new Set([...byFrom].filter(([f]) => f.startsWith(`${from}#`)).flatMap(([, x]) => x.table));
-    g.table.push(...g.text.filter(x => rows.has(x)));
-  }
-  for (const [from, g] of [...byFrom].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))) {
-    add(tableRow('plan', g.project, `${g.src?.path}:${g.src?.line ?? 1}`, from, '前提', g.text, g.table.length > 0 ? g.table : undefined, 'T06'));
   }
   // The project table is koine's (progress/README.md, T16; koine/0.3/C00/T00 D4), whatever project a row is of.
   const readme = lines.get(PROJECT_TABLE) ?? [];
@@ -251,9 +203,7 @@ export function planRows(entities: readonly Entity[], edges: readonly Edge[], li
 
 // ---- target scope ----
 
-const partsIds = (parts: readonly LandingPart[] | undefined) => uniq((parts ?? []).flatMap(p => p.instantiatedAs ?? []));
-
-/** The names in 「」 of `name` that are entries of the list (the join's scopeNameMentions reads them so). */
+/** The names in 「」 of `name` that are entries of the list. */
 function namedEntries(name: string, byName: ReadonlyMap<string, EntityId>): EntityId[] {
   return uniq([...name.matchAll(/「([^「」\n]{1,80})」/g)].map(m => byName.get(m[1].trim())).filter((x): x is EntityId => !!x));
 }
@@ -262,14 +212,10 @@ function namedEntries(name: string, byName: ReadonlyMap<string, EntityId>): Enti
  * The rows of the target-scope tables (the three cells, S03): for each entry, the old reading against the cell's
  * field (ScopeItem.cells; a cell not written as the grammar says has none, OD-D319 question 4):
  *
- * - 版本: ScopeItem.versions against cells.versions (codes; krepi's and kyto's entries, 0.3's DD-340);
- * - 实例化编号: ScopeItem.instantiatedAs against the ids of the cells' notes and segments;
- * - 代码: the krepi entries' ScopeItem.codes against their segments', kyto's entries (none before) against cells.codes;
- * - 所挂条目: krepi codes' ScopeItem.items against cells.attached;
- * - 状态 and 前提: the cell as written (ScopeItem.status, ScopeItem.prerequisites) against cells.state and the
- *   texts of cells.prerequisites;
+ * - 代码: the krepi entries' ScopeItem.codes against their segments';
+ * - 状态: the cell as written (ScopeItem.status) against cells.state;
  * - 拆分（部分名）: a split part of a page not yet migrated whose name holds 「名称」 of an entry (the old writing of the
- *   attached entry; read so by the grammar, as the spec's words say, and by the join as a mention): a, the
+ *   attached entry; read so by the grammar, as the spec's words say): a, the
  *   migration writes it as an entry reference; the note says the page is not migrated (UNMIGRATED_PAGES).
  */
 export function scopeRows(entities: readonly Entity[]): DiffRow[] {
@@ -281,18 +227,10 @@ export function scopeRows(entities: readonly Entity[]): DiffRow[] {
   for (const it of items) {
     const c = it.cells, project = it.project, at = loc(it, it.id);
     const path = it.src?.path ?? '', unmigrated = UNMIGRATED_PAGES.has(path) ? 'the page is not migrated yet (UNMIGRATED_PAGES)' : '';
-    add(tableRow('scope', project, at, it.id, '版本', it.versions ?? [], c?.versions, unmigrated));
-    const ids = c ? uniq([...partsIds(c.landing), ...partsIds(c.split), ...(c.lines ?? []).flatMap(l => partsIds(l.parts)),
-      ...(c.segments ?? []).flatMap(s => s.parts.flatMap(p => p.codes.flatMap(x => x.instantiatedAs ?? [])))]) : undefined;
-    const idsRead = c && (c.landing || c.split || c.lines || c.segments) ? ids : undefined;
-    add(tableRow('scope', project, at, it.id, '实例化编号', it.instantiatedAs ?? [], idsRead && idsRead.length === 0 && !(it.instantiatedAs ?? []).length ? undefined : idsRead, unmigrated));
     if (it.level !== 'code' && project === 'krepi') {
       add(tableRow('scope', project, at, it.id, '代码', it.codes ?? [], c?.segments ? uniq(c.segments.flatMap(s => s.parts.flatMap(p => p.codes.map(x => x.code)))) : undefined, unmigrated));
     }
-    if (project === 'kyto' && it.level !== 'code' && !it.code) add(tableRow('scope', project, at, it.id, '代码', it.codes ?? [], c?.codes, unmigrated));
-    if (it.level === 'code' && project === 'krepi') add(tableRow('scope', project, at, it.id, '所挂条目', it.items ?? [], c?.attached ? uniq(c.attached.flatMap(e => e.ids)) : undefined, unmigrated));
     if (it.status !== undefined) add(tableRow('scope', project, at, it.id, '状态', [it.status], c?.state !== undefined ? [c.state] : undefined, unmigrated));
-    if (it.prerequisites.length > 0 || c?.prerequisites) add(tableRow('scope', project, at, it.id, '前提', it.prerequisites, c?.prerequisites?.map(p => p.text), unmigrated));
     if (unmigrated) {
       (c?.split ?? []).forEach((p, i) => {
         const named = p.name ? namedEntries(p.name, byName) : [];
@@ -309,9 +247,10 @@ export function scopeRows(entities: readonly Entity[]): DiffRow[] {
 }
 
 /**
- * The mentions of entries by 「名称」 (the join's scopeNameMentions) counted by the entry's project: all of them, and
- * those written as an entry reference with the project's name before the names (entryRefsAt; krepi's answer 5 to
- * the consultation of koine/0.3/G00/T00, g00-t00-b2-consult.tsv): given with the list (inventory no 100).
+ * The mentions of entries by 「名称」 counted by the entry's project: all of them, and those written as an entry
+ * reference with the project's name before the names (entryRefsAt; krepi's answer 5 to the consultation of
+ * koine/0.3/G00/T00, g00-t00-b2-consult.tsv), which are the backlinks (the join's scopeNameMentions): given with the
+ * list (inventory no 100).
  */
 export function mentionCounts(shards: Readonly<Record<string, Readonly<Record<string, string>>>>, items: readonly Pick<ScopeItem, 'id' | 'name' | 'project' | 'src'>[]): string[] {
   const byName = new Map<string, Pick<ScopeItem, 'id' | 'name' | 'project' | 'src'>>();
@@ -343,23 +282,22 @@ export function mentionCounts(shards: Readonly<Record<string, Readonly<Record<st
 
 // ---- the whole list ----
 
-/** What the list is built from: the extraction's entities and edges, and its context for the pages' texts. */
+/** What the list is built from: the extraction's entities, and its context for the pages' texts. */
 export interface DiffListInput {
   ctx: ExtractCtx;
   entities: readonly Entity[];
-  edges: readonly Edge[];
   shards: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** The diff list of the commit `ctx` reads, in the order: plans, target scope; and the mention counts. */
 export async function buildDiffList(input: DiffListInput): Promise<{ rows: DiffRow[]; mentions: string[] }> {
-  const { ctx, entities, edges } = input;
+  const { ctx, entities } = input;
   const versions = entities.filter((e): e is Version => e.kind === 'version' && e.instantiated && e.phase === 'active');
   const planPaths = uniq([...versions.flatMap(v => (v.queueChanges ?? []).map(c => c.src?.path).filter((p): p is string => !!p)), PROJECT_TABLE]);
   const lines = new Map(await Promise.all(planPaths.map(async p => [p, ((await ctx.snap.readText(p)) ?? '').split('\n')] as const)));
   const scope = entities.filter((e): e is ScopeItem => e.kind === 'scope-item');
   return {
-    rows: [...planRows(entities, edges, lines), ...scopeRows(entities)],
+    rows: [...planRows(entities, lines), ...scopeRows(entities)],
     mentions: mentionCounts(input.shards, scope),
   };
 }

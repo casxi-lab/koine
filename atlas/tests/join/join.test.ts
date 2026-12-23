@@ -248,19 +248,24 @@ describe('small rules', () => {
     expect(edgeKey(agg(1))).not.toBe(edgeKey(agg(1, { targetScope: true })));
   });
 
-  it('reads 「名称」 mentions of scope items as backlinks, not their own row', () => {
-    // Lines as in casxi-build 6ee2e93: plans/kyto-target-scope.md (the row and a 前提 cell) and an ADR.
+  it('reads the entry references of scope items (the project before 「名称」) as backlinks, not their own row (koine/0.3/A02/T01 item 25)', () => {
     const SCOPE = 'plans/kyto-target-scope.md', ADR = 'docs/decisions/0039-kyto-form-families-and-cm5-platform.md';
     const items = [
-      { id: 'scope:kyto:HIL 的 CM5 板型', name: 'HIL 的 CM5 板型', src: at(SCOPE, 2) },
-      { id: 'scope:kyto:CM5 载板首版', name: 'CM5 载板首版', src: at(SCOPE, 3) },
+      { id: 'scope:kyto:HIL 的 CM5 板型', name: 'HIL 的 CM5 板型', project: 'kyto', src: at(SCOPE, 2) },
+      { id: 'scope:kyto:CM5 载板首版', name: 'CM5 载板首版', project: 'kyto', src: at(SCOPE, 3) },
     ];
     const shards = {
-      'plans-0': { [SCOPE]: ['| 条目 | 内容 |', '| HIL 的 CM5 板型 | CM5 上的 HIL |', '| CM5 载板首版 | 以「HIL 的 CM5 板型」为前提；「CM5 载板首版」另测 |'].join('\n') },
-      'adr-0': { [ADR]: '- 关系：「HIL 的 CM5 板型」与「HIL 的 CM5 板型」同在一行；「不存在的条目」不是条目。' },
+      'plans-0': { [SCOPE]: ['| 条目 | 内容 |', '| HIL 的 CM5 板型 | CM5 上的 HIL |', '| CM5 载板首版 | 前提：kyto「HIL 的 CM5 板型」；kyto「CM5 载板首版」另测 |'].join('\n') },
+      'adr-0': { [ADR]: [
+        '- 关系：kyto「HIL 的 CM5 板型」与 kyto 目标全集 0.2「HIL 的 CM5 板型」同在一行；kyto「不存在的条目」不是条目。',
+        // Without its project, or with another one's, 「名称」 is text (R01, 0.2's C00): no backlink.
+        '「CM5 载板首版」；krepi「CM5 载板首版」。',
+        '[kyto「CM5 载板首版」](x.md)、kyto「HIL 的 CM5 板型」「CM5 载板首版」。',
+      ].join('\n') },
     };
     expect(scopeNameMentions(shards, items)).toEqual({
-      'scope:kyto:HIL 的 CM5 板型': [{ from: ADR, line: 1 }, { from: SCOPE, line: 3 }],
+      'scope:kyto:CM5 载板首版': [{ from: ADR, line: 3 }],
+      'scope:kyto:HIL 的 CM5 板型': [{ from: ADR, line: 1 }, { from: ADR, line: 3 }, { from: SCOPE, line: 3 }],
     });
   });
 

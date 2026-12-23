@@ -329,13 +329,13 @@ export function buildGraph(atlas: Atlas, s: GraphScope, sizes: NodeSizes = SIZES
         kind: 'prereq', edgeKind: e.kind, from: on.id, to: waiting.id, label: e.label, src: e.src,
         keys: { waiting: waiting.key, on: on.key },
       });
-    } else if (e.kind === 'handoff' || e.kind === 'takes-over' || e.kind === 'cross-ref') {
+    } else if (e.kind === 'handoff' || e.kind === 'cross-ref') {
       const a = endpointOf(atlas, e.from);
       const b = endpointOf(atlas, e.to);
       if (!a || !b || a.id === b.id) continue;
       if (!isInternal(a.id) && !isInternal(b.id)) continue;
       if (s.cross && kinds.has('handoff') && toArchive(a.id, b.id)) continue;
-      // handoff: work goes from `from` to `to`; takes-over and cross-ref: `to` is the basis of `from`.
+      // handoff: work goes from `from` to `to`; cross-ref: `to` is the basis of `from`.
       const [from, to] = e.kind === 'handoff' ? [a.id, b.id] : [b.id, a.id];
       rels.push({ kind: 'handoff', edgeKind: e.kind, from, to, label: e.label, src: e.src });
     }

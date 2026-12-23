@@ -3,6 +3,7 @@
 import type { Budget, EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { parseWorkId } from '../../shared/ids.ts';
 import { plainText, type MdRow } from '../../parse/md.ts';
+import { budgetCell as legacyBudget } from '../lib/legacy.ts';
 import { alternation as keys, projectNames, projectPattern } from '../lib/projects.ts';
 import { splitOutside } from '../lib/three-cells.ts';
 
@@ -122,87 +123,6 @@ export function balance(s: string): string {
   return t.replace(/^[、，,]\s*/, '');
 }
 
-/** Whether the text right before a mention negates it ("不等 X", "不以 X 为前提", "不依赖 X"). */
-export function negatedBefore(raw: string, start: number): boolean {
-  return /不(?:等|以|依赖|需要?|要求)[^。；，]{0,6}$/.test(raw.slice(Math.max(0, start - 12), start).replace(/`/g, ''));
-}
-
-/** The raw text of the clause (between "。", "；" or `<br>`) before and after [start, end). */
-export function clauseAround(raw: string, start: number, end: number): { before: string; after: string } {
-  const stops = /。|；|<br\s*\/?>/gi;
-  let from = 0, to = raw.length;
-  for (const m of raw.matchAll(stops)) {
-    const s = m.index!, e = s + m[0].length;
-    if (e <= start) from = e;
-    else if (s >= end) {
-      to = s;
-      break;
-    }
-  }
-  return { before: raw.slice(from, start), after: raw.slice(end, to) };
-}
-
-/**
- * How a criterion relates to the work ID written at [start, end) of its 完成判据 cell. Only explicit
- * prerequisite wording in the ID's own clause makes it a prerequisite:
- * - 'declared': the clause is labelled "前提：…" or "前提（判据级的跨项目前提…）：…";
- * - 'marked': "以 X …为（判据级的）前提", "等（待）X …", "X …已合入（跨项目）";
- * - 'negated': "不等 X", "不以 X 为前提" (see negatedBefore);
- * - 'reverse': "作为 / 是 X 的前提" (the criterion is the prerequisite of X);
- * - 'mention': anything else, e.g. a conditional input ("开工记录冻结时 X 已合入的，以其结论为输入"),
- *   a record-only mention ("历史记录写明 X 的状态"), a source ("转自 X"), a boundary ("分界：…X").
- */
-export type MentionRole = 'declared' | 'marked' | 'negated' | 'reverse' | 'mention';
-
-export function mentionRole(raw: Md, start: number, end: number): MentionRole {
-  if (negatedBefore(raw, start)) return 'negated';
-  const c = clauseAround(raw, start, end);
-  const before = c.before.replace(/`/g, ''), after = c.after.replace(/`/g, '');
-  const PREREQ = '(?:判据级的?)?(?:跨项目的?)?前提';
-  if (/(?:作为|是)[^，。；]*$/.test(before) && new RegExp(`^[^，。；]*?的${PREREQ}`).test(after)) return 'reverse';
-  if (/^\s*(?:D\d+：\s*)?(?:[•·]\s*)?前提(?:（[^）]*）)?[：:]/.test(before)) return 'declared';
-  if (/以[^，。；以]{0,24}$/.test(before) && new RegExp(`^[^，。；]*?为${PREREQ}`).test(after)) return 'marked';
-  if (/(?<!不)等(?:待)?\s*$/.test(before)) return 'marked';
-  if (/^[^，。；]*?已合入（跨项目）/.test(after)) return 'marked';
-  return 'mention';
-}
-
-const SIZE = /^(XL|[SML])；/;
-// "N 批" is a batch budget (casxi-build record PRs, "不计 PR 预算"), not a cap on implementation PRs;
-// koine counts its casxi-build-only tasks in batches (batchLimit) and its casxi-atlas tasks in PRs.
-const PR_CAP = /^(?:krepi |casxi-build )?≤?\s*(\d+)\s*个?\s*(?:实现仓库 |casxi-atlas |`?atlas\/`?\s*的\s*)?PR/;
-const PR_CAP_LATER = /(?:^|与|，|；)\s*≤\s*(\d+)\s*个\s*(?:casxi-atlas\s*|`?atlas\/`?\s*的\s*)PR/;
-const BATCH_CAP = /^≤?\s*(\d+)\s*批/;
-const PR_TOTAL = /合计按 (\d+) 个 PR 计/;
-
-/**
- * Parse a 预算 cell: `S|M|L|XL；…`, the first "≤N PR" figure (fallback "合计按 N 个 PR 计"), and the
- * text of that figure up to the next top-level "，" or "；". A batch budget ("1 批（只改 casxi-build）")
- * sets no PR cap: it stays in `raw`.
- */
-export function parseBudget(raw: Md): Budget {
-  const b: Budget = { raw };
-  const s = SIZE.exec(raw.trim());
-  if (!s) return b;
-  b.size = s[1] as Budget['size'];
-  const rest = raw.trim().slice(s[0].length);
-  const batches = BATCH_CAP.exec(rest);
-  if (batches) b.batchLimit = Number(batches[1]);
-  const m = PR_CAP.exec(rest) ?? PR_CAP_LATER.exec(splitTop(rest, '；')[0] ?? '');
-  if (m) {
-    b.prLimit = Number(m[1]);
-    const first = splitTop(rest, '；')[0] ?? '';
-    b.prLimitText = splitTop(first, '，')[0];
-  } else {
-    const t = PR_TOTAL.exec(rest);
-    if (t) {
-      b.prLimit = Number(t[1]);
-      b.prLimitText = t[0];
-    }
-  }
-  return b;
-}
-
 /** A regular-expression alternation of the words `xs`, longer first. */
 const alternation = (xs: readonly string[]) => [...xs].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
 
@@ -240,6 +160,47 @@ export function budgetHead(cell: string, scales: readonly string[], units: reado
   return rest === undefined ? head : { ...head, rest };
 }
 
+/**
+ * A 预算 cell (T02) by its first clause (budgetHead; ADR-0079 decisions 10, 11), the later clauses being text for people:
+ * `head`, and from it the scale and the limit, in `批` as `batchLimit`, in `PR` or `atlas/ 的 PR` as `prLimit` with the
+ * text after the scale up to the next “，” outside brackets as `prLimitText`. Only `raw` when the first clause is not
+ * written so. `legacy`: the plan of a closed stage, a frozen one or one in history, which writes `<规模>；` (lib/legacy.ts
+ * budgetCell).
+ */
+export function readBudget(raw: Md, scales: readonly string[], units: readonly string[], legacy = false): Budget {
+  const written = legacy ? legacyBudget(raw, scales) : raw.trim();
+  const read = budgetHead(plain(written), scales, units);
+  if (!read || (read.rest !== '' && !read.rest?.startsWith('，'))) return { raw };
+  const { rest, ...head } = read;
+  const b: Budget = { raw, size: head.size as Budget['size'], head: rest ? { ...head, rest } : head };
+  if (head.unit === '批') b.batchLimit = head.limit;
+  else {
+    b.prLimit = head.limit;
+    b.prLimitText = splitOutside(splitOutside(written, '；')[0], '，')[1].trim();
+  }
+  return b;
+}
+
+/** koine in a budget's composition: its keys, or 本仓库 (the plan is koine's page). */
+const KOINE_NAMED = /(?<![0-9A-Za-z_-])(?:casxi-build|koine)(?![0-9A-Za-z_-])|本仓库/;
+
+/**
+ * Whose PRs a budget in `PR` counts, from its first clause only (ADR-0079 decision 11): the implementation repositories'
+ * unless the composition names koine or an ADR; a clause of it that says 不计 or 不另计 names nothing that counts.
+ * - 'components': koine's do not count ("krepi；koine 的提案与 ADR 不计", no composition);
+ * - 'build': only koine's ("koine");
+ * - 'with-build': koine's too ("koine 1 个、krepi 1 个", "本仓库：提案、补充各 1 个；kyto 1 个", "ADR 与 kalyx 文档各 1 个").
+ * `adr`: whether the PR that adds the task's ADR counts, which no clause says 不计 ("…，ADR 与计划变更的 PR 不计").
+ */
+export function budgetCounts(head: BudgetHead): { scope: 'components' | 'build' | 'with-build'; adr: boolean } {
+  const clauses = [...splitOutside(head.composition ?? '', '；'), ...splitOutside(head.rest ?? '', '，')].map(x => x.trim()).filter(Boolean);
+  const excluded = (x: string) => /不(?:另)?计/.test(x);
+  const composition = splitOutside(head.composition ?? '', '；').map(x => x.trim()).filter(x => x !== '' && !excluded(x));
+  if (composition.length === 1 && KOINE_NAMED.exec(composition[0])?.[0] === composition[0]) return { scope: 'build', adr: true };
+  const named = composition.some(x => KOINE_NAMED.test(x) || /ADR(?!-\d)/.test(x));
+  return { scope: named ? 'with-build' : 'components', adr: named && !clauses.some(x => excluded(x) && /ADR(?!-\d)/.test(x)) };
+}
+
 export interface CriterionPart {
   key: string;        // "D3"
   n: number;
@@ -272,16 +233,6 @@ export function splitCriteria(raw: Md): { parts: CriterionPart[]; contiguous: bo
   const numbered = [...raw.matchAll(/(?:^|<br\s*\/?>|。)\s*D(\d+)：/g)].map(m => Number(m[1]));
   const contiguous = parts.length > 0 && numbered.every((n, i) => n === i + 1);
   return { parts, contiguous, lead };
-}
-
-/** Queue positions written as "#1–#16、#21–#24、#33". */
-export function parsePositions(raw: string): number[] {
-  const out: number[] = [];
-  for (const m of raw.matchAll(/#(\d+)(?:–#(\d+))?/g)) {
-    const a = Number(m[1]), b = Number(m[2] ?? m[1]);
-    for (let i = a; i <= b; i++) out.push(i);
-  }
-  return out;
 }
 
 /** Resolve a relative link of a casxi-build document to a repository path (fragment dropped). */

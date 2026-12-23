@@ -284,7 +284,7 @@ async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnost
   // The same lines against the table spec (spec-gate.ts; judged from SPEC_GATE_FROM on).
   out.core.diagnostics.push(...await timed(timings, 'spec gate', () => specGate(ctx, out.core.entities)));
   if (opts.diffList) {
-    const list = await timed(timings, 'diff list', () => buildDiffList({ ctx, entities: out.core.entities, edges: out.core.edges, shards: out.shards }));
+    const list = await timed(timings, 'diff list', () => buildDiffList({ ctx, entities: out.core.entities, shards: out.shards }));
     opts.diffList.rows = list.rows;
     opts.diffList.mentions = list.mentions;
   }

@@ -3,6 +3,15 @@
 // four tasks with its status page, delivery plan and the retired ID ledger; a koine stage; the krepi stage split by
 // milestone (ADR-0066). The depth limit of the krepi delivery plan is the checker's DEPTH_LIMIT (19), koine's 6.
 
+/** The text of a plan above whose queue (`| 位次 | Task ID | 目标 |`) marks `ids` reserved: the 预留 column of T04 added. */
+export function withReserved(plan: string, ...ids: string[]): string {
+  const out = plan.replace('| 位次 | Task ID | 目标 |\n| --- | --- | --- |\n', '| 位次 | Task ID | 预留 | 目标 |\n| --- | --- | --- | --- |\n')
+    .replace(/^\| (\d+) \| `([^`]+)` \| ([^|]*) \|$/gm, (_, n: string, id: string, goal: string) => `| ${n} | \`${id}\` | ${ids.includes(id) ? '是' : '—'} | ${goal} |`)
+    .replace(/^\| (P\d+) \| — \| ([^|]*) \|$/gm, '| $1 | — | — | $2 |');
+  if (ids.some(id => !out.includes(`\`${id}\` | 是 |`))) throw new Error(`the queue lists not all of ${ids.join('、')}`);
+  return out;
+}
+
 export const PLAN = 'plans/krepi-0.1.md';
 
 export const STATE = 'progress/projects/krepi-0.1.md';

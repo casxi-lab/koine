@@ -54,6 +54,7 @@ import { parseWorkId, scanRefs } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import { batchKinds } from './lib/metadata.ts';
 import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
+import { entryRefsAt } from './lib/three-cells.ts';
 import { componentIndex, taskComponents } from './component-refs.ts';
 import type { AdrsPart } from './sources/adrs.ts';
 import type { ComponentsResult } from './sources/components.ts';
@@ -62,6 +63,7 @@ import type { DocsExtract } from './sources/docs.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
 import { workIds, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
+import { budgetCounts } from './sources/plans-util.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { pageSlots } from './page-slots.ts';
 import type { Slots } from '../shared/ledger/next.ts';
@@ -187,24 +189,27 @@ export function projectStateOf(state: Project['state'], versions: readonly Pick<
 }
 
 /**
- * Mentions of target-scope items by name: every 「名称」 in a document whose text is exactly an item's
- * name (names are unique across projects), as backlinks; the item's own row is not a mention of it.
+ * Mentions of target-scope items by name, as backlinks: the names of every entry reference in a document, written as the
+ * spec's 三格的文法 has it, the project before the name (`krepi「内存对象 v2」`, `kyto 目标全集「外壳首版」`; lib/three-cells.ts
+ * entryRefsAt). A 「name」 without its project names no item (docs/governance/metadata.md, 条目引用), and the item's own
+ * row is not a mention of it.
  */
 export function scopeNameMentions(
-  shards: Readonly<Record<string, DocShard>>, items: readonly Pick<ScopeItem, 'id' | 'name' | 'src'>[],
+  shards: Readonly<Record<string, DocShard>>, items: readonly Pick<ScopeItem, 'id' | 'project' | 'src'>[],
 ): Backlinks {
-  const byName = new Map<string, Pick<ScopeItem, 'id' | 'name' | 'src'>>();
-  for (const it of items) if (!byName.has(it.name)) byName.set(it.name, it);
+  const byId = new Map(items.map(it => [it.id, it]));
+  const projects = uniq(items.map(it => it.project));
   const out: Backlinks = {};
-  if (byName.size === 0) return out;
+  if (byId.size === 0) return out;
   for (const shard of Object.values(shards)) {
     for (const [doc, text] of Object.entries(shard)) {
       if (!text.includes('「')) continue;
       text.split('\n').forEach((line, i) => {
-        for (const m of line.matchAll(/「([^「」\n]{1,80})」/g)) {
-          const it = byName.get(m[1].trim());
+        if (!line.includes('「')) return;
+        for (const id of entryRefsAt(line, projects).flatMap(x => x.ref.ids)) {
+          const it = byId.get(id);
           if (!it || (it.src?.path === doc && it.src.line === i + 1)) continue;
-          const list = out[it.id] ?? (out[it.id] = []);
+          const list = out[id] ?? (out[id] = []);
           if (!list.some(b => b.from === doc && b.line === i + 1)) list.push({ from: doc, line: i + 1 });
         }
       });
@@ -1563,9 +1568,7 @@ export function checkReferences(entities: readonly Entity[], edges: readonly Edg
 // Batches and budgets, from the front matter
 
 /** What a task's budget counts, by its cell: `批` (koine PRs, one a batch), `atlas/ 的 PR`, or `PR` (implementation repositories). */
-export function budgetUnit(b: Task['budget']): string {
-  return b.head?.unit ?? (b.batchLimit !== undefined ? '批' : /`?atlas\/`?/.test(b.prLimitText ?? '') ? 'atlas/ 的 PR' : 'PR');
-}
+export const budgetUnit = (b: Task['budget']): string => b.head?.unit ?? 'PR';
 
 /**
  * Whether the PR that added the record did the task's work, so that its budget counts it (docs/governance/metadata.md,
@@ -1585,9 +1588,10 @@ export function carriesBatch(
 
 /**
  * The budget of a task whose records have front matter: the scope of its cell (`批` and `atlas/ 的 PR` count koine PRs; for
- * `PR`, the implementation repositories' and, where the cell says so, koine's); the merged PRs its batches count, `budget_prs`
- * where the record writes it, else the PRs of the batch in the scope (of a cell that counts the ADR's koine PR, the PR that
- * added the record with its ADR too); and `budget_used` of the latest record that writes it, which wins.
+ * `PR`, the implementation repositories' and, where the composition in the cell's first clause names them, koine's:
+ * sources/plans-util.ts budgetCounts); the merged PRs its batches count, `budget_prs` where the record writes it, else the PRs
+ * of the batch in the scope (of a cell that counts koine's, the PR that added the record with its ADR too, unless the clause
+ * says the ADR's is not counted); and `budget_used` of the latest record that writes it, which wins.
  */
 export function taskBudget(
   t: Pick<Task, 'budget'>, batches: readonly Batch[], records: readonly HistoryRecord[], prOf: (id: EntityId) => PullRequest | undefined,
@@ -1595,21 +1599,20 @@ export function taskBudget(
 ): Task['budgetUse'] | undefined {
   const last = [...records].reverse().find(r => r.budgetUsed !== undefined);
   if (batches.length === 0 && !last) return undefined;
-  const unit = budgetUnit(t.budget), raw = t.budget.raw ?? '';
-  // The composition of a cell of PRs is still read by its wording: the budget cell's own fields are this task's next batch.
-  const scope: NonNullable<Task['budgetUse']>['scope'] = unit !== 'PR' || /[（(]\s*casxi-build\s*[）)]/.test(raw) ? 'build'
-    : /ADR\s*与[^；;]*各\s*1\s*个|casxi-build\s*\d+\s*个/.test(raw) ? 'with-build' : 'components';
+  const unit = budgetUnit(t.budget);
+  const counts = unit === 'PR' && t.budget.head ? budgetCounts(t.budget.head) : undefined;
+  const scope: NonNullable<Task['budgetUse']>['scope'] = unit !== 'PR' ? 'build' : counts?.scope ?? 'components';
   const byId = new Map(records.map(r => [r.id, r]));
   const counted = batches.flatMap(b => {
     const r = byId.get(b.record);
     const own = r?.addedBy && carriesBatch(r, t.budget, prOf(r.addedBy)) ? [r.addedBy] : [];
     if (r?.budgetPrs) return [...own, ...r.budgetPrs];
     if (unit === '批') return own;
-    const adr = scope === 'with-build' && r?.addedBy && r.adrs.some(a => adrOf(a)?.pr === r.addedBy) ? [r.addedBy] : [];
+    const adr = scope === 'with-build' && counts?.adr && r?.addedBy && r.adrs.some(a => adrOf(a)?.pr === r.addedBy) ? [r.addedBy] : [];
     return [...adr, ...b.prs.filter(id => (scope === 'with-build' ? true : id.startsWith('casxi-build#') === (scope === 'build')))];
   });
   const prs = uniq(counted).filter(id => !!prOf(id)?.mergedAt);
-  const limit = t.budget.head?.limit ?? (unit === '批' ? t.budget.batchLimit : t.budget.prLimit);
+  const limit = t.budget.head?.limit;
   return {
     scope, used: prs.length, prs,
     ...(last ? { stated: { used: last.budgetUsed!, ...(limit !== undefined ? { limit } : {}), text: `budget_used: ${last.budgetUsed}`, record: last.id } } : {}),

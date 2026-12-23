@@ -38,7 +38,6 @@ export const EDGE_LABEL: Record<EdgeKind, { out: string; in: string }> = {
   depends: { out: '验收依赖', in: '被依赖' },
   'criterion-prereq': { out: '判据级前提', in: '是其判据级前提' },
   handoff: { out: '移交给', in: '承接自（不含列）' },
-  'takes-over': { out: '承接', in: '被承接' },
   'cross-ref': { out: '引用', in: '被引用（任务行）' },
   pairs: { out: '配对', in: '配对' },
   'version-prereq': { out: '版本前提', in: '是其版本前提' },

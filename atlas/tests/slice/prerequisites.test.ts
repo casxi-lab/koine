@@ -4,9 +4,8 @@
 // the task's criteria wait in it, in the order of the rows; rows of kyto 0.1's variant whose
 // prerequisite is in another project, written 同上, or in which the task itself waits (no criterion
 // named); a prerequisite that is also an acceptance dependency (its dependency segments once, the
-// row once, after them and before the context segments); the edges that give no row (declared and
-// prose clauses of the task's own row, a version summary, another task's rows, rows in which others
-// wait on the task); the cap (the context segments cut first, a dropped row listed with its note);
+// row once, after them and before the context segments); the edges that give no row (a mention in the
+// task's own row, a version summary, another task's rows, rows in which others wait on the task); the cap (the context segments cut first, a dropped row listed with its note);
 // the text output; and the slices of tasks without prerequisites, unchanged. Inputs: small bundles
 // built here (core.json with the edges the extractor reads from such tables, and text shards);
 // CASXI_REPOS is an empty directory, so no repository is read.
@@ -84,10 +83,9 @@ const KEDGES: Edge[] = [
   edge(`${T}#D2`, `${X}#D1`, 'criterion-prereq', 9, { unmet: 'T 不开工' }),
   edge(`${T}#D2`, 'scope:krepi:存储栈', 'criterion-prereq', 9, { label: 'krepi「存储栈」（跨项目）', unmet: 'T 不开工' }),
   edge(`${D}#D1`, `${X}#D1`, 'criterion-prereq', 10, { unmet: 'D 等 X 的 D1' }),
-  // T's own row: a declared clause, a prose one and a locked tag in prose give no row.
-  edge(`${T}#D1`, 'kyto/0.1/H00', 'criterion-prereq', 17, { declared: true }),
-  edge(`${T}#D2`, 'kosmo/0.1/F00/T00', 'criterion-prereq', 17, { structured: false }),
-  edge(T, 'kalyx@v0.1.0', 'locks', 17, { structured: false }),
+  // T's own row: what its text names is a mention and gives no row.
+  edge(T, 'kyto/0.1/H00', 'cross-ref', 17, { structured: false }),
+  edge(T, 'kosmo/0.1/F00/T00', 'cross-ref', 17, { structured: false }),
   // A version summary, and the acceptance dependencies.
   { from: 'koine@0.9', to: 'krepi@0.1', kind: 'criterion-prereq', structured: true, aggregate: { count: 2, structured: 2 }, label: '判据级前提 ×2', src: at(KPLAN, 9) },
   { from: Z, to: X, kind: 'depends', structured: true, src: at(KPLAN, 19) },
@@ -194,7 +192,7 @@ describe('prerequisite segments', () => {
         ...line(KPLAN, PLAN, 9),
       },
     ]);
-    // After the task's own segments, as the last ones here; the declared clause stays in the task row.
+    // After the task's own segments, as the last ones here; what the task row's text says stays in it.
     expect(s.segments.map(x => x.kind)).toEqual(['task-row', 'status-row', 'prerequisite', 'prerequisite']);
     expect(s.bytes).toBe(s.segments.reduce((n, x) => n + x.bytes, 0));
     // Y's row is Y's.

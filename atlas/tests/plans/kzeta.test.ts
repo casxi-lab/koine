@@ -163,14 +163,11 @@ describe('kzeta founded by a row of the key table and its pages (D4)', () => {
     ]);
   });
 
-  it('gives its plan and its target scope to kzeta in the diff list', () => {
+  it('gives no row of the diff list: its pages are written as the spec says from the start', () => {
     const { table, problems } = readTsv(r.list, undefined, new Set(['inferred', 'value']));
     expect(problems).toEqual([]);
     expect(table.header).toEqual([...DIFF_LIST_COLUMNS]);
-    const rows = table.rows.map(x => x.fields);
-    expect(new Set(rows.map(f => f[0]))).toEqual(new Set(['plan', 'scope']));
-    // project kzeta; no migration task: a project founded later has none.
-    expect(rows.map(f => [f[1], f[8]])).toEqual(rows.map(() => ['kzeta', '-']));
+    expect(table.rows.map(x => x.fields)).toEqual([]);
   });
 
   it('slices a kzeta task', async () => {
