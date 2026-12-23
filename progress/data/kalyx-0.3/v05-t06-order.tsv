@@ -1,0 +1,28 @@
+check	rank	source	location	order	error	limit_field	signed	agreement	note
+名字的字节数	1	会话契约	kalyx@08e233bfb:docs/components/session/contract.md:176–179	步骤 6（字节和），先于读操作数与步骤 9	-	-	未会签	没有写	只列出这一步，规则指向命令入口契约
+名字的字节数	1	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:475–482	步骤 6，先于步骤 7–9	ResourceLimit	max_input_bytes	已会签	一致	比的是 input 与操作数表全部文本的字节和；规格只比名字（任务行 D1 已写明）
+名字的字节数	1	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:1371	读第一个操作数之前	ResourceLimit	max_input_bytes	已会签	一致	表 2 的同一条
+名字的字节数	1	值模型契约	kalyx@08e233bfb:docs/components/value/contract.md:962–976	-	-	-	未会签	没有写	COL-R10 没有写名字的检查
+名字的字节数	1	ADR-0105	koine@aefc02d1b:docs/decisions/0105-kalyx-0.3-session.md:121	-	-	-	不适用	没有写	session-set 一条没有写名字的检查
+名字的字节数	1	现行规格	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:233–234	第一项	resourceLimit	inputBytes	不适用	一致	不改
+标识符	2	会话契约	kalyx@08e233bfb:docs/components/session/contract.md:232	session-set 一行，属步骤 3–8，先于步骤 9	InvalidBinding	-	未会签	一致	同一行写两种拒绝，没有写两者的先后
+标识符	2	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:423–509	-	-	-	已会签	没有写	步骤 5 的符号名规则只管请求的 variable 字段，不管 session-set 的名字
+标识符	2	值模型契约	kalyx@08e233bfb:docs/components/value/contract.md:962–976	-	-	-	未会签	没有写	-
+标识符	2	ADR-0105	koine@aefc02d1b:docs/decisions/0105-kalyx-0.3-session.md:121	-	-	-	不适用	没有写	session-set 一条没有写名字的检查
+标识符	2	现行规格	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:235–236	第二项	invalidBinding	-	不适用	一致	不改
+保留名	3	会话契约	kalyx@08e233bfb:docs/components/session/contract.md:232	session-set 一行，属步骤 3–8，先于步骤 9	Unsupported	-	未会签	一致	三个保留名都是标识符，与上一项谁先谁后结果相同
+保留名	3	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:423–509	-	-	-	已会签	没有写	步骤 5 的符号名规则只管请求的 variable 字段，不管 session-set 的名字
+保留名	3	值模型契约	kalyx@08e233bfb:docs/components/value/contract.md:962–976	-	-	-	未会签	没有写	-
+保留名	3	ADR-0105	koine@aefc02d1b:docs/decisions/0105-kalyx-0.3-session.md:121	-	-	-	不适用	没有写	session-set 一条没有写名字的检查
+保留名	3	现行规格	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:231–243	没有这一项	-	-	不适用	不一致	补上，得 unsupported
+版本上限	4	会话契约	kalyx@08e233bfb:docs/components/session/contract.md:186–189	步骤 9 第一项	Internal	-	未会签	一致	不带 span 与原因帧，规格不建模这两项
+版本上限	4	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:498–500	步骤 9 第一项	Internal	-	已会签	一致	-
+版本上限	4	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:398–401	提交之前	Internal	-	已会签	一致	接口一节的同一条
+版本上限	4	值模型契约	kalyx@08e233bfb:docs/components/value/contract.md:968–974	次序指向会话契约	Internal	-	未会签	一致	写明没有哪个限额管版本号
+版本上限	4	ADR-0105	koine@aefc02d1b:docs/decisions/0105-kalyx-0.3-session.md:121	步骤 9 第一项	Internal	-	不适用	一致	会签草案的来源
+版本上限	4	现行规格	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:239–241	存储检查之后	resourceLimit	work	不适用	不一致	移到存储之前，改报 internal
+存储池	5	会话契约	kalyx@08e233bfb:docs/components/session/contract.md:190–196	步骤 9 第二项	ResourceLimit	max_nodes；max_storage_bytes	未会签	一致	归还被替换的旧绑定；作用域 Value 规格不建模
+存储池	5	命令入口契约	kalyx@08e233bfb:docs/components/command/contract.md:501–506	步骤 9 第二项	ResourceLimit	max_nodes；max_storage_bytes	已会签	一致	-
+存储池	5	值模型契约	kalyx@08e233bfb:docs/components/value/contract.md:965–968	次序指向会话契约	ResourceLimit	max_nodes；max_storage_bytes	未会签	一致	被替换的绑定只计一次
+存储池	5	ADR-0105	koine@aefc02d1b:docs/decisions/0105-kalyx-0.3-session.md:121	步骤 9 第二项	ResourceLimit	max_nodes；max_storage_bytes	不适用	一致	-
+存储池	5	现行规格	kalyx@08e233bfb:verification/Kalyx/Spec/Value/Cost.lean:238–239	版本之前	resourceLimit	nodes；storageBytes	不适用	不一致	只改位置；公式与先节点后字节不改

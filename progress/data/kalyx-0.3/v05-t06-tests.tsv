@@ -1,0 +1,18 @@
+test	origin	names	version	limits	expected	before	environment_after	order_basis
+A01	判据点名	1abc	0	3；8；64	resourceLimit inputBytes	resourceLimit inputBytes	原环境	字节数先于标识符
+A02	补充	ab	0	2；8；64	value	value	绑定新值，版本加 1	字节数恰为上限时通过
+A03	补充	é	0	1；8；64	resourceLimit inputBytes	resourceLimit inputBytes	原环境	按 UTF-8 字节计，不按字符计；先于标识符
+A04	补充	pi	u64 上限	1；1；17	resourceLimit inputBytes	resourceLimit inputBytes	原环境	字节数先于其余四项：保留名、版本与存储同时不合
+A05	补充	（空串）、1x、a b、é	0	16；8；64	fault invalidBinding	fault invalidBinding	原环境	不是标识符的四种写法
+A06	判据点名	1x	u64 上限	16；1；17	fault invalidBinding	fault invalidBinding	原环境	标识符先于版本与存储
+A07	判据点名	pi	0	16；8；64	fault unsupported	value	原环境	保留名
+A08	判据点名	i	0	16；8；64	fault unsupported	value	原环境	保留名
+A09	判据点名	undefined	0	16；8；64	fault unsupported	value	原环境	保留名
+A10	判据点名	pi	u64 上限	16；1；17	fault unsupported	resourceLimit nodes	原环境	保留名先于版本与存储
+A11	补充	Pi、pi2、undefined_	0	16；8；64	value	value	绑定新值，版本加 1	只拒绝全名相同的三个，区分大小写
+A12	判据点名	y	u64 上限	16；1；17	fault internal	resourceLimit nodes	原环境	版本先于存储
+A13	补充	y	u64 上限	16；8；64	fault internal	resourceLimit work	原环境	存储够用时，版本到上限仍是 internal
+A14	判据点名	y	u64 上限 − 1	16；2；18	value	value	绑定新值，版本加 1	上限减 1 仍可赋值，新版本等于上限；存储恰够
+A15	判据点名	y	0	16；1；18	resourceLimit nodes	resourceLimit nodes	原环境	只有节点超限
+A16	判据点名	y	0	16；2；17	resourceLimit storageBytes	resourceLimit storageBytes	原环境	只有字节超限
+A17	补充	y	0	16；1；17	resourceLimit nodes	resourceLimit nodes	原环境	两者都超限时先报节点
