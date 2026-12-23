@@ -261,6 +261,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K133 | 2026-12-22 | 许改，单列报告（推荐）（`krepi-604` 第 3 题） | — |
 | OD-K132 | 2026-12-22 | 许，每批至多一次（推荐）（`krepi-604` 第 2 题） | — |
 | OD-K131 | 2026-12-22 | 批准，三处都认可（推荐）（`krepi-604` 第 1 题） | — |
 | OD-K130 | 2026-12-22 | 许，单列报告（推荐）（`krepi-602` 第 4 题） | — |
@@ -526,6 +527,7 @@
 | KD-438 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （中）`krepi/0.1/F04/T02` 的创建调用要在占用 endpoint 槽的写集里调 `ipc::init_endpoint`（`krepi@d2d42f2:docs/domains/objects-capabilities/creation/contract.md:280`、`krepi@d2d42f2:docs/domains/ipc-waits/ipc/contract.md:111`），它的验收依赖没有 `krepi/0.1/F03/T02`（`koine@391c3242:plans/krepi-0.1-f04.md:28`），现在只靠推进队列的位次（第 57、70 位）隔开。 | 由 `krepi/0.1/F03/T02` 开工时的计划变更补上这一依赖；合入即处置。 | `krepi/0.1/F03/T02` |
 | KD-439 | 2026-12-22 | OPEN | `krepi/0.1/F03/T02` 开工（koine#1589） | （中）ipc 契约的测试义务写：ABI 清单有了操作之后，两个进程从 EL0 做带截止与转授的 call、receive、reply（`krepi@d2d42f2:docs/domains/ipc-waits/ipc/contract.md:1190–1191`）。`krepi/0.1/F03/T02` 没有系统调用，只在 EL1 做；`krepi/0.1/F04/T05` 把三个调用加入清单，它的 D1 只要求每个新操作号 1 个非法参数负例，D3 是强杀，没有一条写成功的往返（`koine@391c3242:plans/krepi-0.1-f04.md:31`）。 | `krepi/0.1/F04/T05` 开工时把这一条写进 D1 或 D3 的用例，或由计划变更加一例。 | `krepi/0.1/F04/T05` |
 | KD-440 | 2026-12-22 | OPEN | `krepi/0.1/V05/T01` 开工（koine#1590） | （中）capability 的 `close`、`abort`、`teardown_step` 在写了副本之后才释放对象并给 owner 还一项（`krepi@d2d42f2:kernel/src/capabilities.rs:939–942`、`krepi@d2d42f2:kernel/src/capabilities/removal.rs:350–374`），所以它们的精化定理要取一条前提：每个已分配的端点与通知，其 owner 是活的计费域，且该域这一项的 ordinary 用量不少于它拥有的个数。没有登记的陈述给出它：objects 的守恒（`krepi@d2d42f2:verification/Krepi/SpecProperties/Objects/Invariants.lean:254–255` 的 `Kernel.UsagesOwned`）只说 ordinary 与 control 之和，组合层又许以任一类创建（`krepi@d2d42f2:docs/domains/objects-capabilities/capabilities/specification.md:632`、:635），所以它不在 `krepi/0.1/V05/T00` 的 14 条不变量里；证明页（`krepi@d2d42f2:docs/domains/objects-capabilities/capabilities/proof.md:107`）把它写成内核状态上成立，没有写承接者。creation 契约写端点与通知只以 ordinary 类创建（`krepi@d2d42f2:docs/domains/objects-capabilities/creation/contract.md:276–280`、:314–317）。 | `krepi/0.1/V09/T00` 开工时把“端点与通知只以 ordinary 类创建，因此 control 用量为 0”写进它的陈述（与 KD-375 同处）；由它与 objects 的守恒推出这条前提属 0.2「证明：对象生命周期、等待与顺序组合」。`krepi/0.1/V05/T01` 的登记 PR 在 capabilities `proof.md` 的前提表单列一行、写明承接者。0.2 的部分由 `krepi/0.1/V09/T00` 关闭时以 `defers` 延后（触发：0.2 实例化）。 | `krepi/0.1/V09/T00` |
+| KD-441 | 2026-12-22 | OPEN | `krepi/0.1/V00/T11` 批 1 记录的核对（koine#1593） | （低）FV 教人把陈述写成 `@[expose] public def S : Prop := ...`（`krepi@01177ed:docs/formal-verification.md:4831–4832`），而 krepi#137 起的单元测试 `each_committed_statement_is_found_by_its_name` 与前提的检查只读行首没有修饰词的 `def … : Prop := …`（`krepi@01177ed:xtask/src/formal/premises.rs:1444–1486`）。照 FV 写法登记的陈述会使测试变红，断言只印陈述名；作前提或被重述的陈述会被拒。现有文件都用 `@[expose] public section` 加 `def`，没有受影响。由日志与代码推出，没有另跑。 | `krepi/0.1/V00/T11` 批 2 改 FV 的写法，或让检查认带修饰词的写法；测试的断言写出原因。 | `krepi/0.1/V00/T11` |
 
 ### 已处置
 
