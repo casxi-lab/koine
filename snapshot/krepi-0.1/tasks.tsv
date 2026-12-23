@@ -86,7 +86,7 @@ krepi/0.1/V05/T01	IN PROGRESS	NOT RUN	生效	2	opened	-	-	-	-	是	-	-	10801
 krepi/0.1/V06/T00	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	8040
 krepi/0.1/V06/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V06/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V07/T00	IN PROGRESS	NOT RUN	生效	2	verifying	-	-	-	-	是	D1;D4	-	10818
+krepi/0.1/V07/T00	IN PROGRESS	NOT RUN	生效	2	fixing	-	-	-	-	是	D1;D4	-	10819
 krepi/0.1/V07/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V08/T00	IN PROGRESS	NOT RUN	生效	1	opened	-	-	-	-	是	-	-	10145
 krepi/0.1/V08/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
