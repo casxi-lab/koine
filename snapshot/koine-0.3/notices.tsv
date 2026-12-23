@@ -87,7 +87,7 @@ seq	kind	about	to	acked
 9175	pre-merge	koine#1562	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
 9211	shared-page	koine#1571	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
 9343	cutover	koine#1581	krino	krino
-9344	shared-page	koine#1581	kalyx;kosmo;krepi;kyto	-
+9344	shared-page	koine#1581	kalyx;kosmo;krepi;kyto	kyto
 9482	shared-page	koine#1594	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
 9555	pre-merge	koine#1571	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
 9684	pre-merge	koine#1594	kalyx;kosmo;krepi;krino;kyto	kalyx;kosmo;krepi;krino;kyto
