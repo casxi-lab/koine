@@ -103,8 +103,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C80 | A3 陈述 PR 的两名审查者中“至少一名换另一家”，而负责人 12-22 定 Wave 8 与之后的审查都由独立的 Claude 代理做，当时没有提到这条判据。kalyx/0.3/V02/T01 起的 A3 陈述 PR 与级 2 多视角审查怎样做 | `kalyx/0.3/V02/T01`、`kalyx/0.3/V02/T03`、`kalyx/0.3/V02/T05`、`kalyx/0.3/V03/T01`、`kalyx/0.3/V04/T02`、`kalyx/0.3/V04/T03`、`kalyx/0.3/V04/T04`、`kalyx/0.3/V05/T01`、`kalyx/0.3/F05/T02`、`kalyx/0.3/V02/T01#D2` | 换一名：两名审查者中一名由 Gemini 会话做，项目会话经 agentapi 自行开；以后的 A3 陈述 PR 与级 2 多视角审查都照此，其余审查仍由 Claude 代理做；只给 V02/T01 例外：两名都用 Claude 代理，记作例外，以后每个再问；改计划：删去“换另一家”的要求，全部用 Claude 代理 |
-| OD-C81 | krepi 的新镜像与补丁（krepi#135，krepi@48aae02）解决了同名枚举冲突（CD-130 的一类）与 Mathlib 缓存缺前导零（KD-398）。kalyx 的证明工具只在基线 krepi@1d8ba6f3f 同步过一次，要不要在 0.3 中追加同步 | `kalyx/0.3/V03/T01`、`kalyx/0.3/V02/T03`、`kalyx/0.3/V02/T05`、`kalyx/0.3/V04/T03`、`kalyx/0.3/V04/T04`、`kalyx/0.3/V05/T01`、`kalyx/0.3/V03/T01#D1` | 现在写计划变更，在 kalyx/0.3/V03/T01 之前追加一次同步，约 1 个 PR 加 1 次完整门；等 kalyx/0.3/V03/T01 开工时再定；0.3 不追加：受影响的目标各自绕开或记 OPEN、承接 0.4 |
 
 ### 已决定
 
@@ -154,6 +152,8 @@
 | OD-C77 | 2026-12-22 | 两题都选推荐项。第 1 题：加第四种取值 RequiredRepeatable，写一份计划变更记录、ADR-0105 页首加后续变更、告知 kosmo；第 2 题：三处都改（公开名字清单、Status、Current deviations），会话一项写明还没有实现，由 F05/T00 做完再更新 | [2026-12-22-od-c77-plan-change](../../progress/history/kalyx/2026-12-22-od-c77-plan-change.md) |
 | OD-C78 | 2026-12-22 | 两题都选推荐项。第 1 题：显示函数放在载荷接口 AtomPayload 上，另写一份短 ADR 说明 ADR-0102 DP01 的这一句以此为准，写好后仍请负责人批准；第 2 题：V04/T01 D3 的拆法随证明 PR 补写进 binary64 契约，经独立审查后勾选 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
 | OD-C79 | 2026-12-22 | A 照现稿批准 | [ADR-0108](../../docs/decisions/0108-kalyx-value-display-on-payload.md) |
+| OD-C80 | 2026-12-22 | 一名用 Gemini：两名审查者中一名由 Gemini 会话做，项目会话经 agentapi 自行开；以后的 A3 陈述 PR 与级 2 多视角审查都照此，其余审查仍由 Claude 代理做 | — |
+| OD-C81 | 2026-12-22 | 现在写计划变更，在 kalyx/0.3/V03/T01 之前追加一次同步，约 1 个 PR 加 1 次完整门 | — |
 
 ## 发现登记
 
