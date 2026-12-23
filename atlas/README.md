@@ -1291,9 +1291,9 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     any reference: at most ADR's floor, or in the ledger. The ADR numbers the ledger voided and still
     leases go to the extractor (`--void-adr`, `--leased-adr`), read whenever the branch reads, without
     such a project too (DD-265, DD-266). An ADR file the change adds must hold a number leased to a
-    project of its YAML head (for a project without a row, in 影子 or in 已回退, which has no lease, one
-    koine's project session leased, the head naming koine too); one on a voided number passes the step
-    and is the extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
+    project of its YAML head (for a project not in 台账, that is with no row, 影子 or 已回退, which has no
+    lease: a number koine's project session leased, the head naming koine too); one on a voided number
+    passes the step and is the extractor's `adr-numbering` (DD-272). The five projects are `SHARED_PREFIX_PROJECTS`
     (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
     lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers; a
     project that joined later does not count (OD-D661).
