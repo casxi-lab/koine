@@ -1,0 +1,65 @@
+criterion	kind	item	text	source
+D1	受检构造	IteratorValue::range	半开区间，步长为非零整数	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:200–269
+D1	受检构造	IteratorValue::counter	永不结束的计数，步长非零	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:272–295
+D1	受检构造	IteratorValue::repeat	反复给出同一个值，命令 iter-repeat	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:298–322
+D1	受检构造	IteratorValue::list	逐个给出列表的元素	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:325–358
+D1	受检构造	IteratorValue::zip	两个输入成对，随先结束的一个结束；一步只问一侧，左侧给出的值先作为待配对的值留在阶段中，下一步再问右侧	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:481–516、709、735–741
+D1	受检构造	IteratorValue::product	列表的直积，没有因子时给出一个空元组；k 存 0	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:589–591
+D1	受检构造	IteratorValue::permutations	取 k 个位置的排列；k 为 0 时换成没有因子的直积，见出入表 S16	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:593–600、533–549
+D1	受检构造	IteratorValue::combinations	取 k 个位置的组合；k 为 0 时换成没有因子的直积，见出入表 S16	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:602–609、533–549
+D1	恢复	collection.rs:31	src/value/collection.rs 声明 iteration 模块	casxi-cas@f2d2fba:src/environment/collection.rs:31
+D1	恢复	collection.rs:35	src/value.rs 与 collection.rs 再导出	casxi-cas@f2d2fba:src/environment/collection.rs:35
+D1	恢复	collection.rs:36	再导出 IteratorAdvance、IteratorForecast、IteratorStep、IteratorValue；IteratorOperation 归 kalyx/0.3/F05/T04	casxi-cas@f2d2fba:src/environment/collection.rs:36
+D1	恢复	collection.rs:350	EqualityShape 不恢复：由 IteratorValue 的 AtomPayload 实现承担	casxi-cas@f2d2fba:src/environment/collection.rs:350
+D1	恢复	collection.rs:362	同上	casxi-cas@f2d2fba:src/environment/collection.rs:362
+D1	恢复	collection.rs:399	相等：stored_eq 与 value_equal 走迭代图的工作表	casxi-cas@f2d2fba:src/environment/collection.rs:399
+D1	恢复	collection.rs:629	种类名：KIND_ITERATOR 的描述符	casxi-cas@f2d2fba:src/environment/collection.rs:629
+D1	恢复	collection.rs:1057	复制：Value 的引用计数与 clone_box	casxi-cas@f2d2fba:src/environment/collection.rs:1057
+D1	契约	COL-R13 补列 Repeat	两张表述都改：需求表一行与“Canonical forms of iterators”一节的阶段清单（OD-C76 A1）	kalyx@5ed4afdc5:docs/components/value/contract.md:793
+D2	驱动	step	推进一次并给出下一个值，原值不变；返回 Settled，状态留给 filter	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:678–680
+D2	驱动	materialize	先查预测，再逐步推进并准入每个元素	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:682–685
+D2	计费公式	迭代器	(1, 8) 加各阶段的费用；区间 0 到 2 步长 1 为 (5, 40)。值模型契约还没有迭代器的公式，这四条由本行在批 2 写进它的 Storage cost formulas 一节，kalyx/0.3/V05/T03 引用	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:80–83
+D2	计费公式	阶段	(1, 16+f)，f 为剩余个数的字节数，未知与永不结束时为 0，zip 的剩余个数照出入表 S17 算；枚举另加 8 乘以（位置数+来源数）	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:84–109
+D2	计费公式	阶段中的整数	位长 l 的整数 (1, l+4)，与它作值时相同	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:259–271
+D2	计费公式	阶段中的值	来源、反复的值与待配对的值按各自缓存的费用计	casxi-cas@f2d2fba:src/environment/collection/iteration/graph.rs:239–252
+D2	平方模式	每步重算	poll 每个事件都调 recost，把该阶段连同它保留的整个来源重算一遍：n 个元素的列表物化要 n² 量级；改为节点缓存子树费用，一步只重算路径上各节点自身的一项	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:752–754、810–822；graph.rs:28–30、48–190
+D2	平方模式	每步复制快照	cursor 每步核算、计费并复制整个快照，finish 再核算全部阶段：连续 n 步各付一遍；改为引用计数的节点，一步只复制打开的路径，物化独占路径后不再复制	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:657–675（662、666、667）、833–835、171–177
+D2	规模用例	列表的物化	列表长 1,024 与 2,048；数节点计费函数与取元计费的调用次数，比不超过 2.5	-
+D2	规模用例	逐步推进	步数 1,024 与 2,048，列表长取步数的 2 倍，每步都经公开的 step；计数同上，比不超过 2.5	-
+D2	复杂度表	单步	打开的路径长 d，计费函数调用 O(d)；直积另加因子数，排列另加 O(nk)，组合另加 O(k)；列表取元另加该元素的节点数。冻结树另加整个来源的节点数	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:687–805
+D2	复杂度表	物化	各步之和，另加结果列表一次；预测取缓存，O(1)。冻结树为步数乘以来源的节点数	casxi-cas@f2d2fba:src/environment/collection/iteration/mod.rs:682–685
+D3	深链	zip 嵌套	最深处的左输入为空区间与单元素区间各一条链，100,000 层；建链、一步、物化空链、stored_eq、复制、显示、释放；非空链不物化，因为 zip 每步从根走到叶，物化要层数平方	-
+D3	深链	列表与 Repeat 交替	repeat(list(…)) 100,000 层；建链、一步、作为列表元素物化一次、stored_eq、复制、显示、释放	-
+D3	正例	恰为 max_depth 层	每个集合容器与每个迭代阶段各计 1（ADR-0102 决策 4）；max_depth 取 4 的值通过；最内层放字符串，它的深度为 0，用数时编码契约另给叶项深度 1，两边会差一层	-
+D3	负例	多一层	同一限额下 5 层得 ResourceLimit(Depth)；运行时的构造与推进不查 max_depth，深链在默认的 128 下建成	-
+D4	负例	位置数与宽度不符	得 DimensionMismatch，位置不变	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:119–121
+D4	负例	排列与组合的来源不是一个	得 DimensionMismatch，位置不变	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:141–146
+D4	负例	位置不小于来源长度	得 DimensionMismatch，位置不变	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:345–347
+D4	负例	排列中位置重复	得 DimensionMismatch，位置不变	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:350–352
+D4	负例	组合的位置不严格递增	得 DimensionMismatch，位置不变	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:354–358
+D4	契约	errors 契约“首个产生者”	改为已实现并写测试名，同改说它还没有产生者的各句；公开构造造不出位置不合的状态，契约照实写明	kalyx@5ed4afdc5:docs/components/errors/contract.md:441、42–45、247–251；docs/architecture.md:130–139、2178–2181；docs/components/multivariate/contract.md:91–93
+D5	RB 输入	构造：range(-5, 5, 4)	计费约 10 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：counter(0, 1)	计费约 8 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：repeat(list(1, 2))	计费约 6 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：list(list(1, 2, 3))	计费约 6 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：zip(range(0, 3), list(1, 2, 3))	计费约 8 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：product(2 个, 3 个)	计费约 40 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：permutations(4 个, 2)	计费约 30 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	构造：combinations(5 个, 2)	计费约 35 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	step：range(-5, 5, 4)	计费约 15 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	step：三层 zip，内层在左	计费约 25 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	step：permutations(3 个, 3) 的最后一个	计费约 60 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：range(0, 16)	计费约 300 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：三个列表组成的列表	计费约 90 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：zip(range(0, 4), 4 个元素的列表)	计费约 250 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：product(2 个, 3 个)	计费约 300 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：permutations(4 个, 2)	计费约 550 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	RB 输入	materialize：combinations(5 个, 2)	计费约 400 次；照 RB 核工作量与存储恰够、各少 1、逐次取消，失败后输入值与 retained 不变	-
+D5	随机请求	256 条	固定种子，经库入口建、推进、物化；结果与独立的向量模型相同，或为列出的错误之一	-
+D5	限额	work 不设限	work 取 u64::MAX 时，物化超出 max_nodes 与 max_storage_bytes 各得 ResourceLimit	-
+D5	取消测试	cancellation_deadline_and_stricter_receiving_limits_cover_retained_inputs	搬入并改写	casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:326
+D5	取消测试	malformed_positions_and_cancelled_requests_do_not_mutate_state	搬入	casxi-cas@f2d2fba:src/environment/collection/iteration/enumeration.rs:732
+D6	登记	iterator，标签 0x49	KIND_ITERATOR；VALUE_KINDS 48 项变 49 项；Value::from_iterator 与 as_iterator；from_atom 拒绝 0x49；docs/semantics.md 加一行，显示与显示测试两格随登记写实；值模型契约中 48、52 两个计数与 src/value/tests.rs:387 的未分配标签表同改；显示文本见出入表 S15	kalyx@5ed4afdc5:src/value/kind.rs:288
+D5	泄漏用例	value_iterator	8 种构造各推进、物化、复制、比较、显示	kalyx@5ed4afdc5:checks/allocation/src/main.rs
+D5	泄漏用例	value_iterator_nested	1,000 层 zip 与 1,000 层交替的列表与 Repeat	kalyx@5ed4afdc5:checks/allocation/src/main.rs
+D5	泄漏用例	value_iterator_refused	物化中途取消与超限	kalyx@5ed4afdc5:checks/allocation/src/main.rs

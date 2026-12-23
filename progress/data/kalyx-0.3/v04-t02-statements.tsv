@@ -1,0 +1,19 @@
+statement	kind	location	functions	refinement	note
+PrimitiveRefinementBoundary	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Eft.lean:38-57	two_sum;two_product	PremisesSatisfiable;TwoSumRefines;TwoProductRefines	第 1 条给出前提可满足；第 3 条把模式上的两个变换接到 Format.twoSum 与 Format.twoProduct
+ErrorFreeTransformations	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Eft.lean:63-79	two_sum;two_product	TwoSumRefines;TwoSumExactHolds;TwoProductRefines;TwoProductExactHolds	第 2 条以 TwoSumExact 为假设，由本行证出
+PositiveNormalization	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Eft.lean:92-128	normalize_positive	NormalizePositiveRefines	精化只说结果等于 normalizePositive；重构、范围与 52 次移位由这一条接着得出
+BitPatternDecoding	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Bits.lean:27-53	Binary64::from_bits;Binary64::to_bits;classify;is_nan;is_infinite;is_finite;is_zero;negate;abs;identical	BitOperationsRefine	逐个函数对到规格的位函数，再由这一条接到 ofBits
+ComparisonsAndOrder	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Bits.lean:61-89	less;less_or_equal;equal;sign_bit	ComparisonsRefine;BitOperationsRefine	NaN 不可比较，-0 与 +0 相等
+NeighbourSteps	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Directed.lean:47-91	next_up;next_down	NeighboursRefine	属 V04/T01 的规格；最后一条说 nextUpBits 与 nextDownBits，两个邻值变异靠它拒绝
+SingleRoundingOperations	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:152-178	-	TwoSumRefines;TwoProductRefines	说原语模型的单次舍入，经前提 Primitives.Refines 用到
+SpecialValueRules	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:185-213	-	TwoSumRefines;TwoProductRefines	说原语模型的特殊值，经前提 Primitives.Refines 用到
+RoundingToNearestEven	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:88-121	-	RoundingBounds	最后一条由半 ulp 界推出相对误差界；半 ulp 界本身由本行证
+FormatRepresentation	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:27-55	-	-	格式本身的性质，证明可以引用，不对应 Rust 函数
+DirectedRealRounding	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:61-81	-	-	向上与向下舍入，证明可以引用，不对应 Rust 函数
+DatumAndRounding	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Format.lean:127-146	-	-	数据与舍入的关系，证明可以引用，不对应 Rust 函数
+RoundingAndOperationWitnesses	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Witnesses.lean:28-43	two_sum	EftVectorWitnesses	其中 TwoSum(-0, -0) 一例进向量 V56
+BitComparisonAndNormalizeWitnesses	陈述	kalyx@c5bf258aa:verification/Kalyx/Statements/Binary64/Witnesses.lean:47-61	less;normalize_positive	EftVectorWitnesses;NormalizationVectorWitnesses	其中 3 个 lt 与 5 个正规化的例子都在向量清单中
+TwoSumExact	义务定义	kalyx@c5bf258aa:verification/Kalyx/Spec/Binary64/Primitives.lean:81-85	two_sum	TwoSumExactHolds	第一份规格写明留给精化，没有证；V04/T01 有 6 条陈述以它为假设（5 条取 binary64，1 条对任意格式）
+TwoProductExact	义务定义	kalyx@c5bf258aa:verification/Kalyx/Spec/Binary64/Primitives.lean:90-95	two_product	TwoProductExactHolds	同上，没有陈述以它为假设
+HalfUlpBound	义务定义	kalyx@c5bf258aa:verification/Kalyx/Spec/Binary64/Format.lean:119-120	-	RoundingBounds	只证过“半 ulp 界推出相对误差界”
+RelativeBound	义务定义	kalyx@c5bf258aa:verification/Kalyx/Spec/Binary64/Format.lean:124-126	-	RoundingBounds	由半 ulp 界得出

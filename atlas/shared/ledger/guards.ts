@@ -100,14 +100,36 @@ export interface GuardRefusal {
 const refuse = (code: string, reason: string): GuardRefusal => ({ code, reason });
 const own = <T>(m: Record<string, T>, k: string): T | undefined => (Object.hasOwn(m, k) ? m[k] : undefined);
 
-/** The number subject of a prefix: `DD-12` for a finding prefix, `OD-D12` for a decision prefix, `ADR-0090` for ADR. */
-export const numberSubject = (prefix: string, n: number): string =>
-  (prefix.startsWith('OD-') ? `${prefix}${n}` : prefix === 'ADR' ? `ADR-${String(n).padStart(4, '0')}` : `${prefix}-${n}`);
+/**
+ * The number subject of a prefix: `DD-12` for a finding prefix, `OD-D12` for a decision prefix, `ADR-0090` for ADR.
+ * Finding and decision numbers have at least two digits (引用的写法): `FD-06`, `OD-D01` (DD-494).
+ */
+export const numberSubject = (prefix: string, n: number): string => {
+  const digits = String(n).padStart(prefix === 'ADR' ? 4 : 2, '0');
+  return prefix.startsWith('OD-') ? `${prefix}${digits}` : `${prefix}-${digits}`;
+};
 
 /** The prefix and number of a finding or decision subject. */
 export function splitNumber(subject: string): { prefix: string; n: number } | undefined {
   const m = /^(OD-[A-Z])([0-9]+)$/.exec(subject) ?? /^([A-Z]+)-([0-9]+)$/.exec(subject);
   return m ? { prefix: m[1], n: Number(m[2]) } : undefined;
+}
+
+/**
+ * A number written by hand has the form `numberSubject` gives: `FD-6` for `FD-06` is refused, because
+ * the gate refuses it once it is stored and exported, and the ledger only grows (DD-494).
+ */
+function numberForm(subject: string): GuardRefusal | null {
+  const num = splitNumber(subject);
+  const form = num && numberSubject(num.prefix, num.n);
+  return form === undefined || subject === form ? null : refuse('number-form', `${subject} is written ${form}`);
+}
+
+/** A new finding or decision number: in the project's lease, and written as `numberSubject` writes it. */
+function newNumberGuard(g: Group, ev: GuardEvent): GuardRefusal | null {
+  const num = splitNumber(ev.subject);
+  if (!num || !leased(g, num.prefix, num.n)) return refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
+  return numberForm(ev.subject);
 }
 
 /** The events that take a new number (写入者: a finding's or a decision's registration, not its correction; id.lease). */
@@ -243,8 +265,7 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
         if (d.state !== 'open') return refuse('decision-not-open', `${ev.subject} is answered: its registration is not corrected`);
         return d.seq === ev.corrects ? null : refuse('not-the-registration', `${ev.subject}'s registration in force is seq ${d.seq}, not ${ev.corrects}`);
       }
-      const num = splitNumber(ev.subject);
-      return num && leased(g, num.prefix, num.n) ? null : refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
+      return newNumberGuard(g, ev);
     }
     case 'decision.answer': {
       const d = own(g.decisions, ev.subject);
@@ -309,8 +330,8 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
         return f.registered === ev.corrects ? null : refuse('not-the-registration', `${ev.subject}'s registration in force is seq ${f.registered}, not ${ev.corrects}`);
       }
       if (f) return refuse('finding-exists', `${ev.subject} is registered; a correction carries corrects`);
-      const num = splitNumber(ev.subject);
-      if (!num || !leased(g, num.prefix, num.n)) return refuse('number-not-leased', `${ev.subject} is not in ${ev.project}'s lease`);
+      const number = newNumberGuard(g, ev);
+      if (number) return number;
       const a = assigneesGuard(ctx, ev, pl.assignees);
       if (a) return a;
       if (typeof pl.from !== 'string') return null;
@@ -343,7 +364,10 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
       const ids: unknown[] = typeof pl.to_id === 'string' ? [pl.to_id] : Array.isArray(pl.to_id) ? pl.to_id : [];
       if (ids.length !== to.length) return refuse('to-id-mismatch', `to_id names ${ids.length} number(s) for ${to.length} project(s)`);
       for (let i = 0; i < to.length; i++) {
-        if (ids[i] !== '-' && ownerOf(ctx.spec, String(ids[i])) !== to[i]) return refuse('to-id-project', `${String(ids[i])} is not a finding of ${to[i]}`);
+        if (ids[i] === '-') continue;
+        if (ownerOf(ctx.spec, String(ids[i])) !== to[i]) return refuse('to-id-project', `${String(ids[i])} is not a finding of ${to[i]}`);
+        const form = numberForm(String(ids[i]));
+        if (form) return form;
       }
       return null;
     }
