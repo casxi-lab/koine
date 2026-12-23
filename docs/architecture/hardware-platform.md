@@ -56,6 +56,6 @@ CM5 与 Pi 5 是同一 BCM2712 与 RP1。本文的启动、地址、设备与驱
 
 开发板 Pi 5 整板：官方建议合适的 5V/5A USB-C 电源，持续负载时主动散热有利于性能；该电源额定值不是整机持续耗电量。[官方硬件与供电说明](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html)。开发板 CM5 加官方 CM5 IO Board 经板上的 USB-C 输入 5 V（见 [CM5](#cm5) 一节）。
 
-两族的首版整机样机用 CM5 加 kyto 自研载板（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）：接口、安装孔、散热件/风扇、连接器与线缆空间按 CM5 数据手册的机械图与载板重新确定，不沿用 Pi 5 整板或 Zero 的形态；上电与断电时序、电源按钮与 USB 下游的总电流由载板实现；USB-C 的供电协商由载板上的 PD 受电控制器做，CC1、CC2 不接 CM5（[ADR-0115](../decisions/0115-kyto-power-decision.md) 决策 9）；整机 5 V 由电池经载板变换供给，CM5 不做 USB PD 协商，要在 EEPROM 写 `PSU_MAX_CURRENT` 报电源能力（固件据此跳过协商，按所写电流对待电源），写 EEPROM 须负责人授权：清单内的设定一次授权，清单外逐次（[ADR-0041](../decisions/0041-kyto-long-term-plan.md) 决策 23）；5 V 轨按 CM5 的 5 V 2.5 A 预算加载板负载的合计设计；CM5 的被动散热少于 Pi 5 整板，整机的散热件与风扇另行设计（事实见 [CM5](#cm5) 一节）。
+两族的首版整机样机用 CM5 加 kyto 自研载板（[ADR-0039](../decisions/0039-kyto-form-families-and-cm5-platform.md)）：接口、安装孔、散热件/风扇、连接器与线缆空间按 CM5 数据手册的机械图与载板重新确定，不沿用 Pi 5 整板或 Zero 的形态；上电与断电时序、电源按钮与 USB 下游的总电流由载板实现；USB-C 的供电协商由载板上的 PD 受电控制器做，CC1、CC2 不接 CM5（[ADR-0115](../decisions/0115-kyto-power-decision.md) 决策 9）；整机 5 V 由载板上的变换器供给，CM5 不做 USB PD 协商，要在 EEPROM 写 `PSU_MAX_CURRENT` 报电源能力（固件据此跳过协商，按所写电流对待电源），写 EEPROM 须负责人授权：清单内的设定一次授权，清单外逐次（[ADR-0041](../decisions/0041-kyto-long-term-plan.md) 决策 23）；5 V 轨按 CM5 的 5 V 2.5 A 预算加载板负载的合计设计；CM5 的被动散热少于 Pi 5 整板，整机的散热件与风扇另行设计（事实见 [CM5](#cm5) 一节）。
 
 开发阶段先以稳定外部供电验证。后续实测空闲、CAS/证明编译负载、显示和外设功耗，连同风扇、温度/降频、关机/唤醒行为定义电池和续航。裸机下风扇、温度和电源按钮管理也需要驱动/策略，不因板卡自带接口而自动具备。便携计算器目标保留，尺寸和续航指标尚未冻结。
