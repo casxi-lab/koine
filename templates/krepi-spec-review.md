@@ -9,7 +9,7 @@ findings: []
 
 # 规格审查记录：待填写 Task ID 第 n 轮
 
-按 [证明驱动开发规范](../docs/governance/proof-development.md#规格审查) 的陈述审查填写，适用于规格行、精化行与组合行的陈述 PR。每轮一个文件，放在 `progress/history/krepi/`，从阶段状态页对应任务行链接。本模板的链接相对 `templates/`，复制后改为相对历史目录。YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`task` 是被审的 Task ID，`baseline` 是本轮审查所据的提交（下面“审查对象”一条中的确定提交，写作 `krepi@` 加提交号），`prs` 是被审的 krepi PR（写作 `krepi#` 加编号），`findings` 列出本轮登记的发现，没有时删去该行。
+按 [证明驱动开发规范](../docs/governance/proof-development.md#规格审查) 的陈述审查填写，适用于规格行、精化行与组合行的陈述 PR。krepi 只做到 A2 的组件，规格 PR 也用它：“复核者”一行与“负责人批准”一条写“不适用（A2）”，“要求的修改”一条写确认者核对的提交，清单末尾另加对照表、改错试验、核登记的原文三行（[验证分级](../plans/krepi.md#验证分级)）。每轮一个文件，放在 `progress/history/krepi/`，从阶段状态页对应任务行链接。本模板的链接相对 `templates/`，复制后改为相对历史目录。YAML 头按 [文档元数据](../docs/governance/metadata.md#历史记录) 填写：`task` 是被审的 Task ID，`baseline` 是本轮审查所据的提交（下面“审查对象”一条中的确定提交，写作 `krepi@` 加提交号），`prs` 是被审的 krepi PR（写作 `krepi#` 加编号），`findings` 列出本轮登记的发现，没有时删去该行。
 
 - Task ID / 日期与时区：待填写
 - 审查对象：krepi PR 编号与本轮审查的确定提交；组件；规格、性质与 STP 模块；本 PR 改动的陈述哈希（`verification/statements.json`）
