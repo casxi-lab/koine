@@ -29,7 +29,7 @@
 | kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D4 勾选；批 4（ready）；[2026-12-22-m00-t02-decision](../../progress/history/kyto/2026-12-22-m00-t02-decision.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 4（ready）；[2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
 
 ## 待负责人决定
 
@@ -39,6 +39,8 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-M25 | 翻盖产品屏选哪一款，要不要另买样件？形态已锁 6.67″ 20:9 | `kyto/0.1/E00/T03`、`kyto/0.1/E00/T03#D5` | 选东星强 DXQ667003-V0（与横握同款），不另买，用横握已授权的 2 块；选 DXQ667003-V0，另加买 2 块给翻盖；暂不选定，等横握样件实测之后再定 |
+| OD-M26 | 翻盖键盘选哪一种，要不要另买样件？键距 11.2 × 10.2 mm，两套形态都要带指点装置 | `kyto/0.1/E00/T04`、`kyto/0.1/E00/T04#D5` | 选金属穹顶片加定制面膜加 RP2040（与横握同类），不另买；选同一种，另加买 6 片穹顶片给翻盖；暂不选定，等横握键盘实测手感之后再定 |
 
 ### 已决定
 
@@ -66,7 +68,7 @@
 | OD-M21 | 2026-12-22 | 锁 6.67″ 20:9，留 A1 与 A3，唯一形态到 0.2 打印草模再定；正式图照纸模的尺寸与布局；授权到提案改版合并，预算 ≤3 → ≤4 PR（第 207 批题 1、2、4 与第 208 批） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
 | OD-M22 | 2026-12-22 | 1.0 就装，照 v4 图纸的画法，随改版修订长期规划（第 207 批题 3） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
 | OD-M23 | 2026-12-22 | A1 重画放大，去掉备用驱动板的位置，和 A3 一起留到 0.2 打印草模；超过 185 × 95 × 21 mm 再问；A1 也装指点装置，与 A3 相同（第 209 批题 1、2） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
-| OD-M24 | 2026-12-22 | 批准合并；A1 用哪款电池留到电源选型时由负责人定（第 210 批题 1） | — |
+| OD-M24 | 2026-12-22 | 批准合并；A1 用哪款电池留到电源选型时由负责人定（第 210 批题 1） | [2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
 
 ## 发现登记
 
