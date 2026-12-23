@@ -5,7 +5,7 @@ tasks: [kalyx/0.3/V00/T03, kalyx/0.3/V03/T01, kalyx/0.3/V05/T01, kalyx/0.3/V02/T
 baseline: [koine@001aa2360, kalyx@c5bf258aa, krepi@d2d42f229]
 artifacts: [progress/data/kalyx-0.3/od-c81-plan-change.tsv]
 artifact_rows: {progress/data/kalyx-0.3/od-c81-plan-change.tsv: 65}
-artifact_sha256: {progress/data/kalyx-0.3/od-c81-plan-change.tsv: e3cbac40c5865e05b421d8f383b38568c4a7dbd5f68f510a77ab1d3b1aaf5a7d}
+artifact_sha256: {progress/data/kalyx-0.3/od-c81-plan-change.tsv: a2ed8f067ff51618ddcf832209f2c7b93f30d45acb54a55a17a79a9ba37c0025}
 resolves: [OD-C81]
 ---
 

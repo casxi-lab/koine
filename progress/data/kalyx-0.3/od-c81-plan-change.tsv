@@ -63,4 +63,4 @@ seq	location	category	before	after	basis
 62	plans/kalyx.md:59	变更	版本内不再同步，经计划变更追加的除外	不改：一般规则，已含本次的情形	规则推出
 63	plans/kalyx-target-scope.md:456	变更	版本内经计划变更可以追加	不改：一般规则，已含本次的情形	规则推出
 64	docs/decisions/0096-kalyx-0.3-instantiation.md:249	预算	62 个任务、209 个 PR、完整门 50 次	不改：ADR 正文是实例化时的决定，其中决策 1 已写明可以经计划变更追加同步	规则推出
-65	progress/projects/kalyx-0.3.md	计数与摘要	0.3 阶段状态（指向页）	不改：状态由台账推出；里程碑 kalyx/0.3/V00 加了未完成的行，会由 COMPLETE 回到 IN PROGRESS	规则推出
+65	progress/projects/kalyx-0.3.md:1	计数与摘要	0.3 阶段状态（指向页）	不改：状态由台账推出；里程碑 kalyx/0.3/V00 加了未完成的行，会由 COMPLETE 回到 IN PROGRESS	规则推出
