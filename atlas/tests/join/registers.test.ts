@@ -310,6 +310,8 @@ describe('join: registers and counts', () => {
     const read = originReader(marks.origins(core, old).origins), fields = ['state', 'question', 'concerns', 'tasks', 'decidedBy', 'decidedText'];
     expect(core.entities.find(x => x.id === 'OD-K15')).toMatchObject({ question: '威胁模型与完整性策略', tasks: ['krepi/0.1/F01/T00'] });
     expect(['OD-K13', 'OD-K15'].map(id => fields.map(f => read.of('owner-decision', id, f)))).toEqual([fields.map(() => 'old'), ['column', 'old', 'old', 'old', 'old', 'column']]);
+    expect(core.edges.filter(x => x.kind === 'concludes' && x.to !== 'OD-K14' && !x.aggregate).map(x => `${x.from} ${x.to} ${read.edge(x)}`).sort())
+      .toEqual(['ADR-0020 OD-K12 old', 'ADR-0020 OD-K15 old', 'ADR-0021 OD-K13 old']);
   });
 
   it('names only the ADR the status page pairs with the OD, or one that names it, as deciding it', () => {

@@ -57,7 +57,7 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
     const [a, c] = [of3('a02-t01'), of3('a03-t01')], page = 'progress/projects/koine-0.3.md';
     const budget = { raw: 'M，≤3 PR', count: 3, unit: 'PR' } as never;
     const { of } = marked({
-      tasks: [{ id: A, budget }, { id: C, budget }], prs: ['krepi#42', 'krepi#43'], findings: ['DD-101', 'DD-102', 'DD-103'],
+      tasks: [{ id: A, budget }, { id: C, budget }], prs: ['krepi#42', 'krepi#43', 'krepi#44'], findings: ['DD-101', 'DD-102', 'DD-103'],
       records: [
         { path: a.start, text: `# 开工记录：${A}\n\n日期：2026-12-08\n` },
         { path: c.start, text: `---\nkind: start\ndate: 2026-12-08\ntask: ${C}\n---\n\n# 开工记录：${C}\n` },
@@ -80,7 +80,7 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
       input.contracts = { entities: [component], edges: [], diagnostics: [], repos: ['krepi'] } as unknown as typeof input.contracts;
       const row = { kind: 'task', work: 'COMPLETE', result: 'PASS', page, src };
       input.status.status = {
-        [A]: { id: A, ...row, findingEvents: [{ finding: 'DD-103', event: 'registered' }] }, [C]: { id: C, ...row },
+        [A]: { id: A, ...row, note: '实现 krepi#44', findingEvents: [{ finding: 'DD-103', event: 'registered' }] }, [C]: { id: C, ...row },
       } as unknown as typeof input.status.status;
       input.status.nextItems = [{ task: A, ordinal: 1, raw: `\`${A}\`（活动）`, tags: ['活动'], tagsRaw: '活动', body: '', src }] as unknown as typeof input.status.nextItems;
       input.timeline.statePermits = new Map([['DD-101', new OldReading().permit({ kind: 'page', file: page, project: 'koine', stage: '0.3' })!]]);
@@ -92,6 +92,8 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
     expect([of('koine/0.3/A02', 'records'), of('koine/0.3/A03', 'records')]).toEqual([{ records: 'old' }, { records: 'derived' }]);
     expect([of('krepi#42', 'records'), of('krepi#43', 'records')]).toEqual([{ records: 'old' }, { records: 'derived' }]);
     expect([of(`${A}#D2`, 'progress', 'denominator'), of(`${C}#D2`, 'progress', 'denominator')]).toEqual([{ progress: 'old', denominator: 'old' }, { progress: 'derived', denominator: 'derived' }]);
+    // a PR that only the note of a task's row names
+    expect(['krepi#42', 'krepi#43', 'krepi#44'].map(id => of(id, 'tasks').tasks)).toEqual(['derived', 'derived', 'old']);
     const finding = ['sourceTask', 'sourceRecord', 'stateHistory'];
     expect([of('DD-101', ...finding), of('DD-102', ...finding)]).toEqual(['old', 'derived'].map(o => Object.fromEntries(finding.map(f => [f, o]))));
     // the note of the task's row, and its item of 下一步
@@ -117,8 +119,8 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
 
   it('a finding on the page of a stage closed before the switch: the cells are the columns\', what its wording says is old, its state may be the export\'s', () => {
     const row = (id: string, more: Record<string, unknown>) => ({ id, src: { repo: 'casxi-build', path: 'progress/projects/koine-0.2.md', sha: '0'.repeat(40), line: 9 }, stateSource: 'column', sourceText: '批 1', day: '2026-11-20', assignees: [], ...more });
-    const { of } = marked({ tasks: [{ id: A }], records: [], findings: ['DD-101', 'DD-102', 'DD-103'] }, input => {
-      const rows = [row('DD-101', { sameAs: ['DD-102'], rejectedBy: 'DD-102', transferredTo: 'DD-102', sourceTask: A, sourceRecord: `${RECORDS}/2026-11-20-a02-t01-start.md` }), row('DD-102', { ledger: { seq: 7 } }), row('DD-103', { sourceText: undefined, sourcePr: 'casxi-build#9' })];
+    const { of } = marked({ tasks: [{ id: A }], records: [], findings: ['DD-101', 'DD-102', 'DD-103', 'DD-104'] }, input => {
+      const rows = [row('DD-101', { sameAs: ['DD-102'], rejectedBy: 'DD-102', transferredTo: 'DD-102', sourceTask: A, sourceRecord: `${RECORDS}/2026-11-20-a02-t01-start.md` }), row('DD-102', { ledger: { seq: 7 } }), row('DD-103', { sourceText: undefined, sourcePr: 'casxi-build#9' }), row('DD-104', { stateSource: 'text', assignees: undefined })];
       input.status.entities = input.status.entities.map(e => ({ ...e, ...rows.find(r => r.id === e.id) }) as unknown as Entity);
     });
     expect(of('DD-101', 'text', 'day', 'sourceText', 'state', 'ownerTasks', 'assignees')).toEqual({ text: 'column', day: 'column', sourceText: 'column', state: 'column', ownerTasks: 'column', assignees: 'column' });
@@ -126,6 +128,8 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
     expect(of('DD-101', 'rejectedBy', 'sameAs', 'transferredTo', 'sourceTask', 'sourceRecord')).toEqual({ rejectedBy: 'old', sameAs: 'old', transferredTo: 'old', sourceTask: 'old', sourceRecord: 'old' });
     // a table without the 来源 column: the text names the PR
     expect(of('DD-103', 'sourcePr')).toEqual({ sourcePr: 'old' });
+    // and without 状态 and 承接任务, the text says both
+    expect(of('DD-104', 'state', 'ownerTasks')).toEqual({ state: 'old', ownerTasks: 'old' });
     expect(of('DD-102', 'text', 'state', 'ownerTasks')).toEqual({ text: 'column', state: 'ledger', ownerTasks: 'ledger' });
   });
 
@@ -141,11 +145,12 @@ describe('the origin marks of the join (koine/0.3/A02/T01 D4)', () => {
   it('an ADR with front matter and one without: its fields and edges are the field\'s, or old', () => {
     const { of, read } = marked({
       tasks: [{ id: A }], records: [],
-      adrs: [{ id: 'ADR-0901', delivers: [`${A}#D1`], frontMatter: { status: 'accepted' } as never }, { id: 'ADR-0902', delivers: [`${A}#D2`], fromFrontMatter: false }],
-    });
+      adrs: [{ id: 'ADR-0901', delivers: [`${A}#D1`], frontMatter: { status: 'accepted' } as never }, { id: 'ADR-0902', delivers: [`${A}#D2`], basis: ['ADR-0901'], relations: [{ type: 'amends', to: 'ADR-0901' }] as never, fromFrontMatter: false }],
+    }, input => input.adrs.edges.push({ kind: 'adr', from: 'ADR-0902', to: 'ADR-0901', structured: false }));
     expect([of('ADR-0901', 'delivers', 'projects', 'concludes', 'status'), of('ADR-0902', 'delivers', 'projects', 'concludes', 'status')])
       .toEqual([{ delivers: 'field', projects: 'field', concludes: 'field', status: 'field' }, { delivers: 'old', projects: 'old', concludes: 'old', status: 'derived' }]);
     expect([read.edge({ kind: 'delivers', from: 'ADR-0901', to: `${A}#D1` }), read.edge({ kind: 'delivers', from: 'ADR-0902', to: `${A}#D2` })]).toEqual(['field', 'old']);
+    expect((['basis', 'adr'] as const).map(kind => read.edge({ kind, from: 'ADR-0902', to: 'ADR-0901' }))).toEqual(['old', 'old']);
     // the ADRs of a task: one read without front matter makes the whole old
     expect(of(A, 'adrs', 'adrLinks')).toEqual({ adrs: 'old', adrLinks: 'old' });
   });
