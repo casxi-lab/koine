@@ -9,8 +9,8 @@
 | --- | --- | --- | --- |
 | kyto/0.1/H00 | COMPLETE | PASS | HIL 首版；4 个任务；T00–T03 COMPLETE |
 | kyto/0.1/H01 | COMPLETE | PASS | HIL 输入注入与显示采集（第一段）；2 个任务；T00、T01 COMPLETE |
-| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 COMPLETE；T02–T04 IN PROGRESS |
-| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00、T01 COMPLETE；T02 BLOCKED |
+| kyto/0.1/E00 | IN PROGRESS | NOT RUN | 两族产品屏、键盘与电源的比较与选型；5 个任务；T00、T01 COMPLETE；T02、T03 IN PROGRESS；T04 BLOCKED |
+| kyto/0.1/M00 | IN PROGRESS | NOT RUN | 工具与结构草模；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 
 ## 任务
 
@@ -26,10 +26,10 @@
 | kyto/0.1/E00/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-15-e00-t01-close](../../progress/history/kyto/2026-12-15-e00-t01-close.md) |
 | kyto/0.1/E00/T02 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2；[2026-11-22-e00-t02-stop](../../progress/history/kyto/2026-11-22-e00-t02-stop.md) |
 | kyto/0.1/E00/T03 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t03-stop](../../progress/history/kyto/2026-12-13-e00-t03-stop.md) |
-| kyto/0.1/E00/T04 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
+| kyto/0.1/E00/T04 | BLOCKED | NOT RUN | D1–D4 勾选；批 2；[2026-12-13-e00-t04-stop](../../progress/history/kyto/2026-12-13-e00-t04-stop.md) |
 | kyto/0.1/M00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-m00-t00-close](../../progress/history/kyto/2026-11-15-m00-t00-close.md) |
 | kyto/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 9；[2026-12-16-m00-t01-close](../../progress/history/kyto/2026-12-16-m00-t01-close.md) |
-| kyto/0.1/M00/T02 | BLOCKED | NOT RUN | D4 勾选；批 3（ready）；[2026-12-22-m00-t02-decision](../../progress/history/kyto/2026-12-22-m00-t02-decision.md) |
+| kyto/0.1/M00/T02 | IN PROGRESS | NOT RUN | D4 勾选；批 4（opened）；[2026-12-22-m00-t02-decision](../../progress/history/kyto/2026-12-22-m00-t02-decision.md) |
 
 ## 待负责人决定
 
