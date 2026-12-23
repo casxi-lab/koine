@@ -1,0 +1,49 @@
+row	source	test	case	cases	entries	contract	batch	note
+ipc-admission-1	casxi-system@ec8305c:src/ipc/tests/admission.rs:4	results.rs::ipc_admission_1	重放	7	`call`, `receive`, `reply`	IPCC:1348	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-admission-2	casxi-system@ec8305c:src/ipc/tests/admission.rs:43	results.rs::ipc_admission_2	重放	12	`call`, `receive`, `reply`	IPCC:1349	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-admission-3	casxi-system@ec8305c:src/ipc/tests/admission.rs:72	results.rs::ipc_admission_3	重放	10	`call`, `receive`, `reply_deleted`, `settle`	IPCC:1350	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 close
+ipc-admission-4	casxi-system@ec8305c:src/ipc/tests/admission.rs:112	results.rs::ipc_admission_4	重放	8	`call`, `receive`	IPCC:1351	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 derive、install
+ipc-admission-5	casxi-system@ec8305c:src/ipc/tests/admission.rs:142	results.rs::ipc_admission_5	重放	8	`call`	IPCC:1352	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 add
+ipc-admission-6	casxi-system@ec8305c:src/ipc/tests/admission.rs:163	results.rs::ipc_admission_6	重放	8	`call`, `receive`, `reply`	IPCC:1353	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 reply_generation
+ipc-admission-7	casxi-system@ec8305c:src/ipc/tests/admission.rs:188	results.rs::ipc_admission_7	重放	3	`init_endpoint`, `settle`	IPCC:1354	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-closure-1	casxi-system@ec8305c:src/ipc/tests/closure.rs:4	results.rs::ipc_closure_1	重放	40	`call`, `drain_step`, `receive`, `reply`, `settle`	IPCC:1364	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-closure-2	casxi-system@ec8305c:src/ipc/tests/closure.rs:37	results.rs::ipc_closure_2	重放	11	`call`, `drain_step`, `has_call`, `receive`, `settle`	IPCC:1365	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 add
+ipc-closure-3	casxi-system@ec8305c:src/ipc/tests/closure.rs:62	results.rs::ipc_closure_3	重放	5	`call`, `drain_step`	IPCC:1366	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-closure-4	casxi-system@ec8305c:src/ipc/tests/closure.rs:99	results.rs::ipc_closure_4	重放	13	`call`, `drain_step`, `receive`, `reply`, `settle`	IPCC:1367	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 release
+ipc-lifetime-1	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:4	results.rs::ipc_lifetime_1	重放	10	`call`, `drain_step`, `receive`, `reply`	IPCC:1376	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 release
+ipc-lifetime-2	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:35	results.rs::ipc_lifetime_2	重放	15	`call`, `drain_step`, `receive`, `reply`, `settle`	IPCC:1377	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 reap
+ipc-lifetime-3	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:67	results.rs::ipc_lifetime_3	重放	7	`call`, `drain_step`, `receive`	IPCC:1378	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 add、release
+ipc-lifetime-4	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:94	results.rs::ipc_lifetime_4	重放	7	`call`, `receive`, `reply`	IPCC:1379	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 add
+ipc-lifetime-5	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:121	-	不适用	0	-	IPCC:1380	2	理由写进移植记录：结果在等待结束时写进保存的上下文，没有“取走”与 NotCompleted（IPCS:898）
+ipc-lifetime-6	casxi-system@ec8305c:src/ipc/tests/lifetime.rs:148	results.rs::ipc_lifetime_6	重放	8	`call`, `settle`	IPCC:1381	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 install、reap、respawn
+ipc-ordering-1	casxi-system@ec8305c:src/ipc/tests/ordering.rs:4	results.rs::ipc_ordering_1	重放	7	`call`, `receive`, `settle`	IPCC:1390	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-ordering-2	casxi-system@ec8305c:src/ipc/tests/ordering.rs:22	results.rs::ipc_ordering_2	重放	10	`call`, `receive`, `reply`, `settle`	IPCC:1391	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-ordering-3	casxi-system@ec8305c:src/ipc/tests/ordering.rs:54	results.rs::ipc_ordering_3	重放	10	`call`, `drain_step`, `receive`, `reply`, `settle`	IPCC:1392	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-ordering-4	casxi-system@ec8305c:src/ipc/tests/ordering.rs:91	results.rs::ipc_ordering_4	重放	12	`call`, `receive`, `reply`, `settle`	IPCC:1393	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-ordering-5	casxi-system@ec8305c:src/ipc/tests/ordering.rs:121	results.rs::ipc_ordering_5	重放	8	`call`, `receive`, `reply`, `settle`	IPCC:1394	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+ipc-ordering-6	casxi-system@ec8305c:src/ipc/tests/ordering.rs:146	-	不适用	0	-	IPCC:1395	2	理由写进移植记录：一次启动内时间不倒退，没有入口检查它（IPCS:898）
+ipc-ordering-7	casxi-system@ec8305c:src/ipc/tests/ordering.rs:180	results.rs::ipc_ordering_7	重放	7	`call`, `receive`, `reply`, `settle`	IPCC:1396	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 add
+abi-ipc-authority-1	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:4	results.rs::abi_ipc_authority_1	重放	3	`call`, `receive`	IPCC:1405	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-authority-2	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:23	results.rs::abi_ipc_authority_2	重放	3	`call`, `receive`	IPCC:1406	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-authority-3	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:42	results.rs::abi_ipc_authority_3	部分	4	`call`, `receive`	IPCC:1407	2	线程 capability 的查询属 lifecycle，不在文件中；经它的 call 与 receive 重放；夹具另代行 install
+abi-ipc-authority-4	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:69	results.rs::abi_ipc_authority_4	重放	6	`call`, `receive`, `reply`	IPCC:1408	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 install
+abi-ipc-authority-5	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:92	results.rs::abi_ipc_authority_5	重放	3	`call`	IPCC:1409	3	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 reap、respawn
+abi-ipc-authority-6	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:142	results.rs::abi_ipc_authority_6	重放	3	`call`	IPCC:1410	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 derive
+abi-ipc-authority-7	casxi-system@ec8305c:src/abi/ipc/tests/authority.rs:157	results.rs::abi_ipc_authority_7	部分	9	`call`, `receive`, `settle`	IPCC:1411	3	撤权步解除暂停属 waits（unpause，krepi/0.1/F03/T03）；以 Revoked 结束、暂停、撤权、阻塞的 receive 与被拒的 call 重放；夹具另代行 derive、revoke
+abi-ipc-lifecycle-1	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:4	results.rs::abi_ipc_lifecycle_1	重放	9	`call`, `receive`, `reply`	IPCC:1420	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-2	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:32	results.rs::abi_ipc_lifecycle_2	重放	6	`call`, `receive`, `reply`	IPCC:1421	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-3	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:57	results.rs::abi_ipc_lifecycle_3	重放	7	`call`, `receive`, `reply`, `settle`	IPCC:1422	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-4	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:70	results.rs::abi_ipc_lifecycle_4	重放	5	`call`, `receive`, `reply`, `settle`	IPCC:1423	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-5	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:82	results.rs::abi_ipc_lifecycle_5	重放	5	`call`, `drain_step`, `settle`	IPCC:1424	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-6	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:103	results.rs::abi_ipc_lifecycle_6	重放	9	`call`, `receive`, `reply_deleted`, `settle`	IPCC:1425	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-7	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:119	results.rs::abi_ipc_lifecycle_7	重放	10	`call`, `receive`, `reply`	IPCC:1426	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-lifecycle-8	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:148	-	不适用	0	-	IPCC:1427	2	理由写进移植记录：时间不倒退，且没有关闭 endpoint 的操作（IPCS:898）
+abi-ipc-lifecycle-9	casxi-system@ec8305c:src/abi/ipc/tests/lifecycle.rs:168	results.rs::abi_ipc_lifecycle_9	重放	4	`call`, `drain_step`, `settle`	IPCC:1428	3	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-validation-1	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:4	-	不适用	0	-	IPCC:1437	2	理由写进移植记录：版本与操作号由分派组件在本页入口之前拒绝（dispatch 契约 Vectors of other pages）
+abi-ipc-validation-2	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:31	-	不适用	0	-	IPCC:1438	2	理由写进移植记录：保留寄存器由分派组件在本页入口之前拒绝（dispatch 契约 Vectors of other pages）
+abi-ipc-validation-3	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:61	results.rs::abi_ipc_validation_3	重放	12	`call`, `receive`	IPCC:1439	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-validation-4	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:79	results.rs::abi_ipc_validation_4	部分	6	`call`	IPCC:1440	2	CPU 的最早截止属 waits（first_deadline，krepi/0.1/F03/T03）；排队的 call 与它的 64 位截止重放
+abi-ipc-validation-5	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:94	results.rs::abi_ipc_validation_5	重放	10	`call`, `receive`, `reply`	IPCC:1441	2	原型独有的断言不适用（契约该行），理由抄进移植记录
+abi-ipc-validation-6	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:117	results.rs::abi_ipc_validation_6	重放	5	`call`, `receive`	IPCC:1442	2	原型独有的断言不适用（契约该行），理由抄进移植记录；夹具另代行 derive、send
+abi-ipc-validation-7	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:148	-	不适用	0	-	IPCC:1443	2	理由写进移植记录：原型的第二个分派器不存在（IPCS:898）
+abi-ipc-validation-8	casxi-system@ec8305c:src/abi/ipc/tests/validation.rs:175	-	不适用	0	-	IPCC:1444	2	理由写进移植记录：操作号与状态号属 ABI 清单（IPCS:898）
