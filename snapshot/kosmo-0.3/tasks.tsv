@@ -1,18 +1,18 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
 kosmo/0.3/F00/T00	COMPLETE	PASS	生效	1	opened	-	-	-	-	否	D1;D2;D3;D4	-	9846
 kosmo/0.3/F00/T01	COMPLETE	PASS	生效	2	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10030
-kosmo/0.3/F00/T02	IN PROGRESS	NOT RUN	生效	3	opened	-	-	-	-	是	D1;D2;D3;D4;D5;D6	-	10259
+kosmo/0.3/F00/T02	COMPLETE	PASS	生效	3	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10266
 kosmo/0.3/F00/T03	COMPLETE	PASS	生效	1	ready	-	-	-	-	否	D1;D2;D3	-	9785
-kosmo/0.3/F01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kosmo/0.3/F01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 kosmo/0.3/F01/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F01/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F01/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kosmo/0.3/F02/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kosmo/0.3/F02/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kosmo/0.3/F02/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kosmo/0.3/F02/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 kosmo/0.3/F02/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F02/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F02/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kosmo/0.3/F02/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kosmo/0.3/F02/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 kosmo/0.3/F03/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F03/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
@@ -27,6 +27,6 @@ kosmo/0.3/F07/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F07/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F07/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F07/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kosmo/0.3/F08/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kosmo/0.3/F08/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 kosmo/0.3/F08/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/P00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
