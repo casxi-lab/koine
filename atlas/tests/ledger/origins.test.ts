@@ -13,6 +13,7 @@ import { board, boardText } from '../../query/board.ts';
 import type { Core, Origin, Task } from '../../shared/model.ts';
 import { edgeKey, originReader } from '../../shared/origins.ts';
 import type { BoardProject } from '../../shared/query.ts';
+import { CLOSED_BY } from '../../extractor/lib/ledger-view.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
@@ -100,7 +101,7 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect(p.sources).toMatchObject({ old: 0, derived: 0, field: 0, column: 1 });
 
     const all = board(core, [], []);
-    expect(all.switched).toEqual({ old: 0, oldCallsOutsideD3: 0, oldCallsRolledBack: 0 });
+    expect(all.switched).toEqual({ old: 0, oldCallsOutsideD3: 0 });
     expect(all.projects.map(x => [x.project, x.switched])).toEqual([['koine', true], ...all.notSwitched.map(x => [x.project, false])]);
     expect(all.notSwitched.map(x => x.project).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'kyto']);
     expect(all.notSwitched.filter(x => x.old === 0 || x.oldCalls === 0)).toEqual([]);
@@ -108,7 +109,7 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect([kosmo.sources.ledger, kosmo.findings!.every(f => f.state.source === 'column')]).toEqual([0, true]);
     // the text and the JSON are the same for the same bundle, and name the projects that are not switched apart
     expect(boardText(board(core, [], []))).toBe(boardText(all));
-    expect(boardText(all)).toContain('switched: old values 0; old calls outside D3 0, for a project rolled back 0\n\nnot switched, counted apart\n');
+    expect(boardText(all)).toContain('switched: old values 0; old calls outside D3 0\n\nnot switched, counted apart\n');
 
     // the marks: each value of a marked field has one, `old` only with a call of the old reading for its project
     expect(core.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
@@ -143,22 +144,39 @@ describe('the board of a switched project (koine/0.3/A02/T01 D4)', () => {
     expect(less.slots!.count).toEqual({ value: 4, source: 'derived' });
   });
 
-  it('a project rolled back is read from its page again, and its calls are counted apart', LIMIT, async () => {
+  it('a project rolled back is the error ledger-rolled-back, which names the pull request to revert first; the wording of its page is not read (OD-D653)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
     const c = r.cutover('koine');
     await exportKoine(r, a, c, '0.3', taken(c));
-    r.merge({ 'docs/while-switched.md': '# 切换期间的一次合并\n' });
     const row = '| 编号 | 决定日期 | 结论 | 记入 |\n| --- | --- | --- | --- |\n';
-    const back = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.3', '已回退'], kosmo: ['0.1', '台账'] }), [PAGE]: edited([row, `${row}| OD-D292 | 2026-12-08 | 甲 | — |\n`]) });
+    const table = tracking({ koine: ['0.3', '已回退'], kosmo: ['0.1', '台账'] });
+    const back = r.merge({ 'docs/governance/tracking.md': table, [PAGE]: edited([row, `${row}| OD-D292 | 2026-12-08 | 甲 | — |\n`]) });
     const core = await bundle(r, back);
-    // a decision asked and answered while the project was switched: its question is that of its row on the export's page
-    expect(core.entities.find(e => e.id === 'OD-D292')).toMatchObject({ state: 'decided', stateSource: 'decided-table', question: '先写哪一节', tasks: [T04], recommendation: '甲；乙', fromRow: { path: `${SNAPSHOT}/status.md` } });
-    const read = originReader(core.origins!);
-    expect([...new Set(core.entities.filter(e => e.kind === 'task' && e.activeComputed).flatMap(t => ['active', 'activeComputed'].map(f => read.of('task', t.id, f))))]).toEqual(['old']);
+    const said = core.diagnostics.filter(d => d.code === 'ledger-rolled-back');
+    expect(said.map(d => [d.level, d.src?.path, d.src?.line])).toEqual([['error', 'docs/governance/tracking.md', table.split('\n').indexOf('| koine | 0.3 | 已回退 |') + 1]]);
+    expect(said[0].message).toContain('gives koine as 已回退');
+    expect(said[0].message).toContain(`revert ${CLOSED_BY} in a pull request of its own first`);
+    expect(CLOSED_BY).toMatch(/^koine#[1-9][0-9]{3}$/);
+    // no call of the old reading but D3's and those for the projects that are not switched; no value of koine by wording
     const all = board(core, [], []);
+    expect(all.switched).toEqual({ old: 0, oldCallsOutsideD3: 0 });
+    expect(all.notSwitched.find(p => p.project === 'koine')).toEqual({ project: 'koine', old: 0, oldCalls: 0 });
+    // its page's decided row is worded only: not read, though the export has the decision
+    expect(core.entities.some(e => e.id === 'OD-D292')).toBe(false);
+    // the columns are read, and every value has its mark: none says that it was read by wording
+    const read = originReader(core.origins!);
     expect(all.projects.find(p => p.project === 'koine')).toMatchObject({ switched: false, slots: { count: { value: 6, source: 'column' } } });
-    expect([all.switched.oldCallsRolledBack > 0, all.switched.oldCallsOutsideD3]).toEqual([true, 0]);
+    expect([...new Set(core.entities.filter(e => e.kind === 'task' && e.activeComputed).flatMap(t => ['active', 'activeComputed'].map(f => read.of('task', t.id, f))))]).toEqual(['derived']);
+    // 下一步 is not read, so the slots are not checked against it
+    expect(core.diagnostics.filter(d => ['origin-missing', 'active-slot-mismatch'].includes(d.code))).toEqual([]);
+    // the next pull request too, while the row reads so, one for each project rolled back; none at the cutover
+    const both = await bundle(r, r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.3', '已回退'], kosmo: ['0.1', '已回退'] }) }));
+    expect(both.diagnostics.filter(d => d.code === 'ledger-rolled-back').map(d => /gives (\w+) as 已回退/.exec(d.message)?.[1])).toEqual(['koine', 'kosmo']);
+    expect(board(both, [], []).switched).toEqual({ old: 0, oldCallsOutsideD3: 0 });
+    expect(board(both, ['kosmo'], []).notSwitched).toEqual([{ project: 'kosmo', old: 0, oldCalls: 0 }]);
+    expect(both.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
+    expect((await bundle(r, c)).diagnostics.filter(d => d.code === 'ledger-rolled-back')).toEqual([]);
   });
 });
 

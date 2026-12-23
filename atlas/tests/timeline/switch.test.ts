@@ -1,7 +1,7 @@
 // The tasks and project of a koine PR before and after koine's switch to the ledger (koine/0.3/A02/T01 D2, D3): before it
 // its title and branch name them (old-reading/, reason pr-before-switch); from the commit that switches koine in the
-// effectivity table on, they are those of the records the PR adds; after a rollback the title names them again. A record
-// without front matter is read by its H1 before the switch only. SYNTHETIC history in the shape of ledger.test.ts's.
+// effectivity table on, they are those of the records the PR adds, after a rollback too (OD-D653). A record without front
+// matter is read by its H1 before the switch only. SYNTHETIC history in the shape of ledger.test.ts's.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
@@ -88,15 +88,15 @@ describe('the tasks of koine\'s PRs around the switch', () => {
     expect(p.prs.map(x => x.project)).toEqual(['koine', 'koine', undefined, 'koine', 'koine', 'build', undefined]);
   });
 
-  it('after a rollback: the title\'s again', () => {
-    expect(tasks(7)).toEqual([T04]);
+  it('after a rollback: none by its title either, as while switched', () => {
+    expect(tasks(7)).toEqual([]);
   });
 
-  it('counts the calls of the old reading by reason: the PRs before the switch, the record with an H1 only, the rollback', () => {
+  it('counts the calls of the old reading by reason: the PRs before the switch, the record with an H1 only, none after the rollback', () => {
     const files = (name: string) => old.counts().filter(c => c.name === name).map(c => [c.reason, [...c.files.keys()]]);
-    expect(files('inferPrTasks')).toEqual([['pr-before-switch', ['casxi-build#1', 'casxi-build#2']], ['rolled-back', ['casxi-build#7']]]);
+    expect(files('inferPrTasks')).toEqual([['pr-before-switch', ['casxi-build#1', 'casxi-build#2']]]);
     // the same leaves are the join's to mark the tasks the title gave (TimelineResult.prPermits, D4)
-    expect([...r.prPermits].map(([pr, permit]) => [pr, permit.reason])).toEqual([['casxi-build#1', 'pr-before-switch'], ['casxi-build#2', 'pr-before-switch'], ['casxi-build#7', 'rolled-back']]);
+    expect([...r.prPermits].map(([pr, permit]) => [pr, permit.reason])).toEqual([['casxi-build#1', 'pr-before-switch'], ['casxi-build#2', 'pr-before-switch']]);
     expect(files('parseRecordHead')).toEqual([['before-switch', [`${RECORDS}/2026-12-07-g00-t04-batch1.md`]]]);
   });
 });

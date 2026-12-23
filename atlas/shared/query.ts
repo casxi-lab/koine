@@ -146,9 +146,9 @@ export interface BoardAnswer {
   projects: BoardProject[];
   /**
    * The switched projects listed: their values read by wording, and the calls of the old reading the bundle was made with,
-   * for a reason outside D3 (shared/origins.ts D3_REASONS) and for a project rolled back.
+   * for a reason outside D3 (shared/origins.ts D3_REASONS).
    */
-  switched: { old: number; oldCallsOutsideD3: number; oldCallsRolledBack: number };
+  switched: { old: number; oldCallsOutsideD3: number };
   /** The others listed: their values read by wording, and the calls for them. */
   notSwitched: { project: ProjectId; old: number; oldCalls: number }[];
   /** Core.origins.old. */

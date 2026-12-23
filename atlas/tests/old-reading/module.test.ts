@@ -69,7 +69,7 @@ describe('whether a place may be read the old way', () => {
 
   it('a staged project\'s or a maintenance record without front matter only before the project\'s switch', () => {
     for (const p of ['koine/2026-11-18-a00-t00-start.md', 'maintenance/2026-11-01-x.md']) {
-      expect([[], shadow, koine, back].map(rows => reason(rows, record(p))), p).toEqual(['before-switch', 'before-switch', undefined, 'rolled-back']);
+      expect([[], shadow, koine, back].map(rows => reason(rows, record(p))), p).toEqual(['before-switch', 'before-switch', undefined, undefined]);
     }
     // each by its own row: koine's switch does not judge a krepi record
     expect(reason(koine, record('krepi/2026-11-03-x.md'))).toBe('before-switch');
@@ -80,27 +80,29 @@ describe('whether a place may be read the old way', () => {
     const places: Place[] = [{ kind: 'pr', file: 'casxi-build#1' }, { kind: 'reference', file: 'docs/architecture/x.md' }, { kind: 'reference', file: 'archive/plans/x.md' }];
     expect(places.map(p => reason([], p))).toEqual(['pr-before-switch', 'before-switch', 'archived-reference']);
     expect(places.map(p => reason(koine, p))).toEqual([undefined, undefined, 'archived-reference']);
-    expect(places.map(p => reason(back, p))).toEqual(['rolled-back', 'rolled-back', 'archived-reference']);
+    expect(places.map(p => reason(back, p))).toEqual([undefined, undefined, 'archived-reference']);
   });
 
   it('a table of a stage plan by koine\'s switch, whatever project or directory the plan is of', () => {
     for (const file of ['plans/kyto-0.1.md', 'plans/archive/kyma-0.1.md']) {
-      expect([[], shadow, koine, back].map(rows => reason(rows, { kind: 'plan', file })), file).toEqual(['before-switch', 'before-switch', undefined, 'rolled-back']);
+      expect([[], shadow, koine, back].map(rows => reason(rows, { kind: 'plan', file })), file).toEqual(['before-switch', 'before-switch', undefined, undefined]);
     }
   });
 
-  it('a page: a stage closed before the switch, a project rolled back, and one that is not switched, counted with its project', () => {
+  it('a page: a stage closed before the switch, a project rolled back, judged as a switched one (OD-D653), and one that is not switched, counted with its project', () => {
     expect(reason(koine, page('koine', '0.3'))).toBeUndefined();
     expect(reason(koine, page('koine', '0.2'))).toBe('before-switch');
     // the stage the project switched at, when its row has moved on
     expect([reason([row('koine', '台账', '0.4')], page('koine', '0.3')), reason([row('koine', '台账', '0.4')], page('koine', '0.3', '0.3'))]).toEqual(['before-switch', undefined]);
-    expect(reason(back, page('koine', '0.3'))).toBe('rolled-back');
+    expect([reason(back, page('koine', '0.3')), reason(back, page('koine', '0.2'))]).toEqual([undefined, 'before-switch']);
     expect(reason([], page('koine', '0.3'))).toBe('before-switch');
     // an archived status page was frozen before the switch, and its project has no row to be counted by
     for (const [file, project] of [['archive/progress/archive/system.md', 'system'], ['progress/archive/cas-0.5.md', 'cas']]) expect(reason(koine, { kind: 'page', file, project })).toBe('before-switch');
     const old = new OldReading(koine);
     expect(old.permit(page('krino', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krino' });
     expect(new OldReading([...koine, row('krepi', '影子', '0.1')]).permit(page('krepi', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krepi' });
+    // beside a project rolled back alone too: not counted among D3's reasons
+    expect(new OldReading(back).permit(page('krino', '0.1'))).toMatchObject({ reason: 'not-switched', project: 'krino' });
   });
 });
 

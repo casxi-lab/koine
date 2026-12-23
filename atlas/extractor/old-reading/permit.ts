@@ -11,8 +11,10 @@
 // - `before-switch`: a commit before the project's switch (its row not yet 台账), and the page of a stage it closed before;
 // - `pr-before-switch`: a koine PR merged before koine's switch, whose tasks only its title or branch name;
 // - `not-switched`: the page of a project that is not switched (no row, or 影子) at a commit others are; counted apart,
-//   with the project;
-// - `rolled-back`: a project whose row says 已回退 (until the closing PR of the task takes this reason away).
+//   with the project.
+//
+// A project whose row says 已回退 is judged as a switched one (OD-D653): its pages are not read, and the row is the error
+// `ledger-rolled-back` (lib/ledger-view.ts).
 //
 // An old function is called with the Permit it was given (old-reading/index.ts), so a call without a reason does not
 // type-check; each call is counted by function, file and reason, and the counts are the info `old-reading`.
@@ -20,11 +22,11 @@
 import type { Diagnostic } from '../../shared/model.ts';
 import { ARCHIVE_DIR, originalPath } from '../lib/archive.ts';
 import { diag, type Snapshot } from '../lib/context.ts';
-import { compareStages, EFFECTIVITY_PAGE, effectivityTable, SWITCHED, type LedgerState } from '../lib/ledger-view.ts';
+import { compareStages, EFFECTIVITY_PAGE, effectivityTable, ROLLED_BACK, SWITCHED, type LedgerState } from '../lib/ledger-view.ts';
 import { recordPathInfo } from '../lib/records.ts';
 import { projectNames } from '../lib/projects.ts';
 
-export type OldReason = 'no-front-matter' | 'archived-reference' | 'before-switch' | 'pr-before-switch' | 'not-switched' | 'rolled-back';
+export type OldReason = 'no-front-matter' | 'archived-reference' | 'before-switch' | 'pr-before-switch' | 'not-switched';
 
 const REASON_TEXT: Record<OldReason, string> = {
   'no-front-matter': 'no front matter, frozen',
@@ -32,7 +34,6 @@ const REASON_TEXT: Record<OldReason, string> = {
   'before-switch': 'a commit before the switch, or a stage closed before it',
   'pr-before-switch': 'a PR merged before the switch',
   'not-switched': 'a project that is not switched',
-  'rolled-back': 'a project rolled back',
 };
 
 /** What is to be read, and what the judgment needs of it. */
@@ -51,6 +52,9 @@ export type Place =
 
 /** The rows of the effectivity table the judgment reads. */
 export type Row = { project: string; stage: string; state: LedgerState };
+
+/** Whether the project switched: 台账, and 已回退, whose pages are not read either. */
+const wasSwitched = (state: LedgerState | undefined): boolean => state === SWITCHED || state === ROLLED_BACK;
 
 /** The project whose repository koine is: its row judges koine's PRs, ADRs, references and the tables of its stage plans. */
 const KOINE = 'koine';
@@ -102,16 +106,13 @@ export class OldReading {
     // An archived status page was frozen before the switch, whatever its project (cas, system and kyma have no row).
     if (originalPath(p.file).startsWith('progress/archive/')) return { reason: 'before-switch' };
     const row = this.rows.get(p.project);
-    if (row?.state === SWITCHED) return p.stage !== undefined && compareStages(p.stage, p.since ?? row.stage) < 0 ? { reason: 'before-switch' } : undefined;
-    if (row?.state === '已回退') return { reason: 'rolled-back' };
-    return [...this.rows.values()].some(r => r.state === SWITCHED) ? { reason: 'not-switched', project: p.project } : { reason: 'before-switch' };
+    if (row && wasSwitched(row.state)) return p.stage !== undefined && compareStages(p.stage, p.since ?? row.stage) < 0 ? { reason: 'before-switch' } : undefined;
+    return [...this.rows.values()].some(r => wasSwitched(r.state)) ? { reason: 'not-switched', project: p.project } : { reason: 'before-switch' };
   }
 
-  /** `reason` while the project is not switched at the commit read; `rolled-back` for one that was. */
+  /** `reason` at a commit before the project's switch. */
   private before(project: string, reason: OldReason): { reason: OldReason } | undefined {
-    const state = this.rows.get(project)?.state;
-    if (state === SWITCHED) return undefined;
-    return { reason: state === '已回退' ? 'rolled-back' : reason };
+    return wasSwitched(this.rows.get(project)?.state) ? undefined : { reason };
   }
 
   /** The counts so far, by function, reason and project. */
