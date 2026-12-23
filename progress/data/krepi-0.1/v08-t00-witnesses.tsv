@@ -51,11 +51,11 @@ W049	Krepi.Spec.Dispatch.Witnesses.syscallNotAlwaysRejecting	dispatch::syscall	�
 W050	Krepi.Spec.Dispatch.Witnesses.syscallNotAlwaysSucceeding	dispatch::syscall	否定“一律成功”	对每个号都接受的函数不合拒绝见证	规格 PR（规格模块内以 decide 或 rfl 证完）
 W051	Krepi.Spec.Loader.Witnesses.validateNotAlwaysRejecting	loader::validate	否定“一律拒绝”	三个步骤各一例	规格 PR（规格模块内以 decide 或 rfl 证完）
 W052	Krepi.Spec.Loader.Witnesses.validateNotAlwaysSucceeding	loader::validate	否定“一律成功”	三个步骤各一例	规格 PR（规格模块内以 decide 或 rfl 证完）
-W053	Krepi.Spec.Dispatch.Witnesses.rightsOfOperations	表 SO 的 31 行	形态	31 个操作的句柄与权利逐行等于契约表 :408–440 的字面值	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W053	Krepi.Spec.Dispatch.Witnesses.rightsOfOperations	表 SO 的 31 行	形态	31 个操作逐行：左边是 `Use.kind`、`Use.right` 与 `Checks` 算出的种类与权利，右边是契约表 :408–440 的字面种类与权利；不写成表等于表	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W054	Krepi.Spec.Dispatch.StopWitnesses.preemptCharges	停止模型	形态	到截止与标志置位各一例：恰一步 `account`，记录、类别账本与 CPU 时间的字面值	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W055	Krepi.Spec.Dispatch.StopWitnesses.yieldCharges	停止模型	形态	同上	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W056	Krepi.Spec.Dispatch.StopWitnesses.blockCharges	停止模型	形态	wait、sleep、wait_set_wait 的 `block`，跨一次周期边界	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W057	Krepi.Spec.Dispatch.StopWitnesses.continueChargesNothing	停止模型	形态	没到截止又没有标志的返回：零步	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W058	Krepi.Spec.Dispatch.ResultWitnesses.resultForms	收尾模型	形态	成功、拒绝、阻塞、不返回、Again 五种收尾的寄存器与 `elr`	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
 W059	Krepi.Spec.Loader.TokenWitnesses.bootPublishes	`loader::Limits`	令牌	启动 CPU 恰发布一次，得到被接受的上限	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
-W060	Krepi.Spec.Loader.TokenWitnesses.publishedOnce	`loader::Limits`	令牌	已发布、或步骤被拒时，发布不能执行，字段不变；前提写成输入条件	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
+W060	Krepi.Spec.Loader.TokenWitnesses.publishedOnce	`loader::Limits`	令牌	分两种写：已发布时，发布不能执行；Limits 步被拒时，发布给出它的错误。两种都不改字段；前提写成输入条件	规格 PR（规格模块内以 decide 或 rfl 证完；不计入 D4）
