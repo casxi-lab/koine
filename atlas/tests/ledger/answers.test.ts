@@ -50,9 +50,9 @@ const DECIDED = new Map([...Array.from({ length: 13 }, (_, i) => [`OD-D${i + 1}`
 const LINE: AnswerDir = { dir: 'line', recursive: false };
 const ALL: AnswerDir[] = [LINE, { dir: 'copy-a', recursive: false }, { dir: 'copy-b', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }, { dir: 'deep', recursive: true }];
 
-function report(given: AnswerDir[] = ALL, decided: ReadonlyMap<string, string> = DECIDED, art = SAMPLES): AnswerReport {
+async function report(given: AnswerDir[] = ALL, decided: ReadonlyMap<string, string> = DECIDED, art = SAMPLES): Promise<AnswerReport> {
   const src = resolveDirs(art, given);
-  return answerReport({ given: src.dirs.slice(), ...readAnswerFiles(src), manifest: parseManifest(manifestText()) }, decided);
+  return answerReport({ given: src.dirs.slice(), ...(await readAnswerFiles(src)), manifest: parseManifest(manifestText()) }, decided);
 }
 /** A copy of the samples to change (a temporary artifacts directory). */
 const samples = () => {
@@ -66,134 +66,134 @@ const of = (r: AnswerReport, id: string) => r.decisions.find(d => d.decision ===
 const fileOf = (r: AnswerReport, p: string) => r.files.find(f => f.path === p);
 
 describe('reading the answer files (d1 no 1–19)', () => {
-  it('one file names the decision: filled, with its path in the artifacts directory and the SHA-256 of all its bytes (no 14, 21)', () => {
-    const r = report();
+  it('one file names the decision: filled, with its path in the artifacts directory and the SHA-256 of all its bytes (no 14, 21)', async () => {
+    const r = await report();
     expect(of(r, 'OD-D1')).toEqual({ project: 'koine', decision: 'OD-D1', result: 'filled', file: 'line/owner-answers-one.json', sha256: sha('line/owner-answers-one.json'), others: [], reason: '' });
     expect(answerFills(r).get('OD-D1')).toEqual({ file: 'line/owner-answers-one.json', sha256: sha('line/owner-answers-one.json') });
   });
 
-  it('two files, the later certain to the second: latest, the earlier in others (no 15, 22; OD-D381)', () => {
-    expect(of(report(), 'OD-D2')).toMatchObject({ result: 'latest', file: 'line/owner-answers-two-b.json', others: ['line/owner-answers-two-a.json'] });
+  it('two files, the later certain to the second: latest, the earlier in others (no 15, 22; OD-D381)', async () => {
+    expect(of(await report(), 'OD-D2')).toMatchObject({ result: 'latest', file: 'line/owner-answers-two-b.json', others: ['line/owner-answers-two-a.json'] });
   });
 
-  it('two files of the same day only: undecidable, not filled (no 23)', () => {
-    const d = of(report(), 'OD-D3');
+  it('two files of the same day only: undecidable, not filled (no 23)', async () => {
+    const d = of(await report(), 'OD-D3');
     expect(d).toMatchObject({ result: 'undecidable', file: null, sha256: null, others: ['line/owner-answers-day-a.json', 'line/owner-answers-day-b.json'], reason: 'the latest of 2 is not certain' });
-    expect(answerFills(report()).has('OD-D3')).toBe(false);
+    expect(answerFills(await report()).has('OD-D3')).toBe(false);
   });
 
-  it('one of two reads 原文无: undecidable, not filled (no 24); 原文无 is allowed where the file is converted (`source`; no 6)', () => {
-    const r = report();
+  it('one of two reads 原文无: undecidable, not filled (no 24); 原文无 is allowed where the file is converted (`source`; no 6)', async () => {
+    const r = await report();
     expect(of(r, 'OD-D4')).toMatchObject({ result: 'undecidable', file: null, reason: 'answered_before does not read: line/owner-answers-none-a.json' });
     expect(fileOf(r, 'line/owner-answers-none-a.json')).toMatchObject({ conforming: true, reason: '' });
   });
 
-  it('number written as a string, beside a conforming file: nonconforming, the file is the cause, the conforming one in others, not filled (no 7, 17, 25)', () => {
-    const r = report();
+  it('number written as a string, beside a conforming file: nonconforming, the file is the cause, the conforming one in others, not filled (no 7, 17, 25)', async () => {
+    const r = await report();
     expect(of(r, 'OD-D5')).toMatchObject({ result: 'nonconforming', file: 'line/owner-answers-string.json', others: ['line/owner-answers-string-ok.json'], reason: 'number not a list or -' });
     expect(answerFills(r).has('OD-D5')).toBe(false);
     expect(fileOf(r, 'line/owner-answers-string.json')).toMatchObject({ conforming: false, number: ['OD-D5'] });
   });
 
-  it('a file with no answer_id and no number: only in answer-files.tsv, names no decision (no 8, 26)', () => {
-    const r = report();
+  it('a file with no answer_id and no number: only in answer-files.tsv, names no decision (no 8, 26)', async () => {
+    const r = await report();
     expect(fileOf(r, 'line/owner-answers-bare.json')).toMatchObject({ conforming: false, reason: 'answer_id missing or not text; number not a list or -', answer_id: null, number: [] });
     expect(r.decisions.some(d => d.file === 'line/owner-answers-bare.json' || d.others.includes('line/owner-answers-bare.json'))).toBe(false);
   });
 
-  it('`<name>.v1.json` beside its file is not read, nor a name that is not owner-answers-*.json (no 4, 27)', () => {
-    const r = report();
+  it('`<name>.v1.json` beside its file is not read, nor a name that is not owner-answers-*.json (no 4, 27)', async () => {
+    const r = await report();
     expect(fileOf(r, 'line/owner-answers-one.v1.json')).toBeUndefined();
     expect(fileOf(r, 'line/notes-owner-answers.json')).toBeUndefined();
     expect(of(r, 'OD-D12').result).toBe('no-file');
     expect(of(r, 'OD-D13').result).toBe('no-file');
   });
 
-  it('the same answer, byte for byte, in two directories counts once: the later directory\'s is duplicate, the decision filled (no 9, 28)', () => {
-    const r = report();
+  it('the same answer, byte for byte, in two directories counts once: the later directory\'s is duplicate, the decision filled (no 9, 28)', async () => {
+    const r = await report();
     expect(fileOf(r, 'copy-a/owner-answers-copy.json')!.copy).toBe('-');
     expect(fileOf(r, 'copy-b/owner-answers-copy.json')!.copy).toBe('duplicate');
     expect(of(r, 'OD-D6')).toMatchObject({ result: 'filled', file: 'copy-a/owner-answers-copy.json' });
     // given the other way round, the other one counts
-    const back = report([{ dir: 'copy-b', recursive: false }, { dir: 'copy-a', recursive: false }]);
+    const back = await report([{ dir: 'copy-b', recursive: false }, { dir: 'copy-a', recursive: false }]);
     expect(of(back, 'OD-D6')).toMatchObject({ result: 'filled', file: 'copy-b/owner-answers-copy.json' });
     expect(fileOf(back, 'copy-a/owner-answers-copy.json')!.copy).toBe('duplicate');
   });
 
-  it('an answer id of the manifest, the same bytes in several places: the one at converted/<output> counts wherever it is given, the rest duplicate as no 9 (no 11, 28)', () => {
+  it('an answer id of the manifest, the same bytes in several places: the one at converted/<output> counts wherever it is given, the rest duplicate as no 9 (no 11, 28)', async () => {
     const art = samples();
     for (const d of ['early', 'late']) {
       mkdirSync(path.join(art, d));
       cpSync(path.join(SAMPLES, C('owner-answers-conv-2.json')), path.join(art, d, 'owner-answers-conv-2.json'));
     }
     const given: AnswerDir[] = [{ dir: 'early', recursive: false }, { dir: `${CONVERTED}/koine`, recursive: false }, { dir: 'late', recursive: false }];
-    const r = report(given, DECIDED, art);
+    const r = await report(given, DECIDED, art);
     expect(fileOf(r, C('owner-answers-conv-2.json'))!.copy).toBe('-');
     expect(fileOf(r, 'early/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(fileOf(r, 'late/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(of(r, 'OD-D8')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-2.json'), sha256: sha(C('owner-answers-conv-2.json')) });
     // converted/ not given: the rest as no 9, the first directory given
-    const r2 = report([{ dir: 'late', recursive: false }, { dir: 'early', recursive: false }], DECIDED, art);
+    const r2 = await report([{ dir: 'late', recursive: false }, { dir: 'early', recursive: false }], DECIDED, art);
     expect(fileOf(r2, 'early/owner-answers-conv-2.json')!.copy).toBe('duplicate');
     expect(of(r2, 'OD-D8')).toMatchObject({ result: 'filled', file: 'late/owner-answers-conv-2.json' });
   });
 
-  it('the same answer id, bytes not the same, not in the manifest: both conflict, the decision not filled (no 10, 29)', () => {
-    const r = report();
+  it('the same answer id, bytes not the same, not in the manifest: both conflict, the decision not filled (no 10, 29)', async () => {
+    const r = await report();
     expect(fileOf(r, 'line/owner-answers-conflict-a.json')!.copy).toBe('conflict');
     expect(fileOf(r, 'copy-b/owner-answers-conflict-b.json')!.copy).toBe('conflict');
     expect(of(r, 'OD-D7')).toMatchObject({ result: 'conflict', file: 'copy-b/owner-answers-conflict-b.json', others: ['line/owner-answers-conflict-a.json'] });
     expect(answerFills(r).has('OD-D7')).toBe(false);
   });
 
-  it('an answer id of the manifest whose bytes are not its output_sha256: sha-mismatch wherever it lies, the decision not filled (no 11, 30)', () => {
-    const r = report();
+  it('an answer id of the manifest whose bytes are not its output_sha256: sha-mismatch wherever it lies, the decision not filled (no 11, 30)', async () => {
+    const r = await report();
     expect(fileOf(r, 'line/owner-answers-conv-2-stale.json')!.copy).toBe('sha-mismatch');
     expect(fileOf(r, C('owner-answers-conv-2.json'))!.copy).toBe('-');
     expect(of(r, 'OD-D8')).toMatchObject({ result: 'sha-mismatch', file: 'line/owner-answers-conv-2-stale.json', others: [C('owner-answers-conv-2.json')] });
     // only the output in converted/: filled from it
-    expect(of(report([{ dir: `${CONVERTED}/koine`, recursive: false }]), 'OD-D8')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-2.json') });
+    expect(of(await report([{ dir: `${CONVERTED}/koine`, recursive: false }]), 'OD-D8')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-2.json') });
   });
 
-  it('an original C00/T05 converted (its SHA-256 a row\'s source_sha256) is converted-source and names nothing; the decision is filled from the output (no 12, 31)', () => {
-    const r = report();
+  it('an original C00/T05 converted (its SHA-256 a row\'s source_sha256) is converted-source and names nothing; the decision is filled from the output (no 12, 31)', async () => {
+    const r = await report();
     expect(fileOf(r, 'line/owner-answers-orig.json')).toMatchObject({ copy: 'converted-source', conforming: false });
     expect(of(r, 'OD-D9')).toMatchObject({ result: 'filled', file: C('owner-answers-conv-1.json') });
     // without the manifest the original would make the decision nonconforming
     const src = resolveDirs(SAMPLES, ALL);
-    expect(of(answerReport({ given: src.dirs.slice(), ...readAnswerFiles(src), manifest: parseManifest(undefined) }, DECIDED), 'OD-D9').result).toBe('nonconforming');
+    expect(of(answerReport({ given: src.dirs.slice(), ...(await readAnswerFiles(src)), manifest: parseManifest(undefined) }, DECIDED), 'OD-D9').result).toBe('nonconforming');
   });
 
-  it('a file below a directory given: --answers reads only that level, --answers-recursive reads it (no 1, 32)', () => {
-    expect(of(report([{ dir: 'deep', recursive: false }]), 'OD-D10').result).toBe('no-file');
-    expect(of(report([{ dir: 'deep', recursive: true }]), 'OD-D10')).toMatchObject({ result: 'filled', file: 'deep/nested/owner-answers-deep.json' });
+  it('a file below a directory given: --answers reads only that level, --answers-recursive reads it (no 1, 32)', async () => {
+    expect(of(await report([{ dir: 'deep', recursive: false }]), 'OD-D10').result).toBe('no-file');
+    expect(of(await report([{ dir: 'deep', recursive: true }]), 'OD-D10')).toMatchObject({ result: 'filled', file: 'deep/nested/owner-answers-deep.json' });
   });
 
-  it('short of the minute, the span written: 13:0x and 14:xx, the later certain (no 41, the task row\'s reading)', () => {
-    expect(of(report(), 'OD-D11')).toMatchObject({ result: 'latest', file: 'line/owner-answers-hour-b.json', others: ['line/owner-answers-hour-a.json'] });
+  it('short of the minute, the span written: 13:0x and 14:xx, the later certain (no 41, the task row\'s reading)', async () => {
+    expect(of(await report(), 'OD-D11')).toMatchObject({ result: 'latest', file: 'line/owner-answers-hour-b.json', others: ['line/owner-answers-hour-a.json'] });
   });
 
-  it('a decided decision no file names: no-file; the order of the results is the first that holds (no 16)', () => {
-    const r = report();
+  it('a decided decision no file names: no-file; the order of the results is the first that holds (no 16)', async () => {
+    const r = await report();
     expect(of(r, 'OD-K1')).toMatchObject({ project: 'krepi', result: 'no-file', file: null, others: [] });
     expect(r.decisions.map(d => d.decision)).toEqual([...Array.from({ length: 13 }, (_, i) => `OD-D${i + 1}`), 'OD-K1']);
     // a file that does not conform comes before a conforming later one: OD-D5 is nonconforming though string-ok conforms
     expect(of(r, 'OD-D5').result).toBe('nonconforming');
   });
 
-  it('a path met through two directories given is read once, through the first (no 5); symbolic links are not followed', () => {
+  it('a path met through two directories given is read once, through the first (no 5); symbolic links are not followed', async () => {
     const art = tmp();
     cpSync(SAMPLES, art, { recursive: true });
     symlinkSync(path.join(art, 'deep'), path.join(art, 'line', 'deep-link'));
     const src = resolveDirs(art, [{ dir: 'deep', recursive: true }, { dir: '.', recursive: true }]);
-    const { files } = readAnswerFiles(src);
+    const { files } = await readAnswerFiles(src);
     const deep = files.filter(f => f.path === 'deep/nested/owner-answers-deep.json');
     expect(deep.map(f => f.dir)).toEqual(['deep/**']);
     expect(files.some(f => f.path.includes('deep-link'))).toBe(false);
   });
 
-  it('the reports: answers.tsv one row per decided decision, answer-files.tsv one row per file with its SHA-256; the summary counts by project and result (no 17–19)', () => {
-    const r = report();
+  it('the reports: answers.tsv one row per decided decision, answer-files.tsv one row per file with its SHA-256; the summary counts by project and result (no 17–19)', async () => {
+    const r = await report();
     const answers = answersTsv(r).split('\n');
     expect(answers[0]).toBe('project\tdecision\tresult\tfile\tsha256\tothers\treason');
     expect(answers).toContain(`koine\tOD-D2\tlatest\tline/owner-answers-two-b.json\t${sha('line/owner-answers-two-b.json')}\tline/owner-answers-two-a.json\t-`);
@@ -262,14 +262,14 @@ describe('answered_before as an interval (no 15; the task row\'s reading)', () =
 });
 
 describe('entries not read (review 1 M2, L2, L5)', () => {
-  it.skipIf(!permsHold)('a subdirectory that does not list: listed as unreadable, the reading goes on; what was read through that directory given fills nothing', () => {
+  it.skipIf(!permsHold)('a subdirectory that does not list: listed as unreadable, the reading goes on; what was read through that directory given fills nothing', async () => {
     const art = samples();
     const locked = path.join(art, 'deep', 'locked');
     mkdirSync(locked);
     writeFileSync(path.join(locked, 'owner-answers-later.json'), readFileSync(path.join(SAMPLES, 'deep/nested/owner-answers-deep.json')));
     chmodSync(locked, 0o000);
     try {
-      const r = report([LINE, { dir: 'deep', recursive: true }], DECIDED, art);
+      const r = await report([LINE, { dir: 'deep', recursive: true }], DECIDED, art);
       expect(r.unread).toEqual([{ dir: 'deep/**', order: 1, path: 'deep/locked/', reason: 'unreadable: EACCES', uncertain: true }]);
       // OD-D10's file was read, but deep/locked/ may hold a later answer: not filled
       expect(of(r, 'OD-D10')).toMatchObject({ result: 'undecidable', file: null, others: ['deep/nested/owner-answers-deep.json'], reason: 'deep/** has entries not read (answer-files.tsv): the latest is not certain' });
@@ -284,12 +284,12 @@ describe('entries not read (review 1 M2, L2, L5)', () => {
     }
   });
 
-  it.skipIf(!permsHold)('a file that does not read: listed as unreadable; an earlier file read through the same directory given is not taken for the latest', () => {
+  it.skipIf(!permsHold)('a file that does not read: listed as unreadable; an earlier file read through the same directory given is not taken for the latest', async () => {
     const art = samples();
     const later = path.join(art, 'line', 'owner-answers-two-b.json');
     chmodSync(later, 0o000);
     try {
-      const r = report([LINE, { dir: 'copy-a', recursive: false }], DECIDED, art);
+      const r = await report([LINE, { dir: 'copy-a', recursive: false }], DECIDED, art);
       expect(r.unread).toEqual([{ dir: 'line', order: 0, path: 'line/owner-answers-two-b.json', reason: 'unreadable: EACCES', uncertain: true }]);
       // only two-a (the earlier) is read: it is not filled as if it were the latest
       expect(of(r, 'OD-D2')).toMatchObject({ result: 'undecidable', file: null, others: ['line/owner-answers-two-a.json'], reason: 'line has entries not read (answer-files.tsv): the latest is not certain' });
@@ -303,7 +303,7 @@ describe('entries not read (review 1 M2, L2, L5)', () => {
     }
   });
 
-  it('a symbolic link is listed and not followed; a name with a newline, a FIFO and a file over the limit are listed and not read, and make their directory given fill nothing (review 1 L2, L5)', () => {
+  it('a symbolic link is listed and not followed; a name with a newline, a FIFO and a file over the limit are listed and not read, and make their directory given fill nothing (review 1 L2, L5)', async () => {
     const art = samples();
     const link = path.join(art, 'link');
     mkdirSync(link);
@@ -317,7 +317,7 @@ describe('entries not read (review 1 M2, L2, L5)', () => {
     writeFileSync(path.join(odd, 'owner-answers-large.json'), Buffer.alloc(MAX_ANSWER_BYTES + 1, 0x20));
     writeFileSync(path.join(odd, 'owner-answers-limit.json'), Buffer.concat([readFileSync(path.join(SAMPLES, 'copy-a/owner-answers-copy.json')), Buffer.alloc(MAX_ANSWER_BYTES - readFileSync(path.join(SAMPLES, 'copy-a/owner-answers-copy.json')).length, 0x20)]));
     const src = resolveDirs(art, [{ dir: 'link', recursive: false }, { dir: 'odd', recursive: false }]);
-    const read = readAnswerFiles(src);
+    const read = await readAnswerFiles(src);
     expect(read.files.map(f => f.path)).toEqual(['link/owner-answers-deep.json', 'odd/owner-answers-limit.json', 'odd/owner-answers-one.json']);
     expect(read.unread.map(u => [u.path, u.reason, u.uncertain])).toEqual([
       ['link/owner-answers-one.json', 'a symbolic link: not followed', false],
@@ -334,6 +334,56 @@ describe('entries not read (review 1 M2, L2, L5)', () => {
     expect(tsv).toContain('link\tlink/owner-answers-one.json\t-\tno\t-\ta symbolic link: not followed\t-\t-');
     expect(tsv).toContain('odd\todd/owner-answers-a\\nb.json\t-\tno\t-\ta newline in the name: not read\t-\t-');
     expect(answersSummary(r, ['koine'])).toMatchObject({ files: 3, unread: 4 });
+  });
+});
+
+describe('read asynchronously, in the agent\'s process (DD-469)', () => {
+  it('what is queued while the directories are read runs before the reading ends', async () => {
+    const src = resolveDirs(SAMPLES, ALL);
+    const order: string[] = [];
+    const reading = (async () => {
+      const r = await readAnswerFiles(src);
+      order.push('read');
+      return r;
+    })();
+    // Each turn of the event loop queues the next: a reading that does not let go of it runs before the first.
+    const turn = () => setImmediate(() => { if (!order.includes('read')) { order.push('turn'); turn(); } });
+    turn();
+    const { files } = await reading;
+    expect(files.length).toBeGreaterThan(10);
+    // at least one turn for each file read, one after the other
+    expect(order.filter(x => x === 'turn').length).toBeGreaterThanOrEqual(files.length);
+    expect(order.at(-1)).toBe('read');
+  });
+
+  it.skipIf(!permsHold)('entry for entry as the synchronous reading before it: by name in each directory, a subdirectory where its name falls, a path through the first directory given, what is not read with why and through which directories', async () => {
+    const art = tmp();
+    const put = (p: string) => {
+      mkdirSync(path.dirname(path.join(art, p)), { recursive: true });
+      writeFileSync(path.join(art, p), p);
+    };
+    for (const p of ['x/owner-answers-b.json', 'x/owner-answers-a.json', 'x/a/owner-answers-1.json', 'x/p/q/owner-answers-2.json', 'x/p/owner-answers-3.json', 'x/z/owner-answers-4.json', 'x/owner-answers-c.v2.json', 'x/notes.json', 'y/owner-answers-5.json']) put(p);
+    mkdirSync(path.join(art, 'x/owner-answers-d.json')); // a directory so named is walked, not read
+    symlinkSync(path.join(art, 'y'), path.join(art, 'x/s'));
+    symlinkSync(path.join(art, 'y/owner-answers-5.json'), path.join(art, 'x/z/owner-answers-link.json'));
+    const src = resolveDirs(art, [{ dir: 'y', recursive: false }, { dir: 'x', recursive: false }, { dir: 'x', recursive: true }, { dir: '.', recursive: true }]);
+    chmodSync(path.join(art, 'x/a'), 0o000);
+    chmodSync(path.join(art, 'x/owner-answers-b.json'), 0o000);
+    try {
+      const r = await readAnswerFiles(src);
+      expect(r.files.map(f => [f.dir, f.order, f.path, f.bytes.toString()])).toEqual([
+        ['y', 0, 'y/owner-answers-5.json'], ['x', 1, 'x/owner-answers-a.json'], ['x/**', 2, 'x/p/owner-answers-3.json'], ['x/**', 2, 'x/p/q/owner-answers-2.json'], ['x/**', 2, 'x/z/owner-answers-4.json'],
+      ].map(x => [...x, x[2]]));
+      expect(r.unread).toEqual([
+        { dir: 'x', order: 1, path: 'x/owner-answers-b.json', reason: 'unreadable: EACCES', uncertain: true },
+        { dir: 'x/**', order: 2, path: 'x/a/', reason: 'unreadable: EACCES', uncertain: true },
+        { dir: 'x/**', order: 2, path: 'x/z/owner-answers-link.json', reason: 'a symbolic link: not followed', uncertain: false },
+      ]);
+      expect(r.uncertain).toEqual([1, 2, 3]);
+    } finally {
+      chmodSync(path.join(art, 'x/a'), 0o755);
+      chmodSync(path.join(art, 'x/owner-answers-b.json'), 0o644);
+    }
   });
 });
 

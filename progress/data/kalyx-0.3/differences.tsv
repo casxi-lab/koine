@@ -1,1 +1,19 @@
 file	vector_id	task	category	expected	observed	finding	acceptance
+vectors/cli_cases.tsv	algebra/factor-missing-variable-name-is-a-usage-error	kalyx/0.3/F05/T02	c14	退出 2	退出 1（UnknownSymbol）	-	-
+vectors/cli_cases.tsv	equations/count-roots-missing-bound-is-a-usage-error	kalyx/0.3/F05/T02	-	退出 2	退出 1	CD-119	-
+vectors/cli_cases.tsv	algebra/mfactor-lists-difference	kalyx/0.3/F05/T02	c14	退出 0，有答案	退出 0，答案相同	-	-
+vectors/cli_cases.tsv	algebra/mfactor-lists-squared-sum	kalyx/0.3/F05/T02	c14	退出 0，有答案	退出 0，答案相同	-	-
+vectors/cli_cases.tsv	algebra/mfactor-prints-five-lines	kalyx/0.3/F05/T02	c14	退出 0，有答案	退出 0，答案相同	-	-
+vectors/cli_cases.tsv	algebra/complex-equal-principal-square-root	kalyx/0.3/F05/T02	c14	退出 0，有答案	退出 0，答案相同	-	-
+vectors/cli_cases.tsv	algebra/field-value-with-named-variable	kalyx/0.3/F05/T02	c14	退出 0，有答案	退出 0，答案相同	-	-
+vectors/cli_cases.tsv	interface/help-lists-mat-add	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `mat-add`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/help-lists-mat-mul	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `mat-mul`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/help-lists-mat-scale	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `mat-scale`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/help-lists-mat-sub	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `mat-sub`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/help-lists-matrix	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `matrix`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/help-lists-transpose	kalyx/0.3/F05/T02	c13	退出 0，帮助含 `transpose`	退出 0，帮助不含它	-	-
+vectors/cli_cases.tsv	interface/missing-command-is-a-usage-error	kalyx/0.3/F05/T02	-	退出 2	退出 0，没有输出	CD-119	-
+vectors/cli_cases.tsv	interface/unknown-command-is-a-usage-error	kalyx/0.3/F05/T02	-	退出 2	退出 1，`Unsupported`	CD-119	-
+vectors/integration_tests.tsv	interface::cli::examples::ex4_usage_errors_exit_with_status_2	kalyx/0.3/F05/T02	-	6 组参数都退出 2	4 组退出 2；没有参数退出 0，`unknown x` 退出 1	CD-119	-
+vectors/integration_tests.tsv	interface::cli::examples::ex5_options_select_the_variable_and_the_work_budget	kalyx/0.3/F05/T02	-	`--var t` 选变量；`--work 0` 得资源限额	`--var t` 移到操作之前后答案相同；`--work 0` 改以 `eval` 测，得 `ResourceLimit`	CD-119	-
+vectors/integration_tests.tsv	interface::cli::examples::ex6_the_command_module_serves_the_library	kalyx/0.3/F05/T02	-	命令模块的 `supports`、`single` 与带环境的 `execute`	`operation(name)` 对应 `supports`，`execute` 对应 `single`；会话部分由 `kalyx/0.3/F05/T00` 的测试承接	CD-119	-

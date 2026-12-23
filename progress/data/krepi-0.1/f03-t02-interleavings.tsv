@@ -1,0 +1,9 @@
+row	subject	setup	steps	expected	contract	vectors	batch
+IL01	到期与回复在同一转换	A（截止 10）的 call 已交付给 S，S 在 A 的上下文上运行	时刻 10：先 settle(A, Timeout)，后 reply(S, 1@1)	A 得 Timeout 并就绪；S 退回自己的记录并按新上下文重排；回复为 ReplyGone，不改任何字段；借出只撤回一次	IPCC:730–739、:1035–1041	ipc-ordering-2	3
+IL02	回复与强杀先后互换	A 的 call 已交付给 S（无截止）	两次运行：(i) settle(A, Cancelled) 后 reply；(ii) reply 后 settle(A, Cancelled)	(i) A 不就绪、不写结果，回复为 ReplyGone；(ii) A 得回复的两个字，settle 给 none；两次都只撤回一次，归还后 A 的预算记录相同	IPCC:740–746、:771–773	ipc-ordering-4	3
+IL03	服务端销毁的两条路径先后互换	A 的 call 已交付给 S，B 的 call 排在同一 endpoint	两次运行：(i) reply_deleted(A, g) 后 drain_step 到 drained；(ii) drain_step 到 drained 后 reply_deleted(A, g)；步间插入 D 的 call（served 为 false）	A、B 都得 PeerClosed；先到的一条结算 A 并撤回，后到的给 none 或 drained；B 没有借出，不撤回；D 立即得 PeerClosed，不入队	IPCC:812–835、:771–773	abi-ipc-lifecycle-6、ipc-lifetime-1	3
+IL04	链中段先结束，末端改借自己的	A→B→C→D 三次交付，B、C、D 都在 A 的上下文上	B→C 的 call 超时；D 再 call E 并交付；C→D 的 call 结束	B 留在 A 的上下文；C、D 退回自己的记录；E 在 D 的上下文上、深度 1；C→D 结束时撤回给 none，E 仍持有 D 的上下文	IPCC:676–696	-	3
+IL05	深度上限与整链撤回	t0→t1→…→t8 共 8 次交付，t8 深度 8	t8 对在等的 t9 发 call；t8 改向没有接收方的 endpoint 排队，由绑定线程 receive，队中还有另一 call；然后链首 t0 的 call 超时	call 处为 LoanDepth 且不改任何字段；receive 处该 call 以 LoanDepth 结束、取走下一个；t0 超时在一个写集内撤回 8 次，t1–t8 都退回自己的记录，写集不超过 17 项	IPCC:659–662、:668–687、:955	-	3
+IL06	排队中的 call 超时与源被释放	A（带转授的源）、B（截止 5）、D 依次排队	时刻 5：settle(B, Timeout)；释放 A 的源所指的对象；S receive	队列去掉 B 后为 A、D；A 以 StaleReference 结束并就绪，S 在同一次 receive 中得到 D；A、B 没有借出，账本逐字段不变，只有 D 借给 S	IPCC:590–596、:306–311、:708–709	ipc-ordering-5	3
+IL07	撤权遇到已交付的 call	A 经 capability c 的 call 已交付给 S	撤 c 的祖先的 pending 转换：settle(A, Revoked(c))；S 继续运行后回复	撤回先于暂停：A 的上下文已归还，A 不就绪、暂停记 c；S 退回自己的记录；S 的回复为 ReplyGone；解除暂停归 waits（不在本任务）	IPCC:747–755、:703–705	abi-ipc-authority-7	3
+IL08	借来的预算用尽并跨过周期	A 的 call 已交付给 S，A 的余额只剩一部分	S 运行到 A 的余额为 0，等到下一周期补充后继续，再跨一个周期边界后回复	余额为 0 时 S 不被选中，也不退到自己的预算；每段运行都记在 A 的记录与 A 的类账本，S 的 spent 不变、cpu 增加；回复后 A 的余额等于独立模型的值	IPCC:710–713、:629–641；BLC:520–528	-	3
