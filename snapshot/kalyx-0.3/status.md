@@ -103,6 +103,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-C85 | kalyx/0.3/F03/T04 的 D3 要把新解析入口 parse_literal 的名字写进 api/root-names.txt；kalyx/0.3/F06/T00 的 D2 与 kalyx/0.3/F06/T03 的 D5 写法相同。但 ADR-0103 的 DP10（OD-C52 A3）写新解析入口不增 crate 根导出，而 api/root-names.txt 只列 crate 根的名字，多写一个 tests/root_names.rs 就不过。两边不能都照字面做到，以哪一边为准？ | `kalyx/0.3/F03/T04`、`kalyx/0.3/F06/T00`、`kalyx/0.3/F06/T03`、`kalyx/0.3/F03/T04#D3`、`kalyx/0.3/F06/T00#D2`、`kalyx/0.3/F06/T03#D5` | 照 ADR-0103：入口只在模块里，名字写进所属契约，api/root-names.txt 只收新增的 crate 根名字；以一次计划变更改正三处判据的措辞；照判据字面：入口在 crate 根再导出，名字写进 api/root-names.txt；修订 ADR-0103 的 DP10 与公开接口约定 3 |
 
 ### 已决定
 
