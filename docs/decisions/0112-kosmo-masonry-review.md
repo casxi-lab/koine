@@ -7,16 +7,17 @@ relations:
   - {type: revises, adr: ADR-0045, part: "决策 52 的判定与“不改 ADR-0033 的条件”一句；锁定面核对表 L6 一行中的同一条件；复核条件第 1 条"}
   - {type: revises, adr: ADR-0033, part: "决策 16 的复核条件；锁定面表 L6 一行与“复核条件”一节中的同一条件"}
 delivers: [kosmo/0.3/F00/T03#D1, kosmo/0.3/F00/T03#D2, kosmo/0.3/F00/T03#D3]
+concludes: [OD-U140]
 basis: [progress/history/kosmo/2026-12-22-0.3-instantiation.md, progress/history/kosmo/2026-12-22-f00-t03-single.md]
 ---
 
 # ADR-0112：kosmo 的控件层继续自建，不改用 Masonry（ADR-0045 决策 52 的复核）
 
-- 日期：2026-12-23（America/Los_Angeles）；负责人的决定作于 {{批准时刻}}。
+- 日期：2026-12-23（America/Los_Angeles）；负责人的决定作于同日（2026-12-23T09:13:24Z 之前）。
 - 编号：0112，由 kosmo 项目会话从台账领取。写作时 main（`koine@e9aae04d3`）上最大的编号是 0109。
-- 状态：已采纳（经负责人批准后合并，{{OD-U:masonry}}）。没有另标来源的各条都是写作时的推荐，随本文一起批准。
+- 状态：已采纳（经负责人批准后合并，OD-U140）。没有另标来源的各条都是写作时的推荐，随本文一起批准。
 - 后续变更：暂无。
-- 依据：负责人已定的复核条件，在 [ADR-0033](0033-kosmo-long-term-plan.md) 决策 16 与 [ADR-0045](0045-kosmo-framework-rendering-determinism.md) 决策 52（Q30，2026-11-13）。0.3 实例化查得条件照字面满足，据此建任务 `kosmo/0.3/F00/T03`（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)）；判据与量法冻结在[单份记录](../../progress/history/kosmo/2026-12-22-f00-t03-single.md)。负责人的批准见回答文件 {{回答文件}}。下载的包、依赖解析的输入与输出、文件清单在项目组工件目录 `kosmo/0.3-f00-t03/`，不入库。
+- 依据：负责人已定的复核条件，在 [ADR-0033](0033-kosmo-long-term-plan.md) 决策 16 与 [ADR-0045](0045-kosmo-framework-rendering-determinism.md) 决策 52（Q30，2026-11-13）。0.3 实例化查得条件照字面满足，据此建任务 `kosmo/0.3/F00/T03`（[实例化记录](../../progress/history/kosmo/2026-12-22-0.3-instantiation.md)）；判据与量法冻结在[单份记录](../../progress/history/kosmo/2026-12-22-f00-t03-single.md)。负责人的批准是 OD-U140：第 (1) 题选“继续自建”，第 (2) 题选“换成三条新条件”，都是推荐项，题面写明两题都选推荐项即批准本文；回答文件在项目组工件目录 `kosmo/owner-answers/owner-answers-kosmo-20261223T0913Z.json`（SHA-256 `803e15ce6ac2275edca2458bf51b4c6e9787217d237059ceacb8cc1e4f251d32`）第 3、4 题。下载的包、依赖解析的输入与输出、文件清单在项目组工件目录 `kosmo/0.3-f00-t03/`，不入库。
 - 关系：修订 ADR-0045 与 ADR-0033 中的 Masonry 复核条件：旧条件这次已经用掉，换成决策 5 的新条件。ADR-0045 决策 52 说明当时只定读法、“不改 ADR-0033 的条件”，这一次改。两份的正文不改，页首“后续变更”的注记随本 PR 加入。
 - 基线：`koine@e9aae04d3`，`kosmo@611f5992`（标签 `v0.2.0`）。crates.io 与依赖解析读于 2026-12-23T07:42Z–07:50Z。
 
