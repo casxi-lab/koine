@@ -187,8 +187,6 @@ export interface StatusPageInfo {
   updatedLine?: number;
   /** Page lives under progress/archive/. */
   archived: boolean;
-  /** Banner `> **已冻结（YYYY-MM-DD）。**` / `> **已归档（YYYY-MM-DD）**`. */
-  frozen?: Day;
   sections: { title: string; anchor: string; line: number }[];
   /** Whether the first findings table has the 承接任务 column (absent: no findings table). */
   assigneeColumn?: boolean;
@@ -445,8 +443,8 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
   const proj = (project ?? 'build') as ProjectId;
   const version = stage ? `${proj}@${stage}` : undefined;
 
-  // 更新时间 (bullet on project pages; a plain paragraph on WORKSPACE.md) and the frozen banner.
-  let updated: Day | undefined, updatedLine: number | undefined, frozen: Day | undefined;
+  // 更新时间 (bullet on project pages; a plain paragraph on WORKSPACE.md).
+  let updated: Day | undefined, updatedLine: number | undefined;
   for (let n = 1; n <= Math.min(doc.lines.length, 30); n++) {
     const l = doc.textOfLine(n);
     const u = /^(?:[-*]\s+)?更新时间：\s*(\d{4}-\d{2}-\d{2})/.exec(l);
@@ -454,8 +452,6 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
       updated = u[1];
       updatedLine = n;
     }
-    const f = /^>\s*\*\*已(?:冻结|归档)（(\d{4}-\d{2}-\d{2})）/.exec(l);
-    if (f && !frozen) frozen = f[1];
   }
 
   const page: StatusPageInfo = {
@@ -466,7 +462,6 @@ export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOp
     ...(doc.title ? { title: doc.title } : {}),
     ...(updated ? { updated, updatedLine } : {}),
     archived: meta?.archived ?? false,
-    ...(frozen ? { frozen } : {}),
     sections: doc.headings.filter(h => h.depth === 2).map(h => ({ title: h.text, anchor: h.anchor, line: h.line })),
   };
 

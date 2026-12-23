@@ -39,6 +39,10 @@ export function trackNodes(predecessors: Project[], versions: VersionState[], cu
   return out;
 }
 
+/** Whether the edge into node `i` of the track is one whose order is not fixed: a version at either end is. */
+export const edgeFloats = (nodes: readonly TrackNode[], i: number): boolean =>
+  !!nodes[i]?.edgeIn && !!(nodes[i - 1]?.version?.version.floating || nodes[i].version?.version.floating);
+
 export function VersionTrack({ nodes, className }: { nodes: TrackNode[]; className?: string }) {
   const box = useRef<HTMLOListElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -97,7 +101,7 @@ export function VersionTrack({ nodes, className }: { nodes: TrackNode[]; classNa
     >
       {nodes.map((n, i) => {
         const last = i === nodes.length - 1;
-        const dashedOut = !last && (nodes[i + 1].edgeIn?.label?.includes('浮动') || !nodes[i + 1].edgeIn);
+        const dashedOut = !last && (edgeFloats(nodes, i + 1) || !nodes[i + 1].edgeIn);
         return (
           <li
             key={n.key}
@@ -123,7 +127,7 @@ export function VersionTrack({ nodes, className }: { nodes: TrackNode[]; classNa
                   )}
                 />
               )}
-              {n.edgeIn?.label?.includes('浮动') && (
+              {edgeFloats(nodes, i) && (
                 <span className="absolute whitespace-nowrap text-[10px] text-ink-3 max-md:-top-3 max-md:left-8 md:-left-[3.25rem] md:-top-3.5">次序浮动</span>
               )}
             </div>

@@ -183,26 +183,6 @@ export function readBudget(raw: Md, scales: readonly string[], units: readonly s
   return b;
 }
 
-/** koine in a budget's composition: its keys, or 本仓库 (the plan is koine's page). */
-const KOINE_NAMED = /(?<![0-9A-Za-z_-])(?:casxi-build|koine)(?![0-9A-Za-z_-])|本仓库/;
-
-/**
- * Whose PRs a budget in `PR` counts, from its first clause only (ADR-0079 decision 11): the implementation repositories'
- * unless the composition names koine or an ADR; a clause of it that says 不计 or 不另计 names nothing that counts.
- * - 'components': koine's do not count ("krepi；koine 的提案与 ADR 不计", no composition);
- * - 'build': only koine's ("koine");
- * - 'with-build': koine's too ("koine 1 个、krepi 1 个", "本仓库：提案、补充各 1 个；kyto 1 个", "ADR 与 kalyx 文档各 1 个").
- * `adr`: whether the PR that adds the task's ADR counts, which no clause says 不计 ("…，ADR 与计划变更的 PR 不计").
- */
-export function budgetCounts(head: BudgetHead): { scope: 'components' | 'build' | 'with-build'; adr: boolean } {
-  const clauses = [...splitOutside(head.composition ?? '', '；'), ...splitOutside(head.rest ?? '', '，')].map(x => x.trim()).filter(Boolean);
-  const excluded = (x: string) => /不(?:另)?计/.test(x);
-  const composition = splitOutside(head.composition ?? '', '；').map(x => x.trim()).filter(x => x !== '' && !excluded(x));
-  if (composition.length === 1 && KOINE_NAMED.exec(composition[0])?.[0] === composition[0]) return { scope: 'build', adr: true };
-  const named = composition.some(x => KOINE_NAMED.test(x) || /ADR(?!-\d)/.test(x));
-  return { scope: named ? 'with-build' : 'components', adr: named && !clauses.some(x => excluded(x) && /ADR(?!-\d)/.test(x)) };
-}
-
 export interface CriterionPart {
   key: string;        // "D3"
   n: number;

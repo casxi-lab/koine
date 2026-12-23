@@ -115,12 +115,14 @@ describe('the queue in a run of the extractor', () => {
 });
 
 describe('the findings register in a run of the extractor', () => {
-  it('judges the state of an entry against its table once, at error level (DD-151, DD-169)', () => {
+  it('judges the state of an entry against its table once, at error level (DD-151, DD-169); the timeline warns of a word the spec lacks (DD-267 (b))', () => {
     const findings = core.diagnostics.filter(d => d.src?.path === STATE && /^finding-/.test(d.code));
     expect(findings.map(d => [d.level, d.code, d.message])).toEqual([
       ['error', 'finding-state-table', `${STATE}:19: DD-01 is 'AWAITING-OWNER' in the open findings table; a disposed entry moves under ### 已处置 (ADR-0070)`],
       ['error', 'finding-state-table', `${STATE}:25: DD-02 is 'OPEN' under ### 已处置, which holds ABSORBED, RESOLVED, TRANSFERRED, DEFERRED; `
         + 'an entry that is OPEN again (a DEFERRED entry whose handling task the owner named) moves back to the open table (ADR-0070)'],
+      // its version of the page, as of any other word: AWAITING-OWNER is an old spelling to no reader of this page
+      ['warning', 'finding-state-vocabulary', 'DD-01: 状态 "AWAITING-OWNER" is not in the vocabulary'],
     ]);
   });
 
