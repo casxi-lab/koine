@@ -1,0 +1,12 @@
+statement	location	usage	refinement	note
+Kalyx.Statements.Context.WorkChargeAccounting	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:54-76	对照	ChargeRefines;WorkAdmissionRefines	-
+Kalyx.Statements.Context.FailurePriority	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:84-126	对照	ChargeRefines;ChargeOutputRefines;PollRefines	-
+Kalyx.Statements.Context.ClockScheduleAndOverrun	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:139-177	对照	OverrunBoundRefines;PollRefines	整段收费序列的上界由规格一侧的定理得出，精化只证一步
+Kalyx.Statements.Context.OutputAccounting	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:185-222	对照	ChargeOutputRefines	-
+Kalyx.Statements.Context.LimitsAndChecks	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:233-286	对照	ChecksRefine;CheckParameterRefines;StorageAdmissionRefines;ErrorConstructorsRefine	`Limits::default` 的数值不在起点之内，由规格测试与 Rust 测试核对
+Kalyx.Statements.Context.ReservationsAndRetained	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:295-314	对照	ReservationsRefine;AccessorsRefine	-
+Kalyx.Statements.Context.CoreInvariantsPreserved	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:319-329	引用	CoreInvariantHolds	精化把它从规格状态搬到提取出的 `Context`
+Kalyx.Statements.Context.ChargeLawsAccounting	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:338-354	引用	ChargeLawsHold	`ChargeLaws` 对提取出的 `Context::charge` 证一次，这四条随之可用
+Kalyx.Statements.Context.ChargeLawsExhaustedWithoutDeadline	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:360-371	引用	ChargeLawsHold	同上
+Kalyx.Statements.Context.ChargeLawsBudgetMonotonicity	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:376-390	引用	ChargeLawsHold	同上
+Kalyx.Statements.Context.ChargeLawsSequence	kalyx@308ed4231:verification/Kalyx/Statements/Context/Core.lean:395-421	引用	ChargeLawsHold	同上
