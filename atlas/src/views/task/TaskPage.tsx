@@ -54,7 +54,7 @@ export function TaskPage({ task }: { task: Task }) {
   const depCount = useMemo(() => {
     const ids = [
       ...deps.upstream, ...deps.downstream,
-      ...[...deps.handoffIn, ...deps.handoffOut, ...deps.prereqIn, ...deps.prereqOut, ...deps.crossRefIn, ...deps.crossRefOut, ...deps.takesOverIn, ...deps.takesOverOut].map(r => r.other),
+      ...[...deps.handoffIn, ...deps.handoffOut, ...deps.prereqIn, ...deps.prereqOut, ...deps.crossRefIn, ...deps.crossRefOut].map(r => r.other),
     ];
     return splitArchived(atlas, ids, id => id, task.version).live.length;
   }, [atlas, deps, task.version]);

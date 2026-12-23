@@ -354,14 +354,14 @@ describe('npm run ci-extract', () => {
 
   it('fails on the warnings of another register, each listed: unregistered and stale', async () => {
     // At C the register is the copy of koine's: the invented koine gives the five repo-missing
-    // warnings it registers, not its search-budget warning, and three warnings of its own.
+    // warnings it registers, not its search-budget warning, and five warnings of its own.
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(1);
     const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
     expect(run.log.slice(at + 1)).toEqual([
-      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 8`,
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 10`,
       `ci-extract: unregistered warnings: ${own.length}`,
       ...own.map(r => `unregistered: ${keyText(r)}`),
       'ci-extract: stale rows: 1',

@@ -165,7 +165,7 @@ describe('the gate on the 34 rows: `accept` not reported, `error` and `unchanged
 
 describe('the reading on the 34 rows', () => {
   const kalyx = parseKalyxScope(kalyxPage, 'plans/kalyx-target-scope.md', ctx, undefined, KALYX);
-  const kyto = parseKytoScope(kytoPage, 'plans/kyto-target-scope.md', ctx, undefined, KYTO);
+  const kyto = parseKytoScope(kytoPage, 'plans/kyto-target-scope.md', ctx, KYTO);
   const cellsOf = (items: readonly ScopeItem[], id: string) => items.find(i => i.id === id)?.cells;
   for (const c of ROWS) {
     it(`${name(c)} → ${c.reading}`, () => {
@@ -183,7 +183,7 @@ describe('the reading on the 34 rows', () => {
         for (const x of l11.filter(x => x.c === c)) {
           const cells = cellsOf(kyto.items, `scope:kyto:甲${l11.indexOf(x) + 1}`);
           expect(cells?.codes, x.v).toEqual(L11_CODES_READ[c.no] ? ['scope:kyto:S01', 'scope:kyto:S02'] : undefined);
-          expect(Object.keys(cells ?? {}).filter(k => k !== 'codes').sort(), x.v).toEqual(['lines', 'prerequisites', 'state']);
+          expect(Object.keys(cells ?? {}).filter(k => k !== 'codes').sort(), x.v).toEqual(['lines', 'prerequisites', 'state', 'versions']);
         }
       }
       if (c.table === 'T37') {
@@ -217,8 +217,8 @@ describe('the findings, the samples of the start record\'s reproduction (D1)', (
     const x1 = read.items.find(i => i.id === 'scope:kalyx:X1'), x2 = read.items.find(i => i.id === 'scope:kalyx:X2');
     expect(x1?.cells).toBeUndefined();
     expect(x2?.cells?.landing).toEqual([{ items: [{ kind: 'version', text: '0.2', versions: ['kalyx@0.2'] }], versions: ['kalyx@0.2'], instantiatedAs: ['kalyx/0.2/V00'] }]);
-    // The old fields as before.
-    expect([x1?.versions, x2?.versions, x2?.instantiatedAs]).toEqual([['kalyx@0.2'], ['kalyx@0.2'], ['kalyx/0.2/V00']]);
+    // The entry's versions and ids are its cells' (koine/0.3/A02/T01 item 25): none for X1.
+    expect([x1?.versions, x2?.versions, x2?.instantiatedAs]).toEqual([[], ['kalyx@0.2'], ['kalyx/0.2/V00']]);
   });
 
   it('DD-283: T37 and L11 report a bracket after a code; L11 does not read that 代码 cell, its other cells read', () => {
@@ -236,9 +236,9 @@ describe('the findings, the samples of the start record\'s reproduction (D1)', (
     const gate = tableProblems('plans/kyto-target-scope.md', parseMd(items), r, false);
     expect(at(gate, lineOf(items, '| 甲 |'))).toEqual(['spec-cell-value L11: column 代码 (代码列表): S01 is followed by a bracket (the codes of this column take none)']);
     expect(at(gate, lineOf(items, '| 乙 |'))).toEqual(['spec-cell-value L11: column 代码 (代码列表): "SX" is not a list of codes']);
-    const read = parseKytoScope(items, 'plans/kyto-target-scope.md', ctx, undefined, KYTO);
+    const read = parseKytoScope(items, 'plans/kyto-target-scope.md', ctx, KYTO);
     const cells = read.items.find(i => i.id === 'scope:kyto:甲')?.cells;
-    expect([cells?.codes, Object.keys(cells ?? {}).sort()]).toEqual([undefined, ['lines', 'prerequisites', 'state']]);
+    expect([cells?.codes, Object.keys(cells ?? {}).sort()]).toEqual([undefined, ['lines', 'prerequisites', 'state', 'versions']]);
   });
 
   it('DD-284: L09\'s version cell is a version of the value type 版本; one the gate reports leaves its row unread', () => {
@@ -249,8 +249,7 @@ describe('the findings, the samples of the start record\'s reproduction (D1)', (
     const read = parseKalyxScope(page, 'plans/kalyx-target-scope.md', ctx, undefined, KALYX);
     const cells = (code: string) => read.items.find(i => i.id === `scope:kalyx:${code}`)?.cells;
     expect([cells('G1'), cells('G2'), cells('G3')?.versions]).toEqual([undefined, undefined, ['kalyx@0.3']]);
-    // The old field as before.
-    expect(read.items.find(i => i.id === 'scope:kalyx:G1')?.versions).toEqual(['kalyx@0.3+']);
+    expect(read.items.find(i => i.id === 'scope:kalyx:G1')?.versions).toEqual([]);
   });
 });
 

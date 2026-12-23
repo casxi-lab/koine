@@ -7,10 +7,7 @@
 // - frozen predecessors sit on rank 0; everything else starts at rank 1;
 // - `pairs` endpoints share a rank (union-find);
 // - rank(prerequisite) < rank(dependent) for `version-prereq`, `locks`, task-level criterion
-//   prerequisites read from tables (`structured`), and `sequence` (earlier < later);
-// - criterion prerequisites inferred from prose only (`structured: false`) never rank: they are
-//   drawn apart, in the 引用 group (hidden by default), because a mention in running text is
-//   often not a prerequisite at all (conditional inputs, records, the reverse direction);
+//   prerequisites (read from the prerequisite tables only), and `sequence` (earlier < later);
 // - version-level timing clauses (`Edge.timing`: "X 期间", "X 后段", "X 门前后") say when a
 //   version runs, not what it waits for: drawn (dashed, 时点) but never ranked; 后段 and 门前后
 //   attach to the other version's last checkpoint;
@@ -55,7 +52,7 @@ export const GROUP_LABEL: Record<EdgeGroup, string> = {
   lock: '锁定',
   crit: '判据级前提',
   scope: '目标全集前提',
-  handoff: '移交与承接',
+  handoff: '移交',
   ref: '引用',
 };
 
@@ -66,12 +63,9 @@ export const GROUP_HINT: Record<EdgeGroup, string> = {
   lock: 'krepi 以 submodule 锁定 kalyx 的标签',
   crit: '表格写明的任务判据等另一项目的任务，按检查点汇总，线宽表示条数；参与排序',
   scope: '目标全集文档写明的远期条目之间的前提（计划意图）：等待的条目接在它的最后一个版本，前提接在它的第一个版本；示意，不参与排序',
-  handoff: '不含列交给另一项目的工作（承接同理），箭头指向接手的一方',
-  ref: '任务行中对另一项目的其他提及、只在正文中写到的判据级前提、消费方表的供给与目标全集中的引用；不参与排序',
+  handoff: '不含列交给另一项目的工作，箭头指向接手的一方',
+  ref: '任务行中对另一项目的其他提及、消费方表的供给与目标全集中的引用；不参与排序',
 };
-
-/** The bundle edge is a criterion prerequisite inferred from prose only (drawn in 引用, never ranks). */
-export const isProseCriterion = (e: Pick<Edge, 'kind' | 'structured'>) => e.kind === 'criterion-prereq' && !e.structured;
 
 const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
   sequence: 'seq',
@@ -80,23 +74,19 @@ const GROUP_OF: Partial<Record<EdgeKind, EdgeGroup>> = {
   locks: 'lock',
   'criterion-prereq': 'crit',
   handoff: 'handoff',
-  'takes-over': 'handoff',
   'cross-ref': 'ref',
 };
 
-type Variant = 'prose' | 'scope' | 'supplies';
+type Variant = 'scope' | 'supplies';
 
 const KIND_WORD: Partial<Record<EdgeKind | `${EdgeKind}~${Variant}`, string>> = {
   'version-prereq': '版本前提',
   locks: '锁定',
   'criterion-prereq': '判据级前提',
-  // criterion-prereq in the 引用 group (prose only)
-  'criterion-prereq~prose': '正文提及的判据级前提',
   'version-prereq~scope': '目标全集前提',
   'cross-ref~scope': '目标全集引用',
   'cross-ref~supplies': '供给',
   handoff: '移交',
-  'takes-over': '承接',
   'cross-ref': '引用',
 };
 
@@ -178,8 +168,6 @@ export interface RoadEdge {
   /** Display number of cross-project edges (1-based). */
   number?: number;
   src?: SourceRef;
-  /** Criterion prerequisites inferred from prose only (group 引用; never ranks). */
-  prose?: boolean;
   /** Version-level timing clause (期间 / 后段 / 门前后): drawn, never ranked. */
   timing?: Edge['timing'];
   /** Target-scope relation (group 目标全集前提, or a target-scope mention in 引用): 示意. */
@@ -400,8 +388,8 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
   const acc = new Map<string, Acc>();
   for (const e of atlas.core.edges) {
     if (e.aggregate) continue; // re-aggregated below at segment level
-    const variant: Variant | undefined = isProseCriterion(e) ? 'prose' : e.targetScope ? 'scope' : e.supplies ? 'supplies' : undefined;
-    const group = variant === 'prose' || variant === 'supplies' ? 'ref' : variant === 'scope' && e.kind === 'version-prereq' ? 'scope' : GROUP_OF[e.kind];
+    const variant: Variant | undefined = e.targetScope ? 'scope' : e.supplies ? 'supplies' : undefined;
+    const group = variant === 'supplies' ? 'ref' : variant === 'scope' && e.kind === 'version-prereq' ? 'scope' : GROUP_OF[e.kind];
     if (!group) continue;
     let tail: string | undefined;
     let head: string | undefined;
@@ -417,10 +405,6 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
       case 'handoff':
         tail = resolve(e.from, 'first');
         head = resolve(e.to, 'last');
-        break;
-      case 'takes-over':
-        tail = resolve(e.to, 'first');
-        head = resolve(e.from, 'last');
         break;
       default:
         if (e.supplies) {
@@ -472,13 +456,12 @@ function buildPass(atlas: Atlas, options: RoadmapOptions, split: MilestoneSplit)
       a.group === 'seq' ? !floating
       : a.group === 'prereq' ? !a.timing
       : a.group === 'lock' ? true
-      : a.group === 'crit' ? structured > 0
+      : a.group === 'crit' ? true
       : a.group === 'scope' ? !!options.scopeRank
       : false;
     edges.push({
       id: key, group: a.group, kind: a.kind, from: a.from, to: a.to, fromCard, toCard, items: a.items, count, structured,
       label, text: texts.length === 1 ? texts[0] : undefined, constrains, cross, floating, src: a.items[0].src,
-      prose: a.variant === 'prose' || undefined,
       scope: a.variant === 'scope' || undefined,
       supplies: a.variant === 'supplies' || undefined,
       timing: a.timing,

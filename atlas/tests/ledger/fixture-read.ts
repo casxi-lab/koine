@@ -29,7 +29,8 @@ import { samplePlan, spec } from './agent-fixture.ts';
 /**
  * koine's docs/governance/metadata.md pinned at koine@a5d29ea6 (tests/fixtures/ledger/metadata.md, the import tests'
  * copy; 0.3's DD-234): the sample repositories hold it, and the numbers the live page gains would move their floors,
- * definitions and diagnostics.
+ * definitions and diagnostics. Its krino row has the finding prefix and the decision letter only, as tests/lib/spec-setup.ts
+ * says of its page.
  */
 export const METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
 export const TS = tableSpecOf(METADATA, '0'.repeat(40));
@@ -42,7 +43,7 @@ export const tracking = (rows: Record<string, readonly [string, string]>) =>
 
 /**
  * The sample's koine 0.3 tasks as a stage plan (T01, T02, T04), with `extra` task rows of A05 (a plan change) and the
- * reserved task `reserved` of an SR rule when given.
+ * reserved task `reserved` when given (the SR rule, and the queue with the 预留 column in place of 线).
  */
 export function koinePlan(extra = '', reserved?: string): string {
   const task = (id: string, what: string) => `| ${id} | ${what} | — | D1：甲。<br>D2：乙。 | — | M；≤3 个 PR |`;
@@ -55,8 +56,8 @@ export function koinePlan(extra = '', reserved?: string): string {
     '## 工具任务', '', '### koine/0.3/A05 台账', '', header, task('koine/0.3/A05/T00', '服务端'), task('koine/0.3/A05/T01', '对账器'), task('koine/0.3/A05/T02', '导入'), ...(extra ? [extra] : []), '',
     '## 语料整治任务', '', '### koine/0.3/C00 迁移', '', header, task('koine/0.3/C00/T05', '回答的转换'), '',
     ...(reserved ? [`**SR：预留任务的规则**（适用 \`${reserved}\`）`, ''] : []),
-    '## 推进队列', '', '| 位次 | Task ID | 线 | 目标 |', '| --- | --- | --- | --- |',
-    ...['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05', ...(extra ? ['A05/T03'] : [])].map((t, i) => `| ${i + 1} | \`koine/0.3/${t}\` | A | 样例 |`), '',
+    '## 推进队列', '', `| 位次 | Task ID | ${reserved ? '预留' : '线'} | 目标 |`, '| --- | --- | --- | --- |',
+    ...['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05', ...(extra ? ['A05/T03'] : [])].map((t, i) => `| ${i + 1} | \`koine/0.3/${t}\` | ${!reserved ? 'A' : reserved === `koine/0.3/${t}` ? '是' : '—'} | 样例 |`), '',
     '## 取消的任务', '', '无。', '',
   ].join('\n');
 }

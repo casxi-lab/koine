@@ -24,7 +24,7 @@ export function parseRecordHead(text: string): RecordHead {
     return out;
   }
   if (h1) {
-    out.tasks = [...new Set(scanRefs(h1, { bareNumbers: false })
+    out.tasks = [...new Set(scanRefs(h1)
       .filter(r => r.kind === 'work' && parseWorkId(r.id)?.isTask)
       .map(r => r.id))];
   }
@@ -109,7 +109,7 @@ export function inferPrTasks(input: PrTaskInput): EntityId[] {
     }
   };
 
-  for (const r of scanRefs(title, { bareNumbers: false })) {
+  for (const r of scanRefs(title)) {
     if (r.kind !== 'work') continue;
     const w = parseWorkId(r.id);
     if (!w?.isTask) continue;

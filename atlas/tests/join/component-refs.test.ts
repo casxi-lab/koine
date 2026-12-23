@@ -32,8 +32,7 @@ const index = componentIndex(COMPONENTS, ['krepi', 'kalyx']);
 
 const task = (id: string, deliverable: string, project: Task['project'] = 'krepi'): Pick<Task, 'id' | 'project' | 'deliverable' | 'src'> =>
   ({ id, project, deliverable, src: at('plans/krepi-0.1.md', 40) });
-const rec = (id: string, over: Partial<OwnRecord> = {}): OwnRecord => ({ id, dir: 'krepi', artifacts: [], src: at(id), ...over });
-const ids = (r: ReturnType<typeof taskComponents>) => r.components.map(c => c.component);
+const rec = (id: string, over: Partial<OwnRecord> = {}): OwnRecord => ({ id, artifacts: [], src: at(id), ...over });
 
 describe('resolving a path', () => {
   it('takes a component file, a component directory or a path inside one', () => {
@@ -65,67 +64,61 @@ describe('resolving a path', () => {
 });
 
 describe('references in a text', () => {
-  it('reads the at form, GitHub links and backticked paths, in the order written', () => {
-    const t = 'See `docs/domains/memory/page-tables/contract.md` and krepi@61d38d3:docs/architecture.md#layers and '
-      + '[x](https://github.com/casxi-lab/krepi/tree/main/docs/domains/boot-platform/boot).';
-    expect(textRefs(t, { repo: 'krepi' }).map(r => [r.form, r.repo, r.path])).toEqual([
-      ['path', 'krepi', 'docs/domains/memory/page-tables/contract.md'],
+  it('reads the at form and GitHub links at a commit, in the order written', () => {
+    const t = 'See krepi@61d38d3:docs/architecture.md#layers and [x](https://github.com/casxi-lab/krepi/tree/61d38d30/docs/domains/boot-platform/boot), '
+      + '`kalyx@146cb00:docs/components/polynomials/contract.md`.';
+    expect(textRefs(t).map(r => [r.form, r.repo, r.path])).toEqual([
       ['at', 'krepi', 'docs/architecture.md#layers'],
       ['url', 'krepi', 'docs/domains/boot-platform/boot'],
+      ['at', 'kalyx', 'docs/components/polynomials/contract.md'],
     ]);
   });
 
-  it('reads no backticked path without a repository, nor one with a space, an @ or no slash', () => {
-    expect(textRefs('`docs/a/contract.md`')).toEqual([]);
-    expect(textRefs('`contract.md` `docs/a b/contract.md` `krepi@abc`', { repo: 'krepi' })).toEqual([]);
-    // A backticked at form is read once, as the at form.
-    expect(textRefs('`kalyx@146cb00:docs/components/polynomials/contract.md`', { repo: 'krepi' }).map(r => r.form)).toEqual(['at']);
+  it('reads no path without a commit and no component name (koine/0.3/A02/T01, inference 24)', () => {
+    expect(textRefs('`docs/domains/memory/page-tables/contract.md`、page-tables 组件、`Boot` 组件、`boot-platform/boot` 组件、'
+      + 'https://github.com/casxi-lab/krepi/blob/main/docs/architecture.md、`krepi@abc`')).toEqual([]);
   });
 
   it('skips fenced code blocks', () => {
-    const t = ['```text', '`docs/domains/memory/page-tables/contract.md`', '```', '~~~', 'krepi@61d38d3:docs/architecture.md', '```', '~~~', '`docs/architecture.md`'].join('\n');
-    expect(textRefs(t, { repo: 'krepi' }).map(r => [r.line, r.path])).toEqual([[8, 'docs/architecture.md']]);
+    const t = ['```text', 'krepi@61d38d3:docs/domains/memory/page-tables/contract.md', '```', '~~~', 'krepi@61d38d3:docs/x.md', '```', '~~~', '`krepi@61d38d3:docs/architecture.md`'].join('\n');
+    expect(textRefs(t).map(r => [r.line, r.path])).toEqual([[8, 'docs/architecture.md']]);
   });
 
   it('reads no other repository\'s at form or link', () => {
-    const t = 'casxi-cas@f2d2fba:docs/domains/x/contract.md https://github.com/casxi-lab/casxi-cas/blob/main/docs/architecture.md '
-      + 'https://github.com/casxi-lab/koine/blob/main/docs/architecture.md';
-    expect(textRefs(t, { repo: 'krepi' })).toEqual([]);
-  });
-
-  it('reads `组件` names only when asked', () => {
-    expect(textRefs('page-tables 组件', { repo: 'krepi' })).toEqual([]);
-    expect(textRefs('page-tables 组件、`Boot` 组件', { repo: 'krepi', names: true }).map(r => [r.form, r.path, r.backticked ?? false])).toEqual([
-      ['name', 'page-tables', false], ['name', 'Boot', true],
-    ]);
+    const t = 'casxi-cas@f2d2fba:docs/domains/x/contract.md https://github.com/casxi-lab/casxi-cas/blob/f2d2fba2/docs/architecture.md '
+      + 'https://github.com/casxi-lab/koine/blob/61d38d30/docs/architecture.md';
+    expect(textRefs(t)).toEqual([]);
   });
 });
 
+const PT = 'krepi@61d38d3:docs/domains/memory/page-tables/contract.md', POLY = 'kalyx@146cb00:docs/components/polynomials/contract.md';
+
 describe('the components a task names', () => {
-  it('reads the row: 交付物, then D1…Dn, every form; names in any case, not architecture', () => {
+  it('reads the row: 交付物, then D1…Dn, the references with a commit; not a name nor a path without one', () => {
     const r = taskComponents(
-      task('krepi/0.1/F01/T01', '改 `Page-Tables` 组件；architecture 组件'),
-      [{ key: 'D1', text: '`boot-platform/boot` 组件' }, { key: 'D2', text: 'kalyx@146cb00:docs/components/polynomials/contract.md' }],
+      task('krepi/0.1/F01/T01', `改 \`${PT}\`；\`boot\` 组件、\`docs/architecture.md\``),
+      [{ key: 'D1', text: '`boot-platform/boot` 组件，`docs/domains/boot-platform/boot/contract.md`' }, { key: 'D2', text: `${POLY}，又 ${POLY}` }],
       [], index,
     );
-    expect(ids(r)).toEqual(['component:krepi/page-tables', 'component:krepi/boot', 'component:kalyx/polynomials']);
-    expect(r.components[1].refs).toEqual([{ source: 'row', cell: 'D1', form: 'path' }, { source: 'row', cell: 'D1', form: 'name' }]);
-    expect(r.components[2].refs).toEqual([{ source: 'row', cell: 'D2', form: 'at' }]);
+    expect(r.components).toEqual([
+      { component: 'component:krepi/page-tables', refs: [{ source: 'row', cell: 'deliverable', form: 'at' }] },
+      { component: 'component:kalyx/polynomials', refs: [{ source: 'row', cell: 'D2', form: 'at' }] },
+    ]);
     expect(r.unresolved).toEqual([]);
     expect(r.none).toBe(false);
   });
 
-  it('reads a koine task\'s row only for the at form and links', () => {
+  it('reads a koine task\'s row the same way, and none of it is reported', () => {
     const r = taskComponents(task('koine/0.1/A01/T02', '`docs/architecture.md`、page-tables 组件、krepi@61d38d3:docs/architecture.md', 'koine'), [], [], index);
     expect(r.components).toEqual([{ component: 'component:krepi/architecture', refs: [{ source: 'row', cell: 'deliverable', form: 'at' }] }]);
     expect(r.none).toBe(false);
   });
 
-  it('reads a record\'s artifacts, its text and its context, in that order, one ref per form', () => {
+  it('reads a record\'s artifacts, the references with a commit of its text and its context, in that order, one ref per form', () => {
     const text = [
       '---', 'kind: batch', 'artifacts: [krepi@abc1234:docs/domains/boot-platform/boot/requirements.md]', '---',
-      '# Batch', '', 'Changed `docs/domains/memory/page-tables/contract.md` and again `page-tables/contract.md`.',
-      'Also `docs/domains/memory/page-tables/contract.md` once more.',
+      '# Batch', '', `Changed ${PT} and again \`krepi@61d38d3:page-tables/contract.md\`; not \`docs/architecture.md\`.`,
+      `Also ${PT} once more.`,
     ].join('\n');
     const r = taskComponents(task('krepi/0.1/F01/T01', '—'), [], [rec('progress/history/krepi/2026-11-01-f01-t01-batch1.md', {
       text,
@@ -135,59 +128,34 @@ describe('the components a task names', () => {
     const R = 'progress/history/krepi/2026-11-01-f01-t01-batch1.md';
     expect(r.components).toEqual([
       { component: 'component:krepi/boot', refs: [{ source: 'record', record: R, form: 'artifact' }] },
-      { component: 'component:krepi/page-tables', refs: [{ source: 'record', record: R, form: 'path', line: 7 }] },
+      { component: 'component:krepi/page-tables', refs: [{ source: 'record', record: R, form: 'at', line: 7 }] },
       { component: 'component:kalyx/polynomials', refs: [{ source: 'context', record: R, form: 'context' }] },
     ]);
   });
 
-  it('reads no unbackticked directory 组件, no koine artifact and no koine context entry', () => {
-    const r = taskComponents(task('krepi/0.1/F01/T01', 'boot-platform/boot 组件'), [], [rec('progress/history/krepi/c.md', {
+  it('reads no name, no path without a commit, no koine artifact and no koine context entry', () => {
+    const r = taskComponents(task('krepi/0.1/F01/T01', 'boot-platform/boot 组件、`docs/domains/x/requirements.md`'), [], [rec('progress/history/krepi/c.md', {
+      text: '冻结树 `docs/domains/cross-cutting/coefficient-fields/requirements.md` 与 `docs/domains/memory/page-tables/contract.md`',
       artifacts: [{ repo: 'casxi-build', path: 'docs/domains/memory/page-tables/contract.md' }],
       context: [{ entry: 'docs/architecture.md#layers', repo: 'casxi-build', path: 'docs/architecture.md', anchor: 'layers' }],
     })], index);
     expect(r).toEqual({ components: [], unresolved: [], none: true, anchors: [] });
   });
 
-  it('reads a backticked path of a record in its own directory\'s repository, and none in a koine record', () => {
-    const krepiTask = task('krepi/0.1/F01/T01', '—');
-    const kalyxDir = taskComponents(krepiTask, [], [rec('progress/history/kalyx/x.md', { dir: 'kalyx', text: '`docs/components/polynomials/contract.md`' })], index);
-    expect(ids(kalyxDir)).toEqual(['component:kalyx/polynomials']);
-    const koine = taskComponents(krepiTask, [], [rec('progress/history/koine/x.md', { dir: 'koine', text: '`docs/domains/memory/page-tables/contract.md`, krepi@61d38d3:docs/architecture.md' })], index);
-    expect(ids(koine)).toEqual(['component:krepi/architecture']);
-  });
-
-  it('reads a frozen tree\'s path quoted in an implementation repository\'s record as that repository\'s', () => {
-    // kalyx records quote casxi-cas paths; read as kalyx's, such a path names no component of kalyx
-    // and is reported, and one that kalyx happens to have too would name kalyx's.
-    const quoted = '冻结树 `docs/domains/cross-cutting/coefficient-fields/requirements.md`';
-    const r = taskComponents(task('kalyx/0.2/F01/T00', '—', 'kalyx'), [], [rec('progress/history/kalyx/2026-11-06-f01-t00-start.md', { dir: 'kalyx', text: quoted })], index);
-    expect(r.components).toEqual([]);
-    expect(r.unresolved).toEqual([{
-      repo: 'kalyx', path: 'docs/domains/cross-cutting/coefficient-fields/requirements.md', form: 'path',
-      where: 'record progress/history/kalyx/2026-11-06-f01-t00-start.md', src: at('progress/history/kalyx/2026-11-06-f01-t00-start.md', 1),
-    }]);
-    expect(r.none).toBe(true);
-    const same = componentIndex([...COMPONENTS, component('kalyx', 'coefficient-fields', 'docs/domains/cross-cutting/coefficient-fields',
-      ['docs/domains/cross-cutting/coefficient-fields/requirements.md'])], ['krepi', 'kalyx']);
-    const r2 = taskComponents(task('kalyx/0.2/F01/T00', '—', 'kalyx'), [], [rec('progress/history/kalyx/2026-11-06-f01-t00-start.md', { dir: 'kalyx', text: quoted })], same);
-    expect(ids(r2)).toEqual(['component:kalyx/coefficient-fields']);
-  });
-
   it('takes no file name without a directory, no several matches, no domain README', () => {
-    const r = taskComponents(task('krepi/0.1/F01/T01', '组件的 `contract.md`；`shared/contract.md`；`docs/domains/memory/README.md`'), [], [], index);
+    const r = taskComponents(task('krepi/0.1/F01/T01', 'krepi@61d38d3:contract.md；krepi@61d38d3:shared/contract.md；krepi@61d38d3:docs/domains/memory/README.md'), [], [], index);
     expect(r.components).toEqual([]);
     // shared/contract.md ends two files: none, reported; the others are not references.
-    expect(r.unresolved.map(u => [u.repo, u.path, u.form, u.where])).toEqual([['krepi', 'shared/contract.md', 'path', 'row deliverable']]);
+    expect(r.unresolved.map(u => [u.repo, u.path, u.form, u.where])).toEqual([['krepi', 'shared/contract.md', 'at', 'row deliverable']]);
     expect(r.none).toBe(true);
   });
 
-  it('reports a backticked directory 组件 that names none, and a contract path that names none', () => {
-    const r = taskComponents(task('krepi/0.1/F02/T03', '新建 `boot-platform/pcie-rp1` 组件'), [{ key: 'D6', text: '`boot-platform/pcie-rp1` 组件' }],
-      [rec('progress/history/krepi/r.md', { text: 'line\n`docs/domains/x/y/requirements.md`' })], index);
+  it('reports a contract path with a commit that names none, once per place; a directory to be created is not one', () => {
+    const r = taskComponents(task('krepi/0.1/F02/T03', '新建 `boot-platform/pcie-rp1` 组件'), [{ key: 'D6', text: 'krepi@61d38d3:docs/domains/x/y/contract.md' }],
+      [rec('progress/history/krepi/r.md', { text: 'line\nkrepi@61d38d3:docs/domains/x/y/requirements.md' })], index);
     expect(r.unresolved.map(u => [u.form, u.where, u.src?.path, u.src?.line])).toEqual([
-      ['name', 'row deliverable', 'plans/krepi-0.1.md', 40],
-      ['name', 'row D6', 'plans/krepi-0.1.md', 40],
-      ['path', 'record progress/history/krepi/r.md', 'progress/history/krepi/r.md', 2],
+      ['at', 'row D6', 'plans/krepi-0.1.md', 40],
+      ['at', 'record progress/history/krepi/r.md', 'progress/history/krepi/r.md', 2],
     ]);
   });
 
@@ -212,9 +180,9 @@ describe('the references with an anchor (the slice takes sections by them)', () 
   });
 
   it('lists them in the order written, with where they are, the anchor read without a trailing comma', () => {
-    const r = taskComponents(task('krepi/0.1/F01/T01', '见 `docs/architecture.md#layers`、`docs/domains/memory/page-tables#x`'),
-      [{ key: 'D1', text: 'krepi@61d38d3:docs/domains/memory/page-tables/contract.md#entry-points, 与 `docs/architecture.md`' }], [rec('progress/history/krepi/a.md', {
-        text: 'Line one.\nSee https://github.com/casxi-lab/krepi/blob/main/docs/domains/boot-platform/boot/requirements.md#%E8%8C%83%E5%9B%B4。\n',
+    const r = taskComponents(task('krepi/0.1/F01/T01', '见 `krepi@61d38d3:docs/architecture.md#layers`、krepi@61d38d3:docs/domains/memory/page-tables#x'),
+      [{ key: 'D1', text: 'krepi@61d38d3:docs/domains/memory/page-tables/contract.md#entry-points, 与 `docs/architecture.md#kernel`' }], [rec('progress/history/krepi/a.md', {
+        text: 'Line one.\nSee https://github.com/casxi-lab/krepi/blob/61d38d30/docs/domains/boot-platform/boot/requirements.md#%E8%8C%83%E5%9B%B4。\n',
         context: [{ entry: 'krepi@61d38d3:docs/architecture.md#limits', repo: 'krepi', rev: '61d38d3', path: 'docs/architecture.md', anchor: 'limits' }],
       })], index);
     expect(r.anchors).toEqual([
@@ -259,9 +227,9 @@ describe('the join', () => {
   const REC = 'progress/history/krepi/2026-11-01-f00-t01-start.md';
   const out = join(input({
     plans: [
-      planTask('krepi/0.1/F00/T01', 'krepi', '`page-tables` 组件'), crit('krepi/0.1/F00/T01', '`docs/domains/x/requirements.md`'),
-      // 不含 is not read.
-      planTask('krepi/0.1/F00/T02', 'krepi', '—', '`boot` 组件交给后续任务'), crit('krepi/0.1/F00/T02', '—'),
+      planTask('krepi/0.1/F00/T01', 'krepi', PT), crit('krepi/0.1/F00/T01', 'krepi@61d38d3:docs/domains/x/requirements.md'),
+      // 不含 is not read, nor a component's name.
+      planTask('krepi/0.1/F00/T02', 'krepi', '`boot` 组件', `${PT} 交给后续任务`), crit('krepi/0.1/F00/T02', '—'),
       planTask('koine/0.1/A00/T01', 'koine', '—'), crit('koine/0.1/A00/T01', '—'),
     ],
     records: [{
@@ -270,19 +238,19 @@ describe('the join', () => {
       fromFrontMatter: true, confidence: 'front-matter', extra: {}, fieldConfidence: {}, src: at(REC),
     } as ParsedRecord],
     docs: [{ id: REC, kind: 'record', title: REC, path: REC, docKind: 'record', headings: [], bytes: 10, contentShard: 'records-0', src: at(REC) }],
-    shards: { 'records-0': { [REC]: '# Start\n\nSee https://github.com/casxi-lab/kalyx/blob/main/docs/components/polynomials/contract.md\n' } },
+    shards: { 'records-0': { [REC]: '# Start\n\nSee https://github.com/casxi-lab/kalyx/blob/146cb000/docs/components/polynomials/contract.md\n' } },
   }));
   const get = (id: string) => out.core.entities.find(e => e.id === id) as Task;
 
   it('fills Task.components and reports the two info diagnostics', () => {
     expect(get('krepi/0.1/F00/T01').components).toEqual([
-      { component: 'component:krepi/page-tables', refs: [{ source: 'row', cell: 'deliverable', form: 'name' }] },
+      { component: 'component:krepi/page-tables', refs: [{ source: 'row', cell: 'deliverable', form: 'at' }] },
       { component: 'component:kalyx/polynomials', refs: [{ source: 'record', record: REC, form: 'url', line: 3 }] },
     ]);
     expect(get('krepi/0.1/F00/T02').components).toBeUndefined();
     const codes = out.core.diagnostics.filter(d => d.code === 'component-ref-unresolved' || d.code === 'task-component-none');
     expect(codes).toEqual([
-      { level: 'info', code: 'component-ref-unresolved', message: 'krepi/0.1/F00/T01: krepi:docs/domains/x/requirements.md (path, row D1) is no component file or directory at the krepi head', src: at('plans/krepi-0.1.md', 30) },
+      { level: 'info', code: 'component-ref-unresolved', message: 'krepi/0.1/F00/T01: krepi:docs/domains/x/requirements.md (at, row D1) is no component file or directory at the krepi head', src: at('plans/krepi-0.1.md', 30) },
       { level: 'info', code: 'task-component-none', message: 'krepi/0.1/F00/T02: its row, its own records and their context name no component', src: at('plans/krepi-0.1.md', 30) },
     ]);
   });

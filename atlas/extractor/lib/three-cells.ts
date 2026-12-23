@@ -886,7 +886,7 @@ export function readPrerequisites(cell: string, r: CellReading, opts: { pending?
     for (const x of entryRefsAt(clause, r.words.projects)) {
       if (free(x.start)) mentions.push({ at: x.start, end: x.end, text: clause.slice(x.start, x.end), ids: x.ref.ids });
     }
-    for (const w of scanRefs(clause, { bareNumbers: false })) {
+    for (const w of scanRefs(clause)) {
       if (w.kind !== 'work' || !free(w.start)) continue;
       mentions.push({ at: w.start, end: w.end, text: w.id, ids: [w.id] });
     }

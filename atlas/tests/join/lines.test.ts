@@ -35,13 +35,14 @@ function plan(project: string, stage: string, rows: Row[], opts: { lineColumn?: 
     out.push(`## ${m} 任务`, '', TABLE);
     for (const r of rows.filter(x => x.id.startsWith(`${m}/`))) {
       const deps = r.deps === undefined ? [] : typeof r.deps === 'string' ? [r.deps] : r.deps;
-      out.push(`| ${r.id} | 交付 | ${deps.length ? deps.map(d => `\`${d}\``).join('、') : '—'} | D1：做 | — | M；≤3 PR |`);
+      out.push(`| ${r.id} | 交付 | ${deps.length ? deps.map(d => `\`${d}\``).join('、') : '—'} | D1：做 | — | M，≤3 PR |`);
     }
     out.push('');
   }
-  if (opts.reserved) out.push(`**SR：预留任务的规则**（适用 \`${opts.reserved}\`）`, '');
-  out.push('## 推进队列', '', lineColumn ? '| 位次 | Task ID | 线 | 目标 |' : '| 位次 | Task ID | 目标 |', lineColumn ? '| --- | --- | --- | --- |' : '| --- | --- | --- |');
-  rows.forEach((r, i) => out.push(lineColumn ? `| ${i + 1} | \`${r.id}\` | ${r.line ?? '—'} | 目标 ${i + 1} |` : `| ${i + 1} | \`${r.id}\` | 目标 ${i + 1} |`));
+  // The 线 column is of before the migration (no 预留 column beside it), the 预留 column of after it (T04).
+  const column = opts.reserved ? { name: '预留', of: (r: Row) => (r.id === opts.reserved ? '是' : '—') } : lineColumn ? { name: '线', of: (r: Row) => r.line ?? '—' } : undefined;
+  out.push('## 推进队列', '', column ? `| 位次 | Task ID | ${column.name} | 目标 |` : '| 位次 | Task ID | 目标 |', column ? '| --- | --- | --- | --- |' : '| --- | --- | --- |');
+  rows.forEach((r, i) => out.push(`| ${i + 1} | \`${r.id}\` | ${column ? `${column.of(r)} | ` : ''}目标 ${i + 1} |`));
   return `${out.join('\n')}\n`;
 }
 
@@ -187,8 +188,8 @@ const NOW = {
 // G00/T05 decided and closed: G00/T01 (5th), A05/T00 (7th) and G00/T03 (10th) become runnable.
 const DECIDED = { ...NOW, work: { ...NOW.work, ...done('G00/T05') }, notes: { [K('A04/T00')]: NOW.notes[K('A04/T00')] } };
 
-function q03(state: { work: Record<string, string>; notes: Record<string, string>; open: Record<string, string> }, next: string[], slots?: number | string, lineColumn = true) {
-  return run('koine', '0.3', plan('koine', '0.3', Q03, { lineColumn, reserved: K('A04/T00') }),
+function q03(state: { work: Record<string, string>; notes: Record<string, string>; open: Record<string, string> }, next: string[], slots?: number | string, columns: { lineColumn?: boolean; reserved?: string } = { reserved: K('A04/T00') }) {
+  return run('koine', '0.3', plan('koine', '0.3', Q03, columns),
     page('koine', '0.3', ids(Q03), state.work, next, { open: state.open, notes: state.notes, ...(slots !== undefined ? { slots } : {}) }));
 }
 
@@ -264,11 +265,8 @@ describe('waiting on the owner', () => {
 
   it('koine now: N = 4, the reserved row, G00/T05 passed over, A00/T00 and C00/T05; the fourth slot is empty', () => {
     const next = [item(K('G00/T05'), '纯等待负责人决定'), item(K('A04/T00'), '活动，已开工'), item(K('C00/T05'), '活动，未开工'), item(K('A00/T00'), '活动，已开工')];
-    // The 线 column is still read (Task.queueLine, 33 cells) but gives no slot (ADR-0079 decision 14).
-    for (const lineColumn of [true, false]) {
-      const r = q03(NOW, next, 4, lineColumn);
-      expect([r.queueLines, r.computed, r.mismatches]).toEqual([lineColumn ? 33 : 0, sorted([K('A00/T00'), K('A04/T00'), K('C00/T05'), K('G00/T05')]), []]);
-    }
+    const r = q03(NOW, next, 4);
+    expect([r.computed, r.mismatches]).toEqual([sorted([K('A00/T00'), K('A04/T00'), K('C00/T05'), K('G00/T05')]), []]);
   });
 
   it('koine: N = 5 and N = 2 after G00/T05 closed', () => {
@@ -279,10 +277,11 @@ describe('waiting on the owner', () => {
     expect([two.computed, two.mismatches]).toEqual([sorted([K('A04/T00'), K('A00/T00')]), []]);
   });
 
-  it('koine: a queue without the 线 column (after koine/0.3/C00/T00) gives the same N slots', () => {
-    const next = [item(K('A04/T00'), '活动，已开工'), item(K('A00/T00'), '活动，已开工'), item(K('G00/T01'), '活动，未开工'), item(K('A05/T00'), '活动，未开工')];
-    const r = q03(DECIDED, next, 4, false);
-    expect([r.computed, r.mismatches]).toEqual([sorted([K('A04/T00'), K('A00/T00'), K('G00/T01'), K('A05/T00')]), []]);
+  it('koine: the 线 column of a queue of before koine/0.3/C00/T00 is read (Task.queueLine, 33 cells) but gives no slot (ADR-0079 decision 14)', () => {
+    const [lines, none] = [true, false].map(lineColumn => q03(DECIDED, [], 4, { lineColumn }));
+    expect([lines.queueLines, none.queueLines]).toEqual([33, 0]);
+    // No row is marked reserved: the first four runnable items of the queue, and the started A04/T00.
+    expect([lines.computed, none.computed]).toEqual(Array(2).fill(sorted([K('A00/T00'), K('G00/T01'), K('A05/T00'), K('G00/T03'), K('A04/T00')])));
   });
 
   it('koine: only the first decision task waiting on the owner is passed over, a second holds a slot', () => {

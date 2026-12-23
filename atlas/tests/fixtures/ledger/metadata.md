@@ -88,7 +88,7 @@ ADR 与四类文档的 `projects` 只取本表首列的值，不认旧仓库键�
 | `kosmo` | kosmo | `UD` | `U` | `F`、`P`、`V` | `[A-Z]{1}[0-9]{2}` |
 | `kyto` | kyto | `MD` | `M` | `E`、`M`、`H` | `[A-Z]{1}[0-9]{2}` |
 | `kamp` | kamp | — | — | — | — |
-| `krino` | krino | — | — | — | — |
+| `krino` | krino | `FD` | `F` | — | — |
 | `kyklo` | kyklo | — | — | — | — |
 | `kyma` | kyma（已并入 kyto） | `ED` | — | — | — |
 | `ktema` | ktema | — | — | — | — |

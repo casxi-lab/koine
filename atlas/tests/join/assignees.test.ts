@@ -196,17 +196,19 @@ describe('the 承接任务 cells (S1–S6)', () => {
 });
 
 describe('reserved rows (S7–S12)', () => {
-  it('takes the reserved rows from the stage plan\'s SR line, not from 预留 in a status note', () => {
+  it('takes the reserved rows from the 预留 column of the stage plan\'s queue, not from its SR line or 预留 in a status note', () => {
     const plan = [
       '# koine 0.1', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| koine/0.1/A00 | 工具 | 全部完成 |', '',
       '## koine/0.1/A00 工具', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',
       '| koine/0.1/A00/T00 | 工具 | — | D1：做 | — | M |', '| koine/0.1/A00/T01 | 预留 | — | D1：条目 | — | L |', '| koine/0.1/A00/T02 | 预留以外 | — | D1：做 | — | S |', '',
-      '**SR：预留任务的规则**（适用 `koine/0.1/A00/T01`）', '',
+      '**SR：预留任务的规则**（适用 `koine/0.1/A00/T02`）', '',
+      '## 推进队列', '', '| 位次 | Task ID | 预留 | 目标 |', '| --- | --- | --- | --- |',
+      '| 1 | `koine/0.1/A00/T00` | — | 工具 |', '| 2 | `koine/0.1/A00/T02` | — | 其余 |', '| 3 | `koine/0.1/A00/T01` | 是 | 预留 |', '',
     ].join('\n');
     const p = parseStagePlan(plan, 'plans/koine-0.1.md', parseCtx(SHA))!;
     expect(p.tasks.map(t => [t.id, t.reserved])).toEqual([[A0, undefined], [A1, { runnable: false }], ['koine/0.1/A00/T02', undefined]]);
-    expect(parseStagePlan(plan.replace(/\*\*SR：.*\n/, ''), 'plans/koine-0.1.md', parseCtx(SHA))!.tasks.every(t => t.reserved === undefined)).toBe(true);
-    // A task whose note says 预留 but that no SR line names is not a reserved row.
+    expect(parseStagePlan(plan.replace('| 是 |', '| — |'), 'plans/koine-0.1.md', parseCtx(SHA))!.tasks.every(t => t.reserved === undefined)).toBe(true);
+    // A task whose note says 预留 but that the queue does not mark is not a reserved row.
     const tasks = koineTasks({ reserved: undefined });
     const out = join(input(tasks, [], [next(A0, 1, KOINE_PAGE), next(G0, 2, KOINE_PAGE)], [pageInfo(KOINE_PAGE, true)]));
     expect((out.core.entities.find(e => e.id === A1) as Task).reserved).toBeUndefined();
