@@ -7,7 +7,7 @@ successor: [kyto:docs/bench/requirements.md, kyto:docs/bench/contract.md, kyto:d
 
 # Pi 5 无卡网络启动
 
-本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见已冻结的 [System 项目页](../../archive/progress/archive/system.md#硬件基线)，精确制品与原始收据见已冻结的 [无卡启动记录](../../archive/progress/history/system/2026-10-11-network-boot.md)（2026-11-03 冻结，不再更新）。本页为 legacy（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 10）：承接者是 kyto 的实验台工具（`kyto@2ae223e:docs/bench/requirements.md`、`contract.md`、`formats.md` 与 `tools/`，实验台的地址与目录在私有的 ktema 实例配置），其中“Mac 服务安装与检查”“第一次配置 EEPROM”“故障与维修”三节等 kyto 写进 `docs/bench/` 并合并（kyto 0.1 的 MD-26，`kyto/0.1/H00/T03` 的[开工记录](../../progress/history/kyto/2026-11-21-h00-t03-start.md)把它记 DEFERRED、转 kyto 目标全集 0.3 的 B09，koine#581；koine 0.1 的 [发现登记](../../progress/projects/koine-0.1.md#发现登记) DD-36 随之记 DEFERRED，[已决定](../../progress/projects/koine-0.1.md#已决定) OD-D26），合并之后冻结并迁入归档。
+本文定义开发环境的 EEPROM/TFTP 启动、镜像发布与恢复流程；配合 [LCUS-1 电源控制](pi5-relay-control.md) 可免去日常插拔 microSD 和手动上电。板级约束见 [Pi 5 平台](hardware-platform.md)，当前部署与验证结果见已冻结的 [System 项目页](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/progress/archive/system.md#硬件基线)，精确制品与原始收据见已冻结的 [无卡启动记录](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/progress/history/system/2026-10-11-network-boot.md)（2026-11-03 冻结，不再更新）。本页为 legacy（[ADR-0058](../decisions/0058-koine-architecture-split.md) 决策 10）：承接者是 kyto 的实验台工具（`kyto@2ae223e:docs/bench/requirements.md`、`contract.md`、`formats.md` 与 `tools/`，实验台的地址与目录在私有的 ktema 实例配置），其中“Mac 服务安装与检查”“第一次配置 EEPROM”“故障与维修”三节等 kyto 写进 `docs/bench/` 并合并（kyto 0.1 的 MD-26，`kyto/0.1/H00/T03` 的[开工记录](../../progress/history/kyto/2026-11-21-h00-t03-start.md)把它记 DEFERRED、转 kyto 目标全集 0.3 的 B09，koine#581；koine 0.1 的 [发现登记](../../progress/projects/koine-0.1.md#发现登记) DD-36 随之记 DEFERRED，[已决定](../../progress/projects/koine-0.1.md#已决定) OD-D26），合并之后冻结并迁入归档。
 
 ## 启动边界
 
@@ -126,7 +126,7 @@ EEPROM 工具和恢复流程以 [官方固件文档](https://www.raspberrypi.com
 
 先在 `casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）完成候选自身的软件/模拟验证与适用栈审查，用其 `scripts/prepare-pi5-kernel-boot.py` 生成新的冻结包。按包内的配置、DTB、overlay 和镜像整体发布，不能只替换 `.img`；不要把旧有限探针的 DTB 地址覆盖进完整内核包。
 
-现有本机发布器的位置由已冻结的 [部署记录](../../archive/progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据)（2026-11-03 冻结，不再更新）定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）根目录执行：
+现有本机发布器的位置由已冻结的 [部署记录](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/progress/history/system/2026-10-11-network-boot.md#操作入口与原始证据)（2026-11-03 冻结，不再更新）定位。它是宿主辅助文件，不是 build 仓库交付的通用安装器。设置明确路径后，可从 `casxi-system`（冻结在 `legacy/2026-11-03`，现行的工具见 kyto 的实验台工具）根目录执行：
 
 ```sh
 # Set both paths to existing, inspected artifacts before running.
