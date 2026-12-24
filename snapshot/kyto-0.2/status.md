@@ -50,7 +50,7 @@
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | [2026-12-24-h01-t00-start](../../progress/history/kyto/2026-12-24-h01-t00-start.md) |
+| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-24-h01-t00-start](../../progress/history/kyto/2026-12-24-h01-t00-start.md) |
 | kyto/0.2/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H02/T00 | PLANNED | NOT RUN | 未开工 |
