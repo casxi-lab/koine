@@ -1779,12 +1779,66 @@ class TestCitationScan(Base):
         self.assertEqual(list(got["paths"]), ["cited/report.json"])
         self.assertIn(foreign, got["prefixes"])
 
-    def test_a_record_of_one_line_json_is_one_line(self):
-        own, key, other = sha(b"1"), sha(b"2"), sha(b"3")
-        self.note("list.json", json.dumps([
-            {"path": self.CITED, "sha256": own}, {f"{self.CITED}": key},
-            {"path": "elsewhere", "sha256": other}]).encode())
-        self.assertEqual(sorted(self.scan()["line_shas"]), sorted([own, key]))
+    def line_shas(self, text, keys=(KEY,), names=None):
+        """What one file with this text puts on the citing lines, per batch."""
+        scan = AO.CitationScan(self.sb.cfg(), list(keys), names or {KEY: ["feature-branch-x"]})
+        scan.scan_text("artifacts:f.json", text)
+        return {k: sorted(scan.out[k]["line_shas"]) for k in keys}
+
+    def test_what_a_citing_record_of_one_line_json_holds_counts(self):
+        near, foreign = sha(b"near"), sha(b"foreign")
+        path = self.CITED
+        other = {"path": "elsewhere", "sha256": foreign, "more": [{"sha256": foreign}]}
+        for name, record in (
+                ("beside", {"path": path, "sha256": near}),
+                ("path as the key", {path: near}),
+                ("key of an object", {path: {"sha256": near, "size": 3}}),
+                ("an object below", {"path": path, "digest": {"sha256": near}}),
+                ("a list below", {"batch": path, "files": [{"name": "a", "sha256": near}]}),
+                ("far below", {"batch": path, "a": [[{"b": {"c": [near]}}]]}),
+                ("beside a text", {"text": f"see {path}\nnext line", "sha256": near}),
+                ("a list below a text", {"text": f"see {path}\nnext", "files": [[near]]}),
+                ("a text beside", {"path": path, "text": f"one\n{near}"}),
+                ("a text below", {"path": path, "notes": [{"text": f"one\n{near}"}]}),
+                ("on a line of a text", {"text": f"{foreign}\n{path} {near}\n{foreign}"}),
+                ("texts of other documents", {"a.md": f"see {path}\n{near} {path}",
+                                              "b.md": f"one\n{foreign}"}),
+                ("by worktree name", {"worktree": "feature-branch-x", "head": near})):
+            with self.subTest(name):
+                got = self.line_shas(json.dumps([other, record, other]))
+                self.assertEqual(got[KEY], [near])
+
+    def test_one_line_json_is_judged_for_each_batch(self):
+        k2 = "calculator:disk-cleanup/20261028T070300Z"
+        one, two, both = sha(b"1"), sha(b"2"), sha(b"3")
+        got = self.line_shas(json.dumps([
+            {"path": self.CITED, "sha256": one},
+            {"path": "archives/disk-cleanup/20261028T070300Z/x", "sha256": two},
+            {"worktree": "in-both-batches", "sha256": both}]), (KEY, k2),
+            {KEY: ["in-both-batches"], k2: ["in-both-batches"]})
+        self.assertEqual(got, {KEY: sorted([one, both]), k2: sorted([two, both])})
+
+    def test_one_line_json_with_a_key_given_twice_keeps_both(self):
+        one, two = sha(b"1"), sha(b"2")
+        got = self.line_shas(f'[{{"path": "{self.CITED}", "sha256": "{one}", '
+                             f'"sha256": "{two}"}}]')
+        self.assertEqual(got[KEY], sorted([one, two]))
+
+    def test_one_line_json_that_the_records_do_not_explain_is_one_line(self):
+        near, far = sha(b"near"), sha(b"far")
+        # as JSON writes it the character does not run on from the name; decoded it does
+        text = json.dumps([{"t": f"feature-branch-x\u7684 {near}"}, {"t": far},
+                           {"t": self.CITED}])
+        self.assertIn("feature-branch-x\\u7684", text)
+        self.assertEqual(self.line_shas(text)[KEY], [near])
+        # cited in the text, by no decoded string: the whole line, as in 1.0.2
+        text = f'[{{"t": "feature-branch-x\\u0041 {near}"}}, "{far}"]'
+        self.assertEqual(json.loads(text)[1], far)
+        self.assertEqual(self.line_shas(text)[KEY], sorted([near, far]))
+        # nested deeper than the decoder follows
+        deep = "[" * 200_000 + "]" * 200_000
+        text = f'["{self.CITED}", ["{near}"], {deep}, "{far}"]'
+        self.assertEqual(self.line_shas(text)[KEY], sorted([near, far]))
 
     def test_other_files_are_judged_by_their_own_lines(self):
         shas = [sha(str(i).encode()) for i in range(4)]
@@ -1803,13 +1857,11 @@ class TestCitationScan(Base):
         self.note("search.json", json.dumps([page, {"text": sha(b"foreign")}]).encode())
         sb.run("plan", "--batch", KEY)
         self.assertEqual(sb.state()["state"], "planned", sb.state()["reasons"])
-        self.note("search.json", json.dumps([dict(page, sha256=sha(b"gone"))]).encode())
-        rc, out = sb.run("plan", "--batch", KEY)
-        self.assertEqual(sb.state()["state"], "planned", out)  # the text has lines of its own
-        self.note("search.json", json.dumps([{"path": self.CITED,
-                                              "sha256": sha(b"gone")}]).encode())
-        rc, out = sb.run("plan", "--batch", KEY, ok=None)
-        self.assertEqual([r["reason"] for r in sb.state()["reasons"]], ["cited_sha_missing"])
+        for record in (dict(page, sha256=sha(b"gone")), {self.CITED: {"sha256": sha(b"gone")}}):
+            self.note("search.json", json.dumps([record, {"text": sha(b"foreign")}]).encode())
+            rc, out = sb.run("plan", "--batch", KEY, ok=None)
+            self.assertEqual([(r["reason"], r["detail"]) for r in sb.state()["reasons"]],
+                             [("cited_sha_missing", [sha(b"gone")])], out)
 
 
 class TestUnfetchedRepository(Base):
@@ -1858,6 +1910,17 @@ class TestUnfetchedRepository(Base):
         self.assertIn(f"citations: {self.REL}: git fetch failed", out)
         self.assertEqual(sb.state()["state"], "stubbed")
         self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_the_list_is_checked_when_the_configuration_is_read(self):
+        sb = self.sb
+        for value in (f'"{self.REL}"', "[1]", f'["{self.REL}", "projects/calculator/repos/koine"]'):
+            with self.subTest(value):
+                sb.cfg_over["unfetched_repos"] = value
+                sb.write_config()
+                rc, out = sb.run("status", ok=False)
+                self.assertIn("citations.unfetched_repos must be a list of repositories, none "
+                              "of them in citations.k4_repos", out)
+                self.assertNotIn("Traceback", out)
 
     def test_listed_without_origin_main_is_an_error(self):
         sb = self.sb
