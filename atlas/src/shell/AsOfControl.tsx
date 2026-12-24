@@ -153,7 +153,8 @@ export function AsOfControl({ compact, className }: { compact?: boolean; classNa
             data-testid="as-of"
           >
             <CalendarClock />
-            {!compact && <span className="tabular">{label}</span>}
+            {/* In the narrower desktop bar an icon, as on a phone: the banner under the bar has the day, the live strip the width. */}
+            {!compact && <span className="tabular md:max-lg:hidden">{label}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" data-testid="as-of-panel">

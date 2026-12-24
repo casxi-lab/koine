@@ -315,14 +315,45 @@ export function mergeLines(base: string, ours: string, theirs: string, kind: Row
   return out.join('');
 }
 
+/** Some files of a repository, asked for one path at a time. */
+export interface PathSet {
+  has(path: string): boolean;
+}
+
+/**
+ * The files of the tree of each commit of `log`, as `GitRepo.lsTree` lists them (gitlinks not), from the
+ * changes alone: `log` is a first-parent history from its root on, oldest first, each commit with all it
+ * changed against the one before it. The commit is given by its index in `log`. The files of a thousand
+ * commits so take no git process each, and the memory of the paths that came and went.
+ */
+export function filesAlong(log: readonly GitCommit[]): (index: number) => PathSet {
+  /** By path, the indices at which it came, went, came back, … */
+  const turns = new Map<string, number[]>();
+  const turn = (path: string, index: number, there: boolean) => {
+    const t = turns.get(path) ?? [];
+    if ((t.length % 2 === 1) === there) return;
+    if (t.at(-1) === index) t.pop();
+    else t.push(index);
+    turns.set(path, t);
+  };
+  log.forEach((c, index) => {
+    for (const ch of c.changes) {
+      if (ch.status === 'D') turn(ch.path, index, false);
+      else if (ch.status === 'R' && ch.oldPath !== undefined) turn(ch.oldPath, index, false);
+    }
+    for (const ch of c.changes) if (ch.status !== 'D') turn(ch.path, index, ch.mode !== '160000');
+  });
+  return index => ({ has: path => (turns.get(path)?.filter(i => i <= index).length ?? 0) % 2 === 1 });
+}
+
 /** A file's blob at a path of a tree map, ZERO_SHA when absent. */
 const at = (tree: ReadonlyMap<string, string>, path: string) => tree.get(path) ?? ZERO_SHA;
 
 /**
  * casxi-build's first-parent history at `head`, replayed as main and then the branch when `branch`
  * says HEAD's branch merged main in (see the header); else `git log --first-parent` of `head`.
- * Options as for GitRepo.firstParentLog. With `paths`, a merge of main that changes none of them
- * once its main-side paths are left out is left out too.
+ * Options as for GitRepo.firstParentLog; each log is read once. With `paths`, a merge of main that
+ * changes none of them once its main-side paths are left out is left out too.
  */
 export class History {
   private readonly logs = new Map<string, Promise<GitCommit[]>>();
@@ -332,11 +363,10 @@ export class History {
   constructor(readonly repo: GitRepo, readonly head: string, readonly branch?: BranchBase) {}
 
   log(opts: LogOptions = {}): Promise<GitCommit[]> {
-    if (!this.branch?.mergesMain) return this.repo.firstParentLog(this.head, opts);
     const key = JSON.stringify(opts);
     let p = this.logs.get(key);
     if (!p) {
-      p = this.replay(this.branch, opts);
+      p = this.branch?.mergesMain ? this.replay(this.branch, opts) : this.repo.firstParentLog(this.head, opts);
       this.logs.set(key, p);
     }
     return p.then(log => log.map(c => ({ ...c, changes: [...c.changes] })));

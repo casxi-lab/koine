@@ -18,13 +18,14 @@
 // first appearance, and the terms of the id and title left out. A text over its cap (UTF-8 bytes,
 // looser for tasks with their criteria; for history records RECORD_TEXT, fixed at 1024 bytes so a
 // larger budget does not fill up with record text) keeps its beginning and then its rarest terms
-// across the texts of all entities and documents, title-only ones included (`selectPieces`). The
+// across the texts of all entities and documents, title-only ones included (`PieceChoice`). The
 // documents are then split into shards, each checked against SEARCH_SHARD_LIMIT (the diagnostic
 // search-budget per shard, a warning when over; extractor/search-shards.ts). The site merges the
 // shards into its MiniSearch index in a Web Worker when the palette opens (src/data/search.ts).
 
 import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
-import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
+import { remember } from './lib/memory.ts';
+import { LEAD, PieceChoice, piecesBytes, termPieces, tokenize, unitTerms } from './lib/search-terms.ts';
 
 /**
  * Upper bound of the compacted text of one search document (UTF-8 bytes), by kind. History records
@@ -69,6 +70,54 @@ export function searchPlain(md: string): string {
     .replace(/[`*_$\\|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+interface Draft {
+  readonly text: string;
+  /** The numbers of its terms, each once: what it counts for in the document frequencies. */
+  readonly terms: Uint32Array;
+  /** The numbers of the terms it is cut by (`unitTerms`); `terms` itself where they are the same, as they nearly always are. */
+  readonly units: Uint32Array;
+}
+
+/**
+ * The text `parts` make, compacted without the terms of `exclude`: its pieces (lib/search-terms.ts `termPieces`; none has a
+ * space) joined by spaces, with the numbers of their terms. Nobody changes them (lib/memory.ts).
+ */
+const draftOf = (parts: readonly string[], exclude: readonly string[]): Draft => remember('search', [...parts, '', ...exclude], () => {
+  const pieces = termPieces(parts.join(' '), exclude);
+  const terms = Uint32Array.from([...new Set(pieces.flatMap(tokenize))].map(numberOf)), units = Uint32Array.from(pieces.flatMap(unitTerms).map(numberOf));
+  return { text: pieces.join(' '), terms, units: units.length === terms.length && units.every((n, i) => n === terms[i]) ? terms : units };
+});
+
+/**
+ * The number of each term seen in this process, so that counting the documents of every term is adding in an array. It is
+ * never cleared, not when a session starts over either: the drafts another session or a fork remembers hold its numbers.
+ * It grows with the words new to koine, by some 60 a merge on 216,000 (some 14 MB), so a process may keep it.
+ */
+const NUMBERS = new Map<string, number>();
+const numberOf = (term: string): number => {
+  let n = NUMBERS.get(term);
+  if (n === undefined) NUMBERS.set(term, n = NUMBERS.size);
+  return n;
+};
+
+/** The choice made of each draft over its limit, for a run that is given the same draft again. */
+const CHOICES = new WeakMap<Draft, { limit: number; choice?: PieceChoice }>();
+
+/** The text of `draft` cut to `limit` bytes, for the document frequencies `df` by the numbers of the terms. */
+function cut(draft: Draft, limit: number, df: Uint32Array): string {
+  const { text, units } = draft;
+  const pieces = () => text.split(' ');
+  let had = CHOICES.get(draft);
+  if (had?.limit !== limit) CHOICES.set(draft, had = { limit, ...(piecesBytes(pieces()) > limit ? { choice: new PieceChoice(pieces(), limit, LEAD) } : {}) });
+  return had.choice ? had.choice.text(place => df[units[place]], pieces) : text;
+}
+
+/** The bytes held for the choices of `drafts`, values remembered as `search`, and how many terms have a number. */
+export function searchStore(drafts: readonly unknown[]): { choices: number; bytes: number; terms: number } {
+  const sizes = drafts.flatMap(d => CHOICES.get(d as Draft)?.choice?.size ?? []);
+  return { choices: sizes.length, bytes: sizes.reduce((n, b) => n + b, 0), terms: NUMBERS.size };
 }
 
 type Fields = (string | undefined)[];
@@ -131,39 +180,42 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   }
   // Every document's pieces, then the document frequency of every term over all of them, the
   // title-only ones included; those are then left out.
-  const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number; titleOnly?: true }[] = [];
+  const drafts: { doc: Omit<SearchDoc, 'text'>; draft: Draft; limit: number; titleOnly?: true }[] = [];
   for (const e of entities) {
     if (FOLDED.has(e.kind)) continue;
     const fields = searchPlain(entityFields(e, textOf).filter(Boolean).join(' '));
     const doc = docText.get(e.id);
-    const pieces = termPieces(doc ? `${fields} ${doc}` : fields, [e.id, e.title, ...(childText.get(e.id) ?? [])]);
-    if (pieces.length === 0) continue;
-    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, pieces, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default, ...(hidden(e) ? { titleOnly: true as const } : {}) });
+    const draft = draftOf(doc ? [fields, doc] : [fields], [e.id, e.title, ...(childText.get(e.id) ?? [])]);
+    if (draft.text === '') continue;
+    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, draft, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default, ...(hidden(e) ? { titleOnly: true as const } : {}) });
   }
   for (const d of docs) {
     if (byId.has(d.id)) continue;
     const { text, ...rest } = d;
-    drafts.push({ doc: rest, pieces: termPieces(text, [d.id, d.title]), limit: SEARCH_TEXT_LIMITS.doc ?? SEARCH_TEXT_LIMITS.default });
+    drafts.push({ doc: rest, draft: draftOf([text], [d.id, d.title]), limit: SEARCH_TEXT_LIMITS.doc ?? SEARCH_TEXT_LIMITS.default });
   }
-  const df = new Map<string, number>();
-  for (const d of drafts) for (const t of new Set(d.pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+  const df = new Uint32Array(NUMBERS.size);
+  for (const d of drafts) for (const t of d.draft.terms) df[t]++;
   const kept = drafts.filter(d => !d.titleOnly);
-  const freq = (t: string) => df.get(t) ?? 0;
-  const done = (d: (typeof drafts)[number], limit: number): SearchDoc => ({ ...d.doc, text: selectPieces(d.pieces, limit, freq).join(' ') });
-  const bytes = (d: SearchDoc) => Buffer.byteLength(JSON.stringify(d), 'utf8') + 1;   // with its comma
+  type Done = { doc: SearchDoc; bytes: number };
+  const done = (d: (typeof drafts)[number], limit: number): Done => {
+    const doc = { ...d.doc, text: cut(d.draft, limit, df) };
+    return { doc, bytes: Buffer.byteLength(JSON.stringify(doc), 'utf8') + 1 };   // with its comma
+  };
 
-  const out = new Map<(typeof drafts)[number], SearchDoc>();
+  const out = new Map<(typeof drafts)[number], Done>();
   let used = 2;
   for (const d of kept) {
     if (d.doc.kind === 'record') continue;
-    const sd = done(d, d.limit);
-    out.set(d, sd);
-    used += bytes(sd);
+    const made = done(d, d.limit);
+    out.set(d, made);
+    used += made.bytes;
   }
   // The largest record cap (to 64 bytes) whose records fit in what is left.
   const records = kept.filter(d => d.doc.kind === 'record');
-  const at = (cap: number) => records.map(d => done(d, cap));
-  const fits = (cap: number) => at(cap).reduce((n, sd) => n + bytes(sd), used) <= budget;
+  let last: { cap: number; made: Done[] } | undefined;
+  const at = (cap: number) => (last?.cap === cap ? last : last = { cap, made: records.map(d => done(d, cap)) }).made;
+  const fits = (cap: number) => at(cap).reduce((n, m) => n + m.bytes, used) <= budget;
   let lo: number = RECORD_TEXT.min, hi: number = RECORD_TEXT.max;
   if (fits(hi)) lo = hi;
   else while (hi - lo > 64) {
@@ -174,5 +226,5 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   const fitted = at(lo);
   records.forEach((d, i) => out.set(d, fitted[i]));
   const all = kept.map(d => out.get(d)!);
-  return { docs: all, recordCap: lo, bytes: all.reduce((n, sd) => n + bytes(sd), 1) };
+  return { docs: all.map(m => m.doc), recordCap: lo, bytes: all.reduce((n, m) => n + m.bytes, 1) };
 }

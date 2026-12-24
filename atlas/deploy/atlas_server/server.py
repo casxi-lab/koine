@@ -1,4 +1,5 @@
-"""atlas's two listeners: the pages (8080) and the bundle upload (8081).
+"""atlas's listeners: the pages (8080), the bundle upload (8081) and, when the server has a hooks secret, GitHub's
+deliveries (8082).
 
 Pages: the built site with history-routing fallback to index.html, and the current bundle under
 /data/. Every request except GET /api/health must carry the authentik outpost's user header
@@ -20,6 +21,11 @@ is loaded only for a ledger: this module and the pusher use the standard library
 Live (live.py): on the pages port GET /api/live, behind the login, which an open page asks again and again;
 it is held until the ledger has a new event or a topic changed (the topic `status` is GET /api/status).
 Read-only, with or without a ledger.
+
+Inbound (inbound.py): what GitHub says of pull requests, checks, reviews and the head of main, in the run table
+on the volume. The hooks port takes POST /github, checked by its signature alone, and nothing else; on the upload
+port are POST /api/inbound/rows (the ledger token) and GET /api/inbound/wait (either token). No path of one port
+is on another, but for GET /api/health.
 """
 
 import base64
@@ -38,6 +44,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import inbound as inbound_mod
 from . import ledger as ledger_mod
 from . import live
 from .bundle import CHUNK, MANIFEST, Refused, is_data_path
@@ -364,10 +371,12 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
     return Pages
 
 
-def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None):
+def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None):
     expected = f"Bearer {token}".encode()
     ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
     ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
+    inbound_paths = () if inbound is None else inbound_mod.UploadPaths(inbound, token,
+                                                                       ledger_token if ledger is not None else None)
 
     class Upload(_Base):
         timeout = 120
@@ -382,12 +391,16 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 return self.json(200, {"ok": True})
             if path == LEDGER_WAIT and ledger is not None:
                 return self.ledger_call(self.ledger_wait)
+            if path in inbound_paths:
+                return inbound_paths.answer(self, path)
             self.refuse()
 
         def do_POST(self):
             path = urlsplit(self.path).path
             if path in LEDGER_POST and ledger is not None:
                 return self.ledger_call(self.ledger_events if path == LEDGER_POST[0] else self.ledger_lease)
+            if path in inbound_paths:
+                return inbound_paths.answer(self, path)
             self.refuse()
 
         def refuse(self):
@@ -397,6 +410,8 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             if path in ledger_paths:
                 allow = "GET" if path == LEDGER_WAIT else "POST"
                 return self.json(405, {"error": "method not allowed"}, {"Allow": allow}, close=True)
+            if path in inbound_paths:
+                return inbound_paths.answer(self, path)
             self.json(404, {"error": "not found"}, close=True)
 
         do_HEAD = do_DELETE = do_PATCH = do_OPTIONS = refuse
@@ -531,9 +546,11 @@ def read_token(path):
 
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
-                 auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None):
-    """The two bound servers (not yet serving); port 0 picks a free port. `hub`: a live.Hub, which the caller
-    closes; without one there is no /api/live."""
+                 auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None, inbound=None,
+                 hooks_port=8082):
+    """The bound servers (not yet serving): the pages, the upload and, when `inbound` has a secret, the hooks; port
+    0 picks a free port. `hub`: a live.Hub, without which there is no /api/live. `inbound`: an inbound.Inbound,
+    without which there is no /api/inbound. The caller closes both."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
     if hub is not None:
@@ -547,7 +564,9 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
         publish_status()
     servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub)),
                ThreadingHTTPServer((bind, upload_port),
-                                   make_upload_handler(store, token, commit, log, ledger, ledger_token)))
+                                   make_upload_handler(store, token, commit, log, ledger, ledger_token, inbound)))
+    if inbound is not None and inbound.secret is not None:
+        servers += (inbound_mod.hooks_server(_Base, inbound, bind, hooks_port),)
     for s in servers:
         s.daemon_threads = True
     return servers
@@ -583,7 +602,8 @@ LEDGER_SPEC = Path(__file__).resolve().parent / "ledger_spec.json"
 
 def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, token_file=None,
           commit=None, auth_header=AUTH_HEADER, ledger_pg=None, ledger_pg_password=None, ledger_token_file=None,
-          ledger_spec=None, ledger_init=False, ledger_schema=None):
+          ledger_spec=None, ledger_init=False, ledger_schema=None, hooks_secret_file=None, hooks_port=8082,
+          hooks_repos=None):
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
     commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
@@ -592,9 +612,11 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     # A ledger first reached after the start that fails the checks of the start stops the server, as at the start.
     ledger, ledger_token = open_ledger(ledger_pg, ledger_pg_password, ledger_token_file, ledger_spec, token, ledger_init,
                                        ledger_schema, on_fatal=lambda e: stop.set())
+    secret = read_token(hooks_secret_file) if hooks_secret_file is not None else None
+    inbound = inbound_mod.open_inbound(data_dir, hooks_repos, secret, (token, ledger_token), log_line)
     hub = live.Hub(commit, ledger, log=log_line)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
-                           ledger_token=ledger_token, hub=hub)
+                           ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
@@ -604,10 +626,13 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
                                             else f"{ledger.schema} not connected (503 until the store answers)")
     log_line(f"atlas {commit[:12]} schema {store.schema}: pages on {bind}:{servers[0].server_port}, "
              f"upload on {bind}:{servers[1].server_port}, data {data_dir}, site {len(site.files)} files, "
-             f"bundle {cur.id if cur else 'none'}, ledger {ledger_note}")
+             f"bundle {cur.id if cur else 'none'}, "
+             f"hooks {f'on {bind}:{servers[2].server_port}' if secret else 'off'}, run table {inbound.runs.describe()}, "
+             f"ledger {ledger_note}")
     while not stop.wait(1):
         pass
     hub.close()  # first: the waiting pages are answered while the listeners still run, and its thread reads the ledger
+    inbound.close()  # likewise those who wait on the run table
     for s in servers:
         s.shutdown()
         s.server_close()

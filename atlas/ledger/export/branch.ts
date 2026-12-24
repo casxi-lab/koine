@@ -34,8 +34,35 @@ export interface Branch {
   lastDate: string;
 }
 
-/** The branch at `tip` (empty without one); throws BranchError when it does not hold what the export writes, and `repo`'s error when git does not read it. */
-export async function loadBranch(repo: Pick<LedgerRepo, 'entries' | 'read'>, tip: string | null): Promise<Branch> {
+/**
+ * The hash of each event of an events file by its own text (eventHash), in the file's order; throws BranchError unless
+ * every line is the JCS text of one JSON object. It depends on `text` alone.
+ */
+export function eventHashes(file: string, text: string): string[] {
+  if (!text.endsWith('\n')) throw new BranchError(`${file} does not end with LF`);
+  return text.slice(0, -1).split('\n').map((line, i) => {
+    // null, a number such as 1.5 or an array would otherwise fail later and only hold the export.
+    let ev: unknown;
+    let canonical: string;
+    try {
+      ev = JSON.parse(line);
+      canonical = jcs(ev);
+    } catch {
+      throw new BranchError(`${file}: line ${i + 1} is not JSON within the JCS limits`);
+    }
+    if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) throw new BranchError(`${file}: line ${i + 1} is not a JSON object`);
+    if (canonical !== line) throw new BranchError(`${file}: line ${i + 1} is not its JCS text`);
+    return eventHash(ev as Record<string, unknown>);
+  });
+}
+
+/**
+ * The branch at `tip` (empty without one); throws BranchError when it does not hold what the export writes, and `repo`'s
+ * error when git does not read it. `hashes` gives `eventHashes`: a reader of one branch again and again keeps it for the
+ * files that have not changed (extractor/lib/ledger-view.ts); the chain is followed over all the events every time.
+ */
+export async function loadBranch(repo: Pick<LedgerRepo, 'entries' | 'read'>, tip: string | null, hashes = eventHashes): Promise<Branch> {
+  const read: { ev: LedgerEvent; hash: string }[] = [];
   const events: LedgerEvent[] = [];
   let head: Head = { seq: 0, hash: ZERO_HASH };
   let lastDate = '';
@@ -49,28 +76,16 @@ export async function loadBranch(repo: Pick<LedgerRepo, 'entries' | 'read'>, tip
   for (const file of files) {
     lastDate = EVENTS_FILE.exec(file)![1];
     const text = (await repo.read(tip, file)) ?? '';
-    if (!text.endsWith('\n')) throw new BranchError(`${file} does not end with LF`);
-    text.slice(0, -1).split('\n').forEach((line, i) => {
-      // null, a number such as 1.5 or an array would otherwise fail later and only hold the export.
-      let ev: unknown;
-      let canonical: string;
-      try {
-        ev = JSON.parse(line);
-        canonical = jcs(ev);
-      } catch {
-        throw new BranchError(`${file}: line ${i + 1} is not JSON within the JCS limits`);
-      }
-      if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) throw new BranchError(`${file}: line ${i + 1} is not a JSON object`);
-      if (canonical !== line) throw new BranchError(`${file}: line ${i + 1} is not its JCS text`);
-      events.push(ev as LedgerEvent);
-    });
+    const own = hashes(file, text);
+    text.slice(0, -1).split('\n').forEach((line, i) => read.push({ ev: JSON.parse(line) as LedgerEvent, hash: own[i] }));
   }
   // In seq order whatever the files' names (a branch written before review M1 of batch 3 may have a
   // name out of order); then the chain must hold from the first event without a gap.
-  events.sort((a, b) => (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0));
-  for (const ev of events) {
-    if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== eventHash(ev)) throw new BranchError(`the chain of the exported events breaks at seq ${head.seq + 1}`);
-    head = { seq: ev.seq, hash: ev.hash as string };
+  read.sort(({ ev: a }, { ev: b }) => (typeof a.seq === 'number' && typeof b.seq === 'number' ? a.seq - b.seq : 0));
+  for (const { ev, hash } of read) {
+    if (ev.seq !== head.seq + 1 || ev.prev !== head.hash || ev.hash !== hash) throw new BranchError(`the chain of the exported events breaks at seq ${head.seq + 1}`);
+    head = { seq: ev.seq, hash };
+    events.push(ev);
   }
   const last = (await repo.read(tip, 'HEAD.json')) ?? 'null';
   let h: Record<string, unknown> | null;
