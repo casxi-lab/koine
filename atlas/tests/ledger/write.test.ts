@@ -1470,7 +1470,7 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
     const w = await tool(s, withKoine(s, ['submit', '--draft', file, '--write']));
     s.agent.handle = real;
     expect(w.code, w.text).toBe(5);
-    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent; an id the ledger holds is refused, not stored again.');
+    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent, or none of them; an id the ledger holds is refused, not stored again.');
     for (const d of drafts) expect(w.text).toContain(`\n  task.resume ${A}, id ${d.id}\n`);
     const found = resumed(s);
     expect(found).toEqual(['three-000000', 'three-000001']);
