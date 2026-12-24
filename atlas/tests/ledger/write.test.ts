@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { Unreachable } from '../../ledger/agent/server.ts';
-import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { CwdTimeout, listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { nonconformance } from '../../ledger/import/answers.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
@@ -94,7 +94,7 @@ interface Ran { code: number; out: string[]; err: string[]; text: string }
  * the socket would read of the tool's process: that same directory (koine/0.3/A05/T03 D3; the socket
  * and the helper run for real in cwd-helper.test.ts).
  */
-async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: string; env?: Record<string, string>; unreachable?: boolean } = {}): Promise<Ran> {
+async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: string; env?: Record<string, string>; unreachable?: boolean; sleep?(ms: number): Promise<unknown>; clock?(): number } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -106,6 +106,7 @@ async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: strin
       if (o.unreachable || !s.online.agent) throw new AgentUnreachable('connect ENOENT (test)');
       return s.agent.handle(request, realpathSync(cwd));
     },
+    sleep: o.sleep, clock: o.clock,
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
   });
   return { code, out, err, text: [...out, ...err].join('\n') };
@@ -990,6 +991,14 @@ describe('modes and offline (no 80–87)', () => {
     expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']), { env: { ATLAS_LEDGER_SOCKET: '' } })).code).toBe(2);
   });
 
+  it('the local preview too names the commit of main it judges on, in a refusal that rests on main\'s plan or records (DD-546)', async () => {
+    const s = setup();
+    await seed(s);
+    s.local = { ...s.local, pages: { ...s.local.pages, commit: HEX }, events: [...s.server.events] };
+    const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '3', '--criteria', 'D1']), { unreachable: true });
+    expect([r.code, r.text], r.text).toEqual([1, expect.stringMatching(/refused: [a-z-]+: .* \(judged on koine main a{8}\)$/m)]);
+  });
+
   it('outside a worktree: drafts of no task are not judged and wait under their project, written from its worktree (no 82)', async () => {
     const s = setup();
     const outside = path.join(s.root, 'repos/koine');
@@ -1487,6 +1496,113 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
       const i = await tool(s, withKoine(s, [...argv]));
       mend();
       expect([op, i.code, i.err, s.server.events.length]).toEqual([op, 1, ['refused: internal: internal error'], n]);
+    }
+  });
+});
+
+describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4; DD-528)', () => {
+  const WHY = 'the working directory of pid 7 cannot be read: the working-directory helper on /x did not answer within 5 s';
+  const MODE = 'koine: 影子 in the effectivity table, mode shadow';
+  /** The tool over an agent that refuses, unread and with `code`, the first `times` requests of each kind; what was waited, in seconds, instead of waiting. */
+  async function unread(s: Setup, argv: string[], times: number, code = 'peer-cwd-timeout'): Promise<Ran & { waited: number[]; asked: string[] }> {
+    const real = s.agent.handle.bind(s.agent);
+    const asked: string[] = [];
+    const waited: number[] = [];
+    s.agent.handle = async (q: unknown, cwd: string) => {
+      const { op } = q as { op: string };
+      asked.push(op);
+      return asked.filter(x => x === op).length <= times ? { ok: false, code, reason: WHY, rejected: [] } : real(q, cwd);
+    };
+    try {
+      return { ...await tool(s, withKoine(s, argv), { sleep: async ms => waited.push(ms / 1000) }), waited, asked };
+    } finally {
+      s.agent.handle = real;
+    }
+  }
+  const WAIT = ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y'];
+
+  it('refused twice with peer-cwd-timeout, then taken: the preview, the write and `take` go through, each done once; a line on the standard error for each time, --json\'s standard output the draft alone', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const line = (op: string, wait: number, i: number) => `the ledger agent refused the ${op} unread: peer-cwd-timeout: ${WHY}; sent again in ${wait} s (${i} of 5)`;
+    const j = await unread(s, [...WAIT, '--json'], 2);
+    expect([j.code, j.asked, j.waited], j.text).toEqual([0, ['preview', 'preview', 'preview'], [2, 4]]);
+    expect(JSON.parse(j.out.join('\n'))).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
+    expect(j.err).toEqual([MODE, line('preview', 2, 1), line('preview', 4, 2)]);
+    const w = await unread(s, [...WAIT, '--write'], 2);
+    expect([w.code, w.asked], w.text).toEqual([0, ['preview', 'preview', 'preview', 'submit', 'submit', 'submit']]);
+    expect(w.err).toEqual([line('preview', 2, 1), line('preview', 4, 2), line('submit', 2, 1), line('submit', 4, 2)]);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set', subject: A }]);
+    const t = await unread(s, ['take', 'DD', '--write'], 1);
+    expect([t.code, t.waited], t.text).toEqual([0, [2]]);
+    expect(t.out.at(-1)).toMatch(/^DD-01 /);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set' }, { type: 'id.lease', subject: 'DD' }]);
+  });
+
+  it('through the agent\'s socket: nothing of a request refused so reaches the agent, and the one sent again is stored once', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const got: unknown[] = [];
+    const readPeer = () => ({ uid: 4242, gid: 20, pid: 7 });
+    let k = 0;
+    // every other connection finds the helper silent
+    const cwd = async () => {
+      if (k++ % 2 === 0) throw new CwdTimeout('silent');
+      return s.koine;
+    };
+    const sock = path.join(s.root, 'sock');
+    servers.push(await listen({ path: sock, owner: 4242, readPeer, peer: { started: () => 's', cwd }, handle: (q, from) => (got.push((q as { op: string }).op), s.agent.handle(q, from)) }));
+    const err: string[] = [];
+    const code = await run({
+      argv: withKoine(s, [...WAIT, '--write']), cwd: s.koine, now: () => '2026-12-07T12:00:00Z', out: () => undefined, err: l => err.push(l), local: async () => s.local,
+      env: { ATLAS_SESSION_LABEL: 'x', ATLAS_LEDGER_SOCKET: sock, ATLAS_LEDGER_AGENT_USER: '4242' }, readPeer: () => readPeer, sleep: async () => undefined,
+    });
+    expect([code, k, got], err.join('\n')).toEqual([0, 4, ['preview', 'submit']]);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set', subject: A }]);
+  });
+
+  it('refused with peer-cwd-timeout each time: six times within a minute, then exit 1 with the code, the reason and that nothing was written', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const reason = `${WHY}; sent 6 times and never read by the agent: this preview wrote nothing`;
+    for (const json of [false, true]) {
+      const r = await unread(s, [...WAIT, json ? '--json' : '--write'], 99);
+      expect([r.code, r.asked.length, r.waited.length], r.text).toEqual([1, 6, 5]);
+      expect(r.waited).toEqual(r.waited.toSorted((a, b) => a - b));
+      expect(r.waited.reduce((a, b) => a + b)).toBeLessThanOrEqual(60);
+      expect(r.err.filter(l => l !== MODE)).toEqual([...r.waited.map(() => expect.stringContaining('unread: peer-cwd-timeout: ')), `refused: peer-cwd-timeout: ${reason}`]);
+      if (json) expect(JSON.parse(r.out.join('\n'))).toMatchObject({ ok: false, code: 'peer-cwd-timeout', reason });
+      else expect(r.out).toEqual([MODE]);
+    }
+    // the preview read, the submit never
+    const real = s.agent.handle.bind(s.agent);
+    s.agent.handle = async (q: unknown, cwd: string) => ((q as { op: string }).op === 'submit' ? { ok: false, code: 'peer-cwd-timeout', reason: WHY, rejected: [] } : real(q, cwd));
+    const w = await tool(s, withKoine(s, [...WAIT, '--write']), { sleep: async () => undefined });
+    expect([w.code, w.text.includes(`peer-cwd-timeout: ${WHY}; sent 6 times and never read by the agent: this submit wrote nothing`)], w.text).toEqual([1, true]);
+    expect(s.server.events).toHaveLength(n);
+  });
+
+  it('the minute counts the agent\'s time for each refusal: when they take longer than its 5 seconds, it is sent fewer times, and none whose answer would come later', async () => {
+    const s = setup();
+    await seed(s);
+    let at = 0;
+    const asked: number[] = [];
+    s.agent.handle = async () => (asked.push(at), at += 12, { ok: false, code: 'peer-cwd-timeout', reason: WHY, rejected: [] });
+    const r = await tool(s, withKoine(s, WAIT), { sleep: async ms => (at += ms / 1000), clock: () => at * 1000 });
+    // refused at 12, 26, 42 and 60 s; sent again 8 s later, it would be refused a minute after the first at the earliest
+    expect([r.code, asked], r.text).toEqual([1, [0, 14, 30, 48]]);
+    expect(r.err.at(-1)).toBe(`refused: peer-cwd-timeout: ${WHY}; sent 4 times and never read by the agent: this preview wrote nothing`);
+  });
+
+  it('peer-cwd and every other refusal are said at once, not sent again', async () => {
+    const s = setup();
+    await seed(s);
+    for (const code of ['peer-cwd', 'peer-gone', 'peer-unknown', 'internal']) {
+      const r = await unread(s, WAIT, 99, code);
+      expect([r.code, r.asked, r.waited, r.err]).toEqual([1, ['preview'], [], [`refused: ${code}: ${WHY}`]]);
     }
   });
 });

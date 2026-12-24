@@ -3,11 +3,15 @@ pages; token checks, limits, the schema check, atomic switching, retention and r
 on the upload."""
 
 import base64
+import contextlib
 import gzip
 import hashlib
 import http.client
+import io
 import json
 import os
+import socket
+import struct
 import tempfile
 import threading
 import unittest
@@ -33,7 +37,7 @@ MANIFEST = '{"name": "atlas", "start_url": "/login?rd=%2F"}'
 class Servers:
     """Both listeners on free ports, serving until stop()."""
 
-    def __init__(self, root, store=None, limits=None):
+    def __init__(self, root, store=None, limits=None, **ledger):
         root = Path(root)
         self.site_dir = root / "site"
         (self.site_dir / "assets").mkdir(parents=True, exist_ok=True)
@@ -48,7 +52,7 @@ class Servers:
         self.store = store or Store(root / "volume", limits=limits)
         self.logs = []
         self.pages, self.upload = make_servers(Site(self.site_dir), self.store, TOKEN, COMMIT, port=0,
-                                               upload_port=0, log=self.logs.append)
+                                               upload_port=0, log=self.logs.append, **ledger)
         for s in (self.pages, self.upload):
             threading.Thread(target=s.serve_forever, daemon=True).start()
 
@@ -368,6 +372,48 @@ class PusherStatusTest(ServerCase):
                 kind = "other" if value is self.REPORT else "pusher-status"
                 self.assertEqual(self.report(value, kind=kind)[0], code)
         self.assertIsNone(self.s.store.pusher_status())
+
+
+class WaitingLedger:
+    """Stands for the ledger where only the wait of the agent matters: a wait lasts until the case releases it."""
+
+    def __init__(self):
+        self.asked, self.release = threading.Event(), threading.Event()
+
+    def wait(self, after, timeout):
+        self.asked.set()
+        self.release.wait(30)
+        return {"events": [], "head": after}
+
+
+class LeavingClientTest(unittest.TestCase):
+    def test_a_client_that_leaves_while_it_waits_is_no_error(self):
+        # DD-545: the agent stops while /api/ledger/wait holds its request; the answer then has nobody to go to.
+        ledger, token = WaitingLedger(), "l" * 40
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()) as err:
+            s = Servers(tmp, ledger=ledger, ledger_token=token)
+            try:
+                ended, end = threading.Event(), s.upload.shutdown_request
+
+                def shutdown_request(request):  # what a request's thread does last, after any report of an error
+                    end(request)
+                    ended.set()
+
+                s.upload.shutdown_request = shutdown_request
+                head = f"Host: x\r\nAuthorization: Bearer {token}\r\n\r\n"
+                with socket.create_connection(("127.0.0.1", s.upload.server_port), timeout=30) as c:
+                    c.sendall(f"GET /api/ledger/wait?after=0&timeout=25 HTTP/1.1\r\n{head}".encode())
+                    self.assertTrue(ledger.asked.wait(30))
+                    # closed with a reset, so that the server's first write fails
+                    c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                ledger.release.set()
+                self.assertTrue(ended.wait(30))
+                self.assertEqual(err.getvalue(), "")
+                status, _, body = s.call(s.upload, "GET", "/api/ledger/wait?after=3&timeout=0",
+                                         headers={"Authorization": f"Bearer {token}"})
+                self.assertEqual((status, json.loads(body)), (200, {"events": [], "head": 3}))
+            finally:
+                s.stop()
 
 
 class SmallLimitsTest(ServerCase):

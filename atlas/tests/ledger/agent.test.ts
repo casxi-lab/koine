@@ -1313,3 +1313,67 @@ describe('the table spec of a page (koine/0.4/A00/T00 D6; ledger/table-spec.ts)'
     for (let i = 0; i < 2; i++) expect(() => tableSpecOf('# 别的页\n')).toThrow('metadata.md gives no table spec');
   });
 });
+
+describe('a refusal that rests on main\'s plan or records names the commit of main it was judged on (koine/0.4/A05/T01 D4; DD-546)', () => {
+  const [C1, C2] = ['1234567890'.repeat(4), 'c'.repeat(40)];
+  const B1 = 'koine/0.3/A05/T01';
+  const open = { type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 } } };
+  const start = { type: 'claim.propose', subject: B1, payload: { claim: 'start', record: 'progress/history/koine/x-start.md', values: {} } };
+  const finding = { type: 'finding.open', subject: 'DD-01', payload: { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'x', text: 'y', suggestion: 'z', assignees: [B1] } };
+  /** A's start effective, DD-01 leased (in the group of `mode`); the plan as `plan` gives it at the time, read from main at `main.at`. */
+  async function on(plan: () => ReturnType<typeof samplePlan>, mode = 'shadow') {
+    const main = { at: C1 };
+    const s = setup({ koineMain: () => main.at, plan: Object.fromEntries(Object.keys(samplePlan()).map(k => [k, (x: string) => (plan() as unknown as Record<string, (x: string) => unknown>)[k](x)])) as unknown as AgentDeps['plan'] });
+    const put = (type: string, subject: string, source: string, payload: Record<string, unknown>) => s.server.inject({ id: `put-${type}-${source}`.padEnd(12, '-'), type, project: 'koine', subject, mode, source, actor: ACTOR, at: '2026-12-05T10:00:00Z', payload, expect: 0, sig: `${'A'.repeat(86)}==` });
+    put('claim.confirm', A, 'reconciler', { claim: 'start', record: 'progress/history/koine/a-start.md', values: {}, commit: C1 });
+    put('id.lease', 'DD', 'session', { from: 1, to: 10 });
+    expect(await s.agent.refresh()).toBe(true);
+    return { ...s, main };
+  }
+  const ask = async (agent: Agent, op: 'preview' | 'submit', ev: unknown) => (await agent.handle({ op, actor: ACTOR, events: [ev] }, KOINE)).outcomes?.[0];
+
+  it('each such refusal, previewed and submitted, ends with main\'s short commit; one that rests on the ledger or the event does not', async () => {
+    const all = { slots: [A, B1], complete: [A, B1], merged: [A], defined: [B1] };
+    const unknown = { ...samplePlan(all), previousRecordMerged: () => undefined };
+    for (const [code, plan, ev] of [
+      ['record-unmerged', samplePlan({ ...all, merged: [] }), open], ['plan-unknown', unknown, open], ['batch-not-next', samplePlan(all), { ...open, payload: { ...open.payload, batch: 2 } }],
+      ['not-in-slot', samplePlan({ ...all, slots: [] }), open], ['not-in-slot', samplePlan({ ...all, slots: [] }), start], ['dependencies-incomplete', samplePlan({ ...all, complete: [] }), start],
+      ['task-undefined', samplePlan({ ...all, defined: [] }), finding], ['void-too-early', samplePlan(all), { type: 'id.void', subject: 'DD', payload: { from: 1, to: 10 } }],
+    ] as const) {
+      const { agent } = await on(() => plan);
+      for (const op of ['preview', 'submit'] as const) expect(await ask(agent, op, ev)).toMatchObject({ status: 'refused', code, reason: expect.stringMatching(/ \(judged on koine main 12345678\)$/) });
+    }
+    const { agent } = await on(() => samplePlan(all));
+    for (const [code, ev] of [
+      ['start-not-effective', { ...open, subject: B1 }], ['batch-not-open', { type: 'batch.phase', subject: A, payload: { batch: 4, phase: 'review' } }],
+      ['number-not-leased', { ...finding, subject: 'DD-44' }], ['other-project-subject', { ...open, subject: 'kalyx/0.2/F04/T00' }],
+    ] as const) {
+      const o = await ask(agent, 'preview', ev);
+      expect(o).toMatchObject({ status: 'refused', code });
+      expect(o!.reason).not.toContain('koine main');
+    }
+  });
+
+  it('the commit is the one read by then: the same event refused, main read again, and it passes; a queued one refused when it is posted names it too', async () => {
+    let merged = false;
+    const s = await on(() => samplePlan({ slots: [A], merged: merged ? [A] : [] }));
+    expect((await ask(s.agent, 'preview', open))!.reason).toMatch(/last record is not merged \(judged on koine main 12345678\)$/);
+    s.main.at = C2;
+    expect((await ask(s.agent, 'preview', open))!.reason).toMatch(/\(judged on koine main cccccccc\)$/);
+    merged = true;
+    s.server.online = false;
+    expect(await ask(s.agent, 'submit', open)).toMatchObject({ status: 'queued' });
+    merged = false;
+    s.main.at = C1;
+    s.server.online = true;
+    expect((await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ code: 'record-unmerged', reason: expect.stringMatching(/\(judged on koine main 12345678\)$/) }]);
+  });
+
+  it('kept: what an internal writer is told, the text of its alarm, does not change with main; without a commit the reason is as before', async () => {
+    const s = await on(() => samplePlan({ defined: [] }), 'ledger');
+    const draft = { id: 'im-000000000001', project: 'koine', ...finding };
+    expect(await s.agent.runInternal('importer', { session: 'project', label: 'importer' }, () => [draft])).toMatchObject([{ status: 'refused', code: 'task-undefined', reason: `${B1} is not defined in the plan` }]);
+    const { agent } = setup({ plan: samplePlan() });
+    expect(await ask(agent, 'preview', start)).toMatchObject({ code: 'dependencies-incomplete', reason: `an acceptance dependency of ${B1} is not effective COMPLETE` });
+  });
+});

@@ -20,6 +20,7 @@ import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent } from '../../ledger/agent/agent.ts';
 import { askCwd, CwdUnread, peerProcess } from '../../ledger/agent/cwd.ts';
@@ -37,7 +38,9 @@ const LIMIT = { timeout: 30_000 };
 const dirs: string[] = [];
 const servers: net.Server[] = [];
 const children: ChildProcess[] = [];
-afterEach(() => {
+const workers: Worker[] = [];
+afterEach(async () => {
+  for (const w of workers.splice(0)) await w.terminate();
   for (const c of children.splice(0)) if (c.exitCode === null && c.signalCode === null) c.kill('SIGKILL');
   for (const s of servers.splice(0)) s.close();
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -282,7 +285,7 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     };
     // accepts, reads, never answers
     const mute = await listenOn('m', s => (s.on('error', () => undefined), s.resume()));
-    await expect(askCwd({ socket: mute, owner: UID, readPeer: me, timeoutMs: 200 }, 7)).rejects.toMatchObject({ code: 'cwd-helper-unreachable', message: expect.stringContaining('did not answer within 0.2 s') });
+    await expect(askCwd({ socket: mute, owner: UID, readPeer: me, timeoutMs: 200 }, 7)).rejects.toThrow('did not answer within 0.2 s');
     // answers 5,000 bytes and holds the connection: refused, and the agent closes it
     let closed!: () => void;
     const wasClosed = new Promise<void>(resolve => (closed = resolve));
@@ -303,6 +306,63 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     });
     expect(Buffer.byteLength(`${JSON.stringify({ ok: true, cwd: long })}\n`)).toBe(4096);
     expect(await askCwd({ socket: full, owner: UID, readPeer: me }, 7)).toBe(long);
+  });
+
+  /**
+   * A helper on a thread of its own (`script`: its body, with `s` the connection and `did` to call), so that this thread
+   * can be held, as the agent's is under load, while the helper goes on; `held` holds it until `did` was called.
+   */
+  async function helperThread(name: string, script: string): Promise<{ socket: string; held: () => void }> {
+    const socket = path.join(tmp(), name);
+    const flag = new Int32Array(new SharedArrayBuffer(4));
+    const w = new Worker(`
+      const { workerData: { socket, flag }, parentPort } = require('node:worker_threads');
+      const did = () => { Atomics.store(flag, 0, 1); Atomics.notify(flag, 0); };
+      require('node:net').createServer(s => { s.on('error', () => undefined); ${script} }).listen(socket, () => parentPort.postMessage('up'));`,
+    { eval: true, workerData: { socket, flag } });
+    workers.push(w);
+    await new Promise((resolve, reject) => (w.once('message', resolve), w.once('error', reject)));
+    return { socket, held: () => expect(Atomics.wait(flag, 0, 0, 20_000)).not.toBe('timed-out') };
+  }
+  /** This thread held for `ms` more. */
+  const hold = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  const peerMe: ReadPeer = () => ({ uid: UID, gid: 20, pid: 4242 });
+  const ANSWER = JSON.stringify(`${JSON.stringify({ ok: true, cwd: '/w' })}\n`);
+  const why = (p: Promise<unknown>) => p.then(a => a, (e: Error) => ({ is: e.constructor.name, code: (e as CwdUnread).code, message: e.message }));
+
+  it('DD-528: a helper that took the connection and gives no word is told from one that is not there: no answer in time, the end or a reset without one is CwdTimeout; not there, another user\'s, too long, not JSON and a refusal are CwdUnread', LIMIT, async () => {
+    const at = async (script: string, o: { timeoutMs?: number; readPeer?: ReadPeer } = {}) => {
+      const h = await helperThread('h', script);
+      return why(askCwd({ socket: h.socket, owner: UID, readPeer: peerMe, ...o }, 7));
+    };
+    expect(await at('s.resume();', { timeoutMs: 200 })).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('did not answer within 0.2 s') });
+    // the helper's own time limit (it closes unanswered), and its process ended with the request unread
+    expect(await at("s.once('data', () => s.end());")).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
+    expect(await at('s.destroy();')).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
+    expect(await why(askCwd({ socket: path.join(tmp(), 'none'), owner: UID, readPeer: peerMe }, 7))).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-unreachable' });
+    expect(await at('s.resume();', { readPeer: () => ({ uid: UID + 1, gid: 20, pid: 1 }) })).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-uid' });
+    expect(await at("s.resume(); s.end('x'.repeat(5000));")).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-answer' });
+    // an answer cut off is an answer that is not JSON
+    expect(await at("s.resume(); s.end('{\"ok\":');")).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-answer', message: expect.stringContaining('not JSON') });
+    expect(await at("s.resume(); s.end('{\"ok\":false,\"code\":\"not-owner\",\"reason\":\"x\"}');")).toMatchObject({ is: 'CwdUnread', code: 'not-owner' });
+  });
+
+  it('DD-528: this process held past the limit is not the helper\'s silence: an answer that is there by then is taken, and a connection made by then gets its time', LIMIT, async () => {
+    // held after the request is written until the answer is in the socket, and on past the limit
+    const early = await helperThread('e', `s.resume(); s.end(${ANSWER}, did);`);
+    const readPeer: ReadPeer = fd => (process.nextTick(() => (early.held(), hold(400))), peerMe(fd));
+    expect(await why(askCwd({ socket: early.socket, owner: UID, readPeer, timeoutMs: 200 }, 7))).toBe('/w');
+    // held past the limit before this process has seen that it is connected
+    const late = await helperThread('l', `did(); s.once('data', () => s.end(${ANSWER}));`);
+    const asked = why(askCwd({ socket: late.socket, owner: UID, readPeer: peerMe, timeoutMs: 2000 }, 7));
+    late.held();
+    hold(2200);
+    expect(await asked).toBe('/w');
+    // held until the helper gave up: closed without a word, however late that is seen
+    const gone = await helperThread('g', "s.on('close', did); s.destroy();");
+    const left = why(askCwd({ socket: gone.socket, owner: UID, readPeer: peerMe }, 7));
+    gone.held();
+    expect(await left).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
   });
 
   it('the socket directory: the owner\'s, its group the agent\'s primary group, written by no one else and nothing for others; the primary group read with id -g', () => {
@@ -481,6 +541,10 @@ describe('the agent recognises the project from its peer\'s working directory (D
     const proc: Proc = { info: () => ({ uid: UID, ruid: UID, start: 's', zombie: false }), cwd: () => '/' };
     const stopped = await serve('s', peerProcess(proc, { socket: path.join(d, 'no-helper'), owner: UID, readPeer: me }));
     expect(await ask(stopped, status)).toMatchObject({ ok: false, code: 'peer-cwd', reason: expect.stringMatching(/working-directory helper .* does not answer/) });
+    // the helper there and silent: a code of its own, which the writing tool asks again on (DD-528)
+    servers.push(net.createServer(s => (s.on('error', () => undefined), s.resume())).listen(path.join(d, 'mute')));
+    const slow = await serve('t', peerProcess(proc, { socket: path.join(d, 'mute'), owner: UID, readPeer: me, timeoutMs: 100 }));
+    expect(await ask(slow, status)).toMatchObject({ ok: false, code: 'peer-cwd-timeout', reason: expect.stringMatching(/^the working directory of pid 4242 cannot be read: the working-directory helper .* did not answer within 0\.1 s$/) });
     // Linux: /proc/<pid>/cwd refuses the read (EACCES) in the helper; the agent refuses with the helper's reason
     const fs = fakeProcFs({ '/proc/4242/stat': STAT(4242), '/proc/4242/status': STATUS(UID) }, { '/proc/4242/cwd': errno('EACCES') });
     const helper = path.join(d, 'h');
