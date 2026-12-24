@@ -14,7 +14,7 @@
 | koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02 COMPLETE；T03、T04 IN PROGRESS |
 | koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
-| koine/0.4/G00 | IN PROGRESS | NOT RUN | koine/0.4/G00；2 个任务；T01 COMPLETE |
+| koine/0.4/G00 | IN PROGRESS | NOT RUN | koine/0.4/G00；2 个任务；T01 COMPLETE；T00 IN PROGRESS |
 
 ## 任务
 
@@ -43,7 +43,7 @@
 | koine/0.4/A05/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/G00/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/G00/T00 | IN PROGRESS | NOT RUN | [2026-12-24-g00-t00-start](../../progress/history/koine/2026-12-24-g00-t00-start.md) |
 | koine/0.4/G00/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-g00-t01-close](../../progress/history/koine/2026-12-24-g00-t01-close.md) |
 
 ## 活动位数
