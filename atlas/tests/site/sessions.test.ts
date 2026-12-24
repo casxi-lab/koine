@@ -8,7 +8,7 @@ import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, live, phase, started } from '../fixtures/board/sample.ts';
-import { session, topic } from '../fixtures/sessions/sample.ts';
+import { asks, session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const withTopic = (t: SessionsTopic | undefined, o: Partial<BoardLive> = {}, more: EventDraft[] = []) => {
@@ -47,6 +47,22 @@ describe('the task a name says', () => {
     expect(row('Kosmo 0.1 F00/T01').task).toBe('kosmo/0.1/F00/T01'); // a plan's alone
     expect(row('Koine 0.4 A09/T09')).toMatchObject({ task: undefined, title: 'Koine 0.4 A09/T09', project: 'koine' });
     expect(row('Koine 0.4')).toMatchObject({ task: undefined, title: 'koine 0.4 项目会话', leads: true });
+  });
+});
+
+describe('the question a session asks', () => {
+  const asked = (s: Partial<SessionReading>) => {
+    const at = session('Koine 0.4 A01/T01', s);
+    const v = sessionsOf(atlas, withTopic({ ...topic, sessions: [at, session('Koine 0.4', { status: 'waiting', waitingFor: 'input' })], questions: [{ session: at.id, at: '2026-12-24T11:58:00Z', items: asks }] }));
+    return [...v.yours, ...v.others].map(r => r.asks);
+  };
+  it('stands with that session, and with no other', () => {
+    expect(asked({ status: 'waiting', state: 'blocked', waitingFor: 'input' }).filter(Boolean)).toEqual([asks]);
+    expect(asked({ status: 'waiting', state: 'blocked', waitingFor: 'dialog' }).filter(Boolean)).toEqual([asks]);
+  });
+  it('is gone once the session goes on or stands at another prompt', () => {
+    expect(asked({}).filter(Boolean)).toEqual([]);
+    expect(asked({ status: 'waiting', state: 'blocked', waitingFor: 'worker' }).filter(Boolean)).toEqual([]);
   });
 });
 

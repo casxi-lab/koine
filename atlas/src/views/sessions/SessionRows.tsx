@@ -1,9 +1,10 @@
-// The sessions of 会话与用量: a card for each that waits for the owner, which says in one sentence for what, and a list of
-// the others. A tap anywhere on one opens the session in the app; the task's number leads to its page here.
+// The sessions of 会话与用量: a card for each that waits for the owner, which says in one sentence for what and
+// shows the question it asks, and a list of the others. A tap anywhere on one opens the session in the app; the task's
+// number leads to its page here.
 
 import { ArrowUpRight } from 'lucide-react';
 import { span } from '@/board/alerts';
-import type { SessionRow } from '@/board/sessions';
+import type { Asked, SessionRow } from '@/board/sessions';
 import { EntityLink } from '@/components/EntityLink';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
@@ -49,11 +50,33 @@ function Small({ row: r, now, lasting }: { row: SessionRow; now: number; lasting
   );
 }
 
+/** What the session asks, to be read; it is answered in the app. */
+function Questions({ asks }: { asks: Asked[] }) {
+  return (
+    <div className="mt-1 grid gap-3 border-t border-line pt-2" data-cell="asks">
+      {asks.map((q, i) => (
+        <div key={i} className="min-w-0 text-[13px] leading-snug [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-line text-ink-1">{q.question}</p>
+          <ul className="mt-1.5 grid gap-1">
+            {q.options.map((o, j) => (
+              <li key={j} className="rounded-md bg-wash px-2 py-1">
+                <span className="font-medium text-ink-1">{o.label}</span>
+                {o.description && <span className="block whitespace-pre-line text-[12px] text-ink-2">{o.description}</span>}
+              </li>
+            ))}
+          </ul>
+          {q.multi && <p className="mt-1 text-[11px] text-ink-3">可以多选</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function YourCards({ rows, now }: { rows: SessionRow[]; now: number }) {
   return (
     <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
       {rows.map(r => (
-        <li key={r.key} data-session={r.key} data-who="you" className="min-w-0">
+        <li key={r.key} data-session={r.key} data-who="you" className={cn('min-w-0', r.asks && 'sm:col-span-2')}>
           <Card interactive={!!r.href} className="relative flex h-full flex-col gap-1 overflow-hidden py-3 pl-4 pr-3">
             <ProjectStripe project={r.project} className="absolute inset-y-0 left-0 rounded-none" />
             <div className="flex min-w-0 items-start justify-between gap-2">
@@ -61,6 +84,7 @@ export function YourCards({ rows, now }: { rows: SessionRow[]; now: number }) {
               {r.href && <ArrowUpRight aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-3" />}
             </div>
             <p className="line-clamp-2 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]"><Title row={r} /></p>
+            {r.asks && <Questions asks={r.asks} />}
             <div className="mt-auto pt-1"><Small row={r} now={now} lasting="等了" /></div>
           </Card>
         </li>
