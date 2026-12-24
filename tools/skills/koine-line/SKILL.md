@@ -60,7 +60,7 @@
 把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条；会话在 Antigravity 中运行时，派代理用 swarm 派，调用 `swarm` 工具、照对照表给每个 worker 定模型（Claude Code 会话照旧；规则在后一条，[`docs/decisions/0091-koine-antigravity-swarm.md`](../../../docs/decisions/0091-koine-antigravity-swarm.md)）；已切换的项目，代理只交回写入工具的预演输出或草稿，见同一节“写台账”一段与上文“两种写法”。
 
 14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
-15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
+15. 改计划、写 ADR 或实例化下一版：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
 16. 在实现仓库开 PR、合并：调用 `koine-impl-pr`（[`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md)）。
 17. 发起或回应一轮审查：调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）。
 
