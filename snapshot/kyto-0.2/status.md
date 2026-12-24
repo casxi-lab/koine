@@ -1,0 +1,101 @@
+# kyto 0.2 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kyto/0.2/E00 | PLANNED | NOT RUN | kyto/0.2/E00；4 个任务 |
+| kyto/0.2/E01 | PLANNED | NOT RUN | kyto/0.2/E01；3 个任务 |
+| kyto/0.2/E02 | PLANNED | NOT RUN | kyto/0.2/E02；4 个任务 |
+| kyto/0.2/E03 | PLANNED | NOT RUN | kyto/0.2/E03；3 个任务 |
+| kyto/0.2/E04 | PLANNED | NOT RUN | kyto/0.2/E04；5 个任务 |
+| kyto/0.2/E05 | PLANNED | NOT RUN | kyto/0.2/E05；5 个任务 |
+| kyto/0.2/H00 | PLANNED | NOT RUN | kyto/0.2/H00；4 个任务 |
+| kyto/0.2/H01 | PLANNED | NOT RUN | kyto/0.2/H01；3 个任务 |
+| kyto/0.2/H02 | PLANNED | NOT RUN | kyto/0.2/H02；4 个任务 |
+| kyto/0.2/M00 | PLANNED | NOT RUN | kyto/0.2/M00；4 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kyto/0.2/E00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E01/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E01/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E02/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E02/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E02/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E02/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E03/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E03/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E03/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E04/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E04/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E04/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E04/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E04/T04 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E05/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E05/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E05/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E05/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E05/T04 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H01/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H01/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H02/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H02/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H02/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H02/T03 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/M00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/M00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/M00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/M00/T03 | PLANNED | NOT RUN | 未开工 |
+
+## 待负责人决定
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+| OD-M17 | 2026-12-21 | (Recommended) MD-29 经台账 finding.assign 归至 kyto/0.1/H01/T00（登号 OD-M17），在 H01/T00 批 1 记录以 resolves 依据 koine@861a9598 闭环；同时开工记录纳入 MD-10 剩余两项（DB21、DB37）收尾 MD-10 | [2026-12-21-h01-t00-batch1](../../progress/history/kyto/2026-12-21-h01-t00-batch1.md) |
+| OD-M18 | 2026-12-22 | Pico 2 H × 2（先做计划变更并补一份比较，再写选型 ADR） | [2026-12-22-h01-t00-pico2-plan-change](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md) |
+| OD-M19 | 2026-12-22 | 注入器 Raspberry Pi Pico 2 H（SC1632，RP2350）× 2；设备和配件一起授权采购（注入器 2、Magewell 32060 × 1、所列配件），自选型 ADR 经负责人批准合并之后生效；都是推荐项 | [ADR-0107](../../docs/decisions/0107-kyto-bench-input-display-decision.md) |
+| OD-M20 | 2026-12-22 | 批准合并 (Recommended) | [2026-12-22-h01-t00-close](../../progress/history/kyto/2026-12-22-h01-t00-close.md) |
+| OD-M21 | 2026-12-22 | 锁 6.67″ 20:9，留 A1 与 A3，唯一形态到 0.2 打印草模再定；正式图照纸模的尺寸与布局；授权到提案改版合并，预算 ≤3 → ≤4 PR（第 207 批题 1、2、4 与第 208 批） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
+| OD-M22 | 2026-12-22 | 1.0 就装，照 v4 图纸的画法，随改版修订长期规划（第 207 批题 3） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
+| OD-M23 | 2026-12-22 | A1 重画放大，去掉备用驱动板的位置，和 A3 一起留到 0.2 打印草模；超过 185 × 95 × 21 mm 再问；A1 也装指点装置，与 A3 相同（第 209 批题 1、2） | [ADR-0109](../../docs/decisions/0109-kyto-clamshell-form-decision.md) |
+| OD-M24 | 2026-12-22 | 批准合并；A1 用哪款电池留到电源选型时由负责人定（第 210 批题 1） | [2026-12-22-m00-t02-batch4](../../progress/history/kyto/2026-12-22-m00-t02-batch4.md) |
+| OD-M25 | 2026-12-23 | 选 DXQ667003-V0（与横握同款），并授权为翻盖另加买 2 块，可与横握的一起下单（第 211 批题 1）；审完由会话直接合并（题 4） | [ADR-0111](../../docs/decisions/0111-kyto-clamshell-screen-decision.md) |
+| OD-M26 | 2026-12-23 | 选金属穹顶片加定制面膜加 RP2040（与横握同类），并授权为翻盖另加买 6 片穹顶片（180 颗）（第 211 批题 2）；审完由会话直接合并（题 4） | [ADR-0114](../../docs/decisions/0114-kyto-clamshell-keyboard-decision.md) |
+| OD-M27 | 2026-12-23 | S1（两块软包并联）与 S2（两节 21700 串联）两路都在 0.2 做原型（第 211 批题 3）；电池可拆或内置、样件等细节另问 | [ADR-0115](../../docs/decisions/0115-kyto-power-decision.md) |
+| OD-M28 | 2026-12-23 | A1 用两块 LP735977JH，整机限功率（约 21 W）；两族电池组都工具可拆；电源样件现在不买，0.2 板子设计好再授权（第 212 批题 1–3，都是推荐项）；审完由会话直接合并，时钟由主电池供电、软包只用自带保护板两处照题面（题 4） | [ADR-0115](../../docs/decisions/0115-kyto-power-decision.md) |
+| OD-M29 | 2026-12-23 | 改到 0.2 的打印草模上量（推荐项）：0.1 只如实记录折过、试过哪几套与据此作的取舍，写明没有实测、没有照片、A1 新图没折过；选这项即批准计划变更，审查与 CI 通过后由会话合并 | [2026-12-23-m00-t02-d3-printed-mockup-plan-change](../../progress/history/kyto/2026-12-23-m00-t02-d3-printed-mockup-plan-change.md) |
+| OD-M30 | 2026-12-23 | 适用，照推荐项自行定（非推荐项）：到 2026-12-24T17:49:21Z 为止，有推荐项的题照推荐自行定，含批准 0.2 的计划；事后列清单给负责人复查；采购授权仍单独问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
+| OD-M31 | 2026-12-23 | 整批授权，设总上限（推荐项）：上限的数额见回答文件；仪器型号由负责人在仪器 ADR 里定之后再下单；超出上限再问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
+| OD-M32 | 2026-12-23 | 这几块外协贴片（推荐项）：穹顶、面膜、连接线、小试板仍手工；每次下单之前仍单独问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
+| OD-M33 | 2026-12-23 | 改靠电池一侧提前预警（推荐项）：没测时先留至少 1 秒并标占位；来不及预警时在途的一笔会丢，极少数情况下旧数据也可能损坏；ADR-0052 的读法由 krepi 的计划变更改 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
+| OD-M34 | 2026-12-23 | 按失败的种类退（推荐项）：文件写不对，写新 ADR 放开脚本接口再试一次；布局不合格，由负责人在图形界面画；起步载板的高速走线由谁画，到时另问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
+
+## 发现登记
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |

@@ -1,0 +1,37 @@
+seq	kind	about	to	acked
+8051	pre-merge	koine#1490（kyto/0.1/H01/T00 开工记录与冻结 TSV，不改状态指向页）进合并队列	koine;kosmo;krepi;krino	-
+8152	pre-merge	koine#1496（kyto/0.1/H01/T00 批 1 比较提案 docs/proposals/kyto-bench-input-display.md，另仅在 plans/kyto.md:139 补 1 行指向该提案的 Markdown 链接，不改状态指向页）进合并队列	koine;kosmo;krepi;krino	-
+8535	shared-page	koine#1527	kalyx;koine;kosmo;krepi;krino	-
+8577	pre-merge	koine#1527	kalyx;koine;kosmo;krepi;krino	-
+8768	pre-merge	koine#1547	krepi	krepi
+9286	shared-page	koine#1576	koine	koine
+9304	shared-page	koine#1576	krepi	krepi
+9305	shared-page	koine#1576	kalyx	-
+9306	shared-page	koine#1576	kosmo	kosmo
+9307	shared-page	koine#1576	krino	krino
+9308	consult	koine#1576	krepi	krepi
+9309	consult	koine#1576	kosmo	kosmo
+9380	pre-merge	koine#1576	krepi	-
+9382	pre-merge	koine#1576	kosmo	kosmo
+9660	shared-page	koine#1607	krepi	-
+9661	shared-page	koine#1607	kosmo	-
+9662	shared-page	koine#1607	kalyx	-
+9664	shared-page	koine#1607	krino	-
+9746	shared-page	koine#1611	krepi	-
+9748	shared-page	koine#1611	kosmo	-
+9749	shared-page	koine#1611	kalyx	-
+9750	shared-page	koine#1611	krino	-
+9792	shared-page	koine#1614	krepi	-
+9819	shared-page	koine#1614	kosmo	-
+9820	shared-page	koine#1614	kalyx	-
+9821	shared-page	koine#1614	krino	-
+10299	shared-page	koine#1661	krepi	-
+10300	shared-page	koine#1661	kosmo	-
+10302	shared-page	koine#1661	kalyx	-
+10303	shared-page	koine#1661	krino	-
+10304	shared-page	koine#1661	koine	-
+10815	consult	docs/decisions/0052-krepi-long-term-plan.md	krepi	krepi
+10817	consult	docs/decisions/0100-kyto-landscape-keyboard-decision.md	kosmo;krino	kosmo;krino
+11141	consult	docs/architecture/interfaces.md	kosmo;krepi	kosmo;krepi
+11146	shared-page	koine#1743	kalyx;kamp;koine;kosmo;krepi;krino;kyklo	kamp;krepi
+11166	pre-merge	koine#1743	koine;kosmo;krepi;krino	-
