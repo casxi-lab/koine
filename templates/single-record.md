@@ -28,6 +28,8 @@ adrs: []
 findings: []
 resolves: []
 reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: "待填写", sha256: "待填写"}]
+answers: ["待填写"]
+commands: ["待填写"]
 ---
 
 本批勾选：待填写
@@ -45,6 +47,7 @@ reviews: [{round: "待填写", role: "待填写", commit: "待填写", verdict: 
   - `batch` 恒为 1；`criteria_checked` 列全部判据，与判据行一致；`closes: true`；`result` 为 `PASS`、`FAILED` 或 `QUALIFIED`。
   - `date_end` 写第二节写成之日，与 `date` 相同时删去。
   - 冻结的数据文件列进 `artifacts` 与 `artifact_sha256`，`artifact_rows` 写行数（只写 koine 仓库内的数据文件）；`criteria_progress`、`criteria_others`、`gate_runs_used` 与 `adrs` 照 [批次记录](batch-record.md) 模板。
+  - `answers` 列本记录所据的负责人回答的回答号，`commands` 列促成它的推进命令的命令编号，都是有则写，没有时删去（[写法](../docs/governance/metadata.md#回答与命令的引用)）；`--complete` 写出文件之后手工加。
   - 没有内容的键删去，缺键即无。
 - **审查。** `reviews` 每份报告一项：开工审查在前、记录审查接着编轮次，正文写明哪几轮是开工审查。负责人的批准写在第二节，不写进 `reviews`。各项目的开工审查放在哪里，见 [读法表](../docs/governance/task-scoping.md#读法表) TS-06 各格。
 - **转为两份写法。** 合并之前要写本记录以外的记录（停止、负责人决定、第二个 PR 的批次记录、开工之后的计划变更）时，把冻结一节原样改为开工记录先合并：

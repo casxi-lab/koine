@@ -31,3 +31,11 @@ vectors/integration_tests.tsv	environment::sessions::resources::storage_limits_a
 vectors/integration_tests.tsv	environment::sessions::resources::unused_polynomial_and_domain_conditions_are_revalidated	kalyx/0.3/F05/T00	-	读 `1` 时重验没有用到的绑定，失败：`x^8` 按 `max_degree` 7，`x/x` 按 `max_domain_conditions` 0	不重验，读取成功。没有条件个数的限额，第二例改用条件次数为 8 的 `(x^8 - 1)/(x^8 - 1)`，两例都按 `max_exponent` 7；`cancel` 改用 `rat-diff`	CD-135	-
 vectors/integration_tests.tsv	environment::sessions::resources::values_that_write_no_variable_count_its_name_once	kalyx/0.3/F05/T00	c18	10 个值的节点数照冻结树的公式	节点数照 kalyx 的公式；`cancel` 的 2 个改用 `rat-diff`，`expand` 的 3 个存的是项	-	-
 vectors/integration_tests.tsv	environment::sessions::resources::values_that_write_no_variable_count_its_name_once	kalyx/0.3/F05/T00	c5	10 个值的字节数照冻结树的公式，恰够与少 1 按冻结树的限额	字节数照 kalyx 的公式，恰够与少 1 按 `max_nodes`、`max_storage_bytes`	-	-
+vectors/terminal_session.tsv	line_296	kalyx/0.3/F06/T00	-	Q = x^2 - x + 1\n	`Unsupported`（操作不在分派表）	CD-184	-
+vectors/terminal_session.tsv	line_297	kalyx/0.3/F06/T00	-	3\n	上游未交付，未重放	CD-184	-
+vectors/terminal_session.tsv	line_298	kalyx/0.3/F06/T00	-	line 298: requested result member or index does not exist\n	`Unsupported`（操作不在分派表）	CD-184	-
+vectors/terminal_session.tsv	line_299	kalyx/0.3/F06/T00	-	x^2 - x + 1\n	上游未交付，未重放	CD-184	-
+vectors/terminal_session.tsv	line_306	kalyx/0.3/F06/T00	-	lo = -inf\n	`Unsupported`（操作不在分派表）	CD-184	-
+vectors/terminal_session.tsv	line_307	kalyx/0.3/F06/T00	-	hi = 2\n	`Unsupported`（操作不在分派表）	CD-184	-
+vectors/terminal_session.tsv	line_308	kalyx/0.3/F06/T00	-	(-inf, 2]\n	上游未交付，未重放	CD-184	-
+vectors/terminal_session.tsv	line_309	kalyx/0.3/F06/T00	-	line 309: typed objects are not scalar expressions\n	`Unsupported`（操作不在分派表）	CD-184	-

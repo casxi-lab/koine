@@ -1,8 +1,9 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cachePath } from '../../extractor/lib/cache.ts';
+import { cachePath, withHeld, type Held } from '../../extractor/lib/cache.ts';
 import { cached, GitRepo, parseLog, parsePr, unquotePath, ZERO_SHA } from '../../extractor/lib/git.ts';
+import { Kept } from '../../extractor/lib/kept.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { withSlowClock } from './clock.ts';
 
@@ -82,6 +83,23 @@ describe('cached', () => {
     await expect(cached('test', 'not-a-sha', 1, fn)).rejects.toThrow(/full blob SHA/);
     process.env.ATLAS_CACHE = 'off';
     expect(await cached('test', sha, 1, fn)).toEqual({ n: 3, list: ['a', 'b'] });
+  });
+
+  it('is held for a session (withHeld), whatever ATLAS_CACHE says: each use gets a result of its own', async () => {
+    process.env.ATLAS_CACHE = 'off';
+    const sha = 'f'.repeat(40), held: Held = { files: new Kept() };
+    let calls = 0;
+    const ask = (version = 1) => withHeld(held, () => cached('test', sha, version, () => ({ n: ++calls, list: ['a'] })));
+    (await ask()).list.push('changed by the caller');
+    expect([await ask(), await ask(2), calls]).toEqual([{ n: 1, list: ['a'] }, { n: 2, list: ['a'] }, 2]);
+    held.files.turn();
+    expect(await ask()).toEqual({ n: 1, list: ['a'] });
+    held.files.turn();
+    held.files.turn();
+    expect(await ask()).toEqual({ n: 3, list: ['a'] });
+    // A run that was given up stores nothing more.
+    held.givenUp = true;
+    expect([await ask(4), await ask(4)]).toEqual([{ n: 4, list: ['a'] }, { n: 5, list: ['a'] }]);
   });
 });
 
