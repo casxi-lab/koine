@@ -172,6 +172,17 @@ describe('the head of a budget cell\'s first clause (T02)', () => {
     expect([0, 1, 2].map(i => head(i)?.composition ?? null)).toEqual([null, 'krepi 与 ktema 合计：只提交收据的提交不计', null]);
   });
 
+  it('the text of the first clause after the composition is not kept in the head, and the scale and the limit are read all the same (DD-514)', () => {
+    const read = parse(plan({ budgets: { 'A00/T00': 'M，≤3 PR（krepi），ADR 与计划变更的 PR 不计；用尽按 TS-07 停止', 'A00/T01': 'S，1 批，不计入实例化预算' } })).tasks.map(t => t.budget);
+    expect(read.slice(0, 2)).toEqual([
+      {
+        raw: 'M，≤3 PR（krepi），ADR 与计划变更的 PR 不计；用尽按 TS-07 停止', size: 'M', prLimit: 3, prLimitText: '≤3 PR（krepi）',
+        head: { size: 'M', limit: 3, atMost: true, unit: 'PR', composition: 'krepi' },
+      },
+      { raw: 'S，1 批，不计入实例化预算', size: 'S', batchLimit: 1, head: { size: 'S', limit: 1, atMost: false, unit: '批' } },
+    ]);
+  });
+
   it('a cell whose first clause is not written so has no head, no scale and no limit, and is reported', () => {
     expect(s.tasks.map(t => t.budget.size)).toEqual(['S', 'M', 'L']);
     expect(warnings(s).filter(m => m.includes('预算 does not start'))).toHaveLength(0);
