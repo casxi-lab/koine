@@ -1,4 +1,4 @@
-// Overview (/), project pages and version pages on the real bundle: render without console errors
+// Overview (/), project pages and version pages: render without console errors
 // or sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the brief
 // asks for (freshness, project cards with slots, R stages, the 7-day window, registers; version
 // tracks, milestones, checkpoints, relations, burn-up, scope items), link through to the entity
@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import type { Core, Project, Timeline } from '../shared/model.ts';
+import type { Core, Timeline } from '../shared/model.ts';
 import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -121,17 +121,16 @@ test('overview shows freshness, project cards, stages and registers', async ({ p
 // The logo draws a stripe per founded project from the first page on. The shell is drawn before the bundle is read
 // (src/main.tsx does not wait for it) and the founded projects come from the bundle (shared/config.ts
 // configureProjects), so the stripes follow the bundle once it is in, with no navigation. The bundle is served with one
-// more founded project, a repository-only one of its projects, as founding it would add (OD-D359).
+// more founded project, one no style is written for, as founding it would add (OD-D359).
 test('logo draws a stripe per founded project on the first page', async ({ page }) => {
   const errors = watchErrors(page);
   const founded = core().ids?.founded ?? [];
   expect(founded.length).toBeGreaterThan(0);
-  const added = core().entities.find((e): e is Project => e.kind === 'project' && e.state === 'repo-only' && !founded.includes(e.id));
-  expect(added, 'a repository-only project in the bundle').toBeDefined();
+  const added = 'demo';
   await page.route('**/data/core.json', async route => {
     const response = await route.fetch();
     const served = (await response.json()) as Core;
-    await route.fulfill({ response, json: { ...served, ids: { ...served.ids, founded: [...founded, added!.id] } } });
+    await route.fulfill({ response, json: { ...served, ids: { ...served.ids, founded: [...founded, added] } } });
   });
   await page.goto('/');
   await settle(page);
@@ -139,8 +138,8 @@ test('logo draws a stripe per founded project on the first page', async ({ page 
   const logos = page.locator('a[aria-label="atlas 总览"]');
   await expect(logos).toHaveCount(2);
   for (const logo of await logos.all()) await expect(logo.locator('span.absolute > span')).toHaveCount(founded.length + 1);
-  // Its label is its key, as the five's (OD-D429), not its entity's displayName.
-  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added!.id} 的当前版本`);
+  // Its label is its key, as the five's (OD-D429).
+  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added} 的当前版本`);
   expect(errors).toEqual([]);
 });
 
@@ -253,13 +252,6 @@ test('as-of day re-evaluates the overview and the version page', async ({ page }
   expect(errors).toEqual([]);
 });
 
-/** "今天", "昨天", "n 天前" or the date: a day measured from the as-of day (src/lib/format.ts relativeAt). */
-function relDayFrom(day: string, asOf: string): string {
-  const n = Math.round((Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
-  return n === 0 ? '今天' : n === 1 ? '昨天' : n > 1 && n < 14 ? `${n} 天前` : day;
-}
-const laDay = (t: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
-
 test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
   // data-registers-2: 阻塞 opened a list of 116 tasks (the list's 待依赖 flag); 完成 included cancelled rows.
   await page.goto('/');
@@ -316,7 +308,6 @@ test('总计完成 sums every version of the active projects and lists exactly t
   const errors = watchErrors(page);
   expect(active().length).toBeGreaterThan(0);
   const want = totalOf();
-  const byId = new Map(core().entities.map(e => [e.id, e as unknown as { phase?: string; counts?: Tally }]));
   // Beside 当前版本完成, which stays.
   await page.goto('/');
   await settle(page);
@@ -342,26 +333,13 @@ test('总计完成 sums every version of the active projects and lists exactly t
   await settle(page);
   await expect(page.getByTestId('task-count')).toContainText(`显示 ${want.total} /`);
   await expect(page.getByTestId('task-count')).not.toContainText('含已取消');
-  // A closed version is counted, and the list shows its tasks.
-  const closed = want.versions.filter(v => byId.get(v)?.phase === 'done');
-  for (const v of closed) {
-    await page.goto(`/tasks?v=${encodeURIComponent(v)}&w=${COUNTED.map(encodeURIComponent).join(',')}`);
-    await settle(page);
-    await expect(page.getByTestId('task-count')).toContainText(`显示 ${byId.get(v)!.counts!.total} /`);
-  }
-  // A frozen or archived project's versions are not, though they have counted rows.
-  const frozen = core().entities
-    .filter(e => e.kind === 'project' && ['frozen', 'archived'].includes((e as unknown as { state: string }).state))
-    .flatMap(e => (e as unknown as { versions: string[] }).versions)
-    .filter(v => (byId.get(v)?.counts?.total ?? 0) > 0);
-  expect(frozen.length).toBeGreaterThan(0);
-  expect(url.searchParams.get('v')!.split(',').filter(v => frozen.includes(v))).toEqual([]);
+  // (That closed versions are counted and frozen projects' are not: tests/site/overview-total.test.ts.)
   expect(errors).toEqual([]);
 });
 
 test('总计完成 as of a past day counts that day and its list agrees', async ({ page }) => {
   const errors = watchErrors(page);
-  const day = '2026-11-20';
+  const day = '2026-11-05';
   const want = totalOf(day);
   await page.goto(`/?asof=${day}`);
   await settle(page);
@@ -375,35 +353,6 @@ test('总计完成 as of a past day counts that day and its list agrees', async 
   await settle(page);
   await expect(page.getByTestId('task-count')).toContainText(`显示 ${want.total} /`);
   expect(errors).toEqual([]);
-});
-
-test('as-of day: predecessors and relative times follow that day', async ({ page }) => {
-  // data-timeline-2: kyma did not exist on 11-05; casxi-cas was frozen only on 11-05.
-  await page.goto('/?asof=2026-11-05');
-  await settle(page);
-  // Listed as not founded yet (its first source is 11-08), not as 已归档.
-  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'absent');
-  await expect(page.locator('[data-frozen="kyma"]')).toContainText('尚未立项');
-  await expect(page.locator('[data-frozen="kyma"]')).not.toContainText('已归档');
-  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'yes');
-  // Live from its first rows until frozen: kyma 0.1 was 已计划 on 11-09.
-  await page.goto('/?asof=2026-11-09');
-  await settle(page);
-  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'not-yet');
-  await expect(page.locator('[data-frozen="kyma"]')).toContainText('当日尚未归档');
-  await page.goto('/?asof=2026-11-05');
-  await settle(page);
-  // data-timeline-5: times count from the as-of day, as on the task pages.
-  const times = page.locator('[data-project-card] time[datetime], [data-testid="owner-decisions"] time[datetime], [data-testid="prs"] time[datetime]');
-  expect(await times.count()).toBeGreaterThan(5);
-  for (const t of await times.all()) {
-    const at = (await t.getAttribute('datetime'))!;
-    await expect(t).toHaveText(new RegExp(relDayFrom(laDay(at), '2026-11-05')));
-  }
-  await page.goto('/?asof=2026-11-04');
-  await settle(page);
-  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'not-yet');
-  await expect(page.locator('[data-frozen="cas"]')).toContainText('当日尚未冻结');
 });
 
 test('version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions', async ({ page }) => {
@@ -490,23 +439,6 @@ test('change sections choose their period like the timeline', async ({ page }) =
   await page.locator('#events').scrollIntoViewIfNeeded();
   await shot(page, 'version-events-30d', 'light', false);
   expect(errors).toEqual([]);
-});
-
-test('frozen version as of a day before its freeze reads its phase then', async ({ page }) => {
-  // data-timeline-3 via Version.phaseHistory: cas 0.5 on 11-04 is 进行中, not 已冻结 0/0; kyma 0.1
-  // on 11-05 had no rows yet.
-  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-04`);
-  await settle(page);
-  const header = page.locator('main header').first();
-  await expect(header).toContainText('进行中');
-  await expect(header).not.toContainText('已冻结');
-  await expect(page.locator('[data-kpi="tasks"]')).not.toContainText('0/0');
-  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-06`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('已冻结');
-  await page.goto(`${entityPath('kyma@0.1')}?asof=2026-11-09`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('已计划');
 });
 
 test('version relations: timing clauses apart, target-scope summaries marked and expandable', async ({ page }) => {

@@ -17,7 +17,6 @@ function core(): Core {
   coreCache ??= JSON.parse(readFileSync(`${ROOT}public/data/core.json`, 'utf8')) as Core;
   return coreCache;
 }
-const has = (id: string) => core().entities.some(e => e.id === id);
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -49,25 +48,27 @@ test.beforeEach(async ({ page, isMobile }) => {
 
 test('Enter opens the top hit of the current query, not a stale highlight', async ({ page }) => {
   const errors = watchErrors(page);
-  test.skip(!has('KD-61'), 'needs the KD register of the real bundle');
   await openPalette(page);
-  await page.keyboard.type('KD-6');
+  await expect(page.getByTestId('palette-text')).toHaveCount(0, { timeout: 20_000 });
+  await page.keyboard.type('KD-7');
   await expect(items(page).first()).toBeVisible();
-  // Move the highlight down the list of "KD-6".
+  // Move the highlight down the list of "KD-7" to its last hit, a document that names the findings.
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
   const stale = await highlighted(page);
-  expect(stale).not.toBe('KD-61');
-  // Then type the rest and press Enter at once, before the results of "KD-61" could be read.
-  await page.keyboard.type('1');
+  expect(stale).not.toBe('KD-72');
+  // Then type the rest and press Enter at once, before the results of "KD-72" could be read.
+  await page.keyboard.type('2');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/e\/KD-61$/);
+  await expect(page).toHaveURL(/\/e\/KD-72$/);
   expect(errors).toEqual([]);
 });
 
 test('the highlight follows the results; arrows still choose', async ({ page }) => {
   const errors = watchErrors(page);
   await openPalette(page);
-  await page.keyboard.type('F04/T08');
+  // The text shards are in: no hit moves between reading the list and choosing from it.
+  await expect(page.getByTestId('palette-text')).toHaveCount(0, { timeout: 20_000 });
+  await page.keyboard.type('F01/T00');
   await expect(items(page).first()).toBeVisible();
   await expect.poll(() => highlighted(page)).toBe(await items(page).first().getAttribute('data-value'));
   const second = await items(page).nth(1).getAttribute('data-value');
@@ -81,15 +82,14 @@ test('the highlight follows the results; arrows still choose', async ({ page }) 
 test('entities the query names come first', async ({ page }) => {
   const errors = watchErrors(page);
   const cases: [string, string][] = [
-    ['F04/T08', 'krepi/0.1/F04/T08'],
-    ['krepi F04/T08', 'krepi/0.1/F04/T08'],
-    ['kosmo 0.1', 'kosmo@0.1'],
+    ['F01/T00', 'krepi/0.1/F01/T00'],
+    ['krepi F01/T00', 'krepi/0.1/F01/T00'],
+    ['kalyx 0.2', 'kalyx@0.2'],
     ['ADR-36', 'ADR-0036'],
-    ['PR 338', 'casxi-build#338'],
-    ['kd61', 'KD-61'],
+    ['PR 313', 'casxi-build#313'],
+    ['kd72', 'KD-72'],
   ];
   for (const [query, id] of cases) {
-    if (!has(id)) continue;
     await openPalette(page);
     await page.getByTestId('palette-input').fill(query);
     await expect.poll(() => items(page).first().getAttribute('data-value'), { message: query }).toBe(id);
@@ -106,7 +106,7 @@ test('entities the query names come first', async ({ page }) => {
 test('archived documents are found only with the toggle on', async ({ page }) => {
   const errors = watchErrors(page);
   const archived = core().entities.find(e => e.kind === 'doc' && (e as { lifecycle?: string }).lifecycle === 'archived');
-  test.skip(!archived, 'needs a bundle whose documents carry lifecycles');
+  expect(archived, 'the bundle has an archived document').toBeDefined();
   const id = archived!.id;
   const listed = async () => (await items(page).evaluateAll(els => els.map(el => el.getAttribute('data-value')))).includes(id);
   await openPalette(page);
@@ -173,10 +173,10 @@ function searchShards(): { manifest: SearchManifest; docs: SearchDoc[][] } | und
 
 /**
  * A word (a CJK bigram) in the text of one to three search documents and in no id or title, one of
- * those documents in the shard at `at` of the manifest, an entity shown by default (not a frozen or
- * archived document): its hits come from the text alone.
+ * those documents in the first or the last shard of the manifest that has such a word, an entity
+ * shown by default (not a frozen or archived document): its hits come from the text alone.
  */
-function textOnlyWord(at: number): { word: string; id: string; file: string } | undefined {
+function textOnlyWord(from: 'first' | 'last'): { word: string; id: string; file: string } | undefined {
   const bundle = searchShards();
   if (!bundle) return undefined;
   const heads = new Set<string>();
@@ -184,11 +184,13 @@ function textOnlyWord(at: number): { word: string; id: string; file: string } | 
   const uses = new Map<string, number>();
   for (const d of bundle.docs.flat()) for (const t of new Set(tokenize(d.text))) uses.set(t, (uses.get(t) ?? 0) + 1);
   const shown = new Set(core().entities.filter(e => !['frozen', 'archived'].includes((e as { lifecycle?: string }).lifecycle ?? '')).map(e => e.id));
-  const i = at < 0 ? bundle.manifest.shards.length + at : at;
-  for (const d of bundle.docs[i]) {
-    if (!shown.has(d.id)) continue;
-    const word = tokenize(d.text).find(t => isCjkTerm(t) && Array.from(t).length === 2 && !heads.has(t) && (uses.get(t) ?? 0) <= 3);
-    if (word) return { word, id: d.id, file: bundle.manifest.shards[i].file };
+  const shards = bundle.manifest.shards.map((s, i) => ({ file: s.file, docs: bundle.docs[i] }));
+  for (const { file, docs } of from === 'last' ? shards.reverse() : shards) {
+    for (const d of docs) {
+      if (!shown.has(d.id)) continue;
+      const word = tokenize(d.text).find(t => isCjkTerm(t) && Array.from(t).length === 2 && !heads.has(t) && (uses.get(t) ?? 0) <= 3);
+      if (word) return { word, id: d.id, file };
+    }
   }
   return undefined;
 }
@@ -198,11 +200,11 @@ const searchWorkers = (page: Page) => page.workers().filter(w => /search/.test(w
 
 test('the palette module and its index of ids and titles load on idle; the text shards only on ⌘K', async ({ page }) => {
   const errors = watchErrors(page);
-  const pick = textOnlyWord(-1);
-  test.skip(!pick, 'needs a bundle of search shards with a word found by text only');
+  const pick = textOnlyWord('last');
+  expect(pick, 'a word found by text only').toBeDefined();
   const requests: string[] = [];
   page.on('request', r => requests.push(new URL(r.url()).pathname));
-  // The last shard waits until released, so the text that is still missing can be seen.
+  // Its shard waits until released, so the text that is still missing can be seen.
   let release = () => {};
   const held = new Promise<void>(resolve => (release = resolve));
   await page.route(u => u.pathname.endsWith(`/data/${pick!.file}`), async route => {
@@ -244,9 +246,10 @@ test('the palette module and its index of ids and titles load on idle; the text 
 test('a text shard that cannot be read is counted; the others give their text', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
-  const lost = textOnlyWord(-1);
-  const kept = textOnlyWord(0);
-  test.skip(!lost || !kept, 'needs a bundle of search shards with words found by text only');
+  const lost = textOnlyWord('last');
+  const kept = textOnlyWord('first');
+  expect(kept, 'a word found by text only').toBeDefined();
+  expect(lost?.file, 'the words are of two shards').not.toBe(kept?.file);
   await page.route(u => u.pathname.endsWith(`/data/${lost!.file}`), route => route.fulfill({ status: 404, body: '' }));
   await page.goto('/');
   await expect(page.locator('main h1').first()).toBeVisible();
@@ -317,15 +320,14 @@ for (const mode of ['loading', 'warm'] as const) {
 
 test('Enter typed before the palette mounts opens the top hit of what was typed', async ({ page }) => {
   const errors = watchErrors(page);
-  test.skip(!has('KD-61'), 'needs the KD register of the real bundle');
   await holdPalette(page, 1200);
   await page.goto('/decisions');
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
-  await page.keyboard.type('KD-61');
+  await page.keyboard.type('KD-72');
   await page.keyboard.press('Enter');
   expect(await page.getByTestId('palette-input').count()).toBe(0);
-  await expect(page).toHaveURL(/\/e\/KD-61$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/e\/KD-72$/, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 

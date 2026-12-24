@@ -88,12 +88,12 @@ for (const theme of THEMES) {
     const card = page.locator('[data-testid="burnup-card"][data-version="krepi@0.1"]');
     await expect(card).toBeVisible();
     if (!isMobile) {
-      // Centre the card: with seven series it can land under the sticky bars.
+      // Centre the card: it can land under the sticky bars.
       await page.evaluate(`document.querySelector('[data-testid="burnup-card"][data-version="krepi@0.1"]').scrollIntoView({ block: 'center' })`);
       const box = (await card.locator('svg.block').first().boundingBox())!;
-      // Near the right end: since cas 0.5 and kyma 0.1 have series, 全部 starts on 10-14, weeks
-      // before krepi 0.1 was instantiated (the tooltip says 尚未实例化 there).
-      await page.mouse.move(box.x + box.width * 0.92, box.y + box.height / 2);
+      // Near the right end of the plot, short of the margin its end labels take: before krepi 0.1 was
+      // instantiated the tooltip says 尚未实例化.
+      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
       await expect(card.getByText('范围（任务总数）').first()).toBeVisible();
       await shot(page, 'burnup-hover', theme, false);
     }

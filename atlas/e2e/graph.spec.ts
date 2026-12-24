@@ -69,12 +69,10 @@ for (const theme of THEMES) {
     await open(page, '/graph', theme);
     await ready(page);
     await expect(page.getByTestId('graph-milestone').first()).toBeVisible();
-    expect(await page.getByTestId('graph-milestone').count()).toBeGreaterThanOrEqual(15);
-    const chip = page.getByTestId('graph-chain-chip').first();
-    await expect(chip).toHaveText(/关键链\s*\d+\s*级/);
-    const len = Number((await chip.textContent())!.match(/(\d+)/)![1]);
-    expect(len, 'krepi 0.1 critical chain length').toBeGreaterThanOrEqual(10);
-    expect(len).toBeLessThanOrEqual(20);
+    const milestones = (core().entities.find(e => e.id === 'krepi@0.1') as Version).milestones;
+    await expect(page.getByTestId('graph-milestone')).toHaveCount(milestones.length);
+    // The unfinished tasks F00/T02, F01/T00 and F01/T01 follow one another.
+    await expect(page.getByTestId('graph-chain-chip').first()).toHaveText(/关键链\s*3\s*级/);
     if (!isMobile) await expect(page.getByTestId('graph-mini-legend')).toBeVisible();
     await noSidewaysScroll(page);
     await shot(page, 'ms', theme);
@@ -85,8 +83,9 @@ for (const theme of THEMES) {
     const errors = watchErrors(page);
     await open(page, '/graph?level=task', theme);
     await ready(page);
-    expect(await page.locator('[data-testid="graph-task"]').count()).toBeGreaterThan(20);
-    expect(await page.getByTestId('graph-group').count()).toBeGreaterThan(10);
+    const tasks = core().entities.filter(e => e.kind === 'task' && e.version === 'krepi@0.1');
+    await expect(page.getByTestId('graph-task')).toHaveCount(tasks.length);
+    await expect(page.getByTestId('graph-group')).toHaveCount(new Set(tasks.map(t => (t as Task).milestone)).size);
     await expect(page.getByTestId('graph-stub').first()).toBeAttached();
     await noSidewaysScroll(page);
     await shot(page, 'task', theme);
@@ -95,12 +94,12 @@ for (const theme of THEMES) {
 
   test(`selecting a task opens its details (${theme})`, async ({ page, isMobile }) => {
     const errors = watchErrors(page);
-    await open(page, '/graph?level=task&sel=krepi/0.1/F04/T08', theme);
+    await open(page, '/graph?level=task&sel=krepi/0.1/F00/T03', theme);
     await ready(page);
     const detail = isMobile ? page.getByRole('dialog') : page.getByTestId('graph-detail');
     await expect(detail).toBeVisible();
     await expect(detail.getByTestId('graph-detail-task')).toBeVisible();
-    await expect(detail.getByTestId('graph-open-entity')).toHaveAttribute('href', '/e/krepi/0.1/F04/T08');
+    await expect(detail.getByTestId('graph-open-entity')).toHaveAttribute('href', '/e/krepi/0.1/F00/T03');
     await expect(detail.getByText('完成判据')).toBeVisible();
     await page.waitForTimeout(300);
     await shot(page, 'detail', theme);
@@ -112,10 +111,10 @@ test('click selects, hover highlights, double-click focuses', async ({ page, isM
   const errors = watchErrors(page);
   await open(page, '/graph?level=task', 'light');
   await ready(page);
-  const node = page.locator('[data-testid="graph-task"][data-entity="krepi/0.1/F04/T08"]');
+  const node = page.locator('[data-testid="graph-task"][data-entity="krepi/0.1/F00/T03"]');
   await expect(node).toBeAttached();
   // Bring it into view through the table's "在图中" action-free path: select by URL, then click.
-  await page.goto('/graph?level=task&sel=krepi/0.1/F04/T08&theme=light');
+  await page.goto('/graph?level=task&sel=krepi/0.1/F00/T03&theme=light');
   await ready(page);
   if (!isMobile) {
     await node.hover();
@@ -124,20 +123,21 @@ test('click selects, hover highlights, double-click focuses', async ({ page, isM
     await page.getByTestId('graph-detail').getByRole('button', { name: '关闭详情' }).click();
     await expect(page.getByTestId('graph-detail')).toHaveCount(0);
     await node.click();
-    await expect.poll(() => searchParam(page, 'sel')).toBe('krepi/0.1/F04/T08');
+    await expect.poll(() => searchParam(page, 'sel')).toBe('krepi/0.1/F00/T03');
     await node.dblclick();
-    await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F04/T08');
+    await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F00/T03');
   } else {
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
     await sheet.getByRole('button', { name: '聚焦' }).tap();
-    await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F04/T08');
+    await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F00/T03');
     // The drawer closes, so the focused graph is what the reader sees.
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await ready(page);
   await expect(page.getByTestId('graph-focus-bar')).toBeVisible();
-  await expect.poll(() => page.locator('[data-testid="graph-task"]').count()).toBeLessThan(30);
+  // The task and the two before it; the other three of the version are left out.
+  await expect(page.getByTestId('graph-task')).toHaveCount(3);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
   await shot(page, 'focus', 'light');
@@ -167,11 +167,11 @@ test('keyboard: Enter selects a focused node, F focuses, Escape clears', async (
 
 test('edge and chain details', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
-  await open(page, '/graph?sel=edge:depends|krepi/0.1/F03|krepi/0.1/F04', 'light');
+  await open(page, '/graph?sel=edge:depends|krepi/0.1/F00|krepi/0.1/F01', 'light');
   await ready(page);
   const detail = isMobile ? page.getByRole('dialog') : page.getByTestId('graph-detail');
   await expect(detail.getByTestId('graph-detail-edge')).toBeVisible();
-  expect(await detail.locator('li').count()).toBeGreaterThan(1);
+  expect(await detail.locator('li').count()).toBeGreaterThan(0);
   await shot(page, 'edge', 'light');
   if (isMobile) await page.keyboard.press('Escape');
   else await detail.getByRole('button', { name: '关闭详情' }).click();
@@ -186,6 +186,7 @@ test('edge and chain details', async ({ page, isMobile }) => {
 
 test('scope: versions, level, grouping and toggles live in the URL', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
+  const summary = page.getByTestId('graph-summary');
   await open(page, '/graph', 'light');
   await ready(page);
   if (isMobile) {
@@ -195,6 +196,7 @@ test('scope: versions, level, grouping and toggles live in the URL', async ({ pa
     await shot(page, 'scope-sheet', 'light');
     await sheet.locator('[data-testid="graph-version-option"][data-version="kalyx@0.2"]').tap();
     await expect.poll(() => searchParam(page, 'v')).toBe('krepi@0.1,kalyx@0.2');
+    await expect(summary).toContainText('kalyx 0.2');
     await sheet.getByTestId('graph-toggle-done').tap();
     await expect.poll(() => searchParam(page, 'done')).toBe('0');
     await page.keyboard.press('Escape');
@@ -202,13 +204,16 @@ test('scope: versions, level, grouping and toggles live in the URL', async ({ pa
     await page.getByTestId('graph-version-picker').click();
     await page.locator('[data-testid="graph-version-option"][data-version="kalyx@0.2"]').click();
     await expect.poll(() => searchParam(page, 'v')).toBe('krepi@0.1,kalyx@0.2');
+    await expect(summary).toContainText('kalyx 0.2');
     await page.keyboard.press('Escape');
     await page.getByTestId('graph-toggle-done').click();
     await expect.poll(() => searchParam(page, 'done')).toBe('0');
   }
   await ready(page);
-  await expect(page.getByTestId('graph-summary')).toContainText('kalyx 0.2');
-  expect(await page.getByTestId('graph-chain-chip').count()).toBe(2);
+  await expect(summary).toContainText('kalyx 0.2');
+  expect(searchParam(page, 'v'), 'the second choice keeps the first').toBe('krepi@0.1,kalyx@0.2');
+  // Only krepi 0.1 has a chain: no task of kalyx 0.2 waits for another.
+  await expect(page.getByTestId('graph-chain-chip')).toHaveCount(1);
   await page.waitForTimeout(300);
   await shot(page, 'multi', 'light');
   expect(errors).toEqual([]);
@@ -219,13 +224,15 @@ for (const theme of THEMES) {
     const errors = watchErrors(page);
     await open(page, '/graph?group=checkpoint', theme);
     await ready(page);
-    await expect(page.getByText('v0.1.0-dev.1').first()).toBeVisible();
+    await expect(page.getByText('未分检查点').first()).toBeVisible();
     await noSidewaysScroll(page);
     await shot(page, 'checkpoint', theme);
     await open(page, '/graph?level=task&view=table', theme);
     const table = page.getByTestId('graph-table');
     await expect(table).toBeVisible();
-    expect(await table.locator('[role="row"][data-entity]').count()).toBeGreaterThan(10);
+    for (const t of core().entities.filter(e => e.kind === 'task' && e.version === 'krepi@0.1')) {
+      await expect(table.locator(`[role="row"][data-entity="${t.id}"]`)).toBeAttached();
+    }
     await noSidewaysScroll(page);
     await shot(page, 'table', theme);
     expect(errors).toEqual([]);
@@ -233,17 +240,17 @@ for (const theme of THEMES) {
 
   test(`NeighborhoodGraph embeds a task, a milestone and a version (${theme})`, async ({ page }) => {
     const errors = watchErrors(page);
-    for (const [name, id] of [['hood-task', 'krepi/0.1/F04/T08'], ['hood-version', 'kyto@0.1']] as const) {
+    for (const [name, id] of [['hood-task', 'krepi/0.1/F00/T02'], ['hood-version', 'krepi@0.1']] as const) {
       await open(page, `/graph?preview=hood&id=${encodeURIComponent(id)}`, theme);
       await ready(page);
       const hood = page.getByTestId('neighborhood-graph');
       await expect(hood).toBeVisible();
-      expect(await hood.locator('.react-flow__node').count()).toBeGreaterThan(2);
+      expect(await hood.locator('.react-flow__node').count()).toBeGreaterThan(1);
       await expect(hood.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', /^\/graph\?/);
       await noSidewaysScroll(page);
       await shot(page, name, theme);
     }
-    await open(page, `/graph?preview=hood&id=${encodeURIComponent('krepi/0.1/F03')}`, theme);
+    await open(page, `/graph?preview=hood&id=${encodeURIComponent('krepi/0.1/F00')}`, theme);
     await ready(page);
     await page.locator('[data-testid="neighborhood-graph"] [data-testid="graph-task"]').first().click();
     await expect(page).toHaveURL(/\/e\/krepi\/0\.1\//);
@@ -254,27 +261,28 @@ for (const theme of THEMES) {
 test('collapse a milestone at task level', async ({ page, isMobile }) => {
   test.skip(isMobile, 'collapse buttons are checked on desktop');
   const errors = watchErrors(page);
-  await open(page, '/graph?level=task&focus=krepi/0.1/F05&up=1&down=1', 'light');
+  await open(page, '/graph?level=task&focus=krepi/0.1/F00&up=1&down=1', 'light');
   await ready(page);
-  await page.getByRole('button', { name: /^折叠 F05$/ }).click();
-  await expect.poll(() => searchParam(page, 'c')).toBe('krepi/0.1/F05');
+  await page.getByRole('button', { name: /^折叠 F00$/ }).click();
+  await expect.poll(() => searchParam(page, 'c')).toBe('krepi/0.1/F00');
   await ready(page);
-  await expect(page.locator('[data-testid="graph-milestone"][data-entity="krepi/0.1/F05"]')).toBeVisible();
-  await page.getByRole('button', { name: /^展开 F05$/ }).click();
+  await expect(page.locator('[data-testid="graph-milestone"][data-entity="krepi/0.1/F00"]')).toBeVisible();
+  await page.getByRole('button', { name: /^展开 F00$/ }).click();
   await expect.poll(() => searchParam(page, 'c')).toBeNull();
   expect(errors).toEqual([]);
 });
 
 test('as of a past day: node states and the critical chain of that day', async ({ page }) => {
   const errors = watchErrors(page);
-  await open(page, '/graph?asof=2026-11-08', 'light');
+  await open(page, '/graph?asof=2026-11-04', 'light');
   await ready(page);
-  await expect(page.getByTestId('graph-asof')).toContainText('2026-11-08');
-  // On 11-08 the chain still started at F02/T04 (17 levels, as the plan says); today it is shorter.
-  await expect(page.getByTestId('graph-chain-chip').first()).toContainText('17');
-  await open(page, '/graph?level=task&asof=2026-11-08&focus=krepi/0.1/F03/T09', 'light');
+  await expect(page.getByTestId('graph-asof')).toContainText('2026-11-04');
+  // On 11-04 the chain still started at F00/T01; today that task is complete and the chain is 3 long.
+  await expect(page.getByTestId('graph-chain-chip').first()).toHaveText(/关键链\s*4\s*级/);
+  await open(page, '/graph?level=task&asof=2026-11-04&focus=krepi/0.1/F00/T02', 'light');
   await ready(page);
-  await expect(page.locator('[data-testid="graph-task"][data-entity="krepi/0.1/F03/T09"]')).toHaveAttribute('data-work', 'PLANNED');
+  // In progress since 11-06.
+  await expect(page.locator('[data-testid="graph-task"][data-entity="krepi/0.1/F00/T02"]')).toHaveAttribute('data-work', 'PLANNED');
   await noSidewaysScroll(page);
   await shot(page, 'asof', 'light');
   expect(errors).toEqual([]);
@@ -282,7 +290,7 @@ test('as of a past day: node states and the critical chain of that day', async (
 
 test('entity pages embed the neighbourhood (collapsed on phones)', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
-  for (const [path, section] of [['/e/krepi/0.1/F04/T08', '#deps'], ['/e/krepi/0.1/F03', '#deps'], ['/e/kalyx%400.2', '#graph']] as const) {
+  for (const [path, section] of [['/e/krepi/0.1/F00/T02', '#deps'], ['/e/krepi/0.1/F00', '#deps'], ['/e/krepi%400.1', '#graph']] as const) {
     await open(page, path, 'light');
     const box = page.locator(`main ${section}`);
     if (isMobile) {
@@ -290,7 +298,7 @@ test('entity pages embed the neighbourhood (collapsed on phones)', async ({ page
     }
     await expect(box.getByTestId('neighborhood-graph')).toBeVisible();
     await ready(page);
-    expect(await box.locator('.react-flow__node').count()).toBeGreaterThan(2);
+    expect(await box.locator('.react-flow__node').count()).toBeGreaterThan(1);
     await expect(box.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', /^\/graph\?/);
     await noSidewaysScroll(page);
   }
@@ -320,6 +328,16 @@ const activeInView = (page: Page) =>
     }).length;
   })()`) as Promise<number>;
 
+/** Number of nodes that are not wholly on the visible part of the canvas. */
+const cutOff = (page: Page) =>
+  page.evaluate(`(() => {
+    const c = document.querySelector('[data-testid="graph-canvas"]').getBoundingClientRect();
+    return [...document.querySelectorAll('.react-flow__node')].filter(n => {
+      const r = n.getBoundingClientRect();
+      return r.left < c.left || r.right > c.right || r.top < c.top || r.bottom > c.bottom;
+    }).length;
+  })()`) as Promise<number>;
+
 test('opens at a readable zoom on the work in hand; the fit button shows compact nodes', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
   for (const [path, name] of [['/graph', 'open-ms'], ['/graph?level=task', 'open-task']] as const) {
@@ -330,10 +348,16 @@ test('opens at a readable zoom on the work in hand; the fit button shows compact
     expect(await activeInView(page), `${path}: an active-slot node on screen`).toBeGreaterThan(0);
     await shot(page, name, 'light');
   }
+  await page.getByTestId('graph-fit').click();
+  await expect.poll(() => cutOff(page), { message: 'nodes cut off after 适配视图' }).toBe(0);
+  // The few nodes of the fixture bundle are readable when they all fit: zoom out to the compact
+  // form, at the milestone level, whose ids are the ones that grow.
   await open(page, '/graph', 'light');
   await ready(page);
-  await page.getByTestId('graph-fit').click();
-  await expect(page.getByTestId('graph-canvas')).toHaveClass(/g-zfar/);
+  await expect(async () => {
+    if (await zoomOf(page) >= 0.8) await page.getByRole('button', { name: '缩小' }).click();
+    await expect(page.getByTestId('graph-canvas')).toHaveClass(/g-zfar/, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   const z = await zoomOf(page);
   expect(z).toBeLessThan(0.8);
   // Compact milestone ids grow as the zoom shrinks: 11 px or more on screen.
@@ -368,7 +392,7 @@ test('the header counts tasks like the rest of the site and names archived relat
 test('phone: the detail drawer closes, has touch-sized actions, and 聚焦 shows its effect', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'the bottom drawer is the phone layout');
   const errors = watchErrors(page);
-  await open(page, '/graph?sel=krepi/0.1/F03', 'light');
+  await open(page, '/graph?sel=krepi/0.1/F00', 'light');
   await ready(page);
   const sheet = page.getByRole('dialog');
   await expect(sheet).toBeVisible();
@@ -382,11 +406,11 @@ test('phone: the detail drawer closes, has touch-sized actions, and 聚焦 shows
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => searchParam(page, 'sel')).toBeNull();
 
-  await open(page, '/graph?sel=krepi/0.1/F03', 'light');
+  await open(page, '/graph?sel=krepi/0.1/F00', 'light');
   await ready(page);
   const before = await page.locator('.react-flow__node').count();
   await page.getByRole('dialog').getByRole('button', { name: '聚焦' }).tap();
-  await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F03');
+  await expect.poll(() => searchParam(page, 'focus')).toBe('krepi/0.1/F00');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await ready(page);
   await expect.poll(() => page.locator('.react-flow__node').count()).toBeLessThan(before);
@@ -402,7 +426,7 @@ test('phone: the detail drawer closes, has touch-sized actions, and 聚焦 shows
 test('phone: the detail drawer opens low without an overlay, keeps the node in view and snaps up', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'the bottom drawer is the phone layout');
   const errors = watchErrors(page);
-  await open(page, '/graph?sel=krepi/0.1/F03', 'light');
+  await open(page, '/graph?sel=krepi/0.1/F00', 'light');
   await ready(page);
   const drawer = page.getByTestId('sheet-snap');
   await expect(drawer).toHaveAttribute('data-snap', 'low');
@@ -413,7 +437,7 @@ test('phone: the detail drawer opens low without an overlay, keeps the node in v
   expect(top).toBeLessThan(vh * 0.7);
   await expect(page.locator('[data-vaul-overlay]')).toHaveCount(0);
   // The selected node is on screen above the drawer.
-  const node = (await page.locator('.react-flow__node[data-id="krepi/0.1/F03"]').boundingBox())!;
+  const node = (await page.locator('.react-flow__node[data-id="krepi/0.1/F00"]').boundingBox())!;
   expect(node.y).toBeGreaterThan(0);
   expect(node.y + Math.min(node.height, 60)).toBeLessThan(top);
   await shot(page, 'drawer-low', 'light');
