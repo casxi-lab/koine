@@ -800,7 +800,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `bytes` and `sha256` (as `manifest.json` does), in the order the site fetches them
   (`extractor/search-shards.ts`, koine/0.3/A04/T05). A group is a stage (its version, checkpoints,
   milestones, tasks with their criteria and findings, the records of its tasks, the owner decisions
-  of its status page or else of its tasks), `adr-NN` (ADR-NN00–ADR-NN99 with their decisions),
+  its register holds, in the ledger or on its status page, or else of its tasks), `adr-NN`
+  (ADR-NN00–ADR-NN99 with their decisions),
   `pr`, `nostage` (records, owner decisions and findings of no stage) or `other` (everything else);
   a group over 1,500,000 bytes (`SEARCH_SHARD_LIMIT`) is split by kind, then by a hash of the id.
   The diagnostic `search-budget` is one per shard, `docs/search-<name>.json <bytes> bytes of
@@ -3954,7 +3955,11 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   seq and reason) and a task 开工待证; ledger references link to the branch; a link whose text names
   a finding into the 发现登记 or 已处置 of a switched project's pointer page (any stage from the one it
   switched at, `Core.ledger.switched[].since`, to the current one) goes to the finding; on a
-  closed koine stage's page the rows of the findings the ledger imported are marked 在台账.
+  closed koine stage's page the rows of the findings the ledger imported are marked 在台账. The
+  links in the cells of a finding or a decision read from the ledger are written from the place of
+  the status page of its stage (a finding's `version`, a decision's `ledger.stage`), not of its
+  `src`, and are resolved from there (`cellSrc`); a step of its history links the status page the
+  project had at that time (`statusPageAt`), at the step's commit.
 - `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
   对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
   koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称
