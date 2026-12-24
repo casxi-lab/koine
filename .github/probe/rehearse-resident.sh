@@ -2,6 +2,7 @@
 # The pusher that stays, from the state the one on main leaves: the server's image is the live one first, then one whose
 # commit has extractor/serve.ts. Then wakes, a killed generator, a merge that changes the pusher's own files, a stop.
 # koine is a bare clone of its own (git's url.insteadOf), so that its main can go forward here.
+# After a turn of minutes the lock is left free as long, at most ten minutes: the first wake after a full reading waits for that.
 # usage: rehearse-resident.sh <atlas/deploy of main> <live commit> <atlas/deploy of the version> <its commit> <koine.git> <new work dir> <a directory on a mounted volume>
 set -euo pipefail
 old=$1 live=$2 new=$3 commit=$4 koine=$5 dir=$6 root=$7
@@ -44,14 +45,14 @@ wake; sleep 20; free
 
 say "the image of $commit"; kill $server; wait $server || true; mark; serve "$new" "$commit"
 await 1500 'generated in .*full \(start\)'; await 900 'uploaded:'; sleep 8; free
-for i in 2 3 4; do say "a wake"; advance "第 $i 句。"; mark; wake; await 300 'generated in .* from the wake .*incremental'; done
-say "their upload, one"; from=1; until [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["buildHead"])' "$dir/state/last-push.json")" = "$(git -C "$koine" rev-parse main)" ]; do sleep 5; [ $SECONDS -lt 6900 ] || exit 1; done; tail -1 "$log"
+for i in 2 3 4; do say "a wake"; advance "第 $i 句。"; mark; wake; await 900 'generated in .* from the wake .*incremental'; done
+say "their upload, one"; from=1; until [ "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["buildHead"])' "$dir/state/last-push.json")" = "$(git -C "$koine" rev-parse main)" ]; do sleep 5; [ $SECONDS -lt 9000 ] || exit 1; done; tail -1 "$log"
 
 say "the generator is killed"; pkill -KILL -f extractor/serve.ts; advance "第 5 句。"; mark; wake
 await 300 'FAILED the resident generator ended'; await 1500 'generated in .*full \(start\)'
 
 say "the pusher's own files change"; mark; echo '# a line of a merge' >> "$new/atlas_pusher/pusher.py"
-await 120 'starting anew'; await 1500 'generated in .*full \(start\)'; sleep 8; advance "第 6 句。"; mark; wake; await 300 'generated in .*incremental'
+await 120 'starting anew'; await 1500 'generated in .*full \(start\)'; sleep 8; advance "第 6 句。"; mark; wake; await 900 'generated in .*incremental'
 
 say "a stop"; kill -TERM "$pusher"; code=0; wait "$pusher" || code=$?; echo "exit $code"; tail -1 "$log"; [ "$code" = 143 ]
 sleep 1; ! pgrep -af 'extractor/serve.ts|ledger/review/main.ts' || { say "left behind"; exit 1; }
