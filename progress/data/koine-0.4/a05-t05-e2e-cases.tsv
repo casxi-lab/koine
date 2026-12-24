@@ -204,7 +204,7 @@ roadmap.spec.ts	as of a past day: predecessors show that day’s state	failed	fa
 roadmap.spec.ts	canvas renders with ranks, hover and panel (dark)	failed	failed	listed-after-change	-	卡片数与层次改成样例的三个版本；悬停一张卡其余变淡的一段去掉（三张卡互相有关系，没有变淡的）
 roadmap.spec.ts	canvas renders with ranks, hover and panel (light)	failed	failed	listed-after-change	-	卡片数与层次改成样例的三个版本；悬停一张卡其余变淡的一段去掉（三张卡互相有关系，没有变淡的）
 roadmap.spec.ts	cards are not stretched; the fit view is a readable overview; the legend never covers the canvas	timedOut	timedOut	listed-after-change	-	改用样例的卡片；适应全图后仍是可读的比例，再缩小到紧凑画法才看大字标题
-roadmap.spec.ts	change layer: badges, 只看变化, notes and the timeline link for a period	failed	failed	listed-after-change	-	改用样例的里程碑分段 F00 与没有事件的 krepi 0.2
+roadmap.spec.ts	change layer: badges, 只看变化, notes and the timeline link for a period	failed	failed	listed-after-change	-	改用样例的里程碑分段 F00 与没有事件的 krepi 0.2；不再看“新”徽标的显示，判定仍由 roadmap-changes.test.ts 的 isNew 守着
 roadmap.spec.ts	edge list, search, toggles and as-of	failed	failed	listed-after-change	-	搜索词、版本与日期改成样例里的，命中数写死为 1 个；手机上先展开抽屉，再用触摸点那一行（DD-562）
 roadmap.spec.ts	kyto 0.1 and krepi 0.1 wait on each other: milestone blocks, the task waited on, the summary	timedOut	timedOut	listed-after-change	-	改名为 two versions wait on each other: milestone blocks, the task waited on, the summary：改用样例里互相等待的 krepi 0.1 与 kalyx 0.2
 roadmap.spec.ts	list mode and sheet (dark)	failed	failed	listed-after-change	-	改用 kalyx 0.2；样例没有冻结的项目与配对，改看“前提（它等）”
