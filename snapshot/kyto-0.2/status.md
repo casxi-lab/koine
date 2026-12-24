@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.2/E00 | IN PROGRESS | NOT RUN | kyto/0.2/E00；4 个任务；T01 IN PROGRESS |
+| kyto/0.2/E00 | IN PROGRESS | NOT RUN | kyto/0.2/E00；4 个任务；T00、T01 IN PROGRESS |
 | kyto/0.2/E01 | PLANNED | NOT RUN | kyto/0.2/E01；3 个任务 |
 | kyto/0.2/E02 | PLANNED | NOT RUN | kyto/0.2/E02；4 个任务 |
 | kyto/0.2/E03 | PLANNED | NOT RUN | kyto/0.2/E03；3 个任务 |
@@ -22,7 +22,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.2/E00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | [2026-12-23-e00-t00-start](../../progress/history/kyto/2026-12-23-e00-t00-start.md) |
 | kyto/0.2/E00/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-e00-t01-start](../../progress/history/kyto/2026-12-23-e00-t01-start.md) |
 | kyto/0.2/E00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
