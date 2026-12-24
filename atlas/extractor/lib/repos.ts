@@ -25,7 +25,7 @@ export type RepoKey = (typeof REPO_KEYS)[number];
  * may name (component-refs.ts, slice/main.ts, replay/main.ts). A repository made public, or founded public, is added
  * here and nowhere else; its `repo-missing` row then goes from koine's extractor-warnings.tsv.
  */
-export const PUBLIC_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto'] as const satisfies readonly RepoKey[];
+export const PUBLIC_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino'] as const satisfies readonly RepoKey[];
 /** PUBLIC_REPOS as the alternatives of a regular expression, to stand in a group. */
 export const PUBLIC_REPO = PUBLIC_REPOS.join('|');
 
