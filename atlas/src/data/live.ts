@@ -15,7 +15,7 @@
 //   there too: its answer says which version of the server the page began with, and a page opened in the
 //   background may come to the front much later. The network coming back ends a pause.
 // - An expired login ends the channel and is said, without leaving the page. A server without this path (404
-//   to the first request) ends it silently; a 404 later is an interruption, as when an older server or a
+//   before any answer) ends it silently; a 404 later is an interruption, as when an older server or a
 //   gateway stands in for a while.
 //
 // Nothing here touches the window or the document: the network, the clock and the page's visibility are

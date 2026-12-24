@@ -221,8 +221,9 @@ function TopBar() {
           <AsOfControl compact />
           <ThemeCycleButton />
         </div>
-        {/* Desktop: search field, live strip, as-of + theme. The first two share the width the buttons leave
-            (below lg the search field gives up its key hints for it, and shrinks first, down to its icon). */}
+        {/* Desktop: search field, live strip, as-of + theme. The first two share the width the buttons leave.
+            Below lg the refresh and as-of buttons give up their words for it and the search field its key
+            hints; the search field shrinks first, down to its icon. */}
         <button
           type="button"
           onClick={openPalette}

@@ -59,7 +59,7 @@ export function RefreshButton({ compact }: { compact?: boolean }) {
       ) : (
         <Button variant="secondary" size="sm" className="relative" aria-label={label} title={TITLE} onClick={refresh} disabled={busy} data-testid="refresh-button">
           {icon}
-          刷新
+          <span className="max-lg:hidden">刷新</span>
           {dot}
         </Button>
       )}

@@ -430,7 +430,7 @@ describe('what ends the channel', () => {
     }
   });
 
-  it('a server without the path (404 to the first request)', async () => {
+  it('a server without the path (404 before any answer)', async () => {
     const p = page();
     p.live.start();
     await settle();

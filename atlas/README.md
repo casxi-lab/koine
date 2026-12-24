@@ -3891,7 +3891,7 @@ An open page follows the ledger and a few facts beside it without loading again 
   background it asks nothing, but for the first load of a page opened there. It loads from the top again when
   the server says so, when an event does not continue the hash held, or when the server's version (`build`)
   changed; `stale` then says that the page itself is an older one. An expired login ends it, and the page
-  stays; a first request answered 404 (a server without the path) ends it too. The module takes the network,
+  stays; a 404 before any answer (a server without the path) ends it too. The module takes the network,
   the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's and starts
   the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit

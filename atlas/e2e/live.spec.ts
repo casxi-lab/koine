@@ -113,8 +113,8 @@ test('in the background the page asks nothing; back in front it goes on from the
       document.dispatchEvent(new Event('visibilitychange'));
     })()`);
   await channel.asked(after(70)); // never answered
-  await hide(true);
   const count = channel.count;
+  await hide(true);
   await page.waitForTimeout(1500);
   expect(channel.count).toBe(count);
   // The page has one request at a time: that it asks again says that it had ended the one before.
@@ -172,14 +172,17 @@ test('without a ledger on the server the strip shows the seq the bundle was read
 interface Box { left: number; right: number; top: number; bottom: number }
 
 test('at every width the bar keeps its height and its buttons, and shows the seq, the time and main\'s commit', async ({ page, isMobile }) => {
-  // The longest strip (interrupted, a seq of five digits) beside the longest 截至 button (a past day).
-  const { channel, strip } = await follow(page, '/tasks?asof=2026-11-08', 11790);
-  await (await channel.asked(after(11790))).abort('connectionreset');
-  await expect(strip).toHaveAttribute('data-phase', 'retrying');
+  // The longest strip (an expired login, a seq of six digits) beside the longest 截至 button (a past day).
+  const { channel, strip } = await follow(page, '/tasks?asof=2026-11-08', 123456);
+  await (await channel.asked(after(123456))).fulfill({ status: 401, json: { error: 'login required' } });
+  await expect(strip).toHaveAttribute('data-phase', 'expired');
+  // The insets are those of a phone on its side, whose cutout takes from both ends of the bar (.safe-x).
+  await page.addStyleTag({ content: '.safe-x { padding-inline: var(--inset) !important; }' });
   // The last width is the one the pages themselves are laid out for (playwright.config.ts).
-  const widths = isMobile ? [320, 360, 390] : [768, 800, 1024, 1280, 1440];
-  for (const width of widths) {
+  const widths = isMobile ? [[320], [360], [390]] : [[768], [800], [812, 50], [844, 50], [852, 59], [874, 62], [1023], [1024], [1280], [1440]];
+  for (const [width, inset = 0] of widths) {
     await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(`document.documentElement.style.setProperty('--inset', '${inset}px')`);
     const seen = (await page.evaluate(`(() => {
       const box = e => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; };
       const shown = q => [...document.querySelectorAll('header > div:first-child ' + q)].filter(e => e.getClientRects().length > 0);
@@ -192,8 +195,8 @@ test('at every width the bar keeps its height and its buttons, and shows the seq
         overflow: doc.scrollWidth - doc.clientWidth,
       };
     })()`)) as { bar: Box; buttons: Box[]; strip: Box; parts: Box[]; overflow: number };
-    const at = `at ${width} px: ${JSON.stringify(seen)}`;
-    if (width === widths.at(-1)) expect(seen.overflow, `the page scrolls sideways ${at}`).toBeLessThanOrEqual(1);
+    const at = `at ${width} px, inset ${inset}: ${JSON.stringify(seen)}`;
+    if (width === widths.at(-1)![0]) expect(seen.overflow, `the page scrolls sideways ${at}`).toBeLessThanOrEqual(1);
     expect(seen.bar.bottom - seen.bar.top, `the bar's height ${at}`).toBe(56);
     // Search, refresh, 截至 and the theme (one button on a phone, three segments on a desktop).
     expect(seen.buttons, `the buttons ${at}`).toHaveLength(isMobile ? 4 : 6);
