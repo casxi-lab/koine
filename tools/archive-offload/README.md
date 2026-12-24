@@ -44,7 +44,7 @@ selects another configuration (default: `archive-offload.toml` next to the tool)
 | `run --approval FILE [--until STEP]` | approval check, receipt, stub, freeze check, removal |
 | `status [--json]` | every batch's state, attempt, hold reasons and last error; last `audit --remote` |
 | `where QUERY [--glob]` | offline: find a path, a SHA-256 or a prefix of 8+ hex digits in the stub indexes; says whether each hit is on disk or cloud only |
-| `restore --batch KEY (--path P \| --prefix P \| --all) [--dest DIR \| --in-place] [--yes-cost]` | restore from the cloud (default destination `<state>/restore/<UTC>-<key>/`) |
+| `restore --batch KEY (--path P \| --prefix P \| --all) [--dest DIR \| --in-place] [--yes-cost]` | restore from the cloud (default destination `<state>/restore/<UTC>-<key>/`; a `DIR` that is itself a link is refused) |
 | `pin archives/<category>/<batch>/<path> [--yes-cost]` | put one file back in place for good; later freeze checks and audits keep it |
 | `audit --local \| --citations \| --remote [--include-test]` | the stub files (`offload/receipt.json`, `offload/index.jsonl.gz`, `offload/SHA256SUMS.gz`, `OFFLOADED.md`, `_OFFLOADED.txt`) against the SHA-256 recorded when the stub was written, and the kept and pinned files against the index; new citations of cloud-only files; every object of the attempts in `uploaded`, `verified` and the approved states at their current generation (following `regen`), and of the attempt each stub names whatever the state file says (the objects its `offload/receipt.json` binds and the receipt object, which the `stubbed` line of its `offload/events.jsonl` names), the `_meta` objects and the bucket assertions; with `--include-test` also the wave-0 test objects (`DEPLOY.md`, wave 0, item 0.13) |
 | `drill [--seed N]` | read back `audit.drill_parts` payload parts, weighted by size, decrypt with the working identity and check every member against the index |
@@ -135,8 +135,9 @@ max(`limits.stub_cap_min_gib`, `limits.stub_cap_fraction` of the batch)),
 `changed_during_plan`, and the
 waivable `mentioned_in_state` (a `STATE.md` or similar note changed in
 the last `eligibility.state_recent_days` days names the batch), `cited_sha_missing` (a cited
-SHA-256 on the same line as a citation of the batch matches no file) and `incomplete_docs` (no
-README or result file). `plan --waive REASON:KEY` waives one of the three for one batch; the
+SHA-256 on the same line as a citation of the batch matches no file; for the lines of one-line
+JSON see [below](#what-stays-on-disk-the-stub)) and `incomplete_docs` (no README or result
+file). `plan --waive REASON:KEY` waives one of the three for one batch; the
 waiver is recorded in the plan, the question and the receipt.
 
 ## What stays on disk (the stub)
@@ -154,8 +155,30 @@ Citations are read from the text files (up to `citations.max_text_mib`) under
 `citations.artifact_globs`, the session memory directories (`citations.memory_globs`) and
 `origin/main` of every repository under `citations.repo_globs` (after `git fetch origin`, never
 `--prune`), skipping `citations.skip_paths`, `citations.skip_dir_names` and other repository
-snapshots. The freeze check scans again; a new citation of a cloud-only file stops removal until
-it is pinned.
+snapshots. A file with a NUL in its first 8 KiB is binary: nothing more of it is read. A
+repository in `citations.unfetched_repos` (its remote is gone) is scanned at the `origin/main`
+it has; any other that cannot be fetched is an error, which stops a removal. The freeze check
+scans again; a new citation of a cloud-only file stops removal until it is pinned.
+
+A SHA-256 counts as cited with the batch when both are on one line. A file that is one JSON
+object or array written on one line (generated data) has no lines of its own, so its decoded
+content says what belongs together. An object or array with a key or string that cites the batch
+counts whole, every SHA-256 it holds at any depth, and so do the keys and strings of the objects
+and arrays around it. The exception is a text, a string with newlines before its end such as a
+document: it has lines of its own, and only the citing ones count. A text counts whole only when
+a key or a string that is no text cites the batch beside it, or anything directly in an object or
+array around its own does. Three things therefore do not count; in generated files they belong
+to other documents, and counting them brings the false alarms of DD-526 back:
+
+- what a different object or array beside the citing one holds: `{"meta": {"batch": …}, "files":
+  [{"sha256": …}]}`, two parallel arrays;
+- a text whose object cites the batch only further in: `{"argv": ["shasum", "<batch>/a", …],
+  "stdout": "<several lines>"}`;
+- a text beside which only another text cites: a command of several lines and its output of
+  several lines.
+
+When the file does not decode, or nothing decoded cites the batch, the whole line counts, as in
+any other file. Paths, run ids, prefixes and the citing files are read from the text as it is.
 
 Names the tool reserves, at any depth or at the batch root: `OFFLOADED.md`, `offload/`,
 `_OFFLOADED.txt`, and the tar member directory `.offload-parts/`. They are not inventoried,
@@ -179,14 +202,16 @@ objects restored from soft delete with their old and new generation:
   `limits.part_max_members` members. The plan, the inventory and the citation scan are files
   under `<state>/plans/` and `<state>/citations/`, bound by SHA-256.
   The citation scan (`_citations`, heavy.sh) runs first, on `--short` only when it is within
-  the same two limits: `plan` counts, with lstat only, the files the scan reads (the text files
-  above, up to `citations.max_text_mib`, with the same skips) and the files of every
-  repository's `origin/main` before the scan fetches (`git ls-tree -l`). Over either limit it
-  takes a normal slot, and so does a count that cannot be made (a repository without
-  `origin/main`, git failing) or that takes more than about 60 seconds (the time is checked at
-  each file counted and before each repository, not while the walk passes files it does not
-  count). The count stops at the first file over a limit, so `plan` makes it itself, outside
-  heavy.sh, as it counts the batch.
+  the same two limits (the same rule gives the lane of `audit --citations`, and with the
+  payload's file count that of the removal, whose freeze check scans again): the tool counts,
+  with lstat only, the files the scan reads (the text files above, up to
+  `citations.max_text_mib`, with the same skips) and the files of every repository's
+  `origin/main` before the scan fetches (`git ls-tree -l`). Over either limit it takes a normal
+  slot, and so does a count that cannot be made (a repository without `origin/main`, git
+  failing) or that takes more than about 60 seconds (the time is checked at each file counted
+  and before each repository, not while the walk passes files it does not count). The count
+  stops at the first file over a limit, so the top-level command makes it itself, outside
+  heavy.sh, as `plan` counts the batch.
 - **V1, pack** (heavy.sh, `--short` for parts up to `limits.short_max_mib`): tar (PAX, stream
   mode, members in path order, uid/gid 0, mode and mtime kept, no xattrs) → `zstd -<level>
   --long=<long> -T<threads>` → `age -e -R recipients.txt` into an exclusive temporary file. Each
@@ -215,7 +240,9 @@ objects restored from soft delete with their old and new generation:
   item, and every bound object must still be there at its generation (or the one `regen`
   mapped it to with the owner's approval) with its MD5. Then the receipt is uploaded
   (encrypted) and read back, and the stub is written.
-- **Freeze check and removal** (heavy.sh, inside the slot, holding the batch lock):
+- **Freeze check and removal** (heavy.sh, inside the slot, holding the batch lock; `--short`
+  only when the payload has at most `limits.short_max_files` files and the citation scan is
+  within its limits, V0):
   `recipients.txt` is still the file the attempt was packed for and the working identity opens
   the attempt's encrypted manifest (checked at the approval check too: otherwise the parts may
   open only with the breakglass key); no new entries (Finder's `.DS_Store` and `__pycache__`
@@ -240,7 +267,7 @@ plan, parts V3-verified by generation, the owner's `delete` choice, minus kept f
 
 ## The approval file
 
-The owner's answer file (named by koine's answer number and stored with the koine 0.3 project
+The owner's answer file (named by koine's answer number and stored with the koine project
 session's answer files, OD-D472; an approval alone registers no OD-D number under koine's delivery
 plan, so its `number` is `-`) holds a block (top level or under `archive_offload`):
 
@@ -266,7 +293,8 @@ SHA-256, `answer_id`, `number` and `answered_before` go into the receipt and the
 ## heavy.sh
 
 Every heavy step runs through the shared lock `heavy.sh` (`paths.heavy`), as a separate inner
-command of the same script (`_citations`, `_plan`, `_pack`, `_deep`, `_remove`, `_restore`).
+command of the same script (`_citations` for `plan` and `audit --citations`, `_plan`, `_pack`,
+`_deep`, `_remove`, `_restore`).
 The batch lock (a non-blocking `flock` on `<state>/locks/<key>.lock`) is held by the top-level
 process and inherited by the inner step (`--internal-lock-fd`); the inner step checks that the
 descriptor is that file (dev, ino), that `flock` on it succeeds and that a fresh open of the
@@ -287,6 +315,12 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
   `<batch>/` are refused; files are written to a temporary file on the same volume, hashed
   while written and linked into place only when the hash matches; links are recreated, never
   followed; modes and mtimes (links' too) are set without following links.
+- `--dest` may lie below a link (the stable path to the volume is one) but may not be a link
+  itself: that is refused before anything is made or a slot is asked for.
+- The citation scan reads what is restored below `citations.artifact_globs`
+  (`projects/*/artifacts`): a restored text that names a file of its own batch is then a new
+  citation, and the next removal of that batch stops after its whole scan. Before a removal
+  restore to the default destination, which the scan skips, or remove such a copy first.
 - Every placed path is journalled; if a part turns out bad, the placed paths are removed.
 - In place, an existing entry that matches the index (type, size, SHA-256, link text) is
   counted as verified and skipped; one that differs stops the restore and is never
@@ -415,7 +449,7 @@ keys.
 | `[compression]` | `recipients`, `level`, `fast_level`, `compressed_fraction`, `long`, `threads`, `compressed_exts` |
 | `[limits]` | part size and members, stub cap, keep-set sizes, free space and headroom, `--short` limits, restore limits, deep sample, upload tries and timeout, `fsync_every`, `crc32c`, `crc32c_probe_mib` (the local file `selftest --remote` times `gcloud storage hash` on) |
 | `[eligibility]` | `min_age_days`, `state_recent_days`, `lsof_timeout_s`, `doc_globs`, `result_globs` |
-| `[citations]` | where to scan and what to skip (above); `min_name_len` and `generic_names` for worktree names |
+| `[citations]` | where to scan and what to skip (above); `unfetched_repos`, the repositories whose remote is gone (none of `k4_repos`; take one out again if its remote comes back); `min_name_len` and `generic_names` for worktree names |
 | `[secrets]` | `name_globs`, `patterns`, `max_text_mib` |
 | `[audit]` | `remote_max_days`, `drill_parts` |
 
