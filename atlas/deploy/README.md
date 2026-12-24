@@ -1124,3 +1124,6 @@ generator), and whenever `--activate` makes such an older bundle current again.
 The outpost answers a request from an expired session with a redirect to the login. Data requests
 are `fetch` calls, so the site has to notice that (for example with `redirect: 'manual'` and an
 `opaqueredirect` response) and reload the page into the login instead of reporting a missing bundle.
+An open page's requests of `/api/live` meet the same redirect: the page then stops asking and says in the
+top bar that the login has expired, without leaving what is being read; the refresh button leads to the
+login ([../README.md](../README.md#the-live-channel)).

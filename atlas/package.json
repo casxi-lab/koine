@@ -33,6 +33,7 @@
     "ledger:rebuild:bundle": "node ledger/agent/bundle.mjs --rebuild",
     "ledger:cwd-helper:bundle": "node ledger/agent/bundle.mjs --cwd-helper",
     "ledger:bench": "tsx ledger/bench.ts",
+    "live:bench": "tsx ledger/live-bench.ts",
     "ledger:import": "tsx ledger/import/main.ts",
     "ledger:shadow": "tsx ledger/shadow/main.ts",
     "ledger:rollback": "tsx ledger/rollback/main.ts",
