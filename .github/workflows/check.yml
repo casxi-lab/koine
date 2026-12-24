@@ -15,11 +15,12 @@
 #   - check：汇总，见该作业的注释。
 # 台账的用例（atlas/deploy 的测试与起本地服务端的 vitest 用例）用 service 容器中的 PostgreSQL 17（测试用的设置，见
 # atlas/README.md 的 Local PostgreSQL 一段），装在 vitest 各片与 deploy（ADR-0101 决策 5），驱动按
-# atlas/deploy/requirements.txt 装。抽取器另以匿名克隆读四个公开的组件仓库；error 级诊断为 0，且 warning 与所读提交
-# 上仓库根的登记表 extractor-warnings.tsv 逐条相符（登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）才
-# 通过；info 不挡。同一入口另有台账快照的核对与“台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出
-# 分支 ledger 上的租约与下限、签名对照所读提交第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的
-# origin/ledger，没有这个分支或公钥时只报 info。镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
+# atlas/deploy/requirements.txt 装。抽取器另以匿名克隆读公开的实现仓库（atlas/extractor/lib/repos.ts 的
+# PUBLIC_REPOS）；error 级诊断为 0，且 warning 与所读提交上仓库根的登记表 extractor-warnings.tsv 逐条相符
+# （登记表之外的 warning、过期的登记行与发现编号未定义的行都为 0）才通过；info 不挡。同一入口另有台账快照的核对与
+# “台账引用”一步（台账生效表中为“台账”的项目，其记录中的号对照导出分支 ledger 上的租约与下限、签名对照所读提交
+# 第一父上的公钥目录，指向页在例外节之外不改），都读检出时取到的 origin/ledger，没有这个分支或公钥时只报 info。
+# 镜像的构建、冒烟与发布仍由 atlas-image.yml 承担。
 # 每个干活的作业打印各段的起止时刻与秒数，最后一步汇总，作时长的读数。时限（timeout-minutes）每个作业各设：照
 # ADR-0101 决策 6 取 koine/0.3/A04/T04 两次运行中该作业较长的秒数乘 1.5、向上取整到分钟，不少于 5、不超过 20 分钟；
 # 读数之前取决策 6 的估值（extractor 与 vitest 9 分钟，deploy、check 5 分钟）与决策 13 的下限（changes、
@@ -352,9 +353,10 @@ jobs:
 
       # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行
       # 客户端，核对台账代理的 socket 因 uid 拒绝它；--reporter=verbose：每个用例结束时各出一行，运行挂住时日志里
-      # 能看到最后结束的是哪一例。--shard=i/4：各片含哪些文件不由 vitest 自带的分法定，由 atlas/vitest.config.ts 的
-      # sequencer 照用时表 atlas/ci/test-shards.tsv 与固定的两条规则定（见 atlas/README.md 的 Unit test shards 一节）；
-      # 不设 --maxWorkers（vitest 的默认，2 核时每片 1 个 worker，ADR-0101 决策 4）。
+      # 能看到最后结束的是哪一例；--reporter=./ci/test-times.ts：每份文件结束时另出一行它的用时，刷新用时表时取它。
+      # --shard=i/4：各片含哪些文件不由 vitest 自带的分法定，由 atlas/vitest.config.ts 的 sequencer 照用时表
+      # atlas/ci/test-shards.tsv 与固定的两条规则定（见 atlas/README.md 的 Unit test shards 一节）；
+      # 不设 --maxWorkers（vitest 的默认，核数减一：4 核的 runner 上每片 3 个 worker，ADR-0101 决策 4）。
       - name: 单元测试（第 ${{ matrix.shard }} 片，共 4 片）
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         working-directory: atlas
@@ -364,7 +366,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           . "$RUNNER_TEMP/timed.sh"
-          timed "vitest-$SHARD/4" npx vitest run --reporter=verbose --shard="$SHARD/4"
+          timed "vitest-$SHARD/4" npx vitest run --reporter=verbose --reporter=./ci/test-times.ts --shard="$SHARD/4"
 
       - name: 各段的秒数
         if: ${{ always() }}

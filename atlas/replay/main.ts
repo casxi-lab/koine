@@ -59,7 +59,7 @@ import { parseTableSpec, SPEC_PAGE } from '../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { parseMd } from '../parse/md.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
-import { isRepo, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
+import { isRepo, PUBLIC_REPO, PUBLIC_REPOS, REPO_KEYS, repoDir } from '../extractor/lib/repos.ts';
 import { parseContextEntry } from '../extractor/lib/records.ts';
 import { isCore, NoBundleError, readBundleFile } from '../query/main.ts';
 import { slice } from '../slice/main.ts';
@@ -72,7 +72,7 @@ const EXTRACTOR = join(ROOT, 'extractor', 'main.ts');
 const BUILD = 'casxi-build';
 
 /** The implementation projects among the projects replayed (their repositories are read for the citations). */
-const IMPLEMENTATION = new Set(['krepi', 'kalyx', 'kosmo', 'kyto']);
+const IMPLEMENTATION: ReadonlySet<string> = new Set(PUBLIC_REPOS);
 
 /** `a, b or c`: the projects as the messages name them. */
 const named = (projects: readonly string[]) => (projects.length > 1 ? `${projects.slice(0, -1).join(', ')} or ${projects.at(-1)}` : projects.join(''));
@@ -241,9 +241,9 @@ const LINK = /\]\(([^)\s]+)\)/g;
 const TICK = /`([A-Za-z0-9_./-]+\.md)(?::\p{Nd}+(?:[–-]\p{Nd}+)?)?`/gu;
 const ADR = /ADR-(\p{Nd}{4})/gu;
 /** `<repository>@<commit>:<path>` after no letter, number or `_` (Python's `\b`). */
-const AT_COMMIT = /(?<![\p{L}\p{N}_])(krepi|kalyx|kosmo|kyto)@([0-9a-f]{7,40}):([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
-/** A GitHub blob link into one of the four repositories: repository, revision, path. */
-const BLOB = /https:\/\/github\.com\/casxi-lab\/(krepi|kalyx|kosmo|kyto)\/blob\/([^/\s)]+)\/([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
+const AT_COMMIT = new RegExp(String.raw`(?<![\p{L}\p{N}_])(${PUBLIC_REPO})@([0-9a-f]{7,40}):([A-Za-z0-9_./-]*[A-Za-z0-9_-])`, 'gu');
+/** A GitHub blob link into one of these repositories: repository, revision, path. */
+const BLOB = new RegExp(String.raw`https://github\.com/casxi-lab/(${PUBLIC_REPO})/blob/([^/\s)]+)/([A-Za-z0-9_./-]*[A-Za-z0-9_-])`, 'gu');
 /** A koine file pinned to a commit (DD-144), `koine@<commit>:<path>` or `casxi-build@…`, after no letter, number or `_`: the path. */
 const PINNED = /(?<![\p{L}\p{N}_])(?:koine|casxi-build)@[0-9a-f]{7,40}:([A-Za-z0-9_./-]*[A-Za-z0-9_-])/gu;
 /** A GitHub blob or raw link into koine (or casxi-build before the move) at a commit, not a branch or a tag (DD-144): the path. */

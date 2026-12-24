@@ -20,6 +20,16 @@ export const REPO_KEYS = [
 export type RepoKey = (typeof REPO_KEYS)[number];
 
 /**
+ * The implementation repositories that are public, in display order: those CI clones, without credentials (ci/main.ts,
+ * the workflow incremental), those whose contract-type documents are read (sources/contracts.ts) and those a citation
+ * may name (component-refs.ts, slice/main.ts, replay/main.ts). A repository made public, or founded public, is added
+ * here and nowhere else; its `repo-missing` row then goes from koine's extractor-warnings.tsv.
+ */
+export const PUBLIC_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino'] as const satisfies readonly RepoKey[];
+/** PUBLIC_REPOS as the alternatives of a regular expression, to stand in a group. */
+export const PUBLIC_REPO = PUBLIC_REPOS.join('|');
+
+/**
  * Repositories deleted on GitHub, so no longer read, with the highest PR they had merged: records
  * still name them, and the number keeps casxi-build PRs mentioned beside their name from being read
  * as theirs. kyma: merged into kyto and archived on 2026-11-10 (ADR-0036), deleted on 2026-11-17
