@@ -350,6 +350,18 @@ describe('every reference re-read (no 61)', () => {
       expect.stringMatching(/^event 3 \(record.merged progress\/history\/koine\/2026-12-04-a05-t00-start.md\): its commit .{8} is not on main's first-parent history/),
     ]);
   });
+  it('a single record that names one finding in absorbs and in resolves: the reconciler confirms both, and its head carries each (DD-525)', LIMIT, async () => {
+    const w = world();
+    w.genesis();
+    const single = 'progress/history/koine/2026-12-05-a05-t00-single.md';
+    w.k.merge({ [single]: rec({ kind: 'single', date: '2026-12-05', task: A, baseline: ['koine@3191947d'], absorbs: ['DD-205'], batch: 1, criteria_checked: ['D1', 'D2'], closes: true, result: 'PASS', resolves: ['DD-205'] }) });
+    await w.rc.tick();
+    expect(w.server.events.filter(e => payload(e).claim === 'finding').map(e => [e.type, e.subject, payload(e).values])).toEqual([
+      ['claim.confirm', 'DD-205', { resolves: ['DD-205'] }], ['claim.confirm', 'DD-205', { absorbs: ['DD-205'] }],
+    ]);
+    w.exported();
+    expect((await w.run()).diagnostics.map(d => d.message)).toEqual([]);
+  });
   it('what a head carries: checks among its checks, a count\'s numerator, a reopen within an entry of the head, else the same values', () => {
     const head = { kind: 'batch', task: A, batch: 1, criteria_checked: ['D1', 'D2'], criteria_progress: { D3: '2/9' }, resolves: ['DD-205'] };
     const p = (claim: string, values: Record<string, unknown>) => ({ claim, record: B1, values, commit: 'c' });
@@ -360,6 +372,14 @@ describe('every reference re-read (no 61)', () => {
     expect(notCarried(spec, B1, 'DD-205', p('finding', { resolves: ['DD-205'] }), head)).toBeUndefined();
     expect(notCarried(spec, B1, A, p('close', { result: 'PASS' }), head)).toBe(`its head carries no close of ${A}`);
     expect(notCarried(spec, B1, A, p('checked', {}), undefined)).toBe('the record has no YAML head there');
+    // a finding the head of a single record names under two keys: each of its two confirmations is carried (DD-525; the
+    // keys as in progress/history/krino/2026-12-23-h00-t01-single.md at koine@06839650), another key's is not
+    const single = { kind: 'single', task: A, batch: 1, absorbs: ['DD-205', 'DD-206'], criteria_checked: ['D1'], closes: true, result: 'PASS', resolves: ['DD-205', 'OD-D14'] };
+    expect(notCarried(spec, B1, 'DD-205', p('finding', { resolves: ['DD-205'] }), single)).toBeUndefined();
+    expect(notCarried(spec, B1, 'DD-205', p('finding', { absorbs: ['DD-205'] }), single)).toBeUndefined();
+    expect(notCarried(spec, B1, 'DD-206', p('finding', { absorbs: ['DD-206'] }), single)).toBeUndefined();
+    expect(notCarried(spec, B1, 'DD-206', p('finding', { resolves: ['DD-206'] }), single)).toBe('its head gives {"absorbs":["DD-206"]}, the confirmation {"resolves":["DD-206"]}');
+    expect(notCarried(spec, B1, 'DD-205', p('finding', { defers: ['DD-205'] }), single)).toBe('its head gives {"resolves":["DD-205"]} and {"absorbs":["DD-205"]}, the confirmation {"defers":["DD-205"]}');
     const pc = { kind: 'plan-change', tasks: [A], criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D1', 'D2'] }] };
     expect(notCarried(spec, PLAN_CHANGE, A, p('merged', { criteria_reopened: [{ task: A, after_batch: 1, criteria: ['D2'] }] }), pc)).toBeUndefined();
     expect(notCarried(spec, PLAN_CHANGE, A, p('merged', { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D2'] }] }), pc)).toMatch(/has no entry of .* with D2/);
