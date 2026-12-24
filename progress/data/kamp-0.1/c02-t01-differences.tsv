@@ -1,0 +1,23 @@
+kind	item	place	was	now	why
+窄	kosmo-5	koine@4fca263b:plans/kamp-target-scope.md:773	或给绘图区一条颜色例外	不请；只请颜色表加六支	控件只收颜色表里的颜色，kosmo 会签时谈定的是加进颜色表；对比度由一处测试查
+窄	kosmo-5	koine@4fca263b:plans/kamp-target-scope.md:773	半透明	不请	kosmo 会签答现在不能用、要用时另提；重叠的区域用线条图案，叠起来仍分得清
+窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	更大一档字号	不请	框架的两档字号够用
+窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	任意位置的文字	只请转 90 度的文字	`v0.2.0` 的字形命令已能放在任意位置
+窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	应用指定的局部重画	只请改一处：并起来不更大时才并框	kosmo 的 main 已比较两份显示列表，只画变了的部分，不必由应用交矩形
+窄	kosmo-7	koine@4fca263b:docs/research/kamp-target/v-viewport.md:1026	换窗时整个画面最多晚两帧生效	不请	负责人已定旧图可以先显示（OD-W14），不会闪
+窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:851	法线	只请切点与方向	kamp 把方向转 90 度就得到法线（WD-10 第一处）；曲面节点的法向另请，没有删
+窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:855	一次请求带几个参数值	一个参数值一次请求	分界稿与 kalyx 的会签都定为不设批量入口
+窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:847	参数曲面的交线	不请	1.0 之前没有人用；kalyx 不给没有调用者的字段留位
+窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:835	参数范围两端能不能写 2π	不请；两端是分数	kamp 把参数换到 0 至 1，不用等
+改	kyto-1	koine@4fca263b:plans/kamp-target-scope.md:827	没有 `+` 时 `=` 兼作放大	`=` 总是打开键入框；没有 `+` 时放大走菜单	只留一份键位（WD-10 第三处）
+改	kyto-1	koine@4fca263b:docs/research/kamp-target/a-trace-analysis.md:1577-1584	动作表带两份键位，`j` 也打开键入框	只有一份键位，不用 `j`	同上；`:1712`、`:1721`、`:1735`、`:2027` 与 z-engineering 的 `:1027` 一样
+改	kosmo-7 之三	koine@4fca263b:docs/research/kamp-target/z-engineering.md:680	缩小时可能换一条列边界不动	缩小只取从起点数的偶数条，选中的一条不动	kosmo 会签的补充答复；v-viewport 的 `:160`、`:164`、`:280`、`:291`、`:302`、`:315` 一样
+改	kosmo-7 之六	koine@4fca263b:docs/research/kamp-target/v-viewport.md:792	只有窗口或尺寸变了才重选步长	字号变了也重选	标签的宽度随字号变
+改	kosmo-6	koine@4fca263b:docs/research/kamp-target/a-trace-analysis.md:363	局部重画：没有	`v0.2.0` 没有，kosmo 的 main 已有	同上文 kosmo-6 一行；z-engineering 的 `:676` 一样
+改	kosmo-5	koine@4fca263b:plans/kamp-target-scope.md:773	没有写对比度	对落在的底色，标准外观 3:1，高对比外观 7:1	kosmo 会签时定的门槛
+改	kosmo-2 之一	koine@4fca263b:plans/kamp-target-scope.md:768	图形视图的切片	收图层的那一块：收绘图命令，照版本收或拒	会签以后图层只收绘图命令，不收绘图数据
+改	kosmo-14	koine@4fca263b:plans/kamp-target-scope.md:784	总入口不开数学组件	只请不带 kalyx	公式控件要留着；六问都已有答复
+改	kosmo-13	koine@4fca263b:plans/kamp-target-scope.md:783	四样都在 kosmo 0.5 实例化之前	“首帧交不出来”“没有快照”两样最好在 0.4 实例化之前	区域的消息在 0.4 就定
+改	kosmo-8	koine@4fca263b:plans/kamp-target-scope.md:778	三样都在 kosmo 0.5 实例化之前	界面语言一样最好在 0.4 实例化之前	同上
+改	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:843	没有阴影边界时用列包络涂，写“估计值”	只涂已证明的列，写内侧可靠、边界没有给出	包络是已证的，不是估计
+改	全部	koine@4fca263b:docs/research/kamp-target/z-engineering.md:703	登进 kosmo 各版“实例化时要问的题”一栏	由 kosmo 登成它的发现	kosmo 的目标全集里没有这一栏
