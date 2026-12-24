@@ -13,7 +13,7 @@
 | kamp/0.1/C00 | IN PROGRESS | NOT RUN | 分界 ADR；2 个任务；T00 COMPLETE |
 | kamp/0.1/C01 | IN PROGRESS | NOT RUN | 文档格式与绘图数据；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
-| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00 COMPLETE |
+| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | PLANNED | NOT RUN | 二维原型与首测；1 个任务 |
 | kamp/0.1/P01 | PLANNED | NOT RUN | 三维原型与首测；1 个任务 |
@@ -29,7 +29,7 @@
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；承接 [WD-10](#发现登记)，纳入 [WD-04、WD-08、WD-12](#已处置)；[开工](../history/kamp/2026-12-24-c02-t01-start.md) |
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../history/kamp/2026-12-23-e00-t00-batch2.md)、[关闭](../history/kamp/2026-12-23-e00-t00-close.md) |
-| kamp/0.1/E00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
+| kamp/0.1/E00/T01 | IN PROGRESS | NOT RUN | 未勾判据；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)；批 1 → D1–D4，批 2 → D5；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-15](#发现登记)，纳入 [WD-17](#已处置)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
@@ -57,7 +57,7 @@
 
 1. `kamp/0.1/C01/T01`（活动，已开工）：批 2，不勾判据；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/C02/T01`（活动，已开工）：批 1，D1、D2、D3、D5、D6；剩余预算 M，≤2 PR，用 0。
-3. `kamp/0.1/E00/T01`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤2 PR，用 0。
+3. `kamp/0.1/E00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 M，≤2 PR，用 0。
 
 ## 待负责人决定
 
