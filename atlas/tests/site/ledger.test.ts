@@ -17,7 +17,12 @@ type Ledger = {
   ledgerRefHref(id: string, info: LedgerInfo | undefined, repos?: Repos): string | undefined;
   findingRelink(target: string, anchor: string | undefined, finding: string | undefined, info: LedgerInfo | undefined): string | undefined;
   inLedgerMark(docPath: string | undefined, id: string, info: LedgerInfo | undefined): string | undefined;
+  cellSrc(e: Row): { path: string; sha?: string } | undefined;
+  statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
+  sourcePageAt(e: Row | { kind: 'task'; project: string; src?: SourceRef }, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
 };
+/** What of a finding or a decision says where its row is. */
+type Row = { kind: 'finding' | 'owner-decision'; project: string; src?: SourceRef; version?: string; ledger?: { seq?: number; stage?: string } };
 type Plugins = {
   remarkEntityRefs(opts: { resolve: (id: string) => boolean; ledgerHref?: (id: string) => string | undefined }): (tree: Root) => void;
   remarkLinks(opts: { rewrite: (url: string, text?: string) => { href: string; internal: boolean } | undefined }): (tree: Root) => void;
@@ -58,6 +63,58 @@ describe('the source mark (no 39; ADR-0076 decision 15)', () => {
     const { criterionLedgerLabel } = await ledger();
     expect([criterionLedgerLabel({ ledger: { state: 'pending', seq: 3 } }), criterionLedgerLabel({ ledger: { state: 'rejected', seq: 4, reason: 'x' } }), criterionLedgerLabel({})])
       .toEqual(['待证', '驳回', undefined]);
+  });
+});
+
+describe('where the row of a finding or a decision is (0.3\'s DD-502)', () => {
+  const main = 'b'.repeat(40);
+  const at = (path: string, sha = L): SourceRef => ({ repo: 'casxi-build', sha, path, line: 12 });
+  const page = at('progress/projects/kosmo-0.1.md', main);
+
+  it('the links of its cells start from the status page of its stage when the ledger holds it, else from its source', async () => {
+    const { cellSrc } = await ledger();
+    // the rendered page, and the event's line of a stage the project left; no commit, so a data file is taken at main's
+    expect(cellSrc({ kind: 'finding', project: 'koine', version: 'koine@0.3', src: at('snapshot/koine-0.3/status.md') })).toEqual({ path: 'progress/projects/koine-0.3.md' });
+    expect(cellSrc({ kind: 'finding', project: 'kosmo', version: 'kosmo@0.2', src: at('events/2026-12-16.jsonl') })).toEqual({ path: 'progress/projects/kosmo-0.2.md' });
+    expect(cellSrc({ kind: 'owner-decision', project: 'koine', src: at('snapshot/koine-0.4/status.md'), ledger: { seq: 4, stage: '0.4' } })).toEqual({ path: 'progress/projects/koine-0.4.md' });
+    // a row of a page in git, a decision a data file states, and nothing read
+    const stated = at('progress/data/koine-0.3/od-d532-cleared.tsv', main);
+    expect([cellSrc({ kind: 'finding', project: 'kosmo', version: 'kosmo@0.1', src: page, ledger: { seq: 1 } }), cellSrc({ kind: 'owner-decision', project: 'koine', src: stated }), cellSrc({ kind: 'finding', project: 'koine' })])
+      .toEqual([page, stated, undefined]);
+  });
+
+  it('a bundle written before the decision had its stage: its source, as before', async () => {
+    const { cellSrc } = await ledger();
+    const src = at('snapshot/koine-0.3/status.md');
+    expect([cellSrc({ kind: 'owner-decision', project: 'koine', src, ledger: { seq: 4 } }), cellSrc({ kind: 'owner-decision', project: 'koine', src })]).toEqual([src, src]);
+  });
+
+  it('the status page a row was on at a time: its source\'s, else the one the project began last by then', async () => {
+    const { statusPageAt } = await ledger();
+    const doc = (path: string, t?: string) => ({ path, ...(t ? { created: { t, commit: main } } : {}) });
+    const docs = [
+      doc('progress/projects/koine-0.3.md', '2026-12-03T03:29:07-08:00'), doc('progress/projects/koine-0.4.md', '2026-12-24T06:00:00Z'), doc('progress/projects/koine-0.2.md', '2026-11-24T10:00:00-08:00'),
+      doc('progress/projects/koine-0.5.md'), doc('progress/projects/kosmo-0.3.md', '2026-12-01T00:00:00Z'), doc('progress/projects/koine-0.3-a00.md', '2026-12-20T00:00:00Z'), doc('plans/koine-0.3.md', '2026-12-20T00:00:00Z'),
+    ];
+    const row: Row = { kind: 'owner-decision', project: 'koine', src: at('snapshot/koine-0.4/status.md'), ledger: { stage: '0.4' } };
+    // the times are compared as instants: the page's own first commit, just before it, and after the last page
+    expect(['2026-12-03T11:29:07Z', '2026-12-03T11:29:06Z', '2026-12-25T00:00:00Z', '2026-11-01T00:00:00Z', undefined].map(t => statusPageAt(row, t, docs)))
+      .toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.2.md', 'progress/projects/koine-0.4.md', undefined, undefined]);
+    expect(statusPageAt({ kind: 'owner-decision', project: 'koine', src: at('progress/data/koine-0.3/od-d532-cleared.tsv', main) }, '2026-12-10T00:00:00Z', docs)).toBe('progress/projects/koine-0.3.md');
+    // two pages one commit added: the later stage's, by number
+    const both = ['0.10', '0.9'].map(v => doc(`progress/projects/kamp-${v}.md`, '2026-12-01T00:00:00Z'));
+    for (const order of [both, [...both].reverse()]) expect(statusPageAt({ ...row, project: 'kamp' }, '2026-12-02T00:00:00Z', order)).toBe('progress/projects/kamp-0.10.md');
+    // a row read from a status page: that page at every step, an archived one too
+    expect(statusPageAt({ kind: 'finding', project: 'kosmo', src: page }, '2026-12-25T00:00:00Z', docs)).toBe('progress/projects/kosmo-0.1.md');
+    expect(statusPageAt({ kind: 'finding', project: 'cas', src: at('archive/progress/projects/cas.md', main) }, undefined, docs)).toBe('archive/progress/projects/cas.md');
+  });
+
+  it('the page of an entity\'s history: that one for a finding or a decision, another entity\'s source', async () => {
+    const { sourcePageAt } = await ledger();
+    const docs = [{ path: 'progress/projects/koine-0.3.md', created: { t: '2026-12-03T00:00:00Z', commit: main } }];
+    const src = at('snapshot/koine-0.3/status.md');
+    expect((['finding', 'owner-decision'] as const).map(kind => sourcePageAt({ kind, project: 'koine', src }, '2026-12-10T00:00:00Z', docs))).toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.3.md']);
+    expect([sourcePageAt({ kind: 'task', project: 'koine', src: at('plans/koine-0.3.md', main) }, '2026-12-10T00:00:00Z', docs), sourcePageAt({ kind: 'task', project: 'koine' }, '2026-12-10T00:00:00Z', docs)]).toEqual(['plans/koine-0.3.md', undefined]);
   });
 });
 
