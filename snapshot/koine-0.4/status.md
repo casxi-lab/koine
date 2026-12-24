@@ -44,7 +44,7 @@
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/G00/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 1（ready）；[2026-12-24-g00-t01-batch1](../../progress/history/koine/2026-12-24-g00-t01-batch1.md) |
+| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（opened）；[2026-12-24-g00-t01-batch1](../../progress/history/koine/2026-12-24-g00-t01-batch1.md) |
 
 ## 活动位数
 
