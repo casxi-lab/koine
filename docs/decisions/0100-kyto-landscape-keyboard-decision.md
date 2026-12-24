@@ -19,7 +19,7 @@ basis: [docs/proposals/kyto-keyboard-landscape.md, progress/history/kyto/2026-12
 - 日期：2026-12-15（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0100。写作时 main（`c07f5268`）上最大的编号是 0099（[ADR-0099](0099-kyto-landscape-screen-decision.md)）；本机各 worktree、本地分支与 origin 上没有占用 0100 的草稿，在途 PR 亦无占号（`Koine 0.3` 另在本地起草 `OD-D567` ADR、尚未开 PR）；检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自第 195 批决定并写明题号；标“规则推出”的各条按 `plans/kyto-0.1.md`、`progress/data/kyto-0.1/e00-t01-readings.tsv`（R30、R31、R34）与 TS-03/TS-09/TS-11 推出。
-- 后续变更：暂无。
+- 后续变更：2026-12-24 [ADR-0123](0123-kyto-firmware-rules.md) 修订决策 2 的“每次向硬件样件写入固件均须负责人逐次授权”：键盘试验板改为按版本、映像摘要与板号授权一次，装进整机的仍逐次（负责人已定，OD-M48）；它也是决策 2 要求的固件 ADR。正文不改。
 - 依据：[ADR-0097](0097-kyto-landscape-form-decision.md)（`koine#1276`）合入并解除 `kyto/0.1/E00/T01` 阻塞后，负责人于 2026-12-15 指示“先关 E00/T00 和 E00/T01”，随后经第 195 批 4 题结构化提问作答（原始回答按 `format-interim` 存于项目组工件目录 `kyto/0.1-line/owner-answers/owner-answers-kyto-195.json`，SHA-256 `48bb626760dbe9829488a09643f9692582c75124f477ec13eb029b02894d9a1a`，同步记于 `kyto/0.1-line/decisions.md` 第 195 批，均不入库）；与本 ADR 相关的三题如下（题 1 属 `kyto/0.1/E00/T00`，已由 [ADR-0099](0099-kyto-landscape-screen-decision.md) 记录为 `OD-M15`）：
   - **题 2（登为 `OD-M16`，推荐项）**：在 `ADR-0092`/`0097` 已定 5 行 `60 mm` 65 键穹顶片键盘的前提下，选定**补充丙：`Snaptron` 金属穹顶片 + 定制面膜 + `RP2040`（USB HID，正式引入 `RP2040`**；契合 5 行 `60 mm` 65 键，键距 `< 12.70 mm` 时同候选内取 `6/7 mm` 穹顶配 `PNP-06`/`PNP-07` 或定制阵列片，力档留 0.2 实测）。
   - **题 3（分记入 `OD-M15` 与 `OD-M16`，非推荐项）**：未取推荐项（两份 ADR 均暂不授权 0.1 内采购），选择**同时授权采购横握屏样件 2 块**（已随 `ADR-0099` 登记）与**横握键盘零件样件（`RP2040` 5 颗装 1 包 + `Snaptron` 金属穹顶 5 片 / 150 颗，含授权联系厂商下单）**。
