@@ -139,7 +139,6 @@ class Hub:
                 return
             self._count += 1
             self._topics[name] = self._count, value
-            self._cond.notify_all()
 
     # the ledger's follower (its own thread)
 
@@ -200,7 +199,6 @@ class Hub:
         with self._cond:
             began = type(self._failure) is not type(e)
             self._failure = e
-            self._cond.notify_all()
         if began:  # not every RETRY seconds for as long as it lasts
             # A refusal's text is the ledger's own account (why it is broken), which the pages are not given.
             why = f": {e}" if isinstance(e, ledger_mod.Refused) else ""
