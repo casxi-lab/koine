@@ -956,8 +956,9 @@ below, again and again, with these differences:
 
 `measure_wake.py` measures it on this machine, from the wake to the new `work/data`, with a server and a state directory of its
 own: the counted changes of koine's `progress/data/koine-0.4/a00-t02-cases.tsv`, 5 times each in an order the seed gives, a real
-fetch from GitHub each time. It waits while memory is short. Each row of the TSV is one change; it prints the 50th and 95th
-percentile and the median of each change. What it does, and what it leaves out, is in the head of the file:
+fetch from GitHub each time. It waits while the memory pressure is above `--pressure` (default 1). Each row of the TSV is one
+change, with the load, the pressure and the swap in use before it; it prints the 50th and 95th percentile and the median of
+each change. What it does, and what it leaves out, is in the head of the file:
 
 ```sh
 heavy.sh python3 measure_wake.py --work <new directory on the volume> --out <rows.tsv> --seed 1

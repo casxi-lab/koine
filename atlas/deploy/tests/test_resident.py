@@ -796,12 +796,14 @@ class MeasureTest(ResidentTest):
 
         self.p.run_cmd = run_cmd
         rows = io.StringIO()
-        driver = measure_wake.Driver(self.p, SimpleNamespace(rounds=2, seed=1), rows)
-        driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 1
+        driver = measure_wake.Driver(self.p, SimpleNamespace(rounds=2, seed=1, pressure=2), rows)
+        short = iter([4, 4])  # at the first change: it waits for the level it may measure at
+        driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 2 if driver.made is None or driver.pending else next(short, 2)
         self.faults = [{}, {"errors": ["error: x"]}]
         self.assertEqual(driver.run(), 0, self.out.getvalue())
         head, *lines = [line.split("\t") for line in rows.getvalue().splitlines()]
         self.assertEqual((head, [line[1:3] for line in lines]), (measure_wake.COLUMNS, [[name, there[:8]] for name, _, there, _ in made]))
+        self.assertEqual((self.lines("waiting"), {line[head.index("pressure")] for line in lines}), (["waiting: the memory pressure is above 2"], {"2"}))
         self.assertEqual((sorted(line[1] for line in lines), [line[head.index("errors")] for line in lines]), (["contract", "contract", "plan", "plan"], ["1", "0", "0", "0"]))
         # The first reading, and two of each change; the mirrors end where the last changes were taken back.
         self.assertEqual((len(self.asked), self.uploads()), (9, 1))

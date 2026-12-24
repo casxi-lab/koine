@@ -13,8 +13,8 @@ the seed gives. They are commits made in the mirrors before the first is measure
 files, and every main is ahead of the last one, as a real one is: none makes the generator read everything (`history`). The
 merges that take a change back are read in the same way and not counted.
 
-For each: wait until the lock is free again and memory is not short (pressure 1; until then it waits, and says so), note the
-load, the pressure and the swap in use, wake the pusher through its socket, and take the time from before the call to the
+For each: wait until the lock is free again and memory is not shorter than `--pressure` says (macOS's level: 1 not short, 2
+short, 4 very; until then it waits, and says so), note the load, the pressure and the swap in use, wake the pusher through its socket, and take the time from before the call to the
 moment the bundle is in place. In between the pusher fetches from GitHub, as always; then the mirrors' `main` is put at the
 commit of the change, and `ledger` back at the export of the start. There are no looks, uploads (after the first bundle),
 reviews and daily starts meanwhile, and a bundle with errors counts (a change may break a link), with their number in its row.
@@ -151,11 +151,11 @@ class Driver(Resident):
             yield from self.change(key, undo)
 
     def quiet(self):
-        """Until the lock is free again and memory is not short."""
+        """Until the lock is free again and memory is not shorter than it may be."""
         said = False
-        while self.clock() < self.free_at or self.pressure() != 1:
+        while self.clock() < self.free_at or self.pressure() > self.args.pressure:
             if self.clock() >= self.free_at and not said:
-                self.p.log("waiting: memory is short")
+                self.p.log(f"waiting: the memory pressure is above {self.args.pressure}")
                 said = True
             yield
 
@@ -178,12 +178,13 @@ def main(argv=None):
     ap.add_argument("--out", required=True, type=Path, help="the rows, as TSV")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rounds", type=int, default=5)
+    ap.add_argument("--pressure", type=int, choices=(1, 2, 4), default=1, help="the highest memory pressure to measure at")
     ap.add_argument("--generator", help="the atlas commit that generates (default: this checkout's HEAD)")
     args = ap.parse_args(argv)
     work = args.work.resolve()
     work.mkdir(parents=True)
-    if memory_pressure() != 1:
-        print("memory is short: the changes wait until it is not", file=sys.stderr)
+    if memory_pressure() > args.pressure:
+        print(f"the memory pressure is above {args.pressure}: the changes wait until it is not", file=sys.stderr)
     os.nice(max(0, 10 - os.nice(0)))
     token = work / "token"
     token.touch(mode=0o600)
