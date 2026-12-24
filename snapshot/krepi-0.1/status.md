@@ -622,6 +622,7 @@
 | KD-519 | 2026-12-24 | OPEN | `krepi/0.1/V00/T18` 开工的估量 | （中）被提取的代码里有名为 `ok` 的函数时，固定的 Aeneas 报 `Name clash detected … bound to the same name "ok" (the generated code will be incorrect)`。只在一次审查的探针里见过（项目组 `artifacts/krepi/f02-t01/batch1/review-r2/C/recheck/shapes-summary.txt` 的 `j7_if_check`，2026-12-24 复读），该探针另因嵌套借用被拒，所以没有单独看过它一处的后果。`krepi@91bd191e:docs/conventions/provable-subset.md` 没有写这一类重名 | 先以固定工具单独实跑一个名为 `ok` 的函数，再定写进规则页（与 R8 相邻）还是不写；没有代码碰到，不急 | — |
 | KD-520 | 2026-12-24 | OPEN | `krepi/0.1/V00/T18` 开工的估量 | （中）手写 Lean 的源码扫描按整词比较（`krepi@91bd191e:xtask/src/formal/lean.rs:332` 起），只认 `native_decide`、`bv_decide` 与 `native`。Lean 4.35.0 的 `bv_decide?`、`bv_check` 也产生原生判定公理，扫描不报；公理审计仍会拒绝，所以不会放过，只是报得晚。读代码得出，没有实跑 | 把这两个词加进扫描并各配一个负例；由下一个改 `source_problems` 的任务做 | — |
 | KD-521 | 2026-12-24 | OPEN | `krepi/0.1/V00/T18` 开工的估量 | （中）`cargo xtask formal check` 只列磁盘计划里缺的目标部分，不列缺的道与资格作业（`krepi@91bd191e:xtask/src/formal/storage.rs:103–104`）；缺条目的道按默认的 8 GiB 计，没有任何输出。`krepi@91bd191e:docs/conventions/testing.md:1689–1693` 也只写“the qualification or a registered target”，漏了道。KD-505 因此到校准跑过才被看到；V00/T18 只给校准的计划加测试，生产的计划仍没有核对 | `storage::check` 把缺的道一并列出（照旧只报告、不失败），`testing.md` 同改 | — |
+| KD-522 | 2026-12-24 | OPEN | `krepi/0.1/V00/T18` 开工的估量 | （中）`formal guard` 读的 PR 正文（Phase、Author、Review、Approval 等栏）取自事件快照，与 KD-278 的标签同样有竞态：开 PR 与编辑正文紧挨着时，留下的可能是正文还没有改的那次运行（`krepi@91bd191e:.github/workflows/formal.yml` 的作业 `formal guard`）。之后任何一次加标签或推送都会重新判 | KD-278 改成当场读标签之后，在同一步里把正文也换成当时的；要先定正文与 head 不同步时怎样判 | — |
 
 ### 已处置
 
