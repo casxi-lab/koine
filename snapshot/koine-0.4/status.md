@@ -22,7 +22,7 @@
 | --- | --- | --- | --- |
 | koine/0.4/A00/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A00/T01 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-23-a00-t01-start](../../progress/history/koine/2026-12-23-a00-t01-start.md) |
-| koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | [2026-12-24-a00-t02-start](../../progress/history/koine/2026-12-24-a00-t02-start.md) |
+| koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-24-a00-t02-start](../../progress/history/koine/2026-12-24-a00-t02-start.md) |
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T01 | PLANNED | NOT RUN | 未开工 |
