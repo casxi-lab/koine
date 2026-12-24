@@ -68,10 +68,12 @@
 //   'ledger/x/main.ts'`, a message) runs nothing.
 //   A mention located from the file is reported even when it only reads, checks, prints or resolves the module
 //   (`readFileSync(new URL('../../ledger/…', import.meta.url))`, `existsSync`, `require.resolve`), as are its segments
-//   joined from an array: conservative. The fallback does not see a module named in a shell command string
-//   (`execSync('tsx ledger/…')`, `shell: true`), a path split over literals other than its segments in a row
-//   (`'../../ledger/x/' + 'main.ts'`, `join(dir, '../../ledger/x', 'main.ts')`), a specifier with a query or a hash
-//   (`?t=1`), or a path constant imported from another file.
+//   joined from an array: conservative. The path is read without its query or hash (`?t=1`), split over literals in a
+//   row (`'../../ledger/x/' + 'main.ts'`, `join(dir, '../../ledger/x', 'main.ts')`), in a constant imported by name from
+//   another file of atlas/, and as a word of a shell command (`execSync('tsx ledger/…')`, `shell: true`; an npm script's
+//   name too), whose words count as the call's arguments; such a command given to a helper is reported when it runs
+//   `tsx` or `node`. The fallback does not see a path of which a part is not a literal (`'../../ledger/x/' + name`), nor
+//   one another file gives in an array, in an object or as a function's result.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -1481,6 +1483,9 @@ function callsOf(t: string, name: string): { at: number; args: string[]; end: nu
   return out;
 }
 
+/** A shell command, whose words `variants` takes too: a word of it runs a script, or it starts with a substitution (`${TSX} …`). */
+const COMMAND = /(?:^|[/\s])(?:tsx|node|npm|npx)\s|^\$\{/;
+
 /**
  * The variants of what a call's arguments `expr` (used at `at`) hold: the literal strings, the keys of object literals
  * and the location each variant is reported at. A parameter of the enclosing function gives one variant per caller of
@@ -1489,7 +1494,7 @@ function callsOf(t: string, name: string): { at: number; args: string[]; end: nu
 function variants(t: string, expr: string, at: number, depth = 0): { at: number; tokens: Set<string> }[] {
   const tokens = new Set<string>();
   const own = (e: string, d: number) => {
-    for (const m of e.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) tokens.add(m[2]);
+    for (const m of e.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) for (const w of [m[2], ...(COMMAND.test(m[2]) ? m[2].split(/\s+/) : [])]) tokens.add(w);
     for (const m of e.matchAll(/[{,]\s*([A-Za-z_$][\w$]*)\s*(?=[:,}])/g)) tokens.add(`{${m[1]}}`);
     if (d > 2) return;
     // identifiers outside the strings; a spread's name counts
@@ -1622,7 +1627,8 @@ function spellings(module: string): string[] {
 
 /** Whether the location `p` (from the top level) is the module `module` of atlas/ under one of its spellings. */
 function isModule(p: string | undefined, module: string): boolean {
-  return p !== undefined && spellings(module).some(s => p === `atlas/${s}`);
+  const q = p?.replace(/[?#].*$/, ''); // without a specifier's query or hash
+  return q !== undefined && spellings(module).some(s => q === `atlas/${s}`);
 }
 
 /** Whether the call at `at` sits in an `expect(…)` asserted to be the usage error 2 (`.toBe(2)`). */
@@ -1651,8 +1657,9 @@ export function npmScripts(packageJson: string): Map<string, string> {
  * The calls of the `yes` modules of `anchors` in one test file, each judged by its module's rule; `tree` gives the
  * constants a file imports from atlas/. A mention of a module (its path, as `spellings` gives it: a string or template
  * without whitespace resolved from the file's directory when it starts with `./` or `../`, else from atlas/ (or from
- * the top level when it starts with `atlas/`), or an expression locating it, `evalDir`; its path's segments as literals
- * in a row; an npm script running it) is judged where it stands in a call the rules read: a child process around it (by
+ * the top level when it starts with `atlas/`), or an expression locating it, `evalDir`; its path split over literals in
+ * a row, in a shell command or in an imported constant; an npm script running it) is judged where it stands in a call
+ * the rules read: a child process around it (by
  * the `cli` clause), an import the rules read (above), or a constant holding it (its value is the mention, an array
  * with it as an item, or an expression locating the module), then where that constant is used (four constants deep). A
  * mention judged nowhere is reported as a call no rule judges when it locates the module (it is imported, loaded or run
@@ -1672,7 +1679,16 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
   const readImports = new Set<number>();
   for (const m of code.matchAll(STATIC_IMPORT)) readImports.add(m.index! + m[0].length);
   for (const re of [DYNAMIC_DESTRUCTURED, DYNAMIC_NAMESPACE]) for (const m of t.matchAll(re)) readImports.add(m.index! + m[0].lastIndexOf(m[2] + m[3]));
-  const literals = literalsOf(code);
+  const literals = literalsOf(code).map(([s, e]) => {
+    const v = c.text(t.slice(s, e));
+    const parts = v === undefined ? templateParts(t.slice(s, e)) : undefined;
+    return { s, e, v, tail: (v ?? parts?.[parts.length - 1].s)?.replace(/(?<=\w)[?#].*$/s, ''), words: (v ?? parts?.map(p => p.s ?? '$').join('') ?? '').split(/[\s'"]+/).map(w => w.replace(/^\$/, '')) };
+  });
+  // the constants imported from another file of atlas/: the text or the location each holds
+  const given = [...c.imports].flatMap(([local, { module, name }]) => {
+    const from = new RegExp(`^export const ${esc(name)}\\b`, 'm').test(tree.source(module)?.text ?? '') ? tree.context(module) : undefined;
+    return from ? [{ local, from: from.dir, v: from.strings.get(name), loc: from.locs.get(name) }] : [];
+  });
   for (const a of anchors) {
     if (!a.defaultReads) continue;
     const clauses = parseRule(a.rule);
@@ -1729,8 +1745,8 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       }
     }
     // every mention of the module: its path (located: from the file's directory or by an expression; or named from
-    // atlas/), its segments in a row, an npm script running it
-    type Kind = 'located' | 'atlas' | 'script';
+    // atlas/), split over literals in a row, in a shell command, in an imported constant, an npm script running it
+    type Kind = 'located' | 'atlas' | 'command' | 'script';
     const names = spellings(a.module);
     // the expression around [s, e) that locates the module: itself (`${ATLAS}/ledger/…`), a concatenation ending in it
     // (`ATLAS + '/ledger/…'`) or a call around it, two deep (`join(ATLAS, 'ledger', …)`, `fileURLToPath(new URL(…))`)
@@ -1759,12 +1775,12 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       }
       return false;
     };
+    const named = (w: string) => isModule(norm('atlas', w), a.module) || isModule(norm('', w), a.module);
     const mentions = new Map<number, { end: number; kind: Kind }>();
-    for (const [s, e] of literals) {
-      const tok = t.slice(s, e);
-      const v = c.text(tok);
-      const parts = v === undefined ? templateParts(tok) : undefined;
-      const tail = v ?? parts?.[parts.length - 1].s;
+    for (const { s, e, v, tail, words } of literals) {
+      // a word of a shell command: judged in a child process; reported as an argument of a call after `tsx` or `node`
+      const ran = words.findIndex((w, k) => k > 0 && ((names.some(n => w.endsWith(n)) && named(w)) || scripts.get(w) === a.module));
+      if (ran > 0) mentions.set(s, { end: e, kind: named(words[ran]) && words.slice(0, ran).some(w => /^(?:.*\/)?(?:tsx|node)$/.test(w)) ? 'command' : 'script' });
       if (tail === undefined || /\s/.test(tail) || !names.some(n => tail === n || tail.endsWith(`/${n}`))) continue;
       let kind: Kind | undefined;
       if (v !== undefined && /^\.\.?\//.test(v)) kind = isModule(norm(dir, v), a.module) ? 'located' : undefined;
@@ -1772,15 +1788,29 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       if (kind !== 'located' && locates(s, e)) kind = 'located';
       if (kind) mentions.set(s, { end: e, kind });
     }
-    const segs = a.module.split('/');
-    if (segs.length > 1) {
-      for (const m of t.matchAll(new RegExp(segs.map(s => `['"]${esc(s)}['"]`).join('\\s*,\\s*'), 'g'))) {
-        if (!mentions.has(m.index!)) mentions.set(m.index!, { end: m.index! + m[0].length, kind: locates(m.index!, m.index! + m[0].length) ? 'located' : 'atlas' });
+    // its path split over literals in a row, joined by `,` (segments) or `+`
+    for (const [n, last] of literals.entries()) {
+      if (last.v === undefined || !names.some(x => x.endsWith(last.tail!))) continue;
+      let rel = last.tail!;
+      for (let k = n - 1; k >= 0 && rel.length <= a.module.length; k--) {
+        const { s, e, v } = literals[k];
+        const by = code.slice(e, literals[k + 1].s).trim();
+        if (v === undefined || /\s/.test(v) || (by !== ',' && by !== '+')) break;
+        rel = by === ',' ? `${v.replace(/\/$/, '')}/${rel}` : v + rel;
+        if (!names.some(x => rel === x || rel.endsWith(`/${x}`))) continue;
+        if (!mentions.has(s)) mentions.set(s, { end: last.e, kind: locates(s, last.e) || (/^\.\.?\//.test(rel) && isModule(norm(dir, rel), a.module)) ? 'located' : 'atlas' });
+        break;
       }
     }
     for (const [name, module] of scripts) {
       if (module !== a.module) continue;
       for (const m of t.matchAll(new RegExp(`['"]${esc(name)}['"]`, 'g'))) if (!mentions.has(m.index!)) mentions.set(m.index!, { end: m.index! + m[0].length, kind: 'script' });
+    }
+    // its path in a constant imported from another file of atlas/, wherever that is used
+    for (const { local, from, v, loc } of given) {
+      const located = isModule(loc, a.module) || (v !== undefined && [dir, from].some(d => isModule(norm(d, v), a.module)));
+      if (!located && (v === undefined || !named(v))) continue;
+      for (const u of code.replace(STATIC_IMPORT, m => ' '.repeat(m.length)).matchAll(new RegExp(`(?<![\\w$.])${esc(local)}(?![\\w$])`, 'g'))) mentions.set(u.index!, { end: u.index! + local.length, kind: located ? 'located' : 'atlas' });
     }
     // each mention judged where it stands (see the comment above the function)
     const cli = clauses.find(x => x.entry === 'cli');
@@ -1791,7 +1821,7 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
       if (!call) return false;
       if (!judgedCalls.has(call.at)) {
         judgedCalls.add(call.at);
-        judge('cli', cli, splitTop(t.slice(call.open + 1, call.end)).slice(1).join(', '), call.at);
+        judge('cli', cli, t.slice(call.open + 1, call.end), call.at);
       }
       return true;
     };
@@ -1815,12 +1845,12 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
         if (judged) return;
       }
       const alone = item || (inArray && callArgument(code, at, end));
-      if ((kind === 'located' || (kind === 'atlas' && alone)) && !reported.has(at)) {
+      if ((kind === 'located' || (kind !== 'script' && alone)) && !reported.has(at)) {
         reported.add(at);
         out.push({ file: src.path, line: lineOf(t, at), module: a.module, entry: '', ok: false, why: lineAt(at) });
       }
     };
-    for (const [at, { end, kind }] of [...mentions].sort(([x], [y]) => x - y)) visit(at, end, kind, false, 0);
+    for (const [at, { end, kind }] of [...mentions].sort(([x], [y]) => x - y)) visit(at, end, kind, kind === 'command', 0);
   }
   return out;
 }
