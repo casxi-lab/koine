@@ -112,7 +112,11 @@ function Brand({ compact }: { compact?: boolean }) {
   useAtlasState();
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="atlas 总览">
-      <span aria-hidden className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface">
+      {/* In the phone's bar the mark stands beside two lines, the word and the live strip under it. */}
+      <span
+        aria-hidden
+        className={cn('relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface', compact && 'top-[5px]')}
+      >
         ξ
         {/* One stripe per founded project, in lane order, in its colour. */}
         <span className="absolute inset-x-1.5 bottom-[3px] flex h-[2px] gap-[2px]">
