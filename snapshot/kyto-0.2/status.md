@@ -13,7 +13,7 @@
 | kyto/0.2/E03 | PLANNED | NOT RUN | kyto/0.2/E03；3 个任务 |
 | kyto/0.2/E04 | PLANNED | NOT RUN | kyto/0.2/E04；5 个任务 |
 | kyto/0.2/E05 | PLANNED | NOT RUN | kyto/0.2/E05；5 个任务 |
-| kyto/0.2/H00 | PLANNED | NOT RUN | kyto/0.2/H00；4 个任务 |
+| kyto/0.2/H00 | IN PROGRESS | NOT RUN | kyto/0.2/H00；4 个任务；T00 IN PROGRESS |
 | kyto/0.2/H01 | PLANNED | NOT RUN | kyto/0.2/H01；3 个任务 |
 | kyto/0.2/H02 | PLANNED | NOT RUN | kyto/0.2/H02；4 个任务 |
 | kyto/0.2/M00 | PLANNED | NOT RUN | kyto/0.2/M00；4 个任务 |
@@ -46,7 +46,7 @@
 | kyto/0.2/E05/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E05/T03 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E05/T04 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyto/0.2/H00/T00 | IN PROGRESS | NOT RUN | [2026-12-23-h00-t00-start](../../progress/history/kyto/2026-12-23-h00-t00-start.md) |
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
