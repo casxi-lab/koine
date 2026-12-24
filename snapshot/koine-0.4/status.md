@@ -12,7 +12,7 @@
 | koine/0.4/A02 | PLANNED | NOT RUN | koine/0.4/A02；4 个任务 |
 | koine/0.4/A03 | PLANNED | NOT RUN | koine/0.4/A03；3 个任务 |
 | koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
-| koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02 COMPLETE；T03 IN PROGRESS |
+| koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02 COMPLETE；T03、T04 IN PROGRESS |
 | koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
 | koine/0.4/G00 | IN PROGRESS | NOT RUN | koine/0.4/G00；2 个任务；T01 COMPLETE |
 
@@ -22,7 +22,7 @@
 | --- | --- | --- | --- |
 | koine/0.4/A00/T00 | IN PROGRESS | NOT RUN | D4、D5 勾选；批 2（recording）；[2026-12-24-a00-t00-batch2](../../progress/history/koine/2026-12-24-a00-t00-batch2.md) |
 | koine/0.4/A00/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 2（verifying）；[2026-12-24-a00-t01-batch1](../../progress/history/koine/2026-12-24-a00-t01-batch1.md) |
-| koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-24-a00-t02-start](../../progress/history/koine/2026-12-24-a00-t02-start.md) |
+| koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2026-12-24-a00-t02-batch1](../../progress/history/koine/2026-12-24-a00-t02-batch1.md) |
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -39,7 +39,7 @@
 | koine/0.4/A05/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-24-a05-t02-single](../../progress/history/koine/2026-12-24-a05-t02-single.md) |
 | koine/0.4/A05/T03 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 1（recording）；[2026-12-24-a05-t03-batch1](../../progress/history/koine/2026-12-24-a05-t03-batch1.md) |
-| koine/0.4/A05/T04 | PLANNED | NOT RUN | [2026-12-24-a05-t04-start](../../progress/history/koine/2026-12-24-a05-t04-start.md) |
+| koine/0.4/A05/T04 | IN PROGRESS | NOT RUN | [2026-12-24-a05-t04-start](../../progress/history/koine/2026-12-24-a05-t04-start.md) |
 | koine/0.4/A05/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
