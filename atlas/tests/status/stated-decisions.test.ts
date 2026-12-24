@@ -46,6 +46,21 @@ describe('the decisions no register holds', () => {
     ]);
   });
 
+  it('the numbers a founding record resolves, of a project founded on the ledger that holds none of them yet; once registered they are the ledger\'s, and any other record\'s are not stated (koine/0.4/A05/T02 D2)', async () => {
+    // krepi stands for the project founded: switched, no floor (`id.floor`) of its letter
+    const born = { ...view, group: { leases: {} } } as unknown as LedgerView;
+    const FOUNDING = 'progress/history/krepi/2026-12-24-founding.md';
+    const records = [
+      record(FOUNDING, ['OD-K01', 'OD-K02', 'KD-01', 'OD-D999'], { recordKind: 'founding', project: 'krepi', day: '2026-12-24' }),
+      record('progress/history/krepi/2026-12-25-a.md', ['OD-K01', 'OD-K03'], { recordKind: 'maintenance', project: 'krepi', day: '2026-12-25' }),
+    ];
+    const adrs = [adr('ADR-0116', ['OD-K01', 'OD-K04'], { day: '2026-12-24' })];
+    const ids = async (present: string[]) => (await read({ view: born, records, adrs, present })).map(d => [d.id, d.decidedDay, d.src?.path]);
+    // OD-K03 a later record names and OD-K04 the ADR alone, and OD-D999 is another project's: none is stated, so the join reports them
+    expect(await ids([])).toEqual([['OD-K01', '2026-12-24', FOUNDING], ['OD-K02', '2026-12-24', FOUNDING]]);
+    expect(await ids(['OD-K01', 'OD-K02'])).toEqual([]);
+  });
+
   it('nothing from a body: a record or an ADR without front matter states none, nor does anything before the switch', async () => {
     const records = [record('progress/history/krepi/2026-11-20-a.md', ['OD-K20'], { fromFrontMatter: false })], adrs = [adr('ADR-0020', ['OD-K12'], { fromFrontMatter: false })];
     expect(await read({ records, adrs })).toEqual([]);

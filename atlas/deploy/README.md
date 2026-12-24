@@ -115,7 +115,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 | gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
-| over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
+| over 128 MiB compressed, 512 MiB unpacked or 4096 files | `413` |
 | not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
@@ -130,14 +130,17 @@ the limit.
 `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
 atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
 checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
-beyond the two previous ones are deleted after the switch. One replica, one upload at a time. All of
-it is generated, so a lost volume is a re-push.
+beyond the two previous ones are deleted after the switch. One replica, one upload at a time. The volume
+holds up to four bundles at once (the current one, the two previous ones and the one being unpacked),
+each at its unpacked size plus that of its `.gz` files; an upload that does not fit is a `507`, and the
+server goes on serving the bundle it has. All of it is generated, so a lost volume is a re-push.
 
 ## Image
 
 The repository's `.github/workflows/atlas-image.yml` runs `npm ci` and `vite build` (asserting no
 `dist/data`), writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
-(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the
+(`npm run ledger:spec`; the build fails without it, and the file is not committed; its shapes ask for
+the form of a project's names, not for the projects there are: [Ledger](#ledger)), then builds the
 `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`; on a pull request that is all, with no test. On
 `main` (and on `workflow_dispatch`) it also runs the server and pusher tests (Python 3.13, the driver
 from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`) and the smoke test
@@ -172,7 +175,13 @@ database, user and schema. `--ledger-schema` names the schema (default `ledger`;
 digits and `_`). A schema or table that does not exist is a new ledger, created only with
 `--ledger-init` (once, on a new database), so a wrong database or schema never starts a new chain.
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
-carries). The ledger token must have at least 32 characters and differ from the upload token, else
+carries). Of what comes from the project key table (project keys, tasks, criterion references, count
+keys, findings, decisions, prefixes, stages and a finding event's basis) the server checks the form
+only, not which there are: the ledger agent checks the names against main's key table before it signs,
+and CI against the export. So a project founded after the image was built needs no new image; a change
+of the event kinds, the enumerations or the limits does ([Deployment items](#deployment-items), item
+1). The server keeps a prefix its image's page does not have with the project of its first lease or
+floor. The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081
 need their own Gateway routes (today only `PUT /api/bundle` is routed there; see
 [Deployment items](#deployment-items)).
@@ -235,7 +244,8 @@ projection.
 | anything else (a bug); the answer is JSON and the log names only the exception's class | `500` |
 
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
-judges no rule (an event against a guard but right in form is stored).
+judges no rule (an event against a guard, or of a project main does not have, but right in form is
+stored).
 
 ## Ledger agent
 
@@ -271,7 +281,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
 4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
    session can move its `origin/main`; the agent fetches it with the system's git every
    `fetchMinutes` (default 5; asynchronously, with a time limit, so a stalled fetch never holds the
-   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved (it
+   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved, so it
+   takes up a project founded on the ledger with that fetch, with nothing installed again (it
    needs a read-only credential for the repository, or a separate launchd job of the agent's user
    that fetches). Then the config, a JSON file owned by root (0644, or the agent's user with 0600),
    in a directory the owner's user cannot write: the agent refuses to start when the config or
@@ -289,7 +300,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    `TMPDIR` the directory of step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as
    root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
    `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
-   building and installing the bundle again (the lease sizes, among others, are the installed code's), and the
+   building and installing the bundle again (the lease sizes, among others, are the installed code's; the
+   prefixes of a project founded later take the starting sizes and need no new bundle), and the
    plist too when the template changed: launchd reads it when the job is loaded, so boot the job out and bootstrap
    it again.
    Every directory above the bundle, `peercred.node`, the config, the Node and the plist is owned by
@@ -343,7 +355,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
    [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
    like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
-   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   closed without a merge; with it, only koine's own count, not those from forks (DD-520). At its first start (and whenever `reconcile.json` is missing) it primes:
    it walks main's first-parent history from the root to `since` (about a thousand commits, read
    with git, nothing written; about a minute) for the denominators the records froze and where each
    decision was first recorded. When the ledger already holds its events (the state file was
@@ -362,8 +374,14 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    TSV (columns `subject`, `field`, `value`, optionally `record`) of the values the projects confirmed for the candidate
    table, a regular file of root or the agent that no one else may write. The state is `import.json` in
    the agent's state directory (the import's held closes, how far the mirror went, each project's last
-   commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
-   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   commit imported, and in `founded` the founding commit of each project founded on the ledger, of
+   which nothing is imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Any error in a round is such an
+   alarm (`import.alarm`), with the commit being read and why: `git`, `effectivity` (a commit whose
+   effectivity table does not read: an agent that reads it is installed; the reconciler waits there
+   too, and `reconcile.json` changed alone does not move the mirror) or `unexpected`
+   (anything else); the commit is read again every round, and the alarm goes once the mirror moves on
+   (DD-471). Without `import.json` (lost, or
    deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
    imported facts of is not imported whole again (its facts would go back to the start commit): the
    state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
@@ -376,8 +394,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    than the old one wrote it. So a reinstall keeps `import.json`, and after it lets the mirror follow
    a new commit of main before anything that may lose the state; a `state-lost` before then is the
    project session's to decide, as After a stop says. `reconcile.confirmed` is read once, at the
-   start: restart the agent after changing it. The export writes each imported
-   project's rendered `status.md`. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
+   start: restart the agent after changing it. The export writes the rendered `status.md` of each
+   project imported or, founded on the ledger, cut over. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
    `{ "dir": …, "recursive": true|false }`, the directories of the owner's answer files the import
    and the mirror fill the decided decisions from (T57's `answer_file` and `sha256`; what is read and
    how: [../README.md](../README.md#import), `answers.ts`), each relative to `import.artifacts` or
@@ -509,6 +527,35 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    and installs the bundles again, together. The agent and its bundles are installed again with the
    image only when `atlas/shared/ledger/` or the projection changes: koine/0.3/A05/T05 (the store
    moved to PostgreSQL) changes neither, and its image is pinned without installing them again.
+
+   Which merges need a new image, and in what order (DD-517). The server reads only its image's ledger
+   spec, while the agent makes its own from its code and from `docs/governance/metadata.md`, which it
+   reads again at every move of main. A merge that changes what `npm run ledger:spec` writes (an event
+   kind or its payload, an enumeration such as 严重度, 工作状态 or 验证结果, a limit, a shape that is
+   not made from the project key table) therefore needs the new image first: with the older one the
+   server refuses what the agent signs by the new spec (`server-400`), and the reconciler stops, for
+   every project, at the first commit whose claims are refused. So pin the image of such a merge
+   before anything that needs it is written, and before the agent is installed again, when it is. A
+   new or changed row of the project key table changes only the lists made from it (`projects`,
+   `prefixes`, `leaseSizes`), which the server does not need up to date: it takes neither a new image
+   nor a reinstall.
+
+   The reinstall that brings in koine/0.4/A05/T02 goes in this order:
+
+   1. Pin the server's new image and read it back: the server starts (it checks every stored event
+      under its new spec), answers, and still holds the head (seq, hash) it had before.
+   2. Install the ledger agent, its rebuild and the helper from the same commit (item 6; steps 2 and 5
+      of [Ledger agent](#ledger-agent)), `import.json` kept (step 9).
+   3. Only then merge the founding pull request of a project founded on the ledger. The older agent
+      walks past the founding commit without noting it, and installing the new one afterwards does not
+      make up for it: the project's `cutover` stays refused (`not-mirrored`) until the mirror's state
+      is rebuilt.
+
+   Once the events of a project founded this way are stored, the server cannot go back to an image whose
+   spec knows projects and prefixes by name (any from before koine/0.4/A05/T02): at its start it checks
+   every stored event, and stops at the first that spec does not know. The same holds once any other
+   event the older spec refuses is stored, such as a finding's basis that is an answer of kamp. What goes
+   wrong from then on is mended forward, with a newer image (OD-D682).
 2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
    Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
    `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name. A long

@@ -442,6 +442,16 @@ describe('numbers (inventory no 13, 24, 25)', () => {
       .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
     expect(await write({ ...five, kosmo: '已回退', krino: '台账' })).toEqual([0, 'none refused']);
   });
+  it('a number of a project without a row in the effectivity table is not judged, as CI does not; from its row on it is (koine/0.4/A05/T02 D3)', async () => {
+    const write = async (rows: Record<string, LedgerState>) => {
+      const s = setup();
+      s.local = { ...s.local, ledger: { tip: 'b'.repeat(40), at: NOW }, pages: { ...s.local.pages, effectivity: new Map(Object.entries(rows)), keys: new KeyDirectory([{ key: 'test', first: 1, last: null, public: createPublicKey(s.deps.key) }]) } };
+      writeFileSync(path.join(s.root, 'body.md'), '见 FD-09 与 OD-F09。\n');
+      const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--body', path.join(s.root, 'body.md')]);
+      return [r.code, ...[...r.text.matchAll(/refused: ledger-ref-[a-z]+: ([A-Z-]+\d+)/g)].map(m => m[1]).sort()];
+    };
+    expect({ 'no row': await write({ koine: '台账' }), 影子: await write({ koine: '台账', krino: '影子' }) }).toEqual({ 'no row': [0], 影子: [1, 'FD-09', 'OD-F09'] });
+  });
 });
 
 describe('the readback (inventory no 23)', () => {

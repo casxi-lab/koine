@@ -26,9 +26,10 @@
 //   project as the reconciler reads it (records.ts readRecord; an ADR number is the leasing
 //   project's, OD-D301 question 2); a number is judged when its project is in 台账, and as a
 //   reference only when just the record's is (verification 1 M1, L1).
+//   A project without a row (kamp until its cutover) has its numbers in git alone: they are not judged.
 //   A number that no file under progress/, plans/ or docs/ holds at `base` (the importer's reading
-//   of a floor, ledger/import/importer.ts `floors`) and that no event of the ledger's main group
-//   names is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
+//   of a floor, ledger/import/importer.ts `floors`), that no event of the ledger's main group names
+//   and that no row the importer wrote gives (DD-516) is new: it must lie in a segment leased (`id.lease`) by the record's project, and that event's
 //   signature must verify with the key of `base`'s directory for its seq. Any other number is a
 //   reference, of any project (row 39): it must be at most its prefix's floor (the import's, raised
 //   by the mirror; 导入时的下限), lie in a segment of the ledger or be named by an event. The importer's
@@ -73,8 +74,8 @@ import { verifyEvent } from '../ledger/agent/sign.ts';
 import { BranchError, loadBranch } from '../ledger/export/branch.ts';
 import { readHead, readRecord } from '../ledger/reconcile/records.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export/keys.ts';
-import { ledgerSpec } from '../ledger/spec-json.ts';
-import { replay, type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
+import { ledgerSpec, replayExport } from '../ledger/spec-json.ts';
+import { type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
 import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
 
 /** The page that holds the effectivity table (T55). */
@@ -91,15 +92,18 @@ const MAINTENANCE = 'maintenance';
 /**
  * The exception sections of 指向页 (metadata.md, 例外节; OD-D203 question 9, ADR-0080 decision 20; krino's by OD-D661):
  * per project, the `## ` sections whose body may change and the lines of the page head (before the
- * first `## `) that may. kalyx's krepi arrival warning is in its 版本检查点 section.
+ * first `## `) that may. kalyx's krepi arrival warning is in its 版本检查点 section. A project this table
+ * does not name (kalyx, kosmo, krino, kamp, one founded later) has 版本检查点 alone (pointerExceptions).
  */
-export const POINTER_EXCEPTIONS: Readonly<Record<string, { sections: readonly string[]; head?: RegExp }>> = {
+interface PointerExceptions { sections: readonly string[]; head?: RegExp }
+export const POINTER_EXCEPTIONS: Readonly<Record<string, PointerExceptions>> = {
   krepi: { sections: ['版本检查点'], head: /^- 每周运行：/ },
-  kalyx: { sections: ['版本检查点'] },
-  kosmo: { sections: ['版本检查点'] },
   kyto: { sections: ['样件登记'] },
-  krino: { sections: ['版本检查点'] },
+  koine: { sections: [] },
 };
+const DEFAULT_EXCEPTIONS: PointerExceptions = { sections: ['版本检查点'] };
+/** The exception sections of a project's pointer page. */
+export const pointerExceptions = (project: string): PointerExceptions => (Object.hasOwn(POINTER_EXCEPTIONS, project) ? POINTER_EXCEPTIONS[project] : DEFAULT_EXCEPTIONS);
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
 const pad4 = (n: number) => String(n).padStart(4, '0');
@@ -107,9 +111,13 @@ const pad4 = (n: number) => String(n).padStart(4, '0');
 /** One number on a line: as written, its lease prefix and its value. */
 export interface NumberToken { token: string; prefix: string; n: number }
 
-/** The prefixes of one project the ledger leases (the ledger spec's lease sizes), without the shared ones (ADR). */
-export function leasedPrefixes(spec: LedgerSpec): string[] {
-  return Object.keys(spec.leaseSizes).filter(p => Object.hasOwn(spec.prefixes, p)).sort();
+/**
+ * The prefixes of one project the ledger leases (the ledger spec's lease sizes), without the shared ones (ADR). With
+ * `hasRow`, only those of the projects it holds for (a row in the effectivity table): the ledger has neither floor nor
+ * lease of a project that has never been on it (kamp), whose numbers are in git alone and are not judged.
+ */
+export function leasedPrefixes(spec: LedgerSpec, hasRow: (project: string) => boolean = () => true): string[] {
+  return Object.keys(spec.leaseSizes).filter(p => Object.hasOwn(spec.prefixes, p) && hasRow(spec.prefixes[p])).sort();
 }
 
 /**
@@ -161,7 +169,9 @@ const lagHint = (v: LedgerView) =>
  */
 export function numberProblem(t: NumberToken, project: string, v: LedgerView, inGit: ReadonlySet<string>, referenceOnly = false): { code: string; message: string } | undefined {
   const p = v.projection;
-  const known = Object.hasOwn(p.groups.main.subjects, t.token);
+  // Named by an event, or a row of the page a project was imported from: that event names the project, not the number (DD-516).
+  const main = p.groups.main;
+  const known = [main.subjects, main.findings, main.decisions].some(m => Object.hasOwn(m, t.token));
   const seg = segmentAt(p, t.prefix, t.n);
   if (inGit.has(t.token) || known) {
     // A reference (an ADR's too: its floor is the import's at the last cutover, OD-D301 question 4).
@@ -211,7 +221,7 @@ function verifies(key: KeyObject, ev: LedgerEvent): boolean {
  * or 2 is one marker; an exception line of the head is a marker. Headings in code fences are text.
  */
 export function outsideExceptions(text: string, project: string): { text: string; line: number }[] {
-  const ex = Object.hasOwn(POINTER_EXCEPTIONS, project) ? POINTER_EXCEPTIONS[project] : { sections: [] as readonly string[] };
+  const ex = pointerExceptions(project);
   const out: { text: string; line: number }[] = [];
   let fence: string | undefined;
   let inHead = true;
@@ -257,6 +267,8 @@ export interface LedgerRefs {
   lines: string[];
   /** Projects in 台账 at `base`, with the stage of their row; empty: nothing to judge. */
   ledger: Map<string, string>;
+  /** Projects with a row at `base`, whatever its state: whose numbers the ledger holds a floor or a lease of. */
+  rows: Set<string>;
   /** Projects whose row of the table differs between `base` and `rev` (their pointer pages are not judged). */
   rowChanged: Set<string>;
   /** The five projects of the shared prefix ADR read 台账 at `base` (sharedInGit): ADR numbers are judged. */
@@ -322,7 +334,7 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
         return `origin/ledger ${tip.slice(0, 8)} does not read: ${message(e)}`;
       }
       try {
-        return replay(spec, events);
+        return replayExport(spec, events);
       } catch (e) {
         return `origin/ledger ${tip.slice(0, 8)} does not replay: ${message(e)}`;
       }
@@ -343,7 +355,7 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
 }
 
 async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; projection?: Projection }> {
-  const out: LedgerRefs = { rev, lines: [], ledger: new Map(), rowChanged: new Set(), allLedger: false, voidAdrs: [], leasedAdrs: [] };
+  const out: LedgerRefs = { rev, lines: [], ledger: new Map(), rows: new Set(), rowChanged: new Set(), allLedger: false, voidAdrs: [], leasedAdrs: [] };
   const base = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${rev}^1^{commit}`]))?.trim();
   if (!base) {
     out.lines.push(`info: ledger references: ${rev} has no first parent; not judged`);
@@ -371,6 +383,7 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
     return { refs: out };
   }
   out.ledger = ledgerStages(before.rows);
+  out.rows = new Set(before.rows.map(r => r.project));
   if (out.ledger.size === 0) {
     out.lines.push(`ledger references: no project reads 台账 in the effectivity table at the first parent ${at}; nothing to judge`);
     return { refs: out };
@@ -432,7 +445,7 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
     if (noKey) out.infoOnly = noKey;
     return { refs: out };
   }
-  const projection = replay(spec, events);
+  const projection = replayExport(spec, events);
   out.view = { projection, events: new Map(events.map(ev => [ev.seq, ev])), ...(keys && !noKey ? { keys } : {}), head: { seq: events.at(-1)?.seq ?? 0, ...(headAt ? { at: headAt } : {}) } };
   out.lines.push(`ledger references: origin/ledger ${tip.slice(0, 8)} at seq ${out.view.head.seq}${headAt ? `, exported at ${headAt}` : ''}; ${keys && !noKey ? `${keys.ranges.length} key(s)` : 'no key'} at the first parent`);
   if (noKey) {
@@ -493,8 +506,8 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
       const was = await read(base, path);
       const line = pointerChange(was, await read(refs.rev, path), project);
       if (line === undefined) continue;
-      const ex = Object.hasOwn(POINTER_EXCEPTIONS, project) ? POINTER_EXCEPTIONS[project] : undefined;
-      const kept = ex ? ` outside ${[...ex.sections.map(s => `## ${s}`), ...(ex.head ? ['the head line 每周运行'] : [])].join(' and ')}` : '';
+      const ex = pointerExceptions(project);
+      const kept = ex.sections.length > 0 ? ` outside ${[...ex.sections.map(s => `## ${s}`), ...(ex.head ? ['the head line 每周运行'] : [])].join(' and ')}` : '';
       const what = line === 0 ? 'is deleted' : was === undefined ? 'is added' : `changes${kept}`;
       out.push({
         code: 'ledger-pointer-changed', path, line,
@@ -505,7 +518,7 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
 
   // Numbers (rows 36–40, 50) and new ADR numbers (row 37); without the branch nothing is read.
   if (!refs.view || !refs.spec) return out;
-  const prefixes = leasedPrefixes(refs.spec);
+  const prefixes = leasedPrefixes(refs.spec, p => refs.rows.has(p));
   const diff = await git.lineDiff(base, refs.rev);
   const found: { path: string; project: string; line: number; t: NumberToken; referenceOnly: boolean }[] = [];
   for (const f of diff.files) {
