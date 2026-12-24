@@ -8,7 +8,7 @@ absorbs: [UD-212]
 reviews: [{round: 1, role: review, commit: koine@84487f47ea045779b2ec6efaf9e3fe7bb17f6201, verdict: changes, sha256: d5e7d03c607d1f9491463f4478e7d6ab614941930f9d961c2e4fb7f1289a8b09, pr: koine#1941}]
 artifacts: [progress/data/kosmo-0.3/check-command-time-plan-change.tsv]
 artifact_rows: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: 55}
-artifact_sha256: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: bd27cb161307a191c5c78353bf350b5e56b416b8682eb9e4f27e9777b58a6037}
+artifact_sha256: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: 34ccd55a81cd0bdd180ff9d107100bd0d29f83318011ad5aed5f3103fd257a9a}
 ---
 
 # 计划变更记录：加 `kosmo/0.3/F08/T02`，拆开 CI 里最长的一条测试命令
