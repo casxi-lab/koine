@@ -2,14 +2,14 @@
 // first-parent history, the records and ADRs each commit adds or changes against its first parent,
 // and their text at a commit. It reads the agent's own clone of koine (deploy/README.md, Ledger
 // agent, step 6: a read-only credential); `git ls-remote` tells whether main moved before anything is
-// fetched. git runs asynchronously, with a time limit and no terminal prompt (as koine-main.ts).
+// fetched. git runs asynchronously, with a time limit (../exec.ts) and no terminal prompt (as koine-main.ts).
 // A renamed record is read as changed, against its old path (`--find-renames`, review 1 L2).
 // A file or a parent that is not there is undefined; a read that fails throws a GitReadError, with
 // git's exit code and stderr, and is never taken for one that is not there (koine/0.3/A05/T08 D2,
 // DD-430): when `show` cannot read a path it asks `ls-tree` whether the path is there, and `parent`
 // reads the commit's parents from `rev-list --parents`, where a root commit lists none.
 
-import { execFile } from 'node:child_process';
+import { execWithin } from '../exec.ts';
 
 /** A path a commit adds (`A`) or changes (`M`; a rename too, with the old path in `from`) against its first parent. */
 export interface Change {
@@ -45,7 +45,7 @@ export interface ReconcileGit {
  * A read of git that failed: the command's arguments, git's exit code (or what ended it) and its stderr. CliGit
  * throws it, and so do import/tree.ts, plan.ts (through tree.ts's `readGit`) and reconcile.ts's `readMerge`. Where
  * the command itself ended well and git did not give what it lists, `code` is its exit code or `not there`, and
- * `stderr` says what was not given.
+ * `stderr` says what was not given; where the time limit ended it, `stderr` begins with that (exec.ts).
  */
 export class GitReadError extends Error {
   constructor(readonly args: readonly string[], readonly code: number | string, readonly stderr: string) {
@@ -61,8 +61,8 @@ export class CliGit implements ReconcileGit {
 
   private run(args: string[], ok: number[] = [0]): Promise<{ code: number; out: string }> {
     return new Promise((resolve, reject) => {
-      execFile(this.git, ['-C', this.repo, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
-        encoding: 'utf8', maxBuffer: 256 << 20, timeout: this.timeoutMs, killSignal: 'SIGKILL',
+      execWithin(this.timeoutMs, this.git, ['-C', this.repo, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
+        maxBuffer: 256 << 20,
         env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
       }, (e, out, err) => {
         const code = e ? (typeof (e as { code?: unknown }).code === 'number' ? (e as { code: number }).code : -1) : 0;

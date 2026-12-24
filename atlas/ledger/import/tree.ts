@@ -8,7 +8,8 @@
 // empty, damaged or not readable) is a read that failed, a GitReadError with the path and the blob, as
 // git.ts gives for its own reads (koine/0.3/A05/T09 D2; DD-453, DD-457). Neither is kept in the cache.
 
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { execWithin } from '../exec.ts';
 import { GitReadError } from '../reconcile/git.ts';
 
 export interface TreeEntry { path: string; blob: string }
@@ -50,8 +51,8 @@ const brief = (stderr: string): string => {
  */
 export function readGit(repo: string, args: readonly string[], ok: readonly number[] = [0], timeoutMs = 120_000): Promise<{ code: number; out: string; err: string }> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], {
-      encoding: 'utf8', maxBuffer: 512 << 20, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LANGUAGE: 'en' },
+    execWithin(timeoutMs, 'git', ['-C', repo, ...args], {
+      maxBuffer: 512 << 20, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LANGUAGE: 'en' },
     }, (e, out, err) => {
       const x = e as (Error & { code?: unknown; signal?: string | null }) | null;
       const code = x ? (typeof x.code === 'number' ? x.code : -1) : 0;

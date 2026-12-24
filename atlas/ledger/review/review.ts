@@ -46,7 +46,6 @@
 // does not fail (row 64; ADR-0076 decision 10): nothing is registered. An error is a failed run, for
 // which the project session registers a DD.
 
-import { execFile } from 'node:child_process';
 import { BUILD } from '../../extractor/lib/context.ts';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -58,6 +57,7 @@ import type { Diagnostic, SourceRef } from '../../shared/model.ts';
 import { BranchError, EVENTS_FILE, loadBranch } from '../export/branch.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.ts';
 import { verifyRun } from '../export/verify.ts';
+import { execWithin } from '../exec.ts';
 import { importAt } from '../import/importer.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { catFile, GitTree, listedBlobs } from '../import/tree.ts';
@@ -102,11 +102,11 @@ const KOINE_KEYS = new Set([BUILD, 'koine']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-/** git in the clone, asynchronously; `ok`: the exit codes that are answers. */
-export function gitIn(repo: string, args: string[], ok: number[] = [0]): Promise<{ code: number; out: string }> {
+/** git in the clone, asynchronously, with a time limit (../exec.ts); `ok`: the exit codes that are answers. */
+export function gitIn(repo: string, args: string[], ok: number[] = [0], timeoutMs = 300_000): Promise<{ code: number; out: string }> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], {
-      encoding: 'utf8', maxBuffer: 512 << 20, timeout: 300_000, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    execWithin(timeoutMs, 'git', ['-C', repo, ...args], {
+      maxBuffer: 512 << 20, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     }, (e, out) => {
       const code = e ? (typeof (e as { code?: unknown }).code === 'number' ? (e as { code: number }).code : -1) : 0;
       if (ok.includes(code)) resolve({ code, out });

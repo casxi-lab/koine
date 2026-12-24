@@ -2406,7 +2406,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
-  asynchronously and with a time limit, and reads again only when `origin/main` moved.
+  asynchronously and with a time limit (`ledger/exec.ts`, [Reconciler](#reconciler)), and reads again
+  only when `origin/main` moved.
   The agent keeps one projection of the stored events and the facts index beside it
   (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
   the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
@@ -3111,6 +3112,14 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   history from the last commit it reconciled, and reads the records (`progress/history/`) and ADRs
   (`docs/decisions/`) each commit adds or changes against its first parent; a renamed record counts
   as changed, against its old path (`--find-renames`).
+- `ledger/exec.ts` (`execWithin`): the time limit git runs under here, in the agent's reading of main
+  (`koine-main.ts`) and in the export (60 seconds each), in the import's and the plan's readings (120;
+  `cat-file --batch` has a timer of its own) and in the periodic review's own (300). At the limit git is
+  killed and its output left open, so a git that had ended while other work held the main thread is read
+  whole: execFile's own `timeout` closes the output first, and gives such a git empty or cut short with
+  exit 0 (DD-500; nodejs/node#56430). What is still open 5 seconds later is closed (a git killed in a
+  `fetch` leaves its ssh holding its stderr) and the read fails, whatever the exit code, unless git ended
+  by itself and its stdout was read to the end. An error the limit causes says so.
 - `records.ts`: what a record claims, from its YAML head only (never the body): the start (`kind:
   start`, `task`), checks (`criteria_checked`, a start record's as batch 0; `criteria_others`, and
   without a task one claim per named task), `criteria_unchecked`, `criteria_progress`, the close
@@ -3304,7 +3313,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 
 Tests: `tests/ledger/reconcile.test.ts` (a temporary main merged into with `--no-ff`, holding
 koine's `metadata.md` and a `tracking.md` whose effectivity table the tests change by merges, the
-agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths).
+agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths);
+`tests/ledger/exec.test.ts` (`ledger/exec.ts` through each reading of git that uses it, with a script
+in git's place).
 
 ### Import
 
