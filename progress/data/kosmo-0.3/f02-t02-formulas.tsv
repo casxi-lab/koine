@@ -6,7 +6,7 @@ F04	negated-name	1	-x	一元负号
 F05	equals-negative	1	a = -b	二元与一元相邻：5、5、0
 F06	names	1	pi*r + x1	π 与单字母斜体，两个字符的名字直体
 F07	upright-factor	1	2 ln x（不画的乘号）	省略的乘号紧邻直体名字，两侧合计 3/18 em
-F08	typed-line	1	x<=pi/2^k（照键入的画）	<= 与 pi 各两个字符，/ 与 ^ 照字符画，键入的空格不占宽
+F08	typed-line	1	x <= pi/2^k（照键入的画，<= 两边是键入的空格）	<= 与 pi 各两个字符，/ 与 ^ 照字符画，键入的空格不占宽
 F09	relations	1	x != 0, y >= 1	关系号与逗号
 F10	half	1	1/2	分式
 F11	wide-fraction	1	(x + 1)/(x + y + 2)	分子居中，括号去掉
@@ -46,4 +46,4 @@ F44	marked-denominator	3	x/(y - 1)，错在分母	错误标记，不改位置
 F45	quadratic-formula	5	(-b + sqrt(b^2 - 4*a*c))/(2*a)	各种外形合在一起
 F46	piecewise-power	5	piecewise(x > 0, x, 0)^2	分段表作底
 F47	marked-operator	5	a + b，错在加号与 b；[error]	错误标记一段，间距不变，加徽标
-F48	continued-text	5	a、U+202E、b 的文字与 x	看不见的字符换写，文字里的空格
+F48	continued-text	5	一个文字节点“a b”加 U+202E 加“c”，后面接 x	看不见的字符换写，文字里的空格

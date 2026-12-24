@@ -4,7 +4,9 @@ framework/math-layout/src/lib.rs	1;2;3;4;5	crate 说明与公开接口	-
 framework/math-layout/src/metrics.rs	1;2	度量接口、常数名单、字形与四角；PR 2 加变体与部件	-
 framework/math-layout/src/sizes.rs	1	三级字号与 fx、取整	-
 framework/math-layout/src/style.rs	1	样式的三个属性与脚本级	-
-framework/math-layout/src/tree.rs	1;4;5	先根次序的盒数组、上限、写成文字	-
+framework/math-layout/src/tree.rs	1;2;3;5	先根次序的节点、各自的形状、上限	-
+framework/math-layout/src/boxes.rs	1;3;4;5	排好的盒、要画的东西、写成文字	-
+framework/math-layout/src/tokens.rs	1	数字、名字、运算符与文字	-
 framework/math-layout/src/row.rs	1;2;3	一行：间距、斜体修正、看穿嵌套行	-
 framework/math-layout/src/scripts.rs	1	上标、下标与并存	-
 framework/math-layout/src/fraction.rs	1	分式	-
@@ -13,6 +15,7 @@ framework/math-layout/src/table.rs	3	表格与条件列表	-
 framework/math-layout/src/marks.rs	1;3	空位；徽标、省略与错误底线	-
 framework/math-layout/src/queries.rs	4	五类查询	-
 framework/math-layout/src/reuse.rs	5	沿用旧结果与计数	-
+framework/math-layout/src/tests.rs	1;2;3	单元测试的公用函数	-
 framework/math-layout/src/tests/	1;2;3	规则、伸缩、上限的单元测试	-
 framework/math-layout/tests/support/	1;2;3;4	合成度量、公式表、2,906 棵树、金样的读写	-
 framework/math-layout/tests/golden.rs	1;2;3;5	48 个公式的金样	-
@@ -27,6 +30,9 @@ xtask/src/golden/tests.rs	1	两处列举 SETS 的测试	-
 xtask/src/layout.rs	1	引擎不得依赖作业层与 kalyx	-
 xtask/src/layout/tests.rs	1	三种依赖被拒的合成树	-
 xtask/src/check.rs	5	PROBE_PASSES 与 PROBE_TEST_TARGETS 各加一项	-
+xtask/src/layout/lints.rs	1	必须标 deterministic 的 crate 名单加一个	-
+README.md	1;5	framework 的库与测试命令；PR 5 改写状态	-
+AGENTS.md	1	framework 的库的名单	-
 CONTRIBUTING.md	1;5	金样的集合、布局一步的规则、crate 名单；PR 5 加计数	-
 docs/architecture.md	1;2;3;4;5	“Math typesetting”一节、源码布局的 crate 名单、组件表一行	kosmo/0.3/F03/T00;kosmo/0.3/F02/T03
 docs/features/math/typesetting.md	5	新页	-
