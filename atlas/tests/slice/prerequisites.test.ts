@@ -4,8 +4,9 @@
 // the task's criteria wait in it, in the order of the rows; rows of kyto 0.1's variant whose
 // prerequisite is in another project, written 同上, or in which the task itself waits (no criterion
 // named); a prerequisite that is also an acceptance dependency (its dependency segments once, the
-// row once, after them and before the context segments); the edges that give no row (a mention in the
-// task's own row, a version summary, another task's rows, rows in which others wait on the task); the cap (the context segments cut first, a dropped row listed with its note);
+// row once, before them and the context segments); the edges that give no row (a mention in the
+// task's own row, a version summary, another task's rows, rows in which others wait on the task); the cap
+// (the dependencies and the context segments cut before the rows, a dropped row listed with its note);
 // the text output; and the slices of tasks without prerequisites, unchanged. Inputs: small bundles
 // built here (core.json with the edges the extractor reads from such tables, and text shards);
 // CASXI_REPOS is an empty directory, so no repository is read.
@@ -213,17 +214,17 @@ describe('prerequisite segments', () => {
     expect(prereqs(await json(KB, ydata)).map(x => [x.id, x.line, x.prerequisite])).toEqual([[KB, 9, { waiting: [KB], on: [K0], relation: 'criterion-prereq' }]]);
   });
 
-  it('gives a prerequisite that is also a dependency its dependency segments and its row once each, before the context', async () => {
+  it('gives a prerequisite that is also a dependency its row and its dependency segments once each, in that order, before the context', async () => {
     const s = await json(D, kdata);
     const shape = s.segments.map(x => [x.kind, x.part ?? '', x.path, x.line]);
     expect(shape).toEqual([
       ['task-row', '', KPLAN, 20],
       ['status-row', '', KSTATUS, 9],
       ['record', '', DSTART.entity.id, 9],
+      ['prerequisite', '', KPLAN, 10],
       ['dependency', 'row', KPLAN, 16],
       ['dependency', 'status', KSTATUS, 7],
       ['dependency', 'record', XB1.entity.id, 9],
-      ['prerequisite', '', KPLAN, 10],
       ['context', '', 'docs/notes.md', 1],
     ]);
     expect(prereqs(s)[0].prerequisite).toEqual({ waiting: [`${D}#D1`], on: [`${X}#D1`], relation: 'criterion-prereq' });
@@ -240,7 +241,7 @@ describe('prerequisite segments', () => {
     const docs = KDOCS.map(d => (d.entity.id === KPLAN ? doc(KPLAN, big) : d));
     const full = await bundle('koine-full', [...KENTITIES.filter(e => e.id !== KPLAN), docs[0].entity], docs, KEDGES);
     const s = await json(D, full);
-    expect(s.segments.filter(x => x.cut === 'dropped').map(x => x.kind)).toEqual(['status-row', 'record', 'dependency', 'dependency', 'dependency', 'prerequisite', 'context']);
+    expect(s.segments.filter(x => x.cut === 'dropped').map(x => x.kind)).toEqual(['status-row', 'record', 'prerequisite', 'dependency', 'dependency', 'dependency', 'context']);
     expect(await text(D, full)).toContain(`dropped  prerequisite  casxi-build ${KPLAN}:10 @${SHA.slice(0, 7)}  ${line(KPLAN, big, 10).bytes} bytes; waiting ${D}#D1; on ${X}#D1`);
   });
 
@@ -252,8 +253,8 @@ describe('prerequisite segments', () => {
     const s = await json(D, over);
     expect(s.truncated).toBe(true);
     expect(s.segments.map(x => [x.kind, x.cut ?? 'whole'])).toEqual([
-      ['task-row', 'whole'], ['status-row', 'whole'], ['record', 'whole'], ['dependency', 'whole'], ['dependency', 'whole'], ['dependency', 'whole'],
-      ['prerequisite', 'whole'], ['context', 'truncated'],
+      ['task-row', 'whole'], ['status-row', 'whole'], ['record', 'whole'], ['prerequisite', 'whole'],
+      ['dependency', 'whole'], ['dependency', 'whole'], ['dependency', 'whole'], ['context', 'truncated'],
     ]);
     expect(s.keptBytes).toBeLessThanOrEqual(CAP);
   });
@@ -268,6 +269,10 @@ describe('prerequisite segments', () => {
       { kind: 'prerequisite', id: `${D}#D1`, prerequisite: { waiting: [`${D}#D1`], on: [`${X}#D1`], relation: 'criterion-prereq' }, ...line(KPLAN, big, 10) },
     ]);
     expect(s.segments.filter(x => x.kind === 'dependency').map(x => [x.part, x.cut])).toEqual([['row', 'dropped'], ['status', 'dropped'], ['record', 'dropped']]);
+    // The text output: the row under its line, then the dependencies as dropped.
+    const t = await text(D, over);
+    expect(t[t.findIndex(l => l.startsWith('=== prerequisite ')) + 1]).toBe(big[9]);
+    expect(t.filter(l => l.startsWith('dropped  ')).map(l => l.split('  ')[1])).toEqual([`dependency ${X} row`, `dependency ${X} status`, `dependency ${X} record`, 'context docs/notes.md']);
   });
 
   it('leaves the slices of tasks without prerequisite rows as they were, byte for byte', async () => {
