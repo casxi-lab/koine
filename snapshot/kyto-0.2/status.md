@@ -22,7 +22,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-23-e00-t00-start](../../progress/history/kyto/2026-12-23-e00-t00-start.md) |
+| kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2026-12-24-e00-t00-batch1](../../progress/history/kyto/2026-12-24-e00-t00-batch1.md) |
 | kyto/0.2/E00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（ready）；[2026-12-23-e00-t01-batch1](../../progress/history/kyto/2026-12-23-e00-t01-batch1.md) |
 | kyto/0.2/E00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
