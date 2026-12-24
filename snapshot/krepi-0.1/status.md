@@ -63,7 +63,7 @@
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-04-f00-t07-close](../../progress/history/krepi/2026-11-04-f00-t07-close.md) |
 | krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-11-10-f00-t08-close](../../progress/history/krepi/2026-11-10-f00-t08-close.md) |
 | krepi/0.1/F00/T09 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-29-f00-t09-close](../../progress/history/krepi/2026-11-29-f00-t09-close.md) |
-| krepi/0.1/F00/T10 | PLANNED | NOT RUN | 批 1（verifying） |
+| krepi/0.1/F00/T10 | PLANNED | NOT RUN | 批 1（ready） |
 
 ### krepi/0.1/F01
 
