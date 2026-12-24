@@ -217,7 +217,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V08/T00 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-23-v08-t00-start](../../progress/history/krepi/2026-12-23-v08-t00-start.md) |
+| krepi/0.1/V08/T00 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2026-12-23-v08-t00-start](../../progress/history/krepi/2026-12-23-v08-t00-start.md) |
 | krepi/0.1/V08/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V09
