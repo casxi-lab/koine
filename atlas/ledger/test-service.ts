@@ -85,8 +85,10 @@ interface PullsFile {
   open?: PullInFile[];
 }
 
-/** A pull request's `head` as GitHub answers it, as far as the reconciler reads it. */
-const headOf = (p: PullInFile) => ({ repo: p.head_repo === null ? null : { full_name: p.head_repo ?? PULLS_REPO } });
+/** A pull request's `head` and `base` as GitHub answers them, as far as the reconciler reads them. */
+const ends = (p: PullInFile) => ({
+  head: { repo: p.head_repo === null ? null : { full_name: p.head_repo ?? PULLS_REPO } }, base: { repo: { full_name: PULLS_REPO } },
+});
 
 /**
  * GitHub's REST paths the reconciler reads (ledger/reconcile/github.ts), answered from `file` (read at
@@ -110,8 +112,8 @@ export function pullsStandIn(file: string): Server {
     if (url.pathname === base) {
       const state = url.searchParams.get('state');
       if (page > 1) return send(200, []);
-      if (state === 'closed') return send(200, (data.closed ?? []).map(p => ({ ...p, files: undefined, head_repo: undefined, head: headOf(p) })));
-      if (state === 'open') return send(200, (data.open ?? []).map(p => ({ number: p.number, closed_at: null, merged_at: null, updated_at: '', head: headOf(p) })));
+      if (state === 'closed') return send(200, (data.closed ?? []).map(p => ({ ...p, files: undefined, head_repo: undefined, ...ends(p) })));
+      if (state === 'open') return send(200, (data.open ?? []).map(p => ({ number: p.number, closed_at: null, merged_at: null, updated_at: '', ...ends(p) })));
     }
     const m = new RegExp(`^${base}/([0-9]+)/files$`).exec(url.pathname);
     if (m) {

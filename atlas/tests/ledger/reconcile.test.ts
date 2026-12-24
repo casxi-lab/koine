@@ -390,8 +390,8 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     await w3.rc.tick();
     expect(asks).toBe(2);
   });
-  /** Where a pull request's branch is, as GitHub answers it: a repository by name; null, a fork that is gone. */
-  const from = (repo: string | null) => ({ head: { repo: repo === null ? null : { full_name: repo } } });
+  /** Where a pull request's branch is, as GitHub answers it: a repository by name; null, a fork that is gone. `koine`: koine's name there. */
+  const from = (repo: string | null, koine = 'casxi-lab/koine') => ({ head: { repo: repo === null ? null : { full_name: repo } }, base: { repo: { full_name: koine } } });
   const OURS = from('casxi-lab/koine');
   it('the GitHub reader keeps closed pull requests without a merge at or after the last close handled, with their files, oldest first; a rate limit is RateLimited', async () => {
     const pages: Record<string, unknown> = {
@@ -462,7 +462,7 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     }) as unknown as typeof fetch;
     return { asked, pulls: githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f }) };
   };
-  const pull = (number: number, repo: string | null, closed: string | null) => ({ number, closed_at: closed, merged_at: null, updated_at: closed ?? '2026-12-06T09:00:00Z', ...from(repo) });
+  const pull = (number: number, repo: string | null, closed: string | null, koine?: string) => ({ number, closed_at: closed, merged_at: null, updated_at: closed ?? '2026-12-06T09:00:00Z', ...from(repo, koine) });
   it('a pull request from a fork, or from one that is gone, closed without a merge rejects no pending claim; koine\'s own does; a fork\'s files are not asked for (DD-520)', LIMIT, async () => {
     const lists = { closed: [pull(971, null, '2026-12-06T09:31:00Z'), pull(970, 'someone/koine', '2026-12-06T09:30:00Z')], open: [] };
     const g = github(lists);
@@ -470,11 +470,20 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     w.propose(A, 'start', START, {}); // 09:01
     await w.rc.tick();
     expect(w.written().map(e => payload(e).reason)).toEqual([]);
-    // GitHub's names do not tell case apart
-    lists.closed.unshift(pull(974, 'Casxi-Lab/koine', '2026-12-06T09:32:00Z'));
+    lists.closed.unshift(pull(974, 'casxi-lab/koine', '2026-12-06T09:32:00Z'));
     await w.rc.tick();
     expect(w.written().map(e => payload(e).reason)).toEqual(['the pull request koine#974 was closed without merging']);
     expect(g.asked).toEqual(['974']);
+  });
+  it('koine renamed, the agent\'s config not: its own pull requests count under the name GitHub gives now, a fork\'s under koine\'s old name does not (DD-520; review 1 M1)', async () => {
+    const now = 'casxi-lab/koine-renamed';
+    const g = github({
+      closed: [pull(976, now, '2026-12-06T09:33:00Z', now), pull(970, 'someone/koine', '2026-12-06T09:30:00Z', now)],
+      open: [pull(977, now, null, now), pull(972, 'casxi-lab/koine', null, now)],
+    });
+    expect((await g.pulls.closedUnmerged(ROOT_TIME)).map(p => p.number)).toEqual([976]);
+    expect([...(await g.pulls.openFiles())]).toEqual([START]);
+    expect(g.asked).toEqual(['976', '977']);
   });
   it('a pull request from a fork, or from one that is gone, left open keeps no claim from being rejected; koine\'s own does (DD-520)', LIMIT, async () => {
     const closed = [pull(974, 'casxi-lab/koine', '2026-12-06T09:32:00Z')];

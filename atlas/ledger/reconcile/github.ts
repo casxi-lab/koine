@@ -45,8 +45,11 @@ export interface GithubOptions {
   timeoutMs?: number;
 }
 
-/** `head.repo`: the repository its branch is in; null when that fork is gone. */
-interface PullJson { number: number; closed_at: string | null; merged_at: string | null; updated_at: string; head: { repo: { full_name: string } | null } }
+/** `head.repo`: the repository its branch is in; null when that fork is gone. `base.repo`: the one it is a pull request of. */
+interface PullJson {
+  number: number; closed_at: string | null; merged_at: string | null; updated_at: string;
+  head: { repo: { full_name: string } | null }; base: { repo: { full_name: string } };
+}
 
 export function githubPulls(o: GithubOptions): PullsReader {
   if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(o.repo)) throw new Error(`not a repository: ${o.repo}`);
@@ -67,8 +70,8 @@ export function githubPulls(o: GithubOptions): PullsReader {
     if (!r.ok) throw new Error(`GitHub ${path.split('?')[0]}: ${r.status}`);
     return (await r.json()) as T;
   }
-  /** Whether its branch is in the repository itself, not in a fork (DD-520). */
-  const own = (p: PullJson) => p.head.repo?.full_name.toLowerCase() === o.repo.toLowerCase();
+  /** Whether its branch is in the repository itself, not in a fork (DD-520): by GitHub's name for both, which a rename changes and `repo` may not follow. */
+  const own = (p: PullJson) => p.head.repo?.full_name === p.base.repo.full_name;
   async function files(n: number): Promise<string[]> {
     const out: string[] = [];
     for (let page = 1; page <= 30; page++) {

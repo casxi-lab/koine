@@ -324,7 +324,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
    state (`reconcile.mirror`: a stopped mirror holds the reconciler). Any error in a round is such an
    alarm (`import.alarm`), with the commit being read and why: `git`, `effectivity` (a commit whose
-   effectivity table does not read: the project session decides, as for the reconciler) or `unexpected`
+   effectivity table does not read: an agent that reads it is installed; the reconciler waits there
+   too, and `reconcile.json` changed alone does not move the mirror) or `unexpected`
    (anything else); the commit is read again every round, and the alarm goes once the mirror moves on
    (DD-471). Without `import.json` (lost, or
    deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds

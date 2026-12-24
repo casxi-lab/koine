@@ -73,7 +73,7 @@ export class LedgerRepo {
         maxBuffer: Infinity, input: o.input ?? '',
         env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...o.env },
       }, (e, out, err) => {
-        if (e?.signal) return reject(failed(`git ${args[0]}: killed (${e.signal}) after ${this.timeoutMs} ms`));
+        if (e?.signal) return reject(failed(`git ${args[0]}: killed (${e.signal})${err.trim() && `: ${err.trim()}`}`)); // the time limit, when it is why (exec.ts)
         const code = e ? e.code : 0;
         if (typeof code !== 'number') return reject(failed(`git ${args[0]}: ${e!.message}`)); // it did not start, or its output did not end
         if (code === 0 || (o.ok ?? []).includes(code)) return resolve({ code, out });

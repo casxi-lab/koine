@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { execWithin } from '../../ledger/exec.ts';
 import { LedgerRepo } from '../../ledger/export/repo.ts';
@@ -49,13 +49,19 @@ function standIn(body: string): { git: string; at: (name: string) => string } {
 /** Hold the main thread for `ms`, as other synchronous work does. */
 const nap = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
+/** Hold it until `there`: the time limit of a reading started before cannot come first. */
+function holdUntil(there: () => boolean): void {
+  const from = performance.now();
+  while (!there()) {
+    if (performance.now() - from > 30_000) throw new Error('the stand-in did not get there');
+    nap(10);
+  }
+}
+
 /** Hold it until the stand-in has ended and `ms` have passed. */
 function hold(pid: string, ms: number): void {
   const from = performance.now();
-  while (ended(pid) !== true) {
-    if (performance.now() - from > 30_000) throw new Error('the stand-in did not end');
-    nap(10);
-  }
+  holdUntil(() => ended(pid) === true);
   while (performance.now() - from <= ms) nap(10);
 }
 
@@ -92,32 +98,32 @@ describe('a git that ended while the main thread was held past the time limit', 
     expect(await line).toBe(C);
   });
 
-  it('is read whole when the thread is held again, past the time its output may stay open, before the end of it was read', async () => {
+  it('is read whole when the thread is held again at the limit, past the time its output may stay open, before any of it was read', async () => {
     const s = standIn(ANSWER);
     const line = new CliGit('.', s.git, LIMIT_MS).head();
+    // comes due with the limit, right after it: the time the output may stay open passes with no turn that reads
+    setTimeout(() => nap(5_200), LIMIT_MS);
     hold(s.at('pid'), LIMIT_MS);
-    // the limit has passed: held again at the end of the next turn, which reads what git wrote (on macOS not its end;
-    // on Linux its end too, and `line` is there before)
-    const again = new Promise<void>(resolve => {
-      setTimeout(() => setImmediate(() => {
-        nap(5_200);
-        resolve();
-      }), 0);
-    });
     expect(await line).toBe(C);
-    await again;
   });
 
   it('is read whole when a part was read before', async () => {
     const s = standIn(`printf '${C.slice(0, 7)}'\n: > "$d/part"\nwhile [ ! -e "$d/go" ]; do sleep 0.01; done\nprintf '${C.slice(7)}\\n'`);
-    const line = new CliGit('.', s.git, 3_000).head();
-    const turn = () => new Promise<void>(resolve => { setImmediate(resolve); });
-    while (!existsSync(s.at('part'))) await turn();
-    await turn(); // the event loop reads the part between two turns
-    await turn();
-    writeFileSync(s.at('go'), '');
-    hold(s.at('pid'), 3_000);
-    expect(await line).toBe(C);
+    // the limit comes when the case says so, not while the part is written and read; the hold is for execFile's own, which is not faked
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const line = new CliGit('.', s.git, 3_000).head();
+      const turn = () => new Promise<void>(resolve => { setImmediate(resolve); });
+      while (!existsSync(s.at('part'))) await turn();
+      await turn(); // the event loop reads the part between two turns
+      await turn();
+      writeFileSync(s.at('go'), '');
+      hold(s.at('pid'), 3_000);
+      vi.advanceTimersByTime(3_000);
+      expect(await line).toBe(C);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -131,7 +137,7 @@ describe('a git that has not ended at the time limit, or whose output has not', 
       killed,
       killed,
       `Error: git rev-parse: Command failed: ${s.git} -C . -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 rev-parse origin/main\n${passed}`,
-      `RepoGitError: git rev-parse: killed (SIGKILL) after ${LIMIT_MS} ms`,
+      `RepoGitError: git rev-parse: killed (SIGKILL): ${passed}`,
       `Error: git rev-parse: Command failed: git -C . rev-parse origin/main\n${passed}`,
       `GitReadError: git cat-file --batch: killed (SIGKILL): ${passed}`,
     ]);
@@ -140,19 +146,27 @@ describe('a git that has not ended at the time limit, or whose output has not', 
 
   it('is killed, and does not wait for its own child that holds the output (ssh, under fetch)', async () => {
     const r = await Promise.all(READINGS.map(async ([name, read]) => {
-      const s = standIn('sleep 25 &\necho $! > "$d/child"\nwait');
-      const why = await read(s.git, 1_500).then(() => 'read', String);
+      const s = standIn('sleep 120 &\necho $! > "$d/child"\nwait');
+      const answer = read(s.git, LIMIT_MS).then(() => 'read', String);
+      holdUntil(() => ended(s.at('child')) !== undefined);
+      const why = await answer;
       return { name, failed: /killed \(SIGKILL\)|Command failed/.test(why), childEnded: ended(s.at('child')) };
     }));
     expect(r).toEqual(READINGS.map(([name]) => ({ name, failed: true, childEnded: false })));
   });
 
   it('is no answer with any exit code while its child holds its stdout; with its stdout read to the end, it is', async () => {
-    const child = (output: string, code: number) => standIn(`printf '${C}\\n'\nsleep 25 ${output} &\necho $! > "$d/child"\nexit ${code}`);
-    const read = (git: string) => onPath(git, () => readGit('.', HEAD, [0, 1], 1_500)).then(x => `exit ${x.code}: ${x.out.trim()}`, String);
-    const open = 'GitReadError: git rev-parse origin/main: its output was still open 5000 ms after its time limit of 1500 ms passed';
+    /** What `f` reads of a stand-in that ends with `code` before the limit; its child's stdout goes to `output`. */
+    const read = (output: string, code: number, f: (git: string) => Promise<string>) => {
+      const s = standIn(`printf '${C}\\n'\nsleep 120 ${output} &\necho $! > "$d/child"\nexit ${code}`);
+      const answer = f(s.git).catch(String);
+      hold(s.at('pid'), 0);
+      return answer;
+    };
+    const whole = (git: string) => onPath(git, () => readGit('.', HEAD, [0, 1], LIMIT_MS)).then(x => `exit ${x.code}: ${x.out.trim()}`);
+    const open = `GitReadError: git rev-parse origin/main: its output was still open 5000 ms after its time limit of ${LIMIT_MS} ms passed`;
     expect(await Promise.all([
-      read(child('', 0).git), read(child('', 1).git), READINGS[3][1](child('', 0).git, 1_500).catch(String), read(child('>/dev/null', 0).git),
+      read('', 0, whole), read('', 1, whole), read('', 0, git => READINGS[3][1](git, LIMIT_MS)), read('>/dev/null', 0, whole),
     ])).toEqual([open, open, open.replace('GitReadError: git rev-parse origin/main', 'RepoGitError: git rev-parse'), `exit 0: ${C}`]);
   });
 

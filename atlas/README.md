@@ -3116,9 +3116,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   as changed, against its old path (`--find-renames`).
 - `ledger/exec.ts` (`execWithin`): the time limit git runs under here, in the agent's reading of main
   (`koine-main.ts`) and in the export (60 seconds each), in the import's and the plan's readings (120,
-  `cat-file --batch` among them) and in the periodic review's own (300; 600 for its `cat-file --batch`). At
-  the limit git is killed and its output left open, so a git that had ended while other work held the main
-  thread is read whole, with no error (DD-511): execFile's own `timeout` closes the output first, and gives
+  `cat-file --batch` among them) and in the periodic review's own (300; 600 for the
+  `cat-file --batch` of the references it reads again). At the limit git is killed and its output left
+  open, so a git that had ended while other work held the main thread is read whole, with no error (DD-511): execFile's own `timeout` closes the output first, and gives
   such a git empty or cut short with exit 0 (DD-500; nodejs/node#56430). What is still open 5 seconds later
   is closed (a git killed in a `fetch` leaves its ssh holding its stderr) and the read fails, whatever the
   exit code, unless git ended by itself and its stdout was read to the end. An error the limit causes says
@@ -3221,7 +3221,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   token of the agent's user for koine only, Metadata: Read and Pull requests: Read
   (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's; `api`, GitHub's REST URL, only the test
   service sets). Only koine's own pull requests are read, those whose branch is in the repository itself
-  (`head.repo` is `repo`, in any case): koine is public, so one from a fork, or from a fork that is gone,
+  (`head.repo` and `base.repo` have one name, whatever `repo` still calls it): koine is public, so one
+  from a fork, or from a fork that is gone,
   rejects nothing when it is closed and holds nothing back while it is open, and its files are not asked
   for (DD-520). A pending claim of a record such a
   pull request changed, proposed before it closed, with no open pull request changing the record, is
@@ -3283,7 +3284,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   rewrite with `main-rewritten` too; verification 1 N4 of koine/0.3/A05/T02), and a DD is registered for what the rewrite
   dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
   it), either an agent that reads it is installed, or `through` is set to that commit (its records
-  not reconciled, a DD registered). Any other damaged state file can be deleted, `import.json` and
+  not reconciled, a DD registered). The mirror meets that table first, on the commit that
+  brings it, and holds the reconciler (its own alarm `effectivity`, DD-471): `reconcile.json` changed
+  alone does not move it, an agent that reads the table does. Any other damaged state file can be deleted, `import.json` and
   `reconcile.json` together too: the mirror rebuilds its state from the ledger and main (Import,
   `mirror.ts`), and the reconciler then primes and rebuilds its own as above (review 1 M2 of
   koine/0.3/A05/T02). Within the window of the next item, `import.json` deleted in either case
@@ -3556,7 +3559,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   (koine/0.4/A00/T00 D4, DD-471): `effectivity` for an effectivity table that does not read (the
   reconciler's code: it reads the table of the commit's first parent, so the mirror meets a bad one first,
   on the commit that brings it), `unexpected` for the rest. One thrown while the agent sends the events may
-  leave a part of them stored: the next round computes the commit again and the agent skips those.
+  leave a part of them stored: the next round computes the commit again and the agent skips those. One of a
+  state that did not save, the mirror being where the reconciler is, goes at the next round.
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The same commit and the
