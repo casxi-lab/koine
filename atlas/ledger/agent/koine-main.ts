@@ -13,7 +13,6 @@
 // git runs asynchronously, off the event loop, with a time limit, no terminal prompt and a low-speed
 // limit for HTTP, so a stalled fetch never holds the socket.
 
-import { execFile } from 'node:child_process';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -22,6 +21,7 @@ import { ledgerSpec } from '../spec-json.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.ts';
 import { KNOWN, type SnapshotType } from '../export/snapshot.ts';
 import { effectivityRows } from './effectivity.ts';
+import { execWithin } from '../exec.ts';
 import { AddOrder, PlanCache, readPlan, type PlanAt } from '../plan.ts';
 import { GitTree } from '../import/tree.ts';
 
@@ -59,8 +59,8 @@ export class KoineMain {
 
   private run(args: string[]): Promise<string> {
     return new Promise((resolve, reject) => {
-      execFile(this.git, ['-C', this.repo, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
-        encoding: 'utf8', maxBuffer: 64 << 20, timeout: this.timeoutMs, killSignal: 'SIGKILL',
+      execWithin(this.timeoutMs, this.git, ['-C', this.repo, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
+        maxBuffer: 64 << 20,
         env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
       }, (e, out) => (e ? reject(new Error(`git ${args[0]}: ${e.message}`)) : resolve(out)));
     });

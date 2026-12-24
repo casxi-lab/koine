@@ -5,8 +5,9 @@
 
 import { factsIndex, ledgerFacts, type FactsIndex } from '../shared/ledger/facts.ts';
 import { activeSlots, type PlanStage, type Slots } from '../shared/ledger/next.ts';
-import { replay, type Group, type LedgerEvent } from '../shared/ledger/projection.ts';
+import type { Group, LedgerEvent } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
+import { replayExport } from '../ledger/spec-json.ts';
 
 /** The main group's projection of a run's events and the facts beside it: the same for every stage asked for, none of which changes them. */
 const readings = new WeakMap<readonly LedgerEvent[], { spec: LedgerSpec; group: Group; index: FactsIndex }>();
@@ -17,6 +18,6 @@ const readings = new WeakMap<readonly LedgerEvent[], { spec: LedgerSpec; group: 
  */
 export function ledgerSlots(spec: LedgerSpec, plan: PlanStage, events: readonly LedgerEvent[]): Slots {
   let read = readings.get(events);
-  if (read?.spec !== spec) readings.set(events, read = { spec, group: replay(spec, events).groups.main, index: factsIndex(spec, events) });
+  if (read?.spec !== spec) readings.set(events, read = { spec, group: replayExport(spec, events).groups.main, index: factsIndex(spec, events) });
   return activeSlots(plan, ledgerFacts(spec, read.group, plan.project, read.index, plan.stage), spec);
 }

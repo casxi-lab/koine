@@ -461,7 +461,8 @@ export function t56Lines(tables: ReadonlyMap<string, string>): TaskLine[] | unde
 export function exportRenderer(o: () => RenderOptions): (project: string, stage: string, tables: ReadonlyMap<string, string>, input?: { group: Group; events: readonly LedgerEvent[] }) => string | undefined {
   return (project, stage, tables, input) => {
     if (!input) return undefined;
-    const hasFacts = input.events.some(e => e.type === 'genesis' && e.subject === project && isObj(e.payload) && e.payload.fact !== 'id.floor');
+    // A project founded on the ledger has no imported row: its page is rendered from its cutover on.
+    const hasFacts = input.events.some(e => e.subject === project && ((e.type === 'genesis' && isObj(e.payload) && e.payload.fact !== 'id.floor') || e.type === 'cutover'));
     if (!hasFacts) return undefined;
     const work = t56Work(tables);
     const lines = t56Lines(tables);

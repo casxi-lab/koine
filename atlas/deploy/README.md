@@ -19,7 +19,7 @@ data (the bundles).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `server.py` (both listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `server.py` (both listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
@@ -50,6 +50,8 @@ means a login. `GET` and `HEAD` only.
 - `/api/status`: the pusher's last report (`pusher`: `failures` in a row, `since`, `lastError`,
   `receivedAt`; `null` before the first) and the current bundle's summary (`current`), `private,
   no-store`; the site shows a banner from 3 failures in a row.
+- `/api/live`: the ledger's new events and the changed topics, for a page that stays open
+  (its own paragraph below); `GET` only.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
   `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards and the search
   shards `docs/search-<name>.json`, whose manifest `search.json` is), `404` before the first upload;
@@ -59,6 +61,46 @@ means a login. `GET` and `HEAD` only.
   scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets
   `max-age=31536000, immutable`).
+
+**Following the ledger (8080, `GET /api/live`; `atlas_server/live.py`).** Keeps an open page up to date
+without a reload. It only reads: nothing is stored anywhere. A page loads once from the top, then asks
+again and again with the seq and the mark it holds, and applies the events itself (`applyEvent` of
+`shared/ledger/projection.ts`).
+
+| Request | When | Answer (JSON, `private, no-store`) |
+|---|---|---|
+| `GET /api/live` | a load from the top | `build` (the server's commit), `mark`, `topics` (all); with a ledger also `seq`, `hash`, `at` (the `at` of the event at that seq; `null` for an empty ledger), `spec` (the ledger spec) and `projection`, all of one moment |
+| `GET /api/live?after=<seq>&mark=<mark>` | events after `after`, or topics changed since `mark` | at once: `build`, `mark` (the new one), `events` (in order, at most 500; ask again for more), `topics` (the changed ones) |
+| same | nothing new | held for 25 seconds at most, and answered when something is; else `events` and `topics` empty |
+| same | `after` is past the ledger's head, or before the events kept | `{"build": …, "reload": true}`: load from the top again |
+
+- **Events kept.** The last 2,000 in memory (`KEEP`), about a day of writing, read from the store at start:
+  a restart of the server does not make the open pages load again. `after` may be as low as the seq before
+  the earliest kept. One thread follows the ledger and the pages wait on that thread, so the number of
+  waiting pages does not change what the database is asked. When the ledger is replaced by another (its
+  head goes back, or an event does not follow the last one), the events are read anew; a page notices by
+  `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. Today there is
+  one, `status`, the same value as `/api/status`. To add one, call `hub.publish("<name>", value)`
+  (JSON) once at the start and again whenever the value may have changed, as `make_servers` does for
+  `status`; a value equal to the current one wakes nobody, and the endpoint does not change. `mark` is
+  opaque: it belongs to one start of the server, and an unknown one (after a restart) brings every topic
+  once more.
+- **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
+  `after` is still required but not looked at.
+- **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
+  ledger's part of a load is encoded once per seq and shared by the pages that load at it; the topics and
+  the mark are always those of the moment.
+
+| Refusal | Status |
+|---|---|
+| no login header | `401` |
+| a method other than `GET` (`HEAD` too) | `405`, `Allow: GET` |
+| `after` missing beside `mark`, or not a decimal integer (at most 16 digits); a parameter given twice or unknown | `400` |
+| the ledger cannot be read (it is tried again every 5 seconds; the waiting pages are answered too), or the server is stopping | `503` with `Retry-After: 5`; the answer does not say why, the server's log does |
+| anything else (a bug) | `500` |
+
+On SIGTERM the waiting pages get their empty answer at once, before the ledger closes.
 
 **Upload (8081).** Only `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`, other paths
@@ -73,7 +115,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 | gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
-| over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
+| over 128 MiB compressed, 512 MiB unpacked or 4096 files | `413` |
 | not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
@@ -88,14 +130,17 @@ the limit.
 `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
 atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
 checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
-beyond the two previous ones are deleted after the switch. One replica, one upload at a time. All of
-it is generated, so a lost volume is a re-push.
+beyond the two previous ones are deleted after the switch. One replica, one upload at a time. The volume
+holds up to four bundles at once (the current one, the two previous ones and the one being unpacked),
+each at its unpacked size plus that of its `.gz` files; an upload that does not fit is a `507`, and the
+server goes on serving the bundle it has. All of it is generated, so a lost volume is a re-push.
 
 ## Image
 
 The repository's `.github/workflows/atlas-image.yml` runs `npm ci` and `vite build` (asserting no
 `dist/data`), writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
-(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the
+(`npm run ledger:spec`; the build fails without it, and the file is not committed; its shapes ask for
+the form of a project's names, not for the projects there are: [Ledger](#ledger)), then builds the
 `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`; on a pull request that is all, with no test. On
 `main` (and on `workflow_dispatch`) it also runs the server and pusher tests (Python 3.13, the driver
 from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`) and the smoke test
@@ -130,7 +175,13 @@ database, user and schema. `--ledger-schema` names the schema (default `ledger`;
 digits and `_`). A schema or table that does not exist is a new ledger, created only with
 `--ledger-init` (once, on a new database), so a wrong database or schema never starts a new chain.
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
-carries). The ledger token must have at least 32 characters and differ from the upload token, else
+carries). Of what comes from the project key table (project keys, tasks, criterion references, count
+keys, findings, decisions, prefixes, stages and a finding event's basis) the server checks the form
+only, not which there are: the ledger agent checks the names against main's key table before it signs,
+and CI against the export. So a project founded after the image was built needs no new image; a change
+of the event kinds, the enumerations or the limits does ([Deployment items](#deployment-items), item
+1). The server keeps a prefix its image's page does not have with the project of its first lease or
+floor. The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081
 need their own Gateway routes (today only `PUT /api/bundle` is routed there; see
 [Deployment items](#deployment-items)).
@@ -161,8 +212,9 @@ any mismatch stops the server, naming the seq. The projection is then the replay
 An event stored whose projection then fails (a bug, never a writer's mistake) marks the ledger
 broken: every later write, quote and state is `503` until a restart, which names the event. A store
 that cannot be reached at start, or later, does not stop the server: the pages are served, the
-ledger answers `503` with `Retry-After: 5` and reconnects at most every 5 seconds; a store first
-reached after the start goes through the same checks, and one that fails them stops the server. After
+ledger answers `503` with `Retry-After: 5` and reconnects at most every 5 seconds (without a request
+too: the thread behind `/api/live` asks for it); a store first reached after the start goes through the
+same checks, and one that fails them stops the server. After
 a reconnection, events in the store beyond the server's head (written by a server before it) are
 checked and applied; a store behind the server's head (a failover that lost answered events) breaks
 the ledger on every path, the long poll included. The long poll reads on one read connection
@@ -192,7 +244,8 @@ projection.
 | anything else (a bug); the answer is JSON and the log names only the exception's class | `500` |
 
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
-judges no rule (an event against a guard but right in form is stored).
+judges no rule (an event against a guard, or of a project main does not have, but right in form is
+stored).
 
 ## Ledger agent
 
@@ -228,7 +281,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
 4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
    session can move its `origin/main`; the agent fetches it with the system's git every
    `fetchMinutes` (default 5; asynchronously, with a time limit, so a stalled fetch never holds the
-   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved (it
+   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved, so it
+   takes up a project founded on the ledger with that fetch, with nothing installed again (it
    needs a read-only credential for the repository, or a separate launchd job of the agent's user
    that fetches). Then the config, a JSON file owned by root (0644, or the agent's user with 0600),
    in a directory the owner's user cannot write: the agent refuses to start when the config or
@@ -246,7 +300,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    `TMPDIR` the directory of step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as
    root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
    `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
-   building and installing the bundle again (the lease sizes, among others, are the installed code's), and the
+   building and installing the bundle again (the lease sizes, among others, are the installed code's; the
+   prefixes of a project founded later take the starting sizes and need no new bundle), and the
    plist too when the template changed: launchd reads it when the job is loaded, so boot the job out and bootstrap
    it again.
    Every directory above the bundle, `peercred.node`, the config, the Node and the plist is owned by
@@ -300,7 +355,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
    [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
    like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
-   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   closed without a merge; with it, only koine's own count, not those from forks (DD-520). At its first start (and whenever `reconcile.json` is missing) it primes:
    it walks main's first-parent history from the root to `since` (about a thousand commits, read
    with git, nothing written; about a minute) for the denominators the records froze and where each
    decision was first recorded. When the ledger already holds its events (the state file was
@@ -319,8 +374,14 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    TSV (columns `subject`, `field`, `value`, optionally `record`) of the values the projects confirmed for the candidate
    table, a regular file of root or the agent that no one else may write. The state is `import.json` in
    the agent's state directory (the import's held closes, how far the mirror went, each project's last
-   commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
-   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   commit imported, and in `founded` the founding commit of each project founded on the ledger, of
+   which nothing is imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Any error in a round is such an
+   alarm (`import.alarm`), with the commit being read and why: `git`, `effectivity` (a commit whose
+   effectivity table does not read: an agent that reads it is installed; the reconciler waits there
+   too, and `reconcile.json` changed alone does not move the mirror) or `unexpected`
+   (anything else); the commit is read again every round, and the alarm goes once the mirror moves on
+   (DD-471). Without `import.json` (lost, or
    deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
    imported facts of is not imported whole again (its facts would go back to the start commit): the
    state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
@@ -333,8 +394,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    than the old one wrote it. So a reinstall keeps `import.json`, and after it lets the mirror follow
    a new commit of main before anything that may lose the state; a `state-lost` before then is the
    project session's to decide, as After a stop says. `reconcile.confirmed` is read once, at the
-   start: restart the agent after changing it. The export writes each imported
-   project's rendered `status.md`. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
+   start: restart the agent after changing it. The export writes the rendered `status.md` of each
+   project imported or, founded on the ledger, cut over. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
    `{ "dir": …, "recursive": true|false }`, the directories of the owner's answer files the import
    and the mirror fill the decided decisions from (T57's `answer_file` and `sha256`; what is read and
    how: [../README.md](../README.md#import), `answers.ts`), each relative to `import.artifacts` or
@@ -466,6 +527,35 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    and installs the bundles again, together. The agent and its bundles are installed again with the
    image only when `atlas/shared/ledger/` or the projection changes: koine/0.3/A05/T05 (the store
    moved to PostgreSQL) changes neither, and its image is pinned without installing them again.
+
+   Which merges need a new image, and in what order (DD-517). The server reads only its image's ledger
+   spec, while the agent makes its own from its code and from `docs/governance/metadata.md`, which it
+   reads again at every move of main. A merge that changes what `npm run ledger:spec` writes (an event
+   kind or its payload, an enumeration such as 严重度, 工作状态 or 验证结果, a limit, a shape that is
+   not made from the project key table) therefore needs the new image first: with the older one the
+   server refuses what the agent signs by the new spec (`server-400`), and the reconciler stops, for
+   every project, at the first commit whose claims are refused. So pin the image of such a merge
+   before anything that needs it is written, and before the agent is installed again, when it is. A
+   new or changed row of the project key table changes only the lists made from it (`projects`,
+   `prefixes`, `leaseSizes`), which the server does not need up to date: it takes neither a new image
+   nor a reinstall.
+
+   The reinstall that brings in koine/0.4/A05/T02 goes in this order:
+
+   1. Pin the server's new image and read it back: the server starts (it checks every stored event
+      under its new spec), answers, and still holds the head (seq, hash) it had before.
+   2. Install the ledger agent, its rebuild and the helper from the same commit (item 6; steps 2 and 5
+      of [Ledger agent](#ledger-agent)), `import.json` kept (step 9).
+   3. Only then merge the founding pull request of a project founded on the ledger. The older agent
+      walks past the founding commit without noting it, and installing the new one afterwards does not
+      make up for it: the project's `cutover` stays refused (`not-mirrored`) until the mirror's state
+      is rebuilt.
+
+   Once the events of a project founded this way are stored, the server cannot go back to an image whose
+   spec knows projects and prefixes by name (any from before koine/0.4/A05/T02): at its start it checks
+   every stored event, and stops at the first that spec does not know. The same holds once any other
+   event the older spec refuses is stored, such as a finding's basis that is an answer of kamp. What goes
+   wrong from then on is mended forward, with a newer image (OD-D682).
 2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
    Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
    `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name. A long
@@ -536,7 +626,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    superuser: PGO does not drop databases).
 8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
    koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
-   private repository of the organization casxi-lab: the token's resource owner is that organization,
+   repository of the organization casxi-lab: the token's resource owner is that organization,
    which must allow fine-grained personal access tokens and may hold the request until an owner of
    the organization approves it. Repository access: the koine repository only; repository
    permissions: Pull requests: Read, and Metadata: Read, which GitHub adds to every fine-grained token;
@@ -601,6 +691,26 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    7. The old sqlite3 file (with its `-wal` and `-shm`) stays on the volume as evidence, its SHA-256
       recorded. To read the database, use the driver or `COPY … TO STDOUT`, not psql's display, which
       drops noncharacters such as U+10FFFF.
+13. **A reading of the live endpoint through the login** (koine/0.4/A00/T01): taken once the image with
+   `atlas_server/live.py` is deployed, and recorded where the deployment is. It is a reading, not a
+   criterion of any task: no test reaches the authentik outpost or Cloudflare, and either might cut or
+   buffer an answer that is held for 25 seconds. The request timeout of the route to the pages port must be
+   at least 60 seconds: check that first. With the login cookie of a browser's session in a file only its owner
+   can read (`cookie`, one line `Cookie: <name>=<value>`, removed afterwards), on the public name, then
+   on the internal one:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; a = json.load(sys.stdin); print(a["seq"], a["mark"])'
+   curl -sS -H @cookie -w '\nstatus %{http_code} first byte %{time_starttransfer} s total %{time_total} s\n' \
+     'https://<name>/api/live?after=<seq>&mark=<mark>'
+   ```
+
+   Three things are read: with nothing new, the second command ends after about 25 seconds with `200` and a
+   whole answer of empty `events` and `topics` (not a `502`, `504` or `524`, nor a redirect to the login:
+   then the cookie has expired); the first byte comes with the end, since the server sends nothing before;
+   and run again while an event is written (or a bundle uploaded), it ends at that moment with the event (or
+   the topic), not at the 25 seconds. If something in front cuts the wait, `WAIT` in `live.py` is made
+   shorter than the limit found.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -672,7 +782,9 @@ lock is held and ends.
   hour's time limit, an exception), gives a result of one error `ledger-review-failed` saying why, so
   `/quality` shows the failure; the whole output is in `<state>/review/last-failure.log`. It changes nothing
   of what was uploaded, and is not counted among the pusher's failures.
-- An update that fails while a review runs is counted and reported as a failed run is, and the next look
+- After an update that failed no review starts: the run ends and the next one tries the site first. (Should
+  every update fail because of the kept result, delete `<state>/review/review.json`.) An
+  update that fails while a review runs is counted and reported as a failed run is, and the next look
   tries again.
 - A result the extractor refuses (exit 2 with it and none without it: written by another generator, or
   damaged) is dropped: the log says so, the site is updated without it, and the review runs at once, or,
@@ -733,10 +845,11 @@ python3 pgtemp.py stop --dir <that directory>
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
 TypeScript contract), both listeners (outpost header, headers, gzip, ETag, history fallback, token
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
-re-activation, restart), and the pusher (deterministic tarball, refusal of invalid bundles, the
-volume check, the token sources, change detection and mirror isolation against local git remotes and
-a local server, dry runs, the lock, and the killing of a command's process group at its time limit
-and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
+re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of
+events kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), and the
+pusher (deterministic tarball, refusal of invalid bundles, the volume check, the token sources, change
+detection and mirror isolation against local git remotes and a local server, dry runs, the lock, and the
+killing of a command's process group at its time limit and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
 a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
 lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.

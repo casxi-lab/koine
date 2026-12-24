@@ -607,10 +607,13 @@ class EndToEndTest(unittest.TestCase):
             with mock.patch("urllib.request.urlopen", side_effect=broken), self.assertRaises(PushError):
                 p.request("t")
 
-    def test_an_update_that_fails_does_not_hold_the_review_up(self):
+    def test_after_an_update_that_fails_the_site_is_tried_again_before_a_review(self):
         p, out = self.pusher_with(ReviewingGenerator, failing=1)
+        self.assertEqual((p.run(), p.ran, p.reviews), (1, [], [None]), out.getvalue())
+        self.assertEqual(json.loads((self.state / "failures.json").read_text())["failures"], 1)
+        p, out = self.pusher_with(ReviewingGenerator)
         self.assertEqual(p.run(), 0, out.getvalue())
-        self.assertEqual((p.ran, p.reviews, len(p.generated)), ([None], [None, self.state / "review" / "review.json"], 1))
+        self.assertEqual((p.ran, p.reviews), ([None], [None, self.state / "review" / "review.json"]))
         self.assertFalse((self.state / "failures.json").exists())
 
     def test_the_files_of_the_pusher_before_are_taken_over(self):

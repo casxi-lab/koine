@@ -8,7 +8,7 @@
 // empty, damaged or not readable) is a read that failed, a GitReadError with the path and the blob, as
 // git.ts gives for its own reads (koine/0.3/A05/T09 D2; DD-453, DD-457). Neither is kept in the cache.
 
-import { execFile, spawn } from 'node:child_process';
+import { execWithin } from '../exec.ts';
 import { GitReadError } from '../reconcile/git.ts';
 
 export interface TreeEntry { path: string; blob: string }
@@ -50,8 +50,8 @@ const brief = (stderr: string): string => {
  */
 export function readGit(repo: string, args: readonly string[], ok: readonly number[] = [0], timeoutMs = 120_000): Promise<{ code: number; out: string; err: string }> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], {
-      encoding: 'utf8', maxBuffer: 512 << 20, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LANGUAGE: 'en' },
+    execWithin(timeoutMs, 'git', ['-C', repo, ...args], {
+      maxBuffer: 512 << 20, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LANGUAGE: 'en' },
     }, (e, out, err) => {
       const x = e as (Error & { code?: unknown; signal?: string | null }) | null;
       const code = x ? (typeof x.code === 'number' ? x.code : -1) : 0;
@@ -63,46 +63,37 @@ export function readGit(repo: string, args: readonly string[], ok: readonly numb
 
 const BATCH = ['cat-file', '--batch'];
 
-/** `git cat-file --batch` on the names: the texts of those it gives, and its stderr. */
+/**
+ * `git cat-file --batch` on the names: the texts of those it gives, and its stderr. Fewer answers than names, or one
+ * cut short, is a read that failed whatever the exit code, never a text (DD-511).
+ */
 function batch(repo: string, names: readonly string[], timeoutMs: number): Promise<{ texts: Map<string, string>; err: string }> {
   return new Promise((resolve, reject) => {
     const texts = new Map<string, string>();
     if (names.length === 0) return resolve({ texts, err: '' });
-    const p = spawn('git', ['-C', repo, ...BATCH], { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      p.kill('SIGKILL');
-    }, timeoutMs);
-    const chunks: Buffer[] = [];
-    let err = '';
-    p.stdout.on('data', (b: Buffer) => chunks.push(b));
-    p.stderr.setEncoding('utf8').on('data', (x: string) => (err += x));
-    p.stdin.on('error', () => undefined); // a killed process closes its stdin: the close below reports it
-    p.on('error', e => {
-      clearTimeout(timer);
-      reject(new GitReadError(BATCH, e.message, ''));
-    });
-    p.on('close', (code, signal) => {
-      clearTimeout(timer);
-      if (timedOut) return reject(new GitReadError(BATCH, `no answer in ${timeoutMs} ms; killed`, ''));
-      if (code !== 0) return reject(new GitReadError(BATCH, code ?? `killed (${signal})`, brief(err)));
-      const all = Buffer.concat(chunks);
+    execWithin(timeoutMs, 'git', ['-C', repo, ...BATCH], {
+      input: `${names.join('\n')}\n`, encoding: 'buffer', maxBuffer: Infinity, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }, (e, all, err) => {
+      if (e) return reject(new GitReadError(BATCH, typeof e.code === 'number' ? e.code : e.signal ? `killed (${e.signal})` : e.message, brief(err)));
       let i = 0;
       for (const name of names) {
         const nl = all.indexOf(0x0a, i);
-        const header = all.subarray(i, nl).toString('utf8').split(' ');
-        if (header[1] === 'missing') {
+        const header = all.subarray(i, nl === -1 ? all.length : nl).toString('utf8');
+        if (nl !== -1 && header.endsWith(' missing')) {
           i = nl + 1;
           continue;
         }
-        const size = Number(header[2]);
-        texts.set(name, all.subarray(nl + 1, nl + 1 + size).toString('utf8'));
-        i = nl + 1 + size + 1;
+        const size = / ([0-9]+)$/.exec(header)?.[1];
+        const end = nl + 1 + Number(size);
+        // The text is there whole when the newline git writes after it is.
+        if (nl === -1 || size === undefined || all[end] !== 0x0a) {
+          return reject(new GitReadError(BATCH, 0, `no whole answer for ${name}: ${JSON.stringify(header.slice(0, 200))}\n${brief(err)}`));
+        }
+        texts.set(name, all.subarray(nl + 1, end).toString('utf8'));
+        i = end + 1;
       }
       resolve({ texts, err });
     });
-    p.stdin.end(`${names.join('\n')}\n`);
   });
 }
 
