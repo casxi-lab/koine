@@ -3089,10 +3089,11 @@ project.
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
   the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, with
-  what the batches since left unchecked. The batches with a record merged after that one are taken in
-  turn, by number; a batch leaves the criteria planned for it that no record merged before the first
-  record of a later batch checks. A decision record counts so whatever its number, but is no batch's
-  first record, so one that merges after the next batch's record does not change the batches after it.
+  what the batches since left unchecked. The batches up to the last with a record merged after that
+  one are taken in turn, except those whose record is not after it: they are done with. A batch
+  leaves the criteria planned for it that no record merged before the first record of a later batch
+  checks. A decision record counts so whatever its number, but is no batch's first record, so one
+  that merges after the next batch's record does not change the batches after it.
   - A stopped batch, one whose last record, decision records aside, is a stop record (OD-D637; 0.3's
     DD-411): what it leaves goes to the next batch, and every batch after it moves one on (`moved`). So
     with D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next
@@ -3101,14 +3102,15 @@ project.
     0.3's DD-459): what it leaves joins the next batch, ahead of that batch's own, and the others stay
     (`joined`); a criterion planned for a later batch is not added again, and without a next batch what is
     left makes one. So with D1 and D5, D2, D3 planned and only D1 checked in batch 1, the next is
-    `批 2，D2、D5`, then `批 3，D3`. A number only decision records have is read so too: the next batch is
-    the one after it (`currentBatch`, below).
+    `批 2，D2、D5`, then `批 3，D3`. A number that only decision records have (the next batch is the one
+    after it: `currentBatch`, below), or that no record has, is read so too.
   - Nothing changes where nothing is left: every criterion checked, a batch planned as `[]`, or one the
     plan does not list. A record that writes `batches` is read as it writes them. Whether the budget
     holds the batches is not judged here: `write-stop` still comes of the budget used.
 - `reviewLimit` gives the review rounds a batch may have (TS-07; koine/0.4/A01/T01 D3; 0.3's DD-232):
   `review_limits` of the latest merged record that writes it, moved on with the batches by the stops
-  merged after that record (`moved`: the next batch takes the stopped one's). `nextSteps` gives
+  merged after that record (`moved`: the next batch takes the stopped one's), also where a record
+  since, the stop record included, writes `batches` again. `nextSteps` gives
   `write-stop` once round limit + 1 of the batch in flight has started, while its phase is `review`,
   `fixing` or `verifying` and a criterion of the task is not effective: the last round, its fixes and
   their check are within the limit, and a batch past its review (`awaiting-owner`, `ready`,

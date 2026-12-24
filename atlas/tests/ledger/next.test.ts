@@ -680,6 +680,22 @@ describe('the criteria of the batch after one that left some unchecked: a stoppe
     expect(next([plan, one, rec(A, 'batch', { batch: 2, checked: ['D3'] }), late], ['D3'])).toEqual(['批 3，D5', 3, ['D5']]);
   });
 
+  it('a decision record of a batch whose own record is, or came before, the one that writes `batches`: that batch is done with, what it checked is not left again (koine#1925 review 1)', () => {
+    const none = rec(A, 'decision', { batch: 1, unchecked: 1 });
+    // the batch record writes its own number too (kyto/0.2/E00/T00), or a plan change after it writes the plan whole
+    expect(next([start, { ...b1, batches: start.batches }, none])).toEqual(['批 2，D3', 2, ['D3']]);
+    expect(next([start, b1, { ...rec(A, 'plan-change', { batches: start.batches }), path: 'progress/history/koine/2026-12-02-plan-change.md' }, none])).toEqual(['批 2，D3', 2, ['D3']]);
+  });
+
+  it('a batch number that no record has is an ordinary batch: what the batches before it left goes on past it (koine#1925 review 1)', () => {
+    const plan = { ...start, batches: { 1: ['D1', 'D2', 'D4'], 2: ['D3'], 3: ['D5'], 4: ['D6'] } };
+    const three = rec(A, 'batch', { batch: 3, checked: ['D3', 'D5'] });
+    expect(next([plan, { ...b1, checked: ['D1', 'D2'] }, three], ['D3', 'D5'])).toEqual(['批 4，D4、D6', 4, ['D4', 'D6']]);
+    // after a stopped batch: D4 passes batch 2, which has no record, and batch 3; the plan's batch 3 is batch 4
+    expect(next([plan, rec(A, 'stop', { batch: 1, checked: ['D1', 'D2'] }), { ...three, checked: ['D3'] }], ['D3'])).toEqual(['批 4，D4、D5', 4, ['D4', 'D5']]);
+    expect(next([plan, b1, { ...three, checked: ['D3', 'D4', 'D5'] }], ['D3', 'D4', 'D5'])).toEqual(['批 4，D6', 4, ['D6']]);
+  });
+
   it('since is by the records\' merge order: a stop merged before the plan change that writes `batches` moves nothing (DD-207)', () => {
     // by the plan's order the plan change comes before the stop; by the ledger's record.merged it merged after it
     const pc = { ...rec(A, 'plan-change', { batches: { 2: ['D5'], 3: ['D3'] } }), path: 'progress/history/koine/2026-12-03-a00-t00-plan-change.md' };
@@ -746,6 +762,28 @@ describe('the review rounds a batch may have (`review_limits`; DD-232; koine/0.4
     expect(of(b1, rec(A, 'batch', { batch: 2, unchecked: 1 }))).toEqual([4, undefined]);
     // a stopped batch without a limit leaves the next one without
     expect([3, 4].map(n => reviewLimit(plan([{ ...start, reviewLimits: { 3: 4 } }, b1, stop2]), A, n))).toEqual([undefined, 4]);
+  });
+
+  it('a record after the stop, or the stop record itself, that writes `batches` and not `review_limits` leaves them moved on (koine#1925 review 1)', () => {
+    const more = { ...start, batches: { ...start.batches, 4: ['D4'] }, reviewLimits: { 1: 3, 2: 2, 3: 4, 4: 5 } };
+    const of = (...records: PlanRecord[]) => [3, 4, 5].map(n => reviewLimit(plan([more, b1, ...records]), A, n));
+    const moved = { 3: ['D2'], 4: ['D3'], 5: ['D4'] };
+    expect(of(stop2)).toEqual([2, 4, 5]);
+    expect(of(stop2, rec(A, 'plan-change', { batches: moved }))).toEqual([2, 4, 5]);
+    expect(of({ ...stop2, batches: moved })).toEqual([2, 4, 5]);
+    // each stop moves them once, those before and after that record alike
+    const b3 = rec(A, 'batch', { batch: 3, checked: ['D2'], batches: { 4: ['D3'], 5: ['D4'] } }), stop4 = rec(A, 'stop', { batch: 4, unchecked: 1 });
+    expect(of(stop2, b3)).toEqual([2, 4, 5]);
+    expect([4, 5, 6].map(n => reviewLimit(plan([more, b1, stop2, b3, stop4]), A, n))).toEqual([4, 4, 5]);
+    // batch 3 in round 3: over the stopped batch's limit, within the one the start record gave batch 3
+    expect(step([start, b1, { ...stop2, batches: { 3: ['D2'], 4: ['D3'] } }], 3, 'review', 3, ['D1'])).toMatchObject({ kind: 'write-stop', round: 3, limit: 2 });
+  });
+
+  it('a plan change raises the limit of the batch in review: in flight again, then judged by the new one (koine#1925 review 1)', () => {
+    const raise = rec(A, 'plan-change', { reviewLimits: { 1: 4, 2: 2, 3: 4 } });
+    expect(step([start], 1, 'review', 4)).toMatchObject({ kind: 'write-stop', limit: 3 });
+    expect(step([start, raise], 1, 'review', 4)).toMatchObject({ kind: 'in-flight', batch: 1, round: 4, limit: 4 });
+    expect(step([start, raise], 1, 'review', 5)).toMatchObject({ kind: 'write-stop', batch: 1, round: 5, limit: 4 });
   });
 });
 
