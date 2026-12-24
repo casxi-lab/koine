@@ -165,6 +165,8 @@ test('presets, brush and URL state', async ({ page, isMobile }) => {
   // Group chips (the histogram legend) filter projects.
   await page.getByRole('radio', { name: '全部' }).click();
   await expect(page).toHaveURL(/p=all/);
+  // The address changes before the page is drawn again, and until then a click still builds on the old one.
+  await expect(page.getByRole('radio', { name: '全部' })).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('group-krepi').click();
   await expect(page).toHaveURL(/proj=krepi/);
   await expect(page.getByTestId('event-row').first()).toHaveAttribute('data-project', 'krepi');
