@@ -1,0 +1,115 @@
+vector	target	function	form	input	expected	source	note
+D01	binary64-directed	sign_bit	直接计算	0x0000000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V10	-
+D02	binary64-directed	sign_bit	直接计算	0x8000000000000000	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V11	-
+D03	binary64-directed	is_nan	直接计算	0x7ff0000000000001	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V12	最小的 NaN
+D04	binary64-directed	is_nan	直接计算	0x7ff0000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V13	拒绝变异 bits-nan-includes-infinity
+D05	binary64-directed	is_infinite	直接计算	0xfff0000000000000	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V14	-
+D06	binary64-directed	is_infinite	直接计算	0xfff8000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V15	拒绝变异 bits-infinity-includes-nan
+D07	binary64-directed	is_finite	直接计算	0x7fefffffffffffff	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V16	-
+D08	binary64-directed	is_finite	直接计算	0x7ff0000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V17	拒绝变异 bits-finite-includes-infinity
+D09	binary64-directed	is_zero	直接计算	0x8000000000000000	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V18	拒绝变异 bits-zero-distinguishes-negative-zero
+D10	binary64-directed	is_zero	直接计算	0x0000000000000001	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V19	-
+D11	binary64-directed	negate	直接计算	0x0000000000000000	0x8000000000000000	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V20	-
+D12	binary64-directed	negate	直接计算	0xbff0000000000000	0x3ff0000000000000	-	-
+D13	binary64-directed	negate	直接计算	0x7ff8000000000000	0xfff8000000000000	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V21	NaN 只翻符号位
+D14	binary64-directed	less	直接计算	0x3ff0000000000000, 0x3ff0000000000001	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V35	两正
+D15	binary64-directed	less	直接计算	0xc000000000000000, 0xbff0000000000000	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V36	两负
+D16	binary64-directed	less	直接计算	0xbff0000000000000, 0x3ff0000000000000	true	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V37	异号
+D17	binary64-directed	less	直接计算	0x8000000000000000, 0x0000000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V38	-0 与 +0
+D18	binary64-directed	less	直接计算	0x3ff0000000000000, 0xbff0000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V39	异号，左正
+D19	binary64-directed	less	直接计算	0x7ff8000000000000, 0x3ff0000000000000	false	progress/data/kalyx-0.3/v04-t02-vectors.tsv:V40	NaN 在左
+D20	binary64-directed	less	直接计算	0x3ff0000000000000, 0x7ff8000000000000	false	-	NaN 在右
+D21	binary64-directed	next_up	直接计算	0x0000000000000000	0x0000000000000001	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:40	零
+D22	binary64-directed	next_up	直接计算	0x8000000000000000	0x0000000000000001	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:40	-0
+D23	binary64-directed	next_up	直接计算	0x8000000000000001	0x8000000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:42	走到 -0
+D24	binary64-directed	next_up	直接计算	0x3ff0000000000000	0x3ff0000000000001	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:38	正数
+D25	binary64-directed	next_up	直接计算	0xbff0000000000000	0xbfefffffffffffff	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:39	负数
+D26	binary64-directed	next_up	直接计算	0x7fefffffffffffff	0x7ff0000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:44	走到 +inf
+D27	binary64-directed	next_up	直接计算	0x7ff0000000000000	0x7ff0000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:44	不动点
+D28	binary64-directed	next_up	直接计算	0xfff8000000000001	0xfff8000000000001	-	NaN 逐位不变
+D29	binary64-directed	next_down	直接计算	0x0000000000000000	0x8000000000000001	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:41	零
+D30	binary64-directed	next_down	直接计算	0x0000000000000001	0x0000000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:42	走到 +0
+D31	binary64-directed	next_down	直接计算	0xffefffffffffffff	0xfff0000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:45	走到 -inf
+D32	binary64-directed	next_down	直接计算	0xfff0000000000000	0xfff0000000000000	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:45	不动点
+D33	binary64-directed	next_down	直接计算	0x7ff0000000000000	0x7fefffffffffffff	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:45	+inf 向内一步
+D34	binary64-directed	next_down	直接计算	0xfff8000000000001	0xfff8000000000001	-	NaN 逐位不变：两次取负抵消
+D35	binary64-directed	overflow	直接计算	0x7ff0000000000000	(0x7fefffffffffffff, 0x7ff0000000000000)	-	正的一支
+D36	binary64-directed	overflow	直接计算	0xfff0000000000000	(0xfff0000000000000, 0xffefffffffffffff)	-	负的一支
+D37	binary64-directed	residuals	直接计算	0x3ff0000000000000, 0x0000000000000000, 0x0000000000000000	(0x3ff0000000000000, 0x3ff0000000000000)	-	两端不动
+D38	binary64-directed	residuals	直接计算	0x0000000000000001, 0x8000000000000000, 0x0000000000000000	(0x0000000000000000, 0x0000000000000001)	-	-0 也算负：只动下端
+D39	binary64-directed	residuals	直接计算	0x3ff0000000000000, 0x3ff0000000000000, 0xbff0000000000000	(0x3ff0000000000000, 0x3ff0000000000001)	-	只动上端
+D40	binary64-directed	residuals	直接计算	0x3ff0000000000000, 0xbff0000000000000, 0xbff0000000000000	(0x3fefffffffffffff, 0x3ff0000000000001)	-	两端都动
+D41	binary64-directed	residuals	直接计算	0x7ff8000000000000, 0x8000000000000000, 0x8000000000000000	(0x7ff8000000000000, 0x7ff8000000000000)	-	NaN 的邻值是它自己
+D47	binary64-directed	add	前提下的见证	0xfca8000000000000, 0x7fefffffffffffff	(0x7feffffffffffffd, 0x7fefffffffffffff)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:171	TwoSum 拐角：上端比 RU 多一步
+D48	binary64-directed	add	规格上计算	0x3fb999999999999a, 0x3fc999999999999a	(0x3fd3333333333333, 0x3fd3333333333334)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:75	误差为负；不直接跑代码；本表中只有它拒绝变异 directed-add-negative-residual-upper-neighbour
+D49	binary64-directed	add	前提下的见证	0x3ff0000000000000, 0x3ca0000000000000	(0x3ff0000000000000, 0x3ff0000000000001)	-	误差为正，舍入平局
+D50	binary64-directed	add	前提下的见证	0x3ff0000000000000, 0x3ff0000000000000	(0x4000000000000000, 0x4000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:87	误差 +0，两端不动
+D52	binary64-directed	add	前提下的见证	0x8000000000000000, 0x8000000000000000	(0x8000000000000000, 0x8000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:89	-0 + -0
+D57	binary64-directed	sub	前提下的见证	0x3ff0000000000000, 0xbff0000000000000	(0x4000000000000000, 0x4000000000000000)	-	减负数
+D60	binary64-directed	mul	前提下的见证	0x3fefffffffffffff, 0x0000000000000001	(0x0000000000000000, 0x0000000000000001)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:104	残差下溢到 -0，仍动下端
+D68	binary64-directed	div	规格上计算	0x3ff0000000000000, 0xc008000000000000	(0xbfd5555555555556, 0xbfd5555555555555)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:78	负除数先变正；不直接跑代码；本表中只有它拒绝变异 negative-divisor-does-not-negate-numerator
+D76	binary64-directed	div	前提下的见证	0x3ff0000000000000, 0x0000000000000000	(0x7fefffffffffffff, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:185	定义域之外：零除数走 overflow
+D85	binary64-directed	sqrt	前提下的见证	0x8000000000000000	(0x8000000000000001, 0x8000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/DirectedTests.lean:184	定义域之外：-0 的下端多动一步
+I01	binary64-interval	positive_zero	直接计算	0x8000000000000000	0x0000000000000000	-	拒绝变异 zero-endpoint-sign-kept
+I02	binary64-interval	positive_zero	直接计算	0x0000000000000000	0x0000000000000000	-	-
+I03	binary64-interval	positive_zero	直接计算	0xbff0000000000000	0xbff0000000000000	-	-
+I04	binary64-interval	minimum	直接计算	0x3ff0000000000000, 0x4000000000000000	0x3ff0000000000000	-	左小
+I05	binary64-interval	minimum	直接计算	0x4000000000000000, 0x3ff0000000000000	0x3ff0000000000000	-	右小
+I06	binary64-interval	maximum	直接计算	0x3ff0000000000000, 0x4000000000000000	0x4000000000000000	-	右大
+I07	binary64-interval	maximum	直接计算	0x4000000000000000, 0x3ff0000000000000	0x4000000000000000	-	左大
+I08	binary64-interval	minimum	直接计算	0x0000000000000000, 0x8000000000000000	0x8000000000000000	-	相等时取右边
+I09	binary64-interval	maximum	直接计算	0x0000000000000000, 0x8000000000000000	0x0000000000000000	-	相等时取左边
+I10	binary64-interval	Binary64Interval::endpoints	直接计算	0x8000000000000000, 0x8000000000000000	(0x0000000000000000, 0x0000000000000000)	-	-0 归一
+I11	binary64-interval	Binary64Interval::endpoints	直接计算	0x3ff0000000000000, 0x4000000000000000	(0x3ff0000000000000, 0x4000000000000000)	-	次序
+I12	binary64-interval	Binary64Interval::lower	直接计算	(0x3ff0000000000000, 0x4000000000000000)	0x3ff0000000000000	-	-
+I13	binary64-interval	Binary64Interval::upper	直接计算	(0x3ff0000000000000, 0x4000000000000000)	0x4000000000000000	-	-
+I14	binary64-interval	Binary64Interval::is_zero	直接计算	(0x0000000000000000, 0x0000000000000000)	Zero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:68	Zero
+I15	binary64-interval	Binary64Interval::is_zero	直接计算	(0x3ff0000000000000, 0x4000000000000000)	Nonzero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:69	Nonzero，下端
+I16	binary64-interval	Binary64Interval::is_zero	直接计算	(0xc000000000000000, 0xbff0000000000000)	Nonzero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:69	Nonzero，上端
+I17	binary64-interval	Binary64Interval::is_zero	直接计算	(0x0000000000000000, 0x3ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:71	Undecided
+I18	binary64-interval	Binary64Interval::is_zero	直接计算	(0xbff0000000000000, 0x0000000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:71	Undecided
+I19	binary64-interval	Binary64Interval::is_zero	直接计算	(0x0000000000000001, 0x7ff0000000000000)	Nonzero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:70	Nonzero，无界
+I20	binary64-interval	Binary64Interval::is_zero	直接计算	(0xfff0000000000000, 0x7ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:72	Undecided，无界
+I21	binary64-interval	Binary64Interval::negate	直接计算	(0x3ff0000000000000, 0x4000000000000000)	(0xc000000000000000, 0xbff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:75	-
+I22	binary64-interval	Binary64Interval::negate	直接计算	(0x0000000000000000, 0x3ff0000000000000)	(0xbff0000000000000, 0x0000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:76	+0 不变成 -0
+I23	binary64-interval	Binary64Interval::negate	直接计算	(0x3ff0000000000000, 0x7ff0000000000000)	(0xfff0000000000000, 0xbff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:77	无界
+I24	binary64-interval	Binary64Interval::new	前提下的见证	0x3ff0000000000000, 0x4000000000000000	(0x3ff0000000000000, 0x4000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:47	成功
+I25	binary64-interval	Binary64Interval::new	前提下的见证	0x8000000000000000, 0x8000000000000000	(0x0000000000000000, 0x0000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:49	成功，-0 归一
+I26	binary64-interval	Binary64Interval::new	前提下的见证	0xfff0000000000000, 0x7ff0000000000000	(0xfff0000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:50	成功，全直线
+I27	binary64-interval	Binary64Interval::new	前提下的见证	0x3ff0000000000000, 0x3ff0000000000000	(0x3ff0000000000000, 0x3ff0000000000000)	-	成功，点
+I28	binary64-interval	Binary64Interval::new	前提下的见证	0x7ff8000000000000, 0x3ff0000000000000	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:52	NaN 下端
+I29	binary64-interval	Binary64Interval::new	前提下的见证	0x3ff0000000000000, 0x7ff8000000000000	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:53	NaN 上端
+I30	binary64-interval	Binary64Interval::new	前提下的见证	0x4000000000000000, 0x3ff0000000000000	InvalidInterval	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:54	反序
+I31	binary64-interval	Binary64Interval::new	前提下的见证	0x7ff0000000000000, 0x3ff0000000000000	InvalidInterval	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:55	反序先于向内的无穷
+I32	binary64-interval	Binary64Interval::new	前提下的见证	0x3ff0000000000000, 0xfff0000000000000	InvalidInterval	-	反序先于向内的无穷（上端）
+I33	binary64-interval	Binary64Interval::new	前提下的见证	0x7ff0000000000000, 0x7ff0000000000000	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:56	向内的无穷，下端
+I34	binary64-interval	Binary64Interval::new	前提下的见证	0xfff0000000000000, 0xfff0000000000000	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:57	向内的无穷，上端
+I35	binary64-interval	product	前提下的见证	0x0000000000000000, 0x7ff0000000000000	(0x0000000000000000, 0x0000000000000000)	-	0 * inf
+I36	binary64-interval	product	前提下的见证	0xfff0000000000000, 0x8000000000000000	(0x0000000000000000, 0x0000000000000000)	-	-inf * -0
+I38	binary64-interval	product	前提下的见证	0x4000000000000000, 0x7ff0000000000000	(0x7ff0000000000000, 0x7ff0000000000000)	-	无界
+I41	binary64-interval	Binary64Interval::add	前提下的见证	(0x3ff0000000000000, 0x3ff0000000000000), (0x3ca0000000000000, 0x3ca0000000000000)	(0x3ff0000000000000, 0x3ff0000000000001)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:85	两端分开
+I43	binary64-interval	Binary64Interval::add	前提下的见证	(0xfff0000000000000, 0x3ff0000000000000), (0x3ff0000000000000, 0x7ff0000000000000)	(0xfff0000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:88	无界
+I45	binary64-interval	Binary64Interval::add	前提下的见证	(0xfca8000000000000, 0xfca8000000000000), (0x7fefffffffffffff, 0x7fefffffffffffff)	(0x7feffffffffffffd, 0x7fefffffffffffff)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:97	TwoSum 拐角
+I47	binary64-interval	Binary64Interval::subtract	前提下的见证	(0x0000000000000000, 0x7ff0000000000000), (0x0000000000000000, 0x7ff0000000000000)	(0xfff0000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:91	无界
+I50	binary64-interval	Binary64Interval::multiply	规格上计算	(0x4000000000000000, 0x4008000000000000), (0x4014000000000000, 0x401c000000000000)	(0x4024000000000000, 0x4035000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:104	非负 非负；不直接跑代码；本表中只有它拒绝变异 product-positive-wrong-lower-pair
+I58	binary64-interval	Binary64Interval::multiply	规格上计算	(0xc000000000000000, 0x4008000000000000), (0xc014000000000000, 0x401c000000000000)	(0xc02e000000000000, 0x4035000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:112	跨零 跨零；不直接跑代码；本表中只有它拒绝变异 product-crossing-lower-max
+I61	binary64-interval	Binary64Interval::multiply	前提下的见证	(0x0000000000000000, 0x0000000000000000), (0xfff0000000000000, 0x7ff0000000000000)	(0x0000000000000000, 0x0000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:115	0 * inf
+I62	binary64-interval	Binary64Interval::multiply	前提下的见证	(0x0000000000000000, 0x3ff0000000000000), (0x3ff0000000000000, 0x7ff0000000000000)	(0x0000000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:116	零端点与无界
+I66	binary64-interval	Binary64Interval::reciprocal	规格上计算	(0x4008000000000000, 0x4008000000000000)	(0x3fd5555555555555, 0x3fd5555555555556)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:130	两端分开；不直接跑代码；本表中只有它拒绝变异 reciprocal-lower-rounded-up
+I67	binary64-interval	Binary64Interval::reciprocal	前提下的见证	(0x3ff0000000000000, 0x7ff0000000000000)	(0x0000000000000000, 0x3ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:131	无界
+I69	binary64-interval	Binary64Interval::reciprocal	前提下的见证	(0x0000000000000000, 0x0000000000000000)	DivisionByZero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:134	DivisionByZero
+I70	binary64-interval	Binary64Interval::reciprocal	前提下的见证	(0xbff0000000000000, 0x3ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:135	Undecided
+I71	binary64-interval	Binary64Interval::reciprocal	前提下的见证	(0x0000000000000000, 0x7ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:136	Undecided，无界
+I72	binary64-interval	Binary64Interval::divide	规格上计算	(0x4008000000000000, 0x4008000000000000), (0x4008000000000000, 0x4008000000000000)	(0x3ff0000000000000, 0x3ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:140	一次舍入；经倒数时不是 [1, 1]；不直接跑代码；本表中只有它拒绝变异 quotient-by-rounded-reciprocal
+I78	binary64-interval	Binary64Interval::divide	规格上计算	(0x3ff0000000000000, 0x3ff0000000000000), (0x4008000000000000, 0x4008000000000000)	(0x3fd5555555555555, 0x3fd5555555555556)	-	两端分开；不直接跑代码；本表中只有它拒绝变异 division-upper-rounded-down
+I79	binary64-interval	Binary64Interval::divide	前提下的见证	(0x3ff0000000000000, 0x7ff0000000000000), (0x3ff0000000000000, 0x7ff0000000000000)	(0x0000000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:146	不出现 inf / inf
+I81	binary64-interval	Binary64Interval::divide	前提下的见证	(0x0000000000000000, 0x0000000000000000), (0x0000000000000000, 0x0000000000000000)	DivisionByZero	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:150	DivisionByZero
+I82	binary64-interval	Binary64Interval::divide	前提下的见证	(0x3ff0000000000000, 0x4000000000000000), (0xbff0000000000000, 0x3ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:151	Undecided
+I83	binary64-interval	Binary64Interval::divide	前提下的见证	(0x3ff0000000000000, 0x4000000000000000), (0xfff0000000000000, 0x7ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:152	Undecided，无界
+I85	binary64-interval	Binary64Interval::sqrt	规格上计算	(0x4000000000000000, 0x4000000000000000)	(0x3ff6a09e667f3bcc, 0x3ff6a09e667f3bcd)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:163	两端分开；不直接跑代码；本表中只有它拒绝变异 sqrt-upper-rounded-down
+I86	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0x0000000000000000, 0x0000000000000000)	(0x0000000000000000, 0x0000000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:164	零
+I87	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0x0000000000000000, 0x7ff0000000000000)	(0x0000000000000000, 0x7ff0000000000000)	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:166	无界
+I88	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0xbff0000000000000, 0x3ff0000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:167	Undecided
+I89	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0xbff0000000000000, 0x0000000000000000)	Undecided	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:167	Undecided，上端为零
+I90	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0xc000000000000000, 0xbff0000000000000)	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:169	OutsideDomain
+I91	binary64-interval	Binary64Interval::sqrt	前提下的见证	(0xfff0000000000000, 0xbff0000000000000)	OutsideDomain	kalyx@d27d406c0:verification/Kalyx/SpecTests/Binary64/IntervalTests.lean:170	OutsideDomain，无界
