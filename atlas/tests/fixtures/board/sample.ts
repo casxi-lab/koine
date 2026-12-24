@@ -58,10 +58,19 @@ const countsOf = (ids: string[]) => {
   const n = (work: string) => tasks.filter(t => ids.includes(t.id) && t.work === work).length;
   return { total: ids.length, complete: n('COMPLETE'), inProgress: n('IN PROGRESS'), blocked: n('BLOCKED'), planned: n('PLANNED') };
 };
+/** Their own state is older than their tasks', as a status page's may be. */
+const milestones = [...new Set(tasks.map(t => t.milestone))].map(id => {
+  const own = tasks.filter(t => t.milestone === id);
+  return {
+    id, kind: 'milestone', project: own[0].project, title: id, version: own[0].version, stream: own[0].stream, number: id.slice(-2), outcome: id, closeCondition: '',
+    tasks: own.map(t => t.id), work: 'PLANNED', result: 'NOT RUN', counts: countsOf(own.map(t => t.id)), statusHistory: [], src: src(own[0].src.path, 5),
+  };
+});
 const versions = Object.keys(PLANS).map(id => {
   const [project, version] = id.split('@');
   return {
-    id, kind: 'version', project, title: `${project} ${version}`, version, order: 0, phase: 'active', instantiated: true, scopeItems: [], stages: [], milestones: [],
+    id, kind: 'version', project, title: `${project} ${version}`, version, order: 0, phase: 'active', instantiated: true, scopeItems: [], stages: [],
+    milestones: milestones.filter(m => m.version === id).map(m => m.id),
     checkpoints: id === 'krepi@0.1' ? ['krepi@v0.1.0-dev.1'] : [], counts: countsOf(tasks.filter(t => t.version === id).map(t => t.id)),
   };
 });
@@ -108,7 +117,7 @@ export const core = {
     switched: [{ project: 'krepi', stage: '0.1', dir: 'krepi-0.1' }, { project: 'koine', stage: '0.4', dir: 'koine-0.4' }, { project: 'kalyx', stage: '0.3', dir: 'kalyx-0.3' }],
   },
   entities: [
-    ...projects, ...versions, checkpoint, ...tasks, ...records,
+    ...projects, ...versions, ...milestones, checkpoint, ...tasks, ...records,
     decision('OD-K01', 'krepi', '启动时先开哪几个核？', []), // its question is here, the task it names is in the ledger alone
     decision('OD-U01', 'kosmo', '窗口的标题栏多高？', ['kosmo/0.1/F00/T00', 'kosmo/0.1/F00/T01']), // of a project not switched, about two tasks
   ],

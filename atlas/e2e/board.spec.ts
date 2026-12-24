@@ -1,16 +1,16 @@
 // The board of the overview (/), at both sizes: what is wrong now, what waits for the owner, and where each task in
-// progress stands, from a ledger over the tasks of the bundle; a new event shows without a reload; what the page says when
+// progress stands, from a ledger over the tasks of the bundle; the same tasks on the project and version pages, with the
+// dots of the milestones and the links of the stage gate; a new event shows without a reload; what the page says when
 // a source is missing. The case answers GET /api/live (./channel.ts). The bundle is served with krepi 0.1 switched to the
-// ledger too and with the diagnostic of an export that lags. The rules are tested in tests/site/board*.test.ts.
-// The project and version pages' cases are added here by batch 2 of koine/0.4/A01/T00.
-// Screenshots: <output folder>/screens/board-<size>-<theme>.png.
+// ledger too and with the diagnostic of an export that lags. The rules are tested in tests/site/{board*,dots,gate}.test.ts.
+// Screenshots: <output folder>/screens/{board,board-version,board-project}-<size>-<theme>.png.
 
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { ACTIVE_PROJECTS, configureProjects } from '../shared/config.ts';
 import { replay } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
-import type { Core, OwnerDecision } from '../shared/model.ts';
+import type { Core, Doc, OwnerDecision } from '../shared/model.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, Channel, mark } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -43,7 +43,10 @@ const DRAFTS: EventDraft[] = [
 ];
 /** Then this one comes. */
 const NEXT = phase(`${C}/T01`, 2, 'awaiting-owner');
-const events = chain([...DRAFTS, NEXT].map((d, i) => ({ ...d, at: new Date(Date.now() - (30 - i) * 60_000).toISOString() })));
+const START = Date.now() - 30 * 60_000;
+/** The events of DRAFTS and these after them. */
+const stored = (...then: EventDraft[]) => chain([...DRAFTS, ...then].map((d, i) => ({ ...d, at: new Date(START + i * 60_000).toISOString() })));
+const events = stored(NEXT);
 const HEAD = DRAFTS.length;
 /** The seq of the last event of a type about a subject before NEXT. */
 const seqOf = (type: string, subject: string) => events.slice(0, HEAD).findLast(e => e.type === type && e.subject === subject)!.seq;
@@ -62,7 +65,7 @@ const topics = () => ({
   status: { pusher: { failures: 3, since: '2026-11-12T08:00:00Z', lastError: null, receivedAt: null }, current: null },
 });
 
-/** The overview after it has loaded the ledger, and its last events too. `also`: the stage switched beside the bundle's own. */
+/** A page after it has loaded the ledger, and its last events too. `also`: the stage switched beside the bundle's own. */
 async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics(), also = [{ project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }]) {
   await page.route('**/data/core.json', async route => {
     const response = await route.fetch();
@@ -81,6 +84,8 @@ async function follow(page: Page, path = '/', facts: Record<string, unknown> = t
   return channel;
 }
 const cell = (page: Page, task: string, name: string) => page.locator(`[data-row="${task}"] [data-cell="${name}"]`);
+/** The dot of a task on the card of its milestone. */
+const dot = (page: Page, task: string) => page.locator(`[data-dot="${task}"]`);
 
 async function noSidewaysScroll(page: Page) {
   const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
@@ -129,6 +134,8 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(cell(page, `${C}/T01`, 'ci')).toHaveText('koine#1845 CI 在跑 7/9');
   await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等审查代理');
   await expect(page.locator('[data-project-card="kalyx"]').getByTestId('rest-pulls')).toContainText('koine#1846 CI 通过');
+  // The milestones are on the pages of the project and the version.
+  await expect(page.locator('[data-milestone]')).toHaveCount(0);
   await noSidewaysScroll(page);
 
   await page.evaluate('window.sameDocument = true');
@@ -144,6 +151,114 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(asks).toContainText(/已中断，照 .*\d\d:\d\d 的数据/);
   await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
 });
+
+test('version page: its tasks in progress, a dot for each task and the links of its gate; a new event shows without a reload', async ({ page }) => {
+  const channel = await follow(page, '/e/krepi@0.1');
+  await expect(page.locator('main section[id]').first()).toHaveAttribute('id', 'slots');
+  await expect(page.locator('#slots [data-row]')).toHaveCount(2);
+  await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('等你批准');
+  await expect(cell(page, `${K}/F00/T02`, 'batch')).toHaveText('批 2');
+  await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('koine#1844 CI 没过：build 等 2 项');
+  await expect(cell(page, `${K}/F00/T02`, 'waits')).toHaveText('在等你');
+  // Blocked without a start, so without a row.
+  await expect(page.locator(`#slots [data-slot="${K}/F00/T03"]`)).toBeVisible();
+
+  await expect(page.locator('#milestones [data-milestone]')).toHaveCount(2);
+  for (const [task, state] of [['F00/T00', 'done'], ['F00/T01', 'done'], ['F00/T02', 'you'], ['F00/T03', 'held'], ['F01/T00', 'you'], ['F01/T01', 'planned']]) {
+    await expect(dot(page, `${K}/${task}`)).toHaveAttribute('data-state', state);
+  }
+  await expect(dot(page, `${K}/F00/T02`)).toHaveAttribute('data-phase', 'awaiting-owner');
+  await expect(dot(page, `${K}/F00/T02`)).toHaveText('T02等你批准');
+  await expect(page.getByTestId('task-legend')).toContainText('圈内填得越满，离这一批收尾越近');
+  /** The number of closed tasks: on the ring, on the tile and in the first milestone. */
+  const closedAre = async (n: number) => {
+    const all = { name: new RegExp(`已完成 ${n} / 共 6`) };
+    await expect(page.locator('main header').getByRole('img', all)).toHaveCount(1);
+    await expect(page.locator('[data-kpi="tasks"]').getByRole('img', all)).toBeVisible();
+    await expect(page.locator(`[data-milestone="${K}/F00"]`).getByRole('img', { name: new RegExp(`已完成 ${n} / 共 4`) })).toBeVisible();
+  };
+  await closedAre(2);
+  await expect(page.locator('[data-kpi="slots"]')).toContainText('阻塞 2');
+
+  // The gate links and does not judge.
+  const gate = page.getByTestId('gate');
+  await gate.scrollIntoViewIfNeeded();
+  await expect(gate.locator('[data-gate-item]')).toHaveCount(3);
+  await expect(page.locator('#gate')).toContainText('只列链接；是否满足，过门时写进记录');
+  await expect(gate).not.toContainText('满足');
+  const item = (n: number) => gate.locator(`[data-gate-item="${n}"]`);
+  await expect(item(1)).toContainText('点名 3 个任务，已关闭 2 个');
+  await expect(item(2)).toContainText('点名 1 个里程碑');
+  await expect(item(3)).toContainText('没有点名任务，见计划原文');
+  for (const n of [1, 2]) await item(n).locator('summary').press('Enter');
+  const plan = core().entities.find((e): e is Doc => e.kind === 'doc' && e.id === 'plans/krepi-0.1.md')!;
+  const text = read<Record<string, string>>(`public/data/docs/${plan.contentShard}.json`)[plan.id].split('\n');
+  for (const [n, begins] of [[1, '1. **可重复的检查。**'], [2, '2. `krepi/0.1/F01` 关闭'], [3, '3. 标签由负责人授权才打']] as const) {
+    await expect(item(n).getByRole('link', { name: '计划原文' })).toHaveAttribute('href', `/e/${plan.id}?lines=${text.findIndex(l => l.startsWith(begins)) + 1}`);
+  }
+  const named = item(1).locator(`[data-named="${K}/F00/T01"]`);
+  await expect(named.getByRole('link', { name: titleOf(`${K}/F00/T01`) })).toHaveAttribute('href', `/e/${K}/F00/T01`);
+  await expect(named.getByRole('link', { name: '关闭记录' })).toHaveAttribute('href', '/e/progress/history/krepi/2026-11-05-f00-t01-close.md');
+  await expect(item(1).getByRole('link', { name: '关闭记录' })).toHaveCount(1);
+  await expect(item(2).locator(`[data-named="${K}/F01"] a`)).toHaveAttribute('href', `/e/${K}/F01`);
+  await noSidewaysScroll(page);
+
+  await page.evaluate('window.sameDocument = true');
+  const more = stored(...opened(`${K}/F01/T01`, 1), phase(`${K}/F01/T01`, 1, 'review', 1), confirm(`${K}/F00/T02`, 'close', { result: 'PASS' })).slice(HEAD);
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: more } });
+  await expect(dot(page, `${K}/F01/T01`)).toHaveAttribute('data-state', 'going');
+  await expect(dot(page, `${K}/F01/T01`)).toHaveAttribute('data-phase', 'review');
+  await expect(dot(page, `${K}/F01/T01`)).toHaveText('T01第 1 轮审查');
+  await expect(cell(page, `${K}/F01/T01`, 'phase')).toHaveText('第 1 轮审查');
+  await expect(dot(page, `${K}/F00/T02`)).toHaveAttribute('data-state', 'done');
+  await expect(page.locator(`[data-row="${K}/F00/T02"]`)).toHaveCount(0);
+  await closedAre(3);
+  await expect(item(1)).toContainText('点名 3 个任务，已关闭 3 个');
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
+test('project page: its tasks in progress and pull requests first, then the milestones; a new event shows without a reload', async ({ page }) => {
+  const channel = await follow(page, '/e/kalyx');
+  await expect(page.locator('main section[id]').first()).toHaveAttribute('id', 'slots');
+  await expect(page.locator('#slots [data-row]')).toHaveCount(1);
+  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('第 1 轮审查');
+  await expect(cell(page, `${C}/T01`, 'ci')).toHaveText('koine#1845 CI 在跑 7/9');
+  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等审查代理');
+  await expect(page.locator('#slots').getByTestId('rest-pulls')).toContainText('koine#1846 CI 通过');
+  await expect(page.locator('[data-milestone]')).toHaveCount(1);
+  await expect(dot(page, `${C}/T00`)).toHaveAttribute('data-state', 'done');
+  await expect(dot(page, `${C}/T01`)).toHaveAttribute('data-phase', 'review');
+  await expect(page.locator('[data-kpi="current"]')).toContainText('1/2');
+  await noSidewaysScroll(page);
+
+  await page.evaluate('window.sameDocument = true');
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: events.slice(HEAD) } });
+  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
+  await expect(dot(page, `${C}/T01`)).toHaveAttribute('data-state', 'you');
+  await expect(dot(page, `${C}/T01`)).toHaveAttribute('data-phase', 'awaiting-owner');
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+
+  // Cut off, it says from when it is beside the rows.
+  await (await channel.asked(after(HEAD + 1))).abort('connectionreset');
+  await expect(page.locator('#slots h2')).toContainText(/已中断，照 .*\d\d:\d\d 的数据/);
+});
+
+for (const theme of ['light', 'dark']) {
+  for (const [name, path] of [['version', '/e/krepi@0.1'], ['project', '/e/krepi']]) {
+    test(`the ${name} page renders (${theme})`, async ({ page }) => {
+      await follow(page, `${path}?theme=${theme}`);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      if (name === 'version') {
+        await page.getByTestId('gate').scrollIntoViewIfNeeded();
+        await page.locator('[data-gate-item="1"] summary').press('Enter');
+        await page.evaluate('window.scrollTo(0, 0)');
+      }
+      await noSidewaysScroll(page);
+      const project = test.info().project;
+      await page.screenshot({ path: `${project.outputDir}/screens/board-${name}-${project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    });
+  }
+}
 
 for (const theme of ['light', 'dark']) {
   test(`the board renders, what waits for the owner on the first screen (${theme})`, async ({ page, viewport }) => {
@@ -185,6 +300,16 @@ test('a project that is not switched: its tasks as the bundle has them, and its 
   await expect(krepi.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
   await expect(krepi.getByTestId('rest-pulls')).toContainText('koine#1844 CI 没过：build 等 2 项');
   await expect(page.locator('[data-row^="krepi/"]')).toHaveCount(0);
+  // Nor has its page.
+  await page.locator('[data-project-card="krepi"] a[href="/e/krepi"]').first().click();
+  const going = page.locator('#slots');
+  await expect(going.getByRole('heading')).toContainText('进行中');
+  await expect(going.getByTestId('unswitched')).toContainText('还没有接入台账，看不到阶段。');
+  await expect(going.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
+  await page.locator('#current').getByRole('link', { name: '版本页' }).click();
+  await expect(page.locator('main h1')).toHaveText('krepi 0.1');
+  await expect(going.getByTestId('unswitched')).toContainText('还没有接入台账，看不到阶段。');
+  await expect(page.locator('[data-kpi="slots"]')).toContainText('进行中');
 });
 
 test('without the pull requests and before the Mac\'s first contact it says so, and nothing reads as passed', async ({ page }) => {
