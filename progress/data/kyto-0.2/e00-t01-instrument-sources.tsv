@@ -42,7 +42,10 @@ th.T16	Omega 巴西站 5SRTC/5LRTC 系列页	https://br.omega.com/pptst/5LSC_5SR
 th.T17	Omega SLE 线页（中国站英文版）	https://cn.omega.com/pptst_eng/SLE_WIRE.html	2026-12-24	6af6252a1563779f7762748897be7f50ca0ad0db81c48148525b898d5ef080fe	已核对
 th.T18	DigiKey 5SRTC-TT-T-36-36	https://www.digikey.ie/en/products/detail/omega/5SRTC-TT-T-36-36/25647760	2026-12-24	-	摘要
 th.T2	Pico TC-08 产品页	https://www.picotech.com/data-logger/tc-08/thermocouple-data-logger	2026-12-24	-	摘要
+th.T22	Novatech Traceable 6418TR	https://www.novatech-usa.com/CPI-18004-34	2026-12-24	1ae6831cca9e8dade0998beaf91dc11f7b84dfae8f35aa5b26e5a1bcb9057a0c	已核对
+th.T27	TEquipment CC001	https://www.tequipment.net/Pico/CC001/Warranty-and-Calibration/?b=y	2026-12-24	-	摘要
 th.T3	PicoSDK macOS ARM64 下载页	https://www.picotech.com/downloads/sdk-release/macos-arm64-sdk	2026-12-24	-	摘要
+th.T31	Traceable 的 6418TR 产品页（检索结果；直接打开为 404）	https://www.traceable.com/?p=29052	2026-12-24	-	摘要
 th.T5	picosdk-python-wrappers usbtc08.py	https://raw.githubusercontent.com/picotech/picosdk-python-wrappers/master/picosdk/usbtc08.py	2026-12-24	c85a7feaf941dc0257ba8912f4317d415122f16b699a5a2470932ff0ffb3776a	已核对
 th.T8	Omega OM-NET-TC 规格书	https://assets.dwyeromega.com/spec/OM-NET-TC.pdf	2026-12-24	47d263e3cfb4617d46db393f5e1d27ab584facfb918f775fbd84c8f3172590b1	已核对
 th.T9	DATAQ DI-2008 产品页	https://www.dataq.com/products/di-2008/	2026-12-24	0949aad8148d05d0cb0f0cc0acdf565f27665998c72143f8751963bc86130399	已核对
@@ -59,12 +62,14 @@ fg.F23	Mitutoyo 目录 F 节（指示表）	https://www.mitutoyo.com/webfoo/wp-c
 fgx.P01	Checkline：Shimpo FG-3000 系列页（FG-3003）	https://www.checkline.com/product/FG-3000	2026-12-24	27db4020f208d3bb7233a86de3a6a7ec163f6c54cf175c577ff4fb79ab30a1d2	已核对
 fgx.P02	Checkline 转存：FG-3000 样本	https://www.checkline.com/res/products/200127/PDFBROCHURE.pdf	2026-12-24	08deebe0bcff723de743f569f9f3125f079db9ab83769aa551e29b565ccd6269	已核对
 fgx.P04	Checkline 转存：EDMS 软件说明书	https://www.checkline.com/res/products/200127/EDMS_software_manual.pdf	2026-12-24	12b3e2a811b0001262f3f3e3955fb017e525ee1be023bf959c0d73ea0e499b5c	已核对
+fgx.P05	Transcat：Shimpo FG-3003	https://www.transcat.com/shimpo-fg-3003-digital-force-gauge-2-2-lbf	2026-12-24	d0a4f9bd60c6a45eee9e30340e68a6b39abb92354d5110c062730b39b0c8e2de	已核对
 fgx.P06	Checkline：FGS-250W 手轮立架页	https://www.checkline.com/product/FGS-250W	2026-12-24	f537ceb67716727515e8c3a3ead46056548dbf498ea80f3f0f91813894482077	已核对
+fgx.P09	San Diego Scale：Torbal FB5	https://sandiegoscale.com/products/torbal-fb5-precision-force-gauges	2026-12-24	7a2c2735a2e465624966a334c59f3a3c148ee103f76cab2f72e5eef20bee2625	已核对
 fgx.P11	Checkline：Shimpo FG-7000 系列页（FG-7003）	https://www.checkline.com/product/FG-7000	2026-12-24	02824b8a5a737785103e538772f96a12296746a7d0d00f8cf7ef25fc488787c7	已核对
 fgx.P16	Penn Tool：Mitutoyo 543-792 页	https://www.penntoolco.com/543-792/	2026-12-24	b47f324ee1425221c6cf1a314524a4516316c6b381cde293351a8c5e74babc23	已核对
 fgx.P17	Penn Tool：Noga MG61003 磁力表座页	https://www.penntoolco.com/noga-dial-gage-holder-magnetic-base-mg61003/	2026-12-24	cafa2c5e3c1c1c73d2511951edb1527e15823ee91f5f0251b3723d67e94c0cf2	已核对
 fgx.P18	MROSupply：Mitutoyo 148-201 千分尺头页	https://www.mrosupply.com/hand-tools/6226197_148-201_mitutoyo/	2026-12-24	130354daf0dceb4e18cf474b5e83b2c065a005e730ebde5dbb3a644f908d0da5	已核对
-fgx.P24	Nidec-Shimpo 美国站 force gauges（只读到 704 字节的空壳页，没有可用内容）	https://www.shimpoinst.com/products/force-gauges	2026-12-24	a28717f557f3c51974e41cbe2b71c29a370c094a9eadcc0b38795440d4423e63	未知
+fgx.P24	Nidec-Shimpo 美国站 force gauges（取到的页没有产品内容）	https://www.shimpoinst.com/products/force-gauges	2026-12-24	a28717f557f3c51974e41cbe2b71c29a370c094a9eadcc0b38795440d4423e63	未知
 fgx.P25	OHAUS Navigator 数据表（第一轮 tools 的 cs-nvds）	https://certifiedscale.com/wp-content/uploads/File-1648148484.pdf	2026-12-24	3ac811adf2ccecf0513e917934155b2cd7ecb662ec0f5fc2139e6aa36c7943e2	已核对
 fgx.P26	Ohaus USB 接口说明书（tequipment 图床转存）	https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/USB_Interface_Instruction_Manual2.pdf	2026-12-24	9ac2fa5e24c310b9a8e55087d9563443a26635cc297bf0333a41a57c81a156ae	已核对
 ph.P1	TI OPT101 datasheet SBBS002B (Rev. B, June 2015)	https://www.ti.com/lit/ds/symlink/opt101.pdf	2026-12-24	dea9ee26a1c4679854f3ebf795c82ad55ead5e5f622e8b239401cbe1f73f0c8e	已核对
@@ -79,7 +84,7 @@ tl.adam-certs	Adam Equipment 官网：Calibration Certificates	https://adamequip
 tl.cs-nv	Certified Scale：Ohaus NV2201	https://certifiedscale.com/?p=15789	2026-12-24	cd3b205ef78e618bfa5f5c3efb25534dfc4216b6e6dadaff20400e0fd50e589b	已核对
 tl.gg-187cal	Great Gages：Mitutoyo 187-904-10-CAL	https://www.greatgages.com/products/187-904-10-cal-mitutoyo-digital-protractor-6-with-cal-cert	2026-12-24	403befc51f620bdc130520b2e842054cf1089453f8c728469ddfd62a530e7a19	已核对
 tl.gts-mic	Global Test Supply：Mitutoyo 293-340-32	https://www.globaltestsupply.com/product/mitutoyo-293-340-30-micrometer-digimatic-0-1-0-00005-0-25-4mm-0-001mm-ip65	2026-12-24	e79aaa84a7b09ddc2907527139016baa3c69c11b62bafce5ebac29d0f0aa93bd	已核对
-tl.mit-B	Mitutoyo America 目录 B 节（千分尺）	https://www.mitutoyo.com/webfoo/wp-content/uploads/B_section.pdf	2026-12-24	7a805f14a229ad4f27fb8272f4ea3511c25772d4c13e876a5746da1718ef45fa	已核对
+tl.ptc-360	Penn Tool：Mitutoyo Pro 360 / Pro 3600	https://penntoolco.com/mitutoyo-digital-protractor-level-pro-360-pro-3600	2026-12-24	7431fc6150f6d43954b280345bf96c05058295958939adfda9b590667e214c32	已核对
 tl.sg-hcb	ScalesGalore：Adam HCB-3001	https://www.scalesgalore.com/M1/Adam-HCB3001-Portable-Precision-Balances-3000-x-01g-px24607.cfm	2026-12-24	5c2eac79235a81de52163df905c5e3b23803c2ab73bb11be31d1ec8fba381bcf	已核对
 tlx.acs-4602	Alloy Coating Supply：INSIZE 4602-20	https://store.alloycoatingsupply.com/shop/measuring-inspection-instruments/insize-4602-20-feeler-gage-length-100mm-0-05-1-00mm-20-leaves-6928640318511/	2026-12-24	88238efe67ba306ed141509bd8a8de9eb1f1f7dd4b359bb6e73c8bc2a5914bdf	已核对
 tlx.fow-20	Fowler 原厂商店：公制 20 片塞尺（SKU 524850100）	https://fowlerprecision.com/products/fowler-metric-20-leaf-set-tapered-thickness-gage	2026-12-24	02a2f88d888f393c52942d9fa76be95c849922bdb3071e55c13001339b8f7600	已核对
@@ -88,6 +93,7 @@ tlx.griz-ig700	Grizzly T27456：iGaging 100-700-08	https://www.grizzly.com/produ
 tlx.gts-197	Global Test Supply：Mitutoyo 500-197-32	https://www.globaltestsupply.com/product/mitutoyo-500-197-30-advanced-onsite-sensor-absolute-scale-digital-calliper	2026-12-24	f8cd94aa727bbc93389fdd268c052e57240ec692040efb5a3d00ce7bf1e09b7e	已核对
 tlx.gun-e617	ASTM E617 / OIML R111 允差表转印（PDF）	https://gundigest.com/wp-content/uploads/2010/11//ASTM_reference.pdf	2026-12-24	d84f0a4684a5c6ff3a2fda17768282bd932b9a3cdcf178ea982ad4d5c8345747	已核对
 tlx.ig-cat	iGaging 2026 目录 v3.0（PDF 第 3、18、57 页）	http://www.igaging.com/index_html_files/iGAGING_Cat_2026_v3.0.pdf	2026-12-24	138dfff097f42c201dea5ea680cdb2909441680ea9eadea08a5429b1325e7faa	已核对
+tlx.ins-1108p	INSIZE 官网：1108 数显卡尺	https://www.insize.com/digitalcalipers/1108.html	2026-12-24	8f403d853bacc13a47bb2c191624acf57a8fee748eb0f8b3b867d689038b232d	已核对
 tlx.ins-4602	INSIZE 官网：4602 塞尺	https://www.insize.com/feelergauges/4602.html	2026-12-24	71ca55c1e44f0075e7240b54d1b080ca7e6eaa5374b99cdd536af735b943e385	已核对
 tlx.iwt-pda	ScalesGalore：Intelligent Weighing PD-A 3000	https://www.scalesgalore.com/M1/Intelligent-Weighing-Technology-PDA-3000-Laboratory-Precision-Balance-3000-x-01-g-px58026.cfm	2026-12-24	fa7c12331f009f4419844a8f407945ac9eb96313a36875e49957d47769668099	已核对
 tlx.iwt-pdf	Intelligent Weighing：PD Series 规格单 Rev 08-14（PDF）	https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PD-Series.pdf	2026-12-24	416a3befd69aa48a8c5a8b82d71bd1060d494c7865ce0626f973b021ced1e541	已核对
