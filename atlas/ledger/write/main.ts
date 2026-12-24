@@ -404,7 +404,8 @@ function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions 
 
 /**
  * DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that
- * batch, moved on by the batches stopped since (batchPlan, as the 下一步 item reads them: OD-D637, DD-411); the warning names those.
+ * batch, with what the batches since left unchecked (batchPlan, as the 下一步 item reads them: OD-D637, DD-411, DD-459); the warning
+ * names the stops that moved the batches and the batch before, when what it left joined this one.
  */
 export function batchWarnings(local: Local, drafts: readonly Record<string, unknown>[]): string[] {
   const out: string[] = [];
@@ -417,10 +418,12 @@ export function batchWarnings(local: Local, drafts: readonly Record<string, unkn
     const planned = batchPlan(stage, task);
     const want = planned?.batches[String(pl.batch)];
     const past = planned && planned.moved.length > 0 ? `, moved on by the stop of batch ${planned.moved.join(', ')}` : '';
+    const before = Number(pl.batch) - 1;
+    const left = planned?.joined.includes(before) ? `, with what batch ${before} left unchecked` : '';
     const given = Array.isArray(pl.criteria) ? (pl.criteria as string[]) : [];
     if (!planned) out.push(`${task}: no merged record of it writes batches; the criteria of batch ${String(pl.batch)} are not compared (DD-207)`);
     else if (!want) out.push(`${task}: the latest record that writes batches gives no batch ${String(pl.batch)}${past} (DD-207)`);
-    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'}${past} (DD-207)`);
+    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'}${past}${left} (DD-207)`);
   }
   return out;
 }

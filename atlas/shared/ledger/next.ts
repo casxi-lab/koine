@@ -38,11 +38,13 @@
 //
 // The next step (nextSteps): for each task the first of decision 17's rules that holds, of the 12 that
 // 0.3 has the inputs for (OD-D290 question 1; the run marker of 先停一下 is 0.4's); each gives a kind and
-// what it needs, the cards and their full text are 0.4's L12. A pending claim is only shown (rule 58):
+// what it needs, the cards and their full text are 0.4's L12. Rule 5's review rounds are judged before rule 4:
+// a batch in flight past its last round is to stop (reviewLimit, the records' `review_limits`; 0.3's DD-232);
+// where no record gives a limit nothing is judged. A pending claim is only shown (rule 58):
 // a pending close is not COMPLETE, a pending start not started, a pending criterion not effective. The
 // 下一步 items (T10) are the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-// the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; moved on
-// by the batches stopped since, batchPlan: OD-D637, 0.3's DD-411; an
+// the latest merged record that writes `batches`, the start record or a later one: 0.3's DD-207; with what
+// the batches since left unchecked, batchPlan: OD-D637, 0.3's DD-411 and DD-459; an
 // empty batch reads 批 n，不勾判据: 0.3's DD-183) and the remaining budget (budget_used and
 // gate_runs_used of the latest record that writes them, then the budget cell's other clauses as
 // written; ADR-0081 decision 30). "Latest" is the order the records merged: by the ledger's
@@ -68,11 +70,6 @@ export interface PlanTask {
   reserved?: boolean;
   /** The 预算 cell as written. */
   budget?: string;
-  /**
-   * The review rounds the task may use, when a machine-read source gives them (none in 0.3: the budget
-   * cell's other clauses are for people, T02); with it, rule 50 stops a task whose rounds are used up.
-   */
-  reviewLimit?: number;
 }
 
 /** A merged record of a stage's task, as its YAML head gives it. */
@@ -83,6 +80,8 @@ export interface PlanRecord {
   batch?: number;
   /** `batches`: batch number → the criterion keys it is to check. */
   batches?: Readonly<Record<string, readonly string[]>>;
+  /** `review_limits`: batch number → the review rounds it may have. */
+  reviewLimits?: Readonly<Record<string, number>>;
   budgetUsed?: number;
   gateRunsUsed?: number;
   /** `criteria_checked`: the criterion keys the record checks. */
@@ -162,6 +161,8 @@ export function initialSlots(project: string, stage: string): number {
 }
 
 const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision', 'single']);
+/** The phases in which a round of review is under way: out or back, its fixes, or their check (批内阶段). */
+const REVIEW_PHASES: readonly string[] = ['review', 'fixing', 'verifying'];
 
 /** One task's reading of the active slots. */
 export interface TaskSlot {
@@ -301,7 +302,7 @@ export type StepKind =
   | 'answer' | 'authorize'                       // rule 2 (no 47): an open decision names the task
   | 'resume' | 'unblock'                         // rule 3 (no 48): paused, stopped or a blocking wait
   | 'in-flight'                                  // rule 4 (no 49): a batch in flight or a pending claim
-  | 'write-stop'                                 // rule 5 (no 50): TS-07 items 1 and 2
+  | 'write-stop'                                 // rule 5 (no 50): TS-07 items 1 and 2; its review rounds before rule 4
   | 'not-runnable'                               // rule 6 (no 51): not in a slot, or dependencies missing
   | 'start'                                      // rule 7 (no 52)
   | 'open-batch'                                 // rule 8 (no 53)
@@ -322,8 +323,10 @@ export interface Step {
   phase?: string | null;
   round?: number | null;
   pending?: string[];
-  /** write-stop: which item of TS-07 (1: budget used up; 2: two batches without a check; rounds: review rounds used up). */
+  /** write-stop: which item of TS-07 (1: budget used up; 2: two batches without a check; rounds: `batch` is in review round `round`, past its `limit`). */
   ts07?: 1 | 2 | 'rounds';
+  /** in-flight, write-stop (rounds): the review rounds the batch may have, where a record gives them (reviewLimit); `round` equal to it is the last. */
+  limit?: number;
   /** not-runnable: the place in the queue, the place among the runnable items (N + 1 is next) and what is missing. */
   queue?: number | null;
   rank?: number | null;
@@ -422,48 +425,80 @@ export function keyText(keys: readonly string[]): string {
 export interface BatchPlan {
   /** Batch number → the criterion keys it is to check. */
   batches: Readonly<Record<string, readonly string[]>>;
-  /** The stopped batches whose criteria left moved the batches after them, ascending; empty: `batches` as the record writes it. */
+  /** The stopped batches whose criteria left moved the batches after them, ascending. */
   moved: readonly number[];
+  /** The ordinary batches whose criteria left joined the next batch's, ascending; with `moved` empty too, `batches` is as the record writes it. */
+  joined: readonly number[];
+}
+
+/** Batch n stopped: every batch after it moves one on, and batch n + 1 takes `left`, what n leaves it. */
+function moveOn<V>(batches: Readonly<Record<string, V>>, n: number, left: V): Readonly<Record<string, V>> {
+  return { ...Object.fromEntries(Object.entries(batches).map(([k, v]) => [Number(k) > n ? String(Number(k) + 1) : k, v])), [String(n + 1)]: left };
 }
 
 /**
  * The criteria each batch of `task` is to check: `batches` of the latest merged record that writes it (the start
- * record or a later one; DD-207), moved on by the batches stopped since (OD-D637, 0.3's DD-411); undefined when no
- * merged record writes it. The one reading of open-batch, the 下一步 item and the writing tool's DD-207 warning.
+ * record or a later one; DD-207), with what the batches since left unchecked (OD-D637, 0.3's DD-411 and DD-459);
+ * undefined when no merged record writes it. The one reading of open-batch, the 下一步 item and the writing tool's
+ * DD-207 warning.
  *
- * Only records merged after that one count (a stop record that writes `batches` itself has planned what follows it).
- * A stopped batch is one with a stop record there and no later batch or close record of the same number: one that went
- * on under its own number after the stop (krepi/0.1/V06/T00) is an ordinary batch. A decision record is not the batch
- * going on, but what one of n's number checks after the stop is checked. For each stopped batch n, ascending, the
- * criteria planned for n that neither a record after the plan, up to the stop, nor such a decision record checks go to
- * batch n + 1, and every batch after n moves one on; with none left (all checked, `[]`, or n not planned) nothing moves.
- * An ordinary batch that checks nothing moves nothing, and whether the budget holds the moved batches is not judged here
- * (TS-07 is rule 5's, and people's).
+ * Only records merged after that one count (a record that writes `batches` itself has planned what follows it). The
+ * batches with a record among them are taken in turn, by number. What batch n leaves is the criteria planned for it that
+ * no record merged before a later batch's first one checks. A decision record counts so whatever its number, but is no
+ * batch's first record: one merged after the next batch's record does not change the batches after n.
+ * - Stopped (its last record, decision records aside, is a stop record): what it leaves goes to batch n + 1, and every
+ *   batch after n moves one on.
+ * - Ordinary, one that went on under its own number after a stop (krepi/0.1/V06/T00) included: what it leaves and no
+ *   later batch is planned to check joins batch n + 1, ahead of that batch's own; the others stay. A number only
+ *   decision records have is one too: the next batch is the one after it (lastRecordedBatch).
+ * With nothing left (all checked, `[]`, or n not planned) nothing changes. Whether the budget holds the batches is not
+ * judged here (TS-07 is rule 5's, and people's).
  */
 export function batchPlan(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): BatchPlan | undefined {
   const rs = recordsOf(plan, task, facts);
   const at = rs.findLastIndex(r => r.batches !== undefined);
   if (at === -1) return undefined;
   const since = rs.slice(at + 1);
-  /** Stopped batch → the place of its last stop record in `since`. */
-  const stops = new Map<number, number>();
+  /** Batch → the place in `since` of its last record, decision records aside (of its first one where it has no other). */
+  const ends = new Map<number, number>();
   for (const [i, r] of since.entries()) {
-    if (r.batch === undefined || !BATCH_KINDS.has(r.kind) || r.kind === 'decision') continue;
-    if (r.kind === 'stop') stops.set(r.batch, i);
-    else stops.delete(r.batch);
+    if (r.batch !== undefined && BATCH_KINDS.has(r.kind) && (r.kind !== 'decision' || !ends.has(r.batch))) ends.set(r.batch, i);
   }
-  let batches: Readonly<Record<string, readonly string[]>> = rs[at].batches!;
-  const moved: number[] = [];
-  for (const [n, i] of [...stops].sort((a, b) => a[0] - b[0])) {
-    // Not every later record: a later batch checks a criterion as its own, which leaves the plan as it stands.
-    const counts = since.filter((r, j) => j <= i || (r.kind === 'decision' && r.batch === n));
-    const checked = new Set(counts.flatMap(r => r.checked ?? []));
+  let batches = rs[at].batches!;
+  const moved: number[] = [], joined: number[] = [];
+  for (const [n, i] of [...ends].sort((a, b) => a[0] - b[0])) {
+    const next = since.findIndex((r, j) => j > i && r.batch !== undefined && r.batch > n && BATCH_KINDS.has(r.kind) && r.kind !== 'decision');
+    const checked = new Set(since.slice(0, next === -1 ? undefined : next).flatMap(r => r.checked ?? []));
     const left = (own(batches, String(n)) ?? []).filter(c => !checked.has(c));
-    if (left.length === 0) continue;
-    batches = { ...Object.fromEntries(Object.entries(batches).map(([k, keys]) => [Number(k) > n ? String(Number(k) + 1) : k, keys])), [String(n + 1)]: left };
-    moved.push(n);
+    if (since[i].kind === 'stop') {
+      if (left.length === 0) continue;
+      batches = moveOn(batches, n, left);
+      moved.push(n);
+    } else {
+      const later = new Set(Object.entries(batches).flatMap(([k, keys]) => (Number(k) > n ? keys : [])));
+      const join = left.filter(c => !later.has(c));
+      if (join.length === 0) continue;
+      batches = { ...batches, [String(n + 1)]: [...join, ...(own(batches, String(n + 1)) ?? [])] };
+      joined.push(n);
+    }
   }
-  return { batches, moved };
+  return { batches, moved, joined };
+}
+
+/**
+ * The review rounds batch `batch` of `task` may have (TS-07; 0.3's DD-232): `review_limits` of the latest merged record
+ * that writes it, moved on with the batches by the stops merged after that record (batchPlan's `moved`: batch n + 1
+ * takes the limit of the stopped batch n); undefined where no record gives the batch one, and nothing is judged.
+ */
+export function reviewLimit(plan: PlanStage, task: string, batch: number, facts?: Pick<LedgerFacts, 'merged'>): number | undefined {
+  const rs = recordsOf(plan, task, facts);
+  const at = rs.findLastIndex(r => r.reviewLimits !== undefined);
+  if (at === -1) return undefined;
+  let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
+  for (const n of batchPlan(plan, task, facts)?.moved ?? []) {
+    if (rs.findLastIndex(r => r.kind === 'stop' && r.batch === n) > at) limits = moveOn(limits, n, own(limits, String(n)));
+  }
+  return own(limits, String(batch));
 }
 
 /** The budget used and the full gate runs used, from the latest record that writes each (ADR-0081 decisions 10, 12); 0 before any batch record. */
@@ -523,11 +558,19 @@ function stepOf(
   if (x?.paused) return { kind: 'resume' };
   if (x?.stopped) return { kind: 'unblock', reason: 'stopped', on: null, until: x.stopUntil ?? null };
   if (x?.wait && blocks(reading, x.wait.reason)) return { kind: 'unblock', reason: x.wait.reason, on: x.wait.on, until: x.wait.until };
-  // 4. A batch in flight, or a pending claim (a record not merged): its phase and whom it waits on.
-  if (inFlightOf(plan, t.id, x) || pending.length > 0) {
-    return { kind: 'in-flight', batch: x?.batch ?? null, phase: x?.phase ?? null, round: x?.round ?? null, reason: x?.wait?.reason, on: x?.wait?.on ?? null, until: x?.wait?.until ?? null, pending };
+  // 5, its review rounds, before 4: the batch in flight started a round past its limit. The last round and its fixes and
+  // check are within it, and a batch whose review has passed (awaiting-owner, ready, recording) is not stopped.
+  const flying = inFlightOf(plan, t.id, x);
+  const batch = x?.batch ?? null, round = x?.round ?? null;
+  const limit = flying && batch !== null ? reviewLimit(plan, t.id, batch, facts) : undefined;
+  if (limit !== undefined && round !== null && round > limit && !allEffective && REVIEW_PHASES.includes(x?.phase ?? '')) {
+    return { kind: 'write-stop', ts07: 'rounds', batch, round, limit };
   }
-  // 5. Budget used up with criteria left, two batches without a check, or the review rounds used up (TS-07 items 1, 2).
+  // 4. A batch in flight, or a pending claim (a record not merged): its phase, its review round (and the limit) and whom it waits on.
+  if (flying || pending.length > 0) {
+    return { kind: 'in-flight', batch, phase: x?.phase ?? null, round, ...(limit !== undefined ? { limit } : {}), reason: x?.wait?.reason, on: x?.wait?.on ?? null, until: x?.wait?.until ?? null, pending };
+  }
+  // 5. Budget used up with criteria left, or two batches without a check (TS-07 items 1, 2).
   const b = readBudget(t.budget);
   const use = budgetUsed(plan, t.id, facts);
   const spent = b?.limit !== undefined && use.used !== undefined && use.used >= b.limit;
@@ -535,7 +578,6 @@ function stepOf(
     if (spent) return { kind: 'write-stop', ts07: 1 };
     const last = [...recordsOf(plan, t.id, facts)].reverse().find(r => BATCH_KINDS.has(r.kind));
     if (last && (last.unchecked ?? 0) >= 2 && !last.progress) return { kind: 'write-stop', ts07: 2 };
-    if (t.reviewLimit !== undefined && x?.round !== null && x?.round !== undefined && x.round >= t.reviewLimit) return { kind: 'write-stop', ts07: 'rounds' };
   }
   // 6. Not in an active slot, or dependencies not all effective COMPLETE (TS-17, TS-06, TS-18): its place and what is missing.
   const missing = t.deps.filter(d => !complete(d));

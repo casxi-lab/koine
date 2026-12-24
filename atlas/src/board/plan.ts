@@ -45,6 +45,7 @@ function record(r: HistoryRecord): PlanRecord {
     path: r.path ?? r.id, kind: r.recordKind, task: r.task, checked: r.checked,
     ...(r.batch !== undefined ? { batch: r.batch } : {}),
     ...(r.batchPlan ? { batches: r.batchPlan } : {}),
+    ...(r.reviewLimits ? { reviewLimits: r.reviewLimits } : {}),
     ...(r.budgetUsed !== undefined ? { budgetUsed: r.budgetUsed } : {}),
     ...(r.gateRunsUsed !== undefined ? { gateRunsUsed: r.gateRunsUsed } : {}),
     ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),

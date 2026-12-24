@@ -167,13 +167,13 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 
 | `kind` | 记录 | 必填的键（`kind`、`date` 之外） | 另可用的键 | 模板 |
 | --- | --- | --- | --- | --- |
-| `start` | 开工记录（TS-06） | `task`、`baseline`（自生效日起另加 `batches`） | `denominators`、`context`、`batches`、`criteria_checked`、`absorbs`、`rejects`、`defers`、`reviews` | [开工记录](../../templates/task-start.md) |
-| `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（自生效日起另加 `budget_used`；`reviews` 自生效日起一律必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
+| `start` | 开工记录（TS-06） | `task`、`baseline`（自生效日起另加 `batches`） | `denominators`、`context`、`batches`、`review_limits`、`criteria_checked`、`absorbs`、`rejects`、`defers`、`reviews` | [开工记录](../../templates/task-start.md) |
+| `batch` | 批次记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（自生效日起另加 `budget_used`；`reviews` 自生效日起一律必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`review_limits`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
 | `close` | 关闭任务的那一批的记录 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers`、`result` | [批次记录](../../templates/batch-record.md) |
-| `stop` | 停止记录（TS-07） | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews` | [批次记录](../../templates/batch-record.md) |
-| `decision` | 任务内的负责人决定 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
+| `stop` | 停止记录（TS-07） | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`review_limits`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews` | [批次记录](../../templates/batch-record.md) |
+| `decision` | 任务内的负责人决定 | `task`、`batch`，`criteria_checked` 与 `criteria_unchecked` 恰有一个（`reviews` 自生效日起在 `merges` 非空或预算单位为 `批` 时必填，见表下“新键的生效”） | `criteria_progress`、`criteria_others`、`baseline`、`denominators`、`batches`、`review_limits`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`defers` | [批次记录](../../templates/batch-record.md) |
 | `single` | S 级任务的单份记录：开工与关闭合成一份（[ADR-0083](../decisions/0083-koine-single-record.md)，见 [单份记录](#单份记录)） | `task`、`baseline`、`frozen`、`batch`、`criteria_checked`，加 `closes`（自生效日起另加 `budget_used`、`result`；`reviews` 同批次记录） | `denominators`、`context`、`absorbs`、`rejects`、`defers`、`criteria_progress`、`criteria_others`、`budget_used`、`budget_prs`、`gate_runs_used`、`reviews`、`result` | [单份记录](../../templates/single-record.md) |
-| `plan-change` | 计划变更、拆分与重新实例化 | 改动任务行时 `tasks`（见表下） | `criteria_reopened`（见表下）、`baseline`、`denominators`、`batches`、`criteria_others`、`absorbs`、`defers`、`reviews` | [计划变更记录](../../templates/plan-change-record.md) |
+| `plan-change` | 计划变更、拆分与重新实例化 | 改动任务行时 `tasks`（见表下） | `criteria_reopened`（见表下）、`baseline`、`denominators`、`batches`、`review_limits`、`criteria_others`、`absorbs`、`defers`、`reviews` | [计划变更记录](../../templates/plan-change-record.md) |
 | `owner-pause` | 负责人暂停（TS-18） | `tasks` | — | [计划变更记录](../../templates/plan-change-record.md) |
 | `founding` | 立项 | `projects` | — | — |
 | `instantiation` | 阶段实例化 | `projects` | — | — |
@@ -220,7 +220,8 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `frozen` | `single` | 提交引用：单份记录的冻结一节所在、开工获准时的那个提交（必填）；自它起冻结一节、开工一侧的键与冻结的数据文件都不改，门在合并时比对（[ADR-0083](../decisions/0083-koine-single-record.md) 决策 3、6） |
 | `denominators` | `start`、`batch`、`close`、`stop`、`decision`、`plan-change`、`single` | 流式映射：计数型判据的键到冻结的条目数（正整数）。开工记录与单份记录写开工时冻结的；开工之后才冻结或追加冻结的（规格 PR 中冻结、预留行追加的条目）写在冻结它的那一批的记录（负责人 2026-12-04 定，OD-D241 第 4 题）；计划变更改分母时写变更之后的（只指开工记录冻结之后），键为本记录 `task` 的判据键，其他任务的写判据引用（判据引用作键要改抽取器的核对，登记 DD-205、承接 `koine/0.3/A02/T00`，自该修复合并起认，此前照旧写在正文的迁移对照）；宣称的分母取最近一份写了它的记录（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 7） |
 | `context` | `start`、`single` | 开工前要读、切片必读层不给出的文件或节（上下文条目）的列表，至多 20 项；没有可列的不写，写法见 [开工记录](#开工记录) |
-| `batches` | `start`、`batch`、`stop`、`decision`、`plan-change` | 流式映射：批号到该批预计勾选的判据键列表；计划不勾判据的批写 `[]`，余量与备用的批不列，批数未定时写预计的最少批数；开工记录自生效日起必填，之后的记录可写此后尚未合并的批，以最近合并的一份为准（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 15）；其后的停止批（停止记录之后没有同一批号的批次或关闭记录）没有勾上的判据由下一批接着勾（同一批号的决定记录勾上的不算没有勾上），之后各批依次后移一批，不必为此重写（负责人 2026-12-21 定，OD-D637，0.3 的 DD-411） |
+| `batches` | `start`、`batch`、`stop`、`decision`、`plan-change` | 流式映射：批号到该批预计勾选的判据键列表；计划不勾判据的批写 `[]`，余量与备用的批不列，批数未定时写预计的最少批数；开工记录自生效日起必填，之后的记录可写此后尚未合并的批，以最近合并的一份为准（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 15）；其后的批漏勾了判据的，照下面两条读，不必为此重写。停止批（停止记录之后没有同一批号的批次或关闭记录）：没有勾上的由下一批接着勾，之后各批依次后移一批（负责人 2026-12-21 定，OD-D637，0.3 的 DD-411）。普通批：没有勾上、也没有列在之后任何一批的，并进下一批（没有下一批的自成一批），其余各批不动。一批勾上了哪几条，只算下一批的批次、关闭或停止记录合并之前合并的记录，其中的决定记录不论写哪个批号都算；只有决定记录的批号按普通批读（普通批与算到哪里为设计定，`koine/0.4/A01/T01`，0.3 的 DD-459） |
+| `review_limits` | `start`、`batch`、`stop`、`decision`、`plan-change` | 流式映射：批号到该批至多几轮审查（正整数），如 `{1: 3, 2: 2}`；有则写，不写就不判；之后的记录可以改写，以最近合并的一份为准；怎样算见表下的“审查轮数的上限”（设计定，`koine/0.4/A01/T01`，0.3 的 DD-232） |
 | `batch` | `batch`、`close`、`stop`、`decision`、`single` | 批次号，从 1 起的整数；单份记录恒为 1 |
 | `criteria_checked` | `start`、`batch`、`close`、`stop`、`decision`、`single` | 本批勾选的判据键列表，与判据行一致；单份记录列全部判据；开工记录列开工时已满足的判据，读作第 0 批，没有判据行（[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 8） |
 | `criteria_unchecked` | `batch`、`close`、`stop`、`decision` | “本批未勾选（第 n 次）”中的 n |
@@ -243,6 +244,14 @@ basis: [progress/history/krepi/2026-11-11-f04-t08-start.md]
 | `event` | `sample` | `ordered`、`arrived` 或 `unboxed` |
 
 **审查**（`reviews`，负责人 2026-12-04 定，OD-D240 第 1–3 题，轮结论 2026-12-05 定，OD-D246；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 16）。每份审查报告一项：`round`（轮次，整数）、`role`（值类型“审查角色”：`review` 或 `verify`）、可选的 `lens`（视角名；保留值 `recheck` 标出合成本轮结论的复核者）、`commit`（所看的提交，写“仓库键@提交”；审未提交的草稿时不写，改写 `draft_sha256`，即所看草稿的 SHA-256；所看的本地提交在首次推送前被压缩、不在远端历史中的，仍写所看的那个提交（远端可能取不到），压缩后进入远端历史的提交写在正文）、`verdict`（值类型“审查结论”：`pass`、`changes` 或 `fail`）、`sha256`（该份报告的 SHA-256；一份报告由几个文件组成时写其 `SHA256SUMS` 的）与可选的 `pr`（所审的 PR，轮次按 PR 计时写）。每个视角一项，不另写合成项。轮结论只有一个来源：一轮有复核者（合成者）时取它那一项（`lens: recheck`）；没有的取该轮 `role: review` 各项中最严的（`fail` 严于 `changes`，`changes` 严于 `pass`）；都不含 `verify` 项。复核（确认改正）写 `role: verify`，`round` 同所确认的那一轮，不计入轮数上限；改正是否确认看同轮的 `verify` 项。kyto 评审分级中的“另加 1 次复核”审修订后的整个 head、会提新意见，不是确认改正：写 `role: review`（[ADR-0084](../decisions/0084-koine-agent-model-effort.md) 决策 4）；`lens` 借用保留值 `recheck`，`round` 同末轮，那一轮的结论取它，不另算一轮（kyto 的[先例](../../progress/history/kyto/2026-12-10-e00-t01-stop.md)）。台账的批内阶段照旧记 `verifying`（[批内阶段](#批内阶段)）。何时必填照下文“新键的生效”（OD-D257 第 3 题）：自生效日起批次、关闭记录与单份记录一律必填，停止与决定记录在 `merges` 非空或预算单位为 `批` 时必填，开工与计划变更记录有则写；写了就不能为空列表。写哪些报告：这一批合并的、经过审查的 PR 的报告都写；记录所在的 PR 自身的审查，预算单位为 `批` 时也写，单位为 `PR` 或 `atlas/ 的 PR` 时有则写、写时带 `pr`（同“本记录所在的 PR 是否计入预算”一段）。不记代理数；审查的时长、单点变异的杀死与存活数写在正文。`review` 种类的记录不写本键。各项目结论与角色的对照见 [ADR-0081](../decisions/0081-koine-record-fields.md) 附表 A。
+
+**审查轮数的上限**（`review_limits`）。把本项目评审分级或任务行所定的“至多几轮”抄一份给“下一步”函数读：
+
+- **怎样算。** 台账里这一批 `batch.phase` 的审查轮号（`round`）大于上限，即开始了第“上限＋1”轮，“下一步”就给“写停止记录”（[TS-07](task-scoping.md#开工与执行)）；最后一轮与其后的改正、核对不算用完。比的是轮号，不数 `reviews` 的项数；`role: verify` 与合成本轮结论的 `lens: recheck` 都不加轮，轮号同所确认的那一轮。
+- **只管交付物所在的 PR 的审查。** 实现仓库的 PR 与交付物本身在 koine 的 PR（规则页、比较提案、规格稿）都算；记录 PR、开工记录、计划变更，与只记录负责人决定的 ADR PR，它们自己的审查不在内。一批有几个这样的 PR 的，各从第 1 轮编，不相加，写其中最大的上限；级别较低的 PR 超了自己的上限，由会话与审查者看。一个 PR 分几部分按不同级审、轮号连着编的，写各级上限之和，或不写。
+- **后来有变。** 停止批使各批后移时，上限跟着后移（下一批取停止批的）；重写 `batches` 而批号有变的，一并重写。停止之后在下一批接着审同一个 PR 的，停止记录或续做的记录把那一批写成剩下的轮数。
+- **只是提示。** 不拒绝写入。负责人准了加轮的，决定记录把数改大；那份记录合并之前，“下一步”一直显示“写停止记录”。
+- **单份记录不写**，S 级不判。
 
 **追加的一节**（ADR-0080 决策 4；[ADR-0081](../decisions/0081-koine-record-fields.md) 决策 19）。已合并的记录（如每周运行记录）后来追加一节时，正文只在末尾加一节，原有各行不动；`findings`、`resolves` 这类列表键只在末尾加项，不删、不改次序；标量键不改。追加的值以追加 PR 的合并提交确认，追加不触发新的必填。每周运行记录追加之后将超过 16 KiB 时，另开一份以该次查看日期命名的记录，范围写“接上一份”。
 
@@ -1064,7 +1073,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | --- | --- | --- | --- |
 | Task ID | 任务编号 | 是 | 每项的首个编号 |
 | 注 | 文字 | 否 | “活动”“已开工”“未开工”“可执行”“不在活动位”“纯等待负责人决定”“决定后收尾”，以“，”分隔；后两种只用于 koine 计算时跳过的决策任务；DD-190 的修复合并之前 koine 另写线名（ADR-0079 决策 3、14） |
-| 本批判据 | 文字 | 是 | “本批判据待开工记录”“批 n，<判据键>”“批 n，不勾判据”或“<判据键>”；停止批之后，批 n 的判据照[键表](#历史记录)的 `batches` 一行顺延（OD-D637） |
+| 本批判据 | 文字 | 是 | “本批判据待开工记录”“批 n，<判据键>”“批 n，不勾判据”或“<判据键>”；停止批之后，批 n 的判据照[键表](#历史记录)的 `batches` 一行顺延（OD-D637），普通批漏勾的照同一行并进下一批 |
 | 剩余预算 | 文字 | 是 | 规模、上限与已用；单位照预算单位 |
 
 ### T11 状态页：版本检查点表
