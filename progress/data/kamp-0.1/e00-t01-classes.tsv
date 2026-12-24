@@ -6,7 +6,7 @@ kyklo_path	未公开的 kyklo 仓库的路径与链接	casxi-lab[/%][^\\s`)"\\']
 trailer	尾注与模型、工具的名字	^(co-authored-by|signed-off-by|claude-session|generated with|reviewed-by|change-id)；另有各家模型与工具的名字	14	0	0	没有命中
 path_host	本机路径、主机名与内网地址	/Users/|/Volumes/|/home/[a-z0-9_.-]+|/private/|~/|Documents/|\\.claude|/tmp/|uds:|\\.local\\b|\\.internal\\b|\\.lan\\b|localhost|\\b(10|127|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))\\.[0-9]+\\.[0-9]+；另有几个专名	23	0	0	没有命中
 code	任务、决定、接口与阶段的编号	\\b(ADR|OD|FD|UD|KD|DD|TS|RD|ND|WD|YD|CD|MD|AP|CAP|IF|KX|GX)-[A-Z]{0,2}[0-9]+|\\bQ-?[NC]?[0-9]+\\b|\\bPF-[CRK]\\b|\\b(krepi|kosmo|kalyx|kyto|kamp|krino|koine|kyklo)/[0-9]+\\.[0-9]+|\\b(krepi|kosmo|kalyx|kyto|krino|koine|kyklo|data)-[0-9]+\\b|\\b[A-Z][0-9]{2}/T[0-9]{2}\\b|\\b[A-Z][0-9]{2}\\b|[Mm]ilestone [0-9]	46	58	8	不算：徽标 SVG 的绘图路径
-code_anycase	同上，不分大小写，也查分支名	\\b(adr|od|fd|ud|kd|dd|cd|md|wd|yd|kx)-[a-z]{0,2}[0-9]+|\\b[a-z][0-9]{2}[-/_]t[0-9]{2}\\b|\\b(krepi|kosmo|kalyx|kyto|kamp|krino|koine)[-/_][0-9]+\\.[0-9]+	20	0	0	没有命中
+code_anycase	上一行里最容易写成小写或连写的几种编号（如 e00-t01），不分大小写	\\b(adr|od|fd|ud|kd|dd|cd|md|wd|yd|kx)-[a-z]{0,2}[0-9]+|\\b[a-z][0-9]{2}[-/_]t[0-9]{2}\\b|\\b(krepi|kosmo|kalyx|kyto|kamp|krino|koine)[-/_][0-9]+\\.[0-9]+	20	0	0	没有命中
 record_path	协调记录的目录	progress/|plans/|docs/(research|governance|decisions|proposals)/	6	0	0	没有命中
 service	外部协作服务与会话地址	linear\\.app|notion\\.so|slack\\.com|discord|obsidian|claude\\.ai|session_[A-Za-z0-9]{6}	7	0	0	没有命中
 mail	文件与提交说明里的邮箱	[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}	2	58	3	不算：测试用的 example.org 与 example.com 地址
