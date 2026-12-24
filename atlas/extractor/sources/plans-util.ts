@@ -128,7 +128,10 @@ const alternation = (xs: readonly string[]) => [...xs].sort((a, b) => b.length -
 
 /** The head of a 预算 cell's first clause, `<规模>，<上限> <单位>` and the composition right after it (T02). */
 export interface BudgetHead extends NonNullable<Budget['head']> {
-  /** The rest of the first clause after the head and the composition: "" or a clause after "，" when the clause is written as T02 has it. */
+  /**
+   * The rest of the first clause after the head and the composition: "" or a clause after "，" when the clause is written
+   * as T02 has it. It says whether the clause is written so, here and in the gate, and is no part of a task's `head`.
+   */
   rest?: string;
 }
 
@@ -171,8 +174,8 @@ export function readBudget(raw: Md, scales: readonly string[], units: readonly s
   const written = legacy ? legacyBudget(raw, scales) : raw.trim();
   const read = budgetHead(plain(written), scales, units);
   if (!read || (read.rest !== '' && !read.rest?.startsWith('，'))) return { raw };
-  const { rest, ...head } = read;
-  const b: Budget = { raw, size: head.size as Budget['size'], head: rest ? { ...head, rest } : head };
+  const { rest: _rest, ...head } = read;
+  const b: Budget = { raw, size: head.size as Budget['size'], head };
   if (head.unit === '批') b.batchLimit = head.limit;
   else {
     b.prLimit = head.limit;

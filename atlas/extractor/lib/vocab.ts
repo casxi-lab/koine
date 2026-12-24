@@ -3,13 +3,12 @@
 // and the numbers of findings and owner decisions (the project key table). Built once per spec.
 //
 // Two values are the extractor's own, not the spec's: the work state CANCELLED (a task of a 取消的任务
-// table; status rows may say it too) and the 发现状态 'unknown'. The 发现状态 spellings of AWAITING-OWNER that older
-// registers wrote and the decision numbers of the frozen projects without a letter of the key table are the table of
-// old writings' (lib/legacy.ts).
+// table; status rows may say it too) and the 发现状态 'unknown'. The decision numbers of the frozen projects without a
+// letter of the key table are the table of old writings' (lib/legacy.ts).
 
 import type { FindingState, ProjectId, ProjectState, Result, Work } from '../../shared/model.ts';
 import type { IdKeys } from '../../shared/ids.ts';
-import { LEGACY_DECISION_LETTERS, LEGACY_FINDING_STATES } from './legacy.ts';
+import { LEGACY_DECISION_LETTERS } from './legacy.ts';
 import { NO_PROJECTS, projectNames } from './projects.ts';
 import { tableSpec, type TableSpec } from './spec.ts';
 
@@ -41,8 +40,6 @@ export interface Vocab {
   resultLead: RegExp;
   /** 发现状态 column value (upper case) → state: the spec's values. */
   findingStates: Readonly<Record<string, FindingState>>;
-  /** The same with the values only the old registers wrote (lib/legacy.ts), for pages read with the old headers. */
-  legacyFindingStates: Readonly<Record<string, FindingState>>;
   /** 样件状态 values. */
   sampleStates: ReadonlySet<string>;
   /** 项目状态 values → the model's state; 进行 → undefined (its rows' state is their 工作状态's). */
@@ -75,8 +72,6 @@ function build(spec: TableSpec | undefined): Vocab {
     const s = v.toLowerCase();
     if (Object.hasOwn(FINDING_STATE_MEMBERS, s)) findingStates[v.toUpperCase()] = s as FindingState;
   }
-  const legacyFindingStates: Record<string, FindingState> = { ...findingStates };
-  for (const l of LEGACY_FINDING_STATES) legacyFindingStates[l.value] = l.state;
   const findingProjects = spec?.findingPrefixes() ?? EMPTY;
   const decisionProjects = new Map<string, ProjectId>([
     ...(spec?.decisionLetters() ?? EMPTY),
@@ -89,7 +84,7 @@ function build(spec: TableSpec | undefined): Vocab {
     workToken: new RegExp(`^(${alt(works)})(?![A-Za-z_])`),
     resultToken: new RegExp(`^(${alt(results)})(?![A-Za-z_])`),
     resultLead: new RegExp(`^\`?(?:${alt(results)})\`?`),
-    findingStates, legacyFindingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
+    findingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
     projectStates: new Map((spec?.enumeration('项目状态') ?? []).filter(s => Object.hasOwn(PROJECT_STATE_OF, s)).map(s => [s, PROJECT_STATE_OF[s]])),
     findingProjects, decisionProjects,
     findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,4}$`),

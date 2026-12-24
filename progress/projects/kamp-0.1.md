@@ -13,7 +13,7 @@
 | kamp/0.1/C00 | IN PROGRESS | NOT RUN | 分界 ADR；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kamp/0.1/C01 | COMPLETE | PASS | 文档格式与绘图数据；2 个任务；T00、T01 COMPLETE |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；3 个任务；T00、T01 COMPLETE |
-| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
+| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | PLANNED | NOT RUN | 二维原型与首测；1 个任务 |
 | kamp/0.1/P01 | PLANNED | NOT RUN | 三维原型与首测；1 个任务 |
@@ -30,8 +30,8 @@
 | kamp/0.1/C02/T01 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-c02-t01-start.md)、[批 1](../history/kamp/2026-12-24-c02-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-c02-t01-close.md) |
 | kamp/0.1/C02/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-19、WD-21、WD-22、WD-23、WD-25、WD-26](#发现登记)；[计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../history/kamp/2026-12-23-e00-t00-batch2.md)、[关闭](../history/kamp/2026-12-23-e00-t00-close.md) |
-| kamp/0.1/E00/T01 | IN PROGRESS | NOT RUN | D1–D4 已勾；批 2；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
-| kamp/0.1/E00/T02 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；纳入 [WD-15、WD-17](#已处置)；[开工](../history/kamp/2026-12-24-e00-t02-start.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
+| kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
+| kamp/0.1/E00/T02 | IN PROGRESS | NOT RUN | D1–D3、D6 已勾；批 2；`v0.1.0`；纳入 [WD-15、WD-17](#已处置)；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
 | kamp/0.1/P01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
@@ -56,9 +56,8 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T01`（活动，已开工）：批 2，D5；剩余预算 M，≤2 PR，用 1。
-2. `kamp/0.1/E00/T02`（活动，已开工）：批 1，D1、D2、D3、D6；剩余预算 M，≤3 PR，用 0。
-3. `kamp/0.1/C00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，≤1 PR，用 0。
+1. `kamp/0.1/E00/T02`（活动，已开工）：批 2，D4；剩余预算 M，≤3 PR，用 1。
+2. `kamp/0.1/C00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，≤1 PR，用 0。
 
 ## 待负责人决定
 
@@ -86,6 +85,7 @@
 | OD-W13 | 2026-12-23 | 采样用例集的计划变更：提案含全部 78 条，期望最晚在 kamp 0.2 算完；这个计划变更的 PR 审过、检查通过就合并，不再问 | [计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 2 题 |
 | OD-W14 | 2026-12-23 | 旧图可以先显示，标明是旧的，不参与读数（Q-C1）：换窗时按新窗口先画旧数据，新数据到一列换一列，超过 4 倍或盖不住四分之一就不显示；参数、式子或设置变了时留着上一幅，写明是哪个值算的，新的一幅齐了整幅换上。kamp、kyklo、kosmo 照用 | [目标全集](../../plans/kamp-target-scope.md#负责人已定的)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 3、4 题 |
 | OD-W15 | 2026-12-23 | 以后分派任务照其他项目现在的方式：每个任务新开一个 Remote Control 会话来接，开在负责人指定的账号。项目会话换成“Kamp 0.1”，留在它现在的账号；取代 OD-W03 中由研究会话接着做项目会话的一项（P-4） | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0613Z.json`（分派方式；SHA-256 `9cbef88a9433a62eec5ad29df9ed4e4e121bfeb083f96f0ccd3761a641981268`）、`artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0612Z.json`（换项目会话；SHA-256 `94381411698526d6f6fe535992022cbf2c70a5bf27e4d28bc30a781543b141b5`）、`artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0620Z.json`（第 1 题账号，第 2 题项目会话留在原处；SHA-256 `5b0f19fbbb25e23b7bf67613c22478ed671a94be048c0be2d0bbe00cb4debc7a`）；[交付计划](../../plans/kamp.md#任务行与执行) 的“活动位与会话” |
+| OD-W16 | 2026-12-24 | kamp 暴露复核里两类命中都接受：旧提交与 kamp#11 差异页里的 kyklo 仓库路径不改历史；GitHub 为 PR 自动生成的提交上的个人邮箱，连同以后再产生的，都接受。这不是批准转公开 | [关闭记录](../history/kamp/2026-12-24-e00-t01-close.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1117Z.json`（SHA-256 `01942f21bcd12fd04216693e8889810ab748a033e162fc271547b228e734d9aa`） |
 | OD-W17 | 2026-12-24 | 为照 kosmo 与 kalyx 的答复改需求页加一个小任务：至多 2 个 PR，排在改分界稿之后、收尾之前；0.1 变成 13 个任务、29 个 PR、止损线 43；改计划的 PR 审过、检查通过就合并，不再问 | [计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1352Z.json`（SHA-256 `bd8e9da02106ccb6d786e86d71fa12be85ac245e1c503db265352377282d543e`）第 2 题 |
 | OD-W18 | 2026-12-24 | 登记进别的项目页面的 PR，任务行把它列为交付物的才计入预算；koine#1827 不计入 `kamp/0.1/C01/T01` | [交付计划](../../plans/kamp.md#任务行与执行) 的“PR 的计法”；[计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1401Z.json`（SHA-256 `2ba2cd5ad6cf4e52e3ca44afa48e1cf17fc0a74d189bbbec2ffee391483d529c`） |
 | OD-W19 | 2026-12-24 | 加的小任务也改绘图数据的格式页，连同另外三份文档里相关的话与 kalyx 对这一页的答复；至多 2 个 PR 不变 | [计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1446Z.json`（SHA-256 `9f63d8664e473f247d2132dce8a0b805a373a1598c90c748e8fcb8ab674ead33`） |
@@ -111,6 +111,7 @@
 | WD-25 | 2026-12-24 | OPEN | `kamp/0.1/C02/T01`（关闭之后到的 kalyx 答复） | （中）kalyx 逐条答了给它的需求页第 1 节与第 7 节：没有一行要整行拒绝，请 kamp 改或补的写法约 30 处，到的时候写这一页的任务已经关闭。一，有一处照字面做会画错：没有连续性字段时，页上让不含跳跃运算的图层照样连线，条件是求值表明每个运算在整列上都有定义（`kamp@57e8976:docs/requirements/kalyx.md:176–183`）；kalyx 的 `sqrt` 按复数处处有定义， $\sqrt x\cdot\sqrt x$ 在 $[-1,1]$ 上会被误连。它请改成没有这个字段就一律只画点。现在没有代码照它做。二，第 1 节的最低要求把几何构造的从动点也包了进去，那要等它的动点轨迹。三，曲面边界上的高度要每个顶点写两格，该点的值与从里面的极限，无界的分正负，第三个例子换掉。四，第 7 节逐行的补句与改字，图上没有判定处的读数、微分方程折线的等级、计费的两条限定。五，第 3 节还在问的一件它已经答了“能”。另有两问是 `kamp/0.1/C01/T01` 报的，页上缺：参数曲线按参数的什么步子走；一格有几种原因时报哪一种。第一处的旧退法在 koine 里也有：分界稿 KX-07 一处，研究页 `docs/research/kamp-target/z-engineering.md` 两处（Z06 与“本域向别的项目提的请求”），目标全集 kalyx-1 一行已随 [计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md) 改好。对式子外层记号的 8 行答复不在这一页，另登 WD-27 | 照答复改这一页，逐条改好或写明不改与理由；分界稿 KX-07 一处归 `kamp/0.1/C00/T01`，研究页照目标全集读。不含第 4 节（归 `kamp/0.1/E00/T02`）与绘图数据格式页的三句（kamp#13 已改）。答复全文 `artifacts/kamp/0.1-c02-t01/delivery/replies/kalyx-2026-12-24-kalyx-7.md`，SHA-256 `dc4fb470a8c1c5cd046c1c2f8ab92a362d375ba4c2f5ed41a2fa6b777a247106` | `kamp/0.1/C00/T01`、`kamp/0.1/C02/T02` |
 | WD-26 | 2026-12-24 | OPEN | `kamp/0.1/C01/T01`（关闭之后到的 kalyx 会签） | （中）kalyx 签了绘图数据的格式（`kamp@57e8976:docs/requirements/plot-data.md`）：没有一个词要拒绝，57 处照签，24 处请换文字，它说前 20 处不改会画错或说错。最要紧的五处：一，标 `proved` 的一段没有写明按实数逐步算， $\sqrt x\cdot\sqrt x$ 在负半轴会多画一条线。二，不按列、不按参数切的曲线，一个样本可以代表不止一个点，读取脚本收下跨过双曲线两支的一条 `proved` 的线。三，分析查过的范围写到舍入后的两端，“找全了，没有”会成假话。四，断开的原因与四种极限的定义太松，同一处三种原因都收。五，读取脚本核对段与包络时放过闭的一列不可能有的数据，查紧之后有 7 个标为接受的用例要改。现在没有画图的代码照它做。另有两件请 kamp 定：要不要另加断开的原因 `no_limit`；断点的点要不要带等级 | 两件要定的由 `kamp/0.1/C00/T01` 写进会签的处置表，其余照答复改格式页、读取脚本与用例；改好把新的提交与改了哪几行发给 kalyx，它只核改动。答复全文 `artifacts/kalyx/0.3-line/consults-20261224/kamp-5/reply.md`，SHA-256 `dd9d811dcba02c8b4656030875761c4ed88b2bb008646f0903b25c1a9c368329` | `kamp/0.1/C00/T01`、`kamp/0.1/C02/T02` |
 | WD-27 | 2026-12-24 | OPEN | `kamp/0.1/C02/T01`（关闭之后到的 kalyx 答复） | （中）kalyx 答了 kamp 拆输入行用的外层记号表（[M13](../../docs/research/kamp-target/m-spec-modes.md#m13-输入模板与式子检查)）：先拆行、只把拆好的片段交给 `input`，就不会与它今天的文法相撞；有几处照现在的表做会错。一，`inverse` 最容易撞，它是合法的函数名：请禁止文档里的函数叫它，只在整行开头、括号里是单个函数名时识别，或换一种写法；`cobweb` 同样只在后面隔空白跟着名字时识别。二，`and`、`or`、`not` 只在后面紧跟左圆括号时识别，否则会误拆 `not + 1`。三，“是定义还是方程”的判定要随文档存下，升级 kalyx 之后不重判；这会给图形存进文档的内容加一项。四，表里要补 `in`、`from`、`to`、`step`；花括号自己拆掉，单个 `=` 的两边分别交；拆时跳过字符串，方括号也计深度 | 由目标全集 0.3 的 M13 落到的任务照做，实例化时写进任务行；第三处要不要进图形存进文档的登记，由 `kamp/0.1/C02/T02` 改那一页时看一眼，要加就在 krepi 0.2 实例化之前。答复第六节：`artifacts/kamp/0.1-c02-t01/delivery/replies/kalyx-2026-12-24-kalyx-7.md`，SHA-256 `dc4fb470a8c1c5cd046c1c2f8ab92a362d375ba4c2f5ed41a2fa6b777a247106` | — |
+| WD-28 | 2026-12-24 | OPEN | `kamp/0.1/E00/T01` 批 2 | （中）kamp 转公开那天要补做的两件，目标全集的 Z02 没有写全（它只写了当天再对全部提交跑一次），计划里也没有具名的任务。一，这次的暴露复核只管到 2026-12-24T10:29:47Z 冻结的 58 个提交，之后的提交、GitHub 自动生成的提交，与提交以外的各样（见 [`e00-t01-surfaces.tsv`](../data/kamp-0.1/e00-t01-surfaces.tsv)），都要重新冻结再查；枚举偶尔会漏（GitHub 一时答空），所以要问两遍（脚本已内置），并看配对那一步报不报缺；除 [OD-W16](#待负责人决定) 接受的两类（旧提交与 kamp#11 差异页的 kyklo 路径，自动提交的个人邮箱）与 [`e00-t01-classes.tsv`](../data/kamp-0.1/e00-t01-classes.tsv) 写明不算的 4 类以外，命中都要是 0。二，kamp 的 `docs/requirements/krepi.md` 写着 “At present it is private”（`kamp@d9d7a5c3:docs/requirements/krepi.md:56–57`），改可见性之后、回读之前要改掉 | 由转公开的那个任务做，照 [关闭记录](../history/kamp/2026-12-24-e00-t01-close.md) 的“任务关闭”一节；脚本与冻结的证据在 `artifacts/kamp/0.1-e00-t01/`。目标全集 [Z02](../../docs/research/kamp-target/z-engineering.md#z02-文档改写与转公开) 落到任务时写进任务行 | — |
 
 ### 已处置
 
