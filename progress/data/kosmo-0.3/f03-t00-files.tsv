@@ -32,7 +32,7 @@ framework/math-kalyx/src/conversion/tests.rs	1;3	兜底的一例；括号	-
 framework/math-kalyx/src/span/tests.rs	1;3	段的取法；槽位里的区间	-
 framework/math-kalyx/src/read_back/tests.rs	1;3	去掉替代字符；读成模板	-
 framework/math-kalyx/tests/template_lines.rs	3	新测试二进制：转换、错误位置、读回	-
-framework/math-kalyx/tests/support/	1;3	去掉替代字符；生成完整的结构	-
+framework/math-kalyx/tests/support/	1;3	去掉替代字符；生成完整的结构	kosmo/0.3/F02/T03
 framework/ui/src/undo.rs	4	字节上限	-
 framework/ui/src/lib.rs	4	字节上限的导出	-
 framework/ui/tests/template_undo.rs	4	新测试二进制：撤销、穷举、随机	-
@@ -63,5 +63,5 @@ docs/features/desktop/calculator.md	3	没写完时按执行键	-
 docs/requirements/typed-values.md	1;3	提到模板枚举还空着的一句	kosmo/0.3/F02/T03
 docs/scope.md	4	链接新功能页	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
 README.md	4	“二维编辑”一项的状态	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
-CONTRIBUTING.md	1	探针表加线性文字函数一行	kosmo/0.3/F02/T02
+CONTRIBUTING.md	1	探针表加线性文字函数一行	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
 xtask/std-paths.toml	1;4	新用到 std 路径时加行	kosmo/0.3/F02/T03
