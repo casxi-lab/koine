@@ -1,0 +1,13 @@
+row	criterion	reading	basis
+R01	D1	分母是计划任务表的 39 个任务行，逐行过一遍：每行要么在需求表里有它要量的量，要么写明不用仪器	koine@e9c5eb8ff:plans/kyto-0.2.md 的“任务”一节，39 行
+R02	D1	需求表一个量一行，写用它的任务与判据、量什么、量程、误差、通道或带宽、要不要脚本接口、现有还是要买。计划没有写误差的，写推得的值并标“推断”或“计算”，不改任何任务行的判据	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D1；docs/governance/task-scoping.md TS-01
+R03	D2	六类仪器：四通道示波器、可编程电源、热电偶记录仪（含热电偶线）、推拉力计（含立架与位移表）、光电放大器、台式万用表；另加量具五样：卡尺、千分尺、塞尺、两台秤（算一样）、角度尺。每类、每样不超过 3 个候选；台式万用表、手上已有的与准许先下单的量具只登记型号，不比较候选。电子负载与加购的电流板属第二次采购，只写需求，不比较	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D2 与停止条件 (2)；koine@e9c5eb8ff:plans/kyto-0.2.md:523、:553–554
+R04	D2	停产状态、校准证书与现货逐项写出处与查询日期；查不到写“未知”，并写查过哪里；推荐的那一款三项都要有出处。金额与单价只写在项目组工件目录的采购清单，提案、ADR 与记录写清单的文件名与 SHA-256	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D2；共用判据 PB
+R05	D3	登记规则至少定：每台登记哪些项、校准到期怎样办、没有证书的怎样标“只作观察”、换仪器后哪些测量重做。仪器的序列号与证书原件只放工件目录	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D3；koine@e9c5eb8ff:docs/research/kyto-target/b-bench-test.md:1144、:1160
+R06	D3	采购的范围与上限以 OD-M31 的回答文件为准；下单、询价由负责人做。合计连同首批其余各项一起算，那几项的数由项目会话给；范围之外或会超出上限的项单列，另问负责人，范围之内的照做。光电放大器不在回答文件的列举里，负责人确认之前算单列的项。记录里附不含金额的清单（型号、数量、用它的任务），带金额的一份在项目组工件目录，记录写它的文件名与 SHA-256	owner-answers-kyto-215.json 题 1，SHA-256 6d2b1cd67cc6f53ba0813ac0da3582bf375cdeec2cbdebc4501d26bfa4880c67；koine@e9c5eb8ff:plans/kyto-0.2.md:358 D3；koine@e9c5eb8ff:plans/kyto-0.2.md:184；koine@e9c5eb8ff:plans/kyto.md:157
+R07	D3	量具能不能不等 ADR 先下单，单独问负责人一题。准许的，ADR 只补登记型号	koine@e9c5eb8ff:plans/kyto-0.2.md:358 停止条件 (2)；koine@e9c5eb8ff:plans/kyto-0.2.md:553
+R08	D4	两份矩阵写在一页：共用的条目清单写要求、适用条件、出处与日期，横握与翻盖各一张表按同一个条目键写本族的特征值与状态，族表的一行与清单的同键一行合起来算一行。采集盒的一行写在两张族表之外，自带特征值与状态。CM5 模块文件给宿主的义务单列一节	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D4；docs/research/kyto-target/z-product-maturity.md:524
+R09	D4	条目共 15 项：Z05 表的 11 行，另加 IEC 62368-1、IEC 62133-2、UN 38.3、锂电池运输四项。采集盒是 Z05 表中的一行，所以两张族表各 14 项；一项可以拆成几行	koine@e9c5eb8ff:docs/research/kyto-target/z-product-maturity.md:477–487、:489、:626
+R10	D4	状态按自用判（ADR-0041 决策 9），对外分发时怎样写在适用条件一格。状态用五种：不适用、适用例外、适用待测、适用已测、适用已声明；适用与否还判不了的，状态写“未核”，并写差什么。不申请认证，所以没有一行写“适用已声明”。另有一格写核对情况，没有核对现行版的写“未核”。只写事实与适用条件，不写法律意见	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D4；koine@e9c5eb8ff:docs/decisions/0041-kyto-long-term-plan.md:99；koine@e9c5eb8ff:docs/research/kyto-target/z-product-maturity.md:485、:486、:489、:493、:495、:510
+R11	D5	四个例子由本记录选定：核心一改两线都升；只改横握板；只换一颗料；手工改线。另有一个假想修订把发布清单填满，合计 5 项	koine@e9c5eb8ff:plans/kyto-0.2.md:358 D5；koine@e9c5eb8ff:docs/research/kyto-target/z-product-maturity.md:250–253
+R12	D5	修订规则与标签格式照交付计划写，不重定；交付计划没有写的两处，即手工改线与什么时候换字母，照研究页 Z02 写；页里不写编号与版本落点；0.2 不打标签	koine@e9c5eb8ff:plans/kyto.md 分配规则第 12 条；koine@e9c5eb8ff:docs/research/kyto-target/z-product-maturity.md:312、:330；koine@e9c5eb8ff:plans/kyto-0.2.md:184

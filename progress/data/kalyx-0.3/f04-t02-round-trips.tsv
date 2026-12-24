@@ -1,0 +1,50 @@
+kind	wire_tag	seed	count	construct	location
+term	0x00	0x4B41_4C59_5856_0000	64	随机项，深至多 3，取任意形状	kalyx@284162e87:src/encoding/term_boundary_tests.rs:726
+divrem	0x01	0x4B41_4C59_5856_0001	64	商与余式都是随机项	kalyx@284162e87:src/command.rs:509
+gcdex	0x02	0x4B41_4C59_5856_0002	64	最大公因子与两个系数都是随机项	kalyx@284162e87:src/command.rs:585
+squarefree	0x03	0x4B41_4C59_5856_0003	32	随机多项式的无平方分解	kalyx@284162e87:src/algebra/squarefree.rs:227;kalyx@284162e87:src/encoding/answer_tests.rs:341
+roots	0x04	0x4B41_4C59_5856_0004	32	随机多项式的实根隔离	kalyx@284162e87:src/real_roots.rs:506;kalyx@284162e87:src/encoding/answer_tests.rs:367
+root-count	0x05	0x4B41_4C59_5856_0005	32	随机多项式的实根计数	kalyx@284162e87:src/real_roots.rs:629;kalyx@284162e87:src/encoding/answer_tests.rs:381
+function-value	0x06	0x4B41_4C59_5856_0006	64	随机的项、条件与假设	kalyx@284162e87:src/functions.rs:142;kalyx@284162e87:src/encoding/term_boundary_tests.rs:840
+factorization	0x07	0x4B41_4C59_5856_0007	32	随机多项式的因式分解	kalyx@284162e87:src/algebra/factorization.rs:439;kalyx@284162e87:src/encoding/answer_tests.rs:337
+partial-fractions	0x08	0x4B41_4C59_5856_0008	32	随机有理函数的部分分式	kalyx@284162e87:src/algebra/rational.rs:850;kalyx@284162e87:src/encoding/answer_tests.rs:342
+rational-function	0x09	0x4B41_4C59_5856_0009	64	两个随机多项式之比	kalyx@284162e87:src/algebra/rational.rs:139;kalyx@284162e87:src/encoding/answer_tests.rs:347
+query	0x0A	0x4B41_4C59_5856_000A	64	随机条件与假设；真值与证据取到四种合法的配对	kalyx@284162e87:src/command.rs:713;kalyx@284162e87:src/encoding/term_boundary_tests.rs:845
+multivariate-ring	0x0B	0x4B41_4C59_5856_000B	64	随机的变量名与次序	kalyx@284162e87:src/multivariate.rs:135;kalyx@284162e87:src/encoding/answer_tests.rs:386
+multivariate-polynomial	0x0C	0x4B41_4C59_5856_000C	64	四种次序，系数与指数都随机	kalyx@284162e87:src/multivariate.rs:269;kalyx@284162e87:src/encoding/answer_tests.rs:352
+multivariate-division	0x0D	0x4B41_4C59_5856_000D	64	随机多元多项式的除法	kalyx@284162e87:src/algebra/multivariate/division.rs:191;kalyx@284162e87:src/encoding/answer_tests.rs:362
+multivariate-factorization	0x0E	0x4B41_4C59_5856_000E	16	单项式乘一次式的分解	kalyx@284162e87:src/algebra/multivariate/factor.rs:333;kalyx@284162e87:src/encoding/answer_tests.rs:338
+series	0x0F	0x4B41_4C59_5856_000F	32	随机系数的函数的展开，阶随机	kalyx@284162e87:src/functions.rs:423;kalyx@284162e87:src/encoding/term_boundary_tests.rs:858
+real-algebraic	0x10	0x4B41_4C59_5856_0010	32	随机多项式的实根，下标随机	kalyx@284162e87:src/real_roots/algebraic.rs:132;kalyx@284162e87:src/encoding/term_boundary_tests.rs:866
+complex-algebraic	0x11	0x4B41_4C59_5856_0011	32	随机三次式的复根，下标随机	kalyx@284162e87:src/real_roots/complex.rs:191;kalyx@284162e87:src/encoding/term_boundary_tests.rs:867
+complex-roots	0x12	0x4B41_4C59_5856_0012	16	随机三次式的全部复根	kalyx@284162e87:src/real_roots/complex.rs:676;kalyx@284162e87:src/encoding/answer_tests.rs:336
+real-set	0x13	0x4B41_4C59_5856_0013	16	随机端点的区间与并集，含代数数端点	kalyx@284162e87:src/real_sets/interval.rs:392;kalyx@284162e87:src/encoding/answer_tests.rs:368
+relation	0x14	0x4B41_4C59_5856_0014	16	随机不等式的解	kalyx@284162e87:src/real_sets/solver.rs:59;kalyx@284162e87:src/encoding/answer_tests.rs:376
+number-field	0x15	0x4B41_4C59_5856_0015	32	随机的 Eisenstein 二次、三次式，一半带嵌入	kalyx@284162e87:src/coefficient/number_field.rs:362;kalyx@284162e87:src/encoding/polynomial_tests.rs:193
+field-element	0x16	0x4B41_4C59_5856_0016	32	上述数域中的随机元素	kalyx@284162e87:src/real_roots/number_field.rs:459;kalyx@284162e87:src/encoding/polynomial_tests.rs:194
+number	0x17	0x4B41_4C59_5856_0017	128	随机分数，每个整数至多约 5 个字	kalyx@284162e87:src/encoding/tests.rs:62;kalyx@284162e87:src/encoding/boundary_tests.rs:289
+constant	0x18	0x4B41_4C59_5856_0018	8	在全部 2 个常数中取，两个都要出现	kalyx@284162e87:src/term.rs:399
+algebraic-constant	0x19	0x4B41_4C59_5856_0019	32	随机实代数数作项	kalyx@284162e87:src/term.rs:432;kalyx@284162e87:src/encoding/term_boundary_tests.rs:909
+complex-algebraic-constant	0x1A	0x4B41_4C59_5856_001A	32	随机非实代数数作项，取到实根则重取	kalyx@284162e87:src/term.rs:456;kalyx@284162e87:src/encoding/term_boundary_tests.rs:910
+symbol	0x1B	0x4B41_4C59_5856_001B	64	随机名字，长 1 到 24，避开保留名	kalyx@284162e87:src/term.rs:357
+call	0x1C	0x4B41_4C59_5856_001C	64	随机函数名，实参为随机项	kalyx@284162e87:src/term.rs:535
+piecewise	0x1D	0x4B41_4C59_5856_001D	64	随机条件与两支随机项	kalyx@284162e87:src/term.rs:786
+formal-call	0x1E	0x4B41_4C59_5856_001E	64	形式导数与形式代入各一半	kalyx@284162e87:src/term.rs:805;kalyx@284162e87:src/term.rs:823
+power	0x1F	0x4B41_4C59_5856_001F	64	底为随机项，指数取 -4 到 -1、2 到 4，形状不符重取	kalyx@284162e87:src/term.rs:661
+product	0x20	0x4B41_4C59_5856_0020	64	2 到 4 个随机项之积，形状不符重取	kalyx@284162e87:src/term.rs:613
+sum	0x21	0x4B41_4C59_5856_0021	64	2 到 4 个随机项之和，形状不符重取	kalyx@284162e87:src/term.rs:554
+condition	0x22	0x4B41_4C59_5856_0022	64	随机条件，六种关系与各种联结都有	kalyx@284162e87:src/encoding/term_boundary_tests.rs:774
+truth	0x23	0x4B41_4C59_5856_0023	12	在全部 3 个变体中取，每个都要出现	kalyx@284162e87:src/value.rs:134
+evidence	0x24	0x4B41_4C59_5856_0024	16	在全部 4 个变体中取，每个都要出现	kalyx@284162e87:src/value.rs:267;kalyx@284162e87:src/shared.rs:49
+precision	0x40	0x4B41_4C59_5856_0040	128	随机位数、舍入、容差、保护位与迭代上限	kalyx@284162e87:src/numerical.rs:265;kalyx@284162e87:src/encoding/numeric_tests.rs:133
+real-ball	0x41	0x4B41_4C59_5856_0041	128	随机端点，保证、位数与方法也随机	kalyx@284162e87:src/numerical/interval.rs:47;kalyx@284162e87:src/encoding/numeric_tests.rs:144
+complex-ball	0x42	0x4B41_4C59_5856_0042	128	两部分各如上	kalyx@284162e87:src/numerical/interval.rs:372;kalyx@284162e87:src/encoding/numeric_tests.rs:145
+rounded-real	0x43	0x4B41_4C59_5856_0043	128	随机分数的舍入，五种方式都有	kalyx@284162e87:src/numerical.rs:190;kalyx@284162e87:src/encoding/numeric_tests.rs:146
+text	0x44	0x4B41_4C59_5856_0044	128	长 0 到 12，字符含引号、控制字符与两到四字节的 UTF-8	kalyx@284162e87:src/value/collection.rs:109
+list	0x45	0x4B41_4C59_5856_0045	64	长 0 到 4，嵌套至多 3 层；元素取便宜的原子、五种集合与迭代器	kalyx@284162e87:src/value/collection.rs:128
+tuple	0x46	0x4B41_4C59_5856_0046	64	同 list	kalyx@284162e87:src/value/collection.rs:189
+record	0x47	0x4B41_4C59_5856_0047	64	0 到 4 个互不相同的键，以随机次序给出	kalyx@284162e87:src/value/collection.rs:234
+map	0x48	0x4B41_4C59_5856_0048	64	0 到 5 个互不相同的键，三种键混用，整数键有负数与超过一个字的	kalyx@284162e87:src/value/collection.rs:298
+iterator	0x49	0x4B41_4C59_5856_0049	256	八个构造轮流，各 32 条，造好后随机推进 0 到 8 步；六种阶段都作过根	kalyx@284162e87:src/value/collection/iteration.rs:177;kalyx@284162e87:src/value/collection/iteration.rs:208;kalyx@284162e87:src/value/collection/iteration.rs:224;kalyx@284162e87:src/value/collection/iteration.rs:237;kalyx@284162e87:src/value/collection/iteration.rs:255;kalyx@284162e87:src/value/collection/iteration.rs:276;kalyx@284162e87:src/value/collection/iteration.rs:288;kalyx@284162e87:src/value/collection/iteration.rs:301;kalyx@284162e87:src/value/collection/iteration.rs:414
+binary64	0x4C	0x4B41_4C59_5856_004C	128	随机位模式，遇非有限值重取	kalyx@284162e87:src/value/binary64.rs:95
+polynomial	0x4E	0x4B41_4C59_5856_004E	80	五种系数环各约 16 条	kalyx@284162e87:src/value/polynomial.rs:510;kalyx@284162e87:src/encoding/polynomial_tests.rs:189

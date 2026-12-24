@@ -13,6 +13,7 @@
 | [prior-findings.tsv](prior-findings.tsv) | 同一记录的附表：0.1 留下、实例化时还没有处置的 19 条发现（18 条 OPEN、1 条 DEFERRED）在 0.2 的去向 | `id`、`ledger_seq`、`status_before`、`status_after`、`content`、`tasks`（列表）、`disposition`、`trigger`、`before_merge`、`after_merge`、`basis` | 随该记录合入，不再改，共 19 行：由 0.2 承接 12 行，由该记录关闭 5 行，延后 2 行（其中 1 行原已延后）；`ledger_seq` 是核对现状时该条在台账中的最后一个事件，读自 `ledger` 分支 2026-12-24T02:45Z 的导出；`status_after` 是合并后的事件写完之后的状态；`tasks` 只列承接任务；`trigger` 是延后的解除条件；`before_merge` 与 `after_merge` 是合并前后各写什么，没有为 `-` |
 | [e00-t00-readings.tsv](e00-t00-readings.tsv) | `kyto/0.2/E00/T00` D1–D6 的细化与读法，含四个 PR 的切法与发现的处置 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后不增；判据的读法不减 |
 | [e00-t00-trial-board.tsv](e00-t00-trial-board.tsv) | 同一任务 D4 试画板的冻结清单：板上的内容、五条条件的读法、判定与走哪一支 | `row`、`kind`、`item`、`basis` | 开工记录冻结，此后不增，条件与判定各行不减；`kind` 是 `content`（板上要有的）、`condition-1` 至 `condition-5`（五条条件）、`verdict`（判定与分类）或 `branch`（走哪一支） |
+| [e00-t01-readings.tsv](e00-t01-readings.tsv) | `kyto/0.2/E00/T01` D1–D5 的读法：需求表按哪些行过、比较哪几类、金额写在哪里、登记规则与采购范围、矩阵的写法与条目、修订页的例子 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 
 ## 开工要用的底稿
 
