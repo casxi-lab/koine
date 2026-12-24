@@ -2656,14 +2656,16 @@ session, and says nothing of the write that answer is about.
   half-width or full-width colon, any label, `}}`: a Chinese label, a full-width colon, a lower-case
   prefix, spaces) is refused, by the preview too: each is listed with its file and line, no number is taken,
   no file changed (exit 1; koine/0.4/A05/T03). The label is of ASCII letters, digits, `.`, `_` and `-`.
+  A text that is no placeholder (code such as `{{abs : …}}`) is written with a space between its two
+  opening braces.
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
   that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
   `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
-  there, which is the same one on both sides; an ADR number leased (not returned or void), or at most ADR's
-  floor when the branch adds no file of it; and the gap before a new ADR file whose number is leased. A
-  number the ledger does not hold is listed as ever, and so is a new ADR file whose number a file of the
-  base has. The output says how many were skipped, which, and the seq the ledger was read at; without
+  there, by an event or by a row imported at its project's cutover, which is the same one on both sides;
+  an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
+  and the gap before a new ADR file whose number is leased. A number the ledger does not hold is listed
+  as ever, and so is a new ADR file whose number a file of the base has. The output says how many were skipped, which, and the seq the ledger was read at; without
   `origin/ledger`, that git alone was compared. `pending [--rev <rev> | --pr <n>]` lists, per
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
   ledger holds proposed and not yet confirmed, where the record and those differ (`differs:`; at the
@@ -2736,7 +2738,9 @@ session, and says nothing of the write that answer is about.
     judged here: the links and quotations of the record, the gate, the checks across records (an error the
     record brings to another one, such as a criterion reopened that a close leaves unchecked) and the join are
     judged by CI's job `extractor` on the pull request (OD-D648), which the output says; errors of other files
-    on the branch do not matter to the command. `--no-readback` is taken, for the commands written with it,
+    on the branch do not matter to the command. The gate's too are the values of `batches`, `budget_used`,
+    `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
+    `result`, and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
     and does nothing, which is said too.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close

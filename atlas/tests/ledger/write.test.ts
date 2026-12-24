@@ -562,6 +562,30 @@ describe('id verify and pending (no 21–24)', () => {
     }
   });
 
+  it('a number the ledger holds as a row imported at the cutover is no collision; a row mirrored from main of a project not cut over is no reason to pass one (DD-426)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    const page = '# 引用\n\n照 OD-D54 与 DD-318。\n';
+    git('checkout', '-q', '-b', 'refers', git('merge-base', 'topic', 'main').trim());
+    for (const [branch, file] of [['refers', 'a'], ['main', 'b']]) {
+      git('checkout', '-q', branch);
+      writeFileSync(path.join(repo, `progress/projects/${file}.md`), page);
+      git('add', '-A');
+      git('commit', '-q', '-m', file);
+    }
+    const row = (seq: number, fact: string, id: string) => stored(seq, 'genesis', 'koine', { fact, value: { id, table: 'open' }, location: `koine@${HEX}:progress/projects/koine-0.1.md:1` }, { mode: 'derived', source: 'importer' });
+    const rows = [row(1, 'decision.row', 'OD-D54'), row(2, 'finding.row', 'DD-318')];
+    const change = (seq: number, type: string) => stored(seq, type, 'koine', { stage: '0.3', commit: HEX, deadline: '2026-12-20' }, { mode: 'ledger' });
+    const verify = async (events: LedgerEvent[]) => {
+      const v = await verifyNumbers(new GitRepo(repo), spec, 'refers', 'main', events);
+      return [v.collisions.map(c => c.token).sort(), v.held.sort()];
+    };
+    const both = ['DD-318', 'OD-D54'];
+    expect(await verify([...rows, change(3, 'cutover')])).toEqual([[], both]);
+    expect(await verify(rows)).toEqual([both, []]);
+    expect(await verify([...rows, change(3, 'cutover'), change(4, 'rollback')])).toEqual([both, []]);
+  });
+
   it('an ADR number is judged by the ledger\'s floor and leases, and a new ADR file by whether main has it (DD-426)', async () => {
     const s = setup();
     const { repo, git } = precedentRepo(s.root);

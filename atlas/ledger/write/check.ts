@@ -1,8 +1,9 @@
 // The check `record new` makes of the one record it writes (koine/0.4/A05/T03 D1, DD-479; ADR-0074 decision 8, OD-D648):
 // the extractor's checks of front matter (extractor/sources/front-matter.ts checkFrontMatter, a pure function of the texts
 // it is given) on this record alone: the head's keys and values, the paths it names, the date and the file name's, the
-// criteria line and the layout after the head, and the size. Nothing is extracted. Links, quotations, the spec gate, the
-// checks across records and the join are for CI's job `extractor` on the pull request.
+// criteria line and the layout after the head, and the size. Nothing is extracted. Links, quotations, the gate (which alone
+// judges the values of such keys as `reviews`, `result` and `budget_used`: extractor/record-gate.ts NEW_KEYS), the checks
+// across records and the join are for CI's job `extractor` on the pull request.
 //
 // - Read beside the record: the stage plans (the tasks they define), the ADRs' paths, not their texts, and the paths git lists
 //   in the worktree, tracked or not and not ignored, for those the head names: a data file just written need not be added to

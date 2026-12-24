@@ -38,7 +38,7 @@ const PLACEHOLDER = /\{\{([A-Z][A-Z-]*):([A-Za-z0-9._-]+)\}\}/g;
 const LIKE_PLACEHOLDER = /(?<!\$)\{\{\s*[A-Za-z][^\s:：{}]*\s*[:：].*?\}\}/g;
 
 /** How a placeholder is written, said with each that is not. */
-export const PLACEHOLDER_FORM = 'a placeholder is {{<prefix>:<label>}}: the prefix as the ledger writes it, a half-width colon, a label of ASCII letters, digits, `.`, `_` and `-` only, no spaces';
+export const PLACEHOLDER_FORM = 'a placeholder is {{<prefix>:<label>}}: the prefix as the ledger writes it, a half-width colon, a label of ASCII letters, digits, `.`, `_` and `-` only, no spaces; a text that is no placeholder is written with a space between its two opening braces';
 
 export interface Malformed { file: string; line: number; text: string }
 
@@ -128,7 +128,9 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  * earlier number is still free on main (the precedent 0038 → 0037).
  *
  * With the ledger's `events` (absent: git alone is read), what its main group holds is not reported but listed in `held`
- * (DD-426): a number registered there is one entity, whichever of the two wrote it first. An ADR number is no subject:
+ * (DD-426): a number registered there is one entity, whichever of the two wrote it first. An event names it, or a row
+ * of the page its project was imported from at the cutover, which CI's step 台账引用 reads too (numberProblem); a
+ * project not in 台账 has its rows mirrored from `base`, where a number may be taken twice. An ADR number is no subject:
  * the ledger holds it at most the floor of ADR or in a segment leased (not returned or void). A new ADR file whose number
  * is leased is judged by the files alone: a collision when `base` has a file of that number, not when a page of `base`
  * names it or an earlier number is free.
@@ -146,7 +148,9 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
   const main = events && replay(spec, events).groups.main;
   const adrs: Lease = main && Object.hasOwn(main.leases, 'ADR') ? main.leases.ADR : { floor: 0, segments: [] };
   const leasedAdr = (n: number) => adrs.segments.some(s => s.state === 'leased' && s.from <= n && n <= s.to);
-  const inLedger = (x: NumberToken) => (x.prefix === 'ADR' ? leasedAdr(x.n) || (!mine.has(x.n) && x.n <= adrs.floor) : main !== undefined && Object.hasOwn(main.subjects, x.token));
+  const cutOver = (prefix: string) => main !== undefined && Object.hasOwn(main.cutovers, spec.prefixes[prefix]) && main.cutovers[spec.prefixes[prefix]].state === 'cutover';
+  const registered = (x: NumberToken) => main !== undefined && (Object.hasOwn(main.subjects, x.token) || (cutOver(x.prefix) && (Object.hasOwn(main.findings, x.token) || Object.hasOwn(main.decisions, x.token))));
+  const inLedger = (x: NumberToken) => (x.prefix === 'ADR' ? leasedAdr(x.n) || (!mine.has(x.n) && x.n <= adrs.floor) : registered(x));
   const onBase = await numbersInGit(git, base, fresh.map(x => x.token), prefixes, true);
   const next = new Map<string, number>();
   for (const x of fresh) {
