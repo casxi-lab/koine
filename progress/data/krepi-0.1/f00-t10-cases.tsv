@@ -1,0 +1,23 @@
+row	case	image	machine	runs	start_record	limit_s	limit_note	limit_at
+C01	cold-boot-echo	krepi-qemu-virt	Virt	3	否	-	-	-
+C02	el1-brk	el1-brk	Virt	1	是	-	-	-
+C03	injected-serror	injected-serror	VirtEl2	1	是	-	-	-
+C04	el1-fp-trap	el1-fp-trap	Virt	1	是	-	-	-
+C05	timer-irq	timer-irq	Virt	1	是	1	`WAIT_MS` 1,000 ms	kernel/boards/qemu-virt/examples/timer-irq.rs:39
+C06	irq-preserves-registers	irq-registers	Virt	1	是	1	`WAIT_MS` 1,000 ms	kernel/boards/qemu-virt/examples/irq-registers.rs:39
+C07	sp-el0-brk	sp-el0-brk	Virt	1	是	-	-	-
+C08	unexpected-irq	unexpected-irq	Virt	1	是	1	`WAIT_MS` 1,000 ms	kernel/boards/qemu-virt/examples/unexpected-irq.rs:46
+C09	clean-code-to-pou	clean-code-to-pou	Virt	1	是	-	-	-
+C10	invalidate-to-poc	invalidate-to-poc	Virt	1	是	-	-	-
+C11	invalidate-tlb-page	invalidate-tlb-page	Virt	1	是	-	-	-
+C12	code-publication	code-publication	Virt	1	是	-	-	-
+C13	boot-memory	boot-memory	Virt	3	是	-	-	-
+C14	kernel-memory	kernel-memory	Virt	1	是	-	-	-
+C15	object-table	object-table	Virt	3	是	-	-	-
+C16	object-table-too-large	object-table-too-large	Virt	1	是	-	-	-
+C17	root-boot	root-boot	Virt	3	是	-	-	-
+C18	el0-processes	el0-processes	Virt	1	是	-	-	-
+C19	asid-reuse	asid-reuse	Virt	1	是	-	-	-
+C20	context-switch	context-switch	Virt	1	是	-	-	-
+C21	context-validate	context-validate	Virt	1	是	-	-	-
+C22	budget-schedule	budget-schedule	Virt	1	是	10	`LIMIT` 100 个周期，每个 100 ms，从第一次启动所在的周期之后算起	kernel/boards/qemu-virt/examples/budget-schedule.rs:169、:659
