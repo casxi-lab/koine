@@ -50,9 +50,9 @@
 | --- | --- | --- | --- | --- |
 | `v0.1.0-dev.1` | 工程基座与三仓公开、证明门进入 CI、QEMU virt 与 Pi 5 启动、FDT 有界解析与页表逻辑的精化已证 | `krepi/0.1/F00/T00`–`krepi/0.1/F00/T09`；`krepi/0.1/F01/T00`–`krepi/0.1/F01/T03`、`krepi/0.1/F01/T06`；`krepi/0.1/V00/T00`、`krepi/0.1/V00/T05`–`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`、`krepi/0.1/V00/T12`、`krepi/0.1/V00/T13`、`krepi/0.1/V00/T15`、`krepi/0.1/V00/T16`；`krepi/0.1/F02/T00`–`krepi/0.1/F02/T02`、`krepi/0.1/F02/T04`、`krepi/0.1/F02/T05`；`krepi/0.1/V01/T00`–`krepi/0.1/V01/T02`（32 项，含已 COMPLETE 的 `krepi/0.1/F00/T00`） | #1–#16、#21–#24、#26–#36、#40 | `krepi/0.1/F00` 与 `krepi/0.1/V01` 满足退出条件；夜间 HIL 回归清单含 `krepi/0.1/F02/T02` 的负载 |
 | `v0.1.0-dev.2` | 对象表与写集事务、每进程地址空间与 EL0 入口、上下文切换与 EL0 浮点、预算调度；对象表、上下文校验与账本已证；工作量校准 | `krepi/0.1/F03/T07–T09`、`krepi/0.1/F04/T08`（契约，队列中提前）；`krepi/0.1/V02/T00–T03`；`krepi/0.1/F03/T00`、`krepi/0.1/F03/T04–T06`；`krepi/0.1/V03/T00`、`krepi/0.1/V03/T01`；`krepi/0.1/V04/T00`、`krepi/0.1/V04/T01`；`krepi/0.1/V00/T19`（17 项） | `#17–#20`、`#41–#53` | `krepi/0.1/V02`–`krepi/0.1/V04` 满足退出条件；`krepi/0.1/V02/T03` D3 的负责人决定已记入历史；负责人在同一时点复核检查点的切分与 A2 的审查强度，结论记入历史；负责人另按 kalyx 0.3 的进度与 [ADR-0024](../docs/decisions/0024-kalyx-refoundation.md#复核条件) 的复核条件，复核是否把 `krepi/0.1/F06/T01` 尚未完成的前置提到属于后续检查点、不是它祖先的 8 个精化与组合行（`krepi/0.1/V05/T01`、`krepi/0.1/V06/T01`、`krepi/0.1/V07/T01`、`krepi/0.1/V06/T02`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T01`、`krepi/0.1/V08/T01`）之前，写明取舍；复核在写本检查点的检查点记录时完成，结论记入该记录；改动队列另做计划变更 |
-| `v0.1.0-dev.3` | capability 与撤权、IPC 与预算转借、通知、超时与 wait set；精化与组合定理已证 | `krepi/0.1/V05/T00`、`krepi/0.1/V05/T01`；`krepi/0.1/V06/T00–T02`；`krepi/0.1/V07/T00`、`krepi/0.1/V07/T01`；`krepi/0.1/F03/T01–T03`；`krepi/0.1/V00/T11`（11 项） | `#54–#64` | `krepi/0.1/V05`–`krepi/0.1/V07` 满足退出条件 |
-| `v0.1.0-dev.4` | 常驻 root 与四个服务、ABI v1、创建、单线程 VM、进程生命周期、最小 EL0 设备授权（QEMU）；四个组件已证；启动不变量检查与验证边界测试 | `krepi/0.1/V08/T00`、`krepi/0.1/V08/T01`、`krepi/0.1/V09/T00`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T00`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T00`、`krepi/0.1/V11/T01`；`krepi/0.1/F04/T00–T03`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F04/T10`、`krepi/0.1/F04/T11`（16 项） | `#65–#67`、`#71–#83` | `krepi/0.1/V08`–`krepi/0.1/V11` 满足退出条件；`krepi/0.1/F04/T01` D1 的收据显示 QEMU 默认镜像冷启动全程无串口输入进入常驻 root；夜间 HIL 回归清单含 `krepi/0.1/F04/T10` 的负载 |
-| `v0.1.0` | SDK、PCIe/RP1、发布 profile 与栈界、启动包、UART10 与 Pi 5 HIL、Job 服务、R03、证明门代码的边界、可信基与声明、余下三份决策 | `krepi/0.1/F05/T00–T02`；`krepi/0.1/F02/T03`；`krepi/0.1/F04/T04`、`krepi/0.1/F04/T07`、`krepi/0.1/F04/T09`；`krepi/0.1/F06/T00`、`krepi/0.1/F06/T01`；`krepi/0.1/V00/T14`、`krepi/0.1/V00/T10`、`krepi/0.1/V00/T04`；`krepi/0.1/F01/T04`、`krepi/0.1/F01/T05`、`krepi/0.1/F01/T07`；`krepi/0.1/V00/T17`、`krepi/0.1/V00/T18`、`krepi/0.1/V00/T20`；`krepi/0.1/F03/T10`（预留行）、`krepi/0.1/F03/T11`（预留行）、`krepi/0.1/V00/T08`（预留行）（21 项） | `#25`、`#37–#39`、`#68–#70`、`#84–#97` | 上文 [阶段门](#阶段门) 第 1–5 项，不改 |
+| `v0.1.0-dev.3` | capability 与撤权、IPC 与预算转借、通知、超时与 wait set；精化与组合定理已证 | `krepi/0.1/V05/T00`、`krepi/0.1/V05/T01`；`krepi/0.1/V06/T00–T02`；`krepi/0.1/V07/T00`、`krepi/0.1/V07/T01`；`krepi/0.1/F03/T01–T03`；`krepi/0.1/V00/T11`；`krepi/0.1/F00/T10`（12 项） | `#54–#65` | `krepi/0.1/V05`–`krepi/0.1/V07` 满足退出条件 |
+| `v0.1.0-dev.4` | 常驻 root 与四个服务、ABI v1、创建、单线程 VM、进程生命周期、最小 EL0 设备授权（QEMU）；四个组件已证；启动不变量检查与验证边界测试 | `krepi/0.1/V08/T00`、`krepi/0.1/V08/T01`、`krepi/0.1/V09/T00`、`krepi/0.1/V09/T01`、`krepi/0.1/V10/T00`、`krepi/0.1/V10/T01`、`krepi/0.1/V11/T00`、`krepi/0.1/V11/T01`；`krepi/0.1/F04/T00–T03`、`krepi/0.1/F04/T05`、`krepi/0.1/F04/T06`、`krepi/0.1/F04/T10`、`krepi/0.1/F04/T11`（16 项） | `#66–#68`、`#72–#84` | `krepi/0.1/V08`–`krepi/0.1/V11` 满足退出条件；`krepi/0.1/F04/T01` D1 的收据显示 QEMU 默认镜像冷启动全程无串口输入进入常驻 root；夜间 HIL 回归清单含 `krepi/0.1/F04/T10` 的负载 |
+| `v0.1.0` | SDK、PCIe/RP1、发布 profile 与栈界、启动包、UART10 与 Pi 5 HIL、Job 服务、R03、证明门代码的边界、可信基与声明、余下三份决策 | `krepi/0.1/F05/T00–T02`；`krepi/0.1/F02/T03`；`krepi/0.1/F04/T04`、`krepi/0.1/F04/T07`、`krepi/0.1/F04/T09`；`krepi/0.1/F06/T00`、`krepi/0.1/F06/T01`；`krepi/0.1/V00/T14`、`krepi/0.1/V00/T10`、`krepi/0.1/V00/T04`；`krepi/0.1/F01/T04`、`krepi/0.1/F01/T05`、`krepi/0.1/F01/T07`；`krepi/0.1/V00/T17`、`krepi/0.1/V00/T18`、`krepi/0.1/V00/T20`；`krepi/0.1/F03/T10`（预留行）、`krepi/0.1/F03/T11`（预留行）、`krepi/0.1/V00/T08`（预留行）（21 项） | `#25`、`#37–#39`、`#69–#71`、`#85–#98` | 上文 [阶段门](#阶段门) 第 1–5 项，不改 |
 
 **检查点门。** 只核对已有收据，不另行运行。下列七项都满足时，检查点门满足，可以为该检查点打标签：
 
@@ -70,7 +70,7 @@
 
 | ID | 成果 | 关闭条件 |
 | --- | --- | --- |
-| krepi/0.1/F00 | 仓库与工程基座：krepi、kosmo、kalyx 三个仓库以 MIT 许可公开，版权人 “The casξ Authors”；固定工具链、两个工作区的源码树布局与 `cargo xtask check`，含 license、overflow-checks 与依赖方向的工作区清单检查；GitHub 托管 runner 上的三仓 CI 与分支保护；CI 运行策略；三仓与组织的 Actions 设置收紧；QEMU 运行器与收据库；Pi 5 HIL 的版本登记表与回归清单（以固定提交的 kyto HIL 工具运行），收据存私有库 `casxi-lab/ktema`；已知失败台账与收据规则；快速线的作业拆分 | 10 个任务全部 COMPLETE；另核对 3 项已有任务结果，见该里程碑一节的退出条件 |
+| krepi/0.1/F00 | 仓库与工程基座：krepi、kosmo、kalyx 三个仓库以 MIT 许可公开，版权人 “The casξ Authors”；固定工具链、两个工作区的源码树布局与 `cargo xtask check`，含 license、overflow-checks 与依赖方向的工作区清单检查；GitHub 托管 runner 上的三仓 CI 与分支保护；CI 运行策略；三仓与组织的 Actions 设置收紧；QEMU 运行器与收据库；Pi 5 HIL 的版本登记表与回归清单（以固定提交的 kyto HIL 工具运行），收据存私有库 `casxi-lab/ktema`；已知失败台账与收据规则；快速线的作业拆分；QEMU 启动套件运行窗口的缩短 | 11 个任务全部 COMPLETE；另核对 3 项已有任务结果，见该里程碑一节的退出条件 |
 | krepi/0.1/F01 | 架构与安全基线（决策）：威胁模型与完整性策略、对象/ABI/VM 与内核执行模型、进程模型与 POSIX 基线选型、存储与设备信任模型（含启动包交付方式、Pi 5 装载布局与 0.1 设备授权方式）、显示与输入（krepi 一侧）与连接方式、电源管理、SMP 规则与可证明 Rust 子集及可证明设计规则，共 7 份 ADR；POSIX/GNU/Linux 基线的机器可读冻结清单 | 8 个任务全部 COMPLETE；7 份 ADR 已记录，各 ADR 在同一提交中更新目标全集与覆盖矩阵 |
 | krepi/0.1/F02 | 启动与平台搬运：aarch64 原语与 QEMU 启动；FDT 与页表（先交需求与契约，规格先行）；fdt 核心入口的板中立改写；Pi 5 启动与板级诊断；PCIe/RP1 交接基线；各项在 krepi 镜像上重新取得，附移植记录 | 6 个任务全部 COMPLETE；另核对 1 项已有任务结果，见该里程碑一节的退出条件 |
 | krepi/0.1/F03 | 内核对象核心：组件需求与契约 3 份（对象表与 capability；IPC、等待与调度账本；地址空间与上下文）；对象表、容量、配额与写集事务；capability 与分步续作的撤权；IPC（含授权者设定、由内核随 capability 交付的发送方 badge）与同步预算转借；通知、超时与 wait set；预算调度；每进程地址空间与 EL0 入口；上下文切换与 EL0 浮点；两个预留任务：证明发现的缺陷修复与验证驱动的重设计 | 12 个任务全部 COMPLETE，两个预留任务按预留规则关闭 |
@@ -356,7 +356,7 @@ flowchart LR
 
 本表是 0.1 唯一的排序来源（TS-17）。活动位是自上而下前 N 个可执行条目（N 登在 [0.1 阶段状态](../progress/projects/krepi-0.1.md) 的“活动位数”一节（切换之后为台账事件 `slots.set`），没有该节时为 3，由负责人随时定，[ADR-0079](../docs/decisions/0079-koine-plan-page-columns.md) 决策 2）：未 COMPLETE，未因停止条件（TS-07、TS-11）或负责人暂停记为 BLOCKED，且验收依赖已全部 COMPLETE。依赖未满足的条目不占活动位，依赖关闭后按位次进入。预留任务（“预留”列为“是”的行）只在发现登记中有归属它的未处置条目时可执行，空闲时不占活动位，也不记 BLOCKED。同时处于 IN PROGRESS 的任务只能在活动位上；每项的验收依赖都已 COMPLETE 或排在它前面。一次工作只处理一个活动任务，负责人另行指定的除外。调整顺序、插入或删除条目是计划变更，同一 PR 更新状态页的"下一步"。
 
-排序按规格先行：每个规格任务紧贴在对应的实现任务之前，精化任务排在实现任务之后；capability、IPC、等待的精化与组合排在 `krepi/0.1/F03/T03` 之后、`krepi/0.1/F04/T00` 之前；`krepi/0.1/V02/T03` 的计划复核排在 capability、IPC、等待的规格任务之前；分派的精化 `krepi/0.1/V08/T01` 排在最后一个新增操作号的任务 `krepi/0.1/F04/T06` 之后。`krepi/0.1/F01/T04` 排在 dev.1 的工具链条目 `krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T05` 之后，为 kyto 的产品屏与键盘选型提供接口假设（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)、[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。`krepi/0.1/V00/T14` 排在 `krepi/0.1/V00/T10`、`krepi/0.1/V00/T04` 之前，声明所依据的门与可信边界规则先在 krepi 的文档中写齐（负责人 2026-11-19 决定，[计划变更记录](../progress/history/krepi/2026-11-19-v00-t14-plan-change.md)）。`krepi/0.1/V01/T02` 与 `krepi/0.1/F02/T05` 紧排在 `krepi/0.1/V01/T01` 之后，规格先于实现：两行是该任务陈述 PR 的前提（写在其 D2，不在验收依赖列），该任务交付门改动的 PR 后按 TS-07 第 4 项停下，等两行关闭；`krepi/0.1/F02/T02` 依赖 `krepi/0.1/F02/T05`（负责人 2026-11-23 决定，[计划变更](krepi-id-migration.md#krepi01v01t01-开工时的计划变更2026-11-23)）。`krepi/0.1/V00/T15` 排在 `krepi/0.1/V01/T01` 之前：它是该任务的验收依赖，该任务的批 6 在它 COMPLETE 之后才开（负责人 2026-11-25 决定 OD-K32，[计划变更记录](../progress/history/krepi/2026-11-25-v01-t01-plan-change.md)）。`krepi/0.1/F00/T09` 排在 `krepi/0.1/V00/T15` 之后、`krepi/0.1/V01/T01` 之前：快速线的 `cargo xtask check` 作业在 19 min 的临时时限下只余约 2 min（KD-267），先把它拆开；它不是 `krepi/0.1/V01/T01` 的验收依赖（负责人 2026-11-27 决定 OD-K34，[ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md)，[计划变更记录](../progress/history/krepi/2026-11-27-f00-t09-plan-change.md)）。`krepi/0.1/V00/T16` 排在 `krepi/0.1/F00/T09` 之后、紧排在 `krepi/0.1/V01/T01` 之前：它是该任务的验收依赖，该任务的批 8 在它 COMPLETE 之后重跑源码变异与测量（负责人 2026-11-28 决定 OD-K37，[计划变更记录](../progress/history/krepi/2026-11-28-v01-t01-plan-change.md)）。`krepi/0.1/V00/T17` 与 `krepi/0.1/V00/T18` 排在 `krepi/0.1/V08/T00` 之后：前者只改文档，没有验收依赖，排在当时三个活动条目之后的第一位，有空位就可开；后者依赖 `krepi/0.1/V00/T11`，紧随前者（负责人 2026-12-02 决定 OD-K56，[计划变更记录](../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)）。两行属 `v0.1.0`。`krepi/0.1/V00/T19` 紧排在 `krepi/0.1/V04/T01` 之前：它的切换 PR 合并，是该任务陈述 PR 的门与合并的前置（写在该任务的开工记录，不在验收依赖列），该任务的起草与审查不等它（负责人 2026-12-21 决定 OD-K112、OD-K113，[计划变更记录](../progress/history/krepi/2026-12-21-v00-t19-plan-change.md)）。`krepi/0.1/V00/T20` 紧排在 `krepi/0.1/V00/T18` 之后，依赖它：先做完门的改动再移动代码，之后重新计数能看到整理后的真实改动（[ADR-0110](../docs/decisions/0110-krepi-single-repository.md) 决策 5，[计划变更记录](../progress/history/krepi/2026-12-22-repository-split-plan-change.md)）；它也属 `v0.1.0`。`krepi/0.1/V09/T00` 与 `krepi/0.1/F04/T11` 紧排在 `krepi/0.1/V08/T00` 之后、`krepi/0.1/V00/T17` 之前：先建好内核根与 root，`krepi/0.1/F04/T00` 的 EL0 用例才跑在真的 root 上；这两行在到 `krepi/0.1/F06/T01` 的最长链上，所以先于三项整理（负责人 2026-12-23 决定 OD-K143、OD-K147，[计划变更记录](../progress/history/krepi/2026-12-23-f04-t11-plan-change.md)）。
+排序按规格先行：每个规格任务紧贴在对应的实现任务之前，精化任务排在实现任务之后；capability、IPC、等待的精化与组合排在 `krepi/0.1/F03/T03` 之后、`krepi/0.1/F04/T00` 之前；`krepi/0.1/V02/T03` 的计划复核排在 capability、IPC、等待的规格任务之前；分派的精化 `krepi/0.1/V08/T01` 排在最后一个新增操作号的任务 `krepi/0.1/F04/T06` 之后。`krepi/0.1/F01/T04` 排在 dev.1 的工具链条目 `krepi/0.1/V00/T06`、`krepi/0.1/V00/T07`、`krepi/0.1/V00/T05` 之后，为 kyto 的产品屏与键盘选型提供接口假设（[ADR-0031](../docs/decisions/0031-kyma-kyto-hardware-line.md)、[ADR-0036](../docs/decisions/0036-kyma-into-kyto-and-hil.md)）。`krepi/0.1/V00/T14` 排在 `krepi/0.1/V00/T10`、`krepi/0.1/V00/T04` 之前，声明所依据的门与可信边界规则先在 krepi 的文档中写齐（负责人 2026-11-19 决定，[计划变更记录](../progress/history/krepi/2026-11-19-v00-t14-plan-change.md)）。`krepi/0.1/V01/T02` 与 `krepi/0.1/F02/T05` 紧排在 `krepi/0.1/V01/T01` 之后，规格先于实现：两行是该任务陈述 PR 的前提（写在其 D2，不在验收依赖列），该任务交付门改动的 PR 后按 TS-07 第 4 项停下，等两行关闭；`krepi/0.1/F02/T02` 依赖 `krepi/0.1/F02/T05`（负责人 2026-11-23 决定，[计划变更](krepi-id-migration.md#krepi01v01t01-开工时的计划变更2026-11-23)）。`krepi/0.1/V00/T15` 排在 `krepi/0.1/V01/T01` 之前：它是该任务的验收依赖，该任务的批 6 在它 COMPLETE 之后才开（负责人 2026-11-25 决定 OD-K32，[计划变更记录](../progress/history/krepi/2026-11-25-v01-t01-plan-change.md)）。`krepi/0.1/F00/T09` 排在 `krepi/0.1/V00/T15` 之后、`krepi/0.1/V01/T01` 之前：快速线的 `cargo xtask check` 作业在 19 min 的临时时限下只余约 2 min（KD-267），先把它拆开；它不是 `krepi/0.1/V01/T01` 的验收依赖（负责人 2026-11-27 决定 OD-K34，[ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md)，[计划变更记录](../progress/history/krepi/2026-11-27-f00-t09-plan-change.md)）。`krepi/0.1/V00/T16` 排在 `krepi/0.1/F00/T09` 之后、紧排在 `krepi/0.1/V01/T01` 之前：它是该任务的验收依赖，该任务的批 8 在它 COMPLETE 之后重跑源码变异与测量（负责人 2026-11-28 决定 OD-K37，[计划变更记录](../progress/history/krepi/2026-11-28-v01-t01-plan-change.md)）。`krepi/0.1/V00/T17` 与 `krepi/0.1/V00/T18` 排在 `krepi/0.1/V08/T00` 之后：前者只改文档，没有验收依赖，排在当时三个活动条目之后的第一位，有空位就可开；后者依赖 `krepi/0.1/V00/T11`，紧随前者（负责人 2026-12-02 决定 OD-K56，[计划变更记录](../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)）。两行属 `v0.1.0`。`krepi/0.1/V00/T19` 紧排在 `krepi/0.1/V04/T01` 之前：它的切换 PR 合并，是该任务陈述 PR 的门与合并的前置（写在该任务的开工记录，不在验收依赖列），该任务的起草与审查不等它（负责人 2026-12-21 决定 OD-K112、OD-K113，[计划变更记录](../progress/history/krepi/2026-12-21-v00-t19-plan-change.md)）。`krepi/0.1/V00/T20` 紧排在 `krepi/0.1/V00/T18` 之后，依赖它：先做完门的改动再移动代码，之后重新计数能看到整理后的真实改动（[ADR-0110](../docs/decisions/0110-krepi-single-repository.md) 决策 5，[计划变更记录](../progress/history/krepi/2026-12-22-repository-split-plan-change.md)）；它也属 `v0.1.0`。`krepi/0.1/V09/T00` 与 `krepi/0.1/F04/T11` 紧排在 `krepi/0.1/V08/T00` 之后、`krepi/0.1/V00/T17` 之前：先建好内核根与 root，`krepi/0.1/F04/T00` 的 EL0 用例才跑在真的 root 上；这两行在到 `krepi/0.1/F06/T01` 的最长链上，所以先于三项整理（负责人 2026-12-23 决定 OD-K143、OD-K147，[计划变更记录](../progress/history/krepi/2026-12-23-f04-t11-plan-change.md)）。`krepi/0.1/F00/T10` 紧排在 `krepi/0.1/F03/T03` 之后：该任务的批 3 要在两个 QEMU 作业已经贴着 672 s 的线时多跑几步，所以它在那一批开 PR 之前做完；它不是该任务的验收依赖，前两批不等它（负责人 2026-12-24 决定 OD-K180、OD-K185，[计划变更记录](../progress/history/krepi/2026-12-24-f00-t10-plan-change.md)）。
 
 | 位次 | Task ID | 预留 | 目标 |
 | --- | --- | --- | --- |
@@ -419,41 +419,42 @@ flowchart LR
 | 57 | `krepi/0.1/F03/T02` | — | IPC 与同步预算转借 |
 | 58 | `krepi/0.1/V07/T00` | — | 等待的规格 |
 | 59 | `krepi/0.1/F03/T03` | — | 通知、超时与 wait set |
-| 60 | `krepi/0.1/V05/T01` | — | capability 的精化 |
-| 61 | `krepi/0.1/V06/T01` | — | IPC 的精化 |
-| 62 | `krepi/0.1/V07/T01` | — | 等待的精化 |
-| 63 | `krepi/0.1/V00/T11` | — | 前提检查 |
-| 64 | `krepi/0.1/V06/T02` | — | 转借与单一赢家的组合 |
-| 65 | `krepi/0.1/V08/T00` | — | 分派与装载复验的规格 |
-| 66 | `krepi/0.1/V09/T00` | — | 创建语义的规格 |
-| 67 | `krepi/0.1/F04/T11` | — | 内核根与 root 的启动 |
-| 68 | `krepi/0.1/V00/T17` | — | 文档对账 |
-| 69 | `krepi/0.1/V00/T18` | — | 形式化工具收尾 |
-| 70 | `krepi/0.1/V00/T20` | — | 证明门代码的边界整理 |
-| 71 | `krepi/0.1/F04/T00` | — | SVC 分派表与 v1 清单 |
-| 72 | `krepi/0.1/F04/T02` | — | EL0 创建授权 |
-| 73 | `krepi/0.1/V09/T01` | — | 创建语义的精化 |
-| 74 | `krepi/0.1/V10/T00` | — | VM 的规格 |
-| 75 | `krepi/0.1/F04/T03` | — | 单线程 VM 对象 |
-| 76 | `krepi/0.1/V10/T01` | — | VM 的精化 |
-| 77 | `krepi/0.1/V11/T00` | — | 生命周期的规格 |
-| 78 | `krepi/0.1/F04/T05` | — | 进程生命周期 |
-| 79 | `krepi/0.1/V11/T01` | — | 生命周期的精化 |
-| 80 | `krepi/0.1/F04/T06` | — | 最小 EL0 设备授权 |
-| 81 | `krepi/0.1/F04/T01` | — | 常驻 root 与四个服务 |
-| 82 | `krepi/0.1/V08/T01` | — | 分派与装载复验的精化 |
-| 83 | `krepi/0.1/F04/T10` | — | 启动时不变量检查与验证边界测试 |
-| 84 | `krepi/0.1/F05/T00` | — | CRT、应用入口与 SDK |
-| 85 | `krepi/0.1/F02/T03` | — | PCIe/RP1 链路与交接基线 |
-| 86 | `krepi/0.1/F04/T04` | — | 发布 profile、ELF、单镜像与 overflow 核对 |
-| 87 | `krepi/0.1/F04/T07` | — | 启动包与大映像装载 |
-| 88 | `krepi/0.1/F05/T02` | — | 常驻 root 与内核机制的 Pi 5 HIL |
-| 89 | `krepi/0.1/F05/T01` | — | 切片程序在 QEMU 与 Pi 5 运行 |
-| 90 | `krepi/0.1/F04/T09` | — | EL1 栈上界与应急栈 |
-| 91 | `krepi/0.1/F06/T00` | — | Job 服务 v0 |
-| 92 | `krepi/0.1/F06/T01` | — | R03 System 侧收据 |
-| 93 | `krepi/0.1/V00/T14` | — | koine 旧架构页交来的内核与形式化文档 |
-| 94 | `krepi/0.1/V00/T10` | — | 可信基清单与可信模型差分测试 |
-| 95 | `krepi/0.1/V00/T04` | — | 首个声明 profile 与覆盖声明 |
-| 96 | `krepi/0.1/F01/T07` | — | POSIX/GNU/Linux 基线冻结清单 |
-| 97 | `krepi/0.1/F01/T05` | — | 电源管理架构 ADR |
+| 60 | `krepi/0.1/F00/T10` | — | QEMU 启动套件运行窗口的缩短 |
+| 61 | `krepi/0.1/V05/T01` | — | capability 的精化 |
+| 62 | `krepi/0.1/V06/T01` | — | IPC 的精化 |
+| 63 | `krepi/0.1/V07/T01` | — | 等待的精化 |
+| 64 | `krepi/0.1/V00/T11` | — | 前提检查 |
+| 65 | `krepi/0.1/V06/T02` | — | 转借与单一赢家的组合 |
+| 66 | `krepi/0.1/V08/T00` | — | 分派与装载复验的规格 |
+| 67 | `krepi/0.1/V09/T00` | — | 创建语义的规格 |
+| 68 | `krepi/0.1/F04/T11` | — | 内核根与 root 的启动 |
+| 69 | `krepi/0.1/V00/T17` | — | 文档对账 |
+| 70 | `krepi/0.1/V00/T18` | — | 形式化工具收尾 |
+| 71 | `krepi/0.1/V00/T20` | — | 证明门代码的边界整理 |
+| 72 | `krepi/0.1/F04/T00` | — | SVC 分派表与 v1 清单 |
+| 73 | `krepi/0.1/F04/T02` | — | EL0 创建授权 |
+| 74 | `krepi/0.1/V09/T01` | — | 创建语义的精化 |
+| 75 | `krepi/0.1/V10/T00` | — | VM 的规格 |
+| 76 | `krepi/0.1/F04/T03` | — | 单线程 VM 对象 |
+| 77 | `krepi/0.1/V10/T01` | — | VM 的精化 |
+| 78 | `krepi/0.1/V11/T00` | — | 生命周期的规格 |
+| 79 | `krepi/0.1/F04/T05` | — | 进程生命周期 |
+| 80 | `krepi/0.1/V11/T01` | — | 生命周期的精化 |
+| 81 | `krepi/0.1/F04/T06` | — | 最小 EL0 设备授权 |
+| 82 | `krepi/0.1/F04/T01` | — | 常驻 root 与四个服务 |
+| 83 | `krepi/0.1/V08/T01` | — | 分派与装载复验的精化 |
+| 84 | `krepi/0.1/F04/T10` | — | 启动时不变量检查与验证边界测试 |
+| 85 | `krepi/0.1/F05/T00` | — | CRT、应用入口与 SDK |
+| 86 | `krepi/0.1/F02/T03` | — | PCIe/RP1 链路与交接基线 |
+| 87 | `krepi/0.1/F04/T04` | — | 发布 profile、ELF、单镜像与 overflow 核对 |
+| 88 | `krepi/0.1/F04/T07` | — | 启动包与大映像装载 |
+| 89 | `krepi/0.1/F05/T02` | — | 常驻 root 与内核机制的 Pi 5 HIL |
+| 90 | `krepi/0.1/F05/T01` | — | 切片程序在 QEMU 与 Pi 5 运行 |
+| 91 | `krepi/0.1/F04/T09` | — | EL1 栈上界与应急栈 |
+| 92 | `krepi/0.1/F06/T00` | — | Job 服务 v0 |
+| 93 | `krepi/0.1/F06/T01` | — | R03 System 侧收据 |
+| 94 | `krepi/0.1/V00/T14` | — | koine 旧架构页交来的内核与形式化文档 |
+| 95 | `krepi/0.1/V00/T10` | — | 可信基清单与可信模型差分测试 |
+| 96 | `krepi/0.1/V00/T04` | — | 首个声明 profile 与覆盖声明 |
+| 97 | `krepi/0.1/F01/T07` | — | POSIX/GNU/Linux 基线冻结清单 |
+| 98 | `krepi/0.1/F01/T05` | — | 电源管理架构 ADR |
