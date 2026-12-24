@@ -10,7 +10,7 @@
 | krepi/0.1/F00 | COMPLETE | PASS | 仓库与工程基座；10 个任务；T00–T09 COMPLETE |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；6 个任务；T00–T02、T04、T05 COMPLETE |
-| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00–T02、T04–T09 COMPLETE |
+| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00–T02、T04–T09 COMPLETE；T03 IN PROGRESS |
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
@@ -95,7 +95,7 @@
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-03-f03-t00-close](../../progress/history/krepi/2026-12-03-f03-t00-close.md) |
 | krepi/0.1/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-22-f03-t01-close](../../progress/history/krepi/2026-12-22-f03-t01-close.md) |
 | krepi/0.1/F03/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-f03-t02-close](../../progress/history/krepi/2026-12-24-f03-t02-close.md) |
-| krepi/0.1/F03/T03 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/F03/T03 | IN PROGRESS | NOT RUN | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
 | krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-f03-t04-close](../../progress/history/krepi/2026-12-21-f03-t04-close.md) |
 | krepi/0.1/F03/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-f03-t05-close](../../progress/history/krepi/2026-12-12-f03-t05-close.md) |
 | krepi/0.1/F03/T06 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-14-f03-t06-close](../../progress/history/krepi/2026-12-14-f03-t06-close.md) |
@@ -265,11 +265,11 @@
 | OD-K186 | 2026-12-24 | 先做 `krepi/0.1/F00/T10`，`krepi/0.1/V06/T01` 等下一个空位（推荐）（`krepi-639` 第 2 题） | — |
 | OD-K185 | 2026-12-24 | 批准，照这样写进计划（推荐）（`krepi-639` 第 1 题） | — |
 | OD-K184 | 2026-12-24 | 留下，在批次记录里写成一处偏离（推荐）（`krepi-638` 第 3 题） | — |
-| OD-K183 | 2026-12-24 | 三件都许，都记进批次记录；要改到含义的仍先问（推荐）（`krepi-638` 第 2 题） | — |
-| OD-K182 | 2026-12-24 | 三处都照改，在 PR 里逐条列出，由审查者核对；规格与陈述不动（推荐）（`krepi-638` 第 1 题） | — |
-| OD-K181 | 2026-12-24 | 许：capabilities 加 1 个只读函数，连测试约 100–150 行，已有函数不改，等 krepi#152 合并后放在批 2；IPC 两处只改写法、不改行为，由审查者专门核对（推荐）（`krepi-637` 第 4 题） | — |
-| OD-K180 | 2026-12-24 | 缩短每次固定的 20 s 等待：另立 F00 的 S 级任务，先量每个镜像实际多久做完再缩，在 F03/T03 批 3 之前做完（推荐）（`krepi-637` 第 3 题） | — |
-| OD-K179 | 2026-12-24 | 在 `ipc_rig` 里接着加，至多再加 5 个公开函数（合计 ≤10），并入 `budget-schedule` 原有的一次运行，不加镜像与运行次数（推荐）（`krepi-637` 第 2 题） | — |
+| OD-K183 | 2026-12-24 | 三件都许，都记进批次记录；要改到含义的仍先问（推荐）（`krepi-638` 第 2 题） | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
+| OD-K182 | 2026-12-24 | 三处都照改，在 PR 里逐条列出，由审查者核对；规格与陈述不动（推荐）（`krepi-638` 第 1 题） | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
+| OD-K181 | 2026-12-24 | 许：capabilities 加 1 个只读函数，连测试约 100–150 行，已有函数不改，等 krepi#152 合并后放在批 2；IPC 两处只改写法、不改行为，由审查者专门核对（推荐）（`krepi-637` 第 4 题） | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
+| OD-K180 | 2026-12-24 | 缩短每次固定的 20 s 等待：另立 F00 的 S 级任务，先量每个镜像实际多久做完再缩，在 F03/T03 批 3 之前做完（推荐）（`krepi-637` 第 3 题） | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
+| OD-K179 | 2026-12-24 | 在 `ipc_rig` 里接着加，至多再加 5 个公开函数（合计 ≤10），并入 `budget-schedule` 原有的一次运行，不加镜像与运行次数（推荐）（`krepi-637` 第 2 题） | [2026-12-24-f03-t03-start](../../progress/history/krepi/2026-12-24-f03-t03-start.md) |
 | OD-K178 | 2026-12-24 | 新任务开到负责人指定的另一个账号；已开着的会话不搬（`krepi-636`，后半句是项目会话的读法） | — |
 | OD-K177 | 2026-12-23 | 四个组件的 `*Lemmas` 都可引用，不含碰翻译代码的；别的组件的文件不改（推荐）（`krepi-635` 第 2 题） | [2026-12-24-v08-t00-close](../../progress/history/krepi/2026-12-24-v08-t00-close.md) |
 | OD-K176 | 2026-12-23 | 照旧全部做，用完为止（`krepi-635` 第 1 题） | — |
