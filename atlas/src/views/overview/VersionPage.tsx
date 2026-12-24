@@ -46,7 +46,7 @@ import { GateSection } from './GateSection';
 import { KpiRow, type Kpi } from './Kpis';
 import { GoingSection, LiveRing, versionNow } from './LiveSections';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { burnupNow, checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
+import { burnupNow, checkpointStates, feedOf, indexes, openFindings, referenceDay, today, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
 import { usePagePeriod } from './period';
 import { PeriodEvents } from './PeriodEvents';
 import { RailLayout } from './RailLayout';
@@ -429,7 +429,7 @@ function Burnup({ version: v, points }: { version: Version; points: Timeline['bu
   const { at, asOf } = useStates();
   const [view, setView] = useParamState<ChartView>('bv', 'chart', ['chart', 'table']);
   const now = asOf ? undefined : at.getAs(v.id, 'version')?.counts;
-  const shown = useMemo(() => burnupNow(points, v.counts, now), [points, v.counts, now]);
+  const shown = useMemo(() => burnupNow(points, v.counts, now, today()), [points, v.counts, now]);
   return (
     <PageSection
       id="burnup"

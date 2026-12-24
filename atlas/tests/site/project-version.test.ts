@@ -31,11 +31,10 @@ describe('the burn-up beside the ledger\'s counts', () => {
   const points = [1, 2].map(n => ({ day: `2026-11-0${n}`, total: 6, complete: n, inProgress: 1, blocked: 1 }));
 
   it('is taken to today where they have moved on, and else left as it is', async () => {
-    const { burnupNow, today } = await page<{ burnupNow(ps: typeof points, then?: StatusCounts, now?: StatusCounts): typeof points; today(): string }>('model.ts');
-    expect(burnupNow(points, counts(2), counts(3))).toEqual([...points, { day: today(), total: 6, complete: 3, inProgress: 1, blocked: 1 }]);
-    const last = { ...points[1], day: today() };
-    expect(burnupNow([points[0], last], counts(2), counts(3)).map(p => p.complete)).toEqual([1, 3]);
-    expect(burnupNow(points, counts(2), counts(2))).toBe(points);
-    expect(burnupNow(points, counts(2), undefined)).toBe(points);
+    const { burnupNow } = await page<{ burnupNow(ps: typeof points, then: StatusCounts | undefined, now: StatusCounts | undefined, day: string): typeof points }>('model.ts');
+    expect(burnupNow(points, counts(2), counts(3), '2026-11-04')).toEqual([...points, { day: '2026-11-04', total: 6, complete: 3, inProgress: 1, blocked: 1 }]);
+    expect(burnupNow(points, counts(2), counts(3), '2026-11-02').map(p => p.complete)).toEqual([1, 3]);
+    expect(burnupNow(points, counts(2), counts(2), '2026-11-04')).toBe(points);
+    expect(burnupNow(points, counts(2), undefined, '2026-11-04')).toBe(points);
   });
 });

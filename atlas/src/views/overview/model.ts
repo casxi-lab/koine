@@ -158,11 +158,10 @@ export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline
 type Burnup = Timeline['burnup'][string];
 const COUNTED = ['total', 'complete', 'inProgress', 'blocked'] as const;
 
-/** The burn-up, which ends with the bundle, taken to today with the counts `now` where they are not the bundle's `then` any more: a page has one number of completed tasks. */
-export function burnupNow(points: Burnup, then: StatusCounts | undefined, now: StatusCounts | undefined): Burnup {
+/** The burn-up, which ends with the bundle, taken to `day`, today, with the counts `now` where they are not the bundle's `then` any more: a page has one number of completed tasks. */
+export function burnupNow(points: Burnup, then: StatusCounts | undefined, now: StatusCounts | undefined, day: Day): Burnup {
   if (!then || !now || points.length === 0 || COUNTED.every(k => now[k] === then[k])) return points;
   const { total, complete, inProgress, blocked } = now;
-  const day = today();
   return [...points.filter(p => p.day < day), { day, total, complete, inProgress, blocked }];
 }
 
