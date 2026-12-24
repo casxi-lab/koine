@@ -396,10 +396,11 @@ Ready = collections.namedtuple("Ready", "generator atlas heads ledger")
 
 class Round:
     """An automatic run: its token and the generator it was given, if any (`--generator`), with what
-    its last look (`seen`) and its last fetch and checkout (`ready`) gave."""
+    its last look (`seen`) and its last fetch and checkout (`ready`) gave, and whether its own review
+    has ended (`reviewed`)."""
 
     def __init__(self, token, given):
-        self.token, self.given, self.seen, self.ready = token, given, None, None
+        self.token, self.given, self.seen, self.ready, self.reviewed = token, given, None, None, False
 
 
 class Pusher:
@@ -625,10 +626,10 @@ class Pusher:
         name = self.review_state().get("file", "review.json")
         return self.state / "review" / name if name and (self.state / "review" / name).is_file() else None
 
-    def drop_review(self):
-        """Forget the last review: its result file, which the extractor refused, and what it read, so that
-        the review is due at once."""
-        for path in (self.kept_review(), self.state / "review" / "state.json"):
+    def drop_review(self, due):
+        """Forget the last review's result file, which the extractor refused; with `due` also what it read, so
+        that the review is due at once."""
+        for path in (self.kept_review(), self.state / "review" / "state.json" if due else None):
             if path is not None:
                 path.unlink(missing_ok=True)
 
@@ -845,6 +846,7 @@ class Pusher:
             review.abandon()
             raise
         self.store_review(at, *review.outcome)
+        r.reviewed = True
         return self.attempt(r)
 
     def attempt(self, r, force=False, reviewing=None):
@@ -887,7 +889,8 @@ class Pusher:
             # does not wait for the next review to replace it.
             self.log(f"the extractor refused the kept result of the review; generating without it: {e.line or e}")
             root = self.generate_from(at, None)
-            self.drop_review()
+            # A result this run's own review just wrote would only be written again: the next review keeps its interval.
+            self.drop_review(due=not r.reviewed)
             carries["review"] = None
         self.deliver(root, seen.info.get("schema"), at.heads, at.generator, r.token, carries=carries)
         return True

@@ -575,6 +575,20 @@ class EndToEndTest(unittest.TestCase):
         self.assertTrue(result.exists())
         self.assertEqual(json.loads((self.state / "failures.json").read_text())["failures"], 1)
 
+    def test_a_result_of_the_runs_own_review_is_not_reviewed_again_when_refused(self):
+        # The same generator would write it again: the next review keeps its interval.
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        run_review = p.run_review
+        p.run_review = lambda *a: (setattr(p, "refusing", 1), run_review(*a))[1]
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        self.assertEqual((p.reviews, len(p.ran), result.exists()), ([None, result, None], 1, False), out.getvalue())
+        self.assertIsNone(self.last_push()["review"])
+        clock.t += 60
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual((p.run(), p.ran, p.reviews), (0, [], []), out.getvalue())
+
     def test_a_review_due_that_cannot_be_prepared_is_counted_each_time(self):
         clock = Clock()
         p, out = self.pusher_with(ReviewingGenerator, clock=clock)
