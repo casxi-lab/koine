@@ -1,15 +1,15 @@
 ---
 kind: checkpoint
 date: 2026-12-23
-tag: koine@v0.3.0
-commit: koine@386aa19b
+tag: casxi-build@v0.3.0
+commit: casxi-build@386aa19
 ---
 
 # 检查点记录：koine v0.3.0（阶段门）
 
 - 日期：2026-12-23（America/Los_Angeles；读数写 UTC）。由 koine 0.3 项目会话核对：只核对已有收据，另做门规定的几次读取与运行（第 4、5、9、15 项）。
 - 标签：koine 注释标签 `v0.3.0`，标签对象 `348b0c25`，指向 koine@`386aa19b`（koine#1707，`koine/0.3/A04/T00` 的[关闭记录](2026-12-23-a04-t00-close.md)，2026-12-24T01:24:58Z 合并），2026-12-24T02:04:45Z 推送；回读与授权的说明逐字节相同。依据为 [koine 交付计划](../../../plans/koine.md#版本)的“标签”一条与阶段门第 17 项。
-- 依据：[0.3 阶段计划](../../../plans/koine-0.3.md#阶段门)的阶段门十七项。原始输出在项目组工件目录 `koine-03/gate-0.3/`（不入库；`SHA256SUMS` 的 SHA-256 `04bd2bd7…`）。
+- 依据：[0.3 阶段计划](../../../plans/koine-0.3.md#阶段门)的阶段门十七项。YAML 头的 `tag` 与 `commit` 照抽取器的仓库键写作 `casxi-build`（即 koine），同 0.2 的[检查点记录](2026-12-02-checkpoint-v0.2.0.md)。原始输出在项目组工件目录 `koine-03/gate-0.3/`（不入库；`SHA256SUMS` 的 SHA-256 `04bd2bd7…`）。
 
 ## 阶段门核对
 
