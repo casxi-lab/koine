@@ -24,7 +24,7 @@ let core: Core, head: string;
 beforeAll(async () => {
   sampleRepo(repo);
   commitFiles(repo, {
-    [at('21-g00-t00-start')]: recordText({ kind: 'start', date: '2026-11-21', task: TASK, batches: '{1: [], 2: [D1]}' }, `# 开工记录：${TASK}`),
+    [at('21-g00-t00-start')]: recordText({ kind: 'start', date: '2026-11-21', task: TASK, batches: '{1: [], 2: [D1]}', review_limits: '{1: 2, 2: 3}' }, `# 开工记录：${TASK}`),
     [at('21-g00-t00-batch1')]: recordText({ kind: 'batch', date: '2026-11-21', task: TASK, batch: 1, criteria_unchecked: 1, budget_used: 1 }, `# 批次记录：${TASK}`),
   }, 'batch 1', '2026-11-21T12:00:00Z');
   head = commitFiles(repo, { [at('20-g00-t00-batch2')]: recordText({ kind: 'batch', date: '2026-11-20', task: TASK, batch: 2, criteria_checked: '[D1]', budget_used: 1 }, `# 批次记录：${TASK}`) }, 'batch 2', '2026-11-22T12:00:00Z');
@@ -47,5 +47,6 @@ it('is that of ledger/plan.ts at the same commit', async () => {
   const want = read.stages.find(s => s.project === 'koine')!;
   expect(want.tasks).toHaveLength(11);
   expect(want.records.map(r => r.batch)).toEqual([undefined, 1, 2]);
+  expect(want.records[0].reviewLimits).toEqual({ 1: 2, 2: 3 });
   expect(plain(planOf(buildAtlas(core), 'koine', '0.1'))).toEqual(plain(want));
 });
