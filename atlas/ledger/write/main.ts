@@ -26,7 +26,9 @@
 // exits 1. When a request that hands something over was sent and gets no answer, the agent may have taken
 // it: the tool says so, gives the ids sent, how to look for them and how to send them again with the same
 // ids, and exits 5 (DD-427; client.ts noAnswer); so too when the agent answers a `submit` with `internal`
-// (DD-460). An event the agent posted without a whole answer waits in its queue: the tool says that the
+// (DD-460). A request the agent refuses unread because the working-directory helper did not answer it in time
+// (`peer-cwd-timeout`) is sent again, up to five times within a minute (DD-528; client.ts askAgain).
+// An event the agent posted without a whole answer waits in its queue: the tool says that the
 // server may hold it, and exits 0 as for any that waits. There is no
 // `replay` and no `status` (no 87). Batch opens are compared with the latest merged record that writes
 // `batches` (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
@@ -59,7 +61,7 @@ import { modeFor } from '../agent/effectivity.ts';
 import type { ReadPeer } from '../agent/socket.ts';
 import type { RejectionSource } from '../agent/store.ts';
 import { recognise } from '../agent/worktree.ts';
-import { AgentFailed, AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
+import { AgentFailed, AgentUnreachable, agentUidOf, askAgain, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
 import { answerRefusal, draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, Unreadable, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, malformedPlaceholders, pendingClaims, placeholders, PLACEHOLDER_FORM, verifyNumbers, newNumbers } from './numbers.ts';
@@ -80,6 +82,9 @@ export interface WriteDeps {
   /** The koine checkout's reading (local.ts); injected in tests. */
   local?(koine: string): Promise<Local>;
   ask?(o: ClientOptions, request: Record<string, unknown>): Promise<Answer>;
+  /** The wait before a request the agent did not read is sent again, and the clock it is within (client.ts askAgain). */
+  sleep?(ms: number): Promise<unknown>;
+  clock?(): number;
   /** Loads the peer reading (atlas/native/peercred by default; client.ts peerReading). */
   readPeer?(): ReadPeer;
   /** A user name's uid (`id -u -- <user>`). */
@@ -161,7 +166,7 @@ async function main(deps: WriteDeps): Promise<number> {
   const actor = actorOf(args, d.env);
   const agent = agentOptions(d, args, (write && !recording) || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
   const toAgent = async (request: Record<string, unknown>) => {
-    const a = withSources(await (d.ask ?? askSocket)(agent!, { ...request, actor }));
+    const a = withSources(await askAgain(agent!, { ...request, actor }, d));
     // A submit the agent failed on may have stored or queued some of its events (DD-460): not a refusal.
     if (request.op === 'submit' && !a.ok && a.code === 'internal') throw new AgentFailed(`the ledger agent answered internal (${a.reason})`, { ...request, actor });
     return a;

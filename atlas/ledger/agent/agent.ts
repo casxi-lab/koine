@@ -107,6 +107,11 @@ type Signed = Record<string, unknown> & { id: string; type: string; project: str
 type Entry = QueueEntry & { order: number };
 
 const SESSION_SOURCES = new Set(['session', 'transcribed']);
+/**
+ * The guards' refusals that rest on the plan or the records of koine's main (guards.ts: every answer of `PlanView` that a
+ * session's event is judged on). The others rest on the ledger, the effectivity table, the mirror or the event itself.
+ */
+const ON_MAIN = new Set(['plan-unknown', 'record-unmerged', 'batch-not-next', 'not-in-slot', 'dependencies-incomplete', 'task-undefined', 'void-too-early']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
 const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('payload' in x);
@@ -296,6 +301,18 @@ export class Agent {
     };
   }
 
+  /**
+   * The guards' answer. A session's event refused on main's plan or records (ON_MAIN) names the commit of main the agent
+   * read: with a merge after it, the agent has yet to read that one, and the same event may pass then (DD-546). An
+   * internal writer's reason stays as it is: it is the text of an alarm, which is raised again when it changes.
+   */
+  private judge(at: { p: Projection; ix: FactsIndexer }, writer: string | undefined, ev: GuardEvent, self?: Entry): GuardRefusal | null {
+    const why = guard(this.context(at.p, at.ix, writer, self), ev);
+    const main = this.d.koineMain?.();
+    if (!why || writer === undefined || main === undefined || !ON_MAIN.has(why.code)) return why;
+    return { ...why, reason: `${why.reason} (judged on koine main ${main.slice(0, 8)})` };
+  }
+
   private edit(project: string, f: (s: ProjectState) => void): void {
     const s = this.d.store.project(project);
     f(s);
@@ -437,8 +454,7 @@ export class Agent {
         continue;
       }
       const session = SESSION_SOURCES.has(ev.source) ? ev.project : undefined;
-      const stored = this.stored();
-      const why = guard(this.context(stored.p, stored.ix, session, e), ev as unknown as GuardEvent);
+      const why = this.judge(this.stored(), session, ev as unknown as GuardEvent, e);
       if (why) {
         this.drop(e.project, e.order);
         this.reject(e.project, ev, why.code, why.reason, writer);
@@ -499,7 +515,7 @@ export class Agent {
     // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
-    const why = guard(this.context(state, ix, writer, self), draft as unknown as GuardEvent);
+    const why = this.judge({ p: state, ix }, writer, draft as unknown as GuardEvent, self);
     if (why) return why;
     if (o.sign === false) return draft as unknown as Signed;
     const keyed = this.keyInUse();

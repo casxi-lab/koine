@@ -344,7 +344,7 @@ comparison; else `401`; other methods `405`):
 | `POST /api/ledger/events` `{"events": [...]}` (1 to 100 events) | the events stored in order, each with `seq` and `hash` (`201` each, `200` for a duplicate); stops at the first refusal, the later events marked `skipped`; `200`, or the first refusal's status, with `results` and the head (`seq`, `hash`) — events before a refusal are stored |
 | same with `"rebuild": true` | each event carries `seq`, `prev` and `hash`, which must continue the chain (rebuilding from the export) |
 | `POST /api/ledger/lease` `{"prefix": "DD", "mode": "ledger"}` | `from` (the first number a lease may take: above the floor, past leased and void numbers, returned numbers first), `until` (the end of that free run, `null` when open) and `expect` (the prefix's last seq in the mode's group); writes nothing — the agent signs an `id.lease` and posts it with that `expect` |
-| `GET /api/ledger/wait?after=<seq>&timeout=<s>` | the events after `after` (up to 500), at once when there are some, else when one is stored or after `timeout` seconds (0 to 60, default 25) |
+| `GET /api/ledger/wait?after=<seq>&timeout=<s>` | the events after `after` (up to 500), at once when there are some, else when one is stored or after `timeout` seconds (0 to 60, default 25); a client that leaves meanwhile, as the agent does when it stops, is no error and leaves nothing in the log (DD-545) |
 
 On the pages port, behind the login like every page: `GET /api/ledger/state`, the head and the
 projection.
@@ -396,7 +396,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
 4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
    session can move its `origin/main`; the agent fetches it with the system's git every
    `fetchMinutes` (default 5; asynchronously, with a time limit, so a stalled fetch never holds the
-   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved, so it
+   socket), and at once when GitHub's events say that main moved (step 11), and reads the ledger spec, the
+   effectivity table and the plan again when `origin/main` moved, so it
    takes up a project founded on the ledger with that fetch, with nothing installed again (it
    needs a read-only credential for the repository, or a separate launchd job of the agent's user
    that fetches). Then the config, a JSON file owned by root (0644, or the agent's user with 0600),
@@ -477,7 +478,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    lost), it then rebuilds its state from them, writing nothing, up to the last commit whose events
    the ledger holds, and reconciles on from there; otherwise from `since`. Its state is
    `reconcile.json` in the agent's state directory; `status` shows it (the last commit reconciled,
-   the alarms by source: `git`, `main`, `starts`, `github`, `self-check`, and the last hourly check). After
+   the alarms by source: `git`, `main`, `starts`, `github`, `self-check`, `unexpected`, and the last hourly check). After
    the alarms `main-rewritten`, `state-lost` or `effectivity` it stays where it is until the project
    session decides; the agent is stopped while `reconcile.json` is changed as
    [../README.md](../README.md#reconciler) says (After a stop), and started again.
@@ -531,7 +532,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    project from the working directory of the process on its socket, and its own user cannot read it
    (macOS lets only the process's own user and root read it), so a small helper that runs as the
    owner's user reads it for the agent and nothing else. Without an answer from it the agent refuses
-   every write, with the reason (`peer-cwd`). Installing it is a deployment item (item 11) and takes the
+   every write, with the reason (`peer-cwd` when it is not there or refuses; `peer-cwd-timeout` when it is
+   there and gives no word in time, which the writing tool tries again for a minute, DD-528). Installing it is a deployment item (item 11) and takes the
    owner's approval; it needs root once, for the directory, the plist and launchd:
    - Its bundle: built and installed with the agent's in step 2, from the same commit
      (`ledger-cwd-helper.mjs` beside `ledger-agent.mjs`, the SHA-256 recorded); it runs with the same
