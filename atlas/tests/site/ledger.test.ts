@@ -100,6 +100,9 @@ describe('where the row of a finding or a decision is (0.3\'s DD-502)', () => {
     expect(['2026-12-03T11:29:07Z', '2026-12-03T11:29:06Z', '2026-12-25T00:00:00Z', '2026-11-01T00:00:00Z', undefined].map(t => statusPageAt(row, t, docs)))
       .toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.2.md', 'progress/projects/koine-0.4.md', undefined, undefined]);
     expect(statusPageAt({ kind: 'owner-decision', project: 'koine', src: at('progress/data/koine-0.3/od-d532-cleared.tsv', main) }, '2026-12-10T00:00:00Z', docs)).toBe('progress/projects/koine-0.3.md');
+    // two pages one commit added: the later stage's, by number
+    const both = ['0.10', '0.9'].map(v => doc(`progress/projects/kamp-${v}.md`, '2026-12-01T00:00:00Z'));
+    for (const order of [both, [...both].reverse()]) expect(statusPageAt({ ...row, project: 'kamp' }, '2026-12-02T00:00:00Z', order)).toBe('progress/projects/kamp-0.10.md');
     // a row read from a status page: that page at every step, an archived one too
     expect(statusPageAt({ kind: 'finding', project: 'kosmo', src: page }, '2026-12-25T00:00:00Z', docs)).toBe('progress/projects/kosmo-0.1.md');
     expect(statusPageAt({ kind: 'finding', project: 'cas', src: at('archive/progress/projects/cas.md', main) }, undefined, docs)).toBe('archive/progress/projects/cas.md');

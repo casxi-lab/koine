@@ -107,15 +107,15 @@ export function cellSrc(e: RegisterRow): Pick<SourceRef, 'path'> & Partial<Sourc
 
 /**
  * The status page the row of a finding or a decision was on at `t`: its source when that is one, else (a row read from the
- * ledger, a decision a data file or a record states) the one of its project's stage pages that was added last by then.
+ * ledger, a decision a data file or a record states) the one of its project's stage pages that was added last by then (of
+ * two added at once, the later stage's).
  */
 export function statusPageAt(e: Pick<RegisterRow, 'project' | 'src'>, t: Time | undefined, docs: Iterable<Pick<Doc, 'path' | 'created'>>): string | undefined {
   if (e.src && /(?:^|\/)progress\/projects\//.test(e.src.path)) return e.src.path;
   const at = Date.parse(t ?? '');
-  let last: { path: string; since: number } | undefined;
-  for (const d of docs) {
-    const since = Date.parse(d.created?.t ?? '');
-    if (pageStage(d.path)?.[0] === e.project && since <= at && !(last && last.since >= since)) last = { path: d.path, since };
-  }
-  return last?.path;
+  const pages = [...docs].flatMap(d => {
+    const since = Date.parse(d.created?.t ?? ''), [project, stage] = pageStage(d.path) ?? [];
+    return project === e.project && stage !== undefined && since <= at ? [{ path: d.path, since, stage }] : [];
+  });
+  return pages.sort((a, b) => b.since - a.since || b.stage.localeCompare(a.stage, 'en', { numeric: true }))[0]?.path;
 }
