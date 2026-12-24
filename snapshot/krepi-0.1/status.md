@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；11 个任务；T00–T09 COMPLETE |
+| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 仓库与工程基座；11 个任务；T00–T09 COMPLETE；T10 IN PROGRESS |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；6 个任务；T00–T02、T04、T05 COMPLETE |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00–T02、T04–T09 COMPLETE；T03 IN PROGRESS |
@@ -63,7 +63,7 @@
 | krepi/0.1/F00/T07 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-11-04-f00-t07-close](../../progress/history/krepi/2026-11-04-f00-t07-close.md) |
 | krepi/0.1/F00/T08 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-11-10-f00-t08-close](../../progress/history/krepi/2026-11-10-f00-t08-close.md) |
 | krepi/0.1/F00/T09 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-11-29-f00-t09-close](../../progress/history/krepi/2026-11-29-f00-t09-close.md) |
-| krepi/0.1/F00/T10 | PLANNED | NOT RUN | 批 1（recording） |
+| krepi/0.1/F00/T10 | IN PROGRESS | NOT RUN | 批 1（recording） |
 
 ### krepi/0.1/F01
 
