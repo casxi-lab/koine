@@ -2464,7 +2464,11 @@ are in [deploy/README.md](deploy/README.md#tests).
   `criteria` to a decision the import holds, say) takes no number and needs no lease either:
   `corrects` is the seq of the decision's registration in force (the question, its last correction
   or the imported row), the decision is still open, and only the project session writes it
-  (koine/0.3/A05/T10 D3, DD-464). Kinds the page gives no guard have none. `batch.open` of a task
+  (koine/0.3/A05/T10 D3, DD-464). One without `corrects`, of a decision the event's group or main holds
+  already, asked, answered or imported, is refused before its number is looked at (`decision-exists`, as
+  a finding's `finding-exists`; the agent adds the seq it was registered at and whether the content is the
+  same): stored, it would open an answered decision again, its answer gone from the projection
+  (koine/0.4/A05/T01 D1, DD-476). Kinds the page gives no guard have none. `batch.open` of a task
   whose start is pending on a single record (`PlanView.singleStart`: a start claim pending on a path
   ending `-single.md`, from the facts index) opens its batch 1 without an effective start or a merged
   last record (ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 31), only while no batch was
@@ -2486,7 +2490,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   outside; `tools/skills/` and `skills-live` are refused); `agent.ts` fills in `project`, `mode` (from
   the effectivity table, `effectivity.ts`), `source` (by channel: a session gets `session`, or
   `transcribed` for an answer and for an acknowledgement the sender transcribes), `actor`, `at`, `id`
-  and `expect`, judges the event with the guards, signs it (`sign.ts`: Ed25519 over the JCS text
+  and `expect`, judges the event with the guards and, a session's, by its cell texts (The writing tool,
+  below), signs it (`sign.ts`: Ed25519 over the JCS text
   without `seq`, `prev`, `hash` and `sig`) and posts it, or queues it while homelab is unreachable.
   It signs only with the key that the key directory of its koine clone's main names for the next seq
   (the one after its mirror's head; with no key in the directory yet, or one that does not load, it
@@ -2702,31 +2707,43 @@ session, and says nothing of the write that answer is about.
   (`nonconformance` in `ledger/import/answers.ts`; Import, below), or it is refused, by the preview as by
   `--write`: exit 1, naming the file, each key that does not keep it, with the question and the option it
   is of (`task missing or not text`, `answers item 2 lacks question, options`; one to a line), and what
-  to write for each. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
+  to write for each. A file whose `source` lacks one of its three keys, or has one empty, is not a converted
+  one: it may write no `原文无`, and is refused for the keys lacking too (`source lacks locator`;
+  koine/0.4/A05/T01 D1, DD-541). So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
   tool judges it before it asks the agent, so while the agent does not answer too. Only the file of a
   draft given now is read: those the ledger already names are not judged again, nor is the file of
   `task.pause` or `task.unpause`. What the owner said unasked is written with the same keys (`tool`
   `对话`, `options` `[]`):
   `tests/fixtures/ledger/owner-answers-owner-message.json` is a sample, its content invented.
-- The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
-  A draft the guards pass has the texts it puts into a status page's table cells checked too: a
-  finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
-  `finding.note`'s `text`, a decision's question, options and answer, each read as the extractor
-  reads a page. A line citation of a koine file without a commit (the extractor's `citationsOf`,
-  against the files of the koine main the agent read, `koine-main.ts`) and a link of `origin` that the
-  export's rendered page resolves to no file of that main (the extractor's reading of the page,
-  `pageForm` and `resolveLink`; a record not merged yet is cited by its pull request, not linked) are
-  refused, `cell-citation` or `cell-origin`, naming the field, its table and column (T12–T14) and
-  the citation or the path. A pipe GFM reads as a column break is not refused: the table escapes it
-  (Export and the key directory, below), and the preview shows the cell so written, under the
-  draft's line (`rewrites` with `--json`); the ledger keeps the text as written. The preview outside a
-  worktree checks them too, each draft as the project it declares (the guards judge nothing there), so
-  what a project session writes between two batches (koine's `metadata.md`, 写入者) is checked before it
-  waits. The local preview checks the same against its checkout's `origin/main`. `cell-origin`'s reason
-  names the main commit whose files were read: a record merged after it is refused until the agent's
-  clone (for the local preview, the checkout) has fetched. Only the preview checks: a draft sent to the
-  socket without the writing tool's preview, or one that waited from outside a worktree since before the
-  agent checked cell texts, is judged by the guards alone when it is signed.
+- The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine/0.4/A05/T01 D1; koine's
+  `metadata.md`, 发现, 格中文字). A draft the guards pass has the texts it puts into a status page's table
+  cells checked too: a finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
+  `finding.note`'s `text`, a decision's question, options and answer, each read as the extractor reads a
+  page. Refused, naming the field, its table and column (T12–T14) and the citation or the path:
+  - `cell-newline`: a line break (`\n`, `\r`), at which the table's row would end (DD-416);
+  - `cell-citation`: a line citation of a koine file without a commit (the extractor's `citationsOf`,
+    against the files of the koine main the agent read, `koine-main.ts`);
+  - `cell-origin` in `origin`, `cell-link` in any other cell (DD-415): a link that the export's rendered page
+    resolves to no file of that main (the extractor's reading of the page, `pageForm` and `resolveLink`; a
+    record not merged yet is cited by its pull request, not linked). An external link, one of an anchor alone
+    (`#…`) and what stands in code are not checked. The reason names the main commit whose files were read: a
+    record merged after it is refused until the agent's clone (for the local preview, the checkout) has fetched.
+
+  A pipe GFM reads as a column break is not refused: the table escapes it (Export and the key directory,
+  below), and the preview shows the cell so written, under the draft's line (`rewrites` with `--json`); the
+  ledger keeps the text as written. The agent checks a session's draft on each way it takes (DD-414):
+  - `preview`, and the preview outside a worktree (the guards judge nothing there), so what a project session
+    writes between two batches (koine's `metadata.md`, 写入者) is checked before it waits; the local preview
+    checks the same against its checkout's `origin/main`;
+  - `submit`, before anything is signed: the draft is refused and those after it are skipped, as after a guard's
+    refusal, so one sent to the socket without the writing tool's preview is checked all the same;
+  - `submit` from outside a worktree: one that does not pass, and none is queued; the reason says which
+    (`draft 1: …`, from 0);
+  - a draft that waited there unsigned, before it is signed: it leaves the queue and is told in `rejected`.
+
+  What the agent writes itself (the import, the reconciler, the export) is not checked. An event is checked
+  once, when it is written: not again when one that waited signed is posted, nor when the ledger is exported,
+  rebuilt or replayed.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
   a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
@@ -2759,10 +2776,10 @@ session, and says nothing of the write that answer is about.
      `git fetch origin ledger && git grep -F <id> origin/ledger -- :/events`. Found, it is written.
   3. Not found, and nothing waiting: send it again under the same id, with the same command and
      `--id <id>`, or the same `submit --draft <file> --write`, whose file keeps its ids. (The tool
-     gives the ids outside a worktree, the preview there giving none.) It is stored once at most. A
-     guard may refuse it, of a fact the ledger holds already (`wait-set`): look for the id again. Of a
-     file with several drafts, take those found out of the file first: at one the ledger holds the
-     server refuses it, and the drafts after it are not sent.
+     gives the ids outside a worktree, the preview there giving none.) It is stored once at most: one the
+     ledger holds by now is refused, by a guard's reading as `id-stored`, which says that it is written and
+     at which seq (koine/0.4/A05/T01 D1), else by the server. Of a file with several drafts, take those
+     found out of the file first: at one the ledger holds, the drafts after it are not sent.
 
   `take` and `flush` are run again: a number taken without an answer goes unused.
 - Answered `internal` (`AgentFailed`; DD-460; koine/0.3/A05/T10 D2). The agent failed on a `submit`
@@ -2784,6 +2801,10 @@ session, and says nothing of the write that answer is about.
   same command compares. A refusal told later says the same under its line, by type and subject only:
   the agent keeps no more of the refused one. The tool shows the payload held, and the session
   compares it, the project, the mode, `note` and `corrects`: written before only if all are the same.
+  A guard may refuse the draft before the server sees it (a decision registered already, say): the agent
+  then says itself that it is the same event (`id-stored`, with the seq; koine/0.4/A05/T01 D1). It says so in
+  the preview, before anything is sent: exit 0 when that draft is the only one, else exit 1, none of the
+  file's drafts being sent, those before it neither; take that one out of the file and send it again.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -2805,8 +2826,11 @@ session, and says nothing of the write that answer is about.
   opening braces.
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
-  that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
-  `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
+  that leave an earlier number free (exit 1 on any). Of a prefix whose numbers the ledger gives, its project
+  in 台账 in the effectivity table (`ADR`: the five projects that share it), it names no number and says to
+  take one from the lease, `take <prefix> --write`: the ledger may have given the next after git's largest,
+  which may itself be an example on a page (koine/0.4/A05/T01 D1, DD-533). What the ledger's main group
+  holds in the checkout's `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
   there, by an event or by a row imported at its project's cutover, which is the same one on both sides
   (the imported rows of a project not switched yet, or rolled back, do not count: git alone decides there);
   an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
@@ -3750,7 +3774,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   given, then the smallest path), the rest `duplicate`, and with different bytes, the id not in the
   manifest, all are `conflict`; last, whether it keeps the key table (required keys, `number` a list
   or `-`, each answer's `header`, `question`, `options` and `answer`, each option's `label` and
-  `description`; `原文无` only in a converted file), its `reason` naming every key that does not (in
+  `description`; `原文无` only in a converted file, one whose `source` has `path`, `locator` and `sha256`,
+  none empty: DD-541), its `reason` naming every key that does not (in
   `answers` with the question's and the option's place, from 1), joined by `; `. A file names the
   decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that
@@ -4420,6 +4445,19 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   decision the ledger answered, else by hand at the head (else `doc-unreachable`). Step 1 renders the
   stage the row names: after the project has instantiated its next stage a rollback by the command is
   not supported (OD-D643, 0.3's DD-400).
+- The floors, before the rollback pull request is merged (DD-533). The mirror reads its merge commit as the
+  import does (Import, `mirror.ts`), so the project is imported again there, and at each commit after it. The
+  floor of a prefix is then the largest number of it written anywhere under `progress/`, `plans/` and `docs/`
+  (`floors` in `importer.ts`), a number a page writes as an example included (as the four-digit ones of
+  koine's `metadata.md`, 引用的写法). Look at them first: run the command of Import on the pull request's
+  head (`--rev <head> --project <key> --out <new dir>`). No report has a table of them: they are in its
+  `events.jsonl`, the `genesis` events whose `payload.fact` is `id.floor`, with `prefix` and `max` in
+  `payload.value`, and in `payload.source` the line that `max` stands on. When that line is an example, write
+  the example without a number of the project's prefix, in the rollback pull request or before it, and run
+  the command again (koine's own in `metadata.md` together with the case of `tests/ledger/guards.test.ts` that
+  reads them). After the merge it is too late: a floor in the ledger is only raised (`write.ts`), the
+  leases of the next cutover start after it, the numbers below it that were never given stay unused, and
+  a reference to one of them passes as one given.
 - The checks of the rollback pull request, and of those after it (koine/0.3/A04/T07 D3): the gate on
   bare references does not judge the status page and the milestone pages it writes back (Use, the
   gate; 0.3's DD-467), and `finding-severity` not the low findings the ledger took while the project was

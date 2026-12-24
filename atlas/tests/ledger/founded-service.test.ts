@@ -234,6 +234,8 @@ describe('a project founded on the ledger, from its founding commit to its secon
     expect(await submit('cutover', P, { stage: '0.1', commit: ready.since, deadline: date })).toMatch(/^not-mirrored: /);
     expect(await submit('cutover', P, { stage: '0.1', commit: founding, deadline: date })).toBe('stored');
     expect([await take('ZD'), await take('OD-Z'), await take('OD-Z')]).toEqual(['ZD-01', 'OD-Z01', 'OD-Z02']);
+    // submitted without a preview, a decision's link is judged by the files of main all the same (koine/0.4/A05/T01 D1; DD-414, DD-415)
+    expect(await submit('decision.open', 'OD-Z01', { question: `见 [记录](/progress/history/${P}/none.md)`, options: ['甲'], tasks: [], criteria: [], asked_by: 'test' })).toMatch(/^cell-link: /);
     for (const [id, question, answer] of [['OD-Z01', '活动位数取几', '2 个'], ['OD-Z02', '先做哪一个任务', '甲']]) {
       expect(await submit('decision.open', id, { question, options: [answer, '另议'], tasks: [], criteria: [], asked_by: 'test' })).toBe('stored');
       expect(await submit('decision.answer', id, { answer, answered_by: '负责人', file: `${P}/0.1-line/owner-answers-${P}-20261224T0102Z.json`, sha256: 'a'.repeat(64) })).toBe('stored');
