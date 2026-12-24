@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAtlasAt } from '@/views/atlasAt';
 import { workOf } from '@/lib/entity';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
+import { cellSrc, statusPageAt } from '@/lib/ledger';
 import { FindingStateBadge } from '@/views/task/ui';
 import { AsOfStamp, StateChip } from '@/views/asof-ui';
 import { SOURCE_FROM_LABEL, STATE_SOURCE_LABEL } from './labels';
@@ -85,7 +86,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
     >
       <PageSection id="finding" title="发现" description="状态页“发现登记”中这一行的“发现”一栏">
         <Panel className="px-4 py-3.5 md:px-5">
-          <MarkdownView text={f.text} docPath={f.src?.path} sha={f.src?.sha} className="text-[13.5px] leading-relaxed" />
+          <MarkdownView text={f.text} docPath={cellSrc(f)?.path} sha={cellSrc(f)?.sha} className="text-[13.5px] leading-relaxed" />
         </Panel>
         {(f.sameAs?.length || f.transferredTo) && (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -107,7 +108,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
         <div className="flex min-w-0 flex-col gap-3">
           {f.owner ? (
             <Panel className="px-4 py-3 md:px-5">
-              <MarkdownView text={f.owner} docPath={f.src?.path} sha={f.src?.sha} className="text-[13px]" />
+              <MarkdownView text={f.owner} docPath={cellSrc(f)?.path} sha={cellSrc(f)?.sha} className="text-[13px]" />
             </Panel>
           ) : (
             <Muted>这一行没有写建议归属。</Muted>
@@ -153,7 +154,7 @@ export function FindingPage({ finding: f }: { finding: Finding }) {
       >
         {steps.length > 0 ? (
           <Panel className="px-4 py-4 md:px-5">
-            <Lifecycle steps={steps} docPath={f.src?.path} />
+            <Lifecycle steps={steps} docPath={t => statusPageAt(f, t, atlas.docs.values())} />
           </Panel>
         ) : (
           <Muted>没有读到这一行的历史。</Muted>
@@ -233,7 +234,7 @@ function OriginSection({ f }: { f: Finding }) {
     { key: 'record', label: '登记它的记录', value: f.sourceRecord && <EntityChip id={f.sourceRecord} size="sm" /> },
     { key: 'pr', label: '来源 PR', value: f.sourcePr && <EntityChip id={f.sourcePr} size="sm" /> },
     { key: 'from', label: '来源的依据', value: f.sourceFrom && <span className="text-ink-2">{SOURCE_FROM_LABEL[f.sourceFrom] ?? f.sourceFrom}</span> },
-    { key: 'text', label: '“来源”一栏', wide: true, value: f.sourceText && <MarkdownView text={f.sourceText} inline docPath={f.src?.path} /> },
+    { key: 'text', label: '“来源”一栏', wide: true, value: f.sourceText && <MarkdownView text={f.sourceText} inline docPath={cellSrc(f)?.path} /> },
     { key: 'version', label: '版本', value: f.version && <EntityChip id={f.version} size="sm" /> },
   ];
   const any = items.some(i => i.value);
