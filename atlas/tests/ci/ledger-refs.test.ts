@@ -95,6 +95,7 @@ const POINTERS: Record<string, string> = {
   'progress/projects/kalyx-0.2.md': '# kalyx 0.2\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.2.0 | 未打 | — |\n\nkrepi 到达预警：截至 2026-12-06 未触发。\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
   'progress/projects/kosmo-0.1.md': '# kosmo 0.1\n\n本页指向 atlas 台账。\n\n## 版本检查点\n\n| 版本（标签） | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0 | 未打 | — |\n',
   'progress/projects/kyto-0.1.md': '# kyto 0.1\n\n本页指向 atlas 台账。\n\n## 样件登记\n\n| 样件（型号） | 依据 | 数量 | 状态 | 记录 |\n| --- | --- | --- | --- | --- |\n| A | x | 1 | 在用 | — |\n',
+  'progress/projects/kyklo-0.1.md': '# kyklo 0.1\n\n本页指向 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n\n## 版本检查点\n\n| 检查点 | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0-dev.1 | 未打 | — |\n',
   'progress/projects/krino-0.1.md': '# krino 0.1\n\n本页指向 atlas 台账。\n\n## 任务\n\n本节的内容在 atlas 台账。\n\n## 版本检查点\n\n| 检查点 | 标签 | 收据 |\n| --- | --- | --- |\n| v0.1.0-dev.1 | 未打 | — |\n\n## 发现登记\n\n本节的内容在 atlas 台账。\n',
 };
 const OLD = 'progress/history/koine/2026-11-20-a01-t00-batch1.md';
@@ -468,6 +469,17 @@ describe('pointer pages (rows 44, 45)', () => {
       expect(problems(other.lines), section).toEqual([expect.stringMatching(new RegExp(`^error: ledger-pointer-changed: the pointer page of krino \\(台账 at the first parent\\) changes outside ## 版本检查点; .*krino-0\\.1\\.md:${line}\\)$`))]);
       expect(other.failed, section).toBe(true);
     }
+  });
+
+  it('(iii) a project founded later, which the code does not name, has 版本检查点 and no other section (koine/0.4/A05/T02 D1)', LIMIT, async () => {
+    const seven = world({ ...five, kyklo: '台账' }, { stages: { kyklo: '0.1' } });
+    const PAGE = 'progress/projects/kyklo-0.1.md';
+    const checkpoint = await step(seven, seven.change(edit(PAGE, '| v0.1.0-dev.1 | 未打 | — |', '| v0.1.0-dev.1 | v0.1.0-dev.1 | [记录](x.md) |')));
+    expect(problems(checkpoint.lines)).toEqual([]);
+    expect(checkpoint.failed).toBe(false);
+    const other = await step(seven, seven.change(edit(PAGE, '## 任务\n\n本节的内容在 atlas 台账。', '## 任务\n\n| kyklo/0.1/F00/T00 | IN PROGRESS | NOT RUN | x |')));
+    expect(problems(other.lines)).toEqual([expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of kyklo \(台账 at the first parent\) changes outside ## 版本检查点; .*kyklo-0\.1\.md:7\)$/)]);
+    expect(other.failed).toBe(true);
   });
 
   it('passes a rollback and a new stage, which change the project’s row', LIMIT, async () => {

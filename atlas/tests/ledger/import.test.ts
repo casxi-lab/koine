@@ -1704,6 +1704,21 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(renderStatus({ spec, names }, 'koine', '0.3', w.l.server.events as Parameters<typeof renderStatus>[3])).toContain('| DD-224 |');
   });
 
+  it('(i) a project founded on the ledger, never imported: its cutover at the founding commit goes in, and the export renders its page (koine/0.4/A05/T02 D1)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const born = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子', kyto: '台账' }), 'progress/projects/kyto-0.1.md': POINTER.replaceAll('koine 0.3', 'kyto 0.1') });
+    w.l.head.rows = { koine: '影子', kyto: '台账' };
+    await w.round();
+    const cutover = { type: 'cutover', subject: 'kyto', project: 'kyto', payload: { stage: '0.1', commit: born, deadline: '2027-01-05' } };
+    const answer = await w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [cutover] }, '/w/worktrees/koine/kyto-founding');
+    // the page of an export that holds the event, whether or not the agent took it above
+    const events = [{ ...cutover, seq: 1, id: 'founding-000001', mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-07T08:00:00Z' }] as unknown as Parameters<typeof replay>[1];
+    const page = exportRenderer(() => ({ spec, names }))('kyto', '0.1', new Map(), { group: replay(spec, events).groups.main, events });
+    expect({ cutover: (answer.outcomes as { status: string; code?: string }[]).map(o => o.code ?? o.status), page: page?.split('\n')[0] ?? 'no page' })
+      .toEqual({ cutover: ['stored'], page: `# kyto 0.1 阶段：当前状态（${RENDER_MARK}）` });
+  });
+
   it('the rollback pull request\'s merge is read: the page it renders back is mirrored at that commit, its records are not replayed there (DD-264)', LIMIT, async () => {
     const w = world();
     await w.round();
