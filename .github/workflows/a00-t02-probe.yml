@@ -10,7 +10,7 @@ defaults:
     shell: bash
 
 env:
-  OLD: 0c64be68ce47b8290f9d9cb8a765acce9fa6565d
+  OLD: 10956a6446d1d550f0214e1311b5b4478960e223
   NEW: koine/0.4-a00-t02-incremental
 
 jobs:
