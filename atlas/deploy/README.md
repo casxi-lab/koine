@@ -145,8 +145,8 @@ backfill of the run table.
 `atlas_server/inbound.py` keeps what GitHub says of pull requests, checks, reviews and the head of
 `main` in the run table. The rows come from GitHub's webhook on a port of its own (8082) and from a
 backfill that reads the REST API and posts to port 8081; either is enough to fill the table. Nothing here
-reads or writes the ledger, and what strangers can make port 8082 hold is bounded (64 connections with 80 KiB
-of headers each, and eight bodies), so that it does not stop the pages, the uploads or the ledger.
+reads or writes the ledger, and what strangers can make port 8082 hold is bounded: 64 connections with 80 KiB
+of headers each, which can take the process to about 200 MB while they are parsed, and eight bodies.
 
 ```sh
 python3 -m atlas_server serve … \
@@ -195,16 +195,17 @@ answer to a request that was not read to its end (`413`, `431`) may reach the se
 - **Whose it is.** A pull request is from a fork (`fork`) unless `head.repo` is its own repository. A check or
   a review has an `origin`: `own`, `fork` or `unknown`, by the pull request in the table with that head or
   number; a check of the head of `main` is `own`, and so is one of a commit that has an `own` check already (the
-  head may have moved on before its last check comes). `unknown` is not to be taken for `own`. It is told anew
-  when the pull request or the head arrives later, and is never taken back. Titles, texts and authors are
-  not stored.
+  head may have moved on before its last check comes). The checks of a commit whose push came after the next
+  one's stay `unknown`, which is not to be taken for `own`. An origin is told anew when the pull request or the
+  head arrives later, and is never taken back. Titles, texts and authors are not stored.
 - **Which version stays.** The later one by `updatedAt`, `submittedAt` or `committedAt`; of the same time, the
   last to arrive. A check does not go back from `completed` to `in_progress` to `queued`, and `merged` and
   `dismissed` are final. A delivered push also counts when it says that it moved the head in the table,
   whatever the commits' times. When only a pull request's `updatedAt` changed, the cursor stays. GitHub's times
   are whole seconds: of two deliveries of one second that arrive in the wrong order the older one stays, and a
   backfill that asks with `ETag`s hears nothing of it (`304`). So the backfill has to ask without them, and send
-  what it gets, every ten minutes or so.
+  what it gets, every ten minutes or so. That does not help when `main` was moved back to an older commit and
+  the delivery was lost: the head stays until the next push.
 - **What goes.** A check or a review 30 days after its last change, a pull request 30 days after its close, a
   delivery's id after 7 days. The cursor does not move for it.
 - **How large it gets.** 100,000 checks take about 50 MB.
@@ -212,7 +213,8 @@ answer to a request that was not read to its end (`413`, `431`) may reach the se
   with another `table` name; the log says so. The backfill sees the new name in its answers and has to send
   everything again, also what GitHub says is unchanged. A file that cannot be opened for another reason (a full
   disk, no right to read it) stays as it is; the paths of this section answer `503`, the log names SQLite's
-  error, and it is tried again every 5 seconds.
+  error, and it is tried again every 5 seconds. When it goes on answering `503` or `500`, stop the server and
+  delete `inbound.sqlite3`, `-wal` and `-shm`: the backfill fills a new one.
 
 **Its paths on the upload port (8081).** In the cluster they need their own Gateway routes, as the ledger's
 do.

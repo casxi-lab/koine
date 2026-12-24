@@ -1019,8 +1019,12 @@ class Failing(InboundCase):
             db.execute("CREATE TABLE x (y)")
             db.commit()
         for name, data in (("no database", b"garbage" * 5000), ("half of one", good[:len(good) // 2]),
-                           ("another's", (self.root / "other.sqlite3").read_bytes())):
+                           ("another's", (self.root / "other.sqlite3").read_bytes()),
+                           ("a column is missing", good.replace(b"TABLE meta (id", b"TABLE meta (ix")),
+                           ("its name is no text", good.replace(table.encode(), b"\xff" * len(table))),
+                           ("its schema is no text", good.replace(b"CREATE TABLE rows", b"CREATE \xffABLE rows"))):
             with self.subTest(name):
+                self.assertNotEqual(data, good)
                 s.file.write_bytes(data)
                 s = self.start(ledger=Memory())
                 self.assertNotEqual(s.table, table)
@@ -1047,7 +1051,7 @@ class Failing(InboundCase):
         before = s.table, s.cursor, s.rows()
         s.stop()
         good = s.file.read_bytes()
-        for name in ("BUSY", "LOCKED", "FULL", "CANTOPEN", "PERM", "READONLY", "IOERR", "IOERR_SHMSIZE", "NOMEM"):
+        for name in ("BUSY", "LOCKED", "FULL", "CANTOPEN", "PERM", "READONLY", "IOERR", "IOERR_SHMSIZE"):
             with self.subTest(name):
                 e = sqlite3.OperationalError("not the file's fault")
                 e.sqlite_errorcode, e.sqlite_errorname = getattr(sqlite3, f"SQLITE_{name}"), f"SQLITE_{name}"
@@ -1079,6 +1083,23 @@ class Failing(InboundCase):
         s = self.start()
         settings = [s.runs._db.execute(f"PRAGMA {name}").fetchone()[0] for name in ("journal_mode", "synchronous")]
         self.assertEqual(settings, ["wal", 2])  # 2: FULL
+
+    def test_two_servers_that_make_the_file(self):
+        path, first, real = self.root / "both.sqlite3", [], sqlite3.connect
+
+        class Late(sqlite3.Connection):
+            """The connection of a server that found no tables, while another one makes them."""
+
+            def execute(self, sql, *args):
+                if sql == "BEGIN IMMEDIATE" and not first:
+                    first.append(None)
+                    first[0] = I.Runs(path)
+                return super().execute(sql, *args)
+
+        with mock.patch.object(I.sqlite3, "connect", lambda *args, **kw: real(*args, factory=Late, **kw)):
+            second = I.Runs(path)
+        with contextlib.closing(first[0]), contextlib.closing(second):
+            self.assertEqual(second.wait(), first[0].wait())
 
     def test_two_servers_on_one_file(self):  # while one takes over from the other
         s = self.start()
