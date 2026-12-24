@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BUILD, createContext } from '../../extractor/lib/context.ts';
 import { CLOSED_BY } from '../../extractor/lib/ledger-view.ts';
 import { isShadowReport } from '../../extractor/ledger-quality.ts';
@@ -211,6 +211,46 @@ describe('the daily report (no 125)', () => {
       expect(await shadow(['--ref', `${BUILD}=${a}`, '--project', 'koine', '--day', '2026-12-07', '--out', out], env, sampleNext(() => []))).toBe(3);
     } finally {
       done();
+    }
+  });
+
+  it('DD-497: a project named with --project and not compared is exit 3, beside a compared one too: the report is written and says which were compared and which not; without --project the exit code is that of the differences (koine/0.4/A05/T01)', LIMIT, async () => {
+    const r = repo(SHADOW);
+    const a = r.git('rev-parse', 'HEAD').trim();
+    await r.exportAt(a);
+    const c = r.cutover('koine', { ...SHADOW, koine: ['0.3', '台账'] });
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    const { env, done } = runEnv(r);
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...x: unknown[]) => void errors.push(x.join(' ')));
+    const run = async (...projects: string[]) => {
+      rmSync(out, { force: true });
+      const code = await shadow(['--ref', `${BUILD}=${c}`, '--day', '2026-12-07', '--out', out, ...projects.flatMap(p => ['--project', p])], env, sampleNext(() => []));
+      const report: unknown = JSON.parse(readFileSync(out, 'utf8'));
+      if (!isShadowReport(report)) throw new Error('not a ShadowReport');
+      return [code, report.compared, report.skipped, report.differences.length];
+    };
+    const skipped = [{ project: 'koine', reason: 'switched (台账): both sides read the export' }];
+    try {
+      expect(await run('koine')).toEqual([3, {}, skipped, 0]);
+      expect(errors).toEqual(['ledger:shadow: not compared: koine (switched (台账): both sides read the export)']);
+      expect(await run('koine', 'kyto')).toEqual([3, { kyto: '0.1' }, skipped, 0]);
+      expect(await run('kyto')).toEqual([0, { kyto: '0.1' }, [], 0]);
+      // krepi's KD-05 (SAMPLES): koine is not asked for, so nothing is left out
+      expect(await run()).toEqual([1, { kalyx: '0.2', kosmo: '0.1', krepi: '0.1', kyto: '0.1' }, [], 2]);
+      expect(errors).toHaveLength(2);
+    } finally {
+      said.mockRestore();
+      done();
+    }
+  });
+
+  it('DD-497: a report written before it, without `compared` and `skipped`, is still read; one where they have another form is not (koine/0.4/A05/T01)', () => {
+    const old = { schema: 1, day: '2026-12-07', commit: 'a'.repeat(40), ledger: 'b'.repeat(40), differences: [], sha256: { page: 'c', export: 'd' } };
+    expect(isShadowReport(old)).toBe(true);
+    expect(isShadowReport({ ...old, compared: { koine: '0.3' }, skipped: [{ project: 'kyto', reason: 'r' }] })).toBe(true);
+    for (const x of [{ compared: ['koine'] }, { compared: { koine: 0.3 } }, { skipped: {} }, { skipped: ['kyto'] }, { skipped: [{ project: 'kyto' }] }]) {
+      expect([x, isShadowReport({ ...old, ...x })]).toEqual([x, false]);
     }
   });
 });

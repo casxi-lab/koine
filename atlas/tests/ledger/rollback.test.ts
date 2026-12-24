@@ -33,7 +33,7 @@ import { localAgent } from '../../ledger/write/local.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots } from '../../shared/ledger/next.ts';
 import { replay, slotsOf, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import type { EventDraft } from '../lib/ledger-branch.ts';
+import { branchFiles, chain, commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { spec } from './agent-fixture.ts';
 import { CLOSE, CLOSE_TEXT, closeEvents, exportKoine, koineEvent, koinePlan, openFinding, planWithG00T05, pointerPage, ReadRepo, sinceCutover, STAGES, tracking, UNDONE } from './fixture-read.ts';
@@ -291,6 +291,27 @@ describe('the floor and the voids (no 129, 128\'s drafts)', () => {
       native.standIn = undefined;
       said.mockRestore();
     }
+  });
+});
+
+describe('an export with events of a project the checkout does not know (0.4\'s DD-529; koine/0.4/A05/T01)', () => {
+  it('DD-529: both steps read it: the first writes what it writes without them, the second goes on to the agent', LIMIT, async () => {
+    const { r } = await switched();
+    const rev = r.git('rev-parse', 'HEAD').trim();
+    const first = async () => (await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-07', nextItems: () => [] })).files;
+    const without = await first();
+    // kyklo, founded on the ledger after `rev`, whose key table gives it no main lines: its lease and a batch of its task
+    const { events } = await readExport(r.work);
+    const last = events.at(-1)!;
+    const founded = chain([
+      { type: 'id.lease', project: 'kyklo', subject: 'YD', payload: { from: 1, to: 5 } },
+      { type: 'batch.open', project: 'kyklo', subject: 'kyklo/0.1/G00/T00', payload: { batch: 1, criteria: ['D1'] } },
+    ], last.seq + 1, last.hash as string);
+    commitBranch(r.work, branchFiles([...events, ...founded], {}), '2026-12-07T12:00:00Z');
+    expect((await readExport(r.work)).events).toHaveLength(events.length + 2);
+    expect(await first()).toEqual(without);
+    r.merge(Object.fromEntries(without));
+    await expect(submit({ repo: r.work, project: 'koine', socket: path.join(r.dir, 'no-agent.sock'), agentUid: process.getuid!(), commit: 'c'.repeat(40) })).rejects.toThrow(AgentUnreachable);
   });
 });
 

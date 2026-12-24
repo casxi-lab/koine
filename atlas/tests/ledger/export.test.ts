@@ -28,6 +28,7 @@ import { Extras, KNOWN, RENDER_MARK, snapshotFiles, type ExportView, type Findin
 import { tsvCell, tsvTable } from '../../ledger/export/tsv.ts';
 import { verifyRun } from '../../ledger/export/verify.ts';
 import { eventHash } from '../../ledger/hash.ts';
+import { exportRenderer } from '../../ledger/import/render.ts';
 import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
@@ -116,6 +117,20 @@ const finding = (id: string, o: Partial<Body> = {}): Body => ({
   type: 'finding.open', subject: id,
   payload: { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 4', text: `finding ${id}`, suggestion: 'koine/0.3/A03/T01', assignees: [A] },
   ...o,
+});
+
+/** The rows the importer and the mirror write of a project's status page (shared/ledger/genesis.ts). */
+const pageRow = (fact: string, id: string, stage: string, value: Record<string, unknown>): Body => {
+  const [project, version] = stage.split('/');
+  const page = `progress/projects/${project}-${version}.md`;
+  return { type: 'genesis', subject: project, project, mode: 'derived', source: 'importer', payload: { fact, value: { id, page, after: null, ...value }, source: `koine@0000000:${page}:1` } };
+};
+const workRow = (fact: string, note: string) => (id: string, page?: string): Body =>
+  pageRow(fact, id, id, { cells: [id, 'IN PROGRESS', 'NOT RUN', note], work: 'IN PROGRESS', result: 'NOT RUN', ...(page ? { page } : {}) });
+const milestoneRow = workRow('milestone.row', '样例；1 个任务；T00 IN PROGRESS');
+const taskRow = workRow('task.row', '已开工');
+const findingRow = (id: string, stage: string, closed = false): Body => pageRow('finding.row', id, stage, {
+  table: 'open', cells: [id, '2026-12-05', 'OPEN', '批 1', `（中）${id}`, '改', '—'], stage, date: '2026-12-05', severity: '中', state: 'OPEN', origin: '批 1', assignees: [], closed_stage: closed,
 });
 
 /**
@@ -380,6 +395,41 @@ describe('the ledger branch (rows 69, 73, 77, 80)', () => {
     expect(s.logs.filter(l => l.includes('no record of the snapshot files this export wrote'))).toHaveLength(1);
     expect(files('koine-0.3')).toEqual(Object.keys(old));
     expect(s.logs.filter(l => l.includes('ALARM'))).toEqual([]);
+  });
+  it('DD-368: the mirror imports the page of a project\'s next stage before the agent reads the change: the directory of the stage left is not written, and keeps its last content; the next stage\'s is, once the agent has it (koine/0.4/A05/T01)', LIMIT, async () => {
+    let stage = '0.2';
+    const s = setup({ view: () => view({
+      stages: new Map([['koine', '0.3'], ['kalyx', stage]]), planTasks: (p, st) => (p === 'koine' && st === '0.3' ? [A] : []),
+      findings: (p, i) => findingRows(spec, i.group, p), render: exportRenderer(() => ({ spec, names: t => table.names(t) })),
+    }) });
+    const kalyx = () => {
+      const files = git(s.origin, 'ls-tree', '-r', '--name-only', 'ledger', 'snapshot/').trim().split('\n').filter(f => f.startsWith('snapshot/kalyx-'));
+      return Object.fromEntries(files.map(f => [f, show(s.origin, f)]));
+    };
+    const old = [milestoneRow('kalyx/0.2/F00'), taskRow('kalyx/0.2/F00/T00'), findingRow('CD-5', 'kalyx/0.2')];
+    s.add(old);
+    await s.exporter.tick();
+    const before = kalyx();
+    expect(Object.keys(before)).toEqual(['decisions', 'findings', 'leases', 'notices'].map(f => `snapshot/kalyx-0.2/${f}.tsv`).concat('snapshot/kalyx-0.2/status.md', 'snapshot/kalyx-0.2/tasks.tsv'));
+    // the mirror at the merge of the stage change: the rows of the 0.3 page, then those it no longer has taken out, in two exports
+    const note = "snapshot/kalyx-0.2: the ledger holds the rows of kalyx's 0.3 page, not of its current stage's; not written";
+    s.add([milestoneRow('kalyx/0.3/F00'), taskRow('kalyx/0.3/F00/T00'), findingRow('CD-9', 'kalyx/0.3'), notice('koine#1')]);
+    const during = await s.exporter.tick();
+    expect.soft([during.state, during.alarm, during.notes?.filter(n => n.includes('kalyx'))]).toEqual(['exported', undefined, [note]]);
+    expect.soft(kalyx()).toEqual(before);
+    expect.soft(show(s.origin, 'snapshot/koine-0.3/notices.tsv')).toContain('koine#1'); // another project's are written
+    s.add(old.map(b => ({ ...b, payload: { ...b.payload, value: { ...(b.payload.value as object), removed: true } } })));
+    expect.soft((await s.exporter.tick()).notes?.filter(n => n.includes('kalyx'))).toEqual([note]);
+    expect.soft(kalyx()).toEqual(before);
+    // the agent reads main's new stage
+    stage = '0.3';
+    s.add([notice('koine#2')]);
+    const after = await s.exporter.tick();
+    expect.soft([after.alarm, after.notes?.filter(n => n.includes('kalyx'))]).toEqual([undefined, []]);
+    const now = kalyx();
+    expect(Object.fromEntries(Object.entries(now).filter(([f]) => f.startsWith('snapshot/kalyx-0.2/')))).toEqual(before);
+    expect(now['snapshot/kalyx-0.3/findings.tsv']).toContain('CD-9\t');
+    expect(now['snapshot/kalyx-0.3/status.md']).toContain('| kalyx/0.3/F00 |');
   });
   it('a file of the export\'s old stage changed by someone else is taken out, with the alarm', LIMIT, async () => {
     let stage = '0.3';
@@ -1190,6 +1240,26 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(shadow).not.toContain('DD-9');
     expect(page).toContain(`| OD-D290 | 2026-12-08 | 要 | [2026-12-08-a05-t01-batch2](../../${record}) |`);
     expect(page).toContain(`| DD-9 | 2026-12-05 | OPEN | koine/0.3/A05/T00 批 4 | （中）finding DD-9 | koine/0.3/A03/T01 | \`${A}\` |`);
+  });
+  it('DD-368: only the milestone rows tell the stage of the page imported, and only of a project not switched: one rolled back with a closed stage\'s findings, one whose task rows are on its milestones\' pages, one switched and one not imported are written as before', () => {
+    const evs = sealed(privateKey, [
+      // kalyx, rolled back on 0.3: a finding of the closed 0.2 imported last
+      milestoneRow('kalyx/0.3/F00'),
+      { type: 'cutover', subject: 'kalyx', project: 'kalyx', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-06' } },
+      { type: 'rollback', subject: 'kalyx', project: 'kalyx', payload: { stage: '0.3', commit: 'd'.repeat(40) } },
+      findingRow('CD-5', 'kalyx/0.2', true),
+      // krepi: its task rows are on the pages of its milestones
+      milestoneRow('krepi/0.1/F00'), taskRow('krepi/0.1/F00/T00', 'progress/projects/krepi-0.1-f00.md'),
+      // koine, switched on 0.3, moves to 0.4: its imported rows are of 0.3 for good
+      milestoneRow('koine/0.3/A05'), { type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-06' } },
+    ]);
+    const stages = new Map([['kalyx', '0.3'], ['koine', '0.4'], ['kosmo', '0.1'], ['krepi', '0.1']]);
+    const out = files(evs, view({ stages, planTasks: () => [], findings: (p, i) => findingRows(spec, i.group, p) }));
+    expect(out.notes.filter(n => n.includes('current stage'))).toEqual([]);
+    for (const [p, s] of stages) expect([p, out.files.has(`snapshot/${p}-${s}/tasks.tsv`), out.files.has(`snapshot/${p}-${s}/findings.tsv`)]).toEqual([p, true, true]);
+    // and one the agent has moved on before the mirror: the rows are still those of the stage left
+    const ahead = files(sealed(privateKey, [milestoneRow('kosmo/0.1/F00')]), view({ stages: new Map([['kosmo', '0.2']]), planTasks: () => [] }));
+    expect([[...ahead.files.keys()], ahead.notes]).toEqual([[], ["snapshot/kosmo-0.2: the ledger holds the rows of kosmo's 0.1 page, not of its current stage's; not written"]]);
   });
   it('T61 lists: to_id keeps the order of to_project, and a project that has not received the finding is - there, written \\- (batch 4, review L3)', () => {
     const evs = sealed(privateKey, [finding('DD-210')]);

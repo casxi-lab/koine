@@ -29,7 +29,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Answer } from '../../ledger/agent/agent.ts';
-import { KoineMain } from '../../ledger/agent/koine-main.ts';
+import { agentExportView } from '../../ledger/agent/export-view.ts';
+import { KoineMain, type MainPages } from '../../ledger/agent/koine-main.ts';
+import type { ExportView } from '../../ledger/export/snapshot.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Core, OwnerDecision, Task } from '../../shared/model.ts';
@@ -39,9 +41,11 @@ import { gitReplayIO } from '../../extractor/timeline.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
+import { GitTree } from '../../ledger/import/tree.ts';
+import { AddOrder, PlanCache, readPlan } from '../../ledger/plan.ts';
 import { prepare } from '../../ledger/rollback/main.ts';
 import { spec } from './agent-fixture.ts';
-import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, sinceCutover, TS } from './fixture-read.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, sinceCutover, STAGES, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
 
@@ -200,6 +204,12 @@ function planCancelling(...ids: string[]): string {
   const table = ['| 取消的 ID | 取消日期 | 原范围 | 继任 |', '| --- | --- | --- | --- |', ...ids.map(id => `| ${id} | 2026-12-08 | 样例 | — |`)];
   return lines.join('\n').replace('## 取消的任务\n\n无。', ['## 取消的任务', '', ...table].join('\n'));
 }
+/** The export's view as the agent wires it (ledger/agent/export-view.ts), main's plan that of `commit`. */
+async function agentView(work: string, commit: string): Promise<ExportView> {
+  const plan = await readPlan(new GitTree(work, commit), new PlanCache(), new Map(), undefined, new AddOrder(work));
+  const columns = Object.fromEntries(['T56', 'T57', 'T58', 'T59', 'T60', 'T61'].map(t => [t, TS.names(t)])) as MainPages['columns'];
+  return agentExportView({ main: () => ({ spec, columns, stages: new Map(Object.entries(STAGES)), plan, table: TS }), taken: () => [], recordedIn: () => undefined });
+}
 /** A list of criterion keys as the note writes them: runs of three or more as Da–Db. */
 function keysText(keys: readonly string[]): string {
   const ns = keys.map(k => Number(k.slice(1))).sort((x, y) => x - y);
@@ -293,6 +303,33 @@ describe('the milestone and task tables the export writes into the rendered page
     const waits = later.entities.find((e): e is Task => e.kind === 'task' && e.id === started)!;
     expect.soft([waits.work, waits.ledger?.slot, waits.ledger?.wait]).toEqual(['CANCELLED', false, { reason: 'not-in-slot' }]);
     expect(later.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
+  });
+
+  it('DD-418: the milestones\' names are those of the plan the export read, an imported row\'s and a milestone\'s the plan added later, on the page the rollback renders back too; a name the extractor would not read back from a note is not written, and the extractor has nothing to say of the rows (koine/0.4/A05/T01)', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    // G00 and A05 named otherwise than the imported notes (决策, 台账), with a ；, inline marks and a pipe; C00 with a task
+    // count in its name; G01 new, first with a name, then with a queue position in it
+    const plan = planWithG01()
+      .replace('| koine/0.3/G00 | 决策 |', '| koine/0.3/G00 | 工作方式与**记录**；`决策` 的写法：内容；两份 |')
+      .replace('| koine/0.3/A05 | 台账 |', '| koine/0.3/A05 | 台账（甲\\|乙）：内容 |')
+      .replace('| koine/0.3/C00 | 迁移 |', '| koine/0.3/C00 | 3 个任务的迁移：内容 |')
+      .replace('| koine/0.3/G01 | 新里程碑 |', '| koine/0.3/G01 | 新里程碑：内容 |');
+    const named = (text: string) => text.split('\n').filter(l => /^\| koine\/0\.3\/[A-Z]\d{2} \|/.test(l)).map(l => l.slice(2, -2).split(' | ')).map(r => [r[0], r[3].slice(0, r[3].search(/；\d+ 个任务/))]);
+    const m1 = x.merge({ 'plans/koine-0.3.md': plan });
+    await x.exportAt(a, afterCutover(c), { view: await agentView(x.work, m1) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    const names = [['koine/0.3/G00', '工作方式与记录；决策 的写法'], ['koine/0.3/A05', '台账（甲\\|乙）'], ['koine/0.3/C00', '迁移'], ['koine/0.3/G01', '新里程碑']];
+    expect.soft([marks(page).length, named(page)]).toEqual([1, names]);
+    expect.soft((await bundle(x, m1)).diagnostics.filter(d => d.src?.path === RENDERED && d.level !== 'info').map(d => [d.level, d.code, d.message])).toEqual([]);
+    const back = (await prepare({ repo: x.work, rev: m1, project: 'koine', day: '2026-12-08', nextItems: () => [] })).files.get('progress/projects/koine-0.3.md')!;
+    expect.soft(named(back)).toEqual(names);
+    // the next export follows the plan; without a name it can write, a milestone the import has no row of reads its ID
+    const m2 = x.merge({ 'plans/koine-0.3.md': plan.replace('| 新里程碑：内容 |', '| 第 2 位的里程碑：内容 |').replace('工作方式与**记录**；`决策` 的写法：', '改过的名：') });
+    await x.exportAt(a, afterCutover(c), { view: await agentView(x.work, m2) });
+    expect.soft(named(x.git('show', `ledger:${RENDERED}`))).toEqual([['koine/0.3/G00', '改过的名'], ...names.slice(1, 3), ['koine/0.3/G01', 'koine/0.3/G01']]);
+    expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
