@@ -9,7 +9,7 @@ import {
   FIXTURE_MIGRATION, FIXTURE_OVERVIEW, FIXTURE_PLAN, FIXTURE_STATE, HANDOFF_LIMIT, KALYX_DEPTH_LIMIT, KALYX_FIXTURE_OVERVIEW, KALYX_FIXTURE_PLAN,
   KALYX_FIXTURE_STATE, KALYX_OVERVIEW, KALYX_PLAN, KALYX_STATE, KOSMO_DEPTH_LIMIT, KOSMO_FIXTURE_OVERVIEW, KOSMO_FIXTURE_PLAN, KOSMO_FIXTURE_STATE,
   KOSMO_OVERVIEW, KOSMO_PLAN, KOSMO_STATE, KYTO_DEPTH_LIMIT, KYTO_FIXTURE_OVERVIEW, KYTO_FIXTURE_PLAN, KYTO_FIXTURE_STATE, KYTO_OVERVIEW, KYTO_PLAN,
-  KYTO_STATE, MIGRATION, OVERVIEW, PLAN, STATE,
+  KYTO_STATE, MIGRATION, OVERVIEW, PLAN, STATE, depthTable,
 } from './fixture.ts';
 import { counts, Tree } from './tree.ts';
 
@@ -79,22 +79,24 @@ describe('KalyxStages', () => {
     t.assertError(`kalyx stage dependency depth 13 exceeds the limit 12: ${chain.join(' -> ')}`);
   });
 
-  it('depth limit is read from the overview', () => {
+  it('depth limit is read from the small table of the overview', () => {
     const t = kalyx();
     addChain(t, KALYX_DEPTH_LIMIT - 1);
-    t.replace(KALYX_OVERVIEW, '链深上限为 12', '链深上限为 13');
+    t.replace(KALYX_OVERVIEW, depthTable(KALYX_DEPTH_LIMIT), depthTable(KALYX_DEPTH_LIMIT + 1));
     expect(t.errors()).toEqual([]);
-    t.replace(KALYX_OVERVIEW, '链深上限为 13', '链深没有上限');
-    t.assertError('plans/kalyx.md: the depth guardrail does not state the dependency depth limit');
+    t.replace(KALYX_OVERVIEW, depthTable(KALYX_DEPTH_LIMIT + 1), '');
+    t.assertError('plans/kalyx.md: no table | 链深上限 | 说明 | (T63) gives the depth limit of guardrail 9');
   });
 
-  it('default depth limit without the overview', () => {
+  it('no depth limit without the overview, nor another project\'s', () => {
     const t = kalyx();
-    t.remove(KALYX_OVERVIEW);
     addKrepi(t);
-    // The krepi overview states a higher limit; it does not apply to kalyx.
+    // The krepi overview gives a higher limit; it does not apply to kalyx.
     addChain(t, KALYX_DEPTH_LIMIT - 1);
     t.assertError('kalyx stage dependency depth 13 exceeds the limit 12');
+    // The code holds no limit of its own: without the page the depth is not judged (the run reports the page itself missing).
+    t.remove(KALYX_OVERVIEW);
+    expect(t.errors()).toEqual([]);
   });
 
   it('task rows have six columns', () => {
@@ -230,13 +232,13 @@ describe('KosmoStages', () => {
     t.assertError('kosmo stage dependency depth 13 exceeds the limit 12: kosmo/0.1/F00/T00 -> kosmo/0.1/F01/T00 -> kosmo/0.1/F02/T00');
   });
 
-  it('depth limit is read from the overview', () => {
+  it('depth limit is read from the small table of the overview', () => {
     const t = kosmo();
     addChain(t, KOSMO_DEPTH_LIMIT - 1);
-    t.replace(KOSMO_OVERVIEW, '链深上限为 12', '链深上限为 13');
+    t.replace(KOSMO_OVERVIEW, depthTable(KOSMO_DEPTH_LIMIT), depthTable(KOSMO_DEPTH_LIMIT + 1));
     expect(t.errors()).toEqual([]);
-    t.replace(KOSMO_OVERVIEW, '链深上限为 13', '链深没有上限');
-    t.assertError('plans/kosmo.md: the depth guardrail does not state the dependency depth limit');
+    t.replace(KOSMO_OVERVIEW, depthTable(KOSMO_DEPTH_LIMIT + 1), '');
+    t.assertError('plans/kosmo.md: no table | 链深上限 | 说明 | (T63) gives the depth limit of guardrail 9');
   });
 
   it('queue order follows dependencies', () => {
@@ -360,22 +362,22 @@ describe('KytoStages', () => {
     t.assertError('kyto stage dependency depth 5 exceeds the limit 4: kyto/0.1/H00/T00 -> kyto/0.1/H00/T01 -> kyto/0.1/H00/T02 -> kyto/0.1/H00/T03 -> kyto/0.1/H00/T04');
   });
 
-  it('depth limit is read from the overview', () => {
+  it('depth limit is read from the small table of the overview', () => {
     const t = kyto();
     addChain(t, 1);
-    t.replace(KYTO_OVERVIEW, '链深上限为 4', '链深上限为 5');
+    t.replace(KYTO_OVERVIEW, depthTable(KYTO_DEPTH_LIMIT), depthTable(KYTO_DEPTH_LIMIT + 1));
     expect(t.errors()).toEqual([]);
-    t.replace(KYTO_OVERVIEW, '链深上限为 5', '链深没有上限');
-    t.assertError('plans/kyto.md: the depth guardrail does not state the dependency depth limit');
+    t.replace(KYTO_OVERVIEW, depthTable(KYTO_DEPTH_LIMIT + 1), '');
+    t.assertError('plans/kyto.md: no table | 链深上限 | 说明 | (T63) gives the depth limit of guardrail 9');
   });
 
-  it('default depth limit without the overview', () => {
-    // The fallback is the limit plans/kyto.md states since the 2026-11-10 reinstantiation.
+  it('no depth limit without the overview', () => {
     const t = kyto();
     t.remove(KYTO_OVERVIEW);
-    expect(t.errors()).toEqual([]);
     addChain(t, 1);
-    t.assertError('kyto stage dependency depth 5 exceeds the limit 4');
+    const r = t.result();
+    expect(r.errors).toEqual([]);
+    expect(r.counts.depth).toBe(KYTO_DEPTH_LIMIT + 1);
   });
 
   it('queue order follows dependencies', () => {

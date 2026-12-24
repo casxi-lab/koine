@@ -167,11 +167,12 @@ function readAnswer(file: string, c: { pathsFrom: string; artifacts?: string }):
 const ASKED: Readonly<Record<string, string>> = {
   answer_id: 'the answer\'s own number, the one in the file\'s name',
   number: 'a list of the decisions registered from this answer, or "-" for none',
-  task: 'one task id as text, the main one, or "-" for none; further tasks go into `context`',
+  task: 'one task id as text, the main one, or "-" for none; the tasks a question concerns go into that item\'s `tasks`',
   tool: '"AskUserQuestion" or "对话" and nothing more; remarks go into `context`',
   asked_by: 'the name of the session that asked, or that the owner told',
   answered_before: 'the UTC time read when the file was written',
   answers: 'a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`',
+  source: 'only a file converted from an older record has it, with `path`, `locator` and `sha256`, none empty; leave it out of a file you write',
   原文无: 'only a file converted from an older record writes it (do not add `source`); for what the owner said unasked, `question` is "（负责人主动说的话，没有提问）"; for an option shown without one, `description` is ""',
 };
 

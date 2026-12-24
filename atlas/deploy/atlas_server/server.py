@@ -19,8 +19,8 @@ differ from the upload token; neither token opens the other's paths. On the page
 is loaded only for a ledger: this module and the pusher use the standard library alone.
 
 Live (live.py): on the pages port GET /api/live, behind the login, which an open page asks again and again;
-it is held until the ledger has a new event or a topic changed (the topic `status` is GET /api/status).
-Read-only, with or without a ledger.
+it is held until the ledger has a new event or a topic changed (the topic `status` is GET /api/status; `github`
+and `mac` are signals.py's). Read-only, with or without a ledger.
 
 Inbound (inbound.py): what GitHub says of pull requests, checks, reviews and the head of main, in the run table
 on the volume. The hooks port takes POST /github, checked by its signature alone, and nothing else; on the upload
@@ -46,7 +46,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import inbound as inbound_mod
 from . import ledger as ledger_mod
-from . import live
+from . import live, signals
 from .bundle import CHUNK, MANIFEST, Refused, is_data_path
 from .store import Store
 
@@ -371,15 +371,23 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
     return Pages
 
 
-def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None):
+def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None,
+                        contact=lambda: None):
+    """`contact`: called for each request with a valid token, as soon as the token is found valid."""
     expected = f"Bearer {token}".encode()
     ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
     ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
-    inbound_paths = () if inbound is None else inbound_mod.UploadPaths(inbound, token,
-                                                                       ledger_token if ledger is not None else None)
+    inbound_paths = () if inbound is None else inbound_mod.UploadPaths(
+        inbound, token, ledger_token if ledger is not None else None, contact)
 
     class Upload(_Base):
         timeout = 120
+
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the agent left, as one does that stops while it waits for events: nothing to report
 
         def answer(self, code, value, close=False):
             self.json(code, {"commit": commit, "schema": store.schema, **value, **store.info()}, close=close)
@@ -421,6 +429,7 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             if not hmac.compare_digest(sent, ledger_expected):
                 return self.json(401, {"error": "a valid ledger token is required"}, {"WWW-Authenticate": "Bearer"},
                                  close=True)
+            contact()
             try:
                 code, value = handler()
             except Exception as e:  # every ledger path answers in JSON, never drops the connection
@@ -485,6 +494,7 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             if not hmac.compare_digest(sent, expected):
                 return self.json(401, {"error": "a valid bearer token is required"},
                                  {"WWW-Authenticate": "Bearer"}, close=True)
+            contact()
             try:
                 code, result = self.handle_put()
             except Refused as e:
@@ -547,10 +557,11 @@ def read_token(path):
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
                  auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None, inbound=None,
-                 hooks_port=8082):
+                 hooks_port=8082, mac=None):
     """The bound servers (not yet serving): the pages, the upload and, when `inbound` has a secret, the hooks; port
     0 picks a free port. `hub`: a live.Hub, without which there is no /api/live. `inbound`: an inbound.Inbound,
-    without which there is no /api/inbound. The caller closes both."""
+    without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port. The
+    caller closes the three."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
     if hub is not None:
@@ -564,7 +575,8 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
         publish_status()
     servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub)),
                ThreadingHTTPServer((bind, upload_port),
-                                   make_upload_handler(store, token, commit, log, ledger, ledger_token, inbound)))
+                                   make_upload_handler(store, token, commit, log, ledger, ledger_token, inbound,
+                                                       *([mac.contact] if mac is not None else []))))
     if inbound is not None and inbound.secret is not None:
         servers += (inbound_mod.hooks_server(_Base, inbound, bind, hooks_port),)
     for s in servers:
@@ -615,8 +627,11 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     secret = read_token(hooks_secret_file) if hooks_secret_file is not None else None
     inbound = inbound_mod.open_inbound(data_dir, hooks_repos, secret, (token, ledger_token), log_line)
     hub = live.Hub(commit, ledger, log=log_line)
+    github = signals.Github(inbound.runs, hub.publish, inbound.log)
+    # Without a ledger there is no agent that asks every minute, and the pusher's silence of ten minutes says nothing.
+    mac = signals.Mac(hub.publish) if ledger is not None else None
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
-                           ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port)
+                           ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port, mac=mac)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
@@ -632,7 +647,10 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     while not stop.wait(1):
         pass
     hub.close()  # first: the waiting pages are answered while the listeners still run, and its thread reads the ledger
-    inbound.close()  # likewise those who wait on the run table
+    inbound.close()  # likewise those who wait on the run table, the thread of `github` among them
+    github.close()
+    if mac is not None:
+        mac.close()
     for s in servers:
         s.shutdown()
         s.server_close()

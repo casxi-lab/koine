@@ -1,0 +1,114 @@
+// The topic `github` of the live channel (deploy/README.md, Topics): the open pull requests of our own and the
+// heads of main with the checks of their commits; their words on the page, and the task a pull request belongs to.
+// What cannot be read is said to be so and never reads as passed.
+
+import type { EntityId, ProjectId } from '../../shared/model.ts';
+import { ACTIVE_PROJECTS } from '../../shared/config.ts';
+import { normRepo, scanRefs } from '../../shared/ids.ts';
+import type { TaskState } from '../../shared/ledger/projection.ts';
+import type { Atlas } from '../data/atlas.ts';
+import type { BoardLive } from './steps.ts';
+
+/** The checks of one commit; `failed`: the names of the first ones of `failures`. */
+export interface Checks { total: number; running: number; failed: string[]; failures: number; cancelled: number }
+export interface TopicPull { repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks }
+export interface GithubTopic {
+  state: 'ok' | 'empty' | 'unusable';
+  repos: { repo: string; checks: boolean }[];
+  pulls: TopicPull[];
+  mains: { repo: string; head: string; checks: Checks }[];
+}
+
+/** An open pull request as the page shows it. */
+export interface PullLine {
+  /** `koine#1842`. */
+  label: string;
+  href: string;
+  draft: boolean;
+  ci: Ci;
+}
+export interface Ci { state: 'passed' | 'failed' | 'running' | 'unknown'; text: string }
+
+/**
+ * The topic's value, and why there is nothing in it. A server without the run table sends no topic; a page that has not
+ * reached the server yet does not know whether there is one.
+ */
+export function githubOf({ phase, heard, topics }: Pick<BoardLive, 'phase' | 'heard' | 'topics'>): { topic?: GithubTopic; missing?: string } {
+  const t = topics.github as GithubTopic | undefined;
+  if (t?.state === 'ok') return { topic: t };
+  const unheard = heard === null && (phase === 'retrying' || phase === 'expired');
+  return { missing: unheard || t?.state === 'unusable' ? 'PR 与 CI 现在读不到' : 'PR 与 CI 还没有接上' };
+}
+
+/** `casxi-lab/koine` → `koine`: how the page and the ledger write a repository. */
+export const repoName = (repo: string): string => repo.slice(repo.indexOf('/') + 1);
+
+/** The bundle's key of a repository (koine's is `casxi-build`). */
+function repoKey(atlas: Atlas, repo: string): string {
+  const full = repo.toLowerCase();
+  return atlas.core.repos.find(r => `${r.owner}/${r.name}`.toLowerCase() === full)?.key ?? normRepo(repoName(repo));
+}
+
+/** `vitest 等 2 项` */
+export const failedText = (c: Checks): string => `${c.failed[0] ?? '检查'}${c.failures > 1 ? ` 等 ${c.failures} 项` : ''}`;
+
+/** The words for a commit's checks; `readable`: whether GitHub gives this repository's checks at all. */
+export function ciOf(c: Checks, readable: boolean): Ci {
+  if (!readable) return { state: 'unknown', text: 'CI 读不到' };
+  if (c.failures > 0) return { state: 'failed', text: `CI 没过：${failedText(c)}` };
+  if (c.total === 0) return { state: 'unknown', text: '检查还没开始' };
+  if (c.running > 0) return { state: 'running', text: `CI 在跑 ${c.total - c.running}/${c.total}` };
+  if (c.cancelled > 0) return { state: 'unknown', text: `CI 没跑完：取消了 ${c.cancelled} 项` };
+  return { state: 'passed', text: 'CI 通过' };
+}
+
+/** A branch of koine by its fixed form, `<project>[-/]<stage>-<milestone>-<task>`, with anything before a `/` and after it: `docs/krepi-0.1-f03-t04-batch3`. */
+const TASK_BRANCH = /(?:^|\/)([a-z]+)[-/](\d+\.\d+)-([a-z]\d{2})-(t\d{2})(?![0-9a-z])/i;
+const STAGE_BRANCH = /(?:^|\/)([a-z]+)[-/]\d+\.\d+(?![0-9])/i;
+
+export interface MatchedPulls {
+  /** By task, for the tasks of `shown`. */
+  tasks: Map<EntityId, PullLine[]>;
+  /** The others, by project. */
+  rest: Map<ProjectId, PullLine[]>;
+}
+
+/**
+ * The open pull requests by the task they belong to, which only two places say: the `on` of a task's wait (`koine#1842`),
+ * and a branch of koine named by the form above for a task the ledger holds. Nothing is read from titles. `shown`: the tasks
+ * that have a row.
+ */
+export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: Readonly<Record<EntityId, TaskState>>, shown: ReadonlySet<EntityId>): MatchedPulls {
+  const out: MatchedPulls = { tasks: new Map(), rest: new Map() };
+  if (!topic) return out;
+  const awaited = new Map<string, EntityId[]>();
+  for (const id of shown) for (const pr of pullsOn(tasks[id])) push(awaited, pr, id);
+  const readable = new Map(topic.repos.map(r => [r.repo, r.checks]));
+  for (const p of topic.pulls) {
+    const key = repoKey(atlas, p.repo);
+    const line: PullLine = {
+      label: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}`,
+      draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false),
+    };
+    const koine = key === normRepo('koine');
+    const named = koine ? TASK_BRANCH.exec(p.branch ?? '') : null;
+    const byBranch = named ? `${named[1].toLowerCase()}/${named[2]}/${named[3].toUpperCase()}/${named[4].toUpperCase()}` : '';
+    const of = new Set([...(awaited.get(`${key}#${p.number}`) ?? []), ...(shown.has(byBranch) && Object.hasOwn(tasks, byBranch) ? [byBranch] : [])]);
+    for (const task of of) push(out.tasks, task, line);
+    if (of.size === 0) {
+      const stated = koine ? STAGE_BRANCH.exec(p.branch ?? '')?.[1].toLowerCase() : key;
+      push(out.rest, stated && ACTIVE_PROJECTS.includes(stated) ? stated : 'koine', line);
+    }
+  }
+  return out;
+}
+
+/** The pull requests a task's wait names, by the bundle's keys: `casxi-build#1842`. */
+export const pullsOn = (x: TaskState | undefined): string[] =>
+  (x?.wait?.on?.includes('#') ? scanRefs(x.wait.on).filter(r => r.kind === 'pr').map(r => r.id) : []);
+
+function push<K, V>(m: Map<K, V[]>, k: K, v: V): void {
+  const a = m.get(k);
+  if (a) a.push(v);
+  else m.set(k, [v]);
+}

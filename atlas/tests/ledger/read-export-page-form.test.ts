@@ -24,8 +24,6 @@
 // task is CANCELLED and not counted, its ledger mark kept; an 承接任务 the T56 lists is defined; a record the export
 // says a decision is recorded in, which the commit does not have, is info.
 
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Answer } from '../../ledger/agent/agent.ts';
@@ -39,6 +37,7 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
 import { gitReplayIO } from '../../extractor/timeline.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { GitTree } from '../../ledger/import/tree.ts';
@@ -48,8 +47,9 @@ import { spec } from './agent-fixture.ts';
 import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, sinceCutover, STAGES, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 
-const bundle = async (r: ReadRepo, rev: string): Promise<Core> => (await extractSample(r.work, rev, path.join(mkdtempSync(path.join(tmpdir(), 'rp-')), 'data'))).core;
+const bundle = async (r: ReadRepo, rev: string): Promise<Core> => (await extractSample(r.work, rev, path.join(temp('rp'), 'data'))).core;
 /** The stage-status-note errors without their place (the page and line differ across the cutover). */
 const notes = (c: Core) => c.diagnostics.filter(d => d.code === 'stage-status-note').map(d => [d.level, d.message.replace(/^\S+:\d+: /, '')]);
 const dangling = (c: Core) => c.diagnostics.filter(d => d.code === 'join-dangling-ref').map(d => d.message).sort();

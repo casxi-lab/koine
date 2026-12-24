@@ -250,7 +250,7 @@ describe('assertions moved from the four-kind tests that stay until batch 3', ()
     expect(run(files).map(m => /: '([^']+)' is not/.exec(m)?.[1]).sort()).toEqual(['deferred', 'kodex', 'kodex#3', 'retired']);
     const edited = [
       ['`superseded` 或 `partially-superseded`；', '`superseded`、`partially-superseded` 或 `deferred`；'],
-      ['| `cas` | CAS（已冻结） | — | — | — | — |\n', '| `cas` | CAS（已冻结） | — | — | — | — |\n| `kodex` | kodex | — | — | — | — |\n'],
+      ['| `cas` | CAS（已冻结） | — | — | — | — | — |\n', '| `cas` | CAS（已冻结） | — | — | — | — | — |\n| `kodex` | kodex | — | — | — | — | — |\n'],
       ['| `koine` | `casxi-lab/koine` | 协调仓库转移改名之后的 PR 与提交 |\n', '| `koine` | `casxi-lab/koine` | 协调仓库转移改名之后的 PR 与提交 |\n| `kodex` | `casxi-lab/kodex` | — |\n'],
       ['`active`、`reference` 或 `legacy`，', '`active`、`reference`、`legacy` 或 `retired`，'],
     ].reduce((t, [from, to]) => {
@@ -268,7 +268,7 @@ describe('assertions moved from the four-kind tests that stay until batch 3', ()
     rejected({ [path]: doc }, 'docs/research/kamp-target/ is not a target group directory');
     const edited = SPEC_PAGE_TEXT
       .replace('| `docs/research/cas-target/` |', '| `docs/research/kamp-target/` | `kamp` | [kamp 代码](../../plans/kamp-codes.md#代码) |\n| `docs/research/cas-target/` |')
-      .replace('| `kamp` | kamp | — | — | — | — |', '| `kamp` | kamp | — | — | — | `[A-Z]{2}[0-9]{2}` |');
+      .replace('| `kamp` | kamp | — | — | — | — | — |', '| `kamp` | kamp | — | — | — | `[A-Z]{2}[0-9]{2}` | — |');
     const spec = parseTableSpec(edited, ctx).spec;
     const rules = withTableSpec(spec, () => parseMetadataRules(edited, ctx).rules);
     const codes = (files: Record<string, string>) => check({ ...tables, ...files }, { rules, spec }).map(d => `${d.code} ${d.message}`);

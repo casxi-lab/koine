@@ -8,6 +8,9 @@
 // - The events must continue what is held: each one's seq is the next and its prev the hash held. Anything
 //   else, `reload`, or another `build` (the server's version, whose ledger spec may differ) is not taken:
 //   the next request loads from the top, and what is shown stays until it is answered.
+// - Once a load from the top is shown, one request goes back RECENT events: the pages read from them when
+//   something happened, which the projection does not keep. They are taken when they end in the head held;
+//   else the page goes on without them, and asks again after an ordinary answer, BACK times in all.
 // - A request that fails, or has no answer after TIMEOUT, is an interruption: the next one follows after the
 //   next of DELAYS and carries the last seq, so nothing is loaded again. The server's Retry-After is not
 //   read: the delays are the page's own.
@@ -28,6 +31,10 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 export const DELAYS = [1, 2, 5, 10, 30] as const;
 /** Seconds without an answer after which a request counts as failed; the server holds one for 25. */
 export const TIMEOUT = 40;
+/** How many of the last events are held; the server gives as many in one answer (BATCH in deploy/atlas_server/live.py). */
+export const RECENT = 500;
+/** How often they are asked for after a load from the top, until they are there. */
+export const BACK = 3;
 
 export type LivePhase =
   /** No answer yet. */
@@ -44,6 +51,12 @@ export interface LiveState {
   readonly phase: LivePhase;
   /** When the interruption began (milliseconds, `now`'s), in phase `retrying`. */
   readonly since: number | null;
+  /**
+   * When the last answer that was taken came, which is from when what is held is, in the phases `retrying` and
+   * `expired`; null when there was none. It may be long before `since`: a page in the background asks nothing. Null
+   * while the channel is live, so that an answer with nothing new gives no snapshot.
+   */
+  readonly heard: number | null;
   /** The server's version in the last load from the top. */
   readonly build: string | null;
   /** The server's version is no longer the one this page began with: the page itself is an older one. */
@@ -53,6 +66,10 @@ export interface LiveState {
   readonly hash: string | null;
   readonly at: string | null;
   readonly projection: Projection | null;
+  /** What the projection was made with. */
+  readonly spec: LedgerSpec | null;
+  /** The last events up to the head, those after the seq `after`; null when they could not be had. */
+  readonly recent: { readonly after: number; readonly events: readonly LedgerEvent[] } | null;
   /** The facts outside the ledger, by name, each with its current value. */
   readonly topics: Readonly<Record<string, unknown>>;
 }
@@ -106,26 +123,29 @@ type Got = { kind: 'answer'; value: Answer } | { kind: 'expired' | 'off' | 'fail
 const LEFT = 'left';
 
 const BEGINNING: LiveState = {
-  phase: 'connecting', since: null, build: null, stale: false, seq: null, hash: null, at: null, projection: null, topics: {},
+  phase: 'connecting', since: null, heard: null, build: null, stale: false, seq: null, hash: null, at: null, projection: null,
+  spec: null, recent: null, topics: {},
 };
 
 /** The state a load from the top gives; `first`: the server's version this page began with. */
 function loaded(a: Answer, first: string): LiveState {
   return {
-    phase: 'live', since: null, build: a.build, stale: a.build !== first,
+    phase: 'live', since: null, heard: null, build: a.build, stale: a.build !== first,
     seq: a.seq ?? null, hash: a.hash ?? null, at: a.at ?? null,
     // The copy's maps have no prototype, as those of a replay: a parsed answer's have one.
     projection: a.projection ? cloneProjection(a.projection) : null,
+    spec: a.spec ?? null, recent: null,
     topics: { ...a.topics },
   };
 }
 
 /** The state after the events and topics of an answer (the same object when it brought nothing), or null when they do not continue it. */
-function followed(s: LiveState, spec: LedgerSpec | null, a: Answer): LiveState | null {
+function followed(s: LiveState, a: Answer): LiveState | null {
   if (a.reload || a.build !== s.build) return null;
   const events = a.events ?? [];
-  let { seq, hash, at, projection } = s;
+  let { seq, hash, at, projection, recent } = s;
   if (events.length > 0) {
+    const { spec } = s;
     if (!spec || !projection || seq === null) return null;
     for (const e of events) {
       if (e.seq !== seq + 1 || e.prev !== hash) return null;
@@ -135,10 +155,25 @@ function followed(s: LiveState, spec: LedgerSpec | null, a: Answer): LiveState |
     }
     projection = cloneProjection(projection);
     for (const e of events) applyEvent(spec, projection, e);
+    if (recent) {
+      const all = [...recent.events, ...events].slice(-RECENT);
+      recent = { after: seq - all.length, events: all };
+    }
   }
   const changed = Object.keys(a.topics).length > 0;
   if (events.length === 0 && !changed && s.phase === 'live') return s;
-  return { ...s, phase: 'live', since: null, seq, hash, at, projection, topics: changed ? { ...s.topics, ...a.topics } : s.topics };
+  return { ...s, phase: 'live', since: null, heard: null, seq, hash, at, projection, recent, topics: changed ? { ...s.topics, ...a.topics } : s.topics };
+}
+
+/** The state after an answer with the events after `after`, an earlier seq than the one held; null when they do not lead to the head held. */
+function lookedBack(s: LiveState, after: number, a: Answer): LiveState | null {
+  const all = a.events ?? [];
+  const count = (s.seq ?? 0) - after;
+  const events = all.slice(0, count);
+  const chained = events.every((e, i) => e.seq === after + i + 1 && (i === 0 || e.prev === events[i - 1].hash));
+  if (events.length < count || !chained || events[count - 1].hash !== s.hash) return null;
+  // Those that came since the load follow as in any answer.
+  return followed({ ...s, recent: { after, events } }, { ...a, events: all.slice(count) });
 }
 
 export function createLive(o: LiveOptions): Live {
@@ -151,9 +186,11 @@ export function createLive(o: LiveOptions): Live {
   };
 
   let first: string | undefined; // the server's version in the first answer
-  let spec: LedgerSpec | null = null;
   let mark = '';
   let held = false; // false: the next request loads from the top
+  let back = 0; // how often the last events may still be asked for
+  let looking = false; // true: the next request asks for them
+  let heard: number | null = null; // when the last answer that was taken came
   let loads = 0; // loads from the top since an answer was last followed
   let failures = 0; // in a row
   let started = false;
@@ -190,16 +227,34 @@ export function createLive(o: LiveOptions): Live {
   function take(a: Answer): boolean {
     let next: LiveState | null;
     try {
-      if (held) next = followed(state, spec, a);
+      if (held) next = followed(state, a);
       else next = typeof a.build === 'string' ? loaded(a, (first ??= a.build)) : null;
     } catch {
       next = null;
     }
     if (!next) return false;
-    if (!held) spec = a.spec ?? null;
+    if (!held) back = next.projection !== null && next.seq ? BACK : 0;
+    looking = back > 0;
+    heard = o.now();
     mark = a.mark;
     put(next);
     return true;
+  }
+
+  /** Take the last events, or go on without them for now: this never loads from the top again, the next answer says if that is due. */
+  function takeBack(after: number, a: Answer): void {
+    let next: LiveState | null = null;
+    try {
+      next = lookedBack(state, after, a);
+    } catch {
+      // Not readable: none.
+    }
+    back = next ? 0 : back - 1;
+    if (next) {
+      heard = o.now();
+      mark = a.mark;
+    }
+    put(next ?? (state.phase === 'live' ? state : { ...state, phase: 'live', since: null, heard: null }));
   }
 
   /** The n-th delay (from 0), shorter when the page or the network comes back meanwhile. */
@@ -216,13 +271,20 @@ export function createLive(o: LiveOptions): Live {
         failures = 0;
         continue;
       }
-      const got = await ask(held ? `?after=${state.seq ?? 0}&mark=${encodeURIComponent(mark)}` : '');
+      const after = looking ? Math.max(0, (state.seq ?? 0) - RECENT) : (state.seq ?? 0);
+      const got = await ask(held ? `?after=${after}&mark=${encodeURIComponent(mark)}` : '');
       if (got.kind === 'left') continue;
       if (got.kind === 'expired' || got.kind === 'off') {
         end();
-        return put({ ...state, phase: got.kind, since: null });
+        return put({ ...state, phase: got.kind, since: null, heard });
       }
       if (got.kind === 'answer') {
+        if (looking) {
+          looking = false;
+          failures = 0;
+          takeBack(after, got.value);
+          continue;
+        }
         if (take(got.value)) {
           failures = 0;
           loads = held ? 0 : loads + 1;
@@ -237,7 +299,7 @@ export function createLive(o: LiveOptions): Live {
           continue;
         }
       }
-      if (state.phase !== 'retrying') put({ ...state, phase: 'retrying', since: o.now() });
+      if (state.phase !== 'retrying') put({ ...state, phase: 'retrying', since: o.now(), heard });
       await rest(failures++);
     }
   }

@@ -20,7 +20,7 @@ import type {
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parsePage } from '../lib/memory.ts';
-import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
+import { alternation, mayNameOthers, projectPattern } from '../lib/projects.ts';
 import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
@@ -593,9 +593,9 @@ function parseStage(
     for (const ref of workRefs(r.excludes)) {
       if (ref.id !== id) push(id, ref.id, 'handoff', true, r.line, labelAround(r.excludes, ref.start, ref.end, ref.id));
     }
-    // Only the projects of PROJECT_RULES.foreignDependencies may name others in 验收依赖 (a warning); every other one, a
-    // project founded later too, writes its own dependencies only (OD-D355; the error stage-dep-foreign, sources/stages.ts).
-    if (ruleHas('foreignDependencies', project)) {
+    // Only a project whose row of the key table says so may name others in 验收依赖 (a warning); every other one writes its
+    // own dependencies only (lib/projects.ts mayNameOthers; the error stage-dep-foreign, sources/stages.ts).
+    if (mayNameOthers(project)) {
       for (const ref of workRefs(r.deps)) {
         const other = parseWorkId(ref.id)!.project;
         if (other !== project && activeProjects().includes(other)) d('warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the prerequisite table`, r.line);

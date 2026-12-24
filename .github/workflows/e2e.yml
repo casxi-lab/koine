@@ -1,13 +1,14 @@
-# atlas/ 的 e2e 冒烟（OD-D459）：atlas/docs/design.md“5. Quality gates”中的一条，各路由在 390×844 与 1440×900、
-# 明暗两种下渲染、无控制台错误，即 atlas/e2e/smoke.spec.ts；另跑刷新按钮的 refresh.spec.ts 与实时通道的 live.spec.ts
-# （koine/0.4/A00/T01 D5），都在夹具数据包上运行；其余 e2e 用例多照真数据包写，只在本机运行。
+# atlas/ 的端到端用例（OD-D459；koine/0.4/A05/T05 D4）：atlas/docs/design.md“5. Quality gates”中的一条，在
+# 390×844 与 1440×900 两种宽度上跑清单 atlas/e2e/ci.txt 收进的用例，都在夹具数据包上运行。加一例只改用例文件或
+# 清单，不改本文件；没有收进的用例列在清单末尾的注释里，写明由哪个任务换掉。
+# 清单分 3 份、各一个作业并行（Playwright 的 --shard，照用例的次序均分），墙钟因此与只跑三份文件时相近；汇总作业
+# e2e-smoke 在三份都通过时才通过，名字不变，进队之前看它。
 # 不是必需检查：规则集只要求作业 check（ADR-0086），本工作流的失败只显示、不挡合并。
 # 触发同 atlas-image.yml：改 atlas/、本文件或 docs/governance/metadata.md（夹具写入程序从它读编号的文法）的
 # PR，与推送到 main 的这类提交。同一 PR 的新推送取消旧 head 的运行；main 上按提交分组、不取消。
-# 数据包：检出中没有 atlas/public/data（不入库），先以 npm run -s fixture（scripts/write-fixture-bundle.ts）写夹具，
-# e2e/global-setup.ts 见已有 core.json 不再写：Playwright 先起开发服务器、后跑 global-setup，vite 在启动时记下
-# public/ 中的文件，之后新写的文件要靠文件监视补上，补不上时 /data/core.json 为 404。
-# 1 个 worker（runner 2 核，Playwright 在 CI 上建议 1 个），浏览器只装 chromium 的 headless shell，不缓存。
+# 数据包：检出中没有 atlas/public/data（不入库），由 atlas/playwright.config.ts 起开发服务器的命令先写夹具
+# （scripts/write-fixture-bundle.ts）、再起 vite：vite 在启动时记下 public/ 中的文件，之后才写的可能答 404。
+# 3 个 worker（runner 4 核，另一核给开发服务器），浏览器只装 chromium 的 headless shell，不缓存。
 # 失败或被取消（如作业超时）时上传 Playwright 的报告与输出目录（含截图），保留 7 天。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: e2e
@@ -34,12 +35,16 @@ defaults:
     working-directory: atlas
 
 jobs:
-  smoke:
-    name: e2e-smoke
+  cases:
+    name: e2e ${{ matrix.shard }}/3
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: 检出所读的提交
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,20 +62,33 @@ jobs:
       - name: 装 Playwright 的 chromium（headless shell）与系统依赖
         run: npx playwright install --with-deps --only-shell chromium
 
-      - name: 写夹具数据包
-        run: npm run -s fixture
-
       # 报告器 list 写进日志，html 写 playwright-report/ 供失败时上传（CI 上不打开）；输出目录为 test-results/。
-      - name: 在夹具上跑 smoke、refresh 与 live（1 个 worker）
-        run: npm run e2e -- e2e/smoke.spec.ts e2e/refresh.spec.ts e2e/live.spec.ts --workers=1 --reporter=list,html
+      - name: 在夹具上跑清单 e2e/ci.txt 的一份用例（3 个 worker）
+        run: npm run e2e -- --test-list=e2e/ci.txt --shard=${{ matrix.shard }}/3 --workers=3 --reporter=list,html
 
       - name: 失败或取消时上传报告与输出
         if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          name: e2e-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             atlas/playwright-report/
             atlas/test-results/
           if-no-files-found: warn
           retention-days: 7
+
+  smoke:
+    name: e2e-smoke
+    needs: cases
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: 三份的结果
+        working-directory: .
+        env:
+          CASES: ${{ needs.cases.result }}
+        run: |
+          echo "e2e 三份：$CASES"
+          test "$CASES" = success

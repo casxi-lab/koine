@@ -1,8 +1,11 @@
-// / — 总览: data freshness, headline figures, one card per active project (current version, phase,
-// progress, the 下一步 slots, blocked tasks, next checkpoint or gate, last change), the frozen and
-// archived predecessors, the R00–R06 strip, the last 7 days, open owner decisions, open findings
-// per project and the latest merged PRs. Every value comes from the bundle; with an as-of day
-// selected, states are re-evaluated at that day (src/views/overview/model.ts).
+// / — 总览: what is wrong now, what waits for the owner, one card per active project (current version,
+// phase, progress, the tasks in progress, blocked tasks, next checkpoint or gate, last change), headline
+// figures with the time of the bundle they are from, the frozen and archived predecessors, the R00–R06
+// strip, the last 7 days, open owner decisions, open findings per project and the latest merged PRs. The
+// first two and the cards follow the ledger while the page is open (src/views/overview/LiveBoard.tsx);
+// every other value comes from the bundle, the headline figures too, whose tiles open lists of the same
+// bundle. With an as-of day selected nothing is live: states are re-evaluated at that day
+// (src/views/overview/model.ts).
 
 import {
   CalendarClock, CircleDot, ClipboardList, GitFork, Layers, Lightbulb, ListChecks, Map as MapIcon, MessageCircleQuestionMark,
@@ -17,17 +20,15 @@ import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useTimeline } from '@/data';
 import { useAsOf } from '@/data/asof';
-import { cn } from '@/lib/cn';
 import { Freshness } from '@/views/overview/Freshness';
 import { KpiRow, type Kpi } from '@/views/overview/Kpis';
+import { LiveCards, LiveTop } from '@/views/overview/LiveBoard';
 import {
   activeProjects, inactiveProjects, mergedPrs, openFindings, openOwnerDecisions, periodWindow, projectSummary, stagesAt, sumCounts,
   totalProgress,
 } from '@/views/overview/model';
 import { usePagePeriod } from '@/views/overview/period';
-import { Reveal } from '@/views/overview/motion';
 import { Predecessors } from '@/views/overview/Predecessors';
-import { ProjectCard } from '@/views/overview/ProjectCard';
 import { findingRows, FindingsPanel, OwnerDecisionsPanel, PrPanel } from '@/views/overview/Registers';
 import { StageStrip } from '@/views/overview/StageStrip';
 import { WeekPanel } from '@/views/overview/WeekPanel';
@@ -39,7 +40,7 @@ const QUICK = [
   { to: '/tasks', label: '任务', icon: ClipboardList },
 ] as const;
 
-const quickBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5');
+const quickBtn = buttonVariants({ variant: 'secondary', size: 'sm' });
 
 export default function OverviewPage() {
   const atlas = useAtlas();
@@ -124,13 +125,9 @@ export default function OverviewPage() {
     <div className="flex min-w-0 flex-col gap-8" data-testid="overview">
       <header className="flex min-w-0 flex-col gap-3">
         <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 md:text-2xl">总览</h1>
-            <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
-              casξ 各项目当前版本的进度、活动位、阻塞与最近的变化，以及全部版本合计的完成数。所有数据都从 casxi-build 与各组件仓库的提交生成，点击任何条目可进入它的页面与原文。
-            </p>
-          </div>
-          <nav aria-label="快速入口" className="grid min-w-0 shrink-0 grid-cols-4 gap-2 md:flex md:flex-wrap">
+          <h1 className="text-xl font-semibold leading-tight tracking-[-0.01em] text-ink-1 md:text-2xl">总览</h1>
+          {/* On a phone the bar at the bottom has them, and the first screen is for what waits for the owner. */}
+          <nav aria-label="快速入口" className="flex min-w-0 shrink-0 flex-wrap gap-2 max-md:hidden">
             {QUICK.map(q => (
               <Link key={q.to} to={q.to} className={quickBtn}>
                 <q.icon />
@@ -139,20 +136,18 @@ export default function OverviewPage() {
             ))}
           </nav>
         </div>
-        <Freshness asOf={asOf} />
+        {asOf && <Freshness asOf={asOf} />}
       </header>
 
-      {/* Seven tiles: one row only from 85rem (1360px), where the labels fit; 4 + 3 from lg, 3 + 3 + 1 from sm. */}
-      <KpiRow items={kpis} className="lg:grid-cols-4 xl:grid-cols-4 min-[85rem]:grid-cols-7" />
+      {!asOf && <LiveTop />}
 
       <Section title="项目" description={`${ACTIVE_PROJECTS.map(p => PROJECT[p].label).join('、')} 的当前版本`} actions={<ProgressLegend className="max-sm:hidden" />}>
-        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-          {summaries.map((s, i) => (
-            <Reveal key={s.project.id} index={i} className="h-full">
-              <ProjectCard summary={s} asOf={asOf} period={period} />
-            </Reveal>
-          ))}
-        </div>
+        <LiveCards summaries={summaries} asOf={asOf} period={period} />
+      </Section>
+
+      <Section title="合计" description={asOf ? undefined : <Freshness className="mt-1" />}>
+        {/* Seven tiles: one row only from 85rem (1360px), where the labels fit; 4 + 3 from lg, 3 + 3 + 1 from sm. */}
+        <KpiRow items={kpis} className="lg:grid-cols-4 xl:grid-cols-4 min-[85rem]:grid-cols-7" />
       </Section>
 
       <Section title="冻结的前身与只建仓的仓库" description="冻结或归档的仓库由后继项目接替；只建仓的仓库没有计划">

@@ -6,17 +6,18 @@
 // (lib/ledger-view.ts exportedIds). A project not switched is read as before. The samples and their export are
 // fixture-read.ts's; the findings projection that writes T61 (wired by koine/0.3/A03/T01) is injected here.
 
-import { mkdtempSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createContext } from '../../extractor/lib/context.ts';
 import { specGate } from '../../extractor/spec-gate.ts';
 import type { Entity } from '../../shared/model.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { ReadRepo } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const repos: ReadRepo[] = [];
 afterEach(() => {
   for (const r of repos.splice(0)) r.remove();
@@ -40,9 +41,9 @@ async function idsJudged(switched: boolean): Promise<string[]> {
   });
   if (switched) r.cutover('koine');
   const commit = r.merge({ [`${DIR}/README.md`]: README, [`${DIR}/x.tsv`]: DATA });
-  const out = path.join(mkdtempSync(path.join(tmpdir(), 'rg-')), 'data');
+  const out = path.join(temp('rg'), 'data');
   const entities = (await extractSample(r.work, commit, out)).core.entities as Entity[];
-  const root = mkdtempSync(path.join(tmpdir(), 'rg-repos-'));
+  const root = temp('rg-repos');
   symlinkSync(r.work, path.join(root, 'casxi-build'), 'dir');
   const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root, ATLAS_CACHE: 'off' }, revs: { 'casxi-build': commit } });
   try {

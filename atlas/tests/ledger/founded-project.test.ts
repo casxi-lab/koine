@@ -25,7 +25,7 @@ const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const PAGE = fileURLToPath(new URL('../fixtures/ledger/metadata.md', import.meta.url));
 const KYKLO: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
 /** The same with kamp's row filled in. */
-const KAMP: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA.replace(/^\| `kamp` \| kamp \|.*$/m, '| `kamp` | kamp | `WD` | `W` | `C`、`P`、`E` | `[A-Z]{1}[0-9]{2}` |'), '0'.repeat(40)));
+const KAMP: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA.replace(/^\| `kamp` \| kamp \|.*$/m, '| `kamp` | kamp | `WD` | `W` | `C`、`P`、`E` | `[A-Z]{1}[0-9]{2}` | 否 |'), '0'.repeat(40)));
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
