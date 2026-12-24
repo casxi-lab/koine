@@ -196,8 +196,9 @@ export class Agent {
   }
 
   /**
-   * Whether main as read refuses a cell text of the request's drafts, or of those that wait unsigned for its worktree. What
-   * is too much for its size or number is not read: the turn refuses it by that, and a text of 500 KB takes seconds here.
+   * Whether main as read refuses a cell text of the request's drafts, or of those that wait unsigned for its worktree. A
+   * draft over an event's size is not read, nor are more drafts than a request takes in a worktree: the turn or the signing
+   * refuses them by that, and a text of 500 KB takes seconds here.
    */
   private refusedOnMain(request: unknown, cwd: string): boolean {
     if (!isObj(request)) return false;
@@ -205,7 +206,7 @@ export class Agent {
     const waiting = where.kind === 'project' ? (this.d.store.project(where.project).queue as Entry[]).flatMap(e => (e.signed ? [] : [e.draft])) : [];
     const { batchEvents, eventBytes } = this.d.spec.limits;
     const events = (request.op === 'preview' || request.op === 'submit') && Array.isArray(request.events) ? request.events as unknown[] : [];
-    const sent = events.length > batchEvents ? [] : events;
+    const sent = where.kind === 'project' && events.length > batchEvents ? [] : events;
     return [...sent, ...waiting].some(d => isObj(d) && typeof d.type === 'string' && isObj(d.payload) && JSON.stringify(d.payload).length <= eventBytes
       && this.cells({ type: d.type, payload: d.payload }).problems.some(p => p.code !== 'cell-newline'));
   }

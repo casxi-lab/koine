@@ -1561,28 +1561,28 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
   }
   const WAIT = ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y'];
 
-  it('refused twice with peer-cwd-timeout, then taken: the preview, the write and `take` go through, each done once; a line on the standard error for each time, --json\'s standard output the draft alone', async () => {
+  it('refused twice with peer-cwd-timeout, then taken: the preview, the write and `take` go through, each done once, and print what they print when taken at once', async () => {
     const s = setup();
     await seed(s);
     const n = s.server.events.length;
-    const line = (op: string, wait: number, i: number) => `the ledger agent did not read the ${op} yet: ${WHY}; sent again in ${wait} s (${i} of 5)`;
     const j = await unread(s, [...WAIT, '--json'], 2);
     expect([j.code, j.asked, j.waited], j.text).toEqual([0, ['preview', 'preview', 'preview'], [2, 4]]);
     expect(JSON.parse(j.out.join('\n'))).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
-    expect(j.err).toEqual([MODE, line('preview', 2, 1), line('preview', 4, 2)]);
+    expect(j.err).toEqual([MODE]);
     const w = await unread(s, [...WAIT, '--write'], 2);
     expect([w.code, w.asked], w.text).toEqual([0, ['preview', 'preview', 'preview', 'submit', 'submit', 'submit']]);
-    expect(w.err).toEqual([line('preview', 2, 1), line('preview', 4, 2), line('submit', 2, 1), line('submit', 4, 2)]);
+    expect(w.err).toEqual([]);
     expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set', subject: A }]);
     const t = await unread(s, ['take', 'DD', '--write'], 1);
     expect([t.code, t.waited], t.text).toEqual([0, [2]]);
     expect(t.out.at(-1)).toMatch(/^DD-01 /);
     expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set' }, { type: 'id.lease', subject: 'DD' }]);
-    // a script that looks for the code in what was printed finds it only where it is the answer, not beside a write that
-    // went through, nor beside what a guard refused at last
+    // sessions' scripts take the code or the reason in the output for "nothing was written": neither is printed beside a
+    // write that went through, nor beside what a guard refused at last
     const guarded = await unread(s, ['take', 'KD', '--write'], 1);
     expect([guarded.code, guarded.waited, guarded.err.some(l => l.startsWith('refused: '))], guarded.text).toEqual([1, [2], true]);
-    for (const r of [j, w, t, guarded]) expect(r.text).not.toContain('peer-cwd');
+    expect(guarded.err).toHaveLength(1);
+    for (const r of [j, w, t, guarded]) expect(r.text).not.toMatch(/peer-cwd|cannot be read|did not answer/);
   });
 
   it('through the agent\'s socket: nothing of a request refused so reaches the agent, and the one sent again is stored once', async () => {
@@ -1618,7 +1618,7 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
       expect([r.code, r.asked.length, r.waited.length], r.text).toEqual([1, 6, 5]);
       expect(r.waited).toEqual(r.waited.toSorted((a, b) => a - b));
       expect(r.waited.reduce((a, b) => a + b)).toBeLessThanOrEqual(60);
-      expect(r.err.filter(l => l !== MODE)).toEqual([...r.waited.map(() => expect.stringContaining('did not read the preview yet: ')), `refused: peer-cwd-timeout: ${reason}`]);
+      expect(r.err.filter(l => l !== MODE)).toEqual([`refused: peer-cwd-timeout: ${reason}`]);
       if (json) expect(JSON.parse(r.out.join('\n'))).toMatchObject({ ok: false, code: 'peer-cwd-timeout', reason });
       else expect(r.out).toEqual([MODE]);
     }

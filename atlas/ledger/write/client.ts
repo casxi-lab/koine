@@ -157,8 +157,6 @@ const REFUSAL_S = 5;
 const RETRY_WITHIN_S = 60;
 
 export interface Again {
-  /** One line on the standard error. */
-  err(line: string): void;
   ask?: typeof ask;
   /** Resolves after `ms` (tests: at once). */
   sleep?(ms: number): Promise<unknown>;
@@ -172,19 +170,21 @@ export interface Again {
  * it reads a byte of the request (its socket is accepted paused, and only the working directory once told has it read:
  * ledger/agent/socket.ts, `listen`), so nothing it could have done precedes this answer. What gets no answer (`NoAnswer`)
  * is not sent again here: there the agent may have read it.
+ *
+ * Nothing is printed while it waits, so that what is printed of a request that got through at last is what one that got
+ * through at once prints: sessions' scripts take the refusal's words in the output for "nothing was written", whatever the
+ * exit code, and would write the fact again under a new id.
  */
-export async function askAgain(o: ClientOptions, request: Record<string, unknown>, d: Again): Promise<Answer> {
+export async function askAgain(o: ClientOptions, request: Record<string, unknown>, d: Again = {}): Promise<Answer> {
   const send = d.ask ?? ask;
   const sleep = d.sleep ?? ((ms: number) => delay(ms));
   const clock = d.clock ?? (() => performance.now());
   let a = await send(o, request);
   let sent = 1;
   const first = clock();
-  for (const [i, s] of RETRY_WAITS.entries()) {
+  for (const s of RETRY_WAITS) {
     if (!unread(a)) return a;
     if ((clock() - first) / 1000 + s + REFUSAL_S > RETRY_WITHIN_S) break;
-    // Without the code: a script that looks for it in the text is to find it only where it is the answer.
-    d.err(`the ledger agent did not read the ${String(request.op)} yet: ${a.reason}; sent again in ${s} s (${i + 1} of ${RETRY_WAITS.length})`);
     await sleep(s * 1000);
     a = await send(o, request);
     sent++;

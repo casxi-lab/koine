@@ -561,7 +561,10 @@ describe('the cell texts are checked on each way a session\'s draft takes, befor
         expect.soft((await way(s.agent, KOINE, [ask(`${LINKS} ${'长'.repeat(16384)}`)])).outcomes).toMatchObject([{ status: 'refused', code: 'form-413' }]);
         expect.soft(await way(s.agent, KOINE, Array.from({ length: 101 }, () => ask(LINKS)))).toMatchObject({ ok: false, code: 'bad-request' });
       }
-      expect(s.at.asked).toBe(0);
+      expect.soft(s.at.asked).toBe(0);
+      // outside a worktree the number is not limited
+      const more = await behind(() => (more.merge(), undefined));
+      expect(await preview(more.agent, OUTSIDE, Array.from({ length: 101 }, () => ask(LINKS)))).toMatchObject({ ok: true });
     });
     it('main not fetched, or not in time: judged on the main read before, and the reason says so', async () => {
       const failed = await behind(() => 'git fetch: Command failed\nfatal: unable to access');

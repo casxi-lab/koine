@@ -428,7 +428,7 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
     }
   });
 
-  it('DD-528: a request the agent refused unread (peer-cwd-timeout) is sent again, as by the writing tool, with a line on the standard error; refused so each time, the error says that nothing was written', LIMIT, async () => {
+  it('DD-528: a request the agent refused unread (peer-cwd-timeout) is sent again, as by the writing tool, with nothing printed; refused so each time, the error says that nothing was written', LIMIT, async () => {
     const r = await rolledBack();
     const unread = { ok: false, code: 'peer-cwd-timeout', reason: 'silent' };
     let times = 2;
@@ -441,7 +441,7 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       const o = { repo: r.work, project: 'koine', socket: agent.sock, agentUid: uid, commit: 'c'.repeat(40), readPeer: () => ({ uid, gid: 0, pid: 1 }), sleep: async (ms: number) => waited.push(ms) };
       expect(await submit(o)).toMatchObject({ rollback: { ok: true } });
       expect([agent.seen.length, waited]).toEqual([3, [2000, 4000]]);
-      expect(errors).toEqual([[2, 1], [4, 2]].map(([wait, i]) => `ledger:rollback: the ledger agent did not read the submit yet: silent; sent again in ${wait} s (${i} of 5)`));
+      expect(errors).toEqual([]);
       times = 99;
       await expect(submit(o)).rejects.toThrow('the agent refused the rollback: {"ok":false,"code":"peer-cwd-timeout","reason":"silent; sent 6 times and never read by the agent: this submit wrote nothing"}');
       expect(firstTypes(agent.seen)).toEqual(Array(9).fill('rollback'));

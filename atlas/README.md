@@ -2777,11 +2777,12 @@ session, and says nothing of the write that answer is about.
   agent reads. An agent whose helper is not there refuses with `peer-cwd` and the reason (exit 1).
 - Refused unread (`peer-cwd-timeout`, `askAgain` in `client.ts`; DD-528). The helper did not answer the
   agent in time, so the agent refused the request before it read a byte of it. The tool sends it again
-  after 2, 4, 6, 8 and 10 seconds, with a line on the standard error each time, whatever the command (a
-  `submit` or `take` is not done twice so: the agent had read nothing), but not when the answer would come
-  more than a minute after the first refusal, the 5 seconds each takes the agent counted. That line has the
-  reason and not the code, so that a script that looks for `peer-cwd` in the text finds it only when the
-  tool gave up. Refused the last time, it is said with the code, the reason and that nothing was written (exit 1). `peer-cwd` is not tried again: it is
+  after 2, 4, 6, 8 and 10 seconds, whatever the command (a `submit` or `take` is not done twice so: the
+  agent had read nothing), but not when the answer would come more than a minute after the first refusal,
+  the 5 seconds each takes the agent counted. It prints nothing of this, so a request that got through at
+  last prints what one that got through at once prints: sessions' scripts take the refusal's words in the
+  output for "nothing was written", and would write again what was written. Refused the last time, it is
+  said with the code, the reason and that nothing was written (exit 1). `peer-cwd` is not tried again: it is
   for the owner to start the helper. A script that waits for the helper itself matches both codes by
   their beginning, `peer-cwd`.
 - Of several drafts (`submit --draft`), those written before the agent is lost (the write after a

@@ -312,7 +312,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   /** One request; a failure of the client says what this run wrote before it. */
   const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
     try {
-      return { ...(await askAgain(client, request, { err: l => console.error(`ledger:rollback: ${l}`), sleep: o.sleep })) };
+      return { ...(await askAgain(client, request, { sleep: o.sleep })) };
     } catch (e) {
       const before = rollback ? 'the rollback was written, the voids were not: ' : '';
       if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);
