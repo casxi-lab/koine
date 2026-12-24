@@ -245,6 +245,9 @@ export function milestoneCounts(tasks: readonly string[], states: ReadonlyMap<st
   return [`${tasks.length} 个任务`, ...[...noteStates(tasks, states)].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
 }
 
+/** TS-19: a status note links to history instead of narrating it; its characters at most (stages.ts, `stage-status-note`). */
+export const STATUS_NOTE_LIMIT = 300;
+
 /** Whether a milestone note can write `name` and be read back: not empty, without a task count or a queue position (计划与状态页的表, 状态行). */
 export const isNoteName = (name: string): boolean => name.trim() !== '' && !TASK_COUNT.test(name) && !QUEUE_POSITION.test(name);
 

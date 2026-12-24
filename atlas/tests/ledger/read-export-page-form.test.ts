@@ -305,7 +305,7 @@ describe('the milestone and task tables the export writes into the rendered page
     expect(later.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
   });
 
-  it('DD-418: the milestones\' names are those of the plan the export read, an imported row\'s and a milestone\'s the plan added later, on the page the rollback renders back too; a name the extractor would not read back from a note is not written, and the extractor has nothing to say of the rows (koine/0.4/A05/T01)', LIMIT, async () => {
+  it('DD-418: the milestones\' names are those of the plan the export read, an imported row\'s and a milestone\'s the plan added later, on the page the rollback renders back too; a name the extractor would not read back from a note, or that makes it too long, is not written, and the extractor has nothing to say of the rows (koine/0.4/A05/T01)', LIMIT, async () => {
     const x = repo();
     const a = x.git('rev-parse', 'HEAD').trim();
     const c = x.cutover('koine');
@@ -326,10 +326,19 @@ describe('the milestone and task tables the export writes into the rendered page
     const back = (await prepare({ repo: x.work, rev: m1, project: 'koine', day: '2026-12-08', nextItems: () => [] })).files.get('progress/projects/koine-0.3.md')!;
     expect.soft(named(back)).toEqual(names);
     // the next export follows the plan; without a name it can write, a milestone the import has no row of reads its ID
-    const m2 = x.merge({ 'plans/koine-0.3.md': plan.replace('| 新里程碑：内容 |', '| 第 2 位的里程碑：内容 |').replace('工作方式与**记录**；`决策` 的写法：', '改过的名：') });
+    // (a 成果 with a half-width colon is a name as a whole: with its counts, 300 characters are written and 301 are not)
+    const m2 = x.merge({ 'plans/koine-0.3.md': plan.replace('| 新里程碑：内容 |', '| 第 2 位的里程碑：内容 |').replace('工作方式与**记录**；`决策` 的写法：', '改过的名：').replace('台账（甲\\|乙）：内容', `台账: ${'长'.repeat(300)}`) });
     await x.exportAt(a, afterCutover(c), { view: await agentView(x.work, m2) });
-    expect.soft(named(x.git('show', `ledger:${RENDERED}`))).toEqual([['koine/0.3/G00', '改过的名'], ...names.slice(1, 3), ['koine/0.3/G01', 'koine/0.3/G01']]);
-    expect(milestoneSaid(await bundle(x, m2))).toEqual([]);
+    const page2 = x.git('show', `ledger:${RENDERED}`);
+    expect.soft(named(page2)).toEqual([['koine/0.3/G00', '改过的名'], ['koine/0.3/A05', '台账'], names[2], ['koine/0.3/G01', 'koine/0.3/G01']]);
+    expect.soft((await bundle(x, m2)).diagnostics.filter(d => d.src?.path === RENDERED && d.level !== 'info').map(d => [d.level, d.code, d.message])).toEqual([]);
+    const count = page2.split('\n').find(l => l.startsWith('| koine/0.3/A05 |'))!.slice(2, -2).split(' | ')[3].length - '台账'.length;
+    for (const [length, written] of [[300, true], [301, false]] as const) {
+      const long = `台账: ${'长'.repeat(length - count - 4)}`;
+      const m = x.merge({ 'plans/koine-0.3.md': plan.replace('台账（甲\\|乙）：内容', long) });
+      await x.exportAt(a, afterCutover(c), { view: await agentView(x.work, m) });
+      expect.soft([length, named(x.git('show', `ledger:${RENDERED}`))[1]]).toEqual([length, ['koine/0.3/A05', written ? long : '台账']]);
+    }
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {

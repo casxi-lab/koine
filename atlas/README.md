@@ -3250,9 +3250,11 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   without it was rendered from the imported rows of the two tables; koine/0.3/A05/T06 D3, 0.3's
   DD-408): each page says how it was made, an earlier stage's page, which the export no longer writes,
   too. A milestone's name there is the one main's plan gives, imported row or not: its 成果 (T01) before
-  the first `：`, without inline marks (`outcomeName`, `PlanStage.milestones`; koine/0.4/A05/T01, 0.3's
+  the first `：`, without inline marks (`outcomeName`, `StagePlan.milestones`; koine/0.4/A05/T01, 0.3's
   DD-418); of a milestone the plan does not hold, or a name a note cannot write and be read back (empty,
-  with `N 个任务` or a queue position: `isNoteName`), the imported note's, else the milestone's ID. `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
+  with `N 个任务` or a queue position: `isNoteName`; or one that makes the note longer than
+  `STATUS_NOTE_LIMIT`, as a 成果 without a `：` may), the imported note's, else the milestone's ID.
+  `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
   change cancelling a task the ledger has events of) and reads the page. Its tables write each cell
   with the pipes GFM would read as a column break escaped (`\|`; `escapeCell` of `ledger/cells.ts`, as
   the writing tool's preview shows it; koine/0.3/A05/T06 D4,
