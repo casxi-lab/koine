@@ -76,6 +76,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('[data-cell="queue"]')).toHaveText('3 个：krepi 2、koine');
     await expect(page.getByTestId('sessions-notes')).toContainText('账号 3 的会话现在读不到');
 
+    // The two lists follow each other, however long the column beside them is.
+    if (info.project.name === 'desktop') {
+      const [a, b] = [(await page.locator('#yours').boundingBox())!, (await page.locator('#others').boundingBox())!];
+      expect(b.y - (a.y + a.height)).toBeLessThan(40);
+    }
+
     const wide = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
     expect(wide, 'the page scrolls sideways').toBeLessThanOrEqual(1);
     await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-${info.project.name}-${theme}.png`, fullPage: true });
