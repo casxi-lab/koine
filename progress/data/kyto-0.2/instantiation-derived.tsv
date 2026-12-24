@@ -126,7 +126,7 @@ plans/kyto-0.2.md:649	排序	-	推进队列 39 位，N 取初值 3；开局可�
 plans/kyto-0.2.md:721	预算	-	预算 127 个 PR（koine 5、kyto 117、ktema 5），止损线 190.5	OD-M30
 progress/projects/kyto-0.2.md:3	索引	-	新页：指向页；样件登记的前 10 行照原顺序抄自 0.1 状态页，那一页此后不改；另加第一次采购已授权的 3 行	OD-D633；OD-M31
 progress/data/kyto-0.2/README.md:3	索引	-	新目录：README 登记实例化记录的三张附表	规则推出
-docs/architecture/interfaces.md:19	别线引用	IF-04 没有写产品键盘的物理码由谁规定	不改：加不加一句已征询 kosmo 与 krepi，两家都同意之后另改	OD-M30
+docs/architecture/interfaces.md:19	变更	IF-04 没有写产品键盘的物理码由谁规定	加一句：由 kyto 的物理码表规定；kosmo 与 krepi 都同意	OD-M30
 docs/architecture/overview.md:10	落点	CM5 从 kyto 0.2 进 HIL	不改：范围没有变	规则推出
 docs/architecture/hardware-platform.md:28	落点	HIL 的 CM5 板型在 kyto 0.2	不改：CM5IO 板型仍在 0.2	规则推出
 docs/governance/repositories.md:43	索引	casxi-lab/ktema 一行写建库的来历与 0.2 起的两个实例	不改：来历是历史事实，两个实例仍在 0.2	规则推出
