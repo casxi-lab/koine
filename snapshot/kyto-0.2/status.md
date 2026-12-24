@@ -91,6 +91,7 @@
 | OD-M34 | 2026-12-23 | 按失败的种类退（推荐项）：文件写不对，写新 ADR 放开脚本接口再试一次；布局不合格，由负责人在图形界面画；起步载板的高速走线由谁画，到时另问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
 | OD-M35 | 2026-12-23 | 直接发给 krepi 的项目会话，不经负责人转（推荐项）；答复仍只作评审意见，不改判据 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
 | OD-M36 | 2026-12-23 | 都同意（推荐项）；其余 24 条的清单答题时没有送达，不算逐条看过，照 OD-M30 走 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
+| OD-M37 | 2026-12-23 | 可以，现在就买（推荐项）：八样照清单买，手上已有的不买；算在 OD-M31 的上限里，ADR 只补登记 | — |
 
 ## 发现登记
 
