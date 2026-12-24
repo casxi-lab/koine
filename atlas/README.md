@@ -3559,10 +3559,11 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit once asked for, until its checks have ended and are stored: for 6 hours at most, the last 30 such commits, none of a fork's |
   | reviews, without the `PENDING` ones | of each pull request followed |
 
-  Followed are the open pull requests and those closed since 30 minutes before all of this was last read and stored
-  (checks end after the merge, and an outage may be long; before the first time, and always for a repository whose lists
-  never came, 30 minutes before now, so what ended while the agent was not running comes by the webhook alone): the 60
-  of the repository's own changed last, and 10 from forks, since anyone can open those.
+  Followed are the open pull requests and those closed since 30 minutes before the oldest of the times at which pull
+  requests, checks and reviews were last read and stored (checks end after the merge, and an outage may be long): the 60
+  of the repository's own changed last, and 10 from forks, since anyone can open those. A kind that was never read does
+  not count (the checks of a private repository). When none was, it is 30 minutes before now, so what ended while the
+  agent was not running comes by the webhook alone.
 - **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is not
   counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 10, by the
   repository's place in the list, so that not all come in one round): of two deliveries of one second the server may
@@ -3579,7 +3580,7 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   | `server` | the server does not answer, or has not the path (an image from before) | every repository: nothing could be sent |
   | `repos.<name>.troubles.all` | GitHub does not answer; the server refuses its name, or more than 20 of its rows | that repository |
   | `repos.<name>.troubles.main`, `.pulls`, `.checks`, `.reviews` | GitHub refuses that kind (`403`: the token may not read it), or its list fails | that kind of that repository; without the list of pull requests, the checks and reviews of those last listed are still read |
-  | `repos.<name>.troubles` under `commits/<commit>/check-runs` or `pulls/<number>/reviews` | that one fails | that one; after two in a row the others too, until the next round, which begins with them |
+  | `repos.<name>.troubles` under `commits/<commit>/check-runs` or `pulls/<number>/reviews` | that one fails | that one; after two in a row the others too, until the next round, which begins with them. As long as one fails, the pull requests closed since are followed too, up to the 60 and 10 above |
   | `repos.<name>.refused` | the last rows the server refused, how many and why | nothing: they are left out, and the others are stored |
 
   `repos.<name>.read` says when each of the four kinds was last read, every path of it, and stored; `last` counts the

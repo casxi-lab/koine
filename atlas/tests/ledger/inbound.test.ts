@@ -451,7 +451,7 @@ describe('the backfill of the run table (D3)', () => {
     expect(await status(3)).toBe('completed');
   });
 
-  it.each(['/check-runs', '/pulls?'])('while %s alone fails, for longer than a closed pull request is followed: what was merged meanwhile is read after it', async what => {
+  it.each([['/check-runs', 2], ['/pulls?', 2], ['/reviews', 3]])('while %s alone fails, for longer than a closed pull request is followed: what was merged meanwhile is read after it', async (what, missed) => {
     const repo = fresh();
     let bad = false;
     const mine: RepoInFile = { main: commit(B, at(0)), pulls: [pull(repo, 1)], checks: {} };
@@ -459,12 +459,12 @@ describe('the backfill of the run table (D3)', () => {
     await f.b.tick();
     bad = true;
     await f.round(60);
-    Object.assign(mine, { main: commit(C, at(130)), pulls: [pull(repo, 1, { state: 'closed', merge: D, updated: at(120) })], checks: { [A]: [check(1, A, 'success')], [D]: [check(2, D, 'success')] } });
+    Object.assign(mine, { main: commit(C, at(130)), pulls: [pull(repo, 1, { state: 'closed', merge: D, updated: at(120) })], checks: { [A]: [check(1, A, 'success')], [D]: [check(2, D, 'success')] }, reviews: { 1: [review(repo, 3, 1)] } });
     for (let i = 0; i < 45; i++) await f.round(60);
-    expect((await rowsOf(repo)).some(r => r.id === 2)).toBe(false);
+    expect((await rowsOf(repo)).some(r => r.id === missed)).toBe(false);
     bad = false;
     for (let i = 0; i < 11; i++) await f.round(60); // it is tried again within ten minutes
-    expect((await rowsOf(repo)).filter(r => r.kind === 'check_run').map(r => `${r.id} ${r.status}`).sort()).toEqual(['1 completed', '2 completed']);
+    expect((await rowsOf(repo)).filter(r => r.kind === 'check_run' || r.kind === 'pull_request_review').map(r => r.id).sort()).toEqual([1, 2, 3]);
     expect(f.b.status().repos[repo]).toEqual({ read: readAt(f.clock.t) });
   });
 
