@@ -371,10 +371,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   list or one of its variants; columns are taken by their position in the column list, so a
   header renamed in the page alone is read under its new name. Work states, verification results,
   finding states and sample states are the spec's (`extractor/lib/vocab.ts`; CANCELLED, the state
-  of a cancelled task, and the AWAITING-OWNER spellings of older registers are the extractor's
-  own); finding prefixes and decision letters are the project key table's (ED and DS too), and
-  the numbers of a frozen or archived project (`Project.state`), with decision numbers without a
-  letter, are archived namespaces: their register rows are not entities. The spec of a run is the
+  of a cancelled task, is the extractor's own); finding prefixes and decision letters are the
+  project key table's (ED and DS too), and the numbers of a frozen or archived project
+  (`Project.state`), with decision numbers without a letter, are archived namespaces: their
+  register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
   bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
   identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
@@ -620,8 +620,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   under `### 已处置`, a valid YYYY-MM-DD 日期, （高） or （中） at the start of 发现 from `SEVERITY_FROM` on (not judged on a
   project in 台账, nor of the low findings a project now 已回退 took there; Reading the export), and a 承接任务
   cell of — or backticked task IDs separated by 、, each once, this project's defined and not cancelled (the reader of
-  the status pages and the join no longer warn about these, and AWAITING-OWNER is a state only on a page read with the
-  old writings, DD-169). `reserved-next-step`: on a page with the 承接任务 column the tasks the plan's queue marks
+  the status pages and the join no longer warn about these, and AWAITING-OWNER in the 状态 column is a state on no page,
+  DD-169). `reserved-next-step`: on a page with the 承接任务 column the tasks the plan's queue marks
   reserved (预留, T04) against the first task ID of each 下一步 item (IN PROGRESS starts an item; PLANNED without an
   OPEN entry that names it starts none; in koine a PLANNED one that an OPEN entry names, its dependencies COMPLETE, starts one).
   On the current stage status pages (the first link of the record cell of each row of the overview's project table,
@@ -1163,8 +1163,10 @@ D3's declarations) is read only when its file name starts with that day or a lat
   first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
   catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
   out), a landing part with a part name has a head of one item (a head of several items before the
-  colon is a problem, a range being one item; DD-360), and a prerequisite cell's
-  relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
+  colon is a problem, a range being one item; DD-360) and its instantiation ids in the bracket after
+  the name (a milestone or task id in the name itself, outside its brackets or starting a 、-separated
+  piece of one, is a problem, one that the text of a bracket only mentions is not; DD-322), and a
+  prerequisite cell's relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations. In krepi's
   前提与待决定 (L10) a pending clause (“…时问：”, “…之内问：”, “要不要提问由…决定”) writes no
