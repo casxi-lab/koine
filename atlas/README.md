@@ -3556,14 +3556,15 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   |---|---|
   | the head of `main` | the newest commit |
   | pull requests | by their last change, back to the newest one of the last round (30 days at the first), and all that are open |
-  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit with a check that had not ended when last read, until it has, for 6 hours at most |
+  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit with a check that had not ended when last read, or whose checks are not stored yet, until they are: for 6 hours at most, the last 30 such commits, none of a fork's |
   | reviews, without the `PENDING` ones | of each pull request followed |
 
-  Followed are the open pull requests and those closed in the last 30 minutes (checks end after the merge): the 60 of
+  Followed are the open pull requests and those closed since 30 minutes before the last round that read and stored the
+  checks (checks end after the merge, and an outage may be long): the 60 of
   the repository's own changed last, and 10 from forks, since anyone can open those.
 - **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is
-  not counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 9 for
-  the repositories after the first in the list, so that not all come in one round): of two
+  not counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 10, by the
+  repository's place in the list, so that not all come in one round): of two
   deliveries of one second the server may have kept the older one, and a `304` would not tell. A repository with 17
   open pull requests takes about 40 to 60 requests a round, so about 300 an hour that count, and a few hundred more
   for what changed. The limit is of the user, not of the token: the user's other tokens count too. `status` shows what is left.

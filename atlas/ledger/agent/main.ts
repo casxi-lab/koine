@@ -234,7 +234,7 @@ async function main(): Promise<void> {
     void filling.tick();
     setInterval(() => void filling.tick(), ib.everyMs).unref();
     if (wakes) {
-      waker = new Waker({ server: table, ...wakes, table: (name, lost) => filling.tableIs(name, lost), now, log });
+      waker = new Waker({ server: table, ...wakes, table: at => filling.tableIs(at), now, log });
       void waker.run();
     }
   }

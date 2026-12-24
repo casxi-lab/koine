@@ -331,6 +331,12 @@ describe('the backfill of the run table (D3)', () => {
     expect(f.b.status().repos[repo].read.checks).toBe(at(f.clock.t - 60));
     await f.round(60);
     expect(await checks()).toContainEqual([2, 'completed']);
+    // the trouble of a commit nobody asks for any more goes with it: D's at once, A's once its unfinished check is given up
+    [mine.main, mine.pulls] = [commit(B, at(60)), []];
+    await f.round(60);
+    expect(Object.keys(f.b.status().repos[repo].troubles!)).toEqual([`commits/${A}/check-runs`]);
+    await f.round(6 * 3600);
+    expect(f.b.status().repos[repo].troubles).toBeUndefined();
   });
 
   it('a row the server refuses is left out and named in the status, and the rest is stored; with too many of them the repository waits (row 31)', async () => {
@@ -401,16 +407,82 @@ describe('the backfill of the run table (D3)', () => {
     await f.b.tick();
     mine.main = commit(B, at(60));
     await f.round(2 * 3600);
-    expect(checked(f.asked)).toEqual([D, C, B, D, C]);
+    let n = f.asked.length;
+    await f.round(60); // the merge is long before the last round now
+    expect(checked(f.asked.slice(n))).toEqual([B, D, C]);
     mine.checks![D] = [check(6, D, 'success')];
     await f.round(60);
     expect([await row(6), await row(7)]).toEqual(['completed', 'in_progress']);
-    let n = f.asked.length;
+    n = f.asked.length;
     await f.round(60);
     expect(checked(f.asked.slice(n))).toEqual([B, C]);
     n = f.asked.length;
     await f.round(4 * 3600);
     expect(checked(f.asked.slice(n))).toEqual([B]);
+  });
+
+  it('checks that ended in a round whose rows the server did not take are read again until it has them', async () => {
+    const repo = fresh();
+    const mine: RepoInFile = { main: commit(A, at(0)), checks: { [A]: [check(1, A)] } };
+    let down = false;
+    const f = await filler({ repos: { [repo]: mine } }, { fill: rows => (down ? Promise.reject(new InboundError('the server does not answer: ECONNREFUSED')) : table.fill(rows)) });
+    const status = async () => (await rowsOf(repo)).find(r => r.id === 1)!.status;
+    await f.b.tick();
+    mine.main = commit(B, at(60)); // from here on nothing but the check that has not ended asks for A
+    await f.round(60);
+    mine.checks![A] = [check(1, A, 'success')];
+    down = true;
+    await f.round(60);
+    expect(await status()).toBe('in_progress');
+    down = false;
+    await f.round(60);
+    expect(await status()).toBe('completed');
+    const n = f.asked.length;
+    await f.round(60);
+    expect(checked(f.asked.slice(n))).toEqual([B]);
+  });
+
+  it('after an outage of any length, the checks of what was merged at its start are read', async () => {
+    const repo = fresh();
+    const own = pull(repo, 1);
+    const mine: RepoInFile = { main: commit(B, at(0)), pulls: [own], checks: {} };
+    const data: PullsFile = { repos: { [repo]: mine } };
+    const f = await filler(data);
+    await f.b.tick();
+    data.fail = { status: 403, headers: { 'retry-after': String(3 * 3600) } };
+    await f.round(60);
+    // merged a minute later, and its checks ended; main went on
+    mine.pulls = [pull(repo, 1, { state: 'closed', merge: D, updated: at(120) })];
+    mine.checks = { [A]: [check(1, A, 'success')], [D]: [check(2, D, 'success')] };
+    mine.main = commit(C, at(7200));
+    delete data.fail;
+    await f.round(3 * 3600);
+    expect((await rowsOf(repo)).filter(r => r.kind === 'check_run').map(r => [r.id, r.status])).toEqual([[1, 'completed'], [2, 'completed']]);
+    const n = f.asked.length;
+    await f.round(60);
+    expect(checked(f.asked.slice(n))).toEqual([C]);
+  });
+
+  it('commits followed for a check alone: the last 30, and none of a fork\'s', async () => {
+    const repo = 'example/one';
+    const head = (n: number) => n.toString(16).padStart(40, '0');
+    const mine: RepoInFile = { checks: {} };
+    const f = await filler({ repos: { [repo]: mine } }, { fill: async rows => ({ table: 'aaaaaaaaaaaaaaaa', cursor: 1, changed: rows.length }) });
+    for (let i = 1; i <= 35; i++) {
+      mine.main = commit(head(i), at(i));
+      mine.checks![head(i)] = [check(i, head(i))];
+      await f.round(60);
+    }
+    mine.pulls = Array.from({ length: 10 }, (_, i) => pull(repo, 1 + i, { head: head(101 + i), from: `stranger/r${i}` }));
+    for (let i = 101; i <= 110; i++) mine.checks![head(i)] = [check(i, head(i))];
+    let n = f.asked.length;
+    await f.round(60);
+    const kept = Array.from({ length: 30 }, (_, i) => head(5 + i));
+    expect(checked(f.asked.slice(n))).toEqual([head(35), ...kept, ...mine.pulls.map(p => (p.head as { sha: string }).sha)]);
+    mine.pulls = [];
+    n = f.asked.length;
+    await f.round(60);
+    expect(checked(f.asked.slice(n))).toEqual([head(35), ...kept]);
   });
 
   it('the repositories are asked for whole in different rounds', async () => {
@@ -520,7 +592,7 @@ describe('the backfill of the run table (D3)', () => {
     const whole = f.sent.flat();
     await f.round(60);
     expect(f.sent.flat().length).toBe(whole.length);
-    f.b.tableIs('bbbbbbbbbbbbbbbb'); // the waker's answer
+    f.b.tableIs({ name: 'bbbbbbbbbbbbbbbb', lost: false }); // the waker's answer
     name = 'bbbbbbbbbbbbbbbb';
     await f.round(60);
     expect(f.sent.flat().slice(whole.length)).toEqual(whole);
@@ -531,7 +603,7 @@ describe('the backfill of the run table (D3)', () => {
     await f.round(60);
     expect(f.sent.flat().slice(n)).toEqual(whole);
     // an older copy of the table, under the same name
-    f.b.tableIs(name, true);
+    f.b.tableIs({ name, lost: true });
     await f.round(60);
     expect(f.sent.flat().slice(n)).toEqual([...whole, ...whole]);
   });
@@ -661,7 +733,7 @@ describe('what wakes the reconciler (D2, D6)', () => {
     const pauses: number[] = [];
     let woken = 0;
     const names: string[] = [];
-    const seenAt = (name: string, lost: boolean) => void names.push(`${name}${lost ? ' lost rows' : ''}`);
+    const seenAt = ({ name, lost }: { name: string; lost: boolean }) => void names.push(`${name}${lost ? ' lost rows' : ''}`);
     const deps: WakerDeps = { repo: 'example/one', server: inboundServer(base, 't'), wake: () => woken++, table: seenAt, now: () => at(0), sleep: async s => void pauses.push(s) };
     const w = new Waker(deps);
     const ran = w.run();

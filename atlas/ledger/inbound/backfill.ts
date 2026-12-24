@@ -34,7 +34,7 @@ const LISTED_PAGES = 30;
 const OPEN_PAGES = 5;
 /** How long after its close a pull request's checks and reviews are still read, those of the commit it became too: they end after the merge. */
 const LINGER_SECONDS = 1800;
-/** A commit with a check that has not ended is read until it has, also when nothing else asks for it any more: for so long, and so many. */
+/** A commit of the repository's own is read until its checks have ended and the server has them, also when nothing else asks for it any more: for so long, and so many. */
 const UNFINISHED_SECONDS = 6 * 3600;
 const UNFINISHED_READ = 30;
 /** Of one commit's checks, or one pull request's reviews. */
@@ -101,7 +101,7 @@ interface Repo {
   /** The head of main and the pull requests as last listed: while a list fails, the checks and reviews of these are read. */
   main?: Commit[];
   pulls?: Pull[];
-  /** The commits with a check that had not ended when last read, and until when they are read for it. */
+  /** The commits whose checks had not all ended when last read, or are not stored yet, and until when they are read for it. */
   unfinished: Map<string, string>;
   /** When each kind was last read to its end and sent, but for the paths in `troubles`. */
   read: Partial<Record<Part, string>>;
@@ -109,8 +109,8 @@ interface Repo {
   /** By the kind, by the path of one commit's checks or one pull request's reviews, or `all`. */
   troubles: Record<string, Trouble>;
 }
-/** What one round read of a repository; `whole`: the kinds read to their end. */
-interface Round { rows: GivenRow[]; kept: Map<string, Kept>; whole: Part[]; since?: string }
+/** What one round read of a repository; `whole`: the kinds read to their end; `ended`: the commits whose checks have all ended. */
+interface Round { rows: GivenRow[]; kept: Map<string, Kept>; whole: Part[]; ended: string[]; since?: string }
 /** A round: the requests to GitHub, how many of them were a 304, the rows sent, and what GitHub says is left of the hour's requests. */
 interface Counts { at: string; requests: number; unchanged: number; rows: number; left?: number }
 
@@ -193,7 +193,7 @@ export class Backfill {
   }
 
   /** The table's name in an answer of the server's, the waker's too: another one than before has none of the rows sent; one that `lost` some may lack any. */
-  tableIs(name: string, lost = false): void {
+  tableIs({ name, lost }: { name: string; lost: boolean }): void {
     if (this.table !== undefined && (lost || this.table !== name)) {
       this.tables++;
       this.d.log?.(`ledger inbound: the server's run table ${lost ? 'lost rows' : 'is a new one'}: everything is read and sent again`);
@@ -243,7 +243,7 @@ export class Backfill {
   }
 
   private async round(r: Repo): Promise<void> {
-    const round: Round = { rows: [], kept: new Map(), whole: [] };
+    const round: Round = { rows: [], kept: new Map(), whole: [], ended: [] };
     const { tables } = this;
     let cut: unknown;
     try {
@@ -256,6 +256,7 @@ export class Backfill {
     if (tables === this.tables) {
       r.kept = cut === undefined ? round.kept : new Map([...r.kept, ...round.kept]);
       r.since = round.since ?? r.since;
+      for (const sha of round.ended) r.unfinished.delete(sha);
     }
     for (const part of round.whole) r.read[part] = this.d.now();
     if (cut !== undefined) throw cut;
@@ -270,7 +271,7 @@ export class Backfill {
           const a = await this.d.server.fill(post);
           this.server = undefined;
           this.counts.rows += post.length;
-          this.tableIs(a.table);
+          this.tableIs({ name: a.table, lost: false });
           break;
         } catch (e) {
           const row = e instanceof InboundError && e.row !== undefined && (refused?.rows ?? 0) < MAX_REFUSED ? post[e.row - 1] : undefined;
@@ -298,16 +299,22 @@ export class Backfill {
       round.whole.push('pulls');
     }
     const now = this.d.now();
-    const recent = later(now, -LINGER_SECONDS);
+    // Back from the last round that read and stored the checks: during a long outage a pull request may have closed at its start.
+    const recent = later(r.read.checks ?? now, -LINGER_SECONDS);
     const live = (r.pulls ?? []).filter(p => p.state === 'open' || (p.closed_at ?? '') >= recent);
-    const followed = [...live.filter(ownPull).slice(0, OWN_READ), ...live.filter(p => !ownPull(p)).slice(0, FORKS_READ)];
+    const mine = live.filter(ownPull).slice(0, OWN_READ);
+    const theirs = live.filter(p => !ownPull(p)).slice(0, FORKS_READ);
+    const followed = [...mine, ...theirs];
     // The commit a pull request became is a head of main that may have moved on before its checks ended.
-    const commits = new Set([...(r.main ?? []).map(c => c.sha), ...followed.flatMap(p => (p.merged_at !== null && p.merge_commit_sha !== null ? [p.head.sha, p.merge_commit_sha] : [p.head.sha]))]);
+    const became = followed.flatMap(p => (p.merged_at !== null && p.merge_commit_sha !== null ? [p.merge_commit_sha] : []));
+    const own = new Set([...(r.main ?? []).map(c => c.sha), ...mine.map(p => p.head.sha), ...became]);
     for (const [sha, until] of r.unfinished) if (until <= now) r.unfinished.delete(sha);
-    for (const sha of [...r.unfinished.keys()].filter(sha => !commits.has(sha)).slice(-UNFINISHED_READ)) commits.add(sha);
-    const checks = await this.part(r, 'checks', () => this.each(r, round, 'check_run', [...commits], sha => `commits/${sha}/check-runs`, (sha, all) => {
-      if (all.every(c => c.status === 'completed')) r.unfinished.delete(sha);
-      else if (!r.unfinished.has(sha)) r.unfinished.set(sha, later(now, UNFINISHED_SECONDS));
+    for (const sha of [...r.unfinished.keys()].filter(sha => !own.has(sha)).slice(-UNFINISHED_READ)) own.add(sha);
+    const commits = [...new Set([...own, ...theirs.map(p => p.head.sha)])];
+    const checks = await this.part(r, 'checks', () => this.each(r, round, 'check_run', commits, sha => `commits/${sha}/check-runs`, (sha, all) => {
+      if (!own.has(sha)) return;
+      if (!r.unfinished.has(sha)) r.unfinished.set(sha, later(now, UNFINISHED_SECONDS)); // also when they have ended: until they are stored
+      if (all.every(c => c.status === 'completed')) round.ended.push(sha);
     }));
     if (checks) round.whole.push('checks');
     const reviews = await this.part(r, 'reviews', () => this.each(r, round, 'pull_request_review', followed.map(p => p.number), n => `pulls/${n}/reviews`));

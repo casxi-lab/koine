@@ -22,6 +22,7 @@ import { GitTree } from '../../ledger/import/tree.ts';
 import { AddOrder, PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readRecord } from '../../ledger/reconcile/records.ts';
+import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { batchPlan, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -189,6 +190,30 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     expect(koineOf(await other.load(c1)).tasks).toBe(koineOf(p1).tasks);
     await other.load(c2);
     expect([src.at(c1), other.at(c1)]).toEqual([p1, undefined]);
+    // so are the reconciler's plans and its self-check's
+    const views = reconcileViews(r.work, () => spec, () => undefined);
+    await views.planReady(c1);
+    await views.check.planReady(c1);
+    for (let i = 0; i < 16; i++) await views.check.planReady(r.commit({ 'a.md': `# ${i}\n` }));
+    const none = replay(spec, []);
+    expect([views.planAt(c1, none) === UNKNOWN, views.check.planAt(c1, none) === UNKNOWN]).toEqual([false, true]);
+  });
+
+  it('a cache that another reader clears while git is read takes no record from the plan', LIMIT, async () => {
+    const r = new Repo({ 'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS });
+    const c1 = git(r.work, 'rev-parse', 'HEAD');
+    const c2 = r.commit({ [`${H}/2026-12-03-a01-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-03', task: C, batch: 1, criteria_checked: '[D1]', budget_used: 1 }) });
+    const cache = new PlanCache();
+    await readPlan(new GitTree(r.work, c1, cache.blobs), cache);
+    class Cleared extends GitTree {
+      override async readMany(paths: readonly string[]) {
+        const texts = await super.readMany(paths);
+        if (paths.some(p => p.startsWith(H))) cache.heads.clear();
+        return texts;
+      }
+    }
+    const records = async (tree: GitTree, c?: PlanCache) => koineOf(await readPlan(tree, c)).records.map(x => x.path);
+    expect(await records(new Cleared(r.work, c2, cache.blobs), cache)).toEqual(await records(new GitTree(r.work, c2)));
   });
 
   it('a blob id kept after its commit was read keeps nothing else of the commit\'s listing (koine/0.4/A00/T00 D6)', LIMIT, async () => {
