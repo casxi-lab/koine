@@ -1,9 +1,9 @@
-// The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D1) on the sample of tests/fixtures/board/sample.ts: each
+// The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D2) on the sample of tests/fixtures/board/sample.ts: each
 // of the five kinds, several of one kind, and what is said of a source that cannot be seen, which is never that nothing
 // is wrong. The time is given.
 
 import { describe, expect, it } from 'vitest';
-import { ALERT_KINDS, alertsOf } from '../../src/board/alerts.ts';
+import { ALERT_KINDS, alertsOf, noteOf } from '../../src/board/alerts.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
@@ -128,4 +128,13 @@ describe('what cannot be seen', () => {
 it('while the channel is interrupted the time is that of its last answer', () => {
   const l = live({ phase: 'retrying', heard: NOW }, [phase(`${B}/T02`, 1, 'fixing')]);
   expect(texts(l, 'mac', NOW + 9 * 3_600_000)[0]).toContain('已 12 分钟没有联系');
+});
+
+it('beside the cards: from when they are, once the channel is interrupted', () => {
+  const HOUR = 3_600_000; // NOW is 04:01 in the project's time zone
+  expect(noteOf(live(), NOW)).toBeUndefined();
+  expect(noteOf(live({ phase: 'retrying', heard: NOW }), NOW + 9 * HOUR)).toBe('已中断，照 04:01 的数据');
+  expect(noteOf(live({ phase: 'expired', heard: NOW }), NOW + 24 * HOUR)).toBe('登录过期，已中断，照 2026-12-24 04:01 的数据');
+  expect(noteOf(live({ phase: 'off', projection: null }), NOW)).toBe('读不到台账，只列数据包里还开着的决定');
+  expect(noteOf(live({ phase: 'connecting', projection: null }), NOW)).toBeUndefined();
 });

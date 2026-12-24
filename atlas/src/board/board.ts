@@ -157,8 +157,11 @@ function build(atlas: Atlas, live: BoardLive): Board {
       asks.push({ ...question(holds), project: d.project, id: d.id, title: d.question || d.title, note: many(d.tasks.length), at: d.addedIn?.t, source: { src: d.src } });
     }
   }
+  const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
+  /** The tasks with a row: what a question holds up is one of them. */
+  const going = new Set(rowed.flatMap(x => x.ids));
   /** The decisions a wait for the owner names: they hold up that task, whether or not they name it. */
-  const awaited = new Set(Object.values(tasks).flatMap(x => (!x.closed && x.wait?.reason === 'owner-decision' ? decisionsOn(x) : [])));
+  const awaited = new Set([...going].flatMap(id => (tasks[id].wait?.reason === 'owner-decision' ? decisionsOn(tasks[id]) : [])));
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -168,7 +171,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
       const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
-      const holds = awaited.has(id) || named.some(t => own(tasks, t) && inProgress(tasks[t]));
+      const holds = awaited.has(id) || named.some(t => going.has(t));
       asks.push({
         ...question(holds), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
         note: many(named.length), ...from(id, d.seq),
@@ -196,7 +199,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
       if (naming.has(id)) continue;
       if (x?.stopped) asks.push({ ...card, kind: 'stopped', word: '停下了，等你处置', ...batchOf(x), ...from(id, x.seq, e => e.type === 'task.stop') });
       else if (x?.wait?.reason === 'owner-decision') {
-        if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(true), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
+        if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(going.has(id)), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
       } else if (x && step?.kind === 'close') asks.push({ ...card, kind: 'close', word: '可以关闭', ...from(id, x.seq, confirmed) });
       else if (x && step?.kind === 'open-batch') asks.push({ ...card, kind: 'open-batch', word: stepText(step), batch: step.batch ?? undefined, ...from(id, x.seq, confirmed) });
       else if (step?.kind === 'start' || step?.kind === 'start-reserved') {
@@ -207,17 +210,16 @@ function build(atlas: Atlas, live: BoardLive): Board {
     }
   }
   asks.sort(inTurn);
-  return { asks, projects: rowsOf(atlas, live, stages, naming) };
+  return { asks, projects: rowsOf(atlas, live, rowed, naming) };
 }
 
-function rowsOf(atlas: Atlas, live: BoardLive, stages: StageSteps[], naming: ReadonlyMap<string, string[]>): Board['projects'] {
+function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: EntityId[] }[], naming: ReadonlyMap<string, string[]>): Board['projects'] {
   const out: Board['projects'] = new Map();
   if (!live.projection) return out;
   const tasks: Tasks = live.projection.groups.main.tasks;
   const { topic, missing } = githubOf(live);
-  const shown = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
-  const pulls = matchPulls(atlas, topic, tasks, new Set(shown.flatMap(x => x.ids)));
-  for (const { s, ids } of shown) {
+  const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)));
+  for (const { s, ids } of rowed) {
     const rows = out.get(s.project)?.rows ?? [];
     out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [] });
     const near = `${s.project}/${s.current ? `${s.stage}/` : ''}`;

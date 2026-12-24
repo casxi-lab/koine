@@ -4317,7 +4317,7 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
   projection's task states, for the project cards' counts.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
-  task, a question that a task in progress is named in or waits for), the longest first by the seq of its
+  task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
   last, so that many old ones hide nothing.
 - A task is in progress from its effective start to its close. One with a single record is too once its

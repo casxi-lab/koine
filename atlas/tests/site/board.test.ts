@@ -71,6 +71,18 @@ describe('待你决定', () => {
     expect(asks(live({}, old))).toEqual([...holding, ...passing, ...beginning, ...waiting]);
   });
 
+  it('counts a question as holding up only a task that has a row', () => {
+    const word = (l: BoardLive, id: string, of = atlas) => board(of, l).asks.find(a => a.id === id)!.word;
+    // One that has not begun, whether the wait names the decision or not.
+    const wait = (on: string) => event('wait.set', `${B}/T03`, { reason: 'owner-decision', criteria: [], on, until: '回答' });
+    expect(word(live({}, [wait('OD-K02')]), 'OD-K02')).toBe('要你回答（不急）');
+    expect(word(live({}, [wait('时间线的样子')]), `${B}/T03`)).toBe('要你回答（不急）');
+    // One cancelled after its start.
+    const named = live({}, [event('decision.open', 'OD-D09', { question: '推进卡放哪里？', options: ['甲'], tasks: [`${B}/T01`], criteria: [], asked_by: 'koine-1' })]);
+    const cancelled = buildAtlas({ ...core, entities: core.entities.map(e => (e.id === `${B}/T01` ? { ...e, work: 'CANCELLED' } as typeof e : e)) });
+    expect([word(named, 'OD-D09'), word(named, 'OD-D09', cancelled)]).toEqual(['要你回答', '要你回答（不急）']);
+  });
+
   it('says when each came up, where an event says it', () => {
     for (const a of all) expect(a.at).toBe(a.source.ledger ? timeAt(a.source.ledger.seq) : a.id === 'OD-U01' ? '2026-12-22T08:00:00-08:00' : undefined);
     // Without the last events there is no time and no guess of one; the source is the last event of the subject. Nor is

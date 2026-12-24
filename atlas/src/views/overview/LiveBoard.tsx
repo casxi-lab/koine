@@ -5,12 +5,11 @@
 
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { Day, ProjectId } from '@shared/model';
-import { alertsOf } from '@/board/alerts';
+import { alertsOf, noteOf } from '@/board/alerts';
 import { board } from '@/board/board';
 import { liveAtlas } from '@/board/live-atlas';
-import { useAtlas, useLive, type LiveState } from '@/data';
+import { useAtlas, useLive } from '@/data';
 import { failingUpdates, type AtlasStatus } from '@/data/pusher';
-import { formatTime } from '@/lib/format';
 import { AlertStrip } from './AlertStrip';
 import { Asks } from './Asks';
 import { withStates, type ProjectSummary } from './model';
@@ -28,16 +27,6 @@ function useNow(): number {
   return now;
 }
 
-/** How current the board is, when it is not: from when it is, or that there is no ledger to read. */
-function noteOf(live: LiveState): string | undefined {
-  if (live.phase === 'connecting') return undefined;
-  if (!live.projection) return '读不到台账，只列数据包里还开着的决定';
-  if (live.heard === null) return undefined; // the channel is not interrupted
-  const [day, time] = formatTime(new Date(live.heard).toISOString()).split(' ');
-  const today = formatTime(new Date().toISOString()).startsWith(day);
-  return `${live.phase === 'expired' ? '登录过期，' : ''}已中断，照 ${today ? '' : `${day} `}${time} 的数据`;
-}
-
 export function LiveTop() {
   const atlas = useAtlas();
   const live = useDeferredValue(useLive());
@@ -53,7 +42,7 @@ export function LiveTop() {
   return (
     <>
       <AlertStrip {...alertsOf(atlas, live, failingUpdates(live.topics.status as AtlasStatus | undefined), now)} />
-      <Asks asks={board(atlas, live).asks} note={noteOf(live)} empty={live.projection ? '现在没有要你做的事。' : '没有还开着的决定。'} now={now} />
+      <Asks asks={board(atlas, live).asks} note={noteOf(live, now)} empty={live.projection ? '现在没有要你做的事。' : '没有还开着的决定。'} now={now} />
     </>
   );
 }

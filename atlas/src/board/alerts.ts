@@ -1,4 +1,4 @@
-// The overview's 异常条 (koine/0.4/A01/T00 D1): the five things that are wrong now, and what cannot be seen from here,
+// The overview's 异常条 (koine/0.4/A01/T00 D2): the five things that are wrong now, and what cannot be seen from here,
 // which is never told as nothing wrong. Pure: the time is given.
 
 import type { EntityId } from '../../shared/model.ts';
@@ -89,6 +89,16 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
   if (updates) add('updates', '', [{ text: `数据更新连续失败 ${updates.failures} 次${updates.since ? `，自 ${formatTime(updates.since)}` : ''}`, detail: updates.error ?? undefined }]);
   alerts.sort((a, b) => ALERT_KINDS.indexOf(a.kind) - ALERT_KINDS.indexOf(b.kind));
   return { alerts, unseen };
+}
+
+/** How current the board is, when it is not: from when it is, or that there is no ledger to read. */
+export function noteOf(live: BoardLive, now: number): string | undefined {
+  if (live.phase === 'connecting') return undefined;
+  if (!live.projection) return '读不到台账，只列数据包里还开着的决定';
+  if (live.heard === null) return undefined; // the channel is not interrupted
+  const [day, time] = formatTime(new Date(live.heard).toISOString()).split(' ');
+  const today = formatTime(new Date(now).toISOString()).startsWith(day);
+  return `${live.phase === 'expired' ? '登录过期，' : ''}已中断，照 ${today ? '' : `${day} `}${time} 的数据`;
 }
 
 /** `kalyx `, `kalyx、krepi `, `kalyx 等 3 个仓库`: what a 的 follows. */

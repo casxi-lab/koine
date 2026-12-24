@@ -62,12 +62,12 @@ const topics = () => ({
   status: { pusher: { failures: 3, since: '2026-11-12T08:00:00Z', lastError: null, receivedAt: null }, current: null },
 });
 
-/** The overview after it has loaded the ledger, and its last events too. */
-async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics()) {
+/** The overview after it has loaded the ledger, and its last events too. `also`: the stage switched beside the bundle's own. */
+async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics(), also = [{ project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }]) {
   await page.route('**/data/core.json', async route => {
     const response = await route.fetch();
     const served = (await response.json()) as Core;
-    const switched = [...served.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }];
+    const switched = [...served.ledger!.switched, ...also];
     const lag = { level: 'info', code: 'ledger-export-lag', message: 'the export is reconciled through 00000000' };
     await route.fulfill({ response, json: { ...served, ledger: { ...served.ledger, switched }, diagnostics: [...served.diagnostics.filter(d => d.code !== lag.code), lag] } });
   });
@@ -176,6 +176,15 @@ test('the rest of the overview: freshness, a card per active project, stages and
   await expect(page.locator('[data-kpi]')).toHaveCount(7);
   await expect(page.getByTestId('owner-decisions')).toBeVisible();
   await expect(page.getByTestId('prs')).toBeVisible();
+});
+
+test('a project that is not switched: its tasks as the bundle has them, and its pull requests', async ({ page }) => {
+  await follow(page, '/', topics(), []);
+  const krepi = page.locator('[data-project-card="krepi"]').getByTestId('unswitched');
+  await expect(krepi).toContainText('还没有接入台账，看不到阶段。');
+  await expect(krepi.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
+  await expect(krepi.getByTestId('rest-pulls')).toContainText('koine#1844 CI 没过：build 等 2 项');
+  await expect(page.locator('[data-row^="krepi/"]')).toHaveCount(0);
 });
 
 test('without the pull requests and before the Mac\'s first contact it says so, and nothing reads as passed', async ({ page }) => {
