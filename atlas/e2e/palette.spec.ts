@@ -50,7 +50,8 @@ test('Enter opens the top hit of the current query, not a stale highlight', asyn
   const errors = watchErrors(page);
   await openPalette(page);
   await expect(page.getByTestId('palette-text')).toHaveCount(0, { timeout: 20_000 });
-  await page.keyboard.type('KD-7');
+  // At once: typed key by key, the hits of a shorter query could still be replaced after the arrows below.
+  await page.getByTestId('palette-input').fill('KD-7');
   await expect(items(page).first()).toBeVisible();
   // Move the highlight down the list of "KD-7" to its last hit, a document that names the findings.
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
@@ -68,8 +69,9 @@ test('the highlight follows the results; arrows still choose', async ({ page }) 
   await openPalette(page);
   // The text shards are in: no hit moves between reading the list and choosing from it.
   await expect(page.getByTestId('palette-text')).toHaveCount(0, { timeout: 20_000 });
-  await page.keyboard.type('F01/T00');
-  await expect(items(page).first()).toBeVisible();
+  // At once: the hits of each shorter query would put the highlight back on the first one.
+  await page.getByTestId('palette-input').fill('F01/T00');
+  await expect(items(page).first()).toHaveAttribute('data-value', 'krepi/0.1/F01/T00');
   await expect.poll(() => highlighted(page)).toBe(await items(page).first().getAttribute('data-value'));
   const second = await items(page).nth(1).getAttribute('data-value');
   await page.keyboard.press('ArrowDown');
