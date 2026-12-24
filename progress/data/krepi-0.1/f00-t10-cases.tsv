@@ -16,7 +16,7 @@ C14	kernel-memory	kernel-memory	Virt	1	是	-	-	-
 C15	object-table	object-table	Virt	3	是	-	-	-
 C16	object-table-too-large	object-table-too-large	Virt	1	是	-	-	-
 C17	root-boot	root-boot	Virt	3	是	-	-	-
-C18	el0-processes	el0-processes	Virt	1	是	-	-	-
+C18	el0-processes	el0-processes	Virt	1	是	1	`SPIN` 1 个计数器频率，每次跑满	user/harness/src/bin/el0-processes.rs:317–318
 C19	asid-reuse	asid-reuse	Virt	1	是	-	-	-
 C20	context-switch	context-switch	Virt	1	是	-	-	-
 C21	context-validate	context-validate	Virt	1	是	-	-	-
