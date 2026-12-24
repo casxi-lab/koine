@@ -1,0 +1,171 @@
+# koine 0.4 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.4/A00 | PLANNED | NOT RUN | koine/0.4/A00；4 个任务 |
+| koine/0.4/A01 | PLANNED | NOT RUN | koine/0.4/A01；3 个任务 |
+| koine/0.4/A02 | PLANNED | NOT RUN | koine/0.4/A02；4 个任务 |
+| koine/0.4/A03 | PLANNED | NOT RUN | koine/0.4/A03；3 个任务 |
+| koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
+| koine/0.4/A05 | PLANNED | NOT RUN | koine/0.4/A05；7 个任务 |
+| koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
+| koine/0.4/G00 | PLANNED | NOT RUN | koine/0.4/G00；2 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| koine/0.4/A00/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A00/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A00/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A01/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A01/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A01/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A02/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A02/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A02/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A02/T03 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T03 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T04 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T05 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/G00/T00 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/G00/T01 | PLANNED | NOT RUN | 未开工 |
+
+## 活动位数
+
+| 活动位数 | 决定 | 日期 |
+| --- | --- | --- |
+| 6 | OD-D681 | 2026-12-23 |
+
+## 待负责人决定
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+| OD-D588 | 2026-12-18 | 不用试点这么久了，直接做关闭批吧 | [2026-12-18-c01-t00-d4-plan-change](../../progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md) |
+| OD-D589 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-c01-t00-d4-plan-change](../../progress/history/koine/2026-12-18-c01-t00-d4-plan-change.md) |
+| OD-D590 | 2026-12-18 | 新建任务行修，四个切换等它 | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D591 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D592 | 2026-12-18 | 算满足，PASS 不变 (Recommended) | [2026-12-18-c01-t00-close](../../progress/history/koine/2026-12-18-c01-t00-close.md) |
+| OD-D593 | 2026-12-18 | 并入 A05/T06 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D594 | 2026-12-18 | 批准，CI 过后进队 (Recommended) | [2026-12-18-a05-t06-plan-change](../../progress/history/koine/2026-12-18-a05-t06-plan-change.md) |
+| OD-D595 | 2026-12-18 | 承接“—”，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
+| OD-D596 | 2026-12-18 | 接受跳号，留到 0.4 (Recommended) | [2026-12-18-c01-t01-start](../../progress/history/koine/2026-12-18-c01-t01-start.md) |
+| OD-D597 | 2026-12-18 | 切换前改页 (Recommended) | [2026-12-20-c01-t02-close](../../progress/history/koine/2026-12-20-c01-t02-close.md) |
+| OD-D598 | 2026-12-18 | 新建 A05 任务一并承接 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D599 | 2026-12-18 | 批准，第 43 位 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D600 | 2026-12-18 | 任务提案，你来定 (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D601 | 2026-12-18 | 并入 A05/T07 作 (c) (Recommended) | [2026-12-18-a05-t07-plan-change](../../progress/history/koine/2026-12-18-a05-t07-plan-change.md) |
+| OD-D602 | 2026-12-18 | A 不交，示出 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
+| OD-D603 | 2026-12-18 | a 派生读法 (Recommended) | [2026-12-18-a03-t00-start](../../progress/history/koine/2026-12-18-a03-t00-start.md) |
+| OD-D604 | 2026-12-18 | 并入 A05/T07，DD-409 改中 (Recommended) | [2026-12-18-a05-t07-dd417-plan-change](../../progress/history/koine/2026-12-18-a05-t07-dd417-plan-change.md) |
+| OD-D605 | 2026-12-18 | 承接“—”，照写法避开 (Recommended) | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D606 | 2026-12-18 | 承接“—”，等触发再定 (Recommended) | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D607 | 2026-12-18 | 批准：≤4，(d) 单独一个 (Recommended) | [2026-12-18-a05-t07-dd417-plan-change](../../progress/history/koine/2026-12-18-a05-t07-dd417-plan-change.md) |
+| OD-D608 | 2026-12-19 | 维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D609 | 2026-12-19 | 改约定，并入维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D610 | 2026-12-19 | 并入 A05/T07 | [2026-12-19-a05-t07-dd421-plan-change](../../progress/history/koine/2026-12-19-a05-t07-dd421-plan-change.md) |
+| OD-D611 | 2026-12-19 | 认可为本任务的读法 (Recommended) | [2026-12-20-a03-t00-close](../../progress/history/koine/2026-12-20-a03-t00-close.md) |
+| OD-D612 | 2026-12-19 | 预先授权，触发时维护 PR (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D613 | 2026-12-19 | 放宽，并入 koine#1397 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D614 | 2026-12-19 | README 先行，其余照决策 7 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D615 | 2026-12-19 | 以 koine#1397 的新表回应 (Recommended) | [2026-12-19-atlas-test-shards-od-d608](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md) |
+| OD-D616 | 2026-12-19 | 批准：≤4，(e) 与 (d) 同一个 PR (Recommended) | [2026-12-19-a05-t07-dd421-plan-change](../../progress/history/koine/2026-12-19-a05-t07-dd421-plan-change.md) |
+| OD-D617 | 2026-12-19 | 转换时另加 batches，维护 PR (Recommended) | [2026-12-20-single-conversion-batches](../../progress/history/maintenance/2026-12-20-single-conversion-batches.md) |
+| OD-D618 | 2026-12-20 | 生效日改为 12-20 | [2026-12-20-single-from-od-d618](../../progress/history/maintenance/2026-12-20-single-from-od-d618.md) |
+| OD-D619 | 2026-12-20 | 例外，照旧写两份 (Recommended) | [2026-12-20-single-from-od-d618](../../progress/history/maintenance/2026-12-20-single-from-od-d618.md) |
+| OD-D621 | 2026-12-20 | 并入 A05/T07 批 4 | [2026-12-20-dd431-dd438-plan-change](../../progress/history/koine/2026-12-20-dd431-dd438-plan-change.md) |
+| OD-D622 | 2026-12-20 | (A) 近 3–5 次每文件中位用时 | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
+| OD-D623 | 2026-12-20 | 用 A02/T01 探测，写明偏离 (Recommended) | [2026-12-20-a03-t00-close](../../progress/history/koine/2026-12-20-a03-t00-close.md) |
+| OD-D624 | 2026-12-20 | 计划变更放宽，先合并 (Recommended) | [2026-12-20-dd431-dd438-plan-change](../../progress/history/koine/2026-12-20-dd431-dd438-plan-change.md) |
+| OD-D625 | 2026-12-20 | 认作本意，切换前各扫一次 (Recommended) | [2026-12-22-dd440-close](../../progress/history/maintenance/2026-12-22-dd440-close.md) |
+| OD-D626 | 2026-12-20 | 并进在写的计划变更，新建任务 (Recommended) | [2026-12-20-dd431-dd438-plan-change](../../progress/history/koine/2026-12-20-dd431-dd438-plan-change.md) |
+| OD-D627 | 2026-12-20 | 缺省批 1 = 全部判据 (Recommended) | [2026-12-20-single-conversion-batches](../../progress/history/maintenance/2026-12-20-single-conversion-batches.md) |
+| OD-D628 | 2026-12-20 | 取位就开工 (Recommended) | [2026-12-20-dd431-dd438-plan-change](../../progress/history/koine/2026-12-20-dd431-dd438-plan-change.md) |
+| OD-D629 | 2026-12-21 | 全部批准 (Recommended) | [2026-12-20-dd431-dd438-plan-change](../../progress/history/koine/2026-12-20-dd431-dd438-plan-change.md) |
+| OD-D630 | 2026-12-21 | 5 次，不足时取 3 次 | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
+| OD-D631 | 2026-12-21 | 同 (a)：没有增删改 (Recommended) | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
+| OD-D632 | 2026-12-21 | 维持，另加一句 (Recommended) | [2026-12-21-atlas-test-shards-od-d622](../../progress/history/maintenance/2026-12-21-atlas-test-shards-od-d622.md) |
+| OD-D633 | 2026-12-21 | 新页承接、旧页冻结 (Recommended) | [2026-12-21-a04-t06-single](../../progress/history/koine/2026-12-21-a04-t06-single.md) |
+| OD-D634 | 2026-12-21 | 新建 S 级任务，赶在重装前：以计划变更新建一个 S 级 atlas/ 任务修 GitTree.catFile 对 missing 的读法（带导入、镜像与计划视图的复现），排在 A05/T08 之后，在 A05/T07 与 A05/T08 共用的那次代理重装之前合并、随同一次重装生效；计划变更另请负责人批准 | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
+| OD-D635 | 2026-12-21 | 一并并入 A05/T09：加一条判据（或并进 D3），镜像一轮读失败时设警报、在 status 与导出中可见、恢复时清除；仍是 S、1 个 atlas/ 的 PR，预算数字不变 | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
+| OD-D636 | 2026-12-21 | 全部照推荐批准 (Recommended) | [2026-12-21-a05-t09-plan-change](../../progress/history/koine/2026-12-21-a05-t09-plan-change.md) |
+| OD-D637 | 2026-12-21 | 自动顺延 (Recommended) | [2026-12-21-a05-t07-close](../../progress/history/koine/2026-12-21-a05-t07-close.md) |
+| OD-D638 | 2026-12-21 | 两处都并入 (Recommended) | [2026-12-21-a05-t09-dd456-plan-change](../../progress/history/koine/2026-12-21-a05-t09-dd456-plan-change.md) |
+| OD-D639 | 2026-12-21 | 走维护 PR (Recommended) | [2026-12-21-atlas-dd458](../../progress/history/maintenance/2026-12-21-atlas-dd458.md) |
+| OD-D640 | 2026-12-21 | 照此批准 (Recommended) | [2026-12-21-a05-t09-dd456-plan-change](../../progress/history/koine/2026-12-21-a05-t09-dd456-plan-change.md) |
+| OD-D641 | 2026-12-21 | 新开两个小任务 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
+| OD-D642 | 2026-12-21 | 赶得上就一起 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
+| OD-D643 | 2026-12-21 | 写明不支持 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
+| OD-D644 | 2026-12-22 | 都批准，T10 多修那一条 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
+| OD-D645 | 2026-12-22 | 两处都写上 (Recommended) | [2026-12-21-a04-t07-a05-t10-plan-change](../../progress/history/koine/2026-12-21-a04-t07-a05-t10-plan-change.md) |
+| OD-D646 | 2026-12-22 | 照测试作业的办法 (Recommended) | [2026-12-22-od-d646-od-d647](../../progress/history/maintenance/2026-12-22-od-d646-od-d647.md) |
+| OD-D647 | 2026-12-22 | 同时可跑的代理数不再做限制 | [2026-12-22-od-d646-od-d647](../../progress/history/maintenance/2026-12-22-od-d646-od-d647.md) |
+| OD-D648 | 2026-12-22 | 以后已有 CI 的任务不再跑本地重任务，全部依赖 CI；适用于全部项目 | [2026-12-22-od-d648-ci-only](../../progress/history/maintenance/2026-12-22-od-d648-ci-only.md) |
+| OD-D649 | 2026-12-22 | 放进 0.4 (Recommended) | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D650 | 2026-12-22 | 改三条，带一条，关一条 (Recommended) | [2026-12-22-key-names-and-cutover-numbers](../../progress/history/maintenance/2026-12-22-key-names-and-cutover-numbers.md) |
+| OD-D651 | 2026-12-22 | 照上次，用本机账号 (Recommended) | — |
+| OD-D652 | 2026-12-22 | 写，凡写 Lean 的项目都适用 | [2026-12-22-od-d648-ci-only](../../progress/history/maintenance/2026-12-22-od-d648-ci-only.md) |
+| OD-D653 | 2026-12-22 | 现在就收口，不给退回留路 | [2026-12-22-a02-t01-start](../../progress/history/koine/2026-12-22-a02-t01-start.md) |
+| OD-D654 | 2026-12-22 | 只删没用的 2 处 (Recommended) | [2026-12-22-a02-t01-start](../../progress/history/koine/2026-12-22-a02-t01-start.md) |
+| OD-D655 | 2026-12-22 | 全部批准 (Recommended) | [2026-12-22-a02-t01-plan-change](../../progress/history/koine/2026-12-22-a02-t01-plan-change.md) |
+| OD-D656 | 2026-12-22 | 会话直接读线上一次 (Recommended) | — |
+| OD-D657 | 2026-12-22 | 做到时用真页面试 (Recommended) | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D658 | 2026-12-22 | 推广到所有写 Rust 的项目 (Recommended) | [2026-12-22-od-d658-rust-exception](../../progress/history/maintenance/2026-12-22-od-d658-rust-exception.md) |
+| OD-D659 | 2026-12-22 | 认可这一次 (Recommended) | [2026-12-22-a05-t10-single](../../progress/history/koine/2026-12-22-a05-t10-single.md) |
+| OD-D660 | 2026-12-22 | 从计划表里取名字 (Recommended) | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D661 | 2026-12-22 | 第 1 题：现在就做，0.3 不等它 (Recommended)；第 2 题：两处都省 (Recommended)；第 3 题：条件都满足就合并 (Recommended) | [2026-12-22-krino-ledger-plan-change](../../progress/history/koine/2026-12-22-krino-ledger-plan-change.md) |
+| OD-D662 | 2026-12-22 | 全部删去，放进批 3；几类值变加进允许的变化清单，由计划变更登记（推荐） | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D663 | 2026-12-22 | 从清理时留下的数据文件（od-d532-cleared.tsv）与记录头、ADR 头读，照旧显示为已决定，不写台账（推荐） | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D664 | 2026-12-22 | 现在就修，今晚一起装 (Recommended) | [2026-12-22-number-form](../../progress/history/maintenance/2026-12-22-number-form.md) |
+| OD-D665 | 2026-12-22 | 全部照办，放进批 3，值变写进允许的变化 | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D666 | 2026-12-22 | 写进规格，成为固定写法 | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D667 | 2026-12-22 | 都显示 | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D668 | 2026-12-22 | 拆成两个 PR，上限加到 5 个 | [2026-12-22-a02-t01-od-d662-plan-change](../../progress/history/koine/2026-12-22-a02-t01-od-d662-plan-change.md) |
+| OD-D669 | 2026-12-22 | 一个维护 PR 两条一起修，随下一次重装 | [2026-12-22-agent-start-and-stall](../../progress/history/maintenance/2026-12-22-agent-start-and-stall.md) |
+| OD-D670 | 2026-12-23 | 留到 koine 0.4 再修；下次重装只装 koine#1594 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D671 | 2026-12-23 | 放进 koine 0.4 第一批 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D672 | 2026-12-23 | 先不加 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D673 | 2026-12-23 | 写明 kamp 不算 | [2026-12-23-gate-kamp-plan-change](../../progress/history/koine/2026-12-23-gate-kamp-plan-change.md) |
+| OD-D674 | 2026-12-23 | 照旧留到 0.4 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D675 | 2026-12-23 | 照 krino，各条都成立就由项目会话合并，不再问 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D676 | 2026-12-23 | 要，写成规则 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D677 | 2026-12-23 | 放进 0.4，第一个做 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D678 | 2026-12-23 | 告知各会话 24 小时内需要我批准的合并等等操作均可自行操作，无需再请示我批准 | — |
+| OD-D679 | 2026-12-23 | 转公开吧（2026-12-24T00:28:38Z）；我已知悉风险并手动转公开（00:53:34Z） | — |
+| OD-D680 | 2026-12-23 | 都不加 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D681 | 2026-12-23 | 6 个 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D682 | 2026-12-23 | 1 用底稿，复核后由会话直接合并；2 接受；3 网页推送；4 合成一个任务，都修 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D683 | 2026-12-23 | 1 答过题的不用再批；2 按项目分行，每张卡是一个任务；3 不设个数限制，做完自动关（自填）；4 挑几类操作，总是先问 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D684 | 2026-12-23 | 1 照开，只提醒；2 照旧不提；3 暂时不加 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D685 | 2026-12-23 | 照原话：任务分配按现在其他各项目会话的方式分派到任务会话，使用 me@icefires.cc 账号；再检查下 0.3 留下的发现项，看看有没有需要纳入 0.4 的，然后重新修任务 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+| OD-D686 | 2026-12-23 | 1 照 24 个做；2 加；3 在 0.4 里恢复（另加一个小任务，修好后负责人在场做一次恢复演练）；4 照旧写在 koine | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
+
+## 发现登记
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
