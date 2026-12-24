@@ -108,10 +108,10 @@ test('an interruption is marked and what was read stays; then the page goes on f
 test('in the background the page asks nothing; back in front it goes on from there', async ({ page }) => {
   const { channel, strip } = await follow(page);
   const hide = (hidden: boolean) =>
-    page.evaluate(value => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    page.evaluate(`(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${hidden} });
       document.dispatchEvent(new Event('visibilitychange'));
-    }, hidden);
+    })()`);
   await channel.asked(after(70)); // never answered
   await hide(true);
   const count = channel.count;

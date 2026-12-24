@@ -79,7 +79,8 @@ export function LiveStrip({ className }: { className?: string }) {
         {head && (
           <span data-testid="live-strip-main">
             <span className={cn('hidden', from.main)}>main </span>
-            <span className="font-mono text-ink-2">{shortSha(head)}</span>
+            {/* leading-none: beside the text font, the mono font would make its line higher than 16 px. */}
+            <span className="font-mono leading-none text-ink-2">{shortSha(head)}</span>
           </span>
         )}
       </div>

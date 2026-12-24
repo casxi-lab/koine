@@ -386,6 +386,8 @@ describe('the background', () => {
     await p.front(true);
     expect(requests(p, 2)).toBe('?after=40&mark=m.1');
     await p.last().answer(nothing({ build: 'two' }));
+    await p.pass(1000); // the server asks for a second load before anything followed the first
+    expect(requests(p, 3)).toBe('');
     await p.last().answer(top(76, { build: 'two' }));
     expect(p.live.get()).toMatchObject({ seq: 76, stale: true });
   });
