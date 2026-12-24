@@ -83,6 +83,10 @@ const plan = (stage: string) => `# ${P} ${stage} 阶段里程碑
 
 无。
 `;
+/** The delivery plan's version table: the instantiated versions link their plan and page. */
+const deliveryPlan = (stages: string[]) => `# ${P} 交付计划\n\n## 版本\n\n| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n${['0.1', '0.2'].map(v =>
+  `| ${v} | 主题 ${v} | 2 个任务 | — | ${stages.includes(v) ? `[${v} 阶段计划](${P}-${v}.md)、[${v} 阶段状态](../progress/projects/${P}-${v}.md)` : `[目标全集](${P}-target-scope.md)，未实例化`} |`).join('\n')}\n`;
+const SCOPE = `# ${P} 目标全集\n\n## 代码目录\n\n### A 甲\n\n| 代码 | 名称 | 落点 |\n| --- | --- | --- |\n| A01 | 甲 | 0.1 |\n| A02 | 乙 | 0.2 |\n`;
 const overviewRow = (stage: string) => `| casξ · ${P} | 进行 | 见台账 | 2026-12-24 | — | ${P} | [${P} ${stage} 状态](projects/${P}-${stage}.md)；[${stage} 阶段计划](../plans/${P}-${stage}.md) |`;
 const page = (head: Record<string, string>, body: string) => `---\n${Object.entries(head).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\n${body}\n`;
 /** `text` with the line that matches `at` followed by `row`. */
@@ -190,8 +194,8 @@ describe('a project founded on the ledger, from its founding commit to its secon
       const spies = (['log', 'warn', 'error'] as const).map(m => vi.spyOn(console, m).mockImplementation(() => undefined));
       try {
         const { core } = await extractSample(work, rev, path.join(mkdtempSync(path.join(d, 'x-')), 'data'));
-        // as CI tells one from another (ci/warnings.ts): its code, its source, its message with the digits masked
-        const said = (level: string) => core.diagnostics.filter(x => x.level === level).map(x => `${x.code} ${x.src?.path ?? '-'}: ${x.message.replaceAll(work, '<work>').replace(/[0-9]+/g, '#')}`).sort();
+        // as CI tells one from another (ci/warnings.ts): its code, its source, its message with the work directory and the digits masked
+        const said = (level: string) => core.diagnostics.filter(x => x.level === level).map(x => `${x.code} ${x.src?.path ?? '-'}: ${x.message.replace(/\/\S*\/repos-[^/]+\//g, '<work>/').replace(/[0-9]+/g, '#')}`).sort();
         const of = <T>(id: string) => core.entities.find(e => e.id === id) as T | undefined;
         return { ledger: Object.fromEntries(refs.ledger), refs: judged.lines.filter(l => /^error:/.test(l)), failed: judged.failed, errors: said('error'), warnings: said('warning'), of };
       } finally {
@@ -214,9 +218,9 @@ describe('a project founded on the ledger, from its founding commit to its secon
       'docs/governance/metadata.md': metadata,
       'docs/governance/tracking.md': after(read('docs/governance/tracking.md'), /^\| kyto \| 0\.1 \| 影子 \|$/, `| ${P} | 0.1 | 台账 |`),
       'progress/README.md': after(read('progress/README.md'), /^\| casξ · kyto \|/, overviewRow('0.1')),
-      [`plans/${P}-0.1.md`]: plan('0.1'), [`progress/projects/${P}-0.1.md`]: pointerPage(P, '0.1'),
+      [`plans/${P}.md`]: deliveryPlan(['0.1']), [`plans/${P}-target-scope.md`]: SCOPE, [`plans/${P}-0.1.md`]: plan('0.1'), [`progress/projects/${P}-0.1.md`]: pointerPage(P, '0.1'),
       [FOUNDING]: page({ kind: 'founding', date: '2026-12-24', projects: `[${P}]`, findings: '[ZD-01]', resolves: '[OD-Z01, OD-Z02]', adrs: '[ADR-0001]' }, `# ${P} 立项\n\n登记了 ZD-01；决定见 OD-Z01、OD-Z02。`),
-      [ADR]: page({ kind: 'adr', status: 'accepted', date: '2026-12-24', projects: `[${P}]`, concludes: '[OD-Z01]' }, `# ADR-0001：${P} 立项\n\n- 日期：2026-12-24（America/Los_Angeles）\n\n## 决策\n\n1. 立项。`),
+      [ADR]: page({ kind: 'adr', status: 'accepted', date: '2026-12-24', projects: `[${P}]`, concludes: '[OD-Z01]' }, `# ADR-0001：${P} 立项\n\n- 日期：2026-12-24（America/Los_Angeles）\n- 状态：已采纳（经负责人批准后合并）。\n\n## 决策\n\n1. 立项。`),
     });
     await walked(founding);
     // before anything of it is registered: no error of the numbers the founding names
@@ -256,7 +260,7 @@ describe('a project founded on the ledger, from its founding commit to its secon
     const instantiated = await merge('instantiate-0.2', {
       'docs/governance/tracking.md': read('docs/governance/tracking.md').replace(`| ${P} | 0.1 | 台账 |`, `| ${P} | 0.2 | 台账 |`),
       'progress/README.md': read('progress/README.md').replace(overviewRow('0.1'), overviewRow('0.2')),
-      [`plans/${P}-0.2.md`]: plan('0.2'), [`progress/projects/${P}-0.2.md`]: pointerPage(P, '0.2'),
+      [`plans/${P}.md`]: deliveryPlan(['0.1', '0.2']), [`plans/${P}-0.2.md`]: plan('0.2'), [`progress/projects/${P}-0.2.md`]: pointerPage(P, '0.2'),
     });
     await walked(instantiated);
     expect(await submit('slots.set', P, { stage: '0.2', slots: 3, decision: 'OD-Z01', date })).toBe('stored');
@@ -265,9 +269,15 @@ describe('a project founded on the ledger, from its founding commit to its secon
     expect(await submit('claim.propose', second2, { claim: 'start', record: start.replace('t00', 't00-0.2'), values: {} })).toBe('stored');
     await exported();
     const third = await readings(instantiated);
-    // the seed is no whole koine: the errors it has before the founding are these, and no reading adds one, nor a warning
-    expect({ before: before.errors.map(x => x.split(' ')[0]), founding: news(first), 'first task': news(second), 'second stage': news(third) })
-      .toEqual({ before: ['adr-numbering'], founding: nothing, 'first task': nothing, 'second stage': nothing });
+    // the seed is no whole koine (plans and overview without the pages they link): it has errors of these codes before the
+    // founding, and no reading adds an error of any code, nor a warning
+    expect({ before: [...new Set(before.errors.map(x => x.split(' ')[0]))], founding: news(first), 'first task': news(second), 'second stage': news(third) }).toEqual({
+      before: [
+        'adr-numbering', 'cas-ref-undefined', 'catalog-ids', 'documents-table', 'frozen-digest', 'link-target-missing', 'readme-record-link', 'readme-state-stale', 'stage-range-undefined',
+        'stage-reference-undefined', 'system-plan-missing', 'system-range-undefined', 'system-reference-undefined',
+      ],
+      founding: nothing, 'first task': nothing, 'second stage': nothing,
+    });
 
     // --- both stages' pages, with the numbers registered; a decision's 记入 is the founding ADR, else the founding record
     const status = async (stage: string) => (await git(ready.origin, 'show', `ledger:snapshot/${P}-${stage}/status.md`)).split('\n').filter(l => /^\| (?:ZD-|OD-Z|kzeta\/)/.test(l));
