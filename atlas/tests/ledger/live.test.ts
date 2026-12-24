@@ -196,7 +196,7 @@ describe('a page cut off three times and a page loaded at the end (D2)', () => {
     await held(76);
 
     const b = page(second.pages);
-    await until('page B is loaded', () => b.live.get().phase === 'live');
+    await until('page B is loaded, with the last events', () => b.live.get().recent !== null);
     const [x, y] = [a.live.get(), b.live.get()];
     expect(jcs(x.projection)).toBe(sample.final);
     expect(jcs(y.projection)).toBe(sample.final);

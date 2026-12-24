@@ -4283,18 +4283,23 @@ An open page follows the ledger and a few facts beside it without loading again 
   until there is something new.
 - The page's side is `src/data/live.ts`: it loads the projection and the topics once from the top, applies
   the events that follow with `applyEvent`, and gives out one immutable snapshot per answer (`useLive()`:
-  `phase`, `since`, `build`, `stale`, `seq`, `hash`, `at`, `projection`, `topics`; an older snapshot never
-  changes). After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds; a request
-  without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In the
-  background it asks nothing, but for the first load of a page opened there. It loads from the top again when
-  the server says so, when an event does not continue the hash held, or when the server's version (`build`)
-  changed; `stale` then says that the page itself is an older one. An expired login ends it, and the page
-  stays; a 404 before any answer (a server without the path) ends it too. The module takes the network,
-  the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's and starts
-  the site's one channel once `core.json` is in.
+  `phase`, `since`, `heard`, `build`, `stale`, `seq`, `hash`, `at`, `spec`, `projection`, `recent`,
+  `topics`; an older snapshot never changes). `recent` is the last events, 500 at most, for what the
+  projection does not keep (the event a fact comes from, a pending claim, a rejection): right after a load
+  from the top the page asks for those before it, three times at most with an ordinary request between two;
+  without them `recent` stays `null` and the page goes on. In an interruption `since` is when it was noticed
+  and `heard` when the last answer came, which is from when the data is: hours before, for a page that was
+  in the background. After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds;
+  a request without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In
+  the background it asks nothing, but for the first load of a page opened there. It loads from the top again
+  when the server says so, when an event does not continue the hash held, or when the server's version
+  (`build`) changed; `stale` then says that the page itself is an older one. An expired login ends it, and
+  the page stays; a 404 before any answer (a server without the path) ends it too. The module takes the
+  network, the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's
+  and starts the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
-  of main the bundle was made from, and whether the channel is interrupted) and the refresh button's mark.
-  The pages themselves still read the bundle.
+  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark and
+  [the board of the overview](#the-board-of-the-overview). The other pages still read the bundle.
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
   `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
@@ -4316,6 +4321,54 @@ Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tes
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
 same state, that of the sample), `tests/site/pusher-status.test.ts`, `e2e/live.spec.ts` and
 `deploy/tests/test_live.py` (the server's side).
+
+### The board of the overview
+
+The overview (`/`) says at its top what is wrong now, what waits for the owner and where each task in progress
+stands (koine/0.4/A01/T00). `src/board/` works it out in the browser, in pure functions of the bundle and the
+channel's snapshot; nothing of it is written by hand or read from a text, a title or a narrative cell.
+
+| What | From |
+| --- | --- |
+| a task's state, batch, phase and round, what it waits for, the open decisions | the projection |
+| N of 批 k/N, the queue, dependencies, criteria, titles | the bundle: the records' `batches` (`plan.ts`, the same plan as `ledger/plan.ts`), the task rows |
+| the next step: start, open a batch, close, pass a gate, unblock | `nextSteps` of `shared/ledger/next.ts` on the two above |
+| pull requests and checks; whether the Mac is there | the topics `github` and `mac` ([deploy/README.md](deploy/README.md#server)) |
+| `台账#seq` of a card, rejected claims, the question of a decision the bundle does not have yet | `recent` |
+| updates that fail, an export that lags | the topic `status`, the bundle's diagnostic `ledger-export-lag` |
+
+- `board(atlas, live)` (`board.ts`) gives the cards of 待你决定 and, by project, a row for each task in progress
+  and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top (two lines shown, the
+  others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
+  projection's task states, for the project cards' counts.
+- The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
+  task, a question that a task with a row is named in or waits for), the longest first by the seq of its
+  event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
+  last, so that many old ones hide nothing.
+- A task is in progress from its effective start to its close. One with a single record is too once its
+  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4); the
+  counts of its version still have it as planned, as the ledger does.
+- Two cards may be about one task: a batch in `awaiting-owner` has its card also where an open decision
+  names the task, since nothing says whether the decision asks about that merge.
+- Without `recent` no task is said to be one to close: whether its close is claimed already only the events
+  tell.
+- The strip says in small print what is neither wrong nor known to be right: a source not read, a main of
+  which checks were cancelled or none has run, how far back rejections are looked for. Of the events only
+  those of the main group are read; what a project in shadow mode tries is not shown.
+- A pull request belongs to a task in two cases only: the task waits for it (the `on` of its wait), or its
+  branch in koine's repository carries the task's number in the fixed form and the ledger has that task. Any
+  other is listed on the project's card, not guessed; so it is for a project that is not switched.
+- Two things are as old as the bundle: a record merged just now counts in 批 k/N, and in whether the next
+  batch can open, only once the next bundle is in. Until then the row says 等数据更新.
+- A project that is not switched has no phases: its open decisions and its tasks in progress come from the
+  bundle, and its card says so. Without the channel, or with no ledger behind it, every project reads as the
+  bundle has it, and 待你决定 says so.
+- After an interruption the last state read stays, with the time of the last answer. On a past day (`?asof=`) none of this is shown.
+
+Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `tests/fixtures/board/sample.ts`),
+`tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
+(the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
+(the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
 
 ### Shadow comparison
 

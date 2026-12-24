@@ -20,7 +20,7 @@ data (the bundles and the run table).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
@@ -82,12 +82,24 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. Today there is
-  one, `status`, the same value as `/api/status`. To add one, call `hub.publish("<name>", value)`
-  (JSON) once at the start and again whenever the value may have changed, as `make_servers` does for
-  `status`; a value equal to the current one wakes nobody, and the endpoint does not change. `mark` is
-  opaque: it belongs to one start of the server, and an unknown one (after a restart) brings every topic
-  once more.
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are three:
+  `status`, the same value as `/api/status`, `github`, and with a ledger also `mac` (next table). To add
+  one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
+  changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
+  endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
+  (after a restart) brings every topic once more.
+
+  | Topic (`atlas_server/signals.py`) | Value |
+  |---|---|
+  | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks"}], "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; the other two are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict |
+  | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
+
+  A pull request from a fork is left out, with no count of it, and a check whose origin is not `own` does
+  not count. GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
+  the least, and the last change is always read. A contact is any request on port 8081 with a valid token, also one
+  that is then refused; the ledger agent there makes one at least every minute. Neither topic is stored: both are
+  worked out again at the start. A server without a ledger has no `mac`: without the agent, the pusher's contacts
+  every ten minutes would say nothing.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
   `after` is still required but not looked at.
 - **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
@@ -971,6 +983,18 @@ deployment is recorded, not here.
    delivery of status `202` is a lost one. The table by commit, with its p50 and p95, goes into the record of koine/0.4/A00/T00;
    0.4's checkpoint record adds it to the replay's times of the same merges.
 
+22. **The overview's topics** (koine/0.4/A01/T00). They come with the image (item 1) and need nothing else: no new
+   setting, and the ledger agent is not installed again. `github` stays `empty` until the run table has rows (items
+   14 to 18). Check, with the `cookie` file of item 13:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; t = json.load(sys.stdin)["topics"]; print(t["mac"], t["github"]["state"], len(t["github"].get("pulls", [])))'
+   ```
+
+   `mac` is `online` within a minute or two of the start. The number is that of our open pull requests in the
+   repositories of `--hooks-repos`; push to one of them, and the overview shows its checks running without a reload.
+   With the agent and the pusher stopped, `mac` turns `offline` after five minutes, and the overview says so at its top.
+
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
@@ -1106,16 +1130,18 @@ python3 pgtemp.py stop --dir <that directory>
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
 TypeScript contract), the pages and the upload (outpost header, headers, gzip, ETag, history fallback, token
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
-re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of
-events kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), GitHub's
-events (signatures and refusals, the four kinds of row by delivery and by backfill, which version stays,
-whose a row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of
-too many), the pusher (deterministic tarball, refusal of invalid bundles, the volume check, the token sources, change
-detection and mirror isolation against local git remotes and a local server, dry runs, the lock, and the
-killing of a command's process group at its time limit and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
-a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
-lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
-heavy-jobs lock.
+re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of events
+kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), GitHub's events
+(signatures and refusals, the four kinds of row by delivery and by backfill, which version stays, whose a
+row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of too many),
+the topics `github` and `mac` (which checks count, a table that is empty or cannot be read, many changes at
+once, a silence and the contact that ends it, the stop), the pusher (deterministic tarball, refusal of
+invalid bundles, the volume check, the token sources, change detection and mirror isolation against local
+git remotes and a local server, dry runs, the lock, and the killing of a command's process group at its time
+limit and on a stop signal), and the ledger's store (the table and its checks at start, the single writer, a
+rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a lost or
+read-only store, the connection settings and rules). On the shared Mac, run them through the heavy-jobs
+lock.
 
 ## The site's side
 

@@ -15,6 +15,7 @@
 # exists, once, and that every test of every spec file is either listed or named in the comment at the end;
 # a templated title counts as the titles it makes.
 
+board.spec.ts
 canvas-layers.spec.ts
 entity.spec.ts
 findings-source.spec.ts
@@ -106,7 +107,6 @@ timeline.spec.ts › 开工 and 关闭 count the extractor’s marks; compare co
 #   overview.spec.ts › version-kosmo06 renders (dark)
 #   overview.spec.ts › version-kyto02 renders (light)
 #   overview.spec.ts › version-kyto02 renders (dark)
-#   overview.spec.ts › overview shows freshness, project cards, stages and registers
 #   overview.spec.ts › project page shows the version track, current milestones and registers
 #   overview.spec.ts › frozen project names its freeze point and successor
 #   overview.spec.ts › version page: stream filter, relation details, burn-up table and scope filter

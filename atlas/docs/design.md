@@ -97,6 +97,9 @@ scripts/               fixture bundle for the site, golden samples of the slice 
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
+src/data/              the site's data: the bundle and the live channel
+src/board/             what the overview says is wrong, waits for the owner and is in progress: pure
+                       functions of the bundle and the live channel's snapshot
 e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
@@ -130,7 +133,7 @@ static hosting without SPA fallback):
 
 | Route | View |
 | --- | --- |
-| `/` | 总览: project cards (current version progress ring, active slots, blocked, last change), R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/` | 总览: what is wrong now, what waits for the owner, project cards (current version progress ring, a row per task in progress with its batch, phase, checks and whom it waits for, blocked, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |

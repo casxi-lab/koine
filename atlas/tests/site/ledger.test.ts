@@ -56,6 +56,8 @@ describe('the source mark (no 39; ADR-0076 decision 15)', () => {
     const main = 'b'.repeat(40);
     expect(sourceMark({ src: { repo: 'casxi-build', sha: main, path: 'progress/projects/kalyx-0.2.md', line: 3 } }, INFO, REPOS)).toMatchObject({ text: `main@${main.slice(0, 7)}`, href: `${BASE}/commit/${main}`, ledger: false });
     expect(sourceMark({ src: { repo: 'krepi', sha: main, path: 'README.md' } }, undefined)?.text).toBe(`krepi@${main.slice(0, 7)}`);
+    // another file of the branch: not a page, and not main's
+    expect(sourceMark({ src: { repo: 'casxi-build', sha: L, path: 'HEAD.json' } }, INFO, REPOS)).toMatchObject({ text: `ledger@${L.slice(0, 7)}`, href: `${BASE}/blob/${L}/HEAD.json`, title: `读自 ledger 分支的提交 ${L.slice(0, 7)}`, ledger: true });
     expect(sourceMark({}, INFO)).toBeUndefined();
   });
 
