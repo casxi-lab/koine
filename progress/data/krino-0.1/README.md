@@ -9,4 +9,4 @@
 | 文件 | 内容 | 列 | 维护 |
 | --- | --- | --- | --- |
 | [e00-t00-readings.tsv](e00-t00-readings.tsv) | `krino/0.1/E00/T00` [开工记录](../../history/krino/2026-12-23-e00-t00-start.md) 的附表：D1–D5 各条怎样读、怎样数，两份语料的组成，以及核心库 `.olean` 的个数 | `reading_id`、`criterion`、`reading`、`basis` | 随该记录冻结，不再改，共 18 行；`reading_id` 只在本表内有效；`basis` 是读法的依据 |
-| [e00-t00-sources.tsv](e00-t00-sources.tsv) | 同一记录冻结的 D1 清单：研究引用的上游源码行，分导出版本头、`Lean.runMain`、检查器退出码、githash 与 `.olean` 头四类 | `source_id`、`topic`、`claim`、`upstream`（列表）、`cited_in`（列表） | 开工时定 32 行，行不增不减，结果写在批次记录的附表；`claim` 是研究的说法；`upstream` 写作 `仓库@标签或提交:路径:行`，研究没有给行号的只写路径；`cited_in` 是研究中引它的行 |
+| [e00-t00-sources.tsv](e00-t00-sources.tsv) | 同一记录冻结的 D1 清单：研究引用的上游源码行，分导出版本头、`Lean.runMain`、检查器退出码、githash 与 `.olean` 头四类 | `source_id`、`topic`、`claim`、`upstream`（列表）、`cited_in`（列表） | 开工时定 34 行，行不增不减，结果写在批次记录的附表；`claim` 是研究的说法；`upstream` 写作 `仓库@标签或提交:路径:行`，研究没有给行号的只写路径；`cited_in` 是研究中引它或复述它的行 |
