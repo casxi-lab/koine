@@ -65,7 +65,7 @@ const listed = (paths: ReadonlySet<string>, path: string) =>
  *   `origin/main` by default, the revision of `--ref`, the working tree's HEAD with `--worktree`.
  *   A commit the clone holds but that head does not contain (history rewritten since, an unmerged
  *   branch) is treated like one the clone does not have, so the answers do not depend on which
- *   objects a clone happens to keep. One read-only `git merge-base --is-ancestor` per commit.
+ *   objects a clone happens to keep. One `git rev-list` of the head per repository.
  * - A repository read at a named revision (`pinned`) answers `ever` from the refs it would have
  *   with that revision as origin/main: every ref except origin/main and origin/HEAD, plus the head.
  * - casxi-build read from a working tree (`snap.worktree`) also counts the working tree's tracked
@@ -81,18 +81,10 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
     tracked ??= ctx.snap.list().then(ps => new Set(ps));
     return tracked;
   };
-  const reachable = new Map<string, Promise<boolean>>();
-  const fromHead = (repo: GitRepo, key: string, commit: string) => {
+  /** Whether `commit` (a full SHA) is reachable from the head read. */
+  const fromHead = async (repo: GitRepo, key: string, commit: string) => {
     const head = heads.get(key);
-    if (!head) return Promise.resolve(false);
-    if (commit === head) return Promise.resolve(true);
-    const k = `${key}\u0000${commit}`;
-    let p = reachable.get(k);
-    if (!p) {
-      p = repo.tryRun(['merge-base', '--is-ancestor', commit, head]).then(o => o !== undefined);
-      reachable.set(k, p);
-    }
-    return p;
+    return !!head && (commit === head || (await repo.ancestors(head)).has(commit));
   };
   const full = new Map<string, Promise<string | undefined>>();
   /** Full SHA of `rev` when it is a commit reachable from the head read, else undefined. */
@@ -102,7 +94,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
     if (!p) {
       const repo = repoOf(key);
       p = repo
-        ? repo.resolveRef(rev).then(async c => (c && (await fromHead(repo, key, c)) ? c : undefined))
+        ? repo.lookup(`${rev}^{commit}`).then(async c => (c && (await fromHead(repo, key, c.sha)) ? c.sha : undefined))
         : Promise.resolve(undefined);
       full.set(k, p);
     }
@@ -110,6 +102,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
   };
   const changedCache = new Map<string, Promise<ReadonlySet<string> | undefined>>();
   const everCache = new Map<string, Promise<boolean>>();
+  const lastCache = new Map<string, Promise<string | undefined>>();
   let baseTree: Promise<Map<string, string>> | undefined, worktreeTree: Promise<Map<string, string>> | undefined;
   return {
     head: key => heads.get(key),
@@ -137,7 +130,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
           const args = meta?.parents.length
             ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '-z', meta.parents[0], commit]
             : ['diff-tree', '-r', '--root', '--no-commit-id', '--name-only', '-z', commit];
-          const out = await repo.tryRun(args);
+          const out = await repo.fixed(args);
           return out === undefined ? undefined : new Set(out.split('\0').filter(x => x !== ''));
         })();
         changedCache.set(k, p);
@@ -148,19 +141,26 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
       const repo = repoOf(key);
       const commit = await resolve(key, rev);
       if (!repo || !commit) return undefined;
-      const o = await repo.readObject(`${commit}:${path.replace(/\/$/, '')}`);
+      const o = await repo.lookup(`${commit}:${path.replace(/\/$/, '')}`);
       const inCommit = !!o && (path.endsWith('/') ? o.type === 'tree' : o.type === 'blob' || o.type === 'tree');
       const files = commit === heads.get(key) ? worktreeFiles(key) : undefined;
       return inCommit || (files ? listed(await files, path) : false);
     },
-    async lastAt(key, path) {
-      const repo = repoOf(key);
-      const head = heads.get(key);
-      if (!repo || !head) return undefined;
-      const out = await repo.tryRun(['log', '-1', '--format=%H %P', head, '--', path.replace(/\/$/, '')]);
-      const [c, parent] = out?.trim().split(/\s+/) ?? [];
-      for (const rev of [c, parent]) if (rev && (await this.exists(key, rev, path))) return rev;
-      return undefined;
+    lastAt(key, path) {
+      const k = `${key}\u0000${path}`;
+      let p = lastCache.get(k);
+      if (!p) {
+        p = (async () => {
+          const repo = repoOf(key);
+          const head = heads.get(key);
+          if (!repo || !head) return undefined;
+          const [c, parent] = await repo.lastChange(head, path.replace(/\/$/, ''));
+          for (const rev of [c, parent]) if (rev && (await this.exists(key, rev, path))) return rev;
+          return undefined;
+        })();
+        lastCache.set(k, p);
+      }
+      return p;
     },
     ever(key, path) {
       const k = `${key}\u0000${path}`;

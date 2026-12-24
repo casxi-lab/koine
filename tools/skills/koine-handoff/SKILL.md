@@ -24,7 +24,7 @@ casξ 的任务会话或项目会话要把手上的工作交给别的会话或�
    - 只在本账号会话记忆中、接手方要用的做法；仓库或项目组 `AGENTS.md` 已经写了的，只写链接或路径；
    - 用量：本窗口用了多少，额度何时恢复（koine 照 [`tools/skills/koine-line/SKILL.md#停下`](../koine-line/SKILL.md#停下) 第 24 步报告）。
 
-   以上工作状态、等负责人回答的事与告知三项，未切换的项目照状态页与消息写；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目照台账的快照写（`ledger` 分支 `snapshot/<项目>-<阶段>/` 的 `tasks.tsv`、`decisions.tsv`、`notices.tsv`，[`docs/governance/metadata.md#t56-台账快照任务`](../../../docs/governance/metadata.md#t56-台账快照任务) 起），项目会话交出时另写本项目租约的状态（各前缀剩余的号段，`leases.tsv`，取代“下一个空号”）与台账代理的待发队列为空（`npm run -s ledger:write -- flush` 的回答不报待发的事件）。
+   以上工作状态、等负责人回答的事与告知三项，未切换的项目照状态页与消息写；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目照台账的快照写（`ledger` 分支 `snapshot/<项目>-<阶段>/` 的 `tasks.tsv`、`decisions.tsv`、`notices.tsv`，[`docs/governance/metadata.md#t56-台账快照任务`](../../../docs/governance/metadata.md#t56-台账快照任务) 起），项目会话交出时另写本项目租约的状态（各前缀剩余的号段，`leases.tsv`，取代“下一个空号”；已经给了任务会话、还没有登记的号是哪几个、在谁手里）与台账代理的待发队列为空（`npm run -s ledger:write -- flush` 的回答不报待发的事件）。
 6. 本会话自己把这次交出告知交接说明列出的项目会话：告知写哪几项、怎样找到它们、找不到或不确定时怎样办，以及交出之后本会话还能不能推进交出的工作、动交接说明列出的 worktree，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“交接说明”一条。然后告诉负责人交接说明的路径、交给谁、已告知哪几个会话、要经负责人转告的是哪几个、告知全文在哪里，以及还要负责人做的事（如另开会话）；用量照第 5 步最后一项一并报告。交出之后本会话还收到给交出的工作的告知：接手之前与接手之后各怎样办、怎样找到接手方、找不到或不确定时怎样办，以及追记在哪里，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“交接说明”一条。
 
 ## 接手

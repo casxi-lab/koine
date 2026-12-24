@@ -35,6 +35,7 @@ import { OldReading, readAdrText } from '../old-reading/index.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { historyRun, tableSpec } from '../lib/spec.ts';
 import type { GitCommit } from '../lib/git.ts';
+import { readLeaf, type Facts, type Leaf } from '../lib/memory.ts';
 import { parseMd, plainText, type HeaderBullet, type MdDoc, type MdListItem, type MdSection } from '../../parse/md.ts';
 import { enumerated, metadataRules, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
 import { vocab } from '../lib/vocab.ts';
@@ -865,6 +866,12 @@ export interface AdrsPart extends Part {
   adrs: AdrX[];
 }
 
+/** One ADR: nothing but its text (lib/memory.ts); what other ADRs and git say of it is added after. */
+const ADR: Leaf<{ path: string; text: string }, Facts, ParsedAdr> = {
+  name: 'adr',
+  read: ({ path, text }, _facts, { ctx, rules, old }) => parseAdr(text, path, ctx, rules, old),
+};
+
 export async function extractAdrs(ctx: ExtractCtx, old: OldReading = new OldReading()): Promise<AdrsPart> {
   const paths = (await ctx.snap.list(DECISIONS_DIR)).filter(p => /^docs\/decisions\/[^/]+\.md$/.test(p));
   const [texts, { rules }] = await Promise.all([Promise.all(paths.map(p => ctx.snap.readText(p))), readMetadataRules(ctx)]);
@@ -876,7 +883,7 @@ export async function extractAdrs(ctx: ExtractCtx, old: OldReading = new OldRead
       diagnostics.push(diag('error', 'adr-unreadable', `${path}: listed but not readable`, ctx.src(path)));
       return;
     }
-    parsed.push(parseAdr(text, path, ctx, rules, old));
+    parsed.push(readLeaf(ADR, { path, text }, {}, { ctx, old, ...(rules ? { rules } : {}) }));
   });
   try {
     const log = await firstParentHistory(ctx, { paths: [DECISIONS_DIR.slice(0, -1)] });

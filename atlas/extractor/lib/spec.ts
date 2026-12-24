@@ -35,9 +35,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import type { Diagnostic, ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
+import { parsePage } from './memory.ts';
 import { readThreeCellWords, type ThreeCellWords } from './three-cells.ts';
 
 export const SPEC_PAGE = 'docs/governance/metadata.md';
@@ -182,14 +183,17 @@ export class TableSpec {
   }
 
   /**
-   * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
+   * A digest of everything the spec gives (cache keys of parses that read it, and part of the fingerprint by which a
+   * session keeps or forgets all it has read, main.ts `openReading`): of the columns' 说明 cells
    * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
    * in them do not change it; and the words of 三格的文法 (`threeCells`), which the target scopes are read by.
    * Where a type's section stands on the page (`line`) is left out, as `repoKeyLines` is: a paragraph added above
-   * the tables changes no parse. The two caches keyed by the digest hold no line of the page: the timeline's pages
-   * (timeline.ts, `timeline-page`: rows with the lines of their own status page) and the ledger's plans read as
-   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget). Only the diagnostics of the
-   * current run name these lines (`parseTableSpec`, sources/readings.ts, sources/plans-projects.ts), and none of them is cached.
+   * the tables changes no parse. What is kept by the digest holds no line of the page: the timeline's pages
+   * (timeline.ts, `timeline-page`: rows with the lines of their own status page), the ledger's plans read as
+   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget) and the results a session
+   * remembers (lib/memory.ts). Only the diagnostics of the current run name these lines (`parseTableSpec`,
+   * sources/readings.ts, sources/plans-projects.ts), and none of them is kept. So a part of the spec that a parse reads
+   * must stay in the digest: a session would go on with results read by the old one.
    */
   get fingerprint(): string {
     if (this.fp === undefined) {
@@ -213,7 +217,7 @@ const DASH = (s: string) => s === '' || s === '—';
  * the diagnostics name each type or key table the extractor reads that cannot be read.
  */
 export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const unread = (what: string, line?: number) =>
     diagnostics.push(diag('warning', 'spec-type-unread', `${SPEC_PAGE}: ${what}; the tables of that type are not read`, ctx.src(SPEC_PAGE, line)));

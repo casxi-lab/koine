@@ -275,8 +275,9 @@ class _Damaged(Exception):
     pass
 
 
-# What SQLite says of a file that is no run table; SQLITE_ERROR for one that is a database but not as SCHEMA makes it.
-DAMAGE = (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR)
+# What SQLite says of a file that is no run table: SQLITE_ERROR for one that is a database but not as SCHEMA makes it,
+# and no code (0) when Python cannot decode a text of it.
+DAMAGE = (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR, 0)
 
 
 def _code(e):
@@ -503,8 +504,8 @@ class Runs:
         try:
             try:
                 self._connect()
-            except (sqlite3.Error, _Damaged) as e:
-                if not isinstance(e, _Damaged) and _code(e) not in DAMAGE:
+            except (sqlite3.Error, UnicodeDecodeError, _Damaged) as e:  # the second of a message that quotes the file
+                if isinstance(e, sqlite3.Error) and _code(e) not in DAMAGE:
                     raise  # the disk, the rights, the descriptors or another process: the file may well be good
                 self.log(f"inbound: the run table is damaged ({_name(e)}); a new one takes its place")
                 for suffix in ("-wal", "-shm", ""):  # the file last: without it a log left behind belongs to nothing
@@ -519,9 +520,14 @@ class Runs:
         try:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("PRAGMA synchronous = FULL")
-            if not db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
-                first = f"INSERT INTO meta VALUES ('{secrets.token_hex(8)}', 0);"
-                db.executescript(f"BEGIN IMMEDIATE; {SCHEMA} {first} COMMIT;")
+            tables = "SELECT 1 FROM sqlite_master LIMIT 1"
+            if not db.execute(tables).fetchone():
+                db.execute("BEGIN IMMEDIATE")
+                if not db.execute(tables).fetchone():  # another server that starts too may have made them just now
+                    for statement in SCHEMA.split(";"):
+                        db.execute(statement)
+                    db.execute("INSERT INTO meta VALUES (?, 0)", (secrets.token_hex(8),))
+                db.execute("COMMIT")
             if (db.execute("PRAGMA user_version").fetchone()[0] != VERSION
                     or db.execute("PRAGMA integrity_check(1)").fetchone()[0] != "ok"):  # quick_check skips the indexes
                 raise _Damaged

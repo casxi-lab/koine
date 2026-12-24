@@ -46,6 +46,7 @@ npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
+npm run -s incremental -- --rev <commit> --from-atlas <dir> [--session [--cases]] --work <dir>  # another checkout's extractor against this one, over main's last merges (below)
 npm run -s record:heads -- [--data <dir>] [--repo <koine clone>]  # every record of a bundle against its front matter (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -98,8 +99,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - `--worktree <dir>` reads koine from the working tree whose top level is `<dir>`: the files in
   its index (staged new files included; untracked, ignored and deleted files not) at their
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
-  `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
-  repository: it runs only read-only git commands (`ls-files` without a file system monitor,
+  `--ref casxi-build=…`. Of koine's files that are not documents (a data file, source code, anything
+  under `atlas/`) the bundle has no text: `npm run slice` reads one that a `context` entry names
+  through git, as committed at the HEAD the bundle was read at, so commit a change to it before
+  building the bundle, and build again after a later one (context entries, below). The extractor
+  writes nothing to the working tree, its index or the repository: it runs only read-only git
+  commands (`ls-files` without a file system monitor,
   `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`, `merge-base`) with
   `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. History (the timeline, the
   records' additions and amendments, document and ADR changes) is that of the working tree's HEAD
@@ -318,7 +323,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   table give of a project has the default mark.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
-  HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
+  HEAD with `--worktree`; one `git rev-list` of that head per repository). A commit that head does
   not reach is treated like one the repository does not have, whether or not the clone still holds
   the object (history rewritten since, a branch never merged), so a fresh clone and an old one give the
   same bundle: the pin front matter writes stays (`artifact-unconfirmed`, above); in a record without
@@ -1498,6 +1503,44 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
 - Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
 
+`npm run incremental` (`ci/incremental.ts`; koine/0.4/A00/T02) checks that a change to the extractor leaves
+its output as it was: it reads koine at each of the last `--steps` merges (default 30) of `--rev`'s first-parent
+chain with the extractor of another checkout and with this one's, and compares the two bundles, their entities,
+edges and diagnostics as `npm run diff` does and every file byte for byte:
+
+```sh
+npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main-worktree/atlas --work /path/to/scratch/incremental
+```
+
+- `--from-atlas` and `--work` are as for `npm run diff`, as are the repositories read and the ledger export, one
+  per step for both sides. `--shard <i>/<n>` takes every n-th step, from the i-th on.
+- With `--session`, this checkout's side is one session ([Sessions](#sessions)) that reads the steps one after the
+  other, up to the last of the shard and those of the other shards too, instead of a new process at each step;
+  `--from-atlas` is then this checkout unless given, so the comparison is of the session with a full extraction.
+- With `--session --cases`, one more step for each row of `progress/data/koine-0.4/a00-t02-cases.tsv` at the last
+  merge (`ci/cases.ts`): eight changes of one file, each made there as the merge of one pull request, and the `ledger`
+  branch one export forward (to the next export after the last merge's, or to that one from the one before it when there
+  is none). Then the step `rebuild` (`ci/rebuild.ts`): the repository of the case `contract` removed and cloned again at
+  the same path, one change ahead, in a copy in the work directory. Each is read by a session that goes on from the last
+  merge, and the steps are divided among the shards after the merges. No branch has the commits, but they are written to
+  the repositories read, so `CASXI_REPOS` names clones of its own.
+- Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json` and `manifest.json`,
+  and with it the SHA-256 the manifest gives of `core.json`.
+- One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
+  and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
+  `to_s`), and how many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
+  After a step that differs come the first of its differences, and its two bundles stay in
+  `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
+  `from.log` and `to.log` there; a session's is its report, whose first line goes to standard error for every step
+  it reads, and what it holds after the step, when it has given its memory back (not counted in `to_s`).
+- The process has a heap limit (`--max-old-space-size`, `package.json`), as a session's has to (Sessions, below); the
+  extractors it starts have none.
+- Exit status: 0 when no step differs; 1 when one does; 2 on a usage error (also fewer merges than `--steps`) or when
+  a reading gives no bundle; 3 on any other failure, as for `npm run query`.
+- `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps, the
+  commit whose extractor is the other one, whether this one's side is a session, and whether it reads the cases) in
+  eight shards, with the public repositories only, as `npm run ci-extract`.
+
 The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
 each place where the old reading of a table and the field written for it differ: the list each
 migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`) froze its project's rows from when it
@@ -1582,16 +1625,16 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      see "Components a task names" above), one section per segment, read through git at the
      commit the bundle read (`Section.src.sha`); first those that a cut or dropped `context`
      segment gives; see below.
-  8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
-     row, its status row and one line of each of its records (as in 4).
-  9. `prerequisite`: each row of a prerequisite table (T06 of koine's
+  8. `prerequisite`: each row of a prerequisite table (T06 of koine's
      `docs/governance/metadata.md`, ADR-0079 decision 8) in which the task or one of its criteria
      waits, once however many of them wait in it and whatever it names, by path and line; see
      below.
+  9. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
+     row, its status row and one line of each of its records (as in 4).
   10. `context`: the entries of the `context` key of the task's latest start record (a single
      record's start part holds the key as a start record does, and counts as one), in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
-- Prerequisite rows (item 9): the source lines of the edges the extractor reads from a prerequisite
+- Prerequisite rows (item 8): the source lines of the edges the extractor reads from a prerequisite
   table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is above), that
   start at the task or one of its criteria (a version's summary of
   them starts at the version). What the task's own row says of what it waits on is in its `task-row`
@@ -1608,8 +1651,9 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   no page of today has it, and only a bundle of a commit before koine's switch gives its edges), a
   cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
   read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
-  holds it). Over the cap the rows come before the `context` segments, which are cut first; a row
-  cut or dropped is listed as the other segments are, with its note.
+  holds it). Over the cap the rows are kept before the dependencies and the `context` segments, which
+  are cut first (koine/0.4/A05/T03); a row cut or dropped is listed as the other segments are, with
+  its note.
 - Component sections (item 7): of each component, first by heading, every level-2 section whose
   heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
   `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
@@ -2116,6 +2160,62 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   only rerun.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
 
+## Sessions
+
+`extractor/session.ts` (`Session`; koine/0.4/A00/T02) reads koine again and again in one process: `run` gives the bundle
+`npm run sync` would give at that moment, through the same `buildBundle`, and reads again only what has changed since
+the run before. `npm run sync` has no session, and nothing of this section applies to it.
+
+- What is kept between two runs: the texts, trees and answers a full SHA determines, and the history read along each
+  head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the results of the disk cache
+  (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave (`extractor/lib/memory.ts`); where the
+  replay of the history ended (`extractor/lib/replay-state.ts`), from which it goes on when the log begins with the same
+  commits and the export still gives them the pages it gave; and the shards of the last bundle
+  (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the join, the checks
+  across pages and the document frequencies of the search are made anew every time.
+- A reader is remembered (`readLeaf`, `remember`, `ofBlob`) only when all it reads is its key, the run's tables, or a
+  question it asks through the facts it is given; each question is kept with its answer and asked again before the
+  result is used, so a file is read again when what it names has come, gone or changed. A new input of such a reader
+  goes into its key or its facts. A reader that is not remembered is run every time.
+- Each run also reads again some of the results it uses, for at most 0.3 s, those compared the longest ago first, and
+  compares; one that differs, or whose blob cannot be read any more, and the session starts over in the same call. These
+  are some 1 to 20 of 31,500: over many runs it finds a value that went bad, but it is no guard against a reader that asks
+  something past its facts.
+- Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
+  histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
+  and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
+  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+- The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
+  are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
+  order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text
+  is that of a new choice.
+- `Session.write` writes the bundle: a document or search shard that holds what it held in the bundle written last is a
+  hard link to that one's file, and its digest is not taken again. The file of a bundle is therefore never changed in
+  place, only removed or replaced; a shard whose last file is gone or not as it was written is written. The other files
+  are written every time.
+- The git commands of a session's readers are started by one small process of its own (`extractor/lib/git-child.ts`):
+  starting one takes some 25 ms of a process of 3 GB, and a run needs some 35.
+- The two `git cat-file` children of a repository are of one run, at most ten in all with five repositories. One that
+  stayed would not see that its repository was removed and cloned again at the same path (every object is then missing to
+  it), nor that a new object made a short SHA ambiguous.
+- The sessions of one process run one after the other, a fork and its session too: the identifiers a run reads by are the
+  process's.
+- Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
+  (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
+  with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
+- A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
+  or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
+  rules, the document rules or the effectivity table), `history` (a repository's head is not ahead of the last one read
+  on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
+  failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
+  time of each part and the memory of the process.
+- `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
+  merges, the changes of one file and a repository cloned again. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
+  `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
+
 ## Parse layer
 
 `parse/` is the one place that imports the Markdown and YAML parse packages: unified, remark-parse,
@@ -2287,7 +2387,8 @@ and their projection.
   `tests/ledger/ledger.test.ts` fails when they differ, and the server's tests
   (`deploy/tests/test_ledger.py`) read the same files, so the two languages agree byte for byte. The
   one ledger test that reads a page of the checkout builds the ledger spec from koine's own
-  `docs/governance/metadata.md`, the page the image is built from.
+  `docs/governance/metadata.md`, the page the image is built from. The answer file beside them,
+  `owner-answers-owner-message.json`, is written by hand (Answer files, in The writing tool, below).
 
 The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
 
@@ -2544,7 +2645,8 @@ has a `stage` writes it. An answer file (`--file` of
 `decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
 path is looked up there first, then from where npm was run (`INIT_CWD`), and a file that lies in that
-directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
+directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below). One that
+cannot be read is refused (exit 1). A `decision.answer`'s is judged as well (Answer files, below).
 Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
 record's pull request opens; on a path ending `-single.md`, there and in `submit`, refused as
 `record new single` refuses the record: Records, below), `submit --draft <file>`, `take <prefix>`,
@@ -2567,6 +2669,18 @@ session, and says nothing of the write that answer is about.
   `expect` is previewed again on what the ledger now holds and sent once more (an id the session gave,
   `--id` or a draft file's, is kept; DD-427), or the guard's reason is reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
+- Answer files (`answerRefusal` in `forms.ts`; koine/0.4/A05/T03 D4). The file of a `decision.answer`, a
+  correction (`--corrects`) too, given on the command line or in a draft file (`submit --draft`), keeps
+  the key table of koine's `metadata.md`, 负责人的回答文件, by the importer's own reading
+  (`nonconformance` in `ledger/import/answers.ts`; Import, below), or it is refused, by the preview as by
+  `--write`: exit 1, naming the file, each key that does not keep it, with the question and the option it
+  is of (`task missing or not text`, `answers item 2 lacks question, options`; one to a line), and what
+  to write for each. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
+  tool judges it before it asks the agent, so while the agent does not answer too. Only the file of a
+  draft given now is read: those the ledger already names are not judged again, nor is the file of
+  `task.pause` or `task.unpause`. What the owner said unasked is written with the same keys (`tool`
+  `对话`, `options` `[]`):
+  `tests/fixtures/ledger/owner-answers-owner-message.json` is a sample, its content invented.
 - The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
   A draft the guards pass has the texts it puts into a status page's table cells checked too: a
   finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
@@ -2666,7 +2780,8 @@ session, and says nothing of the write that answer is about.
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
   that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
   `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
-  there, by an event or by a row imported at its project's cutover, which is the same one on both sides;
+  there, by an event or by a row imported at its project's cutover, which is the same one on both sides
+  (the imported rows of a project not switched yet, or rolled back, do not count: git alone decides there);
   an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
   and the gap before a new ADR file whose number is leased. A number the ledger does not hold is listed
   as ever, and so is a new ADR file whose number a file of the base has. The output says how many were skipped, which, and the seq the ledger was read at; without
@@ -3570,8 +3685,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   given, then the smallest path), the rest `duplicate`, and with different bytes, the id not in the
   manifest, all are `conflict`; last, whether it keeps the key table (required keys, `number` a list
   or `-`, each answer's `header`, `question`, `options` and `answer`, each option's `label` and
-  `description`; `原文无` only in a converted file), its `reason` naming every key that does not,
-  joined by `; `. A file names the decided decisions among the ids of its `number` (a list, or a
+  `description`; `原文无` only in a converted file), its `reason` naming every key that does not (in
+  `answers` with the question's and the option's place, from 1), joined by `; `. A file names the
+  decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that
   holds of `nonconforming` (a file that names it does not conform: it may be a later answer),
   `conflict`, `sha-mismatch`, `no-file`, `filled` (one file), `latest` (several, the latest certain)
