@@ -411,7 +411,7 @@ function conditionLine(r: Reading, c: Condition): ConditionLine {
       if (c.reason) return line(`${waitText(c.reason, c.on[0], c.until)}${c.holds ? '；不挡这一步' : ''}`, last('wait.set'));
       return line('没有停下，也不在等什么', own);
     case 'rounds':
-      if (c.round === null || c.round === undefined) return line(`第 ${c.batch} 批的审查${c.limit === undefined ? '' : ' '}${most}`, lineOf(r, c.on[0]));
+      if (c.round === null || c.round === undefined) return line(`第 ${c.batch} 批的审查，${most}`, lineOf(r, c.on[0]));
       return line(c.holds ? `审查第 ${c.round} 轮，${most}` : `审查到了第 ${c.round} 轮，超过上限 ${c.limit} 轮`, last('batch.phase'));
     case 'record':
       if (c.holds) return line(c.batch ? `第 ${c.batch} 批的记录已合并` : '开工记录已合并', c.on[0] ? lineOf(r, c.on[0]) : own);

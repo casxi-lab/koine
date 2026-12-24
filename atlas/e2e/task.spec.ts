@@ -117,8 +117,11 @@ test('view state lives in the URL', async ({ page }) => {
   await page.goto(`${entityPath(id)}?theme=light`);
   await settle(page);
   const main = page.locator('main');
-  await main.locator('#criteria').getByRole('radio', { name: /已勾选/ }).click();
+  const checked = main.locator('#criteria').getByRole('radio', { name: /已勾选/ });
+  await checked.click();
   await expect(page).toHaveURL(/crit=checked/);
+  // Drawn, before the next click: the router adds a param to those of the page as it was last drawn.
+  await expect(checked).toHaveAttribute('aria-checked', 'true');
   await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(ticked);
   // Selecting a batch in the matrix marks it in the timeline and the URL.
   await main.getByRole('button', { name: /D1 · 批 1/ }).click();
@@ -127,7 +130,7 @@ test('view state lives in the URL', async ({ page }) => {
   // Reload keeps the state.
   await page.reload();
   await settle(page);
-  await expect(main.locator('#criteria').getByRole('radio', { name: /已勾选/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(checked).toHaveAttribute('aria-checked', 'true');
   await expect(main.locator('#batch-1 article')).toHaveClass(/border-ink-1/);
   // Findings filter.
   await main.locator('#findings').getByRole('radio', { name: /登记/ }).click();
