@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseTableSpec, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
+import { parsePlans } from '../../extractor/sources/plans.ts';
 import { checkStages } from '../../extractor/sources/stages.ts';
 import type { ProjectId } from '../../shared/model.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
@@ -61,8 +62,19 @@ describe('the depth limit is the table\'s (T63)', () => {
       message: 'plans/kalyx.md:5: the sentence says 链深上限为 2, the table 链深上限 on line 11 says 3; the table is the limit (T63): leave the number out of the sentence' }]);
     // The other way round, the chain is too long for the table and not for the sentence.
     expect(codes('kalyx', { ...files, ...delivery('kalyx', '链深上限为 3', depthTable(2)) })).toEqual(['stage-depth-differs', 'stage-depth']);
+    // Emphasis or code around the number is the same sentence.
+    for (const n of ['**2**', '`2`']) expect(codes('kalyx', { ...files, ...delivery('kalyx', `链深上限为 ${n}`, depthTable(3)) }), n).toEqual(['stage-depth-differs']);
     // The same number in both, as the seven delivery plans had them from koine#1847 on.
     expect(codes('kalyx', { ...files, ...delivery('kalyx', '链深上限为 3', depthTable(3)) })).toEqual([]);
+  });
+
+  it('is compared with the guardrails only: a note of the table and the other sections may name another number', () => {
+    const files = stage('kyto', 'E', 5);
+    // What kyto may write as its stage 0.2 closes, and what the note says today.
+    const noted = (note: string) => depthTable(5).replace('| 5 | — |', `| 5 | ${note} |`);
+    for (const note of ['0.2 关闭后链深上限为 4', '0.2 关闭时改回 4']) expect(codes('kyto', { ...files, ...delivery('kyto', TOLD, noted(note)) }), note).toEqual([]);
+    expect(codes('kyto', { ...files, ...delivery('kyto', TOLD, `${depthTable(5)}\n## 版本\n\n0.1 的链深上限为 4，0.2 起为 5。\n`) })).toEqual([]);
+    expect(codes('kyto', { ...files, ...delivery('kyto', TOLD, `${depthTable(5)}\n### 精简规则\n\n0.1 的链深上限为 4。\n`) })).toEqual([]);
   });
 
   it('takes only 链深上限为 N for the number of the sentence: kyto\'s sentence goes on about the fifth level and the four of the other chains', () => {
@@ -87,17 +99,25 @@ describe('the depth limit is the table\'s (T63)', () => {
     expect(judged('kyklo', kyklo)).toEqual([]);
   });
 
-  it('is reported when the table is not one row with a positive integer', () => {
+  it('is reported when the table is not one, of one row with a positive integer', () => {
     const table = (...cells: string[]) => `\n#### 链深上限\n\n| 链深上限 | 说明 |\n| --- | --- |\n${cells.map(c => `| ${c} | — |\n`).join('')}`;
     const at = (rest: string) => judged('kalyx', { ...stage('kalyx', 'F', 3), ...delivery('kalyx', TOLD, rest) }).map(d => [d.code, d.line, d.message.split(': ').slice(1).join(': ').split(',')[0]]);
     expect(at(table('2', '3'))).toEqual([['stage-depth-unstated', 9, 'the table 链深上限 (T63) has 2 rows']]);
     expect(at(table())).toEqual([['stage-depth-unstated', 9, 'the table 链深上限 (T63) has 0 rows']]);
-    expect(at(table('2') + table('2'))).toEqual([['stage-depth-unstated', 9, 'the table 链深上限 (T63) has 2 rows']]);
+    // Two tables are named as such, one row in each or none in the first.
+    expect(at(table('2') + table('2'))).toEqual([['stage-depth-unstated', 9, '2 tables 链深上限 (T63) on lines 9 and 15']]);
+    expect(at(table() + table('9'))).toEqual([['stage-depth-unstated', 9, '2 tables 链深上限 (T63) on lines 9 and 14']]);
     for (const cell of ['0', '十二', '—', '-1', '2.5', '']) expect(at(table(cell)), cell).toEqual([['stage-depth-unstated', 11, `"${cell}" of the table 链深上限 (T63) is no positive integer`]]);
   });
 
   it('is not guessed for a project without its delivery plan: the code holds no number', () => {
-    for (const [project, stream] of [['kalyx', 'F'], ['kyto', 'E'], ['koine', 'G']] as const) expect(codes(project, stage(project, stream, 25)), project).toEqual([]);
+    for (const [project, stream] of [['kalyx', 'F'], ['kyto', 'E'], ['koine', 'G']] as const) {
+      const files = stage(project, stream, 25);
+      expect(codes(project, files), project).toEqual([]);
+      // That the page is missing is said by the reader of the plans.
+      const missing = withTableSpec(specOf(SPEC_PAGE_TEXT), () => parsePlans(files, ctx)).diagnostics.filter(d => d.code === 'plan-missing').map(d => d.message);
+      expect(missing, project).toContain(`plans/${project}.md is missing`);
+    }
   });
 
   it('is not judged by a spec that has no T63 yet (a commit before koine#1847), which says so once', () => {
