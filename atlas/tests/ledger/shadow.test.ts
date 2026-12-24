@@ -221,7 +221,7 @@ describe('the daily report (no 125)', () => {
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
     const c = r.cutover('koine', { ...SHADOW, koine: ['0.3', '台账'] });
-    const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    const out = path.join(temp('sr'), 'shadow-2026-12-07.json');
     const { env, done } = runEnv(r);
     const errors: string[] = [];
     const said = vi.spyOn(console, 'error').mockImplementation((...x: unknown[]) => void errors.push(x.join(' ')));
