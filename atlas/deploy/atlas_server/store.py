@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -95,8 +96,12 @@ class Bundle:
 
 
 class Store:
+    """The bundles and the pusher's report. `on_change`, when set, is called without arguments after another
+    bundle became current or a report was stored, on the thread that did it; an error in it is only logged."""
+
     def __init__(self, root, schema=SCHEMA, keep=KEEP_PREVIOUS, limits=None):
         self.root = Path(root)
+        self.on_change = None
         self.schema, self.keep, self.limits = schema, keep, limits or {}
         self.bundles = self.root / "bundles"
         self.staging = self.root / "staging"
@@ -162,7 +167,16 @@ class Store:
         with self.status_lock:
             _write_json(self.root, self.status_file, status)
             self._pusher = status
+        self._changed()
         return status
+
+    def _changed(self):
+        if self.on_change is None:
+            return
+        try:
+            self.on_change()
+        except Exception as e:  # what changed is stored, and stays so
+            print(f"{now_iso()} the notice of a change failed ({type(e).__name__})", file=sys.stderr, flush=True)
 
     # Writing ------------------------------------------------------------------------------
 
@@ -233,6 +247,8 @@ class Store:
         except BaseException:
             self._current, self._previous = old
             raise
+        finally:  # of a failed switch too: a reader may have seen the new bundle meanwhile
+            self._changed()
         for b in previous[self.keep:]:
             shutil.rmtree(b.path, ignore_errors=True)
 

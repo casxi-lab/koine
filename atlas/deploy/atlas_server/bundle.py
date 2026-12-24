@@ -30,8 +30,8 @@ from pathlib import Path
 # shared/model.ts `Core.schema` and extractor/write.ts `Manifest.schema`; tests/test_bundle.py
 # checks that they agree.
 SCHEMA = 1
-MAX_COMPRESSED = 64 << 20
-MAX_UNPACKED = 256 << 20
+MAX_COMPRESSED = 128 << 20
+MAX_UNPACKED = 512 << 20
 MAX_FILES = 4096
 MAX_MANIFEST = 1 << 20
 MANIFEST = "manifest.json"

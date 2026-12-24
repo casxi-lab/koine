@@ -395,6 +395,19 @@ export interface LedgerInfo {
   closedStageFindings?: Record<EntityId, string>;
 }
 
+/**
+ * What the periodic review of the ledger read whose diagnostics the bundle has (Core.ledgerReview; the result file
+ * `npm run sync -- --ledger-review` was given, ledger/review/file.ts): main's commit, the `ledger` branch's commit, its
+ * last seq and its committer time. `failed`: the review did not run to its end, and `ledger-review-failed` says why.
+ */
+export interface LedgerReview {
+  main?: string;
+  ledger?: string;
+  seq?: number;
+  exportedAt?: Time;
+  failed?: true;
+}
+
 /** One component a task names (Task.components). */
 export interface TaskComponent {
   component: EntityId;
@@ -1351,6 +1364,8 @@ export interface Core {
   ids?: BundleIds;
   /** The ledger export read for the switched projects (koine/0.3/A05/T02 D3); absent when none is switched. */
   ledger?: LedgerInfo;
+  /** The periodic review of the ledger whose diagnostics are among `diagnostics`; absent when the run was given none. */
+  ledgerReview?: LedgerReview;
   /** Where the values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
   origins?: Origins;
 }

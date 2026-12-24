@@ -16,7 +16,7 @@ basis: [progress/history/koine/2026-12-03-org-actions-landing-grammar.md, progre
 - 日期：2026-12-03（America/Los_Angeles）；负责人的决定作于 2026-12-03。
 - 编号：0075。写作时 main（`102e55a2`，koine#842 的合并提交）上最大的编号是 0074；koine 没有开着的 PR，origin 的分支、本机各 worktree 与本地分支中没有占用 0075 的草稿。检查脚本要求编号连续，开 PR 与合并前再查一次，先合并者取号；被占时本 ADR 顺延，同一 PR 替换全部引用。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自依据中的回答，写明题号；标“规则推出”的各条由回答或现行规则推出；标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决；标“读法”的是对所选项或现行页面怎样读的写法。范围以 [目标全集](../../plans/koine-target-scope.md) 为准。
-- 后续变更：暂无。
+- 后续变更：2026-12-24 [ADR-0121](0121-koine-public.md) 改变“公开性”一条的读法：koine 自 2026-12-23 起公开；私有仓库的用量照旧写在 koine，不写进其他公开仓库，只写分钟数与存储、不写金额（负责人 2026-12-23 定，OD-D686 第 4 题）。正文不改。
 - 依据：下文 `art:` 指项目组工件目录 `/Volumes/Repository/projects/calculator/artifacts/doc-governance-2026-11-17/`（不入库）。负责人的回答由协调会话“Koine 0.2”以提问工具取得（UTC 2026-12-03T06:59Z 至 08:34Z），题面、全部选项与回答照原文存档；“(Recommended)”是推荐项的标记，照原样保留。
   1. krepi 的 OD-K56（2026-12-02，[发现登记清理](../../progress/history/krepi/2026-12-02-findings-cleanup-plan-change.md)）：krepi 0.1 的 KD-49、KD-86、KD-87、KD-88 定 TRANSFERRED 给 koine，“组织级 Actions 设置与组织账单是跨项目事务”；koine 登记为 [DD-178–DD-181](../../progress/projects/koine-0.2.md#发现登记)（`koine/0.2/C00/T00` 的 [关闭记录](../../progress/history/koine/2026-12-02-c00-t00-close.md#发现)），0.2 没有承接的任务行。
   2. OD-D168（`art:koine-03/instantiation/owner-answers-od-d168.json`，SHA-256 `37d5cb329a94a8bdb4ce5844917b5a55042bcf2255857fe4b091b89d09e99524`；回答于 2026-12-03T08:20:13Z，`od-d168-answered-at.txt`，SHA-256 `209c8dcea8422ee057264b5bfbd9e540d813a1ebdbeba48c22979a27211bdc63`）：

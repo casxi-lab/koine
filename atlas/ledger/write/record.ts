@@ -806,7 +806,7 @@ export function prLine(p: { project: string; hasRow: boolean; mode?: string; cla
 
 /** The numbers of the record judged as CI's step 台账引用 judges them (ci/ledger-refs.ts), on the exported events and main's key directory. */
 async function numberProblems(git: GitRepo, spec: Local['pages']['spec'], local: Local, project: string, text: string): Promise<{ refused: { code: string; message: string; line: number }[]; info: string[] }> {
-  const prefixes = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec, p => local.pages.effectivity.has(p));
   const allLedger = sharedInGit(p => local.pages.effectivity.get(p)).length === 0;
   const tokens = new Map<string, { t: NumberToken; line: number }>();
   text.split('\n').forEach((l, i) => {
