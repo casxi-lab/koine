@@ -86,8 +86,8 @@ abi-waits-4	casxi-system@ec8305c:src/abi/waits/tests.rs:271	waits_results.rs::ab
 abi-waits-5	casxi-system@ec8305c:src/abi/waits/tests.rs:311	waits_results.rs::abi_waits_5	重放	7	signal、wait、call、receive、reply	WAITC:1509	3	7 例中 5 例经 IPC 入口
 abi-waits-6	casxi-system@ec8305c:src/abi/waits/tests.rs:362	-	不适用	0	-	WAITC:1510	3	理由写进移植记录：通知与 endpoint 都没有关闭操作
 abi-waits-7	casxi-system@ec8305c:src/abi/waits/tests.rs:393	waits_results.rs::abi_waits_7	重放	11	signal、wait、drain	WAITC:1511	3	-
-verification-waits-1	casxi-system@ec8305c:src/verification/waits/tests.rs:152	waits_results.rs::verification_waits_1	枚举	2	wait、signal、complete、cancel、drain、first_deadline	WAITC:1519	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 40,320 种次序，去重后入口调用序列为 274 与 110 条
-verification-waits-2	casxi-system@ec8305c:src/verification/waits/tests.rs:171	waits_results.rs::verification_waits_2	枚举	2	wait、cancel、drain、first_deadline、complete	WAITC:1520	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 5,040 种次序，去重后入口调用序列各 300 条
+verification-waits-1	casxi-system@ec8305c:src/verification/waits/tests.rs:152	waits_results.rs::verification_waits_1	枚举	2	wait、signal、complete、cancel、drain、first_deadline	WAITC:1519	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 40,320 种次序，照 NC26 的键去重后为 274 与 110 条
+verification-waits-2	casxi-system@ec8305c:src/verification/waits/tests.rs:171	waits_results.rs::verification_waits_2	枚举	2	wait、cancel、drain、first_deadline、complete	WAITC:1520	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 5,040 种次序，照 NC26 的键去重后各 300 条
 verification-waits-3	casxi-system@ec8305c:src/verification/waits/tests.rs:190	waits_results.rs::verification_waits_3	部分	6	complete、scheduler::enqueue	WAITC:1521	3	不重放：第二次 enqueue 与多计的一个时钟，属 scheduler
 verification-waits-4	casxi-system@ec8305c:src/verification/waits/tests.rs:238	-	不适用	0	-	WAITC:1522	3	理由写进移植记录：它测试性质测试的模型，不涉及任何入口
 verification-waits-5	casxi-system@ec8305c:src/verification/waits/tests.rs:256	waits_results.rs::verification_waits_5	部分	6	wait、call	WAITC:1523	3	6 例中 3 例经 IPC 入口；不重放：join 的线程退出，属以后的版本
