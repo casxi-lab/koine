@@ -76,7 +76,7 @@ const ARCHIVED = 'docs/architecture/build-host.md';
 
 const texts: Record<string, string> = {};
 
-/** The 交付物 cell of krepi/0.1/F00/T03, long enough that the document page clamps it (components/markdown/table.tsx). */
+/** The 交付物 cell of krepi/0.1/F00/T03, long enough that the document page clamps it at both sizes (more than nine lines; components/markdown/table.tsx). */
 const REMOTE_CACHE = '远程构建缓存：' + [
   '各分片在开始构建之前按缓存键取回已有的产物，构建结束后把新的产物写回',
   '缓存键由工具链版本、目标三元组、依赖的锁文件与包内源文件的摘要组成，任一项改变即视为未命中',
@@ -84,6 +84,8 @@ const REMOTE_CACHE = '远程构建缓存：' + [
   '产物按内容寻址，写入之前核对摘要，读出之后再核对一次，对不上的丢弃并重新构建',
   '保留最近三十天用到的产物，其余由定时任务清理，清理的数量与大小写进当天的报告',
   '命中率按包与分片分别统计，低于门槛的包单独列出，附上最近一次未命中的缓存键与它变化的那一项',
+  '写入只在主分支的检查通过之后进行，合并请求的检查只读，读到的产物与本地构建的结果抽样比对',
+  '取回与写回的用时计入各分片的报告，超过构建本身用时一成的包改为不走缓存',
 ].join('；') + '。';
 
 texts[PLAN_KREPI] = `---

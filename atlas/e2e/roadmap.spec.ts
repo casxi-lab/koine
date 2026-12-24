@@ -129,7 +129,8 @@ test('edge list, search, toggles and as-of', async ({ page, isMobile }) => {
   await expect(edgeList).toBeVisible();
   const rows = edgeList.getByTestId('roadmap-edge-row');
   expect(await rows.count()).toBeGreaterThan(2);
-  await expect(rows.first()).toContainText('原文');
+  // An edge whose source document is in the bundle links to it.
+  await expect(rows.filter({ hasText: '原文' }).first()).toBeVisible();
   await page.waitForTimeout(400);
   await shot(page, 'edges', 'light');
   await rows.nth(2).locator('button').first().click();

@@ -505,8 +505,8 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     await page.goto(route);
     await settle(page);
     await page.evaluate('window.scrollTo(0, 3000)');
-    // (Cards measured as they render can move the position by a few pixels.)
-    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2900);
+    // (Cards measured as they render can move the position, on a phone by a few hundred pixels.)
+    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2500);
     await page.waitForTimeout(300);
     await expect.poll(() => page.evaluate(mark), { message: `${route}: a row link on screen` }).toBe(true);
     // Virtualized: only the rows near the screen are in the DOM.

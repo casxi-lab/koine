@@ -240,13 +240,14 @@ for (const theme of THEMES) {
 
   test(`NeighborhoodGraph embeds a task, a milestone and a version (${theme})`, async ({ page }) => {
     const errors = watchErrors(page);
-    for (const [name, id] of [['hood-task', 'krepi/0.1/F00/T02'], ['hood-version', 'krepi@0.1']] as const) {
+    // The graph opens at krepi@0.1 (DEFAULT_VERSIONS), so the link of that version has no parameters.
+    for (const [name, id, href] of [['hood-task', 'krepi/0.1/F00/T02', /^\/graph\?/], ['hood-version', 'krepi@0.1', '/graph']] as const) {
       await open(page, `/graph?preview=hood&id=${encodeURIComponent(id)}`, theme);
       await ready(page);
       const hood = page.getByTestId('neighborhood-graph');
       await expect(hood).toBeVisible();
       expect(await hood.locator('.react-flow__node').count()).toBeGreaterThan(1);
-      await expect(hood.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', /^\/graph\?/);
+      await expect(hood.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', href);
       await noSidewaysScroll(page);
       await shot(page, name, theme);
     }
@@ -290,7 +291,8 @@ test('as of a past day: node states and the critical chain of that day', async (
 
 test('entity pages embed the neighbourhood (collapsed on phones)', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
-  for (const [path, section] of [['/e/krepi/0.1/F00/T02', '#deps'], ['/e/krepi/0.1/F00', '#deps'], ['/e/krepi%400.1', '#graph']] as const) {
+  // The link of krepi@0.1 has no parameters: the graph opens at it (DEFAULT_VERSIONS).
+  for (const [path, section, href] of [['/e/krepi/0.1/F00/T02', '#deps', /^\/graph\?/], ['/e/krepi/0.1/F00', '#deps', /^\/graph\?/], ['/e/krepi%400.1', '#graph', '/graph']] as const) {
     await open(page, path, 'light');
     const box = page.locator(`main ${section}`);
     if (isMobile) {
@@ -299,7 +301,7 @@ test('entity pages embed the neighbourhood (collapsed on phones)', async ({ page
     await expect(box.getByTestId('neighborhood-graph')).toBeVisible();
     await ready(page);
     expect(await box.locator('.react-flow__node').count()).toBeGreaterThan(1);
-    await expect(box.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', /^\/graph\?/);
+    await expect(box.getByTestId('neighborhood-open-graph')).toHaveAttribute('href', href);
     await noSidewaysScroll(page);
   }
   expect(errors).toEqual([]);

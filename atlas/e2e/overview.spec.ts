@@ -134,10 +134,10 @@ test('logo draws a stripe per founded project on the first page', async ({ page 
   });
   await page.goto('/');
   await settle(page);
-  // The sidebar's logo and the top bar's (one of them is hidden at each size); the stripes are the spans of its bar.
+  // The sidebar's logo and the top bar's (one of them is hidden at each size); the stripes are the spans of the bar in its mark.
   const logos = page.locator('a[aria-label="atlas 总览"]');
   await expect(logos).toHaveCount(2);
-  for (const logo of await logos.all()) await expect(logo.locator('span.absolute > span')).toHaveCount(founded.length + 1);
+  for (const logo of await logos.all()) await expect(logo.locator('span[aria-hidden] > span > span')).toHaveCount(founded.length + 1);
   // Its label is its key, as the five's (OD-D429).
   await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added} 的当前版本`);
   expect(errors).toEqual([]);

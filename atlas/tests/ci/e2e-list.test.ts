@@ -127,13 +127,22 @@ describe('the end-to-end cases CI runs', () => {
     ]);
   });
 
-  it('the workflow runs the list, as the job e2e-smoke', () => {
-    const wf = readYaml(readFileSync(join(ROOT, WORKFLOW), 'utf8'), WORKFLOW) as { jobs: Record<string, { name?: string; steps: { run?: string }[] }> };
-    const jobs = Object.values(wf.jobs);
-    expect(jobs.map(j => j.name)).toEqual(['e2e-smoke']);
-    const runs = jobs[0].steps.map(s => s.run ?? '').filter(r => r.includes('npm run e2e'));
+  it('the workflow runs the whole list in shards, and the job e2e-smoke passes only when they all do', () => {
+    interface Job { name: string; needs?: string; if?: string; strategy?: { matrix: { shard: number[] } }; steps: { run?: string; env?: Record<string, string> }[] }
+    const { cases, smoke, ...others } = (readYaml(readFileSync(join(ROOT, WORKFLOW), 'utf8'), WORKFLOW) as { jobs: Record<string, Job> }).jobs;
+    expect(others).toEqual({});
+    const shards = cases.strategy!.matrix.shard;
+    expect(shards).toEqual(shards.map((_, i) => i + 1));
+    const runs = cases.steps.map(s => s.run ?? '').filter(r => r.includes('npm run e2e'));
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatch(/^npm run e2e -- --test-list=e2e\/ci\.txt( --[\w-]+=[\w,]+)*$/);
+    const args = runs[0].split(' ');
+    expect(runs[0].startsWith(`npm run e2e -- --test-list=e2e/ci.txt --shard=\${{ matrix.shard }}/${shards.length} `)).toBe(true);
+    // Nothing else that chooses cases: the list does.
+    expect(args.filter(a => /^--(?!$)/.test(a)).map(a => a.split('=')[0])).toEqual(['--test-list', '--shard', '--workers', '--reporter']);
+    expect([smoke.name, smoke.needs, smoke.if]).toEqual(['e2e-smoke', 'cases', '${{ always() }}']);
+    expect(smoke.steps).toHaveLength(1);
+    expect(smoke.steps[0].env).toEqual({ CASES: '${{ needs.cases.result }}' });
+    expect(smoke.steps[0].run!.trim().split('\n').at(-1)).toBe('test "$CASES" = success');
   });
 
   it('the fixture bundle is written before the dev server starts', () => {
