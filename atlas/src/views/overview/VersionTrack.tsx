@@ -46,6 +46,8 @@ export const edgeFloats = (nodes: readonly TrackNode[], i: number): boolean =>
 export function VersionTrack({ nodes, className }: { nodes: TrackNode[]; className?: string }) {
   const box = useRef<HTMLOListElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  // By the versions, not by their counts: the ledger changes those, and the reader's place is not to move then.
+  const keys = nodes.map(n => n.key).join(' ');
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -66,7 +68,7 @@ export function VersionTrack({ nodes, className }: { nodes: TrackNode[]; classNa
       el.removeEventListener('scroll', update);
       ro.disconnect();
     };
-  }, [nodes]);
+  }, [keys]);
   const scrollBy = (dir: 1 | -1) => {
     const el = box.current;
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
