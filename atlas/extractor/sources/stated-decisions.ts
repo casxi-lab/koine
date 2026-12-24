@@ -7,8 +7,8 @@
 // - the ones a project decided before its switch, whose open row was deleted when they were: the front matter of the record
 //   that `resolves` it (its day is the record's), else of the ADR that `concludes` it. Only a number the import found in
 //   use (`id.floor`): a later one is the ledger's, and has its events;
-// - the ones a founding record `resolves` (and its ADR `concludes`): a project founded on the ledger decides them before
-//   the ledger can hold them, and its session registers them under the same numbers after the merge (OD-D676).
+// - a project's own that its founding record `resolves` (and its ADR `concludes`): a project founded on the ledger decides
+//   them before the ledger can hold them, and its session registers them under the same numbers after the merge (OD-D676).
 //
 // They are not in T57, so they carry no ledger mark; what else is known of one (its question, from its last open row in
 // the history of the page) the join adds as for any decision, and one of neither place is the history's
@@ -45,11 +45,13 @@ export async function statedDecisions(ctx: Pick<ExtractCtx, 'snap' | 'src'>, vie
   const named = (e: Entity): readonly EntityId[] => (e.kind === 'record' ? (e as HistoryRecord).resolves : (e as Adr).concludes);
   const heads = [...records.filter(e => e.kind === 'record' && (e as HistoryRecord).fromFrontMatter), ...adrs.filter(e => e.kind === 'adr' && (e as Adr).fromFrontMatter)] as (HistoryRecord | Adr)[];
   const cleared = new Set(out.keys());
-  const founding = new Set(heads.flatMap(e => (e.kind === 'record' && e.recordKind === 'founding' ? e.resolves : [])));
+  const projectOf = (id: EntityId) => (vocab().decisionId.test(id) ? vocab().decisionProjects.get(/^OD-([A-Z]?)/.exec(id)![1]) : undefined);
+  // of the project founded only: another project's number in `resolves` is a reference, dangling when nothing holds it
+  const founding = new Set(heads.flatMap(e => (e.kind === 'record' && e.recordKind === 'founding' ? e.resolves.filter(id => e.project && projectOf(id) === e.project) : [])));
   const used = (id: EntityId) => Number(/(\d+)$/.exec(id)?.[1] ?? Infinity) <= floor(id) || founding.has(id);
   for (const e of heads) {
     for (const id of named(e)) {
-      const project = vocab().decisionId.test(id) ? vocab().decisionProjects.get(/^OD-([A-Z]?)/.exec(id)![1]) : undefined;
+      const project = projectOf(id);
       if (!project || !view.switched.has(project) || present.has(id) || cleared.has(id) || !used(id)) continue;
       const od = out.get(id) ?? { ...base(id, project), ...(e.day ? { decidedDay: e.day } : {}), decidedBy: [], ...(e.src ? { src: e.src } : {}) };
       if (e.kind === 'record') od.resolvedBy = [...(od.resolvedBy ?? []), e.id];

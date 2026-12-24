@@ -346,6 +346,16 @@ describe('references (rows 38–40)', () => {
     expect(problems(other.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-181 is new /)]);
   });
 
+  it('reads an export that holds the tasks of a project founded after the first parent, whose key table has no row of it (koine/0.4/A05/T02)', LIMIT, async () => {
+    const later = [...LEDGER, ev('cutover', 'kzeta', 'kzeta', { stage: '0.1', commit: 'a'.repeat(40), deadline: '2026-12-06' }), ev('wait.set', 'kzeta', 'kzeta/0.1/H00/T00', { reason: 'owner-decision', criteria: [] }), lease('koine', 'DD', 240, 244)];
+    const w = world({ koine: '台账' }, { ledger: later });
+    const r = await step(w, w.change({ [NEW]: record({ kind: 'batch', findings: ['DD-240'] }) }));
+    expect([problems(r.lines), r.failed, r.refs.adrsNotRead]).toEqual([[], false, undefined]);
+    // and with no project in 台账 at the first parent, where the branch is read for the ADR numbers alone
+    const none = world({}, { ledger: later });
+    expect((await readLedgerRefs(none.dir, none.change({ 'README.md': 'x\n' }))).adrsNotRead).toBeUndefined();
+  });
+
   it('fails a number git holds that is neither in the ledger nor at most its floor, with the hint to run again', LIMIT, async () => {
     const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n见 KD-400。\n') }));
     expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: KD-400 is neither in the ledger nor at most the floor of KD \(300\); the export read is at seq 12.*run the job again.*:7\)$/)]);
@@ -416,6 +426,25 @@ describe('ADR numbers (rows 37, 43)', () => {
     expect({ 'no row': await read(five), 影子: await read({ ...five, krino: '影子' }), 台账: await read({ ...five, krino: '台账' }), 已回退: await read({ ...five, krino: '已回退' }) })
       .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
     expect(await read({ ...five, kalyx: '已回退', krino: '台账' })).toEqual([false]);
+  });
+
+  it('a founding pull request while six projects read 台账: its rows, its pointer page and the numbers from 01 its record and ADR hold pass, the ADR number leased by koine (koine/0.4/A05/T02 D2)', LIMIT, async () => {
+    const rows = { ...five, krino: '台账' }, stages = { kzeta: '0.1' };
+    const w = world(rows, { ledger: [...LEDGER, floor('koine', 'ADR', 83)] });
+    const founding = (heads: string[]) => ({
+      'docs/governance/metadata.md': METADATA.replace(/^\| `krino` \| krino \|.*$/m, l => `${l}\n| \`kzeta\` | kzeta | \`ZD\` | \`Z\` | \`H\` | \`[A-Z]{1}[0-9]{2}\` |`),
+      'docs/governance/tracking.md': tracking({ ...rows, kzeta: '台账' }, stages),
+      'progress/projects/kzeta-0.1.md': POINTERS['progress/projects/krino-0.1.md'].replaceAll('krino', 'kzeta'),
+      'progress/history/kzeta/2026-12-06-founding.md': record({ kind: 'founding', date: '2026-12-06', projects: ['kzeta'], findings: ['ZD-01'], resolves: ['OD-Z01'], adrs: ['ADR-0100'] }, `# kzeta 立项\n\n登记了 ZD-01，决定见 OD-Z01。\n`),
+      'docs/decisions/0100-kzeta-project.md': `---\nkind: adr\ndate: 2026-12-06\nstatus: accepted\nprojects: [${heads.join(', ')}]\nconcludes: [OD-Z01]\n---\n\n# ADR-0100：kzeta 立项\n`,
+    });
+    const r = await step(w, w.change(founding(['kzeta', 'koine'])));
+    expect([[...r.refs.ledger.keys()].sort(), r.refs.allLedger, problems(r.lines), r.failed]).toEqual([['kalyx', 'koine', 'kosmo', 'krepi', 'krino', 'kyto'], true, [], false]);
+    // what it still catches: an ADR that does not name the project its number is leased to, another project's pointer page
+    expect(problems((await step(w, w.change(founding(['kzeta'])))).lines)).toEqual([expect.stringMatching(/^error: ledger-ref-other-project: ADR-0100 is new and leased to koine/)]);
+    const PAGE = 'progress/projects/kosmo-0.1.md';
+    const other = await step(w, w.change({ ...founding(['kzeta', 'koine']), [PAGE]: `${POINTERS[PAGE]}\n## 任务\n\nx\n` }));
+    expect(problems(other.lines)).toEqual([expect.stringMatching(/^error: ledger-pointer-changed: the pointer page of kosmo /)]);
   });
 
   it('krino rolled back: its new ADR holds a number koine leased for it, its head naming koine too (koine/0.3/A05/T11 D2)', LIMIT, async () => {

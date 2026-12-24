@@ -6,6 +6,7 @@
 
 import { ANSWER_NUMBERS, answerNumber, ANY_ANSWER_NUMBER, ANY_DECISION, CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LEASE_STARTS, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
+import { replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -140,3 +141,11 @@ export function serverSpec(spec: LedgerSpec): LedgerSpec {
     },
   };
 }
+
+/**
+ * The projection of the exported events for a reader whose key table may be older than they are: a worktree or a pull
+ * request that has not taken in main since a project was founded, whose events the branch already holds (its tasks are of
+ * no shape the strict spec knows, and the replay would stop at the first event of one). `spec` is the reader's own; what
+ * it then asks of the projection it asks of its own projects.
+ */
+export const replayExport = (spec: LedgerSpec, events: readonly LedgerEvent[]): Projection => replay(serverSpec(spec), events);

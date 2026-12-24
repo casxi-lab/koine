@@ -190,7 +190,8 @@ describe('a project founded on the ledger, from its founding commit to its secon
       const spies = (['log', 'warn', 'error'] as const).map(m => vi.spyOn(console, m).mockImplementation(() => undefined));
       try {
         const { core } = await extractSample(work, rev, path.join(mkdtempSync(path.join(d, 'x-')), 'data'));
-        const said = (level: string) => core.diagnostics.filter(x => x.level === level).map(x => `${x.code}: ${x.message}`);
+        // as CI tells one from another (ci/warnings.ts): its code, its source, its message with the digits masked
+        const said = (level: string) => core.diagnostics.filter(x => x.level === level).map(x => `${x.code} ${x.src?.path ?? '-'}: ${x.message.replaceAll(work, '<work>').replace(/[0-9]+/g, '#')}`).sort();
         const of = <T>(id: string) => core.entities.find(e => e.id === id) as T | undefined;
         return { ledger: Object.fromEntries(refs.ledger), refs: judged.lines.filter(l => /^error:/.test(l)), failed: judged.failed, errors: said('error'), warnings: said('warning'), of };
       } finally {
@@ -199,13 +200,12 @@ describe('a project founded on the ledger, from its founding commit to its secon
     };
     await exported();
     const before = await readings(ready.since);
-    /**
-     * The errors the extractor gives of `r` and did not give before the founding, and the warnings that name kzeta's
-     * numbers. The seed has no ADR and is told so before and after: that error's count (`(found 0)`) is left out.
-     */
-    const plain = (x: string) => x.replace(/ \(found \d+\)$/, '');
-    const known = new Set(before.errors.map(plain));
-    const news = (r: typeof before) => [...r.refs, ...r.errors.filter(x => !known.has(plain(x))), ...r.warnings.filter(x => /ZD-|OD-Z/.test(x))];
+    /** What `r` says that was not said before the founding: the step's errors, the extractor's errors and its warnings. */
+    const news = (r: typeof before) => {
+      const more = (is: string[], were: string[]) => were.reduce((left, x) => (left.includes(x) ? left.toSpliced(left.indexOf(x), 1) : left), is);
+      return { refs: r.refs, errors: more(r.errors, before.errors), warnings: more(r.warnings, before.warnings) };
+    };
+    const nothing = { refs: [], errors: [], warnings: [] };
 
     // --- the founding: the rows, the pages, and the record and the ADR that already name ZD-01, OD-Z01 and OD-Z02
     const rows: [RegExp, string][] = [[/^\| `krino` \| krino \|/, KEY_ROW], [/^\| `krino` \| `casxi-lab\/krino` \|/, `| \`${P}\` | \`casxi-lab/${P}\` | — |`], [/^\| krino \| 文字 \| 是 \| 不空 \|$/, `| ${P} | 文字 | 是 | 不空 |`]];
@@ -221,12 +221,13 @@ describe('a project founded on the ledger, from its founding commit to its secon
     await walked(founding);
     // before anything of it is registered: no error of the numbers the founding names
     const first = await readings(founding);
-    expect(news(first)).toEqual([]);
+    // at its first parent no project of this koine reads 台账: the step judges a founding pull request beside six in tests/ci/ledger-refs.test.ts
+    expect(first.ledger).toEqual({});
 
     // --- the session registers it: the cutover at the founding commit, the numbers of the founding as they are, the slots
     const date = '2026-12-24';
-    expect(await submit('cutover', P, { stage: '0.1', commit: ready.since, deadline: '2027-01-23' })).toMatch(/^not-mirrored: /);
-    expect(await submit('cutover', P, { stage: '0.1', commit: founding, deadline: '2027-01-23' })).toBe('stored');
+    expect(await submit('cutover', P, { stage: '0.1', commit: ready.since, deadline: date })).toMatch(/^not-mirrored: /);
+    expect(await submit('cutover', P, { stage: '0.1', commit: founding, deadline: date })).toBe('stored');
     expect([await take('ZD'), await take('OD-Z'), await take('OD-Z')]).toEqual(['ZD-01', 'OD-Z01', 'OD-Z02']);
     for (const [id, question, answer] of [['OD-Z01', '活动位数取几', '2 个'], ['OD-Z02', '先做哪一个任务', '甲']]) {
       expect(await submit('decision.open', id, { question, options: [answer, '另议'], tasks: [], criteria: [], asked_by: 'test' })).toBe('stored');
@@ -247,7 +248,6 @@ describe('a project founded on the ledger, from its founding commit to its secon
     expect(await submit('batch.open', T00, { batch: 1, criteria: ['D1', 'D2'], agents: { writers: 1, reviewers: 1, verifiers: 1 } })).toBe('stored');
     await exported();
     const second = await readings(started);
-    expect(news(second)).toEqual([]);
     expect(second.ledger).toEqual({ [P]: '0.1' });
     expect([second.of<Task>(T00)?.work, second.of<Finding>('ZD-01')?.state, second.of<OwnerDecision>('OD-Z01')?.state, second.of<OwnerDecision>('OD-Z02')?.state]).toEqual(['IN PROGRESS', 'open', 'decided', 'decided']);
 
@@ -265,7 +265,9 @@ describe('a project founded on the ledger, from its founding commit to its secon
     expect(await submit('claim.propose', second2, { claim: 'start', record: start.replace('t00', 't00-0.2'), values: {} })).toBe('stored');
     await exported();
     const third = await readings(instantiated);
-    expect(news(third)).toEqual([]);
+    // the seed is no whole koine: the errors it has before the founding are these, and no reading adds one, nor a warning
+    expect({ before: before.errors.map(x => x.split(' ')[0]), founding: news(first), 'first task': news(second), 'second stage': news(third) })
+      .toEqual({ before: ['adr-numbering'], founding: nothing, 'first task': nothing, 'second stage': nothing });
 
     // --- both stages' pages, with the numbers registered; a decision's 记入 is the founding ADR, else the founding record
     const status = async (stage: string) => (await git(ready.origin, 'show', `ledger:snapshot/${P}-${stage}/status.md`)).split('\n').filter(l => /^\| (?:ZD-|OD-Z|kzeta\/)/.test(l));

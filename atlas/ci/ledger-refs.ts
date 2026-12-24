@@ -74,8 +74,8 @@ import { verifyEvent } from '../ledger/agent/sign.ts';
 import { BranchError, loadBranch } from '../ledger/export/branch.ts';
 import { readHead, readRecord } from '../ledger/reconcile/records.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export/keys.ts';
-import { ledgerSpec } from '../ledger/spec-json.ts';
-import { replay, type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
+import { ledgerSpec, replayExport } from '../ledger/spec-json.ts';
+import { type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
 import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
 
 /** The page that holds the effectivity table (T55). */
@@ -334,7 +334,7 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
         return `origin/ledger ${tip.slice(0, 8)} does not read: ${message(e)}`;
       }
       try {
-        return replay(spec, events);
+        return replayExport(spec, events);
       } catch (e) {
         return `origin/ledger ${tip.slice(0, 8)} does not replay: ${message(e)}`;
       }
@@ -445,7 +445,7 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
     if (noKey) out.infoOnly = noKey;
     return { refs: out };
   }
-  const projection = replay(spec, events);
+  const projection = replayExport(spec, events);
   out.view = { projection, events: new Map(events.map(ev => [ev.seq, ev])), ...(keys && !noKey ? { keys } : {}), head: { seq: events.at(-1)?.seq ?? 0, ...(headAt ? { at: headAt } : {}) } };
   out.lines.push(`ledger references: origin/ledger ${tip.slice(0, 8)} at seq ${out.view.head.seq}${headAt ? `, exported at ${headAt}` : ''}; ${keys && !noKey ? `${keys.ranges.length} key(s)` : 'no key'} at the first parent`);
   if (noKey) {
