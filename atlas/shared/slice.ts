@@ -56,8 +56,6 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   anchor, by line); as these can only push later `context` segments out of the cap, the layer is
  *   recomputed until the segments kept whole stay the same. A section git cannot give is a
  *   `component` pointer instead.
- * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
- *   plan row, its status row and one line per record (as for `record`, every record).
  * - `prerequisite`: each row of a prerequisite table (T06 of koine's docs/governance/metadata.md,
  *   ADR-0079 decision 8) in which the task or one of its criteria (`Task.criteria`) waits: the row's
  *   line, once however many of them wait in it and however many prerequisites it names, in the order
@@ -67,6 +65,8 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  *   task's own row says is in its `task-row` segment; the lines of what is waited on (its plan row, status row, records) are not
  *   taken (a task waited on that is also a dependency has them in `dependency`), nor the rows in
  *   which other tasks wait on this one.
+ * - `dependency`: for each task of `Task.deps` (milestones and ranges expanded), in that order, its
+ *   plan row, its status row and one line per record (as for `record`, every record).
  * - `context`: each entry of the `context` key of the task's latest start record (or single record), in the order
  *   written, that could be read: the whole file, with `#anchor` the section from the heading with
  *   that anchor up to the next heading of the same or a higher level, or with `:<line>` or
@@ -76,7 +76,7 @@ import type { ComponentRef, Day, EntityId, Lifecycle, RecordKind } from './model
  */
 export type SegmentKind =
   | 'task-row' | 'shared-criteria' | 'status-row' | 'record' | 'owner-decision' | 'finding' | 'component'
-  | 'dependency' | 'prerequisite' | 'context';
+  | 'prerequisite' | 'dependency' | 'context';
 
 /**
  * How a `component` segment's section was taken: by its heading, or by an anchor a reference writes;
