@@ -1,0 +1,36 @@
+public_table	rule	name	page_value	public_value	result
+Output lines	R12	value	5	5	一致
+Output lines	R12	state	5	5	一致
+Output lines	R12	error	11	11	一致
+Output lines	R12	answer	8	8	一致
+Output lines	R12	error-at	12	12	一致
+Display items	R13	condition	\-;true	\-;true	一致
+Display items	R13	assumptions	\-	\-	一致
+Value kinds	R15	term	input	input	一致
+Value kinds	R15	divrem	\-	\-	一致
+Value kinds	R15	gcdex	\-	\-	一致
+Value kinds	R15	squarefree	\-	\-	一致
+Value kinds	R15	roots	\-	\-	一致
+Value kinds	R15	root-count	\-	\-	一致
+Value kinds	R15	function-value	input	input	一致
+Value kinds	R15	factorization	\-	\-	一致
+Value kinds	R15	partial-fractions	\-	\-	一致
+Value kinds	R15	rational-function	\-	\-	一致
+Value kinds	R15	query	\-	\-	一致
+Value kinds	R15	multivariate-ring	\-	\-	一致
+Value kinds	R15	multivariate-polynomial	\-	\-	一致
+Value kinds	R15	multivariate-division	\-	\-	一致
+Value kinds	R15	multivariate-factorization	\-	\-	一致
+Value kinds	R15	series	\-	\-	一致
+Value kinds	R15	real-algebraic	input	input	一致
+Value kinds	R15	complex-algebraic	input	input	一致
+Value kinds	R15	complex-roots	\-	\-	一致
+Value kinds	R15	real-set	set_input	set_input	一致
+Value kinds	R15	relation	\-	\-	一致
+Value kinds	R15	number-field	field_input	field_input	一致
+Value kinds	R15	field-element	element_input	element_input	一致
+Error kinds with an explanation	R14	OutsideDomain	-	-	一致
+Error kinds with an explanation	R14	VariableMismatch	-	-	一致
+Error kinds with an explanation	R14	InvalidInterval	-	-	一致
+Error kinds with an explanation	R14	ContradictoryAssumptions	-	-	一致
+Error kinds with an explanation	R14	InvalidBinding	-	-	一致
