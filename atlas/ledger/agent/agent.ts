@@ -830,8 +830,8 @@ export class Agent {
   // --- the agent's own sources ---------------------------------------------------------------
 
   /** Events of the importer, reconciler or exporter, which run in the agent's process (no socket, no project recognition). */
-  async submitInternal(source: 'importer' | 'reconciler' | 'exporter', actor: Actor, drafts: (Draft & { project: string })[]): Promise<Outcome[]> {
-    return (this.tail = this.tail.then(async () => {
+  submitInternal(source: 'importer' | 'reconciler' | 'exporter', actor: Actor, drafts: (Draft & { project: string })[]): Promise<Outcome[]> {
+    return this.turn(async () => {
       const out: Outcome[] = [];
       for (let i = 0; i < drafts.length; i++) {
         const ev = this.prepare(drafts[i].project, actor, drafts[i], this.d.now(), undefined, { source });
@@ -842,7 +842,7 @@ export class Agent {
         out.push({ ...(await this.send(drafts[i].project, ev)), index: i });
       }
       return out;
-    })) as Promise<Outcome[]>;
+    });
   }
 
   /**
