@@ -964,6 +964,15 @@ describe('DD-207: a batch open is compared with the latest merged record that wr
     expect(open(2, ['D3'])).toEqual([`${A}: batch 2 opens with D3; the latest record that writes batches gives D2, moved on by the stop of batch 1 (DD-207)`]);
     expect(open(4, ['D3'])).toEqual([`${A}: the latest record that writes batches gives no batch 4, moved on by the stop of batch 1 (DD-207)`]);
   });
+  it('after an ordinary batch that left a criterion: compared with the next batch\'s and that one, and the warning names the batch it comes from (DD-459; koine/0.4/A01/T01 D4)', () => {
+    const [k] = stage().stages;
+    const one = { path: 'progress/history/koine/2026-12-07-a03-t01-batch1.md', kind: 'batch', task: A, batch: 1, unchecked: 1 };
+    const local = { pages: { plan: { stages: [{ ...k, records: [k.records[0], one] }] } } } as unknown as Parameters<typeof batchWarnings>[0];
+    const open = (batch: number, criteria: string[]) => batchWarnings(local, [{ type: 'batch.open', subject: A, payload: { batch, criteria } }]);
+    expect(open(2, ['D2', 'D3'])).toEqual([]);
+    expect(open(2, ['D3'])).toEqual([`${A}: batch 2 opens with D3; the latest record that writes batches gives D2,D3, with what batch 1 left unchecked (DD-207)`]);
+    expect(open(3, ['D3'])).toEqual([`${A}: the latest record that writes batches gives no batch 3 (DD-207)`]);
+  });
 });
 
 describe('modes and offline (no 80–87)', () => {

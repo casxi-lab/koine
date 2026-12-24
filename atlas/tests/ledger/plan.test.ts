@@ -70,7 +70,7 @@ const KOINE_PLAN = stagePlanText('koine', '0.3', [
   { id: A }, { id: B, deps: [A] }, { id: C, criteria: ['D1', 'D2', 'D3'], budget: 'M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止' }, { id: Y }, { id: R, criteria: ['D1'] },
 ], { reserved: [R] });
 const RECORDS = {
-  [`${H}/2026-12-01-a00-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-01', task: A, baseline: '[koine@0000000]', batches: '{1: [D1], 2: []}' }),
+  [`${H}/2026-12-01-a00-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-01', task: A, baseline: '[koine@0000000]', batches: '{1: [D1], 2: []}', review_limits: '{1: 3, 2: 2}' }),
   [`${H}/2026-12-01-a00-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-01', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1 }),
   [`${H}/2026-12-02-a00-t00-batch2.md`]: recordText({ kind: 'batch', date: '2026-12-02', task: A, batch: 2, criteria_unchecked: 1, budget_used: 2, gate_runs_used: 0 }),
   [`${H}/2026-12-02-a01-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-02', task: C, baseline: '[koine@0000000]' }),
@@ -93,7 +93,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     expect(k.tasks.find(t => t.id === C)!.budget).toBe('M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止');
     // The records of the stage's tasks only, start first within a day, then by batch.
     expect(k.records).toEqual([
-      { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] } },
+      { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] }, reviewLimits: { 1: 3, 2: 2 } },
       { path: `${H}/2026-12-01-a00-t00-batch1.md`, kind: 'batch', task: A, batch: 1, budgetUsed: 1, checked: ['D1'] },
       { path: `${H}/2026-12-02-a01-t00-start.md`, kind: 'start', task: C },
       { path: `${H}/2026-12-02-a00-t00-batch2.md`, kind: 'batch', task: A, batch: 2, budgetUsed: 2, gateRunsUsed: 0, unchecked: 1 },

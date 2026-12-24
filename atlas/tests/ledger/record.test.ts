@@ -87,13 +87,13 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     expect((readHead(close)!.artifact_sha256 as Record<string, unknown>)[DATA]).toBe(`1e${'0'.repeat(62)}`);
     const pc = headOf(await tool(none, ['record', 'new', 'plan-change', T, '--title', 'A03 拆分', '--slug', 'a03-split', '--merges', 'koine@1234abcd', '--prs', 'koine#11', '--resolves', 'DD-01', '--findings', 'DD-05',
       '--adrs', 'ADR-0083', '--artifact-sha256', `${DATA}=${'7'.repeat(64)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--criteria-reopened', `${T}:1:D1`, '--reviews', REVIEW,
-      '--defers', 'DD-2', '--absorbs', 'DD-3', '--criteria-others', 'koine/0.3/A03/T00#D2', '--batches', '3=D3', '--batches', '4=D4,D5', '--denominators', 'D3=11', '--baseline', 'koine@abcdef12',
+      '--defers', 'DD-2', '--absorbs', 'DD-3', '--criteria-others', 'koine/0.3/A03/T00#D2', '--review-limits', '3=3', '--review-limits', '4=2', '--batches', '3=D3', '--batches', '4=D4,D5', '--denominators', 'D3=11', '--baseline', 'koine@abcdef12',
       '--tasks', T, '--date-end', '2026-12-08', '--json']));
     expect(pc).toBe(['---', 'kind: plan-change', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, `tasks: [${T}]`, 'baseline: [koine@abcdef12]', 'denominators: {D3: 11}',
-      'batches: {3: [D3], 4: [D4, D5]}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
+      'batches: {3: [D3], 4: [D4, D5]}', 'review_limits: {3: 3, 4: 2}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
       `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "${'7'.repeat(64)}"}`, 'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'prs: [koine#11]',
       'merges: [koine@1234abcd]', '---', ''].join('\n'));
-    expect(readHead(pc)).toMatchObject({ batches: { 3: ['D3'], 4: ['D4', 'D5'] }, artifact_sha256: { [DATA]: '7'.repeat(64) } });
+    expect(readHead(pc)).toMatchObject({ batches: { 3: ['D3'], 4: ['D4', 'D5'] }, review_limits: { 3: 3, 4: 2 }, artifact_sha256: { [DATA]: '7'.repeat(64) } });
     // Every key metadata.md lets a kind have and the command writes has its place.
     const schemas = parseMetadataRules(PAGES['docs/governance/metadata.md'], parseCtx('0'.repeat(40))).rules.recordSchemas!;
     for (const kind of KINDS) {
@@ -185,6 +185,9 @@ describe('where it runs and what it refuses (inventory no 9, 10)', () => {
     };
     await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--result', 'PASS'], 'a stop record has no result');
     await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--closes', 'true'], 'closes is written by the command');
+    await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--review-limits', 'D1=3'], '--review-limits batch D1 is not a whole number');
+    await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--review-limits', '4=two'], '--review-limits 4= two is not a whole number');
+    await usage(['record', 'new', 'close', ...SAMPLES.close.argv, '--review-limits', '4=2'], 'a close record has no review_limits');
     // The keys metadata.md's kind table requires; those required from an effective day on (result, budget_used, reviews) CI's gate judges.
     await usage(['record', 'new', 'start', T, '--context', 'docs/governance/metadata.md'], 'a start record needs --baseline');
     await usage(['record', 'new', 'nothing', T], 'the kind is one of start, batch, close, stop, decision, plan-change, single');
