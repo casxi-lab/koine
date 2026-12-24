@@ -142,14 +142,15 @@ static hosting without SPA fallback):
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 
-Project page (`/e/<project>`), after the header and the figures: its tasks in progress, one row each as on the
+Project page (`/e/<project>`), after the header: its tasks in progress, one row each as on the
 overview, with the pull requests of no task; the track of its versions; the milestones of the current version; then
-the recent changes, ADRs, registers and pull requests.
+the figures, the recent changes, ADRs, registers and pull requests.
 
-Version page (`/e/<project>@<stage>`), after the header and the figures: its tasks in progress; its milestones, a dot
+Version page (`/e/<project>@<stage>`), after the header: its tasks in progress; its milestones, a dot
 for each task; the stage gate, the plan's items with links to the tasks they name and to the records that closed them,
-without saying whether an item is met; then the plan's row, the burn-up, the checkpoints, the dependency graph,
-relations and registers. A version not instantiated has neither tasks nor a gate.
+without saying whether an item is met; then the figures, the plan's row, the burn-up, the checkpoints, the
+dependency graph, relations and registers. A version not instantiated has neither tasks nor a gate, and its figures
+are in the header.
 
 - On both pages the parts that show states follow the live channel without a reload; on a past day they show that day's.
 - A dot has one of five states (planned, going, waiting for the owner, held, done), told apart by shape as well as by

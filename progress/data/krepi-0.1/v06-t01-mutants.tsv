@@ -1,0 +1,23 @@
+mutant	name	row	file	line	fails	required	note
+M01	init-endpoint-unresolved	E01	kernel/src/ipc.rs	427	ipc::init_endpoint	-	删去线程的解析一行；`base` 上以失效的线程引用建 endpoint：原代码答 StaleReference，变异成功
+M02	init-endpoint-keeps-queue	E01	kernel/src/ipc.rs	432	ipc::init_endpoint	-	对 V06/T00 D4 变异表的偏离：函数读不到旧队列，IPCP:420 的“不动 first、last、receiver”写不出来，改为以线程自己的槽写入非空队列；每次成功的调用都不同（规格的 first、last 为 none）；由后态的 first、last 为 none 杀（推出）；登记 PR 改 IPCP:420 的行文
+M03	call-cycle-unchecked	E02	kernel/src/ipc/walk.rs	39	ipc::call	-	保留遍历，不用它的结论：`Err(Cycle)` 改 `Ok(())`；直接略去遍历会使 `reaches`、`edge`、`is_live` 从提取里消失；A 的 call 排在 E0（绑定 B）时 B 再 call A 绑定的 E2：原代码答 Cycle，变异阻塞；登记 PR 改 IPCP:421 的“skips the walk”；与源码变异 condition 的一点等价（walk.rs:38 改 `false`）
+M04	call-walk-ignores-queued	E02	kernel/src/ipc/walk.rs	95	ipc::call	经排队的 call 成环	遍历只认 Delivered；状态同 `call-cycle-unchecked`，那条边是排队的 call
+M05	call-badge-from-words	E02	kernel/src/ipc.rs	494	ipc::call	badge 取自消息的字	改在排队的回复记录上，直接交付也经这条记录；能力的 badge 0、第一个字 7：原代码交付 0，变异交付 7
+M06	receive-any-thread	E03	kernel/src/ipc.rs	560	ipc::receive	没有绑定的线程接收	删去绑定的检查一行；`binding` 仍由 `check_receiver` 到达，不从提取里消失；A 持 E0 的 RECEIVE 而 E0 绑定 B：原代码答 NotReceiver，变异阻塞并成为接收者
+M07	receive-takes-last	E03	kernel/src/ipc/delivery.rs	243	ipc::receive	-	只改取 call 的循环，不改 `any_passes`（delivery.rs:93）；队列有 A、C 两个 call 时原代码交付 A，变异交付 C；队列只有一个 call 时两者相同
+M08	receive-loan-depth-nine	E03	kernel/src/ipc/delivery.rs	74	ipc::receive	-	对 V06/T00 D4 变异表的偏离：改常量 `MAX_LOAN_DEPTH` 会先断在账本的引理上，改为交付的检查放过 LoanDepth；深度 8 的线程的 call 排队后接收：原代码以 LoanDepth 结束那个 call、写回并阻塞，变异过检查后在 `lend` 处答错误；由后态中那个 call 是结束还是投递杀（推出）；登记 PR 改 IPCP:426 的行文
+M09	reply-ignores-generation	E04	kernel/src/ipc/checks.rs	197	ipc::reply	旧能力完成后来的 call	条件加 `|| true`，留住参数 `badge`；A 超时后再 call、同一服务者收下，再用旧的回复能力回复：原代码答 ReplyGone；与源码变异 condition 的一点等价（checks.rs:197）
+M10	reply-keeps-capability	E04	kernel/src/ipc.rs	628	ipc::reply	-	改为关 `Handle(0)` 并丢掉结果：代次 0 从不分配，关闭必被拒，只多暂存自己进程的键；不用 `Handle(u64::MAX)`，它的槽号 65,535 在最大的表里在界内；留住 `Tables::close` 在 ipc 里的唯一调用处；回复成功后能力仍在
+M11	reply-generation-kept	E04	kernel/src/ipc/ending.rs	236	ipc::reply	-	不加 1；落在 `ending::delivered`，`settle`、`reply_deleted`、`drain_step` 也经过它，这几条定理也可能先断；与源码变异 literal 的一点等价（ending.rs:236，1 改 0）
+M12	settle-cancelled-wakes	E05	kernel/src/ipc/ending.rs	40	ipc::settle	被杀的线程变为就绪	`Cancelled` 映到 `Timeout`：排队的 call 以 Cancelled 结束时，原代码不唤醒、不写结果，变异两样都做；不改 `waits::complete`，它是假设
+M13	settle-revoked-no-pause	E05	kernel/src/ipc/ending.rs	41	ipc::settle	-	`Revoked` 映到 `Cancelled`，不记 pause；F03/T03 批 2（krepi#156，98868b5b）改了这一行，合并后查找文字换成带 `crate::waits::NO_POSITION` 的一行，替换不变
+M14	settle-ended-again	E05	kernel/src/ipc/ending.rs	172	ipc::settle	-	`None` 一支不提前返回，仍答 Settled；没有 call 与 receive 的活线程上原代码答 None；`reply_deleted` 也经这一支；IPCP:432 写“把结果再写一遍”，变异不写结果，登记 PR 改行文
+M15	reply-deleted-any-generation	E06	kernel/src/ipc/ending.rs	78	ipc::reply_deleted	-	条件加 `|| true`；已交付的 call 的代次是 1，以代次 2 调用：原代码答 None，变异结束那个 call；与源码变异 condition 的一点等价（ending.rs:78）
+M16	reply-deleted-timeout	E06	kernel/src/ipc.rs	693	ipc::reply_deleted	-	`PeerClosed` 改 `Timeout`；同一行文字在 ipc.rs:726 还有一处，查找带上前一行才唯一
+M17	drain-queue-first	E07	kernel/src/ipc/ending.rs	101	ipc::drain_step	-	对 V06/T00 D4 变异表的偏离（第三个）：写法不变，变的是 `drain_step` 的陈述不取“有接收者时队列为空”；两支换先后，只在接收者与排队的 call 同在时不同，规格的 `receiverWaits` 排除这种状态，陈述取了那一条它就是等价变异；由先结束哪一个杀（推出）
+M18	drain-skips-served	E07	kernel/src/ipc/ending.rs	132	ipc::drain_step	-	条件加 `&& false`，留住 `served` 的唯一调用处；B 正服务 E0 的 call 时：原代码答 More，变异答 Drained；与源码变异 condition 的一点等价（ending.rs:132）
+M19	check-receiver-any-thread	E08	kernel/src/ipc/checks.rs	288	ipc::check_receiver	-	算出绑定的检查而不用它的结果；A 不是 E0 绑定的线程：原代码答 NotReceiver，变异答 Ok
+M20	has-call-receiver	E09	kernel/src/ipc/checks.rs	298	ipc::has_call	-	读 `receiver` 而不读 `first`；A 的 call 排在 E0、没有接收者：原代码答 true，变异答 false
+S1	State.deliver 不写接收者的 serving	E02、E03	verification/Krepi/Spec/Ipc/Call.lean	157	ipc::call、ipc::receive	-	人工规格变异（IPCP:452）：`State.deliver` 不写接收者的 `serving`；反例是任一次交付；预计先断 STP `LendingRejected` 与 `ServingMatches` 的保持，照改到能构建再看精化定理
+S2	State.endDelivered 以 Timeout 结束时保留代次	E05	verification/Krepi/Spec/Ipc/Reply.lean	96	ipc::settle	-	人工规格变异（IPCP:453）：`State.endDelivered` 以 Timeout 结束时不加代次；反例是已交付的 call 超时，规格的代次留在 1、实现写成 2；预计先断 STP `RepliesRejected`

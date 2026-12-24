@@ -1,6 +1,6 @@
 // Project page: header (role, state, repository, freeze point, predecessor / successor, summary),
-// figures, the tasks in progress, the version track (horizontal on wide screens, vertical on phones),
-// the current version's milestones with progress, recent changes, ADRs that concern the project,
+// the tasks in progress, the version track (horizontal on wide screens, vertical on phones), the
+// current version's milestones with progress, figures, recent changes, ADRs that concern the project,
 // findings and owner decisions, merged PRs, and the source row. Frozen, archived and repository-only
 // projects show what they have (freeze point, successor, ADRs, PRs). What shows a task's state follows
 // the ledger while the page is open, each part by itself (states.ts).
@@ -155,6 +155,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
     ...(p.src?.line ? [{ id: 'source', label: '原文' }] : []),
   ];
 
+  const figures = <LiveKpis current={current} more={kpis} />;
   const header = (
     <header className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-3">
@@ -294,7 +295,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
         )}
         <SourceLink src={p.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', p.src?.line && 'max-md:hidden')} />
       </div>
-      <LiveKpis current={current} more={kpis} />
+      {!cv?.instantiated && figures}
       <AsOfNote>版本进度、活动与登记按当日；版本列表与关系取最新数据。</AsOfNote>
     </header>
   );
@@ -316,6 +317,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
       )}
 
       {cv && <CurrentMilestones version={cv} />}
+      {cv?.instantiated && figures}
 
       <PageSection
         id="events"
@@ -396,7 +398,7 @@ function LiveKpis({ current, more }: { current?: VersionState; more: Kpi[] }) {
     suffix: `/${now.counts?.total ?? 0}`, to: entityHref(now.version.id),
     figure: now.counts ? <ProgressBar counts={now.counts} size="sm" showLabel={false} className="mt-1" /> : undefined,
   }, ...more] : more;
-  return <KpiRow items={items} />;
+  return <KpiRow items={items} className={now?.version.instantiated ? 'xl:grid-cols-3' : undefined} />;
 }
 
 function CurrentMilestones({ version: v }: { version: Version }) {

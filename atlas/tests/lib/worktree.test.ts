@@ -14,6 +14,7 @@ import { gitArtifacts } from '../../extractor/artifacts.ts';
 import { createContext, Snapshot, WorktreeSnapshot } from '../../extractor/lib/context.ts';
 import { GitRepo, stdinPathLine } from '../../extractor/lib/git.ts';
 import { sync } from '../../extractor/main.ts';
+import { gitSync } from './ledger-branch.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir, writeFiles } from './temp-repo.ts';
 
 const tmp = tempDir('worktree');
@@ -97,7 +98,7 @@ function gitState(): Record<string, unknown> {
   };
 }
 
-const hashOf = (text: string) => execFileSync('git', ['hash-object', '--stdin'], { input: text, env: GIT_ENV }).toString().trim();
+const hashOf = (text: string) => gitSync(['hash-object', '--stdin'], { env: GIT_ENV, input: text }).trim();
 
 describe('casxi-build read from a working tree', () => {
   it('quotes the paths git hash-object would misread', () => {

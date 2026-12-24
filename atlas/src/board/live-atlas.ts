@@ -2,13 +2,13 @@
 // `result` from the projection, and what follows from them does too: the counts of their versions, milestones and
 // checkpoints, and a milestone's own `work` and `result` (metadata.md, “状态行”). For the figures of the cards and the
 // pages, which would else be older than the rows beside them. Everything else is the bundle's (src/views/atlasAt.ts does
-// the same for a past day). A task whose start is pending counts as PLANNED, as the ledger has it, also while its batch
-// is under way (a single record; `inProgress` in ./steps.ts): the counts may say fewer in progress than there are rows.
+// the same for a past day). One difference from the ledger: a task whose batch is under way while its start is pending (a
+// single record; `inProgress` in ./steps.ts), which the ledger has as PLANNED, is in progress here, as its row says.
 // Kept per projection.
 
 import type { Checkpoint, Entity, EntityId, EntityKind, Milestone, Result, StatusCounts, Task, Version, Work } from '../../shared/model.ts';
 import type { Atlas, EntityOfKind } from '../data/atlas.ts';
-import { stagesOf, type BoardLive } from './steps.ts';
+import { inProgress, stagesOf, type BoardLive } from './steps.ts';
 
 const cache = new WeakMap<object, { atlas: Atlas; at: Atlas }>();
 
@@ -30,7 +30,8 @@ function lay(atlas: Atlas, live: BoardLive): Atlas {
   const changed = new Map<EntityId, Entity>();
   for (const t of atlas.ofKind('task')) {
     if (!switched.has(t.project) || !Object.hasOwn(tasks, t.id) || t.work === 'CANCELLED') continue;
-    const work = (shown.get(t.id) ?? tasks[t.id].work) as Work;
+    const told = (shown.get(t.id) ?? tasks[t.id].work) as Work;
+    const work = told === 'PLANNED' && inProgress(tasks[t.id]) ? 'IN PROGRESS' : told;
     const result = tasks[t.id].result as Result;
     if (work !== t.work || result !== t.result) changed.set(t.id, { ...t, work, result });
   }

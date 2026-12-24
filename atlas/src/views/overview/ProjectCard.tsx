@@ -20,7 +20,7 @@ import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { timelineHref } from '@/views/timeline/params';
 import { LastChange } from './events';
-import { LiveRows } from './LiveRows';
+import { LiveRows, Unswitched } from './LiveRows';
 import type { ProjectSummary } from './model';
 import type { PagePeriod } from './period';
 import { CountUp } from './motion';
@@ -88,10 +88,7 @@ function Tasks({ summary: { tasks }, live, asOf }: { summary: ProjectSummary; li
     return (
       <div data-testid="unswitched">
         <SubHead icon={Workflow} label="进行中" count={tasks.inProgress.length} />
-        <LiveRows board={live}>
-          <p className="pt-1.5 text-[12px] text-ink-3">还没有接入台账，看不到阶段。</p>
-          <SlotList slots={tasks.inProgress} limit={6} empty="没有进行中的任务。" />
-        </LiveRows>
+        <LiveRows board={live}><Unswitched slots={tasks.inProgress} limit={6} /></LiveRows>
       </div>
     );
   }

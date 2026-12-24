@@ -223,7 +223,7 @@ const observeRow = (task: string) => `(() => {
   new MutationObserver(() => {
     const at = Date.now();
     const phase = document.querySelector('[data-row="${task}"] [data-cell="phase"]')?.textContent ?? '';
-    const seq = Number(/^第 (\\d+) 轮审查$/.exec(phase)?.[1] ?? 0);
+    const seq = Number(/^第 (\\d+) 轮审查/.exec(phase)?.[1] ?? 0);
     if (seq > (shown.at(-1)?.seq ?? 0)) shown.push({ seq, at });
   }).observe(document.body, { subtree: true, childList: true, characterData: true });
 })()`;

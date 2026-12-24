@@ -50,7 +50,7 @@ overview.spec.ts › logo draws a stripe per founded project on the first page
 overview.spec.ts › 7-day panel links into the timeline and keeps its view in the URL
 overview.spec.ts › project card opens the project, version and task pages
 overview.spec.ts › project page shows the version track, current milestones and registers
-overview.spec.ts › version page: the burn-up table is kept in the URL
+overview.spec.ts › version page: the stream of the milestones and the burn-up table are kept in the URL
 overview.spec.ts › future version lists its target-scope items and relations
 overview.spec.ts › as-of day re-evaluates the overview and the version page
 overview.spec.ts › KPI tiles link to exactly the tasks they count

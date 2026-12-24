@@ -9,7 +9,7 @@
 // Front matter cases are built in the tests by prepending a block to a fixture.
 
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createContext, parseCtx, Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { scanRefs } from '../../shared/ids.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
@@ -537,6 +537,14 @@ describe.skipIf(!isRepo(BUILD_DIR))('casxi-build at c7bdb98', () => {
     const opened = await createContext();
     close = opened.close;
     const base = opened.ctx!;
+    // The component repositories' merged PRs as of c7bdb98 (HINTS), not as their main has them now: the old reading takes
+    // "kalyx #321" for a PR of casxi-build only while the PRs of kalyx are far below 321.
+    for (const [key, max] of Object.entries(HINTS.prs!.maxMerged!)) {
+      const repo = base.repos[key];
+      if (!repo || key === 'casxi-build') continue;
+      const log = repo.firstParentLog.bind(repo);
+      vi.spyOn(repo, 'firstParentLog').mockImplementation(async (...args) => (await log(...args)).filter(c => (c.pr?.number ?? 0) <= max));
+    }
     const snap = new Snapshot(base.build, SHA);
     ctxAt = { ...base, buildHead: SHA, snap, src: (p, l, e, a) => snap.src(p, l, e, a) };
     const part = await extractRecords(ctxAt);

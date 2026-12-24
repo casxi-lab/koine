@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import type { ProjectBoard, Row } from '@/board/board';
 import type { PullLine } from '@/board/github';
 import { cn } from '@/lib/cn';
+import type { SlotTask } from './model';
+import { SlotList } from './SlotList';
 
 const ROWS = 6;
 const PULLS = 4;
@@ -51,6 +53,14 @@ function TaskRow({ row: r }: { row: Row }) {
 
 const Note = ({ children }: { children: ReactNode }) => <p className="py-1.5 text-[12px] text-ink-3">{children}</p>;
 
+/** The tasks in progress of a project that is not switched, as the bundle has them. */
+export const Unswitched = ({ slots, limit }: { slots: SlotTask[]; limit?: number }) => (
+  <>
+    <Note>还没有接入台账，看不到阶段。</Note>
+    <SlotList slots={slots} limit={limit} empty="没有进行中的任务。" />
+  </>
+);
+
 export function LiveRows({ board: { rows, rest }, children }: { board: ProjectBoard; children?: ReactNode }) {
   const [all, setAll] = useState(false);
   const more = Math.max(0, (rows?.length ?? 0) - ROWS) + Math.max(0, rest.length - PULLS);
@@ -61,7 +71,7 @@ export function LiveRows({ board: { rows, rest }, children }: { board: ProjectBo
       )}
       {rest.length > 0 && (
         <p className="flex flex-wrap gap-x-2 gap-y-1 border-t border-line pt-2 text-[11px] leading-relaxed text-ink-3" data-testid="rest-pulls">
-          还没有对上任务的 PR：
+          其他开着的 PR：
           {(all ? rest : rest.slice(0, PULLS)).map(p => <Pull key={p.label} pull={p} />)}
         </p>
       )}

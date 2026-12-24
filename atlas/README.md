@@ -1216,6 +1216,13 @@ be empty:
 npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
 ```
 
+On a branch behind `main` that command warns of more than the CI of its pull request does: it reads
+the newest `origin/ledger` of the checkout, and an entry of the ledger newer than the commit read may
+name what that commit does not have, a reference to no entity (`join-dangling-ref`; for instance a
+finding registered since, by the record it links as its source; a decision's record is only info). To
+reproduce the CI of a pull request, run it on a temporary merge of the branch with `origin/main`, made
+as the item on `ci-extract --rev <rev>` of the gate on bare references (above) says.
+
 - Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
   checkout (`git rev-parse --show-toplevel` in `atlas/`); clones the public implementation
   repositories (`PUBLIC_REPOS`, `extractor/lib/repos.ts`), one after another, with
@@ -4349,8 +4356,8 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
   last, so that many old ones hide nothing.
 - A task is in progress from its effective start to its close. One with a single record is too once its
-  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4); the
-  counts of its version still have it as planned, as the ledger does.
+  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4), and the
+  counts have it in progress, where the ledger's own state stays PLANNED.
 - Two cards may be about one task: a batch in `awaiting-owner` has its card also where an open decision
   names the task, since nothing says whether the decision asks about that merge.
 - Without `recent` no task is said to be one to close: whether its close is claimed already only the events
@@ -4378,8 +4385,9 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 Both begin with what is in progress and follow the channel as the overview does (koine/0.4/A01/T00 D3): the same rows
 (`board`), then the milestones with a dot for each task, the ring and the counts from `liveAtlas`. The version page has
 the stage gate after its milestones. Each part takes its states itself (`src/views/overview/states.ts`, `useStates`), so
-an event draws that part again and not the whole page. Without the channel, or for a project that is not switched, they
-show the bundle's states and the 下一步 slots of the status page; on a past day the states of that day.
+an event draws that part again and not the whole page. Without the channel they show the bundle's states and the 下一步
+slots of the status page; of a project that is not switched its tasks in progress, saying that it has no phases; on a past
+day the states of that day. The label of a version (进行中, 已完成) is always the bundle's.
 
 - `dotsOf(atlas, live, ids)` (`dots.ts`) gives the dots: done, going, waiting for the owner, held, planned. A task with
   a row has what its row says, any other its state in `liveAtlas`, so dots, rows and counts agree. The mark of a task

@@ -172,17 +172,19 @@ test('version page: its tasks in progress, a dot for each task and the links of 
   await expect(page.getByTestId('task-legend')).toContainText('圈内填得越满，离这一批收尾越近');
   /** The number of closed tasks: on the ring, on the tile and in the first milestone. */
   const closedAre = async (n: number) => {
-    await expect(page.locator('main header').getByRole('img', { name: new RegExp(`已完成 ${n} / 共 6`) })).toHaveCount(2);
-    await expect(page.locator('[data-kpi="tasks"]')).toContainText(`${n}/6`);
+    const all = { name: new RegExp(`已完成 ${n} / 共 6`) };
+    await expect(page.locator('main header').getByRole('img', all)).toHaveCount(1);
+    await expect(page.locator('[data-kpi="tasks"]').getByRole('img', all)).toBeVisible();
     await expect(page.locator(`[data-milestone="${K}/F00"]`).getByRole('img', { name: new RegExp(`已完成 ${n} / 共 4`) })).toBeVisible();
   };
   await closedAre(2);
+  await expect(page.locator('[data-kpi="slots"]')).toContainText('其中阻塞 1，另有阻塞 1');
 
   // The gate links and does not judge.
   const gate = page.getByTestId('gate');
   await gate.scrollIntoViewIfNeeded();
   await expect(gate.locator('[data-gate-item]')).toHaveCount(3);
-  await expect(page.locator('#gate')).toContainText('只列链接，满足没有由过门时的检查点记录写明');
+  await expect(page.locator('#gate')).toContainText('只列链接；是否满足，过门时写进检查点记录');
   await expect(gate).not.toContainText('满足');
   const item = (n: number) => gate.locator(`[data-gate-item="${n}"]`);
   await expect(item(1)).toContainText('点名 3 个任务，已关闭 2 个');
@@ -249,6 +251,7 @@ for (const theme of ['light', 'dark']) {
       if (name === 'version') {
         await page.getByTestId('gate').scrollIntoViewIfNeeded();
         await page.locator('[data-gate-item="1"] summary').press('Enter');
+        await page.evaluate('window.scrollTo(0, 0)');
       }
       await noSidewaysScroll(page);
       const project = test.info().project;
@@ -298,6 +301,12 @@ test('a project that is not switched: its tasks as the bundle has them, and its 
   await expect(krepi.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
   await expect(krepi.getByTestId('rest-pulls')).toContainText('koine#1844 CI 没过：build 等 2 项');
   await expect(page.locator('[data-row^="krepi/"]')).toHaveCount(0);
+  // Nor has its page.
+  await page.locator('[data-project-card="krepi"] a[href="/e/krepi"]').first().click();
+  const going = page.locator('#slots');
+  await expect(going.getByRole('heading')).toContainText('进行中');
+  await expect(going.getByTestId('unswitched')).toContainText('还没有接入台账，看不到阶段。');
+  await expect(going.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
 });
 
 test('without the pull requests and before the Mac\'s first contact it says so, and nothing reads as passed', async ({ page }) => {
