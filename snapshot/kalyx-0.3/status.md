@@ -12,7 +12,7 @@
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | IN PROGRESS | NOT RUN | 值编码；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务；T00、T02 COMPLETE；T03 IN PROGRESS |
+| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务；T00、T02 COMPLETE；T01、T03 IN PROGRESS |
 | kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务；T00 IN PROGRESS |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；4 个任务；T00–T03 COMPLETE |
@@ -50,7 +50,7 @@
 | kalyx/0.3/F04/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-23-f04-t01-close](../../progress/history/kalyx/2026-12-23-f04-t01-close.md) |
 | kalyx/0.3/F04/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-f04-t02-start](../../progress/history/kalyx/2026-12-23-f04-t02-start.md) |
 | kalyx/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f05-t00-close](../../progress/history/kalyx/2026-12-23-f05-t00-close.md) |
-| kalyx/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T01 | IN PROGRESS | NOT RUN | [2026-12-23-f05-t01-start](../../progress/history/kalyx/2026-12-23-f05-t01-start.md) |
 | kalyx/0.3/F05/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-12-23-f05-t02-close](../../progress/history/kalyx/2026-12-23-f05-t02-close.md) |
 | kalyx/0.3/F05/T03 | IN PROGRESS | NOT RUN | D2–D4 勾选；批 3（recording）；[2026-12-23-f05-t03-batch2](../../progress/history/kalyx/2026-12-23-f05-t03-batch2.md) |
 | kalyx/0.3/F05/T04 | PLANNED | NOT RUN | 未开工 |
@@ -200,7 +200,7 @@
 | OD-C123 | 2026-12-23 | 给 `kalyx/0.3/V04/T03` 与 `kalyx/0.3/V02/T03` 各指定一个活动位，做到关闭为止；`kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T03` 等空出位子再开；活动位数仍为 10 | — |
 | OD-C124 | 2026-12-23 | 活动位逐渐降为 6 个：现有 10 个任务都做到关闭，关一个总数减 1，其间不开新任务，直到只有 6 个在推进；之后关一个开一个。`kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T03` 不开。为免在做的任务被队列中没开的条目挤出，在做的都指定活动位，做到关闭为止 | — |
 | OD-C125 | 2026-12-24 | 六题都选推荐项：(1) 79 种都做，PR 上限 3 改 4，第 4 个作缓冲；(2) 保住定义域条件；(3) `series-coeff` 是仅会话的只读操作，封闭清单 8 个改 9 个；(4) `assume` 平时并入，`mode=replace` 整个换掉；(5) 不写 `scope` 也用会话的假设，`approx` 对会话的假设只核对还用到的符号；(6) `session-set` 可以运行凡只读、角色名不冲突的仅会话操作 | [2026-12-23-od-c125-plan-change](../../progress/history/kalyx/2026-12-23-od-c125-plan-change.md) |
-| OD-C126 | 2026-12-24 | 改为得 `x^2`：先把值放进名字所在的位置再建式子，结果与把值直接写在那里相同；会话契约“先读完再代入”的几句随批 3 改 | — |
+| OD-C126 | 2026-12-24 | 改为得 `x^2`：先把值放进名字所在的位置再建式子，结果与把值直接写在那里相同；会话契约“先读完再代入”的几句随批 3 改 | [2026-12-23-f05-t01-start](../../progress/history/kalyx/2026-12-23-f05-t01-start.md) |
 | OD-C127 | 2026-12-24 | 7 处都收：krepi 核 PR 时一并补签，页首会签清单第 4 条的定稿跟着改一个词；补签之后仍由负责人批准才合并 | — |
 | OD-C128 | 2026-12-24 | 准，超过 720 s 才拆：在证明 PR 里一并改 `lanes.json` 与说明分道的文字，不多用 PR，不动陈述和证明；没有超过就不拆，拆后仍超过再问；补一份计划变更 | — |
 | OD-C129 | 2026-12-24 | 加，随 `kalyx/0.3/F04/T02` 批 2 的 PR 合并，按级 2 审，不另开 PR，也不再单独问；不需要 krepi 会签 | — |
