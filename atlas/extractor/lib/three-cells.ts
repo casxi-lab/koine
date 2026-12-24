@@ -595,7 +595,7 @@ export function isPrerequisiteRef(s: string, relation: Relation, k: RefKeys): bo
   if (isWorkRef(x, k) || codeProject(x, undefined, k)) return true;
   if (/^ADR-\d{4}(?: ?决策 ?\d+(?:–\d+)?)?$/.test(x)) return true;
   const letters = k.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
-  if (new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(x)) return true;
+  if (new RegExp(`^OD-[${letters}]?\\d{2,4}$`).test(x)) return true;
   if (relation !== '见') return false;
   if (/^\[[^\]]+\]\([^()\s]+\)$/.test(s.trim())) return true;
   const line = '(?::\\d+(?:[–-]\\d+)?)?';
@@ -847,7 +847,7 @@ function refIds(ref: string, r: CellReading): EntityId[] {
     for (let n = Number(adr[2]); n <= Number(adr[3] ?? adr[2]); n++) out.push(`${adr[1]}#${n}`);
     return out;
   }
-  if (/^OD-[A-Z]?\d{2,3}$/.test(x)) return [x];
+  if (/^OD-[A-Z]?\d{2,4}$/.test(x)) return [x];
   return readEntryRef(x, r.words.projects)?.ids ?? [];
 }
 

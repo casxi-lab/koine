@@ -543,11 +543,11 @@ export function cellProblem(vt: string, raw: string, plain: string, required: bo
     }
     case '发现编号': {
       const prefixes = r.spec.projectKeys.flatMap(p => (p.findingPrefix ? [p.findingPrefix] : []));
-      return new RegExp(`^(?:${prefixes.join('|')})-\\d{2,3}$`).test(v) ? undefined : `"${v}" is not a finding number`;
+      return new RegExp(`^(?:${prefixes.join('|')})-\\d{2,4}$`).test(v) ? undefined : `"${v}" is not a finding number`;
     }
     case '决定编号': {
       const letters = r.spec.projectKeys.flatMap(p => (p.decisionLetter ? [p.decisionLetter] : [])).join('');
-      return new RegExp(`^OD-[${letters}]?\\d{2,3}$`).test(v) ? undefined : `"${v}" is not a decision number`;
+      return new RegExp(`^OD-[${letters}]?\\d{2,4}$`).test(v) ? undefined : `"${v}" is not a decision number`;
     }
     case '日期':
       return validDay(v) ? undefined : `"${v}" is not a calendar day YYYY-MM-DD`;
