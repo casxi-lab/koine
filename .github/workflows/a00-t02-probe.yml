@@ -20,10 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            cases: plan record spec delete
-          - part: b
-            cases: adr overview data ledger
+          - part: c
+            cases: contract base
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,11 +46,19 @@ jobs:
           export ATLAS_LEDGER_REF=$LEDGER
           npm run -s ci-extract -- --rev "$BASE" --work "$RUNNER_TEMP/atlas-ci" > "$RUNNER_TEMP/prof/cold.log" 2>&1 || true
           export CASXI_REPOS=$RUNNER_TEMP/atlas-ci/repos
+          krepi=$(git -C "$CASXI_REPOS/krepi" rev-parse refs/remotes/origin/main)
+          rm -rf "$RUNNER_TEMP/cases"; bash ../.github/probe/cases.sh "$(git rev-parse --show-toplevel)" "$BASE" "$RUNNER_TEMP/cases" "$CASXI_REPOS/krepi" "$krepi"
           for c in $CASES; do
-            if [ "$c" = ledger ]; then rev=$BASE; export ATLAS_LEDGER_REF=$LEDGER_NEXT; else rev=$(git rev-parse "refs/cases/$c"); fi
+            rev=$BASE; more=()
+            case $c in
+              ledger) export ATLAS_LEDGER_REF=$LEDGER_NEXT ;;
+              contract) more=(--ref krepi="$(git -C "$CASXI_REPOS/krepi" rev-parse refs/cases/contract)") ;;
+              base) ;;
+              *) rev=$(git rev-parse "refs/cases/$c") ;;
+            esac
             mkdir -p "$RUNNER_TEMP/out/$c"
             uptime
-            node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$rev" --out "$RUNNER_TEMP/out/$c/data" > "$RUNNER_TEMP/prof/$c.log" 2>&1 || true
+            node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$rev" "${more[@]}" --out "$RUNNER_TEMP/out/$c/data" > "$RUNNER_TEMP/prof/$c.log" 2>&1 || true
             echo "== $c $rev"; grep -A32 '^timings:' "$RUNNER_TEMP/prof/$c.log"
             rm -rf "$RUNNER_TEMP/out/$c"
           done

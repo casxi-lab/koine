@@ -1,6 +1,6 @@
 #!/bin/bash
 # The eight one-file changes of koine/0.4/A00/T02 as commits on top of a base, under refs/cases/.
-# usage: cases.sh <koine clone> <base> <work dir>
+# usage: cases.sh <koine clone> <base> <work dir> [<krepi clone> <krepi base>]
 set -euo pipefail
 K=$1 base=$2 dir=$3
 mkdir -p "$dir"
@@ -45,4 +45,12 @@ adr=$(git -C "$K" ls-tree --name-only "$base" docs/decisions/ | grep '/0098-'); 
 fresh; edit progress/README.md "s + '\n本段只为测量用时而加。\n'"; commit_case overview "edit the progress overview"
 tsv=progress/data/koine-0.4/instantiation-findings.tsv; fresh; edit "$tsv" "s.rstrip('\n').rsplit('\n', 1)[0] + '\n'"; commit_case data "remove a row of a data file"
 unset GIT_INDEX_FILE
+# The eighth changes a contract page of krepi; the clone is the extractor's own (ci-extract), so it is built when that exists.
+if [ $# -ge 5 ]; then
+  K=$4 base=$5; n=7; t=$(git -C "$K" show -s --format=%ct "$base")
+  export GIT_INDEX_FILE=$dir/index
+  page=$(git -C "$K" ls-tree -r --name-only "$base" | grep '/contract.md$' | head -1)
+  fresh; edit "$page" "s + '\nThis paragraph was added to measure times only.\n'"; commit_case contract "edit a contract page"
+  unset GIT_INDEX_FILE
+fi
 cat "$dir/cases.txt"
