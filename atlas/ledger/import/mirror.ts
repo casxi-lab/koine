@@ -515,10 +515,6 @@ export class Mirror {
     if (target === undefined) return moved;
     if (target === s.through) {
       // An alarm still there is of a round that moved on and then did not save its state: nothing is stopped.
-      if (s.alarm) {
-        delete s.alarm;
-        this.d.state.save(s);
-      }
       return moved;
     }
     this.reading = `main from ${s.through.slice(0, 8)} to ${target.slice(0, 8)}`;

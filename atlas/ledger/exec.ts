@@ -49,7 +49,7 @@ export function execWithin(
     late = true;
     // Decided after one more look at the output (setImmediate): with the main thread held again meanwhile, the end of
     // one that had ended is there and not read yet.
-    timer = setTimeout(() => setImmediate(() => {
+    timer = setTimeout(() => ((look: () => void) => look())(() => {
       cut = child.stdout?.readableEnded !== true;
       child.stdout?.destroy();
       child.stderr?.destroy();

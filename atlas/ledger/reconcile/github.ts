@@ -71,7 +71,7 @@ export function githubPulls(o: GithubOptions): PullsReader {
     return (await r.json()) as T;
   }
   /** Whether its branch is in the repository itself, not in a fork (DD-520): by GitHub's name for both, which a rename changes and `repo` may not follow. */
-  const own = (p: PullJson) => p.head.repo?.full_name === p.base.repo.full_name;
+  const own = (p: PullJson) => p.head.repo?.full_name === o.repo;
   async function files(n: number): Promise<string[]> {
     const out: string[] = [];
     for (let page = 1; page <= 30; page++) {
