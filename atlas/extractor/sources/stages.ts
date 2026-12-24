@@ -66,8 +66,9 @@
 // - krepi's retired ID ledger (sources/id-ledger.ts, batch 3: `ledger-place`, `ledger-retired`), when krepi has a
 //   stage plan; it runs before the references, as the checker's did.
 // - The progress overview (sources/stage-pages.ts checkOverview, batch 3: `readme-project-table`,
-//   `readme-project-row`, `readme-record-link`, `readme-state-value`, `readme-state-stale`), once after the projects
-//   on a run of all of them, as check-docs ran the checker's validate_overview after the five projects.
+//   `readme-project-row`, `readme-record-link`, `readme-state-value`, `readme-state-stale`; `readme-record-stage`, its
+//   stage against the ledger effectivity table), once after the projects on a run of all of them, as check-docs ran the
+//   checker's validate_overview after the five projects.
 //
 // `checkStages` is pure (the Markdown documents in, diagnostics and counts out); `extractStages` reads koine at the
 // commit of the run.
@@ -200,6 +201,8 @@ export interface StagesInput {
    * the export writes tasks.tsv), and where a line of the rendered page is (its source on the `ledger` branch).
    */
   ledger?: ReadonlyMap<string, SwitchedStage>;
+  /** Project → its stage in the ledger effectivity table (T55), of every row: 影子, 台账 and 已回退 (`readme-record-stage`). */
+  effective?: ReadonlyMap<string, string>;
   /** The projects rolled back to git → the low findings they took in 台账 (lib/ledger-view.ts lowTaken; koine/0.3/A04/T07 D3). */
   lowTaken?: ReadonlyMap<string, ReadonlySet<string>>;
 }
@@ -220,7 +223,7 @@ export interface SwitchedStage {
   derived?: boolean;
   /**
    * The work states of the tasks of the stages it left (lib/ledger-view.ts closedWork; koine/0.3/A04/T07 D2): what the
-   * queues and the dependency depth take for them. No page of those stages is read here.
+   * queues, the dependency depth and the reserved rows take for them. No page of those stages is read here.
    */
   closed?: ReadonlyMap<string, string>;
   src(path: string, line?: number): SourceRef;
@@ -590,8 +593,8 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     return isTask(id) ? [id] : [...new Set(defs.filter(isTask))];
   };
 
-  // Whether a task is COMPLETE to the queues and the depth: by its status row, or, of a stage a switched project left, by
-  // the ledger (SwitchedStage.closed).
+  // Whether a task is COMPLETE to the queues, the depth and the reserved rows: by its status row, or, of a stage a switched
+  // project left, by the ledger (SwitchedStage.closed).
   const complete = (id: string): boolean => (states.get(id) ?? switched?.closed?.get(id)) === 'COMPLETE';
 
   for (const [label, { path, entries }] of queues) {
@@ -724,7 +727,7 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   // The status pages: the status rows and 下一步 of the current ones, the findings register of each and its reserved tasks
   // against 下一步 (sources/stage-pages.ts).
   checkStagePages({
-    project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, closure,
+    project: { name, ident: g.ident }, stages: stageReads, definitions, cancelled, tasks, states, complete, closure,
     docs, prose, current, report,
     ...(switched ? { switched: { stage: switched.stage, ...(switched.slots ? { slots: switched.slots } : {}), ...(switched.tasks ? { tasks: switched.tasks } : {}), ...(switched.derived ? { derived: true } : {}) } } : {}),
     ...(input.lowTaken?.has(name) ? { lowTaken: input.lowTaken.get(name) } : {}),
@@ -821,7 +824,7 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   const current = currentStatusPages(input.files);
   for (const p of stageProjects().filter(x => !input.projects || input.projects.includes(x.name))) counts.set(p.name, checkProject(p, input, docs, prose, current, ctx, diagnostics));
   // The progress overview, once, on a run of every project (check-docs ran validate_overview after the five projects).
-  if (!input.projects) checkOverview(input.files, (code, message, at) => diagnostics.push(diag('error', code, message, ctx.src(at.path, at.line))), new Set(input.ledger?.keys() ?? []));
+  if (!input.projects) checkOverview(input.files, (code, message, at) => diagnostics.push(diag('error', code, message, ctx.src(at.path, at.line))), new Set(input.ledger?.keys() ?? []), input.effective);
   return { diagnostics, counts };
 }
 
@@ -881,7 +884,8 @@ export async function extractStages(ctx: ExtractCtx, closed: ReadonlySet<string>
     closed: closedWork(view, project),
     src: (path, line) => ledgerSrc(view, ctx.build.key, path, line),
   }]));
-  const result = checkStages({ files, closed, ...(ledger.size > 0 ? { ledger } : {}), ...(view.lowTaken.size > 0 ? { lowTaken: view.lowTaken } : {}) }, ctx);
+  const effective = new Map(view.rows.map(r => [r.project, r.stage]));
+  const result = checkStages({ files, closed, effective, ...(ledger.size > 0 ? { ledger } : {}), ...(view.lowTaken.size > 0 ? { lowTaken: view.lowTaken } : {}) }, ctx);
   part.diagnostics.push(...result.diagnostics);
   return { part, counts: stageCountLines(result.counts) };
 }

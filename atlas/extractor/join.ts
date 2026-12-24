@@ -36,10 +36,11 @@
 //   backlinks (`checkReferences`);
 // - the switched projects (koine/0.3/A05/T02 D3, input.ledger): their current stage's status rows,
 //   decisions and findings come from the export's rendered page (sources/status.ts); a task or
-//   milestone the export has no row of yet is PLANNED, NOT RUN without a diagnostic; 下一步 is the
+//   milestone the export has no row of yet is PLANNED, NOT RUN without a diagnostic; one the plan read
+//   has cancelled is CANCELLED, whatever row the export has of it; 下一步 is the
 //   ledger's, so the active slots are T56's `slot` (the function's reading the export writes; pageSlots
-//   over the rendered page's rows where the export writes no tasks.tsv) and only a reserved row's slot
-//   is cross-checked; the version names the export it was read from (Version.ledger), tasks carry
+//   over the rendered page's rows where the export writes no tasks.tsv), and only a reserved row's slot
+//   is cross-checked, by the stage checks; the version names the export it was read from (Version.ledger), tasks carry
 //   T56's seq and start, criteria the ledger's pending or rejected claim (the shared projection of the
 //   exported events), and Core.ledger says where each seq is; README's 工作状态 of a switched project
 //   is `见台账`, not a state (no join-project-state-derived).
@@ -50,9 +51,10 @@ import type {
   Phase, Project, ProjectId, PullRequest, RepoInfo, ScopeItem, SearchDoc, Stage, StatusCounts, Tag, Task, Time, Timeline,
   Version, Work,
 } from '../shared/model.ts';
-import { parseWorkId } from '../shared/ids.ts';
+import { normRepo, parseWorkId } from '../shared/ids.ts';
 import { diag } from './lib/context.ts';
 import { batchKinds } from './lib/metadata.ts';
+import { ruleHas } from './lib/projects.ts';
 import { archivedId, archivedProjects, liveIds, vocab } from './lib/vocab.ts';
 import { entryRefsAt } from './lib/three-cells.ts';
 import { componentIndex, taskComponents } from './component-refs.ts';
@@ -62,7 +64,7 @@ import type { ContractsPart } from './sources/contracts.ts';
 import type { DocsExtract } from './sources/docs.ts';
 import type { PlansPart } from './sources/plans.ts';
 import type { ParsedRecord, RecordExtra, StatedTick } from './lib/records.ts';
-import { pageMeta, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
+import { pageMeta, targetId, type CheckpointStatus, type FindingX, type NextItem, type OwnerDecisionX, type StatusPart } from './sources/status.ts';
 import type { Part } from './lib/context.ts';
 import { derivedMilestone, INITIAL_SLOTS } from './sources/stage-pages.ts';
 import { CLEARED } from './sources/stated-decisions.ts';
@@ -579,14 +581,10 @@ export function join(input: JoinInput): JoinOutput {
   const ledgerVersion = (version: EntityId) => !!input.ledger && isLedgerStage(input.ledger, version.split('@')[0], version.split('@')[1]);
   // A task of a switched stage read from the export takes T56's work state, the active-slot function's as the export
   // writes it (ledger/export/snapshot.ts: an idle reserved row PLANNED, a started task out of the slots BLOCKED), over
-  // the rendered page's row and the projection (DD-352); none where the export wrote no T56 row of the task. What the
-  // join read before it (`rendered`: the rendered page's row, else the projection's) is what the reserved row's check
-  // below judges, as before (koine/0.3/A05/T02 inventory no 63, 65).
-  const rendered = new Map<EntityId, Work>();
+  // the rendered page's row and the projection (DD-352); none where the export wrote no T56 row of the task.
   const takeT56 = (w: Task | Milestone): void => {
     const work = w.kind === 'task' ? ledgerOf.get(w.version)?.tasks?.get(w.id)?.work : undefined;
     if (work === undefined || !vocab().works.includes(work as Work)) return;
-    rendered.set(w.id, w.work);
     w.work = work as Work;
     marks.set(w.id, 'ledger', 'work');
   };
@@ -596,8 +594,10 @@ export function join(input: JoinInput): JoinOutput {
     // Until a row or the ledger gives one: PLANNED, or CANCELLED by the plan's table (T05).
     marks.set(w.id, w.work === 'CANCELLED' ? 'column' : 'derived', 'work');
     marks.set(w.id, 'derived', 'result');
+    // Cancelled by the plan of the commit read: without a row, and on a stage of a switched project with one too, as the
+    // export lists a cancelled task the ledger has events of (0.3's DD-428; `stage-status-cancelled`, info, says so).
+    if (w.kind === 'task' && w.work === 'CANCELLED' && (!s || ledgerVersion(w.version))) continue;
     if (!s) {
-      if (w.kind === 'task' && w.work === 'CANCELLED') continue;
       if (frozen.has(w.version)) archivedMissing.push(w.id);
       else if (ledgerVersion(w.version)) {
         // A stage of a switched project with no row of it (a task a plan change added, a stage closed after the switch,
@@ -1312,7 +1312,8 @@ export function join(input: JoinInput): JoinOutput {
   // ---- 6. checkpoints, milestones, versions, projects ---------------------------------------
   const workOf = (id: EntityId) => get<Task>(id, 'task')?.work ?? get<Milestone>(id, 'milestone')?.work;
   const tagById = new Map(all<Tag>('tag').map(t => [t.id, t]));
-  const projectRepo = (p: string) => get<Project>(p, 'project')?.repo?.name ?? p;
+  /** The key of the project's repository in the ids of tags and commits (koine's is casxi-build). */
+  const projectRepo = (p: string) => normRepo(get<Project>(p, 'project')?.repo?.name ?? p);
   const checkpoints = all<Checkpoint>('checkpoint');
   for (const c of checkpoints) {
     c.counts = countTasks(c.tasks.map(id => get<Task>(id, 'task')).filter((t): t is Task => !!t));
@@ -1409,18 +1410,13 @@ export function join(input: JoinInput): JoinOutput {
       }
       if (switched) {
         // A stage of a switched project: 下一步 is the ledger's (koine/0.3/A05/T02 D3); the export's T56 slot says who holds
-        // a slot (the current stage's), and only a reserved row's is judged, against its findings (the rendered page's 承接任务).
+        // a slot (the current stage's). The stage checks judge a reserved row's against its state and its findings (the
+        // rendered page's 承接任务): the error reserved-next-step, not said again here (0.3's DD-503).
         const slot = ledgerOf.get(v.id)?.tasks?.get(t.id)?.slot;
         t.active = slot ?? isComputed;
         marks.set(t.id, slot !== undefined ? 'ledger' : 'derived', 'active');
         // What it waits for is T56's too (Task.ledger.wait); without a row of the task nothing gives it.
         marks.set(t.id, slot !== undefined ? 'ledger' : 'derived', 'wait');
-        const shown = rendered.get(t.id) ?? t.work;
-        if (slot === true && v.assigneeColumn && t.reserved && shown === 'PLANNED' && !t.reserved.runnable) {
-          note('warning', 'active-slot-mismatch', `${t.id}: the export gives it an active slot (T56 slot), but the reserved row is idle: no OPEN finding names it in 承接任务`, t.src);
-        } else if (slot === false && v.assigneeColumn && t.reserved && shown === 'IN PROGRESS') {
-          note('warning', 'active-slot-mismatch', `${t.id}: the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)`, t.src);
-        }
         continue;
       }
       if (n) {
@@ -1435,6 +1431,13 @@ export function join(input: JoinInput): JoinOutput {
       else marks.set(t.id, 'derived', 'active');
       // Judged only where the page's 下一步 may be read: a switched project's comes from the ledger (OD-D289 question 4), a rolled back one's is not read.
       if (fromLedger || !permit) continue;
+      // The reserved rows the stage checks report against 下一步, on a page with the 承接任务 column (reserved-next-step,
+      // sources/stage-pages.ts): idle and listed; IN PROGRESS and not listed; runnable and not listed where it goes ahead of
+      // the queue. What differs besides (runnable at its place in the queue, BLOCKED, a wrong tag) only this says.
+      const judged = !!t.reserved && !!v.assigneeColumn && (n
+        ? flagged === true && t.work === 'PLANNED' && !t.reserved.runnable
+        : t.work === 'IN PROGRESS' || (t.work === 'PLANNED' && ruleHas('reservedFirst', t.project)));
+      if (judged) continue;
       if (flagged !== undefined && flagged !== isComputed) {
         note('warning', 'active-slot-mismatch', `${t.id}: 下一步 says ${flagged ? 'in an active slot' : 'not in an active slot'}, TS-17 over the queue gives ${isComputed ? 'active' : 'not active'}`, n!.src);
       } else if (!n && isComputed) {
@@ -1623,7 +1626,9 @@ export function join(input: JoinInput): JoinOutput {
     input.records.diagnostics, input.docs.part.diagnostics, input.components.part.diagnostics, input.contracts?.diagnostics ?? [],
     input.timeline.part.diagnostics, diagnostics,
   ]);
-  allDiagnostics.push(...checkReferences(entities, edges, timeline, outBacklinks));
+  // Decision → where the export records it (T57's `recorded_in`); the current stage's over those of one read beside it.
+  const recorded = new Map((input.ledger ? stageReads(input.ledger) : []).reverse().flatMap(s => [...s.recordedIn ?? []].map(([od, path]) => [od, targetId(path)] as const)));
+  allDiagnostics.push(...checkReferences(entities, edges, timeline, outBacklinks, recorded));
   const core: Core = {
     schema: 1,
     generatedAt: input.generatedAt,
@@ -1722,6 +1727,7 @@ const REASON_TEXT = {
   archived: 'ids of archived namespaces (system/…, cas/… before 0.5, DS-, OD-NN)',
   retired: 'retired ids of a version that exists (renumbered or never instantiated)',
   unregistered: 'finding ids that never reached a status page register (registered and resolved in one PR)',
+  later: 'records the export names (T57 recorded_in) that the commit read does not have (the export read a later main)',
   unknown: 'ids that are not entities',
 } as const;
 
@@ -1786,23 +1792,31 @@ function refsOf(e: Entity): Refs {
  * (`task.deps`, `record.tasks`, …), edges, change events and backlinks. References that are
  * expected to miss (unmerged PRs, archived namespaces, retired ids in fields that keep ids as
  * written) are 'info'; a missing endpoint of an edge or event, a containment field (STRICT_FIELDS)
- * or any id of no known shape is a 'warning'.
+ * or any id of no known shape is a 'warning'. `recorded`: decision → the record or ADR the ledger export
+ * names for it; the reconciler read it on main, so a commit before it misses it: 'info' (0.3's DD-429).
  */
-export function checkReferences(entities: readonly Entity[], edges: readonly Edge[], timeline: Timeline, backlinks: Backlinks): Diagnostic[] {
+export function checkReferences(
+  entities: readonly Entity[], edges: readonly Edge[], timeline: Timeline, backlinks: Backlinks, recorded: ReadonlyMap<EntityId, EntityId> = new Map(),
+): Diagnostic[] {
   const ids = new Set(entities.map(e => e.id));
   const exists = (id: EntityId) => ids.has(id);
   const archived = archivedProjects(entities as readonly { kind: string; id: string; state?: string }[]);
-  const found = new Map<string, { where: string; reason: ReturnType<typeof missingReason>; ids: Set<EntityId>; strict: boolean }>();
-  const check = (where: string, list: (EntityId | undefined)[], strict = false) => {
+  const found = new Map<string, { where: string; reason: keyof typeof REASON_TEXT; ids: Set<EntityId>; strict: boolean }>();
+  const check = (where: string, list: (EntityId | undefined)[], strict = false, later?: EntityId) => {
     for (const id of list) {
       if (!id || ids.has(id)) continue;
-      const reason = missingReason(id, exists, archived);
+      const reason = id === later ? 'later' : missingReason(id, exists, archived);
       const k = `${where}\u0000${reason}`;
       const f = found.get(k) ?? found.set(k, { where, reason, ids: new Set(), strict }).get(k)!;
       f.ids.add(id);
     }
   };
-  for (const e of entities) for (const [field, list] of refsOf(e)) check(`${e.kind}.${field}`, list, STRICT_FIELDS.has(`${e.kind}.${field}`));
+  for (const e of entities) {
+    for (const [field, list] of refsOf(e)) {
+      const where = `${e.kind}.${field}`;
+      check(where, list, STRICT_FIELDS.has(where), where === 'owner-decision.decidedBy' ? recorded.get(e.id) : undefined);
+    }
+  }
   for (const e of edges) check(`edge.${e.kind}`, [e.from, e.to], true);
   for (const ev of timeline.events) {
     check(`event.${ev.kind}`, [ev.entity], true);

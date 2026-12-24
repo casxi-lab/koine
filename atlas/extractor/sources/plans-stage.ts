@@ -636,21 +636,39 @@ function parseStage(
   return out;
 }
 
-/** Intro paragraph(s), **退出条件：** and **关闭的需求：** of a milestone section (before its table). */
+/**
+ * Intro paragraph(s), **退出条件：** and **关闭的需求：** of a milestone section (before its table). A label gives the text of
+ * its line; 关闭的需求 also the one list that may follow it, as written (docs/governance/metadata.md, OD-D666). The other text
+ * after a label is for readers and is not read.
+ */
 export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md; closes?: Md } {
-  const intro: string[] = [];
+  const intro: string[] = [], list: string[] = [];
   let exit: string | undefined, closes: string | undefined;
+  /** The last line of the list after 关闭的需求. */
+  let listEnd = 0;
   // The intro ends at the section's first table of the top level (the parse layer's blocks).
-  const table = doc.blocks().find(b => b.type === 'table' && b.line >= sec.bodyLine && b.line <= sec.endLine);
+  const blocks = doc.blocks();
+  const table = blocks.find(b => b.type === 'table' && b.line >= sec.bodyLine && b.line <= sec.endLine);
   const stop = table ? table.line : sec.endLine + 1;
   for (let n = sec.bodyLine; n < stop; n++) {
     const line = doc.textOfLine(n);
     const e = /^\*\*退出条件[：:]\*\*\s*(.*)$/.exec(line);
     const c = /^\*\*关闭的需求[：:]\*\*\s*(.*)$/.exec(line);
-    if (e) exit = e[1].trim();
-    else if (c) closes = c[1].trim();
+    if (e) {
+      // Markdown takes a label right after the last item as that item's text; here it ends the list.
+      exit = e[1].trim();
+      listEnd = 0;
+    } else if (c) {
+      closes = c[1].trim();
+      list.length = 0;
+      let at = n + 1;
+      while (at < stop && doc.textOfLine(at).trim() === '') at++;
+      const after = at < stop ? blocks.find(b => b.line === at) : undefined;
+      listEnd = after?.type === 'list' ? after.endLine : 0;
+    } else if (n <= listEnd) list.push(line);
     else if (exit === undefined && closes === undefined) intro.push(line);
   }
+  if (closes !== undefined && list.length > 0) closes = [closes, ...list].join('\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd();
   const text = intro.join('\n').trim();
   return { ...(text ? { intro: text } : {}), ...(exit ? { exit } : {}), ...(closes ? { closes } : {}) };
 }
