@@ -2784,7 +2784,10 @@ session, and says nothing of the write that answer is about.
   output for "nothing was written", and would write again what was written. Refused the last time, it is
   said with the code, the reason and that nothing was written (exit 1). `peer-cwd` is not tried again: it is
   for the owner to start the helper. A script that waits for the helper itself matches both codes by
-  their beginning, `peer-cwd`.
+  their beginning, `peer-cwd`. The preview and the write are two requests, each with its minute, and the
+  reading of the checkout comes before them: with `--write` a command may say nothing for over two
+  minutes, longer with several events or a stale `expect`. A script that ends it at a time limit gives it
+  five, and takes one ended so as sent and not answered (below), not as not written.
 - Of several drafts (`submit --draft`), those written before the agent is lost (the write after a
   stale `expect`) are named, and those not written: exit 1, not 3; send the latter alone. `record new`
   exits 1 too when the agent is lost once the record is written (Records, below).

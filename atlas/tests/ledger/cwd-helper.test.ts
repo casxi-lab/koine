@@ -337,8 +337,8 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     };
     expect(await at('s.resume();', { timeoutMs: 200 })).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('did not answer within 0.2 s') });
     // the helper's own time limit (it closes unanswered), and its process ended with the request unread
-    expect(await at("s.once('data', () => s.end());")).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
-    expect(await at('s.destroy();')).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
+    expect(await at("s.once('data', () => s.end());")).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('gave no answer: it closed the connection') });
+    expect(await at('s.destroy();')).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('gave no answer: it closed the connection') });
     expect(await why(askCwd({ socket: path.join(tmp(), 'none'), owner: UID, readPeer: peerMe }, 7))).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-unreachable' });
     expect(await at('s.resume();', { readPeer: () => ({ uid: UID + 1, gid: 20, pid: 1 }) })).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-uid' });
     expect(await at("s.resume(); s.end('x'.repeat(5000));")).toMatchObject({ is: 'CwdUnread', code: 'cwd-helper-answer' });
@@ -362,7 +362,7 @@ describe('the working-directory helper (ledger/cwd-helper/)', () => {
     const gone = await helperThread('g', "s.on('close', did); s.destroy();");
     const left = why(askCwd({ socket: gone.socket, owner: UID, readPeer: peerMe }, 7));
     gone.held();
-    expect(await left).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('closed the connection without an answer') });
+    expect(await left).toMatchObject({ is: 'CwdTimeout', message: expect.stringContaining('gave no answer: it closed the connection') });
   });
 
   it('the socket directory: the owner\'s, its group the agent\'s primary group, written by no one else and nothing for others; the primary group read with id -g', () => {

@@ -60,7 +60,7 @@ export function askCwd(o: HelperClient, pid: number): Promise<string> {
       });
     });
     /** The connection is over without a word: the helper had taken it, and gave up or was stopped. */
-    const wordless = () => new CwdTimeout(`the working-directory helper on ${o.socket} closed the connection without an answer`);
+    const wordless = () => new CwdTimeout(`the working-directory helper on ${o.socket} gave no answer: it closed the connection`);
     c.on('connect', () => {
       connected = true;
       let uid: number;
