@@ -32,7 +32,9 @@ const rel = (raw: string) => proseRelations(raw, { self: 'ADR-0099', label: '关
 
 describe('helpers', () => {
   it('reads three-digit owner-decision ids in conclusions, not four-digit ones (OD-D108)', () => {
-    // OD_RE: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    // OD_RE of the old reading (extractor/old-reading/adrs.ts), for ADRs without front matter: it keeps two and three
+    // digits, since no closed page has a longer number. An ADR with front matter names four-digit ones too in
+    // `concludes` (tests/records/front-matter.test.ts).
     expect(parseConcludes('对 OD-D104 作出结论；OD-D99、OD-D105 由本 ADR 结案。')).toEqual(['OD-D104', 'OD-D99', 'OD-D105']);
     expect(parseConcludes('结案 OD-D106、OD-D107。')).toEqual(['OD-D106', 'OD-D107']);
     expect(parseConcludes('对 OD-D1000 作出结论；结案 OD-D1001。')).toEqual([]);

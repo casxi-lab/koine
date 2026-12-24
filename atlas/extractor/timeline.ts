@@ -53,9 +53,10 @@ import {
  * Bump when a cached parse result (page snapshot, record head) changes shape or meaning (3: three-digit owner-decision
  * ids, OD-D108; 4: a record's tasks are its front matter's, its H1 kept as written, koine/0.3/A02/T01; 5: a finding
  * without the 状态 column keeps its 建议归属, whose wording the replay reads, the same task; 6: the findings are those of
- * the page's `## 发现登记`, their states the spec's, the same task).
+ * the page's `## 发现登记`, their states the spec's, the same task; 7: four-digit finding and owner-decision ids,
+ * koine/0.4/A00/T00 D5).
  */
-export const TIMELINE_PARSER_VERSION = 6;
+export const TIMELINE_PARSER_VERSION = 7;
 
 // ---------------------------------------------------------------------------------------------
 // Result types (local extensions of the model are listed in the module report)
@@ -235,7 +236,7 @@ export interface PageSnapshot {
 /** Work ids over the whole history, of the paged projects (lib/projects.ts; system/M04 and cas/M02 have no stage). */
 const historyId = () => projectPattern('history-id', p => new RegExp(`^(?:${alternation(p.paged)})(?:\\/\\d+\\.\\d+)?\\/[A-Z]\\d{2}(?:\\/T\\d{2})?$`));
 const STAGE_CELL = /^(R\d{2})(?:\s|$)/;
-const OD_ID = /^OD-[A-Z]?\d{2,3}$/;
+const OD_ID = /^OD-[A-Z]?\d{2,4}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 

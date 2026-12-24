@@ -2,11 +2,14 @@
 //
 // - `fill`: a record an agent drafts holds placeholders `{{<prefix>:<label>}}` (one label, one number,
 //   however often it is written); the project session fills them before committing, each label with
-//   a number taken from the project's lease (no 19).
+//   a number taken from the project's lease (no 19). Labels are matched within one `fill`: files that share a
+//   label go in the same one. What is written like a placeholder and is none is refused, never left in silence
+//   (koine/0.4/A05/T03, DD-481).
 // - `id verify`: before merging, the numbers a branch uses for the first time (on the lines it adds
 //   under progress/, plans/ and docs/, and its new ADR files) that main now holds too, or new ADR files
 //   whose number is taken on main or leaves a number free before it (numbers are consecutive; the first
-//   to merge takes the next). The two precedents: OD-D54 drafted, then taken first by another branch,
+//   to merge takes the next). The ledger gives the numbers, so one its main group holds is no collision
+//   (koine/0.4/A05/T03, DD-426). The two precedents: OD-D54 drafted, then taken first by another branch,
 //   became OD-D55 (koine@1c3cdc93:progress/history/koine/2026-11-24-a01-t03-start.md:164); ADR 0038
 //   drafted, with 0037 still free on main at merge, became 0037
 //   (koine@1c3cdc93:docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md:17).
@@ -21,12 +24,29 @@ import { leasedPrefixes, numbersInGit, numberTokens, NUMBER_DIRS, type NumberTok
 import type { GitRepo } from '../../extractor/lib/git.ts';
 import { numberSubject } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { groupOfEvent, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { groupOfEvent, replay, type Lease, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
 
 /** A placeholder `{{<prefix>:<label>}}` of a prefix the ledger leases. */
 const PLACEHOLDER = /\{\{([A-Z][A-Z-]*):([A-Za-z0-9._-]+)\}\}/g;
+
+/**
+ * What is written like a placeholder on one line: a prefix that starts with a letter, a half-width or full-width colon and
+ * any label (DD-481). `${{ … }}` is a workflow's expression, `{{x}}` and `{{<prefix>:<label>}}` are no attempt at one.
+ */
+const LIKE_PLACEHOLDER = /(?<!\$)\{\{\s*[A-Za-z][^\s:：{}]*\s*[:：].*?\}\}/g;
+
+/** How a placeholder is written, said with each that is not. */
+export const PLACEHOLDER_FORM = 'a placeholder is {{<prefix>:<label>}}: the prefix as the ledger writes it, a half-width colon, a label of ASCII letters, digits, `.`, `_` and `-` only, no spaces; a text that is no placeholder is written with a space between its two opening braces';
+
+export interface Malformed { file: string; line: number; text: string }
+
+/** What the files hold that is written like a placeholder and is none, in the order of the texts. */
+export function malformedPlaceholders(texts: ReadonlyMap<string, string>): Malformed[] {
+  return [...texts].flatMap(([file, text]) => text.split('\n').flatMap((l, i) =>
+    [...l.matchAll(LIKE_PLACEHOLDER)].filter(m => m[0].replace(PLACEHOLDER, '') !== '').map(m => ({ file, line: i + 1, text: m[0] }))));
+}
 
 export interface Placeholder { prefix: string; label: string; files: string[]; count: number }
 
@@ -106,16 +126,39 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  * number new on the branch that main holds since the branch left it is taken: the next free one on
  * main is named. A new ADR file's number is taken when main has that file, and leaves a gap when an
  * earlier number is still free on main (the precedent 0038 → 0037).
+ *
+ * With the ledger's `events` (absent: git alone is read), what its main group holds is not reported but listed in `held`
+ * (DD-426): a number registered there is one entity, whichever of the two wrote it first. An event names it, or a row
+ * of the page its project was imported from at the cutover, which CI's step 台账引用 reads too (numberProblem); a
+ * project not in 台账 has its rows mirrored from `base`, where a number may be taken twice. An ADR number is no subject:
+ * the ledger holds it at most the floor of ADR or in a segment leased (not returned or void). A new ADR file whose number
+ * is leased is judged by the files alone: a collision when `base` has a file of that number, not when a page of `base`
+ * names it or an earlier number is free.
  */
-export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string, base: string): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[] }> {
+export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string, base: string, events?: readonly LedgerEvent[]): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[]; held: string[] }> {
   const from = (await git.run(['merge-base', base, rev])).trim();
   const prefixes = leasedPrefixes(spec);
   const fresh = await newNumbers(git, spec, from, rev);
   const collisions: Collision[] = [];
+  const held = new Set<string>();
+  // New ADR files (numbers are consecutive in docs/decisions/; the first to merge takes the next).
+  const was = await adrFiles(git, from);
+  const now = await adrFiles(git, base);
+  const mine = new Map([...(await adrFiles(git, rev))].filter(([n]) => !was.has(n)).sort(([a], [b]) => a - b));
+  const main = events && replay(spec, events).groups.main;
+  const adrs: Lease = main && Object.hasOwn(main.leases, 'ADR') ? main.leases.ADR : { floor: 0, segments: [] };
+  const leasedAdr = (n: number) => adrs.segments.some(s => s.state === 'leased' && s.from <= n && n <= s.to);
+  const cutOver = (prefix: string) => main !== undefined && Object.hasOwn(main.cutovers, spec.prefixes[prefix]) && main.cutovers[spec.prefixes[prefix]].state === 'cutover';
+  const registered = (x: NumberToken) => main !== undefined && (Object.hasOwn(main.subjects, x.token) || (cutOver(x.prefix) && (Object.hasOwn(main.findings, x.token) || Object.hasOwn(main.decisions, x.token))));
+  const inLedger = (x: NumberToken) => (x.prefix === 'ADR' ? leasedAdr(x.n) || (!mine.has(x.n) && x.n <= adrs.floor) : registered(x));
   const onBase = await numbersInGit(git, base, fresh.map(x => x.token), prefixes, true);
   const next = new Map<string, number>();
   for (const x of fresh) {
     if (!onBase.has(x.token)) continue;
+    if (inLedger(x)) {
+      if (x.prefix !== 'ADR' || !now.has(x.n) || !mine.has(x.n)) held.add(x.token); // else its file collides, below
+      continue;
+    }
     const at = await firstAt(git, base, x, prefixes);
     if (!next.has(x.prefix)) {
       const own = fresh.filter(y => y.prefix === x.prefix && !onBase.has(y.token)).map(y => y.n);
@@ -125,17 +168,14 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
     next.set(x.prefix, next.get(x.prefix)! + 1);
     collisions.push({ token: x.token, path: x.path, line: x.line, message: `${x.token} is new here and on ${base} since the branch left it${at ? ` (${at})` : ''}: take ${free}` });
   }
-  // New ADR files (numbers are consecutive in docs/decisions/; the first to merge takes the next).
-  const was = await adrFiles(git, from);
-  const now = await adrFiles(git, base);
-  const mine = [...(await adrFiles(git, rev))].filter(([n]) => !was.has(n)).sort(([a], [b]) => a - b);
   let expect = Math.max(0, ...now.keys()) + 1;
   for (const [n, p] of mine) {
     if (now.has(n)) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} is on ${base} already (${now.get(n)}): take ADR-${pad4(expect)}` });
+    else if (n > expect && leasedAdr(n)) held.add(`ADR-${pad4(n)}`);
     else if (n > expect) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} leaves ADR-${pad4(expect)} free on ${base} (consecutive numbers; the first to merge takes the next): take ADR-${pad4(expect)}` });
     expect = Math.max(expect, n) + 1;
   }
-  return { from, fresh, collisions };
+  return { from, fresh, collisions, held: [...held] };
 }
 
 /** A claim the ledger holds proposed, not yet confirmed or rejected: its group (a shadow trial's is for comparison) and values. */

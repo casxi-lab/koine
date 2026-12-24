@@ -24,8 +24,8 @@ projects: [build, krepi, kalyx, kosmo, kyto, kamp, krino, kyklo, koine]
 | 任务、里程碑 | 完整编号 | `krepi/0.1/F03/T09`、`kyto/0.1/H00` | 须在阶段计划中有定义；取消的编号只在历史记录与 ADR 中可用；归档的 System 编号须在 System 计划归档中有定义，CAS 编号只在历史记录与 ADR 中可用，作废的 kyma 编号只在历史记录、决策、归档、研究与提案目录（现行的 kyto 提案除外）与编号迁移对照中可用（抽取器的 `stage-retired`） |
 | 判据 | 任务编号、`#`、判据键 | `krepi/0.1/F01/T00#D3` | 前半须是有定义的任务 |
 | ADR | `ADR-` 加四位编号 | `ADR-0036` | 须存在 |
-| 发现 | [项目键表](#项目键表)“发现编号的前缀”一列的前缀：`KD`、`CD`、`UD`、`MD`、`WD`、`FD`、`YD`、`DD`，以及冻结项目的 `ED`、`DS`；`-`，2–3 位数字 | `KD-65` | 格式 |
-| 负责人决定项 | `OD-`，可选的 `K`、`C`、`U`、`M`、`W`、`F`、`Y` 或 `D`，2–3 位数字 | `OD-K09`、`OD-D108` | 格式 |
+| 发现 | [项目键表](#项目键表)“发现编号的前缀”一列的前缀：`KD`、`CD`、`UD`、`MD`、`WD`、`FD`、`YD`、`DD`，以及冻结项目的 `ED`、`DS`；`-`，2–4 位数字 | `KD-65`、`DD-1000` | 格式 |
+| 负责人决定项 | `OD-`，可选的 `K`、`C`、`U`、`M`、`W`、`F`、`Y` 或 `D`，2–4 位数字 | `OD-K09`、`OD-D108`、`OD-D1000` | 格式 |
 | 稳定提案 ID | `SYS-` 或 `CAS-` 开头、3 位数字结尾 | `SYS-WAIT-001` | 格式 |
 | PR | 仓库键、`#`、编号 | `krepi#34`、`casxi-build#319` | 格式 |
 | 提交 | 仓库键、`@`、7–40 位小写十六进制 | `krepi@dc973a0` | 格式 |
@@ -489,7 +489,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `wait.set`、`wait.clear` | 任务 | `reason`（[等待原因](#等待原因) 中由会话写的 7 个值之一）、`criteria`、`on`、`until` | 同一任务同时只有一个等待原因 |
 | `slots.set` | 项目 | `slots`（N，正整数）、`decision`、`date`、`stage`（N 所属的阶段：实例化的下一阶段从 TS-17 的初值起，负责人 2026-12-07 定，OD-D295 第 3 题） | 决定已回答（ADR-0079 决策 2） |
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
-| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中；更正（带 `corrects`，如补 `tasks`、`criteria`）不取号、不查租约，`corrects` 是该决定现行登记的 seq（原问、上一次更正或导入的行），且它仍未回答，仍只由项目会话写 |
+| `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 号在本项目的租约中；手写的号照 [引用的写法](#引用的写法)，一位数补成两位、其余不补零，不合的以 `number-form` 拒绝；更正（带 `corrects`，如补 `tasks`、`criteria`）不取号、不查租约，`corrects` 是该决定现行登记的 seq（原问、上一次更正或导入的行），且它仍未回答，仍只由项目会话写 |
 | `decision.answer` | 决定编号 | `answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256）；`answer` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 只对已提问的号；`source` 为 `transcribed` |
 | `id.lease`、`id.return`、`id.void` | 编号前缀 | `from`、`to` | 见 [编号与租约](#编号与租约) |
 | `finding.open`、`finding.grade`、`finding.assign`、`finding.transfer`、`finding.reopen`、`finding.note` | 发现编号 | 见 [发现](#发现) | 同左 |
@@ -535,10 +535,10 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 | `type` | 载荷 | 守卫 |
 | --- | --- | --- |
-| `finding.open` | `stage`、`date`、`severity`、`origin`（来源：任务与批次、PR 或记录）、`text`、`suggestion`、`assignees`（可空）；接收时另有 `from` | 号在本项目的租约中；`severity` 不是 `未分级`；`assignees` 的任务在计划中有定义、属本项目；带 `from` 时：源项目已切换的，`from` 是转给本项目、待接收的发现，源项目未切换的，`from` 是源项目已导入的 OPEN 发现 |
+| `finding.open` | `stage`、`date`、`severity`、`origin`（来源：任务与批次、PR 或记录）、`text`、`suggestion`、`assignees`（可空）；接收时另有 `from` | 号在本项目的租约中；手写的号照 [`decision.open`](#事件) 的写法，不合的以 `number-form` 拒绝；`severity` 不是 `未分级`；`assignees` 的任务在计划中有定义、属本项目；带 `from` 时：源项目已切换的，`from` 是转给本项目、待接收的发现，源项目未切换的，`from` 是源项目已导入的 OPEN 发现 |
 | `finding.grade` | `severity`、`basis` | 未处置；不改为 `未分级` |
 | `finding.assign` | `assignees`、`basis`（决定编号、[回答号](#负责人的回答文件) 或改归它的记录） | 状态为 OPEN；`assignees` 的任务在计划中有定义、属本项目 |
-| `finding.transfer` | `to`（项目键，一转多时为列表）、`basis`；补录对方新号时另有 `to_id` | 状态为 OPEN；`to` 不是本项目 |
+| `finding.transfer` | `to`（项目键，一转多时为列表）、`basis`；补录对方新号时另有 `to_id` | 状态为 OPEN；`to` 不是本项目；`to_id` 中的号照 [`decision.open`](#事件) 的写法，不合的以 `number-form` 拒绝 |
 | `finding.reopen` | `assignees`、`decision`（负责人指定承接任务的决定编号） | 状态为 DEFERRED；该决定已回答；`assignees` 可以是本项目下一阶段的任务，`stage` 不变 |
 | `finding.note` | `text`、`basis`（决定编号、回答号、记录路径或 `仓库键#编号` 的 PR） | 状态为 OPEN 或 DEFERRED；不改状态与承接任务；投影中接在建议归属之后，写作“；补记（<日期>，<依据>）：<文字>”，日期为 `at` 的 America/Los_Angeles 日 |
 
@@ -598,7 +598,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 ### 告知与回执
 
-规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
+规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；发给 Antigravity 中的会话用 `agentapi send-message`，收方写完整的 36 位会话编号，返回的 `recipientId` 与它逐字相同才算送达（只写前 8 位时工具照样报成功，实际没有送到，0.3 的 DD-362）；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
 
 ### 编号与租约
 
@@ -1078,7 +1078,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | 对应跨项目阶段 | 文字 | 否 | 只在 krepi |
 | 阶段门 | 文字 | 否 | 只在 krepi |
 | 配对与外部前提 | 文字 | 是 | 子句的文法见 [计划与状态页的表](#计划与状态页的表) 的“版本表的‘配对与外部前提’列”一条 |
-| 计划与状态 | 链接 | 是 | — |
+| 计划与状态 | 链接 | 是 | 每行写全文，不写“同上” |
 
 ### T19 文档元数据：ADR 的键表
 

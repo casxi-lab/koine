@@ -386,7 +386,7 @@ describe('historical and future formats', () => {
     expect(p.diagnostics).toEqual([]);
   });
 
-  // OD-D108: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+  // Owner-decision ids take 2–4 digits (docs/governance/metadata.md#引用的写法; OD-D108, koine/0.4/A00/T00 D5).
   const KOINE_02 = 'progress/projects/koine-0.2.md';
   const odTables = (open: string[], decided: string[], intro: string[] = []) => [
     '# koine 0.2 阶段：当前状态', '', '## 待负责人决定', '', ...intro, '',
@@ -394,14 +394,14 @@ describe('historical and future formats', () => {
     '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |', ...decided, '',
   ].join('\n');
 
-  it('reads three-digit owner-decision rows in both tables; a four-digit id is od-bad-id (OD-D108)', () => {
+  it('reads owner-decision rows of three and four digits in both tables; a five-digit id is od-bad-id', () => {
     const p = parseStatusPage(odTables(
-      ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |'],
-      ['| OD-D98 | 2026-11-28 | 现在开工 | — |', '| OD-D108 | 2026-11-28 | 放宽为 2–3 位数字 | — |', '| `OD-D1001` | 2026-11-28 | 丁 | — |'],
+      ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |', '| OD-D10000 | 戊 | — | — |'],
+      ['| OD-D98 | 2026-11-28 | 现在开工 | — |', '| OD-D108 | 2026-11-28 | 放宽为 2–3 位数字 | — |', '| `OD-D1001` | 2026-11-28 | 丁 | — |', '| `OD-D10001` | 2026-11-28 | 己 | — |'],
     ), sourceRef('casxi-build', SHA, KOINE_02));
-    expect(p.ownerDecisions.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D98', 'decided'], ['OD-D108', 'decided']]);
+    expect(p.ownerDecisions.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D1000', 'open'], ['OD-D98', 'decided'], ['OD-D108', 'decided'], ['OD-D1001', 'decided']]);
     expect(od(p, 'OD-D109').tasks).toEqual(['koine/0.2/A00/T01']);
-    expect(p.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D1000"', 'owner decision id "OD-D1001"']);
+    expect(p.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D10000"', 'owner decision id "OD-D10001"']);
   });
 
   it('expands an owner-decision range across two and three digits in the intro (OD-D108)', () => {

@@ -1,9 +1,8 @@
-// The fixture of the `record new` tests (koine/0.3/A03/T00 batch 1): record.test.ts, and record-readback-extractor.test.ts,
-// which holds the cases that run the extractor (a file of its own so that the two run in different unit-test shards;
-// README, Unit test shards). koine is an invented repository (tests/lib/temp-repo.ts) that holds the live metadata.md and
-// the four templates the command reads; the ledger agent is the real one over the in-memory server of agent-fixture.ts,
-// asked in-process as in write.test.ts. The readback is injected, or with `real` the tool's own (readback.ts) with the
-// extractor's run without the record taken once per state of the invented koine (`Setup.extract`).
+// The fixture of the `record new` tests (koine/0.3/A03/T00 batch 1): record.test.ts, single-record.test.ts and
+// record-extractor.test.ts, which runs the extractor on what the command wrote. koine is an invented repository
+// (tests/lib/temp-repo.ts) that holds the live metadata.md and the four templates the command reads, and the files the
+// samples' heads name, which the check of the record looks up; the ledger agent is the real one over the in-memory server
+// of agent-fixture.ts, asked in-process as in write.test.ts.
 
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -16,7 +15,6 @@ import type { PlanAt } from '../../ledger/plan.ts';
 import { AgentUnreachable, NoAnswer } from '../../ledger/write/client.ts';
 import type { Local } from '../../ledger/write/local.ts';
 import { run } from '../../ledger/write/main.ts';
-import { extract, readback, type Extract, type Readback } from '../../ledger/write/readback.ts';
 import type { Kind } from '../../ledger/write/record.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { commitFiles, git, initRepo } from '../lib/temp-repo.ts';
@@ -33,9 +31,14 @@ export const PAGES: Record<string, string> = { 'docs/governance/metadata.md': li
 for (const t of ['templates/task-start.md', 'templates/batch-record.md', 'templates/plan-change-record.md', 'templates/single-record.md']) PAGES[t] = live(t);
 /** A record merged into main. */
 export const MERGED = `progress/history/koine/${DAY}-a03-t01-batch1.md`;
-/** koine's plan with T, for the extractor's reading of a record of it (the readback). */
-export const PLAN = ['# koine 0.3', '', '| ID | 名称 | 退出 |', '| --- | --- | --- |', '| koine/0.3/A03 | 甲 | 全部 COMPLETE |', '',
-  '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', `| ${T} | 甲 | — | D1–D4 | — | 2 个 PR |`, ''].join('\n');
+/** A stage plan of one milestone with `tasks`. */
+const plan = (stage: string, milestone: string, tasks: readonly string[]) => [`# ${stage}`, '', '| ID | 名称 | 退出 |', '| --- | --- | --- |', `| ${milestone} | 甲 | 全部 COMPLETE |`, '',
+  '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', ...tasks.map(t => `| ${t} | 甲 | — | D1–D4 | — | 2 个 PR |`), ''].join('\n');
+/** The files the heads of the samples and of the cases name: the plans that define their tasks, an ADR, two data files. */
+const NAMED: Record<string, string> = {
+  'plans/koine-0.3.md': plan('koine 0.3', 'koine/0.3/A03', ['koine/0.3/A03/T00', T]), 'plans/krepi-0.1.md': plan('krepi 0.1', 'krepi/0.1/F04', ['krepi/0.1/F04/T08']),
+  'docs/decisions/0083-koine-single-record.md': '# ADR-0083：单份记录\n', 'progress/data/koine-0.3/x.tsv': 'a\n1\n', 'progress/data/koine-0.3/y.tsv': 'a\n1\n',
+};
 
 const dirs: string[] = [];
 /** The invented repositories' directories made since the last call, removed (each test file's afterEach). */
@@ -45,38 +48,6 @@ export function removeDirs(): void {
 
 export interface Setup {
   root: string; w: string; koine: string; server: FakeServer; agent: Agent; deps: AgentDeps; local: Local;
-  /** What the injected readback was given, and what it answers. */
-  reads: Map<string, string>[]; answer: Readback;
-  /** The environment of the tool's readback on the invented koine: no component repository, no parse cache. */
-  env: NodeJS.ProcessEnv;
-  /** readback.ts's run of the extractor, the run without the record shared (`sharedBaseline`). */
-  extract: Extract;
-  /** The runs without the record that ran (not given again). */
-  baselines: number;
-}
-
-/**
- * readback.ts's run of the extractor, but the run without the record (no overlay) taken once while the invented koine
- * stays as it was: what that run reads (the files of the working tree, the index, the commits, the refs and the
- * repository's configuration) is the same when HEAD, every ref and the configuration are and the worktree is clean
- * (`git status` lists nothing, ignored files too), so its diagnostics are. A worktree with changes runs again each
- * time. The run with the record runs each time.
- */
-function sharedBaseline(s: Pick<Setup, 'baselines'>): Extract {
-  let kept: { state: string; diagnostics: Promise<Awaited<ReturnType<Extract>>> } | undefined;
-  return async (koine, env, overlay) => {
-    if (overlay) return extract(koine, env, overlay);
-    const clean = git(koine, 'status', '--porcelain', '--untracked-files=all', '--ignored') === '';
-    const state = clean ? [git(koine, 'rev-parse', 'HEAD', '--symbolic-full-name', 'HEAD'), git(koine, 'for-each-ref', '--format=%(refname) %(objectname)'),
-      git(koine, 'config', '--local', '--list')].join('\n') : undefined;
-    if (state === undefined || kept?.state !== state) {
-      s.baselines++;
-      const diagnostics = extract(koine, env);
-      if (state === undefined) return diagnostics;
-      kept = { state, diagnostics };
-    }
-    return kept.diagnostics;
-  };
 }
 
 /**
@@ -90,7 +61,7 @@ export function setup(o: { state?: LedgerState | null; dir?: string } = {}): Set
   const koine = path.join(w, o.dir ?? 'koine/0.3-a03-t01-b9');
   for (const d of ['kalyx/f04-t00', '../repos/koine']) mkdirSync(path.join(w, d), { recursive: true });
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
-  commitFiles(koine, { ...PAGES, [MERGED]: `---\nkind: batch\ntask: ${T}\n---\n\n# b\n` }, 'pages');
+  commitFiles(koine, { ...PAGES, ...NAMED, [MERGED]: `---\nkind: batch\ntask: ${T}\n---\n\n# b\n` }, 'pages');
   git(koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   const rows: Record<string, LedgerState> = o.state === null ? {} : { koine: o.state ?? '台账' };
   const server = new FakeServer();
@@ -107,21 +78,13 @@ export function setup(o: { state?: LedgerState | null; dir?: string } = {}): Set
     pages: { spec, effectivity: new Map(Object.entries(rows)), stages: new Map([['koine', '0.3']]), plan: planAt } as unknown as MainPages,
     events: server.events,
   };
-  const s: Setup = {
-    root, w, koine, server, agent: new Agent(deps), deps, local, reads: [], answer: { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false },
-    env: { ...process.env, CASXI_REPOS: path.join(root, 'no-repos'), ATLAS_CACHE: 'off' }, extract, baselines: 0,
-  };
-  s.extract = sharedBaseline(s);
-  return s;
+  return { root, w, koine, server, agent: new Agent(deps), deps, local };
 }
 
 export interface Ran { code: number; out: string[]; err: string[]; text: string }
 
-/**
- * The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process, the readback injected (`real`:
- * readback.ts's on the invented koine, with `Setup.extract`).
- */
-export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; real?: boolean; submit?: 'unreachable' | 'taken' | 'dropped' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
+/** The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process. */
+export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; submit?: 'unreachable' | 'taken' | 'dropped' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -142,10 +105,6 @@ export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreacha
       return typeof o.submit === 'function' && request.op === 'submit' ? o.submit(a) : a;
     },
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
-    readback: o.real ? (k, files) => readback(k, files, s.env, s.extract) : async (_k, files) => {
-      s.reads.push(new Map(files));
-      return s.answer;
-    },
     ...(o.singleFrom ? { singleFrom: o.singleFrom } : {}),
   });
   return { code, out, err, text: [...out, ...err].join('\n') };
