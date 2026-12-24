@@ -33,7 +33,9 @@ describe('the directories the tests make with mkdtempSync', () => {
   /**
    * The calls of mkdtempSync, and of mkdtemp awaited, under the system's temporary directory whose result has no name, or
    * a name the file neither removes nor puts in a list. A call put in a list at once passes; whether the list is removed
-   * is not read.
+   * is not read. The directory is read in two forms only, `join(tmpdir(), …)` and a template that starts with
+   * `${tmpdir()}`; a call written otherwise is not seen (`tmpdir() + '/x-'`, `fs.promises.mkdtemp`), and one reported
+   * though removed (`d ??= …`) is written with tempDirs instead.
    */
   const left = (text: string) => [...text.matchAll(/(?:([\w.]+)(?:\s*:\s*\w+)?\s*=\s*|(\bpush\(\s*))?(?:await\s+)?(?:(?:fs\.)?realpathSync\(\s*)?\b(?:fs\.|fsp\.)?(?:mkdtempSync|(?<=await\s+(?:fs\.|fsp\.)?)mkdtemp)\(\s*(?:(?:path\.)?join\(\s*|`\$\{)(?:(?:fs\.)?realpathSync\()?(?:os\.)?tmpdir\(\)/g)]
     .filter(m => !m[2] && (!m[1] || !new RegExp(`\\b(?:rm|rmSync|push)\\(${m[1].replaceAll('.', '\\.')}\\b`).test(text)))
