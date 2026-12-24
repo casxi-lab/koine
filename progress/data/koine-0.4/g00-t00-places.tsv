@@ -2,50 +2,59 @@ no	criterion	path	line	finding	before	after
 1	D1	docs/governance/metadata.md	38	-	引用写法表没有回答号与推进命令两行	各加一行：形状、例、怎样核对
 2	D1	docs/governance/metadata.md	210	DD-286	只写“引用写法由 koine/0.4/G00/T00 定，定下之前不写”	写明列哪些回答、按什么次序、分几轮问完时怎样列；有则写
 3	D1	docs/governance/metadata.md	210	-	共用键表没有列推进命令的键	加可选键 commands：促成这份记录或这一批的推进命令
-4	D1	docs/governance/metadata.md	246	-	没有写这两个键从何时起写、由谁核对	写明自 ADR 合并日的次日起有则写、不回填；形状与存在由门核对，代码归 koine/0.4/A02/T00 D4
-5	D1	docs/governance/metadata.md	297	-	批次记录的样例没有这两个键	样例加 answers 与 commands 各一条
+4	D1	docs/governance/metadata.md	246	-	没有写这两个键从何时起写、由谁核对	写明自 ADR 合并日的次日起有则写、不回填；形状由门核对，有没有这一条对照台账中签名的回答与命令两种事件，事件种类与门的代码都由 koine/0.4/A02/T00 加，在那之前由审查核对
+5	D1	docs/governance/metadata.md	297	-	批次记录的样例没有这两个键	写明头里另有两行，样例各一条写在新加的“回答与命令的引用”一节
 6	D1	docs/governance/metadata.md	604	-	任务会话与代理要新号都向项目会话要，一次一来一回	写明任务会话要用的号由谁取、怎样取（照征询 B）
-7	D1	docs/governance/metadata.md	616	-	没有写给出去而没用完的号怎么办	写明还给谁、能不能给别的任务用
-8	D1	docs/governance/metadata.md	625	-	只写由持租约的项目会话写	同“持有者”一条改齐
-9	D1	docs/governance/metadata.md	635	-	回答号只有转录的写法	加签名回答的回答号：六个项目一律写项目键加 UTC 时刻到秒
-10	D1	docs/governance/metadata.md	655	DD-286	没有写一个决定分几轮问完时 file 指哪一份、其余几份写在哪里	写明每轮一份、答完才转录、file 指最后一份、前几轮的回答号写在哪里
-11	D1	docs/governance/tracking.md	96	-	新号一律先写占位、由项目会话填	同“持有者”一条改齐
-12	D1	docs/governance/tracking.md	114	-	末句写“引用写法由 koine/0.4/G00/T00 定”	改为链接元数据中的写法
-13	D1	templates/task-start.md	2	-	头中没有这两个键	加 answers 与 commands，说明各一句
-14	D1	templates/batch-record.md	2	-	同上	同上
-15	D1	templates/single-record.md	2	-	同上	同上
-16	D1	templates/plan-change-record.md	2	-	同上	同上
-17	D1	tools/skills/koine-record/SKILL.md	11	-	没有写这两个键怎样填	写明何时写、写入命令还不认这两个选项时手工加
-18	D1	tools/skills/koine-record/SKILL.md	26	-	代理起草写占位、由项目会话填	同“持有者”一条改齐
-19	D1	tools/skills/koine-record/SKILL.md	43	DD-286	没有写分几轮问完时怎样转录	加一句，链接“转录”一条
-20	D1	tools/skills/koine-line/SKILL.md	14	-	新号写占位、由项目会话填	同“持有者”一条改齐
-21	D1	tools/skills/koine-plan-change/SKILL.md	39	-	取号的不是提问的会话时一律写占位	同“持有者”一条改齐
-22	D2	docs/governance/tracking.md	104	-	只有“开工与开批问代理数时，同一题问各角色的档位”一句	另起一条：什么时候问、问什么、推荐项、记在哪里；对一整版答过的照那份记、不逐批问；原句改为链接
-23	D2	docs/governance/tracking.md	98	-	写“下列六条”，逐条写出处	条数与出处随新加的一条改
-24	D2	docs/governance/metadata.md	484	-	载荷只有 agents	加可选的 tiers：按角色写轻、中、强；写明 agents 是预计数、note 写所照的回答号
-25	D2	docs/governance/metadata.md	740	-	值类型表没有档位	加一行“档位”：轻、中或强
-26	D2	docs/governance/task-scoping.md	90	-	koine 一格写项目会话“开工与开批前问代理数”	改为照跟踪约定的新一条
-27	D2	plans/koine.md	22	-	同上	同上
-28	D2	plans/koine.md	106	-	“每批派几个代理照旧在开工与开批前问”	改为照跟踪约定的新一条；负责人对整版答过的写明是哪一份
-29	D2	tools/skills/koine-record/SKILL.md	24	-	开批只写 --agents	加档位与“照一整版的回答”两种写法；tiers 可用之前写进 note
-30	D3	docs/governance/metadata.md	600	-	没有写哪些页算共享页面	加共享页面表：原清单照搬，另补交付计划、模板与 skill
-31	D3	docs/governance/metadata.md	810	-	总表没有这类表	加一行
-32	D3	docs/governance/metadata.md	1427	-	没有这类表的小节	加一节，写列与值类型
-33	D3	docs/governance/metadata.md	596	-	阶段词表 8 个节点，没有写 L15 其余三步从哪里读	加一句：PR 与 CI 取运行表，告知取 notice 事件，合并取 record.merged；词表不加节点
-34	D3	plans/koine.md	14	-	清单写在这里	改为链接共享页面表
-35	D3	tools/skills/koine-line/SKILL.md	70	-	链接 koine 交付计划的用语	改链共享页面表
-36	D3	tools/skills/koine-plan-change/SKILL.md	18	-	同上	同上
-37	D4	plans/koine.md	112	DD-244	没有评审级别，档位照 ADR-0084 决策 9 暂读	写评审级别与各级的档位（负责人定）
-38	D4	docs/governance/metadata.md	83	DD-276	没有“依赖列能不能写别的项目的编号”	取严写成一处；照征询 A，推荐在最后加一列，13 行都填
-39	D4	docs/governance/metadata.md	1178	DD-276	列到“代码的形状”为止	同改，加最后一行
-40	D4	docs/governance/metadata.md	893	DD-276	手写 kyto、kamp、krino、koine 四家	改为照新的一处，不再列名单
-41	D4	docs/governance/metadata.md	810	DD-219	总表没有链深上限的表	加一行（征询 A 选键表的，改为键表另加一列）
-42	D4	docs/governance/metadata.md	1427	DD-219	没有这类表的小节	加一节，写列与值类型（同上）
-43	D4	plans/krepi.md	162	DD-219	数写在句子里	加一处读得出的写法，数不变；原句在抽取器改读之前保留
-44	D4	plans/kalyx.md	87	DD-219	同上	同上
-45	D4	plans/kosmo.md	201	DD-219	同上	同上
-46	D4	plans/kyto.md	190	DD-219	同上，另写 0.2 关闭时改回 4	同上，说明里写改回的时候
-47	D4	plans/kamp.md	113	DD-219	同上	同上
-48	D4	plans/krino.md	103	DD-219	同上	同上
-49	D4	plans/koine.md	128	DD-219	同上	同上
-50	D4	docs/governance/metadata.md	42	DD-499	没有写旧文字里“仓库名加主分支加提交”的写法怎样读	加一句：已有的照读、成链接，新写的一律用“仓库键@提交”
+7	D1	docs/governance/metadata.md	616	-	没有写先给出去的号算不算已经用掉	写明算；没用完的还给谁写在“持有者”之后新加的一条
+8	D1	docs/governance/metadata.md	617	-	写任务关闭“不收回”，讲的是租约	写明不收回的是租约；任务手里没用完的号报给项目会话，不作废
+9	D1	docs/governance/metadata.md	625	-	只写由持租约的项目会话写	同“持有者”一条改齐
+10	D1	docs/governance/metadata.md	635	-	回答号只有转录的写法，没有写时刻可以到分或到秒	写明两种都可；签名回答的回答号另起一条，不写进这一行（一个单元测试读这一行）：各项目，含 koine 与此后立项的，一律是项目键加 UTC 时刻到秒
+11	D1	docs/governance/metadata.md	628	-	写负责人的回答“原文只认”回答文件	写明签名的回答原文是台账中验过签的一条
+12	D1	docs/governance/metadata.md	633	-	同上	写明这一节的文件只管转录的回答
+13	D1	docs/governance/metadata.md	657	-	不登号的回答只写路径与 SHA-256，没有说列不列进 answers	写明登不登号都列进 answers；签名的回答没有回答文件
+14	D1	docs/governance/metadata.md	655	DD-286	没有写一个决定分几轮问完时 file 指哪一份、其余几份写在哪里	写明每轮一份、答完才转录、file 指最后一份、前几轮的回答号写在哪里
+15	D1	docs/governance/tracking.md	96	-	新号一律先写占位、由项目会话填	同“持有者”一条改齐
+16	D1	docs/governance/tracking.md	102	-	项目会话交接时只写租约剩余的号段	加上已经给了任务会话、还没有登记的号
+17	D1	docs/governance/tracking.md	114	-	末句写“引用写法由 koine/0.4/G00/T00 定”	改为链接元数据中的写法
+18	D1	templates/task-start.md	2	-	头中没有这两个键	加 answers 与 commands，说明各一句
+19	D1	templates/batch-record.md	2	-	同上	同上
+20	D1	templates/single-record.md	2	-	同上	同上
+21	D1	templates/plan-change-record.md	2	-	同上	同上
+22	D1	tools/skills/koine-record/SKILL.md	11	-	没有写这两个键怎样填	写明何时写；写入命令还不认这两个选项，文件写出之后手工加，重写时要再加，单份记录等 --complete 写出之后才加
+23	D1	tools/skills/koine-record/SKILL.md	26	-	代理起草写占位、由项目会话填	同“持有者”一条改齐
+24	D1	tools/skills/koine-record/SKILL.md	43	DD-286	没有写分几轮问完时怎样转录，也没有写签名的回答不用转录成文件	各加一句，链接元数据页
+25	D1	tools/skills/koine-line/SKILL.md	14	-	新号写占位、由项目会话填	同“持有者”一条改齐
+26	D1	tools/skills/koine-handoff/SKILL.md	27	-	只写各前缀剩余的号段	加上已经给了任务会话、还没有登记的号
+27	D1	tools/skills/koine-plan-change/SKILL.md	39	-	取号的不是提问的会话时一律写占位	同“持有者”一条改齐
+28	D1	atlas/scripts/compare-record-heads.ts	89	-	登记里没有 commands；单元测试要求它与键表恰好对上	加 commands 一个值，与第 3 项同一个 PR；项目会话同意在本任务改这一行
+29	D2	docs/governance/tracking.md	104	-	只有“开工与开批问代理数时，同一题问各角色的档位”一句	另起一条：什么时候问、问什么、推荐项、记在哪里；交付计划写定的照计划、不问；负责人对几批、一个任务或一整版答过的，照那份回答记、不逐批问，只管题面或回答写到的范围；原句改为链接
+30	D2	docs/governance/tracking.md	98	-	写“下列六条”，逐条写出处	条数与出处随新加的一条改
+31	D2	docs/governance/metadata.md	484	-	载荷只有 agents	加可选的 tiers：按角色写轻、中、强；写明 agents 是预计数、note 写所照的回答号
+32	D2	docs/governance/metadata.md	740	-	值类型表没有档位	加一行“档位”：轻、中或强
+33	D2	docs/governance/task-scoping.md	90	-	koine 一格写项目会话“开工与开批前问代理数”	改为照跟踪约定的新一条
+34	D2	plans/koine.md	22	-	同上	同上
+35	D2	plans/koine.md	106	-	“每批派几个代理照旧在开工与开批前问”	改为照跟踪约定的新一条；koine 0.4 还没有整版的回答，答了才写是哪一份
+36	D2	tools/skills/koine-record/SKILL.md	24	-	开批只写 --agents	加档位与“照一整版的回答”两种写法；tiers 可用之前写进 note
+37	D3	docs/governance/metadata.md	600	-	没有写哪些页算共享页面	加共享页面表：原清单照搬，另补交付计划、模板与 skill
+38	D3	docs/governance/metadata.md	810	-	总表没有这类表	加一行
+39	D3	docs/governance/metadata.md	1427	-	没有这类表的小节	加一节，写列与值类型
+40	D3	docs/governance/metadata.md	596	-	阶段词表 8 个节点，没有写 L15 其余三步从哪里读	加一句：检查、PR 与 CI 取运行表，告知取 notice 事件，合并取 record.merged；词表不加节点
+41	D3	plans/koine.md	14	-	清单写在这里	改为链接共享页面表
+42	D3	tools/skills/koine-line/SKILL.md	70	-	链接 koine 交付计划的用语	改链共享页面表
+43	D3	tools/skills/koine-plan-change/SKILL.md	18	-	同上	同上
+44	D4	plans/koine.md	112	DD-244	没有评审级别，档位照 ADR-0084 决策 9 暂读	写评审级别与各级的档位（负责人定）
+45	D4	docs/governance/metadata.md	83	DD-276	没有“依赖列能不能写别的项目的编号”	取严写成一处：在最后加一列“依赖可跨项目”：krepi、kalyx、kosmo 填是，kyto、kamp、krino、koine 填否，其余六行填“—”；koine#1679 先合的，kyklo 填否
+46	D4	docs/governance/metadata.md	1178	DD-276	列到“代码的形状”为止	与上一项同一个提交改，加最后一行
+47	D4	docs/governance/metadata.md	893	DD-276	手写 kyto、kamp、krino、koine 四家	改为照新的一处，不再列名单
+48	D4	docs/governance/metadata.md	810	DD-219	总表没有链深上限的表	加一行
+49	D4	docs/governance/metadata.md	1427	DD-219	没有这类表的小节	加一节，写列与值类型；写明抽取器改读之前以护栏 9 的句子为准，改数时两处在同一个 PR 改
+50	D4	docs/governance/metadata.md	688	DD-276	立项 PR 要填的只写到代码的形状	补上“依赖可跨项目”一列与护栏 9 的链深上限小表
+51	D4	plans/krepi.md	162	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+52	D4	plans/kalyx.md	87	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+53	D4	plans/kosmo.md	201	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+54	D4	plans/kyto.md	190	DD-219	数写在句子里，另写 0.2 关闭时改回 4	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留；说明里写什么时候改回
+55	D4	plans/kamp.md	113	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+56	D4	plans/krino.md	103	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+57	D4	plans/koine.md	128	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+58	D4	plans/kyto-0.2.md	121	DD-219	关闭 0.2 时只说改护栏 9 的句子	补上小表同改；kyto 同意之后才改
+59	D4	docs/governance/metadata.md	42	DD-499	没有写旧文字里“仓库名加主分支加提交”的写法怎样读	加一句：已有的照读、成链接，新写的一律用“仓库键@提交”
