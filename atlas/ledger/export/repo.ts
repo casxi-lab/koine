@@ -69,8 +69,8 @@ export class LedgerRepo {
   run(args: string[], o: { input?: string; env?: Record<string, string>; ok?: number[] } = {}): Promise<{ code: number; out: string }> {
     const failed = (message: string) => new RepoGitError(message, REMOTE.has(args[0]));
     return new Promise((resolve, reject) => {
-      const child = execWithin(this.timeoutMs, this.git, ['-C', this.dir, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
-        maxBuffer: Infinity,
+      execWithin(this.timeoutMs, this.git, ['-C', this.dir, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
+        maxBuffer: Infinity, input: o.input ?? '',
         env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...o.env },
       }, (e, out, err) => {
         if (e?.signal) return reject(failed(`git ${args[0]}: killed (${e.signal}) after ${this.timeoutMs} ms`));
@@ -79,8 +79,6 @@ export class LedgerRepo {
         if (code === 0 || (o.ok ?? []).includes(code)) return resolve({ code, out });
         reject(failed(`git ${args[0]} exited ${code}: ${err.trim()}`));
       });
-      child.stdin?.on('error', () => undefined);
-      child.stdin?.end(o.input ?? '');
     });
   }
 

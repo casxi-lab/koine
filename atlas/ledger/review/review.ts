@@ -196,8 +196,10 @@ export function notCarried(spec: LedgerSpec, path: string, subject: string, payl
     }
     return undefined;
   }
-  const c = r.claims.find(x => x.subject === subject && x.claim === claim);
-  if (!c) return `its head carries no ${claim} of ${subject}`;
+  // One claim at most, but for a finding a head names under two keys (a single record's absorbs and resolves).
+  const claims = r.claims.filter(x => x.subject === subject && x.claim === claim);
+  if (claims.length === 0) return `its head carries no ${claim} of ${subject}`;
+  const c = claims[0];
   if (claim === 'checked') {
     for (const k of ['criteria_checked', 'criteria_others']) {
       const have = strList(c.values[k]);
@@ -214,7 +216,9 @@ export function notCarried(spec: LedgerSpec, path: string, subject: string, payl
     }
     return undefined;
   }
-  return jcs(c.values) === jcs(values) ? undefined : `its head gives ${jcs(c.values)}, the confirmation ${jcs(values)}`;
+  // Each of a finding's claims is confirmed on its own: one of them alike carries it (DD-525).
+  const given = claims.map(x => jcs(x.values));
+  return given.includes(jcs(values)) ? undefined : `its head gives ${given.join(' and ')}, the confirmation ${jcs(values)}`;
 }
 
 /** Where an event is on the ledger branch: its events file and line. */

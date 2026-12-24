@@ -3043,7 +3043,9 @@ without `progress/README.md`, is a usage error (2) before anything is made. With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
 request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":
-[{"number", "files": [...]}]}`. The ready line then also names `since` and `github` (else `null`).
+[{"number", "files": [...]}]}`. Each may have a `head_repo`, the repository its branch is in: without it
+koine itself, `"<owner>/<name>"` a fork, `null` a fork that is gone (the reconciler leaves both out,
+DD-520). The ready line then also names `since` and `github` (else `null`).
 Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
 `test-service.test.ts`.
 
@@ -3113,13 +3115,14 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   (`docs/decisions/`) each commit adds or changes against its first parent; a renamed record counts
   as changed, against its old path (`--find-renames`).
 - `ledger/exec.ts` (`execWithin`): the time limit git runs under here, in the agent's reading of main
-  (`koine-main.ts`) and in the export (60 seconds each), in the import's and the plan's readings (120;
-  `cat-file --batch` has a timer of its own) and in the periodic review's own (300). At the limit git is
-  killed and its output left open, so a git that had ended while other work held the main thread is read
-  whole: execFile's own `timeout` closes the output first, and gives such a git empty or cut short with
-  exit 0 (DD-500; nodejs/node#56430). What is still open 5 seconds later is closed (a git killed in a
-  `fetch` leaves its ssh holding its stderr) and the read fails, whatever the exit code, unless git ended
-  by itself and its stdout was read to the end. An error the limit causes says so.
+  (`koine-main.ts`) and in the export (60 seconds each), in the import's and the plan's readings (120,
+  `cat-file --batch` among them) and in the periodic review's own (300; 600 for its `cat-file --batch`). At
+  the limit git is killed and its output left open, so a git that had ended while other work held the main
+  thread is read whole, with no error (DD-511): execFile's own `timeout` closes the output first, and gives
+  such a git empty or cut short with exit 0 (DD-500; nodejs/node#56430). What is still open 5 seconds later
+  is closed (a git killed in a `fetch` leaves its ssh holding its stderr) and the read fails, whatever the
+  exit code, unless git ended by itself and its stdout was read to the end. An error the limit causes says
+  so (`its time limit of 120000 ms passed`).
 - `records.ts`: what a record claims, from its YAML head only (never the body): the start (`kind:
   start`, `task`), checks (`criteria_checked`, a start record's as batch 0; `criteria_others`, and
   without a task one claim per named task), `criteria_unchecked`, `criteria_progress`, the close
@@ -3217,7 +3220,10 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 - `github.ts`: pull requests closed without a merge (OD-D279 question 3), read with a fine-grained
   token of the agent's user for koine only, Metadata: Read and Pull requests: Read
   (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's; `api`, GitHub's REST URL, only the test
-  service sets). A pending claim of a record such a
+  service sets). Only koine's own pull requests are read, those whose branch is in the repository itself
+  (`head.repo` is `repo`, in any case): koine is public, so one from a fork, or from a fork that is gone,
+  rejects nothing when it is closed and holds nothing back while it is open, and its files are not asked
+  for (DD-520). A pending claim of a record such a
   pull request changed, proposed before it closed, with no open pull request changing the record, is
   rejected. The first round reads from the start commit's time (earlier closes are the import's),
   later rounds at or after the last close handled, skipping the pull requests already handled at
@@ -3305,7 +3311,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   so the main group read for a commit holds every commit before it, and a criterion a plan change
   reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
   of koine/0.3/A05/T02). So any stop of the mirror (an alarm: a commit it cannot decide, a refused
-  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`, `git`) holds the reconciler
+  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`, `git`, `effectivity`,
+  `unexpected`) holds the reconciler
   too, for every project, those read 台账 included; the agent's `status` shows the mirror's alarm
   beside the reconciler's state (`reconcile.mirror`; verification 1 N5).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
@@ -3543,8 +3550,13 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   and the error in it (koine/0.3/A05/T09 D4, DD-455): nothing of the commit is written, `through` stays,
   and the next round reads it again. As every alarm of the mirror it is logged once while it stands, is
   in `import.alarm` and `reconcile.mirror` of the agent's `status`, and clears when the mirror moves on a
-  commit, or the import or the rebuilt state is written. An error that is no read of git (a table that
-  does not read among them) still ends the round with a line in the agent's log only.
+  commit, or the import or the rebuilt state is written. An answer of `cat-file --batch` with fewer texts
+  than it was asked for, or one cut short, is such a failed read too, whatever its exit code (DD-511).
+  Any other error thrown in a round stops the mirror there with an alarm in the same way
+  (koine/0.4/A00/T00 D4, DD-471): `effectivity` for an effectivity table that does not read (the
+  reconciler's code: it reads the table of the commit's first parent, so the mirror meets a bad one first,
+  on the commit that brings it), `unexpected` for the rest. One thrown while the agent sends the events may
+  leave a part of them stored: the next round computes the commit again and the agent skips those.
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The same commit and the
@@ -3676,7 +3688,8 @@ clone): only their names and the commits they name. `review.ts`:
    confirmation (its own and the import's replay, `im-`) is carried by that record's YAML head, its
    claims read as if the record were new (the claimed checks among the head's, a count's numerators,
    since the confirmation carries the frozen denominator, a reopen within an entry of the head for the
-   task, else the same values); an importer's claim (`ic-`) is what no evidence key carries, so its
+   task, else the same values: of a finding the head names under two keys, `absorbs` and `resolves`, those
+   under one of them, DD-525); an importer's claim (`ic-`) is what no evidence key carries, so its
    record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a commit of
    that history, a file there and lines it has. One process reads them all (`git cat-file --batch`).
 5. Unexpected branches and tags (设计定, DD-204, OD-D279 question 1): a branch is expected when it is

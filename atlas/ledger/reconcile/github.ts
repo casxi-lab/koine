@@ -3,7 +3,9 @@
 // with a fine-grained token of the agent's user, for koine only (deploy/README.md, Deployment items).
 // It reads the closed pull requests updated at or after the last close it handled (pages of 100,
 // newest first, until one is older), keeps those closed without a merge, and the files each changed;
-// and, when it needs them, the files of the open ones. A token that is missing or refused is an
+// and, when it needs them, the files of the open ones. Only the repository's own pull requests count, those whose
+// head is a branch of it: koine is public, and one from a fork, by anyone, neither rejects a claim nor keeps one from
+// being rejected (DD-520); its files are not asked for. A token that is missing or refused is an
 // alarm, never a rejection; GitHub's rate limit (403 or 429 with `retry-after`, or no requests left
 // until `x-ratelimit-reset`) is `RateLimited`, and the reconciler waits until then (review 1 L4).
 
@@ -28,9 +30,9 @@ export class RateLimited extends Error {
 }
 
 export interface PullsReader {
-  /** Pull requests closed without a merge at or after `since` (a `closed_at`), oldest first. */
+  /** The repository's own pull requests closed without a merge at or after `since` (a `closed_at`), oldest first. */
   closedUnmerged(since: string | undefined): Promise<ClosedPull[]>;
-  /** The files the open pull requests change. */
+  /** The files its own open pull requests change. */
   openFiles(): Promise<Set<string>>;
 }
 
@@ -43,7 +45,8 @@ export interface GithubOptions {
   timeoutMs?: number;
 }
 
-interface PullJson { number: number; closed_at: string | null; merged_at: string | null; updated_at: string }
+/** `head.repo`: the repository its branch is in; null when that fork is gone. */
+interface PullJson { number: number; closed_at: string | null; merged_at: string | null; updated_at: string; head: { repo: { full_name: string } | null } }
 
 export function githubPulls(o: GithubOptions): PullsReader {
   if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(o.repo)) throw new Error(`not a repository: ${o.repo}`);
@@ -64,6 +67,8 @@ export function githubPulls(o: GithubOptions): PullsReader {
     if (!r.ok) throw new Error(`GitHub ${path.split('?')[0]}: ${r.status}`);
     return (await r.json()) as T;
   }
+  /** Whether its branch is in the repository itself, not in a fork (DD-520). */
+  const own = (p: PullJson) => p.head.repo?.full_name.toLowerCase() === o.repo.toLowerCase();
   async function files(n: number): Promise<string[]> {
     const out: string[] = [];
     for (let page = 1; page <= 30; page++) {
@@ -79,8 +84,8 @@ export function githubPulls(o: GithubOptions): PullsReader {
       for (let page = 1; ; page++) {
         const batch = await get<PullJson[]>(`/repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`);
         // At or after `since`: another pull request may close in the same second as the last one handled.
-        for (const p of batch) if (p.closed_at && !p.merged_at && (since === undefined || p.closed_at.replace(/\.[0-9]+Z$/, 'Z') >= since)) found.push(p);
-        // updated_at ≥ closed_at: once a page reaches back before `since`, no later page holds a newer close.
+        for (const p of batch) if (own(p) && p.closed_at && !p.merged_at && (since === undefined || p.closed_at.replace(/\.[0-9]+Z$/, 'Z') >= since)) found.push(p);
+        // updated_at ≥ closed_at: once a page reaches back before `since`, no later page holds a newer close (the whole page, forks' too).
         if (batch.length < 100 || (since !== undefined && batch[batch.length - 1].updated_at < since)) break;
       }
       found.sort((a, b) => (a.closed_at! < b.closed_at! ? -1 : a.closed_at! > b.closed_at! ? 1 : a.number - b.number));
@@ -92,7 +97,7 @@ export function githubPulls(o: GithubOptions): PullsReader {
       const out = new Set<string>();
       for (let page = 1; ; page++) {
         const batch = await get<PullJson[]>(`/repos/${o.repo}/pulls?state=open&per_page=100&page=${page}`);
-        for (const p of batch) for (const x of await files(p.number)) out.add(x);
+        for (const p of batch.filter(own)) for (const x of await files(p.number)) out.add(x);
         if (batch.length < 100) break;
       }
       return out;
