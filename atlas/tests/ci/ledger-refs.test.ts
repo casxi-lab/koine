@@ -27,6 +27,7 @@ import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { eventHash, ZERO_HASH } from '../../ledger/hash.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
+import { commitBranch } from '../lib/ledger-branch.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const LIMIT = { timeout: 60_000 };
@@ -660,6 +661,16 @@ describe('in npm run sync at origin/main (the pusher\'s run) and from a working 
       expect(await readLedgerAdrs(pinned, { revs: {}, voidAdrs: [99] })).toBeUndefined();
       expect(await readLedgerAdrs(pinned, { revs: {}, leasedAdrs: [99] })).toBeUndefined();
       expect([pinned.voidAdrs, pinned.leasedAdrs]).toEqual([undefined, undefined]);
+      // ATLAS_LEDGER_REF names the export read, as for the rest of the run (0.3's DD-412): one from before the void
+      const before8 = chain([floor('koine', 'DD', 224), lease('koine', 'ADR', 8, 8)]), last = before8.at(-1)!;
+      commitBranch(w.dir, {
+        'events/2026-12-06.jsonl': before8.map(e => `${jcs(e)}\n`).join(''),
+        'HEAD.json': `${jcs({ seq: last.seq, hash: last.hash, reconciled_through: 0, exported_at: '2026-12-06T09:00:30Z' })}\n`,
+      }, '2026-12-06T09:00:30Z', 'before-the-void');
+      const named: typeof ctx = { build: ctx.build, buildHead: head };
+      expect(await readLedgerAdrs(named, { revs: {} }, { ATLAS_LEDGER_REF: 'before-the-void' })).toMatch(/: voided none; leased 0008$/);
+      expect([named.voidAdrs, [...named.leasedAdrs!]]).toEqual([undefined, [8]]);
+      expect(await readLedgerAdrs({ build: ctx.build, buildHead: head }, { revs: {} }, { ATLAS_LEDGER_REF: 'no-such-ref' })).toMatch(/: not read \(the ledger branch no-such-ref does not exist\)$/);
       // before any project reads 台账 there are none to read, and the run says so (DD-266: read whatever the table says)
       const before = world({ koine: '影子' }, { ledger: [floor('koine', 'DD', 224)] });
       const at = commitFiles(before.dir, adrs, 'adrs', '2026-12-06T13:00:00Z');

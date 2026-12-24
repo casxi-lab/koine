@@ -146,9 +146,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed
-  since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
-  link shows the committed version; a file only in the working tree has no history and gets the
-  warning `timeline-path-unknown`.
+  since K is kept, unpinned. The replay gives each commit the last export of `ledger` not later than it
+  ([Reading the export](#reading-the-export)), so what the ledger recorded after K is dated on the
+  branch's commits, though the branch did not do it; `npm run diff` reads both its sides at one export for
+  that reason (below), and a run by hand can name one with `ATLAS_LEDGER_REF`. Limits: every source
+  reference names the HEAD commit, so its GitHub link shows the committed version; a file only in the
+  working tree has no history and gets the warning `timeline-path-unknown`.
 - `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger, and `--leased-adr
   <nnnn>` (repeatable) one the ledger still leases: the numbering check `adr-numbering` takes both
   as held (the ADRs' numbers, the voided and the leased ones together run from 0001 without a gap;
@@ -167,10 +170,16 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
   `readLedgerAdrs`, DD-260), and print one line saying which (`voided none; leased none` while
   there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch that
-  does not read or replay, a ledger spec that does not read; DD-266); the run goes on.
+  does not read or replay, a ledger spec that does not read; DD-266); the run goes on. With
+  `ATLAS_LEDGER_REF` set they come from the export it names, as the rest of what the run reads of the
+  ledger does ([Reading the export](#reading-the-export)).
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
-  bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
+  bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). What the
+  review read (main, the `ledger` commit, its seq and its commit's time, and `failed` when the review did
+  not run to its end) is `ledgerReview` of `core.json`, and `/quality` says it above the ledger group,
+  beside the seq the other diagnostics come from: the review runs apart from the generation, so as a
+  rule it read an older export. Without the option the bundle has no such entry. They do
   not count for the exit code, which stays the extractor's own: the review's errors fail the review's
   own run (its workflow), and the bundle that carries them is still written (设计定). A file that does
   not have the review's form (not JSON, no `diagnostics` list, a level other than error, warning and
@@ -414,7 +423,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   checks and the reader of the current pages take (`findingTablesOf` of `extractor/sources/stage-read.ts`:
   those under `## 发现登记`), by the old headers of T14 too, as history keeps them, and their states by
   the spec's values alone: no version of a page has a findings table elsewhere or another state. The
-  timeline's page cache is keyed by the spec's fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  timeline's page cache is keyed by the spec's fingerprint (not by where on the page its tables stand, 0.3's
+  DD-512) and the old writings' digest too. A change of the spec that renames or replaces a
   header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
   same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
   spec of the main head at the time of the run, and history only through that table. The stage
@@ -1439,6 +1449,21 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   `--to-atlas` side writes into that checkout's. An extraction that exits 1 (error diagnostics)
   still gives a bundle, which is compared; one that gives none (koine not read at that revision, a
   usage error) ends the command.
+- Both sides read the ledger at one export (`diff/ledger.ts`; 0.3's DD-412), which the command gives each
+  extractor as `ATLAS_LEDGER_REF`: the last commit of the `ledger` branch's first-parent chain whose
+  committer time is not later than that of the base, the merge base of the two koine commits (a
+  worktree's HEAD). So nothing the ledger recorded after the branch left main shows as the branch's doing.
+  With a `data=` side it is the export that bundle was read with (`ledger.sha` of its `core.json`; without
+  one, or when the clone lacks it, the base is that of the other side's commit and `origin/main`). A set
+  `ATLAS_LEDGER_REF` is kept. Without such an export (no `ledger` branch, every export later than the base)
+  each side reads the branch's tip. The first line on standard error says which export and why. Two `data=`
+  sides are compared as they are: for a before and after made by hand with two runs of `npm run sync`, give
+  both the same export,
+
+  ```sh
+  base=$(git merge-base origin/main HEAD)
+  export ATLAS_LEDGER_REF=$(git rev-list -1 --first-parent --min-age=$(git show -s --format=%ct $base) origin/ledger)
+  ```
 - Items are matched by a key: an entity by its id, an edge by its kind and its two ends, a
   diagnostic by its level, code, repository, path and message with every run of digits (and every
   hexadecimal word of 7 to 40 characters with a digit) written `#`. Within a key, an item with the
@@ -3683,8 +3708,9 @@ directory in miniature, each file named after the case it stands for).
 The periodic review (koine/0.3/A05/T01 D4; ADR-0076 decisions 3, 8 and 10; koine's `metadata.md`,
 宣称与证据键 and 导出、对账与重建), in `ledger/review/`, is one command; the workflow
 `.github/workflows/ledger-review.yml` runs it every 6 hours (and by hand, `workflow_dispatch`; it is
-no required check), and the pusher runs it whenever `ledger` holds a new export, handing its result
-to the extractor (OD-D279 question 4; deploy/README.md, Pusher):
+no required check), and the pusher runs it when `ledger` holds a new export, at most every 3 hours and
+beside its updates of the site, which do not wait for it (0.3's DD-506), handing the last result to the
+extractor each time (OD-D279 question 4; deploy/README.md, Pusher):
 
 ```sh
 npm run -s ledger:review -- --repo <koine clone> [--main <rev>] [--ledger <rev>] [--refs <file>] \
@@ -3758,7 +3784,7 @@ branch for an event's) and the summary as one JSON line (`main`, `ledger`, `seq`
 diagnostics, the file the extractor reads (`--ledger-review`). Exit codes: 0 without an error
 diagnostic, 1 with one (the workflow fails, and the project session registers a DD), 2 usage, 3 the
 review could not run (a git failure); the pusher turns such a run into a result of one error
-`ledger-review-failed` saying why, and uploads as usual (deploy/README.md, Pusher). The workflow
+`ledger-review-failed` saying why, which the next upload carries (deploy/README.md, Pusher). The workflow
 checks out main with its whole history (`fetch-depth: 0`, which brings `origin/ledger`) without keeping
 credentials, lists the remote's refs with its read-only token, runs the command, and uploads the result
 file as the run's artifact, a failed run's too (kept 90 days, or the repository's shorter limit); its

@@ -6,6 +6,8 @@
 //   extractor in child processes as the command runs it: two commits, and a commit and a working
 //   tree with an uncommitted change; then the bundles it left read again as data= sides, one of
 //   them against a copy whose entity moved one line (as another extractor might read it);
+// - the ledger export the two sides read (diff/ledger.ts; 0.3's DD-412): the last one not later than the
+//   base of the two commits, the one a data= side was read with, the one ATLAS_LEDGER_REF names, or none;
 // - usage errors and a side that gives no bundle (exit code 2).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +16,10 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Core, Diagnostic, Edge, Entity, SourceRef } from '../../shared/model.ts';
 import { diffBundles, differs, formatDiff, maskNumbers, naturalCompare, type BundleDiff } from '../../diff/compare.ts';
-import { diff, parseDiffArgs, UsageError } from '../../diff/main.ts';
+import { ledgerPin } from '../../diff/ledger.ts';
+import { diff, parseDiffArgs, parseSide, UsageError } from '../../diff/main.ts';
+import { METADATA, pointerPage, tracking } from '../ledger/fixture-read.ts';
+import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
@@ -231,7 +236,8 @@ describe('the command on an invented repository', () => {
     const work = join(tmp.dir, 'same');
     const r = await diff(['--from', `rev=${second}`, '--from-atlas', ATLAS, '--to', `rev=${second}`, '--work', work], env);
     // Exit 1: the invented repository has error diagnostics; the bundle is written and compared all the same.
-    expect(r.stderr.split('\n')[0]).toBe(`from: rev=${second} extracted by the extractor of ${ATLAS.replace(/\/$/, '')} into ${join(work, 'from', 'data')} (exit 1; log ${join(work, 'from.log')})`);
+    expect(r.stderr.split('\n')[0]).toBe(`ledger: not pinned, each side extracted reads the tip of the branch: ${build} has no ledger branch`);
+    expect(r.stderr.split('\n')[1]).toBe(`from: rev=${second} extracted by the extractor of ${ATLAS.replace(/\/$/, '')} into ${join(work, 'from', 'data')} (exit 1; log ${join(work, 'from.log')})`);
     expect(r.stdout.split('\n')[0]).toBe(`from  rev=${second} (extractor of ${ATLAS.replace(/\/$/, '')})  (casxi-build ${second} ${second.slice(0, 7)})`);
     expect([r.code, r.stdout.trimEnd().split('\n').at(-1)]).toEqual([0, 'no differences']);
   });
@@ -252,5 +258,92 @@ describe('the command on an invented repository', () => {
     expect(bad.code).toBe(2);
     expect(bad.stderr).toContain(`from: rev=no-such-revision gave no bundle; see ${join(work, 'from.log')}`);
     expect(readFileSync(join(work, 'from.log'), 'utf8')).toContain('repo-ref-missing');
+  });
+});
+
+describe('the ledger export the two sides read (0.3\'s DD-412)', () => {
+  const tmp = tempDir('diff-ledger');
+  const root = join(tmp.dir, 'repos'), build = join(root, 'casxi-build'), wt = join(tmp.dir, 'wt');
+  const { ATLAS_LEDGER_REF: _given, ...outer } = process.env;
+  const env: NodeJS.ProcessEnv = { ...outer, CASXI_REPOS: root, ATLAS_CACHE: 'off' };
+  const LIMIT = { timeout: 300_000 };
+  const T = 'kosmo/0.1/F00/T00';
+  const text = (lines: string[]) => `${lines.join('\n')}\n`;
+  const ROWS = ['| ID | 工作状态 | 验证结果 | 说明 |', '| --- | --- | --- | --- |'];
+  /** An export at `date` whose rendered page of kosmo 0.1 has the task in `state`. */
+  const exportAt = (state: string, date: string) => commitBranch(build, branchFiles(chain([]), {
+    'snapshot/kosmo-0.1/status.md': text(['# kosmo 0.1 阶段：当前状态（由台账生成，非权威）', '', '## 里程碑', '', ...ROWS, '| kosmo/0.1/F00 | IN PROGRESS | NOT RUN | — |', '',
+      '## 任务', '', ...ROWS, `| ${T} | ${state} | NOT RUN | — |`]),
+  }), date);
+  let root0 = '', base = '', early = '', late = '';
+  beforeAll(() => {
+    initRepo(build, 'https://github.com/casxi-lab/koine.git');
+    root0 = commitFiles(build, { 'README.md': '# koine\n' }, 'root', '2026-12-07T07:00:00Z');
+    early = exportAt('PLANNED', '2026-12-07T07:30:00Z');
+    // main, with kosmo in 台账 ...
+    base = commitFiles(build, {
+      'docs/governance/metadata.md': METADATA, 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '台账'] }),
+      'progress/projects/kosmo-0.1.md': pointerPage('kosmo', '0.1'),
+      'plans/kosmo.md': text(['# kosmo 交付计划', '', '## 版本', '', '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
+        '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |']),
+      'plans/kosmo-0.1.md': text(['# kosmo 0.1 阶段里程碑', '', '## 功能里程碑', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| kosmo/0.1/F00 | 基座 | 全部 COMPLETE |', '',
+        '## 功能任务', '', '### kosmo/0.1/F00 基座', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', `| ${T} | 基座 | — | D1：写。 | — | S；1 PR |`, '',
+        '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', `| 1 | \`${T}\` | 一 |`]),
+    }, 'base', '2026-12-07T08:00:00Z');
+    // ... then the export records that the task began, and after it the branch adds a document.
+    late = exportAt('IN PROGRESS', '2026-12-07T08:30:00Z');
+    git(build, 'worktree', 'add', '--quiet', '--detach', wt, base);
+    commitFiles(wt, { 'docs/new.md': '# new\n' }, 'the branch', '2026-12-07T09:00:00Z');
+  });
+  afterAll(() => tmp.remove());
+  const coreOf = (work: string, side: 'from' | 'to') => JSON.parse(readFileSync(join(work, side, 'data', 'core.json'), 'utf8')) as Core;
+  const first = (stderr: string) => stderr.split('\n')[0];
+  const at = (commit: string) => `${commit.slice(0, 8)} (${git(build, 'show', '-s', '--format=%cI', commit).trim()})`;
+  /** The task's status history in the bundle of a side. */
+  const history = (work: string, side: 'from' | 'to') => {
+    const task = coreOf(work, side).entities.find(e => e.id === T);
+    return task?.kind === 'task' ? task.statusHistory : undefined;
+  };
+
+  it('compares a branch with its base on the last export before the base: what the ledger changed since is no difference', LIMIT, async () => {
+    const work = join(tmp.dir, 'branch');
+    const r = await diff(['--from', `rev=${base}`, '--to', `worktree=${wt}`, '--work', work, '--json'], env);
+    const d = JSON.parse(r.stdout) as BundleDiff;
+    expect(history(work, 'from')).toBeDefined();
+    expect(history(work, 'to')).toEqual(history(work, 'from'));
+    expect(d.entities.changed.map(x => x.key)).not.toContain(T);
+    expect(d.entities.added.map(x => x.key)).toContain('docs/new.md');
+    expect([coreOf(work, 'from').ledger?.sha, coreOf(work, 'to').ledger?.sha]).toEqual([early, early]);
+    expect(first(r.stderr)).toBe(`ledger: ${early} on both sides, the last export of ledger not later than the base ${at(base)}`);
+  });
+
+  it('keeps the export ATLAS_LEDGER_REF names; a data= side gives the one it was read with, or else its other side\'s base', LIMIT, async () => {
+    const given = join(tmp.dir, 'given');
+    const r = await diff(['--from', `rev=${base}`, '--to', `worktree=${wt}`, '--work', given], { ...env, ATLAS_LEDGER_REF: late });
+    expect(first(r.stderr)).toBe(`ledger: ${late} on each side extracted, as ATLAS_LEDGER_REF gives it`);
+    expect([coreOf(given, 'from').ledger?.sha, coreOf(given, 'to').ledger?.sha]).toEqual([late, late]);
+    // Read at the tip, as both sides were before, the branch's commit carries the task's IN PROGRESS.
+    expect(history(given, 'to')).not.toEqual(history(given, 'from'));
+    // The bundle read at the later export, against the worktree: the worktree is read there too.
+    const data = join(given, 'from', 'data'), work = join(tmp.dir, 'data-side');
+    const s = await diff(['--from', `data=${data}`, '--to', `worktree=${wt}`, '--work', work], env);
+    expect(first(s.stderr)).toBe(`ledger: ${late} on the side extracted, the export data=${data} was read with`);
+    expect(coreOf(work, 'to').ledger?.sha).toBe(late);
+    // Two bundles: nothing is read, nothing is said.
+    expect((await diff(['--from', `data=${data}`, '--to', `data=${data}`], env)).stderr).toBe('');
+    // A bundle that names no export: the base of the other side's commit and main.
+    const bare = join(tmp.dir, 'bare');
+    mkdirSync(bare);
+    writeFileSync(join(bare, 'core.json'), JSON.stringify({ ...coreOf(given, 'from'), ledger: undefined }));
+    expect(await ledgerPin(parseSide('from', `data=${bare}`), parseSide('to', `worktree=${wt}`), env)).toMatchObject({ sha: early });
+  });
+
+  it('gives nothing, and says why, without an export not later than the base or without a base', async () => {
+    const pin = (from: string, to: string) => ledgerPin(parseSide('from', from), parseSide('to', to), env);
+    expect(await pin(`rev=${root0}`, `worktree=${wt}`)).toEqual({ line: `ledger: not pinned, each side extracted reads the tip of the branch: every export of ledger is later than the base ${at(root0)}` });
+    expect(await pin(`rev=${early}`, `rev=${base}`)).toEqual({ line: `ledger: not pinned, each side extracted reads the tip of the branch: ${early.slice(0, 8)} and ${base.slice(0, 8)} have no merge base` });
+    expect((await pin('rev=no-such-revision', `rev=${base}`))?.sha).toBeUndefined();
+    // On main after the later export the later one is read.
+    expect(await pin(`worktree=${wt}`, `worktree=${wt}`)).toMatchObject({ sha: late });
   });
 });
