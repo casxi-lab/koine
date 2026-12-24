@@ -57,7 +57,7 @@ export function Asks({ asks, note, empty, now }: { asks?: Ask[]; note?: string; 
           </ul>
         )}
         {asks && asks.length > FIRST && (
-          <Button variant="ghost" className="mt-2 max-md:h-11" aria-expanded={all} onClick={() => setAll(v => !v)}>
+          <Button variant="ghost" className="-ml-3 mt-2 max-md:h-11" aria-expanded={all} onClick={() => setAll(v => !v)}>
             {all ? '收起' : `另有 ${asks.length - FIRST} 项`}
           </Button>
         )}

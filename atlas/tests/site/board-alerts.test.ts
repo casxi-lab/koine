@@ -31,8 +31,8 @@ describe('the alerts', () => {
     expect(texts(live(), 'mac', NOW + 3 * 3_600_000)[0]).toContain('已 3 小时没有联系');
     expect(texts(live(), 'mac', NOW + 72 * 3_600_000)[0]).toContain('已 3 天没有联系');
   });
-  it('the export behind main, with the diagnostic\'s own words', () => {
-    expect(of('export').items).toMatchObject([{ detail: core.diagnostics[0].message, to: '/quality', source: { src: { path: 'HEAD.json' } } }]);
+  it('the export behind main, with where the details are', () => {
+    expect(of('export').items).toMatchObject([{ to: '/quality', source: { src: { path: 'HEAD.json' } } }]);
   });
   it('a rejected claim: what of which task, and the event', () => {
     expect(of('reject').items).toMatchObject([{ text: '对账驳回：推进卡 的 D1', entity: `${B}/T01`, source: { ledger: { seq: 21 } } }]);

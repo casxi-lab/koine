@@ -135,7 +135,12 @@ describe('a row', () => {
   it('without a batch in flight has the next step', () => {
     expect([`${A}/T01`, `${A}/T02`, `${K}/T03`].map(id => row(live(), id).phase)).toEqual(['可以关闭', '可以开第 2 批', '停下了']);
     const waits = event('wait.set', `${A}/T02`, { reason: 'prerequisite', criteria: [], on: `${B}/T01`, until: '关闭' });
-    expect(after(`${A}/T02`, waits)).toMatchObject({ phase: '等前提', you: false, waits: `${B}/T01` });
+    expect(after(`${A}/T02`, waits)).toMatchObject({ phase: '等前提', you: false, waits: 'A01/T01', on: `${B}/T01` });
+    // Several: the first, and how many.
+    const more = event('wait.set', `${A}/T02`, { reason: 'prerequisite', criteria: [], on: `${B}/T01#D1、${K}/T01`, until: '关闭' });
+    expect(after(`${A}/T02`, more)).toMatchObject({ waits: 'A01/T01#D1 等 2 项', on: `${B}/T01#D1、${K}/T01` });
+    // Stopped or paused in a batch: not the phase it was in.
+    expect(after(`${B}/T01`, event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' }))).toMatchObject({ phase: '已暂停', waits: '你' });
     // Its start record has merged since the bundle was made.
     expect(after(`${B}/T00`, started(`${B}/T00`)).phase).toBe('等数据更新');
   });
@@ -144,11 +149,11 @@ describe('a row', () => {
     const you = (r: Row) => [r.you, r.waits];
     expect(you(row(live(), `${K}/T02`))).toEqual([true, '你回答 OD-K01']); // an open decision
     expect(you(row(live(), `${K}/T01`))).toEqual([true, '你']); // owner-decision
-    expect(you(row(live(), `${K}/T03`))).toEqual([true, '你（已停下）']);
+    expect(you(row(live(), `${K}/T03`))).toEqual([true, '你']);
     expect(you(row(live(), `${K}/T04`))).toEqual([true, '你']); // the phase awaiting-owner
     expect(you(row(live(), `${A}/T01`))).toEqual([true, '你']); // to close
     expect(you(row(live(), `${A}/T02`))).toEqual([true, '你']); // to open a batch
-    expect(you(after(`${B}/T01`, event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' })))).toEqual([true, '你（已暂停）']);
+    expect(you(after(`${B}/T01`, event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' })))).toEqual([true, '你']); // owner-pause
   });
 
   it('else for what its wait is on, else by its phase', () => {

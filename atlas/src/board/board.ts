@@ -53,6 +53,8 @@ export interface Row {
   /** Whom it waits for; `you`: the owner. */
   you: boolean;
   waits: string;
+  /** What its wait is on as the ledger has it, where `waits` is shorter. */
+  on?: string;
 }
 
 export interface ProjectBoard {
@@ -189,14 +191,15 @@ function rowsOf(atlas: Atlas, live: BoardLive, stages: StageSteps[], naming: Rea
     for (const id of ids) {
       const x = tasks[id];
       const next = s.next.tasks.get(id);
-      const flies = inFlight(s.plan, id, x);
+      // A stopped or paused task keeps the phase it was in; it would read as going on.
+      const flies = !x.stopped && !x.paused && inFlight(s.plan, id, x);
       const planned = Object.keys(batchPlan(s.plan, id)?.batches ?? {}).map(Number);
       p.rows.push({
         task: id, title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
         phase: flies ? phaseText(x) : stepText(next?.step),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没有对上 PR',
-        ...whom(x, flies, next, naming.get(id)),
+        ...whom(x, flies, next, naming.get(id), `${s.project}/${s.stage}/`),
       });
     }
   }
@@ -206,16 +209,18 @@ function rowsOf(atlas: Atlas, live: BoardLive, stages: StageSteps[], naming: Rea
   return out;
 }
 
-/** Whom a task waits for: the first that holds of the owner, the reason of its wait, the phase of its batch. */
-function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decisions: string[] | undefined): Pick<Row, 'you' | 'waits'> {
+/** Whom a task waits for: the first that holds of the owner, the reason of its wait, the phase of its batch. `stage`: `koine/0.4/`, left out of the numbers of its own stage. */
+function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decisions: string[] | undefined, stage: string): Pick<Row, 'you' | 'waits' | 'on'> {
   const wait = next ? next.slot.wait : shownWait(x, { inSlot: true, stopUntil: null });
   const phase = flies ? x.phase ?? '' : '';
   const step = next?.step.kind;
   if (decisions) return { you: true, waits: `你回答 ${decisions.join('、')}` };
-  // The phase of a stopped or paused task is that of the batch it was stopped in: said here, or it would read as going on.
-  if (x.stopped || x.paused) return { you: true, waits: x.stopped ? '你（已停下）' : '你（已暂停）' };
   if ((wait && YOURS.includes(wait.reason)) || phase === 'awaiting-owner' || step === 'start' || step === 'open-batch' || step === 'close') return { you: true, waits: '你' };
-  if (wait) return { you: false, waits: wait.on || (WAIT[wait.reason] ?? wait.reason) };
+  if (wait?.on) {
+    const all = wait.on.split('、');
+    return { you: false, waits: `${all[0].startsWith(stage) ? all[0].slice(stage.length) : all[0]}${all.length > 1 ? ` 等 ${all.length} 项` : ''}`, on: wait.on };
+  }
+  if (wait) return { you: false, waits: WAIT[wait.reason] ?? wait.reason };
   return { you: false, waits: BY_PHASE[phase] ?? '会话' };
 }
 

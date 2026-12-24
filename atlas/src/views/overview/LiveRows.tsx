@@ -40,7 +40,7 @@ function TaskRow({ row: r }: { row: Row }) {
         <span data-cell="ci">{r.pulls.length > 0 ? r.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>) : r.noPulls}</span>
         <span
           data-cell="waits"
-          title={`在等${r.waits}`}
+          title={`在等${r.on ?? r.waits}`}
           className={cn('max-w-full truncate', r.you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}
         >
           在等{/^[!-~]/.test(r.waits) && ' '}{r.waits}

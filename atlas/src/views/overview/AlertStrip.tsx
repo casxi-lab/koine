@@ -30,9 +30,9 @@ export function AlertStrip({ alerts, unseen }: Alerts) {
     <section data-testid="alerts" className="flex min-w-0 flex-col gap-2">
       <h2 className="sr-only">异常</h2>
       {alerts.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="divide-y divide-line rounded-lg border border-line-strong bg-surface">
           {alerts.map(a => (
-            <li key={a.kind} data-alert={a.kind} className="flex min-w-0 gap-2.5 rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-[13px] leading-relaxed text-ink-1">
+            <li key={a.kind} data-alert={a.kind} className="flex min-w-0 gap-2.5 px-3 py-2.5 text-[13px] leading-relaxed text-ink-1">
               <TriangleAlert className="mt-0.5 size-4 shrink-0 text-critical" aria-hidden />
               {a.items.length === 1 ? <Item item={a.items[0]} /> : (
                 <details className="group min-w-0 flex-1">
