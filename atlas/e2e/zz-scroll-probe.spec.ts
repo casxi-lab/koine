@@ -107,6 +107,7 @@ test('scroll probe', async ({ page }) => {
   await page.evaluate("window.__scroll.push([Math.round(performance.now()), 'TEST click entity'])");
   await page.locator('[data-e2e-target]').click();
   await expect(page).toHaveURL(/\/e\//);
+  await expect(page.locator('[data-e2e-target]')).toHaveCount(0);
   await settle(page);
   await page.evaluate("window.__scroll.push([Math.round(performance.now()), 'TEST click tasks', location.pathname, document.querySelector('main h1')?.textContent])");
   await page.locator('nav a[href="/tasks"]').first().click();
