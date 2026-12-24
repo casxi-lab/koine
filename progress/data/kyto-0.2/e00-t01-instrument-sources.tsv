@@ -1,0 +1,109 @@
+source	title	url	date	sha256	checked
+osc.R1	Rigol 北美站 DHO800 系列页	https://www.rigolna.com/products/rigol-digital-oscilloscopes/dho800/	2026-12-24	76ba2b92c2cc76874f88e55f2db799b1c67e53c327a12635c9799f1cc0a11761	已核对
+osc.R2	DHO800 Data Sheet	https://beyondmeasure.rigoltech.com/acton/attachment/1579/f-11201b15-e890-4a0d-ba67-cbbc4c525562/1/-/-/-/-/DHO800_DataSheet_EN.pdf	2026-12-24	e55177dce18649e8bdf9e3572cbdb6090787801363b0ed2b5fd6c3a56ecda825	已核对
+osc.R3	DHO800 User Guide	https://beyondmeasure.rigoltech.com/acton/attachment/1579/f-cfe231a8-28af-4455-a64f-60017da44177/1/-/-/-/-/DHO800_UserGuide_EN.pdf	2026-12-24	dc2b1c28c52ddae2472cc0707710389d752644dd710d9400a5496f3788b98c1f	已核对
+osc.R4	DHO800/DHO900 Programming Guide	https://beyondmeasure.rigoltech.com/acton/attachment/1579/f-f798be30-18ec-4846-9ffe-40b125f49133/1/-/-/-/-/DHO800900_ProgrammingGuide_EN.pdf	2026-12-24	e252bc1cd14f7d543e6955832a07679e7005f178fcbb3a9fb0213ac20ce22f8d	已核对
+osc.R5	PVP3150 User’s Guide（经销商存的原手册）	https://valuetronics.com/cdn/shop/files/Rigol_PVP3150.pdf	2026-12-24	87288185744ae32450bc5917dc56e0eca37fdf3a718b1f1b14297d2ed542ceb3	已核对
+osc.R6	Rigol 北美站校准页	https://www.rigolna.com/services/calibration/	2026-12-24	3927bfb65248cdcb3442503814506bea761027e2e3fb9c95a98de99f51f2f5cd	已核对
+osc.R7	Rigol 北美站停产产品族页	https://www.rigolna.com/support/legacy-product-support/	2026-12-24	057b05878bd7ab1671a2c21a0db0a53c784e6bc5d8acfaca78fe12daf47b7c9e	已核对
+osc.S1	Siglent 北美站 SDS824X HD	https://siglentna.com/product/sds824x-hd/	2026-12-24	c05263b33fc62b269ff3b05c5914546ae32e384f0998c4b2746ba7412c08ec44	已核对
+osc.S10	Siglent 北美站校准页	https://siglentna.com/service-and-support/calibration-certificate/	2026-12-24	23c45878be6288029996108a529ed3aac615fe7ae6def0f40d20cfca9af28849	已核对
+osc.S2	Siglent 美国店 SDS824X HD	https://shop-us.siglent.com/products/sds824x-hd/	2026-12-24	6e8ed07259cb8d07532d6fb3c43eaaa0d870dd3682662046a21267af5725cc5e	已核对
+osc.S3	Siglent 美国店 SDS814X HD	https://shop-us.siglent.com/products/sds814x-hd/	2026-12-24	bf3e581ed85bfa37b7a2b269bc875c3549631d203d737e7f135ba8521e410f78	已核对
+osc.S4	Siglent 北美站 SDS814X HD	https://siglentna.com/product/sds814x-hd/	2026-12-24	dd7ae129b8544a0a53d3a39ff248a18b26545c1ba89dd818418930944d460f03	已核对
+osc.S5	SDS800X HD Data Sheet EN01E	https://siglent.oss-cn-shenzhen.aliyuncs.com/English_content/Document/Oscilloscope/SDS800X%20HD_Datasheet_EN01E.pdf	2026-12-24	0d13f616cbc3200e5198ea65c405dd090830e039a6bb12c6fb7a17efe045c860	已核对
+osc.S8	SDS Series Programming Guide EN11G	https://siglent.oss-cn-shenzhen.aliyuncs.com/English_content/Document/Oscilloscope/SDS2000X%20Plus_ProgrammingGuide_EN11G.pdf	2026-12-24	43f9484b88b342ab760d754b8fa67574fcd2922286afb80c0e3bc944fef52c6e	已核对
+psu.E1-E3	EEVblog SPD4000X 帖 第225起	https://www.eevblog.com/forum/testgear/new-siglent-spd4000x-series-power-supply/225/	2026-12-24	2ea6676e844dafb75bcf3433bd8775b1f7971e28ebe764cd6f8c5228986d51c8	已核对
+psu.O1	OWON SPE Technical Specification V1.0.0	https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/2884/SPE%20Series.pdf	2026-12-24	865550308547287e0a818cf8a04d3ddae6c861878e3b62391c4f6e3291ad013e	已核对
+psu.O2	OWON 官网 SPE 产品页	https://en.owon.com.cn/productsdetail/owon-spe-series-1-ch-100w-300w-dc-power-supply.html	2026-12-24	b5e132ce731cfd86f15cd6d1cdee9a241587ff21920c8fce07838948f41af1c7	已核对
+psu.O3	SMBOM SPE3103	https://www.smbom.com/product/spe3103-16423771	2026-12-24	ecf791e083adda6ce1cba931d6aedc24f5e8e6033f3ca0bb77a9c661785c7318	已核对
+psu.O4	IcHome SPE3103	https://ichome.com/product-detail/owon-technology-lilliput-electronics/spe3103	2026-12-24	3bfba8d82c550ca0b22bf3efd3ae9c26457e0d342f7faf4f7ce924c99c92f3e7	已核对
+psu.S1	SPD4000X Data Sheet EN01A	https://valuetronics.com/cdn/shop/files/Siglent_SPD4000X_Series.pdf	2026-12-24	af4f58574a059020b50ca19a26d1977ef2176a4d7673ef71a0c22acff18be166	已核对
+psu.S2	SPD4000X User Manual E01C	https://siglentna.com/download/43620/	2026-12-24	376e5c8deed5332e755e7889b4f719feaf6cc91fc25240519572b86307d1fe92	已核对
+psu.S3	Siglent NA SPD4000X 系列页	https://siglentna.com/spd4000x-series/	2026-12-24	460fee4aca4467ea24acf32e5302918fcd06eeece3a078f3f3596db8be42a72e	已核对
+psu.S4	Siglent US 商店 SPD4306X	https://shop-us.siglent.com/products/spd4306x/	2026-12-24	fd501468d0a97cf244021dab9104ab5a6d953066dbb17ee75cc1a7a592369be0	已核对
+psu.S7	Siglent NA 电源固件页	https://siglentna.com/service-and-support/firmware-software/dc-power-supplies/	2026-12-24	f707faf3cbc13f411268d86b325e1b1f62704a0db25ff5600e2b2c90dfef890b	已核对
+psu.S9	Siglent NA Calibration / Certificate	https://siglentna.com/service-and-support/calibration/	2026-12-24	23c45878be6288029996108a529ed3aac615fe7ae6def0f40d20cfca9af28849	已核对
+psx.G1	robbederks/owon-psu-control 说明（PyPI 0.0.6）	https://pypi.org/pypi/owon-psu/json	2026-12-24	f7119cb593a66834d9aaf79c65a1d988f803d9fd496a5979fd64a1a77a7b30b7	已核对
+psx.K1	Kiprim 官网 DC310S（110V）产品页	https://kiprim.com/products/programmable-dc-power-supply-0-30-v-0-10-a-110v-input	2026-12-24	59030d45ef9c21c58be47775b42c172fa16dca8ed2a2ab2e15eb68881b8a0fdc	已核对
+psx.K4	Kiprim 送货政策	https://kiprim.com/policies/shipping-policy	2026-12-24	ce4ea0fe470f21b54b65724eafe29e34ee6cc6a68364098a6273fda382760bef	已核对
+psx.K6	同包：DC power supply technical indicators.xlsx	https://www.dropbox.com/sh/wmj9tra87suqome/AADoSRs2njz5SCL-7pkA3nPKa?dl=1	2026-12-24	d9741e79f9c42da9f118e4a727113cfeff3083e27ed7876c1161b233a23e6273	已核对
+psx.K7	同包：Single Channel DC Power Supply Programming Manual V2.0.0	https://www.dropbox.com/sh/wmj9tra87suqome/AADoSRs2njz5SCL-7pkA3nPKa?dl=1	2026-12-24	c4c6d4347b499d56f7f37d601172d485f97f786fb4124fab2021e0c027c81fa4	已核对
+psx.K8	同包：DC310S 用户手册（英文）	https://www.dropbox.com/sh/wmj9tra87suqome/AADoSRs2njz5SCL-7pkA3nPKa?dl=1	2026-12-24	f86596aa8b728b7a32e0a5092d6a6436ca10d4c700bc164569a6a7fbf9404d7c	已核对
+psx.T1	Test Equipment Depot SPE3103	https://www.testequipmentdepot.com/owon-spe3103-single-output-programmable-dc-power-supply-300w-30v-10a.html	2026-12-24	f86977f5d21d6e9a08bea0f766615c448d54e2e50a01170a5270673d079682b5	已核对
+th.T1	Pico TC-08 数据手册（Farnell 存本）	https://farnell.com/datasheets/4499904.pdf	2026-12-24	87c667ec1baa0a9d740d3742685f9fb42b107b9d1c4a65d0cfa786f60f85da1c	已核对
+th.T10	DATAQ DI-2008 手册	https://www.dataq.com/resources/pdfs/manuals/di-2008-usb-voltage-thermocouple-daq.pdf	2026-12-24	c42f9c5fbc3f96e528e5ed7d2579a312f7dafeecc35ac75faecdd418e1979e72	已核对
+th.T11	DATAQ DI-2008 协议	https://www.dataq.com/resources/pdfs/misc/di-2008%20protocol.pdf	2026-12-24	e49ae6d4bdf842cbf6e77f140cc64e9453c644e57560e9fd7ef98855f7f63e21	已核对
+th.T12	DATAQ DI-2008 数据手册	https://www.dataq.com/resources/pdfs/datasheets/di-2008-usb-daq-datasheet.pdf	2026-12-24	d6ec8454b0946d740b312546e20c18aa1d1ae21f72cc5ed74ad25fdc0c865d97	已核对
+th.T13	uldaq README	https://raw.githubusercontent.com/mccdaq/uldaq/master/README.md	2026-12-24	0f9ea5376c74290b28db5e002c4e1dc922543f8946f298dc16111b62359fee94	已核对
+th.T14	DigiKey 6069-410-025	https://www.digikey.ie/en/products/detail/digilent-inc/6069-410-025/16970338	2026-12-24	-	摘要
+th.T15	Omega 5SRTC/5LRTC 规格书	https://assets.omega.com/pdf/test-and-measurement-equipment/temperature/sensors/thermocouple-probes/5LSC_5SRTC.pdf	2026-12-24	b879352d84d579759dc74f4309e9573f44c8f28b46bc55c3a5dce09000b73eae	已核对
+th.T16	Omega 巴西站 5SRTC/5LRTC 系列页	https://br.omega.com/pptst/5LSC_5SRTC.html	2026-12-24	ba13ea5dd03cc5495166da8a0055259e7cb3e2deda2272c8072fdf565a89bbcf	已核对
+th.T17	Omega SLE 线页（中国站英文版）	https://cn.omega.com/pptst_eng/SLE_WIRE.html	2026-12-24	6af6252a1563779f7762748897be7f50ca0ad0db81c48148525b898d5ef080fe	已核对
+th.T18	DigiKey 5SRTC-TT-T-36-36	https://www.digikey.ie/en/products/detail/omega/5SRTC-TT-T-36-36/25647760	2026-12-24	-	摘要
+th.T2	Pico TC-08 产品页	https://www.picotech.com/data-logger/tc-08/thermocouple-data-logger	2026-12-24	-	摘要
+th.T3	PicoSDK macOS ARM64 下载页	https://www.picotech.com/downloads/sdk-release/macos-arm64-sdk	2026-12-24	-	摘要
+th.T5	picosdk-python-wrappers usbtc08.py	https://raw.githubusercontent.com/picotech/picosdk-python-wrappers/master/picosdk/usbtc08.py	2026-12-24	c85a7feaf941dc0257ba8912f4317d415122f16b699a5a2470932ff0ffb3776a	已核对
+th.T8	Omega OM-NET-TC 规格书	https://assets.dwyeromega.com/spec/OM-NET-TC.pdf	2026-12-24	47d263e3cfb4617d46db393f5e1d27ab584facfb918f775fbd84c8f3172590b1	已核对
+th.T9	DATAQ DI-2008 产品页	https://www.dataq.com/products/di-2008/	2026-12-24	0949aad8148d05d0cb0f0cc0acdf565f27665998c72143f8751963bc86130399	已核对
+fg.F01	Mark-10 Series 5 产品页	https://mark-10.com/products/force-gauges/series-5/	2026-12-24	f7abfe59f1144b91050e6fe746a243fb39acfd6e276f0d676131cbcab5205790	已核对
+fg.F02	Mark-10 Series 5 Data Sheet 32-1111 REV 0926	https://mark-10.com/downloads/product-downloads/DataSheetSeries5.pdf	2026-12-24	2a69dfbba47a738b0b4873aefa35a257ac1b3646a9b46d04d61bb2b7f6cd8698	已核对
+fg.F03	Mark-10 Series 5 User’s Guide	https://mark-10.com/downloads/product-downloads/manualSeries5.pdf	2026-12-24	e7a02dbff9de7a07bf63cd832021afdd8a03cae496dd741054e8ce1f893d76b9	已核对
+fg.F07	Mark-10 ES10/ES20 产品页	https://mark-10.com/products/manual-test-stands/es10-es20/	2026-12-24	0302c383875c8304243277c4041067401398d911e7f31b32588296e068befe6e	已核对
+fg.F08	Mark-10 ES10/ES20 Data Sheet 32-1047 REV 1020	https://mark-10.com/downloads/product-downloads/DataSheetES10-ES20.pdf	2026-12-24	a7736e5a23df96a51f35cfa5d606da36504df98a8975725efec5dcaf9bd0f1bc	已核对
+fg.F09	Mark-10 Price List 2026 Rev. 1	https://mark-10.com/downloads/catalogs-brochures-pricelists/Price_List_2026.pdf	2026-12-24	ed7127de29ed878e2e0db86e2b1459edf6d126e6fa8f88a63d25a813bd32f9af	已核对
+fg.F13	Linux 内核 drivers/usb/serial/cp210x.c（master）	https://raw.githubusercontent.com/torvalds/linux/master/drivers/usb/serial/cp210x.c	2026-12-24	131becd92f8917b1a28eea8ebd38be07e493d5b126d3adbe848a46d81e5553f1	已核对
+fg.F15	Checkline Series-5	https://www.checkline.com/product/Series-5	2026-12-24	fcfb4152900ec03db6f1a6f2ccf49f29511b86cebabf1a8df1ff9455c2149447	已核对
+fg.F21	MSI-Viking ES20	https://www.msi-viking.com/Mark-10-ES20-Manual-Test-Stand-Test-stand-100-lbF-500-N	2026-12-24	f567b7fe77d3b9440e6f038ca0231df695358c12c1057a8e433efcf8c12f4705	已核对
+fg.F23	Mitutoyo 目录 F 节（指示表）	https://www.mitutoyo.com/webfoo/wp-content/uploads/F_section.pdf	2026-12-24	1bd70ce1b98960573fe0764167e3aeadbdf77e00be3aaf8790f84b1695b535b7	已核对
+fgx.P01	Checkline：Shimpo FG-3000 系列页（FG-3003）	https://www.checkline.com/product/FG-3000	2026-12-24	27db4020f208d3bb7233a86de3a6a7ec163f6c54cf175c577ff4fb79ab30a1d2	已核对
+fgx.P02	Checkline 转存：FG-3000 样本	https://www.checkline.com/res/products/200127/PDFBROCHURE.pdf	2026-12-24	08deebe0bcff723de743f569f9f3125f079db9ab83769aa551e29b565ccd6269	已核对
+fgx.P04	Checkline 转存：EDMS 软件说明书	https://www.checkline.com/res/products/200127/EDMS_software_manual.pdf	2026-12-24	12b3e2a811b0001262f3f3e3955fb017e525ee1be023bf959c0d73ea0e499b5c	已核对
+fgx.P06	Checkline：FGS-250W 手轮立架页	https://www.checkline.com/product/FGS-250W	2026-12-24	f537ceb67716727515e8c3a3ead46056548dbf498ea80f3f0f91813894482077	已核对
+fgx.P11	Checkline：Shimpo FG-7000 系列页（FG-7003）	https://www.checkline.com/product/FG-7000	2026-12-24	02824b8a5a737785103e538772f96a12296746a7d0d00f8cf7ef25fc488787c7	已核对
+fgx.P16	Penn Tool：Mitutoyo 543-792 页	https://www.penntoolco.com/543-792/	2026-12-24	b47f324ee1425221c6cf1a314524a4516316c6b381cde293351a8c5e74babc23	已核对
+fgx.P17	Penn Tool：Noga MG61003 磁力表座页	https://www.penntoolco.com/noga-dial-gage-holder-magnetic-base-mg61003/	2026-12-24	cafa2c5e3c1c1c73d2511951edb1527e15823ee91f5f0251b3723d67e94c0cf2	已核对
+fgx.P18	MROSupply：Mitutoyo 148-201 千分尺头页	https://www.mrosupply.com/hand-tools/6226197_148-201_mitutoyo/	2026-12-24	130354daf0dceb4e18cf474b5e83b2c065a005e730ebde5dbb3a644f908d0da5	已核对
+fgx.P24	Nidec-Shimpo 美国站 force gauges（只读到 704 字节的空壳页，没有可用内容）	https://www.shimpoinst.com/products/force-gauges	2026-12-24	a28717f557f3c51974e41cbe2b71c29a370c094a9eadcc0b38795440d4423e63	未知
+fgx.P25	OHAUS Navigator 数据表（第一轮 tools 的 cs-nvds）	https://certifiedscale.com/wp-content/uploads/File-1648148484.pdf	2026-12-24	3ac811adf2ccecf0513e917934155b2cd7ecb662ec0f5fc2139e6aa36c7943e2	已核对
+fgx.P26	Ohaus USB 接口说明书（tequipment 图床转存）	https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/USB_Interface_Instruction_Manual2.pdf	2026-12-24	9ac2fa5e24c310b9a8e55087d9563443a26635cc297bf0333a41a57c81a156ae	已核对
+ph.P1	TI OPT101 datasheet SBBS002B (Rev. B, June 2015)	https://www.ti.com/lit/ds/symlink/opt101.pdf	2026-12-24	dea9ee26a1c4679854f3ebf795c82ad55ead5e5f622e8b239401cbe1f73f0c8e	已核对
+ph.P10	Thorlabs PDAPC1 User Guide TTN235959-D02 Rev A (April 5, 2021)	https://thin01mstroc282prod.dxcloud.episerver.net/globalassets/items/p/pd/pda/pdapc1/ttn235959-d02.pdf	2026-12-24	fae68bcdb2bb352c6803756c47c980d135bd35ba207b1e1fec4dc0f640fff93f	已核对
+ph.P11	Thorlabs PDAPC1 产品页（https://www.thorlabs.com/item/PDAPC1）的数据：状态、库存、标价	https://www.thorlabs.com/graphql	2026-12-24	df060ade204528b54119f16c649eeca183767d603ad7dba47248b6a7dc819ac8	已核对
+ph.P2	TI 产品页 OPT101	https://www.ti.com/product/OPT101	2026-12-24	43e25611b5b0c2b7bc8236c741fbc0dae0eb1c947c86621b136652a1cc0f0036	已核对
+ph.P20	Thorlabs PDA36A2 User Guide TTN135069-D02 Rev D (April 21, 2020)	https://thin01mstroc282prod.dxcloud.episerver.net/globalassets/items/p/pd/pda/pda36a2/ttn135069-d02.pdf	2026-12-24	2396a122e5fad0524813956bce577be297f052e9ebf092235be47f587997225a	已核对
+ph.P21	Thorlabs PDA36A2 产品页（https://www.thorlabs.com/item/PDA36A2）的数据：状态、库存、标价	https://www.thorlabs.com/graphql	2026-12-24	0576c23f4a42c95e35d7c76494a2dd0d1130cfec9ea8411a95921aea3e1596af	已核对
+ph.P26	Thorlabs “recalibration service detector” 检索结果	https://www.thorlabs.com/graphql	2026-12-24	71fea7f82300b91477a247183bd729cacb2a308bfc8d469b07680ce4ed08b619	已核对
+ph.P6	FindChips 检索 OPT101P（Newark 一行）	https://www.findchips.com/search/OPT101P	2026-12-24	86063c25c47e12cfa4bfbbeac4e23cd555d0dd0076ef9318b8e4d99bc81f34e4	已核对
+tl.adam-certs	Adam Equipment 官网：Calibration Certificates	https://adamequipment.com/products/scales-balance-accessories/calibration-certificates.html	2026-12-24	46a7b723551a93a1d097a812760f2f24ed1f20536216ff2cfa2a9d88b54cff96	已核对
+tl.cs-nv	Certified Scale：Ohaus NV2201	https://certifiedscale.com/?p=15789	2026-12-24	cd3b205ef78e618bfa5f5c3efb25534dfc4216b6e6dadaff20400e0fd50e589b	已核对
+tl.gg-187cal	Great Gages：Mitutoyo 187-904-10-CAL	https://www.greatgages.com/products/187-904-10-cal-mitutoyo-digital-protractor-6-with-cal-cert	2026-12-24	403befc51f620bdc130520b2e842054cf1089453f8c728469ddfd62a530e7a19	已核对
+tl.gts-mic	Global Test Supply：Mitutoyo 293-340-32	https://www.globaltestsupply.com/product/mitutoyo-293-340-30-micrometer-digimatic-0-1-0-00005-0-25-4mm-0-001mm-ip65	2026-12-24	e79aaa84a7b09ddc2907527139016baa3c69c11b62bafce5ebac29d0f0aa93bd	已核对
+tl.mit-B	Mitutoyo America 目录 B 节（千分尺）	https://www.mitutoyo.com/webfoo/wp-content/uploads/B_section.pdf	2026-12-24	7a805f14a229ad4f27fb8272f4ea3511c25772d4c13e876a5746da1718ef45fa	已核对
+tl.sg-hcb	ScalesGalore：Adam HCB-3001	https://www.scalesgalore.com/M1/Adam-HCB3001-Portable-Precision-Balances-3000-x-01g-px24607.cfm	2026-12-24	5c2eac79235a81de52163df905c5e3b23803c2ab73bb11be31d1ec8fba381bcf	已核对
+tlx.acs-4602	Alloy Coating Supply：INSIZE 4602-20	https://store.alloycoatingsupply.com/shop/measuring-inspection-instruments/insize-4602-20-feeler-gage-length-100mm-0-05-1-00mm-20-leaves-6928640318511/	2026-12-24	88238efe67ba306ed141509bd8a8de9eb1f1f7dd4b359bb6e73c8bc2a5914bdf	已核对
+tlx.fow-20	Fowler 原厂商店：公制 20 片塞尺（SKU 524850100）	https://fowlerprecision.com/products/fowler-metric-20-leaf-set-tapered-thickness-gage	2026-12-24	02a2f88d888f393c52942d9fa76be95c849922bdb3071e55c13001339b8f7600	已核对
+tlx.gg-1108	Great Gages：INSIZE 1108-200	https://greatgages.com/products/1108-200-insize-caliper	2026-12-24	78ff9c64e2c5c5acaf6748286cb66eda4ac69489298cdc99775448810bc64984	已核对
+tlx.griz-ig700	Grizzly T27456：iGaging 100-700-08	https://www.grizzly.com/products/igaging-8-absolute-origin-digital-caliper/t27456	2026-12-24	338a54ed995983584b778584c5bb13fc24c4bd77f049dc722b9a96d400577c1c	已核对
+tlx.gts-197	Global Test Supply：Mitutoyo 500-197-32	https://www.globaltestsupply.com/product/mitutoyo-500-197-30-advanced-onsite-sensor-absolute-scale-digital-calliper	2026-12-24	f8cd94aa727bbc93389fdd268c052e57240ec692040efb5a3d00ce7bf1e09b7e	已核对
+tlx.gun-e617	ASTM E617 / OIML R111 允差表转印（PDF）	https://gundigest.com/wp-content/uploads/2010/11//ASTM_reference.pdf	2026-12-24	d84f0a4684a5c6ff3a2fda17768282bd932b9a3cdcf178ea982ad4d5c8345747	已核对
+tlx.ig-cat	iGaging 2026 目录 v3.0（PDF 第 3、18、57 页）	http://www.igaging.com/index_html_files/iGAGING_Cat_2026_v3.0.pdf	2026-12-24	138dfff097f42c201dea5ea680cdb2909441680ea9eadea08a5429b1325e7faa	已核对
+tlx.ins-4602	INSIZE 官网：4602 塞尺	https://www.insize.com/feelergauges/4602.html	2026-12-24	71ca55c1e44f0075e7240b54d1b080ca7e6eaa5374b99cdd536af735b943e385	已核对
+tlx.iwt-pda	ScalesGalore：Intelligent Weighing PD-A 3000	https://www.scalesgalore.com/M1/Intelligent-Weighing-Technology-PDA-3000-Laboratory-Precision-Balance-3000-x-01-g-px58026.cfm	2026-12-24	fa7c12331f009f4419844a8f407945ac9eb96313a36875e49957d47769668099	已核对
+tlx.iwt-pdf	Intelligent Weighing：PD Series 规格单 Rev 08-14（PDF）	https://res.cloudinary.com/iwh/image/upload/q_auto,g_center/assets/1/26/PD-Series.pdf	2026-12-24	416a3befd69aa48a8c5a8b82d71bd1060d494c7865ce0626f973b021ced1e541	已核对
+tlx.lw-mrbds	LW Measurements 规格表：Mid Range Balances（PDF）	https://lwmeasurements.com/wp-content/uploads/2023/07/Mid-Range-Balances-and-Jewelry-Scales.pdf	2026-12-24	f4bc9092e921ea6fd4576315cbaca5e234f12b2c40129ab30827595d1d594ca2	已核对
+tlx.lw-mrbs	LW Measurements 官网：Tree MRB 系列	https://lwmeasurements.com/product/mid-resolution-balances-mrb-series/	2026-12-24	8849ed1fae76bd121b6d7fecad95ee5d5d250e265bd7128644183d60b542f7f7	已核对
+tlx.mw-167	Microscope World：Mitutoyo 167-101	https://www.microscopeworld.com/p-3823-mitutoyo-micrometer-standard-25mm.aspx	2026-12-24	18a051d2eda4eba6433218c146762eb7ded03e6476a99b1beda8d7a1f31d4332	已核对
+tlx.ptc-3109a	Penn Tool：INSIZE 3109-25A	https://www.penntoolco.com/insize-metric-digital-outside-micrometer-0-25mm-0-1-range-3109-25a/	2026-12-24	a6fb9fa88b1673d686d334eea5827a80d3ef6b147595205b2e3548df82379274	已核对
+tlx.ptc-igmic	Penn Tool：iGaging 35-040-025	https://www.penntoolco.com/igaging-ip40-digital-micrometer-0-1-35-040-025	2026-12-24	e9cfaf5a4d29960b088ec3ac7541060ab05f5c160b67c5a85a894f4f3411835b	已核对
+tlx.rock-408	Rockler：iGaging 35-408	https://www.rockler.com/igaging-8-digital-angle-protractor-35-408	2026-12-24	93d7c38b65402ecce9967b09642ecc8ae9f2e612d8d93445c7848071ccd9c170	已核对
+tlx.sds-mrb	San Diego Scale：Tree MRB-2500	https://sandiegoscale.com/products/tree-mrb-2500-mid-resolution-balance-2500-g-capacity-0-1-g-readability	2026-12-24	5945281b48147463cb66373758cc2996f0b7dca0f2641d891a17e96dfe36ec03	已核对
+tlx.tay-408	Taylor Tools：iGaging 35-407/408/412	https://taytools.com/products/igaging-digital-protractor-stainless-steel-blades	2026-12-24	459edf1a1c9562e12a657ab36d4c784cd7be47695fa1f675048496c5a26e8e28	已核对
+tlx.uline-15292	Uline S-15292：1 kg，Class 5	https://www.uline.com/Product/Detail/S-15292/Scale-Accessories/Stainless-Steel-Weight-Class-5-1-kg	2026-12-24	93b55d7cf05962359912214e9422366af99594da52345882bbc54fcd9094db73	已核对
+tlx.uline-20879	Uline S-20879：1 kg，Class 5，带证书	https://www.uline.com/Product/Detail/S-20879/Scale-Accessories/Stainless-Steel-Weight-with-NIST-Traceable-Certificate-Class-5-1-kg	2026-12-24	bf42fe435aac2f5801405041c52d0fbbf9d97abab3be4118b507b2a83d1c7f4e	已核对
+dmm.ADA5832	Adafruit 5832 INA228 breakout	https://www.adafruit.com/product/5832	2026-12-24	15ae13d39e5a88370d87f3b3f5867373ae8cbbeb11a764e834725bc230990b8a	已核对
+dmm.INA228	TI INA228 datasheet	https://www.ti.com/lit/ds/symlink/ina228.pdf	2026-12-24	6dd06c522c1ea8847ca6c7486b35fc59fc9571a7129f4f3b26e15bdd453abaf9	已核对
+dmm.PENTAREF-CERT	PentaRef Measured Values 样张图片	https://img1.wsimg.com/isteam/ip/bed4221a-dfc4-418c-bb6e-7cf18bc7ddfd/PentaRef%20Measured%20Values%202020jpg.jpg	2026-12-24	655ab9da4ac76138dcb77ce610151b5470fd0b5fe91bb37e5f4cab3e3246129a	已核对
+dmm.TRANSCAT-FAQ	Transcat Calibration FAQs	https://www.transcat.com/calibration-faqs	2026-12-24	e782f325d56de63e6a861c377fa0b6a2081b5168bcd56ab6cd917257bbc374ab	已核对
+dmm.TRANSCAT-OPT	Transcat Calibration Service Options	https://www.transcat.com/calibration-services/accreditation/calibration-service-options	2026-12-24	e100485199a67c1a5a98c9c34a25adb661b3f273668d2987d7ea1f403107f601	已核对
+cm.cm5-ds9	CM5 数据手册 RP-008180-DS-9，Release 5，2026-12-17	https://pip-assets.raspberrypi.com/categories/944-raspberry-pi-compute-module-5/documents/RP-008180-DS-9-cm5-datasheet.pdf	2026-12-24	9f7fb5f71e7265f3f741d5b483e934cd5a8712e75fd2ec42cc71b18d55c305a4	已核对

@@ -12,6 +12,7 @@
 | [code-tasks.tsv](code-tasks.tsv) | 同一记录的附表：目标全集 0.2 一节原有的 90 个部分各由哪些 0.2 的任务承接；目标全集的“落点”与拆分的代码也写任务编号，各任务承担哪一段只在这里 | `code`、`line`、`part`、`task`、`tasks`（列表）、`note` | 随该记录合入，不再改，共 90 行、82 个代码：88 行有任务，另 2 行没有任务，是移到 0.3 的（K11 的横握矩阵注入板、B07 的冷启动耐久），`note` 写去处、依据与代价；`line` 是横握、翻盖、两线共用或共用核心与实验台，因为同一个代码可以分属两线；`part` 是目标全集 0.2 一节原来所写的部分名，不带外层括号；`task` 是主落点，取做出主体的任务；`tasks` 是只承担一部分的次落点，没有为 `-`；`note` 写各自承担的部分，写作“输入：”的任务只提供设计或格式；39 个任务中 35 个作落点，4 个只作输入 |
 | [prior-findings.tsv](prior-findings.tsv) | 同一记录的附表：0.1 留下、实例化时还没有处置的 19 条发现（18 条 OPEN、1 条 DEFERRED）在 0.2 的去向 | `id`、`ledger_seq`、`status_before`、`status_after`、`content`、`tasks`（列表）、`disposition`、`trigger`、`before_merge`、`after_merge`、`basis` | 随该记录合入，不再改，共 19 行：由 0.2 承接 12 行，由该记录关闭 5 行，延后 2 行（其中 1 行原已延后）；`ledger_seq` 是核对现状时该条在台账中的最后一个事件，读自 `ledger` 分支 2026-12-24T02:45Z 的导出；`status_after` 是合并后的事件写完之后的状态；`tasks` 只列承接任务；`trigger` 是延后的解除条件；`before_merge` 与 `after_merge` 是合并前后各写什么，没有为 `-` |
 | [e00-t01-readings.tsv](e00-t01-readings.tsv) | `kyto/0.2/E00/T01` D1–D5 的读法：需求表按哪些行过、比较哪几类、金额写在哪里、登记规则与采购范围、矩阵的写法与条目、修订页的例子 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [e00-t01-instrument-sources.tsv](e00-t01-instrument-sources.tsv) | 提案 [`kyto-bench-instruments.md`](../../../docs/proposals/kyto-bench-instruments.md) 的出处表：示波器、电源、热电偶、力计、量具、光电放大器、万用表的数据手册、产品页与供货页，共 108 行 | `source`、`title`、`url`、`date`、`sha256`、`checked` | `kyto/0.2/E00/T01` 批 1 写，随定型号的 ADR 合入后不再改；`source` 是提案方括号里的键，前缀按类分；`date` 是查询日期（UTC）；`sha256` 是取到的文件的，没有取到文件的为 `-`；`checked` 是 `已核对`（读过原文）、`摘要`（只见检索结果）或 `未知`（页面没有可用内容） |
 
 ## 开工要用的底稿
 
