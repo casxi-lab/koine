@@ -21,7 +21,7 @@ answers: [koine-20261224T1448Z]
 | [批内阶段](../../../docs/governance/metadata.md#批内阶段)的 `review` 一行 | 只写“派出时写”，先审的一批那时写不进 | 开批之后补写，指到上一条 | 本 PR 的审查 |
 | [负责人的回答文件](../../../docs/governance/metadata.md#负责人的回答文件)的键表 | 一题属于哪个任务没有地方写，只能写进叙述 | 顶层 `task` 只写一个主任务；每题可选 `tasks`，不写时同顶层的 `task`，不属任务的写 `[]` | DD-540；不写时怎样读，由 kyto、kalyx 的答复定 |
 | [回答与命令的引用](../../../docs/governance/metadata.md#回答与命令的引用)“`answers` 列哪些” | 只讲代理数与档位的回答一律不列，把它写进交付计划的计划变更也会读成不该列 | 记录改动的内容正是以它为据的，照列；[ADR-0122](../../../docs/decisions/0122-koine-signed-references.md) 页首加注记 | krino（koine#1861） |
-| [历史记录](../../../docs/governance/metadata.md#历史记录)讲 `reviews` 的一段 | kyto 的“另加 1 次复核”记 `verify` 还是 `review`，[ADR-0081](../../../docs/decisions/0081-koine-record-fields.md) 附表 A 与 [ADR-0084](../../../docs/decisions/0084-koine-agent-model-effort.md) 决策 4 相反 | 照后定的 ADR-0084（kyto 负责人的回答 kyto-154）：`role: review`、`lens: recheck`；ADR-0081 页首加注记。kyto 0.2 已合并的三份记录写了 `verify`，不改 | DD-548（kyto 告知） |
+| [历史记录](../../../docs/governance/metadata.md#历史记录)讲 `reviews` 的一段 | kyto 的“另加 1 次复核”记 `verify` 还是 `review`，[ADR-0081](../../../docs/decisions/0081-koine-record-fields.md) 附表 A 与 [ADR-0084](../../../docs/decisions/0084-koine-agent-model-effort.md) 决策 4 相反 | `role` 照后定的 ADR-0084（kyto 负责人的回答 kyto-154）写 `review`；`lens: recheck`、轮次与结论照 kyto 0.1 的先例；台账的阶段不变，仍记 `verifying`；ADR-0081 页首加注记。已合并的记录不改：kyto 0.2 有 5 份写了 `verify`（E00/T01 批 1 与关闭、E00/T00 批 1 与批 2、H01/T00 批 1），0.1 也有；0.1 较早的 8 份本来就写 `review` | DD-548（kyto 告知） |
 | `koine-review` 第 2、4 步 | 没有讲何时才派；第 4 步说 kyto 没有写草稿怎样记 | 链到第一行；删去那半句，kyto 已写进它的“精简规则”（koine#1866） | 同第一行；kyto 告知 |
 
 另登记 DD-547（中）：写入工具拒绝顶层 `task` 写成列表的回答文件时，提示还写着“其余写进 `context`”（`atlas/ledger/write/forms.ts`），与新写法不合；由 `koine/0.4/A05/T01` 改（koine#1867），改好之前以规则页为准。
