@@ -208,7 +208,8 @@ describe('the full text for the session', () => {
     expect(brief(unplanned)).toContain('没有哪份记录写了这一批至多几轮');
     expect(brief(made('two batches unchecked'))).toContain('这次就是停下：连续两批没有勾判据。');
     expect(brief(made('a round past the limit'))).toContain('这次就是停下：第 2 批到了第 3 轮审查，超过上限 2 轮。');
-    expect(brief(made(), { row: 'plans/krepi-0.1-f00.md' })).toContain('- 计划页 `plans/krepi-0.1-f00.md`：本任务的一行。\n- 阶段计划 `plans/koine-0.4.md`：“共用判据”一节。');
+    expect(brief(made(), { row: 'plans/krepi-0.1-f00.md' })).toContain('- 计划页 `plans/krepi-0.1-f00.md`：本任务的一行。\n- 阶段计划 `plans/koine-0.4.md`：有“共用判据”一节的看那一节。');
+    expect(brief(made('the wait ci'))).toContain('- 动作：开第 2 批\n- 台账里另有一条等待，不挡这一步：CI（x）\n');
     expect(brief(made(), { texts: {} })).toContain('- D2：数据包里没有这条的原文');
   });
 });

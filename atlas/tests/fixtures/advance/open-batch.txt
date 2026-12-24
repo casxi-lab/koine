@@ -17,14 +17,14 @@ koine/0.4/A00/T01：开第 2 批
 - CI 会跑的检查以 CI 为准，不在本机跑。
 
 4. 先读
-- 计划页 `plans/koine-0.4.md`：本任务的一行与“共用判据”一节。
+- 计划页 `plans/koine-0.4.md`：本任务的一行；有“共用判据”一节的一并看。
 - 开工记录：`progress/history/koine/a00-t01-start.md`
 - 最近一份记录：`progress/history/koine/a00-t01-batch1.md`
 - skill `koine-line`，再看 `koine-record` 的“批次记录”一节。
 
 5. 停下的条件
 - TS-07 的各项（`docs/governance/task-scoping.md#开工与执行`）。
-- 开工记录“停止条件”一节的各项。
+- 开工记录里写的停止条件；没有另写的，照任务行。
 - 要改任务行、判据或预算。
 
 6. 合并之前

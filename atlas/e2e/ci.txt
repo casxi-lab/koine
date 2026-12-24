@@ -77,6 +77,7 @@ task.spec.ts › criterion renders (dark)
 task.spec.ts › criterion-open renders (light)
 task.spec.ts › criterion-open renders (dark)
 task.spec.ts › task page answers what a task produced, registered and ticked
+task.spec.ts › the matrix has the count of a criterion that is counted
 task.spec.ts › view state lives in the URL
 task.spec.ts › active, blocked and planned tasks say so
 task.spec.ts › section nav jumps and follows the scroll

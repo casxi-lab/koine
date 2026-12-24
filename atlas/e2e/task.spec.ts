@@ -110,6 +110,12 @@ test('task page answers what a task produced, registered and ticked', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('the matrix has the count of a criterion that is counted', async ({ page }) => {
+  await page.goto(`${entityPath('kalyx/0.2/F03/T01')}?theme=light`);
+  await settle(page);
+  await expect(page.locator('main').getByRole('button', { name: /D1 · 批 1.*8\/16/ })).toBeVisible();
+});
+
 test('view state lives in the URL', async ({ page }) => {
   const errors = watchErrors(page);
   const id = 'krepi/0.1/F00/T01';

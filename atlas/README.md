@@ -4463,9 +4463,10 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
 
 | What | From |
 | --- | --- |
-| 批 k/N, the phase, whom it waits for, the pull requests and their checks | the task's row on the overview (`board()`) |
+| 批 k/N, the phase, whom it waits for, the pull requests and their checks | the task's row on the overview (`board()`); once the reviewers or the verifiers have answered it waits for the session |
 | the 8 phases (批内阶段) and their times; whether a review is out; the reason of a rejection | the projection's phase, and `recent` |
-| the criteria of the batch in flight, or of the next one | `batchPlan`, and their texts in the bundle |
+| the criteria of the batch in flight, or of the next one | `batchPlan`, and their texts in the bundle; all of them for a task with a single record |
+| the shared-page notices not everybody has answered | the projection: those on the task's open pull requests, and by `recent` those sent since the batch was opened |
 | each criterion's state: 生效, 待证, 驳回, 未勾 | the projection |
 | the step, its conditions, the agents and the full text | `shared/ledger/advance.ts` |
 
@@ -4477,9 +4478,13 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
   (koine's own documents) has neither `implementing` nor `recording`.
 - The button is there and shut: signing is not built. One that could be pressed has the action's name and a
   lock, any other is grey with the reason beside it.
-- Two things lag. What a record says (the plan of the batches, the limits of review, the budget used) and the
-  criteria's texts come with the next bundle. The times of the phases, the reasons and the agents of the last
-  batch are in the last 500 events or not at all; the page says what it did not read.
+- Two things lag, and the page says which it did not read. What a record writes (the plan of the batches, the
+  limits of review, the budget used) and the criteria's texts come with the next bundle. While the ledger has
+  the start as effective, or a batch opened, and the bundle has not the start record or that of the batch
+  before, the criteria are those the batch was opened with, no limit is said to be missing, and what the record
+  used is said not to be counted; once the record of the batch itself is merged, the batch is over and the page
+  waits for the data. The times of the phases, the reasons, the notices on pull requests that are not open and
+  the agents of the last batch are in the last 500 events or not at all.
 - Without a projection, for a project that is not switched, for a task the plan does not have and on a past day
   the page is as the bundle has it.
 

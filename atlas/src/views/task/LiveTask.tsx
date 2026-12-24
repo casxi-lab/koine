@@ -127,7 +127,7 @@ function CriterionLine({ c }: { c: BatchCriterion }) {
       <div className="min-w-0">
         <div className="line-clamp-2 text-ink-1 [overflow-wrap:anywhere]"><MarkdownView text={c.first} inline linkRefs={false} /></div>
         {c.carried && <p className="mt-0.5 text-[12px] text-ink-2">{CARRIED[c.carried]}</p>}
-        {c.reason && <p className="mt-0.5 text-[12px] text-ink-2 [overflow-wrap:anywhere]">驳回的原因：{c.reason}</p>}
+        {c.state === 'rejected' && <p className="mt-0.5 text-[12px] text-ink-2 [overflow-wrap:anywhere]">驳回的原因{c.reason ? `：${c.reason}` : '没有读到'}</p>}
       </div>
       <span className={cn('inline-flex h-5 items-center gap-1 whitespace-nowrap text-[12px] font-medium', look)}>
         <Icon aria-hidden className="size-3.5" strokeWidth={2.5} />
@@ -176,14 +176,15 @@ function ProgressBlock({ progress: p, note }: { progress: Progress; note?: strin
           </ol>
         </div>
       )}
-      {(p.review || p.absent || p.notices.length > 0) && (
+      {(p.review || p.absent || p.notices.length > 0 || p.noticesCut) && (
         <div className="flex min-w-0 flex-col gap-1 text-[12px] leading-snug text-ink-2">
           {p.review && <p data-cell="review">审查：{p.review}</p>}
           {p.absent && <p className="text-ink-3">{p.absent}</p>}
           {p.notices.map(n => <p key={`${n.about} ${n.source.ledger?.seq}`} data-cell="notice" className="flex flex-wrap items-center gap-x-2">共享页面 {n.about} 已告知 {n.acked}/{n.of} <Mark of={n.source} /></p>)}
+          {p.noticesCut && <p className="text-ink-3" data-cell="notices-cut">更早的共享页面告知没有读到</p>}
         </div>
       )}
-      <Part title={p.criteria.title} source={<Mark of={p.criteria.source} />}>
+      <Part title={p.criteria.title} source={<span className="flex shrink-0 items-center gap-2"><Mark of={p.criteria.source} />{p.criteria.states && <Mark of={p.criteria.states} />}</span>}>
         {p.criteria.note && <p className="mt-1 text-[13px] text-ink-2">{p.criteria.note}</p>}
         {p.criteria.list.length > 0 && <ul className="divide-y divide-line">{p.criteria.list.map(c => <CriterionLine key={c.key} c={c} />)}</ul>}
       </Part>
