@@ -1,0 +1,182 @@
+item	source	lines	words	place	pr	changes	plan
+K19-01	kosmo 对 19 条的答复	63	请你们的期限按内容记，不要只按 0.4、0.5 的号记	接口条目表	-	-	已改：条目表的期限由 C00/T01 按内容改写
+K19-02	kosmo 对 19 条的答复	71	请把“不会互等”当作我们的读法，不当作已经改好的规则	—	-	-	不改：页上没有写这一句
+K19-03	kosmo 对 19 条的答复	72、302	那一版要不要早锁，要的话锁哪几样、什么时候要	kosmo.md An early layer host	①	98	改
+K19-04	kosmo 对 19 条的答复	88	一帧两块整面记作目标；像素逐字节照抄要先核实	kosmo.md Pictures that kamp computes	①	-	不改：页上写的是 kamp 的需要，答复也说最低要求照登记
+K19-05	kosmo 对 19 条的答复	89	块交出以后不能再改，要改就给新版本；框架留着这一块	kosmo.md Pictures that kamp computes	①	99	改
+K19-06	kosmo 对 19 条的答复	89	按设备像素画以后，块的一个像素改指一个设备像素	kosmo.md Pictures that kamp computes	①	-	改
+K19-07	kosmo 对 19 条的答复	20、92	外壳先放像素再画命令：不做	kosmo.md Pictures that kamp computes	①	100	改
+K19-08	kosmo 对 19 条的答复	99、303	六种颜色的数值由你们提	—	-	-	归别处：数值随样式约定提出，交负责人定（Q-C5）
+K19-09	kosmo 对 19 条的答复	101、303	六种颜色也不要等于焦点框的颜色	kosmo.md Colors for curves	①	101	改
+K19-10	kosmo 对 19 条的答复	101、303	图例选中一行的底色另有门槛，要么选中时不换底色	kosmo.md Colors for curves	①	101	改
+K19-11	kosmo 对 19 条的答复	111-112	虚线：长度不为负、周期有下限、段数有上限；超出的先换成更长的周期或实线	kosmo.md Dashed lines	①	102	改
+K19-12	kosmo 对 19 条的答复	114	少数三次曲线整条画不出来，而且不报错	kosmo.md Drawing 开头	①	-	不改：答复自己写折线不受影响，kamp 的曲线都是折线
+K19-13	kosmo 对 19 条的答复	118	两样只做一样：裁剪到路径，图案填充不另做	kosmo.md Clipping to a shape	①	-	改
+K19-14	kosmo 对 19 条的答复	124	竖轴的名字不用你们画，横写竖写由坐标平面定；转 90 度的文字不单独答应	kosmo.md Turned text and overlapping controls；刻度表第 7 条	①	103	改
+K19-15	kosmo 对 19 条的答复	132	超过 16 块、或总像素不比现在少时，用现在的并法	kosmo.md Redrawing what changed	①	104	改
+K19-16	kosmo 对 19 条的答复	133	不切成不重叠的条	kosmo.md Redrawing what changed	①	104	改
+K19-17	kosmo 对 19 条的答复	140-142	数记最低的一组，14,336 与 57,344 不答应	kosmo.md Room for the graph	①	106	改
+K19-18	kosmo 对 19 条的答复	143	两张图合用一份显示列表的上限，不能各占一份	kosmo.md Room for the graph	①	105	改
+K19-19	kosmo 对 19 条的答复	153、298	例子换成放大一档；新露出的列写“计算中”	kosmo.md Layers made of drawing commands	①	-	改：例子已由 kamp#12 换掉，这次只补新露出的列一句
+K19-20	kosmo 对 19 条的答复	154	只保证同一串收到的命令结果相同	kosmo.md The plane runs in the process of the application	①	78	改
+K19-21	kosmo 对 19 条的答复	160	一层不大也可能因合计超限而不收	kosmo.md Room for the graph	①	105	改
+K19-22	kosmo 对 19 条的答复	161	换主题或对比度时先收起旧图层，照旧外观画的晚到也不收	kosmo.md Layers made of drawing commands	①	73	改
+K19-23	kosmo 对 19 条的答复	162	图层的文字说明随图层交	kosmo.md Layers made of drawing commands	①	73	改
+K19-24	kosmo 对 19 条的答复	168	窗口的上限先作初值收下，由做坐标平面的任务定稿	kosmo.md Setting the window directly	①	81	改
+K19-25	kosmo 对 19 条的答复	169、303	结果仍在界外、但比现在更靠近界内的命令照收	kosmo.md Setting the window directly、Edges on whole columns；脚本	①	27;75;80	改
+K19-26	kosmo 对 19 条的答复	170	“或准许框选的框超出当前窗口”这条代替用不上	kosmo.md Setting the window directly	①	-	不改：那一句写的是够用的下限，两样都做时自然满足
+K19-27	kosmo 对 19 条的答复	176、303	没有改到的那一轴不舍入	kosmo.md Edges on whole columns；脚本	①	23;76	改
+K19-28	kosmo 对 19 条的答复	178、299	屏上的窗口从舍入过的一份算，使用者要的窗口原样留着	kosmo.md Edges on whole columns、A new size …；脚本	①	22;77;79	改
+K19-29	kosmo 对 19 条的答复	186	第 7、8 条记作可选	kosmo.md Commands for the window	①	-	不改：页上已写可以用第 12 条代替
+K19-30	kosmo 对 19 条的答复	188、303	不足 800 行用 40 像素，请随正式 ADR 写明送批	kosmo.md The standard window；脚本	①	25;90;91	改
+K19-31	kosmo 对 19 条的答复	190	表里没有列“请求自动视窗”	kosmo.md Commands for the window	①	82	改
+K19-32	kosmo 对 19 条的答复	196	公开一张推荐绑定表与一个查没有按键路径的函数，你们在自己的测试里跑它	kosmo.md Keys belong to the application	①	92	改
+K19-33	kosmo 对 19 条的答复	22、197	按住：换成给声明要它的控件送“开始、重复、结束”	kosmo.md Held keys、Shared with geometry	①	93;97	改
+K19-34	kosmo 对 19 条的答复	198	在那之前自己写主循环，读平台的按键事件	kosmo.md Held keys	①	-	不改：是 kamp 自己的做法，页上的退路照旧成立
+K19-35	kosmo 对 19 条的答复	199	由应用给命令与名字，键名从绑定表推出	kosmo.md A line that shows the keys	①	94	改
+K19-36	kosmo 对 19 条的答复	200、202	“Nothing replaces it”可以改窄；换焦点要应用自己做；两处还没有办法	kosmo.md A keyboard without Alt	①	21;95	改
+K19-37	kosmo 对 19 条的答复	202	不要把字母键放进应用一级的绑定表	actions.md Keys	①	-	改
+K19-38	kosmo 对 19 条的答复	209	一条轴用不用度，请由应用随轴的种类告诉它	kosmo.md Ticks, scale and grid	①	88	改
+K19-39	kosmo 对 19 条的答复	211、300	标签的矩形要画之前的上界，还是晚一帧的实际值，请写明	kosmo.md 刻度表第 8 条	①	85	改
+K19-40	kosmo 对 19 条的答复	212	藏轴以后图区变大的，版本加一	kosmo.md 刻度表第 9 条	①	86	改
+K19-41	kosmo 对 19 条的答复	213	第 10 条不收，只记作以后的候选；可以自己画进“网格之下”的一层	kosmo.md 刻度表第 10 条与退路	①	83	改
+K19-42	kosmo 对 19 条的答复	214、303	步长函数请写成返回三样	kosmo.md The step as a function	①	89	改
+K19-43	kosmo 对 19 条的答复	215、301	角度制 15 度以上要不要只留 30、45、90 与 90 的倍数	kosmo.md 刻度表第 5 条与步长规则；脚本	①	26;84;87	改
+K19-44	kosmo 对 19 条的答复	221-222	一棵控件树 4,096；没有自己视图的画面共用一棵	kosmo.md Several accessibility nodes …	①	96	改
+K19-45	kosmo 对 19 条的答复	224	退路有两处限制：位置框不在图上的对象处；也占控件数	kosmo.md Several accessibility nodes …	①	96	改
+K19-46	kosmo 对 19 条的答复	262-263	请不要拿语言表的分隔符去写坐标与读数	kosmo.md Texts, language and motion	①	107	改
+K19-47	kosmo 对 19 条的答复	279-280	哪一版的区域属于另一个进程：照计划 0.5；消息随第一批同进程的区域定	kosmo.md Graphs in documents	①	108	改
+K19-48	kosmo 对 19 条的答复	294	若要在模板面板里列自己的条目，请写明要哪几条	—	-	-	不改：kamp 不要自己的模板条目
+KY-1	kosmo 转来的 kyklo 意见	3	同意 15 度以上只留 30、45、90 与 90 的倍数，写进稿子即可	kosmo.md 与 K19-43 同一处	①	26;84;87	改
+KY-2	kosmo 转来的 kyklo 意见	4	2^-34 一条会挡住坐标 10^12、窗宽 1/1000 的检查：放宽，或保留并写明原因	kosmo.md Setting the window directly；脚本	①	24;81	改
+X7-01	kalyx 对 kalyx-7 的答复	15、93	一般的二元极限不做，多数答“没有求出”	kalyx.md 第 7 节，法向的极限一行	①	64	改
+X7-02	kalyx 对 kalyx-7 的答复	18、81	粗图换细图是两次请求，逐位相同要锚点、误差、设置与选项都相同	kalyx.md 第 7 节，列边上的样本一行	①	58	改
+X7-03	kalyx 对 kalyx-7 的答复	20、97	右端含时间的方程组不进相轨迹入口，另设入口没有设计	kalyx.md 第 7 节，含时间的系统一行	①	67	改
+X7-04	kalyx 对 kalyx-7 的答复	28	补：区域数的是叶单元	kalyx.md 第 7 节，样本上限一行	①	49	改
+X7-05	kalyx 对 kalyx-7 的答复	28	补：与“到深度上限”同时出现时写“截断”	kalyx.md 第 7 节，样本上限一行	①	49	改
+X7-06	kalyx 对 kalyx-7 的答复	28	补：工作量、节点、存储的限额用完仍是错误	kalyx.md 第 7 节，样本上限一行	①	49	改
+X7-07	kalyx 对 kalyx-7 的答复	29	补：同时有几种原因的，按写定的次序只报一种	kalyx.md 第 7 节，曲面的格一行	①	50	改
+X7-08	kalyx 对 kalyx-7 的答复	30	边界高度能给一部分，之前请按没有设计	kalyx.md 第 7 节，边界高度一行	①	51	改
+X7-09	kalyx 对 kalyx-7 的答复	34	请写成每个顶点两格：该点的值，从里面的极限，各带等级	kalyx.md 第 7 节，边界高度一行	①	51	改
+X7-10	kalyx 对 kalyx-7 的答复	35	第三个例子换成 1/√(1−x²−y²)	kalyx.md 第 7 节，边界高度一行	①	51	改
+X7-11	kalyx 对 kalyx-7 的答复	36	“无界”要分正负	kalyx.md 第 7 节，边界高度一行	①	51	改
+X7-12	kalyx 对 kalyx-7 的答复	37	高度只对顶点所代表的精确点成立，不管弦	kalyx.md 第 7 节，边界高度一行	①	51	改
+X7-13	kalyx 对 kalyx-7 的答复	41、43	没有判定的地方读数写“判不了”，不拿逐点求值的值当读数	kalyx.md 第 7 节，逐点求值一问	①	46	改
+X7-14	kalyx 对 kalyx-7 的答复	43	“把点代入式子一次”那条退法有同样的问题	kalyx.md 第 7 节，段端与排除点一行末格	①	47	改
+X7-15	kalyx 对 kalyx-7 的答复	44	补：x<0 时 rootn(x, 3) 没有定义，图上只有右半支	kalyx.md 第 7 节，逐点求值一问	①	46	改
+X7-16	kalyx 对 kalyx-7 的答复	46	折线离数值解没有界时，等级写“没有保证”，样本点的等级照给	kalyx.md 第 7 节，轨迹一行	①	65	改
+X7-17	kalyx 对 kalyx-7 的答复	46	图例不要写“误差不超过容差”	kalyx.md 第 7 节，轨迹一行	①	65	改
+X7-18	kalyx 对 kalyx-7 的答复	46	折线到数值解、数值解到真解，请分开写	kalyx.md 第 7 节，轨迹一行	①	65	改
+X7-19	kalyx 对 kalyx-7 的答复	54、75	补限定：入口调用别的组件时照那个组件的契约	kalyx.md 第 7 节，计费公式一行	①	45	改
+X7-20	kalyx 对 kalyx-7 的答复	54、75	补限定：停在接收器里的时间不算在内	kalyx.md 第 7 节，计费公式一行	①	45	改
+X7-21	kalyx 对 kalyx-7 的答复	54	500 ms 的宽限期请自己留着，也不要放大默认的整数与指数上限	kalyx.md 第 7 节，计费公式一行	①	-	改
+X7-22	kalyx 对 kalyx-7 的答复	54	几何入口照同一写法，在实例化几何的那一版答	kalyx.md 第 7 节，计费公式一行	①	45	改
+X7-23	kalyx 对 kalyx-7 的答复	60	请加：几何的从动点随动点轨迹交付，不在这一条的时点里	kalyx.md 第 1 节，最低要求	①	35	改
+X7-24	kalyx 对 kalyx-7 的答复	61	没有这个字段就一律画点	kalyx.md 第 1 节，没有时怎样办	①	36	改
+X7-25	kalyx 对 kalyx-7 的答复	9-10、65	照签只指归属与意思；标“没有设计”的不要当作会有	kalyx.md 第 7 节开头与各行	①	40	改
+X7-26	kalyx 对 kalyx-7 的答复	69	补：不认识的断开原因照样收，一律不当作可连	kalyx.md 第 7 节，含义的版本号一行	①	41	改
+X7-27	kalyx 对 kalyx-7 的答复	72	改成“用了哪些设置，或设置的版本号”	kalyx.md 第 7 节，设置一行	①	42	改
+X7-28	kalyx 对 kalyx-7 的答复	73	去掉“已签”，写成“选收编译结果时，同时收参数的值；选另一种时照第 5 节的退法”	kalyx.md 第 7 节，编译好的式子一行	①	43	改
+X7-29	kalyx 对 kalyx-7 的答复	74	“每个位置”改成分两种说	kalyx.md 第 7 节，位置一行	①	44	改
+X7-30	kalyx 对 kalyx-7 的答复	74	补：区间要多窄由请求给	kalyx.md 第 7 节，位置一行	①	44	改
+X7-31	kalyx 对 kalyx-7 的答复	76	补：不承诺函数在取整后的横坐标上有定义	kalyx.md 第 7 节，差值样本一行	①	52	改
+X7-32	kalyx 对 kalyx-7 的答复	77	补：顶点取在精确的横坐标上，横坐标的取整另算	kalyx.md 第 7 节，折线的界一行	①	53	改
+X7-33	kalyx 对 kalyx-7 的答复	78	最低要求请改回“每一列”	kalyx.md 第 7 节，外范围一行	①	54	改
+X7-34	kalyx 对 kalyx-7 的答复	79	写明按闭的一列、按实数逐步算；已证连续的列必是处处有定义	kalyx.md 第 7 节，哪里有定义一行	①	56	改
+X7-35	kalyx 对 kalyx-7 的答复	80	补：空的内范围高度算 0；纵向范围只用来少算，不裁剪	kalyx.md 第 7 节，已解析一行	①	57	改
+X7-36	kalyx 对 kalyx-7 的答复	81	“含有列边”的是段，不是列	kalyx.md 第 7 节，列边上的样本一行	①	58	改
+X7-37	kalyx 对 kalyx-7 的答复	82	闭合写成“已证闭合、已证不闭合、没有证明”	kalyx.md 第 7 节，参数曲线一行	①	59	改
+X7-38	kalyx 对 kalyx-7 的答复	84	补：一份的工作量用完，这一份失败，已交的块仍有效；别的分法没有设计	kalyx.md 第 7 节，只算一部分一行	①	60	改
+X7-39	kalyx 对 kalyx-7 的答复	85	改成“整条条件算完仍没有定义的点”算在外	kalyx.md 第 7 节，区域的块一行	①	61	改
+X7-40	kalyx 对 kalyx-7 的答复	88	类别与要素相同，不等于答应每一种几何作法	kalyx.md 第 7 节，圆锥一行	①	62	改
+X7-41	kalyx 对 kalyx-7 的答复	92	加第四种“没有证明”，按不接画	kalyx.md 第 7 节，参数曲面接回一行	①	63	改
+X7-42	kalyx 对 kalyx-7 的答复	96	弧长上限与第 2 节分开写，各答各的	kalyx.md 第 7 节，弧长上限一行	①	66	改
+X7-43	kalyx 对 kalyx-7 的答复	99	“否”请读作“没有证明”，不读作“稳定”	kalyx.md 第 7 节，特征值一行	①	68	改
+X7-44	kalyx 对 kalyx-7 的答复	101	补：几种分析共用一份预算，用尽是整个请求的错误	kalyx.md 第 7 节，一次几种分析一行	①	69	改
+X7-45	kalyx 对 kalyx-7 的答复	101	补：距离分不开时，次序不表示已证明谁更近	kalyx.md 第 7 节，一次几种分析一行	①	69	改
+X7-46	kalyx 对 kalyx-7 的答复	103	写明导数趋于无穷时算不算有切线	kalyx.md 第 7 节，切线一行	①	70	改
+X7-47	kalyx 对 kalyx-7 的答复	106	两条隐式曲线的交点要二维的范围，另写	kalyx.md 第 7 节，查找范围一行	①	71	改
+X7-48	kalyx 对 kalyx-7 的答复	113-124	外层记号逐个的写法与识别条件	—	-	-	归别处：目标全集 0.3 的 M13（WD-27），任务行写明不含
+X7-49	kalyx 对 kalyx-7 的答复	118	“是定义还是方程”的判定随文档存下，升级后不要重判	saved-graphs.md	②	-	不改：判定怎样写随外层记号在 0.3 定；这一页的格式带版本，以后加得进
+X7-50	kalyx 对 kalyx-7 的答复	128	三句替 kalyx 说满的改成 “kamp asks kalyx to …”	plot-data.md	-	-	已改：kamp#13
+X7-51	kalyx 对 kalyx-7 的答复	129	第 3 节还在问能不能先画成点：已答“能”，带条件	kalyx.md 第 3 节与目录	①	33;37	改
+X7-52	kalyx 对 kalyx-7 的答复	130	第 4 节还写三件事都没有定	kalyx.md 第 4 节	-	34	归别处：E00/T02（任务行写明不含，它的批 3 已改）
+K9-01	kosmo 对绘图数据格式的会签	16	小表里没有 depth_limit，请补上	分界稿 KX-10 的小表	-	-	已改：C00/T01
+K9-02	kosmo 对绘图数据格式的会签	14	window 由坐标平面给，三维图由盒子的范围给；粗图的列数少不算变；换主题四个数都不变	plot-data.md Coordinates and stamps	②	123	改
+K9-03	kosmo 对绘图数据格式的会签	21-27	改值时算完已晚的一幅，也能整幅换上，标明是旧的	plot-data.md What the receiver does with a block	②	133	改
+K9-04	kosmo 对绘图数据格式的会签	29	第 1 条开头改成 “… as part of the graph of now only when …”	plot-data.md What the receiver does with a block	②	118;133	改
+K9-05	kosmo 对绘图数据格式的会签	29	scope.md 的 “An old view receives no new data.” 与“齐了整幅换上”	scope.md Rules every plot follows（AGENTS.md 与 README.md 同一条规则）	②	4;12;174;175	改
+K9-06	kosmo 对绘图数据格式的会签	29	CONTRIBUTING.md 讲同一条规则的测试	CONTRIBUTING.md 讲旧图的测试一条	②	7	改
+K9-07	kosmo 对绘图数据格式的会签	31	krepi.md 的 “A graph cancels its running job whenever …”，请一并改	krepi.md 第 4 节	②	111	改：字照 R2-04
+K9-08	kosmo 对绘图数据格式的会签	31	连续改值时，要让在途的粗图有机会算完	plot-data.md 取消原因表；scope.md Linked graphs	②	132;172	改
+K9-09	kosmo 对绘图数据格式的会签	33-37	旧图什么时候撤	plot-data.md What the receiver does with a block	②	133	改：字照 R2-05
+K9-10	kosmo 对绘图数据格式的会签	39	按停止时，收下了、还没有换上的块也算已经画出	plot-data.md 停止时留什么一表	②	119	改：旧值的不留，照 R2-06
+K9-11	kosmo 对绘图数据格式的会签	41	取消不是你们发的，收到写着 cancelled 的 final 就算得知，之后到的块也丢掉	plot-data.md What the receiver does with a block	②	119	改
+K9-12	kosmo 对绘图数据格式的会签	43-47	画图一方先判了、随后才发的 cancel，终态照先判的一种	plot-data.md 画图一方自己判的终态	②	131	改
+K9-13	kosmo 对绘图数据格式的会签	49	改用框架的作业客户端时，时限随提交交给它	—	-	-	不改：说的是以后的做法，分界稿 KX-10 下已写
+R2-01	kosmo 第二份答复第三节	54-56	也不参与命中与分析	scope.md、AGENTS.md、plot-data.md	②	4;176	改
+R2-02	kosmo 第二份答复第三节	71	与当前四个数差的不只是窗口的，不论先后怎样变，都算这一种	scope.md；plot-data.md	②	176	改
+R2-03	kosmo 第二份答复第三节	83-87	第一处加两句：空着的图也能放上去；没有可画内容的不换	plot-data.md What the receiver does with a block	②	133	改
+R2-04	kosmo 第二份答复第三节	89-91	krepi.md 那一句的写法	krepi.md 第 4 节	②	111	改
+R2-05	kosmo 第二份答复第三节	93-99	第二处整段换成三段	plot-data.md What the receiver does with a block	②	133	改
+R2-06	kosmo 第二份答复第三节	101	旧值的块不留；还没有发过作业就按停止的，旧图留着	plot-data.md 停止时留什么一表	②	119	改
+X5-01	kalyx 对绘图数据格式的答复	32	第 1 号，页 453–455 段的“有定义且连续”	plot-data.md	②	140	改
+X5-02	kalyx 对绘图数据格式的答复	33	第 2 号，页 455–458 planar 的样本只代表一个点	plot-data.md 与 plot_data.py	②	140	改
+X5-03	kalyx 对绘图数据格式的答复	34	第 3 号，页 923–927 查过的范围是精确的两端	plot-data.md 与 plot_data.py	②	153	改
+X5-04	kalyx 对绘图数据格式的答复	35	第 4 号，页 685–687 在外	plot-data.md	②	147	改
+X5-05	kalyx 对绘图数据格式的答复	36	第 5 号，页 670–671 越过窗口的块	plot-data.md	②	147	改
+X5-06	kalyx 对绘图数据格式的答复	37	第 6 号，页 219–220、435、501 没有交代的地方	plot-data.md 与 plot_data.py	②	124	改
+X5-07	kalyx 对绘图数据格式的答复	38	第 7 号，页 259–262 两类没有判定的块	plot-data.md	②	-	改
+X5-08	kalyx 对绘图数据格式的答复	39	第 8 号，页 485、508、529、566、615–619 unknown 的第二种情形；断点的点带等级	plot-data.md 与 plot_data.py	②	30;142	改
+X5-09	kalyx 对绘图数据格式的答复	40	第 9 号，页 562、567 原因与 side：换成 A	plot-data.md 与 plot_data.py	②	29;144;145	改
+X5-10	kalyx 对绘图数据格式的答复	41	第 10 号，页 584–587 四种极限：换成 B	plot-data.md 与 plot_data.py	②	29;145	改
+X5-11	kalyx 对绘图数据格式的答复	42	第 11 号，页 530–536 段与包络：换成 C	plot-data.md 与 plot_data.py	②	143	改
+X5-12	kalyx 对绘图数据格式的答复	43	第 12 号，页 636 哪里有定义	plot-data.md	②	147	改
+X5-13	kalyx 对绘图数据格式的答复	44	第 13 号，页 540–541 只有断开才说曲线断了	plot-data.md	②	124	改
+X5-14	kalyx 对绘图数据格式的答复	45	第 14 号，页 387 断开的位置	plot-data.md 与 plot_data.py	②	146	改
+X5-15	kalyx 对绘图数据格式的答复	46	第 15 号，页 913 找全的意思	plot-data.md	②	153	改
+X5-16	kalyx 对绘图数据格式的答复	47	第 16 号，页 732–733 格子：换成 D	plot-data.md	②	149	改
+X5-17	kalyx 对绘图数据格式的答复	48	第 17 号，页 787–788 有定义处的向量	plot-data.md 与 plot_data.py	②	150	改
+X5-18	kalyx 对绘图数据格式的答复	49	第 18 号，页 658–659 在纵向范围之外	plot-data.md	②	148	改
+X5-19	kalyx 对绘图数据格式的答复	50	第 19 号，页 361 太大的数	plot-data.md 与 plot_data.py	②	136	改
+X5-20	kalyx 对绘图数据格式的答复	51	第 20 号，页 832–834 三种停止原因	plot-data.md 与 plot_data.py	②	150	改
+X5-21	kalyx 对绘图数据格式的答复	52	第 21 号，页 640–657 内范围与已解析	plot-data.md	②	147;156	改
+X5-22	kalyx 对绘图数据格式的答复	53	第 22 号，页 268 块数照叶单元	plot-data.md 与 plot_data.py	②	32;130	改
+X5-23	kalyx 对绘图数据格式的答复	54	第 23 号，页 242 作业的 complete	plot-data.md	②	126	改
+X5-24	kalyx 对绘图数据格式的答复	55	第 24 号，页 907、915–922 参数与完整性	plot-data.md	②	153	改
+X5-s01	kalyx 对绘图数据格式的答复	59	小的几句，页 244、246 照“下一部分会超过上限”写	plot-data.md	②	127	改
+X5-s02	kalyx 对绘图数据格式的答复	60	小的几句，页 388 按参数时 exact 写参数本身	plot-data.md	②	126	改
+X5-s03	kalyx 对绘图数据格式的答复	61	小的几句，页 419 outside_domain 与 not_real	plot-data.md	②	126	改
+X5-s04	kalyx 对绘图数据格式的答复	62	小的几句，页 444 refuted 与 not_proved	plot-data.md	②	126	改
+X5-s05	kalyx 对绘图数据格式的答复	63	小的几句，页 474–476 位置的误差总是已证的	plot-data.md	②	126	改
+X5-s06	kalyx 对绘图数据格式的答复	64	小的几句，页 516–523 证据改变处的公共样本，x_error 取 0	plot-data.md	②	126	改
+X5-s07	kalyx 对绘图数据格式的答复	65	小的几句，页 484、490 planar 的 open；domain 的边也算 range	plot-data.md	②	126	改
+X5-s08	kalyx 对绘图数据格式的答复	66	小的几句，页 687 整块已证成立的方程写 inside	plot-data.md	②	126	改
+X5-s09	kalyx 对绘图数据格式的答复	67	小的几句，页 725 vector、degenerate、missing	plot-data.md	②	126	改
+X5-s10	kalyx 对绘图数据格式的答复	68	小的几句，页 721、789 too_large 也包括误差写不进的数	plot-data.md	②	126	改
+X5-s11	kalyx 对绘图数据格式的答复	69	小的几句，页 820、839、845 停止原因的先后、or to itself、没有容差写 0	plot-data.md	②	126	改
+X5-s12	kalyx 对绘图数据格式的答复	70	小的几句，页 894 estimated 的 within	plot-data.md	②	126	改
+X5-s13	kalyx 对绘图数据格式的答复	71	小的几句，页 1051、1087 清单加几样；字段改了意思也升主版本	plot-data.md	②	116;126	改
+X5-25	kalyx 对绘图数据格式的答复	103	七个标为接受的用例要跟着改	plot_data_examples.py 与 cases.json	②	143	改
+X5-26	kalyx 对绘图数据格式的答复	107	极点旁的列定了是 unresolved，末句请删	plot-data.md Open points	②	156	改
+X5-27	kalyx 对绘图数据格式的答复	108	极限不存在，另设一种原因 no_limit	plot-data.md exclusions；Open points	②	29;144	改
+X5-28	kalyx 对绘图数据格式的答复	109	块的次序：深度优先；256–257 的检查也要改	plot-data.md 与 plot_data.py	②	31;125;128	改
+X5-29	kalyx 对绘图数据格式的答复	110	参数的步子没有定；能答应的是三句	plot-data.md Open points；kalyx.md 第 7 节	①②	128	改
+X5-30	kalyx 对绘图数据格式的答复	111	一处两种原因可以定	plot-data.md Open points	②	149	改
+X5-31	kalyx 对绘图数据格式的答复	112	没有字段的：两样意思签过，其余没有定	plot-data.md Open points	②	157	改
+X5-32	kalyx 对绘图数据格式的答复	122	隐式曲线的孤立点，请加进 1176	plot-data.md Open points	②	157	改
+X5-33	kalyx 对绘图数据格式的答复	8	没有提到的词，都不算已签	plot-data.md Open points	②	155	改
+X5-34	kalyx 对绘图数据格式的答复	121-124	没有设计的几样：too_close 的判据，极值与平底的定义，等值线漏没漏小闭合圈	plot-data.md Open points	②	157	改
+X5-35	kalyx 对绘图数据格式的答复	95	旁边是没有极限的 undetermined 时，连续证到哪里就在哪里 closed	plot-data.md segments	②	146	改
+Z-01	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md 与 plot_data.py：离散点换成一对分数，脚本一半	②	28	改
+Z-02	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	kalyx.md 第 5 节：编译结果由谁留着、何时作废	①	38	改
+Z-03	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	kalyx.md 第 6 节：进度可以合并，块不可以；接收方离开就结束	①	39	改
+Z-04	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	kalyx.md 第 7 节，段端与排除点一行：原因与等级	①	48	改
+Z-05	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	kosmo.md Layers made of drawing commands：晚算完的一幅	①	74	改
+Z-06	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md points：分数写不下的值	②	135	改
+Z-07	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md trajectory：不连线的数值解	②	138	改
+Z-08	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md points：值换成一对分数	②	139	改
+Z-09	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md line_error：没有界时的等级，删样本的偏差	②	141	改
+Z-10	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md trajectory：折线与数值解的距离	②	151	改
+Z-11	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	plot-data.md analysis：先后次序不表示谁更近	②	152	改
+Z-12	改动清单里没有对应答复条目的行（分界稿的连带）	-	分界稿定稿的连带，答复没有逐字提	saved-graphs.md 第 3 条：存的是使用者要的窗口	②	158	改
