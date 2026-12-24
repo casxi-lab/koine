@@ -23,7 +23,7 @@ S-09	D2	desktop/kosmo/tests/scripts/solve-inequality.script	(x-1)*(x-2) > 0，�
 S-10	D2	desktop/calc/src/app/clipboard_tests.rs	以变量 true 打头的分式直接造一条“解不等式”历史，当前操作换成求值；历史与复制的文字照条件读回，结构相同
 T-01	D1	framework/math-controls/tests/drawing.rs	48 个公式、四档，192 次都排得出，缺字 0
 T-02	D1	framework/math-controls/tests/drawing.rs	取整一例，x^2/y^2，逐字节
-T-03	D1	framework/math-controls/tests/drawing.rs	拼装的竖线逐行相同；根号的横线与钩相接，接头处不低于横线中段的九成
+T-03	D1	framework/math-controls/tests/drawing.rs	拼装的竖线逐行相同；根号的横线与钩相接，接头处至多浅 16 级
 T-04	D3	desktop/calc/src/app/tests.rs	换主题与四个字号档，提交数 0
 T-05	D3	framework/math-controls/tests/result_view.rs	节点恰 4,096 与 4,097
 T-06	D3	framework/math-controls/tests/result_view.rs	命令恰 4,096 与 4,097

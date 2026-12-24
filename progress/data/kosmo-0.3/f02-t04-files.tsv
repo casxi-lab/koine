@@ -33,7 +33,7 @@ README.md	1;2	控件一句；计算器一句
 docs/scope.md	1;2	引擎已有真实字体；结果的显示
 framework/math-controls/src/result.rs	2	二维的结果与预算
 framework/math-controls/src/formula.rs	2	收起始符号的构造
-framework/math-controls/tests/result_view.rs	2	预算与退回文字
+framework/math-controls/tests/result_view.rs	2;3	预算与退回文字；滚动视口的一例
 framework/scratchpad/src/scratchpad.rs	2	move_to_first_hole 收起始符号；任务行没有点名，D2 要它
 docs/features/framework/scratchpad.md	2	同上
 framework/scratchpad/src/scratchpad/tests.rs	2	随改
@@ -74,5 +74,5 @@ docs/features/desktop/calculator.md	2;3	功能页
 docs/features/desktop/line-mode-terminal.md	2	关系的读法，供计算器页链接
 framework/ui/src/layout.rs	3	Flex 的可选上限；任务行没有点名，D6 要它
 framework/ui/src/layout/tests.rs	3	它的用例
-framework/controls/src/flex.rs	3	转发
+framework/controls/src/flex.rs	3	转发 Flex 的上限；任务行没有点名，D6 要它
 framework/controls/src/scroll.rs	3	ScrollStep::Start；任务行没有点名，D6 要它
