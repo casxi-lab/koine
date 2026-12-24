@@ -75,7 +75,7 @@ System 状态归档保留冻结时的状态值，不再更新；其中 system/M0
 | koine | 0.3 | 台账 |
 | kalyx | 0.3 | 台账 |
 | kosmo | 0.3 | 台账 |
-| kyto | 0.1 | 台账 |
+| kyto | 0.2 | 台账 |
 | krepi | 0.1 | 台账 |
 | krino | 0.1 | 台账 |
 

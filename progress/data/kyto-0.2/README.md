@@ -1,0 +1,23 @@
+# kyto 0.2 的数据文件
+
+本目录放 [kyto 0.2 计划](../../../plans/kyto-0.2.md) 中在 koine 维护的数据文件：0.2 [实例化记录](../../history/kyto/2026-12-23-0.2-instantiation.md) 的附表，以及以后各开工记录冻结的长清单与批次记录的附表，由各自的任务加入并在下表登记。
+
+- **性质**：它是数据文件目录，不是历史记录。文件不受记录体量的限制（TS-19，[ADR-0073](../../../docs/decisions/0073-koine-record-size.md)），随所属记录的 PR 合入，按 TS-03 不计入任务预算。kyto 以 atlas 台账为准（[台账生效表](../../../docs/governance/tracking.md#台账生效表)）：发现与决定的现状看台账，这里的表只留实例化时的去向与依据。
+- **引用**：记录链接这里的文件，写条数与整个文件的 SHA-256；开工记录与批次记录以“文件 @ 提交，共 N 项”链接它们。
+- **写法**：照 [文档元数据](../../../docs/governance/metadata.md#数据文件) 的数据文件方言。位置写作 `路径:行`，相对仓库根，行号在加入该表的提交上；钉住提交的位置写作 `仓库@提交:路径:行`。
+
+| 文件 | 内容 | 列 | 维护 |
+| --- | --- | --- | --- |
+| [instantiation-derived.tsv](instantiation-derived.tsv) | 0.2 [实例化记录](../../history/kyto/2026-12-23-0.2-instantiation.md) 的附表：随 0.2 的 39 个新任务行与负责人的决定改动或核对的派生处，按 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐处列出 | `location`、`category`、`before`、`after`、`basis` | 随该记录合入，不再改，共 142 行，其中 14 行只核对、不改；同一页里几处同改的合成一行，`location` 写主要的一处，其余行号写在 `after` 末尾的“同改的行”，连续的行写成区间；删去的行，`location` 写它前面的一行；`category` 是八类之一，或 `变更`（变更本身：规则、门与随决定的改写）；`before` 与 `after` 是摘要，不是正文，新加的行与新页 `before` 为 `-`，不改的行 `after` 以“不改”开头；`basis` 是 `规则推出`、负责人的决定、ADR 或发现编号 |
+| [code-tasks.tsv](code-tasks.tsv) | 同一记录的附表：目标全集 0.2 一节原有的 90 个部分各由哪些 0.2 的任务承接；目标全集的“落点”与拆分的代码也写任务编号，各任务承担哪一段只在这里 | `code`、`line`、`part`、`task`、`tasks`（列表）、`note` | 随该记录合入，不再改，共 90 行、82 个代码：88 行有任务，另 2 行没有任务，是移到 0.3 的（K11 的横握矩阵注入板、B07 的冷启动耐久），`note` 写去处、依据与代价；`line` 是横握、翻盖、两线共用或共用核心与实验台，因为同一个代码可以分属两线；`part` 是目标全集 0.2 一节原来所写的部分名，不带外层括号；`task` 是主落点，取做出主体的任务；`tasks` 是只承担一部分的次落点，没有为 `-`；`note` 写各自承担的部分，写作“输入：”的任务只提供设计或格式；39 个任务中 35 个作落点，4 个只作输入 |
+| [prior-findings.tsv](prior-findings.tsv) | 同一记录的附表：0.1 留下、实例化时还没有处置的 19 条发现（18 条 OPEN、1 条 DEFERRED）在 0.2 的去向 | `id`、`ledger_seq`、`status_before`、`status_after`、`content`、`tasks`（列表）、`disposition`、`trigger`、`before_merge`、`after_merge`、`basis` | 随该记录合入，不再改，共 19 行：由 0.2 承接 12 行，由该记录关闭 5 行，延后 2 行（其中 1 行原已延后）；`ledger_seq` 是核对现状时该条在台账中的最后一个事件，读自 `ledger` 分支 2026-12-24T02:45Z 的导出；`status_after` 是合并后的事件写完之后的状态；`tasks` 只列承接任务；`trigger` 是延后的解除条件；`before_merge` 与 `after_merge` 是合并前后各写什么，没有为 `-` |
+
+## 开工要用的底稿
+
+写 0.2 的判据时查过的材料没有入库，放在项目组工件目录 `kyto/0.2-instantiation/`，下面的路径都相对它。39 个任务各用哪几份、哪几节，逐行列在 `research/task-sources.md`。底稿与阶段计划不合时以阶段计划为准。开工最先用到、或判据点了名的几份是：
+
+- **`kyto/0.2/H00/T00`**：收据第 2 版的字段清单，`research/fill-07.md` 第 2、3 节。
+- **`kyto/0.2/E00/T00`**：试画板的判据，`research/fill-02.md` 第 6 节；KiCad 升版，`research/fill-22.md`。
+- **`kyto/0.2/E00/T01`**：首批仪器的测量需求，`research/r04-measurements.tsv`；候选，`research/r17-ext-mech-bench.md`。
+- **`kyto/0.2/E01/T00`**：krepi 定稿的测法，`replies/krepi-2026-12-23/write-command-worst-case-final.md`；台面上的接法，`research/write-test/check-bench.md`。
+- **两封信**：给屏卖家的与给电池厂家的，`letters/owner-todo-2026-12-24.md` 第一、二节。
