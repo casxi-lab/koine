@@ -46,10 +46,12 @@ function standIn(body: string): { git: string; at: (name: string) => string } {
   return { git: at('git'), at };
 }
 
-/** Hold the main thread, as other synchronous work does, until the stand-in has ended and `ms` have passed. */
+/** Hold the main thread for `ms`, as other synchronous work does. */
+const nap = (ms: number) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Hold it until the stand-in has ended and `ms` have passed. */
 function hold(pid: string, ms: number): void {
   const from = performance.now();
-  const nap = (t: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, t);
   while (ended(pid) !== true) {
     if (performance.now() - from > 30_000) throw new Error('the stand-in did not end');
     nap(10);
@@ -94,9 +96,16 @@ describe('a git that ended while the main thread was held past the time limit', 
     const s = standIn(ANSWER);
     const line = new CliGit('.', s.git, LIMIT_MS).head();
     hold(s.at('pid'), LIMIT_MS);
-    // the limit has passed: held again at the end of the next turn, which reads what git wrote (not its end, on macOS)
-    setTimeout(() => setImmediate(() => hold(s.at('pid'), 5_200)), 0);
+    // the limit has passed: held again at the end of the next turn, which reads what git wrote (on macOS not its end;
+    // on Linux its end too, and `line` is there before)
+    const again = new Promise<void>(resolve => {
+      setTimeout(() => setImmediate(() => {
+        nap(5_200);
+        resolve();
+      }), 0);
+    });
     expect(await line).toBe(C);
+    await again;
   });
 
   it('is read whole when a part was read before', async () => {
