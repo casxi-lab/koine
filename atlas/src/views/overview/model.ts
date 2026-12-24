@@ -155,6 +155,16 @@ export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline
   return { version: v, counts: phase === 'future' ? undefined : counts, phase, cancelled: fromTasks.cancelled };
 }
 
+/** A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled of 141); a live version's left its scope and are only noted. */
+export const cancelledIn = (s: Pick<VersionState, 'phase' | 'cancelled'>): number => (s.phase === 'frozen' ? s.cancelled : 0);
+
+/** What stands beside the number of tasks in progress: how many are blocked, of those (`begun`) and besides. */
+export function blockedNote(blocked: readonly EntityId[], begun: readonly EntityId[]): string {
+  const among = blocked.filter(id => begun.includes(id)).length;
+  const besides = blocked.length - among;
+  return [among > 0 && `其中阻塞 ${among}`, besides > 0 && `另有阻塞 ${besides}`].filter(Boolean).join('，') || '没有阻塞';
+}
+
 type Burnup = Timeline['burnup'][string];
 const COUNTED = ['total', 'complete', 'inProgress', 'blocked'] as const;
 

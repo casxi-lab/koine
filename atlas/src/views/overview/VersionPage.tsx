@@ -1,6 +1,6 @@
-// Version page: header (phase, theme, contents, tag, R stages, progress ring), figures; of an instantiated
+// Version page: header (phase, theme, contents, tag, R stages, progress ring); of an instantiated
 // version first the tasks in progress, the milestones (filter by stream, kept in the URL) and the items
-// of the stage gate; then the version table row and gate, the burn-up, checkpoints with progress, the
+// of the stage gate; then the figures, the version table row and gate, the burn-up, checkpoints with progress, the
 // graph, target-scope items and (krepi) codes, relations (sequence, pairing, prerequisites, locks and the
 // aggregate cross-project edges), findings, recent changes and the source row. Links to the stage plan, the
 // status page, the target scope, the graph and the timeline. What shows a task's state follows the
@@ -44,9 +44,9 @@ import { ViewToggle, type ChartView } from './chart';
 import { TimelineLink } from './events';
 import { GateSection } from './GateSection';
 import { KpiRow, type Kpi } from './Kpis';
-import { GoingSection, LiveRing, versionNow } from './LiveSections';
+import { begunOf, GoingSection, LiveRing, versionNow } from './LiveSections';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { burnupNow, checkpointStates, feedOf, indexes, openFindings, referenceDay, today, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
+import { blockedNote, burnupNow, cancelledIn, checkpointStates, feedOf, indexes, openFindings, referenceDay, today, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
 import { usePagePeriod } from './period';
 import { PeriodEvents } from './PeriodEvents';
 import { RailLayout } from './RailLayout';
@@ -115,7 +115,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   const codesDoc = atlas.docs.get(`plans/${v.project}-target-codes.md`);
   const scopeCodes = v.scopeCodes ?? [];
   const versionDoc = atlas.docFor(v.id);
-  const gateAnchor = plan?.headings.find(h => h.text === '阶段门')?.anchor;
   const project = atlas.getAs(v.project, 'project');
   const isCurrent = project?.currentVersion === v.id;
 
@@ -238,7 +237,7 @@ export function VersionPage({ version: v }: { version: Version }) {
         )}
         <SourceLink src={v.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', v.src?.line && 'max-md:hidden')} />
       </div>
-      {v.instantiated ? <LiveKpis state={state} more={kpis} /> : <KpiRow items={kpis} className="sm:grid-cols-2 xl:grid-cols-4" />}
+      {!v.instantiated && <KpiRow items={kpis} className="sm:grid-cols-2 xl:grid-cols-4" />}
       <AsOfNote>进度、里程碑、检查点与发现按当日；活动位改为当日进行中的任务；版本结构与关系取最新数据。</AsOfNote>
     </header>
   );
@@ -247,19 +246,13 @@ export function VersionPage({ version: v }: { version: Version }) {
     <RailLayout sections={sections} header={header} mentionsOf={v.id}>
       {v.instantiated && <GoingSection version={v} />}
       {v.milestones.length > 0 && <Milestones version={v} />}
-      {v.instantiated && plan && <GateSection version={v} plan={plan} />}
+      {v.instantiated && plan && <GateSection version={v} plan={plan} done={state.phase === 'done'} />}
+      {v.instantiated && <LiveKpis state={state} more={kpis} />}
 
       <PageSection id="summary" title="概要" description={v.src ? `项目计划版本表中的 ${v.version} 行` : undefined}>
         {summary.length ? (
           <div className="rounded-xl border border-line bg-surface px-4 py-1 md:px-5">
             <KeyValue items={summary} className="[&>div:last-child>*]:border-b-0" />
-            {gateAnchor && (
-              <div className="border-t border-line py-2 text-xs">
-                <Link to={entityHref(plan!.id, { anchor: gateAnchor })} className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">
-                  阶段计划中的阶段门全文
-                </Link>
-              </div>
-            )}
           </div>
         ) : (
           <Muted>版本表中没有更多内容。</Muted>
@@ -358,9 +351,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   );
 }
 
-/** A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled of 141); a live version's left its scope and are only noted. */
-const cancelledIn = (s: VersionState): number => (s.phase === 'frozen' ? s.cancelled : 0);
-
 /** The figures of an instantiated version: what is done of it, then `more`. */
 function LiveKpis({ state, more }: { state: VersionState; more: Kpi[] }) {
   const v = state.version;
@@ -370,9 +360,7 @@ function LiveKpis({ state, more }: { state: VersionState; more: Kpi[] }) {
   const milestones = useMilestoneStates(v.milestones);
   const cps = checkpointStates(at, v, asOf);
   const tasks = versionTasks(at, v, asOf);
-  const now = versionNow(states, v);
-  const rows = typeof now === 'object' ? now.rows : null;
-  const blocked = rows ? tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id)) : tasks.blocked;
+  const begun = begunOf(versionNow(states, v), v, tasks);
   const msCancelled = milestones.filter(m => m.work === 'CANCELLED').length;
   const all = cancelledIn(state);
   const items: Kpi[] = [
@@ -389,12 +377,12 @@ function LiveKpis({ state, more }: { state: VersionState; more: Kpi[] }) {
     },
     { key: 'cp', label: '检查点已打标签', icon: MilestoneIcon, value: cps.filter(c => c.tagged).length, suffix: `/${cps.length}`, note: cps.length ? (cps.find(c => !c.tagged)?.checkpoint.tag ?? '全部已打') : '不设版本检查点' },
     {
-      key: 'slots', icon: Workflow, note: blocked.length ? `另有阻塞 ${blocked.length}` : '没有阻塞',
-      ...(rows ? { label: '进行中', value: rows.length } : { label: asOf ? '当日进行中' : '活动位', value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1` }),
+      key: 'slots', icon: Workflow, note: blockedNote(tasks.blocked.map(b => b.task.id), begun ?? []),
+      ...(begun ? { label: '进行中', value: begun.length } : { label: asOf ? '当日进行中' : '活动位', value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1` }),
     },
     ...more,
   ];
-  return <KpiRow items={items} />;
+  return <KpiRow items={items} className="xl:grid-cols-3" />;
 }
 
 function Milestones({ version: v }: { version: Version }) {
@@ -434,7 +422,7 @@ function Burnup({ version: v, points }: { version: Version; points: Timeline['bu
     <PageSection
       id="burnup"
       title="燃起"
-      description="每天结束时的任务数（来自阶段状态页的历史）"
+      description={`每天结束时的任务数（来自阶段状态页的历史${shown === points ? '' : '，今天的取自台账'}）`}
       actions={<ViewToggle value={view} onChange={setView} />}
     >
       <div className="rounded-xl border border-line bg-surface p-3.5 md:p-4">

@@ -26,7 +26,7 @@ function by(r: HistoryRecord | undefined, asOf: Day | undefined): HistoryRecord 
   return there ? r : undefined;
 }
 
-export function GateSection({ version: v, plan }: { version: Version; plan: Doc }) {
+export function GateSection({ version: v, plan, done }: { version: Version; plan: Doc; done: boolean }) {
   const atlas = useAtlas();
   const { asOf } = useAsOf();
   const box = useRef<HTMLDivElement>(null);
@@ -40,15 +40,15 @@ export function GateSection({ version: v, plan }: { version: Version; plan: Doc 
     <PageSection
       id="gate"
       title="阶段门"
-      description="只列链接，满足没有由过门时的检查点记录写明"
+      description="只列链接；是否满足，过门时写进检查点记录"
       actions={heading ? <TimelineLink to={entityHref(plan.id, { anchor: heading.anchor })}>计划原文</TimelineLink> : undefined}
     >
       <div ref={box} data-testid="gate" className="flex min-w-0 flex-col gap-3">
-        {passed && (
+        {passed ? (
           <p className="text-[13px] text-ink-2">
             已过门，见 <EntityLink id={passed.id} /> {passed.day && <span className="tabular text-ink-3">{passed.day}</span>}
           </p>
-        )}
+        ) : done && <Muted>这一版的任务都已关闭，没有检查点记录。</Muted>}
         {!heading ? <Muted>计划里没有阶段门一节。</Muted>
           : near && !items && text.status !== 'loading' ? <Muted>计划的正文读不到，见计划原文。</Muted>
             : !items ? <div aria-busy={near}><Skeleton className="h-64 rounded-xl" /></div>
@@ -69,8 +69,10 @@ function Items({ items, plan }: { items: GateItem[]; plan: Doc }) {
       {items.map(item => {
         const lines = entityHref(plan.id, { lines: { start: item.start, end: item.end } });
         const closed = item.tasks.filter(id => dots.get(id)?.state === 'done').length;
+        const cancelled = item.tasks.filter(id => atlas.getAs(id, 'task')?.work === 'CANCELLED').length;
         const said = [
           item.tasks.length > 0 && `点名 ${item.tasks.length} 个任务，已关闭 ${closed} 个`,
+          cancelled > 0 && `已取消 ${cancelled} 个`,
           item.milestones.length > 0 && (item.tasks.length > 0 ? `${item.milestones.length} 个里程碑` : `点名 ${item.milestones.length} 个里程碑`),
         ].filter(Boolean).join('，');
         const head = (right: ReactNode) => (
@@ -96,13 +98,13 @@ function Items({ items, plan }: { items: GateItem[]; plan: Doc }) {
                 {head(said)}
                 <ChevronRight className="size-4 shrink-0 text-ink-3 transition-transform group-open:rotate-90" aria-hidden />
               </summary>
-              <ul className="flex min-w-0 flex-col px-3.5 pb-2 md:px-4 md:pl-10">
+              <ul className="flex min-w-0 flex-col px-3.5 pb-2 pt-1 md:px-4 md:pl-10">
                 {item.tasks.map(id => {
                   const dot = dots.get(id);
                   const record = by(closingRecord(atlas, id), asOf);
                   return (
                     <Named key={id} id={id} mark={dot && <TaskMark state={dot.state} fill={dot.fill} />} state={dot?.text ?? (atlas.getAs(id, 'task')?.work === 'CANCELLED' ? '已取消' : '')}>
-                      {dot?.state === 'done' && record && <Link to={entityHref(record.id)} className={`${link} shrink-0 max-md:py-3`}>关闭记录</Link>}
+                      {dot?.state === 'done' && record && <Link to={entityHref(record.id)} className={`${link} relative z-10 shrink-0 max-md:py-3`}>关闭记录</Link>}
                     </Named>
                   );
                 })}
@@ -124,10 +126,10 @@ function Items({ items, plan }: { items: GateItem[]; plan: Doc }) {
 function Named({ id, mark, state, children }: { id: string; mark?: ReactNode; state: string; children?: ReactNode }) {
   const known = useAtlas().get(id);
   return (
-    <li className="flex min-w-0 items-center gap-2 text-[12px] text-ink-3 max-md:min-h-11 md:py-1" data-named={id}>
+    <li className="relative flex min-w-0 items-center gap-2 text-[12px] text-ink-3 max-md:min-h-11 md:py-1" data-named={id}>
       <span className="flex size-3.5 shrink-0">{mark}</span>
       <span className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2">
-        {known && <EntityLink id={id} preview={false} className="truncate text-[13px] no-underline hover:underline" />}
+        {known && <EntityLink id={id} preview={false} className="truncate text-[13px] no-underline after:absolute after:inset-0 hover:underline" />}
         <span className="shrink-0"><span className="font-mono text-[11px]">{id}</span>{state && ` · ${state}`}</span>
       </span>
       {children}

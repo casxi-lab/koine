@@ -152,14 +152,24 @@ test('project page shows the version track, current milestones and registers', a
   expect(errors).toEqual([]);
 });
 
-test('version page: the burn-up table is kept in the URL', async ({ page }) => {
+test('version page: the stream of the milestones and the burn-up table are kept in the URL', async ({ page }) => {
+  // The bundle has the milestones of one stream only; it is served with one of another.
+  await page.route('**/data/core.json', async route => {
+    const response = await route.fetch();
+    const served = (await response.json()) as Core;
+    await route.fulfill({ response, json: { ...served, entities: served.entities.map(e => (e.id === 'krepi/0.1/F01' ? { ...e, stream: 'V' } : e)) } });
+  });
   await page.goto(entityPath('krepi@0.1'));
   await settle(page);
+  await page.locator('#milestones').getByRole('radio', { name: 'V' }).click();
+  await expect(page).toHaveURL(/[?&]stream=V/);
   await page.locator('#burnup').getByRole('radio', { name: '表格' }).click();
   await expect(page).toHaveURL(/[?&]bv=table/);
   await page.reload();
   await settle(page);
   await expect(page.getByTestId('burnup-table')).toBeVisible();
+  await expect(page.locator('#milestones [data-milestone]')).toHaveCount(1);
+  await expect(page.locator('#milestones [data-milestone="krepi/0.1/F01"]')).toBeVisible();
 });
 
 test('future version lists its target-scope items and relations', async ({ page }) => {

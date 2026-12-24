@@ -3,15 +3,16 @@
 // and on a past day they show the bundle's: the 下一步 slots and the blocked tasks of the version.
 
 import { useMemo, type ReactNode } from 'react';
-import type { Version } from '@shared/model';
+import { ACTIVE_PROJECTS } from '@shared/config';
+import type { EntityId, Version } from '@shared/model';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Skeleton } from '@/components/ui/skeleton';
 import { noteOf } from '@/board/alerts';
 import { entityHref } from '@/data';
 import { PageSection } from '@/views/task/ui';
 import { TimelineLink } from './events';
-import { LiveRows } from './LiveRows';
-import { versionTasks, type SlotTask, type VersionState } from './model';
+import { LiveRows, Unswitched } from './LiveRows';
+import { versionTasks, type SlotTask, type VersionState, type VersionTasks } from './model';
 import { SlotList } from './SlotList';
 import { projectNow, useNow, useStates, withCounts, type CardLive, type States } from './states';
 import { VersionTrack, type TrackNode } from './VersionTrack';
@@ -23,10 +24,10 @@ export function LiveRing({ state, cancelled = 0 }: { state: VersionState; cancel
   return <ProgressRing counts={counts} cancelled={cancelled} size={72} stroke={6} className="shrink-0" />;
 }
 
-/** The track with the current version's counts as they are now. */
+/** The track with the versions' counts as they are now. */
 export function LiveTrack({ nodes }: { nodes: TrackNode[] }) {
   const { at } = useStates();
-  const shown = useMemo(() => nodes.map(n => (n.current && n.version ? { ...n, version: withCounts(n.version, at) } : n)), [nodes, at]);
+  const shown = useMemo(() => nodes.map(n => (n.version ? { ...n, version: withCounts(n.version, at) } : n)), [nodes, at]);
   return <VersionTrack nodes={shown} />;
 }
 
@@ -36,6 +37,13 @@ export function versionNow({ atlas, live }: Pick<States, 'atlas' | 'live'>, v: V
   if (!now || now === 'loading') return now;
   const current = atlas.getAs(v.project, 'project')?.currentVersion === v.id;
   return { rows: now.rows?.filter(r => r.task.startsWith(`${v.project}/${v.version}/`)) ?? null, rest: current ? now.rest : [] };
+}
+
+/** The tasks in progress `said` tells of; of a project that is not switched the bundle's. undefined: nothing is said, or the project is frozen. */
+export function begunOf(said: CardLive | undefined, v: Version, tasks: VersionTasks): EntityId[] | undefined {
+  if (!said || said === 'loading') return undefined;
+  if (said.rows) return said.rows.map(r => r.task);
+  return ACTIVE_PROJECTS.includes(v.project) ? tasks.inProgress.map(t => t.task.id) : undefined;
 }
 
 function Box({ label, slots, children }: { label: string; slots: SlotTask[]; children: ReactNode }) {
@@ -53,19 +61,21 @@ export function GoingSection({ version: v, whole }: { version: Version; whole?: 
   const now = useNow();
   const tasks = useMemo(() => versionTasks(at, v, asOf), [at, v, asOf]);
   const said = whole ? projectNow(atlas, live, v.project) : versionNow({ atlas, live }, v);
-  if (said && said !== 'loading' && said.rows) {
-    const rows = said.rows;
+  const begun = begunOf(said, v, tasks);
+  if (said && said !== 'loading' && begun) {
     // One in progress has its row.
-    const blocked = tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id));
+    const blocked = tasks.blocked.filter(b => !begun.includes(b.task.id));
     const note = live && noteOf(live, now);
     return (
       <PageSection
         id="slots"
-        title={<>进行中 <span className="tabular text-xs font-normal text-ink-3">{rows.length}</span>{note && <span className="text-xs font-normal text-ink-2">{note}</span>}</>}
+        title={<>进行中 <span className="tabular text-xs font-normal text-ink-3">{begun.length}</span>{note && <span className="text-xs font-normal text-ink-2">{note}</span>}</>}
         description={whole ? '这个项目已开工、还没关闭的任务' : '这一版已开工、还没关闭的任务'}
       >
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2" data-testid="live-rows"><LiveRows board={said} /></div>
+          <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2" data-testid={said.rows ? 'live-rows' : 'unswitched'}>
+            <LiveRows board={said}><Unswitched slots={tasks.inProgress} /></LiveRows>
+          </div>
           {blocked.length > 0 && <Box label="阻塞" slots={blocked}><SlotList slots={blocked} showStatus /></Box>}
         </div>
       </PageSection>
