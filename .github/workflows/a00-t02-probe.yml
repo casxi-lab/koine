@@ -10,8 +10,9 @@ defaults:
     shell: bash
 
 env:
-  MAIN: 0e96b33d714af2caff4e3edd68d9e9a049060cdc
-  NEW: 636ccebff
+  MAIN: 0c827eb9641dc74233e708baff1d5070d0a7052c
+  LEDGER: 78b937b4709d9633084381124d06e06f50e0d987
+  NEW: 53b01646c
   LIVE: 05a8872e1ea785e7eff04164bd3fc3344335cafc
 
 jobs:
@@ -29,8 +30,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - &stand-in
-        name: 读不到的五个私有仓库以空仓库代替
+      - name: 读不到的五个私有仓库以空仓库代替
         run: |
           for r in casxi-lab/kamp casxi-lab/krino casxi-lab/kyklo erthoaers/casxi-cas erthoaers/casxi-system; do
             d=$RUNNER_TEMP/stand-in/$r.git; git init -q --bare -b main "$d"
@@ -40,32 +40,9 @@ jobs:
       - name: 排练
         run: |
           new=$(git rev-parse "$NEW^{commit}"); koine=$RUNNER_TEMP/stand-in/casxi-lab/koine.git
-          git init -q --bare -b main "$koine"; git -C "$koine" fetch -q "$GITHUB_WORKSPACE" 'refs/remotes/origin/*:refs/heads/*'; git -C "$koine" update-ref refs/heads/main "$MAIN"
+          git init -q --bare -b main "$koine"; git -C "$koine" fetch -q "$GITHUB_WORKSPACE" 'refs/remotes/origin/*:refs/heads/*'; git -C "$koine" update-ref refs/heads/main "$MAIN"; git -C "$koine" fetch -q https://github.com/casxi-lab/koine "$LEDGER"; git -C "$koine" update-ref refs/heads/ledger "$LEDGER"
           for v in "main $MAIN" "new $new"; do set -- $v; git worktree add -q --detach "$RUNNER_TEMP/$1" "$2"; done
           git config --global "url.file://$koine.insteadOf" "https://github.com/casxi-lab/koine.git"
           bash .github/probe/rehearse-resident.sh "$RUNNER_TEMP/main/atlas/deploy" "$LIVE" "$RUNNER_TEMP/new/atlas/deploy" "$new" "$koine" "$RUNNER_TEMP/r" /dev/shm
       - if: ${{ always() }}
         run: tail -30 "$RUNNER_TEMP/r/server.log"; awk 'NR%12==1' "$RUNNER_TEMP/r/memory.log"; tail -40 "$RUNNER_TEMP/r/state/last-failure.log" 2>/dev/null || true; tail -60 "$RUNNER_TEMP/r/state/generator.log" 2>/dev/null || true
-
-  wake:
-    name: time the wakes
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - *stand-in
-      - name: 量具（对 GitHub 真取回；工作目录在另挂的一个卷上）
-        run: |
-          new=$(git rev-parse "$NEW^{commit}"); git worktree add -q --detach "$RUNNER_TEMP/new" "$new"
-          truncate -s 20G "$RUNNER_TEMP/v.img"; mkfs.ext4 -q "$RUNNER_TEMP/v.img"; mkdir "$RUNNER_TEMP/v"; sudo mount -o loop "$RUNNER_TEMP/v.img" "$RUNNER_TEMP/v"; sudo chown "$USER" "$RUNNER_TEMP/v"
-          cd "$RUNNER_TEMP/new/atlas/deploy" && python3 measure_wake.py --work "$RUNNER_TEMP/v/w" --out "$RUNNER_TEMP/rows.tsv" --rounds 5 --generator "$new"
-      - if: ${{ always() }}
-        run: cat "$RUNNER_TEMP/rows.tsv"; tail -40 "$RUNNER_TEMP/v/w/state/last-failure.log" 2>/dev/null || true; grep -cE 'incremental|full' "$RUNNER_TEMP/v/w/state/generator.log" || true
