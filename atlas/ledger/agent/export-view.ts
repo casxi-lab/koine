@@ -4,7 +4,8 @@
 // plan for T56's batch (next.ts currentBatch; 0.3's DD-277, koine/0.3/A05/T03 D2), the
 // numbers handed out, T57's recorded_in (DD-222, OD-D284), T61 from the findings projection
 // (atlas/shared/ledger/findings.ts's findingRows; DD-213) and the status page the renderer gives
-// (koine/0.3/A05/T02; ledger/import/render.ts with main's table spec, its 记入 T57's recorded_in, DD-240).
+// (koine/0.3/A05/T02; ledger/import/render.ts with main's table spec, its 记入 T57's recorded_in, DD-240, its
+// milestones' names those of main's plan, DD-418).
 // `main` is read at each call: the agent follows main.
 
 import type { ExportView } from '../export/snapshot.ts';
@@ -23,16 +24,23 @@ export interface AgentExportViewDeps {
 }
 
 export function agentExportView(d: AgentExportViewDeps): ExportView {
+  const stageOf = (p: string, stage: string) => d.main().plan.stages.find(x => x.project === p && x.stage === stage);
   return {
     columns: t => d.main().columns[t],
     stages: d.main().stages,
-    planTasks: (p, stage) => d.main().plan.stages.find(x => x.project === p && x.stage === stage)?.tasks.filter(t => !t.cancelled).map(t => t.id),
+    planTasks: (p, stage) => stageOf(p, stage)?.tasks.filter(t => !t.cancelled).map(t => t.id),
     inActiveSlot: () => false,
     slots: (p, stage, input) => viewOn(d.main().spec, d.main().plan, input.group, input.events).slots(p, stage),
-    plan: (p, stage) => d.main().plan.stages.find(x => x.project === p && x.stage === stage),
+    plan: stageOf,
     taken: prefix => d.taken(prefix),
     recordedIn: decision => d.recordedIn(decision),
     findings: (p, input) => findingRows(d.main().spec, input.group, p),
-    render: exportRenderer(() => ({ spec: d.main().spec, names: t => d.main().table.names(t), recordedIn: decision => d.recordedIn(decision) })),
+    render: exportRenderer(() => ({
+      spec: d.main().spec, names: t => d.main().table.names(t), recordedIn: decision => d.recordedIn(decision),
+      milestone: id => {
+        const [p, stage] = id.split('/');
+        return stageOf(p, stage)?.milestones?.[id];
+      },
+    })),
   };
 }

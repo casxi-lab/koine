@@ -45,6 +45,9 @@ export function plain(raw: Md): string {
   return oneLine(plainText(raw));
 }
 
+/** The name a 成果 cell of a milestone table gives (T01: `名称：内容`, the name before the first ：), its inline marks taken off; '' without one. */
+export const outcomeName = (outcome: Md): string => plain(outcome).split('：')[0].trim();
+
 /**
  * Split on `sep` outside （…）, (…), […] and backtick spans, trimming the parts and dropping
  * empty ones. Used for "；"-separated clauses and "、"-separated lists in cells.

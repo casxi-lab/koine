@@ -3,8 +3,8 @@
 // current stage (the stage the overview's status page link names, and any other stage asked for, such
 // as the effectivity table's) it reads
 // - the stage plan: tasks, their queue positions, acceptance dependencies, criterion keys, reserved
-//   rows, budget cells and cancellations, by the extractor's own reading (parseStagePlan, with the
-//   milestone pages of a split plan and the table spec of the same commit's metadata.md);
+//   rows, budget cells and cancellations, and its milestones' names, by the extractor's own reading
+//   (parseStagePlan, with the milestone pages of a split plan and the table spec of the same commit's metadata.md);
 // - the YAML heads of the records under progress/history/<project>/ that name a task of the stage
 //   (`task`): kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`, `criteria_unchecked`
 //   and whether `criteria_progress` is there; in the order they were merged: the first-parent commit of main that
@@ -12,7 +12,10 @@
 //   known, the file name's date, a start record first, the batch number and the path (the ledger's
 //   `record.merged` comes first where it holds them, next.ts; 0.3's DD-207, review 1 M2);
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
-//   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`).
+//   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`), or, of a project that sets no
+//   checkpoint, its gate record (GATE_RECORD; koine/0.4/A05/T01, DD-532). Its head has no key for the
+//   conclusion and nothing is read from prose: the project session that writes the `id.void` checks that it
+//   closes the stage.
 // A commit whose metadata.md has no table spec (before ADR-0078) is history, read as the extractor
 // reads it (extractor/lib/spec.ts): with a later spec (`fallback`: main's, or the pinned commit's) and
 // the old headers of lib/legacy.ts too. Without any spec, no stage is read.
@@ -28,6 +31,7 @@ import { withTableSpec, type TableSpec } from '../extractor/lib/spec.ts';
 import { vocab } from '../extractor/lib/vocab.ts';
 import { configureIds, idKeys } from '../shared/ids.ts';
 import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
+import { outcomeName } from '../extractor/sources/plans-util.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
 import { factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
 import { planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
@@ -47,13 +51,15 @@ export interface PlanAt {
 
 const OVERVIEW = 'progress/README.md';
 const STAGE_PAGE = /^progress\/projects\/([a-z]+)-([0-9]+\.[0-9]+)\.md$/;
+/** The gate record of a stage: a `review` record without `task` of this name in the project's history directory; group 1: the stage. */
+const GATE_RECORD = /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-stage-gate-([0-9]+\.[0-9]+)-review\.md$/;
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isSafeInteger(v) ? v : undefined);
 
 /** What the parses keep between commits: the plans by their texts' blobs, the heads by blob. */
 export class PlanCache {
   readonly blobs = new BlobCache();
-  readonly plans = new Map<string, PlanTask[]>();
+  readonly plans = new Map<string, { tasks: PlanTask[]; milestones: Record<string, string> }>();
   readonly heads = new Map<string, Head | null>();
 }
 
@@ -178,19 +184,20 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
     if (!entry) continue;
     const pages = plans.filter(e => e.path.startsWith(`plans/${project}-${stage}-`) && /-[a-z][0-9]{2}\.md$/.test(e.path));
     const blobKey = [history ? `history:${ts.fingerprint}` : metaBlob, entry.blob, ...pages.map(p => `${p.path}:${p.blob}`)].join('\u0000');
-    let tasks = cache.plans.get(blobKey);
-    if (!tasks) {
+    let plan = cache.plans.get(blobKey);
+    if (!plan) {
       const texts = await tree.readMany([path, ...pages.map(p => p.path)]);
       const parsed = withSpecOf(ts, history, () => parseStagePlan(texts.get(path) ?? '', path, parseCtx(tree.commit), pages.map(p => ({ path: p.path, text: texts.get(p.path) ?? '' })), history));
-      tasks = [
+      const tasks = [
         ...(parsed?.tasks ?? []).map((t): PlanTask => ({
           id: t.id, ...(t.queue !== undefined ? { queue: t.queue } : {}), deps: t.deps,
           criteria: t.criteria.map(c => c.slice(c.lastIndexOf('#') + 1)), ...(t.reserved !== undefined ? { reserved: true } : {}), budget: t.budget.raw,
         })),
         ...(parsed?.cancelled ?? []).map((t): PlanTask => ({ id: t.id, deps: [], criteria: [], cancelled: true })),
       ];
+      plan = { tasks, milestones: Object.fromEntries((parsed?.milestones ?? []).map(m => [m.id, outcomeName(m.outcome)] as const).filter(([, name]) => name !== '')) };
       if (cache.plans.size >= 256) cache.plans.clear();
-      cache.plans.set(blobKey, tasks);
+      cache.plans.set(blobKey, plan);
     }
     const files = (await tree.list(`progress/history/${project}`)).filter(e => e.path.endsWith('.md'));
     if (cache.heads.size + files.length > 50_000) cache.heads.clear();
@@ -211,10 +218,11 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
       const h = heads.get(f.blob);
       if (!h) continue;
       if (h.kind === 'checkpoint' && typeof h.tag === 'string' && h.tag.endsWith(`@v${stage}.0`)) closed = true;
+      if (h.kind === 'review' && h.task === undefined && GATE_RECORD.exec(f.path)?.[1] === stage) closed = true;
       const r = planRecord(f.path, h, `${project}/${stage}/`);
       if (r) records.push(r);
     }
-    stages.push({ project, stage, tasks, records, ...(closed ? { closed } : {}) });
+    stages.push({ project, stage, ...plan, records, ...(closed ? { closed } : {}) });
   }
   const ranks = order ? await order.at(tree.commit, stages.flatMap(x => x.records.map(r => r.path))) : undefined;
   return { commit: tree.commit, stages: stages.map(x => ({ ...x, records: mergeOrder([...x.records], ranks) })), current };

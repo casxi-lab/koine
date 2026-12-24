@@ -98,9 +98,11 @@ export interface PlanStage {
   project: string;
   stage: string;
   tasks: readonly PlanTask[];
+  /** The name of each milestone of the plan's milestone table (T01: its 成果 before the first ：), by ID. */
+  milestones?: Readonly<Record<string, string>>;
   /** The merged records of the stage's tasks, oldest first (the order they were merged, as far as git tells it). */
   records: readonly PlanRecord[];
-  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0). */
+  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0, or its gate record; ledger/plan.ts). */
   closed?: boolean;
 }
 
