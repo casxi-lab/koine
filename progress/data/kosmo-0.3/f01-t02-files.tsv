@@ -1,0 +1,58 @@
+path	prs	change	tasks
+framework/math-model/src/display.rs	1	答案与 error-at 两种内容、五种错误、条件与假设各成一行、合用上限	-
+framework/math-model/src/display/value_kind.rs	1	新文件：23 种值的枚举与起始符号	-
+framework/math-model/src/display/tests.rs	1	新内容的写法	-
+framework/math-model/src/lib.rs	1;2	crate 说明；导出 presentation	kosmo/0.3/F01/T01
+framework/math-model/src/structure.rs	2	Origin（谁先合谁加）与 NodeId 的公开构造	kosmo/0.3/F01/T01
+framework/math-model/src/presentation.rs	2	新文件：呈现树的节点、原点与层数上限	-
+framework/math-model/src/presentation/	2	新目录：记号、线性文字与单元测试	-
+framework/math-model/tests/presentation_tree.rs	2	新测试二进制：D4	-
+framework/math-kalyx/src/output.rs	1	读 answer 与 error-at，五种错误具名	kosmo/0.3/F01/T01
+framework/math-kalyx/src/output/tests.rs	1	栏数、坏栏与新种类	-
+framework/math-kalyx/src/lib.rs	1	crate 说明	kosmo/0.3/F01/T01
+framework/math-kalyx/tests/output_lines.rs	1	新测试二进制：D1、D2、D3 的四例	-
+framework/math-kalyx/tests/displayed_errors.rs	1	五种错误具名	-
+framework/math-kalyx/tests/displayed_states.rs	2	现场跑出的状态行；开头的说明	-
+framework/math-kalyx/tests/replay.rs	2	一个测试的名字与说明，不改语料	kosmo/0.3/F01/T01
+framework/math-kalyx/src/runner/tests.rs	2	三种操作的名字	kosmo/0.3/F01/T01
+framework/math-controls/src/result.rs	1	结果视图写几行，错误的说明	-
+framework/math-controls/src/lib.rs	1	说明与导出	-
+framework/math-controls/tests/result_view.rs	1	几行的结果；两种语言的说明	-
+framework/math-controls/tests/support/	1	结果视图的帮手随接口改	-
+framework/scratchpad/src/reuse.rs	1	answer 能不能放回，按值种类判	kosmo/0.3/F01/T01
+framework/scratchpad/src/reuse/tests.rs	1	上一行的各例；条件不跟着走	kosmo/0.3/F01/T01
+framework/scratchpad/tests/support/mod.rs	1	认出 error-at 行	kosmo/0.3/F01/T01
+framework/jobs/src/request.rs	2	三种操作；读不读变量	kosmo/0.3/F01/T01
+framework/ui/src/l10n.rs	1;2	批 1 五条错误说明，批 2 四条操作名	-
+framework/ui/assets/l10n/en.msg	1;2	同上	-
+framework/ui/assets/l10n/de.msg	1;2	同上	-
+framework/ui/tests/menu_model.rs	2	操作子菜单六项	-
+framework/ui/tests/data/command-states/	2	命令状态快照	-
+framework/text/tests/data/interface-strings.txt	1	四个错误名	-
+desktop/calc/src/app.rs	1;2	批 1 复制与记录；批 2 四种操作、子菜单、一处注释	kosmo/0.3/F01/T01
+desktop/calc/src/entry.rs	1;2	批 1 历史条目写几行；批 2 没有变量的操作	-
+desktop/calc/src/run.rs	2	子菜单滚到选中的一行；面板测试的按键次数	-
+desktop/calc/src/lib.rs	1;2	说明；四个命令号	-
+desktop/calc/src/app/tests.rs	1;2	最大一帧、写不出行的作业；批 2 四种操作	kosmo/0.3/F01/T01
+desktop/calc/src/app/clipboard_tests.rs	1;2	带条件的复制；批 2 面板的项数	-
+desktop/calc/tests/palette.rs	2	命令从 12 个到 16 个	-
+desktop/kosmo/src/output.rs	1;2	批 1 一个结果写几行；批 2 历史里没有变量的操作	kosmo/0.3/F01/T01
+desktop/kosmo/src/terminal.rs	1	逐行写出	kosmo/0.3/F01/T01
+desktop/kosmo/src/command.rs	2	:roots、:factor、:fexpr	kosmo/0.3/F01/T01
+desktop/kosmo/tests/terminal.rs	1;2	批 1 条件行与写不出行的作业；批 2 三个命令	kosmo/0.3/F01/T01
+desktop/kosmo/tests/structured_results.rs	2	新测试二进制：D5 的四个场景	-
+desktop/kosmo/tests/scripts/	2	D5 的计算器脚本	-
+desktop/kosmo/tests/data/	2	D5 的期望记录；面板与子菜单的旧记录	kosmo/0.3/F01/T01
+desktop/kosmo/tests/menus_dialogs_vm.rs	2	子菜单能滚动之后取行的办法	-
+docs/architecture.md	1;2	显示模型、呈现树两节与组件表的行	kosmo/0.3/F01/T01;kosmo/0.3/F02/T01;kosmo/0.3/F02/T05;kosmo/0.3/F08/T00
+docs/features/math/formula-conversion.md	1;2	结果一侧的公开对照表；三种操作	kosmo/0.3/F01/T01
+docs/features/framework/controls.md	1	结果视图一节	kosmo/0.3/F01/T01
+docs/features/framework/localization.md	1;2	消息数、表与字节数	-
+docs/features/framework/job-layer.md	1;2	行的种类；三种操作与状态	kosmo/0.3/F01/T01
+docs/features/framework/scratchpad.md	1	哪些结果能放回，条件不跟着走	kosmo/0.3/F01/T01
+docs/features/desktop/calculator.md	1;2	批 1 条件行、复制与记录；批 2 操作菜单与“不是表达式”一处	kosmo/0.3/F01/T01
+docs/features/desktop/line-mode-terminal.md	1;2	批 1 一个结果可以有几行；批 2 三个命令	kosmo/0.3/F01/T01
+docs/requirements/typed-values.md	1;2	行的种类与具名错误；三种操作	kosmo/0.3/F01/T01
+docs/scope.md	1	“一行文字”一句	-
+README.md	2	终端命令的例子	-
+xtask/std-paths.toml	1;2	设备 crate 新用到 std 路径时加行	kosmo/0.3/F01/T01;kosmo/0.3/F08/T00
