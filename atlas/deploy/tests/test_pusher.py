@@ -2,6 +2,7 @@
 deterministic tarball and refusal to upload an invalid bundle, against a local server."""
 
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -201,7 +203,7 @@ class ReviewingGenerator(FakeGenerator):
 
     def __init__(self, *args, code=1, **kw):
         super().__init__(*args, **kw)
-        self.code, self.ran = code, []
+        self.code, self.ran, self.mains = code, [], []
 
     def prepare_generator(self, commit):
         app = super().prepare_generator(commit)
@@ -209,15 +211,26 @@ class ReviewingGenerator(FakeGenerator):
         (app / "ledger" / "review" / "main.ts").write_text("// the review\n")
         return app
 
-    def run_review(self, atlas_dir, out):
-        mirror = self.state / "repos" / "casxi-build"
-        ledger = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "refs/remotes/origin/ledger"], cwd=mirror,
-                                capture_output=True, text=True).stdout.strip() or None
+    def run_review(self, atlas_dir, out, main, ledger):
         self.ran.append(ledger)
+        self.mains.append(main)
         if self.code in (0, 1):
-            Path(out).write_text(json.dumps({"ledger": ledger, "diagnostics": [
+            Path(out).write_text(json.dumps({"main": main, "ledger": ledger, "diagnostics": [
                 {"level": "error", "code": "ledger-reconcile-mismatch", "message": "m"}]}) + "\n")
         return self.code, '{"levels":{"error":1}}\n', "ledger:review: git failed\n" if self.code == 3 else ""
+
+
+class Clock:
+    """The pusher's clock for the reviews' interval, moved by hand."""
+
+    def __init__(self, t=1_800_000_000):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+
+HOUR = 3600
 
 
 class EndToEndTest(unittest.TestCase):
@@ -296,38 +309,170 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
         self.assertEqual((p.prepared, self.store.current().meta["generator"]), ([OTHER], OTHER))
 
-    def test_the_ledger_review_runs_on_a_new_export(self):
-        # The first run reviews (nothing reviewed yet) and hands the result to the extractor.
-        p, out = self.pusher_with(ReviewingGenerator)
-        self.assertEqual(p.run(), 0, out.getvalue())
-        result = self.state / "review" / "review.json"
-        self.assertEqual((p.ran, p.reviews), ([None], [result]))
-        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text()),
-                         {"ledger": None, "generator": COMMIT, "file": "review.json"})
-        self.assertIn("ledger review at None: exit 1", out.getvalue())
-        # Nothing changed: no review, no generation.
-        p, out = self.pusher_with(ReviewingGenerator)
-        self.assertEqual((p.run(), p.ran, p.generated), (0, [], []))
-        # koine's export branch moves while main does not: reviewed again, and the bundle regenerated with it.
-        git("push", "--quiet", "origin", "main:ledger", cwd=self.build_work)
-        tip = git("rev-parse", "main", cwd=self.build_work)
-        p, out = self.pusher_with(ReviewingGenerator)
-        self.assertEqual(p.run(), 0, out.getvalue())
-        self.assertEqual((p.ran, p.reviews, len(p.generated)), ([tip], [result], 1))
-        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["ledger"], tip)
-        # main moves, the export does not: the last result is given again, without a review.
-        commit(self.build_work, "build two")
+    # The review of the ledger. Since koine's DD-506 the site is updated before the review, not after it, and the review
+    # runs at most every REVIEW_EVERY: a run that reviews generates twice, first with the result kept so far, then with
+    # the new one. The cases that were here before assert the same results, errors, files and quiet runs, now with both
+    # generations spelled out and the interval gone over by the clock.
+
+    def last_push(self):
+        return json.loads((self.state / "last-push.json").read_text())
+
+    def review_json(self, name="review.json"):
+        return json.loads((self.state / "review" / name).read_text())
+
+    def push(self, text):
+        """A new commit on casxi-build's main."""
+        head = commit(self.build_work, text)
         git("push", "--quiet", "origin", "main", cwd=self.build_work)
-        p, out = self.pusher_with(ReviewingGenerator)
+        return head
+
+    def export(self):
+        """koine's export branch moves to main's commit; main does not."""
+        git("push", "--quiet", "--force", "origin", "main:ledger", cwd=self.build_work)
+        return git("rev-parse", "main", cwd=self.build_work)
+
+    def served_head(self):
+        cur = self.store.current()
+        return cur.meta["buildHead"] if cur else None
+
+    @staticmethod
+    def wait(condition, seconds=20):
+        """Whether `condition` holds within `seconds`: how a review that stands in for a long one waits for the site."""
+        deadline = time.monotonic() + seconds
+        while not condition():
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(0.02)
+        return True
+
+    def test_the_ledger_review_runs_on_a_new_export(self):
+        clock = Clock()
+        # The first run: the site first, without a result (none was kept yet), then the review (nothing reviewed yet),
+        # whose result goes to the extractor in the same run.
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        head = git("rev-parse", "main", cwd=self.build_work)
+        result = self.state / "review" / "review.json"
+        self.assertEqual((p.ran, p.mains, p.reviews), ([None], [head], [None, result]))
+        self.assertEqual(self.review_json("state.json"),
+                         {"ledger": None, "generator": COMMIT, "file": "review.json", "time": "2027-01-15T08:00:00Z"})
+        self.assertIn("ledger review at None: exit 1", out.getvalue())
+        self.assertEqual((self.last_push()["ledger"], self.last_push()["review"]),
+                         (None, hashlib.sha256(result.read_bytes()).hexdigest()))
+        # Nothing changed: no review, no generation, nothing logged, whether or not the interval is over.
+        for _ in range(2):
+            p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+            self.assertEqual((p.run(), p.ran, p.generated, out.getvalue()), (0, [], [], ""))
+            clock.t += 3 * HOUR
+        # koine's export branch moves while main does not: the bundle is regenerated from it, and it is reviewed again.
+        clock.t -= 3 * HOUR
+        tip = self.export()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews, len(p.generated)), ([tip], [result, result], 2))
+        self.assertEqual((self.review_json("state.json")["ledger"], self.review_json()["ledger"]), (tip, tip))
+        self.assertEqual(self.last_push()["ledger"], tip)
+        # main moves, the export does not: the last result is given again, without a review.
+        self.push("build two")
+        clock.t += 3 * HOUR
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual((p.ran, p.reviews), ([], [result]))
 
-    def test_a_review_that_cannot_run_gives_one_error_and_the_run_uploads(self):
-        # Review 1, low 2 (a): the run uploads as usual, and /quality shows why the review failed.
-        p, out = self.pusher_with(ReviewingGenerator, code=3)
+    def test_the_review_waits_for_its_interval_and_the_site_does_not(self):
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
         self.assertEqual(p.run(), 0, out.getvalue())
         result = self.state / "review" / "review.json"
-        self.assertEqual(p.reviews, [result])
+        # The export moves a second before the interval is over: on the site at once, with the last result; no review.
+        clock.t += 3 * HOUR - 1
+        self.push("build two")
+        tip = self.export()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [result]))
+        self.assertEqual((self.last_push()["ledger"], self.review_json("state.json")["ledger"]), (tip, None))
+        # Then quiet until the interval is over; the site needs nothing when the review runs, and gets its result.
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual((p.run(), p.ran, p.generated, out.getvalue()), (0, [], [], ""))
+        clock.t += 1
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([tip], [result]))
+        self.assertEqual(self.last_push()["review"], hashlib.sha256(result.read_bytes()).hexdigest())
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual((p.run(), p.ran, p.generated, out.getvalue()), (0, [], [], ""))
+
+    def test_the_site_is_updated_while_a_review_runs(self):
+        # DD-506: a review that does not end holds nothing up. The stand-in returns only once the site has what main
+        # and the export became while it ran (or, when the site waits for the review, after 20 seconds without that).
+        p, out = self.pusher_with(ReviewingGenerator, review_poll=0.02)
+        first = git("rev-parse", "main", cwd=self.build_work)
+        seen = []
+
+        def review(atlas_dir, part, *read):
+            seen.append(self.served_head())  # uploaded before the review began
+            head = self.push("build two")
+            tip = self.export()
+            seen.append(self.wait(lambda: self.served_head() == head and self.last_push().get("ledger") == tip))
+            Path(part).write_text(json.dumps({"diagnostics": []}))
+            return 0, "", ""
+
+        p.run_review = review
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(seen, [first, True], out.getvalue())
+        # While it ran the generator's checkout was left alone; the result went up when it ended.
+        self.assertEqual(p.reviews, [None, None, self.state / "review" / "review.json"])
+        self.assertEqual(p.prepared, [COMMIT, COMMIT])
+        self.assertEqual(self.review_json("state.json")["ledger"], None)  # what it was given, not what came after
+
+    def test_an_update_that_fails_while_a_review_runs_is_counted_and_tried_again(self):
+        p, out = self.pusher_with(ReviewingGenerator, review_poll=0.02)
+        seen = []
+
+        def review(atlas_dir, part, *read):
+            p.failing = 1
+            head = self.push("build two")
+            seen.append(self.wait(lambda: self.store.pusher_status() is not None))
+            seen.append(self.wait(lambda: self.served_head() == head and self.store.pusher_status()["failures"] == 0))
+            return 3, "", "ledger:review: git failed\n"
+
+        p.run_review = review
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(seen, [True, True], out.getvalue())
+        self.assertEqual(out.getvalue().count("FAILED"), 2)  # the update and the review
+        self.assertFalse((self.state / "failures.json").exists())
+
+    def test_the_servers_commit_changes_while_a_review_runs(self):
+        # The review runs from the generator's checkout, so nothing checks the new commit out before it ends.
+        p, out = self.pusher_with(ReviewingGenerator, review_poll=0.02)
+        probe, server, seen = p.probe, [COMMIT], []
+        p.probe = lambda token: {**probe(token), "commit": server[0]}
+        first = git("rev-parse", "main", cwd=self.build_work)
+
+        def review(atlas_dir, part, *read):
+            server[0] = OTHER
+            self.push("build two")
+            seen.append(self.wait(lambda: "the server's commit is 222222222222 now" in out.getvalue()))
+            seen.extend([list(p.prepared), self.served_head()])
+            Path(part).write_text(json.dumps({"diagnostics": []}))
+            return 0, "", ""
+
+        p.run_review = review
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(seen, [True, [COMMIT], first], out.getvalue())
+        self.assertEqual(p.prepared, [COMMIT, OTHER])
+        self.assertEqual((self.store.current().meta["generator"], self.served_head()),
+                         (OTHER, git("rev-parse", "main", cwd=self.build_work)))
+        self.assertEqual(self.review_json("state.json")["generator"], COMMIT)
+
+    def test_a_review_that_cannot_run_gives_one_error_and_the_run_uploads(self):
+        # Review 1, low 2 (a): the run uploads as usual, and /quality shows why the review failed.
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, code=3, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        self.assertEqual(p.reviews, [None, result])  # uploaded before it, and again with the failure
         failed = json.loads(result.read_text())
         self.assertEqual((failed["failed"], [d["code"] for d in failed["diagnostics"]], failed["diagnostics"][0]["level"]),
                          (3, ["ledger-review-failed"], "error"))
@@ -335,53 +480,127 @@ class EndToEndTest(unittest.TestCase):
                          r"^the periodic review \(ledger/review/main.ts of 1664344aaaaa\) on the export None exited 3: ledger:review: git failed$")
         self.assertIn("FAILED the periodic review", out.getvalue())
         self.assertIn("--- stderr ---\nledger:review: git failed", (self.state / "review" / "last-failure.log").read_text())
-        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["failed"], 3)
+        self.assertEqual(self.review_json("state.json")["failed"], 3)
         self.assertIsNotNone(self.store.current())
+        self.assertEqual(self.last_push()["review"], hashlib.sha256(result.read_bytes()).hexdigest())
         self.assertFalse((self.state / "failures.json").exists())
         # A review that does not run at all (no Node, a time-out) the same; a later good one replaces it.
-        p, out = self.pusher_with(ReviewingGenerator, code=None)
-        p.run_review = lambda atlas_dir, part: (None, "", "the review did not run to its end: timed out")
+        clock.t += 3 * HOUR
+        p, out = self.pusher_with(ReviewingGenerator, code=None, clock=clock)
+        p.run_review = lambda atlas_dir, part, main, ledger: (None, "", "the review did not run to its end: timed out")
         self.assertEqual(p.run(force=True, generator=OTHER), 0, out.getvalue())
         self.assertRegex(json.loads(result.read_text())["diagnostics"][0]["message"], r"exited None: the review did not run to its end: timed out$")
-        git("push", "--quiet", "origin", "main:ledger", cwd=self.build_work)
-        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        # Without an exit `failed` is there all the same, null: the extractor tells a failure by the key.
+        self.assertEqual((json.loads(result.read_text())["failed"], self.review_json("state.json")["failed"]), (None, None))
+        self.export()
+        clock.t += 3 * HOUR
+        p, out = self.pusher_with(ReviewingGenerator, code=1, clock=clock)
         self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
         self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
-        self.assertNotIn("failed", json.loads((self.state / "review" / "state.json").read_text()))
+        self.assertNotIn("failed", self.review_json("state.json"))
 
-    def test_a_failed_review_runs_again_in_the_next_run_that_generates(self):
-        # Verification 1, low 2: a failure that passes (a time-out) does not stay until the export
-        # moves; and it adds no run of its own.
-        p, out = self.pusher_with(ReviewingGenerator, code=3)
+    def test_an_exception_in_the_reviews_thread_is_a_review_that_did_not_run_to_its_end(self):
+        p, out = self.pusher_with(ReviewingGenerator)
+
+        def review(*read):
+            raise RuntimeError("boom")
+
+        p.run_review = review
         self.assertEqual(p.run(), 0, out.getvalue())
-        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["failed"], 3)
-        # Nothing changed: no run, the failure not retried yet.
-        p, out = self.pusher_with(ReviewingGenerator, code=1)
-        self.assertEqual((p.run(), p.ran, p.generated), (0, [], []))
-        # main moves (the export does not): the run generates anyway, and the review runs again.
-        commit(self.build_work, "build two")
-        git("push", "--quiet", "origin", "main", cwd=self.build_work)
-        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        self.assertRegex(self.review_json()["diagnostics"][0]["message"], r"exited None: the review did not run to its end: RuntimeError: boom$")
+        self.assertIn("RuntimeError: boom", out.getvalue())
+        self.assertIn("Traceback", (self.state / "review" / "last-failure.log").read_text())
+        self.assertEqual(len(p.generated), 2)
+
+    def test_a_failed_review_runs_again_when_the_interval_is_over(self):
+        # Verification 1, low 2: a failure that passes (a time-out) does not stay until the export moves. It was tried
+        # again in the next run that generated anyway; now after the interval, without waiting for any change.
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, code=3, clock=clock)
         self.assertEqual(p.run(), 0, out.getvalue())
-        self.assertEqual((p.ran, len(p.generated)), ([None], 1))
+        self.assertEqual(self.review_json("state.json")["failed"], 3)
         result = self.state / "review" / "review.json"
-        self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
-        self.assertNotIn("failed", json.loads((self.state / "review" / "state.json").read_text()))
-        # A good result is not run again when main moves.
-        commit(self.build_work, "build three")
-        git("push", "--quiet", "origin", "main", cwd=self.build_work)
-        p, out = self.pusher_with(ReviewingGenerator, code=1)
+        # Nothing changed and the interval is not over: no run, the failure not retried yet.
+        p, out = self.pusher_with(ReviewingGenerator, code=1, clock=clock)
+        self.assertEqual((p.run(), p.ran, p.generated), (0, [], []))
+        # main moves within the interval: the site is updated with the failure still on it.
+        self.push("build two")
+        p, out = self.pusher_with(ReviewingGenerator, code=1, clock=clock)
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual((p.ran, p.reviews), ([], [result]))
+        # The interval is over and nothing else changed: the review runs again, and its result goes up.
+        clock.t += 3 * HOUR
+        p, out = self.pusher_with(ReviewingGenerator, code=1, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, len(p.generated)), ([None], 1))
+        self.assertEqual([d["code"] for d in json.loads(result.read_text())["diagnostics"]], ["ledger-reconcile-mismatch"])
+        self.assertNotIn("failed", self.review_json("state.json"))
+        # A good result is not run again when main moves.
+        self.push("build three")
+        clock.t += 3 * HOUR
+        p, out = self.pusher_with(ReviewingGenerator, code=1, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [result]))
+
+    def test_an_update_that_fails_does_not_hold_the_review_up(self):
+        # A result file the generator refuses would otherwise stay for good: the review replaces it.
+        p, out = self.pusher_with(ReviewingGenerator, failing=1)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews, len(p.generated)), ([None], [None, self.state / "review" / "review.json"], 1))
+        self.assertFalse((self.state / "failures.json").exists())
+
+    def test_the_files_of_the_pusher_before_are_taken_over(self):
+        # state.json without `time`, last-push.json without `ledger` and `review`, a time-out's result with `failed` null.
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        result.write_text(json.dumps({"ledger": None, "generator": COMMIT, "failed": None, "diagnostics": []}))
+        (self.state / "review" / "state.json").write_text(json.dumps(
+            {"ledger": None, "generator": COMMIT, "file": "review.json", "failed": None}))
+        last = {k: v for k, v in self.last_push().items() if k not in ("ledger", "review")}
+        (self.state / "last-push.json").write_text(json.dumps(last))
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([None], [result, result]))
+        # Once: the next run is quiet.
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual((p.run(), p.ran, p.generated, out.getvalue()), (0, [], [], ""))
+        # state.json deleted, as the README says, to have a review at once: the site keeps the last result until then.
+        (self.state / "review" / "state.json").unlink()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual((p.ran, p.generated), ([None], []))  # the same result: nothing to upload
 
     def test_a_generator_without_the_review_gives_none(self):
         p, out = self.pusher()
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual(p.reviews, [None])
         self.assertIn("has no periodic review of the ledger", out.getvalue())
-        self.assertEqual(json.loads((self.state / "review" / "state.json").read_text())["file"], None)
+        self.assertEqual(self.review_json("state.json")["file"], None)
         p, out = self.pusher()
         self.assertEqual((p.run(), p.generated), (0, []))
+        # One that has it is asked at once; after it an older one gets no result, though there is one, and no loop follows.
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(generator=OTHER), 0, out.getvalue())
+        self.assertEqual((p.ran, len(p.reviews)), ([None], 2))
+        (self.state / "atlas" / "ledger" / "review" / "main.ts").unlink()
+        p, out = self.pusher()
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertEqual(p.reviews, [None])
+        p, out = self.pusher()
+        self.assertEqual((p.run(), p.generated, out.getvalue()), (0, [], ""))
+
+    def test_a_dry_run_reviews_nothing_and_takes_the_last_result_along(self):
+        target = str(Path(self.tmp.name) / "dry.tar.gz")
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(dry_run=target, generator=COMMIT), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [None]))
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.export()
+        p, out = self.pusher_with(ReviewingGenerator)
+        self.assertEqual(p.run(dry_run=target, generator=OTHER), 0, out.getvalue())
+        self.assertEqual((p.ran, p.reviews), ([], [self.state / "review" / "review.json"]))
 
     def pusher_with(self, cls, **kw):
         out = io.StringIO()

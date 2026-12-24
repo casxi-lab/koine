@@ -550,10 +550,10 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    image of a commit that holds `ledger/review/` is pinned (item 1); and its own step (running it when
    `ledger` moved, handing its file to the extractor) is the code of the checkout the launchd agent
    runs (`@REPO@` of `launchd/atlas-pusher.plist`, [Pusher](#pusher)), which is moved to such a commit.
-   Then check once: the next run logs `ledger review at …`, `<state>/review/state.json` names the
-   export's tip, and `/quality` lists the review's diagnostics (`ledger-…`). The workflow needs no
-   setting: it runs on main once merged; a manual run (`gh workflow run ledger-review.yml`) is the
-   first check.
+   Then check once: the next run whose review is due logs `ledger review at …` at its end,
+   `<state>/review/state.json` names the export's tip, and `/quality` lists the review's diagnostics
+   (`ledger-…`). The workflow needs no setting: it runs on main once merged; a manual run
+   (`gh workflow run ledger-review.yml`) is the first check.
 10. **The answer files readable by the agent's user** (koine/0.3/A05/T03 D1). The directories of
    `import.answers` (step 9 of [Ledger agent](#ledger-agent)) are under the project group's artifacts
    directory, which belongs to the owner's user: on this Mac the agent's user can read them today only
@@ -618,7 +618,7 @@ agent through the same client, with the same check and the same `--agent-user`
 ```sh
 cd deploy
 python3 -m atlas_pusher                                 # one run, as the launchd agent does
-python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server
+python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server, no review
 python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
 python3 -m atlas_pusher --bundle ../public/data         # upload an existing bundle (no generator named)
 python3 -m atlas_pusher --status                        # the server's commit, schema and bundles
@@ -630,44 +630,62 @@ A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, 
 `~/Documents/Repository`, must resolve onto a mounted volume rather than the system disk) and only one
 run holds the lock. It asks the server for its commit, schema and current bundle; compares
 `git ls-remote` of `main` of koine and every repository the extractor reads with the heads the
-served bundle was generated from, and the server's commit with the bundle's generator; and stops if
-nothing changed. Otherwise it fetches into its own mirror clones (removing the mirror of a
-repository it no longer reads, such as kyma after its deletion), checks out the server's commit in
-its own atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
-`CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
+served bundle was generated from, the server's commit with the bundle's generator, and koine's export
+branch `ledger` and the kept result of the ledger's review with those `last-push.json` names for that
+bundle; and, if nothing changed, generates nothing (one uploaded with `--bundle`, or before
+`last-push.json` named the two, counts as changed once). Otherwise it fetches into its own mirror
+clones (removing the mirror of a repository it no longer reads, such as kyma after its deletion),
+checks out the server's commit in its own atlas clone (running `npm ci` when the lockfile changes),
+runs the extractor there with `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
-fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
+fixed) and uploads it. Then the ledger is reviewed when that is due (below). A failure changes nothing
+on the server and is retried by the next run.
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
 keeps running into the next run; the output written until then goes to `last-failure.log`. A run
 that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT (`launchctl bootout`, logout, Ctrl-C, `Ctrl-\`) kills
-those groups too, logs `stopped by <signal>` and exits 128 + the signal's number without counting a
-failure. Other signals to the pusher do not reach the commands: run by hand in a terminal, job
-control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT) stops and continues the pusher only, not the command it
-waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
+those groups too, the review's included, logs `stopped by <signal>` and exits 128 + the signal's number
+without counting a failure or keeping a result of the review. Other signals to the pusher do not
+reach the commands: run by hand in a terminal, job control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT)
+stops and continues the pusher only, not the command it waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
 running.
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
-[../README.md](../README.md#periodic-review)). Each run also asks `git ls-remote` for koine's export
-branch `ledger`. When its tip differs from the one the last review read, or the generator changed,
-the run goes on even if nothing else changed: after the mirrors are fetched and the generator checked
-out, it runs that checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
-<state>/review/review.json`, and the extractor gets the file (`--ledger-review`), so the review's
-diagnostics are in the bundle and on `/quality`. Exit 0 or 1 (errors found) both give the review's
-result. Any other exit (or none: no Node, the hour's time limit) gives a result of one error
-`ledger-review-failed` saying why, the run goes on and uploads as usual, so `/quality` shows the
-failure; the whole output is in `<state>/review/last-failure.log`. A review that failed so (`failed` in
-`state.json`) runs again in the next run that generates anyway (main or another repository moved), and
-always when the export or the generator changes; it adds no run of its own (the workflow runs it every
-6 hours besides). Without a new export a good result is given to each generation again. To run the
-review at once, delete `<state>/review/state.json`: the next run reviews and generates. A generator without the review (an
-older server commit) gives none, and is not asked again until the export or the generator changes.
-`<state>/review/state.json` holds what the last review read (`ledger`, `generator`, `file`, and
-`failed`, the exit, after a review that could not run).
+[../README.md](../README.md#periodic-review)) takes from 20 minutes to its time limit of an hour, and
+the site does not wait for it (koine DD-506). A run first brings the site up to date as above, handing the
+extractor the result the last review left (`--ledger-review`), so that its diagnostics are in the
+bundle and on `/quality`, which names the export it read. Then, when the review is due, it runs the
+generator checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
+<state>/review/review.json.part --main <commit> --ledger <commit>` (the mirror's two commits by hash, so a
+fetch meanwhile does not change what it reads). While it runs, the run looks every 10 minutes whether the
+site needs another update, and makes it, from the same checkout; when the server's commit changed, the
+log says so and that update waits for the review's end. When the review ends its result is kept
+as `<state>/review/review.json`, and a last look puts it on the site. So a run lasts as long as its
+review, holding the lock: launchd starts no other beside it, and one started by hand logs that the
+lock is held and ends.
+
+- Due: `ledger`'s tip or the generator is not what the last review read, or that review failed, and it
+  ended 3 hours ago or more (`REVIEW_EVERY`; the workflow runs it every 6 hours besides). To have a review
+  at once, delete `<state>/review/state.json`: the next run reviews, and the last result stays on the site
+  until then.
+- Exit 0 or 1 (errors found) both give the review's result. Any other exit, or none (no Node, the
+  hour's time limit, an exception), gives a result of one error `ledger-review-failed` saying why, so
+  `/quality` shows the failure; the whole output is in `<state>/review/last-failure.log`. It changes nothing
+  of what was uploaded, and is not counted among the pusher's failures.
+- An update that fails while a review runs is counted and reported as a failed run is, and the next look
+  tries again.
+- `<state>/review/state.json` holds what the last review read and when it ended (`ledger`, `generator`,
+  `file`, `time`, and `failed`, the exit or null, after one that did not run to its end). A generator
+  without the review (an older server commit) is given no result, `file` is null, and it is asked again
+  when the export or the generator changes.
+- `--dry-run` and `--bundle` review nothing; a dry run takes the last result along. `--force` and
+  `--generator` are runs like launchd's.
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
-  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`; after a failed automatic run
+  `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
+  generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
+  `review/` (above), `lock`; after a failed automatic run
   `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes

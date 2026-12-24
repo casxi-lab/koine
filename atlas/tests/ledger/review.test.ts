@@ -22,7 +22,7 @@ import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
-import { reviewDiagnostics } from '../../ledger/review/file.ts';
+import { reviewDiagnostics, reviewSource } from '../../ledger/review/file.ts';
 import { reviewLine, reviewMain } from '../../ledger/review/main.ts';
 import { expectedTags, MERGE_QUEUE_BRANCH, notCarried, parseRemoteRefs, review, REVIEW_CODES, unexpectedRefs, type RemoteRef, type ReviewOptions } from '../../ledger/review/review.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
@@ -543,7 +543,8 @@ describe('the command and /quality (no 63, 64)', () => {
       { level: 'error', code: REVIEW_CODES.mismatch, message: 'computed again: a difference' },
       { level: 'warning', code: REVIEW_CODES.unexpectedRef, message: 'the branch stray' },
     ];
-    writeFileSync(file, JSON.stringify({ main: rev, diagnostics: mine }));
+    // `ledger` stands for a commit of the export branch: any commit the repository read has gives its time.
+    writeFileSync(file, JSON.stringify({ main: rev, ledger: rev, seq: 7, diagnostics: mine }));
     const env = { ...process.env, CASXI_REPOS: repos, ATLAS_CACHE: 'off' };
     const spies = (['log', 'warn', 'error'] as const).map(m => vi.spyOn(console, m).mockImplementation(() => undefined));
     try {
@@ -553,9 +554,13 @@ describe('the command and /quality (no 63, 64)', () => {
       expect(code).toBe(plain);
       // the review's error is not one of the extractor's own (no error line for it)
       expect(spies[2].mock.calls.slice(errors).map(c => String(c[0])).filter(l => l.includes(REVIEW_CODES.mismatch))).toEqual([]);
-      const read = (x: string) => (JSON.parse(readFileSync(path.join(d, x, 'data', 'core.json'), 'utf8')) as Core).diagnostics;
+      const core = (x: string) => JSON.parse(readFileSync(path.join(d, x, 'data', 'core.json'), 'utf8')) as Core;
+      const read = (x: string) => core(x).diagnostics;
       expect(read('b').slice(-2)).toEqual(mine);
       expect(read('b').slice(0, -2)).toEqual(read('a'));
+      // what the review read, with the export's own time (0.3's DD-506); without the option the bundle has no such entry
+      expect(core('b').ledgerReview).toEqual({ main: rev, ledger: rev, seq: 7, exportedAt: git(path.join(d, 'koine'), 'show', '-s', '--format=%cI', rev) });
+      expect(core('a')).not.toHaveProperty('ledgerReview');
       writeFileSync(file, '{"diagnostics": [{"level": "error", "code": "link-target-missing", "message": "m"}]}');
       expect(await sync(['--ref', `${BUILD}=${rev}`, '--out', path.join(d, 'c', 'data'), '--ledger-review', file], env)).toBe(2);
       expect(String(spies[2].mock.calls.at(-1)?.[0])).toMatch(/--ledger-review .*: diagnostic 1: code is not a code of the ledger/);
@@ -576,5 +581,17 @@ describe('the command and /quality (no 63, 64)', () => {
     expect(bad([{ level: 'error', code: 'link-target-missing', message: 'm' }])).toThrow(/not a code of the ledger/);
     expect(bad([{ level: 'error', code: 'ledger-x', message: '' }])).toThrow(/message/);
     expect(bad([{ level: 'error', code: 'ledger-x', message: 'm', src: { repo: 'nope', path: 'p', sha: 'a'.repeat(40) } }])).toThrow(/src is not/);
+  });
+  it('what the review read, by the same file: the review\'s own summary, and a review that did not run to its end by the key `failed`', () => {
+    const [M, L] = ['a'.repeat(40), 'b'.repeat(40)];
+    const source = (v: Record<string, unknown>) => reviewSource(JSON.stringify({ ...v, diagnostics: [] }));
+    expect(source({ main: M, ledger: L, seq: 12, digest: 'x', ms: 5 })).toEqual({ main: M, ledger: L, seq: 12 });
+    expect(source({ main: M, ledger: null, seq: 0 })).toEqual({ main: M });  // no export branch
+    // as the pusher writes it, the earlier ones too: an exit code, or null at the time limit; the ledger null without an export
+    expect(source({ ledger: L, generator: M, failed: 3 })).toEqual({ ledger: L, failed: true });
+    expect(source({ ledger: L, generator: M, failed: null })).toEqual({ ledger: L, failed: true });
+    expect(source({ ledger: null, generator: M, failed: null })).toEqual({ failed: true });
+    // another form is left out, not refused
+    expect(source({ main: 'x', ledger: 7, seq: '12' })).toEqual({});
   });
 });

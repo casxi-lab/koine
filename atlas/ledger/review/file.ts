@@ -1,11 +1,12 @@
 // The review's result file (`npm run -s ledger:review -- --out <file>`) as the extractor reads it
 // (`npm run sync -- --ledger-review <file>`; koine/0.3/A05/T01 D4, inventory row 63, OD-D279 question 4):
 // the pusher hands it over, and its diagnostics go into the bundle as they are, so /quality shows
-// them. Only the `diagnostics` list is read: each with a level, a code of the ledger (`ledger-…`), a
-// message, and optionally where (a repository key, a path, a commit and a line). Anything else in the
-// file is the review's summary and is not read.
+// them. Of the `diagnostics` list each has a level, a code of the ledger (`ledger-…`), a message, and
+// optionally where (a repository key, a path, a commit and a line). Of the review's summary only what it
+// read is taken (reviewSource: main, the export and its seq, for the bundle's Core.ledgerReview), so that
+// /quality names the export the review stands on, an older one than the bundle's as a rule (0.3's DD-506).
 
-import type { Diagnostic } from '../../shared/model.ts';
+import type { Diagnostic, LedgerReview } from '../../shared/model.ts';
 
 const LEVELS = new Set(['error', 'warning', 'info']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -36,4 +37,22 @@ export function reviewDiagnostics(text: string, repoKeys: readonly string[]): Di
     }
     return d;
   });
+}
+
+/**
+ * What the review of a result file read, by its summary (ledger/review/main.ts), or by the file the pusher writes for a review
+ * that did not run to its end: such a file has the key `failed`, whatever its value (the exit code, null without one), and
+ * its `ledger` may be null (no export). A field missing or of another form is left out: the diagnostics are what the file must have.
+ */
+export function reviewSource(text: string): LedgerReview {
+  const v: unknown = JSON.parse(text);
+  if (!isObj(v)) return {};
+  const commit = (x: unknown) => (typeof x === 'string' && /^[0-9a-f]{40}$/.test(x) ? x : undefined);
+  const main = commit(v.main), ledger = commit(v.ledger);
+  return {
+    ...(main ? { main } : {}),
+    ...(ledger ? { ledger } : {}),
+    ...(ledger && Number.isInteger(v.seq) ? { seq: v.seq as number } : {}),
+    ...(Object.hasOwn(v, 'failed') ? { failed: true as const } : {}),
+  };
 }
