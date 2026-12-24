@@ -73,9 +73,10 @@
 // commit of the run.
 
 import type { Diagnostic, Entity, ProjectId, Project, SourceRef, Version } from '../../shared/model.ts';
-import { parseMd, type MdDoc } from '../../parse/md.ts';
+import type { MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { closedWork, compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
+import { parsePage, remember } from '../lib/memory.ts';
 import { projectNames, ruleHas } from '../lib/projects.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
@@ -99,8 +100,8 @@ export interface StageProject {
   cancelledTables: readonly { path: string; heading: string; depth: number }[];
   /** Whether a dependency cell names only this project's IDs (cross-project prerequisites in the criteria). */
   ownDependenciesOnly: boolean;
-  /** Patterns of retired IDs (anchored) and why each is retired. */
-  retired: readonly { pattern: RegExp; reason: string }[];
+  /** Patterns of retired IDs (anchored), the project name each starts with and why each is retired. */
+  retired: readonly { name: string; pattern: RegExp; reason: string }[];
 }
 
 const WORK = new Set(['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE']);
@@ -159,9 +160,9 @@ export function stageProjects(): StageProject[] {
       ...(name === 'krepi' ? { ledger: LEDGER, cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }] } : { cancelledTables: [] }),
       ownDependenciesOnly: !ruleHas('foreignDependencies', name),
       retired: name === 'kyto' ? [
-        { pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        { name: 'kyma', pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
           reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
-        { pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${streams.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        { name: 'kyto', pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${streams.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
           reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
       ] : [],
     };
@@ -287,8 +288,8 @@ const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
 const sorted = (xs: Iterable<string>) => [...xs].sort();
 
 /** The text without the lines of `span`. */
-function outside(lines: readonly string[], span: [number, number] | undefined): string {
-  return span ? [...lines.slice(0, span[0] - 1), ...lines.slice(span[1])].join('\n') : lines.join('\n');
+function outside(lines: readonly string[], span: [number, number]): string {
+  return [...lines.slice(0, span[0] - 1), ...lines.slice(span[1])].join('\n');
 }
 
 /** One page of a stage: the plan or the status page, the index (milestone undefined) or a milestone's. */
@@ -332,15 +333,48 @@ function stagePages(files: ReadonlyMap<string, string>, docs: ReadonlyMap<string
  */
 export function stageDocuments(files: ReadonlyMap<string, string>, plan: string, legacy = false): { plan: [string | undefined, string][]; state: [string | undefined, string][] } {
   const text = files.get(plan);
-  const pages = stagePages(files, new Map(text === undefined ? [] : [[plan, parseMd(text)]]), plan, legacy);
+  const pages = stagePages(files, new Map(text === undefined ? [] : [[plan, parsePage(text)]]), plan, legacy);
   return { plan: pages.plan.map(x => [x.milestone, x.path]), state: pages.state.map(x => [x.milestone, x.path]) };
 }
 
 /** Where a judgment points: a path and maybe a line. */
 type At = { path: string; line?: number };
 
+/**
+ * The words the prose of a page writes before a slash and a digit: an ID or a range of a project starts with its name
+ * there, so that a page without such a word that ends with the name holds none.
+ */
+const namesIn = (text: string) => remember('stage-names', text,
+  () => [...new Set([...proseLines(text).join('\n').matchAll(/(?<![0-9A-Za-z_-])[0-9A-Za-z_-]+(?=\/\d)/g)].map(m => m[0]))]);
+
+/** The prose of the pages (proseLines), made for a page when it is asked for: most name no ID of a project. */
+class PageProse {
+  private readonly lines = new Map<string, string[]>();
+  private readonly words = new Map<string, readonly string[]>();
+
+  constructor(private readonly texts: ReadonlyMap<string, string>) {}
+
+  paths(): Iterable<string> {
+    return this.texts.keys();
+  }
+
+  /** Whether the page may name an ID that starts with `name` (namesIn). */
+  names(path: string, name: string): boolean {
+    let words = this.words.get(path);
+    if (!words) this.words.set(path, words = namesIn(this.texts.get(path)!));
+    return words.some(word => word.endsWith(name));
+  }
+
+  get(path: string): string[] | undefined {
+    let lines = this.lines.get(path);
+    const text = this.texts.get(path);
+    if (!lines && text !== undefined) this.lines.set(path, lines = proseLines(text));
+    return lines;
+  }
+}
+
 /** Check the stage plans and status pages of one project; push its diagnostics, return its counts. */
-function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<string, MdDoc>, prose: ReadonlyMap<string, string[]>, current: ReadonlySet<string>, ctx: ParseCtx, out: Diagnostic[]): StageCounts {
+function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<string, MdDoc>, prose: PageProse, current: ReadonlySet<string>, ctx: ParseCtx, out: Diagnostic[]): StageCounts {
   const g = grammar(p);
   const name = p.name;
   const switched = input.ledger?.get(name);
@@ -737,24 +771,26 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
   }
   // The retired ID ledger (ADR-0071; sources/id-ledger.ts); a root without the project's stage plans has none to check.
   if (p.ledger && stages.length > 0) checkLedger(input.files, report, p.ledger, input.ledgerDigest);
-  for (const [path, lines] of prose) {
+  for (const path of prose.paths()) {
     // The rendered pages of the export are no documents of koine (koine/0.3/A05/T02 D3).
     if (path.startsWith('snapshot/')) continue;
     const parts = path.split('/');
-    if (p.retired.length > 0 && !retiredExempt(path)) {
-      lines.forEach((text, i) => {
+    if (p.retired.some(r => prose.names(path, r.name)) && !retiredExempt(path)) {
+      prose.get(path)!.forEach((text, i) => {
         for (const r of p.retired) {
           for (const id of sorted(new Set([...text.matchAll(r.pattern)].map(x => x[0])))) report('stage-retired', `${path}:${i + 1}: retired ID ${id}; ${r.reason}`, { path, line: i + 1 });
         }
       });
     }
-    if (parts.includes('history') || parts.includes('decisions')) continue;
+    if (parts.includes('history') || parts.includes('decisions') || !prose.names(path, name)) continue;
+    const lines = prose.get(path)!;
     const body = lines.join('\n');
     const lineOf = (needle: string) => {
       const at = lines.findIndex(l => l.includes(needle));
       return { path, ...(at === -1 ? {} : { line: at + 1 }) };
     };
-    const rest = outside(lines, allowed.get(path));
+    const kept = allowed.get(path);
+    const rest = kept ? outside(lines, kept) : body;
     for (const id of sorted(new Set([...rest.matchAll(g.reference())].map(x => x[0]).filter(x => cancelled.has(x))))) {
       report('stage-cancelled-named', `${path}: cancelled ${name} stage ID ${id} is named outside the cancelled-task tables`, lineOf(id));
     }
@@ -804,18 +840,19 @@ export function retiredExempt(path: string): boolean {
 /** The checks of every project of stageProjects on `input` (each project on its own). */
 export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   const docs = new Map<string, MdDoc>();
-  const prose = new Map<string, string[]>();
+  const texts = new Map<string, string>();
   for (const path of sorted(input.files.keys())) {
     const text = input.files.get(path)!;
-    prose.set(path, proseLines(text));
-    if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parseMd(text));
+    texts.set(path, text);
+    if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parsePage(text));
   }
   for (const [project, sw] of input.ledger ?? []) {
     if (sw.page === undefined) continue;
     const path = renderedPage(project, sw.stage);
-    prose.set(path, proseLines(sw.page));
-    docs.set(path, parseMd(sw.page));
+    texts.set(path, sw.page);
+    docs.set(path, parsePage(sw.page));
   }
+  const prose = new PageProse(texts);
   const diagnostics: Diagnostic[] = [];
   const counts = new Map<ProjectId, StageCounts>();
   const current = currentStatusPages(input.files);

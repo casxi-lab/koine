@@ -53,14 +53,17 @@ import { buildDiffList, diffListCounts, diffListTsv, type DiffRow } from './diff
 import { bareRefGate } from './gate.ts';
 import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
+import { readDocumentRules } from './lib/documents.ts';
 import { isEntryPoint } from './lib/entry.ts';
+import type { GitRepo } from './lib/git.ts';
+import { digestOf, leafMemory } from './lib/memory.ts';
 import { readMetadataRules, withMetadataRules } from './lib/metadata.ts';
 import { OriginMarks } from './lib/origins.ts';
-import { readTableSpec, SPEC_PAGE, withTableSpec } from './lib/spec.ts';
+import { historyRun, LEGACY_FINGERPRINT, readTableSpec, SPEC_PAGE, tableSpec, withTableSpec } from './lib/spec.ts';
 import { projectNames } from './lib/projects.ts';
 import { archivedProjects, liveIds, vocab } from './lib/vocab.ts';
-import { OldReading, type Permit } from './old-reading/index.ts';
-import { EFFECTIVITY_PAGE, effectivityTable, ledgerViewOf, standsOn } from './lib/ledger-view.ts';
+import { OldReading, type OldReadingCount, type Permit } from './old-reading/index.ts';
+import { EFFECTIVITY_PAGE, effectivityTable, ledgerViewOf, standsOn, type LedgerView } from './lib/ledger-view.ts';
 import { claimDiagnostics, lagDiagnostic, shadowDiagnostics, unlinkedPrs } from './ledger-quality.ts';
 import { REPO_KEYS } from './lib/repos.ts';
 import { diagnosticSummary, join, type HistoricalRegisters, type JoinOutput } from './join.ts';
@@ -91,7 +94,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export type Timing = [label: string, ms: number];
 
-async function timed<T>(timings: Timing[], label: string, fn: () => Promise<T>): Promise<T> {
+export async function timed<T>(timings: Timing[], label: string, fn: () => Promise<T>): Promise<T> {
   const t = performance.now();
   try {
     return await fn();
@@ -206,13 +209,33 @@ export async function buildBundle(ctx: ExtractCtx, opts: BundleOptions): Promise
   }
 }
 
+/**
+ * The run's old reading: what it may read at this commit, and the count of its calls (old-reading/; koine/0.3/A02/T01 D3).
+ * The memory of the run, when it has one (a session's; lib/memory.ts), is opened with it: the tables every reader may read
+ * are known from here on, and a change of one of them is a change of every reading. Lines of the pages are left out: no
+ * remembered reader reads them.
+ */
+async function openReading(ctx: ExtractCtx, ledger: LedgerView): Promise<OldReading> {
+  const counter: OldReadingCount[] = [];
+  const old = new OldReading(ledger.rows, counter);
+  const memory = leafMemory();
+  if (!memory) return old;
+  const [{ rules }, { rules: documents }] = await Promise.all([readMetadataRules(ctx), readDocumentRules(ctx)]);
+  const fingerprint = digestOf([
+    tableSpec()?.fingerprint, historyRun(), LEGACY_FINGERPRINT, idKeys(), rules,
+    documents && [documents.categories.map(({ line: _line, ...c }) => c), documents.frozen.map(({ line: _line, ...f }) => f), documents.lifecycles],
+    ledger.rows.map(r => [r.project, r.stage, r.state]),
+  ]);
+  memory.open({ fingerprint, old, counter, oldWith: own => new OldReading(ledger.rows, own), ...(rules ? { rules } : {}), ...(documents ? { documents } : {}) });
+  return old;
+}
+
 async function extractAndJoin(ctx: ExtractCtx, opts: BundleOptions, specDiagnostics: Diagnostic[], ids: BundleIds | undefined): Promise<JoinOutput> {
   const timings = opts.timings ?? [];
   const env = opts.env ?? process.env;
   // The switched projects and their export (koine/0.3/A05/T02 D3), read once before the extractors that share it.
   const ledger = await timed(timings, 'ledger export', () => ledgerViewOf(ctx, env, opts.readExport));
-  // What the old reading may read at this commit, and the count of its calls (old-reading/; koine/0.3/A02/T01 D3).
-  const old = new OldReading(ledger.rows);
+  const old = await openReading(ctx, ledger);
   const [plans, status, adrs, records, docs, components, contracts, timeline] = await timed(timings, 'extract (concurrent)', () => Promise.all([
     timed(timings, '  plans', () => extractPlans(ctx, old)),
     timed(timings, '  status', () => extractStatus(ctx, old)),
@@ -415,6 +438,22 @@ export async function readLedgerAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead'
   return `ADR numbers of the ledger, read as the CI entry reads them at ${ctx.buildHead.slice(0, 7)}: ${adrsRead(refs)}`;
 }
 
+/** What the periodic review of the ledger gives a bundle (`--ledger-review`; koine/0.3/A05/T01 D4): its diagnostics, and what it read. */
+export interface ReviewRead { diagnostics: Diagnostic[]; source: LedgerReview }
+
+/** Read the review's result file; throws when it does not read. */
+export function readReview(file: string): ReviewRead {
+  const text = readFileSync(file, 'utf8');
+  return { diagnostics: reviewDiagnostics(text, REPO_KEYS), source: reviewSource(text) };
+}
+
+/** Put the review into the bundle; the export's time is its commit's own, when the repository read (`build`) has it. */
+export async function addReview(core: JoinOutput['core'], review: ReviewRead, build: GitRepo): Promise<void> {
+  core.diagnostics.push(...review.diagnostics);
+  const exported = review.source.ledger ? await build.commit(review.source.ledger) : undefined;
+  core.ledgerReview = { ...review.source, ...(exported ? { exportedAt: exported.t } : {}) };
+}
+
 /** `npm run sync` with `argv` (the arguments after the script) and `env`; returns the exit code. */
 export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const started = performance.now();
@@ -427,13 +466,10 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     return 2;
   }
   // The periodic review's diagnostics (koine/0.3/A05/T01 D4): read before anything, a file that does not read is a usage error.
-  let review: Diagnostic[] = [];
-  let reviewed: LedgerReview | undefined;
+  let review: ReviewRead | undefined;
   if (opts.ledgerReview !== undefined) {
     try {
-      const text = readFileSync(opts.ledgerReview, 'utf8');
-      review = reviewDiagnostics(text, REPO_KEYS);
-      reviewed = reviewSource(text);
+      review = readReview(opts.ledgerReview);
     } catch (e) {
       console.error(`--ledger-review ${opts.ledgerReview}: ${(e as Error).message}\n${USAGE}`);
       return 2;
@@ -470,13 +506,8 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     const out = await buildBundle(ctx, { generatedAt, diagnostics: opened.diagnostics, timings, stageCounts, linkCounts, env, ...(diffList ? { diffList } : {}) });
     // The extractor's own errors decide the exit code; the review's join the bundle after them.
     const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
-    out.core.diagnostics.push(...review);
-    if (reviewed) {
-      // The export's time is its commit's own, when the repository read has it.
-      const exported = reviewed.ledger ? await ctx.build.commit(reviewed.ledger) : undefined;
-      out.core.ledgerReview = { ...reviewed, ...(exported ? { exportedAt: exported.t } : {}) };
-    }
-    if (review.length > 0) console.log(`ledger review: ${review.length} diagnostic(s) from ${opts.ledgerReview}`);
+    if (review) await addReview(out.core, review, ctx.build);
+    if (review && review.diagnostics.length > 0) console.log(`ledger review: ${review.diagnostics.length} diagnostic(s) from ${opts.ledgerReview}`);
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
     if (opts.diffList !== undefined && diffList?.rows) writeFileSync(opts.diffList, diffListTsv(diffList.rows));
 
@@ -528,7 +559,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
   }
 }
 
-// Run only as the entry point (tests import readHistoricalRegisters, buildBundle and sync).
+// Run only as the entry point (a session, session.ts, and tests import buildBundle and the rest).
 if (isEntryPoint(import.meta.url)) {
   process.exitCode = await sync(process.argv.slice(2));
 }

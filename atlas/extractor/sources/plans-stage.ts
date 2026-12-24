@@ -19,10 +19,11 @@ import type {
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { parsePage } from '../lib/memory.ts';
 import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
 import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import {
   activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
   splitCriteria, stripTicks, uniq,
@@ -166,7 +167,7 @@ export interface JoinedStagePlan {
  * (parse/md.ts). A table right after the H1 is kept.
  */
 export function pageBody(text: string): { line: number; text: string }[] {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const lines = doc.lines.slice();
   if (lines[lines.length - 1] === '') lines.pop();
   const blocks = doc.blocks();
@@ -195,7 +196,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
   }
   const replaced = new Map<number, { end: number; page: MilestonePage }>();
   const used = new Set<MilestonePage>();
-  for (const s of parseMd(text).allSections()) {
+  for (const s of parsePage(text).allSections()) {
     const page = byMilestone.get(/^(\S+)\s/.exec(s.title)?.[1] ?? '');
     if (!page || used.has(page)) continue;
     used.add(page);
@@ -222,7 +223,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
     n = r.end;
   }
   for (const page of pages.filter(p => !used.has(p))) {
-    const title = parseMd(page.text).title ?? posix.basename(page.path, '.md');
+    const title = parsePage(page.text).title ?? posix.basename(page.path, '.md');
     diagnostics.push(diag('warning', 'plan-milestone-page-unlinked', `${page.path}: ${path} has no section for this milestone page`, ctx.src(page.path, 1)));
     if (out[out.length - 1] !== '') emit('', { path: page.path, line: 1 });
     emit(`## ${title}`, { path: page.path, line: 1 });
@@ -256,11 +257,11 @@ export function parseStagePlan(
       const b = where(endLine);
       return ctx.src(a.path, a.line, b && b.path === a.path ? b.line : undefined, anchor);
     };
-    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed, old);
+    const out = parseStage(parsePage(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed, old);
     out.diagnostics.push(...joined.diagnostics);
     return out;
   }
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx, undefined, closed, old);
   if (live) return out;
   out.archived = archiveFacts(doc, path, out.project, out.stage);
