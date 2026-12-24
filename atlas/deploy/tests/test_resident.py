@@ -28,6 +28,7 @@ from .helpers import COMMIT, commit, git, make_remote, write_bundle
 from .test_pusher import HOUR, OTHER, Clock, FakeGenerator, ReviewingGenerator
 from .test_pusher_processes import gone_within
 
+DAY = 24 * HOUR
 Served = test_pusher.EndToEndTest  # not in this module's own classes, whose tests would run again
 
 
@@ -274,10 +275,33 @@ class TurnTest(ResidentTest):
 
         self.assertEqual(self.play(script, settings={"UPLOAD_EVERY": 10**6}), 0, self.out.getvalue())
         between = [b - a for (_, a), (b, _) in zip(turns, turns[1:])]
-        room = [b for (_, a), (b, _) in zip(turns, turns[1:]) if b - a >= 420]
-        self.assertTrue(all(150 <= gap < 500 for gap in between), between)
+        room = [b for (_, a), (b, _) in zip(turns, turns[1:]) if b - a >= 600]
+        self.assertTrue(all(150 <= gap < 700 for gap in between), between)
         self.assertGreaterEqual(len(room), 2)
-        self.assertLessEqual(max(b - a for a, b in zip([turns[0][0], *room], room)), 1800 + 420 + 500)
+        self.assertLessEqual(max(b - a for a, b in zip([turns[0][0], *room], room)), 1800 + 600 + 500)
+
+    def test_a_turn_of_hours_makes_one_bundle_and_leaves_the_lock_free_after_it(self):
+        turns = []
+
+        def script(r):
+            yield 1
+            slow = r.generate
+
+            def generate(*args):
+                began = self.clock.t
+                self.clock.t += 3 * HOUR - 1
+                slow(*args)
+                turns.append((began, self.clock.t))
+
+            r.generate = generate
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 3 * HOUR + 700
+
+        # The daily start is due when the update ends, and has a turn of its own.
+        self.assertEqual(self.play(script, settings={"RENEW_EVERY": 2 * HOUR}), 0, self.out.getvalue())
+        self.assertEqual((len(turns), len(self.started), "from the daily start" in self.lines("generated in")[-1]), (2, 2, True))
+        self.assertGreaterEqual(turns[1][0] - turns[0][1], 600)
 
     def test_one_stays_and_a_second_leaves(self):
         def script(r):
@@ -428,6 +452,31 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
         self.assertEqual(self.lines("the bundle of a new"), ["the bundle of a new generator at the same commits differs from the last one, and is kept; 1 file(s): backlinks.json"])
         self.assertIn("from the daily start", self.lines("generated in")[1])
+
+    def test_the_new_one_waits_while_memory_is_short_for_three_days_at_most(self):
+        short, asked = [2], []
+
+        def pressure():
+            asked.append(self.clock.t)
+            return short[0]
+
+        def script(r):
+            yield 1500
+            self.assertEqual((len(self.started), len(self.lines("the daily start of the generator is due and waits"))), (1, 1))
+            # For the log of the first bundle, and then once a minute.
+            self.assertGreaterEqual(len(asked), 8)
+            self.assertTrue(all(b - a >= 60 for a, b in zip(asked, asked[1:])), asked)
+            short[0] = 1
+            yield 70
+            self.assertEqual(len(self.started), 2)
+            short[0] = 2
+            yield 2800  # due again, and said again; not yet three times a day old
+            self.assertEqual((len(self.started), len(self.lines("the daily start of the generator is due and waits"))), (2, 2))
+            yield 250
+            self.assertEqual(len(self.started), 3)
+
+        self.assertEqual(self.play(script, pressure=pressure, settings={"TICK": 5, "RENEW_EVERY": 1000, "RENEW_BY": 3000}), 0, self.out.getvalue())
+        self.assertEqual((Resident.RENEW_EVERY, Resident.RENEW_BY), (DAY, 3 * DAY))
 
 
 class EndTest(ResidentTest):

@@ -766,23 +766,24 @@ below, again and again, with these differences:
 - A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
   Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site has it.
 - `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
-  left free for 5 seconds, or, after more than a minute, for as long as it was held (at most 10 minutes; at least 7 when it
-  was never free that long in the last half hour); so a run by hand, or what brings this checkout forward every five minutes,
-  gets it in between. The checkout may go forward while an update or a review runs: the pusher has loaded its code, and the
-  generator and the review run from `<state>/atlas/`. Only one such pusher runs at a time (`<state>/resident.lock`; a second
-  logs that and ends).
+  left free for 5 seconds, or, after more than a minute, for as long as it was held, at most 10 minutes; and for 10 minutes
+  when it was never free that long in the last half hour. So a run by hand, or what brings this checkout forward every five
+  minutes, gets it in between, after an extraction of hours too. The checkout may go forward while an update or a review
+  runs: the pusher has loaded its code, and the generator and the review run from `<state>/atlas/`. Only one such pusher runs
+  at a time (`<state>/resident.lock`; a second logs that and ends).
 - It ends with exit 0 when the volume is gone, as below on a stop signal, and with 1 on what it does not expect; launchd
   starts it again within 10 minutes. When its own files are others than it started with (main was merged into this
   checkout), it finishes what it does, a review included, with the code it has, and starts itself anew in the same process.
 - The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
-  takes minutes, as that is read back from the swap: it has the time limit of the whole extraction (an hour), what changes
+  takes minutes, as that is read back from the swap: it has the extractor's time limit (three hours), what changes
   meanwhile is one update after it, and the log says how long it took and how short memory was.
 - A failure is counted and reported as a failed run is, at most once in 10 minutes, and leaves `work/data` and the site as
   they are. A generator that ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two
   such failures in a row, passed over once for the one-off command. A bundle with errors of the repositories is made again
   as soon as one of them changes.
 - Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
-  the last one, the time it was made left out, the log names the files and the new one is kept and uploaded.
+  the last one, the time it was made left out, the log names the files and the new one is kept and uploaded. While memory is
+  short (next item) this waits, with one line in the log, until the generator is 3 days old.
 - The review of the ledger (below) starts when it is due and nothing else is, and runs beside with `<state>/lock` free; it holds
   `<state>/review.lock`, while which nobody checks out another commit of the generator. While macOS says that memory is
   short (`kern.memorystatus_vm_pressure_level` is not 1) it waits, until 24 hours after the last one.
@@ -816,7 +817,9 @@ fixed) and uploads it. Then the ledger is reviewed when that is due (below). A f
 on the server and is retried by the next run.
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
-keeps running into the next run; the output written until then goes to `last-failure.log`. A run
+keeps running into the next run; the output written until then goes to `last-failure.log`. The
+extractor's limit is three hours (`GENERATE_TIMEOUT`): where memory is short it can need more than one, and
+a killed run starts over. A run
 that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT (`launchctl bootout`, logout, Ctrl-C, `Ctrl-\`) kills
 those groups too, the review's included, logs `stopped by <signal>` and exits 128 + the signal's number
 without counting a failure or keeping a result of the review. Other signals to the pusher do not

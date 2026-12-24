@@ -14,17 +14,19 @@ mirrors, checkout, checks, failure count and review; what is different:
 Processes and locks. One resident pusher at a time: <state>/resident.lock, for as long as it lives. <state>/lock is held
 only while it fetches, generates or uploads. What brings the checkout of this code forward (main-sync, every five minutes)
 does so only when it gets this lock at once, and a run by hand takes it too, so it is left free for FREE seconds after each
-turn; after one longer than LONG for as long, and, when it was not free for SYNC in one piece for SYNC_EVERY, for SYNC,
-which is more than the time between two of those tries. <state>/review.lock is held while the review of the ledger runs, with
-<state>/lock free but for the updates of the site meanwhile.
+turn; after one longer than LONG for as long, at most UPLOAD_EVERY, and, when it was not free for SYNC in one piece for
+SYNC_EVERY, for SYNC. Both are ten minutes, more than the time between two of those tries, so one falls into the time after a
+turn of hours too; and a turn makes one bundle: the daily start waits for a turn of its own. <state>/review.lock is held
+while the review of the ledger runs, with <state>/lock free but for the updates of the site meanwhile.
 
 The checkout may so go forward while an update or the review runs. Neither reads it: this process has loaded all of its
 modules at the start, and the generator and the review run from <state>/atlas, which only prepare_generator moves.
 
 What ends it: a stop signal, as one run (the commands' groups are killed, exit 128 + its number); the volume gone, exit 0;
 its own files changed (`code()`, a merge of main), after the turn and the review that is running: it starts itself anew in
-the same process (execv). It goes on with the code it has loaded until then. Whatever else ends it, launchd starts it again within ten minutes. The generator ends with it:
-its group is killed, and when the pusher itself is killed, its input ends (serve.ts).
+the same process (execv), and goes on with the code it has loaded until then. Whatever else ends it, launchd starts it again
+within ten minutes. The generator ends with it: its group is killed, and when the pusher itself is killed, its input ends
+(serve.ts).
 
 Failures. A failed fetch, generation or upload leaves work/data and the site as they are, is counted and reported as a
 failed run is, at most every COUNT_EVERY, and is tried again: a fetch after LOOK, the rest after UPLOAD_EVERY, and a bundle
@@ -36,8 +38,9 @@ system puts that away, and an update takes minutes instead of seconds: it is giv
 is one update after it, and the log says how long each took and how short memory was.
 
 Once a day (RENEW_EVERY), when there is nothing to do, a new generator reads everything at the same commits, and the bundle
-must be the one the old one gave: when it is not, the log names the files, and the new one's is kept. The review waits while
-memory is short (memory_pressure), at most until REVIEW_BY after the last one.
+must be the one the old one gave: when it is not, the log names the files, and the new one's is kept. While memory is short
+(memory_pressure, asked every LOOK when one of the two is due) this waits, at most until the generator is RENEW_BY old, and
+so does the review, at most until REVIEW_BY after the last one.
 """
 
 import calendar
@@ -65,6 +68,9 @@ KOINE = "casxi-build"  # its key in the pusher's sources
 WAKE = "wake.sock"
 HEAP = 2304  # MB: the generator's heap limit (extractor/lib/heap.ts says why it has one)
 SAID = 256  # bytes read of a wake
+# What waits while memory is short, logged once each time.
+RENEWAL_WAITS = "the daily start of the generator is due and waits: memory is short"
+REVIEW_WAITS = "the review of the ledger is due and waits: memory is short"
 
 
 class Failed(PushError):
@@ -261,11 +267,13 @@ class Resident:
     LOOK_ALL = 600  # and at everything
     UPLOAD_EVERY = 600  # from one upload to the next, and from a failed generation or upload to the next try
     COUNT_EVERY = 540  # seconds a failure is not counted again: one run in ten minutes counted once
-    RENEW_EVERY = 24 * 3600
+    RENEW_EVERY, RENEW_BY = 24 * 3600, 3 * 24 * 3600
     REVIEW_BY = 24 * 3600
     FREE = 5  # seconds the lock is left free after a turn
     LONG = 60  # a turn that held it longer leaves it free as long, at most UPLOAD_EVERY
-    SYNC, SYNC_EVERY = 420, 1800  # and for SYNC when it was not free that long in one piece for SYNC_EVERY
+    # And for SYNC when it was not free that long in one piece for SYNC_EVERY: the tries of main-sync are some 5.5 minutes
+    # apart on the shared Mac, the longest of 163 waits for one after a run of the pusher took 6.9.
+    SYNC, SYNC_EVERY = 600, 1800
     TICK = 1  # seconds of a wait: what is due is read from the clock
 
     def __init__(self, pusher, clock=time.monotonic, wait=None, execute=os.execv, pressure=memory_pressure, serve=SERVE):
@@ -280,6 +288,7 @@ class Resident:
         self.rung, self.since = set(), None  # the repositories to fetch for the wakes, and when the first came
         self.look_at = self.look_all_at = self.free_at = self.update_at = self.full_at = self.review_at = clock()
         self.ended = self.roomy = clock()  # the end of the last turn, and of the last SYNC seconds without one
+        self.ask_at, self.short = clock(), False  # when to ask next how short memory is, and the last answer
         self.upload_at = clock() + self.since_upload()
         self.rejected, self.rejected_until = None, 0  # what a bundle with errors was made of
         self.crashes = 0  # failures of the resident generator in a row
@@ -376,8 +385,13 @@ class Resident:
             self.attempt("look", self.look_koine)
         if self.clock() < self.free_at:
             return
-        review = not (self.review_over() or self.update_due() or self.upload_due() or self.renewal_due())
-        if review and not self.review_due():
+        if self.review_over() or self.update_due() or self.upload_due():
+            turn, given = self.turn, ()
+        elif self.renewal_due():
+            turn, given = self.attempt, ("update", self.renew)
+        elif self.review_due():
+            turn, given = self.attempt, ("review", self.start_review)
+        else:
             return
         held = self.p.lock()
         if held is None:
@@ -388,10 +402,7 @@ class Resident:
         if began - self.ended >= self.SYNC:
             self.roomy = began
         try:
-            if review:
-                self.attempt("review", self.start_review)
-            else:
-                self.turn()
+            turn(*given)
         finally:
             held.close()
             self.ended = self.clock()
@@ -405,15 +416,20 @@ class Resident:
         return max(free, self.SYNC) if self.ended - self.roomy >= self.SYNC_EVERY else free
 
     def turn(self):
-        """What is due, one after another, with the lock held."""
+        """What is due of these, one after another, with the lock held."""
         if self.review_over():
             self.attempt("review", self.end_review)
         if self.update_due():
             self.attempt("update", self.update)
         if self.upload_due():
             self.attempt("upload", self.upload)
-        if self.renewal_due():
-            self.attempt("update", self.renew)
+
+    def memory_short(self):
+        """Whether memory is short, asked every LOOK at most."""
+        now = self.clock()
+        if now >= self.ask_at:
+            self.ask_at, self.short = now + self.LOOK, self.pressure() != 1
+        return self.short
 
     def attempt(self, what, do):
         try:
@@ -542,6 +558,7 @@ class Resident:
                                            p.state / "generator.log", self.serve)
                 self.generator.start()
                 self.started = self.clock()
+                self.told.discard(RENEWAL_WAITS)
             root, carries = p.make(at, self.reviewed == at.generator, None if one_off else self.generate)
         except Rejected:
             self.crashes, self.update_at = 0, self.clock()
@@ -606,8 +623,15 @@ class Resident:
     # Once a day -----------------------------------------------------------------------------
 
     def renewal_due(self):
-        return (self.generator is not None and self.made is not None and self.review is None and self.rejected is None
-                and self.clock() - self.started >= self.RENEW_EVERY and not self.wanted())
+        """Whether the generator is a day old and there is nothing to do. Not while memory is short, unless it is RENEW_BY
+        old: reading everything can then take more than an hour, in which the site gets nothing."""
+        if (self.generator is None or self.made is None or self.review is not None or self.rejected is not None
+                or self.clock() - self.started < self.RENEW_EVERY or self.wanted()):
+            return False
+        if self.clock() - self.started < self.RENEW_BY and self.memory_short():
+            self.once(RENEWAL_WAITS)
+            return False
+        return True
 
     def renew(self):
         """A new generator, which reads everything at the same commits: its bundle against the one there."""
@@ -669,13 +693,11 @@ class Resident:
         if (self.review is not None or at is None or now < self.review_at or self.failed - {"review"} or self.update_due()
                 or not p.review_due(at.ledger, at.generator)):
             return False
-        waits = "the review of the ledger is due and waits: memory is short"
         ended = parse_stamp(p.review_state().get("time"))
-        if self.pressure() != 1 and ended is not None and 0 <= p.clock() - ended < self.REVIEW_BY:
-            self.once(waits)
-            self.review_at = now + self.LOOK
+        if ended is not None and 0 <= p.clock() - ended < self.REVIEW_BY and self.memory_short():
+            self.once(REVIEW_WAITS)
             return False
-        self.told.discard(waits)
+        self.told.discard(REVIEW_WAITS)
         return True
 
     def start_review(self):
