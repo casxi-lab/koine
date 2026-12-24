@@ -12,10 +12,32 @@ defaults:
 env:
   MAIN: a9f4c7f8d677b8993ed71651c895222b02011c89
   LEDGER: bdda2db1f94af3eb22646d9bba139053ed600cab
-  NEW: 51489cba33bf8cb0c388852f4fc6f3ee292ddc7d
+  NEW: a698ea3e5488c4c4ccb3047842a1827c018c78ae
   LIVE: a9f4c7f8d677b8993ed71651c895222b02011c89
 
 jobs:
+  locks:
+    name: the locks of a killed git, before the fix and after it
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 用例取 NEW 的；推送程序先用修复前的，再用 NEW 的
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/new" "$NEW"; cd "$RUNNER_TEMP/new"
+          t() { (cd atlas/deploy && python3 -m unittest -k after_one_that_was_killed tests.test_resident); }
+          git checkout -q 51489cba33bf8cb0c388852f4fc6f3ee292ddc7d -- atlas/deploy/atlas_pusher/pusher.py
+          if t > "$RUNNER_TEMP/before.txt" 2>&1; then echo "通过了，不该通过"; cat "$RUNNER_TEMP/before.txt"; exit 1; fi
+          cat "$RUNNER_TEMP/before.txt"; grep -F 'FAILED (errors=2)' "$RUNNER_TEMP/before.txt"
+          git checkout -q "$NEW" -- atlas/deploy/atlas_pusher/pusher.py; t
+
   rehearse:
     name: rehearse the resident pusher
     runs-on: ubuntu-24.04-arm

@@ -60,8 +60,10 @@ await 120 'one-run is there'; code=0; wait "$pusher" || code=$?; echo "exit $cod
 advance "第 7 句。"; from=$(($(wc -l < "$log") + 1)); (cd "$new" && "${run[@]}") >> "$log" 2>&1; echo "one run, exit $?"; tail -n "+$from" "$log"
 for want in 'generating with atlas' 'uploaded: stored'; do tail -n "+$from" "$log" | grep "$want" > /dev/null || { say "no line: $want"; exit 1; }; done
 if tail -n "+$from" "$log" | grep 'generated in'; then say "the pusher that stays ran"; exit 1; fi
-say "and forward again"; rm "$dir/state/one-run"; mark; (cd "$new" && exec "${run[@]}") >> "$log" 2>&1 & pusher=$!
-await 1500 'generated in .*full \(start\)'; sleep 8; advance "第 8 句。"; mark; wake; await 900 'generated in .*incremental'
+say "and forward again, after a kill that left the locks of git"; rm "$dir/state/one-run"; mark
+locks=("$dir/state/atlas/.git/index.lock" "$dir/state/repos/casxi-build/.git/refs/remotes/origin/main.lock"); touch -d '20 minutes ago' "${locks[@]}"
+ (cd "$new" && exec "${run[@]}") >> "$log" 2>&1 & pusher=$!
+await 1500 'generated in .*full \(start\)'; sleep 8; [ "$(grep -c 'took away .*\.lock, which a git that was killed left 2[0-9] minutes ago' "$log")" = 2 ]; for l in "${locks[@]}"; do [ ! -e "$l" ]; done; advance "第 8 句。"; mark; wake; await 900 'generated in .*incremental'
 
 say "a stop"; kill -TERM "$pusher"; code=0; wait "$pusher" || code=$?; echo "exit $code"; tail -1 "$log"; [ "$code" = 143 ]
 sleep 1; ! pgrep -af 'extractor/serve.ts|ledger/review/main.ts' || { say "left behind"; exit 1; }
