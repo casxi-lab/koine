@@ -13,7 +13,7 @@
 //   one of them is there, the record is judged whole, `frozen` and the close side's required keys too, and compared
 //   with the commit `frozen` names. The draft flag of the pull request is not read: it is no fact of git, CI runs no
 //   check when it changes, and the gate gives the same reading in CI, in a working tree and in the writing tool's
-//   readback. CI's merge queue and main judge every single record the commit adds or changes as complete
+//   check of the record. CI's merge queue and main judge every single record the commit adds or changes as complete
 //   (ci/main.ts, `singleDraftGate`).
 // - The file name ends `-single.md` (metadata.md 单份记录, 日期与文件名; it is not renamed from the freeze to the merge),
 //   and a start record converted from one keeps the name and changes the ending to `-start.md` (ADR-0083 decision 9).
