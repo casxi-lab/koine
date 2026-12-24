@@ -44,7 +44,7 @@ export async function checkRecord(git: GitRepo, file: string, text: string, page
     else if (PLAN.test(p) && existsSync(full)) files.set(p, readFileSync(full, 'utf8'));
   }
   // Stand-ins: numbers no prefix has reached, each its own (a list names nothing twice), an ADR's with a file.
-  const numbers = new Map(unfilled.map((p, i) => [`${p.prefix}:${p.label}`, numberSubject(p.prefix, 9999 - i)]));
+  const numbers = new Map(unfilled.map((p, i) => [`${p.prefix}:${p.label}`, numberSubject(p.prefix, 999 - i)]));
   for (const n of numbers.values()) if (n.startsWith('ADR-')) files.set(`docs/decisions/${n.slice('ADR-'.length)}-stand-in.md`, '');
   // A plan change's criteria_reopened is as record.ts keyValue shaped it.
   const head = readHead(text) ?? {};
