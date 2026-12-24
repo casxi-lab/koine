@@ -56,7 +56,7 @@
 | kalyx/0.3/F05/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F06/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 2（recording）；[2026-12-23-f06-t00-batch1](../../progress/history/kalyx/2026-12-23-f06-t00-batch1.md) |
+| kalyx/0.3/F06/T00 | IN PROGRESS | NOT RUN | D1、D2、D4、D5 勾选；批 2（recording）；[2026-12-24-f06-t00-batch2](../../progress/history/kalyx/2026-12-24-f06-t00-batch2.md) |
 | kalyx/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T03 | PLANNED | NOT RUN | 未开工 |
@@ -85,7 +85,7 @@
 | kalyx/0.3/V04/T03 | IN PROGRESS | NOT RUN | 批 2（implementing）；[2026-12-23-v04-t03-batch1](../../progress/history/kalyx/2026-12-23-v04-t03-batch1.md) |
 | kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
-| kalyx/0.3/V05/T01 | IN PROGRESS | NOT RUN | D2、D6 勾选；批 4（review）；[2026-12-24-v05-t01-batch3](../../progress/history/kalyx/2026-12-24-v05-t01-batch3.md) |
+| kalyx/0.3/V05/T01 | IN PROGRESS | NOT RUN | D2、D6 勾选；批 4（fixing）；[2026-12-24-v05-t01-batch3](../../progress/history/kalyx/2026-12-24-v05-t01-batch3.md) |
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
 | kalyx/0.3/V05/T03 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-23-v05-t03-close](../../progress/history/kalyx/2026-12-23-v05-t03-close.md) |
 | kalyx/0.3/V05/T04 | IN PROGRESS | NOT RUN | 批 1（implementing）；[2026-12-23-v05-t04-start](../../progress/history/kalyx/2026-12-23-v05-t04-start.md) |
@@ -211,8 +211,8 @@
 | OD-C134 | 2026-12-24 | 登记 PR 准许把义务所用的私有引理改成公开并列进 `theorems`：证明文件只改 `private` 一词，陈述哈希不变，先在不合并的草稿上实跑，审过由项目会话核；写进共用判据 RF，0.3 以后的精化任务同此 | [2026-12-24-od-c130-plan-change](../../progress/history/kalyx/2026-12-24-od-c130-plan-change.md) |
 | OD-C135 | 2026-12-24 | 登记，不是承诺：0.5 的一条改引新的提交并删去两句已撤回的话，0.6 加三行，0.7 加一条指向其余各行并写明已答复不做的几句 | [2026-12-24-od-c130-plan-change](../../progress/history/kalyx/2026-12-24-od-c130-plan-change.md) |
 | OD-C136 | 2026-12-24 | 整版照表，不逐批问，管到 0.3 关闭：审查人数、轮数、档位照评审分级表，写作代理数与并发不设上限；只有要超出或偏离表时才问，用量仍写进每批的记录 | [2026-12-24-od-c130-plan-change](../../progress/history/kalyx/2026-12-24-od-c130-plan-change.md) |
-| OD-C137 | 2026-12-24 | 拆成两个并行作业：包测试移到新的并行作业，最慢的单个测试拆成几份，检查内容不减；准许 `check.yml` 新增一个作业名，由 `check summary` 等它；原有的必需检查、规则集与时限都不变；新建一行 S 级任务，1 个 PR | — |
-| OD-C138 | 2026-12-24 | `kalyx/0.3/F05/T03` 关闭后，这一行先用它的位子，做完再把总数减到 9，之后照 OD-C124 继续降；这一行是“其间不开新任务”的唯一例外 | — |
+| OD-C137 | 2026-12-24 | 拆成两个并行作业：包测试移到新的并行作业，最慢的单个测试拆成几份，检查内容不减；准许 `check.yml` 新增一个作业名，由 `check summary` 等它；原有的必需检查、规则集与时限都不变；新建一行 S 级任务，1 个 PR | [2026-12-24-od-c137-plan-change](../../progress/history/kalyx/2026-12-24-od-c137-plan-change.md) |
+| OD-C138 | 2026-12-24 | `kalyx/0.3/F05/T03` 关闭后，这一行先用它的位子，做完再把总数减到 9，之后照 OD-C124 继续降；这一行是“其间不开新任务”的唯一例外 | [2026-12-24-od-c137-plan-change](../../progress/history/kalyx/2026-12-24-od-c137-plan-change.md) |
 | OD-C139 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | — |
 
 ## 发现登记
