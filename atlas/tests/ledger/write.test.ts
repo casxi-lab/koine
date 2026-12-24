@@ -27,7 +27,7 @@ import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
 
@@ -185,6 +185,20 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
     expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D02')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
     expect(s.server.events.find(e => e.type === 'batch.open')?.payload).toEqual({ batch: 1, criteria: ['D1', 'D3'], agents: { writers: 1, reviewers: 1, verifiers: 0 } });
     expect(s.server.events.find(e => e.type === 'decision.open' && e.subject === 'OD-D02')?.payload).toMatchObject({ question: 'q, with a comma', options: ['a, b', 'c'], criteria: [`${A}#D1`] });
+  });
+
+  it('slots.set: the preview says the stage N is kept for, and, without --stage, that it is the effectivity table\'s (DD-481)', async () => {
+    const s = setup();
+    await seed(s);
+    const argv = ['slots.set', '--slots', '2', '--decision', 'OD-D01', '--date', '2026-12-07'];
+    const taken = await tool(s, withKoine(s, argv));
+    expect(taken.code, taken.text).toBe(0);
+    expect(taken.text).toContain('0: preview slots.set koine: the guards pass; mode shadow, stage 0.3, expect 0');
+    expect(taken.text).toContain('stage 0.3 is taken from the effectivity table (台账生效表): to keep N for another stage, give --stage');
+    const given = await tool(s, withKoine(s, [...argv, '--stage', '0.4']));
+    expect(given.code, given.text).toBe(0);
+    expect(given.text).toContain('mode shadow, stage 0.4, expect 0');
+    expect(given.text).not.toContain('is taken from the effectivity table');
   });
 
   it('fills actor and the agent the rest; a proof session\'s event goes through the project session (no 3)', async () => {
@@ -416,6 +430,21 @@ describe('numbers (no 16–24)', () => {
     expect(filled(new Map([['f', '{{DD:a}} {{DD:b}}']]), new Map([['DD:a', 'DD-03']])).get('f')).toBe('DD-03 {{DD:b}}');
   });
 
+  it('fill: what is written like a placeholder and is none (a Chinese label, a full-width colon, a lower-case prefix, spaces) is refused with its file and line; nothing taken, no file changed (DD-481)', async () => {
+    const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
+    const texts = { 'a.md': '# a\n\n- {{DD:good}}\n- 见 {{DD:标签}}。\n- {{DD：x}} 与 {{dd:y}}\n', 'b.md': '{{ OD-D: q1 }}\n' };
+    for (const [f, text] of Object.entries(texts)) writeFileSync(path.join(s.koine, f), text);
+    for (const argv of [['a.md', 'b.md'], ['a.md', 'b.md', '--write'], ['b.md']]) {
+      const r = await tool(s, withKoine(s, ['fill', ...argv]));
+      expect(r.code, r.text).toBe(1);
+      const said = r.err.join('\n');
+      for (const at of argv.includes('a.md') ? ['a.md:4: {{DD:标签}}', 'a.md:5: {{DD：x}}', 'a.md:5: {{dd:y}}', 'b.md:1: {{ OD-D: q1 }}'] : ['b.md:1: {{ OD-D: q1 }}']) expect(said).toContain(at);
+      expect(said).not.toContain('{{DD:good}}');
+    }
+    expect(s.server.events).toEqual([]);
+    for (const [f, text] of Object.entries(texts)) expect(readFileSync(path.join(s.koine, f), 'utf8')).toBe(text);
+  });
+
   it('a project in 台账 takes numbers only from its own lease; ADR numbers wait for every project (no 20)', async () => {
     const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
     expect((await tool(s, withKoine(s, ['take', 'KD', '--write']))).text).toContain('other-project-subject');
@@ -499,6 +528,22 @@ describe('id verify and pending (no 21–24)', () => {
     git('commit', '-q', '-m', 'clean');
     const r = await tool(s, ['id', 'verify', '--rev', 'clean', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
     expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain('no collision');
+  });
+
+  it('a number the ledger has is no collision when the branch and main both use it first: neither is told to take another (DD-426)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    // A second branch refers to OD-D54, asked in the ledger, as main does since the branch left it.
+    git('checkout', '-q', '-b', 'refers', git('merge-base', 'topic', 'main').trim());
+    mkdirSync(path.join(repo, 'progress/history/koine'), { recursive: true });
+    writeFileSync(path.join(repo, 'progress/history/koine/2026-11-24-a02-t00-start.md'), '# start\n\n照 OD-D54。\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'refers');
+    s.local = { ...s.local, ledger: { tip: HEX }, events: [stored(1, 'decision.open', 'OD-D54', { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'x' }, { mode: 'ledger' })] };
+    const r = await tool(s, ['id', 'verify', '--rev', 'refers', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).not.toContain('take OD-D55');
     expect(r.text).toContain('no collision');
   });
 
@@ -1530,6 +1575,17 @@ describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发
 });
 
 describe('the command line', () => {
+  it('a usage error says its reason again after the usage: it is the last line of the standard error (DD-519)', async () => {
+    const s = setup();
+    // The case of the finding: only the last lines were read, which spoke of a request sent and not answered.
+    const r = await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--asked-by', 'x']));
+    expect(r.code).toBe(2);
+    const lines = r.err.join('\n').split('\n');
+    const why = 'ledger:write: decision.open needs --tasks, --criteria';
+    expect([lines[0], lines.at(-1)]).toEqual([why, why]);
+    expect(lines).toContain('usage: npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]');
+  });
+
   it('lists, maps and switches', () => {
     const a = parseArgv(['decision.open', 'OD-D02', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
     expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D02'], switches: new Set(['write']) });

@@ -25,7 +25,7 @@ import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
 import { spec } from './agent-fixture.ts';
-import { DAY, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
+import { DAY, MERGED, NOW, PAGES, PLAN, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
 
 afterEach(removeDirs);
 
@@ -442,6 +442,37 @@ describe('numbers (inventory no 13, 24, 25)', () => {
       .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
     expect(await write({ ...five, kosmo: '已回退', krino: '台账' })).toEqual([0, 'none refused']);
   });
+});
+
+describe('only the record written is checked before it is written (DD-479)', () => {
+  it('`--write --no-readback` writes the file: the switch is taken and does nothing (DD-479)', async () => {
+    const s = setup();
+    commitFiles(s.koine, { 'plans/koine-0.3.md': PLAN }, 'plan');
+    const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write', '--no-readback']);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain('--no-readback');
+    expect(status(s)).toBe(`?? progress/history/koine/${SAMPLES.stop.file}\n`);
+  });
+
+  it('errors of other files on the branch, and one the record brings to another record, do not refuse the write: CI judges them (DD-479)', async () => {
+    const s = setup();
+    const head = (kind: string, ...keys: string[]) => ['---', `kind: ${kind}`, `date: ${DAY}`, `task: ${T}`, ...keys, '---', ''].join('\n');
+    const pc = `progress/history/koine/${DAY}-a03-t01-reopen-plan-change.md`;
+    commitFiles(s.koine, {
+      'plans/koine-0.3.md': PLAN,
+      [MERGED]: `${head('batch', 'batch: 1', 'criteria_checked: [D1]', 'budget_used: 1')}\n本批勾选：D1\n\n# 批次记录：${T} 批 1\n\n- 日期：${DAY}\n`,
+      [pc]: `${head('plan-change', `tasks: [${T}]`, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`)}\n# 计划变更记录：重开 D1\n\n- 日期/时区：${DAY}\n`,
+      'docs/broken.md': '# 断链\n\n见 [x](nowhere.md)。\n',
+    }, 'a batch, a plan change reopening D1, a broken link');
+    git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    // The close leaves D1 unchecked: the extractor reports record-criteria-reopened at the plan change.
+    const close = ['record', 'new', 'close', T, '--batch', '2', '--criteria-checked', 'D2,D3,D4', '--result', 'PASS', '--budget-used', '2', '--reviews', REVIEW, '--write'];
+    const asItIs = { now: NOW, real: true };
+    const r = await tool(s, close, asItIs);
+    expect(r.code, r.text).toBe(0);
+    expect(status(s)).toBe(`?? progress/history/koine/${SAMPLES.close.file}\n`);
+    expect(claimsOf(s).map(c => c[2])).toEqual(['checked', 'close']);
+  }, 120_000);
 });
 
 describe('the readback (inventory no 23)', () => {
