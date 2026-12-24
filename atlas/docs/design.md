@@ -97,7 +97,7 @@ scripts/               fixture bundle for the site, golden samples of the slice 
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
-e2e/                   Playwright smoke + screenshots
+e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
 
@@ -178,11 +178,14 @@ Visual language (from the old timeline, fixed per the dataviz method):
   batch 2 (D3 of that task compared them at koine@60e34d26), and the link and document counts under
   “link and document counts”, in the keys it printed (`markdown`, `links`, `anchors` and
   `document_files`, …, `document_unreachable`; D3 of koine/0.3/A01/T02).
-- `e2e/smoke.spec.ts`: every route renders without console errors at 390×844 and 1440×900, light and
-  dark. CI runs it, with `e2e/refresh.spec.ts` (the refresh button) and `e2e/live.spec.ts` (the live
-  channel's strip in the top bar and its marks), on the fixture bundle (`scripts/write-fixture-bundle.ts`)
-  with one worker, in the workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that
-  change `atlas/`; it is not a required check (OD-D459). Most of the other e2e specs are written against the
-  real bundle; all of them run locally (`npm run e2e`). An open page always has a request waiting
+- `npm run e2e` (Playwright, 390×844 and 1440×900): `e2e/smoke.spec.ts` checks that every route renders
+  without console errors, light and dark; the other specs in `e2e/` check what each page shows and does. CI
+  runs the cases `e2e/ci.txt` lists, on the fixture bundle (`scripts/write-fixture-bundle.ts`), in the
+  workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it is not
+  a required check (OD-D459). A case is added in a spec file the list has whole, or by a line of its own; the
+  comment at the end of the list names the cases left out, by the task that replaces them, and
+  `tests/ci/e2e-list.test.ts` checks the list against the specs. The command that starts the dev server
+  writes the fixture bundle first, when there is no bundle: vite may answer 404 for a file written to
+  `public/` once it is up. An open page always has a request waiting
   (`/api/live`, held by the dev server as by the deploy server), so the specs wait with `quiet(page)`
   (`e2e/quiet.ts`: no other request in flight for 500 ms), not with `networkidle`.

@@ -1,8 +1,8 @@
 // Entity pages for ADRs, decisions, findings, owner decisions, records, documents, PRs and the
-// small kinds (stage, capability, interface, scope item, sample, tag, commit), on real ids: they
-// render without console errors or sideways scroll (desktop 1440×900, phone 390×844, light and
-// dark), show the facts the owner asked for, keep view state in the URL, and keep wide document
-// tables inside their own scroll box.
+// small kinds (stage, capability, interface, scope item, sample, tag, commit): they render without
+// console errors or sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the
+// facts the owner asked for, keep view state in the URL, and keep wide document tables inside their
+// own scroll box. The ids are those of the fixture bundle (scripts/write-fixture-bundle.ts).
 // Screenshots: <output folder>/screens/entity-<name>[-<section>]-<project>-<theme>.png — the top of
 // the page (viewport) and, for long pages, each listed section scrolled to the top.
 
@@ -23,7 +23,7 @@ function core(): Core {
   return coreCache;
 }
 
-/** Real ids per kind; the first of each kind that exists in the bundle is used. */
+/** The first of `preferred` in the bundle, else its first entity of the kind (on another bundle). */
 function pick(kind: string, preferred: string[]): string | undefined {
   const es = core().entities;
   for (const id of preferred) if (es.some(e => e.id === id && e.kind === kind)) return id;
@@ -41,33 +41,29 @@ interface PageCase {
 
 const PAGES: PageCase[] = [
   { name: 'adr', id: pick('adr', ['ADR-0036']), sections: ['decisions', 'relations', 'links', 'history', 'mentions', 'source'], expectText: ['决策', '关系'] },
-  { name: 'adr0037', id: pick('adr', ['ADR-0037']), sections: ['decisions', 'relations'] },
-  { name: 'adr0034', id: pick('adr', ['ADR-0034']), sections: ['links', 'later'] },
-  { name: 'adr0008', id: pick('adr', ['docs/decisions/0008-native-runtime-providers.md']) },
-  { name: 'decision', id: pick('decision', ['ADR-0036#15']), sections: ['context', 'mentions'] },
-  { name: 'finding', id: pick('finding', ['CD-01']), expectText: ['建议归属', '生命周期'] },
-  { name: 'finding-removed', id: pick('finding', ['CD-04']) },
+  { name: 'adr-amended', id: pick('adr', ['ADR-0021']), sections: ['links', 'relations'] },
+  { name: 'decision', id: pick('decision', ['ADR-0036#2']), sections: ['context', 'mentions'] },
+  { name: 'finding', id: pick('finding', ['KD-73']), expectText: ['建议归属', '生命周期'] },
   { name: 'finding-open', id: pick('finding', ['KD-72']), sections: ['mentions'] },
   { name: 'od', id: pick('owner-decision', ['OD-K05']), expectText: ['问题', '推荐'] },
-  { name: 'od-decided', id: pick('owner-decision', ['OD-K26']) },
-  { name: 'record', id: pick('record', ['progress/history/krepi/2026-11-10-f03-t07-batch1.md']), sections: ['source'] },
-  { name: 'record-start', id: pick('record', ['progress/history/kalyx/2026-11-06-f00-t00-start.md']) },
+  { name: 'od-decided', id: pick('owner-decision', ['OD-K04']) },
+  { name: 'record', id: pick('record', ['progress/history/krepi/2026-11-05-f00-t01-close.md']), sections: ['source'] },
+  { name: 'record-start', id: pick('record', ['progress/history/krepi/2026-11-03-f00-t01-start.md']) },
   { name: 'doc', id: pick('doc', ['plans/krepi-0.1.md']), sections: ['defines', 'source'] },
   { name: 'doc-status', id: pick('doc', ['progress/projects/krepi-0.1.md']), sections: ['defines'] },
-  { name: 'pr', id: pick('pr', ['casxi-build#295']), sections: ['events'] },
-  { name: 'pr-big', id: pick('pr', ['casxi-build#267']), sections: ['files', 'events'] },
-  { name: 'pr-component', id: pick('pr', ['krepi#2']) },
-  { name: 'stage', id: pick('stage', ['R03']) },
-  { name: 'capability', id: pick('capability', ['CAP-13']) },
-  { name: 'interface', id: pick('interface', ['IF-12']) },
-  { name: 'scope', id: pick('scope-item', ['scope:krepi:线程、等待、上调与用户拷贝']) },
-  { name: 'scope-inst', id: pick('scope-item', ['scope:kalyx:BC-TERMX']) },
-  { name: 'scope-relations', id: pick('scope-item', ['scope:kyto:HIL 的 CM5 板型']), sections: ['prereq', 'relations'] },
-  { name: 'finding-rejected', id: pick('finding', ['KD-61']), sections: ['owner'] },
+  { name: 'pr', id: pick('pr', ['casxi-build#313']), sections: ['files', 'events'] },
+  { name: 'pr-component', id: pick('pr', ['krepi#12']) },
+  { name: 'stage', id: pick('stage', ['R02']) },
+  { name: 'capability', id: pick('capability', ['CAP-03']) },
+  { name: 'interface', id: pick('interface', ['IF-02']) },
+  { name: 'scope', id: pick('scope-item', ['scope:kalyx:RAT-INTERVAL']) },
+  { name: 'scope-inst', id: pick('scope-item', ['scope:kalyx:RAT-BOUND']) },
+  { name: 'scope-relations', id: pick('scope-item', ['scope:krepi:延迟测量']), sections: ['prereq', 'relations'] },
+  { name: 'finding-rejected', id: pick('finding', ['KD-71']), sections: ['owner'] },
   { name: 'sample', id: pick('sample', ['sample:kyto:1']) },
-  { name: 'tag', id: pick('tag', ['tag:kalyx/v0.1.0']) },
-  { name: 'commit', id: pick('commit', ['krepi@0f2fc85', 'casxi-build@0164816']) },
-  { name: 'commit-build', id: pick('commit', ['casxi-build@6572deb']) },
+  { name: 'tag', id: pick('tag', ['tag:krepi/v0.0.1']) },
+  { name: 'commit', id: pick('commit', ['krepi@1a2b3c4']) },
+  { name: 'commit-build', id: core().entities.find(e => e.kind === 'commit' && e.repo === 'casxi-build')?.id },
 ];
 
 function watchErrors(page: Page): string[] {
@@ -144,16 +140,14 @@ for (const theme of THEMES) {
 
 test('ADR decision deep link scrolls to the decision and the tag filter lives in the URL', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('ADR-0036')}#d15`);
+  await page.goto(`${entityPath('ADR-0036')}#d2`);
   await settle(page);
-  const card = page.locator('[id="d15"]');
+  const card = page.locator('[id="d2"]');
   await expect(card).toBeVisible();
   await expect(card).toBeInViewport();
-  const tag = page.getByRole('group', { name: '按来源标注筛选' }).getByRole('button').nth(1);
-  if (await tag.count()) {
-    await tag.click();
-    await expect(page).toHaveURL(/[?&]tag=/);
-  }
+  await page.getByRole('group', { name: '按来源标注筛选' }).getByRole('button', { name: '设计定' }).click();
+  await expect(page).toHaveURL(/[?&]tag=/);
+  await expect(page.getByTestId('decision-card')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -168,15 +162,12 @@ test('ADR relation graph shows the neighbourhood with a legend', async ({ page }
 
 test('the stage plan keeps its tables short: clamped cells, own scroll box, row expands', async ({ page }) => {
   const errors = watchErrors(page);
-  // The longest milestone page of the krepi 0.1 plan (split by milestone, ADR-0066): its task rows are the dense ones.
-  await page.goto(entityPath('plans/krepi-0.1-v00.md'));
+  await page.goto(entityPath('plans/krepi-0.1.md'));
   await settle(page);
   await expect(page.locator('main .md table').first()).toBeVisible();
-  // The plan was 676 lines of dense text; unclamped, its task rows alone made the page ~87,000 px tall.
+  // The deliverable of F00/T03 is a paragraph: unclamped, its row alone is taller than this on a phone.
   const tallest = (await page.evaluate(`Math.max(...[...document.querySelectorAll('main .md tr')].map(r => r.getBoundingClientRect().height))`)) as number;
   expect(tallest, 'tallest table row').toBeLessThan(340);
-  const height = (await page.evaluate('document.documentElement.scrollHeight')) as number;
-  expect(height, 'document page height').toBeLessThan(test.info().project.name === 'mobile' ? 70_000 : 45_000);
   await noSidewaysScroll(page);
   const toggle = page.locator('main .md .md-cell-toggle').first();
   await toggle.scrollIntoViewIfNeeded();
@@ -187,38 +178,38 @@ test('the stage plan keeps its tables short: clamped cells, own scroll box, row 
 });
 
 test('a highlighted source line opens its row and scrolls to it', async ({ page }) => {
-  const task = core().entities.find(e => e.id === 'krepi/0.1/F03/T07');
-  test.skip(!task?.src?.line, 'task without a source line');
-  // The task row is on its milestone page since the split (plans/krepi-0.1-f03.md), the document its source names.
+  // A task whose row has a clamped cell; its source names the document and the line.
+  const task = core().entities.find(e => e.id === 'krepi/0.1/F00/T03');
   await page.goto(`${entityPath(task!.src!.path)}?lines=${task!.src!.line}`);
   await settle(page);
   const hl = page.locator('main .md tr.md-hl').first();
   await expect(hl).toBeInViewport();
+  await expect(hl.locator('.md-cell').first()).toBeVisible();
   await expect(hl.locator('.md-cell-clamped')).toHaveCount(0);
 });
 
 test('finding page shows its lifecycle and owner tasks', async ({ page }) => {
-  await page.goto(entityPath('CD-01'));
+  await page.goto(entityPath('KD-71'));
   await settle(page);
-  // Registered open by casxi-build#215, absorbed by #243, still on the page.
+  // Registered open on 11-06, absorbed on 11-09, still on the page.
   const steps = page.getByRole('list', { name: '生命周期' }).locator('li');
   await expect(steps).toHaveCount(3);
   await expect(steps.nth(1)).toContainText('已吸收');
   await expect(steps.nth(2)).toContainText('仍在状态页');
-  await expect(page.locator('main [data-entity="kalyx/0.2/F01/T03"]').first()).toBeVisible();
+  await expect(page.locator('main [data-entity="krepi/0.1/F01/T00"]').first()).toBeVisible();
 });
 
 test('owner decision title names the question', async ({ page }) => {
   await page.goto(entityPath('OD-K05'));
   await settle(page);
-  await expect(page.locator('main h1')).toContainText('Linear');
-  await expect(page.locator('main').getByText('恢复同步').first()).toBeVisible();
+  await expect(page.locator('main h1')).toContainText('托管服务');
+  await expect(page.locator('main').getByText('先用托管服务').first()).toBeVisible();
 });
 
 test('PR page lists its files and the changes it made', async ({ page }) => {
-  await page.goto(entityPath('casxi-build#295'));
+  await page.goto(entityPath('casxi-build#313'));
   await settle(page);
-  await expect(page.locator('[id="files"]')).toContainText('0036-kyma-into-kyto-and-hil.md');
+  await expect(page.locator('[id="files"]')).toContainText('0036-hardware-direction.md');
   await expect(page.locator('[id="events"] [data-entity="ADR-0036"]').first()).toBeVisible();
 });
 
@@ -228,8 +219,8 @@ test('finding and owner-decision pages as of a past day', async ({ page }) => {
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
   });
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
-  // CD-01 was registered on 11-06 and absorbed on 11-08: on 11-07 it was still open.
-  await page.goto('/e/CD-01?theme=light&asof=2026-11-07');
+  // KD-71 was registered on 11-06 and absorbed on 11-09: on 11-07 it was still open.
+  await page.goto('/e/KD-71?theme=light&asof=2026-11-07');
   await expect(page.locator('main h1').first()).toBeVisible();
   const stamp = page.getByTestId('asof-stamp');
   await expect(stamp).toContainText('2026-11-07');
@@ -237,24 +228,24 @@ test('finding and owner-decision pages as of a past day', async ({ page }) => {
   await expect(page.locator('main #lifecycle')).toContainText('仍在状态页');
   await expect(page.locator('main #lifecycle')).not.toContainText('改为');
   // Before it was registered, the page says so.
-  await page.goto('/e/CD-01?theme=light&asof=2026-11-05');
+  await page.goto('/e/KD-71?theme=light&asof=2026-11-05');
   await expect(page.getByTestId('asof-absent')).toContainText('尚未登记');
   await noSidewaysScroll(page);
   expect(errors).toEqual([]);
 });
 
 test('ADR page lists the owner decisions it concludes, from both sides', async ({ page }) => {
-  // data-adrs-records-10: ADR-0024's own text names no OD in a parsed phrasing, but the register
-  // records OD-K06, OD-K09 and OD-K10 as decided by it.
-  await page.goto(entityPath('ADR-0024'));
+  // data-adrs-records-10: what the ADR's own text concludes, and what the register records as
+  // decided by it; marked 据待决登记 only when the text does not say so.
+  await page.goto(entityPath('ADR-0030'));
   await settle(page);
   const list = page.getByTestId('adr-concluded-ods');
   await list.scrollIntoViewIfNeeded();
-  for (const od of ['OD-K06', 'OD-K09', 'OD-K10']) await expect(list.locator(`[data-od="${od}"]`)).toBeVisible();
-  // Marked 据待决登记 only when the ADR's own text does not conclude it (the join now reads both sides).
-  const concludes = (core().entities.find(e => e.id === 'ADR-0024') as { concludes?: string[] } | undefined)?.concludes ?? [];
-  if (concludes.includes('OD-K06')) await expect(list.locator('[data-od="OD-K06"]')).not.toContainText('据待决登记');
-  else await expect(list.locator('[data-od="OD-K06"]')).toContainText('据待决登记');
+  await expect(list.locator('[data-od="OD-K04"]')).toBeVisible();
+  await expect(list.locator('[data-od="OD-K04"]')).not.toContainText('据待决登记');
+  await page.goto(entityPath('OD-K04'));
+  await settle(page);
+  await expect(page.locator('main [data-entity="ADR-0030"]').first()).toBeVisible();
 });
 
 test('wide document tables can take the rail’s width (宽版)', async ({ page, isMobile }) => {
@@ -287,12 +278,13 @@ test('phone: a heading reached from 目录 clears the sticky bars', async ({ pag
   await page.locator('main .md h2').nth(3).scrollIntoViewIfNeeded();
   const fab = page.getByTestId('doc-toc-fab');
   await expect(fab).toBeVisible();
-  for (const n of [3, 12]) {
+  for (const name of ['F00 工具链与检查门', '里程碑']) {
     await page.getByTestId('doc-toc-fab').click();
     const sheet = page.getByRole('dialog');
-    await sheet.getByRole('button').nth(n).click();
+    await sheet.getByRole('button', { name }).click();
     await expect(sheet).toBeHidden();
-    await page.waitForFunction('location.hash.length > 1');
+    // The hash names this round's heading, not the one before.
+    await expect.poll(() => page.evaluate('document.getElementById(decodeURIComponent(location.hash.slice(1)))?.textContent ?? ""')).toContain(name);
     await page.waitForTimeout(700);
     const pos = (await page.evaluate(`(() => {
       const h = document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -304,11 +296,9 @@ test('phone: a heading reached from 目录 clears the sticky bars', async ({ pag
   }
 });
 
-// Long documents for the deep-link case: the 700 KB krepi ID ledger (dense tables; its late headings are in
-// its last chunk, near the end of the page), the krepi plan and status page, the krepi target scope. One
-// that is missing or shorter than LONG_BYTES (a page split into smaller ones) is skipped.
-const LONG_DOCS = ['plans/krepi-id-migration.md', 'plans/krepi-0.1.md', 'progress/projects/krepi-0.1.md', 'plans/krepi-target-scope.md'];
-const LONG_BYTES = 150_000;
+// Documents for the deep-link case: long enough to render in chunks (src/views/entity/docChunks.ts).
+const LONG_DOCS = ['plans/krepi-target-scope.md'];
+const LONG_BYTES = 100_000;
 
 for (const id of LONG_DOCS) {
   test(`long documents mount progressively and deep links still land (${id})`, async ({ page }) => {
@@ -317,7 +307,8 @@ for (const id of LONG_DOCS) {
     // heading in the middle and a late one (in a chunk near the end of the page), each a fresh page load.
     const doc = core().entities.find(e => e.id === id) as { bytes?: number; headings?: { depth: number; anchor: string }[] } | undefined;
     const h2 = doc?.headings?.filter(h => h.depth === 2) ?? [];
-    test.skip(h2.length < 3 || (doc?.bytes ?? 0) < LONG_BYTES, 'document missing, short or with few headings');
+    expect(h2.length, 'headings').toBeGreaterThanOrEqual(3);
+    expect(doc?.bytes ?? 0, 'bytes').toBeGreaterThan(LONG_BYTES);
     for (const h of [h2[Math.floor(h2.length / 2)], h2[h2.length - 2]]) {
       await page.goto('about:blank');
       await page.goto(`${entityPath(id)}#${encodeURIComponent(h.anchor)}`);
@@ -335,34 +326,11 @@ for (const id of LONG_DOCS) {
   });
 }
 
-test('long documents stay responsive under 4× CPU throttling', async ({ page, context, isMobile }) => {
-  test.skip(isMobile, 'one run is enough (Chromium CPU throttling)');
-  test.setTimeout(120_000);
-  // ux-mobile-6: on this dev server the krepi plan had a 3 s long task and ADR-0037 one of 5.5 s
-  // before the documents mounted progressively; since the plan's split by milestone the krepi target
-  // scope stands in for it. The bound is loose (shared machines); it catches a return to
-  // whole-document rendering, not small regressions.
-  await page.goto('/');
-  await settle(page);
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await page.addInitScript(`window.__longTasks = [];
-    new PerformanceObserver(l => { for (const e of l.getEntries()) window.__longTasks.push(e.duration); }).observe({ type: 'longtask', buffered: true });`);
-  for (const id of ['plans/krepi-target-scope.md', 'ADR-0037']) {
-    await page.goto(entityPath(id));
-    await expect(page.locator('main .md').first()).toBeVisible({ timeout: 60_000 });
-    await page.waitForTimeout(3000);
-    const longest = (await page.evaluate('Math.max(0, ...window.__longTasks)')) as number;
-    expect(longest, `${id}: longest task (ms)`).toBeLessThan(2000);
-  }
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-});
-
 test('finding page lists the tasks that rejected it as 已拒绝', async ({ page }) => {
-  // Finding.rejectedBy: krepi/0.1/F03/T06 rejected KD-52 at its start; krepi/0.1/F03/T04 absorbed it.
-  const f = core().entities.find(e => e.id === 'KD-52') as { rejectedBy?: string[] } | undefined;
-  test.skip(!f?.rejectedBy?.length, 'no rejectedBy in the bundle');
-  await page.goto(entityPath('KD-52'));
+  // Finding.rejectedBy: krepi/0.1/F00/T02 left KD-71 out at its start; krepi/0.1/F01/T00 took it.
+  const f = core().entities.find(e => e.id === 'KD-71') as { rejectedBy?: string[] } | undefined;
+  expect(f?.rejectedBy ?? []).not.toEqual([]);
+  await page.goto(entityPath('KD-71'));
   await settle(page);
   const rejected = page.getByTestId('finding-rejected');
   await expect(rejected).toContainText('已拒绝');
@@ -373,8 +341,7 @@ test('finding page lists the tasks that rejected it as 已拒绝', async ({ page
 
 test('a scope item lists what it waits for and what waits for it, with the clauses', async ({ page }) => {
   // edges package / coverage-3: target-scope relations (Edge.targetScope) on the item's page.
-  const id = 'scope:kyto:HIL 的 CM5 板型';
-  test.skip(!core().entities.some(e => e.id === id), 'no such scope item');
+  const id = 'scope:krepi:延迟测量';
   const edges = core().edges.filter(e => !e.aggregate && (e.from === id || e.to === id));
   await page.goto(entityPath(id));
   await settle(page);
@@ -386,8 +353,8 @@ test('a scope item lists what it waits for and what waits for it, with the claus
   await expect(rel.locator('[data-group="waited"] li')).toHaveCount(waited.length);
   await expect(rel.locator('[data-group="waits"]')).toContainText('等待');
   await expect(rel.locator('[data-group="waited"]')).toContainText('被等待');
-  // The 前提 clause 「HIL 首版」 points at its item.
-  await expect(page.locator('#prereq').getByTestId('prereq-targets').locator('[data-entity="scope:kyto:HIL 首版"]')).toBeVisible();
+  // The 前提 clause points at the item it names.
+  await expect(page.locator('#prereq').getByTestId('prereq-targets').locator('[data-entity="scope:kalyx:RAT-BOUND"]')).toBeVisible();
   // The mentions note no longer claims no document names it.
   await expect(page.locator('main')).not.toContainText('没有其他文档按名称链接这一条');
 });

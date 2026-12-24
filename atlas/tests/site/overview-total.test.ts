@@ -2,6 +2,8 @@
 // version of the active projects, cancelled rows left out, frozen projects left out, closed
 // versions included, and on a past day the counts of that day, read as 当前版本完成 reads them
 // (versionState: the burn-up series, or the tasks' status histories for a version without one).
+// And predecessorAt, which the cards of the frozen projects and the project page read: whether such a
+// project existed on a past day, was frozen by then, and its phase before.
 
 import { describe, expect, it } from 'vitest';
 import type { Core, Entity, StatusCounts, Timeline } from '../../shared/model.ts';
@@ -13,6 +15,7 @@ const atlasModule = () => import(/* @vite-ignore */ site('data/atlas.ts')) as Pr
 const modelModule = () =>
   import(/* @vite-ignore */ site('views/overview/model.ts')) as Promise<{
     totalProgress(atlas: AtlasLike, asOf: string | undefined, burnup: Timeline['burnup'] | undefined): TotalLike;
+    predecessorAt(atlas: AtlasLike, p: Entity, asOf: string | undefined, burnup: Timeline['burnup'] | undefined): { exists: boolean; frozen: boolean; phase?: string };
   }>;
 
 const T = (day: string) => `${day}T12:00:00-08:00`;
@@ -158,5 +161,41 @@ describe('totalProgress (总计完成)', () => {
     expect([d1.counts.total, d1.versions.length, d1.projects.length]).toEqual([0, 0, 0]);
     // The latest day of the series agrees with the bundle's counts.
     expect(totalProgress(atlas, '2026-11-30', burnup).counts).toEqual(totalProgress(atlas, undefined, burnup).counts);
+  });
+});
+
+describe('predecessorAt (a frozen or archived project on a past day)', () => {
+  it('says when it did not exist yet, its phase before the freeze, and frozen from that day on', async () => {
+    // kyma: archived, its rows planned on 11-08. casxi-system: frozen, without versions, first named on 10-02.
+    const kymaTasks = [task('kyma/0.1/S00/T00', [['2026-11-08', 'PLANNED']])];
+    const old = {
+      ...core,
+      entities: [
+        ...core.entities,
+        { ...project('kyma', 'archived', ['kyma@0.1']), frozenAt: { day: '2026-11-12' } },
+        version('kyma@0.1', 'frozen', counts(1, 0), ['kyma/0.1/S00']),
+        milestone('kyma/0.1/S00', kymaTasks.map(t => t.id)),
+        ...kymaTasks,
+        { ...project('system', 'frozen', []), frozenAt: { day: '2026-10-20' } },
+        { id: 'progress/history/system/2026-10-02-s.md', kind: 'record', recordKind: 'other', project: 'system', title: 's', day: '2026-10-02' },
+      ],
+    } as unknown as Core;
+    const atlas = (await atlasModule()).buildAtlas(old);
+    const { predecessorAt } = await modelModule();
+    const at = (id: string, day?: string) => predecessorAt(atlas, atlas.get(id)!, day, burnup);
+    const absent = { exists: false, frozen: false }, frozen = { exists: true, frozen: true };
+    expect(at('kyma', '2026-11-07')).toEqual(absent);
+    expect(at('kyma', '2026-11-08')).toEqual({ exists: true, frozen: false, phase: 'planned' });
+    expect(at('kyma', '2026-11-11')).toEqual({ exists: true, frozen: false, phase: 'planned' });
+    expect(at('kyma', '2026-11-12')).toEqual(frozen);
+    // With a series and a phase history: active until the day before the freeze.
+    expect(at('cas', '2026-11-04')).toEqual({ exists: true, frozen: false, phase: 'active' });
+    expect(at('cas', '2026-11-05')).toEqual(frozen);
+    // Without versions: from the first day any source names it, and no phase.
+    expect(at('system', '2026-10-01')).toEqual(absent);
+    expect(at('system', '2026-10-02')).toEqual({ exists: true, frozen: false, phase: undefined });
+    expect(at('system', '2026-10-20')).toEqual(frozen);
+    // Now, whatever the freeze day.
+    expect(['kyma', 'cas', 'system'].map(id => at(id))).toEqual([frozen, frozen, frozen]);
   });
 });
