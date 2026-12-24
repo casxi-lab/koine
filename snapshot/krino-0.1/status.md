@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | D3 勾选；批 2（recording）；[2026-12-24-e00-t00-batch1](../../progress/history/krino/2026-12-24-e00-t00-batch1.md) |
+| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1、D3、D4 勾选；批 2（recording）；[2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
 | krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
@@ -74,9 +74,9 @@
 | OD-F15 | 2026-12-23 | 一并接受，照原计划做 (Recommended) | [2026-12-23-h00-t01-single](../../progress/history/krino/2026-12-23-h00-t01-single.md) |
 | OD-F16 | 2026-12-23 | 可以，{ } 放到 Shift (Recommended) | — |
 | OD-F17 | 2026-12-23 | 确认，现在公开 (Recommended) | [2026-12-23-h00-t01-single](../../progress/history/krino/2026-12-23-h00-t01-single.md) |
-| OD-F18 | 2026-12-23 | v4.37.1 (Recommended) | — |
-| OD-F19 | 2026-12-23 | 只收所锁版本写的那一种 (Recommended) | — |
-| OD-F20 | 2026-12-23 | 从上游发布那天 (Recommended) | — |
+| OD-F18 | 2026-12-23 | v4.37.1 (Recommended) | [2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
+| OD-F19 | 2026-12-23 | 只收所锁版本写的那一种 (Recommended) | [2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
+| OD-F20 | 2026-12-23 | 从上游发布那天 (Recommended) | [2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
 | OD-F21 | 2026-12-24 | 都同意（选推荐项：这一版不再逐批问，由会话定） | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
 | OD-F22 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
 
@@ -92,7 +92,6 @@
 | FD-04 | 2026-12-08 | OPEN | 立项研究（[I07 的风险](../../docs/research/krino-target/i-interface.md#i07-检查记录面板与可信徽标的数据)） | （中）研究推导与目标全集的落点不同：I07（检查记录面板与可信徽标的数据）只落在 0.4，而 0.1 行模式的 `show <job>` 打印同样的字段与次序（I01），字段次序表实际在 0.1 就要定 | 维持目标全集的落点；记录字段的次序要不要在 0.1 定，在 `krino/0.1/H01/T02` 开工时复核，需要时纳入开工记录或经计划变更 | `krino/0.1/H01/T02` |
 | FD-12 | 2026-12-23 | OPEN | ADR-0087 | （中）上游 Lean 从 v4.38 起不再用 GMP：lean4#16240（提交 `f204aa24`，2026-12-08 合入，已在 v4.38.0-rc2 中，不在 v4.37.1 中）把大数运算改为用 Lean 写成并证明，删去 `USE_GMP` 选项，`.olean` 头的版本由 4 变为 5。负责人第 21 题“开 GMP”、ADR-0087 决策 21 的大数与许可部分，以及 `krino/0.1/E00/T00` D3 的 LGPLv3 登记、`krino/0.1/E02/T00` D4 给 krepi 的 GMP 许可请求、目标全集 0.2 的 GMP 移植（E05）都以引擎用 GMP 为前提；最近一次换次版本就会碰到 | 在 `krino/0.1/E00/T00` D1 请负责人选锁时一并说明：锁 v4.37.x 时 GMP 的各项照做，写明下一次换次版本会碰到；锁 v4.38 或以后时，GMP 部分由负责人重新决定并经计划变更，再告知 krepi（Q-066、LG04、许可分析） | `krino/0.1/E00/T00`、`krino/0.1/E02/T00` |
 | FD-17 | 2026-12-24 | OPEN | krino#5 | （中）`cargo xtask check` 的 `deps` 步骤核对成员继承的依赖版本时，只在一个 Cargo 工作区下测过（`krino@2c8bb80e:xtask/src/deps.rs` 的 `WORKSPACES` 现在只有 `xtask`）。单点变异 u13（任何清单都能向成员提供版本）因此存活：只有一个工作区时它与原写法等价，有了第二个工作区就不等价，而没有测试能看出来 | 把第二个工作区（`crates/`）加进 `WORKSPACES` 的那个 krino PR，同时加一个两个根对同一个包提供不同版本的测试，并重跑 u13 一类的变异；补记（2026-12-24，koine#1854）：更正位置：`WORKSPACES` 定义在 `krino@2c8bb80e:xtask/src/check.rs`，`xtask/src/deps.rs` 只是引用它；严重度由低改为中，测试盲点按 TS-08 至少为中 | `krino/0.1/H01/T00` |
-| FD-18 | 2026-12-24 | OPEN | koine#1888 | （中）重核研究所引的上游源码行时，两条说法对所锁的 v4.37.1 不成立，都属 0.3 的范围，现在没有任务承接。(1) SR-24（E11 的负例，`koine@d109a9685:docs/research/krino-target/e-engine-port.md:904`）：截去末尾字节的 `.olean` 不一定被拒绝，上游读文件时不拿文件长度核对头里写的长度，v4.36.0 也一样；这是读源码的结论，没有运行。(2) SR-33（E14，`koine@d109a9685:docs/research/krino-target/e-engine-port.md:1129`）：带闭包的紧缩区域用“头的第 3 版”不成立，v4.37.1 的头只有第 4 版；用 `dl_iterate_phdr` 找基址这一半成立。照研究的原文写判据或负例会得到错的测试 | 实例化 krino 0.3、写 E11 与 E14 的判据时改用附表 `progress/data/krino-0.1/e00-t00-recheck.tsv` 的结论：负例换成上游确实拒绝的一种损坏，先在主机上实跑确认；换锁到 v4.38 或更新时头是第 5 版，再核一次；补记（2026-12-24，koine#1888）：更正 (1)：SR-24 中“不拿文件长度核对头里写的长度，v4.36.0 也一样”只对 v4.37.1 成立。v4.36.0 的普通 `.olean` 头里没有长度，数据长度由文件长度减去头算出（`lean4@v4.36.0:src/library/module.cpp:584`），只有带闭包的第 3 版才写长度；截短了同样不报错，所以“不一定被拒绝”的结论不变。承接写 `krino/0.1/E00/T00`，只为由它的批 2 记录延后（带任务的记录只能处置由该任务承接的发现） | `krino/0.1/E00/T00` |
 
 ### 已处置
 
@@ -105,3 +104,4 @@
 | FD-14 | 2026-12-23 | ABSORBED | koine#1703 | （低）krino 的 `CONTRIBUTING.md`（`krino@2314da06:CONTRIBUTING.md:118`–`:124`）写着不要点名、链接未公开的仓库，与负责人 2026-11-04 定的“公开仓库里不写这条规则”（`plans/krepi.md` 的“项目边界”）相反；它照立项第 16 题的选项加入，没有点名任何仓库，已随转公开进入公开历史。负责人答第 72 题时已看到，选项说明写的是以后的 PR 可以顺带删 | 下一个改 `CONTRIBUTING.md` 的 krino PR 顺带删去这一节 | `krino/0.1/E00/T00` |
 | FD-15 | 2026-12-23 | ABSORBED | koine#1703 | （低）krino 的 CI（`krino@2314da06:.github/workflows/check.yml`）没有 `timeout-minutes` 与 `concurrency`；仓库公开后，外部 PR 的运行可能长时间占用 runner。fork PR 的审批设置（`all_external_contributors`）已挡住大半 | 由下一个改 CI 的任务加上两项 | `krino/0.1/E00/T00` |
 | FD-16 | 2026-12-23 | RESOLVED | koine#1741 | （低）目标全集与任务行对首次演练的写法不同：`koine@d109a9685:plans/krino-target-scope.md:95` 写所锁版本比 v4.36.0 新时“先做一次 E19 演练”，`docs/research/krino-target/e-engine-port.md` 的 E19 一节另写了从 v4.36 重定基到新版与导出格式 3.2.0 的演练；`krino/0.1/E00/T00` 的任务行只要求在所锁标签上以空补丁序列构建并比较，没有重定基，也没有 3.2.0。该任务照任务行做。补丁序列在 0.1 为空，重定基这时没有内容 | 维持任务行。krino 的下一次计划变更把目标全集那一句改为与任务行一致；3.2.0 的读取在换到 v4.38 或更新的版本之前，由换锁的计划变更安排演练 | — |
+| FD-18 | 2026-12-24 | DEFERRED | koine#1888 | （中）重核研究所引的上游源码行时，两条说法对所锁的 v4.37.1 不成立，都属 0.3 的范围，现在没有任务承接。(1) SR-24（E11 的负例，`koine@d109a9685:docs/research/krino-target/e-engine-port.md:904`）：截去末尾字节的 `.olean` 不一定被拒绝，上游读文件时不拿文件长度核对头里写的长度，v4.36.0 也一样；这是读源码的结论，没有运行。(2) SR-33（E14，`koine@d109a9685:docs/research/krino-target/e-engine-port.md:1129`）：带闭包的紧缩区域用“头的第 3 版”不成立，v4.37.1 的头只有第 4 版；用 `dl_iterate_phdr` 找基址这一半成立。照研究的原文写判据或负例会得到错的测试 | 实例化 krino 0.3、写 E11 与 E14 的判据时改用附表 `progress/data/krino-0.1/e00-t00-recheck.tsv` 的结论：负例换成上游确实拒绝的一种损坏，先在主机上实跑确认；换锁到 v4.38 或更新时头是第 5 版，再核一次；补记（2026-12-24，koine#1888）：更正 (1)：SR-24 中“不拿文件长度核对头里写的长度，v4.36.0 也一样”只对 v4.37.1 成立。v4.36.0 的普通 `.olean` 头里没有长度，数据长度由文件长度减去头算出（`lean4@v4.36.0:src/library/module.cpp:584`），只有带闭包的第 3 版才写长度；截短了同样不报错，所以“不一定被拒绝”的结论不变。承接写 `krino/0.1/E00/T00`，只为由它的批 2 记录延后（带任务的记录只能处置由该任务承接的发现） | `krino/0.1/E00/T00` |
