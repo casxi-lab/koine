@@ -117,7 +117,7 @@ describe('GitHub\'s events through the test service', () => {
     // It wakes for what comes after it first asked; before that the rounds have only their timer.
     const before = await status('the first answer of the run table', s => s.inbound?.wake?.cursor !== undefined && s.inbound?.backfill?.github !== undefined);
     expect(before.inbound).toMatchObject({ backfill: { github: { reason: 'GitHub\'s rate limit: wait 600 s', tries: 1 } }, wake: { cursor: 0 } });
-    expect([before.inbound.wake.woken, before.reconcile?.through]).toEqual([undefined, undefined]);
+    expect([before.inbound.wake.woken, before.reconcile?.through]).toEqual([undefined, ready.since]); // no round yet
 
     const work = path.join(d, 'pr');
     await git(d, 'clone', '-q', ready.origin, work);
