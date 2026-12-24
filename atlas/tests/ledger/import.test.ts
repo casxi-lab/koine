@@ -26,7 +26,7 @@ import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
 import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
-import { alternate, ANSWERS_UNREAD, founded, Mirror, type MirrorState } from '../../ledger/import/mirror.ts';
+import { alternate, ANSWERS_UNREAD, founded, Mirror, UNEXPECTED, type MirrorDeps, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
@@ -567,12 +567,47 @@ describe('the import of the five samples (D1: no 1–22)', () => {
   });
 });
 
+/** `f` started with a stand-in first on PATH in git's place: a shell script of `body`. */
+function gitAs<T>(body: string, f: () => T): T {
+  const dir = tmp();
+  writeFileSync(path.join(dir, 'git'), `#!/bin/sh\n${body}\n`);
+  chmodSync(path.join(dir, 'git'), 0o755);
+  const before = process.env.PATH;
+  process.env.PATH = `${dir}${path.delimiter}${before}`;
+  try {
+    return f();
+  } finally {
+    process.env.PATH = before;
+  }
+}
+
 describe('reading a commit (tree.ts)', () => {
   it('cat-file is killed past its time limit, and the read fails (review 1 L4)', LIMIT, async () => {
     const r = new Repo();
     const blob = git(r.work, 'rev-parse', 'HEAD:docs/governance/metadata.md');
-    await expect(catFile(r.work, [blob], 0)).rejects.toThrow(/no answer in 0 ms; killed/);
+    // a git that never answers: it cannot end before its limit (DD-443; a git that ended is read, however late: exec.test.ts)
+    await expect(gitAs('exec sleep 600', () => catFile(r.work, [blob], 300))).rejects.toThrow('git cat-file --batch: killed (SIGKILL): its time limit of 300 ms passed');
     expect((await catFile(r.work, [blob])).get(blob)).toBe(METADATA);
+  });
+
+  it('cat-file ends with 0 and fewer answers than names, or one cut short: the read fails, no text of it is given (DD-511)', LIMIT, async () => {
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
+    const read = (out: string) => gitAs(`printf '${out}'`, () => catFile('.', [a, b])).then(m => Object.fromEntries(m), String);
+    const whole = `${a} blob 3\\nabc\\n`;
+    const none = (header: string) => `GitReadError: git cat-file --batch: exit 0: no whole answer for ${b}: ${JSON.stringify(header)}`;
+    expect(await read(`${whole}${b} blob 2\\nxy\\n`)).toEqual({ [a]: 'abc', [b]: 'xy' });
+    expect(await read(`${whole}${b} missing\\n`)).toEqual({ [a]: 'abc' });
+    expect(await read(whole)).toBe(none(''));
+    expect(await read(`${whole}${b} blo`)).toBe(none(`${b} blo`));
+    expect(await read(`${whole}${b} blob 2\\nx`)).toBe(none(`${b} blob 2`));
+    expect(await read(`${whole}${b} blob 2\\nxy`)).toBe(none(`${b} blob 2`));
+  });
+
+  it('cat-file answers `missing` for a path with a space: it is left out, and the names after it keep their own texts', LIMIT, async () => {
+    const r = new Repo();
+    const at = (p: string) => `HEAD:${p}`;
+    const page = at('docs/governance/metadata.md');
+    expect([...(await catFile(r.work, [at('no such page.md'), page]))]).toEqual([[page, METADATA]]);
   });
 });
 
@@ -1048,8 +1083,8 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
    * and the reconciler; `pair()` makes another mirror and reconciler with empty states (both state
    * files lost) on the same ledger and clone.
    */
-  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource; rows?: Record<string, string>; on?: { r: Repo; since: string } } = {}) {
-    // `on`: the main of another world, with a ledger, an agent and states of its own.
+  function world(o: { before?: (r: Repo) => void; confirmed?: Confirmed[]; answers?: AnswerSource; rows?: Record<string, string>; on?: { r: Repo; since: string }; mirror?: (r: Repo) => Partial<MirrorDeps> } = {}) {
+    // `on`: the main of another world, with a ledger, an agent and states of its own. `mirror`: what the mirror has otherwise.
     const r = o.on?.r ?? new Repo({}, {}, { remote: true });
     o.before?.(r);
     const rows = o.rows ?? { koine: '影子' };
@@ -1068,7 +1103,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
           const t = reconciler?.reconciledThrough();
           return typeof t === 'string' ? t : undefined;
         },
-        confirmed: o.confirmed ? () => o.confirmed! : undefined, answers: o.answers, now: () => '2026-12-06T12:00:00Z', log: m => logs.push(m),
+        confirmed: o.confirmed ? () => o.confirmed! : undefined, answers: o.answers, now: () => '2026-12-06T12:00:00Z', log: m => logs.push(m), ...o.mirror?.(r),
       });
       reconciler = new Reconciler({
         spec: () => spec, git: cli(), events: () => l.store.mirror(), write: compute => l.agent.runInternal('reconciler', RECONCILER_ACTOR, compute),
@@ -1158,7 +1193,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     // the import at the start: 40 drafts written, then the agent stops
     const w = world();
     const st: { s?: MirrorState } = {};
-    await expect(cutMirror(w, 40, st).tick()).rejects.toThrow(/the agent stopped/);
+    expect(await cutMirror(w, 40, st).tick()).toMatchObject({ stopped: UNEXPECTED });
     expect(st.s).toBeUndefined();
     const lacks = async () => {
       const have = new Set(w.l.store.mirror().map(e => e.id));
@@ -1180,13 +1215,19 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     });
     expect(await v.reconciler.tick()).toMatchObject({ reconciled: 1 });
     const vs: { s?: MirrorState } = { s: JSON.parse(JSON.stringify(v.state())) as MirrorState };
-    await expect(cutMirror(v, 1, vs, () => v.reconciler.reconciledThrough() as string).tick()).rejects.toThrow(/the agent stopped/);
+    const cut = cutMirror(v, 1, vs, () => v.reconciler.reconciledThrough() as string);
+    expect(await cut.tick()).toMatchObject({ stopped: UNEXPECTED });
     const n = v.l.server.events.length;
     const lost = cutMirror(v, Infinity, {});
     expect(await lost.tick()).toMatchObject({ stopped: 'state-lost' });
     expect(lost.held()).toBeUndefined();
     expect(lost.alarmNow()?.reason).toMatch(/lacks 2 of the mirror's events/);
     expect(v.l.server.events.length).toBe(n);
+    // with its state kept, the mirror whose write was cut short writes the rest at its next round (DD-471)
+    expect(vs.s?.alarm).toMatchObject({ code: UNEXPECTED, reason: `${v.r.head().slice(0, 8)}: the agent stopped` });
+    expect(await cut.tick()).toEqual({ imported: [], mirrored: 1 });
+    expect(v.l.server.events.length).toBe(n + 2);
+    expect(vs.s).not.toHaveProperty('alarm');
   });
 
   it('a confirmed wait of an IN PROGRESS row holds at the import commit only; the mirror does not write it again (verification 1 N2)', LIMIT, async () => {
@@ -1292,6 +1333,115 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     h.back();
     await w.agentRound();
     expect([w.state()?.through, w.reconcileState()?.through]).toEqual([w.r.head(), w.r.head()]);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+  });
+
+  it('an effectivity table that does not read on a commit of main: the reconciler\'s alarm code in both cells of the agent\'s status, logged once, until the mirror reads it (DD-471)', LIMIT, async () => {
+    let repaired = false;
+    const w = world({
+      mirror: r => {
+        const g = new CliGit(r.clone!);
+        const show = g.show.bind(g);
+        g.show = async (c, p) => (repaired ? (await show(c, p))?.replace('| 0.3 | 暗 |', '| 0.3 | 影子 |') : show(c, p));
+        return { git: g };
+      },
+    });
+    await w.agentRound();
+    const [n, k] = [w.l.server.events.length, w.logs.length];
+    const c = w.r.table({ koine: '暗' });
+    await w.agentRound();
+    await w.agentRound();
+    const why = { code: 'effectivity', reason: expect.stringMatching(new RegExp(`^${c.slice(0, 8)}: the effectivity table does not read: .*暗`)) };
+    expect(await w.l.alarms()).toEqual([expect.objectContaining(why), expect.objectContaining(why)]);
+    expect(w.logs.slice(k)).toEqual([expect.stringMatching(/^ledger import: "effectivity" "/)]);
+    expect([w.state()?.through, w.reconcileState()?.through, w.l.server.events.length]).toEqual([w.since, c, n]);
+    repaired = true;
+    await w.agentRound();
+    expect(w.state()?.through).toBe(c);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+  });
+
+  it('any other error thrown at the first import, while a commit\'s events are computed or in the rebuild: the alarm `unexpected` in both cells, logged once, nothing written, gone when the mirror moves on (DD-471)', LIMIT, async () => {
+    let broken = true;
+    const w = world({
+      mirror: () => ({
+        planAt: () => {
+          if (broken) throw new TypeError('no plan in this test');
+          return plan;
+        },
+      }),
+    });
+    /** Two rounds stopped there: one alarm, one line in the log, and none of the mirror's events. */
+    const stopped = async (at: string, round = w.agentRound) => {
+      const [n, k] = [w.l.server.events.length, w.logs.length];
+      await round();
+      await round();
+      const why = expect.objectContaining({ code: UNEXPECTED, reason: `${at}: no plan in this test` });
+      expect(await w.l.alarms()).toEqual([why, why]);
+      expect(w.logs.slice(k)).toEqual([`ledger import: "${UNEXPECTED}" "${at}: no plan in this test"`]);
+      expect(w.after(n).filter(e => e.mode === 'derived')).toEqual([]);
+    };
+    await stopped(`the import at ${w.since.slice(0, 8)}`);
+    expect(w.state()).toBeUndefined();
+    broken = false;
+    await w.agentRound();
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    // a commit followed: thrown inside the agent's write, whose queue goes on
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    broken = true;
+    await stopped(c.slice(0, 8));
+    expect([w.state()?.through, w.reconcileState()?.through]).toEqual([w.since, c]);
+    broken = false;
+    await w.agentRound();
+    expect(w.state()?.through).toBe(c);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    // the state lost
+    broken = true;
+    const again = w.pair();
+    await stopped(`rebuilding the import's state at ${w.since.slice(0, 8)}`, again.agentRound);
+    expect(again.st.mirror).toBeUndefined();
+    broken = false;
+    await again.agentRound();
+    expect(again.st.mirror?.through).toBe(c);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+  });
+
+  it('a state that does not save, of the import or of a commit followed: the alarm `unexpected`, logged once, goes when it saves, main where it was (DD-471; review 1 L1, verification 1 L1)', LIMIT, async () => {
+    const st: { s?: MirrorState } = {};
+    let full = 1; // how many saves fail
+    const save = (x: MirrorState) => {
+      if (full > 0) {
+        full--;
+        throw new Error('no space left on device');
+      }
+      st.s = JSON.parse(JSON.stringify(x)) as MirrorState;
+    };
+    const w = world({ mirror: () => ({ state: { load: () => st.s, save } }) });
+    expect(await w.mirror.tick()).toMatchObject({ stopped: UNEXPECTED });
+    expect(st.s?.alarm).toMatchObject({ code: UNEXPECTED, reason: `the import at ${w.since.slice(0, 8)}: no space left on device` });
+    await w.agentRound();
+    await w.agentRound();
+    expect(st.s).toMatchObject({ through: w.since });
+    expect(st.s).not.toHaveProperty('alarm');
+    const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
+    full = 1;
+    await w.agentRound();
+    const [n, why] = [w.l.server.events.length, expect.objectContaining({ code: UNEXPECTED, reason: `${c.slice(0, 8)}: no space left on device` })];
+    expect(st.s?.through).toBe(c);
+    expect(await w.l.alarms()).toEqual([why, why]);
+    await w.agentRound();
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
+    expect(st.s).not.toHaveProperty('alarm');
+    expect(w.l.server.events.length).toBe(n);
+    // no save for some rounds: the alarm's own does not either, which the first round throws
+    const d = w.r.merge(w.r.edit(PAGE, '| 批 1 开了；', '| 已开工，未勾选；'));
+    const k = w.logs.length;
+    full = Infinity;
+    for (let i = 0; i < 3; i++) await w.agentRound();
+    expect(w.logs.slice(k)).toEqual([`ledger import: "${UNEXPECTED}" "${d.slice(0, 8)}: no space left on device"`, 'ledger import: no space left on device']);
+    full = 0;
+    await w.agentRound();
+    expect(st.s?.through).toBe(d);
     expect(await w.l.alarms()).toEqual([undefined, undefined]);
   });
 

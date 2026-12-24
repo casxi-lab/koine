@@ -275,7 +275,7 @@ class UploadTest(ServerCase):
         status, h, _ = self.s.call(self.s.upload, "PUT", "/api/bundle", None,
                                    {"Authorization": f"Bearer {TOKEN}", "Transfer-Encoding": "chunked"})
         self.assertEqual(status, 411)
-        status, answer = self.s.put(b"", {"Content-Length": str((64 << 20) + 1)})
+        status, answer = self.s.put(b"", {"Content-Length": str((128 << 20) + 1)})
         self.assertEqual(status, 413)
         self.assertEqual(answer["commit"], COMMIT)
 
