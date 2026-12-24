@@ -28,6 +28,15 @@ export const KRINO_METADATA = readFileSync(new URL('../fixtures/ledger/metadata.
 /** The same with kyklo founded (sample values): a project the code names in none of its tables (koine/0.4/A05/T02). */
 export const KYKLO_METADATA = KRINO_METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `G`、`C`、`A`、`F` | `[A-Z]{1}[0-9]{2}` |');
 
+/**
+ * The text of an answer file that keeps the key table of metadata.md, 负责人的回答文件 (invented values), with `o`'s
+ * keys in place of its own; one given as undefined is left out.
+ */
+export const answerText = (o: Record<string, unknown> = {}): string => `${JSON.stringify({
+  answer_id: 'koine-20261207T1200Z', number: ['OD-D02'], task: '-', tool: 'AskUserQuestion', asked_by: '样例会话', answered_before: '2026-12-07T12:00:00Z',
+  answers: [{ header: '样例', question: '样例题？', options: [{ label: 'a', description: '样例' }, { label: 'b', description: '样例' }], answer: 'a' }], ...o,
+}, null, 2)}\n`;
+
 export const A = 'koine/0.3/A05/T00';
 export const ACTOR = { session: 'project', label: 'calculator-12' };
 

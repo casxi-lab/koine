@@ -8,8 +8,9 @@
 //   itself; its checkpoints, milestones and tasks (criteria are part of their task's document); its
 //   findings; a history record by its `task`, then the items of its `tasks`, the first that belongs to
 //   a stage (a task, milestone or checkpoint by its version, a criterion by its task's, a version
-//   itself); an owner decision by the status page it is on (`src.path` is a version's `statusPage`),
-//   else by the first of its `tasks` that belongs to a stage;
+//   itself); an owner decision by the stage whose register holds it (its `ledger.stage` of one read
+//   from the ledger, else the status page it is on: `src.path` is a version's `statusPage`), else by
+//   the first of its `tasks` that belongs to a stage;
 // - `adr-NN`: ADRs by number, 100 to a group (`adr-00` is ADR-0000–ADR-0099), each decision with its ADR
 //   (a decision whose ADR is no entity, or an ADR without a number, is `other`);
 // - `pr`: pull requests;
@@ -101,10 +102,11 @@ export function searchGroupOf(entities: readonly Entity[]): (id: EntityId) => st
         return 'nostage';
       }
       case 'owner-decision': {
-        const page = e.src?.path;
-        const byPage = page === undefined ? undefined : stage(versionOfPage.get(page));
-        if (byPage) return byPage;
-        for (const t of (e as OwnerDecision).tasks ?? []) {
+        const od = e as OwnerDecision;
+        const page = od.src?.path;
+        const byRegister = stage(od.ledger?.stage !== undefined ? `${od.project}@${od.ledger.stage}` : page === undefined ? undefined : versionOfPage.get(page));
+        if (byRegister) return byRegister;
+        for (const t of od.tasks ?? []) {
           const s = stageOfWork(t);
           if (s) return s;
         }

@@ -11,8 +11,11 @@
 //   project's pointer page points at the finding's entry instead (OD-D250 question 1; ADR-0082 decision 19).
 // - inLedgerMark: a row of a closed koine stage's page whose finding the ledger imported (OD-D248 question 6; ADR-0082
 //   decisions 15–17) is marked 在台账, linked to the finding's entry.
+// - cellSrc, statusPageAt, sourcePageAt: where the row of a finding or a decision is on koine's main, for the links of its
+//   cells and of its history: a row read from the ledger names the rendered page or an event's line in `src`
+//   (koine/0.4/A05/T04 D1).
 
-import type { Criterion, LedgerInfo, RepoInfo, SourceRef } from '@shared/model';
+import type { Criterion, Doc, Entity, Finding, LedgerInfo, OwnerDecision, RepoInfo, SourceRef, Time } from '@shared/model';
 import { refLine, refSeq, seqLine } from '@shared/ledger-refs';
 import { commitUrl, repoBaseUrl, sourceUrl } from './github';
 
@@ -86,4 +89,39 @@ export function inLedgerMark(docPath: string | undefined, id: string, info: Ledg
   const at = docPath ? pageStage(docPath) : undefined;
   if (!at || at[0] !== 'koine' || !info?.closedStageFindings) return undefined;
   return info.closedStageFindings[id] === `koine/${at[1]}` ? id : undefined;
+}
+
+/** What of a finding or a decision says where its row is. */
+type RegisterRow = Pick<Finding, 'kind' | 'project' | 'src' | 'version'> | Pick<OwnerDecision, 'kind' | 'project' | 'src' | 'ledger'>;
+
+/**
+ * Where the links in the cells of a finding or a decision start from (MarkdownView's `docPath` and `sha`): its source, but
+ * for a row read from the ledger the status page of its stage, from whose place the extractor writes the cells
+ * (extractor/sources/ledger-registers.ts). That one has no commit: its links to files are main's, not the `ledger` branch's.
+ * A decision of a bundle that does not say its stage yet keeps its source.
+ */
+export function cellSrc(e: RegisterRow): Pick<SourceRef, 'path'> & Partial<SourceRef> | undefined {
+  if (!e.src || !/^(?:snapshot|events)\//.test(e.src.path)) return e.src;
+  const stage = e.kind === 'finding' ? e.version?.slice(e.version.indexOf('@') + 1) : e.ledger?.stage;
+  return stage ? { path: `progress/projects/${e.project}-${stage}.md` } : e.src;
+}
+
+/**
+ * The status page the row of a finding or a decision was on at `t`: its source when that is one, else (a row read from the
+ * ledger, a decision a data file or a record states) the one of its project's stage pages that was added last by then (of
+ * two added at once, the later stage's).
+ */
+export function statusPageAt(e: Pick<RegisterRow, 'project' | 'src'>, t: Time | undefined, docs: Iterable<Pick<Doc, 'path' | 'created'>>): string | undefined {
+  if (e.src && /(?:^|\/)progress\/projects\//.test(e.src.path)) return e.src.path;
+  const at = Date.parse(t ?? '');
+  const pages = [...docs].flatMap(d => {
+    const since = Date.parse(d.created?.t ?? ''), [project, stage] = pageStage(d.path) ?? [];
+    return project === e.project && stage !== undefined && since <= at ? [{ path: d.path, since, stage }] : [];
+  });
+  return pages.sort((a, b) => b.since - a.since || b.stage.localeCompare(a.stage, 'en', { numeric: true }))[0]?.path;
+}
+
+/** The page of koine an entity was read from as it was at `t`: statusPageAt for a finding or a decision, else its source. */
+export function sourcePageAt(e: Entity, t: Time | undefined, docs: Iterable<Pick<Doc, 'path' | 'created'>>): string | undefined {
+  return e.kind === 'finding' || e.kind === 'owner-decision' ? statusPageAt(e, t, docs) : e.src?.path;
 }

@@ -1,0 +1,66 @@
+location	class	before	after	basis
+plans/krepi-0.1-f00.md:22	其他	-	| krepi/0.1/F00/T10 | QEMU 启动套件运行窗口的缩短（KD-397；负责人 2026-12-24 定 OD-K180、OD-K185，[计划变更记录](../progress/history/krepi/2026-12-24-f00-t10-plan-change.md)）：`cargo xtask qemu-boot` 与 `cargo xtask suite` 的 22 个启动用例共 30 次运行，每次等满固定的 20 s 窗口；先量各用例实际多久写完转录，再缩短 krepi `tools/src/qemu_boot.rs` 的 `RUN_WINDOW`，`suites.toml` 中这些用例的 `timeout`、单元测试、文档与注释中写着 20 s 窗口的各处随改 | `krepi/0.1/F00/T09` | D1：测量。在 CI 用的托管 runner 上，对 22 个用例各量从 QEMU 启动到转录写完最后一个字节的时间，每个用例至少 10 次独立启动，取自至少 3 次 CI 运行；每个用例的次数、最大值与运行 ID 写入历史记录。只为测量加的代码可以不合并，它所在的分支不计入本行的 PR 数。<br>D2：新窗口取同时满足下列两条的最小整秒，要取大一些的写明理由，仍不超过 16 s：不小于 D1 最大值的 1.5 倍；不小于各镜像自己写定的判定上限（`budget-schedule` 为 10 s）加从 QEMU 启动到该镜像写出 `CASXI_TEST image=…` 一行的最大用时（随 D1 一并量）再加 2 s。算式与取值写入历史记录。照两条算出的最小整秒大于 16 s 时停下问负责人。<br>D3：读数。待合并 head 与合并后 main 的推送运行上，`qemu boot suite` 与 `suite` 两个作业都通过，墙钟各不超过 580 s（作业时限的 80% 为 672 s）；待合并 head 上两个作业另重跑 2 次（2 个作业 × 30 次运行 × 3 轮，合计 180 次启动，只计这 22 个用例），没有一次因窗口太短而失败（运行到窗口时结束，转录是期望记录的前一段、缺末尾）；重跑的墙钟一并写入历史记录。<br>D4：窗口的数只在 `RUN_WINDOW` 一处定义，`suites.toml` 与它不同即失败的现有检查保留（1 个负例）；krepi 文档与注释中写 20 s 窗口的各处由开工记录列出并随改。<br>D5：V：无（不新增内核入口）。 | 用例、运行次数与转录判法的改动；作业的拆分或并行；两个作业的时限（OD-K76）；形式化一步的提速（发现登记 KD-433）；镜像自己的判定上限；`test-elf` 与 HIL 的窗口 | S，1 PR |	OD-K180、OD-K185
+plans/krepi-0.1-f00.md:5	计数与摘要	以及快速线的作业拆分。CI 只用	快速线的作业拆分，以及 QEMU 启动套件运行窗口的缩短。CI 只用	规则推出
+plans/krepi-0.1-f00.md:7	计数与摘要	本节 10 个任务全部 COMPLETE	本节 11 个任务全部 COMPLETE	规则推出
+plans/krepi-0.1.md:73	计数与摘要	；快速线的作业拆分 | 10 个任务全部 COMPLETE	；快速线的作业拆分；QEMU 启动套件运行窗口的缩短 | 11 个任务全部 COMPLETE	规则推出
+plans/krepi-0.1.md:51	计数与摘要	| `krepi/0.1/F00` 与 `krepi/0.1/V01` 满足退出条件；	| `krepi/0.1/F00`（打标签时的 10 个任务；之后新增的 `krepi/0.1/F00/T10` 属 `v0.1.0-dev.3`）与 `krepi/0.1/V01` 满足退出条件；	规则推出
+plans/krepi-0.1.md:51	其他	`krepi/0.1/F00/T00`–`krepi/0.1/F00/T09`；	`krepi/0.1/F00/T00–T09`；	规则推出
+plans/krepi-0.1.md:51	其他	；`krepi/0.1/F01/T00`–`krepi/0.1/F01/T03`、	；`krepi/0.1/F01/T00–T03`、	规则推出
+plans/krepi-0.1.md:51	其他	`krepi/0.1/V00/T05`–`krepi/0.1/V00/T07`、`krepi/0.1/V00/T09`	`krepi/0.1/V00/T05–T07`、`krepi/0.1/V00/T09`	规则推出
+plans/krepi-0.1.md:51	其他	；`krepi/0.1/F02/T00`–`krepi/0.1/F02/T02`、	；`krepi/0.1/F02/T00–T02`、	规则推出
+plans/krepi-0.1.md:51	其他	；`krepi/0.1/V01/T00`–`krepi/0.1/V01/T02`（32 项	；`krepi/0.1/V01/T00–T02`（32 项	规则推出
+plans/krepi-0.1.md:51	其他	| #1–#16、#21–#24、#26–#36、#40 |	| `#1–#16`、`#21–#24`、`#26–#36`、`#40` |	规则推出
+plans/krepi-0.1.md:53	计数与摘要	`krepi/0.1/V00/T11`（11 项） | `#54–#64` |	`krepi/0.1/V00/T11`；`krepi/0.1/F00/T10`（12 项） | `#54–#65` |	规则推出
+plans/krepi-0.1.md:54	排序	`#65–#67`、`#71–#83`	`#66–#68`、`#72–#84`	规则推出
+plans/krepi-0.1.md:55	排序	`#68–#70`、`#84–#97`	`#69–#71`、`#85–#98`	规则推出
+plans/krepi-0.1.md:421	排序	-	| 60 | `krepi/0.1/F00/T10` | — | QEMU 启动套件运行窗口的缩短 |	OD-K180、OD-K186
+plans/krepi-0.1.md:422	排序	| 60 | `krepi/0.1/V05/T01` |	| 61 | `krepi/0.1/V05/T01` |	规则推出
+plans/krepi-0.1.md:423	排序	| 61 | `krepi/0.1/V06/T01` |	| 62 | `krepi/0.1/V06/T01` |	规则推出
+plans/krepi-0.1.md:424	排序	| 62 | `krepi/0.1/V07/T01` |	| 63 | `krepi/0.1/V07/T01` |	规则推出
+plans/krepi-0.1.md:425	排序	| 63 | `krepi/0.1/V00/T11` |	| 64 | `krepi/0.1/V00/T11` |	规则推出
+plans/krepi-0.1.md:426	排序	| 64 | `krepi/0.1/V06/T02` |	| 65 | `krepi/0.1/V06/T02` |	规则推出
+plans/krepi-0.1.md:427	排序	| 65 | `krepi/0.1/V08/T00` |	| 66 | `krepi/0.1/V08/T00` |	规则推出
+plans/krepi-0.1.md:428	排序	| 66 | `krepi/0.1/V09/T00` |	| 67 | `krepi/0.1/V09/T00` |	规则推出
+plans/krepi-0.1.md:429	排序	| 67 | `krepi/0.1/F04/T11` |	| 68 | `krepi/0.1/F04/T11` |	规则推出
+plans/krepi-0.1.md:430	排序	| 68 | `krepi/0.1/V00/T17` |	| 69 | `krepi/0.1/V00/T17` |	规则推出
+plans/krepi-0.1.md:431	排序	| 69 | `krepi/0.1/V00/T18` |	| 70 | `krepi/0.1/V00/T18` |	规则推出
+plans/krepi-0.1.md:432	排序	| 70 | `krepi/0.1/V00/T20` |	| 71 | `krepi/0.1/V00/T20` |	规则推出
+plans/krepi-0.1.md:433	排序	| 71 | `krepi/0.1/F04/T00` |	| 72 | `krepi/0.1/F04/T00` |	规则推出
+plans/krepi-0.1.md:434	排序	| 72 | `krepi/0.1/F04/T02` |	| 73 | `krepi/0.1/F04/T02` |	规则推出
+plans/krepi-0.1.md:435	排序	| 73 | `krepi/0.1/V09/T01` |	| 74 | `krepi/0.1/V09/T01` |	规则推出
+plans/krepi-0.1.md:436	排序	| 74 | `krepi/0.1/V10/T00` |	| 75 | `krepi/0.1/V10/T00` |	规则推出
+plans/krepi-0.1.md:437	排序	| 75 | `krepi/0.1/F04/T03` |	| 76 | `krepi/0.1/F04/T03` |	规则推出
+plans/krepi-0.1.md:438	排序	| 76 | `krepi/0.1/V10/T01` |	| 77 | `krepi/0.1/V10/T01` |	规则推出
+plans/krepi-0.1.md:439	排序	| 77 | `krepi/0.1/V11/T00` |	| 78 | `krepi/0.1/V11/T00` |	规则推出
+plans/krepi-0.1.md:440	排序	| 78 | `krepi/0.1/F04/T05` |	| 79 | `krepi/0.1/F04/T05` |	规则推出
+plans/krepi-0.1.md:441	排序	| 79 | `krepi/0.1/V11/T01` |	| 80 | `krepi/0.1/V11/T01` |	规则推出
+plans/krepi-0.1.md:442	排序	| 80 | `krepi/0.1/F04/T06` |	| 81 | `krepi/0.1/F04/T06` |	规则推出
+plans/krepi-0.1.md:443	排序	| 81 | `krepi/0.1/F04/T01` |	| 82 | `krepi/0.1/F04/T01` |	规则推出
+plans/krepi-0.1.md:444	排序	| 82 | `krepi/0.1/V08/T01` |	| 83 | `krepi/0.1/V08/T01` |	规则推出
+plans/krepi-0.1.md:445	排序	| 83 | `krepi/0.1/F04/T10` |	| 84 | `krepi/0.1/F04/T10` |	规则推出
+plans/krepi-0.1.md:446	排序	| 84 | `krepi/0.1/F05/T00` |	| 85 | `krepi/0.1/F05/T00` |	规则推出
+plans/krepi-0.1.md:447	排序	| 85 | `krepi/0.1/F02/T03` |	| 86 | `krepi/0.1/F02/T03` |	规则推出
+plans/krepi-0.1.md:448	排序	| 86 | `krepi/0.1/F04/T04` |	| 87 | `krepi/0.1/F04/T04` |	规则推出
+plans/krepi-0.1.md:449	排序	| 87 | `krepi/0.1/F04/T07` |	| 88 | `krepi/0.1/F04/T07` |	规则推出
+plans/krepi-0.1.md:450	排序	| 88 | `krepi/0.1/F05/T02` |	| 89 | `krepi/0.1/F05/T02` |	规则推出
+plans/krepi-0.1.md:451	排序	| 89 | `krepi/0.1/F05/T01` |	| 90 | `krepi/0.1/F05/T01` |	规则推出
+plans/krepi-0.1.md:452	排序	| 90 | `krepi/0.1/F04/T09` |	| 91 | `krepi/0.1/F04/T09` |	规则推出
+plans/krepi-0.1.md:453	排序	| 91 | `krepi/0.1/F06/T00` |	| 92 | `krepi/0.1/F06/T00` |	规则推出
+plans/krepi-0.1.md:454	排序	| 92 | `krepi/0.1/F06/T01` |	| 93 | `krepi/0.1/F06/T01` |	规则推出
+plans/krepi-0.1.md:455	排序	| 93 | `krepi/0.1/V00/T14` |	| 94 | `krepi/0.1/V00/T14` |	规则推出
+plans/krepi-0.1.md:456	排序	| 94 | `krepi/0.1/V00/T10` |	| 95 | `krepi/0.1/V00/T10` |	规则推出
+plans/krepi-0.1.md:457	排序	| 95 | `krepi/0.1/V00/T04` |	| 96 | `krepi/0.1/V00/T04` |	规则推出
+plans/krepi-0.1.md:458	排序	| 96 | `krepi/0.1/F01/T07` |	| 97 | `krepi/0.1/F01/T07` |	规则推出
+plans/krepi-0.1.md:459	排序	| 97 | `krepi/0.1/F01/T05` |	| 98 | `krepi/0.1/F01/T05` |	规则推出
+plans/krepi-0.1.md:359	排序	所以先于三项整理（负责人 2026-12-23 决定 OD-K143、OD-K147，[计划变更记录](../progress/history/krepi/2026-12-23-f04-t11-plan-change.md)）。	所以先于三项整理（负责人 2026-12-23 决定 OD-K143、OD-K147，[计划变更记录](../progress/history/krepi/2026-12-23-f04-t11-plan-change.md)）。`krepi/0.1/F00/T10` 紧排在 `krepi/0.1/F03/T03` 之后：该任务的批 3 要在两个 QEMU 作业已经贴着 672 s 的线时多跑几步，所以它在那一批开 PR 之前做完；它不是该任务的验收依赖，前两批不等它（负责人 2026-12-24 决定 OD-K180、OD-K186，[计划变更记录](../progress/history/krepi/2026-12-24-f00-t10-plan-change.md)）。	OD-K180、OD-K186
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T00`（krepi 推进队列第 84 位	`krepi/0.1/F05/T00`（krepi 推进队列第 85 位	规则推出
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T01`（第 89 位	`krepi/0.1/F05/T01`（第 90 位	规则推出
+plans/kalyx-0.3.md:215	别线引用	`krepi/0.1/V00/T11`（第 63 位	`krepi/0.1/V00/T11`（第 64 位	规则推出
+plans/kalyx-0.3.md:215	别线引用	`krepi/0.1/V00/T10`（第 94 位	`krepi/0.1/V00/T10`（第 95 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F05/T00`（第 84 位	`krepi/0.1/F05/T00`（第 85 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F05/T01`（第 89 位	`krepi/0.1/F05/T01`（第 90 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F04/T07`（第 87 位	`krepi/0.1/F04/T07`（第 88 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F06/T00`（第 91 位	`krepi/0.1/F06/T00`（第 92 位	规则推出
+plans/kalyx-0.3.md:467	别线引用	`krepi/0.1/F06/T01` 在第 92 位	`krepi/0.1/F06/T01` 在第 93 位	规则推出
+progress/data/krepi-0.1/README.md:3	索引	与新增 `krepi/0.1/F04/T11` 的 [计划变更记录](../../history/krepi/2026-12-23-f04-t11-plan-change.md) 的七份附表	、新增 `krepi/0.1/F04/T11` 的 [计划变更记录](../../history/krepi/2026-12-23-f04-t11-plan-change.md) 与新增 `krepi/0.1/F00/T10` 的 [计划变更记录](../../history/krepi/2026-12-24-f00-t10-plan-change.md) 的八份附表	规则推出
+progress/data/krepi-0.1/README.md:22	索引	-	| [f00-t10-plan-change.tsv](f00-t10-plan-change.tsv) | 新增 `krepi/0.1/F00/T10` 的 [计划变更记录](../../history/krepi/2026-12-24-f00-t10-plan-change.md) 的附表：随之改的每一处 | `location`、`class`、`before`、`after`、`basis` | 随该记录合入，不再改；`location` 的行号在 koine@`10956a644` 上，其余写法同 `f04-t11-plan-change.tsv` 一行 |	规则推出

@@ -15,7 +15,9 @@
 // - `src` is where it can be read on the `ledger` branch: its row on the stage's rendered page, as the export writes it
 //   (what a slice quotes), else the event that registered it, the `finding.open` or `decision.open` in force or the
 //   `genesis` of the imported row. `ledger` is its seq (T57, T61; none without a row there, the
-//   projection's when the export has no such file), and a disposition not yet confirmed.
+//   projection's when the export has no such file), and a disposition not yet confirmed; a decision's has the stage of the
+//   register, as a finding's `version` has it. The links of the cells are written from the place of the stage's status page
+//   (statusPagePath), as those of its rows were, not of `src`: the site resolves them from there (src/lib/ledger.ts cellSrc).
 
 import { scanRefs } from '../../shared/ids.ts';
 import type { EntityId, ProjectId, SourceRef } from '../../shared/model.ts';
@@ -81,7 +83,7 @@ export function ledgerRegisters(view: LedgerView, repo: string): ((project: stri
       const [seq, by] = [t57 ? t57.get(d.id) : p?.seq, answeredBy.get(d.id)];
       const base = {
         id: d.id, kind: 'owner-decision' as const, project: project as ProjectId, number: d.id, tasks: p ? [...p.tasks] : [], present: true,
-        src: rows?.get(d.id) ?? at(asked.get(d.id) ?? factOf(facts, project, 'decision.row', d.id)?.seq ?? p?.seq), ledger: { ...(seq !== undefined ? { seq } : {}), ...(by !== undefined ? { answeredBy: by } : {}) },
+        src: rows?.get(d.id) ?? at(asked.get(d.id) ?? factOf(facts, project, 'decision.row', d.id)?.seq ?? p?.seq), ledger: { ...(seq !== undefined ? { seq } : {}), ...(by !== undefined ? { answeredBy: by } : {}), stage },
       };
       if (open) return { ...base, title: odTitle(row.plain[1] || d.id), question: row.cells[1], concerns: row.cells[2], recommendation: row.cells[3], state: 'open', stateSource: 'table' };
       const q = d.asked?.map(c => escapeCell(c).trim());
