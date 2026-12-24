@@ -16,8 +16,9 @@ only while it fetches, generates or uploads. What brings the checkout of this co
 does so only when it gets this lock at once, and a run by hand takes it too, so it is left free for FREE seconds after each
 turn; after one longer than LONG for as long, at most UPLOAD_EVERY, and, when it was not free for SYNC in one piece for
 SYNC_EVERY, for SYNC. Both are ten minutes, more than the time between two of those tries, so one falls into the time after a
-turn of hours too; and a turn makes one bundle: the daily start waits for a turn of its own. <state>/review.lock is held
-while the review of the ledger runs, with <state>/lock free but for the updates of the site meanwhile.
+turn of hours too; and a turn makes one bundle, or two when the first has errors (below): the daily start waits for a turn
+of its own. <state>/review.lock is held while the review of the ledger runs, with <state>/lock free but for the updates of
+the site meanwhile.
 
 The checkout may so go forward while an update or the review runs. Neither reads it: this process has loaded all of its
 modules at the start, and the generator and the review run from <state>/atlas, which only prepare_generator moves.
@@ -32,6 +33,12 @@ Failures. A failed fetch, generation or upload leaves work/data and the site as 
 failed run is, at most every COUNT_EVERY, and is tried again: a fetch after LOOK, the rest after UPLOAD_EVERY, and a bundle
 with errors of the repositories as soon as one of them changes. A generator that ended, gave no answer or gave a wrong one
 is started anew the next time; after two such failures in a row the next bundle is made by the one-off command.
+
+A generator that stays may be wrong where a new one is not. When a mirror was taken away or cloned anew, it has the old one
+open and finds no object in it, so a new one takes its place before the next bundle. And errors in a bundle it did not read
+from nothing are not believed: a new one reads everything at the same commits at once, and only the errors that gives are a
+failure; without any its bundle is kept, and the log says that the errors were the generator's own. This is done once for
+the same commits, however short memory is: as long as the errors stand, the site gets nothing anyway.
 
 Memory. The generator holds about 1 GB between two bundles, and stays however long nothing changes. Where memory is short the
 system puts that away, and an update takes minutes instead of seconds: it is given GENERATE_TIMEOUT, what changes meanwhile
@@ -78,7 +85,7 @@ class Failed(PushError):
 
 
 class Rejected(PushError):
-    """The bundle has errors of the repositories, for which the one-off command exits 1; the generator is all right."""
+    """The bundle has errors, for which the one-off command exits 1: of the repositories, or a generator's that stayed."""
 
 
 class Bell:
@@ -282,6 +289,7 @@ class Resident:
         self.bell = Bell(pusher.state / WAKE, {**{key: key for key in pusher.sources}, **names}, clock)
         self.wait = wait or self.bell.wait
         self.generator = self.answer = None
+        self.mirrors = None  # the mirrors the generator started with (pusher.mirrors_id)
         self.seen = None  # what the remotes and the server hold, as far as known (pusher.Seen)
         self.at, self.resident = None, False  # what the mirrors and the checkout hold (Ready), and whether that has SERVE
         self.made, self.pending = None, False  # the bundle in work/data, and whether it is to be uploaded
@@ -526,7 +534,7 @@ class Resident:
         fetch = None if self.at is None else self.rung | self.behind()
         try:
             heads = p.sync_mirrors(seen.remote, fetch)
-            ledger = p.mirror_ledger()
+            ledger, mirrors = p.mirror_ledger(), p.mirrors_id()
         except (PushError, OSError):
             self.update_at = self.clock() + self.LOOK
             raise
@@ -537,29 +545,36 @@ class Resident:
             self.look_at = max(self.look_at, self.clock() + self.LOOK)
         took = self.clock() - began
         self.update_at = self.clock() + self.UPLOAD_EVERY  # until it is made
+        cloned = self.generator is not None and self.mirrors != mirrors
+        if cloned:
+            p.log("a mirror was taken away or cloned anew: a new generator reads everything")
+            self.stop_generator()
         if self.generator is None or self.generator.commit != seen.generator:
             self.stop_generator()
             atlas = p.prepare_generator(seen.generator)
         else:
             atlas = self.generator.atlas
         self.at, self.resident = Ready(seen.generator, atlas, heads, ledger), (atlas / self.serve).is_file()
-        if self.stale():
+        if cloned or self.stale():
             self.make(*(("the look", began) if since is None else ("the wake", since)), took)
         self.update_at = self.clock()
 
     def make(self, what, since, took):
         """The bundle of what the mirrors hold, by the resident generator or the one-off command, in place."""
         p, at, one_off = self.p, self.at, self.one_off()
-        self.answer = None
+        self.answer, doubted = None, []
         self.update_at = self.clock() + self.UPLOAD_EVERY  # after a failure
         try:
-            if not one_off and self.generator is None:
-                self.generator = Generator(at.atlas, at.generator, {**p.env, **GIT_ENV, "CASXI_REPOS": str(p.state / "repos")},
-                                           p.state / "generator.log", self.serve)
-                self.generator.start()
-                self.started = self.clock()
-                self.told.discard(RENEWAL_WAITS)
-            root, carries = p.make(at, self.reviewed == at.generator, None if one_off else self.generate)
+            try:
+                root, carries = self.extract(one_off)
+            except Rejected as e:
+                if not self.doubtful():
+                    raise
+                doubted = self.answer["errors"]
+                p.log(f"{e}; it was not read from nothing, so a new generator reads everything at the same commits")
+                self.stop_generator()
+                self.at = at = at._replace(atlas=p.prepare_generator(at.generator))
+                root, carries = self.extract(one_off)
         except Rejected:
             self.crashes, self.update_at = 0, self.clock()
             self.rejected = (at.heads, at.ledger, at.generator, p.review_digest())
@@ -577,7 +592,28 @@ class Resident:
         manifest = json.loads((root / MANIFEST).read_text())
         self.made = Made(at, {r["key"]: r["head"] for r in manifest["repos"]}, carries, manifest_digest(root))
         self.pending = not self.on_site(at)
+        if doubted:
+            p.log("the errors of the bundle before were the generator's own: a new one gives none at the same commits; "
+                  f"{len(doubted)} error(s): {'; '.join(doubted[:5])}")
         p.log(f"generated in {self.clock() - since:.1f} s from {what} (fetch {took:.1f} s{self.parts()}; memory pressure {self.pressure()}")
+
+    def extract(self, one_off):
+        """What p.make gives of `self.at`, by the one-off command or the resident generator, started when there is none."""
+        p, at = self.p, self.at
+        if not one_off and self.generator is None:
+            self.generator = Generator(at.atlas, at.generator, {**p.env, **GIT_ENV, "CASXI_REPOS": str(p.state / "repos")},
+                                       p.state / "generator.log", self.serve)
+            self.mirrors = p.mirrors_id()
+            self.generator.start()
+            self.started = self.clock()
+            self.told.discard(RENEWAL_WAITS)
+        return p.make(at, self.reviewed == at.generator, None if one_off else self.generate)
+
+    def doubtful(self):
+        """Whether the errors of the last answer may be the generator's own: it did not read everything for it, and none
+        that did gave errors at the same commits."""
+        at = self.at
+        return self.answer.get("mode") != "full" and (self.rejected is None or self.rejected[:3] != (at.heads, at.ledger, at.generator))
 
     def generate(self, _atlas, out, review):
         """The bundle by the resident generator, for p.generate_from."""
@@ -624,7 +660,8 @@ class Resident:
 
     def renewal_due(self):
         """Whether the generator is a day old and there is nothing to do. Not while memory is short, unless it is RENEW_BY
-        old: reading everything can then take more than an hour, in which the site gets nothing."""
+        old: reading everything can then take more than an hour, in which the site gets nothing. Nor while a bundle is
+        rejected: its errors are what reading everything at its commits gave."""
         if (self.generator is None or self.made is None or self.review is not None or self.rejected is not None
                 or self.clock() - self.started < self.RENEW_EVERY or self.wanted()):
             return False

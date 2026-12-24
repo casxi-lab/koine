@@ -762,7 +762,9 @@ below, again and again, with these differences:
   and at the other repositories and the server's commit every 10 minutes; it fetches only the repositories that changed.
 - When the generator's checkout has `extractor/serve.ts` ([../README.md](../README.md#sessions)), that process stays too and
   reads again only what changed: some seconds instead of the whole extraction. The server's commit changed: it is stopped,
-  the commit checked out, and a new one started. A checkout without the file is run as in one run, at most every 10 minutes.
+  the commit checked out, and a new one started; and a new one reads everything as soon as a mirror was removed or cloned
+  anew, by a run by hand too (`<state>/mirrors-id` is then another), as the old one has the removed mirror open and finds no
+  object in it. A checkout without the file is run as in one run, at most every 10 minutes.
 - A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
   Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site has it.
 - `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
@@ -781,6 +783,11 @@ below, again and again, with these differences:
   they are. A generator that ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two
   such failures in a row, passed over once for the one-off command. A bundle with errors of the repositories is made again
   as soon as one of them changes.
+- Errors are not believed of a generator that did not read everything for that bundle: the log names the first, and at once,
+  short of memory too, a new generator reads everything at the same commits. Without errors that bundle is kept, and the log
+  says `the errors of the bundle before were the generator's own` and names the first five; only with errors is it a failure
+  as above. This is done once for the same commits. While memory is short it can take from half an hour to the time limit,
+  and an update that would mend the errors waits for its end.
 - Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
   the last one, the time it was made left out, the log names the files and the new one is kept and uploaded. While memory is
   short (next item) this waits, with one line in the log, until the generator is 3 days old.
@@ -869,8 +876,8 @@ stays goes on with every change meanwhile, and does not hold the lock for the re
   made (the files of the three may be links to one another: none is changed in place),
   `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
   generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
-  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock` and `generator.log` (above); after a failed automatic run
-  `failures.json` (the count in a row, the first failure's time, the error line, also reported to
+  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `mirrors-id` and `generator.log` (above); after a
+  failed automatic run `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes
   `failures.json`; dry runs and `--bundle` uploads are not counted. The source repositories are

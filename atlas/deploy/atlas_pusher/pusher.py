@@ -523,28 +523,27 @@ class Pusher:
         return heads
 
     def sync_mirrors(self, heads, only=None):
-        """Clone or fetch every source that has a main (of `heads`) into <state>/repos, or those of `only` alone; return
-        the heads the mirrors hold."""
+        """Clone or fetch every source that has a main (of `heads`) into <state>/repos, or those of `only` and what is
+        missing there; return the heads the mirrors hold."""
         repos = self.state / "repos"
         repos.mkdir(parents=True, exist_ok=True)
         for d in repos.iterdir():
             if d.name not in self.sources and d.is_dir():
                 # No longer tracked (deleted upstream): a generator that still knows the key must
                 # find it missing, not read a stale copy that check_bundle would then refuse.
-                shutil.rmtree(d)
+                self.drop_mirror(d)
         mirrored = []
         for key, url in self.sources.items():
             d = repos / key
-            if only is not None and key not in only:
-                if (d / ".git").is_dir():
-                    mirrored.append(key)
+            if only is not None and key not in only and (d / ".git").is_dir():
+                mirrored.append(key)
                 continue
             if heads.get(key) is None:
                 if d.exists():
-                    shutil.rmtree(d)  # gone upstream: the extractor must not read a stale copy
+                    self.drop_mirror(d)  # gone upstream: the extractor must not read a stale copy
                 continue
             if not (d / ".git").is_dir():
-                shutil.rmtree(d, ignore_errors=True)
+                self.drop_mirror(d)
                 self.git("clone", "--quiet", "--no-checkout", url, str(d), timeout=1800)
             else:
                 if self.git("config", "--get", "remote.origin.url", cwd=d).strip() != url:
@@ -553,6 +552,20 @@ class Pusher:
             mirrored.append(key)
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             return dict(zip(mirrored, ex.map(self.mirror_head, mirrored)))
+
+    def drop_mirror(self, d):
+        """Take away what is at `d`, before another is cloned there or for good. A resident generator, of this process or
+        beside this run, still has the old one open, and finds no object in it: `mirrors_id` says so."""
+        (self.state / "mirrors-id").write_text(os.urandom(8).hex() + "\n")
+        if d.exists():
+            shutil.rmtree(d)
+
+    def mirrors_id(self):
+        """Another one after each mirror that any run took away or cloned (None before the first)."""
+        try:
+            return (self.state / "mirrors-id").read_text()
+        except FileNotFoundError:
+            return None
 
     def mirror_head(self, key):
         return self.git("rev-parse", "refs/remotes/origin/main", cwd=self.state / "repos" / key).strip()

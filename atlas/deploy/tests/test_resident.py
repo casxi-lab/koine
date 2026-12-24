@@ -5,6 +5,7 @@ yields. The generator is a stand-in in this process, or, for its protocol, a scr
 import io
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -398,21 +399,91 @@ class GeneratorsTest(ResidentTest):
         def script(r):
             yield 1
             head = self.head()
-            self.faults = [{"errors": ["error: broken-link: x (docs/a.md:3)", "error: y"]}]
+            # As it goes on from the last, by a new generator, and when it is tried again.
+            self.faults = [{"errors": ["error: broken-link: x (docs/a.md:3)", "error: y"]} for _ in range(3)]
             self.push("build two")
             r.bell.ring("casxi-build", self.clock())
             yield 60
-            self.assertEqual((self.head(), len(self.asked), self.uploads()), (head, 2, 1))
-            self.assertEqual(self.store.pusher_status()["lastError"], "error: broken-link: x (docs/a.md:3)")
-            new = self.push("build three")
+            self.assertEqual((self.head(), len(self.asked), len(self.started), self.stopped, self.uploads()), (head, 3, 2, 1, 1))
+            self.assertEqual((self.store.pusher_status()["lastError"], self.store.pusher_status()["failures"]), ("error: broken-link: x (docs/a.md:3)", 1))
+            yield 600
+            self.assertEqual((self.head(), len(self.asked), len(self.started), self.faults), (head, 4, 2, []))
+            # At other commits they are doubted again, once.
+            self.faults = [{"errors": ["error: y"]} for _ in range(2)]
+            self.push("build three")
             r.bell.ring("casxi-build", self.clock())
             yield 10
-            self.assertEqual((self.head(), len(self.started), self.stopped), (new, 1, 0))
+            self.assertEqual((self.head(), len(self.asked), len(self.started)), (head, 6, 3))
+            new = self.push("build four")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), len(self.started), self.stopped), (new, 3, 2))
             yield 600
             self.assertEqual((self.served_head(), self.store.pusher_status()["failures"]), (new, 0))
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
-        self.assertEqual(self.lines("FAILED"), ["FAILED the bundle has 2 error(s): error: broken-link: x (docs/a.md:3)"])
+        first = "FAILED the bundle has 2 error(s): error: broken-link: x (docs/a.md:3)"
+        self.assertEqual(self.lines("FAILED"), [first, first, "FAILED the bundle has 1 error(s): error: y"])
+        self.assertEqual((len(self.lines("the bundle has")), self.lines("the errors of the bundle before")), (2, []))
+
+    def test_errors_of_the_generators_own_are_no_failure(self):
+        def script(r):
+            yield 1
+            self.faults = [{"errors": [f"error: doc-unreadable: docs/{n}.md" for n in range(7)]}]
+            new = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), len(self.asked), len(self.started), self.stopped, self.p.prepared), (new, 3, 2, 1, [COMMIT, COMMIT]))
+            yield 600
+            self.assertEqual((self.served_head(), len(self.asked)), (new, 3))
+            # The new one ends instead: that is its failure, and the one after it reads everything too.
+            self.faults = [{"errors": ["error: x"]}, Failed("the resident generator ended (exit -9) without an answer"), {}]
+            new = self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 610
+            self.assertEqual((self.head(), len(self.asked), len(self.started), self.p.one_off), (new, 6, 4, 0))
+
+        # Short of memory too.
+        self.assertEqual(self.play(script, pressure=lambda: 2), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), ["FAILED the resident generator ended (exit -9) without an answer"])
+        self.assertEqual(self.lines("the bundle has")[0], "the bundle has 7 error(s): error: doc-unreadable: docs/0.md; it was not read from "
+                         "nothing, so a new generator reads everything at the same commits")
+        self.assertEqual(self.lines("the errors of the bundle before"), ["the errors of the bundle before were the generator's own: a new one "
+                         "gives none at the same commits; 7 error(s): " + "; ".join(f"error: doc-unreadable: docs/{n}.md" for n in range(5))])
+
+    def test_a_mirror_cloned_anew_changes_the_generator(self):
+        krepi = self.state / "repos" / "krepi"
+
+        def script(r):
+            keys = lambda: sorted(each["key"] for each in json.loads((self.state / "work/data/manifest.json").read_text())["repos"])  # noqa: E731
+            yield 1
+            shutil.rmtree(krepi)  # by somebody; what comes next is of the other repository
+            head = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), keys(), len(self.started), self.stopped), (head, ["casxi-build", "krepi"], 2, 1))
+            # By a run by hand, and nothing has changed but that: the next wake finds it.
+            by_hand, _ = self.pusher()
+            shutil.rmtree(krepi)
+            by_hand.sync_mirrors(by_hand.remote_heads())
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((len(self.asked), len(self.started), self.stopped), (3, 3, 2))
+            # Gone upstream for a while.
+            real = self.p.remote_heads
+            self.p.remote_heads = lambda: {**real(), "krepi": None}
+            yield 601
+            self.assertEqual((keys(), len(self.started)), (["casxi-build"], 4))
+            self.p.remote_heads = real
+            yield 601
+            self.assertEqual((keys(), len(self.started)), (["casxi-build", "krepi"], 5))
+            self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((len(self.asked), len(self.started)), (6, 5))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual((len(self.lines("a mirror was taken away or cloned anew")), self.lines("FAILED")), (4, []))
 
     def test_an_answer_of_another_version(self):
         self.faults = [{"errors": None}, {"leaves": None}]
@@ -817,7 +888,14 @@ class CheckoutTest(unittest.TestCase):
             new[key] = commit(work, "two")
             git("push", "--quiet", "origin", "main", cwd=work)
         self.assertEqual(p.sync_mirrors(heads, {"krepi"}), {**had, "krepi": new["krepi"]})
+        ids = [p.mirrors_id()]
         self.assertEqual(p.sync_mirrors({**heads, "krepi": None}, {"casxi-build", "krepi"}), {"casxi-build": new["casxi-build"]})
+        ids.append(p.mirrors_id())
+        # What is missing is cloned too, and that some mirror is another shows in the id; a fetch does not change it.
+        self.assertEqual(p.sync_mirrors(heads, {"casxi-build"}), new)
+        ids.append(p.mirrors_id())
+        p.sync_mirrors(heads)
+        self.assertEqual((len(set(ids)), p.mirrors_id()), (3, ids[-1]))
 
 
 if __name__ == "__main__":
