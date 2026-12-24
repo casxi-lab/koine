@@ -92,6 +92,7 @@
 | OD-M35 | 2026-12-23 | 直接发给 krepi 的项目会话，不经负责人转（推荐项）；答复仍只作评审意见，不改判据 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
 | OD-M36 | 2026-12-23 | 都同意（推荐项）；其余 24 条的清单答题时没有送达，不算逐条看过，照 OD-M30 走 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
 | OD-M37 | 2026-12-23 | 可以，现在就买（推荐项）：八样照清单买，手上已有的不买；算在 OD-M31 的上限里，ADR 只补登记 | — |
+| OD-M38 | 2026-12-23 | 都算在内（推荐项）：不再逐件问；40 针公座等屏开箱量过再下单，光电放大器的型号随仪器一起由负责人定；仍受 OD-M31 的上限约束 | — |
 
 ## 发现登记
 
