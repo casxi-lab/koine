@@ -14,7 +14,7 @@
 | koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02、T03 COMPLETE；T04 IN PROGRESS |
 | koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
-| koine/0.4/G00 | IN PROGRESS | NOT RUN | koine/0.4/G00；2 个任务；T01 COMPLETE；T00 IN PROGRESS |
+| koine/0.4/G00 | COMPLETE | PASS | koine/0.4/G00；2 个任务；T00、T01 COMPLETE |
 
 ## 任务
 
@@ -43,7 +43,7 @@
 | koine/0.4/A05/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/G00/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 1（ready）；[2026-12-24-g00-t00-start](../../progress/history/koine/2026-12-24-g00-t00-start.md) |
+| koine/0.4/G00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-24-g00-t00-close](../../progress/history/koine/2026-12-24-g00-t00-close.md) |
 | koine/0.4/G00/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-g00-t01-close](../../progress/history/koine/2026-12-24-g00-t01-close.md) |
 
 ## 活动位数
@@ -161,9 +161,9 @@
 | OD-D686 | 2026-12-23 | 1 照 24 个做；2 加；3 在 0.4 里恢复（另加一个小任务，修好后负责人在场做一次恢复演练）；4 照旧写在 koine | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D687 | 2026-12-24 | 可以：koine 不受这条限制，路径与说明文字的短引文都可以写，代码、密钥与账号信息照旧不写，其他公开仓库不变 | [ADR-0121](../../docs/decisions/0121-koine-public.md) |
 | OD-D688 | 2026-12-24 | 同意：抽取的时限放宽到 3 小时，台账复核的 1 小时不变；取代 OD-D479 中不放宽时限的一处 | — |
-| OD-D689 | 2026-12-24 | 分三级，前两级用中档，最高一级用强档（选推荐项） | — |
-| OD-D690 | 2026-12-24 | koine 0.4 不再逐批问，由会话定（选推荐项）；换到下一版时再问 | — |
-| OD-D691 | 2026-12-24 | 同意七条写法；写它们的 ADR 审查通过即由会话合并，不再另请批准 | — |
+| OD-D689 | 2026-12-24 | 分三级，前两级用中档，最高一级用强档（选推荐项） | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
+| OD-D690 | 2026-12-24 | koine 0.4 不再逐批问，由会话定（选推荐项）；换到下一版时再问 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
+| OD-D691 | 2026-12-24 | 同意七条写法；写它们的 ADR 审查通过即由会话合并，不再另请批准 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
 | OD-D692 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准（到 2026-12-25T14:48:44Z；只对 koine 这条线，删除、花钱、凭据与仓库设置不在内，照回答文件的 note） | — |
 
 ## 发现登记
