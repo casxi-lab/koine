@@ -26,7 +26,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type Parse
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
 import type { PathSet } from '../lib/history.ts';
-import { readLeaf, type Leaf } from '../lib/memory.ts';
+import { readLeaf, remember, type Leaf } from '../lib/memory.ts';
 import { OldReading, oldReading, pageRefs, type Permit } from '../old-reading/index.ts';
 import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -542,7 +542,7 @@ export function buildShards(docs: { id: EntityId; text: string }[], limit = SHAR
     let size = 2;
     let current: DocShard | undefined;
     for (const d of list) {
-      const bytes = Buffer.byteLength(JSON.stringify(d.id), 'utf8') + Buffer.byteLength(JSON.stringify(d.text), 'utf8') + 2;
+      const bytes = Buffer.byteLength(JSON.stringify(d.id), 'utf8') + remember('shard-bytes', d.text, () => Buffer.byteLength(JSON.stringify(d.text), 'utf8')) + 2;
       if (bytes + 2 > limit) oversized.push(d.id);
       if (!current || size + bytes > limit) {
         if (current) n++;

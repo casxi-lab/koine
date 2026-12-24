@@ -2,23 +2,21 @@
 // (tests/ledger/fixture-read.ts ReadRepo), beside another repository. Whatever changes between two runs, a run gives the
 // bundle a new process gives, file by file, and says how it read:
 // - incremental, with what changed and what names it read again, over the changes koine sees: a file changed, added,
-//   deleted, renamed or moved to the archive, one that others link to, ADR numbers of the ledger, the export, the table
-//   that switches a project, and another repository;
+//   deleted, renamed or moved to the archive, one that others link to, a stage plan, a status page, ADR numbers of the
+//   ledger, the export, the table that switches a project, and another repository;
 // - full, with the cause: the first run, a table of the spec, a stored result that is not what its file gives, a run that
 //   failed, and a main that was rewritten.
 // Every run compares all it gives again with a new reading (checkMs), so a reader that asks something past its facts
 // shows here as the cause `cache`.
 
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleHashes } from '../../ci/incremental.ts';
-import type { JoinOutput } from '../../extractor/join.ts';
 import { createContext } from '../../extractor/lib/context.ts';
 import { buildBundle, readLedgerAdrs } from '../../extractor/main.ts';
-import { reportLines, Session, UnreadableError, type RunOptions, type RunReport } from '../../extractor/session.ts';
+import { reportLines, restLines, Session, UnreadableError, type RunOptions, type RunReport } from '../../extractor/session.ts';
 import { writeBundle } from '../../extractor/write.ts';
-import type { RepoInfo } from '../../shared/model.ts';
 import { openFinding, ReadRepo, sinceCutover } from '../ledger/fixture-read.ts';
 import { commitFiles, git, initRepo } from '../lib/temp-repo.ts';
 
@@ -46,11 +44,12 @@ class Sample {
     symlinkSync(this.r.work, join(this.root, 'casxi-build'), 'dir');
   }
 
-  /** The files of a bundle, by their SHA-256. */
-  private async files(out: JoinOutput, repos: RepoInfo[]): Promise<Map<string, string>> {
-    const dir = join(this.r.dir, `bundle-${++this.n}`, 'data');
-    await writeBundle(dir, out, { generatedAt: AT, repos });
-    return bundleHashes(dir);
+  /** The directory of the last bundle a session wrote. */
+  bundle = '';
+
+  /** A new directory for a bundle. */
+  private dir(): string {
+    return join(this.r.dir, `bundle-${++this.n}`, 'data');
   }
 
   /** The bundle a new process gives: `npm run sync`'s reading, without a session. */
@@ -58,7 +57,9 @@ class Sample {
     const { ctx, diagnostics, close } = await createContext({ env: this.env, revs: opts.revs ?? {}, ...(opts.voidAdrs ? { voidAdrs: opts.voidAdrs } : {}), ...(opts.leasedAdrs ? { leasedAdrs: opts.leasedAdrs } : {}) });
     try {
       await readLedgerAdrs(ctx!, { revs: opts.revs ?? {}, voidAdrs: opts.voidAdrs, leasedAdrs: opts.leasedAdrs }, this.env);
-      return await this.files(await buildBundle(ctx!, { generatedAt: AT, diagnostics, env: this.env }), ctx!.infos);
+      const dir = this.dir();
+      await writeBundle(dir, await buildBundle(ctx!, { generatedAt: AT, diagnostics, env: this.env }), { generatedAt: AT, repos: ctx!.infos });
+      return await bundleHashes(dir);
     } finally {
       close();
     }
@@ -66,9 +67,11 @@ class Sample {
 
   /** A run of `session`, whose bundle is that of a new process. */
   async run(opts: Options = {}, session = this.session): Promise<RunReport> {
-    const { out, repos, report } = await session.run({ ...opts, env: this.env, generatedAt: AT });
-    expect(await this.files(out, repos), reportLines(report)[0]).toEqual(await this.whole(opts));
-    return report;
+    const result = await session.run({ ...opts, env: this.env, generatedAt: AT });
+    this.bundle = this.dir();
+    await session.write(this.bundle, result, AT);
+    expect(await bundleHashes(this.bundle), reportLines(result.report)[0]).toEqual(await this.whole(opts));
+    return result.report;
   }
 
   remove(): void {
@@ -99,12 +102,20 @@ describe('a session that goes on from change to change', () => {
   /** The commit whose files the export is imported from, and the cutover. */
   let imported = '', cutover = '';
 
-  // In order: each starts from the state the one before left. `doc`, `record`: how many documents and records are read again.
-  const CHANGES: { name: string; change: () => unknown; opts?: Options; doc?: number; record?: number; spec?: true }[] = [
+  // In order: each starts from the state the one before left. `doc`, `record`: how many documents and records are read
+  // again; `others`: how much some of the other readers do.
+  const PLAN = 'plans/koine-0.3.md', STATUS = 'progress/projects/koine-0.3.md', TRACKING = 'docs/governance/tracking.md';
+  const more = (file: string) => s.r.merge({ [file]: `${s.r.read(file)}\n补一句。\n` });
+  const CHANGES: { name: string; change: () => unknown; opts?: Options; doc?: number; record?: number; others?: Record<string, number>; spec?: true }[] = [
     { name: 'nothing', change: () => undefined, doc: 0, record: 0 },
-    { name: 'a file added, with a link to one that is not there', change: () => s.r.merge({ 'docs/a.md': '# A\n\n见 [b](b.md) 与 koine/0.3/G00/T03。\n' }), doc: 1, record: 0 },
+    { name: 'a file added, with a link to one that is not there', change: () => s.r.merge({ 'docs/a.md': '# A\n\n见 [b](b.md) 与 koine/0.3/G00/T03。\n' }), doc: 1, record: 0, others: { 'stage-plan': 0, 'status-page': 0, cites: 1, 'cas-mentions': 1, 'system-lines': 1, 'stage-names': 1, 'shard-bytes': 1, replay: 1 } },
     { name: 'a file that makes that link good', change: () => s.r.merge({ 'docs/b.md': '# B\n' }), doc: 2 },
     { name: 'a file others link to changed', change: () => s.r.merge({ 'docs/b.md': '# B 二\n\n[a](a.md#a)\n' }), doc: 1, record: 0 },
+    { name: 'a stage plan changed', change: () => more(PLAN), doc: 1, others: { 'stage-plan': 1, 'status-page': 0 } },
+    { name: 'a status page changed', change: () => more(STATUS), doc: 1, others: { 'stage-plan': 0, 'status-page': 1 } },
+    { name: 'the page of the effectivity table changed, not the table', change: () => more(TRACKING), doc: 1, others: { 'effectivity-rows': 1, 'status-page': 0 } },
+    { name: 'a page linked that is no document', change: () => s.r.merge({ 'atlas/x.md': '# X\n', 'linking.md': '# L\n\n[x](atlas/x.md#x)\n' }), doc: 1, others: { 'other-page': 1 } },
+    { name: 'that page changed', change: () => s.r.merge({ 'atlas/x.md': '# Y\n' }), doc: 0, others: { 'other-page': 1, cites: 0 } },
     { name: 'a record changed, naming a file and pull requests', change: () => s.r.merge({ [RECORD]: `${s.r.read(RECORD)}\n另见 PR #3 与 koine#4，\`docs/new.md\`。\n` }), doc: 1, record: 1 },
     { name: 'the file it names added', change: () => s.r.merge({ 'docs/new.md': '# New\n' }) },
     {
@@ -130,7 +141,7 @@ describe('a session that goes on from change to change', () => {
     { name: 'that number voided in the ledger', change: () => undefined, opts: { voidAdrs: [101] }, doc: 0, record: 0 },
     { name: 'an export of the ledger, no project switched', change: async () => { imported = s.r.git('rev-parse', 'HEAD').trim(); await s.r.exportAt(imported); }, doc: 0, record: 0 },
     { name: 'the cutover of a project', change: () => { cutover = s.r.cutover('koine'); }, spec: true },
-    { name: 'the ledger ahead', change: () => s.r.exportAt(imported, sinceCutover(cutover)), doc: 0 },
+    { name: 'the ledger ahead', change: () => s.r.exportAt(imported, sinceCutover(cutover)), doc: 0, others: { 'ledger-events': 1, 'effectivity-rows': 0, 'status-page': 1, replay: 0 } },
     { name: 'the ledger ahead again, and main', change: async () => { await s.r.exportAt(imported, [...sinceCutover(cutover), openFinding('DD-234', '低', '又一条')]); s.r.merge({ 'docs/new.md': '# New 二\n' }); }, record: 0 },
   ];
 
@@ -147,6 +158,7 @@ describe('a session that goes on from change to change', () => {
       expect([...how(report), report.why]).toEqual(c.spec ? ['full', 'spec', 'a table every reader goes by has changed'] : ['incremental', undefined, undefined]);
       if (c.doc !== undefined) expect(read(report, 'doc')).toBe(c.doc);
       if (c.record !== undefined) expect(read(report, 'record')).toBe(c.record);
+      for (const [name, n] of Object.entries(c.others ?? {})) expect(read(report, name), name).toBe(n);
       if (!c.spec) expect(report.compared).toBeGreaterThan(50);
     });
   }
@@ -155,9 +167,32 @@ describe('a session that goes on from change to change', () => {
     const report = await s.run();
     const lines = reportLines(report);
     expect(lines[0]).toMatch(/^incremental in \d+ ms; 0 read, \d+ reused, \d+ compared$/);
-    expect(lines[1]).toMatch(/^ {2}memory: \d+ MB \(peak \d+ MB\), heap \d+ MB, outside \d+ MB, of which results \d+ MB$/);
+    expect(lines[1]).toMatch(/^ {2}memory: \d+ MB \(peak \d+ MB\), heap \d+ MB, outside \d+ MB$/);
     expect(lines.some(l => /^ {2}doc +0 read, \d+ reused, \d+ ms$/.test(l))).toBe(true);
     expect(report.timings.map(([label]) => label)).toEqual(expect.arrayContaining(['open repositories', 'extract (concurrent)', 'join + search']));
+  });
+
+  it('says what it holds between two runs, and reads on from there', LIMIT, async () => {
+    const { memory, stores } = await s.session.rest();
+    expect(memory.heap).toBeGreaterThan(0);
+    for (const name of ['casxi-build texts', 'casxi-build histories', 'parse cache', 'results', 'search', 'pages', 'digests', 'replay', 'shards']) {
+      expect(stores[name], name).toEqual({ count: expect.any(Number), bytes: expect.any(Number) });
+      expect(stores[name].count, name).toBeGreaterThan(0);
+    }
+    expect(restLines({ memory, stores })[0]).toMatch(/^ {2}at rest: \d+ MB \(peak \d+ MB\), heap \d+ MB, outside \d+ MB$/);
+    expect(how(await s.run())).toEqual(['incremental', undefined]);
+  });
+
+  it('writes again only the shards that hold something else', LIMIT, async () => {
+    await s.run();
+    const shards = (dir: string) => new Map(readdirSync(join(dir, 'docs')).map(f => [f, statSync(join(dir, 'docs', f)).ino]));
+    const before = shards(s.bundle);
+    s.r.merge({ 'docs/new.md': '# New 三\n' });
+    await s.run();
+    const after = shards(s.bundle), written = [...after].filter(([f, ino]) => before.get(f) !== ino).map(([f]) => f);
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.length).toBeLessThan(after.size / 2);
+    expect(written.some(f => f.startsWith('docs') || f.startsWith('misc'))).toBe(true);
   });
 });
 

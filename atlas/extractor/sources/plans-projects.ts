@@ -48,7 +48,7 @@ export function versionLabel(project: string, cellPlain: string): { id: EntityId
 }
 
 /** Parse plans/<p>.md: its version table. `known` holds the paths that exist. */
-export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: ReadonlySet<string>): ProjectPlan | undefined {
+export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, known?: Pick<ReadonlySet<string>, 'has'>): ProjectPlan | undefined {
   const pm = /^plans\/([a-z]+)\.md$/.exec(path);
   if (!pm || !projectNames().staged.includes(pm[1])) return undefined;
   const project = pm[1];

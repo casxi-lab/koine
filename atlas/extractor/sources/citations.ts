@@ -36,6 +36,7 @@
 
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { remember } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { pyNormpath } from '../lib/py.ts';
 import { historyRun, tableSpec } from '../lib/spec.ts';
@@ -74,22 +75,36 @@ export function resolveCitation(token: string, source: string, files: ReadonlySe
   return undefined;
 }
 
-/** The unpinned citations of this repository's files in the prose lines `lines` of `source` (check_citations.citations). */
-export function citationsOf(source: string, lines: readonly string[], files: ReadonlySet<string>): Citation[] {
-  const found: Citation[] = [];
+/** What prose lines write as an unpinned citation of this repository, whether or not a file has the name: the lines alone say it. */
+function citesIn(lines: readonly string[]): { line: number; token: string; cited: string }[] {
+  const found: { line: number; token: string; cited: string }[] = [];
   lines.forEach((line, i) => {
     if (!line.includes(':')) return;
     for (const m of line.matchAll(TOKEN)) {
-      const target = resolveCitation(m[1], source, files);
-      if (target === undefined) continue;
-      const before = line.slice(0, m.index);
-      if (PINNED.test(before)) continue;
-      const prefix = PREFIX.exec(before);
-      if (prefix && !THIS_REPOSITORY.has(prefix[1])) continue;
-      found.push({ line: i + 1, cited: m[1] + m[2], target });
+      // Both patterns end with the colon right before the token.
+      if (line[m.index - 1] === ':') {
+        const before = line.slice(0, m.index);
+        if (PINNED.test(before)) continue;
+        const prefix = PREFIX.exec(before);
+        if (prefix && !THIS_REPOSITORY.has(prefix[1])) continue;
+      }
+      found.push({ line: i + 1, token: m[1], cited: m[1] + m[2] });
     }
   });
   return found;
+}
+
+/** Those of the `cites` of `source` that name one of `files`. */
+function named(source: string, cites: ReturnType<typeof citesIn>, files: ReadonlySet<string>): Citation[] {
+  return cites.flatMap(({ line, token, cited }) => {
+    const target = resolveCitation(token, source, files);
+    return target === undefined ? [] : [{ line, cited, target }];
+  });
+}
+
+/** The unpinned citations of this repository's files in the prose lines `lines` of `source` (check_citations.citations). */
+export function citationsOf(source: string, lines: readonly string[], files: ReadonlySet<string>): Citation[] {
+  return named(source, citesIn(lines), files);
 }
 
 /** What `citation-unpinned` says of a citation; the writing tool's preview says the same of a cell (ledger/cells.ts). */
@@ -169,7 +184,8 @@ export function checkCitations(input: CitationsInput, ctx: ParseCtx): { diagnost
   const found = new Map<string, Citation[]>();
   let total = 0;
   for (const source of [...input.docs.keys()].sort()) {
-    for (const c of citationsOf(source, checkDocsProse(input.docs.get(source)!).lines, input.files)) {
+    const text = input.docs.get(source)!;
+    for (const c of named(source, remember('cites', text, () => citesIn(checkDocsProse(text).lines)), input.files)) {
       found.set(key(source, c.cited), [...(found.get(key(source, c.cited)) ?? []), c]);
       total++;
     }

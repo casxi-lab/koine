@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { digestOf, LeafMemory, ofBlob, parsePage, readLeaf, remember, withMemory, type Leaf, type LeafRun } from '../../extractor/lib/memory.ts';
 import { OldReading, type OldReadingCount } from '../../extractor/old-reading/index.ts';
+import { parseMd } from '../../parse/md.ts';
 import type { SourceRef } from '../../shared/model.ts';
 
 const [FIRST, SECOND] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -165,6 +166,17 @@ describe('a value kept by its key', () => {
     expect(run(memory, SECOND, () => remember('value', ['a b'], () => 1)).counts).toEqual({ value: [0, 1, 0] });
   });
 
+  it('is kept before the run\'s tables are read only when it says that it does not depend on them', () => {
+    const memory = new LeafMemory();
+    let reads = 0;
+    const early = () => withMemory(memory, () => [remember('early', 'k', () => ++reads, true), remember('late', 'k', () => ++reads)]);
+    memory.start(0);
+    expect(early()).toEqual([1, 2]);
+    expect(run(memory, FIRST, early).out).toEqual([1, 3]);
+    // Tables that have changed forget it with the rest.
+    expect(run(memory, FIRST, early, { fingerprint: 'other tables' }).out).toEqual([4, 5]);
+  });
+
   it('is asked of a blob without loading it again; a blob that is missing is asked again', async () => {
     const memory = new LeafMemory();
     const loaded: string[] = [];
@@ -198,6 +210,33 @@ describe('a parsed page', () => {
     expect(a.tables()[0].rows[0].cells).toEqual(['1', '2']);
     expect(() => a.tables()[0].rows[0].cells.push('3')).toThrow(TypeError);
     expect(() => a.headings.pop()).toThrow(TypeError);
+  });
+
+  it('is held without its tree after the run, and gives the same when it is asked for more', () => {
+    const memory = new LeafMemory();
+    const text = '---\nkind: x\n---\n\n# A\n\n见 [b](b.md)。\n\n| x |\n| --- |\n| 1 |\n';
+    const fresh = parseMd(text), doc = run(memory, FIRST, () => parsePage(text)).out;
+    const held = memory.stores(new Set()).pages.bytes;
+    expect(doc.root).toEqual(fresh.root);
+    const said = (d: typeof doc) => [d.destinations(), d.frontMatter, d.sections().map(s => s.title), d.tables().map(t => [t.headers, t.rows.map(r => [r.line, r.cells, r.plain])])];
+    expect(said(doc)).toEqual(said(fresh));
+    expect(memory.stores(new Set()).pages).toEqual({ count: 1, bytes: expect.any(Number) });
+    // The tree is the larger part, and the run after drops it again.
+    expect(memory.stores(new Set()).pages.bytes).toBeGreaterThan(2 * held);
+    run(memory, FIRST, () => parsePage(text));
+    expect(memory.stores(new Set()).pages.bytes).toBeLessThan(2 * held);
+  });
+});
+
+describe('what a memory holds', () => {
+  it('is counted by store, what two of them hold in the first', () => {
+    const memory = new LeafMemory(), text = '长'.repeat(500);
+    run(memory, FIRST, r => [names(there(), { path: 'a.md', text })(r), remember('value', text, () => ({ text })), remember('value', 'k', () => 1)]);
+    const stores = memory.stores(new Set());
+    expect(Object.fromEntries(Object.entries(stores).map(([name, s]) => [name, s.count]))).toEqual({ results: 1, value: 2, pages: 0, digests: 1, replay: 0, shards: 0 });
+    // The text is two bytes a character, held by the value and as the key of its digest.
+    expect(stores.value.bytes).toBeGreaterThan(1000);
+    expect(stores.digests.bytes).toBeLessThan(1000);
   });
 });
 

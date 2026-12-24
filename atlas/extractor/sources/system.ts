@@ -38,7 +38,7 @@
 import type { MdRow } from '../../parse/md.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { parsePage } from '../lib/memory.ts';
+import { parsePage, remember } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { PY_B, PY_E, pyInt } from '../lib/py.ts';
 import { cellAt, historyRun, tableSpec, typedTables } from '../lib/spec.ts';
@@ -65,6 +65,19 @@ export function systemReferencesJudged(path: string): boolean {
   const parts = path.split('/');
   return !parts.includes('history') && !parts.includes('decisions') && parts[parts.length - 1] !== 'id-migration.md';
 }
+
+/**
+ * What the prose of a page writes of System IDs, line by line in its order: the references, the two ends of the ranges
+ * and, with `legacy`, the references to the old work packages; lines that write none are left out.
+ */
+const systemLines = (text: string, legacy: boolean) => remember('system-lines', [legacy ? 'legacy' : '', text], () => checkDocsProse(text).lines.flatMap((line, i) => {
+  if (!line.includes('system/') && !legacy) return [];
+  const found = {
+    line: i + 1, ids: [...line.matchAll(ANY_REFERENCE)].map(m => m[0]), ranges: [...line.matchAll(RANGE)].map(m => [m[1], m[2]] as const),
+    codes: legacy ? [...line.matchAll(LEGACY)].map(m => m[0]) : [],
+  };
+  return found.ids.length + found.ranges.length + found.codes.length > 0 ? [found] : [];
+}));
 
 export interface SystemInput {
   /** The Markdown documents at the commit read (the plan and the status page among them): path → text. */
@@ -159,15 +172,13 @@ export function checkSystem(input: SystemInput, ctx: ParseCtx): { diagnostics: D
     if (!systemReferencesJudged(path)) continue;
     const legacyPage = path.startsWith('docs/architecture/') || path.startsWith('docs/governance/');
     const seen = new Set<string>(), seenLegacy = new Set<string>();
-    checkDocsProse(input.docs.get(path)!).lines.forEach((text, i) => {
-      if (!text.includes('system/') && !legacyPage) return;
-      const line = i + 1;
-      for (const [id] of text.matchAll(ANY_REFERENCE)) {
+    for (const { line, ids, ranges, codes } of systemLines(input.docs.get(path)!, legacyPage)) {
+      for (const id of ids) {
         if (definitions.has(id) || seen.has(id)) continue;
         seen.add(id);
         error('system-reference-undefined', `undefined plan reference ${id}`, path, line);
       }
-      for (const [, start, end] of text.matchAll(RANGE)) {
+      for (const [start, end] of ranges) {
         const cut = start.lastIndexOf('/');
         const prefix = start.slice(0, cut), first = start.slice(cut + 1);
         const from = pyInt(first.slice(1)), to = pyInt(end.slice(1));
@@ -180,13 +191,12 @@ export function checkSystem(input: SystemInput, ctx: ParseCtx): { diagnostics: D
           if (!definitions.has(id)) error('system-range-undefined', `range contains undefined ID ${id}`, path, line);
         }
       }
-      if (!legacyPage) return;
-      for (const [code] of text.matchAll(LEGACY)) {
+      for (const code of codes) {
         if (seenLegacy.has(code)) continue;
         seenLegacy.add(code);
         error('system-legacy-reference', `legacy work-package reference ${code}`, path, line);
       }
-    });
+    }
   }
   return { diagnostics, counts: { milestones: milestones.size, tasks: tasks.length } };
 }

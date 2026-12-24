@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Task } from '../../shared/model.ts';
 import {
-  compactTerms, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
+  compactTerms, PieceChoice, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
 import { buildSearch, buildSearchDocs, RECORD_TEXT, searchPlain, titleOnly } from '../../extractor/search.ts';
 
@@ -75,6 +75,65 @@ describe('selectPieces', () => {
     }, 0.3);
     // The lead (总体说明) is kept without being weighed.
     expect(asked).toEqual(all.slice(3));
+  });
+});
+
+describe('PieceChoice', () => {
+  /** The terms of `pieces` cut to `limit` by the rule as it is written, one term at a time: what is kept is measured anew. */
+  const byRule = (pieces: string[], limit: number, dfs: number[], lead: number): string => {
+    const units = pieces.flatMap((p, piece) => tokenize(p).map((term, pos) => ({ piece, pos, term })));
+    const kept = new Set<number>();
+    const text = () => pieces.flatMap((p, piece) => {
+      const own = units.flatMap((u, i) => (u.piece === piece && kept.has(i) ? [u] : [])), out: string[] = [];
+      own.forEach((u, i) => {
+        if (i > 0 && own[i - 1].pos === u.pos - 1) out[out.length - 1] += u.term.slice(1);
+        else out.push(u.term);
+      });
+      return out;
+    }).join(' ');
+    let n = 0;
+    while (n < pieces.length && utf8Length(pieces.slice(0, n + 1).join(' ')) <= limit * lead) n++;
+    units.forEach((u, i) => { if (u.piece < n) kept.add(i); });
+    const start = kept.size;
+    // Without a lead the first piece's space is counted too, as every other's is.
+    const over = () => utf8Length(text()) + (start === 0 ? 1 : 0) > limit;
+    for (const i of units.map((_, k) => k).slice(start).sort((a, b) => dfs[a] - dfs[b] || a - b)) {
+      kept.add(i);
+      if (over()) kept.delete(i);
+    }
+    return text();
+  };
+
+  it('chooses by the rule, and again as a new choice does when the dfs have changed', () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) % n;
+    const chars = '计划任务仓库初始化提交记录规格元数据生效审查批准合并时间线索引', words = ['alpha', 'krepi', 't02', 'é', 'longer'];
+    for (let round = 0; round < 30; round++) {
+      const text = Array.from({ length: 30 }, () => (random(3) > 0 ? Array.from({ length: 1 + random(8) }, () => chars[random(chars.length)]).join('') : `${words[random(words.length)]}${random(30)}`)).join(' ');
+      const pieces = termPieces(text), limit = 40 + random(120), lead = [0.35, 0, 0.8][round % 3];
+      if (piecesBytes(pieces) <= limit) continue;
+      const dfs = pieces.flatMap(tokenize).map(() => 1 + random(9));
+      const choice = new PieceChoice(pieces, limit, lead);
+      // Few changes, then many: the last order is sorted on, or dropped.
+      for (const changes of [0, 1, 3, 3, 100, 0]) {
+        for (let i = 0; i < changes; i++) dfs[random(dfs.length)] = 1 + random(9);
+        const got = choice.text(place => dfs[place], () => pieces);
+        expect(got).toBe(new PieceChoice(pieces, limit, lead).text(place => dfs[place], () => pieces));
+        expect(got).toBe(byRule(pieces, limit, dfs, lead));
+        expect(selectPieces(pieces, limit, (_, place) => dfs[place], lead).join(' ')).toBe(got);
+      }
+    }
+  });
+
+  it('gives the text it gave without making it again when the same terms are kept', () => {
+    const pieces = termPieces('总体说明 alpha beta 罕见词组甲 gamma 常见常见 罕见词组乙'), choice = new PieceChoice(pieces, 40, 0.3);
+    let made = 0;
+    const text = (df: number) => choice.text(() => df, () => {
+      made++;
+      return pieces;
+    });
+    expect(text(2)).toBe(text(5));
+    expect(made).toBe(1);
   });
 });
 

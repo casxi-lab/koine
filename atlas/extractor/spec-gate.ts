@@ -48,8 +48,8 @@
 // - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerGate`) with
 //   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
-import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.ts';
-import { exportedIds, ledgerViewOf, SWITCHED } from './lib/ledger-view.ts';
+import { ledgerStages } from '../ledger/agent/effectivity.ts';
+import { effectivityRowsOf, exportedIds, ledgerViewOf, SWITCHED } from './lib/ledger-view.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
 import { SINGLE_FROM } from '../shared/single.ts';
@@ -751,7 +751,7 @@ export interface RuleTexts {
 export function ledgerOf(tracking: string | undefined, spec: TableSpec): Map<string, string> {
   if (tracking === undefined) return new Map();
   try {
-    return ledgerStages(effectivityRowsWith(tracking, spec));
+    return ledgerStages(effectivityRowsOf(tracking, spec));
   } catch {
     return new Map();
   }

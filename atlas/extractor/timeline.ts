@@ -39,6 +39,7 @@ import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from '
 import { isTrackedPage } from './lib/history.ts';
 import { ofBlob } from './lib/memory.ts';
 import { alternation, projectNames, projectPattern } from './lib/projects.ts';
+import { resumeReplay } from './lib/replay-state.ts';
 import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
@@ -701,7 +702,10 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     return v && burnupProjects.has(v.split('@')[0]) ? v : undefined;
   };
 
-  for (let ci = 0; ci < log.length; ci++) {
+  // A session goes on where its last replay ended: a map, set or list here that one commit leaves to the next is in `held`.
+  const resumed = await resumeReplay(log, io, opts, { out, union, held: { firstSeen, knownStages, effective, counts, dayPoints, adrCanonical, rawDiags, blobOfPage, reportedBlobs, since, ledgerCommitOf } });
+  if (resumed) ({ io, old, switched } = resumed);
+  for (let ci = resumed?.from ?? 0; ci < log.length; ci++) {
     const c = log[ci];
     const when: When = { t: laTime(c.ct), commit: c.sha, ...(c.pr ? { pr: `${repo}#${c.pr.number}` } : {}) };
     const day = laDay(c.ct);
@@ -1076,6 +1080,8 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     events.sort((x, y) => KIND_ORDER[x.kind] - KIND_ORDER[y.kind] || x.entity.localeCompare(y.entity));
     out.events.push(...events);
   }
+
+  resumed?.save(switched);
 
   // ---- burn-up series: one point per day from the first appearance to the last day, carried forward
   const lastDay = opts.lastDay ?? (log.length > 0 ? laDay(log[log.length - 1].ct) : undefined);

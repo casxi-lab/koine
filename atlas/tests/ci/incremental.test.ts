@@ -88,7 +88,7 @@ const args = (work: string, ...more: string[]) => ['--rev', 'main', '--from-atla
 
 describe('the command line', () => {
   it('needs --rev, --from-atlas and --work; 30 steps in one shard unless given', () => {
-    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w'])).toEqual({ rev: 'main', fromAtlas: '/a', session: false, work: '/w', steps: 30, shard: { index: 1, count: 1 } });
+    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w'])).toEqual({ rev: 'main', fromAtlas: '/a', session: false, cases: false, work: '/w', steps: 30, shard: { index: 1, count: 1 } });
     expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--steps', '5', '--shard', '8/8'])).toMatchObject({ steps: 5, shard: { index: 8, count: 8 } });
     const bad = (argv: string[], why: RegExp) => {
       expect(() => parseIncrementalArgs(argv)).toThrow(UsageError);
@@ -100,11 +100,13 @@ describe('the command line', () => {
     for (const steps of ['0', '-1', 'x', '']) bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', `--steps=${steps}`], /expected a number from 1 on/);
     for (const shard of ['0/8', '9/8', '1', '1/0']) bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--shard', shard], /expected <i>\/<n>, i from 1 to n/);
     bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--case', 'x'], /--case/);
+    bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--cases'], /--cases needs --session/);
   });
 
   it('takes this checkout for the other side of a session unless one is given', () => {
     const at = (...more: string[]) => parseIncrementalArgs(['--rev', 'main', '--work', '/w', '--session', ...more]);
-    expect(at()).toMatchObject({ session: true, fromAtlas: ATLAS });
+    expect(at()).toMatchObject({ session: true, cases: false, fromAtlas: ATLAS });
+    expect(at('--cases')).toMatchObject({ session: true, cases: true });
     expect(at('--from-atlas', '/a')).toMatchObject({ session: true, fromAtlas: '/a' });
   });
 });
@@ -182,7 +184,10 @@ describe('a session as one side', () => {
     const [first, second] = [log(`1-${merges[0].slice(0, 7)}`), log(`2-${merges[1].slice(0, 7)}`)];
     expect(first[0]).toMatch(/^full \(start\) in \d+ ms; /);
     expect(second[0]).toMatch(/^incremental in \d+ ms; /);
-    expect(second.at(-2)).toMatch(/^ {2}write \d+ ms$/);
+    // After it, what writing took and what the session holds when it is done.
+    const rest = second.slice(second.findIndex(l => /^ {2}write \d+ ms$/.test(l)) + 1);
+    expect(rest[0]).toMatch(/^ {2}at rest: \d+ MB /);
+    expect(rest.some(l => /^ {2}holds results +\d+, about \d+\.\d MB$/.test(l))).toBe(true);
     expect(r.err.split('\n').map(l => l.split(';')[0])).toEqual([`${merges[0].slice(0, 7)}: ${first[0].split(';')[0]}`, `${merges[1].slice(0, 7)}: ${second[0].split(';')[0]}`]);
   });
 
@@ -241,5 +246,10 @@ describe('the workflow incremental', () => {
     expect((workflow.on.workflow_dispatch as { inputs: Record<string, unknown> }).inputs.session).toMatchObject({ type: 'boolean', default: true });
     expect(runs.join('\n')).toContain('if [ "$SESSION" = true ]; then session=(--session); fi');
     expect(runs.join('\n')).toContain('"${session[@]}"');
+  });
+
+  it('gives --cases beside it when the input says so, by default', () => {
+    expect((workflow.on.workflow_dispatch as { inputs: Record<string, unknown> }).inputs.cases).toMatchObject({ type: 'boolean', default: true });
+    expect(runs.join('\n')).toContain('if [ "$SESSION" = true ] && [ "$CASES" = true ]; then session+=(--cases); fi');
   });
 });

@@ -4,8 +4,9 @@
 //
 // The first run reads everything; a later one reads again what has changed since. Kept between two runs are
 // - the readers of the repositories (lib/git.ts `GitRepo.keep`: texts, trees, answers and the history read so far);
-// - what was read from each file (lib/memory.ts), and the results of the disk cache (lib/cache.ts `withHeld`).
-// Nothing else is: the context, its histories and tables, the timeline's replay and the join are made anew.
+// - what was read from each file (lib/memory.ts), and the results of the disk cache (lib/cache.ts `withHeld`);
+// - where the timeline's replay ended (lib/replay-state.ts), and the shards of the last bundle (lib/bundle-files.ts).
+// Nothing else is: the context, its histories and tables, the checks across files and the join are made anew.
 //
 // A run is `full` when it has nothing to go by (RunReport.cause):
 // - `start`: the first run of the session, or the first after one that failed;
@@ -21,9 +22,12 @@ import type { JoinOutput } from './join.ts';
 import { withHeld, type Held } from './lib/cache.ts';
 import { createContext, type OpenedContext } from './lib/context.ts';
 import { GitRepo } from './lib/git.ts';
-import { Kept } from './lib/kept.ts';
+import { giveBack } from './lib/heap.ts';
+import { Kept, sizeOf, type Store } from './lib/kept.ts';
 import { CHECK_MS, LeafMemory, withMemory, type LeafCount } from './lib/memory.ts';
 import { addReview, buildBundle, readLedgerAdrs, readReview, timed, type ReviewRead, type SyncOptions, type Timing } from './main.ts';
+import { searchStore } from './search.ts';
+import { writeBundle, type Manifest } from './write.ts';
 
 /** Why a run read everything. */
 export type FullCause = 'start' | 'spec' | 'cache' | 'history';
@@ -46,8 +50,16 @@ export interface RunReport {
   /** The parts of the run, those of a first try that was given up included. */
   timings: Timing[];
   ms: number;
-  /** Megabytes at the end of the run: the process, the most it ever took, its heap, what it holds outside, and there the results of the readers. */
-  memory: { rss: number; peak: number; heap: number; external: number; results: number };
+  /** The memory at the end of the run. */
+  memory: MemoryUse;
+}
+
+/** Megabytes: the process, the most it ever took, its heap, and what it holds outside the heap. */
+export interface MemoryUse { rss: number; peak: number; heap: number; external: number }
+
+function memoryUse(): MemoryUse {
+  const { rss, heapUsed, external } = process.memoryUsage();
+  return { rss: rss / MB, peak: process.resourceUsage().maxRSS / 1024, heap: heapUsed / MB, external: external / MB };
 }
 
 interface ReadDone {
@@ -60,6 +72,13 @@ export interface RunResult extends ReadDone {
   report: RunReport;
 }
 
+/** What a session holds between two runs. */
+export interface Rest {
+  memory: MemoryUse;
+  /** The stores, of which a text or an object in several is counted in the first. */
+  stores: Record<string, Store>;
+}
+
 /** casxi-build could not be read; `diagnostics` say why. */
 export class UnreadableError extends Error {
   constructor(readonly diagnostics: Diagnostic[]) {
@@ -69,14 +88,23 @@ export class UnreadableError extends Error {
 
 const MB = 1024 * 1024;
 
+const memoryLine = ({ rss, peak, heap, external }: MemoryUse) => `${rss.toFixed(0)} MB (peak ${peak.toFixed(0)} MB), heap ${heap.toFixed(0)} MB, outside ${external.toFixed(0)} MB`;
+
+/** What a session holds between two runs (`Session.rest`) as lines, the largest first. */
+export function restLines(r: Rest): string[] {
+  return [
+    `  at rest: ${memoryLine(r.memory)}`,
+    ...Object.entries(r.stores).sort(([, a], [, b]) => b.bytes - a.bytes).map(([name, s]) => `  holds ${name.padEnd(20)} ${s.count}, about ${(s.bytes / MB).toFixed(1)} MB`),
+  ];
+}
+
 /** A report as lines: how the run went, what each reader read and gave again, the longest first, and the parts of the run as they ended. */
 export function reportLines(r: RunReport): string[] {
-  const { rss, peak, heap, external, results } = r.memory;
-  const mb = (n: number) => `${n.toFixed(0)} MB`, ms = (n: number) => `${n.toFixed(0)} ms`;
+  const ms = (n: number) => `${n.toFixed(0)} ms`;
   const count = (k: 'reused' | 'read') => Object.values(r.leaves).reduce((n, c) => n + c[k], 0);
   return [
     `${r.mode}${r.cause !== undefined ? ` (${r.cause}${r.why !== undefined ? `: ${r.why}` : ''})` : ''} in ${ms(r.ms)}; ${count('read')} read, ${count('reused')} reused, ${r.compared} compared`,
-    `  memory: ${mb(rss)} (peak ${mb(peak)}), heap ${mb(heap)}, outside ${mb(external)}, of which results ${mb(results)}`,
+    `  memory: ${memoryLine(r.memory)}`,
     ...Object.entries(r.leaves).sort(([, a], [, b]) => b.ms - a.ms).map(([name, c]) => `  ${name.padEnd(14)} ${c.read} read, ${c.reused} reused${c.unkept > 0 ? `, ${c.unkept} not kept` : ''}, ${ms(c.ms)}`),
     ...r.timings.map(([label, t]) => `  ${label.padEnd(26)} ${ms(t)}`),
   ];
@@ -146,13 +174,11 @@ export class Session {
       for (const r of this.readers.values()) r.turn();
       for (const r of this.left.splice(0)) r.close();
       this.heads = new Map(done.repos.map(r => [r.key, r.head]));
-      const { rss, heapUsed, external } = process.memoryUsage();
       return {
         ...done,
         report: {
           mode: cause === undefined ? 'incremental' : 'full', ...(cause !== undefined ? { cause } : {}), ...(why !== undefined ? { why } : {}),
-          leaves, compared, timings, ms: performance.now() - started,
-          memory: { rss: rss / MB, peak: process.resourceUsage().maxRSS / 1024, heap: heapUsed / MB, external: external / MB, results: this.memory.bytes / MB },
+          leaves, compared, timings, ms: performance.now() - started, memory: memoryUse(),
         },
       };
     } catch (e) {
@@ -161,6 +187,29 @@ export class Session {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** Write the bundle of a run into `dir` (write.ts writeBundle): a shard that holds what it held in the bundle written last is a link to its file. */
+  write(dir: string, { out, repos }: ReadDone, generatedAt: Time): Promise<Manifest> {
+    return writeBundle(dir, out, { generatedAt, repos }, this.memory.files);
+  }
+
+  /**
+   * For when nobody waits for the session, after a bundle is written: give the memory the run took back to the system
+   * (lib/heap.ts), and say what is held for the next one.
+   */
+  async rest(): Promise<Rest> {
+    if (this.busy) throw new Error('the session is reading');
+    giveBack();
+    const memory = memoryUse(), seen = new Set<unknown>(), stores: Record<string, Store> = {};
+    for (const [key, r] of this.readers) for (const [kind, store] of Object.entries(await r.stores(seen))) stores[`${key} ${kind}`] = store;
+    const files = this.held.files.values();
+    stores['parse cache'] = { count: files.length, bytes: sizeOf(files, seen) };
+    Object.assign(stores, this.memory.stores(seen));
+    const { choices, bytes, terms } = searchStore(this.memory.valuesOf('search'));
+    stores['search choices'] = { count: choices, bytes };
+    stores['search terms'] = { count: terms, bytes: terms * 64 };
+    return { memory, stores };
   }
 
   /** Another session that goes on from the state of this one, with readers of its own (the cases of ci/incremental.ts, each made on one commit). */

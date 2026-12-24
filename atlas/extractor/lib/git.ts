@@ -1,4 +1,4 @@
-// Read-only git access. This module and main.ts are the only places that start processes.
+// Read-only git access. This module, with the child of a session (git-child.ts), and main.ts are the only places that start processes.
 //
 // - `GitRepo.firstParentLog` runs ONE `git log --first-parent -m --raw --no-abbrev -M` per call and
 //   returns commits oldest first, each with the files it changed against its first parent (blob
@@ -11,6 +11,7 @@
 // - A process that reads the repositories again and again (extractor/session.ts) has a reader `keep` what cannot change:
 //   the texts, trees and answers a full SHA determines, and what was read along a head's history, of which a newer head
 //   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading and drops what it did not use.
+//   Its commands are started by a small process of their own (git-child.ts), as the session's is slow to start any.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
 //   still from its HEAD. Files given with `useOverlay` are read from memory in their place, or
@@ -23,9 +24,10 @@
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { lstat, readFile, readlink } from 'node:fs/promises';
-import { basename, join, posix } from 'node:path';
+import { basename, join, posix, resolve } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
-import { Kept } from './kept.ts';
+import { GitChild, holdLoop } from './git-child.ts';
+import { Kept, sizeOf, type Store } from './kept.ts';
 
 export { cached } from './cache.ts';
 
@@ -103,6 +105,8 @@ export class GitError extends Error {
 
 const ENV = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' };
 const BASE = ['-c', 'core.quotePath=false', '--no-pager'];
+/** The one process that starts the commands of the readers that `keep`. */
+const starter = new GitChild(ENV);
 
 const MERGE_PR = /^Merge pull request #(\d+) from ([^/\s]+)\/(\S+)$/;
 const SUFFIX_PR = /\s*\(#(\d+)\)$/;
@@ -363,16 +367,7 @@ class CatFileBatch {
 
   /** Keep the event loop alive only while requests are pending. */
   private setActive(active: boolean): void {
-    const c = this.child;
-    if (!c) return;
-    const streams = [c.stdin, c.stdout, c.stderr] as unknown as ({ ref?: () => void; unref?: () => void } | null)[];
-    if (active) {
-      c.ref();
-      for (const s of streams) s?.ref?.();
-    } else {
-      c.unref();
-      for (const s of streams) s?.unref?.();
-    }
+    if (this.child) holdLoop(this.child, active);
   }
 
   private onData(chunk: Buffer): void {
@@ -468,7 +463,15 @@ export class GitRepo {
    * Run a read-only git command and return its stdout; `input`, when given, is written to its
    * stdin. Rejects with GitError on a non-zero exit.
    */
-  run(args: string[], input?: string): Promise<string> {
+  async run(args: string[], input?: string): Promise<string> {
+    const ran = this.kept && await starter.run(resolve(this.dir), [...BASE, ...args], input);
+    if (!ran) return this.runHere(args, input);
+    if (ran.code !== 0) throw new GitError(args, ran.code, ran.err.toString('utf8'), this.dir);
+    return ran.out.toString('utf8');
+  }
+
+  /** `run` in a child of this process. */
+  private runHere(args: string[], input?: string): Promise<string> {
     return new Promise((resolve, reject) => {
       const child = spawn('git', [...BASE, ...args], { cwd: this.dir, env: ENV, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
       const out: Buffer[] = [], err: Buffer[] = [];
@@ -506,6 +509,15 @@ export class GitRepo {
   turn(): void {
     this.reached.clear();
     if (this.kept) for (const k of Object.values(this.kept) as Kept<unknown>[]) k.turn();
+  }
+
+  /** What `keep` holds, by kind (`sizeOf`'s `seen`). */
+  async stores(seen: Set<unknown>): Promise<Record<string, Store>> {
+    if (!this.kept) return {};
+    const { texts, trees, answers, along } = this.kept;
+    const of = (values: unknown[]): Store => ({ count: values.length, bytes: sizeOf(values, seen) });
+    const histories = await Promise.all(along.values().map(h => h.answer));
+    return { texts: of(texts.values()), trees: of(trees.values()), answers: of(answers.values()), histories: of(histories) };
   }
 
   /** Another reader of the repository, with its own children, that holds what this one has kept. */

@@ -396,7 +396,7 @@ export interface StagePagesInput {
   closure: (id: string) => string[];
   docs: ReadonlyMap<string, MdDoc>;
   /** Each document's lines without front matter and fenced code. */
-  prose: ReadonlyMap<string, string[]>;
+  prose: Pick<ReadonlyMap<string, string[]>, 'get'>;
   /** The current stage status pages (currentStatusPages). */
   current: ReadonlySet<string>;
   report: Report;

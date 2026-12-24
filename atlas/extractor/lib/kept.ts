@@ -1,4 +1,5 @@
-// What a process that reads the repositories again and again keeps between two readings (extractor/session.ts).
+// What a process that reads the repositories again and again keeps between two readings (extractor/session.ts), and about
+// how much room it takes.
 
 /**
  * Values by key, of which those the last reading used stay: `turn` ends a reading and drops the others. A value is
@@ -43,9 +44,14 @@ export class Kept<V> {
     return out;
   }
 
+  /** The values held by their keys, each once. */
+  entries(): Map<string, V> {
+    return new Map([...this.before, ...this.now]);
+  }
+
   /** The values held, each once. */
   values(): V[] {
-    return [...new Map([...this.before, ...this.now]).values()];
+    return [...this.entries().values()];
   }
 
   get size(): number {
@@ -53,4 +59,42 @@ export class Kept<V> {
     for (const k of this.before.keys()) if (!this.now.has(k)) n++;
     return n;
   }
+}
+
+/** A store of a session: how many values it holds, and about how many bytes. */
+export interface Store { count: number; bytes: number }
+
+/**
+ * About how many bytes `value` takes, in the heap and outside it: what V8 gives a text, a list, an object and a map, by
+ * their lengths. What is in `seen` counts for nothing and what is counted goes there, a long text by what it says.
+ */
+export function sizeOf(value: unknown, seen: Set<unknown>): number {
+  let bytes = 0;
+  const todo: unknown[] = [value];
+  while (todo.length > 0) {
+    const v = todo.pop();
+    if (typeof v === 'string') {
+      if (v.length > 40) {
+        if (seen.has(v)) continue;
+        seen.add(v);
+      }
+      bytes += 16 + v.length * (Buffer.byteLength(v, 'utf8') > v.length ? 2 : 1);
+      continue;
+    }
+    if (typeof v !== 'object' || v === null || seen.has(v)) continue;
+    seen.add(v);
+    if (ArrayBuffer.isView(v)) bytes += 100 + v.byteLength;
+    else if (Array.isArray(v)) {
+      bytes += 32 + 8 * v.length;
+      for (const x of v) todo.push(x);
+    } else if (v instanceof Map || v instanceof Set) {
+      bytes += 64 + 40 * v.size;
+      for (const [k, x] of v.entries()) todo.push(k, x);
+    } else {
+      const own: unknown[] = Object.values(v);
+      bytes += 24 + 8 * own.length;
+      for (const x of own) todo.push(x);
+    }
+  }
+  return bytes;
 }

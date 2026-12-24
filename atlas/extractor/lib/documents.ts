@@ -263,16 +263,45 @@ export function readDocumentRules(ctx: ExtractCtx): Promise<{ rules?: DocumentRu
 
 // ---- category and lifecycle ----
 
+/**
+ * What a function of the path rules alone gives for a path, kept for the process by the text of the rules: every reader
+ * of the page has rules of its own, and a session (extractor/session.ts) asks the same of the same paths run after run.
+ * The rules used the longest ago are forgotten first (a history has a few dozen).
+ */
+class PathMemo<T> {
+  private readonly byText = new Map<string, Map<string, T>>();
+  private readonly byRows = new WeakMap<readonly object[], Map<string, T>>();
+
+  /** `text`: the rules of `rows`, all that `judge` reads beside the path. */
+  get(rows: readonly object[], path: string, text: () => unknown, judge: () => T): T {
+    let known = this.byRows.get(rows);
+    if (!known) {
+      const key = JSON.stringify(text());
+      known = this.byText.get(key) ?? new Map<string, T>();
+      this.byText.delete(key);
+      this.byText.set(key, known);
+      if (this.byText.size > 64) this.byText.delete(this.byText.keys().next().value!);
+      this.byRows.set(rows, known);
+    }
+    let v = known.get(path);
+    if (v === undefined) known.set(path, v = judge());
+    return v;
+  }
+}
+const categoryMemo = new PathMemo<readonly string[]>();
+const frozenMemo = new PathMemo<boolean>();
+
 /** The keys of the category rows a file matches (by its original path; exactly one when the table is right). */
 export function categoriesOf(path: string, rules: DocumentRules): string[] {
   const p = originalPath(path);
-  return rules.categories.filter(r => matchesAny(p, r.patterns) && !matchesAny(p, r.exclusions)).map(r => r.key);
+  return [...categoryMemo.get(rules.categories, p, () => rules.categories.map(r => [r.key, r.patterns, r.exclusions]),
+    () => rules.categories.filter(r => matchesAny(p, r.patterns) && !matchesAny(p, r.exclusions)).map(r => r.key))];
 }
 
 /** Whether a file (at its path or in the archive directory) is on the frozen list. */
 export function isFrozenMaterial(path: string, rules: DocumentRules): boolean {
   const p = originalPath(path);
-  return rules.frozen.some(g => matchesAny(p, g.patterns));
+  return frozenMemo.get(rules.frozen, p, () => rules.frozen.map(g => g.patterns), () => rules.frozen.some(g => matchesAny(p, g.patterns)));
 }
 
 /**

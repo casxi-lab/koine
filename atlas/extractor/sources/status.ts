@@ -34,7 +34,7 @@ import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/c
 import {
   closedStages, ledgerSrc, ledgerViewOf, pointerOf, readBeside, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage,
 } from '../lib/ledger-view.ts';
-import { parsePage } from '../lib/memory.ts';
+import { parsePage, readLeaf, type Facts, type Leaf } from '../lib/memory.ts';
 import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
@@ -1074,6 +1074,12 @@ export function parseProgressReadme(
 // ---------------------------------------------------------------------------------------------
 // Extraction at casxi-build's head
 
+/** One status page as a remembered reader (lib/memory.ts): `from` its source, for a page that is not koine's at the commit read. */
+const STATUS_PAGE: Leaf<{ path: string; text: string; from?: SourceRef; opts: Omit<StatusPageOptions, 'old'> }, Facts, StatusPage> = {
+  name: 'status-page',
+  read: ({ path, text, from, opts }, _facts, { ctx, old }) => parseStatusPage(text, from ?? ctx.src(path), { ...opts, old }),
+};
+
 /**
  * Read every status page, archived status page and progress/README.md at `ctx.buildHead`. `old`: what the old reading may
  * read at that commit (old-reading/permit.ts); by default as its effectivity table says.
@@ -1119,7 +1125,7 @@ export async function extractStatus(ctx: ExtractCtx, given?: OldReading): Promis
   const registers = switched.size > 0 ? ledgerRegisters(ledger, ctx.build.key) : undefined;
   // The stages with a plan: the stage checks judge their pages (sources/stages.ts), on a commit read as current.
   const planned = new Set((await ctx.snap.listMarkdown('plans/')).map(originalPath));
-  const pages: { text: string; src: SourceRef; opts: StatusPageOptions; stage?: LedgerStage }[] = [];
+  const pages: { text: string; src: SourceRef; opts: Omit<StatusPageOptions, 'old'>; stage?: LedgerStage }[] = [];
   for (const path of await ctx.snap.listMarkdown('progress/projects/')) {
     const meta = pageMeta(path);
     if (!meta) {
@@ -1132,17 +1138,17 @@ export async function extractStatus(ctx: ExtractCtx, given?: OldReading): Promis
     const judged = !historyRun() && planned.has(`plans/${meta.project}-${meta.stage}.md`);
     const since = ledger.switched.get(meta.project)?.since ?? ledger.backSince.get(meta.project);
     // A milestone page of a split stage status page (ADR-0066) holds task rows; the registers are on the index page.
-    pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), judged, old, ...(since !== undefined ? { since } : {}), ...(pointer ? { pointer } : {}) } });
+    pages.push({ text, src: ctx.src(path), opts: { ...meta, registers: meta.milestone === undefined, legacy: !isCurrent(path, meta.project), judged, ...(since !== undefined ? { since } : {}), ...(pointer ? { pointer } : {}) } });
   }
   for (const s of stageReads(ledger)) {
     if (s.page === undefined) continue;
-    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage), judged: !historyRun() && planned.has(`plans/${s.project}-${s.stage}.md`), old, since: s.since }, stage: s });
+    pages.push({ text: s.page, src: ledgerSrc(ledger, ctx.build.key, renderedPage(s.project, s.stage)), opts: { project: s.project, stage: s.stage, rendered: true, base: statusPagePath(s.project, s.stage), judged: !historyRun() && planned.has(`plans/${s.project}-${s.stage}.md`), since: s.since }, stage: s });
   }
   /** The rendered pages read beside a new stage, whose diagnostics are left out. */
   const beside = new Set<string>();
   for (const { text, src, opts, stage } of pages) {
     const said = out.diagnostics.length;
-    const res = parseStatusPage(text, src, opts);
+    const res = readLeaf(STATUS_PAGE, { path: src.path, text, ...(stage ? { from: src } : {}), opts }, {}, { ctx, old });
     if (stage) {
       const read = registers?.(stage.project, stage.stage, stage, res.rows);
       if (read) {
@@ -1214,7 +1220,7 @@ export async function extractStatus(ctx: ExtractCtx, given?: OldReading): Promis
     if (!meta) continue;
     const text = await ctx.snap.readText(path);
     if (text === undefined) continue;
-    const res = parseStatusPage(text, ctx.src(path), { ...meta, registers: false, legacy: true, old });
+    const res = readLeaf(STATUS_PAGE, { path, text, opts: { ...meta, registers: false, legacy: true } }, {}, { ctx, old });
     out.pages.push(res.page);
     // Archived pages are frozen: header variants and free-text cells there are expected.
     out.diagnostics.push(...res.diagnostics.map(d => (d.level === 'error' ? d : { ...d, level: 'info' as const })));

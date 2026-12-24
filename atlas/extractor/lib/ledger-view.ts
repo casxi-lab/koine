@@ -54,14 +54,15 @@ import type { Diagnostic, LedgerInfo, ProjectId, SourceRef } from '../../shared/
 export { seqLine } from '../../shared/ledger-refs.ts';
 import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
+import { BranchError, eventHashes, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
 import { derivedPage } from '../../ledger/export/snapshot.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
-import { effectivityRowsWith } from '../../ledger/agent/effectivity.ts';
+import { effectivityRowsWith, type EffectivityRow as EffectivityLine } from '../../ledger/agent/effectivity.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { diag, sourceRef, type ExtractCtx, type Snapshot } from './context.ts';
 import type { GitRepo } from './git.ts';
-import { tableSpec } from './spec.ts';
+import { remember } from './memory.ts';
+import { tableSpec, type TableSpec } from './spec.ts';
 import { readTsv, tsvList, tsvValue } from './tsv.ts';
 import { vocab } from './vocab.ts';
 
@@ -194,6 +195,9 @@ export interface LedgerView {
 /** No project in 台账 or 已回退: what every run before the first cutover reads. */
 const NONE = (rows: EffectivityRow[] = [], diagnostics: Diagnostic[] = []): LedgerView => ({ rows, switched: new Map(), files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics });
 
+/** `effectivityRowsWith`, kept by the text and the spec: a run reads the table before its tables are open (extractor/main.ts openReading), and again after. Nobody changes the rows. */
+export const effectivityRowsOf = (text: string, spec: TableSpec): readonly EffectivityLine[] => remember('effectivity-rows', [text, spec.fingerprint], () => effectivityRowsWith(text, spec), true);
+
 /**
  * The rows of the effectivity table in tracking.md's text, read by the one reader of the table
  * (ledger/agent/effectivity.ts `effectivityRowsWith`, with the run's table spec; koine/0.3/A05/T01 D3,
@@ -209,7 +213,7 @@ export function effectivityTable(text: string | undefined, src: (line?: number) 
   if (text === undefined || !spec) return { rows, diagnostics };
   let read: readonly { project: string; stage: string; state: string }[];
   try {
-    read = effectivityRowsWith(text, spec);
+    read = effectivityRowsOf(text, spec);
   } catch (e) {
     diagnostics.push(diag('error', 'ledger-table-row', `${EFFECTIVITY_PAGE}: the ledger effectivity table (T55) does not read: ${(e as Error).message}; every project is read from its pages`, src(sectionLine(text))));
     return { rows, diagnostics };
@@ -403,7 +407,8 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   let entries = new Map<string, { mode: string; type: string; id: string }>();
   try {
     entries = new Map((await repo.lsTree(tip.sha)).map(e => [e.path, { mode: e.mode, type: 'blob', id: e.blob }]));
-    const branch = await loadBranch({ entries: async () => entries, read: (commit, file) => repo.readFile(commit, file) }, tip.sha);
+    const branch = await loadBranch({ entries: async () => entries, read: (commit, file) => repo.readFile(commit, file) }, tip.sha,
+      (file, text) => remember('ledger-events', [file, text], () => eventHashes(file, text), true));
     events = branch.events;
     const head = JSON.parse((await repo.readFile(tip.sha, 'HEAD.json')) ?? '{}') as Record<string, unknown>;
     view.head = {

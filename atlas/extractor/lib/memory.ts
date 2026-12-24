@@ -15,17 +15,21 @@
 // - `readLeaf`: a reader (`Leaf`) whose result later code may change: it is kept as v8 writes it, outside the heap, and
 //   each run gets its own copy;
 // - `remember` and `ofBlob`: a value that depends on its key alone and that nobody changes, kept as it is;
-// - `parsePage`: the parsed document of a page several readers read.
+// - `parsePage`: the parsed document of a page several readers read, whose tree is not kept (`TREES`).
+// Beside them the memory holds what two parts of a run keep in ways of their own: the replay (lib/replay-state.ts) and the
+// shards of the bundle (lib/bundle-files.ts).
 // A run also reads again some of what it uses, that compared the longest ago first, and compares (`CHECK_MS`): a result
 // that is not what the file gives now is a fault of this module or of a reader, and the session starts over.
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { deserialize, serialize } from 'node:v8';
+import { BundleFiles } from './bundle-files.ts';
 import type { ParseCtx } from './context.ts';
 import type { DocumentRules } from './documents.ts';
-import { Kept } from './kept.ts';
+import { Kept, sizeOf, type Store } from './kept.ts';
 import type { MetadataRules } from './metadata.ts';
+import type { KeptReplay } from './replay-state.ts';
 import type { OldReading, OldReadingCount } from '../old-reading/index.ts';
 import { parseMd, type MdDoc } from '../../parse/md.ts';
 
@@ -98,6 +102,9 @@ interface KeptValue { value: unknown; checked: number }
 const HEAD = '7a1f0c9e5b3d8264e0c7915ad3f6b28c4e90a17d';
 const [HEAD_BYTES, SHORT_BYTES, SHORT_WIDE] = [Buffer.from(HEAD, 'latin1'), Buffer.from(HEAD.slice(0, 7), 'latin1'), Buffer.from(HEAD.slice(0, 7), 'utf16le')];
 
+/** How many parsed pages have their tree at a time: a reader is done with a page before it reads many others. */
+const TREES = 32;
+
 /** The time a run may spend on comparing what it remembers with a new reading. */
 export const CHECK_MS = 300;
 
@@ -120,7 +127,7 @@ export function digestOf(value: unknown): string {
 }
 
 /** Count the calls of `from` again in `into`. */
-function countAgain(into: OldReadingCount[], from: readonly OldReadingCount[]): void {
+export function countAgain(into: OldReadingCount[], from: readonly OldReadingCount[]): void {
   for (const c of from) {
     const had = into.find(x => x.name === c.name && x.reason === c.reason && x.project === c.project);
     if (!had) into.push({ ...c, files: new Map(c.files) });
@@ -132,12 +139,19 @@ export class LeafMemory {
   private leaves = new Kept<KeptLeaf>();
   private plain = new Kept<KeptValue>();
   private pages = new Kept<MdDoc>();
+  /** The pages given last, which have their trees. */
+  private trees = new Set<MdDoc>();
   /** The digests of the long texts in keys: a text read again is the same string. */
   private digests = new Kept<string>();
+  /** The shards of the last bundle (extractor/write.ts). */
+  files = new BundleFiles();
+  /** The replay of the history as the last run left it (lib/replay-state.ts). */
+  replay?: KeptReplay;
   private fingerprint?: string;
   /** The number of the run. */
   private run = 0;
-  private opened?: OpenRun;
+  /** The run, once its tables are read. */
+  opened?: OpenRun;
   /** What this run is to compare with a new reading, and the milliseconds it has left for it. */
   private due = new Set<KeptLeaf | KeptValue>();
   private left = 0;
@@ -169,6 +183,7 @@ export class LeafMemory {
       this.forgot = true;
       this.leaves.clear();
       this.plain.clear();
+      this.replay = undefined;
       this.due.clear();
     }
     this.fingerprint = run.fingerprint;
@@ -180,12 +195,19 @@ export class LeafMemory {
     this.take = this.left > 0 ? 2 * this.take : Math.max(1, this.compared);
     this.opened = undefined;
     this.due.clear();
+    for (const d of this.trees) d.dropTree();
+    this.trees.clear();
     for (const k of [this.leaves, this.plain, this.pages, this.digests]) k.turn();
   }
 
   /** What the run did, by the names of the readers, and how many results it compared. */
   report(): { leaves: Record<string, LeafCount>; compared: number } {
     return { leaves: Object.fromEntries(Object.entries(this.counts).sort(([a], [b]) => (a < b ? -1 : 1))), compared: this.compared };
+  }
+
+  /** Count for the report what is read in a way of its own: `name` gave `reused` things again and read `read`. */
+  noted(name: string, reused: number, read: number): void {
+    this.counts[name] = { reused, read, unkept: 0, ms: 0 };
   }
 
   /** Another memory of the same results, for a session that goes on from here in another direction. */
@@ -195,9 +217,31 @@ export class LeafMemory {
     out.plain = this.plain.copy();
     out.pages = this.pages.copy();
     out.digests = this.digests.copy();
+    out.files = this.files.copy();
+    out.replay = this.replay;
     out.fingerprint = this.fingerprint;
     out.run = this.run;
     return out;
+  }
+
+  /** What is held: the results of the readers, the values by name, the parsed pages, the digests with their texts, the replay, the shards (`sizeOf`'s `seen`). */
+  stores(seen: Set<unknown>): Record<string, Store> {
+    const out: Record<string, Store> = { results: { count: this.leaves.size, bytes: this.bytes } };
+    for (const [key, { value }] of this.plain.entries()) {
+      const store = out[key.slice(0, key.indexOf('\0'))] ??= { count: 0, bytes: 0 };
+      store.count++;
+      store.bytes += key.length + 64 + sizeOf(value, seen);
+    }
+    out.pages = { count: this.pages.size, bytes: sizeOf(this.pages.values(), seen) };
+    out.digests = { count: this.digests.size, bytes: sizeOf(this.digests.entries(), seen) };
+    out.replay = { count: this.replay ? 1 : 0, bytes: this.replay?.stored.length ?? 0 };
+    out.shards = { count: this.files.size, bytes: sizeOf(this.files, seen) };
+    return out;
+  }
+
+  /** The values held of the name `name`. */
+  valuesOf(name: string): unknown[] {
+    return [...this.plain.entries()].flatMap(([key, { value }]) => (key.startsWith(`${name}\0`) ? [value] : []));
   }
 
   /** The results kept of the readers. */
@@ -220,7 +264,7 @@ export class LeafMemory {
       const key = `${leaf.name}\0${run.ctx.src('').repo}\0${run.rules ? 'r' : ''}${run.documents ? 'd' : ''}\0${this.keyOf(input)}`;
       const held = this.leaves.get(key);
       if (held && held.asked.every(([name, args, answer]) => facts[name](...args) === answer)) {
-        this.compare(held, `${leaf.name} ${keyShown(input)}`, () => {
+        this.compare(held, () => `${leaf.name} ${keyShown(input)}`, () => {
           const again = this.make(leaf, input, facts, run, open);
           return again !== undefined && written(this.give(again, run.ctx.buildHead)) === written(this.give(held, run.ctx.buildHead))
             && written(again.asked) === written(held.asked) && written(again.counts) === written(held.counts);
@@ -243,15 +287,15 @@ export class LeafMemory {
     }
   }
 
-  value<V>(name: string, key: string | readonly string[], read: () => V): V {
-    if (!this.opened) return read();
+  value<V>(name: string, key: string | readonly string[], read: () => V, early: boolean): V {
+    if (!this.opened && !early) return read();
     const t = performance.now();
     const count = this.counts[name] ??= { reused: 0, read: 0, unkept: 0, ms: 0 };
     const at = `${name}\0${this.keyOf(key)}`;
     const held = this.plain.get(at);
     try {
       if (held) {
-        this.compare(held, `${name} ${keyShown(key)}`, () => written(read()) === written(held.value));
+        this.compare(held, () => `${name} ${keyShown(key)}`, () => written(read()) === written(held.value));
         count.reused++;
         return held.value as V;
       }
@@ -272,7 +316,10 @@ export class LeafMemory {
 
   page(text: string): MdDoc {
     const had = this.pages.get(text);
-    if (had) return had;
+    if (had) {
+      this.lent(had);
+      return had;
+    }
     const doc = parseMd(text);
     // The document is every reader's: one that changed it would change what the others read, so it fails at once.
     for (const t of doc.tables()) {
@@ -282,7 +329,19 @@ export class LeafMemory {
     }
     for (const x of [...doc.headings, doc.headings, doc.lines, doc.tables(), doc.sections(), doc.allSections(), doc.root.children]) Object.freeze(x);
     this.pages.set(text, doc);
+    this.lent(doc);
     return doc;
+  }
+
+  /** `doc` is given to a reader: it is the last to lose its tree. */
+  private lent(doc: MdDoc): void {
+    this.trees.delete(doc);
+    this.trees.add(doc);
+    for (const oldest of this.trees) {
+      if (this.trees.size <= TREES) return;
+      this.trees.delete(oldest);
+      oldest.dropTree();
+    }
   }
 
   /** The key of an input: its values as JSON, a long text by its digest. */
@@ -345,11 +404,11 @@ export class LeafMemory {
   }
 
   /** When `held` is due and there is time left, whether it is what the file gives now (`same`). */
-  private compare(held: KeptLeaf | KeptValue, what: string, same: () => boolean): void {
+  private compare(held: KeptLeaf | KeptValue, what: () => string, same: () => boolean): void {
     if (this.left <= 0 || !this.due.delete(held)) return;
     const t = performance.now();
     if (same()) held.checked = this.run;
-    else this.wrong ??= what;
+    else this.wrong ??= what();
     this.compared++;
     this.left -= performance.now() - t;
   }
@@ -379,10 +438,13 @@ export function readLeaf<I extends object, F extends Facts, T>(leaf: Leaf<I, F, 
   return memory ? memory.leaf(leaf, input, facts, run) : leaf.read(input, facts, run);
 }
 
-/** `read()`, kept by `name` and `key`, on which alone it depends (and on the fingerprint); nobody may change it. */
-export function remember<V>(name: string, key: string | readonly string[], read: () => V): V {
+/**
+ * `read()`, kept by `name` and `key`, on which alone it depends (and on the fingerprint); nobody may change it. `early`:
+ * it does not depend on the fingerprint either, so that it may be asked for before the run's tables are read.
+ */
+export function remember<V>(name: string, key: string | readonly string[], read: () => V, early = false): V {
   const memory = current.getStore();
-  return memory ? memory.value(name, key, read) : read();
+  return memory ? memory.value(name, key, read, early) : read();
 }
 
 /**
@@ -391,7 +453,7 @@ export function remember<V>(name: string, key: string | readonly string[], read:
  */
 export async function ofBlob<C, V>(name: string, blob: string, load: () => Promise<C | undefined>, read: (content: C) => V): Promise<V | undefined> {
   const memory = current.getStore();
-  if (memory?.holds(name, blob)) return memory.value<V>(name, blob, () => { throw new Error(`${name} ${blob} is no longer held`); });
+  if (memory?.holds(name, blob)) return memory.value<V>(name, blob, () => { throw new Error(`${name} ${blob} is no longer held`); }, false);
   const content = await load();
   return content === undefined ? undefined : remember(name, blob, () => read(content));
 }
