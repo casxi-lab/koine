@@ -384,25 +384,41 @@ describe('join: registers and counts', () => {
 
 describe('join: a task the plan read has cancelled that a page has a row of (0.3\'s DD-428)', () => {
   const [LIVE, GONE] = ['koine/0.4/A00/T00', 'koine/0.4/A00/T01'];
-  /** The two tasks as the join leaves them, each with a row IN PROGRESS, and their version's counts. */
+  /** The two tasks as the join leaves them, each with a row IN PROGRESS, their version's counts and what is said of values without an origin mark. */
   const run = (ledger?: LedgerView) => {
     const input = joinInput({ tasks: [{ id: LIVE }, { id: GONE }], records: [] });
     Object.assign(input.plans.entities.find(e => e.id === GONE)!, { work: 'CANCELLED', cancelled: { successor: '—' } });
     for (const id of [LIVE, GONE]) input.status.status[id] = { id, kind: 'task', work: 'IN PROGRESS', result: 'NOT RUN', page: 'progress/projects/koine-0.4.md', src: at('progress/projects/koine-0.4.md', 9) };
-    const e = new Map(join({ ...input, ...(ledger ? { ledger } : {}) }).core.entities.map(x => [x.id, x]));
+    const old = new OldReading(), origins = new OriginMarks();
+    const { core } = join({ ...input, old, origins, ...(ledger ? { ledger } : {}) });
+    const e = new Map(core.entities.map(x => [x.id, x]));
     const task = (id: string) => e.get(id) as Task;
     const v = e.get('koine@0.4') as Version;
-    return { works: [LIVE, GONE].map(id => [task(id).work, task(id).active]), ledger: task(GONE).ledger, total: v.counts?.total, cancelled: v.cancelled };
+    return {
+      works: [LIVE, GONE].map(id => [task(id).work, task(id).active]), ledger: task(GONE).ledger, total: v.counts?.total, cancelled: v.cancelled,
+      unmarked: origins.origins(core, old).diagnostics.map(d => d.message),
+    };
+  };
+  /** koine switched at 0.4, the T56 of its export with a row of each task: IN PROGRESS in a slot, `gone` of the cancelled one over it. */
+  const exported = (gone: { work?: string; slot?: boolean; wait?: { reason: string } } = {}): LedgerView => {
+    const row = (seq: number) => ({ work: 'IN PROGRESS', verdict: 'NOT RUN', slot: true, checked: [], pending: [], seq });
+    return {
+      rows: [{ project: 'koine', stage: '0.4', state: '台账' }],
+      switched: new Map([['koine', { project: 'koine', stage: '0.4', since: '0.4', dir: 'snapshot/koine-0.4', tasks: new Map([[LIVE, row(6)], [GONE, { ...row(7), ...gone }]]) }]]),
+      files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics: [],
+    };
   };
 
   it('of a switched project it is CANCELLED, in no slot and not counted; its ledger mark stays', () => {
-    const row = (seq: number) => ({ work: 'IN PROGRESS', verdict: 'NOT RUN', slot: true, checked: [], pending: [], seq });
-    const ledger: LedgerView = {
-      rows: [{ project: 'koine', stage: '0.4', state: '台账' }],
-      switched: new Map([['koine', { project: 'koine', stage: '0.4', since: '0.4', dir: 'snapshot/koine-0.4', tasks: new Map([[LIVE, row(6)], [GONE, row(7)]]) }]]),
-      files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics: [],
-    };
-    expect(run(ledger)).toEqual({ works: [['IN PROGRESS', true], ['CANCELLED', undefined]], ledger: { seq: 7, slot: true }, total: 1, cancelled: 1 });
+    expect(run(exported())).toEqual({ works: [['IN PROGRESS', true], ['CANCELLED', undefined]], ledger: { seq: 7, slot: true }, total: 1, cancelled: 1, unmarked: [] });
+  });
+
+  // The slot function has no reading of a cancelled task, so the export writes a started one as out of the slots and
+  // waiting for one; a wait a session set before the cancellation stays in T56 too.
+  it.each(['not-in-slot', 'prerequisite'])('of a switched project what T56 says it waits for (%s) stays in its ledger mark, with the origin of it', reason => {
+    expect(run(exported({ work: 'BLOCKED', slot: false, wait: { reason } }))).toEqual({
+      works: [['IN PROGRESS', true], ['CANCELLED', undefined]], ledger: { seq: 7, slot: false, wait: { reason } }, total: 1, cancelled: 1, unmarked: [],
+    });
   });
 
   it('of a project on its pages the row is taken, as the stage checks say it is wrong (stage-status-cancelled)', () => {

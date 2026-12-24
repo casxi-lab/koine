@@ -285,7 +285,14 @@ describe('the milestone and task tables the export writes into the rendered page
     const task = (id: string) => core.entities.find((e): e is Task => e.kind === 'task' && e.id === id)!;
     expect.soft([started, idle].map(id => [task(id).work, task(id).result, task(id).active])).toEqual([['CANCELLED', 'NOT RUN', undefined], ['CANCELLED', 'NOT RUN', undefined]]);
     expect.soft(task(started).ledger?.seq).toBeGreaterThan(0);
-    expect(core.entities.find(e => e.id === 'koine@0.3')).toMatchObject({ counts: { total: 4 }, cancelled: 2 });
+    expect.soft(core.entities.find(e => e.id === 'koine@0.3')).toMatchObject({ counts: { total: 4 }, cancelled: 2 });
+    // The agent's slot function has no reading of a cancelled task: T56 says it is in no slot and, started, waits for one.
+    // The bundle keeps that on the task with its origin; without the mark the run would fail (origin-missing)
+    await x.exportAt(a, afterCutover(c), { view: { ...(await planView(x.work, m1)), inActiveSlot: id => id !== started } });
+    const later = await bundle(x, m1);
+    const waits = later.entities.find((e): e is Task => e.kind === 'task' && e.id === started)!;
+    expect.soft([waits.work, waits.ledger?.slot, waits.ledger?.wait]).toEqual(['CANCELLED', false, { reason: 'not-in-slot' }]);
+    expect(later.diagnostics.filter(d => d.code === 'origin-missing')).toEqual([]);
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
