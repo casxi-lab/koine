@@ -3,6 +3,7 @@ kind: plan-change
 date: 2026-12-24
 baseline: [koine@4aabea62]
 resolves: [OD-U157, OD-U158]
+reviews: [{round: 1, role: review, commit: koine@ccfd7db3eb252698f704bb28e1b907cd15a2367c, verdict: changes, sha256: "797b9e2c0d9a78a127c4eb1b92e7c2ce62f0e02c844f67307c54a69758ec089c", pr: koine#1838}, {round: 1, role: verify, commit: koine@faa8339966136286941ede979fe5b08e4fa8c2f3, verdict: pass, sha256: "13aaaf7698e77ad474d1db5be7e17d90944af0fdc461bbd8e87a3aed81704c51", pr: koine#1838}]
 ---
 
 # 计划变更记录：kyklo 没有立项只挡几何视图，替身图层算调用者
@@ -21,7 +22,7 @@ resolves: [OD-U157, OD-U158]
 | --- | --- | --- | --- |
 | [目标全集](../../../plans/kosmo-target-scope.md) 结构化数学版：前提 | “……分界 ADR……与两仓立项” | 分界 ADR 与 kamp 立项（已满足）；kyklo 立项只挡几何视图，不挡这一版 | OD-U158 |
 | 同一版：退出门第 1 项 | “图形视图（与 kamp）、几何视图（与 kyklo）” | 坐标平面，以及两种视图的 kosmo 一侧（kyklo 没有立项时不含几何视图），用替身图层走通用户场景，不等两家先交图 | OD-U158 |
-| 同一版：范围说明 | 没有 | 加“替身图层”一条：在 kosmo 仓库里，走两家以后用的同一组接口；两家的标签或收据有就引用，没有写“等待” | 用替身就算照 OD-U158；接口相同、怎样引用为设计定 |
+| 同一版：范围说明 | 没有 | 加“替身图层”一条：在 kosmo 仓库里，走两家以后用的同一组接口；两家的标签或收据有就引用，没有写“等待” | 用替身就算照 OD-U158；接口相同、个数与怎样引用为设计定 |
 | 同一版：范围说明 | 没有 | 加“kyklo 没有立项时”一条：移后的是 U07、U06 中 kyklo 的一份、IF-25 的几何一份与几何的替身图层；移到哪一版在实例化时定；这时退出门第 1、4 项不含几何 | 移后照 OD-U158；移哪几样由规则推出：都要有 kyklo 才定得下 |
 | 同一版的主题、版本表的一行；[交付计划](../../../plans/kosmo.md) 版本表的一行 | 主题与交付计划：“几何视图（与 kyklo）”；目标全集的版本表：“几何视图” | 加“没有立项时移后” | 随前两行 |
 | 交付计划 [分配规则](../../../plans/kosmo.md#分配规则) 第 4 条 | 公共部件同一版内要有用户可见的调用者，只有 0.1 的豁免 | 加一句：带坐标平面的一版，坐标平面与两种视图的 kosmo 一侧，以走通用户场景的替身图层为调用者 | 规则推出：不写这一句，照第 4 条仍要等 kamp 先用上，与 OD-U158 相反 |
@@ -49,5 +50,5 @@ UD-196 的 (1) 至 (3) 由本次变更了结；(4)，即从选中的式子作图
 
 ## 核对
 
-- 审查：级 0，1 人 1 轮，看 koine@`ccfd7db3`，结论 changes（中 2、低 6，全采纳）；原审查者核对 1 次。报告在工件目录 `kosmo/0.3-line/plan-change-8/review/`
-- 告知：合并前以消息告知 kamp 与 kyklo；共享页面的告知写台账 `notice.send`（2026-12-24T13:58Z，给 krepi、kalyx、kyto、krino 与 koine）
+- 审查：级 0，1 人 1 轮，看 koine@`ccfd7db3`，结论 changes（中 2、低 6，全采纳）；原审查者核对 1 次，看 koine@`faa83399`，pass，另有低 3，都是补这份记录的字，已补，由项目会话自己核过。报告在工件目录 `kosmo/0.3-line/plan-change-8/review/`
+- 告知：合并前以消息告知 kamp、kyklo 与 koine；共享页面的告知写台账 `notice.send`（2026-12-24T13:58Z，给 krepi、kalyx、kyto、krino 与 koine）
