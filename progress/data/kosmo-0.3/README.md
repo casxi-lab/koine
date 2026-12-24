@@ -32,5 +32,5 @@
 | [f02-t05-files.tsv](f02-t05-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 31 行；列的写法同 `f02-t01-files.tsv` |
 | [f08-t00-readings.tsv](f08-t00-readings.tsv) | `kosmo/0.3/F08/T00` [开工记录](../../history/kosmo/2026-12-23-f08-t00-start.md) 的附表：D1–D4 各条怎样读、怎样数，哪些 crate 与模块算只在主机上运行 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 22 行 |
 | [f08-t00-rough-paths.tsv](f08-t00-rough-paths.tsv) | 同一记录的附表：设备 crate 用到的 std 路径的粗扫 | `std_path`、`twin`、`crates`（列表）、`uses` | 随该记录冻结，不再改，共 22 行；在 `kosmo@647a87fe` 上以脚本扫出，不看宏，准确的表以 kosmo 的 `xtask/std-paths.toml` 为准；`twin` 是 `core` 或 `alloc` 里的同名路径，没有为 `-`；`uses` 是源码里出现的次数 |
-| [f01-t02-readings.tsv](f01-t02-readings.tsv) | `kosmo/0.3/F01/T02` [开工记录](../../history/kosmo/2026-12-23-f01-t02-start.md) 的附表：D1–D5 各条怎样读、放在哪里测，以及承接的两条发现怎样处理 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 38 行；`criterion` 为 `-` 的 5 行不属哪条判据 |
-| [f01-t02-files.tsv](f01-t02-files.tsv) | 同一记录的附表：两个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 57 行；列的写法同 `f02-t01-files.tsv` |
+| [f01-t02-readings.tsv](f01-t02-readings.tsv) | `kosmo/0.3/F01/T02` [开工记录](../../history/kosmo/2026-12-23-f01-t02-start.md) 的附表：D1–D5 各条怎样读、放在哪里测，以及承接的两条发现怎样处理 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 39 行；`criterion` 为 `-` 的 5 行不属哪条判据 |
+| [f01-t02-files.tsv](f01-t02-files.tsv) | 同一记录的附表：两个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 61 行；列的写法同 `f02-t01-files.tsv` |

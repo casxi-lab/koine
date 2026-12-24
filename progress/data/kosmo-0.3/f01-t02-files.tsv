@@ -21,8 +21,12 @@ framework/math-controls/tests/result_view.rs	1	几行的结果；两种语言的
 framework/math-controls/tests/support/	1	结果视图的帮手随接口改	-
 framework/scratchpad/src/reuse.rs	1	answer 能不能放回，按值种类判	kosmo/0.3/F01/T01
 framework/scratchpad/src/reuse/tests.rs	1	上一行的各例；条件不跟着走	kosmo/0.3/F01/T01
+framework/scratchpad/src/history.rs	1	结果的说明	kosmo/0.3/F01/T01
+framework/scratchpad/src/scratchpad.rs	1	哪些结果能放回的说明	kosmo/0.3/F01/T01
+framework/scratchpad/src/test_jobs.rs	1	测试用的 answer 行	-
 framework/scratchpad/tests/support/mod.rs	1	认出 error-at 行	kosmo/0.3/F01/T01
 framework/jobs/src/request.rs	2	三种操作；读不读变量	kosmo/0.3/F01/T01
+framework/jobs/src/report.rs	1	行的种类的说明	-
 framework/ui/src/l10n.rs	1;2	批 1 五条错误说明，批 2 四条操作名	-
 framework/ui/assets/l10n/en.msg	1;2	同上	-
 framework/ui/assets/l10n/de.msg	1;2	同上	-
