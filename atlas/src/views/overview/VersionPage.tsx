@@ -1,14 +1,15 @@
-// Version page: header (phase, theme, contents, tag, R stages, progress ring), figures, the version
-// table row and gate, the burn-up, checkpoints with progress, milestones (filter by stream, kept in
-// the URL), active and blocked tasks, target-scope items and (krepi) codes, relations (sequence,
-// pairing, prerequisites, locks and the aggregate cross-project edges), findings, recent changes and
-// the source row. Links to the stage plan, the status page, the target scope, the graph and the
-// timeline.
+// Version page: header (phase, theme, contents, tag, R stages, progress ring), figures; of an instantiated
+// version first the tasks in progress, the milestones (filter by stream, kept in the URL) and the items
+// of the stage gate; then the version table row and gate, the burn-up, checkpoints with progress, the
+// graph, target-scope items and (krepi) codes, relations (sequence, pairing, prerequisites, locks and the
+// aggregate cross-project edges), findings, recent changes and the source row. Links to the stage plan, the
+// status page, the target scope, the graph and the timeline. What shows a task's state follows the
+// ledger while the page is open, each part by itself (states.ts).
 
 import { CalendarClock, ChevronRight, FileText, Flag, GitFork, Layers, Lightbulb, ListChecks, Milestone as MilestoneIcon, ScrollText, Target, Workflow } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import type { Checkpoint, Finding, Version } from '@shared/model';
+import type { Checkpoint, EntityId, Finding, Timeline, Version } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
@@ -16,9 +17,9 @@ import { KeyValue, type KeyValueItem } from '@/components/Layout';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
-import { ProgressRing } from '@/components/ProgressRing';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
+import { TaskLegend } from '@/components/TaskMark';
 import { buttonVariants } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -26,7 +27,7 @@ import { entityHref, useAtlas, useTimeline } from '@/data';
 import { atOrBefore, useAsOf } from '@/data/asof';
 import { mdToPlain } from '@/lib/format';
 import { cellSrc } from '@/lib/ledger';
-import { useAtlasAt } from '@/views/atlasAt';
+import { LaidAtlas, useAtlasAt } from '@/views/atlasAt';
 import { relatedAdrs, versionOwnerDecisions } from '@/views/entity/related';
 import { RelatedAdrList, RelatedOdList } from '@/views/task/RelatedSections';
 import { cn } from '@/lib/cn';
@@ -41,15 +42,17 @@ import { NeighborhoodEmbed } from '@/views/graph/NeighborhoodEmbed';
 import { BurnupSpark, BurnupTable } from './BurnupSpark';
 import { ViewToggle, type ChartView } from './chart';
 import { TimelineLink } from './events';
+import { GateSection } from './GateSection';
 import { KpiRow, type Kpi } from './Kpis';
+import { GoingSection, LiveRing, versionNow } from './LiveSections';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, type CheckpointState } from './model';
+import { burnupNow, checkpointStates, feedOf, indexes, openFindings, referenceDay, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
 import { usePagePeriod } from './period';
 import { PeriodEvents } from './PeriodEvents';
 import { RailLayout } from './RailLayout';
 import { RelationList, versionRelations } from './Relations';
 import { ScopeItems } from './ScopeItems';
-import { SlotList } from './SlotList';
+import { useStates, withCounts } from './states';
 
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:px-3');
 
@@ -61,12 +64,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   const { asOf } = useAsOf();
   const timeline = tl.value;
   const state = useMemo(() => versionState(v, asOf, timeline.burnup, atlas), [v, asOf, timeline.burnup, atlas]);
-  const tasks = useMemo(() => versionTasks(atlas, v, asOf), [atlas, v, asOf]);
-  const cps = useMemo(() => checkpointStates(atlas, v, asOf), [atlas, v, asOf]);
-  const milestones = useMilestoneStates(v.milestones, asOf);
-  const streams = useMemo(() => [...new Set(milestones.map(m => m.milestone.stream))], [milestones]);
-  const [stream, setStream] = useParamState<string>('stream', 'all');
-  const shownMs = stream === 'all' ? milestones : milestones.filter(m => m.milestone.stream === stream);
   const relations = useMemo(() => versionRelations(atlas.edgesFrom.get(v.id) ?? [], atlas.edgesTo.get(v.id) ?? []), [atlas, v.id]);
   // Findings registered by the point (the latest register when no as-of day is selected).
   const findings = useMemo(
@@ -79,7 +76,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   }, [atlas, asOf, findings]);
   const burn = timeline.burnup[v.id];
   const series = useMemo(() => (burn && asOf ? burn.filter(p => p.day <= asOf) : burn), [burn, asOf]);
-  const [burnView, setBurnView] = useParamState<ChartView>('bv', 'chart', ['chart', 'table']);
 
   const ref = referenceDay(timeline, asOf);
   const events = useMemo(() => {
@@ -122,13 +118,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   const gateAnchor = plan?.headings.find(h => h.text === '阶段门')?.anchor;
   const project = atlas.getAs(v.project, 'project');
   const isCurrent = project?.currentVersion === v.id;
-  const tagged = cps.filter(c => c.tagged).length;
-  const msDone = milestones.filter(m => m.work === 'COMPLETE').length;
-  const msCancelled = milestones.filter(m => m.work === 'CANCELLED').length;
-  // A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled
-  // of 141); a live version's cancelled rows left its scope and are only noted.
-  const frozenNow = state.phase === 'frozen';
-  const ringCancelled = frozenNow ? state.cancelled : 0;
 
   const summary: KeyValueItem[] = [
     ...(v.theme ? [{ key: 'theme', label: '主题', value: <MarkdownView text={v.theme} inline docPath={v.src?.path} /> }] : []),
@@ -147,19 +136,6 @@ export function VersionPage({ version: v }: { version: Version }) {
   const relCount = relations.reduce((n, g) => n + g.rows.length, 0);
   const kpis: Kpi[] = v.instantiated
     ? [
-      {
-        key: 'tasks', label: '任务已完成', icon: ListChecks, value: state.counts?.complete ?? 0, suffix: `/${(state.counts?.total ?? 0) + ringCancelled}`,
-        // The list shows exactly the counted rows: cancelled ones only where they count (frozen).
-        to: `/tasks?v=${encodeURIComponent(v.id)}${frozenNow || !state.cancelled ? '' : `&w=${['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'].map(encodeURIComponent).join(',')}`}`,
-        figure: state.counts ? <ProgressBar counts={state.counts} cancelled={ringCancelled} size="sm" showLabel={false} className="mt-1" /> : undefined,
-        note: state.cancelled > 0 ? (frozenNow ? `其中 ${state.cancelled} 项已取消` : `另有 ${state.cancelled} 项已取消，不计入`) : undefined,
-      },
-      {
-        key: 'ms', label: '里程碑已完成', icon: Flag, value: msDone, suffix: `/${milestones.length}`,
-        note: msCancelled ? `其中 ${msCancelled} 个已取消` : milestones.length ? `${streams.length} 条主线` : '尚无里程碑',
-      },
-      { key: 'cp', label: '检查点已打标签', icon: MilestoneIcon, value: tagged, suffix: `/${cps.length}`, note: cps.length ? (cps.find(c => !c.tagged)?.checkpoint.tag ?? '全部已打') : '不设版本检查点' },
-      { key: 'slots', label: asOf ? '当日进行中' : '活动位', icon: Workflow, value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1`, note: tasks.blocked.length ? `另有阻塞 ${tasks.blocked.length}` : '没有阻塞' },
       v.scopeItems.length
         ? { key: 'scope', label: '目标全集条目', icon: Target, value: v.scopeItems.length, note: '分到本版的' }
         : { key: 'week', label: `${period.short}变化`, icon: CalendarClock, value: week, to: period.href({ projects: [v.project] }), note: `共 ${events.length} 项` },
@@ -182,12 +158,13 @@ export function VersionPage({ version: v }: { version: Version }) {
     ];
 
   const sections = [
+    ...(v.instantiated ? [{ id: 'slots', label: '进行中' }] : []),
+    ...(v.milestones.length ? [{ id: 'milestones', label: '里程碑', count: v.milestones.length }] : []),
+    ...(v.instantiated && plan ? [{ id: 'gate', label: '阶段门' }] : []),
     { id: 'summary', label: '概要' },
     ...(series?.length ? [{ id: 'burnup', label: '燃起' }] : []),
-    ...(cps.length ? [{ id: 'checkpoints', label: '检查点', count: cps.length }] : []),
-    ...(milestones.length ? [{ id: 'milestones', label: '里程碑', count: milestones.length }] : []),
-    ...(v.instantiated && milestones.length ? [{ id: 'graph', label: '依赖图' }] : []),
-    ...(v.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
+    ...(v.checkpoints.length ? [{ id: 'checkpoints', label: '检查点', count: v.checkpoints.length }] : []),
+    ...(v.instantiated && v.milestones.length ? [{ id: 'graph', label: '依赖图' }] : []),
     ...(v.scopeItems.length ? [{ id: 'scope', label: '目标全集', count: v.scopeItems.length }] : []),
     ...(scopeCodes.length ? [{ id: 'codes', label: '代码', count: scopeCodes.length }] : []),
     { id: 'relations', label: '关系', count: relations.reduce((n, g) => n + g.rows.length, 0) },
@@ -222,7 +199,7 @@ export function VersionPage({ version: v }: { version: Version }) {
             {v.stages.map(s => <StateChip key={s} id={s} statusIcon />)}
           </div>
         </div>
-        {state.counts && state.counts.total + ringCancelled > 0 && <ProgressRing counts={state.counts} cancelled={ringCancelled} size={72} stroke={6} className="shrink-0" />}
+        <LiveRing state={state} cancelled={cancelledIn(state)} />
       </div>
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
         {plan && (
@@ -261,13 +238,17 @@ export function VersionPage({ version: v }: { version: Version }) {
         )}
         <SourceLink src={v.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', v.src?.line && 'max-md:hidden')} />
       </div>
-      <KpiRow items={kpis} className={v.instantiated ? undefined : 'sm:grid-cols-2 xl:grid-cols-4'} />
+      {v.instantiated ? <LiveKpis state={state} more={kpis} /> : <KpiRow items={kpis} className="sm:grid-cols-2 xl:grid-cols-4" />}
       <AsOfNote>进度、里程碑、检查点与发现按当日；活动位改为当日进行中的任务；版本结构与关系取最新数据。</AsOfNote>
     </header>
   );
 
   return (
     <RailLayout sections={sections} header={header} mentionsOf={v.id}>
+      {v.instantiated && <GoingSection version={v} />}
+      {v.milestones.length > 0 && <Milestones version={v} />}
+      {v.instantiated && plan && <GateSection version={v} plan={plan} />}
+
       <PageSection id="summary" title="概要" description={v.src ? `项目计划版本表中的 ${v.version} 行` : undefined}>
         {summary.length ? (
           <div className="rounded-xl border border-line bg-surface px-4 py-1 md:px-5">
@@ -285,77 +266,18 @@ export function VersionPage({ version: v }: { version: Version }) {
         )}
       </PageSection>
 
-      {series?.length ? (
-        <PageSection
-          id="burnup"
-          title="燃起"
-          description="每天结束时的任务数（来自阶段状态页的历史）"
-          actions={<ViewToggle value={burnView} onChange={setBurnView} />}
-        >
-          <div className="rounded-xl border border-line bg-surface p-3.5 md:p-4">
-            {burnView === 'chart' ? <BurnupSpark points={series} /> : <BurnupTable points={series} />}
-          </div>
-        </PageSection>
-      ) : tl.status === 'loading' && v.instantiated ? (
-        <Skeleton className="h-48 rounded-xl" />
-      ) : null}
+      {series?.length ? <Burnup version={v} points={series} /> : tl.status === 'loading' && v.instantiated ? <Skeleton className="h-48 rounded-xl" /> : null}
 
-      {cps.length > 0 && (
-        <PageSection id="checkpoints" title="检查点" count={cps.length} description="按队列范围划分的版本检查点；打标签后记收据" actions={<ProgressLegend className="max-md:hidden" />}>
-          <CheckpointList states={cps} />
-        </PageSection>
-      )}
+      {v.checkpoints.length > 0 && <Checkpoints version={v} />}
 
-      {milestones.length > 0 && (
-        <PageSection
-          id="milestones"
-          title="里程碑"
-          count={milestones.length}
-          actions={
-            streams.length > 1 ? (
-              <SegmentedControl
-                size="sm"
-                aria-label="主线"
-                value={stream}
-                onChange={setStream}
-                className="max-w-full overflow-x-auto"
-                options={[{ value: 'all', label: '全部' }, ...streams.map(s => ({ value: s, label: s, title: STREAM_LABEL[s] ?? s }))]}
-              />
-            ) : undefined
-          }
-        >
-          <MilestoneGrid states={shownMs} />
-        </PageSection>
-      )}
-
-      {v.instantiated && milestones.length > 0 && (
+      {v.instantiated && v.milestones.length > 0 && (
         <PageSection
           id="graph"
           title="依赖图"
           description={`里程碑之间由任务验收依赖汇总的依赖，粗细表示条数；${asOf ? `节点状态截至 ${asOf}；` : ''}单击节点打开里程碑`}
           actions={<TimelineLink to={graphHref({ versions: [v.id] })}>完整依赖图</TimelineLink>}
         >
-          <NeighborhoodEmbed id={v.id} height={420} label="显示里程碑依赖图" />
-        </PageSection>
-      )}
-
-      {v.instantiated && (
-        <PageSection
-          id="slots"
-          title={asOf ? '当日进行中与阻塞' : '活动位与阻塞'}
-          description={asOf ? '按状态史' : '阶段状态页「下一步」中占活动位的任务，以及记 BLOCKED 的任务'}
-          actions={status ? <TimelineLink to={entityHref(status.id, { anchor: status.headings.find(h => h.text === '下一步')?.anchor })}>下一步原文</TimelineLink> : undefined}
-        >
-          <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
-            <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2">
-              <div className="flex items-center gap-1.5 pt-1 text-[12px] font-medium text-ink-2">活动位 <span className="tabular text-ink-3">{tasks.slots.length}</span></div>
-              <SlotList slots={tasks.slots} empty="没有占活动位的任务。" />
-            </div>
-            <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2">
-              <div className="flex items-center gap-1.5 pt-1 text-[12px] font-medium text-ink-2">阻塞 <span className="tabular text-ink-3">{tasks.blocked.length}</span></div>
-              <SlotList slots={tasks.blocked} showStatus empty="没有阻塞的任务。" />
-            </div>
-          </div>
+          <LiveGraph id={v.id} />
         </PageSection>
       )}
 
@@ -434,6 +356,106 @@ export function VersionPage({ version: v }: { version: Version }) {
       )}
     </RailLayout>
   );
+}
+
+/** A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled of 141); a live version's left its scope and are only noted. */
+const cancelledIn = (s: VersionState): number => (s.phase === 'frozen' ? s.cancelled : 0);
+
+/** The figures of an instantiated version: what is done of it, then `more`. */
+function LiveKpis({ state, more }: { state: VersionState; more: Kpi[] }) {
+  const v = state.version;
+  const states = useStates();
+  const { at, asOf } = states;
+  const { counts, cancelled } = withCounts(state, at);
+  const milestones = useMilestoneStates(v.milestones);
+  const cps = checkpointStates(at, v, asOf);
+  const tasks = versionTasks(at, v, asOf);
+  const now = versionNow(states, v);
+  const rows = typeof now === 'object' ? now.rows : null;
+  const blocked = rows ? tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id)) : tasks.blocked;
+  const msCancelled = milestones.filter(m => m.work === 'CANCELLED').length;
+  const all = cancelledIn(state);
+  const items: Kpi[] = [
+    {
+      key: 'tasks', label: '任务已完成', icon: ListChecks, value: counts?.complete ?? 0, suffix: `/${(counts?.total ?? 0) + all}`,
+      // The list shows exactly the counted rows: cancelled ones only where they count (frozen).
+      to: `/tasks?v=${encodeURIComponent(v.id)}${all || !cancelled ? '' : `&w=${['PLANNED', 'IN PROGRESS', 'BLOCKED', 'COMPLETE'].map(encodeURIComponent).join(',')}`}`,
+      figure: counts ? <ProgressBar counts={counts} cancelled={all} size="sm" showLabel={false} className="mt-1" /> : undefined,
+      note: cancelled > 0 ? (all ? `其中 ${cancelled} 项已取消` : `另有 ${cancelled} 项已取消，不计入`) : undefined,
+    },
+    {
+      key: 'ms', label: '里程碑已完成', icon: Flag, value: milestones.filter(m => m.work === 'COMPLETE').length, suffix: `/${milestones.length}`,
+      note: msCancelled ? `其中 ${msCancelled} 个已取消` : milestones.length ? `${new Set(milestones.map(m => m.milestone.stream)).size} 条主线` : '尚无里程碑',
+    },
+    { key: 'cp', label: '检查点已打标签', icon: MilestoneIcon, value: cps.filter(c => c.tagged).length, suffix: `/${cps.length}`, note: cps.length ? (cps.find(c => !c.tagged)?.checkpoint.tag ?? '全部已打') : '不设版本检查点' },
+    {
+      key: 'slots', icon: Workflow, note: blocked.length ? `另有阻塞 ${blocked.length}` : '没有阻塞',
+      ...(rows ? { label: '进行中', value: rows.length } : { label: asOf ? '当日进行中' : '活动位', value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1` }),
+    },
+    ...more,
+  ];
+  return <KpiRow items={items} />;
+}
+
+function Milestones({ version: v }: { version: Version }) {
+  const milestones = useMilestoneStates(v.milestones);
+  const streams = [...new Set(milestones.map(m => m.milestone.stream))];
+  const [stream, setStream] = useParamState<string>('stream', 'all');
+  return (
+    <PageSection
+      id="milestones"
+      title="里程碑"
+      count={milestones.length}
+      description={<TaskLegend />}
+      actions={
+        streams.length > 1 ? (
+          <SegmentedControl
+            size="sm"
+            aria-label="主线"
+            value={stream}
+            onChange={setStream}
+            className="max-w-full overflow-x-auto"
+            options={[{ value: 'all', label: '全部' }, ...streams.map(s => ({ value: s, label: s, title: STREAM_LABEL[s] ?? s }))]}
+          />
+        ) : undefined
+      }
+    >
+      <MilestoneGrid states={stream === 'all' ? milestones : milestones.filter(m => m.milestone.stream === stream)} />
+    </PageSection>
+  );
+}
+
+function Burnup({ version: v, points }: { version: Version; points: Timeline['burnup'][string] }) {
+  const { at, asOf } = useStates();
+  const [view, setView] = useParamState<ChartView>('bv', 'chart', ['chart', 'table']);
+  const now = asOf ? undefined : at.getAs(v.id, 'version')?.counts;
+  const shown = useMemo(() => burnupNow(points, v.counts, now), [points, v.counts, now]);
+  return (
+    <PageSection
+      id="burnup"
+      title="燃起"
+      description="每天结束时的任务数（来自阶段状态页的历史）"
+      actions={<ViewToggle value={view} onChange={setView} />}
+    >
+      <div className="rounded-xl border border-line bg-surface p-3.5 md:p-4">
+        {view === 'chart' ? <BurnupSpark points={shown} /> : <BurnupTable points={shown} />}
+      </div>
+    </PageSection>
+  );
+}
+
+function Checkpoints({ version: v }: { version: Version }) {
+  const { at, asOf } = useStates();
+  const states = checkpointStates(at, v, asOf);
+  return (
+    <PageSection id="checkpoints" title="检查点" count={states.length} description="按队列范围划分的版本检查点；打标签后记收据" actions={<ProgressLegend className="max-md:hidden" />}>
+      <CheckpointList states={states} />
+    </PageSection>
+  );
+}
+
+function LiveGraph({ id }: { id: EntityId }) {
+  return <LaidAtlas atlas={useStates().at}><NeighborhoodEmbed id={id} height={420} label="显示里程碑依赖图" /></LaidAtlas>;
 }
 
 function CheckpointList({ states }: { states: CheckpointState[] }) {

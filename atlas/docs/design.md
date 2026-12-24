@@ -98,8 +98,9 @@ scripts/               fixture bundle for the site, golden samples of the slice 
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
 src/data/              the site's data: the bundle and the live channel
-src/board/             what the overview says is wrong, waits for the owner and is in progress: pure
-                       functions of the bundle and the live channel's snapshot
+src/board/             what the overview, project and version pages say is wrong, waits for the owner and
+                       is in progress, and the items of a stage gate: pure functions of the bundle and
+                       the live channel's snapshot
 e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
@@ -138,8 +139,21 @@ static hosting without SPA fallback):
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
 | `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
-| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample) |
+| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
+
+Project page (`/e/<project>`), after the header and the figures: its tasks in progress, one row each as on the
+overview, with the pull requests of no task; the track of its versions; the milestones of the current version; then
+the recent changes, ADRs, registers and pull requests.
+
+Version page (`/e/<project>@<stage>`), after the header and the figures: its tasks in progress; its milestones, a dot
+for each task; the stage gate, the plan's items with links to the tasks they name and to the records that closed them,
+without saying whether an item is met; then the plan's row, the burn-up, the checkpoints, the dependency graph,
+relations and registers. A version not instantiated has neither tasks nor a gate.
+
+- On both pages the parts that show states follow the live channel without a reload; on a past day they show that day's.
+- A dot has one of five states (planned, going, waiting for the owner, held, done), told apart by shape as well as by
+  colour; one with a batch in flight is filled by its phase. A legend stands beside the milestones.
 
 Global:
 - ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);

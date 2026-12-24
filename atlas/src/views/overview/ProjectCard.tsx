@@ -14,7 +14,6 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ProjectBoard } from '@/board/board';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
 import { RichTitle } from '@/components/RichTitle';
@@ -26,9 +25,7 @@ import type { ProjectSummary } from './model';
 import type { PagePeriod } from './period';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
-
-/** What the live channel says of the project now; `loading`: not read yet. */
-export type CardLive = ProjectBoard | 'loading';
+import type { CardLive } from './states';
 
 export function CountsLine({ counts, className }: { counts?: StatusCounts; className?: string }) {
   if (!counts || counts.total === 0) return null;

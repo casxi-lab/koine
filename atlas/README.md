@@ -65,7 +65,7 @@ npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a swi
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
-npm run -s live:bench -- --dir <new dir>  # time how long an event takes to reach an open page (see The live channel)
+npm run -s live:bench -- --dir <new dir> [--pages]  # time how long an event takes to reach an open page, or three (see The live channel)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
@@ -4295,8 +4295,10 @@ An open page follows the ledger and a few facts beside it without loading again 
   network, the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's
   and starts the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
-  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark and
-  [the board of the overview](#the-board-of-the-overview). The other pages still read the bundle.
+  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark,
+  [the board of the overview](#the-board-of-the-overview) and
+  [the pages of a project and a version](#the-pages-of-a-project-and-a-version). The other pages still read the
+  bundle.
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
   `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
@@ -4305,14 +4307,17 @@ An open page follows the ledger and a few facts beside it without loading again 
   the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
   since Playwright's `networkidle` never comes.
 
-`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>]`
+`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages]`
 (`ledger/live-bench.ts`, after `npm run build`, through the heavy-jobs lock) reads how long an event takes:
 the test service serves the built site, headless Chromium opens it, `--count` events (default 60) go
 through the agent's socket at uneven intervals set by the seed, and each is timed from before the write until
 the top bar shows its seq. It prints p50, p95 and the maximum (also `<dir>/live-bench.json`, with every
 event), and compares the bar with that of a page loaded at the end. `--dir` is new and at most 90 bytes long.
 It needs a temporary PostgreSQL ([Local PostgreSQL](#local-postgresql)), the native module and Playwright's
-Chromium.
+Chromium. With `--pages` the overview, a project page and a version page are open at the same time, the events are the
+rounds of review of one task, and each is timed until the task's row on that page says its round: p50, p95, the maximum
+and the number of events that did not arrive, for each page. The task is the first in the queue without a record, in a
+stage the bundle has as switched; the ledger is the test service's own.
 
 Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
@@ -4337,7 +4342,8 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 - `board(atlas, live)` (`board.ts`) gives the cards of 待你决定 and, by project, a row for each task in progress
   and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top (two lines shown, the
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
-  projection's task states, for the project cards' counts.
+  projection's task states and what follows from them: the counts of versions, milestones and checkpoints,
+  and a milestone's own state.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
@@ -4366,6 +4372,29 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
+
+### The pages of a project and a version
+
+Both begin with what is in progress and follow the channel as the overview does (koine/0.4/A01/T00 D3): the same rows
+(`board`), then the milestones with a dot for each task, the ring and the counts from `liveAtlas`. The version page has
+the stage gate after its milestones. Each part takes its states itself (`src/views/overview/states.ts`, `useStates`), so
+an event draws that part again and not the whole page. Without the channel, or for a project that is not switched, they
+show the bundle's states and the 下一步 slots of the status page; on a past day the states of that day.
+
+- `dotsOf(atlas, live, ids)` (`dots.ts`) gives the dots: done, going, waiting for the owner, held, planned. A task with
+  a row has what its row says, any other its state in `liveAtlas`, so dots, rows and counts agree. The mark of a task
+  with a batch in flight fills with its phase, one eighth for each of the eight. A cancelled task has none.
+- The gate's items are read from the text of the stage plan when the reader comes near (`gateItems`, `gate.ts`): the
+  numbered list under the second-level heading that begins with 阶段门, and of each item its number, its lines, its first
+  words, and the tasks and milestones it names (`scanRefs`; a range as its members). The records come from the bundle:
+  the one that closed a task (`closingRecord`), the checkpoint record the gate was passed with (`gateRecord`).
+- The page does not say whether an item is met. An item is a sentence, often with conditions that are in no field of the
+  ledger or of a record, and its tasks being closed is not the same as its being met. The checkpoint record says it, item
+  by item, when the gate is passed; until then the page counts the closed tasks and links to the plan.
+
+Tests: `tests/site/dots.test.ts`, `tests/site/gate.test.ts`, `tests/site/board.test.ts` (the milestones of
+`liveAtlas`), `tests/site/project-version.test.ts` and `e2e/board.spec.ts` (both pages, with an event that comes while
+they are open).
 
 ### Shadow comparison
 
