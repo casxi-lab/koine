@@ -1,5 +1,5 @@
 // What the site shows of the ledger (koine/0.3/A05/T02 D3; ADR-0076 decision 15), on whatever bundle the run has: the
-// ledger group of /quality (its six items, each with its diagnostics), the source mark of an entity page (`main@` and
+// ledger group of /quality (which export the periodic review read, and its six items, each with its diagnostics), the source mark of an entity page (`main@` and
 // the commit, or `台账#seq` for a switched project's fact), and, when the bundle read a switched project (the fixture
 // bundle's kalyx 0.2 does), the criteria's 待证 and 驳回 and the task's `台账#seq`.
 
@@ -26,6 +26,10 @@ test('quality: the ledger group lists its six items with their diagnostics', asy
     await expect(item.locator('h2')).toContainText(`${label}${n}`);
     await expect(item.getByTestId('diag-group')).toHaveCount(n > 0 ? new Set(core().diagnostics.filter(d => d.code === code).map(d => d.level)).size : 0);
   }
+  const { ledger, ledgerReview: r } = core();
+  await expect(section.getByTestId('ledger-review')).toContainText(
+    !r ? '没有带定时复核的结果' : r.failed ? '定时复核没有跑完' : r.ledger ? `seq ${r.seq}（ledger@${r.ledger.slice(0, 7)}` : '还没有台账的导出');
+  if (ledger && r?.ledger && !r.failed) await expect(section.getByTestId('ledger-review')).toContainText(`本页其余诊断读的是 seq ${ledger.seq}`);
 });
 
 test('an entity page marks the source of its facts', async ({ page }) => {

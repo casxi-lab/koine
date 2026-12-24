@@ -30,14 +30,15 @@
 // - Numbers (no 13, 24, 25): a new number is a placeholder `{{<prefix>:<label>}}`, filled by the project session with
 //   `fill`, or given as taken. For a project in 台账 each number of the record is judged as CI's step 台账引用 judges it
 //   (ci/ledger-refs.ts numberProblem): a new one outside the project's lease, a reference neither in the ledger nor at
-//   most its prefix's floor, is refused.
+//   most its prefix's floor, is refused. What is written like a placeholder and is none is refused as `fill` refuses it.
 // - Claims (no 14–22): what the record claims as the reconciler reads it (ledger/reconcile/records.ts readRecord), as
 //   `claim.propose` drafts with the record's path: the start's claim is made by `start <task> --record <path>`, not here
 //   (no 14); `merged` is never proposed, the reconciler writes `record.merged` at the merge (OD-D602; no 22), which the
 //   preview shows. The claims are previewed by the agent (its guards), or locally while it does not answer.
-// - The readback (no 23; readback.ts): before writing, the extractor runs on the worktree with the record held in memory;
-//   a new error the record brings, of the file or of another, refuses the write. A preview reads back too, unless
-//   `--no-readback`.
+// - The check (check.ts; koine/0.4/A05/T03 D1): before writing, and in a preview, the record is checked by itself with the
+//   extractor's checks of front matter; an error refuses it, a warning is said. Nothing is extracted: the rest is judged by
+//   CI's job `extractor` on the pull request (OD-D648). `--no-readback` is taken, for the commands written with it, and
+//   does nothing.
 // - The pull request (no 26, OD-D603): the line 台账：待证 seq a–b for its body is printed (`prLine`); the ledger holds no
 //   pull request number: `pending --pr <n>` finds the claims proposed for the record's path on the pull request's branch.
 // - A record changed after its claims were proposed (no 27): `pending` and `record new` say where the record and the
@@ -49,8 +50,8 @@ import path from 'node:path';
 import { leasedPrefixes, numbersInGit, numberProblem, numberTokens, type LedgerView, type NumberToken } from '../../ci/ledger-refs.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
-import { parseMetadataRules, type MetadataRules } from '../../extractor/lib/metadata.ts';
-import { tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
+import { parseTableSpec, tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { FREEZE_HEADING, SECOND_HEADING, sectionOf, SINGLE_FROM, singleEnding } from '../../shared/single.ts';
@@ -61,11 +62,11 @@ import { sharedInGit, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { Answer } from '../agent/agent.ts';
 import { KeyDirectory } from '../export/keys.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
+import { checkRecord, type PageRules, type RecordCheck } from './check.ts';
 import { AgentFailed, AgentUnreachable, NoAnswer, noAnswer } from './client.ts';
 import { one, UsageError, type Args } from './forms.ts';
 import type { Local } from './local.ts';
-import { claimMismatches, placeholders, proposedFor } from './numbers.ts';
-import type { Readback, ReadbackRun } from './readback.ts';
+import { claimMismatches, malformedPlaceholders, placeholders, PLACEHOLDER_FORM, proposedFor } from './numbers.ts';
 
 type Day = string;
 
@@ -429,7 +430,6 @@ export interface RecordRun {
   write(drafts: Record<string, unknown>[], first: Answer): Promise<Answer[]>;
   /** Print an answer's outcomes and what waits (main.ts print). */
   print(a: Answer): void;
-  readback: ReadbackRun;
   /** SINGLE_FROM unless a test injects a day. */
   singleFrom?: Day;
 }
@@ -439,19 +439,22 @@ class Refusal extends Error {}
 const readTextOr = (p: string): string | undefined => (existsSync(p) ? readFileSync(p, 'utf8') : undefined);
 
 /**
- * The last metadata.md read and its rules, with the table spec in force then (`tableSpec()`, by which a page without a
- * spec of its own is read): the page is about 186 kB, and a process that runs the command many times (the tests, where
- * a parse takes about 0.3 s) parses it once while the text and that spec stay the same.
+ * The last metadata.md read, its rules and its table spec, with the table spec in force then (`tableSpec()`, by which a page
+ * without a spec of its own is read): the page is about 186 kB, and a process that runs the command many times (the
+ * tests, where a parse takes about 0.3 s) parses it once while the text and that spec stay the same.
  */
-let lastRules: { readonly text: string; readonly spec: TableSpec | undefined; readonly rules: Readonly<MetadataRules> } | undefined;
+let lastRules: { readonly text: string; readonly spec: TableSpec | undefined; readonly page: Readonly<PageRules> } | undefined;
 
-/** The rules of the worktree's metadata.md (the kind table and the two key tables); only read, never changed (the type says so: V2-2). */
-function rulesOf(koine: string): Readonly<MetadataRules> {
+/** The worktree's metadata.md (the kind table, the two key tables and its table spec); only read, never changed (the type says so: V2-2). */
+function rulesOf(koine: string): Readonly<PageRules> {
   const text = readTextOr(path.join(koine, 'docs/governance/metadata.md'));
   if (text === undefined) throw new Refusal(`${koine} has no docs/governance/metadata.md`);
   const spec = tableSpec();
-  if (lastRules?.text !== text || lastRules.spec !== spec) lastRules = { text, spec, rules: parseMetadataRules(text, parseCtx('0'.repeat(40))).rules };
-  return lastRules.rules;
+  if (lastRules?.text !== text || lastRules.spec !== spec) {
+    const ctx = parseCtx('0'.repeat(40));
+    lastRules = { text, spec, page: { rules: parseMetadataRules(text, ctx).rules, table: parseTableSpec(text, ctx).spec ?? spec } };
+  }
+  return lastRules.page;
 }
 
 /**
@@ -477,15 +480,14 @@ async function run(r: RecordRun): Promise<number> {
   const kind = args.positionals[0] as Kind | undefined;
   if (!kind || !(KINDS as readonly string[]).includes(kind)) throw new UsageError(`record new <kind> [<task>] …: the kind is one of ${KINDS.join(', ')}`);
   if (args.positionals.length > 2) throw new UsageError('record new takes the kind and one task');
-  const write = args.switches.has('write');
   const freeze = args.switches.has('freeze');
   const complete = args.switches.has('complete');
-  if (write && args.switches.has('no-readback')) throw new UsageError('--no-readback is for a preview: a write reads back (ADR-0074 decision 8)');
   if ((freeze || complete) && kind !== 'single') throw new UsageError('--freeze and --complete are the two steps of a single record');
   if (kind === 'single' && freeze === complete) throw new UsageError('a single record is written in two steps: --freeze, then --complete --frozen <commit> (metadata.md 单份记录)');
 
   // The flags: the keys the kind may have, the tool's.
-  const rules = rulesOf(r.koine);
+  const page = rulesOf(r.koine);
+  const rules = page.rules;
   const allowed = rules.recordSchemas?.get(kind);
   if (!allowed) throw new Refusal(`metadata.md's kind table gives no keys of ${kind}`);
   const values = new Map<string, unknown>();
@@ -582,7 +584,7 @@ async function run(r: RecordRun): Promise<number> {
     else body = given ?? withSizeLine(skeleton(template), sizes);
     const text = `${headText(head, headOrder(order))}\n${line ? `${line}\n\n` : ''}${titled}${body.replace(/\s*$/, '\n')}`;
 
-    return await finish(r, { kind, file, full, text, git, existing, freeze, ...(sizes && given !== undefined ? { sizes } : {}) });
+    return await finish(r, { kind, file, full, text, git, page, existing, freeze, ...(sizes && given !== undefined ? { sizes } : {}) });
   } finally {
     git.close();
   }
@@ -642,7 +644,7 @@ async function frozenCheck(git: GitRepo, file: string, existing: string, frozen:
 }
 
 interface Built {
-  kind: Kind; file: string; full: string; text: string; git: GitRepo; existing?: string; freeze: boolean;
+  kind: Kind; file: string; full: string; text: string; git: GitRepo; page: Readonly<PageRules>; existing?: string; freeze: boolean;
   /** The rule of the two readings of size (SIZE_READINGS) when --body gave the text: said, not written (DD-162). */
   sizes?: string;
 }
@@ -668,7 +670,12 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   if (b.sizes) say(`size: the record reports the two readings of size, net and inserted lines, by the rows of the start record's table of line caps (${b.sizes}; 0.2's DD-162): --body gave the text, the line \`${SIZE_LINE.slice(2, SIZE_LINE.indexOf('：'))}\` is not added`);
 
   // Numbers (no 13, 24, 25).
-  const texts = new Map([[b.full, b.text]]);
+  const texts = new Map([[b.file, b.text]]);
+  const malformed = malformedPlaceholders(texts);
+  if (malformed.length > 0) {
+    for (const m of malformed) r.err(`refused: ${m.file}:${m.line}: ${m.text}`);
+    throw new Refusal(`${malformed.length} place(s) of the record are written like a placeholder and are none; nothing written: ${PLACEHOLDER_FORM}`);
+  }
   const ps = placeholders(spec, texts);
   if (ps instanceof Error) throw new Refusal(ps.message);
   for (const p of ps) say(`{{${p.prefix}:${p.label}}}: a number to take, filled by the project session with \`fill ${b.file} --write\` before committing`);
@@ -699,27 +706,20 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   if (hasRow) say(`merged: at the merge the reconciler writes record.merged ${b.file} (commit: the merge commit), in ${reading.project}'s ${r.mode} group; the session does not propose it (OD-D602)`);
   else say(`merged: the reconciler does not read ${r.project}'s records (no row): no record.merged`);
 
-  // The readback (no 23).
-  let rb: Readback | undefined;
-  if (!args.switches.has('no-readback')) {
-    rb = await r.readback(r.koine, new Map([[b.file, b.text]]));
-    if (!rb.ran) throw new Refusal(`the readback did not run: ${rb.why}`);
-    // A single record at --freeze is in its draft stage: the gate judges its start side only (shared/single.ts).
-    const blocking = rb.errors;
-    const runs = rb.runs.map(t => `${(t / 1000).toFixed(1)} s`);
-    say(`readback: ${(rb.ms / 1000).toFixed(1)} s (${rb.baseline ? `two runs, with the record ${runs[0]} and without it ${runs[1]}` : 'one run'}), ${blocking.length} new error(s), ${rb.warnings.length} warning(s) of ${b.file}`);
-    for (const d of blocking) r.err(`  error: ${d.code}: ${d.message}${lineOf(d)}`);
-    for (const d of rb.warnings) say(`  warning (CI's register of warnings lists it, or CI fails): ${d.code}: ${d.message}${lineOf(d)}`);
-    if (blocking.length > 0) {
-      if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, readbackJson(rb)) }, null, 2));
-      const elsewhere = blocking.filter(d => d.src?.path !== b.file).length;
-      throw new Refusal(`the readback finds new errors the record brings${elsewhere ? ` (${elsewhere} of other files)` : ''}; nothing written`);
-    }
-  } else say('readback: not run (--no-readback; a write reads back)');
+  // The check of the record by itself (check.ts), a preview's too.
+  if (args.switches.has('no-readback')) say('--no-readback does nothing: no extraction runs here, with it or without');
+  const check = await checkRecord(b.git, b.file, b.text, b.page, ps);
+  say(`check: ${b.file} by itself: ${check.errors.length} error(s), ${check.warnings.length} warning(s); its links and quotations, the checks across records and the join are judged by CI's job \`extractor\` on the pull request (OD-D648)`);
+  for (const d of check.errors) r.err(`  error: ${d.code}: ${d.message}${lineOf(d)}`);
+  for (const d of check.warnings) say(`  warning: ${d.code}: ${d.message}${lineOf(d)}`);
+  if (check.errors.length > 0) {
+    if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, check) }, null, 2));
+    throw new Refusal(`the record has ${check.errors.length} error(s) of its own; nothing written`);
+  }
 
   if (!write) {
     say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: false, file: b.file }));
-    if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, rb && readbackJson(rb)) }, null, 2));
+    if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, check) }, null, 2));
     return 0;
   }
   const send = hasRow && drafts.length > 0 && !noClaims;
@@ -732,11 +732,11 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   say(`written: ${b.file} (${Buffer.byteLength(b.text)} bytes, SHA-256 ${createHash('sha256').update(b.text).digest('hex')}); not committed`);
   if (!send) {
     say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file }));
-    if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, rb && readbackJson(rb)) }, null, 2));
+    if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, check) }, null, 2));
     return 0;
   }
   // With --json: the preview with the record, then the write's answers (main.ts print), as the other commands give them.
-  if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, rb && readbackJson(rb)) }, null, 2));
+  if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b, check) }, null, 2));
   let answers: Answer[];
   try {
     answers = await r.write(drafts, answer);
@@ -774,8 +774,7 @@ const HAND_AGAIN = 'When the agent answers, hand them with the same `record new 
 
 const lineOf = (d: Diagnostic) => (d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : '');
 
-const readbackJson = (rb: Readback) => (rb.ran ? { ms: rb.ms, runs: rb.runs, errors: rb.errors, warnings: rb.warnings, baseline: rb.baseline } : { ms: rb.ms, why: rb.why });
-const recordJson = (b: Built, readback?: unknown) => ({ path: b.file, text: b.text, sha256: createHash('sha256').update(b.text).digest('hex'), ...(readback ? { readback } : {}) });
+const recordJson = (b: Built, check?: RecordCheck) => ({ path: b.file, text: b.text, sha256: createHash('sha256').update(b.text).digest('hex'), ...(check ? { check } : {}) });
 
 /** The seqs as the line writes them: `a–b` when consecutive, else each. */
 export function seqRange(seqs: readonly number[]): string {
@@ -807,7 +806,7 @@ export function prLine(p: { project: string; hasRow: boolean; mode?: string; cla
 
 /** The numbers of the record judged as CI's step 台账引用 judges them (ci/ledger-refs.ts), on the exported events and main's key directory. */
 async function numberProblems(git: GitRepo, spec: Local['pages']['spec'], local: Local, project: string, text: string): Promise<{ refused: { code: string; message: string; line: number }[]; info: string[] }> {
-  const prefixes = leasedPrefixes(spec);
+  const prefixes = leasedPrefixes(spec, p => local.pages.effectivity.has(p));
   const allLedger = sharedInGit(p => local.pages.effectivity.get(p)).length === 0;
   const tokens = new Map<string, { t: NumberToken; line: number }>();
   text.split('\n').forEach((l, i) => {

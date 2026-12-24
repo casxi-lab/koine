@@ -15,7 +15,7 @@
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
 // task.pause, task.unpause, wait.clear and notice.send have no guard.
 
-import { ANSWER_NUMBERS, SHARED_PREFIX_PROJECTS } from './kinds.ts';
+import { answerNumber, SHARED_PREFIX_PROJECTS } from './kinds.ts';
 import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type Projection } from './projection.ts';
 import { isSharedPrefix, sharedInGit, type LedgerSpec } from './spec.ts';
 
@@ -504,14 +504,13 @@ export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposi
 
 /**
  * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
- * project's decision letter, or the project's answer number in its own shape (ANSWER_NUMBERS;
+ * project's decision letter, or the project's answer number in its own shape (answerNumber;
  * ADR-0082 decision 7). Only the writing is checked, never the answer file.
  */
 export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
   const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
   const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
-  const shape = Object.hasOwn(ANSWER_NUMBERS, project) ? ANSWER_NUMBERS[project] : undefined;
-  const answer = shape !== undefined && new RegExp(`(?<![A-Za-z0-9-])${shape}(?![A-Za-z0-9.-])`).test(body);
+  const answer = new RegExp(`(?<![A-Za-z0-9-])${answerNumber(project)}(?![A-Za-z0-9.-])`).test(body);
   return od || answer;
 }
 

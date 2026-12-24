@@ -6,7 +6,7 @@
 
 import type { Nodes, Root } from 'mdast';
 import { describe, expect, it } from 'vitest';
-import type { Diagnostic, LedgerInfo, RepoInfo, SourceRef } from '../../shared/model.ts';
+import type { Core, Diagnostic, LedgerInfo, RepoInfo, SourceRef } from '../../shared/model.ts';
 import { parseMd } from '../../parse/md.ts';
 
 type Repos = Map<string, RepoInfo>;
@@ -23,7 +23,11 @@ type Plugins = {
   remarkLinks(opts: { rewrite: (url: string, text?: string) => { href: string; internal: boolean } | undefined }): (tree: Root) => void;
   remarkRowMarks(opts: { mark: (cell: string) => { href: string; label: string } | undefined }): (tree: Root) => void;
 };
-type Quality = { ledgerGroups(ds: readonly Diagnostic[]): { code: string; label: string; items: Diagnostic[] }[] };
+type Quality = {
+  ledgerGroups(ds: readonly Diagnostic[]): { code: string; label: string; items: Diagnostic[] }[];
+  reviewLine(core: Pick<Core, 'ledger' | 'ledgerReview'>): string;
+  CODE_LABEL: Record<string, string>;
+};
 const load = <T>(p: string) => import(/* @vite-ignore */ new URL(p, import.meta.url).pathname) as Promise<T>;
 const ledger = () => load<Ledger>('../../src/lib/ledger.ts');
 const plugins = () => load<Plugins>('../../src/components/markdown/plugins.ts');
@@ -130,5 +134,24 @@ describe('the ledger group of /quality (no 40–45)', () => {
     expect(groups.map(g => [g.label, g.items.length])).toEqual([
       ['对账不符', 1], ['被驳回的宣称', 2], ['待证过久而 PR 已关闭', 0], ['导出滞后', 0], ['影子差异', 0], ['未关联的 PR', 0],
     ]);
+  });
+
+  it('says which export the periodic review read, beside the one the other diagnostics come from; or that it did not run to its end, or gave nothing (0.3\'s DD-506)', async () => {
+    const { reviewLine } = await quality();
+    const R = 'b'.repeat(40);
+    const review = { main: 'c'.repeat(40), ledger: R, seq: 9, exportedAt: '2026-12-07T08:00:30-08:00' };
+    expect(reviewLine({ ledger: INFO, ledgerReview: review })).toBe('定时复核读的是导出 seq 9（ledger@bbbbbbb，2026-12-07 08:00）；本页其余诊断读的是 seq 12。');
+    // no switched project: the bundle names no export of its own; an export commit the repository read has not: no time
+    expect(reviewLine({ ledgerReview: { ledger: R, seq: 9 } })).toBe('定时复核读的是导出 seq 9（ledger@bbbbbbb）。');
+    expect(reviewLine({ ledger: INFO, ledgerReview: { ledger: R, exportedAt: review.exportedAt, failed: true } })).toBe('定时复核没有跑完（导出 ledger@bbbbbbb，2026-12-07 08:00），原因见提取诊断中的 ledger-review-failed。');
+    expect(reviewLine({ ledger: INFO, ledgerReview: { failed: true } })).toBe('定时复核没有跑完，原因见提取诊断中的 ledger-review-failed。');
+    expect(reviewLine({ ledgerReview: { main: review.main } })).toBe('定时复核时还没有台账的导出。');
+    expect(reviewLine({ ledger: INFO })).toBe('数据包没有带定时复核的结果。');
+  });
+
+  it('the readings of the two diagnostics of the export name every case they report (0.3\'s DD-483)', async () => {
+    const { CODE_LABEL } = await quality();
+    expect([CODE_LABEL['ledger-export-missing'], CODE_LABEL['ledger-export-unreadable']])
+      .toEqual(['已切换或已回退的项目没有 ledger 分支可读', 'ledger 分支不是导出写的样子，或有文件读不出']);
   });
 });

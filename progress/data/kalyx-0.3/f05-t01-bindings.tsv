@@ -1,0 +1,23 @@
+name	kind	request	value
+r	roots	roots x^2 - 2（变量 x）	两个根，-sqrt(2) 与 sqrt(2)
+cr	complex-roots	complex-roots x^2 + 1（变量 x）	-i 与 i
+s	real-set	set Icc(0, 1)	[0, 1]
+q	relation	ineq x > 0	(0, oo)
+S	assumption-scope	assumptions {scope=x: real}	x: real
+f	rational-function	rat-diff ((x^2 - 1)/(x - 1))^2/2	x + 1，条件 x - 1 != 0
+pf	partial-fractions	apart 1/(x^2 - 1)	1/(x^2 - 1) 的部分分式
+a	real-algebraic	alg root(x^2 - 2, 1)	sqrt(2)
+z	complex-algebraic	complex 1 + i	1 + i
+w	complex-algebraic	complex i	i
+g	function-value	fexpr sqrt(x^2)	sqrt(x^2)
+h	function-value	fexpr sin(x)	sin(x)
+u	factorization	factor x^2 - 1（变量 x）	(x - 1)*(x + 1)
+p	multivariate-polynomial	mpoly x + y {variables=x, y;monomial_order=lex}	x + y
+F	multivariate-factorization	mfactor x^2 - y^2 {variables=x, y;monomial_order=lex}	(x + y)*(x - y)
+K	number-field	number-field x^2 + 1 {embedding=i}	Q(i)
+e	field-element	field-element a^(-1) {field=field(x^2 + 1, 1)}	-a
+P	precision	precision 53 {rounding=nearest}	53 位，就近舍入
+B	real-ball	ball 16 {real_lower=1;real_upper=2}	[1, 2]
+T	series	f-series sin(x) {center=0;order=5}	x - x^3/6，阶 5
+d	divrem	divrem x^2 {divisor=x}	各处的“种类不符”
+n	-	没有绑定	各处的“名字不存在”

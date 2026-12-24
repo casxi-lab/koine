@@ -105,6 +105,18 @@ describe('the table spec of docs/governance/metadata.md', () => {
     expect(specOf(RENAMED).spec!.fingerprint).not.toBe(SPEC.fingerprint);
   });
 
+  it('has the same fingerprint when its tables only stand on other lines, and another when a column is renamed (0.3\'s DD-512)', () => {
+    // A paragraph above the spec: every type's heading and every row of the key tables moves down, nothing else changes.
+    const moved = specOf(SPEC_PAGE_TEXT.replace('\n## 表类型\n', '\n一段说明，不改表。\n\n## 表类型\n')).spec!;
+    expect(moved.type('T15')!.line).toBe(SPEC.type('T15')!.line + 2);
+    expect([...moved.types.keys()]).toEqual([...SPEC.types.keys()]);
+    expect(moved.fingerprint).toBe(SPEC.fingerprint);
+    // The same page with the T15 column 数量 renamed: only the name counts, on whichever line.
+    const renamed = specOf(RENAMED.replace('\n## 表类型\n', '\n一段说明，不改表。\n\n## 表类型\n')).spec!;
+    expect(renamed.fingerprint).not.toBe(SPEC.fingerprint);
+    expect(renamed.fingerprint).toBe(specOf(RENAMED).spec!.fingerprint);
+  });
+
   it('reads a table under the header its type has in the spec only (D2): renamed in the page alone, the new header is read', () => {
     const renamed = specOf(RENAMED).spec!;
     expect(renamed.names('T15')).toEqual(['样件（型号）', '依据', '件数', '状态', '记录']);
