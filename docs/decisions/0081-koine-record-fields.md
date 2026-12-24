@@ -28,7 +28,7 @@ basis: [docs/proposals/koine-record-fields.md, progress/history/koine/2026-12-04
   - 标“规则推出”的各条由回答、任务行或现行规则推出，所依的写在标签里。
   - 标“<项目>的答复”的是征询中该项目所提、经采纳的写法。
   - 标“设计定，随本 ADR 审阅”的是比较提案或起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
-- 后续变更：暂无。
+- 后续变更：2026-12-24 [维护记录](../../progress/history/maintenance/2026-12-24-review-timing-answers.md)：附表 A 的 kyto 一行把级 1、电气设计源与级 2 的“另加 1 次复核”列在 `verify`，与 [ADR-0084](0084-koine-agent-model-effort.md) 决策 4（kyto 负责人的回答 kyto-154，写 `role: review`）相反，以后者为准；“级 2 的再复核”不在内，仍为 `verify`。正文不改。
 - 依据：原文都在项目组工件目录 `artifacts/doc-governance-2026-11-17/koine-03/g00-t01/`（不入库），下文 `art:` 指它；回答文件存题面、全部选项与所选，“(Recommended)”是推荐项的标记；时刻为 UTC。
   1. 比较提案 [`koine-record-fields.md`](../proposals/koine-record-fields.md)、D1 的盘点 [`g00-t01-record-facts.tsv`](../../progress/data/koine-0.3/g00-t01-record-facts.tsv)（[开工记录](../../progress/history/koine/2026-12-04-g00-t01-start.md)）与 D3 的读数 [`g00-t01-b1-reviews.tsv`](../../progress/data/koine-0.3/g00-t01-b1-reviews.tsv)（[批 1 记录](../../progress/history/koine/2026-12-04-g00-t01-batch1.md)），读数钉在开工提交 koine@`dc716bbc`。
   2. 四个项目的征询答复 `art:b1/consult/replies/`（kalyx、kosmo、krepi、kyto 各一份），逐点的处置在附表 [`g00-t01-b2-consult.tsv`](../../progress/data/koine-0.3/g00-t01-b2-consult.tsv)。
