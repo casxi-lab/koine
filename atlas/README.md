@@ -46,6 +46,7 @@ npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
+npm run -s incremental -- --rev <commit> --from-atlas <dir> [--session [--cases]] --work <dir>  # another checkout's extractor against this one, over main's last merges (below)
 npm run -s record:heads -- [--data <dir>] [--repo <koine clone>]  # every record of a bundle against its front matter (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -322,7 +323,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   table give of a project has the default mark.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
-  HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
+  HEAD with `--worktree`; one `git rev-list` of that head per repository). A commit that head does
   not reach is treated like one the repository does not have, whether or not the clone still holds
   the object (history rewritten since, a branch never merged), so a fresh clone and an old one give the
   same bundle: the pin front matter writes stays (`artifact-unconfirmed`, above); in a record without
@@ -1502,6 +1503,44 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
 - Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
 
+`npm run incremental` (`ci/incremental.ts`; koine/0.4/A00/T02) checks that a change to the extractor leaves
+its output as it was: it reads koine at each of the last `--steps` merges (default 30) of `--rev`'s first-parent
+chain with the extractor of another checkout and with this one's, and compares the two bundles, their entities,
+edges and diagnostics as `npm run diff` does and every file byte for byte:
+
+```sh
+npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main-worktree/atlas --work /path/to/scratch/incremental
+```
+
+- `--from-atlas` and `--work` are as for `npm run diff`, as are the repositories read and the ledger export, one
+  per step for both sides. `--shard <i>/<n>` takes every n-th step, from the i-th on.
+- With `--session`, this checkout's side is one session ([Sessions](#sessions)) that reads the steps one after the
+  other, up to the last of the shard and those of the other shards too, instead of a new process at each step;
+  `--from-atlas` is then this checkout unless given, so the comparison is of the session with a full extraction.
+- With `--session --cases`, one more step for each row of `progress/data/koine-0.4/a00-t02-cases.tsv` at the last
+  merge (`ci/cases.ts`): eight changes of one file, each made there as the merge of one pull request, and the `ledger`
+  branch one export forward (to the next export after the last merge's, or to that one from the one before it when there
+  is none). Then the step `rebuild` (`ci/rebuild.ts`): the repository of the case `contract` removed and cloned again at
+  the same path, one change ahead, in a copy in the work directory. Each is read by a session that goes on from the last
+  merge, and the steps are divided among the shards after the merges. No branch has the commits, but they are written to
+  the repositories read, so `CASXI_REPOS` names clones of its own.
+- Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json` and `manifest.json`,
+  and with it the SHA-256 the manifest gives of `core.json`.
+- One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
+  and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
+  `to_s`), and how many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
+  After a step that differs come the first of its differences, and its two bundles stay in
+  `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
+  `from.log` and `to.log` there; a session's is its report, whose first line goes to standard error for every step
+  it reads, and what it holds after the step, when it has given its memory back (not counted in `to_s`).
+- The process has a heap limit (`--max-old-space-size`, `package.json`), as a session's has to (Sessions, below); the
+  extractors it starts have none.
+- Exit status: 0 when no step differs; 1 when one does; 2 on a usage error (also fewer merges than `--steps`) or when
+  a reading gives no bundle; 3 on any other failure, as for `npm run query`.
+- `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps, the
+  commit whose extractor is the other one, whether this one's side is a session, and whether it reads the cases) in
+  eight shards, with the public repositories only, as `npm run ci-extract`.
+
 The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
 each place where the old reading of a table and the field written for it differ: the list each
 migration task of S12 (`koine/0.3/C00/T00`–`koine/0.3/C00/T04`) froze its project's rows from when it
@@ -2120,6 +2159,62 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   the timeout, that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and
   only rerun.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
+
+## Sessions
+
+`extractor/session.ts` (`Session`; koine/0.4/A00/T02) reads koine again and again in one process: `run` gives the bundle
+`npm run sync` would give at that moment, through the same `buildBundle`, and reads again only what has changed since
+the run before. `npm run sync` has no session, and nothing of this section applies to it.
+
+- What is kept between two runs: the texts, trees and answers a full SHA determines, and the history read along each
+  head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the results of the disk cache
+  (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave (`extractor/lib/memory.ts`); where the
+  replay of the history ended (`extractor/lib/replay-state.ts`), from which it goes on when the log begins with the same
+  commits and the export still gives them the pages it gave; and the shards of the last bundle
+  (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the join, the checks
+  across pages and the document frequencies of the search are made anew every time.
+- A reader is remembered (`readLeaf`, `remember`, `ofBlob`) only when all it reads is its key, the run's tables, or a
+  question it asks through the facts it is given; each question is kept with its answer and asked again before the
+  result is used, so a file is read again when what it names has come, gone or changed. A new input of such a reader
+  goes into its key or its facts. A reader that is not remembered is run every time.
+- Each run also reads again some of the results it uses, for at most 0.3 s, those compared the longest ago first, and
+  compares; one that differs, or whose blob cannot be read any more, and the session starts over in the same call. These
+  are some 1 to 20 of 31,500: over many runs it finds a value that went bad, but it is no guard against a reader that asks
+  something past its facts.
+- Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
+  histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
+  and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
+  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+- The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
+  are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
+  order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text
+  is that of a new choice.
+- `Session.write` writes the bundle: a document or search shard that holds what it held in the bundle written last is a
+  hard link to that one's file, and its digest is not taken again. The file of a bundle is therefore never changed in
+  place, only removed or replaced; a shard whose last file is gone or not as it was written is written. The other files
+  are written every time.
+- The git commands of a session's readers are started by one small process of its own (`extractor/lib/git-child.ts`):
+  starting one takes some 25 ms of a process of 3 GB, and a run needs some 35.
+- The two `git cat-file` children of a repository are of one run, at most ten in all with five repositories. One that
+  stayed would not see that its repository was removed and cloned again at the same path (every object is then missing to
+  it), nor that a new object made a short SHA ambiguous.
+- The sessions of one process run one after the other, a fork and its session too: the identifiers a run reads by are the
+  process's.
+- Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
+  (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
+  with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
+- A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
+  or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
+  rules, the document rules or the effectivity table), `history` (a repository's head is not ahead of the last one read
+  on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
+  failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
+  time of each part and the memory of the process.
+- `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
+  merges, the changes of one file and a repository cloned again. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
+  `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
 
 ## Parse layer
 
