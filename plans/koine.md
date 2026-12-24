@@ -1,6 +1,6 @@
 # koine 交付计划
 
-项目键 `koine`，显示名 `casξ · koine`，实现仓库 `casxi-lab/koine`（私有；仓库根是项目管理与文档治理，工具在 `atlas/` 目录；由 `erthoaers/casxi-build` 转移改名并并入 `erthoaers/casxi-atlas`，ADR-0054 决策 1）。koine（κοινή，共同语）是 casξ 的文档治理项目：让各仓库的文档用同一套类别、生命周期、元数据与引用的写法，让检查与工具能读出每项任务需要的上下文，并按这些规则整治现有文档；koine 仓库也是 casξ 的项目管理专用仓库。负责人于 2026-11-17 决定立项，并定下项目键、主线、仓库、版本从 0.1 起与 0.1 的范围（[ADR-0054](../docs/decisions/0054-koine-project.md)，过程见 [立项记录](../progress/history/koine/2026-11-17-founding.md)）。
+项目键 `koine`，显示名 `casξ · koine`，实现仓库 `casxi-lab/koine`（2026-12-23 起公开，[ADR-0121](../docs/decisions/0121-koine-public.md)；仓库根是项目管理与文档治理，工具在 `atlas/` 目录；由 `erthoaers/casxi-build` 转移改名并并入 `erthoaers/casxi-atlas`，ADR-0054 决策 1）。koine（κοινή，共同语）是 casξ 的文档治理项目：让各仓库的文档用同一套类别、生命周期、元数据与引用的写法，让检查与工具能读出每项任务需要的上下文，并按这些规则整治现有文档；koine 仓库也是 casξ 的项目管理专用仓库。负责人于 2026-11-17 决定立项，并定下项目键、主线、仓库、版本从 0.1 起与 0.1 的范围（[ADR-0054](../docs/decisions/0054-koine-project.md)，过程见 [立项记录](../progress/history/koine/2026-11-17-founding.md)）。
 
 本页直接写出 koine 的规则，不经其他交付计划转引；沿用 krepi 交付计划的条文时写出所沿用的内容，并注明出处。0.1–0.4 的任务、推进队列与阶段门各以其阶段计划（[0.1](koine-0.1.md)、[0.2](koine-0.2.md)、[0.3](koine-0.3.md)、[0.4](koine-0.4.md)）为准，执行状态、发现与待负责人决定各以其阶段状态页（[0.1](../progress/projects/koine-0.1.md)、[0.2](../progress/projects/koine-0.2.md)、[0.3](../progress/projects/koine-0.3.md)、[0.4](../progress/projects/koine-0.4.md)；0.3 与 0.4 的两页是指向页，内容在台账）为准；0.5 及以后各版的内容以 [目标全集](koine-target-scope.md) 为准；0.4 的实例化见 [实例化记录](../progress/history/koine/2026-12-23-0.4-instantiation.md)，台账与任务看板的重划见 [ADR-0076](../docs/decisions/0076-koine-ledger-task-board.md) 与其 [计划变更记录](../progress/history/koine/2026-12-03-ledger-plan-change.md)。[任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 koine 的全部任务，koine 的读法见任务边界规则 [读法表](../docs/governance/task-scoping.md#读法表) 的 koine 一列。
 
@@ -42,7 +42,7 @@ koine 不负责：
 
 ## 仓库与工具
 
-koine 有一个私有仓库 `casxi-lab/koine`（负责人已定，2026-11-17，ADR-0054 决策 1）。立项 PR 合并之后，`erthoaers/casxi-build` 转移并改名为它，历史与 PR 编号保留，GitHub 自动重定向旧地址；`erthoaers/casxi-atlas` 连同历史并入 `atlas/` 目录，之后归档为只读（迁移的步骤见 ADR-0054 决策 10）。仓库键按被引用对象的时间取（[文档元数据](../docs/governance/metadata.md#引用的写法)）：迁移之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），迁移之后的写 `koine`；已有记录与 ADR 中的引用保留原义、不改写。
+koine 有一个仓库 `casxi-lab/koine`（负责人已定，2026-11-17，ADR-0054 决策 1）；立项时私有，2026-12-23 由负责人转为公开，暂不加许可证（OD-D679、OD-D684 第 3 题，ADR-0121）。立项 PR 合并之后，`erthoaers/casxi-build` 转移并改名为它，历史与 PR 编号保留，GitHub 自动重定向旧地址；`erthoaers/casxi-atlas` 连同历史并入 `atlas/` 目录，之后归档为只读（迁移的步骤见 ADR-0054 决策 10）。仓库键按被引用对象的时间取（[文档元数据](../docs/governance/metadata.md#引用的写法)）：迁移之前的 PR 与提交写 `casxi-build`（并入之前的工具写 `casxi-atlas`），迁移之后的写 `koine`；已有记录与 ADR 中的引用保留原义、不改写。
 
 | 位置 | 内容 | 规则 |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ koine 有一个私有仓库 `casxi-lab/koine`（负责人已定，2026-11-17，A
 - **组织级的 Actions 设置**（目标全集 K05，[ADR-0075](../docs/decisions/0075-koine-org-actions-landing-grammar.md) 决策 1–5；值由负责人 2026-12-03 定，OD-D190、OD-D191；`koine/0.3/G01/T00` 写入并回读，见其 [关闭记录](../progress/history/koine/2026-12-03-g01-t00-close.md)）：
   - **钉住与 runner 组。** 组织 `casxi-lab` 要求 action 按完整提交 SHA 钉住（`sha_pinning_required: true`），允许的 action 不在组织一级限定（`allowed_actions: all`），允许清单由各仓库级设定；runner 组 1（Default）的仓库访问为 selected、不选仓库，以后在组织级注册的自托管 runner 不会被私有仓库自动用上，要用时再逐个加（写入时组织级自托管 runner 0 个）。改这几项是 GitHub 设置，照下文“合并”一条经负责人批准，写后回读；各仓库级的设置与 workflow 属各自的项目（[项目边界](#项目边界) 第 3 项）。
   - **动态 workflow。** GitHub 管理的动态 workflow（Dependabot 更新、Copilot 代码审查、GHAS 动态分析）在要求钉住时可能失败或一直排队（0.2 的 DD-180），组织设置不为它改。负责人定：某个仓库启用这类功能之前，由该仓库的项目会话先试运行一次，确认在钉住要求下能完成，完成不了就不启用并登记发现；没有项目会话的仓库转告负责人（OD-D190 第 3 题，OD-D191 第 2 题改；“线”改称项目会话为 ADR-0079 决策 5）。已启用的 CodeQL 默认设置照旧。koine 的项目会话收到某仓库被挡的告知时登记 DD。
-  - **私有仓库的用量。** koine 每个阶段门读一次组织账单的用量（`GET /organizations/casxi-lab/settings/billing/usage`，按月），按仓库与 SKU 汇总读数时组织中的私有仓库的 Actions 分钟与 Actions 存储（GB 小时），Packages 有条目时一并，写进该门的检查点记录或其数据文件；凭据由负责人批准提供（第一次为本机 erthoaers 账号的只读 GET，OD-D191 第 3 题），不可用时口径照写、用量记 NOT RUN；结果只写在 koine（ADR-0075 的“公开性”一条）。公开仓库在标准托管 runner 上的分钟不计费，不在此列（0.2 的 DD-178）。koine 转为公开之后照旧这样写：写分钟数与存储，不写金额（负责人 2026-12-23 定，OD-D686 第 4 题）。
+  - **私有仓库的用量。** koine 每个阶段门读一次组织账单的用量（`GET /organizations/casxi-lab/settings/billing/usage`，按月），按仓库与 SKU 汇总读数时组织中的私有仓库的 Actions 分钟与 Actions 存储（GB 小时），Packages 有条目时一并，写进该门的检查点记录或其数据文件；凭据由负责人批准提供（第一次为本机 erthoaers 账号的只读 GET，OD-D191 第 3 题），不可用时口径照写、用量记 NOT RUN；结果写在 koine，不写进其他公开仓库（ADR-0121 决策 5）。公开仓库在标准托管 runner 上的分钟不计费，不在此列（0.2 的 DD-178）。koine 转为公开之后照旧这样写：写分钟数与存储，不写金额（负责人 2026-12-23 定，OD-D686 第 4 题）。
 
 ## 编号与文件
 
@@ -134,5 +134,5 @@ krepi 交付计划的 [护栏](krepi.md#护栏) 中，koine 适用下列各条�
 
 - **其他各项目**（[读法表](../docs/governance/task-scoping.md#读法表) 中 koine 以外的各列）：koine 改它们的阶段计划、状态页与交付计划时只改写法与位置，开 PR 时告知各项目会话；各项目切换到台账时（0.3 的 C01；kamp 不在其中，在 0.4 由 `koine/0.4/C00/T00` 切换，负责人 2026-12-23 定，OD-D674、OD-D675，见 DD-510 与 [kamp 交付计划](kamp.md#跨项目关系)；此后立项的项目从立项起就用台账，不切换，OD-D676），它当前阶段的状态页改为指向页、交付计划的护栏 10 与依赖状态页的句子照统一写法改，属 ADR-0054 决策 2 例外的延伸（ADR-0076 决策 14）；它们的任务不以 koine 的任务为验收依赖，koine 的任务也不以它们的任务为验收依赖（文档检查脚本只解析同一项目的依赖）。koine 的规则生效后，各项目新写的记录照新规则写；已写成的记录不为新规则回填，除非定该规则的 ADR 写明回填任务（如发现登记的承接任务列由 `koine/0.1/C00/T02` 回填），各项目不另做。各项目发现规则不合用时，在自己的发现登记中登记并告知 koine 的项目会话，由 koine 登记 DD 处理。
 - **homelab 与 homelab-build**：网站（atlas 服务）的部署与推送程序的运行在那里办理，控制台命令接口的上线与调度程序的安装同样（ADR-0072 决策 3）；台账服务的部署、台账库（pg-shared）的库与用户、网络策略和备份核对、台账代理的安装同样，它们是 0.3 中各项目切换的外部前提（ADR-0076 决策 25、ADR-0098 决策 9）。抽取器或网站的改动合并之后，镜像的固定、回读与记录照 homelab-build 中 casxi-atlas 专项的步骤做，不是 koine 的判据。
-- **公开仓库**（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）：外部文档那一版之前不改它们。外部文档那一版起，X 主线给出的规范与共用工具写进公开仓库时是自成一体的英文文本，不提及也不链接私有仓库；工具的源在 koine 仓库中维护（ADR-0054 决策 3）；各仓库照规范改写文档由该项目自己的任务做。
+- **公开仓库**（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo）：外部文档那一版之前不改它们。外部文档那一版起，X 主线给出的规范与共用工具写进公开仓库时是自成一体的英文文本，不提及也不链接 koine 与各私有仓库；koine 已公开，不提它是为了各仓库自成一体（ADR-0121 决策 1）；工具的源在 koine 仓库中维护（ADR-0054 决策 3）；各仓库照规范改写文档由该项目自己的任务做。
 - **冻结的仓库**（casxi-system、casxi-cas）：只读；koine 只移动 koine 仓库中关于它们的冻结材料，不改正文（迁移的例外由 `koine/0.1/G00/T00` 写定）。

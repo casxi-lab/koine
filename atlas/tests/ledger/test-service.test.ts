@@ -116,8 +116,11 @@ describe('the test service (row 79)', () => {
         closed: [
           { number: 2, closed_at: '2026-12-07T10:00:00Z', merged_at: null, updated_at: '2026-12-07T10:00:00Z', files: ['progress/history/koine/a.md'] },
           { number: 3, closed_at: '2026-12-07T10:01:00Z', merged_at: '2026-12-07T10:01:00Z', updated_at: '2026-12-07T10:01:00Z', files: ['x'] },
+          // from a fork, and from one that is gone (DD-520)
+          { number: 5, closed_at: '2026-12-07T10:02:00Z', merged_at: null, updated_at: '2026-12-07T10:02:00Z', files: ['progress/history/koine/c.md'], head_repo: 'someone/koine' },
+          { number: 6, closed_at: '2026-12-07T10:03:00Z', merged_at: null, updated_at: '2026-12-07T10:03:00Z', files: ['progress/history/koine/d.md'], head_repo: null },
         ],
-        open: [{ number: 4, files: ['progress/history/koine/b.md'] }],
+        open: [{ number: 4, files: ['progress/history/koine/b.md'] }, { number: 7, files: ['progress/history/koine/e.md'], head_repo: 'someone/koine' }],
       }));
       expect(await reader.closedUnmerged('2026-12-07T09:00:00Z')).toEqual([{ number: 2, closedAt: '2026-12-07T10:00:00Z', files: ['progress/history/koine/a.md'] }]);
       expect([...(await reader.openFiles())]).toEqual(['progress/history/koine/b.md']);

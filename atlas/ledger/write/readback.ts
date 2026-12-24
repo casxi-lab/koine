@@ -49,7 +49,7 @@ export const extract: Extract = async (koine, env, overlay) => {
   const opened = await createContext({ env, revs: {}, worktree: koine, ...(overlay ? { overlay } : {}) });
   try {
     if (!opened.ctx) return `casxi-build cannot be read from ${koine}: ${opened.diagnostics.map(d => `${d.code}: ${d.message}`).join('; ') || 'no reason given'}`;
-    await readLedgerAdrs(opened.ctx, { revs: {} });
+    await readLedgerAdrs(opened.ctx, { revs: {} }, env);
     const out = await buildBundle(opened.ctx, { generatedAt: laTime(Math.floor(Date.now() / 1000)), diagnostics: opened.diagnostics, env });
     return out.core.diagnostics;
   } finally {

@@ -11,8 +11,8 @@
 //    says, and logs what it read or why it read none (readLedgerAdrs; DD-260, DD-266).
 //    `--ledger-review <file>` names the result file of the
 //    periodic review of the ledger (`npm run -s ledger:review -- --out <file>`, koine/0.3/A05/T01 D4),
-//    whose diagnostics go into the bundle as they are, for /quality (the pusher gives it, OD-D279
-//    question 4).
+//    whose diagnostics go into the bundle as they are, for /quality, with what the review read
+//    (Core.ledgerReview; the pusher gives the file, OD-D279 question 4).
 // 2. Run the extractors concurrently: plans, status, ADRs, records, documents, the component
 //    repositories, the contract-type documents of the implementation repositories and the
 //    timeline replay. They share the per-repository cat-file readers and the tables of
@@ -47,7 +47,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { configureIds, idKeys } from '../shared/ids.ts';
-import type { BundleIds, Checkpoint, Diagnostic, Entity, Milestone, Task, Time, Version } from '../shared/model.ts';
+import type { BundleIds, Checkpoint, Diagnostic, Entity, LedgerReview, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { buildDiffList, diffListCounts, diffListTsv, type DiffRow } from './diff-list.ts';
 import { bareRefGate } from './gate.ts';
@@ -84,7 +84,7 @@ import { extractStatus, pageMeta, parseStatusPage, type FindingX, type OwnerDeci
 import { extractSystem } from './sources/system.ts';
 import { buildTimeline, laTime, type TimelineResult } from './timeline.ts';
 import { writeBundle } from './write.ts';
-import { reviewDiagnostics } from '../ledger/review/file.ts';
+import { reviewDiagnostics, reviewSource } from '../ledger/review/file.ts';
 import { adrsRead, readLedgerRefs } from '../ci/ledger-refs.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -343,7 +343,7 @@ export interface SyncOptions {
   voidAdrs?: number[];
   /** `--leased-adr <nnnn>`: ADR numbers the ledger still leases (ExtractCtx.leasedAdrs; the CI entry gives them; DD-265). */
   leasedAdrs?: number[];
-  /** `--ledger-review <file>`, resolved from the cwd: the periodic review's result file, whose diagnostics join the bundle's. */
+  /** `--ledger-review <file>`, resolved from the cwd: the periodic review's result file, whose diagnostics join the bundle's, with what it read (Core.ledgerReview). */
   ledgerReview?: string;
   /** `--diff-list <file>`, resolved from the cwd: where the diff list of the commit read is written (extractor/diff-list.ts). */
   diffList?: string;
@@ -401,14 +401,15 @@ export function parseSyncArgs(argv: readonly string[]): SyncOptions {
  * The ADR numbers of the ledger for a run given none (DD-260, DD-265, DD-266): one that reads casxi-build at
  * origin/main (the pusher's run) or from a working tree (`--worktree`) reads them as the CI entry does
  * (ci/ledger-refs.ts readLedgerRefs, step 7 of ci/main.ts), at the commit it reads (origin/main's head, or the working
- * tree's HEAD) and from that repository's `origin/ledger`: the voided and the still leased, whatever the effectivity
- * table says; a run given `--void-adr` or `--leased-adr`, or reading casxi-build at `--ref` (the CI entry's own), takes
- * what it is given. Sets `ctx.voidAdrs` and `ctx.leasedAdrs` and returns the line to log: what was read, or that
- * nothing was and why; undefined when it did not read.
+ * tree's HEAD) and from that repository's `origin/ledger`, or the ref ATLAS_LEDGER_REF of `env` names, as the rest of the
+ * run reads the export (0.3's DD-412): the voided and the still leased, whatever the effectivity table says; a run
+ * given `--void-adr` or `--leased-adr`, or reading casxi-build at `--ref` (the CI entry's own), takes what it is given.
+ * Sets `ctx.voidAdrs` and `ctx.leasedAdrs` and returns the line to log: what was read, or that nothing was and why;
+ * undefined when it did not read.
  */
-export async function readLedgerAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'voidAdrs' | 'leasedAdrs'>, opts: Pick<SyncOptions, 'revs' | 'voidAdrs' | 'leasedAdrs'>): Promise<string | undefined> {
+export async function readLedgerAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'voidAdrs' | 'leasedAdrs'>, opts: Pick<SyncOptions, 'revs' | 'voidAdrs' | 'leasedAdrs'>, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
   if (opts.voidAdrs !== undefined || opts.leasedAdrs !== undefined || Object.hasOwn(opts.revs, BUILD)) return undefined;
-  const refs = await readLedgerRefs(ctx.build.dir, ctx.buildHead);
+  const refs = await readLedgerRefs(ctx.build.dir, ctx.buildHead, env.ATLAS_LEDGER_REF || undefined);
   if (refs.voidAdrs.length > 0) ctx.voidAdrs = new Set(refs.voidAdrs);
   if (refs.leasedAdrs.length > 0) ctx.leasedAdrs = new Set(refs.leasedAdrs);
   return `ADR numbers of the ledger, read as the CI entry reads them at ${ctx.buildHead.slice(0, 7)}: ${adrsRead(refs)}`;
@@ -427,9 +428,12 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
   }
   // The periodic review's diagnostics (koine/0.3/A05/T01 D4): read before anything, a file that does not read is a usage error.
   let review: Diagnostic[] = [];
+  let reviewed: LedgerReview | undefined;
   if (opts.ledgerReview !== undefined) {
     try {
-      review = reviewDiagnostics(readFileSync(opts.ledgerReview, 'utf8'), REPO_KEYS);
+      const text = readFileSync(opts.ledgerReview, 'utf8');
+      review = reviewDiagnostics(text, REPO_KEYS);
+      reviewed = reviewSource(text);
     } catch (e) {
       console.error(`--ledger-review ${opts.ledgerReview}: ${(e as Error).message}\n${USAGE}`);
       return 2;
@@ -457,7 +461,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       console.log(`${info.key.padEnd(13)} ${info.ref.padEnd(11)} ${info.head.slice(0, 7)} ${info.headTime ?? ''} ${info.url}`);
     }
     if (opts.worktree !== undefined) console.log(`${BUILD} read from the working tree ${opts.worktree} (history from its HEAD)`);
-    const adrs = await timed(timings, 'ADR numbers of the ledger', () => readLedgerAdrs(ctx, opts));
+    const adrs = await timed(timings, 'ADR numbers of the ledger', () => readLedgerAdrs(ctx, opts, env));
     if (adrs !== undefined) console.log(adrs);
 
     const generatedAt = laTime(Math.floor(Date.now() / 1000));
@@ -467,6 +471,11 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     // The extractor's own errors decide the exit code; the review's join the bundle after them.
     const errors: Diagnostic[] = out.core.diagnostics.filter(d => d.level === 'error');
     out.core.diagnostics.push(...review);
+    if (reviewed) {
+      // The export's time is its commit's own, when the repository read has it.
+      const exported = reviewed.ledger ? await ctx.build.commit(reviewed.ledger) : undefined;
+      out.core.ledgerReview = { ...reviewed, ...(exported ? { exportedAt: exported.t } : {}) };
+    }
     if (review.length > 0) console.log(`ledger review: ${review.length} diagnostic(s) from ${opts.ledgerReview}`);
     const manifest = await timed(timings, 'write', () => writeBundle(outDir, out, { generatedAt, repos: ctx.infos }));
     if (opts.diffList !== undefined && diffList?.rows) writeFileSync(opts.diffList, diffListTsv(diffList.rows));

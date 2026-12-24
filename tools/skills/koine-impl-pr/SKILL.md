@@ -9,7 +9,7 @@
 3. 读那个仓库自己的 `AGENTS.md`、`CONTRIBUTING.md` 与 `README.md`（在那个仓库里）；各实现仓库共同遵守的见 [`CONTRIBUTING.md#实现仓库文档与初始化要求`](../../../CONTRIBUTING.md#实现仓库文档与初始化要求)。
 4. 钩子与提交说明：[`CONTRIBUTING.md#本地启用`](../../../CONTRIBUTING.md#本地启用)、[`CONTRIBUTING.md#提交信息`](../../../CONTRIBUTING.md#提交信息)。提交说明与 PR 正文的署名，见项目组的 `~/Documents/Repository/projects/calculator/AGENTS.md`（“会话规则”一节中“不加 AI 署名”一条，不在仓库中）。
 5. 一个 PR 只装一个 Task ID 的一批（[`CONTRIBUTING.md#分支与提交粒度`](../../../CONTRIBUTING.md#分支与提交粒度)、[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行) 的 TS-09）；和判据无关的改动占多少为限，见 [`docs/governance/task-scoping.md#范围归属`](../../../docs/governance/task-scoping.md#范围归属) 的 TS-15。
-6. 往 `casxi-lab` 下的仓库推送之前，对要推的提交跑私有名称的检索；规则与检索模式写在 [`plans/krepi.md#项目边界`](../../../plans/krepi.md#项目边界) 中以“文档语言与角度”开头的那一条。
+6. 往 `casxi-lab` 下的仓库（ktema 与 koine 除外）推送之前，对要推的每个提交检索不许提的仓库名称（koine 已公开，仍在名单里），命中为 0 才推送；名单、检索模式与例外写在 [`plans/krepi.md#项目边界`](../../../plans/krepi.md#项目边界) 中以“文档语言与角度”开头的那一条。
 7. 检查：以该仓库 PR 上的 CI 为准，CI 会跑的不在本机跑（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“检查以 CI 为准”一条；写 Lean 时的例外见同一条）；复现时入口照该仓库的 README，重任务经 heavy.sh（[`tools/heavy/README.md#usage`](../../heavy/README.md#usage)，哪些命令必须经它见 [`tools/skills/koine-line/SKILL.md#检查合并与收尾`](../koine-line/SKILL.md#检查合并与收尾)）。
 8. krepi 的规格与证明：陈述 PR 与证明 PR 怎样分见 [`plans/krepi.md#任务行与执行`](../../../plans/krepi.md#任务行与执行)；代理写证明时受的限制见 [`docs/governance/proof-development.md#ai-agent-参与证明`](../../../docs/governance/proof-development.md#ai-agent-参与证明)；改到已登记义务覆盖的代码时看 [`docs/governance/proof-development.md#触发检查`](../../../docs/governance/proof-development.md#触发检查)。
 9. 跨仓库的引用与 submodule 指针按什么次序更新：[`docs/governance/submodules.md#开发与更新顺序`](../../../docs/governance/submodules.md#开发与更新顺序)。

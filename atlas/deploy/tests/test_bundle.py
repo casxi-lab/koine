@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from atlas_server import bundle
-from atlas_server.bundle import Refused, read_dir, unpack
+from atlas_server.bundle import Refused, parse_manifest, read_dir, unpack
 
 from .helpers import ROOT, bundle_tar, contents, manifest_for, tar_gz, write_bundle
 
@@ -100,13 +100,26 @@ class UnpackTest(unittest.TestCase):
 
     def test_compressed_limit_is_checked_before_reading(self):
         with self.assertRaises(Refused) as cm:
-            unpack(Unreadable(), (64 << 20) + 1, Path(self.tmp.name))
+            unpack(Unreadable(), (128 << 20) + 1, Path(self.tmp.name))
         self.assertEqual(cm.exception.status, 413)
         self.refused(413, bundle_tar(), "compressed", max_compressed=100)
+        # One of a size up to the limit is read: here it fails only for its body, which is empty.
+        for length in ((64 << 20) + 1, 128 << 20):
+            self.refused(400, b"", "ended before Content-Length", length=length)
 
     def test_unpacked_limit(self):
         files = {**contents(), "docs/big-0.json": b"[" + b"0," * 5000 + b"0]"}
         self.refused(413, bundle_tar(files), "unpack", max_unpacked=8000)
+        # By the sizes the manifest lists, before any of its files is read.
+        m = json.loads(manifest_for(contents()))
+
+        def manifest(total):
+            m["files"][0]["bytes"] = total - sum(f["bytes"] for f in m["files"][1:])
+            return json.dumps(m).encode()
+
+        parse_manifest(manifest(512 << 20))
+        with self.assertRaisesRegex(Refused, "larger than 512 MiB unpacked"):
+            parse_manifest(manifest((512 << 20) + 1))
 
     def test_gzip_bomb_stops_at_the_budget(self):
         # 200 MiB of zeros compresses to about 200 KiB; it must stop long before it is unpacked.
@@ -121,8 +134,8 @@ class UnpackTest(unittest.TestCase):
         self.refused(413, bundle_tar(files), "more than 8 files", max_files=8)
 
     def test_default_limits(self):
-        self.assertEqual(bundle.MAX_COMPRESSED, 64 * 1024 * 1024)
-        self.assertEqual(bundle.MAX_UNPACKED, 256 * 1024 * 1024)
+        self.assertEqual(bundle.MAX_COMPRESSED, 128 * 1024 * 1024)
+        self.assertEqual(bundle.MAX_UNPACKED, 512 * 1024 * 1024)
 
     def test_schema_mismatch_is_409(self):
         self.refused(409, bundle_tar(schema=2), "schema 2 does not match the server's schema 1")
