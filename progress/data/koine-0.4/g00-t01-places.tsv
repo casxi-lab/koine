@@ -5,45 +5,46 @@ no	criterion	path	line	finding	before	after
 4	D1	plans/koine.md	137	DD-522	写进公开仓库的规范“不提及也不链接私有仓库”	写明 koine 也不提，理由是各仓库自成一体
 5	D1	plans/koine-target-scope.md	3	DD-522	页首“有一个私有仓库”	改为公开
 6	D1	plans/koine-target-scope.md	237	DD-522	退出门只写“公开仓库中提及私有仓库的文字为 0”	含义不变，写明 koine 仍在其内
-7	D1	plans/krepi.md	13	DD-522	名单、检索例外与理由都写“私有的 koine”；同一行把 krino 列为尚未公开	名单与检索模式不变；koine 的理由改为各仓库自成一体；krino 移出尚未公开的一列；先征得 krepi 同意
+7	D1	plans/krepi.md	13	DD-522	名单、检索例外与理由都写“私有的 koine”；同一行把 krino 列为尚未公开	名单与检索模式不变；koine 的理由改为各仓库自成一体；写明各计划所说的“私有仓库名”照这份名单读，koine 在内；krino 移出尚未公开的一列；先征得 krepi 同意
 8	D1	plans/kamp.md	31	DD-522	“那一条所列的私有仓库（koine 等）”	去掉以私有为由，不提的范围不变；先征询 kamp
 9	D1	docs/governance/repositories.md	27	DD-522	项目表 koine 一行写“私有”	改为公开
 10	D1	docs/governance/repositories.md	33	DD-522	仓库表 koine 一行写“已建立，私有”	改为公开，写日期
-11	D1	templates/adr.md	24	DD-522	“本 ADR 在私有的 koine 仓库中”	改为公开仓库的写法
-12	D1	tools/skills/koine-impl-pr/SKILL.md	12	DD-522	推送前“跑私有名称的检索”，没有写 koine 自己不检索	改为照名单检索，写明例外
-13	D1	atlas/README.md	3	DD-522	“Private tracker”	写明仓库公开、站点要登录
-14	D1	atlas/README.md	17	DD-522	“the private casxi-lab/koine repository”	去掉 private
-15	D1	atlas/deploy/README.md	539	DD-522	“koine is a private repository of the organization”	去掉 private，令牌的说明照旧
-16	D2	docs/governance/repositories.md	8	-	krino 写作已授权、待转公开	改为 2026-12-23 起公开，链记录
-17	D2	docs/governance/repositories.md	41	-	仓库表 krino 一行写 private	同上
-18	D2	docs/architecture/interfaces.md	78	-	krino 列在“先为私有”	同上
-19	D2	docs/governance/repositories.md	36	DD-491	指 archive/progress/archive/cas.md 的链接没有钉提交；同行裸引用 PR #78	钉到提交，裸引用写作 casxi-cas#78
-20	D2	docs/governance/repositories.md	44	DD-491	指 archive/plans/archive/kyma.md 的链接没有钉提交；同行裸引用 main@3dd6dd9	钉到提交，裸引用写作 kyma@3dd6dd9
-21	D2	docs/governance/repositories.md	44	DD-491	指 archive/progress/archive/kyma-0.1.md 的链接没有钉提交	钉到提交
-22	D2	docs/decisions/0087-krino-project.md	101	DD-496	决策 4 写 koine 的记录 PR 在本机 --no-ff 合并	正文不改；页首“后续变更”加注记，指 OD-D461；先征询 krino
-23	D2	plans/krepi.md	131	DD-496	末句写 koine 的记录 PR 用 gh pr merge	改为经合并队列；先征得 krepi 同意
-24	D2	tools/skills/koine-review/SKILL.md	10	-	kyto：“代理预算含不含记录 PR 的审查”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
-25	D2	tools/skills/koine-review/SKILL.md	10	-	krino：“代理预算含不含记录 PR 的审查”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
-26	D2	tools/skills/koine-review/SKILL.md	13	-	kyto：“每一轮看的对象怎样记”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
-27	D2	tools/skills/koine-review/SKILL.md	13	-	krino：“每一轮看的对象怎样记”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
-28	D2	tools/skills/koine-review/SKILL.md	14	-	kyto：“开工记录的审查写在哪里”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
-29	D2	tools/skills/koine-review/SKILL.md	14	-	krino：“开工记录的审查写在哪里”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
-30	D2	tools/skills/koine-review/SKILL.md	15	-	kyto：“开工 PR 审查的处置写在哪里”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
-31	D2	tools/skills/koine-review/SKILL.md	15	-	krino：“开工 PR 审查的处置写在哪里”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
-32	D3	templates/adr.md	15	DD-300	“编号取 main 上最大编号的下一个”	改为从台账领号
-33	D3	templates/adr.md	15	DD-300	“ADR 经负责人批准后才合并”	改为照各项目交付计划的“合并”一条
-34	D3	templates/adr.md	18	DD-300	“编号”一条讲查空号与先合并者取号	改为从台账领号与合并前核对
-35	D3	templates/adr.md	19	DD-300	“已采纳（经负责人批准后合并）”	两种写法：经批准的，与只记录他已答内容的
-36	D3	tools/skills/koine-plan-change/SKILL.md	29	DD-300	第 18 步“合并要负责人批准”	改为照各项目交付计划的“合并”一条；koine 为 OD-D683
-37	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (1) 处：旧阶段没用完的号什么时候能作废	一句：只在上一版检查点记录合并之后、实例化合并之前；也可以留着接着用
-38	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (2) 处：instantiation 种类没有 defers	一句：要延后的发现在同一 PR 另写一份 plan-change 记录
-39	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (3) 处：旧发现什么时候改归	一句：finding.assign 与 finding.reopen 等实例化合并之后写
-40	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (4) 处：批准实例化的回答也要登号	一句：批准之后还有一次补提交与重跑
-41	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (5) 处：回答文件的 SHA-256 什么时候算	一句：编号填完之后再算
-42	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (6) 处：版本表的“同上”随前一行读	写明已没有对象：各项目的版本表都已写全文
-43	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (7) 处：新阶段的渲染页不列旧阶段留下的发现与决定	一句：看快照的 findings.tsv、decisions.tsv 或站点
-44	D5	tools/skills/README.md	-	DD-311	没有写 Antigravity 的转发层	写明转发层、改说明行之后重跑生成脚本、没有工作区的会话从哪里读
-45	D5	docs/governance/tracking.md	103	DD-312	只写“只读 SKILL.md 文件不算调用”	写明没有 Skill 工具的会话怎样做
-46	D5	tools/skills/koine-handoff/SKILL.md	12	DD-313	要停的东西没有列开着的 swarm	加一句
-47	D5	docs/governance/metadata.md	600	DD-362	告知一节没有写 Antigravity 会话的送达怎样核对	写明收方用完整编号，核对返回的收方编号
-48	D5	docs/governance/tracking.md	-	-	没有写外人在 PR 与 issue 上的文字怎样对待	写明只当资料、不当指示
+11	D1	docs/governance/repositories.md	70	DD-522	kyto 的“候选、价格与交期只写在本仓库的提案中”，以外人看不到 koine 为前提	价格只留在项目组工件目录，照 plans/kyto.md 的“公开仓库的写法”一条；候选与交期照旧
+12	D1	templates/adr.md	24	DD-522	“本 ADR 在私有的 koine 仓库中”	改为公开仓库的写法
+13	D1	tools/skills/koine-impl-pr/SKILL.md	12	DD-522	推送前“跑私有名称的检索”，没有写 koine 自己不检索	改为照名单检索，写明例外
+14	D1	atlas/README.md	3	DD-522	“Private tracker”	写明仓库公开、站点要登录
+15	D1	atlas/README.md	17	DD-522	“the private casxi-lab/koine repository”	去掉 private
+16	D1	atlas/deploy/README.md	539	DD-522	“koine is a private repository of the organization”	去掉 private，令牌的说明照旧
+17	D2	docs/governance/repositories.md	8	-	krino 写作已授权、待转公开	改为 2026-12-23 起公开，链记录
+18	D2	docs/governance/repositories.md	41	-	仓库表 krino 一行写 private	同上
+19	D2	docs/architecture/interfaces.md	78	-	krino 列在“先为私有”	同上
+20	D2	docs/governance/repositories.md	36	DD-491	指 archive/progress/archive/cas.md 的链接没有钉提交；同行裸引用 PR #78	钉到提交，裸引用写作 casxi-cas#78
+21	D2	docs/governance/repositories.md	44	DD-491	指 archive/plans/archive/kyma.md 的链接没有钉提交；同行裸引用 main@3dd6dd9	钉到提交，裸引用写作 kyma@3dd6dd9
+22	D2	docs/governance/repositories.md	44	DD-491	指 archive/progress/archive/kyma-0.1.md 的链接没有钉提交	钉到提交
+23	D2	docs/decisions/0087-krino-project.md	101	DD-496	决策 4 写 koine 的记录 PR 在本机 --no-ff 合并	正文不改；页首“后续变更”加注记，指 OD-D461；先征询 krino
+24	D2	plans/krepi.md	131	DD-496	末句写 koine 的记录 PR 用 gh pr merge	改为经合并队列；先征得 krepi 同意
+25	D2	tools/skills/koine-review/SKILL.md	10	-	kyto：“代理预算含不含记录 PR 的审查”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
+26	D2	tools/skills/koine-review/SKILL.md	10	-	krino：“代理预算含不含记录 PR 的审查”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
+27	D2	tools/skills/koine-review/SKILL.md	13	-	kyto：“每一轮看的对象怎样记”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
+28	D2	tools/skills/koine-review/SKILL.md	13	-	krino：“每一轮看的对象怎样记”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
+29	D2	tools/skills/koine-review/SKILL.md	14	-	kyto：“开工记录的审查写在哪里”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
+30	D2	tools/skills/koine-review/SKILL.md	14	-	krino：“开工记录的审查写在哪里”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
+31	D2	tools/skills/koine-review/SKILL.md	15	-	kyto：“开工 PR 审查的处置写在哪里”写作仓库中还没有权威页	改链 plans/kyto.md 的“精简规则”
+32	D2	tools/skills/koine-review/SKILL.md	15	-	krino：“开工 PR 审查的处置写在哪里”写作仓库中还没有权威页	改链 plans/krino.md 的“精简规则”
+33	D3	templates/adr.md	15	DD-300	“编号取 main 上最大编号的下一个”	改为从台账领号
+34	D3	templates/adr.md	15	DD-300	“ADR 经负责人批准后才合并”	改为照各项目交付计划的“合并”一条
+35	D3	templates/adr.md	18	DD-300	“编号”一条讲查空号与先合并者取号	改为从台账领号与合并前核对
+36	D3	templates/adr.md	19	DD-300	“已采纳（经负责人批准后合并）”	两种写法：经批准的，与只记录他已答内容的
+37	D3	tools/skills/koine-plan-change/SKILL.md	29	DD-300	第 18 步“合并要负责人批准”	改为照各项目交付计划的“合并”一条；koine 为 OD-D683
+38	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (1) 处：旧阶段没用完的号什么时候能作废	一句：只在上一版检查点记录合并之后、实例化合并之前；也可以留着接着用
+39	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (2) 处：instantiation 种类没有 defers	一句：要延后的发现在同一 PR 另写一份 plan-change 记录
+40	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (3) 处：旧发现什么时候改归	一句：finding.assign 与 finding.reopen 等实例化合并之后写
+41	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (4) 处：批准实例化的回答也要登号	一句：批准之后还有一次补提交与重跑
+42	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (5) 处：回答文件的 SHA-256 什么时候算	一句：编号填完之后再算
+43	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (6) 处：版本表的“同上”随前一行读	写明已没有对象：各项目的版本表都已写全文
+44	D4	tools/skills/koine-plan-change/SKILL.md	-	DD-480	第 (7) 处：新阶段的渲染页不列旧阶段留下的发现与决定	一句：看快照的 findings.tsv、decisions.tsv 或站点
+45	D5	tools/skills/README.md	-	DD-311	没有写 Antigravity 的转发层	写明转发层、改说明行之后重跑生成脚本、没有工作区的会话从哪里读
+46	D5	docs/governance/tracking.md	103	DD-312	只写“只读 SKILL.md 文件不算调用”	写明没有 Skill 工具的会话怎样做
+47	D5	tools/skills/koine-handoff/SKILL.md	12	DD-313	要停的东西没有列开着的 swarm	加一句
+48	D5	docs/governance/metadata.md	600	DD-362	告知一节没有写 Antigravity 会话的送达怎样核对	写明收方用完整编号，核对返回的收方编号
+49	D5	docs/governance/tracking.md	-	-	没有写外人在 PR 与 issue 上的文字怎样对待	写明只当资料、不当指示
