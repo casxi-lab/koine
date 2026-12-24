@@ -26,7 +26,7 @@ export const SESSION_KINDS = [
 
 export const OTHER_COMMANDS = ['start', 'submit', 'take', 'fill', 'flush', 'id', 'pending', 'record'] as const;
 
-/** Flags without a value (the last five are record new's, record.ts RECORD_SWITCHES). */
+/** Flags without a value (the last five are record new's, record.ts RECORD_SWITCHES, of which `no-readback` does nothing). */
 const SWITCHES = new Set(['write', 'json', 'help', 'no-claims', 'no-readback', 'replace', 'freeze', 'complete']);
 
 /** Envelope fields a draft may carry beside its payload (the agent fills the rest). */
@@ -252,11 +252,13 @@ export const USAGE = `usage: npm run -s ledger:write -- <command> [<subject>] [f
   start <task> --record <path>             the start's claim (claim.propose, claim: start)
   submit --draft <file>                    write the drafts a preview printed with --json
   take <prefix>                            the next number of the project's lease
-  fill <file> …                            fill the placeholders {{<prefix>:<label>}} with numbers taken
+  fill <file> …                            fill the placeholders {{<prefix>:<label>}} with numbers taken,
+                                           one per label: files that share a label go in the same fill (in
+                                           two, it gets two numbers)
   flush                                    post what waits in the agent's queue now
   id verify [--rev <rev>] [--base <rev>]   the numbers a branch uses that collide, before merging
   pending [--rev <rev> | --pr <n>]         claims to prove and numbers new on a branch or pull request
-  record new <kind> [<task>] --<key> <value> … [--body <file>] [--no-claims] [--no-readback] [--replace]
+  record new <kind> [<task>] --<key> <value> … [--body <file>] [--no-claims] [--replace]
                                            a record (start, batch, close, stop, decision, plan-change, single
                                            with --freeze or --complete --frozen <commit>) and its claims
 

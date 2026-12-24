@@ -800,7 +800,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `bytes` and `sha256` (as `manifest.json` does), in the order the site fetches them
   (`extractor/search-shards.ts`, koine/0.3/A04/T05). A group is a stage (its version, checkpoints,
   milestones, tasks with their criteria and findings, the records of its tasks, the owner decisions
-  of its status page or else of its tasks), `adr-NN` (ADR-NN00–ADR-NN99 with their decisions),
+  its register holds, in the ledger or on its status page, or else of its tasks), `adr-NN`
+  (ADR-NN00–ADR-NN99 with their decisions),
   `pr`, `nostage` (records, owner decisions and findings of no stage) or `other` (everything else);
   a group over 1,500,000 bytes (`SEARCH_SHARD_LIMIT`) is split by kind, then by a hash of the id.
   The diagnostic `search-budget` is one per shard, `docs/search-<name>.json <bytes> bytes of
@@ -2534,7 +2535,9 @@ are flags named after them (`--asked-by`), as main's ledger spec gives the form:
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
 `<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
-and `slots.set`'s `stage` defaults to the project's row (DD-233). An answer file (`--file` of
+and `slots.set`'s `stage` defaults to the project's row (DD-233), which the output then says: to keep N for
+another stage, one the table does not name yet, give `--stage`. The preview's line of an event whose payload
+has a `stage` writes it. An answer file (`--file` of
 `decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
 path is looked up there first, then from where npm was run (`INIT_CWD`), and a file that lies in that
@@ -2648,17 +2651,30 @@ session, and says nothing of the write that answer is about.
   下一步 item: Active slots and the next step, below; DD-207, DD-411), and the warning then names the
   stop; a difference is a warning only.
 - Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
-  one number per label, taken from the project's lease (only where the project writes `ledger`).
+  one number per label, taken from the project's lease (only where the project writes `ledger`). A label
+  is read within one `fill`: files that share a label go in the same `fill`, since in two it gets two numbers.
+  What is written like a placeholder on a line and is none (`{{`, a prefix that starts with a letter, a
+  half-width or full-width colon, any label, `}}`: a Chinese label, a full-width colon, a lower-case
+  prefix, spaces) is refused, by the preview too: each is listed with its file and line, no number is taken,
+  no file changed (exit 1; koine/0.4/A05/T03). The label is of ASCII letters, digits, `.`, `_` and `-`.
+  A text that is no placeholder (code such as `{{abs : …}}`) is written with a space between its two
+  opening braces.
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
-  that leave an earlier number free (exit 1 on any). `pending [--rev <rev> | --pr <n>]` lists, per
+  that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
+  `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
+  there, by an event or by a row imported at its project's cutover, which is the same one on both sides;
+  an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
+  and the gap before a new ADR file whose number is leased. A number the ledger does not hold is listed
+  as ever, and so is a new ADR file whose number a file of the base has. The output says how many were skipped, which, and the seq the ledger was read at; without
+  `origin/ledger`, that git alone was compared. `pending [--rev <rev> | --pr <n>]` lists, per
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
   ledger holds proposed and not yet confirmed, where the record and those differ (`differs:`; at the
   merge the reconciler goes by the record), and the numbers new on it. Both read numbers as the CI
   step does (`ci/ledger-refs.ts`), those of a founded project without a row in the effectivity table too.
-- Records (`record.ts`, `readback.ts`; koine/0.3/A03/T00 D1 and D2, ADR-0074 decision 8). `record new
+- Records (`record.ts`, `check.ts`; koine/0.3/A03/T00 D1 and D2, ADR-0074 decision 8). `record new
   <kind> [<task>] --<key> <value> … [--body <file>] [--title <text>] [--slug <name>] [--no-claims]
-  [--no-readback] [--replace] [--write] [--json]` writes one of the seven records of a task (`start`,
+  [--replace] [--write] [--json]` writes one of the seven records of a task (`start`,
   `batch`, `close`, `stop`, `decision`, `plan-change`, `single`) into the koine worktree the tool runs in
   (refused from a worktree of another repository, from `tools/skills/` and `skills-live`, and for a task
   of another project): `progress/history/<project>/<date>-<slug>-<ending>.md`, the date the day in
@@ -2674,7 +2690,7 @@ session, and says nothing of the write that answer is about.
   as the precedents have them, the rest in `templates/batch-record.md`'s order; batch numbers as
   integers, `{3: [D3]}`, and strings YAML would read otherwise, such as a SHA-256 of digits only,
   quoted); a key its kind table requires is a usage error when missing, those required
-  from an effective day on (`budget_used`, `result`, `reviews`) the readback judges. Then the criteria
+  from an effective day on (`budget_used`, `result`, `reviews`) CI's gate judges. Then the criteria
   line of the batch kinds (TS-09; a run of three or more as `D4–D6`), the title, and the template's
   sections as a skeleton (its headings, the labels of its plain list items and its tables' headers, each
   `待填写`) or the text of `--body`. A batch or close record of a project in `SIZE_READINGS` (krepi), and
@@ -2684,8 +2700,8 @@ session, and says nothing of the write that answer is about.
   key tables does); with `--body` the output says so instead. Without `--write` the record is printed and nothing written; with
   it the file is written, not committed. A record merged into `origin/main` is refused (a section
   appended to it is written by hand, metadata.md 追加的一节), and a file the worktree holds unless
-  `--replace`. With `--json` the standard output is the agent's answer with `record` (path, text,
-  SHA-256, the readback).
+  `--replace`. With `--json` the standard output is the agent's answer with `record` (`path`,
+  `text`, `sha256`, and `check`: the `errors` and `warnings` of the check below).
   - Claims. What the record claims as the reconciler reads it (`readRecord`, as `pending`), as
     `claim.propose` drafts with the record's path: listed, previewed by the agent (locally while it
     does not answer) and with `--write` written after the file (as `submit`, the ids kept). When the
@@ -2706,36 +2722,34 @@ session, and says nothing of the write that answer is about.
     (OD-D603): `pending --pr <n>` finds the claims by the record's path. A record changed after its
     claims were proposed is warned of where they differ (as `pending`).
   - Numbers. A placeholder `{{<prefix>:<label>}}` is told (the project session fills it with `fill`
-    before committing). In 台账 each number of the record is judged as CI's step 台账引用 judges it: a
-    new one outside the project's lease, or a reference neither in the ledger nor at most its prefix's
-    floor, is refused; without `origin/ledger` or a key at main, told only (as the step).
-  - The readback. Before the file is written, and in a preview unless `--no-readback`, the extractor
-    runs on the worktree as `npm run sync -- --worktree` runs it, the run CI's job `extractor` makes,
-    with the record held in memory (`GitRepo.useOverlay`: nothing is written, the index is not touched).
-    A new error the record brings refuses the write, wherever it is reported: of the record, or of
-    another file it causes (a plan change's `criteria_reopened` that a close leaves unchecked is
-    reported at the plan change); each is told with its file. When that run has errors of other files,
-    or the file is in the worktree already (`--replace`, `--complete`), the extractor runs once more
-    without the record and the errors of both are compared as multisets by file, code and message (the
-    `<path>:<line>: ` the front matter checks write at the head of their messages left out, so that a
-    rewrite moving a line does not make an error the file had new; batch 1's V1-1): an error the branch
-    had before, of any file, is not new. A worktree without errors runs once. The
-    record's warnings are told (CI's register of warnings lists them, or CI fails), but for
-    `timeline-path-unknown`, which a file not yet committed always has. A run takes as long as a sync:
-    one to a few minutes on koine (about a minute with a warm parse cache, `ATLAS_CACHE`, two or more
-    with a cold one), and the run without the record about a minute more; each run's time is told.
-    CI's job `extractor` has its own `timeout-minutes` (The workflow check). `--write` always reads
-    back (`--no-readback` with it is a usage error). To write a record without that run on the machine
-    and leave the check to CI's job `extractor`: preview with `--no-readback --json`, save
-    `record.text` as it is at `record.path`, then hand the claims, if it has any, with
-    `submit --draft <the JSON> --write`; the preview has judged the numbers and previewed the claims.
+    before committing), and what is written like one and is none is refused as `fill` refuses it. In 台账
+    each number of the record is judged as CI's step 台账引用 judges it: a new one outside the project's
+    lease, or a reference neither in the ledger nor at most its prefix's floor, is refused; without
+    `origin/ledger` or a key at main, told only (as the step).
+  - The check of the record (`check.ts`; koine/0.4/A05/T03 D1). Before the file is written, and in every
+    preview, the record is checked by itself with the extractor's checks of front matter (`checkFrontMatter`
+    in `extractor/sources/front-matter.ts`): the head's keys and values, the files of koine it names, the
+    date against the file name's, the criteria line against the head, the layout after the head and the size
+    (more than 16 KiB). An error refuses the record: each is told with its code and line, nothing is written, and
+    the preview exits 1 as the write does. More than 8 KiB is told and does not refuse. Nothing is extracted:
+    the record is read with the texts of the stage plans (the tasks they define), the ADRs' paths and the
+    paths git lists in the worktree (tracked, or not tracked and not ignored: a data file just written counts),
+    which takes seconds. A number still to be filled in the head (`--findings '{{DD:a}}'`) passes, and so does
+    the batch a plan change's `criteria_reopened` names, which only the other records tell. The rest is not
+    judged here: the links and quotations of the record, the gate, the checks across records (an error the
+    record brings to another one, such as a criterion reopened that a close leaves unchecked) and the join are
+    judged by CI's job `extractor` on the pull request (OD-D648), which the output says; errors of other files
+    on the branch do not matter to the command. The gate's too are the values of `batches`, `budget_used`,
+    `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
+    `result`, and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
+    and does nothing, which is said too.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close
     record), the day judged the earlier of the record's date and today (`startDay`: a start is made on
     the day it is proposed, so a `--date` later than today is today, as for `start`; koine#1394
     verification 1 V1-1), in two steps: `--freeze` writes the start side of the head and
-    the section 冻结, which the gate reads as the draft stage from the head (below), so the readback blocks
-    on its errors as on any record's; `--complete --frozen
+    the section 冻结, which the check and the gate read as the draft stage from the head (below), so it is refused
+    for an error of the start side and not for a key of the close side; `--complete --frozen
     koine@<commit>` refuses unless the worktree's 冻结 reads byte for byte as at that commit (a commit
     without the file or the section is refused too), keeps the file name and date (`date_end` when the
     day differs) and adds the close side. A key of the start side (`FREEZE_KEYS`) given at
@@ -2785,9 +2799,9 @@ session, and says nothing of the write that answer is about.
     answers, or with `submit --draft` of a `--json` preview's drafts (sent and not answered, only with
     the drafts the tool printed; exit 5), and checks with `pending --pr <n>`
     once the pull request is open; a claim queued and refused when posted later is told in a later
-    answer (`rejected`), the agent's queue and its later sending as ever. The readback reads the
-    worktree's tracked files, as `--worktree` does: a new file the record links to reads as missing
-    until it is added to the index (`git add`). The record and its proposed claims are compared on the
+    answer (`rejected`), the agent's queue and its later sending as ever. A record the command
+    wrote may still fail in CI, which reads its links, the gate's keys and the other records (the check,
+    above). The record and its proposed claims are compared on the
     export of the checkout's `origin/ledger`, so a claim proposed since its last fetch is not compared.
     The batch.open exemption and the reconciler's reading of single records run in the ledger agent and
     the reconciler: they take effect once the agent is reinstalled from a commit that holds
@@ -2827,15 +2841,17 @@ session, and says nothing of the write that answer is about.
 - Exit: 0 done (also: written before under the same id), 1 refused, or not all written (or a
   collision), 2 usage (also the native module that cannot be loaded), 3 the agent unreachable and
   nothing written, 4 the peer is not the agent's user, 5 a write sent and not answered, or a `submit`
-  answered `internal` (its events may be stored). Tests: `tests/ledger/write.test.ts` (each
-  command previewed, written and refused, the drafts, the stale expect, the numbers and the two
-  precedents of `id verify`, the socket's peer, the agent's user looked up and the native module not
-  built, the modes and the offline cases, a write sent and not answered or answered `internal`, an id the ledger
-  holds, part of the drafts written, a refusal told later, the cell texts in a worktree and outside
+  answered `internal` (its events may be stored). A usage error gives its reason before the usage and once
+  more after it, the last line of the standard error. Tests: `tests/ledger/write.test.ts` (each
+  command previewed, written and refused, the drafts, the stale expect, the numbers, what is written like a
+  placeholder, the two precedents of `id verify` and the numbers the ledger holds, the socket's peer, the
+  agent's user looked up and the native module not built, the modes and the offline cases, a write sent and
+  not answered or answered `internal`, an id the ledger holds, part of the drafts written, a refusal told later, the cell texts in a worktree and outside
   one), `record.test.ts` (the seven records, the refusals, the modes and claims, the claims sent and not
-  answered or answered `internal`, numbers, the readback injected and the overlay, the single record's two steps), `record-readback-extractor.test.ts` (the readback that runs
-  the extractor on an invented koine: the seven records, the new errors of the record and of another
-  file; a file of its own, so that it runs in another unit-test shard than `record.test.ts`) and
+  answered or answered `internal`, numbers, the check of the record by itself, the single record's two steps; and the
+  working tree read with files from memory, `GitRepo.useOverlay`), `record-extractor.test.ts` (the seven records
+  written into an invented koine and read by the extractor in one run, without an error of their own; a file of
+  its own, so that it runs in another unit-test shard than `record.test.ts`) and
   `test-service.test.ts` (the tool on the test service, an id sent again, its server stopped and
   continued); the cell texts downstream in `read-export-page-form.test.ts` (an `origin`
   the local preview refuses leaves no dangling link in the export) and `rollback.test.ts` (nor an
@@ -3939,7 +3955,11 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   seq and reason) and a task 开工待证; ledger references link to the branch; a link whose text names
   a finding into the 发现登记 or 已处置 of a switched project's pointer page (any stage from the one it
   switched at, `Core.ledger.switched[].since`, to the current one) goes to the finding; on a
-  closed koine stage's page the rows of the findings the ledger imported are marked 在台账.
+  closed koine stage's page the rows of the findings the ledger imported are marked 在台账. The
+  links in the cells of a finding or a decision read from the ledger are written from the place of
+  the status page of its stage (a finding's `version`, a decision's `ledger.stage`), not of its
+  `src`, and are resolved from there (`cellSrc`); a step of its history links the status page the
+  project had at that time (`statusPageAt`), at the step's commit.
 - `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
   对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
   koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称

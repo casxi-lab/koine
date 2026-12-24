@@ -11,7 +11,9 @@ import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { RichTitle } from '@/components/RichTitle';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/cn';
+import { askedSrc } from '@/lib/entity';
 import { ADR_STATUS_LABEL } from '@/lib/labels';
+import { cellSrc } from '@/lib/ledger';
 import { StateChip } from '@/views/asof-ui';
 import { OdStateBadge } from '@/views/entity/OwnerDecisionPage';
 import type { AdrVia, OdVia, RelatedAdr, RelatedOd } from '@/views/entity/related';
@@ -104,13 +106,13 @@ export function RelatedOdList({ rows, relativeTo, empty, showVia = true }: { row
                   <div className="flex min-w-0 items-baseline gap-1.5 text-[12px]">
                     <span className="shrink-0 rounded border border-line bg-wash px-1 text-[11px] text-ink-2">推荐</span>
                     <Clamp lines={2} contentClassName="text-ink-2">
-                      <MarkdownView text={od.recommendation} inline docPath={od.src?.path} />
+                      <MarkdownView text={od.recommendation} inline docPath={askedSrc(od)?.path} />
                     </Clamp>
                   </div>
                 )}
                 {od.state !== 'open' && od.decidedText && (
                   <Clamp lines={2} contentClassName="text-[12px] leading-relaxed text-ink-2">
-                    <MarkdownView text={od.decidedText} inline docPath={od.src?.path} />
+                    <MarkdownView text={od.decidedText} inline docPath={cellSrc(od)?.path} />
                   </Clamp>
                 )}
                 {(showVia || tasks.length > 0) && (

@@ -102,7 +102,8 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
 REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
-REVIEW_TIMEOUT = 3600  # seconds; the extractor has the same limit (generate)
+GENERATE_TIMEOUT = 3 * 3600  # seconds; short of memory the extractor needs over an hour, and a killed run starts over
+REVIEW_TIMEOUT = 3600  # seconds
 REVIEW_EVERY = 3 * 3600  # seconds from the end of a review to the start of the next
 REVIEW_POLL = 600  # seconds between two looks at the site while a review runs; launchd's interval
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
@@ -578,7 +579,7 @@ class Pusher:
         out_dir.parent.mkdir(parents=True, exist_ok=True)
         extra = ["--ledger-review", str(review)] if review else []
         self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir), *extra],
-                     cwd=atlas_dir, timeout=3600, env={"CASXI_REPOS": str(self.state / "repos")})
+                     cwd=atlas_dir, timeout=GENERATE_TIMEOUT, env={"CASXI_REPOS": str(self.state / "repos")})
 
     # The periodic review of the ledger -------------------------------------------------------
 

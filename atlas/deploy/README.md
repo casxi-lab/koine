@@ -865,7 +865,9 @@ fixed) and uploads it. Then the ledger is reviewed when that is due (below). A f
 on the server and is retried by the next run.
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
-keeps running into the next run; the output written until then goes to `last-failure.log`. A run
+keeps running into the next run; the output written until then goes to `last-failure.log`. The
+extractor's limit is three hours (`GENERATE_TIMEOUT`): where memory is short it can need more than one, and
+a killed run starts over. A run
 that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT (`launchctl bootout`, logout, Ctrl-C, `Ctrl-\`) kills
 those groups too, the review's included, logs `stopped by <signal>` and exits 128 + the signal's number
 without counting a failure or keeping a result of the review. Other signals to the pusher do not
