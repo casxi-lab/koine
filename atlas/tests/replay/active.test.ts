@@ -30,7 +30,7 @@ const PROJECT_PLAN = text([
   '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |',
   '| 0.2 | 三 | 四 | — | [0.2 阶段计划](kosmo-0.2.md)、[0.2 阶段状态](../progress/projects/kosmo-0.2.md) |',
   // Guardrail 9, which the stage checks read (extractor/sources/stages.ts).
-  '', '链深只计未完成任务、含自身，链深上限为 13。',
+  '', '链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。', '', '#### 链深上限', '', '| 链深上限 | 说明 |', '| --- | --- |', '| 13 | — |',
 ]);
 /** A stage plan of milestone F00 with `rows` (Task ID, deps) in queue order, and `lead` before the tables. */
 const stagePlan = (version: string, rows: [string, string][], lead: string[] = []) => text([
