@@ -171,6 +171,7 @@
 | DD-529 | 2026-12-24 | OPEN | `koine/0.4/A05/T02` 的核对 1（koine#1773）与单份记录的复核（koine#1782） | （中）`ledger:rollback`（`atlas/ledger/rollback/main.ts`）与 `ledger:rebuild`（`atlas/ledger/rebuild.ts`）以检出的项目键表严格重放台账的事件。工作区还没有合进某个项目的立项 PR，而台账里已有它的任务事件时，两个命令都停在一句 `TypeError`，看不出原因。抽取器与 CI 的台账引用核对原来也这样，koine#1773 已改好；回退照例从新的 main 开分支，重建平时指明代理的克隆，所以很少碰到（读代码得出，没有运行） | 两处改用 `replayExport`（`atlas/ledger/spec-json.ts`），各加一个用例：导出里有键表没有的项目的任务事件 | — |
 | DD-530 | 2026-12-24 | OPEN | `koine/0.4/A00/T00` 批 1 写作者（koine#1781） | （中）对账器一轮中没有接住的异常没有警报：koine@32510f13:atlas/ledger/reconcile/reconcile.ts:517 写事件的一步（算事件或发送时抛出）不在 try 里，抛到 koine@32510f13:atlas/ledger/agent/main.ts 后只写一行日志，status 的对账器一格没有警报，每轮照样重来。与 DD-471 同类，那一条只管镜像。读代码得出，没有实测。 | 同镜像一样在 tick 接住，报警 unexpected（文字带正在读的提交），往前走了就清除；一例单元测试。由下一个改 reconcile.ts 的任务承接。 | — |
 | DD-531 | 2026-12-24 | OPEN | `koine/0.4/A00/T00` 批 1 写作者（koine#1781） | （低）代理与导出在时限杀掉 git fetch 时只杀 git，它起的 ssh 或远端助手要等自己退出，每次停住的 fetch 留一个。原来就如此；读取本身 5 秒内返回并报错。 | 起 git 时另开进程组，到时限杀整组。 | — |
+| DD-532 | 2026-12-24 | OPEN | `koine/0.4/G00/T01` 批 2（会话读代码得出） | （低）`id.void` 的守卫只认标签为 `v<阶段>.0` 的检查点记录（`koine@3f8ae375e:atlas/ledger/plan.ts:207`），而规则写的是“阶段门的关闭记录合并之后”（`koine@3f8ae375e:docs/governance/metadata.md:617`）。不设检查点的项目（现为 kyto）过了阶段门之后，守卫仍答 `void-too-early`，未用的号作废不了。影响小：号可以留到下一版接着用。与 DD-480 第 (1) 条同一处，那一条只改规则页的写法。没有实测。 | 守卫另认该阶段的阶段门关闭记录；加一个不设检查点的项目的用例。由下一个改 `atlas/ledger/plan.ts` 的任务承接。 | — |
 
 ### 已处置
 
