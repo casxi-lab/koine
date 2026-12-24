@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Backlinks, Core, ScopeItem, Timeline } from '../../shared/model.ts';
+import type { Backlinks, Core, Timeline } from '../../shared/model.ts';
 import { extractSample, sampleFiles, sampleRepo } from '../lib/sample-tree.ts';
 import { commitFiles, tempDir } from '../lib/temp-repo.ts';
 
@@ -78,10 +78,11 @@ describe('four-digit numbers in a run of the extractor', () => {
   });
 
   it('are linked where the record and the prerequisite cell name them', () => {
-    for (const id of ['DD-1000', 'DD-1001']) expect(backlinks[id], id).toContainEqual({ from: RECORD, line: lineOf(record, 'findings:') });
-    expect(backlinks['OD-D1000']).toContainEqual({ from: RECORD, line: lineOf(record, 'OD-D1000') });
-    expect(backlinks['OD-D1000']).toContainEqual({ from: SCOPE, line: lineOf(scopePage, 'OD-D1000') });
-    expect((entity('scope:kyto:显示验收') as ScopeItem | undefined)?.cells?.prerequisites?.map(c => c.refs.map(r => [r.relation, r.text]))).toEqual([[['前提', 'OD-D1000']]]);
+    const from = (id: string) => backlinks[id] ?? [];
+    for (const id of ['DD-1000', 'DD-1001']) expect(from(id), id).toContainEqual({ from: RECORD, line: lineOf(record, 'findings:') });
+    expect(from('OD-D1000')).toContainEqual({ from: RECORD, line: lineOf(record, 'OD-D1000') });
+    // From the scan of the page's text; the patterns that read the cell itself have their rows in number-forms.test.ts.
+    expect(from('OD-D1000')).toContainEqual({ from: SCOPE, line: lineOf(scopePage, 'OD-D1000') });
   });
 
   it('have their events in the timeline', () => {
