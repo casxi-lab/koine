@@ -234,7 +234,7 @@ async function main(deps: WriteDeps): Promise<number> {
     first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd);
   }
   print(d, args, first);
-  if (!first.ok) return 1;
+  if (!first.ok) return writtenBefore(first, drafts.length) ? 0 : 1;
   if (!write) return 0;
   if (unreachable) throw new Exit(3, `nothing was written: ${unreachable}`);
   if (!project) {
@@ -252,6 +252,12 @@ async function main(deps: WriteDeps): Promise<number> {
 const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string => args.command !== 'submit' ? 'the same command with `--id <id>`'
   : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})${
     drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent` : ''}`;
+
+/**
+ * Whether the last of `n` drafts was refused by a guard only because the ledger holds it under its id (`id-stored`,
+ * agent.ts; DD-476): it is written and nothing is left to write, as where the server says so (`held`, `before`).
+ */
+const writtenBefore = (a: Answer, n: number): boolean => a.outcomes?.some(o => o.index === n - 1 && o.code === 'id-stored') ?? false;
 
 /** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`; the seq it names. */
 const ID_HELD = /^id .*?(?:seq (\d+) )?with other content$/;
@@ -301,7 +307,7 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
-    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers };
+    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers, before: writtenBefore(a, pending.length) };
     const h = held(d.events, a.outcomes![at].reason, previewed[at].event ?? pending[at]);
     if (h) {
       const last = at + 1 === pending.length;
@@ -315,7 +321,7 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     const next = await reach(() => toAgent({ op: 'preview', events: given }), again, parts());
     answers.push(next);
     print(d, args, next);
-    if (!next.ok) return { answers };
+    if (!next.ok) return { answers, before: writtenBefore(next, given.length) };
     previewed = next.outcomes ?? [];
   }
 }

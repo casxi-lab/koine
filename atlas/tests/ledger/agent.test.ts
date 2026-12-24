@@ -543,9 +543,19 @@ describe('a decision registered again (koine/0.4/A05/T01 D1; DD-476)', () => {
     const s = await asked();
     expect.soft((await submit(s.agent, KOINE, [open()])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: 'OD-D01 is registered; a correction carries corrects; it was registered at seq 2, with the same content' }]);
     expect.soft((await preview(s.agent, KOINE, [open({}, { question: 'another' })])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: expect.stringContaining('at seq 2, with another content') }]);
-    // under an id the ledger holds as another fact, it is a second registration too
-    expect((await submit(s.agent, KOINE, [open({ id: FIRST }, { question: 'another' })])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists' }]);
+    // under an id the ledger holds as another fact, it is a second registration too: another content, or another note
+    for (const o of [open({ id: FIRST }, { question: 'another' }), open({ id: FIRST, note: 'n' })]) {
+      expect.soft((await submit(s.agent, KOINE, [o])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists' }]);
+    }
     expect(s.server.events).toHaveLength(2);
+    // by one not stored yet: a draft before it of the same request, or one that waits
+    const taken = { subject: 'OD-D02' };
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D02' });
+    const unstored = { status: 'refused', code: 'decision-exists', reason: expect.stringMatching(/it was registered by an event not stored yet: one that waits in the agent's queue, or a draft before this one$/) };
+    expect.soft((await preview(s.agent, KOINE, [open(taken), open(taken)])).outcomes).toMatchObject([{ status: 'preview' }, unstored]);
+    s.server.online = false;
+    expect((await submit(s.agent, KOINE, [open(taken)])).outcomes).toMatchObject([{ status: 'queued' }]);
+    expect((await submit(s.agent, KOINE, [open(taken)])).outcomes).toMatchObject([unstored]);
   });
   it('sent again under the same id, its answer lost: told that it is written, and where, no second registration', async () => {
     const s = await asked();
@@ -556,6 +566,13 @@ describe('a decision registered again (koine/0.4/A05/T01 D1; DD-476)', () => {
     expect(await submit(s.agent, OUTSIDE, [open({ id: FIRST, project: 'koine' })])).toMatchObject({ outcomes: [{ status: 'queued' }] });
     expect(await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
     expect(s.server.events).toHaveLength(2);
+  });
+  it('so of every other draft a guard refuses for the event it is', async () => {
+    const s = setup();
+    const id = '00000000-0000-4000-8000-0000000d0002';
+    expect((await submit(s.agent, KOINE, [{ ...waitOn(), id }])).outcomes).toMatchObject([{ status: 'stored', seq: 1 }]);
+    expect((await submit(s.agent, KOINE, [{ ...waitOn(), id }])).outcomes).toMatchObject([{ status: 'refused', code: 'id-stored', reason: expect.stringContaining('seq 1: it is written') }]);
+    expect((await submit(s.agent, KOINE, [waitOn()])).outcomes).toMatchObject([{ status: 'refused', code: 'wait-set' }]);
   });
 });
 

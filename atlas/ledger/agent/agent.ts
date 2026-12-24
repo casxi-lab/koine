@@ -531,7 +531,7 @@ export class Agent {
     const was = mirror.findLast(e => e.type === d.type && e.subject === d.subject && (trial || e.mode !== 'shadow'));
     const row = was ? undefined : mirror.findLast(e => e.type === 'genesis' && isObj(e.payload.value) && e.payload.fact === 'decision.row' && e.payload.value.id === d.subject);
     const how = was ? `at seq ${was.seq}, with ${jcs(was.payload) === jcs(d.payload) ? 'the same' : 'another'} content`
-      : row ? `by the import, seq ${row.seq}` : 'by an event that waits in the agent\'s queue';
+      : row ? `by the import, seq ${row.seq}` : 'by an event not stored yet: one that waits in the agent\'s queue, or a draft before this one';
     return { ...why, reason: `${why.reason}; it was registered ${how}` };
   }
 
@@ -630,8 +630,7 @@ export class Agent {
 
   /**
    * Outside any worktree the guards judge nothing: the drafts would wait, unjudged, until sent from their project's
-   * worktree (inventory no 82). Their cell texts are checked as in a worktree, each as the project it declares
-   * (koine/0.3/A05/T06 D4, batch 2 review 1 R1-1; metadata.md 写入者: a project session between two batches writes
+   * worktree (inventory no 82). Their cell texts are checked as in a worktree (koine/0.3/A05/T06 D4, batch 2 review 1 R1-1; metadata.md 写入者: a project session between two batches writes
    * its decisions and findings so): a problem refuses the draft and stops there, and the cells the table writes
    * otherwise are shown (`rewrites`).
    */

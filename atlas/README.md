@@ -2729,9 +2729,9 @@ session, and says nothing of the write that answer is about.
   A pipe GFM reads as a column break is not refused: the table escapes it (Export and the key directory,
   below), and the preview shows the cell so written, under the draft's line (`rewrites` with `--json`); the
   ledger keeps the text as written. The agent checks a session's draft on each way it takes (DD-414):
-  - `preview`, and the preview outside a worktree, each draft as the project it declares (the guards judge
-    nothing there), so what a project session writes between two batches (koine's `metadata.md`, 写入者) is
-    checked before it waits; the local preview checks the same against its checkout's `origin/main`;
+  - `preview`, and the preview outside a worktree (the guards judge nothing there), so what a project session
+    writes between two batches (koine's `metadata.md`, 写入者) is checked before it waits; the local preview
+    checks the same against its checkout's `origin/main`;
   - `submit`, before anything is signed: the draft is refused and those after it are skipped, as after a guard's
     refusal, so one sent to the socket without the writing tool's preview is checked all the same;
   - `submit` from outside a worktree: one that does not pass, and none is queued; the reason says which
@@ -2798,6 +2798,9 @@ session, and says nothing of the write that answer is about.
   same command compares. A refusal told later says the same under its line, by type and subject only:
   the agent keeps no more of the refused one. The tool shows the payload held, and the session
   compares it, the project, the mode, `note` and `corrects`: written before only if all are the same.
+  A guard may refuse the draft before the server sees it (a decision registered already, say): the agent
+  then says itself that it is the same event (`id-stored`, with the seq), and the exit codes are those above
+  (koine/0.4/A05/T01 D1).
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -4447,7 +4450,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   `events.jsonl`, the `genesis` events whose `payload.fact` is `id.floor`, with `prefix` and `max` in
   `payload.value`, and in `payload.source` the line that `max` stands on. When that line is an example, write
   the example without a number of the project's prefix, in the rollback pull request or before it, and run
-  the command again. After the merge it is too late: a floor in the ledger is only raised (`write.ts`), the
+  the command again (koine's own in `metadata.md` together with the case of `tests/ledger/guards.test.ts` that
+  reads them). After the merge it is too late: a floor in the ledger is only raised (`write.ts`), the
   leases of the next cutover start after it, the numbers below it that were never given stay unused, and
   a reference to one of them passes as one given.
 - The checks of the rollback pull request, and of those after it (koine/0.3/A04/T07 D3): the gate on

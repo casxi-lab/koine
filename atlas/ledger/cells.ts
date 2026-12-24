@@ -101,17 +101,17 @@ const PAGE = statusPagePath(ANY.project, ANY.stage);
 
 /**
  * The links of a cell's text that the export's rendered page resolves to no file of `files`: the cell as the export
- * writes it (its root links relative to snapshot/<project>-<stage>/status.md, render.ts) and as the extractor reads it
- * back (pageForm, the status page's place), each link resolved as the extractor resolves a link of a finding's row
+ * writes it (its root links relative to snapshot/<project>-<stage>/status.md, its pipes escaped, render.ts) and as the
+ * extractor reads it back (pageForm, the status page's place), each link resolved as the extractor resolves a link of a finding's row
  * (resolveLink); external links and those leaving the repository are not the repository's.
  */
 export function danglingLinks(text: string, files: ReadonlySet<string>): { path: string }[] {
   const read = pageForm(fromRoot(text, renderedPage(ANY.project, ANY.stage)), ANY.project, ANY.stage);
   const out: { path: string }[] = [];
-  for (const r of readRows(read.split('\n'))) {
+  for (const r of readRows(escapeCell(read).split('\n'))) {
     for (const l of r.links) {
       const to = resolveLink(PAGE, l.url);
-      if (to && to.path !== PAGE && !files.has(to.path)) out.push({ path: to.path });
+      if (to && to.path !== PAGE && !files.has(to.path)) out.push({ path: to.path.replace(`${ANY.project}-${ANY.stage}`, '<project>-<stage>') });
     }
   }
   return out;

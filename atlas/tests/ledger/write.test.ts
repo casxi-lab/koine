@@ -1549,6 +1549,29 @@ describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; D
   });
 });
 
+describe('a decision registered under an id the ledger holds (koine/0.4/A05/T01 D1, DD-476; batch 1, review 1 R1-2)', () => {
+  it('sent again as it was: written before, exit 0, as where the server says so; with a draft after it left to send, or with another content, exit 1', async () => {
+    const s = setup({ effectivity: { koine: '台账' } });
+    await seed(s);
+    for (const number of ['OD-D01', 'OD-D02']) expect((await tool(s, withKoine(s, ['take', 'OD-D', '--write']))).text).toContain(number);
+    const asks = (id: string, question = 'q') => ['decision.open', id, '--question', question, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
+    const file = path.join(s.koine, 'd.json');
+    const draft = async (argv: string[]) => (JSON.parse((await tool(s, withKoine(s, [...argv, '--json']))).out.join('\n')) as Answer).outcomes![0];
+    const [one, two] = [await draft(asks('OD-D01')), await draft(asks('OD-D02'))];
+    const submit = async (...outcomes: unknown[]) => (writeFileSync(file, JSON.stringify({ outcomes })), tool(s, withKoine(s, ['submit', '--draft', file, '--write'])));
+    const first = await submit(one);
+    expect(first.code, first.text).toBe(0);
+    const n = s.server.events.length;
+    const again = await submit(one);
+    expect([again.code, again.text.includes(`refused: id-stored: the ledger holds this draft already, under its id ${one.id}, seq ${n}: it is written`)], again.text).toEqual([0, true]);
+    const both = await submit(one, two);
+    expect([both.code, both.text.includes('refused: id-stored: ')], both.text).toEqual([1, true]);
+    const other = await tool(s, withKoine(s, [...asks('OD-D01', 'another'), '--id', String(one.id), '--write']));
+    expect([other.code, other.text.includes('refused: decision-exists: ')], other.text).toEqual([1, true]);
+    expect(s.server.events).toHaveLength(n);
+  });
+});
+
 describe('what was refused when posted later says when, and whose event it was (DD-435; koine/0.3/A05/T08 D1 (c), D4)', () => {
   const IMPORTER = { session: 'project', label: 'importer' };
   /** An importer's event of koine and a session's, both queued while homelab is down, and both stale when it is back. */
@@ -1856,7 +1879,7 @@ describe('the links of the cells (koine/0.3/A05/T06 D1 (d), D4, DD-407; koine/0.
     const asks = (question: string) => ['decision.open', 'OD-D02', '--question', question, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
     for (const text of [
       '见 [本页](#发现登记)', '见 [状态页](/progress/projects/koine-0.3.md)、[一节](/progress/projects/koine-0.3.md#发现登记)', '见 [PR](https://github.com/casxi-lab/koine/pull/1)',
-      '读 `a[i](x)`，不是链接', '写作 `[记录](/progress/history/koine/none.md)`',
+      '读 `a[i](x)`，不是链接', '写作 `[记录](/progress/history/koine/none.md)`', '跑 `a | b[0](c)` 与 `x|y[1](z)|w`',
     ]) {
       for (const o of [{}, { unreachable: true }]) {
         for (const argv of [asks(text), findingOpen(text), findingOpen('t', { origin: text })]) {
@@ -1864,6 +1887,17 @@ describe('the links of the cells (koine/0.3/A05/T06 D1 (d), D4, DD-407; koine/0.
           expect.soft([text, argv[0], r.code, r.text]).toEqual([text, argv[0], 0, expect.anything()]);
         }
       }
+    }
+  });
+});
+
+describe('a link in a cell is read as the page has it, and the reason says where it leads (koine/0.4/A05/T01 batch 1, review 1 R1-1 and R1-5)', () => {
+  it('a | in its label does not hide it; one not written from the root leads into the snapshot\'s directory, of no one stage', async () => {
+    const s = setup();
+    await withFiles(s);
+    for (const [text, to] of [['见 [a|b](/none.md)', 'none.md'], ['见 [规则页](docs/governance/metadata.md)', 'snapshot/<project>-<stage>/docs/governance/metadata.md']]) {
+      const r = await tool(s, withKoine(s, findingOpen(text)));
+      expect.soft([text, r.code, r.text]).toEqual([text, 1, expect.stringContaining(`cell-link: a link the rendered page resolves to ${to}, which is not a file of koine's main`)]);
     }
   });
 });
