@@ -82,6 +82,8 @@ import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
 const TRACKING = 'docs/governance/tracking.md';
 /** The ref the step reads the export at: the checkout's remote-tracking branch, as ci/main.ts ledgerGate. */
 export const LEDGER_TIP = 'refs/remotes/origin/ledger';
+/** A ref as the messages write it (`origin/ledger`). */
+const shortRef = (ref: string) => ref.replace(/^refs\/remotes\//, '');
 /** Where a number counts as given in git (the importer's floors read the same directories). */
 export const NUMBER_DIRS = ['progress', 'plans', 'docs'] as const;
 /** The ADRs' directory, whose file names carry their numbers (as the importer's ADR floor reads them). */
@@ -290,12 +292,16 @@ const rowsDiffer = (a: readonly EffectivityRow[], b: readonly EffectivityRow[], 
   return x?.state !== y?.state || x?.stage !== y?.stage;
 };
 
-/** Read what the step needs at `rev` of the checkout (before the extractor runs: the voided ADR numbers go to it). */
-export async function readLedgerRefs(checkout: string, rev: string): Promise<LedgerRefs> {
+/**
+ * Read what the step needs at `rev` of the checkout (before the extractor runs: the voided ADR numbers go to it).
+ * `branch`: the commit of the ledger branch to read, or a name of it; the step reads LEDGER_TIP (a run of the
+ * extractor given ATLAS_LEDGER_REF names that one, main.ts readLedgerAdrs).
+ */
+export async function readLedgerRefs(checkout: string, rev: string, branch = LEDGER_TIP): Promise<LedgerRefs> {
   const git = new GitRepo(checkout, 'casxi-build');
   try {
-    const { refs, projection } = await readWith(git, rev);
-    await readAdrs(refs, git, refs.base ?? rev, projection);
+    const { refs, projection } = await readWith(git, rev, branch);
+    await readAdrs(refs, git, refs.base ?? rev, branch, projection);
     return refs;
   } finally {
     git.close();
@@ -307,7 +313,7 @@ export async function readLedgerRefs(checkout: string, rev: string): Promise<Led
  * and the still leased, whatever the effectivity table says. `projection`: the branch's, when the step read it; else
  * the branch is read here with the ledger spec of `at`'s metadata.md. Sets `voidAdrs` and `leasedAdrs`, or `adrsNotRead`.
  */
-async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: Projection): Promise<void> {
+async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, branch: string, projection?: Projection): Promise<void> {
   let p = projection;
   if (!p) {
     const why = await (async (): Promise<string | Projection> => {
@@ -321,8 +327,8 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
       } catch (e) {
         return `the ledger spec at ${at.slice(0, 8)} cannot be built: ${(e as Error).message}`;
       }
-      const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${LEDGER_TIP}^{commit}`]))?.trim();
-      if (!tip) return 'the ledger branch origin/ledger does not exist';
+      const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${branch}^{commit}`]))?.trim();
+      if (!tip) return `the ledger branch ${shortRef(branch)} does not exist`;
       // A branch that does not load (BranchError, or git failing) or does not replay (an event the spec's replay cannot
       // apply) leaves the numbers unread, said so, and the run goes on: the branch is read on every run, not only with
       // a project in 台账 (DD-266; review 1 L4 of batch 5).
@@ -331,12 +337,12 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
       try {
         events = (await loadBranch(branchRepo(git), tip)).events;
       } catch (e) {
-        return `origin/ledger ${tip.slice(0, 8)} does not read: ${message(e)}`;
+        return `${shortRef(branch)} ${tip.slice(0, 8)} does not read: ${message(e)}`;
       }
       try {
         return replayExport(spec, events);
       } catch (e) {
-        return `origin/ledger ${tip.slice(0, 8)} does not replay: ${message(e)}`;
+        return `${shortRef(branch)} ${tip.slice(0, 8)} does not replay: ${message(e)}`;
       }
     })();
     if (typeof why === 'string') {
@@ -354,7 +360,7 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, projection?: 
   }
 }
 
-async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; projection?: Projection }> {
+async function readWith(git: GitRepo, rev: string, branch: string): Promise<{ refs: LedgerRefs; projection?: Projection }> {
   const out: LedgerRefs = { rev, lines: [], ledger: new Map(), rows: new Set(), rowChanged: new Set(), allLedger: false, voidAdrs: [], leasedAdrs: [] };
   const base = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${rev}^1^{commit}`]))?.trim();
   if (!base) {
@@ -422,9 +428,9 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
     }
   }
 
-  const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${LEDGER_TIP}^{commit}`]))?.trim();
+  const tip = (await git.tryRun(['rev-parse', '--verify', '--quiet', `${branch}^{commit}`]))?.trim();
   if (!tip) {
-    out.infoOnly = 'the ledger branch origin/ledger does not exist';
+    out.infoOnly = `the ledger branch ${shortRef(branch)} does not exist`;
     out.lines.push(`info: ledger references: ${out.infoOnly}; numbers are not read, and the step reports info only`);
     if (keysError) out.lines.push(`info: ${keysError}`);
     return { refs: out };
@@ -441,13 +447,13 @@ async function readWith(git: GitRepo, rev: string): Promise<{ refs: LedgerRefs; 
   } catch (e) {
     if (!(e instanceof BranchError)) throw e;
     const level = noKey ? 'info' : 'error';
-    out.lines.push(`${level}: ledger-ref-branch: origin/ledger ${tip.slice(0, 8)} does not read: ${e.message}`);
+    out.lines.push(`${level}: ledger-ref-branch: ${shortRef(branch)} ${tip.slice(0, 8)} does not read: ${e.message}`);
     if (noKey) out.infoOnly = noKey;
     return { refs: out };
   }
   const projection = replayExport(spec, events);
   out.view = { projection, events: new Map(events.map(ev => [ev.seq, ev])), ...(keys && !noKey ? { keys } : {}), head: { seq: events.at(-1)?.seq ?? 0, ...(headAt ? { at: headAt } : {}) } };
-  out.lines.push(`ledger references: origin/ledger ${tip.slice(0, 8)} at seq ${out.view.head.seq}${headAt ? `, exported at ${headAt}` : ''}; ${keys && !noKey ? `${keys.ranges.length} key(s)` : 'no key'} at the first parent`);
+  out.lines.push(`ledger references: ${shortRef(branch)} ${tip.slice(0, 8)} at seq ${out.view.head.seq}${headAt ? `, exported at ${headAt}` : ''}; ${keys && !noKey ? `${keys.ranges.length} key(s)` : 'no key'} at the first parent`);
   if (noKey) {
     out.infoOnly = noKey;
     out.lines.push(`info: ledger references: ${noKey}; the step reports info only`);
