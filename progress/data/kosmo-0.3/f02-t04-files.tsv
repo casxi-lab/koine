@@ -1,0 +1,77 @@
+path	prs	change
+framework/math-controls/src/metrics.rs	1	新文件：真实字体的度量
+framework/math-controls/src/math_view.rs	1;2	新文件：排版、绘制操作、MathView；批 2 加引擎的探针
+framework/math-controls/src/lib.rs	1;2	导出与 crate 说明
+framework/math-controls/Cargo.toml	1;2	加 kosmo-math-layout、kosmo-text
+framework/Cargo.lock	1	同上
+desktop/Cargo.lock	1	同上
+framework/ui/src/paint.rs	1	可度量叶子的基线与左边取整
+framework/ui/src/app.rs	1	Canvas 收裁剪框与偏移；一句说明
+framework/ui/src/measure.rs	1	基线怎样取整的说明
+framework/ui/src/paint/tests.rs	1	平局与负坐标
+framework/ui/tests/measured_leaf.rs	1	小数位置
+framework/math-controls/tests/accessibility.rs	1;2	用例
+framework/math-controls/tests/drawing.rs	1;2	用例
+framework/math-controls/tests/golden.rs	1;2	12 张金样；批 2 结果视图的 3 张随改
+framework/math-controls/tests/support/golden.rs	1;2	场景加主题与字号
+framework/math-controls/tests/support/mod.rs	1;2	引进 48 个公式；MathView 的应用
+framework/math-controls/tests/golden/	1;2	金样与 MANIFEST
+xtask/src/layout.rs	1	放宽引进测试文件的一条
+xtask/src/layout/tests.rs	1	它的 7 例
+xtask/src/deps/tests.rs	1	内部依赖边数
+xtask/src/trusted_assets/tests.rs	1	金样总数
+xtask/std-paths.toml	1;2	新用到的 std 路径，能用 core 就不加
+docs/features/math/typesetting.md	1	已有程序用它、画的一方取整
+docs/features/display/server.md	1	金样总数
+docs/features/framework/controls.md	1;2;3	MathView、结果视图、滚动的一步；金样总数
+docs/features/framework/layout.md	1;3	叶子的取整；Flex 的上限
+docs/features/framework/runtime.md	1	绘制一步
+docs/features/framework/text.md	1;2	谁用数学字体；探针
+docs/architecture.md	1;2;3	只改本任务的几段
+CONTRIBUTING.md	1;2	引进测试文件的一条；金样的描述；探针表
+README.md	2	计算器一句
+docs/scope.md	2	结果的显示
+framework/math-controls/src/result.rs	2	二维的结果与预算
+framework/math-controls/src/formula.rs	2	收起始符号的构造
+framework/math-controls/tests/result_view.rs	2	预算与退回文字
+framework/scratchpad/src/scratchpad.rs	2	move_to_first_hole 收起始符号
+framework/scratchpad/src/scratchpad/tests.rs	2	随改
+framework/math-model/src/presentation/from_tree.rs	2	of_line 的探针
+framework/math-model/Cargo.toml	2	特性的注释
+framework/text/src/math.rs	2	math 的探针
+framework/text/src/lib.rs	2	探针的说明
+framework/text/Cargo.toml	2	特性的注释
+framework/ui/src/l10n.rs	2;3	消息 1 条与 4 条
+framework/ui/assets/l10n/en.msg	2;3	同上
+framework/ui/assets/l10n/de.msg	2;3	同上
+framework/ui/tests/menu_model.rs	2;3	命令状态快照
+framework/ui/tests/data/command-states/	2;3	同上
+docs/features/framework/localization.md	2;3	消息表与条数
+docs/features/math/formula-conversion.md	2	起始符号由计算器用
+desktop/calc/src/app.rs	2;3	操作、起始符号、结果的滚动、菜单叠放
+desktop/calc/src/entry.rs	2	照条目的操作写
+desktop/calc/src/lib.rs	2;3	命令与键位
+desktop/calc/src/part.rs	3	结果的滚动容器
+desktop/calc/src/run.rs	2;3	行号的用例；弹窗的宽
+desktop/calc/src/app/tests.rs	2;3	用例
+desktop/calc/src/app/clipboard_tests.rs	2;3	用例
+desktop/calc/tests/palette.rs	2;3	面板条数
+desktop/calc/tests/focus_nav.rs	3	滚动的用例
+desktop/calc/tests/call_relations.rs	2	探针名单
+desktop/calc/tests/grid_call_relations.rs	2	探针名单
+desktop/calc/tests/undo_call_relations.rs	2	探针名单
+desktop/calc/tests/frame_clock_call_relations.rs	2	探针名单
+desktop/calc/tests/display_call_relations.rs	2	探针名单
+desktop/calc/tests/data/	2;3	显示列表与像素摘要
+desktop/kosmo/src/output.rs	2	终端历史照条目的操作写
+desktop/kosmo/tests/structured_results.rs	2	三份脚本
+desktop/kosmo/tests/shell_support/mod.rs	2	能键入的字符
+desktop/kosmo/tests/palette_vm.rs	2	面板条数
+desktop/kosmo/tests/scripts/	2	三份新脚本；面板查询一份多按一次下
+desktop/kosmo/tests/data/	2;3	期望记录与像素摘要
+docs/features/desktop/calculator.md	2;3	功能页
+docs/features/desktop/line-mode-terminal.md	2	关系的读法，供计算器页链接
+framework/ui/src/layout.rs	3	Flex 的可选上限
+framework/ui/src/layout/tests.rs	3	它的用例
+framework/controls/src/flex.rs	3	转发
+framework/controls/src/scroll.rs	3	ScrollStep::Start
