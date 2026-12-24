@@ -9,7 +9,7 @@ kosmo/0.3/F01/T02	COMPLETE	PASS	生效	2	recording	-	-	-	-	否	D1;D2;D3;D4;D5	-	
 kosmo/0.3/F01/T03	COMPLETE	PASS	生效	1	fixing	3	-	-	-	否	D1;D2;D3	-	11821
 kosmo/0.3/F02/T00	COMPLETE	PASS	生效	3	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10879
 kosmo/0.3/F02/T01	COMPLETE	PASS	生效	3	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	11022
-kosmo/0.3/F02/T02	IN PROGRESS	NOT RUN	生效	3	opened	-	-	-	-	是	-	-	12052
+kosmo/0.3/F02/T02	IN PROGRESS	NOT RUN	生效	3	review	1	-	-	-	是	-	-	12091
 kosmo/0.3/F02/T03	IN PROGRESS	NOT RUN	生效	3	fixing	1	-	-	-	是	D1;D2	-	12063
 kosmo/0.3/F02/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F02/T05	COMPLETE	PASS	生效	3	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10936
