@@ -8,6 +8,7 @@ relations:
   - {type: applies, adr: ADR-0101, part: "复核条件第 2 条：runner 的规格改变，结论为片数与各时限不变"}
   - {type: revises, adr: ADR-0101, part: "决策 4 中刷新用时表时各文件用时的取法"}
   - {type: revises, adr: ADR-0101, part: "决策 7 经 OD-D612 收窄之后，提 vitest 时限的条件之一：用时总和的四分之一另除以每片的 worker 数"}
+  - {type: revises, adr: ADR-0101, part: "决策 7 经 OD-D614 收窄之后，过线而没有触发处置的运行登记在哪里：新登一条发现，不再补记在 DD-391"}
 delivers: [koine/0.4/A05/T05#D2]
 basis: [progress/history/koine/2026-12-24-a05-t05-start.md]
 ---
@@ -23,7 +24,7 @@ basis: [progress/history/koine/2026-12-24-a05-t05-start.md]
   2. 任务行 [`koine/0.4/A05/T05`](../../plans/koine-0.4.md#任务行) 的 D2：写出两份 ADR 的复核结论与读数，写明 OD-D614 所说的“补记”改记到哪里。
   3. OD-D614（[维护记录](../../progress/history/maintenance/2026-12-19-atlas-test-shards-od-d608.md)，负责人 2026-12-19 定）：vitest 引起的过线，没有触发刷新或改时限的，只在 DD-391 补记。决策 5 改的是登记的地方，负责人没有单独答过这一点。
   4. OD-D612（同一份维护记录，负责人 2026-12-19 定）：表中用时总和的四分之一超过 (a)，或刷新之后两次运行仍有一片超过 (a)，由项目会话照公式提 vitest 的时限。决策 4 改的是前一个条件的算法，负责人也没有单独答过。
-- 关系：把 [ADR-0086](0086-koine-single-gate.md) 与 [ADR-0101](0101-koine-check-parallel-jobs.md) 的复核条件“runner 的规格改变”用到这次复核，结论为门、片数与时限不变；修订 ADR-0101 决策 4 中刷新用时表时各文件用时的取法，与决策 7 经 OD-D612 收窄之后提 vitest 时限的条件之一（决策 4）。两份 ADR 的正文不改，页首“后续变更”的注记随本 PR 加入。
+- 关系：把 [ADR-0086](0086-koine-single-gate.md) 与 [ADR-0101](0101-koine-check-parallel-jobs.md) 的复核条件“runner 的规格改变”用到这次复核，结论为门、片数与时限不变；修订 ADR-0101 决策 4 中刷新用时表时各文件用时的取法，与决策 7 经负责人收窄之后的两处：提 vitest 时限的条件之一（OD-D612；本 ADR 决策 4），过线而没有触发处置的运行登记在哪里（OD-D614；本 ADR 决策 5）。两份 ADR 的正文不改，页首“后续变更”的注记随本 PR 加入。
 - 基线：koine@`2c391c577`。
 - 公开性：koine 仓库是公开的，本 ADR 外人看得到，不写凭据与账号信息。
 
