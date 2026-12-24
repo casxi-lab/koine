@@ -172,6 +172,7 @@ async function main(): Promise<void> {
     inboundStatus: () => backfill && { backfill: backfill.status(), ...(waker ? { wake: waker.status() } : {}) },
     // main's files, for the check of the cell texts (ledger/cells.ts; koine/0.3/A05/T06 D4)
     files: () => main.files,
+    reread: () => following.reread(),
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {

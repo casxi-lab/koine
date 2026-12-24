@@ -90,7 +90,17 @@ export interface AgentDeps {
    * a link's refusal. Undefined (a test's agent that reads no koine checkout): neither is checked.
    */
   files?(): ReadonlySet<string>;
+  /**
+   * Fetches koine's main and reads it again; answers why it could not (koine-main.ts `followMain`; DD-546). Asked once for
+   * a request one of whose cell texts is refused for what main holds. Undefined (the local preview): judged on what is read.
+   */
+  reread?(): Promise<string | undefined>;
+  /** How long that is waited for, in ms (default REREAD_MS). */
+  rereadMs?: number;
 }
+
+/** Well under the time the writing tool gives an answer (write/client.ts), with the turns before it still to come. */
+const REREAD_MS = 20_000;
 
 export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
@@ -135,6 +145,8 @@ function sameDraft(stored: LedgerEvent, draft: Record<string, unknown>): boolean
 export class Agent {
   private readonly d: AgentDeps;
   private tail: Promise<unknown> = Promise.resolve();
+  /** Of the request whose turn it is: why main was not read again before it, for the reason of a text refused on it (`readAgain`). */
+  private stale?: string;
   /** What holds the turn or waits for it (`turn`). */
   private turns = 0;
   /** The stored events' projection and index, as far as `seq` (DD-217); rebuilt when the mirror is not the one it followed or the spec changed. */
@@ -166,10 +178,43 @@ export class Agent {
    * one that waited for the few hundred events of an import took over ten seconds (koine#991). What waits in the queue
    * is then left to the turns, and the answer says how much it is. So are the refusals to tell: they are told once, and
    * the request whose turn it is may be the one they are for. With no turn taken it takes one, which posts what waits first.
+   *
+   * A cell text that main as read refuses (a link or a line citation: a record merged a moment ago) has main fetched and
+   * read again first, once for the request and outside its turn, so that no other waits for the fetch (DD-546).
    */
   handle(request: unknown, cwd: string): Promise<Answer> {
     if (this.turns > 0 && isObj(request) && request.op === 'status') return this.dispatch(request, cwd, true);
-    return this.turn(() => this.dispatch(request, cwd));
+    if (!this.d.reread || !this.refusedOnMain(request, cwd)) return this.turn(() => this.dispatch(request, cwd));
+    return this.readAgain(this.d.reread).then(stale => this.turn(async () => {
+      this.stale = stale;
+      try {
+        return await this.dispatch(request, cwd);
+      } finally {
+        this.stale = undefined;
+      }
+    }));
+  }
+
+  /** Whether main as read refuses a cell text of the request's drafts, or of those that wait unsigned for its worktree. */
+  private refusedOnMain(request: unknown, cwd: string): boolean {
+    if (!isObj(request)) return false;
+    const where = recognise(cwd, this.d.worktrees, this.d.spec.projects);
+    const waiting = where.kind === 'project' ? (this.d.store.project(where.project).queue as Entry[]).flatMap(e => (e.signed ? [] : [e.draft])) : [];
+    const sent = (request.op === 'preview' || request.op === 'submit') && Array.isArray(request.events) ? request.events as unknown[] : [];
+    return [...sent, ...waiting].some(d => isObj(d) && typeof d.type === 'string' && isObj(d.payload)
+      && this.cells({ type: d.type, payload: d.payload }).problems.some(p => p.code !== 'cell-newline'));
+  }
+
+  /** Main fetched and read again (`reread`); why not, when it failed or took longer than it is waited for. */
+  private async readAgain(reread: () => Promise<string | undefined>): Promise<string | undefined> {
+    const ms = this.d.rereadMs ?? REREAD_MS;
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<string>(resolve => { timer = setTimeout(() => resolve(`it took more than ${ms / 1000} s`), ms); });
+    try {
+      return (await Promise.race([reread(), late]))?.replace(/\s+/g, ' ').trim();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   /** `beside`: a `status` answered beside the turn under way: nothing is awaited, posted, signed or told. */
@@ -638,10 +683,14 @@ export class Agent {
     return checkCells(ev, { files: this.d.files?.(), commit: this.d.koineMain?.() });
   }
 
-  /** Why a draft's cell texts are refused: the first problem's code, and every problem with its cell; undefined when they pass. */
-  private cellRefusal(ev: Pick<Signed, 'type' | 'payload'>): GuardRefusal | undefined {
-    const { problems } = this.cells(ev);
-    return problems.length > 0 ? { code: problems[0].code, reason: cellReason(problems) } : undefined;
+  /**
+   * Why a draft's cell texts are refused: the first problem's code, and every problem with its cell, and when one rests on
+   * main and that could not be read again just before, on which commit it is judged and why; undefined when they pass.
+   */
+  private cellRefusal(ev: Pick<Signed, 'type' | 'payload'>, problems = this.cells(ev).problems): GuardRefusal | undefined {
+    if (problems.length === 0) return undefined;
+    const old = this.stale !== undefined && problems.some(p => p.code !== 'cell-newline');
+    return { code: problems[0].code, reason: `${cellReason(problems)}${old ? ` (judged on koine main ${String(this.d.koineMain?.()).slice(0, 8)}, which could not be read again just now: ${this.stale})` : ''}` };
   }
 
   /**
@@ -659,8 +708,9 @@ export class Agent {
       if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
       const cells = this.cells({ type: d.type, payload: d.payload });
-      if (cells.problems.length > 0) {
-        outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
+      const why = this.cellRefusal(d, cells.problems);
+      if (why) {
+        outcomes.push({ index: i, status: 'refused', ...why });
         return { ok: false, outcomes, rejected: [] };
       }
       outcomes.push({ index: i, status: 'outside', reason: `waits unjudged and unsigned until the writing tool runs in a worktree of ${d.project}`, ...(cells.rewrites.length > 0 ? { rewrites: cells.rewrites } : {}) });

@@ -2591,8 +2591,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table, the plan and the records' heads from `origin/main` of the agent's own koine
-  clone; it fetches on a timer (`fetchMinutes`, 5) and as soon as GitHub's events say that main moved
-  ([below](#githubs-events-in-the-agent); DD-546),
+  clone; it fetches on a timer (`fetchMinutes`, 5), as soon as GitHub's events say that main moved
+  ([below](#githubs-events-in-the-agent); DD-546) and before a cell text is refused for what main holds,
   asynchronously and with a time limit (`ledger/exec.ts`, [Reconciler](#reconciler)), and reads again
   only when `origin/main` moved. The reconciler fetches the same clone, so the fetches of the process take
   turns (`ledger/fetch.ts`). A refusal of a session's event that rests on that plan or those records
@@ -2736,8 +2736,11 @@ session, and says nothing of the write that answer is about.
   - `cell-origin` in `origin`, `cell-link` in any other cell (DD-415): a link that the export's rendered page
     resolves to no file of that main (the extractor's reading of the page, `pageForm` and `resolveLink`; a
     record not merged yet is cited by its pull request, not linked). An external link, one of an anchor alone
-    (`#…`) and what stands in code are not checked. The reason names the main commit whose files were read: a
-    record merged after it is refused until the agent's clone (for the local preview, the checkout) has fetched.
+    (`#…`) and what stands in code are not checked. The reason names the main commit whose files were read.
+    Before the agent refuses a link or a citation it fetches main and reads it again, once for the request and
+    without holding the others (DD-546), so a record merged a moment ago may be linked; when that fails or takes
+    more than 20 seconds, the text is judged on the main read before, and the reason says so. The local preview
+    judges on the checkout as fetched.
 
   A pipe GFM reads as a column break is not refused: the table escapes it (Export and the key directory,
   below), and the preview shows the cell so written, under the draft's line (`rewrites` with `--json`); the

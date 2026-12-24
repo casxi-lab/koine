@@ -519,6 +519,62 @@ describe('the cell texts are checked on each way a session\'s draft takes, befor
     expect.soft((await submit(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-newline' }]);
     expect(await s.agent.submitInternal('reconciler', ACTOR, [ask('第一行\n第二行')])).toMatchObject([{ status: 'stored' }]);
   });
+
+  describe('what main as read refuses is judged once main has been fetched and read again (D4; DD-546)', () => {
+    const HELD = 'progress/history/koine/2026-12-08-a05-t01-batch2.md';
+    /** An agent whose main is behind: `next` is what a fetch now gives (the record merged, or why it failed); `asked` counts the fetches. */
+    async function behind(next: () => string | undefined | Promise<string | undefined>, o: Partial<AgentDeps> = {}) {
+      const at = { files: new Set([PAGE]), commit: 'a'.repeat(40), asked: 0 };
+      const s = await reading({ files: () => at.files, koineMain: () => at.commit, reread: async () => (at.asked++, next()), ...o });
+      const merge = () => void Object.assign(at, { files: new Set([PAGE, HELD]), commit: 'b'.repeat(40) });
+      return { ...s, at, merge };
+    }
+    const NOT_READ = (why: string) => `(docs/governance/metadata.md#发现) (judged on koine main aaaaaaaa, which could not be read again just now: ${why})`;
+
+    it('a record merged a moment ago: previewed, written, queued from outside a worktree and signed when it waited, after one fetch each', async () => {
+      for (const way of ['preview', 'submit', 'outside', 'preview outside', 'waiting'] as const) {
+        const s = await behind(() => (s.merge(), undefined));
+        if (way === 'waiting') {
+          await submit(new Agent({ ...s.deps, files: undefined, reread: undefined }), OUTSIDE, [ask(LINKS)]);
+          const f = await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
+          expect.soft([way, f.rejected, types(s)]).toEqual([way, [], [...LEASED, ['decision.open', 'OD-D01']]]);
+        } else {
+          const a = await (way.startsWith('preview') ? preview : submit)(s.agent, way.endsWith('outside') ? OUTSIDE : KOINE, [ask(LINKS), ask('一行', 2)]);
+          expect.soft([way, a.ok, a.reason], JSON.stringify(a)).toEqual([way, true, undefined]);
+        }
+        expect.soft([way, s.at.asked]).toEqual([way, 1]);
+      }
+    });
+    it('not on main then either: refused, naming the commit read by then; nothing is fetched for a text main does not refuse, nor for a line break alone', async () => {
+      const s = await behind(() => void (s.at.commit = 'b'.repeat(40)));
+      expect.soft((await preview(s.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toMatch(/not a file of koine's main at bbbbbbbb: .*\(docs\/governance\/metadata\.md#发现\)$/);
+      expect.soft(s.at.asked).toBe(1);
+      expect.soft((await preview(s.agent, KOINE, [ask(CITES)])).outcomes).toMatchObject([{ code: 'cell-citation' }]);
+      expect.soft(s.at.asked).toBe(2);
+      expect.soft((await preview(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ code: 'cell-newline' }]);
+      expect((await submit(s.agent, KOINE, [ask('一行')])).ok).toBe(true);
+      expect(s.at.asked).toBe(2);
+    });
+    it('main not fetched, or not in time: judged on the main read before, and the reason says so', async () => {
+      const failed = await behind(() => 'git fetch: Command failed\nfatal: unable to access');
+      expect.soft((await preview(failed.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('git fetch: Command failed fatal: unable to access'));
+      expect.soft((await preview(failed.agent, OUTSIDE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('git fetch: Command failed fatal: unable to access'));
+      expect.soft((await preview(failed.agent, KOINE, [ask('第一行\n第二行')])).outcomes![0].reason).not.toContain('judged on');
+      const slow = await behind(() => new Promise(() => undefined), { rereadMs: 50 });
+      expect((await submit(slow.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('it took more than 0.05 s'));
+      expect(types(slow)).toEqual(LEASED);
+    });
+    it('no other request waits for that fetch', async () => {
+      let go!: () => void;
+      const s = await behind(() => new Promise(resolve => { go = () => (s.merge(), resolve(undefined)); }));
+      const linked = submit(s.agent, KOINE, [ask(LINKS)]);
+      expect((await submit(s.agent, KOINE, [ask('一行', 2)])).ok).toBe(true);
+      go();
+      expect((await linked).ok).toBe(true);
+      expect(types(s)).toEqual([...LEASED, ['decision.open', 'OD-D02'], ['decision.open', 'OD-D01']]);
+    });
+  });
+
   it('a project without a row in the effectivity table is judged the same, outside a worktree: no stage is asked for', async () => {
     const s = await reading();
     const kosmo = (question: string) => ({ ...ask(question), project: 'kosmo', subject: 'OD-U01' });

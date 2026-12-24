@@ -148,6 +148,30 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     await follow.stop();
     expect(c.fetches).toBe(3); // stopped, it fetches no more
   });
+  it('asked to read main again, it answers once a round begun after that has ended, with why it failed when it did (DD-546)', LIMIT, async () => {
+    const { c, koine } = heldClone();
+    const applied: string[] = [];
+    const follow = followMain({ ...koine, head: async () => (c.head === '' ? Promise.reject(new Error('no head')) : c.head) }, 'c0', m => applied.push(m.commit), 3_600_000);
+    c.head = 'c1';
+    follow.wake();
+    await c.began();
+    // asked during a round: that one may have fetched before what the caller knows of
+    let told = 0;
+    const asked = [follow.reread(), follow.reread()].map(p => p.then(why => (told++, why)));
+    c.end();
+    await c.began();
+    expect([applied, told]).toEqual([['c1'], 0]);
+    c.head = 'c2';
+    c.end();
+    expect([await Promise.all(asked), applied, c.fetches]).toEqual([[undefined, undefined], ['c1', 'c2'], 2]);
+    c.head = '';
+    const failed = follow.reread();
+    await c.began();
+    c.end();
+    expect(await failed).toBe('no head');
+    await follow.stop();
+    expect(await follow.reread()).toBe('the agent stops');
+  });
   it('never two fetches at once in one clone, whoever asks: the reading of main and the reconciler, woken together, take turns, also after one that failed (DD-546)', LIMIT, async () => {
     const { clone } = koineClone();
     const d = tmp();

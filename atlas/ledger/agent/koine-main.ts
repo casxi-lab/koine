@@ -111,14 +111,17 @@ export class KoineMain {
 /**
  * Fetch every `everyMs`, and at once when `wake` is called, and, when `origin/main` moved past `since`, read main again and
  * hand the reading to `apply`. One round at a time; a `wake` that comes during one is followed by one more (`rounds`).
+ * `reread` wakes it too, and answers once a round begun after it has ended, with why that failed, or undefined.
  * `stop` ends it, and resolves once the round under way (a fetch writes into the clone) has ended.
  */
-export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): { wake(): void; stop(): Promise<void> } {
+export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): { wake(): void; reread(): Promise<string | undefined>; stop(): Promise<void> } {
   let last = since;
   let stopped = false;
   let round: Promise<void> = Promise.resolve();
-  const read = async () => {
-    if (stopped) return;
+  let asking: ((why: string | undefined) => void)[] = [];
+  /** One round; why it failed, or undefined. */
+  const read = async (): Promise<string | undefined> => {
+    if (stopped) return 'the agent stops';
     try {
       await koine.fetch();
       const head = await koine.head();
@@ -127,15 +130,26 @@ export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, si
         last = head;
         apply(m);
       }
+      return undefined;
     } catch (e) {
       log?.(`ledger agent: reading koine's main failed: ${JSON.stringify((e as Error).message)}`);
+      return (e as Error).message;
     }
   };
-  const { poll, wake } = rounds(() => (round = read()));
+  const { poll, wake } = rounds(() => (round = (async () => {
+    const asked = asking;
+    asking = [];
+    const why = await read();
+    for (const answer of asked) answer(why);
+  })()));
   const timer = setInterval(poll, everyMs);
   timer.unref();
   return {
     wake,
+    reread: () => new Promise(resolve => {
+      asking.push(resolve);
+      wake();
+    }),
     stop: () => {
       stopped = true;
       clearInterval(timer);
