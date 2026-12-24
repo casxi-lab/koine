@@ -13,7 +13,7 @@ kosmo/0.3/F02/T02	IN PROGRESS	NOT RUN	生效	2	recording	2	-	-	-	是	-	-	11927
 kosmo/0.3/F02/T03	IN PROGRESS	NOT RUN	生效	2	recording	1	-	-	-	是	D1	-	12009
 kosmo/0.3/F02/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F02/T05	COMPLETE	PASS	生效	3	opened	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	10936
-kosmo/0.3/F03/T00	IN PROGRESS	NOT RUN	生效	2	fixing	1	-	-	-	是	D1	-	11963
+kosmo/0.3/F03/T00	IN PROGRESS	NOT RUN	生效	2	verifying	1	-	-	-	是	D1	-	12042
 kosmo/0.3/F03/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F03/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F04/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
