@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { EmptyState } from '@/components/ui/empty-state';
 import { dayOf } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { cellSrc } from '@/lib/ledger';
 import { StateChip } from '@/views/asof-ui';
 import { RecordChip } from './links';
 import { OPEN_FINDING, shortWorkId, type FindingRelation, type FindingRow } from './model';
@@ -111,7 +112,7 @@ function FindingLine({ row: r, taskId }: { row: FindingRow; taskId: string }) {
         {f.day && <span className="tabular ml-auto text-xs text-ink-3">{f.day}</span>}
       </div>
       <Clamp lines={2} contentClassName="text-[13px] leading-relaxed text-ink-1">
-        <MarkdownView text={f.text} inline docPath={f.src?.path} />
+        <MarkdownView text={f.text} inline docPath={cellSrc(f)?.path} />
       </Clamp>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
         {f.addedIn && (

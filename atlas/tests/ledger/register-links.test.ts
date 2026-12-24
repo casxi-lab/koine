@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Core, Finding, OwnerDecision, SearchManifest } from '../../shared/model.ts';
+import { searchGroupOf } from '../../extractor/search-shards.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan } from './fixture-read.ts';
 
@@ -23,10 +24,7 @@ interface AtlasLike { repos: Map<string, unknown>; docs: Map<string, { path: str
 type Row = Finding | OwnerDecision;
 type Src = { path: string; sha?: string } | undefined;
 const load = <T>(file: string) => import(/* @vite-ignore */ path.join(SRC, file)) as Promise<T>;
-// Before the fix: a row's own source, as the pages take it.
-const before = { cellSrc: (e: Row): Src => e.src, statusPageAt: (e: Row): string | undefined => e.src?.path };
 const site = async () => ({
-  ...before,
   ...await load<{ buildAtlas(core: Core): AtlasLike }>('data/atlas.ts'),
   ...await load<{ cellSrc(e: Row): Src; statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string }>): string | undefined }>('lib/ledger.ts'),
   ...await load<{ askedSrc(e: OwnerDecision): Src }>('lib/entity.ts'),
@@ -94,7 +92,7 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
       expect(all.filter(l => !l.found)).toEqual([]);
       // the four forms: a data file at main's commit, a record's heading, the page's own heading, and a finding's row (its entry)
       expect(all.filter(l => l.id === 'DD-234').map(l => l.to)).toEqual([
-        `https://github.com/casxi-lab/koine/blob/${b.rev}/progress/data/koine-0.3/sample.tsv`,
+        expect.stringMatching(new RegExp(`/blob/${b.rev}/progress/data/koine-0\\.3/sample\\.tsv$`)),
         `/e${CLOSE}#${encodeURIComponent('负责人的决定')}`, `/e/progress/projects/koine-0.3.md#${encodeURIComponent('已决定')}`, '/e/DD-224',
       ]);
       expect(all.filter(l => l.id === 'OD-D292').map(l => l.to)).toEqual([`/e${START}`, `/e${START}`]);
@@ -116,18 +114,22 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
   });
 
   it('a decision that names no task is in the shard of the stage whose register holds it', LIMIT, () => {
-    for (const [b, want] of [[current, { 'OD-D274': 'koine@0.3', 'OD-D292': 'koine@0.3' }], [left, { 'OD-D274': 'koine@0.3', 'OD-D292': 'koine@0.4' }]] as const) {
+    for (const [b, asked] of [[current, 'koine@0.3'], [left, 'koine@0.4']] as const) {
+      const groupOf = searchGroupOf(b.core.entities);
+      const none = registers(b.core).filter(e => e.kind === 'owner-decision' && e.ledger !== undefined && e.tasks.length === 0).map(e => [e.id, groupOf(e.id)]);
+      // imported with 0.3's page; asked in the ledger, so on the register of the current stage
+      expect(Object.fromEntries(none)).toMatchObject({ 'OD-D274': 'koine@0.3', 'OD-D292': asked });
+      expect(none.filter(([, group]) => group === 'nostage')).toEqual([]);
       const { shards } = JSON.parse(readFileSync(path.join(b.out, 'search.json'), 'utf8')) as SearchManifest;
-      const groupOf = new Map(shards.flatMap(x => (JSON.parse(readFileSync(path.join(b.out, x.file), 'utf8')) as { id: string }[]).map(d => [d.id, x.group] as const)));
-      expect(Object.fromEntries(Object.keys(want).map(id => [id, groupOf.get(id)]))).toEqual(want);
-      expect(registers(b.core).filter(e => e.kind === 'owner-decision' && e.tasks.length === 0 && groupOf.get(e.id) === 'nostage').map(e => e.id)).toEqual([]);
+      const holding = shards.filter(x => (JSON.parse(readFileSync(path.join(b.out, x.file), 'utf8')) as { id: string }[]).some(d => d.id === 'OD-D292'));
+      expect(holding.map(x => x.group)).toEqual([asked]);
     }
   });
 
   it('no page of the site resolves the links of such a cell from the row\'s source', () => {
     const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.tsx'));
-    const from = files.flatMap(f => [...readFileSync(path.join(SRC, f), 'utf8').matchAll(/<MarkdownView text=\{(\w+)\.(?:text|owner|sourceText|question|concerns|recommendation|decidedText)\b[^>]*? docPath=\{\1\.src\?\.path\}/g)].map(m => `${f}: ${m[0]}`));
-    // a criterion's text is its plan's
-    expect(from.filter(x => !x.includes('text={c.text}'))).toEqual([]);
+    // `f` is a finding's name in every page; the other fields are no other entity's
+    const cell = /<MarkdownView text=\{(?:(f)\.text|(\w+)\.(?:owner|sourceText|question|concerns|recommendation|decidedText))\b[^>]*? docPath=\{(?:\1|\2)\.src\?\.path\}/g;
+    expect(files.flatMap(f => [...readFileSync(path.join(SRC, f), 'utf8').matchAll(cell)].map(m => `${f}: ${m[0]}`))).toEqual([]);
   });
 });

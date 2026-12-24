@@ -20,6 +20,7 @@ import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { askedSrc } from '@/lib/entity';
 import { mdToPlain } from '@/lib/format';
+import { cellSrc } from '@/lib/ledger';
 import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
@@ -355,7 +356,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
         <div className="min-w-0 rounded-lg bg-wash px-3 py-2 text-[13px] text-ink-2">
           <div className="mb-0.5 text-xs text-ink-3">结论（原文）</div>
           <Clamp lines={2}>
-            <MarkdownView text={o.decidedText} docPath={o.src?.path} sha={o.src?.sha} inline />
+            <MarkdownView text={o.decidedText} docPath={cellSrc(o)?.path} sha={cellSrc(o)?.sha} inline />
           </Clamp>
         </div>
       )}
