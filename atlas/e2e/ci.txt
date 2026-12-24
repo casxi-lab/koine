@@ -29,6 +29,7 @@ palette.spec.ts
 refresh.spec.ts
 roadmap.spec.ts
 smoke.spec.ts
+task-live.spec.ts
 
 overview.spec.ts › home renders (light)
 overview.spec.ts › home renders (dark)
@@ -59,8 +60,14 @@ task.spec.ts › f00t01 renders (light)
 task.spec.ts › f00t01 renders (dark)
 task.spec.ts › f00t03 renders (light)
 task.spec.ts › f00t03 renders (dark)
+task.spec.ts › f00t02 renders (light)
+task.spec.ts › f00t02 renders (dark)
+task.spec.ts › f01t00 renders (light)
+task.spec.ts › f01t00 renders (dark)
 task.spec.ts › kalyx-t00 renders (light)
 task.spec.ts › kalyx-t00 renders (dark)
+task.spec.ts › kalyx-t01 renders (light)
+task.spec.ts › kalyx-t01 renders (dark)
 task.spec.ts › milestone renders (light)
 task.spec.ts › milestone renders (dark)
 task.spec.ts › checkpoint renders (light)
@@ -69,7 +76,11 @@ task.spec.ts › criterion renders (light)
 task.spec.ts › criterion renders (dark)
 task.spec.ts › criterion-open renders (light)
 task.spec.ts › criterion-open renders (dark)
+task.spec.ts › task page answers what a task produced, registered and ticked
+task.spec.ts › view state lives in the URL
 task.spec.ts › active, blocked and planned tasks say so
+task.spec.ts › section nav jumps and follows the scroll
+task.spec.ts › edge cases render without errors
 task.spec.ts › milestone, criterion and checkpoint pages link back to tasks
 task.spec.ts › as of a past day the task and milestone pages show that day
 
@@ -114,20 +125,6 @@ timeline.spec.ts › 开工 and 关闭 count the extractor’s marks; compare co
 #   overview.spec.ts › version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions
 #   overview.spec.ts › project page: state as on the status page, README drift noted
 #   overview.spec.ts › version relations: timing clauses apart, target-scope summaries marked and expandable
-#
-# koine/0.4/A01/T01 (task page, pull request page)
-#   task.spec.ts › f04t08 renders (light)
-#   task.spec.ts › f04t08 renders (dark)
-#   task.spec.ts › f00t04 renders (light)
-#   task.spec.ts › f00t04 renders (dark)
-#   task.spec.ts › kyto-t00 renders (light)
-#   task.spec.ts › kyto-t00 renders (dark)
-#   task.spec.ts › v00t00 renders (light)
-#   task.spec.ts › v00t00 renders (dark)
-#   task.spec.ts › task page answers what a task produced, registered and ticked
-#   task.spec.ts › view state lives in the URL
-#   task.spec.ts › section nav jumps and follows the scroll
-#   task.spec.ts › edge cases render without errors
 #
 # koine/0.4/A01/T02 (timeline, the queue of decisions waiting for the owner, bottom bar on phones)
 #   timeline.spec.ts › default period, cards, feed (light)

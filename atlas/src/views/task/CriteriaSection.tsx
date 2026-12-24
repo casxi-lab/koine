@@ -53,8 +53,11 @@ function columnHead(col: MatrixColumn): string {
 /** Anchor of a record node in the 批次 timeline (BatchTimeline nodeAnchors). */
 const recordAnchor = (id: EntityId) => `record-${id.split('/').pop()?.replace(/\.md$/, '') ?? id}`;
 
-const FILTERS = ['all', 'open', 'checked'] as const;
+const FILTERS = ['all', 'open', 'pending', 'checked'] as const;
 type CritFilter = (typeof FILTERS)[number];
+
+/** Ticked by a record that has not been judged yet, as the ledger has it now. */
+const waiting = (r: CriterionRow): boolean => r.live === true && r.c.ledger?.state === 'pending';
 
 export function CriteriaSection({
   task, rows, selectedBatch, onSelectBatch,
@@ -63,9 +66,10 @@ export function CriteriaSection({
   const sum = criteriaSummary(rows);
   const live = task.work === 'IN PROGRESS' || task.active === true;
   const shown = useMemo(
-    () => rows.filter(r => (filter === 'all' ? true : filter === 'open' ? !r.checked : r.checked)),
+    () => rows.filter(r => (filter === 'all' ? true : filter === 'open' ? !r.checked : filter === 'pending' ? waiting(r) : r.checked)),
     [rows, filter],
   );
+  const pending = rows.filter(waiting).length;
   const columns = useMemo(() => rows[0]?.cells.map(x => x.col) ?? [], [rows]);
 
   return (
@@ -96,6 +100,7 @@ export function CriteriaSection({
             options={[
               { value: 'all', label: `全部 ${rows.length}` },
               { value: 'open', label: `未勾选 ${rows.length - sum.checked}` },
+              ...(pending > 0 ? [{ value: 'pending' as const, label: `待证 ${pending}` }] : []),
               { value: 'checked', label: `已勾选 ${sum.checked}` },
             ]}
           />
@@ -114,7 +119,7 @@ export function CriteriaSection({
           )}
           {shown.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-3">
-              {filter === 'open' ? '所有判据都已勾选。' : '还没有勾选的判据。'}
+              {filter === 'open' ? '所有判据都已勾选。' : filter === 'pending' ? '没有待证的判据。' : '还没有勾选的判据。'}
             </p>
           ) : (
             <ol className="overflow-hidden rounded-xl border border-line bg-surface" data-list="criteria">
@@ -271,7 +276,7 @@ function CriteriaMatrix({ rows, columns, selected, onSelect }: { rows: Criterion
             </tr>
           </tfoot>
         </table>
-        {offBatch && <p className="mt-1.5 max-w-md text-[11px] leading-snug text-ink-3">虚线列是批次之外勾选判据的记录（开工记录已取得的结果、决策记录的分节判据行等）。</p>}
+        {offBatch && <p className="mt-1.5 max-w-md text-[11px] leading-snug text-ink-3">虚线列是批次之外勾选判据的记录（开工记录已取得的结果、决策记录的分节判据行等）{rows[0]?.live && '，也有刚合并、这里的数据还没有的'}。</p>}
       </div>
       <BatchDigest columns={columns} keys={keys} selected={selected} onSelect={select} />
       </div>
@@ -427,7 +432,8 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
             <span className={cn('font-medium', emphasise ? 'text-ink-1' : 'text-ink-2')}>{emphasise ? '待勾选' : '未勾选'}</span>
           )}
           {c.ledger && <LedgerState c={c} />}
-          {checked && <RecordChip id={checked.record} />}
+          {r.live && c.ledger?.reason && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]" data-testid="criterion-reason">驳回的原因：{c.ledger.reason}</span>}
+          {checked?.record && <RecordChip id={checked.record} />}
           {checked?.prs.map(p => (
             <EntityChip key={p} id={p} size="sm" showTitle={false} />
           ))}

@@ -3141,11 +3141,21 @@ project.
   reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit, stages)`, then
   `view(spec, commit, state, events)`; the reconciler and the mirror ask for the stages of the
   effectivity table too: Reconciler, `decide.ts`).
+- `shared/ledger/advance.ts` (koine/0.4/A01/T01) says what can be done of a task now, for its page and for what
+  is to act on it later; the agent does not import it. `advanceOf` takes the step from `nextSteps` and never
+  judges one of its own: it gives the action (start, open a batch, close, write the stop record, check the stage
+  gate; `null` for any other step) and the rules taken apart, one condition each with what it rests on, in the
+  rules' order, only those that apply to the step. The first that fails is the step's reason. `defaultCrew`
+  suggests the agents and their tiers, from the task's last `batch.open` or else what is usual, and says which.
+  `advanceBrief` is the full text for the session that is to do it: the same input gives the same text, without
+  a time in it, and what neither the ledger nor the plan holds stands in its last part as something to ask.
 
-Tests: `tests/ledger/next.test.ts` (samples of each rule, each project's cell and the 下一步 items),
-`tests/ledger/plan.test.ts` (the plan read from a temporary repository, the agent's guards, the
-reconciler's plan at each commit, T56 and the same slots in the agent, the export and the
-extractor's switched path), `tests/join/join.test.ts` and `tests/join/lines.test.ts` (the extractor).
+Tests: `tests/ledger/advance.test.ts` (the conditions against the step over every pair of states, the agents,
+the full text of each action in `tests/fixtures/advance/`), `tests/ledger/next.test.ts` (samples of each rule,
+each project's cell and the 下一步 items), `tests/ledger/plan.test.ts` (the plan read from a temporary
+repository, the agent's guards, the reconciler's plan at each commit, T56 and the same slots in the agent, the
+export and the extractor's switched path), `tests/join/join.test.ts` and `tests/join/lines.test.ts` (the
+extractor).
 
 ### Export and the key directory
 
@@ -4316,8 +4326,9 @@ An open page follows the ledger and a few facts beside it without loading again 
   network, the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's
   and starts the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
-  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark and
-  [the board of the overview](#the-board-of-the-overview). The other pages still read the bundle.
+  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark,
+  [the board of the overview](#the-board-of-the-overview) and [the page of a task](#the-page-of-a-task). The
+  other pages still read the bundle.
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
   `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
@@ -4387,6 +4398,37 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
+
+### The page of a task
+
+The page of a task whose project is switched (`/e/<task id>`) has two blocks in its header (koine/0.4/A01/T01):
+进度, how far its batch is and whom it waits for, and 下一步, what can be done next. `src/board/task.ts` works
+them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
+
+| What | From |
+| --- | --- |
+| 批 k/N, the phase, whom it waits for, the pull requests and their checks | the task's row on the overview (`board()`) |
+| the 8 phases (批内阶段) and their times; whether a review is out; the reason of a rejection | the projection's phase, and `recent` |
+| the criteria of the batch in flight, or of the next one | `batchPlan`, and their texts in the bundle |
+| each criterion's state: 生效, 待证, 驳回, 未勾 | the projection |
+| the step, its conditions, the agents and the full text | `shared/ledger/advance.ts` |
+
+- The state, the count of criteria, the matrix and the filters of the whole page are the projection's too
+  (`live.ts`, `ledgerRows` of `model.ts`), so that the page says one thing. The status page's 下一步 item and
+  the last node of 批次 are not shown then. An event of another task does not draw the page again.
+- A phase before the present one is done where an event of it is found, 没有经过 where the events go back to the
+  batch's opening without one, and 没有读到 where they do not go back that far. A task whose budget counts 批
+  (koine's own documents) has neither `implementing` nor `recording`.
+- The button is there and shut: signing is not built. One that could be pressed has the action's name and a
+  lock, any other is grey with the reason beside it.
+- Two things lag. What a record says (the plan of the batches, the limits of review, the budget used) and the
+  criteria's texts come with the next bundle. The times of the phases, the reasons and the agents of the last
+  batch are in the last 500 events or not at all; the page says what it did not read.
+- Without a projection, for a project that is not switched, for a task the plan does not have and on a past day
+  the page is as the bundle has it.
+
+Tests: `tests/site/task-board.test.ts` (on `tests/fixtures/board/task-sample.ts`, which has every phase, every
+state of a criterion and every step the ledger can give) and `e2e/task-live.spec.ts` (the page itself).
 
 ### Shadow comparison
 
