@@ -27,3 +27,26 @@
 16. ADR 改了某条规则：规则页、模板、检查脚本与测试在同一个 PR 中改（[`docs/governance/metadata.md`](../../../docs/governance/metadata.md) 页首一段）。
 17. 影响其他项目写法的：送审之前征询各项目会话，合并之前告知；koine 能改到什么程度见 [`plans/koine.md#项目边界`](../../../plans/koine.md#项目边界)。未切换的项目照旧只在消息与记录中征询、告知；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，征询另写 `notice.send`（`--kind consult`），合并前告知写 `--kind pre-merge`，对方答复为 `notice.ack`（[`docs/governance/metadata.md#告知与回执`](../../../docs/governance/metadata.md#告知与回执)）。
 18. 合并之前的审查调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）；合并要不要负责人批准，照本项目交付计划“任务行与执行”中的“合并”一条（koine 的 ADR 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 的“决策任务”一条：只记录负责人已经答过的内容、审查没有中级以上意见的由会话合并，OD-D683 第 1 题）；未切换的项目批内阶段不另记；[已切换](../../../docs/governance/tracking.md#台账生效表)的项目，要批准的在请负责人批准时写 `batch.phase … --phase awaiting-owner`、批准之后写 `--phase ready`，不必批准的在 CI 与审查都过之后写 `--phase ready`（[`docs/governance/metadata.md#批内阶段`](../../../docs/governance/metadata.md#批内阶段)）；随附的历史记录调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）写。
+
+## 实例化下一版
+
+[已切换](../../../docs/governance/tracking.md#台账生效表)的项目建下一版的计划时，照下面的先后做。什么时候可以实例化，照本项目交付计划讲版本与滚动实例化的一节（如 [`plans/koine.md#版本`](../../../plans/koine.md#版本)）；由谁批准，照“合并”一条。取号与写台账都由项目会话做（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“写台账”一段）。
+
+### 合并之前
+
+20. 上一版先过门，检查点记录先合并。旧阶段没用完的号可以留着接着用；要作废的，`id.void` 在这之后、实例化合并之前写，实例化一合并就写不进了（守卫答 `void-too-early`；[`docs/governance/metadata.md#编号与租约`](../../../docs/governance/metadata.md#编号与租约) 中“作废”一条）。
+21. 问负责人，问法同第 14 步。取号的不是提问的会话时，回答文件与各稿的新号先写占位，由项目会话一次填入；回答文件的 SHA-256 在编号填完之后再算，算过就不再改它（[`docs/governance/metadata.md#负责人的回答文件`](../../../docs/governance/metadata.md#负责人的回答文件)）。
+22. 项目会话把决定写进台账，等导出写出这些号，记录再引用它们（[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。
+
+### PR 之中
+
+23. 同一个 PR 里改：新阶段计划；新阶段的状态页，直接写成指向页，例外节照抄仍在用的行（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；台账生效表的“阶段”与进度总览的链接（[`docs/governance/tracking.md#台账生效表`](../../../docs/governance/tracking.md#台账生效表)）；目标全集与交付计划版本表里这一版的一行；由任务数、依赖或预算算出来的各处，照第 4 步所引的表逐处找。实例化记录手写，`kind` 为 `instantiation`（[`docs/governance/metadata.md#历史记录`](../../../docs/governance/metadata.md#历史记录)），`record new` 没有这个种类。
+24. 旧发现逐条写明去向。当场处置的列进实例化记录的 `resolves`。要延后的，`instantiation` 没有 `defers` 这个键，在同一个 PR 另写一份不带 `task` 的 `plan-change` 记录（第 5 步）来写（[`docs/governance/metadata.md#发现`](../../../docs/governance/metadata.md#发现) 中“处置”一条）。交给新任务的，这时只写在正文或数据文件里，事件等第 28 步。
+25. 交付计划的版本表每行写全文。以前后面版本写“同上”，会随前一行被读成已实例化；各项目的版本表现在都没有这样的行，不用再处理。
+26. 负责人批准实例化的回答也要登决定编号，所以批准之后还有一次补提交：登号，等导出写出，补进记录，再过一次 `check`，然后进合并队列（第 11 步）。
+
+### 合并之后
+
+27. 等 `ledger` 分支写出新阶段的快照目录，核对 `tasks.tsv` 的行数等于计划的任务数（[`docs/governance/metadata.md#t56-台账快照任务`](../../../docs/governance/metadata.md#t56-台账快照任务)）。
+28. 旧发现交给新任务的，这时写：OPEN 的写 `finding.assign`，DEFERRED 的写 `finding.reopen`。合并之前写会被拒，新任务还不在 main 的计划里（守卫答 `plan-unknown`；[`docs/governance/metadata.md#发现`](../../../docs/governance/metadata.md#发现)）。活动位数不用初值的写 `slots.set`，写明 `--stage`（[`docs/governance/metadata.md#事件`](../../../docs/governance/metadata.md#事件)）。
+29. 旧阶段登记的、仍 OPEN 的发现与没有答的决定，新阶段的渲染页上不列；看快照的 `findings.tsv`、`decisions.tsv`，或看站点。
