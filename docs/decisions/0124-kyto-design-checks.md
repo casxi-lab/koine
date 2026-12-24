@@ -5,12 +5,12 @@ status: accepted
 projects: [kyto]
 relations:
   - {type: partially-supersedes, adr: ADR-0048, part: "决策 1 的 KiCad 版本号；决策 2 的 KiCad 版本、容器的清单摘要与所用的容器变体"}
-  - {type: revises, adr: ADR-0031, part: "决策 13 的一句：仓库检查只认托管 CI 的 `cargo xtask check` 收据"}
+  - {type: revises, adr: ADR-0031, part: "决策 13 的一句：仓库检查只认托管 CI 的 cargo xtask check 收据"}
   - {type: implements, adr: ADR-0047, part: "决策 4 的作业名、是否必过与护栏 4 认哪些收据"}
   - {type: implements, adr: ADR-0048, part: "决策 2 的 Python 小版本与库的固定、决策 3 的 STEP 与 3MF 怎样判"}
 delivers: ["kyto/0.2/E00/T00#D5"]
 concludes: ["OD-M43", "OD-M46"]
-basis: [progress/history/kyto/2026-12-23-e00-t00-start.md, progress/data/kyto-0.2/e00-t00-readings.tsv]
+basis: [progress/history/kyto/2026-12-23-e00-t00-start.md]
 ---
 
 # ADR-0124：kyto 设计文件的检查（作业 `design files`、KiCad 10.0.9、库的固定与导出的判法）
