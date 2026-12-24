@@ -92,8 +92,8 @@ function build(spec: TableSpec | undefined): Vocab {
     findingStates, legacyFindingStates, sampleStates: new Set(spec?.enumeration('样件状态') ?? []),
     projectStates: new Map((spec?.enumeration('项目状态') ?? []).filter(s => Object.hasOwn(PROJECT_STATE_OF, s)).map(s => [s, PROJECT_STATE_OF[s]])),
     findingProjects, decisionProjects,
-    findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,3}$`),
-    decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
+    findingId: new RegExp(`^(?:${alt([...findingProjects.keys()])})-\\d{2,4}$`),
+    decisionId: new RegExp(`^OD-(?:${alt(letters)})\\d{2,4}$`),
     ids: { repos: (spec?.repoKeys ?? []).map(k => k.key), findings: [...findingProjects.keys()], decisions: letters, staged: [...names.staged] },
     projects: names.all,
     untypedProjects: names.notProjects,
@@ -124,8 +124,8 @@ export function liveIds(archived: ReadonlySet<string>, v: Vocab = vocab()): { fi
   const live = <K>(m: ReadonlyMap<K, ProjectId>) => [...m].filter(([, p]) => !archived.has(p)).map(([k]) => String(k));
   const letters = live(v.decisionProjects).filter(l => l !== '' && v.ids.decisions.includes(l));
   return {
-    finding: new RegExp(`^(?:${alt(live(v.findingProjects))})-\\d{2,3}$`),
-    decision: new RegExp(`^OD-(?:${alt(letters)})\\d{2,3}$`),
+    finding: new RegExp(`^(?:${alt(live(v.findingProjects))})-\\d{2,4}$`),
+    decision: new RegExp(`^OD-(?:${alt(letters)})\\d{2,4}$`),
   };
 }
 
@@ -134,7 +134,7 @@ export function liveIds(archived: ReadonlySet<string>, v: Vocab = vocab()): { fi
  * whose letter (none: System's) is a frozen or archived project's (lib/legacy.ts).
  */
 export function archivedId(id: string, archived: ReadonlySet<string>, v: Vocab = vocab()): boolean {
-  const d = /^OD-([A-Z]?)\d{2,3}$/.exec(id);
+  const d = /^OD-([A-Z]?)\d{2,4}$/.exec(id);
   if (d) return archived.has(v.decisionProjects.get(d[1]) ?? '');
   const f = /^([A-Z]{2})-\d+$/.exec(id);
   return f !== null && archived.has(v.findingProjects.get(f[1]) ?? '');
