@@ -4,13 +4,18 @@
 // (data-timeline-2/3, data-registers-10); the last row of a deleted owner decision as main.ts reads
 // it (readHistoricalRegisters). Every page here is invented.
 
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { cachePath } from '../../extractor/lib/cache.ts';
 import type { ExtractCtx } from '../../extractor/lib/context.ts';
-import type { GitChange, GitCommit } from '../../extractor/lib/git.ts';
+import type { GitChange, GitCommit, GitRepo } from '../../extractor/lib/git.ts';
 import { ZERO_SHA } from '../../extractor/lib/git.ts';
+import { LEGACY_FINGERPRINT, tableSpec } from '../../extractor/lib/spec.ts';
 import { readHistoricalRegisters } from '../../extractor/main.ts';
 import type { StatusPart } from '../../extractor/sources/status.ts';
-import { parseStatusSnapshot, recordHead, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
+import { gitReplayIO, parseStatusSnapshot, recordHead, replayHistory, type RecordHead, type ReplayIO, type TimelineResult } from '../../extractor/timeline.ts';
+import { tempDir } from '../lib/temp-repo.ts';
 
 const blob = (n: number) => n.toString(16).padStart(40, 'b');
 const sha = (n: number) => n.toString(16).padEnd(40, 'c');
@@ -66,16 +71,35 @@ describe('parseStatusSnapshot registers', () => {
     ]);
   });
 
-  it('takes three-digit owner-decision rows; a four-digit id is od-bad-id (OD-D108)', () => {
-    // OD_ID: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+  it('takes owner-decision rows of three and four digits; a five-digit id is od-bad-id', () => {
+    // OD_ID: owner-decision ids take 2–4 digits (docs/governance/metadata.md#引用的写法; OD-D108, koine/0.4/A00/T00 D5).
     const text = [
-      page('koine 0.2 阶段：当前状态', [], ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |']),
+      page('koine 0.2 阶段：当前状态', [], ['| OD-D109 | 甲还是乙 | `koine/0.2/A00/T01` D1 | 推荐甲 |', '| OD-D1000 | 丙 | — | — |', '| OD-D10000 | 丁 | — | — |']),
       '### 已决定', '', '| 编号 | 决定日期 | 结论 | 记入 |', '| --- | --- | --- | --- |',
       '| OD-D99 | 2026-11-28 | 甲 | — |', '| OD-D108 | 2026-11-28 | 放宽为 2–3 位数字 | — |', '',
     ].join('\n');
     const s = parseStatusSnapshot(text);
-    expect(s.ods.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D99', 'decided'], ['OD-D108', 'decided']]);
-    expect(s.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D1000"']);
+    expect(s.ods.map(o => [o.id, o.state])).toEqual([['OD-D109', 'open'], ['OD-D1000', 'open'], ['OD-D99', 'decided'], ['OD-D108', 'decided']]);
+    expect(s.diagnostics.filter(d => d.code === 'od-bad-id').map(d => d.message)).toEqual(['owner decision id "OD-D10000"']);
+  });
+
+  it('is not taken from a cache that parser version 6 wrote, which knew no four-digit decision', async () => {
+    const tmp = tempDir('timeline-cache');
+    const before = process.env.ATLAS_CACHE;
+    process.env.ATLAS_CACHE = tmp.dir;
+    try {
+      const version = `6:${tableSpec()!.fingerprint}:${LEGACY_FINGERPRINT}`;
+      const file = cachePath('timeline-page', blob(1), version)!;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ version, value: { rows: [], findings: [], ods: [], checkpoints: [], diagnostics: [] } }));
+      const repo = { readBlob: async () => page('koine 0.3 阶段：当前状态', [], ['| OD-D1000 | 甲还是乙 | — | 推荐甲 |']) } as unknown as GitRepo;
+      const read = await gitReplayIO(repo).page(blob(1), 'progress/projects/koine-0.3.md');
+      expect(read.ods.map(o => o.id)).toEqual(['OD-D1000']);
+    } finally {
+      if (before === undefined) delete process.env.ATLAS_CACHE;
+      else process.env.ATLAS_CACHE = before;
+      tmp.remove();
+    }
   });
 });
 
