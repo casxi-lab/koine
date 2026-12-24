@@ -1,5 +1,5 @@
 surface	what	size	verdict
-pull_text	PR 的标题、正文与正文的编辑历史	11 个 PR，6 个改过正文，共 13 个版本（7 次编辑）	没有命中
+pull_text	PR 的标题、正文与正文的编辑历史	11 个 PR，其中 6 个改过正文（这几个共 13 个版本、7 次编辑）	没有命中
 pull_pages	PR 的差异页、提交页与时间线	11 个 PR	差异页有 1 处 kyklo 的仓库路径（去掉它的那次改动），同旧提交，负责人接受；另有已写明不算的徽标路径与测试数据
 review	评审、评审意见与评论	0	没有
 run_log	Actions 的运行日志	41 次运行，41 份日志	没有命中；/home/runner 是 GitHub 托管机器的目录
