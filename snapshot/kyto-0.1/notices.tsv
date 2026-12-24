@@ -34,3 +34,4 @@ seq	kind	about	to	acked
 10817	consult	docs/decisions/0100-kyto-landscape-keyboard-decision.md	kosmo;krino	kosmo;krino
 11141	consult	docs/architecture/interfaces.md	kosmo;krepi	kosmo;krepi
 11146	shared-page	koine#1743	kalyx;kamp;koine;kosmo;krepi;krino;kyklo	kamp;krepi
+11166	pre-merge	koine#1743	koine;kosmo;krepi;krino	-
