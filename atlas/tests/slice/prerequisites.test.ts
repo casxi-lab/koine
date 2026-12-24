@@ -258,6 +258,18 @@ describe('prerequisite segments', () => {
     expect(s.keptBytes).toBeLessThanOrEqual(CAP);
   });
 
+  it('over the cap, keeps the rows whole and cuts the dependencies (DD-375)', async () => {
+    // X's plan row filled to the cap: what D waits on is kept, the row of its dependency is not.
+    const big = PLAN.map((l, i) => (i === 15 ? `| ${X} | ${'x'.repeat(CAP)} | — | D1：读出。 | — | S |` : l));
+    const docs = KDOCS.map(d => (d.entity.id === KPLAN ? doc(KPLAN, big) : d));
+    const over = await bundle('koine-dep-over', [...KENTITIES.filter(e => e.id !== KPLAN), docs[0].entity], docs, KEDGES);
+    const s = await json(D, over);
+    expect(prereqs(s)).toEqual([
+      { kind: 'prerequisite', id: `${D}#D1`, prerequisite: { waiting: [`${D}#D1`], on: [`${X}#D1`], relation: 'criterion-prereq' }, ...line(KPLAN, big, 10) },
+    ]);
+    expect(s.segments.filter(x => x.kind === 'dependency').map(x => [x.part, x.cut])).toEqual([['row', 'dropped'], ['status', 'dropped'], ['record', 'dropped']]);
+  });
+
   it('leaves the slices of tasks without prerequisite rows as they were, byte for byte', async () => {
     // Without the edges, the same bundle: no prerequisite segments anywhere.
     const none = await bundle('koine-none', KENTITIES, KDOCS, KEDGES.filter(e => e.kind === 'depends'));

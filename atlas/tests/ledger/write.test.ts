@@ -28,7 +28,7 @@ import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
-import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
+import { answerText, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
 
@@ -290,6 +290,58 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
       expect(p.code, p.text).toBe(0);
       expect(p.text).toContain('"file": "koine-03/owner-answers-od-d2.json"');
       expect(p.text).toContain(`"sha256": "${sum}"`);
+    }
+  });
+});
+
+describe('decision.answer: the answer file keeps the key table of 负责人的回答文件 (koine/0.4/A05/T03 D4)', () => {
+  const FILE = 'koine-03/owner-answers-koine-20261207T1200Z.json';
+  const ANSWER = ['decision.answer', 'OD-D02', '--answer', 'a', '--answered-by', 'owner', '--file', FILE];
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+  /** OD-D02 asked, and `text` as its answer file in the project group's artifacts directory (beside the worktrees). */
+  async function asked(text: string): Promise<{ s: Setup; put(t: string): void }> {
+    const s = setup();
+    await seed(s);
+    const open = await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    expect(open.code, open.text).toBe(0);
+    const at = path.join(s.root, 'artifacts', FILE);
+    mkdirSync(path.dirname(at), { recursive: true });
+    const put = (t: string) => writeFileSync(at, t);
+    put(text);
+    return { s, put };
+  }
+  /** The draft a preview printed with --json for the answer file `text` (one from before the file was judged, or its keys changed). */
+  function drafted(s: Setup, text: string): string {
+    const event = { type: 'decision.answer', subject: 'OD-D02', id: 'draft-od-d02-000001', payload: { answer: 'a', answered_by: 'owner', file: FILE, sha256: sha(text) } };
+    writeFileSync(path.join(s.koine, 'draft.json'), JSON.stringify({ ok: true, outcomes: [{ index: 0, status: 'preview', id: event.id, event }] }));
+    return 'draft.json';
+  }
+
+  it('a file that lacks a key is refused, the key named, by the preview as by --write; nothing is written (DD-320)', async () => {
+    const good = (JSON.parse(answerText()) as { answers: unknown[] }).answers[0];
+    // without `task`, as kalyx's files were; and without two keys of its second question
+    for (const [text, why] of [[answerText({ task: undefined }), 'task missing or not text'], [answerText({ answers: [good, { header: '第二题', answer: 'b' }] }), 'answers item 2 lacks question, options']] as const) {
+      const { s } = await asked(text);
+      const at = s.server.events.length;
+      for (const write of [[], ['--write']]) {
+        const r = await tool(s, withKoine(s, [...ANSWER, ...write]));
+        expect(r.code, r.text).toBe(1);
+        expect(r.text).toContain(why);
+        expect(s.server.events.length).toBe(at);
+      }
+    }
+  });
+
+  it('a draft (submit --draft) of a file that lacks a key is refused alike (DD-320)', async () => {
+    const text = answerText({ task: undefined });
+    const { s } = await asked(text);
+    const at = s.server.events.length;
+    for (const write of [[], ['--write']]) {
+      const r = await tool(s, withKoine(s, ['submit', '--draft', drafted(s, text), ...write]));
+      expect(r.code, r.text).toBe(1);
+      expect(r.text).toContain('task missing or not text');
+      expect(s.server.events.length).toBe(at);
     }
   });
 });
