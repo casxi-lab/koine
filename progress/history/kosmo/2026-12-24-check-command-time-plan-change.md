@@ -5,10 +5,10 @@ tasks: [kosmo/0.3/F08, kosmo/0.3/F08/T02, kosmo/0.3/F08/T01, kosmo/0.3/P00/T00]
 baseline: [koine@494f0154, kosmo@57d9a80d]
 answers: [kosmo-20261224T1449Z]
 absorbs: [UD-212]
-reviews: [{round: 1, role: review, commit: koine@84487f47ea045779b2ec6efaf9e3fe7bb17f6201, verdict: changes, sha256: d5e7d03c607d1f9491463f4478e7d6ab614941930f9d961c2e4fb7f1289a8b09, pr: koine#1941}]
+reviews: [{round: 1, role: review, commit: koine@84487f47ea045779b2ec6efaf9e3fe7bb17f6201, verdict: changes, sha256: d5e7d03c607d1f9491463f4478e7d6ab614941930f9d961c2e4fb7f1289a8b09, pr: koine#1941}, {round: 1, role: verify, commit: koine@ed89bb1da901a425e9d553fba910f677c5425e80, verdict: pass, sha256: f2baa793f496103dc4d5cbed6688889d0e61bd18329f5f8d8a95e03bbaf020bc, pr: koine#1941}]
 artifacts: [progress/data/kosmo-0.3/check-command-time-plan-change.tsv]
 artifact_rows: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: 55}
-artifact_sha256: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: 34ccd55a81cd0bdd180ff9d107100bd0d29f83318011ad5aed5f3103fd257a9a}
+artifact_sha256: {progress/data/kosmo-0.3/check-command-time-plan-change.tsv: 0116adc0a602cf98d663fb9b778dbad74540588e196cad1af5d74dff8de6cf6c}
 ---
 
 # 计划变更记录：加 `kosmo/0.3/F08/T02`，拆开 CI 里最长的一条测试命令
@@ -35,7 +35,7 @@ UD-212：`framework` 的默认测试（`cargo test --workspace`，不带调用�
 - **时间花在哪里。** 运行 51659811163 的日志里，编译约 100 s，运行测试二进制约 126 s，文档测试约 20 s。先编译、再照原样运行，成为两条各约 100 s 与 146 s 的命令；运行的一条不改，所以跑到的测试不会变。
 - **180 s 从哪里来。** 拆开后现在约是 100 s 与 146 s；180 s 给慢档之间的差别和先合进来的几个 PR 留约 34 s，离 240 s 的线还有 60 s。它不保证到版末都够：`framework` 的集成测试二进制（检查器的数法）`v0.2.0` 时 99 个，现在 118 个，照计划还要加 22 个；加这 19 个时，慢档从 141.7 s 涨到 243.2 s，每个约 5.3 s，其中运行与文档测试约 4.5 s，多半出在几个大的穷举上。照这样涨，版末运行的一条约 245 s，会再碰到 240 s 的线，但不到 300 s；越过时照 CI 时间一节再登记、再建行。
 - **为什么不拆成并行作业。** 整个检查现在 700–723 s，还没有越过 900 s 的线，越过时照 CI 时间一节另建一行；拆作业要多付一遍环境与编译的时间。
-- **为什么排第 25 位。** 现在可执行的不到 6 个，合并之后它就在活动位上，不用插到前面；它又属 `v0.3.0-dev.1`，所以排在这一组的末尾、`kosmo/0.3/P00/T00` 之前。
+- **为什么排第 25 位。** 现在可执行的不到 6 个，合并之后它就在活动位上，不用插到前面；它又属 `v0.3.0-dev.1`，所以排在这一组的 F 任务之后、`kosmo/0.3/P00/T00` 之前。
 
 ## 变更
 
@@ -43,7 +43,7 @@ UD-212：`framework` 的默认测试（`cargo test --workspace`，不带调用�
 | --- | --- | --- | --- |
 | [0.3 阶段计划](../../../plans/kosmo-0.3.md) `kosmo/0.3/F08/T02` | 没有 | 新增一行：S，1 PR，级 1，A0，依赖 `kosmo/0.3/F00/T02`，属 `v0.3.0-dev.1`，排第 25 位；原第 25–31 位各加 1 | CI 时间的 240 s 线；OD-U159 |
 | `kosmo/0.3/F08/T01` 的验收依赖 | 没有这一行 | 加 `kosmo/0.3/F08/T02` | 同上 |
-| CI 时间的 240 s 一行 | 处置只写 `desktop` 的探针遍 | 改为越线的那条命令；“0.3 末”一条补上 `framework` 默认测试的读数，写明 845 s 的估计偏低 | OD-U159 |
+| CI 时间的 240 s 一行 | 处置只写 `desktop` 的探针遍 | 改为越线的那条命令；“0.3 末”一条补上 `framework` 默认测试的读数，写明 845 s 的估计可能偏低 | OD-U159 |
 | 合并次序表 | 没有 `xtask/src/check.rs` | 加一行：新行只改一条命令，其余各行只往测试目标表加自己的条目，不分先后 | OD-U159 |
 | `kosmo/0.3/P00/T00` D3 | (2)(3)(4) 没有写重排的节点怎样数 | 指向 `kosmo/0.3/F02/T02` 的 [关闭记录](2026-12-24-f02-t02-close.md)，那里写了不数哪几样，(5)(6) 同；“不超过”后面的数照树上全部节点。公式不改 | OD-U159 |
 | 规模 | 31 个任务、82 个 PR，止损线 123 | 32 个、83 个，止损线 124；任务数比每版 30 个的指引多 2 个 | 随第一行 |
@@ -57,5 +57,5 @@ UD-212：`framework` 的默认测试（`cargo test --workspace`，不带调用�
 ## 核对
 
 - 脚本重算（护栏 9）：32 行，无环，链深 11（上限 12），跨里程碑移交最多 3 项，队列位次全部合依赖，图中的边与依赖列一致；PR 合计 83，`v0.3.0-dev.1` 26 行、69 个，前 14 位合计仍是 37。
-- 审查：级 0，1 人 1 轮，看 koine@`84487f47`，结论 changes（中 4、低 9，全部采纳）。报告在工件目录 `kosmo/0.3-line/plan-change-10/review/`。
+- 审查：级 0，1 人 1 轮，看 koine@`84487f47`，结论 changes（中 4、低 9，全部采纳）；同一人核对 1 次，看 koine@`ed89bb1d`，结论 pass（低 3，照给的字改了，由项目会话自己核过）。报告在工件目录 `kosmo/0.3-line/plan-change-10/review/`。
 - 告知：共享页面的告知写台账 `notice.send`，给 krepi、kalyx、kyto、krino 与 koine。没有别的项目按位次引用 kosmo 0.3 的行。
