@@ -1,6 +1,7 @@
 """Regenerate the atlas data bundle on a Mac and upload it to the server.
 
-One run (the launchd agent starts one every 10 minutes):
+One run (`--once`, `--force`, `--generator`, `--bundle`, `--dry-run`; the pusher launchd starts stays and does the same
+again and again, resident.py):
 
 1. Exit quietly unless the Repository volume is mounted: REPOSITORY_ROOT (default
    ~/Documents/Repository) must resolve onto a mounted volume, not the system disk.
@@ -34,6 +35,10 @@ One run (the launchd agent starts one every 10 minutes):
    exception) gives one error `ledger-review-failed` as its result.
 
 The state directory defaults to <root>/projects/calculator/artifacts/atlas-pusher.
+
+A bundle is made in <state>/work/next and moved to <state>/work/data when it is whole; the one before it stays in
+<state>/work/last until the next. One process at a time holds <state>/lock while it fetches, generates or uploads, and
+<state>/review.lock while its review of the ledger runs from the generator's checkout, which nobody changes meanwhile.
 
 A failed run changes nothing on the server's bundles; the next run tries again. A failed automatic
 run adds one to <state>/failures.json, keeps the failing command's whole output in
@@ -102,6 +107,7 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
 REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+GENERATE_TIMEOUT = 3600  # seconds for one bundle, by the one-off command or the resident generator (resident.py)
 REVIEW_TIMEOUT = 3600  # seconds; the extractor has the same limit (generate)
 REVIEW_EVERY = 3 * 3600  # seconds from the end of a review to the start of the next
 REVIEW_POLL = 600  # seconds between two looks at the site while a review runs; launchd's interval
@@ -117,6 +123,10 @@ class PushError(Exception):
     def __init__(self, message, detail=None, line=None, code=None):
         super().__init__(message)
         self.detail, self.line, self.code = detail, line, code
+
+
+class InvalidBundle(PushError):
+    """A bundle the server would refuse, or one that is not of what the mirrors hold."""
 
 
 class Stopped(BaseException):
@@ -152,6 +162,26 @@ def _text(value):
     return value or ""
 
 
+@contextlib.contextmanager
+def starting():
+    """For the start of a command and its entry in _RUNNING: a stop signal within the block raises nothing there (its
+    caller raises Stopped once it knows the command), unless the start failed. A stop signal while starting raised
+    nothing; if the start failed too, the stop must still end the run rather than the failure, which run_cmd turns into a
+    PushError."""
+    main = threading.current_thread() is threading.main_thread()
+    try:
+        if main:
+            _STOP["spawning"] = True
+        yield
+    except BaseException as e:
+        if _STOP["signal"] is not None and not isinstance(e, Stopped):
+            raise Stopped(_STOP["signal"]) from e
+        raise
+    finally:
+        if main:
+            _STOP["spawning"] = False
+
+
 def run_in_group(args, timeout, cwd=None, env=None):
     """subprocess.run(args, capture_output=True, text=True, timeout=timeout), with the command in a
     session and process group of its own. At the time limit the whole group gets SIGKILL and the
@@ -161,24 +191,12 @@ def run_in_group(args, timeout, cwd=None, env=None):
     (OSError) after a stop signal came, Stopped is raised instead, so the stop is not lost to a
     caller that handles the failure."""
     p = None
-    main = threading.current_thread() is threading.main_thread()
     try:
-        if main:
-            _STOP["spawning"] = True  # a stop signal now is raised below, once `p` is known
-        try:
+        with starting():
             p = subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  text=True, start_new_session=True)
             _RUNNING.add(p)
-        except BaseException as e:
-            # A stop signal while starting raised nothing (above); if the start failed too, the stop
-            # must still end the run rather than the failure, which run_cmd turns into a PushError.
-            if _STOP["signal"] is not None and not isinstance(e, Stopped):
-                raise Stopped(_STOP["signal"]) from e
-            raise
-        finally:
-            if main:
-                _STOP["spawning"] = False
-        if _STOP["signal"] is not None:
+        if _STOP["signal"] is not None:  # it came while the command was started: `p` is known now
             raise Stopped(_STOP["signal"])
         try:
             out, err = p.communicate(timeout=timeout)
@@ -241,10 +259,11 @@ def stop_on_signals():
 
 class ReviewThread:
     """A review (`run`, giving run_review's answer) in a thread of its own, so that the main thread
-    goes on with the site. The thread only runs the command: `outcome` is for the main thread to keep."""
+    goes on with the site. The thread only runs the command: `outcome` is for the main thread to keep.
+    `then` is called when it ended."""
 
-    def __init__(self, run):
-        self.run, self.outcome, self.done = run, None, threading.Event()
+    def __init__(self, run, then=lambda: None):
+        self.run, self.then, self.outcome, self.done = run, then, None, threading.Event()
         # A daemon: a command in an uninterruptible wait must not hold up the pusher's exit.
         self.thread = threading.Thread(target=self._work, name="ledger-review", daemon=True)
 
@@ -255,6 +274,7 @@ class ReviewThread:
             self.outcome = None, traceback.format_exc(), f"the review did not run to its end: {type(e).__name__}: {e}"
         finally:
             self.done.set()
+            self.then()
 
     def ended(self, seconds):
         """Wait for the end at most `seconds`; a stop signal is raised in the wait (main thread)."""
@@ -369,23 +389,28 @@ def check_bundle(root, schema=SCHEMA, heads=None):
     try:
         manifest, _ = read_dir(root, schema)
     except Refused as e:
-        raise PushError(f"invalid bundle in {root}: {e}") from None
+        raise InvalidBundle(f"invalid bundle in {root}: {e}") from None
     if not COMMIT.fullmatch(manifest.get("buildHead", "")):
-        raise PushError("the bundle names no casxi-build commit")
+        raise InvalidBundle("the bundle names no casxi-build commit")
     for name in [MANIFEST, *manifest["files"]]:
         try:
             with open(Path(root) / name, "rb") as f:
                 json.load(f)
         except ValueError as e:
-            raise PushError(f"{name} is not JSON: {e}") from None
+            raise InvalidBundle(f"{name} is not JSON: {e}") from None
     if heads is not None:
-        read = {r["key"]: r["head"] for r in manifest.get("repos", [])}
-        if read.get("casxi-build") != heads.get("casxi-build") or manifest["buildHead"] != heads.get("casxi-build"):
-            raise PushError("the bundle was not generated from the mirrored casxi-build head")
-        for key, head in read.items():
-            if heads.get(key) != head:
-                raise PushError(f"the bundle read {key} at {head[:12]}, the mirror holds {str(heads.get(key))[:12]}")
+        check_heads(manifest, heads)
     return manifest
+
+
+def check_heads(manifest, heads):
+    """Refuse a bundle that is not of the mirrors' `heads` (key -> commit)."""
+    read = {r["key"]: r["head"] for r in manifest.get("repos", [])}
+    if read.get("casxi-build") != heads.get("casxi-build") or manifest.get("buildHead") != heads.get("casxi-build"):
+        raise InvalidBundle("the bundle was not generated from the mirrored casxi-build head")
+    for key, head in read.items():
+        if heads.get(key) != head:
+            raise InvalidBundle(f"the bundle read {key} at {head[:12]}, the mirror holds {str(heads.get(key))[:12]}")
 
 
 # What a look at the server and the remotes gave: the server's answer, the generator's commit, the
@@ -480,13 +505,14 @@ class Pusher:
 
     # Sources ------------------------------------------------------------------------------
 
+    def ls_remotes(self, url, *branches):
+        """The tips of `branches`, None for one that is not there."""
+        out = self.git("ls-remote", "--heads", url, *(f"refs/heads/{b}" for b in branches), timeout=120)
+        tips = {ref: sha for sha, _, ref in (line.partition("\t") for line in out.splitlines()) if COMMIT.fullmatch(sha)}
+        return [tips.get(f"refs/heads/{b}") for b in branches]
+
     def ls_remote(self, url, branch="main"):
-        out = self.git("ls-remote", "--heads", url, f"refs/heads/{branch}", timeout=120)
-        for line in out.splitlines():
-            sha, _, ref = line.partition("\t")
-            if ref == f"refs/heads/{branch}" and COMMIT.fullmatch(sha):
-                return sha
-        return None
+        return self.ls_remotes(url, branch)[0]
 
     def remote_heads(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
@@ -496,8 +522,9 @@ class Pusher:
             raise PushError("casxi-build has no main")
         return heads
 
-    def sync_mirrors(self, heads):
-        """Clone or fetch every source that has a main into <state>/repos; return their heads."""
+    def sync_mirrors(self, heads, only=None):
+        """Clone or fetch every source that has a main (of `heads`) into <state>/repos, or those of `only` alone; return
+        the heads the mirrors hold."""
         repos = self.state / "repos"
         repos.mkdir(parents=True, exist_ok=True)
         for d in repos.iterdir():
@@ -505,9 +532,13 @@ class Pusher:
                 # No longer tracked (deleted upstream): a generator that still knows the key must
                 # find it missing, not read a stale copy that check_bundle would then refuse.
                 shutil.rmtree(d)
-        mirrored = {}
+        mirrored = []
         for key, url in self.sources.items():
             d = repos / key
+            if only is not None and key not in only:
+                if (d / ".git").is_dir():
+                    mirrored.append(key)
+                continue
             if heads.get(key) is None:
                 if d.exists():
                     shutil.rmtree(d)  # gone upstream: the extractor must not read a stale copy
@@ -519,8 +550,12 @@ class Pusher:
                 if self.git("config", "--get", "remote.origin.url", cwd=d).strip() != url:
                     self.git("remote", "set-url", "origin", url, cwd=d)
                 self.git("fetch", "--quiet", "--prune", "--tags", "origin", cwd=d, timeout=1800)
-            mirrored[key] = self.git("rev-parse", "refs/remotes/origin/main", cwd=d).strip()
-        return mirrored
+            mirrored.append(key)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            return dict(zip(mirrored, ex.map(self.mirror_head, mirrored)))
+
+    def mirror_head(self, key):
+        return self.git("rev-parse", "refs/remotes/origin/main", cwd=self.state / "repos" / key).strip()
 
     def mirror_ledger(self):
         """The tip of koine's export branch in its mirror: what the extractor reads there (None without one)."""
@@ -537,7 +572,8 @@ class Pusher:
     # Generation ---------------------------------------------------------------------------
 
     def prepare_generator(self, commit):
-        """The site directory of the pusher's own checkout at `commit`, with its locked dependencies."""
+        """The site directory of the pusher's own checkout at `commit`, with its locked dependencies. While a review
+        runs from it (review.lock) it can only be given at the commit it is at."""
         d = self.state / "atlas"
         source = self.atlas_source or self.default_atlas_source()
         if not (d / ".git").is_dir():
@@ -553,6 +589,11 @@ class Pusher:
                 self.git("fetch", "--quiet", "origin", commit, cwd=d, timeout=600)
             except PushError:
                 raise PushError(f"atlas {commit[:12]} is not in {source}") from None
+        reviewing = self.lock("review.lock")
+        if reviewing is not None:
+            reviewing.close()  # none starts now: that takes <state>/lock, which this run holds
+        elif self.git("rev-parse", "HEAD", cwd=d).strip() != commit:
+            raise PushError(f"a review of the ledger runs from another commit of the checkout; atlas {commit[:12]} waits for its end")
         self.git("checkout", "--quiet", "--force", "--detach", commit, cwd=d)
         self.git("clean", "-ffdxq", "-e", "node_modules", "-e", ".cache", cwd=d)
         app = app_dir(d)
@@ -578,7 +619,7 @@ class Pusher:
         out_dir.parent.mkdir(parents=True, exist_ok=True)
         extra = ["--ledger-review", str(review)] if review else []
         self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir), *extra],
-                     cwd=atlas_dir, timeout=3600, env={"CASXI_REPOS": str(self.state / "repos")})
+                     cwd=atlas_dir, timeout=GENERATE_TIMEOUT, env={"CASXI_REPOS": str(self.state / "repos")})
 
     # The periodic review of the ledger -------------------------------------------------------
 
@@ -658,12 +699,12 @@ class Pusher:
             return None, "", f"the review did not run to its end: {e}"
         return p.returncode, p.stdout, p.stderr
 
-    def review_thread(self, at):
-        """The review of what `at` holds, not started; store_review keeps its outcome."""
+    def review_thread(self, at, then=lambda: None):
+        """The review of what `at` holds, not started; store_review keeps its outcome. `then` is called when it ended."""
         part = self.state / "review" / "review.json.part"
         part.parent.mkdir(parents=True, exist_ok=True)
         part.unlink(missing_ok=True)
-        return ReviewThread(lambda: self.run_review(at.atlas, part, at.heads["casxi-build"], at.ledger))
+        return ReviewThread(lambda: self.run_review(at.atlas, part, at.heads["casxi-build"], at.ledger), then)
 
     def store_review(self, at, code, out, err):
         """Keep the outcome of the review of `at`: review.json, for the generations from now on, and
@@ -697,9 +738,10 @@ class Pusher:
 
     # Runs ---------------------------------------------------------------------------------
 
-    def lock(self):
+    def lock(self, name="lock"):
+        """The lock <state>/<name>, held until it is closed; None when another holds it."""
         self.state.mkdir(parents=True, exist_ok=True)
-        f = open(self.state / "lock", "w")
+        f = open(self.state / name, "w")
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -840,15 +882,21 @@ class Pusher:
         # review would slow the next try down.
         if code or at is None or not self.review_due(at.ledger, at.generator) or not self.has_review(at):
             return code
-        review = self.review_thread(at)
+        reviewing = self.lock("review.lock")
+        if reviewing is None:  # a resident pusher's review: it is that one's to keep
+            return code
         try:
-            review.thread.start()
-            while not review.ended(self.review_poll):
-                self.attempt(r, reviewing=at)
-        except BaseException:
-            review.abandon()
-            raise
-        self.store_review(at, *review.outcome)
+            review = self.review_thread(at)
+            try:
+                review.thread.start()
+                while not review.ended(self.review_poll):
+                    self.attempt(r, reviewing=at)
+            except BaseException:
+                review.abandon()
+                raise
+            self.store_review(at, *review.outcome)
+        finally:
+            reviewing.close()
         r.reviewed = True
         return self.attempt(r)
 
@@ -881,22 +929,29 @@ class Pusher:
                      f"running from atlas {reviewing.generator[:12]} ends")
             return False
         r.ready = at = self.prepare(seen.generator, seen.remote, reviewing.atlas if reviewing is not None else None)
+        root, carries = self.make(at, r.reviewed)
+        self.deliver(root, seen.info.get("schema"), at.heads, at.generator, r.token, carries=carries)
+        return True
+
+    def make(self, at, reviewed, generate=None):
+        """The bundle of what `at` holds (generate_from), with the kept result of the review: its directory, and what
+        last-push.json says of the ledger beside its upload (`carries`). `reviewed`: whether this pusher's own review
+        wrote that result, with this generator."""
         review = self.kept_review() if self.has_review(at) else None
         carries = {"ledger": at.ledger, "review": self.review_digest()}  # read before the extractor reads them
         try:
-            root = self.generate_from(at, review)
+            root = self.generate_from(at, review, generate)
         except PushError as e:
             if review is None or e.code != 2:
                 raise
             # A usage error: another generator may refuse the file an earlier one wrote, or the file is damaged. The site
             # does not wait for the next review to replace it.
             self.log(f"the extractor refused the kept result of the review; generating without it: {e.line or e}")
-            root = self.generate_from(at, None)
+            root = self.generate_from(at, None, generate)
             # A result this run's own review just wrote would only be written again: the next review keeps its interval.
-            self.drop_review(due=not r.reviewed)
+            self.drop_review(due=not reviewed)
             carries["review"] = None
-        self.deliver(root, seen.info.get("schema"), at.heads, at.generator, r.token, carries=carries)
-        return True
+        return root, carries
 
     @staticmethod
     def checked_generator(generator):
@@ -910,11 +965,30 @@ class Pusher:
         generator = self.checked_generator(given or info.get("commit"))
         return Seen(info, generator, self.remote_heads(), self.ls_remote(self.sources["casxi-build"], "ledger"))
 
-    def generate_from(self, at, review):
-        root = self.state / "work" / "data"
-        self.log(f"generating with atlas {at.generator[:12]} from casxi-build {at.heads['casxi-build'][:12]}")
-        self.generate(at.atlas, root, review)
-        return root
+    def generate_from(self, at, review, generate=None):
+        """Make the bundle of what `at` holds beside the last one, by `generate` (the resident pusher's) or the one-off
+        command, and put it in <state>/work/data when it is whole and of the mirrors' heads. On any failure the last one
+        stays there."""
+        new = self.state / "work" / "next" / "data"
+        if generate is None:
+            self.log(f"generating with atlas {at.generator[:12]} from casxi-build {at.heads['casxi-build'][:12]}")
+        (generate or self.generate)(at.atlas, new, review)
+        try:
+            check_heads(json.loads((new / MANIFEST).read_text()), at.heads)
+        except (OSError, ValueError, LookupError, TypeError, AttributeError) as e:  # no manifest, or not one
+            raise InvalidBundle(f"invalid bundle in {new}: {type(e).__name__}: {e}") from None
+        return self.put_in_place(new)
+
+    def put_in_place(self, new):
+        """Move the bundle `new` to work/data and the one there to work/last. work/data stays a directory of files, not a
+        link: others copy it. Stopped between the two moves, it is missing until the next bundle."""
+        data, last = self.state / "work" / "data", self.state / "work" / "last" / "data"
+        shutil.rmtree(last, ignore_errors=True)
+        last.parent.mkdir(parents=True, exist_ok=True)
+        if data.exists():
+            os.rename(data, last)
+        os.rename(new, data)
+        return data
 
     def deliver(self, root, schema, heads, generator, token, dry_run=None, carries=None):
         """Check and pack the bundle in `root` and upload it, or, in a dry run, leave the tarball.

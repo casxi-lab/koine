@@ -2194,8 +2194,17 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
   failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
   time of each part and the memory of the process.
+- `extractor/serve.ts` keeps a session for another process, the pusher that stays (`deploy/atlas_pusher/resident.py`,
+  [deploy/README.md](deploy/README.md#pusher)): `tsx --max-old-space-size=2304 extractor/serve.ts` reads requests as JSON
+  lines (`out`, the bundle's directory, named `data`; `review`, the file of `--ledger-review`; `last`, where the last bundle
+  was moved to, for the links, `Session.moved`) and answers each with a JSON line: the report, the milliseconds of writing
+  and the errors for which `npm run sync` exits 1, or `ok: false` with the error, and `refused` when the review's file does
+  not read. It rests between two requests, logs to standard error, and ends when its input does, a run being made included.
+- The ADR numbers of the ledger (`readLedgerAdrs`) are read through the session's own reader of koine and its memory, as
+  the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
-  merges and the changes of one file. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  merges and the changes of one file; `ci/wake-cases.ts` makes the same changes one after another, for `deploy/measure_wake.py`.
+  Tests: `tests/session/` (`resident.test.ts` through the pusher), `tests/timeline/resume.test.ts`,
   `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
   `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
 
@@ -4256,6 +4265,6 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main` or a component repository changes and uploads it with a token
-(`python3 -m atlas_pusher` in `deploy/`, a launchd agent). Server and pusher tests:
+whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
+10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.

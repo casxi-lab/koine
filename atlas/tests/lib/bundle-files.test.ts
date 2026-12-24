@@ -2,7 +2,7 @@
 // a link to the file written last, with its digest; one that does not, or whose file is not as it was written, is written.
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -47,6 +47,18 @@ describe('the shards of a session', () => {
     // A bundle is removed file by file: the links that are left stay as they are.
     rmSync(one.path);
     expect(readFileSync(two.path, 'utf8')).toBe('{"a":"甲","b":"乙"}');
+  });
+
+  it('are linked where the last bundle was moved to', async () => {
+    const files = new BundleFiles(), value = { a: 'x' };
+    const one = await put(files, value), to = dir();
+    renameSync(one.path, join(to, 'docs.json'));
+    files.moved(to);
+    const two = await put(files, value);
+    expect([two.wrote, inode(two.path) === inode(join(to, 'docs.json'))]).toEqual([false, true]);
+    // Where nothing is, it is written.
+    files.moved(join(to, 'none'));
+    expect((await put(files, value)).wrote).toBe(true);
   });
 
   it('are written when the last file is gone or was changed since', async () => {

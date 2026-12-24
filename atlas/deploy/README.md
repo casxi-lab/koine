@@ -20,7 +20,8 @@ data (the bundles).
 | Path | What |
 |---|---|
 | `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `server.py` (both listeners) |
-| `atlas_pusher/` | the pusher; not in the image |
+| `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
+| `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
@@ -711,6 +712,21 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    and run again while an event is written (or a bundle uploaded), it ends at that moment with the event (or
    the topic), not at the 25 seconds. If something in front cuts the wait, `WAIT` in `live.py` is made
    shorter than the limit found.
+14. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
+   agent runs; the generator that stays, once the image of a commit with `extractor/serve.ts` is pinned (item 1): until
+   then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. The ledger agent
+   wakes it through `<state>/wake.sock` ([Pusher](#pusher)), as another system user: while the Repository volume ignores
+   ownership (item 10) it can; with ownership on, give the agent's group search access down to `<state>`, make `<state>`
+   that group's with mode 0710 (the socket is made with the directory's group, mode 0660), and check once as the agent's
+   user that a wake is logged:
+
+   ```sh
+   python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall(b"koine\n")' <state>/wake.sock
+   tail -n 2 ~/Library/Logs/atlas-pusher.log     # after a change of main: generated in … s from the wake
+   ```
+
+   Without a wake it finds a change within a minute. It has files open on the Repository volume all the time: before the
+   volume is ejected, `launchctl bootout gui/$(id -u)/atlas-pusher`.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -727,7 +743,8 @@ agent through the same client, with the same check and the same `--agent-user`
 
 ```sh
 cd deploy
-python3 -m atlas_pusher                                 # one run, as the launchd agent does
+python3 -m atlas_pusher                                 # stays and keeps the site up to date, as the launchd agent does
+python3 -m atlas_pusher --once                          # one run: update the site if something changed, then the review if due
 python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server, no review
 python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
 python3 -m atlas_pusher --bundle ../public/data         # upload an existing bundle (no generator named)
@@ -736,7 +753,53 @@ python3 -m atlas_pusher --activate <id>                 # make a kept bundle cur
 python3 -m atlas_pusher --force                         # regenerate even if nothing changed
 ```
 
-A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, default
+**The pusher that stays** (`atlas_pusher/resident.py`; koine/0.4/A00/T02) is what launchd starts. It does what one run does,
+below, again and again, with these differences:
+
+- It is woken by a connection to the Unix socket `<state>/wake.sock` and fetches at once. What the caller writes, if
+  anything, is the repository that changed (`koine`, `krepi`, …; at most 256 bytes); anything else counts as koine, and no
+  answer is given. Several wakes while it is busy are one. Unwoken, it looks at koine's `main` and `ledger` every minute,
+  and at the other repositories and the server's commit every 10 minutes; it fetches only the repositories that changed.
+- When the generator's checkout has `extractor/serve.ts` ([../README.md](../README.md#sessions)), that process stays too and
+  reads again only what changed: some seconds instead of the whole extraction. The server's commit changed: it is stopped,
+  the commit checked out, and a new one started. A checkout without the file is run as in one run, at most every 10 minutes.
+- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
+  Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site has it.
+- `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
+  left free for 5 seconds, or, after more than a minute, for as long as it was held (at most 10 minutes; at least 7 when it
+  was never free that long in the last half hour); so a run by hand, or what brings this checkout forward every five minutes,
+  gets it in between. The checkout may go forward while an update or a review runs: the pusher has loaded its code, and the
+  generator and the review run from `<state>/atlas/`. Only one such pusher runs at a time (`<state>/resident.lock`; a second
+  logs that and ends).
+- It ends with exit 0 when the volume is gone, as below on a stop signal, and with 1 on what it does not expect; launchd
+  starts it again within 10 minutes. When its own files are others than it started with (main was merged into this
+  checkout), it finishes what it does, a review included, with the code it has, and starts itself anew in the same process.
+- The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
+  takes minutes, as that is read back from the swap: it has the time limit of the whole extraction (an hour), what changes
+  meanwhile is one update after it, and the log says how long it took and how short memory was.
+- A failure is counted and reported as a failed run is, at most once in 10 minutes, and leaves `work/data` and the site as
+  they are. A generator that ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two
+  such failures in a row, passed over once for the one-off command. A bundle with errors of the repositories is made again
+  as soon as one of them changes.
+- Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
+  the last one, the time it was made left out, the log names the files and the new one is kept and uploaded.
+- The review of the ledger (below) starts when it is due and nothing else is, and runs beside with `<state>/lock` free; it holds
+  `<state>/review.lock`, while which nobody checks out another commit of the generator. While macOS says that memory is
+  short (`kern.memorystatus_vm_pressure_level` is not 1) it waits, until 24 hours after the last one.
+- The log has one line for each bundle: `generated in 4.6 s from the wake (fetch 1.2 s, reading 2.9 s, writing 0.3 s):
+  incremental; 32 read, 31733 reused, 22 compared, doc 1 read and 2349 reused, …; generator 1579 MB, peak 2489 MB, at rest before
+  1114 MB; memory pressure 1` (macOS's level: 1 not short, 2 short, 4 very), or `full (<cause>: <why>)`. The generator's own log of each reading is `<state>/generator.log`, anew with each one.
+
+`measure_wake.py` measures it on this machine, from the wake to the new `work/data`, with a server and a state directory of its
+own: the counted changes of koine's `progress/data/koine-0.4/a00-t02-cases.tsv`, 5 times each in an order the seed gives, a real
+fetch from GitHub each time. It waits while memory is short. Each row of the TSV is one change; it prints the 50th and 95th
+percentile and the median of each change. What it does, and what it leaves out, is in the head of the file:
+
+```sh
+heavy.sh python3 measure_wake.py --work <new directory on the volume> --out <rows.tsv> --seed 1
+```
+
+**One run** (`--once`, `--force`, `--generator`, `--dry-run`, `--bundle`) exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, default
 `~/Documents/Repository`, must resolve onto a mounted volume rather than the system disk) and only one
 run holds the lock. It asks the server for its commit, schema and current bundle; compares
 `git ls-remote` of `main` of koine and every repository the extractor reads with the heads the
@@ -746,7 +809,8 @@ bundle; and, if nothing changed, generates nothing (one uploaded with `--bundle`
 `last-push.json` named the two, counts as changed once). Otherwise it fetches into its own mirror
 clones (removing the mirror of a repository it no longer reads, such as kyma after its deletion),
 checks out the server's commit in its own atlas clone (running `npm ci` when the lockfile changes),
-runs the extractor there with `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
+runs the extractor there with `CASXI_REPOS` set to the mirrors, puts the bundle, once whole, in the place of the last one,
+checks it as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
 fixed) and uploads it. Then the ledger is reviewed when that is due (below). A failure changes nothing
 on the server and is retried by the next run.
@@ -770,9 +834,9 @@ generator checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --o
 fetch meanwhile does not change what it reads). While it runs, the run looks every 10 minutes whether the
 site needs another update, and makes it, from the same checkout; when the server's commit changed, the
 log says so and that update waits for the review's end. When the review ends its result is kept
-as `<state>/review/review.json`, and a last look puts it on the site. So a run lasts as long as its
-review, holding the lock: launchd starts no other beside it, and one started by hand logs that the
-lock is held and ends.
+as `<state>/review/review.json`, and a last look puts it on the site. So one run (`--once`) lasts as long as its
+review, holding the lock, and one started by hand beside it logs that the lock is held and ends. The pusher that
+stays goes on with every change meanwhile, and does not hold the lock for the review.
 
 - Due: `ledger`'s tip or the generator is not what the last review read, or that review failed, and it
   ended 3 hours ago or more (`REVIEW_EVERY`; the workflow runs it every 6 hours besides). To have a review
@@ -794,13 +858,15 @@ lock is held and ends.
   without the review (an older server commit) is given no result, `file` is null, and it is asked again
   when the export or the generator changes.
 - `--dry-run` and `--bundle` review nothing; a dry run takes the last result along. `--force` and
-  `--generator` are runs like launchd's.
+  `--generator` are runs like `--once`; none starts a review while another pusher's runs.
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
-  `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
+  `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle made, always whole (missing for
+  the moment in which the next takes its place), `work/last/data/` the one before it and `work/next/data/` the one being
+  made (the files of the three may be links to one another: none is changed in place),
   `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
   generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
-  `review/` (above), `lock`; after a failed automatic run
+  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock` and `generator.log` (above); after a failed automatic run
   `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes
@@ -814,11 +880,11 @@ lock is held and ends.
 
 **launchd.** `launchd/atlas-pusher.plist` is a template: replace `@REPO@`, `@PYTHON@`, `@PATH@`
 (git, node and npm must be on it), `@HOME@` and `@SERVER@`, copy it to `~/Library/LaunchAgents/` and
-`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`. It runs every
-10 minutes at `Nice` 10 and logs to `~/Library/Logs/atlas-pusher.log`; pause it with
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`. It starts the pusher at login and, when none
+runs, every 10 minutes, at `Nice` 10, and logs to `~/Library/Logs/atlas-pusher.log`; pause it with
 `launchctl bootout gui/$(id -u)/atlas-pusher`. It does not use the background policy
 (`ProcessType` Background, `LowPriorityIO`): under it macOS throttles the job's I/O, paging
-included, and while memory was tight the extractor ran past its hour (koine DD-315, OD-D479).
+included, and while memory was tight the extractor ran past its time limit, then an hour (koine DD-315, OD-D479).
 
 ## Tests
 
@@ -848,8 +914,9 @@ checks, refusals that keep the served bundle, atomic switching under concurrent 
 re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of
 events kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), and the
 pusher (deterministic tarball, refusal of invalid bundles, the volume check, the token sources, change
-detection and mirror isolation against local git remotes and a local server, dry runs, the lock, and the
-killing of a command's process group at its time limit and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
+detection and mirror isolation against local git remotes and a local server, dry runs, the lock, the
+killing of a command's process group at its time limit and on a stop signal, and the pusher that stays, on a clock its
+waits move; with the real generator it is tested in `../tests/session/resident.test.ts`), and the ledger's store (the table and its checks at start, the single writer,
 a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
 lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.

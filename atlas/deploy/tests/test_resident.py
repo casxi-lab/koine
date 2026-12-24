@@ -1,0 +1,775 @@
+"""The pusher that stays (atlas_pusher/resident.py; koine/0.4/A00/T02), against a local server and local remotes. Its clock
+is moved by its own waits, so nothing here waits for a minute to pass: a test's script is resumed after the seconds it
+yields. The generator is a stand-in in this process, or, for its protocol, a script in place of tsx."""
+
+import io
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import measure_wake
+from atlas_pusher import __main__ as command
+from atlas_pusher import pusher, resident
+from atlas_pusher.pusher import PushError
+from atlas_pusher.resident import Bell, Failed, Generator, Resident
+
+from . import test_pusher
+from .helpers import COMMIT, commit, git, make_remote, write_bundle
+from .test_pusher import HOUR, OTHER, Clock, FakeGenerator, ReviewingGenerator
+from .test_pusher_processes import gone_within
+
+Served = test_pusher.EndToEndTest  # not in this module's own classes, whose tests would run again
+
+
+class Checkout(ReviewingGenerator):
+    """The checkout of a generator that stays (`serves`) or of one that does not, with a review (`reviews`)."""
+
+    def __init__(self, *args, serves=True, reviews=False, **kw):
+        super().__init__(*args, **kw)
+        self.serves, self.reviews_too, self.one_off = serves, reviews, 0
+
+    def prepare_generator(self, commit):
+        app = super().prepare_generator(commit) if self.reviews_too else FakeGenerator.prepare_generator(self, commit)
+        serve = app / "extractor" / "serve.ts"
+        serve.parent.mkdir(parents=True, exist_ok=True)
+        serve.write_text("// stays\n") if self.serves else serve.unlink(missing_ok=True)
+        return app
+
+    def generate(self, atlas_dir, out_dir, review=None):
+        self.one_off += 1
+        super().generate(atlas_dir, out_dir, review)
+
+
+class ResidentTest(unittest.TestCase):
+    """`play` runs a resident pusher until its script ends, then takes its volume away."""
+    tearDown, snapshot, pusher, pusher_with = Served.tearDown, staticmethod(Served.snapshot), Served.pusher, Served.pusher_with
+    push, export, served_head = Served.push, Served.export, Served.served_head
+
+    def setUp(self):
+        Served.setUp(self)
+        self.clock = Clock()
+        self.started, self.asked = [], []  # the commits of the generators started, and the requests
+        self.stopped = 0
+        self.faults = []  # for the next requests: an exception to raise, or what the answer has in place of its own
+        test = self
+
+        class StandIn:
+            def __init__(self, atlas, commit, env, log, serve):
+                self.atlas, self.commit, self.first = atlas, commit, True
+
+            def start(self):
+                test.started.append(self.commit)
+
+            def ask(self, request, timeout):
+                test.asked.append(request)
+                fault = test.faults.pop(0) if test.faults else {}
+                if isinstance(fault, Exception):
+                    raise fault
+                FakeGenerator.generate(test.p, self.atlas, Path(request["out"]), request.get("review"))
+                cause = {"cause": "start"} if self.first else {}
+                self.first = False
+                return {"ok": True, "mode": "full" if cause else "incremental", **cause, "ms": 2900, "write": 300, "compared": 4,
+                        "leaves": {"doc": {"read": 1, "reused": 9}}, "memory": {"rss": 1500, "peak": 2400}, "errors": [], **fault}
+
+            def stop(self):
+                test.stopped += 1
+
+        patch = mock.patch.object(resident, "Generator", StandIn)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def play(self, script, pressure=lambda: 1, settings=None, **kw):
+        """Run a resident pusher through `script`, a generator function called with it; returns its exit code."""
+        self.p, self.out = self.pusher_with(Checkout, clock=self.clock, **kw)
+        self.executed = []
+        r = self.r = Resident(self.p, clock=self.clock, wait=lambda seconds: self.pass_time(seconds), pressure=pressure,
+                              execute=lambda *args: self.executed.append(args))
+        for name, value in (settings or {}).items():
+            setattr(r, name, value)
+        self.script, self.resume = script(r), self.clock.t
+        return r.run()
+
+    def pass_time(self, seconds):
+        self.clock.t += seconds
+        if self.clock.t < self.resume:
+            return
+        try:
+            self.resume = self.clock.t + next(self.script)
+        except StopIteration:
+            self.p.volume_mounted = lambda: False
+
+    def lines(self, start):
+        """The log's lines that start so, without their times."""
+        return [line for line in (each.partition(" ")[2] for each in self.out.getvalue().splitlines()) if line.startswith(start)]
+
+    def head(self, at="data"):
+        """The koine commit of a bundle in the state directory."""
+        return json.loads((self.state / "work" / at / "manifest.json").read_text())["buildHead"]
+
+    def free(self):
+        """Whether the lock main-sync needs is free."""
+        held = self.p.lock()
+        if held is None:
+            return False
+        held.close()
+        return True
+
+    def uploads(self):
+        return len(self.lines("uploaded"))
+
+
+class TurnTest(ResidentTest):
+    def test_a_wake_is_generated_at_once_and_uploads_wait(self):
+        first = git("rev-parse", "main", cwd=self.build_work)
+
+        def script(r):
+            yield 1
+            self.assertEqual((self.head(), self.served_head(), self.started), (first, first, [COMMIT]))
+            for n in (2, 3):
+                head = self.push(f"build {n}")
+                r.bell.ring("casxi-build", self.clock())
+                r.bell.ring("casxi-build", self.clock())  # one of several wakes
+                yield 10
+                self.assertEqual((self.head(), len(self.asked)), (head, n))
+            self.assertEqual((self.head("last/data"), self.served_head()), (git("rev-parse", "main~1", cwd=self.build_work), first))
+            yield 560
+            self.assertEqual(self.served_head(), first)
+            yield 60
+            self.assertEqual((self.served_head(), self.uploads()), (head, 2))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        # One generator for all, each bundle beside the last one, whose place it is told.
+        self.assertEqual((len(self.started), self.p.one_off, self.stopped), (1, 0, 1))
+        self.assertEqual({(r["out"], r["last"]) for r in self.asked}, {(str(self.state / "work" / "next" / "data"), str(self.state / "work" / "data"))})
+        lines = self.lines("generated in")
+        self.assertRegex(lines[0], r"^generated in \d+\.\d s from the look \(fetch \d+\.\d s, reading 2\.9 s, writing 0\.3 s\): full \(start\); 1 read, 9 reused, "
+                                   r"4 compared, doc 1 read and 9 reused; generator 1500 MB, peak 2400 MB; memory pressure 1$")
+        self.assertRegex(lines[1], r"^generated in \d+\.\d s from the wake \(fetch .*\): incremental; ")
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(self.snapshot(self.shared), self.shared_before)
+
+    def test_without_a_wake_it_looks(self):
+        def script(r):
+            yield 1
+            head = self.push("build two")
+            yield 62
+            self.assertEqual(self.head(), head)
+            tip = self.export()  # the export alone
+            yield 62
+            self.assertEqual((len(self.asked), self.r.made.at.ledger), (3, tip))
+            other = commit(self.krepi_work, "krepi two")
+            git("push", "--quiet", "origin", "main", cwd=self.krepi_work)
+            yield 300
+            self.assertEqual(len(self.asked), 3)
+            yield 300
+            self.assertEqual((len(self.asked), self.r.made.repos["krepi"]), (4, other))
+            # Woken for it, at once; what it does not know counts as koine.
+            other = commit(self.krepi_work, "krepi three")
+            git("push", "--quiet", "origin", "main", cwd=self.krepi_work)
+            r.bell.ring("krepi", self.clock())
+            yield 10
+            self.assertEqual(self.r.made.repos["krepi"], other)
+            r.bell.ring("casxi-build", self.clock())  # nothing new: fetched, not generated
+            yield 10
+            self.assertEqual(len(self.asked), 5)
+
+        self.krepi_work = Path(self.tmp.name) / "krepi-work"
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), [])
+
+    def test_a_site_that_is_up_to_date_gets_no_upload_at_the_start(self):
+        self.assertEqual(self.play(lambda r: iter([1])), 0, self.out.getvalue())
+        self.clock.t += 700
+        self.assertEqual(self.play(lambda r: iter([1, 700])), 0, self.out.getvalue())
+        self.assertEqual((len(self.started), self.uploads()), (2, 0))
+
+    def test_the_time_of_the_last_upload_counts_after_a_start(self):
+        self.play(lambda r: iter([1]))
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(self.clock.t))
+        push = self.state / "last-push.json"
+        push.write_text(json.dumps({**json.loads(push.read_text()), "time": stamp}))
+        head = self.push("build two")
+
+        def script(r):
+            yield 590
+            self.assertEqual((self.head(), self.uploads()), (head, 0))
+            yield 20
+            self.assertEqual((self.served_head(), self.uploads()), (head, 1))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
+    def test_the_lock_is_free_between_turns(self):
+        free = []
+
+        def script(r):
+            yield 1
+            for n in range(2, 5):
+                self.push(f"build {n}")
+                r.bell.ring("casxi-build", self.clock())
+                for _ in range(8):
+                    free.append(self.free())
+                    yield 1
+            held = self.p.lock()
+            self.push("build nine")
+            r.bell.ring("casxi-build", self.clock())
+            yield 30
+            self.assertEqual(self.head(), git("rev-parse", "main~1", cwd=self.build_work))
+            held.close()
+            yield 2
+            self.assertEqual(self.head(), git("rev-parse", "main", cwd=self.build_work))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual((set(free), len(self.lines("another pusher run holds the lock"))), ({True}, 1))
+
+    def test_a_long_turn_leaves_the_lock_free_as_long(self):
+        def script(r):
+            yield 1
+            slow = r.generate
+
+            def generate(*args):
+                self.clock.t += 200
+                slow(*args)
+
+            r.generate = generate
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 201
+            self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 180
+            self.assertEqual(len(self.asked), 2)
+            yield 230
+            self.assertEqual(len(self.asked), 3)
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
+    def test_long_turns_leave_the_lock_free_for_what_asks_every_five_minutes(self):
+        # Turns of 150 s with as long between them could hold it at each of the tries of main-sync, 300 s apart.
+        turns = []
+
+        def script(r):
+            yield 1
+            slow = r.generate
+
+            def generate(*args):
+                began = self.clock.t
+                self.clock.t += 150
+                slow(*args)
+                turns.append((began, self.clock.t))
+
+            r.generate = generate
+            for n in range(30):
+                self.push(f"build {n + 2}")
+                yield 200
+
+        self.assertEqual(self.play(script, settings={"UPLOAD_EVERY": 10**6}), 0, self.out.getvalue())
+        between = [b - a for (_, a), (b, _) in zip(turns, turns[1:])]
+        room = [b for (_, a), (b, _) in zip(turns, turns[1:]) if b - a >= 420]
+        self.assertTrue(all(150 <= gap < 500 for gap in between), between)
+        self.assertGreaterEqual(len(room), 2)
+        self.assertLessEqual(max(b - a for a, b in zip([turns[0][0], *room], room)), 1800 + 420 + 500)
+
+    def test_one_stays_and_a_second_leaves(self):
+        def script(r):
+            yield 1
+            out = io.StringIO()
+            other = FakeGenerator(state=self.state, root=self.tmp.name, sources=self.p.sources, out=out, env=self.env)
+            self.assertEqual(Resident(other).run(), 0)
+            self.assertIn("another pusher run holds the lock", out.getvalue())
+            # A run by hand gets the lock the resident one does not hold.
+            self.assertEqual(self.pusher()[0].run(dry_run=str(Path(self.tmp.name) / "dry.tar.gz"), generator=OTHER), 0)
+            yield 601
+
+        self.push("build two")
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
+    def test_a_bundle_put_there_by_hand_is_not_uploaded(self):
+        def script(r):
+            yield 1
+            head = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            write_bundle(self.state / "work" / "data")
+            yield 600
+            self.assertEqual((self.served_head(), self.head()), (git("rev-parse", "main~1", cwd=self.build_work), head))
+            yield 600
+            self.assertEqual(self.served_head(), head)
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(len(self.lines("work/data is not the bundle made last")), 1)
+
+
+class GeneratorsTest(ResidentTest):
+    def test_one_that_does_not_stay_is_run_as_before(self):
+        def script(r):
+            yield 1
+            self.assertEqual((self.p.one_off, self.uploads()), (1, 1))
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 300
+            self.push("build three")
+            yield 290
+            self.assertEqual(self.p.one_off, 1)  # at most every ten minutes
+            yield 20
+            self.assertEqual((self.p.one_off, self.served_head()), (2, git("rev-parse", "main", cwd=self.build_work)))
+
+        self.assertEqual(self.play(script, serves=False), 0, self.out.getvalue())
+        self.assertEqual((self.started, len(self.lines("generating with atlas"))), ([], 2))
+        self.assertRegex(self.lines("generated in")[0], r"^generated in \d+\.\d s from the look \(fetch \d+\.\d s\): one-off command; memory pressure 1$")
+        # The site is up to date: nothing is generated at the start.
+        self.clock.t += 700
+        self.assertEqual(self.play(lambda r: iter([1, 700]), serves=False), 0, self.out.getvalue())
+        self.assertEqual((self.p.one_off, self.out.getvalue()), (0, ""))
+
+    def test_the_servers_commit_changes_the_generator(self):
+        def script(r):
+            yield 1
+            real = self.p.probe
+            self.p.probe = lambda token: {**real(token), "commit": OTHER}
+            yield 601
+            self.assertEqual((self.started, self.stopped, self.p.prepared), ([COMMIT, OTHER], 1, [COMMIT, OTHER]))
+            self.assertEqual(self.store.current().meta["generator"], OTHER)
+            self.p.serves = False  # an image from before: the one-off command again
+            self.p.probe = lambda token: {**real(token), "commit": COMMIT}
+            yield 1201
+            self.assertEqual((self.p.one_off, self.stopped, self.store.current().meta["generator"]), (1, 2, COMMIT))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
+    def test_a_generator_that_fails_is_replaced_and_twice_in_a_row_passed_over(self):
+        def script(r):
+            yield 1
+            head = self.head()
+            self.faults = [Failed("the resident generator ended (exit -9) without an answer"), {"ok": False, "error": "TypeError: x", "detail": "TypeError: x\n    at f"}]
+            new = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 590
+            # The bundle there stays; the failure is counted once, though more wakes come.
+            r.bell.ring("casxi-build", self.clock())
+            self.assertEqual((self.head(), self.started, self.stopped, self.store.pusher_status()["failures"]), (head, [COMMIT], 1, 1))
+            yield 20
+            self.assertEqual((self.head(), len(self.started), self.stopped, self.store.pusher_status()["failures"]), (head, 2, 2, 2))
+            self.assertIn("    at f", (self.state / "last-failure.log").read_text())
+            yield 600
+            self.assertEqual((self.head(), self.p.one_off, self.served_head(), self.store.pusher_status()["failures"]), (new, 1, new, 0))
+            self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((len(self.started), self.p.one_off, self.head()), (3, 1, git("rev-parse", "main", cwd=self.build_work)))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), ["FAILED the resident generator ended (exit -9) without an answer", "FAILED the resident generator failed: TypeError: x"])
+
+    def test_a_bundle_with_errors_changes_nothing_until_main_does(self):
+        def script(r):
+            yield 1
+            head = self.head()
+            self.faults = [{"errors": ["error: broken-link: x (docs/a.md:3)", "error: y"]}]
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 60
+            self.assertEqual((self.head(), len(self.asked), self.uploads()), (head, 2, 1))
+            self.assertEqual(self.store.pusher_status()["lastError"], "error: broken-link: x (docs/a.md:3)")
+            new = self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), len(self.started), self.stopped), (new, 1, 0))
+            yield 600
+            self.assertEqual((self.served_head(), self.store.pusher_status()["failures"]), (new, 0))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), ["FAILED the bundle has 2 error(s): error: broken-link: x (docs/a.md:3)"])
+
+    def test_an_answer_of_another_version(self):
+        self.faults = [{"errors": None}, {"leaves": None}]
+        self.assertEqual(self.play(lambda r: iter([1, 605])), 0, self.out.getvalue())
+        self.assertEqual((self.lines("FAILED"), self.stopped), (["FAILED the resident generator's answer does not say whether there are errors"], 2))
+        self.assertRegex(self.lines("generated in")[0], r"\): a report that does not read \((TypeError|AttributeError): .*\); memory pressure 1$")
+
+    def test_a_bundle_of_other_commits_is_not_put_in_place(self):
+        def script(r):
+            yield 1
+            head = self.head()
+            real = self.p.sync_mirrors
+            self.p.sync_mirrors = lambda *args: {**real(*args), "krepi": OTHER}
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), self.stopped), (head, 1))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertRegex(self.lines("FAILED")[0], r"^FAILED the bundle read krepi at [0-9a-f]{12}, the mirror holds 222222222222$")
+
+    def test_a_new_one_every_day_gives_the_same_or_says_what_differs(self):
+        def script(r):
+            yield 999
+            self.assertEqual((len(self.started), self.uploads()), (1, 1))
+            yield 10
+            self.assertEqual((len(self.started), self.stopped, self.uploads(), self.lines("the bundle of a new")), (2, 1, 1, []))
+            # A reader that went astray: what the new one reads is kept, and uploaded.
+            data = self.state / "work" / "data"
+            files = {f.relative_to(data).as_posix(): f.read_bytes() for f in data.rglob("*.json") if f.name != "manifest.json"}
+            manifest = json.loads((data / "manifest.json").read_text())
+            write_bundle(data, {**files, "backlinks.json": b'{"astray":[]}'}, build_head=manifest["buildHead"], repos=manifest["repos"])
+            r.made = r.made._replace(manifest=resident.manifest_digest(data))
+            yield 1001
+            self.assertEqual((len(self.started), self.uploads(), (data / "backlinks.json").read_bytes()), (3, 2, b"{}"))
+
+        self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
+        self.assertEqual(self.lines("the bundle of a new"), ["the bundle of a new generator at the same commits differs from the last one, and is kept; 1 file(s): backlinks.json"])
+        self.assertIn("from the daily start", self.lines("generated in")[1])
+
+
+class EndTest(ResidentTest):
+    def test_its_own_files_changed(self):
+        def script(r):
+            yield 1
+            changed = mock.patch.object(resident, "code", lambda: "another")
+            changed.start()
+            self.addCleanup(changed.stop)
+            held = self.p.lock()  # the merge that brings them
+            yield 5
+            self.assertEqual(self.stopped, 0)
+            held.close()
+            yield 5
+            self.fail("it goes on")
+
+        with mock.patch.object(sys, "orig_argv", ["python3", "-m", "atlas_pusher", "--server", "x"]):
+            self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual((self.executed, self.stopped), ([(sys.executable, [sys.executable, "-m", "atlas_pusher", "--server", "x"])], 1))
+        self.assertTrue(self.free())
+        self.assertFalse((self.state / "wake.sock").exists())
+        self.assertEqual(self.lines("the pusher's"), ["the pusher's own files changed; starting anew"])
+
+    def test_a_stop_signal(self):
+        def script(r):
+            yield 1
+            os.kill(os.getpid(), signal.SIGTERM)
+            yield 1
+
+        self.assertEqual(self.play(script), 128 + signal.SIGTERM, self.out.getvalue())
+        self.assertEqual((self.stopped, self.lines("stopped by")), (1, ["stopped by SIGTERM; killed the commands it was waiting on"]))
+        self.assertFalse((self.state / "failures.json").exists())
+
+    def test_what_it_does_not_expect(self):
+        def script(r):
+            yield 1
+            raise KeyError("x")
+
+        self.assertEqual(self.play(script), 1)
+        self.assertEqual((self.stopped, self.store.pusher_status()["failures"]), (1, 1))
+        self.assertIn("Traceback", (self.state / "last-failure.log").read_text())
+
+    def test_without_its_volume(self):
+        p, out = self.pusher()
+        p.volume_mounted = lambda: False
+        self.assertEqual((Resident(p).run(), out.getvalue(), self.state.exists()), (0, "", False))
+
+    def test_the_command_stays_unless_a_run_is_asked_for(self):
+        for args, stays in (([], True), (["--verbose"], True), (["--once"], False), (["--force"], False), (["--generator", COMMIT], False),
+                            (["--dry-run"], False), (["--bundle", "x"], False)):
+            with self.subTest(args), mock.patch.object(command, "Resident") as r, mock.patch.object(command.Pusher, "run", return_value=7) as run:
+                r.return_value.run.return_value = 8
+                self.assertEqual((command.main([*args, "--repository-root", self.tmp.name]), run.called), (8, False) if stays else (7, True))
+
+    def test_the_code_is_that_of_the_package_and_the_rules_it_takes(self):
+        from atlas_pusher import code
+        self.assertRegex(code(), "^[0-9a-f]{64}$")
+        read = []
+        with mock.patch.object(Path, "read_bytes", lambda path: read.append(path.name) or b""):
+            self.assertNotEqual(code(), resident.LOADED)
+        self.assertLessEqual({"pusher.py", "resident.py", "__main__.py", "bundle.py"}, set(read))
+
+
+class ReviewTest(ResidentTest):
+    def test_it_runs_beside_the_site_with_the_lock_free(self):
+        go, began = threading.Event(), threading.Event()
+
+        def script(r):
+            real = self.p.run_review
+
+            def review(*args):
+                began.set()
+                self.assertTrue(go.wait(20))
+                return real(*args)
+
+            self.p.run_review = review
+            yield 10
+            self.assertTrue(began.wait(20))
+            self.assertTrue(self.free())
+            self.assertIsNone(self.p.lock("review.lock"))
+            head = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual((self.head(), self.asked[-1].get("review")), (head, None))
+            # Another commit of the server waits: the review runs from the checkout.
+            probe = self.p.probe
+            self.p.probe = lambda token: {**probe(token), "commit": OTHER}
+            yield 1300
+            self.assertEqual((self.started, self.p.prepared[-1]), ([COMMIT], COMMIT))
+            go.set()
+            self.r.review.thread.join(20)
+            yield 10
+            self.assertEqual((self.started, self.asked[-1]["review"]), ([COMMIT, OTHER], str(self.state / "review" / "review.json")))
+            self.p.lock("review.lock").close()
+
+        self.assertEqual(self.play(script, reviews=True), 0, self.out.getvalue())
+        self.assertEqual(len(self.lines("the server's commit is 222222222222 now")), 1)
+        self.assertEqual(len(self.lines("ledger review at None: exit 1")), 1)
+
+    def test_the_checkout_goes_forward_while_it_runs(self):
+        # main-sync takes the lock at once or not at all (lockf -t 0), in a process of its own, and brings other files.
+        go, ask = threading.Event(), "import fcntl, sys; fcntl.flock(open(sys.argv[1], 'a'), fcntl.LOCK_EX | fcntl.LOCK_NB)"
+
+        def script(r):
+            real = self.p.run_review
+            self.p.run_review = lambda *args: self.assertTrue(go.wait(20)) or real(*args)
+            yield 10
+            self.assertEqual((r.review is None, r.review_over()), (False, False))
+            subprocess.run([sys.executable, "-I", "-c", ask, str(self.state / "lock")], check=True)
+            changed = mock.patch.object(resident, "code", lambda: "another")
+            changed.start()
+            self.addCleanup(changed.stop)
+            # Update and review go on, with the code and the checkout they have; then it starts anew.
+            head = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 20
+            self.assertEqual((self.head(), self.executed, self.stopped, set(self.p.prepared)), (head, [], 0, {COMMIT}))
+            go.set()
+            r.review.thread.join(20)
+            yield 5
+            self.fail("it goes on")
+
+        self.assertEqual(self.play(script, reviews=True), 0, self.out.getvalue())
+        self.assertEqual((len(self.executed), self.stopped, len(self.lines("ledger review at None: exit 1"))), (1, 1, 1))
+        self.assertTrue((self.state / "review" / "review.json").is_file())
+
+    def test_it_waits_while_memory_is_short_for_a_day_at_most(self):
+        short = [1]
+
+        def script(r):
+            yield 10
+            self.assertTrue(self.r.review is None or self.r.review.done.wait(20))
+            yield 10
+            self.assertEqual(self.p.ran, [None])
+            short[0] = 2
+            tip = self.export()
+            yield 4 * HOUR
+            self.assertEqual((self.p.ran, len(self.lines("the review of the ledger is due and waits"))), ([None], 1))
+            yield 21 * HOUR
+            self.assertTrue(self.r.review is None or self.r.review.done.wait(20))
+            self.assertEqual(self.p.ran, [None, tip])
+
+        self.assertEqual(self.play(script, pressure=lambda: short[0], reviews=True, settings={"TICK": 600, "LOOK": 1800, "LOOK_ALL": 7200, "RENEW_EVERY": 99 * HOUR}), 0, self.out.getvalue())
+
+    def test_a_result_the_generator_refuses_is_left_out(self):
+        (self.state / "review").mkdir(parents=True)
+        (self.state / "review" / "review.json").write_text("{")
+        self.faults = [{"ok": False, "refused": True, "error": "the review's result review.json: not JSON"}]
+        self.assertEqual(self.play(lambda r: iter([1]), reviews=True), 0, self.out.getvalue())
+        self.assertEqual(([r.get("review") is None for r in self.asked[:2]], len(self.started), self.lines("FAILED")), ([False, True], 1, []))
+        self.assertEqual(len(self.lines("the extractor refused the kept result of the review")), 1)
+
+    def test_the_pressure_is_what_macos_says(self):
+        says = lambda text: lambda args, **kw: subprocess.CompletedProcess(args, 0, stdout=text, stderr="")  # noqa: E731
+        self.assertEqual([resident.memory_pressure(says(t), "darwin") for t in ("4\n", "x")], [4, 1])
+        self.assertEqual(resident.memory_pressure(says("4\n"), "linux"), 1)
+
+
+class MeasureTest(ResidentTest):
+    """measure_wake.py, with the stand-in for the generator and commits made here."""
+
+    def test_the_changes_are_woken_for_one_after_another(self):
+        table = self.build_work / measure_wake.CASES
+        table.parent.mkdir(parents=True)
+        table.write_text("case\tcounted\trepository\tpath\tchange\nplan\t是\tkoine\tp\tx\ncontract\t是\tkrepi\tc\tx\nledger\t否\tkoine\t-\tx\n")
+        git("add", ".", cwd=self.build_work)
+        self.push("the table")
+
+        class Local(measure_wake.Measured, Checkout):
+            pass
+
+        self.p, self.out = self.pusher_with(Local)
+        run, made = self.p.run_cmd, []
+
+        def run_cmd(args, **kw):
+            if not args[0].endswith("tsx"):
+                return run(args, **kw)
+            self.assertEqual((args[1], kw["env"]), ("ci/wake-cases.ts", {"CASXI_REPOS": str(self.state / "repos")}))
+            lines, heads = [], {}
+            for name in args[3:]:
+                key = "krepi" if name == "contract" else "casxi-build"
+                mirror = self.state / "repos" / key
+                line = [name, key]
+                for end in ("there", "back"):
+                    heads[key] = git("commit-tree", "refs/remotes/origin/main^{tree}", "-p", heads.get(key, "refs/remotes/origin/main"), "-m", end, cwd=mirror)
+                    line.append(heads[key])
+                lines.append("\t".join(line))
+                made.append(tuple(line))
+            return "\n".join(lines) + "\n"
+
+        self.p.run_cmd = run_cmd
+        rows = io.StringIO()
+        driver = measure_wake.Driver(self.p, SimpleNamespace(rounds=2, seed=1), rows)
+        driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 1
+        self.faults = [{}, {"errors": ["error: x"]}]
+        self.assertEqual(driver.run(), 0, self.out.getvalue())
+        head, *lines = [line.split("\t") for line in rows.getvalue().splitlines()]
+        self.assertEqual((head, [line[1:3] for line in lines]), (measure_wake.COLUMNS, [[name, there[:8]] for name, _, there, _ in made]))
+        self.assertEqual((sorted(line[1] for line in lines), [line[head.index("errors")] for line in lines]), (["contract", "contract", "plan", "plan"], ["1", "0", "0", "0"]))
+        # The first reading, and two of each change; the mirrors end where the last changes were taken back.
+        self.assertEqual((len(self.asked), self.uploads()), (9, 1))
+        self.assertEqual(driver.made.repos, {key: [back for _, k, _, back in made if k == key][-1] for key in ("casxi-build", "krepi")})
+
+    def test_the_order_and_the_percentiles(self):
+        table = "case\tcounted\na\t是\nb\t否\nc\t是\n"
+        names = measure_wake.order(table, 20, 7)
+        self.assertEqual((names, sorted(names)), (measure_wake.order(table, 20, 7), ["a"] * 20 + ["c"] * 20))
+        self.assertNotEqual(names, measure_wake.order(table, 20, 8))
+        values = list(range(40, 0, -1))
+        self.assertEqual((measure_wake.rank(values, 50), measure_wake.rank(values, 95)), (20, 38))
+        self.assertEqual(measure_wake.summary([("a", 3.0), ("b", 1.0), ("a", 2.0)]),
+                         ["n 3", "p50 2.00 s", "p95 3.00 s", "max 3.00 s", "median a 2.50 s", "median b 1.00 s"])
+
+
+# What stands in for tsx: it answers requests as its arguments' script says, and starts a child that must go with it.
+TSX = """#!{python}
+import json, os, subprocess, sys
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"], stdout=subprocess.DEVNULL)
+print("on the log", sys.argv[1:], child.pid, file=sys.stderr, flush=True)
+for line in sys.stdin:
+    request = json.loads(line)
+    if "exit" in request:
+        print("Error: no memory", file=sys.stderr, flush=True)
+        os._exit(request["exit"])
+    sys.stdout.write(request["say"])
+    sys.stdout.flush()
+"""
+
+
+class GeneratorTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        tsx = self.dir / "node_modules" / ".bin" / "tsx"
+        tsx.parent.mkdir(parents=True)
+        tsx.write_text(TSX.format(python=sys.executable))
+        tsx.chmod(0o755)
+        self.g = Generator(self.dir, COMMIT, dict(os.environ), self.dir / "generator.log")
+        self.g.start()
+        self.addCleanup(self.g.stop)
+
+    def test_it_answers_until_it_is_stopped_with_all_it_started(self):
+        for n in range(2):
+            self.assertEqual(self.g.ask({"say": json.dumps({"ok": True, "n": n}) + "\n"}, 20), {"ok": True, "n": n})
+        said = (self.dir / "generator.log").read_text()
+        self.assertIn("['--max-old-space-size=2304', 'extractor/serve.ts']", said)
+        self.assertIn(self.g.process, pusher._RUNNING)
+        self.g.stop()
+        self.assertEqual((self.g.process, pusher._RUNNING), (None, set()))
+        self.assertTrue(gone_within(int(said.split()[-1]), 20))
+
+    def test_no_answer_is_a_failure_that_says_why(self):
+        for request, seconds, says in (({"say": "[]\n"}, 20, "gave no answer that reads"), ({"say": "{"}, 0.05, "gave no answer within 0.05 seconds"),
+                                       ({"exit": 9}, 20, r"ended \(exit 9\) without an answer: Error: no memory")):
+            with self.subTest(request), self.assertRaisesRegex(Failed, says) as caught:
+                self.g.ask(request, seconds)
+            self.assertIn("on the log", caught.exception.detail)
+        self.assertTrue(gone_within(int((self.dir / "generator.log").read_text().split("\n")[0].split()[-1]), 20))
+        with self.assertRaisesRegex(PushError, "without an answer"):
+            self.g.ask({"say": ""}, 20)
+
+
+class BellTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.bell = Bell(Path(self.tmp.name) / "wake.sock", {"koine": "casxi-build", "krepi": "krepi"}, lambda: 5)
+
+    def ring(self, said):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.connect(str(self.bell.path))
+            s.sendall(said)
+            s.shutdown(socket.SHUT_WR)
+        self.assertTrue(self.bell.rung.wait(20))
+
+    def test_a_connection_wakes_whatever_it_says(self):
+        self.bell.path.write_text("left by one that was killed")
+        self.bell.open()
+        self.addCleanup(self.bell.close)
+        self.assertEqual(self.bell.path.stat().st_mode & 0o777, 0o660)
+        for said, key in ((b"koine\n", "casxi-build"), (b"krepi\n", "krepi"), (b"", "casxi-build"), (b"\xff" * 1000, "casxi-build")):
+            with self.subTest(said):
+                self.ring(said)
+                self.assertEqual(self.bell.take(), ({key}, 5))
+        self.assertEqual(self.bell.take(), (set(), None))
+        self.assertFalse(self.bell.rung.is_set())
+
+    def test_it_leaves_no_socket_and_no_thread(self):
+        self.bell.open()
+        self.bell.close()
+        self.assertFalse(self.bell.path.exists())
+        deadline = time.monotonic() + 20
+        while any(t.name == "wake" for t in threading.enumerate()):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.01)
+
+
+class CheckoutTest(unittest.TestCase):
+    """What the resident pusher asks of the mirrors and the generator's checkout, with git (pusher.py)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.env = {"PATH": os.environ.get("PATH", ""), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def test_a_review_keeps_the_checkout_at_its_commit(self):
+        source = self.dir / "atlas"
+        git("init", "--quiet", "--initial-branch=main", str(source))
+        for name in ("package.json", "package-lock.json"):
+            (source / name).write_text("{}")
+        git("add", ".", cwd=source)
+        one, two = commit(source, "one"), commit(source, "two")
+        p = pusher.Pusher(state=self.dir / "state", root=self.dir, atlas_source=str(source), out=io.StringIO(), env=self.env)
+        run = p.run_cmd
+        p.run_cmd = lambda args, cwd=None, **kw: (cwd / "node_modules").mkdir() if args[0] == "npm" else run(args, cwd=cwd, **kw)
+        app = p.prepare_generator(one)
+        reviewing = p.lock("review.lock")
+        self.assertEqual(p.prepare_generator(one), app)
+        with self.assertRaisesRegex(PushError, "a review of the ledger runs from another commit of the checkout"):
+            p.prepare_generator(two)
+        self.assertEqual((app / "README.md").read_text(), "one\n")
+        reviewing.close()
+        p.prepare_generator(two)
+        self.assertEqual((app / "README.md").read_text(), "two\n")
+
+    def test_only_the_mirrors_named_are_fetched(self):
+        (build, build_work), (krepi, krepi_work) = make_remote(self.dir, "casxi-build"), make_remote(self.dir, "krepi")
+        p = pusher.Pusher(state=self.dir / "state", root=self.dir, sources={"casxi-build": build, "krepi": krepi, "kyto": build},
+                          out=io.StringIO(), env=self.env)
+        self.assertEqual(p.ls_remotes(build, "main", "ledger"), [git("rev-parse", "main", cwd=build_work), None])
+        heads = {**p.remote_heads(), "kyto": None}
+        had = p.sync_mirrors(heads)
+        self.assertEqual(had, {k: h for k, h in heads.items() if h})
+        new = {}
+        for key, work in (("casxi-build", build_work), ("krepi", krepi_work)):
+            new[key] = commit(work, "two")
+            git("push", "--quiet", "origin", "main", cwd=work)
+        self.assertEqual(p.sync_mirrors(heads, {"krepi"}), {**had, "krepi": new["krepi"]})
+        self.assertEqual(p.sync_mirrors({**heads, "krepi": None}, {"casxi-build", "krepi"}), {"casxi-build": new["casxi-build"]})
+
+
+if __name__ == "__main__":
+    unittest.main()
