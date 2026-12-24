@@ -1,0 +1,103 @@
+// 会话与用量 (/sessions), at both sizes: the sessions that wait for the owner stand first and lead to the app, a change shows
+// without a reload, and a source that was not read says so. The case answers GET /api/live (./channel.ts) as a server
+// without a ledger does, so that a task's state is the bundle's; the rules are tested in tests/site/sessions.test.ts.
+// Screenshots: <output folder>/screens/sessions-<size>-<theme>.png.
+
+import type { Page } from '@playwright/test';
+import type { SessionReading, SessionsTopic } from '../src/board/sessions.ts';
+import { accounts, session, topic } from '../tests/fixtures/sessions/sample.ts';
+import { after, BUILD, Channel, mark } from './channel.ts';
+import { expect, quiet, test } from './quiet.ts';
+
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString().replace(/\.\d+/, '');
+const at = (minutes: number, more: Partial<SessionReading> = {}): Partial<SessionReading> => ({ since: ago(minutes), ...more });
+const idle = { kind: 'interactive', status: 'idle', state: null } as const;
+const asking = session('Krepi 0.1 F00/T02', at(12, { status: 'waiting', state: 'blocked', waitingFor: 'permission', link: 'session_01permission' }));
+const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
+const sessions = [
+  session('Krepi 0.1', at(50, idle)), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
+  session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行', at(200, { ...idle, link: null })),
+  session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' })),
+];
+const heavy = {
+  ...topic.heavy!, held: topic.heavy!.held.map((x, i) => ({ ...x, since: ago(14 - 9 * i) })), queue: topic.heavy!.queue.map(x => ({ ...x, since: ago(5) })),
+};
+const read = (more: Partial<Extract<SessionsTopic, { state: 'ok' }>> = {}): SessionsTopic => ({
+  state: 'ok', sessions, heavy, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })), ...more,
+});
+
+async function open(page: Page, topics: Record<string, unknown>) {
+  const channel = new Channel();
+  await channel.open(page);
+  await page.goto('/sessions');
+  await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics } });
+  await quiet(page);
+  return channel;
+}
+const yours = (page: Page) => page.locator('#yours [data-session]');
+const others = (page: Page) => page.locator('#others [data-session]');
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`who waits for the owner, what the others do, what is left (${theme})`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, { sessions: read() });
+
+    // The longest first; one sentence for what, and the whole card leads to the session in the app.
+    await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '等你批准一个操作']);
+    await expect(yours(page).locator('[data-cell="since"]')).toHaveText(['等了 1 小时', '等了 12 分钟']);
+    const link = yours(page).nth(1).getByRole('link', { name: /^在 App 打开/ });
+    await expect(link).toHaveAttribute('href', 'https://claude.ai/code/session_01permission');
+    await expect(link).toHaveAttribute('target', '_blank');
+    // Every part of the card but the task's number, which leads to the task's page.
+    const card = (await yours(page).nth(1).boundingBox())!;
+    const hit = await page.evaluate(`document.elementFromPoint(${card.x + card.width - 12}, ${card.y + 14}).closest('a')?.getAttribute('href')`);
+    expect(hit).toBe('https://claude.ai/code/session_01permission');
+    await expect(yours(page).nth(1).getByRole('link', { name: 'krepi/0.1/F00/T02' })).toHaveAttribute('href', '/e/krepi/0.1/F00/T02');
+
+    await expect(others(page).locator('[data-cell="status"]')).toHaveText(['空闲', '忙', '忙', '空闲']);
+    await expect(others(page).first()).toContainText('krepi 0.1 项目会话');
+    await expect(others(page).last()).toContainText('不属于任务');
+    await expect(others(page).last()).toContainText('在 App 里找');
+
+    await expect(page.locator('[data-account="账号 1"] [data-cell="week"]')).toHaveText('已用 43%');
+    await expect(page.locator('[data-account="账号 2"] [data-cell="week"]')).toHaveText('已用 86.5%，不多了');
+    await expect(page.locator('[data-account="账号 4"]')).toContainText('没有读数');
+    await expect(page.locator('[data-account="账号 4"]')).not.toContainText('0%');
+    await expect(page.locator('[data-cell="slots"]')).toHaveText('1 / 3 占着');
+    await expect(page.locator('[data-cell="queue"]')).toHaveText('3 个：krepi 2、koine');
+    await expect(page.getByTestId('sessions-notes')).toContainText('账号 3 的会话现在读不到');
+
+    const wide = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
+    expect(wide, 'the page scrolls sideways').toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-${info.project.name}-${theme}.png`, fullPage: true });
+  });
+}
+
+test('a change shows without a reload', async ({ page }) => {
+  const channel = await open(page, { sessions: read() });
+  await expect(yours(page)).toHaveCount(2);
+  const next = sessions.map(s => (s === working ? { ...s, ...at(0, { status: 'waiting', state: 'blocked', waitingFor: 'input' }) } : s === asking ? { ...s, ...at(0, { status: 'busy', state: 'working', waitingFor: null }) } : s));
+  await (await channel.asked(after(0))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { sessions: read({ sessions: next }) } } });
+  await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '等你回答问题']);
+  await expect(yours(page).last()).toContainText('krepi/0.1/F00/T03');
+  await expect(others(page).filter({ hasText: 'krepi/0.1/F00/T02' }).locator('[data-cell="status"]')).toHaveText('忙');
+});
+
+test('what was not read is said', async ({ page }) => {
+  const main = page.locator('main');
+  const channel = await open(page, {});
+  await expect(main).toContainText('会话状态还没有接上');
+  const say = async (n: number, sessions: SessionsTopic) =>
+    (await channel.asked(after(0, n))).fulfill({ json: { build: BUILD, mark: mark(n + 1), events: [], topics: { sessions } } });
+  await say(1, { state: 'unknown' });
+  await expect(main).toContainText('还没有收到会话状态');
+  await say(2, read({ heavy: null, sessions: [] }));
+  await expect(page.locator('#heavy')).toContainText('没有读数');
+  await expect(page.locator('#yours')).toContainText('现在没有会话在等你');
+  const { accounts: a, heavy: h } = topic;
+  await say(3, { state: 'silent', last: ago(30), accounts: a, heavy: h, sessions });
+  await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
+  await expect(yours(page)).toHaveCount(2);
+});

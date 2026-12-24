@@ -137,6 +137,7 @@ static hosting without SPA fallback):
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
+| `/sessions` | 会话与用量: the Claude sessions on the Mac, those that wait for the owner first, each with its task and a link to the app; the accounts' weekly windows, the heavy-job slots and the memory; all of now, from the live channel |
 | `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample) |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
