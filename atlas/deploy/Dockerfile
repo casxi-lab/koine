@@ -2,7 +2,8 @@
 # the PostgreSQL driver of deploy/requirements.txt), nothing else. No data bundle and no pusher: the
 # Mac uploads the bundle to the volume at /data, so the upload token can change data but never code;
 # the ledger is in pg-shared (--ledger-pg), the volume holds only derived data. Expects the authentik
-# outpost in front of port 8080 and the Gateway's exact PUT /api/bundle route in front of port 8081.
+# outpost in front of port 8080 and the Gateway's exact PUT /api/bundle route in front of port 8081;
+# port 8082 (GitHub's deliveries) is opened only with --hooks-secret-file.
 #
 # Build from the repository root after `npx vite build` (the workflow builds dist/ from the
 # lockfile first):
@@ -38,7 +39,7 @@ RUN test -f site/index.html && test ! -e site/data && test -f atlas_server/ledge
     && mkdir /data && chown 10001:10001 /data
 
 USER 10001
-EXPOSE 8080 8081
+EXPOSE 8080 8081 8082
 VOLUME /data
 ENTRYPOINT ["python3", "-m", "atlas_server"]
 CMD ["serve", "--site", "/app/site", "--data", "/data", "--bind", "0.0.0.0", "--port", "8080", \

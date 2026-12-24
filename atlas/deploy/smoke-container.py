@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Smoke-test the server image the way the cluster runs it.
 
-Runs the image read-only as its non-root user with a token file and empty /tmp and /data, then
-checks health on both ports, the outpost header, the site and its headers, the history fallback,
-that the image holds no bundle, token checks, the probe's commit and schema, an upload and the
-data it serves, and that refused uploads (hash mismatch, schema mismatch) leave it served.
+Runs the image read-only as its non-root user with a token file, a hooks secret and empty /tmp and
+/data, with its own command and the hooks' options after it, then checks health on the three ports,
+the outpost header, the site and its headers, the history fallback, that the image holds no bundle,
+token checks, the probe's commit and schema, an upload and the data it serves, that refused uploads
+(hash mismatch, schema mismatch) leave it served, and a signed and an unsigned delivery.
 
     python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/atlas:ci
     python3 deploy/smoke-container.py --local --site dist     # the same checks on a local process
@@ -13,6 +14,7 @@ data it serves, and that refused uploads (hash mismatch, schema mismatch) leave 
 import argparse
 import gzip
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -25,6 +27,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 DEPLOY = Path(__file__).resolve().parent
@@ -71,7 +74,16 @@ def wait_healthy(url):
         time.sleep(0.2)
 
 
-def checks(pages, upload, token, commit, container):
+def ping(hooks, secret):
+    """The status of a ping of GitHub's, signed with `secret`; None: not signed."""
+    body = b'{"zen": "smoke", "hook_id": 1}'
+    signature = {} if secret is None else {
+        "X-Hub-Signature-256": "sha256=" + hmac.new(secret.encode(), body, "sha256").hexdigest()}
+    return request(hooks + "/github", body, {"X-GitHub-Event": "ping", "X-GitHub-Delivery": str(uuid.uuid4()),
+                                             "Content-Type": "application/json", **signature}, "POST")[0]
+
+
+def checks(pages, upload, hooks, token, secret, commit, container):
     out = {}
     auth = {"Authorization": f"Bearer {token}"}
     status, _, body = request(pages + "/api/health")
@@ -134,6 +146,12 @@ def checks(pages, upload, token, commit, container):
                                              "PUT")[0] == 409
     out["served bundle unchanged"] = json.loads(request(pages + "/data/core.json", headers=USER)[2]) == \
         {"schema": 1, "smoke": "one"}
+    out["hooks health"] = request(hooks + "/api/health")[0] == 200
+    out["signed ping accepted"] = ping(hooks, secret) == 202
+    out["ping without a signature refused"] = ping(hooks, None) == 401
+    out["ping with another secret refused"] = ping(hooks, "0" * 64) == 401
+    status, _, body = request(upload + "/api/inbound/wait", headers=auth)
+    out["run table on the volume"] = status == 200 and set(json.loads(body)) == {"table", "cursor"}
     if container:
         engine, name = container
         run = lambda *a: subprocess.run([engine, "exec", name, *a], capture_output=True, text=True)  # noqa: E731
@@ -150,37 +168,47 @@ def main():
     ap.add_argument("--commit", help="the commit the server must report")
     ap.add_argument("--local", action="store_true", help="run the server from this checkout instead of an image")
     ap.add_argument("--site", default=str(DEPLOY.parent / "dist"), help="with --local: the built site")
-    ap.add_argument("--port", type=int, default=18080, help="local pages port; the upload port is the next one")
+    ap.add_argument("--port", type=int, default=18080, help="local pages port; the upload and hooks ports are the next two")
     ap.add_argument("image", nargs="?")
     args = ap.parse_args()
     if not args.local and not args.image:
         ap.error("give an image, or --local")
-    token = secrets.token_hex(32)
-    pages, upload = f"http://127.0.0.1:{args.port}", f"http://127.0.0.1:{args.port + 1}"
+    token, secret = secrets.token_hex(32), secrets.token_hex(32)
+    pages, upload, hooks = (f"http://127.0.0.1:{args.port + n}" for n in range(3))
     with tempfile.TemporaryDirectory() as tmp:
-        secret = Path(tmp) / "upload-token"
-        secret.write_text(token)
-        secret.chmod(0o644)  # readable by the image's uid 10001
+        token_file, secret_file = Path(tmp) / "upload-token", Path(tmp) / "hooks-secret"
+        for path, value in ((token_file, token), (secret_file, secret)):
+            path.write_text(value)
+            path.chmod(0o644)  # readable by the image's uid 10001
         if args.local:
             data = Path(tmp) / "data"
             proc = subprocess.Popen([sys.executable, "-m", "atlas_server", "serve", "--site", args.site, "--data",
                                      str(data), "--port", str(args.port), "--upload-port", str(args.port + 1),
-                                     "--token-file", str(secret), "--commit", args.commit or "local"],
+                                     "--token-file", str(token_file), "--commit", args.commit or "local",
+                                     "--hooks-port", str(args.port + 2), "--hooks-secret-file", str(secret_file),
+                                     "--hooks-repos", "example/one"],
                                     cwd=DEPLOY, stderr=subprocess.PIPE, text=True,
                                     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
             container = None
         else:
             name = "atlas-smoke-" + secrets.token_hex(4)
+            # The image's own command, so that it is what runs: arguments given to `run` take its place.
+            command = json.loads(subprocess.run([args.engine, "image", "inspect", "--format", "{{json .Config.Cmd}}",
+                                                 args.image], check=True, capture_output=True, text=True).stdout)
             subprocess.run([args.engine, "run", "-d", "--rm", "--name", name,
                             "-p", f"127.0.0.1:{args.port}:8080", "-p", f"127.0.0.1:{args.port + 1}:8081",
+                            "-p", f"127.0.0.1:{args.port + 2}:8082",
                             "--read-only", "--tmpfs", "/tmp", "--tmpfs", "/data:uid=10001,gid=10001",
                             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                            "-v", f"{secret}:/run/secrets/atlas/upload-token:ro", args.image], check=True)
+                            "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro",
+                            "-v", f"{secret_file}:/run/secrets/atlas/hooks-secret:ro", args.image, *command,
+                            "--hooks-secret-file", "/run/secrets/atlas/hooks-secret", "--hooks-repos", "example/one"],
+                           check=True)
             container = (args.engine, name)
         results, logs = {}, ""
         try:
             wait_healthy(pages + "/api/health")
-            results = checks(pages, upload, token, args.commit, container)
+            results = checks(pages, upload, hooks, token, secret, args.commit, container)
         finally:
             if container:
                 p = subprocess.run([args.engine, "logs", container[1]], capture_output=True, text=True)
@@ -191,8 +219,8 @@ def main():
                 logs = proc.communicate(timeout=10)[1]
     for k, ok in results.items():
         print(("PASS " if ok else "FAIL ") + k)
-    if token in logs:
-        print("FAIL the token appears in the server log")
+    if token in logs or secret in logs:
+        print("FAIL the token or the hooks secret appears in the server log")
         return 1
     if not results or not all(results.values()):
         print(logs, file=sys.stderr)
