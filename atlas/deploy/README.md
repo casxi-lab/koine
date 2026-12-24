@@ -19,7 +19,7 @@ data (the bundles).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `server.py` (both listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `server.py` (both listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
@@ -50,6 +50,8 @@ means a login. `GET` and `HEAD` only.
 - `/api/status`: the pusher's last report (`pusher`: `failures` in a row, `since`, `lastError`,
   `receivedAt`; `null` before the first) and the current bundle's summary (`current`), `private,
   no-store`; the site shows a banner from 3 failures in a row.
+- `/api/live`: the ledger's new events and the changed topics, for a page that stays open
+  (its own paragraph below); `GET` only.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
   `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards and the search
   shards `docs/search-<name>.json`, whose manifest `search.json` is), `404` before the first upload;
@@ -59,6 +61,46 @@ means a login. `GET` and `HEAD` only.
   scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets
   `max-age=31536000, immutable`).
+
+**Following the ledger (8080, `GET /api/live`; `atlas_server/live.py`).** Keeps an open page up to date
+without a reload. It only reads: nothing is stored anywhere. A page loads once from the top, then asks
+again and again with the seq and the mark it holds, and applies the events itself (`applyEvent` of
+`shared/ledger/projection.ts`).
+
+| Request | When | Answer (JSON, `private, no-store`) |
+|---|---|---|
+| `GET /api/live` | a load from the top | `build` (the server's commit), `mark`, `topics` (all); with a ledger also `seq`, `hash`, `at` (the `at` of the event at that seq; `null` for an empty ledger), `spec` (the ledger spec) and `projection`, all of one moment |
+| `GET /api/live?after=<seq>&mark=<mark>` | events after `after`, or topics changed since `mark` | at once: `build`, `mark` (the new one), `events` (in order, at most 500; ask again for more), `topics` (the changed ones) |
+| same | nothing new | held for 25 seconds at most, and answered when something is; else `events` and `topics` empty |
+| same | `after` is past the ledger's head, or before the events kept | `{"build": …, "reload": true}`: load from the top again |
+
+- **Events kept.** The last 2,000 in memory (`KEEP`), about a day of writing, read from the store at start:
+  a restart of the server does not make the open pages load again. `after` may be as low as the seq before
+  the earliest kept. One thread follows the ledger and the pages wait on that thread, so the number of
+  waiting pages does not change what the database is asked. When the ledger is replaced by another (its
+  head goes back, or an event does not follow the last one), the events are read anew; a page notices by
+  `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. Today there is
+  one, `status`, the same value as `/api/status`. To add one, call `hub.publish("<name>", value)`
+  (JSON) once at the start and again whenever the value may have changed, as `make_servers` does for
+  `status`; a value equal to the current one wakes nobody, and the endpoint does not change. `mark` is
+  opaque: it belongs to one start of the server, and an unknown one (after a restart) brings every topic
+  once more.
+- **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
+  `after` is still required but not looked at.
+- **Compression.** gzip when accepted: the load from the top always, a later answer above 1 KiB. The
+  ledger's part of a load is encoded once per seq and shared by the pages that load at it; the topics and
+  the mark are always those of the moment.
+
+| Refusal | Status |
+|---|---|
+| no login header | `401` |
+| a method other than `GET` (`HEAD` too) | `405`, `Allow: GET` |
+| `after` missing beside `mark`, or not a decimal integer (at most 16 digits); a parameter given twice or unknown | `400` |
+| the ledger cannot be read (it is tried again every 5 seconds; the waiting pages are answered too), or the server is stopping | `503` with `Retry-After: 5`; the store's own error text is never in the answer |
+| anything else (a bug) | `500` |
+
+On SIGTERM the waiting pages get their empty answer at once, before the ledger closes.
 
 **Upload (8081).** Only `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`, other paths
@@ -161,8 +203,9 @@ any mismatch stops the server, naming the seq. The projection is then the replay
 An event stored whose projection then fails (a bug, never a writer's mistake) marks the ledger
 broken: every later write, quote and state is `503` until a restart, which names the event. A store
 that cannot be reached at start, or later, does not stop the server: the pages are served, the
-ledger answers `503` with `Retry-After: 5` and reconnects at most every 5 seconds; a store first
-reached after the start goes through the same checks, and one that fails them stops the server. After
+ledger answers `503` with `Retry-After: 5` and reconnects at most every 5 seconds (without a request
+too: the thread behind `/api/live` asks for it); a store first reached after the start goes through the
+same checks, and one that fails them stops the server. After
 a reconnection, events in the store beyond the server's head (written by a server before it) are
 checked and applied; a store behind the server's head (a failover that lost answered events) breaks
 the ledger on every path, the long poll included. The long poll reads on one read connection
@@ -601,6 +644,26 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    7. The old sqlite3 file (with its `-wal` and `-shm`) stays on the volume as evidence, its SHA-256
       recorded. To read the database, use the driver or `COPY … TO STDOUT`, not psql's display, which
       drops noncharacters such as U+10FFFF.
+13. **A reading of the live endpoint through the login** (koine/0.4/A00/T01): taken once the image with
+   `atlas_server/live.py` is deployed, and recorded where the deployment is. It is a reading, not a
+   criterion of any task: no test reaches the authentik outpost or Cloudflare, and either might cut or
+   buffer an answer that is held for 25 seconds. The request timeout of the route to the pages port is at
+   least 60 seconds; check it first. With the login cookie of a browser's session in a file only its owner
+   can read (`cookie`, one line `Cookie: <name>=<value>`, removed afterwards), on the public name, then
+   on the internal one:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; a = json.load(sys.stdin); print(a["seq"], a["mark"])'
+   curl -sS -H @cookie -w '\nstatus %{http_code} first byte %{time_starttransfer} s total %{time_total} s\n' \
+     'https://<name>/api/live?after=<seq>&mark=<mark>'
+   ```
+
+   Three things are read: with nothing new, the second command ends after about 25 seconds with `200` and a
+   whole answer of empty `events` and `topics` (not a `502`, `504` or `524`, nor a redirect to the login:
+   then the cookie has expired); the first byte comes with the end, since the server sends nothing before;
+   and run again while an event is written (or a bundle uploaded), it ends at that moment with the event (or
+   the topic), not at the 25 seconds. If something in front cuts the wait, `WAIT` in `live.py` is made
+   shorter than the limit found.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -712,10 +775,11 @@ python3 pgtemp.py stop --dir <that directory>
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
 TypeScript contract), both listeners (outpost header, headers, gzip, ETag, history fallback, token
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
-re-activation, restart), and the pusher (deterministic tarball, refusal of invalid bundles, the
-volume check, the token sources, change detection and mirror isolation against local git remotes and
-a local server, dry runs, the lock, and the killing of a command's process group at its time limit
-and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
+re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of
+events kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), and the
+pusher (deterministic tarball, refusal of invalid bundles, the volume check, the token sources, change
+detection and mirror isolation against local git remotes and a local server, dry runs, the lock, and the
+killing of a command's process group at its time limit and on a stop signal), and the ledger's store (the table and its checks at start, the single writer,
 a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
 lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.

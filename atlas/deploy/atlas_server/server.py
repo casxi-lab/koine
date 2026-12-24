@@ -16,6 +16,10 @@ Ledger (ledger.py, when the server runs with one, in PostgreSQL): on the upload 
 differ from the upload token; neither token opens the other's paths. On the pages port GET
 /api/ledger/state, the read-only projection, behind the same login as every page. The PostgreSQL driver
 is loaded only for a ledger: this module and the pusher use the standard library alone.
+
+Live (live.py): on the pages port GET /api/live, behind the login, which an open page asks again and again;
+it is held until the ledger has a new event or a topic changed (the topic `status` is GET /api/status).
+Read-only, with or without a ledger.
 """
 
 import base64
@@ -35,6 +39,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import ledger as ledger_mod
+from . import live
 from .bundle import CHUNK, MANIFEST, Refused, is_data_path
 from .store import Store
 
@@ -213,12 +218,25 @@ def ledger_failure(e, log):
     return 500, {"error": "internal error"}, {}
 
 
-def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line):
+def site_status(store):
+    """The pusher's last report and the bundle being served, for the site's banner: the answer of GET /api/status
+    and the value of the topic `status`."""
+    cur = store.current()
+    return {"pusher": store.pusher_status(), "current": cur.summary() if cur else None}
+
+
+def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line, hub=None):
     common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
               "X-Content-Type-Options": "nosniff"}
 
     class Pages(_Base):
         timeout = 60
+
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the browser left, as a page does that is closed while it waits: nothing to report
 
         def extra_headers(self):
             return common
@@ -248,9 +266,9 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
             if path.startswith(DATA_PREFIX):
                 return self.data(path[len(DATA_PREFIX):])
             if path == "/api/status":
-                # The pusher's last report and the bundle being served, for the site's banner.
-                cur = store.current()
-                return self.json(200, {"pusher": store.pusher_status(), "current": cur.summary() if cur else None})
+                return self.json(200, site_status(store))
+            if path == live.PATH and hub is not None:
+                return self.live_answer() if self.command == "GET" else self.refuse()
             if path == LEDGER_STATE and ledger is not None:
                 try:
                     return self.json(200, ledger.state())
@@ -270,9 +288,29 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
             # The body (if any) is not read, so the connection cannot be reused.
             if not self.headers.get(auth_header):
                 return self.json(401, {"error": "login required"}, close=True)
-            self.json(405, {"error": "method not allowed"}, {"Allow": "GET, HEAD"}, close=True)
+            allow = "GET" if hub is not None and unquote(self.path.partition("?")[0]) == live.PATH else "GET, HEAD"
+            self.json(405, {"error": "method not allowed"}, {"Allow": allow}, close=True)
 
         do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = refuse
+
+        def live_answer(self):
+            try:
+                after, mark = live.parse(urlsplit(self.path).query)
+            except Refused as e:
+                return self.json(e.status, {"error": str(e)})
+            try:
+                body, gz = hub.answer(after, mark, accepts_gzip(self.headers.get("Accept-Encoding")))
+            except Exception as e:
+                if isinstance(e, live.Unread):  # the hub logged it once; every open page asks again meanwhile
+                    code, value, headers = ledger_failure(e.why, lambda line: None)
+                else:
+                    code, value, headers = ledger_failure(e, log)
+                if code == 503:
+                    headers = {"Retry-After": str(ledger_mod.RETRY_AFTER), **headers}
+                return self.json(code, value, headers, close=True)
+            headers = {"Cache-Control": "private, no-store", "Vary": "Accept-Encoding",
+                       **({"Content-Encoding": "gzip"} if gz else {})}
+            self.send(200, body, headers=headers, close=hub.closed)
 
         def revalidate(self, etag, headers):
             if etag_matches(self.headers.get("If-None-Match"), etag):
@@ -491,11 +529,21 @@ def read_token(path):
 
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
-                 auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None):
-    """The two bound servers (not yet serving); port 0 picks a free port."""
+                 auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None):
+    """The two bound servers (not yet serving); port 0 picks a free port. `hub`: a live.Hub, which the caller
+    closes; without one there is no /api/live."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
-    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log)),
+    if hub is not None:
+        in_turn = threading.Lock()
+
+        def publish_status():
+            with in_turn:  # read and published as one step: of two changes at once, the older value is never the last
+                hub.publish("status", site_status(store))
+
+        store.on_change = publish_status
+        publish_status()
+    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub)),
                ThreadingHTTPServer((bind, upload_port),
                                    make_upload_handler(store, token, commit, log, ledger, ledger_token)))
     for s in servers:
@@ -542,8 +590,9 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     # A ledger first reached after the start that fails the checks of the start stops the server, as at the start.
     ledger, ledger_token = open_ledger(ledger_pg, ledger_pg_password, ledger_token_file, ledger_spec, token, ledger_init,
                                        ledger_schema, on_fatal=lambda e: stop.set())
+    hub = live.Hub(commit, ledger, log=log_line)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
-                           ledger_token=ledger_token)
+                           ledger_token=ledger_token, hub=hub)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
@@ -556,6 +605,7 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
              f"bundle {cur.id if cur else 'none'}, ledger {ledger_note}")
     while not stop.wait(1):
         pass
+    hub.close()  # first: the waiting pages are answered while the listeners still run, and its thread reads the ledger
     for s in servers:
         s.shutdown()
         s.server_close()
