@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.2/H01/T00
 batch: 1
 criteria: [D1]
+decided_by: [ADR-0123]
 ---
 
 # kyto 固件规则：16 项的推荐

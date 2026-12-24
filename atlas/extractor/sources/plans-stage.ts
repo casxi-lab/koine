@@ -19,10 +19,11 @@ import type {
 } from '../../shared/model.ts';
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { parsePage } from '../lib/memory.ts';
 import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
 import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import {
   activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
   splitCriteria, stripTicks, uniq,
@@ -166,7 +167,7 @@ export interface JoinedStagePlan {
  * (parse/md.ts). A table right after the H1 is kept.
  */
 export function pageBody(text: string): { line: number; text: string }[] {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const lines = doc.lines.slice();
   if (lines[lines.length - 1] === '') lines.pop();
   const blocks = doc.blocks();
@@ -195,7 +196,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
   }
   const replaced = new Map<number, { end: number; page: MilestonePage }>();
   const used = new Set<MilestonePage>();
-  for (const s of parseMd(text).allSections()) {
+  for (const s of parsePage(text).allSections()) {
     const page = byMilestone.get(/^(\S+)\s/.exec(s.title)?.[1] ?? '');
     if (!page || used.has(page)) continue;
     used.add(page);
@@ -222,7 +223,7 @@ export function joinStagePlan(text: string, path: string, pages: readonly Milest
     n = r.end;
   }
   for (const page of pages.filter(p => !used.has(p))) {
-    const title = parseMd(page.text).title ?? posix.basename(page.path, '.md');
+    const title = parsePage(page.text).title ?? posix.basename(page.path, '.md');
     diagnostics.push(diag('warning', 'plan-milestone-page-unlinked', `${page.path}: ${path} has no section for this milestone page`, ctx.src(page.path, 1)));
     if (out[out.length - 1] !== '') emit('', { path: page.path, line: 1 });
     emit(`## ${title}`, { path: page.path, line: 1 });
@@ -256,11 +257,11 @@ export function parseStagePlan(
       const b = where(endLine);
       return ctx.src(a.path, a.line, b && b.path === a.path ? b.line : undefined, anchor);
     };
-    const out = parseStage(parseMd(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed, old);
+    const out = parseStage(parsePage(joined.text), path, fm[1] as ProjectId, fm[2], { ...ctx, src }, line => where(line)?.path ?? path, closed, old);
     out.diagnostics.push(...joined.diagnostics);
     return out;
   }
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out = parseStage(doc, path, fm[1] as ProjectId, fm[2], ctx, undefined, closed, old);
   if (live) return out;
   out.archived = archiveFacts(doc, path, out.project, out.stage);
@@ -636,21 +637,39 @@ function parseStage(
   return out;
 }
 
-/** Intro paragraph(s), **退出条件：** and **关闭的需求：** of a milestone section (before its table). */
+/**
+ * Intro paragraph(s), **退出条件：** and **关闭的需求：** of a milestone section (before its table). A label gives the text of
+ * its line; 关闭的需求 also the one list that may follow it, as written (docs/governance/metadata.md, OD-D666). The other text
+ * after a label is for readers and is not read.
+ */
 export function sectionBody(doc: MdDoc, sec: MdSection): { intro?: Md; exit?: Md; closes?: Md } {
-  const intro: string[] = [];
+  const intro: string[] = [], list: string[] = [];
   let exit: string | undefined, closes: string | undefined;
+  /** The last line of the list after 关闭的需求. */
+  let listEnd = 0;
   // The intro ends at the section's first table of the top level (the parse layer's blocks).
-  const table = doc.blocks().find(b => b.type === 'table' && b.line >= sec.bodyLine && b.line <= sec.endLine);
+  const blocks = doc.blocks();
+  const table = blocks.find(b => b.type === 'table' && b.line >= sec.bodyLine && b.line <= sec.endLine);
   const stop = table ? table.line : sec.endLine + 1;
   for (let n = sec.bodyLine; n < stop; n++) {
     const line = doc.textOfLine(n);
     const e = /^\*\*退出条件[：:]\*\*\s*(.*)$/.exec(line);
     const c = /^\*\*关闭的需求[：:]\*\*\s*(.*)$/.exec(line);
-    if (e) exit = e[1].trim();
-    else if (c) closes = c[1].trim();
+    if (e) {
+      // Markdown takes a label right after the last item as that item's text; here it ends the list.
+      exit = e[1].trim();
+      listEnd = 0;
+    } else if (c) {
+      closes = c[1].trim();
+      list.length = 0;
+      let at = n + 1;
+      while (at < stop && doc.textOfLine(at).trim() === '') at++;
+      const after = at < stop ? blocks.find(b => b.line === at) : undefined;
+      listEnd = after?.type === 'list' ? after.endLine : 0;
+    } else if (n <= listEnd) list.push(line);
     else if (exit === undefined && closes === undefined) intro.push(line);
   }
+  if (closes !== undefined && list.length > 0) closes = [closes, ...list].join('\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd();
   const text = intro.join('\n').trim();
   return { ...(text ? { intro: text } : {}), ...(exit ? { exit } : {}), ...(closes ? { closes } : {}) };
 }

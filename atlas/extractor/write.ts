@@ -5,13 +5,14 @@
 // The directory's previous contents are removed first (it may hold the fixture bundle or shards
 // of an earlier run). Files are compact JSON; manifest.json lists every other file with its size
 // and SHA-256, plus the repository heads that were read, so a deploy step can upload incrementally.
-// Two files of one path stop the writer.
+// Two files of one path stop the writer. A session gives the shards of its last bundle (lib/bundle-files.ts): a shard that
+// holds the same is then a hard link to the last one's file.
 
-import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { RepoInfo, Time } from '../shared/model.ts';
 import type { JoinOutput } from './join.ts';
+import { BundleFiles, digestFile } from './lib/bundle-files.ts';
 
 export interface ManifestFile {
   file: string;
@@ -39,8 +40,8 @@ export async function clearDir(dir: string): Promise<void> {
   await Promise.all(names.map(n => rm(join(dir, n), { recursive: true, force: true })));
 }
 
-/** Write the bundle into `dir` (after clearing it) and return the manifest. */
-export async function writeBundle(dir: string, out: JoinOutput, meta: { generatedAt: Time; repos: RepoInfo[] }): Promise<Manifest> {
+/** Write the bundle into `dir` (after clearing it) and return the manifest; `last`: the shards of the bundle written last. */
+export async function writeBundle(dir: string, out: JoinOutput, meta: { generatedAt: Time; repos: RepoInfo[] }, last = new BundleFiles()): Promise<Manifest> {
   await clearDir(dir);
   await mkdir(join(dir, 'docs'), { recursive: true });
   const shards: [string, unknown][] = [
@@ -57,10 +58,13 @@ export async function writeBundle(dir: string, out: JoinOutput, meta: { generate
   const twice = files.find(([file], i) => files.findIndex(([f]) => f === file) !== i);
   if (twice) throw new Error(`two files of the bundle are ${twice[0]}`);
   const manifest: ManifestFile[] = await Promise.all(files.map(async ([file, value]) => {
-    const text = JSON.stringify(value);
-    await writeFile(join(dir, file), text);
-    return { file, bytes: Buffer.byteLength(text, 'utf8'), sha256: createHash('sha256').update(text).digest('hex') };
+    const path = join(dir, file);
+    if (file.startsWith('docs/')) return { file, ...await last.place(file, value, path, writeFile) };
+    const data = Buffer.from(JSON.stringify(value), 'utf8');
+    await writeFile(path, data);
+    return { file, ...digestFile(data) };
   }));
+  last.only(new Set(files.map(([file]) => file)));
   const build = meta.repos.find(r => r.key === 'casxi-build');
   const m: Manifest = {
     schema: 1,

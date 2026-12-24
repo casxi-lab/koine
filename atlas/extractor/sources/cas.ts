@@ -51,9 +51,9 @@
 // against FROZEN_LOCK_SHA256.
 
 import { createHash } from 'node:crypto';
-import { parseMd } from '../../parse/md.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { parsePage, remember } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { PY_B, PY_E, PY_WORD, pyInt, pyStrip } from '../lib/py.ts';
 import { historyRun, tableSpec } from '../lib/spec.ts';
@@ -106,7 +106,7 @@ const cellOf = (cell: string | undefined) => pyStrip(cell ?? '').replace(/^`+|`+
 
 /** The rows of the tables of `text` as (line, cells). */
 function rowsOf(text: string): { line: number; cells: string[] }[] {
-  return parseMd(text).tables().flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(cellOf) })));
+  return parsePage(text).tables().flatMap(t => t.rows.map(r => ({ line: r.line, cells: r.cells.map(cellOf) })));
 }
 
 /** The name of a path (after its last "/") and its directory with the "/". */
@@ -233,7 +233,8 @@ export function checkCasReferences(docs: ReadonlyMap<string, string>, defs: CasD
   const words = { tracks: ['CAS', 'CAS ID'], stages: ['CAS stage', 'CAS stage ID'] } as const;
   for (const path of [...docs.keys()].sort()) {
     if (!casReferencesJudged(path)) continue;
-    for (const m of casMentions(docs.get(path)!)) {
+    const text = docs.get(path)!;
+    for (const m of remember('cas-mentions', text, () => casMentions(text))) {
       const [name, id] = words[m.check];
       if (m.kind === 'ref') {
         if (!known(m.check, m.text)) error('cas-ref-undefined', `undefined ${name} reference ${m.text}`, path, m.line);

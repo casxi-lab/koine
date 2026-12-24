@@ -28,7 +28,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { posix } from 'node:path';
 import type { Adr, Diagnostic, HistoryRecord, Lifecycle, ProjectId } from '../../shared/model.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdRow, type MdTable } from '../../parse/md.ts';
+import { parsePage } from './memory.ts';
+import type { MdRow, MdTable } from '../../parse/md.ts';
 import { enumeration, historyRun, parseTableSpec, readTableSpec, SPEC_PAGE, tableSpec, type TableSpec } from './spec.ts';
 
 export const METADATA_PAGE = SPEC_PAGE;
@@ -161,7 +162,7 @@ const firstCells = (t: MdTable) => t.rows.map(r => (r.plain[0] ?? '').replace(/`
 
 /** Parse the page (its text at one commit). */
 export function parseMetadataRules(text: string, ctx: ParseCtx): { rules: MetadataRules; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const rules: MetadataRules = {};
   // The page's own spec; a page without one (a commit before ADR-0078, read as history) is read by the run's.

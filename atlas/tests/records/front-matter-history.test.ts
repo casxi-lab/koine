@@ -2,7 +2,8 @@
 // document's artifacts, basis and context are judged at the first-parent commit that last changed one of
 // these three keys, or that added the document; a change of other keys does not move that commit, a rename
 // is followed back to the old path, and in a working tree three keys that differ from HEAD's are judged
-// there. An invented koine (tests/lib/temp-repo.ts), read at its head and as a working tree.
+// there. An invented koine (tests/lib/temp-repo.ts), read at its head, as a working tree and as the working
+// tree of a branch that merged main in.
 
 import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,9 +28,9 @@ const start = (extra = '') => `---\nkind: start\ndate: 2026-11-20\ntask: krepi/0
 const ADR = 'docs/decisions/0001-first.md';
 const adrWith = (status: string, basis: string) => adr(`kind: adr\ndate: 2026-11-20\nstatus: ${status}\nprojects: [krepi]\nbasis: [${basis}]\n`, 1);
 
-/** The path diagnostics (front-matter-path, record-context) of a read, as "path: message after the path". */
-async function pathErrors(worktree: boolean): Promise<string[]> {
-  const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root }, ...(worktree ? { worktree: build } : {}) });
+/** The path diagnostics (front-matter-path, record-context) of a read (of the working tree `worktree`), as "path: message after the path". */
+async function pathErrors(worktree?: string): Promise<string[]> {
+  const opened = await createContext({ keys: ['casxi-build'], env: { CASXI_REPOS: root }, ...(worktree !== undefined ? { worktree } : {}) });
   try {
     const part = await extractFrontMatter(opened.ctx!);
     return part.diagnostics.filter((d: Diagnostic) => d.code === 'front-matter-path' || d.code === 'record-context')
@@ -80,7 +81,7 @@ beforeAll(async () => {
   git(build, 'add', '--all');
   commitFiles(build, {}, 'four archived');
   git(build, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-  atHead = await pathErrors(false);
+  atHead = await pathErrors();
 }, 60_000);
 
 afterAll(() => {
@@ -116,12 +117,27 @@ describe('the commit the paths of a document are judged at (DD-194, OD-D254)', (
       [`${H}/2026-11-20-one.md`]: maintenance('artifacts: [docs/one.md]\nadrs: [ADR-0001]\n'),
     });
     try {
-      expect(await pathErrors(true)).toEqual([
+      expect(await pathErrors(build)).toEqual([
         `${H}/2026-11-20-five.md: artifacts: 'docs/five.md' is neither repo@sha:path, repo:path nor an existing file of this repository`,
         `${H}/2026-11-20-seven.md: artifacts: 'docs/seven.md' is neither repo@sha:path, repo:path nor an existing file of this repository`,
       ]);
     } finally {
       git(build, 'checkout', '--quiet', '--', '.');
     }
+  });
+
+  it('on a branch that merged main in: a commit of the branch has its own files, not those main added since', async () => {
+    const wt = join(tmp.dir, 'wt');
+    git(build, 'worktree', 'add', '--quiet', '-b', 'work', wt, 'main');
+    commitFiles(wt, { [`${H}/2026-11-20-eight.md`]: maintenance('artifacts: [docs/eight.md, docs/nine.md]\n'), 'docs/eight.md': '# eight\n' }, 'eight');
+    rmSync(join(wt, 'docs/eight.md'));
+    commitFiles(wt, {}, 'eight deleted');
+    commitFiles(build, { 'docs/nine.md': '# nine\n' }, 'nine');
+    git(build, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(wt, 'merge', '--quiet', '--no-ff', '-m', "Merge branch 'main' into work", 'main');
+    expect(await pathErrors(wt)).toEqual([
+      `${H}/2026-11-20-eight.md: artifacts: 'docs/nine.md' is neither repo@sha:path, repo:path nor an existing file of this repository`,
+      `${H}/2026-11-20-five.md: artifacts: 'docs/five.md' is neither repo@sha:path, repo:path nor an existing file of this repository`,
+    ]);
   });
 });

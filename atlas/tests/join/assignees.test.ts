@@ -4,7 +4,7 @@
 // the reserved rows come from the stage plan's SR line (sources/plans-stage.ts) and the join
 // computes whether they are runnable. The join compares the active slots with 下一步 (the warning
 // active-slot-mismatch); whether 下一步 lists a reserved row is the stage checks' alone (the error reserved-next-step,
-// sources/stage-pages.ts; koine/0.3/A02/T01 D6), as are the cells themselves, the script's
+// sources/stage-pages.ts; koine/0.3/A02/T01 D6, 0.3's DD-503) where they judge it, as are the cells themselves, the script's
 // judgments that koine/0.3/A01/T01 batch 2 moved (sources/stage-pages.ts, errors finding-assignee-format and
 // finding-assignee-unknown, tests/stages/findings.test.ts), so the reader and the join only read them;
 // where the script's rule is one the extractor does not apply (the pages of LEGACY_FINDING_HEADER,
@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { Diagnostic, Entity, Milestone, Project, SourceRef, Task, Version } from '../../shared/model.ts';
 import { parseCtx, sourceRef } from '../../extractor/lib/context.ts';
 import { join, type JoinInput } from '../../extractor/join.ts';
+import type { LedgerView, TaskRow } from '../../extractor/lib/ledger-view.ts';
 import { parseStagePlan } from '../../extractor/sources/plans-stage.ts';
 import { parseStatusPage, type FindingX, type NextItem, type StatusInfo, type StatusPageInfo } from '../../extractor/sources/status.ts';
 
@@ -218,7 +219,9 @@ describe('reserved rows (S7–S12)', () => {
   it('S7, koine: an OPEN row names it and its dependencies are COMPLETE: it takes a slot ahead of the queue, 下一步 must list it', () => {
     // No 活动位数 section: 3 slots, the reserved row's and those of A0 and G0 (ADR-0079 decision 2).
     const fs = [finding('DD-01', KOINE_PAGE, assigned([A1]))];
-    expect(slotWarnings(koine({}, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
+    // Not listed: reserved-next-step says it (tests/stages/bundle.test.ts).
+    expect(slotWarnings(koine({}, fs, [A0, G0]))).toEqual([]);
+    expect((join(koine({}, fs, [A0, G0])).core.entities.find(e => e.id === A1) as Task).activeComputed).toBe(true);
     expect(slotWarnings(koine({}, fs, [A1, A0, G0]))).toEqual([]);
     const out = join(koine({}, fs, [A1, A0, G0]));
     expect((out.core.entities.find(e => e.id === A1) as Task).reserved).toEqual({ runnable: true });
@@ -278,11 +281,45 @@ describe('reserved rows (S7–S12)', () => {
 
   it('S12: an IN PROGRESS reserved row is listed', () => {
     const fs = [finding('DD-01', KOINE_PAGE, { ...assigned([A1]), state: 'absorbed' })];
-    expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A0, G0]))).toEqual([`${A1}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
+    // Not listed, in a slot by the queue or not: reserved-next-step's.
+    expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A0, G0]))).toEqual([]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS' }, fs, [A1, A0, G0]))).toEqual([]);
-    // Outside the active slots (a dependency is not COMPLETE) it is still IN PROGRESS, so 下一步 lists it: reserved-next-step's.
     expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, G0]))).toEqual([]);
     expect(slotWarnings(koine({ work: 'IN PROGRESS', deps: [G0] }, fs, [A0, A1, G0]))).toEqual([]);
+  });
+
+  it('a reserved row 下一步 tags: idle and tagged active is reserved-next-step\'s; what else differs from the slots is the join\'s (0.3\'s DD-503)', () => {
+    /** The warnings with the reserved A1 first in 下一步, tagged in a slot or not. */
+    const tagged = (over: Partial<Task>, fs: FindingX[], active: boolean) =>
+      slotWarnings(input(koineTasks(over), fs, [{ ...next(A1, 1, KOINE_PAGE), active }, next(A0, 2, KOINE_PAGE), next(G0, 3, KOINE_PAGE)], [pageInfo(KOINE_PAGE, true)]));
+    const named = [finding('DD-01', KOINE_PAGE, assigned([A1]))];
+    expect(tagged({}, [], true)).toEqual([]);
+    // runnable and in a slot, but tagged out of it; runnable but for a dependency, and tagged in one; stopped, and tagged in one
+    expect(tagged({}, named, false)).toEqual([`${A1}: 下一步 says not in an active slot, TS-17 over the queue gives active`]);
+    expect(tagged({ deps: [G0] }, named, true)).toEqual([`${A1}: 下一步 says in an active slot, TS-17 over the queue gives not active`]);
+    expect(tagged({ work: 'BLOCKED', note: '停止（TS-07 第 6 项）' }, named, true)).toEqual([`${A1}: 下一步 says in an active slot, TS-17 over the queue gives not active`]);
+  });
+
+  it('a page without the column has no reserved-next-step: the join says that 下一步 does not list a runnable reserved row', () => {
+    const T0 = 'krepi/0.1/F00/T00', T1 = 'krepi/0.1/F00/T01';
+    const tasks = [task(T0, 1, { reserved: { runnable: false } }), task(T1, 2)];
+    const fs = [finding('KD-01', KREPI_PAGE, { ownerTasks: [T0] })];
+    expect(slotWarnings(input(tasks, fs, [next(T1, 1, KREPI_PAGE)], [pageInfo(KREPI_PAGE, false)]))).toEqual([`${T0}: TS-17 over the queue gives an active slot, but 下一步 does not list it`]);
+  });
+
+  it('a switched project: a reserved row the export gives a slot, or none, against its state is reserved-next-step\'s alone (0.3\'s DD-503)', () => {
+    /** A1 as its row gives it (`work`) and as T56 does. */
+    const run = (work: Task['work'], row: Pick<TaskRow, 'work' | 'slot'>) => {
+      const stage = { project: 'koine', stage: '0.1', since: '0.1', dir: 'snapshot/koine-0.1', tasks: new Map([[A1, { verdict: 'NOT RUN', checked: [], pending: [], ...row }]]) } as const;
+      const ledger: LedgerView = {
+        rows: [{ project: 'koine', stage: '0.1', state: '台账' }], switched: new Map([['koine', stage]]), files: [], claims: [], merged: new Set(), lowTaken: new Map(), backSince: new Map(), diagnostics: [],
+      };
+      const core = join({ ...koine({ work }, [], []), ledger }).core;
+      const a1 = core.entities.find(e => e.id === A1) as Task;
+      return [a1.work, a1.active, core.diagnostics.filter(d => d.code === 'active-slot-mismatch').map(d => d.message)];
+    };
+    expect(run('PLANNED', { work: 'PLANNED', slot: true })).toEqual(['PLANNED', true, []]);      // idle: no OPEN finding names it
+    expect(run('IN PROGRESS', { work: 'BLOCKED', slot: false })).toEqual(['BLOCKED', false, []]);
   });
 
   it('a column row of another stage\'s page does not make it runnable', () => {

@@ -663,6 +663,22 @@ describe('ticks outside criteria lines, findings by section, frozen versions', (
       'info task.prs: 1 PRs that are not merged PR entities (closed probes, other repositories)',
     ]);
   });
+
+  it('a record the export names for a decision and the commit read does not have is info, any other a warning (0.3\'s DD-429)', () => {
+    const [LATER, GONE] = ['progress/history/krepi/2026-12-08-decision.md', 'progress/history/krepi/2026-12-01-gone.md'];
+    const decision = (id: string, decidedBy: string[]) => ({
+      id, kind: 'owner-decision', title: id, project: 'krepi', number: id, tasks: [], present: true, state: 'decided', stateSource: 'decided-table', decidedBy, src: at(PAGE, 30),
+    }) as unknown as Entity;
+    const said = (ods: Entity[], recorded?: ReadonlyMap<string, string>) => checkReferences([project(), ...ods], [], { commits: [], events: [], burnup: {} }, {}, recorded)
+      .map(d => [d.level, d.message.replace(/ \(.*(?=, e\.g\. )/, '')]);
+    // OD-K7's 记入 cell also links a record that is nowhere; OD-K8 names the same record, but the export does not say so
+    const ods = [decision('OD-K7', [LATER, GONE]), decision('OD-K8', [LATER])];
+    expect(said(ods, new Map([['OD-K7', LATER]]))).toEqual([
+      ['info', `owner-decision.decidedBy: 1 records the export names, e.g. ${LATER}`],
+      ['warning', `owner-decision.decidedBy: 2 ids that are not entities, e.g. ${GONE}, ${LATER}`],
+    ]);
+    expect(said(ods)).toEqual([['warning', `owner-decision.decidedBy: 2 ids that are not entities, e.g. ${LATER}, ${GONE}`]]);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------

@@ -25,6 +25,8 @@ import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts'
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
+import type { PathSet } from '../lib/history.ts';
+import { readLeaf, remember, type Leaf } from '../lib/memory.ts';
 import { OldReading, oldReading, pageRefs, type Permit } from '../old-reading/index.ts';
 import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -264,7 +266,7 @@ export interface DocRef {
 
 export interface DocRefOptions {
   /** casxi-build paths at the commit; links to Markdown files outside it are dropped. */
-  paths?: ReadonlySet<string>;
+  paths?: PathSet;
   /**
    * The leave to read its bare references too (the archive and the records without front matter; old-reading/references.ts):
    * without it a `#N` or `main@sha` the text writes no repository for is no reference.
@@ -309,7 +311,7 @@ export function pinnedRefs(line: string): { commit: string; path: string }[] {
  * The Markdown document a koine path names: the path itself or, once moved, its copy under
  * `archive/` (lib/archive.ts); undefined for any other path (one not in `paths`, when given).
  */
-function docAt(path: string, paths: ReadonlySet<string> | undefined): string | undefined {
+function docAt(path: string, paths: PathSet | undefined): string | undefined {
   if (!path.endsWith('.md')) return undefined;
   if (!paths || paths.has(path)) return path;
   return paths.has(`${ARCHIVE_DIR}${path}`) ? `${ARCHIVE_DIR}${path}` : undefined;
@@ -454,6 +456,9 @@ export async function frozenEdits(
 /** A GitHub link into koine: its revision and path. */
 const KOINE_FILE_URL = /^https:\/\/github\.com\/(?:casxi-lab\/koine|erthoaers\/casxi-build)\/(?:blob|tree|raw)\/([^/]+)\/([^?#]+)/;
 
+/** Where the links of a document point (`MdDoc.destinations`). */
+type LinkTargets = ReturnType<MdDoc['destinations']>;
+
 /** A link of a document to frozen or archived material that pins no commit. */
 export interface FrozenBasis {
   line: number;
@@ -462,16 +467,16 @@ export interface FrozenBasis {
 }
 
 /**
- * The links of the document at `path` to frozen or archived files that pin no commit, whatever their
+ * The `links` of the document at `path` to frozen or archived files that pin no commit, whatever their
  * line says: relative links, reference definitions and GitHub links into koine at a branch (a link at
  * a commit is pinned, as is a `koine@<commit>:<path>`, which is no link). `lifecycleAt(p)` is the
  * lifecycle of the file at `p` of the commit read (undefined when there is no such file). One per line
  * and target.
  */
-export function frozenBasis(path: string, md: MdDoc, lifecycleAt: (p: string) => Lifecycle | undefined): FrozenBasis[] {
+export function frozenBasis(path: string, links: LinkTargets, lifecycleAt: (p: string) => Lifecycle | undefined): FrozenBasis[] {
   const out: FrozenBasis[] = [];
   const seen = new Set<string>();
-  for (const d of md.destinations()) {
+  for (const d of links) {
     let target: string | undefined;
     const gh = KOINE_FILE_URL.exec(d.url);
     if (gh) {
@@ -537,7 +542,7 @@ export function buildShards(docs: { id: EntityId; text: string }[], limit = SHAR
     let size = 2;
     let current: DocShard | undefined;
     for (const d of list) {
-      const bytes = Buffer.byteLength(JSON.stringify(d.id), 'utf8') + Buffer.byteLength(JSON.stringify(d.text), 'utf8') + 2;
+      const bytes = Buffer.byteLength(JSON.stringify(d.id), 'utf8') + remember('shard-bytes', d.text, () => Buffer.byteLength(JSON.stringify(d.text), 'utf8')) + 2;
       if (bytes + 2 > limit) oversized.push(d.id);
       if (!current || size + bytes > limit) {
         if (current) n++;
@@ -620,6 +625,36 @@ export interface DocsExtract {
   searchDocs: SearchDoc[];
 }
 
+/** What one document gives, all but its created, lastChanged and contentShard. */
+interface DocRead {
+  doc: Doc;
+  diagnostics: Diagnostic[];
+  /** The links of an active or legacy document. */
+  links?: LinkTargets;
+  refs: DocRef[];
+  /** Its plain text for the search. */
+  search: string;
+}
+
+/** What a document asks of the repository: whether a Markdown file is there, and whether a SHA as written is a commit of its history. */
+type DocFacts = { hasPath(path: string): boolean; isBuildCommit(sha: string): boolean };
+
+/** One document, read once for the entity, the backlinks and the search (lib/memory.ts). */
+const DOC: Leaf<{ path: string; text: string }, DocFacts, DocRead> = {
+  name: 'doc',
+  read({ path, text }, facts, { ctx, old, rules, documents }) {
+    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules, documents);
+    const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
+    const permit = old.permit({ kind: 'reference', file: path }) ?? (doc.kind === 'record' ? old.permit({ kind: 'record', file: doc.id, head }) : undefined);
+    return {
+      doc, diagnostics,
+      ...(doc.lifecycle === 'active' || doc.lifecycle === 'legacy' ? { links: md.destinations() } : {}),
+      refs: docRefs(path, md, { paths: { has: p => facts.hasPath(p) }, permit, buildCommit: sha => facts.isBuildCommit(sha) }),
+      search: searchTextOf(md),
+    };
+  },
+};
+
 export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<DocsExtract> {
   old ??= await oldReading(ctx.snap);
   const part = emptyPart();
@@ -636,9 +671,12 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
     firstParentHistory(ctx),
   ]);
   const history = docHistory(log);
-  const buildCommit = buildCommits(log.map(c => c.sha));
+  const facts: DocFacts = { hasPath: p => pathSet.has(p), isBuildCommit: buildCommits(log.map(c => c.sha)) };
+  const run = { ctx, old, ...(rules ? { rules } : {}), ...(documents.rules ? { documents: documents.rules } : {}) };
   const docs: Doc[] = [];
-  const mds = new Map<string, MdDoc>();
+  // The links of the active and legacy documents, judged once every document's lifecycle is known; the parsed documents
+  // are not kept until then, so that a run never holds all of them.
+  const links = new Map<string, LinkTargets>();
   const backlinks: Backlinks = {};
   const searchDocs: SearchDoc[] = [];
   const shardInput: { id: EntityId; text: string }[] = [];
@@ -648,9 +686,9 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
       part.diagnostics.push(diag('error', 'doc-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
       return;
     }
-    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules, documents.rules);
+    const { doc, diagnostics, links: targets, refs, search } = readLeaf(DOC, { path, text }, facts, run);
     part.diagnostics.push(...diagnostics);
-    mds.set(path, md);
+    if (targets) links.set(path, targets);
     const h = history.get(path);
     if (h) {
       doc.created = h.created;
@@ -658,10 +696,8 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
     }
     docs.push(doc);
     shardInput.push({ id: doc.id, text });
-    const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
-    const permit = old.permit({ kind: 'reference', file: path }) ?? (doc.kind === 'record' ? old.permit({ kind: 'record', file: doc.id, head }) : undefined);
-    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, permit, buildCommit }));
-    searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: searchTextOf(md) });
+    addBacklinks(backlinks, doc.id, refs);
+    searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: search });
   });
   const { shards, shardOf, oversized } = buildShards(shardInput);
   for (const d of docs) d.contentShard = shardOf.get(d.id) ?? '';
@@ -669,13 +705,13 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
   for (const id of oversized) {
     part.diagnostics.push(diag('info', 'doc-shard-oversized', `${id}: larger than the ${SHARD_LIMIT / 1024} KB shard limit; kept alone in shard ${shardOf.get(id)}`, ctx.src(pathOf.get(id) ?? id)));
   }
-  if (documents.rules) part.diagnostics.push(...await frozenDiagnostics(ctx, documents.rules, log, docs, mds));
+  if (documents.rules) part.diagnostics.push(...await frozenDiagnostics(ctx, documents.rules, log, docs, links));
   part.entities.push(...docs);
   return { part, shards, backlinks, searchDocs };
 }
 
 /** The two warnings on frozen material (`frozenEdits`, `frozenBasis`) at the commit `ctx` reads. */
-async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: readonly GitCommit[], docs: readonly Doc[], mds: ReadonlyMap<string, MdDoc>): Promise<Diagnostic[]> {
+async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: readonly GitCommit[], docs: readonly Doc[], links: ReadonlyMap<string, LinkTargets>): Promise<Diagnostic[]> {
   const out: Diagnostic[] = [];
   const files = new Set(await ctx.snap.list());
   const docAt = new Map(docs.map(d => [d.path, d]));
@@ -690,10 +726,7 @@ async function frozenDiagnostics(ctx: ExtractCtx, rules: DocumentRules, log: rea
     out.push(diag('warning', 'doc-frozen-edited', `${e.path}: frozen material, changed by ${e.commit.slice(0, 7)}${e.pr ? ` (${e.pr})` : ''}${moved} beyond the migration exception (${DOCUMENTS_PAGE}#迁移的例外)`, now ? ctx.src(now) : undefined));
   }
   for (const d of docs) {
-    if (d.lifecycle !== 'active' && d.lifecycle !== 'legacy') continue;
-    const md = mds.get(d.path);
-    if (!md) continue;
-    for (const b of frozenBasis(d.path, md, lifecycleAt)) {
+    for (const b of frozenBasis(d.path, links.get(d.path) ?? [], lifecycleAt)) {
       out.push(diag('warning', 'doc-frozen-basis', `${d.path}:${b.line}: links to ${b.target} (${b.lifecycle}) without a pinned commit; pin it (https://github.com/casxi-lab/koine/blob/<commit>/<path>, or koine@<commit>:<path>)`, ctx.src(d.path, b.line)));
     }
   }

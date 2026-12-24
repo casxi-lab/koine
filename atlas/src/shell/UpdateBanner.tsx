@@ -1,6 +1,7 @@
 // A banner above every page while the Mac pusher fails to update the data, so stale data is
-// never shown silently. Reads GET /api/status on load, when the page is shown again and every
-// 10 minutes (the pusher's interval).
+// never shown silently. The live channel brings each new status (its topic `status`); GET /api/status is
+// read as well, on load, when the page is shown again and every 10 minutes (the pusher's interval), so
+// that the banner does not depend on the channel.
 
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';

@@ -12,20 +12,22 @@
 // `planned` and every other version `future` until the status join refines them.
 //
 // `parsePlans(files, ctx)` is pure (text in, model objects out) so it runs on any commit's files;
-// `extractPlans(ctx)` reads the files at ctx.buildHead.
+// `extractPlans(ctx)` reads the files at ctx.buildHead. In a session (extractor/session.ts) each page is read again only
+// when it has changed (the `Leaf`s below); what joins the pages is made anew.
 
 import type { Diagnostic, Edge, EdgeKind, Entity, EntityId, RepoInfo } from '../../shared/model.ts';
 import { byOriginalPath, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { readLeaf, type Facts, type Leaf, type LeafRun } from '../lib/memory.ts';
 import { alternation, projectPattern } from '../lib/projects.ts';
-import type { OldReading, Permit } from '../old-reading/index.ts';
+import { OldReading, type Permit } from '../old-reading/index.ts';
 import { CATALOGUE_MIN, catalogueIds, missingCatalogueIsError, parseCapabilities, parseInterfaces, parseRoadmap } from './plans-catalog.ts';
 import { parseProjectPlan, parseProjects, type PlanVersion, type ProjectPlan } from './plans-projects.ts';
 import {
   cellReading, krepiCrossProject, parseCodeScope, parseKalyxScope, parseKrepiScope, parseKytoScope, scopeRelations, withoutJoinedRefs,
-  type PlanScopeItem,
+  type PlanScopeItem, type ScopeParse,
 } from './plans-scope.ts';
-import { dedupeEdges, milestonePages, parseStagePlan, type StagePlan } from './plans-stage.ts';
+import { dedupeEdges, milestonePages, parseStagePlan, type MilestonePage, type StagePlan } from './plans-stage.ts';
 import {
   activeProjects, archivedStageFile, KREPI_TARGET_CODES, KREPI_TARGET_PAGE, milestonePlanFile, plain, projectOf, stagedProjects, stageFile,
   uniq, versionOfAny,
@@ -88,12 +90,64 @@ const KIND_LABEL: Partial<Record<EdgeKind, string>> = {
 /** What the plan sources give, with the leave of the rows the old reading read (StagePlan.prereqPermits). */
 export type PlansPart = Part & { prereqPermits?: ReadonlyMap<string, Permit> };
 
+/**
+ * A page as its remembered reader takes it (lib/memory.ts): the path it is read under, the paths its source references
+ * name (an archived page is read under its original one) and its text.
+ */
+interface Page {
+  path: string;
+  at: string[];
+  text: string;
+}
+
+// The parsers of the pages, each with what it is given of the other pages. The assembly below changes what they give:
+// every run has its own copy.
+const PROJECT_PLAN: Leaf<Page & { check: boolean }, { known(path: string): boolean }, ProjectPlan | undefined> = {
+  name: 'project-plan',
+  read: ({ text, path, check }, { known }, { ctx }) => parseProjectPlan(text, path, ctx, check ? { has: known } : undefined),
+};
+/** `leaves`: the keys of StagePlan.prereqPermits; a leave counts for its run, which asks for it again. */
+const STAGE_PLAN: Leaf<Page & { pages: MilestonePage[]; closed: boolean }, Facts, { plan: Omit<StagePlan, 'prereqPermits'>; leaves: string[] } | undefined> = {
+  name: 'stage-plan',
+  read({ text, path, pages, closed }, _facts, { ctx, old }) {
+    const s = parseStagePlan(text, path, ctx, pages, closed, old);
+    if (!s) return undefined;
+    const { prereqPermits, ...plan } = s;
+    return { plan, leaves: [...prereqPermits.keys()] };
+  },
+};
+const KREPI_SCOPE: Leaf<Page & { pages: Record<string, string>; codes?: string; legacy?: boolean; order: EntityId[] }, Facts, ScopeParse> = {
+  name: 'krepi-scope',
+  read: ({ text, path, pages, codes, legacy, order }, _facts, { ctx }) => parseKrepiScope(text, path, ctx, pages, codes, legacy, order),
+};
+const KALYX_SCOPE: Leaf<Page & { archive?: string; order: EntityId[] }, Facts, ScopeParse> = {
+  name: 'kalyx-scope',
+  read: ({ text, path, archive, order }, _facts, { ctx }) => parseKalyxScope(text, path, ctx, archive, order),
+};
+const KYTO_SCOPE: Leaf<Page & { legacy?: boolean; order: EntityId[] }, Facts, ScopeParse> = {
+  name: 'kyto-scope',
+  read: ({ text, path, legacy, order }, _facts, { ctx }) => parseKytoScope(text, path, ctx, order, legacy),
+};
+const CODE_SCOPE: Leaf<Page & { project: string; order: EntityId[] }, Facts, ScopeParse> = {
+  name: 'code-scope',
+  read: ({ project, text, path, order }, _facts, { ctx }) => parseCodeScope(project, text, path, ctx, order),
+};
+const CROSS_PROJECT: Leaf<Page & { order: EntityId[] }, { has(id: string): boolean }, ReturnType<typeof krepiCrossProject>> = {
+  name: 'krepi-cross',
+  read: ({ text, path, order }, { has }, { ctx }) => krepiCrossProject(text, path, ctx, id => has(id), cellReading('krepi', order)),
+};
+const ROADMAP: Leaf<Page, Facts, ReturnType<typeof parseRoadmap>> = { name: 'roadmap', read: ({ text, path }, _facts, { ctx }) => parseRoadmap(text, path, ctx) };
+const CAPABILITIES: Leaf<Page, Facts, ReturnType<typeof parseCapabilities>> = { name: 'capabilities', read: ({ text, path }, _facts, { ctx }) => parseCapabilities(text, path, ctx) };
+const INTERFACES: Leaf<Page, Facts, ReturnType<typeof parseInterfaces>> = { name: 'interfaces', read: ({ text, path }, _facts, { ctx }) => parseInterfaces(text, path, ctx) };
+
 /** Parse every plan source in `files` (path → text). */
 export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCtx, opts: PlansOptions = {}): PlansPart {
   const part: PlansPart = emptyPart();
   // Existence checks of linked plans and status pages run only when the commit's file list is given.
   const known = opts.known ? new Set([...opts.known, ...Object.keys(files)]) : undefined;
   const d = part.diagnostics;
+  const run: LeafRun = { ctx, old: opts.old ?? new OldReading() };
+  const page = (path: string, more: readonly string[] = []): Page => ({ path, at: [path, ...more].map(p => ctx.src(p).path), text: files[path] ?? '' });
 
   // Project plans, then the stage plans: a closed stage is read with the old headers too.
   const plans: ProjectPlan[] = [];
@@ -104,10 +158,10 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
       if (activeProjects().includes(p) && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${path} is missing`, ctx.src(path)));
       continue;
     }
-    const plan = parseProjectPlan(files[path], path, ctx, known);
+    const plan = readLeaf(PROJECT_PLAN, { ...page(path), check: known !== undefined }, { known: p => known!.has(p) }, run);
     if (plan) plans.push(plan);
   }
-  const facts = parseProjects(files[PLAN_SOURCES.readme], files[PLAN_SOURCES.repositories], plans, ctx, opts.repos, opts.old);
+  const facts = parseProjects(files[PLAN_SOURCES.readme], files[PLAN_SOURCES.repositories], plans, ctx, opts.repos, run.old);
 
   // A closed stage: its version row comes before the project's current version in the version table
   // (progress/README.md names the current one); its plan keeps the headers it was written with (lib/legacy.ts).
@@ -123,8 +177,9 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   };
   const stages: StagePlan[] = [];
   for (const path of Object.keys(files).filter(p => stageFile().test(p) || archivedStageFile().test(p)).sort()) {
-    const s = parseStagePlan(files[path], path, ctx, milestonePages(files, path), closed(path), opts.old);
-    if (s) stages.push(s);
+    const pages = milestonePages(files, path);
+    const s = readLeaf(STAGE_PLAN, { ...page(path, pages.map(p => p.path)), pages, closed: closed(path) }, {}, run);
+    if (s) stages.push({ ...s.plan, prereqPermits: new Map(s.leaves.map(at => [at, run.old.permit({ kind: 'plan', file: path })!])) });
   }
 
   // Versions: join stage plans into the version rows.
@@ -168,16 +223,19 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   // The projects with tables of their own (krepi, kalyx, kyto: L01, L04–L06, L08–L11, T36, T37) have their parsers; every
   // other founded project's target scope is read by the code catalogue (L02 or L03) and the split codes (L07), with
   // the codes of its row of the key table (parseCodeScope; koine/0.3/A02/T02 D3).
-  const scopeParsers: Record<string, () => ReturnType<typeof parseKrepiScope> | undefined> = {
+  const scopeParsers: Record<string, () => ScopeParse | undefined> = {
     // The krepi code catalogue is read whether or not the scope page is there (DD-158).
-    krepi: () => files[scopeOf('krepi')] !== undefined || files[KREPI_TARGET_CODES] !== undefined
-      ? parseKrepiScope(files[scopeOf('krepi')] ?? '', scopeOf('krepi'), ctx,
-        Object.fromEntries(Object.entries(files).filter(([p]) => KREPI_TARGET_PAGE.test(p))), files[KREPI_TARGET_CODES], opts.legacy, versionOrder('krepi'))
-      : undefined,
-    kalyx: () => files[scopeOf('kalyx')] !== undefined ? parseKalyxScope(files[scopeOf('kalyx')], scopeOf('kalyx'), ctx, files[PLAN_SOURCES.casArchiveScope], versionOrder('kalyx')) : undefined,
-    kyto: () => files[scopeOf('kyto')] !== undefined ? parseKytoScope(files[scopeOf('kyto')], scopeOf('kyto'), ctx, versionOrder('kyto'), opts.legacy) : undefined,
+    krepi: () => {
+      if (files[scopeOf('krepi')] === undefined && files[KREPI_TARGET_CODES] === undefined) return undefined;
+      const pages = Object.fromEntries(Object.keys(files).filter(p => KREPI_TARGET_PAGE.test(p)).sort().map(p => [p, files[p]]));
+      const input = { ...page(scopeOf('krepi'), [KREPI_TARGET_CODES, ...Object.keys(pages)]), pages, codes: files[KREPI_TARGET_CODES], legacy: opts.legacy, order: versionOrder('krepi') };
+      return readLeaf(KREPI_SCOPE, input, {}, run);
+    },
+    kalyx: () => files[scopeOf('kalyx')] !== undefined
+      ? readLeaf(KALYX_SCOPE, { ...page(scopeOf('kalyx')), archive: files[PLAN_SOURCES.casArchiveScope], order: versionOrder('kalyx') }, {}, run) : undefined,
+    kyto: () => files[scopeOf('kyto')] !== undefined ? readLeaf(KYTO_SCOPE, { ...page(scopeOf('kyto')), legacy: opts.legacy, order: versionOrder('kyto') }, {}, run) : undefined,
   };
-  const codeScope = (p: string) => (files[scopeOf(p)] !== undefined ? parseCodeScope(p, files[scopeOf(p)], scopeOf(p), ctx, versionOrder(p)) : undefined);
+  const codeScope = (p: string) => (files[scopeOf(p)] !== undefined ? readLeaf(CODE_SCOPE, { ...page(scopeOf(p)), project: p, order: versionOrder(p) }, {}, run) : undefined);
   for (const p of activeProjects()) {
     const r = Object.hasOwn(scopeParsers, p) ? scopeParsers[p]() : codeScope(p);
     if (r && files[scopeOf(p)] === undefined && !notYetFounded(files, p)) d.push(diag('warning', 'plan-missing', `${scopeOf(p)} is missing`, ctx.src(scopeOf(p))));
@@ -207,9 +265,9 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   }
 
   // Catalogues.
-  const roadmap = files[PLAN_SOURCES.roadmap] !== undefined ? parseRoadmap(files[PLAN_SOURCES.roadmap], PLAN_SOURCES.roadmap, ctx) : undefined;
-  const caps = files[PLAN_SOURCES.capabilities] !== undefined ? parseCapabilities(files[PLAN_SOURCES.capabilities], PLAN_SOURCES.capabilities, ctx) : undefined;
-  const ifs = files[PLAN_SOURCES.interfaces] !== undefined ? parseInterfaces(files[PLAN_SOURCES.interfaces], PLAN_SOURCES.interfaces, ctx) : undefined;
+  const roadmap = files[PLAN_SOURCES.roadmap] !== undefined ? readLeaf(ROADMAP, page(PLAN_SOURCES.roadmap), {}, run) : undefined;
+  const caps = files[PLAN_SOURCES.capabilities] !== undefined ? readLeaf(CAPABILITIES, page(PLAN_SOURCES.capabilities), {}, run) : undefined;
+  const ifs = files[PLAN_SOURCES.interfaces] !== undefined ? readLeaf(INTERFACES, page(PLAN_SOURCES.interfaces), {}, run) : undefined;
   for (const [what, x] of [['roadmap', roadmap], ['capabilities', caps], ['interfaces', ifs]] as const) {
     if (!x) d.push(diag('warning', 'plan-missing', `${PLAN_SOURCES[what]} is missing`, ctx.src(PLAN_SOURCES[what])));
     else d.push(...x.diagnostics);
@@ -256,7 +314,7 @@ export function parsePlans(files: Readonly<Record<string, string>>, ctx: ParseCt
   const scopeIds = new Set(items.map(i => i.id));
   let scopeEdges = scopeRelations(items, id => scopeIds.has(id));
   if (files[scopeOf('krepi')] !== undefined) {
-    const x = krepiCrossProject(files[scopeOf('krepi')], scopeOf('krepi'), ctx, id => scopeIds.has(id), cellReading('krepi', versionOrder('krepi')));
+    const x = readLeaf(CROSS_PROJECT, { ...page(scopeOf('krepi')), order: versionOrder('krepi') }, { has: id => scopeIds.has(id) }, run);
     scopeEdges.push(...x.edges);
     d.push(...x.diagnostics);
   }

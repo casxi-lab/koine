@@ -206,8 +206,6 @@ const HTML_ANCHOR = /<a\s+[^>]*(?:id|name)=["']([^"']+)/g;
 export class MdDoc {
   /** The text as given (front matter included). */
   readonly text: string;
-  /** The parsed tree (front matter masked as blank lines). */
-  readonly root: Root;
   /** Original lines (1-based line n is lines[n - 1]). */
   readonly lines: string[];
   /** Line of the front matter's closing `---` (the block spans lines 1 to it); 0 without a block. */
@@ -217,6 +215,7 @@ export class MdDoc {
   readonly anchors = new Set<string>();
 
   private readonly source: string;
+  private tree?: Root;
   private fm?: FrontMatter;
   private top: MdSection[] = [];
   private flat: MdSection[] = [];
@@ -229,8 +228,21 @@ export class MdDoc {
     const span = frontMatterSpan(text);
     this.frontMatterEnd = span ? span.endLine : 0;
     this.source = span ? '\n'.repeat(span.endLine) + text.slice(span.bodyStart) : text;
-    this.root = processor.parse(this.source);
     this.index();
+  }
+
+  /** The parsed tree (front matter masked as blank lines): parsed on first use, and again after `dropTree`. */
+  get root(): Root {
+    return (this.tree ??= processor.parse(this.source));
+  }
+
+  /**
+   * Let go of the tree, much the largest part of a document, for a document that is kept: the headings, sections and
+   * tables are made from it first, and what else is asked of the document parses its text again.
+   */
+  dropTree(): void {
+    this.tables();
+    this.tree = undefined;
   }
 
   /** Front matter split (parsed on first use). */

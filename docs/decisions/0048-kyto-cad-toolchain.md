@@ -1,7 +1,7 @@
 ---
 kind: adr
 date: 2026-11-15
-status: accepted
+status: partially-superseded
 projects: [kyto]
 relations:
   - {type: within, adr: ADR-0047, part: "决策 1、2"}
@@ -18,7 +18,7 @@ basis: [docs/proposals/kyto-cad-tools.md, progress/history/kyto/2026-11-15-m00-t
 - 日期：2026-11-15（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0048。写作时 main（`8924fb7`）上最大的编号是 0047；本机各 worktree、本地分支与 origin 的分支中没有占用 0048 的草稿。
 - 状态：已采纳（经负责人批准后合并）。决策 1–6 为“负责人已定”，其中注明的小点为“规则推出”；决策 7 为“规则推出”。
-- 后续变更：暂无。
+- 后续变更：2026-12-24 [ADR-0124](0124-kyto-design-checks.md) 部分取代决策 1 的 KiCad 版本号与决策 2 的 KiCad 版本、容器的清单摘要和所用的容器变体：升到 KiCad 10.0.9，托管作业改用带三维模型的官方容器；决策 2、3 留给首个设计文件任务的几处由它写定。其余各条不变，正文不改。
 - 依据：`kyto/0.1/M00/T00` 的比较提案 [`kyto-cad-tools.md`](../proposals/kyto-cad-tools.md)（批 1，#421；批 2 的补充，#425；试跑的偏差另见 [批 2 记录](../../progress/history/kyto/2026-11-15-m00-t00-batch2.md)），以及负责人 2026-11-15 经提问作答（OD-M02）。所选标签与会话的读法记在项目组工件目录 `kyto/0.1-line/decisions.md` 第 36 批，题面与选项说明在会话的提问记录中，要点照录如下。
   - 题面：“kyto 的 CAD 工具链（M00/T00 D5 的 ADR）选哪个组合？PCB 工具三组都是 KiCad 10.0.8。提案本身不推荐组合，推荐项是会话按提案与补充（含试跑）的事实给的建议。”所选：“组合 3：KiCad + build123d (Recommended)”。另两个组合（KiCad + FreeCAD、KiCad + OpenSCAD）与“暂不选定”没有取。
   - 题面：“ADR 的四项规则照提案的推荐默认写吗？其中版本固定一条已由补充改写……”所选：“照推荐默认，含改写的版本固定 (Recommended)”。选项说明：“版本固定、源文件与导出、语言、大文件四项都照提案写。导出规则对 KiCad 的板 STEP 与 3MF 不成立，这一点在 ADR 里注明，留给首个设计文件的任务处理”。
