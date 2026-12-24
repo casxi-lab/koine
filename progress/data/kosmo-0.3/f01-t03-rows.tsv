@@ -1,0 +1,13 @@
+rule	topic	public_rows	delivery
+R7	适用版本	Applicable version	已交付
+R8	调用与保留名	Calls and reserved names	已交付
+R9	生成的写法	Generated writing	已交付
+R10	操作数表与起始符号	Operand table and start symbols	已交付
+R11	位置的基准	Base of positions	已交付
+R12	五种行	Output lines	已交付
+R13	条件与假设单列	Display items	已交付
+R14	五个新错误种类	Error kinds with an explanation	已交付
+R15	按值种类读回	Reading back by kind of value;Value kinds	已交付
+R16	模板的线性目标	Linear targets of templates	kosmo/0.3/F03/T00;kosmo/0.3/F03/T02
+R17	限额	Limits	已交付
+R18	静态函数与操作表	Static tables of functions and operations	kosmo/0.3/F04/T00
