@@ -306,6 +306,8 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
                 else:
                     code, value, headers = ledger_failure(e, log)
                 if code == 503:
+                    # Why is for the log: what a broken ledger says of itself may quote the store's error.
+                    value = {"error": "not available now, ask again"}
                     headers = {"Retry-After": str(ledger_mod.RETRY_AFTER), **headers}
                 return self.json(code, value, headers, close=True)
             headers = {"Cache-Control": "private, no-store", "Vary": "Accept-Encoding",

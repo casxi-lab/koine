@@ -202,7 +202,9 @@ class Hub:
             self._failure = e
             self._cond.notify_all()
         if began:  # not every RETRY seconds for as long as it lasts
-            self.log(f"live: the ledger cannot be read ({type(e).__name__})")
+            # A refusal's text is the ledger's own account (why it is broken), which the pages are not given.
+            why = f": {e}" if isinstance(e, ledger_mod.Refused) else ""
+            self.log(f"live: the ledger cannot be read ({type(e).__name__}{why})")
 
     # the pages (each request on a thread of its own)
 

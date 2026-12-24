@@ -33,13 +33,17 @@ from .test_ledger import LEDGER_TOKEN, PSYCOPG, SPEC, TASK, ev, open_ledger_on
 
 USER = {"X-authentik-username": "owner"}
 LIMIT = 30  # seconds for anything awaited here; reached only by a failure
+WAIT = live.WAIT  # the server's own
 
 
 def setUpModule():
-    # The thread looks at its ledger more often than it does in the server, so that a case ends sooner.
-    often = mock.patch.object(live, "FOLLOW", 0.05)
-    often.start()
-    unittest.addModuleCleanup(often.stop)
+    # The thread looks at its ledger more often than it does in the server, so that a case ends sooner. A page is
+    # held far longer than LIMIT: a wait that nothing ends looks at everything once more when its time is up, so
+    # with the server's 25 seconds a page that is never woken would still get the right answer, only late.
+    for name, value in (("FOLLOW", 0.05), ("WAIT", 3600)):
+        changed = mock.patch.object(live, name, value)
+        changed.start()
+        unittest.addModuleCleanup(changed.stop)
 
 
 def at(seq):
@@ -335,7 +339,7 @@ class Following(LiveCase):
         s = self.start(Memory(3), waiter=waiter)
         mark = s.load()["mark"]
         self.assertEqual(s.poll(3, mark).value, {"build": COMMIT, "mark": mark, "events": [], "topics": {}})
-        self.assertEqual(waited, [25])
+        self.assertEqual((waited, WAIT), ([live.WAIT], 25))
 
     def test_a_topic_that_changes_ends_the_wait(self):
         s = self.start(Memory(3))
@@ -495,7 +499,7 @@ class Unreadable(LiveCase):
         ledger = Memory(3)
         s = self.start(ledger)
         mark = s.load()["mark"]
-        errors = ((L.Unavailable("the ledger store is not connected"), 503), (L.Refused(503, "the ledger is broken"), 503),
+        errors = ((L.Unavailable("secret detail"), 503), (L.Refused(503, "the ledger is broken: secret detail"), 503),
                   (PSYCOPG.OperationalError("secret detail: the server closed the connection"), 503),
                   (RuntimeError("secret detail"), 500))
         for error, status in errors:
@@ -517,8 +521,10 @@ class Unreadable(LiveCase):
                 self.assertEqual(set(s.pauses), {5})
                 self.assertEqual(seqs(s.poll(1, mark)), [2, 3])  # the events kept are still there
         s.stop()
-        self.assertEqual(s.logs, [line for error, _ in errors for line in (
-            f"live: the ledger cannot be read ({type(error).__name__})", "live: the ledger is read again, seq 3")])
+        # Why is in the log for what the ledger says itself, and the class alone for any other error.
+        reasons = (": secret detail", ": the ledger is broken: secret detail", "", "")
+        self.assertEqual(s.logs, [line for (error, _), why in zip(errors, reasons) for line in (
+            f"live: the ledger cannot be read ({type(error).__name__}{why})", "live: the ledger is read again, seq 3")])
 
     def test_a_store_behind_the_ledgers_head(self):
         # Events the ledger has and the store no longer shows are waited for by the pause, not by reading on and on.
@@ -536,9 +542,9 @@ class Unreadable(LiveCase):
         # A ledger broken by an event it could not apply still shows its events (ledger.py, `_usable`).
         ledger = Memory(3)
         s = self.start(ledger, waiter=times_out)
-        with mock.patch.object(ledger, "state", side_effect=L.Refused(503, "the ledger is broken")):
+        with mock.patch.object(ledger, "state", side_effect=L.Refused(503, "the ledger is broken: secret detail")):
             a = s.get()
-        self.assertEqual((a.status, a.headers["retry-after"]), (503, "5"))
+        self.assertEqual((a.status, a.headers["retry-after"], a.value), (503, "5", {"error": "not available now, ask again"}))
         self.assertEqual(seqs(s.poll(2, "x")), [3])
 
 
@@ -588,6 +594,29 @@ class Status(LiveCase):
         # the same bundle again changes nothing
         self.assertEqual(s.put(b"", {"X-Atlas-Activate": ids[0]})[0], 200)
         self.assertEqual(s.load()["mark"], mark)
+
+    def test_of_two_changes_at_once_the_newer_value_is_the_last(self):
+        s = self.start()
+        values, read, published = ["older", "newer"], threading.Event(), threading.Event()
+
+        def site_status(store):
+            value = values.pop(0)
+            if value == "older":  # slow to publish what it read: the other change would overtake it here
+                read.set()
+                published.wait(1)
+            return value
+
+        def change():
+            s.store.on_change()
+            published.set()
+
+        with mock.patch.object(server, "site_status", site_status):
+            first = s.pool.submit(change)
+            self.assertTrue(read.wait(LIMIT))
+            second = s.pool.submit(change)
+            first.result(LIMIT)
+            second.result(LIMIT)
+        self.assertEqual(s.load()["topics"], {"status": "newer"})
 
     def test_a_notice_that_fails_does_not_fail_the_upload(self):
         s = self.start()

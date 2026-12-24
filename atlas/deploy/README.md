@@ -88,7 +88,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   once more.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
   `after` is still required but not looked at.
-- **Compression.** gzip when accepted: the load from the top always, a later answer above 1 KiB. The
+- **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
   ledger's part of a load is encoded once per seq and shared by the pages that load at it; the topics and
   the mark are always those of the moment.
 
@@ -97,7 +97,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 | no login header | `401` |
 | a method other than `GET` (`HEAD` too) | `405`, `Allow: GET` |
 | `after` missing beside `mark`, or not a decimal integer (at most 16 digits); a parameter given twice or unknown | `400` |
-| the ledger cannot be read (it is tried again every 5 seconds; the waiting pages are answered too), or the server is stopping | `503` with `Retry-After: 5`; the store's own error text is never in the answer |
+| the ledger cannot be read (it is tried again every 5 seconds; the waiting pages are answered too), or the server is stopping | `503` with `Retry-After: 5`; the answer does not say why, the server's log does |
 | anything else (a bug) | `500` |
 
 On SIGTERM the waiting pages get their empty answer at once, before the ledger closes.
@@ -647,8 +647,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 13. **A reading of the live endpoint through the login** (koine/0.4/A00/T01): taken once the image with
    `atlas_server/live.py` is deployed, and recorded where the deployment is. It is a reading, not a
    criterion of any task: no test reaches the authentik outpost or Cloudflare, and either might cut or
-   buffer an answer that is held for 25 seconds. The request timeout of the route to the pages port is at
-   least 60 seconds; check it first. With the login cookie of a browser's session in a file only its owner
+   buffer an answer that is held for 25 seconds. The request timeout of the route to the pages port must be
+   at least 60 seconds: check that first. With the login cookie of a browser's session in a file only its owner
    can read (`cookie`, one line `Cookie: <name>=<value>`, removed afterwards), on the public name, then
    on the internal one:
 
