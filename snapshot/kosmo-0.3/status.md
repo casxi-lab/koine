@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.3/F00 | COMPLETE | PASS | kosmo/0.3/F00；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.3/F01 | IN PROGRESS | NOT RUN | kosmo/0.3/F01；4 个任务；T00 IN PROGRESS |
+| kosmo/0.3/F01 | IN PROGRESS | NOT RUN | kosmo/0.3/F01；4 个任务；T00 COMPLETE |
 | kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T00、T01、T05 IN PROGRESS |
 | kosmo/0.3/F03 | PLANNED | NOT RUN | kosmo/0.3/F03；3 个任务 |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
@@ -26,7 +26,7 @@
 | kosmo/0.3/F00/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-23-f00-t01-close](../../progress/history/kosmo/2026-12-23-f00-t01-close.md) |
 | kosmo/0.3/F00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f00-t02-close](../../progress/history/kosmo/2026-12-23-f00-t02-close.md) |
 | kosmo/0.3/F00/T03 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-22-f00-t03-single](../../progress/history/kosmo/2026-12-22-f00-t03-single.md) |
-| kosmo/0.3/F01/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 2（opened）；[2026-12-23-f01-t00-batch1](../../progress/history/kosmo/2026-12-23-f01-t00-batch1.md) |
+| kosmo/0.3/F01/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-23-f01-t00-close](../../progress/history/kosmo/2026-12-23-f01-t00-close.md) |
 | kosmo/0.3/F01/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
@@ -126,7 +126,7 @@
 | UD-177 | 2026-12-23 | OPEN | kamp 项目会话 2026-12-23 的请求第 6 条（`kamp@4a6e78f1:docs/requirements/kosmo.md`） | （中）标签说明里没有“应用要改什么”一节。外部应用换标签时，要靠编译才知道哪些名字与签名变了，画面变了也查不出原因 | 从 `v0.3.0-dev.1` 起，每个标签（含检查点）的说明加一节：去掉或改了名字、签名、意思的 crate、条目与特性；同一份显示列表画出的像素变没变，同样的文字排出的字形与位置变没变，照入库的金样答，没有盖到的写明没有查；没有变化也写一句。由项目会话打标签时写 | — |
 | UD-178 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 第 1 轮审查（2026-12-23）；项目会话读码核过 | （中）`kosmo-ui` 的公开枚举变体 `CopyError::Busy` 与 `PasteError::Busy`（`framework/ui/src/clipboard.rs`）没有来源了：只有计算器用过它们，照 OD-U154 改过之后，作业在跑时复制、剪切与粘贴都照常可用。框架自己不产生这两个值 | v0.3.0 之后的版本边界复核对外发布时（UD-176）一并定：删掉，或留给应用自己用；删的话写进那个标签说明的“应用要改什么”一节 | — |
 | UD-179 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 第 1 轮审查（2026-12-23）；项目会话读码核过 | （中）已有 8 个作业没有结束时，计算器里的求值仍显示可用，提交被作业层以 `Rejected::Full` 拒绝，界面上没有提示。按 Enter 原来就是这样，菜单与命令面板同样如此 | `kosmo/0.3/F05/T00` 的 PR 2 做命令可用性的判断时一并处理：没有空位时把求值置灰并给出原因，或提交被拒时说明。开它的会话时写进开场说明，由它的开工记录承接 | `kosmo/0.3/F05/T00` |
-| UD-180 | 2026-12-23 | OPEN | `kosmo/0.3/F01/T00` 的 kosmo#136 第 1 轮审查（2026-12-23） | （中）作业以失败结束而没有输出行时，终端与计算器写的 `the result does not fit the limits of the job`（`desktop/kosmo/src/output.rs`、`desktop/calc/src/entry.rs`）在 `desktop/` 没有测试。换到 kalyx 0.2.0 之后真实的后端也会走到这里：`expand x (x+1)^490` 在 `max_work` 为 1,000,000 时没有输出行 | 由 `kosmo/0.3/F01/T02` 改结果与错误的显示时补，终端与计算器各 1 例 | `kosmo/0.3/F01/T02` |
+| UD-180 | 2026-12-23 | OPEN | `kosmo/0.3/F01/T00` 的 kosmo#136 第 1 轮审查（2026-12-23） | （中）作业以失败结束而没有输出行时，终端与计算器写的 `the result does not fit the limits of the job`（`desktop/kosmo/src/output.rs`、`desktop/calc/src/entry.rs`）在 `desktop/` 没有测试。换到 kalyx 0.2.0 之后真实的后端也会走到这里：`expand x (x+1)^490` 在 `max_work` 为 1,000,000 时没有输出行 | 由 `kosmo/0.3/F01/T02` 改结果与错误的显示时补，终端与计算器各 1 例；补记（2026-12-23，kosmo#136）：更正正文的一句：这种显示不是换到 kalyx 0.2.0 之后才有的。在 0.1.0 与 kosmo 原来的限额下，`(x+1)^n` 的展开在指数 219 到 236 也没有输出行、写成 internal error；换版本并把 `max_work` 调到 1,000,000 之后，出现的位置移到指数 490 附近 | `kosmo/0.3/F01/T02` |
 | UD-181 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T00` 的 kosmo#137 合过 main 之后的核对（2026-12-23）；项目会话读码核过 | （中）`docs/features/desktop/calculator.md` 命令理由表的 `Evaluate` 一行与 `desktop/calc/src/app.rs` 的 `Blocked::LineIncomplete` 注释写求值不能用是因为行“有洞或不是表达式”。换到 kalyx 0.2.0 起，`f(x)` 这类 kalyx 不认识的调用在 kosmo 里仍算完整，求值可用，提交后由 kalyx 报语法错；照 kalyx 的意思读“表达式”会误会。显示给用户的原因文字是对的 | `kosmo/0.3/F01/T02` 的 PR 2（改这一页的下一个 PR）顺带改成“有洞或有不合法的部分”一类说法，并链到 `one-line-editing.md` 讲完整的一节；只改文档与注释，不改行为 | `kosmo/0.3/F01/T02` |
 | UD-182 | 2026-12-23 | OPEN | `kosmo/0.3/F02/T05` 批 3 的 kosmo#128 第 1 轮审查（2026-12-23，范围之外）；项目会话读码核过 | （中）桌面外壳的弹层有两种情形，画面要等下一次变化才补上（照 `kosmo@1ce2b6d` 读源码，没有跑过）：(1) 两块缓冲都忙时留住的画面，`ShellClient::poll_events` 收到 `BufferReleased` 只记提交号、不补交，一批里有三个改变画面的键时命令面板会少显示一个字，直到下一次变化；(2) 移除输出、弹层迁到更小的输出上时，服务器换一份空白副本并发 `ShellSurface.Configure`，外壳用 `is_foreign_configure` 略过不是状态栏的 `Configure`，弹层会一直空白到下一次变化（推断）。现在 `desktop/kosmo/src` 里没有程序驱动这个外壳，只有测试在用 | 不在 0.3 改；kosmo 0.4 实例化时写进头一个让程序驱动桌面外壳的任务：`poll_events` 处理完一批事件之后对开着的弹层补交一次留住的画面，收到自己弹层的 `Configure` 时整面重画 | — |
 | UD-183 | 2026-12-23 | OPEN | kyto 0.2 的五条征询（2026-12-23）与项目会话的核对；读码，没有上机 | （中）键位表引擎做不出产品键盘要的一张表：`0x07:0xE0`–`0xE7` 八个码由 `include_pc_modifiers` 整组当或整组不当电脑修饰键（`kosmo@eb47f367:display/server/src/keymap.rs` 的 `Keymap::new`、`display/server/src/input.rs` 的 `hid_modifiers`）。产品键盘的 Shift（`0xE1`）照 ADR-0051 决策 40 是锁存的层键，Alt（`0xE2`）是修饰键，两者不能同时成立 | kosmo 0.5 的 K02（产品键盘的键位表）处理，照 ADR-0051 的改动程序；0.5 实例化时写进任务行。已告诉 kyto 码不用改 | — |
