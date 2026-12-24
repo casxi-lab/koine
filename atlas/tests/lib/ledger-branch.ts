@@ -2,8 +2,8 @@
 // export writes them (events/<UTC day>.jsonl, one JCS line per event, a chain of seq, prev and hash) with
 // HEAD.json and the snapshot files given, committed without a checkout (as ledger/export/repo.ts does) at a
 // given time, so a test can lay several commits of the branch beside main's. Its git commands, and those of
-// gitIn in tests/ledger/review.test.ts, run through gitSync, which kills a command that does not finish in
-// time (DD-297).
+// gitIn in tests/ledger/review.test.ts and hashOf in tests/lib/worktree.test.ts, run through gitSync, which
+// kills a command that does not finish in time (DD-297).
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';

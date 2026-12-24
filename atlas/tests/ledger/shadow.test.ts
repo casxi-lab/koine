@@ -19,10 +19,12 @@ import { activeSlots, budgetText, type NextStepsFn } from '../../shared/ledger/n
 import { replay, slotsOf } from '../../shared/ledger/projection.ts';
 import type { Core } from '../../shared/model.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { spec } from './agent-fixture.ts';
 import { ReadRepo, STAGES } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const repos: ReadRepo[] = [];
 afterEach(() => {
   for (const r of repos.splice(0)) r.remove();
@@ -163,7 +165,7 @@ describe('the daily report (no 125)', () => {
     const r = repo(SHADOW);
     const a = r.git('rev-parse', 'HEAD').trim();
     await r.exportAt(a);
-    const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    const out = path.join(temp('sr'), 'shadow-2026-12-07.json');
     // the command, with a sample function giving koine's first two items of 下一步 the other way round
     const items = pageItems(r.read('progress/projects/koine-0.3.md'));
     const swapped = [items[1], items[0], ...items.slice(2)];
@@ -190,7 +192,7 @@ describe('the daily report (no 125)', () => {
     process.env.ATLAS_SHADOW_REPORT = out;
     let core: Core;
     try {
-      core = (await extractSample(r.work, a, path.join(mkdtempSync(path.join(tmpdir(), 'sq-')), 'data'))).core;
+      core = (await extractSample(r.work, a, path.join(temp('sq'), 'data'))).core;
     } finally {
       if (before === undefined) delete process.env.ATLAS_SHADOW_REPORT;
       else process.env.ATLAS_SHADOW_REPORT = before;
@@ -202,7 +204,7 @@ describe('the daily report (no 125)', () => {
     // T55 with no row, as on koine's main before the first shadow period; no export
     const r = repo({});
     const a = r.git('rev-parse', 'HEAD').trim();
-    const out = path.join(mkdtempSync(path.join(tmpdir(), 'sr-')), 'shadow-2026-12-07.json');
+    const out = path.join(temp('sr'), 'shadow-2026-12-07.json');
     const { env, done } = runEnv(r);
     try {
       expect(await shadow(['--ref', `${BUILD}=${a}`, '--day', '2026-12-07', '--out', out], env, sampleNext(() => []))).toBe(0);

@@ -501,6 +501,15 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     a?.setAttribute('data-e2e-target', '');
     return !!a;
   })()`;
+  // To the entity page, until it is shown: the URL changes first, and the list stays on screen while the page
+  // loads. A click on the side bar's link to the list before that replaces the entity in the history, and the
+  // list then opens at its top.
+  const openMarked = async () => {
+    await page.locator('[data-e2e-target]').click();
+    await expect(page).toHaveURL(/\/e\//);
+    await expect(page.locator('[data-e2e-target]')).toHaveCount(0);
+    await settle(page);
+  };
   for (const route of ['/tasks', '/findings', '/prs']) {
     await page.goto(route);
     await settle(page);
@@ -518,9 +527,7 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     expect(await page.locator('main [data-index]').count(), `${route}: rows in the DOM`).toBeLessThan(COPIES / 2);
     const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
     expect(y).toBeGreaterThan(2500);
-    await page.locator('[data-e2e-target]').click();
-    await expect(page).toHaveURL(/\/e\//);
-    await settle(page);
+    await openMarked();
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBe(y);
@@ -538,9 +545,7 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     await page.waitForTimeout(300);
     await expect.poll(() => page.evaluate(mark)).toBe(true);
     const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
-    await page.locator('[data-e2e-target]').click();
-    await expect(page).toHaveURL(/\/e\//);
-    await settle(page);
+    await openMarked();
     await page.locator('nav a[href="/tasks"]').first().click();
     await expect(page).toHaveURL(/\/tasks$/);
     await expect.poll(() => page.evaluate('Math.round(window.scrollY)')).toBe(y);

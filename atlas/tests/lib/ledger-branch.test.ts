@@ -1,9 +1,9 @@
-// The time limit of the git commands that tests/lib/ledger-branch.ts and gitIn in tests/ledger/review.test.ts
-// feed through stdin (gitSync; DD-297, OD-D441): a command that does not finish is killed within its time and
-// reported by its arguments, instead of blocking the vitest worker until someone ends it. The command that
-// does not finish is the helpers' own `git hash-object -w --stdin` with GIT_TRACE naming a FIFO that no one
-// reads: git blocks opening it for writing, without CPU, as the stuck child of DD-297 did. No network; the
-// case takes about a second.
+// The time limit of the git commands that tests/lib/ledger-branch.ts, gitIn in tests/ledger/review.test.ts and
+// hashOf in tests/lib/worktree.test.ts feed through stdin (gitSync; DD-297, OD-D441): a command that does not
+// finish is killed within its time and reported by its arguments, instead of blocking the vitest worker until
+// someone ends it. The command that does not finish is the helpers' own `git hash-object -w --stdin` with
+// GIT_TRACE naming a FIFO that no one reads: git blocks opening it for writing, without CPU, as the stuck
+// child of DD-297 did. No network; the case takes about a second.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';

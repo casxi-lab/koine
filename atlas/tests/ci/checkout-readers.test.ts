@@ -415,12 +415,56 @@ const ATLAS = fileURLToPath(NEW_URL('‹..›/‹..›', import.meta.url));
     ['control: the listed module\'s path compared and printed, not run',
       `const p = { module: 'x' };\nconsole.log(p.module === 'ledger/x/main.ts' ? 'calls ledger/x/main.ts' : 'ledger/x/main.ts');`, []],
     ['control: a relative import of another module of atlas/', `import { helper } from '../../ledger/x/util.ts';\nhelper();`, []],
+    // the four ways the fallback did not see (DD-392): a shell command, a path split over literals, a specifier with a
+    // query, a constant imported from another file
+    ['missed before DD-392: a shell command string running a listed module without the flag',
+      `import { execSync } from 'node:child_process';\nexecSync('tsx ledger/x/main.ts --out d');`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before DD-392: a shell command (shell: true) running a listed module\'s npm script, in a constant, without the flag',
+      `import { spawnSync } from 'node:child_process';\nconst CMD = 'npm run -s x:run -- --out d';\nspawnSync(CMD, { shell: true });`,
+      ['tests/x/b.test.ts:3 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before DD-392: a shell command running a listed module given to a helper',
+      `import { execSync } from 'node:child_process';\nconst sh = (cmd: string) => execSync(cmd);\nsh('npx tsx ledger/x/main.ts --out d');`,
+      [`tests/x/b.test.ts:3 calls ledger/x/main.ts in a way no rule judges: sh('npx tsx ledger/x/main.ts --out d');`]],
+    ['missed before DD-392: a shell command in a template that starts with a substitution, without the flag',
+      `import { execSync } from 'node:child_process';\nexecSync(\`\${TSX} \${ATLAS}/ledger/x/main.ts --out d\`);`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['control: a shell command string running a listed module with the flag', `import { execSync } from 'node:child_process';\nexecSync('tsx ledger/x/main.ts --koine k');`, []],
+    ['control: a shell command in a template that starts with a substitution, with the flag',
+      `import { execSync } from 'node:child_process';\nexecSync(\`\${TSX} ledger/x/main.ts --koine k\`);`, []],
+    ['control: a message naming the listed module, given to a call', `console.log('see ledger/x/main.ts and npm run x:run');`, []],
+    ['missed before DD-392: an import of a listed module\'s path joined by + from two literals', `const { run } = await import('../../ledger/x/' + 'main.ts');\nrun(['--out', 'd']);`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: const { run } = await import('../../ledger/x/' + 'main.ts');`]],
+    ['missed before DD-392: a child process running a listed module by a path split over two literals of a join, without the flag',
+      `import { execFileSync } from 'node:child_process';\nimport { join } from 'node:path';\nexecFileSync(process.execPath, [join(here(), '../../ledger/x', 'main.ts'), '--out', 'd']);`,
+      ['tests/x/b.test.ts:3 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['control: a path split over literals that names another file', `import { join } from 'node:path';\nreadFileSync(join(here(), '../fixtures/ledger/y', 'main.ts'), 'utf8');`, []],
+    ['missed before DD-392: an export destructured from await import() with a query, called without the flag', `const { run } = await import('../../ledger/x/main.ts?t=1');\nrun(['--out', 'd']);`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts (run) against its rule: does not pass --koine']],
+    ['missed before DD-392: import().then() of a listed module with a query', `await import('../../ledger/x/main.ts?t=1').then(m => m.run(['--out', 'd']));`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: await import('../../ledger/x/main.ts?t=1').then(m => m.run(['--out', 'd']));`]],
+    ['missed before DD-392: import().then() of a listed module with a query in a template', `await import(\`../../ledger/x/main.ts?t=\${Date.now()}\`).then(m => m.run(['--out', 'd']));`,
+      [`tests/x/b.test.ts:1 calls ledger/x/main.ts in a way no rule judges: await import(\`../../ledger/x/main.ts?t=\${Date.now()}\`).then(m => m.run(['--out', 'd']));`]],
+    ['missed before DD-392: a shell command with punctuation right after the module\'s path, without the flag',
+      `import { execSync } from 'node:child_process';\nexecSync('(cd ../atlas && tsx ledger/x/main.ts); echo done');`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['control: a template with a query that names another file', `await import(\`../../ledger/y/main.ts?t=\${Date.now()}\`);`, []],
+    ['missed before DD-392: a child process given a constant of another file holding the module\'s path, without the flag',
+      `import { execFileSync } from 'node:child_process';\nimport { SCRIPT } from './paths.ts';\nexecFileSync(process.execPath, [SCRIPT, '--out', 'd']);`,
+      ['tests/x/b.test.ts:3 calls ledger/x/main.ts (cli) against its rule: does not pass --koine']],
+    ['missed before DD-392: an import of a constant of another file locating the module, under another name',
+      `import { FILE as M } from './paths.ts';\nconst w = await import(M);\nw.run(['--out', 'd']);`,
+      ['tests/x/b.test.ts:2 calls ledger/x/main.ts in a way no rule judges: const w = await import(M);']],
+    ['control: a constant of another file holding the module\'s path, printed', `import { SCRIPT } from './paths.ts';\nconsole.log(SCRIPT);`, []],
+    ['control: a child process given a constant of another file holding the module\'s path, with the flag',
+      `import { execFileSync } from 'node:child_process';\nimport { SCRIPT } from './paths.ts';\nexecFileSync(process.execPath, [SCRIPT, '--koine', 'k']);`, []],
   ];
+  const paths = `import { fileURLToPath } from 'node:url';\nexport const SCRIPT = 'ledger/x/main.ts';\nexport const FILE = fileURLToPath(new URL('../../ledger/x/main.ts', import.meta.url));\n`;
   for (const [name, body, want] of calls) {
     it(name, () => {
-      const tree = invented({ 'atlas/ledger/x/main.ts': listedModule, 'atlas/tests/x/b.test.ts': `${body}\n` });
+      const tree = invented({ 'atlas/ledger/x/main.ts': listedModule, 'atlas/tests/x/b.test.ts': `${body}\n`, 'atlas/tests/x/paths.ts': paths });
       const rows: Anchor[] = [{ module: 'ledger/x/main.ts', defaultReads: true, rule: 'run --koine; cli --koine' }];
-      expect(checkCheckoutReaders(tree, [], rows, new Map()).problems).toEqual(want);
+      expect(checkCheckoutReaders(tree, [], rows, new Map([['x:run', 'ledger/x/main.ts']])).problems).toEqual(want);
     });
   }
 

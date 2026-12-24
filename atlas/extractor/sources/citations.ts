@@ -8,8 +8,8 @@
 //   known list.
 // - `citations-known`: the known list (citations-known.tsv at the root, table type T40) cannot be read: its header is
 //   not T40's columns, an entry has not six fields, one of them is empty (an empty value; `-` is the value `-` here, as
-//   it was to the checker), has a CR or an escape the dialect of the data files does not know, or its group, dd or
-//   origin is not one the rules give.
+//   it was to the checker), has a CR or an escape the dialect of the data files does not know, or its group, dd (a
+//   finding number with a prefix of the project key table) or origin is not one the rules give.
 // - `citation-known-stale`: an entry of the known list beyond the count of the citations its pair names.
 //
 // The reading is the checker's (koine/0.2/G00/T02 D2), with 0.2's DD-156 (koine/0.3/A01/T02 D2):
@@ -31,8 +31,9 @@
 // tree, those of its index); the checker took the untracked files of its checkout too (port map row 37).
 //
 // `citationsOf`, `unpinnedMessage`, `readKnown` and `checkCitations` are pure (the first two are the writing tool's
-// preview's too, ledger/cells.ts); `extractCitations` reads koine at the commit of the run, not
-// a head read as history (checked by the checker of its time) nor a run without a table spec (no T40).
+// preview's too, ledger/cells.ts), but that the finding prefixes `readKnown` knows are those of the run's table spec;
+// `extractCitations` reads koine at the commit of the run, not a head read as history (checked by the checker of its
+// time) nor a run without a table spec (no T40).
 
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
@@ -41,6 +42,7 @@ import { checkDocsProse } from '../lib/prose.ts';
 import { pyNormpath } from '../lib/py.ts';
 import { historyRun, tableSpec } from '../lib/spec.ts';
 import { badEscape, tsvValue } from '../lib/tsv.ts';
+import { vocab } from '../lib/vocab.ts';
 
 /** The known list, at the root (table type T40). */
 export const KNOWN_LIST = 'citations-known.tsv';
@@ -55,7 +57,6 @@ const TOKEN = /(?<![A-Za-z0-9_./\-@])((?:\.{1,2}\/)*\.?[A-Za-z0-9_-][A-Za-z0-9_.
 const PINNED = /(?:^|[^A-Za-z0-9_.\-@])(?:([A-Za-z0-9_.-]+)@)?([0-9a-f]{7,40}):$/u;
 const PREFIX = /(?:^|[^A-Za-z0-9_.\-@])([A-Za-z][A-Za-z0-9-]*):$/u;
 const ORIGIN = /^[a-z0-9][a-z0-9-]*$/;
-const DD = /^(?:-|(?:KD|CD|UD|MD|DD)-\p{Nd}{2,4})$/u;
 
 /** A citation: its line, the text as written (token and line part) and the repository file it names. */
 export interface Citation {
@@ -145,7 +146,7 @@ export function readKnown(text: string, header: readonly string[]): { entries: K
       return;
     }
     const [file, cited, target, group, dd, origin] = fields.map(f => (f === '-' ? '-' : tsvValue(f)!));
-    if (!GROUPS.includes(group) || !DD.test(dd) || !ORIGIN.test(origin)) {
+    if (!GROUPS.includes(group) || (dd !== '-' && !vocab().findingId.test(dd)) || !ORIGIN.test(origin)) {
       problems.push({ line, message: `group is ${GROUPS.join(' or ')}, dd is - or a finding, origin is a lowercase token` });
       return;
     }
