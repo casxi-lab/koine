@@ -137,8 +137,9 @@ test('edge list, search, toggles and as-of', async ({ page, isMobile }) => {
     // The drawer opens at its low point, where its content does not scroll.
     await page.getByTestId('sheet-snap-handle').click();
     await expect(page.getByTestId('sheet-snap')).toHaveAttribute('data-snap', 'high');
-  }
-  await rows.nth(2).locator('button').first().click();
+    // A finger, not a mouse: a mouse left over the row keeps the edge in focus once Esc closes the drawer.
+    await rows.nth(2).locator('button').first().tap();
+  } else await rows.nth(2).locator('button').first().click();
   await expect(page).toHaveURL(/edge=/);
   if (isMobile) await page.keyboard.press('Escape');
   else await page.getByRole('button', { name: '关闭' }).click();
