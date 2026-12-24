@@ -159,7 +159,7 @@ function shapes(r: GateRules) {
   return {
     pr: new RegExp(`^(?:${repos})#[1-9]\\d*$`),
     commit: new RegExp(`^(?:${repos})@[0-9a-f]{7,40}$`),
-    finding: new RegExp(`^(?:${prefixes})-\\d{2,3}$`),
+    finding: new RegExp(`^(?:${prefixes})-\\d{2,4}$`),
     criterion: new RegExp(`^(?:${projects})/\\d+\\.\\d+/[A-Z]\\d{2}/T\\d{2}#D[1-9]\\d*$`),
   };
 }

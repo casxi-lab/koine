@@ -55,7 +55,7 @@ const TOKEN = /(?<![A-Za-z0-9_./\-@])((?:\.{1,2}\/)*\.?[A-Za-z0-9_-][A-Za-z0-9_.
 const PINNED = /(?:^|[^A-Za-z0-9_.\-@])(?:([A-Za-z0-9_.-]+)@)?([0-9a-f]{7,40}):$/u;
 const PREFIX = /(?:^|[^A-Za-z0-9_.\-@])([A-Za-z][A-Za-z0-9-]*):$/u;
 const ORIGIN = /^[a-z0-9][a-z0-9-]*$/;
-const DD = /^(?:-|(?:KD|CD|UD|MD|DD)-\p{Nd}{2,3})$/u;
+const DD = /^(?:-|(?:KD|CD|UD|MD|DD)-\p{Nd}{2,4})$/u;
 
 /** A citation: its line, the text as written (token and line part) and the repository file it names. */
 export interface Citation {

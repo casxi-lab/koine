@@ -937,21 +937,21 @@ describe('backlinks', () => {
   });
 });
 
-// OD-D108: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
-describe('three-digit owner-decision ids (OD-D108)', () => {
+// Owner-decision ids take 2–4 digits (docs/governance/metadata.md#引用的写法; OD-D108, koine/0.4/A00/T00 D5).
+describe('owner-decision ids of three and four digits (OD-D108, koine/0.4/A00/T00 D5)', () => {
   const odX = (id: string): OwnerDecisionX => ({
     id, kind: 'owner-decision', title: id, project: 'koine', number: id, question: `Q ${id}`, concerns: '', tasks: [],
     state: 'open', present: true, stateSource: 'table', src: at(PAGE, 50),
   });
 
-  it('keeps a deleted three-digit owner decision from the history and does not count it as archived (OD_ID)', () => {
+  it('keeps a deleted owner decision of three or four digits from the history and does not count it as archived (liveIds)', () => {
     const out = join(input({
-      history: { findings: [], ownerDecisions: [odX('OD-D104'), odX('OD-D1000')] },
-      registerTimes: { 'OD-D105': { kind: 'owner-decision', page: PAGE, states: [] } },
+      history: { findings: [], ownerDecisions: [odX('OD-D104'), odX('OD-D1000'), odX('OD-D10000')] },
+      registerTimes: { 'OD-D105': { kind: 'owner-decision', page: PAGE, states: [] }, 'OD-D1001': { kind: 'owner-decision', page: PAGE, states: [] } },
     }));
     const e = byId(out);
-    expect(e.get('OD-D104')).toMatchObject({ kind: 'owner-decision', state: 'decided', present: false, stateSource: 'history' });
-    expect(e.has('OD-D1000')).toBe(false);
+    for (const id of ['OD-D104', 'OD-D1000']) expect(e.get(id), id).toMatchObject({ kind: 'owner-decision', state: 'decided', present: false, stateSource: 'history' });
+    expect(e.has('OD-D10000')).toBe(false);
     expect(out.core.diagnostics.find(d => d.code === 'join-archived-register')).toBeUndefined();
   });
 
@@ -963,9 +963,9 @@ describe('three-digit owner-decision ids (OD-D108)', () => {
     expect(marked?.fields).toEqual({ answeredBy: 'old', concerns: 'column', decidedBy: 'old', question: 'column', state: 'derived', tasks: 'old' });
   });
 
-  it('takes a letterless three-digit owner decision as an archived System id, not a four-digit one (missingReason)', () => {
+  it('takes a letterless owner decision of two to four digits as an archived System id, not a five-digit one (missingReason)', () => {
     // A number without a letter is the frozen System's (lib/legacy.ts), archived while System is.
-    expect(['OD-01', 'OD-100', 'OD-1000', 'OD-D104'].map(id => missingReason(id, () => false, new Set(['system'])))).toEqual(['archived', 'archived', 'unknown', 'unknown']);
+    expect(['OD-01', 'OD-100', 'OD-1000', 'OD-10000', 'OD-D104'].map(id => missingReason(id, () => false, new Set(['system'])))).toEqual(['archived', 'archived', 'archived', 'unknown', 'unknown']);
     expect(missingReason('OD-01', () => false)).toBe('unknown');
   });
 });

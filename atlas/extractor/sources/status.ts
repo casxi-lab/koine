@@ -276,7 +276,7 @@ export interface StatusPart extends Part {
 // ---------------------------------------------------------------------------------------------
 // Vocabulary and identifiers
 
-const FINDING_ID = /^[A-Z]{2}-\d{2,3}$/;
+const FINDING_ID = /^[A-Z]{2}-\d{2,4}$/;
 export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Leading vocabulary token of a cell (plain text, backticks dropped). */
