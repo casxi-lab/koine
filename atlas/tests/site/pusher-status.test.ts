@@ -1,9 +1,11 @@
 // The banner's decision: shown from FAILURES_SHOWN failed pusher runs in a row, naming when the
 // failures began and when the data shown was generated.
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface PusherModule {
+  onStatus: (cb: (status: unknown) => void) => () => void;
+  readStatus: () => Promise<{ kind: string }>;
   newerData: (loaded: string | undefined, status: unknown) => boolean;
   refreshAction: (loaded: string | undefined, read: unknown) => { kind: string; generatedAt?: string };
   FAILURES_SHOWN: number;
@@ -54,5 +56,42 @@ describe('the refresh button', () => {
     expect(newerData(loaded, ok('2026-11-15T23:38:34Z').status)).toBe(true);
     expect(newerData(loaded, ok(loaded).status)).toBe(false);
     expect(newerData(loaded, null)).toBe(false);
+  });
+});
+
+describe('a status read before anyone listens (0.3\'s DD-307)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The module as on a page load: nothing read yet, no listener of another case. */
+  const fresh = async () => {
+    vi.resetModules();
+    return (await import(PUSHER)) as PusherModule;
+  };
+  const answer = (generatedAt: string) => ({ pusher: null, current: { ...current, generatedAt } });
+  const serve = (...bodies: unknown[]) => {
+    vi.stubGlobal('fetch', async () => ({ type: 'basic', status: 200, ok: true, json: async () => bodies.shift() }));
+  };
+
+  it('is given to a listener when it registers: the refresh button registers again once the bundle is loaded', async () => {
+    const { onStatus, readStatus } = await fresh();
+    serve(answer('2026-11-15T10:41:53Z'), answer('2026-11-15T23:38:34Z'));
+    await readStatus();
+    await readStatus();
+    const seen: unknown[] = [];
+    onStatus(s => seen.push(s));
+    expect(seen).toEqual([answer('2026-11-15T23:38:34Z')]); // the last one only
+  });
+
+  it('gives a listener nothing before the first read, then every read until it leaves', async () => {
+    const { onStatus, readStatus } = await fresh();
+    serve(answer('2026-11-15T10:41:53Z'), answer('2026-11-15T23:38:34Z'), answer('2026-11-16T00:00:00Z'));
+    const seen: unknown[] = [];
+    const leave = onStatus(s => seen.push(s));
+    expect(seen).toEqual([]);
+    await readStatus();
+    await readStatus();
+    leave();
+    await readStatus();
+    expect(seen).toEqual([answer('2026-11-15T10:41:53Z'), answer('2026-11-15T23:38:34Z')]);
   });
 });

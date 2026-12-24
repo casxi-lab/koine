@@ -2,7 +2,8 @@
 // light and dark; the ranks honour the dependency semantics; hover, selection, edge list,
 // search, toggles and "as of" work. Screenshots: <output folder>/screens/roadmap-<name>-<project>-<theme>.png.
 
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, quiet, test } from './quiet.ts';
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -19,7 +20,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle');
+  await quiet(page);
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.evaluate('document.fonts.ready.then(() => undefined)');

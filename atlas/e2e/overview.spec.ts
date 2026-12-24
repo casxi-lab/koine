@@ -6,8 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { Core, Project, Timeline } from '../shared/model.ts';
+import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 let coreCache: Core | undefined;
@@ -53,7 +54,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle');
+  await quiet(page);
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.evaluate('document.fonts.ready.then(() => undefined)');
