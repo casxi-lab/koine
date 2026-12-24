@@ -9,7 +9,7 @@ krepi/0.1/F00/T06	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3797
 krepi/0.1/F00/T07	COMPLETE	PASS	-	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3798
 krepi/0.1/F00/T08	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	3799
 krepi/0.1/F00/T09	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3800
-krepi/0.1/F00/T10	PLANNED	NOT RUN	待证	1	opened	-	-	-	-	是	-	-	12348
+krepi/0.1/F00/T10	PLANNED	NOT RUN	待证	1	implementing	-	-	-	-	是	-	-	12485
 krepi/0.1/F01/T00	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4393
 krepi/0.1/F01/T01	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4394
 krepi/0.1/F01/T02	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3803
