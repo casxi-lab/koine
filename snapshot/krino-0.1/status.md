@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1、D3、D4 勾选；批 3（ready）；[2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
+| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | D1、D3、D4 勾选；批 3（recording）；[2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
 | krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
