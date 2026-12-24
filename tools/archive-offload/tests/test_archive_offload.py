@@ -191,7 +191,7 @@ exec "$@"
     def write_config(self):
         o = dict(part_max_mib=1, part_max_members=6, min_payload_mib=0, k3_path_mib=1,
                  min_age_days=0, crc32c="true", deep_sample_parts=3, short_max_files=50000,
-                 retention_field="")
+                 retention_field="", restore_heavy_gib=1, unfetched_repos="[]")
         o.update(self.cfg_over)
         text = f"""schema = 1
 [paths]
@@ -274,7 +274,7 @@ restore_headroom_gib = 1
 short_max_mib = 2048
 short_max_files = {o['short_max_files']}
 plan_short_max_gib = 4
-restore_heavy_gib = 1
+restore_heavy_gib = {o['restore_heavy_gib']}
 restore_confirm_gib = 5
 retrieval_usd_per_gib = 0.17
 deep_sample_parts = {o['deep_sample_parts']}
@@ -293,6 +293,7 @@ result_globs = ["cleanup-result.json", "result.txt", "*result*.json", "RESULT*"]
 artifact_globs = ["projects/*/artifacts"]
 memory_globs = ["{self.S}/memory/*/memory"]
 repo_globs = ["projects/*/repos/*"]
+unfetched_repos = {o['unfetched_repos']}
 k4_repos = ["projects/calculator/repos/koine"]
 skip_paths = ["projects/calculator/artifacts/archive-offload"]
 skip_dir_names = [".git", "node_modules"]
@@ -468,6 +469,15 @@ drill_parts = 2
     def owner(self, *args):
         """gcloud as the owner (no impersonation): a principal with delete rights."""
         return subprocess.run([os.path.join(self.bin, "gcloud"), *args], capture_output=True)
+
+    def lanes(self, step):
+        """The heavy.sh lane of each run of an inner step, in order."""
+        try:
+            with open(os.path.join(self.S, "heavy-lanes.log")) as f:
+                rows = [ln.split(" ", 1) for ln in f.read().splitlines()]
+        except FileNotFoundError:
+            return []
+        return [lane for lane, cmd in rows if f" {step} " in cmd]
 
     def calls(self):
         with open(os.path.join(self.gcs, "calls.jsonl")) as f:
@@ -1623,9 +1633,7 @@ class TestCitationsLane(Base):
         sb.make_batch()
         sb.standard_citations()
         rc, out = sb.run("plan", "--batch", KEY)
-        with open(os.path.join(sb.S, "heavy-lanes.log")) as f:
-            lanes = [ln.split(" ", 1) for ln in f.read().splitlines()]
-        return [lane for lane, cmd in lanes if " _citations " in cmd], out
+        return sb.lanes("_citations"), out
 
     def test_within_the_limits_short(self):
         # notes.md under the artifacts, the koine repository's two files; nothing in memory
@@ -1663,6 +1671,202 @@ class TestCitationsLane(Base):
                 self.assertRaisesRegex(AO.SizeUnknown, "not counted within 60 s"):
             AO.citation_scan_size(cfg, 10**6, 1 << 40, budget_s=60)
         self.assertEqual(clock.call_count, 2)
+
+
+class TestScanLanes(Base):
+    """DD-401: the other two callers of the citation scan. The removal step scans again in its
+    freeze check, so its lane follows the scan's size too; audit --citations scans in an inner
+    step through heavy.sh, never in the top-level process."""
+
+    def scan_over_the_limit(self):
+        """The scan reads more files than limits.short_max_files; the payload has fewer."""
+        sb = self.sb
+        for i in range(40):
+            sb.cite("A note.", f"n{i}.md")
+        sb.cfg_over["short_max_files"] = 30
+        sb.write_config()
+
+    def test_removal_takes_the_scan_s_lane(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        appr = sb.approval()
+        self.scan_over_the_limit()
+        rc, out = sb.run("run", "--approval", appr)
+        self.assertEqual(sb.state()["state"], "offloaded")
+        self.assertLess(sb.state()["removal"]["files"], 30)
+        self.assertEqual(sb.lanes("_remove"), ["normal"], out)
+        self.assertIn("citation scan: over 30 files", out)
+
+    def test_removal_within_the_limits_short(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        rc, out = sb.run("run", "--approval", sb.approval())
+        self.assertEqual(sb.lanes("_remove"), ["short"], out)
+
+    def test_audit_citations_scans_through_heavy(self):
+        sb = self.sb
+        sb.to_verified(deep="none")
+        sb.run("run", "--approval", sb.approval())
+        before = len(sb.lanes("_citations"))
+        rc, out = sb.run("audit", "--citations")
+        self.assertEqual(sb.lanes("_citations")[before:], ["short"], out)
+        self.scan_over_the_limit()
+        sb.cite(f"Late: archives/disk-cleanup/{BATCH}/evidence/data/p4.bin", "late.md")
+        rc, out = sb.run("audit", "--citations", ok=False)
+        self.assertEqual(sb.lanes("_citations")[before:], ["short", "normal"], out)
+        self.assertIn("evidence/data/p4.bin\tcloud only, not in cited_but_offloaded", out)
+        # heavy.sh does not run the scan: nothing is judged and nothing is logged as an audit
+        log = os.path.join(sb.sdir, "log", "audit.jsonl")
+        done = len(AO.read_jsonl(log))
+        with open(os.path.join(sb.S, "heavy-not-run"), "w"):
+            pass
+        rc, out = sb.run("audit", "--citations", ok=False)
+        self.assertIn("heavy.sh did not run '_citations'", out)
+        self.assertEqual(len(AO.read_jsonl(log)), done)
+
+
+class TestCitationScan(Base):
+    """What the scan reads of a file (DD-402) and what counts as the citing line (DD-526)."""
+
+    CITED = f"archives/disk-cleanup/{BATCH}/cited/report.json"
+
+    def note(self, name, data):
+        p = os.path.join(self.sb.notes, name)
+        with open(p, "wb") as f:
+            f.write(data)
+        return p
+
+    def scan(self):
+        cfg = self.sb.cfg()
+        cfg.C["repo_globs"] = []
+        cfg.C["k4_repos"] = []
+        return AO.CitationScan(cfg, [KEY], {KEY: ["feature-branch-x"]}).run()["batches"][KEY]
+
+    def test_a_binary_is_read_to_its_first_8_kib_and_text_whole(self):
+        cite = f"see {self.CITED}\n".encode()
+        binary = self.note("a.bin", b"\x7fELF\x00" + b"x" * (3 << 20) + cite)
+        # by the rule only the first 8 KiB decide: this one is text, cited after 2 MiB
+        late_nul = self.note("b.txt", b"y" * 8192 + b"\x00" + b"y\n" * (1 << 20) + cite)
+        small = self.note("c.txt", cite)
+        read = {}
+        real = os.read
+
+        def counting(fd, n):
+            b = real(fd, n)
+            ino = os.fstat(fd).st_ino
+            read[ino] = read.get(ino, 0) + len(b)
+            return b
+
+        with mock.patch.object(AO.os, "read", counting):
+            got = self.scan()
+        self.assertEqual(read[os.stat(binary).st_ino], 8192)
+        for p in (late_nul, small):
+            self.assertEqual(read[os.stat(p).st_ino], os.stat(p).st_size)
+        self.assertEqual([c.rsplit("/", 1)[1] for c in got["citers"]], ["b.txt", "c.txt"])
+        self.assertEqual(list(got["paths"]), ["cited/report.json"])
+
+    def test_one_line_json_is_judged_by_its_decoded_lines(self):
+        foreign, near = sha(b"another batch"), sha(b"beside the citation")
+        text = json.dumps({"docs": [
+            {"id": "a", "text": f"first\nsee {self.CITED} ({near})\nlast"},
+            {"id": "b", "text": f"another record: {foreign}"},
+            {"id": "c", "text": "worktree feature-branch-x\n" + foreign}]})
+        self.assertNotIn("\n", text)
+        self.note("search.json", text.encode() + b"\n")
+        got = self.scan()
+        self.assertEqual(list(got["line_shas"]), [near])
+        # what the file cites is read from its text as before
+        self.assertEqual(list(got["paths"]), ["cited/report.json"])
+        self.assertIn(foreign, got["prefixes"])
+
+    def test_a_record_of_one_line_json_is_one_line(self):
+        own, key, other = sha(b"1"), sha(b"2"), sha(b"3")
+        self.note("list.json", json.dumps([
+            {"path": self.CITED, "sha256": own}, {f"{self.CITED}": key},
+            {"path": "elsewhere", "sha256": other}]).encode())
+        self.assertEqual(sorted(self.scan()["line_shas"]), sorted([own, key]))
+
+    def test_other_files_are_judged_by_their_own_lines(self):
+        shas = [sha(str(i).encode()) for i in range(4)]
+        # not JSON after all; JSON over several lines; one JSON record per line
+        self.note("cut.json", f'{{"a": "{self.CITED}", "b": ["{shas[0]}"'.encode())
+        self.note("two.json", f'{{"a": "{self.CITED}",\n"b": "{shas[1]}"}}'.encode())
+        self.note("rows.jsonl", f'{{"a": "{self.CITED}", "b": {{"c": "{shas[2]}"}}}}\n'
+                  f'{{"b": "{shas[3]}"}}\n'.encode())
+        self.assertEqual(sorted(self.scan()["line_shas"]), sorted([shas[0], shas[2]]))
+
+    def test_plan_is_not_held_by_a_generated_one_line_file(self):
+        sb = self.sb
+        sb.make_batch()
+        sb.standard_citations()
+        page = {"text": f"Evidence: {self.CITED}\nnext line"}
+        self.note("search.json", json.dumps([page, {"text": sha(b"foreign")}]).encode())
+        sb.run("plan", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "planned", sb.state()["reasons"])
+        self.note("search.json", json.dumps([dict(page, sha256=sha(b"gone"))]).encode())
+        rc, out = sb.run("plan", "--batch", KEY)
+        self.assertEqual(sb.state()["state"], "planned", out)  # the text has lines of its own
+        self.note("search.json", json.dumps([{"path": self.CITED,
+                                              "sha256": sha(b"gone")}]).encode())
+        rc, out = sb.run("plan", "--batch", KEY, ok=None)
+        self.assertEqual([r["reason"] for r in sb.state()["reasons"]], ["cited_sha_missing"])
+
+
+class TestUnfetchedRepository(Base):
+    """A repository whose remote is gone (citations.unfetched_repos) is scanned at the
+    origin/main it has; one that is not listed and cannot be fetched still stops a removal."""
+
+    REL = "projects/calculator/repos/frozen"
+
+    def freeze(self):
+        """A second repository, the only one that cites p2.bin, its remote then deleted."""
+        sb = self.sb
+        g = which("git")
+        bare = os.path.join(sb.S, "remotes", "frozen.git")
+        subprocess.run([g, "clone", "-q", "--bare", os.path.join(sb.S, "remotes", "koine.git"),
+                        bare], check=True, capture_output=True)
+        repo = os.path.join(sb.repo, self.REL)
+        subprocess.run([g, "clone", "-q", bare, repo], check=True, capture_output=True)
+        with open(os.path.join(repo, "old.md"), "w") as f:
+            f.write(f"See archives/disk-cleanup/{BATCH}/evidence/data/p2.bin .\n")
+        ident = ["-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([g, "-C", repo, "add", "-A"], check=True)
+        subprocess.run([g, "-C", repo, *ident, "commit", "-q", "-m", "x"], check=True)
+        subprocess.run([g, "-C", repo, "push", "-q", "origin", "HEAD:main"], check=True,
+                       capture_output=True)
+        shutil.rmtree(bare)
+
+    def test_listed_is_scanned_and_stops_nothing(self):
+        sb = self.sb
+        sb.cfg_over["unfetched_repos"] = f'["{self.REL}"]'
+        sb.write_config()
+        self.freeze()
+        sb.to_verified(deep="none")
+        rc, out = sb.run("run", "--approval", sb.approval())
+        self.assertEqual(sb.state()["state"], "offloaded", out)
+        self.assertNotIn("git fetch failed", out)
+        self.assertIn(self.REL, sb.state()["citation_repos"])
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p2.bin")))
+        self.assertFalse(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+        sb.run("audit", "--citations")
+
+    def test_not_listed_stops_the_removal(self):
+        sb = self.sb
+        self.freeze()
+        sb.to_verified(deep="none")
+        rc, out = sb.run("run", "--approval", sb.approval(), ok=False)
+        self.assertIn(f"citations: {self.REL}: git fetch failed", out)
+        self.assertEqual(sb.state()["state"], "stubbed")
+        self.assertTrue(os.path.exists(os.path.join(sb.batch_dir(), "evidence/data/p1.bin")))
+
+    def test_listed_without_origin_main_is_an_error(self):
+        sb = self.sb
+        subprocess.run([which("git"), "init", "-q", os.path.join(sb.repo, self.REL)], check=True)
+        cfg = sb.cfg()
+        cfg.C["unfetched_repos"] = [self.REL]
+        errors = AO.CitationScan(cfg, [KEY], {}).run()["errors"]
+        self.assertIn(f"{self.REL}: no origin/main to scan, and it is never fetched "
+                      "(citations.unfetched_repos)", errors)
 
 
 class TestRestoreAndAudit(Base):
@@ -1765,6 +1969,30 @@ class TestRestoreAndAudit(Base):
             json.dump(db, f)
         rc, out = sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin", ok=False)
         self.assertIn("size or MD5 differs", out)
+
+    def test_a_dest_that_is_a_link_is_refused_before_anything_is_made(self):
+        # DD-329
+        sb = self.sb
+        self.offloaded()
+        real = os.path.join(sb.S, "real")
+        os.makedirs(real)
+        link, dangling = os.path.join(sb.S, "to-real"), os.path.join(sb.S, "to-nothing")
+        os.symlink(real, link)
+        os.symlink(os.path.join(sb.S, "nothing"), dangling)
+        for heavy_gib, sel in ((1, ("--path", "evidence/data/p1.bin")), (0, ("--all",))):
+            sb.cfg_over["restore_heavy_gib"] = heavy_gib
+            sb.write_config()
+            for dest in (link, link + "/", dangling):
+                rc, out = sb.run("restore", "--batch", KEY, *sel, "--dest", dest, ok=False)
+                self.assertIn(f"--dest {dest} is a link", out)
+                self.assertNotIn("Traceback", out)
+        self.assertEqual(os.listdir(real), [])
+        self.assertFalse(os.path.lexists(os.path.join(sb.S, "nothing")))
+        self.assertEqual(sb.lanes("_restore"), [])  # refused before a slot is asked for
+        # a link above the directory is fine: ~/Documents/Repository is one on the Mac
+        sb.run("restore", "--batch", KEY, "--path", "evidence/data/p1.bin", "--dest",
+               os.path.join(link, "new"))
+        self.assertTrue(os.path.isfile(os.path.join(real, "new", BATCH, "evidence/data/p1.bin")))
 
     def test_restore_three_ways_matches_the_batch(self):
         """The tool to --dest, RECOVERY.md by hand from the bucket's bytes, the tool in place."""
