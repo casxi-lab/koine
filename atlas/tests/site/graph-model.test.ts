@@ -3,7 +3,9 @@
 // ux-mobile-10, coverage-9), and relations with work of a frozen or archived version outside the
 // scope (the void kyma/0.1 ids) are counted, not drawn (data-plans-6).
 //
-// Reads public/data/core.json (skipped when there is no bundle). The site modules are loaded by a
+// And, on a small made-up bundle, the grouping of milestones by the checkpoint they close in.
+//
+// The first two read public/data/core.json (skipped when there is no bundle). The site modules are loaded by a
 // computed path: they are type-checked by the app config, not by this one (see search-rank.test.ts).
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,22 +16,65 @@ const CORE = new URL('../../public/data/core.json', import.meta.url);
 const hasBundle = existsSync(CORE);
 
 interface Stats { tasks: number; cancelled: number; archived: { count: number; versions: string[] } }
-interface GNode { id: string; entity?: string; type: string }
+interface GNode { id: string; entity?: string; type: string; parent?: string; groupKind?: string; label?: string }
 interface GEdge { source: string; target: string; rels: { from: string; to: string }[] }
 interface Model { stats: Stats; nodes: GNode[]; edges: GEdge[] }
 type Scope = Record<string, unknown>;
 
 const site = (path: string) => new URL(`../../src/${path}`, import.meta.url).pathname;
 
-async function load() {
-  const core = JSON.parse(readFileSync(CORE, 'utf8')) as Core;
+async function modules() {
   const { buildAtlas } = (await import(/* @vite-ignore */ site('data/atlas.ts'))) as { buildAtlas(c: Core): unknown };
   const { buildGraph } = (await import(/* @vite-ignore */ site('views/graph/model.ts'))) as { buildGraph(a: unknown, s: Scope): Model };
   const { DEFAULT_SCOPE } = (await import(/* @vite-ignore */ site('views/graph/scope.ts'))) as { DEFAULT_SCOPE: Scope };
+  return { buildAtlas, graph: (core: Core, s: Scope) => buildGraph(buildAtlas(core), { ...DEFAULT_SCOPE, ...s }), buildGraph, DEFAULT_SCOPE };
+}
+
+async function load() {
+  const core = JSON.parse(readFileSync(CORE, 'utf8')) as Core;
+  const { buildAtlas, buildGraph, DEFAULT_SCOPE } = await modules();
   const atlas = buildAtlas(core);
   const byId = new Map<string, Entity>(core.entities.map(e => [e.id, e]));
   return { core, byId, graph: (s: Scope) => buildGraph(atlas, { ...DEFAULT_SCOPE, ...s }) };
 }
+
+describe('graph model, grouped by checkpoint', () => {
+  it('puts a milestone in the lane of the latest checkpoint among its tasks, and one without a checkpoint apart', async () => {
+    const task = (id: string, checkpoint?: string) => {
+      const [project, ver, ms] = id.split('/');
+      return {
+        id, kind: 'task', project, title: id, version: `${project}@${ver}`, milestone: `${project}/${ver}/${ms}`, stream: ms[0], checkpoint, deliverable: '',
+        deps: [], depsRaw: '', criteria: [], excludes: '', budget: { raw: '' }, work: 'PLANNED', result: 'NOT RUN', statusHistory: [], records: [], batches: [],
+        prs: [], adrs: [], findings: [], artifacts: [],
+      };
+    };
+    const milestone = (id: string, tasks: string[]) => ({
+      id, kind: 'milestone', project: 'krepi', title: id, version: 'krepi@0.1', stream: 'F', number: id.slice(-2), outcome: '', closeCondition: '', tasks,
+      work: 'PLANNED', result: 'NOT RUN', statusHistory: [],
+    });
+    const checkpoint = (tag: string, order: number) => ({ id: `krepi@${tag}`, kind: 'checkpoint', project: 'krepi', title: tag, version: 'krepi@0.1', tag, order, tasks: [] });
+    const F = 'krepi/0.1/F0';
+    const tasks = [task(`${F}0/T00`, 'krepi@v0.0.1'), task(`${F}0/T01`, 'krepi@v0.0.2'), task(`${F}1/T00`, 'krepi@v0.0.1'), task(`${F}2/T00`)];
+    const core = {
+      schema: 1, generatedAt: '2026-11-11T12:00:00-08:00', repos: [], edges: [], diagnostics: [],
+      entities: [
+        { id: 'krepi', kind: 'project', project: 'krepi', title: 'krepi', displayName: 'krepi', role: '', state: 'active', versions: ['krepi@0.1'], currentVersion: 'krepi@0.1' },
+        { id: 'krepi@0.1', kind: 'version', project: 'krepi', title: 'krepi 0.1', version: '0.1', order: 0, phase: 'active', instantiated: true,
+          checkpoints: ['krepi@v0.0.1', 'krepi@v0.0.2'], milestones: [`${F}0`, `${F}1`, `${F}2`], scopeItems: [], stages: [] },
+        checkpoint('v0.0.1', 1), checkpoint('v0.0.2', 2),
+        milestone(`${F}0`, [`${F}0/T00`, `${F}0/T01`]), milestone(`${F}1`, [`${F}1/T00`]), milestone(`${F}2`, [`${F}2/T00`]),
+        ...tasks,
+      ],
+    } as unknown as Core;
+    const { nodes } = (await modules()).graph(core, { versions: ['krepi@0.1'], group: 'checkpoint' });
+    const lane = (id: string) => nodes.find(n => n.id === nodes.find(m => m.id === id)!.parent);
+    expect([`${F}0`, `${F}1`, `${F}2`].map(m => [lane(m)?.groupKind, lane(m)?.entity, lane(m)?.label])).toEqual([
+      ['checkpoint', 'krepi@v0.0.2', 'v0.0.2'],
+      ['checkpoint', 'krepi@v0.0.1', 'v0.0.1'],
+      ['checkpoint', undefined, '未分检查点'],
+    ]);
+  });
+});
 
 describe.skipIf(!hasBundle)('graph model on the bundle', async () => {
   const { core, byId, graph } = hasBundle ? await load() : ({} as Awaited<ReturnType<typeof load>>);

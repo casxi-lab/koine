@@ -1,4 +1,4 @@
-// Contract-type documents of the implementation repositories krepi, kalyx, kosmo and kyto, as
+// Contract-type documents of the public implementation repositories (PUBLIC_REPOS, lib/repos.ts), as
 // components and sections (shared/model.ts Component, Section). Not the component repositories of
 // sources/components.ts: a component here is a directory of documents inside one of them.
 //
@@ -27,15 +27,12 @@
 // Section carry the head read (`src.sha`), where git gives it back.
 
 import { createHash } from 'node:crypto';
-import type { Component, ComponentFile, ContractDoc, EntityId, ProjectId, RepoInfo, Section } from '../../shared/model.ts';
+import type { Component, ComponentFile, ContractDoc, EntityId, RepoInfo, Section } from '../../shared/model.ts';
 import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/context.ts';
 import type { GitRepo } from '../lib/git.ts';
+import { ofBlob } from '../lib/memory.ts';
+import { PUBLIC_REPOS } from '../lib/repos.ts';
 import { parseMd } from '../../parse/md.ts';
-
-/** The implementation repositories whose contract-type documents are read, in display order. */
-export const CONTRACT_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto'] as const;
-
-const PROJECT: Readonly<Record<string, ProjectId>> = { krepi: 'krepi', kalyx: 'kalyx', kosmo: 'kosmo', kyto: 'kyto' };
 
 /** The four file names and their kinds. */
 export const CONTRACT_FILES: Readonly<Record<string, ContractDoc>> = {
@@ -104,7 +101,8 @@ export function contractSections(data: Buffer | string): ContractSection[] {
 export async function readContracts(repo: GitRepo, info: Pick<RepoInfo, 'key' | 'head'>): Promise<Part> {
   const part = emptyPart();
   const key = info.key;
-  const project = PROJECT[key];
+  // An implementation repository has its project's key.
+  const project = (PUBLIC_REPOS as readonly string[]).includes(key) ? key : undefined;
   // Files only (`lsTree` lists blobs): symbolic links (mode 120000) are not documents.
   const files = (await repo.lsTree(info.head)).filter(e => e.mode !== '120000' && contractDoc(e.path) !== undefined);
   const groups = new Map<string, { path: string; doc: ContractDoc; blob: string }[]>();
@@ -114,7 +112,11 @@ export async function readContracts(repo: GitRepo, info: Pick<RepoInfo, 'key' | 
     list.push({ path: e.path, doc: contractDoc(e.path)!, blob: e.blob });
   }
   const paths = [...groups.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const blobs = new Map(await Promise.all(files.map(async e => [e.blob, await repo.readObject(e.blob)] as const)));
+  // What each blob gives, all but its path (lib/memory.ts).
+  const blobs = new Map(await Promise.all(files.map(async e => [e.blob, await ofBlob('contract', e.blob, async () => {
+    const obj = await repo.readObject(e.blob);
+    return obj?.type === 'blob' ? obj.data : undefined;
+  }, data => ({ bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'), sections: contractSections(data) }))] as const)));
   const names = new Set<string>();
   for (const cpath of paths) {
     let name = componentName(cpath);
@@ -130,13 +132,13 @@ export async function readContracts(repo: GitRepo, info: Pick<RepoInfo, 'key' | 
     const out: ComponentFile[] = [];
     const sections: Section[] = [];
     for (const f of list) {
-      const obj = blobs.get(f.blob);
-      if (!obj || obj.type !== 'blob') {
+      const read = blobs.get(f.blob);
+      if (!read) {
         part.diagnostics.push(diag('warning', 'contract-read-failed', `${key}: ${f.path} (${f.blob}) cannot be read`, sourceRef(key, info.head, f.path)));
         continue;
       }
-      out.push({ path: f.path, doc: f.doc, bytes: obj.data.length, sha256: createHash('sha256').update(obj.data).digest('hex') });
-      for (const s of contractSections(obj.data)) {
+      out.push({ path: f.path, doc: f.doc, bytes: read.bytes, sha256: read.sha256 });
+      for (const s of read.sections) {
         sections.push({
           id: `section:${key}:${f.path}#${s.anchor}`, kind: 'section', title: s.title, ...(project ? { project } : {}),
           component: id, doc: f.doc, depth: s.depth, anchor: s.anchor, line: s.line, endLine: s.endLine, bytes: s.bytes,
@@ -160,7 +162,7 @@ export interface ContractsPart extends Part {
 }
 
 /** Components and sections of every implementation repository the context has (missing ones were reported by createContext). */
-export async function extractContracts(ctx: Pick<ExtractCtx, 'repos' | 'infos'>, keys: readonly string[] = CONTRACT_REPOS): Promise<ContractsPart> {
+export async function extractContracts(ctx: Pick<ExtractCtx, 'repos' | 'infos'>, keys: readonly string[] = PUBLIC_REPOS): Promise<ContractsPart> {
   const out: ContractsPart = { ...emptyPart(), repos: [] };
   const results = await Promise.all(keys.map(async key => {
     const repo = ctx.repos[key];

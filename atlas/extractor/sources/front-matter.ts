@@ -62,12 +62,14 @@
 
 import { posix } from 'node:path';
 import type { Diagnostic } from '../../shared/model.ts';
-import { parseMd, type MdDoc } from '../../parse/md.ts';
+import { parseMd, type MdHeading } from '../../parse/md.ts';
 import { blockNodes, frontMatterSpan, splitFrontMatter, type BlockNode, type FrontMatter } from '../../parse/frontmatter.ts';
 import { ARCHIVE_DIR, originalPath } from '../lib/archive.ts';
 import { diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
-import { ZERO_SHA } from '../lib/git.ts';
+import { ZERO_SHA, type GitChange } from '../lib/git.ts';
+import { filesAlong, type PathSet } from '../lib/history.ts';
 import { categoriesOf, isFrozenMaterial, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
+import { ofBlob, remember } from '../lib/memory.ts';
 import { METADATA_PAGE, readMetadataRules, type MetadataRules, type ResearchGroup } from '../lib/metadata.ts';
 import { projectNames } from '../lib/projects.ts';
 import { historyRun, tableSpec, type TableSpec } from '../lib/spec.ts';
@@ -134,7 +136,7 @@ export interface FrontMatterInput {
    * first-parent history of the commit read, or added it (DD-194, OD-D254): those paths are judged there.
    * Undefined for a document whose three keys are not committed as read (the working tree): `allPaths`.
    */
-  treeAt?: (path: string) => ReadonlySet<string> | undefined;
+  treeAt?: (path: string) => PathSet | undefined;
 }
 
 /** The patterns that take the spec's keys. */
@@ -312,7 +314,7 @@ function facts(input: FrontMatterInput, g: Grammar): Facts {
 const IGNORED = new Set(['.git', '.venv', 'artifacts', 'work', '__pycache__', 'node_modules']);
 
 /** Whether a value names a file of this repository in `files` (at its path or in the archive directory, ADR-0055 decision 16). */
-function existsIn(files: ReadonlySet<string>, value: string): boolean {
+function existsIn(files: PathSet, value: string): boolean {
   const parts = value.split('/');
   return value !== '' && !value.startsWith('/') && !parts.includes('..') && !IGNORED.has(parts[0]) && (files.has(value) || files.has(`${ARCHIVE_DIR}${value}`));
 }
@@ -321,6 +323,12 @@ function existsIn(files: ReadonlySet<string>, value: string): boolean {
 function exists(f: Facts, value: string): boolean {
   return existsIn(f.allPaths, value);
 }
+
+/** A heading as the code checks read it. */
+type CodeHeading = Pick<MdHeading, 'depth' | 'text' | 'line' | 'anchor'>;
+
+/** The headings of a document, by its text alone; nobody changes them (lib/memory.ts). */
+const headingsOf = (text: string): readonly CodeHeading[] => remember('headings', text, () => parseMd(text).headings.map(({ depth, text, line, anchor }) => ({ depth, text, line, anchor })));
 
 /**
  * A group's code table: code → rows (line, linked file, anchor) of the section its 代码表 cell links,
@@ -334,10 +342,10 @@ function codeTable(input: FrontMatterInput, f: Facts, g: Grammar, group: Researc
   const ref = group.codeTable;
   const text = ref ? input.files.get(ref.path) ?? input.files.get(`${ARCHIVE_DIR}${ref.path}`) : undefined;
   if (!ref || text === undefined) return table;
-  const md = parseMd(text);
-  const heading = md.headings.find(h => h.anchor === ref.anchor);
+  const headings = headingsOf(text);
+  const heading = headings.find(h => h.anchor === ref.anchor);
   if (!heading) return table;
-  const end = md.headings.find(h => h.line > heading.line && h.depth <= heading.depth)?.line ?? Infinity;
+  const end = headings.find(h => h.line > heading.line && h.depth <= heading.depth)?.line ?? Infinity;
   const shape = g.code(group.project);
   const lines = proseLines(text);
   for (let i = heading.line; i < lines.length && i + 1 < end; i++) {
@@ -568,7 +576,7 @@ function concreteValues(g: Grammar, value: unknown, isDate: boolean): string[] {
 }
 
 /** The codes of a domain document of a target group (ADR-0057 decisions 6 and 7; DD-149, DD-158). */
-function checkCodes(doc: Doc, md: MdDoc, group: ResearchGroup): { line: number; message: string }[] {
+function checkCodes(doc: Doc, headings: readonly CodeHeading[], group: ResearchGroup): { line: number; message: string }[] {
   const out: { line: number; message: string }[] = [];
   const codes = doc.data.codes;
   if (!Array.isArray(codes)) return out;
@@ -577,7 +585,7 @@ function checkCodes(doc: Doc, md: MdDoc, group: ResearchGroup): { line: number; 
   const name = posix.basename(doc.path);
   const prefix = name.split('-', 1)[0].toUpperCase();
   const shape = g.code(group.project);
-  const sections = md.headings
+  const sections = headings
     .filter(h => h.depth === 2 || h.depth === 3)
     .map(h => ({ line: h.line, code: /^(\S+)(?: |$)/.exec(h.text)?.[1] ?? '', anchor: h.anchor }))
     .filter(s => shape.test(s.code));
@@ -644,7 +652,7 @@ function checkFourKind(doc: Doc, text: string): { line: number; message: string 
   if (at.role !== 'topical' && 'projects' in data) doc.error('projects: the directory gives the project of target research; leave the key out');
   let codes: { line: number; message: string }[] = [];
   if (at.role === 'domain' && !('codes' in data)) doc.error('missing keys for a domain document of a target group: codes');
-  else if (at.role === 'domain') codes = checkCodes(doc, parseMd(text), at.group!);
+  else if (at.role === 'domain') codes = checkCodes(doc, headingsOf(text), at.group!);
   else if ('codes' in data) doc.error('codes is used only in the domain documents of the target groups (docs/research/<group>/)');
   const lead = leadLines(proseLines(text));
   const first = lead.find(l => l.text.trim() !== '');
@@ -731,6 +739,12 @@ const NODE_MESSAGES: Record<Exclude<BlockNode['what'], 'plain'>, string> = {
   'single-quoted': 'quote strings with double quotes',
   comment: 'front matter contains a YAML comment',
 };
+
+/** The front matter of a text and what is wrong with its writing, by the block alone; nobody changes them (lib/memory.ts). */
+const readBlock = (block: string) => remember('front-matter', block, () => {
+  const fm = splitFrontMatter(block);
+  return { fm, problems: blockProblems(fm) };
+});
 
 /** Where front matter is written in a way docs/governance/metadata.md#块的写法 does not use (scripts/check_metadata.py's parse). */
 function blockProblems(fm: FrontMatter): { line: number; message: string }[] {
@@ -846,7 +860,7 @@ function checkLayout(doc: Doc, place: string, text: string, size: number, criter
 const shownList = (v: unknown) => (Array.isArray(v) ? `[${v.map(shown).join(', ')}]` : shown(v));
 
 /** One entry of a start record's context (ADR-0056 decisions 2 and 3, ADR-0070 decision 4); `files` are those of the record's commit (DD-194). */
-function contextRef(doc: Doc, v: unknown, files: ReadonlySet<string>): string | undefined {
+function contextRef(doc: Doc, v: unknown, files: PathSet): string | undefined {
   if (typeof v !== 'string') return `${shown(v)} is not a context entry (a repository path or repo@commit:path, as a string)`;
   const hash = v.indexOf('#');
   const target0 = hash === -1 ? v : v.slice(0, hash);
@@ -888,7 +902,7 @@ function contextRef(doc: Doc, v: unknown, files: ReadonlySet<string>): string | 
 }
 
 /** One artifact: another repository's file, a file of this repository pinned to a commit, or a path of this repository in `files`. */
-function artifactRef(doc: Doc, v: unknown, files: ReadonlySet<string>): string | undefined {
+function artifactRef(doc: Doc, v: unknown, files: PathSet): string | undefined {
   if (typeof v !== 'string') return `${shown(v)} is not an artifact reference`;
   const m = doc.g.artifact.exec(v);
   if (m) return !THIS_REPOSITORY.includes(m[1]) || v.split(':', 1)[0].includes('@') ? undefined : `${shown(v)}: write files of this repository as repository paths`;
@@ -980,7 +994,7 @@ export function templateProblems(path: string, kind: string, data: Readonly<Reco
 }
 
 /** The kind, keys and layout of one document with front matter, its batch-3 values, and the rules of its place. */
-function checkDocument(doc: Doc, place: string, text: string, size: number, files: ReadonlySet<string>): Coded[] {
+function checkDocument(doc: Doc, place: string, text: string, size: number, files: PathSet): Coded[] {
   const out: Coded[] = [];
   const say = (code: string, message: string, line = 1) => out.push({ code, line, message });
   const { data, kind } = doc;
@@ -1137,8 +1151,7 @@ export function checkFrontMatter(input: FrontMatterInput, ctx: ParseCtx): Diagno
       out.push(diag('error', 'front-matter-place', `${path}: front matter is used only in ADRs, proposals other than cas-*.md, dated records in progress/history/{${recordDirs().join(',')}}/, templates and research, architecture, governance and product pages that are not frozen (${METADATA_PAGE})`, at(path, 1)));
       continue;
     }
-    const fm = splitFrontMatter(text);
-    const problems = blockProblems(fm);
+    const { fm, problems } = readBlock(text.slice(0, span.bodyStart));
     for (const p of problems) push('error', 'front-matter-invalid', path, p.line, p.message);
     if (problems.length > 0 || !fm.data) continue;
     const kind = fm.data.kind;
@@ -1292,41 +1305,57 @@ function pathKeys(block: string | undefined): string | undefined {
  * working tree read differ from those committed at HEAD, or that is not committed, is judged in the
  * working tree (no entry).
  */
-async function committedTrees(ctx: ExtractCtx, files: ReadonlyMap<string, string>): Promise<Map<string, ReadonlySet<string>>> {
-  const out = new Map<string, ReadonlySet<string>>();
+async function committedTrees(ctx: ExtractCtx, files: ReadonlyMap<string, string>): Promise<Map<string, PathSet>> {
+  const out = new Map<string, PathSet>();
   const wanted = [...files].filter(([, t]) => /^(artifacts|basis|context):/m.test(blockOf(t) ?? '')).map(([p]) => p);
   if (wanted.length === 0) return out;
-  const log = [...await firstParentHistory(ctx)].reverse();
+  const log = await firstParentHistory(ctx);
+  // By path, the changes that leave a file there, newest first, at most one of a commit, each with its commit's index in the log.
+  const changes = new Map<string, { at: number; change: GitChange }[]>();
+  for (let at = log.length - 1; at >= 0; at--) {
+    for (const change of log[at].changes) {
+      if (change.status === 'D') continue;
+      const list = changes.get(change.path) ?? [];
+      if (list.at(-1)?.at !== at) list.push({ at, change });
+      changes.set(change.path, list);
+    }
+  }
   const keysOf = new Map<string, Promise<string | undefined>>();
   const keys = (sha: string) => {
     if (sha === ZERO_SHA) return Promise.resolve(undefined);
     let k = keysOf.get(sha);
-    if (!k) keysOf.set(sha, k = ctx.build.readBlob(sha).then(t => pathKeys(blockOf(t))));
+    if (!k) keysOf.set(sha, k = ofBlob('path-keys', sha, () => ctx.build.readBlob(sha, true), t => pathKeys(blockOf(t))));
     return k;
   };
-  const trees = new Map<string, Promise<ReadonlySet<string>>>();
+  /** The index in the log of the commit the document at `path` is judged at. */
+  const judgedAt = async (path: string): Promise<number | undefined> => {
+    let from = path, before = log.length;
+    for (;;) {
+      const next = changes.get(from)?.find(x => x.at < before);
+      if (!next) return undefined;
+      const { at, change } = next;
+      if (change.status === 'A' || change.status === 'C' || await keys(change.blob) !== await keys(change.oldBlob)) return at;
+      if (change.oldPath) from = change.oldPath;
+      before = at;
+    }
+  };
+  // The files at a commit come from the log up to the last commit whose changes it gives in full: a branch that merged
+  // main in is replayed after K without what main changed (lib/history.ts), and the files of its commits are git's.
+  const inFull = ctx.branch?.mergesMain ? log.findIndex(c => c.sha === ctx.branch!.base) : log.length - 1;
+  const along = filesAlong(log);
+  const trees = new Map<string, Promise<PathSet>>();
   const tree = (sha: string) => {
     let t = trees.get(sha);
     if (!t) trees.set(sha, t = ctx.build.lsTree(sha).then(es => new Set(es.map(e => e.path))));
     return t;
   };
-  for (const path of wanted) {
+  await Promise.all(wanted.map(async path => {
     if (ctx.snap.worktree) {
       const committed = await ctx.build.readFile(ctx.buildHead, path);
-      if (committed === undefined || pathKeys(blockOf(committed)) !== pathKeys(blockOf(files.get(path)))) continue;
+      if (committed === undefined || pathKeys(blockOf(committed)) !== pathKeys(blockOf(files.get(path)))) return;
     }
-    let at = path;
-    let found: string | undefined;
-    for (const c of log) {
-      const ch = c.changes.find(x => x.path === at && x.status !== 'D');
-      if (!ch) continue;
-      if (ch.status === 'A' || ch.status === 'C' || await keys(ch.blob) !== await keys(ch.oldBlob)) {
-        found = c.sha;
-        break;
-      }
-      if (ch.oldPath) at = ch.oldPath;
-    }
-    if (found) out.set(path, await tree(found));
-  }
+    const at = await judgedAt(path);
+    if (at !== undefined) out.set(path, at <= inFull ? along(at) : await tree(log[at].sha));
+  }));
   return out;
 }

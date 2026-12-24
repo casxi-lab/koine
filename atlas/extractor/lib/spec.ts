@@ -35,9 +35,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import type { Diagnostic, ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
+import { parsePage } from './memory.ts';
 import { readThreeCellWords, type ThreeCellWords } from './three-cells.ts';
 
 export const SPEC_PAGE = 'docs/governance/metadata.md';
@@ -46,7 +47,7 @@ export const SPEC_PAGE = 'docs/governance/metadata.md';
 export const READ_TYPES = [
   'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18',
   'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T30', 'T31', 'T32', 'T33', 'T34', 'T35', 'T36',
-  'T37', 'T39', 'T40', 'T41', 'T54', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
+  'T37', 'T39', 'T40', 'T41', 'T54', 'T63', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
 ] as const;
 
 /** The value types whose enumeration the extractor reads. */
@@ -98,6 +99,8 @@ export interface ProjectKey {
   streams: string[];
   /** Code shapes, regular expressions as written (without anchors). */
   codeShapes: string[];
+  /** 依赖可跨项目: whether a dependency cell of its stage plans may name another project's work. 否, “—” and no cell are all no. */
+  foreignDependencies: boolean;
 }
 
 const plainKey = (s: string) => s.replace(/`/g, '').trim();
@@ -182,14 +185,17 @@ export class TableSpec {
   }
 
   /**
-   * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
+   * A digest of everything the spec gives (cache keys of parses that read it, and part of the fingerprint by which a
+   * session keeps or forgets all it has read, main.ts `openReading`): of the columns' 说明 cells
    * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
    * in them do not change it; and the words of 三格的文法 (`threeCells`), which the target scopes are read by.
    * Where a type's section stands on the page (`line`) is left out, as `repoKeyLines` is: a paragraph added above
-   * the tables changes no parse. The two caches keyed by the digest hold no line of the page: the timeline's pages
-   * (timeline.ts, `timeline-page`: rows with the lines of their own status page) and the ledger's plans read as
-   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget). Only the diagnostics of the
-   * current run name these lines (`parseTableSpec`, sources/readings.ts, sources/plans-projects.ts), and none of them is cached.
+   * the tables changes no parse. What is kept by the digest holds no line of the page: the timeline's pages
+   * (timeline.ts, `timeline-page`: rows with the lines of their own status page), the ledger's plans read as
+   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget) and the results a session
+   * remembers (lib/memory.ts). Only the diagnostics of the current run name these lines (`parseTableSpec`,
+   * sources/readings.ts, sources/plans-projects.ts), and none of them is kept. So a part of the spec that a parse reads
+   * must stay in the digest: a session would go on with results read by the old one.
    */
   get fingerprint(): string {
     if (this.fp === undefined) {
@@ -213,7 +219,7 @@ const DASH = (s: string) => s === '' || s === '—';
  * the diagnostics name each type or key table the extractor reads that cannot be read.
  */
 export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const unread = (what: string, line?: number) =>
     diagnostics.push(diag('warning', 'spec-type-unread', `${SPEC_PAGE}: ${what}; the tables of that type are not read`, ctx.src(SPEC_PAGE, line)));
@@ -288,7 +294,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
         if (!repoKeyLines.has(key)) repoKeyLines.set(key, r.line);
       }
       // The project key table's columns, by position: key, project, finding prefix, decision letter,
-      // mainline letters, code shapes.
+      // mainline letters, code shapes, whether its dependencies may cross projects (since koine#1847).
       for (const r of projectTable?.rows ?? []) {
         const key = plainKey(r.plain[0] ?? '');
         if (!key) continue;
@@ -298,7 +304,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
           key, name: (r.plain[1] ?? '').trim(),
           ...(DASH(cell(2)) ? {} : { findingPrefix: cell(2) }),
           ...(DASH(cell(3)) ? {} : { decisionLetter: cell(3) }),
-          streams: ticks(4), codeShapes: ticks(5),
+          streams: ticks(4), codeShapes: ticks(5), foreignDependencies: cell(6) === '是',
         });
       }
     }

@@ -1,13 +1,16 @@
-// The refresh button in the top bar, as in Claude usage: the data is read once per page load, and
-// the Mac pusher uploads a new bundle when casxi-build changes (checked every 10 minutes). It reads
+// The refresh button in the top bar, as in Claude usage: the bundle is read once per page load, and
+// the Mac pusher uploads a new one when casxi-build changes (checked every 10 minutes). It reads
 // the server's status: newer data reloads the page, an expired login goes to the login page,
-// otherwise it says the data is current. A dot marks newer data seen by the banner's polling.
+// otherwise it says the data is current. A dot marks newer data, seen by the live channel or the
+// banner's polling, and a newer version of the site itself (the server's version has changed since the
+// page was loaded), which reloads too; so does a page whose channel stopped at an expired login, once
+// the login is valid again.
 
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import { loginHref, useAtlasState } from '@/data';
+import { loginHref, useAtlasState, useLive } from '@/data';
 import { newerData, onStatus, readStatus, refreshAction } from '@/data/pusher';
 import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -20,6 +23,7 @@ export function RefreshButton({ compact }: { compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [newer, setNewer] = useState(false);
+  const { phase, stale } = useLive();
   useEffect(() => onStatus(status => setNewer(newerData(loaded, status) && loaded !== undefined)), [loaded]);
   useEffect(() => {
     if (!note) return;
@@ -30,7 +34,7 @@ export function RefreshButton({ compact }: { compact?: boolean }) {
   const refresh = async () => {
     if (busy) return;
     setBusy(true);
-    const action = refreshAction(loaded, await readStatus());
+    const action = refreshAction(loaded, await readStatus(), stale || phase === 'expired');
     if (action.kind === 'reload') return window.location.reload();
     if (action.kind === 'login') return window.location.assign(loginHref());
     setBusy(false);
@@ -38,13 +42,13 @@ export function RefreshButton({ compact }: { compact?: boolean }) {
   };
 
   const icon = <RefreshCw className={cn(busy && 'motion-safe:animate-spin')} />;
-  const dot = newer && (
+  const dot = (newer || stale) && (
     <span
       aria-hidden
       className={cn('absolute size-2 rounded-full bg-ink-1', compact ? 'right-2 top-2' : '-right-1 -top-1 ring-2 ring-plane')}
     />
   );
-  const label = newer ? '刷新（有新数据）' : '刷新';
+  const label = stale ? '刷新（有新版本）' : newer ? '刷新（有新数据）' : '刷新';
   return (
     <>
       {compact ? (
@@ -55,7 +59,7 @@ export function RefreshButton({ compact }: { compact?: boolean }) {
       ) : (
         <Button variant="secondary" size="sm" className="relative" aria-label={label} title={TITLE} onClick={refresh} disabled={busy} data-testid="refresh-button">
           {icon}
-          刷新
+          <span className="max-lg:hidden">刷新</span>
           {dot}
         </Button>
       )}

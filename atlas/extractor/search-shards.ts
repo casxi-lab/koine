@@ -35,10 +35,11 @@
 // groups (higher numbers first) and `pr`, then the closed stages (`done`, also a `frozen` one: by
 // project key, then version descending); the parts of a split group by kind, then by i.
 
-import { createHash } from 'node:crypto';
 import type {
   Entity, EntityId, EntityKind, HistoryRecord, OwnerDecision, SearchDoc, SearchManifest, SearchShardEntry, Version,
 } from '../shared/model.ts';
+import { BundleFiles } from './lib/bundle-files.ts';
+import { leafMemory } from './lib/memory.ts';
 
 /** Upper bound of one search shard (UTF-8 bytes of its JSON array); the diagnostic search-budget per shard. */
 export const SEARCH_SHARD_LIMIT = 1_500_000;
@@ -189,6 +190,8 @@ function compareVersions(a: string, b: string): number {
  * file). Throws when two shards would have one name.
  */
 export function shardSearch(entities: readonly Entity[], docs: readonly SearchDoc[], limit = SEARCH_SHARD_LIMIT): SearchShards {
+  // The shards of a session's last bundle, whose digests are those of the shards that hold the same.
+  const last = leafMemory()?.files ?? new BundleFiles();
   const groupOf = searchGroupOf(entities);
   const groups = new Map<string, SearchDoc[]>();
   for (const d of docs) {
@@ -219,17 +222,16 @@ export function shardSearch(entities: readonly Entity[], docs: readonly SearchDo
       const before = named.get(p.name);
       if (before !== undefined) throw new Error(`search shards of the groups ${before} and ${g} have one name: ${p.name}`);
       named.set(p.name, g);
-      const text = JSON.stringify(p.docs);
+      const file = `docs/${p.name}.json`;
       const phase = versions.get(g)?.phase;
       shards.push({
-        file: `docs/${p.name}.json`,
+        file,
         group: g,
         ...(p.kind ? { kind: p.kind } : {}),
         ...(p.part ? { part: p.part } : {}),
         ...(phase && phase !== 'future' ? { phase } : {}),
         docs: p.docs.length,
-        bytes: Buffer.byteLength(text, 'utf8'),
-        sha256: createHash('sha256').update(text).digest('hex'),
+        ...last.digest(file, p.docs),
       });
       out.push(p.docs);
     }

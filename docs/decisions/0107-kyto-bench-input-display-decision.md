@@ -20,7 +20,7 @@ basis: [docs/proposals/kyto-bench-input-display.md, progress/history/kyto/2026-1
 - 日期：2026-12-22（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0107，由 kyto 项目会话从台账领取。写作时 main（`koine@daae5059`）上最大的编号是 0106（[ADR-0106](0106-krepi-premise-comparison-at-merge.md)）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下列决定，写明题号；标“规则推出”的各条由决定按现行规则或先例推出；标“设计定”的是写作时的选择，随本 ADR 一起批准。
-- 后续变更：暂无。
+- 后续变更：2026-12-24 [ADR-0123](0123-kyto-firmware-rules.md) 改变决策 6 所引断电零外压第 3 条后半的读法：没有收到“上拉已关”的回执时，工具等满上限再断电、记实验台故障并停下，不先切断注入器的供电（[ADR-0123](0123-kyto-firmware-rules.md) 决策 16）；它也是决策 4 要求的固件 ADR，并把决策 5 的授权写细到版本、映像摘要与板号。正文不改。
 - 依据：[比较提案](../proposals/kyto-bench-input-display.md)及其[补充一](../proposals/kyto-bench-input-display.md#补充一注入器候选-raspberry-pi-pico-2-h)都已按级 1 审完合入。负责人的回答存于项目组工件目录 `kyto/0.1-line/owner-answers/`，不入库：
   - 第 199 批题 3（`owner-answers-kyto-199.json`，SHA-256 `24923787d5c2f27900ed5098213e1fb213cdd1edb38e4dc36c148fd6fe0d5ab4`）：采集设备选“Magewell Gen 2 × 1”，推荐项；
   - 第 200 批（`owner-answers-kyto-200.json`，SHA-256 `26086317afa6c280e1ab66c462a7cba59d01465e0cee6d043dfcb9867ab4fa13`，`OD-M18`）：注入器要“Pico 2 H × 2”，不是推荐项；它当时不是提案的候选，所以先做[计划变更](../../progress/history/kyto/2026-12-22-h01-t00-pico2-plan-change.md)并补一份比较；

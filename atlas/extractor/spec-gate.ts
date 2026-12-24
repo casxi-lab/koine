@@ -48,8 +48,8 @@
 // - The ledger snapshots T56–T61 are not read here: ci/main.ts reads them (`ledgerGate`) with
 //   `snapshotProblems`, the ids in them by shape and project only (OD-D269 question 2).
 
-import { effectivityRowsWith, ledgerStages } from '../ledger/agent/effectivity.ts';
-import { exportedIds, ledgerViewOf, SWITCHED } from './lib/ledger-view.ts';
+import { ledgerStages } from '../ledger/agent/effectivity.ts';
+import { effectivityRowsOf, exportedIds, ledgerViewOf, SWITCHED } from './lib/ledger-view.ts';
 import { parseMd, type MdDoc, type MdTable } from '../parse/md.ts';
 import type { Day, Diagnostic, Entity } from '../shared/model.ts';
 import { SINGLE_FROM } from '../shared/single.ts';
@@ -57,6 +57,7 @@ import { commitHeader, unpairedLines } from './gate.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './lib/context.ts';
 import { categoriesOf, isFrozenMaterial, parseDocumentRules, type DocumentRules } from './lib/documents.ts';
 import { LEGACY_HEADERS } from './lib/legacy.ts';
+import { parsePage } from './lib/memory.ts';
 import { budgetScales, enumeration, parseTableSpec, readTableSpec, SPEC_PAGE, withTableSpec, type TableSpec, type TableType } from './lib/spec.ts';
 import {
   codeList, codeProject, entryCodeProblems, isEntryRef, isPrerequisiteRef, isWorkRef, landingProblems, landingVersions, milestoneShapeOf, outsideBrackets,
@@ -124,7 +125,7 @@ export function pathPattern(p: string): RegExp {
 
 /** The 所在页, 说明 and lead readings of every type of the spec page's text; `categories` maps documents.md names to keys. */
 export function readTypePlaces(specText: string, categories: ReadonlyMap<string, string>): Map<string, TypePlace> {
-  const doc = parseMd(specText);
+  const doc = parsePage(specText);
   const root = doc.section('表类型', 2);
   const out = new Map<string, TypePlace>();
   if (!root) return out;
@@ -162,7 +163,7 @@ export function readTypePlaces(specText: string, categories: ReadonlyMap<string,
 export function categoryNames(text: string | undefined, spec: TableSpec): Map<string, string> {
   const out = new Map<string, string>();
   if (!text) return out;
-  for (const t of parseMd(text).tables()) {
+  for (const t of parsePage(text).tables()) {
     if (!spec.is('T28', t.headers)) continue;
     for (const r of t.rows) out.set((r.plain[1] ?? '').trim(), (r.plain[0] ?? '').replace(/`/g, '').trim());
   }
@@ -725,7 +726,7 @@ export function rootTsvProblems(id: string, text: string, r: GateRules, lines?: 
 
 /** The enumeration of a dimension (工作状态, 验证结果) in docs/governance/tracking.md's table, or undefined. */
 export function trackingEnumeration(text: string, dimension: string): string[] | undefined {
-  for (const t of parseMd(text).tables()) {
+  for (const t of parsePage(text).tables()) {
     if (t.headers[0]?.trim() !== '维度') continue;
     const row = t.rows.find(x => (x.plain[0] ?? '').trim() === dimension);
     if (row) return (row.plain[1] ?? '').split('/').map(s => s.trim()).filter(Boolean);
@@ -750,7 +751,7 @@ export interface RuleTexts {
 export function ledgerOf(tracking: string | undefined, spec: TableSpec): Map<string, string> {
   if (tracking === undefined) return new Map();
   try {
-    return ledgerStages(effectivityRowsWith(tracking, spec));
+    return ledgerStages(effectivityRowsOf(tracking, spec));
   } catch {
     return new Map();
   }

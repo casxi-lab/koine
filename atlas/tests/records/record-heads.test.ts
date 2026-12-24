@@ -44,6 +44,19 @@ describe('headDifferences', () => {
     expect(keys({ ...head, reviewer: 'x' }, {})).toEqual([['reviewer', '"x"', 'no field']]);
   });
 
+  it('takes the tag and the commit of a checkpoint by their ids: koine is casxi-build, a commit its first 7 digits (0.3\'s DD-524)', () => {
+    const path = 'progress/history/koine/2026-12-24-checkpoint-v0.4.0.md';
+    const written = '---\nkind: checkpoint\ndate: 2026-12-24\ntag: koine@v0.4.0\ncommit: koine@386aa19b\n---\n\n# 检查点记录\n';
+    const keys = splitFrontMatter(written).data!;
+    const r = read(path, written);
+    expect(headDifferences(keys, r)).toEqual([]);
+    // as the bundle has it, once git gave the commit
+    expect(headDifferences(keys, { ...r, commit: 'casxi-build@386aa19' })).toEqual([]);
+    expect(headDifferences(keys, { ...r, tag: 'casxi-build@v0.3.0', commit: 'casxi-build@386aa20' }).map(d => [d.key, d.head, d.entity])).toEqual([
+      ['tag', '"casxi-build@v0.4.0"', '"casxi-build@v0.3.0"'], ['commit', '"casxi-build@386aa19"', '"casxi-build@386aa20"'],
+    ]);
+  });
+
   it('compares every key docs/governance/metadata.md gives a record, but those no field holds', () => {
     const keys = new Set([...rules.recordSchemas!.values()].flatMap(s => [...s]));
     expect([...keys].filter(k => !Object.hasOwn(KEYS, k) && !NO_FIELD.has(k))).toEqual([]);

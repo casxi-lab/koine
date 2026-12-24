@@ -79,17 +79,6 @@ export const LEGACY_HEADERS: readonly LegacyHeader[] = [
 ];
 
 /**
- * 发现状态 values that only the old registers wrote, as they spelled them: AWAITING-OWNER is no value of the spec, so a
- * current page that writes it has an entry in the wrong table (sources/stage-pages.ts, 0.2's DD-169); the reader of the
- * status pages takes it as awaiting-owner on a page it reads with the old headers, a closed stage's (lib/vocab.ts
- * legacyFindingStates). The timeline does not: no version of a page has it (0.3's DD-267 (b)).
- */
-export const LEGACY_FINDING_STATES: readonly { value: string; state: 'awaiting-owner' }[] = [
-  { value: 'AWAITING-OWNER', state: 'awaiting-owner' }, { value: 'AWAITING_OWNER', state: 'awaiting-owner' },
-  { value: 'AWAITING OWNER', state: 'awaiting-owner' },
-];
-
-/**
  * A 预算 cell (T02) of a closed stage's plan, or of one in history, as T02 writes it now: those plans were written before
  * ADR-0079 decision 10 and are not rewritten, and separate the scale (one of `scales`) from the limit with "；"
  * ("M；≤3 PR；…").

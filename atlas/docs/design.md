@@ -70,8 +70,9 @@ extractor/
   sources/records.ts   history records and proposals
   sources/docs.ts      document index + text shards for every Markdown file; the frozen-material warnings
   sources/components.ts component repositories (tags, merges, krepi verification registers)
-  sources/contracts.ts the contract-type documents of krepi, kalyx, kosmo and kyto: the entity kinds
-                       component and section (not the component repositories above)
+  sources/contracts.ts the contract-type documents of the public implementation repositories
+                       (PUBLIC_REPOS, lib/repos.ts): the entity kinds component and section (not the
+                       component repositories above)
   timeline.ts          first-parent reconstruction: status changes, register add/remove, events, burn-up
   join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
   component-refs.ts    the components a task names (Task.components) and their two info diagnostics
@@ -96,7 +97,10 @@ scripts/               fixture bundle for the site, golden samples of the slice 
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
-e2e/                   Playwright smoke + screenshots
+src/data/              the site's data: the bundle and the live channel
+src/board/             what the overview says is wrong, waits for the owner and is in progress: pure
+                       functions of the bundle and the live channel's snapshot
+e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
 
@@ -129,7 +133,7 @@ static hosting without SPA fallback):
 
 | Route | View |
 | --- | --- |
-| `/` | 总览: project cards (current version progress ring, active slots, blocked, last change), R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/` | 总览: what is wrong now, what waits for the owner, project cards (current version progress ring, a row per task in progress with its batch, phase, checks and whom it waits for, blocked, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
@@ -177,8 +181,14 @@ Visual language (from the old timeline, fixed per the dataviz method):
   batch 2 (D3 of that task compared them at koine@60e34d26), and the link and document counts under
   “link and document counts”, in the keys it printed (`markdown`, `links`, `anchors` and
   `document_files`, …, `document_unreachable`; D3 of koine/0.3/A01/T02).
-- `e2e/smoke.spec.ts`: every route renders without console errors at 390×844 and 1440×900, light and
-  dark. CI runs it on the fixture bundle (`scripts/write-fixture-bundle.ts`) with one worker, in the
-  workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it
-  is not a required check (OD-D459). Most of the other e2e specs are written against the real
-  bundle; all of them run locally (`npm run e2e`).
+- `npm run e2e` (Playwright, 390×844 and 1440×900): `e2e/smoke.spec.ts` checks that every route renders
+  without console errors, light and dark; the other specs in `e2e/` check what each page shows and does. CI
+  runs the cases `e2e/ci.txt` lists, on the fixture bundle (`scripts/write-fixture-bundle.ts`), in the
+  workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it is not
+  a required check (OD-D459). A case is added in a spec file the list has whole, or by a line of its own; the
+  comment at the end of the list names the cases left out, by the task that replaces them, and
+  `tests/ci/e2e-list.test.ts` checks the list against the specs. The command that starts the dev server
+  writes the fixture bundle first, when there is no bundle: vite may answer 404 for a file written to
+  `public/` once it is up. An open page always has a request waiting
+  (`/api/live`, held by the dev server as by the deploy server), so the specs wait with `quiet(page)`
+  (`e2e/quiet.ts`: no other request in flight for 500 ms), not with `networkidle`.

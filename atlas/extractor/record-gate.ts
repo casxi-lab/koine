@@ -53,7 +53,7 @@
 
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
-import { parseMd } from '../parse/md.ts';
+import { parsePage } from './lib/memory.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
 import { jcs } from '../shared/ledger/jcs.ts';
@@ -96,7 +96,7 @@ const unticked = (s: string) => s.replace(/`/g, '').trim();
 export function readRecordRules(specText: string, spec: GateRules['spec']): RecordRules {
   const requiredFrom = new Map<string, string[]>(), reviewKinds = new Set<string>();
   let results: string[] = [];
-  for (const t of parseMd(specText).tables()) {
+  for (const t of parsePage(specText).tables()) {
     if (spec.is('T22', t.headers)) {
       const kindAt = spec.index('T22', 0, t.headers), requiredAt = spec.index('T22', 2, t.headers);
       for (const row of t.rows) {
@@ -449,7 +449,7 @@ export interface Registered {
 /** The rows of the file table of a data directory's README (T39) at `dir` (`progress/data/<dir>`). */
 export function registeredFiles(readme: string, dir: string, r: GateRules): Registered[] {
   const out: Registered[] = [];
-  for (const t of parseMd(readme).tables()) {
+  for (const t of parsePage(readme).tables()) {
     if (!r.spec.is('T39', t.headers)) continue;
     const fileAt = r.spec.index('T39', 0, t.headers), colsAt = r.spec.index('T39', 2, t.headers);
     for (const row of t.rows) {

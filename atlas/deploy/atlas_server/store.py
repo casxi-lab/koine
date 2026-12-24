@@ -6,6 +6,7 @@ Layout under the data directory (the volume):
     state.json             {"current": id, "previous": [newest first]}, replaced atomically
     pusher-status.json     the pusher's last report of consecutive failures, replaced atomically
     staging/<random>/      the upload being unpacked; cleared at start
+    inbound.sqlite3        not this module's: the run table (inbound.py)
 
 A switch is one rename of state.json, so a reader sees either the old bundle or the new one,
 never a mix inside a file. Bundles that state.json no longer names are removed after the

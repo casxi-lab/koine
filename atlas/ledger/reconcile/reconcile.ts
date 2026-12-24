@@ -24,6 +24,10 @@
 //   and koine/0.3/A05/T09 D2). With the import's mirror (koine/0.3/A05/T02), a commit waits until the
 //   mirror has imported the one before it (`stopped: mirror`, no alarm): the agent alternates the two,
 //   one commit at a time.
+// - Any other error thrown in a round (a view that throws while a commit's events are computed, the agent while they are
+//   sent, a state that does not save) stops it with the alarm `unexpected`, as the mirror's does (DD-471; DD-530): the
+//   commit being read, or the step, and the error. The next round tries again, skipping what is stored by then; the alarm
+//   goes once the reconciler is past that commit or step.
 // - Starts proposed again (`proposedStarts`, DD-498): a start the guard rejected when its record merged is in no
 //   later commit, since a record already on the first parent claims only what is new. So once main is followed to
 //   its head, each start still pending on a record main holds, which claims it there, is judged by the guard of the
@@ -68,7 +72,7 @@ import { adrConcludes, isOld, readHead, readRecord, startsTask } from './records
 
 export const RECONCILER_ACTOR: Actor = { session: 'project', label: 'ledger-reconciler' };
 
-export type AlarmSource = 'git' | 'main' | 'starts' | 'github' | 'self-check';
+export type AlarmSource = 'git' | 'main' | 'starts' | 'github' | 'self-check' | 'unexpected';
 export interface Alarm { code: string; reason: string; at: string }
 
 /**
@@ -94,7 +98,7 @@ export interface ReconcileState extends Carry {
   closedDone?: number[];
   /** GitHub asked to wait until then. */
   pullsAfter?: string;
-  /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `starts` (proposedStarts), `github`, `self-check`. */
+  /** One alarm per source: `git` (reading the clone), `main` (a commit that stops it), `starts` (proposedStarts), `github`, `self-check`, `unexpected` (an error thrown in a round). */
   alarms: Partial<Record<AlarmSource, Alarm>>;
   /** The last check; `notComputed`: why it could not compute the claims again (a read of git failed), nothing compared. */
   check?: { at: string; ok: boolean; problems: string[]; notComputed?: string };
@@ -125,6 +129,8 @@ export interface ReconcilerDeps {
    * is reconciled on (`table`; views.ts, koine/0.3/A05/T10 D4); absent: planAt needs nothing read.
    */
   planReady?(commit: string, table: CommitTable): Promise<unknown>;
+  /** What the self-check reads the plans with (views.ts); absent: the two above. */
+  check?: Pick<ReconcilerDeps, 'planAt' | 'planReady'>;
   /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it in its batch 2; H2). */
   findingsAt(state: Projection): FindingView;
   /** The first day of the new keys (`SPEC_GATE_FROM`); undefined while it is not written. */
@@ -147,6 +153,9 @@ export interface ReconcilerDeps {
   now(): string;
   log?(m: string): void;
 }
+
+/** `notComputed`: which commit was not read, and why; then nothing was compared. */
+export interface SelfCheck { ok: boolean; problems: string[]; notComputed?: string }
 
 export interface TickResult {
   /** Commits reconciled in this tick. */
@@ -254,9 +263,21 @@ const freshState = (since: string): ReconcileState => ({ start: since, through: 
 const lastSeq = (events: readonly LedgerEvent[]) => events[events.length - 1]?.seq ?? 0;
 const message = (e: unknown) => (e as Error).message;
 
+/** The steps of a round, in order: main followed (the prime and a lost state rebuilt with it), the starts proposed again, the pull requests closed without a merge. */
+type Step = 'main' | 'starts' | 'pulls';
+
 export class Reconciler {
   private s: ReconcileState | undefined;
   private busy = false;
+  /** The self-check being computed. */
+  private checking: Promise<SelfCheck> | undefined;
+  /** The step the round is at, and what it does there (the commit it reads, say), for the alarm of an error thrown. */
+  private step: Step = 'main';
+  private doing = '';
+  /** The step whose error the alarm `unexpected` is (unknown after a restart). */
+  private thrownIn: Step | undefined;
+  /** What the round did so far, told also when an error ends it. */
+  private moved = { reconciled: 0, closed: 0 };
   private readonly tables: TableReader;
 
   constructor(private readonly d: ReconcilerDeps) {
@@ -332,25 +353,63 @@ export class Reconciler {
     this.save();
   }
 
-  /** One round: the prime when not done, main, then the starts proposed again and the closed pull requests. One round at a time. */
+  /**
+   * One round: the prime when not done, main, then the starts proposed again and the closed pull requests. One round at a
+   * time. Never rejects: an error thrown in it is the alarm `unexpected` (DD-530).
+   */
   async tick(): Promise<TickResult> {
     if (!this.s || this.busy) return { reconciled: 0, closed: 0 };
     this.busy = true;
+    this.moved = { reconciled: 0, closed: 0 };
+    this.step = 'main';
     try {
       if (!this.s.primed) {
+        this.doing = 'the prime';
         if (this.d.imported && this.d.imported() === undefined) return { reconciled: 0, closed: 0, stopped: 'import' };
         if (!(await this.prime())) return { reconciled: 0, closed: 0, stopped: 'git' };
       }
       if (!this.s.restored) {
+        this.doing = 'rebuilding the state';
         const stopped = await this.restore();
         if (stopped) return { reconciled: 0, closed: 0, stopped };
+        this.passed();
       }
+      this.doing = `main from ${this.s.through.slice(0, 8)}`;
       const r = await this.followMain();
-      if (!r.stopped) await this.proposedStarts();
-      const closed = r.stopped ? 0 : await this.closedPulls();
-      return { ...r, closed };
+      if (r.stopped) return r;
+      this.passed();
+      this.step = 'starts';
+      this.doing = `the starts proposed again, on ${this.s.through.slice(0, 8)}`;
+      await this.proposedStarts();
+      this.step = 'pulls';
+      this.doing = 'the pull requests closed without a merge';
+      return { ...r, closed: await this.closedPulls() };
+    } catch (e) {
+      this.thrownIn = this.step;
+      try {
+        this.alarm('unexpected', 'unexpected', `${this.doing}: ${message(e)}`);
+      } catch (x) {
+        this.d.log?.(`ledger reconciler: the state with that alarm does not save: ${JSON.stringify(message(x))}`);
+      }
+      return { ...this.moved, stopped: 'unexpected' };
     } finally {
       this.busy = false;
+    }
+  }
+
+  /**
+   * The step under way went on, or through: the alarm of an error thrown in it before goes, once the state saves without
+   * it. Not before: raised again each round, it would be logged each time. One of another step stands.
+   */
+  private passed(): void {
+    const s = this.s!;
+    const { unexpected, ...others } = s.alarms;
+    if (!unexpected || (this.thrownIn ?? this.step) !== this.step) return;
+    s.alarms = others;
+    try {
+      this.save();
+    } catch {
+      s.alarms.unexpected = unexpected;
     }
   }
 
@@ -467,6 +526,7 @@ export class Reconciler {
     }
     let n = 0;
     for (const commit of commits) {
+      this.doing = commit.slice(0, 8);
       // One commit at a time with the import's mirror (koine/0.3/A05/T02, review 1 M1): the main group
       // the shadow period's effective criteria are read from must hold the commits before this one. The
       // mirror is ahead only after both states were rebuilt from the ledger (a commit the mirror wrote
@@ -543,8 +603,9 @@ export class Reconciler {
       s.marks.push(mark);
       if (s.marks.length > MARKS) s.marks.splice(0, s.marks.length - MARKS);
       delete s.alarms.main;
+      this.moved.reconciled = ++n;
       this.save();
-      n++;
+      this.passed();
     }
     this.clear('git');
     return { reconciled: n, closed: 0 };
@@ -604,6 +665,7 @@ export class Reconciler {
       }
     }
     if (clear) this.clear('starts');
+    this.passed();
   }
 
   /** Pending claims of records changed by pull requests closed without a merge: rejected (inventory row 7). */
@@ -645,6 +707,7 @@ export class Reconciler {
     let n = 0;
     for (const pr of closed) {
       if (pr.closedAt < s.closedAt! || (pr.closedAt === s.closedAt && (s.closedDone ?? []).includes(pr.number))) continue;
+      this.doing = `koine#${pr.number}, closed without a merge`;
       // The candidates come from the ledger as the agent reads it now; the open pull requests' files
       // are asked for only when there is a candidate, then the round is computed again.
       for (;;) {
@@ -683,9 +746,10 @@ export class Reconciler {
         s.closedDone = [];
       }
       (s.closedDone ??= []).push(pr.number);
+      this.moved.closed = ++n;
       this.save();
-      n++;
     }
+    this.passed();
     return n;
   }
 
@@ -694,15 +758,21 @@ export class Reconciler {
    * primed carry) to the last commit reconciled, compared with the ledger's. Problems are an error in
    * the log and the status; the project session registers a DD. A read of git that fails, the plan's
    * included, is no problem: `notComputed` says which commit and why, with the alarm `not-computed`
-   * (koine/0.3/A05/T08 D2, koine/0.3/A05/T09 D3).
+   * (koine/0.3/A05/T08 D2, koine/0.3/A05/T09 D3). One at a time: asked for while one is computed, it is that one,
+   * which may take over an hour as main grows (koine/0.4/A00/T00 D6).
    */
-  async selfCheck(): Promise<{ ok: boolean; problems: string[]; notComputed?: string }> {
+  selfCheck(): Promise<SelfCheck> {
+    return (this.checking ??= this.computeAgain().finally(() => (this.checking = undefined)));
+  }
+
+  private async computeAgain(): Promise<SelfCheck> {
     const s = this.s;
     if (!s || !s.primed) return { ok: true, problems: [] };
     let problems: string[];
     try {
+      const plans = this.d.check ?? this.d;
       problems = await recompute({
-        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? (c, t) => this.d.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
+        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => plans.planAt(c, st, ev), planReady: plans.planReady ? (c, t) => plans.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
         effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
       });
     } catch (e) {

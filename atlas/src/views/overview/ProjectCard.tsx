@@ -1,5 +1,6 @@
 // Overview card of an active project: current version with phase and progress (ring, bar and
-// counts), the 下一步 slots with their text and PR budgets, blocked tasks, the next checkpoint or
+// counts), the tasks in progress as the ledger has them now (LiveRows), or, without the ledger and on a
+// past day, the 下一步 slots with their text and PR budgets; blocked tasks, the next checkpoint or
 // gate, the last change, and links to the plan, the status page, the graph and the timeline.
 
 import { CalendarClock, FileText, ListChecks, Network, OctagonPause, Workflow } from 'lucide-react';
@@ -12,16 +13,22 @@ import { PROGRESS_SEGMENTS, ProgressBar } from '@/components/ProgressBar';
 import { ProgressRing } from '@/components/ProgressRing';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { ProjectBoard } from '@/board/board';
 import { entityHref } from '@/data';
 import { cn } from '@/lib/cn';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { timelineHref } from '@/views/timeline/params';
 import { LastChange } from './events';
+import { LiveRows } from './LiveRows';
 import type { ProjectSummary } from './model';
 import type { PagePeriod } from './period';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
+
+/** What the live channel says of the project now; `loading`: not read yet. */
+export type CardLive = ProjectBoard | 'loading';
 
 export function CountsLine({ counts, className }: { counts?: StatusCounts; className?: string }) {
   if (!counts || counts.total === 0) return null;
@@ -62,11 +69,53 @@ function FooterLink({ to, icon: Icon, children }: { to: string; icon: typeof Fil
   );
 }
 
-export function ProjectCard({ summary: s, asOf, period }: { summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'> }) {
+/** The tasks in progress. */
+function Tasks({ summary: { tasks }, live, asOf }: { summary: ProjectSummary; live?: CardLive; asOf?: string }) {
+  if (!live) {
+    return (
+      <div>
+        <SubHead icon={Workflow} label={asOf ? '截至当日进行中' : '活动位（下一步）'} count={tasks.slots.length} />
+        <SlotList slots={tasks.slots} limit={4} empty={asOf ? '当日没有进行中的任务。' : '下一步没有占活动位的任务。'} />
+      </div>
+    );
+  }
+  if (live === 'loading') {
+    return (
+      <div aria-busy="true">
+        <SubHead icon={Workflow} label="进行中" />
+        <div className="flex flex-col gap-2 py-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-11" />)}</div>
+      </div>
+    );
+  }
+  if (!live.rows) {
+    return (
+      <div data-testid="unswitched">
+        <SubHead icon={Workflow} label="进行中" count={tasks.inProgress.length} />
+        <LiveRows board={live}>
+          <p className="pt-1.5 text-[12px] text-ink-3">还没有接入台账，看不到阶段。</p>
+          <SlotList slots={tasks.inProgress} limit={6} empty="没有进行中的任务。" />
+        </LiveRows>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="live-rows">
+      <SubHead icon={Workflow} label="进行中" count={live.rows.length} />
+      <LiveRows board={live} />
+    </div>
+  );
+}
+
+export function ProjectCard({ summary: s, asOf, period, live }: {
+  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; live?: CardLive;
+}) {
   const p = s.project;
   const v = s.version?.version;
   const counts = s.version?.counts;
   const label = PROJECT[p.id]?.label ?? p.title;
+  // One in progress has its row above.
+  const rows = (typeof live === 'object' && live.rows) || [];
+  const blocked = s.tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id));
   const nextStepAnchor = s.status?.headings.find(h => h.text === '下一步')?.anchor;
   const gateAnchor = s.plan?.headings.find(h => h.text === '阶段门')?.anchor;
   return (
@@ -106,14 +155,11 @@ export function ProjectCard({ summary: s, asOf, period }: { summary: ProjectSumm
       </div>
 
       <div className="mt-3 flex flex-1 flex-col gap-3 border-t border-line pl-5 pr-4 pt-3">
-        <div>
-          <SubHead icon={Workflow} label={asOf ? '截至当日进行中' : '活动位（下一步）'} count={s.tasks.slots.length} />
-          <SlotList slots={s.tasks.slots} limit={4} empty={asOf ? '当日没有进行中的任务。' : '下一步没有占活动位的任务。'} />
-        </div>
-        {s.tasks.blocked.length > 0 && (
+        <Tasks summary={s} live={live} asOf={asOf} />
+        {blocked.length > 0 && (
           <div>
-            <SubHead icon={OctagonPause} label="阻塞" count={s.tasks.blocked.length} critical />
-            <SlotList slots={s.tasks.blocked} limit={3} showStatus />
+            <SubHead icon={OctagonPause} label="阻塞" count={blocked.length} critical />
+            <SlotList slots={blocked} limit={3} showStatus />
           </div>
         )}
       </div>

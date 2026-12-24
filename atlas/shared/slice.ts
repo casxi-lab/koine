@@ -208,9 +208,10 @@ export interface SliceContext {
  *   archived one by its original path) that a koine segment links to or names as a backticked path,
  *   pinned to a commit or not. A pinned citation is read as the same path is: at the head the bundle
  *   read.
- * - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
- *   `repository@commit:path`, by a GitHub file link, or as a backticked path on a plan or status
- *   page (read at the head the bundle read for the page's project).
+ * - `contract`: a `contract.md` below a directory of a public implementation repository
+ *   (PUBLIC_REPOS, extractor/lib/repos.ts), named as `repository@commit:path`, by a GitHub file
+ *   link, or as a backticked path on a plan or status page (read at the head the bundle read for
+ *   the page's project).
  * - `component`: a section a `component` segment would hold that git could not give (`note` says
  *   why), in the order of those segments.
  * - `context`: a context entry that could not be read or names a frozen or archived document

@@ -20,6 +20,16 @@ export const REPO_KEYS = [
 export type RepoKey = (typeof REPO_KEYS)[number];
 
 /**
+ * The implementation repositories that are public, in display order: those CI clones, without credentials (ci/main.ts,
+ * the workflow incremental), those whose contract-type documents are read (sources/contracts.ts) and those a citation
+ * may name (component-refs.ts, slice/main.ts, replay/main.ts). A repository made public, or founded public, is added
+ * here and nowhere else; its `repo-missing` row then goes from koine's extractor-warnings.tsv.
+ */
+export const PUBLIC_REPOS = ['krepi', 'kalyx', 'kosmo', 'kyto', 'krino'] as const satisfies readonly RepoKey[];
+/** PUBLIC_REPOS as the alternatives of a regular expression, to stand in a group. */
+export const PUBLIC_REPO = PUBLIC_REPOS.join('|');
+
+/**
  * Repositories deleted on GitHub, so no longer read, with the highest PR they had merged: records
  * still name them, and the number keeps casxi-build PRs mentioned beside their name from being read
  * as theirs. kyma: merged into kyto and archived on 2026-11-10 (ADR-0036), deleted on 2026-11-17
@@ -87,6 +97,8 @@ export interface ReadOptions {
    * working-tree versions (WorktreeSnapshot), its history from its HEAD. RepoInfo.ref is `worktree`.
    */
   worktree?: string;
+  /** The reader of the repository `key` at `dir` (default: a new one): a session (extractor/session.ts) gives the one it keeps. */
+  reader?: (dir: string, key: string) => GitRepo;
 }
 
 /** RepoInfo.ref of a repository read from a working tree. */
@@ -99,7 +111,7 @@ const WORKTREE_REF = 'worktree';
  * revision that does not resolve to a commit is an `error` (`repo-ref-missing`), and the
  * repository is then not read.
  */
-export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env, read: { rev?: string; worktree?: string } = {}): Promise<OpenedRepo> {
+export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env, read: { rev?: string; worktree?: string; reader?: ReadOptions['reader'] } = {}): Promise<OpenedRepo> {
   const dir = read.worktree ?? repoDir(key, env);
   const diagnostics: Diagnostic[] = [];
   const level = key === 'casxi-build' || read.rev !== undefined || read.worktree !== undefined ? 'error' : 'warning';
@@ -107,7 +119,7 @@ export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process
     diagnostics.push({ level, code: 'repo-missing', message: `repository ${key} not found at ${dir}` });
     return { key, dir, diagnostics };
   }
-  const repo = new GitRepo(dir, key);
+  const repo = read.reader ? read.reader(dir, key) : new GitRepo(dir, key);
   let head: { ref: string; sha: string } | undefined;
   if (read.worktree !== undefined) {
     const sha = await repo.resolveRef('HEAD');
@@ -164,6 +176,7 @@ export async function openRepos(keys: readonly string[] = REPO_KEYS, env: NodeJS
   const opened = await Promise.all(keys.map(k => readRepoInfo(k, env, {
     ...(read.revs && Object.hasOwn(read.revs, k) ? { rev: read.revs[k] } : {}),
     ...(k === 'casxi-build' && read.worktree !== undefined ? { worktree: read.worktree } : {}),
+    ...(read.reader ? { reader: read.reader } : {}),
   })));
   const repos: Record<string, GitRepo | undefined> = {};
   const infos: RepoInfo[] = [];

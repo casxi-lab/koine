@@ -1,9 +1,9 @@
 // Three places of 0.2's DD-169 that the reader of a status page settles (sources/status.ts; koine/0.3/A01/T01 batch 2,
 // D2): the findings tables are those of T14 in `## 发现登记` and its `### 已处置` only; AWAITING-OWNER is no 发现状态 of
-// the spec, so a current page reads it as no state (the stage checks report it against its table, tests/stages/
-// bundle.test.ts), while a page read with the old headers (history, a closed stage) still knows it (lib/legacy.ts); and
-// `started` reads the 注 of a 下一步 item as T10 gives it, 已开工 and 未开工, not the old 进行中. Each case failed on the
-// reader before the change. Every page is invented.
+// the spec, so every page reads it as no state (the stage checks report it on a current one against its table,
+// tests/stages/bundle.test.ts), one read with the old headers (history, a closed stage) too, as no version of a page has
+// it (0.3's DD-513); and `started` reads the 注 of a 下一步 item as T10 gives it, 已开工 and 未开工, not the old 进行中.
+// Each case failed on the reader before the change. Every page is invented.
 
 import { describe, expect, it } from 'vitest';
 import { sourceRef } from '../../extractor/lib/context.ts';
@@ -29,8 +29,11 @@ describe('AWAITING-OWNER (DD-169)', () => {
     expect(read(page).findings.map(f => [f.id, f.state])).toEqual([['DD-01', 'unknown'], ['DD-04', 'unknown']]);
   });
 
-  it('is awaiting-owner on a page read with the old headers', () => {
-    expect(read(page, true).findings.map(f => [f.id, f.state])).toEqual([['DD-01', 'awaiting-owner'], ['DD-04', 'awaiting-owner']]);
+  it('is no state on a page read with the old headers either, whose states are the spec\'s (DD-513)', () => {
+    const old = `${page}${row('DD-05', 'AWAITING OWNER')}${row('DD-06', 'OPEN')}\n### 已处置\n\n${REGISTER}${row('DD-07', 'TRANSFERRED')}`;
+    expect(read(old, true).findings.map(f => [f.id, f.state])).toEqual([
+      ['DD-01', 'unknown'], ['DD-04', 'unknown'], ['DD-05', 'unknown'], ['DD-06', 'open'], ['DD-07', 'transferred'],
+    ]);
   });
 });
 

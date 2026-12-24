@@ -16,13 +16,14 @@
 //   D3, 0.3's DD-372); a page a rollback restored lists those registered while the project was in 台账, and they are not
 //   judged either while the row is 已回退 (koine/0.3/A04/T07 D3, 0.3's DD-376). The last column, 承接任务, is — or backticked task IDs
 //   separated by 、, each once; this project's IDs there are defined and not cancelled (another project's are checked
-//   by that project's run as in running text).
+//   by that project's run as in running text). On a switched stage's rendered page one the T56 of the same export lists
+//   is defined too: the export may have read a later plan than the commit (0.3's DD-429).
 // - The reserved tasks of the plan (the 预留 column of its queue) against the first task ID of each `## 下一步` item, on a page with
 //   the 承接任务 column (`reserved-next-step`; ADR-0056 decisions 11 and 14): IN PROGRESS starts an item; PLANNED
 //   without an OPEN entry that names it is idle and starts none; in koine (PROJECT_RULES.reservedFirst of
-//   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE, takes an active slot and starts
-//   an item. The join compares the slots of TS-17 with `## 下一步` (`active-slot-mismatch`), reserved rows included, and
-//   has no check of its own for these (0.3's DD-223).
+//   lib/projects.ts) a PLANNED one that an OPEN entry names, its dependencies COMPLETE (those of a stage a switched
+//   project left by the ledger), takes an active slot and starts an item. The join compares the slots of TS-17 with
+//   `## 下一步` (`active-slot-mismatch`), and says nothing of a reserved row these checks report (0.3's DD-223, DD-503).
 // - The current stage status pages (the first link of the record cell of each row of the progress overview's project
 //   table, T16, with their milestone pages), except those of UNREWRITTEN_STATUS_PAGES (koine/0.2/G01/T00, D2 and D3;
 //   docs/governance/metadata.md#计划与状态页的表): a task row's note names no queue position
@@ -35,7 +36,9 @@
 //   names (docs/governance/tracking.md#工作状态与验证结果). progress/README.md has a project table
 //   (`readme-project-table`), each row of its cells (`readme-project-row`); the first link of the record cell is a
 //   stage status page, progress/projects/<p>-<x.y>.md with the stage plan plans/<p>-<x.y>.md of the same name
-//   (`readme-record-link`; OD-D90); the work state is PLANNED or IN PROGRESS (`readme-state-value`) and is the one the
+//   (`readme-record-link`; OD-D90), and of a project with a row of the ledger effectivity table (T55) the page of the
+//   stage that row gives, whatever its 状态 (`readme-record-stage`; docs/governance/tracking.md#台账生效表, 0.3's DD-451);
+//   the work state is PLANNED or IN PROGRESS (`readme-state-value`) and is the one the
 //   page's status rows give (`readme-state-stale`): PLANNED when every one is PLANNED, also when it has none, else IN
 //   PROGRESS. Rows after the migration's header are judged when their 状态 is 进行 and their 工作状态 is not 见台账 (the
 //   projects the ledger gives, OD-D198 question 10). These keep the messages the extractor gave them as warnings
@@ -49,11 +52,12 @@
 
 import { posix } from 'node:path';
 import type { ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
+import type { MdDoc, MdRow } from '../../parse/md.ts';
 import { ruleHas } from '../lib/projects.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { findingTablesOf, ident, sectionSpan, typedRows } from './stage-read.ts';
-import { STATE_FROM_LEDGER } from '../lib/ledger-view.ts';
+import { EFFECTIVITY_PAGE, STATE_FROM_LEDGER, statusPagePath } from '../lib/ledger-view.ts';
+import { parsePage } from '../lib/memory.ts';
 import { DERIVED_MARK } from '../../ledger/export/snapshot.ts';
 import { assigneeCell } from './status.ts';
 import { queueReserved } from './plans-stage.ts';
@@ -391,11 +395,13 @@ export interface StagePagesInput {
   tasks: ReadonlySet<string>;
   /** ID → work state of its last valid status row. */
   states: ReadonlyMap<string, string>;
+  /** Whether a task is COMPLETE: by its status row, or, of a stage a switched project left, by the ledger (stages.ts). */
+  complete: (id: string) => boolean;
   /** The tasks a reference stands for (a milestone: its tasks). */
   closure: (id: string) => string[];
   docs: ReadonlyMap<string, MdDoc>;
   /** Each document's lines without front matter and fenced code. */
-  prose: ReadonlyMap<string, string[]>;
+  prose: Pick<ReadonlyMap<string, string[]>, 'get'>;
   /** The current stage status pages (currentStatusPages). */
   current: ReadonlySet<string>;
   report: Report;
@@ -440,7 +446,7 @@ export function checkStagePages(input: StagePagesInput): void {
     // in 台账 only (koine/0.3/A04/T03 D3), but for the low findings a rolled back project took there: they are on the page
     // the rollback restored (koine/0.3/A04/T07 D3).
     const severity = input.switched === undefined && !RENDERED_PAGE.test(path);
-    const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report, severity, input.lowTaken);
+    const assigned = checkRegister(path, doc, p, input.definitions, input.cancelled, report, severity, input.lowTaken, ledger?.tasks);
     if (assigned === undefined || stage.plan === undefined) continue;
     // The queue's 预留 column, as Task.reserved and stage-checkpoint-reserved read it (plans-stage.ts queueReserved).
     const planDoc = input.docs.get(stage.plan);
@@ -456,7 +462,7 @@ export function checkStagePages(input: StagePagesInput): void {
       // The checker compared the stage as numbers (stage_of).
       if (`${Number(w[1])}.${Number(w[2])}` !== stage.label.split('.').map(Number).join('.')) continue;
       const state = input.states.get(id) ?? 'PLANNED';
-      const ready = (input.definitions.get(id) ?? []).every(dep => input.closure(dep).every(needed => input.states.get(needed) === 'COMPLETE'));
+      const ready = (input.definitions.get(id) ?? []).every(dep => input.closure(dep).every(needed => input.complete(needed)));
       const at = { path };
       if (state === 'IN PROGRESS' && !listed.has(id)) {
         report('reserved-next-step', `${path}: reserved task ${id} is IN PROGRESS, but ${none}`, at);
@@ -473,9 +479,11 @@ export function checkStagePages(input: StagePagesInput): void {
  * The findings register of a status page. Returns the task IDs that an OPEN entry names in its 承接任务 cell, or
  * undefined when the page has no register or keeps the old columns (no reserved task is checked then). `severity`:
  * whether an entry's severity is judged (`finding-severity`; not on a rendered page or a project in 台账); `lowTaken`:
- * the entries it is not judged of (StagePagesInput.lowTaken).
+ * the entries it is not judged of (StagePagesInput.lowTaken). `exported`: the tasks of the T56 of the export a rendered
+ * page came with (LedgerRead.tasks): one the plan read does not define yet is no undefined task, and one it has
+ * cancelled is reported whether or not T56 lists it.
  */
-export function checkRegister(path: string, doc: MdDoc, p: PageProject, definitions: ReadonlyMap<string, readonly string[]>, cancelled: ReadonlyMap<string, string>, report: Report, severity = true, lowTaken?: ReadonlySet<string>): Set<string> | undefined {
+export function checkRegister(path: string, doc: MdDoc, p: PageProject, definitions: ReadonlyMap<string, readonly string[]>, cancelled: ReadonlyMap<string, string>, report: Report, severity = true, lowTaken?: ReadonlySet<string>, exported?: ReadonlyMap<string, unknown>): Set<string> | undefined {
   const tables = findingTables(doc);
   if (tables.length === 0) return undefined;
   const { header: FINDING_HEADER, old: OLD_FINDING_HEADER } = findingHeaders();
@@ -532,7 +540,7 @@ export function checkRegister(path: string, doc: MdDoc, p: PageProject, definiti
       for (const id of sorted(new Set(named))) {
         if (!id.startsWith(`${p.name}/`)) continue;
         if (cancelled.has(id)) report('finding-assignee-unknown', `${path}:${line}: 承接任务 of ${cells[0]} names the cancelled task ${id}`, at);
-        else if (!definitions.has(id)) report('finding-assignee-unknown', `${path}:${line}: 承接任务 of ${cells[0]} names the undefined task ${id}`, at);
+        else if (!definitions.has(id) && !exported?.has(id)) report('finding-assignee-unknown', `${path}:${line}: 承接任务 of ${cells[0]} names the undefined task ${id}`, at);
       }
       if (cells[2] === 'OPEN') for (const id of named) assigned.add(id);
     }
@@ -623,7 +631,7 @@ interface OverviewRow {
 function overviewTable(files: ReadonlyMap<string, string>): { b: BoundTable; headers: string[]; rows: OverviewRow[] } | null | undefined {
   const text = files.get(OVERVIEW_PAGE);
   if (text === undefined) return undefined;
-  const found = parseMd(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
+  const found = parsePage(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
   if (!found) return null;
   const b = found.b!;
   const col = b.col(6);
@@ -667,7 +675,7 @@ function stageStates(files: ReadonlyMap<string, string>, page: string): string[]
   const out: string[] = [];
   for (const [path, text] of files) {
     if (path !== page && !(path.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(path.slice(stem.length + 1)))) continue;
-    for (const { cells } of typedRows(parseMd(text), ['T08', 'T09'], false)) if (cells.length >= 2 && ident().test(cells[0])) out.push(cells[1]);
+    for (const { cells } of typedRows(parsePage(text), ['T08', 'T09'], false)) if (cells.length >= 2 && ident().test(cells[0])) out.push(cells[1]);
   }
   return out;
 }
@@ -676,9 +684,13 @@ function stageStates(files: ReadonlyMap<string, string>, page: string): string[]
  * The progress overview's project rows against the stage status pages (the checker's validate_overview; see the head
  * of this module). Nothing is judged without progress/README.md. The messages are those the extractor gave as
  * warnings before batch 3 (the site reads readme-state-stale's), the row's project named by its key, the last word of
- * its Project cell; the two judgments it did not make are worded alike.
+ * its Project cell; the two judgments it did not make are worded alike. `switched`: the projects in 台账; `effective`:
+ * the stage of each project with a row of the ledger effectivity table (T55), 影子 and 已回退 included.
  */
-export function checkOverview(files: ReadonlyMap<string, string>, report: (code: string, message: string, at: At) => void, switched: ReadonlySet<string> = new Set()): void {
+export function checkOverview(
+  files: ReadonlyMap<string, string>, report: (code: string, message: string, at: At) => void, switched: ReadonlySet<string> = new Set(),
+  effective: ReadonlyMap<string, string> = new Map(),
+): void {
   const table = overviewTable(files);
   if (table === undefined) return;
   if (table === null) {
@@ -699,6 +711,13 @@ export function checkOverview(files: ReadonlyMap<string, string>, report: (code:
     const name = row.plain[0].trim();
     const project = (/·\s*(\S+)\s*$/.exec(name)?.[1] ?? name).toLowerCase();
     const written = workCol === -1 ? '' : row.cells[workCol].trim();
+    // Both places say the current stage: the current status pages and the ledger's plan view take it from this link, the
+    // export's stage and the pointer page from the table.
+    const stage = effective.get(project);
+    if (page !== undefined && stage !== undefined && page !== statusPagePath(project, stage)) {
+      report('readme-record-stage', `${OVERVIEW_PAGE}: the first link of the record cell of ${project} is ${page}, but the ledger effectivity table `
+        + `(${EFFECTIVITY_PAGE}, 台账生效表) gives stage ${stage}: an instantiation changes both in one pull request`, at);
+    }
     // A switched project's work state is the ledger's: its cell is `见台账`, and only a switched project's is
     // (T16; metadata.md#指向页; koine/0.3/A05/T02 D3); its first link is still its pointer page.
     if (switched.has(project) !== (written === STATE_FROM_LEDGER)) {

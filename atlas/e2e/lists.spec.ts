@@ -6,8 +6,9 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
-import type { Core } from '../shared/model.ts';
+import type { Page } from '@playwright/test';
+import type { Core, Entity } from '../shared/model.ts';
+import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
@@ -18,6 +19,27 @@ function core(): Core {
   return coreCache;
 }
 const countKind = (k: string) => core().entities.filter(e => e.kind === k).length;
+
+/** Copies of each kind of `longBundle`: enough for lists several screens long. */
+const COPIES = 160;
+/** The bundle with `COPIES` more tasks, findings and PRs, copies of its own under ids of their own. */
+function longBundle(): Core {
+  const own = (k: string) => core().entities.filter(e => e.kind === k);
+  const copy = (k: string, rename: (e: Entity, n: number) => object) =>
+    Array.from({ length: COPIES }, (_, i) => {
+      const e = own(k)[i % own(k).length];
+      return { ...e, ...rename(e, 1000 + i) } as Entity;
+    });
+  return {
+    ...core(),
+    entities: [
+      ...core().entities,
+      ...copy('task', (e, n) => ({ id: `${e.id.slice(0, e.id.lastIndexOf('/'))}/T${n}` })),
+      ...copy('finding', (_, n) => ({ id: `KD-${n}`, number: `KD-${n}` })),
+      ...copy('pr', (e, n) => ({ id: `${e.id.slice(0, e.id.lastIndexOf('#'))}#${n}`, number: n })),
+    ],
+  };
+}
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -32,7 +54,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle');
+  await quiet(page);
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.evaluate('document.fonts.ready.then(() => undefined)');
@@ -48,10 +70,10 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-async function shot(page: Page, name: string, theme: string, fullPage = false) {
+async function shot(page: Page, name: string, theme: string) {
   const project = test.info().project.name;
   const file = `lists-${name}-${project}-${theme}.png`;
-  await page.screenshot({ path: `${test.info().project.outputDir}/screens/${file}`, fullPage, animations: 'disabled' });
+  await page.screenshot({ path: `${test.info().project.outputDir}/screens/${file}`, animations: 'disabled' });
 }
 
 const isMobile = () => test.info().project.name === 'mobile';
@@ -70,10 +92,10 @@ for (const theme of THEMES) {
     await expect(page.getByTestId('task-count')).toContainText(`/ ${total}`);
     const list = page.getByTestId(isMobile() ? 'task-cards' : 'task-table');
     await expect(list).toBeVisible();
-    // Virtualized: fewer rows in the DOM than tasks.
+    // (That only the rows near the screen are in the DOM is checked on a longer list below.)
     const rendered = await list.locator(isMobile() ? '[data-testid="task-card"]' : '[role="row"][data-index]').count();
     expect(rendered).toBeGreaterThan(5);
-    expect(rendered).toBeLessThan(total);
+    expect(rendered).toBeLessThanOrEqual(total);
     await noSidewaysScroll(page);
     await shot(page, 'tasks', theme);
 
@@ -87,8 +109,8 @@ for (const theme of THEMES) {
     await shot(page, 'tasks-grouped', theme);
 
     // Text search writes ?q= (debounced).
-    await page.getByTestId('task-search').fill('F04');
-    await expect.poll(() => search(page).get('q')).toBe('F04');
+    await page.getByTestId('task-search').fill('F01');
+    await expect.poll(() => search(page).get('q')).toBe('F01');
     if (!isMobile()) {
       // Sort by clicking a header.
       await page.getByRole('button', { name: '按工作状态排序' }).click();
@@ -162,7 +184,7 @@ for (const theme of THEMES) {
     await settle(page);
     await expect(page.getByTestId('od-card').first()).toBeVisible();
     await noSidewaysScroll(page);
-    await shot(page, 'decisions-by', theme, true);
+    await shot(page, 'decisions-by', theme);
     expect(errors).toEqual([]);
   });
 }
@@ -178,7 +200,7 @@ for (const theme of THEMES) {
     await expect(list).toBeVisible();
     const rendered = await list.locator(isMobile() ? '[data-testid="pr-card"]' : '[role="row"][data-index]').count();
     expect(rendered).toBeGreaterThan(5);
-    expect(rendered).toBeLessThan(prs.length);
+    expect(rendered).toBeLessThanOrEqual(prs.length);
     await expect(page.getByTestId('pr-activity')).toBeVisible();
     await noSidewaysScroll(page);
     await shot(page, 'prs', theme);
@@ -195,8 +217,8 @@ for (const theme of THEMES) {
     await slider.evaluate(el => el.scrollIntoView({ block: 'center' }));
     const box = await slider.boundingBox();
     if (box) {
-      // Outside the current selection (11-05 … 11-09): a click selects that one day.
-      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
+      // Before the current selection (11-05 … 11-09): a click selects that one day.
+      await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.6);
       await expect.poll(() => {
         const s = search(page);
         return s.get('from') !== '2026-11-05' && s.get('from') === s.get('to');
@@ -238,8 +260,8 @@ for (const theme of THEMES) {
     // Text filter: matching files with their directories, opened.
     await page.getByTestId('doc-search').fill('krepi-0.1');
     await expect.poll(() => search(page).get('q')).toBe('krepi-0.1');
-    await expect(tree.getByText('krepi 0.1 阶段里程碑')).toBeVisible();
-    await tree.getByText('krepi 0.1 阶段里程碑').click();
+    await expect(tree.getByText('krepi 0.1 阶段计划')).toBeVisible();
+    await tree.getByText('krepi 0.1 阶段计划').click();
     await expect(page).toHaveURL(/\/e\/plans\/krepi-0\.1\.md/);
     // Records tab, filtered by project and kind.
     await page.goto(`/docs?theme=${theme}&tab=records&p=krepi&rk=close`);
@@ -269,7 +291,7 @@ for (const theme of THEMES) {
     await noSidewaysScroll(page);
     await shot(page, 'quality', theme);
     // Expand an info group: its messages carry source links.
-    const g = page.locator('[data-testid="diag-group"][data-code="record-finding-repeated"]');
+    const g = page.locator('[data-testid="diag-group"][data-code="ledger-claim-rejected"]');
     await g.getByRole('button').first().click();
     await expect(g.locator('li').first()).toBeVisible();
     await expect(g.getByRole('link', { name: /在 GitHub 打开/ }).first()).toBeVisible();
@@ -298,7 +320,7 @@ for (const theme of THEMES) {
     const errors = watchErrors(page);
     await page.goto(`/adrs?theme=${theme}`);
     await settle(page);
-    const adrs = core().entities.filter(e => e.kind === 'adr') as { id: string; status: string; projects: string[]; relations: unknown[] }[];
+    const adrs = core().entities.filter(e => e.kind === 'adr') as { id: string; status: string; projects: string[]; relations: { to: string }[] }[];
     await expect(page.getByTestId('adr-count')).toContainText(`/ ${adrs.length}`);
     await expect(page.getByTestId(isMobile() ? 'adr-cards' : 'adr-table')).toBeVisible();
     await noSidewaysScroll(page);
@@ -308,14 +330,17 @@ for (const theme of THEMES) {
     await settle(page);
     await expect(page.getByTestId('adr-count')).toContainText(`显示 ${adrs.filter(a => a.projects.includes('kalyx')).length} /`);
 
-    // Network: every non-alias ADR is a node; edges are drawn.
+    // Network: every non-alias ADR is a node; an edge is drawn per related pair.
     await page.goto(`/adrs?theme=${theme}&view=graph`);
     await settle(page);
     const net = page.getByTestId('adr-network');
     await expect(net).toBeVisible();
-    const nodes = adrs.filter(a => a.status !== 'redirect').length;
+    const drawn = adrs.filter(a => a.status !== 'redirect');
+    const nodes = drawn.length;
+    const pairs = new Set(drawn.flatMap(a => a.relations.filter(r => drawn.some(b => b.id === r.to)).map(r => `${a.id}>${r.to}`))).size;
     await expect(net.locator('.react-flow__node-adr')).toHaveCount(nodes);
-    await expect.poll(() => net.locator('.adr-edge').count()).toBeGreaterThan(50);
+    expect(pairs, 'related ADRs in the bundle').toBeGreaterThan(0);
+    await expect(net.locator('.adr-edge')).toHaveCount(pairs);
     await page.waitForTimeout(600);
     await noSidewaysScroll(page);
     await shot(page, 'adrs-graph', theme);
@@ -366,16 +391,16 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
       await expect.poll(() => search(page).get('sel')).toBeNull();
       // Hover: tooltip and the node's relations isolated and labelled.
-      await net.locator('.react-flow__node[data-id="ADR-0024"]').hover();
-      await expect(net.getByRole('status')).toContainText('ADR-0024');
+      await net.locator('.react-flow__node[data-id="ADR-0021"]').hover();
+      await expect(net.getByRole('status')).toContainText('ADR-0021');
       await shot(page, 'adrs-hover', theme);
     }
     // Double-click opens the ADR page.
     if (!isMobile()) {
       await page.goto(`/adrs?theme=${theme}&view=graph`);
       await settle(page);
-      await net.locator('.react-flow__node[data-id="ADR-0024"]').dblclick();
-      await expect(page).toHaveURL(/\/e\/ADR-0024/);
+      await net.locator('.react-flow__node[data-id="ADR-0021"]').dblclick();
+      await expect(page).toHaveURL(/\/e\/ADR-0021/);
     }
     // Relation table (table view of the network).
     await page.goto(`/adrs?theme=${theme}&view=relations`);
@@ -466,6 +491,7 @@ test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }
 
 test('back from an entity keeps the position of a long list', async ({ page }) => {
   const errors = watchErrors(page);
+  await page.route('**/data/core.json', route => route.fulfill({ json: longBundle() }));
   // An entity link of a row on screen (once the rows of this position are rendered); the same
   // entity can be linked from rows above, so the link is marked and clicked where it is.
   const mark = `(() => {
@@ -475,19 +501,33 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     a?.setAttribute('data-e2e-target', '');
     return !!a;
   })()`;
+  // To the entity page, until it is shown: the URL changes first, and the list stays on screen while the page
+  // loads. A click on the side bar's link to the list before that replaces the entity in the history, and the
+  // list then opens at its top.
+  const openMarked = async () => {
+    await page.locator('[data-e2e-target]').click();
+    await expect(page).toHaveURL(/\/e\//);
+    await expect(page.locator('[data-e2e-target]')).toHaveCount(0);
+    await settle(page);
+  };
   for (const route of ['/tasks', '/findings', '/prs']) {
     await page.goto(route);
     await settle(page);
     await page.evaluate('window.scrollTo(0, 3000)');
-    // (Cards measured as they render can move the position by a few pixels.)
-    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2900);
-    await page.waitForTimeout(300);
+    // (Cards measured as they render can move the position, on a phone by a few hundred pixels.)
+    await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2500);
+    // Until it holds still: the same position three times, 200 ms apart.
+    const seen: number[] = [];
+    await expect.poll(async () => {
+      seen.push((await page.evaluate('Math.round(window.scrollY)')) as number);
+      return new Set(seen.slice(-3)).size === 1 && seen.length > 2;
+    }, { message: `${route}: the position holds still`, intervals: [200] }).toBe(true);
     await expect.poll(() => page.evaluate(mark), { message: `${route}: a row link on screen` }).toBe(true);
+    // Virtualized: only the rows near the screen are in the DOM.
+    expect(await page.locator('main [data-index]').count(), `${route}: rows in the DOM`).toBeLessThan(COPIES / 2);
     const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
     expect(y).toBeGreaterThan(2500);
-    await page.locator('[data-e2e-target]').click();
-    await expect(page).toHaveURL(/\/e\//);
-    await settle(page);
+    await openMarked();
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBe(y);
@@ -505,9 +545,7 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     await page.waitForTimeout(300);
     await expect.poll(() => page.evaluate(mark)).toBe(true);
     const y = (await page.evaluate('Math.round(window.scrollY)')) as number;
-    await page.locator('[data-e2e-target]').click();
-    await expect(page).toHaveURL(/\/e\//);
-    await settle(page);
+    await openMarked();
     await page.locator('nav a[href="/tasks"]').first().click();
     await expect(page).toHaveURL(/\/tasks$/);
     await expect.poll(() => page.evaluate('Math.round(window.scrollY)')).toBe(y);
@@ -539,7 +577,7 @@ test('id cells keep the distinguishing end of the id', async ({ page }) => {
     for (const id of found) cut.add(id);
   }
   expect([...cut]).toEqual([]);
-  await page.goto('/findings?q=UD-07');
+  await page.goto('/findings?q=KD-7');
   await settle(page);
   await shot(page, 'findings-ids', 'light');
   expect(errors).toEqual([]);

@@ -105,31 +105,42 @@ export interface LocalServer {
   ledgerToken: string;
   /** The ledger's schema in the temporary PostgreSQL (`t_` and a random string; the instance is thrown away whole). */
   schema: string;
+  /** With `hooks`: the hooks port's URL and the file with the webhook's secret (deploy/README.md, GitHub's events). */
+  hooks?: { url: string; secretFile: string };
 }
 
 /**
  * The atlas server with a new ledger (a new schema of the temporary PostgreSQL, made with --ledger-init) under the
- * ledger spec `spec`; `env` (default this process's) names the PostgreSQL.
+ * ledger spec `spec`; `env` (default this process's) names the PostgreSQL. `hooks`: the repositories, `owner/name`, whose
+ * events it takes, on a hooks port of its own and from a backfill. `again`: a server of the same `dir` that
+ * was stopped, started once more as it was: its ledger, its ports and its ledger token. `site`: a built site
+ * (`npm run build`) to serve; without it the pages port has one empty page.
  */
-export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv }): Promise<LocalServer> {
+export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv; hooks?: readonly string[]; again?: LocalServer; site?: string }): Promise<LocalServer> {
   const env = o.env ?? process.env;
   const pg = await ledgerTestPg(env);
   for (const d of ['site', 'data']) mkdirSync(path.join(o.dir, d), { recursive: true, mode: 0o700 });
   writeFileSync(path.join(o.dir, 'site', 'index.html'), '<!doctype html><title>ledger</title>\n');
   const uploadToken = secretFile(path.join(o.dir, 'upload-token'), randomBytes(24).toString('hex'));
-  const ledgerToken = randomBytes(24).toString('hex');
+  const ledgerToken = o.again?.ledgerToken ?? randomBytes(24).toString('hex');
   const ledgerTokenFile = secretFile(path.join(o.dir, 'ledger-token'), ledgerToken);
-  const schema = `t_${randomBytes(6).toString('hex')}`;
+  const schema = o.again?.schema ?? `t_${randomBytes(6).toString('hex')}`;
+  const hooksSecret = o.hooks && secretFile(path.join(o.dir, 'hooks-secret'), randomBytes(24).toString('hex'));
+  const port = (url: string | undefined) => (url === undefined ? '0' : new URL(url).port);
   const { child, match } = await startProcess('server', 'python3', [
-    '-m', 'atlas_server', 'serve', '--site', path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1', '--port', '0', '--upload-port', '0',
-    '--token-file', uploadToken, '--ledger-pg', pg.conninfo, '--ledger-pg-password', pg.password, '--ledger-schema', schema, '--ledger-init',
+    '-m', 'atlas_server', 'serve', '--site', o.site ?? path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1',
+    '--port', port(o.again?.pages), '--upload-port', port(o.again?.upload),
+    '--token-file', uploadToken, '--ledger-pg', pg.conninfo, '--ledger-pg-password', pg.password, '--ledger-schema', schema,
+    // Not for a ledger that is there already: a wrong schema is then an error, not a new ledger.
+    ...(o.again ? [] : ['--ledger-init']),
     '--ledger-token-file', ledgerTokenFile, '--ledger-spec', o.spec,
-  ], { cwd: DEPLOY, env: serverEnv(env), quiet: o.quiet }, /pages on 127\.0\.0\.1:([0-9]+), upload on 127\.0\.0\.1:([0-9]+), .*, ledger (.*)\n/);
-  if (!match[3].startsWith(`${schema} seq `)) {
+    ...(hooksSecret ? ['--hooks-secret-file', hooksSecret, '--hooks-port', port(o.again?.hooks?.url), '--hooks-repos', o.hooks!.join(',')] : []),
+  ], { cwd: DEPLOY, env: serverEnv(env), quiet: o.quiet }, /pages on 127\.0\.0\.1:([0-9]+), upload on 127\.0\.0\.1:([0-9]+), .*, hooks (?:off|on 127\.0\.0\.1:([0-9]+)), .*, ledger (.*)\n/);
+  if (!match[4].startsWith(`${schema} seq `)) {
     await stopProcess(child);
-    throw new UsageError(`the server started without its ledger (${match[3]}): is the PostgreSQL of ${TEST_PG} still running?`);
+    throw new UsageError(`the server started without its ledger (${match[4]}): is the PostgreSQL of ${TEST_PG} still running?`);
   }
-  return { child, pages: `http://127.0.0.1:${match[1]}`, upload: `http://127.0.0.1:${match[2]}`, ledgerTokenFile, ledgerToken, schema };
+  return { child, pages: `http://127.0.0.1:${match[1]}`, upload: `http://127.0.0.1:${match[2]}`, ledgerTokenFile, ledgerToken, schema, ...(hooksSecret ? { hooks: { url: `http://127.0.0.1:${match[3]}`, secretFile: hooksSecret } } : {}) };
 }
 
 /** Stop a child: SIGTERM, then SIGKILL after `ms`; resolves when it has exited. */

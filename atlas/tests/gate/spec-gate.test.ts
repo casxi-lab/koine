@@ -14,7 +14,8 @@ import type { Entity } from '../../shared/model.ts';
 import { ledgerGate } from '../../ci/main.ts';
 import { createContext, parseCtx } from '../../extractor/lib/context.ts';
 import {
-  entryCodeProblems, isEntryRef, landingProblems, landingVersions, prerequisiteProblems, readThreeCellWords,
+  entryCodeProblems, isEntryRef, isPrerequisiteRef, landingProblems, landingVersions, prerequisiteProblems, readPrerequisites, readThreeCellWords,
+  type Relation,
 } from '../../extractor/lib/three-cells.ts';
 import { badEscape, readTsv, tsvItems, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
 import { tsvTable } from '../../ledger/export/tsv.ts';
@@ -125,7 +126,7 @@ describe('where the spec places its types', () => {
   });
 
   it('splits a type whose row key names two columns into two tables (T27)', () => {
-    expect(columnLists(r.spec.type('T27')!)).toEqual([['仓库键', '仓库', '用于'], ['项目键', '项目', '发现编号的前缀', '决定编号的字母', '主线字母', '代码的形状']]);
+    expect(columnLists(r.spec.type('T27')!)).toEqual([['仓库键', '仓库', '用于'], ['项目键', '项目', '发现编号的前缀', '决定编号的字母', '主线字母', '代码的形状', '依赖可跨项目']]);
     expect(columnLists(r.spec.type('T26')!)).toEqual([['目录', '项目', '代码表']]);
   });
 
@@ -222,8 +223,8 @@ describe('tables: full', () => {
   it('reads T27 as its two key tables, each key name once per table', () => {
     const keys = page('# m', '', '## 引用的写法', '', '### 仓库键表', '',
       '| 仓库键 | 仓库 | 用于 |', '| --- | --- | --- |', '| `koine` | `casxi-lab/koine` | — |', '| `casxi-build` | `erthoaers/casxi-build` | x |', '| `Bad` | x | — |', '| `koine` | y | — |', '',
-      '### 项目键表', '', '| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | 代码的形状 |', '| --- | --- | --- | --- | --- | --- |',
-      '| `koine` | koine | `DD` | `D` | `G`、`C` | `[A-Z]{1}[0-9]{2}` |', '| `build` | 规则 | — | — | — | — |');
+      '### 项目键表', '', '| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | 代码的形状 | 依赖可跨项目 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      '| `koine` | koine | `DD` | `D` | `G`、`C` | `[A-Z]{1}[0-9]{2}` | 否 |', '| `build` | 规则 | — | — | — | — | — |');
     expect(show(tableProblems('docs/governance/metadata.md', parseMd(keys), r, false))).toEqual([
       '9 spec-cell-constraint T27: key koine of column 仓库键 is in the table twice',
       '11 spec-cell-value T27: column 仓库键 (键名): "`Bad`" is not a backticked key name',
@@ -473,6 +474,27 @@ describe('the three cells', () => {
     for (const ok of ['共用 0.2–0.3：N11', '0.3、0.4', '横握 0.3：首版；翻盖 0.4：次版', '并入 S09、A13']) expect(landingProblems(ok, w, code)).toEqual([]);
   });
 
+  it('reports a milestone or task id written in a part\'s name, and takes one that a bracket of the name only mentions (DD-322)', () => {
+    const ids = (cell: string) => landingProblems(cell, w, code).map(p => /^"([^"]+)" is in the part name "/.exec(p)?.[1] ?? p);
+    // koine's target scope as it was written before its migration: the ids after a word of the name, not at its start
+    expect(landingProblems('0.1：规则 `koine/0.1/G00/T00`，执行 `koine/0.1/C00/T00`', w, code)).toEqual(['koine/0.1/G00/T00', 'koine/0.1/C00/T00'].map(x =>
+      `"${x}" is in the part name "规则 koine/0.1/G00/T00，执行 koine/0.1/C00/T00": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）); a bracket that only mentions ids joins them by 与`));
+    expect(ids('0.1：koine/0.1/G00/T00 的规则')).toEqual(['koine/0.1/G00/T00']);
+    expect(ids('0.2：看板；0.3：台账中的执行 koine/0.3/C01/T00–T04')).toEqual(['koine/0.3/C01/T00–T04']);
+    // A bracket of ids that is not at the end of the part, or that starts with something else, is no note: its ids are lost too.
+    for (const x of ['服务端（koine/0.1/G00）与代理', '服务端（koine/0.1/G00）（说明）', '服务端（格式、koine/0.1/G00）', '服务端（koine/0.1/G00（说明））与代理']) {
+      expect(ids(`0.1：${x}`), x).toEqual(['koine/0.1/G00']);
+    }
+    // Two ids that a bracket mentions: after 、 the second reads as one of a list, and the message says to join them by 与.
+    expect(ids('0.6：屏的格式（UD-66：kyto/0.1/E00/T03、kyto/0.1/E00/T04 选定时提前复核）')).toEqual(['kyto/0.1/E00/T04']);
+    expect(ids('0.6：屏的格式（UD-66：kyto/0.1/E00/T03 与 kyto/0.1/E00/T04 选定时提前复核）')).toEqual([]);
+    // The notes of a part and of a head; a bracket that mentions an id in its text (as kosmo's S07 does); a stage; a name 「…」.
+    for (const ok of ['0.1：服务端（koine/0.1/G00/T00、koine/0.1/C00）', '0.1（koine/0.1/G00）：规则', '0.4：看板（前提：K01）', '0.1：服务端（说明）（koine/0.1/G00/T00–T02）',
+      '0.6：翻盖产品屏的格式（UD-66：kyto/0.1/E00/T03 选定时提前复核）', '0.1：读 koine/0.3 的样例', '0.1：「koine/0.1/G00」一节']) {
+      expect(ids(ok), ok).toEqual([]);
+    }
+  });
+
   it('takes the references of a prerequisite cell after 前提： and 见', () => {
     const isRef = (s: string) => /^koine\/0\.3\/[A-Z]\d{2}(?:\/T\d{2})?$/.test(s);
     expect(prerequisiteProblems('—', isRef, projects)).toEqual([]);
@@ -506,6 +528,41 @@ describe('the three cells', () => {
       expect(prerequisiteProblems(ok, isRef, projects, { pending: true })).toEqual([]);
     }
     expect(prerequisiteProblems(joined, isRef, projects)).toEqual([]);
+  });
+
+  describe('the examples of a prerequisite cell in koine\'s own docs/governance/metadata.md (DD-359)', () => {
+    const live = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    const { spec } = rulesFromTexts({ spec: live, documents: DOCS, readme: README }, ENTITIES, pctx)!;
+    const keys = spec.projectKeys.map(p => p.key);
+    // pending: krepi's 前提与待决定 (L10); without it kyto's 前提 (L11).
+    const problems = (cell: string, pending: boolean) => prerequisiteProblems(cell, (s: string, relation: Relation) => isPrerequisiteRef(s, relation, spec), keys, { pending });
+    const relations = (cell: string, pending = false) =>
+      readPrerequisites(cell, { words: spec.threeCells!, keys: spec, project: 'krepi', versions: [] }, { pending })?.map(c => c.refs.map(r => `${r.relation} ${r.ids.join('+')}`));
+
+    it('pass the gate as they are written, in L10 and in L11', () => {
+      const doc = parseMd(live);
+      const rows = doc.tables(doc.section('三格的文法')).find(t => t.headers[0]?.trim() === '情形')?.rows ?? [];
+      expect(rows.length).toBeGreaterThanOrEqual(6);
+      for (const row of rows) {
+        const [situation, cell] = row.cells;
+        for (const pending of [false, true]) expect(problems(cell, pending), `${situation}, pending ${pending}`).toEqual([]);
+        // Each is read, too: a reference with its relation, or a mention where the row says 参见.
+        expect(relations(cell, true)?.flat().some(x => /^(?:前提|见|反向) \S/.test(x)), situation).toBe(!cell.includes('参见'));
+      }
+    });
+
+    it('stand for writings the gate reports, or takes and reads as less than they say', () => {
+      for (const bad of ['两族的形态 ADR（前提：横握 `kyto/0.1/M00/T01`，翻盖 `kyto/0.1/M00/T02`）', '两族的形态 ADR（横握 前提：`kyto/0.1/M00/T01`、翻盖 前提：`kyto/0.1/M00/T02`）',
+        '前提：`krepi/0.1/F01/T04` 的连接方式 ADR', '首次启动之前写一次（见本行内容格）', '规格测试的记录（前提：`krepi/0.1/V01–V03`）']) {
+        expect(problems(bad, false), bad).not.toEqual([]);
+      }
+      const joined = '前提：krepi「甲条目」的授权对象，0.2 实例化时问：首个中断配置';
+      expect([problems(joined, false).length, problems(joined, true).length]).toEqual([0, 1]);
+      expect(relations('前提：krepi 0.4「甲条目」与 krepi 0.6「丙条目」')).toEqual([['前提 scope:krepi:甲条目']]);
+      expect(relations('是 krepi「甲条目」的前提；以 krepi「乙条目」为前提；依赖 krepi「丙条目」')).toEqual([
+        ['提及 scope:krepi:甲条目'], ['提及 scope:krepi:乙条目'], ['提及 scope:krepi:丙条目'],
+      ]);
+    });
   });
 });
 

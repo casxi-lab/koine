@@ -58,6 +58,13 @@ describe('a stage plan split by milestone', () => {
     expect(bare(after)).toEqual(bare(before));
   });
 
+  it('reads the list after 关闭的需求 on a milestone page (0.3\'s DD-515)', () => {
+    const listed = pages().map(p => (p.path === F00 ? { ...p, text: p.text.replace('`krepi/0.1/F00/T01`）。\n', '`krepi/0.1/F00/T01`）。部分关闭：\n- CAP-22；\n- IF-10。\n') } : p));
+    const s = parseStagePlan(fixture('krepi-0.1.md'), PLAN, ctx, listed)!;
+    expect(s.milestones[0].closesRequirements).toBe('DR28（固定工具链，`krepi/0.1/F00/T01`）。部分关闭：\n- CAP-22；\n- IF-10。');
+    expect(s.milestones[1].closesRequirements).toBeUndefined();
+  });
+
   it('gives each entity the page its line is on', () => {
     const after = parseStagePlan(fixture('krepi-0.1.md'), PLAN, ctx, pages())!;
     const at = (e: { src?: Entity['src'] }) => [e.src?.path, e.src?.line, e.src?.endLine];

@@ -139,7 +139,9 @@ export class GitTree implements Tree {
         const tab = rec.indexOf('\t');
         if (tab === -1) continue;
         const [, type, blob] = rec.slice(0, tab).split(' ');
-        if (type === 'blob') m.set(rec.slice(tab + 1), blob);
+        // A copy: V8 keeps a string cut out of another as a view of it, and the caches hold these ids for good, so each
+        // commit with a new record kept its whole listing, half a megabyte (koine/0.4/A00/T00 D6).
+        if (type === 'blob') m.set(rec.slice(tab + 1), Buffer.from(blob, 'latin1').toString('latin1'));
       }
       this.entries = m;
     }

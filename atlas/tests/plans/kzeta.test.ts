@@ -47,8 +47,8 @@ const PAGES: Record<string, string> = (() => {
 })();
 
 /** kzeta's row of the project key table: a key, finding prefix, decision letter and stream letters no other row has. */
-const KEY_ROW = '| `kzeta` | kzeta | `YD` | `Y` | `N`、`W` | `[A-Z]{1}[0-9]{2}` |';
-const AFTER = '| `kyklo` | kyklo | — | — | — | — |';
+const KEY_ROW = '| `kzeta` | kzeta | `YD` | `Y` | `N`、`W` | `[A-Z]{1}[0-9]{2}` | 否 |';
+const AFTER = '| `kyklo` | kyklo | — | — | — | — | — |';
 /** The founded projects with kzeta, in the key table's order (it comes after kyto, kamp, krino and kyklo). */
 const FOUNDED = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kzeta', 'koine'];
 const T30_ROW = (p: string) => `| ${p} | 文字 | 是 | 不空 |`;
@@ -233,9 +233,9 @@ describe('the checks on kzeta\'s pages report what is wrong (D4)', () => {
   }, 120_000);
 
   it('kamp, a repository-only project of config.ts, founded too: it takes lane 5 and slot 6 before kzeta (OD-D359)', async () => {
-    const KAMP_ROW = '| `kamp` | kamp | — | — | — | — |';
+    const KAMP_ROW = '| `kamp` | kamp | — | — | — | — | — |';
     const founded = ['krepi', 'kalyx', 'kosmo', 'kyto', 'kamp', 'kzeta', 'koine'];
-    const spec = specWithKzeta(true).replace(KAMP_ROW, '| `kamp` | kamp | `QD` | `Q` | `P` | `[A-Z]{1}[0-9]{2}` |')
+    const spec = specWithKzeta(true).replace(KAMP_ROW, '| `kamp` | kamp | `QD` | `Q` | `P` | `[A-Z]{1}[0-9]{2}` | 否 |')
       .replace(`${T30_ROW('kyto')}\n`, `${T30_ROW('kyto')}\n${T30_ROW('kamp')}\n`);
     const both = commit({
       'docs/governance/metadata.md': spec, 'docs/governance/task-scoping.md': readingPage(founded),

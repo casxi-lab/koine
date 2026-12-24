@@ -1,0 +1,119 @@
+# 两份抽取器读同一提交的对照（koine/0.4/A00/T02；用法见 atlas/README.md 中 `npm run incremental` 一段，
+# 命令是 atlas/ci/incremental.ts）。只能手动运行；不是 required 检查，不由 PR 或推送触发，规则集不变。
+# 沿 main 的第一父历史取 rev 之前（含）最近的 steps 个合并提交，各用 from 那个提交的抽取器与本次运行所在提交的抽取器
+# 读一遍，比较实体、边、诊断与每个文件的字节（只略去 generatedAt）。各步分给 8 个作业，每步一行；有差异时
+# 作业失败，两份数据包留在工件里。session 勾选时，本次的一份由一个会话（atlas/extractor/session.ts）读出：每个作业
+# 从第一步起逐步增量读到自己的最后一步，只对照自己的各步；mode 一列写它怎样读的，每步的报告（复用与重读的个数、
+# 各段用时、内存与会话留着的东西）在工件的 to.log 里，第一行也印在作业日志中。from 填运行所在的提交，就是会话与同一份
+# 抽取器的新进程全量相比。cases 勾选时，走完各次合并之后再走 progress/data/koine-0.4/a00-t02-cases.tsv 的各种改动，
+# 各从最后一次合并接着读一次，也分给各个作业；最后一步 rebuild 把 krepi 克隆的一份副本删掉、在原处重新克隆再读
+# （atlas/ci/rebuild.ts），检出与各克隆不动。用例的提交只写进本次的检出与克隆，不推送。只读：检出不留凭据，
+# 公开的实现仓库不带凭据克隆。私有仓库不读，指向它们的引用因此不在这里对照。action 按完整提交 SHA 钉住，
+# 注释写版本。
+name: incremental
+
+on:
+  workflow_dispatch:
+    inputs:
+      rev:
+        description: 从哪个 koine 提交往回取合并提交
+        required: true
+        default: origin/main
+      steps:
+        description: 取几个合并提交
+        required: true
+        default: "30"
+      from:
+        description: 用哪个 koine 提交的抽取器作改前的一份
+        required: true
+        default: origin/main
+      session:
+        description: 本次的一份由一个会话逐步增量读出（不勾选则每步一个新进程）
+        type: boolean
+        default: true
+      cases:
+        description: 走完合并提交之后，再走八种单文件改动、台账前进一次与镜像原处重建一次（要勾选 session；rev 里要有用例清单）
+        type: boolean
+        default: true
+
+# bash 以 -eo pipefail 运行每一步。
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  compare:
+    name: compare ${{ matrix.shard }}/8
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      # 完整历史与全部分支（fetch-depth 为 0）：各步的提交、from 与导出分支 ledger 都从检出中读。
+      - name: 检出运行所在的提交及全部历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # 输入只经环境变量进 shell，不拼进脚本。
+      - name: 检出改前的抽取器，两份 atlas/ 按锁文件安装
+        env:
+          FROM: ${{ inputs.from }}
+        run: |
+          from=$(git rev-parse --verify --end-of-options "$FROM^{commit}")
+          git worktree add --quiet --detach "$RUNNER_TEMP/from" "$from"
+          echo "改前 $from，改后 $(git rev-parse HEAD)"
+          for atlas in "$RUNNER_TEMP/from/atlas" atlas; do
+            (cd "$atlas" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+
+      # 与 ci-extract 相同的公开实现仓库（atlas/extractor/lib/repos.ts 的 PUBLIC_REPOS，取运行所在提交的；取不到就失败）；
+      # koine 就是检出本身。
+      - name: 备好要读的仓库
+        run: |
+          keys=$(cd atlas && npx tsx -e 'import { PUBLIC_REPOS } from "./extractor/lib/repos.ts"; console.log(PUBLIC_REPOS.join(" "));')
+          test -n "$keys"
+          mkdir "$RUNNER_TEMP/repos"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in $keys; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
+
+      # 每步一行（制表符分隔），也写进 rows.tsv；退出码 1 是有差异，2 是输入不对或有一份没有读出数据包。
+      - name: 逐步对照
+        working-directory: atlas
+        env:
+          REV: ${{ inputs.rev }}
+          STEPS: ${{ inputs.steps }}
+          SHARD: ${{ matrix.shard }}
+          SESSION: ${{ inputs.session }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          export CASXI_REPOS="$RUNNER_TEMP/repos"
+          session=()
+          if [ "$SESSION" = true ]; then session=(--session); fi
+          if [ "$SESSION" = true ] && [ "$CASES" = true ]; then session+=(--cases); fi
+          npm run -s incremental -- --rev "$REV" --steps "$STEPS" --shard "$SHARD/8" "${session[@]}" \
+            --from-atlas "$RUNNER_TEMP/from/atlas" --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/rows.tsv"
+
+      # 各步的行、两份抽取器的日志，与有差异的数据包（没有差异的已删去）。
+      - name: 上传各步的行与日志
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: incremental-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rows.tsv
+            ${{ runner.temp }}/work
+          if-no-files-found: warn
+          retention-days: 14

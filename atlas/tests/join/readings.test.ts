@@ -5,7 +5,8 @@
 //   directory's repository (casxi-cas, casxi-system), unless koine's first-parent history read has
 //   the commit: then it stays koine's (casxi-build).
 // - One commit is one commit entity: a record's front matter that writes it with 8 digits and a
-//   text reference with 7 name the same `casxi-build@<7>`.
+//   text reference with 7 name the same `casxi-build@<7>`; so does a checkpoint record's `commit`, by either key of the
+//   repository and with any number of digits (0.3's DD-524).
 // - A link pinned to a koine commit (`koine@<commit>:<path>`, a GitHub link at a commit) is a
 //   backlink of the document it names, a current one or an archived one, with the commit.
 // - A record's batch number is its front matter's; one without the key has none (the error front-matter-required, the
@@ -30,6 +31,8 @@ const CAS_RECORD = 'progress/history/cas/2026-10-10-sample.md';
 const SYSTEM_RECORD = 'progress/history/system/2026-10-11-sample.md';
 const BATCH = 'progress/history/koine/2026-11-30-g00-t00-batch1.md';
 const CLOSE = 'progress/history/koine/2026-11-30-g00-t00-close.md';
+const CHECKPOINT = 'progress/history/koine/2026-11-30-checkpoint-v0.1.0.md';
+const RETAG = 'progress/history/koine/2026-11-30-checkpoint-v0.1.0-retag.md';
 const RESEARCH = 'docs/research/kosmo-target/c-controls.md';
 const REPOSITORIES = 'docs/governance/repositories.md';
 
@@ -53,7 +56,10 @@ beforeAll(async () => {
   system = frozenTree(join(tmp.dir, 'casxi-system'), 'casxi-system');
   const koine = join(tmp.dir, 'koine');
   koine1 = sampleRepo(koine);
+  const checkpoint = (commit: string) => ['---', 'kind: checkpoint', 'date: 2026-11-30', 'tag: koine@v0.1.0', `commit: koine@${commit}`, '---', '', '# 检查点记录：koine v0.1.0', ''].join('\n');
   const head = commitFiles(koine, {
+    [CHECKPOINT]: checkpoint(koine1.slice(0, 8)),
+    [RETAG]: checkpoint(koine1),
     [`archive/${CAS_RECORD}`]: [
       '# CAS 样例记录', '',
       `- 合并为 main@\`${cas.slice(0, 8)}\`。`,
@@ -124,6 +130,15 @@ describe('the four readings, through the whole extractor', () => {
     expect(entity<HistoryRecord>(BATCH)?.merges).toEqual([`${BUILD}@${koine1.slice(0, 7)}`]);
     // The front matter (line 7), the text (line 14) and the pinned link's commit (line 15).
     expect(from(`${BUILD}@${koine1.slice(0, 7)}`, BATCH)).toEqual([{ from: BATCH, line: 7 }, { from: BATCH, line: 14 }, { from: BATCH, line: 15 }]);
+  });
+
+  it('names the tag and the commit of a checkpoint record by the bundle\'s ids, so its commit is an entity (DD-524)', () => {
+    for (const path of [CHECKPOINT, RETAG]) {
+      const r = entity<HistoryRecord>(path)!;
+      expect([r.tag, r.commit], path).toEqual([`${BUILD}@v0.1.0`, `${BUILD}@${koine1.slice(0, 7)}`]);
+      expect(entity<Commit>(r.commit!)?.sha, path).toBe(koine1);
+    }
+    expect(core.diagnostics.filter(d => d.code === 'join-dangling-ref' && d.message.startsWith('record.commit')).map(d => [d.level, d.message])).toEqual([]);
   });
 
   it('lists links pinned to a koine commit as backlinks of the current and the archived document, with the commit', () => {

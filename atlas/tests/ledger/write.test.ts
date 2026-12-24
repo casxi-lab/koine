@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { Unreachable } from '../../ledger/agent/server.ts';
-import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { CwdTimeout, listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { nonconformance } from '../../ledger/import/answers.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
@@ -94,7 +94,7 @@ interface Ran { code: number; out: string[]; err: string[]; text: string }
  * the socket would read of the tool's process: that same directory (koine/0.3/A05/T03 D3; the socket
  * and the helper run for real in cwd-helper.test.ts).
  */
-async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: string; env?: Record<string, string>; unreachable?: boolean } = {}): Promise<Ran> {
+async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: string; env?: Record<string, string>; unreachable?: boolean; sleep?(ms: number): Promise<unknown>; clock?(): number } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -106,6 +106,7 @@ async function tool(s: Setup, argv: string[], o: { cwd?: string; initCwd?: strin
       if (o.unreachable || !s.online.agent) throw new AgentUnreachable('connect ENOENT (test)');
       return s.agent.handle(request, realpathSync(cwd));
     },
+    sleep: o.sleep, clock: o.clock,
     readPeer: () => () => ({ uid: 4242, gid: 20, pid: 1 }),
   });
   return { code, out, err, text: [...out, ...err].join('\n') };
@@ -348,12 +349,12 @@ describe('decision.answer: the answer file keeps the key table of 负责人的�
     }
   });
 
-  it('the refusal names the file, the rule\'s section, every key that does not keep the table with its question and option, one to a line, and what to write', async () => {
+  it('the refusal names the file, the rule\'s section, every key that does not keep the table with its question and option, one to a line, and what to write (as the table has it: DD-547)', async () => {
     const { s, put } = await asked(answerText({ task: undefined, answers: [{ header: '样例', answer: 'a' }, { header: '样例', question: 'q', options: [{ label: 'a', description: '样例' }, { label: 'b' }], answer: 'a' }] }));
     const r = await tool(s, withKoine(s, ANSWER));
     expect([r.code, r.err]).toEqual([1, [`ledger:write: decision.answer OD-D02: the answer file ${FILE} does not keep the key table (docs/governance/metadata.md#负责人的回答文件):`
       + '\n  - task missing or not text\n  - answers item 1 lacks question, options\n  - answers item 2 options item 2 lacks description\nwhat to write:'
-      + '\n  task: one task id as text, the main one, or "-" for none; further tasks go into `context`'
+      + '\n  task: one task id as text, the main one, or "-" for none; the tasks a question concerns go into that item\'s `tasks`'
       + '\n  answers: a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`']]);
     // no agent is asked: refused, not `nothing was written` (exit 3), while it does not answer
     const off = await tool(s, withKoine(s, [...ANSWER, '--write']), { unreachable: true });
@@ -381,6 +382,16 @@ describe('decision.answer: the answer file keeps the key table of 负责人的�
     expect(err[0]).toMatch(/\n {2}原文无: .+ `question` is "（负责人主动说的话，没有提问）"; .+ `description` is ""$/);
     const { s: t } = await asked(answerText({ answers: [{ ...none, question: '（负责人主动说的话，没有提问）', options: [{ label: 'a', description: '' }] }] }));
     expect((await tool(t, withKoine(t, ANSWER))).code).toBe(0);
+  });
+
+  it('a file with a `source` that lacks its keys is no converted one: judged as a file a session writes, the keys named, and what to write (DD-541)', async () => {
+    const none = { header: '样例', question: '原文无', options: [{ label: 'a', description: '样例' }], answer: 'a' };
+    const { s, put } = await asked(answerText({ answers: [none], source: {} }));
+    const r = await tool(s, withKoine(s, ANSWER));
+    expect([r.code, r.err], r.text).toEqual([1, [expect.stringContaining(':\n  - answers item 1 question 原文无 outside a converted file\n  - source lacks path, locator, sha256\nwhat to write:\n')]]);
+    expect(r.err[0]).toMatch(/\n {2}source: only a file converted from an older record has it, .+; leave it out of a file you write\n {2}原文无: /);
+    put(answerText({ answers: [none], source: { path: 'koine-03/STATE.md', locator: '第 2 行', sha256: '0'.repeat(64) } }));
+    expect((await tool(s, withKoine(s, ANSWER))).code).toBe(0);
   });
 
   it('the corrected file of a correction (`corrects`) is judged as well', async () => {
@@ -662,6 +673,36 @@ describe('id verify and pending (no 21–24)', () => {
     }
     const v = await verifyNumbers(new GitRepo(repo), spec, 'topic', 'main');
     expect(v.collisions.map(c => c.message.replace(/.*: take /, '')).sort()).toEqual(['ADR-0037', 'FD-07', 'OD-D55', 'OD-F09']);
+  });
+
+  it('a number of a project in 台账: told to take one from its lease, not the next after git\'s largest, which the ledger may have given; a project not switched, as before (DD-533)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    for (const [branch, file] of [['topic', 'a'], ['main', 'b']]) {
+      git('checkout', '-q', branch);
+      writeFileSync(path.join(repo, `progress/projects/${file}.md`), '# x\n\nFD-06、DD-318\n');
+      mkdirSync(path.join(repo, 'plans'), { recursive: true });
+      // a number a page writes as an example, git's largest
+      writeFileSync(path.join(repo, `plans/${file}.md`), '例：`DD-1000`\n');
+      git('add', '-A');
+      git('commit', '-q', '-m', file);
+    }
+    const said = async (effectivity: Record<string, LedgerState>) => {
+      s.local = { ...s.local, pages: { ...s.local.pages, effectivity: new Map(Object.entries(effectivity)) } };
+      const r = await tool(s, ['id', 'verify', '--rev', 'topic', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+      expect(r.code, r.text).toBe(1);
+      return Object.fromEntries(r.out.flatMap(l => {
+        const m = /: ((?:[A-Z]+-|OD-[A-Z])\d+) (?:is new here|leaves) .*?: (take .*)$/.exec(l);
+        return m ? [[m[1], m[2]]] : [];
+      }));
+    };
+    const lease = (prefix: string) => `take the next number of the lease, \`take ${prefix} --write\``;
+    expect.soft(await said({ koine: '台账', krino: '影子' })).toEqual({ 'OD-D54': lease('OD-D'), 'DD-318': lease('DD'), 'DD-1000': lease('DD'), 'FD-06': 'take FD-07', 'ADR-0038': 'take ADR-0037' });
+    // ADR's come from the ledger while its five projects all read 台账, whatever the others read
+    const five: Record<string, LedgerState> = { koine: '台账', kalyx: '台账', kosmo: '台账', kyto: '台账', krepi: '台账' };
+    expect.soft((await said({ ...five, krino: '影子' }))['ADR-0038']).toBe(lease('ADR'));
+    // rolled back, a project takes its numbers in git again
+    expect(await said({ ...five, koine: '已回退' })).toMatchObject({ 'OD-D54': 'take OD-D55', 'DD-1000': 'take DD-1001', 'ADR-0038': 'take ADR-0037' });
   });
 
   it('no collision: exit 0', async () => {
@@ -988,6 +1029,14 @@ describe('modes and offline (no 80–87)', () => {
     // No socket given: the preview is local too, and --write is a usage error.
     expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b']), { env: { ATLAS_LEDGER_SOCKET: '' } })).code).toBe(0);
     expect((await tool(s, withKoine(s, ['task.resume', A, '--basis', 'b', '--write']), { env: { ATLAS_LEDGER_SOCKET: '' } })).code).toBe(2);
+  });
+
+  it('the local preview too names the commit of main it judges on, in a refusal that rests on main\'s plan or records (DD-546)', async () => {
+    const s = setup();
+    await seed(s);
+    s.local = { ...s.local, pages: { ...s.local.pages, commit: HEX }, events: [...s.server.events] };
+    const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '3', '--criteria', 'D1']), { unreachable: true });
+    expect([r.code, r.text], r.text).toEqual([1, expect.stringMatching(/refused: [a-z-]+: .* \(judged on koine main a{8}\)$/m)]);
   });
 
   it('outside a worktree: drafts of no task are not judged and wait under their project, written from its worktree (no 82)', async () => {
@@ -1421,7 +1470,7 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
     const w = await tool(s, withKoine(s, ['submit', '--draft', file, '--write']));
     s.agent.handle = real;
     expect(w.code, w.text).toBe(5);
-    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent; an id the ledger holds is refused, not stored again.');
+    expect(w.text).toContain('Not found, and nothing waiting: the same `submit --draft <file> --write`, the file as it is but for the drafts found (it keeps the ids); first take out of the file those of its 3 drafts that are found: at one the ledger holds, the drafts after it are not sent, or none of them; an id the ledger holds is refused, not stored again.');
     for (const d of drafts) expect(w.text).toContain(`\n  task.resume ${A}, id ${d.id}\n`);
     const found = resumed(s);
     expect(found).toEqual(['three-000000', 'three-000001']);
@@ -1491,6 +1540,118 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
   });
 });
 
+describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4; DD-528)', () => {
+  const WHY = 'the working directory of pid 7 cannot be read: the working-directory helper on /x did not answer within 5 s';
+  const MODE = 'koine: 影子 in the effectivity table, mode shadow';
+  /** The tool over an agent that refuses, unread and with `code`, the first `times` requests of each kind; what was waited, in seconds, instead of waiting. */
+  async function unread(s: Setup, argv: string[], times: number, code = 'peer-cwd-timeout'): Promise<Ran & { waited: number[]; asked: string[] }> {
+    const real = s.agent.handle.bind(s.agent);
+    const asked: string[] = [];
+    const waited: number[] = [];
+    s.agent.handle = async (q: unknown, cwd: string) => {
+      const { op } = q as { op: string };
+      asked.push(op);
+      return asked.filter(x => x === op).length <= times ? { ok: false, code, reason: WHY, rejected: [] } : real(q, cwd);
+    };
+    try {
+      return { ...await tool(s, withKoine(s, argv), { sleep: async ms => waited.push(ms / 1000) }), waited, asked };
+    } finally {
+      s.agent.handle = real;
+    }
+  }
+  const WAIT = ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y'];
+
+  it('refused twice with peer-cwd-timeout, then taken: the preview, the write and `take` go through, each done once, and print what they print when taken at once', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const j = await unread(s, [...WAIT, '--json'], 2);
+    expect([j.code, j.asked, j.waited], j.text).toEqual([0, ['preview', 'preview', 'preview'], [2, 4]]);
+    expect(JSON.parse(j.out.join('\n'))).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
+    expect(j.err).toEqual([MODE]);
+    const w = await unread(s, [...WAIT, '--write'], 2);
+    expect([w.code, w.asked], w.text).toEqual([0, ['preview', 'preview', 'preview', 'submit', 'submit', 'submit']]);
+    expect(w.err).toEqual([]);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set', subject: A }]);
+    const t = await unread(s, ['take', 'DD', '--write'], 1);
+    expect([t.code, t.waited], t.text).toEqual([0, [2]]);
+    expect(t.out.at(-1)).toMatch(/^DD-01 /);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set' }, { type: 'id.lease', subject: 'DD' }]);
+    // sessions' scripts take the code or the reason in the output for "nothing was written": neither is printed beside a
+    // write that went through, nor beside what a guard refused at last
+    const guarded = await unread(s, ['take', 'KD', '--write'], 1);
+    expect([guarded.code, guarded.waited, guarded.err.some(l => l.startsWith('refused: '))], guarded.text).toEqual([1, [2], true]);
+    expect(guarded.err).toHaveLength(1);
+    for (const r of [j, w, t, guarded]) expect(r.text).not.toMatch(/peer-cwd|cannot be read|did not answer/);
+  });
+
+  it('through the agent\'s socket: nothing of a request refused so reaches the agent, and the one sent again is stored once', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const got: unknown[] = [];
+    const readPeer = () => ({ uid: 4242, gid: 20, pid: 7 });
+    let k = 0;
+    // every other connection finds the helper silent
+    const cwd = async () => {
+      if (k++ % 2 === 0) throw new CwdTimeout('silent');
+      return s.koine;
+    };
+    const sock = path.join(s.root, 'sock');
+    servers.push(await listen({ path: sock, owner: 4242, readPeer, peer: { started: () => 's', cwd }, handle: (q, from) => (got.push((q as { op: string }).op), s.agent.handle(q, from)) }));
+    const err: string[] = [];
+    const code = await run({
+      argv: withKoine(s, [...WAIT, '--write']), cwd: s.koine, now: () => '2026-12-07T12:00:00Z', out: () => undefined, err: l => err.push(l), local: async () => s.local,
+      env: { ATLAS_SESSION_LABEL: 'x', ATLAS_LEDGER_SOCKET: sock, ATLAS_LEDGER_AGENT_USER: '4242' }, readPeer: () => readPeer, sleep: async () => undefined,
+    });
+    expect([code, k, got], err.join('\n')).toEqual([0, 4, ['preview', 'submit']]);
+    expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set', subject: A }]);
+  });
+
+  it('refused with peer-cwd-timeout each time: six times within a minute, then exit 1 with the code, the reason and that nothing was written', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length;
+    const reason = `${WHY}; sent 6 times and never read by the agent: this preview wrote nothing`;
+    for (const json of [false, true]) {
+      const r = await unread(s, [...WAIT, json ? '--json' : '--write'], 99);
+      expect([r.code, r.asked.length, r.waited.length], r.text).toEqual([1, 6, 5]);
+      expect(r.waited).toEqual(r.waited.toSorted((a, b) => a - b));
+      expect(r.waited.reduce((a, b) => a + b)).toBeLessThanOrEqual(60);
+      expect(r.err.filter(l => l !== MODE)).toEqual([`refused: peer-cwd-timeout: ${reason}`]);
+      if (json) expect(JSON.parse(r.out.join('\n'))).toMatchObject({ ok: false, code: 'peer-cwd-timeout', reason });
+      else expect(r.out).toEqual([MODE]);
+    }
+    // the preview read, the submit never
+    const real = s.agent.handle.bind(s.agent);
+    s.agent.handle = async (q: unknown, cwd: string) => ((q as { op: string }).op === 'submit' ? { ok: false, code: 'peer-cwd-timeout', reason: WHY, rejected: [] } : real(q, cwd));
+    const w = await tool(s, withKoine(s, [...WAIT, '--write']), { sleep: async () => undefined });
+    expect([w.code, w.text.includes(`peer-cwd-timeout: ${WHY}; sent 6 times and never read by the agent: this submit wrote nothing`)], w.text).toEqual([1, true]);
+    expect(s.server.events).toHaveLength(n);
+  });
+
+  it('the minute counts the agent\'s time for each refusal: when they take longer than its 5 seconds, it is sent fewer times, and none whose answer would come later', async () => {
+    const s = setup();
+    await seed(s);
+    let at = 0;
+    const asked: number[] = [];
+    s.agent.handle = async () => (asked.push(at), at += 12, { ok: false, code: 'peer-cwd-timeout', reason: WHY, rejected: [] });
+    const r = await tool(s, withKoine(s, WAIT), { sleep: async ms => (at += ms / 1000), clock: () => at * 1000 });
+    // refused at 12, 26, 42 and 60 s; sent again 8 s later, it would be refused a minute after the first at the earliest
+    expect([r.code, asked], r.text).toEqual([1, [0, 14, 30, 48]]);
+    expect(r.err.at(-1)).toBe(`refused: peer-cwd-timeout: ${WHY}; sent 4 times and never read by the agent: this preview wrote nothing`);
+  });
+
+  it('peer-cwd and every other refusal are said at once, not sent again', async () => {
+    const s = setup();
+    await seed(s);
+    for (const code of ['peer-cwd', 'peer-gone', 'peer-unknown', 'internal']) {
+      const r = await unread(s, WAIT, 99, code);
+      expect([r.code, r.asked, r.waited, r.err]).toEqual([1, ['preview'], [], [`refused: ${code}: ${WHY}`]]);
+    }
+  });
+});
+
 describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; DD-464)', () => {
   it('previewed by the agent and by the local preview while it does not answer, and written: an open decision only the import holds', async () => {
     const s = setup({ effectivity: { koine: '台账' } });
@@ -1502,10 +1663,62 @@ describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; D
       const p = await tool(s, withKoine(s, [...cmd, '--corrects', '1']), { unreachable });
       expect([p.code, p.text.includes(`0: preview decision.open OD-D02: the guards pass; mode ledger, expect 0`)], p.text).toEqual([0, true]);
       const no = await tool(s, withKoine(s, cmd), { unreachable });
-      expect([no.code, no.text.includes('refused: number-not-leased')], no.text).toEqual([1, true]);
+      expect([no.code, no.text.includes('refused: decision-exists')], no.text).toEqual([1, true]);
     }
     const w = await tool(s, withKoine(s, [...cmd, '--corrects', '1', '--write']));
     expect([w.code, w.out.at(-1)], w.text).toEqual([0, expect.stringMatching(/^ {2}0: stored as seq 2 /)]);
+  });
+});
+
+describe('a decision registered under an id the ledger holds (koine/0.4/A05/T01 D1, DD-476; batch 1, review 1 R1-2)', () => {
+  it('sent again as it was: written before, exit 0, as where the server says so; with another draft beside it, which is not sent, or with another content, exit 1', async () => {
+    const s = setup({ effectivity: { koine: '台账' } });
+    await seed(s);
+    for (const number of ['OD-D01', 'OD-D02']) expect((await tool(s, withKoine(s, ['take', 'OD-D', '--write']))).text).toContain(number);
+    const asks = (id: string, question = 'q') => ['decision.open', id, '--question', question, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
+    const file = path.join(s.koine, 'd.json');
+    const draft = async (argv: string[]) => (JSON.parse((await tool(s, withKoine(s, [...argv, '--json']))).out.join('\n')) as Answer).outcomes![0];
+    const [one, two] = [await draft(asks('OD-D01')), await draft(asks('OD-D02'))];
+    const submit = async (...outcomes: unknown[]) => (writeFileSync(file, JSON.stringify({ outcomes })), tool(s, withKoine(s, ['submit', '--draft', file, '--write'])));
+    const first = await submit(one);
+    expect(first.code, first.text).toBe(0);
+    const n = s.server.events.length;
+    const again = await submit(one);
+    expect([again.code, again.text.includes(`refused: id-stored: the ledger holds this draft already, under its id ${one.id}, seq ${n}: it is written`)], again.text).toEqual([0, true]);
+    // of a file with one not written yet, after it or before it, nothing is sent: not done, and the one to take out is said
+    for (const [i, file2] of [[one, two], [two, one]].entries()) {
+      const both = await submit(...file2);
+      expect.soft([both.code, both.text.includes('refused: id-stored: '), both.err.at(-1)], both.text).toEqual([1, true, `draft ${i} is written already, and nothing was sent: take it out of the file and send the file again`]);
+    }
+    const other = await tool(s, withKoine(s, [...asks('OD-D01', 'another'), '--id', String(one.id), '--write']));
+    expect([other.code, other.text.includes('refused: decision-exists: ')], other.text).toEqual([1, true]);
+    expect(s.server.events).toHaveLength(n);
+    expect((await submit(two)).code).toBe(0);
+    expect(s.server.events.slice(n).map(e => e.subject)).toEqual(['OD-D02']);
+  });
+
+  it('found so only when a stale expect has the rest previewed again: exit 1, and those stored before are to be taken out of the file too (batch 1, verification 2 V2-2)', async () => {
+    const s = setup({ effectivity: { koine: '台账' } });
+    await seed(s);
+    for (const number of ['OD-D01', 'OD-D02']) expect((await tool(s, withKoine(s, ['take', 'OD-D', '--write']))).text).toContain(number);
+    const file = path.join(s.koine, 'd.json');
+    const draft = async (argv: string[]) => (JSON.parse((await tool(s, withKoine(s, [...argv, '--json']))).out.join('\n')) as Answer).outcomes![0];
+    const asks = (id: string) => draft(['decision.open', id, '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x']);
+    const [one, stale, two] = [await asks('OD-D01'), await draft(['task.resume', A, '--basis', 'b']), await asks('OD-D02')];
+    const submit = async (...outcomes: unknown[]) => (writeFileSync(file, JSON.stringify({ outcomes })), tool(s, withKoine(s, ['submit', '--draft', file, '--write'])));
+    // as the second is posted, another writer has moved its subject, and the third was stored by the same file sent beside
+    const post = s.server.post.bind(s.server);
+    s.server.post = async events => {
+      if (events[0].type !== 'task.resume') return post(events);
+      s.server.post = post;
+      s.server.inject({ ...stale.event, id: 'other-writer-9', payload: { basis: 'other' }, sig: SIG });
+      s.server.inject({ ...two.event, sig: SIG });
+      return post(events);
+    };
+    const r = await submit(one, stale, two);
+    expect([r.code, r.err.at(-1)], r.text).toEqual([1, 'draft 2 is written already, and nothing was sent after draft 0: take it and those up to 0 out of the file and send the file again']);
+    expect((await submit(stale)).code).toBe(0);
+    expect(s.server.events.slice(-4).map(e => [e.subject, e.id === stale.id])).toEqual([['OD-D01', false], [A, false], ['OD-D02', false], [A, true]]);
   });
 });
 
@@ -1635,7 +1848,7 @@ describe('the project is the one of the process\'s working directory (koine/0.3/
  */
 const MAIN_FILES: ReadonlySet<string> = new Set(['progress/projects/koine-0.3.md', 'atlas/ledger/rollback/rollback.ts', 'progress/history/koine/2026-12-06-a03-t01-start.md']);
 
-/** The agent and the local preview with main's files and its commit (HEX, named in `cell-origin`'s reason); DD's lease for the findings. */
+/** The agent and the local preview with main's files and its commit (HEX, named in a link's refusal); DD's lease for the findings. */
 async function withFiles(s: Setup): Promise<void> {
   s.deps.files = () => MAIN_FILES;
   s.deps.koineMain = () => HEX;
@@ -1758,7 +1971,7 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
   });
 });
 
-describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发现, 格中文字)', () => {
+describe('the links of the cells (koine/0.3/A05/T06 D1 (d), D4, DD-407; koine/0.4/A05/T01 D1, DD-415; metadata.md#发现, 格中文字)', () => {
   it('a link to a record not merged yet is refused, naming the link and saying to cite the pull request; a merged file, a pull request, an external link and the page\'s own heading pass (d, origin; design rows 8, 21)', async () => {
     const s = setup();
     await withFiles(s);
@@ -1785,8 +1998,75 @@ describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发
       const p = await tool(s, withKoine(s, findingOpen('t', { origin })));
       expect(p.code, `${origin}: ${p.text}`).toBe(0);
     }
-    // only origin's links: the same link in the text is not this check's
-    expect((await tool(s, withKoine(s, findingOpen(unmerged)))).code).toBe(0);
+  });
+
+  it('every cell, not only `origin`: a link to a record not merged yet is refused, `cell-link`, by the agent and by the local preview (DD-415)', async () => {
+    const s = setup();
+    await withFiles(s);
+    writeFileSync(path.join(s.koine, 'answer.json'), answerText());
+    const to = '[关闭](/progress/history/koine/2026-12-18-c01-t00-close.md#发现)';
+    const asks = (o: { question?: string; option?: string }) => ['decision.open', 'OD-D02', '--question', o.question ?? 'q', '--options', o.option ?? 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
+    const refusedAs = async (argv: string[], field: string, cell: string) => {
+      for (const o of [{}, { unreachable: true }]) {
+        const r = await tool(s, withKoine(s, argv), o);
+        expect.soft([field, r.code, r.text]).toEqual([field, 1, expect.stringContaining(`refused: cell-link: ${field} (${cell}), cell-link: a link the rendered page resolves to progress/history/koine/2026-12-18-c01-t00-close.md, which is not a file of koine's main at aaaaaaaa: link only a file main holds`)]);
+      }
+    };
+    await refusedAs(findingOpen(to), 'payload.text', 'T14 发现');
+    await refusedAs(findingOpen('t', { suggestion: to }), 'payload.suggestion', 'T14 建议归属');
+    // no `stage` in the payload
+    await refusedAs(asks({ question: to }), 'payload.question', 'T12 待决定事项');
+    await refusedAs(asks({ option: to }), 'payload.options[0]', 'T12 推荐默认值与决定前的处理');
+    expect((await tool(s, withKoine(s, [...findingOpen('t'), '--write']))).code).toBe(0);
+    expect((await tool(s, withKoine(s, [...asks({}), '--write']))).code).toBe(0);
+    await refusedAs(['finding.note', 'DD-01', '--text', to, '--basis', 'koine#1'], 'payload.text', 'T14 建议归属');
+    await refusedAs(['decision.answer', 'OD-D02', '--answer', to, '--answered-by', 'owner', '--file', 'answer.json'], 'payload.answer', 'T13 结论');
+  });
+
+  it('only a link to a file of the repository: an anchor alone, an external link and what code quotes pass in any cell, by the agent and by the local preview', async () => {
+    const s = setup();
+    await withFiles(s);
+    const asks = (question: string) => ['decision.open', 'OD-D02', '--question', question, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
+    for (const text of [
+      '见 [本页](#发现登记)', '见 [状态页](/progress/projects/koine-0.3.md)、[一节](/progress/projects/koine-0.3.md#发现登记)', '见 [PR](https://github.com/casxi-lab/koine/pull/1)',
+      '读 `a[i](x)`，不是链接', '写作 `[记录](/progress/history/koine/none.md)`', '跑 `a | b[0](c)` 与 `x|y[1](z)|w`',
+    ]) {
+      for (const o of [{}, { unreachable: true }]) {
+        for (const argv of [asks(text), findingOpen(text), findingOpen('t', { origin: text })]) {
+          const r = await tool(s, withKoine(s, argv), o);
+          expect.soft([text, argv[0], r.code, r.text]).toEqual([text, argv[0], 0, expect.anything()]);
+        }
+      }
+    }
+  });
+});
+
+describe('a link in a cell is read as the page has it, and the reason says where it leads (koine/0.4/A05/T01 batch 1, review 1 R1-1 and R1-5)', () => {
+  it('a | in its label does not hide it; one not written from the root leads into the snapshot\'s directory, of no one stage', async () => {
+    const s = setup();
+    await withFiles(s);
+    for (const [text, to] of [['见 [a|b](/none.md)', 'none.md'], ['见 [规则页](docs/governance/metadata.md)', 'snapshot/<project>-<stage>/docs/governance/metadata.md']]) {
+      const r = await tool(s, withKoine(s, findingOpen(text)));
+      expect.soft([text, r.code, r.text]).toEqual([text, 1, expect.stringContaining(`cell-link: a link the rendered page resolves to ${to}, which is not a file of koine's main`)]);
+    }
+  });
+});
+
+describe('a line break in a cell (koine/0.4/A05/T01 D1; DD-416)', () => {
+  it('is refused, `cell-newline`, naming the cell, by the agent and by the local preview: the table\'s row would end at it', async () => {
+    const s = setup();
+    await withFiles(s);
+    const n = s.server.events.length;
+    for (const text of ['line1\nline2 | x', 'line1\rline2', 'line1\r\nline2', 'line1\n']) {
+      for (const o of [{}, { unreachable: true }]) {
+        const p = await tool(s, withKoine(s, findingOpen(text)), o);
+        expect.soft([text, p.code, p.text]).toEqual([text, 1, expect.stringContaining('refused: cell-newline: payload.text (T14 发现), cell-newline: a line break ends the table\'s row there: write the text on one line (docs/governance/metadata.md#发现)')]);
+      }
+    }
+    // beside another problem both are named
+    expect.soft((await tool(s, withKoine(s, findingOpen('见 atlas/ledger/rollback/rollback.ts:300\n第二行')))).text).toMatch(/refused: cell-newline: payload\.text \(T14 发现\), cell-newline: .*; payload\.text \(T14 发现\), cell-citation: /);
+    expect.soft((await tool(s, withKoine(s, [...findingOpen('line1\nline2'), '--write']))).code).toBe(1);
+    expect(s.server.events.length).toBe(n);
   });
 });
 

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Task } from '../../shared/model.ts';
 import {
-  compactTerms, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
+  CJK, compactTerms, PieceChoice, piecesBytes, selectPieces, termPieces, tokenize, unitTerms, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
 import { buildSearch, buildSearchDocs, RECORD_TEXT, searchPlain, titleOnly } from '../../extractor/search.ts';
 
@@ -13,6 +13,17 @@ const terms = (text: string) => new Set(tokenize(text));
 describe('tokens', () => {
   it('splits Latin words and CJK bigrams, a single CJK character is a unigram', () => {
     expect(tokenize('krepi/0.1/F00/T02 的 停止条件')).toEqual(['krepi', '0', '1', 'f00', 't02', '的', '停止', '止条', '条件']);
+  });
+
+  it('takes the characters of the blocks named for CJK, and none beside them', () => {
+    // First and last of kana, extension A, the unified ideographs, Hangul and the compatibility ideographs.
+    const inside = ['\u3040', '\u30FF', '\u3400', '\u4DBF', '\u4E00', '\u9FFF', '\uAC00', '\uD7AF', '\uF900', '\uFAFF'];
+    // The neighbours, among them what lies between Hangul and the compatibility ideographs: surrogates and private use.
+    const outside = ['\u303F', '\u3100', '\u33FF', '\u4DC0', '\uA000', '\uABFF', '\uD7B0', '\uD800', '\uDFFF', '\uE000', '\uF8FF', '\uFB00'];
+    expect(inside.filter(c => !CJK.test(c)).map(c => c.charCodeAt(0).toString(16))).toEqual([]);
+    expect(outside.filter(c => CJK.test(c)).map(c => c.charCodeAt(0).toString(16))).toEqual([]);
+    // So letters of another script, and those beyond the BMP, are words; compatibility ideographs give bigrams.
+    expect(tokenize('\uF900\uF901\uF902 \uA000\uA001\uA002 𝔽₇x \uE000')).toEqual(['\uF900\uF901', '\uF901\uF902', '\uA000\uA001\uA002', '𝔽₇x']);
   });
 
   it('counts UTF-8 bytes', () => {
@@ -65,6 +76,122 @@ describe('selectPieces', () => {
     const all = terms(pieces.join(' '));
     for (const t of kept) expect(all.has(t)).toBe(true);
   });
+
+  it('asks the df of each term it weighs with its place among the terms of the pieces', () => {
+    const all = pieces.flatMap(tokenize), asked: string[] = [];
+    selectPieces(pieces, 40, (t, place) => {
+      expect(all[place]).toBe(t);
+      asked.push(t);
+      return df(t);
+    }, 0.3);
+    // The lead (总体说明) is kept without being weighed.
+    expect(asked).toEqual(all.slice(3));
+  });
+});
+
+/** `selectPieces` as it was before PieceChoice (koine@32510f131), word for word: the standard for every choice. */
+function asItWas(pieces: readonly string[], limit: number, df: (term: string) => number, lead = 0.35): string[] {
+  if (piecesBytes(pieces) <= limit) return [...pieces];
+  const chars = pieces.map(p => Array.from(p));
+  const isRun = chars.map(c => c.length > 1 && CJK.test(c[0]));
+  const keep = chars.map((c, i) => new Array<boolean>(isRun[i] ? c.length - 1 : 1).fill(false));
+  let bytes = 0;
+  let i = 0;
+  for (; i < pieces.length; i++) {
+    const n = utf8Length(pieces[i]) + (i > 0 ? 1 : 0);
+    if (bytes + n > limit * lead) break;
+    bytes += n;
+    keep[i].fill(true);
+  }
+  const units: { piece: number; pos: number; df: number; order: number }[] = [];
+  for (let j = i; j < pieces.length; j++) {
+    if (isRun[j]) for (let k = 0; k + 1 < chars[j].length; k++) units.push({ piece: j, pos: k, df: df(chars[j][k] + chars[j][k + 1]), order: units.length });
+    else units.push({ piece: j, pos: 0, df: df(pieces[j]), order: units.length });
+  }
+  units.sort((a, b) => a.df - b.df || a.order - b.order);
+  for (const u of units) {
+    let cost: number;
+    if (isRun[u.piece]) {
+      const k = keep[u.piece];
+      const left = u.pos > 0 && k[u.pos - 1], right = u.pos + 1 < k.length && k[u.pos + 1];
+      cost = left && right ? -1 : left || right ? 3 : 7;
+    } else {
+      cost = utf8Length(pieces[u.piece]) + 1;
+    }
+    if (bytes + cost > limit) continue;
+    bytes += cost;
+    keep[u.piece][u.pos] = true;
+  }
+  const out: string[] = [];
+  pieces.forEach((p, j) => {
+    const k = keep[j];
+    if (!isRun[j]) {
+      if (k[0]) out.push(p);
+      return;
+    }
+    for (let a = 0; a < k.length; a++) {
+      if (!k[a]) continue;
+      let b = a;
+      while (b + 1 < k.length && k[b + 1]) b++;
+      out.push(chars[j].slice(a, b + 2).join(''));
+      a = b;
+    }
+  });
+  while (out.length > 0 && piecesBytes(out) > limit) out.pop();
+  return out;
+}
+
+describe('PieceChoice', () => {
+  // A letter beyond the BMP is no CJK character: a word that begins with one is kept or left out whole, whatever follows.
+  const cuts: [name: string, text: string, limit: number, dfs: Record<string, number>, want: string][] = [
+    ['a letter beyond the BMP', '𝔽 p', 5, { '𝔽': 1, p: 6 }, '𝔽'],
+    ['one with a digit', '在 𝔽₇ 上 x⁷ 的根', 16, { '𝔽₇': 1, 上: 2, '的根': 3 }, '在 𝔽₇ 上'],
+    ['a word of them over the limit', 'a 𝔽𝔾 b', 8, { '𝔽𝔾': 1 }, 'a b'],
+    ['a word with a CJK character in it', 'c 𝔽七 𝔽七ab 八九十', 20, { '七a': 1, '九十': 2 }, 'c 𝔽七 八九十'],
+  ];
+  it.each(cuts)('cuts %s as before', (_, text, limit, dfs, want) => {
+    const pieces = termPieces(text), df = (t: string) => dfs[t] ?? 9;
+    expect(asItWas(pieces, limit, df).join(' ')).toBe(want);
+    expect(selectPieces(pieces, limit, df).join(' ')).toBe(want);
+  });
+
+  it('chooses as before, and again as a new choice does when the dfs have changed', () => {
+    let seed = 7;
+    const random = (n: number) => Math.floor(((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647) * n);
+    const cjk = Array.from('计划任务仓库初始化提交记录规格元数据生效审查批准合并时间线索引'), words = ['alpha', 'krepi', 't02', 'é', 'longer', 'x⁷', 't³', '7x', '𝔽'];
+    const odd = [...cjk.slice(0, 6), ...Array.from('𝔽𝔾𝕂₇⁷³x7aé々〇\uF900가ꀀ𠀀')];
+    const run = (from: readonly string[], n: number) => Array.from({ length: 1 + random(n) }, () => from[random(from.length)]).join('');
+    let cut = 0;
+    for (let round = 0; round < 80; round++) {
+      const text = Array.from({ length: 30 }, () => [() => run(cjk, 8), () => run(cjk, 8), () => run(odd, 6), () => `${words[random(words.length)]}${random(3) > 0 ? random(30) : ''}`][random(4)]()).join(' ');
+      const pieces = termPieces(text), limit = 40 + random(120), lead = [0.35, 0, 0.8][round % 3];
+      if (piecesBytes(pieces) <= limit) continue;
+      cut++;
+      const terms = pieces.flatMap(unitTerms);
+      // Few values: most terms have the df of others.
+      const dfs = new Map(terms.map(t => [t, 1 + random(4)]));
+      const choice = new PieceChoice(pieces, limit, lead);
+      // Few changes, then many: the last order is sorted on, or dropped.
+      for (const changes of [0, 1, 3, 3, 100, 0]) {
+        for (let i = 0; i < changes; i++) dfs.set(terms[random(terms.length)], 1 + random(4));
+        const want = asItWas(pieces, limit, t => dfs.get(t)!, lead);
+        expect(choice.text(place => dfs.get(terms[place])!, () => pieces)).toBe(want.join(' '));
+        expect(selectPieces(pieces, limit, t => dfs.get(t)!, lead)).toEqual(want);
+      }
+    }
+    expect(cut).toBeGreaterThan(50);
+  });
+
+  it('gives the text it gave without making it again when the same terms are kept', () => {
+    const pieces = termPieces('总体说明 alpha beta 罕见词组甲 gamma 常见常见 罕见词组乙'), choice = new PieceChoice(pieces, 40, 0.3);
+    let made = 0;
+    const text = (df: number) => choice.text(() => df, () => {
+      made++;
+      return pieces;
+    });
+    expect(text(2)).toBe(text(5));
+    expect(made).toBe(1);
+  });
 });
 
 describe('search documents', () => {
@@ -97,6 +224,17 @@ describe('search documents', () => {
     expect(by.get('plans/x.md')!.text).toContain('计划正文');
     // project comes from core.json, not the search documents.
     expect(docs.every(d => d.project === undefined)).toBe(true);
+  });
+
+  it('counts the documents of each term as before, whatever the characters', () => {
+    // Terms a text is cut by that no text is found by (七a: 七 and ab are), and terms found twice in one text (ab).
+    const part = (i: number) => `𝔽七ab${i % 7} ab x⁷ t${i % 11} 𝔽₇𝔾 r${i} 第${String.fromCharCode(0x4e00 + i * 7)}项${String.fromCharCode(0x4e00 + i * 13)}`;
+    const docs = Array.from({ length: 12 }, (_, d) => ({ id: `docs/${d}.md`, kind: 'doc' as const, title: `d${d}`, text: Array.from({ length: 120 + d * 9 }, (_x, i) => part(i * (d + 1))).join('；') }));
+    const drafts = docs.map(d => termPieces(d.text, [d.id, d.title])), df = new Map<string, number>();
+    for (const pieces of drafts) for (const t of new Set(pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+    const want = drafts.map(pieces => asItWas(pieces, 2048, t => df.get(t) ?? 0).join(' '));
+    expect(want.filter((text, i) => text !== drafts[i].join(' ')).length).toBeGreaterThan(5);
+    expect(buildSearchDocs([], docs).map(d => d.text)).toEqual(want);
   });
 
   it('caps history records at a fixed 1024 bytes, whatever the budget', () => {

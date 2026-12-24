@@ -40,7 +40,7 @@ if sys.version_info < (3, 12):  # pragma: no cover - checked before anything els
 
 import tomllib  # noqa: E402  (after the version check)
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 TOOL_ID = "archive-offload/" + VERSION
 SCRIPT = os.path.realpath(__file__)
 HERE = os.path.dirname(SCRIPT)
@@ -49,6 +49,7 @@ KiB = 1 << 10
 MiB = 1 << 20
 GiB = 1 << 30
 CHUNK = 1 << 20
+TEXT_HEAD = 8 * KiB  # a file with a NUL in these first bytes is binary: not scanned
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 RESERVED_ROOT = ("OFFLOADED.md", "offload")
 RESERVED_ANY = ("_OFFLOADED.txt",)
@@ -417,6 +418,11 @@ class Config:
         self.L = raw["limits"]
         self.Z = raw["compression"]
         self.C = raw["citations"]
+        gone = self.C.get("unfetched_repos", [])
+        if not isinstance(gone, list) or not all(isinstance(x, str) for x in gone) \
+                or set(gone) & set(self.C["k4_repos"]):
+            raise Fail(f"{self.path}: citations.unfetched_repos must be a list of repositories, "
+                       "none of them in citations.k4_repos")
         self.S = raw["secrets"]
         self.E = raw["eligibility"]
         self.A = raw["audit"]
@@ -1376,6 +1382,19 @@ class Lines:
         return bisect.bisect_right(self.starts, pos)
 
 
+def one_line_json(text: str):
+    """The value of a text that is one JSON object or array written on one line, else None. An
+    object is the tuple of its (key, value) pairs (a key given twice keeps both), an array a
+    list."""
+    body = text.strip()
+    if body[:1] not in ("{", "[") or "\n" in body:
+        return None
+    try:
+        return json.loads(body, object_pairs_hook=tuple)
+    except (ValueError, RecursionError):
+        return None
+
+
 def match_batch_refs(cfg: Config, regex, text: str, names, lines: Lines | None = None):
     """Yield (key, sub, lineno) for archive paths in text that name a known batch. A path
     under artifacts/archives/ or another group's archives/ is not one."""
@@ -1432,9 +1451,12 @@ class CitationScan:
         for k, ns in names.items():
             for n in ns:
                 self.wt_map.setdefault(n, []).append(k)
-        self.wt_re = re.compile(r"(?<![\w.-])(" + "|".join(
-            re.escape(n) for n in sorted(self.wt_map, key=len, reverse=True)) + r")(?![\w.-])") \
-            if self.wt_map else None
+        name = r"(?<![\w.-])(" + "|".join(
+            re.escape(n) for n in sorted(self.wt_map, key=len, reverse=True)) + ")"
+        self.wt_re = re.compile(name + r"(?![\w.-])") if self.wt_map else None
+        # for decoded JSON: the letter that runs on from a name there may be \uXXXX in the text,
+        # where the name ends at the backslash
+        self.wt_decoded_re = re.compile(name + r"(?![0-9A-Za-z_.-])")
         self.fetch = fetch
         self.out = {k: {"paths": {}, "citers": [], "line_shas": {}, "runs": [], "prefixes": [],
                         "state_mentions": []} for k in keys}
@@ -1467,6 +1489,8 @@ class CitationScan:
         if not hits:
             return
         lines = text.split("\n")
+        doc = one_line_json(text)
+        records = {} if doc is None else self.json_shas(doc)
         runs = set(RUN_RE.findall(text))
         pfx = set(HEXPFX_RE.findall(text))
         for key, lns in hits.items():
@@ -1476,10 +1500,60 @@ class CitationScan:
             self._runs[key] |= runs
             self._pfx[key] |= pfx
             for ln in sorted(set(lns)):
-                for sha in HEX64.findall(lines[ln - 1]) if ln - 1 < len(lines) else []:
+                # one-line JSON is judged by its records; if none of them cites the batch (the
+                # text does), by the whole line as any other file
+                for sha in records[key] if key in records else HEX64.findall(lines[ln - 1]):
                     o["line_shas"].setdefault(sha, f"{where}:{ln}")
             if recent_state:
                 o["state_mentions"].append(where)
+
+    def cited(self, line: str) -> set[str]:
+        """The batches a decoded line cites, by path or by worktree name."""
+        out = set()
+        if "archives/" in line:
+            out = {k for k, _, _ in match_batch_refs(self.cfg, self.regex, line, self.keys)}
+        if self.wt_re is not None:
+            for m in self.wt_decoded_re.finditer(line):
+                out.update(self.wt_map[m.group(1)])
+        return out
+
+    def json_shas(self, doc) -> dict[str, set[str]]:
+        """The SHA-256s that count as on a citing line of one-line JSON (DD-526), for each batch
+        it cites. An object or array cites what one of its keys or strings cites. Then all it
+        holds counts, at every depth, and the keys and strings of all that holds it; not what
+        other objects and arrays beside it hold. A text, a string with newlines before its end,
+        has lines of its own: only the citing ones count, unless a key or a string that is no
+        text cites the batch beside it, or anything directly in what holds its object does."""
+        out: dict[str, set[str]] = {}
+        nodes = []  # [the node that holds it, the SHA-256s of its keys and strings, citations]
+        todo = [(doc, frozenset(), None)]
+        while todo:
+            holder, above, parent = todo.pop()
+            row, texts, inner = [], [], []
+            for k, v in holder if isinstance(holder, tuple) else (("", v) for v in holder):
+                if k:
+                    row.append(k)
+                if isinstance(v, (tuple, list)):
+                    inner.append(v)
+                elif isinstance(v, str):
+                    (texts if "\n" in v.rstrip("\r\n") else row).append(v)
+            line = " ".join(row)
+            whole = (above | c) if (c := self.cited(line)) else above
+            lines = [(self.cited(x), HEX64.findall(x)) for t in texts for x in t.split("\n")]
+            by_text = set().union(*(cited for cited, _ in lines))
+            here = (whole | by_text) if by_text else whole
+            for cited, shas in lines:
+                for key in whole | cited if shas else ():
+                    out.setdefault(key, set()).update(shas)
+            node = [parent, HEX64.findall(line), here]
+            nodes.append(node)
+            todo += [(v, here, node) for v in inner]
+        for parent, shas, cites in reversed(nodes):  # from the inside out
+            for key in cites:
+                out.setdefault(key, set()).update(shas)
+            if parent is not None and not cites <= parent[2]:
+                parent[2] = parent[2] | cites
+        return out
 
     def roots(self):
         """The sources in scan order: ("artifacts", dir) and ("memory", dir) for scan_tree,
@@ -1524,24 +1598,32 @@ class CitationScan:
                 if stat.S_ISREG(st.st_mode) and st.st_size <= maxb:
                     yield fn, path, st
 
+    def read_text(self, path: str, size: int) -> bytearray | None:
+        """The bytes of a text file whose lstat gave size; None when its first TEXT_HEAD bytes
+        hold a NUL, and then nothing more of it is read (DD-402)."""
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            data = bytearray()
+            while len(data) < TEXT_HEAD and (b := os.read(fd, TEXT_HEAD - len(data))):
+                data += b
+            if b"\x00" in data:
+                return None
+            # to the end of the file; one that grows meanwhile is not followed for ever
+            while len(data) < size + CHUNK and (b := os.read(fd, CHUNK)):
+                data += b
+            return data
+        finally:
+            os.close(fd)
+
     def scan_tree(self, top: str, label: str) -> None:
         cfg = self.cfg
         recent = time.time() - float(cfg.E["state_recent_days"]) * 86400
         for fn, path, st in self.text_files(top):
             try:
-                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-                try:
-                    data = b""
-                    while len(data) < st.st_size + 1:
-                        b = os.read(fd, CHUNK)
-                        if not b:
-                            break
-                        data += b
-                finally:
-                    os.close(fd)
+                data = self.read_text(path, st.st_size)
             except OSError:
                 continue
-            if b"\x00" in data[:8192]:
+            if data is None:
                 continue
             rel = os.path.relpath(path, cfg.root)
             is_state = (fn == "STATE.md" or "/handoff/" in "/" + rel) and st.st_mtime > recent
@@ -1554,13 +1636,17 @@ class CitationScan:
 
     def scan_repo(self, repo: str) -> None:
         rel = os.path.relpath(repo, self.cfg.root)
-        if self.fetch:
+        kept = rel in self.cfg.C.get("unfetched_repos", ())  # its remote is gone
+        if self.fetch and not kept:
             r = self.git(repo, ["fetch", "--quiet", "origin"])
             if r.returncode != 0:
                 self.errors.append(f"{rel}: git fetch failed: "
                                    f"{r.stderr.decode(errors='replace').strip()[-200:]}")
         r = self.git(repo, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
         if r.returncode != 0:
+            if kept:
+                self.errors.append(f"{rel}: no origin/main to scan, and it is never fetched "
+                                   "(citations.unfetched_repos)")
             return
         sha = r.stdout.decode().strip()
         self.repos[rel] = sha
@@ -3571,6 +3657,18 @@ def stub_index(cfg: Config, key: str) -> tuple[dict, list[dict], dict]:
     return head, [json.loads(x) for x in lines[1:] if x], receipt
 
 
+def restore_dest(cfg: Config, key: str, dest: str | None) -> str:
+    """The directory a restore writes below. Refused before anything is made there: a link (the
+    extractor opens it without following links, DD-329) and a place inside the archives."""
+    root = os.path.abspath(dest or cfg.d("restore", f"{now_stamp()}-{keyfs(key)}"))
+    if os.path.islink(root):
+        raise Fail(f"--dest {dest} is a link (to {os.readlink(root)}); nothing was made or "
+                   "restored. Give the directory itself, or a new one")
+    if os.path.realpath(root).startswith(os.path.realpath(cfg.archives) + "/"):
+        raise Fail("--dest must not be inside the archives; use --in-place")
+    return root
+
+
 def restore(cfg: Config, key: str, *, path: str | None, prefix: str | None, all_: bool,
             dest: str | None, in_place: bool, yes_cost: bool, lock: BatchLock | None) -> dict:
     head, entries, receipt = stub_index(cfg, key)
@@ -3610,9 +3708,7 @@ def restore(cfg: Config, key: str, *, path: str | None, prefix: str | None, all_
         tmpdir = cfg.d("work", "restore-tmp")
         journal_dir = cfg.d("work")
     else:
-        dest_root = os.path.abspath(dest or cfg.d("restore", f"{now_stamp()}-{keyfs(key)}"))
-        if os.path.realpath(dest_root).startswith(os.path.realpath(cfg.archives) + "/"):
-            raise Fail("--dest must not be inside the archives; use --in-place")
+        dest_root = restore_dest(cfg, key, dest)
         mkdir_private(dest_root)
         tmpdir = os.path.join(dest_root, ".archive-offload-tmp")
         journal_dir = dest_root
@@ -3774,15 +3870,8 @@ def cmd_plan(cfg: Config, args) -> int:
         pdir = cfg.d("plans", stamp)
         os.makedirs(pdir, mode=0o700)
         names = {k: worktree_names(cfg, k) for k in todo}
-        names_file = os.path.join(pdir, "names.json")
-        write_atomic(names_file, jpretty(names))
         cit_file = cfg.d("citations", f"{stamp}.json")
-        short = citations_short(cfg)
-        say(f"scanning citations for {len(todo)} batch(es)")
-        run_inner(cfg, "_citations", ["--names", names_file, "--out", cit_file], short=short,
-                  lock=None)
-        with open(cit_file, "rb") as f:
-            cit = json.load(f)
+        cit = scan_citations(cfg, names, os.path.join(pdir, "names.json"), cit_file)
         for err in cit["errors"]:
             warn(f"citations: {err}")
         rc = 0
@@ -3902,6 +3991,18 @@ def citations_short(cfg: Config) -> bool:
         return False
     say(f"citation scan: {files} files, {human(size)}; heavy.sh --short")
     return True
+
+
+def scan_citations(cfg: Config, names: dict[str, list[str]], names_file: str,
+                   out: str) -> dict:
+    """The citation scan of the named batches as an inner step through heavy.sh, on the lane
+    its size calls for; its result, also kept in out."""
+    write_atomic(names_file, jpretty(names))
+    short = citations_short(cfg)
+    say(f"scanning citations for {len(names)} batch(es)")
+    run_inner(cfg, "_citations", ["--names", names_file, "--out", out], short=short, lock=None)
+    with open(out, "rb") as f:
+        return json.load(f)
 
 
 def cmd_inner_citations(cfg: Config, args) -> int:
@@ -4069,8 +4170,10 @@ def run_batch(cfg: Config, key: str, lk: BatchLock, args, appr, appr_sha, info) 
                 return 0
             plan, _ = load_plan(cfg, st)
             res = os.path.join(st["attempt_dir"], f"remove-{now_stamp()}.result.json")
-            run_inner(cfg, "_remove", ["--batch", key, "--result", res],
-                      short=plan["payload"]["files"] <= int(cfg.L["short_max_files"]), lock=lk)
+            # its freeze check scans the citations again, so it is as long as that scan (DD-401)
+            short = plan["payload"]["files"] <= int(cfg.L["short_max_files"]) \
+                and citations_short(cfg)
+            run_inner(cfg, "_remove", ["--batch", key, "--result", res], short=short, lock=lk)
             with open(res, "rb") as f:
                 r = json.load(f)
             st = load_state(cfg, key)
@@ -4245,6 +4348,8 @@ def cmd_restore(cfg: Config, args) -> int:
         raise Fail("give --path, --prefix or --all")
     if args.in_place and args.dest:
         raise Fail("--dest and --in-place exclude each other")
+    if args.dest:
+        restore_dest(cfg, args.batch, args.dest)  # before a heavy.sh slot is asked for
     lk = None
     if args.in_place:
         lk = BatchLock(cfg, args.batch)
@@ -4399,7 +4504,8 @@ def audit_local(cfg: Config) -> int:
 def audit_citations(cfg: Config) -> int:
     keys = stubbed_batches(cfg)
     names = {k: worktree_names(cfg, k) for k in keys}
-    cit = CitationScan(cfg, keys, names).run()
+    stem = cfg.d("citations", f"{now_stamp()}-audit")
+    cit = scan_citations(cfg, names, stem + ".names.json", stem + ".json")
     bad = 0
     for k in keys:
         head, entries, receipt = stub_index(cfg, k)

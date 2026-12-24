@@ -5,8 +5,9 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { Core, Entity } from '../shared/model.ts';
+import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
@@ -72,7 +73,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle');
+  await quiet(page);
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   // Fonts and KaTeX layout. (String expressions: the e2e program has no DOM lib.)
@@ -89,7 +90,7 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-/** Full-page screenshot; overlays (palette, hover card, sheet) are taken at viewport size. */
+/** Full-page screenshot; overlays (palette, hover card, sheet) and /decisions are taken at viewport size. */
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const { name: project, outputDir } = test.info().project;
   await page.screenshot({ path: `${outputDir}/screens/${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
@@ -112,7 +113,8 @@ for (const theme of THEMES) {
       await settle(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await noSidewaysScroll(page);
-      await shot(page, name, theme);
+      // /decisions draws every card (no virtualization): the whole page can be taller than an image may be.
+      await shot(page, name, theme, name !== 'decisions');
       expect(errors).toEqual([]);
     });
   }

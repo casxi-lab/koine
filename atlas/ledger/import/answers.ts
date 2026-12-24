@@ -98,6 +98,8 @@ export const MAX_ANSWER_BYTES = 1024 * 1024;
 const NAME = /^owner-answers-.+\.json$/s;
 const OLD_VERSION = /\.v[0-9]+\.json$/;
 const TOOLS = ['AskUserQuestion', '对话'];
+/** The keys a converted file's `source` has, each a text that is not empty (metadata.md, 负责人的回答文件). */
+const SOURCE = ['path', 'locator', 'sha256'];
 /** The text a converted file writes where its original had no value (metadata.md, 原文没有的值). */
 export const NONE = '原文无';
 
@@ -282,7 +284,10 @@ export function parseManifest(text: string | undefined): Manifest {
  */
 export function nonconformance(j: unknown): string {
   if (!isObj(j)) return 'not an object';
-  const converted = isObj(j.source);
+  // A `source` that lacks a key makes no converted file, or an empty one would let 原文无 pass everywhere (DD-541).
+  const { source } = j;
+  const lacking = isObj(source) ? SOURCE.filter(k => typeof source[k] !== 'string' || source[k] === '') : [];
+  const converted = isObj(source) && lacking.length === 0;
   const none = (v: unknown) => v === NONE && !converted;
   const why = new Set<string>();
   for (const k of ['answer_id', 'task', 'tool', 'asked_by', 'answered_before']) {
@@ -321,6 +326,7 @@ export function nonconformance(j: unknown): string {
       }
     }
   }
+  if (lacking.length > 0) why.add(`source lacks ${lacking.join(', ')}`);
   return [...why].join('; ');
 }
 

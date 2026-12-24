@@ -11,7 +11,7 @@ import { sourceRef } from '../../extractor/lib/context.ts';
 import { renderedPage } from '../../extractor/lib/ledger-view.ts';
 import type { ProjectId } from '../../shared/model.ts';
 import {
-  FIXTURE_MIGRATION, README, SPLIT_README, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, SPLIT_FIXTURE_PLAN,
+  depthTable, FIXTURE_MIGRATION, README, SPLIT_README, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN, KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, SPLIT_FIXTURE_PLAN,
   SPLIT_FIXTURE_PLAN_F00, SPLIT_FIXTURE_PLAN_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_STATE_F00, SPLIT_STATE_V00, PLAN, STATE, withReserved,
 } from './fixture.ts';
 import { ctx, LEDGER_DIGEST } from './tree.ts';
@@ -93,7 +93,7 @@ describe('the queue and the depth take the export\'s work states (no 81–83)', 
   it('a task queued before its dependency is reported unless the rendered page has the dependency COMPLETE; so the depth', () => {
     const files = splitTree();
     files.set(PLAN, SPLIT_FIXTURE_PLAN.replace('| 2 | `krepi/0.1/F00/T01` | 工具链 |', '| 2 | `krepi/0.1/F00/T02` | CI |').replace('| 4 | `krepi/0.1/F00/T02` | CI |', '| 4 | `krepi/0.1/F00/T01` | 工具链 |'));
-    files.set('plans/krepi.md', '# krepi\n\n链深只计未完成任务、含自身，链深上限为 1。\n');
+    files.set('plans/krepi.md', `# krepi\n\n链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(1)}`);
     const page = (t01: string) => splitRendered(`| krepi/0.1/F00/T00 | COMPLETE | PASS | 关闭 |\n| krepi/0.1/F00/T01 | ${t01} | 关闭 |\n`, '', '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n');
     const codes = (t01: string) => judge(files, 'krepi', switched('krepi', '0.1', page(t01))).map(([code]) => code);
     expect(codes('IN PROGRESS | NOT RUN')).toEqual(expect.arrayContaining(['stage-queue-order', 'stage-depth']));
@@ -183,6 +183,42 @@ describe('the findings register, the slots and the reserved row of a switched st
     expect(codes(named, { 'koine/0.1/A00/T01': false }, 'IN PROGRESS')).toEqual(['reserved-next-step: is IN PROGRESS, but the export gives it no active slot (T56 slot)']);
     // without tasks.tsv (the export writes it once koine/0.3/A03/T01 wires the slot function) the row is not judged
     expect(judge(reserved(), 'koine', switched('koine', '0.1', page('', 'IN PROGRESS')))).toEqual([]);
+  });
+
+  it('a reserved row waits for a task of a stage the project left by the ledger\'s state of it (0.3\'s DD-484)', () => {
+    const [id, left] = ['koine/0.2/A00/T00', 'koine/0.1/G00/T00'];
+    const files = koineFiles();
+    files.set('plans/koine-0.2.md', withReserved(['# koine 0.2', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| koine/0.2/A00 | 预留 | — |', '',
+      '### koine/0.2/A00 预留', '',
+      '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |', `| ${id} | 预留 | \`${left}\` | D1：条目 | — | L |`, '',
+      '## 推进队列', '', '| 位次 | Task ID | 目标 |', '| --- | --- | --- |', `| 1 | \`${id}\` | 预留 |`, ''].join('\n'), id));
+    files.set('progress/projects/koine-0.2.md', POINTER);
+    const page = `# koine 0.2（由台账生成，非权威）\n\n## 里程碑\n\n${HEAD}| koine/0.2/A00 | PLANNED | NOT RUN | 预留 |\n\n## 任务\n\n${HEAD}| ${id} | PLANNED | NOT RUN | 预留 |\n`
+      + `\n## 发现登记\n\n${FINDINGS}| DD-01 | 2026-11-20 | OPEN | 开工 | 发现 | — | \`${id}\` |\n\n### 已处置\n\n${FINDINGS}`;
+    // 0.1 was left after the switch: its pages are not read, its tasks' states are the ledger's (SwitchedStage.closed)
+    const said = (work: string) => {
+      const stage = { ...switched('koine', '0.2', page, { [id]: false }).get('koine')!, since: '0.1', closed: new Map([[left, work]]) };
+      return judge(files, 'koine', new Map([['koine', stage]])).filter(([code]) => code === 'reserved-next-step').map(([, path, , m]) => [path, m.replace(/^.*reserved task /, '').split(':')[0]]);
+    };
+    expect(said('COMPLETE')).toEqual([[renderedPage('koine', '0.2'), `${id} is runnable`]]);
+    expect(said('IN PROGRESS')).toEqual([]);
+  });
+});
+
+describe('the 承接任务 cell against the plan read and the T56 beside the page (0.3\'s DD-429)', () => {
+  it('a task only that T56 lists is defined; one neither lists, and one the plan read has cancelled though T56 lists it, are errors', () => {
+    const [later, none, gone] = ['krepi/0.1/F00/T09', 'krepi/0.1/F00/T08', 'krepi/0.1/V00/T01'];
+    const rows = [later, none, gone].map((id, i) => `| KD-0${i + 1} | 2026-11-20 | OPEN | 开工 | 发现 | — | \`${id}\` |\n`).join('');
+    const page = `${splitRendered('| krepi/0.1/F00/T00 | COMPLETE | PASS | 开工、关闭 |\n', '')}\n## 发现登记\n\n${FINDINGS}${rows}\n### 已处置\n\n${FINDINGS}`;
+    const said = (tasks?: string[]) => {
+      const stage = { ...switched('krepi', '0.1', page).get('krepi')!, ...(tasks ? { tasks: new Map(tasks.map(t => [t, ['PLANNED', 'NOT RUN'] as const])) } : {}) };
+      return judge(splitTree(), 'krepi', new Map([['krepi', stage]])).filter(([code]) => code.startsWith('finding-')).map(([code, path, , m]) => [code, path, m.replace(/^[^:]*:\d+: 承接任务 of /, '')]);
+    };
+    const path = renderedPage('krepi', '0.1');
+    const errors = [['finding-assignee-unknown', path, `KD-02 names the undefined task ${none}`], ['finding-assignee-unknown', path, `KD-03 names the cancelled task ${gone}`]];
+    expect(said(['krepi/0.1/F00/T00', later, gone])).toEqual(errors);
+    // an export without tasks.tsv: the plan read alone says what is defined
+    expect(said()).toEqual([['finding-assignee-unknown', path, `KD-01 names the undefined task ${later}`], ...errors]);
   });
 });
 

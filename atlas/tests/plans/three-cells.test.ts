@@ -100,6 +100,19 @@ describe('三格的表头：每种一例，新旧写法各一行 (no 34–45); a
     expect(r.items.map(i => i.versions)).toEqual([['koine@0.1'], []]);
   });
 
+  it('reads no landing whose part name holds an instantiation id, and one whose part name only mentions an id in a bracket (DD-322)', () => {
+    const r = codeScope('koine', [
+      ['S01', '规则', '台账', '0.1：规则 `koine/0.1/G00/T00`'],
+      ['S02', '格式', '台账', '0.1：格式（`koine/0.1/G00/T00`）'],
+      ['S03', '看板', '台账', '0.2：看板（DD-01：`koine/0.1/G00/T00` 选定时提前）'],
+    ]);
+    expect(entry(r.items, 'scope:koine:S01').cells).toBeUndefined();
+    const parts = (id: string) => entry(r.items, id).cells?.landing?.map(p => [p.name, p.versions, p.instantiatedAs ?? null]);
+    expect(parts('scope:koine:S02')).toEqual([['格式', ['koine@0.1'], ['koine/0.1/G00/T00']]]);
+    expect(parts('scope:koine:S03')).toEqual([['看板（DD-01：koine/0.1/G00/T00 选定时提前）', ['koine@0.2'], null]]);
+    expect(r.items.map(i => i.versions)).toEqual([[], ['koine@0.1'], ['koine@0.2']]);
+  });
+
   it('no 37: L04 kyto 的代码目录 — the landing read', () => {
     const r = kyto([], [['S01', '屏', '自研', '0.1'], ['S02', '背光', '自研', '0.1（选型之后）']]);
     expect(entry(r.items, 'scope:kyto:S01').cells).toEqual({ landing: [{ items: [{ kind: 'version', text: '0.1', versions: ['kyto@0.1'] }], versions: ['kyto@0.1'] }], versions: ['kyto@0.1'] });

@@ -39,6 +39,7 @@ import type { Diagnostic } from '../../shared/model.ts';
 import { PARSE_VERSION } from '../../shared/parse.ts';
 import { cached } from '../lib/cache.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { remember } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { PY_SPACE, pyNormpath, pyStrip, pyUnquote, pyUrlsplit } from '../lib/py.ts';
 import { historyRun } from '../lib/spec.ts';
@@ -127,6 +128,12 @@ export function linkFacts(text: string): LinkFacts {
   return { anchors: [...doc.anchors], destinations, undefinedLabels, htmlTargets: html };
 }
 
+/** What is read of a Markdown file that is no document but that a link names: the same for the same text (lib/memory.ts). */
+const otherPage = (text: string) => remember('other-page', text, () => {
+  const { trailing, unclosed } = checkDocsProse(text);
+  return { anchors: linkFacts(text).anchors, trailing, unclosed };
+});
+
 /** Bumped when linkFacts changes; the parse layer's version is part of the cache key too. */
 const LINKS_VERSION = 2;
 
@@ -182,9 +189,8 @@ export function checkLinks(input: LinksInput, ctx: ParseCtx): { diagnostics: Dia
     if (doc !== undefined) {
       a = new Set(factsOf(path, doc).anchors);
     } else {
-      const text = input.others.get(path) ?? '';
-      a = new Set(linkFacts(text).anchors);
-      const prose = checkDocsProse(text);
+      const prose = otherPage(input.others.get(path) ?? '');
+      a = new Set(prose.anchors);
       for (const line of prose.trailing) diagnostics.push(diag('error', 'link-target-whitespace', 'trailing whitespace', ctx.src(path, line)));
       if (prose.unclosed) diagnostics.push(diag('error', 'link-target-fence', 'unclosed code fence', ctx.src(path)));
     }

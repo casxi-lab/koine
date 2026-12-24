@@ -7,8 +7,9 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { Timeline } from '../shared/model.ts';
+import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
@@ -30,7 +31,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function settle(page: Page) {
-  await page.waitForLoadState('networkidle');
+  await quiet(page);
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.evaluate('document.fonts.ready.then(() => undefined)');
@@ -87,12 +88,12 @@ for (const theme of THEMES) {
     const card = page.locator('[data-testid="burnup-card"][data-version="krepi@0.1"]');
     await expect(card).toBeVisible();
     if (!isMobile) {
-      // Centre the card: with seven series it can land under the sticky bars.
+      // Centre the card: it can land under the sticky bars.
       await page.evaluate(`document.querySelector('[data-testid="burnup-card"][data-version="krepi@0.1"]').scrollIntoView({ block: 'center' })`);
       const box = (await card.locator('svg.block').first().boundingBox())!;
-      // Near the right end: since cas 0.5 and kyma 0.1 have series, 全部 starts on 10-14, weeks
-      // before krepi 0.1 was instantiated (the tooltip says 尚未实例化 there).
-      await page.mouse.move(box.x + box.width * 0.92, box.y + box.height / 2);
+      // Near the right end of the plot, short of the margin its end labels take: before krepi 0.1 was
+      // instantiated the tooltip says 尚未实例化.
+      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
       await expect(card.getByText('范围（任务总数）').first()).toBeVisible();
       await shot(page, 'burnup-hover', theme, false);
     }
@@ -164,6 +165,8 @@ test('presets, brush and URL state', async ({ page, isMobile }) => {
   // Group chips (the histogram legend) filter projects.
   await page.getByRole('radio', { name: '全部' }).click();
   await expect(page).toHaveURL(/p=all/);
+  // The address changes before the page is drawn again, and until then a click still builds on the old one.
+  await expect(page.getByRole('radio', { name: '全部' })).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('group-krepi').click();
   await expect(page).toHaveURL(/proj=krepi/);
   await expect(page.getByTestId('event-row').first()).toHaveAttribute('data-project', 'krepi');
@@ -337,10 +340,12 @@ test('开工 and 关闭 count the extractor’s marks; compare counts rows liste
   // its record counts; a reopen or a history import does not).
   const errors = watchErrors(page);
   const tl = timeline();
-  const day = '2026-11-07';
-  const starts = tl.events.filter(e => e.day === day && e.marks?.includes('task-started')).length;
-  const closes = tl.events.filter(e => e.day === day && e.marks?.includes('task-closed')).length;
-  await page.goto(`/timeline?from=${day}&to=${day}`);
+  const from = '2026-11-02', to = '2026-11-05';
+  const marked = (mark: 'task-started' | 'task-closed') => tl.events.filter(e => e.day >= from && e.day <= to && e.marks?.includes(mark)).length;
+  const starts = marked('task-started');
+  const closes = marked('task-closed');
+  expect(Math.min(starts, closes), 'a start and a close in the period').toBeGreaterThan(0);
+  await page.goto(`/timeline?from=${from}&to=${to}`);
   await settle(page);
   expect(await leadingInt(page, 'metric-task-started')).toBe(starts);
   expect(await leadingInt(page, 'metric-task-closed')).toBe(closes);

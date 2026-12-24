@@ -20,9 +20,9 @@
 // "Component" has two meanings here. The component repositories are the implementation and frozen
 // repositories other than casxi-build (krepi, kalyx, …, casxi-system: extractor/sources/components.ts,
 // COMPONENT_KEYS, the `component-pr` events and the PRs and tags read from them). The entity kind
-// 'component' (Component) is one directory of contract-type documents inside one of the four
-// implementation repositories krepi, kalyx, kosmo and kyto, or such a repository's architecture
-// document (extractor/sources/contracts.ts); its headings are Section entities.
+// 'component' (Component) is one directory of contract-type documents inside one of the public
+// implementation repositories (PUBLIC_REPOS, extractor/lib/repos.ts), or such a repository's
+// architecture document (extractor/sources/contracts.ts); its headings are Section entities.
 
 import type { IdKeys } from './ids.ts';
 
@@ -76,7 +76,7 @@ export type EntityKind =
   | 'capability' | 'interface'        // CAP-01–23, IF-01–…
   | 'scope-item'                      // target-scope entry (「名称」) not yet instantiated
   | 'sample'                          // kyto 样件登记 rows
-  | 'component' | 'section';          // contract-type documents of krepi, kalyx, kosmo, kyto and their headings
+  | 'component' | 'section';          // contract-type documents of the public implementation repositories and their headings
 
 /**
  * Entity identifiers (also the URL key after /e/):
@@ -263,12 +263,12 @@ export interface Budget {
   /**
    * The first clause of the cell as T02 has it, `<规模>，<上限> <单位>` (ADR-0079 decisions 10, 11): the
    * scale and the unit, values the spec enumerates (T02's 预算 column, value type 预算单位); the limit as
-   * written, `≤N` (`atMost`) or `N`; the composition in the brackets right after the unit; the rest of the
-   * clause ("，ADR PR 不计"). The one reading of the cell: `size`, `prLimit` and `batchLimit` are its scale and
-   * limit, and all are absent when the first clause is not written so. A closed stage's plan writes `<规模>；`,
-   * read as the same (extractor/lib/legacy.ts).
+   * written, `≤N` (`atMost`) or `N`; the composition in the brackets right after the unit. What follows in the
+   * clause ("，ADR PR 不计") is in `raw` only. The one reading of the cell: `size`, `prLimit` and `batchLimit` are
+   * its scale and limit, and all are absent when the first clause is not written so. A closed stage's plan writes
+   * `<规模>；`, read as the same (extractor/lib/legacy.ts).
    */
-  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md; rest?: Md };
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
 
 export interface Task extends EntityBase {
@@ -1163,7 +1163,7 @@ export interface Sample extends EntityBase {
 export type ContractDoc = 'contract' | 'requirements' | 'specification' | 'proof' | 'architecture';
 
 /**
- * A component of an implementation repository (krepi, kalyx, kosmo, kyto), read at the head the
+ * A component of a public implementation repository (extractor/lib/repos.ts), read at the head the
  * extractor reads there (not a component repository; see the note at the top): the directory that
  * holds one or more of the four file names (`docs/domains/memory/page-tables`, named by its last
  * segment), or the repository-level component `architecture`, the file `docs/architecture.md`.
