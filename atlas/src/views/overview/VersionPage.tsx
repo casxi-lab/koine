@@ -46,7 +46,7 @@ import { GateSection } from './GateSection';
 import { KpiRow, type Kpi } from './Kpis';
 import { begunOf, GoingSection, LiveRing, versionNow } from './LiveSections';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
-import { blockedNote, burnupNow, cancelledIn, checkpointStates, feedOf, indexes, openFindings, referenceDay, today, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
+import { burnupNow, cancelledIn, checkpointStates, feedOf, indexes, openFindings, referenceDay, today, versionState, versionTasks, type CheckpointState, type VersionState } from './model';
 import { usePagePeriod } from './period';
 import { PeriodEvents } from './PeriodEvents';
 import { RailLayout } from './RailLayout';
@@ -377,7 +377,7 @@ function LiveKpis({ state, more }: { state: VersionState; more: Kpi[] }) {
     },
     { key: 'cp', label: '检查点已打标签', icon: MilestoneIcon, value: cps.filter(c => c.tagged).length, suffix: `/${cps.length}`, note: cps.length ? (cps.find(c => !c.tagged)?.checkpoint.tag ?? '全部已打') : '不设版本检查点' },
     {
-      key: 'slots', icon: Workflow, note: blockedNote(tasks.blocked.map(b => b.task.id), begun ?? []),
+      key: 'slots', icon: Workflow, note: tasks.blocked.length ? `阻塞 ${tasks.blocked.length}` : '没有阻塞',
       ...(begun ? { label: '进行中', value: begun.length } : { label: asOf ? '当日进行中' : '活动位', value: tasks.slots.length, to: `/tasks?v=${encodeURIComponent(v.id)}&active=1` }),
     },
     ...more,

@@ -178,7 +178,7 @@ test('version page: its tasks in progress, a dot for each task and the links of 
     await expect(page.locator(`[data-milestone="${K}/F00"]`).getByRole('img', { name: new RegExp(`已完成 ${n} / 共 4`) })).toBeVisible();
   };
   await closedAre(2);
-  await expect(page.locator('[data-kpi="slots"]')).toContainText('其中阻塞 1，另有阻塞 1');
+  await expect(page.locator('[data-kpi="slots"]')).toContainText('阻塞 2');
 
   // The gate links and does not judge.
   const gate = page.getByTestId('gate');

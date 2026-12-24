@@ -1,5 +1,5 @@
 // The pure parts of the project and version pages (src/views/overview): the README's stale word for a project's state, the
-// groups of a version's relations, the last day of a burn-up beside the ledger's counts, and the words beside a figure.
+// groups of a version's relations, the last day of a burn-up beside the ledger's counts, and the cancelled tasks.
 
 import { describe, expect, it } from 'vitest';
 import type { Diagnostic, Edge, StatusCounts } from '../../shared/model.ts';
@@ -24,14 +24,6 @@ it('the relations of a version: a clause that says when it runs is no prerequisi
   expect(versionRelations(out, into).map(g => [g.kind, ...g.rows.map(r => `${r.dir} ${r.other}`)])).toEqual([
     ['sequence', 'in kosmo@0.0'], ['version-prereq', 'in kyto@0.1', 'out kalyx@0.1'], ['timing', 'out krepi@0.1'], ['criterion-prereq', 'out kalyx@0.2'],
   ]);
-});
-
-it('the blocked tasks beside those in progress: a task with a row may be blocked too', async () => {
-  const { blockedNote } = await page<{ blockedNote(blocked: string[], begun: string[]): string }>('model.ts');
-  expect(blockedNote([], ['a'])).toBe('没有阻塞');
-  expect(blockedNote(['a'], ['a', 'b'])).toBe('其中阻塞 1');
-  expect(blockedNote(['a', 'c'], ['a', 'b'])).toBe('其中阻塞 1，另有阻塞 1');
-  expect(blockedNote(['a', 'c'], [])).toBe('另有阻塞 2');
 });
 
 it('the cancelled tasks count in the total of a frozen version alone', async () => {

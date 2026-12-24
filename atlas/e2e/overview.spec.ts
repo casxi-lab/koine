@@ -161,8 +161,10 @@ test('version page: the stream of the milestones and the burn-up table are kept 
   });
   await page.goto(entityPath('krepi@0.1'));
   await settle(page);
-  await page.locator('#milestones').getByRole('radio', { name: 'V' }).click();
-  await expect(page).toHaveURL(/[?&]stream=V/);
+  const stream = page.locator('#milestones').getByRole('radio', { name: 'V' });
+  await stream.click();
+  // Drawn, not only in the URL: the next choice is added to the parameters the page was last drawn with.
+  await expect(stream).toBeChecked();
   await page.locator('#burnup').getByRole('radio', { name: '表格' }).click();
   await expect(page).toHaveURL(/[?&]bv=table/);
   await page.reload();
