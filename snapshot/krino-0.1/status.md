@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-23-e00-t00-start](../../progress/history/krino/2026-12-23-e00-t00-start.md) |
+| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2026-12-23-e00-t00-start](../../progress/history/krino/2026-12-23-e00-t00-start.md) |
 | krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
