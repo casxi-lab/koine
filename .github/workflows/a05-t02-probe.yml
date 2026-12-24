@@ -1,0 +1,92 @@
+# koine/0.4/A05/T02 D6 的对照：改前、改后的代码读同一个 main 与同一份 ledger 提交。只在探测分支上，不合并。
+name: a05-t02-probe
+
+on:
+  push:
+    branches: [koine/0.4-a05-t02-probe]
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OLD: 32510f13179f869183a6daa47fa68424e8dfb27b
+  NEW: 68ab7a8b20b1d9bdbb2682c0e9acaaa10879d6a7
+  MAIN: d763d615f5f6f2c3643a02b7cd73b053b48e4e4d
+  LEDGER: 3e45451f58e1b5b22106e69bb6635a1d7cc61fd9
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 两份 atlas/ 与要读的仓库
+        run: |
+          mkdir -p "$RUNNER_TEMP/repos" "$RUNNER_TEMP/out"
+          git worktree add --quiet --detach "$RUNNER_TEMP/old" "$OLD"
+          git worktree add --quiet --detach "$RUNNER_TEMP/new" "$NEW"
+          for s in old new; do
+            (cd "$RUNNER_TEMP/$s/atlas" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in krepi kalyx kosmo kyto krino; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+            echo "$key $(git -C "$RUNNER_TEMP/repos/$key" rev-parse origin/main)"
+          done | tee "$RUNNER_TEMP/out/repos.txt"
+      - name: 计划视图与活动位
+        run: |
+          git rev-list --first-parent -30 "$MAIN" > "$RUNNER_TEMP/out/commits.txt"
+          for s in old new; do
+            cd "$RUNNER_TEMP/$s/atlas"
+            node --import tsx "$GITHUB_WORKSPACE/.github/probe/plan-views.mts" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/out/commits.txt" "$RUNNER_TEMP/out/plan-views-$s.jsonl"
+            node --import tsx "$GITHUB_WORKSPACE/.github/probe/slots.mts" "$GITHUB_WORKSPACE" "$MAIN" "$LEDGER" "$RUNNER_TEMP/out/slots-$s.jsonl"
+          done
+          cd "$RUNNER_TEMP/out"
+          sha256sum plan-views-*.jsonl slots-*.jsonl
+          cmp plan-views-old.jsonl plan-views-new.jsonl
+          echo '计划视图：逐字节相同'
+          cmp slots-old.jsonl slots-new.jsonl
+          echo '活动位与下一步：逐字节相同'
+      - name: 抽取器
+        if: ${{ !cancelled() }}
+        env:
+          GIT_AUTHOR_NAME: probe
+          GIT_AUTHOR_EMAIL: probe@koine.invalid
+          GIT_COMMITTER_NAME: probe
+          GIT_COMMITTER_EMAIL: probe@koine.invalid
+        run: |
+          export CASXI_REPOS="$RUNNER_TEMP/repos" ATLAS_LEDGER_REF="$LEDGER"
+          merged=$(git commit-tree "$(git merge-tree --write-tree "$MAIN" "$NEW")" -p "$MAIN" -p "$NEW" -m "Merge the pull request into main (probe)")
+          echo "main $MAIN；合进本 PR 之后 $merged"
+          extract() { # extract <name> <old|new> <koine commit>
+            local code=0
+            (cd "$RUNNER_TEMP/$2/atlas" && ATLAS_CACHE="$RUNNER_TEMP/cache-$1" node --import tsx extractor/main.ts --ref casxi-build="$3" --out "$RUNNER_TEMP/data/$1/data") > "$RUNNER_TEMP/out/extract-$1.log" 2>&1 || code=$?
+            echo "$1：退出码 $code"; tail -3 "$RUNNER_TEMP/out/extract-$1.log"
+            [ "$code" -le 1 ]
+          }
+          extract old old "$MAIN"
+          extract new new "$MAIN"
+          extract merged new "$merged"
+          cd "$RUNNER_TEMP/new/atlas"
+          same=0
+          npx tsx diff/main.ts --from data="$RUNNER_TEMP/data/old/data" --to data="$RUNNER_TEMP/data/new/data" > "$RUNNER_TEMP/out/diff-extractor.txt" 2>&1 || same=$?
+          npx tsx diff/main.ts --from data="$RUNNER_TEMP/data/new/data" --to data="$RUNNER_TEMP/data/merged/data" > "$RUNNER_TEMP/out/diff-pages.txt" 2>&1 || true
+          echo "== 改前、改后的抽取器读同一个 main（退出码 $same）"; head -60 "$RUNNER_TEMP/out/diff-extractor.txt"
+          echo '== 本 PR 的页带来的差别'; head -120 "$RUNNER_TEMP/out/diff-pages.txt"
+          sha256sum "$RUNNER_TEMP"/data/*/data/core.json
+          exit "$same"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: a05-t02-compare
+          path: ${{ runner.temp }}/out
+          retention-days: 30
