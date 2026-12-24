@@ -40,7 +40,7 @@
 | kosmo/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F05/T00 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-24-f05-t00-start](../../progress/history/kosmo/2026-12-24-f05-t00-start.md) |
+| kosmo/0.3/F05/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-24-f05-t00-start](../../progress/history/kosmo/2026-12-24-f05-t00-start.md) |
 | kosmo/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
