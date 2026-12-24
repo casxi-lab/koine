@@ -3,7 +3,7 @@
 //
 //   npm run contracts:golden      (repositories under $CASXI_REPOS, else the default location; lib/repos.ts)
 //
-// GOLDEN names one component of each implementation repository at a fixed commit. For each, the
+// GOLDEN names one component of each of four implementation repositories at a fixed commit. For each, the
 // command reads the component's files from the local checkout at that commit with read-only git
 // (`rev-parse`, `ls-tree`, `cat-file`; nothing is fetched or written there) and turns each into a
 // sample, tests/fixtures/contracts/<repo>/<path>: heading lines as written, every other line that
@@ -28,7 +28,7 @@ import { repoDir } from '../extractor/lib/repos.ts';
 import { readContracts } from '../extractor/sources/contracts.ts';
 import { commitFiles, initRepo, tempDir } from '../tests/lib/temp-repo.ts';
 
-/** The golden components: one of each implementation repository, at the commit its samples come from. */
+/** The golden components, each of its own repository, at the commit its samples come from. */
 export const GOLDEN = [
   { repo: 'krepi', commit: '61d38d3f42126ffe48b8958154e0286f3196bf30', name: 'page-tables' },
   { repo: 'kalyx', commit: '146cb000a2fa9719ad57b3c5155ca84bde8ec29e', name: 'polynomials' },

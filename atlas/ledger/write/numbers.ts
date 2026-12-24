@@ -9,9 +9,11 @@
 //   under progress/, plans/ and docs/, and its new ADR files) that main now holds too, or new ADR files
 //   whose number is taken on main or leaves a number free before it (numbers are consecutive; the first
 //   to merge takes the next). The ledger gives the numbers, so one its main group holds is no collision
-//   (koine/0.4/A05/T03, DD-426). The two precedents: OD-D54 drafted, then taken first by another branch,
-//   became OD-D55 (koine@1c3cdc93:progress/history/koine/2026-11-24-a01-t03-start.md:164); ADR 0038
-//   drafted, with 0037 still free on main at merge, became 0037
+//   (koine/0.4/A05/T03, DD-426), and in place of one that collides another is taken from the lease, not the
+//   next in git, which the ledger may have given (koine/0.4/A05/T01, DD-533). The two precedents: OD-D54
+//   drafted, then taken first by another branch, became OD-D55
+//   (koine@1c3cdc93:progress/history/koine/2026-11-24-a01-t03-start.md:164); ADR 0038 drafted, with 0037
+//   still free on main at merge, became 0037
 //   (koine@1c3cdc93:docs/decisions/0037-kalyx-term-core-extension-and-algebraic-numbers.md:17).
 // - `pending`: read only, for checking and for the pull request's body: what the records a branch (or
 //   a pull request) adds or changes claim, the claims of them the ledger holds proposed and not yet
@@ -22,10 +24,10 @@
 
 import { leasedPrefixes, numbersInGit, numberTokens, NUMBER_DIRS, type NumberToken } from '../../ci/ledger-refs.ts';
 import type { GitRepo } from '../../extractor/lib/git.ts';
-import { numberSubject } from '../../shared/ledger/guards.ts';
+import { numberSubject, type LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { groupOfEvent, replay, type Lease, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { isSharedPrefix, sharedInGit, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readHead, readRecord, type ClaimDraft } from '../reconcile/records.ts';
 
 /** A placeholder `{{<prefix>:<label>}}` of a prefix the ledger leases. */
@@ -127,6 +129,10 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  * main is named. A new ADR file's number is taken when main has that file, and leaves a gap when an
  * earlier number is still free on main (the precedent 0038 → 0037).
  *
+ * `effectivity`: a project's state in the effectivity table. No number is named of a prefix whose numbers the ledger gives,
+ * its project's row reading 台账 (ADR's: those of its five projects, `sharedInGit`): git does not show the ones it leased,
+ * and git's largest may be an example of a page (DD-533). The session is told to take one from the lease.
+ *
  * With the ledger's `events` (absent: git alone is read), what its main group holds is not reported but listed in `held`
  * (DD-426): a number registered there is one entity, whichever of the two wrote it first. An event names it, or a row
  * of the page its project was imported from at the cutover, which CI's step 台账引用 reads too (numberProblem); a
@@ -135,7 +141,9 @@ async function highest(git: GitRepo, commit: string, prefix: string, prefixes: r
  * is leased is judged by the files alone: a collision when `base` has a file of that number, not when a page of `base`
  * names it or an earlier number is free.
  */
-export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string, base: string, events?: readonly LedgerEvent[]): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[]; held: string[] }> {
+export async function verifyNumbers(
+  git: GitRepo, spec: LedgerSpec, rev: string, base: string, events?: readonly LedgerEvent[], effectivity: (project: string) => LedgerState | undefined = () => undefined,
+): Promise<{ from: string; fresh: NewNumber[]; collisions: Collision[]; held: string[] }> {
   const from = (await git.run(['merge-base', base, rev])).trim();
   const prefixes = leasedPrefixes(spec);
   const fresh = await newNumbers(git, spec, from, rev);
@@ -152,6 +160,8 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
   const registered = (x: NumberToken) => main !== undefined && (Object.hasOwn(main.subjects, x.token) || (cutOver(x.prefix) && (Object.hasOwn(main.findings, x.token) || Object.hasOwn(main.decisions, x.token))));
   const inLedger = (x: NumberToken) => (x.prefix === 'ADR' ? leasedAdr(x.n) || (!mine.has(x.n) && x.n <= adrs.floor) : registered(x));
   const onBase = await numbersInGit(git, base, fresh.map(x => x.token), prefixes, true);
+  const leases = (prefix: string) => (isSharedPrefix(spec, prefix) ? sharedInGit(effectivity).length === 0 : effectivity(spec.prefixes[prefix]) === '台账');
+  const fromLease = (prefix: string) => `take the next number of the lease, \`take ${prefix} --write\``;
   const next = new Map<string, number>();
   for (const x of fresh) {
     if (!onBase.has(x.token)) continue;
@@ -160,19 +170,26 @@ export async function verifyNumbers(git: GitRepo, spec: LedgerSpec, rev: string,
       continue;
     }
     const at = await firstAt(git, base, x, prefixes);
+    const taken = `${x.token} is new here and on ${base} since the branch left it${at ? ` (${at})` : ''}`;
+    if (leases(x.prefix)) {
+      collisions.push({ token: x.token, path: x.path, line: x.line, message: `${taken}: ${fromLease(x.prefix)}` });
+      continue;
+    }
     if (!next.has(x.prefix)) {
       const own = fresh.filter(y => y.prefix === x.prefix && !onBase.has(y.token)).map(y => y.n);
       next.set(x.prefix, Math.max(await highest(git, base, x.prefix, prefixes), ...own) + 1);
     }
     const free = numberSubject(x.prefix, next.get(x.prefix)!);
     next.set(x.prefix, next.get(x.prefix)! + 1);
-    collisions.push({ token: x.token, path: x.path, line: x.line, message: `${x.token} is new here and on ${base} since the branch left it${at ? ` (${at})` : ''}: take ${free}` });
+    collisions.push({ token: x.token, path: x.path, line: x.line, message: `${taken}: take ${free}` });
   }
   let expect = Math.max(0, ...now.keys()) + 1;
+  const adrLeased = leases('ADR');
   for (const [n, p] of mine) {
-    if (now.has(n)) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} is on ${base} already (${now.get(n)}): take ADR-${pad4(expect)}` });
+    const take = adrLeased ? fromLease('ADR') : `take ADR-${pad4(expect)}`;
+    if (now.has(n)) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} is on ${base} already (${now.get(n)}): ${take}` });
     else if (n > expect && leasedAdr(n)) held.add(`ADR-${pad4(n)}`);
-    else if (n > expect) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} leaves ADR-${pad4(expect)} free on ${base} (consecutive numbers; the first to merge takes the next): take ADR-${pad4(expect)}` });
+    else if (n > expect) collisions.push({ token: `ADR-${pad4(n)}`, path: p, line: 1, message: `ADR-${pad4(n)} leaves ADR-${pad4(expect)} free on ${base}${adrLeased ? '' : ' (consecutive numbers; the first to merge takes the next)'}: ${take}` });
     expect = Math.max(expect, n) + 1;
   }
   return { from, fresh, collisions, held: [...held] };

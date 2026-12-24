@@ -7,12 +7,14 @@
 // - a session as one side: it reads every step up to the last of its shard, the shard's are compared with the extractor's;
 // - the structure of .github/workflows/incremental.yml, which runs it.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bundleHashes, COLUMNS, incremental, parseIncrementalArgs, readerOf, UsageError, type Reader } from '../../ci/incremental.ts';
-import { CLONED, githubCloneUrl } from '../../ci/main.ts';
+import { githubCloneUrl } from '../../ci/main.ts';
+import { PUBLIC_REPOS } from '../../extractor/lib/repos.ts';
 import { Session } from '../../extractor/session.ts';
 import { readYaml } from '../../parse/yaml.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
@@ -216,7 +218,7 @@ describe('the bytes of a bundle', () => {
 });
 
 describe('the workflow incremental', () => {
-  interface Step { uses?: string; run?: string; with?: Record<string, unknown> }
+  interface Step { name?: string; uses?: string; run?: string; with?: Record<string, unknown> }
   interface Job { permissions: unknown; strategy: { 'fail-fast': unknown; matrix: { shard: number[] } }; steps: Step[] }
   const text = readFileSync(new URL('../../../.github/workflows/incremental.yml', import.meta.url), 'utf8');
   const workflow = readYaml(text, 'incremental.yml') as { on: Record<string, unknown>; jobs: Record<string, Job> };
@@ -233,13 +235,40 @@ describe('the workflow incremental', () => {
     expect(runs.filter(r => r.includes('${{'))).toEqual([]);
   });
 
-  it('gives each shard its part, one failing or not, and reads the repositories ci-extract reads', () => {
+  it('gives each shard its part, one failing or not', () => {
     const { 'fail-fast': failFast, matrix } = compare.strategy;
     expect(failFast).toBe(false);
     expect(matrix.shard).toEqual(matrix.shard.map((_, i) => i + 1));
     expect(runs.join('\n')).toContain(`--shard "$SHARD/${matrix.shard.length}"`);
-    expect(runs.join('\n')).toContain(`for key in ${CLONED.join(' ')}; do`);
-    expect(runs.join('\n')).toContain(githubCloneUrl('$key'));
+  });
+
+  it('clones the public repositories, as ci-extract does, by the list of its own commit, and fails without it', async () => {
+    const script = compare.steps.find(s => s.name === '备好要读的仓库')!.run!;
+    // The step as GitHub runs it, in a workspace whose atlas/ is this one, with a git that writes down what it is given;
+    // `npx` replaces the command of that name.
+    let n = 0;
+    const run = async (npx?: string) => {
+      const dir = join(tmp.dir, `step-${++n}`), bin = join(dir, 'bin'), calls = join(dir, 'git-calls.txt'), temp = join(dir, 'temp');
+      for (const d of [bin, temp]) mkdirSync(d, { recursive: true });
+      symlinkSync(ATLAS, join(dir, 'atlas'), 'dir');
+      writeFileSync(calls, '');
+      writeFileSync(join(bin, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${calls}'\n`, { mode: 0o755 });
+      if (npx !== undefined) writeFileSync(join(bin, 'npx'), `#!/bin/sh\n${npx}\n`, { mode: 0o755 });
+      const code = await new Promise<number>(done => {
+        execFile('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], { cwd: dir, env: { ...GIT_ENV, PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: temp, GITHUB_WORKSPACE: dir } },
+          err => done(err ? (typeof err.code === 'number' ? err.code : -1) : 0));
+      });
+      return { code, calls: readFileSync(calls, 'utf8').split('\n').filter(Boolean), repos: join(temp, 'repos') };
+    };
+    const { code, calls, repos } = await run();
+    expect(code).toBe(0);
+    expect(calls).toEqual(PUBLIC_REPOS.map(key => `-c credential.helper= clone --quiet --no-checkout ${githubCloneUrl(key)} ${join(repos, key)}`));
+    expect(readdirSync(repos)).toEqual(['casxi-build']);
+    for (const npx of ['exit 0', 'echo krepi; exit 1']) {
+      const failed = await run(npx);
+      expect(failed.code, npx).not.toBe(0);
+      expect(failed.calls, npx).toEqual([]);
+    }
   });
 
   it('gives --session when the input says so, by default', () => {

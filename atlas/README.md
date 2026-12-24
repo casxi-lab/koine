@@ -983,9 +983,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the component repositories are krepi, kalyx, kosmo, kyto, kamp, krino, kyklo and the two frozen
   trees, whose merged PRs and tags the extractor reads (`extractor/sources/components.ts`, the
   `component-pr` events); the entity kind `component` is one component of an implementation
-  repository as its contract-type documents define it. In krepi, kalyx, kosmo and kyto, at the
-  head read (`--ref` pins it), every file named `contract.md`, `requirements.md`,
-  `specification.md` or `proof.md` and the file `docs/architecture.md` is read. The directory of
+  repository as its contract-type documents define it. In the public implementation repositories
+  (`PUBLIC_REPOS`, `extractor/lib/repos.ts`: the one list of them, which also says what the CI clones
+  and what the citations of the slice and replay commands may name), at the head read (`--ref` pins
+  it), every file named `contract.md`, `requirements.md`, `specification.md` or `proof.md` and the
+  file `docs/architecture.md` is read. The directory of
   one of the four names is a component, named by its last segment (`component:krepi/page-tables`;
   krepi's `docs/domains/<domain>/<component>/` also gives `domain`); `docs/architecture.md` is
   the repository-level component `architecture`. Taken in path order, a component whose name an
@@ -1006,8 +1008,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   row's 交付物 and D1…Dn (not 不含), then in each of the task's own records (whose `task` it is),
   in order: the record's `artifacts`, its text (front matter and fenced code blocks left out), the
   `context` key. Forms: `<repository>@<commit>:<path>` and GitHub `blob`/`tree` links at a commit
-  into krepi, kalyx, kosmo or kyto, and the `artifacts` and `context` entries of those repositories
-  (an entry's lines, `:<line>` or `:<first>–<last>`, are not part of its path). A component named in
+  into a public implementation repository, and the `artifacts` and `context` entries of those
+  repositories (an entry's lines, `:<line>` or `:<first>–<last>`, are not part of its path). A component named in
   words (`<name> 组件`) and a path without a commit are no reference (koine/0.3/A02/T01): a task
   that is to be read with a component names it in one of these forms, or its start record in
   `context`. A path resolves at the head read, whatever commit it
@@ -1018,12 +1020,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   the slice command takes sections of these components (its `component` segments, below).
   Two info diagnostics: `component-ref-unresolved`, for each place a path with one of the four file
   names after a directory, or `docs/architecture.md`, resolves to no
-  component (at the task row, or the record's line); `task-component-none`, for each task of
-  krepi, kalyx, kosmo or kyto, whatever its state, that names none (at the task row). Both stay
+  component (at the task row, or the record's line); `task-component-none`, for each task of the
+  project of such a repository, whatever its state, that names none (at the task row). Both stay
   info: records are history, and a component a task is to create does not exist yet.
 - Golden samples of the reader: `npm run contracts:golden` reads one component of each
-  implementation repository (`GOLDEN` in `scripts/write-contract-golden.ts`, each at a fixed
-  commit) from the local checkouts with read-only git, writes its files to
+  repository of `GOLDEN` (`scripts/write-contract-golden.ts`: krepi, kalyx, kosmo and kyto, each at a
+  fixed commit) from the local checkouts with read-only git, writes its files to
   `tests/fixtures/contracts/<repository>/` with only the heading lines kept (every other non-blank
   line is `x`, so the line numbers stay), checks that the samples' headings are the originals'
   (and writes nothing when one is not), then reads a repository built from the samples and writes
@@ -1202,7 +1204,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 `npm run ci-extract` is the extractor check of the repository's CI (a step of the job `extractor` of
 `.github/workflows/check.yml`, which runs beside the unit-test shards, `deploy` and the workflow's other jobs and gives the commit it was started for
 and a new directory under the runner's temporary directory). It reads koine at one commit of the checkout that holds this
-`atlas/`, with the four public component repositories cloned next to it, so it needs network access
+`atlas/`, with the public implementation repositories cloned next to it, so it needs network access
 to GitHub but no credentials, and compares the bundle's warnings with koine's warning register at
 that commit. Run it the same way to reproduce the check; the work directory must not exist yet or
 be empty:
@@ -1212,8 +1214,9 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
 ```
 
 - Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
-  checkout (`git rev-parse --show-toplevel` in `atlas/`); clones krepi, kalyx, kosmo and kyto, one
-  after another, with `git -c credential.helper= clone --quiet --no-checkout
+  checkout (`git rev-parse --show-toplevel` in `atlas/`); clones the public implementation
+  repositories (`PUBLIC_REPOS`, `extractor/lib/repos.ts`), one after another, with
+  `git -c credential.helper= clone --quiet --no-checkout
   https://github.com/casxi-lab/<repository>.git <work>/repos/<repository>` and
   `GIT_TERMINAL_PROMPT=0` (full history, nothing checked out); then reads what the step 台账引用
   needs (below) and runs the extractor in the same process as `npm run sync -- --ref
@@ -1225,11 +1228,12 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
 - Repositories: koine at `<rev>` (any name git resolves to a commit in the checkout; CI passes a
   full SHA: for a pull request the test merge commit GitHub makes, whose first parent is `main`,
   in the merge queue the merge commit the queue makes, whose first parent is `main` or the entry
-  ahead of it, for a push to `main` the commit pushed), the four clones at their `origin/main`.
-  kamp, krino, kyklo, casxi-cas and casxi-system are private and never cloned, and a clone that
+  ahead of it, for a push to `main` the commit pushed), the clones at their `origin/main`.
+  The other repositories of `REPO_KEYS` are private and never cloned, and a clone that
   fails (no network, a repository no longer public) is logged and leaves that repository out in the
   same way: each is the warning `repo-missing`, the run goes on, and records' artifacts in it keep
-  their pins as written.
+  their pins as written. When a repository is made public, or founded public, its key is added to
+  `PUBLIC_REPOS` and its `repo-missing` row deleted from the register, in one pull request.
 - Warning register: `extractor-warnings.tsv` at the top level of koine, read at `<rev>` with
   `git show <rev>:extractor-warnings.tsv` (never from the working tree, so commit a change to it
   before a local run). It is a TSV file: UTF-8, tab-separated, the header line of the five columns
@@ -1730,7 +1734,7 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
     that a link or a backticked path names, pinned to a commit or not; an archived one by its
     original path. A pinned citation is read as its path at the head the bundle read; the commit
     it names is not looked up.
-  - `contract`: a `contract.md` below a directory of krepi, kalyx, kosmo or kyto, named as
+  - `contract`: a `contract.md` below a directory of a public implementation repository, named as
     `<repository>@<commit>:<path>`, by a GitHub file link, or as a backticked path on a plan or
     status page; it is read through git (its size, and its first H1 as the title) at the commit
     named, or at the head the bundle read: for a backticked path, of the page's project's
@@ -1847,9 +1851,9 @@ npm run -s replay -- --ref casxi-build=3e71f3ca --ref krepi=0699670 --work /path
     `casxi-lab/koine` or `erthoaers/casxi-build` at such a commit; a link at a branch or a tag is
     not read. Any type of file whose path (or archive path) is a file at C, whatever the commit
     written; its status follows from that path at S and C as for the unpinned forms.
-  - files of krepi, kalyx, kosmo and kyto: `<repository>@<commit>:<path>` (not after a letter, a
-    number or `_`) and GitHub `blob` links into them (the link's revision is the commit), anchor
-    and `:<line>` dropped, any type of file; and in a record of one of these projects, outside
+  - files of the public implementation repositories: `<repository>@<commit>:<path>` (not after a
+    letter, a number or `_`) and GitHub `blob` links into them (the link's revision is the commit), anchor
+    and `:<line>` dropped, any type of file; and in a record of one of their projects, outside
     its front matter and code blocks, a backticked `.md` path with a `/` that is not a koine file
     at C (by its path or its archive path), read in the project's repository at the commit its
     `baseline` names for it.
@@ -2023,7 +2027,8 @@ with its own `timeout-minutes` (set on each job; the workflow's head comment say
   of decision 6 (its longer seconds on the last two complete push runs of `main`, times 1.5, rounded
   up to the minute, at most 20) in a maintenance pull request of its own, whose record names the run,
   with no new question to the owner (OD-D646); when the rule gives no more than the job has, nothing
-  changes and the run is only noted on DD-391; when 20 minutes would not do, it goes to the owner.
+  changes and the run is only noted in a finding (Unit test shards, below, says how); when 20 minutes
+  would not do, it goes to the owner.
 - `vitest 1/4` to `vitest 4/4` (one matrix job per shard, `fail-fast: false`; Unit test shards, below)
   and `deploy` (`atlas/deploy`'s tests), only when the scope is `full`: they have the PostgreSQL 17
   service container and the ledger's driver installed from its lock file (Local PostgreSQL), the
@@ -2068,16 +2073,17 @@ invented repository with GitHub's merge commits, under `bash` and, when it is an
 ## Unit test shards
 
 The workflow `check` of `.github/workflows/check.yml` runs the unit tests in four shards, one job
-each (`vitest <i>/4`, The workflow check, above), `npx vitest run --reporter=verbose --shard=<i>/4`
-for i = 1, 2, 3, 4. Which files a shard
-runs is not vitest's own split (it sorts the paths' hashes and cuts them into equal counts, so adding
-or removing a file moves others between shards, and the counts ignore the files' times): the
-sequencer `ci/test-sequencer.ts` (`sequence.sequencer` in `vitest.config.ts`) keeps the files that
+each (`vitest <i>/4`, The workflow check, above),
+`npx vitest run --reporter=verbose --reporter=./ci/test-times.ts --shard=<i>/4` for i = 1, 2, 3, 4,
+with as many workers as vitest takes by default, one less than the cores: three on the runner's four.
+Which files a shard runs is not vitest's own split (it sorts the paths' hashes and cuts them into
+equal counts, so adding or removing a file moves others between shards, and the counts ignore the
+files' times): the sequencer `ci/test-sequencer.ts` (`sequence.sequencer` in `vitest.config.ts`) keeps the files that
 two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/test-shards.tsv`:
 
 - The time table: the header `file<TAB>span_ms`, then one row per test file, its path relative to
-  `atlas/` (`/`-separated) and the milliseconds its shard's job took for it, the median over the
-  runs the table is taken from (below).
+  `atlas/` (`/`-separated) and the milliseconds the file took, the median over the runs the table is
+  taken from (below).
   A table that does not read (another header, a row without exactly two cells, a time that is not a
   non-negative integer, a path that is not relative, a file listed twice) fails every sharded run.
 - The table rule, for the files in the table: every row, longest first and equal times by the
@@ -2100,30 +2106,37 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   such runs since the test files last changed, else the latest three. Here a run counts once, by its
   latest attempt whose four vitest jobs passed: unlike for (a), its rerun is not another run. While
   there are not three such runs, wait for further push runs of `main`. Replace the whole table with
-  every test file of those runs, each at the median of its spans (five or three, an odd count: the
-  middle one, so one of the spans measured); do not edit single rows
+  every test file of those runs, each at the median of its times (five or three, an odd count: the
+  middle one, so one of the times measured); do not edit single rows
   (OD-D622, OD-D630; before them each table was taken from one run, the first table from a run of
   the pull request that brought in the four jobs, as `main` had none yet). A file's
-  span in a run: from the log of each vitest job (`gh api repos/<owner>/<repo>/actions/jobs/<job>/logs`),
-  the lines of its step 单元测试（第 i 片，共 4 片） (no prefix: each shard is a job of its own), ANSI
-  colour codes removed: a result line is `✓` (with `<n>ms`), `↓` (skipped) or `×`, followed by the
-  file's path relative to `atlas/` up to the first ` > `. Each shard runs one worker on the runner's two
-  cores, so a file's result lines are one block (check it). The span is the log time of the file's
-  last result line minus that of the previous file's last result line in the same shard (for a
-  shard's first file, its `RUN  v<version>` line): loading, the setup file, hooks and tests; a file
-  whose tests are all skipped keeps its span. Files of the same name in different directories are
-  separate rows. Check each run by itself (its four shards' sums of spans equal the Duration vitest
-  prints for each) and the runs together (they read the same files, and their heads have the same
-  test files, paths and contents). The table's rows are medians, so its shards' sums need not equal
-  any run's Duration: check instead that each row is the median of its file's
-  spans, as a second reading of the same logs gives it. A new table moves files between shards:
+  time in a run is the one vitest measured for it: when a test file ends, the reporter
+  `ci/test-times.ts` prints a line `test-time<TAB><file><TAB><ms>`, all the file's phases together
+  (preparing the worker, the environment, the setup file, loading, and the tests with their hooks;
+  not the start of the worker's process), also for a file whose tests are all skipped. So it does not
+  matter how many workers there are or which files run at once; the result lines of the verbose
+  reporter do not give it, since those of files that run at once are mixed. The rows of a shard, from
+  the log of its job:
+
+  ```sh
+  gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<job>/logs | awk -F '\t' '$1 ~ /test-time$/ { print $2 "\t" $3 }'
+  ```
+
+  Check each run by itself (its four shards have one line for each test file of its head, and none
+  for another; a shard's times add up to no more than the Duration vitest prints times the workers)
+  and the runs together (they read the same files, and their heads have the same
+  test files, paths and contents); and check that each row of the table is the median of its file's
+  times, as a second reading of the same logs gives it. The table in place was taken otherwise, on a
+  runner of two cores with one worker a shard, each file from the log times of its result lines. It
+  only divides the files among the shards, for which it still serves; the next refresh replaces the
+  whole of it. A new table moves files between shards:
   run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
   of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
   the table when (a) a shard's vitest seconds (the `vitest-<i>/4` line of its job's timings step)
   are above 540 on two complete runs of the same files (two push runs of `main` in a row with no
   test file changed between them, or a run and its rerun), or (b) on one such run the files not in
-  the table add up to more than 50 s in one shard (their spans, as above). It does so in a pull
+  the table add up to more than 50 s in one shard (their times, as above). It does so in a pull
   request of its own that names the runs it is taken from, as the next pull request it queues, under
   the owner's decision that set this rule (no new one), with a maintenance record that names those
   runs and the two runs after it. A table whose two runs after the refresh both had a shard above (a)
@@ -2132,7 +2145,7 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   after the refresh both had a shard above (a), the table is refreshed once more, from five runs of
   the same files once there are five; only when the five-run table's two runs after it both have a
   shard above (a) too does the timeout change as above (OD-D632). The author of a pull request that
-  adds test files names in its description each added file whose span (as above) exceeded 30 s on
+  adds test files names in its description each added file whose time (as above) exceeded 30 s on
   its last run before the queue, with the shard the hash rule puts it in and that shard's vitest
   seconds on that run.
 - The thresholds' basis: the vitest job's `timeout-minutes` (12, so 720 s) less its preparation (the
@@ -2144,14 +2157,17 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   a table taken from one run (on another run of the same files its shards came out up to 42 s above a
   quarter of the total), so that a shard at (a), plus that spread, plus (b) stays under 675 s (540 +
   42 + 50 = 632 s); a single new file of 30 s is three fifths of (b). With another timeout both are
-  computed again in this way (9 minutes gave 400 and 40 s), in the pull request that sets it. A
-  refresh balances the shards but does not shorten them: once a quarter of the table's total exceeds
-  (a), no table brings every shard under it, and the shard count or the timeout has to change
-  instead.
-- When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
-  had a shard above (a) on both of its two runs after the refresh (a table taken from three runs is
-  first refreshed once more from five, above), the koine project session raises
-  the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
+  computed again in this way (9 minutes gave 400 and 40 s), in the pull request that sets it. All
+  these readings are of the runner of two cores, with one worker a shard; on the present one of four a
+  shard takes less time than its files' times add up to. The thresholds stand as they are: (a) is read of a
+  shard's own seconds, and (b), a sum of files' times, is only reached the sooner. A
+  refresh balances the shards but does not shorten them: once a quarter of the table's total, divided by the
+  workers of a shard, exceeds (a), no table brings every shard under it, and the shard count or the timeout has
+  to change instead.
+- When the table cannot help: once a quarter of the table's total, divided by the workers of a shard,
+  exceeds (a), or a refreshed table had a shard above (a) on both of its two runs after the refresh
+  (a table taken from three runs is first refreshed once more from five, above), the koine project
+  session raises the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
   seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
   20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
   new one); when 20 minutes would not do, the shard count goes to the owner.
@@ -2160,13 +2176,13 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   seconds above 80% of its own timeout) because of a vitest job (one past its own line, or the
   longest job when the wall clock is past) is handled by the three bullets above, under the owner's
   decision that set this rule, with no new question: the maintenance record of the refresh or of the
-  new timeout names that run, and such a run that sets off none of them is only noted on DD-391, the
-  finding that tracks this line. A run past the line because of the job `extractor` is handled as its
+  new timeout names that run, and such a run that sets off none of them is only noted in a finding,
+  which the koine project session opens: a new one, or, while one about this line is not yet disposed
+  of, a note added to that one. A run past the line because of the job `extractor` is handled as its
   item under The workflow check, above, says (OD-D646); a run past it because of any other job, and
-  the shard count past 20 minutes, go to the owner as decision 7 says. Where the bullet above raises
-  the timeout, that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and
-  only rerun.
-- Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
+  the shard count past 20 minutes, go to the owner as decision 7 says.
+- Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`;
+  `tests/ci/test-times.test.ts`, the reporter in a vitest run of its own.
 
 ## Sessions
 
@@ -2445,7 +2461,11 @@ are in [deploy/README.md](deploy/README.md#tests).
   `criteria` to a decision the import holds, say) takes no number and needs no lease either:
   `corrects` is the seq of the decision's registration in force (the question, its last correction
   or the imported row), the decision is still open, and only the project session writes it
-  (koine/0.3/A05/T10 D3, DD-464). Kinds the page gives no guard have none. `batch.open` of a task
+  (koine/0.3/A05/T10 D3, DD-464). One without `corrects`, of a decision the event's group or main holds
+  already, asked, answered or imported, is refused before its number is looked at (`decision-exists`, as
+  a finding's `finding-exists`; the agent adds the seq it was registered at and whether the content is the
+  same): stored, it would open an answered decision again, its answer gone from the projection
+  (koine/0.4/A05/T01 D1, DD-476). Kinds the page gives no guard have none. `batch.open` of a task
   whose start is pending on a single record (`PlanView.singleStart`: a start claim pending on a path
   ending `-single.md`, from the facts index) opens its batch 1 without an effective start or a merged
   last record (ADR-0083 decision 4; koine/0.3/A03/T00 inventory no 31), only while no batch was
@@ -2467,7 +2487,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   outside; `tools/skills/` and `skills-live` are refused); `agent.ts` fills in `project`, `mode` (from
   the effectivity table, `effectivity.ts`), `source` (by channel: a session gets `session`, or
   `transcribed` for an answer and for an acknowledgement the sender transcribes), `actor`, `at`, `id`
-  and `expect`, judges the event with the guards, signs it (`sign.ts`: Ed25519 over the JCS text
+  and `expect`, judges the event with the guards and, a session's, by its cell texts (The writing tool,
+  below), signs it (`sign.ts`: Ed25519 over the JCS text
   without `seq`, `prev`, `hash` and `sig`) and posts it, or queues it while homelab is unreachable.
   It signs only with the key that the key directory of its koine clone's main names for the next seq
   (the one after its mirror's head; with no key in the directory yet, or one that does not load, it
@@ -2696,31 +2717,43 @@ session, and says nothing of the write that answer is about.
   (`nonconformance` in `ledger/import/answers.ts`; Import, below), or it is refused, by the preview as by
   `--write`: exit 1, naming the file, each key that does not keep it, with the question and the option it
   is of (`task missing or not text`, `answers item 2 lacks question, options`; one to a line), and what
-  to write for each. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
+  to write for each. A file whose `source` lacks one of its three keys, or has one empty, is not a converted
+  one: it may write no `原文无`, and is refused for the keys lacking too (`source lacks locator`;
+  koine/0.4/A05/T01 D1, DD-541). So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
   tool judges it before it asks the agent, so while the agent does not answer too. Only the file of a
   draft given now is read: those the ledger already names are not judged again, nor is the file of
   `task.pause` or `task.unpause`. What the owner said unasked is written with the same keys (`tool`
   `对话`, `options` `[]`):
   `tests/fixtures/ledger/owner-answers-owner-message.json` is a sample, its content invented.
-- The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
-  A draft the guards pass has the texts it puts into a status page's table cells checked too: a
-  finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
-  `finding.note`'s `text`, a decision's question, options and answer, each read as the extractor
-  reads a page. A line citation of a koine file without a commit (the extractor's `citationsOf`,
-  against the files of the koine main the agent read, `koine-main.ts`) and a link of `origin` that the
-  export's rendered page resolves to no file of that main (the extractor's reading of the page,
-  `pageForm` and `resolveLink`; a record not merged yet is cited by its pull request, not linked) are
-  refused, `cell-citation` or `cell-origin`, naming the field, its table and column (T12–T14) and
-  the citation or the path. A pipe GFM reads as a column break is not refused: the table escapes it
-  (Export and the key directory, below), and the preview shows the cell so written, under the
-  draft's line (`rewrites` with `--json`); the ledger keeps the text as written. The preview outside a
-  worktree checks them too, each draft as the project it declares (the guards judge nothing there), so
-  what a project session writes between two batches (koine's `metadata.md`, 写入者) is checked before it
-  waits. The local preview checks the same against its checkout's `origin/main`. `cell-origin`'s reason
-  names the main commit whose files were read: a record merged after it is refused until the agent's
-  clone (for the local preview, the checkout) has fetched. Only the preview checks: a draft sent to the
-  socket without the writing tool's preview, or one that waited from outside a worktree since before the
-  agent checked cell texts, is judged by the guards alone when it is signed.
+- The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine/0.4/A05/T01 D1; koine's
+  `metadata.md`, 发现, 格中文字). A draft the guards pass has the texts it puts into a status page's table
+  cells checked too: a finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
+  `finding.note`'s `text`, a decision's question, options and answer, each read as the extractor reads a
+  page. Refused, naming the field, its table and column (T12–T14) and the citation or the path:
+  - `cell-newline`: a line break (`\n`, `\r`), at which the table's row would end (DD-416);
+  - `cell-citation`: a line citation of a koine file without a commit (the extractor's `citationsOf`,
+    against the files of the koine main the agent read, `koine-main.ts`);
+  - `cell-origin` in `origin`, `cell-link` in any other cell (DD-415): a link that the export's rendered page
+    resolves to no file of that main (the extractor's reading of the page, `pageForm` and `resolveLink`; a
+    record not merged yet is cited by its pull request, not linked). An external link, one of an anchor alone
+    (`#…`) and what stands in code are not checked. The reason names the main commit whose files were read: a
+    record merged after it is refused until the agent's clone (for the local preview, the checkout) has fetched.
+
+  A pipe GFM reads as a column break is not refused: the table escapes it (Export and the key directory,
+  below), and the preview shows the cell so written, under the draft's line (`rewrites` with `--json`); the
+  ledger keeps the text as written. The agent checks a session's draft on each way it takes (DD-414):
+  - `preview`, and the preview outside a worktree (the guards judge nothing there), so what a project session
+    writes between two batches (koine's `metadata.md`, 写入者) is checked before it waits; the local preview
+    checks the same against its checkout's `origin/main`;
+  - `submit`, before anything is signed: the draft is refused and those after it are skipped, as after a guard's
+    refusal, so one sent to the socket without the writing tool's preview is checked all the same;
+  - `submit` from outside a worktree: one that does not pass, and none is queued; the reason says which
+    (`draft 1: …`, from 0);
+  - a draft that waited there unsigned, before it is signed: it leaves the queue and is told in `rejected`.
+
+  What the agent writes itself (the import, the reconciler, the export) is not checked. An event is checked
+  once, when it is written: not again when one that waited signed is posted, nor when the ledger is exported,
+  rebuilt or replayed.
 - The socket. `--socket` (`ATLAS_LEDGER_SOCKET`) and `--agent-user` (`ATLAS_LEDGER_AGENT_USER`, a user
   name or uid; a name is looked up with `id -u -- <user>`, so one that starts with `-` is a name, and
   a name of no user, or one id gives no whole number for, is a usage error, without what id writes on
@@ -2761,10 +2794,10 @@ session, and says nothing of the write that answer is about.
      `git fetch origin ledger && git grep -F <id> origin/ledger -- :/events`. Found, it is written.
   3. Not found, and nothing waiting: send it again under the same id, with the same command and
      `--id <id>`, or the same `submit --draft <file> --write`, whose file keeps its ids. (The tool
-     gives the ids outside a worktree, the preview there giving none.) It is stored once at most. A
-     guard may refuse it, of a fact the ledger holds already (`wait-set`): look for the id again. Of a
-     file with several drafts, take those found out of the file first: at one the ledger holds the
-     server refuses it, and the drafts after it are not sent.
+     gives the ids outside a worktree, the preview there giving none.) It is stored once at most: one the
+     ledger holds by now is refused, by a guard's reading as `id-stored`, which says that it is written and
+     at which seq (koine/0.4/A05/T01 D1), else by the server. Of a file with several drafts, take those
+     found out of the file first: at one the ledger holds, the drafts after it are not sent.
 
   `take` and `flush` are run again: a number taken without an answer goes unused.
 - Answered `internal` (`AgentFailed`; DD-460; koine/0.3/A05/T10 D2). The agent failed on a `submit`
@@ -2786,6 +2819,10 @@ session, and says nothing of the write that answer is about.
   same command compares. A refusal told later says the same under its line, by type and subject only:
   the agent keeps no more of the refused one. The tool shows the payload held, and the session
   compares it, the project, the mode, `note` and `corrects`: written before only if all are the same.
+  A guard may refuse the draft before the server sees it (a decision registered already, say): the agent
+  then says itself that it is the same event (`id-stored`, with the seq; koine/0.4/A05/T01 D1). It says so in
+  the preview, before anything is sent: exit 0 when that draft is the only one, else exit 1, none of the
+  file's drafts being sent, those before it neither; take that one out of the file and send it again.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`
@@ -2807,8 +2844,11 @@ session, and says nothing of the write that answer is about.
   opening braces.
   `id verify [--rev <rev>] [--base <rev>]` lists, before a merge, the numbers the branch uses first
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
-  that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
-  `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
+  that leave an earlier number free (exit 1 on any). Of a prefix whose numbers the ledger gives, its project
+  in 台账 in the effectivity table (`ADR`: the five projects that share it), it names no number and says to
+  take one from the lease, `take <prefix> --write`: the ledger may have given the next after git's largest,
+  which may itself be an example on a page (koine/0.4/A05/T01 D1, DD-533). What the ledger's main group
+  holds in the checkout's `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
   there, by an event or by a row imported at its project's cutover, which is the same one on both sides
   (the imported rows of a project not switched yet, or rolled back, do not count: git alone decides there);
   an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
@@ -3281,6 +3321,33 @@ stand-in gives `ETag`s and answers `304`. `fail`, when it is there, answers ever
 (all of them without one): a rate limit, a refused token, an error. The ready line names `hooks`, the hooks port's
 URL, and `hooksSecret`, the file with the secret a delivery is signed with; the head of `test-service.ts` has the
 `curl` command. With `--poll 3600` a round that comes sooner was woken.
+
+A project in 台账 needs a seed and a `--state` of its own with `--reconcile` (DD-437). By default its row
+reads 台账, and the import takes only the rows in 影子 or 已回退; and its current stage's status page in this
+checkout is the pointer page, which has no tables. So nothing of it is imported: its `decisions.tsv` and
+`findings.tsv` in the export have only the header, and an extractor that reads that export reports two
+`join-dangling-ref` warnings (`adr.concludes`, `record.resolves`) that the change under test did not cause.
+Start the service with these projects in 影子 and, as the seed, this checkout's files with each pointer page
+replaced by the rendered page of the ledger in production, `snapshot/<project>-<stage>/status.md` on the branch
+`ledger`, which has the form of a status page, and with `IN PROGRESS` back in the overview for 见台账, which only
+a project in 台账 may read. From the checkout's top level, in bash, after `git fetch origin`; `SEED` and `DIR` are
+absolute paths of new directories, `DIR` a short one:
+
+```sh
+mkdir "$SEED" && git archive HEAD progress/README.md progress/projects plans | tar -x -C "$SEED"
+states=()
+while IFS=: read -r project stage; do
+  git show "origin/ledger:snapshot/$project-$stage/status.md" > "$SEED/progress/projects/$project-$stage.md"
+  states+=(--state "$project:$stage:影子")
+done < <(awk -F ' *[|] *' '/^## /{ t = ($0 == "## 台账生效表") } t && $4 == "台账" { print $2 ":" $3 }' docs/governance/tracking.md)
+sed -i.bak 's/ | 见台账 | / | IN PROGRESS | /' "$SEED/progress/README.md"
+cd atlas && npm run -s ledger:test-service -- --dir "$DIR" --reconcile --seed "$SEED" "${states[@]}"
+```
+
+The `--state` values take the place of all rows of the table, so every project whose numbers the test's records
+name is given one, as here: the test ledger knows no number of a project left out, and a record that names one
+is refused (`ledger-ref-unknown`).
+
 Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository),
 `test-service.test.ts` and `inbound-service.test.ts`.
 
@@ -3745,7 +3812,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   given, then the smallest path), the rest `duplicate`, and with different bytes, the id not in the
   manifest, all are `conflict`; last, whether it keeps the key table (required keys, `number` a list
   or `-`, each answer's `header`, `question`, `options` and `answer`, each option's `label` and
-  `description`; `原文无` only in a converted file), its `reason` naming every key that does not (in
+  `description`; `原文无` only in a converted file, one whose `source` has `path`, `locator` and `sha256`,
+  none empty: DD-541), its `reason` naming every key that does not (in
   `answers` with the question's and the option's place, from 1), joined by `; `. A file names the
   decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that
@@ -4415,6 +4483,19 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   decision the ledger answered, else by hand at the head (else `doc-unreachable`). Step 1 renders the
   stage the row names: after the project has instantiated its next stage a rollback by the command is
   not supported (OD-D643, 0.3's DD-400).
+- The floors, before the rollback pull request is merged (DD-533). The mirror reads its merge commit as the
+  import does (Import, `mirror.ts`), so the project is imported again there, and at each commit after it. The
+  floor of a prefix is then the largest number of it written anywhere under `progress/`, `plans/` and `docs/`
+  (`floors` in `importer.ts`), a number a page writes as an example included (as the four-digit ones of
+  koine's `metadata.md`, 引用的写法). Look at them first: run the command of Import on the pull request's
+  head (`--rev <head> --project <key> --out <new dir>`). No report has a table of them: they are in its
+  `events.jsonl`, the `genesis` events whose `payload.fact` is `id.floor`, with `prefix` and `max` in
+  `payload.value`, and in `payload.source` the line that `max` stands on. When that line is an example, write
+  the example without a number of the project's prefix, in the rollback pull request or before it, and run
+  the command again (koine's own in `metadata.md` together with the case of `tests/ledger/guards.test.ts` that
+  reads them). After the merge it is too late: a floor in the ledger is only raised (`write.ts`), the
+  leases of the next cutover start after it, the numbers below it that were never given stay unused, and
+  a reference to one of them passes as one given.
 - The checks of the rollback pull request, and of those after it (koine/0.3/A04/T07 D3): the gate on
   bare references does not judge the status page and the milestone pages it writes back (Use, the
   gate; 0.3's DD-467), and `finding-severity` not the low findings the ledger took while the project was

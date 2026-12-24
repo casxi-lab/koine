@@ -8,7 +8,7 @@
 # 抽取器的新进程全量相比。cases 勾选时，走完各次合并之后再走 progress/data/koine-0.4/a00-t02-cases.tsv 的各种改动，
 # 各从最后一次合并接着读一次，也分给各个作业；最后一步 rebuild 把 krepi 克隆的一份副本删掉、在原处重新克隆再读
 # （atlas/ci/rebuild.ts），检出与各克隆不动。用例的提交只写进本次的检出与克隆，不推送。只读：检出不留凭据，
-# 四个公开的实现仓库不带凭据克隆。私有仓库不读，指向它们的引用因此不在这里对照。action 按完整提交 SHA 钉住，
+# 公开的实现仓库不带凭据克隆。私有仓库不读，指向它们的引用因此不在这里对照。action 按完整提交 SHA 钉住，
 # 注释写版本。
 name: incremental
 
@@ -77,12 +77,15 @@ jobs:
             (cd "$atlas" && npm ci --ignore-scripts --no-audit --no-fund)
           done
 
-      # 与 ci-extract 相同的四个公开仓库（atlas/ci/main.ts 的 CLONED）；koine 就是检出本身。
+      # 与 ci-extract 相同的公开实现仓库（atlas/extractor/lib/repos.ts 的 PUBLIC_REPOS，取运行所在提交的；取不到就失败）；
+      # koine 就是检出本身。
       - name: 备好要读的仓库
         run: |
+          keys=$(cd atlas && npx tsx -e 'import { PUBLIC_REPOS } from "./extractor/lib/repos.ts"; console.log(PUBLIC_REPOS.join(" "));')
+          test -n "$keys"
           mkdir "$RUNNER_TEMP/repos"
           ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
-          for key in krepi kalyx kosmo kyto; do
+          for key in $keys; do
             git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
           done
 

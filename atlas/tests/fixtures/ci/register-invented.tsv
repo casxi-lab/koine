@@ -1,9 +1,4 @@
 code	source	message	finding	date
-repo-missing	-	repository kamp not found at <work>/repos/kamp	DD-116	2026-11-25
-repo-missing	-	repository krino not found at <work>/repos/krino	DD-116	2026-11-25
-repo-missing	-	repository kyklo not found at <work>/repos/kyklo	DD-116	2026-11-25
-repo-missing	-	repository casxi-cas not found at <work>/repos/casxi-cas	DD-116	2026-11-25
-repo-missing	-	repository casxi-system not found at <work>/repos/casxi-system	DD-116	2026-11-25
 plan-missing	casxi-build:plans/roadmap.md	plans/roadmap.md is missing	DD-115	2026-11-25
 readme-missing	casxi-build:progress/README.md	progress/README.md does not exist	DD-115	2026-11-25
 doc-frozen-basis	casxi-build:README.md	README.md:#: links to archive/plans/archive/system.md (archived) without a pinned commit; pin it (https://github.com/casxi-lab/koine/blob/<commit>/<path>, or koine@<commit>:<path>)	DD-115	2026-12-22

@@ -194,7 +194,7 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
   }
 }
 
-/** A decision as decision.open's correction reads it: in the event's group, else in main (a shadow trial on a decision main holds; as findingOf). */
+/** A decision as decision.open reads it: in the event's group, else in main (a shadow trial on a decision main holds; as findingOf). */
 const decisionOf = (ctx: GuardContext, g: Group, id: string): Decision | undefined => own(g.decisions, id) ?? own(ctx.state.groups.main.decisions, id);
 
 function answered(g: Group, decision: unknown): GuardRefusal | null {
@@ -256,15 +256,17 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
       return tri(closed, ctx.plan, `whether ${ev.project}'s stage is closed`) ?? refuse('void-too-early', `numbers are void only after ${ev.project}'s stage closes or rolls back`);
     }
     case 'decision.open': {
+      const d = decisionOf(ctx, g, ev.subject);
       if (ev.corrects !== undefined) {
         // A registration corrected (its tasks and criteria added; koine/0.3/A05/T10 D3) takes no number: it
         // names the registration in force, the decision.open, its last correction or the imported row, whose
         // number may be older than any lease; and only while the decision is open, so that no answer is lost.
-        const d = decisionOf(ctx, g, ev.subject);
         if (!d) return refuse('no-such-decision', `${ev.subject} is not in the ledger`);
         if (d.state !== 'open') return refuse('decision-not-open', `${ev.subject} is answered: its registration is not corrected`);
         return d.seq === ev.corrects ? null : refuse('not-the-registration', `${ev.subject}'s registration in force is seq ${d.seq}, not ${ev.corrects}`);
       }
+      // Registered again, an answered decision would read open, its answer lost (DD-476); as finding-exists.
+      if (d) return refuse('decision-exists', `${ev.subject} is registered; a correction carries corrects`);
       return newNumberGuard(g, ev);
     }
     case 'decision.answer': {
