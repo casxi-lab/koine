@@ -19,6 +19,7 @@ type Ledger = {
   inLedgerMark(docPath: string | undefined, id: string, info: LedgerInfo | undefined): string | undefined;
   cellSrc(e: Row): { path: string; sha?: string } | undefined;
   statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
+  sourcePageAt(e: Row | { kind: 'task'; project: string; src?: SourceRef }, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
 };
 /** What of a finding or a decision says where its row is. */
 type Row = { kind: 'finding' | 'owner-decision'; project: string; src?: SourceRef; version?: string; ledger?: { seq?: number; stage?: string } };
@@ -106,6 +107,14 @@ describe('where the row of a finding or a decision is (0.3\'s DD-502)', () => {
     // a row read from a status page: that page at every step, an archived one too
     expect(statusPageAt({ kind: 'finding', project: 'kosmo', src: page }, '2026-12-25T00:00:00Z', docs)).toBe('progress/projects/kosmo-0.1.md');
     expect(statusPageAt({ kind: 'finding', project: 'cas', src: at('archive/progress/projects/cas.md', main) }, undefined, docs)).toBe('archive/progress/projects/cas.md');
+  });
+
+  it('the page of an entity\'s history: that one for a finding or a decision, another entity\'s source', async () => {
+    const { sourcePageAt } = await ledger();
+    const docs = [{ path: 'progress/projects/koine-0.3.md', created: { t: '2026-12-03T00:00:00Z', commit: main } }];
+    const src = at('snapshot/koine-0.3/status.md');
+    expect((['finding', 'owner-decision'] as const).map(kind => sourcePageAt({ kind, project: 'koine', src }, '2026-12-10T00:00:00Z', docs))).toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.3.md']);
+    expect([sourcePageAt({ kind: 'task', project: 'koine', src: at('plans/koine-0.3.md', main) }, '2026-12-10T00:00:00Z', docs), sourcePageAt({ kind: 'task', project: 'koine' }, '2026-12-10T00:00:00Z', docs)]).toEqual(['plans/koine-0.3.md', undefined]);
   });
 });
 

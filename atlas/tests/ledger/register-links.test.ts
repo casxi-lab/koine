@@ -26,7 +26,7 @@ type Src = { path: string; sha?: string } | undefined;
 const load = <T>(file: string) => import(/* @vite-ignore */ path.join(SRC, file)) as Promise<T>;
 const site = async () => ({
   ...await load<{ buildAtlas(core: Core): AtlasLike }>('data/atlas.ts'),
-  ...await load<{ cellSrc(e: Row): Src; statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string }>): string | undefined }>('lib/ledger.ts'),
+  ...await load<{ cellSrc(e: Row): Src; sourcePageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string }>): string | undefined }>('lib/ledger.ts'),
   ...await load<{ askedSrc(e: OwnerDecision): Src }>('lib/entity.ts'),
   ...await load<{ pathUrl(repo: string, sha: string | undefined, file: string, repos: unknown): string }>('lib/github.ts'),
   ...await load<{ makeLinkRewriter(atlas: AtlasLike, docPath: string | undefined, repo: string, sha: string | undefined): (url: string, text?: string) => { href: string; internal: boolean } | undefined }>('components/markdown/MarkdownView.tsx'),
@@ -104,7 +104,7 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
     for (const b of [current, left]) {
       const docs = [...s.buildAtlas(b.core).docs.values()];
       const steps = registers(b.core).flatMap(e => [...(e.addedIn ? [e.addedIn] : []), ...(e.stateHistory ?? []), ...(e.removedIn ? [e.removedIn] : [])]
-        .map(x => ({ id: e.id, commit: x.commit, page: s.statusPageAt(e, x.t, docs) })));
+        .map(x => ({ id: e.id, commit: x.commit, page: s.sourcePageAt(e, x.t, docs) })));
       expect(steps.length).toBeGreaterThan(10);
       expect(steps.filter(x => x.page === undefined || !holds(x.commit, x.page))).toEqual([]);
       // an imported row was on the page it was added to
@@ -126,10 +126,16 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
     }
   });
 
-  it('no page of the site resolves the links of such a cell from the row\'s source', () => {
+  it('every page of the site resolves the links of such a cell by cellSrc or askedSrc, and the history panel its pages by sourcePageAt', () => {
     const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.tsx'));
+    const source = (f: string) => readFileSync(path.join(SRC, f), 'utf8');
     // `f` is a finding's name in every page; the other fields are no other entity's
-    const cell = /<MarkdownView text=\{(?:(f)\.text|(\w+)\.(?:owner|sourceText|question|concerns|recommendation|decidedText))\b[^>]*? docPath=\{(?:\1|\2)\.src\?\.path\}/g;
-    expect(files.flatMap(f => [...readFileSync(path.join(SRC, f), 'utf8').matchAll(cell)].map(m => `${f}: ${m[0]}`))).toEqual([]);
+    const cell = /^(?:f\.text|\w+\.(?:owner|sourceText|question|concerns|recommendation|decidedText)\b.*|questionRest\(\w+\)!|concerns)$/;
+    const shown = files.flatMap(f => [...source(f).matchAll(/<MarkdownView\b[\s\S]*?\/>/g)].map(([element]) => ({
+      file: f, text: /\btext=\{([^}]*)\}/.exec(element)?.[1] ?? '', docPath: /\bdocPath=\{([^}]*)\}/.exec(element)?.[1],
+    }))).filter(x => cell.test(x.text));
+    expect(shown.length).toBeGreaterThanOrEqual(18);
+    expect(shown.filter(x => !/^(?:cellSrc|askedSrc)\(\w+\)\?\.path$/.test(x.docPath ?? ''))).toEqual([]);
+    expect(source('views/timeline/EntityTimeline.tsx')).toContain('const srcPath = sourcePageAt(e, it.t, atlas.docs.values());');
   });
 });
