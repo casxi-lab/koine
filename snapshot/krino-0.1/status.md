@@ -32,7 +32,7 @@
 | krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-h00-t00-close](../../progress/history/krino/2026-12-22-h00-t00-close.md) |
-| krino/0.1/H00/T01 | PLANNED | NOT RUN | 批 1（opened） |
+| krino/0.1/H00/T01 | PLANNED | NOT RUN | 批 1（review） |
 | krino/0.1/H01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工 |
