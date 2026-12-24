@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { noteTaskText, UNREWRITTEN_STATUS_PAGES } from '../../extractor/sources/stage-pages.ts';
 import type { ProjectId } from '../../shared/model.ts';
 import {
-  FIXTURE_MIGRATION, FIXTURE_OVERVIEW, KOINE_FIXTURE_OVERVIEW, KOINE_OVERVIEW, KOSMO_DEPTH_LIMIT, KOSMO_OVERVIEW, KOSMO_ROW, KYTO_FIXTURE_OVERVIEW,
+  depthTable, FIXTURE_MIGRATION, FIXTURE_OVERVIEW, KOINE_FIXTURE_OVERVIEW, KOINE_OVERVIEW, KOSMO_DEPTH_LIMIT, KOSMO_OVERVIEW, KOSMO_ROW, KYTO_FIXTURE_OVERVIEW,
   MIGRATION, OVERVIEW, PLAN, README, README_TABLE, ROWS_FIXTURE_PLAN, ROWS_FIXTURE_STATE, ROWS_PLAN, ROWS_README, ROWS_RULE, ROWS_STATE,
   SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00, SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00,
   SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README, SPLIT_STATE_F00, SPLIT_STATE_V00, STATE, STATUS_HEADER,
@@ -184,7 +184,7 @@ describe('PerformanceMilestone', () => {
 
   it('failed milestone', () => {
     const t = new Tree([['plans/kosmo-0.2.md', PLAN_TEXT], ['progress/projects/kosmo-0.2.md', STATE_TEXT],
-      [KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n`], [README, `# 进度总览\n\n${README_TABLE}${KOSMO_ROW}`]], 'kosmo');
+      [KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`], [README, `# 进度总览\n\n${README_TABLE}${KOSMO_ROW}`]], 'kosmo');
     expect(t.errors()).toEqual([]);
     t.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/P00 | COMPLETE | FAILED |', '| kosmo/0.2/P00 | COMPLETE | PASS |');
     expect(t.errors()).toEqual([`progress/projects/kosmo-0.2.md:5: kosmo/0.2/P00 is COMPLETE PASS, but its tasks give COMPLETE FAILED ${ROWS_RULE}`]);
@@ -312,7 +312,7 @@ describe('NextSteps', () => {
       '| kosmo/0.2/P00 | COMPLETE | FAILED | 性能实验；2 个任务；T00、T01 COMPLETE |', '| kosmo/0.2/P00/T00 | COMPLETE | PASS | D1 勾选 |',
       '| kosmo/0.2/P00/T01 | COMPLETE | FAILED | 候选被否决 |', '',
     ].join('\n')}\n## 下一步\n\n${items}`);
-    t.write(KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n`);
+    t.write(KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`);
     t.replace(README, '| casξ · koine |', `${KOSMO_ROW}| casξ · koine |`);
     expect(t.errors('kosmo')).toEqual(['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)']);
   });
@@ -368,7 +368,7 @@ describe('ActiveSlotCount', () => {
     t.replace(README, '| casξ · koine |', `| casξ · ${project} | IN PROGRESS | [${project} 0.2 状态](projects/${project}-0.2.md) |\n| casξ · koine |`);
     return t.errors(project);
   }
-  const kosmo = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kosmo', 'F', `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n`, count, items, slots);
+  const kosmo = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kosmo', 'F', `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`, count, items, slots);
   const kyto = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kyto', 'E', KYTO_FIXTURE_OVERVIEW, count, items, slots);
 
   it('without the section three slots and two more', () => {

@@ -433,7 +433,7 @@ describe('ADR numbers (rows 37, 43)', () => {
     const rows = { ...five, krino: '台账' }, stages = { kzeta: '0.1' };
     const w = world(rows, { ledger: [...LEDGER, floor('koine', 'ADR', 83)] });
     const founding = (heads: string[]) => ({
-      'docs/governance/metadata.md': METADATA.replace(/^\| `krino` \| krino \|.*$/m, l => `${l}\n| \`kzeta\` | kzeta | \`ZD\` | \`Z\` | \`H\` | \`[A-Z]{1}[0-9]{2}\` |`),
+      'docs/governance/metadata.md': METADATA.replace(/^\| `krino` \| krino \|.*$/m, l => `${l}\n| \`kzeta\` | kzeta | \`ZD\` | \`Z\` | \`H\` | \`[A-Z]{1}[0-9]{2}\` | 否 |`),
       'docs/governance/tracking.md': tracking({ ...rows, kzeta: '台账' }, stages),
       'progress/projects/kzeta-0.1.md': POINTERS['progress/projects/krino-0.1.md'].replaceAll('krino', 'kzeta'),
       'progress/history/kzeta/2026-12-06-founding.md': record({ kind: 'founding', date: '2026-12-06', projects: ['kzeta'], findings: ['ZD-01'], resolves: ['OD-Z01'], adrs: ['ADR-0100'] }, `# kzeta 立项\n\n登记了 ZD-01，决定见 OD-Z01。\n`),

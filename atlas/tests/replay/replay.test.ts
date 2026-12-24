@@ -35,7 +35,7 @@ const PROJECT_PLAN = text([
   '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
   '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |',
   // Guardrail 9, which the stage checks read (extractor/sources/stages.ts).
-  '', '链深只计未完成任务、含自身，链深上限为 13。',
+  '', '链深只计未完成任务、含自身，链深上限为 13。', '', '#### 链深上限', '', '| 链深上限 | 说明 |', '| --- | --- |', '| 13 | — |',
 ]);
 const ROWS: Record<number, string> = {
   0: `| ${T(0)} | 基座 | — | D1：照 ADR-0001，见 [提案](../docs/proposals/p.md)。 | — | S；1 PR |`,

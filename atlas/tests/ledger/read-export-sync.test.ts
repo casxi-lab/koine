@@ -15,6 +15,7 @@ import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { depthTable } from '../stages/fixture.ts';
 import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, pointerPage, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
@@ -166,7 +167,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
   const T04 = 'koine/0.4/G00/T03';
   /** koine switched at 0.3 and exported, the ADR and the record (naming `named`) merged, then 0.4 instantiated, its G00/T03 on `dep`. */
   async function left(dep: string, named: readonly string[] = NAMED): Promise<{ r: ReadRepo; a: string; drafts: ReturnType<typeof sinceCutover>; base: string; next: string }> {
-    const r = repo({ koine: ['0.3', '影子'] }, { 'plans/koine.md': '# koine 交付计划\n\n链深上限为 2。\n', 'plans/koine-0.3.md': stagePlan('0.3', { 'koine/0.3/G00/T04': DONE }) });
+    const r = repo({ koine: ['0.3', '影子'] }, { 'plans/koine.md': `# koine 交付计划\n\n链深上限为 2。\n${depthTable(2)}`, 'plans/koine-0.3.md': stagePlan('0.3', { 'koine/0.3/G00/T04': DONE }) });
     const a = r.git('rev-parse', 'HEAD').trim();
     const c = r.cutover('koine');
     const drafts = sinceCutover(c);

@@ -34,7 +34,7 @@ describe('the projects of the key table', () => {
   });
 
   it('follow the table: a project founded later is read as founded, in the table\'s order', () => {
-    const text = SPEC_PAGE_TEXT.replace('| `kyklo` | kyklo | — | — | — | — |', '| `kyklo` | kyklo | `ZD` | `Z` | `E`、`C` | `[A-Z]{1}[0-9]{2}` |');
+    const text = SPEC_PAGE_TEXT.replace('| `kyklo` | kyklo | — | — | — | — | — |', '| `kyklo` | kyklo | `ZD` | `Z` | `E`、`C` | `[A-Z]{1}[0-9]{2}` | 否 |');
     expect(text).not.toBe(SPEC_PAGE_TEXT);
     const spec = parseTableSpec(text, ctx).spec!;
     expect(foundedProjects(spec)).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto', 'kyklo', 'koine']);
