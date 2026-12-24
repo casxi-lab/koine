@@ -40,7 +40,7 @@
 | koine/0.4/A05/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-24-a05-t02-single](../../progress/history/koine/2026-12-24-a05-t02-single.md) |
 | koine/0.4/A05/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a05-t03-close](../../progress/history/koine/2026-12-24-a05-t03-close.md) |
 | koine/0.4/A05/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t04-close](../../progress/history/koine/2026-12-24-a05-t04-close.md) |
-| koine/0.4/A05/T05 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（implementing）；[2026-12-24-a05-t05-batch2](../../progress/history/koine/2026-12-24-a05-t05-batch2.md) |
+| koine/0.4/A05/T05 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（review）；[2026-12-24-a05-t05-batch2](../../progress/history/koine/2026-12-24-a05-t05-batch2.md) |
 | koine/0.4/A05/T06 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-24-a05-t06-start](../../progress/history/koine/2026-12-24-a05-t06-start.md) |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/G00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-24-g00-t00-close](../../progress/history/koine/2026-12-24-g00-t00-close.md) |
@@ -205,6 +205,7 @@
 | DD-563 | 2026-12-24 | OPEN | koine/0.4/A05/T01 批 3 写作时读代码得出 | （中）台账复核（koine@ee5944ea4:atlas/ledger/review/review.ts:394）重放导出时，克隆里的 main 若比导出旧、导出里又有 main 的键表还没有的新项目的事件，重放会抛错、以 3 退出，前面已经查出的问题也报不出来。与 DD-529 是同一个毛病，那一条只写了回退与重建两处。定时复核每次都取全部分支，平时碰不到；没有实测。 | 复核也改用宽读的重放（koine/0.4/A05/T01 为 DD-529 所改的读法），并让重放抛错时仍把前面查出的问题写进报告；各加一例。由下一个改 atlas/ledger/review 的任务承接。 | — |
 | DD-564 | 2026-12-24 | OPEN | koine/0.4/A01/T01 批 2 备稿 | （中）“下一步”函数给“已告知 n/m”（规则 12）时，拿告知的 `about` 与任务编号比（koine@3041e673d:atlas/shared/ledger/next.ts 的 `nextSteps`）；台账里 `shared-page` 的告知 `about` 全是 PR（到 seq 13022 共 175 条，没有一条等于任务编号），所以它在真实数据上总是空的。用例用的是 `about` 等于任务编号的造例，没有发现。只少显示一句，不影响给哪一步。 | 投影的 `Notice` 记下事件的主体（任务），函数照主体对任务；或由调用者给出 PR 所属的任务。加一例 `about` 为 PR 的用例。由 koine/0.4/A02/T01（推进卡的按钮，用同一个函数）或下一个改 next.ts 的任务承接。 | — |
 | DD-565 | 2026-12-24 | OPEN | koine/0.4/A01/T01 批 1 写作报告 | （中）一批还在做、先合并了一份同批号的决定记录时，“下一步”函数当这一批已做完：给“开下一批”而不是“在途”。原因是 `recordMerged`（koine@3041e673d:atlas/shared/ledger/next.ts）把任何写了这个批号的记录（批次、关闭、停止、决定、单份）都算作这一批的记录；守卫 `previousRecordMerged` 用同一个函数，这时 `batch.open` 也会放行。在构造的例子上复现过，台账里现在没有实例。 | 决定记录不算这一批的记录已合并，除非这个批号只有决定记录；守卫与函数各加一例。守卫在台账代理里，要重装才生效。由 koine/0.4/A02/T01 或下一个改守卫的任务承接。 | — |
+| DD-566 | 2026-12-24 | OPEN | `koine/0.4/A05/T05` 批 3（端到端清单的运行 51656817465，探测 koine#1926） | （中）从列表点进实体页，在实体页显示出来之前就点侧栏回同一个列表，列表回到顶上，不恢复原来的位置，历史里也没有留下这次点过的实体页。原因：实体页懒加载时地址已变、画面仍是旧列表，侧栏的链接照上一次渲染的地址判断自己指向当前页，react-router 8.5.1 于是把导航当成替换；列表对替换不恢复位置（`koine@/Volumes/Repository/projects/calculator/worktrees/koine/0.4-a05-t05-shards/40695ff12tlas/src/views/lists/scroll.ts:91`）。等实体页显示之后再点，位置照常恢复。CI 上重复 360 次碰到 24 次，都是这一种；与 koine#1903 无关。端到端用例因此先等列表离开画面再点（koine#1928）。 | 与 DD-561 同类（照上一次渲染的地址判断），做它那个共用钩子时一并看：侧栏的链接以当前地址判断是不是替换；不值得单独做。 | — |
 
 ### 已处置
 
