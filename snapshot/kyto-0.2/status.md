@@ -50,7 +50,7 @@
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | 批 2（ready）；[2026-12-24-h01-t00-batch1](../../progress/history/kyto/2026-12-24-h01-t00-batch1.md) |
+| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 2（ready）；[2026-12-24-h01-t00-decision](../../progress/history/kyto/2026-12-24-h01-t00-decision.md) |
 | kyto/0.2/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H02/T00 | PLANNED | NOT RUN | 未开工 |
@@ -101,12 +101,12 @@
 | OD-M44 | 2026-12-24 | 买 Siglent SDM3055，并提高第一次采购的总上限（推荐项；数额见回答文件），DM858 留作第二台、只作观察 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M45 | 2026-12-24 | 批准 ADR-0120 的全文（推荐项） | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M46 | 2026-12-24 | 现在就设（推荐项）；只授权这一次改动，以后拿掉或再改另问 | — |
-| OD-M47 | 2026-12-24 | embassy（不是推荐项）；rp235x-hal、rp2040-hal 加 usb-device 作后备，改用后备要停下报负责人 | — |
-| OD-M48 | 2026-12-24 | 试验用的板都按版本问一次（推荐项）：写明版本、映像的 SHA-256 与哪几块板；装进整机的键盘控制器仍每次都问 | — |
-| OD-M49 | 2026-12-24 | 用 pid.codes 的内部测试编号（推荐项）；任何实物交给外人之前先换正式编号，到时再问 | — |
-| OD-M50 | 2026-12-24 | 批准 ADR-0123 的全文（推荐项），取 embassy 的版本；同时批准 0.2 计划的三处改动 | — |
+| OD-M47 | 2026-12-24 | embassy（不是推荐项）；rp235x-hal、rp2040-hal 加 usb-device 作后备，改用后备要停下报负责人 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
+| OD-M48 | 2026-12-24 | 试验用的板都按版本问一次（推荐项）：写明版本、映像的 SHA-256 与哪几块板；装进整机的键盘控制器仍每次都问 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
+| OD-M49 | 2026-12-24 | 用 pid.codes 的内部测试编号（推荐项）；任何实物交给外人之前先换正式编号，到时再问 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
+| OD-M50 | 2026-12-24 | 批准 ADR-0123 的全文（推荐项），取 embassy 的版本；同时批准 0.2 计划的三处改动 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
 | OD-M51 | 2026-12-24 | 这一版不再逐批问，由会话定（推荐项）：一般写、审、核对各 1 个，计划写了要更多人审的照计划，派了几个都记进台账；换到下一版时再问。这一题由 Koine 0.4 一并问，回答文件第 4 题 | — |
-| OD-M52 | 2026-12-24 | 24 小时内自行推进决定和合并，不必逐项问（到 2026-12-25T14:48:53Z）；会话读作不含采购、对外联系、仓库设置、写入板子与投板 | — |
+| OD-M52 | 2026-12-24 | 24 小时内自行推进决定和合并，不必逐项问（到 2026-12-25T14:48:53Z）；会话读作不含采购、对外联系、仓库设置、写入板子与投板 | [2026-12-24-h01-t00-decision](../../progress/history/kyto/2026-12-24-h01-t00-decision.md) |
 
 ## 发现登记
 
