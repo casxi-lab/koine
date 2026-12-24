@@ -11,11 +11,21 @@ import type { BoardLive } from './steps.ts';
 
 /** The checks of one commit; `failed`: the names of the first ones of `failures`. */
 export interface Checks { total: number; running: number; failed: string[]; failures: number; cancelled: number }
-export interface TopicPull { repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks }
+export type RunState = 'running' | 'passed' | 'failed' | 'cancelled' | 'skipped';
+/** `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side. */
+export interface TopicPull {
+  repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks;
+  runs?: [name: string, state: RunState][]; more?: number; review?: 'approved' | 'changes_requested';
+}
+/** A pull request from a fork: its number, and how many checks of each kind. No word of it comes, for a stranger wrote them. */
+export interface TopicFork { repo: string; number: number; state: 'open' | 'draft'; checks: { total: number; running: number; failed: number; cancelled: number } }
 export interface GithubTopic {
   state: 'ok' | 'empty' | 'unusable';
   repos: { repo: string; checks: boolean }[];
   pulls: TopicPull[];
+  forks?: TopicFork[];
+  /** How many more of them there are. */
+  moreForks?: number;
   mains: { repo: string; head: string; checks: Checks }[];
 }
 
@@ -44,7 +54,7 @@ export function githubOf({ phase, heard, topics }: Pick<BoardLive, 'phase' | 'he
 export const repoName = (repo: string): string => repo.slice(repo.indexOf('/') + 1);
 
 /** The bundle's key of a repository (koine's is `casxi-build`). */
-function repoKey(atlas: Atlas, repo: string): string {
+export function repoKey(atlas: Atlas, repo: string): string {
   const full = repo.toLowerCase();
   return atlas.core.repos.find(r => `${r.owner}/${r.name}`.toLowerCase() === full)?.key ?? normRepo(repoName(repo));
 }

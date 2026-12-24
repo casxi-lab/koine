@@ -26,6 +26,7 @@ lists.spec.ts
 live.spec.ts
 palette-touch.spec.ts
 palette.spec.ts
+prs-live.spec.ts
 refresh.spec.ts
 roadmap.spec.ts
 smoke.spec.ts

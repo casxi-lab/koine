@@ -31,14 +31,14 @@ import { parseArgs } from 'node:util';
 import type { Page } from '@playwright/test';
 import { ask, peerReading } from './write/client.ts';
 
-const ATLAS = fileURLToPath(new URL('..', import.meta.url));
-const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
+export const ATLAS = fileURLToPath(new URL('..', import.meta.url));
+export const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
 const SHORT = 4000;
 const LONG = 27_000;
 /** Milliseconds the page may take to load, and the last event to arrive. */
-const LIMIT = 60_000;
+export const LIMIT = 60_000;
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** The pause in milliseconds before each of `n` events, from `seed` (mulberry32). */
 export function pauses(seed: number, n: number): number[] {
@@ -70,7 +70,7 @@ export function percentile(ms: readonly number[], p: number): number {
 }
 
 /** Upload the bundle in `source` as the pusher does. */
-async function upload(server: string, token: string, source: string, dir: string): Promise<void> {
+export async function upload(server: string, token: string, source: string, dir: string): Promise<void> {
   const manifest = JSON.parse(readFileSync(path.join(source, 'manifest.json'), 'utf8')) as { fixture?: boolean; files: { file: string }[] };
   // The server refuses a bundle marked as a fixture; this one goes to a server of this run only.
   delete manifest.fixture;
@@ -85,7 +85,7 @@ async function upload(server: string, token: string, source: string, dir: string
 }
 
 /** Start the test service; its line on stdout. */
-function service(args: string[], log: string): { child: ChildProcess; ready: Promise<{ socket: string; server: string; pages: string }> } {
+export function service(args: string[], log: string): { child: ChildProcess; ready: Promise<{ socket: string; server: string; pages: string }> } {
   // A process group of its own, so that all of it can be stopped.
   const child = spawn(TSX, ['ledger/test-service.ts', ...args], { cwd: ATLAS, detached: true, stdio: ['ignore', 'pipe', openSync(log, 'a')] });
   const ready = new Promise<{ socket: string; server: string; pages: string }>((resolve, reject) => {
@@ -107,7 +107,7 @@ function service(args: string[], log: string): { child: ChildProcess; ready: Pro
   return { child, ready };
 }
 
-function stop(child: ChildProcess): Promise<void> {
+export function stop(child: ChildProcess): Promise<void> {
   return new Promise(resolve => {
     if (child.exitCode !== null || child.signalCode !== null) return resolve();
     const kill = (signal: NodeJS.Signals) => {

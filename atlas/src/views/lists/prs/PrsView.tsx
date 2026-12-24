@@ -1,7 +1,8 @@
-// /prs: merged pull requests of casxi-build and every component repository in one virtualized
-// table (cards on phones). Filters (repository, project, date range, linked tasks), sort and text
-// search are URL state. The merge-activity histogram above the table is scoped by the same filters
-// except the date range, which its brush sets (drag a period, click a day).
+// /prs: the open pull requests as they are now (./OpenPulls.tsx; not on a past day), then the merged
+// ones of casxi-build and every component repository in one virtualized table (cards on phones).
+// Filters (repository, project, date range, linked tasks), sort and text search are URL state; the
+// open ones heed the first two. The merge-activity histogram above the table is scoped by the same
+// filters except the date range, which its brush sets (drag a period, click a day).
 
 import { BookText, ExternalLink, GitMerge, GitPullRequest, Link2, ListFilter } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
@@ -31,6 +32,7 @@ import { DateRangeChips, DateRangeMenu, inRange, rangeText, type DayRange } from
 import { ChoiceMenu, FilterBar, SearchField, type Choice, type Facet, type Flag } from '../filters';
 import { cycleSort, useFlagParam, useListParam, useResetParams, useSortParam, useStringParam, useUrlUpdate, writeParam, type SortState } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
+import { OpenPulls } from './OpenPulls';
 
 type SortKey = 'merged' | 'number' | 'repo' | 'tasks' | 'records';
 const SORT_KEYS: SortKey[] = ['merged', 'number', 'repo', 'tasks', 'records'];
@@ -196,15 +198,23 @@ export default function PrsView() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="PR"
-        description="casxi-build 与各组件仓库已合并的拉取请求。关联任务由分支名、标题与历史记录推断；casxi-build 的 PR 关联它新增的历史记录，组件仓库的 PR 关联提到它的记录。"
+        description={asOf ? undefined : '开着的 PR 随 GitHub 与台账实时更新，已合并的在下面。'}
         eyebrow={
           <span className="tabular" data-testid="pr-count">
-            显示 {filtered.length} / {all.length} 项 · casxi-build {buildCount} · 组件仓库 {filtered.length - buildCount}
+            已合并：显示 {filtered.length} / {all.length} 项 · casxi-build {buildCount} · 组件仓库 {filtered.length - buildCount}
             {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
           </span>
         }
         className="pb-1"
       />
+      {!asOf && <OpenPulls repos={repos} projects={projects} />}
+
+      <div className="mt-2 min-w-0">
+        <h2 className="text-[15px] font-semibold text-ink-1">已合并的 PR</h2>
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
+          casxi-build 与各组件仓库已合并的拉取请求。关联任务由分支名、标题与历史记录推断；casxi-build 的 PR 关联它新增的历史记录，组件仓库的 PR 关联提到它的记录。
+        </p>
+      </div>
       <FilterBar
         search={<SearchField value={q} onChange={setQ} placeholder="搜索标题、分支、编号、任务" testId="pr-search" />}
         facets={facets}

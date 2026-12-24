@@ -98,9 +98,9 @@ scripts/               fixture bundle for the site, golden samples of the slice 
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
 src/data/              the site's data: the bundle and the live channel
-src/board/             what the overview says is wrong, waits for the owner and is in progress, and how
-                       far one task is and what comes next (task.ts): pure functions of the bundle and
-                       the live channel's snapshot
+src/board/             what the overview says is wrong, waits for the owner and is in progress, how far one
+                       task is and what comes next (task.ts), and the open pull requests (pulls.ts): pure
+                       functions of the bundle and the live channel's snapshot
 e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
@@ -138,7 +138,7 @@ static hosting without SPA fallback):
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
-| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
+| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below |
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample). The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 

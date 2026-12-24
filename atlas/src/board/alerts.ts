@@ -95,7 +95,12 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
 export function noteOf(live: BoardLive, now: number): string | undefined {
   if (live.phase === 'connecting') return undefined;
   if (!live.projection) return '读不到台账，只列数据包里还开着的决定';
-  if (live.heard === null) return undefined; // the channel is not interrupted
+  return cutOff(live, now);
+}
+
+/** From when what is held is, while the channel is interrupted. */
+export function cutOff(live: Pick<BoardLive, 'phase' | 'heard'>, now: number): string | undefined {
+  if (live.heard === null) return undefined;
   const [day, time] = formatTime(new Date(live.heard).toISOString()).split(' ');
   const today = formatTime(new Date(now).toISOString()).startsWith(day);
   return `${live.phase === 'expired' ? '登录过期，' : ''}已中断，照 ${today ? '' : `${day} `}${time} 的数据`;

@@ -1,0 +1,257 @@
+// The open pull requests as /prs shows them (koine/0.4/A01/T01 D5): the checks of each one by one, its review, whether it can
+// be merged, whether it waits for the owner, and what its merge makes effective. Pure functions of the bundle and the live
+// channel: the topic `github` gives the pull requests (./github.ts, which also says whose each is), the ledger the rest.
+// A pull request's title is not had, and a row has its task's name instead. What is not known is said to be so and never
+// reads as something that can be merged. Of a fork's there are its number and counts alone, and no task.
+
+import type { EntityId, Md, ProjectId } from '../../shared/model.ts';
+import { normRepo } from '../../shared/ids.ts';
+import { keyText, recordMerged } from '../../shared/ledger/next.ts';
+import type { Group, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
+import type { Atlas } from '../data/atlas.ts';
+import { RECENT } from '../data/live.ts';
+import type { Source } from './board.ts';
+import { ciOf, githubOf, matchPulls, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
+import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive } from './steps.ts';
+
+/** Some words, and where they are from: an event of the ledger, or GitHub; undefined for what neither says. */
+export interface Cell { text: string; from?: Source | 'GitHub' }
+
+export interface PullRow extends PullLine {
+  /** The bundle's key of its repository. */
+  repo: string;
+  /** Its task's project; without a task the one its branch or its repository names. */
+  project: ProjectId;
+  /** The task it belongs to; without one `title` is its branch. */
+  task?: EntityId;
+  title: Md;
+  /** Its checks one by one, and how many more there are. */
+  runs: NonNullable<TopicPull['runs']>;
+  more: number;
+  /** Where the review of the task's batch is, and what a review on GitHub says. */
+  review: Cell[];
+  merge: Cell & { can: boolean };
+  /** What the owner is to do. */
+  you?: Cell;
+  /** What its merge makes effective, a line for each record; `note`: why there is none, or that it may be another's. undefined: a component's, which carries no record. */
+  effects?: { note?: string; list: Cell[] };
+}
+
+export interface ForkRow { label: string; href: string; repo: string; project: ProjectId; draft: boolean; ci: Ci }
+
+export interface OpenPulls {
+  rows: PullRow[];
+  forks: ForkRow[];
+  /** How many of the forks' are left out. */
+  moreForks: number;
+  /** Why there is nothing: the pull requests cannot be read. */
+  missing?: string;
+  /** What of the ledger could not be read. */
+  unseen?: string;
+}
+
+/** What the parts below read. */
+interface Reading {
+  atlas: Atlas;
+  live: BoardLive;
+  /** The ledger's group; undefined: it is not read. */
+  g: Group | undefined;
+  naming: ReadonlyMap<string, string[]>;
+  /** The task each record is of, as the last events' claims say. */
+  records: ReadonlyMap<string, EntityId>;
+}
+
+/** A pull request as GitHub gives it, and its row. */
+interface Made { p: TopicPull; row: PullRow }
+
+const KOINE = normRepo('koine');
+const own = <T>(m: Readonly<Record<string, T>> | undefined, k: string): T | undefined => (m && Object.hasOwn(m, k) ? m[k] : undefined);
+const at = (seq: number): Source => ({ ledger: { seq } });
+
+export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
+  const { topic, missing } = githubOf(live);
+  if (!topic) return { rows: [], forks: [], moreForks: 0, missing };
+  const g = live.projection?.groups.main;
+  const tasks = g?.tasks ?? {};
+  const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(g) : new Map(), records: recordTasks(live) };
+  // Every task of the ledger, not only those with a row on the overview: a start record's belongs to a task that has none yet.
+  const matched = matchPulls(atlas, topic, tasks, new Set(Object.keys(tasks)));
+  const lines = new Map<string, { line: PullLine; project: ProjectId; tasks: EntityId[] }>();
+  for (const [project, rest] of matched.rest) for (const line of rest) lines.set(line.href, { line, project, tasks: [] });
+  for (const [id, all] of matched.tasks) {
+    for (const line of all) lines.set(line.href, { line, project: id.split('/')[0], tasks: [...(lines.get(line.href)?.tasks ?? []), id] });
+  }
+  const readable = new Map(topic.repos.map(x => [x.repo, x.checks]));
+
+  const made = topic.pulls.map((p): Made => {
+    const { line, project, tasks: of } = lines.get(hrefOf(p))!;
+    const task = ownerOf(p, of);
+    const x = task === undefined ? undefined : own(tasks, task);
+    return {
+      p,
+      row: {
+        ...line, repo: repoKey(atlas, p.repo), project: task?.split('/')[0] ?? project, ...(task === undefined ? {} : { task }),
+        title: task === undefined ? p.branch ?? line.label : atlas.getAs(task, 'task')?.title ?? task,
+        runs: p.runs ?? [], more: p.more ?? 0, review: reviewOf(r, p, task, x), merge: mergeOf(p, line.ci, unreviewed(r, task, x)), you: x && youOf(r, task!, x),
+      },
+    };
+  });
+  // The owner's first, then what is wrong, what can be merged, what has to wait, and the drafts.
+  const rank = ({ p, row: w }: Made) => (w.you ? 0 : w.draft ? 4 : w.ci.state === 'failed' || p.review === 'changes_requested' ? 1 : w.merge.can ? 2 : 3);
+  made.sort((a, b) => rank(a) - rank(b) || inTurn(a.row.label, b.row.label));
+  return {
+    rows: made.map(m => ({ ...m.row, effects: effectsOf(r, made, m) })), moreForks: topic.moreForks ?? 0, ...unseenOf(live),
+    forks: (topic.forks ?? []).map((p): ForkRow => {
+      const repo = repoKey(atlas, p.repo);
+      return {
+        label: `${repoName(p.repo)}#${p.number}`, href: hrefOf(p), repo, project: repo === KOINE ? 'koine' : repo, draft: p.state === 'draft',
+        ci: forkCi(p.checks, readable.get(p.repo) ?? false),
+      };
+    }),
+  };
+}
+
+const hrefOf = (p: { repo: string; number: number }): string => `https://github.com/${p.repo}/pull/${p.number}`;
+/** By repository, then by number. */
+const inTurn = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
+
+function unseenOf({ projection, recent }: BoardLive): { unseen?: string } {
+  if (!projection) return { unseen: '还没有读到台账，任务、审查与“合并后生效”都看不到' };
+  if (!recent) return projection.seq > 0 ? { unseen: '还没有读到最近的事件，“合并后生效”可能不全' } : {};
+  return recent.after > 0 ? { unseen: `“合并后生效”里的关闭只看最近 ${RECENT} 条事件` } : {};
+}
+
+/** The one task a pull request is shown with. Several may be matched, for a task may wait for another's: then the one its branch names, else none. */
+function ownerOf(p: TopicPull, tasks: readonly EntityId[]): EntityId | undefined {
+  const dashed = (s: string) => s.toLowerCase().replaceAll('/', '-');
+  return tasks.length === 1 ? tasks[0] : tasks.find(id => dashed(p.branch ?? '').includes(dashed(id)));
+}
+
+/** Whether the task has a batch going on: a stopped or a paused one keeps the phase it was in. */
+function flies({ atlas, live }: Reading, id: EntityId, x: TaskState): boolean {
+  if (!inProgress(x) || x.stopped || x.paused || x.batch === null) return false;
+  const s = stagesOf(atlas, live).find(y => y.next.tasks.has(id));
+  return !s || !recordMerged(s.plan, id, x.batch);
+}
+
+// --- the cells ----------------------------------------------------------------------------------
+
+/** The phases of a batch as its review sees them. */
+const REVIEW: Readonly<Record<string, string>> = {
+  opened: '还没有审查', implementing: '还没有审查', fixing: '改正中', verifying: '核对中', 'awaiting-owner': '审查过了', ready: '审查过了', recording: '审查过了',
+};
+const REVIEWED: readonly string[] = ['awaiting-owner', 'ready', 'recording'];
+const VERDICT = { approved: 'GitHub 上已批准', changes_requested: 'GitHub 上有人要求改动' } as const;
+
+function reviewOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskState | undefined): Cell[] {
+  const out: Cell[] = [];
+  if (id !== undefined && x && flies(r, id, x)) {
+    const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '');
+    const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
+    if (phase) out.push({ text: x.round && x.phase !== 'review' ? `${phase}（第 ${x.round} 轮）` : phase, from });
+  }
+  if (p.review) out.push({ text: VERDICT[p.review], from: 'GitHub' });
+  return out.length > 0 ? out : [{ text: r.g ? '台账里没有它的审查' : '读不到台账' }];
+}
+
+/** Why the review of its task's batch still holds it, or what is not known of it; undefined: it is over, or there is none. */
+function unreviewed(r: Reading, id: EntityId | undefined, x: TaskState | undefined): string | undefined {
+  if (!r.g) return '检查过了，审查读不到';
+  return id !== undefined && x && flies(r, id, x) && !REVIEWED.includes(x.phase ?? '') ? '检查过了，这一批的审查还没过' : undefined;
+}
+
+/**
+ * Whether it can be merged: whether GitHub would take it, as far as the run table tells, which does not know of conflicts,
+ * and nothing is `left` of the review in the ledger, which GitHub does not know of either.
+ */
+function mergeOf(p: TopicPull, ci: Ci, left: string | undefined): PullRow['merge'] {
+  const no = p.state === 'draft' ? '还是草稿'
+    : ci.state === 'failed' ? '检查没过'
+    : ci.state === 'running' ? '检查还在跑'
+    : ci.state === 'unknown' ? ci.text
+    : p.review === 'changes_requested' ? VERDICT.changes_requested
+    : left;
+  return { can: no === undefined, text: no ?? '可以合并', from: 'GitHub' };
+}
+
+function youOf(r: Reading, id: EntityId, x: TaskState): Cell | undefined {
+  if (x.closed) return undefined;
+  const last = (test: (e: LedgerEvent) => boolean) => at(lastEvent(r.live.recent, id, test)?.seq ?? x.seq);
+  if (x.phase === 'awaiting-owner' && flies(r, id, x)) return { text: '在等你批准', from: last(e => e.type === 'batch.phase') };
+  const asked = r.naming.get(id);
+  if (asked) return { text: `在等你回答 ${asked.join('、')}`, from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
+  return x.wait?.reason === 'owner-decision' ? { text: '在等你决定', from: last(e => e.type === 'wait.set') } : undefined;
+}
+
+function forkCi(c: TopicFork['checks'], readable: boolean): Ci {
+  const ci = ciOf({ ...c, failed: [], failures: c.failed }, readable);
+  return ci.state === 'failed' ? { ...ci, text: `CI 没过 ${c.failed} 项` } : ci;
+}
+
+// --- what a merge makes effective ---------------------------------------------------------------
+
+/**
+ * The claims of its task that wait for a merge, on the pull request that carries their record: one of koine's. Which one,
+ * nothing says: a task's only one; of several of a task of koine's own the one on a branch `docs/…`, as its records' are; else
+ * each of them has the claims, and says that it may be another.
+ */
+function effectsOf(r: Reading, made: readonly Made[], { row: w }: Made): PullRow['effects'] {
+  if (w.repo !== KOINE) return undefined;
+  if (!r.g) return { note: '读不到台账', list: [] };
+  if (w.task === undefined) return { note: '没有对上任务，不知道', list: [] };
+  const all = made.filter(o => o.row.task === w.task && o.row.repo === KOINE);
+  const docs = w.task.startsWith('koine/') ? all.filter(o => o.p.branch?.startsWith('docs/')) : [];
+  const carriers = all.length > 1 && docs.length === 1 ? docs : all;
+  const list = carriers.some(o => o.row === w) ? claimsOf(r, r.g, w.task) : [];
+  if (list.length === 0) return { note: '没有待生效的', list };
+  return { ...(carriers.length > 1 ? { note: '这个任务有几个开着的 PR，分不清是哪一个：' } : {}), list };
+}
+
+/** A finding's disposition as a verb. */
+const DISPOSE: Readonly<Record<string, string>> = { resolves: '处置', absorbs: '吸收', defers: '推迟', rejects: '不接' };
+const recordOf = (e: LedgerEvent | undefined): string => (typeof e?.payload.record === 'string' ? e.payload.record : '');
+
+function recordTasks({ recent, projection }: BoardLive): Map<string, EntityId> {
+  const tasks = projection?.groups.main.tasks;
+  return new Map(eventsOf(recent).filter(e => e.type === 'claim.propose' && own(tasks, e.subject)).map(e => [recordOf(e), e.subject]));
+}
+
+/** Whether a record is the task's: by the claims on a task made with it; without one, by its file's name (`…/2026-12-24-a01-t01-batch2.md`). */
+function isOf(r: Reading, record: string, id: EntityId): boolean {
+  const [project, , milestone, task] = id.toLowerCase().split('/');
+  return r.records.has(record) ? r.records.get(record) === id : new RegExp(`^progress/history/${project}/[0-9-]+-${milestone}-${task}-`).test(record);
+}
+
+/**
+ * What is claimed of a task and not judged yet, a line for each record, the oldest first: its start, its criteria, its
+ * close, and the dispositions of findings. The projection says what is pending, but for a close, and the last events with
+ * which record; the claims on a task older than these have a line of their own.
+ */
+function claimsOf(r: Reading, g: Group, id: EntityId): Cell[] {
+  const x = g.tasks[id];
+  const lines = new Map<string, { seq: number; words: Map<string, string[]> }>();
+  const add = (record: string, seq: number, word: string, ...of: string[]) => {
+    if (record !== '' && !isOf(r, record, id)) return;
+    const line = lines.get(record) ?? { seq, words: new Map<string, string[]>() };
+    lines.set(record, line);
+    line.seq = Math.max(line.seq, seq);
+    line.words.set(word, [...(line.words.get(word) ?? []), ...of]);
+  };
+  const claim = (kind: string, test: (e: LedgerEvent) => boolean = () => true) => lastEvent(r.live.recent, id, e => e.payload.claim === kind && test(e));
+  if (x.start === 'pending') add(recordOf(claim('start')), claim('start')?.seq ?? x.seq, '开工');
+  for (const key of x.pending.filter(k => !x.checked.includes(k))) {
+    const e = claim('checked', e => e.type === 'claim.propose' && !!(e.payload.values as { criteria_checked?: string[] } | undefined)?.criteria_checked?.includes(key));
+    add(recordOf(e), e?.seq ?? x.seq, '勾选', key);
+  }
+  const close = claim('close');
+  if (close?.type === 'claim.propose') add(recordOf(close), close.seq, '关闭');
+  for (const [finding, f] of Object.entries(g.findings)) {
+    for (const pending of f.pending) {
+      const [how, record] = pending.split(' ');
+      add(record, f.seq, `${DISPOSE[how]}发现`, finding);
+    }
+  }
+  return [...lines.values()].sort((a, b) => a.seq - b.seq).map(({ seq, words }) => ({
+    text: [...words].map(([word, of]) => (word === '勾选' ? `勾选 ${keyText(of)}` : [word, of.join('、')].filter(Boolean).join(' '))).join('；'), from: at(seq),
+  }));
+}
