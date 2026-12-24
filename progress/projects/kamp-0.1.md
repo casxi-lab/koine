@@ -31,7 +31,7 @@
 | kamp/0.1/C02/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-19、WD-21、WD-22、WD-23、WD-25、WD-26](#发现登记)；[计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../history/kamp/2026-12-23-e00-t00-batch2.md)、[关闭](../history/kamp/2026-12-23-e00-t00-close.md) |
 | kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
-| kamp/0.1/E00/T02 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；纳入 [WD-15、WD-17](#已处置)；[开工](../history/kamp/2026-12-24-e00-t02-start.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
+| kamp/0.1/E00/T02 | IN PROGRESS | NOT RUN | D1–D3、D6 已勾；批 2；`v0.1.0`；纳入 [WD-15、WD-17](#已处置)；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
 | kamp/0.1/P01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
@@ -56,7 +56,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/E00/T02`（活动，已开工）：批 1，D1、D2、D3、D6；剩余预算 M，≤3 PR，用 0。
+1. `kamp/0.1/E00/T02`（活动，已开工）：批 2，D4；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/C00/T01`（活动，已开工）：批 1，D1–D4；剩余预算 S，≤1 PR，用 0。
 
 ## 待负责人决定
