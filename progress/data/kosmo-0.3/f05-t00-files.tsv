@@ -1,0 +1,72 @@
+path	prs	change
+framework/jobs/src/layer.rs	1	submit_group；submit 改走同一条路
+framework/jobs/src/machine.rs	1	核心收一组的输入、答复与空位判断
+framework/jobs/src/machine/tests.rs	1	一组的接受、拒绝与标识
+framework/jobs/src/request.rs	1	Limits::APPROXIMATE
+framework/jobs/src/lib.rs	1	说明文字
+framework/jobs/tests/bounds.rs	1	空位剩 1 与剩 2
+framework/jobs/tests/shell.rs	1	时钟只读一次
+framework/jobs/tests/host_stub.rs	1	成组交出不会塞满派发通道
+framework/scratchpad/src/group.rs	1	新文件：GroupId、角色、交出的一组
+framework/scratchpad/src/open.rs	2	新文件：没有结束的组、空位、取消作用于谁
+framework/scratchpad/src/back.rs	2;3;4	新文件：补算与它的队列；批 3、批 4 只在淘汰与删除要改时动
+framework/scratchpad/src/removed.rs	3;4	新文件：可撤销的删除、合计的条数与字节上限
+framework/scratchpad/src/scratchpad.rs	1;2;3;4	键、两栏、补算、历史操作与撤销
+framework/scratchpad/src/scratchpad/tests.rs	1;2;3;4	随改；版本三个分量
+framework/scratchpad/src/history.rs	1;2;3;4	条目的两栏、送达到哪里、字节数
+framework/scratchpad/src/reuse.rs	1;3	键；整条引用与四种错误
+framework/scratchpad/src/reuse/tests.rs	1;3	随改
+framework/scratchpad/src/lib.rs	1;2;3;4	导出与说明文字，上限常数
+framework/scratchpad/src/test_jobs.rs	1	测试支撑：交出一组
+framework/scratchpad/tests/group_orders.rs	1;2	新测试二进制：D2 的穷举
+framework/scratchpad/tests/history_undo.rs	4	新测试二进制：D5 的序列
+framework/scratchpad/tests/support/mod.rs	1;2;3	测试支撑：成对提交、可复制的作业层
+framework/scratchpad/tests/support/cases.rs	1	随改
+framework/scratchpad/tests/support/gates.rs	1	随改
+framework/scratchpad/tests/history.rs	1;2;3	成对提交的五种情形；补算；删除与清除
+framework/scratchpad/tests/reuse.rs	1;3	随改；引用与放回
+framework/scratchpad/tests/undo.rs	1;4	随改；一个撤销命令
+framework/scratchpad/tests/resubmitted_input.rs	1	随改
+framework/scratchpad/tests/with_kalyx.rs	1	随改
+framework/scratchpad/tests/memory_only.rs	1	随改
+framework/ui/src/slot.rs	1	ResultSlot::replace
+framework/ui/src/port.rs	2	说明文字：什么时候还有报告要来
+framework/ui/src/round.rs	2	说明文字：Input::unfinished_jobs 还含只剩后端没有报完的
+framework/ui/src/undo.rs	4	只丢可重做的方法与单元测试
+framework/ui/tests/result_slot.rs	1	replace 的三种情形
+framework/ui/src/l10n.rs	2	两条消息：没有空位，已经要求取消
+framework/ui/assets/l10n/en.msg	2	同上
+framework/ui/assets/l10n/de.msg	2	同上
+desktop/calc/src/app.rs	1;2;3;4	键；取消、求值与撤销都问草稿页；写结果区时连移走的条目也找
+desktop/calc/src/lib.rs	2	说明文字：取消作用于谁
+desktop/calc/src/app/tests.rs	1;2	随改；UD-172、UD-179
+desktop/calc/src/app/clipboard_tests.rs	1	随改
+desktop/calc/src/entry.rs	1	键
+desktop/calc/src/part.rs	1	键
+desktop/calc/src/port.rs	1;2	交出一组、取消一组；报出只剩后端没有报完的数目
+desktop/calc/src/run.rs	1	键
+desktop/calc/tests/support/mod.rs	1;2	键与报告的形状
+desktop/calc/tests/call_relations.rs	1	探针名单
+desktop/calc/tests/undo_call_relations.rs	1	探针名单
+desktop/calc/tests/grid_call_relations.rs	1	探针名单
+desktop/calc/tests/frame_clock_call_relations.rs	1	探针名单
+desktop/calc/tests/display_call_relations.rs	1	探针名单
+desktop/calc/tests/focus_nav.rs	1;2	随改
+desktop/calc/tests/palette.rs	1;2	随改
+desktop/calc/tests/reconnect_kill.rs	1;2	随改
+desktop/calc/tests/resubmitted_line.rs	1;2	随改
+desktop/kosmo/src/terminal.rs	1	经 submit_group 交出，等整组结束
+desktop/kosmo/src/output.rs	1	键
+desktop/kosmo/tests/terminal.rs	1	终端到达的入口一例
+desktop/kosmo/tests/frontend_key_meaning.rs	1;2	随改
+docs/features/framework/scratchpad.md	1;2;3;4	十一条规则、补算、历史操作、撤销与上限
+docs/features/framework/job-layer.md	1;2	整组提交的入口、近似的限额
+docs/features/framework/runtime.md	1;2;4	结果槽的 replace、报告的数目、只丢可重做的方法
+docs/features/framework/localization.md	2	消息表与数目
+docs/features/desktop/calculator.md	1;2;3;4	键、取消、没有空位、置灰的原因；“在跑的作业不使任何命令置灰”一句改写
+docs/features/desktop/line-mode-terminal.md	1	等整组结束
+docs/requirements/typed-values.md	1;2;3;4	历史条目一条：标识、两栏、写几次、条数与字节上限
+docs/architecture.md	1;2;3;4	与代码不同的字句：规则 8 的同一栏、结果区跟着条目而条目不在时；组件表一行
+CONTRIBUTING.md	1;2;3;4	探针表与数目
+docs/scope.md	4	历史撤销由计划改为已有
+README.md	4	同上，若它写到
