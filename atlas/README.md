@@ -3090,10 +3090,10 @@ project.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
   the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, with
   what the batches since left unchecked. The batches up to the last with a record merged after that
-  one are taken in turn, except those whose record is not after it: they are done with. A batch
-  leaves the criteria planned for it that no record merged before the first record of a later batch
-  checks. A decision record counts so whatever its number, but is no batch's first record, so one
-  that merges after the next batch's record does not change the batches after it.
+  one are taken in turn, except the numbers used by then that have no record after it: they are done
+  with. A batch leaves the criteria planned for it that no record merged before the first record of
+  a later batch checks. A decision record counts so whatever its number, but is no batch's first
+  record, so one that merges after the next batch's record does not change the batches after it.
   - A stopped batch, one whose last record, decision records aside, is a stop record (OD-D637; 0.3's
     DD-411): what it leaves goes to the next batch, and every batch after it moves one on (`moved`). So
     with D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next
@@ -3109,14 +3109,14 @@ project.
     holds the batches is not judged here: `write-stop` still comes of the budget used.
 - `reviewLimit` gives the review rounds a batch may have (TS-07; koine/0.4/A01/T01 D3; 0.3's DD-232):
   `review_limits` of the latest merged record that writes it, moved on with the batches by the stops
-  merged after that record (`moved`: the next batch takes the stopped one's), also where a record
-  since, the stop record included, writes `batches` again. `nextSteps` gives
-  `write-stop` once round limit + 1 of the batch in flight has started, while its phase is `review`,
-  `fixing` or `verifying` and a criterion of the task is not effective: the last round, its fixes and
-  their check are within the limit, and a batch past its review (`awaiting-owner`, `ready`,
-  `recording`) is not stopped. The round is that of the batch's last `batch.phase`, which counts
-  `role: review` only; the second pull request of a batch begins at round 1 again. Nothing is refused
-  by it, and where no record gives the batch a limit nothing is judged.
+  merged after that record (`moved`: the next batch takes the stopped one's), also where a record since,
+  the stop record included, writes `batches` again, but not by the stop of a batch that went on under
+  its number. `nextSteps` gives `write-stop` once round limit + 1 of the batch in flight has started,
+  while its phase is `review`, `fixing` or `verifying` and a criterion of the task is not effective: the
+  last round, its fixes and their check are within the limit, and a batch past its review
+  (`awaiting-owner`, `ready`, `recording`) is not stopped. The round is that of the batch's last
+  `batch.phase`, which counts `role: review` only; the second pull request of a batch begins at round 1
+  again. Nothing is refused by it, and where no record gives the batch a limit nothing is judged.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
