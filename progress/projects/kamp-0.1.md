@@ -33,7 +33,7 @@
 | kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
-| kamp/0.1/P00/T00 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；纳入 [WD-11](#已处置)；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md) |
+| kamp/0.1/P00/T00 | IN PROGRESS | NOT RUN | D2 已勾；批 2；`v0.1.0`；纳入 [WD-11](#已处置)；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../history/kamp/2026-12-24-p00-t00-batch1.md) |
 | kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md) |
 
 ## 版本检查点
@@ -56,7 +56,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/P00/T00`（活动，已开工）：批 1，D2；剩余预算 M，≤3 PR，用 0。
+1. `kamp/0.1/P00/T00`（活动，已开工）：批 2，D1、D3；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/P01/T00`（活动，已开工）：批 1，D1；剩余预算 L，≤5 PR，用 0。
 3. `kamp/0.1/C02/T02`（活动，已开工）：批 2，D1、D4、D5、D6；剩余预算 M，≤2 PR，用 1。
 
@@ -111,6 +111,7 @@
 | WD-38 | 2026-12-24 | OPEN | `kamp/0.1/C00/T01` 批 1 | （中）kamp 仓库里有 48 行只因分界稿改了才要跟着改，正式的分界 ADR 还没有批准，现在不改：`AGENTS.md` 3 行、`CONTRIBUTING.md` 1 行、`README.md` 4 行、`docs/scope.md` 13 行、`docs/testing.md` 2 行，`docs/requirements/` 下 `actions.md` 6 行、`actions.tsv` 1 行、`kalyx.md` 1 行、`kosmo.md` 1 行、`krepi.md` 6 行、`plot-data.md` 5 行、`saved-graphs.md` 5 行。逐行的现文、改法与理由在[改动清单](../data/kamp-0.1/c00-t01-page-changes.tsv)（SHA-256 `f251b205de91b3a96918ffa53e46180df9b927393238aa2950865da74f15b141`）`owner` 为 `Z02` 的各行。两组另有交代。一，`krepi.md` 的六行里要 krepi 答的几件，已问、已答，改页时引这份答复：`artifacts/krepi/0.1-line/kamp-consult/reply-jobs-2026-12-24.md`，SHA-256 `cf0ad3ed74f5a98921634954cb2b3c6b79e33434b0e80ba9073373bac8053a61`；问的原文 `artifacts/kamp/0.1-line/letters/2026-12-24-krepi-jobs.md`，SHA-256 `ff5afaf09add506e58fdb90de777114c7eec7ece985baf19fb9f551f59fe34a8`。它答的依据是现有计划：③ 的时间一半与 ④ 在 `krepi/0.1/F06/T00` 的计划里，其余到 krepi 0.2 实例化时才定。① 计算进程由作业服务拉起，应用只提交作业，krepi 0.2 实例化时写定；② 按会话取消，绘图作业在内，回报写不写是谁取消的，0.2 实例化时答，之前照“当作使用者按了停止”；③ 到时间上限记“资源用尽”，能，到内存上限的方向是能，0.2 写定，按作业的内存上限到 krepi 0.6 才验收；④ 宽限期后被强停仍记“取消”，能，另标“被强杀”。两条限制，做 D06、D12 的任务要照：同时算几份、又要能单独停一份或单独限内存的，得按几个进程设计，一个进程里跑两个作业，不承诺只杀其中一个，也没有每作业的内存上限；进程分配不到内存自己中止的、整机内存吃紧时被作业服务停掉的，记什么还没有写定，不能假定不是“失败”，而“失败”要撤掉已画的，所以到 krepi 0.2 写定之前，kamp 不能承诺留下。二，`saved-graphs.md` 讲共用窗口与手势分组的四行：对 krepi 的要求由 kosmo 去提；krepi 0.2 实例化之后再改这一页，要走接口变更流程 | 归目标全集 0.3 的 Z02，正式的 ADR 合并之后改（项目会话依 OD-W20 定）；两条限制在实例化 D06（0.3、0.5）与 D12（0.3、0.6）时写进任务行 | — |
 | WD-40 | 2026-12-24 | OPEN | `kamp/0.1/C00/T01` 批 1 | （中）改动清单里有 5 行，要赶在 kamp 0.2 写接收方与状态机之前改：`docs/requirements/plot-data.md` 49–51（算的一方什么时候看取消，D08）、58–59 与 135 与 138–139（粗图的列数与窗口，D09）、397–425（离散点的区间宽过一个像素怎样画，D04）；`docs/scope.md` 110–113 与 `AGENTS.md` 25–28（到了哪几种上限仍留图，D08）。后两行要先等负责人批送批时写明的第 4 条 | 归目标全集 0.2 的 D04、D08、D09，实例化时写进任务行；到那时第 4 条还没有批，就单独问负责人（项目会话依 OD-W20 定） | — |
 | WD-41 | 2026-12-24 | OPEN | `kamp/0.1/C00/T01` 批 1（kosmo 的项目会话指出） | （中）往公开的 koine 推改动清单时，13 行抄了私有仓库 kamp 两份核对脚本的判断式与常量，违反 ADR-0121 决策 7（代码照旧不写）。没有密钥与账号，没有进 main。审查提示与推送前的扫描只查地址、路径、邮箱与密钥，没有这一类。已办：停止推送，13 行改成文字，从 main 另开干净的分支重新交，先前的一个 PR 已关、没有合并；推送前逐个提交扫（`artifacts/kamp/0.1-line/tools/scan-code.py`），审查加一条“有没有私有仓库的代码”。事实见题稿 `artifacts/kamp/0.1-c00-t01/questions/q-01.md`，SHA-256 `cb577cd3ad667f9a533330dd0ab8db2eea9a26bc4e702bd6c8d63174e1c8e838` | 旧分支与旧提交怎样处理已问负责人，未答，答了由项目会话登号；以后往 koine 推之前都跑这个扫描 | — |
+| WD-48 | 2026-12-24 | OPEN | `kamp/0.1/P00/T00` 批 1 | （中）所锁的 kosmo v0.2.0 用 vello_cpu 0.4.0 光栅化。一条几乎竖直的线，右边在某一行碰到 4 像素一格的竖边时，旁边可能多出至多 3 个不该有的灰像素；只有两个点的一条线，直接交给 kosmo 的渲染库就能重现。12 个单线的例子里，那一行都是格子的最后一行；画图时也见过第一行的。随机的 3,000 条陡线里没有碰到；特意对齐的，线宽 2 时每 40 条有 0 到 5 条。没有查光栅库的源码，也没有查上游的新版。陡的密折线会碰上： $\sin(1/x)$ 画成折线时，第 195 行多出约 30 个；按列画就没有 | 项目会话已转告 kosmo，等它答。归目标全集 0.2 的 Z05（给 kosmo 的需求），实例化时写进任务行；修好以后，kamp 换 kosmo 版本的那个 PR 重存 `recip-line`、`fast-line` 两行，并核对多出的像素没有了。重现的写法见 [批 1 记录](../history/kamp/2026-12-24-p00-t00-batch1.md) | — |
 
 ### 已处置
 
