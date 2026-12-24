@@ -21,7 +21,7 @@ basis: [progress/history/kyto/2026-12-23-h00-t00-start.md]
 - 后续变更：暂无。
 - 依据：负责人对 OD-M39 的回答：“每种搭配写一份，批准 ADR”，原始回答在项目组工件目录 `kyto/0.1-line/owner-answers/owner-answers-kyto-219.json` 第 4 题（SHA-256 `b82ec8e28c6d5de12a671f4c4f549c0d793a3358b4ddca062895619d9f36e904`），不入库；字段的取舍见[开工记录](../../progress/history/kyto/2026-12-23-h00-t00-start.md)的字段清单。
 - 关系：补充 [ADR-0036](0036-kyma-into-kyto-and-hil.md)，答它“复核条件”中的两条，正文不改；落实 [ADR-0041](0041-kyto-long-term-plan.md) 决策 35 的板型抽象一条与 DB58 的 CM5 身份字段，其中 `EEPROM_nWP` 与无线两项换了位置，见决策 5；与 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 决策 4（开发板为 Pi 5 整板与 CM5 加官方 CM5 IO Board）、决策 6（共用核心）一致；与 [ADR-0065](0065-krepi-portability.md) 决策 23（不用 Raspberry Pi 固件的板多半要改格式）一致。
-- 基线：koine@`d0a12e27c`；kyto 待填（格式草案合入 kyto main 的提交，现为 kyto#30）。下文的键名在那一版的 `docs/bench/formats.md`：原有的键见第 1 版各节，新键见 “Version 2” 一节。
+- 基线：koine@`d0a12e27c`；kyto@`95660814`（格式草案合入 kyto main 的提交，kyto#30）。下文的键名在那一版的 `docs/bench/formats.md`：原有的键见第 1 版各节，新键见 “Version 2” 一节。
 - 公开性：本文只写格式与任务的日期。写进 kyto 的文字不写本文与任务的编号。
 
 ## 背景
