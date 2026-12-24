@@ -7,7 +7,7 @@ import { sessionsOf, usageLevel, usageWhy, type SessionReading, type SessionRow,
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { core, event, live, open, phase, started } from '../fixtures/board/sample.ts';
+import { core, event, live, phase, started } from '../fixtures/board/sample.ts';
 import { session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
@@ -81,9 +81,12 @@ describe('whom a session waits for: the first that holds', () => {
   });
 
   it('4: an open decision that names the task, once the session stands still', () => {
-    const asked = [started(`${B}/T03`), event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [`${B}/T03`], criteria: [], asked_by: 'koine' })];
-    expect(waits('Koine 0.4 A01/T03', blocked, asked)).toEqual(['you', '等你回答 OD-D90']);
-    expect(waits('Koine 0.4 A01/T03', {}, asked)[0]).not.toBe('you');
+    const T = 'koine/0.4/A00/T02';
+    const asked = [event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [T], criteria: [], asked_by: 'koine' })];
+    expect(waits('Koine 0.4 A00/T02', blocked, asked)).toEqual(['you', '等你回答 OD-D90']);
+    expect(waits('Koine 0.4 A00/T02', {}, asked)).toEqual([undefined, undefined]); // at work
+    // A reason of the ledger goes first, that of a task outside the active slots too.
+    expect(waits('Koine 0.4 A01/T03', blocked, [started(`${B}/T03`)])).toEqual(['other', '不在活动位上']);
   });
 
   it('5: the leading session, when it stands still and its task is in progress', () => {
@@ -185,8 +188,4 @@ describe('what was not read', () => {
   it('the heavy jobs: none is null, not an empty machine', () => {
     expect(sessionsOf(atlas, withTopic({ ...topic, heavy: null })).heavy).toBeNull();
   });
-});
-
-it('an open batch alone does not make a session wait', () => {
-  expect(waits('Koine 0.4 A01/T03', {}, [started('koine/0.4/A01/T03'), open('koine/0.4/A01/T03', 1)])).toEqual([undefined, undefined]);
 });

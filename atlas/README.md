@@ -4425,6 +4425,32 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
 
+### The page of sessions and usage
+
+`/sessions` (会话与用量, koine/0.4/A03/T00) shows the Claude sessions on the Mac as they are now: those that wait for the
+owner first, then the others, how much of each account's weekly window is used, and whether the machine has room.
+It reads the topic `sessions` of [the live channel](#the-live-channel), which a program on the Mac fills
+([deploy/README.md](deploy/README.md)), and the ledger's projection; nothing on it can be acted on but the links to the app.
+
+- **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
+  without words after it, when the ledger or a plan has that task; `Koine 0.4` is the session that leads the stage. Every
+  other session is 不属于任务.
+- **Whom it waits for** (`src/board/sessions.ts`) is the first that holds: a prompt it stands at (the owner); its task's
+  wait in the ledger, the owner's reasons as on the overview; an open decision that names its task, while it stands
+  still (the owner); its task being in progress while it stands still (the leading session, for which the ledger has no
+  reason); being blocked without a task (the owner). What a session itself writes that it waits for is not read.
+- **Not read is not zero.** Without the topic, before the first report, after 90 seconds of silence, while the page is cut
+  off, for an account that did not answer, a window or the heavy jobs without a reading, the page says so, and from
+  when what it still shows is.
+
+`npm run -s sessions:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`scripts/sessions-bench.ts`,
+after `npm run build`, through the heavy-jobs lock) reads how long a change of a session's state takes to reach the page: a
+server without a ledger, the collector, four invented accounts whose `claude` is a stand-in as slow as the real one, and
+headless Chromium. It prints p50, p95 and the maximum (also `<dir>/sessions-bench.json`, with every change).
+
+Tests: `tests/site/sessions.test.ts` (each rule, the order, what is missing; on `tests/fixtures/sessions/sample.ts` over the
+ledger of `tests/fixtures/board/sample.ts`) and `e2e/sessions.spec.ts` (the page at both sizes, a change without a reload).
+
 ### Shadow comparison
 
 The shadow comparison (koine's `metadata.md`, 三种模式; ADR-0076 decision 11; koine/0.3/A05/T02 D4,
