@@ -150,7 +150,7 @@ function FindingLine({ row: r, taskId }: { row: FindingRow; taskId: string }) {
           <span className="inline-flex min-w-0 max-w-full items-center gap-1">
             建议归属
             <span className="min-w-0 truncate text-ink-2">
-              <MarkdownView text={f.owner} inline linkRefs={false} />
+              <MarkdownView text={f.owner} inline docPath={cellSrc(f)?.path} linkRefs={false} />
             </span>
           </span>
         )}
