@@ -37,6 +37,9 @@
 | [f01-t01-files.tsv](f01-t01-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 73 行；列的写法同 `f02-t01-files.tsv` |
 | [f01-t02-readings.tsv](f01-t02-readings.tsv) | `kosmo/0.3/F01/T02` [开工记录](../../history/kosmo/2026-12-23-f01-t02-start.md) 的附表：D1–D5 各条怎样读、放在哪里测，以及承接的两条发现怎样处理 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 39 行；`criterion` 为 `-` 的 5 行不属哪条判据 |
 | [f01-t02-files.tsv](f01-t02-files.tsv) | 同一记录的附表：两个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 61 行；列的写法同 `f02-t01-files.tsv` |
+| [f02-t02-readings.tsv](f02-t02-readings.tsv) | `kosmo/0.3/F02/T02` [开工记录](../../history/kosmo/2026-12-23-f02-t02-start.md) 的附表：D1–D6 各条怎样读、放在哪里测，以及 ADR-0113 没有写、由开工记录定的几处 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 45 行；`reading_id` 只在本表内有效；`criterion` 为 `-` 的 8 行不属哪条判据 |
+| [f02-t02-formulas.tsv](f02-t02-formulas.tsv) | 同一记录冻结的 D2 清单：排版引擎的 48 个公式 | `formula_id`、`name`、`pr`、`linear`、`shows` | 随该记录冻结，不再改，共 48 行；`name` 是金样的名字；`pr` 是随第几个 PR 入库；`linear` 是写给人看的线性写法，`□` 是空位；`shows` 写它看哪一处 |
+| [f02-t02-files.tsv](f02-t02-files.tsv) | 同一记录的附表：五个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 38 行；列的写法同 `f02-t01-files.tsv` |
 | [f02-t03-readings.tsv](f02-t03-readings.tsv) | `kosmo/0.3/F02/T03` [开工记录](../../history/kosmo/2026-12-23-f02-t03-start.md) 的附表：D1–D6 各条怎样读、放在哪里测，以及 ADR-0113 没有写、由开工记录定的几处 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 50 行；`reading_id` 只在本表内有效；`criterion` 为 `-` 的 1 行不属哪条判据 |
 | [f02-t03-signs.tsv](f02-t03-signs.tsv) | 同一记录冻结的字符表：字符网格的两种画法，一个记号一行 | `sign`、`code`、`unicode`、`ascii`、`spaces`、`note` | 随该记录冻结，不再改，共 34 行；`unicode` 与 `ascii` 是两种画法各写什么；`spaces` 是左右各留几格 |
 | [f02-t03-formulas.tsv](f02-t03-formulas.tsv) | 同一记录冻结的 D3 清单：字符网格的 24 个公式 | `formula_id`、`start`、`linear`、`shows` | 随该记录冻结，不再改，共 24 行；`start` 是从哪个起始符号读（`input`、`condition`），`nodes` 是直接用节点造的；`shows` 写它看哪一处 |
