@@ -36,12 +36,12 @@ P11	baseline	运行计划	variant	拒绝	由身份记录推出	底稿	-	-
 E1	baseline	收据	事件 set_signal	纳入	底稿名 control；只说命令已发出	底稿	-	-
 E2	baseline	收据	事件 attach、detach	纳入	confirmed、starts、injector_ns	底稿	-	-
 E3	baseline	收据	事件 inject	纳入	发出与取走两个时刻、取走结果、注入器原始时刻、USB 走到哪一步	底稿；任务行 D1	-	-
-E4	baseline	收据	bench.devices	纳入	-	底稿	-	-
+E4	baseline	收据	bench.devices	纳入	底稿的“是否核对相符”不另设键：设备不在时由 start.events 的 device_error 表示	底稿	-	-
 E5	baseline	收据	inputs.instance.format_version	纳入	-	底稿	-	-
 E6	baseline	收据	parameters 的 board_state、meters、capture、input	纳入	-	底稿	-	-
 E7	baseline	收据	inputs.pictures	纳入	底稿名 references	底稿	-	-
 E8	baseline	收据	冷启动的 boot_method	纳入	USB 载入程序的来源与提交写在 bench.devices 的 firmware	底稿	-	-
-E9	baseline	收据	冷启动的 display	纳入	frames、lost、looks	底稿	-	-
+E9	baseline	收据	冷启动的 display	纳入	frames、lost、looks；底稿的显示模式写在 parameters.capture，设备给的与它不同即为设备故障	底稿	-	-
 E10	baseline	收据	steps 的 inject_events、trace、region	纳入	基线、匹配帧、期望值与实际值、时延区间	底稿；kosmo 答复第 5 条	-	-
 E11	baseline	收据	measurements	纳入	-	底稿	-	-
 E12	baseline	收据	series	纳入	另加 count、unrecorded	底稿	-	-
@@ -53,7 +53,7 @@ E17	baseline	收据	USB 序列号与插口号	拒绝	只记按什么绑定	底�
 E18	baseline	收据	换算到别的时钟	不加键	只有一个时钟	底稿	-	-
 V1	baseline	公开版	内嵌第 2 版收据	纳入	第 1 版收据也可装，照第 1 版规则	底稿	-	-
 V2	baseline	公开版	画面的像素遮去	纳入	-	底稿	-	-
-V3	baseline	公开版	由像素算出的摘要与读数遮去	纳入	底稿只遮不相符的；相符的也多半不在计划里，一律遮	底稿，核对后放宽	-	-
+V3	baseline	公开版	由像素算出的摘要与读数遮去	纳入	底稿只遮不相符的；相符的也多半不在计划里，一律遮	底稿，核对后加严	-	-
 V4	baseline	公开版	计划的参考图保留	纳入	不替换也不搜	底稿	-	-
 X1	added	六种格式	各自冻结；两版可以混用	纳入	第 1 版收据按第 1 版规则重判	底稿总则 R1–R5；格式页第 1 版规则	krepi（旧计划与旧收据照用）；任务行 D2、D4	第 1 版计划不能与第 2 版收据同用，krepi 要跟着改；CM5 一侧的格式会被 Pi 5 的第一份收据一起冻结
 X2	added	共用	能力名词表	纳入	八个名字，有版本，只加不改；由别的键推出	任务行 D1；krepi 答复第 5 条	任务行 D1；krepi 的回归清单	两边各叫各的名字，条目派不到合适的实验台
@@ -70,8 +70,8 @@ X12	added	实例配置与收据	角色 usb_loader 与事件 usb_load	纳入	分�
 X13	added	收据	事件 delivery_ready	纳入	上电前核对 TFTP 通过时留痕	0.2 的 TFTP 核对规则要用	H00/T02 D2（上电前核对 TFTP）	核过而服务在听，收据里没有痕迹
 X14	added	收据	结束原因 step_failed、look_limit	纳入	封闭词表，以后加要升版	由 P6、E9 推出	P6、E9	步骤没有超时就失败时，结束原因没有合适的词；词表是封闭的，以后加要升版
 X15	added	收据	新检查的名字与结局	纳入	规则名以后可改，不升版	任务行 D3	任务行 D3；krepi 的判定	新情形各算被测板失败还是实验台故障，两边各猜各的
-X16	added	公开版	公开版不再重判	写明	遮过之后行式与读数都不全	0.2 的离线重判要用	H00/T03 D3	只是一句说明，不加键
+X16	added	公开版	写明公开版不再重判	纳入	遮过之后行式与读数都不全；结论由 kyto/0.2/H00/T03 D3 复核，可改	0.2 的离线重判要用	H00/T03 D3	只是一句说明，不加键
 X17	added	收据	事件 edge（标定用的电平翻转）	拒绝	标定结果存成实验台的记录，收据只引摘要	核对	没有使用方	没有损失：标定结果另存一份记录；真要写进收据，第一份第 2 版收据入库之前还可以加
-X18	added	身份记录	模块的逐块称呼	拒绝	换模块由硬件清单的摘要看出	核对	没有使用方	没有损失：硬件清单的摘要已随换模块而变
+X18	added	身份记录	模块的逐块称呼	拒绝	实验台写了 inventory_sha256 时，换模块由它看出；带模块的实验台要不要必写，由 kyto/0.2/H02/T01 定	核对	没有使用方	写了硬件清单的摘要时没有损失；没有写时，换上同一订货号的另一块模块看不出来
 X19	added	运行计划	结构相似度	拒绝	要用小数，两台机器未必一致	底稿第 3.6 节	没有使用方	没有损失：tolerance 已够用
 X20	added	运行计划与收据	温度、稳态条件与测量门限	拒绝	0.2 没有这类设备，测量不参加判定	核对	没有使用方（目标全集 0.3）	没有损失；以后要用时另升版
