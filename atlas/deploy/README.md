@@ -536,7 +536,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    superuser: PGO does not drop databases).
 8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
    koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
-   private repository of the organization casxi-lab: the token's resource owner is that organization,
+   repository of the organization casxi-lab: the token's resource owner is that organization,
    which must allow fine-grained personal access tokens and may hold the request until an owner of
    the organization approves it. Repository access: the koine repository only; repository
    permissions: Pull requests: Read, and Metadata: Read, which GitHub adds to every fine-grained token;

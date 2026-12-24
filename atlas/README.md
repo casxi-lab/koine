@@ -1,6 +1,6 @@
 # atlas
 
-Private tracker for the casξ project. It generates its whole data model from koine (plans,
+Tracker for the casξ project; the code is public, the site is behind a sign-in. It generates its whole data model from koine (plans,
 status pages, ADRs, history records, proposals) and the component repositories at fixed commits,
 and renders it as an interactive site: version roadmap, dependency graphs, time line with
 arbitrary periods, and linked pages for every project, version, milestone, task, criterion, ADR,
@@ -14,7 +14,7 @@ finding, owner decision, record, document and PR.
 - Document categories and lifecycles: koine's
   [docs/governance/documents.md](../docs/governance/documents.md), read at the commit the extractor reads
 
-This directory is the `atlas/` part of the private `casxi-lab/koine` repository (the coordination
+This directory is the `atlas/` part of the `casxi-lab/koine` repository (the coordination
 repository, formerly `casxi-build`); the site's own history before the move is the second parent of
 the import merge. It is not a separate repository: it has no AGENTS or CONTRIBUTING of its own, and
 the rules below apply to it and to `.github/workflows/atlas-image.yml`.
