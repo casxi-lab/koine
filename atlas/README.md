@@ -3767,7 +3767,10 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   stay on the branch, and a commit whose table names that stage reads them; the stages it left,
   below): the rendered page `status.md`, `tasks.tsv` (T56), `decisions.tsv` (T57) and
   `findings.tsv` (T61) by their header names. The events are replayed with the shared projection for
-  the criteria a claim leaves pending or rejected and for the cutover's stage. Errors:
+  the criteria a claim leaves pending or rejected and for the cutover's stage, here as in the step
+  台账引用 with the forms of `serverSpec` (`replayExport`, `ledger/spec-json.ts`): a worktree or a pull
+  request that has not taken in main since a project was founded still reads a branch that holds that
+  project's tasks. Errors:
   `ledger-export-missing` (no branch while a project is in 台账 or 已回退),
   `ledger-export-unreadable` (the branch is not what the export writes, or it lists one of the four
   files of a stage read and git cannot read it: the message and the source name the file; 0.3's
@@ -3843,10 +3846,11 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
 - The decisions that are in no register (`sources/stated-decisions.ts`): the numbers taken out of
   koine's registers by OD-D532 and OD-D534, from `progress/data/koine-0.3/od-d532-cleared.tsv`; and
   those the import found in use (`id.floor`) without a row, from the head of the record that
-  `resolves` one, else of the ADR that `concludes` it; and those a founding record (`kind: founding`)
-  `resolves`, which a project founded on the ledger decides before the ledger can hold them and registers
-  under the same numbers after the merge (OD-D676): once registered they are the ledger's, as any other.
-  Any other record that names a number not registered is reported as before. They have no ledger mark.
+  `resolves` one, else of the ADR that `concludes` it; and those of its own project a founding record
+  (`kind: founding`) `resolves`, which a project founded on the ledger decides before the ledger can hold
+  them and registers under the same numbers after the merge (OD-D676): once registered they are the
+  ledger's, as any other. A number not registered that any other record names, or a founding record of
+  another project, is reported as before. They have no ledger mark.
 - The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
   of a switched project, one the export holds in `findings.tsv` (T61) or `decisions.tsv` (T57)
   (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
