@@ -152,6 +152,7 @@ for (const theme of ['light', 'dark']) {
     expect(heading!.y + heading!.height).toBeLessThan(viewport!.height);
     await noSidewaysScroll(page);
     const { name, outputDir } = test.info().project;
+    await page.screenshot({ path: `${outputDir}/screens/first-${name}-${theme}.png`, animations: 'disabled' });
     await page.screenshot({ path: `${outputDir}/screens/board-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
     expect(errors).toEqual([]);
   });
