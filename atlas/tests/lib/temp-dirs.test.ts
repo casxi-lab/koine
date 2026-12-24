@@ -30,9 +30,13 @@ describe('tempDirs', () => {
 });
 
 describe('the directories the tests make with mkdtempSync', () => {
-  /** The calls under the system's temporary directory whose result has no name, or a name the file neither removes nor puts in a list. */
-  const left = (text: string) => [...text.matchAll(/(?:([\w.]+)\s*=\s*)?(?:realpathSync\()?mkdtempSync\((?:path\.)?join\(tmpdir\(\)/g)]
-    .filter(m => !m[1] || !new RegExp(`\\b(?:rmSync|push)\\(${m[1].replaceAll('.', '\\.')}\\b`).test(text))
+  /**
+   * The calls of mkdtempSync, and of mkdtemp awaited, under the system's temporary directory whose result has no name, or
+   * a name the file neither removes nor puts in a list. A call put in a list at once passes; whether the list is removed
+   * is not read.
+   */
+  const left = (text: string) => [...text.matchAll(/(?:([\w.]+)(?:\s*:\s*\w+)?\s*=\s*|(\bpush\(\s*))?(?:await\s+)?(?:(?:fs\.)?realpathSync\(\s*)?\b(?:fs\.|fsp\.)?(?:mkdtempSync|(?<=await\s+(?:fs\.|fsp\.)?)mkdtemp)\(\s*(?:(?:path\.)?join\(\s*|`\$\{)(?:(?:fs\.)?realpathSync\()?(?:os\.)?tmpdir\(\)/g)]
+    .filter(m => !m[2] && (!m[1] || !new RegExp(`\\b(?:rm|rmSync|push)\\(${m[1].replaceAll('.', '\\.')}\\b`).test(text)))
     .map(m => text.slice(0, m.index).split('\n').length);
 
   it('are removed by the file that makes them, or are tempDirs\'s', () => {
@@ -47,5 +51,15 @@ describe('the directories the tests make with mkdtempSync', () => {
     expect(left(`const d = realpathSync(${call});\ndirs.push(d);\n`)).toEqual([]);
     expect(left(`const d = ${call};\nconst e = path.join(d, 'e');\nrmSync(e);\n`)).toEqual([1]);
     expect(left(`\nconst out = path.join(${call}, 'data');\nrmSync(out);\n`)).toEqual([2]);
+    // Other ways to write the call, left and removed.
+    const ways = [
+      'fs.mkdtempSync(' + "path.join(os.tmpdir(), 'x-'))", 'mkdtempSync(\n  ' + "join(tmpdir(), 'x-'))", 'mkdtempSync(' + "join(realpathSync(tmpdir()), 'x-'))",
+      'mkdtempSync(' + '`${tmpdir()}/x-`)', 'await mkdtemp(' + "join(tmpdir(), 'x-'))",
+    ];
+    for (const way of ways) {
+      expect(left(`const d: string = ${way};\n`), way).toEqual([1]);
+      expect(left(`const d: string = ${way};\nawait rm(d, { recursive: true });\n`), way).toEqual([]);
+      expect(left(`dirs.push(${way});\n`), way).toEqual([]);
+    }
   });
 });

@@ -1214,11 +1214,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
 ```
 
 On a branch behind `main` that command warns of more than the CI of its pull request does: it reads
-the newest `origin/ledger` of the checkout, and an entry that a newer record of `main` decided may name
-what the commit read does not have, a reference to no entity (`join-dangling-ref`; for instance a
-finding registered since, by the record it links as its source). To reproduce the CI of a pull request,
-run it on a temporary merge of the branch with `origin/main`, made as the item on `ci-extract --rev
-<rev>` of the gate on bare references (above) says.
+the newest `origin/ledger` of the checkout, and an entry of the ledger newer than the commit read may
+name what that commit does not have, a reference to no entity (`join-dangling-ref`; for instance a
+finding registered since, by the record it links as its source; a decision's record is only info). To
+reproduce the CI of a pull request, run it on a temporary merge of the branch with `origin/main`, made
+as the item on `ci-extract --rev <rev>` of the gate on bare references (above) says.
 
 - Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
   checkout (`git rev-parse --show-toplevel` in `atlas/`); clones the public implementation

@@ -68,12 +68,18 @@
 //   'ledger/x/main.ts'`, a message) runs nothing.
 //   A mention located from the file is reported even when it only reads, checks, prints or resolves the module
 //   (`readFileSync(new URL('../../ledger/…', import.meta.url))`, `existsSync`, `require.resolve`), as are its segments
-//   joined from an array: conservative. The path is read without its query or hash (`?t=1`), split over literals in a
-//   row (`'../../ledger/x/' + 'main.ts'`, `join(dir, '../../ledger/x', 'main.ts')`), in a constant imported by name from
-//   another file of atlas/, and as a word of a shell command (`execSync('tsx ledger/…')`, `shell: true`; an npm script's
-//   name too), whose words count as the call's arguments; such a command given to a helper is reported when it runs
-//   `tsx` or `node`. The fallback does not see a path of which a part is not a literal (`'../../ledger/x/' + name`), nor
-//   one another file gives in an array, in an object or as a function's result.
+//   joined from an array: conservative. The path is read without its query or hash (`?t=1`, also `?t=${n}` in a
+//   template), split over literals in a row (`'../../ledger/x/' + 'main.ts'`, `join(dir, '../../ledger/x', 'main.ts')`),
+//   in a constant imported by name from another file of atlas/ (`export const`), and as a word of a shell command
+//   (`execSync('tsx ledger/…')`, `shell: true`; an npm script's name too), whose words count as the call's arguments;
+//   such a command given to a helper is reported when it runs `tsx` or `node`, and so is any other string that reads as
+//   such a command in a call's arguments, a test's title or a message among them: word it otherwise.
+//   In a shell command the flag is seen when it stands in the same string on the same line, as a word of its own
+//   (`'tsx ledger/x/main.ts --koine k'`); joined on (`+ ' --koine k'`), in a constant, on another line or as
+//   `--koine=k`, it is not, and the call is reported.
+//   The fallback does not see a path of which a part is not a literal (`'../../ledger/x/' + name`), one another file
+//   gives in an array, in an object, as a function's result, by `export { X }` or from a third file, the first word of
+//   a shell command (the module run by its own `#!` line), nor a split path whose `../..` is a literal of its own.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -1682,7 +1688,8 @@ export function judgeCalls(src: Source, anchors: readonly Anchor[], scripts: Rea
   const literals = literalsOf(code).map(([s, e]) => {
     const v = c.text(t.slice(s, e));
     const parts = v === undefined ? templateParts(t.slice(s, e)) : undefined;
-    return { s, e, v, tail: (v ?? parts?.[parts.length - 1].s)?.replace(/(?<=\w)[?#].*$/s, ''), words: (v ?? parts?.map(p => p.s ?? '$').join('') ?? '').split(/[\s'"]+/).map(w => w.replace(/^\$/, '')) };
+    const whole = v ?? /^[^\s?#]*\w(?=[?#])/.exec(parts?.[0].s ?? '')?.[0]; // a template's path is whole before its query or hash
+    return { s, e, v: whole, tail: (whole ?? parts?.[parts.length - 1].s)?.replace(/(?<=\w)[?#].*$/s, ''), words: (v ?? parts?.map(p => p.s ?? '$').join('') ?? '').split(/[\s'"();|&<>]+/).map(w => w.replace(/^\$/, '')) };
   });
   // the constants imported from another file of atlas/: the text or the location each holds
   const given = [...c.imports].flatMap(([local, { module, name }]) => {
