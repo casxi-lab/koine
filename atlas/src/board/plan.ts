@@ -3,7 +3,7 @@
 // It is as old as the bundle: a record merged since is not in it until the next one.
 
 import type { HistoryRecord, ProjectId } from '../../shared/model.ts';
-import type { PlanRecord, PlanStage, PlanTask } from '../../shared/ledger/next.ts';
+import { gateRecordStage, type PlanRecord, type PlanStage, type PlanTask } from '../../shared/ledger/next.ts';
 import type { Atlas } from '../data/atlas.ts';
 
 const cache = new WeakMap<Atlas, Map<string, PlanStage>>();
@@ -29,7 +29,8 @@ function read(atlas: Atlas, project: ProjectId, stage: string): PlanStage {
   return {
     project, stage, tasks,
     records: own.filter(r => r.task?.startsWith(`${project}/${stage}/`)).sort(merged).map(record),
-    ...(own.some(r => r.recordKind === 'checkpoint' && r.tag?.endsWith(`@v${stage}.0`)) ? { closed: true } : {}),
+    ...(own.some(r => (r.recordKind === 'checkpoint' && r.tag?.endsWith(`@v${stage}.0`))
+      || (r.recordKind === 'review' && r.task === undefined && gateRecordStage(r.path ?? '') === stage)) ? { closed: true } : {}),
   };
 }
 

@@ -72,7 +72,7 @@ export interface RenderOptions {
    * projection's. Without it every task's is the projection's (the import's comparison).
    */
   work?(task: string): string | undefined;
-  /** A milestone's name in main's plan (ledger/plan.ts, PlanStage.milestones), for the derived milestone table (DD-418); undefined when not known. */
+  /** A milestone's name in main's plan (ledger/plan.ts, StagePlan.milestones), for the derived milestone table (DD-418); undefined when not known. */
   milestone?(id: string): string | undefined;
   /**
    * The stage's tasks (koine/0.3/A05/T06 D3): once the project is switched, the milestone table is derived from them and

@@ -13,7 +13,7 @@
 //   `record.merged` comes first where it holds them, next.ts; 0.3's DD-207, review 1 M2);
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
 //   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`), or, of a project that sets no
-//   checkpoint, its gate record (GATE_RECORD; koine/0.4/A05/T01, DD-532). Its head has no key for the
+//   checkpoint, its gate record (gateRecordStage; koine/0.4/A05/T01, DD-532). Its head has no key for the
 //   conclusion and nothing is read from prose: the project session that writes the `id.void` checks that it
 //   closes the stage.
 // A commit whose metadata.md has no table spec (before ADR-0078) is history, read as the extractor
@@ -34,25 +34,29 @@ import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
 import { outcomeName } from '../extractor/sources/plans-util.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
 import { factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
-import { planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
+import { gateRecordStage, planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
 import type { Group, Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { tableSpecOf, withSpec } from './import/read.ts';
 import { BlobCache, GitTree, readGit } from './import/tree.ts';
 import { readHead, type Head } from './reconcile/records.ts';
 
+/** A stage's plan, and what only the rendered pages take from it. */
+export interface StagePlan extends PlanStage {
+  /** The name of each milestone of the plan's milestone table (T01: its 成果 before the first ：), by ID (0.3's DD-418). */
+  milestones?: Readonly<Record<string, string>>;
+}
+
 /** The plan at a commit: its stages and each project's current stage. */
 export interface PlanAt {
   commit: string;
-  stages: PlanStage[];
+  stages: StagePlan[];
   /** Project → its current stage (the overview's). */
   current: Map<string, string>;
 }
 
 const OVERVIEW = 'progress/README.md';
 const STAGE_PAGE = /^progress\/projects\/([a-z]+)-([0-9]+\.[0-9]+)\.md$/;
-/** The gate record of a stage: a `review` record without `task` of this name in the project's history directory; group 1: the stage. */
-const GATE_RECORD = /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-stage-gate-([0-9]+\.[0-9]+)-review\.md$/;
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const int = (v: unknown): number | undefined => (typeof v === 'number' && Number.isSafeInteger(v) ? v : undefined);
 
@@ -176,7 +180,7 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
   for (const [p, s] of extra) want.add(`${p}/${s}`);
   const plans = await tree.list('plans');
   const metaBlob = (await tree.list('docs/governance')).find(e => e.path === 'docs/governance/metadata.md')?.blob ?? '';
-  const stages: PlanStage[] = [];
+  const stages: StagePlan[] = [];
   for (const key of [...want].sort()) {
     const [project, stage] = key.split('/');
     const path = `plans/${project}-${stage}.md`;
@@ -218,7 +222,7 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
       const h = heads.get(f.blob);
       if (!h) continue;
       if (h.kind === 'checkpoint' && typeof h.tag === 'string' && h.tag.endsWith(`@v${stage}.0`)) closed = true;
-      if (h.kind === 'review' && h.task === undefined && GATE_RECORD.exec(f.path)?.[1] === stage) closed = true;
+      if (h.kind === 'review' && h.task === undefined && gateRecordStage(f.path) === stage) closed = true;
       const r = planRecord(f.path, h, `${project}/${stage}/`);
       if (r) records.push(r);
     }

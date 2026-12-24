@@ -98,13 +98,19 @@ export interface PlanStage {
   project: string;
   stage: string;
   tasks: readonly PlanTask[];
-  /** The name of each milestone of the plan's milestone table (T01: its 成果 before the first ：), by ID. */
-  milestones?: Readonly<Record<string, string>>;
   /** The merged records of the stage's tasks, oldest first (the order they were merged, as far as git tells it). */
   records: readonly PlanRecord[];
-  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0, or its gate record; ledger/plan.ts). */
+  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0, or its gate record, gateRecordStage). */
   closed?: boolean;
 }
+
+/**
+ * The stage whose gate a record closes without a checkpoint, by the name of its file, `<date>-stage-gate-<stage>-review.md`
+ * (metadata.md 编号与租约, 作废; koine/0.4/A05/T01, DD-532); undefined for any other name. The caller has seen that the record
+ * is a `review` without `task` of the project.
+ */
+export const gateRecordStage = (path: string): string | undefined =>
+  /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-stage-gate-([0-9]+\.[0-9]+)-review\.md$/.exec(path)?.[1];
 
 /** What the ledger holds of a task: the projection's state (TaskState) and a few values it does not keep. */
 export interface TaskFacts extends Pick<TaskState, 'start' | 'batch' | 'phase' | 'round' | 'wait' | 'slot' | 'stopped' | 'paused' | 'closed' | 'work'> {
