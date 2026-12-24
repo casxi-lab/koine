@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | [`koine-line`](koine-line/SKILL.md) | 每次开工或续作 | 第一步、取切片、续作文件（[模板](koine-line/resume-template.md)）、转到其余五个 |
 | [`koine-record`](koine-record/SKILL.md) | 写任务记录 | 开工、批次、关闭、停止、决定五种记录与 S 级任务的单份记录，以写入命令 `record new` 写出 |
-| [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划或写 ADR | 计划变更、ADR |
+| [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划、写 ADR 或实例化下一版 | 计划变更、ADR、实例化下一版 |
 | [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
 | [`koine-review`](koine-review/SKILL.md) | 一轮审查 | 审查轮次 |
 | [`koine-handoff`](koine-handoff/SKILL.md) | 交出或接手一个任务会话或项目会话的工作 | 交接（交出与接手） |
@@ -54,6 +54,7 @@ test "$(git -C $K/worktrees/koine/skills-live rev-parse HEAD:tools/skills)" = \
 
 - 第二条不通过，说明有人改过这个 worktree：不快进，报告。
 - 合并的 PR 新增了一个 skill：快进之后只给它在两处 `.claude/skills/` 各加一个链接（下面的命令），不要重跑“安装”一节的循环。改名的，先删去两处 `.claude/skills/` 下旧名的那个链接，再给新名加链接。
+- 合并的 PR 改了某个 skill 的第一个非空行，或增删、改名了 skill：快进之后接着照 [Antigravity 的转发层](#antigravity-的转发层) 重跑生成脚本。
 - 在线的会话没有看到改动时，用 `/reload-skills` 或新开一个会话。
 
 ```sh
@@ -63,6 +64,20 @@ for d in /Volumes/Repository /Users/erthoaers/Documents/Calculator; do
   ln -sn $K/worktrees/koine/skills-live/tools/skills/$s $d/.claude/skills/$s
 done
 ```
+
+## Antigravity 的转发层
+
+Antigravity 的会话从工作区的 `.agents/skills/<名称>/SKILL.md` 读 skill，那里的文件要有 YAML 头。`Calculator/.agents/skills/` 下的六个转发文件由项目组工件目录的 `antigravity-control/kit/gen_agy_skills.py` 生成，不手改：头里的说明取源文件的第一个非空行，正文让会话去读 `skills-live` 中的源文件。
+
+- **什么时候重跑。** 改了某个 skill 的第一个非空行，或增删、改名了 skill 的，快进 `skills-live` 之后由同一个会话重跑，再加 `--check` 核对。只改正文的不用重跑。删去或改名的，旧名的转发目录脚本不删，照它的提示手工删去，再 `--check`。
+
+  ```sh
+  G=/Users/erthoaers/Documents/Repository/projects/calculator/artifacts/antigravity-control/kit/gen_agy_skills.py
+  python3 -I $G
+  python3 -I $G --check
+  ```
+
+- **没有转发层的会话。** `/Volumes/Repository` 下没有装转发层；经 `agentapi` 开的会话可以没有工作区。这两种会话都从 `skills-live` 的 `tools/skills/<名称>/SKILL.md` 读，路径由开会话的一方写在提示里，怎样算调用见 [`docs/governance/tracking.md#一次工作的记录流程`](../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”一条。
 
 ## 清理的例外
 
