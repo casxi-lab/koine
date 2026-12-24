@@ -94,7 +94,7 @@
 | --- | --- | --- | --- |
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-03-f03-t00-close](../../progress/history/krepi/2026-12-03-f03-t00-close.md) |
 | krepi/0.1/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-22-f03-t01-close](../../progress/history/krepi/2026-12-22-f03-t01-close.md) |
-| krepi/0.1/F03/T02 | IN PROGRESS | NOT RUN | 批 2（review）；[2026-12-23-f03-t02-batch1](../../progress/history/krepi/2026-12-23-f03-t02-batch1.md) |
+| krepi/0.1/F03/T02 | IN PROGRESS | NOT RUN | 批 2（verifying）；[2026-12-23-f03-t02-batch1](../../progress/history/krepi/2026-12-23-f03-t02-batch1.md) |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-f03-t04-close](../../progress/history/krepi/2026-12-21-f03-t04-close.md) |
 | krepi/0.1/F03/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-f03-t05-close](../../progress/history/krepi/2026-12-12-f03-t05-close.md) |
