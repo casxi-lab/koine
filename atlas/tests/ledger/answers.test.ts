@@ -396,16 +396,27 @@ describe('the key table (no 6; review 1 L3)', () => {
     expect(nonconformance(ok)).toBe('');
     // as kalyx's OD-C19: tool, number as a string, no answered_before, an answer without options
     const c19 = { ...ok, tool: '对话（负责人主动指示）', number: 'OD-C19', answered_before: undefined, answers: [{ header: '样例', question: '样例题？', answer: '推荐' }] };
-    expect(nonconformance(c19)).toBe('tool; answered_before missing or not text; number not a list or -; an answer lacks header, question, options or answer');
+    expect(nonconformance(c19)).toBe('tool; answered_before missing or not text; number not a list or -; answers item 1 lacks options');
+  });
+  it('each answer has header, question, options (a list) and answer; the item is named, counted from 1 (koine/0.4/A05/T03 D4)', () => {
+    const q = ok.answers[0];
+    expect(nonconformance({ ...ok, answers: [q, { header: '第二题', answer: 'b' }] })).toBe('answers item 2 lacks question, options');
+    expect(nonconformance({ ...ok, answers: [{ ...q, options: '推荐；另一项' }, q, '第三题'] })).toBe('answers item 1 options not a list; answers item 3 not an object');
+    // options wanting is not options written otherwise, and what else the item writes is told with it
+    expect(nonconformance({ ...ok, answers: [{ header: '样例', question: '原文无', options: null }] })).toBe(
+      'answers item 1 lacks answer; answers item 1 question 原文无 outside a converted file; answers item 1 options not a list');
+    expect(nonconformance({ ...ok, answers: [] })).toBe('answers not a list');
   });
   it('each option has label and description', () => {
-    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: [{ label: '推荐 (Recommended)' }] }] })).toBe('an option lacks label or description');
-    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: ['推荐'] }] })).toBe('an option lacks label or description');
+    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: [{ label: '推荐 (Recommended)' }] }] })).toBe('answers item 1 options item 1 lacks description');
+    expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: ['推荐'] }] })).toBe('answers item 1 options item 1 not an object with label and description');
+    expect(nonconformance({ ...ok, answers: [ok.answers[0], { ...ok.answers[0], options: [{ label: 'a', description: '样例' }, {}, { label: 1, description: '样例' }] }] })).toBe(
+      'answers item 2 options item 2 lacks label, description; answers item 2 options item 3 lacks label');
     expect(nonconformance({ ...ok, answers: [{ ...ok.answers[0], options: [] }] })).toBe('');
   });
   it('原文无 stands for a value only in a converted file (`source`)', () => {
     const none = { ...ok, asked_by: '原文无', answers: [{ ...ok.answers[0], options: [{ label: '推荐', description: '原文无' }] }] };
-    expect(nonconformance(none)).toBe('asked_by 原文无 outside a converted file; an option 原文无 outside a converted file');
+    expect(nonconformance(none)).toBe('asked_by 原文无 outside a converted file; answers item 1 options item 1 description 原文无 outside a converted file');
     expect(nonconformance({ ...none, source: { path: 'p', locator: 'l', sha256: '0'.repeat(64) } })).toBe('');
   });
 });

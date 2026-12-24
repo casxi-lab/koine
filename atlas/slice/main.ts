@@ -7,11 +7,11 @@
 // in shared/slice.ts (SegmentKind): the task's plan row, the shared-criteria blocks it names, its
 // status row, its last three records, the owner decisions and findings that are its, sections of
 // the components it names (by the headings of COMPONENT_HEADINGS and by the anchors its references
-// write; first those that a context segment cut or dropped by the cap gives), its dependencies'
-// rows and records, the rows of the prerequisite tables (T06) in which it or its criteria wait (by
-// the bundle's edges), and the entries of its latest start record's (or single record's) `context`
-// key (a file, a section, or lines, `:<line>` or `:<first>–<last>`, at the commit the entry names);
-// a single record's two parts are two record lines. The layer's size is the
+// write; first those that a context segment cut or dropped by the cap gives), the rows of the
+// prerequisite tables (T06) in which it or its criteria wait (by the bundle's edges), its
+// dependencies' rows and records, and the entries of its latest start record's (or single record's)
+// `context` key (a file, a section, or lines, `:<line>` or `:<first>–<last>`, at the commit the entry
+// names); a single record's two parts are two record lines. The layer's size is the
 // UTF-8 bytes of the segments' lines, each with its newline; over CAP, segments are kept in order
 // while they fit, the first that does not fit is cut after its last whole line within the cap
 // (dropped when not even one line fits) and every later one is dropped. The pointer layer lists,
@@ -557,8 +557,8 @@ class Slicer {
 
   async layer(task: Task): Promise<Layer> {
     const own = await this.segments(task);
-    const deps = await this.dependencies(task);
     const pre = await this.prerequisites(task);
+    const deps = await this.dependencies(task);
     // The context entries first: the component sections they give are not taken again while their
     // segments are kept whole within the cap. An entry that names lines gives no section.
     const ctx: Draft[] = [];
@@ -574,14 +574,15 @@ class Slicer {
     let whole: ReadonlySet<Draft> = new Set(gives);
     let comp = await this.components(task, gives, whole, anchors);
     for (let n = 0; n < gives.length && comp.components.length > 0; n++) {
-      const before = [...own, ...comp.drafts, ...deps, ...pre];
+      const before = [...own, ...comp.drafts, ...pre, ...deps];
       const segments = applyCap([...before, ...ctx]);
       const kept = new Set(gives.filter(d => whole.has(d) && segments[before.length + ctx.indexOf(d)].cut === undefined));
       if (kept.size === whole.size) break;
       whole = kept;
       comp = await this.components(task, gives, whole, anchors);
     }
-    const drafts = [...own, ...comp.drafts, ...deps, ...pre, ...ctx];
+    // The prerequisite rows before the dependencies: over the cap, what the task waits on is kept first (DD-375).
+    const drafts = [...own, ...comp.drafts, ...pre, ...deps, ...ctx];
     const pointers = [...await this.pointers(drafts, named), ...comp.pointers, ...noted];
     pointers.sort((a, b) => POINTER_ORDER.indexOf(a.kind) - POINTER_ORDER.indexOf(b.kind));
     return { drafts, context, pointers, components: comp.components };
@@ -622,7 +623,7 @@ class Slicer {
     return out;
   }
 
-  /** Item 8 of the layer: dependencies. */
+  /** Item 9 of the layer: dependencies. */
   async dependencies(task: Task): Promise<Draft[]> {
     const out: Draft[] = [];
     const push = (d: Draft | undefined) => { if (d) out.push(d); };
@@ -638,7 +639,7 @@ class Slicer {
   }
 
   /**
-   * Item 9 of the layer: the rows of the prerequisite tables (T06) in which the task or one of its
+   * Item 8 of the layer: the rows of the prerequisite tables (T06) in which the task or one of its
    * criteria waits, one segment per row, by path and line (shared/slice.ts, `prerequisite`). The
    * rows are the source lines of the edges the extractor reads from such a table: `criterion-prereq`
    * or `locks`, from the task or one of its criteria (a version summary starts at a version).
