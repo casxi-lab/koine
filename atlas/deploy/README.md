@@ -672,7 +672,8 @@ lock is held and ends.
   hour's time limit, an exception), gives a result of one error `ledger-review-failed` saying why, so
   `/quality` shows the failure; the whole output is in `<state>/review/last-failure.log`. It changes nothing
   of what was uploaded, and is not counted among the pusher's failures.
-- After an update that failed no review starts: the run ends and the next one tries the site first. An
+- After an update that failed no review starts: the run ends and the next one tries the site first. (Should
+  every update fail because of the kept result, delete `<state>/review/review.json`.) An
   update that fails while a review runs is counted and reported as a failed run is, and the next look
   tries again.
 - A result the extractor refuses (exit 2 with it and none without it: written by another generator, or

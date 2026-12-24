@@ -16,7 +16,8 @@ One run (the launchd agent starts one every 10 minutes):
    repository with the site in `atlas/`; app_dir() finds the site's directory at each commit. The
    extractor is given the result the last review of the ledger left (`--ledger-review`, step 7), so
    its diagnostics are in the bundle and on /quality, which names the export it read (OD-D279
-   question 4). A result it refuses (exit 2) is dropped: the bundle goes without, and the review runs.
+   question 4). A result it refuses (exit 2) is dropped: the bundle goes without, and the review runs
+   (at its interval, when this run's own review wrote that result).
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
