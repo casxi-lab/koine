@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useTimeline } from '@/data';
 import { atOrBefore, useAsOf } from '@/data/asof';
 import { mdToPlain } from '@/lib/format';
+import { cellSrc } from '@/lib/ledger';
 import { useAtlasAt } from '@/views/atlasAt';
 import { relatedAdrs, versionOwnerDecisions } from '@/views/entity/related';
 import { RelatedAdrList, RelatedOdList } from '@/views/task/RelatedSections';
@@ -506,7 +507,7 @@ function FindingRows({ items, more, project }: { items: Finding[]; more: number;
               {f.day && <span className="tabular ml-auto text-[11px] text-ink-3">{f.day}</span>}
             </div>
             <Clamp lines={2} contentClassName="text-[12.5px] leading-relaxed text-ink-2">
-              <MarkdownView text={f.text} inline docPath={f.src?.path} />
+              <MarkdownView text={f.text} inline docPath={cellSrc(f)?.path} />
             </Clamp>
           </li>
         ))}

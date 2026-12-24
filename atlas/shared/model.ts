@@ -698,8 +698,12 @@ export interface OwnerDecision extends EntityBase {
   /** Decided ODs: the last version of the row in the open table (git history), where `question`,
    *  `concerns`, `tasks` and `recommendation` were read when the current page no longer has them. */
   fromRow?: SourceRef;
-  /** A decision of a switched project (koine/0.3/A05/T02 D3): T57's `seq`, and who answered it (`decision.answer`'s `answered_by`). */
-  ledger?: LedgerMark & { answeredBy?: string };
+  /**
+   * A decision of a switched project (koine/0.3/A05/T02 D3): T57's `seq`, who answered it (`decision.answer`'s
+   * `answered_by`), and the stage (`x.y`) whose register holds it, from the place of whose status page its cells' links
+   * are written (koine/0.4/A05/T04; an older bundle has no `stage`).
+   */
+  ledger?: LedgerMark & { answeredBy?: string; stage?: string };
 }
 
 /**
