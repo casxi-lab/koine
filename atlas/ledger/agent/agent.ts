@@ -4,7 +4,9 @@
 // peer process's working directory: koine/0.3/A05/T03 D3, DD-278); it recognises the project from that
 // directory, never from the request, fills in `project`, `mode`, `source`,
 // `at`, `id` and `expect`, judges the event with the guards of atlas/shared (the one copy, which it
-// only calls; inventory row 66), signs it and posts it, or queues it while homelab is unreachable.
+// only calls; inventory row 66), signs it and posts it, or queues it while homelab is unreachable. A
+// session's draft has its cell texts checked beside the guards, on each way it takes (ledger/cells.ts;
+// koine/0.3/A05/T06 D4, koine/0.4/A05/T01 D1).
 //
 // Requests (one JSON object each; the writing tool of koine/0.3/A03/T01 sends them; the working
 // directory comes beside the request, from the socket, and a `cwd` in the request is not read):
@@ -14,9 +16,8 @@
 //   { op: 'preview', actor, events: [draft, …] }  the drafts completed and judged as `submit`
 //                                                 would, each after the ones before it, neither
 //                                                 signed nor sent (koine/0.3/A03/T01: the writing
-//                                                 tool's preview; outside a worktree: not judged),
-//                                                 and their cell texts checked (ledger/cells.ts;
-//                                                 koine/0.3/A05/T06 D4; outside a worktree too)
+//                                                 tool's preview; outside a worktree: not judged by
+//                                                 the guards, the cell texts checked all the same)
 //   { op: 'take', actor, prefix }                 the next number of the project's lease
 //   { op: 'flush', actor }                        post what waits, now
 //   { op: 'status', actor }                       what waits, refusals not yet told, the koine
@@ -84,9 +85,9 @@ export interface AgentDeps {
   /** The backfill's and the waker's state, for `status` (koine/0.4/A00/T00, ledger/inbound/). */
   inboundStatus?(): unknown;
   /**
-   * The files of the koine main commit the agent read (koine-main.ts), for the preview's check of the cell texts
-   * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation names; `koineMain` names that commit in
-   * `cell-origin`'s reason. Undefined (a test's agent that reads no koine checkout): that check is not made.
+   * The files of the koine main commit the agent read (koine-main.ts), for the check of the cell texts
+   * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation or a link names; `koineMain` names that commit in
+   * a link's refusal. Undefined (a test's agent that reads no koine checkout): neither is checked.
    */
   files?(): ReadonlySet<string>;
 }
@@ -475,6 +476,8 @@ export class Agent {
    * The draft completed, checked for form, judged and signed; or why not. `o.source` and `o.mode`: the
    * agent's own sources'; `o.self`: the queue entry it comes from; `o.after`: events judged as if
    * stored after the working ones (a preview's earlier drafts); `o.sign: false`: not signed (preview).
+   * A session's draft (`writer`) has its cell texts checked once the guards pass, before it is signed (DD-414):
+   * here for the preview, a submit and a draft that waited unsigned, each of which tells it as a guard's refusal.
    */
   private prepare(project: string, actor: Actor, d: Draft, at: string, writer: string | undefined, o: { source?: string; self?: Entry; mode?: string; after?: readonly LedgerEvent[]; sign?: boolean } = {}): Signed | GuardRefusal {
     const { source: forcedSource, self, mode: forcedMode } = o;
@@ -500,11 +503,36 @@ export class Agent {
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
     const why = guard(this.context(state, ix, writer, self), draft as unknown as GuardEvent);
-    if (why) return why;
+    if (why) return writer === undefined ? why : this.held(project, d, why);
+    const cell = writer === undefined ? undefined : this.cellRefusal(draft as unknown as Signed);
+    if (cell) return cell;
     if (o.sign === false) return draft as unknown as Signed;
     const keyed = this.keyInUse();
     if (keyed) return keyed;
     return { ...draft, sig: signEvent(this.d.key, draft) } as unknown as Signed;
+  }
+
+  /**
+   * A guard's refusal of a session's draft, told by what the ledger holds (koine/0.4/A05/T01 D1, DD-476). Held under the
+   * draft's own id, the same fact: it was sent before and its answer lost, so it is written, no second one (`id-stored`).
+   * Else a second registration of a decision is told with the seq of the one in force and whether the two say the same.
+   * Only once a guard refuses: a draft that passes is judged by its id at the server, as before.
+   */
+  private held(project: string, d: Draft, why: GuardRefusal): GuardRefusal {
+    const draft = d as unknown as Record<string, unknown>;
+    const mirror = this.d.store.mirror();
+    const sent = d.id === undefined ? undefined : mirror.find(e => e.id === d.id);
+    if (sent && sameDraft(sent, draft) && this.differing(project, sent, draft).length === 0) {
+      return { code: 'id-stored', reason: `the ledger holds this draft already, under its id ${String(d.id)}, seq ${sent.seq}: it is written, do not send it again` };
+    }
+    if (why.code !== 'decision-exists') return why;
+    // A trial's registration (shadow) is not what refuses one in the ledger's main group.
+    const trial = modeFor(this.d.effectivity(project), 'session') === 'shadow';
+    const was = mirror.findLast(e => e.type === d.type && e.subject === d.subject && (trial || e.mode !== 'shadow'));
+    const row = was ? undefined : mirror.findLast(e => e.type === 'genesis' && isObj(e.payload.value) && e.payload.fact === 'decision.row' && e.payload.value.id === d.subject);
+    const how = was ? `at seq ${was.seq}, with ${jcs(was.payload) === jcs(d.payload) ? 'the same' : 'another'} content`
+      : row ? `by the import, seq ${row.seq}` : 'by an event that waits in the agent\'s queue';
+    return { ...why, reason: `${why.reason}; it was registered ${how}` };
   }
 
   /**
@@ -568,13 +596,8 @@ export class Agent {
   /**
    * The drafts as `submit` would complete and judge them, each on the working state with the drafts
    * before it applied, neither signed nor sent (koine/0.3/A03/T01 D1: the writing tool's preview,
-   * inventory no 1–4). Stops at the first refusal, as `submit` does. A draft the guards pass has its
-   * cell texts checked too (ledger/cells.ts; koine/0.3/A05/T06 D4): a problem refuses it, naming the cell
-   * and the item (`cell-…`), and the cells the table writes otherwise are shown (`rewrites`). Only the
-   * preview checks them (the task's 写入工具预演时), here and outside a worktree (previewOutside): the writing
-   * tool previews every draft it writes, in a worktree or not. A draft sent to the socket without the writing
-   * tool's preview, or one that waited from outside a worktree since before the agent checked cell texts, is
-   * judged by the guards alone when it is signed (signDeclared).
+   * inventory no 1–4). Stops at the first refusal, as `submit` does. The cells the table writes otherwise
+   * than the draft are shown (`rewrites`; ledger/cells.ts, koine/0.3/A05/T06 D4).
    */
   private preview(project: string, actor: Actor, events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
@@ -587,21 +610,22 @@ export class Agent {
         outcomes.push({ index: i, status: 'refused', code: ev.code, reason: ev.reason });
         return { ok: false, project, outcomes, rejected: [] };
       }
-      const cells = this.cells(ev);
-      if (cells.problems.length > 0) {
-        outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
-        return { ok: false, project, outcomes, rejected: [] };
-      }
-      outcomes.push({ index: i, id: ev.id, status: 'preview', event: ev, ...(cells.rewrites.length > 0 ? { rewrites: cells.rewrites } : {}) });
+      const { rewrites } = this.cells(ev);
+      outcomes.push({ index: i, id: ev.id, status: 'preview', event: ev, ...(rewrites.length > 0 ? { rewrites } : {}) });
       after.push({ ...ev, seq: head + after.length + 1 } as unknown as LedgerEvent);
     }
     return { ok: true, project, outcomes, rejected: [] };
   }
 
   /** The check of a draft's cell texts against the files of the koine main the agent read, naming that commit (ledger/cells.ts). */
-  private cells(ev: { type: unknown; project: unknown; payload: unknown }) {
-    const commit = this.d.koineMain?.();
-    return checkCells(ev, { files: this.d.files?.(), ...(commit ? { commit } : {}) });
+  private cells(ev: Pick<Signed, 'type' | 'payload'>) {
+    return checkCells(ev, { files: this.d.files?.(), commit: this.d.koineMain?.() });
+  }
+
+  /** Why a draft's cell texts are refused: the first problem's code, and every problem with its cell; undefined when they pass. */
+  private cellRefusal(ev: Pick<Signed, 'type' | 'payload'>): GuardRefusal | undefined {
+    const { problems } = this.cells(ev);
+    return problems.length > 0 ? { code: problems[0].code, reason: cellReason(problems) } : undefined;
   }
 
   /**
@@ -619,7 +643,7 @@ export class Agent {
       if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
       if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
-      const cells = this.cells({ type: d.type, project: d.project, payload: d.payload });
+      const cells = this.cells({ type: d.type, payload: d.payload });
       if (cells.problems.length > 0) {
         outcomes.push({ index: i, status: 'refused', code: cells.problems[0].code, reason: cellReason(cells.problems) });
         return { ok: false, outcomes, rejected: [] };
@@ -670,16 +694,19 @@ export class Agent {
   }
 
   /**
-   * Outside any worktree (inventory row 62): events of no task wait unsigned, unjudged, under the
-   * project they declare; task events are refused.
+   * Outside any worktree (inventory row 62): events of no task wait unsigned, unjudged by the guards, under the
+   * project they declare; task events are refused. One whose cell texts do not pass, and none waits (DD-414): the
+   * writing tool previewed them, so the draft came otherwise; it is named by its place among them.
    */
   private queueOutside(actor: Actor, events: unknown): Answer {
     if (!Array.isArray(events) || events.length === 0) return fail('bad-request', 'events is a list of drafts');
     const task = new RegExp(this.d.spec.shapes.task);
-    for (const d of events as Draft[]) {
+    for (const [i, d] of (events as Draft[]).entries()) {
       if (!isObj(d) || typeof d.subject !== 'string' || typeof d.type !== 'string' || !isObj(d.payload)) return fail('bad-draft', 'a draft has type, subject and payload');
       if (task.test(d.subject) || d.type.startsWith('claim.') || d.type === 'record.merged') return fail('not-in-worktree', `${d.type} ${d.subject} is written from the task's worktree`);
       if (typeof d.project !== 'string' || !this.d.spec.projects.includes(d.project)) return fail('no-declared-project', 'outside a worktree a draft declares its project');
+      const cell = this.cellRefusal({ type: d.type, payload: d.payload });
+      if (cell) return fail(cell.code, `draft ${i}: ${cell.reason}`);
     }
     const outcomes: Outcome[] = (events as Draft[]).map((d, i) => {
       // The id is given now, so a draft sent once is known again after a crash (verification L-a).

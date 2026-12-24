@@ -29,10 +29,10 @@
 // (DD-460). An event the agent posted without a whole answer waits in its queue: the tool says that the
 // server may hold it, and exits 0 as for any that waits. There is no
 // `replay` and no `status` (no 87). Batch opens are compared with the latest merged record that writes
-// `batches` (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
-// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
-// of `origin` to a file main does not hold, are refused, naming the cell; a cell whose pipes the table
-// escapes is shown as it writes it.
+// `batches` (DD-207): a difference is a warning, never a refusal (no 38). The texts written into the tables'
+// cells are checked, by the preview and again by the agent (ledger/cells.ts; koine/0.3/A05/T06 D4,
+// koine/0.4/A05/T01 D1): a line break, an unpinned line citation and a link to a file main does not hold are
+// refused, naming the cell; a cell whose pipes the table escapes is shown as it writes it.
 //
 // `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
 // in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
@@ -522,7 +522,7 @@ async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Lo
   }
   const spec = local.pages.spec;
   if (args.command === 'id verify') {
-    const v = await verifyNumbers(git, spec, rev, base, local.ledger ? local.events : undefined);
+    const v = await verifyNumbers(git, spec, rev, base, local.ledger ? local.events : undefined, p => local.pages.effectivity.get(p));
     d.out(`id verify: ${rev} against ${base} (merge base ${v.from.slice(0, 8)}): ${v.fresh.length} new number(s)`);
     d.out(local.ledger ? `  origin/ledger read at seq ${local.events.at(-1)?.seq ?? 0}: ${v.held.length} number(s) skipped that the ledger holds${v.held.length ? ` (${v.held.join(', ')})` : ''}`
       : '  origin/ledger is not in the checkout: only git is compared, and a number the ledger holds may be reported too');
