@@ -25,7 +25,7 @@ basis: [docs/proposals/kyto-firmware.md, progress/history/kyto/2026-12-24-h01-t0
 - 编号：ADR-0123，由 kyto 项目会话从台账领取；合并之前以 `id verify` 核对没有撞号。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的来自下列回答，写明题号；标“规则推出”的由现行规则或先例推出；标“设计定”的是写作时的选择，现行文字里没有可推的规则。负责人批准全文，登为 `OD-M50`。
 - 后续变更：暂无。
-- 依据：[固件规则提案](../proposals/kyto-firmware.md)（按级 1 审过，由 koine#1823 合入）。负责人的回答在项目组工件目录 `kyto/0.1-line/owner-answers/`，不入库：第 223 批（`owner-answers-kyto-223.json`，SHA-256 `258a03497416822ae71b20a6c17bc7e0baf1d19f6b00d421398daaaeba830771`）题 1 框架（`OD-M47`）、题 2 写入授权的粒度（`OD-M48`）、题 3 USB 编号（`OD-M49`）、题 4 批准全文（`OD-M50`）。所选：题 1 `embassy`；题 2 试验用的板都按版本问一次（推荐项）；题 3 pid.codes 的测试编号（推荐项）；题 4 批准全文（推荐项）。
+- 依据：[固件规则提案](../proposals/kyto-firmware.md)（按级 1 审过，由 koine#1823 合入）。负责人的回答在项目组工件目录 `kyto/0.1-line/owner-answers/`，不入库：第 223 批（`owner-answers-kyto-223.json`，SHA-256 `258a03497416822ae71b20a6c17bc7e0baf1d19f6b00d421398daaaeba830771`）题 1 框架（`OD-M47`）、题 2 写入授权的粒度（`OD-M48`）、题 3 USB 编号（`OD-M49`）、题 4 批准全文（`OD-M50`）。所选：题 1 `embassy`；题 2 试验用的板都按版本问一次（推荐项）；题 3 pid.codes 的测试编号（推荐项）；题 4 批准全文（推荐项）。全文经负责人批准（第 223 批）；合入之前改了决策 4 与决策 15 两处，照第 224 批的授权（`OD-M52`，`owner-answers-kyto-224.json`，SHA-256 `e37add65df076a6f608c547521961c854da4136bec4b6802bf7207306bcb176b`）由项目会话定，见[决定记录](../../progress/history/kyto/2026-12-24-h01-t00-decision.md)。
 - 关系：在 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 决策 7 之内；修订 [ADR-0031](0031-kyma-kyto-hardware-line.md) 决策 3 的路径划分、[ADR-0100](0100-kyto-landscape-keyboard-decision.md) 决策 2 与 [ADR-0114](0114-kyto-clamshell-keyboard-decision.md) 决策 3 的写入授权一句、[ADR-0041](0041-kyto-long-term-plan.md) 决策 43 表中 DB37 的后半句；细化并落实 [ADR-0107](0107-kyto-bench-input-display-decision.md) 决策 4、5、6，并改变决策 6 所引断电零外压第 3 条后半的读法；把 [ADR-0036](0036-kyma-into-kyto-and-hil.md) 决策 10、11 的做法扩到固件，并注明它的决策 4 怎样读：那里的“逐次授权”只管 HIL 工具做的写入，规则不变。各份的正文都不改；ADR-0031、ADR-0036、ADR-0039、ADR-0041、ADR-0100、ADR-0107 与 ADR-0114 的页首随本 PR 加注记。
 - 基线：`koine@66cc1ff45`、`kyto@6a8013c3a`。
 - 公开性：koine 与 kyto 都是公开仓库。本 ADR 不写金额，不写板子的序列号，不写实验台的地址与端口。
@@ -56,7 +56,7 @@ basis: [docs/proposals/kyto-firmware.md, progress/history/kyto/2026-12-24-h01-t0
    - 进映像的包只准 `MIT`、`Apache-2.0`、`BSD-3-Clause`；只在编译时用的另准 `Unicode-3.0`。能选 MIT 的选 MIT。改名单要经评审。
    - 名单只管 Cargo 的包。Rust 自带、每份映像里都有的 `core` 与 `compiler_builtins` 另列：除 MIT 外，含 `Apache-2.0 WITH LLVM-exception`，字符表是 `Unicode-3.0`。
    - 制品带许可清单，由构建生成，含上一条。
-   - 不用现成的键盘固件；GPL 一类（含 AGPL）与没有写许可的，源码都不看。
+   - 不用现成的键盘固件；GPL 一类（含 AGPL）与没有写许可的，源码都不看。找公开先例时先看仓库的许可，再取文件。
 5. **工具链（设计定）。** 版本只由仓库根的 `rust-toolchain.toml` 定，加两个目标 `thumbv8m.main-none-eabihf` 与 `thumbv6m-none-eabi`，链接器用自带的 `rust-lld`。不用 nightly，不装 GCC 与 `rust-src`，不用 RP2350 的 RISC-V 核。
 6. **`unsafe` 的边界（设计定）。** 协议包与各逻辑包禁止 `unsafe`。映像包默认禁止，只在板级支持里点名的模块放开，每处写 `SAFETY` 说明；直接写寄存器的，写出依据的是芯片手册哪一节或所用库的哪一行。决定次序、时限与拒绝的代码都放在逻辑包里。
 
@@ -106,7 +106,7 @@ basis: [docs/proposals/kyto-firmware.md, progress/history/kyto/2026-12-24-h01-t0
     - 看门狗盖住主循环，复位范围包括 USB 控制器；正式映像里关掉“调试时暂停”。库写错的寄存器由固件写对，再读回，`LINESTATE_TUNING` 与看门狗复位范围两处在这套库的发行版里同样有，补法见提案的[库的缺陷与补法](../proposals/kyto-firmware.md#库的缺陷与补法)。
     - 主循环卡住时，先由定时中断关上拉、再复位，看门狗兜底。
     - 出错（panic、异常、没有接管的中断）时先关上拉，再触发看门狗复位，不停在原地，不用只复位处理器核的软件复位。
-    - 固件、`xtask` 与 HIL 工具都不实现写 RP2350 的一次性存储，也不启用安全启动；构建检查核对源码、依赖与映像三处没有写它的入口。
+    - 固件、`xtask` 与 HIL 工具都不写 RP2350 的一次性存储，也不启用安全启动。所用的库里有能写它的函数与寄存器，逐个列成名单，我们的代码不准用；库换了版本，名单要重列。构建检查看两处：我们的源码里没有名单上的名字；要烧的映像里没有已知写法的痕迹，也就是芯片自带写入函数的代号与控制寄存器的地址。每种写法各配一个故意写它的样例，两处检查都必须报错；样例只给检查用，不进制品，不上板。这项检查防误用，不能证明映像一定写不了它。
 16. **注入器另加（规则推出，ADR-0107 决策 6；断电之前等多久、说不准时怎样记两条为设计定；等满仍没有回执时照样断电为负责人已定，OD-M50）。**
     - 上电与任何复位之后，固件都不接通上拉，也没有会话；一启动就先关上拉，再解除 USB 接口的隔离。只有收到当前会话的打开命令才接通。看门狗到点那一刻上拉正开着时，引脚上撤没撤，手册没有写，由 `kyto/0.2/H01/T02` D2 实测；不合就外加隔离。
     - 断开与心跳中断同一个次序：先发“全部放开”的报告，等它自己的完成事件或到上限，再关上拉，回执写明“已确认”或“未确认”。
