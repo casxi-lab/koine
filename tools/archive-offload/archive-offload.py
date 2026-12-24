@@ -1519,13 +1519,16 @@ class CitationScan:
 
     def json_shas(self, doc) -> dict[str, set[str]]:
         """The SHA-256s that count as on a citing line of one-line JSON (DD-526), for each batch
-        it cites. An object or array cites what one of its keys or strings cites, and then all
-        it holds counts, at every depth. Only a string with newlines has lines of its own: where
-        nothing but such strings cites, each gives its citing lines."""
+        it cites. An object or array cites what one of its keys or strings cites. Then all it
+        holds counts, at every depth, and the keys and strings of all that holds it; not what
+        other objects and arrays beside it hold. A text, a string with newlines before its end,
+        has lines of its own: only the citing ones count, unless a key or string beside it, or
+        anything directly in what holds its object, cites the batch."""
         out: dict[str, set[str]] = {}
-        todo = [(doc, frozenset())]
+        nodes = []  # [the node that holds it, the SHA-256s of its keys and strings, citations]
+        todo = [(doc, frozenset(), None)]
         while todo:
-            holder, above = todo.pop()
+            holder, above, parent = todo.pop()
             row, texts, inner = [], [], []
             for k, v in holder if isinstance(holder, tuple) else (("", v) for v in holder):
                 if k:
@@ -1533,18 +1536,23 @@ class CitationScan:
                 if isinstance(v, (tuple, list)):
                     inner.append(v)
                 elif isinstance(v, str):
-                    (texts if "\n" in v else row).append(v)
+                    (texts if "\n" in v.rstrip("\r\n") else row).append(v)
             line = " ".join(row)
-            whole = above | self.cited(line)
+            whole = (above | c) if (c := self.cited(line)) else above
             lines = [(self.cited(x), HEX64.findall(x)) for t in texts for x in t.split("\n")]
-            here = whole.union(*(cited for cited, _ in lines))
-            for key in here:
-                got = out.setdefault(key, set())
-                got.update(HEX64.findall(line))
-                for cited, shas in lines:
-                    if key in whole or key in cited:
-                        got.update(shas)
-            todo += [(v, here) for v in inner]
+            by_text = set().union(*(cited for cited, _ in lines))
+            here = (whole | by_text) if by_text else whole
+            for cited, shas in lines:
+                for key in whole | cited if shas else ():
+                    out.setdefault(key, set()).update(shas)
+            node = [parent, HEX64.findall(line), here]
+            nodes.append(node)
+            todo += [(v, here, node) for v in inner]
+        for parent, shas, cites in reversed(nodes):  # from the inside out
+            for key in cites:
+                out.setdefault(key, set()).update(shas)
+            if parent is not None and not cites <= parent[2]:
+                parent[2] = parent[2] | cites
         return out
 
     def roots(self):
