@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00 | PLANNED | NOT RUN | 工具链、钉版与补丁规则；1 个任务 |
+| krino/0.1/E00 | IN PROGRESS | NOT RUN | 工具链、钉版与补丁规则；1 个任务；T00 IN PROGRESS |
 | krino/0.1/E01 | PLANNED | NOT RUN | 编译、运行与 Lake 工程（主机）；2 个任务 |
 | krino/0.1/E02 | PLANNED | NOT RUN | 给 krepi 的首批与 8 GB 参考测量；2 个任务 |
 | krino/0.1/C00 | PLANNED | NOT RUN | 导出、检查器与分析器；3 个任务 |
@@ -21,7 +21,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krino/0.1/E00/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/E00/T00 | IN PROGRESS | NOT RUN | [2026-12-23-e00-t00-start](../../progress/history/krino/2026-12-23-e00-t00-start.md) |
 | krino/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
@@ -87,9 +87,6 @@
 | FD-04 | 2026-12-08 | OPEN | 立项研究（[I07 的风险](../../docs/research/krino-target/i-interface.md#i07-检查记录面板与可信徽标的数据)） | （中）研究推导与目标全集的落点不同：I07（检查记录面板与可信徽标的数据）只落在 0.4，而 0.1 行模式的 `show <job>` 打印同样的字段与次序（I01），字段次序表实际在 0.1 就要定 | 维持目标全集的落点；记录字段的次序要不要在 0.1 定，在 `krino/0.1/H01/T02` 开工时复核，需要时纳入开工记录或经计划变更 | `krino/0.1/H01/T02` |
 | FD-10 | 2026-12-23 | OPEN | koine#1637 | （中）krino 的交付计划没有写两件事：一批的代理预算含不含这一批记录 PR 的审查；开工记录的审查（看了哪个对象、结论与处置）写在哪里。`koine@99a8b048:plans/krino.md:117` 的“精简规则”只继承 kalyx 的 PR 规模、记录长度、负责人问题三条，kalyx 写这两件事的“评审分级”与“开工 PR 的审查”不在其内。S 级任务的单份记录除外：读法表 TS-06 一行 krino 一格已写明 | 由 krino 的下一次计划变更写进“精简规则”，经负责人批准；可以写“同 kalyx”，kamp 的写法见 koine#1640。写好后告诉 koine，由它改 `koine-review` 的四处 | — |
 | FD-12 | 2026-12-23 | OPEN | ADR-0087 | （中）上游 Lean 从 v4.38 起不再用 GMP：lean4#16240（提交 `f204aa24`，2026-12-08 合入，已在 v4.38.0-rc2 中，不在 v4.37.1 中）把大数运算改为用 Lean 写成并证明，删去 `USE_GMP` 选项，`.olean` 头的版本由 4 变为 5。负责人第 21 题“开 GMP”、ADR-0087 决策 21 的大数与许可部分，以及 `krino/0.1/E00/T00` D3 的 LGPLv3 登记、`krino/0.1/E02/T00` D4 给 krepi 的 GMP 许可请求、目标全集 0.2 的 GMP 移植（E05）都以引擎用 GMP 为前提；最近一次换次版本就会碰到 | 在 `krino/0.1/E00/T00` D1 请负责人选锁时一并说明：锁 v4.37.x 时 GMP 的各项照做，写明下一次换次版本会碰到；锁 v4.38 或以后时，GMP 部分由负责人重新决定并经计划变更，再告知 krepi（Q-066、LG04、许可分析） | `krino/0.1/E00/T00`、`krino/0.1/E02/T00` |
-| FD-13 | 2026-12-23 | OPEN | kamp#5 | （中）`xtask` 起 Git 的三处（`krino@85475c1:xtask/src/commits.rs:119`、`krino@85475c1:xtask/src/commits.rs:425`、`krino@85475c1:xtask/src/repo.rs:42`）都没有去掉 `GIT_DIR`、`GIT_INDEX_FILE`、`GIT_WORK_TREE`。在 Git hook 或 `git rebase -x` 里跑测试时，`commits` 的测试会把 `update-ref HEAD` 与 `update-ref refs/remotes/origin/main` 写到真仓库，而 `origin/main` 由所有 worktree 共用；直接跑 `cargo xtask check` 与 CI 不受影响。kamp 的同一写法已由审查者实测改到真仓库，krino 只核过代码、没有跑过 | 在 `krino/0.1/E00/T00` 改 `xtask` 的 PR 中照 kamp#5 改：所有 Git 命令经一个函数起，只去掉这三个变量，加一条测试；在此之前不在 hook 与 `git rebase -x` 里跑 krino 的测试 | `krino/0.1/E00/T00` |
-| FD-14 | 2026-12-23 | OPEN | koine#1703 | （低）krino 的 `CONTRIBUTING.md`（`krino@2314da06:CONTRIBUTING.md:118`–`:124`）写着不要点名、链接未公开的仓库，与负责人 2026-11-04 定的“公开仓库里不写这条规则”（`plans/krepi.md` 的“项目边界”）相反；它照立项第 16 题的选项加入，没有点名任何仓库，已随转公开进入公开历史。负责人答第 72 题时已看到，选项说明写的是以后的 PR 可以顺带删 | 下一个改 `CONTRIBUTING.md` 的 krino PR 顺带删去这一节 | `krino/0.1/E00/T00` |
-| FD-15 | 2026-12-23 | OPEN | koine#1703 | （低）krino 的 CI（`krino@2314da06:.github/workflows/check.yml`）没有 `timeout-minutes` 与 `concurrency`；仓库公开后，外部 PR 的运行可能长时间占用 runner。fork PR 的审批设置（`all_external_contributors`）已挡住大半 | 由下一个改 CI 的任务加上两项 | `krino/0.1/E00/T00` |
 | FD-16 | 2026-12-23 | OPEN | koine#1741 | （低）目标全集与任务行对首次演练的写法不同：`koine@d109a9685:plans/krino-target-scope.md:95` 写所锁版本比 v4.36.0 新时“先做一次 E19 演练”，`docs/research/krino-target/e-engine-port.md` 的 E19 一节另写了从 v4.36 重定基到新版与导出格式 3.2.0 的演练；`krino/0.1/E00/T00` 的任务行只要求在所锁标签上以空补丁序列构建并比较，没有重定基，也没有 3.2.0。该任务照任务行做。补丁序列在 0.1 为空，重定基这时没有内容 | 维持任务行。krino 的下一次计划变更把目标全集那一句改为与任务行一致；3.2.0 的读取在换到 v4.38 或更新的版本之前，由换锁的计划变更安排演练 | — |
 
 ### 已处置
@@ -98,3 +95,6 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FD-05 | 2026-12-22 | RESOLVED | [H00/T00 关闭记录](../../progress/history/krino/2026-12-22-h00-t00-close.md) | （中）krino 的 `AGENTS.md`（`krino@85475c1:AGENTS.md:6`–`:9`）仍把引擎的构建配方判给 krepi，与 ADR-0087 决策 17 和改写后的范围页相反；`:21` 仍写 “the chosen proof system”，而证明系统已定为 Lean 与 Lake。它是在 krino 工作的代理先读的规则，会随转公开一起公开 | 转公开之前在 `krino/0.1/H00/T01` 的 krino PR 中改这两句；开工时纳入开工记录或拒绝 | `krino/0.1/H00/T01` |
 | FD-11 | 2026-12-23 | RESOLVED | koine#1522 | （中）krino 的 `krino@85475c1:AGENTS.md:75`–`:80` 与 `krino@85475c1:CONTRIBUTING.md:3`–`:17` 仍要求提交之前先在本机跑 `cargo xtask check`，与“检查以 CI 为准”（OD-D648）相反；这两页是在 krino 工作的代理与外部贡献者先读的规则，会随转公开一起公开 | 在 `krino/0.1/H00/T01` 的 krino PR 中与 FD-05 一起改，写明以 PR 上的 CI 为准、本机只跑正在写的 crate 的检查与点名的测试；负责人已定随这个 PR 一起改（krino-66） | `krino/0.1/H00/T01` |
+| FD-13 | 2026-12-23 | ABSORBED | kamp#5 | （中）`xtask` 起 Git 的三处（`krino@85475c1:xtask/src/commits.rs:119`、`krino@85475c1:xtask/src/commits.rs:425`、`krino@85475c1:xtask/src/repo.rs:42`）都没有去掉 `GIT_DIR`、`GIT_INDEX_FILE`、`GIT_WORK_TREE`。在 Git hook 或 `git rebase -x` 里跑测试时，`commits` 的测试会把 `update-ref HEAD` 与 `update-ref refs/remotes/origin/main` 写到真仓库，而 `origin/main` 由所有 worktree 共用；直接跑 `cargo xtask check` 与 CI 不受影响。kamp 的同一写法已由审查者实测改到真仓库，krino 只核过代码、没有跑过 | 在 `krino/0.1/E00/T00` 改 `xtask` 的 PR 中照 kamp#5 改：所有 Git 命令经一个函数起，只去掉这三个变量，加一条测试；在此之前不在 hook 与 `git rebase -x` 里跑 krino 的测试 | `krino/0.1/E00/T00` |
+| FD-14 | 2026-12-23 | ABSORBED | koine#1703 | （低）krino 的 `CONTRIBUTING.md`（`krino@2314da06:CONTRIBUTING.md:118`–`:124`）写着不要点名、链接未公开的仓库，与负责人 2026-11-04 定的“公开仓库里不写这条规则”（`plans/krepi.md` 的“项目边界”）相反；它照立项第 16 题的选项加入，没有点名任何仓库，已随转公开进入公开历史。负责人答第 72 题时已看到，选项说明写的是以后的 PR 可以顺带删 | 下一个改 `CONTRIBUTING.md` 的 krino PR 顺带删去这一节 | `krino/0.1/E00/T00` |
+| FD-15 | 2026-12-23 | ABSORBED | koine#1703 | （低）krino 的 CI（`krino@2314da06:.github/workflows/check.yml`）没有 `timeout-minutes` 与 `concurrency`；仓库公开后，外部 PR 的运行可能长时间占用 runner。fork PR 的审批设置（`all_external_contributors`）已挡住大半 | 由下一个改 CI 的任务加上两项 | `krino/0.1/E00/T00` |
