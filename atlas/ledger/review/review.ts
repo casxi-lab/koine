@@ -1,8 +1,8 @@
 // The periodic review of the ledger (koine/0.3/A05/T01 D4, inventory rows 57–64; ADR-0076 decisions 3,
 // 8 and 10; koine's docs/governance/metadata.md, 宣称与证据键 and 导出、对账与重建). One command
 // (`npm run -s ledger:review`, ledger/review/main.ts), which the workflow
-// .github/workflows/ledger-review.yml runs every 6 hours and the pusher runs whenever `ledger` holds a
-// new export (OD-D279 question 4). It reads a koine clone: main (its tree and first-parent history),
+// .github/workflows/ledger-review.yml runs every 6 hours and the pusher runs when `ledger` holds a new
+// export, at most every 3 hours and beside its updates of the site (OD-D279 question 4). It reads a koine clone: main (its tree and first-parent history),
 // the export branch `ledger` (its tree), and the names of the remote's refs; nothing else.
 //
 // 1. Chain and signatures (row 58): the branch loads as the export loads it (ledger/export/branch.ts),

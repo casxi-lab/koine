@@ -52,7 +52,8 @@ export function reviewSource(text: string): LedgerReview {
   return {
     ...(main ? { main } : {}),
     ...(ledger ? { ledger } : {}),
-    ...(ledger && Number.isInteger(v.seq) ? { seq: v.seq as number } : {}),
+    // 0: the branch did not load, or main's ledger spec did not build (review.ts), so the review read no event of it.
+    ...(ledger && Number.isInteger(v.seq) && (v.seq as number) > 0 ? { seq: v.seq as number } : {}),
     ...(Object.hasOwn(v, 'failed') ? { failed: true as const } : {}),
   };
 }

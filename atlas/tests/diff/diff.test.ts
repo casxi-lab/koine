@@ -309,12 +309,12 @@ describe('the ledger export the two sides read (0.3\'s DD-412)', () => {
     const work = join(tmp.dir, 'branch');
     const r = await diff(['--from', `rev=${base}`, '--to', `worktree=${wt}`, '--work', work, '--json'], env);
     const d = JSON.parse(r.stdout) as BundleDiff;
-    expect(first(r.stderr)).toBe(`ledger: ${early} on both sides, the last export of ledger not later than the base ${at(base)}`);
-    expect([coreOf(work, 'from').ledger?.sha, coreOf(work, 'to').ledger?.sha]).toEqual([early, early]);
-    expect(d.entities.added.map(x => x.key)).toContain('docs/new.md');
-    expect(d.entities.changed.map(x => x.key)).not.toContain(T);
     expect(history(work, 'from')).toBeDefined();
     expect(history(work, 'to')).toEqual(history(work, 'from'));
+    expect(d.entities.changed.map(x => x.key)).not.toContain(T);
+    expect(d.entities.added.map(x => x.key)).toContain('docs/new.md');
+    expect([coreOf(work, 'from').ledger?.sha, coreOf(work, 'to').ledger?.sha]).toEqual([early, early]);
+    expect(first(r.stderr)).toBe(`ledger: ${early} on both sides, the last export of ledger not later than the base ${at(base)}`);
   });
 
   it('keeps the export ATLAS_LEDGER_REF names; a data= side gives the one it was read with, or else its other side\'s base', LIMIT, async () => {
