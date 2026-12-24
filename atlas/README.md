@@ -2207,7 +2207,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
   (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
   with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
-  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. The pusher that stays replaces a process that takes
+  more than 3 GB, or that holds more than 950 MB of heap and buffers between two runs (deploy/README.md). A page several readers read is held as its
   text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
 - A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
   or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata

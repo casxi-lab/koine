@@ -56,7 +56,8 @@ describe('the resident generator', () => {
     renameSync(join(tmp.dir, 'next'), join(tmp.dir, 'place'));
     commitFiles(koine, { 'docs/a.md': '# A\n\n另一句话。\n' }, 'second');
     const second = await bundle({ last: at('place') });
-    expect([second.mode, second.leaves.doc.read, second.rest && second.rest.rss > 0]).toEqual(['incremental', 1, true]);
+    // The pusher's limit at rest goes by the heap and what is outside it (deploy/atlas_pusher/resident.py `weigh`).
+    expect([second.mode, second.leaves.doc.read, second.rest && second.rest.heap > 0 && second.rest.external > 0]).toEqual(['incremental', 1, true]);
     expect(await bundleHashes(at('next'))).toEqual((await oneRun(at('twice'), env)).files);
     const shared = [...single.files.keys()].filter(f => f.startsWith('docs/') && statSync(join(at('next'), f), { throwIfNoEntry: false })?.ino === statSync(join(at('place'), f)).ino);
     expect(shared.length).toBeGreaterThan(0);

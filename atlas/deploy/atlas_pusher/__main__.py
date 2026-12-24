@@ -2,7 +2,6 @@ import argparse
 import sys
 
 from .pusher import DEFAULT_SERVER, Pusher
-from .resident import Resident
 
 
 def main(argv=None):
@@ -11,7 +10,7 @@ def main(argv=None):
         description="Regenerate the atlas data bundle when casxi-build or a component repository "
                     "changes, and upload it. Exits quietly unless the Repository volume is mounted. "
                     "It stays and does so again and again (resident.py), unless one of --once, --force, "
-                    "--generator, --bundle and --dry-run asks for one run.")
+                    "--generator, --bundle and --dry-run, or the file one-run in the state directory, asks for one run.")
     ap.add_argument("--server", help=f"upload base URL (default: $ATLAS_SERVER or {DEFAULT_SERVER})")
     ap.add_argument("--state", help="mirrors, generator checkout and kept tarballs "
                                     "(default: <repository root>/projects/calculator/artifacts/atlas-pusher)")
@@ -39,8 +38,9 @@ def main(argv=None):
     except Exception as e:  # noqa: BLE001 - a one-line reason for the log
         print(f"FAILED {e}", file=sys.stderr)
         return 1
-    if args.once or args.force or args.generator or args.bundle is not None or args.dry_run is not None:
+    if args.once or args.force or args.generator or args.bundle is not None or args.dry_run is not None or p.one_run():
         return p.run(dry_run=args.dry_run, bundle=args.bundle, generator=args.generator, force=args.force)
+    from .resident import Resident  # only here: one run is there for when this one does not work
     return Resident(p).run()
 
 

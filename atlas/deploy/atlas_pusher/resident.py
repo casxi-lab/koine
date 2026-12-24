@@ -24,6 +24,10 @@ The checkout may so go forward while an update or the review runs. Neither reads
 modules at the start, and the generator and the review run from <state>/atlas, which only prepare_generator moves.
 
 What ends it: a stop signal, as one run (the commands' groups are killed, exit 128 + its number); the volume gone, exit 0;
+the file <state>/one-run, after the turn, exit 0: what launchd starts then is one run each time (__main__.py), until the
+file is gone. A review that is running is given up for that, as at a stop signal: one goes back because something is wrong
+here, and the next run reviews again after its update. A run started before this one has ended finds <state>/lock taken and
+leaves, or free, and then does its work between two turns, as a run by hand does;
 its own files changed (`code()`, a merge of main), after the turn and the review that is running: it starts itself anew in
 the same process (execv), and goes on with the code it has loaded until then. Whatever else ends it, launchd starts it again
 within ten minutes. The generator ends with it: its group is killed, and when the pusher itself is killed, its input ends
@@ -45,7 +49,11 @@ CONFIRM_EVERY of the end of the last reading, and are read again when that is ov
 
 Memory. The generator holds about 1 GB between two bundles, and stays however long nothing changes. Where memory is short the
 system puts that away, and an update takes minutes instead of seconds: it is given GENERATE_TIMEOUT, what changes meanwhile
-is one update after it, and the log says how long each took and how short memory was.
+is one update after it, and the log says how long each took and how short memory was. A generator has two limits. One that
+took more than PEAK for a bundle is stopped after it, which counts as a failure of it as above, but not as one of the update:
+the bundle is kept. One that held more than HELD between two bundles counts as a day old (below), unless it did so from the
+first: another would hold as much. Neither goes by the resident memory, which is small when memory is short, whatever the
+process holds: the peak is macOS's footprint (peak_footprint), and what is held is the heap and the buffers outside it.
 
 Once a day (RENEW_EVERY), when there is nothing to do, a new generator reads everything at the same commits, and the bundle
 must be the one the old one gave: when it is not, the log names the files, and the new one's is kept. While memory is short
@@ -56,6 +64,7 @@ so does the review, at most until REVIEW_BY after the last one.
 import calendar
 import collections
 import contextlib
+import ctypes
 import hashlib
 import json
 import os
@@ -70,8 +79,8 @@ import traceback
 from pathlib import Path
 
 from . import LOADED, code
-from .pusher import (GENERATE_TIMEOUT, GIT_ENV, MANIFEST, REAP_TIMEOUT, _RUNNING, _STOP, InvalidBundle, PushError, Ready, Stopped,
-                     error_line, kill_group, parse_stamp, read_token, starting, stop_on_signals)
+from .pusher import (GENERATE_TIMEOUT, GIT_ENV, MANIFEST, ONE_RUN, REAP_TIMEOUT, _RUNNING, _STOP, InvalidBundle, PushError, Ready,
+                     Stopped, error_line, kill_group, parse_stamp, read_token, starting, stop_on_signals)
 
 SERVE = Path("extractor") / "serve.ts"
 KOINE = "casxi-build"  # its key in the pusher's sources
@@ -209,6 +218,9 @@ class Generator:
         try:
             answer = json.loads(line)
             if isinstance(answer.get("ok"), bool):
+                peak = peak_footprint(self.process.pid)
+                if peak is not None and isinstance(answer.get("memory"), dict):
+                    answer["memory"]["peak"] = peak
                 return answer
         except (ValueError, AttributeError):
             pass
@@ -256,6 +268,32 @@ def memory_pressure(run=subprocess.run, platform=sys.platform):
         return 1
 
 
+def peak_footprint(group, platform=sys.platform):
+    """The most megabytes one process of the group ever took, by macOS's count, in which is what it compressed or swapped out;
+    None where it cannot be asked. The peak a process says of itself (getrusage) is of what was in memory at once: while
+    memory is short, far less."""
+    if platform != "darwin":
+        return None
+    try:
+        lib = ctypes.CDLL("/usr/lib/libproc.dylib")
+        pids, most = (ctypes.c_int * 64)(), 0
+        for pid in pids[:max(0, lib.proc_listpgrppids(group, pids, ctypes.sizeof(pids)))]:
+            info = (ctypes.c_uint64 * 64)()  # struct rusage_info_v4 (sys/resource.h): numbers, after a UUID in the first two
+            if lib.proc_pid_rusage(pid, 4, ctypes.byref(info)) == 0:
+                most = max(most, info[30])  # ri_lifetime_max_phys_footprint
+        return most / 2**20 or None
+    except (OSError, AttributeError):
+        return None
+
+
+def megabytes(answer, of, *names):
+    """The sum of these figures of an answer's `memory` or `rest` (session.ts MemoryUse); 0 without them."""
+    try:
+        return sum(float(answer[of][name]) for name in names)
+    except (LookupError, TypeError, ValueError):
+        return 0
+
+
 def manifest_digest(root):
     """The SHA-256 of a bundle's manifest, which names every file's; None without one."""
     try:
@@ -286,6 +324,8 @@ class Resident:
     COUNT_EVERY = 540  # seconds a failure is not counted again: one run in ten minutes counted once
     RENEW_EVERY, RENEW_BY = 24 * 3600, 3 * 24 * 3600
     REVIEW_BY = 24 * 3600
+    PEAK = 3072  # MB a generator may take: 2,530 at most on a runner of the CI
+    HELD = 950  # MB of heap and buffers it may hold between two bundles: 415 to 650 there, of 0.9 to 1.25 GB; so 1.5 GB in all
     CONFIRM_EVERY = 3600  # from the end of a reading for new errors to the start of the next
     FREE = 5  # seconds the lock is left free after a turn
     LONG = 60  # a turn that held it longer leaves it free as long, at most UPLOAD_EVERY
@@ -300,6 +340,7 @@ class Resident:
         self.bell = Bell(pusher.state / WAKE, {**{key: key for key in pusher.sources}, **names}, clock)
         self.wait = wait or self.bell.wait
         self.generator = self.answer = None
+        self.weight = None  # of the generator: "light", once it held less than HELD, then "grown"; or "heavy" from the first
         self.mirrors = None  # the mirrors the generator started with (pusher.mirrors_id)
         self.seen = None  # what the remotes and the server hold, as far as known (pusher.Seen)
         self.at, self.resident = None, False  # what the mirrors and the checkout hold (Ready), and whether that has SERVE
@@ -356,8 +397,11 @@ class Resident:
         return 0
 
     def stay(self):
-        """Turn after turn; returns whether the pusher's files changed, else the volume is gone."""
+        """Turn after turn; returns whether the pusher's files changed, else the volume is gone or one run is asked for."""
         while self.p.volume_mounted():
+            if self.p.one_run():
+                self.p.log(f"{self.p.state / ONE_RUN} is there: this pusher ends, and what is started next does one run each time")
+                return False
             if self.review is None and self.changed():
                 return True
             self.step()
@@ -592,7 +636,7 @@ class Resident:
                 finally:
                     self.confirm_at = self.clock() + self.CONFIRM_EVERY
         except Rejected:
-            self.crashes, self.update_at = 0, self.clock()
+            self.crashes, self.update_at = self.spent(), self.clock()
             if doubted or self.answer.get("mode") == "full":
                 self.confirmed = (at.heads, at.ledger, at.generator), without_lines(self.answer["errors"])
             self.rejected = (at.heads, at.ledger, at.generator, p.review_digest())
@@ -605,7 +649,6 @@ class Resident:
             raise
         finally:
             self.full_at = self.clock() + self.UPLOAD_EVERY
-        self.crashes = 1 if one_off and self.resident else 0  # one more failure after that, and it is the one-off command again
         self.rejected = self.confirmed = None
         self.told.discard(UNCONFIRMED)
         manifest = json.loads((root / MANIFEST).read_text())
@@ -615,6 +658,26 @@ class Resident:
             p.log("the errors of the bundle before were the generator's own: a new one gives none at the same commits; "
                   f"{len(doubted)} error(s): {'; '.join(doubted[:5])}")
         p.log(f"generated in {self.clock() - since:.1f} s from {what} (fetch {took:.1f} s{self.parts()}; memory pressure {self.pressure()}")
+        self.crashes = 1 if one_off and self.resident else self.spent()  # after 1, one more failure and it is the one-off command again
+
+    def spent(self):
+        """The failures of the generator in a row after a bundle of it: none, or one more when it took more than PEAK. It is
+        then stopped."""
+        peak = megabytes(self.answer, "memory", "peak")
+        if peak <= self.PEAK:
+            return 0
+        self.p.log(f"the generator took {peak:.0f} MB at its peak, more than {self.PEAK}: it is stopped, and that counts as a failure of it")
+        self.stop_generator()
+        return self.crashes + 1
+
+    def weigh(self, held):
+        """See what the generator held before this bundle, 0 before its first."""
+        if self.weight is None and 0 < held <= self.HELD:
+            self.weight = "light"
+        elif self.weight in (None, "light") and held > self.HELD:
+            self.weight = "grown" if self.weight else "heavy"
+            self.p.log(f"the generator held {held:.0f} MB of heap and buffers between two bundles, more than {self.HELD}: "
+                       + ("a new one takes its place when there is nothing to do" if self.weight == "grown" else "it did from the first, so it stays"))
 
     def extract(self, one_off):
         """What p.make gives of `self.at`, by the one-off command or the resident generator, started when there is none."""
@@ -624,7 +687,7 @@ class Resident:
                                        p.state / "generator.log", self.serve)
             self.mirrors = p.mirrors_id()
             self.generator.start()
-            self.started = self.clock()
+            self.started, self.weight = self.clock(), None
             self.told.discard(RENEWAL_WAITS)
         return p.make(at, self.reviewed == at.generator, None if one_off else self.generate)
 
@@ -646,6 +709,7 @@ class Resident:
         """The bundle by the resident generator, for p.generate_from."""
         request = {"out": str(out), "last": str(self.p.state / "work" / "data"), **({"review": str(review)} if review else {})}
         answer = self.answer = self.generator.ask(request, GENERATE_TIMEOUT)
+        self.weigh(megabytes(answer, "rest", "heap", "external"))
         if answer.get("refused"):
             raise PushError(answer["error"], code=2)
         if not answer["ok"]:
@@ -674,7 +738,7 @@ class Resident:
         count = lambda k: sum(leaf[k] for leaf in leaves.values())  # noqa: E731
         why = f" ({': '.join(a[k] for k in ('cause', 'why') if k in a)})" if "cause" in a else ""
         files = "".join(f", {name} {leaves[name]['read']} read and {leaves[name]['reused']} reused" for name in ("doc", "record") if name in leaves)
-        rest = f", at rest before {a['rest']['rss']:.0f} MB" if "rest" in a else ""
+        rest = f", at rest before {megabytes(a, 'rest', 'heap', 'external'):.0f} MB of heap and buffers" if "rest" in a else ""
         return (f", reading {a['ms'] / 1000:.1f} s, writing {a['write'] / 1000:.1f} s): {a['mode']}{why}; {count('read')} read, "
                 f"{count('reused')} reused, {a['compared']} compared{files}; generator {memory['rss']:.0f} MB, peak {memory['peak']:.0f} MB{rest}")
 
@@ -692,13 +756,15 @@ class Resident:
                 and not self.wanted() and self.day_old())
 
     def day_old(self):
-        """Whether the generator is due to be replaced by its age. Not while memory is short, unless it is RENEW_BY old:
-        reading everything can then take more than an hour, in which the site gets nothing."""
+        """Whether the generator is due to be replaced, by its age or because it has grown over HELD. Not while memory is
+        short, unless it is RENEW_BY old: reading everything can then take more than an hour, in which the site gets nothing."""
         age = self.clock() - self.started
-        if self.RENEW_EVERY <= age < self.RENEW_BY and self.memory_short():
+        if age < self.RENEW_EVERY and self.weight != "grown":
+            return False
+        if age < self.RENEW_BY and self.memory_short():
             self.once(RENEWAL_WAITS)
             return False
-        return age >= self.RENEW_EVERY
+        return True
 
     def renew(self):
         """A new generator, which reads everything at the same commits: its bundle against the one there."""
@@ -708,7 +774,7 @@ class Resident:
         self.update_at = self.clock() + self.UPLOAD_EVERY  # after a failure
         self.at = self.at._replace(atlas=p.prepare_generator(self.at.generator))
         pending = self.pending
-        self.make("the daily start", since, 0)
+        self.make("the limit at rest" if self.weight == "grown" else "the daily start", since, 0)
         self.update_at = self.clock()
         try:
             files = differing(work / "last" / "data", work / "data") if ours else []

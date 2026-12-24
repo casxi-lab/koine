@@ -860,20 +860,22 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       - at the next change of main or of the ledger, `generated in … s from the look (…): incremental; …`.
 
    Good is: the third line within some seconds, or within minutes when it ends in `memory pressure 2` or `4`; `reused` far above
-   `read`; `at rest before` at about 1,000 MB and not growing from day to day; and `<state>/failures.json` not there. Not good,
+   `read`; `at rest before` at 400 to 650 MB and not growing from day to day; and `<state>/failures.json` not there. Not good,
    though the site stays right: every line `full`, whose cause it names (`start` each time: the generator ends between two
-   updates, and `<state>/generator.log` says why); `one-off command` with an image that has `serve.ts`: the generator failed
-   twice in a row. Not good and to be reported: `the errors of the bundle before were the generator's own`, `the bundle of a new
-   generator at the same commits differs from the last one`, or `full (cache: …)`: something the generator kept was wrong, or
-   (`cache` only) an incremental reading failed. The bundle of that line is read from nothing and right, one before it may not
-   have been, and the cause is to be found.
+   updates, and `<state>/generator.log` says why, or a line before says that it `took … MB at its peak`, more than its
+   limit); `one-off command` with an image that has `serve.ts`: one of the two twice in a row. Not good and to be reported:
+   `the errors of the bundle before were the generator's own`, `the bundle of a new generator at the same commits differs from
+   the last one`, or `full (cache: …)`: something the generator kept was wrong, or (`cache` only) an incremental reading
+   failed. The bundle of that line is read from nothing and right, one before it may not have been, and the cause is to be
+   found.
 
    **How to go back.** The bundles, the uploads and the state directory are the same for both, so nothing is converted:
 
-   1. *At once, without a merge*: one run every ten minutes, each the whole extraction, as before. In
-      `~/Library/LaunchAgents/atlas-pusher.plist` write `--once` after `--server "$3"`, then
-      `launchctl bootout gui/$(id -u)/atlas-pusher` and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`.
-      The same with `--once` taken out goes forward again.
+   1. *At once, without a merge*: `touch <state>/one-run`. The pusher that stays ends what it is doing (while memory is short
+      that can take hours; `launchctl kill SIGTERM gui/$(id -u)/atlas-pusher` ends it now), gives up a review that is running,
+      logs `<state>/one-run is there: …` and ends; within ten minutes launchd starts one run every ten minutes, each the whole
+      extraction, as before. It needs nothing of the pusher that stays, and nobody can wake it. `rm <state>/one-run` goes
+      forward again: what launchd starts after the run that is going on stays.
    2. *For good*: revert the merge on main. The pusher that stays sees that its files changed, ends what it does and starts itself
       anew as the old code, one run each time; nothing is done by hand.
    3. *Only the site's data*: `bootout` as above, then `python3 -m atlas_pusher --activate <id>` (`--status` lists the kept
@@ -896,7 +898,8 @@ agent through the same client, with the same check and the same `--agent-user`
 
 ```sh
 cd deploy
-python3 -m atlas_pusher                                 # stays and keeps the site up to date, as the launchd agent does
+python3 -m atlas_pusher                                 # stays and keeps the site up to date, as the launchd agent does;
+                                                        # with the file <state>/one-run: as --once
 python3 -m atlas_pusher --once                          # one run: update the site if something changed, then the review if due
 python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server, no review
 python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
@@ -929,9 +932,21 @@ below, again and again, with these differences:
 - It ends with exit 0 when the volume is gone, as below on a stop signal, and with 1 on what it does not expect; launchd
   starts it again within 10 minutes. When its own files are others than it started with (main was merged into this
   checkout), it finishes what it does, a review included, with the code it has, and starts itself anew in the same process.
+  When the file `<state>/one-run` is there, it finishes its update or upload, but not a review, and ends with exit 0; until
+  the file is removed, the command without an option is one run (`--once`), which is how to go back
+  ([item 14](#deployment-items)). One run started before it has ended finds `<state>/lock` taken and leaves, or
+  free, and then works between two of its updates, as a run by hand does.
 - The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
   takes minutes, as that is read back from the swap: it has the extractor's time limit (three hours), what changes
   meanwhile is one update after it, and the log says how long it took and how short memory was.
+- The generator has two limits besides that of its heap (2,304 MB, at which it ends itself). *At its peak*: 2.5 GB are usual
+  for reading everything (the one-off command takes up to 2.8); above 3 GB (`PEAK`) the bundle is used, and the generator is
+  stopped and logged with what it took. That counts as a failure of it (next item), not of the update; the next bundle is
+  read from nothing. *Between two bundles*: 415 to 650 MB of heap and buffers are usual, 0.9 to 1.25 GB with all else; above
+  950 MB (`HELD`), some 1.5 GB with all else, it is logged and replaced as one a day old is (below), so not at once while
+  memory is short. One that held as much after its first bundle stays: another would too. The usual figures were read on
+  runners of the CI. Neither limit goes by the resident memory (`generator … MB` in the log), which is small when memory is
+  short: the peak is macOS's footprint of the process, with what is compressed or swapped out.
 - A failure is counted and reported as a failed run is, at most once in 10 minutes, and leaves `work/data` and the site as
   they are. A generator that ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two
   such failures in a row, passed over once for the one-off command. A bundle with errors of the repositories is made again
@@ -952,7 +967,8 @@ below, again and again, with these differences:
   short (`kern.memorystatus_vm_pressure_level` is not 1) it waits, until 24 hours after the last one.
 - The log has one line for each bundle: `generated in 4.6 s from the wake (fetch 1.2 s, reading 2.9 s, writing 0.3 s):
   incremental; 32 read, 31733 reused, 22 compared, doc 1 read and 2349 reused, …; generator 1579 MB, peak 2489 MB, at rest before
-  1114 MB; memory pressure 1` (macOS's level: 1 not short, 2 short, 4 very), or `full (<cause>: <why>)`. The generator's own log of each reading is `<state>/generator.log`, anew with each one.
+  436 MB of heap and buffers; memory pressure 1` (macOS's level: 1 not short, 2 short, 4 very), or `full (<cause>: <why>)`.
+  The generator's own log of each reading is `<state>/generator.log`, anew with each one.
 
 `measure_wake.py` measures it on this machine, from the wake to the new `work/data`, with a server and a state directory of its
 own: the counted changes of koine's `progress/data/koine-0.4/a00-t02-cases.tsv`, 5 times each in an order the seed gives, a real
@@ -1033,7 +1049,7 @@ stays goes on with every change meanwhile, and does not hold the lock for the re
   made (the files of the three may be links to one another: none is changed in place),
   `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
   generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
-  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `mirrors-id` and `generator.log` (above); after a
+  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `one-run`, `mirrors-id` and `generator.log` (above); after a
   failed automatic run `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes

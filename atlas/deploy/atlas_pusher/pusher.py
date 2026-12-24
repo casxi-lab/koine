@@ -294,6 +294,7 @@ class ReviewThread:
 # lines of a stack trace leave out.
 ERROR_LINE = re.compile(r"\b\w*(Error|Exception)\b:|^\s*(error|fatal):", re.I)
 MAX_ERROR = 300
+ONE_RUN = "one-run"  # <state>/one-run: see Pusher.one_run
 
 
 def error_line(lines):
@@ -750,6 +751,11 @@ class Pusher:
         self.write_review_state(state)
 
     # Runs ---------------------------------------------------------------------------------
+
+    def one_run(self):
+        """Whether <state>/one-run is there. Then the command without an option, which launchd starts, does one run as with
+        `--once`, for which nothing of resident.py is loaded, and a resident pusher ends."""
+        return (self.state / ONE_RUN).exists()
 
     def lock(self, name="lock"):
         """The lock <state>/<name>, held until it is closed; None when another holds it."""

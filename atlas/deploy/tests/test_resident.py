@@ -2,6 +2,7 @@
 is moved by its own waits, so nothing here waits for a minute to pass: a test's script is resumed after the seconds it
 yields. The generator is a stand-in in this process, or, for its protocol, a script in place of tsx."""
 
+import importlib
 import io
 import json
 import os
@@ -606,6 +607,67 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual((Resident.RENEW_EVERY, Resident.RENEW_BY), (DAY, 3 * DAY))
 
 
+    def test_one_that_takes_more_than_its_limit_is_stopped(self):
+        def script(r):
+            def change():
+                head = self.push(f"at {self.clock.t}")
+                r.bell.ring("casxi-build", self.clock())
+                return head
+
+            yield 1
+            self.faults = [{"memory": {"rss": 40, "peak": peak}} for peak in (3072, 3073, 3500)]
+            for started, stopped in ((1, 0), (1, 1), (2, 2)):  # at the limit, above it, and the next one too
+                head = change()
+                yield 10
+                self.assertEqual((self.head(), len(self.started), self.stopped), (head, started, stopped))
+            head = change()
+            yield 580
+            self.assertEqual((self.head() == head, self.p.one_off), (False, 0))
+            yield 30
+            self.assertEqual((self.head(), self.p.one_off), (head, 1))
+            head = change()
+            yield 10
+            change()
+            yield 10
+            self.assertEqual((len(self.started), self.stopped, self.p.one_off), (3, 2, 1))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("the generator took"), [f"the generator took {peak} MB at its peak, more than 3072: it is stopped, and that "
+                                                            "counts as a failure of it" for peak in (3073, 3500)])
+        self.assertEqual((self.lines("FAILED"), (self.state / "failures.json").exists()), ([], False))
+
+    def test_one_that_has_grown_is_replaced_when_there_is_nothing_to_do(self):
+        short = [2]
+
+        def script(r):
+            def change(heap):
+                self.faults = [{"rest": {"rss": 60, "peak": 2400, "heap": heap, "external": 110}}]
+                self.push(f"at {self.clock.t}")
+                r.bell.ring("casxi-build", self.clock())
+
+            yield 1
+            for heap, said in ((840, 0), (841, 1), (900, 1)):
+                change(heap)
+                yield 10
+                self.assertEqual((len(self.started), len(self.lines("the generator held"))), (1, said))
+            yield 300
+            self.assertEqual((len(self.started), len(self.lines(resident.RENEWAL_WAITS))), (1, 1))
+            short[0] = 1
+            yield 70
+            self.assertEqual((len(self.started), self.stopped), (2, 1))
+            self.assertRegex(self.lines("generated in")[-1], r"^generated in \d+\.\d s from the limit at rest \(.*\): full \(start\)")
+            # This one holds as much after its first bundle: another would too.
+            for _ in range(2):
+                change(841)
+                yield 500
+            self.assertEqual((len(self.started), len(self.lines("the generator held"))), (2, 2))
+
+        self.assertEqual(self.play(script, pressure=lambda: short[0]), 0, self.out.getvalue())
+        self.assertRegex(self.lines("generated in")[1], ", at rest before 950 MB of heap and buffers; memory pressure 2$")
+        self.assertEqual([line.rpartition(": ")[2] for line in self.lines("the generator held 951 MB")],
+                         ["a new one takes its place when there is nothing to do", "it did from the first, so it stays"])
+
+
 class EndTest(ResidentTest):
     def test_its_own_files_changed(self):
         def script(r):
@@ -637,6 +699,47 @@ class EndTest(ResidentTest):
         self.assertEqual((self.stopped, self.lines("stopped by")), (1, ["stopped by SIGTERM; killed the commands it was waiting on"]))
         self.assertFalse((self.state / "failures.json").exists())
 
+    def test_a_file_ends_it_after_what_it_is_doing(self):
+        switch, second = self.state / "one-run", []
+
+        def script(r):
+            yield 1
+            made = r.generate
+
+            def generate(*args):
+                switch.touch()
+                other, out = self.pusher()  # one run, before this one has ended
+                second.extend([other.run(), out.getvalue().partition(" ")[2]])
+                made(*args)
+
+            r.generate = generate
+            second.append(self.push("build two"))
+            r.bell.ring("casxi-build", self.clock())
+            yield 60
+            self.fail("it goes on")
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual((self.head(), *second[1:]), (second[0], 0, "another pusher run holds the lock\n"))
+        self.assertEqual((self.stopped, self.executed, self.free(), (self.state / "wake.sock").exists()), (1, [], True, False))
+        self.assertEqual(self.lines(str(switch)), [f"{switch} is there: this pusher ends, and what is started next does one run each time"])
+        # One that starts all the same does nothing while the file is there, and stays when it is gone.
+        self.assertEqual((self.play(lambda r: iter([1])), len(self.started)), (0, 1))
+        switch.unlink()
+        self.assertEqual((self.play(lambda r: iter([1])), len(self.started)), (0, 2))
+
+    def test_the_command_does_one_run_while_the_file_is_there(self):
+        args = ["--state", str(self.state), "--repository-root", self.tmp.name]
+        self.state.mkdir()
+        (self.state / "one-run").touch()
+        # It needs nothing of the resident pusher, not even that it loads.
+        with mock.patch.dict(sys.modules, {"atlas_pusher.resident": None}), mock.patch.object(command.Pusher, "run", return_value=7) as run:
+            self.assertEqual(importlib.reload(command).main(args), 7)
+        run.assert_called_once_with(dry_run=None, bundle=None, generator=None, force=False)
+        (self.state / "one-run").unlink()
+        with mock.patch.object(resident, "Resident") as r, mock.patch.object(command.Pusher, "run") as run:
+            r.return_value.run.return_value = 8
+            self.assertEqual((command.main(args), run.called), (8, False))
+
     def test_what_it_does_not_expect(self):
         def script(r):
             yield 1
@@ -654,7 +757,7 @@ class EndTest(ResidentTest):
     def test_the_command_stays_unless_a_run_is_asked_for(self):
         for args, stays in (([], True), (["--verbose"], True), (["--once"], False), (["--force"], False), (["--generator", COMMIT], False),
                             (["--dry-run"], False), (["--bundle", "x"], False)):
-            with self.subTest(args), mock.patch.object(command, "Resident") as r, mock.patch.object(command.Pusher, "run", return_value=7) as run:
+            with self.subTest(args), mock.patch.object(resident, "Resident") as r, mock.patch.object(command.Pusher, "run", return_value=7) as run:
                 r.return_value.run.return_value = 8
                 self.assertEqual((command.main([*args, "--repository-root", self.tmp.name]), run.called), (8, False) if stays else (7, True))
 
@@ -728,6 +831,26 @@ class ReviewTest(ResidentTest):
 
         self.assertEqual(self.play(script, reviews=True), 0, self.out.getvalue())
         self.assertEqual((len(self.executed), self.stopped, len(self.lines("ledger review at None: exit 1"))), (1, 1, 1))
+        self.assertTrue((self.state / "review" / "review.json").is_file())
+
+    def test_the_file_for_one_run_does_not_wait_for_it(self):
+        began = threading.Event()
+
+        def script(r):
+            self.review = self.p.run_review
+            self.p.run_review = lambda *args: began.set() or self.p.run_cmd([sys.executable, "-c", "import time; time.sleep(120)"])
+            yield 10
+            self.assertTrue(began.wait(20))
+            (self.state / "one-run").touch()
+            yield 5
+            self.fail("it goes on")
+
+        self.assertEqual(self.play(script, reviews=True), 0, self.out.getvalue())
+        self.assertEqual((self.p.ran, (self.state / "review" / "state.json").exists(), pusher._RUNNING), ([], False, set()))
+        self.p.lock("review.lock").close()
+        # The next run, one as before, finds it due.
+        self.p.run_review = self.review
+        self.assertEqual((self.p.run(), self.p.ran, self.p.one_off), (0, [None], 1), self.out.getvalue())
         self.assertTrue((self.state / "review" / "review.json").is_file())
 
     def test_it_waits_while_memory_is_short_for_a_day_at_most(self):
@@ -857,6 +980,15 @@ class GeneratorTest(unittest.TestCase):
         self.g.stop()
         self.assertEqual((self.g.process, pusher._RUNNING), (None, set()))
         self.assertTrue(gone_within(int(said.split()[-1]), 20))
+
+    def test_its_peak_is_what_macos_counts(self):
+        for peak, says in ((3300.5, 3300.5), (None, 2)):
+            with self.subTest(peak), mock.patch.object(resident, "peak_footprint", lambda group: peak):
+                answer = self.g.ask({"say": json.dumps({"ok": True, "memory": {"rss": 1, "peak": 2}}) + "\n"}, 20)
+                self.assertEqual(answer["memory"], {"rss": 1, "peak": says})
+        self.assertIsNone(resident.peak_footprint(self.g.process.pid, "linux"))
+        if sys.platform == "darwin":
+            self.assertTrue(1 < resident.peak_footprint(self.g.process.pid) < 500)
 
     def test_no_answer_is_a_failure_that_says_why(self):
         for request, seconds, says in (({"say": "[]\n"}, 20, "gave no answer that reads"), ({"say": "{"}, 0.05, "gave no answer within 0.05 seconds"),
