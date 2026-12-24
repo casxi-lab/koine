@@ -9,12 +9,13 @@ import type { StepKind } from '../../shared/ledger/next.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { Core } from '../../shared/model.ts';
-import type { Source } from '../../src/board/board.ts';
+import { board, type Source } from '../../src/board/board.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { firstSentence, taskBoard, type CriterionLive, type Progress, type TaskBoard } from '../../src/board/task.ts';
 import { buildAtlas, type Atlas } from '../../src/data/atlas.ts';
 import { event, spec, timeAt } from '../fixtures/board/sample.ts';
 import { confirmed, OUTSIDE, T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import type { EventDraft } from '../lib/ledger-branch.ts';
 
 const atlas = buildAtlas(taskCore);
 const live = taskLive();
@@ -79,6 +80,20 @@ describe('进度', () => {
     expect(progressOf(T(11)).review).toBe('第 3 轮 / 至多 2 轮');
   });
 
+  it('says beside the phase that the review is past its limit, on the overview too, until it is over', () => {
+    const phase = (...more: EventDraft[]) => {
+      const l = taskLive({}, more);
+      const { phase: text, at } = board(atlas, l).projects.get('koine')!.rows!.find(r => r.task === T(11))!;
+      expect(progressOf(T(11), l).state).toBe(text);
+      return [text, at];
+    };
+    const to = (name: string) => event('batch.phase', T(11), { batch: 1, phase: name });
+    expect(phase()).toEqual(['第 3 轮审查，超过上限', 'review']);
+    expect(phase(to('fixing'))).toEqual(['改正中，超过上限', 'fixing']);
+    expect(phase(to('fixing'), to('ready'))).toEqual(['可以合并', 'ready']);
+    expect(progressOf(T(0)).state).toBe('第 2 轮审查');
+  });
+
   it('waits for the session once the reviewers or the verifiers have answered', () => {
     expect([T(0), T(8), T(18)].map(id => progressOf(id).whom!.waits)).toEqual(['审查代理', '会话', '会话']);
     expect(boardOf(T(8)).next.text).toBe('等第 1 批做完：第 1 轮审查，在等会话');
@@ -96,7 +111,7 @@ describe('进度', () => {
 
   it('has the pull requests of the row with their checks, or why there is none', () => {
     expect(progressOf(T(0)).pulls!.list.map(l => [l.label, l.ci.text])).toEqual([['koine#1850', 'CI 没过：vitest']]);
-    expect(progressOf(T(1)).pulls).toEqual({ list: [], none: '没有对上 PR' });
+    expect(progressOf(T(1)).pulls).toEqual({ list: [], none: '没找到对应的 PR' });
     expect(progressOf(T(0), { ...live, topics: {} }).pulls).toEqual({ list: [], none: 'PR 与 CI 还没有接上' });
     expect(progressOf(T(0), { ...live, topics: { github: { state: 'unusable' } } }).pulls).toEqual({ list: [], none: 'PR 与 CI 现在读不到' });
   });

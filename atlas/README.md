@@ -4435,6 +4435,8 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
   last, so that many old ones hide nothing.
+- A batch whose review started a round past its limit (`write-stop`, [Active slots and the next
+  step](#active-slots-and-the-next-step)) has 超过上限 after its phase.
 - A task is in progress from its effective start to its close. One with a single record is too once its
   first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4), and the
   counts have it in progress, where the ledger's own state stays PLANNED.
