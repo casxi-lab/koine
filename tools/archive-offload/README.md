@@ -162,10 +162,12 @@ scans again; a new citation of a cloud-only file stops removal until it is pinne
 
 A SHA-256 counts as cited with the batch when both are on one line. A file that is one JSON
 object or array written on one line (generated data) has no lines of its own, so its decoded
-content gives them: the strings directly in one object (keys too) or array are one line, a
-string that holds newlines gives its own lines, and nested objects and arrays are apart. When
-that does not decode, or none of those lines cites the batch, the whole line counts, as in any
-other file. Paths, run ids, prefixes and the citing files are read from the text as it is.
+content says what belongs together: an object or array with a key or string that cites the batch
+counts whole, every SHA-256 it holds at any depth. Only a string that holds newlines (the text
+of a document) has lines of its own: where nothing but such strings cites, their citing lines
+count, and everything the object holds besides such strings. When the file does not decode, or
+nothing decoded cites the batch, the whole line counts, as in any other file. Paths, run ids,
+prefixes and the citing files are read from the text as it is.
 
 Names the tool reserves, at any depth or at the batch root: `OFFLOADED.md`, `offload/`,
 `_OFFLOADED.txt`, and the tar member directory `.offload-parts/`. They are not inventoried,
@@ -304,6 +306,10 @@ file cannot be locked. A leftover inner process keeps the lock, so a new run ski
   followed; modes and mtimes (links' too) are set without following links.
 - `--dest` may lie below a link (the stable path to the volume is one) but may not be a link
   itself: that is refused before anything is made or a slot is asked for.
+- The citation scan reads what is restored below `citations.artifact_globs`
+  (`projects/*/artifacts`): a restored text that names a file of its own batch is then a new
+  citation, and the next removal of that batch stops after its whole scan. Before a removal
+  restore to the default destination, which the scan skips, or remove such a copy first.
 - Every placed path is journalled; if a part turns out bad, the placed paths are removed.
 - In place, an existing entry that matches the index (type, size, SHA-256, link text) is
   counted as verified and skipped; one that differs stops the restore and is never
@@ -432,7 +438,7 @@ keys.
 | `[compression]` | `recipients`, `level`, `fast_level`, `compressed_fraction`, `long`, `threads`, `compressed_exts` |
 | `[limits]` | part size and members, stub cap, keep-set sizes, free space and headroom, `--short` limits, restore limits, deep sample, upload tries and timeout, `fsync_every`, `crc32c`, `crc32c_probe_mib` (the local file `selftest --remote` times `gcloud storage hash` on) |
 | `[eligibility]` | `min_age_days`, `state_recent_days`, `lsof_timeout_s`, `doc_globs`, `result_globs` |
-| `[citations]` | where to scan and what to skip (above); `unfetched_repos`, the repositories whose remote is gone; `min_name_len` and `generic_names` for worktree names |
+| `[citations]` | where to scan and what to skip (above); `unfetched_repos`, the repositories whose remote is gone (none of `k4_repos`; take one out again if its remote comes back); `min_name_len` and `generic_names` for worktree names |
 | `[secrets]` | `name_globs`, `patterns`, `max_text_mib` |
 | `[audit]` | `remote_max_days`, `drill_parts` |
 

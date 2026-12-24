@@ -176,11 +176,13 @@ clean, its answer file is written and its notices are sent.
 1. **Canary** `disk-cleanup/20261027T060200Z`: `plan`, `run --deep all`; the owner runs a
    breakglass drill on one part on another machine (RECOVERY.md); a full `audit --remote`
    before the question (it checks the verified attempt); after the owner's approval
-   `run --approval FILE --until stub`, which removes nothing; then `restore --all --dest` and a
-   full tree compare with the batch, still whole on disk (`restore` reads the stub's index and
-   receipt, so it cannot come earlier); then the owner reviews the receipt and `OFFLOADED.md`,
-   then `run --approval FILE`. Check that the cited receipts stayed (K3b) and that
-   `audit --citations` is clean.
+   `run --approval FILE --until stub`, which removes nothing; then `restore --all` and a full
+   tree compare with the batch, still whole on disk (`restore` reads the stub's index and
+   receipt, so it cannot come earlier). Restore to the default `<state>/restore/`, or to a
+   `--dest` the citation scan does not read: a copy below `projects/*/artifacts` can hold the
+   removal back as a new citation, found only after the whole scan. Then the owner reviews the
+   receipt and `OFFLOADED.md`, then `run --approval FILE`. Check that the cited receipts stayed
+   (K3b) and that `audit --citations` is clean.
 2. **1b** `20261105T194340Z-line6-domains-batch2` (read-only files, bundles, a cited large
    directory): full restore and compare before wave 2.
 3. **Waves 2–4** as the design lists them, at most 10 batches per question, oldest first.

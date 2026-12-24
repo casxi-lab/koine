@@ -418,6 +418,11 @@ class Config:
         self.L = raw["limits"]
         self.Z = raw["compression"]
         self.C = raw["citations"]
+        gone = self.C.get("unfetched_repos", [])
+        if not isinstance(gone, list) or not all(isinstance(x, str) for x in gone) \
+                or set(gone) & set(self.C["k4_repos"]):
+            raise Fail(f"{self.path}: citations.unfetched_repos must be a list of repositories, "
+                       "none of them in citations.k4_repos")
         self.S = raw["secrets"]
         self.E = raw["eligibility"]
         self.A = raw["audit"]
@@ -1377,29 +1382,17 @@ class Lines:
         return bisect.bisect_right(self.starts, pos)
 
 
-def json_lines(text: str) -> list[str] | None:
-    """The lines a JSON object or array written on one line stands for (DD-526), None for any
-    other text: the strings that are direct members of one object (its keys too) or array are
-    one line, nested ones have their own, and a string that holds newlines gives its lines."""
+def one_line_json(text: str):
+    """The value of a text that is one JSON object or array written on one line, else None. An
+    object is the tuple of its (key, value) pairs (a key given twice keeps both), an array a
+    list."""
     body = text.strip()
     if body[:1] not in ("{", "[") or "\n" in body:
         return None
-    try:  # an object as the list of its keys and values (a key given twice keeps both)
-        todo = [json.loads(body, object_pairs_hook=lambda kvs: [x for kv in kvs for x in kv])]
+    try:
+        return json.loads(body, object_pairs_hook=tuple)
     except (ValueError, RecursionError):
         return None
-    out: list[str] = []
-    while todo:
-        row = []
-        for v in todo.pop():
-            if isinstance(v, list):
-                todo.append(v)
-            elif isinstance(v, str) and "\n" in v:
-                out += v.split("\n")
-            elif isinstance(v, str):
-                row.append(v)
-        out.append(" ".join(row))
-    return out
 
 
 def match_batch_refs(cfg: Config, regex, text: str, names, lines: Lines | None = None):
@@ -1458,9 +1451,12 @@ class CitationScan:
         for k, ns in names.items():
             for n in ns:
                 self.wt_map.setdefault(n, []).append(k)
-        self.wt_re = re.compile(r"(?<![\w.-])(" + "|".join(
-            re.escape(n) for n in sorted(self.wt_map, key=len, reverse=True)) + r")(?![\w.-])") \
-            if self.wt_map else None
+        name = r"(?<![\w.-])(" + "|".join(
+            re.escape(n) for n in sorted(self.wt_map, key=len, reverse=True)) + ")"
+        self.wt_re = re.compile(name + r"(?![\w.-])") if self.wt_map else None
+        # for decoded JSON: the letter that runs on from a name there may be \uXXXX in the text,
+        # where the name ends at the backslash
+        self.wt_decoded_re = re.compile(name + r"(?![0-9A-Za-z_.-])")
         self.fetch = fetch
         self.out = {k: {"paths": {}, "citers": [], "line_shas": {}, "runs": [], "prefixes": [],
                         "state_mentions": []} for k in keys}
@@ -1493,7 +1489,8 @@ class CitationScan:
         if not hits:
             return
         lines = text.split("\n")
-        decoded = json_lines(text)
+        doc = one_line_json(text)
+        records = {} if doc is None else self.json_shas(doc)
         runs = set(RUN_RE.findall(text))
         pfx = set(HEXPFX_RE.findall(text))
         for key, lns in hits.items():
@@ -1502,22 +1499,53 @@ class CitationScan:
                 o["citers"].append(where)
             self._runs[key] |= runs
             self._pfx[key] |= pfx
-            # one-line JSON is judged by its decoded lines; if none of them cites the batch (the
-            # text does), by the whole line as any other file
-            citing = [x for x in decoded or () if self.cites(key, x)]
             for ln in sorted(set(lns)):
-                for line in citing or lines[ln - 1:ln]:
-                    for sha in HEX64.findall(line):
-                        o["line_shas"].setdefault(sha, f"{where}:{ln}")
+                # one-line JSON is judged by its records; if none of them cites the batch (the
+                # text does), by the whole line as any other file
+                for sha in records[key] if key in records else HEX64.findall(lines[ln - 1]):
+                    o["line_shas"].setdefault(sha, f"{where}:{ln}")
             if recent_state:
                 o["state_mentions"].append(where)
 
-    def cites(self, key: str, line: str) -> bool:
-        """Whether one line cites the batch, by path or by worktree name."""
-        if "archives/" in line and any(match_batch_refs(self.cfg, self.regex, line, (key,))):
-            return True
-        return self.wt_re is not None and any(key in self.wt_map[m.group(1)]
-                                              for m in self.wt_re.finditer(line))
+    def cited(self, line: str) -> set[str]:
+        """The batches a decoded line cites, by path or by worktree name."""
+        out = set()
+        if "archives/" in line:
+            out = {k for k, _, _ in match_batch_refs(self.cfg, self.regex, line, self.keys)}
+        if self.wt_re is not None:
+            for m in self.wt_decoded_re.finditer(line):
+                out.update(self.wt_map[m.group(1)])
+        return out
+
+    def json_shas(self, doc) -> dict[str, set[str]]:
+        """The SHA-256s that count as on a citing line of one-line JSON (DD-526), for each batch
+        it cites. An object or array cites what one of its keys or strings cites, and then all
+        it holds counts, at every depth. Only a string with newlines has lines of its own: where
+        nothing but such strings cites, each gives its citing lines."""
+        out: dict[str, set[str]] = {}
+        todo = [(doc, frozenset())]
+        while todo:
+            holder, above = todo.pop()
+            row, texts, inner = [], [], []
+            for k, v in holder if isinstance(holder, tuple) else (("", v) for v in holder):
+                if k:
+                    row.append(k)
+                if isinstance(v, (tuple, list)):
+                    inner.append(v)
+                elif isinstance(v, str):
+                    (texts if "\n" in v else row).append(v)
+            line = " ".join(row)
+            whole = above | self.cited(line)
+            lines = [(self.cited(x), HEX64.findall(x)) for t in texts for x in t.split("\n")]
+            here = whole.union(*(cited for cited, _ in lines))
+            for key in here:
+                got = out.setdefault(key, set())
+                got.update(HEX64.findall(line))
+                for cited, shas in lines:
+                    if key in whole or key in cited:
+                        got.update(shas)
+            todo += [(v, here) for v in inner]
+        return out
 
     def roots(self):
         """The sources in scan order: ("artifacts", dir) and ("memory", dir) for scan_tree,
