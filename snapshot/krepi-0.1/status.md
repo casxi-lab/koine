@@ -94,7 +94,7 @@
 | --- | --- | --- | --- |
 | krepi/0.1/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-03-f03-t00-close](../../progress/history/krepi/2026-12-03-f03-t00-close.md) |
 | krepi/0.1/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-22-f03-t01-close](../../progress/history/krepi/2026-12-22-f03-t01-close.md) |
-| krepi/0.1/F03/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 2（recording）；[2026-12-23-f03-t02-batch1](../../progress/history/krepi/2026-12-23-f03-t02-batch1.md) |
+| krepi/0.1/F03/T02 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 2（recording）；[2026-12-23-f03-t02-batch2](../../progress/history/krepi/2026-12-23-f03-t02-batch2.md) |
 | krepi/0.1/F03/T03 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-f03-t04-close](../../progress/history/krepi/2026-12-21-f03-t04-close.md) |
 | krepi/0.1/F03/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-12-f03-t05-close](../../progress/history/krepi/2026-12-12-f03-t05-close.md) |
@@ -262,7 +262,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-K163 | 2026-12-23 | 许加，只供测试用（推荐）（`krepi-620` 第 2 题） | — |
+| OD-K163 | 2026-12-23 | 许加，只供测试用（推荐）（`krepi-620` 第 2 题） | [2026-12-23-f03-t02-batch2](../../progress/history/krepi/2026-12-23-f03-t02-batch2.md) |
 | OD-K162 | 2026-12-23 | 现在就许到 17,000 行：推算越过 15,000 行接着写，超过 17,000 行才停下问 | — |
 | OD-K161 | 2026-12-23 | 不算，照原计划做：期限只管内核的登记表；校准通过不表示缺口已经堵上，记录与文档写明 | — |
 | OD-K160 | 2026-12-23 | 照前两个同类任务办，需求页也包括：规则清楚、只是某一行写错的，在规格 PR 里改对，逐条写出依据，由审查者核对；要新增内容、改范围或有两种读法的，随开工记录请负责人批准 | — |
