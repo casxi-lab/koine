@@ -54,9 +54,10 @@
 // - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`, `stage-depth-differs`): a task
 //   receives at most HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the
 //   chain of unfinished tasks is at most the limit in the small table 链深上限 (T63) of the project's delivery plan. A
-//   delivery plan without it, or with no positive integer in it, is reported and its depth not judged, and so is a
-//   sentence that states another number (`depthLimit`); no limit is written here. The counts (stages, milestones, tasks,
-//   depth, handoffs, BLOCKED tasks and their downstream, cancelled tasks, checkpoints) are `StageCounts`.
+//   delivery plan that does not give it in one table of one row with a positive integer is reported and its depth not
+//   judged. A sentence of its guardrails that states another number is reported too, and the depth judged by the table
+//   (`depthLimit`); no limit is written here. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
+//   their downstream, cancelled tasks, checkpoints) are `StageCounts`.
 // - References in every document outside history and decisions (`stage-reference-undefined`,
 //   `stage-range-invalid`, `stage-range-undefined`): an ID of the project and the members of a range are defined;
 //   kyto's retired IDs (`stage-retired`) only in the history, decisions, archive, research and proposals
@@ -114,8 +115,8 @@ export const CHECKPOINT_COLUMNS = 5;
 export const STATUS_NOTE_LIMIT = 300;
 /** Guardrail 2. */
 export const HANDOFF_LIMIT = 3;
-/** A sentence that states the limit of guardrail 9, which the table T63 gives (depthLimit). Other numbers beside it are no limit. */
-const DEPTH_TEXT = /链深上限为\s*(\d+)/g;
+/** A sentence that states the limit of guardrail 9, which the table T63 gives (depthLimit), its number in emphasis or code too. Other numbers beside it are no limit. */
+const DEPTH_TEXT = /链深上限为[\s*`]*(\d+)/g;
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 const POSITIONS = /#(\d+)(?:–#(\d+))?/g;
 /** Directories and files where retired IDs are kept (history, decisions, archive, dated research and proposals). */
@@ -360,20 +361,26 @@ class PageProse {
 /**
  * The limit of guardrail 9 the delivery plan at `path` gives: the one row of its table 链深上限 (T63; ADR-0122 decision 13,
  * 0.4's DD-538). Undefined when it gives none, which is reported and leaves the depth unjudged, and without a report when
- * the run's spec has no such type (a commit before koine#1847; `spec-type-unread` says so). A sentence of the page that
- * states a number too has to state the same one.
+ * the run's spec has no such type (a commit before koine#1847; `spec-type-unread` says so). A sentence of 护栏 before its
+ * subsections that states a number too has to state the same one; the note of the table and the other sections may name
+ * another (the limit of an earlier stage, the one to go back to).
  */
 function depthLimit(path: string, doc: MdDoc, lines: readonly string[], report: (code: string, message: string, at: At) => void): number | undefined {
   if (!tableSpec()?.type('T63')) return undefined;
   const none = 'so the depth is not judged';
-  const table = doc.tables().find(t => bindTable(t, 'T63'));
-  if (!table) {
+  const tables = doc.tables().filter(t => bindTable(t, 'T63'));
+  if (tables.length === 0) {
     report('stage-depth-unstated', `${path}: no table ${headerText('T63')} (T63) gives the depth limit of guardrail 9, ${none}; the section #### 链深上限 at the end of 护栏 holds it, one row with a positive integer`, { path });
+    return undefined;
+  }
+  const at = tables[0].line;
+  if (tables.length > 1) {
+    report('stage-depth-unstated', `${path}:${at}: ${tables.length} tables 链深上限 (T63) on lines ${tables.map(t => t.line).join(' and ')}, not one, ${none}`, { path, line: at });
     return undefined;
   }
   const rows = typedRows(doc, ['T63'], false);
   if (rows.length !== 1) {
-    report('stage-depth-unstated', `${path}:${table.line}: the table 链深上限 (T63) has ${rows.length} rows, not one, ${none}`, { path, line: table.line });
+    report('stage-depth-unstated', `${path}:${at}: the table 链深上限 (T63) has ${rows.length} rows, not one, ${none}`, { path, line: at });
     return undefined;
   }
   const [{ line, cells: [stated] }] = rows;
@@ -381,12 +388,13 @@ function depthLimit(path: string, doc: MdDoc, lines: readonly string[], report: 
     report('stage-depth-unstated', `${path}:${line}: "${stated}" of the table 链深上限 (T63) is no positive integer, ${none}`, { path, line });
     return undefined;
   }
-  lines.forEach((text, i) => {
-    for (const [, n] of text.matchAll(DEPTH_TEXT)) {
+  const [from, to] = sectionSpan(lines, 3, '护栏') ?? [0, 0];
+  for (let i = from; i < to && !/^#{4,}[ \t]/.test(lines[i]); i++) {
+    for (const [, n] of lines[i].matchAll(DEPTH_TEXT)) {
       if (Number(n) === Number(stated)) continue;
       report('stage-depth-differs', `${path}:${i + 1}: the sentence says 链深上限为 ${n}, the table 链深上限 on line ${line} says ${stated}; the table is the limit (T63): leave the number out of the sentence`, { path, line: i + 1 });
     }
-  });
+  }
   return Number(stated);
 }
 

@@ -613,9 +613,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
   version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`, `stage-depth-differs`:
   guardrails 2 and 9, the depth limit read from the small table 链深上限 (T63) at the end of 护栏 of `plans/<p>.md`: a
-  delivery plan without it, or with no positive integer in its one row, is `stage-depth-unstated` and its depth is not
-  judged (no limit is written in the code), and a sentence that says 链深上限为 N with another N is `stage-depth-differs`
-  (0.4's DD-538). `stage-reference-undefined`, `stage-range-invalid`,
+  delivery plan that does not give it in one table of one row with a positive integer is `stage-depth-unstated` and its
+  depth is not judged (no limit is written in the code); a sentence of 护栏 that says 链深上限为 N with another N is
+  `stage-depth-differs`, and the depth is judged by the table (0.4's DD-538). `stage-reference-undefined`, `stage-range-invalid`,
   `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
   kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
   proposals excepted) and the ID migration ledgers. The status pages (`extractor/sources/stage-pages.ts`, batch 2):
