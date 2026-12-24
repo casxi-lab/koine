@@ -94,16 +94,16 @@ export const RECORD_KINDS: Record<Kind, { template: string; ending(batch?: numbe
 };
 
 /** How a key is given on the command line and written in the head. */
-type Form = 'date' | 'scalar' | 'int' | 'list' | 'texts' | 'counts' | 'quoted' | 'strings' | 'batches' | 'reviews' | 'reopened';
+type Form = 'date' | 'scalar' | 'int' | 'list' | 'texts' | 'counts' | 'quoted' | 'strings' | 'batches' | 'limits' | 'reviews' | 'reopened';
 
 /**
  * The keys `record new` writes, by form (metadata.md's two key tables). `list`: comma-separated or the flag again;
  * `texts`: the flag once per item; `counts`: `key=integer`; `quoted`/`strings`: `key=text` (criteria_progress's values
- * quoted, as the key table asks); `batches`: `<batch>=<criteria>` (`2=` for none); `reviews`: `round=1,role=review,…`
- * once per report; `reopened`: `<task>:<after_batch>:<criteria>`.
+ * quoted, as the key table asks); `batches`: `<batch>=<criteria>` (`2=` for none); `limits`: `<batch>=integer`;
+ * `reviews`: `round=1,role=review,…` once per report; `reopened`: `<task>:<after_batch>:<criteria>`.
  */
 export const KEY_FORMS: Readonly<Record<string, Form>> = {
-  date: 'date', date_end: 'date', baseline: 'list', frozen: 'scalar', denominators: 'counts', context: 'texts', batches: 'batches',
+  date: 'date', date_end: 'date', baseline: 'list', frozen: 'scalar', denominators: 'counts', context: 'texts', batches: 'batches', review_limits: 'limits',
   batch: 'int', criteria_checked: 'list', criteria_unchecked: 'int', criteria_progress: 'quoted', criteria_others: 'list', result: 'scalar',
   budget_used: 'int', budget_prs: 'list', gate_runs_used: 'int', prs: 'list', merges: 'list', artifacts: 'list', artifact_rows: 'counts',
   artifact_sha256: 'strings', adrs: 'list', findings: 'list', resolves: 'list', absorbs: 'list', rejects: 'list', defers: 'list',
@@ -116,14 +116,14 @@ export const KEY_FORMS: Readonly<Record<string, Form>> = {
  * after `task`, as metadata.md's table of the keys all kinds share lists them (and the single and plan-change templates);
  * a close's `closes` and `result` after `batch`, as the precedents (progress/history/koine/2026-12-16-a04-t05-close.md);
  * a plan change's `baseline` after `tasks`, as the plan changes of progress/history/ have it; the rest in
- * templates/batch-record.md's order: `batches` and `criteria_others` after `denominators`, a start's `prs` … `resolves`
+ * templates/batch-record.md's order: `batches`, `review_limits` and `criteria_others` after `denominators`, a start's `prs` … `resolves`
  * after `rejects` (before `defers`), a plan change's `merges` after `prs`, its `artifacts` … after `criteria_reopened`
  * (before `adrs`) and `findings`, `resolves` after `adrs`. A key no place takes goes last (none of metadata.md's, a test
  * checks).
  */
 const PLACES: readonly (readonly [string, readonly string[]])[] = [
   ['date_end', ['date']], ['tasks', ['task']], ['closes', ['batch']], ['result', ['closes']], ['baseline', ['tasks']],
-  ['batches', ['denominators']], ['criteria_others', ['batches']], ['prs', ['rejects']], ['merges', ['prs']],
+  ['batches', ['denominators']], ['review_limits', ['batches']], ['criteria_others', ['review_limits']], ['prs', ['rejects']], ['merges', ['prs']],
   ['artifacts', ['criteria_reopened', 'merges']], ['artifact_rows', ['artifacts']], ['artifact_sha256', ['artifact_rows']],
   ['adrs', ['artifact_sha256']], ['findings', ['adrs']], ['resolves', ['findings']],
 ];
@@ -237,7 +237,8 @@ function headLine(key: string, value: unknown): string {
     case 'counts':
     case 'strings':
     case 'quoted':
-      return `${key}: ${mapping(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, scalar(v, form === 'quoted')]))}`;
+    case 'limits':
+      return `${key}: ${mapping(Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, scalar(v, form === 'quoted')]), form === 'limits')}`;
     case 'batches':
       return `${key}: ${mapping(Object.entries(value as Record<string, string[]>).map(([k, v]) => [k, flow(v.map(x => scalar(x)))]), true)}`;
     case 'reviews':
@@ -301,6 +302,11 @@ export function keyValue(key: string, raw: readonly string[]): unknown {
       return pairs((v, k) => {
         int(k, `${flag} batch`);
         return items([v]);
+      });
+    case 'limits':
+      return pairs((v, k) => {
+        int(k, `${flag} batch`);
+        return int(v, `${flag} ${k}=`);
       });
     case 'reviews':
       return raw.map(x => Object.fromEntries(x.split(',').map(kv => {
@@ -698,7 +704,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
     if (!json) r.print(answer);
     if (!answer.ok) {
       if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b) }, null, 2));
-      throw new Refusal('a claim of the record is refused by the guards; nothing written');
+      throw new Refusal(whyRefused(answer, claims));
     }
   } else say('claims: the record carries none');
   const mismatches = claimMismatches(reading.claims, proposedFor(spec, local.events, b.file));
@@ -763,6 +769,17 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file, stored, queued, refused }));
   if (refused > 0) r.err(`the record is written; ${refused} claim(s) were not stored: correct what the reason says, then ${HAND_AGAIN.replace(/^When the agent answers, /, '')}`);
   return final.ok ? 0 : 1;
+}
+
+/**
+ * Why the preview of the claims failed, ending with the agent's code and reason (DD-535): the guards refused a claim, or
+ * the agent did not take the request (`peer-cwd`, say) and no guard judged any.
+ */
+function whyRefused(a: Answer, claims: readonly ClaimDraft[]): string {
+  const o = a.outcomes?.find(x => x.status === 'refused');
+  if (!o) return `the ledger agent did not take the preview of the claims, so the guards judged none; nothing written: ${a.code}: ${a.reason}`;
+  const c = claims[o.index];
+  return `a claim of the record is refused by the guards; nothing written: ${c.claim} ${c.subject}: ${o.code}: ${o.reason}`;
 }
 
 /**

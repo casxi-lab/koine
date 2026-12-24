@@ -9,10 +9,12 @@
 // the same way (`AgentFailed`, thrown by write/main.ts; koine/0.3/A05/T10 D2). The rollback's second step
 // (ledger/rollback/main.ts) asks the agent through this client too, with the same agent's user (DD-335).
 // Both take the agent's user and the native module here (DD-337): a name is looked up as a name, and a
-// module that cannot be loaded is reported as such.
+// module that cannot be loaded is reported as such. Both ask again here (`askAgain`) while the agent
+// answers that the working-directory helper did not answer it in time (DD-528).
 
 import { execFileSync } from 'node:child_process';
 import net from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Answer } from '../agent/agent.ts';
 import { loadPeercred, PEERCRED_PATH, peerOf, type ReadPeer } from '../agent/socket.ts';
 
@@ -142,4 +144,51 @@ export function ask(o: ClientOptions, request: Record<string, unknown>): Promise
     }));
     c.on('error', e => finish(() => lost(`the ledger agent's socket ${o.socket} ${sent ? 'failed' : 'does not answer'}: ${(e as NodeJS.ErrnoException).code ?? e.message}`)));
   });
+}
+
+/** Whether the agent refused a request that it may take a moment later (ledger/agent/socket.ts). */
+const unread = (a: Answer): boolean => !a.ok && a.code === 'peer-cwd-timeout';
+
+/** How long it is waited before each time the request is sent again, in seconds: 30 in all. */
+export const RETRY_WAITS: readonly number[] = [2, 4, 6, 8, 10];
+/** A refusal takes the agent this long, the time it gives the helper (ledger/agent/cwd.ts). */
+const REFUSAL_S = 5;
+/** From the first refusal to the last, the agent's time for each included: the request is not sent again when its answer would come later. */
+const RETRY_WITHIN_S = 60;
+
+export interface Again {
+  ask?: typeof ask;
+  /** Resolves after `ms` (tests: at once). */
+  sleep?(ms: number): Promise<unknown>;
+  /** A clock in ms that never goes back. */
+  clock?(): number;
+}
+
+/**
+ * `ask`, the request sent again after each of RETRY_WAITS, within RETRY_WITHIN_S, while the agent refuses it with
+ * `peer-cwd-timeout`; the last refusal says that nothing was written. A `submit` or a `take` sent again so is not done twice: the agent refuses before
+ * it reads a byte of the request (its socket is accepted paused, and only the working directory once told has it read:
+ * ledger/agent/socket.ts, `listen`), so nothing it could have done precedes this answer. What gets no answer (`NoAnswer`)
+ * is not sent again here: there the agent may have read it.
+ *
+ * Nothing is printed while it waits, so that what is printed of a request that got through at last is what one that got
+ * through at once prints: sessions' scripts take the refusal's words in the output for "nothing was written", whatever the
+ * exit code, and would write the fact again under a new id.
+ */
+export async function askAgain(o: ClientOptions, request: Record<string, unknown>, d: Again = {}): Promise<Answer> {
+  const send = d.ask ?? ask;
+  const sleep = d.sleep ?? ((ms: number) => delay(ms));
+  const clock = d.clock ?? (() => performance.now());
+  let a = await send(o, request);
+  let sent = 1;
+  const first = clock();
+  for (const s of RETRY_WAITS) {
+    if (!unread(a)) return a;
+    if ((clock() - first) / 1000 + s + REFUSAL_S > RETRY_WITHIN_S) break;
+    await sleep(s * 1000);
+    a = await send(o, request);
+    sent++;
+  }
+  if (!unread(a)) return a;
+  return { ...a, reason: `${a.reason}; sent ${sent} times and never read by the agent: this ${String(request.op)} wrote nothing` };
 }

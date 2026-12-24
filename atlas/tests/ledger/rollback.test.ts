@@ -299,9 +299,9 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
   const built = existsSync(PEERCRED_PATH);
   /**
    * A stand-in for the agent on a socket, run by this process's user: it records each request and answers it stored,
-   * or, when `answers` says no, ends the connection without an answer.
+   * or with what `answers` gives, or, when that is false, ends the connection without an answer.
    */
-  async function standIn(dir: string, answers: (request: Record<string, unknown>) => boolean = () => true) {
+  async function standIn(dir: string, answers: (request: Record<string, unknown>) => boolean | Record<string, unknown> = () => true) {
     const sock = path.join(dir, 'agent.sock');
     const seen: Record<string, unknown>[] = [];
     const server = net.createServer(c => {
@@ -314,7 +314,8 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
         if (nl === -1) return;
         const request = JSON.parse(buf.slice(0, nl)) as Record<string, unknown>;
         seen.push(request);
-        if (answers(request)) c.end(`${JSON.stringify({ ok: true, outcomes: [{ status: 'stored' }], rejected: [] })}\n`);
+        const answer = answers(request);
+        if (answer) c.end(`${JSON.stringify(answer === true ? { ok: true, outcomes: [{ status: 'stored' }], rejected: [] } : answer)}\n`);
         else c.end();
       });
     });
@@ -423,6 +424,29 @@ describe('DD-335: the second step sends only to the agent\'s user, as the writin
       expect(errors.at(-1)).toMatch(/^ledger:rollback: nothing was written: the ledger agent's socket \S+ does not answer: ENOENT; nothing was sent$/);
     } finally {
       native.standIn = undefined;
+      said.mockRestore();
+      await agent.close();
+    }
+  });
+
+  it('DD-528: a request the agent refused unread (peer-cwd-timeout) is sent again, as by the writing tool, with nothing printed; refused so each time, the error says that nothing was written', LIMIT, async () => {
+    const r = await rolledBack();
+    const unread = { ok: false, code: 'peer-cwd-timeout', reason: 'silent' };
+    let times = 2;
+    const agent = await standIn(r.dir, () => (times-- > 0 ? unread : true));
+    const errors: string[] = [];
+    const said = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => void errors.push(a.join(' ')));
+    try {
+      const uid = process.getuid!();
+      const waited: number[] = [];
+      const o = { repo: r.work, project: 'koine', socket: agent.sock, agentUid: uid, commit: 'c'.repeat(40), readPeer: () => ({ uid, gid: 0, pid: 1 }), sleep: async (ms: number) => waited.push(ms) };
+      expect(await submit(o)).toMatchObject({ rollback: { ok: true } });
+      expect([agent.seen.length, waited]).toEqual([3, [2000, 4000]]);
+      expect(errors).toEqual([]);
+      times = 99;
+      await expect(submit(o)).rejects.toThrow('the agent refused the rollback: {"ok":false,"code":"peer-cwd-timeout","reason":"silent; sent 6 times and never read by the agent: this submit wrote nothing"}');
+      expect(firstTypes(agent.seen)).toEqual(Array(9).fill('rollback'));
+    } finally {
       said.mockRestore();
       await agent.close();
     }

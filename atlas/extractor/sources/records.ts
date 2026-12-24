@@ -123,6 +123,7 @@ function readRecordHead(path: string, info: RecordPath, md: MdDoc, ctx: ParseCtx
     artifactSha256: mapping(d.artifact_sha256, (x): x is string => typeof x === 'string'),
     absorbs: strings(d.absorbs), rejects: strings(d.rejects), defers: strings(d.defers),
     batchPlan: mapping(d.batches, (x): x is string[] => strings(x) !== undefined),
+    reviewLimits: mapping(d.review_limits, (x): x is number => natural(x) !== undefined),
     reviews: items(d.reviews, x => review(x, buildName)),
     result: (text(d.result) || undefined) as Result | undefined,
     answers: strings(d.answers),

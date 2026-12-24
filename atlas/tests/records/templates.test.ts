@@ -56,7 +56,7 @@ describe('the templates against the spec: keys and layout (koine/0.3/A03/T00 D4,
       batch: t('batch-record'), close: t('batch-record'), decision: t('batch-record'), integration: t('integration-record'), 'owner-pause': t('plan-change-record'),
       'plan-change': t('plan-change-record'), review: t('krepi-spec-review'), single: t('single-record'), start: t('task-start'), step: t('step-record'), stop: t('batch-record'),
     });
-    expect([...rules.kindKeys!.get('plan-change')!].sort()).toEqual(['absorbs', 'baseline', 'batches', 'criteria_others', 'criteria_reopened', 'defers', 'denominators', 'reviews']);
+    expect([...rules.kindKeys!.get('plan-change')!].sort()).toEqual(['absorbs', 'baseline', 'batches', 'criteria_others', 'criteria_reopened', 'defers', 'denominators', 'review_limits', 'reviews']);
     expect([...rules.kindKeys!.get('review')!]).toEqual(['baseline']);
   });
 
