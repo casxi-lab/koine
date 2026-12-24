@@ -443,9 +443,9 @@ class Starting(InboundCase):
         super().setUp()
         (self.root / "site").mkdir()
         (self.root / "site" / "index.html").write_text("<!doctype html><title>atlas</title>")
-        self.token = self.secret("token", TOKEN)
+        self.token = self.option_file("token", TOKEN)
 
-    def secret(self, name, value):
+    def option_file(self, name, value):
         (self.root / name).write_text(value + "\n")
         return self.root / name
 
@@ -518,18 +518,18 @@ class Starting(InboundCase):
             got["held"] = waiting.wait(LIMIT)
 
         with mock.patch.object(I, "Runs", lambda *a, **kw: real(*a, wait_hook=waiting.set, **kw)):
-            line = self.serve(beside, hooks_secret_file=self.secret("hooks", SECRET), hooks_repos=REPO)
+            line = self.serve(beside, hooks_secret_file=self.option_file("hooks", SECRET), hooks_repos=REPO)
         got["thread"].join(LIMIT)
         self.assertIn(", hooks on 127.0.0.1:", line)
         self.assertEqual((got["ping"], got["held"], got["rows"]["rows"]), (202, True, []))
 
     def test_refused_options(self):
-        good = self.secret("hooks", SECRET)
+        good = self.option_file("hooks", SECRET)
         with mock.patch.object(server, "open_ledger", lambda *a, **kw: (Memory(), LEDGER_TOKEN)):
             for name, options in (
-                    ("short", {"hooks_secret_file": self.secret("short", "s" * 31), "hooks_repos": REPO}),
+                    ("short", {"hooks_secret_file": self.option_file("short", "s" * 31), "hooks_repos": REPO}),
                     ("the upload token", {"hooks_secret_file": self.token, "hooks_repos": REPO}),
-                    ("the ledger token", {"hooks_secret_file": self.secret("same", LEDGER_TOKEN), "hooks_repos": REPO}),
+                    ("the ledger token", {"hooks_secret_file": self.option_file("same", LEDGER_TOKEN), "hooks_repos": REPO}),
                     ("no list", {"hooks_secret_file": good}),
                     ("an empty list", {"hooks_secret_file": good, "hooks_repos": ""}),
                     ("no owner", {"hooks_repos": "one"}), ("a gap", {"hooks_repos": f"{REPO},,{OTHER}"})):
