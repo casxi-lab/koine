@@ -12,7 +12,7 @@ date: 2026-12-24
 
 - 规则：`atlas/README.md`“Unit test shards”一节的“Refreshing the table”与“When to refresh, and who”（koine@d945ee2ee:atlas/README.md:2106、koine@d945ee2ee:atlas/README.md:2138），由负责人 OD-D608、OD-D622、OD-D630–OD-D632 定。照它重取，不另问；规则不改，不写 ADR。[上一次重取](2026-12-22-atlas-test-shards-refresh.md)之后，取用时改由 vitest 逐份报出（[ADR-0125](../../../docs/decisions/0125-koine-runner-four-cores.md)），这是此后的第一次。
 - 触发的是 (b)：旧表外的文件在一片里合计超过 50 s。[批 1 的记录](../koine/2026-12-24-a05-t05-batch1.md)查出它早已触发，那时 main 上还没有带用时行的运行，所以等到现在。(a)（一片的 vitest 秒过 540）没有触发。
-- 取的三次运行：`main` 上连续的推送运行，都是第 1 次、四片全过；其间测试文件没有改动，都是含 koine#1874 新文件的 220 份。改过测试文件之后只有这三次，没有五次。
+- 取的三次运行：`main` 上连续的推送运行，都是第 1 次、四片全过；其间测试文件没有改动，都是含 koine#1874 新文件的 220 份。取数时（2026-12-24T19:25Z）改过测试文件之后只有这三次的四片跑完，不足五次，照 OD-D630 取三次；其后同一组文件的 51651707783、51651710917 在 19:26:28Z、19:27:05Z 也跑完，没有改取五次。
 
 | 运行 | 提交 | 四片的 vitest 秒 | 旧表外的文件在各片合计（s） |
 | --- | --- | --- | --- |
