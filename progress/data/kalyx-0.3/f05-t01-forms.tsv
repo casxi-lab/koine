@@ -1,0 +1,80 @@
+form	group	operation	operand	kinds	unbound	wrong_kind	positive	negative	batch
+F01	根的列表	refine	input	roots（不收 complex-roots 与单个代数数，见 R35）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	refine r {width=1/100}：两根的区间，宽都不超过 1/100	refine n …；refine d …	3
+F02	根的列表	alg-root	input	roots	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	alg-root r {index=1}：sqrt(2)	alg-root n …；alg-root d …	3
+F03	根的列表	complex-roots	input	complex-roots	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	complex-roots cr：与 cr 相同	complex-roots n；complex-roots d	3
+F04	根的列表	complex-root	input	complex-roots	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	complex-root cr {index=0}：-i	complex-root n …；complex-root d …	3
+F05	集合	set	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set s：[0, 1]；set q：(0, oo)	set n；set d	3
+F06	集合	interval	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	interval s：[0, 1]	interval n；interval d；取到不止一个区间的集合时 InvalidInterval	3
+F07	集合	set-union	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-union s {right=Icc(2, 3)}	set-union n …；set-union d …	3
+F08	集合	set-union	right	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-union Icc(2, 3) {right=s}	right=n；right=d	3
+F09	集合	set-intersect	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-intersect s {right=q}：(0, 1]	set-intersect n …；set-intersect d …	3
+F10	集合	set-intersect	right	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-intersect Icc(-1, 1) {right=q}：(0, 1]	right=n；right=d	3
+F11	集合	set-difference	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-difference s {right=q}：只有 0	set-difference n …；set-difference d …	3
+F12	集合	set-difference	right	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-difference Icc(0, 2) {right=s}：(1, 2]	right=n；right=d	3
+F13	集合	set-complement	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	set-complement s	set-complement n；set-complement d	3
+F14	集合	contains	input	real-set、relation（取解集）	UnknownSymbol（文案 N）	Unsupported（文案 K）	contains s {point=1/2}：真	contains n …；contains d …	3
+F15	关系	rel-not	input	relation（变量须与请求的 variable 相同，否则 VariableMismatch）	UnknownSymbol（文案 N）	Unsupported（文案 K）	rel-not q：x <= 0	rel-not n；rel-not d；变量写 y 时 VariableMismatch	3
+F16	关系	rel-and	input	relation（变量须与请求的 variable 相同，否则 VariableMismatch）	UnknownSymbol（文案 N）	Unsupported（文案 K）	rel-and q {right=x < 1}：(0, 1)	rel-and n …；rel-and d …	3
+F17	关系	rel-and	right	relation（变量须与请求的 variable 相同，否则 VariableMismatch）	UnknownSymbol（文案 N）	Unsupported（文案 K）	rel-and x < 1 {right=q}：(0, 1)	right=n；right=d	3
+F18	关系	rel-or	input	relation（变量须与请求的 variable 相同，否则 VariableMismatch）	UnknownSymbol（文案 N）	Unsupported（文案 K）	rel-or q {right=x < -1}	rel-or n …；rel-or d …	3
+F19	关系	rel-or	right	relation（变量须与请求的 variable 相同，否则 VariableMismatch）	UnknownSymbol（文案 N）	Unsupported（文案 K）	rel-or x < -1 {right=q}	right=n；right=d	3
+F20	作用域	fexpr	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	fexpr sqrt(x^2) {scope=S}：结果带假设 x: real	scope=n；scope=d	2
+F21	作用域	f-refine	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	f-refine sqrt(x^2) {scope=S}：abs(x)	scope=n；scope=d	2
+F22	作用域	ask	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	ask x {property=real;scope=S}：真	scope=n；scope=d	2
+F23	作用域	f-ask	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	f-ask x {property=real;scope=S}：真	scope=n；scope=d	2
+F24	作用域	f-diff	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	f-diff sin(x) {scope=S}：cos(x)，结果带假设 x: real	scope=n；scope=d	2
+F25	作用域	f-series	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	f-series exp(x) {center=0;order=3;scope=S}	scope=n；scope=d	2
+F26	作用域	f-subs	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	f-subs x {scope=S;binding=x = y}：y，条件说 y 是实数	scope=n；scope=d	2
+F27	作用域	approx	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	approx x {precision=53;scope=S;binding=x = 2}	scope=n；scope=d	2
+F28	有理函数	at	input	rational-function、partial-fractions（先合成一个）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	at f {point=3}：4；point=1：OutsideDomain	at n …；at d …	3
+F29	有理函数	rat-diff	input	rational-function、partial-fractions（先合成一个）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	rat-diff f：1，条件 x - 1 != 0	rat-diff n；rat-diff d	3
+F30	有理函数	apart	input	rational-function、partial-fractions（先合成一个）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	apart f：x + 1，条件保留；apart pf	apart n；apart d	3
+F31	有理函数	alg-at	input	rational-function、partial-fractions（先合成一个）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	alg-at f {point=a}：1 + sqrt(2)	alg-at n …；alg-at d …	3
+F32	有理函数	complex-at	input	rational-function、partial-fractions（先合成一个）	与变量同名时是变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	complex-at f {point=w}：1 + i	complex-at n …；complex-at d …	3
+F33	代数数	alg	input	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	alg a：sqrt(2)	alg n；alg d	3
+F34	代数数	radical	input	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	radical a {degree=2}：2 的 4 次方根	radical n …；radical d …	3
+F35	代数数	minpoly	input	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	minpoly a：x^2 - 2	minpoly n；minpoly d	3
+F36	代数数	alg-compare	input	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	alg-compare a {right=1}：大于	alg-compare n …；alg-compare d …	3
+F37	代数数	alg-compare	right	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	alg-compare 1 {right=a}：小于	right=n；right=d	3
+F38	代数数	alg-at	point	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	alg-at x^2 {point=a}：2	point=n；point=d	3
+F39	代数数	contains	point	real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	contains Icc(0, 2) {point=a}：真	point=n；point=d	3
+F40	代数数	complex	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex z：1 + i	complex n；complex d	3
+F41	代数数	conjugate	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	conjugate z：1 - i	conjugate n；conjugate d	3
+F42	代数数	norm2	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	norm2 z：2	norm2 n；norm2 d	3
+F43	代数数	principal-root	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	principal-root z {degree=2}	principal-root n …；principal-root d …	3
+F44	代数数	complex-minpoly	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-minpoly z：x^2 - 2*x + 2	complex-minpoly n；complex-minpoly d	3
+F45	代数数	complex-real	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-real z：1	complex-real n；complex-real d	3
+F46	代数数	complex-imag	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-imag z：1	complex-imag n；complex-imag d	3
+F47	代数数	complex-equal	input	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-equal z {right=1 + i}：真	complex-equal n …；complex-equal d …	3
+F48	代数数	complex-equal	right	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-equal 1 + i {right=z}：真	right=n；right=d	3
+F49	代数数	complex-at	point	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	complex-at x^2 {point=z}：2*i	point=n；point=d	3
+F50	代数数	number-field	embedding	complex-algebraic、real-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	number-field x^2 + 1 {embedding=w}：K	embedding=n；embedding=d	3
+F51	函数值与数值	fexpr	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	fexpr g：sqrt(x^2)	fexpr d	3
+F52	函数值与数值	f-refine	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-refine g {scope=x: real}：abs(x)	f-refine d	3
+F53	函数值与数值	f-ask	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-ask g {property=real;scope=x: real}：真	f-ask d …	3
+F54	函数值与数值	f-diff	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-diff h：cos(x)	f-diff d	3
+F55	函数值与数值	f-series	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-series h {center=0;order=4}：x - x^3/6	f-series d …	3
+F56	函数值与数值	f-subs	input	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-subs h {binding=x = y}：sin(y)	f-subs d …	3
+F57	函数值与数值	f-subs	binding	function-value、multivariate-polynomial、field-element	不是错误：留作自由符号	Unsupported（文案 E）	f-subs sqrt(y) {binding=y = h}：sqrt(sin(x))	binding=y = d	3
+F58	函数值与数值	approx	input	function-value、multivariate-polynomial、field-element、real-ball、complex-ball、rounded-real、real-algebraic、complex-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	approx h {precision=53;scope=-;binding=x = 1}；approx B + 1 {precision=53;scope=-}	approx n …；approx d …	3
+F59	函数值与数值	approx	binding	function-value、multivariate-polynomial、field-element、real-ball、complex-ball、rounded-real、real-algebraic、complex-algebraic	UnknownSymbol（照旧）	Unsupported（文案 E）	approx x {precision=53;scope=-;binding=x = B}	binding=x = n；binding=x = d	3
+F60	多元多项式	mpoly	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）；另收 multivariate-factorization（乘开）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mpoly p：x + y；mpoly F：x^2 - y^2	mpoly n；mpoly d；换成 grlex 时 VariableMismatch	3
+F61	多元多项式	mdiv	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mdiv p {divisor=x}	mdiv n …；mdiv d …	3
+F62	多元多项式	mdiv	divisor	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mdiv x^2 - y^2 {divisor=p}：商 x - y，余 0	divisor=n；divisor=d	3
+F63	多元多项式	mgcd	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mgcd p {right=x^2 - y^2}：x + y	mgcd n …；mgcd d …	3
+F64	多元多项式	mgcd	right	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mgcd x^2 - y^2 {right=p}：x + y	right=n；right=d	3
+F65	多元多项式	mfactor	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mfactor p	mfactor n；mfactor d	3
+F66	多元多项式	mp-at	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mp-at p {value=1;value=2}：3	mp-at n …；mp-at d …	3
+F67	多元多项式	msubs	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	msubs p {binding=x = y}：2*y	msubs n …；msubs d …	3
+F68	多元多项式	msubs	binding	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	msubs x {binding=x = p}：x + y	binding=x = n；binding=x = d	3
+F69	多元多项式	mdiff	input	multivariate-polynomial（变量与单项式序须与请求的环相同，否则 VariableMismatch）	与环变量同名时是那个变量；别的名字 UnknownSymbol（照旧）	Unsupported（文案 E）	mdiff p（变量 x）：1	mdiff n；mdiff d	3
+F70	数域	field-element	field	number-field	UnknownSymbol（文案 N）	Unsupported（文案 K）	field-element a^(-1) {field=K}：-a	field=n；field=d	3
+F71	数域	field-value	field	number-field	UnknownSymbol（文案 N）	Unsupported（文案 K）	field-value a {field=K}：i	field=n；field=d	3
+F72	数域	field-element	input	field-element（所在的域须与 field 相同，否则 VariableMismatch）；名字 a 仍是生成元	UnknownSymbol（照旧）	Unsupported（文案 K）	field-element e {field=K}：-a	field-element n …；field-element d …	3
+F73	数域	field-value	input	field-element（所在的域须与 field 相同，否则 VariableMismatch）；名字 a 仍是生成元	UnknownSymbol（照旧）	Unsupported（文案 K）	field-value e {field=K}：-i	field-value n …；field-value d …	3
+F74	精度	approx	precision	precision	UnknownSymbol（文案 N）	Unsupported（文案 K）	approx sqrt(2) {precision=P;scope=-}：与 precision=53 相同	precision=n；precision=d	3
+F75	级数	series-coeff	input	series	UnknownSymbol（文案 N）	Unsupported（文案 K）	series-coeff T {power=3}：-1/6	series-coeff n …；series-coeff d …；power=9 时 Unsupported	2
+F76	整值复制	simplify	input	整值取用：项、rational-function、factorization、squarefree 之外的每一种；后三种照 R26 代入为项	不是错误：留作自由符号	没有这种情形：每一种都收	simplify r：与 r 相同；simplify f：x + 1，另有 0*(x - 1)^(-1) 一项留住条件（答案是项，条件栏照旧写 -）	simplify r + 1：Unsupported（文案 E）	3
+F77	作用域	assume	input	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	assume S：并入 x: real	assume n；assume d	2
+F78	作用域	assumptions	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	assumptions {scope=S}：x: real	scope=n；scope=d	2
+F79	通则	按表达式读的操作数	名字在式子里面	real-algebraic、complex-algebraic、rational-function、partial-fractions、factorization、squarefree；各位置另收的见 R26	照该操作今天的读法	Unsupported（文案 E）	eval a^2：2；eval w*w：-1；expand u + 1：x^2	eval a + n：UnknownSymbol；eval a + d：Unsupported	3

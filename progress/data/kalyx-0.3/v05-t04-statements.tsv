@@ -1,0 +1,20 @@
+statement	change	content	reason
+ProgramSyntaxCodec	新增	40 种形状的编解码：往返、接受的恰是编码、单射；表外代码、错的类别、空块与非末位的 return、if 得 invalid。对任何一张开放表成立，表中的名字与词合拼写即可，不列命令名；命令不在表中、个数不对、种类不符、词不可用，在全部限额之后得 invalid	D1、D3
+UserFunctionEncoding	新增	参数、模式、函数体与捕获；捕获按值写入，解码出的函数带编码时的值；参数与捕获键的次序和重复；38 个内置名与函数体中的命令调用（照开放表）在全部限额之后判；费用与深度	D3
+RandomStreamEncoding	新增	算法代码、键、计数器、路径；计数器与路径各项的 64 位上界；路径长度与 max_depth	D3
+HigherOrderStages	新增	Map 与 Filter 的行、预测、费用、深度；续步与 IteratorResumption 同，施用函数满足同样的四条前提	D3
+StoredCompositeValues	新增	ENC-R08 的 12 个分句改为对全部值写，加存储一侧的限额单调；在第一份的值上与原陈述的函数相同	D3
+CompositeContextEntryPoints	新增	ENC-R11 中讲四个入口的 8 个分句改为对全部值写（另 3 个分句与值种类无关，不重复）；在第一份的值上与原来的入口相同	D3
+SessionKindWitnesses	新增	三个种类与两个阶段的字节、费用、深度，与每条主要规则的一个反例；一个施用函数满足续步的四条前提	D3
+CompositeCanonicalization	定义变	文字不动	捕获的次序由规范化定
+CompositeRoundTripAndSoundness	改动	改量词	对任何一张开放表；对新种类也成立
+CompositeInjectivityAndDigests	改动	改量词	讲解码的一个分句对任何一张开放表；对新种类也成立
+CompositeStrictRejection	改动	改量词	对任何一张开放表。isDataTag 扩到第三份，剩下的未知标签仍得 invalid；说明中“函数与程序的标签得 invalid”一句随之改
+MapKeyTagAndCanonicalOrder	改动	改量词	讲解码的各分句对任何一张开放表
+CompositeLimitMonotonicity	改动	改量词	对任何一张开放表；施用函数不进编解码
+CompositeDepthBoundary	改动	改分句	加函数、程序、随机流与一元阶段的深度；讲解码的分句对任何一张开放表
+CompositeExtendsPartOne	改动	改分句	除外的标签由 0x44–0x49 改为第二、三份的 9 个；讲接受域与解码的分句对任何一张开放表
+CompositeCostAgreement	改动	改分句	预测加 unknown，对它不作断言。预测的两句改为四句。对任何阶段与施用函数：exact n 时至多给 n 个值，结束时恰给了 n 个；never 时没有一次运行会结束。对不含 Filter 的阶段，施用函数不停下时：原来的 exact 一句（当且仅当）与 never 一句（给得出任意多个值）照旧。加一元阶段的费用；toVal 除外的值加函数、程序与随机流
+IteratorCanonicalStages	改动	改分句	阶段标签加 0x05、0x06；一元行只指前一行；讲解码的分句对任何一张开放表
+IteratorResumption	改动	改分句	步进加施用函数一个参数与 stops 一种结果。前三句加前提：施用函数把合式、规范、库能持有的函数与参数各送到同样性质的结果，并与规范化相容（先规范化再施用，等于施用之后再规范化，停下与谓词的真假也不变）。第四句不用前提。讲接受域与解码的前三句对任何一张开放表
+CompositeWitnesses	改动	改分句	列表中的 0x4D 与阶段 0x05 两个反例换掉；解码的见证各给一张开放表

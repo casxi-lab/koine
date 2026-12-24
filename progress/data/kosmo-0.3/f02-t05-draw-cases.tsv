@@ -1,0 +1,17 @@
+case	situation	test	location
+1	第一帧	a_frame_holds_the_whole_list_and_the_region_that_changed	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:393
+2	换大小	a_frame_holds_the_whole_list_and_the_region_that_changed	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:393
+3	换主题	other_tokens_and_another_font_set_draw_the_surface_whole	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:718
+4	换字体集	other_tokens_and_another_font_set_draw_the_surface_whole	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:718
+5	上一帧没有归还	a_change_while_the_buffer_is_presented_draws_its_box_after_the_release	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:829
+6	呈现失败	frames_that_fail_to_present_are_drawn_again_by_the_next_round	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:1108
+7	无障碍推送失败	a_push_that_fails_keeps_the_frames_and_the_next_push_is_whole	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:1171
+8	上一次画失败	the_frame_after_a_failed_drawing_is_whole	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:889
+9	服务器丢弃一帧	a_discarded_frame_is_drawn_again_whole	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:861
+10	帧时钟启动失败，下一帧整面	a_pulse_that_does_not_start_has_the_surface_drawn_whole	kosmo@cf9dc538:framework/ui/tests/frame_clock.rs:756
+11	驱动方直接呈现之后	the_first_frame_after_a_direct_presentation_is_whole	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:928
+12	两个窗口只有一个变了，另一个没有帧	only_the_surface_that_changed_has_a_frame	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:750
+13	重建视图但画面没变，没有帧	a_rebuilt_view_with_the_same_picture_gives_no_frame	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:699
+14	动画节拍到了但画面没变，恰好呈现一次、1 像素	a_tick_presents_once_and_only_one_pixel_when_nothing_changed	kosmo@cf9dc538:framework/ui/src/shell/tests.rs:990
+15	光标到点与待画区域在同一轮，光标的变化不丢	a_pending_region_is_drawn_together_with_a_change_that_waits_for_a_tick	kosmo@cf9dc538:framework/ui/src/round/tests/draw.rs:781
+16	连续丢帧使节流步长到 4、到 8 之后，动画不停	an_animation_throttled_to_every_4th_or_8th_tick_does_not_stop	kosmo@cf9dc538:framework/sdk/tests/frame_clock_dual_backend.rs:1194

@@ -13,6 +13,9 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { Snapshot, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { effectivityTable, pointerOf, readLedgerView, renderedPage, type LedgerView } from '../../extractor/lib/ledger-view.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
+import { ledgerSlots } from '../../extractor/page-slots.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
+import type { PlanStage } from '../../shared/ledger/next.ts';
 import { vocab } from '../../extractor/lib/vocab.ts';
 import { extractStatus, type StatusPart } from '../../extractor/sources/status.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
@@ -114,6 +117,25 @@ describe('which projects are switched and which export is read (no 28, 35)', () 
     expect([later.switched, later.diagnostics.map(x => x.message)]).toEqual([w.switched, w.diagnostics.map(x => x.message)]);
     // a commit whose table still says 0.3 reads 0.3 at the same tip
     expect((await viewAt(r, c)).switched.get('koine')?.page).toBe(v.switched.get('koine')?.page);
+  });
+
+  it('the export holds the tasks of a project founded after the commit read: a worktree that has not taken in main since reads its own projects as before (koine/0.4/A05/T02)', LIMIT, async () => {
+    const r = repo();
+    const { events } = await r.exportAt(r.git('rev-parse', 'HEAD').trim());
+    const c = r.cutover('koine');
+    const before = await viewAt(r, c);
+    const files = Object.fromEntries(r.git('ls-tree', '-r', '--name-only', 'ledger').split('\n').filter(f => f.startsWith('snapshot/')).map(f => [f, r.git('show', `ledger:${f}`)]));
+    const T = 'kzeta/0.1/H00/T00', kzeta = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: 'kzeta', subject, payload });
+    const later = [...events, ...chain([
+      kzeta('cutover', 'kzeta', { stage: '0.1', commit: c, deadline: '2026-12-07' }), kzeta('claim.propose', T, { claim: 'start', record: 'progress/history/kzeta/2026-12-07-h00-t00-start.md', values: {} }),
+      kzeta('wait.set', T, { reason: 'owner-decision', criteria: [] }), kzeta('batch.open', T, { batch: 1, criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 } }),
+    ], events.length + 1, events.at(-1)!.hash as string)];
+    commitBranch(r.work, branchFiles(later, files), '2026-12-07T10:00:00Z');
+    const after = await viewAt(r, c);
+    expect([after.head?.seq, after.diagnostics.map(d => d.code)]).toEqual([events.length + 4, before.diagnostics.map(d => d.code)]);
+    expect(after.switched).toEqual(before.switched);
+    const plan = { project: 'koine', stage: '0.3', tasks: [], records: [] } as unknown as PlanStage;
+    expect(ledgerSlots(ledgerSpec(TS), plan, later)).toEqual(ledgerSlots(ledgerSpec(TS), plan, events));
   });
 
   it('a branch that is not what the export writes is an error (ledger/export/branch.ts)', LIMIT, async () => {

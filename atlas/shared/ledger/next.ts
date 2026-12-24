@@ -22,8 +22,9 @@
 //   an `owner-decision` or `after-decision` wait is listed and takes no slot;
 // - krepi: a reserved row runs only with an OPEN finding that names it in 承接任务, by place;
 // - kalyx, kyto: by place, waiting tasks hold their slots (kyto's prerequisite waits do not: they block);
-// - kosmo, krino: by place; a decision, countersign or participation task waiting (`owner-decision`,
-//   `counterpart`) has no batch in flight, so outside the first N it yields at once.
+// - kosmo, krino and every project not named above (kamp, a project founded later): by place; a decision,
+//   countersign or participation task waiting (`owner-decision`, `counterpart`) has no batch in flight, so
+//   outside the first N it yields at once.
 // A started task outside the first N whose batch is in flight (opened, its record not merged) stays
 // listed until that batch merges (TS-18 of every project: a reduced N, or a reserved row taking a slot;
 // 0.3's DD-197). A reserved row is idle while no OPEN finding of its stage names it and no batch of it is
@@ -146,12 +147,14 @@ export const READING: Reading = { waitReasons: WAIT_REASONS, work: { planned: 'P
 /** The waits koine passes over (TS-17, koine's cell: only these two reasons, no status words). */
 export const PASS_OVER_WAITS: readonly string[] = ['owner-decision', 'after-decision'];
 
-/** Each project's cell of TS-17 and TS-18 on top of the first N runnable items; a project not here reads TS-17 as written. */
-const CELL: Readonly<Record<string, { reservedFirst?: boolean; passOver?: boolean; yieldAtOnce?: readonly string[] }>> = {
-  koine: { reservedFirst: true, passOver: true },
-  kosmo: { yieldAtOnce: ['owner-decision', 'counterpart'] },
-  krino: { yieldAtOnce: ['owner-decision', 'counterpart'] },
-};
+interface Cell { reservedFirst?: boolean; passOver?: boolean; yieldAtOnce?: readonly string[] }
+/**
+ * Each project's cell of TS-17 and TS-18 on top of the first N runnable items where it is not DEFAULT_CELL: koine's own,
+ * and TS-17 as written for krepi, kalyx and kyto.
+ */
+const CELL: Readonly<Record<string, Cell>> = { koine: { reservedFirst: true, passOver: true }, krepi: {}, kalyx: {}, kyto: {} };
+/** The cell of every other project (kosmo, krino, kamp and one founded later): kosmo's reading of a waiting task. */
+const DEFAULT_CELL: Cell = { yieldAtOnce: ['owner-decision', 'counterpart'] };
 
 /** N when no `slots.set` gives it: koine 0.3 starts with 4, every other stage with 3 (TS-17 of each project). */
 export function initialSlots(project: string, stage: string): number {
@@ -235,7 +238,7 @@ const blocks = (reading: Reading, reason: string | undefined): boolean => reason
 
 /** The active slots of a stage (TS-17 and TS-18, each project's cell). */
 export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Reading = READING): Slots {
-  const cell = own(CELL, plan.project) ?? {};
+  const cell = own(CELL, plan.project) ?? DEFAULT_CELL;
   const n = facts.slots ?? initialSlots(plan.project, plan.stage);
   const tasks = plan.tasks.filter(t => !t.cancelled);
   const queued = tasks.filter(t => t.queue !== undefined).sort((a, b) => a.queue! - b.queue!);

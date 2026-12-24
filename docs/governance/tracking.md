@@ -34,7 +34,7 @@ krepi、kalyx、kosmo、kyto、kamp、krino、kyklo 与 koine 按版本阶段编
 
 形式化验证是每个阶段的 V 主线，例如 `krepi/0.1/V00`，与同阶段的 F 主线并行，每个里程碑内 Task 从 T00 编号并独立验收。V 不表示排在 F 之后，跨线只引用真实需要的具体任务。krepi 0.1 的 V 主线按组件编号：`krepi/0.1/V00` 是证明工程、CI 门与声明，`krepi/0.1/V01` 至 `krepi/0.1/V11` 各对应一个组件，T00 为规格任务、T01 为精化任务，个别组件另有组合、试点或校准任务。规格先行：有证明任务的组件，规格任务依赖契约行，首个实现任务依赖规格任务，精化任务依赖实现任务；V 与 F 之间的这些依赖是规格先行的做法，不改变编号的含义。krepi 新增的内核入口，以及汇编、`unsafe` 与 MMIO 站点，在同一阶段有对应的 V 任务，或在组件契约中登记为 OPEN 并写明承接者（本阶段的 V 任务，或目标全集条目加阶段）；承接阶段不晚于下一阶段，0.1 登记的各条见 [krepi 交付计划](../../plans/krepi.md#任务行与执行) 的“OPEN 的时限”，不设延期清单。后续阶段的证明范围写在 [目标全集](../../plans/krepi-target-scope.md)，阶段开始时实例化为 V 里程碑。归档的 system/V00–V09 及其 [滚动扩展](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/archive/system.md#随-system-进展滚动扩展) 规则只用于阅读历史，旧编排见 [编号迁移](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/id-migration.md#内核形式化独立里程碑)。
 
-新增编号取所属前缀范围内除台账中作废的号以外的下一个未使用值（从状态页删去了行、只留回答文件的号仍算用过，如 koine 的 OD-D532 清掉的号，见 [koine 交付计划](../../plans/koine.md#编号与文件) 中“已清的号”一条）；已切换到台账（[台账生效表](#台账生效表)）的项目，发现与决定的编号从本项目会话的租约中取（[租约](metadata.md#编号与租约)）；某项目回退之后，以 [ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 13 的下限为起点（[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 31）；不因排序或插入工作重复编号。编号不表示串行日期，依赖在计划中明确。跨领域联合任务由一方负责集成，其余项目交付各自成果并被引用，避免两边同时维护同一完成状态。
+新增编号取所属前缀范围内除台账中作废的号以外的下一个未使用值（从状态页删去了行、只留回答文件的号仍算用过，如 koine 的 OD-D532 清掉的号，见 [koine 交付计划](../../plans/koine.md#编号与文件) 中“已清的号”一条）；已切换到台账（[台账生效表](#台账生效表)）的项目，发现与决定的编号从本项目会话的租约中取（[租约](metadata.md#编号与租约)；从立项起就用台账的项目，只有立项 PR 中的号从 01 起自己编、合并之后照原号登记，[写法](metadata.md#切换回退与演练)）；某项目回退之后，以 [ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 13 的下限为起点（[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 31）；不因排序或插入工作重复编号。编号不表示串行日期，依赖在计划中明确。跨领域联合任务由一方负责集成，其余项目交付各自成果并被引用，避免两边同时维护同一完成状态。
 
 改变交付范围时先修改计划和依赖，再迁移状态/证据入口，并记录旧新映射及尚未完成的责任。已结案成果、历史编号、提交和原始收据不改写；新要求另建任务，不把旧 PASS 扩大。2026-10-09 的一次性重排见 [迁移对照](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/id-migration.md)；以后不得把这些旧编号分配给无关工作。唯一例外是 2026-10-11 改为 V00–V04 的原 system/M15–M19：按 [ADR-0015](../decisions/0015-system-plan-gap-closure.md) 重新分配给功能里程碑；2026-10-31 之前的记录中，这些编号一律指已改为 V00–V04 的旧范围，见 [迁移对照](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/id-migration.md#2026-10-31-计划缺口补充)。CAS 2026-10-10 的完整 F/P 迁移另见 [CAS 对照](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/cas-id-migration.md)，历史版本也映射但不改写原制品身份；2026-10-13 起 CAS 按阶段重新编号，见 [按阶段重新编号](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/cas-id-migration.md#2026-10-13-按阶段重新编号)。2026-11-03 System 计划整体冻结，项目重新立项为 krepi（[ADR-0017](../decisions/0017-krepi-refoundation.md)）：旧 system/… 编号的去向见 [krepi 旧编号对照](../../plans/krepi-id-migration.md)，这些编号不分配给 krepi 或其他新工作。2026-11-05 casxi-cas 冻结，CAS 在 kalyx 从地基重建（[ADR-0024](../decisions/0024-kalyx-refoundation.md)）：cas/… 编号的去向见 [CAS 迁移表](https://github.com/casxi-lab/koine/blob/d30873de8e48f41e4d92d115703fbd4bb5a389e8/archive/plans/cas-id-migration.md#2026-11-05-冻结与-kalyx-重建)，这些编号同样不再分配；kalyx、kosmo、kyto、kamp、krino 与 kyklo 不设旧编号对照，计划变更登记在该次变更的历史记录，krepi 自旧编号对照退役（[ADR-0071](../decisions/0071-koine-krepi-ledger-retirement.md)）起同样如此。2026-11-10 kyma 并入 kyto（ADR-0036）：kyma/… 编号与 kyto 0.1 原用的 F 主线编号作废、不复用，重新实例化的旧新编号对照同样只写在该次的历史记录，kyto 0.1 阶段计划不设“取消的任务”一节，只写一句并链接该记录（ADR-0036 决策 3）。
 
@@ -68,14 +68,14 @@ System 状态归档保留冻结时的状态值，不再更新；其中 system/M0
 
 ## 台账生效表
 
-各项目的工作态以哪里为准（[ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 4、8，[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 23）：表中没有的项目照现行，以 git 的状态页为准；“影子”同没有，台账只镜像 git、作对照；“台账”以台账为准，当前阶段状态页是指向页（[台账](metadata.md#台账)）；“已回退”同“影子”，但抽取器自 `koine/0.3/A02/T01` 收口的 PR 起对它报 error，要先撤掉那个 PR（[切换、回退与演练](metadata.md#切换回退与演练)）。列见 [T55](metadata.md#t55-跟踪约定台账生效表)；切换的合并提交、切换时的 seq 与回退截止日在台账的切换事件中，不写进本表（负责人 2026-12-03 定，OD-D198 第 8 题）。改本表的只有：导入 PR 加一行（“影子”），切换 PR 改为“台账”，回退 PR 改为“已回退”，实例化新阶段的 PR 改“阶段”（已切换与未切换（“影子”“已回退”）的项目都改；未切换的与 [进度总览](../../progress/README.md) 该项目一行的链接在同一提交，经合并队列合并，负责人 2026-12-14 定，OD-D550）。CI、抽取器与写入工具读本表（`koine/0.3/A05/T00`–`koine/0.3/A05/T11`、`koine/0.3/A03/T01`）。
+各项目的工作态以哪里为准（[ADR-0076](../decisions/0076-koine-ledger-task-board.md) 决策 4、8，[ADR-0080](../decisions/0080-koine-ledger-rules.md) 决策 23）：表中没有的项目照现行，以 git 的状态页为准；“影子”同没有，台账只镜像 git、作对照；“台账”以台账为准，当前阶段状态页是指向页（[台账](metadata.md#台账)）；“已回退”同“影子”，但抽取器自 `koine/0.3/A02/T01` 收口的 PR 起对它报 error，要先撤掉那个 PR（[切换、回退与演练](metadata.md#切换回退与演练)）。列见 [T55](metadata.md#t55-跟踪约定台账生效表)；切换的合并提交、切换时的 seq 与回退截止日在台账的切换事件中，不写进本表（负责人 2026-12-03 定，OD-D198 第 8 题）。改本表的只有：立项 PR 加一行，状态直接写“台账”（OD-D676 之后立项的项目，[从立项起就用台账](metadata.md#切换回退与演练)；此前立项的 kamp 不在内，OD-D674），导入 PR 加一行（“影子”），切换 PR 改为“台账”，回退 PR 改为“已回退”，实例化新阶段的 PR 改“阶段”（已切换与未切换（“影子”“已回退”）的项目都改；未切换的与 [进度总览](../../progress/README.md) 该项目一行的链接在同一提交，经合并队列合并，负责人 2026-12-14 定，OD-D550）。CI、抽取器与写入工具读本表（`koine/0.3/A05/T00`–`koine/0.3/A05/T11`、`koine/0.4/A05/T02`、`koine/0.3/A03/T01`）。
 
 | 项目 | 阶段 | 状态 |
 | --- | --- | --- |
-| koine | 0.3 | 台账 |
+| koine | 0.4 | 台账 |
 | kalyx | 0.3 | 台账 |
 | kosmo | 0.3 | 台账 |
-| kyto | 0.1 | 台账 |
+| kyto | 0.2 | 台账 |
 | krepi | 0.1 | 台账 |
 | krino | 0.1 | 台账 |
 | kyklo | 0.1 | 台账 |
@@ -112,7 +112,7 @@ krepi 的规格、证明、模型与文档按 casxi-cas 的方式组织，见 [�
     - 写 Lean 规格或证明时，正在写的那个模块可以在本机编译（负责人 2026-12-22 定，OD-D652）。
     - 写 Rust 时，正在写的那个 crate 可以在本机跑 `cargo check` 与点名的单个测试（负责人 2026-12-22 定，OD-D658）。
 
-负责人的回答与授权（[ADR-0072](../decisions/0072-koine-atlas-control-console.md) 决策 23，自 koine 0.4 的 L05 与 L10 上线起）：负责人在 atlas 控制台上以通行密钥签名回答会话的提问，与在会话中亲口说的话等效，包括批准合并、IAM、打标签与采购一类授权；授权只经会话自己发问之后收到的回答，签名的派工说明与消息不算；会话依据这样的回答做授权类操作之前，先按回答编号向调度程序核对；记录照录所选项原文，并写明回答编号（引用写法在 0.4 实例化时定）。
+负责人的回答与授权（[ADR-0072](../decisions/0072-koine-atlas-control-console.md) 决策 23，自 koine 0.4 的 L05 与 L10 上线起）：负责人在 atlas 控制台上以通行密钥签名回答会话的提问，与在会话中亲口说的话等效，包括批准合并、IAM、打标签与采购一类授权；授权只经会话自己发问之后收到的回答，签名的派工说明与消息不算；会话依据这样的回答做授权类操作之前，先按回答编号向调度程序核对；记录照录所选项原文，并写明回答编号（引用写法由 `koine/0.4/G00/T00` 定）。
 
 历史结果按主题追加带日期的条目；纠正旧结论时保留原文并说明新依据。与“历史记录不改写”并列的例外是：迁移冻结材料时，历史记录、ADR 与冻结材料中指向被移动文件的链接与反引号路径、不带提交而指向被移动文件的 `路径:行` 引文，以及被移动文件中指向不移动文件的链接，只改路径部分，其余文字不动；钉住提交的引用不改（[迁移的例外](documents.md#迁移的例外)，[ADR-0055](../decisions/0055-koine-document-categories-lifecycle.md) 决策 12）；拆分 krepi 0.1 两页的那一批另有一项，见同一节第 4 项（[ADR-0066](../decisions/0066-koine-page-split-review.md) 决策 6）。历史正文中的“当前/下一步”和旧编号只指当时，当前结论必须从项目页读取。
 

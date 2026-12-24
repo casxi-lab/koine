@@ -1,0 +1,78 @@
+test	group	items	input	expected
+S01	随机流	random-stream	根状态：键为 00 到 1f 的 32 个字节，计数器 0，空路径	01 4d 01 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f ff ff；计费 (1, 48)，深度 0；往返相等
+S02	随机流	random-stream	同一把键，计数器 300，路径 [0, 7]	01 4d 01 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 2d 01 ff 02 ff ff 07 ff；计费 (1, 64)，深度 0；往返相等
+S03	随机流	random-stream;计数器上界	计数器 18446744073709551615，路径 [18446744073709551615]	01 4d 01 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f 10 11 12 13 14 15 16 17 18 19 1a 1b 1c 1d 1e 1f 00 08 1c 38 46 38 1c 08 01 ff 01 ff 00 08 1c 38 46 38 1c 08 01 ff；计费 (1, 56)，深度 0；往返相等
+S04	随机流	定宽	计数器写成 18446744073709551616；另一条把路径的一项写成它	都得 ResourceLimit(IntegerBits)，限额放大仍然如此
+S05	随机流	random-stream	算法代码 0x00、0x02、0xFF；键只有 31 个字节；计数器写成 01 00 ff（多一位 0）；多报一项路径	都得 invalid
+S06	随机流	路径长度	路径 3 项，max_depth 为 2 与 3	依次得 ResourceLimit(Depth) 与原值；这个值的深度都是 0
+P01	程序	program;block;expr	program { 1 }	01 4b 01 ff 1b 00 01 ff 01 ff；计费 (4, 13)，深度 2；往返相等
+P02	程序	let;return;product;symbol	{ let x = 2; return x * x }	01 4b 02 ff 1c 01 ff 78 00 02 ff 01 ff 1f 07 02 ff 00 03 01 ff 78 03 01 ff 78；计费 (8, 19)，深度 3；往返相等
+P03	程序	if;comparison;usercall	{ if x == 0 then { 1 } else { return call f(x) } }	01 4b 01 ff 20 15 00 03 01 ff 78 00 ff 01 ff 01 ff 1b 00 01 ff 01 ff 01 ff 1f 21 01 ff 66 01 ff 03 01 ff 78；计费 (13, 21)，深度 4；往返相等
+P04	程序	for;list;sum	{ for k in [1, 2] do { k + 1 }; 0 }	01 4b 02 ff 1e 01 ff 6b 10 02 ff 00 01 ff 01 ff 00 02 ff 01 ff 01 ff 1b 06 02 ff 00 03 01 ff 6b 00 01 ff 01 ff 1b 00 ff 01 ff；计费 (13, 40)，深度 4；往返相等
+P05	程序	localfn;immediate	{ fn g(x) = x^2; call g(3) }	01 4b 02 ff 1d 01 ff 67 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff 1b 21 01 ff 67 01 ff 00 03 ff 01 ff；计费 (10, 32)，深度 4；往返相等
+P06	程序	text;number;negate	{ "aé"; -1.50 }	01 4b 02 ff 1b 0f 03 ff 61 c3 a9 1b 04 00 03 ff 02 ff；计费 (7, 26)，深度 3；往返相等
+P07	程序	call;constant;undefined;derivative;substitute;root;croot	{ sin(pi); undefined; derivative(x^2, x, 1); substitute(x, x = 1); root(x^2 - 2, 1); croot(x^2 + 1, 0) }	01 4b 06 ff 1b 08 03 ff 73 69 6e 01 ff 01 00 1b 02 1b 0a 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff 00 01 ff 01 ff 1b 0b 01 ff 01 ff 78 03 01 ff 78 00 01 ff 01 ff 1b 0c 06 02 ff 01 05 03 01 ff 78 00 02 ff 01 ff 00 02 ff 01 ff 00 01 ff 01 ff 1b 0d 06 02 ff 00 05 03 01 ff 78 00 02 ff 01 ff 00 01 ff 01 ff 00 ff 01 ff；计费 (33, 80)，深度 5；往返相等
+P08	程序	block	空语句块；return 之后还有语句；if 之后还有语句	都得 invalid
+P09	程序	类别	语句位置放表达式的代码；表达式位置放 let 的代码；piecewise 与 and 的条件位置放 number；程序表达式位置放条件；usercall 放进列表、和式与 call 的参数（三条）；commandcall 放进同样三处（三条）	都得 invalid
+P10	程序	代码	形状代码 0x23；运算符 0x02；关系 0x06；性质 0x09；真值 0x02；模式 0x02	都得 invalid
+P11	程序	number;sum;product;and	数 1/3、2/2；只有一个操作数的 sum、product、and	都得 invalid
+P12	程序	record;map;substitute	重复的记录名、映射键与代换名；另一条把两个互异的键换次序	前三种得 invalid；换次序的两份都能读，字节不同
+P13	程序	内置名	let pi = 1；for i in ...；call sin(1) 写成 usercall；sin 两个参数；名为 list 的 call；名为 true 的 call；record 的键 pi	前六种得 invalid，键 pi 收下
+P14	程序	次序	let pi = 1，同时后面一个数超过 max_integer_bits	得 ResourceLimit(IntegerBits)；保留名在全部限额之后才判
+P15	程序	ctrue;truth	if true then {1} else {2} 的两棵树：条件用 ctrue，或用 truth	字节不同，都能读回自己
+P16	程序	深度	{ ----1 }	深度 6；max_depth 为 6 时读回，为 5 时得 ResourceLimit(Depth)
+P17	程序	piecewise;and;or;not;defined;property;ctrue	{ piecewise(and(defined(x), or(not(is_real(x)), true)), 1, 2) }	01 4b 01 ff 1b 09 19 02 ff 17 03 01 ff 78 1a 02 ff 18 16 01 03 01 ff 78 14 01 00 01 ff 01 ff 00 02 ff 01 ff；计费 (14, 22)，深度 7；往返相等
+P18	程序	tuple;truth;record;map	{ (true, {a: 1}, {false: 1, 2: 3, "b": 4}) }	01 4b 01 ff 1b 11 03 ff 0e 01 12 01 ff 01 ff 61 00 01 ff 01 ff 13 03 ff 00 00 01 00 02 ff 02 01 ff 62 00 01 ff 01 ff 00 03 ff 01 ff 00 04 ff 01 ff；计费 (11, 65)，深度 4；往返相等
+P19	程序	commandcall	{ run col-field(r, then) }；其中 commandcall 一段从 22 起，到 r 的 72 止，计费 (3, 14)，深度 2	01 4b 01 ff 1b 22 09 ff 63 6f 6c 2d 66 69 65 6c 64 02 ff 00 01 04 ff 74 68 65 6e 03 01 ff 72；计费 (6, 22)，深度 3；往返相等
+P20	程序	commandcall	{ run iter-product() }，没有操作数	01 4b 01 ff 1b 22 0c ff 69 74 65 72 2d 70 72 6f 64 75 63 74 ff；计费 (4, 20)，深度 2；往返相等
+P21	程序	commandcall	{ run precision(40, nearest, 1, 0) }，值与词混排	01 4b 01 ff 1b 22 09 ff 70 72 65 63 69 73 69 6f 6e 04 ff 00 01 07 ff 6e 65 61 72 65 73 74 00 00 00 28 ff 01 ff 00 01 ff 01 ff 00 ff 01 ff；计费 (8, 43)，深度 3；往返相等
+P22	程序	commandcall;usercall	{ run col-elem(run iter-collect(s), call f(0)) }，嵌套的 run 与 call	01 4b 01 ff 1b 22 08 ff 63 6f 6c 2d 65 6c 65 6d 02 ff 00 00 22 0c ff 69 74 65 72 2d 63 6f 6c 6c 65 63 74 01 ff 00 03 01 ff 73 21 01 ff 66 01 ff 00 ff 01 ff；计费 (8, 34)，深度 4；往返相等
+P23	程序	commandcall;开放表	表外的 run simplify(x)；个数不对的 run col-field(r) 与 run col-field(r, then, s)；种类不符：col-field 的第二位写成值，col-len 的一位写成词；词不可用的 run precision(40, closest)	都得 invalid，在全部限额之后才判
+P24	程序	commandcall;拼写	种类字节 0x02；命令名 col-、-len、col--len、1col、空；词 1a、空、a-b	都得 invalid，读到时就判：同一个程序后面再加一句，其中一个数超过 max_integer_bits，仍得 invalid
+P25	程序	commandcall;内置名	run col-field(r, W)，W 取 true、pi、list；{ let run = 1; run }	都收下：词是数据，不照内置名查；run 不是内置名
+P26	程序	开放表	三张表：测试用表，加了 round 一行（3 个操作数，第二位为舍入方式）的表，去掉 col-field 一行的表；各读 P19 的字节与 { run round(x, up, 8) } 的字节	P19 依次为收下、收下、invalid；round 依次为 invalid、收下、invalid
+P27	程序	commandcall;次序	run simplify(x) 之后一个数超过 max_integer_bits；run iter-product 的个数写成 10^12，后面没有字节，max_nodes 为 100	得 ResourceLimit(IntegerBits)；ResourceLimit(Nodes)
+P28	程序	commandcall;限额	P21，max_nodes 为 8 与 7，max_storage_bytes 为 43 与 42；P22，max_depth 为 4 与 3	各对依次读回与 ResourceLimit（Nodes、StorageBytes、Depth）：每个词计 1 个结点与它的字节，不加深度
+F01	用户函数	function;immediate	fn sq(x) = x^2，没有捕获	01 4a 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff；计费 (5, 18)，深度 3；往返相等
+F02	用户函数	function;delayed	fn g() := { return 0 }，没有参数	01 4a 01 ff 67 01 ff 01 ff 1f 00 ff 01 ff ff；计费 (4, 13)，深度 3；往返相等
+F03	用户函数	捕获	fn h(x) = x + a，捕获 a = 1/2、b = ["x"]	01 4a 01 ff 68 00 01 ff 01 ff 78 06 02 ff 00 03 01 ff 78 03 01 ff 61 02 ff 01 ff 61 17 00 01 ff 02 ff 01 ff 62 45 01 ff 44 01 ff 78；计费 (8, 39)，深度 3；往返相等
+F04	用户函数	捕获;深度	fn k() = 1，捕获 f = F03 的函数	01 4a 01 ff 6b 00 ff 00 01 ff 01 ff 01 ff 01 ff 66 4a 01 ff 68 00 01 ff 01 ff 78 06 02 ff 00 03 01 ff 78 03 01 ff 61 02 ff 01 ff 61 17 00 01 ff 02 ff 01 ff 62 45 01 ff 44 01 ff 78；计费 (10, 54)，深度 4；往返相等
+F05	用户函数	参数	fn f(x, x)；fn f(f)；名字为空；名字 1a	都得 invalid
+F06	用户函数	捕获	捕获键 b、a；捕获键 a、a	都得 invalid；值的 encode 先排序，键 b、a 的值与键 a、b 的值编码相同
+F07	用户函数	immediate	模式 0x00 的函数体放列表、字符串、truth，或把它们放进 call 的参数	都得 invalid
+F08	用户函数	内置名	函数名取 38 个内置名逐个；参数名 pi；参数名 sin	前两种得 invalid，参数名 sin 收下
+F09	用户函数	捕获即冻结	F03 中 a 换成 1/3，其余不变	编码与摘要都不同；解码出的函数捕获的仍是编码时的值
+F10	用户函数	捕获	F03 截去最后一个字节；末尾多一个字节；捕获值的标签为 0xC0、0x4A 之后截断	得 invalid、invalid、unsupported、invalid
+F11	用户函数	深度	F04，max_depth 为 4 与 3	依次读回与 ResourceLimit(Depth)
+F12	用户函数	delayed;commandcall;捕获	fn read() := { run col-field(r, field) }，捕获 r = {field: 1}；字段名 field 是词，不是捕获的名字	01 4a 04 ff 72 65 61 64 01 ff 01 ff 1b 22 09 ff 63 6f 6c 2d 66 69 65 6c 64 02 ff 00 01 05 ff 66 69 65 6c 64 03 01 ff 72 01 ff 01 ff 72 47 01 ff 05 ff 66 69 65 6c 64 17 00 01 ff 01 ff；计费 (8, 46)，深度 4；往返相等
+F13	用户函数	immediate	模式 0x00 的函数体放 usercall 或 commandcall	都得 invalid：立即函数的函数体里没有程序表达式
+I01	高阶阶段	Map	range(0, 2, 1) 上的 map，函数为 F01；预测为 2	01 49 02 ff 01 00 ff 00 02 ff 00 01 ff 05 ff 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff；计费 (11, 75)，深度 4；往返相等
+I02	高阶阶段	Filter	range(0, 2, 1) 上的 filter，函数为 F01；预测为 unknown	01 49 02 ff 01 00 ff 00 02 ff 00 01 ff 06 ff 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff；计费 (11, 74)，深度 4；往返相等
+I03	高阶阶段	Filter	count(0, 1) 上的 filter；预测为 never	01 49 02 ff 02 00 ff 00 01 ff 06 ff 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff；计费 (10, 67)，深度 4；往返相等
+I04	高阶阶段	Map;Filter	先 filter 再 map，源为 range(0, 2, 1)；预测为 unknown	01 49 03 ff 01 00 ff 00 02 ff 00 01 ff 06 ff 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff 05 01 ff 02 ff 73 71 00 01 ff 01 ff 78 05 03 01 ff 78 00 02 ff 01 ff ff；计费 (17, 108)，深度 5；往返相等
+I05	高阶阶段	预测	filter 在空 range 上；zip 一侧为 unknown，另一侧为 exact 0、exact 3、never	依次为 exact 0；exact 0、unknown、unknown
+I06	高阶阶段	阶段表	src_idx 指自己、指后面、跳过一行；源行没有被引用；Map 在第一行	都得 invalid
+I07	高阶阶段	阶段的函数	Map 的函数处捕获乱序；函数处放 0x4A 标签	都得 invalid：阶段中的函数不写标签
+I08	高阶阶段	续步	I01 走一步，再编码解码；施用函数的参数取平方	余下的输出与原来相同：1，结束
+I09	高阶阶段	续步	I02，施用函数对第一个值答 false、第二个答 true；另一条对第一个值停下（谓词未定）	skips、yields 1、done；停下的一条得 stops，状态不变
+I10	高阶阶段	未知阶段	阶段标签 0x08 与 0xC0	得 invalid
+I11	高阶阶段	预测;Filter	range(0, 2, 1) 上的 filter，施用函数恒答 true；预测为 unknown	恰给出 0、1 两个值后结束：预测为 unknown 的也会结束
+I12	高阶阶段	预测;Filter	zip：左侧是 count(0, 1) 上的 filter，施用函数恒答 false，右侧是 range(0, 3, 1)；预测为 exact 3	走 20 步每步都是 skips，不结束：有 filter 时 exact n 只说至多 n 个
+R01	存储与入口	text	text 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R02	存储与入口	list	list 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R03	存储与入口	tuple	tuple 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R04	存储与入口	record	record 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R05	存储与入口	map	map 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R06	存储与入口	iterator	iterator 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R07	存储与入口	user-function	user-function 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R08	存储与入口	program	program 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+R09	存储与入口	random-stream	random-stream 的一个值，三种存储类别 0xD0、0xD1（验证通过与不通过）、0xD2	各类别读回自己；0xD1 不通过时得 unverified；载荷不规范时得 invalid
+C01	存储与入口	text	text 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C02	存储与入口	list	list 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C03	存储与入口	tuple	tuple 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C04	存储与入口	record	record 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C05	存储与入口	map	map 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C06	存储与入口	iterator	iterator 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C07	存储与入口	user-function	user-function 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C08	存储与入口	program	program 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
+C09	存储与入口	random-stream	random-stream 的同一个值经 encodeIn、decodeIn 与两个存储入口；输出限额少 1；工作量少 1	读回原值；ResourceLimit(OutputBytes)；上下文的 ResourceLimit(Work)
