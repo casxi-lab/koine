@@ -133,6 +133,11 @@ test('edge list, search, toggles and as-of', async ({ page, isMobile }) => {
   await expect(rows.filter({ hasText: '原文' }).first()).toBeVisible();
   await page.waitForTimeout(400);
   await shot(page, 'edges', 'light');
+  if (isMobile) {
+    // The drawer opens at its low point, where its content does not scroll.
+    await page.getByTestId('sheet-snap-handle').click();
+    await expect(page.getByTestId('sheet-snap')).toHaveAttribute('data-snap', 'high');
+  }
   await rows.nth(2).locator('button').first().click();
   await expect(page).toHaveURL(/edge=/);
   if (isMobile) await page.keyboard.press('Escape');
