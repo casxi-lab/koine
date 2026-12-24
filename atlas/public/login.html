@@ -41,10 +41,16 @@
       // always opens to it instead of a blank page: it checks the session, goes on to `rd` when it
       // is valid, and otherwise offers the login, in a new page or in this window.
       (function () {
-        var rd = new URLSearchParams(location.search).get('rd') || '/';
-        // A path on this site only, never an open redirect.
-        if (rd.charAt(0) !== '/' || rd.charAt(1) === '/' || rd.charAt(1) === '\\') rd = '/';
-        var start = '/outpost.goauthentik.io/start?rd=' + encodeURIComponent(location.origin + rd);
+        // A page of this site only, never an open redirect. Where `rd` leads is what the URL parser makes of it, not
+        // how it begins: the parser drops tabs and line breaks and reads `\` as `/`, so `/<tab>/example.com` is another
+        // site. The scheme is compared too, since a blob: address has the origin of the address inside it. The target
+        // is written with the origin: a path alone may open with `//` (that of `/.//example.com`), which names a host.
+        var rd = location.origin + '/';
+        try {
+          var to = new URL(new URLSearchParams(location.search).get('rd') || '/', location.origin);
+          if (to.protocol === location.protocol && to.origin === location.origin) rd = location.origin + to.pathname + to.search + to.hash;
+        } catch (e) { /* no address: the front page */ }
+        var start = '/outpost.goauthentik.io/start?rd=' + encodeURIComponent(rd);
         document.getElementById('login').href = start;
         document.getElementById('here').href = start;
         var status = document.getElementById('status');

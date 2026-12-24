@@ -1,7 +1,7 @@
 // JSON output of the replay command (`npm run replay -- --work <dir> --json`, replay/main.ts): how
 // well the slice command, run on the bundle of the commit just before each start record was added,
-// covers the documents that start record cites. The tasks are those of krepi, kalyx, kosmo, kyto
-// and koine that have both a start and a close record at the replay commit C; the documents are
+// covers the documents that start record cites. The tasks are those of the projects replayed
+// (replayProjects) that have both a start and a close record at the replay commit C; the documents are
 // those their start records cite (ReplayPair), each pair judged against the task's slice at S.
 // Nothing in it depends on the time or the machine: the same C and the same pinned commits give
 // the same JSON, byte for byte. With `--active <project>` the command writes a ReplayActive instead:
@@ -38,10 +38,11 @@ export interface ReplayRepo {
  * - `context`: a koine file named by an entry of the front matter's `context` key (anchor dropped;
  *   also an entry pinned to a commit, `koine@<commit>:<path>:<lines>` or `casxi-build@…`, its
  *   lines dropped, the path at C or its archive path) and not cited in the text.
- * - `commit`: a file of krepi, kalyx, kosmo or kyto written `<repository>@<commit>:<path>`, or a
- *   GitHub `blob` link into one of them (the revision of the link is the commit).
- * - `backtick`: in a record of krepi, kalyx, kosmo or kyto, outside its front matter and code
- *   blocks, a backticked `.md` path with a `/` that is not a koine file at C (by its path or its
+ * - `commit`: a file of a public implementation repository (PUBLIC_REPOS, extractor/lib/repos.ts)
+ *   written `<repository>@<commit>:<path>`, or a GitHub `blob` link into one of them (the revision
+ *   of the link is the commit).
+ * - `backtick`: in a record of the project of one of these repositories, outside its front matter and
+ *   code blocks, a backticked `.md` path with a `/` that is not a koine file at C (by its path or its
  *   archive path), read as a file of the project's repository at the commit the record's
  *   `baseline` names for it.
  */
@@ -75,7 +76,7 @@ export type Coverage = 'segment' | 'pointer' | 'named' | 'uncovered';
 /** One (task, document) pair. */
 export interface ReplayPair {
   task: EntityId;
-  /** `casxi-build` for a koine document (by its original path), else krepi, kalyx, kosmo or kyto. */
+  /** `casxi-build` for a koine document (by its original path), else the key of an implementation repository. */
   repo: string;
   path: string;
   form: CitationForm;

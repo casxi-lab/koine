@@ -70,8 +70,9 @@ extractor/
   sources/records.ts   history records and proposals
   sources/docs.ts      document index + text shards for every Markdown file; the frozen-material warnings
   sources/components.ts component repositories (tags, merges, krepi verification registers)
-  sources/contracts.ts the contract-type documents of krepi, kalyx, kosmo and kyto: the entity kinds
-                       component and section (not the component repositories above)
+  sources/contracts.ts the contract-type documents of the public implementation repositories
+                       (PUBLIC_REPOS, lib/repos.ts): the entity kinds component and section (not the
+                       component repositories above)
   timeline.ts          first-parent reconstruction: status changes, register add/remove, events, burn-up
   join.ts              cross-entity joins (task ← records/batches/criteria/PRs/findings), edges, backlinks
   component-refs.ts    the components a task names (Task.components) and their two info diagnostics

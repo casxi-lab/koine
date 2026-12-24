@@ -3,21 +3,24 @@
 // the pages of the table spec and of the document checks, and a README.md that each commit makes
 // link every file, so that a run gives no error of the document checks); a
 // commit C that adds two samples of tests/fixtures/ci/: the copy of the register (six rows) and a
-// status page with the copy of a findings register; a commit D whose register is the sample of
-// the warnings the extractor gives on this invented koine; a commit B that adds an ADR whose title
-// the extractor rejects (an error diagnostic); and a commit E whose register cannot be read. Four
-// component repositories are cloned from local directories, the source the tests give in place of
-// GitHub, or through GitHub's URLs rewritten to them, so that their origins are GitHub's. Where
-// the extractor is replaced, it writes a bundle of the samples' diagnostics and findings, with
-// the run's work directory in the messages.
+// status page with the copy of a findings register; a commit D whose register is that of the
+// warnings the extractor gives on this invented koine (the sample, and a repo-missing row for each
+// repository the entry does not clone); on a branch from D, a commit K that adds a checkpoint record
+// of krino; a commit B that adds an ADR whose title the extractor rejects (an error diagnostic); and
+// a commit E whose register cannot be read. The public repositories are cloned from local
+// directories, the source the tests give in place of GitHub, or through GitHub's URLs rewritten to
+// them, so that their origins are GitHub's. Where the extractor is replaced, it writes a bundle of
+// the samples' diagnostics and findings, with the run's work directory in the messages.
 
 import { execFile } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { checkoutTop, ciExtract, CLONED, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
+import { checkoutTop, ciExtract, cloneArgs, diagnosticLine, githubCloneUrl, parseCiArgs, registerAt, UsageError } from '../../ci/main.ts';
 import { keyText, parseRegister, REGISTER, REGISTER_TYPE } from '../../ci/warnings.ts';
+import { BUILD } from '../../extractor/lib/context.ts';
+import { PUBLIC_REPOS, REPO_KEYS } from '../../extractor/lib/repos.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { laDay } from '../../extractor/timeline.ts';
@@ -27,14 +30,14 @@ import { commitFiles, git, GIT_ENV, initRepo, tempDir } from '../lib/temp-repo.t
 
 const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
 const TSX = join(ATLAS, 'node_modules', '.bin', 'tsx');
-const PRIVATE = ['kamp', 'krino', 'kyklo', 'casxi-cas', 'casxi-system'];
+const PRIVATE = REPO_KEYS.filter(key => key !== BUILD && !(PUBLIC_REPOS as readonly string[]).includes(key));
 
 const tmp = tempDir('ci');
 const koine = join(tmp.dir, 'koine');
 const sources = join(tmp.dir, 'sources');
 const source = (key: string) => join(sources, `${key}.git`);
 const heads: Record<string, string> = {};
-let A = '', B = '', C = '', D = '', E = '';
+let A = '', B = '', C = '', D = '', E = '', K = '';
 let runs = 0;
 /** A new work directory for each run (the entry wants a new or empty one). */
 const newWork = () => join(tmp.dir, 'work', String(++runs));
@@ -47,6 +50,10 @@ const RUNNER = '/home/runner/work/_temp/atlas-ci';
 /** The register's columns, as the table spec gives them (T41). */
 const COLUMNS = tableSpec()!.names(REGISTER_TYPE);
 const sampleRows = parseRegister(fixture(REGISTER), COLUMNS).rows;
+/** The warnings of the invented koine itself, and its register at D: they and the repositories that are not cloned. */
+const ownRows = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows;
+const REGISTER_D = fixture('register-invented.tsv')
+  + PRIVATE.map(key => `repo-missing\t-\trepository ${key} not found at <work>/repos/${key}\tDD-116\t2026-11-25\n`).join('');
 /**
  * The clocks of step 6 the runs are given (CiDeps.now, so no test reads the wall clock): the first
  * second of SPEC_GATE_FROM in Los Angeles (a December day: 08:00:00Z) and the second before it.
@@ -79,6 +86,12 @@ function sampleExtract(diagnostics: string, findings: string, code = 0) {
 beforeAll(() => {
   // Keep the invented repositories' parses out of the shared parse cache.
   process.env.ATLAS_CACHE = 'off';
+  // Every repository has a source, the ones the entry must not clone too.
+  for (const key of [...PUBLIC_REPOS, ...PRIVATE]) {
+    initRepo(source(key), `https://github.com/casxi-lab/${key}.git`);
+    commitFiles(source(key), { 'README.md': `# ${key}\n` }, `${key} one`);
+    heads[key] = commitFiles(source(key), { 'docs/notes.md': 'notes\n' }, `${key} two`);
+  }
   initRepo(koine, 'https://github.com/casxi-lab/koine.git');
   const files = new Set<string>();
   /** Commit `added` with a README.md that links every file of the commit. */
@@ -98,14 +111,23 @@ beforeAll(() => {
   // checks (sources/links.ts). Without the stage plan the stage checks do not read the register (sources/stage-pages.ts),
   // as the checker did not.
   C = commit({ [REGISTER]: fixture(REGISTER), 'progress/projects/koine-0.2.md': withoutStageIds(withoutLinksOut(fixture('koine-0.2-findings.md'))) }, 'a register and a findings register');
-  D = commit({ [REGISTER]: fixture('register-invented.tsv') }, 'the warnings of the invented koine');
+  D = commit({ [REGISTER]: REGISTER_D }, 'the warnings of the invented koine');
+  // On a branch from D, so that the commits after it hold neither the record nor krino as a founded project: its row of
+  // the project key table with stream letters, and its column of the reading table (T30).
+  const record = 'progress/history/krino/2026-11-01-checkpoint-v0.1.0-dev.1.md', tagged = `krino@${heads.krino.slice(0, 7)}`;
+  const page = SPEC_PAGE_IN_REPOS
+    .replace('| `krino` | krino | `FD` | `F` | — | — |', '| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` |')
+    .replace('| kyto | 文字 | 是 | 不空 |\n', '$&| krino | 文字 | 是 | 不空 |\n');
+  git(source('krino'), 'tag', '-a', '-m', 'krino v0.1.0-dev.1', 'v0.1.0-dev.1');
+  git(koine, 'checkout', '--quiet', '-b', 'checkpoint');
+  K = commitFiles(koine, {
+    'docs/governance/metadata.md': page,
+    [record]: ['---', 'kind: checkpoint', 'date: 2026-11-01', 'tag: krino@v0.1.0-dev.1', `commit: ${tagged}`, '---', '', '# 检查点记录：krino v0.1.0-dev.1', '', `- 标签在 \`${tagged}\`。`, ''].join('\n'),
+    'README.md': readmeLinking([...files, record]),
+  }, 'a checkpoint record of krino');
+  git(koine, 'checkout', '--quiet', 'main');
   B = commit({ 'docs/decisions/0001-sample.md': '# Not an ADR title\n' }, 'an ADR the extractor cannot read');
   E = commit({ [REGISTER]: fixture('register-bad-rows.tsv') }, 'a register that cannot be read');
-  for (const key of CLONED) {
-    initRepo(source(key), `https://github.com/casxi-lab/${key}.git`);
-    commitFiles(source(key), { 'README.md': `# ${key}\n` }, `${key} one`);
-    heads[key] = commitFiles(source(key), { 'docs/notes.md': 'notes\n' }, `${key} two`);
-  }
 });
 
 /**
@@ -232,7 +254,7 @@ describe('npm run ci-extract', () => {
     expect(checkoutTop(tmp.dir)).toBeUndefined();
   });
 
-  it('links casxi-build to the checkout, clones the four public repositories and passes --ref casxi-build=<rev>', async () => {
+  it('links casxi-build to the checkout, clones the public repositories and passes --ref casxi-build=<rev>', async () => {
     const work = newWork();
     const extract = vi.fn(async (_argv: readonly string[], _env: NodeJS.ProcessEnv) => 0);
     // The environment's pin of the lock of the frozen CAS files is not passed on (extractor/sources/cas.ts).
@@ -242,10 +264,10 @@ describe('npm run ci-extract', () => {
     expect(run.result).toBe(1);
 
     const repos = join(work, 'repos');
-    expect(readdirSync(repos).sort()).toEqual(['casxi-build', 'kalyx', 'kosmo', 'krepi', 'kyto']);
+    expect(readdirSync(repos).sort()).toEqual(['casxi-build', ...PUBLIC_REPOS].sort());
     expect(lstatSync(join(repos, 'casxi-build')).isSymbolicLink()).toBe(true);
     expect(realpathSync(join(repos, 'casxi-build'))).toBe(realpathSync(koine));
-    for (const key of CLONED) {
+    for (const key of PUBLIC_REPOS) {
       const dir = join(repos, key);
       // A clone with the full history, origin/main at the source's head and no files checked out.
       expect(git(dir, 'rev-parse', 'origin/main').trim(), key).toBe(heads[key]);
@@ -263,8 +285,8 @@ describe('npm run ci-extract', () => {
 
     expect(run.log).toEqual([
       `ci-extract: casxi-build is the checkout ${koine} (${join(repos, 'casxi-build')}), read at ${A}`,
-      ...CLONED.map(key => expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(source(key))} \\(\\d+\\.\\d s\\)$`))),
-      'ci-extract: not cloned (private): kamp, krino, kyklo, casxi-cas, casxi-system',
+      ...PUBLIC_REPOS.map(key => expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(source(key))} \\(\\d+\\.\\d s\\)$`))),
+      `ci-extract: not cloned (private): ${PRIVATE.join(', ')}`,
       // Step 7's ADR numbers, read whatever the effectivity table says (DD-266): the invented koine has no ledger branch.
       'ci-extract: ADR numbers of the ledger: not read (the ledger branch origin/ledger does not exist)',
       `ci-extract: CASXI_REPOS=${repos} npm run sync -- --ref casxi-build=${A} --out ${join(work, 'data')}`,
@@ -284,7 +306,6 @@ describe('npm run ci-extract', () => {
   });
 
   it('clones from https://github.com/casxi-lab/<key>.git by default, without credentials or a prompt', async () => {
-    expect(CLONED).toEqual(['krepi', 'kalyx', 'kosmo', 'kyto']);
     expect(githubCloneUrl('krepi')).toBe('https://github.com/casxi-lab/krepi.git');
     expect(cloneArgs('https://github.com/casxi-lab/krepi.git', '/w/repos/krepi'))
       .toEqual(['-c', 'credential.helper=', 'clone', '--quiet', '--no-checkout', 'https://github.com/casxi-lab/krepi.git', '/w/repos/krepi']);
@@ -306,7 +327,7 @@ describe('npm run ci-extract', () => {
       expect(run.result, last).toBe(0);
       const repos = join(work, 'repos');
       expect(readFileSync(calls, 'utf8').trim().split('\n'), last).toEqual([
-        ...CLONED.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
+        ...PUBLIC_REPOS.map(key => `GIT_TERMINAL_PROMPT=0 -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/${key}.git ${join(repos, key)}`),
         // Then the register at the revision, and the table spec there (its header, T41).
         `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:${REGISTER}`,
         `GIT_TERMINAL_PROMPT=1 show --no-textconv ${C}:docs/governance/metadata.md`,
@@ -314,7 +335,7 @@ describe('npm run ci-extract', () => {
       ]);
       // Step 7 (台账引用) logs after the snapshots: no project of the invented koine reads 台账.
       expect(run.log.slice(-3), last).toEqual([last, expect.stringMatching(/^ci-extract: ledger references: no project reads 台账 .*; nothing to judge$/), SINGLE_NOT_JUDGED]);
-      for (const key of CLONED) {
+      for (const key of PUBLIC_REPOS) {
         expect(run.log, key).toContainEqual(expect.stringMatching(new RegExp(`^ci-extract: cloned ${key} from ${literal(githubCloneUrl(key))} `)));
         expect(git(join(repos, key), 'config', '--get', 'remote.origin.url').trim(), key).toBe(`https://github.com/casxi-lab/${key}.git`);
         expect(git(join(repos, key), 'rev-parse', 'origin/main').trim(), key).toBe(heads[key]);
@@ -328,13 +349,13 @@ describe('npm run ci-extract', () => {
     expect(run.result).toBe(0);
     const core = JSON.parse(readFileSync(join(work, 'data', 'core.json'), 'utf8')) as Core;
     expect(core.repos.map(r => [r.key, r.ref, r.head])).toEqual([
-      ['casxi-build', D, D], ...CLONED.map(key => [key, 'origin/main', heads[key]]),
+      ['casxi-build', D, D], ...PUBLIC_REPOS.map(key => [key, 'origin/main', heads[key]]),
     ]);
     expect(core.diagnostics.filter(d => d.level === 'error')).toEqual([]);
 
     const warnings = bundleWarnings(work);
     expect(warnings.filter(d => d.code === 'repo-missing').map(d => d.message)).toEqual(PRIVATE.map(key => `repository ${key} not found at ${join(work, 'repos', key)}`));
-    const rows = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows;
+    const rows = parseRegister(REGISTER_D, COLUMNS).rows;
     const at = run.log.indexOf(`ci-extract: warning diagnostics: ${rows.length}`);
     expect(at).toBeGreaterThan(0);
     expect(run.log.slice(at + 1)).toEqual([
@@ -352,20 +373,33 @@ describe('npm run ci-extract', () => {
     expect(run.log).toContain(`warning: repo-missing: repository kamp not found at ${join(work, 'repos', 'kamp')}`);
   });
 
+  it('reads a checkpoint record whose commit is of a public repository, krino, as cloned: no dangling reference', async () => {
+    const work = newWork();
+    const run = await captured(() => ciExtract(['--rev', K, '--work', work], viaGithub(), { checkout: koine, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
+    expect(run.log.filter(l => l.startsWith('unregistered: '))).toEqual([]);
+    expect(run.result).toBe(0);
+    const { entities } = JSON.parse(readFileSync(join(work, 'data', 'core.json'), 'utf8')) as Core;
+    const record = entities.find(e => e.kind === 'record');
+    expect(record).toMatchObject({ recordKind: 'checkpoint', commit: `krino@${heads.krino.slice(0, 7)}` });
+    expect(entities.find(e => e.id === `krino@${heads.krino.slice(0, 7)}`)).toMatchObject({ kind: 'commit', repo: 'krino', sha: heads.krino });
+  });
+
   it('fails on the warnings of another register, each listed: unregistered and stale', async () => {
-    // At C the register is the copy of koine's: the invented koine gives the five repo-missing
-    // warnings it registers, not its search-budget warning, and five warnings of its own.
+    // At C the register is the copy of koine's from before krino was public: the invented koine gives the repo-missing
+    // warnings it registers but krino's, not its search-budget warning, and the warnings of its own.
     const work = newWork();
     const run = await captured(() => ciExtract(['--rev', C, '--work', work], viaGithub(), { checkout: koine, now: BEFORE, frozenLockSha256: FROZEN_LOCK_PIN_IN_REPOS }));
     expect(run.result).toBe(1);
-    const own = parseRegister(fixture('register-invented.tsv'), COLUMNS).rows.filter(r => r.code !== 'repo-missing');
+    const cloned = PUBLIC_REPOS.map(key => `repository ${key} not found at <work>/repos/${key}`);
+    const stale = sampleRows.filter(r => r.code !== 'repo-missing' || cloned.includes(r.message));
+    expect(stale.map(r => r.line)).toEqual(expect.arrayContaining([3, 7]));
     const at = run.log.indexOf('ci-extract: the extractor exited 0');
     expect(run.log.slice(at + 1)).toEqual([
-      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: 10`,
-      `ci-extract: unregistered warnings: ${own.length}`,
-      ...own.map(r => `unregistered: ${keyText(r)}`),
-      'ci-extract: stale rows: 1',
-      `stale: extractor-warnings.tsv:7: ${keyText(sampleRows[5])}`,
+      `ci-extract: extractor-warnings.tsv at ${C}: 6 row(s); warning diagnostics: ${ownRows.length + PRIVATE.length}`,
+      `ci-extract: unregistered warnings: ${ownRows.length}`,
+      ...ownRows.map(r => `unregistered: ${keyText(r)}`),
+      `ci-extract: stale rows: ${stale.length}`,
+      ...stale.map(r => `stale: extractor-warnings.tsv:${r.line}: ${keyText(r)}`),
       'ci-extract: rows with an undefined finding: 0',
       expect.stringMatching(/^ci-extract: the warnings do not match extractor-warnings\.tsv; /),
       NOT_JUDGED,
