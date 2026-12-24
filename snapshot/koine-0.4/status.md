@@ -160,11 +160,11 @@
 | OD-D685 | 2026-12-23 | 照原话：任务分配按现在其他各项目会话的方式分派到任务会话，使用 me@icefires.cc 账号；再检查下 0.3 留下的发现项，看看有没有需要纳入 0.4 的，然后重新修任务 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D686 | 2026-12-23 | 1 照 24 个做；2 加；3 在 0.4 里恢复（另加一个小任务，修好后负责人在场做一次恢复演练）；4 照旧写在 koine | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D687 | 2026-12-24 | 可以：koine 不受这条限制，路径与说明文字的短引文都可以写，代码、密钥与账号信息照旧不写，其他公开仓库不变 | [ADR-0121](../../docs/decisions/0121-koine-public.md) |
-| OD-D688 | 2026-12-24 | 同意：抽取的时限放宽到 3 小时，台账复核的 1 小时不变；取代 OD-D479 中不放宽时限的一处 | — |
+| OD-D688 | 2026-12-24 | 同意：抽取的时限放宽到 3 小时，台账复核的 1 小时不变；取代 OD-D479 中不放宽时限的一处 | [2026-12-24-0.4-findings-plan-change](../../progress/history/koine/2026-12-24-0.4-findings-plan-change.md) |
 | OD-D689 | 2026-12-24 | 分三级，前两级用中档，最高一级用强档（选推荐项） | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
 | OD-D690 | 2026-12-24 | koine 0.4 不再逐批问，由会话定（选推荐项）；换到下一版时再问 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
 | OD-D691 | 2026-12-24 | 同意七条写法；写它们的 ADR 审查通过即由会话合并，不再另请批准 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
-| OD-D692 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准（到 2026-12-25T14:48:44Z；只对 koine 这条线，删除、花钱、凭据与仓库设置不在内，照回答文件的 note） | — |
+| OD-D692 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准（到 2026-12-25T14:48:44Z；只对 koine 这条线，删除、花钱、凭据与仓库设置不在内，照回答文件的 note） | [2026-12-24-0.4-findings-plan-change](../../progress/history/koine/2026-12-24-0.4-findings-plan-change.md) |
 
 ## 发现登记
 
