@@ -1,11 +1,11 @@
 // The overview's board (src/board/board.ts, live-atlas.ts; koine/0.4/A01/T00 D1, D2) on the sample of
-// tests/fixtures/board/sample.ts: each class of 待你决定 with its words, order and source, one card for one thing; the
+// tests/fixtures/board/sample.ts: each class of 待你决定 with its words, group, order and source, one card for one thing; the
 // columns of a row, whom it waits for by each rule; the pull requests that belong to no row; the figures laid over the
 // bundle. Alerts are in board-alerts.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { ASK_KINDS, board, type Ask, type Row } from '../../src/board/board.ts';
+import { ASK_KINDS, askGroup, board, type Ask, type Row } from '../../src/board/board.ts';
 import { ciOf } from '../../src/board/github.ts';
 import { liveAtlas } from '../../src/board/live-atlas.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
@@ -19,7 +19,7 @@ const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01';
 const asks = (l: BoardLive) => board(atlas, l).asks;
 const cards = (l: BoardLive, id: string) => asks(l).filter(a => a.id === id).map(a => a.word);
 const row = (l: BoardLive, id: string): Row => {
-  const found = [...board(atlas, l).projects.values()].flatMap(p => p.rows).filter(r => r.task === id);
+  const found = [...board(atlas, l).projects.values()].flatMap(p => p.rows ?? []).filter(r => r.task === id);
   expect(found, id).toHaveLength(1);
   return found[0];
 };
@@ -34,46 +34,70 @@ describe('待你决定', () => {
   const all = asks(live());
   const brief = (a: Ask) => [a.word, a.project, a.id, a.title, a.batch, a.source.ledger?.seq ?? a.source.src?.path];
 
-  it('has each class, in the frozen order, with its words, its title and the event or the page it is from', () => {
-    expect(all.map(brief)).toEqual([
-      ['要你回答', 'krepi', 'OD-K01', '启动时先开哪几个核？', undefined, 35],
-      ['要你回答', 'krepi', 'OD-K02', '页的大小用多少？', undefined, 37],
+  const groups = (l: BoardLive) => [1, 2, 3, 4].map(g => asks(l).filter(a => askGroup(a) === g));
+
+  it('has each class, in four groups, with its words, its title and the event or the page it is from', () => {
+    const [holding, passing, beginning, waiting] = groups(live()).map(cs => cs.map(brief));
+    // What holds up work in progress: the longest first, whatever its class; without an event last.
+    expect(holding).toEqual([
       ['要你回答', 'krepi', `${K}/T01`, '首测的板子', undefined, 9],
-      ['要你回答', 'kosmo', 'OD-U01', '窗口的标题栏多高？', undefined, 'progress/projects/kosmo-0.1.md'],
-      ['等你批准合并', 'krepi', `${K}/T04`, '页表', 1, 39],
+      ['要你回答', 'krepi', 'OD-K01', '启动时先开哪几个核？', undefined, 35],
+      ['等你批准合并', 'krepi', `${K}/T02`, '启动流程', 1, 36],
       ['停下了，等你处置', 'krepi', `${K}/T03`, '串口输出', 1, 38],
+      ['等你批准合并', 'krepi', `${K}/T04`, '页表', 1, 39],
+      ['要你回答', 'kosmo', 'OD-U01', '窗口的标题栏多高？', undefined, 'progress/projects/kosmo-0.1.md'],
+    ]);
+    expect(passing).toEqual([
       ['可以过阶段门', 'kalyx', 'kalyx@0.3', 'kalyx 0.3 的任务都关闭了', undefined, 34],
       ['可以关闭', 'koine', `${A}/T01`, '导出的门', undefined, 17],
+    ]);
+    // No task in progress waits for it.
+    expect(waiting).toEqual([['要你回答（不急）', 'krepi', 'OD-K02', '页的大小用多少？', undefined, 37]]);
+    expect(beginning).toEqual([
       ['可以开第 2 批', 'koine', `${A}/T02`, '入站的行', 2, 19],
       ['可以开工', 'koine', 'koine/0.4/G00/T00', '处置夹具的发现', undefined, 'plans/koine-0.4.md'],
       ['可以开工', 'koine', `${B}/T00`, '总览的看板', undefined, 7],
     ]);
-    expect([...new Set(all.map(a => a.kind))]).toEqual([...ASK_KINDS]);
+    expect(all.map(brief)).toEqual([...holding, ...passing, ...beginning, ...waiting]);
+    expect(new Set(all.map(a => a.kind))).toEqual(new Set(ASK_KINDS));
+  });
+
+  it('puts many old questions after everything else', () => {
+    // They name a task that has not begun.
+    const old = [3, 4, 5, 6, 7, 8].map(n => event('decision.open', `OD-K0${n}`, { question: `旧问题 ${n}`, options: ['甲'], tasks: [`${B}/T03`], criteria: [], asked_by: 'krepi-1' }));
+    const [holding, passing, beginning, waiting] = groups(live({}, old));
+    expect(waiting.map(a => a.id)).toEqual(['OD-K02', 'OD-K03', 'OD-K04', 'OD-K05', 'OD-K06', 'OD-K07', 'OD-K08']);
+    expect(holding.map(brief)).toEqual(groups(live())[0].map(brief));
+    expect(asks(live({}, old))).toEqual([...holding, ...passing, ...beginning, ...waiting]);
   });
 
   it('says when each came up, where an event says it', () => {
     for (const a of all) expect(a.at).toBe(a.source.ledger ? timeAt(a.source.ledger.seq) : a.id === 'OD-U01' ? '2026-12-22T08:00:00-08:00' : undefined);
-    // Without the last events there is no time and no guess of one; the source is the last event of the subject.
+    // Without the last events there is no time and no guess of one; the source is the last event of the subject. Nor is
+    // it known whether a close is claimed already.
     const bare = asks(live({ recent: null }));
-    expect(bare.map(a => a.word)).toEqual(all.map(a => a.word));
+    expect(bare.map(a => a.word)).toEqual(all.map(a => a.word).filter(w => w !== '可以关闭'));
+    expect(row(live({ recent: null }), `${A}/T01`)).toMatchObject({ phase: '等数据更新', you: false, waits: '会话' });
     expect(bare.filter(a => a.at !== undefined).map(a => a.id)).toEqual(['OD-U01']);
     expect(bare.find(a => a.id === `${K}/T03`)!.source).toEqual({ ledger: { seq: 38 } });
   });
 
   it('takes the more exact event for the source, not the last one of the task', () => {
     const l = live({}, [event('notice.send', `${K}/T04`, { to: ['kalyx'], about: 'koine#1844', kind: 'pre-merge' })]);
-    expect(l.projection!.groups.main.tasks[`${K}/T04`].seq).toBe(40);
+    expect(l.projection!.groups.main.tasks[`${K}/T04`].seq).toBe(42);
     expect(asks(l).find(a => a.id === `${K}/T04`)!.source).toEqual({ ledger: { seq: 39 } });
   });
 
   it('shows one card for one thing', () => {
-    // OD-K01 names a task whose batch waits for the owner's approval as well: the question alone.
-    expect(cards(live(), `${K}/T02`)).toEqual([]);
-    // So it is with a stopped task that a decision names, and with a wait whose `on` is an open decision.
+    // OD-K01 names a task whose merge waits for the owner as well: two things, for the question may be another one.
+    expect([...cards(live(), `${K}/T02`), ...cards(live(), 'OD-K01')]).toEqual(['等你批准合并', '要你回答']);
+    // A stopped task that a decision names has the question alone, and so has a wait whose `on` is an open decision,
+    // which then holds up that task without naming it.
     const named = event('decision.open', 'OD-K03', { question: '停下的怎么办？', options: ['续做'], tasks: [`${K}/T03`], criteria: [], asked_by: 'krepi-1' });
     expect(cards(live({}, [named]), `${K}/T03`)).toEqual([]);
     const waits = event('wait.set', `${K}/T01`, { reason: 'owner-decision', criteria: [], on: 'OD-K02', until: '回答' });
     expect(cards(live({}, [waits]), `${K}/T01`)).toEqual([]);
+    expect([...cards(live(), 'OD-K02'), ...cards(live({}, [waits]), 'OD-K02')]).toEqual(['要你回答（不急）', '要你回答']);
     // Stopped while its merge waits: stopped alone.
     const stopped = event('task.stop', `${K}/T04`, { rule: 1, record: 'progress/history/krepi/2026-12-24-stop.md', until: '负责人决定' });
     expect(cards(live({}, [stopped]), `${K}/T04`)).toEqual(['停下了，等你处置']);
@@ -100,8 +124,8 @@ describe('待你决定', () => {
   });
 
   it('without a projection has the open decisions of the bundle, of every project', () => {
-    const off = board(atlas, { phase: 'off', since: null, projection: null, spec: null, recent: null, topics: {} });
-    expect(off.asks.map(a => [a.word, a.id, a.source.src?.sha])).toEqual([['要你回答', 'OD-K01', MAIN], ['要你回答', 'OD-U01', MAIN]]);
+    const off = board(atlas, { phase: 'off', heard: null, projection: null, spec: null, recent: null, topics: {} });
+    expect(off.asks.map(a => [a.word, a.id, a.source.src?.sha])).toEqual([['要你回答', 'OD-U01', MAIN], ['要你回答（不急）', 'OD-K01', MAIN]]);
     expect(off.projects.size).toBe(0);
   });
 });
@@ -109,11 +133,35 @@ describe('待你决定', () => {
 describe('a row', () => {
   it('is there for each task started and not closed, the owner\'s first, then those with failed checks, then the queue\'s order', () => {
     const { projects } = board(atlas, live());
-    const ids = (p: string) => projects.get(p)!.rows.map(r => r.task);
+    const ids = (p: string) => projects.get(p)!.rows!.map(r => r.task);
     expect(ids('krepi')).toEqual([`${K}/T01`, `${K}/T02`, `${K}/T03`, `${K}/T04`]);
-    expect(ids('koine')).toEqual([`${A}/T01`, `${A}/T02`, `${B}/T02`, `${B}/T01`]);
+    expect(ids('koine')).toEqual([`${A}/T01`, `${A}/T02`, `${B}/T02`, `${B}/T01`, `${B}/T04`]);
     expect(ids('kalyx')).toEqual(['kalyx/0.2/F03/T01']); // of an earlier stage
-    expect(projects.has('kosmo')).toBe(false); // not switched
+    expect(projects.get('kosmo')!.rows).toBeNull(); // not switched
+  });
+
+  it('is there for a task with a single record from its first batch on, though its start stays pending', () => {
+    const id = `${B}/T04`;
+    expect(live().projection!.groups.main.tasks[id]).toMatchObject({ start: 'pending', work: 'PLANNED' });
+    expect(row(live(), id)).toMatchObject({ batch: 1, phase: '开了批', you: false, waits: '会话' });
+    expect(after(id, phase(id, 1, 'review', 1))).toMatchObject({ phase: '第 1 轮审查', you: false, waits: '审查代理' });
+    expect(cards(live({}, [phase(id, 1, 'review', 1)]), id)).toEqual([]);
+    expect(after(id, phase(id, 1, 'awaiting-owner'))).toMatchObject({ phase: '等你批准', you: true, waits: '你' });
+    expect(cards(live({}, [phase(id, 1, 'awaiting-owner')]), id)).toEqual(['等你批准合并']);
+    // Proposed alone, it has not begun.
+    const proposed = event('claim.propose', `${B}/T00`, { claim: 'start', record: 'progress/history/koine/2026-12-24-start.md', values: {} });
+    expect(board(atlas, live({}, [proposed])).projects.get('koine')!.rows!.map(r => r.task)).not.toContain(`${B}/T00`);
+  });
+
+  it('is not there for a task cancelled after its start', () => {
+    const plan = buildAtlas({ ...core, entities: core.entities.map(e => (e.id === `${B}/T01` ? { ...e, work: 'CANCELLED' } as typeof e : e)) });
+    const { rows, rest } = board(plan, live()).projects.get('koine')!;
+    expect(rows!.map(r => r.task)).toEqual([`${A}/T01`, `${A}/T02`, `${B}/T02`, `${B}/T04`]);
+    expect(rest.map(l => l.label)).toContain('koine#1843');
+  });
+
+  it('has its number without the project, and with the stage where that is not the one the project is at', () => {
+    expect([`${B}/T01`, 'kalyx/0.2/F03/T01'].map(id => row(live(), id).number)).toEqual(['A01/T01', '0.2/F03/T01']);
   });
 
   it('has the batch the task is at of those its records plan; without a plan the batch alone', () => {
@@ -176,6 +224,7 @@ describe('a row', () => {
   it('those of no row stand by the project their branch or repository names', () => {
     const { projects } = board(atlas, live());
     const rest = (p: string) => projects.get(p)!.rest.map(l => [l.label, l.draft, l.ci.text]);
+    expect(rest('kosmo')).toEqual([['koine#1848', false, 'CI 通过']]); // not switched
     expect(rest('koine')).toEqual([['koine#1846', true, 'CI 没过：build']]);
     expect(rest('kalyx')).toEqual([['koine#1845', false, '检查还没开始']]);
     expect(rest('krepi')).toEqual([['koine#1847', false, 'CI 通过'], ['krepi#12', false, 'CI 读不到']]);
@@ -221,15 +270,16 @@ describe('the ledger\'s states over the bundle', () => {
     expect(atlas.getAs(`${K}/T03`, 'task')!.work).toBe('IN PROGRESS'); // the bundle's own is as it was
   });
 
-  it('and the counts of their versions and checkpoints, which agree with the rows', () => {
+  it('and the counts of their versions and checkpoints, which agree with the rows but for a pending start', () => {
     expect(counts('krepi@0.1')).toEqual({ total: 5, complete: 1, inProgress: 3, blocked: 1, planned: 0 });
     expect(counts('kosmo@0.1')).toBe(atlas.getAs('kosmo@0.1', 'version')!.counts);
     expect(at.getAs('krepi@v0.1.0-dev.1', 'checkpoint')!.counts).toEqual({ total: 3, complete: 1, inProgress: 1, blocked: 1, planned: 0 });
     const { projects } = board(atlas, live());
-    for (const [project, stage] of [['krepi', '0.1'], ['koine', '0.4'], ['kalyx', '0.2']]) {
+    for (const [project, stage, pending] of [['krepi', '0.1', 0], ['koine', '0.4', 1], ['kalyx', '0.2', 0]] as const) {
       const c = counts(`${project}@${stage}`)!;
-      expect(c.inProgress + c.blocked, project).toBe(projects.get(project)!.rows.length);
+      expect(c.inProgress + c.blocked + pending, project).toBe(projects.get(project)!.rows!.length);
     }
+    expect(at.getAs(`${B}/T04`, 'task')!.work).toBe('PLANNED');
   });
 
   it('without a projection it is the bundle itself', () => {

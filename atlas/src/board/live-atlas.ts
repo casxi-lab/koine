@@ -1,7 +1,9 @@
 // The bundle with the ledger's work states laid over it: the tasks of the switched projects read their `work` and
 // `result` from the projection, and the counts of their versions and checkpoints follow. For the project cards, whose
 // figures would else be older than the rows under them. Everything else, a milestone's counts among it, is the bundle's
-// (src/views/atlasAt.ts does the same for a past day). Kept per projection.
+// (src/views/atlasAt.ts does the same for a past day). A task whose start is pending counts as PLANNED, as the ledger
+// has it, also while its batch is under way (a single record; `inProgress` in ./steps.ts): the counts may say fewer in
+// progress than there are rows. Kept per projection.
 
 import type { Checkpoint, Entity, EntityId, EntityKind, Result, StatusCounts, Task, Version, Work } from '../../shared/model.ts';
 import type { Atlas, EntityOfKind } from '../data/atlas.ts';

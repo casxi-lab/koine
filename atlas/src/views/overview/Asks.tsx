@@ -1,5 +1,5 @@
-// 待你决定: what waits for the owner, a card for each (src/board/board.ts), the first three shown. A card is read here
-// and acted on elsewhere: it leads to the task's or the decision's page, and names where the fact is from.
+// 待你决定: what waits for the owner, a card for each in the order of src/board/board.ts, the first three shown. A card
+// is read here and acted on elsewhere: it leads to the task's or the decision's page, and names where the fact is from.
 
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -15,14 +15,13 @@ import { entityHref, useAtlas } from '@/data';
 import { relativeTime } from './model';
 
 const FIRST = 3;
-const HEIGHT = 'min-h-[7.5rem]';
 
 function AskCard({ ask: a, now }: { ask: Ask; now: number }) {
   const atlas = useAtlas();
   const title = <RichTitle text={a.title} />;
   const small = [a.id, a.batch !== undefined && a.kind !== 'open-batch' && `批 ${a.batch}`, a.at && relativeTime(a.at, undefined, now), a.note].filter(Boolean).join(' · ');
   return (
-    <Card interactive className={`relative flex h-full flex-col gap-1.5 overflow-hidden py-3 pl-4 pr-3 ${HEIGHT}`}>
+    <Card interactive className="relative flex h-full flex-col gap-1.5 overflow-hidden py-3 pl-4 pr-3 lg:min-h-[7.5rem]">
       <ProjectStripe project={a.project} className="absolute inset-y-0 left-0 rounded-none" />
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <span className="text-[13px] font-semibold text-ink-1" data-cell="word">{a.word}</span>
@@ -43,12 +42,13 @@ function AskCard({ ask: a, now }: { ask: Ask; now: number }) {
 /** `asks` undefined: nothing has been read yet. `note`: what the reader has to know of how current they are. */
 export function Asks({ asks, note, empty, now }: { asks?: Ask[]; note?: string; empty: string; now: number }) {
   const [all, setAll] = useState(false);
+  const later = asks?.slice(FIRST).filter(a => a.kind === 'answer' && !a.holds).length ?? 0;
   const grid = 'grid min-w-0 gap-3 lg:grid-cols-3';
   return (
     <div data-testid="asks">
       <Section title="待你决定" count={asks?.length} description={note}>
         {!asks ? (
-          <div className={grid} aria-busy="true">{[0, 1, 2].map(i => <Skeleton key={i} className={`rounded-xl ${HEIGHT}`} />)}</div>
+          <div className={grid} aria-busy="true">{[0, 1, 2].map(i => <Skeleton key={i} className="h-24 rounded-xl lg:h-[7.5rem]" />)}</div>
         ) : asks.length === 0 ? (
           <p className="text-[13px] text-ink-2">{empty}</p>
         ) : (
@@ -58,7 +58,7 @@ export function Asks({ asks, note, empty, now }: { asks?: Ask[]; note?: string; 
         )}
         {asks && asks.length > FIRST && (
           <Button variant="ghost" className="-ml-3 mt-2 max-md:h-11" aria-expanded={all} onClick={() => setAll(v => !v)}>
-            {all ? '收起' : `另有 ${asks.length - FIRST} 项`}
+            {all ? '收起' : `另有 ${asks.length - FIRST} 项${later > 0 ? `（其中 ${later} 个问题不急）` : ''}`}
           </Button>
         )}
       </Section>

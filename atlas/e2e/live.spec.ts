@@ -33,8 +33,8 @@ async function follow(page: Page, path = '/', seq = 70) {
   await (await channel.asked('')).fulfill({ json: top(70, { seq }) });
   const strip = page.getByTestId('live-strip').filter({ visible: true });
   await expect(strip.getByTestId('live-strip-seq')).toHaveText(String(seq));
-  // The one request for the last events, which the strip does not use: the page goes on without them.
-  await (await channel.asked(after(Math.max(0, seq - 500)))).fulfill({ json: { build: BUILD, reload: true } });
+  // The request for the last events, which the strip does not use. Those of another `seq` do not fit: the page goes on without.
+  await (await channel.asked(after(Math.max(0, seq - 500)))).fulfill({ json: more(0, 70) });
   return { channel, strip, button: page.getByTestId('refresh-button').filter({ visible: true }) };
 }
 

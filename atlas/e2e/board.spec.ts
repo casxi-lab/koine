@@ -94,27 +94,33 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
 
   const alerts = page.getByTestId('alerts');
   await expect(alerts.locator('[data-alert="mac"]')).toContainText(/这台 Mac 已 1[23] 分钟没有联系服务器/);
-  await expect(alerts.locator('[data-alert="export"] a').first()).toHaveAttribute('href', '/quality');
-  await expect(alerts.locator('[data-alert="ci"]')).toContainText('CI 没过：koine#1844（build 等 2 项）');
   // Said once: the shell's banner leaves it to this line.
   await expect(alerts.locator('[data-alert="updates"]')).toContainText('数据更新连续失败 3 次');
   await expect(page.getByText(/数据更新连续失败 3 次/)).toHaveCount(1);
+  // The first two, and how many more there are.
+  await expect(alerts.locator('[data-alert]')).toHaveCount(2);
+  await alerts.getByRole('button', { name: '另有 2 条' }).press('Enter');
+  await expect(alerts.locator('[data-alert="ci"]')).toContainText('CI 没过：koine#1844（build 等 2 项）');
+  await expect(alerts.locator('[data-alert="export"] a').first()).toHaveAttribute('href', '/quality');
 
   const asks = page.getByTestId('asks');
   const count = 4 + bundleAsks(['krepi', 'kalyx']).length;
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText(`待你决定${count}`);
+  // What holds up work in progress comes first, then the questions nobody waits for yet.
   await expect(asks.locator('[data-ask]')).toHaveCount(3);
-  await expect(asks.locator('[data-id="OD-K05"]')).toContainText('要你回答');
+  for (const [i, id] of [`${K}/F00/T02`, `${K}/F01/T00`, 'OD-K05'].entries()) await expect(asks.locator('[data-ask]').nth(i)).toHaveAttribute('data-id', id);
+  await expect(asks.locator('[data-id="OD-K05"]')).toContainText('要你回答（不急）');
   await expect(asks.locator('[data-id="OD-K05"]')).toContainText(`台账#${seqOf('decision.open', 'OD-K05')}`);
-  await expect(asks.locator('[data-id="OD-K90"]')).toContainText('首个分片放在哪台机器上？');
   await asks.getByRole('button', { name: `另有 ${count - 3} 项` }).press('Enter');
   await expect(asks.locator('[data-ask]')).toHaveCount(count);
+  await expect(asks.locator('[data-id="OD-K90"]')).toContainText('首个分片放在哪台机器上？');
   const merge = asks.locator(`[data-ask="approve"][data-id="${K}/F00/T02"]`);
   await expect(merge).toContainText('等你批准合并');
   await expect(merge.getByRole('link', { name: titleOf(`${K}/F00/T02`) })).toHaveAttribute('href', `/e/${K}/F00/T02`);
   await expect(merge.getByTestId('source-mark')).toHaveText(`台账#${seqOf('batch.phase', `${K}/F00/T02`)}`);
   await expect(asks.locator(`[data-ask="stopped"][data-id="${K}/F01/T00"]`)).toContainText('停下了，等你处置');
 
+  await expect(cell(page, `${K}/F00/T02`, 'number')).toHaveText('F00/T02');
   await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('等你批准');
   await expect(cell(page, `${K}/F00/T02`, 'batch')).toHaveText('批 2');
   await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('koine#1844 CI 没过：build 等 2 项');

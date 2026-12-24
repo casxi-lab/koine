@@ -7,10 +7,10 @@ import { RECENT } from '../data/live.ts';
 import { formatTime } from '../lib/format.ts';
 import type { Source } from './board.ts';
 import { ciOf, failedText, githubOf, repoName } from './github.ts';
-import { lastEvent, type BoardLive } from './steps.ts';
+import { eventsOf, lastEvent, type BoardLive } from './steps.ts';
 
-/** The classes of alerts, in the order they are shown. */
-export const ALERT_KINDS = ['mac', 'export', 'reject', 'ci', 'updates'] as const;
+/** The classes of alerts, in the order they are shown: first what makes all the rest old. */
+export const ALERT_KINDS = ['mac', 'updates', 'reject', 'ci', 'export'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 export interface AlertItem {
@@ -43,9 +43,9 @@ const SILENCE = 300_000;
 
 type MacTopic = { state: 'unknown'; since: string } | { state: 'online' } | { state: 'offline'; last: string };
 
-/** What is wrong at `now` (milliseconds). While the channel is interrupted, what it held when that began. */
+/** What is wrong at `now` (milliseconds); while the channel is interrupted, at its last answer. */
 export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates | null, now: number): Alerts {
-  const at = live.since ?? now;
+  const at = live.heard ?? now;
   const alerts: Alert[] = [];
   const unseen: string[] = [];
   const add = (kind: AlertKind, title: string, items: AlertItem[]) => {
@@ -66,9 +66,10 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
   const rejected = rejections(atlas, live);
   add('reject', `对账驳回 ${rejected.length} 处`, rejected);
   if (!live.projection) unseen.push('还没有读到台账');
-  else if (!live.recent && live.projection.seq > 0) unseen.push('还没有读到最近的事件，对账驳回可能不全');
+  else if (!live.recent && live.projection.seq > 0) unseen.push('还没有读到最近的事件，对账驳回与可以关闭的任务可能不全');
+  else if (live.recent && live.recent.after > 0 && !rejected.some(i => i.text.includes(LOOKED))) unseen.push(`对账驳回${LOOKED}`);
 
-  const { topic, missing } = githubOf(live.topics);
+  const { topic, missing } = githubOf(live);
   if (missing) unseen.push(missing);
   if (topic) {
     const failed = [
@@ -76,13 +77,25 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
       ...topic.pulls.filter(p => p.state === 'open').map(p => ({ repo: p.repo, checks: p.checks, where: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}` })),
     ].filter(c => ciOf(c.checks, true).state === 'failed');
     add('ci', `CI 没过 ${failed.length} 处`, failed.map(c => ({ text: `CI 没过：${c.where}（${failedText(c.checks)}）`, href: c.href })));
-    const blind = topic.repos.filter(r => !r.checks).map(r => repoName(r.repo));
-    if (blind.length > 0) unseen.push(`${blind.join('、')} 的 CI 读不到`);
+    // A main of which nothing failed has not passed when some of its checks were cancelled, or none has run.
+    const blind = topic.repos.filter(r => !r.checks);
+    const rest = topic.mains.filter(m => !blind.some(r => r.repo === m.repo) && m.checks.failures === 0);
+    const cut = rest.filter(m => m.checks.cancelled > 0), none = rest.filter(m => m.checks.total === 0);
+    if (cut.length > 0) unseen.push(`${named(cut)}的 main 有${cut.length === 1 ? ` ${cut[0].checks.cancelled} 项` : ''}检查没跑完`);
+    if (none.length > 0) unseen.push(`${named(none)}的 main 上还没有检查`);
+    if (blind.length > 0) unseen.push(`${named(blind)}的 CI 读不到`);
   }
 
   if (updates) add('updates', '', [{ text: `数据更新连续失败 ${updates.failures} 次${updates.since ? `，自 ${formatTime(updates.since)}` : ''}`, detail: updates.error ?? undefined }]);
+  alerts.sort((a, b) => ALERT_KINDS.indexOf(a.kind) - ALERT_KINDS.indexOf(b.kind));
   return { alerts, unseen };
 }
+
+/** `kalyx `, `kalyx、krepi `, `kalyx 等 3 个仓库`: what a 的 follows. */
+const named = (of: { repo: string }[]): string => (of.length > 2 ? `${repoName(of[0].repo)} 等 ${of.length} 个仓库` : `${of.map(x => repoName(x.repo)).join('、')} `);
+
+/** How far back a rejection is found that the projection does not keep. */
+const LOOKED = `只看最近 ${RECENT} 条事件`;
 
 /** What a rejected claim was about: 开工, 关闭, … */
 const CLAIM: Record<string, string> = { start: '开工', checked: '勾选', unchecked: '未勾选次数', progress: '进度', close: '关闭', finding: '处置', merged: '合并' };
@@ -98,10 +111,10 @@ function rejections(atlas: Atlas, live: BoardLive): AlertItem[] {
     const e = atlas.get(subject);
     out.set(`${subject} ${claim}`, { text: `对账驳回：${e?.kind === 'task' ? e.title : subject} 的${what}`, detail: subject, entity: e?.id, source: { ledger: { seq } } });
   };
-  for (const e of live.recent?.events ?? []) {
+  for (const e of eventsOf(live.recent)) {
     const { claim } = e.payload;
     if (typeof claim !== 'string') continue;
-    if (e.type === 'claim.reject') add(e.subject, claim, `${CLAIM[claim] ?? claim}（只看最近 ${RECENT} 条事件）`, e.seq);
+    if (e.type === 'claim.reject') add(e.subject, claim, `${CLAIM[claim] ?? claim}（${LOOKED}）`, e.seq);
     else out.delete(`${e.subject} ${claim}`);
   }
   for (const [id, x] of Object.entries(live.projection?.groups.main.tasks ?? {})) {

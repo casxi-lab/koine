@@ -39,6 +39,7 @@ const PLANS: Record<string, Record<string, Task>> = {
     'A01/T01': { title: '推进卡', criteria: 2, work: 'IN PROGRESS' }, // the second round of review; the reconciler rejected D1
     'A01/T02': { title: '手机底栏', criteria: 2, work: 'IN PROGRESS' }, // waits for the checks of koine#1842
     'A01/T03': { title: '时间线', deps: ['A00/T02'] }, // cannot start yet
+    'A01/T04': { title: '图标' }, // a small task with a single record: batch 1 is open, its start is pending until that record closes it
   },
   'kalyx@0.3': { 'V00/T00': { title: '记法', work: 'IN PROGRESS' } }, // the last task of its stage closed: the gate
   'kalyx@0.2': { 'F03/T01': { title: '化简' } }, // an earlier stage with a task still in progress
@@ -120,7 +121,7 @@ export const core = {
 
 export const SHA = 'c'.repeat(40);
 const project = (subject: string) => (subject.startsWith('OD-K') ? 'krepi' : subject.startsWith('DD-') ? 'koine' : subject.split('/')[0]);
-export const event = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: project(subject), subject, payload, ...(type.startsWith('claim.') ? { source: 'reconciler' } : {}) });
+export const event = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: project(subject), subject, payload, ...(type === 'claim.confirm' || type === 'claim.reject' ? { source: 'reconciler' } : {}) });
 export const confirm = (task: string, claim: string, values: Record<string, unknown> = {}, record = claim) =>
   event('claim.confirm', task, { claim, record: recordPath(task, record), values, commit: SHA });
 export const started = (task: string) => confirm(task, 'start');
@@ -150,6 +151,7 @@ export const drafts: EventDraft[] = [
   event('decision.open', 'OD-K02', { question: '页的大小用多少？', options: ['4 KB', '16 KB'], tasks: [], criteria: [], asked_by: 'krepi-1' }), // newer than the bundle: its question is in the event alone
   event('task.stop', `${K}/T03`, { rule: 1, record: recordPath(`${K}/T03`, 'stop1'), until: '负责人决定' }),
   phase(`${K}/T04`, 1, 'awaiting-owner'),
+  event('claim.propose', `${B}/T04`, { claim: 'start', record: recordPath(`${B}/T04`, 'single'), values: {} }), open(`${B}/T04`, 1),
 ];
 
 const START = Date.parse('2026-12-24T10:00:00Z');
@@ -173,6 +175,7 @@ export const github: GithubTopic = {
     { repo: 'casxi-lab/koine', number: 1846, state: 'draft', branch: 'fix/readme', checks: { ...none, total: 1, failed: ['build'], failures: 1 } }, // no task and no project: koine's; a draft's failure is no alert
     { repo: 'casxi-lab/koine', number: 1847, state: 'open', branch: 'docs/krepi-0.1-f09-t09', checks: passed }, // a task the ledger does not hold: krepi's
     { repo: 'casxi-lab/krepi', number: 12, state: 'open', branch: 'work', checks: none }, // a component's: its project's
+    { repo: 'casxi-lab/koine', number: 1848, state: 'open', branch: 'docs/kosmo-0.1-f00-t00-batch1', checks: passed }, // of a project that is not switched
   ],
   mains: [{ repo: 'casxi-lab/koine', head: MAIN, checks: { ...none, total: 9, failed: ['image'], failures: 1 } }],
 };
@@ -188,5 +191,5 @@ export const updates = { failures: 4, since: '2026-12-24T11:00:00Z', error: 'npm
 /** What a page holds after the sample's events and then `more`. */
 export function live(o: Partial<BoardLive> = {}, more: readonly EventDraft[] = []): BoardLive {
   const events = stored([...drafts, ...more]);
-  return { phase: 'live', since: null, projection: replay(spec, events), spec, recent: { after: 0, events }, topics: { github, mac: mac.offline }, ...o };
+  return { phase: 'live', heard: null, projection: replay(spec, events), spec, recent: { after: 0, events }, topics: { github, mac: mac.offline }, ...o };
 }

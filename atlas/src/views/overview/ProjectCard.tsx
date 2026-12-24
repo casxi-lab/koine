@@ -27,8 +27,8 @@ import type { PagePeriod } from './period';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
 
-/** What the ledger says of the project now; `loading`: not read yet; `unswitched`: the project is not in the ledger. */
-export type CardLive = ProjectBoard | 'loading' | 'unswitched';
+/** What the live channel says of the project now; `loading`: not read yet. */
+export type CardLive = ProjectBoard | 'loading';
 
 export function CountsLine({ counts, className }: { counts?: StatusCounts; className?: string }) {
   if (!counts || counts.total === 0) return null;
@@ -87,12 +87,14 @@ function Tasks({ summary: { tasks }, live, asOf }: { summary: ProjectSummary; li
       </div>
     );
   }
-  if (live === 'unswitched') {
+  if (!live.rows) {
     return (
       <div data-testid="unswitched">
         <SubHead icon={Workflow} label="进行中" count={tasks.inProgress.length} />
-        <p className="pt-1.5 text-[12px] text-ink-3">还没有接入台账，看不到阶段。</p>
-        <SlotList slots={tasks.inProgress} limit={6} empty="没有进行中的任务。" />
+        <LiveRows board={live}>
+          <p className="pt-1.5 text-[12px] text-ink-3">还没有接入台账，看不到阶段。</p>
+          <SlotList slots={tasks.inProgress} limit={6} empty="没有进行中的任务。" />
+        </LiveRows>
       </div>
     );
   }
@@ -112,7 +114,7 @@ export function ProjectCard({ summary: s, asOf, period, live }: {
   const counts = s.version?.counts;
   const label = PROJECT[p.id]?.label ?? p.title;
   // One in progress has its row above.
-  const rows = typeof live === 'object' ? live.rows : [];
+  const rows = (typeof live === 'object' && live.rows) || [];
   const blocked = s.tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id));
   const nextStepAnchor = s.status?.headings.find(h => h.text === '下一步')?.anchor;
   const gateAnchor = s.plan?.headings.find(h => h.text === '阶段门')?.anchor;
