@@ -247,6 +247,18 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
   });
 });
 
+describe('the overview\'s stage and the effectivity table\'s (0.3\'s DD-451)', () => {
+  it('an instantiation that changes the table and not the overview\'s first link is one error at the row, in 影子 too', LIMIT, async () => {
+    const r = repo();
+    const a = r.git('rev-parse', 'HEAD').trim();
+    const c = r.merge({ 'docs/governance/tracking.md': tracking({ koine: ['0.4', '影子'], kyto: ['0.1', '影子'] }) });
+    const line = r.read('progress/README.md').split('\n').findIndex(l => l.startsWith('| casξ · koine |')) + 1;
+    const stages = async (rev: string) => (await bundle(r, rev)).diagnostics.filter(d => d.code === 'readme-record-stage').map(d => [d.level, d.src?.path, d.src?.line, d.message]);
+    expect(await stages(a)).toEqual([]);
+    expect(await stages(c)).toEqual([['error', 'progress/README.md', line, expect.stringMatching(/of koine is progress\/projects\/koine-0\.3\.md, but .* gives stage 0\.4: /)]]);
+  });
+});
+
 describe('a row of the rendered page the plans do not define (no 58, 78)', () => {
   it('is reported at its line in the export, by the join and by the stage checks', LIMIT, async () => {
     const r = repo();
@@ -306,7 +318,7 @@ describe('the ledger marks of a switched stage (no 38, 39)', () => {
     expect(entity<Task>(b, 'koine/0.3/A05/T01').active).toBe(false);
   });
 
-  it('a reserved row is judged by the export\'s slot, in the join and the stage checks (no 63, 65, 138)', LIMIT, async () => {
+  it('a reserved row is judged by the export\'s slot, in the stage checks alone (no 63, 65, 138; 0.3\'s DD-503)', LIMIT, async () => {
     const r = repo();
     const a = r.merge({ 'plans/koine-0.3.md': koinePlan('', 'koine/0.3/A05/T01') });
     const plan = ['G00/T03', 'G00/T04', 'A05/T00', 'A05/T01', 'A05/T02', 'C00/T05'].map(t => `koine/0.3/${t}`);
@@ -322,7 +334,6 @@ describe('the ledger marks of a switched stage (no 38, 39)', () => {
     let b = await bundle(r, c);
     expect(reserved(b)).toEqual([
       ['reserved-next-step', 'is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
-      ['active-slot-mismatch', 'the reserved row is IN PROGRESS, but the export gives it no active slot (T56 slot)'],
     ]);
     // the task's work state is T56's (here BLOCKED: out of the slots, without the active-slot function), DD-352
     expect(entity<Task>(b, 'koine/0.3/A05/T01').work).toBe('BLOCKED');

@@ -209,9 +209,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `casxi-system@`) in the records of `progress/history/cas/` and `progress/history/system/` (now
   under `archive/`) unless koine's first-parent history read has the commit (those records were
   written in koine; then it is koine's), and koine's elsewhere. A commit is one entity whose id
-  has the first 7 digits of its SHA: a record's `merges` or `baseline` that writes more (8 in the
-  front matter) names the same entity when the repository read has the commit (reachable from the
-  head read); a repository that is not read keeps the id as written. A link to a koine PR
+  has the first 7 digits of its SHA: a record's `merges`, `baseline` or (a checkpoint's) `commit`
+  that writes more (8 in the front matter) names the same entity when the repository read has the
+  commit (reachable from the head read); a repository that is not read keeps the id as written. A link to a koine PR
   reads as `koine#<n>`. An unpinned koine file a record lists that is at none of its merges is
   kept, pinned to the merge of the PR that added the record, when that PR changed it.
 - A history record (`progress/history/`) with front matter is read from it only (`readRecordHead` of
@@ -337,7 +337,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   it (an inline or reference link, an autolink or an extended one of GFM, email ones too; 0.2's
   DD-150); when that link is not a stage status page, a page `progress/projects/<project>-<x.y>.md`
   of the commit with the stage plan `plans/<project>-<x.y>.md` of the same name, the row is
-  `readme-record-link` and nothing else is judged on it. A 工作状态 cell other than exactly PLANNED
+  `readme-record-link` and nothing else is judged on it. The status page of another stage than the
+  project's row of the ledger effectivity table (T55) gives, one in 影子 or 已回退 too, is
+  `readme-record-stage`: an instantiation changes both places in one pull request (0.3's DD-451).
+  A 工作状态 cell other than exactly PLANNED
   or IN PROGRESS (BLOCKED, COMPLETE, CANCELLED, or a value with more text after it) is
   `readme-state-value`; the message gives what the page gives: PLANNED when every status row of it
   is PLANNED, also when it has none, else IN PROGRESS. PLANNED on a page that has started work, and
@@ -346,9 +349,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   tables of it and of its milestone pages whose first cell is a milestone or task ID, for every
   project (0.2's DD-148); no other table's rows count. An overview without the project table is
   `readme-project-table`, a row without the header's cells `readme-project-row`. After the
-  migration's header (`Project|状态|工作状态|…`) only the rows whose 状态 is 进行 are judged, and not
-  those whose 工作状态 is 见台账. On a page these checks judge, the reader of the overview says none
-  of this again (0.3's DD-226): a work state out of the vocabulary, no project table and a row
+  migration's header (`Project|状态|工作状态|…`) only the rows whose 状态 is 进行 are judged, and of
+  those whose 工作状态 is 见台账 only the link. On a page these checks judge, the reader of the
+  overview says none of this again (0.3's DD-226): a work state out of the vocabulary, no project table and a row
   without the header's cells are reported here only, once; on a commit read as history, where the
   checks do not run, the reader reports them.
 - Exit status: 0 on success; 1 when koine cannot be read or an error diagnostic remains; 2 on a
@@ -635,7 +638,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `plans/krepi-id-migration.md` and its path under `archive/`, and the SHA-256 of its normalised text is
   `LEDGER_SHA256`, the value at the retirement (only the migration exceptions and pinned citations may change it; the
   constant changes only by an ADR the owner approves); `readme-project-table`, `readme-project-row`,
-  `readme-record-link`, `readme-state-value` and `readme-state-stale`: the progress overview (above), once per run.
+  `readme-record-link`, `readme-record-stage`, `readme-state-value` and `readme-state-stale`: the progress overview
+  (above), once per run.
   `npm run sync` prints the counts of these checks after the stage plans,
   one line per project in the keys `scripts/check-docs.py` printed (`krepi_stages=1, krepi_stage_milestones=19, …,
   kyto_stage_downstream[kyto/0.1/E00/T00]=0`; koine/0.3/A01/T01 D3). `reading-table` (`extractor/sources/readings.ts`,
@@ -874,19 +878,20 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - Findings registers: the 承接任务 column, where a table has it, names the tasks that handle a
   finding (`Finding.assignees`, then also `ownerTasks`); a cell that is not `—` or backticked task
   ids joined by `、` names none (the stage checks report it, the error `finding-assignee-format`, and an id
-  of the page's project no stage plan defines or a cancelled one, `finding-assignee-unknown`; another
+  of the page's project no stage plan defines or a cancelled one, `finding-assignee-unknown`, but for one
+  the plan read does not define and the T56 of the same export lists (0.3's DD-429); another
   project's id is that project's undefined reference). Of a switched project the tasks are the
   export's (Reading the export); on a page without the column that the old reading may read (above)
   they are read from 建议归属. A reserved row is a task its stage plan's queue marks 是 under 预留
   (`Task.reserved`); while PLANNED it is runnable only when a finding it handles is open: by the
   column of an OPEN row of its own status page where that page has the column
   (`Version.assigneeColumn`), else by the tasks of an open finding of any page. Where the page has
-  the column, the stage checks (below) judge a reserved row against 下一步 (the error
-  `reserved-next-step`), and the join has no check of its own for an idle one that is listed or an
-  IN PROGRESS one that is not (0.3's DD-223). Its comparison of 下一步 with the slots of TS-17
-  (`active-slot-mismatch`) still names such a row when the two differ, as when the item of an idle
-  row is tagged 活动; of a switched project `active-slot-mismatch` compares reserved rows with T56's
-  `slot`.
+  the column, the stage checks (below) judge a reserved row against 下一步, of a switched project
+  against T56's `slot` (the error `reserved-next-step`): an idle one that is listed, an IN PROGRESS one
+  that is not, and in koine a runnable one that is not. The join says none of these again (0.3's DD-223,
+  DD-503); its comparison of 下一步 with the slots of TS-17 (`active-slot-mismatch`) names a reserved row
+  only where the two differ otherwise, as a runnable one of krepi at its place in the queue that 下一步
+  does not list.
 - Active slots (TS-17) are computed over each stage's 推进队列 and cross-checked with 下一步
   (`active-slot-mismatch`): the first N runnable items of the queue, N being the one row of the
   table in the `## 活动位数` section of the stage's status page (T54 of
@@ -4064,9 +4069,12 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   read beside the current one is the ledger's state
   when it has events of the task, else PLANNED, NOT RUN, without `join-status-missing`; the active
   slots are T56's `slot` (the function on the export's events where T56 is not written; no
-  `JoinInput.ledgerSlots`) and only a reserved row's is cross-checked, its state as the rendered
-  page's row (else the projection) gives it, not T56's work state: T56 is the export's reading at
-  the branch head, so on a pull request that changes the plan it may lag; `Version.ledger` names
+  `JoinInput.ledgerSlots`), and only the stage checks judge a reserved row's (`reserved-next-step`), its
+  state as the rendered page's row gives it. T56 is the export's reading at the branch head, so a commit
+  read may be before or after its plan: a task the plan read has cancelled is CANCELLED and not counted,
+  though the export lists it while the ledger has events of it (its `Task.ledger` stays; 0.3's DD-428),
+  and a record T57's `recorded_in` names that the commit does not have is a `join-dangling-ref` at info
+  (DD-429); `Version.ledger` names
   the export, `Task.ledger` T56's seq, start, slot and what the task waits for (`wait`, `wait_on`,
   `until`), `Finding.ledger` and `OwnerDecision.ledger` T61's and T57's seq, `Criterion.ledger` a
   pending or rejected claim; `Core.ledger` the branch, its HEAD.json and where each seq is.

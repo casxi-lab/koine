@@ -1,10 +1,11 @@
 // The keys of ADR-0081 (S01 of the 0.3 target scope; koine/0.3/A02/T00 D1, inventory no 1–17) read into
 // the record entity (sources/records.ts readRecordHead): each key from a record that writes it, a
-// key a record does not write absent (none, not 0 or []), and nothing of it inferred from the text.
+// key a record does not write absent (none, not 0 or []), and nothing of it inferred from the text. Then the
+// tag and the commit of a checkpoint record, by the ids the bundle gives them (0.3's DD-524).
 
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseRecord } from '../../extractor/sources/records.ts';
+import { normalizeCommitIds, parseRecord } from '../../extractor/sources/records.ts';
 
 const ctx = parseCtx('0'.repeat(40));
 const SHA = 'f72499d7ba8238346f9f6332d4c1f6e36740a190fa96ce2ac8f0d71bd02f98b6';
@@ -92,5 +93,30 @@ describe('the keys of ADR-0081 in the record entity', () => {
     // A value of the wrong shape is not read.
     const bad = batch('budget_used: two\nbatches: {1: D1}\nreviews: [{round: 1, role: review}]\nartifact_rows: {a.tsv: x}\n');
     expect([bad.budgetUsed, bad.batchPlan, bad.reviews, bad.artifactRows]).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe('the tag and the commit of a checkpoint record (0.3\'s DD-524)', () => {
+  const checkpoint = (front: string) => read('2026-12-24-checkpoint-v0.4.0.md', 'checkpoint', front, '# 检查点记录\n');
+  const FULL = '386aa19b0123456789abcdef0123456789abcdef';
+  /** The commits a repository has: FULL of koine's, by any prefix. */
+  const has = (repo: string, rev: string) => Promise.resolve(repo === 'casxi-build' && FULL.startsWith(rev) ? FULL : undefined);
+
+  it('name their repository as every reference does: koine is casxi-build, another key stays', () => {
+    const koine = checkpoint('tag: koine@v0.4.0\ncommit: koine@386aa19b\n').extra;
+    expect([koine.tag, koine.commit]).toEqual(['casxi-build@v0.4.0', 'casxi-build@386aa19b']);
+    const krepi = checkpoint('tag: krepi@v0.1.0\ncommit: krepi@0123abc\n').extra;
+    expect([krepi.tag, krepi.commit]).toEqual(['krepi@v0.1.0', 'krepi@0123abc']);
+    // a record without the keys has none
+    expect(Object.keys(batch('').extra).filter(k => k === 'tag' || k === 'commit')).toEqual([]);
+  });
+
+  it('the commit is cut to 7 digits when the repository has it, and kept as written when it does not', async () => {
+    const records = ['koine@386aa19b', `koine@${FULL}`, 'koine@386aa19', 'koine@deadbeef', 'krino@386aa19b'].map(c => checkpoint(`tag: koine@v0.4.0\ncommit: ${c}\n`));
+    records.push(batch('merges: [koine@386aa19b]\n'));
+    await normalizeCommitIds(records, has);
+    expect(records.map(r => r.extra.commit)).toEqual(['casxi-build@386aa19', 'casxi-build@386aa19', 'casxi-build@386aa19', 'casxi-build@deadbeef', 'krino@386aa19b', undefined]);
+    expect('commit' in records[5].extra).toBe(false);
+    expect(records[5].merges).toEqual(['casxi-build@386aa19']);
   });
 });
