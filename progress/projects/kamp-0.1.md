@@ -13,7 +13,7 @@
 | kamp/0.1/C00 | IN PROGRESS | NOT RUN | 分界 ADR；2 个任务；T00 COMPLETE |
 | kamp/0.1/C01 | IN PROGRESS | NOT RUN | 文档格式与绘图数据；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kamp/0.1/C02 | IN PROGRESS | NOT RUN | 首批请求；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
-| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| kamp/0.1/E00 | IN PROGRESS | NOT RUN | 仓库、文档与规则；3 个任务；T00、T01 COMPLETE |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | PLANNED | NOT RUN | 二维原型与首测；1 个任务 |
 | kamp/0.1/P01 | PLANNED | NOT RUN | 三维原型与首测；1 个任务 |
@@ -29,7 +29,7 @@
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
 | kamp/0.1/C02/T01 | IN PROGRESS | NOT RUN | D1–D3、D5、D6 已勾；批 2；`v0.1.0`；承接 [WD-10](#发现登记)，纳入 [WD-04、WD-08、WD-12](#已处置)；[开工](../history/kamp/2026-12-24-c02-t01-start.md)、[批 1](../history/kamp/2026-12-24-c02-t01-batch1.md) |
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../history/kamp/2026-12-23-e00-t00-batch2.md)、[关闭](../history/kamp/2026-12-23-e00-t00-close.md) |
-| kamp/0.1/E00/T01 | IN PROGRESS | NOT RUN | D1–D4 已勾；批 2；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
+| kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E00/T02 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-15](#发现登记)，纳入 [WD-17](#已处置)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
@@ -57,7 +57,7 @@
 
 1. `kamp/0.1/C01/T01`（活动，已开工）：批 2，不勾判据；剩余预算 M，≤3 PR，用 1。
 2. `kamp/0.1/C02/T01`（活动，已开工）：批 2，D4；剩余预算 M，≤2 PR，用 1。
-3. `kamp/0.1/E00/T01`（活动，已开工）：批 2，D5；剩余预算 M，≤2 PR，用 1。
+3. `kamp/0.1/E00/T02`（活动，未开工）：先写开工记录；预算 M，≤3 PR，用 0。
 
 ## 待负责人决定
 
@@ -84,6 +84,7 @@
 | OD-W12 | 2026-12-23 | 代 kyklo 签分界的决定：照它的意见改好、由它的研究会话逐条核过就算签；改走样或碰到要负责人定的再问；正式的分界 ADR 合并之前仍要负责人批准 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 1 题；登在 [计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；由 `kamp/0.1/C00/T01` 照做 |
 | OD-W13 | 2026-12-23 | 采样用例集的计划变更：提案含全部 78 条，期望最晚在 kamp 0.2 算完；这个计划变更的 PR 审过、检查通过就合并，不再问 | [计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 2 题 |
 | OD-W14 | 2026-12-23 | 旧图可以先显示，标明是旧的，不参与读数（Q-C1）：换窗时按新窗口先画旧数据，新数据到一列换一列，超过 4 倍或盖不住四分之一就不显示；参数、式子或设置变了时留着上一幅，写明是哪个值算的，新的一幅齐了整幅换上。kamp、kyklo、kosmo 照用 | [目标全集](../../plans/kamp-target-scope.md#负责人已定的)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 3、4 题 |
+| OD-W16 | 2026-12-24 | kamp 暴露复核里两类命中都接受：旧提交与 kamp#11 差异页里的 kyklo 仓库路径不改历史；GitHub 为 PR 自动生成的提交上的个人邮箱，连同以后再产生的，都接受。这不是批准转公开 | [关闭记录](../history/kamp/2026-12-24-e00-t01-close.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1117Z.json`（SHA-256 `01942f21bcd12fd04216693e8889810ab748a033e162fc271547b228e734d9aa`） |
 
 ## 发现登记
 
