@@ -6,7 +6,7 @@
 //
 //   npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …]
 //                                     [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>]
-//                                     [--reconcile [--pulls <file>] [--seed <dir>]]
+//                                     [--site <dir>] [--reconcile [--pulls <file>] [--seed <dir>]]
 //
 // --dir must not exist or be empty, and short (the sockets are <dir>/sock/s and <dir>/cwd/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
@@ -20,7 +20,8 @@
 // project from the working directory of the process on its socket, read through the helper); --every is the export's
 // interval (default 2 seconds); --fetch how often the agent fetches the temporary koine's main (default
 // the agent's 5 minutes; a test that merges into origin.git's main, such as a rollback pull request
-// changing the effectivity table, gives a few seconds: koine/0.3/A05/T02 no 128).
+// changing the effectivity table, gives a few seconds: koine/0.3/A05/T02 no 128). --site is a built site
+// (`npm run build`) for the pages port to serve, which else has one empty page (ledger/live-bench.ts).
 //
 // --reconcile also runs the reconciler, the import and the mirror in the agent (koine/0.3/A05/T01 D5:
 // the counterexamples of the reconciler), from the temporary koine's first commit (`reconcile.since`)
@@ -117,7 +118,7 @@ export function pullsStandIn(file: string): Server {
 }
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>] [--seed <dir>]]`);
+  console.error(`${message}\nusage: npm run -s ledger:test-service -- --dir <new directory> [--state <project>:<stage>:<state> …] [--worktrees <dir>] [--every <seconds>] [--fetch <seconds>] [--site <dir>] [--reconcile [--pulls <file>] [--seed <dir>]]`);
   process.exit(2);
 }
 
@@ -197,6 +198,7 @@ async function main(): Promise<void> {
     options: {
       dir: { type: 'string' }, state: { type: 'string', multiple: true }, worktrees: { type: 'string' }, every: { type: 'string' },
       fetch: { type: 'string' }, reconcile: { type: 'boolean' }, pulls: { type: 'string' }, seed: { type: 'string' },
+      site: { type: 'string' },
     },
   });
   if (!values.dir) usage('--dir is required');
@@ -219,6 +221,8 @@ async function main(): Promise<void> {
   if (values.seed !== undefined && !values.reconcile) usage('--seed goes with --reconcile');
   const from = values.seed === undefined ? ROOT : path.resolve(values.seed);
   if (values.seed !== undefined && !existsSync(path.join(from, 'progress', 'README.md'))) usage(`--seed ${from} holds no progress/README.md`);
+  const site = values.site === undefined ? undefined : path.resolve(values.site);
+  if (site !== undefined && !existsSync(path.join(site, 'index.html'))) usage(`--site ${site} holds no index.html`);
   if (!existsSync(PEERCRED_PATH)) usage(`${PEERCRED_PATH} is not built: npm run -s native:build`);
   if (values.pulls !== undefined && !values.reconcile) usage('--pulls goes with --reconcile');
   const pullsFile = values.pulls === undefined ? undefined : path.resolve(values.pulls);
@@ -302,7 +306,7 @@ async function main(): Promise<void> {
       await new Promise<void>(resolve => s.listen(0, '127.0.0.1', () => resolve()));
       github = `http://127.0.0.1:${(s.address() as { port: number }).port}`;
     }
-    const server = await startLedgerServer({ dir, spec: path.join(dir, 'spec.json') });
+    const server = await startLedgerServer({ dir, spec: path.join(dir, 'spec.json'), site });
     watch('server', server.child);
     const ledgerToken = server.ledgerTokenFile;
     // The working-directory helper, bundled as installed (ledger/cwd-helper/), serving this user as the agent's.
