@@ -259,6 +259,26 @@ describe('the modes and the claims (inventory no 11, 14–22, 26)', () => {
     expect(status(s)).toBe('');
   });
 
+  it('a preview of the claims that fails says the code and the reason on the standard error, with --json too: a request the agent did not take is not "refused by the guards" (DD-535)', async () => {
+    const s = setup();
+    const preview: Answer = { ok: false, code: 'peer-cwd', reason: 'the working-directory helper on /x does not answer: ENOENT', rejected: [] };
+    const start = ['record', 'new', 'start', ...SAMPLES.start.argv, '--absorbs', 'DD-09'];
+    for (const json of [[], ['--json']]) {
+      // not taken: no outcome of any claim
+      const whole = await tool(s, [...start, ...json], { preview });
+      expect(whole.code, whole.text).toBe(1);
+      expect(whole.err.at(-1)).toMatch(/did not take the preview.*nothing written: peer-cwd: the working-directory helper on \/x does not answer: ENOENT$/);
+      expect(whole.text).not.toContain('refused by the guards');
+      if (json.length) expect(JSON.parse(whole.out.join('\n'))).toEqual({ ...preview, record: expect.objectContaining({ path: `progress/history/koine/${SAMPLES.start.file}` }) });
+      // a claim refused by the guards: DD-09 is not registered
+      const one = await tool(s, [...start, ...json]);
+      expect(one.code, one.text).toBe(1);
+      expect(one.err.at(-1)).toMatch(/a claim of the record is refused by the guards; nothing written: finding DD-09: no-such-finding: ./);
+      if (json.length) expect(JSON.parse(one.out.join('\n'))).toMatchObject({ ok: false, outcomes: [{ status: 'refused', code: 'no-such-finding' }] });
+    }
+    expect(status(s)).toBe('');
+  });
+
   it('--no-claims writes the file only; the agent unreachable: a preview is local, a write with claims writes nothing (exit 3)', async () => {
     const s = setup();
     const off = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv], { unreachable: true });

@@ -21,6 +21,7 @@ import { CliGit, type ReconcileGit } from '../../ledger/reconcile/git.ts';
 import type { ClosedPull, PullsReader } from '../../ledger/reconcile/github.ts';
 import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
+import { alternate } from '../../ledger/import/mirror.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
@@ -2016,5 +2017,93 @@ describe('the time of a self-check that finds the same difference again (koine/0
     expect(new Reconciler({ ...w.deps }).status()?.check).toEqual(w.rc.status()?.check);
     expect(w.state()!.alarms['self-check']!.at < saved[2]!).toBe(true);
     expect(w.logs.filter(l => l.includes('"self-check"'))).toHaveLength(1);
+  });
+});
+
+describe('an error thrown in a round that has no alarm of its own (koine/0.4/A05/T01 D4; DD-530)', () => {
+  const START2 = 'progress/history/koine/2026-12-04-a05-t01-start.md';
+  /** The alarms that say `unexpected` in the log. */
+  const told = (w: ReturnType<typeof world>) => w.logs.filter(l => l.includes('"unexpected"'));
+
+  it('a view that throws while a commit\'s events are computed: the round ends with the alarm `unexpected`, which names the commit; told once, beside the others\'; a new process goes on from it; gone once the commit is written', LIMIT, async () => {
+    let bad: string | undefined;
+    const w = world({
+      planAt: (commit): ReconcilePlan => {
+        if (commit === bad) throw new Error('no plan in this test');
+        return { ...samplePlan({ slots: [A, B], complete: [A, B] }), criteria: () => undefined, cancelled: () => false };
+      },
+      pulls: { closedUnmerged: async () => { throw new Error('GitHub /repos/x/pulls: 401'); }, openFiles: async () => new Set() },
+    });
+    await w.rc.tick();
+    const c1 = w.m.merge({ [START]: startRec(A) });
+    bad = w.m.merge({ [START2]: startRec(B) });
+    const others = w.state()!.alarms;
+    expect(Object.keys(others)).toEqual(['github']);
+    // the first commit is counted, the second holds
+    expect(await w.rc.tick()).toEqual({ reconciled: 1, closed: 0, stopped: 'unexpected' });
+    expect(w.rc.reconciledThrough()).toBe(c1);
+    const alarms = { ...others, unexpected: { code: 'unexpected', reason: `${bad.slice(0, 8)}: no plan in this test`, at: expect.any(String) } };
+    expect(w.rc.status()?.alarms).toEqual(alarms);
+    // again each round, neither logged nor saved again; the mirror and the reconciler in turn come to an end
+    const saved = w.state();
+    let turns = 0;
+    await alternate({ tick: async () => (turns++, { imported: [], mirrored: 0 }) }, w.rc, 10);
+    expect([turns, w.state() === saved, told(w)]).toEqual([1, true, [`ledger reconciler: "unexpected" "${bad.slice(0, 8)}: no plan in this test"`]]);
+    // the agent started again on that state
+    const rc = new Reconciler(w.deps);
+    expect(rc.status()?.alarms).toEqual(saved!.alarms);
+    expect((await rc.tick()).stopped).toBe('unexpected');
+    expect([rc.status()?.alarms, told(w).length]).toEqual([saved!.alarms, 1]);
+    const c2 = bad;
+    bad = undefined;
+    expect(await rc.tick()).toEqual({ reconciled: 1, closed: 0 });
+    expect(w.state()?.alarms).toEqual(others);
+    expect(w.brief()).toEqual([['claim.confirm', A, 'start'], ['record.merged', START, null], ['claim.confirm', B, 'start'], ['record.merged', START2, null]]);
+    expect(rc.reconciledThrough()).toBe(c2);
+    expect(await rc.selfCheck()).toEqual({ ok: true, problems: [] });
+  });
+
+  it('one thrown past main, at a pull request closed without a merge: its alarm is not taken back by the commits that go well meanwhile, and goes when the pull request is read', LIMIT, async () => {
+    let step = '';
+    let broken = true;
+    const w = world({
+      git: g => ({
+        remoteMain: () => ((step = 'main'), g.remoteMain()), fetch: () => g.fetch(), head: () => g.head(), firstParents: (a, b) => g.firstParents(a, b),
+        changes: c => g.changes(c), show: (c, p) => g.show(c, p), parent: c => g.parent(c), isAncestor: (a, b) => g.isAncestor(a, b), commitTime: c => g.commitTime(c), has: c => g.has(c),
+      }),
+      pulls: { closedUnmerged: async () => ((step = 'pulls'), [{ number: 950, closedAt: '2026-12-06T09:30:00Z', files: [B2] }]), openFiles: async () => new Set() },
+    });
+    const { write } = w.deps;
+    w.deps.write = compute => (broken && step === 'pulls' ? Promise.reject(new Error('the agent stopped')) : write(compute));
+    w.propose(A, 'checked', B2, { criteria_checked: ['D2'] });
+    expect(await w.rc.tick()).toEqual({ reconciled: 0, closed: 0, stopped: 'unexpected' });
+    const alarm = w.state()!.alarms;
+    expect(alarm).toEqual({ unexpected: { code: 'unexpected', reason: 'koine#950, closed without a merge: the agent stopped', at: expect.any(String) } });
+    w.m.merge({ [START]: startRec(A) });
+    expect(await w.rc.tick()).toEqual({ reconciled: 1, closed: 0, stopped: 'unexpected' });
+    expect([w.state()!.alarms, told(w).length]).toEqual([alarm, 1]);
+    broken = false;
+    expect(await w.rc.tick()).toEqual({ reconciled: 0, closed: 1 });
+    expect(w.state()!.alarms).toEqual({});
+    expect(w.brief().at(-1)).toEqual(['claim.reject', A, 'checked']);
+  });
+
+  it('a state that does not save: the round still ends well, the alarm in the status and what does not save in the log, once; saved again, the state holds the commits and no alarm, and nothing was written twice', LIMIT, async () => {
+    const w = world();
+    await w.rc.tick();
+    const { save } = w.deps.state;
+    w.deps.state.save = () => { throw new Error('no space left on device'); };
+    const c = w.m.merge({ [START]: startRec(A) });
+    const at = c.slice(0, 8);
+    expect(await w.rc.tick()).toEqual({ reconciled: 1, closed: 0, stopped: 'unexpected' });
+    expect(w.rc.status()?.alarms).toMatchObject({ unexpected: { reason: `${at}: no space left on device` } });
+    const logs = [`ledger reconciler: "unexpected" "${at}: no space left on device"`, 'ledger reconciler: the state with that alarm does not save: "no space left on device"'];
+    expect(w.logs).toEqual(logs);
+    await w.rc.tick();
+    expect([w.logs, Object.keys(w.rc.status()!.alarms), w.state()!.through === c]).toEqual([logs, ['unexpected'], false]);
+    w.deps.state.save = save;
+    expect(await w.rc.tick()).toEqual({ reconciled: 0, closed: 0 });
+    expect(w.state()).toMatchObject({ through: c, alarms: {} });
+    expect(w.brief()).toEqual([['claim.confirm', A, 'start'], ['record.merged', START, null]]);
   });
 });

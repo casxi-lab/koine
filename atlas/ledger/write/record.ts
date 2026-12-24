@@ -704,7 +704,7 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
     if (!json) r.print(answer);
     if (!answer.ok) {
       if (json) r.out(JSON.stringify({ ...answer, record: recordJson(b) }, null, 2));
-      throw new Refusal('a claim of the record is refused by the guards; nothing written');
+      throw new Refusal(whyRefused(answer, claims));
     }
   } else say('claims: the record carries none');
   const mismatches = claimMismatches(reading.claims, proposedFor(spec, local.events, b.file));
@@ -769,6 +769,17 @@ async function finish(r: RecordRun, b: Built): Promise<number> {
   say(prLine({ project: r.project, hasRow, mode: r.mode, claims: drafts.length, noClaims, written: true, file: b.file, stored, queued, refused }));
   if (refused > 0) r.err(`the record is written; ${refused} claim(s) were not stored: correct what the reason says, then ${HAND_AGAIN.replace(/^When the agent answers, /, '')}`);
   return final.ok ? 0 : 1;
+}
+
+/**
+ * Why the preview of the claims failed, ending with the agent's code and reason (DD-535): the guards refused a claim, or
+ * the agent did not take the request (`peer-cwd`, say) and no guard judged any.
+ */
+function whyRefused(a: Answer, claims: readonly ClaimDraft[]): string {
+  const o = a.outcomes?.find(x => x.status === 'refused');
+  if (!o) return `the ledger agent did not take the preview of the claims, so the guards judged none; nothing written: ${a.code}: ${a.reason}`;
+  const c = claims[o.index];
+  return `a claim of the record is refused by the guards; nothing written: ${c.claim} ${c.subject}: ${o.code}: ${o.reason}`;
 }
 
 /**

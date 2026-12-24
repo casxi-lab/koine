@@ -7,17 +7,18 @@
 //
 // The site modules are loaded by computed paths, as in the other site tests.
 
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Core, Finding, OwnerDecision, SearchManifest } from '../../shared/model.ts';
 import { searchGroupOf } from '../../extractor/search-shards.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
 
 interface AtlasLike { repos: Map<string, unknown>; docs: Map<string, { path: string; created?: { t: string; commit: string } }> }
@@ -44,7 +45,7 @@ const drafts = (cutover: string) => [
 interface Read { core: Core; out: string; rev: string }
 /** The bundle of `rev`, and where it is written. */
 async function read(r: ReadRepo, rev: string): Promise<Read> {
-  const out = path.join(mkdtempSync(path.join(tmpdir(), 'rl-')), 'data');
+  const out = path.join(temp('rl'), 'data');
   return { core: (await extractSample(r.work, rev, out)).core, out, rev };
 }
 const registers = (c: Core) => c.entities.filter((e): e is Row => (e.kind === 'finding' || e.kind === 'owner-decision') && e.project === 'koine');

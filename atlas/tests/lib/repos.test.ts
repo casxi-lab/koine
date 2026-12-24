@@ -67,7 +67,8 @@ describe.skipIf(!isRepo(BUILD_DIR))('real repositories', () => {
     expect(diagnostics).toEqual([]);
     expect(info).toEqual(expect.objectContaining({ key: 'casxi-build', owner: 'casxi-lab', name: 'koine', ref: 'origin/main', url: 'https://github.com/casxi-lab/koine' }));
     expect(info?.head).toMatch(/^[0-9a-f]{40}$/);
-    expect(info?.headTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+    // git writes UTC as Z (a merge commit GitHub makes) or as +00:00, by its version
+    expect(info?.headTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/);
     repo?.close();
   });
 
