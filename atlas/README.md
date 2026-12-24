@@ -1024,8 +1024,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   project of such a repository, whatever its state, that names none (at the task row). Both stay
   info: records are history, and a component a task is to create does not exist yet.
 - Golden samples of the reader: `npm run contracts:golden` reads one component of each
-  implementation repository (`GOLDEN` in `scripts/write-contract-golden.ts`, each at a fixed
-  commit) from the local checkouts with read-only git, writes its files to
+  repository of `GOLDEN` (`scripts/write-contract-golden.ts`: krepi, kalyx, kosmo and kyto, each at a
+  fixed commit) from the local checkouts with read-only git, writes its files to
   `tests/fixtures/contracts/<repository>/` with only the heading lines kept (every other non-blank
   line is `x`, so the line numbers stay), checks that the samples' headings are the originals'
   (and writes nothing when one is not), then reads a repository built from the samples and writes
@@ -2159,14 +2159,15 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   42 + 50 = 632 s); a single new file of 30 s is three fifths of (b). With another timeout both are
   computed again in this way (9 minutes gave 400 and 40 s), in the pull request that sets it. All
   these readings are of the runner of two cores, with one worker a shard; on the present one of four a
-  shard takes less time than its files' times add up to, and the thresholds stand as they are. A
+  shard takes less time than its files' times add up to. The thresholds stand as they are: (a) is read of a
+  shard's own seconds, and (b), a sum of files' times, is only reached the sooner. A
   refresh balances the shards but does not shorten them: once a quarter of the table's total, divided by the
   workers of a shard, exceeds (a), no table brings every shard under it, and the shard count or the timeout has
   to change instead.
-- When the table cannot help: once a quarter of the table's total exceeds (a), or a refreshed table
-  had a shard above (a) on both of its two runs after the refresh (a table taken from three runs is
-  first refreshed once more from five, above), the koine project session raises
-  the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
+- When the table cannot help: once a quarter of the table's total, divided by the workers of a shard,
+  exceeds (a), or a refreshed table had a shard above (a) on both of its two runs after the refresh
+  (a table taken from three runs is first refreshed once more from five, above), the koine project
+  session raises the vitest jobs' `timeout-minutes` by the rule of ADR-0101 decision 6 (the longest vitest job's
   seconds on the last two complete push runs of `main`, times 1.5, rounded up to the minute, at most
   20) in a maintenance pull request of its own, under the owner's decision that set this rule (no
   new one); when 20 minutes would not do, the shard count goes to the owner.
