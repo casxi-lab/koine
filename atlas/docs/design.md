@@ -178,7 +178,10 @@ Visual language (from the old timeline, fixed per the dataviz method):
   “link and document counts”, in the keys it printed (`markdown`, `links`, `anchors` and
   `document_files`, …, `document_unreachable`; D3 of koine/0.3/A01/T02).
 - `e2e/smoke.spec.ts`: every route renders without console errors at 390×844 and 1440×900, light and
-  dark. CI runs it on the fixture bundle (`scripts/write-fixture-bundle.ts`) with one worker, in the
-  workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it
-  is not a required check (OD-D459). Most of the other e2e specs are written against the real
-  bundle; all of them run locally (`npm run e2e`).
+  dark. CI runs it, with `e2e/refresh.spec.ts` (the refresh button) and `e2e/live.spec.ts` (the live
+  channel's strip in the top bar and its marks), on the fixture bundle (`scripts/write-fixture-bundle.ts`)
+  with one worker, in the workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that
+  change `atlas/`; it is not a required check (OD-D459). Most of the other e2e specs are written against the
+  real bundle; all of them run locally (`npm run e2e`). An open page always has a request waiting
+  (`/api/live`, held by the dev server as by the deploy server), so the specs wait with `quiet(page)`
+  (`e2e/quiet.ts`: no other request in flight for 500 ms), not with `networkidle`.

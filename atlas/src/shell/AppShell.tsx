@@ -23,6 +23,7 @@ import { formatTime, shortSha } from '@/lib/format';
 import { projectColor } from '@/lib/tokens';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
+import { LiveStrip } from './LiveStrip';
 import { RefreshButton } from './RefreshButton';
 import { UpdateBanner } from './UpdateBanner';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
@@ -111,7 +112,13 @@ function Brand({ compact }: { compact?: boolean }) {
   useAtlasState();
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-md text-ink-1 no-underline" aria-label="atlas 总览">
-      <span aria-hidden className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface">
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-1 text-[17px] font-semibold leading-none text-surface',
+          compact ? 'absolute left-2 top-1/2 -translate-y-1/2 max-[360px]:hidden' : 'relative',
+        )}
+      >
         ξ
         {/* One stripe per founded project, in lane order, in its colour. */}
         <span className="absolute inset-x-1.5 bottom-[3px] flex h-[2px] gap-[2px]">
@@ -196,11 +203,15 @@ function TopBar() {
   const here = navItemFor(pathname);
   return (
     <header className="safe-top safe-x sticky top-0 z-20 border-b border-line bg-plane/85 backdrop-blur-md supports-[backdrop-filter]:bg-plane/70">
-      <div className="flex h-[var(--bar-h)] items-center gap-2 px-2 md:gap-3 md:px-8">
-        {/* Phone: brand + icon buttons (≥44 px). */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 pl-2 md:hidden">
-          <Brand compact />
-          {here && pathname !== '/' && <span className="truncate text-sm text-ink-3">· {here.label}</span>}
+      <div className="flex h-[var(--bar-h)] items-center gap-2 px-2 md:px-8 lg:gap-3">
+        {/* Phone: brand + icon buttons (≥44 px). The live strip is under the brand's word, and the mark beside
+            both; below 360 px the mark gives its place to the strip. */}
+        <div className="relative flex min-w-0 flex-1 flex-col justify-center pl-[2.875rem] max-[360px]:pl-2 md:hidden">
+          <div className="flex min-w-0 items-center gap-2 leading-5">
+            <Brand compact />
+            {here && pathname !== '/' && <span className="truncate text-sm text-ink-3">· {here.label}</span>}
+          </div>
+          <LiveStrip />
         </div>
         <div className="flex items-center md:hidden">
           <Button variant="ghost" size="touch" aria-label="搜索" onClick={openPalette} data-testid="search-button-mobile">
@@ -210,21 +221,24 @@ function TopBar() {
           <AsOfControl compact />
           <ThemeCycleButton />
         </div>
-        {/* Desktop: search field + as-of + theme. */}
+        {/* Desktop: search field, live strip, as-of + theme. The first two share the width the buttons leave.
+            Below lg the refresh and as-of buttons give up their words for it and the search field its key
+            hints; the search field shrinks first, down to its icon. */}
         <button
           type="button"
           onClick={openPalette}
-          className="hidden h-9 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink-2 md:flex"
+          className="hidden h-9 min-w-10 max-w-md flex-[3_9_14rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink-2 md:flex lg:flex-[3_1_14rem]"
           data-testid="search-button"
         >
           <Search className="size-4 shrink-0" />
           <span className="flex-1 truncate">搜索任务、ADR、发现、文档…</span>
-          <span className="flex shrink-0 gap-0.5">
+          <span className="hidden shrink-0 gap-0.5 lg:flex">
             <Kbd>{MOD_KEY}</Kbd>
             <Kbd>K</Kbd>
           </span>
         </button>
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <LiveStrip className="hidden min-w-14 flex-[1_1_18rem] md:block" />
+        <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
           <RefreshButton />
           <AsOfControl />
           <ThemeSegmented />

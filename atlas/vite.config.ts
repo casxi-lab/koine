@@ -26,9 +26,35 @@ function noStatus(): Plugin {
   };
 }
 
+// The deploy server also answers GET /api/live (deploy/README.md, Following the ledger), which every open
+// page asks all the time. These servers have no ledger and no topics; as the deploy server does, they hold a
+// request with nothing new, so that the page does not ask again at once and the e2e tests run beside a
+// waiting request. e2e/live.spec.ts stubs the route itself.
+const LIVE_WAIT = 25_000;
+function noLive(): Plugin {
+  const mark = `${'0'.repeat(16)}.0`;
+  const answer = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const [path, query] = (req.url ?? '').split('?');
+    if (req.method !== 'GET' || !/(?:^|\/)api\/live$/.test(path)) return next();
+    const send = (value: object) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.end(JSON.stringify({ build: 'dev', mark, topics: {}, ...value }));
+    };
+    if (!query) return send({});
+    const timer = setTimeout(() => send({ events: [] }), LIVE_WAIT);
+    res.on('close', () => clearTimeout(timer)); // the page left, or the answer is sent
+  };
+  return {
+    name: 'atlas-no-live',
+    configureServer: server => void server.middlewares.use(answer),
+    configurePreviewServer: server => void server.middlewares.use(answer),
+  };
+}
+
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), noStatus()],
+  plugins: [react(), tailwindcss(), noStatus(), noLive()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
