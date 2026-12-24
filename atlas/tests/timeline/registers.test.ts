@@ -5,7 +5,7 @@
 // it (readHistoricalRegisters). Every page here is invented.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cachePath } from '../../extractor/lib/cache.ts';
 import type { ExtractCtx } from '../../extractor/lib/context.ts';
