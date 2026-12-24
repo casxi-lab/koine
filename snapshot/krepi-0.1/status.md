@@ -22,7 +22,7 @@
 | krepi/0.1/V05 | IN PROGRESS | NOT RUN | capability 的规格与精化；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00 COMPLETE |
 | krepi/0.1/V07 | IN PROGRESS | NOT RUN | 等待与通知的规格与精化；2 个任务；T00 COMPLETE |
-| krepi/0.1/V08 | IN PROGRESS | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务；T00 IN PROGRESS |
+| krepi/0.1/V08 | IN PROGRESS | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V09 | IN PROGRESS | NOT RUN | 创建语义的规格与精化；2 个任务；T00 IN PROGRESS |
 | krepi/0.1/V10 | PLANNED | NOT RUN | 单线程 VM 的规格与精化；2 个任务 |
 | krepi/0.1/V11 | PLANNED | NOT RUN | 进程生命周期状态机的规格与精化；2 个任务 |
@@ -217,7 +217,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V08/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 2（recording）；[2026-12-23-v08-t00-batch1](../../progress/history/krepi/2026-12-23-v08-t00-batch1.md) |
+| krepi/0.1/V08/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-v08-t00-close](../../progress/history/krepi/2026-12-24-v08-t00-close.md) |
 | krepi/0.1/V08/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V09
@@ -269,7 +269,7 @@
 | OD-K180 | 2026-12-24 | 缩短每次固定的 20 s 等待：另立 F00 的 S 级任务，先量每个镜像实际多久做完再缩，在 F03/T03 批 3 之前做完（推荐）（`krepi-637` 第 3 题） | — |
 | OD-K179 | 2026-12-24 | 在 `ipc_rig` 里接着加，至多再加 5 个公开函数（合计 ≤10），并入 `budget-schedule` 原有的一次运行，不加镜像与运行次数（推荐）（`krepi-637` 第 2 题） | — |
 | OD-K178 | 2026-12-24 | 新任务开到负责人指定的另一个账号；已开着的会话不搬（`krepi-636`，后半句是项目会话的读法） | — |
-| OD-K177 | 2026-12-23 | 四个组件的 `*Lemmas` 都可引用，不含碰翻译代码的；别的组件的文件不改（推荐）（`krepi-635` 第 2 题） | — |
+| OD-K177 | 2026-12-23 | 四个组件的 `*Lemmas` 都可引用，不含碰翻译代码的；别的组件的文件不改（推荐）（`krepi-635` 第 2 题） | [2026-12-24-v08-t00-close](../../progress/history/krepi/2026-12-24-v08-t00-close.md) |
 | OD-K176 | 2026-12-23 | 照旧全部做，用完为止（`krepi-635` 第 1 题） | — |
 | OD-K175 | 2026-12-23 | 续 48 小时，到 2026-12-26T17:49:21Z 为止，条件不变（推荐）（`krepi-634`）；几选一的题、停止条件、清理、标签与发布仍逐次问 | — |
 | OD-K174 | 2026-12-23 | 在共用的 `el0::boot` 上加一行标记（推荐）（`krepi-633`） | [2026-12-24-f03-t02-close](../../progress/history/krepi/2026-12-24-f03-t02-close.md) |
