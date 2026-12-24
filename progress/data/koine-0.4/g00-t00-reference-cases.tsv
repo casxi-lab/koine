@@ -1,0 +1,30 @@
+no	key	record	value	ledger	expected	reason
+1	answers	krepi 的记录	krepi-544	不查	接受	转录的回答，krepi 的数字序列
+2	answers	krepi 的记录	krepi-20270115T083012Z	有验过签的一条	接受	签名的回答，不分项目都是 UTC 时刻到秒
+3	answers	krepi 的记录	krepi-544;krepi-20270115T083012Z	后一个有验过签的一条	接受	两种并存，按作答先后
+4	answers	krepi 的记录	krepi-20270115T083012Z	没有	拒绝	krepi、kyto、krino 的 UTC 时刻回答号只会是签名的，台账中须有
+5	answers	krepi 的记录	krepi-20270115T0830Z	不查	拒绝	签名的要写到秒，krepi 转录的是数字
+6	answers	koine 的记录	koine-20261224T0435Z	不查	接受	转录的回答，写到分
+7	answers	koine 的记录	koine-20261224T043638Z	没有	接受	转录的回答，写到秒；读作转录的，由审查核对回答文件
+8	answers	koine 的记录	koine-20270115T083012Z	有验过签的一条	接受	签名的回答
+9	answers	kamp 的记录	kamp-20261224T1117Z	不查	接受	转录的回答，写到分
+10	answers	kosmo 的记录	kosmo-544	不查	拒绝	数字序列只用于 krepi、kyto、krino
+11	answers	krino 的记录	krino-40;krino-41;krino-42	不查	接受	一个决定分三轮问完，几轮都列
+12	answers	koine 的记录	krepi-544	不查	接受	别的项目的回答也可以是依据，键与形状照那个项目
+13	answers	kyto 的记录	kyto-214;kyto-214	不查	拒绝	同一列表中重复
+14	answers	koine 的记录	OD-D682	不查	拒绝	决定编号不是回答号
+15	answers	koine 的记录	casxi-544	不查	拒绝	不是项目键表首列的值
+16	answers	koine 的记录	koine-20271315T083012Z	不查	拒绝	不是一个时刻（没有 13 月）
+17	answers	koine 的记录	-	不查	拒绝	空列表；没有时不写这个键
+18	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，对象是 koine/0.4/A02/T00	接受	开工、开批、关闭一类推进命令
+19	commands	没有 task 的 koine 计划变更	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，对象属于 koine	接受	没有 task 的记录只核项目
+20	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	没有	拒绝	台账中没有这条命令
+21	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，对象是 koine/0.4/A02/T01	拒绝	命令的任务与记录的不同
+22	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	已撤销	拒绝	撤销的命令不列
+23	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	被验签器拒绝	拒绝	被拒的命令不列
+24	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，种类是“先停一下”	拒绝	只列推进命令
+25	commands	task 是 koine/0.4/A02/T00	cmd-20270115T0830Z-1a2b3c4d	不查	拒绝	签发时刻要写到秒
+26	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1A2B3C4D	不查	拒绝	十六进制用小写
+27	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4	不查	拒绝	要 8 位
+28	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d;cmd-20270115T083012Z-1a2b3c4d	不查	拒绝	同一列表中重复
+29	commands	task 是 koine/0.4/A02/T00	krepi-20270115T083012Z	不查	拒绝	回答号写在 answers
