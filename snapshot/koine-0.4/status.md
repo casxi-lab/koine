@@ -44,7 +44,7 @@
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/G00/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-23-g00-t01-start](../../progress/history/koine/2026-12-23-g00-t01-start.md) |
+| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-23-g00-t01-start](../../progress/history/koine/2026-12-23-g00-t01-start.md) |
 
 ## 活动位数
 
