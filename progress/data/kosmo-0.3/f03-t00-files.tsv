@@ -1,0 +1,67 @@
+path	prs	change	tasks
+framework/math-model/src/template.rs	1;2	新文件：模板表与种类枚举；PR 2 加键入、包住与拆除的规则	-
+framework/math-model/src/template/tests.rs	1;2	新文件：表的枚举测试	-
+framework/math-model/src/linear_text.rs	1	新文件：线性文字函数，读成模板的函数	-
+framework/math-model/src/linear_text/tests.rs	1	新文件：括号的两处判法	-
+framework/math-model/src/navigation.rs	2;3	新文件：槽位的次序、空位、左右与跨块选区；PR 2 先有光标进出槽位要用的部分	-
+framework/math-model/src/navigation/tests.rs	3	新文件：走遍每个位置	-
+framework/math-model/src/structure.rs	1;2	模板与槽位的表、两种模板的种类、带模板的复制	-
+framework/math-model/src/buffer.rs	1;2;3;4	快照与编辑状态带全部的块；键入、包住、拆除；选区；恢复	-
+framework/math-model/src/parse.rs	1	连同槽位读一棵树	-
+framework/math-model/src/tree.rs	1	模板节点、它的区间，比较两棵树	-
+framework/math-model/src/lib.rs	1;2;3	说明与导出	kosmo/0.3/F02/T03
+framework/math-model/src/parse/tests.rs	1	带模板的式子	-
+framework/math-model/src/tree/tests.rs	1	模板节点的区间	-
+framework/math-model/src/test_notation.rs	1	新文件：测试里读写用例表的写法	-
+framework/math-model/src/buffer/tests.rs	1;2;4	上限、恢复	-
+framework/math-model/tests/templates.rs	1;2;3	新测试二进制：用例表、走遍位置、线性文字	-
+framework/math-model/tests/data/	1	用例表与它的说明	kosmo/0.3/F02/T03
+framework/math-model/tests/support/	1;2	读用例表的写法、生成树，去掉替代字符	-
+framework/math-model/tests/operation_trees.rs	1	构造子项的写法	-
+framework/math-controls/src/formula.rs	1	模板画成它的线性文字，无障碍文字用同一函数，无效的一行也画空位	-
+framework/math-controls/src/lib.rs	1	说明	-
+framework/math-controls/tests/accessibility.rs	1	兜底的一例，无效的一行	-
+framework/math-controls/tests/drawing.rs	1	无效的一行画出空位	-
+framework/math-controls/tests/support/	1	去掉替代字符	-
+framework/math-kalyx/src/conversion.rs	1;3	PR 1 兜底改用线性文字函数；PR 3 段的来源	-
+framework/math-kalyx/src/span.rs	1;3	PR 1 改用线性文字的段；PR 3 把区间映射回槽位	-
+framework/math-kalyx/src/request_lines.rs	3	错误位置带块	kosmo/0.3/F02/T03
+framework/math-kalyx/src/read_back.rs	3	读成模板的新入口	-
+framework/math-kalyx/src/lib.rs	1;3	说明与导出	kosmo/0.3/F02/T03
+framework/math-kalyx/src/conversion/tests.rs	1;3	兜底的一例；括号	-
+framework/math-kalyx/src/span/tests.rs	1;3	段的取法；槽位里的区间	-
+framework/math-kalyx/src/read_back/tests.rs	1;3	去掉替代字符；读成模板	-
+framework/math-kalyx/tests/template_lines.rs	3	新测试二进制：转换、错误位置、读回	-
+framework/math-kalyx/tests/support/	1;3	去掉替代字符；生成完整的结构	kosmo/0.3/F02/T03
+framework/ui/src/undo.rs	4	字节上限	-
+framework/ui/src/lib.rs	4	字节上限的导出	-
+framework/ui/tests/template_undo.rs	4	新测试二进制：撤销、穷举、随机	-
+framework/ui/tests/undo_sequences.rs	1	编辑状态的取法	-
+framework/ui/tests/support/	1;4	子项的取法；随机的编辑	-
+framework/scratchpad/src/scratchpad.rs	3;4	PR 3 转发“移到第一个空位”；PR 4 撤销栈接上字节上限，拆除记为不合并的一步，退格与 Delete 只移动光标时断开一组	kosmo/0.3/F02/T03
+framework/scratchpad/src/scratchpad/tests.rs	1;3;4	编辑状态的取法；移到空位；上限与并步	kosmo/0.3/F02/T03
+framework/scratchpad/tests/support/	1	编辑状态的取法	-
+desktop/calc/src/app.rs	1;3	PR 1 兜底：formula_items_text 与三个调用点；PR 3 执行键把光标放到第一个空位	-
+desktop/calc/src/app/clipboard_tests.rs	1	三个调用点各一例	-
+desktop/calc/src/app/tests.rs	3	执行键遇到空位	-
+desktop/calc/tests/palette.rs	3	置灰的命令按键也不做事的一例，名字与断言随改	-
+desktop/calc/tests/call_relations.rs	1	公式控件改经线性文字函数，探针表随改	-
+desktop/calc/tests/display_call_relations.rs	1	公式控件改经线性文字函数，探针表随改	-
+desktop/calc/tests/frame_clock_call_relations.rs	1	公式控件改经线性文字函数，探针表随改	-
+desktop/calc/tests/grid_call_relations.rs	1	公式控件改经线性文字函数，探针表随改	-
+desktop/calc/tests/undo_call_relations.rs	1	公式控件改经线性文字函数，探针表随改	-
+desktop/calc/src/entry.rs	1	兜底：历史条目的输入文字与一例	-
+desktop/kosmo/src/output.rs	1	兜底：输入文字与一例	kosmo/0.3/F02/T03
+docs/architecture.md	1;2;3;4	“Editing structure”中模板枚举还空着的一段；组件表的编辑结构、转换两行	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
+docs/features/math/one-line-editing.md	1;3;4	模板枚举、上限、快照与编辑状态的几句	-
+docs/features/math/two-dimensional-editing.md	1;2;3;4	新页：模板表、键入、拆除、光标与选区、撤销、测试名	-
+docs/features/math/formula-conversion.md	1;3	“Linear targets of templates”一行的测试名，读成模板，限额	kosmo/0.3/F02/T03
+docs/features/framework/controls.md	1	公式控件遇到模板时，无效的一行	-
+docs/features/framework/runtime.md	4	撤销的字节上限	-
+docs/features/framework/scratchpad.md	4	撤销的上限	kosmo/0.3/F02/T03
+docs/features/desktop/calculator.md	3	没写完时按执行键	-
+docs/requirements/typed-values.md	1;3	提到模板枚举还空着的一句	kosmo/0.3/F02/T03
+docs/scope.md	4	链接新功能页	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
+README.md	4	“二维编辑”一项的状态	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
+CONTRIBUTING.md	1	探针表加线性文字函数一行	kosmo/0.3/F02/T02;kosmo/0.3/F02/T03
+xtask/std-paths.toml	1;4	新用到 std 路径时加行	kosmo/0.3/F02/T03
