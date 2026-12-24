@@ -24,7 +24,7 @@
 | koine/0.4/A00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-a00-t01-close](../../progress/history/koine/2026-12-24-a00-t01-close.md) |
 | koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 3（verifying）；[2026-12-24-a00-t02-batch2](../../progress/history/koine/2026-12-24-a00-t02-batch2.md) |
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/A01/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（ready）；[2026-12-24-a01-t00-batch1](../../progress/history/koine/2026-12-24-a01-t00-batch1.md) |
+| koine/0.4/A01/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2026-12-24-a01-t00-batch1](../../progress/history/koine/2026-12-24-a01-t00-batch1.md) |
 | koine/0.4/A01/T01 | IN PROGRESS | NOT RUN | D3、D4 勾选；批 2（fixing）；[2026-12-24-a01-t01-batch1](../../progress/history/koine/2026-12-24-a01-t01-batch1.md) |
 | koine/0.4/A01/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T00 | PLANNED | NOT RUN | 未开工 |
