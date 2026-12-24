@@ -4,7 +4,7 @@ kind	item	place	was	now	why
 窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	更大一档字号	不请	框架的两档字号够用
 窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	任意位置的文字	只请转 90 度的文字	`v0.2.0` 的字形命令已能放在任意位置
 窄	kosmo-6	koine@4fca263b:plans/kamp-target-scope.md:774	应用指定的局部重画	只请改一处：并起来不更大时才并框	kosmo 的 main 已比较两份显示列表，只画变了的部分，不必由应用交矩形
-窄	kosmo-7	koine@4fca263b:docs/research/kamp-target/v-viewport.md:1026	换窗时整个画面最多晚两帧生效	不请	负责人已定旧图可以先显示（OD-W14），不会闪
+窄	kosmo-7	koine@4fca263b:docs/research/kamp-target/v-viewport.md:1026	换窗时整个画面最多晚两帧生效	不请	负责人已定旧图可以先显示（OD-W14），不会闪；z-engineering 的 kosmo-7 之八已写不再请
 窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:851	法线	只请切点与方向	kamp 把方向转 90 度就得到法线（WD-10 第一处）；曲面节点的法向另请，没有删
 窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:855	一次请求带几个参数值	一个参数值一次请求	分界稿与 kalyx 的会签都定为不设批量入口
 窄	kalyx-7	koine@4fca263b:docs/research/kamp-target/z-engineering.md:847	参数曲面的交线	不请	1.0 之前没有人用；kalyx 不给没有调用者的字段留位
