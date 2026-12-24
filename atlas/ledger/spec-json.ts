@@ -4,8 +4,9 @@
 // states and verification result, which atlas does not copy (ADR-0078 decision 23). `npm run ledger:spec`
 // writes it for the server image (scripts/write-ledger-spec.ts).
 
-import { ANSWER_NUMBERS, CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
+import { ANSWER_NUMBERS, answerNumber, ANY_ANSWER_NUMBER, ANY_DECISION, CHAIN_KEYS, ENVELOPE, FINDING_KIND, FIXED_SHAPES, KINDS, LEASE_SIZES, LEASE_STARTS, LIMITS, MAIN_EVENTS, MODES, PHASES, SHARED_PREFIXES, WAIT_REASONS, ZERO_HASH } from '../shared/ledger/kinds.ts';
 import type { KindDef, LedgerType } from '../shared/ledger/kinds.ts';
+import { replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { TableSpec } from '../extractor/lib/spec.ts';
 
@@ -36,6 +37,16 @@ export function kindsWithResults(results: readonly string[], severities?: readon
     }
   }
   return kinds;
+}
+
+/** The lease sizes: LEASE_SIZES', and LEASE_STARTS for a founded project's prefixes it does not name (a frozen project's have none). */
+function leaseSizesOf(founded: readonly { findingPrefix?: string; decisionLetter?: string }[]): Record<string, number> {
+  const out: Record<string, number> = { ...LEASE_SIZES };
+  for (const k of founded) {
+    if (k.findingPrefix) out[k.findingPrefix] ??= LEASE_STARTS.finding;
+    if (k.decisionLetter) out[`OD-${k.decisionLetter}`] ??= LEASE_STARTS.decision;
+  }
+  return out;
 }
 
 export function ledgerSpec(spec: TableSpec): LedgerSpec {
@@ -71,10 +82,10 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
       decision: `^OD-${alt(letters)}[0-9]+$`,
       prefix: `^${alt([...Object.keys(prefixes), ...SHARED_PREFIXES].sort())}$`,
       // A finding's stage (T61 `stage`: the project key, `/` and the version) and a finding event's basis
-      // where the table names its kinds: a decision, an answer's number (any project's: ANSWER_NUMBERS), a
+      // where the table names its kinds: a decision, an answer's number (any founded project's: answerNumber), a
       // record or a pull request (`仓库键#编号`).
       projectStage: `^${alt(keys.map(k => k.key))}/[0-9]+\\.[0-9]+$`,
-      basis: `^(?:OD-${alt(letters)}[0-9]+|${Object.values(ANSWER_NUMBERS).join('|')}|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
+      basis: `^(?:OD-${alt(letters)}[0-9]+|${[...new Set([...Object.keys(ANSWER_NUMBERS), ...staged.map(k => k.key)])].map(answerNumber).join('|')}|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
     },
     envelope: ENVELOPE,
     kinds: kindsWithResults(spec.enumeration('验证结果').filter(r => r !== member(spec, '验证结果', 'NOT RUN')), spec.enumeration('严重度')),
@@ -83,7 +94,7 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     waitReasons: WAIT_REASONS,
     projects: keys.map(k => k.key),
     prefixes,
-    leaseSizes: { ...LEASE_SIZES },
+    leaseSizes: leaseSizesOf(staged),
     sharedPrefixes: [...SHARED_PREFIXES],
     work: {
       planned: member(spec, '工作状态', 'PLANNED'),
@@ -102,3 +113,39 @@ export function ledgerSpec(spec: TableSpec): LedgerSpec {
     },
   };
 }
+
+/**
+ * The spec the server's image carries (scripts/write-ledger-spec.ts): the same, but that the shapes built from the
+ * project key table read any project key, prefix and decision letter of the right form. Which projects and prefixes
+ * there are, the ledger agent judges by main's key table before it signs (the only writer), and CI by the export; so
+ * a project founded after the image was built is stored without a new image. The kinds, the enumerations and the
+ * limits are the commit's: a change of those still needs one. `prefixes` stays the page's; the server adds the ones it
+ * meets (deploy/atlas_server/ledger.py `apply_event`).
+ */
+export function serverSpec(spec: LedgerSpec): LedgerSpec {
+  const project = '[a-z][a-z0-9-]*';
+  const task = `${project}/[0-9]+\\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}`;
+  return {
+    ...spec,
+    shapes: {
+      ...spec.shapes,
+      project: `^${project}$`,
+      task: `^${task}$`,
+      criterionRef: `^${task}#D[1-9][0-9]*$`,
+      progressKey: `^(?:D[1-9][0-9]*|${task}#D[1-9][0-9]*)$`,
+      finding: '^[A-Z]{2}-[0-9]+$',
+      decision: ANY_DECISION,
+      prefix: `^(?:[A-Z]{2}|OD-[A-Z]|${spec.sharedPrefixes.map(esc).join('|')})$`,
+      projectStage: `^${project}/[0-9]+\\.[0-9]+$`,
+      basis: `^(?:OD-[A-Z][0-9]+|${ANY_ANSWER_NUMBER}|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$`,
+    },
+  };
+}
+
+/**
+ * The projection of the exported events for a reader whose key table may be older than they are: a worktree or a pull
+ * request that has not taken in main since a project was founded, whose events the branch already holds (its tasks are of
+ * no shape the strict spec knows, and the replay would stop at the first event of one). `spec` is the reader's own; what
+ * it then asks of the projection it asks of its own projects.
+ */
+export const replayExport = (spec: LedgerSpec, events: readonly LedgerEvent[]): Projection => replay(serverSpec(spec), events);

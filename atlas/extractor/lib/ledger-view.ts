@@ -52,13 +52,13 @@
 
 import type { Diagnostic, LedgerInfo, ProjectId, SourceRef } from '../../shared/model.ts';
 export { seqLine } from '../../shared/ledger-refs.ts';
-import { groupOfEvent, replay, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { groupOfEvent, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { BranchError, loadBranch, EVENTS_FILE } from '../../ledger/export/branch.ts';
 import { derivedPage } from '../../ledger/export/snapshot.ts';
 import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { effectivityRowsWith } from '../../ledger/agent/effectivity.ts';
-import { ledgerSpec } from '../../ledger/spec-json.ts';
+import { ledgerSpec, replayExport } from '../../ledger/spec-json.ts';
 import { diag, sourceRef, type ExtractCtx, type Snapshot } from './context.ts';
 import type { GitRepo } from './git.ts';
 import { tableSpec } from './spec.ts';
@@ -431,7 +431,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
     spec = undefined;
   }
   if (spec) {
-    view.group = replay(spec, events).groups.main;
+    view.group = replayExport(spec, events).groups.main;
     view.spec = spec;
   }
   view.events = events;

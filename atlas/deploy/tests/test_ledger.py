@@ -837,6 +837,33 @@ def chained(n, start=None):
     return out
 
 
+class FoundedAfterTheImage(LedgerCase):
+    """A project founded after the image was built (OD-D676): kyklo has no prefix on the sample page."""
+
+    def on(self, shapes=None):
+        self.ledger.close()
+        spec = L.LedgerSpec({**load("spec.json"), **({"shapes": load(shapes)} if shapes else {})})
+        self.ledger = L.Ledger(pg.CONFIG, spec, schema=self.schema, reconnect_every=0, log=self.logs.append)
+
+    def test_its_numbers_are_stored_by_the_images_form_only(self):
+        lease = ev("id.lease", "YD", {"from": 1, "to": 5}, project="kyklo")
+        self.assertIn("subject", self.refused(lease, 400))  # the page's strict form
+        with self.assertRaises(L.Refused):
+            self.ledger.quote("YD", "ledger")
+        self.on("server-shapes.json")
+        self.assertEqual(self.ledger.quote("YD", "ledger")["from"], 1)
+        self.store(lease)
+        self.assertEqual(self.ledger.quote("YD", "ledger")["from"], 6)
+        self.assertEqual(self.ledger.spec.prefixes["YD"], "kyklo")
+        self.refused(ev("id.lease", "Y1", {"from": 1, "to": 5}, project="kyklo"), 400)
+        before = self.ledger.state()["projection"]
+        self.on("server-shapes.json")  # a restart reads the same from the store
+        self.assertEqual(self.ledger.state()["projection"], before)
+        with self.assertRaises(L.LedgerError) as e:  # an image of the strict form does not start on it any more
+            self.on()
+        self.assertIn("does not fit the ledger spec", str(e.exception))
+
+
 class Connections(LedgerCase):
     """The single writer, transactions, unknown outcomes and the connections (design 7–19)."""
 

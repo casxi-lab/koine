@@ -1,0 +1,25 @@
+formula_id	start	linear	shows
+G-01	input	1/2	分式
+G-02	input	(x + 1)/(x - 1)	分子分母各去一层括号
+G-03	input	1/(1 + 1/x)	分母里的分式，外层的线更长
+G-04	input	a/b - c/d*2	基线对齐；乘号贴着分数线
+G-05	input	-(1/2)*x	一元负号；三行高的括号
+G-06	input	x^2	上标
+G-07	input	2^x^y	上标的上标
+G-08	input	(x + y)^2	底带括号
+G-09	input	(a/b)^(1/2)	高括号的底，分式作指数
+G-10	input	x^(-2)*y^3	相邻的两个上标，负指数不改写
+G-11	input	sqrt(2)	根式
+G-12	input	sqrt(x^2 + 1)	两行高的被开方数
+G-13	input	rootn(x, 3)	次数
+G-14	input	rootn(x/y, 10)	两位的次数，三行高的被开方数
+G-15	input	sqrt(1 + sqrt(2)/2)	根号套在分式与根号里
+G-16	input	abs(x - 1)	绝对值，一行高
+G-17	input	abs(x/2)^2	高竖线带上标，不加括号
+G-18	input	piecewise(x > 0, x, -x)	分段，两行
+G-19	input	piecewise(and(x >= 0, x != 1), 1/x, 0)	分段，格子高，行间空一行；∧
+G-20	input	2*piecewise(or(x < 0, not(x == 1)), pi, i)^2	分段作底，呈现括号；∨ 与 ¬；π
+G-21	condition	and(x != 0, y <= 1, z > pi)	条件列表，三个条件
+G-22	condition	and(x^2 != 2, or(and(a < 1, b < 2), not(is_real(c))))	条件列表，行间空一行；连接词的呈现括号；函数
+G-23	nodes	≈ 1.5 × 10^20 ± 2 + ⋯ [stale]	直接用节点造：近似、误差、省略、徽标
+G-24	nodes	x_[1] + y_[1]^2 + □ + [a, b; c, d] = z	直接用节点造：下标、上下标并存、空位、一般的表，z 带错误标记

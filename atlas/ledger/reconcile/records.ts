@@ -35,6 +35,7 @@
 // directory is koine's; the guard refuses the dispositions of a record of several, review 1 H3).
 
 import { jcs } from '../../shared/ledger/jcs.ts';
+import { ANY_DECISION } from '../../shared/ledger/kinds.ts';
 import { ownerOf } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
@@ -133,7 +134,7 @@ function claimsOf(spec: LedgerSpec, head: Head): Omit<RecordReading, 'path' | 'd
   const reopen: ReopenEntry[] = [];
   const denominators: Record<string, Record<string, number>> = {};
   const findingShape = new RegExp(spec.shapes.finding);
-  const decisionShape = new RegExp(spec.shapes.decision);
+  const decisionShape = new RegExp(ANY_DECISION);
 
   if (kind !== undefined && START_KINDS.has(kind) && task) claims.push({ subject: task, claim: 'start', values: {} });
 
@@ -242,8 +243,11 @@ export function readRecord(spec: LedgerSpec, path: string, head: Head, before?: 
   };
 }
 
-/** The decision numbers an ADR's head concludes (`concludes`), where it may be recorded (DD-222, OD-D287). */
-export function adrConcludes(spec: LedgerSpec, head: Head | undefined): string[] {
-  const decisionShape = new RegExp(spec.shapes.decision);
+/**
+ * The decision numbers an ADR's head concludes (`concludes`), where it may be recorded (DD-222, OD-D287): of any letter
+ * (ANY_DECISION), those `_spec`'s key table does not have yet too, as claimsOf reads a record's `resolves`.
+ */
+export function adrConcludes(_spec: LedgerSpec, head: Head | undefined): string[] {
+  const decisionShape = new RegExp(ANY_DECISION);
   return strList(head?.concludes).filter(d => decisionShape.test(d));
 }

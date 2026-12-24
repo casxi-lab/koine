@@ -78,7 +78,7 @@ def checks(pages, upload, token, commit, container):
     out["pages health"] = status == 200 and json.loads(body) == {"ok": True}
     out["upload health"] = request(upload + "/api/health")[0] == 200
     for path in ("/", "/roadmap", "/data/core.json", "/favicon.svg", "/apple-touch-icon-167x167.png", "/login.html",
-                 "/api/status"):
+                 "/api/status", "/api/live"):
         out[f"{path} refused without the outpost header"] = request(pages + path)[0] == 401
     status, h, _ = request(pages + "/apple-touch-icon.png")
     out["touch icon without the outpost header"] = status == 200 and h.get("content-type") == "image/png"
@@ -87,6 +87,12 @@ def checks(pages, upload, token, commit, container):
                                                      and "'sha256-" in h.get("content-security-policy", ""))
     status, _, body = request(pages + "/api/status", headers=USER)
     out["status with the header"] = status == 200 and set(json.loads(body)) == {"pusher", "current"}
+    # The image runs without a ledger here, so a load from the top has the topics only.
+    status, h, live = request(pages + "/api/live", headers=USER)
+    live = json.loads(live) if status == 200 else {}
+    out["live with the header"] = (set(live) == {"build", "mark", "topics"} and h.get("cache-control") == "private, no-store"
+                                   and live["topics"] == {"status": json.loads(body)}
+                                   and (commit is None or live["build"] == commit))
     status, h, _ = request(pages + "/manifest.webmanifest")
     out["manifest without the outpost header"] = status == 200 and h.get("content-type") == "application/manifest+json"
     status, h, index = request(pages + "/", headers=USER)

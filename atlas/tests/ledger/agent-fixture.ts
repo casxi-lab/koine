@@ -25,6 +25,8 @@ export const spec = JSON.parse(readFileSync(new URL('../fixtures/ledger/spec.jso
  */
 export const KRINO_METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8')
   .replace(/^\| `krino` \| krino \|.*$/m, '| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` |');
+/** The same with kyklo founded (sample values): a project the code names in none of its tables (koine/0.4/A05/T02). */
+export const KYKLO_METADATA = KRINO_METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `G`、`C`、`A`、`F` | `[A-Z]{1}[0-9]{2}` |');
 
 export const A = 'koine/0.3/A05/T00';
 export const ACTOR = { session: 'project', label: 'calculator-12' };

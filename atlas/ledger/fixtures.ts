@@ -1,7 +1,7 @@
 // The ledger's cross-language samples under tests/fixtures/ledger/ (`npm run ledger:fixtures`
 // writes them, tests/ledger/ledger.test.ts checks the files equal what this module gives, and
 // atlas/deploy/tests/test_ledger.py checks the Python server against the same files):
-// - spec.json: the ledger spec of tests/fixtures/lib/metadata.md;
+// - spec.json: the ledger spec of tests/fixtures/lib/metadata.md; server-shapes.json: the shapes of its form for the server's image;
 // - jcs.json: values and their JCS text and SHA-256, or the refusal;
 // - validate.json: events and the status the form check gives (0 accepted, 400 or 413), each the
 //   status the case was written for (validateCases throws when the TypeScript check disagrees);
