@@ -161,7 +161,8 @@ describe('a project founded on the ledger, from its founding commit to its secon
       }
     };
     const walked = (commit: string) => until(`the reconciler and the mirror at ${commit.slice(0, 8)}`, s => s.koine === commit && s.reconcile?.through === commit && s.import?.through === commit);
-    const exported = () => until(`the export of seq ${seq}`, async () => Number((JSON.parse(await git(ready.origin, 'show', 'ledger:HEAD.json')) as { seq: number }).seq) >= seq);
+    /** The export holds the last event stored here (at first: there is one, with the import). */
+    const exported = () => until(`the export of seq ${seq}`, () => git(ready.origin, 'show', 'ledger:HEAD.json').then(x => (JSON.parse(x) as { seq: number }).seq >= Math.max(seq, 1), () => false));
 
     // --- main: a clone that merges pull requests into the temporary koine
     const work = path.join(d, 'pr');
@@ -196,6 +197,7 @@ describe('a project founded on the ledger, from its founding commit to its secon
         for (const s of spies) s.mockRestore();
       }
     };
+    await exported();
     const before = await readings(ready.since);
     /** The errors the extractor gives of `r` and did not give before the founding, and the warnings that name kzeta's numbers. */
     const news = (r: typeof before) => [...r.refs, ...r.errors.filter(x => !before.errors.includes(x)), ...r.warnings.filter(x => /ZD-|OD-Z/.test(x))];
