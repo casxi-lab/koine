@@ -17,8 +17,8 @@ does so only when it gets this lock at once, and a run by hand takes it too, so 
 turn; after one longer than LONG for as long, at most UPLOAD_EVERY, and, when it was not free for SYNC in one piece for
 SYNC_EVERY, for SYNC. Both are ten minutes, more than the time between two of those tries, so one falls into the time after a
 turn of hours too; and a turn makes one bundle, or two when the first has errors (below): the daily start waits for a turn
-of its own. <state>/review.lock is held while the review of the ledger runs, with <state>/lock free but for the updates of
-the site meanwhile.
+of its own. A bundle that waits for its upload goes up before everything is read, whatever that is for. <state>/review.lock
+is held while the review of the ledger runs, with <state>/lock free but for the updates of the site meanwhile.
 
 The checkout may so go forward while an update or the review runs. Neither reads it: this process has loaded all of its
 modules at the start, and the generator and the review run from <state>/atlas, which only prepare_generator moves.
@@ -36,7 +36,8 @@ within ten minutes. The generator ends with it: its group is killed, and when th
 Failures. A failed fetch, generation or upload leaves work/data and the site as they are, is counted and reported as a
 failed run is, at most every COUNT_EVERY, and is tried again: a fetch after LOOK, the rest after UPLOAD_EVERY, and a bundle
 with errors of the repositories as soon as one of them changes. A generator that ended, gave no answer or gave a wrong one
-is started anew the next time; after two such failures in a row the next bundle is made by the one-off command.
+is started anew the next time; after two such failures in a row the next bundle is made by the one-off command. When
+something is due and another process has <state>/lock for LOCKED, that is a failure too.
 
 A generator that stays may be wrong where a new one is not. When a mirror was taken away or cloned anew, it has the old one
 open and finds no object in it, so a new one takes its place before the next bundle. And errors in a bundle it did not read
@@ -53,12 +54,14 @@ is one update after it, and the log says how long each took and how short memory
 took more than PEAK for a bundle is stopped after it, which counts as a failure of it as above, but not as one of the update:
 the bundle is kept. One that held more than HELD between two bundles counts as a day old (below), unless it did so from the
 first: another would hold as much. Neither goes by the resident memory, which is small when memory is short, whatever the
-process holds: the peak is macOS's footprint (peak_footprint), and what is held is the heap and the buffers outside it.
+process holds: the peak is macOS's footprint (peak_footprint), and what is held is the heap and the buffers outside it. This
+process takes some 0.25 GB for the seconds in which it checks the bundle of an upload, whose files it parses, and else 40 MB.
 
 Once a day (RENEW_EVERY), when there is nothing to do, a new generator reads everything at the same commits, and the bundle
-must be the one the old one gave: when it is not, the log names the files, and the new one's is kept. While memory is short
-(memory_pressure, asked every LOOK when one of the two is due) this waits, at most until the generator is RENEW_BY old, and
-so does the review, at most until REVIEW_BY after the last one.
+must be the one the old one gave: when it is not, the log names the files, and the new one's is kept and uploaded. While
+memory is short (memory_pressure, asked every LOOK when one of the two is due) this waits, and so does the review of the
+ledger. Both wait for the updates too, but not for ever: when the generator is RENEW_BY old, or the last review ended
+REVIEW_BY ago, they go first (`renewal_late`, `review_late`). The review then runs beside the updates, as always.
 """
 
 import calendar
@@ -314,7 +317,7 @@ def differing(a, b):
 
 # The bundle in work/data: what it was made of (`at`, a Ready), the head of each repository it read, what last-push.json
 # says of the ledger beside its upload, and its manifest_digest.
-Made = collections.namedtuple("Made", "at repos carries manifest")
+Made = collections.namedtuple("Made", "at repos carries manifest schema")
 
 
 class Resident:
@@ -324,6 +327,7 @@ class Resident:
     COUNT_EVERY = 540  # seconds a failure is not counted again: one run in ten minutes counted once
     RENEW_EVERY, RENEW_BY = 24 * 3600, 3 * 24 * 3600
     REVIEW_BY = 24 * 3600
+    LOCKED = 3600  # seconds another may have the lock before that counts as a failure
     PEAK = 3072  # MB a generator may take: 2,530 at most on a runner of the CI
     HELD = 950  # MB of heap and buffers it may hold between two bundles: 415 to 650 there, of 0.9 to 1.25 GB; so 1.5 GB in all
     CONFIRM_EVERY = 3600  # from the end of a reading for new errors to the start of the next
@@ -342,12 +346,14 @@ class Resident:
         self.generator = self.answer = None
         self.weight = None  # of the generator: "light", once it held less than HELD, then "grown"; or "heavy" from the first
         self.mirrors = None  # the mirrors the generator started with (pusher.mirrors_id)
+        self.why = "the first of this pusher"  # why the next generator is started
         self.seen = None  # what the remotes and the server hold, as far as known (pusher.Seen)
         self.at, self.resident = None, False  # what the mirrors and the checkout hold (Ready), and whether that has SERVE
         self.made, self.pending = None, False  # the bundle in work/data, and whether it is to be uploaded
         self.rung, self.since = set(), None  # the repositories to fetch for the wakes, and when the first came
         self.look_at = self.look_all_at = self.free_at = self.update_at = self.full_at = self.review_at = clock()
         self.ended = self.roomy = clock()  # the end of the last turn, and of the last SYNC seconds without one
+        self.locked_at = None  # since when another has the lock while something is due
         self.ask_at, self.short = clock(), False  # when to ask next how short memory is, and the last answer
         self.upload_at = clock() + self.since_upload()
         self.rejected, self.rejected_until = None, 0  # what a bundle with errors was made of
@@ -425,7 +431,7 @@ class Resident:
             self.review.abandon()
             self.review_lock.close()
             self.review = None
-        self.stop_generator()
+        self.stop_generator("the pusher ends")
         self.bell.close()
 
     def once(self, message):
@@ -446,22 +452,30 @@ class Resident:
         if now >= self.look_all_at and (not rung or self.seen is None):
             self.attempt("look", self.look_all)
         elif now >= self.look_at and not rung and self.seen is not None:
-            self.attempt("look", self.look_koine)
+            self.attempt("look at koine", self.look_koine)  # not "look": it does not end a failure of the look at everything
         if self.clock() < self.free_at:
             return
-        if self.review_over() or self.update_due() or self.upload_due():
+        if self.review_late():
+            turn, given = self.attempt, ("review", self.start_review)
+        elif self.renewal_late():
+            turn, given = self.attempt, ("update", self.renew)
+        elif self.review_over() or self.update_due() or self.upload_due():
             turn, given = self.turn, ()
         elif self.renewal_due():
             turn, given = self.attempt, ("update", self.renew)
         elif self.review_due():
             turn, given = self.attempt, ("review", self.start_review)
         else:
+            self.unlocked()
             return
         held = self.p.lock()
         if held is None:
             self.once("another pusher run holds the lock")
+            self.locked_at = self.clock() if self.locked_at is None else self.locked_at
+            if self.clock() - self.locked_at >= self.LOCKED:
+                self.attempt("lock", self.locked_out)
             return
-        self.told.discard("another pusher run holds the lock")
+        self.unlocked()
         began = self.clock()
         if began - self.ended >= self.SYNC:
             self.roomy = began
@@ -471,6 +485,15 @@ class Resident:
             held.close()
             self.ended = self.clock()
             self.free_at = self.ended + self.free_for(self.ended - began)
+
+    def locked_out(self):
+        raise PushError(f"another process has {self.p.state / 'lock'} for an hour or longer: nothing is fetched, made or uploaded")
+
+    def unlocked(self):
+        """Nobody else keeps this pusher from what is due."""
+        self.told.discard("another pusher run holds the lock")
+        self.failed.discard("lock")
+        self.locked_at = None
 
     def free_for(self, took):
         """How long the lock is left free after a turn that held it `took` seconds."""
@@ -526,8 +549,10 @@ class Resident:
         now = self.clock()
         self.look_at, self.look_all_at = now + self.LOOK, now + self.LOOK_ALL
         if self.made is not None and self.rejected is None and not self.wanted():
-            self.pending = not self.on_site(self.at)  # another bundle may have been put there since
-        self.failed.discard("look")
+            # Another bundle may have been put there since. When not, the one here may still have to go up: what the daily start
+            # corrected is of the same commits as what is there. So only an upload ends that; it may be one too many.
+            self.pending = self.pending or not self.on_site(self.at)
+        self.failed -= {"look", "look at koine"}
         self.succeeded()
 
     def look_koine(self):
@@ -565,7 +590,7 @@ class Resident:
         if self.rejected == (at.heads, at.ledger, at.generator, digest) and self.clock() < self.rejected_until:
             return False
         if made is None:
-            return self.resident or not self.on_site(at)
+            return self.resident or self.pending or not self.on_site(at)
         return (made.at.generator != at.generator or made.at.ledger != at.ledger or made.carries["review"] != digest
                 or any(at.heads.get(key) != head for key, head in made.repos.items() if key in self.p.sources))
 
@@ -602,11 +627,9 @@ class Resident:
         took = self.clock() - began
         self.update_at = self.clock() + self.UPLOAD_EVERY  # until it is made
         cloned = self.generator is not None and self.mirrors != mirrors
-        if cloned:
-            p.log("a mirror was taken away or cloned anew: a new generator reads everything")
-            self.stop_generator()
-        if self.generator is None or self.generator.commit != seen.generator:
-            self.stop_generator()
+        if cloned or self.generator is None or self.generator.commit != seen.generator:
+            self.upload_first()
+            self.stop_generator("a mirror was taken away or cloned anew" if cloned else "the server has another commit")
             atlas = p.prepare_generator(seen.generator)
         else:
             atlas = self.generator.atlas
@@ -629,7 +652,8 @@ class Resident:
                 doubted = self.answer["errors"]
                 p.log(f"{e}; it was not read from nothing, so a new generator reads everything at the same commits")
                 self.told.discard(UNCONFIRMED)
-                self.stop_generator()
+                self.upload_first()
+                self.stop_generator("the errors of the last one's bundle")
                 try:
                     self.at = at = at._replace(atlas=p.prepare_generator(at.generator))
                     root, carries = self.extract(one_off)
@@ -644,7 +668,7 @@ class Resident:
             raise
         except (PushError, OSError):
             if not one_off:
-                self.stop_generator()
+                self.stop_generator("the last one failed")
                 self.crashes += 1
             raise
         finally:
@@ -652,8 +676,9 @@ class Resident:
         self.rejected = self.confirmed = None
         self.told.discard(UNCONFIRMED)
         manifest = json.loads((root / MANIFEST).read_text())
-        self.made = Made(at, {r["key"]: r["head"] for r in manifest["repos"]}, carries, manifest_digest(root))
-        self.pending = not self.on_site(at)
+        self.made = Made(at, {r["key"]: r["head"] for r in manifest["repos"]}, carries, manifest_digest(root),
+                         manifest.get("schema"))
+        self.pending = self.pending or not self.on_site(at)
         if doubted:
             p.log("the errors of the bundle before were the generator's own: a new one gives none at the same commits; "
                   f"{len(doubted)} error(s): {'; '.join(doubted[:5])}")
@@ -667,7 +692,7 @@ class Resident:
         if peak <= self.PEAK:
             return 0
         self.p.log(f"the generator took {peak:.0f} MB at its peak, more than {self.PEAK}: it is stopped, and that counts as a failure of it")
-        self.stop_generator()
+        self.stop_generator("the last one took more than its limit")
         return self.crashes + 1
 
     def weigh(self, held):
@@ -686,6 +711,7 @@ class Resident:
             self.generator = Generator(at.atlas, at.generator, {**p.env, **GIT_ENV, "CASXI_REPOS": str(p.state / "repos")},
                                        p.state / "generator.log", self.serve)
             self.mirrors = p.mirrors_id()
+            p.log(f"starting a generator of atlas {at.generator[:12]}, which reads everything: {self.why}")
             self.generator.start()
             self.started, self.weight = self.clock(), None
             self.told.discard(RENEWAL_WAITS)
@@ -742,18 +768,26 @@ class Resident:
         return (f", reading {a['ms'] / 1000:.1f} s, writing {a['write'] / 1000:.1f} s): {a['mode']}{why}; {count('read')} read, "
                 f"{count('reused')} reused, {a['compared']} compared{files}; generator {memory['rss']:.0f} MB, peak {memory['peak']:.0f} MB{rest}")
 
-    def stop_generator(self):
+    def stop_generator(self, why):
+        """Stop the generator, if there is one. `why`: what the log says when the next one starts."""
         if self.generator is not None:
             self.generator.stop()
-            self.generator = None
+            self.generator, self.why = None, why
 
     # Once a day -----------------------------------------------------------------------------
 
     def renewal_due(self):
-        """Whether the generator is a day old and there is nothing to do. Not while a bundle is rejected: a day-old one is
-        then replaced when the errors come again (`doubtful`)."""
-        return (self.generator is not None and self.made is not None and self.review is None and self.rejected is None
-                and not self.wanted() and self.day_old())
+        """Whether the generator is a day old and there is nothing to do."""
+        return self.renewable() and not self.wanted() and not self.pending and self.day_old()
+
+    def renewal_late(self):
+        """Whether the generator is RENEW_BY old. Not before an update that replaces it anyway."""
+        return self.renewable() and self.clock() - self.started >= self.RENEW_BY and self.seen.generator == self.at.generator
+
+    def renewable(self):
+        """Not beside the review, for the memory of both. Nor while a bundle is rejected: a day-old generator is then replaced
+        when the errors come again (`doubtful`)."""
+        return self.generator is not None and self.made is not None and self.review is None and self.rejected is None
 
     def day_old(self):
         """Whether the generator is due to be replaced, by its age or because it has grown over HELD. Not while memory is
@@ -768,13 +802,14 @@ class Resident:
 
     def renew(self):
         """A new generator, which reads everything at the same commits: its bundle against the one there."""
-        p, since, work = self.p, self.clock(), self.p.state / "work"
-        ours = manifest_digest(work / "data") == self.made.manifest
-        self.stop_generator()
+        p, work, what = self.p, self.p.state / "work", "the limit at rest" if self.weight == "grown" else "the daily start"
+        self.upload_first()
+        since, ours = self.clock(), self.made is not None and manifest_digest(work / "data") == self.made.manifest
+        self.stop_generator(what)
         self.update_at = self.clock() + self.UPLOAD_EVERY  # after a failure
         self.at = self.at._replace(atlas=p.prepare_generator(self.at.generator))
         pending = self.pending
-        self.make("the limit at rest" if self.weight == "grown" else "the daily start", since, 0)
+        self.make(what, since, 0)
         self.update_at = self.clock()
         try:
             files = differing(work / "last" / "data", work / "data") if ours else []
@@ -796,7 +831,13 @@ class Resident:
             return 0
 
     def upload_due(self):
-        return self.pending and self.clock() >= self.upload_at
+        return self.pending and self.made is not None and self.clock() >= self.upload_at
+
+    def upload_first(self):
+        """Before everything is read, which can take hours: the bundle that waits for its ten minutes. Nothing waits for it when
+        that fails, and it stays when the server has another schema by now."""
+        if self.pending and self.made is not None and self.made.schema == self.seen.info.get("schema"):
+            self.attempt("upload", self.upload)
 
     def upload(self):
         p, made = self.p, self.made
@@ -809,8 +850,8 @@ class Resident:
         try:
             p.deliver(root, self.seen.info.get("schema"), made.at.heads, made.at.generator, read_token(p.env), carries=made.carries)
         except InvalidBundle:
-            self.stop_generator()
-            self.made, self.pending, self.update_at = None, False, self.clock() + self.UPLOAD_EVERY
+            self.stop_generator("the last one's bundle was invalid")
+            self.made, self.update_at = None, self.clock() + self.UPLOAD_EVERY  # the next one goes up in its place
             raise
         self.pending = False
         self.upload_at = self.clock() + self.UPLOAD_EVERY
@@ -819,19 +860,28 @@ class Resident:
 
     # The periodic review of the ledger --------------------------------------------------------
 
+    def review_wanted(self):
+        """Whether it is time for the review, as in one run, and none runs."""
+        return (self.review is None and self.at is not None and self.clock() >= self.review_at
+                and self.p.review_due(self.at.ledger, self.at.generator))
+
     def review_due(self):
-        """Whether the review starts, as in one run: when it is due, no update is, and the last one did not fail. Not while
-        memory is short, unless the last review ended REVIEW_BY ago."""
-        p, at, now = self.p, self.at, self.clock()
-        if (self.review is not None or at is None or now < self.review_at or self.failed - {"review"} or self.update_due()
-                or not p.review_due(at.ledger, at.generator)):
+        """Whether the review starts: when there is no update to make, the last one did not fail and memory is not short."""
+        if not self.review_wanted() or self.failed - {"review", "look", "lock"} or self.update_due():
             return False
-        ended = parse_stamp(p.review_state().get("time"))
-        if ended is not None and 0 <= p.clock() - ended < self.REVIEW_BY and self.memory_short():
+        if parse_stamp(self.p.review_state().get("time")) is not None and self.memory_short():
             self.once(REVIEW_WAITS)
             return False
-        self.told.discard(REVIEW_WAITS)
         return True
+
+    def review_late(self):
+        """Whether it starts all the same: the last one ended REVIEW_BY ago, or there was none. Not before an update to another
+        commit of the server, which would wait for its end."""
+        if not self.review_wanted() or self.seen.generator != self.at.generator:
+            return False
+        last = self.p.review_state()
+        ended = parse_stamp(last.get("time"))
+        return not last if ended is None else not 0 <= self.p.clock() - ended < self.REVIEW_BY
 
     def start_review(self):
         p = self.p
@@ -849,6 +899,7 @@ class Resident:
             lock.close()
             raise PushError(f"the review did not start: {e}") from None
         self.review, self.reviewing, self.review_lock = review, at, lock
+        self.told.discard(REVIEW_WAITS)
 
     def review_over(self):
         return self.review is not None and self.review.done.is_set()

@@ -2,6 +2,7 @@
 is moved by its own waits, so nothing here waits for a minute to pass: a test's script is resumed after the seconds it
 yields. The generator is a stand-in in this process, or, for its protocol, a script in place of tsx."""
 
+import contextlib
 import importlib
 import io
 import json
@@ -130,6 +131,18 @@ class ResidentTest(unittest.TestCase):
 
     def uploads(self):
         return len(self.lines("uploaded"))
+
+    def whys(self):
+        """Why each generator was started, by the log."""
+        return [line.partition(", which reads everything: ")[2] for line in self.lines("starting a generator of atlas ")]
+
+    def astray(self, r):
+        """The bundle in place is one of a generator that went astray, which the pusher takes for right."""
+        data = self.state / "work" / "data"
+        files = {f.relative_to(data).as_posix(): f.read_bytes() for f in data.rglob("*.json") if f.name != "manifest.json"}
+        manifest = json.loads((data / "manifest.json").read_text())
+        write_bundle(data, {**files, "backlinks.json": b'{"astray":[]}'}, build_head=manifest["buildHead"], repos=manifest["repos"])
+        r.made = r.made._replace(manifest=resident.manifest_digest(data))
 
 
 class TurnTest(ResidentTest):
@@ -306,6 +319,44 @@ class TurnTest(ResidentTest):
         self.assertEqual((len(turns), len(self.started), "from the daily start" in self.lines("generated in")[-1]), (2, 2, True))
         self.assertGreaterEqual(turns[1][0] - turns[0][1], 600)
 
+    def test_a_repository_that_cannot_be_read_counts_though_koine_goes_on(self):
+        def script(r):
+            look = self.p.look
+            yield 1
+            self.p.look = lambda *args: (_ for _ in ()).throw(PushError("git ls-remote --heads exited 128"))
+            for n in range(8):
+                self.push(f"build {n + 2}")
+                yield 300
+            # Four looks at everything failed; those at koine, and the uploads, did not.
+            self.assertEqual((self.store.pusher_status()["failures"], self.uploads() >= 4), (4, True))
+            self.p.look = look
+            yield 700
+            self.assertEqual((self.store.pusher_status()["failures"], (self.state / "failures.json").exists()), (0, False))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), ["FAILED git ls-remote --heads exited 128"] * 4)
+
+    def test_a_lock_another_has_for_an_hour_is_a_failure(self):
+        def script(r):
+            yield 1
+            held = self.p.lock()
+            head = self.push("build two")
+            yield 3600  # the change is seen after a minute
+            self.assertEqual((self.lines("FAILED"), len(self.lines("another pusher run holds the lock"))), ([], 1))
+            yield 1200
+            self.assertEqual(self.store.pusher_status()["failures"], 3)
+            held.close()
+            yield 10
+            self.assertEqual((self.served_head(), self.store.pusher_status()["failures"], r.failed), (head, 0, set()))
+            held = self.p.lock()  # and from the start again
+            self.push("build three")
+            yield 3600
+            held.close()
+            yield 10
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), [f"FAILED another process has {self.state / 'lock'} for an hour or longer: nothing is fetched, made or uploaded"] * 3)
+
     def test_one_stays_and_a_second_leaves(self):
         def script(r):
             yield 1
@@ -372,6 +423,8 @@ class GeneratorsTest(ResidentTest):
             self.assertEqual((self.p.one_off, self.stopped, self.store.current().meta["generator"]), (1, 2, COMMIT))
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual(self.lines("starting a generator"), [f"starting a generator of atlas {commit[:12]}, which reads everything: {why}" for commit, why in
+                                                              ((COMMIT, "the first of this pusher"), (OTHER, "the server has another commit"))])
 
     def test_a_generator_that_fails_is_replaced_and_twice_in_a_row_passed_over(self):
         def script(r):
@@ -396,6 +449,7 @@ class GeneratorsTest(ResidentTest):
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         self.assertEqual(self.lines("FAILED"), ["FAILED the resident generator ended (exit -9) without an answer", "FAILED the resident generator failed: TypeError: x"])
+        self.assertEqual(self.whys(), ["the first of this pusher", "the last one failed", "the last one failed"])
 
     def test_a_bundle_with_errors_changes_nothing_until_main_does(self):
         def script(r):
@@ -502,6 +556,8 @@ class GeneratorsTest(ResidentTest):
 
         # Short of memory too.
         self.assertEqual(self.play(script, pressure=lambda: 2), 0, self.out.getvalue())
+        again = "the errors of the last one's bundle"
+        self.assertEqual(self.whys(), ["the first of this pusher", again, again, "the last one failed"])
         self.assertEqual(self.lines("FAILED"), ["FAILED the resident generator ended (exit -9) without an answer"])
         self.assertEqual(self.lines("the bundle has")[0], "the bundle has 7 error(s): error: doc-unreadable: docs/0.md; it was not read from "
                          "nothing, so a new generator reads everything at the same commits")
@@ -540,7 +596,70 @@ class GeneratorsTest(ResidentTest):
             self.assertEqual((len(self.asked), len(self.started)), (6, 5))
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
-        self.assertEqual((len(self.lines("a mirror was taken away or cloned anew")), self.lines("FAILED")), (4, []))
+        self.assertEqual((self.whys(), self.lines("FAILED")), (["the first of this pusher", *["a mirror was taken away or cloned anew"] * 4], []))
+
+    def test_a_bundle_that_waits_goes_up_before_everything_is_read(self):
+        there = []  # the uploads when a new generator begins
+
+        def script(r):
+            made = r.generate
+
+            def generate(*args):
+                if len(there) < len(self.started) - 1:
+                    there.append((self.served_head(), self.uploads()))
+                    self.clock.t += 3000
+                made(*args)
+
+            def change():
+                head = self.push(f"at {self.clock.t}")
+                r.bell.ring("casxi-build", self.clock())
+                return head
+
+            r.generate = generate
+            yield 1
+            one = change()
+            yield 10
+            self.assertEqual((self.head(), self.uploads()), (one, 1))  # made, and waits for its ten minutes
+            shutil.rmtree(self.state / "repos" / "krepi")
+            change()
+            yield 10
+            self.assertEqual(there, [(one, 2)])
+            yield 1000
+            self.assertEqual(self.uploads(), 3)
+            two = change()
+            yield 10
+            self.faults = [{"errors": ["error: x"]}]
+            change()
+            yield 10
+            self.assertEqual(there[1:], [(two, 4)])
+            yield 1000
+            # One that is refused holds nothing up.
+            change()
+            yield 10
+            deliver = self.p.deliver
+            self.p.deliver = lambda *args, **kw: (_ for _ in ()).throw(PushError("upload refused: 503"))
+            shutil.rmtree(self.state / "repos" / "krepi")
+            last = change()
+            yield 10
+            self.p.deliver = deliver
+            self.assertEqual((len(there), self.head(), self.lines("FAILED")), (3, last, ["FAILED upload refused: 503"]))
+            yield 1300
+            self.assertEqual((self.served_head(), self.store.pusher_status()["failures"]), (last, 0))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
+    def test_the_daily_start_waits_for_the_upload(self):
+        def script(r):
+            yield 995
+            r.upload_at = self.clock() + 300  # the last one was five minutes ago
+            head = self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 200
+            self.assertEqual((self.head(), len(self.started), self.uploads()), (head, 1, 1))
+            yield 120
+            self.assertEqual((self.served_head(), len(self.started), self.uploads()), (head, 2, 2))
+
+        self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
 
     def test_an_answer_of_another_version(self):
         self.faults = [{"errors": None}, {"leaves": None}]
@@ -569,17 +688,48 @@ class GeneratorsTest(ResidentTest):
             yield 10
             self.assertEqual((len(self.started), self.stopped, self.uploads(), self.lines("the bundle of a new")), (2, 1, 1, []))
             # A reader that went astray: what the new one reads is kept, and uploaded.
-            data = self.state / "work" / "data"
-            files = {f.relative_to(data).as_posix(): f.read_bytes() for f in data.rglob("*.json") if f.name != "manifest.json"}
-            manifest = json.loads((data / "manifest.json").read_text())
-            write_bundle(data, {**files, "backlinks.json": b'{"astray":[]}'}, build_head=manifest["buildHead"], repos=manifest["repos"])
-            r.made = r.made._replace(manifest=resident.manifest_digest(data))
+            self.astray(r)
             yield 1001
-            self.assertEqual((len(self.started), self.uploads(), (data / "backlinks.json").read_bytes()), (3, 2, b"{}"))
+            self.assertEqual((len(self.started), self.uploads(), (self.state / "work" / "data" / "backlinks.json").read_bytes()), (3, 2, b"{}"))
 
         self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
         self.assertEqual(self.lines("the bundle of a new"), ["the bundle of a new generator at the same commits differs from the last one, and is kept; 1 file(s): backlinks.json"])
         self.assertIn("from the daily start", self.lines("generated in")[1])
+        self.assertEqual(self.whys(), ["the first of this pusher", "the daily start", "the daily start"])
+
+    def test_what_a_daily_start_of_ten_minutes_corrects_is_uploaded(self):
+        def script(r):
+            made = r.generate
+
+            def generate(*args):
+                self.clock.t += 1500  # the next look at everything comes before the lock has been free as long
+                r.RENEW_EVERY = DAY
+                made(*args)
+
+            yield 700
+            self.astray(r)
+            r.generate = generate
+            yield 3500
+            self.assertEqual((len(self.started), self.uploads(), len(self.lines("the bundle of a new generator"))), (2, 2, 1))
+            self.assertFalse(r.pending)
+
+        self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
+
+    def test_it_goes_before_the_updates_when_the_generator_is_three_days_old(self):
+        def script(r):
+            made = r.generate
+
+            def generate(*args):
+                self.clock.t += 700
+                made(*args)
+
+            r.generate = generate
+            for n in range(8):  # a change whenever the lock is free again, and memory is short
+                self.push(f"build {n + 2}")
+                yield 600
+            self.assertEqual((self.whys(), len(self.lines("generated in")) > 5), (["the first of this pusher", "the daily start"], True))
+
+        self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 6000}), 0, self.out.getvalue())
 
     def test_the_new_one_waits_while_memory_is_short_for_three_days_at_most(self):
         short, asked = [2], []
@@ -635,6 +785,7 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual(self.lines("the generator took"), [f"the generator took {peak} MB at its peak, more than 3072: it is stopped, and that "
                                                             "counts as a failure of it" for peak in (3073, 3500)])
         self.assertEqual((self.lines("FAILED"), (self.state / "failures.json").exists()), ([], False))
+        self.assertEqual(self.whys(), ["the first of this pusher", *["the last one took more than its limit"] * 2])
 
     def test_one_that_has_grown_is_replaced_when_there_is_nothing_to_do(self):
         short = [2]
@@ -650,7 +801,7 @@ class GeneratorsTest(ResidentTest):
                 change(heap)
                 yield 10
                 self.assertEqual((len(self.started), len(self.lines("the generator held"))), (1, said))
-            yield 300
+            yield 700  # until the last one is uploaded, and longer
             self.assertEqual((len(self.started), len(self.lines(resident.RENEWAL_WAITS))), (1, 1))
             short[0] = 1
             yield 70
@@ -664,6 +815,7 @@ class GeneratorsTest(ResidentTest):
 
         self.assertEqual(self.play(script, pressure=lambda: short[0]), 0, self.out.getvalue())
         self.assertRegex(self.lines("generated in")[1], ", at rest before 950 MB of heap and buffers; memory pressure 2$")
+        self.assertEqual(self.whys(), ["the first of this pusher", "the limit at rest"])
         self.assertEqual([line.rpartition(": ")[2] for line in self.lines("the generator held 951 MB")],
                          ["a new one takes its place when there is nothing to do", "it did from the first, so it stays"])
 
@@ -871,6 +1023,30 @@ class ReviewTest(ResidentTest):
 
         self.assertEqual(self.play(script, pressure=lambda: short[0], reviews=True, settings={"TICK": 600, "LOOK": 1800, "LOOK_ALL": 7200, "RENEW_EVERY": 99 * HOUR}), 0, self.out.getvalue())
 
+    def test_it_goes_before_the_updates_when_the_last_one_is_a_day_old(self):
+        def script(r):
+            made, ran = r.generate, []
+            review = self.p.run_review
+            self.p.run_review = lambda *args: ran.append(self.clock.t) or review(*args)
+
+            def generate(*args):
+                self.clock.t += 900
+                made(*args)
+
+            r.generate, began = generate, self.clock.t
+            for _ in range(15):  # a change of main and of the ledger whenever the lock is free again, and memory is short
+                self.push(f"at {self.clock.t}")
+                self.export()
+                yield 600
+                if r.review is not None:
+                    self.assertTrue(r.review.done.wait(20))
+            # The first one, and one more when that is as old as it may be; the updates go on beside it.
+            self.assertEqual(len(ran), 2)
+            self.assertTrue(4 * HOUR <= ran[1] - ran[0] <= 5 * HOUR, [t - began for t in ran])  # a turn is 25 minutes
+            self.assertGreater(len(self.lines("generated in")), 10)
+
+        self.assertEqual(self.play(script, pressure=lambda: 2, reviews=True, settings={"TICK": 5, "REVIEW_BY": 4 * HOUR}), 0, self.out.getvalue())
+
     def test_a_result_the_generator_refuses_is_left_out(self):
         (self.state / "review").mkdir(parents=True)
         (self.state / "review" / "review.json").write_text("{")
@@ -919,11 +1095,13 @@ class MeasureTest(ResidentTest):
 
         self.p.run_cmd = run_cmd
         rows = io.StringIO()
-        driver = measure_wake.Driver(self.p, SimpleNamespace(rounds=2, seed=1, pressure=2), rows)
+        driver = measure_wake.Driver(self.p, SimpleNamespace(rounds=2, seed=1, pressure=2, gap=0.3), rows)
         short = iter([4, 4])  # at the first change: it waits for the level it may measure at
         driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 2 if driver.made is None or driver.pending else next(short, 2)
         self.faults = [{}, {"errors": ["error: x"]}]
+        began = time.monotonic()
         self.assertEqual(driver.run(), 0, self.out.getvalue())
+        self.assertGreater(time.monotonic() - began, 4 * 0.3)
         head, *lines = [line.split("\t") for line in rows.getvalue().splitlines()]
         self.assertEqual((head, [line[1:3] for line in lines]), (measure_wake.COLUMNS, [[name, there[:8]] for name, _, there, _ in made]))
         self.assertEqual((self.lines("waiting"), {line[head.index("pressure")] for line in lines}), (["waiting: the memory pressure is above 2"], {"2"}))
@@ -1011,7 +1189,8 @@ class BellTest(unittest.TestCase):
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
             s.connect(str(self.bell.path))
             s.sendall(said)
-            s.shutdown(socket.SHUT_WR)
+            with contextlib.suppress(OSError):  # macOS: not connected, when the pusher has read it and closed by now
+                s.shutdown(socket.SHUT_WR)
         self.assertTrue(self.bell.rung.wait(20))
 
     def test_a_connection_wakes_whatever_it_says(self):

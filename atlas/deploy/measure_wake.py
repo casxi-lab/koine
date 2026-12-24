@@ -13,11 +13,17 @@ the seed gives. They are commits made in the mirrors before the first is measure
 files, and every main is ahead of the last one, as a real one is: none makes the generator read everything (`history`). The
 merges that take a change back are read in the same way and not counted.
 
-For each: wait until the lock is free again and memory is not shorter than `--pressure` says (macOS's level: 1 not short, 2
-short, 4 very; until then it waits, and says so), note the load, the pressure and the swap in use, wake the pusher through its socket, and take the time from before the call to the
-moment the bundle is in place. In between the pusher fetches from GitHub, as always; then the mirrors' `main` is put at the
-commit of the change, and `ledger` back at the export of the start. There are no looks, uploads (after the first bundle),
-reviews and daily starts meanwhile, and a bundle with errors counts (a change may break a link), with their number in its row.
+For each: leave the pusher alone for `--gap` seconds, wait until the lock is free again and memory is not shorter than
+`--pressure` says (macOS's level: 1 not short, 2 short, 4 very; until then it waits, and says so), note the load, the pressure
+and the swap in use, wake the pusher through its socket, and take the time from before the call to the moment the bundle is in
+place. In between the pusher fetches from GitHub, as always; then the mirrors' `main` is put at the commit of the change, and
+`ledger` back at the export of the start. There are no looks, uploads (after the first bundle), reviews and daily starts
+meanwhile, and a bundle with errors counts (a change may break a link), with their number in its row.
+
+Two things make the times shorter than those of the installed pusher. Without a gap two wakes are some ten seconds apart, so
+the generator's memory is still there; between two merges are minutes, in which macOS may put it away when memory is short,
+and it is read back first. `--gap 300` shows what that takes. And the fetch asks GitHub, but mostly finds nothing new there, as
+the commits are made here: what a real one downloads and unpacks is not in the times.
 
 Prints the 50th and the 95th percentile (nearest rank: of 40, the 20th and the 38th) and the median of each change. It runs at
 Nice 10, as launchd runs the pusher. On the shared Mac it is a heavy task: run it through heavy.sh.
@@ -100,14 +106,14 @@ class Measured(Pusher):
 
 
 class Driver(Resident):
-    LOOK = LOOK_ALL = UPLOAD_EVERY = RENEW_EVERY = NEVER
+    LOOK = LOOK_ALL = UPLOAD_EVERY = RENEW_EVERY = RENEW_BY = NEVER
 
     def __init__(self, pusher, args, out):
         super().__init__(pusher, wait=self.go_on)
         self.args, self.rows, self.out, self.errors, self.fetch = args, [], out, 0, 0
         self.script = self.measure()
 
-    def review_due(self):
+    def review_wanted(self):
         return False
 
     def judge(self, errors):
@@ -134,12 +140,15 @@ class Driver(Resident):
         if self.answer is None:
             raise RuntimeError(f"atlas {self.at.generator[:12]} has no {self.serve}")
         names = order(p.git("show", f"{p.pins[KOINE]}:{CASES}", cwd=p.state / "repos" / KOINE), self.args.rounds, self.args.seed)
-        p.log(f"making {len(names)} changes")
+        p.log(f"making {len(names)} changes, each {self.args.gap:g} s or more after the last bundle")
         lines = p.run_cmd([str(self.at.atlas / "node_modules" / ".bin" / "tsx"), "ci/wake-cases.ts", str(p.state / "index"), *names],
                           cwd=self.at.atlas, env={"CASXI_REPOS": str(p.state / "repos")}).splitlines()
         print("\t".join(COLUMNS), file=self.out, flush=True)
         for n, line in enumerate(lines, 1):
             case, key, commit, undo = line.split("\t")
+            until = self.clock() + self.args.gap
+            while self.clock() < until:
+                yield
             yield from self.quiet()
             before = [f"{os.getloadavg()[0]:.1f}", self.pressure(), swap_used()]
             seconds = yield from self.change(key, commit)
@@ -179,6 +188,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--pressure", type=int, choices=(1, 2, 4), default=1, help="the highest memory pressure to measure at")
+    ap.add_argument("--gap", type=float, default=0, help="seconds to leave the pusher alone before each change")
     ap.add_argument("--generator", help="the atlas commit that generates (default: this checkout's HEAD)")
     args = ap.parse_args(argv)
     work = args.work.resolve()

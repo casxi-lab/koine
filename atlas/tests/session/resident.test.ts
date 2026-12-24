@@ -6,14 +6,14 @@
 // - the spec page has another name for a column.
 // The three are here and not in deploy/tests, whose job has no node_modules.
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bundleHashes } from '../../ci/incremental.ts';
 import { commitFiles, git, GIT_ENV, tempDir } from '../lib/temp-repo.ts';
 import { oneRun, RENAMED, RUN_ENV, smallKoine, SPEC } from './small-koine.ts';
@@ -70,6 +70,10 @@ async function wake(): Promise<string> {
 
 const sentence = (n: number) => commitFiles(koine, { 'docs/a.md': `# A\n\n第 ${n} 句话。\n` }, `sentence ${n}`);
 const head = () => git(koine, 'rev-parse', 'HEAD').trim();
+/** The processes that run now; one that ended and that nobody has waited for yet does not. */
+const running = () => execFileSync('ps', ['-A', '-o', 'pid=,ppid=,pgid=,stat='], { encoding: 'utf8' }).trim().split('\n')
+  .map(line => line.trim().split(/\s+/)).filter(([, , , stat]) => !stat.startsWith('Z'))
+  .map(([pid, ppid, pgid]) => ({ pid: Number(pid), ppid: Number(ppid), pgid: Number(pgid) }));
 /** How many documents the line says were read, when it says that none was given again. */
 const allRead = (line: string) => Number(/, doc (\d+) read and 0 reused[,;]/.exec(line)?.[1]);
 
@@ -127,8 +131,13 @@ describe('the pusher that stays', () => {
   });
 
   it('ends at a stop signal, and leaves nothing behind', LIMIT, async () => {
+    // The generator is a group of processes: tsx, which the pusher started, and what that started.
+    const first = running().find(p => p.ppid === pusher!.pid && p.pid === p.pgid)?.pid;
+    const group = () => running().filter(p => p.pgid === first).map(p => p.pid);
+    expect(group().length).toBeGreaterThan(1);
     pusher!.kill('SIGTERM');
     expect((await ended)[0]).toBe(128 + 15);
+    await vi.waitFor(() => expect(group()).toEqual([]), { timeout: 20_000, interval: 100 });
     expect(log.at(-1)).toMatch(/stopped by SIGTERM; killed the commands it was waiting on$/);
     expect(existsSync(join(state, 'wake.sock'))).toBe(false);
   });

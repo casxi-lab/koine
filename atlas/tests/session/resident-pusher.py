@@ -29,7 +29,7 @@ class Woken(Resident):
     LOOK = LOOK_ALL = 10**6
     UPLOAD_EVERY, COUNT_EVERY, FREE, TICK = 1, 0, 0.1, 0.1
 
-    def review_due(self):
+    def review_wanted(self):
         return False
 
 

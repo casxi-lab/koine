@@ -845,29 +845,32 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
    **What to look at.** Two moments, each read in `~/Library/Logs/atlas-pusher.log`:
 
-   1. *The merge.* A run that is going on ends first, then this checkout goes forward, then launchd starts the new code: ten
-      minutes after the run's end at the latest, 15 with the checkout's turn. Good: `launchctl print gui/$(id -u)/atlas-pusher`
-      gives a `pid` that stays the same from one look to the next, and `<state>/wake.sock` is there. The start itself logs
-      nothing. With the older image every update still says `generating with atlas …` and ends in `: one-off command; memory
-      pressure …`, and takes as long as before.
+   1. *The merge.* A run that is going on ends first, then this checkout goes forward, then launchd starts the new code:
+      usually ten to fifteen minutes after the run's end. When launchd starts the next run before the checkout had its turn
+      (it tries every five to six minutes), that is one more run of the old code, which takes hours while memory is short.
+      Good: `launchctl print gui/$(id -u)/atlas-pusher` gives a `pid` that stays the same from one look to the next, and
+      `<state>/wake.sock` is there. The start itself logs nothing. With the older image every update still says `generating
+      with atlas …` and ends in `: one-off command; memory pressure …`, and takes as long as before.
    2. *The image of a commit with `extractor/serve.ts`*, pinned as in item 1. Within ten minutes, or after the update and the
-      review that are running, the log says `npm ci for atlas <commit>` if the lockfile changed, and nothing more until everything
-      is read once, which `<state>/generator.log` shows. Then come, in this order:
+      review that are running, the log says `npm ci for atlas <commit>` if the lockfile changed, then `starting a generator of
+      atlas <commit>, which reads everything: the server has another commit` (or `the first of this pusher`), and nothing more
+      until everything is read once; `<state>/generator.log` is empty until then, as it is written after each bundle. Whether it
+      goes on shows only in the processor time of the `node` process with `extractor/serve.ts`. Then come, in this order:
 
       - `generated in … s from the look (…): full (start: …)`: one or two minutes on a runner of the CI, up to seven with a
         cold disk cache; on this machine while memory is short from half an hour to the time limit of three hours;
       - `uploaded: stored …`, and the site shows the new commit;
       - at the next change of main or of the ledger, `generated in … s from the look (…): incremental; …`.
 
-   Good is: the third line within some seconds, or within minutes when it ends in `memory pressure 2` or `4`; `reused` far above
-   `read`; `at rest before` at 400 to 650 MB and not growing from day to day; and `<state>/failures.json` not there. Not good,
-   though the site stays right: every line `full`, whose cause it names (`start` each time: the generator ends between two
-   updates, and `<state>/generator.log` says why, or a line before says that it `took … MB at its peak`, more than its
-   limit); `one-off command` with an image that has `serve.ts`: one of the two twice in a row. Not good and to be reported:
-   `the errors of the bundle before were the generator's own`, `the bundle of a new generator at the same commits differs from
-   the last one`, or `full (cache: …)`: something the generator kept was wrong, or (`cache` only) an incremental reading
-   failed. The bundle of that line is read from nothing and right, one before it may not have been, and the cause is to be
-   found.
+   Good is: the third line within some seconds, or within minutes when it ends in `memory pressure 2` or `4`; `reused` far
+   above `read`; `at rest before` at 400 to 650 MB and not growing from day to day; and `<state>/failures.json` not there.
+   Not good, though the site stays right: every line `full`, whose cause it names (`start` each time: the generator ends
+   between two updates; the line `starting a generator …` says why, `<state>/generator.log` more, and a line before when it
+   `took … MB at its peak`, more than its limit); `one-off command` with an image that has `serve.ts`: one of the two twice
+   in a row. Not good and to be reported: `the errors of the bundle before were the generator's own`, `the bundle of a new
+   generator at the same commits differs from the last one`, or `full (cache: …)`: something the generator kept was wrong, or
+   (`cache` only) an incremental reading failed. The bundle of that line is read from nothing and right, one before it may
+   not have been, and the cause is to be found.
 
    **How to go back.** The bundles, the uploads and the state directory are the same for both, so nothing is converted:
 
@@ -921,8 +924,9 @@ below, again and again, with these differences:
   the commit checked out, and a new one started; and a new one reads everything as soon as a mirror was removed or cloned
   anew, by a run by hand too (`<state>/mirrors-id` is then another), as the old one has the removed mirror open and finds no
   object in it. A checkout without the file is run as in one run, at most every 10 minutes.
-- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
-  Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site has it.
+- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last. One
+  that waits is uploaded at once before a generator reads everything, for whatever reason. Before the upload it is checked as
+  below. After a start everything is read once; nothing is uploaded when the site has it.
 - `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
   left free for 5 seconds, or, after more than a minute, for as long as it was held, at most 10 minutes; and for 10 minutes
   when it was never free that long in the last half hour. So a run by hand, or what brings this checkout forward every five
@@ -938,7 +942,8 @@ below, again and again, with these differences:
   free, and then works between two of its updates, as a run by hand does.
 - The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
   takes minutes, as that is read back from the swap: it has the extractor's time limit (three hours), what changes
-  meanwhile is one update after it, and the log says how long it took and how short memory was.
+  meanwhile is one update after it, and the log says how long it took and how short memory was. The pusher itself holds some
+  40 MB, and 0.25 GB for the seconds in which it checks the bundle of an upload (read on the shared Mac).
 - The generator has two limits besides that of its heap (2,304 MB, at which it ends itself). *At its peak*: 2.5 GB are usual
   for reading everything (the one-off command takes up to 2.8); above 3 GB (`PEAK`) the bundle is used, and the generator is
   stopped and logged with what it took. That counts as a failure of it (next item), not of the update; the next bundle is
@@ -948,9 +953,10 @@ below, again and again, with these differences:
   runners of the CI. Neither limit goes by the resident memory (`generator … MB` in the log), which is small when memory is
   short: the peak is macOS's footprint of the process, with what is compressed or swapped out.
 - A failure is counted and reported as a failed run is, at most once in 10 minutes, and leaves `work/data` and the site as
-  they are. A generator that ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two
-  such failures in a row, passed over once for the one-off command. A bundle with errors of the repositories is made again
-  as soon as one of them changes.
+  they are. A look at all the repositories and the server that fails counts though koine is read and uploaded meanwhile, and
+  so does `<state>/lock`, when another process has had it for an hour while something was due. A generator that ended or gave
+  no right answer is started anew at the next try, 10 minutes later, or, after two such failures in a row, passed over once
+  for the one-off command. A bundle with errors of the repositories is made again as soon as one of them changes.
 - Errors are not believed of a generator that did not read everything for that bundle: the log names the first, and at once,
   short of memory too, a new generator reads everything at the same commits. Without errors that bundle is kept, and the log
   says `the errors of the bundle before were the generator's own` and names the first five; only with errors is it a failure
@@ -961,20 +967,23 @@ below, again and again, with these differences:
   a day old it is done for known errors too, as the next item has no turn meanwhile.
 - Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
   the last one, the time it was made left out, the log names the files and the new one is kept and uploaded. While memory is
-  short (next item) this waits, with one line in the log, until the generator is 3 days old.
+  short (next item) this waits, with one line in the log, until the generator is 3 days old; then it goes before the updates.
 - The review of the ledger (below) starts when it is due and nothing else is, and runs beside with `<state>/lock` free; it holds
   `<state>/review.lock`, while which nobody checks out another commit of the generator. While macOS says that memory is
-  short (`kern.memorystatus_vm_pressure_level` is not 1) it waits, until 24 hours after the last one.
+  short (`kern.memorystatus_vm_pressure_level` is not 1) it waits. When the last one ended 24 hours ago it starts before the
+  next update, whatever else is due, unless the server's commit is another now.
 - The log has one line for each bundle: `generated in 4.6 s from the wake (fetch 1.2 s, reading 2.9 s, writing 0.3 s):
   incremental; 32 read, 31733 reused, 22 compared, doc 1 read and 2349 reused, …; generator 1579 MB, peak 2489 MB, at rest before
   436 MB of heap and buffers; memory pressure 1` (macOS's level: 1 not short, 2 short, 4 very), or `full (<cause>: <why>)`.
-  The generator's own log of each reading is `<state>/generator.log`, anew with each one.
+  Before it, when a generator is started: `starting a generator of atlas <commit>, which reads everything: <why>`. The
+  generator's own log of each reading is `<state>/generator.log`, anew with each generator.
 
-`measure_wake.py` measures it on this machine, from the wake to the new `work/data`, with a server and a state directory of its
-own: the counted changes of koine's `progress/data/koine-0.4/a00-t02-cases.tsv`, 5 times each in an order the seed gives, a real
-fetch from GitHub each time. It waits while the memory pressure is above `--pressure` (default 1). Each row of the TSV is one
-change, with the load, the pressure and the swap in use before it; it prints the 50th and 95th percentile and the median of
-each change. What it does, and what it leaves out, is in the head of the file:
+`measure_wake.py` measures it on this machine, from the wake to the new `work/data`, with a server and a state directory of
+its own: the counted changes of koine's `progress/data/koine-0.4/a00-t02-cases.tsv`, 5 times each in an order the seed gives,
+a real fetch from GitHub each time. It waits while the memory pressure is above `--pressure` (default 1), and leaves the
+pusher alone for `--gap` seconds before each change (default 0). Each row of the TSV is one change, with the load, the
+pressure and the swap in use before it; it prints the 50th and 95th percentile and the median of each change. What it does,
+and what it leaves out, is in the head of the file:
 
 ```sh
 heavy.sh python3 measure_wake.py --work <new directory on the volume> --out <rows.tsv> --seed 1
@@ -1046,7 +1055,9 @@ stays goes on with every change meanwhile, and does not hold the lock for the re
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle made, always whole (missing for
   the moment in which the next takes its place), `work/last/data/` the one before it and `work/next/data/` the one being
-  made (the files of the three may be links to one another: none is changed in place),
+  made (the files of the three may be links to one another: none is changed in place). A copy of `work/data/` may be of two
+  bundles, as the next takes its place within a minute or so while main and the ledger move: compare its `manifest.json`
+  with the one there after the copy, and copy again when they differ. Also
   `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
   generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
   `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `one-run`, `mirrors-id` and `generator.log` (above); after a
