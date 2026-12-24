@@ -126,7 +126,7 @@ async function readComponent(key: string, repo: GitRepo, info: RepoInfo): Promis
   const log = await repo.firstParentLog(info.head, { changes: false });
   let branchCommits = new Map<string, { sha: string; subject: string }>();
   if (log.some(c => c.pr && !c.pr.title)) {
-    const all = await repo.run(['log', '--format=%H%x1f%P%x1f%s', '--end-of-options', info.head]);
+    const all = await repo.commitLines(info.head);
     branchCommits = branchFirstCommits(all, new Set(log.map(c => c.sha)));
   }
   const prs = componentPrs(info, log, branchCommits);

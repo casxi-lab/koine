@@ -35,8 +35,9 @@ import { posix } from 'node:path';
 import type { Diagnostic, Edge, EntityId, EntryRef, LandingPart, Md, ProjectId, ScopeCells, ScopeCodePart, ScopeItem } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { parsePage } from '../lib/memory.ts';
 import { alternation, projectNames } from '../lib/projects.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import { codeShape } from '../lib/vocab.ts';
 import { bindTable, cellAt, headerText, plainAt, tableSpec, typedTables, type BoundTable } from '../lib/spec.ts';
 import {
@@ -174,7 +175,7 @@ const UNPLACED_PARTS = new Set(['浮动', '待定', '不排']);
  * krepi's version ids in the version table's order, for the cells 三格的文法 reads.
  */
 export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages: Readonly<Record<string, string>> = {}, codes?: string, legacy = false, order: readonly EntityId[] = []): ScopeParse {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
   const reading = cellReading('krepi', order);
   const catalogue = codes !== undefined ? parseKrepiCodes(codes, KREPI_TARGET_CODES, ctx, reading) : undefined;
@@ -231,7 +232,7 @@ export function parseKrepiScope(text: string, path: string, ctx: ParseCtx, pages
   for (const [p, page] of Object.entries(pages).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))) {
     const v = KREPI_TARGET_PAGE.exec(p)?.[1];
     if (!v) continue;
-    const pd = parseMd(page);
+    const pd = parsePage(page);
     const t = itemTable(pd);
     if (!t) {
       out.diagnostics.push(diag('warning', 'table-header-drift', `${p}: no ${headerText('L10')} table`, ctx.src(p)));
@@ -295,7 +296,7 @@ interface KrepiCode { code: PlanScopeItem; itemNames: string[] }
  */
 /** `reading`: how the cells 三格的文法 reads are read (cellReading), none without it. */
 export function parseKrepiCodes(text: string, path: string, ctx: ParseCtx, reading?: CellReading): { items: KrepiCode[]; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const items: KrepiCode[] = [], diagnostics: Diagnostic[] = [];
   const cat = doc.section('代码目录', 2);
   // L01: 代码, 名称, 所挂条目, 验证等级, 落点; L07: 代码, 名称, 各部分的落点; T37: 版本, 代码, 个数.
@@ -382,7 +383,7 @@ function researchRef(from: string, url: string): { path: string; anchor?: string
  */
 /** `legacy`: the text is a version in history, read with the old headers of lib/legacy.ts too. */
 export function parseKytoScope(text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = [], legacy = false): ScopeParse {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const reading = cellReading('kyto', order);
   const out = kytoItems(doc, path, ctx, legacy, reading);
   const codes = parseKytoCodes(doc, path, ctx, reading);
@@ -540,12 +541,12 @@ function wholeRow(version: string, codes: string, r: CellReading): [string, Land
  * `scope-unplaced`.
  */
 export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archive?: string, order: readonly EntityId[] = []): ScopeParse {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
   const reading = cellReading('kalyx', order);
   const names = new Map<string, { name: string; text: Md; line: number; path: string }>();
   if (archive) {
-    const adoc = parseMd(archive);
+    const adoc = parsePage(archive);
     for (const t of adoc.tables().filter(x => x.headers[0] === '子功能' || x.headers[0] === '代号')) {
       for (const row of t.rows) {
         const m = /^([A-Z]\d{1,2}|X\d)\s+(.+)$/.exec(plain(row.cells[0] ?? ''));
@@ -629,7 +630,7 @@ export function parseKalyxScope(text: string, path: string, ctx: ParseCtx, archi
  * project's version ids in the version table's order, for the cells 三格的文法 reads.
  */
 export function parseCodeScope(project: ProjectId, text: string, path: string, ctx: ParseCtx, order: readonly EntityId[] = []): ScopeParse {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out: ScopeParse = { items: [], diagnostics: [] };
   const reading = cellReading(project, order);
   const cat = doc.section('代码目录', 2);
@@ -742,7 +743,7 @@ export function withoutJoinedRefs(edges: readonly Edge[]): Edge[] {
  * 落点 names only tasks are left to the stage plans, which state those relations themselves.
  */
 export function krepiCrossProject(text: string, path: string, ctx: ParseCtx, has: (id: EntityId) => boolean, reading?: CellReading): { edges: Edge[]; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const edges: Edge[] = [], diagnostics: Diagnostic[] = [];
   const found = typedTables(doc.tables(), 'T36')[0];
   if (!found) {

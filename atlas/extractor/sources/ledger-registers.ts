@@ -29,14 +29,17 @@ import { escapeCell } from '../../ledger/cells.ts';
 import { registerLines, type DecisionLine, type FindingLine } from '../../ledger/import/render.ts';
 import { parseMd, type MdRow } from '../../parse/md.ts';
 import { ledgerSrc, statusPagePath, type LedgerStage, type LedgerView } from '../lib/ledger-view.ts';
+import { remember } from '../lib/memory.ts';
 import { vocab } from '../lib/vocab.ts';
 import { DAY, odTitle, resolveLink, sourceRecordOf, targetId, truncate, uniq, type FindingX, type OwnerDecisionX } from './status.ts';
 
 const DASH = '—';
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** The cells of a row as a page's table has them (their column breaks escaped), read by the one reader of a table. */
-function rowOf(cells: readonly string[]): MdRow {
+/** The cells of a row as a page's table has them (their column breaks escaped), read by the one reader of a table. Nobody changes it (lib/memory.ts). */
+const rowOf = (cells: readonly string[]): MdRow => remember('ledger-row', cells, () => readRow(cells));
+
+function readRow(cells: readonly string[]): MdRow {
   const line = (xs: readonly string[]) => `| ${xs.join(' | ')} |`;
   const own = cells.map(c => escapeCell(c).trim());
   const read = parseMd([line(own.map((_, i) => String(i))), line(own.map(() => '---')), line(own), ''].join('\n')).tables()[0]?.rows[0];
