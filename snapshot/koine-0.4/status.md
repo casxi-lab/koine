@@ -20,7 +20,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.4/A00/T00 | IN PROGRESS | NOT RUN | D4、D5 勾选；批 3（implementing）；[2026-12-24-a00-t00-batch2](../../progress/history/koine/2026-12-24-a00-t00-batch2.md) |
+| koine/0.4/A00/T00 | IN PROGRESS | NOT RUN | D4、D5 勾选；批 3（review）；[2026-12-24-a00-t00-batch2](../../progress/history/koine/2026-12-24-a00-t00-batch2.md) |
 | koine/0.4/A00/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 2（verifying）；[2026-12-24-a00-t01-batch1](../../progress/history/koine/2026-12-24-a00-t01-batch1.md) |
 | koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | D1 勾选；批 2（implementing）；[2026-12-24-a00-t02-batch1](../../progress/history/koine/2026-12-24-a00-t02-batch1.md) |
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
@@ -183,6 +183,7 @@
 | DD-537 | 2026-12-24 | OPEN | `koine/0.4/A00/T00` 批 2 写作者（koine#1814） | （中）已知引文清单的 `dd` 列把发现前缀写死为 KD、CD、UD、MD、DD（`koine@10956a644:atlas/extractor/sources/citations.ts:57`），不认 kamp 的 WD 与 krino 的 FD，也不随项目键表增加。清单里现在只有 DD 的号，所以还没有误报。 | 前缀改从项目键表取，与别处一致；加 WD、FD 各一例。由下一个改 `citations.ts` 的任务承接。 | — |
 | DD-538 | 2026-12-24 | OPEN | `koine/0.4/G00/T00` 批 1（处置 DD-219、DD-276 时留下的代码一侧） | （中）`koine/0.4/G00/T00` 批 1 把链深上限写进各交付计划“护栏”一节末尾的小表，把“依赖列能不能写别的项目的编号”写进项目键表的最后一列；抽取器还没有改读这两处：链深上限仍从护栏 9 的句子里读（`koine@4aabea62d:atlas/extractor/sources/stages.ts:118`、`:685–690`），缺省写死在 `:138–144`，其中 kyto 为 4，与现行的 5 不同；能写别的项目的名单写死在 `koine@4aabea62d:atlas/extractor/lib/projects.ts:40`。小表与句子的数、键表与名单不一致时，没有检查报错 | 抽取器改读小表与键表的新列，同时核对护栏 9 的数与小表相同、不同即报错（kalyx 的答复）；再删去写死的缺省与名单，并从七份护栏 9 的句子里删去那个数，讲怎样计链深的话留着。规格的两处新写法照文档元数据的表类型读。由预留行 koine/0.4/A05/T00 做 | — |
 | DD-539 | 2026-12-24 | OPEN | `koine/0.4/G00/T00` 开工记录的复核 1（koine#1833） | （中）写记录的命令还不认 `answers` 与 `commands` 两个键：选项表里没有（`koine@4aabea62d:atlas/ledger/write/record.ts:105–112`），给了报用法错（`:499`）。只能在文件写出之后手工加，`--replace` 重写时会丢；单份记录在冻结时手工加了的，`--complete` 照抄旧头，遇到没有写法的键就抛错（`:248`、`:560`）。读代码与探针得出，没有实际写过这样的记录 | 选项表与键的次序加这两个键，单份记录的 `--complete` 照抄它们，各加一例；`commands` 从对照脚本的 `NO_FIELD` 移到 `KEYS`，站点读它。连同两个键的核对由 koine/0.4/A02/T00 做 | `koine/0.4/A02/T00` |
+| DD-540 | 2026-12-24 | OPEN | koine/0.4/A05/T03 批 2 复核第 1 轮（koine#1844） | （中）回答文件的键表没有地方写“这一题属于哪个任务”：`task` 只写一个主任务，其余只能写进 `context` 的叙述，程序读不出。kalyx 有 18 份回答文件因此不写顶层 `task`，改在每题里写 `tasks`；另有 11 份（kalyx 5、kosmo 6）把顶层 `task` 写成列表。 | 键表给 `answers` 的每一项加选填的 `tasks`（列表）；现在这样写也不会被拒，只是没有写明。由下一个改 `docs/governance/metadata.md`“负责人的回答文件”一节的任务承接。 | — |
 
 ### 已处置
 
