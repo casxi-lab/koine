@@ -100,17 +100,20 @@ export interface PlanStage {
   tasks: readonly PlanTask[];
   /** The merged records of the stage's tasks, oldest first (the order they were merged, as far as git tells it). */
   records: readonly PlanRecord[];
-  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0, or its gate record, gateRecordStage). */
+  /** The stage gate's close record is merged (the checkpoint record of the stage's tag v<stage>.0, or its gate record, closesStage). */
   closed?: boolean;
 }
 
 /**
- * The stage whose gate a record closes without a checkpoint, by the name of its file, `<date>-stage-gate-<stage>-review.md`
- * (metadata.md 编号与租约, 作废; koine/0.4/A05/T01, DD-532); undefined for any other name. The caller has seen that the record
- * is a `review` without `task` of the project.
+ * Whether a record of a project closes its stage (metadata.md 编号与租约, 作废): the checkpoint record of the stage's tag
+ * v<stage>.0, or, of a project that sets no checkpoint, its gate record: a `review` without `task`, the file
+ * `<date>-stage-gate-<stage>-review.md` (koine/0.4/A05/T01, DD-532). The ledger's tools (ledger/plan.ts) and the site
+ * (src/board/plan.ts) ask it of the same records.
  */
-export const gateRecordStage = (path: string): string | undefined =>
-  /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-stage-gate-([0-9]+\.[0-9]+)-review\.md$/.exec(path)?.[1];
+export const closesStage = (r: { kind: unknown; task?: unknown; tag?: unknown; path: string }, stage: string): boolean =>
+  (r.kind === 'checkpoint' && typeof r.tag === 'string' && r.tag.endsWith(`@v${stage}.0`))
+  || (r.kind === 'review' && r.task === undefined
+    && /^progress\/history\/[^/]+\/[0-9]{4}-[0-9]{2}-[0-9]{2}-stage-gate-([0-9]+\.[0-9]+)-review\.md$/.exec(r.path)?.[1] === stage);
 
 /** What the ledger holds of a task: the projection's state (TaskState) and a few values it does not keep. */
 export interface TaskFacts extends Pick<TaskState, 'start' | 'batch' | 'phase' | 'round' | 'wait' | 'slot' | 'stopped' | 'paused' | 'closed' | 'work'> {

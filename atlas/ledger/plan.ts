@@ -13,7 +13,7 @@
 //   `record.merged` comes first where it holds them, next.ts; 0.3's DD-207, review 1 M2);
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
 //   关闭记录, metadata.md 编号与租约, 作废; the checkpoint records' `tag`), or, of a project that sets no
-//   checkpoint, its gate record (gateRecordStage; koine/0.4/A05/T01, DD-532). Its head has no key for the
+//   checkpoint, its gate record (closesStage; koine/0.4/A05/T01, DD-532). Its head has no key for the
 //   conclusion and nothing is read from prose: the project session that writes the `id.void` checks that it
 //   closes the stage.
 // A commit whose metadata.md has no table spec (before ADR-0078) is history, read as the extractor
@@ -34,7 +34,7 @@ import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
 import { outcomeName } from '../extractor/sources/plans-util.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
 import { factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
-import { gateRecordStage, planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
+import { closesStage, planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
 import type { Group, Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { tableSpecOf, withSpec } from './import/read.ts';
@@ -221,8 +221,7 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
     for (const f of files) {
       const h = heads.get(f.blob);
       if (!h) continue;
-      if (h.kind === 'checkpoint' && typeof h.tag === 'string' && h.tag.endsWith(`@v${stage}.0`)) closed = true;
-      if (h.kind === 'review' && h.task === undefined && gateRecordStage(f.path) === stage) closed = true;
+      if (closesStage({ kind: h.kind, task: h.task, tag: h.tag, path: f.path }, stage)) closed = true;
       const r = planRecord(f.path, h, `${project}/${stage}/`);
       if (r) records.push(r);
     }
