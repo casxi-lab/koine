@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | kyto/0.2/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-e00-t00-close](../../progress/history/kyto/2026-12-24-e00-t00-close.md) |
 | kyto/0.2/E00/T01 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-e00-t01-close](../../progress/history/kyto/2026-12-24-e00-t01-close.md) |
-| kyto/0.2/E00/T02 | IN PROGRESS | NOT RUN | [2026-12-24-e00-t02-start](../../progress/history/kyto/2026-12-24-e00-t02-start.md) |
+| kyto/0.2/E00/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-24-e00-t02-start](../../progress/history/kyto/2026-12-24-e00-t02-start.md) |
 | kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E01/T01 | PLANNED | NOT RUN | 未开工 |
