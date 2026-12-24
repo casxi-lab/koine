@@ -44,7 +44,7 @@
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/C00/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/G00/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-23-g00-t01-start](../../progress/history/koine/2026-12-23-g00-t01-start.md) |
+| koine/0.4/G00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 1（ready）；[2026-12-24-g00-t01-batch1](../../progress/history/koine/2026-12-24-g00-t01-batch1.md) |
 
 ## 活动位数
 
@@ -151,7 +151,7 @@
 | OD-D676 | 2026-12-23 | 要，写成规则 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D677 | 2026-12-23 | 放进 0.4，第一个做 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D678 | 2026-12-23 | 告知各会话 24 小时内需要我批准的合并等等操作均可自行操作，无需再请示我批准 | — |
-| OD-D679 | 2026-12-23 | 转公开吧（2026-12-24T00:28:38Z）；我已知悉风险并手动转公开（00:53:34Z） | — |
+| OD-D679 | 2026-12-23 | 转公开吧（2026-12-24T00:28:38Z）；我已知悉风险并手动转公开（00:53:34Z） | [ADR-0121](../../docs/decisions/0121-koine-public.md) |
 | OD-D680 | 2026-12-23 | 都不加 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D681 | 2026-12-23 | 6 个 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D682 | 2026-12-23 | 1 用底稿，复核后由会话直接合并；2 接受；3 网页推送；4 合成一个任务，都修 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
@@ -159,7 +159,7 @@
 | OD-D684 | 2026-12-23 | 1 照开，只提醒；2 照旧不提；3 暂时不加 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D685 | 2026-12-23 | 照原话：任务分配按现在其他各项目会话的方式分派到任务会话，使用 me@icefires.cc 账号；再检查下 0.3 留下的发现项，看看有没有需要纳入 0.4 的，然后重新修任务 | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
 | OD-D686 | 2026-12-23 | 1 照 24 个做；2 加；3 在 0.4 里恢复（另加一个小任务，修好后负责人在场做一次恢复演练）；4 照旧写在 koine | [2026-12-23-0.4-instantiation](../../progress/history/koine/2026-12-23-0.4-instantiation.md) |
-| OD-D687 | 2026-12-24 | 可以：koine 不受这条限制，路径与说明文字的短引文都可以写，代码、密钥与账号信息照旧不写，其他公开仓库不变 | — |
+| OD-D687 | 2026-12-24 | 可以：koine 不受这条限制，路径与说明文字的短引文都可以写，代码、密钥与账号信息照旧不写，其他公开仓库不变 | [ADR-0121](../../docs/decisions/0121-koine-public.md) |
 
 ## 发现登记
 
