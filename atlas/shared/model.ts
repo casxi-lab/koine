@@ -263,12 +263,12 @@ export interface Budget {
   /**
    * The first clause of the cell as T02 has it, `<规模>，<上限> <单位>` (ADR-0079 decisions 10, 11): the
    * scale and the unit, values the spec enumerates (T02's 预算 column, value type 预算单位); the limit as
-   * written, `≤N` (`atMost`) or `N`; the composition in the brackets right after the unit; the rest of the
-   * clause ("，ADR PR 不计"). The one reading of the cell: `size`, `prLimit` and `batchLimit` are its scale and
-   * limit, and all are absent when the first clause is not written so. A closed stage's plan writes `<规模>；`,
-   * read as the same (extractor/lib/legacy.ts).
+   * written, `≤N` (`atMost`) or `N`; the composition in the brackets right after the unit. What follows in the
+   * clause ("，ADR PR 不计") is in `raw` only. The one reading of the cell: `size`, `prLimit` and `batchLimit` are
+   * its scale and limit, and all are absent when the first clause is not written so. A closed stage's plan writes
+   * `<规模>；`, read as the same (extractor/lib/legacy.ts).
    */
-  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md; rest?: Md };
+  head?: { size: string; limit: number; atMost: boolean; unit: string; composition?: Md };
 }
 
 export interface Task extends EntityBase {

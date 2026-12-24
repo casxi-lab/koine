@@ -841,8 +841,7 @@ function parseFindings(ctx: PageCtx): { findings: FindingX[]; assigneeColumn?: b
       if (stateCol !== -1) {
         stateSource = 'column';
         const value = row.plain[stateCol].replace(/`/g, '').trim().toUpperCase();
-        // AWAITING-OWNER is no state of the spec: only a page read with the old headers knows it (lib/legacy.ts).
-        state = (ctx.legacy ? v.legacyFindingStates : v.findingStates)[value] ?? 'unknown';
+        state = v.findingStates[value] ?? 'unknown';
       } else {
         // A row of `### 已处置` without a 状态 column is resolved (as timeline.ts reads it).
         const p = (permit && proseState(permit, ownerPlain)) ?? (resolvedTable ? 'resolved' : undefined);
