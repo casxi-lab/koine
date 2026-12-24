@@ -10,16 +10,16 @@ defaults:
     shell: bash
 
 env:
-  MAIN: 14425f11d1bad39e939623471ebf08662d665b06
-  LEDGER: d4f8ea69ba5c2d6033c41cf4c673b27ff0415f09
-  NEW: 7255ab479
-  LIVE: 05a8872e1ea785e7eff04164bd3fc3344335cafc
+  MAIN: 3a547b038e9ead59c05601d441572884ec8c7542
+  LEDGER: e7dbf2db9877d7dc4f25bf3655a374d764b52aa4
+  NEW: 1d85e6e42
+  LIVE: ecee7a6e985fbeb7abf1e3acb748cd9c810819d1
 
 jobs:
   rehearse:
     name: rehearse the resident pusher
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 170
+    timeout-minutes: 230
     permissions:
       contents: read
     steps:
