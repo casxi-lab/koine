@@ -30,184 +30,204 @@ C028	插入	x+1@	type ^	x+1[@]	edit	底只是 1
 C029	插入	x@[2]	type ^	x[@][2]	edit	插在两者之间
 C030	插入	x@	insert superscript	x[@]	edit	与键入 ^ 相同
 C031	插入	{1|@}	type 2	{1|2@}	edit	普通字符进槽位
-C032	选中后包住	#x+1@	type /	{x+1|@}	edit	选中的内容作分子
-C033	选中后包住	@x+1#	type /	{x+1|@}	edit	反向的选区相同
-C034	选中后包住	1+#x@	type /	1+{x|@}	edit	
-C035	选中后包住	#(x+1)@	type /	{(x+1)|@}	edit	选中的内容原样，不去括号
-C036	选中后包住	{1|#2+x@}	type /	{1|{2+x|@}}	edit	在分母里
-C037	选中后包住	{#1@|2}	type /	{{1|@}|2}	edit	在分子里
-C038	选中后包住	#{1|2}@	type /	{{1|2}|@}	edit	选中的是分式
-C039	选中后包住	#x+1@	insert fraction	{x+1|@}	edit	与键入 / 相同
-C040	选中后包住	#x+1@	type ^	(x+1)[@]	edit	不是一个操作数，加可见括号
-C041	选中后包住	2*#x+1@	type ^	2*(x+1)[@]	edit	
-C042	选中后包住	#-x@	type ^	(-x)[@]	edit	负号不属于操作数
-C043	选中后包住	#x@	type ^	x[@]	edit	
-C044	选中后包住	#(x+1)@	type ^	(x+1)[@]	edit	已经是一个操作数
-C045	选中后包住	#{1|2}@	type ^	{1|2}[@]	edit	底是分式，不加可见括号
-C046	选中后包住	#x[2]@	type ^	x[2][@]	edit	
-C047	选中后包住	1#23@	type ^	1(23)[@]	edit	不加括号底就成了 123
-C048	选中后包住	#(x@	type ^	(x[@]	edit	选中的内容里括号不配对，加了也不成一个操作数，不加
-C049	选中后包住	{#x+1@|2}	type ^	{(x+1)[@]|2}	edit	在分子里
-C050	选中后包住	#x+1@	insert superscript	(x+1)[@]	edit	与键入 ^ 相同
-C051	收尾的括号与逗号	({1|2@}	type )	({1|2})@	edit	外层有没有配对的左括号
-C052	收尾的括号与逗号	({1@|2}	type )	({1|2})@	edit	分子的末尾相同
-C053	收尾的括号与逗号	({1|@}	type )	({1|})@	edit	空的分母
-C054	收尾的括号与逗号	(x[2@]	type )	(x[2])@	edit	
-C055	收尾的括号与逗号	({1|x[2@]}	type )	({1|x[2]})@	edit	逐层往外
-C056	收尾的括号与逗号	({1|x[2@]+1}	type )	({1|x[2)@]+1}	edit	模板不在外层槽位的末尾，插在原处
-C057	收尾的括号与逗号	({1|2@3}	type )	({1|2)@3}	edit	光标不在槽尾
-C058	收尾的括号与逗号	{1|(2@}	type )	{1|(2)@}	edit	槽位里自己有没有配对的左括号
-C059	收尾的括号与逗号	{1|2@}	type )	{1|2)@}	edit	没有地方接，插在原处，无效
-C060	收尾的括号与逗号	f({1|2@}	type ,	f({1|2},@	edit	
-C061	收尾的括号与逗号	{1|2@}	type ,	{1|2,@}	edit	没有地方接
-C062	退格	{1|2}@	backspace	{1|2@}	move	模板之后，进最后一个槽位的末尾
-C063	退格	{1|}@	backspace	{1|@}	move	
-C064	退格	x[2]@	backspace	x[2@]	move	
-C065	退格	{1|2}x@	backspace	{1|2}@	edit	删的是字符
-C066	退格	{1|23@}	backspace	{1|2@}	edit	
-C067	退格	{1|2@}	backspace	{1|@}	edit	清空槽位，槽位留着
-C068	退格	{1|#2@}	backspace	{1|@}	edit	删去选区，槽位留着
-C069	退格	#{1|2}@	backspace	@	edit	选中的模板整个删去
-C070	退格	#x[2]@	backspace	@	edit	
-C071	退格	x@[2]	backspace	@[2]	edit	删去底，底成为空位
-C072	退格	@{1|2}	backspace	@{1|2}	none	行首
-C073	退格	{|@}	backspace	@	edit	两个槽位都空，删去模板
-C074	退格	{@|}	backspace	@	edit	
-C075	退格	{1|@}	backspace	1@	edit	内容放回，光标照阅读次序在它后面
-C076	退格	{@|2}	backspace	@2	edit	
-C077	退格	{@1|}	backspace	@1	edit	光标停在内容的同一端
-C078	退格	{1|@2}	backspace	1/@2	edit	两个都有内容，换成字符
-C079	退格	{@1|2}	backspace	@1/2	edit	
-C080	退格	{1|@2+x}	backspace	1/(@2+x)	edit	光标在加的括号以内
-C081	退格	2{1|@3}	backspace	2(1/@3)	edit	不是 21/3
-C082	退格	2*{1|@3}	backspace	2*(1/@3)	edit	
-C083	退格	4/{1|@2}	backspace	4/(1/@2)	edit	
-C084	退格	-{1|@2}	backspace	-(1/@2)	edit	字符里负号先取 1
-C085	退格	{1|@2}*3	backspace	1/@2*3	edit	意思不变，不加括号
-C086	退格	y-{x+1|@2}	backspace	y-(x+1)/@2	edit	
-C087	退格	{1|@2}[x]	backspace	(1/@2)[x]	edit	底是分式
-C088	退格	2*{x+1|@}	backspace	2*(x+1@)	edit	放回的内容加括号
-C089	退格	x{3|@}	backspace	x(3@)	edit	左边紧邻名字的例外，读成调用
-C090	退格	{{1|2}|@3}	backspace	{1|2}/@3	edit	里层的模板留着，标识不变
-C091	退格	{1|@{2|3}}	backspace	1/@{2|3}	edit	
-C092	退格	x[@]	backspace	x@	edit	指数为空，删去上标，底不动
-C093	退格	x[@2]	backspace	x^@2	edit	
-C094	退格	x[@a+b]	backspace	x^(@a+b)	edit	
-C095	退格	x[@-2]	backspace	x^(@-2)	edit	负号不属于操作数
-C096	退格	x[@a[b]]	backspace	x^(@a[b])	edit	指数带上标时也加括号
-C097	退格	x[2][@3]	backspace	x[2]^@3	edit	
-C098	退格	x[@2][3]	backspace	(x^@2)[3]	edit	不加就成了 x^(2^3)
-C099	退格	[@2]	backspace	^@2	edit	没有底
-C100	退格	{(1|@2}	backspace	{(1|@2}	rejected	槽位里括号不配对
-C101	退格	{(1|@}	backspace	{(1|@}	rejected	放回内容时相同
-C102	退格	x[@2)]	backspace	x[@2)]	rejected	多余的右括号
-C103	删除	@{1|2}	delete	{@1|2}	move	模板之前，进第一个槽位的开头
-C104	删除	@{|2}	delete	{@|2}	move	
-C105	删除	x@[2]	delete	x[@2]	move	
-C106	删除	{1|2}@	delete	{1|2}@	none	行尾
-C107	删除	{1|@23}	delete	{1|@3}	edit	
-C108	删除	{@1|2}	delete	{@|2}	edit	清空槽位，槽位留着
-C109	删除	{#1@|2}	delete	{@|2}	edit	
-C110	删除	{@|}	delete	@	edit	
-C111	删除	{1@|}	delete	1@	edit	
-C112	删除	{@|2}	delete	@2	edit	
-C113	删除	{1|2@}	delete	1/2@	edit	
-C114	删除	{1@|2}	delete	1@/2	edit	
-C115	删除	{1|2@}4	delete	(1/2@)4	edit	不是 1/24
-C116	删除	{3|@}4	delete	(3@)4	edit	不是 34
-C117	删除	x[@]	delete	x@	edit	
-C118	删除	x[2@]	delete	x^2@	edit	
-C119	删除	x[2@]+1	delete	x^2@+1	edit	
-C120	删除	x[2@]3	delete	(x^2@)3	edit	不是 x^23
-C121	删除	{1@|2)}	delete	{1@|2)}	rejected	
-C122	插入片段与文字	{1|@}	fragment x+1	{1|x+1@}	edit	成为槽位的全部内容，不加括号
-C123	插入片段与文字	{1|2*@}	fragment x+1	{1|2*(x+1)@}	edit	
-C124	插入片段与文字	2*@	fragment {1|2}	2*{1|2}@	edit	模板是一个操作数
-C125	插入片段与文字	x[@]	fragment {1|2}	x[{1|2}@]	edit	
-C126	插入片段与文字	{1|#2@}	fragment 3	{1|3@}	edit	
-C127	插入片段与文字	{@|3}	insert 1/2	{1/2@|3}	edit	照字符插入
-C128	插入片段与文字	@	read 1/2+1/3	{1|2}+{1|3}@	edit	读成模板
-C129	插入片段与文字	@	read x^2/3	{x[2]|3}@	edit	
-C130	插入片段与文字	@	read (1/2)^x	({1|2})[x]@	edit	底的括号留着
-C131	插入片段与文字	@	read x^(x)^(x)	x[(x)[x]]@	edit	乘方从右往左；槽位外面的一层括号去掉
-C132	插入片段与文字	@	read (x)^((x))	(x)[(x)]@	edit	只去一层
-C133	插入片段与文字	2*@	read x+1	2*(x+1)@	edit	加括号的规则与片段相同
-C134	插入片段与文字	@	read 1/	1/@	edit	没有写完的文字照字符插入
-C135	深度	deep(63)	type /	deep(64)	edit	64 层恰好通过
-C136	深度	deep(64)	type /	deep(64)	rejected	65 层被拒
-C137	深度	deep(64)	type ^	deep(64)	rejected	
-C138	深度	deep(64)	type (	deep(64)	rejected	
-C139	深度	deep(64)	type -	deep(64)	rejected	
-C140	深度	mixed(64)	type 1	mixed(64) 的光标处多一个 1	edit	不加深
-C141	深度	mixed(64)	type -	mixed(64)	rejected	
-C142	左右与行首行尾	@{1|2}	right	{@1|2}	move	
-C143	左右与行首行尾	{1@|2}	right	{1|@2}	move	
-C144	左右与行首行尾	{1|2@}	right	{1|2}@	move	
-C145	左右与行首行尾	{1|2}@	left	{1|2@}	move	
-C146	左右与行首行尾	{1|@2}	left	{1@|2}	move	
-C147	左右与行首行尾	{@1|2}	left	@{1|2}	move	
-C148	左右与行首行尾	@{|}	right	{@|}	move	
-C149	左右与行首行尾	x@[2]	right	x[@2]	move	
-C150	左右与行首行尾	x[@2]	left	x@[2]	move	
-C151	左右与行首行尾	{1|#2+3@}	left	{1|@2+3}	move	有选区时到它的一端
-C152	左右与行首行尾	1+{2|3@}	home	@1+{2|3}	move	到根块的开头
-C153	左右与行首行尾	1+{2|3@}+4	end	1+{2|3}+4@	move	到根块的末尾
-C154	上一空位与下一空位	@1+{|2}	next hole	1+{@|2}	move	
-C155	上一空位与下一空位	{@|}	next hole	{|@}	move	
-C156	上一空位与下一空位	{|@}	next hole	{|@}	none	后面没有空位，不绕回
-C157	上一空位与下一空位	@+{|2}	next hole	+{@|2}	move	不停在光标所在的空位
-C158	上一空位与下一空位	{|}@	previous hole	{|@}	move	
-C159	上一空位与下一空位	[2]@	previous hole	@[2]	move	缺的底
-C160	上一空位与下一空位	2x@	previous hole	2@x	move	缺的运算符
-C161	上一空位与下一空位	{1|2}@	previous hole	{1|2}@	none	
-C162	选区	{1|2@}	extend right	#{1|2}@	move	扩大到外层，恰好盖住分式
-C163	选区	{1@|2}	extend right	#{1|2}@	move	从分子的末尾也一样
-C164	选区	{@1|2}	extend left	@{1|2}#	move	锚点在来的那一侧
-C165	选区	{{1|2@}|3}	extend right	{#{1|2}@|3}	move	
-C166	选区	{#{1|2}@|3}	extend right	#{{1|2}|3}@	move	接着再往外一层
-C167	选区	1+#{2|3}@+4	extend right	1+#{2|3}+@4	move	在外层块里接着扩大
-C168	选区	{1|#23@}	extend right	#{1|23}@	move	槽位里已有选区
-C169	选区	x[2@]	extend right	#x[2]@	move	连底一起盖住
-C170	选区	x[@2]	extend left	@x[2]#	move	
-C171	选区	12@[3]	extend right	#12[3]@	move	锚点移到底之前
-C172	选区	1#2@[3]	extend right	#12[3]@	move	
-C173	选区	1+x[2]@	extend left	1+@x[2]#	move	
-C174	选区	+[2@]	extend right	+#[2]@	move	没有底，只盖住上标
-C175	选区	#{1|2}@	extend left	@{1|2}	move	在外层块里缩小，不回到槽位里
-C176	选区	@{1|2}#	extend right	{1|2}@	move	
-C177	选区	@x[2]#	extend right	x[2]@	move	底与上标一起放开
-C178	选区	{#1@|2}	extend left	{@1|2}	move	槽位里缩小
-C179	选区	{1|2@}	select all	#{1|2}@	move	根块的全部内容
-C180	线性文字（显示）	{1|}	display	1/□	text	
-C181	线性文字（显示）	{|}	display	□/□	text	
-C182	线性文字（显示）	x[]	display	x^□	text	
-C183	线性文字（显示）	[2]	display	□^2	text	
-C184	线性文字（显示）	2{1|3}	display	2□(1/3)	text	缺的运算符也写 □，与现在一行的写法相同
-C185	线性文字（显示）	{(1|2}	display	((1□)/2	text	不配对的括号照样写出，缺的右括号写 □
-C186	线性文字（显示）	{2)|3}	display	(2))/3	text	
-C187	线性文字（显示）	{.5|1.}	display	.5/1.	text	
-C188	线性文字（转换）	{x+1|2}	convert	(x+1)/2	text	
-C189	线性文字（转换）	{(x+1)|2}	convert	(x+1)/2	text	已有括号，不再加
-C190	线性文字（转换）	{a*b|c}	convert	(a*b)/c	text	
-C191	线性文字（转换）	{1|{1|2}}	convert	1/(1/2)	text	
-C192	线性文字（转换）	{x[2]|3}	convert	x^2/3	text	
-C193	线性文字（转换）	2*{1|3}	convert	2*(1/3)	text	
-C194	线性文字（转换）	3/{1|2}	convert	3/(1/2)	text	
-C195	线性文字（转换）	{1|2}*3	convert	1/2*3	text	
-C196	线性文字（转换）	{1|2}/3	convert	1/2/3	text	
-C197	线性文字（转换）	1+{2|3}	convert	1+2/3	text	
-C198	线性文字（转换）	-{1|2}	convert	-(1/2)	text	
-C199	线性文字（转换）	{1|2}[x]	convert	(1/2)^x	text	
-C200	线性文字（转换）	({1|2})[x]	convert	(1/2)^x	text	
-C201	线性文字（转换）	2[-1]	convert	2^(-1)	text	
-C202	线性文字（转换）	-x[2]	convert	-x^2	text	
-C203	线性文字（转换）	x[x[2]]	convert	x^(x^2)	text	
-C204	线性文字（转换）	x[x][x]	convert	(x^x)^x	text	写成 x^(x)^(x) 就成了 x^(x^x)
-C205	线性文字（转换）	x[(x)[x]]	convert	x^((x)^x)	text	
-C206	线性文字（转换）	(x)[(x)]	convert	(x)^(x)	text	
-C207	线性文字（转换）	x[2]^3	convert	(x^2)^3	text	
-C208	线性文字（转换）	2^x[3]	convert	2^x^3	text	
-C209	线性文字（转换）	{.5|1.}	convert	0.5/1	text	只差数字补零
-C210	线性文字（转换）	piecewise({true|2} == x, 1, 2)	convert	piecewise((true)/2 == x, 1, 2)	text	条件的第一个记号是 true，括号留着
-C211	线性文字（转换）	x[(x]	convert		rejected	括号不配对的槽位没有线性文字，不会写成 (x)^((x))
-C212	线性文字（转换）	{1|}	convert		rejected	空位挡住提交
+C032	插入	{1|2@}	type +	{1|2+@}	edit	键入运算符不会自动离开
+C033	选中后包住	#x+1@	type /	{x+1|@}	edit	选中的内容作分子
+C034	选中后包住	@x+1#	type /	{x+1|@}	edit	反向的选区相同
+C035	选中后包住	1+#x@	type /	1+{x|@}	edit	-
+C036	选中后包住	#(x+1)@	type /	{(x+1)|@}	edit	选中的内容原样，不去括号
+C037	选中后包住	{1|#2+x@}	type /	{1|{2+x|@}}	edit	在分母里
+C038	选中后包住	{#1@|2}	type /	{{1|@}|2}	edit	在分子里
+C039	选中后包住	#{1|2}@	type /	{{1|2}|@}	edit	选中的是分式
+C040	选中后包住	#x+1@	insert fraction	{x+1|@}	edit	与键入 / 相同
+C041	选中后包住	#x+1@	type ^	(x+1)[@]	edit	不是一个操作数，加可见括号
+C042	选中后包住	2*#x+1@	type ^	2*(x+1)[@]	edit	-
+C043	选中后包住	#-x@	type ^	(-x)[@]	edit	负号不属于操作数
+C044	选中后包住	#x@	type ^	x[@]	edit	-
+C045	选中后包住	#(x+1)@	type ^	(x+1)[@]	edit	已经是一个操作数
+C046	选中后包住	#{1|2}@	type ^	{1|2}[@]	edit	底是分式，不加可见括号
+C047	选中后包住	#x[2]@	type ^	x[2][@]	edit	-
+C048	选中后包住	1#23@	type ^	1(23)[@]	edit	不加括号底就成了 123
+C049	选中后包住	#(x@	type ^	((x)[@]	edit	选中的内容里括号不配对时也加
+C050	选中后包住	x#y@	type ^	x(y)[@]	edit	左边紧邻名字的例外，读成调用
+C051	选中后包住	{#x+1@|2}	type ^	{(x+1)[@]|2}	edit	在分子里
+C052	选中后包住	#x+1@	insert superscript	(x+1)[@]	edit	与键入 ^ 相同
+C053	收尾的括号与逗号	({1|2@}	type )	({1|2})@	edit	外层有没有配对的左括号
+C054	收尾的括号与逗号	({1@|2}	type )	({1|2})@	edit	分子的末尾相同
+C055	收尾的括号与逗号	({1|@}	type )	({1|})@	edit	空的分母
+C056	收尾的括号与逗号	(x[2@]	type )	(x[2])@	edit	-
+C057	收尾的括号与逗号	({1|x[2@]}	type )	({1|x[2]})@	edit	逐层往外
+C058	收尾的括号与逗号	({1|x[2@]+1}	type )	({1|x[2)@]+1}	edit	模板不在外层槽位的末尾，插在原处
+C059	收尾的括号与逗号	({1|2@3}	type )	({1|2)@3}	edit	光标不在槽尾
+C060	收尾的括号与逗号	{1|(2@}	type )	{1|(2)@}	edit	槽位里自己有没有配对的左括号
+C061	收尾的括号与逗号	{1|2@}	type )	{1|2)@}	edit	没有地方接，插在原处，无效
+C062	收尾的括号与逗号	({1|2@})	type )	({1|2)@})	edit	外层的左括号已经配对，插在原处，无效
+C063	收尾的括号与逗号	f({1|2@}	type ,	f({1|2},@	edit	-
+C064	收尾的括号与逗号	{1|2@}	type ,	{1|2,@}	edit	没有地方接
+C065	退格	{1|2}@	backspace	{1|2@}	move	模板之后，进最后一个槽位的末尾
+C066	退格	{1|}@	backspace	{1|@}	move	-
+C067	退格	x[2]@	backspace	x[2@]	move	-
+C068	退格	{1|2}x@	backspace	{1|2}@	edit	删的是字符
+C069	退格	{1|23@}	backspace	{1|2@}	edit	-
+C070	退格	{1|2@}	backspace	{1|@}	edit	清空槽位，槽位留着
+C071	退格	{1|#2@}	backspace	{1|@}	edit	删去选区，槽位留着
+C072	退格	#{1|2}@	backspace	@	edit	选中的模板整个删去
+C073	退格	#x[2]@	backspace	@	edit	-
+C074	退格	x@[2]	backspace	@[2]	edit	删去底，底成为空位
+C075	退格	@{1|2}	backspace	@{1|2}	none	行首
+C076	退格	{|@}	backspace	@	edit	两个槽位都空，删去模板
+C077	退格	{@|}	backspace	@	edit	-
+C078	退格	{1|@}	backspace	1@	edit	内容放回，光标照阅读次序在它后面
+C079	退格	{@|2}	backspace	@2	edit	-
+C080	退格	{@1|}	backspace	@1	edit	光标停在内容的同一端
+C081	退格	{1|@2}	backspace	1/@2	edit	两个都有内容，换成字符
+C082	退格	{@1|2}	backspace	@1/2	edit	-
+C083	退格	{1|@2+x}	backspace	1/(@2+x)	edit	光标在加的括号以内
+C084	退格	2{1|@3}	backspace	2(1/@3)	edit	不是 21/3
+C085	退格	2*{1|@3}	backspace	2*(1/@3)	edit	-
+C086	退格	4/{1|@2}	backspace	4/(1/@2)	edit	-
+C087	退格	-{1|@2}	backspace	-(1/@2)	edit	字符里负号先取 1
+C088	退格	{1|@2}*3	backspace	1/@2*3	edit	意思不变，不加括号
+C089	退格	y-{x+1|@2}	backspace	y-(x+1)/@2	edit	-
+C090	退格	{1|@2}[x]	backspace	(1/@2)[x]	edit	底是分式
+C091	退格	2*{x+1|@}	backspace	2*(x+1@)	edit	放回的内容加括号
+C092	退格	x{3|@}	backspace	x(3@)	edit	左边紧邻名字的例外，读成调用
+C093	退格	{{1|2}|@3}	backspace	{1|2}/@3	edit	里层的模板留着，标识不变
+C094	退格	{1|@{2|3}}	backspace	1/@{2|3}	edit	-
+C095	退格	{1|{2|@3}}	backspace	{1|2/@3}	edit	在分母里拆，不加括号
+C096	退格	{{1|@2}|3}	backspace	{1/@2|3}	edit	在分子里拆
+C097	退格	x[{1|@2}]	backspace	x[1/@2]	edit	在指数里拆
+C098	退格	{1|@ }	backspace	1@	edit	只有空格的槽位算空，空格不留
+C099	退格	piecewise({true|@2} == x, 1, 2)	backspace	piecewise((true/@2) == x, 1, 2)	edit	不加括号 true 就成了整个条件
+C100	退格	x[@]	backspace	x@	edit	指数为空，删去上标，底不动
+C101	退格	x[@2]	backspace	x^@2	edit	-
+C102	退格	x[@a+b]	backspace	x^(@a+b)	edit	-
+C103	退格	x[@-2]	backspace	x^(@-2)	edit	负号不属于操作数
+C104	退格	x[@a[b]]	backspace	x^(@a[b])	edit	指数带上标时也加括号
+C105	退格	x[2][@3]	backspace	x[2]^@3	edit	-
+C106	退格	x[@2][3]	backspace	(x^@2)[3]	edit	不加就成了 x^(2^3)
+C107	退格	[@2]	backspace	^@2	edit	没有底
+C108	退格	{(1|@2}	backspace	{(1|@2}	rejected	槽位里括号不配对
+C109	退格	{(1|@}	backspace	{(1|@}	rejected	放回内容时相同
+C110	退格	x[@2)]	backspace	x[@2)]	rejected	多余的右括号
+C111	退格	{{(1|2}|@3}	backspace	{(1|2}/@3	edit	不配对的括号在里层模板的槽位里，不会变成字符
+C112	删除	@{1|2}	delete	{@1|2}	move	模板之前，进第一个槽位的开头
+C113	删除	@{|2}	delete	{@|2}	move	-
+C114	删除	x@[2]	delete	x[@2]	move	-
+C115	删除	{1|2}@	delete	{1|2}@	none	行尾
+C116	删除	{1|@23}	delete	{1|@3}	edit	-
+C117	删除	{@1|2}	delete	{@|2}	edit	清空槽位，槽位留着
+C118	删除	{#1@|2}	delete	{@|2}	edit	-
+C119	删除	{@|}	delete	@	edit	-
+C120	删除	{1@|}	delete	1@	edit	-
+C121	删除	{@|2}	delete	@2	edit	-
+C122	删除	{1|2@}	delete	1/2@	edit	-
+C123	删除	{1@|2}	delete	1@/2	edit	-
+C124	删除	{1|2@}4	delete	(1/2@)4	edit	不是 1/24
+C125	删除	{3|@}4	delete	(3@)4	edit	不是 34
+C126	删除	x[@]	delete	x@	edit	-
+C127	删除	x[2@]	delete	x^2@	edit	-
+C128	删除	x[2@]+1	delete	x^2@+1	edit	-
+C129	删除	x[2@]3	delete	(x^2@)3	edit	不是 x^23
+C130	删除	{1@|2)}	delete	{1@|2)}	rejected	-
+C131	插入片段与文字	{1|@}	fragment x+1	{1|x+1@}	edit	成为槽位的全部内容，不加括号
+C132	插入片段与文字	{1|2*@}	fragment x+1	{1|2*(x+1)@}	edit	-
+C133	插入片段与文字	2*@	fragment {1|2}	2*{1|2}@	edit	模板是一个操作数
+C134	插入片段与文字	x[@]	fragment {1|2}	x[{1|2}@]	edit	-
+C135	插入片段与文字	{1|#2@}	fragment 3	{1|3@}	edit	-
+C136	插入片段与文字	{@|3}	insert 1/2	{1/2@|3}	edit	照字符插入
+C137	插入片段与文字	@	read 1/2+1/3	{1|2}+{1|3}@	edit	读成模板
+C138	插入片段与文字	@	read x^2/3	{x[2]|3}@	edit	-
+C139	插入片段与文字	@	read (1/2)^x	({1|2})[x]@	edit	底的括号留着
+C140	插入片段与文字	@	read x^(x)^(x)	x[(x)[x]]@	edit	乘方从右往左；槽位外面的一层括号去掉
+C141	插入片段与文字	@	read (x)^((x))	(x)[(x)]@	edit	只去一层
+C142	插入片段与文字	2*@	read x+1	2*(x+1)@	edit	加括号的规则与片段相同
+C143	插入片段与文字	@	read 1/	1/@	edit	没有写完的文字照字符插入
+C144	插入片段与文字	@	read -1/2	{-1|2}@	edit	字符里负号先取 1；逐键键入得到的是 -{1~2}
+C145	插入片段与文字	@	read a*b/c	{a*b|c}@	edit	除号左边是整个积
+C146	插入片段与文字	@	read pi^(-1)	pi[-1]@	edit	照文字读，不还原成 1/pi
+C147	深度	deep(63)	type /	deep(64)	edit	64 层恰好通过
+C148	深度	deep(64)	type /	deep(64)	rejected	65 层被拒
+C149	深度	deep(64)	type ^	deep(64)	rejected	-
+C150	深度	deep(64)	type (	deep(64)	rejected	-
+C151	深度	deep(64)	type -	deep(64)	rejected	-
+C152	深度	mixed(64)	type 1	mixed(64, 1@)	edit	不加深
+C153	深度	mixed(64)	type -	mixed(64)	rejected	-
+C154	左右与行首行尾	@{1|2}	right	{@1|2}	move	-
+C155	左右与行首行尾	{1@|2}	right	{1|@2}	move	-
+C156	左右与行首行尾	{1|2@}	right	{1|2}@	move	-
+C157	左右与行首行尾	{1|2}@	left	{1|2@}	move	-
+C158	左右与行首行尾	{1|@2}	left	{1@|2}	move	-
+C159	左右与行首行尾	{@1|2}	left	@{1|2}	move	-
+C160	左右与行首行尾	@{|}	right	{@|}	move	-
+C161	左右与行首行尾	x@[2]	right	x[@2]	move	-
+C162	左右与行首行尾	x[@2]	left	x@[2]	move	-
+C163	左右与行首行尾	{1|#2+3@}	left	{1|@2+3}	move	有选区时到它的一端
+C164	左右与行首行尾	1+{2|3@}	home	@1+{2|3}	move	到根块的开头
+C165	左右与行首行尾	1+{2|3@}+4	end	1+{2|3}+4@	move	到根块的末尾
+C166	上一空位与下一空位	@1+{|2}	next hole	1+{@|2}	move	-
+C167	上一空位与下一空位	{@|}	next hole	{|@}	move	-
+C168	上一空位与下一空位	{|@}	next hole	{|@}	none	后面没有空位，不绕回
+C169	上一空位与下一空位	@+{|2}	next hole	+{@|2}	move	不停在光标所在的空位
+C170	上一空位与下一空位	{|}@	previous hole	{|@}	move	-
+C171	上一空位与下一空位	[2]@	previous hole	@[2]	move	缺的底
+C172	上一空位与下一空位	2x@	previous hole	2@x	move	缺的运算符
+C173	上一空位与下一空位	{1|2}@	previous hole	{1|2}@	none	-
+C174	选区	{1|2@}	extend right	#{1|2}@	move	扩大到外层，恰好盖住分式
+C175	选区	{1@|2}	extend right	#{1|2}@	move	从分子的末尾也一样
+C176	选区	{@1|2}	extend left	@{1|2}#	move	锚点在来的那一侧
+C177	选区	{{1|2@}|3}	extend right	{#{1|2}@|3}	move	-
+C178	选区	{#{1|2}@|3}	extend right	#{{1|2}|3}@	move	接着再往外一层
+C179	选区	1+#{2|3}@+4	extend right	1+#{2|3}+@4	move	在外层块里接着扩大
+C180	选区	{1|#23@}	extend right	#{1|23}@	move	槽位里已有选区
+C181	选区	x[2@]	extend right	#x[2]@	move	连底一起盖住
+C182	选区	x[@2]	extend left	@x[2]#	move	-
+C183	选区	12@[3]	extend right	#12[3]@	move	锚点移到底之前
+C184	选区	1#2@[3]	extend right	#12[3]@	move	-
+C185	选区	1+x[2]@	extend left	1+@x[2]#	move	-
+C186	选区	+[2@]	extend right	+#[2]@	move	没有底，只盖住上标
+C187	选区	#{1|2}@	extend left	@{1|2}	move	在外层块里缩小，不回到槽位里
+C188	选区	@{1|2}#	extend right	{1|2}@	move	-
+C189	选区	@x[2]#	extend right	x[2]@	move	底与上标一起放开
+C190	选区	#x[2]@	extend left	#x@[2]	move	从右边缩小，放开上标，留下底
+C191	选区	x[2][3]@	extend left	@x[2][3]#	move	底自己带上标
+C192	选区	(x+1)[2]@	extend left	@(x+1)[2]#	move	底是一对括号
+C193	选区	{#1@|2}	extend left	{@1|2}	move	槽位里缩小
+C194	选区	{1|2@}	select all	#{1|2}@	move	根块的全部内容
+C195	线性文字（显示）	{1|}	display	1/□	text	-
+C196	线性文字（显示）	{|}	display	□/□	text	-
+C197	线性文字（显示）	x[]	display	x^□	text	-
+C198	线性文字（显示）	[2]	display	□^2	text	-
+C199	线性文字（显示）	2{1|3}	display	2□(1/3)	text	缺的运算符也写 □，与现在一行的写法相同
+C200	线性文字（显示）	{(1|2}	display	((1□)/2	text	不配对的括号照样写出，缺的右括号写 □
+C201	线性文字（显示）	{2)|3}	display	(2))/3	text	-
+C202	线性文字（显示）	{.5|1.}	display	.5/1.	text	-
+C203	线性文字（显示）	1)+	display	1)+□	text	无效的一行也写 □
+C204	线性文字（显示）	{2)+|3}	display	(2)+□)/3	text	-
+C205	线性文字（显示）	2*{(1|2}	display	2*((1□)/2	text	槽位里括号不配对，整段外面不加括号
+C206	线性文字（转换）	{x+1|2}	convert	(x+1)/2	text	-
+C207	线性文字（转换）	{(x+1)|2}	convert	(x+1)/2	text	已有括号，不再加
+C208	线性文字（转换）	{a*b|c}	convert	(a*b)/c	text	-
+C209	线性文字（转换）	{1|{1|2}}	convert	1/(1/2)	text	-
+C210	线性文字（转换）	{x[2]|3}	convert	x^2/3	text	-
+C211	线性文字（转换）	2*{1|3}	convert	2*(1/3)	text	-
+C212	线性文字（转换）	3/{1|2}	convert	3/(1/2)	text	-
+C213	线性文字（转换）	{1|2}*3	convert	1/2*3	text	-
+C214	线性文字（转换）	{1|2}/3	convert	1/2/3	text	-
+C215	线性文字（转换）	1+{2|3}	convert	1+2/3	text	-
+C216	线性文字（转换）	-{1|2}	convert	-(1/2)	text	-
+C217	线性文字（转换）	{1|2}[x]	convert	(1/2)^x	text	-
+C218	线性文字（转换）	({1|2})[x]	convert	(1/2)^x	text	-
+C219	线性文字（转换）	2[-1]	convert	2^(-1)	text	-
+C220	线性文字（转换）	-x[2]	convert	-x^2	text	-
+C221	线性文字（转换）	x[x[2]]	convert	x^(x^2)	text	-
+C222	线性文字（转换）	x[x][x]	convert	(x^x)^x	text	写成 x^(x)^(x) 就成了 x^(x^x)
+C223	线性文字（转换）	x[(x)[x]]	convert	x^((x)^x)	text	-
+C224	线性文字（转换）	(x)[(x)]	convert	(x)^(x)	text	-
+C225	线性文字（转换）	x[2]^3	convert	(x^2)^3	text	-
+C226	线性文字（转换）	2^x[3]	convert	2^x^3	text	-
+C227	线性文字（转换）	{.5|1.}	convert	0.5/1	text	只差数字补零
+C228	线性文字（转换）	piecewise({true|2} == x, 1, 2)	convert	piecewise((true/2) == x, 1, 2)	text	不加括号 true 就成了整个条件
+C229	线性文字（转换）	piecewise({true[2]|3} == x, 1, 2)	convert	piecewise((true^2/3) == x, 1, 2)	text	同上，分子以 true 打头
+C230	线性文字（转换）	piecewise(true[2] == x, 1, 2)	convert	-	rejected	true 是条件自己的第一个记号，式子无效，与键入 true^2 == x 相同
+C231	线性文字（转换）	x[(x]	convert	-	rejected	括号不配对的槽位没有线性文字，不会写成 (x)^((x))
+C232	线性文字（转换）	{1|}	convert	-	rejected	空位挡住提交
