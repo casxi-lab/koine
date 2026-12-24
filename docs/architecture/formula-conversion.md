@@ -115,8 +115,8 @@ R1–R6 在 kalyx 0.2 之下：
   - `piecewise` 的条件在建项时化为 `true` 或 `false` 的，不建没有选中的一支，所以那一支写 `undefined` 不报错（`kalyx@6678fef:docs/semantics.md:322-329`）。建项时能使条件化为 `true` 或 `false` 的，只有 `not`、`and`、`or` 对这两个值的归约；比较、`is_` 开头的性质与 `defined` 都不化，所以 `1 < 2` 也算没有定下来，`eval` 的 `piecewise(1 < 2, 1, undefined)` 报 `OutsideDomain`（用 crates.io 上 0.2.0 的程序实跑，2026-12-23）。
   - 条件没有定下来时，`eval` 一类的操作照样求 `undefined` 的值，报 `OutsideDomain`。函数值操作（kosmo 提交的只有 `fexpr`）在恰有一支整支是 `undefined`（可以带括号）时取另一支，并把条件并入结果的条件；前一支是 `undefined` 时，并入的是条件的否定（`kalyx@6678fef:docs/components/functions/contract.md:178-187`）。
   - 函数值操作遇到下面三种，仍报 `OutsideDomain`（`:178-187`、`:215-218`；`kalyx@6678fef:src/functions/build.rs:842-847`、`:862-867`）：
-    1. 同一个 `piecewise` 的两支都是 `undefined`，span 是整个 `piecewise`。
-    2. 被求值的 `undefined` 不是直接包着它的那个 `piecewise` 的整支，如 `1 + undefined`，span 是这个名字。
+    1. 条件没有定下来，同一个 `piecewise` 的两支都是 `undefined`，span 是整个 `piecewise`。
+    2. 被求值的 `undefined` 不是条件没有定下来的 `piecewise` 的整支，span 是这个名字，如 `1 + undefined`；条件已经定下来、选中的一支是 `undefined` 的也算，如 `piecewise(true, undefined, 1)`（用 0.2.0 的程序实跑，2026-12-24）。
     3. 这样丢掉一支的 `piecewise` 写在 `derivative`（阶数至少 1）的式子、`substitute` 的目标、`defined` 的参数或 `root`、`croot` 的多项式之内，span 是整个这一调用。没有选中的一支里的不算；已化为 `false` 的 `and`、已化为 `true` 的 `or` 的参数里的也不算。
   - 0.2.0 的 `docs/semantics.md` 没有写函数值操作的这些规则，`kalyx@6259a6eab` 起已经补写（`kalyx@6259a6eab:docs/semantics.md:706-726`），行为没有变。
 
@@ -172,7 +172,7 @@ R1–R6 在 kalyx 0.2 之下：
 
 - **kosmo 一侧**：
   - 第一栏或值的种类认不出、栏数不符、某一栏写法不合、不是 UTF-8、行中回显的版本与请求不同，整行都显示为内部错误并写明原因，不丢掉，也不当作结果（`kosmo@3150bf0b:framework/math-kalyx/src/output.rs:74-164`）。`answer` 行的种类写 `term` 的也算，它该是 `value` 行。消息一栏不读；认不出的错误种类，限额四栏也不读（R14）。错误种类与状态的名字不限于 0.2.0 已有的，只由 ASCII 字母与数字组成的都照名字显示（R14）。
-  - 作业没有被取消时：值或状态的行在限额内写不下，请求没有输出行，作业终于 `failed`；错误的行写失败（如写不下，或到了期限），kosmo 照 kalyx 规定的步骤把同一个错误再写一次，不重算，仍失败才没有输出行（`kosmo@3150bf0b:framework/math-kalyx/src/runner.rs:199-247`）。
+  - 值或状态的行在限额内写不下，请求没有输出行；作业没有中途停止时，终于 `failed`。错误的行写失败（如写不下、到了期限或被取消），kosmo 照 kalyx 规定的步骤把同一个错误再写一次，不重算，仍失败才没有输出行（`kosmo@3150bf0b:framework/math-kalyx/src/runner.rs:199-247`）。
   - 作业被取消时，终于 `cancelled`，一行也不交付，再写成的错误行也在内（`kosmo@3150bf0b:docs/features/framework/job-layer.md:224-241`）。
   - 结果种类与三种回显的版本取自 `Outcome`；错误类别也取自它，写输出行失败时改取 `serialize` 的错误。`Outcome` 回显的版本与请求不同的，照 R6 作业终于 `failed`，一行也不交付。
 - **kalyx 一侧**：
@@ -193,7 +193,7 @@ R1–R6 在 kalyx 0.2 之下：
 - **kosmo 一侧**：
   - 条件与假设在值之下各占一行，照 kalyx 的原文写。计算器的结果与历史、终端的输出与历史、复制出去的文字都带这两行（`kosmo@3150bf0b:docs/features/math/formula-conversion.md:190-196`；`kosmo@3150bf0b:docs/features/desktop/calculator.md:276-290`）。
   - 只按整栏的文字判断显示不显示，不看值的种类，也不作数学判断：`1 > 0` 这样恒真的条件照样显示。文字太长、要按字节数截断时，条件与假设各留下开头并写出全长，不会被值挤掉。
-  - 计算器的结果视图不滚动：值折行之后比窗口高时，底下的条件与假设会被裁掉，这时复制出去的文字里仍有它们（`kosmo@3150bf0b:docs/features/desktop/calculator.md:554-558`），但连同它们超过 4,096 字节的不能复制（`:293-294`）。这个限制登记为 UD-188，由 `kosmo/0.3/F02/T04` 处理。
+  - 计算器的结果视图不滚动（UD-188，由 `kosmo/0.3/F02/T04` 处理）：值折行之后比窗口高时，底下的条件与假设会被裁掉，这时复制出去的文字里仍有它们（`kosmo@3150bf0b:docs/features/desktop/calculator.md:554-558`），但连同它们超过 4,096 字节的不能复制（`:293-294`）。
   - 把旧结果放回公式行时只取值的文本，条件与假设留在原来的条目里（R15）。历史条目的放回命令由 `kosmo/0.3/F05/T01` 交付；现在可以复制再粘贴，带条件或假设的值粘贴不进公式行（`:287-290`）。
   - 锁 0.2.0 期间 kosmo 不提交 `scope`（R9），所以用户得到的结果中，假设一栏总是 `-`。
 - **kalyx 一侧**：
