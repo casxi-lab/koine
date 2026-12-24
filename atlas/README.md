@@ -65,6 +65,7 @@ npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a swi
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
+npm run -s live:bench -- --dir <new dir>  # time how long an event takes to reach an open page (see The live channel)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
@@ -370,10 +371,10 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   list or one of its variants; columns are taken by their position in the column list, so a
   header renamed in the page alone is read under its new name. Work states, verification results,
   finding states and sample states are the spec's (`extractor/lib/vocab.ts`; CANCELLED, the state
-  of a cancelled task, and the AWAITING-OWNER spellings of older registers are the extractor's
-  own); finding prefixes and decision letters are the project key table's (ED and DS too), and
-  the numbers of a frozen or archived project (`Project.state`), with decision numbers without a
-  letter, are archived namespaces: their register rows are not entities. The spec of a run is the
+  of a cancelled task, is the extractor's own); finding prefixes and decision letters are the
+  project key table's (ED and DS too), and the numbers of a frozen or archived project
+  (`Project.state`), with decision numbers without a letter, are archived namespaces: their
+  register rows are not entities. The spec of a run is the
   one at the head read (`--ref`, `--worktree`): `buildBundle` runs the extractors with it, and the
   bundle carries its keys (`Core.ids`), from which the site, `slice` and `query` configure the
   identifier grammar (`src/data/atlas.ts` `buildAtlas`, `shared/ids.ts` `configureIds`; before that
@@ -619,8 +620,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   under `### 已处置`, a valid YYYY-MM-DD 日期, （高） or （中） at the start of 发现 from `SEVERITY_FROM` on (not judged on a
   project in 台账, nor of the low findings a project now 已回退 took there; Reading the export), and a 承接任务
   cell of — or backticked task IDs separated by 、, each once, this project's defined and not cancelled (the reader of
-  the status pages and the join no longer warn about these, and AWAITING-OWNER is a state only on a page read with the
-  old writings, DD-169). `reserved-next-step`: on a page with the 承接任务 column the tasks the plan's queue marks
+  the status pages and the join no longer warn about these, and AWAITING-OWNER in the 状态 column is a state on no page,
+  DD-169). `reserved-next-step`: on a page with the 承接任务 column the tasks the plan's queue marks
   reserved (预留, T04) against the first task ID of each 下一步 item (IN PROGRESS starts an item; PLANNED without an
   OPEN entry that names it starts none; in koine a PLANNED one that an OPEN entry names, its dependencies COMPLETE, starts one).
   On the current stage status pages (the first link of the record cell of each row of the overview's project table,
@@ -1162,8 +1163,10 @@ D3's declarations) is read only when its file name starts with that day or a lat
   first, and a piece of the part name that starts as an id is a problem, OD-D363), a code
   catalogue's landing must be a subset of its split parts' versions (krepi's 〔表外〕 parts left
   out), a landing part with a part name has a head of one item (a head of several items before the
-  colon is a problem, a range being one item; DD-360), and a prerequisite cell's
-  relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
+  colon is a problem, a range being one item; DD-360) and its instantiation ids in the bracket after
+  the name (a milestone or task id in the name itself, outside its brackets or starting a 、-separated
+  piece of one, is a problem, one that the text of a bracket only mentions is not; DD-322), and a
+  prerequisite cell's relation words 前提： and 见 are read outside names 「…」 and code spans, 见 only with no letter or
   digit right before it; the references after them are those of 引用的写法, codes, ADRs (maybe with
   决策 n) and decision numbers, after 见 also paths, Markdown links and pinned citations. In krepi's
   前提与待决定 (L10) a pending clause (“…时问：”, “…之内问：”, “要不要提问由…决定”) writes no
@@ -2405,9 +2408,9 @@ The server's storage, endpoints and tokens are in [deploy/README.md](deploy/READ
 ### Local PostgreSQL
 
 The server keeps the ledger in PostgreSQL (ADR-0098), so the server tests and everything that starts
-a local server (`ledger/local-server.ts`: the test service, the bench, `tests/ledger/rebuild.test.ts`
-and `tests/ledger/test-service.test.ts`) need a temporary PostgreSQL 17 and the driver. The driver
-goes into the ignored `deploy/.pydeps/`, once per worktree, from the lockfile:
+a local server (`ledger/local-server.ts`: the test service, the two benches, `tests/ledger/rebuild.test.ts`,
+`tests/ledger/live.test.ts` and `tests/ledger/test-service.test.ts`) need a temporary PostgreSQL 17 and
+the driver. The driver goes into the ignored `deploy/.pydeps/`, once per worktree, from the lockfile:
 `cd deploy && python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir --target .pydeps -r requirements.txt`;
 `local-server.ts` puts it on the server's `PYTHONPATH`. `python3 deploy/pgtemp.py start --dir <new dir>`
 makes the instance (Homebrew's `postgresql@17` by default, `--bin` for another; 127.0.0.1 at a free
@@ -3205,7 +3208,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--fetch <seconds>] [--reconcile [--pulls <file>] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--site <dir>] [--reconcile [--pulls <file>] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
@@ -3219,7 +3222,8 @@ worktree under `--worktrees` (default: the worktrees root above this checkout). 
 stops it; the directory stays. It needs python3, git, the native module and a
 temporary PostgreSQL 17 (Local PostgreSQL, above). `--fetch` is how often
 the agent fetches `origin.git`'s main (default its 5 minutes): a test that merges there, such as a
-rollback pull request changing the effectivity table, gives a second or a few. With `--reconcile` the
+rollback pull request changing the effectivity table, gives a second or a few. `--site` is a built site
+(`npm run build`) for the pages port to serve, which else has one empty page. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
 first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md` too and,
 of each `--state` project, its current stage's status page and stage plan (the overview's link) and
@@ -4121,6 +4125,49 @@ and diagnostics. Like `tests/fixtures/spec-gate/metadata.md` and `tests/fixtures
 a frozen sample (护栏 8) and does not follow the rule page; the pull request whose cases need a newer
 page re-pins it (copies the page at its base, names that commit in `fixture-read.ts` and here, and
 updates what the cases read from it).
+
+### The live channel
+
+An open page follows the ledger and a few facts beside it without loading again (koine/0.4/A00/T01):
+
+- The server's side is `GET /api/live` (`deploy/atlas_server/live.py`; the requests, answers and
+  refusals: [deploy/README.md](deploy/README.md#server)). It holds a request for up to 25 seconds
+  until there is something new.
+- The page's side is `src/data/live.ts`: it loads the projection and the topics once from the top, applies
+  the events that follow with `applyEvent`, and gives out one immutable snapshot per answer (`useLive()`:
+  `phase`, `since`, `build`, `stale`, `seq`, `hash`, `at`, `projection`, `topics`; an older snapshot never
+  changes). After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds; a request
+  without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In the
+  background it asks nothing, but for the first load of a page opened there. It loads from the top again when
+  the server says so, when an event does not continue the hash held, or when the server's version (`build`)
+  changed; `stale` then says that the page itself is an older one. An expired login ends it, and the page
+  stays; a 404 before any answer (a server without the path) ends it too. The module takes the network,
+  the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's and starts
+  the site's one channel once `core.json` is in.
+- What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
+  of main the bundle was made from, and whether the channel is interrupted) and the refresh button's mark.
+  The pages themselves still read the bundle.
+- A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
+  server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
+  `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
+  the channel changes.
+- `vite dev` and `vite preview` hold the same requests with no ledger and no topics (`vite.config.ts`), so
+  the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
+  since Playwright's `networkidle` never comes.
+
+`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>]`
+(`ledger/live-bench.ts`, after `npm run build`, through the heavy-jobs lock) reads how long an event takes:
+the test service serves the built site, headless Chromium opens it, `--count` events (default 60) go
+through the agent's socket at uneven intervals set by the seed, and each is timed from before the write until
+the top bar shows its seq. It prints p50, p95 and the maximum (also `<dir>/live-bench.json`, with every
+event), and compares the bar with that of a page loaded at the end. `--dir` is new and at most 90 bytes long.
+It needs a temporary PostgreSQL ([Local PostgreSQL](#local-postgresql)), the native module and Playwright's
+Chromium.
+
+Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
+(against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
+same state, that of the sample), `tests/site/pusher-status.test.ts`, `e2e/live.spec.ts` and
+`deploy/tests/test_live.py` (the server's side).
 
 ### Shadow comparison
 

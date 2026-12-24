@@ -13,7 +13,9 @@
 //   “（线 ）头：部分名（括注）”, its 头 one item, its colon the first one outside brackets; the brackets
 //   after a part name are read as notes when they are instantiation ids or 前提：, and, in krepi's
 //   split codes (`entryNotes`), as the attached entries, each an entry reference with a relative
-//   position; any other bracket is part of the name. A krepi part may end with 〔表外〕. An
+//   position; any other bracket is part of the name. An id written in the name itself, outside its
+//   brackets or as a 、-separated piece of one, is a problem (`idsInPartName`), an id the text of a
+//   bracket only mentions is not. A krepi part may end with 〔表外〕. An
 //   instantiation id is a milestone or task id, or a range written `<first id>–<last segment>`: tasks
 //   of one milestone (`…/F01/T01–T03`) or milestones of one stage and letter (`…/V00–V03`); a range
 //   with both ends written in full is none (`instantiationIds`; OD-D362).
@@ -214,6 +216,30 @@ function entryNote(note: string, w: ThreeCellWords): string | undefined {
   return undefined;
 }
 
+/**
+ * The milestone and task ids of `projects` that a part name (`name`, its notes removed) holds itself, where they are read
+ * as text and lost, rather than in the bracket after it (DD-322): any outside its brackets and names 「…」, and in each of
+ * its brackets a 、-separated piece that starts as one. An id that a bracket only mentions (“（UD-66：<id> 选定时提前）”) is
+ * part of the name, as the grammar has it; a second one mentioned there is joined by 与, for after 、 it reads as one of a list.
+ */
+function idsInPartName(name: string, projects: readonly string[]): string[] {
+  const id = `(?:${alt(projects)})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?(?:–[A-Z]\\d{2})?(?![0-9A-Za-z_])`;
+  const pieces: string[] = [];
+  // The brackets from the innermost out, each leaving a space where it stood.
+  let outside = name.replace(/「[^「」]*」/g, '「」');
+  for (let before = ''; outside !== before;) {
+    before = outside;
+    outside = before.replace(/[（(]([^（）()]*)[）)]/g, (_, inner: string) => {
+      pieces.push(...splitOutside(inner, '、'));
+      return ' ';
+    });
+  }
+  return [
+    ...[...outside.matchAll(new RegExp(`(?<![0-9A-Za-z_])${id}`, 'g'))].map(m => m[0]),
+    ...pieces.flatMap(x => new RegExp(`^${id}`).exec(x)?.[0] ?? []),
+  ];
+}
+
 /** One part of a landing cell, as `parseLanding` reads it. */
 export interface LandingPart {
   /** The kyto line it starts with, if any. */
@@ -288,6 +314,10 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
       if (name === '') problems.push(`part "${raw}" has no part name`);
       // A part's head is one item (三格的文法, 落点): “共用 0.2、0.3：N11” is two parts or a range (DD-360).
       if (items.length > 1) problems.push(`part "${raw}" has a head of ${items.length} items (${items.join('、')}): a part's head is one item`);
+      // An id read as text of the name: neither the gate nor the reading would find it (DD-322).
+      for (const x of idsInPartName(name, w.projects)) {
+        problems.push(`"${x}" is in the part name "${name}": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）); a bracket that only mentions ids joins them by 与`);
+      }
     }
     out.push({
       ...(line ? { line } : {}), items, ...(name !== undefined ? { name } : {}), outside, problems,
