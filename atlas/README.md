@@ -102,7 +102,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   under `atlas/`) the bundle has no text: `npm run slice` reads one that a `context` entry names
   through git, as committed at the HEAD the bundle was read at, so commit a change to it before
   building the bundle, and build again after a later one (context entries, below). The extractor
-  writes nothing to the working tree, its index or the repository: it runs only read-only git commands (`ls-files` without a file system monitor,
+  writes nothing to the working tree, its index or the repository: it runs only read-only git
+  commands (`ls-files` without a file system monitor,
   `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`, `merge-base`) with
   `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. History (the timeline, the
   records' additions and amendments, document and ADR changes) is that of the working tree's HEAD
