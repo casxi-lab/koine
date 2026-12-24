@@ -294,6 +294,20 @@ describe('the ledger\'s states over the bundle', () => {
     expect(at.getAs(`${B}/T04`, 'task')!.work).toBe('PLANNED');
   });
 
+  it('and the milestones, whose state follows from their tasks\'', () => {
+    const ms = (id: string, a = at) => { const { work, result, counts } = a.getAs(id, 'milestone')!; return [work, result, counts!.complete, counts!.total]; };
+    expect(ms(K)).toEqual(['IN PROGRESS', 'NOT RUN', 1, 5]);
+    expect(ms('kalyx/0.3/V00')).toEqual(['COMPLETE', 'PASS', 1, 1]);
+    expect(ms('koine/0.4/G00')).toEqual(['PLANNED', 'NOT RUN', 0, 1]);
+    expect(at.getAs('kosmo/0.1/F00', 'milestone')).toBe(atlas.getAs('kosmo/0.1/F00', 'milestone'));
+    expect(at.ofKind('milestone').find(m => m.id === K)!.work).toBe('IN PROGRESS');
+    const closed = (result: string) => liveAtlas(atlas, live({}, [confirm('koine/0.4/G00/T00', 'start'), confirm('koine/0.4/G00/T00', 'close', { result })]));
+    expect(ms('koine/0.4/G00', closed('QUALIFIED'))).toEqual(['COMPLETE', 'QUALIFIED', 1, 1]);
+    // One cancelled does not count.
+    const plan = buildAtlas({ ...core, entities: core.entities.map(e => (e.id.startsWith(`${K}/T0`) && e.id !== `${K}/T00` ? { ...e, work: 'CANCELLED' } as typeof e : e)) });
+    expect(ms(K, liveAtlas(plan, live()))).toEqual(['COMPLETE', 'PASS', 1, 1]);
+  });
+
   it('without a projection it is the bundle itself', () => {
     expect(liveAtlas(atlas, { ...live(), projection: null })).toBe(atlas);
   });

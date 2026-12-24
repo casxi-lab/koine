@@ -419,6 +419,21 @@ describe('the key table (no 6; review 1 L3)', () => {
     expect(nonconformance(none)).toBe('asked_by 原文无 outside a converted file; answers item 1 options item 1 description 原文无 outside a converted file');
     expect(nonconformance({ ...none, source: { path: 'p', locator: 'l', sha256: '0'.repeat(64) } })).toBe('');
   });
+  it('a file is converted by a `source` with path, locator and sha256, none empty; else it is judged as a new one, and the keys `source` lacks are named (DD-541)', () => {
+    const none = { ...ok, tool: '原文无', asked_by: '原文无' };
+    const source = { path: 'p', locator: 'l', sha256: '0'.repeat(64) };
+    const said = (o: Record<string, unknown>) => nonconformance({ ...none, source: o });
+    expect({ empty: said({}), noPath: said({ ...source, path: undefined }), blank: said({ ...source, locator: '' }), notText: said({ ...source, path: ['p'], sha256: 0 }) }).toEqual({
+      empty: 'tool; asked_by 原文无 outside a converted file; source lacks path, locator, sha256',
+      noPath: 'tool; asked_by 原文无 outside a converted file; source lacks path',
+      blank: 'tool; asked_by 原文无 outside a converted file; source lacks locator',
+      notText: 'tool; asked_by 原文无 outside a converted file; source lacks path, sha256',
+    });
+    // whatever else the file writes: a `source` without them keeps no table
+    expect(nonconformance({ ...ok, source: {} })).toBe('source lacks path, locator, sha256');
+    // a `source` that is no object never made a file a converted one, and is not judged
+    expect(nonconformance({ ...ok, source: '样例' })).toBe('');
+  });
 });
 
 describe('the directories given and the agent\'s config (no 1, 3)', () => {

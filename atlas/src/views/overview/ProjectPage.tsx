@@ -1,8 +1,9 @@
 // Project page: header (role, state, repository, freeze point, predecessor / successor, summary),
-// figures, the version track (horizontal on wide screens, vertical on phones), the current
-// version's milestones with progress and its active and blocked tasks, recent changes, ADRs that
-// concern the project, findings and owner decisions, merged PRs, and the source row. Frozen,
-// archived and repository-only projects show what they have (freeze point, successor, ADRs, PRs).
+// figures, the tasks in progress, the version track (horizontal on wide screens, vertical on phones),
+// the current version's milestones with progress, recent changes, ADRs that concern the project,
+// findings and owner decisions, merged PRs, and the source row. Frozen, archived and repository-only
+// projects show what they have (freeze point, successor, ADRs, PRs). What shows a task's state follows
+// the ledger while the page is open, each part by itself (states.ts).
 
 import {
   Archive, ArrowRight, CalendarClock, ChevronRight, ExternalLink, FileText, Flag, GitFork, Lightbulb, ListChecks,
@@ -11,15 +12,15 @@ import {
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
-import type { Adr, Diagnostic, FindingState, OwnerDecision, Project } from '@shared/model';
+import type { Adr, Diagnostic, FindingState, OwnerDecision, Project, Version } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { KindIcon } from '@/components/KindIcon';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
-import { ProgressRing } from '@/components/ProgressRing';
 import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
 import { SourceLink } from '@/components/SourceLink';
+import { TaskLegend } from '@/components/TaskMark';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, useTimeline } from '@/data';
@@ -40,15 +41,16 @@ import { TimelineLink } from './events';
 import { usePagePeriod } from './period';
 import { PeriodEvents } from './PeriodEvents';
 import { KpiRow, type Kpi } from './Kpis';
+import { GoingSection, LiveRing, LiveTrack } from './LiveSections';
 import { MilestoneGrid, useMilestoneStates } from './MilestoneCard';
 import {
-  feedOf, mergedPrs, predecessorAt, predecessorsOf, projectOrder, referenceDay, versionState, versionTasks,
+  feedOf, mergedPrs, predecessorAt, predecessorsOf, projectOrder, referenceDay, versionState, type VersionState,
 } from './model';
 import { FrozenAt, PROJECT_STATE_LABEL, ProjectStateBadge } from './Predecessors';
 import { RailLayout } from './RailLayout';
 import { PrPanel } from './Registers';
-import { SlotList } from './SlotList';
-import { trackNodes, VersionTrack } from './VersionTrack';
+import { useStates, withCounts } from './states';
+import { trackNodes } from './VersionTrack';
 
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:px-3');
 
@@ -72,10 +74,6 @@ export function ProjectPage({ project: p }: { project: Project }) {
   );
   const current = versions.find(v => v.version.id === p.currentVersion);
   const cv = current?.version;
-  const tasks = useMemo(() => versionTasks(atlas, cv, asOf), [atlas, cv, asOf]);
-  const milestones = useMilestoneStates(cv?.milestones ?? NO_IDS, asOf);
-  const [msFilter, setMsFilter] = useParamState<'open' | 'all'>('ms', 'open', ['open', 'all']);
-  const shownMs = msFilter === 'all' ? milestones : milestones.filter(m => m.work !== 'COMPLETE' && m.work !== 'CANCELLED');
 
   const successor = p.successor ? atlas.getAs(p.successor, 'project') : undefined;
   const adrs = useMemo(
@@ -137,11 +135,6 @@ export function ProjectPage({ project: p }: { project: Project }) {
   const before = useMemo(() => predecessorAt(atlas, p, asOf, timeline.burnup), [atlas, p, asOf, timeline.burnup]);
 
   const kpis: Kpi[] = [
-    ...(current ? [{
-      key: 'current', label: `当前版本 ${current.version.version}`, icon: ListChecks, value: current.counts?.complete ?? 0,
-      suffix: `/${current.counts?.total ?? 0}`, to: entityHref(current.version.id),
-      figure: current.counts ? <ProgressBar counts={current.counts} size="sm" showLabel={false} className="mt-1" /> : undefined,
-    }] : []),
     ...(versions.length ? [{
       key: 'versions', label: '版本', icon: Flag, value: versions.length, note: `${done} 个已完成 · ${instantiated} 个已实例化`,
     }] : []),
@@ -152,9 +145,9 @@ export function ProjectPage({ project: p }: { project: Project }) {
   ];
 
   const sections = [
+    ...(cv?.instantiated ? [{ id: 'slots', label: '进行中' }] : []),
     ...(nodes.length ? [{ id: 'versions', label: '版本', count: versions.length }] : []),
-    ...(cv ? [{ id: 'current', label: '当前版本', count: milestones.length }] : []),
-    ...(cv?.instantiated ? [{ id: 'slots', label: '活动位', count: tasks.slots.length + tasks.blocked.length }] : []),
+    ...(cv ? [{ id: 'current', label: '当前版本', count: cv.milestones.length }] : []),
     { id: 'events', label: '变化', count: week },
     { id: 'adrs', label: 'ADR', count: adrs.length },
     ...(findings.length || ods.length ? [{ id: 'registers', label: '发现与待决', count: openFindings + openOds.length }] : []),
@@ -209,7 +202,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
             )}
           </div>
         </div>
-        {current?.counts && current.counts.total > 0 && <ProgressRing counts={current.counts} size={72} stroke={6} className="shrink-0" />}
+        {current && <LiveRing state={current} />}
       </div>
       {readmeStale && readmeLabel && (
         <p className="flex min-w-0 max-w-3xl flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-ink-2" data-testid="readme-state-stale">
@@ -301,13 +294,15 @@ export function ProjectPage({ project: p }: { project: Project }) {
         )}
         <SourceLink src={p.src} variant="button" label="GitHub" className={cn('max-md:h-11 max-md:px-3', p.src?.line && 'max-md:hidden')} />
       </div>
-      <KpiRow items={kpis} />
+      <LiveKpis current={current} more={kpis} />
       <AsOfNote>版本进度、活动与登记按当日；版本列表与关系取最新数据。</AsOfNote>
     </header>
   );
 
   return (
     <RailLayout sections={sections} header={header} mentionsOf={p.id}>
+      {cv?.instantiated && <GoingSection version={cv} whole />}
+
       {nodes.length > 0 && (
         <PageSection
           id="versions"
@@ -316,63 +311,11 @@ export function ProjectPage({ project: p }: { project: Project }) {
           description="按依赖先后排列（不是排期）；虚线表示次序不固定"
           actions={<ProgressLegend className="max-md:hidden" />}
         >
-          <VersionTrack nodes={nodes} />
+          <LiveTrack nodes={nodes} />
         </PageSection>
       )}
 
-      {cv && (
-        <PageSection
-          id="current"
-          title={`当前版本 ${cv.version} 的里程碑`}
-          count={milestones.length}
-          description={cv.theme ? mdToPlain(cv.theme) : undefined}
-          actions={
-            <span className="flex flex-wrap items-center gap-2">
-              <span role="radiogroup" aria-label="显示的里程碑" className="inline-flex rounded-lg border border-line bg-wash p-0.5">
-                {(['open', 'all'] as const).map(k => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={msFilter === k}
-                    onClick={() => setMsFilter(k)}
-                    className={cn(
-                      'h-7 rounded-md px-2.5 text-xs font-medium max-md:h-11 max-md:px-3',
-                      msFilter === k ? 'bg-surface text-ink-1 shadow-[0_0_0_1px_var(--line)]' : 'text-ink-2 hover:text-ink-1',
-                    )}
-                  >
-                    {k === 'open' ? `未完成 ${milestones.filter(m => m.work !== 'COMPLETE' && m.work !== 'CANCELLED').length}` : `全部 ${milestones.length}`}
-                  </button>
-                ))}
-              </span>
-              <TimelineLink to={entityHref(cv.id)}>版本页</TimelineLink>
-            </span>
-          }
-        >
-          {milestones.length === 0 ? (
-            <Muted>{cv.instantiated ? '这个版本没有里程碑。' : '这个版本还没有阶段计划。'}</Muted>
-          ) : shownMs.length === 0 ? (
-            <Muted>全部里程碑已完成。</Muted>
-          ) : (
-            <MilestoneGrid states={shownMs} />
-          )}
-        </PageSection>
-      )}
-
-      {cv?.instantiated && (
-        <PageSection id="slots" title={asOf ? '当日进行中与阻塞' : '活动位与阻塞'} description={asOf ? '按状态史' : '阶段状态页「下一步」中占活动位的任务，以及记 BLOCKED 的任务'}>
-          <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
-            <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2">
-              <div className="flex items-center gap-1.5 pt-1 text-[12px] font-medium text-ink-2">活动位 <span className="tabular text-ink-3">{tasks.slots.length}</span></div>
-              <SlotList slots={tasks.slots} empty="没有占活动位的任务。" />
-            </div>
-            <div className="min-w-0 rounded-xl border border-line bg-surface px-4 py-2">
-              <div className="flex items-center gap-1.5 pt-1 text-[12px] font-medium text-ink-2">阻塞 <span className="tabular text-ink-3">{tasks.blocked.length}</span></div>
-              <SlotList slots={tasks.blocked} showStatus empty="没有阻塞的任务。" />
-            </div>
-          </div>
-        </PageSection>
-      )}
+      {cv && <CurrentMilestones version={cv} />}
 
       <PageSection
         id="events"
@@ -444,7 +387,67 @@ export function ProjectPage({ project: p }: { project: Project }) {
   );
 }
 
-const NO_IDS: string[] = [];
+/** The figures: the current version's tasks done as they are now, then `more`. */
+function LiveKpis({ current, more }: { current?: VersionState; more: Kpi[] }) {
+  const { at } = useStates();
+  const now = current && withCounts(current, at);
+  const items: Kpi[] = now ? [{
+    key: 'current', label: `当前版本 ${now.version.version}`, icon: ListChecks, value: now.counts?.complete ?? 0,
+    suffix: `/${now.counts?.total ?? 0}`, to: entityHref(now.version.id),
+    figure: now.counts ? <ProgressBar counts={now.counts} size="sm" showLabel={false} className="mt-1" /> : undefined,
+  }, ...more] : more;
+  return <KpiRow items={items} />;
+}
+
+function CurrentMilestones({ version: v }: { version: Version }) {
+  const milestones = useMilestoneStates(v.milestones);
+  const [filter, setFilter] = useParamState<'open' | 'all'>('ms', 'open', ['open', 'all']);
+  const unfinished = milestones.filter(m => m.work !== 'COMPLETE' && m.work !== 'CANCELLED');
+  const shown = filter === 'all' ? milestones : unfinished;
+  return (
+    <PageSection
+      id="current"
+      title={`当前版本 ${v.version} 的里程碑`}
+      count={milestones.length}
+      description={
+        <span className="flex flex-col gap-1.5">
+          {v.theme && mdToPlain(v.theme)}
+          {milestones.length > 0 && <TaskLegend />}
+        </span>
+      }
+      actions={
+        <span className="flex flex-wrap items-center gap-2">
+          <span role="radiogroup" aria-label="显示的里程碑" className="inline-flex rounded-lg border border-line bg-wash p-0.5">
+            {(['open', 'all'] as const).map(k => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={filter === k}
+                onClick={() => setFilter(k)}
+                className={cn(
+                  'h-7 rounded-md px-2.5 text-xs font-medium max-md:h-11 max-md:px-3',
+                  filter === k ? 'bg-surface text-ink-1 shadow-[0_0_0_1px_var(--line)]' : 'text-ink-2 hover:text-ink-1',
+                )}
+              >
+                {k === 'open' ? `未完成 ${unfinished.length}` : `全部 ${milestones.length}`}
+              </button>
+            ))}
+          </span>
+          <TimelineLink to={entityHref(v.id)}>版本页</TimelineLink>
+        </span>
+      }
+    >
+      {milestones.length === 0 ? (
+        <Muted>{v.instantiated ? '这个版本没有里程碑。' : '这个版本还没有阶段计划。'}</Muted>
+      ) : shown.length === 0 ? (
+        <Muted>全部里程碑已完成。</Muted>
+      ) : (
+        <MilestoneGrid states={shown} />
+      )}
+    </PageSection>
+  );
+}
 
 function AdrRows({ adrs, project: p }: { adrs: Adr[]; project: string }) {
   const [all, setAll] = useParamState<'0' | '1'>('adrs', '0', ['0', '1']);

@@ -68,6 +68,8 @@ export interface Row {
   batches?: number;
   /** The phase of the batch in flight, else the next step. */
   phase: string;
+  /** The key of that phase (PHASES of shared/ledger/kinds.ts); absent without a batch in flight. */
+  at?: string;
   pulls: PullLine[];
   /** Why `pulls` is empty. */
   noPulls: string;
@@ -232,7 +234,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
       rows.push({
         task: id, number: id.slice(near.length), title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
-        phase: flies ? phaseText(x) : stepText(next?.step),
+        phase: flies ? phaseText(x) : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没有对上 PR',
         ...whom(x, flies, next, naming.get(id), near),
       });
