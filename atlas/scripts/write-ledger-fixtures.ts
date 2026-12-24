@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { edgeFixture, eventChain, fixtureText, linesFixtureText, jcsCases, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture, validateCases } from '../ledger/fixtures.ts';
-import { ledgerSpec } from '../ledger/spec-json.ts';
+import { ledgerSpec, serverSpec } from '../ledger/spec-json.ts';
 
 const dir = fileURLToPath(new URL('../tests/fixtures/ledger/', import.meta.url));
 const page = readFileSync(fileURLToPath(new URL('../tests/fixtures/lib/metadata.md', import.meta.url)), 'utf8');
@@ -20,6 +20,7 @@ const events = eventChain(spec);
 mkdirSync(dir, { recursive: true });
 const files: Record<string, unknown> = {
   'spec.json': spec,
+  'server-shapes.json': serverSpec(spec).shapes,
   'jcs.json': jcsCases(),
   'validate.json': validateCases(spec),
   'events.json': events,

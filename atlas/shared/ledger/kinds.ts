@@ -129,6 +129,13 @@ export const LEASE_SIZES: Record<string, number> = {
 };
 
 /**
+ * The size of a prefix LEASE_SIZES does not name (the starting values of 编号与租约, 大小): a founded project of the key
+ * table leases its finding and decision numbers by them from its founding on, with no change here and no reinstall
+ * (ledger/spec-json.ts leaseSizesOf).
+ */
+export const LEASE_STARTS = { finding: 5, decision: 3 } as const;
+
+/**
  * Prefixes no one project holds (编号与租约; OD-D301 question 2): the project session of the project
  * that writes an ADR leases one number online when it needs it (no lease ahead, no top-up, no
  * return), and the number goes under that project, as the lease event's `project`. Leased only while
@@ -148,9 +155,10 @@ export const SHARED_PREFIX_PROJECTS: readonly string[] = ['koine', 'kalyx', 'kos
 /**
  * The shape of each project's answer number (metadata.md 负责人的回答文件, 何时、放在哪里): krepi, kyto and
  * krino count (`krepi-<n>`), kalyx, kosmo and koine write a UTC time to the minute or the second
- * (`koine-20261222T0623Z`). The one table, read for the reconciler's basis (hasDecisionBasis in
- * guards.ts: the project's own) and for a finding event's `basis` (ledger/spec-json.ts: any of the six);
- * JavaScript and Python read the shapes alike.
+ * (`koine-20261222T0623Z`), and so does every project this table does not name (answerNumber). The one
+ * table, read for the reconciler's basis (hasDecisionBasis in guards.ts: the project's own) and for a finding
+ * event's `basis` (ledger/spec-json.ts: any of these and of the founded projects); JavaScript and Python read
+ * the shapes alike.
  */
 const COUNT = '[0-9]+';
 const UTC_TIME = '[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z';
@@ -162,6 +170,16 @@ export const ANSWER_NUMBERS: Record<string, string> = {
   kosmo: `kosmo-${UTC_TIME}`,
   koine: `koine-${UTC_TIME}`,
 };
+/** The shape of a project's answer number: ANSWER_NUMBERS', else its key and a UTC time. */
+export const answerNumber = (project: string): string => (Object.hasOwn(ANSWER_NUMBERS, project) ? ANSWER_NUMBERS[project] : `${project}-${UTC_TIME}`);
+/** Any project's answer number, whatever its key: what the server's form reads (ledger/spec-json.ts serverSpec). */
+export const ANY_ANSWER_NUMBER = `[a-z][a-z0-9-]*-(?:${COUNT}|${UTC_TIME})`;
+/**
+ * Any project's decision number, whatever its letter: the server's form, and where a merged record or ADR says a
+ * decision is recorded (ledger/reconcile/records.ts): the reconciler may take a founding commit before the agent has
+ * read the key table of that commit, and the letter it brings must not be lost there.
+ */
+export const ANY_DECISION = '^OD-[A-Z][0-9]+$';
 
 /** The events that act on the main group whatever their mode (a cutover, a rollback, a floor). */
 export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover' }, { type: 'rollback' }, { type: 'genesis', fact: 'id.floor' }];
