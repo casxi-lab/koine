@@ -4,8 +4,7 @@
 // (query/board.ts) say of each value of the four classes where it comes from; the cases change the export and the pages
 // apart, so that a mark by project alone, or a value still read from the wording of the rendered page, fails them.
 
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -17,9 +16,11 @@ import { CLOSED_BY } from '../../extractor/lib/ledger-view.ts';
 import { OldReading } from '../../extractor/old-reading/index.ts';
 import { commitBranch, type EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan, tracking, UNDONE } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const T04 = 'koine/0.3/G00/T04';
 const T02 = 'koine/0.3/A05/T02';
 const PAGE = 'progress/projects/koine-0.3.md';
@@ -33,7 +34,7 @@ const repo = (files: Record<string, string> = {}) => {
   repos.push(r);
   return r;
 };
-const bundle = async (r: ReadRepo, rev: string): Promise<Core> => (await extractSample(r.work, rev, path.join(mkdtempSync(path.join(tmpdir(), 'ro-')), 'data'))).core;
+const bundle = async (r: ReadRepo, rev: string): Promise<Core> => (await extractSample(r.work, rev, path.join(temp('ro'), 'data'))).core;
 const page = readFileSync(fileURLToPath(new URL(`../fixtures/import/${PAGE}`, import.meta.url)), 'utf8');
 const edited = (...subs: [string, string][]) => subs.reduce((t, [was, now]) => {
   expect(t).toContain(was);

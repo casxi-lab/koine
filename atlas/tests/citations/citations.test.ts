@@ -10,9 +10,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createContext, isMarkdownDocument, parseCtx } from '../../extractor/lib/context.ts';
-import { tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
+import { parseTableSpec, tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { checkCitations, citationCountLine, citationsOf, extractCitations, KNOWN_LIST, KNOWN_TYPE, readKnown } from '../../extractor/sources/citations.ts';
 import { checkDocsProse } from '../../extractor/lib/prose.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const ctx = parseCtx('0'.repeat(40));
@@ -167,6 +168,19 @@ describe('Citations', () => {
     ] as const) {
       expect(readKnown(known, HEADER_COLUMNS).problems.some(p => p.message.includes(fragment)), known).toBe(true);
     }
+  });
+
+  it('dd names a finding by the prefixes of the project key table of the run (DD-537)', () => {
+    const problems = (dd: string) => readKnown(HEADER + entry('a.md', 'x:1', { dd }), HEADER_COLUMNS).problems.map(p => `${p.line} ${p.message}`);
+    const reported = ['2 group is current or record, dd is - or a finding, origin is a lowercase token'];
+    // The fixture page's table gives krino FD and kamp none; with WD in kamp's row, as koine's page has it now, WD is one too.
+    const page = SPEC_PAGE_TEXT.replace(/^(\| `kamp` \| kamp \|) — \| — \|/m, '$1 `WD` | `W` |');
+    expect(page).not.toBe(SPEC_PAGE_TEXT);
+    expect([problems('FD-03'), problems('WD-12')]).toEqual([[], reported]);
+    withTableSpec(parseTableSpec(page, ctx).spec, () => {
+      for (const dd of ['WD-12', 'FD-03', 'KD-1000']) expect(problems(dd), dd).toEqual([]);
+      for (const dd of ['XD-12', 'WD-1', 'wd-12']) expect(problems(dd), dd).toEqual(reported); // no prefix of the table, no number
+    });
   });
 
   it('citations returns line text and target', () => {
