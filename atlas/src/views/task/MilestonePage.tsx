@@ -91,7 +91,7 @@ export function MilestonePage({ milestone: m }: { milestone: Milestone }) {
     ...(m.exitCondition ? [{ key: 'exit', label: '退出条件', value: <MarkdownView text={m.exitCondition} inline docPath={m.src?.path} /> }] : []),
     { key: 'close', label: '关闭条件', value: <MarkdownView text={m.closeCondition} inline /> },
     ...(m.closesRequirements
-      ? [{ key: 'req', label: '关闭的需求', value: <Clamp lines={4}><MarkdownView text={m.closesRequirements} inline /></Clamp> }]
+      ? [{ key: 'req', label: '关闭的需求', value: <Clamp lines={4}><MarkdownView text={m.closesRequirements} inline docPath={m.src?.path} /></Clamp> }]
       : []),
     ...(m.intro ? [{ key: 'intro', label: '引言', value: <Clamp lines={3}><MarkdownView text={m.intro} inline docPath={m.src?.path} /></Clamp> }] : []),
     ...(m.note ? [{ key: 'note', label: '状态说明', value: <MarkdownView text={m.note} inline /> }] : []),
