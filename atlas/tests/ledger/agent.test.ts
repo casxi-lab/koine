@@ -519,6 +519,73 @@ describe('the cell texts are checked on each way a session\'s draft takes, befor
     expect.soft((await submit(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-newline' }]);
     expect(await s.agent.submitInternal('reconciler', ACTOR, [ask('第一行\n第二行')])).toMatchObject([{ status: 'stored' }]);
   });
+
+  describe('what main as read refuses is judged once main has been fetched and read again (D4; DD-546)', () => {
+    const HELD = 'progress/history/koine/2026-12-08-a05-t01-batch2.md';
+    /** An agent whose main is behind: `next` is what a fetch now gives (the record merged, or why it failed); `asked` counts the fetches. */
+    async function behind(next: () => string | undefined | Promise<string | undefined>, o: Partial<AgentDeps> = {}) {
+      const at = { files: new Set([PAGE]), commit: 'a'.repeat(40), asked: 0 };
+      const s = await reading({ files: () => at.files, koineMain: () => at.commit, reread: async () => (at.asked++, next()), ...o });
+      const merge = () => void Object.assign(at, { files: new Set([PAGE, HELD]), commit: 'b'.repeat(40) });
+      return { ...s, at, merge };
+    }
+    const NOT_READ = (why: string) => `(docs/governance/metadata.md#发现) (judged on koine main aaaaaaaa, which could not be read again just now: ${why})`;
+
+    it('a record merged a moment ago: previewed, written, queued from outside a worktree and signed when it waited, after one fetch each', async () => {
+      for (const way of ['preview', 'submit', 'outside', 'preview outside', 'waiting'] as const) {
+        const s = await behind(() => (s.merge(), undefined));
+        if (way === 'waiting') {
+          await submit(new Agent({ ...s.deps, files: undefined, reread: undefined }), OUTSIDE, [ask(LINKS)]);
+          const f = await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
+          expect.soft([way, f.rejected, types(s)]).toEqual([way, [], [...LEASED, ['decision.open', 'OD-D01']]]);
+        } else {
+          const a = await (way.startsWith('preview') ? preview : submit)(s.agent, way.endsWith('outside') ? OUTSIDE : KOINE, [ask(LINKS), ask('一行', 2)]);
+          expect.soft([way, a.ok, a.reason], JSON.stringify(a)).toEqual([way, true, undefined]);
+        }
+        expect.soft([way, s.at.asked]).toEqual([way, 1]);
+      }
+    });
+    it('not on main then either: refused, naming the commit read by then; nothing is fetched for a text main does not refuse, nor for a line break alone', async () => {
+      const s = await behind(() => void (s.at.commit = 'b'.repeat(40)));
+      expect.soft((await preview(s.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toMatch(/not a file of koine's main at bbbbbbbb: .*\(docs\/governance\/metadata\.md#发现\)$/);
+      expect.soft(s.at.asked).toBe(1);
+      expect.soft((await preview(s.agent, KOINE, [ask(CITES)])).outcomes).toMatchObject([{ code: 'cell-citation' }]);
+      expect.soft(s.at.asked).toBe(2);
+      expect.soft((await preview(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ code: 'cell-newline' }]);
+      expect((await submit(s.agent, KOINE, [ask('一行')])).ok).toBe(true);
+      expect(s.at.asked).toBe(2);
+    });
+    it('a draft over the size of an event, or more drafts than a request takes: refused for that, nothing read or fetched for it', async () => {
+      const s = await behind(() => undefined);
+      for (const way of [preview, submit]) {
+        expect.soft((await way(s.agent, KOINE, [ask(`${LINKS} ${'长'.repeat(16384)}`)])).outcomes).toMatchObject([{ status: 'refused', code: 'form-413' }]);
+        expect.soft(await way(s.agent, KOINE, Array.from({ length: 101 }, () => ask(LINKS)))).toMatchObject({ ok: false, code: 'bad-request' });
+      }
+      expect.soft(s.at.asked).toBe(0);
+      // outside a worktree the number is not limited
+      const more = await behind(() => (more.merge(), undefined));
+      expect(await preview(more.agent, OUTSIDE, Array.from({ length: 101 }, () => ask(LINKS)))).toMatchObject({ ok: true });
+    });
+    it('main not fetched, or not in time: judged on the main read before, and the reason says so', async () => {
+      const failed = await behind(() => 'git fetch: Command failed\nfatal: unable to access');
+      expect.soft((await preview(failed.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('git fetch: Command failed fatal: unable to access'));
+      expect.soft((await preview(failed.agent, OUTSIDE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('git fetch: Command failed fatal: unable to access'));
+      expect.soft((await preview(failed.agent, KOINE, [ask('第一行\n第二行')])).outcomes![0].reason).not.toContain('judged on');
+      const slow = await behind(() => new Promise(() => undefined), { rereadMs: 50 });
+      expect((await submit(slow.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('it took more than 0.05 s'));
+      expect(types(slow)).toEqual(LEASED);
+    });
+    it('no other request waits for that fetch', async () => {
+      let go!: () => void;
+      const s = await behind(() => new Promise(resolve => { go = () => (s.merge(), resolve(undefined)); }));
+      const linked = submit(s.agent, KOINE, [ask(LINKS)]);
+      expect((await submit(s.agent, KOINE, [ask('一行', 2)])).ok).toBe(true);
+      go();
+      expect((await linked).ok).toBe(true);
+      expect(types(s)).toEqual([...LEASED, ['decision.open', 'OD-D02'], ['decision.open', 'OD-D01']]);
+    });
+  });
+
   it('a project without a row in the effectivity table is judged the same, outside a worktree: no stage is asked for', async () => {
     const s = await reading();
     const kosmo = (question: string) => ({ ...ask(question), project: 'kosmo', subject: 'OD-U01' });
@@ -1432,5 +1499,69 @@ describe('the table spec of a page (koine/0.4/A00/T00 D6; ledger/table-spec.ts)'
     expect(other).not.toBe(spec1);
     expect(other.fingerprint).toBe(spec1.fingerprint);
     for (let i = 0; i < 2; i++) expect(() => tableSpecOf('# 别的页\n')).toThrow('metadata.md gives no table spec');
+  });
+});
+
+describe('a refusal that rests on main\'s plan or records names the commit of main it was judged on (koine/0.4/A05/T01 D4; DD-546)', () => {
+  const [C1, C2] = ['1234567890'.repeat(4), 'c'.repeat(40)];
+  const B1 = 'koine/0.3/A05/T01';
+  const open = { type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 } } };
+  const start = { type: 'claim.propose', subject: B1, payload: { claim: 'start', record: 'progress/history/koine/x-start.md', values: {} } };
+  const finding = { type: 'finding.open', subject: 'DD-01', payload: { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'x', text: 'y', suggestion: 'z', assignees: [B1] } };
+  /** A's start effective, DD-01 leased (in the group of `mode`); the plan as `plan` gives it at the time, read from main at `main.at`. */
+  async function on(plan: () => ReturnType<typeof samplePlan>, mode = 'shadow') {
+    const main = { at: C1 };
+    const s = setup({ koineMain: () => main.at, plan: Object.fromEntries(Object.keys(samplePlan()).map(k => [k, (x: string) => (plan() as unknown as Record<string, (x: string) => unknown>)[k](x)])) as unknown as AgentDeps['plan'] });
+    const put = (type: string, subject: string, source: string, payload: Record<string, unknown>) => s.server.inject({ id: `put-${type}-${source}`.padEnd(12, '-'), type, project: 'koine', subject, mode, source, actor: ACTOR, at: '2026-12-05T10:00:00Z', payload, expect: 0, sig: `${'A'.repeat(86)}==` });
+    put('claim.confirm', A, 'reconciler', { claim: 'start', record: 'progress/history/koine/a-start.md', values: {}, commit: C1 });
+    put('id.lease', 'DD', 'session', { from: 1, to: 10 });
+    expect(await s.agent.refresh()).toBe(true);
+    return { ...s, main };
+  }
+  const ask = async (agent: Agent, op: 'preview' | 'submit', ev: unknown) => (await agent.handle({ op, actor: ACTOR, events: [ev] }, KOINE)).outcomes?.[0];
+
+  it('each such refusal, previewed and submitted, ends with main\'s short commit; one that rests on the ledger or the event does not', async () => {
+    const all = { slots: [A, B1], complete: [A, B1], merged: [A], defined: [B1] };
+    const unknown = { ...samplePlan(all), previousRecordMerged: () => undefined };
+    for (const [code, plan, ev] of [
+      ['record-unmerged', samplePlan({ ...all, merged: [] }), open], ['plan-unknown', unknown, open], ['batch-not-next', samplePlan(all), { ...open, payload: { ...open.payload, batch: 2 } }],
+      ['not-in-slot', samplePlan({ ...all, slots: [] }), open], ['not-in-slot', samplePlan({ ...all, slots: [] }), start], ['dependencies-incomplete', samplePlan({ ...all, complete: [] }), start],
+      ['task-undefined', samplePlan({ ...all, defined: [] }), finding], ['void-too-early', samplePlan(all), { type: 'id.void', subject: 'DD', payload: { from: 1, to: 10 } }],
+    ] as const) {
+      const { agent } = await on(() => plan);
+      for (const op of ['preview', 'submit'] as const) expect(await ask(agent, op, ev)).toMatchObject({ status: 'refused', code, reason: expect.stringMatching(/ \(judged on koine main 12345678\)$/) });
+    }
+    const { agent } = await on(() => samplePlan(all));
+    for (const [code, ev] of [
+      ['start-not-effective', { ...open, subject: B1 }], ['batch-not-open', { type: 'batch.phase', subject: A, payload: { batch: 4, phase: 'review' } }],
+      ['number-not-leased', { ...finding, subject: 'DD-44' }], ['other-project-subject', { ...open, subject: 'kalyx/0.2/F04/T00' }],
+    ] as const) {
+      const o = await ask(agent, 'preview', ev);
+      expect(o).toMatchObject({ status: 'refused', code });
+      expect(o!.reason).not.toContain('koine main');
+    }
+  });
+
+  it('the commit is the one read by then: the same event refused, main read again, and it passes; a queued one refused when it is posted names it too', async () => {
+    let merged = false;
+    const s = await on(() => samplePlan({ slots: [A], merged: merged ? [A] : [] }));
+    expect((await ask(s.agent, 'preview', open))!.reason).toMatch(/last record is not merged \(judged on koine main 12345678\)$/);
+    s.main.at = C2;
+    expect((await ask(s.agent, 'preview', open))!.reason).toMatch(/\(judged on koine main cccccccc\)$/);
+    merged = true;
+    s.server.online = false;
+    expect(await ask(s.agent, 'submit', open)).toMatchObject({ status: 'queued' });
+    merged = false;
+    s.main.at = C1;
+    s.server.online = true;
+    expect((await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejected).toMatchObject([{ code: 'record-unmerged', reason: expect.stringMatching(/\(judged on koine main 12345678\)$/) }]);
+  });
+
+  it('kept: what an internal writer is told, the text of its alarm, does not change with main; without a commit the reason is as before', async () => {
+    const s = await on(() => samplePlan({ defined: [] }), 'ledger');
+    const draft = { id: 'im-000000000001', project: 'koine', ...finding };
+    expect(await s.agent.runInternal('importer', { session: 'project', label: 'importer' }, () => [draft])).toMatchObject([{ status: 'refused', code: 'task-undefined', reason: `${B1} is not defined in the plan` }]);
+    const { agent } = setup({ plan: samplePlan() });
+    expect(await ask(agent, 'preview', start)).toMatchObject({ code: 'dependencies-incomplete', reason: `an acceptance dependency of ${B1} is not effective COMPLETE` });
   });
 });

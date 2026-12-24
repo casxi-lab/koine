@@ -8,7 +8,8 @@
 // list of main's files the cell texts are checked against (ledger/cells.ts; koine/0.3/A05/T06 D4). They
 // come from the agent's own clone of koine, which its user owns
 // and the owner's user cannot write (so a session cannot move `origin/main`). The agent fetches it on
-// a timer with the system's git and reads both pages again when `origin/main` moved (`followMain`).
+// a timer with the system's git, and at once when an event of GitHub's says that main moved (main.ts,
+// ../inbound/wake.ts; DD-546), and reads both pages again when `origin/main` moved (`followMain`).
 //
 // git runs asynchronously, off the event loop, with a time limit, no terminal prompt and a low-speed
 // limit for HTTP, so a stalled fetch never holds the socket.
@@ -21,6 +22,8 @@ import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.t
 import { KNOWN, type SnapshotType } from '../export/snapshot.ts';
 import { effectivityRows } from './effectivity.ts';
 import { execWithin } from '../exec.ts';
+import { fetchOrigin } from '../fetch.ts';
+import { rounds } from '../inbound/wake.ts';
 import { AddOrder, PlanCache, readPlan, type PlanAt } from '../plan.ts';
 import { GitTree } from '../import/tree.ts';
 import { tableSpecOf } from '../table-spec.ts';
@@ -66,9 +69,9 @@ export class KoineMain {
     });
   }
 
-  /** `git fetch origin` in the agent's clone. */
-  async fetch(): Promise<void> {
-    await this.run(['fetch', '--quiet', 'origin']);
+  /** `git fetch origin` in the agent's clone, one at a time in it: the reconciler fetches it too (../fetch.ts). */
+  fetch(): Promise<void> {
+    return fetchOrigin(this.repo, args => this.run(args));
   }
 
   /** The commit of `origin/main`. */
@@ -106,36 +109,51 @@ export class KoineMain {
 }
 
 /**
- * Fetch every `everyMs` and, when `origin/main` moved past `since`, read main again and hand the
- * reading to `apply`. One round at a time; returns a function that stops it and resolves once the
- * round under way (a fetch writes into the clone) has ended.
+ * Fetch every `everyMs`, and at once when `wake` is called, and, when `origin/main` moved past `since`, read main again and
+ * hand the reading to `apply`. One round at a time; a `wake` that comes during one is followed by one more (`rounds`).
+ * `reread` wakes it too, and answers once a round begun after it has ended, with why that failed, or undefined.
+ * `stop` ends it, and resolves once the round under way (a fetch writes into the clone) has ended.
  */
-export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): () => Promise<void> {
+export function followMain(koine: Pick<KoineMain, 'fetch' | 'head' | 'read'>, since: string, apply: (m: MainPages) => void, everyMs: number, log?: (m: string) => void): { wake(): void; reread(): Promise<string | undefined>; stop(): Promise<void> } {
   let last = since;
-  let busy = false;
+  let stopped = false;
   let round: Promise<void> = Promise.resolve();
-  const timer = setInterval(() => {
-    if (busy) return;
-    busy = true;
-    round = (async () => {
-      try {
-        await koine.fetch();
-        const head = await koine.head();
-        if (head !== last) {
-          const m = await koine.read(head);
-          last = head;
-          apply(m);
-        }
-      } catch (e) {
-        log?.(`ledger agent: reading koine's main failed: ${JSON.stringify((e as Error).message)}`);
-      } finally {
-        busy = false;
+  let asking: ((why: string | undefined) => void)[] = [];
+  /** One round; why it failed, or undefined. */
+  const read = async (): Promise<string | undefined> => {
+    if (stopped) return 'the agent stops';
+    try {
+      await koine.fetch();
+      const head = await koine.head();
+      if (head !== last) {
+        const m = await koine.read(head);
+        last = head;
+        apply(m);
       }
-    })();
-  }, everyMs);
+      return undefined;
+    } catch (e) {
+      log?.(`ledger agent: reading koine's main failed: ${JSON.stringify((e as Error).message)}`);
+      return (e as Error).message;
+    }
+  };
+  const { poll, wake } = rounds(() => (round = (async () => {
+    const asked = asking;
+    asking = [];
+    const why = await read();
+    for (const answer of asked) answer(why);
+  })()));
+  const timer = setInterval(poll, everyMs);
   timer.unref();
-  return () => {
-    clearInterval(timer);
-    return round;
+  return {
+    wake,
+    reread: () => new Promise(resolve => {
+      asking.push(resolve);
+      wake();
+    }),
+    stop: () => {
+      stopped = true;
+      clearInterval(timer);
+      return round;
+    },
   };
 }

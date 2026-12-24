@@ -129,6 +129,8 @@ describe('GitHub\'s events through the test service', () => {
     await deliver('push', { ref: 'refs/heads/main', before: ready.since, after: head, deleted: false, head_commit: { id: head, timestamp: await git(work, 'show', '-s', '--format=%cI', 'HEAD') } });
     const woken = await status('the round after the push', s => s.reconcile?.through === head);
     expect(woken.inbound).toMatchObject({ backfill: { github: { tries: 1 } }, wake: { cursor: 1, woken: expect.any(String) } });
+    // and the plan and the records the guards judge on are read again: their own timer (five minutes) comes after this case's limit (DD-546)
+    await status('main read again after the push', s => s.koine === head);
 
     const record = 'progress/history/koine/2026-12-07-a05-t01-x-batch1.md';
     const answer = await ask({ op: 'submit', events: [{ type: 'claim.propose', subject: 'koine/0.3/A05/T01', payload: { claim: 'checked', record, values: { criteria_checked: ['D1'] } } }] });
