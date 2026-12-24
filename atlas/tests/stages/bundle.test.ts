@@ -144,8 +144,10 @@ describe('a reserved row against 下一步 in a run of the extractor (koine/0.3/
     '## 下一步', '', `1. \`${next}\`（${tags}）：批 1，D1；剩余预算 S，≤1 个 PR，用 0。`, '',
     '## 发现登记', '', `${REGISTER}| DD-01 | 2026-11-20 | OPEN | 开工 | 发现 | 建议 | ${finding} |`, '',
   ].join('\n');
+  /** The same plan with T02 waiting for nothing: it holds a slot once it is IN PROGRESS or an OPEN finding names it. */
+  const free = withReserved(TEXT, 'koine/0.1/G00/T02');
   /** What a run says of the reserved task and 下一步. */
-  const said = async (name: string, text: string) => (await bundle(name, { [PLAN]: plan, [STATE]: text })).core.diagnostics
+  const said = async (name: string, text: string, planned = plan) => (await bundle(name, { [PLAN]: planned, [STATE]: text })).core.diagnostics
     .filter(d => /^(?:active-slot-mismatch|reserved-)/.test(d.code) && d.message.includes('koine/0.1/G00/T02')).map(d => [d.level, d.code]);
 
   it('an idle reserved row that 下一步 lists is one diagnostic, an error (no 11)', async () => {
@@ -154,5 +156,18 @@ describe('a reserved row against 下一步 in a run of the extractor (koine/0.3/
 
   it('a reserved row IN PROGRESS that 下一步 does not list is one diagnostic, an error (no 13)', async () => {
     expect(await said('started', page('IN PROGRESS', 'koine/0.1/G00/T00', '活动，未开工', '`koine/0.1/G00/T02`'))).toEqual([['error', 'reserved-next-step']]);
+  });
+
+  // 0.3's DD-503: where the slots of TS-17 differ from 下一步 as well, the join said each of the three again.
+  it('an idle reserved row that 下一步 lists as 活动 is one diagnostic', async () => {
+    expect(await said('idle-active', page('PLANNED', 'koine/0.1/G00/T02', '活动，未开工', '—'))).toEqual([['error', 'reserved-next-step']]);
+  });
+
+  it('a reserved row IN PROGRESS in a slot by the queue that 下一步 does not list is one diagnostic', async () => {
+    expect(await said('started-slot', page('IN PROGRESS', 'koine/0.1/G00/T00', '活动，未开工', '`koine/0.1/G00/T02`'), free)).toEqual([['error', 'reserved-next-step']]);
+  });
+
+  it('a runnable reserved row of koine that 下一步 does not list is one diagnostic', async () => {
+    expect(await said('runnable', page('PLANNED', 'koine/0.1/G00/T00', '活动，未开工', '`koine/0.1/G00/T02`'), free)).toEqual([['error', 'reserved-next-step']]);
   });
 });

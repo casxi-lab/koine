@@ -173,8 +173,9 @@ describe('the test service (row 79)', () => {
     const actor = { session: 'project', label: 'test' };
     // The agent answers one request at a time, in arrival order (ledger/agent/agent.ts, `handle`), and
     // the import signs and posts its two hundred events in one turn (`runInternal`): a status sent
-    // meanwhile waits for all of them, about 1 s on a workstation and over 10 s on the CI runner
-    // (koine#991). So the status asks here wait up to 60 s, never past this wait's end (120 s), and an ask with no
+    // meanwhile waited for all of them, about 1 s on a workstation and over 10 s on the CI runner
+    // (koine#991), until koine/0.4/A00/T00 answered it beside the turn; what the import computes still holds
+    // the thread. So the status asks here wait up to 60 s, never past this wait's end (120 s), and an ask with no
     // answer in its time is no failure, as in r12 below: with the ledger in PostgreSQL the whole case took 82.5 s on
     // the CI runner (koine#1289), most of it in this wait, which then ended after 90 s with one 60 s ask. The limits of
     // the case's steps add up to more than its 180 s (about 280 s): the case's own limit is the one that bounds it.

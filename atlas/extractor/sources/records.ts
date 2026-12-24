@@ -60,6 +60,8 @@ const mapping = <T>(v: unknown, item: (x: unknown) => x is T): Record<string, T>
 };
 /** `koine#N`, `koine@sha` name the casxi-build repository under its new name (normRepo). */
 const buildName = (x: string) => x.replace(/^([a-z][a-z-]*)(?=[#@])/, k => normRepo(k));
+/** The one reference a key gives, by buildName. */
+const reference = (v: unknown): string | undefined => { const x = text(v); return x === undefined ? undefined : buildName(x); };
 
 /** One item of `criteria_reopened` (`{task, after_batch, criteria}`; front-matter.ts checks it against the task's records). */
 function reopenedItem(x: unknown): NonNullable<ParsedRecord['criteriaReopened']>[number] | undefined {
@@ -131,7 +133,7 @@ function readRecordHead(path: string, info: RecordPath, md: MdDoc, ctx: ParseCtx
     fileDay: info.fileDay, slug: info.slug, nature: nature || undefined, criteriaLine: line,
     criteriaState: checked?.length ? 'checked' : unchecked !== undefined ? 'unchecked' : undefined,
     projects: read('projects', strings(d.projects)) as ProjectId[] | undefined,
-    tag: read('tag', text(d.tag)), commit: read('commit', text(d.commit)), sample: read('sample', text(d.sample)),
+    tag: read('tag', reference(d.tag)), commit: read('commit', reference(d.commit)), sample: read('sample', text(d.sample)),
     // The values are metadata.md's (the event row of its table of keys by kind); without them none is read.
     event: read('event', enumerated(opts.rules?.sampleEvent, d.event) ? d.event : undefined),
     context: strings(d.context)?.map(parseContextEntry),
@@ -417,8 +419,8 @@ export function reconcileMerges(records: ParsedRecord[], index: MergeIndex, ctx?
 }
 
 /**
- * One commit, one id: a commit a record's `merges` or `baseline` writes with more than 7 digits
- * (`koine@0a7c2ef0` in the front matter) is named by its first 7, as text references, the timeline
+ * One commit, one id: a commit a record's `merges`, `baseline` or (a checkpoint's) `commit` writes with more than 7
+ * digits (`koine@0a7c2ef0` in the front matter) is named by its first 7, as text references, the timeline
  * and the PRs' merge commits name it, when the repository read has it (`commit`: a full SHA, the
  * commit reachable from the head read). One it does not have, or a repository that is not read
  * (the private ones in CI), keeps the id as written. Run after the artifact checks, whose pins stay
@@ -435,6 +437,7 @@ export async function normalizeCommitIds(records: ParsedRecord[], commit: (repo:
   await Promise.all(records.map(async r => {
     r.merges = uniq(await Promise.all(r.merges.map(short)));
     r.baseline = uniq(await Promise.all(r.baseline.map(short)));
+    if (r.extra.commit !== undefined) r.extra.commit = await short(r.extra.commit);
   }));
 }
 

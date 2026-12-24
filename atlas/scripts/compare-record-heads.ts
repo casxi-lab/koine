@@ -79,8 +79,8 @@ export const KEYS: Readonly<Record<string, { head: (h: Head, r: HistoryRecord) =
   context: { head: h => h.context, entity: r => r.context?.map(c => c.entry) },
   answers: { head: h => h.answers, entity: r => r.answers },
   projects: { head: h => h.projects, entity: r => r.projects },
-  tag: { head: h => h.tag, entity: r => r.tag },
-  commit: { head: h => h.commit, entity: r => r.commit },
+  tag: { head: h => (h.tag === undefined ? undefined : ref(h.tag)), entity: r => r.tag },
+  commit: { head: h => (h.commit === undefined ? undefined : ref(h.commit)), entity: r => (r.commit === undefined ? undefined : ref(r.commit)) },
   sample: { head: h => h.sample, entity: r => r.sample },
   event: { head: h => h.event, entity: r => r.event },
 };
