@@ -23,20 +23,20 @@ afterEach(() => {
 });
 
 const DIR = 'progress/data/koine-0.3';
-/** The new data file: a finding and a decision the ledger took after the import, an imported finding and an undefined number. */
-const DATA = ['id\tnote', 'DD-300\t台账新登记的发现', 'OD-D300\t台账新开的决定', 'DD-200\t导入的发现', 'DD-999\t没有定义', ''].join('\n');
+/** The new data file: findings and decisions the ledger took after the import, two of them with four digits (koine/0.4/A00/T00 D5), an imported finding and an undefined number. */
+const DATA = ['id\tnote', 'DD-300\t台账新登记的发现', 'OD-D300\t台账新开的决定', 'DD-200\t导入的发现', 'DD-999\t没有定义', 'DD-1000\t台账新登记的发现', 'OD-D1000\t台账新开的决定', ''].join('\n');
 const README = ['# koine 0.3 的数据文件', '', '| 文件 | 内容 | 列 | 维护 |', '| --- | --- | --- | --- |', '| [x.tsv](x.tsv) | 样例 | `id`、`note` | 样例 |', ''].join('\n');
 
 /**
- * The samples exported with a decision opened (OD-D300) and a finding registered (DD-300) after the import, koine
+ * The samples exported with decisions opened (OD-D300, OD-D1000) and findings registered (DD-300, DD-1000) after the import, koine
  * switched (or not), then a pull request that adds the data file; the gate's `spec-data-value` on it, by line.
  */
 async function idsJudged(switched: boolean): Promise<string[]> {
   const r = new ReadRepo();
   repos.push(r);
   const a = r.git('rev-parse', 'HEAD').trim();
-  await r.exportAt(a, [{ type: 'decision.open', project: 'koine', subject: 'OD-D300', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'calculator-1' } }], {
-    view: { findings: project => (project === 'koine' ? [{ id: 'DD-300', stage: 'koine/0.3', date: '2026-12-07', severity: '中', state: 'OPEN', origin: '样例', text: '新登记', seq: 1 }] : undefined) },
+  await r.exportAt(a, ['OD-D300', 'OD-D1000'].map(subject => ({ type: 'decision.open', project: 'koine', subject, payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'calculator-1' } })), {
+    view: { findings: project => (project === 'koine' ? ['DD-300', 'DD-1000'].map(id => ({ id, stage: 'koine/0.3', date: '2026-12-07', severity: '中', state: 'OPEN', origin: '样例', text: '新登记', seq: 1 })) : undefined) },
   });
   if (switched) r.cutover('koine');
   const commit = r.merge({ [`${DIR}/README.md`]: README, [`${DIR}/x.tsv`]: DATA });
@@ -64,6 +64,8 @@ describe('a data file\'s id on a switched project (DD-230, no 150)', () => {
       '2 spec-data-value DD-300 is not defined (no finding or owner decision of that number)',
       '3 spec-data-value OD-D300 is not defined (no finding or owner decision of that number)',
       '5 spec-data-value DD-999 is not defined (no finding or owner decision of that number)',
+      '6 spec-data-value DD-1000 is not defined (no finding or owner decision of that number)',
+      '7 spec-data-value OD-D1000 is not defined (no finding or owner decision of that number)',
     ]);
   });
 });

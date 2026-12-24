@@ -173,8 +173,8 @@ function grammar(rules: MetadataRules, spec: TableSpec | undefined): Grammar {
     commit: new RegExp(`^${repo}@[0-9a-f]{7,40}$`),
     artifact: new RegExp(`^(${repo})(?:@[0-9a-f]{7,40})?:(\\S+)$`),
     tag: new RegExp(`^${repo}@(?![0-9a-f]{7,40}$)[A-Za-z0-9][A-Za-z0-9._/-]*$`),
-    finding: new RegExp(`^${prefix}-\\d{2,3}$`),
-    decision: new RegExp(`^OD-${letter}\\d{2,3}$`),
+    finding: new RegExp(`^${prefix}-\\d{2,4}$`),
+    decision: new RegExp(`^OD-${letter}\\d{2,4}$`),
     concrete: new RegExp(`(?<![0-9A-Za-z_])(?:[a-z]+/\\d+\\.\\d+/[A-Z]\\d{2}|system/[MV]\\d{2}|cas/[MFP]\\d{2}`
       + `|ADR-\\d{4}|${prefix}-\\d|OD-[A-Z]?\\d|D\\d+(?![0-9A-Za-z_])|\\d{4}-\\d{2}-\\d{2})|[a-z]#\\d|@[0-9a-f]{7}`),
     code,
