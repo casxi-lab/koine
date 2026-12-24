@@ -54,7 +54,13 @@ function persist() {
   }
 }
 
+const log = (...a: unknown[]) => {
+  const w = window as unknown as { __scroll?: unknown[] };
+  (w.__scroll ??= []).push([Math.round(performance.now()), ...a]);
+};
+
 function remember(key: string, s: SavedScroll) {
+  log('remember', key, s.y, s.items?.length ?? null);
   const m = memory();
   m.delete(key);
   m.set(key, s);
@@ -88,8 +94,9 @@ export function useSavedScroll(listId: string): SavedScroll | undefined {
   const key = useListKey(listId);
   const nav = useNavigationType();
   const [target] = useState(() => {
-    if (nav === 'REPLACE') return undefined;
     const s = memory().get(key);
+    log('mount', key, nav, s?.y ?? null, s?.stored ?? null, s?.items?.length ?? null);
+    if (nav === 'REPLACE') return undefined;
     if (!s || s.y <= 0 || (s.stored && !documentRevisited())) return undefined;
     return s;
   });
@@ -109,6 +116,7 @@ export function useScrollMemory(v: Virtualizer<Window, Element>, listId: string,
   // runs before the next page resets the scroll position).
   useLayoutEffect(() => {
     let frame = 0;
+    log('record on', key, window.scrollY);
     const read = () => {
       frame = 0;
       remember(key, { y: window.scrollY });
@@ -120,18 +128,22 @@ export function useScrollMemory(v: Virtualizer<Window, Element>, listId: string,
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
+      log('record off', key, window.scrollY, document.documentElement.scrollHeight);
       remember(key, { y: window.scrollY, items: vRef.current.takeSnapshot() });
     };
   }, [key]);
 
   // Restore once, on mount.
   useLayoutEffect(() => {
+    log('restore on', target?.y ?? null, window.scrollY, document.documentElement.scrollHeight);
     if (!target || target.y <= 0) return;
     const y = target.y;
     const started = performance.now();
     let frame = 0;
     let done = false;
-    const stop = () => {
+    let n = 0;
+    const stop = (e?: unknown) => {
+      if (!done) log('stop', e instanceof Event ? e.type : e === undefined ? 'cleanup or late' : String(e), n, window.scrollY, document.documentElement.scrollHeight);
       done = true;
       cancelAnimationFrame(frame);
       for (const t of INPUT_EVENTS) window.removeEventListener(t, stop, true);
@@ -139,6 +151,7 @@ export function useScrollMemory(v: Virtualizer<Window, Element>, listId: string,
     for (const t of INPUT_EVENTS) window.addEventListener(t, stop, { capture: true, passive: true });
     const tick = () => {
       if (done) return;
+      if (n++ < 3) log('tick', window.scrollY, document.documentElement.scrollHeight);
       const room = document.documentElement.scrollHeight - window.innerHeight;
       const late = performance.now() - started > HOLD_MS;
       // The page is tall enough (or, at the end, as close as it gets: the list may have shrunk).

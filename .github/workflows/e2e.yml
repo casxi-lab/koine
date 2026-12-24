@@ -64,7 +64,7 @@ jobs:
 
       # 报告器 list 写进日志，html 写 playwright-report/ 供失败时上传（CI 上不打开）；输出目录为 test-results/。
       - name: 在夹具上跑清单 e2e/ci.txt 的一份用例（3 个 worker）
-        run: npm run e2e -- --test-list=e2e/ci.txt --shard=${{ matrix.shard }}/3 --workers=3 --reporter=list,html
+        run: npm run e2e -- e2e/zz-scroll-probe.spec.ts --project=desktop --repeat-each=120 --workers=3 --reporter=list
 
       - name: 失败或取消时上传报告与输出
         if: ${{ failure() || cancelled() }}
