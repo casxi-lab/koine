@@ -249,7 +249,7 @@ describe('a project founded on the ledger, from its founding commit to its secon
     const second = await readings(started);
     expect(news(second)).toEqual([]);
     expect(second.ledger).toEqual({ [P]: '0.1' });
-    expect([second.of<Task>(T00)?.work, second.of<Finding>('ZD-01')?.state, second.of<OwnerDecision>('OD-Z01')?.state, second.of<OwnerDecision>('OD-Z02')?.state]).toEqual(['IN PROGRESS', 'OPEN', 'decided', 'decided']);
+    expect([second.of<Task>(T00)?.work, second.of<Finding>('ZD-01')?.state, second.of<OwnerDecision>('OD-Z01')?.state, second.of<OwnerDecision>('OD-Z02')?.state]).toEqual(['IN PROGRESS', 'open', 'decided', 'decided']);
 
     // --- the second stage: the table's 阶段, the plan, the pointer page and the overview's row
     const second2 = `${P}/0.2/H00/T00`;
