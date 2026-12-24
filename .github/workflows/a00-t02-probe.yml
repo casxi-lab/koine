@@ -10,12 +10,20 @@ defaults:
     shell: bash
 
 jobs:
-  profile:
-    name: profile
+  baseline:
+    name: baseline ${{ matrix.part }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 35
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: a
+            cases: plan record spec delete
+          - part: b
+            cases: adr overview data ledger
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,39 +32,33 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: 安装
-        working-directory: atlas
+      - working-directory: atlas
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: 冷缓存一次
-        working-directory: atlas
-        run: |
-          nproc; free -m
-          mkdir -p "$RUNNER_TEMP/out/a" "$RUNNER_TEMP/out/b" "$RUNNER_TEMP/out/c" "$RUNNER_TEMP/prof"
-          main=$(git rev-parse origin/main)
-          npm run -s ci-extract -- --rev "$main" --work "$RUNNER_TEMP/atlas-ci" > "$RUNNER_TEMP/prof/cold.log" 2>&1 || true
-          ls "$RUNNER_TEMP/atlas-ci" "$RUNNER_TEMP/atlas-ci/repos"
-          grep -A45 '^timings:' "$RUNNER_TEMP/prof/cold.log"
-      - name: 热缓存一次（不剖面）
+      - name: 冷缓存一次，再逐个改动各一次
         working-directory: atlas
         env:
-          CASXI_REPOS: ${{ runner.temp }}/atlas-ci/repos
+          BASE: 32510f13179f869183a6daa47fa68424e8dfb27b
+          LEDGER: 5f0b80413f26405744b0c8cf29e7008b065da370
+          LEDGER_NEXT: bbd8596563371983f80316a00a80050f0a960b85
+          CASES: ${{ matrix.cases }}
         run: |
-          main=$(git rev-parse origin/main)
-          /usr/bin/time -v node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$main" --out "$RUNNER_TEMP/out/b/data" > "$RUNNER_TEMP/prof/warm.log" 2>&1 || true
-          grep -A45 '^timings:' "$RUNNER_TEMP/prof/warm.log"
-      - name: 热缓存一次（剖面）
-        working-directory: atlas
-        env:
-          CASXI_REPOS: ${{ runner.temp }}/atlas-ci/repos
-        run: |
-          main=$(git rev-parse origin/main)
-          node --cpu-prof --cpu-prof-dir="$RUNNER_TEMP/prof" --cpu-prof-interval=2000 --import tsx extractor/main.ts --ref casxi-build="$main" --out "$RUNNER_TEMP/out/c/data" > "$RUNNER_TEMP/prof/warm-prof.log" 2>&1 || true
-          grep -A45 '^timings:' "$RUNNER_TEMP/prof/warm-prof.log"
-          diff -rq "$RUNNER_TEMP/out/b/data" "$RUNNER_TEMP/out/c/data" || true
-          ls -la "$RUNNER_TEMP/prof"
+          nproc
+          mkdir -p "$RUNNER_TEMP/prof"
+          bash ../.github/probe/cases.sh "$(git rev-parse --show-toplevel)" "$BASE" "$RUNNER_TEMP/cases"
+          export ATLAS_LEDGER_REF=$LEDGER
+          npm run -s ci-extract -- --rev "$BASE" --work "$RUNNER_TEMP/atlas-ci" > "$RUNNER_TEMP/prof/cold.log" 2>&1 || true
+          export CASXI_REPOS=$RUNNER_TEMP/atlas-ci/repos
+          for c in $CASES; do
+            if [ "$c" = ledger ]; then rev=$BASE; export ATLAS_LEDGER_REF=$LEDGER_NEXT; else rev=$(git rev-parse "refs/cases/$c"); fi
+            mkdir -p "$RUNNER_TEMP/out/$c"
+            uptime
+            node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$rev" --out "$RUNNER_TEMP/out/$c/data" > "$RUNNER_TEMP/prof/$c.log" 2>&1 || true
+            echo "== $c $rev"; grep -A32 '^timings:' "$RUNNER_TEMP/prof/$c.log"
+            rm -rf "$RUNNER_TEMP/out/$c"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: a00-t02-profile
+          name: a00-t02-baseline-${{ matrix.part }}
           path: ${{ runner.temp }}/prof
           retention-days: 5
