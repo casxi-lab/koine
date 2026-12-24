@@ -1,4 +1,4 @@
-# koine/0.4/A05/T04 的探测：改前、改后的抽取器读同一个 main 与同一份台账导出，给出实体差异；再以改后的数据包核链接与搜索分片。只在探测分支上，不合并。
+# koine/0.4/A05/T04 的探测：改前、改后的抽取器读同一个 main 与同一份台账导出，给出实体差异；再列出变了的实体。只在探测分支上，不合并。
 name: a05-t04-probe
 
 on:
@@ -9,13 +9,17 @@ defaults:
   run:
     shell: bash
 
-env:
-  NEW: koine/0.4-a05-t04-links
-
 jobs:
   diff:
+    name: diff ${{ matrix.new }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        new: [koine/0.4-a05-t04-join, koine/0.4-a05-t04-gate]
+    env:
+      NEW: ${{ matrix.new }}
     permissions:
       contents: read
     steps:
@@ -47,15 +51,12 @@ jobs:
           npm run -s diff -- --from rev=origin/main --from-atlas "$RUNNER_TEMP/old/atlas" --to rev=origin/main --work "$RUNNER_TEMP/work" --json > "$RUNNER_TEMP/out/diff.json" 2> "$RUNNER_TEMP/out/diff.err" || echo "退出码 $?"
           cat "$RUNNER_TEMP/out/diff.err"
           python3 -I "$GITHUB_WORKSPACE/.github/probe/summary.py" "$RUNNER_TEMP/out/diff.json" "$RUNNER_TEMP/work/from/data" "$RUNNER_TEMP/work/to/data" | tee "$RUNNER_TEMP/out/summary.txt"
-      - name: 真实数据包上的链接
+      - name: 变了的实体逐条
         if: ${{ !cancelled() }}
-        run: |
-          cd "$RUNNER_TEMP/new/atlas"
-          cp "$GITHUB_WORKSPACE/.github/probe/real-links.test.ts" tests/site/
-          DATA="$RUNNER_TEMP/work/to/data" REPO="$GITHUB_WORKSPACE" npx vitest run --reporter=default tests/site/real-links.test.ts 2>&1 | tee "$RUNNER_TEMP/out/links.txt"
+        run: python3 -I .github/probe/changed.py "$RUNNER_TEMP/out/diff.json" | tee "$RUNNER_TEMP/out/changed.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: a05-t04-diff
+          name: ${{ endsWith(matrix.new, 'join') && 'a05-t04-diff-join' || 'a05-t04-diff-gate' }}
           path: ${{ runner.temp }}/out
           retention-days: 5
