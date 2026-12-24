@@ -15,7 +15,7 @@
 | kosmo/0.3/F05 | IN PROGRESS | NOT RUN | kosmo/0.3/F05；2 个任务；T00 IN PROGRESS |
 | kosmo/0.3/F06 | PLANNED | NOT RUN | kosmo/0.3/F06；3 个任务 |
 | kosmo/0.3/F07 | PLANNED | NOT RUN | kosmo/0.3/F07；5 个任务 |
-| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | kosmo/0.3/F08；2 个任务；T00 COMPLETE |
+| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | kosmo/0.3/F08；3 个任务；T00 COMPLETE |
 | kosmo/0.3/P00 | PLANNED | NOT RUN | kosmo/0.3/P00；1 个任务 |
 
 ## 任务
@@ -52,6 +52,7 @@
 | kosmo/0.3/F07/T04 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F08/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-f08-t00-close](../../progress/history/kosmo/2026-12-23-f08-t00-close.md) |
 | kosmo/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F08/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/P00/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
