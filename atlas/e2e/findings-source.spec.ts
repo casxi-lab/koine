@@ -4,12 +4,10 @@
 import { expect, test } from '@playwright/test';
 
 test('findings: a source that is only a PR links to it', async ({ page }) => {
-  // kyto's register names a PR as the source of most rows.
-  await page.goto('/findings?p=kyto');
+  // KD-71 of the fixture bundle: its row names no task and no record.
+  await page.goto('/findings');
   await expect(page.locator('main [role="row"][data-index], main [data-index]').first()).toBeVisible();
   const pr = page.locator('main [data-testid="finding-source-pr"] a[href*="/e/casxi-build%23"]').first();
-  test.skip((await pr.count()) === 0 && (await page.locator('main').getByText('casxi-build#', { exact: false }).count()) === 0,
-    'the bundle has no PR-only sources (6-column registers)');
   await expect(pr).toBeVisible();
   // No raw source text with Markdown backticks is left in the list.
   await expect(page.locator('main').getByText('`casxi-build#', { exact: false })).toHaveCount(0);

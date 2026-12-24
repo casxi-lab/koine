@@ -90,7 +90,7 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-/** Full-page screenshot; overlays (palette, hover card, sheet) are taken at viewport size. */
+/** Full-page screenshot; overlays (palette, hover card, sheet) and /decisions are taken at viewport size. */
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const { name: project, outputDir } = test.info().project;
   await page.screenshot({ path: `${outputDir}/screens/${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
@@ -113,7 +113,8 @@ for (const theme of THEMES) {
       await settle(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await noSidewaysScroll(page);
-      await shot(page, name, theme);
+      // /decisions draws every card (no virtualization): the whole page can be taller than an image may be.
+      await shot(page, name, theme, name !== 'decisions');
       expect(errors).toEqual([]);
     });
   }
