@@ -60,7 +60,7 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
   }
 
   add('export', '台账导出落后于 main', atlas.core.diagnostics.filter(d => d.code === 'ledger-export-lag').map(d => ({
-    text: '台账导出落后于 main，刚合并的记录可能还没有对账', detail: d.message, to: '/quality', source: { src: d.src },
+    text: '台账导出落后于 main，刚合并的记录可能还没有对账', to: '/quality', source: { src: d.src },
   })));
 
   const rejected = rejections(atlas, live);
