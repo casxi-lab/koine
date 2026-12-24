@@ -789,8 +789,11 @@ const searchShards = shardSearch(entities, search);
 
 const commits: Timeline['commits'] = DAYS.map(day => ({ sha: commitOn(day), t: timeOn(day), pr: prOn(day), title: `docs: progress update ${day}` }));
 const events: ChangeEvent[] = [];
-const ev = (day: string, kind: ChangeEvent['kind'], entity: string, title: string, project?: ProjectId, from?: string, to?: string) =>
-  events.push({ id: `ev-${events.length + 1}`, t: timeOn(day), day, commit: commitOn(day), pr: prOn(day), project, kind, entity, title, from, to });
+// The marks are those the extractor gives: a start where a planned row goes in progress, a close where one is complete.
+const ev = (day: string, kind: ChangeEvent['kind'], entity: string, title: string, project?: ProjectId, from?: string, to?: string) => {
+  const mark: ChangeEvent['marks'] = kind !== 'task-status' ? undefined : to === 'IN PROGRESS' ? ['task-started'] : to === 'COMPLETE' ? ['task-closed'] : undefined;
+  events.push({ id: `ev-${events.length + 1}`, t: timeOn(day), day, commit: commitOn(day), pr: prOn(day), project, kind, entity, title, from, to, ...(mark && { marks: mark }) });
+};
 ev('2026-10-28', 'version-instantiated', 'krepi@0.1', 'krepi 0.1 实例化', 'krepi');
 ev('2026-10-29', 'task-added', 'krepi/0.1/F00/T00', '新增任务：固定工具链与检查门', 'krepi');
 ev('2026-10-29', 'task-status', 'krepi/0.1/F00/T00', '固定工具链与检查门 开工', 'krepi', 'PLANNED', 'IN PROGRESS');

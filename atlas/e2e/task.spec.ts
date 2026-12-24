@@ -220,6 +220,10 @@ test('milestone, criterion and checkpoint pages link back to tasks', async ({ pa
   await page.goto(`${entityPath('krepi/0.1/F00')}?theme=light`);
   await settle(page);
   await expect(page.locator('main a[data-entity="krepi/0.1/F00/T01"]').first()).toBeVisible();
+  // A closed task whose records name no artifact says so.
+  await page.goto(`${entityPath('krepi/0.1/F00/T01')}?theme=light`);
+  await settle(page);
+  await expect(page.locator('main #outputs')).toContainText('未能从记录中提取产物');
   // A ticked criterion names the PR its record ticked it with.
   await page.goto(`${entityPath('krepi/0.1/F00/T01#D2')}?theme=light`);
   await settle(page);

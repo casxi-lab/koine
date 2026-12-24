@@ -283,7 +283,8 @@ test('phone: a heading reached from 目录 clears the sticky bars', async ({ pag
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name }).click();
     await expect(sheet).toBeHidden();
-    await page.waitForFunction('location.hash.length > 1');
+    // The hash names this round's heading, not the one before.
+    await expect.poll(() => page.evaluate('document.getElementById(decodeURIComponent(location.hash.slice(1)))?.textContent ?? ""')).toContain(name);
     await page.waitForTimeout(700);
     const pos = (await page.evaluate(`(() => {
       const h = document.getElementById(decodeURIComponent(location.hash.slice(1)));

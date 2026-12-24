@@ -340,10 +340,12 @@ test('开工 and 关闭 count the extractor’s marks; compare counts rows liste
   // its record counts; a reopen or a history import does not).
   const errors = watchErrors(page);
   const tl = timeline();
-  const day = '2026-11-07';
-  const starts = tl.events.filter(e => e.day === day && e.marks?.includes('task-started')).length;
-  const closes = tl.events.filter(e => e.day === day && e.marks?.includes('task-closed')).length;
-  await page.goto(`/timeline?from=${day}&to=${day}`);
+  const from = '2026-11-02', to = '2026-11-05';
+  const marked = (mark: 'task-started' | 'task-closed') => tl.events.filter(e => e.day >= from && e.day <= to && e.marks?.includes(mark)).length;
+  const starts = marked('task-started');
+  const closes = marked('task-closed');
+  expect(Math.min(starts, closes), 'a start and a close in the period').toBeGreaterThan(0);
+  await page.goto(`/timeline?from=${from}&to=${to}`);
   await settle(page);
   expect(await leadingInt(page, 'metric-task-started')).toBe(starts);
   expect(await leadingInt(page, 'metric-task-closed')).toBe(closes);

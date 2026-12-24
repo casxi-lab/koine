@@ -507,7 +507,12 @@ test('back from an entity keeps the position of a long list', async ({ page }) =
     await page.evaluate('window.scrollTo(0, 3000)');
     // (Cards measured as they render can move the position, on a phone by a few hundred pixels.)
     await expect.poll(() => page.evaluate('Math.round(window.scrollY)'), { message: route }).toBeGreaterThan(2500);
-    await page.waitForTimeout(300);
+    // Until it holds still: the same position three times, 200 ms apart.
+    const seen: number[] = [];
+    await expect.poll(async () => {
+      seen.push((await page.evaluate('Math.round(window.scrollY)')) as number);
+      return new Set(seen.slice(-3)).size === 1 && seen.length > 2;
+    }, { message: `${route}: the position holds still`, intervals: [200] }).toBe(true);
     await expect.poll(() => page.evaluate(mark), { message: `${route}: a row link on screen` }).toBe(true);
     // Virtualized: only the rows near the screen are in the DOM.
     expect(await page.locator('main [data-index]').count(), `${route}: rows in the DOM`).toBeLessThan(COPIES / 2);

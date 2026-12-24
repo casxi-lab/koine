@@ -1,5 +1,8 @@
 # The end-to-end cases CI runs (.github/workflows/e2e.yml: `npm run e2e -- --test-list=e2e/ci.txt`), all on
-# the fixture bundle (scripts/write-fixture-bundle.ts). The same command runs them on this machine.
+# the fixture bundle (scripts/write-fixture-bundle.ts). The same command runs them on this machine, on the same
+# bundle only when atlas/public/data/ is moved away first: a bundle there is kept, a real one or an old fixture.
+# With several checkouts at work, set ATLAS_E2E_PORT too: a server already on the port is used as it is, whatever
+# checkout and bundle it serves. The first lines of the output say which bundle the cases read.
 #
 # Playwright's test list format, one entry per line, a file being relative to e2e/:
 #   <file>                          every case of the file, at both sizes
@@ -8,7 +11,8 @@
 #
 # To add a case, write it in a file listed whole, or add its line here; the workflow does not change. A new
 # spec file needs a line of its own. tests/ci/e2e-list.test.ts checks that every line names a case that
-# exists, once, and that every test of every spec file is either listed or named in the comment at the end.
+# exists, once, and that every test of every spec file is either listed or named in the comment at the end;
+# a templated title counts as the titles it makes.
 
 canvas-layers.spec.ts
 entity.spec.ts

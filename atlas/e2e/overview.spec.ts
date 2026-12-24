@@ -243,9 +243,13 @@ test('as-of day re-evaluates the overview and the version page', async ({ page }
   await page.goto('/?asof=2026-11-08');
   await settle(page);
   await expect(page.getByTestId('freshness')).toContainText('2026-11-08');
-  const krepi = page.locator('[data-project-card="krepi"]');
-  await expect(krepi.getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first()).not.toHaveAttribute('aria-label', /已完成 20 \/ 共 84/);
+  // kalyx 0.2 closed the first of its two tasks on 11-09.
+  const progress = page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first();
+  await expect(progress).toHaveAttribute('aria-label', /已完成 0 \/ 共 2/);
   await expect(page.getByTestId('week')).toContainText('11月2日 – 11月8日');
+  await page.goto('/');
+  await settle(page);
+  await expect(progress).toHaveAttribute('aria-label', /已完成 1 \/ 共 2/);
   await page.goto(`${entityPath('krepi@0.1')}?asof=2026-11-08`);
   await settle(page);
   await expect(page.locator('#burnup')).toBeVisible();

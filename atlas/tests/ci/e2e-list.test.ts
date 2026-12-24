@@ -3,7 +3,9 @@
 // names a spec file that exists and, where it has a title, a test of that file; nothing is listed twice; and every
 // test of every spec file is listed or named in the comment at the end of the list, never both. The list is read as
 // Playwright reads it (lib/runner loadTestList: `[project] › file › title`, `#` comments, blank lines); the titles
-// are read from the specs' text, a template by its literal parts.
+// are read from the specs' text. In a spec file named title by title, a template (`${name} renders (${theme})`)
+// stands for the titles it makes: its loops are read with it, over a table of the file whose rows start with a
+// literal, and one this check cannot read is an error, never a title that matches anything.
 // Also: the workflow e2e runs that list, and the command that starts the dev server writes the fixture bundle first
 // (DD-309: a file written once vite is up may be answered with 404).
 
@@ -38,30 +40,68 @@ function readList(text: string): { listed: Entry[]; left: Entry[] } {
   text.split('\n').map(l => l.trim()).forEach((l, i) => {
     if (!l) return;
     if (!l.startsWith('#')) listed.push(entry(l, i + 1));
-    else if (/^#\s+[\w-]+\.spec\.ts › /.test(l)) left.push(entry(l.slice(1).trim(), i + 1));
+    else if (/^#\s+[\w./-]+\.(?:spec|test)\.\w+ › /.test(l)) left.push(entry(l.slice(1).trim(), i + 1));
   });
   return { listed, left };
 }
 
-interface Title { line: number; text: string; matches: (title: string) => boolean }
+interface Title { line: number; text: string }
 
-/** The titles of the tests a spec file declares: `test('…'` or test(`…${x}…` at the start of a line. */
+const LITERAL = /(['"])((?:\\.|(?!\1).)*)\1/;
+const unescaped = (s: string) => s.replace(/\\(.)/g, '$1');
+
+/** The first literal of each row of the array that starts at `lines[at]` after `= ` or `of `: `['a', 'b']` on that line, or one row a line, up to `];`. */
+function rows(lines: string[], at: number, from: string): string[] {
+  const start = lines[at].slice(lines[at].indexOf(from) + from.length);
+  const oneLine = /^\[((?:\s*(['"])(?:\\.|(?!\2).)*\2\s*,?)+)\]/.exec(start);
+  if (oneLine) return [...oneLine[1].matchAll(new RegExp(LITERAL, 'g'))].map(m => unescaped(m[2]));
+  if (start.trim() !== '[') throw new Error(`line ${at + 1}: a table this check does not read`);
+  const out: string[] = [];
+  for (let i = at + 1; ; i++) {
+    if (i === lines.length) throw new Error(`line ${at + 1}: the table does not end`);
+    if (/^\];?$/.test(lines[i])) return out;
+    if (/^\s*(?:\/\/|$)/.test(lines[i])) continue;
+    const m = /^\s*(?:\[|\{ name: )?(['"])((?:\\.|(?!\1).)*)\1.*,$/.exec(lines[i]);
+    if (!m) throw new Error(`line ${i + 1}: a row that does not start with a literal`);
+    out.push(unescaped(m[2]));
+  }
+}
+
+/** What `${expr}` in a title at `lines[at]` stands for: the variable of a loop around it, over a table of literals. */
+function values(lines: string[], at: number, expr: string): string[] {
+  let indent = /^\s*/.exec(lines[at])![0].length;
+  for (let i = at - 1; i >= 0 && indent > 0; i--) {
+    const own = /^\s*/.exec(lines[i])![0].length;
+    if (!lines[i].trim() || own >= indent) continue;
+    indent = own;
+    // for (const theme of THEMES), for (const [name, path] of PAGES), for (const c of PAGES) with ${c.name}
+    const loop = /^\s*for \(const (?:\[(\w+)[^\]]*\]|(\w+)) of (\w+|\[.*\](?: as const)?)\) \{$/.exec(lines[i]);
+    if (!loop || expr !== (loop[1] ?? loop[2]) && expr !== `${loop[2]}.name`) continue;
+    if (loop[3].startsWith('[')) return rows(lines, i, ' of ');
+    const table = lines.findIndex(l => new RegExp(`^const ${loop[3]}\\b.* = \\[`).test(l));
+    if (table < 0) throw new Error(`line ${at + 1}: no table ${loop[3]} in the file`);
+    return rows(lines, table, ' = ');
+  }
+  throw new Error(`line ${at + 1}: \${${expr}} is not the variable of a loop this check reads`);
+}
+
+/** The titles of the tests a spec file declares, `test('…'` or test(`…${x}…` at the start of a line; a template gives each title it makes. */
 function titles(text: string): Title[] {
   const out: Title[] = [];
-  text.split('\n').forEach((l, i) => {
-    if (/^\s*test\.describe\b/.test(l)) throw new Error(`line ${i + 1}: test.describe: a title under it has a path this check does not read`);
-    if (!/^\s*test(?:\.only|\.fixme)?\(/.test(l)) return;
-    const m = /^\s*test(?:\.only|\.fixme)?\((['"`])((?:\\.|(?!\1).)*)\1/.exec(l);
-    if (!m) throw new Error(`line ${i + 1}: the title of a test is not a literal on its line`);
-    const literal = (s: string) => s.replace(/\\(.)/g, '$1');
-    if (m[1] !== '`') {
-      const title = literal(m[2]);
-      out.push({ line: i + 1, text: title, matches: t => t === title });
-      return;
+  const lines = text.split('\n');
+  lines.forEach((l, i) => {
+    if (/(?<![.\w])test\.describe\b/.test(l)) throw new Error(`line ${i + 1}: test.describe: a title under it has a path this check does not read`);
+    // test.skip(condition, reason) inside a test declares none.
+    const call = /(?<![.\w])test(?:\.(?:only|fixme|skip|fail))?\((?=\s*(['"`]?))/.exec(l);
+    if (!call || (!call[1] && !call[0].startsWith('test(')) || /^\s*\/\//.test(l)) return;
+    const m = /^\s*test(?:\.\w+)?\((['"`])((?:\\.|(?!\1).)*)\1/.exec(l);
+    if (!m) throw new Error(`line ${i + 1}: the title of a test is not a literal at the start of its line`);
+    let made = [''];
+    for (const [k, part] of (m[1] === '`' ? m[2].split(/\$\{([^}]*)\}/) : [m[2]]).entries()) {
+      const next = k % 2 ? values(lines, i, part) : [unescaped(part)];
+      made = made.flatMap(t => next.map(v => t + v));
     }
-    const parts = m[2].split(/\$\{[^}]*\}/).map(literal);
-    const pattern = new RegExp(`^${parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+')}$`, 'u');
-    out.push({ line: i + 1, text: m[2], matches: t => pattern.test(t) });
+    out.push(...made.map(title => ({ line: i + 1, text: title })));
   });
   return out;
 }
@@ -70,13 +110,23 @@ function titles(text: string): Title[] {
 function problems(text: string, specs: Map<string, string>): string[] {
   const out: string[] = [];
   const { listed, left } = readList(text);
-  const declared = new Map([...specs].map(([file, source]) => [file, titles(source)]));
+  // A file listed whole needs no title read; one named title by title needs every title.
+  const byTitle = new Set([...listed, ...left].filter(e => e.title !== undefined).map(e => e.file));
+  const whole = new Set([...listed, ...left].filter(e => e.title === undefined).map(e => e.file));
+  const declared = new Map([...specs].map(([file, source]) => {
+    if (whole.has(file) && !byTitle.has(file)) return [file, []];
+    try {
+      return [file, titles(source)];
+    } catch (e) {
+      throw new Error(`atlas/e2e/${file}: ${(e as Error).message}`, { cause: e });
+    }
+  }));
   const projects = new Set((playwright.projects ?? []).map(p => p.name));
   for (const e of [...listed, ...left]) {
     const tests = declared.get(e.file);
     if (e.project !== undefined && !projects.has(e.project)) out.push(`${show(e)}: no such project`);
     if (!tests) out.push(`${show(e)}: no such spec file in atlas/e2e`);
-    else if (e.title !== undefined && !tests.some(t => t.matches(e.title!))) out.push(`${show(e)}: no test of the file has this title`);
+    else if (e.title !== undefined && !tests.some(t => t.text === e.title)) out.push(`${show(e)}: no test of the file has this title`);
   }
   // Twice: the same case on two lines, at one size where the other line has both, or in a file listed whole.
   const all = [...listed, ...left];
@@ -89,13 +139,15 @@ function problems(text: string, specs: Map<string, string>): string[] {
     const of = all.filter(e => e.file === file);
     if (of.some(e => e.title === undefined)) continue;
     for (const t of tests) {
-      if (!of.some(e => t.matches(e.title!))) out.push(`atlas/e2e/${file}:${t.line} "${t.text}": neither listed nor named in the comment at the end of ${LIST}`);
+      if (!of.some(e => e.title === t.text)) out.push(`atlas/e2e/${file}:${t.line} "${t.text}": neither listed nor named in the comment at the end of ${LIST}`);
     }
   }
   return out;
 }
 
-const specs = new Map(readdirSync(E2E).filter(f => f.endsWith('.spec.ts')).sort().map(f => [f, readFileSync(join(E2E, f), 'utf8')]));
+// Playwright's default testMatch, in every folder under e2e/.
+const specs = new Map(readdirSync(E2E, { recursive: true, encoding: 'utf8' }).filter(f => /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(f)).sort()
+  .map(f => [f, readFileSync(join(E2E, f), 'utf8')]));
 
 describe('the end-to-end cases CI runs', () => {
   it('every line of e2e/ci.txt names a case once, and every test of the spec files is listed or named as left out', () => {
@@ -105,7 +157,7 @@ describe('the end-to-end cases CI runs', () => {
 
   it('finds what is wrong with a list', () => {
     const made = new Map([
-      ['a.spec.ts', "test('one', async () => {});\n  test(`two (${theme})`, async () => {});\ntest(\"it’s \\\"three\\\"\", async () => {});\n"],
+      ['a.spec.ts', "const THEMES = ['light', 'dark'] as const;\ntest('one', async () => {});\nfor (const theme of THEMES) {\n  test(`two (${theme})`, async () => {});\n}\ntest(\"it’s \\\"three\\\"\", async () => {});\n"],
       ['b.spec.ts', "test('only', async () => {});\n"],
     ]);
     const check = (...lines: string[]) => problems(lines.join('\n'), made).map(p => p.replaceAll(LIST, 'list').replaceAll('atlas/e2e/', ''));
@@ -121,10 +173,39 @@ describe('the end-to-end cases CI runs', () => {
     expect(check('a.spec.ts', 'b.spec.ts', '#   b.spec.ts › only')).toEqual(['list:3 b.spec.ts › only: already on line 2']);
     expect(check('a.spec.ts', 'b.spec.ts › only', '[mobile] › b.spec.ts › only')).toEqual(['list:3 [mobile] › b.spec.ts › only: already on line 2']);
     expect(check('b.spec.ts')).toEqual([
-      'a.spec.ts:1 "one": neither listed nor named in the comment at the end of list',
-      'a.spec.ts:2 "two (${theme})": neither listed nor named in the comment at the end of list',
-      'a.spec.ts:3 "it’s "three"": neither listed nor named in the comment at the end of list',
+      'a.spec.ts:2 "one": neither listed nor named in the comment at the end of list',
+      'a.spec.ts:4 "two (light)": neither listed nor named in the comment at the end of list',
+      'a.spec.ts:4 "two (dark)": neither listed nor named in the comment at the end of list',
+      'a.spec.ts:6 "it’s "three"": neither listed nor named in the comment at the end of list',
     ]);
+  });
+
+  it('reads the titles a template makes from the table its loop goes through', () => {
+    const file = (...pages: string[]) => new Map([['p.spec.ts', [
+      "const THEMES = ['light', 'dark'] as const;", 'const PAGES: [name: string, path: string][] = [', ...pages.map(p => `  ['${p}', entityPath('x')],`), '];',
+      'for (const theme of THEMES) {', '  for (const [name, path] of PAGES) {', '    test(`${name} renders (${theme})`, async () => {', "      test.skip(!path, 'why');", '    });', '  }', '}',
+    ].join('\n')]]);
+    const check = (made: Map<string, string>, ...lines: string[]) => problems(lines.map(l => `p.spec.ts › ${l}`).join('\n'), made).map(p => p.replaceAll(LIST, 'list').replaceAll('atlas/e2e/', ''));
+    expect(check(file('home'), 'home renders (light)', 'home renders (dark)')).toEqual([]);
+    // A name written wrong in the list, and a page added to the table but not to the list.
+    expect(check(file('home'), 'hoem renders (light)', 'home renders (dark)')).toEqual([
+      'list:1 p.spec.ts › hoem renders (light): no test of the file has this title',
+      'p.spec.ts:7 "home renders (light)": neither listed nor named in the comment at the end of list',
+    ]);
+    expect(check(file('home', 'new'), 'home renders (light)', 'home renders (dark)')).toEqual([
+      'p.spec.ts:8 "new renders (light)": neither listed nor named in the comment at the end of list',
+      'p.spec.ts:8 "new renders (dark)": neither listed nor named in the comment at the end of list',
+    ]);
+    const one = (...lines: string[]) => new Map([['p.spec.ts', lines.join('\n')]]);
+    expect(check(one("for (const path of ['/a', '/b']) {", '  test(`list ${path}`, async () => {});', '}'), 'list /a', 'list /b')).toEqual([]);
+    expect(check(one('const PAGES: P[] = [', "  { name: 'x', id: '1' },", '];', 'for (const c of PAGES) {', '  test(`${c.name} renders`, async () => {});', '}'), 'x renders')).toEqual([]);
+    // Skipped by its title: declared all the same.
+    expect(check(one("test('a', f);", "test.skip('b', f);"), 'a')).toEqual(['p.spec.ts:2 "b": neither listed nor named in the comment at the end of list']);
+    // What it cannot read is an error.
+    expect(() => check(one('for (const x of names()) {', '  test(`${x} renders`, f);', '}'), 'a')).toThrow('atlas/e2e/p.spec.ts: line 2: ${x} is not the variable of a loop this check reads');
+    expect(() => check(one('const PAGES = [', '  ...MORE,', '];', 'for (const [name] of PAGES) {', '  test(`${name}`, f);', '}'), 'a')).toThrow('atlas/e2e/p.spec.ts: line 2: a row that does not start with a literal');
+    expect(() => check(one('test(title, f);'), 'a')).toThrow('line 1: the title of a test is not a literal at the start of its line');
+    expect(() => check(one("test.describe('g', () => {"), 'a')).toThrow('test.describe');
   });
 
   it('the workflow runs the whole list in shards, and the job e2e-smoke passes only when they all do', () => {
