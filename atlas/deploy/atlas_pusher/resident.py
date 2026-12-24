@@ -36,9 +36,12 @@ is started anew the next time; after two such failures in a row the next bundle 
 
 A generator that stays may be wrong where a new one is not. When a mirror was taken away or cloned anew, it has the old one
 open and finds no object in it, so a new one takes its place before the next bundle. And errors in a bundle it did not read
-from nothing are not believed: a new one reads everything at the same commits at once, and only the errors that gives are a
-failure; without any its bundle is kept, and the log says that the errors were the generator's own. This is done once for
-the same commits, however short memory is: as long as the errors stand, the site gets nothing anyway.
+from nothing are not believed: a new one reads everything at the same commits at once, however short memory is, and only
+the errors that gives are a failure; without any its bundle is kept, and the log says that the errors were the generator's
+own. An error of the repositories may stand for hours, in which the ledger's export moves every few minutes. So the errors
+such a reading gave are kept until a bundle has none (`confirmed`, without line numbers, which each export moves): a bundle
+that has no others is a failure without another reading, unless the generator is a day old. And new ones are one too within
+CONFIRM_EVERY of the end of the last reading, and are read again when that is over.
 
 Memory. The generator holds about 1 GB between two bundles, and stays however long nothing changes. Where memory is short the
 system puts that away, and an update takes minutes instead of seconds: it is given GENERATE_TIMEOUT, what changes meanwhile
@@ -78,6 +81,9 @@ SAID = 256  # bytes read of a wake
 # What waits while memory is short, logged once each time.
 RENEWAL_WAITS = "the daily start of the generator is due and waits: memory is short"
 REVIEW_WAITS = "the review of the ledger is due and waits: memory is short"
+UNCONFIRMED = "the errors are new, but a new generator reads everything for that once an hour at most: they count until then"
+# How errors name a line (errorLine and the messages of extractor/sources): a.md:12, line 12, a.md#L12-L14.
+LINE = re.compile(r"(\.\w+):\d+\b|\b(lines?) \d+|#L\d+(?:-L\d+)?")
 
 
 class Failed(PushError):
@@ -86,6 +92,10 @@ class Failed(PushError):
 
 class Rejected(PushError):
     """The bundle has errors, for which the one-off command exits 1: of the repositories, or a generator's that stayed."""
+
+
+def without_lines(errors):
+    return {LINE.sub(r"\1\2", error) for error in errors}
 
 
 class Bell:
@@ -276,6 +286,7 @@ class Resident:
     COUNT_EVERY = 540  # seconds a failure is not counted again: one run in ten minutes counted once
     RENEW_EVERY, RENEW_BY = 24 * 3600, 3 * 24 * 3600
     REVIEW_BY = 24 * 3600
+    CONFIRM_EVERY = 3600  # from the end of a reading for new errors to the start of the next
     FREE = 5  # seconds the lock is left free after a turn
     LONG = 60  # a turn that held it longer leaves it free as long, at most UPLOAD_EVERY
     # And for SYNC when it was not free that long in one piece for SYNC_EVERY: the tries of main-sync are some 5.5 minutes
@@ -299,6 +310,7 @@ class Resident:
         self.ask_at, self.short = clock(), False  # when to ask next how short memory is, and the last answer
         self.upload_at = clock() + self.since_upload()
         self.rejected, self.rejected_until = None, 0  # what a bundle with errors was made of
+        self.confirmed, self.confirm_at = None, clock()  # the errors reading everything gave, with its commits; the next time
         self.crashes = 0  # failures of the resident generator in a row
         self.review = self.reviewing = self.review_lock = self.reviewed = None
         self.failed, self.counted, self.said = set(), None, None
@@ -572,11 +584,17 @@ class Resident:
                     raise
                 doubted = self.answer["errors"]
                 p.log(f"{e}; it was not read from nothing, so a new generator reads everything at the same commits")
+                self.told.discard(UNCONFIRMED)
                 self.stop_generator()
-                self.at = at = at._replace(atlas=p.prepare_generator(at.generator))
-                root, carries = self.extract(one_off)
+                try:
+                    self.at = at = at._replace(atlas=p.prepare_generator(at.generator))
+                    root, carries = self.extract(one_off)
+                finally:
+                    self.confirm_at = self.clock() + self.CONFIRM_EVERY
         except Rejected:
             self.crashes, self.update_at = 0, self.clock()
+            if doubted or self.answer.get("mode") == "full":
+                self.confirmed = (at.heads, at.ledger, at.generator), without_lines(self.answer["errors"])
             self.rejected = (at.heads, at.ledger, at.generator, p.review_digest())
             self.rejected_until = self.clock() + self.UPLOAD_EVERY
             raise
@@ -588,7 +606,8 @@ class Resident:
         finally:
             self.full_at = self.clock() + self.UPLOAD_EVERY
         self.crashes = 1 if one_off and self.resident else 0  # one more failure after that, and it is the one-off command again
-        self.rejected = None
+        self.rejected = self.confirmed = None
+        self.told.discard(UNCONFIRMED)
         manifest = json.loads((root / MANIFEST).read_text())
         self.made = Made(at, {r["key"]: r["head"] for r in manifest["repos"]}, carries, manifest_digest(root))
         self.pending = not self.on_site(at)
@@ -610,10 +629,18 @@ class Resident:
         return p.make(at, self.reviewed == at.generator, None if one_off else self.generate)
 
     def doubtful(self):
-        """Whether the errors of the last answer may be the generator's own: it did not read everything for it, and none
-        that did gave errors at the same commits."""
-        at = self.at
-        return self.answer.get("mode") != "full" and (self.rejected is None or self.rejected[:3] != (at.heads, at.ledger, at.generator))
+        """Whether a new generator is to read everything, as the errors of the last answer may be the generator's own."""
+        at, (commits, known) = self.at, self.confirmed or (None, set())
+        if self.answer.get("mode") == "full" or commits == (at.heads, at.ledger, at.generator):
+            return False
+        if self.day_old():
+            return True
+        if without_lines(self.answer["errors"]) <= known:
+            return False
+        if self.clock() < self.confirm_at:
+            self.once(UNCONFIRMED)
+            return False
+        return True
 
     def generate(self, _atlas, out, review):
         """The bundle by the resident generator, for p.generate_from."""
@@ -659,16 +686,19 @@ class Resident:
     # Once a day -----------------------------------------------------------------------------
 
     def renewal_due(self):
-        """Whether the generator is a day old and there is nothing to do. Not while memory is short, unless it is RENEW_BY
-        old: reading everything can then take more than an hour, in which the site gets nothing. Nor while a bundle is
-        rejected: its errors are what reading everything at its commits gave."""
-        if (self.generator is None or self.made is None or self.review is not None or self.rejected is not None
-                or self.clock() - self.started < self.RENEW_EVERY or self.wanted()):
-            return False
-        if self.clock() - self.started < self.RENEW_BY and self.memory_short():
+        """Whether the generator is a day old and there is nothing to do. Not while a bundle is rejected: a day-old one is
+        then replaced when the errors come again (`doubtful`)."""
+        return (self.generator is not None and self.made is not None and self.review is None and self.rejected is None
+                and not self.wanted() and self.day_old())
+
+    def day_old(self):
+        """Whether the generator is due to be replaced by its age. Not while memory is short, unless it is RENEW_BY old:
+        reading everything can then take more than an hour, in which the site gets nothing."""
+        age = self.clock() - self.started
+        if self.RENEW_EVERY <= age < self.RENEW_BY and self.memory_short():
             self.once(RENEWAL_WAITS)
             return False
-        return True
+        return age >= self.RENEW_EVERY
 
     def renew(self):
         """A new generator, which reads everything at the same commits: its bundle against the one there."""

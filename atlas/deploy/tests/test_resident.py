@@ -62,6 +62,7 @@ class ResidentTest(unittest.TestCase):
         self.clock = Clock()
         self.started, self.asked = [], []  # the commits of the generators started, and the requests
         self.stopped = 0
+        self.errors = []  # what every bundle has
         self.faults = []  # for the next requests: an exception to raise, or what the answer has in place of its own
         test = self
 
@@ -81,7 +82,7 @@ class ResidentTest(unittest.TestCase):
                 cause = {"cause": "start"} if self.first else {}
                 self.first = False
                 return {"ok": True, "mode": "full" if cause else "incremental", **cause, "ms": 2900, "write": 300, "compared": 4,
-                        "leaves": {"doc": {"read": 1, "reused": 9}}, "memory": {"rss": 1500, "peak": 2400}, "errors": [], **fault}
+                        "leaves": {"doc": {"read": 1, "reused": 9}}, "memory": {"rss": 1500, "peak": 2400}, "errors": list(test.errors), **fault}
 
             def stop(self):
                 test.stopped += 1
@@ -399,32 +400,87 @@ class GeneratorsTest(ResidentTest):
         def script(r):
             yield 1
             head = self.head()
-            # As it goes on from the last, by a new generator, and when it is tried again.
-            self.faults = [{"errors": ["error: broken-link: x (docs/a.md:3)", "error: y"]} for _ in range(3)]
+            self.errors = ["error: broken-link: x (docs/a.md:3)", "error: y"]
             self.push("build two")
             r.bell.ring("casxi-build", self.clock())
             yield 60
+            # As it goes on from the last, and by a new generator.
             self.assertEqual((self.head(), len(self.asked), len(self.started), self.stopped, self.uploads()), (head, 3, 2, 1, 1))
             self.assertEqual((self.store.pusher_status()["lastError"], self.store.pusher_status()["failures"]), ("error: broken-link: x (docs/a.md:3)", 1))
             yield 600
-            self.assertEqual((self.head(), len(self.asked), len(self.started), self.faults), (head, 4, 2, []))
-            # At other commits they are doubted again, once.
-            self.faults = [{"errors": ["error: y"]} for _ in range(2)]
-            self.push("build three")
+            self.assertEqual((self.head(), len(self.asked), len(self.started)), (head, 4, 2))  # tried again
+            self.errors = []
+            new = self.push("build three")
             r.bell.ring("casxi-build", self.clock())
             yield 10
-            self.assertEqual((self.head(), len(self.asked), len(self.started)), (head, 6, 3))
-            new = self.push("build four")
-            r.bell.ring("casxi-build", self.clock())
-            yield 10
-            self.assertEqual((self.head(), len(self.started), self.stopped), (new, 3, 2))
+            self.assertEqual((self.head(), len(self.started), self.stopped), (new, 2, 1))
             yield 600
             self.assertEqual((self.served_head(), self.store.pusher_status()["failures"]), (new, 0))
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         first = "FAILED the bundle has 2 error(s): error: broken-link: x (docs/a.md:3)"
-        self.assertEqual(self.lines("FAILED"), [first, first, "FAILED the bundle has 1 error(s): error: y"])
-        self.assertEqual((len(self.lines("the bundle has")), self.lines("the errors of the bundle before")), (2, []))
+        self.assertEqual(self.lines("FAILED"), [first, first])
+        self.assertEqual((len(self.lines("the bundle has")), self.lines("the errors of the bundle before")), (1, []))
+
+    def test_known_errors_are_not_read_again_and_new_ones_once_an_hour(self):
+        def script(r):
+            other = "error: broken-link: x (docs/a.md:3)"
+
+            def change():
+                head = self.push(f"at {self.clock.t}")
+                r.bell.ring("casxi-build", self.clock())
+                return head
+
+            yield 1
+            for line in range(10, 16):  # every export moves the lines
+                self.errors = [f"error: finding-assignee-unknown: progress/s.md:{line}: F-1 names T09 (progress/s.md:{line})"]
+                change()
+                yield 300
+            self.assertEqual((len(self.started), len(self.asked) >= 8, self.lines(resident.UNCONFIRMED)), (2, True, []))
+            # A new one half an hour after that reading: a failure at once, and read again when the hour is over.
+            self.errors = [*self.errors, other]
+            change()
+            yield 1700
+            self.assertEqual((len(self.started), len(self.lines(resident.UNCONFIRMED))), (2, 1))
+            yield 800
+            self.assertEqual(len(self.started), 3)
+            change()
+            yield 4000
+            self.assertEqual(len(self.started), 3)
+            # A bundle without errors: none is known after it.
+            self.errors = []
+            head = change()
+            yield 10
+            self.assertEqual((self.head(), len(self.started)), (head, 3))
+            self.errors = [other]
+            change()
+            yield 10
+            self.assertEqual((self.head(), len(self.started)), (head, 4))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+        self.assertEqual((len(self.lines("the bundle has")), self.lines("the errors of the bundle before")), (3, []))
+        self.assertEqual(resident.without_lines(["error: c: a/b.md:12: x of T1 (a/b.md:12)", "error: c: a/b.md:7: x of T1 (a/b.md:7)", "error: d: x (line 3), a.md#L4-L5"]),
+                         {"error: c: a/b.md: x of T1 (a/b.md)", "error: d: x (line), a.md"})
+
+    def test_known_errors_are_not_believed_of_a_generator_a_day_old(self):
+        def script(r):
+            yield 1
+            self.errors = ["error: y"]
+            self.push("build two")
+            r.bell.ring("casxi-build", self.clock())
+            yield 10
+            self.assertEqual(len(self.started), 2)
+            # It is mended, but this generator goes on with what it had: now, and at the tries after 10, 20, 30 and 40 minutes.
+            self.errors, self.faults = [], [{"errors": ["error: y"]} for _ in range(5)]
+            head = self.push("build three")
+            r.bell.ring("casxi-build", self.clock())
+            yield 2300
+            self.assertEqual((len(self.started), len(self.faults), len(self.lines(resident.RENEWAL_WAITS))), (2, 1, 1))
+            yield 200
+            self.assertEqual((self.head(), len(self.started), self.faults), (head, 3, []))
+
+        self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 2000}), 0, self.out.getvalue())
+        self.assertEqual(len(self.lines("the errors of the bundle before were the generator's own")), 1)
 
     def test_errors_of_the_generators_own_are_no_failure(self):
         def script(r):
@@ -434,7 +490,7 @@ class GeneratorsTest(ResidentTest):
             r.bell.ring("casxi-build", self.clock())
             yield 10
             self.assertEqual((self.head(), len(self.asked), len(self.started), self.stopped, self.p.prepared), (new, 3, 2, 1, [COMMIT, COMMIT]))
-            yield 600
+            yield 3700
             self.assertEqual((self.served_head(), len(self.asked)), (new, 3))
             # The new one ends instead: that is its failure, and the one after it reads everything too.
             self.faults = [{"errors": ["error: x"]}, Failed("the resident generator ended (exit -9) without an answer"), {}]

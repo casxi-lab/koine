@@ -786,8 +786,11 @@ below, again and again, with these differences:
 - Errors are not believed of a generator that did not read everything for that bundle: the log names the first, and at once,
   short of memory too, a new generator reads everything at the same commits. Without errors that bundle is kept, and the log
   says `the errors of the bundle before were the generator's own` and names the first five; only with errors is it a failure
-  as above. This is done once for the same commits. While memory is short it can take from half an hour to the time limit,
-  and an update that would mend the errors waits for its end.
+  as above. While memory is short it can take from half an hour to the time limit, and an update that would mend the errors
+  waits for its end. So it is not done for errors such a reading has given already, wherever their lines are now (they are
+  forgotten when a bundle has none), nor within an hour of the end of the last one: the bundle is then a failure at once, and
+  new errors are read again when the hour is over, by the next change or the try 10 minutes after the last. With a generator
+  a day old it is done for known errors too, as the next item has no turn meanwhile.
 - Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
   the last one, the time it was made left out, the log names the files and the new one is kept and uploaded. While memory is
   short (next item) this waits, with one line in the log, until the generator is 3 days old.
