@@ -570,10 +570,13 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    `owner/name`, the same as the server's `--hooks-repos`; `tokenFile`, a GitHub token that may read them, a
    regular file of the agent's user with mode 0600 (the reconciler's may be used again when it reads all of
    them); optionally `everySeconds` (a whole number from 10 to 3600, default 60). Without `inbound` nothing is
-   read and nothing wakes the reconciler, which goes on by its timer. The agent does not start with an `inbound`
-   that is not right. Put it in once the server's image has the paths and its two routes are open: before that
-   the agent runs as it did, and `status` says under `inbound` that the server answers `404`. Check it with
-   `status`: `inbound.backfill.repos` has, for each repository, the four times of `read` and no `troubles` (a private one has no time for
+   read and nothing wakes the reconciler, which goes on by its timer: that is how the agent is installed while
+   there is no token, and no other key of the config is new. The agent does not start with an `inbound` that is
+   not right, its token's file not there among others. It is added later without a new bundle: the token's file,
+   then `inbound` in the config, then the agent started again, for it reads both at its start only. Put it in
+   once the server's image has the paths and its two routes are open: before that the agent runs as it did, and
+   `status` says under `inbound` that the server answers `404`. Check it with `status`:
+   `inbound.backfill.repos` has, for each repository, the four times of `read` and no `troubles` (a private one has no time for
    `checks` and one trouble, item 18 below), and `inbound.wake` a `cursor`.
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of

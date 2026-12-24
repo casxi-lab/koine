@@ -314,7 +314,7 @@ describe('the backfill of the run table (D3)', () => {
     await f.b.tick();
     expect((await checks()).sort()).toEqual([[2, 'in_progress'], [3, 'in_progress']]);
     const { read, troubles } = f.b.status().repos[repo];
-    expect([read, Object.keys(troubles!)]).toEqual([readAt(0), [`commits/${A}/check-runs`]]);
+    expect([read, Object.keys(troubles!)]).toEqual([{ main: at(0), pulls: at(0), reviews: at(0) }, [`commits/${A}/check-runs`]]);
     for (let i = 0; i < 30; i++) await f.round(60);
     expect(f.asked.filter(a => a.path.includes('sha=main')).length).toBe(31);
     mine.checks![C] = [check(3, C, 'success')];
@@ -331,10 +331,10 @@ describe('the backfill of the run table (D3)', () => {
     expect(f.b.status().repos[repo].read.checks).toBe(at(f.clock.t - 60));
     await f.round(60);
     expect(await checks()).toContainEqual([2, 'completed']);
-    // the trouble of a commit nobody asks for any more goes with it: D's at once, A's once its unfinished check is given up
+    // both are asked for until they come, also when main and the pull request have gone on; given up after six hours, their troubles go too
     [mine.main, mine.pulls] = [commit(B, at(60)), []];
     await f.round(60);
-    expect(Object.keys(f.b.status().repos[repo].troubles!)).toEqual([`commits/${A}/check-runs`]);
+    expect(Object.keys(f.b.status().repos[repo].troubles!)).toEqual([D, A].map(s => `commits/${s}/check-runs`));
     await f.round(6 * 3600);
     expect(f.b.status().repos[repo].troubles).toBeUndefined();
   });
@@ -426,7 +426,7 @@ describe('the backfill of the run table (D3)', () => {
     const mine: RepoInFile = { main: commit(A, at(0)), checks: { [A]: [check(1, A)] } };
     let down = false;
     const f = await filler({ repos: { [repo]: mine } }, { fill: rows => (down ? Promise.reject(new InboundError('the server does not answer: ECONNREFUSED')) : table.fill(rows)) });
-    const status = async () => (await rowsOf(repo)).find(r => r.id === 1)!.status;
+    const status = async (id = 1) => (await rowsOf(repo)).find(r => r.id === id)!.status;
     await f.b.tick();
     mine.main = commit(B, at(60)); // from here on nothing but the check that has not ended asks for A
     await f.round(60);
@@ -440,6 +440,32 @@ describe('the backfill of the run table (D3)', () => {
     const n = f.asked.length;
     await f.round(60);
     expect(checked(f.asked.slice(n))).toEqual([B]);
+    // also when they had ended the first time they were read, and the pull request has another head by the next round
+    mine.pulls = [pull(repo, 1, { head: C })];
+    mine.checks![C] = [check(3, C, 'success')];
+    down = true;
+    await f.round(60);
+    mine.pulls = [pull(repo, 1, { head: D, updated: at(1) })];
+    down = false;
+    await f.round(60);
+    expect(await status(3)).toBe('completed');
+  });
+
+  it.each(['/check-runs', '/pulls?'])('while %s alone fails, for longer than a closed pull request is followed: what was merged meanwhile is read after it', async what => {
+    const repo = fresh();
+    let bad = false;
+    const mine: RepoInFile = { main: commit(B, at(0)), pulls: [pull(repo, 1)], checks: {} };
+    const f = await filler({ repos: { [repo]: mine } }, { fetch: failing(p => bad && p.includes(what), 502) });
+    await f.b.tick();
+    bad = true;
+    await f.round(60);
+    Object.assign(mine, { main: commit(C, at(130)), pulls: [pull(repo, 1, { state: 'closed', merge: D, updated: at(120) })], checks: { [A]: [check(1, A, 'success')], [D]: [check(2, D, 'success')] } });
+    for (let i = 0; i < 45; i++) await f.round(60);
+    expect((await rowsOf(repo)).some(r => r.id === 2)).toBe(false);
+    bad = false;
+    for (let i = 0; i < 11; i++) await f.round(60); // it is tried again within ten minutes
+    expect((await rowsOf(repo)).filter(r => r.kind === 'check_run').map(r => `${r.id} ${r.status}`).sort()).toEqual(['1 completed', '2 completed']);
+    expect(f.b.status().repos[repo]).toEqual({ read: readAt(f.clock.t) });
   });
 
   it('after an outage of any length, the checks of what was merged at its start are read', async () => {

@@ -101,15 +101,15 @@ interface Repo {
   /** The head of main and the pull requests as last listed: while a list fails, the checks and reviews of these are read. */
   main?: Commit[];
   pulls?: Pull[];
-  /** The commits whose checks had not all ended when last read, or are not stored yet, and until when they are read for it. */
+  /** The commits whose checks are not known to have all ended and to be stored, and until when they are read for it. */
   unfinished: Map<string, string>;
-  /** When each kind was last read to its end and sent, but for the paths in `troubles`. */
+  /** When each kind was last read, every path of it, and stored. */
   read: Partial<Record<Part, string>>;
   refused?: RowsRefused;
   /** By the kind, by the path of one commit's checks or one pull request's reviews, or `all`. */
   troubles: Record<string, Trouble>;
 }
-/** What one round read of a repository; `whole`: the kinds read to their end; `ended`: the commits whose checks have all ended. */
+/** What one round read of a repository; `whole`: the kinds of which every path was read; `ended`: the commits whose checks have all ended. */
 interface Round { rows: GivenRow[]; kept: Map<string, Kept>; whole: Part[]; ended: string[]; since?: string }
 /** A round: the requests to GitHub, how many of them were a 304, the rows sent, and what GitHub says is left of the hour's requests. */
 interface Counts { at: string; requests: number; unchanged: number; rows: number; left?: number }
@@ -299,8 +299,9 @@ export class Backfill {
       round.whole.push('pulls');
     }
     const now = this.d.now();
-    // Back from the last round that read and stored the checks: during a long outage a pull request may have closed at its start.
-    const recent = later(r.read.checks ?? now, -LINGER_SECONDS);
+    // Back from when all of it was last read and stored: during a long outage a pull request may have closed at its start.
+    const since = [r.read.pulls, r.read.checks, r.read.reviews].filter(at => at !== undefined).sort()[0] ?? now;
+    const recent = later(since, -LINGER_SECONDS);
     const live = (r.pulls ?? []).filter(p => p.state === 'open' || (p.closed_at ?? '') >= recent);
     const mine = live.filter(ownPull).slice(0, OWN_READ);
     const theirs = live.filter(p => !ownPull(p)).slice(0, FORKS_READ);
@@ -310,10 +311,9 @@ export class Backfill {
     const own = new Set([...(r.main ?? []).map(c => c.sha), ...mine.map(p => p.head.sha), ...became]);
     for (const [sha, until] of r.unfinished) if (until <= now) r.unfinished.delete(sha);
     for (const sha of [...r.unfinished.keys()].filter(sha => !own.has(sha)).slice(-UNFINISHED_READ)) own.add(sha);
+    for (const sha of own) if (!r.unfinished.has(sha)) r.unfinished.set(sha, later(now, UNFINISHED_SECONDS));
     const commits = [...new Set([...own, ...theirs.map(p => p.head.sha)])];
     const checks = await this.part(r, 'checks', () => this.each(r, round, 'check_run', commits, sha => `commits/${sha}/check-runs`, (sha, all) => {
-      if (!own.has(sha)) return;
-      if (!r.unfinished.has(sha)) r.unfinished.set(sha, later(now, UNFINISHED_SECONDS)); // also when they have ended: until they are stored
       if (all.every(c => c.status === 'completed')) round.ended.push(sha);
     }));
     if (checks) round.whole.push('checks');
@@ -359,7 +359,7 @@ export class Backfill {
   /**
    * The checks of each commit, or the reviews of each pull request; `got` is given each one's. One GitHub no longer has
    * gives nothing. One that fails is a trouble of its own path, and the others are read, those without a trouble first.
-   * False when some were left for the next round.
+   * False when not every one was read.
    */
   private async each<K extends 'check_run' | 'pull_request_review', X>(
     r: Repo, round: Round, kind: K, of: readonly X[], pathOf: (x: X) => string, got?: (x: X, values: Objects[K][]) => void,
@@ -369,9 +369,13 @@ export class Backfill {
     for (const path of Object.keys(r.troubles)) if (path.endsWith(end) && !paths.has(path)) delete r.troubles[path];
     const failedBefore = (x: X) => Number(r.troubles[pathOf(x)] !== undefined);
     let failed = 0;
+    let whole = true;
     for (const x of [...of].sort((a, b) => failedBefore(a) - failedBefore(b))) {
       const path = pathOf(x);
-      if (this.waits(r.troubles[path])) continue;
+      if (this.waits(r.troubles[path])) {
+        whole = false;
+        continue;
+      }
       try {
         const values: Objects[K][] = [];
         for (let page = 1; page <= EACH_PAGES; page++) {
@@ -386,13 +390,14 @@ export class Backfill {
         else {
           r.troubles[path] = this.fails(r.troubles[path], e, `${r.name} ${path}`);
           if (++failed === FAILED_PATHS) return false;
+          whole = false;
           continue;
         }
       }
       delete r.troubles[path];
       failed = 0;
     }
-    return true;
+    return whole;
   }
 
   /** The objects at a path of the repository, sent with this round when GitHub gives them anew. */

@@ -1270,6 +1270,15 @@ describe('a status while the turn is taken (koine/0.4/A00/T00 D6)', () => {
     expect(server.events.map(e => e.type)).toEqual(['task.resume']);
   });
 
+  it('an error in one writer\'s turn is that writer\'s alone: the next goes on', async () => {
+    const s = setup();
+    await expect(s.agent.submitInternal('importer', IMPORTER, [undefined as never])).rejects.toThrow(TypeError);
+    await expect(s.agent.runInternal('importer', IMPORTER, () => {
+      throw new Error('as computed');
+    })).rejects.toThrow('as computed');
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });
+  });
+
   it('leaves a refusal, which is told once, to the request whose turn it is', async () => {
     const s = setup();
     const { server } = s;

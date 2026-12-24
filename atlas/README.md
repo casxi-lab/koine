@@ -3556,18 +3556,20 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   |---|---|
   | the head of `main` | the newest commit |
   | pull requests | by their last change, back to the newest one of the last round (30 days at the first), and all that are open |
-  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit with a check that had not ended when last read, or whose checks are not stored yet, until they are: for 6 hours at most, the last 30 such commits, none of a fork's |
+  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit once asked for, until its checks have ended and are stored: for 6 hours at most, the last 30 such commits, none of a fork's |
   | reviews, without the `PENDING` ones | of each pull request followed |
 
-  Followed are the open pull requests and those closed since 30 minutes before the last round that read and stored the
-  checks (checks end after the merge, and an outage may be long): the 60 of
-  the repository's own changed last, and 10 from forks, since anyone can open those.
-- **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is
-  not counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 10, by the
-  repository's place in the list, so that not all come in one round): of two
-  deliveries of one second the server may have kept the older one, and a `304` would not tell. A repository with 17
-  open pull requests takes about 40 to 60 requests a round, so about 300 an hour that count, and a few hundred more
-  for what changed. The limit is of the user, not of the token: the user's other tokens count too. `status` shows what is left.
+  Followed are the open pull requests and those closed since 30 minutes before all of this was last read and stored
+  (checks end after the merge, and an outage may be long; before the first time, and always for a repository whose lists
+  never came, 30 minutes before now, so what ended while the agent was not running comes by the webhook alone): the 60
+  of the repository's own changed last, and 10 from forks, since anyone can open those.
+- **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is not
+  counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 10, by the
+  repository's place in the list, so that not all come in one round): of two deliveries of one second the server may
+  have kept the older one, and a `304` would not tell. A repository with 17 open pull requests takes about 40 to 60
+  requests a round, so about 300 an hour that count, and a few hundred more for what changed; after a day in which
+  nothing could be stored, about 1,100 an hour until it can. The limit is of the user, not of the token: the user's
+  other tokens count too. `status` shows what is left.
 - **What goes wrong** is in the answer to `status` (`inbound.backfill`), with since when, how many tries, and when it
   is tried again (30 seconds, doubling up to 10 minutes, or what GitHub asks for):
 
@@ -3580,8 +3582,8 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   | `repos.<name>.troubles` under `commits/<commit>/check-runs` or `pulls/<number>/reviews` | that one fails | that one; after two in a row the others too, until the next round, which begins with them |
   | `repos.<name>.refused` | the last rows the server refused, how many and why | nothing: they are left out, and the others are stored |
 
-  `repos.<name>.read` says when each of the four kinds was last read to its end and stored, but for the paths under
-  `troubles`; `last` counts the last round that ended. None of it is in the turn of the sessions' requests, or stops a round of the reconciler.
+  `repos.<name>.read` says when each of the four kinds was last read, every path of it, and stored; `last` counts the
+  last round that ended. None of it is in the turn of the sessions' requests, or stops a round of the reconciler.
 - When the run table's name is another one than before (the table was lost), or its cursor is behind the one the agent holds
   (its volume is an older copy), everything is read and sent again.
 - `wake.ts`: with `reconcile.github`, the agent waits on the run table (`GET /api/inbound/wait`, 50 seconds at a
