@@ -1,0 +1,119 @@
+// The overview's 异常条 (koine/0.4/A01/T00 D1): the five things that are wrong now, and what cannot be seen from here,
+// which is never told as nothing wrong. Pure: the time is given.
+
+import type { EntityId } from '../../shared/model.ts';
+import type { Atlas } from '../data/atlas.ts';
+import { RECENT } from '../data/live.ts';
+import { formatTime } from '../lib/format.ts';
+import type { Source } from './board.ts';
+import { ciOf, failedText, githubOf, repoName } from './github.ts';
+import { lastEvent, type BoardLive } from './steps.ts';
+
+/** The classes of alerts, in the order they are shown. */
+export const ALERT_KINDS = ['mac', 'export', 'reject', 'ci', 'updates'] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+export interface AlertItem {
+  /** What it is, and what a phone need not show whole. */
+  text: string;
+  detail?: string;
+  /** Where it leads: an entity's page, another page of the site, or an address outside it. */
+  entity?: EntityId;
+  to?: string;
+  href?: string;
+  source?: Source;
+}
+export interface Alert {
+  kind: AlertKind;
+  /** The line for all of them, when there are several. */
+  title: string;
+  items: AlertItem[];
+}
+export interface Alerts {
+  alerts: Alert[];
+  /** What this page does not know, each a few words. */
+  unseen: string[];
+}
+
+/** What `failingUpdates` (src/data/pusher.ts) says of the topic `status`: null below its threshold. */
+export interface FailedUpdates { failures: number; since: string | null; error: string | null }
+
+/** The Mac's silence after which the server says `offline`, and the page that it has heard nothing yet (SILENCE in deploy/atlas_server/signals.py). */
+const SILENCE = 300_000;
+
+type MacTopic = { state: 'unknown'; since: string } | { state: 'online' } | { state: 'offline'; last: string };
+
+/** What is wrong at `now` (milliseconds). While the channel is interrupted, what it held when that began. */
+export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates | null, now: number): Alerts {
+  const at = live.since ?? now;
+  const alerts: Alert[] = [];
+  const unseen: string[] = [];
+  const add = (kind: AlertKind, title: string, items: AlertItem[]) => {
+    if (items.length > 0) alerts.push({ kind, title, items });
+  };
+
+  const mac = live.topics.mac as MacTopic | undefined;
+  if (mac?.state === 'offline') add('mac', '', [{ text: `这台 Mac 已 ${span(at, mac.last)}没有联系服务器，对账与上站都停着` }]);
+  else if (mac?.state !== 'online') {
+    const waited = mac ? at - Date.parse(mac.since) : 0;
+    unseen.push(mac && waited > SILENCE ? `服务启动 ${span(at, mac.since)}，还没有收到 Mac 的联系` : '还不知道 Mac 在不在线');
+  }
+
+  add('export', '台账导出落后于 main', atlas.core.diagnostics.filter(d => d.code === 'ledger-export-lag').map(d => ({
+    text: '台账导出落后于 main，刚合并的记录可能还没有对账', detail: d.message, to: '/quality', source: { src: d.src },
+  })));
+
+  const rejected = rejections(atlas, live);
+  add('reject', `对账驳回 ${rejected.length} 处`, rejected);
+  if (!live.projection) unseen.push('还没有读到台账');
+  else if (!live.recent && live.projection.seq > 0) unseen.push('还没有读到最近的事件，对账驳回可能不全');
+
+  const { topic, missing } = githubOf(live.topics);
+  if (missing) unseen.push(missing);
+  if (topic) {
+    const failed = [
+      ...topic.mains.map(m => ({ repo: m.repo, checks: m.checks, where: `${repoName(m.repo)} 的 main`, href: `https://github.com/${m.repo}/commit/${m.head}` })),
+      ...topic.pulls.filter(p => p.state === 'open').map(p => ({ repo: p.repo, checks: p.checks, where: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}` })),
+    ].filter(c => ciOf(c.checks, true).state === 'failed');
+    add('ci', `CI 没过 ${failed.length} 处`, failed.map(c => ({ text: `CI 没过：${c.where}（${failedText(c.checks)}）`, href: c.href })));
+    const blind = topic.repos.filter(r => !r.checks).map(r => repoName(r.repo));
+    if (blind.length > 0) unseen.push(`${blind.join('、')} 的 CI 读不到`);
+  }
+
+  if (updates) add('updates', '', [{ text: `数据更新连续失败 ${updates.failures} 次${updates.since ? `，自 ${formatTime(updates.since)}` : ''}`, detail: updates.error ?? undefined }]);
+  return { alerts, unseen };
+}
+
+/** What a rejected claim was about: 开工, 关闭, … */
+const CLAIM: Record<string, string> = { start: '开工', checked: '勾选', unchecked: '未勾选次数', progress: '进度', close: '关闭', finding: '处置', merged: '合并' };
+
+/**
+ * The claims the reconciler rejected and nobody has made again: the criteria the projection holds as rejected, of tasks
+ * not closed; and of the recent events each `claim.reject` with no later claim of the same kind on the same subject. The
+ * second kind says how far back it looks: an older one is not found.
+ */
+function rejections(atlas: Atlas, live: BoardLive): AlertItem[] {
+  const out = new Map<string, AlertItem>();
+  const add = (subject: EntityId, claim: string, what: string, seq: number) => {
+    const e = atlas.get(subject);
+    out.set(`${subject} ${claim}`, { text: `对账驳回：${e?.kind === 'task' ? e.title : subject} 的${what}`, detail: subject, entity: e?.id, source: { ledger: { seq } } });
+  };
+  for (const e of live.recent?.events ?? []) {
+    const { claim } = e.payload;
+    if (typeof claim !== 'string') continue;
+    if (e.type === 'claim.reject') add(e.subject, claim, `${CLAIM[claim] ?? claim}（只看最近 ${RECENT} 条事件）`, e.seq);
+    else out.delete(`${e.subject} ${claim}`);
+  }
+  for (const [id, x] of Object.entries(live.projection?.groups.main.tasks ?? {})) {
+    if (x.closed || x.rejected.length === 0) continue;
+    const seq = lastEvent(live.recent, id, e => e.type === 'claim.reject' && e.payload.claim === 'checked')?.seq ?? x.seq;
+    add(id, 'checked', ` ${x.rejected.join('、')}`, seq);
+  }
+  return [...out.values()];
+}
+
+/** The time from `t` until `now`: `12 分钟`, `3 小时`, `2 天`. */
+function span(now: number, t: string): string {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(t)) / 60_000));
+  return minutes < 60 ? `${minutes} 分钟` : minutes < 2880 ? `${Math.floor(minutes / 60)} 小时` : `${Math.floor(minutes / 1440)} 天`;
+}

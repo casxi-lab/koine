@@ -96,6 +96,9 @@ scripts/               fixture bundle for the site, golden samples of the slice 
                        contract reader (write-slice-golden.ts, write-contract-golden.ts)
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
+src/data/              the site's data: the bundle and the live channel
+src/board/             what the overview says is wrong, waits for the owner and is in progress: pure
+                       functions of the bundle and the live channel's snapshot
 e2e/                   Playwright smoke + screenshots
 deploy/                container + server for the homelab service (later)
 ```
@@ -129,7 +132,7 @@ static hosting without SPA fallback):
 
 | Route | View |
 | --- | --- |
-| `/` | 总览: project cards (current version progress ring, active slots, blocked, last change), R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/` | 总览: what is wrong now, what waits for the owner, project cards (current version progress ring, a row per task in progress with its batch, phase, checks and whom it waits for, blocked, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
@@ -178,10 +181,11 @@ Visual language (from the old timeline, fixed per the dataviz method):
   “link and document counts”, in the keys it printed (`markdown`, `links`, `anchors` and
   `document_files`, …, `document_unreachable`; D3 of koine/0.3/A01/T02).
 - `e2e/smoke.spec.ts`: every route renders without console errors at 390×844 and 1440×900, light and
-  dark. CI runs it, with `e2e/refresh.spec.ts` (the refresh button) and `e2e/live.spec.ts` (the live
-  channel's strip in the top bar and its marks), on the fixture bundle (`scripts/write-fixture-bundle.ts`)
-  with one worker, in the workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that
-  change `atlas/`; it is not a required check (OD-D459). Most of the other e2e specs are written against the
-  real bundle; all of them run locally (`npm run e2e`). An open page always has a request waiting
-  (`/api/live`, held by the dev server as by the deploy server), so the specs wait with `quiet(page)`
+  dark. CI runs it, with `e2e/refresh.spec.ts` (the refresh button), `e2e/live.spec.ts` (the live
+  channel's strip in the top bar and its marks) and `e2e/board.spec.ts` (what the overview shows of
+  the ledger), on the fixture bundle (`scripts/write-fixture-bundle.ts`) with one worker, in the
+  workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it
+  is not a required check (OD-D459). Most of the other e2e specs are written against the real bundle;
+  all of them run locally (`npm run e2e`). An open page always has a request waiting (`/api/live`,
+  held by the dev server as by the deploy server), so the specs wait with `quiet(page)`
   (`e2e/quiet.ts`: no other request in flight for 500 ms), not with `networkidle`.

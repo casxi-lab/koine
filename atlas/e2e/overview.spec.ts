@@ -1,6 +1,6 @@
 // Overview (/), project pages and version pages on the real bundle: render without console errors
 // or sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the brief
-// asks for (freshness, project cards with slots, R stages, the 7-day window, registers; version
+// asks for (the 7-day window and the headline figures of the overview, the rest of which is in board.spec.ts; version
 // tracks, milestones, checkpoints, relations, burn-up, scope items), link through to the entity
 // pages and keep view state in the URL. Screenshots: <output folder>/screens/overview-<name>-<project>-<theme>.png.
 
@@ -90,33 +90,6 @@ for (const theme of THEMES) {
     });
   }
 }
-
-test('overview shows freshness, project cards, stages and registers', async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto('/');
-  await settle(page);
-  const fresh = page.getByTestId('freshness');
-  await expect(fresh).toContainText('casxi-build');
-  await expect(fresh.locator('a[href*="/commit/"]').first()).toHaveText(/^[0-9a-f]{7}$/);
-
-  for (const p of ['krepi', 'kosmo', 'kalyx', 'kyto']) {
-    const card = page.locator(`[data-project-card="${p}"]`);
-    await expect(card).toBeVisible();
-    await expect(card.getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first()).toBeVisible();
-  }
-  // krepi's active slots with their 下一步 text, and the blocked F00/T04.
-  const krepi = page.locator('[data-project-card="krepi"]');
-  await expect(krepi.locator('[data-slot]').first()).toBeVisible();
-  await expect(krepi.locator('[data-slot="krepi/0.1/F00/T04"]')).toBeVisible();
-
-  await expect(page.locator('[data-stage]')).toHaveCount(7);
-  await expect(page.locator('[data-frozen]')).toHaveCount(3);
-  await expect(page.locator('[data-od]').first()).toBeVisible();
-  await expect(page.locator('[data-findings="krepi"]')).toBeVisible();
-  await expect(page.locator('[data-pr]').first()).toBeVisible();
-  await expect(page.locator('[data-kpi]')).toHaveCount(7);
-  expect(errors).toEqual([]);
-});
 
 // The logo draws a stripe per founded project from the first page on. The shell is drawn before the bundle is read
 // (src/main.tsx does not wait for it) and the founded projects come from the bundle (shared/config.ts

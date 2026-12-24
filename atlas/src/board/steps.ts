@@ -1,0 +1,99 @@
+// The next steps of the switched projects' stages: the bundle's plan and the ledger's projection given to nextSteps
+// (shared/ledger/next.ts), whose rules are the only ones; and what the last events (LiveState.recent) add, which is
+// when something happened and which claims are pending. Pure; kept per projection, for one answer of the server gives
+// several readers (the cards, the rows, the project's figures) the same.
+
+import type { ProjectId } from '../../shared/model.ts';
+import { ledgerFacts } from '../../shared/ledger/facts.ts';
+import { nextSteps, type LedgerFacts, type NextResult, type PlanStage, type TaskFacts } from '../../shared/ledger/next.ts';
+import type { Group, LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
+import type { Atlas } from '../data/atlas.ts';
+import type { LiveState } from '../data/live.ts';
+import { planOf } from './plan.ts';
+
+/** What of the live channel the board reads. */
+export type BoardLive = Pick<LiveState, 'phase' | 'since' | 'projection' | 'spec' | 'recent' | 'topics'>;
+
+export interface StageSteps {
+  project: ProjectId;
+  stage: string;
+  /** The stage the project is at, not an earlier one that still has a task in progress. */
+  current: boolean;
+  plan: PlanStage;
+  next: NextResult;
+}
+
+/** Started and not closed: a task in progress, whatever holds it up. */
+export const inProgress = (x: TaskState): boolean => x.start === 'effective' && !x.closed;
+
+const stageOf = (task: string) => task.split('/').slice(0, 2).join('/');
+
+const cache = new WeakMap<Projection, { atlas: Atlas; recent: LiveState['recent']; steps: StageSteps[] }>();
+
+/** The stages of the switched projects that have something to do, each with its next steps; none without a projection. */
+export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
+  const { projection, spec, recent } = live;
+  if (!projection || !spec) return [];
+  const held = cache.get(projection);
+  if (held && held.atlas === atlas && held.recent === recent) return held.steps;
+  const g = projection.groups.main;
+  const begun = new Set(Object.keys(g.tasks).filter(id => inProgress(g.tasks[id])).map(stageOf));
+  const closing = pendingCloses(recent?.events ?? []);
+  const steps = (atlas.core.ledger?.switched ?? []).flatMap(({ project, stage }) => {
+    const stages = new Set([stage, ...[...begun].filter(s => s.startsWith(`${project}/`)).map(s => s.slice(project.length + 1))]);
+    return [...stages].map((s): StageSteps => {
+      const plan = planOf(atlas, project, s);
+      const facts = ledgerFacts(spec, g, project, undefined, s);
+      const task = (id: string): TaskFacts | undefined => {
+        const x = facts.task(id);
+        return x && closing.has(id) ? { ...x, claims: ['close'] } : x;
+      };
+      // Read once at most: the facts work it out each time, over every finding, and the rules ask for each reserved row.
+      let findings: LedgerFacts['findings'] | undefined;
+      const { slots, decisions, notices, merged } = facts;
+      const read: LedgerFacts = { task, slots, decisions, notices, merged, get findings() { return (findings ??= facts.findings); } };
+      return { project, stage: s, current: s === stage, plan, next: nextSteps(plan, read, spec) };
+    });
+  });
+  cache.set(projection, { atlas, recent, steps });
+  return steps;
+}
+
+/** The tasks whose close is claimed and not yet judged. The projection does not keep it, so without this a task whose closing record waits for its merge would read as one to close. */
+function pendingCloses(events: readonly LedgerEvent[]): Set<string> {
+  const out = new Set<string>();
+  for (const e of events) {
+    if (e.payload.claim !== 'close') continue;
+    if (e.type === 'claim.propose') out.add(e.subject);
+    else out.delete(e.subject);
+  }
+  return out;
+}
+
+const bySubject = new WeakMap<object, Map<string, LedgerEvent[]>>();
+
+/** The last of the recent events of `subject` that `test` accepts. */
+export function lastEvent(recent: LiveState['recent'], subject: string, test: (e: LedgerEvent) => boolean = () => true): LedgerEvent | undefined {
+  if (!recent) return undefined;
+  let all = bySubject.get(recent);
+  if (!all) {
+    bySubject.set(recent, (all = new Map()));
+    for (const e of recent.events) all.set(e.subject, [...(all.get(e.subject) ?? []), e]);
+  }
+  return all.get(subject)?.findLast(test);
+}
+
+/** When the event `seq` happened, where it is one of the recent ones. */
+export function timeOf(recent: LiveState['recent'], seq: number | undefined): string | undefined {
+  const at = recent && seq !== undefined ? recent.events[seq - recent.after - 1]?.at : undefined;
+  return typeof at === 'string' ? at : undefined;
+}
+
+/** The open decisions that name each task. */
+export function decisionsNaming(g: Group): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const [id, d] of Object.entries(g.decisions)) {
+    if (d.state === 'open') for (const t of d.tasks) out.set(t, [...(out.get(t) ?? []), id]);
+  }
+  return out;
+}
