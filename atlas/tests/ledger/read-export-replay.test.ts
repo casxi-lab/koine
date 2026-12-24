@@ -32,7 +32,7 @@ const FILES: Record<string, string> = {
   'docs/governance/documents.md': documentsPageInRepos({ governance: ['docs/governance/metadata.md'], frozen: FROZEN_PAGE_RULES }), 'AGENTS.md': '# AGENTS\n',
   ...frozenPagesInRepos(),
   'plans/kosmo.md': text(['# kosmo 交付计划', '', '## 版本', '', '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
-    '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |', '', '链深只计未完成任务、含自身，链深上限为 13。',
+    '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |', '', '链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。',
     '', '#### 链深上限', '', '| 链深上限 | 说明 |', '| --- | --- |', '| 13 | — |']),
   'plans/kosmo-0.1.md': text(['# kosmo 0.1 阶段里程碑', '', '## 功能里程碑', '', '| ID | 成果 | 关闭条件 |', '| --- | --- | --- |', '| kosmo/0.1/F00 | 基座 | 全部 COMPLETE |', '',
     '## 功能任务', '', '### kosmo/0.1/F00 基座', '', '| Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |', '| --- | --- | --- | --- | --- | --- |',

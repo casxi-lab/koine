@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
-import { foundedProjects, isFounded, NO_PROJECTS, PROJECT_RULES, projectNames, ruleHas } from '../../extractor/lib/projects.ts';
+import { foundedProjects, isFounded, mayNameOthers, NO_PROJECTS, PROJECT_RULES, projectNames, ruleHas } from '../../extractor/lib/projects.ts';
 import { parseTableSpec, tableSpec, withTableSpec } from '../../extractor/lib/spec.ts';
 import { vocab } from '../../extractor/lib/vocab.ts';
 import { SPEC_PAGE_TEXT } from './spec-setup.ts';
@@ -45,12 +45,14 @@ describe('the projects of the key table', () => {
   });
 });
 
-describe('PROJECT_RULES: the readings the key table does not give, in one place', () => {
-  it('lists only the wider projects; a project not named takes the stricter default (OD-D355, OD-D360)', () => {
-    expect(PROJECT_RULES.foreignDependencies).toEqual(['krepi', 'kalyx', 'kosmo']);
-    expect(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyklo'].map(p => ruleHas('foreignDependencies', p))).toEqual([true, true, true, false, false, false]);
+describe('mayNameOthers: whose dependency cells may name another project\'s work', () => {
+  it('is 是 in the last column of the project\'s row; 否, —, no row and no spec are the stricter reading (OD-D355, 0.4\'s DD-538)', () => {
+    expect(['krepi', 'kalyx', 'kosmo', 'kyto', 'koine', 'kyklo', 'kzeta'].map(p => mayNameOthers(p))).toEqual([true, true, true, false, false, false, false]);
+    expect(withTableSpec(undefined, () => mayNameOthers('krepi'))).toBe(false);
   });
+});
 
+describe('PROJECT_RULES: the readings the key table does not give, in one place', () => {
   it('gives koine\'s three readings of its TS-17 cell to koine only', () => {
     for (const rule of ['reservedFirst', 'passOver', 'noteWaits'] as const) {
       expect(PROJECT_RULES[rule]).toEqual(['koine']);

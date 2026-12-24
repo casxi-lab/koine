@@ -1,7 +1,8 @@
 // The fixtures of the stage checks (tests/stages/stages.test.ts), as scripts/test_krepi_stages.py had them at
 // koine@60e34d26 (the start commit of koine/0.3/A01/T01), written out by line: a krepi stage of two milestones and
 // four tasks with its status page, delivery plan and the retired ID ledger; a koine stage; the krepi stage split by
-// milestone (ADR-0066). The depth limit of the krepi delivery plan is the checker's DEPTH_LIMIT (19), koine's 6.
+// milestone (ADR-0066). The depth limit of the krepi delivery plan is the checker's DEPTH_LIMIT (19), koine's 6: each
+// delivery plan gives its own in the small table 链深上限 (T63), to which the sentence of guardrail 9 points.
 
 /** The small table of a delivery plan that gives the depth limit (T63), as the last lines of the page. */
 export const depthTable = (limit: number | string): string => `\n#### 链深上限\n\n| 链深上限 | 说明 |\n| --- | --- |\n| ${limit} | — |\n`;
@@ -76,7 +77,7 @@ export const FIXTURE_OVERVIEW = [
   '',
   '首个任务为 `krepi/0.1/F00/T00`，基座为 krepi/0.1/F00/T00–T02。',
   '',
-  '9. 链深只计未完成任务、含自身，链深上限为 19。',
+  '9. 链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。',
   '',
 ].join('\n') + depthTable(19);
 
@@ -161,7 +162,7 @@ export const KOINE_FIXTURE_STATE = [
 export const KOINE_FIXTURE_OVERVIEW = [
   '# koine',
   '',
-  '链深只计未完成任务、含自身，链深上限为 6。',
+  '链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。',
   '',
 ].join('\n') + depthTable(6);
 
@@ -347,7 +348,7 @@ export const KALYX_FIXTURE_STATE = [
   '',
 ].join('\n');
 
-export const KALYX_FIXTURE_OVERVIEW = `# kalyx\n\n首个任务为 \`kalyx/0.1/F00/T00\`，基座为 kalyx/0.1/F00/T00–T01。\n\n链深只计未完成任务、含自身，链深上限为 ${KALYX_DEPTH_LIMIT}。\n${depthTable(KALYX_DEPTH_LIMIT)}`;
+export const KALYX_FIXTURE_OVERVIEW = `# kalyx\n\n首个任务为 \`kalyx/0.1/F00/T00\`，基座为 kalyx/0.1/F00/T00–T01。\n\n链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(KALYX_DEPTH_LIMIT)}`;
 
 export const KOSMO_PLAN = 'plans/kosmo-0.1.md';
 
@@ -405,7 +406,7 @@ export const KOSMO_FIXTURE_STATE = [
   '',
 ].join('\n');
 
-export const KOSMO_FIXTURE_OVERVIEW = `# kosmo\n\n首个任务为 \`kosmo/0.1/F00/T00\`，基座为 kosmo/0.1/F00/T00–T01。\n\n链深只计未完成任务、含自身，链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`;
+export const KOSMO_FIXTURE_OVERVIEW = `# kosmo\n\n首个任务为 \`kosmo/0.1/F00/T00\`，基座为 kosmo/0.1/F00/T00–T01。\n\n链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(KOSMO_DEPTH_LIMIT)}`;
 
 export const KYTO_PLAN = 'plans/kyto-0.1.md';
 
@@ -477,7 +478,7 @@ export const KYTO_FIXTURE_STATE = [
   '',
 ].join('\n');
 
-export const KYTO_FIXTURE_OVERVIEW = `# kyto\n\n主线 E 为电气设计、M 为结构设计、H 为 HIL。\n\n链深只计未完成任务、含自身，链深上限为 ${KYTO_DEPTH_LIMIT}。\n${depthTable(KYTO_DEPTH_LIMIT)}`;
+export const KYTO_FIXTURE_OVERVIEW = `# kyto\n\n主线 E 为电气设计、M 为结构设计、H 为 HIL。\n\n链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(KYTO_DEPTH_LIMIT)}`;
 
 // The status rows and 下一步 of a current stage status page (the checker's StatusRows, PerformanceMilestone, NextSteps and
 // ActiveSlotCount): a koine 0.2 stage of three milestones whose status page the overview names.

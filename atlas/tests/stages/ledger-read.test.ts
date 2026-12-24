@@ -93,7 +93,7 @@ describe('the queue and the depth take the export\'s work states (no 81–83)', 
   it('a task queued before its dependency is reported unless the rendered page has the dependency COMPLETE; so the depth', () => {
     const files = splitTree();
     files.set(PLAN, SPLIT_FIXTURE_PLAN.replace('| 2 | `krepi/0.1/F00/T01` | 工具链 |', '| 2 | `krepi/0.1/F00/T02` | CI |').replace('| 4 | `krepi/0.1/F00/T02` | CI |', '| 4 | `krepi/0.1/F00/T01` | 工具链 |'));
-    files.set('plans/krepi.md', `# krepi\n\n链深只计未完成任务、含自身，链深上限为 1。\n${depthTable(1)}`);
+    files.set('plans/krepi.md', `# krepi\n\n链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(1)}`);
     const page = (t01: string) => splitRendered(`| krepi/0.1/F00/T00 | COMPLETE | PASS | 关闭 |\n| krepi/0.1/F00/T01 | ${t01} | 关闭 |\n`, '', '| krepi/0.1/F00 | IN PROGRESS | NOT RUN | 基座 |\n| krepi/0.1/V00 | PLANNED | NOT RUN | 证明 |\n');
     const codes = (t01: string) => judge(files, 'krepi', switched('krepi', '0.1', page(t01))).map(([code]) => code);
     expect(codes('IN PROGRESS | NOT RUN')).toEqual(expect.arrayContaining(['stage-queue-order', 'stage-depth']));

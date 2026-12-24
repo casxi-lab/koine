@@ -407,18 +407,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   whose old writings history still has are `LEGACY_PROJECTS` of `extractor/lib/legacy.ts` (kyma's
   stream letters and stage IDs, the stage plans and status pages of cas and system); the archive
   (`plans/archive/`, `progress/archive/`) is read for every project of the table.
-  `PROJECT_RULES` is the one list of the per-project readings the table does not give, each a
-  project named or the stricter default: `foreignDependencies` (krepi, kalyx, kosmo: a dependency
-  cell may name another project's work, `plan-dep-foreign` a warning and the stage checks not
-  judging it; every other project, a project founded later too, writes only its own, the error
-  `stage-dep-foreign` otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
-  `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
-  here (the invented project kzeta: `tests/fixtures/kzeta/`, `tests/plans/kzeta.test.ts`): a
+  Whether a project's dependency cells may name another project's work is the table's too, its last
+  column 依赖可跨项目 (`mayNameOthers`; ADR-0122 decision 12, 0.4's DD-538): 是 makes
+  `plan-dep-foreign` a warning and the stage checks do not judge such a cell; anything else, a
+  table without the column too, is the stricter reading, the error `stage-dep-foreign` (OD-D355,
+  DD-276). `PROJECT_RULES` is the one list of the per-project readings the table does not give, each
+  a project named or the stricter default: koine's three readings of its TS-17 cell
+  (`reservedFirst`, `passOver`, `noteWaits`). A project founded by its row of the table and its pages
+  needs no change here (the invented project kzeta: `tests/fixtures/kzeta/`, `tests/plans/kzeta.test.ts`): a
   project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
   of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
-  without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
-  IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the
-  projects they name. Without a spec no project is known.
+  without a rule of their own (krepi's ledger tables, kyto's retired IDs, the repository aliases of
+  `projectRepo` in `extractor/sources/records.ts`) stay with the projects they name. Without a spec no project is known.
   The old headers of history, frozen and archived material, closed stages and earlier versions of
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
@@ -593,8 +593,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `stage-status-cancelled`, `stage-queue-cancelled`, `stage-cancelled-named`, `stage-range-cancelled`: a cancelled task
   is a row of four cells, once, then never defined, depended on, given a status row, queued or named outside the
   cancelled-task tables (and krepi's `### 作废编号` of `plans/krepi-id-migration.md`), history and decisions.
-  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (kyto and koine), `stage-dep-performance`,
-  `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
+  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (a project whose 依赖可跨项目 is not 是),
+  `stage-dep-performance`, `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
   `stage-status-unpassed`, `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`: status rows of
   four cells and the spec's words, one per ID, notes of at most 300 characters, COMPLETE with PASS or QUALIFIED (FAILED
   in P work), every milestone with a row, COMPLETE only after its dependencies. `stage-queue-missing`,
@@ -608,8 +608,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   one of `progress/archive/`, one of a stage without a plan, a row of another stage or project. `stage-checkpoint-tags`,
   `stage-checkpoint-row`, `stage-checkpoint-overlap`,
   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
-  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`: guardrails 2 and 9, the
-  depth limit read from "链深上限为 N" of `plans/<p>.md`. `stage-reference-undefined`, `stage-range-invalid`,
+  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`, `stage-depth-differs`:
+  guardrails 2 and 9, the depth limit read from the small table 链深上限 (T63) at the end of 护栏 of `plans/<p>.md`: a
+  delivery plan without it, or with no positive integer in its one row, is `stage-depth-unstated` and its depth is not
+  judged (no limit is written in the code), and a sentence that says 链深上限为 N with another N is `stage-depth-differs`
+  (0.4's DD-538). `stage-reference-undefined`, `stage-range-invalid`,
   `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
   kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
   proposals excepted) and the ID migration ledgers. The status pages (`extractor/sources/stage-pages.ts`, batch 2):

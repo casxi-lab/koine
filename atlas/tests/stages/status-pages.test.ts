@@ -184,7 +184,7 @@ describe('PerformanceMilestone', () => {
 
   it('failed milestone', () => {
     const t = new Tree([['plans/kosmo-0.2.md', PLAN_TEXT], ['progress/projects/kosmo-0.2.md', STATE_TEXT],
-      [KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`], [README, `# 进度总览\n\n${README_TABLE}${KOSMO_ROW}`]], 'kosmo');
+      [KOSMO_OVERVIEW, `# kosmo\n\n链深上限见下面的 [小表](#链深上限)。\n${depthTable(KOSMO_DEPTH_LIMIT)}`], [README, `# 进度总览\n\n${README_TABLE}${KOSMO_ROW}`]], 'kosmo');
     expect(t.errors()).toEqual([]);
     t.replace('progress/projects/kosmo-0.2.md', '| kosmo/0.2/P00 | COMPLETE | FAILED |', '| kosmo/0.2/P00 | COMPLETE | PASS |');
     expect(t.errors()).toEqual([`progress/projects/kosmo-0.2.md:5: kosmo/0.2/P00 is COMPLETE PASS, but its tasks give COMPLETE FAILED ${ROWS_RULE}`]);
@@ -312,7 +312,7 @@ describe('NextSteps', () => {
       '| kosmo/0.2/P00 | COMPLETE | FAILED | 性能实验；2 个任务；T00、T01 COMPLETE |', '| kosmo/0.2/P00/T00 | COMPLETE | PASS | D1 勾选 |',
       '| kosmo/0.2/P00/T01 | COMPLETE | FAILED | 候选被否决 |', '',
     ].join('\n')}\n## 下一步\n\n${items}`);
-    t.write(KOSMO_OVERVIEW, `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`);
+    t.write(KOSMO_OVERVIEW, `# kosmo\n\n链深上限见下面的 [小表](#链深上限)。\n${depthTable(KOSMO_DEPTH_LIMIT)}`);
     t.replace(README, '| casξ · koine |', `${KOSMO_ROW}| casξ · koine |`);
     expect(t.errors('kosmo')).toEqual(['progress/projects/kosmo-0.2.md:9: 下一步 has 6 items, limit 5 (TS-17)']);
   });
@@ -368,7 +368,7 @@ describe('ActiveSlotCount', () => {
     t.replace(README, '| casξ · koine |', `| casξ · ${project} | IN PROGRESS | [${project} 0.2 状态](projects/${project}-0.2.md) |\n| casξ · koine |`);
     return t.errors(project);
   }
-  const kosmo = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kosmo', 'F', `# kosmo\n\n链深上限为 ${KOSMO_DEPTH_LIMIT}。\n${depthTable(KOSMO_DEPTH_LIMIT)}`, count, items, slots);
+  const kosmo = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kosmo', 'F', `# kosmo\n\n链深上限见下面的 [小表](#链深上限)。\n${depthTable(KOSMO_DEPTH_LIMIT)}`, count, items, slots);
   const kyto = (t: Tree, count: number, items: [number, string][], slots = '') => other(t, 'kyto', 'E', KYTO_FIXTURE_OVERVIEW, count, items, slots);
 
   it('without the section three slots and two more', () => {
