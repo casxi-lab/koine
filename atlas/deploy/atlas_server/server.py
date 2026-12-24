@@ -20,7 +20,10 @@ is loaded only for a ledger: this module and the pusher use the standard library
 
 Live (live.py): on the pages port GET /api/live, behind the login, which an open page asks again and again;
 it is held until the ledger has a new event or a topic changed (the topic `status` is GET /api/status; `github`
-and `mac` are signals.py's). Read-only, with or without a ledger.
+and `mac` are signals.py's, `sessions` is sessions.py's). Read-only, with or without a ledger.
+
+Sessions (sessions.py): on the upload port PUT /api/sessions, with the upload token, what the Mac's collector says of
+the sessions there. Kept in memory only.
 
 Inbound (inbound.py): what GitHub says of pull requests, checks, reviews and the head of main, in the run table
 on the volume. The hooks port takes POST /github, checked by its signature alone, and nothing else; on the upload
@@ -47,6 +50,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import inbound as inbound_mod
 from . import ledger as ledger_mod
 from . import live, signals
+from . import sessions as sessions_mod
 from .bundle import CHUNK, MANIFEST, Refused, is_data_path
 from .store import Store
 
@@ -372,13 +376,14 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
 
 
 def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None,
-                        contact=lambda: None):
+                        contact=lambda: None, sessions=None):
     """`contact`: called for each request with a valid token, as soon as the token is found valid."""
     expected = f"Bearer {token}".encode()
     ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
     ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
     inbound_paths = () if inbound is None else inbound_mod.UploadPaths(
         inbound, token, ledger_token if ledger is not None else None, contact)
+    sessions_path = sessions_mod.UploadPath(sessions, token, contact, log) if sessions is not None else None
 
     class Upload(_Base):
         timeout = 120
@@ -420,6 +425,8 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 return self.json(405, {"error": "method not allowed"}, {"Allow": allow}, close=True)
             if path in inbound_paths:
                 return inbound_paths.answer(self, path)
+            if path == sessions_mod.PATH and sessions_path is not None:
+                return sessions_path.answer(self)
             self.json(404, {"error": "not found"}, close=True)
 
         do_HEAD = do_DELETE = do_PATCH = do_OPTIONS = refuse
@@ -488,7 +495,10 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
             return 200, ledger.wait(after, timeout)
 
         def do_PUT(self):
-            if urlsplit(self.path).path != "/api/bundle":
+            path = urlsplit(self.path).path
+            if path == sessions_mod.PATH and sessions_path is not None:
+                return sessions_path.answer(self)
+            if path != "/api/bundle":
                 return self.json(404, {"error": "not found"}, close=True)
             sent = self.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
             if not hmac.compare_digest(sent, expected):
@@ -557,11 +567,11 @@ def read_token(path):
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
                  auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None, inbound=None,
-                 hooks_port=8082, mac=None):
+                 hooks_port=8082, mac=None, sessions=None):
     """The bound servers (not yet serving): the pages, the upload and, when `inbound` has a secret, the hooks; port
     0 picks a free port. `hub`: a live.Hub, without which there is no /api/live. `inbound`: an inbound.Inbound,
-    without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port. The
-    caller closes the three."""
+    without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port. `sessions`:
+    a sessions.Sessions, without which there is no /api/sessions. The caller closes the four."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
     if hub is not None:
@@ -576,7 +586,7 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
     servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub)),
                ThreadingHTTPServer((bind, upload_port),
                                    make_upload_handler(store, token, commit, log, ledger, ledger_token, inbound,
-                                                       *([mac.contact] if mac is not None else []))))
+                                                       *([mac.contact] if mac is not None else []), sessions=sessions)))
     if inbound is not None and inbound.secret is not None:
         servers += (inbound_mod.hooks_server(_Base, inbound, bind, hooks_port),)
     for s in servers:
@@ -630,8 +640,10 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     github = signals.Github(inbound.runs, hub.publish, inbound.log)
     # Without a ledger there is no agent that asks every minute, and the pusher's silence of ten minutes says nothing.
     mac = signals.Mac(hub.publish) if ledger is not None else None
+    sessions = sessions_mod.Sessions(hub.publish)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
-                           ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port, mac=mac)
+                           ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port, mac=mac,
+                           sessions=sessions)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:
@@ -649,6 +661,7 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     hub.close()  # first: the waiting pages are answered while the listeners still run, and its thread reads the ledger
     inbound.close()  # likewise those who wait on the run table, the thread of `github` among them
     github.close()
+    sessions.close()
     if mac is not None:
         mac.close()
     for s in servers:
