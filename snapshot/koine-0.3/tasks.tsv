@@ -11,7 +11,7 @@ koine/0.3/A02/T01	COMPLETE	PASS	生效	5	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6
 koine/0.3/A02/T02	COMPLETE	PASS	生效	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3333
 koine/0.3/A03/T00	COMPLETE	PASS	生效	3	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	7783
 koine/0.3/A03/T01	COMPLETE	PASS	生效	6	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3291
-koine/0.3/A04/T00	PLANNED	NOT RUN	生效	7	-	-	-	-	-	否	-	-	3294
+koine/0.3/A04/T00	COMPLETE	PASS	生效	7	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	10994
 koine/0.3/A04/T01	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3351
 koine/0.3/A04/T02	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3457
 koine/0.3/A04/T03	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	5786
