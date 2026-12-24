@@ -1,8 +1,9 @@
 // The periodic review as one command (koine/0.3/A05/T01 D4; ledger/review/review.ts says what it
 // checks). The workflow .github/workflows/ledger-review.yml runs it every 6 hours on its checkout; the
-// pusher runs it on its mirror of koine whenever `ledger` holds a new export, and hands the file it
-// writes to the extractor (`npm run sync -- --ledger-review <file>`), so its diagnostics reach /quality
-// (OD-D279 question 4). Usage (atlas/README.md, Ledger, Periodic review):
+// pusher runs it on its mirror of koine when `ledger` holds a new export, at most every 3 hours and beside
+// its updates of the site, and hands the file it writes to the extractor (`npm run sync --
+// --ledger-review <file>`), so its diagnostics reach /quality (OD-D279 question 4). Usage
+// (atlas/README.md, Ledger, Periodic review):
 //
 //   npm run -s ledger:review -- --repo <koine clone> [--main <rev>] [--ledger <rev>] [--refs <file>]
 //     [--since <commit>] [--out <file>]

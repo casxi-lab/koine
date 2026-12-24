@@ -2,9 +2,10 @@
 // codes), confidence of the history records (inferred fields are those without front matter),
 // and references in entity fields that do not resolve to an entity, grouped by namespace.
 
-import type { Diagnostic, EntityKind, HistoryRecord, RecordField } from '@shared/model';
+import type { Core, Diagnostic, EntityKind, HistoryRecord, RecordField } from '@shared/model';
 import { LEDGER_QUALITY } from '@shared/ledger-quality';
 import type { Atlas } from '@/data';
+import { formatTime, shortSha } from '@/lib/format';
 
 // ------------------------------------------------------------------------------------------------
 // Diagnostics
@@ -38,14 +39,28 @@ export const CODE_LABEL: Record<string, string> = {
   // The ledger (koine/0.3/A05/T02 D3): its group (LEDGER_QUALITY) and the reading of the export.
   ...Object.fromEntries(LEDGER_QUALITY.map(x => [x.code, `台账：${x.label}`])),
   'ledger-table-row': '台账生效表有一行读不出',
-  'ledger-export-missing': '已切换的项目没有 ledger 分支可读',
-  'ledger-export-unreadable': 'ledger 分支不是导出写的样子',
+  'ledger-export-missing': '已切换或已回退的项目没有 ledger 分支可读',
+  'ledger-export-unreadable': 'ledger 分支不是导出写的样子，或有文件读不出',
   'ledger-export-pending': '导出还没有写这一阶段（任务读作 PLANNED）',
 };
 
 /** The ledger group of /quality (shared/ledger-quality.ts): each of its items with the diagnostics of its code. */
 export function ledgerGroups(ds: readonly Diagnostic[]): { code: string; label: string; items: Diagnostic[] }[] {
   return LEDGER_QUALITY.map(x => ({ ...x, items: ds.filter(d => d.code === x.code) }));
+}
+
+/**
+ * Which export the periodic review read whose diagnostics the bundle has, on top of the ledger group: the pusher runs it apart
+ * from the generation (0.3's DD-506), so as a rule an older one than the export the other diagnostics come from.
+ */
+export function reviewLine(core: Pick<Core, 'ledger' | 'ledgerReview'>): string {
+  const r = core.ledgerReview;
+  if (!r) return '数据包没有带定时复核的结果。';
+  const at = r.ledger ? `ledger@${shortSha(r.ledger)}${r.exportedAt ? `，${formatTime(r.exportedAt)}` : ''}` : '';
+  if (r.failed) return `定时复核没有跑完${at ? `（导出 ${at}）` : ''}，原因见提取诊断中的 ledger-review-failed。`;
+  if (!at) return '定时复核时还没有台账的导出。';
+  const own = `定时复核读的是导出${r.seq !== undefined ? ` seq ${r.seq}` : ''}（${at}）`;
+  return core.ledger ? `${own}；本页其余诊断读的是 seq ${core.ledger.seq}。` : `${own}。`;
 }
 
 export interface CodeGroup {

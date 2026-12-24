@@ -1,6 +1,6 @@
 # atlas
 
-Private tracker for the casξ project. It generates its whole data model from koine (plans,
+Tracker for the casξ project; the code is public, the site is behind a sign-in. It generates its whole data model from koine (plans,
 status pages, ADRs, history records, proposals) and the component repositories at fixed commits,
 and renders it as an interactive site: version roadmap, dependency graphs, time line with
 arbitrary periods, and linked pages for every project, version, milestone, task, criterion, ADR,
@@ -14,7 +14,7 @@ finding, owner decision, record, document and PR.
 - Document categories and lifecycles: koine's
   [docs/governance/documents.md](../docs/governance/documents.md), read at the commit the extractor reads
 
-This directory is the `atlas/` part of the private `casxi-lab/koine` repository (the coordination
+This directory is the `atlas/` part of the `casxi-lab/koine` repository (the coordination
 repository, formerly `casxi-build`); the site's own history before the move is the second parent of
 the import merge. It is not a separate repository: it has no AGENTS or CONTRIBUTING of its own, and
 the rules below apply to it and to `.github/workflows/atlas-image.yml`.
@@ -146,9 +146,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 
   A branch without such a merge, and HEAD on `origin/main`, are read from HEAD's first-parent log.
   A data file that a record on the branch lists (`artifacts`) and that the branch changed
-  since K is kept, unpinned. Limits: every source reference names the HEAD commit, so its GitHub
-  link shows the committed version; a file only in the working tree has no history and gets the
-  warning `timeline-path-unknown`.
+  since K is kept, unpinned. The replay gives each commit the last export of `ledger` not later than it
+  ([Reading the export](#reading-the-export)), so what the ledger recorded after K is dated on the
+  branch's commits, though the branch did not do it; `npm run diff` reads both its sides at one export for
+  that reason (below), and a run by hand can name one with `ATLAS_LEDGER_REF`. Limits: every source
+  reference names the HEAD commit, so its GitHub link shows the committed version; a file only in the
+  working tree has no history and gets the warning `timeline-path-unknown`.
 - `--void-adr <nnnn>` (repeatable) names an ADR number voided in the ledger, and `--leased-adr
   <nnnn>` (repeatable) one the ledger still leases: the numbering check `adr-numbering` takes both
   as held (the ADRs' numbers, the voided and the leased ones together run from 0001 without a gap;
@@ -167,10 +170,16 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   commit they read, as the CI entry does (`ci/ledger-refs.ts` `readLedgerRefs`; `extractor/main.ts`
   `readLedgerAdrs`, DD-260), and print one line saying which (`voided none; leased none` while
   there are none), or that none were read and why (`not read (…)`: no `origin/ledger`, a branch that
-  does not read or replay, a ledger spec that does not read; DD-266); the run goes on.
+  does not read or replay, a ledger spec that does not read; DD-266); the run goes on. With
+  `ATLAS_LEDGER_REF` set they come from the export it names, as the rest of what the run reads of the
+  ledger does ([Reading the export](#reading-the-export)).
 - `--ledger-review <file>` names the result file of the periodic review of the ledger (`npm run -s
   ledger:review -- --out <file>`, Periodic review below): its diagnostics (codes `ledger-…`) join the
-  bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). They do
+  bundle's as they are, so `/quality` lists them; the pusher gives it (OD-D279 question 4). What the
+  review read (main, the `ledger` commit, its seq and its commit's time, and `failed` when the review did
+  not run to its end) is `ledgerReview` of `core.json`, and `/quality` says it above the ledger group,
+  beside the seq the other diagnostics come from: the review runs apart from the generation, so as a
+  rule it read an older export. Without the option the bundle has no such entry. They do
   not count for the exit code, which stays the extractor's own: the review's errors fail the review's
   own run (its workflow), and the bundle that carries them is still written (设计定). A file that does
   not have the review's form (not JSON, no `diagnostics` list, a level other than error, warning and
@@ -414,7 +423,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   checks and the reader of the current pages take (`findingTablesOf` of `extractor/sources/stage-read.ts`:
   those under `## 发现登记`), by the old headers of T14 too, as history keeps them, and their states by
   the spec's values alone: no version of a page has a findings table elsewhere or another state. The
-  timeline's page cache is keyed by the spec's fingerprint and the old writings' digest too. A change of the spec that renames or replaces a
+  timeline's page cache is keyed by the spec's fingerprint (not by where on the page its tables stand, 0.3's
+  DD-512) and the old writings' digest too. A change of the spec that renames or replaces a
   header history still writes the old way adds the old header to `extractor/lib/legacy.ts` in the
   same change: a commit before the spec (as `--ref` and `npm run replay` read them) is read with the
   spec of the main head at the time of the run, and history only through that table. The stage
@@ -1439,6 +1449,21 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   `--to-atlas` side writes into that checkout's. An extraction that exits 1 (error diagnostics)
   still gives a bundle, which is compared; one that gives none (koine not read at that revision, a
   usage error) ends the command.
+- Both sides read the ledger at one export (`diff/ledger.ts`; 0.3's DD-412), which the command gives each
+  extractor as `ATLAS_LEDGER_REF`: the last commit of the `ledger` branch's first-parent chain whose
+  committer time is not later than that of the base, the merge base of the two koine commits (a
+  worktree's HEAD). So nothing the ledger recorded after the branch left main shows as the branch's doing.
+  With a `data=` side it is the export that bundle was read with (`ledger.sha` of its `core.json`; without
+  one, or when the clone lacks it, the base is that of the other side's commit and `origin/main`). A set
+  `ATLAS_LEDGER_REF` is kept. Without such an export (no `ledger` branch, every export later than the base)
+  each side reads the branch's tip. The first line on standard error says which export and why. Two `data=`
+  sides are compared as they are: for a before and after made by hand with two runs of `npm run sync`, give
+  both the same export,
+
+  ```sh
+  base=$(git merge-base origin/main HEAD)
+  export ATLAS_LEDGER_REF=$(git rev-list -1 --first-parent --min-age=$(git show -s --format=%ct $base) origin/ledger)
+  ```
 - Items are matched by a key: an entity by its id, an edge by its kind and its two ends, a
   diagnostic by its level, code, repository, path and message with every run of digits (and every
   hexadecimal word of 7 to 40 characters with a digit) written `#`. Within a key, an item with the
@@ -2428,7 +2453,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   write, a TMPDIR that is not its own 0700 directory, and a config or `peercred.node` that is not a
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
-  asynchronously and with a time limit, and reads again only when `origin/main` moved.
+  asynchronously and with a time limit (`ledger/exec.ts`, [Reconciler](#reconciler)), and reads again
+  only when `origin/main` moved.
   The agent keeps one projection of the stored events and the facts index beside it
   (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
   the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
@@ -3071,7 +3097,9 @@ without `progress/README.md`, is a usage error (2) before anything is made. With
 `--pulls <file>` the service answers, on the loopback, the GitHub paths the reconciler reads for pull
 requests closed without a merge (`reconcile.github.api`), from that JSON file, read again at each
 request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files": [...]}], "open":
-[{"number", "files": [...]}]}`. The ready line then also names `since` and `github` (else `null`).
+[{"number", "files": [...]}]}`. Each may have a `head_repo`, the repository its branch is in: without it
+koine itself, `"<owner>/<name>"` a fork, `null` a fork that is gone (the reconciler leaves both out,
+DD-520). The ready line then also names `since` and `github` (else `null`).
 Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
 `test-service.test.ts`.
 
@@ -3140,6 +3168,15 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   history from the last commit it reconciled, and reads the records (`progress/history/`) and ADRs
   (`docs/decisions/`) each commit adds or changes against its first parent; a renamed record counts
   as changed, against its old path (`--find-renames`).
+- `ledger/exec.ts` (`execWithin`): the time limit git runs under here, in the agent's reading of main
+  (`koine-main.ts`) and in the export (60 seconds each), in the import's and the plan's readings (120,
+  `cat-file --batch` among them) and in the periodic review's own (300; 600 for the
+  `cat-file --batch` of the references it reads again). At the limit git is killed and its output left
+  open, so a git that had ended while other work held the main thread is read whole, with no error (DD-511): execFile's own `timeout` closes the output first, and gives
+  such a git empty or cut short with exit 0 (DD-500; nodejs/node#56430). What is still open 5 seconds later
+  is closed (a git killed in a `fetch` leaves its ssh holding its stderr) and the read fails, whatever the
+  exit code, unless git ended by itself and its stdout was read to the end. An error the limit causes says
+  so (`its time limit of 120000 ms passed`).
 - `records.ts`: what a record claims, from its YAML head only (never the body): the start (`kind:
   start`, `task`), checks (`criteria_checked`, a start record's as batch 0; `criteria_others`, and
   without a task one claim per named task), `criteria_unchecked`, `criteria_progress`, the close
@@ -3241,7 +3278,11 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 - `github.ts`: pull requests closed without a merge (OD-D279 question 3), read with a fine-grained
   token of the agent's user for koine only, Metadata: Read and Pull requests: Read
   (`reconcile.github`: `repo`, `tokenFile`, 0600, the agent's; `api`, GitHub's REST URL, only the test
-  service sets). A pending claim of a record such a
+  service sets). Only koine's own pull requests are read, those whose branch is in the repository itself
+  (`head.repo` and `base.repo` have one name, whatever `repo` still calls it): koine is public, so one
+  from a fork, or from a fork that is gone,
+  rejects nothing when it is closed and holds nothing back while it is open, and its files are not asked
+  for (DD-520). A pending claim of a record such a
   pull request changed, proposed before it closed, with no open pull request changing the record, is
   rejected. The first round reads from the start commit's time (earlier closes are the import's),
   later rounds at or after the last close handled, skipping the pull requests already handled at
@@ -3301,7 +3342,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   rewrite with `main-rewritten` too; verification 1 N4 of koine/0.3/A05/T02), and a DD is registered for what the rewrite
   dropped (the hourly check goes on reporting the rewritten commits, which the DD names); for a table that does not read on a commit's first parent (a later commit cannot mend
   it), either an agent that reads it is installed, or `through` is set to that commit (its records
-  not reconciled, a DD registered). Any other damaged state file can be deleted, `import.json` and
+  not reconciled, a DD registered). The mirror meets that table first, on the commit that
+  brings it, and holds the reconciler (its own alarm `effectivity`, DD-471): `reconcile.json` changed
+  alone does not move it, an agent that reads the table does. Any other damaged state file can be deleted, `import.json` and
   `reconcile.json` together too: the mirror rebuilds its state from the ledger and main (Import,
   `mirror.ts`), and the reconciler then primes and rebuilds its own as above (review 1 M2 of
   koine/0.3/A05/T02). Within the window of the next item, `import.json` deleted in either case
@@ -3329,7 +3372,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   so the main group read for a commit holds every commit before it, and a criterion a plan change
   reopened is not read as effective from a main group that has yet to mirror the reopen (review 1 M1
   of koine/0.3/A05/T02). So any stop of the mirror (an alarm: a commit it cannot decide, a refused
-  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`, `git`) holds the reconciler
+  event, `state-lost`, `main-rewritten`, `plan-unknown`, `answers-unread`, `git`, `effectivity`,
+  `unexpected`) holds the reconciler
   too, for every project, those read 台账 included; the agent's `status` shows the mirror's alarm
   beside the reconciler's state (`reconcile.mirror`; verification 1 N5).
 - Known limits: the self-check starts from the primed carry in the state file (the import's held
@@ -3337,7 +3381,9 @@ written in turn with the sessions' requests (`Agent.runInternal`).
 
 Tests: `tests/ledger/reconcile.test.ts` (a temporary main merged into with `--no-ff`, holding
 koine's `metadata.md` and a `tracking.md` whose effectivity table the tests change by merges, the
-agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths).
+agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths);
+`tests/ledger/exec.test.ts` (`ledger/exec.ts` through each reading of git that uses it, with a script
+in git's place).
 
 ### Import
 
@@ -3571,8 +3617,14 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   and the error in it (koine/0.3/A05/T09 D4, DD-455): nothing of the commit is written, `through` stays,
   and the next round reads it again. As every alarm of the mirror it is logged once while it stands, is
   in `import.alarm` and `reconcile.mirror` of the agent's `status`, and clears when the mirror moves on a
-  commit, or the import or the rebuilt state is written. An error that is no read of git (a table that
-  does not read among them) still ends the round with a line in the agent's log only.
+  commit, or the import or the rebuilt state is written. An answer of `cat-file --batch` with fewer texts
+  than it was asked for, or one cut short, is such a failed read too, whatever its exit code (DD-511).
+  Any other error thrown in a round stops the mirror there with an alarm in the same way
+  (koine/0.4/A00/T00 D4, DD-471): `effectivity` for an effectivity table that does not read (the
+  reconciler's code: it reads the table of the commit's first parent, so the mirror meets a bad one first,
+  on the commit that brings it), `unexpected` for the rest. One thrown while the agent sends the events may
+  leave a part of them stored: the next round computes the commit again and the agent skips those. One of a
+  state that did not save, the mirror being where the reconciler is, goes at the next round.
   Its state is `import.json` in the agent's state directory and the `import` of the agent's `status`.
   When the state is lost while the ledger holds the import's facts, it is rebuilt (review 1 M2),
   after checking that what the mirror wrote is whole (verification 1 N1). The same commit and the
@@ -3656,8 +3708,9 @@ directory in miniature, each file named after the case it stands for).
 The periodic review (koine/0.3/A05/T01 D4; ADR-0076 decisions 3, 8 and 10; koine's `metadata.md`,
 宣称与证据键 and 导出、对账与重建), in `ledger/review/`, is one command; the workflow
 `.github/workflows/ledger-review.yml` runs it every 6 hours (and by hand, `workflow_dispatch`; it is
-no required check), and the pusher runs it whenever `ledger` holds a new export, handing its result
-to the extractor (OD-D279 question 4; deploy/README.md, Pusher):
+no required check), and the pusher runs it when `ledger` holds a new export, at most every 3 hours and
+beside its updates of the site, which do not wait for it (0.3's DD-506), handing the last result to the
+extractor each time (OD-D279 question 4; deploy/README.md, Pusher):
 
 ```sh
 npm run -s ledger:review -- --repo <koine clone> [--main <rev>] [--ledger <rev>] [--refs <file>] \
@@ -3705,7 +3758,8 @@ clone): only their names and the commits they name. `review.ts`:
    confirmation (its own and the import's replay, `im-`) is carried by that record's YAML head, its
    claims read as if the record were new (the claimed checks among the head's, a count's numerators,
    since the confirmation carries the frozen denominator, a reopen within an entry of the head for the
-   task, else the same values); an importer's claim (`ic-`) is what no evidence key carries, so its
+   task, else the same values: of a finding the head names under two keys, `absorbs` and `resolves`, those
+   under one of them, DD-525); an importer's claim (`ic-`) is what no evidence key carries, so its
    record is only found. Each genesis event's source `koine@<commit>:<path>:<line>` names a commit of
    that history, a file there and lines it has. One process reads them all (`git cat-file --batch`).
 5. Unexpected branches and tags (设计定, DD-204, OD-D279 question 1): a branch is expected when it is
@@ -3730,7 +3784,7 @@ branch for an event's) and the summary as one JSON line (`main`, `ledger`, `seq`
 diagnostics, the file the extractor reads (`--ledger-review`). Exit codes: 0 without an error
 diagnostic, 1 with one (the workflow fails, and the project session registers a DD), 2 usage, 3 the
 review could not run (a git failure); the pusher turns such a run into a result of one error
-`ledger-review-failed` saying why, and uploads as usual (deploy/README.md, Pusher). The workflow
+`ledger-review-failed` saying why, which the next upload carries (deploy/README.md, Pusher). The workflow
 checks out main with its whole history (`fetch-depth: 0`, which brings `origin/ledger`) without keeping
 credentials, lists the remote's refs with its read-only token, runs the command, and uploads the result
 file as the run's artifact, a failed run's too (kept 90 days, or the repository's shorter limit); its
