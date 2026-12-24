@@ -2799,8 +2799,9 @@ session, and says nothing of the write that answer is about.
   the agent keeps no more of the refused one. The tool shows the payload held, and the session
   compares it, the project, the mode, `note` and `corrects`: written before only if all are the same.
   A guard may refuse the draft before the server sees it (a decision registered already, say): the agent
-  then says itself that it is the same event (`id-stored`, with the seq), and the exit codes are those above
-  (koine/0.4/A05/T01 D1).
+  then says itself that it is the same event (`id-stored`, with the seq; koine/0.4/A05/T01 D1). It says so in
+  the preview, before anything is sent: exit 0 when that draft is the only one, else exit 1, none of the
+  file's drafts being sent, those before it neither; take that one out of the file and send it again.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`

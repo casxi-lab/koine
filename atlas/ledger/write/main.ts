@@ -234,7 +234,7 @@ async function main(deps: WriteDeps): Promise<number> {
     first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd);
   }
   print(d, args, first);
-  if (!first.ok) return writtenBefore(first, drafts.length) ? 0 : 1;
+  if (!first.ok) return writtenBefore(d, first, drafts.length, drafts.length) ? 0 : 1;
   if (!write) return 0;
   if (unreachable) throw new Exit(3, `nothing was written: ${unreachable}`);
   if (!project) {
@@ -254,10 +254,17 @@ const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string
     drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent` : ''}`;
 
 /**
- * Whether the last of `n` drafts was refused by a guard only because the ledger holds it under its id (`id-stored`,
- * agent.ts; DD-476): it is written and nothing is left to write, as where the server says so (`held`, `before`).
+ * Whether nothing is left to write after the preview `a` of the last `n` of `all` drafts: the only one is refused because
+ * the ledger holds it under its id (`id-stored`, agent.ts; DD-476). Of several, a preview refused has sent none, those
+ * before that one neither: what to take out of the file is said.
  */
-const writtenBefore = (a: Answer, n: number): boolean => a.outcomes?.some(o => o.index === n - 1 && o.code === 'id-stored') ?? false;
+function writtenBefore(d: Told, a: Answer, n: number, all: number): boolean {
+  const at = a.outcomes?.find(o => o.code === 'id-stored')?.index;
+  if (at === undefined || n === 1) return at !== undefined;
+  const from = all - n;
+  d.err(`draft ${from + at} is written already, and nothing was sent${from > 0 ? ` after draft ${from - 1}` : ''}: take ${from > 0 ? `it and those up to ${from - 1}` : 'it'} out of the file and send the file again`);
+  return false;
+}
 
 /** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`; the seq it names. */
 const ID_HELD = /^id .*?(?:seq (\d+) )?with other content$/;
@@ -307,7 +314,8 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
-    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers, before: writtenBefore(a, pending.length) };
+    // Written before under its id, by the server's refusal (`held`, below) or by a guard's: those before it are stored or queued by now.
+    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers, before: a.outcomes?.[at]?.code === 'id-stored' && at + 1 === pending.length };
     const h = held(d.events, a.outcomes![at].reason, previewed[at].event ?? pending[at]);
     if (h) {
       const last = at + 1 === pending.length;
@@ -321,7 +329,7 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     const next = await reach(() => toAgent({ op: 'preview', events: given }), again, parts());
     answers.push(next);
     print(d, args, next);
-    if (!next.ok) return { answers, before: writtenBefore(next, given.length) };
+    if (!next.ok) return { answers, before: writtenBefore(d, next, given.length, drafts.length) };
     previewed = next.outcomes ?? [];
   }
 }

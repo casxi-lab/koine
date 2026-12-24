@@ -1550,7 +1550,7 @@ describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; D
 });
 
 describe('a decision registered under an id the ledger holds (koine/0.4/A05/T01 D1, DD-476; batch 1, review 1 R1-2)', () => {
-  it('sent again as it was: written before, exit 0, as where the server says so; with a draft after it left to send, or with another content, exit 1', async () => {
+  it('sent again as it was: written before, exit 0, as where the server says so; with another draft beside it, which is not sent, or with another content, exit 1', async () => {
     const s = setup({ effectivity: { koine: '台账' } });
     await seed(s);
     for (const number of ['OD-D01', 'OD-D02']) expect((await tool(s, withKoine(s, ['take', 'OD-D', '--write']))).text).toContain(number);
@@ -1564,11 +1564,16 @@ describe('a decision registered under an id the ledger holds (koine/0.4/A05/T01 
     const n = s.server.events.length;
     const again = await submit(one);
     expect([again.code, again.text.includes(`refused: id-stored: the ledger holds this draft already, under its id ${one.id}, seq ${n}: it is written`)], again.text).toEqual([0, true]);
-    const both = await submit(one, two);
-    expect([both.code, both.text.includes('refused: id-stored: ')], both.text).toEqual([1, true]);
+    // of a file with one not written yet, after it or before it, nothing is sent: not done, and the one to take out is said
+    for (const [i, file2] of [[one, two], [two, one]].entries()) {
+      const both = await submit(...file2);
+      expect.soft([both.code, both.text.includes('refused: id-stored: '), both.err.at(-1)], both.text).toEqual([1, true, `draft ${i} is written already, and nothing was sent: take it out of the file and send the file again`]);
+    }
     const other = await tool(s, withKoine(s, [...asks('OD-D01', 'another'), '--id', String(one.id), '--write']));
     expect([other.code, other.text.includes('refused: decision-exists: ')], other.text).toEqual([1, true]);
     expect(s.server.events).toHaveLength(n);
+    expect((await submit(two)).code).toBe(0);
+    expect(s.server.events.slice(n).map(e => e.subject)).toEqual(['OD-D02']);
   });
 });
 
