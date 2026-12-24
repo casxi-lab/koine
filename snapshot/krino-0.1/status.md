@@ -77,8 +77,8 @@
 | OD-F18 | 2026-12-23 | v4.37.1 (Recommended) | — |
 | OD-F19 | 2026-12-23 | 只收所锁版本写的那一种 (Recommended) | — |
 | OD-F20 | 2026-12-23 | 从上游发布那天 (Recommended) | — |
-| OD-F21 | 2026-12-24 | 都同意（选推荐项：这一版不再逐批问，由会话定） | — |
-| OD-F22 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | — |
+| OD-F21 | 2026-12-24 | 都同意（选推荐项：这一版不再逐批问，由会话定） | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
+| OD-F22 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
 
 ## 发现登记
 
