@@ -22,7 +22,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 2（recording）；[2026-12-24-e00-t00-batch1](../../progress/history/kyto/2026-12-24-e00-t00-batch1.md) |
+| kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2026-12-24-e00-t00-batch2](../../progress/history/kyto/2026-12-24-e00-t00-batch2.md) |
 | kyto/0.2/E00/T01 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-e00-t01-close](../../progress/history/kyto/2026-12-24-e00-t01-close.md) |
 | kyto/0.2/E00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
@@ -97,7 +97,7 @@
 | OD-M40 | 2026-12-23 | 按推荐买（推荐项）：Rigol DHO814、Kiprim DC310S、Pico TC-08 加证书与细线、TI OPT101P 两片 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M41 | 2026-12-23 | 定 Shimpo FG-3003 一组（推荐项），等键盘试片板下单那天一起买，到时不再问；第一次采购的上限相应提高，数额见回答文件 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M42 | 2026-12-23 | 准许这十处核过就判，别处不放宽（推荐项）；逐处的核法写进仪器 ADR，电池的停止温度开场前核不过就不开那一场 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
-| OD-M43 | 2026-12-23 | 用带三维模型库的容器（推荐项），改 ADR-0048 决策 2 的一处，写进 kyto/0.2/E00/T00 的 ADR | — |
+| OD-M43 | 2026-12-23 | 用带三维模型库的容器（推荐项），改 ADR-0048 决策 2 的一处，写进 kyto/0.2/E00/T00 的 ADR | [2026-12-24-e00-t00-batch2](../../progress/history/kyto/2026-12-24-e00-t00-batch2.md) |
 | OD-M44 | 2026-12-24 | 买 Siglent SDM3055，并提高第一次采购的总上限（推荐项；数额见回答文件），DM858 留作第二台、只作观察 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M45 | 2026-12-24 | 批准 ADR-0120 的全文（推荐项） | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M46 | 2026-12-24 | 现在就设（推荐项）；只授权这一次改动，以后拿掉或再改另问 | — |
@@ -111,7 +111,6 @@
 | MD-51 | 2026-12-23 | OPEN | kyto/0.2/H00/T00 开工审查 S12（koine#1761） | （低）kyto/0.2/H00/T01 D3 写供电读数“在第 1、2 两版收据里都不是必需键”，而 kyto/0.2/H00/T00 D2 要求第 2 版收据的新键必写、没有就写 null 或 []：意思是“可以为空”，字面相反。 | 由 kyto/0.2/H00/T01 开工时写进读法，计划不改。 | `kyto/0.2/H00/T01` |
 | MD-52 | 2026-12-23 | OPEN | kyto/0.2/H00/T00 板型抽象 ADR 的级 0 审查 | （低）kyto/0.2/H02/T01 D2 写“`EEPROM_nWP` 与无线是跳线，写成声明，收据里不写电平”，而格式第 2 版的收据照抄实例配置的 `[[board_state]]`，里面有接线的人所说的电平（`stated`）：意思应是“不写成读数”，字面不同。 | 由 kyto/0.2/H02/T01 开工时写进读法：收据里有声明，没有测得的电平；计划不改。 | `kyto/0.2/H02/T01` |
 | MD-53 | 2026-12-24 | OPEN | kyto/0.2/E00/T01 批 2 的审查 I3（ADR-0120 草稿） | （中）kyto/0.2/H01/T02 在计划里写“不等首批仪器”“一只万用表”就够（koine@4fca263b3:plans/kyto-0.2.md:322 与 koine@4fca263b3:plans/kyto-0.2.md:332），但它的 D3 要逐条判断电零外压；照 ADR-0120 决策 8、9，没有校准证书的万用表只作观察，这一场要等有证书的一台。“哪样晚到，哪些照做”与到货表也没有台式万用表一行。 | 开工时照 ADR-0120 读：第一场（只烧注入器、量四种复位）照做，第二场等有证书的万用表；叙述与两张表随它的开工记录或下一次计划变更改。krepi 0.2 在等这一项，先告诉它。 | `kyto/0.2/H01/T02` |
-| MD-54 | 2026-12-24 | OPEN | kyto/0.2/E00/T00 批 1 的审查（kyto#29） | （中）kyto 的 .githooks/commit-msg 与 xtask 的 commits 步骤只放行 Merge、Revert、fixup!、squash! 四种开头，漏了 Git 自己会写的两种：还原一次还原时的 Reapply "…"（没有冲突时不调用钩子，到 CI 才被拒），与 git commit --fixup=amend: 的 amend! …（钩子就拒）。kyto#29 之前就这样。 | 下次改 xtask/src/commits.rs 时把 Reapply 与 amend! 加进放行的开头，钩子与测试同改。 | `kyto/0.2/E00/T00` |
 | MD-55 | 2026-12-24 | OPEN | kyto/0.2/E00/T01 批 3 的审查（kyto#28，pr28-r1.md 末节） | （低）修订页 docs/revisions.md（kyto@6bb8050d2，“Readable by software”一节）写明：载板要让模块读得到模块名、修订、核心字母与单元号，存它们的器件与地址由核心的要求定。kyto/0.2/E05/T01 是核心的设计输入，它的判据没有点到这颗器件。 | 写核心设计输入时加一行：用哪颗器件、挂哪条总线、地址多少、测试点在哪里；和 I²C 预留、ID EEPROM 的地址不冲突。不用的话写明改由什么办法读。 | `kyto/0.2/E05/T01` |
 | MD-56 | 2026-12-24 | OPEN | koine#1795 的级 0 审查（样件到货记录） | （低）0.2 阶段计划照当时的登记把采集器（Magewell 32060）写作已下单，负责人 2026-12-24 说明还没有下单。涉及 koine@e09d58d43:plans/kyto-0.2.md:143、koine@e09d58d43:plans/kyto-0.2.md:322、koine@e09d58d43:plans/kyto-0.2.md:332、koine@e09d58d43:plans/kyto-0.2.md:495 与 koine@e09d58d43:plans/kyto-0.2.md:552；到货表中已到货的几行（屏、穹顶片、Pico 2）也仍写已下单。都不影响判据。 | 随下一次计划变更改；在那之前以样件登记为准。 | `kyto/0.2/H01/T02` |
 | MD-57 | 2026-12-24 | OPEN | kyto/0.2/H00/T00 批 2 第 1 轮审查 A-12（kyto#32） | （中）kyto-bench-core 读 TOML 文档时，文档规定写成表的地方写成数组也会被当成表读（serde 派生的结构能从数组读），缺键与新键的检查看不到它。main 上第 1 版就有。没有说得通的文件会这样写，不影响现有的计划与收据。 | 改格式回改的那个 PR 时，给这些结构像 Step 那样加 try_from = "toml::Table"，每类一个负例；先核对第 1 版的计划与已有收据仍都读得出。 | `kyto/0.2/H01/T02` |
@@ -122,3 +121,4 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
+| MD-54 | 2026-12-24 | RESOLVED | kyto/0.2/E00/T00 批 1 的审查（kyto#29） | （中）kyto 的 .githooks/commit-msg 与 xtask 的 commits 步骤只放行 Merge、Revert、fixup!、squash! 四种开头，漏了 Git 自己会写的两种：还原一次还原时的 Reapply "…"（没有冲突时不调用钩子，到 CI 才被拒），与 git commit --fixup=amend: 的 amend! …（钩子就拒）。kyto#29 之前就这样。 | 下次改 xtask/src/commits.rs 时把 Reapply 与 amend! 加进放行的开头，钩子与测试同改。 | `kyto/0.2/E00/T00` |
