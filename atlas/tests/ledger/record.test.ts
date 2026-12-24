@@ -401,7 +401,8 @@ describe('numbers (inventory no 13, 24, 25)', () => {
     for (const more of [[], ['--write']]) {
       const like = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, ...body('问了 {{OD-D:slots}}。\n\n登了 {{DD:标签}}。'), ...more]);
       expect(like.code, like.text).toBe(1);
-      expect(like.err.join('\n')).toMatch(new RegExp(`^refused: progress/history/koine/${SAMPLES.stop.file.replace(/[.]/g, '\\.')}:[0-9]+: \\{\\{DD:标签\\}\\}$`, 'm'));
+      const at = `refused: progress/history/koine/${SAMPLES.stop.file}:`;
+      expect(like.err.filter(l => l.startsWith(at)).map(l => l.slice(at.length).replace(/^[0-9]+/, 'line'))).toEqual(['line: {{DD:标签}}']);
       expect(like.text).toContain('are written like a placeholder and are none; nothing written');
     }
     // Without the export's branch or a key at main: information only, as the CI step.
