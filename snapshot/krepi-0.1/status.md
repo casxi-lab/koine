@@ -197,7 +197,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V05/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-17-v05-t00-close](../../progress/history/krepi/2026-12-17-v05-t00-close.md) |
-| krepi/0.1/V05/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（verifying）；[2026-12-23-v05-t01-batch2](../../progress/history/krepi/2026-12-23-v05-t01-batch2.md) |
+| krepi/0.1/V05/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（review）；[2026-12-23-v05-t01-batch2](../../progress/history/krepi/2026-12-23-v05-t01-batch2.md) |
 
 ### krepi/0.1/V06
 
