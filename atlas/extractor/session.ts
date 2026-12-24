@@ -114,8 +114,8 @@ export class Session {
   private readers = new Map<string, GitRepo>();
   private memory = new LeafMemory();
   private held: Held = { files: new Kept() };
-  /** The readers of runs that failed: parts of such a run may have started their children again. */
-  private left: GitRepo[] = [];
+  /** The children of the readers of runs that failed: parts of such a run may have started them again. */
+  private left: { close(): void }[] = [];
   /** The head of each repository in the last run; undefined when there is none to go by. */
   private heads?: Map<string, string>;
   private busy = false;
@@ -212,7 +212,11 @@ export class Session {
     return { memory, stores };
   }
 
-  /** Another session that goes on from the state of this one, with readers of its own (the cases of ci/incremental.ts, each made on one commit). */
+  /**
+   * Another session that goes on from the state of this one, with readers of its own (the cases of ci/incremental.ts, each
+   * made on one commit). No two sessions of a process may run at a time, a fork and its session neither: `busy` is of one,
+   * and the identifiers a run reads by are the process's (shared/ids.ts configureIds), so each would read by the other's.
+   */
   fork(): Session {
     if (this.busy) throw new Error('the session is reading');
     const out = new Session(this.opts);
@@ -231,7 +235,7 @@ export class Session {
   /** Forget everything. What still runs of a failed run keeps the old readers and memory, not these, and stores nothing. */
   private startOver(): void {
     this.close();
-    this.left.push(...this.readers.values());
+    this.left.push(...[...this.readers.values()].map(r => r.children));
     this.held.givenUp = true;
     this.readers = new Map();
     this.memory = new LeafMemory();

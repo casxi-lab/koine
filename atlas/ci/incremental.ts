@@ -12,7 +12,8 @@
 //    reads every step up to the last of the shard, one after the other: what changed since the step before, and
 //    everything at the first. from is a new process still, by default of this checkout, at the steps of the shard.
 //    With `--cases` there is one more step for each change of cases.ts, after the merges and divided among the shards
-//    with them: each is made on the last merge and read by a session of its own that goes on from there (`fork`).
+//    with them: each is made on the last merge and read by a session of its own that goes on from there (`fork`). The
+//    last step, `rebuild`, reads a repository removed and cloned again at the same path (rebuild.ts).
 // 3. The two bundles are compared (`compareBundles`): the entities, edges and diagnostics as `npm run diff` compares
 //    them, and every file byte for byte, only the time the bundle was made at (`generatedAt`) left out.
 // 4. One row (COLUMNS, tab-separated) per step on standard output: how the session read it (`full:<cause>` or
@@ -43,6 +44,7 @@ import { reportLines, restLines, Session, type RunOptions, type RunReport } from
 import { laTime } from '../extractor/timeline.ts';
 import { isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { makeCases } from './cases.ts';
+import { Rebuild } from './rebuild.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -61,7 +63,7 @@ export interface IncrementalOptions {
   fromAtlas: string;
   /** `--session`: `to` is a session, not a new process per step. */
   session: boolean;
-  /** `--cases`: after the merges, the changes of cases.ts, each made on the last of them. */
+  /** `--cases`: after the merges, the changes of cases.ts, each made on the last of them, and the step of rebuild.ts. */
   cases: boolean;
   /** `--work <dir>`, resolved from the cwd. */
   work: string;
@@ -228,9 +230,13 @@ interface Step {
   revs?: Record<string, string>;
   /** The export both sides read the ledger at. */
   ledger?: string;
-  /** The export the session reads first, for a step that takes it from there to `ledger`. */
-  ledgerFrom?: string;
+  /** The directory of repositories both sides read, when it is not that of the environment. */
+  repos?: string;
+  before?: Before;
 }
+
+/** What the session reads first, for a step that takes it from there: the step at another export, or as the first `next` makes `repos`; the second makes them for the step. */
+interface Before { ledger?: string; next?(): Promise<void>; done?(): void }
 
 async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: Readers): Promise<number> {
   if (existsSync(opts.work) && (!statSync(opts.work).isDirectory() || readdirSync(opts.work).length > 0)) throw new UsageError(`--work ${opts.work}: not a new or empty directory`);
@@ -254,7 +260,7 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
       const data = join(dir, side, 'data'), log = join(dir, `${side}.log`);
       mkdirSync(data, { recursive: true });
       const started = performance.now();
-      const { code, mode, ms } = await reader(step.commit, data, log, step.ledger ? { ...env, ATLAS_LEDGER_REF: step.ledger } : env, step.revs);
+      const { code, mode, ms } = await reader(step.commit, data, log, { ...env, ...(step.ledger ? { ATLAS_LEDGER_REF: step.ledger } : {}), ...(step.repos ? { CASXI_REPOS: step.repos } : {}) }, step.revs);
       const seconds = ((ms ?? performance.now() - started) / 1000).toFixed(1);
       // The manifest is the last file a bundle gets.
       if ((code !== 0 && code !== 1) || !existsSync(join(data, 'manifest.json'))) throw new NoBundleError(`step ${step.name}, ${side}: ${step.commit} gave no bundle (exit ${code}); see ${log}`);
@@ -291,13 +297,18 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
     }
     for (const [i, step] of cases.entries()) {
       if (!own[steps.length + i]) continue;
-      const dir = dirOf(step), fork = readers.fork!();
+      const dir = dirOf(step), fork = readers.fork!(), { before } = step;
       try {
-        if (step.ledgerFrom !== undefined) await read('to', fork.to, { ...step, ledger: step.ledgerFrom }, join(dir, 'before'));
+        if (before) {
+          await before.next?.();
+          await read('to', fork.to, { ...step, ledger: before.ledger ?? step.ledger }, join(dir, 'before'));
+          await before.next?.();
+        }
         if (await compared(step, fork.to, dir)) drop(join(dir, 'to'));
         drop(join(dir, 'before', 'to'));
       } finally {
         fork.close();
+        before?.done?.();
       }
     }
     return same ? 0 : 1;
@@ -307,7 +318,7 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
   }
 }
 
-/** The changes of cases.ts as steps on the step `base`. */
+/** The changes of cases.ts as steps on the step `base`, and the step of rebuild.ts. */
 async function caseSteps(koine: GitRepo, base: Step, others: Map<string, GitRepo>, work: string, env: NodeJS.ProcessEnv): Promise<Step[]> {
   const other = async (key: string) => {
     const repo = others.get(key) ?? others.set(key, new GitRepo(repoDir(key, env), key)).get(key)!;
@@ -325,8 +336,13 @@ async function caseSteps(koine: GitRepo, base: Step, others: Map<string, GitRepo
       // One export forward from that of the base; when there is none yet, to that of the base from the one before.
       const tip = await koine.resolveHead(LEDGER_REFS);
       const next = tip && (await koine.run(['rev-list', '--first-parent', '--reverse', '--end-of-options', `${ledger}..${tip.sha}`])).split('\n')[0];
-      out.push(next ? { name, commit, ledger: next } : { name, commit, ledger, ledgerFrom: `${ledger}^` });
+      out.push(next ? { name, commit, ledger: next } : { name, commit, ledger, before: { ledger: `${ledger}^` } });
     }
+  }
+  const contract = made.find(c => c.name === 'contract');
+  if (contract) {
+    const rebuild = new Rebuild(join(work, 'rebuild'), env, contract.repository, contract.path);
+    out.push({ name: 'rebuild', commit, ledger, repos: rebuild.repos, before: rebuild });
   }
   return out;
 }

@@ -197,6 +197,9 @@ describe('a value kept by its key', () => {
     expect(await ask('1', 'four', Infinity)).toEqual([4, undefined]);
     expect(loaded).toEqual(['1', '1']);
     expect([await ask('2', undefined), await ask('2', 'x')]).toEqual([[undefined, undefined], [1, undefined]]);
+    // It could be read when what is held was read of it: when it cannot be now, whoever reads it is at fault.
+    expect(await ask('2', undefined)).toEqual([1, undefined]);
+    expect(await ask('2', undefined, Infinity)).toEqual([undefined, 'blob "2" cannot be read any more']);
   });
 });
 

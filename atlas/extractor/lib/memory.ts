@@ -314,6 +314,11 @@ export class LeafMemory {
     return held !== undefined && !(this.left > 0 && this.due.has(held));
   }
 
+  /** What `key` stands for cannot be read. It could when the value held for it was: `wrong`, as a value that is not the same. */
+  lost(name: string, key: string): void {
+    if (this.opened && this.plain.get(`${name}\0${this.keyOf(key)}`)) this.wrong ??= `${name} ${keyShown(key)} cannot be read any more`;
+  }
+
   page(text: string): MdDoc {
     const had = this.pages.get(text);
     if (had) {
@@ -449,13 +454,15 @@ export function remember<V>(name: string, key: string | readonly string[], read:
 
 /**
  * What `read` gives for the content of the blob `blob`, which `load` reads when it is not kept (by `name` and the SHA);
- * nobody may change it. Undefined when the blob cannot be read.
+ * nobody may change it. Undefined when the blob cannot be read: a fault, when what it gave is kept (`LeafMemory.lost`).
  */
 export async function ofBlob<C, V>(name: string, blob: string, load: () => Promise<C | undefined>, read: (content: C) => V): Promise<V | undefined> {
   const memory = current.getStore();
   if (memory?.holds(name, blob)) return memory.value<V>(name, blob, () => { throw new Error(`${name} ${blob} is no longer held`); }, false);
   const content = await load();
-  return content === undefined ? undefined : remember(name, blob, () => read(content));
+  if (content !== undefined) return remember(name, blob, () => read(content));
+  memory?.lost(name, blob);
+  return undefined;
 }
 
 /** The parsed document of a page (parse/md.ts parseMd), the same one for the same text in a run with a memory: nobody may change it. */

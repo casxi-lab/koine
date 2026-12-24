@@ -10,6 +10,10 @@
 // - the export gives the commits read the rendered pages it gave them. A page is asked for as it was at a commit's time,
 //   and an export with a time before the last commit read may come after it: every question is asked again.
 // Else the whole history is replayed.
+//
+// The memory's comparison with a new reading (lib/memory.ts `CHECK_MS`) does not look at it: a state that is wrong stays so
+// until the history is replayed whole. What watches over it is the comparison with new processes (`npm run -s incremental
+// -- --session --cases`), tests/timeline/resume.test.ts, and a new session from time to time.
 
 import { deserialize, serialize } from 'node:v8';
 import type { GitCommit } from './git.ts';

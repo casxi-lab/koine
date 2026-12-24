@@ -9,7 +9,8 @@
 // repository that is read (git gc removes them), so the repositories are clones of the command's own, as those of
 // .github/workflows/incremental.yml.
 //
-// The row `ledger` changes no file: the `ledger` branch goes one export forward (incremental.ts reads it at two).
+// The row `ledger` changes no file: the `ledger` branch goes one export forward (incremental.ts reads it at two). After the
+// rows of the table comes the step `rebuild` (rebuild.ts).
 
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -22,8 +23,8 @@ export const CASES_TABLE = 'progress/data/koine-0.4/a00-t02-cases.tsv';
 const COPIED = 'delete';
 const LEDGER = 'ledger';
 
-/** One change: the commit that has it, in the repository of the key `repository`; of the ledger's, none. */
-export interface Case { name: string; repository: string; commit?: string }
+/** One change: its file, and the commit that has it, in the repository of the key `repository`; of the ledger's, none. */
+export interface Case { name: string; repository: string; path: string; commit?: string }
 
 const NOTE = '\n本段只为对照而加，不改别的内容。\n';
 
@@ -55,7 +56,7 @@ export async function makeCases(koine: GitRepo, base: string, other: (key: strin
   const out: Case[] = [];
   for (const [i, name] of names.entries()) {
     if (name === LEDGER) {
-      out.push({ name, repository: keys[i] });
+      out.push({ name, repository: keys[i], path: paths[i] });
       continue;
     }
     const at = keys[i] === 'koine' ? { repo: koine, head: base } : await other(keys[i]);
@@ -66,7 +67,7 @@ export async function makeCases(koine: GitRepo, base: string, other: (key: strin
     const before = await at.repo.readFile(at.head, from);
     const after = before === undefined ? undefined : edit(before);
     if (before === undefined || after === before) throw new Error(`the case ${name}: ${from} of ${keys[i]} is not there, or has nothing to change`);
-    out.push({ name, repository: at.repo.key, commit: await commitOf(at.repo, at.head, { name, path: paths[i], text: after }, join(dir, name)) });
+    out.push({ name, repository: at.repo.key, path: paths[i], commit: await commitOf(at.repo, at.head, { name, path: paths[i], text: after }, join(dir, name)) });
   }
   return out;
 }
@@ -78,7 +79,7 @@ async function nextPr(repo: GitRepo, head: string): Promise<number> {
 }
 
 /** The merge on `base` of the pull request that gives the file `path` the text `text` (undefined: none). */
-async function commitOf(repo: GitRepo, base: string, { name, path, text }: { name: string; path: string; text: string | undefined }, index: string): Promise<string> {
+export async function commitOf(repo: GitRepo, base: string, { name, path, text }: { name: string; path: string; text: string | undefined }, index: string): Promise<string> {
   const [at, n] = await Promise.all([repo.commit(base), nextPr(repo, base)]);
   if (!at) throw new Error(`${base} is no commit of ${repo.dir}`);
   const who = { NAME: 'incremental', EMAIL: 'incremental@invalid', DATE: `${at.ct + 60} +0000` };

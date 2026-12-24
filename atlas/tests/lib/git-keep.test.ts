@@ -3,10 +3,13 @@
 // a kept reader answers what a new one answers at every head, reads only what a newer head adds, and drops what a reading
 // did not use.
 
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { rmSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { Kept } from '../../extractor/lib/kept.ts';
-import { commitFiles, git, initRepo, tempDir } from './temp-repo.ts';
+import { commitFiles, git, GIT_ENV, initRepo, tempDir } from './temp-repo.ts';
 
 describe('Kept', () => {
   it('gives what the last reading used, and drops the rest', () => {
@@ -141,6 +144,46 @@ describe('GitRepo.keep', () => {
     expect(commands).toContainEqual(['rev-list', '--end-of-options', head()]);
     expect(await ran(fork, was)).toEqual([]);
     fork.close();
+  });
+
+  it('looks at the repository anew after a turn: one cloned again at its path, a short SHA two commits have since', async () => {
+    const from = `${tmp.dir}/from`, clone = `${tmp.dir}/clone`;
+    const cloned = () => git(tmp.dir, 'clone', '--quiet', '--no-checkout', from, clone);
+    initRepo(from, 'https://github.com/casxi-lab/krepi.git');
+    commitFiles(from, { 'a.md': '1\n' }, 'one');
+    cloned();
+    const repo = new GitRepo(clone, 'krepi').keep();
+    /** What the two children give at the head: the type of the commit by its short SHA, and the text of its file. */
+    const at = async () => {
+      const sha = (await repo.resolveHead())!.sha;
+      return [(await repo.lookup(`${sha.slice(0, 12)}^{commit}`))?.type, await repo.readFile(sha, 'a.md')];
+    };
+    try {
+      expect(await at()).toEqual(['commit', '1\n']);
+      repo.turn();
+      commitFiles(from, { 'a.md': '2\n' }, 'two');
+      rmSync(clone, { recursive: true });
+      cloned();
+      expect(await at()).toEqual(['commit', '2\n']);
+
+      // Two commits whose SHAs begin with the same seven digits: some 20,000 tries.
+      const tree = git(clone, 'rev-parse', 'origin/main^{tree}').trim(), tried = new Map<string, string>();
+      let short = '', one = '', two = '';
+      for (let n = 0; two === ''; n++) {
+        const text = `tree ${tree}\nauthor T <t@example.org> 1700000000 +0000\ncommitter T <t@example.org> 1700000000 +0000\n\n${n}\n`;
+        short = createHash('sha1').update(`commit ${text.length}\0${text}`).digest('hex').slice(0, 7);
+        if (tried.has(short)) [one, two] = [tried.get(short)!, text];
+        else tried.set(short, text);
+      }
+      const write = (text: string) => execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], { cwd: clone, env: GIT_ENV, input: text, encoding: 'utf8' }).trim();
+      const first = write(one);
+      expect((await repo.lookup(`${short}^{commit}`))?.sha).toBe(first);
+      repo.turn();
+      write(two);
+      expect(await repo.lookup(`${short}^{commit}`)).toBeUndefined();
+    } finally {
+      repo.close();
+    }
   });
 
   it('keeps no text read once, and drops what a reading did not use', async () => {

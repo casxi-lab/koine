@@ -249,7 +249,8 @@ describe('the workflow incremental', () => {
   });
 
   it('gives --cases beside it when the input says so, by default', () => {
-    expect((workflow.on.workflow_dispatch as { inputs: Record<string, unknown> }).inputs.cases).toMatchObject({ type: 'boolean', default: true });
+    // The cases and the step after them (tests/ci/cases.test.ts).
+    expect((workflow.on.workflow_dispatch as { inputs: Record<string, unknown> }).inputs.cases).toMatchObject({ type: 'boolean', default: true, description: expect.stringMatching(/八种单文件改动、台账前进一次与镜像原处重建一次/) });
     expect(runs.join('\n')).toContain('if [ "$SESSION" = true ] && [ "$CASES" = true ]; then session+=(--cases); fi');
   });
 });
