@@ -1,0 +1,49 @@
+formula_id	name	pr	linear	shows
+F01	sum	1	a + b - c	二元加减，行首行尾
+F02	product	1	2*x*y	乘号两侧 3/18 em
+F03	scientific	1	1.5*10^4	× 与上标
+F04	negated-name	1	-x	一元负号
+F05	equals-negative	1	a = -b	二元与一元相邻：5、5、0
+F06	names	1	pi*r + x1	π 与单字母斜体，两个字符的名字直体
+F07	upright-factor	1	2 ln x（不画的乘号）	省略的乘号紧邻直体名字，两侧合计 3/18 em
+F08	typed-line	1	x<=pi/2^k（照键入的画）	<= 与 pi 各两个字符，/ 与 ^ 照字符画，键入的空格不占宽
+F09	relations	1	x != 0, y >= 1	关系号与逗号
+F10	half	1	1/2	分式
+F11	wide-fraction	1	(x + 1)/(x + y + 2)	分子居中，括号去掉
+F12	three-deep-fraction	1	1/(1 + 1/(1 + 1/x))	三层嵌套分式
+F13	square	1	x^2	上标
+F14	fraction-in-exponent	1	x^(1/2)	指数里的分式
+F15	twice-raised	1	x^(2^2)	连续两层上标
+F16	four-levels	1	2^(2^(2^2))	脚本级封顶 2
+F17	negated-square	1	-x^2	负号在整个式子上
+F18	squares-in-fraction	1	x^2/y^2	分母里的上标受压
+F19	holes	1	□ + □/□	缺操作数，行里与槽位里
+F20	empty-line	1	□	空行
+F21	brackets	2	(a + b)*c	圆括号，取基本字形
+F22	negative-base	2	(-x)^2	负号在底上
+F23	fraction-base	2	(1/2)^x	呈现括号
+F24	nested-brackets	2	((a + b)*c)^2	括号套括号，底不是盒
+F25	call	2	f(x, y)	函数名与括号之间为 0，逗号
+F26	absolute	2	abs(x - 1)	竖线
+F27	absolute-fraction	2	abs(a/b)	竖线随内容伸长
+F28	tall-brackets	2	(1/(1 + 1/(1 + 1/x)))^2	拼装的括号，底是盒
+F29	unclosed-bracket	2	(x + □	不伸缩的左括号，缺右括号
+F30	missing-operator	2	2□x	缺运算符
+F31	square-root	2	sqrt(2)	根号
+F32	degree-over-fraction	2	rootn((x + 1)/2, n)	次数与分式
+F33	nested-roots	2	sqrt(1 + sqrt(1 + sqrt(x)))	三层嵌套根号
+F34	cube-root	2	rootn(x + 1, 3)	次数
+F35	piecewise	3	piecewise(x > 0, x, -x)	左花括号、两列与 otherwise
+F36	piecewise-holes	3	piecewise(□, x^2, □)	空的格
+F37	piecewise-tall	3	piecewise(x > 0, 1/(1 + 1/x), 0)	一格特别高
+F38	one-condition	3	x != 0	条件列表只有一行
+F39	three-conditions	3	and(x > 0, y != 0, x^2 <= 2)	条件列表三行
+F40	connectives	3	and(or(a == 0, b == 0), not(c == 0))	∧、∨、¬ 与呈现括号
+F41	elided-sum	3	x + ... (37 terms) + 1	省略
+F42	elided-digits	3	31415... (90 digits)2653	数中间的省略，两侧相邻
+F43	stale-badge	3	1/2 [stale]	徽标
+F44	marked-denominator	3	x/(y - 1)，错在分母	错误标记，不改位置
+F45	quadratic-formula	5	(-b + sqrt(b^2 - 4*a*c))/(2*a)	各种外形合在一起
+F46	piecewise-power	5	piecewise(x > 0, x, 0)^2	分段表作底
+F47	marked-operator	5	a + b，错在加号与 b；[error]	错误标记一段，间距不变，加徽标
+F48	continued-text	5	a、U+202E、b 的文字与 x	看不见的字符换写，文字里的空格
