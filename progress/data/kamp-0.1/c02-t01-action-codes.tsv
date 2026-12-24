@@ -1,0 +1,184 @@
+action	research_name	codes	versions	source	hides	note
+StepAlongLeft	StepAlong	A02	0.2	a-trace-analysis.md:1513	左右移动	-
+StepAlongRight	StepAlong	A02	0.2	a-trace-analysis.md:1513	左右移动	-
+StepAlongBigLeft	StepAlongBig	A02;S11	0.2;0.4	a-trace-analysis.md:1514	插入字符	-
+StepAlongBigRight	StepAlongBig	A02;S11	0.2;0.4	a-trace-analysis.md:1514	插入字符	-
+SwitchCurveUp	SwitchCurve	A02	0.2	a-trace-analysis.md:1515	上下滚动	-
+SwitchCurveDown	SwitchCurve	A02	0.2	a-trace-analysis.md:1515	上下滚动	-
+OpenEntry	OpenJump	A02;A04;A05;A09;S11	0.2;0.3;0.4;0.5	a-trace-analysis.md:1516	插入字符	j 去掉（分界稿 kamp-boundary.md:314）；研究页的名字 OpenJump 改成 OpenEntry
+AcceptEntry	（没有，正文写“确定键收下”）	A11;A02	0.2	a-trace-analysis.md:1586	求值	新加的一行；两个值一个接一个问是本表补的
+NextPoint	NextPoint	A03;A05	0.3	a-trace-analysis.md:1517	插入字符	-
+PrevPoint	PrevPoint	A03;A05	0.3	a-trace-analysis.md:1518	插入字符	-
+ToggleView	ToggleView	A11	0.2;0.4	a-trace-analysis.md:1519	插入字符	-
+FreeCursor	FreeCursor	A01	0.2	a-trace-analysis.md:1520	插入字符	-
+MoveCursorLeft	MoveCursor	A01;V02	0.2;0.3台;0.5	a-trace-analysis.md:1521	左右移动	研究页只写 0.2；框选的角也用它，版本照 BoxZoom 补
+MoveCursorRight	MoveCursor	A01;V02	0.2;0.3台;0.5	a-trace-analysis.md:1521	左右移动	研究页只写 0.2；框选的角也用它，版本照 BoxZoom 补
+MoveCursorUp	MoveCursor	A01;V02	0.2;0.3台;0.5	a-trace-analysis.md:1521	上下滚动	研究页只写 0.2；框选的角也用它，版本照 BoxZoom 补
+MoveCursorDown	MoveCursor	A01;V02	0.2;0.3台;0.5	a-trace-analysis.md:1521	上下滚动	研究页只写 0.2；框选的角也用它，版本照 BoxZoom 补
+PickNearest	PickNearest	A01;A03	0.2;0.3	a-trace-analysis.md:1522、515	求值	0.2 只有“最近的曲线”，兴趣点随 0.3
+PanLeft	Pan	V01;V02	0.2台;0.5	a-trace-analysis.md:1523	左右移动	-
+PanRight	Pan	V01;V02	0.2台;0.5	a-trace-analysis.md:1523	左右移动	-
+PanUp	Pan	V01;V02	0.2台;0.5	a-trace-analysis.md:1523	上下滚动	-
+PanDown	Pan	V01;V02	0.2台;0.5	a-trace-analysis.md:1523	上下滚动	-
+ZoomIn	ZoomIn	V01;V02;S04	0.2台;0.4;0.5	a-trace-analysis.md:1524	插入字符	-
+ZoomOut	ZoomOut	V01;V02;S04	0.2台;0.4;0.5	a-trace-analysis.md:1524	插入字符	-
+BoxZoom	BoxZoom	V02	0.3台;0.5	a-trace-analysis.md:1525	插入字符	研究页“撤销”写视图；开始时窗口没有变，这里写 none，改窗口的是 SetCorner
+SetCorner	SetCorner	V02	0.3台;0.5	a-trace-analysis.md:1526	求值	-
+ResetView	ResetView	V01;V02	0.2台;0.5	a-trace-analysis.md:1527	插入字符	-
+PreviousView	PreviousView	V02	0.5	a-trace-analysis.md:1528	插入字符	-
+OpenViewMenu	OpenViewMenu	V02;V03;V04	0.3;0.5	a-trace-analysis.md:1529	插入字符	研究页“撤销”写视图；开菜单本身不改窗口，这里写 none
+OpenAnalysisMenu	OpenAnalysisMenu	A04;A06;A07	0.3	a-trace-analysis.md:1530	插入字符	-
+ChooseCurveUp	ChooseCurve	A04	0.3	a-trace-analysis.md:1531	上下滚动	到头绕回是本表补的，研究页只写了换曲线与 n
+ChooseCurveDown	ChooseCurve	A04	0.3	a-trace-analysis.md:1531	上下滚动	到头绕回是本表补的，研究页只写了换曲线与 n
+MoveBoundLeft	MoveBound	A04	0.3	a-trace-analysis.md:1532	左右移动	-
+MoveBoundRight	MoveBound	A04	0.3	a-trace-analysis.md:1532	左右移动	-
+ConfirmBound	ConfirmBound	A04	0.3	a-trace-analysis.md:1533	求值	-
+StepResultLeft	StepResult	A05	0.3	a-trace-analysis.md:1534	左右移动	到头绕回是本表补的，研究页只写了换曲线与 n
+StepResultRight	StepResult	A05	0.3	a-trace-analysis.md:1534	左右移动	到头绕回是本表补的，研究页只写了换曲线与 n
+StepResultBigLeft	StepResultBig	A05	0.3	a-trace-analysis.md:1535	插入字符	到头停住是本表补的
+StepResultBigRight	StepResultBig	A05	0.3	a-trace-analysis.md:1535	插入字符	到头停住是本表补的
+AcceptResult	AcceptResult	A05	0.3	a-trace-analysis.md:1536	求值	-
+Back	Back	A11	0.2	a-trace-analysis.md:1537	取消作业	改参数里退回原值（研究页 1263、1697 行写的是留下）；entry 是新加的
+PinPoint	PinPoint	A13	0.5	a-trace-analysis.md:1538	求值	-
+GrabPoint	GrabPoint	A08;O06	0.4;0.5	a-trace-analysis.md:1539	插入字符	-
+NextGrab	NextGrab	A08;O06	0.4;0.5	a-trace-analysis.md:1540	插入字符	到头绕回是本表补的，研究页只写了换曲线与 n；先放下手上的再换，是本表补的，与失去焦点时一样
+MovePointLeft	MovePoint	A08;O06	0.4;0.5	a-trace-analysis.md:1541	左右移动	-
+MovePointRight	MovePoint	A08;O06	0.4;0.5	a-trace-analysis.md:1541	左右移动	-
+MovePointUp	MovePoint	A08;O06	0.4;0.5	a-trace-analysis.md:1541	上下滚动	-
+MovePointDown	MovePoint	A08;O06	0.4;0.5	a-trace-analysis.md:1541	上下滚动	-
+MovePointBigLeft	MovePointBig	A08;O06	0.4;0.5	a-trace-analysis.md:1542	插入字符	-
+MovePointBigRight	MovePointBig	A08;O06	0.4;0.5	a-trace-analysis.md:1542	插入字符	-
+CycleStep	CycleStep	A08;O06;S04;S11	0.4;0.5	a-trace-analysis.md:1543	插入字符	surface 是补的：s-surfaces-3d.md:1432 写“步长三档用 CycleStep”，动作表漏了；研究页“撤销”写“—”；这里写 view，两种都不进文档的历史
+DropPoint	DropPoint	A08;O06	0.4;0.5	a-trace-analysis.md:1544	求值	-
+DeletePoint	DeletePoint	O06;A13	0.4;0.5	a-trace-analysis.md:1545	向后删除	-
+AddInitialPoint	AddInitialPoint	O06	0.4	a-trace-analysis.md:1546	插入字符	移窗时没有光标，放在窗口中心是本表补的，研究页没有写
+EditParameter	EditParameter	A09	0.5	a-trace-analysis.md:1547	插入字符	取哪一个参数是本表补的
+ChooseParameterUp	ChooseParameter	A09	0.5	a-trace-analysis.md:1548	上下滚动	到头绕回是本表补的，研究页只写了换曲线与 n
+ChooseParameterDown	ChooseParameter	A09	0.5	a-trace-analysis.md:1548	上下滚动	到头绕回是本表补的，研究页只写了换曲线与 n
+StepParameterLeft	StepParameter	A09	0.5	a-trace-analysis.md:1549	左右移动	-
+StepParameterRight	StepParameter	A09	0.5	a-trace-analysis.md:1549	左右移动	-
+StepParameterBigLeft	StepParameterBig	A09	0.5	a-trace-analysis.md:1550	插入字符	-
+StepParameterBigRight	StepParameterBig	A09	0.5	a-trace-analysis.md:1550	插入字符	-
+DoneParameter	DoneParameter	A09	0.5	a-trace-analysis.md:1551	求值	-
+PlayPause	PlayPause	A10	0.6	a-trace-analysis.md:1552	插入字符	减少动态效果时改成逐格走；取哪一个参数是本表补的
+ToggleTurning	PlayPause	S04	0.4	a-trace-analysis.md:1552	插入字符	研究页与 PlayPause 是一行，撤销写“共享值，三维是视图”；拆开后各写一种
+ToggleCurve	ToggleCurve	M02	0.2;0.4	a-trace-analysis.md:1553	插入字符	研究页只写 0.2；曲面图的两个状态是本表补的，0.4 随曲面段
+OpenLegend	OpenLegend	M02;F13	0.5	a-trace-analysis.md:1554	插入字符	研究页菜单写“图层（列表本身）”；图层是子菜单，另给一个菜单项
+ToggleTable	ToggleTable	A12	0.6浮动	a-trace-analysis.md:1555	插入字符	-
+Describe	Describe	L11	0.5	a-trace-analysis.md:1556	插入字符	-
+KeyHelp	KeyHelp	A11	0.2	a-trace-analysis.md:1557	插入字符	研究页写“全部”状态；键入框里 ? 是字符，所以不含 entry
+OrbitLeft	Orbit	S04	0.4	a-trace-analysis.md:1558	左右移动	-
+OrbitRight	Orbit	S04	0.4	a-trace-analysis.md:1558	左右移动	-
+OrbitUp	Orbit	S04	0.4	a-trace-analysis.md:1558	上下滚动	-
+OrbitDown	Orbit	S04	0.4	a-trace-analysis.md:1558	上下滚动	-
+LookAlongX	LookAlong	S04	0.4	a-trace-analysis.md:1559	插入字符	-
+LookAlongY	LookAlong	S04	0.4	a-trace-analysis.md:1559	插入字符	-
+LookAlongZ	LookAlong	S04	0.4	a-trace-analysis.md:1559	插入字符	-
+DefaultCamera	DefaultCamera	S04	0.4	a-trace-analysis.md:1560	插入字符	-
+StepSurfaceLeft	StepSurface	S11	0.4	a-trace-analysis.md:1561	左右移动	参数写数据轴，不写屏幕方向（s-surfaces-3d.md:1431）；研究页只写明“右”，上下是本表照它推的
+StepSurfaceRight	StepSurface	S11	0.4	a-trace-analysis.md:1561	左右移动	参数写数据轴，不写屏幕方向（s-surfaces-3d.md:1431）；研究页只写明“右”，上下是本表照它推的
+StepSurfaceUp	StepSurface	S11	0.4	a-trace-analysis.md:1561	上下滚动	参数写数据轴，不写屏幕方向（s-surfaces-3d.md:1431）；研究页只写明“右”，上下是本表照它推的
+StepSurfaceDown	StepSurface	S11	0.4	a-trace-analysis.md:1561	上下滚动	参数写数据轴，不写屏幕方向（s-surfaces-3d.md:1431）；研究页只写明“右”，上下是本表照它推的
+NextSurface	NextSurface	S11	0.4	a-trace-analysis.md:1562	插入字符	到头绕回是本表补的，研究页只写了换曲线与 n
+OpenSlice	OpenSlice	S09	0.4	a-trace-analysis.md:1563	插入字符	已有截面时回到它；研究页没有去掉截面的动作
+SliceAxisX	SliceAxis	S09	0.4	a-trace-analysis.md:1564	插入字符	-
+SliceAxisY	SliceAxis	S09	0.4	a-trace-analysis.md:1564	插入字符	-
+SliceAxisZ	SliceAxis	S09	0.4	a-trace-analysis.md:1564	插入字符	-
+MoveSliceUp	MoveSlice	S09	0.4	a-trace-analysis.md:1565	上下滚动	-
+MoveSliceDown	MoveSlice	S09	0.4	a-trace-analysis.md:1565	上下滚动	-
+StepSliceCurveLeft	StepSliceCurve	S11	0.4	a-trace-analysis.md:1566	左右移动	-
+StepSliceCurveRight	StepSliceCurve	S11	0.4	a-trace-analysis.md:1566	左右移动	-
+StopComputing	取消作业；停止计算	D08	0.2;0.5	a-trace-analysis.md:1592、1610	-	常驻状态的返回键走框架的取消作业，kamp 接住；键入框里也可用，由停止键启动
+ContinueComputing	停止以后继续	D08;F15	0.2	a-trace-analysis.md:1610	-	-
+ComputeAgain	再算一次	A02;D04	0.3	a-trace-analysis.md:1611	-	-
+ComputeLonger	再算久一点	D06	0.3	a-trace-analysis.md:1612	-	-
+RetryPlotting	重试	D08;F15	0.3	a-trace-analysis.md:1613	-	-
+EnterWindow	填边界（键入窗口）	V02	0.3台;0.5	a-trace-analysis.md:1602	-	-
+FitLayer	按图层拟合	V02	0.3台;0.5	a-trace-analysis.md:1602	-	-
+AutoWindow	自动取窗	V03	0.3台;0.5	a-trace-analysis.md:1602	-	-
+FitCurveHeight	按曲线取窗	V03	0.3台;0.5	a-trace-analysis.md:1602	-	-
+ZoomToInterval	放大这一段	A05	0.3台;0.5	a-trace-analysis.md:1603	-	-
+ZoomToBlock	放大到这里	M08	0.3台;0.5	a-trace-analysis.md:1603	-	0.5 照研究页 1603 行抄；M08 在代码目录里只落 0.3
+StandardWindow	标准窗	V02	0.5	a-trace-analysis.md:1604	-	-
+TrigWindow	三角窗	V02	0.5	a-trace-analysis.md:1604	-	-
+FirstQuadrant	第一象限	V02	0.5	a-trace-analysis.md:1604	-	-
+TenByTenWindow	±10 窗	V02	0.5	a-trace-analysis.md:1604	-	-
+ToggleEqualScale	等比	V02;V05	0.5	a-trace-analysis.md:1604	-	-
+SaveInitialWindow	把现在的窗口存成初始窗口	V02	0.5	a-trace-analysis.md:1605	-	-
+ToggleAxes	轴与网格的显隐	V05	0.5	a-trace-analysis.md:1606	-	-
+ToggleGrid	轴与网格的显隐	V05	0.5	a-trace-analysis.md:1606	-	-
+PlaceLegend	图例放哪	F13	0.5	a-trace-analysis.md:1607	-	图下与收起照 kosmo 会签答复，图内照 F13
+SetTraceStep	改追踪步长	A02	0.3	a-trace-analysis.md:1608	-	-
+SetTable	（研究页的动作表没有）	A12	0.6浮动	a-trace-analysis.md:1800	-	补的：A12 的 TableSpec 存在规格里，没有改它的动作
+FindZeros	零点	A04	0.3	a-trace-analysis.md:1609	-	-
+FindExtrema	极值	A04	0.3	a-trace-analysis.md:1609	-	-
+FindIntersections	交点	A04	0.3	a-trace-analysis.md:1609	-	-
+FindInflections	拐点	A04	0.3	a-trace-analysis.md:1609	-	-
+SolveForX	给 y 求 x	A04	0.3	a-trace-analysis.md:1609	-	-
+ArcLength	弧长	A04	0.3	a-trace-analysis.md:1609	-	-
+SignedIntegral	有向积分与面积	A06	0.3	a-trace-analysis.md:1609	-	-
+Area	有向积分与面积	A06	0.3	a-trace-analysis.md:1609	-	-
+Tangent	切线	A07	0.3	a-trace-analysis.md:1609	-	-
+Curvature	曲率	A07	0.3	a-trace-analysis.md:1609	-	-
+ToggleFeatureMarks	标出兴趣点	A03	0.5	a-trace-analysis.md:1614	-	-
+ToggleNormal	显示法线	A07	0.3	a-trace-analysis.md:1615	-	研究页“撤销”写“—”；这里写 view，两种都不进文档的历史
+AddLayer	增	M02	0.5	a-trace-analysis.md:1616	-	-
+DeleteLayer	删	M02	0.5	a-trace-analysis.md:1616	-	-
+DuplicateLayer	复制	M02	0.5	a-trace-analysis.md:1616	-	-
+RenameLayer	改名	M02	0.5	a-trace-analysis.md:1616	-	-
+ReorderLayer	排序	M02	0.5	a-trace-analysis.md:1616	-	-
+StyleLayer	改样式	M02;F11	0.5	a-trace-analysis.md:1616	-	-
+EditLayer	改式子	M02	0.5	a-trace-analysis.md:1616	-	-
+ChangeKind	换模式	M02	0.5	a-trace-analysis.md:1616	-	-
+SetFamily	（研究页的动作表没有）	M10;M02	0.3	m-spec-modes.md:431	-	补的：图层命令里有 SetFamily，动作表没有；版本照 M10 的落点
+LegendOrLabels	选图例或直接标注	F13	0.5	a-trace-analysis.md:1617	-	-
+ToggleAsymptoteHints	竖直渐近线提示	F05	0.3	a-trace-analysis.md:1618	-	-
+ToggleDirectionArrows	参数方向的箭头	M04	0.3	a-trace-analysis.md:1619	-	-
+DoubleRange	把范围加倍	M05	0.3	a-trace-analysis.md:1620	-	-
+DismissOpenEnds	关掉“两端没有接上”的提示	M05	0.3	a-trace-analysis.md:1620	-	-
+UseApproximation	改用近似值	M06	0.3	a-trace-analysis.md:1621	-	-
+AdvanceCobweb	推进一级阶梯	M07	0.3浮动	a-trace-analysis.md:1622	-	-
+CombineLayers	把选中的几层合成一层	M08	0.3	a-trace-analysis.md:1623	-	-
+ToggleConicElement	显示圆锥的要素	M09	0.3	a-trace-analysis.md:1624	-	-
+PlotInverse	画反函数图	M11	0.3	a-trace-analysis.md:1625	-	-
+ToggleDiagonal	y=x 参考线	M11	0.3	a-trace-analysis.md:1625	-	-
+PlotAsConic	按圆锥曲线画	M13;M09	0.3	a-trace-analysis.md:1626	-	M09 是补的：画出的就是圆锥曲线一层
+SetParameterValue	给 a 一个值	M13	0.3	a-trace-analysis.md:1627	-	-
+CreateSlider	为 a 建滑杆	M13	0.5	a-trace-analysis.md:1628	-	-
+GraphSettings	角度制与计算设置	M14	0.3	a-trace-analysis.md:1629	-	-
+NumberToParameter	把一个数换成参数	A09	0.5	a-trace-analysis.md:1630	-	-
+UseNewName	（研究页的动作表没有）	L01;L06	0.5	l-document-app.md:131	-	补的：共享值改名以后把式子也改过来，由 kamp 提交一次编辑
+PlaybackSettings	播放方式、快慢、起止值	A10	0.6	a-trace-analysis.md:1631	-	取哪一个参数是本表补的
+ReduceMotion	（研究页的动作表没有）	A10;S04	0.4;0.6	a-trace-analysis.md:1363；s-surfaces-3d.md:666	-	补的：读不到系统设置时 kamp 自己给一个开关
+EditAnnotation	改文字	A13	0.5	a-trace-analysis.md:1632	-	-
+MoveAnnotation	移动文字	A13;A08	0.5	a-trace-analysis.md:1632	-	研究页写“规格”；走抓取那一套，这里写 gesture
+RepinAnnotation	重新选一个	A13	0.5	a-trace-analysis.md:1632	-	-
+StoreAsVariable	存成变量	A13	0.5	a-trace-analysis.md:1633	-	-
+EnterInitialPoint	键入初值	O06	0.4	a-trace-analysis.md:1634	-	-
+ToggleInitialPoint	初值点的显隐	O06	0.4	a-trace-analysis.md:1634	-	-
+InitialDirections	初值点的方向	O06	0.4	a-trace-analysis.md:1634	-	-
+RescaleArrows	重定刻度	O02	0.4	a-trace-analysis.md:1635	-	-
+PlotOverTime	按时间画	O03	0.4	a-trace-analysis.md:1636	-	-
+ArrowDensity	箭头疏密	O02	0.4	a-trace-analysis.md:1637	-	-
+ArrowLength	箭头长短	O02	0.4	a-trace-analysis.md:1637	-	-
+ToggleStreamlines	流线	O04	0.4	a-trace-analysis.md:1637	-	-
+ToggleEquilibria	平衡点	O05	0.4	a-trace-analysis.md:1637	-	-
+ToggleNullclines	零倾线	O05	0.4	a-trace-analysis.md:1637	-	-
+ToggleSeparatrices	分界线	O05	0.4	a-trace-analysis.md:1637	-	-
+TimeAndAccuracy	时间范围与准确度	O07	0.4	a-trace-analysis.md:1637	-	-
+ToggleProjection	正交或透视	S04	0.4	a-trace-analysis.md:1638	-	-
+SetBox	盒子范围	S05	0.4	a-trace-analysis.md:1639	-	-
+BoxProportions	盒子比例	S05	0.4	a-trace-analysis.md:1640	-	-
+MeshDensity	网格粗细	S03	0.4	a-trace-analysis.md:1640	-	-
+SurfaceColoring	着色	S06	0.4	a-trace-analysis.md:1640	-	-
+ContourLines	等高线	S09	0.4	a-trace-analysis.md:1641	-	-
+SurfaceIntersection	求交线	S09	0.4	a-trace-analysis.md:1641	-	-
+FixSection	把截面固定在这里	S09	0.4	a-trace-analysis.md:1641	-	-
+SectionToLayer	截线取成新图层	S09	0.4	a-trace-analysis.md:1642	-	-
+CopyValue	复制	A13	0.5	a-trace-analysis.md:1593	-	键是框架的复制，kamp 接住；截面里沿截线走也读数，状态加了 section
+CopyExpression	复制式子	M02	0.5	a-trace-analysis.md:1643	-	-
+EditTitle	（研究页的动作表没有）	M01;M02	0.5	m-spec-modes.md:228、440	-	补的：标题有一条自己的命令，动作表没有
+EditDescription	改写文字描述	L11	0.5	a-trace-analysis.md:1644	-	-
+ConfirmDescription	确认描述仍然适用	L11	0.5	a-trace-analysis.md:1644	-	-
+ExportPng	导出 PNG	L07	0.6	a-trace-analysis.md:1645	-	-
+ExportSvg	导出 SVG	L08	0.6	a-trace-analysis.md:1645	-	-
