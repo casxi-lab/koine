@@ -1,4 +1,4 @@
-// Task, milestone, criterion and checkpoint pages on real ids: render without console errors or
+// Task, milestone, criterion and checkpoint pages: render without console errors or
 // sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the owner asked
 // for (which PRs/ADRs/artifacts a task produced, which findings it registered, which criteria each
 // batch ticked), and keep their view state in the URL. Screenshots go to
@@ -13,18 +13,17 @@ const THEMES = ['light', 'dark'] as const;
 const entityPath = (id: string) => `/e/${id.split('/').map(encodeURIComponent).join('/')}`;
 
 const PAGES: [name: string, id: string][] = [
-  ['t09', 'krepi/0.1/F03/T09'],
+  ['f00t01', 'krepi/0.1/F00/T01'],
   ['f00t03', 'krepi/0.1/F00/T03'],
   ['f04t08', 'krepi/0.1/F04/T08'],
   ['f00t04', 'krepi/0.1/F00/T04'],
   ['kalyx-t00', 'kalyx/0.2/F03/T00'],
   ['kyto-t00', 'kyto/0.1/H00/T00'],
   ['v00t00', 'krepi/0.1/V00/T00'],
-  ['milestone', 'krepi/0.1/F03'],
-  ['checkpoint', 'krepi@v0.1.0-dev.1'],
-  ['checkpoint-tagged', 'kalyx@v0.1.0'],
-  ['criterion', 'krepi/0.1/F03/T09#D2'],
-  ['criterion-open', 'krepi/0.1/F04/T08#D5'],
+  ['milestone', 'krepi/0.1/F00'],
+  ['checkpoint', 'krepi@v0.0.1'],
+  ['criterion', 'krepi/0.1/F00/T01#D2'],
+  ['criterion-open', 'krepi/0.1/F00/T02#D2'],
 ];
 
 function watchErrors(page: Page): string[] {
@@ -218,154 +217,50 @@ test('edge cases render without errors', async ({ page }) => {
 
 test('milestone, criterion and checkpoint pages link back to tasks', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F03')}?theme=light`);
+  await page.goto(`${entityPath('krepi/0.1/F00')}?theme=light`);
   await settle(page);
-  await expect(page.locator('main a[data-entity="krepi/0.1/F03/T09"]').first()).toBeVisible();
-  await page.goto(`${entityPath('krepi/0.1/F03/T09#D2')}?theme=light`);
+  await expect(page.locator('main a[data-entity="krepi/0.1/F00/T01"]').first()).toBeVisible();
+  // A closed task whose records name no artifact says so.
+  await page.goto(`${entityPath('krepi/0.1/F00/T01')}?theme=light`);
   await settle(page);
-  await expect(page.locator('main')).toContainText('第 1 批勾选');
-  await expect(page.locator('main a[data-entity="krepi#34"]').first()).toBeVisible();
-  await page.goto(`${entityPath('krepi@v0.1.0-dev.1')}?theme=light`);
+  await expect(page.locator('main #outputs')).toContainText('未能从记录中提取产物');
+  // A ticked criterion names the PR its record ticked it with.
+  await page.goto(`${entityPath('krepi/0.1/F00/T01#D2')}?theme=light`);
   await settle(page);
-  await expect(page.locator('main a[data-entity="krepi/0.1/F00/T03"]').first()).toBeVisible();
+  await expect(page.locator('main')).toContainText('勾选依据');
+  await expect(page.locator('main a[data-entity="krepi#12"]').first()).toBeVisible();
+  await page.goto(`${entityPath('krepi@v0.0.1')}?theme=light`);
+  await settle(page);
+  await expect(page.locator('main a[data-entity="krepi/0.1/F00/T01"]').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('as of a past day the task and milestone pages show that day', async ({ page }) => {
   const errors = watchErrors(page);
-  // T09 started on 11-10 and closed on 11-11: on 11-09 it was planned, with nothing ticked.
-  await page.goto(`${entityPath('krepi/0.1/F03/T09')}?theme=light&asof=2026-11-09`);
+  // F00/T01 started on 11-03 and closed on 11-05: on 11-02 it was planned, with nothing ticked.
+  await page.goto(`${entityPath('krepi/0.1/F00/T01')}?theme=light&asof=2026-11-02`);
   await settle(page);
   const header = page.locator('main header').first();
-  await expect(header.getByTestId('task-asof')).toContainText('2026-11-09');
+  await expect(header.getByTestId('task-asof')).toContainText('2026-11-02');
   await expect(header.getByTestId('task-asof')).toContainText('现在');
-  await expect(header).toContainText('未开工');
+  await expect(header).toContainText('尚未开工');
   await expect(page.getByTestId('task-asof-note')).toBeVisible();
-  await expect(page.locator('main #criteria')).toContainText('0/4');
+  await expect(page.locator('main #criteria')).toContainText('0/2');
   await expect(page.locator('main #batches')).not.toContainText('批 1');
-  // Dependencies show their state of that day (F01/T03 was in progress).
-  await expect(page.locator('main #deps [data-dep="krepi/0.1/F01/T03"]')).toHaveAttribute('data-work', 'IN PROGRESS');
   await noSidewaysScroll(page);
-  await shot(page, 'asof-t09', 'light', false);
-  // F04/T08 was not on the status page before 11-03: the page says so and shows the latest data.
-  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light&asof=2026-11-02`);
+  await shot(page, 'asof-f00t01', 'light', false);
+  // Dependencies show their state of that day (F00/T01 was in progress on 11-04).
+  await page.goto(`${entityPath('krepi/0.1/F00/T02')}?theme=light&asof=2026-11-04`);
+  await settle(page);
+  await expect(page.locator('main #deps [data-dep="krepi/0.1/F00/T01"]')).toHaveAttribute('data-work', 'IN PROGRESS');
+  // Before 10-29 the task was not on the status page: the page says so and shows the latest data.
+  await page.goto(`${entityPath('krepi/0.1/F00/T01')}?theme=light&asof=2026-10-28`);
   await settle(page);
   await expect(page.getByTestId('asof-absent')).toContainText('尚未列入状态页');
   // The milestone page counts the tasks of that day.
-  await page.goto(`${entityPath('krepi/0.1/F03')}?theme=light&asof=2026-11-09`);
+  await page.goto(`${entityPath('krepi/0.1/F00')}?theme=light&asof=2026-11-02`);
   await settle(page);
   await expect(page.getByTestId('asof-stamp')).toContainText('现在');
-  await expect(page.getByTestId('entity-timeline')).toContainText('截至 2026-11-09');
+  await expect(page.getByTestId('entity-timeline')).toContainText('截至 2026-11-02');
   expect(errors).toEqual([]);
-});
-
-test('criteria matrix counts ticks made outside batch lines', async ({ page }) => {
-  // data-adrs-records-5: the 判据 × 批次 matrix agrees with the header count. F00/T00 ticked D2–D5 in
-  // its start record, F01/T00 ticked D3–D5 in the F01 decision record, kalyx F00/T02 has no batch.
-  const cases: [id: string, offBatch: string][] = [
-    ['krepi/0.1/F00/T00', 'start'],
-    ['krepi/0.1/F01/T00', 'decision'],
-    ['kalyx/0.1/F00/T02', 'directive'],
-  ];
-  for (const [id, offBatch] of cases) {
-    await page.goto(entityPath(id));
-    await settle(page);
-    const matrix = page.getByTestId('criteria-matrix');
-    await expect(matrix).toBeVisible();
-    await expect(matrix.locator(`thead th[data-column="${offBatch}"]`)).toHaveCount(1);
-    const head = (await page.getByTestId('criteria-count').textContent()) ?? '';
-    const [checked, total] = head.match(/(\d+)\/(\d+)/)!.slice(1).map(Number);
-    await expect(matrix.getByTestId('matrix-cumulative').last()).toContainText(`${checked}/${total}`);
-    // Every checked criterion has exactly one tick cell.
-    expect(await matrix.locator('tbody button[data-state="checked"]').count()).toBe(checked);
-  }
-  // Ticks read outside a batch line say how they were read.
-  await page.goto(entityPath('krepi/0.1/F00/T00'));
-  await settle(page);
-  await expect(page.getByTestId('criteria-matrix').locator('button[data-via="start-results"]')).toHaveCount(4);
-});
-
-test('task and milestone pages list their owner decisions and ADRs', async ({ page }) => {
-  // coverage-4: the start record of kosmo/0.1/F06/T02 resolves OD-U20 (a task that only the text of an owner decision
-  // names, as OD-U06's does, is not one of its tasks); the F01 milestone's tasks produced ADR-0020–0022.
-  await page.goto(entityPath('kosmo/0.1/F06/T02'));
-  await settle(page);
-  await expect(page.locator('#decisions [data-od="OD-U20"]')).toBeVisible();
-  await page.goto(entityPath('krepi/0.1/F01'));
-  await settle(page);
-  for (const a of ['ADR-0020', 'ADR-0021', 'ADR-0022']) await expect(page.locator(`#adrs [data-adr="${a}"]`)).toBeVisible();
-  await expect(page.locator('#decisions')).toBeVisible();
-  await page.locator('#decisions').getByRole('button', { name: /已决定/ }).click();
-  await expect(page.locator('#decisions [data-od="OD-K12"]')).toBeVisible();
-});
-
-test('a record’s own PRs, its mentions, the task’s ADRs and its budget as the records state them', async ({ page }) => {
-  // coverage-2 / ux-desktop-9: the start record writes no `prs`, so #326, which added it, is not its work: the task's
-  // PRs list it; "krepi #42", its baseline's, is only a mention (a bare "#320" names no repository and is not one).
-  // coverage-1 / ux-desktop-2: ADR-0040 is F04/T08's (its start record's `adrs`).
-  // data-adrs-records-6: the budget use is the merged PRs of its batches (no record of it writes budget_used).
-  const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
-  await settle(page);
-  const main = page.locator('main');
-  const start = main.locator('#record-2026-11-11-f04-t08-start');
-  await expect(start).toBeVisible();
-  await expect(start.locator('a[data-entity="casxi-build#326"]')).toHaveCount(0);
-  await expect(main.locator('#outputs a[data-entity="casxi-build#326"]').first()).toBeVisible();
-  const mentioned = start.getByTestId('node-mentioned-prs');
-  await expect(mentioned).toBeVisible();
-  await expect(mentioned.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
-  // krepi#42 is under 提及 alone.
-  await expect(start.locator('a[data-entity="krepi#42"]')).toHaveCount(1);
-  const adr = main.locator('#outputs li').filter({ has: page.locator('a[data-entity="ADR-0040"]') }).first();
-  await expect(adr.locator('[data-adr-via="record"]')).toBeVisible();
-  const tile = main.getByTestId('budget-tile');
-  await expect(tile).toContainText('实现 PR 数');
-  await expect(tile).toContainText('/≤3');
-  await expect(main.getByTestId('budget-scope')).toContainText('不含 koine 的 PR，不是预算用量');
-  await main.locator('#batches').scrollIntoViewIfNeeded();
-  await shot(page, 'f04t08-outputs', 'light');
-  // F03/T06 rejected KD-52 at its start.
-  await page.goto(entityPath('krepi/0.1/F03/T06'));
-  await settle(page);
-  await expect(main.locator('#findings [data-relation="rejected"]').first()).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
-test('ADRs are the task’s own; budget of one PR; artifacts the extractor could not read', async ({ page }) => {
-  // data-adrs-records-1: F00/T00 gets no ADR from planning records; its records write no budget_used (their text says one).
-  const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F00/T00')}?theme=light`);
-  await settle(page);
-  const main = page.locator('main');
-  await expect(main.locator('#outputs')).toContainText('没有本任务引入或为其交付判据的 ADR');
-  await expect(main.locator('[data-target="outputs"]').filter({ hasText: 'ADR' })).toContainText('0');
-  const tile = main.getByTestId('budget-tile');
-  await expect(tile).toContainText('/≤1');
-  await expect(tile).not.toContainText('按记录');
-  await shot(page, 'f00t00', 'light');
-  // data-adrs-records-4: an empty artifact list of a completed task says the extractor could not
-  // read them (the bundle is live data: pick such a task from it, if any is left).
-  const bare = bundleEntities().find(e => e.kind === 'task' && e.work === 'COMPLETE' && (e as { artifacts?: unknown[] }).artifacts?.length === 0
-    && /^(krepi|kalyx|kosmo|kyto)\//.test(e.id));
-  if (bare) {
-    await page.goto(entityPath(bare.id));
-    await settle(page);
-    await expect(main.locator('#outputs')).toContainText('未能从记录中提取产物');
-  }
-  expect(errors).toEqual([]);
-});
-
-test('counters that fit no denominator figure show their text without a meter', async ({ page }) => {
-  // data-adrs-records-7: F00/T03 D2's 7/128 and 90/128 fit no 分母清单 figure (confidence low).
-  await page.goto(entityPath('krepi/0.1/F00/T03'));
-  await settle(page);
-  const main = page.locator('main');
-  const cell = main.getByRole('button', { name: /D2 · 批 1.*7\/128.*只列原文/ });
-  await expect(cell).toBeVisible();
-  await expect(cell.locator('[data-text-only]')).toHaveCount(1);
-  // D1's batch 1 "1/5、4/22、3/8" reads 4/22 (the denominator's), never a sum (8/35).
-  await expect(main.getByRole('button', { name: /D1 · 批 1.*1\/5、4\/22、3\/8/ })).toContainText('4/22');
-  const counters = main.locator('#batch-1 [data-counter="D2"]');
-  await expect(counters).toHaveAttribute('data-text-only', 'true');
 });

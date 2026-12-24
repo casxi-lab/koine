@@ -126,7 +126,7 @@ describe('where the spec places its types', () => {
   });
 
   it('splits a type whose row key names two columns into two tables (T27)', () => {
-    expect(columnLists(r.spec.type('T27')!)).toEqual([['仓库键', '仓库', '用于'], ['项目键', '项目', '发现编号的前缀', '决定编号的字母', '主线字母', '代码的形状']]);
+    expect(columnLists(r.spec.type('T27')!)).toEqual([['仓库键', '仓库', '用于'], ['项目键', '项目', '发现编号的前缀', '决定编号的字母', '主线字母', '代码的形状', '依赖可跨项目']]);
     expect(columnLists(r.spec.type('T26')!)).toEqual([['目录', '项目', '代码表']]);
   });
 
@@ -223,8 +223,8 @@ describe('tables: full', () => {
   it('reads T27 as its two key tables, each key name once per table', () => {
     const keys = page('# m', '', '## 引用的写法', '', '### 仓库键表', '',
       '| 仓库键 | 仓库 | 用于 |', '| --- | --- | --- |', '| `koine` | `casxi-lab/koine` | — |', '| `casxi-build` | `erthoaers/casxi-build` | x |', '| `Bad` | x | — |', '| `koine` | y | — |', '',
-      '### 项目键表', '', '| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | 代码的形状 |', '| --- | --- | --- | --- | --- | --- |',
-      '| `koine` | koine | `DD` | `D` | `G`、`C` | `[A-Z]{1}[0-9]{2}` |', '| `build` | 规则 | — | — | — | — |');
+      '### 项目键表', '', '| 项目键 | 项目 | 发现编号的前缀 | 决定编号的字母 | 主线字母 | 代码的形状 | 依赖可跨项目 |', '| --- | --- | --- | --- | --- | --- | --- |',
+      '| `koine` | koine | `DD` | `D` | `G`、`C` | `[A-Z]{1}[0-9]{2}` | 否 |', '| `build` | 规则 | — | — | — | — | — |');
     expect(show(tableProblems('docs/governance/metadata.md', parseMd(keys), r, false))).toEqual([
       '9 spec-cell-constraint T27: key koine of column 仓库键 is in the table twice',
       '11 spec-cell-value T27: column 仓库键 (键名): "`Bad`" is not a backticked key name',

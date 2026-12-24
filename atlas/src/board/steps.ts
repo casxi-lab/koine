@@ -6,13 +6,13 @@
 import type { ProjectId } from '../../shared/model.ts';
 import { ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type LedgerFacts, type NextResult, type PlanStage, type TaskFacts } from '../../shared/ledger/next.ts';
-import type { Group, LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
+import { groupOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
 import { planOf } from './plan.ts';
 
 /** What of the live channel the board reads. */
-export type BoardLive = Pick<LiveState, 'phase' | 'since' | 'projection' | 'spec' | 'recent' | 'topics'>;
+export type BoardLive = Pick<LiveState, 'phase' | 'heard' | 'projection' | 'spec' | 'recent' | 'topics'>;
 
 export interface StageSteps {
   project: ProjectId;
@@ -23,8 +23,12 @@ export interface StageSteps {
   next: NextResult;
 }
 
-/** Started and not closed: a task in progress, whatever holds it up. */
-export const inProgress = (x: TaskState): boolean => x.start === 'effective' && !x.closed;
+/**
+ * A task in progress, whatever holds it up: started and not closed. The start of a task with a single record stays
+ * pending until that record closes it, and its batch is opened meanwhile (ADR-0083 decision 4): there the open batch
+ * says that it has begun.
+ */
+export const inProgress = (x: TaskState): boolean => !x.closed && (x.start === 'effective' || (x.start === 'pending' && x.batch !== null));
 
 const stageOf = (task: string) => task.split('/').slice(0, 2).join('/');
 
@@ -38,7 +42,7 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
   if (held && held.atlas === atlas && held.recent === recent) return held.steps;
   const g = projection.groups.main;
   const begun = new Set(Object.keys(g.tasks).filter(id => inProgress(g.tasks[id])).map(stageOf));
-  const closing = pendingCloses(recent?.events ?? []);
+  const closing = pendingCloses(eventsOf(recent));
   const steps = (atlas.core.ledger?.switched ?? []).flatMap(({ project, stage }) => {
     const stages = new Set([stage, ...[...begun].filter(s => s.startsWith(`${project}/`)).map(s => s.slice(project.length + 1))]);
     return [...stages].map((s): StageSteps => {
@@ -52,7 +56,10 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
       let findings: LedgerFacts['findings'] | undefined;
       const { slots, decisions, notices, merged } = facts;
       const read: LedgerFacts = { task, slots, decisions, notices, merged, get findings() { return (findings ??= facts.findings); } };
-      return { project, stage: s, current: s === stage, plan, next: nextSteps(plan, read, spec) };
+      const next = nextSteps(plan, read, spec);
+      // Whether the close is claimed already only the last events tell: without them no task is said to be one to close.
+      if (!recent) for (const [id, n] of next.tasks) if (n.step.kind === 'close') next.tasks.set(id, { ...n, step: { kind: 'none' } });
+      return { project, stage: s, current: s === stage, plan, next };
     });
   });
   cache.set(projection, { atlas, recent, steps });
@@ -70,6 +77,16 @@ function pendingCloses(events: readonly LedgerEvent[]): Set<string> {
   return out;
 }
 
+const mains = new WeakMap<object, readonly LedgerEvent[]>();
+
+/** The recent events of the group whose tasks the board shows; what a project in shadow mode tries is none of them. */
+export function eventsOf(recent: LiveState['recent']): readonly LedgerEvent[] {
+  if (!recent) return [];
+  let events = mains.get(recent);
+  if (!events) mains.set(recent, (events = recent.events.filter(e => groupOf(e.mode) === 'main')));
+  return events;
+}
+
 const bySubject = new WeakMap<object, Map<string, LedgerEvent[]>>();
 
 /** The last of the recent events of `subject` that `test` accepts. */
@@ -78,7 +95,7 @@ export function lastEvent(recent: LiveState['recent'], subject: string, test: (e
   let all = bySubject.get(recent);
   if (!all) {
     bySubject.set(recent, (all = new Map()));
-    for (const e of recent.events) all.set(e.subject, [...(all.get(e.subject) ?? []), e]);
+    for (const e of eventsOf(recent)) all.set(e.subject, [...(all.get(e.subject) ?? []), e]);
   }
   return all.get(subject)?.findLast(test);
 }

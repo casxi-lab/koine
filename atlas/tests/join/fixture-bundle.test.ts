@@ -1,4 +1,4 @@
-// The fixture bundle (scripts/write-fixture-bundle.ts, which e2e/global-setup.ts writes for the e2e smoke test)
+// The fixture bundle (scripts/write-fixture-bundle.ts, which playwright.config.ts writes for the e2e tests)
 // has the shape the join gives a bundle (shared/model.ts, Conventions): one entity per id; a document entity is
 // a Doc of kind 'doc', an Adr whose id is ADR-NNNN or the HistoryRecord whose id is its path (an ADR or record
 // file is no Doc of its own), and every Adr and HistoryRecord carries its file's fields; each text is in

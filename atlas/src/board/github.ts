@@ -7,6 +7,7 @@ import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type { TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
+import type { BoardLive } from './steps.ts';
 
 /** The checks of one commit; `failed`: the names of the first ones of `failures`. */
 export interface Checks { total: number; running: number; failed: string[]; failures: number; cancelled: number }
@@ -28,11 +29,15 @@ export interface PullLine {
 }
 export interface Ci { state: 'passed' | 'failed' | 'running' | 'unknown'; text: string }
 
-/** The topic's value, and why there is nothing in it: a server without the run table sends no topic. */
-export function githubOf(topics: Readonly<Record<string, unknown>>): { topic?: GithubTopic; missing?: string } {
+/**
+ * The topic's value, and why there is nothing in it. A server without the run table sends no topic; a page that has not
+ * reached the server yet does not know whether there is one.
+ */
+export function githubOf({ phase, heard, topics }: Pick<BoardLive, 'phase' | 'heard' | 'topics'>): { topic?: GithubTopic; missing?: string } {
   const t = topics.github as GithubTopic | undefined;
   if (t?.state === 'ok') return { topic: t };
-  return { missing: t?.state === 'unusable' ? 'PR 与 CI 现在读不到' : 'PR 与 CI 还没有接上' };
+  const unheard = heard === null && (phase === 'retrying' || phase === 'expired');
+  return { missing: unheard || t?.state === 'unusable' ? 'PR 与 CI 现在读不到' : 'PR 与 CI 还没有接上' };
 }
 
 /** `casxi-lab/koine` → `koine`: how the page and the ledger write a repository. */

@@ -1,9 +1,9 @@
-// The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D1) on the sample of tests/fixtures/board/sample.ts: each
+// The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D2) on the sample of tests/fixtures/board/sample.ts: each
 // of the five kinds, several of one kind, and what is said of a source that cannot be seen, which is never that nothing
 // is wrong. The time is given.
 
 import { describe, expect, it } from 'vitest';
-import { ALERT_KINDS, alertsOf } from '../../src/board/alerts.ts';
+import { ALERT_KINDS, alertsOf, noteOf } from '../../src/board/alerts.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
@@ -56,6 +56,9 @@ describe('a rejected claim', () => {
     // A claim of another kind, or on another task, does not answer it.
     expect(rejected(reject('close'), event('claim.propose', `${B}/T02`, { claim: 'start', record, values: {} }))).toHaveLength(2);
   });
+  it('of a project in shadow mode is none', () => {
+    expect(rejected({ ...reject('close'), mode: 'shadow' })).toHaveLength(1);
+  });
   it('is told once where both the projection and the events have it, and with the projection alone', () => {
     expect(rejected()).toHaveLength(1);
     expect(texts(live({ recent: null }), 'reject')).toEqual(['对账驳回：推进卡 的 D1']);
@@ -87,13 +90,51 @@ describe('what cannot be seen', () => {
     expect(unseen(well({ github: { state: 'unusable' } }))).toEqual(['PR 与 CI 现在读不到']);
     expect(unseen(well({ github: { ...github, pulls: [], mains: [] } }))).toEqual(['krepi 的 CI 读不到']);
   });
-  it('the last events, and the ledger', () => {
-    expect(unseen(well({}, { recent: null }))).toEqual(['还没有读到最近的事件，对账驳回可能不全']);
+  it('a main whose checks did not all run, or that has none: not failed, and not passed', () => {
+    const none = { total: 0, running: 0, failed: [], failures: 0, cancelled: 0 };
+    const mains = (...checks: object[]) => well({ github: {
+      ...github, pulls: [], repos: checks.map((_, i) => ({ repo: `casxi-lab/${'abcd'[i]}`, checks: true })),
+      mains: checks.map((c, i) => ({ repo: `casxi-lab/${'abcd'[i]}`, head: '1'.repeat(40), checks: { ...none, ...c } })),
+    } });
+    const cut = { total: 9, cancelled: 3 };
+    expect(unseen(mains({ total: 9 }, { total: 9, running: 2 }))).toEqual([]);
+    expect(unseen(mains(cut, { total: 9 }))).toEqual(['a 的 main 有 3 项检查没跑完']);
+    expect(unseen(mains(cut, {}, cut))).toEqual(['a、c 的 main 有检查没跑完', 'b 的 main 上还没有检查']);
+    expect(unseen(mains(cut, cut, cut))).toEqual(['a 等 3 个仓库的 main 有检查没跑完']);
+    // Where the checks cannot be read, that alone; where one failed, the alert alone.
+    const l = mains({}, { ...cut, failed: ['build'], failures: 1 });
+    const topic = l.topics.github as typeof github;
+    const { alerts, unseen: notes } = alertsOf(calm, { ...l, topics: { ...l.topics, github: { ...topic, repos: [{ repo: 'casxi-lab/a', checks: false }, topic.repos[1]] } } }, null, NOW);
+    expect([alerts.map(a => a.kind), notes]).toEqual([['ci'], ['a 的 CI 读不到']]);
+  });
+  it('the last events, how far back they go, and the ledger', () => {
+    expect(unseen(well({}, { recent: null }))).toEqual(['还没有读到最近的事件，对账驳回与可以关闭的任务可能不全']);
     expect(unseen(well({}, { recent: null, projection: null }))).toEqual(['还没有读到台账']);
+    const l = well();
+    expect(unseen({ ...l, recent: { after: 10, events: l.recent!.events.slice(10) } })).toEqual(['对账驳回只看最近 500 条事件']);
+    // Said once: a rejection found there says it itself.
+    const found = live({}, [event('claim.reject', `${B}/T02`, { claim: 'close', record: 'progress/history/koine/2026-12-24-a.md', values: {}, reason: '样例' })]);
+    expect(alertsOf(calm, { ...found, recent: { after: 10, events: found.recent!.events.slice(10) } }, null, NOW).unseen).not.toContain('对账驳回只看最近 500 条事件');
+  });
+  it('anything, before the first answer', () => {
+    for (const phase of ['retrying', 'expired'] as const) {
+      expect(unseen({ phase, heard: null, projection: null, spec: null, recent: null, topics: {} })).toEqual(['还不知道 Mac 在不在线', '还没有读到台账', 'PR 与 CI 现在读不到']);
+    }
+    // A server without the path has none of it.
+    expect(unseen({ phase: 'off', heard: null, projection: null, spec: null, recent: null, topics: {} })).toContain('PR 与 CI 还没有接上');
   });
 });
 
-it('while the channel is interrupted the time is that of the interruption', () => {
-  const l = live({ phase: 'retrying', since: NOW }, [phase(`${B}/T02`, 1, 'fixing')]);
-  expect(texts(l, 'mac', NOW + 3_600_000)[0]).toContain('已 12 分钟没有联系');
+it('while the channel is interrupted the time is that of its last answer', () => {
+  const l = live({ phase: 'retrying', heard: NOW }, [phase(`${B}/T02`, 1, 'fixing')]);
+  expect(texts(l, 'mac', NOW + 9 * 3_600_000)[0]).toContain('已 12 分钟没有联系');
+});
+
+it('beside the cards: from when they are, once the channel is interrupted', () => {
+  const HOUR = 3_600_000; // NOW is 04:01 in the project's time zone
+  expect(noteOf(live(), NOW)).toBeUndefined();
+  expect(noteOf(live({ phase: 'retrying', heard: NOW }), NOW + 9 * HOUR)).toBe('已中断，照 04:01 的数据');
+  expect(noteOf(live({ phase: 'expired', heard: NOW }), NOW + 24 * HOUR)).toBe('登录过期，已中断，照 2026-12-24 04:01 的数据');
+  expect(noteOf(live({ phase: 'off', projection: null }), NOW)).toBe('读不到台账，只列数据包里还开着的决定');
+  expect(noteOf(live({ phase: 'connecting', projection: null }), NOW)).toBeUndefined();
 });

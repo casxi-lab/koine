@@ -6,7 +6,7 @@
 // A project that is not switched to the ledger has the bundle's open decisions only, and so has every project while there
 // is no projection (a server without a ledger, or without the live channel).
 
-import type { EntityId, Md, ProjectId, SourceRef } from '../../shared/model.ts';
+import type { EntityId, Md, ProjectId, SourceRef, Task } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS, PROJECT } from '../../shared/config.ts';
 import { scanRefs } from '../../shared/ids.ts';
 import { batchPlan, currentBatch, recordMerged, type PlanStage, type Step, type TaskNext } from '../../shared/ledger/next.ts';
@@ -16,7 +16,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
 import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
-/** The classes of 待你决定, in the order they are shown. */
+/** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 
@@ -25,6 +25,8 @@ export interface Source { src?: SourceRef; ledger?: { seq: number } }
 
 export interface Ask {
   kind: AskKind;
+  /** Of a question: a task in progress waits for its answer. */
+  holds?: boolean;
   /** The class in words: 可以开第 3 批. */
   word: string;
   project: ProjectId;
@@ -39,8 +41,27 @@ export interface Ask {
   source: Source;
 }
 
+/**
+ * The group a card is shown in: 1 what holds up work in progress, 2 a gate to pass or a task to close, 3 what could
+ * begin, 4 the other questions, which can wait: there are many, and before the others they would hide them.
+ */
+export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 3 | 4 {
+  if (kind === 'answer') return holds ? 1 : 4;
+  if (kind === 'approve' || kind === 'stopped') return 1;
+  return kind === 'gate' || kind === 'close' ? 2 : 3;
+}
+
+/** The order of two cards: by group; in the first the one that has waited longest, else by class and project. */
+function inTurn(a: Ask, b: Ask): number {
+  const g = askGroup(a);
+  const waited = ({ source }: Ask) => source.ledger?.seq ?? Number.MAX_SAFE_INTEGER;
+  return g - askGroup(b) || (g === 1 ? waited(a) - waited(b) : ASK_KINDS.indexOf(a.kind) - ASK_KINDS.indexOf(b.kind)) || order(a.project) - order(b.project);
+}
+
 export interface Row {
   task: EntityId;
+  /** Its number on the project's card: without the project, and without the stage the project is at. */
+  number: string;
   title: Md;
   /** The batch the task is at, and how many its records plan (none written: undefined). */
   batch?: number;
@@ -58,14 +79,15 @@ export interface Row {
 }
 
 export interface ProjectBoard {
-  rows: Row[];
+  /** The tasks in progress; null: the project is not switched to the ledger. */
+  rows: Row[] | null;
   /** The open pull requests that belong to none of the rows. */
   rest: PullLine[];
 }
 
 export interface Board {
   asks: Ask[];
-  /** The switched projects' (none without a projection). */
+  /** The switched projects', and of the others those with an open pull request (none without a projection). */
   projects: Map<ProjectId, ProjectBoard>;
 }
 
@@ -126,12 +148,20 @@ function build(atlas: Atlas, live: BoardLive): Board {
     return { at: timeOf(recent, at), source: { ledger: { seq: at } } };
   };
 
-  // The questions: the ledger's for a switched project, the bundle's for another.
+  // The questions: the ledger's for a switched project, the bundle's for another, whose tasks are as the bundle has them.
+  const question = (holds: boolean) => ({ kind: 'answer' as const, holds, word: holds ? '要你回答' : '要你回答（不急）' });
   for (const d of atlas.ofKind('owner-decision')) {
     if (!switched.has(d.project) && d.state === 'open' && d.present) {
-      asks.push({ kind: 'answer', word: '要你回答', project: d.project, id: d.id, title: d.question || d.title, note: many(d.tasks.length), at: d.addedIn?.t, source: { src: d.src } });
+      const begun = (t: Task | undefined) => t?.work === 'IN PROGRESS' || (t?.work === 'BLOCKED' && !!t.started);
+      const holds = d.tasks.some(t => begun(atlas.getAs(t, 'task')));
+      asks.push({ ...question(holds), project: d.project, id: d.id, title: d.question || d.title, note: many(d.tasks.length), at: d.addedIn?.t, source: { src: d.src } });
     }
   }
+  const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
+  /** The tasks with a row: what a question holds up is one of them. */
+  const going = new Set(rowed.flatMap(x => x.ids));
+  /** The decisions a wait for the owner names: they hold up that task, whether or not they name it. */
+  const awaited = new Set([...going].flatMap(id => (tasks[id].wait?.reason === 'owner-decision' ? decisionsOn(tasks[id]) : [])));
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -140,13 +170,14 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
+      const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
+      const holds = awaited.has(id) || named.some(t => going.has(t));
       asks.push({
-        kind: 'answer', word: '要你回答', project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
-        note: many(d.tasks.length || (known?.tasks.length ?? 0)), ...from(id, d.seq),
+        ...question(holds), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
+        note: many(named.length), ...from(id, d.seq),
       });
     }
   }
-  const nameOpen = (on: string | null | undefined) => !!on && scanRefs(on).some(r => r.kind === 'owner-decision' && owned.has(r.id));
 
   for (const s of stages) {
     const base = { project: s.project };
@@ -157,15 +188,18 @@ function build(atlas: Atlas, live: BoardLive): Board {
     for (const id of inOrder(s, tasks)) {
       const x = own(tasks, id);
       const step = s.next.tasks.get(id)?.step;
-      // An open decision that names the task has its own card, whatever else the task waits for.
-      if (naming.has(id) || x?.closed || step?.kind === 'cancelled' || step?.kind === 'complete') continue;
+      // A pause is the owner's own doing.
+      if (x?.closed || x?.paused || step?.kind === 'cancelled' || step?.kind === 'complete') continue;
       const card = { ...base, id, title: title(id) };
-      if (x?.paused) continue; // the owner's own doing
+      // Also beside a question that names the task: it may be about something else than this merge.
+      if (x && !x.stopped && x.phase === 'awaiting-owner' && inFlight(s.plan, id, x)) {
+        asks.push({ ...card, kind: 'approve', word: '等你批准合并', ...batchOf(x), ...from(id, x.seq, e => e.type === 'batch.phase' && e.payload.phase === 'awaiting-owner') });
+      }
+      // An open decision that names the task has its own card, whatever else the task waits for.
+      if (naming.has(id)) continue;
       if (x?.stopped) asks.push({ ...card, kind: 'stopped', word: '停下了，等你处置', ...batchOf(x), ...from(id, x.seq, e => e.type === 'task.stop') });
       else if (x?.wait?.reason === 'owner-decision') {
-        if (!nameOpen(x.wait.on)) asks.push({ ...card, kind: 'answer', word: '要你回答', note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
-      } else if (x && x.phase === 'awaiting-owner' && inFlight(s.plan, id, x)) {
-        asks.push({ ...card, kind: 'approve', word: '等你批准合并', ...batchOf(x), ...from(id, x.seq, e => e.type === 'batch.phase' && e.payload.phase === 'awaiting-owner') });
+        if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(going.has(id)), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
       } else if (x && step?.kind === 'close') asks.push({ ...card, kind: 'close', word: '可以关闭', ...from(id, x.seq, confirmed) });
       else if (x && step?.kind === 'open-batch') asks.push({ ...card, kind: 'open-batch', word: stepText(step), batch: step.batch ?? undefined, ...from(id, x.seq, confirmed) });
       else if (step?.kind === 'start' || step?.kind === 'start-reserved') {
@@ -175,42 +209,50 @@ function build(atlas: Atlas, live: BoardLive): Board {
       }
     }
   }
-  asks.sort((a, b) => ASK_KINDS.indexOf(a.kind) - ASK_KINDS.indexOf(b.kind) || order(a.project) - order(b.project));
-  return { asks, projects: rowsOf(atlas, live, stages, naming) };
+  asks.sort(inTurn);
+  return { asks, projects: rowsOf(atlas, live, rowed, naming) };
 }
 
-function rowsOf(atlas: Atlas, live: BoardLive, stages: StageSteps[], naming: ReadonlyMap<string, string[]>): Board['projects'] {
+function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: EntityId[] }[], naming: ReadonlyMap<string, string[]>): Board['projects'] {
   const out: Board['projects'] = new Map();
-  const tasks: Tasks = live.projection?.groups.main.tasks ?? {};
-  const { topic, missing } = githubOf(live.topics);
-  const shown = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => own(tasks, id) && inProgress(tasks[id]) && !s.next.tasks.get(id)?.slot.idle) }));
-  const pulls = matchPulls(atlas, topic, tasks, new Set(shown.flatMap(x => x.ids)));
-  for (const { s, ids } of shown) {
-    const p = out.get(s.project) ?? { rows: [], rest: pulls.rest.get(s.project) ?? [] };
-    out.set(s.project, p);
+  if (!live.projection) return out;
+  const tasks: Tasks = live.projection.groups.main.tasks;
+  const { topic, missing } = githubOf(live);
+  const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)));
+  for (const { s, ids } of rowed) {
+    const rows = out.get(s.project)?.rows ?? [];
+    out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [] });
+    const near = `${s.project}/${s.current ? `${s.stage}/` : ''}`;
     for (const id of ids) {
       const x = tasks[id];
       const next = s.next.tasks.get(id);
       // A stopped or paused task keeps the phase it was in; it would read as going on.
       const flies = !x.stopped && !x.paused && inFlight(s.plan, id, x);
       const planned = Object.keys(batchPlan(s.plan, id)?.batches ?? {}).map(Number);
-      p.rows.push({
-        task: id, title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
+      rows.push({
+        task: id, number: id.slice(near.length), title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
         phase: flies ? phaseText(x) : stepText(next?.step),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没有对上 PR',
-        ...whom(x, flies, next, naming.get(id), `${s.project}/${s.stage}/`),
+        ...whom(x, flies, next, naming.get(id), near),
       });
     }
   }
+  for (const [project, rest] of pulls.rest) if (!out.has(project)) out.set(project, { rows: null, rest });
   // The owner's first, then those whose checks failed; the queue's order within each.
   const rank = (r: Row) => (r.you ? 0 : r.pulls.some(l => l.ci.state === 'failed') ? 1 : 2);
-  for (const p of out.values()) p.rows.sort((a, b) => rank(a) - rank(b));
+  for (const { rows } of out.values()) rows?.sort((a, b) => rank(a) - rank(b));
   return out;
 }
 
-/** Whom a task waits for: the first that holds of the owner, the reason of its wait, the phase of its batch. `stage`: `koine/0.4/`, left out of the numbers of its own stage. */
-function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decisions: string[] | undefined, stage: string): Pick<Row, 'you' | 'waits' | 'on'> {
+/** Each task in progress has a row, but one cancelled since, and an idle reserved row, which waits for a finding. */
+function hasRow(s: StageSteps, id: EntityId, x: TaskState | undefined): boolean {
+  const next = s.next.tasks.get(id);
+  return !!x && inProgress(x) && next?.step.kind !== 'cancelled' && (!next?.slot.idle || inFlight(s.plan, id, x));
+}
+
+/** Whom a task waits for: the first that holds of the owner, the reason of its wait, the phase of its batch. `near`: `koine/0.4/`, left out of the numbers that begin with it, as in the row's own. */
+function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decisions: string[] | undefined, near: string): Pick<Row, 'you' | 'waits' | 'on'> {
   const wait = next ? next.slot.wait : shownWait(x, { inSlot: true, stopUntil: null });
   const phase = flies ? x.phase ?? '' : '';
   const step = next?.step.kind;
@@ -218,7 +260,7 @@ function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decision
   if ((wait && YOURS.includes(wait.reason)) || phase === 'awaiting-owner' || step === 'start' || step === 'open-batch' || step === 'close') return { you: true, waits: '你' };
   if (wait?.on) {
     const all = wait.on.split('、');
-    return { you: false, waits: `${all[0].startsWith(stage) ? all[0].slice(stage.length) : all[0]}${all.length > 1 ? ` 等 ${all.length} 项` : ''}`, on: wait.on };
+    return { you: false, waits: `${all[0].startsWith(near) ? all[0].slice(near.length) : all[0]}${all.length > 1 ? ` 等 ${all.length} 项` : ''}`, on: wait.on };
   }
   if (wait) return { you: false, waits: WAIT[wait.reason] ?? wait.reason };
   return { you: false, waits: BY_PHASE[phase] ?? '会话' };
@@ -238,5 +280,7 @@ const batchOf = (x: TaskState): { batch?: number } => (x.batch === null ? {} : {
 const confirmed = (e: LedgerEvent): boolean => e.type === 'claim.confirm';
 const many = (n: number): string | undefined => (n > 1 ? `涉及 ${n} 个任务` : undefined);
 const waitNote = ({ wait }: TaskState): string | undefined => [wait?.on && `等${wait.on}`, wait?.until && `直到${wait.until}`].filter(Boolean).join('，') || undefined;
+/** The decisions the `on` of a wait names. */
+const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
 /** The project whose prefix a decision's number has. */
 const projectOf = (live: BoardLive, decision: string): string | undefined => live.spec?.prefixes[decision.replace(/\d+$/, '')];

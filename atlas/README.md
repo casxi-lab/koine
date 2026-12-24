@@ -410,18 +410,18 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   whose old writings history still has are `LEGACY_PROJECTS` of `extractor/lib/legacy.ts` (kyma's
   stream letters and stage IDs, the stage plans and status pages of cas and system); the archive
   (`plans/archive/`, `progress/archive/`) is read for every project of the table.
-  `PROJECT_RULES` is the one list of the per-project readings the table does not give, each a
-  project named or the stricter default: `foreignDependencies` (krepi, kalyx, kosmo: a dependency
-  cell may name another project's work, `plan-dep-foreign` a warning and the stage checks not
-  judging it; every other project, a project founded later too, writes only its own, the error
-  `stage-dep-foreign` otherwise; OD-D355, DD-276) and koine's three readings of its TS-17 cell (`reservedFirst`,
-  `passOver`, `noteWaits`). A project founded by its row of the table and its pages needs no change
-  here (the invented project kzeta: `tests/fixtures/kzeta/`, `tests/plans/kzeta.test.ts`): a
+  Whether a project's dependency cells may name another project's work is the table's too, its last
+  column 依赖可跨项目 (`mayNameOthers`; ADR-0122 decision 12, 0.4's DD-538): 是 makes
+  `plan-dep-foreign` a warning and the stage checks do not judge such a cell; anything else, a
+  table without the column too, is the stricter reading, the error `stage-dep-foreign` (OD-D355,
+  DD-276). `PROJECT_RULES` is the one list of the per-project readings the table does not give, each
+  a project named or the stricter default: koine's three readings of its TS-17 cell
+  (`reservedFirst`, `passOver`, `noteWaits`). A project founded by its row of the table and its pages
+  needs no change here (the invented project kzeta: `tests/fixtures/kzeta/`, `tests/plans/kzeta.test.ts`): a
   project without tables of its own has its target scope read by L02 and L07 (`parseCodeScope`
   of `extractor/sources/plans-scope.ts`), its codes by its row's 代码的形状 (D3), and the readings
-  without a rule of their own (the guardrail of stage depth, krepi's ledger tables, kyto's retired
-  IDs, the repository aliases of `projectRepo` in `extractor/sources/records.ts`) stay with the
-  projects they name. Without a spec no project is known.
+  without a rule of their own (krepi's ledger tables, kyto's retired IDs, the repository aliases of
+  `projectRepo` in `extractor/sources/records.ts`) stay with the projects they name. Without a spec no project is known.
   The old headers of history, frozen and archived material, closed stages and earlier versions of
   the target scopes are listed in `extractor/lib/legacy.ts` (the table of old writings: each
   entry's type and the pages it is read on) and read only on pages that are not current (and on
@@ -596,8 +596,8 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   `stage-status-cancelled`, `stage-queue-cancelled`, `stage-cancelled-named`, `stage-range-cancelled`: a cancelled task
   is a row of four cells, once, then never defined, depended on, given a status row, queued or named outside the
   cancelled-task tables (and krepi's `### 作废编号` of `plans/krepi-id-migration.md`), history and decisions.
-  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (kyto and koine), `stage-dep-performance`,
-  `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
+  `stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign` (a project whose 依赖可跨项目 is not 是),
+  `stage-dep-performance`, `stage-dep-cycle`: the dependency cells. `stage-status-row`, `stage-status-duplicate`, `stage-status-note`,
   `stage-status-unpassed`, `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`: status rows of
   four cells and the spec's words, one per ID, notes of at most 300 characters, COMPLETE with PASS or QUALIFIED (FAILED
   in P work), every milestone with a row, COMPLETE only after its dependencies. `stage-queue-missing`,
@@ -611,8 +611,11 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   one of `progress/archive/`, one of a stage without a plan, a row of another stage or project. `stage-checkpoint-tags`,
   `stage-checkpoint-row`, `stage-checkpoint-overlap`,
   `stage-checkpoint-positions`, `stage-checkpoint-missing`, `stage-checkpoint-order`, `stage-checkpoint-reserved`: the
-  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`: guardrails 2 and 9, the
-  depth limit read from "链深上限为 N" of `plans/<p>.md`. `stage-reference-undefined`, `stage-range-invalid`,
+  version checkpoints (ADR-0019). `stage-handoffs`, `stage-depth`, `stage-depth-unstated`, `stage-depth-differs`:
+  guardrails 2 and 9, the depth limit read from the small table 链深上限 (T63) at the end of 护栏 of `plans/<p>.md`: a
+  delivery plan that does not give it in one table of one row with a positive integer is `stage-depth-unstated` and its
+  depth is not judged (no limit is written in the code); a sentence of 护栏 that says 链深上限为 N with another N is
+  `stage-depth-differs`, and the depth is judged by the table (0.4's DD-538). `stage-reference-undefined`, `stage-range-invalid`,
   `stage-range-undefined`: the IDs and ranges every document outside history and decisions names; `stage-retired`:
   kyto's retired IDs outside the history, decisions, archive, research and proposals directories (the current kyto
   proposals excepted) and the ID migration ledgers. The status pages (`extractor/sources/stage-pages.ts`, batch 2):
@@ -4255,13 +4258,15 @@ An open page follows the ledger and a few facts beside it without loading again 
   until there is something new.
 - The page's side is `src/data/live.ts`: it loads the projection and the topics once from the top, applies
   the events that follow with `applyEvent`, and gives out one immutable snapshot per answer (`useLive()`:
-  `phase`, `since`, `build`, `stale`, `seq`, `hash`, `at`, `spec`, `projection`, `recent`, `topics`; an
-  older snapshot never changes). `recent` is the last events, 500 at most, for what the projection does not
-  keep (the event a fact comes from, a pending claim, a rejection): right after a load from the top the page
-  asks once for those before it; if the server no longer has them, `recent` stays `null` and the page goes
-  on. After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds; a request
-  without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In the
-  background it asks nothing, but for the first load of a page opened there. It loads from the top again
+  `phase`, `since`, `heard`, `build`, `stale`, `seq`, `hash`, `at`, `spec`, `projection`, `recent`,
+  `topics`; an older snapshot never changes). `recent` is the last events, 500 at most, for what the
+  projection does not keep (the event a fact comes from, a pending claim, a rejection): right after a load
+  from the top the page asks for those before it, three times at most with an ordinary request between two;
+  without them `recent` stays `null` and the page goes on. In an interruption `since` is when it was noticed
+  and `heard` when the last answer came, which is from when the data is: hours before, for a page that was
+  in the background. After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds;
+  a request without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In
+  the background it asks nothing, but for the first load of a page opened there. It loads from the top again
   when the server says so, when an event does not continue the hash held, or when the server's version
   (`build`) changed; `stale` then says that the page itself is an older one. An expired login ends it, and
   the page stays; a 404 before any answer (a server without the path) ends it too. The module takes the
@@ -4308,17 +4313,32 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 | updates that fail, an export that lags | the topic `status`, the bundle's diagnostic `ledger-export-lag` |
 
 - `board(atlas, live)` (`board.ts`) gives the cards of 待你决定 and, by project, a row for each task in progress
-  and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top, with what it cannot
-  tell; `liveAtlas` (`live-atlas.ts`) the bundle with the projection's task states, for the project cards' counts.
-- A pull request belongs to a task in two cases only: the task waits for it (the `on` of its wait), or its branch
-  in koine's repository carries the task's number in the fixed form and the ledger has that task. Any other is listed on
-  the project's card, not guessed.
+  and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top (two lines shown, the
+  others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
+  projection's task states, for the project cards' counts.
+- The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
+  task, a question that a task with a row is named in or waits for), the longest first by the seq of its
+  event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
+  last, so that many old ones hide nothing.
+- A task is in progress from its effective start to its close. One with a single record is too once its
+  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4); the
+  counts of its version still have it as planned, as the ledger does.
+- Two cards may be about one task: a batch in `awaiting-owner` has its card also where an open decision
+  names the task, since nothing says whether the decision asks about that merge.
+- Without `recent` no task is said to be one to close: whether its close is claimed already only the events
+  tell.
+- The strip says in small print what is neither wrong nor known to be right: a source not read, a main of
+  which checks were cancelled or none has run, how far back rejections are looked for. Of the events only
+  those of the main group are read; what a project in shadow mode tries is not shown.
+- A pull request belongs to a task in two cases only: the task waits for it (the `on` of its wait), or its
+  branch in koine's repository carries the task's number in the fixed form and the ledger has that task. Any
+  other is listed on the project's card, not guessed; so it is for a project that is not switched.
 - Two things are as old as the bundle: a record merged just now counts in 批 k/N, and in whether the next
   batch can open, only once the next bundle is in. Until then the row says 等数据更新.
 - A project that is not switched has no phases: its open decisions and its tasks in progress come from the
   bundle, and its card says so. Without the channel, or with no ledger behind it, every project reads as the
   bundle has it, and 待你决定 says so.
-- After an interruption the last state read stays, with its time. On a past day (`?asof=`) none of this is shown.
+- After an interruption the last state read stays, with the time of the last answer. On a past day (`?asof=`) none of this is shown.
 
 Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `tests/fixtures/board/sample.ts`),
 `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`

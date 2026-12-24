@@ -140,7 +140,7 @@ describe('the project columns of T30', () => {
 
   it('a project founded in the key table adds its column, in the table\'s order', () => {
     // kamp founded: its 主线字母 filled in; it comes after kyto in the key table.
-    const found = (t: string) => t.replace('| `kamp` | kamp | — | — | — | — |', '| `kamp` | kamp | `QD` | `Q` | `N`、`W` | `[A-Z]{1}[0-9]{2}` |');
+    const found = (t: string) => t.replace('| `kamp` | kamp | — | — | — | — | — |', '| `kamp` | kamp | `QD` | `Q` | `N`、`W` | `[A-Z]{1}[0-9]{2}` | 否 |');
     const before = foundedProjects();
     const at = before.indexOf('kyto') + 1;
     const after = [...before.slice(0, at), 'kamp', ...before.slice(at)];

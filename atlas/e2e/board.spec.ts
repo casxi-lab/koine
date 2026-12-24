@@ -62,12 +62,12 @@ const topics = () => ({
   status: { pusher: { failures: 3, since: '2026-11-12T08:00:00Z', lastError: null, receivedAt: null }, current: null },
 });
 
-/** The overview after it has loaded the ledger, and its last events too. */
-async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics()) {
+/** The overview after it has loaded the ledger, and its last events too. `also`: the stage switched beside the bundle's own. */
+async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics(), also = [{ project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }]) {
   await page.route('**/data/core.json', async route => {
     const response = await route.fetch();
     const served = (await response.json()) as Core;
-    const switched = [...served.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }];
+    const switched = [...served.ledger!.switched, ...also];
     const lag = { level: 'info', code: 'ledger-export-lag', message: 'the export is reconciled through 00000000' };
     await route.fulfill({ response, json: { ...served, ledger: { ...served.ledger, switched }, diagnostics: [...served.diagnostics.filter(d => d.code !== lag.code), lag] } });
   });
@@ -94,27 +94,33 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
 
   const alerts = page.getByTestId('alerts');
   await expect(alerts.locator('[data-alert="mac"]')).toContainText(/这台 Mac 已 1[23] 分钟没有联系服务器/);
-  await expect(alerts.locator('[data-alert="export"] a').first()).toHaveAttribute('href', '/quality');
-  await expect(alerts.locator('[data-alert="ci"]')).toContainText('CI 没过：koine#1844（build 等 2 项）');
   // Said once: the shell's banner leaves it to this line.
   await expect(alerts.locator('[data-alert="updates"]')).toContainText('数据更新连续失败 3 次');
   await expect(page.getByText(/数据更新连续失败 3 次/)).toHaveCount(1);
+  // The first two, and how many more there are.
+  await expect(alerts.locator('[data-alert]')).toHaveCount(2);
+  await alerts.getByRole('button', { name: '另有 2 条' }).press('Enter');
+  await expect(alerts.locator('[data-alert="ci"]')).toContainText('CI 没过：koine#1844（build 等 2 项）');
+  await expect(alerts.locator('[data-alert="export"] a').first()).toHaveAttribute('href', '/quality');
 
   const asks = page.getByTestId('asks');
   const count = 4 + bundleAsks(['krepi', 'kalyx']).length;
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText(`待你决定${count}`);
+  // What holds up work in progress comes first, then the questions nobody waits for yet.
   await expect(asks.locator('[data-ask]')).toHaveCount(3);
-  await expect(asks.locator('[data-id="OD-K05"]')).toContainText('要你回答');
+  for (const [i, id] of [`${K}/F00/T02`, `${K}/F01/T00`, 'OD-K05'].entries()) await expect(asks.locator('[data-ask]').nth(i)).toHaveAttribute('data-id', id);
+  await expect(asks.locator('[data-id="OD-K05"]')).toContainText('要你回答（不急）');
   await expect(asks.locator('[data-id="OD-K05"]')).toContainText(`台账#${seqOf('decision.open', 'OD-K05')}`);
-  await expect(asks.locator('[data-id="OD-K90"]')).toContainText('首个分片放在哪台机器上？');
   await asks.getByRole('button', { name: `另有 ${count - 3} 项` }).press('Enter');
   await expect(asks.locator('[data-ask]')).toHaveCount(count);
+  await expect(asks.locator('[data-id="OD-K90"]')).toContainText('首个分片放在哪台机器上？');
   const merge = asks.locator(`[data-ask="approve"][data-id="${K}/F00/T02"]`);
   await expect(merge).toContainText('等你批准合并');
   await expect(merge.getByRole('link', { name: titleOf(`${K}/F00/T02`) })).toHaveAttribute('href', `/e/${K}/F00/T02`);
   await expect(merge.getByTestId('source-mark')).toHaveText(`台账#${seqOf('batch.phase', `${K}/F00/T02`)}`);
   await expect(asks.locator(`[data-ask="stopped"][data-id="${K}/F01/T00"]`)).toContainText('停下了，等你处置');
 
+  await expect(cell(page, `${K}/F00/T02`, 'number')).toHaveText('F00/T02');
   await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('等你批准');
   await expect(cell(page, `${K}/F00/T02`, 'batch')).toHaveText('批 2');
   await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('koine#1844 CI 没过：build 等 2 项');
@@ -171,6 +177,15 @@ test('the rest of the overview: freshness, a card per active project, stages and
   await expect(page.locator('[data-kpi]')).toHaveCount(7);
   await expect(page.getByTestId('owner-decisions')).toBeVisible();
   await expect(page.getByTestId('prs')).toBeVisible();
+});
+
+test('a project that is not switched: its tasks as the bundle has them, and its pull requests', async ({ page }) => {
+  await follow(page, '/', topics(), []);
+  const krepi = page.locator('[data-project-card="krepi"]').getByTestId('unswitched');
+  await expect(krepi).toContainText('还没有接入台账，看不到阶段。');
+  await expect(krepi.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
+  await expect(krepi.getByTestId('rest-pulls')).toContainText('koine#1844 CI 没过：build 等 2 项');
+  await expect(page.locator('[data-row^="krepi/"]')).toHaveCount(0);
 });
 
 test('without the pull requests and before the Mac\'s first contact it says so, and nothing reads as passed', async ({ page }) => {
