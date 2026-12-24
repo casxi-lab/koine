@@ -135,7 +135,9 @@ class LedgerSpec:
         self.limits = data["limits"]
         self.envelope = data["envelope"]
         self.kinds = data["kinds"]
-        self.prefixes = data["prefixes"]
+        # The image's page's; a prefix of a project founded later is added as it is met (`learn_prefix`).
+        self.prefixes = dict(data["prefixes"])
+        self.shared_prefixes = tuple(data.get("sharedPrefixes", ()))
         self.work = data["work"]
         self.finding = data["finding"]
         self.wait_reasons = data["waitReasons"]
@@ -151,6 +153,12 @@ class LedgerSpec:
 
     def is_shape(self, name, value):
         return isinstance(value, str) and self.shapes[name].fullmatch(value) is not None
+
+    def learn_prefix(self, prefix, project):
+        """The project of a prefix the image's page lacks (a project founded after the image was built): the project of
+        its first floor or lease, which the agent gives to no other project's (guards.ts, other-project-subject)."""
+        if isinstance(prefix, str) and prefix not in self.shared_prefixes:
+            self.prefixes.setdefault(prefix, project)
 
 
 def load_spec(path):
@@ -699,6 +707,7 @@ def apply_event(spec, p, ev):
                                                       "sha256": None, "seq": ev["seq"]})
         d.update(state="answered", file=_str_or_none(pl.get("file")), sha256=_str_or_none(pl.get("sha256")), seq=ev["seq"])
     elif typ in ("id.lease", "id.return", "id.void"):
+        spec.learn_prefix(ev["subject"], ev["project"])
         lease = _lease(g, ev["subject"])
         state = {"id.lease": "leased", "id.return": "returned", "id.void": "void"}[typ]
         lease["segments"] = paint(lease["segments"], pl["from"], pl["to"], state, ev["seq"])
@@ -728,6 +737,7 @@ def apply_event(spec, p, ev):
     elif typ == "genesis":
         v = pl["value"] if isinstance(pl.get("value"), dict) else {}
         if pl.get("fact") == "id.floor" and isinstance(v.get("prefix"), str) and _is_int(v.get("max")):
+            spec.learn_prefix(v["prefix"], ev["project"])
             lease = _lease(g, v["prefix"])
             lease["floor"] = max(lease["floor"], v["max"])
         else:

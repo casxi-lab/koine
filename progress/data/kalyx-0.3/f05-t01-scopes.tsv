@@ -1,0 +1,49 @@
+case	input	before	after	change
+X01	"x: real&positive"	Syntax 7..8，工作量 8	合法，掩码 10，工作量 25	由错变合法
+X02	"x: real & positive"	Syntax 8..9，工作量 8	合法，掩码 10，工作量 27	由错变合法
+X03	"x: real&!integer"	Syntax 7..8，工作量 8	合法，掩码 24，工作量 25	由错变合法
+X04	"x: complex&!real"	Syntax 10..11，工作量 11	合法，掩码 32，工作量 25	由错变合法
+X05	"x: !real"	Syntax 3..4，工作量 2	合法，掩码 32，工作量 13	由错变合法
+X06	"x: ! real"	Syntax 3..4，工作量 2	合法，掩码 32，工作量 14	由错变合法
+X07	"x: real&real"	Syntax 7..8，工作量 8	合法，掩码 31，工作量 21	由错变合法
+X08	"x: !real&!real"	Syntax 3..4，工作量 2	合法，掩码 32，工作量 23	由错变合法
+X09	"x: real&!real"	Syntax 7..8，工作量 8	ContradictoryAssumptions 0..13，工作量 22	错误种类与 span 变
+X10	"x: real&!real&positive"	Syntax 7..8，工作量 8	ContradictoryAssumptions 0..13，工作量 32	错误种类与 span 变
+X11	"x: real, x: !real"	Syntax 12..13，工作量 12	ContradictoryAssumptions 9..17，工作量 26	错误种类与 span 变
+X12	"x: !complex"	Syntax 3..4，工作量 2	ContradictoryAssumptions 0..11，工作量 16	错误种类与 span 变
+X13	"x: !zero"	Syntax 3..4，工作量 2	合法，掩码 62，工作量 13	由错变合法
+X14	"x: !nonzero"	Syntax 3..4，工作量 2	合法，掩码 1，工作量 16	由错变合法
+X15	"x: !real, x: complex"	Syntax 3..4，工作量 2	合法，掩码 32，工作量 29	由错变合法
+X16	"x: real, y: !integer"	Syntax 12..13，工作量 12	合法，x 掩码 31、y 掩码 56，工作量 29	由错变合法
+X17	"x: !!real"	Syntax 3..4，工作量 2	Syntax 4..5，工作量 5	span 与工作量变
+X18	"x: ! !real"	Syntax 3..4，工作量 2	Syntax 5..6，工作量 6	span 与工作量变
+X19	"x: !"	Syntax 3..4，工作量 2	Syntax 4..4，工作量 5	span 与工作量变
+X20	"x: !prime"	Syntax 3..4，工作量 2	Syntax 4..9，工作量 9	span 与工作量变
+X21	"x: &real"	Syntax 3..4，工作量 2	Syntax 3..4，工作量 4	只有工作量变
+X22	"x: real&"	Syntax 7..8，工作量 8	Syntax 8..8，工作量 10	span 与工作量变
+X23	"x: real&!"	Syntax 7..8，工作量 8	Syntax 9..9，工作量 11	span 与工作量变
+X24	"x: real&&positive"	Syntax 7..8，工作量 8	Syntax 8..9，工作量 10	span 与工作量变
+X25	"x: !&real"	Syntax 3..4，工作量 2	Syntax 4..5，工作量 5	span 与工作量变
+X26	"x: real&,y: real"	Syntax 7..8，工作量 8	Syntax 8..9，工作量 10	span 与工作量变
+X27	"x: real&y: real"	Syntax 7..8，工作量 8	Syntax 8..9，工作量 10	span 与工作量变
+X28	"x: real&prime"	Syntax 7..8，工作量 8	Syntax 8..13，工作量 14	span 与工作量变
+X29	"x: real!"	Syntax 7..8，工作量 8	Syntax 7..8，工作量 9	只有工作量变
+X30	"x: real!positive"	Syntax 7..8，工作量 8	Syntax 7..8，工作量 9	只有工作量变
+X31	"!x: real"	Syntax 0..1，工作量 0	Syntax 0..1，工作量 1	只有工作量变
+X32	"  !"	Syntax 2..3，工作量 0	Syntax 2..3，工作量 3	只有工作量变
+X33	"x !: real"	Syntax 2..3，工作量 1	Syntax 2..3，工作量 3	只有工作量变
+X34	"&"	Syntax 0..1，工作量 0	Syntax 0..1，工作量 1	只有工作量变
+X35	"x&: real"	Syntax 1..2，工作量 1	Syntax 1..2，工作量 2	只有工作量变
+X36	"x: !(real)"	Syntax 3..4，工作量 2	Syntax 4..5，工作量 5	span 与工作量变
+X37	"x: real&(positive)"	Syntax 7..8，工作量 8	Syntax 8..9，工作量 10	span 与工作量变
+X38	"x: !=real"	Syntax 3..5，工作量 5	Syntax 3..5，工作量 5	不变
+X39	"x: real!=positive"	Syntax 7..9，工作量 10	Syntax 7..9，工作量 10	不变
+X40	"x: real&!=integer"	Syntax 7..8，工作量 8	Syntax 8..10，工作量 11	span 与工作量变
+X41	"x: real|positive"	Syntax 7..8，工作量 8	Syntax 7..8，工作量 8	不变
+X42	"x: real; y: positive"	Syntax 7..8，工作量 8	Syntax 7..8，工作量 8	不变
+X43	"x: real,"	Syntax 8..8，工作量 10	Syntax 8..8，工作量 10	不变
+X44	"x: real: positive"	Syntax 7..8，工作量 9	Syntax 7..8，工作量 9	不变
+X45	"pi: !real"	Unsupported 0..2，工作量 2	Unsupported 0..2，工作量 2	不变
+X46	"x: positive, x: negative, bad!"	Syntax 29..30，工作量 31	Syntax 29..30，工作量 32	只有工作量变
+X47	"x: real&!real, bad!"	Syntax 7..8，工作量 8	Syntax 18..19，工作量 21	span 与工作量变
+X48	"x: !real, ;"	Syntax 3..4，工作量 2	Syntax 10..11，工作量 10	span 与工作量变
