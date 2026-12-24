@@ -1,0 +1,62 @@
+# koine/0.4/A00/T02 的探测：在 runner 上取抽取器热缓存一次运行的各段用时与 CPU 剖面。只在探测分支上，不合并。
+name: a00-t02-probe
+
+on:
+  push:
+    branches: [koine/0.4-a00-t02-probe]
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  profile:
+    name: profile
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 安装
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 冷缓存一次
+        working-directory: atlas
+        run: |
+          nproc; free -m
+          mkdir -p "$RUNNER_TEMP/out/a" "$RUNNER_TEMP/out/b" "$RUNNER_TEMP/out/c" "$RUNNER_TEMP/prof"
+          main=$(git rev-parse origin/main)
+          npm run -s ci-extract -- --rev "$main" --work "$RUNNER_TEMP/atlas-ci" > "$RUNNER_TEMP/prof/cold.log" 2>&1 || true
+          ls "$RUNNER_TEMP/atlas-ci" "$RUNNER_TEMP/atlas-ci/repos"
+          grep -A45 '^timings:' "$RUNNER_TEMP/prof/cold.log"
+      - name: 热缓存一次（不剖面）
+        working-directory: atlas
+        env:
+          CASXI_REPOS: ${{ runner.temp }}/atlas-ci/repos
+        run: |
+          main=$(git rev-parse origin/main)
+          /usr/bin/time -v node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$main" --out "$RUNNER_TEMP/out/b/data" > "$RUNNER_TEMP/prof/warm.log" 2>&1 || true
+          grep -A45 '^timings:' "$RUNNER_TEMP/prof/warm.log"
+      - name: 热缓存一次（剖面）
+        working-directory: atlas
+        env:
+          CASXI_REPOS: ${{ runner.temp }}/atlas-ci/repos
+        run: |
+          main=$(git rev-parse origin/main)
+          node --cpu-prof --cpu-prof-dir="$RUNNER_TEMP/prof" --cpu-prof-interval=2000 --import tsx extractor/main.ts --ref casxi-build="$main" --out "$RUNNER_TEMP/out/c/data" > "$RUNNER_TEMP/prof/warm-prof.log" 2>&1 || true
+          grep -A45 '^timings:' "$RUNNER_TEMP/prof/warm-prof.log"
+          diff -rq "$RUNNER_TEMP/out/b/data" "$RUNNER_TEMP/out/c/data" || true
+          ls -la "$RUNNER_TEMP/prof"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: a00-t02-profile
+          path: ${{ runner.temp }}/prof
+          retention-days: 5
