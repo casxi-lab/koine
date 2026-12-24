@@ -6,6 +6,8 @@
 // - `readBlob` / `readFile` go through one persistent `git cat-file --batch` child per repository
 //   with a FIFO request queue; thousands of reads cost a fraction of a second. The child holds the
 //   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
+//   `lookup` asks a second such child (`--batch-check`) which object a name is, and `ancestors` reads
+//   the history of a head once: what a run asks of a thousand commits starts no process for each.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
 //   still from its HEAD. Files given with `useOverlay` are read from memory in their place, or
@@ -288,23 +290,32 @@ export function parseLineDiff(out: string): LineDiff {
   return { files, deleted };
 }
 
+/** What the child answers for an object name: the object's full SHA, its type and, of `--batch`, its bytes. */
+interface BatchObject {
+  sha: string;
+  type: string;
+  data: Buffer;
+}
+
 interface Pending {
   spec: string;
-  resolve: (v: { type: string; data: Buffer } | undefined) => void;
+  resolve: (v: BatchObject | undefined) => void;
   reject: (e: Error) => void;
 }
 
-/** One persistent `git cat-file --batch` child with a FIFO queue. */
+const NO_DATA = Buffer.alloc(0);
+
+/** One persistent `git cat-file --batch` child (or `--batch-check`: no bytes) with a FIFO queue. */
 class CatFileBatch {
   private child?: ChildProcess;
   private queue: Pending[] = [];
   private pending: Buffer = Buffer.alloc(0);
-  private header?: { type: string; size: number };
+  private header?: { sha: string; type: string; size: number };
   private stderr = '';
 
-  constructor(private readonly dir: string) {}
+  constructor(private readonly dir: string, private readonly mode: '--batch' | '--batch-check' = '--batch') {}
 
-  request(spec: string): Promise<{ type: string; data: Buffer } | undefined> {
+  request(spec: string): Promise<BatchObject | undefined> {
     if (spec.includes('\n')) return Promise.reject(new Error(`object name contains a newline: ${JSON.stringify(spec)}`));
     const child = this.child ?? this.start();
     return new Promise((resolve, reject) => {
@@ -324,7 +335,7 @@ class CatFileBatch {
   }
 
   private start(): ChildProcess {
-    const child = spawn('git', [...BASE, 'cat-file', '--batch'], { cwd: this.dir, env: ENV, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn('git', [...BASE, 'cat-file', this.mode], { cwd: this.dir, env: ENV, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child = child;
     this.pending = Buffer.alloc(0);
     this.header = undefined;
@@ -334,7 +345,7 @@ class CatFileBatch {
     const fail = (why: string) => {
       if (this.child === child) this.child = undefined;
       const queued = this.queue.splice(0);
-      for (const p of queued) p.reject(new Error(`git cat-file --batch in ${this.dir} ${why} with ${p.spec} pending: ${this.stderr.trim()}`));
+      for (const p of queued) p.reject(new Error(`git cat-file ${this.mode} in ${this.dir} ${why} with ${p.spec} pending: ${this.stderr.trim()}`));
     };
     (child.stdin as Writable).on('error', () => { /* reported through 'exit' */ });
     child.on('error', e => fail(`failed (${e.message})`));
@@ -374,14 +385,18 @@ class CatFileBatch {
           this.next()?.resolve(undefined);
           continue;
         }
-        this.header = { type: m[2], size: Number(m[3]) };
+        if (this.mode === '--batch-check') {
+          this.next()?.resolve({ sha: m[1], type: m[2], data: NO_DATA });
+          continue;
+        }
+        this.header = { sha: m[1], type: m[2], size: Number(m[3]) };
       }
-      const { type, size } = this.header;
+      const { sha, type, size } = this.header;
       if (this.pending.length < size + 1) return;
       const data = Buffer.from(this.pending.subarray(0, size));
       this.pending = this.pending.subarray(size + 1);
       this.header = undefined;
-      this.next()?.resolve({ type, data });
+      this.next()?.resolve({ sha, type, data });
     }
   }
 
@@ -405,6 +420,9 @@ export interface LogOptions {
 
 export class GitRepo {
   private batch?: CatFileBatch;
+  private check?: CatFileBatch;
+  /** The commits reachable from a head, by the head (`ancestors`). */
+  private readonly reached = new Map<string, Promise<ReadonlySet<string>>>();
   /** Blobs held in memory by `remember`, by SHA. */
   private readonly memory = new Map<string, Buffer>();
   /** Working-tree files read from memory (`useOverlay`): path → text. */
@@ -508,6 +526,28 @@ export class GitRepo {
     if (held) return { type: 'blob', data: held };
     this.batch ??= new CatFileBatch(this.dir);
     return this.batch.request(spec);
+  }
+
+  /**
+   * Full SHA and type of the object `spec` names (`<rev>^{commit}`, `<rev>:<path>`), or undefined when
+   * it names none: git resolves the name as in `resolveRef` and `readObject`, but in one persistent
+   * child and without the contents.
+   */
+  async lookup(spec: string): Promise<{ sha: string; type: string } | undefined> {
+    if (this.memory.has(spec)) return { sha: spec, type: 'blob' };
+    this.check ??= new CatFileBatch(this.dir, '--batch-check');
+    const o = await this.check.request(spec);
+    return o && { sha: o.sha, type: o.type };
+  }
+
+  /** Every commit reachable from the commit `head` (full SHA), itself included: one `git rev-list` per head. */
+  ancestors(head: string): Promise<ReadonlySet<string>> {
+    let p = this.reached.get(head);
+    if (!p) {
+      p = this.run(['rev-list', '--end-of-options', head]).then(out => new Set(out.split('\n').filter(l => l !== '')));
+      this.reached.set(head, p);
+    }
+    return p;
   }
 
   /** Blob content as UTF-8 text, or undefined when the object is missing or not a blob. */
@@ -684,9 +724,11 @@ export class GitRepo {
     return tags;
   }
 
-  /** Stop the cat-file child (it restarts on the next read). */
+  /** Stop the cat-file children (they restart on the next read). */
   close(): void {
     this.batch?.close();
     this.batch = undefined;
+    this.check?.close();
+    this.check = undefined;
   }
 }

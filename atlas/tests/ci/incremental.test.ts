@@ -1,0 +1,196 @@
+// The comparison of two readings over main's last merges (ci/incremental.ts, `npm run -s incremental`;
+// koine/0.4/A00/T02):
+// - the command line;
+// - the steps, shards, rows, differences and exit codes on an invented repository (tests/lib/temp-repo.ts), the two
+//   extractors replaced by functions that write small bundles;
+// - one step read by the extractor itself, twice, in child processes as the command runs it: no difference;
+// - the structure of .github/workflows/incremental.yml, which runs it.
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { bundleHashes, COLUMNS, incremental, parseIncrementalArgs, UsageError, type Reader } from '../../ci/incremental.ts';
+import { CLONED, githubCloneUrl } from '../../ci/main.ts';
+import { readYaml } from '../../parse/yaml.ts';
+import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
+import { commitFiles, git, GIT_ENV, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
+
+const ATLAS = fileURLToPath(new URL('../..', import.meta.url));
+const tmp = tempDir('incremental');
+const root = join(tmp.dir, 'repos'), build = join(root, 'casxi-build');
+const env: NodeJS.ProcessEnv = { ...GIT_ENV, CASXI_REPOS: root, ATLAS_CACHE: 'off', ATLAS_LEDGER_REF: undefined };
+/** The merges on main, oldest first; a commit made on main itself stands between the second and the third. */
+const merges: string[] = [];
+
+beforeAll(() => {
+  initRepo(build, 'https://github.com/casxi-lab/koine.git');
+  commitFiles(build, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_TEXT }, 'first');
+  for (const n of [1, 2, 3]) {
+    if (n === 3) commitFiles(build, { 'docs/direct.md': '# direct\n' }, 'on main itself');
+    git(build, 'checkout', '--quiet', '-b', `p${n}`);
+    commitFiles(build, { [`docs/p${n}.md`]: `# p${n}\n` }, `change of #${n}`);
+    git(build, 'checkout', '--quiet', 'main');
+    git(build, 'merge', '--quiet', '--no-ff', '-m', `Merge pull request #${n} from casxi-lab/p${n}`, `p${n}`);
+    merges.push(git(build, 'rev-parse', 'HEAD').trim());
+  }
+});
+afterAll(() => tmp.remove());
+
+/** Writes a small bundle of `commit` made at the minute `minute`, the entity docs/a.md at `line`. */
+function writeSmallBundle(out: string, commit: string, minute: number, line = 1): void {
+  const generatedAt = `2026-12-24T00:0${minute}:00-08:00`;
+  const head = { key: 'casxi-build', ref: commit, head: commit };
+  const core = JSON.stringify({
+    schema: 1, generatedAt, repos: [{ ...head, owner: 'casxi-lab', name: 'koine', url: 'https://github.com/casxi-lab/koine' }],
+    entities: [{ id: 'docs/a.md', kind: 'doc', title: 'a', src: { repo: 'casxi-build', path: 'docs/a.md', sha: commit, line } }], edges: [], diagnostics: [],
+  });
+  const files = [{ file: 'core.json', bytes: core.length, sha256: String(minute).repeat(64) }, { file: 'docs/a.json', bytes: 10, sha256: String(line).repeat(64) }];
+  writeFiles(out, {
+    'core.json': core, 'docs/a.json': `{"line":${line}}`,
+    'manifest.json': `${JSON.stringify({ schema: 1, generatedAt, buildHead: commit, repos: [head], files }, null, 2)}\n`,
+  });
+}
+/** A reading that writes the small bundle, made at `minute`; at the commit `other`, the entity stands a line lower. */
+const reader = (minute: number, other?: string): Reader => (commit, out, log) => {
+  writeSmallBundle(out, commit, minute, commit === other ? 2 : 1);
+  writeFileSync(log, `read ${commit}\n`);
+  return Promise.resolve(0);
+};
+
+/** The command's exit code and what it printed; `readers` in place of the extractors. */
+async function run(args: string[], readers?: { from: Reader; to: Reader }): Promise<{ code: number; out: string[]; err: string }> {
+  const out: string[] = [], err: string[] = [];
+  const said = [
+    vi.spyOn(console, 'log').mockImplementation((...x: unknown[]) => void out.push(x.join(' '))),
+    vi.spyOn(console, 'error').mockImplementation((...x: unknown[]) => void err.push(x.join(' '))),
+  ];
+  try {
+    return { code: await incremental(args, env, readers), out, err: err.join('\n') };
+  } finally {
+    for (const s of said) s.mockRestore();
+  }
+}
+/** The rows of the steps, without the heading and the differences (which are indented), each without its seconds. */
+const rows = (out: string[]) => out.slice(1).filter(l => !l.startsWith(' ')).map(l => l.split('\t').filter((_, i) => COLUMNS[i] !== 'from_s' && COLUMNS[i] !== 'to_s').join(' '));
+let works = 0;
+const newWork = () => join(tmp.dir, `work-${++works}`);
+const args = (work: string, ...more: string[]) => ['--rev', 'main', '--from-atlas', ATLAS, '--work', work, ...more];
+
+describe('the command line', () => {
+  it('needs --rev, --from-atlas and --work; 30 steps in one shard unless given', () => {
+    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w'])).toEqual({ rev: 'main', fromAtlas: '/a', work: '/w', steps: 30, shard: { index: 1, count: 1 } });
+    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--steps', '5', '--shard', '8/8'])).toMatchObject({ steps: 5, shard: { index: 8, count: 8 } });
+    const bad = (argv: string[], why: RegExp) => {
+      expect(() => parseIncrementalArgs(argv)).toThrow(UsageError);
+      expect(() => parseIncrementalArgs(argv)).toThrow(why);
+    };
+    bad(['--from-atlas', '/a', '--work', '/w'], /--rev is missing/);
+    bad(['--rev', 'main', '--work', '/w'], /--from-atlas is missing/);
+    bad(['--rev', 'main', '--from-atlas', '/a'], /--work is missing/);
+    for (const steps of ['0', '-1', 'x', '']) bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', `--steps=${steps}`], /expected a number from 1 on/);
+    for (const shard of ['0/8', '9/8', '1', '1/0']) bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--shard', shard], /expected <i>\/<n>, i from 1 to n/);
+    bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--case', 'x'], /--case/);
+  });
+});
+
+describe('the steps', () => {
+  it('are the last merges, oldest first; bundles that differ in the time only do not differ, and are removed', async () => {
+    const work = newWork();
+    const r = await run(args(work, '--steps', '2'), { from: reader(1), to: reader(2) });
+    expect(r.err).toBe('');
+    expect(r.code).toBe(0);
+    expect(r.out[0]).toBe(COLUMNS.join('\t'));
+    expect(rows(r.out)).toEqual([`1 ${merges[1]} - 0 0 0 0`, `2 ${merges[2]} - 0 0 0 0`]);
+    const step = join(work, `1-${merges[1].slice(0, 7)}`);
+    expect(['from', 'to', 'from.log', 'to.log'].map(f => existsSync(join(step, f)))).toEqual([false, false, true, true]);
+  });
+
+  it('are divided among the shards, each step in one', async () => {
+    const shard = async (i: number) => rows((await run(args(newWork(), '--steps', '3', '--shard', `${i}/2`), { from: reader(1), to: reader(1) })).out).map(l => l.split(' ')[1]);
+    expect(await shard(1)).toEqual([merges[0], merges[2]]);
+    expect(await shard(2)).toEqual([merges[1]]);
+  });
+
+  it('that differ count and show what differs, keep the bundles and end in 1; the steps after them are still read', async () => {
+    const work = newWork();
+    const r = await run(args(work, '--steps', '3'), { from: reader(1), to: reader(2, merges[1]) });
+    expect(r.code).toBe(1);
+    expect(rows(r.out)).toEqual([`1 ${merges[0]} - 0 0 0 0`, `2 ${merges[1]} - 1 0 0 3`, `3 ${merges[2]} - 0 0 0 0`]);
+    const shown = r.out.filter(l => l.startsWith(' ')).join('\n');
+    expect(shown).toContain('moved entities (1)');
+    expect(shown).toContain('  docs/a.json: differs from character 8 on\n    from "{\\"line\\":1}"\n    to   "{\\"line\\":2}"');
+    expect(shown).toContain('  core.json: differs from character ');
+    expect(['from', 'to'].map(side => existsSync(join(work, `2-${merges[1].slice(0, 7)}`, side, 'data', 'core.json')))).toEqual([true, true]);
+  });
+
+  it('end in 2 on a reading without a bundle, a work directory that is not empty, an unknown revision or too few merges', async () => {
+    const none = await run(args(newWork()).concat('--steps', '1'), { from: reader(1), to: () => Promise.resolve(2) });
+    expect([none.code, none.err]).toEqual([2, expect.stringMatching(/^step 1, to: [0-9a-f]{40} gave no bundle \(exit 2\); see .*to\.log$/)]);
+    const readers = { from: reader(1), to: reader(1) };
+    const full = newWork();
+    mkdirSync(full);
+    writeFileSync(join(full, 'x'), '');
+    const usage: [string[], string][] = [
+      [args(full), 'not a new or empty directory'],
+      [['--rev', 'none', '--from-atlas', ATLAS, '--work', newWork()], 'does not resolve to a commit'],
+      [args(newWork(), '--steps', '4'), 'has 3 merges on its first-parent chain'],
+    ];
+    for (const [argv, why] of usage) {
+      const r = await run(argv, readers);
+      expect([r.code, r.out]).toEqual([2, []]);
+      expect(r.err).toContain(why);
+      expect(r.err).toContain('usage: npm run -s incremental');
+    }
+  });
+
+  it('are read by the extractors: this one against itself gives no difference', async () => {
+    const r = await run(args(newWork(), '--steps', '1'));
+    expect(r.err).toBe('');
+    expect(rows(r.out)).toEqual([`1 ${merges[2]} - 0 0 0 0`]);
+    expect(r.code).toBe(0);
+  });
+});
+
+describe('the bytes of a bundle', () => {
+  it('are compared without the time it was made at, and with everything else', async () => {
+    const at = (name: string, minute: number, line: number) => {
+      const dir = join(tmp.dir, 'bytes', name);
+      writeSmallBundle(dir, 'a'.repeat(40), minute, line);
+      return bundleHashes(dir);
+    };
+    const one = await at('one', 1, 1);
+    expect([...one.keys()].sort()).toEqual(['core.json', 'docs/a.json', 'manifest.json']);
+    expect(await at('later', 2, 1)).toEqual(one);
+    const other = await at('other', 1, 2);
+    expect([...one].filter(([f, sha]) => other.get(f) !== sha).map(([f]) => f).sort()).toEqual(['core.json', 'docs/a.json', 'manifest.json']);
+  });
+});
+
+describe('the workflow incremental', () => {
+  interface Step { uses?: string; run?: string; with?: Record<string, unknown> }
+  interface Job { permissions: unknown; strategy: { 'fail-fast': unknown; matrix: { shard: number[] } }; steps: Step[] }
+  const text = readFileSync(new URL('../../../.github/workflows/incremental.yml', import.meta.url), 'utf8');
+  const workflow = readYaml(text, 'incremental.yml') as { on: Record<string, unknown>; jobs: Record<string, Job> };
+  const { compare } = workflow.jobs;
+  const runs = compare.steps.flatMap(s => (s.run !== undefined ? [s.run] : []));
+
+  it('runs by hand only, reads only, and pins its actions; no input is put into a script', () => {
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
+    expect(Object.keys(workflow.jobs)).toEqual(['compare']);
+    expect(compare.permissions).toEqual({ contents: 'read' });
+    const uses = compare.steps.flatMap(s => (s.uses !== undefined ? [s.uses] : []));
+    expect(uses.filter(u => !/^actions\/[a-z-]+@[0-9a-f]{40}$/.test(u))).toEqual([]);
+    expect(compare.steps[0].with).toEqual({ 'fetch-depth': 0, 'persist-credentials': false });
+    expect(runs.filter(r => r.includes('${{'))).toEqual([]);
+  });
+
+  it('gives each shard its part, one failing or not, and reads the repositories ci-extract reads', () => {
+    const { 'fail-fast': failFast, matrix } = compare.strategy;
+    expect(failFast).toBe(false);
+    expect(matrix.shard).toEqual(matrix.shard.map((_, i) => i + 1));
+    expect(runs.join('\n')).toContain(`--shard "$SHARD/${matrix.shard.length}"`);
+    expect(runs.join('\n')).toContain(`for key in ${CLONED.join(' ')}; do`);
+    expect(runs.join('\n')).toContain(githubCloneUrl('$key'));
+  });
+});

@@ -46,6 +46,7 @@ npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
+npm run -s incremental -- --rev <commit> --from-atlas <dir> --work <dir>  # another checkout's extractor against this one, over main's last merges (below)
 npm run -s record:heads -- [--data <dir>] [--repo <koine clone>]  # every record of a bundle against its front matter (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -318,7 +319,7 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   table give of a project has the default mark.
 - A record's artifact pinned to a commit is checked at that commit only when the commit is
   reachable from the head read for its repository (`origin/main`, the `--ref` revision, or koine's
-  HEAD with `--worktree`; `git merge-base --is-ancestor`, once per commit). A commit that head does
+  HEAD with `--worktree`; one `git rev-list` of that head per repository). A commit that head does
   not reach is treated like one the repository does not have, whether or not the clone still holds
   the object (history rewritten since, a branch never merged), so a fresh clone and an old one give the
   same bundle: the pin front matter writes stays (`artifact-unconfirmed`, above); in a record without
@@ -1488,6 +1489,29 @@ npm run -s diff -- --from rev=origin/main --from-atlas /path/to/main-worktree/at
   unreadable or not of a bundle's shape); 3 on any other failure, as for `npm run query`.
 - Time: comparing two bundles of about 11,400 entities (`core.json` about 19 MB) takes about 1.2 s;
   each extraction as long as `npm run sync`.
+
+`npm run incremental` (`ci/incremental.ts`; koine/0.4/A00/T02) checks that a change to the extractor leaves
+its output as it was: it reads koine at each of the last `--steps` merges (default 30) of `--rev`'s first-parent
+chain with the extractor of another checkout and with this one's, and compares the two bundles, their entities,
+edges and diagnostics as `npm run diff` does and every file byte for byte:
+
+```sh
+npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main-worktree/atlas --work /path/to/scratch/incremental
+```
+
+- `--from-atlas` and `--work` are as for `npm run diff`, as are the repositories read and the ledger export, one
+  per step for both sides. `--shard <i>/<n>` takes every n-th step, from the i-th on.
+- Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json` and `manifest.json`,
+  and with it the SHA-256 the manifest gives of `core.json`.
+- One line per step, tab-separated: the step, the commit, the ledger export, the seconds of each reading (`from_s`,
+  `to_s`), and how many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
+  After a step that differs come the first of its differences, and its two bundles stay in
+  `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
+  `from.log` and `to.log` there.
+- Exit status: 0 when no step differs; 1 when one does; 2 on a usage error (also fewer merges than `--steps`) or when
+  a reading gives no bundle; 3 on any other failure, as for `npm run query`.
+- `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps and the
+  commit whose extractor is the other one) in eight shards, with the public repositories only, as `npm run ci-extract`.
 
 The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
 each place where the old reading of a table and the field written for it differ: the list each
