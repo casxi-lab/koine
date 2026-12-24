@@ -595,8 +595,12 @@ export function join(input: JoinInput): JoinOutput {
     marks.set(w.id, w.work === 'CANCELLED' ? 'column' : 'derived', 'work');
     marks.set(w.id, 'derived', 'result');
     // Cancelled by the plan of the commit read: without a row, and on a stage of a switched project with one too, as the
-    // export lists a cancelled task the ledger has events of (0.3's DD-428; `stage-status-cancelled`, info, says so).
-    if (w.kind === 'task' && w.work === 'CANCELLED' && (!s || ledgerVersion(w.version))) continue;
+    // export lists a cancelled task the ledger has events of (0.3's DD-428; `stage-status-cancelled`, info, says so). What
+    // T56 says it waits for stays in its ledger mark (markLedger); the active slots below, which mark it, leave it out.
+    if (w.kind === 'task' && w.work === 'CANCELLED' && (!s || ledgerVersion(w.version))) {
+      if (ledgerVersion(w.version)) marks.set(w.id, 'ledger', 'wait');
+      continue;
+    }
     if (!s) {
       if (frozen.has(w.version)) archivedMissing.push(w.id);
       else if (ledgerVersion(w.version)) {
