@@ -77,7 +77,8 @@ describe('the cases', () => {
       const [parents, subject, late] = git(dir, 'show', '-s', '--format=%P%n%s%n%ct', commit).split('\n');
       const [parent, side] = parents.split(' ');
       expect([parent, git(dir, 'rev-parse', `${side}^{tree}`)]).toEqual([on, git(dir, 'rev-parse', `${commit}^{tree}`)]);
-      expect(subject).toMatch(new RegExp(`^Merge pull request #9000\\d from casxi-lab/docs/case-${name}$`));
+      // The next number: koine's last merge is of #1, krepi has none.
+      expect(subject).toBe(`Merge pull request #${repository === 'krepi' ? 1 : 2} from casxi-lab/docs/case-${name}`);
       expect(Number(late) - Number(git(dir, 'show', '-s', '--format=%ct', on))).toBe(60);
     }
     expect(changed).toEqual(Object.fromEntries(ROWS.slice(0, -1).map(([name, , , path]) => [name, `${STATUS[name] ?? 'M'}\t${path}`])));

@@ -3,14 +3,17 @@
 // the repository and the file. What each does to the file is in EDITS.
 //
 // Each is what main would be after one pull request: a merge commit on the base with the change as its other parent, a
-// minute after the base. No branch has them, but their objects are written to the repository that is read (git gc removes
-// them), so the repositories are clones of the command's own, as those of .github/workflows/incremental.yml.
+// minute after the base. Its number is the next after those merged there, the same for each case of a repository, as each
+// is on the base alone: old records are read against the highest merged number (extractor/sources/records.ts), and one far
+// above it has them all read again, which no merge does. No branch has the commits, but their objects are written to the
+// repository that is read (git gc removes them), so the repositories are clones of the command's own, as those of
+// .github/workflows/incremental.yml.
 //
 // The row `ledger` changes no file: the `ledger` branch goes one export forward (incremental.ts reads it at two).
 
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import type { GitRepo } from '../extractor/lib/git.ts';
+import { parsePr, type GitRepo } from '../extractor/lib/git.ts';
 import { readTsv } from '../extractor/lib/tsv.ts';
 
 export const CASES_TABLE = 'progress/data/koine-0.4/a00-t02-cases.tsv';
@@ -63,14 +66,20 @@ export async function makeCases(koine: GitRepo, base: string, other: (key: strin
     const before = await at.repo.readFile(at.head, from);
     const after = before === undefined ? undefined : edit(before);
     if (before === undefined || after === before) throw new Error(`the case ${name}: ${from} of ${keys[i]} is not there, or has nothing to change`);
-    out.push({ name, repository: at.repo.key, commit: await commitOf(at.repo, at.head, { name, n: i + 1, path: paths[i], text: after }, join(dir, name)) });
+    out.push({ name, repository: at.repo.key, commit: await commitOf(at.repo, at.head, { name, path: paths[i], text: after }, join(dir, name)) });
   }
   return out;
 }
 
+/** The number of the pull request merged after `head`: one more than the highest on its first-parent chain. */
+async function nextPr(repo: GitRepo, head: string): Promise<number> {
+  const subjects = (await repo.run(['log', '--first-parent', '--format=%s', '--end-of-options', head])).split('\n');
+  return Math.max(0, ...subjects.map(s => parsePr(s)?.number ?? 0)) + 1;
+}
+
 /** The merge on `base` of the pull request that gives the file `path` the text `text` (undefined: none). */
-async function commitOf(repo: GitRepo, base: string, { name, n, path, text }: { name: string; n: number; path: string; text: string | undefined }, index: string): Promise<string> {
-  const at = await repo.commit(base);
+async function commitOf(repo: GitRepo, base: string, { name, path, text }: { name: string; path: string; text: string | undefined }, index: string): Promise<string> {
+  const [at, n] = await Promise.all([repo.commit(base), nextPr(repo, base)]);
   if (!at) throw new Error(`${base} is no commit of ${repo.dir}`);
   const who = { NAME: 'incremental', EMAIL: 'incremental@invalid', DATE: `${at.ct + 60} +0000` };
   const env: NodeJS.ProcessEnv = {
@@ -83,5 +92,5 @@ async function commitOf(repo: GitRepo, base: string, { name, n, path, text }: { 
   else git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`]);
   const tree = git(['write-tree']), title = `docs(koine): ${name}`;
   const change = git(['commit-tree', tree, '-p', base, '-m', title]);
-  return git(['commit-tree', tree, '-p', base, '-p', change, '-m', `Merge pull request #${90_000 + n} from casxi-lab/docs/case-${name}`, '-m', title]);
+  return git(['commit-tree', tree, '-p', base, '-p', change, '-m', `Merge pull request #${n} from casxi-lab/docs/case-${name}`, '-m', title]);
 }

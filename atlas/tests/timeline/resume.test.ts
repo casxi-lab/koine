@@ -86,10 +86,12 @@ const LOG = [
 function plain(r: Replay, counter: OldReadingCount[]): unknown {
   const permits = (m: Map<string, Permit>) => [...m].map(([id, p]) => [id, p.reason, p.file, p.project]);
   const { rowPermits, prPermits, statePermits, prs, pages, rows, ...rest } = r;
-  return structuredClone({
-    ...rest, text: JSON.stringify(rest), pages: [...pages], rows: [...rows], prs: prs.map(p => ({ ...p, stages: [...p.stages] })),
+  const all = {
+    ...rest, pages: [...pages], rows: [...rows], prs: prs.map(p => ({ ...p, stages: [...p.stages] })),
     permits: [rowPermits, prPermits, statePermits].map(permits), calls: new OldReading([], counter).counts().map(c => ({ ...c, files: [...c.files] })),
-  });
+  };
+  // The text has the order of the keys too, of every part.
+  return structuredClone({ ...all, text: JSON.stringify(all) });
 }
 const OPTS = { lastDay: '2025-12-20' };
 async function whole(log: GitCommit[], exports = EXPORTS): Promise<unknown> {

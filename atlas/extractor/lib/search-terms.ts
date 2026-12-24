@@ -112,15 +112,15 @@ const UNITS = 2 ** 24;
 /** Room for the units of one text: their dfs, and whether each is kept. Used within one call. */
 const scratch = { dfs: new Float64Array(0), keep: new Uint8Array(0) };
 
-/** Where a unit of a stretch of CJK characters stands: it has a unit of the same stretch before it, after it. */
+/** Where a unit of a stretch stands: it has a unit of the same stretch before it, after it. */
 const LEFT = 1, RIGHT = 2;
 /** From here on the code of a unit that is a whole piece: its cost is added. */
 const WORD = 4;
 
 /**
  * The choice `selectPieces` makes for one text that is over its limit. A unit is what is kept or left out: a whole piece,
- * or a bigram of a CJK stretch. For a text of a session (extractor/session.ts) the choice is made again in every run, as
- * the dfs change with every document; what does not change is kept here:
+ * or a bigram of a stretch (`stretchOf`). For a text of a session (extractor/session.ts) the choice is made again in
+ * every run, as the dfs change with every document; what does not change is kept here:
  * - of each unit after the lead, its cost (`codes`);
  * - the order the units had last, by df and then in text order. No two units are equal in it, so there is one order for
  *   given dfs, wherever sorting starts from: from the last one there are few to move;
@@ -128,8 +128,8 @@ const WORD = 4;
  * So the text is that of a new choice with the same dfs, and there is no case in which it must be thrown away.
  */
 export class PieceChoice {
-  /** The leading pieces, all kept: how many, how many terms they have, and their bytes. */
-  private readonly lead: { pieces: number; terms: number; bytes: number };
+  /** The leading pieces, all kept: how many, how many units they have, and their bytes. */
+  private readonly lead: { pieces: number; units: number; bytes: number };
   /** Of each unit after the lead: LEFT and RIGHT, or WORD and its cost, at most one more than the limit. */
   private readonly codes: Uint16Array | Uint32Array;
   private order?: Uint16Array | Uint32Array;
@@ -137,17 +137,18 @@ export class PieceChoice {
 
   /** `pieces` make more than `limit` bytes. */
   constructor(pieces: readonly string[], private readonly limit: number, lead: number) {
-    let bytes = 0, i = 0, terms = 0;
+    let bytes = 0, i = 0, units = 0;
     for (; i < pieces.length; i++) {
       const n = utf8Length(pieces[i]) + (i > 0 ? 1 : 0);
       if (bytes + n > limit * lead) break;
       bytes += n;
-      terms += units(pieces[i]);
+      units += (stretchOf(pieces[i])?.length ?? 2) - 1;
     }
-    this.lead = { pieces: i, terms, bytes };
+    this.lead = { pieces: i, units, bytes };
     const codes: number[] = [];
     for (const p of pieces.slice(i)) {
-      if (isStretch(p)) for (let k = 0, n = units(p); k < n; k++) codes.push((k > 0 ? LEFT : 0) | (k + 1 < n ? RIGHT : 0));
+      const chars = stretchOf(p);
+      if (chars) for (let k = 0, n = chars.length - 1; k < n; k++) codes.push((k > 0 ? LEFT : 0) | (k + 1 < n ? RIGHT : 0));
       else codes.push(WORD + Math.min(utf8Length(p) + 1, limit + 1));
     }
     this.codes = limit + 1 + WORD < 2 ** 16 ? Uint16Array.from(codes) : Uint32Array.from(codes);
@@ -158,13 +159,13 @@ export class PieceChoice {
     return this.codes.byteLength + (this.order?.byteLength ?? 0) + (this.kept?.units.byteLength ?? 0) + (this.kept?.text.length ?? 0);
   }
 
-  /** The kept pieces joined by spaces, for `df` of a term's place; `pieces` gives the pieces the choice was made for. */
+  /** The kept pieces joined by spaces, for `df` of a unit's place; `pieces` gives the pieces the choice was made for. */
   text(df: (place: number) => number, pieces: () => readonly string[]): string {
     const { codes, lead, limit } = this;
     const n = codes.length;
     if (scratch.keep.length < n) Object.assign(scratch, { dfs: new Float64Array(2 * n), keep: new Uint8Array(2 * n) });
     const { dfs, keep } = scratch;
-    for (let u = 0; u < n; u++) dfs[u] = df(lead.terms + u);
+    for (let u = 0; u < n; u++) dfs[u] = df(lead.units + u);
     const order = this.order = sorted(this.order, n, dfs);
     keep.fill(0, 0, n);
     let bytes = lead.bytes;
@@ -193,28 +194,46 @@ export class PieceChoice {
     const out = pieces.slice(0, this.lead.pieces);
     let u = 0;
     for (const p of pieces.slice(this.lead.pieces)) {
-      const n = units(p);
-      if (!isStretch(p)) {
-        if (keep[u] === 1) out.push(p);
-      } else {
-        for (let a = 0; a < n; a++) {
-          if (keep[u + a] !== 1) continue;
-          let b = a;
-          while (b + 1 < n && keep[u + b + 1] === 1) b++;
-          out.push(p.slice(a, b + 2));
-          a = b;
-        }
+      const chars = stretchOf(p);
+      if (!chars) {
+        if (keep[u++] === 1) out.push(p);
+        continue;
+      }
+      const n = chars.length - 1;
+      for (let a = 0; a < n; a++) {
+        if (keep[u + a] !== 1) continue;
+        let b = a;
+        while (b + 1 < n && keep[u + b + 1] === 1) b++;
+        out.push(chars.slice(a, b + 2).join(''));
+        a = b;
       }
       u += n;
     }
+    // The costs are those of CJK characters, of three bytes: a stretch with one of four may be longer.
+    while (out.length > 0 && piecesBytes(out) > this.limit) out.pop();
     return out.join(' ');
   }
 }
 
-/** Whether a piece is a stretch of CJK characters, which TOKEN gives as single UTF-16 units. */
-const isStretch = (piece: string): boolean => piece.length > 1 && CJK.test(piece[0]);
-/** How many terms a piece has. */
-const units = (piece: string): number => (isStretch(piece) ? piece.length - 1 : 1);
+/**
+ * The characters of a piece that is a stretch, of which bigrams are kept or left out; undefined for one that is kept or
+ * left out whole. Not only CJK runs are: the range of CJK that begins with U+8C48 has the surrogates in it, so a word whose
+ * first character is beyond the BMP (`𝔽₇`) passes for one, here as in `tokenize` and `TermSet`.
+ */
+function stretchOf(piece: string): string[] | undefined {
+  if (piece.length < 2 || !CJK.test(piece[0])) return undefined;
+  const chars = Array.from(piece);
+  return chars.length > 1 ? chars : undefined;
+}
+
+/**
+ * The terms of the units of a piece, whose dfs `PieceChoice` asks for. They are those `tokenize` gives, but for a stretch
+ * that has a character of another script after a CJK one, which `tokenize` takes apart there.
+ */
+export function unitTerms(piece: string): string[] {
+  const chars = stretchOf(piece);
+  return chars ? chars.slice(1).map((c, k) => chars[k] + c) : [piece];
+}
 
 /** The numbers below `n` by `dfs`, then by themselves; `last` is an order of them to start from. */
 function sorted(last: Uint16Array | Uint32Array | undefined, n: number, dfs: Float64Array): Uint16Array | Uint32Array {
@@ -245,11 +264,11 @@ function sorted(last: Uint16Array | Uint32Array | undefined, n: number, dfs: Flo
  * one CJK stretch are re-joined where adjacent, so the pieces yield exactly the kept terms.
  * Rare terms are what a search for one document types; common ones match many documents anyway,
  * and the site's partial matching (two thirds of the query terms) covers a dropped common one.
- * `df` is given the term and its place among the terms of `pieces` (each is there once: `pieces.flatMap(tokenize)`).
+ * `df` is given the term and its place among those of `pieces` (`pieces.flatMap(unitTerms)`).
  */
 export function selectPieces(pieces: readonly string[], limit: number, df: (term: string, place: number) => number, lead = LEAD): string[] {
   if (piecesBytes(pieces) <= limit) return [...pieces];
-  const terms = pieces.flatMap(tokenize);
+  const terms = pieces.flatMap(unitTerms);
   const text = new PieceChoice(pieces, limit, lead).text(place => df(terms[place], place), () => pieces);
   return text === '' ? [] : text.split(' ');
 }

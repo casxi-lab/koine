@@ -53,9 +53,15 @@ export interface KeptReplay {
 type KeptPermit = [id: string, reason: OldReason, file: string, project: string | undefined];
 type Asked = [project: string, stage: string, ct: number, blob: string | undefined, commit: string | undefined];
 
+/**
+ * An entry of `Replay.prs` or `Replay.plain` with the SHA of its commit in the commit's place, where `fill` puts the log's:
+ * so its keys keep their order.
+ */
+type BySha<T> = Omit<T, 'commit'> & { commit: string };
+
 /** What `KeptReplay.stored` is written from. */
 interface Stored {
-  out: Omit<Replay, 'rowPermits' | 'prPermits' | 'statePermits' | 'prs' | 'plain'> & { prs: Omit<Replay['prs'][number], 'commit'>[]; plain: Omit<Replay['plain'][number], 'commit'>[] };
+  out: Omit<Replay, 'rowPermits' | 'prPermits' | 'statePermits' | 'prs' | 'plain'> & { prs: BySha<Replay['prs'][number]>[]; plain: BySha<Replay['plain'][number]>[] };
   permits: Record<'rowPermits' | 'prPermits' | 'statePermits', KeptPermit[]>;
   pages: [path: string, snap: PageSnapshot][];
   held: ReplayState['held'];
@@ -87,7 +93,7 @@ export async function resumeReplay(log: readonly GitCommit[], io: ReplayIO, opts
     save(switched) {
       const { rowPermits, prPermits, statePermits, prs, plain, ...rest } = state.out;
       const stored: Stored = {
-        out: { ...rest, prs: prs.map(({ commit: _, ...p }) => p), plain: plain.map(({ when }) => ({ when })) },
+        out: { ...rest, prs: prs.map(p => ({ ...p, commit: p.commit.sha })), plain: plain.map(p => ({ ...p, commit: p.commit.sha })) },
         permits: { rowPermits: permitsOf(rowPermits), prPermits: permitsOf(prPermits), statePermits: permitsOf(statePermits) },
         pages: [...state.union.pages].map(([path, { snap }]) => [path, snap]),
         held: state.held, switched: new Map(switched), counts, asked,
@@ -120,8 +126,8 @@ function fill(state: ReplayState, stored: Stored, log: readonly GitCommit[]): vo
   // The leaves are given anew by `save`; until then they are only kept.
   const permits = (of: KeptPermit[]) => new Map(of.map(([id, reason, file, project]) => [id, new Permit(reason, file, project, [])]));
   Object.assign(state.out, rest, {
-    prs: prs.map(p => ({ ...p, commit: commitOf.get(p.when.commit)! })),
-    plain: plain.map(p => ({ ...p, commit: commitOf.get(p.when.commit)! })),
+    prs: prs.map(p => ({ ...p, commit: commitOf.get(p.commit)! })),
+    plain: plain.map(p => ({ ...p, commit: commitOf.get(p.commit)! })),
     rowPermits: permits(stored.permits.rowPermits), prPermits: permits(stored.permits.prPermits), statePermits: permits(stored.permits.statePermits),
   } satisfies Partial<Replay>);
   for (const [path, snap] of stored.pages) state.union.set(path, snap);

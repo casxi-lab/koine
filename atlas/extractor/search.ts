@@ -25,7 +25,7 @@
 
 import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
 import { remember } from './lib/memory.ts';
-import { LEAD, PieceChoice, termPieces, tokenize, utf8Length } from './lib/search-terms.ts';
+import { LEAD, PieceChoice, piecesBytes, termPieces, tokenize, unitTerms } from './lib/search-terms.ts';
 
 /**
  * Upper bound of the compacted text of one search document (UTF-8 bytes), by kind. History records
@@ -72,15 +72,22 @@ export function searchPlain(md: string): string {
     .trim();
 }
 
-interface Draft { readonly text: string; readonly terms: Uint32Array }
+interface Draft {
+  readonly text: string;
+  /** The numbers of its terms, each once: what it counts for in the document frequencies. */
+  readonly terms: Uint32Array;
+  /** The numbers of the terms it is cut by (`unitTerms`); `terms` itself where they are the same, as they nearly always are. */
+  readonly units: Uint32Array;
+}
 
 /**
  * The text `parts` make, compacted without the terms of `exclude`: its pieces (lib/search-terms.ts `termPieces`; none has a
- * space) joined by spaces, and the numbers of their terms, of which each is there once. Nobody changes them (lib/memory.ts).
+ * space) joined by spaces, with the numbers of their terms. Nobody changes them (lib/memory.ts).
  */
 const draftOf = (parts: readonly string[], exclude: readonly string[]): Draft => remember('search', [...parts, '', ...exclude], () => {
   const pieces = termPieces(parts.join(' '), exclude);
-  return { text: pieces.join(' '), terms: Uint32Array.from(pieces.flatMap(tokenize).map(numberOf)) };
+  const terms = Uint32Array.from([...new Set(pieces.flatMap(tokenize))].map(numberOf)), units = Uint32Array.from(pieces.flatMap(unitTerms).map(numberOf));
+  return { text: pieces.join(' '), terms, units: units.length === terms.length && units.every((n, i) => n === terms[i]) ? terms : units };
 });
 
 /** The number of each term seen in this process, so that counting the documents of every term is adding in an array. */
@@ -96,11 +103,11 @@ const CHOICES = new WeakMap<Draft, { limit: number; choice?: PieceChoice }>();
 
 /** The text of `draft` cut to `limit` bytes, for the document frequencies `df` by the numbers of the terms. */
 function cut(draft: Draft, limit: number, df: Uint32Array): string {
-  const { text, terms } = draft;
+  const { text, units } = draft;
   const pieces = () => text.split(' ');
   let had = CHOICES.get(draft);
-  if (had?.limit !== limit) CHOICES.set(draft, had = { limit, ...(utf8Length(text) > limit ? { choice: new PieceChoice(pieces(), limit, LEAD) } : {}) });
-  return had.choice ? had.choice.text(place => df[terms[place]], pieces) : text;
+  if (had?.limit !== limit) CHOICES.set(draft, had = { limit, ...(piecesBytes(pieces()) > limit ? { choice: new PieceChoice(pieces(), limit, LEAD) } : {}) });
+  return had.choice ? had.choice.text(place => df[units[place]], pieces) : text;
 }
 
 /** The bytes held for the choices of `drafts`, values remembered as `search`, and how many terms have a number. */

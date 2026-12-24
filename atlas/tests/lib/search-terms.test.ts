@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Criterion, Decision, Entity, HistoryRecord, Project, SearchDoc, Task } from '../../shared/model.ts';
 import {
-  compactTerms, PieceChoice, piecesBytes, selectPieces, termPieces, tokenize, utf8Length,
+  CJK, compactTerms, PieceChoice, piecesBytes, selectPieces, termPieces, tokenize, unitTerms, utf8Length,
 } from '../../extractor/lib/search-terms.ts';
 import { buildSearch, buildSearchDocs, RECORD_TEXT, searchPlain, titleOnly } from '../../extractor/search.ts';
 
@@ -78,51 +78,98 @@ describe('selectPieces', () => {
   });
 });
 
-describe('PieceChoice', () => {
-  /** The terms of `pieces` cut to `limit` by the rule as it is written, one term at a time: what is kept is measured anew. */
-  const byRule = (pieces: string[], limit: number, dfs: number[], lead: number): string => {
-    const units = pieces.flatMap((p, piece) => tokenize(p).map((term, pos) => ({ piece, pos, term })));
-    const kept = new Set<number>();
-    const text = () => pieces.flatMap((p, piece) => {
-      const own = units.flatMap((u, i) => (u.piece === piece && kept.has(i) ? [u] : [])), out: string[] = [];
-      own.forEach((u, i) => {
-        if (i > 0 && own[i - 1].pos === u.pos - 1) out[out.length - 1] += u.term.slice(1);
-        else out.push(u.term);
-      });
-      return out;
-    }).join(' ');
-    let n = 0;
-    while (n < pieces.length && utf8Length(pieces.slice(0, n + 1).join(' ')) <= limit * lead) n++;
-    units.forEach((u, i) => { if (u.piece < n) kept.add(i); });
-    const start = kept.size;
-    // Without a lead the first piece's space is counted too, as every other's is.
-    const over = () => utf8Length(text()) + (start === 0 ? 1 : 0) > limit;
-    for (const i of units.map((_, k) => k).slice(start).sort((a, b) => dfs[a] - dfs[b] || a - b)) {
-      kept.add(i);
-      if (over()) kept.delete(i);
+/** `selectPieces` as it was before PieceChoice (koine@32510f131), word for word: the standard for every choice. */
+function asItWas(pieces: readonly string[], limit: number, df: (term: string) => number, lead = 0.35): string[] {
+  if (piecesBytes(pieces) <= limit) return [...pieces];
+  const chars = pieces.map(p => Array.from(p));
+  const isRun = chars.map(c => c.length > 1 && CJK.test(c[0]));
+  const keep = chars.map((c, i) => new Array<boolean>(isRun[i] ? c.length - 1 : 1).fill(false));
+  let bytes = 0;
+  let i = 0;
+  for (; i < pieces.length; i++) {
+    const n = utf8Length(pieces[i]) + (i > 0 ? 1 : 0);
+    if (bytes + n > limit * lead) break;
+    bytes += n;
+    keep[i].fill(true);
+  }
+  const units: { piece: number; pos: number; df: number; order: number }[] = [];
+  for (let j = i; j < pieces.length; j++) {
+    if (isRun[j]) for (let k = 0; k + 1 < chars[j].length; k++) units.push({ piece: j, pos: k, df: df(chars[j][k] + chars[j][k + 1]), order: units.length });
+    else units.push({ piece: j, pos: 0, df: df(pieces[j]), order: units.length });
+  }
+  units.sort((a, b) => a.df - b.df || a.order - b.order);
+  for (const u of units) {
+    let cost: number;
+    if (isRun[u.piece]) {
+      const k = keep[u.piece];
+      const left = u.pos > 0 && k[u.pos - 1], right = u.pos + 1 < k.length && k[u.pos + 1];
+      cost = left && right ? -1 : left || right ? 3 : 7;
+    } else {
+      cost = utf8Length(pieces[u.piece]) + 1;
     }
-    return text();
-  };
+    if (bytes + cost > limit) continue;
+    bytes += cost;
+    keep[u.piece][u.pos] = true;
+  }
+  const out: string[] = [];
+  pieces.forEach((p, j) => {
+    const k = keep[j];
+    if (!isRun[j]) {
+      if (k[0]) out.push(p);
+      return;
+    }
+    for (let a = 0; a < k.length; a++) {
+      if (!k[a]) continue;
+      let b = a;
+      while (b + 1 < k.length && k[b + 1]) b++;
+      out.push(chars[j].slice(a, b + 2).join(''));
+      a = b;
+    }
+  });
+  while (out.length > 0 && piecesBytes(out) > limit) out.pop();
+  return out;
+}
 
-  it('chooses by the rule, and again as a new choice does when the dfs have changed', () => {
+describe('PieceChoice', () => {
+  // A letter beyond the BMP is no CJK character, but CJK finds its surrogate: one alone is a piece kept whole, and a word
+  // that begins with one is a stretch, which may be longer than its cost says.
+  const cuts: [name: string, text: string, limit: number, dfs: Record<string, number>, want: string][] = [
+    ['a letter beyond the BMP', '𝔽 p', 5, { '𝔽': 1, p: 6 }, '𝔽'],
+    ['one with a digit', '在 𝔽₇ 上 x⁷ 的根', 16, { '𝔽₇': 1, 上: 2, '的根': 3 }, '在 𝔽₇ 上'],
+    ['a stretch of them', 'a 𝔽𝔾 b', 8, { '𝔽𝔾': 1 }, 'a'],
+    ['a stretch with another script in it', 'c 𝔽七 𝔽七ab 八九十', 20, { '七a': 1, 七: 9, '九十': 2 }, 'c 七ab 九十'],
+  ];
+  it.each(cuts)('cuts %s as before', (_, text, limit, dfs, want) => {
+    const pieces = termPieces(text), df = (t: string) => dfs[t] ?? 9;
+    expect(asItWas(pieces, limit, df).join(' ')).toBe(want);
+    expect(selectPieces(pieces, limit, df).join(' ')).toBe(want);
+  });
+
+  it('chooses as before, and again as a new choice does when the dfs have changed', () => {
     let seed = 7;
-    const random = (n: number) => (seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31) % n;
-    const chars = '计划任务仓库初始化提交记录规格元数据生效审查批准合并时间线索引', words = ['alpha', 'krepi', 't02', 'é', 'longer'];
-    for (let round = 0; round < 30; round++) {
-      const text = Array.from({ length: 30 }, () => (random(3) > 0 ? Array.from({ length: 1 + random(8) }, () => chars[random(chars.length)]).join('') : `${words[random(words.length)]}${random(30)}`)).join(' ');
+    const random = (n: number) => Math.floor(((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647) * n);
+    const cjk = Array.from('计划任务仓库初始化提交记录规格元数据生效审查批准合并时间线索引'), words = ['alpha', 'krepi', 't02', 'é', 'longer', 'x⁷', 't³', '7x', '𝔽'];
+    const odd = [...cjk.slice(0, 6), ...Array.from('𝔽𝔾𝕂₇⁷³x7aé々〇豈가ꀀ𠀀')];
+    const run = (from: readonly string[], n: number) => Array.from({ length: 1 + random(n) }, () => from[random(from.length)]).join('');
+    let cut = 0;
+    for (let round = 0; round < 80; round++) {
+      const text = Array.from({ length: 30 }, () => [() => run(cjk, 8), () => run(cjk, 8), () => run(odd, 6), () => `${words[random(words.length)]}${random(3) > 0 ? random(30) : ''}`][random(4)]()).join(' ');
       const pieces = termPieces(text), limit = 40 + random(120), lead = [0.35, 0, 0.8][round % 3];
       if (piecesBytes(pieces) <= limit) continue;
-      const dfs = pieces.flatMap(tokenize).map(() => 1 + random(9));
+      cut++;
+      const terms = pieces.flatMap(unitTerms);
+      // Few values: most terms have the df of others.
+      const dfs = new Map(terms.map(t => [t, 1 + random(4)]));
       const choice = new PieceChoice(pieces, limit, lead);
       // Few changes, then many: the last order is sorted on, or dropped.
       for (const changes of [0, 1, 3, 3, 100, 0]) {
-        for (let i = 0; i < changes; i++) dfs[random(dfs.length)] = 1 + random(9);
-        const got = choice.text(place => dfs[place], () => pieces);
-        expect(got).toBe(new PieceChoice(pieces, limit, lead).text(place => dfs[place], () => pieces));
-        expect(got).toBe(byRule(pieces, limit, dfs, lead));
-        expect(selectPieces(pieces, limit, (_, place) => dfs[place], lead).join(' ')).toBe(got);
+        for (let i = 0; i < changes; i++) dfs.set(terms[random(terms.length)], 1 + random(4));
+        const want = asItWas(pieces, limit, t => dfs.get(t)!, lead);
+        expect(choice.text(place => dfs.get(terms[place])!, () => pieces)).toBe(want.join(' '));
+        expect(selectPieces(pieces, limit, t => dfs.get(t)!, lead)).toEqual(want);
       }
     }
+    expect(cut).toBeGreaterThan(50);
   });
 
   it('gives the text it gave without making it again when the same terms are kept', () => {
@@ -167,6 +214,17 @@ describe('search documents', () => {
     expect(by.get('plans/x.md')!.text).toContain('计划正文');
     // project comes from core.json, not the search documents.
     expect(docs.every(d => d.project === undefined)).toBe(true);
+  });
+
+  it('counts the documents of each term as before, whatever the characters', () => {
+    // Terms a text is cut by that no text is found by (七a: 七 and ab are), and terms found twice in one text (ab).
+    const part = (i: number) => `𝔽七ab${i % 7} ab x⁷ t${i % 11} 𝔽₇𝔾 r${i} 第${String.fromCharCode(0x4e00 + i * 7)}项${String.fromCharCode(0x4e00 + i * 13)}`;
+    const docs = Array.from({ length: 12 }, (_, d) => ({ id: `docs/${d}.md`, kind: 'doc' as const, title: `d${d}`, text: Array.from({ length: 120 + d * 9 }, (_x, i) => part(i * (d + 1))).join('；') }));
+    const drafts = docs.map(d => termPieces(d.text, [d.id, d.title])), df = new Map<string, number>();
+    for (const pieces of drafts) for (const t of new Set(pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+    const want = drafts.map(pieces => asItWas(pieces, 2048, t => df.get(t) ?? 0).join(' '));
+    expect(want.filter((text, i) => text !== drafts[i].join(' ')).length).toBeGreaterThan(5);
+    expect(buildSearchDocs([], docs).map(d => d.text)).toEqual(want);
   });
 
   it('caps history records at a fixed 1024 bytes, whatever the budget', () => {
