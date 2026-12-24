@@ -1,76 +1,50 @@
-# atlas/ 的 e2e 冒烟（OD-D459）：atlas/docs/design.md“5. Quality gates”中的一条，各路由在 390×844 与 1440×900、
-# 明暗两种下渲染、无控制台错误，即 atlas/e2e/smoke.spec.ts；另跑刷新按钮的 refresh.spec.ts 与实时通道的 live.spec.ts
-# （koine/0.4/A00/T01 D5），都在夹具数据包上运行；其余 e2e 用例多照真数据包写，只在本机运行。
-# 不是必需检查：规则集只要求作业 check（ADR-0086），本工作流的失败只显示、不挡合并。
-# 触发同 atlas-image.yml：改 atlas/、本文件或 docs/governance/metadata.md（夹具写入程序从它读编号的文法）的
-# PR，与推送到 main 的这类提交。同一 PR 的新推送取消旧 head 的运行；main 上按提交分组、不取消。
-# 数据包：检出中没有 atlas/public/data（不入库），先以 npm run -s fixture（scripts/write-fixture-bundle.ts）写夹具，
-# e2e/global-setup.ts 见已有 core.json 不再写：Playwright 先起开发服务器、后跑 global-setup，vite 在启动时记下
-# public/ 中的文件，之后新写的文件要靠文件监视补上，补不上时 /data/core.json 为 404。
-# 1 个 worker（runner 2 核，Playwright 在 CI 上建议 1 个），浏览器只装 chromium 的 headless shell，不缓存。
-# 失败或被取消（如作业超时）时上传 Playwright 的报告与输出目录（含截图），保留 7 天。
-# action 按完整提交 SHA 钉住，注释写版本。
+# 探测（koine/0.4/A05/T05，不合并）：在夹具数据包上把 atlas/e2e/ 的全部用例跑一遍，取每例的结果。
 name: e2e
 
 on:
   pull_request:
     paths: ['atlas/**', '.github/workflows/e2e.yml', 'docs/governance/metadata.md']
-  push:
-    branches: [main]
-    paths: ['atlas/**', '.github/workflows/e2e.yml', 'docs/governance/metadata.md']
 
 permissions:
   contents: read
 
-# 同一 PR 的新推送取消旧 head 的运行；main 上的运行不取消。
 concurrency:
   group: e2e-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
-# bash 以 -eo pipefail 运行每一步。
 defaults:
   run:
     shell: bash
     working-directory: atlas
 
 jobs:
-  smoke:
-    name: e2e-smoke
+  all:
+    name: e2e-all ${{ matrix.shard }}/8
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
-      - name: 检出所读的提交
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: 装 Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-
-      - name: atlas/ 按锁文件安装
-        run: npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: 装 Playwright 的 chromium（headless shell）与系统依赖
-        run: npx playwright install --with-deps --only-shell chromium
-
-      - name: 写夹具数据包
-        run: npm run -s fixture
-
-      # 报告器 list 写进日志，html 写 playwright-report/ 供失败时上传（CI 上不打开）；输出目录为 test-results/。
-      - name: 在夹具上跑 smoke、refresh 与 live（1 个 worker）
-        run: npm run e2e -- e2e/smoke.spec.ts e2e/refresh.spec.ts e2e/live.spec.ts --workers=1 --reporter=list,html
-
-      - name: 失败或取消时上传报告与输出
-        if: ${{ failure() || cancelled() }}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run -s fixture
+      - name: 全部用例
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/e2e.json
+        run: npm run e2e -- --workers=2 --shard=${{ matrix.shard }}/8 --reporter=list,json || true
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            atlas/playwright-report/
-            atlas/test-results/
-          if-no-files-found: warn
-          retention-days: 7
+          name: e2e-all-${{ matrix.shard }}
+          path: ${{ runner.temp }}/e2e.json
+          retention-days: 14
