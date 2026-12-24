@@ -65,6 +65,7 @@ docs/features/framework/runtime.md	1;2;4	结果槽的 replace、报告的数目�
 docs/features/framework/localization.md	2	消息表与数目
 docs/features/desktop/calculator.md	1;2;3;4	键、取消、没有空位、置灰的原因；“在跑的作业不使任何命令置灰”一句改写
 docs/features/desktop/line-mode-terminal.md	1	等整组结束
+docs/requirements/typed-values.md	1;2;3;4	历史条目一条：标识、两栏、写几次、条数与字节上限
 docs/architecture.md	1;2;3;4	与代码不同的字句：规则 8 的同一栏、结果区跟着条目而条目不在时；组件表一行
 CONTRIBUTING.md	1;2;3;4	探针表与数目
 docs/scope.md	4	历史撤销由计划改为已有
