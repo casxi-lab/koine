@@ -230,14 +230,20 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */
 export class PlanSource {
-  private readonly cache = new PlanCache();
+  private readonly cache: PlanCache;
   /** The plan read at each commit, and the stages it was read for (`<project>/<stage>`), those without a plan there too. */
   private readonly byCommit = new Map<string, { plan: PlanAt; asked: ReadonlySet<string> }>();
   private readonly order: AddOrder;
 
   /** `fallback`: the spec a commit without one is read with (main's, or the pinned commit's). */
-  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number } = {}) {
+  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number; cache?: PlanCache } = {}) {
+    this.cache = o.cache ?? new PlanCache();
     this.order = new AddOrder(repo);
+  }
+
+  /** Another one on the same cache, with last commits of its own: one that walks many commits beside this one drops none this one is about to use. */
+  beside(): PlanSource {
+    return new PlanSource(this.repo, { ...this.o, cache: this.cache });
   }
 
   /**

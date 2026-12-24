@@ -1027,6 +1027,29 @@ describe('the hourly self-check and the replay (no 14, 15; review 1 L8)', () => 
     // every hour: the agent's timer takes this interval (ledger/agent/main.ts)
     expect(SELF_CHECK_MS).toBe(3_600_000);
   });
+  it('a self-check asked for while one is computed is that one, and the next one computes again; its plans are its own (koine/0.4/A00/T00 D6)', LIMIT, async () => {
+    let walks = 0;
+    const w = world({
+      git: g => {
+        const walk = g.firstParents.bind(g);
+        g.firstParents = (a, b) => (walks++, walk(a, b));
+        return g;
+      },
+    });
+    const read: string[] = [];
+    const { planAt } = w.deps;
+    const rc = new Reconciler({ ...w.deps, planReady: async () => read.push('round'), check: { planAt, planReady: async () => read.push('check') } });
+    w.m.merge({ [START]: startRec() });
+    await rc.tick();
+    expect(read).toEqual(['round']);
+    walks = 0;
+    const first = rc.selfCheck();
+    expect(rc.selfCheck()).toBe(first);
+    expect(await first).toEqual({ ok: true, problems: [] });
+    expect([walks, read]).toEqual([1, ['round', 'check']]);
+    await rc.selfCheck();
+    expect(walks).toBe(2);
+  });
   it('commits reconciled before a project\'s cutover are computed again without the new guards (the table on their first parents)', LIMIT, async () => {
     const w = world({ effectivity: { koine: '影子' }, complete: [], slots: [] });
     w.m.merge({ [START]: startRec(A) });

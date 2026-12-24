@@ -573,8 +573,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    read and nothing wakes the reconciler, which goes on by its timer. The agent does not start with an `inbound`
    that is not right. Put it in once the server's image has the paths and its two routes are open: before that
    the agent runs as it did, and `status` says under `inbound` that the server answers `404`. Check it with
-   `status`: `inbound.backfill.repos` has a `read` time for each repository and no `troubles`, and
-   `inbound.wake` a `cursor`.
+   `status`: `inbound.backfill.repos` has, for each repository, the four times of `read` and no `troubles` (a private one has no time for
+   `checks` and one trouble, item 18 below), and `inbound.wake` a `cursor`.
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
 its koine clone's main for the guards and the export's `tasks.tsv`, and the plan at each commit for
@@ -888,8 +888,10 @@ deployment is recorded, not here.
    among them, and each of those is a failed delivery on its page. So: one for each repository.
 
    To change the secret: put the new one in homelab-build and roll the server out; as soon as it answers, put the new one in every
-   webhook. A delivery in between is a `401` and is not sent again; the backfill has it within a minute or two, and
-   *Redeliver* on the webhook's page does too. The server reads the file at its start only.
+   webhook. A delivery in between is a `401` and is not sent again; the backfill has it within a minute or two, but not the
+   checks of a private repository (item 18): for those, *Redeliver* each failed delivery on the webhook's page, which GitHub allows for
+   three days. GitHub does not say which secret signs it then; it worked when the page shows `202`. The server reads the file at
+   its start only.
 
    Check: *Recent Deliveries* on the webhook's page shows the `ping` with `202`, then a push to `main` with `202` and `"changed": 1`.
 17. **Two more routes to the upload port.** On the internal name only, type Exact, to port 8081, beside those of item 2:
@@ -921,8 +923,8 @@ deployment is recorded, not here.
 
    The hourly limit (5,000 requests) is its user's, shared with every other token of that user. Its expiry date goes where the
    deployment is recorded. Renew it before: put the new one in the file and start the agent again, which reads it at its
-   start only. Check: `inbound.backfill` in the agent's `status` has a `read` time for every repository and no trouble but the
-   one above. An expired token reads `GitHub refuses the token (401)` under `github`; the webhook and the ledger go on.
+   start only. Check: `inbound.backfill` in the agent's `status` has the four times of `read` for every public repository, three for a
+   private one (no `checks`), and no trouble but the one above. An expired token reads `GitHub refuses the token (401)` under `github`; the webhook and the ledger go on.
 19. **A larger volume.** It holds up to four bundles at once, each at its unpacked size and that of its `.gz` files. At the
    limits of the new image (128 MiB compressed, 512 MiB unpacked) that is about 2.5 GiB; so 4 GiB, which also has room for the run
    table (100,000 checks take about 50 MB, an estimate of what koine alone brings in a month; rows go after 30 days) and to
@@ -952,11 +954,11 @@ deployment is recorded, not here.
    days about 1,500: 50,000 may come from the middle of January 2027 on.
 21. **A reading of GitHub's deliveries** (step 0, item ⑨ of koine's instantiation record of 0.4): how long GitHub takes from a merge
    to the delivery, and whether deliveries get lost. It is a reading, not a criterion of any task. Take it once the webhook has run
-   for some days, for at least 20 merges into koine's `main`. GitHub shows deliveries for three days, so collect them at
+   for some days, for at least 20 merges into koine's `main`. GitHub shows deliveries for three days, so collect both lists at
    least every second day, with the login of somebody who may read the webhook (or Webhooks: Read):
 
    ```sh
-   gh api 'repos/casxi-lab/koine/activity?ref=refs/heads/main&per_page=100' --jq '.[] | [.after, .timestamp] | @tsv'       # when main moved
+   gh api 'repos/casxi-lab/koine/activity?ref=refs/heads/main&time_period=week&per_page=100' --paginate --jq '.[] | [.after, .timestamp] | @tsv'       # when main moved
    gh api 'repos/casxi-lab/koine/hooks/<id>/deliveries?per_page=100' --paginate \
      --jq '.[] | select(.event == "push") | [.id, .guid, .delivered_at, .duration, .status_code, .redelivery] | @tsv'     # what was sent
    gh api 'repos/casxi-lab/koine/hooks/<id>/deliveries/<delivery id>' --jq '.request.payload | [.ref, .after] | @tsv'     # which commit

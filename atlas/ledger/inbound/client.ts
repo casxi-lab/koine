@@ -18,11 +18,17 @@ export interface TableRow { kind: string; repo: string; cursor: number; [field: 
 /** `reset`: the table is another one, or behind `at`: anything may have changed. */
 export interface Waited extends TableAt { rows?: TableRow[]; more?: boolean; reset?: boolean }
 
-/** The server refused, or gave no answer, or not the whole of one (`status` undefined). */
+/** The server refused, or gave no answer, or not the whole of one (`status` undefined). `row`: which row it refused, from 1, when it took none for the sake of that one. */
 export class InboundError extends Error {
-  constructor(message: string, readonly status?: number) {
+  constructor(message: string, readonly status?: number, readonly row?: number) {
     super(message);
   }
+}
+
+/** The row an answer names; none when its repository is not in the server's list, for then every row of it is wrong. */
+function rowNamed(error: string): number | undefined {
+  const m = /^row ([0-9]+): (?!the repository is not in )/.exec(error);
+  return m ? Number(m[1]) : undefined;
 }
 
 export interface InboundServer {
@@ -61,7 +67,11 @@ export function inboundServer(base: string, token: string, limitMs = 15_000): In
     } catch {
       // a gateway's own page, which says nothing more than its status
     }
-    if (status !== 200) throw new InboundError(`the server answers ${status}${typeof (value as { error?: unknown } | undefined)?.error === 'string' ? `: ${(value as { error: string }).error.slice(0, 200)}` : ''}`, status);
+    if (status !== 200) {
+      const error = (value as { error?: unknown } | undefined)?.error;
+      const said = typeof error === 'string' ? error.slice(0, 200) : undefined;
+      throw new InboundError(`the server answers ${status}${said === undefined ? '' : `: ${said}`}`, status, status === 400 && said !== undefined ? rowNamed(said) : undefined);
+    }
     if (typeof (value as TableAt | undefined)?.table !== 'string') throw new InboundError('the server\'s answer names no run table');
     return value as T;
   }

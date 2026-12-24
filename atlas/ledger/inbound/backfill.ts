@@ -10,10 +10,11 @@
 //   one may stay in the table, and only an answer that comes whole can mend it.
 // - An ETag is kept once the server has the rows it stands for; else a post that failed would be a 304 for ever.
 // - A table under another name is empty: every ETag is dropped, and the next round reads and sends everything.
-// - Each repository goes by itself, and in it each of the four kinds: a token that may not read one's checks
-//   (a 403) does not hold its pull requests, nor another repository. What fails is tried again after a time
-//   that doubles, up to ten minutes. GitHub's rate limit and a refused token hold all of them, being the
-//   token's; so does a server that does not answer or does not know the path, since nothing can be sent.
+// - What fails holds as little as it can, and is tried again after a time that doubles, up to ten minutes. A commit
+//   whose checks do not come holds no other commit's; a kind the token may not read (a 403 on the checks) no other
+//   kind; a repository no other one. A row the server refuses is left out, and the rest is sent. GitHub's rate
+//   limit and a refused token hold everything, being the token's; so does a server that does not answer or does
+//   not know the path, since nothing can be sent.
 //
 // It runs in the agent's process beside the sessions' requests, not in their turn, and never throws: what goes wrong is
 // in its `status`.
@@ -25,18 +26,29 @@ import { later, troubled, type Trouble } from './wake.ts';
 
 const PAGE = 100;
 const ETAG_SECONDS = 600;
+/** The repositories' ten minutes end in five different rounds: asked for whole all in one, they would take most of its minute. */
+const ETAG_SPREAD = 5;
 /** How far back the first listing goes: a pull request closed before has no place in the table. */
 const LISTED_SECONDS = 30 * 86_400;
 const LISTED_PAGES = 30;
 const OPEN_PAGES = 5;
 /** How long after its close a pull request's checks and reviews are still read, those of the commit it became too: they end after the merge. */
 const LINGER_SECONDS = 1800;
+/** A commit with a check that has not ended is read until it has, also when nothing else asks for it any more: for so long, and so many. */
+const UNFINISHED_SECONDS = 6 * 3600;
+const UNFINISHED_READ = 30;
+/** Of one commit's checks, or one pull request's reviews. */
+const EACH_PAGES = 10;
+/** So many paths that fail one after the other: it is GitHub then, and the others are left for the next round. */
+const FAILED_PATHS = 2;
 /** The pull requests whose checks and reviews are read, the last changed first. Anyone can open one from a fork, so those are few. */
 const OWN_READ = 60;
 const FORKS_READ = 10;
 /** The server takes 500 rows and 1 MiB at once. */
 const MAX_ROWS = 500;
 const MAX_BYTES = 900_000;
+/** The rows of one repository left out in a round; with more of them refused, it is not the rows. */
+const MAX_REFUSED = 20;
 const ANSWER_MS = 15_000;
 const FIRST_RETRY_SECONDS = 30;
 const LAST_RETRY_SECONDS = 600;
@@ -78,26 +90,37 @@ class NoAnswer extends Error {}
 /** What GitHub gave last for a path, when, and under which ETag. */
 interface Kept { etag: string; at: string; values: unknown[] }
 type Part = 'main' | 'pulls' | 'checks' | 'reviews';
+/** The rows of the last round in which the server refused some: how many, and why the last of them. */
+interface RowsRefused { at: string; rows: number; reason: string }
 interface Repo {
   name: string;
+  etagSeconds: number;
   kept: Map<string, Kept>;
   /** The newest `updated_at` of the last listing that went through: the next goes back to it. */
   since?: string;
-  /** When all four kinds were last read and sent. */
-  read?: string;
-  troubles: Partial<Record<Part | 'all', Trouble>>;
+  /** The head of main and the pull requests as last listed: while a list fails, the checks and reviews of these are read. */
+  main?: Commit[];
+  pulls?: Pull[];
+  /** The commits with a check that had not ended when last read, and until when they are read for it. */
+  unfinished: Map<string, string>;
+  /** When each kind was last read to its end and sent, but for the paths in `troubles`. */
+  read: Partial<Record<Part, string>>;
+  refused?: RowsRefused;
+  /** By the kind, by the path of one commit's checks or one pull request's reviews, or `all`. */
+  troubles: Record<string, Trouble>;
 }
-/** What one round read of a repository. */
-interface Round { rows: GivenRow[]; kept: Map<string, Kept>; since?: string }
-/** The last round: the requests to GitHub, how many of them were a 304, the rows sent, and what GitHub says is left of the hour's requests. */
+/** What one round read of a repository; `whole`: the kinds read to their end. */
+interface Round { rows: GivenRow[]; kept: Map<string, Kept>; whole: Part[]; since?: string }
+/** A round: the requests to GitHub, how many of them were a 304, the rows sent, and what GitHub says is left of the hour's requests. */
 interface Counts { at: string; requests: number; unchanged: number; rows: number; left?: number }
 
 export interface BackfillStatus {
   table?: string;
+  /** The last round that ended. */
   last?: Counts;
   github?: Trouble;
   server?: Trouble;
-  repos: Record<string, { read?: string; troubles?: Partial<Record<Part | 'all', Trouble>> }>;
+  repos: Record<string, { read: Partial<Record<Part, string>>; refused?: RowsRefused; troubles?: Record<string, Trouble> }>;
 }
 
 export interface BackfillDeps {
@@ -144,33 +167,36 @@ export function* posts(rows: readonly GivenRow[]): Generator<GivenRow[]> {
 export class Backfill {
   private readonly repos: Repo[];
   private readonly api: string;
+  private readonly headers: Record<string, string>;
   private busy = false;
   private table: string | undefined;
   /** How often the table was another one: what was read before the last time is not kept. */
   private tables = 0;
   private github: Trouble | undefined;
   private server: Trouble | undefined;
-  private counts: Counts | undefined;
+  private counts: Counts = { at: '', requests: 0, unchanged: 0, rows: 0 };
+  private last: Counts | undefined;
 
   constructor(private readonly d: BackfillDeps) {
-    this.repos = d.repos.map(name => ({ name, kept: new Map(), troubles: {} }));
+    this.repos = d.repos.map((name, i) => ({ name, etagSeconds: ETAG_SECONDS - 60 * (i % ETAG_SPREAD), kept: new Map(), unfinished: new Map(), read: {}, troubles: {} }));
     this.api = (d.api ?? GITHUB_API).replace(/\/$/, '');
+    this.headers = githubHeaders(d.token);
   }
 
   /** For the agent's `status`. */
   status(): BackfillStatus {
     return structuredClone({
-      ...(this.table === undefined ? {} : { table: this.table }), ...(this.counts ? { last: this.counts } : {}),
+      ...(this.table === undefined ? {} : { table: this.table }), ...(this.last ? { last: this.last } : {}),
       ...(this.github ? { github: this.github } : {}), ...(this.server ? { server: this.server } : {}),
-      repos: Object.fromEntries(this.repos.map(r => [r.name, { ...(r.read === undefined ? {} : { read: r.read }), ...(Object.keys(r.troubles).length === 0 ? {} : { troubles: r.troubles }) }])),
+      repos: Object.fromEntries(this.repos.map(r => [r.name, { read: r.read, ...(r.refused ? { refused: r.refused } : {}), ...(Object.keys(r.troubles).length === 0 ? {} : { troubles: r.troubles }) }])),
     });
   }
 
-  /** The table's name in an answer of the server's, the waker's too: another one than before has none of the rows sent. */
-  tableIs(name: string): void {
-    if (this.table !== undefined && this.table !== name) {
+  /** The table's name in an answer of the server's, the waker's too: another one than before has none of the rows sent; one that `lost` some may lack any. */
+  tableIs(name: string, lost = false): void {
+    if (this.table !== undefined && (lost || this.table !== name)) {
       this.tables++;
-      this.d.log?.('ledger inbound: the server has a new run table: everything is read and sent again');
+      this.d.log?.(`ledger inbound: the server's run table ${lost ? 'lost rows' : 'is a new one'}: everything is read and sent again`);
       for (const r of this.repos) {
         r.kept.clear();
         delete r.since;
@@ -198,6 +224,7 @@ export class Backfill {
         }
       }
     } finally {
+      this.last = this.counts;
       this.busy = false;
     }
   }
@@ -216,7 +243,7 @@ export class Backfill {
   }
 
   private async round(r: Repo): Promise<void> {
-    const round: Round = { rows: [], kept: new Map() };
+    const round: Round = { rows: [], kept: new Map(), whole: [] };
     const { tables } = this;
     let cut: unknown;
     try {
@@ -225,30 +252,66 @@ export class Backfill {
       cut = e; // what was read before it is sent all the same
       if (e instanceof RateLimited || e instanceof TokenRefused) this.github = this.fails(this.github, e, 'GitHub');
     }
-    for (const rows of posts(round.rows)) {
-      const a = await this.d.server.fill(rows);
-      this.server = undefined;
-      this.counts!.rows += rows.length;
-      this.tableIs(a.table);
-    }
+    await this.send(r, round.rows);
     if (tables === this.tables) {
       r.kept = cut === undefined ? round.kept : new Map([...r.kept, ...round.kept]);
       r.since = round.since ?? r.since;
     }
+    for (const part of round.whole) r.read[part] = this.d.now();
     if (cut !== undefined) throw cut;
-    if (Object.keys(r.troubles).every(k => k === 'all')) r.read = this.d.now();
+  }
+
+  /** The server takes all rows of a post or none: one it refuses is left out, and the others are sent again. */
+  private async send(r: Repo, rows: readonly GivenRow[]): Promise<void> {
+    let refused: RowsRefused | undefined;
+    for (const post of posts(rows)) {
+      while (post.length > 0) {
+        try {
+          const a = await this.d.server.fill(post);
+          this.server = undefined;
+          this.counts.rows += post.length;
+          this.tableIs(a.table);
+          break;
+        } catch (e) {
+          const row = e instanceof InboundError && e.row !== undefined && (refused?.rows ?? 0) < MAX_REFUSED ? post[e.row - 1] : undefined;
+          if (row === undefined) throw e;
+          post.splice((e as InboundError).row! - 1, 1);
+          const v = row.value as { id?: number; number?: number; sha?: string };
+          refused = { at: this.d.now(), rows: (refused?.rows ?? 0) + 1, reason: `${row.kind} ${v.id ?? v.number ?? v.sha}: ${(e as Error).message.replace(/row [0-9]+: /, '')}` };
+        }
+      }
+    }
+    if (refused === undefined) return;
+    if (refused.reason !== r.refused?.reason) this.d.log?.(`ledger inbound: ${JSON.stringify(r.name)}: a row left out: ${JSON.stringify(refused.reason)}`);
+    r.refused = refused;
   }
 
   private async read(r: Repo, round: Round): Promise<void> {
     const main = await this.part(r, 'main', () => this.list(r, round, 'push', 'commits?sha=main&per_page=1'));
-    const pulls = (await this.part(r, 'pulls', () => this.pulls(r, round))) ?? [];
-    const recent = later(this.d.now(), -LINGER_SECONDS);
-    const live = pulls.filter(p => p.state === 'open' || (p.closed_at ?? '') >= recent);
+    if (main) {
+      r.main = main;
+      round.whole.push('main');
+    }
+    const pulls = await this.part(r, 'pulls', () => this.pulls(r, round));
+    if (pulls) {
+      r.pulls = pulls;
+      round.whole.push('pulls');
+    }
+    const now = this.d.now();
+    const recent = later(now, -LINGER_SECONDS);
+    const live = (r.pulls ?? []).filter(p => p.state === 'open' || (p.closed_at ?? '') >= recent);
     const followed = [...live.filter(ownPull).slice(0, OWN_READ), ...live.filter(p => !ownPull(p)).slice(0, FORKS_READ)];
     // The commit a pull request became is a head of main that may have moved on before its checks ended.
-    const commits = [...(main ?? []).map(c => c.sha), ...followed.flatMap(p => (p.merged_at !== null && p.merge_commit_sha !== null ? [p.head.sha, p.merge_commit_sha] : [p.head.sha]))];
-    await this.part(r, 'checks', () => this.each(r, round, 'check_run', [...new Set(commits)].map(sha => `commits/${sha}/check-runs`)));
-    await this.part(r, 'reviews', () => this.each(r, round, 'pull_request_review', followed.map(p => `pulls/${p.number}/reviews`)));
+    const commits = new Set([...(r.main ?? []).map(c => c.sha), ...followed.flatMap(p => (p.merged_at !== null && p.merge_commit_sha !== null ? [p.head.sha, p.merge_commit_sha] : [p.head.sha]))]);
+    for (const [sha, until] of r.unfinished) if (until <= now) r.unfinished.delete(sha);
+    for (const sha of [...r.unfinished.keys()].filter(sha => !commits.has(sha)).slice(-UNFINISHED_READ)) commits.add(sha);
+    const checks = await this.part(r, 'checks', () => this.each(r, round, 'check_run', [...commits], sha => `commits/${sha}/check-runs`, (sha, all) => {
+      if (all.every(c => c.status === 'completed')) r.unfinished.delete(sha);
+      else if (!r.unfinished.has(sha)) r.unfinished.set(sha, later(now, UNFINISHED_SECONDS));
+    }));
+    if (checks) round.whole.push('checks');
+    const reviews = await this.part(r, 'reviews', () => this.each(r, round, 'pull_request_review', followed.map(p => p.number), n => `pulls/${n}/reviews`));
+    if (reviews) round.whole.push('reviews');
   }
 
   /** One of the four, unless it is to be left alone; what fails for it alone is its own trouble. */
@@ -259,7 +322,8 @@ export class Backfill {
       delete r.troubles[part];
       return got;
     } catch (e) {
-      if (e instanceof RateLimited || e instanceof TokenRefused || e instanceof NoAnswer) throw e;
+      // GitHub that does not answer the first question is asked no other.
+      if (e instanceof RateLimited || e instanceof TokenRefused || (e instanceof NoAnswer && part === 'main')) throw e;
       r.troubles[part] = this.fails(r.troubles[part], e, `${r.name} ${part}`);
       return undefined;
     }
@@ -285,22 +349,50 @@ export class Backfill {
     return [...found.values()];
   }
 
-  /** Every page of each path. A commit or a pull request GitHub no longer has gives nothing. */
-  private async each(r: Repo, round: Round, kind: 'check_run' | 'pull_request_review', paths: readonly string[]): Promise<void> {
-    for (const path of paths) {
+  /**
+   * The checks of each commit, or the reviews of each pull request; `got` is given each one's. One GitHub no longer has
+   * gives nothing. One that fails is a trouble of its own path, and the others are read, those without a trouble first.
+   * False when some were left for the next round.
+   */
+  private async each<K extends 'check_run' | 'pull_request_review', X>(
+    r: Repo, round: Round, kind: K, of: readonly X[], pathOf: (x: X) => string, got?: (x: X, values: Objects[K][]) => void,
+  ): Promise<boolean> {
+    const paths = new Set(of.map(pathOf));
+    const end = kind === 'check_run' ? '/check-runs' : '/reviews';
+    for (const path of Object.keys(r.troubles)) if (path.endsWith(end) && !paths.has(path)) delete r.troubles[path];
+    const failedBefore = (x: X) => Number(r.troubles[pathOf(x)] !== undefined);
+    let failed = 0;
+    for (const x of [...of].sort((a, b) => failedBefore(a) - failedBefore(b))) {
+      const path = pathOf(x);
+      if (this.waits(r.troubles[path])) continue;
       try {
-        for (let page = 1; ; page++) if ((await this.list(r, round, kind, `${path}?per_page=${PAGE}&page=${page}`)).length < PAGE) break;
+        const values: Objects[K][] = [];
+        for (let page = 1; page <= EACH_PAGES; page++) {
+          const more = await this.list(r, round, kind, `${path}?per_page=${PAGE}&page=${page}`);
+          values.push(...more);
+          if (more.length < PAGE) break;
+        }
+        got?.(x, values);
       } catch (e) {
-        if (!(e instanceof Refused && (e.status === 404 || e.status === 422))) throw e;
+        if (e instanceof RateLimited || e instanceof TokenRefused || (e instanceof Refused && e.status === 403)) throw e;
+        if (e instanceof Refused && (e.status === 404 || e.status === 422)) got?.(x, []);
+        else {
+          r.troubles[path] = this.fails(r.troubles[path], e, `${r.name} ${path}`);
+          if (++failed === FAILED_PATHS) return false;
+          continue;
+        }
       }
+      delete r.troubles[path];
+      failed = 0;
     }
+    return true;
   }
 
   /** The objects at a path of the repository, sent with this round when GitHub gives them anew. */
   private async list<K extends Kind>(r: Repo, round: Round, kind: K, path: string): Promise<Objects[K][]> {
     const now = this.d.now();
     const was = r.kept.get(path);
-    const got = await this.ask(`/repos/${r.name}/${path}`, was && now < later(was.at, ETAG_SECONDS) ? was.etag : '');
+    const got = await this.ask(`/repos/${r.name}/${path}`, was && now < later(was.at, r.etagSeconds) ? was.etag : '');
     if (got === undefined) {
       round.kept.set(path, was!);
       return was!.values as Objects[K][];
@@ -315,13 +407,13 @@ export class Backfill {
 
   /** GitHub's answer to a path, or undefined for a 304. */
   private async ask(path: string, etag: string): Promise<{ etag: string; body: unknown } | undefined> {
-    const counts = this.counts!;
+    const { counts } = this;
     counts.requests++;
     let res: Response;
     let text: string;
     try {
       res = await (this.d.fetch ?? fetch)(`${this.api}${path}`, {
-        headers: { ...githubHeaders(this.d.token), ...(etag === '' ? {} : { 'if-none-match': etag }) }, signal: AbortSignal.timeout(ANSWER_MS),
+        headers: { ...this.headers, ...(etag === '' ? {} : { 'if-none-match': etag }) }, signal: AbortSignal.timeout(ANSWER_MS),
       });
       text = await res.text();
     } catch (e) {

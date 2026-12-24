@@ -2514,8 +2514,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   only reads the events, with no drafts, gets them and is not told): the writer's alarm (Import,
   Reconciler), then the same commit computed again at its next round. The sessions' queue and its
   posting are as before. Requests and these writers take turns, in the order they came. Only a `status` does not wait for a
-  turn that is taken: it is answered from memory, posts nothing, and says how much waits in the queue
-  (koine/0.4/A00/T00 D6). `store.ts` keeps the local mirror (the stored events and the head) and, per
+  turn that is taken: it is answered from memory, posts nothing, says how much waits in the queue, and leaves a
+  refusal to be told to the request whose turn it is (koine/0.4/A00/T00 D6). `store.ts` keeps the local mirror (the stored events and the head) and, per
   project, the queue, the numbers taken from the leases and the refusals not yet told (a session's, and
   an internal writer's until that writer is told); `take` hands out the next number of
   the project's lease, leases the next segment when one number is left and homelab answers, and
@@ -3472,7 +3472,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   round at that commit with the alarm `git` (the table's and the plan's too, not `effectivity` or
   `plan-unknown`): nothing of the commit is written, `through` stays before it, and the next round reads
   it again; the import's mirror, which reads the table and the records through the same functions, stays
-  before it as well, with its own alarm `git` (Import, `mirror.ts`). The hourly self-check:
+  before it as well, with its own alarm `git` (Import, `mirror.ts`). The hourly self-check, one at a time
+  (an hour's that finds the last one still at work is that one) and with last plans of its own (`PlanSource.beside`):
   `recompute` computes each commit's events again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
@@ -3555,13 +3556,14 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   |---|---|
   | the head of `main` | the newest commit |
   | pull requests | by their last change, back to the newest one of the last round (30 days at the first), and all that are open |
-  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became |
+  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit with a check that had not ended when last read, until it has, for 6 hours at most |
   | reviews, without the `PENDING` ones | of each pull request followed |
 
   Followed are the open pull requests and those closed in the last 30 minutes (checks end after the merge): the 60 of
   the repository's own changed last, and 10 from forks, since anyone can open those.
 - **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is
-  not counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it: of two
+  not counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 9 for
+  the repositories after the first in the list, so that not all come in one round): of two
   deliveries of one second the server may have kept the older one, and a `304` would not tell. A repository with 17
   open pull requests takes about 40 to 60 requests a round, so about 300 an hour that count, and a few hundred more
   for what changed. The limit is of the user, not of the token: the user's other tokens count too. `status` shows what is left.
@@ -3572,11 +3574,15 @@ The server's run table holds what GitHub says of pull requests, checks, reviews 
   |---|---|---|
   | `github` | the rate limit; the token refused (`401`) | every repository |
   | `server` | the server does not answer, or has not the path (an image from before) | every repository: nothing could be sent |
-  | `repos.<name>.troubles.all` | GitHub does not answer; the server refuses a row of it, or its name | that repository |
-  | `repos.<name>.troubles.main`, `.pulls`, `.checks`, `.reviews` | GitHub refuses that one (`403`, `404`): the token may not read it | that kind of that repository |
+  | `repos.<name>.troubles.all` | GitHub does not answer; the server refuses its name, or more than 20 of its rows | that repository |
+  | `repos.<name>.troubles.main`, `.pulls`, `.checks`, `.reviews` | GitHub refuses that kind (`403`: the token may not read it), or its list fails | that kind of that repository; without the list of pull requests, the checks and reviews of those last listed are still read |
+  | `repos.<name>.troubles` under `commits/<commit>/check-runs` or `pulls/<number>/reviews` | that one fails | that one; after two in a row the others too, until the next round, which begins with them |
+  | `repos.<name>.refused` | the last rows the server refused, how many and why | nothing: they are left out, and the others are stored |
 
-  None of it is in the turn of the sessions' requests, or stops a round of the reconciler.
-- When the run table's name is another one than before (the table was lost), everything is read and sent again.
+  `repos.<name>.read` says when each of the four kinds was last read to its end and stored, but for the paths under
+  `troubles`; `last` counts the last round that ended. None of it is in the turn of the sessions' requests, or stops a round of the reconciler.
+- When the run table's name is another one than before (the table was lost), or its cursor is behind the one the agent holds
+  (its volume is an older copy), everything is read and sent again.
 - `wake.ts`: with `reconcile.github`, the agent waits on the run table (`GET /api/inbound/wait`, 50 seconds at a
   time) and starts a round of the mirror and the reconciler at once when koine's `main` has a new head, when one of koine's
   own pull requests is closed without a merge, and once when the table is another one. A pull request from a fork

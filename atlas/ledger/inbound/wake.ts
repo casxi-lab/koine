@@ -38,8 +38,8 @@ export interface WakerDeps {
   repo: string;
   /** Ask the reconciler for a round (`rounds`). */
   wake(): void;
-  /** The table's name in each answer (the backfill fills a new table from the start). */
-  table?(name: string): void;
+  /** The table's name in each answer, and whether it lost rows under the same name, its volume an older copy: the backfill fills either from the start. */
+  table(name: string, lost: boolean): void;
   now(): string;
   /** Resolves after `seconds`, or when `signal` aborts (tests: at once). */
   sleep?(seconds: number, signal: AbortSignal): Promise<unknown>;
@@ -75,7 +75,7 @@ export class Waker {
         const a = await this.d.server.wait(from, KINDS, HELD_SECONDS, signal);
         this.at = { table: a.table, cursor: a.cursor };
         this.trouble = undefined;
-        this.d.table?.(a.table);
+        this.d.table(a.table, a.reset === true && a.table === from?.table);
         if (a.reset === true || (a.rows ?? []).some(r => this.matters(r))) {
           this.woken = this.d.now();
           this.d.wake();

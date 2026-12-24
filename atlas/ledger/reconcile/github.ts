@@ -51,8 +51,11 @@ interface PullJson extends PullEnds { number: number; closed_at: string | null; 
 
 export const GITHUB_API = 'https://api.github.com';
 
-/** What every request to GitHub's REST API carries. */
-export const githubHeaders = (token: string) => ({ authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' });
+/** What every request to GitHub's REST API carries. A token that cannot be in a header is refused here: `fetch` would name it whole in its error, which goes to the log. */
+export function githubHeaders(token: string): { authorization: string; accept: string; 'x-github-api-version': string } {
+  if (!/^[\x21-\x7e]+$/.test(token)) throw new Error('the GitHub token is not one line of printable characters');
+  return { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+}
 
 /** Whether its branch is in the repository itself, not in a fork (DD-520): by GitHub's name for both, which a rename changes and a config may not follow. */
 export const ownPull = (p: PullEnds) => p.head.repo?.full_name === p.base.repo.full_name;

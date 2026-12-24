@@ -183,7 +183,7 @@ async function main(): Promise<void> {
     const answers = importAnswersConfig(c.import, String(c.worktrees));
     // The plan at each commit the import, the mirror and the reconciler judge (koine/0.3/A03/T01), and
     // the findings view: one wiring, which the periodic review takes too (ledger/reconcile/views.ts).
-    const { planAt, planReady, findingsAt } = reconcileViews(String(c.koine), () => main.spec, () => main.table);
+    const { planAt, planReady, check, findingsAt } = reconcileViews(String(c.koine), () => main.spec, () => main.table);
     // The import and the continuous mirror (koine/0.3/A05/T02): before each reconciler round, never past it.
     mirror = new Mirror({
       spec: () => main.spec, repo: String(c.koine), git: new CliGit(String(c.koine)),
@@ -197,7 +197,7 @@ async function main(): Promise<void> {
     });
     reconciler = new Reconciler({
       spec: () => main.spec, git: new CliGit(String(c.koine)), pulls, events: () => store.mirror(),
-      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt, planReady, findingsAt,
+      write: compute => agent.runInternal('reconciler', RECONCILER_ACTOR, compute), planAt, planReady, check, findingsAt,
       effectiveDay: () => SPEC_GATE_FROM,
       state: { load: () => store.reconcileState() as ReconcileState | undefined, save: st => store.saveReconcileState(st) },
       imported: () => mirror!.held(),
@@ -234,7 +234,7 @@ async function main(): Promise<void> {
     void filling.tick();
     setInterval(() => void filling.tick(), ib.everyMs).unref();
     if (wakes) {
-      waker = new Waker({ server: table, ...wakes, table: name => filling.tableIs(name), now, log });
+      waker = new Waker({ server: table, ...wakes, table: (name, lost) => filling.tableIs(name, lost), now, log });
       void waker.run();
     }
   }

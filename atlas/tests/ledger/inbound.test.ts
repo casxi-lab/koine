@@ -21,7 +21,7 @@ import { pullsStandIn, type PullsFile, type RepoInFile } from '../../ledger/test
 
 const SPEC_FILE = fileURLToPath(new URL('../fixtures/ledger/spec.json', import.meta.url));
 const KINDS = ['pull_request', 'check_run', 'push', 'pull_request_review'];
-const REPOS = Array.from({ length: 24 }, (_, i) => `example/r${i}`);
+const REPOS = Array.from({ length: 40 }, (_, i) => `example/r${i}`);
 /** A repository no other case has. */
 const fresh = (() => {
   let n = 0;
@@ -129,7 +129,7 @@ async function rowsOf(repo: string): Promise<Record<string, unknown>[]> {
 }
 
 /** The backfill of `data`, with a clock that stands still until it is moved; `asked`: the requests to GitHub; `sent`: the posts. */
-async function filler(data: PullsFile, o: { repos?: string[]; fill?: BackfillDeps['server']['fill'] } = {}) {
+async function filler(data: PullsFile, o: { repos?: string[]; fill?: BackfillDeps['server']['fill']; fetch?: typeof fetch } = {}) {
   const s = pullsStandIn(data);
   const asked: { path: string; etag: boolean; status: number }[] = [];
   s.on('request', (req, res) => {
@@ -140,11 +140,22 @@ async function filler(data: PullsFile, o: { repos?: string[]; fill?: BackfillDep
   const sent: GivenRow[][] = [];
   const clock = { t: 0 };
   const b = new Backfill({
-    repos: o.repos ?? Object.keys(data.repos ?? {}), token: 'a-token', api, now: () => at(clock.t),
+    repos: o.repos ?? Object.keys(data.repos ?? {}), token: 'a-token', api, now: () => at(clock.t), ...(o.fetch ? { fetch: o.fetch } : {}),
     server: { fill: rows => (sent.push([...rows]), (o.fill ?? table.fill)(rows)) },
   });
   return { b, asked, sent, clock, api, round: async (seconds = 60) => ((clock.t += seconds), b.tick()) };
 }
+
+/** What fetches the paths that `bad` does not name from the stand-in, and answers those with a 502 or not at all. */
+const failing = (bad: (path: string) => boolean, how: 502 | 'no answer'): typeof fetch => async (url, init) => {
+  if (!bad(String(url))) return fetch(url, init);
+  if (how === 'no answer') throw new TypeError('fetch failed', { cause: { code: 'ETIMEDOUT' } });
+  return new Response('{}', { status: how });
+};
+/** All four kinds read `seconds` after the start. */
+const readAt = (seconds: number) => ({ main: at(seconds), pulls: at(seconds), checks: at(seconds), reviews: at(seconds) });
+/** Which commits' checks were asked for. */
+const checked = (asked: readonly { path: string }[]) => asked.flatMap(a => /\/commits\/([0-9a-f]+)\/check-runs/.exec(a.path)?.[1] ?? []);
 
 /** A waker whose koine is `repo`, once it waits; `woken`: how often it asked for a round. */
 async function waker(repo: string, on: Pick<InboundServer, 'wait'> = table) {
@@ -160,7 +171,7 @@ async function waker(repo: string, on: Pick<InboundServer, 'wait'> = table) {
     return came;
   };
   const w = new Waker({
-    repo, now: () => at(0), sleep: () => new Promise(r => setTimeout(r, 10)), // a pace for its tries, no order
+    repo, now: () => at(0), table: () => undefined, sleep: () => new Promise(r => setTimeout(r, 10)), // a pace for its tries, no order
     wake: () => {
       woken++;
       waked.come();
@@ -216,7 +227,7 @@ describe('the backfill of the run table (D3)', () => {
     expect(rows[1]).toEqual({ kind: 'pull_request', number: 1, state: 'open', head: A, branch: 'topic', fork: false, updatedAt: at(0), closedAt: null, mergeCommit: null });
     // sent cut to what is read there: no title, no text, no author
     expect(JSON.stringify(f.sent)).not.toMatch(/a title|a text|someone/);
-    expect(f.b.status()).toEqual({ table: (await top()).table, last: expect.objectContaining({ at: at(60), rows: 5 }), repos: { [missed]: { read: at(60) } } });
+    expect(f.b.status()).toEqual({ table: (await top()).table, last: expect.objectContaining({ at: at(60), rows: 5 }), repos: { [missed]: { read: readAt(60) } } });
   });
 
   it('delivered first and read after, or read first and delivered after: one row, and the cursor moves once (rows 28, 29)', async () => {
@@ -284,11 +295,135 @@ describe('the backfill of the run table (D3)', () => {
     await f.b.tick();
     const { repos, github } = f.b.status();
     expect(github).toBeUndefined();
-    expect(repos[secret]).toEqual({ troubles: { checks: expect.objectContaining({ reason: `GitHub answers 403 for /repos/${secret}/commits/${B}/check-runs`, again: at(30) }) } });
+    expect(repos[secret]).toEqual({ read: { main: at(0), pulls: at(0), reviews: at(0) }, troubles: { checks: expect.objectContaining({ reason: `GitHub answers 403 for /repos/${secret}/commits/${B}/check-runs`, again: at(30) }) } });
     expect((await rowsOf(secret)).map(r => r.kind)).toEqual(['pull_request', 'pull_request_review', 'push']);
     // the server's own refusal of a repository that is not in its list
     expect(repos[unlisted].troubles!.all!.reason).toBe('the server answers 400: row 1: the repository is not in this server\'s list');
-    expect([repos[good], (await rowsOf(good)).length]).toEqual([{ read: at(0) }, 4]);
+    expect([repos[good], (await rowsOf(good)).length]).toEqual([{ read: readAt(0) }, 4]);
+  });
+
+  it.each([502, 'no answer'] as const)('one commit whose checks do not come (%s) holds neither the head of main nor another commit\'s checks, however long it fails (row 31)', async how => {
+    const repo = fresh();
+    let bad = [A];
+    const mine: RepoInFile = {
+      main: commit(D, at(0)), pulls: [pull(repo, 1), pull(repo, 2, { head: B, updated: at(-1) }), pull(repo, 3, { head: C, updated: at(-2) })],
+      checks: { [A]: [check(1, A)], [B]: [check(2, B)], [C]: [check(3, C)] },
+    };
+    const f = await filler({ repos: { [repo]: mine } }, { fetch: failing(p => bad.some(s => p.includes(`/${s}/`)), how) });
+    const checks = async () => (await rowsOf(repo)).filter(r => r.kind === 'check_run').map(r => [r.id, r.status]);
+    await f.b.tick();
+    expect((await checks()).sort()).toEqual([[2, 'in_progress'], [3, 'in_progress']]);
+    const { read, troubles } = f.b.status().repos[repo];
+    expect([read, Object.keys(troubles!)]).toEqual([readAt(0), [`commits/${A}/check-runs`]]);
+    for (let i = 0; i < 30; i++) await f.round(60);
+    expect(f.asked.filter(a => a.path.includes('sha=main')).length).toBe(31);
+    mine.checks![C] = [check(3, C, 'success')];
+    await f.round(60);
+    expect((await checks()).sort()).toEqual([[2, 'in_progress'], [3, 'completed']]);
+    bad = [];
+    await f.round(600);
+    expect([(await checks()).length, f.b.status().repos[repo]]).toEqual([3, { read: readAt(f.clock.t) }]);
+    // two that fail one after the other end the round's checks, and are the last of the next one's
+    bad = [D, A];
+    mine.checks![B] = [check(2, B, 'success')];
+    await f.round(60);
+    expect(await checks()).toContainEqual([2, 'in_progress']);
+    expect(f.b.status().repos[repo].read.checks).toBe(at(f.clock.t - 60));
+    await f.round(60);
+    expect(await checks()).toContainEqual([2, 'completed']);
+  });
+
+  it('a row the server refuses is left out and named in the status, and the rest is stored; with too many of them the repository waits (row 31)', async () => {
+    const repo = fresh();
+    const odd = { ...check(6, A), status: 7 };
+    const f = await filler({ repos: { [repo]: { ...inGithub(repo), checks: { [A]: [odd, check(5, A, 'success')] } } } });
+    await f.b.tick();
+    expect((await rowsOf(repo)).map(r => [r.kind, r.id])).toEqual([['check_run', 5], ['pull_request', undefined], ['pull_request_review', 7], ['push', undefined]]);
+    const { refused, ...rest } = f.b.status().repos[repo];
+    expect(rest).toEqual({ read: readAt(0) });
+    expect(refused).toEqual({ at: at(0), rows: 1, reason: expect.stringMatching(/^check_run 6: the server answers 400: status /) });
+    const n = f.sent.length;
+    await f.round(60);
+    expect(f.sent.length).toBe(n);
+
+    const many = await filler({ repos: { [repo]: { pulls: Array.from({ length: 30 }, (_, i) => pull(repo, 1 + i)) } } }, { fill: () => Promise.reject(new InboundError('the server answers 400: row 1: no', 400, 1)) });
+    await many.b.tick();
+    expect(many.b.status().repos[repo]).toEqual({ read: {}, troubles: { all: expect.objectContaining({ reason: 'the server answers 400: row 1: no', again: at(30) }) } });
+    expect(many.sent.length).toBe(21);
+  });
+
+  it('while the list of pull requests fails, the checks and reviews of those last listed are read (row 31)', async () => {
+    const repo = fresh();
+    let bad = false;
+    const mine = inGithub(repo);
+    const f = await filler({ repos: { [repo]: mine } }, { fetch: failing(p => bad && p.includes('/pulls?'), 502) });
+    await f.b.tick();
+    bad = true;
+    mine.checks![A].push(check(6, A));
+    mine.reviews![1].push(review(repo, 8, 1));
+    await f.round(60);
+    expect((await rowsOf(repo)).map(r => r.id)).toEqual([5, 6, undefined, 7, 8, undefined]);
+    expect(f.b.status().repos[repo]).toEqual({ read: { ...readAt(60), pulls: at(0) }, troubles: { pulls: expect.objectContaining({ reason: `GitHub answers 502 for /repos/${repo}/pulls` }) } });
+  });
+
+  it('a limit in the middle of a round: what was read before it is stored, and the rest comes after it (row 31)', async () => {
+    const repo = fresh();
+    const data: PullsFile = { repos: { [repo]: inGithub(repo) }, fail: { path: '/pulls/1/', status: 403, headers: { 'retry-after': '300' } } };
+    const f = await filler(data);
+    await f.b.tick();
+    expect((await rowsOf(repo)).map(r => r.kind)).toEqual(['check_run', 'pull_request', 'push']);
+    const { github, repos } = f.b.status();
+    expect([github!.again, repos[repo]]).toEqual([at(300), { read: { main: at(0), pulls: at(0), checks: at(0) } }]);
+    delete data.fail;
+    const n = f.asked.length;
+    await f.round(300);
+    expect(f.asked.slice(n).map(a => a.status)).toEqual([304, 304, 304, 304, 304, 200]);
+    expect((await rowsOf(repo)).length).toBe(4);
+  });
+
+  it('strangers\' pull requests, however many, take no place from the repository\'s own: 60 of its own are followed, and 10 from forks', async () => {
+    const repo = 'example/one';
+    const head = (n: number) => n.toString(16).padStart(40, '0');
+    const own = Array.from({ length: 62 }, (_, i) => pull(repo, 1 + i, { head: head(1 + i), updated: at(-1000 - i) }));
+    const forks = Array.from({ length: 80 }, (_, i) => pull(repo, 101 + i, { head: head(101 + i), updated: at(-i), from: `stranger/r${i}` }));
+    const f = await filler({ repos: { [repo]: { pulls: [...own, ...forks] } } }, { fill: async rows => ({ table: 'aaaaaaaaaaaaaaaa', cursor: 1, changed: rows.length }) });
+    await f.b.tick();
+    expect(checked(f.asked)).toEqual([...own.slice(0, 60), ...forks.slice(0, 10)].map(p => p.head.sha));
+    expect(f.asked.filter(a => a.path.includes('/reviews')).length).toBe(70);
+  });
+
+  it('a check that ends long after the merge, when main has moved on, is read to its end, for six hours at most', async () => {
+    const repo = fresh();
+    const merged = pull(repo, 2, { head: C, state: 'closed', merge: D });
+    const mine: RepoInFile = { main: commit(D, at(0)), pulls: [merged], checks: { [C]: [check(7, C)], [D]: [check(6, D)] } };
+    const f = await filler({ repos: { [repo]: mine } });
+    const row = async (id: number) => (await rowsOf(repo)).find(r => r.id === id)!.status;
+    await f.b.tick();
+    mine.main = commit(B, at(60));
+    await f.round(2 * 3600);
+    expect(checked(f.asked)).toEqual([D, C, B, D, C]);
+    mine.checks![D] = [check(6, D, 'success')];
+    await f.round(60);
+    expect([await row(6), await row(7)]).toEqual(['completed', 'in_progress']);
+    let n = f.asked.length;
+    await f.round(60);
+    expect(checked(f.asked.slice(n))).toEqual([B, C]);
+    n = f.asked.length;
+    await f.round(4 * 3600);
+    expect(checked(f.asked.slice(n))).toEqual([B]);
+  });
+
+  it('the repositories are asked for whole in different rounds', async () => {
+    const [one, two] = [fresh(), fresh()];
+    const f = await filler({ repos: { [one]: inGithub(one), [two]: inGithub(two) } });
+    await f.b.tick();
+    const whole: Record<string, number[]> = { [one]: [], [two]: [] };
+    for (let i = 1; i <= 10; i++) {
+      const n = f.asked.length;
+      await f.round(60);
+      for (const repo of [one, two]) if (f.asked.slice(n).some(a => a.path.includes(`${repo}/`) && !a.etag)) whole[repo].push(i);
+    }
+    expect(whole).toEqual({ [one]: [10], [two]: [9] });
   });
 
   it('GitHub that does not answer, and a server that does not or has not the path, are tried again; no ETag is kept of rows that were not stored (row 31)', async () => {
@@ -377,7 +512,7 @@ describe('the backfill of the run table (D3)', () => {
     expect(f.asked.filter(a => a.path.includes('state=all')).length).toBe(listed + 1);
   });
 
-  it('a table under another name is filled from the start, whoever saw the name first', async () => {
+  it('a table under another name, or one that lost rows, is filled from the start, whoever saw it first', async () => {
     const repo = 'example/one';
     let name = 'aaaaaaaaaaaaaaaa';
     const f = await filler({ repos: { [repo]: inGithub(repo) } }, { fill: async rows => ({ table: name, cursor: 1, changed: rows.length }) });
@@ -395,6 +530,10 @@ describe('the backfill of the run table (D3)', () => {
     const n = f.sent.flat().length;
     await f.round(60);
     expect(f.sent.flat().slice(n)).toEqual(whole);
+    // an older copy of the table, under the same name
+    f.b.tableIs(name, true);
+    await f.round(60);
+    expect(f.sent.flat().slice(n)).toEqual([...whole, ...whole]);
   });
 
   it('a review its writer has not submitted is left out; the posts stay under the server\'s limits', async () => {
@@ -415,6 +554,10 @@ describe('the backfill of the run table (D3)', () => {
     expect(inboundConfig({ ...good, everySeconds: 10, api: 'http://127.0.0.1:1' })).toMatchObject({ everyMs: 10_000, api: 'http://127.0.0.1:1/' });
     for (const bad of [null, 'x', {}, { ...good, repos: [] }, { ...good, repos: ['a'] }, { repos: good.repos }, { ...good, everySeconds: 5 }, { ...good, everySeconds: '60' }, { ...good, api: 'http://api.example' }]) {
       expect(() => inboundConfig(bad), JSON.stringify(bad)).toThrow();
+    }
+    // a token `fetch` would refuse is not in the error, as it is in `fetch`'s own
+    for (const token of ['one\ntwo', 'a token', '']) {
+      expect(() => new Backfill({ repos: ['a/b'], token, now: () => at(0), server: table })).toThrow(/^the GitHub token is not one line of printable characters$/);
     }
   });
 });
@@ -506,7 +649,8 @@ describe('what wakes the reconciler (D2, D6)', () => {
       json(503, { error: 'the server is stopping' }), json(404, { error: 'not found' }), json(401, { error: 'a valid token is required' }),
       ...Array.from({ length: 5 }, () => json(404, { error: 'not found' })),
       json(200, { table: '1111111111111111', cursor: 10, rows: [{ kind: 'push', repo: 'example/one', cursor: 10, head: A }], more: false }),
-      json(200, { table: '2222222222222222', cursor: 0, reset: true }),
+      json(200, { table: '2222222222222222', cursor: 5, reset: true }),
+      json(200, { table: '2222222222222222', cursor: 0, reset: true }), // the same table, an older copy
       (_q, res) => (res.on('close', () => last.come()), held.come()), // held until the client goes
     );
     const base = await listening(createServer((req, res) => {
@@ -517,15 +661,16 @@ describe('what wakes the reconciler (D2, D6)', () => {
     const pauses: number[] = [];
     let woken = 0;
     const names: string[] = [];
-    const deps: WakerDeps = { repo: 'example/one', server: inboundServer(base, 't'), wake: () => woken++, table: n => names.push(n), now: () => at(0), sleep: async s => void pauses.push(s) };
+    const seenAt = (name: string, lost: boolean) => void names.push(`${name}${lost ? ' lost rows' : ''}`);
+    const deps: WakerDeps = { repo: 'example/one', server: inboundServer(base, 't'), wake: () => woken++, table: seenAt, now: () => at(0), sleep: async s => void pauses.push(s) };
     const w = new Waker(deps);
     const ran = w.run();
     await all.came;
     const from = (table_: string, cursor: number) => `/api/inbound/wait?table=${table_}&after=${cursor}&kinds=push,pull_request&timeout=50`;
-    expect(seen).toEqual(['/api/inbound/wait', from('1111111111111111', 7), ...Array.from({ length: 10 }, () => from('1111111111111111', 9)), from('1111111111111111', 10), from('2222222222222222', 0)]);
+    expect(seen).toEqual(['/api/inbound/wait', from('1111111111111111', 7), ...Array.from({ length: 10 }, () => from('1111111111111111', 9)), from('1111111111111111', 10), from('2222222222222222', 5), from('2222222222222222', 0)]);
     expect(pauses).toEqual([1, 5, 10, 20, 40, 80, 160, 300, 300, 300]);
-    expect([woken, w.status()]).toEqual([2, { table: '2222222222222222', cursor: 0, woken: at(0) }]);
-    expect([...new Set(names)]).toEqual(['1111111111111111', '2222222222222222']);
+    expect([woken, w.status()]).toEqual([3, { table: '2222222222222222', cursor: 0, woken: at(0) }]);
+    expect([...new Set(names)]).toEqual(['1111111111111111', '2222222222222222', '2222222222222222 lost rows']);
     await held.came;
     w.stop(); // the agent stops: the wait it holds ends with it
     await Promise.all([ran, last.came]);
@@ -536,7 +681,7 @@ describe('what wakes the reconciler (D2, D6)', () => {
     const paused = signal();
     const go = signal();
     const w = new Waker({
-      repo: 'example/one', wake: () => undefined, now: () => at(0),
+      repo: 'example/one', wake: () => undefined, table: () => undefined, now: () => at(0),
       server: { wait: async () => Promise.reject(new InboundError('the server answers 404: not found', 404)) },
       sleep: () => (paused.come(), go.came),
     });

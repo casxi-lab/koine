@@ -158,15 +158,15 @@ export class Agent {
    *
    * A `status` alone does not wait for a turn that is taken (koine/0.4/A00/T00 D6): it reads what is in memory, and
    * one that waited for the few hundred events of an import took over ten seconds (koine#991). What waits in the queue
-   * is then left to the turns, and the answer says how much it is. With no turn taken it takes one, which posts
-   * what waits first.
+   * is then left to the turns, and the answer says how much it is. So are the refusals to tell: they are told once, and
+   * the request whose turn it is may be the one they are for. With no turn taken it takes one, which posts what waits first.
    */
   handle(request: unknown, cwd: string): Promise<Answer> {
     if (this.turns > 0 && isObj(request) && request.op === 'status') return this.dispatch(request, cwd, true);
     return this.turn(() => this.dispatch(request, cwd));
   }
 
-  /** `beside`: a `status` answered beside the turn under way: nothing is awaited, posted or signed. */
+  /** `beside`: a `status` answered beside the turn under way: nothing is awaited, posted, signed or told. */
   private async dispatch(req: unknown, cwd: string, beside = false): Promise<Answer> {
     if (!isObj(req)) return fail('bad-request', 'a request is a JSON object');
     const actor = req.actor;
@@ -212,7 +212,7 @@ export class Agent {
         return fail('bad-request', `no operation ${String(req.op)}`);
     }
     answer.waiting = this.d.store.project(project).queue.length;
-    answer.rejected = this.tell(project);
+    if (!beside) answer.rejected = this.tell(project);
     return answer;
   }
 

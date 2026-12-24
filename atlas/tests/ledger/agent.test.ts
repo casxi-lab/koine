@@ -1269,6 +1269,28 @@ describe('a status while the turn is taken (koine/0.4/A00/T00 D6)', () => {
     expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0 });
     expect(server.events.map(e => e.type)).toEqual(['task.resume']);
   });
+
+  it('leaves a refusal, which is told once, to the request whose turn it is', async () => {
+    const s = setup();
+    const { server } = s;
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    server.online = false;
+    await submit(s.agent, KOINE, [wait]);
+    server.online = true;
+    // another writer's wait: the queued one is refused when the next request sends what waits
+    server.inject({ id: 'other-000001', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: wait.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
+    let go!: () => void;
+    let came!: () => void;
+    const gone = new Promise<void>(r => (go = r));
+    const asked = new Promise<void>(r => (came = r));
+    const post = server.post.bind(server);
+    server.post = async events => (came(), await gone, post(events));
+    const wrote = submit(s.agent, KOINE, [resume('koine/0.3/A05/T01')]);
+    await asked; // refused by now, and the new event is on its way
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, rejected: [] });
+    go();
+    expect(await wrote).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }], rejected: [{ type: 'wait.set', code: 'wait-set' }] });
+  });
 });
 
 describe('the table spec of a page (koine/0.4/A00/T00 D6; ledger/table-spec.ts)', () => {
