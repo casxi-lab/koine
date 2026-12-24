@@ -1,5 +1,5 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
-koine/0.4/A00/T00	IN PROGRESS	NOT RUN	生效	4	verifying	1	-	-	-	是	D1;D4;D5	-	12789
+koine/0.4/A00/T00	IN PROGRESS	NOT RUN	生效	4	ready	1	-	-	-	是	D1;D4;D5	-	12791
 koine/0.4/A00/T01	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	12648
 koine/0.4/A00/T02	IN PROGRESS	NOT RUN	生效	3	fixing	1	-	-	-	是	D1;D2	-	12720
 koine/0.4/A00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
