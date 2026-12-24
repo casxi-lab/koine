@@ -53,7 +53,7 @@ npm run replay -- --active krepi --work <dir>  # the must-read of krepi's active
 npm run -s parse -- --out <file>     # the parse layer's facts of this working tree (see Parse layer)
 npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
-npm run ledger:spec -- --out <file>   # the ledger spec the server reads (see Ledger)
+npm run ledger:spec -- --out <file>   # the ledger spec of the server's image (see Ledger)
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
@@ -1269,11 +1269,15 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
   the change from the first parent to `<rev>` and on the leases already exported.
   - Projects: those whose row of the effectivity table (T55) reads 台账 at the first parent, read
     with `ledger/agent/effectivity.ts` as the gate reads it at the head. A change that turns a row
-    from 影子 or 已回退 into 台账 is judged as before it; a project without a row, in 影子 or in
+    from 影子 or 已回退 into 台账 is judged as before it, and so is one that adds a row reading 台账 (the
+    founding pull request of a project founded on the ledger, OD-D676: its own numbers from 01 are not
+    judged there); a project without a row, in 影子 or in
     已回退 is not judged. Without such a project the step logs one line and judges nothing; it
     still reads the ADR numbers (below).
-  - Numbers: each finding or decision number of a prefix the ledger leases (the five projects' and
-    krino's; the frozen ones' are not leased) on a line the change adds to a record of such a project
+  - Numbers: each finding or decision number of a prefix the ledger leases (`leasedPrefixes`: of the
+    founded projects with a row in the table at the first parent, whatever its state; the numbers of one
+    without a row, kamp today, are in git alone and are not judged, and the frozen ones' prefixes are not
+    leased) on a line the change adds to a record of such a project
     (`progress/history/<project>/…md`, head and body; a section appended to a merged record too),
     once per record at its first line. A maintenance record (`progress/history/maintenance/`) holds
     one project's numbers, the project by their prefix (ADR-0082 decision 6): there each finding or
@@ -1284,13 +1288,15 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     settle whose they are), and when it reads 台账 the record's numbers of other projects are judged
     as references, as in an ordinary record. A number of a project not in 台账 in a record whose
     project is not in 台账 either is not judged. A number that no file under `progress/`, `plans/` or
-    `docs/` holds at the first parent (one `git grep`, read as the importer reads floors) and that
-    no event of the ledger's main group names is new: it must lie in a segment `id.lease` gave the
+    `docs/` holds at the first parent (one `git grep`, read as the importer reads floors), that
+    no event of the ledger's main group names and that no imported row holds (`finding.row`,
+    `decision.row`, whose events name the project, not the number; DD-516) is new: it must lie in a
+    segment `id.lease` gave the
     record's project, and that event's signature must verify with the key of the first parent's
     directory for its seq (`ledger-ref-unleased`, `ledger-ref-other-project`,
     `ledger-ref-signature`). Any other number, of any project, is a reference: it must be at most
-    its prefix's floor (the import's, raised by the mirror), lie in a segment of the ledger or be
-    named by an event (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
+    its prefix's floor (the import's, raised by the mirror), lie in a segment of the ledger, be named
+    by an event or be held by an imported row (`ledger-ref-unknown`). The importer's and the mirror's `derived` events
     count as they are; shadow trial leases do not. While koine, kalyx, kosmo, kyto and krepi all read
     台账, a new `ADR-<nnnn>` is judged as a new number of the prefix ADR, and a reference to an ADR as
     any reference: at most ADR's floor, or in the ledger. The ADR numbers the ledger voided and still
@@ -1304,9 +1310,11 @@ npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/c
     project that joined later does not count (OD-D661).
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
-    sections of 指向页 (`POINTER_EXCEPTIONS`: krepi's, kalyx's, kosmo's and krino's `## 版本检查点`,
-    kalyx's krepi arrival warning being in it, kyto's `## 样件登记`, krepi's head line 每周运行; a
-    section's heading itself stays), unless the change changes that project's row of the table (a rollback,
+    sections of 指向页 (`pointerExceptions`: `## 版本检查点` for every project `POINTER_EXCEPTIONS` does
+    not name, that is kalyx, whose krepi arrival warning is in it, kosmo, krino and one founded later;
+    named there are krepi, the same section and the head line 每周运行, kyto, `## 样件登记`, and koine,
+    which has none; a section's heading itself stays), unless the change changes that project's row of
+    the table (a rollback,
     a new stage): `ledger-pointer-changed`, at the first line that differs.
   - Each problem is a line `ci-extract: error: <code>: <message> (<path>:<line>)`; a number not
     found says at which seq and time the export read was written, and to run the job again once the
@@ -2172,12 +2180,19 @@ and their projection.
   makes it one JSON value, the ledger spec, together with what the table spec of `metadata.md`
   gives: the project keys, the finding prefixes and decision letters (the lease prefixes), the main
   lines that make a task number, the work states and the verification result. atlas copies none of
-  these.
-  `npm run ledger:spec -- [--metadata <metadata.md>] --out <file>` writes it (default: koine's
-  `docs/governance/metadata.md` beside `atlas/`); the image workflow writes
-  `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries its own.
+  these. The agent, CI and the writing tool each make it from main's key table (`ledgerSpec`), so they
+  know which projects, prefixes and decision letters there are.
+  `npm run ledger:spec -- [--metadata <metadata.md>] --out <file>` writes the server's form of it
+  (`serverSpec`; the default page is koine's `docs/governance/metadata.md` beside `atlas/`); the image
+  workflow writes `deploy/atlas_server/ledger_spec.json` from the commit it builds, so the image carries
+  its own. The shapes made from the key table (`project`, `task`, `criterionRef`, `progressKey`,
+  `finding`, `decision`, `prefix`, `projectStage`, `basis`) ask there only for the right form, of any
+  project key, prefix or letter; the kinds, the enumerations and the limits are the commit's. So a
+  project founded after the image was built needs no new image: its names are checked by the agent
+  against main before it signs, and by CI against the export (koine/0.4/A05/T02).
 - `shared/ledger/validate.ts` and the server (`deploy/atlas_server/ledger.py`) read only the
-  ledger spec (the chain keys, the first `prev`, the finding kinds' pattern and the limits too)
+  ledger spec (the server its image's form of it; the chain keys, the first `prev`, the finding kinds'
+  pattern and the limits come from it too)
   and check an event in the same order: not an object, objects and lists nested deeper than 32 (the
   event itself is 1; checked without recursion, so nothing deeper is ever walked), outside JCS
   (400); larger than 16 KiB as JCS in UTF-8 bytes, or a note longer than 300 characters (code
@@ -2227,11 +2242,14 @@ and their projection.
   transfer, the pending dispositions and the notes (`notes`), and becoming the registration in force
   (`registered`), and a shadow trial on a finding only main holds, its correction too, acting on its
   own copy. A cutover drops what the shadow group holds of the
-  project; a rollback raises each of its prefixes' floor to the largest number ever leased. Maps
+  project; a rollback raises each of its prefixes' floor to the largest number ever leased. The server
+  keeps with each prefix its image's page does not have (a project founded later) the project of its
+  first lease or floor (`learn_prefix`), in a replay as when the event came. Maps
   keyed by what events carry have no prototype and lists are sorted by code point, as in Python. The
   server keeps the same projection; replaying the events and applying them one by one give the same
   JCS text.
-- Samples: `tests/fixtures/ledger/` holds the ledger spec of `tests/fixtures/lib/metadata.md`, JCS
+- Samples: `tests/fixtures/ledger/` holds the ledger spec of `tests/fixtures/lib/metadata.md`, the
+  shapes of its form for the server's image (`server-shapes.json`), JCS
   cases, form cases with the status each was written for, a chain of stored events over every kind,
   a 400-event chain drawn by a fixed-seed generator (every kind, both groups, cutovers and rollbacks
   of every mode, returned and void numbers, findings received and disposed of, text above ASCII and
@@ -2279,7 +2297,9 @@ are in [deploy/README.md](deploy/README.md#tests).
   subject (the recipient's key; in 0.3 the sender may transcribe it) and the return of numbers (only
   the unused tail of a leased segment, nothing of the prefix waiting). A lease takes the numbers the
   size table of `编号与租约` gives (`LEASE_SIZES` in `kinds.ts`, checked against the page), fewer only
-  where the free run ends. The six finding kinds have the 守卫 column of the table of 发现
+  where the free run ends. A founded project's prefix the table does not name takes the starting size
+  (`LEASE_STARTS`: 5 for findings, 3 for decisions), so a project founded later leases with no change
+  here; a frozen project's has none. The six finding kinds have the 守卫 column of the table of 发现
   (koine/0.3/A03/T01 batch 3): a registration's number in the project's lease and never 未分级, a
   correction's `corrects` the seq of the registration in force, the
   assignees tasks of the project the plan defines (`PlanView.taskDefined`), a receipt's `from` a
@@ -2302,7 +2322,9 @@ are in [deploy/README.md](deploy/README.md#tests).
   that reads COMPLETE with the same result (OD-D285 question 4), else `no-genesis`,
   `genesis-not-complete` or `genesis-result`; and a `cutover` only once the mirror imported the
   project again at the cutover's commit (the injected `mirrored`; `not-mirrored`, or
-  `mirror-unknown` when no mirror runs).
+  `mirror-unknown` when no mirror runs), or, for a project founded on the ledger, once the mirror went
+  past that commit, on which its row first appears and reads 台账 (`mirror.ts`, below: it writes nothing
+  there, no floor either); at any other commit `not-mirrored`.
 - `ledger/agent/` is the ledger agent, the only writer: `worktree.ts` recognises the project from the
   working directory of the process on the socket, which `socket.ts` reads (below; never from the
   request; koine/0.3/A05/T03 D3, DD-278) (absolute and normalised; `worktrees/<repository>/<topic>`;
@@ -2450,7 +2472,10 @@ are in [deploy/README.md](deploy/README.md#tests).
   ledger paths, `agent-fixture.ts`), `agent-socket.test.ts` (the native module and the socket, a
   request over the limit, written on after the answer, left half-open or written at once, a peer that
   reads its answer and does not end, a refused peer that does not end or writes on, and a peer that never
-  reads an answer larger than the socket's buffers),
+  reads an answer larger than the socket's buffers), `founded-project.test.ts` (a project founded on the
+  ledger, by its rows alone: its leases, its answer numbers, where its founding's decisions are recorded,
+  the server's form) and `founded-service.test.ts` (the whole way of such a project on the test
+  service, from its founding commit to its second stage),
   `cwd-helper.test.ts` (the reading of processes, the helper and the agent's socket asking it: a peer in
   a `kalyx-` koine worktree is kalyx's, DD-278's request naming another worktree is not read, a peer gone
   or replaced and a helper stopped are refused; real on this platform with one user standing for the
@@ -2604,7 +2629,7 @@ session, and says nothing of the write that answer is about.
   record the branch adds or changes, what it claims as the reconciler reads it, the claims of it the
   ledger holds proposed and not yet confirmed, where the record and those differ (`differs:`; at the
   merge the reconciler goes by the record), and the numbers new on it. Both read numbers as the CI
-  step does (`ci/ledger-refs.ts`).
+  step does (`ci/ledger-refs.ts`), those of a founded project without a row in the effectivity table too.
 - Records (`record.ts`, `readback.ts`; koine/0.3/A03/T00 D1 and D2, ADR-0074 decision 8). `record new
   <kind> [<task>] --<key> <value> … [--body <file>] [--title <text>] [--slug <name>] [--no-claims]
   [--no-readback] [--replace] [--write] [--json]` writes one of the seven records of a task (`start`,
@@ -2815,7 +2840,8 @@ project.
   blocks (等待原因), every dependency effective COMPLETE, not an idle reserved row. Only wait reasons
   and the owner's designations are read (0.2's DD-167). koine: a runnable reserved row first, and the
   first decision task to arrive at `owner-decision` or `after-decision` listed without a slot; krepi:
-  a reserved row only with an OPEN finding of its stage naming it; kosmo and krino: a waiting
+  a reserved row only with an OPEN finding of its stage naming it; kalyx and kyto: TS-17 as written;
+  every other project (kosmo, krino, kamp and one founded later; `DEFAULT_CELL`): a waiting
   decision, countersign or participation task (`owner-decision`, `counterpart`) out of the first N
   yields at once. A started task out of the first N whose batch is in flight (opened, its record not
   merged) stays listed until it merges (TS-18; 0.3's DD-197). A reserved row with no OPEN finding naming it,
@@ -2824,7 +2850,7 @@ project.
   every task IN PROGRESS holds a slot); a `slot.release` only undoes it, and the slots then follow the
   queue: it cannot take away a slot the queue gives (OD-D293 question 1). The wait shown is
   `shownWait`'s; a started task left out reads BLOCKED. A task with a wait of its own shows that wait,
-  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a kosmo or krino task waiting
+  not `not-in-slot`, even when it is left out (wait.ts shows one reason): a task of kosmo or krino, say, waiting
   on its counterpart out of the first N shows `counterpart` in T56 while its work state reads
   BLOCKED.
 - `nextSteps`: for each task the first rule of decision 17 that holds, of the 12 that 0.3 has the
@@ -3016,7 +3042,10 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
-`defaultStates`; koine/0.3/A04/T03 D5) and the test key's directory, and whose `ledger` the export pushes to. When everything listens it prints one JSON line
+`defaultStates`; koine/0.3/A04/T03 D5) and the test key's directory, and whose `ledger` the export pushes to.
+The server's spec is written once, at the start, from the same `metadata.md` (`<dir>/spec.json`, in the
+form an image carries: `serverSpec`), so a project founded later on `origin.git`'s main is not in it, as
+after an image was built (koine/0.4/A05/T02). When everything listens it prints one JSON line
 (`socket`, `server`, `pages`, `origin`, `export`, `owner`, `worktrees`, `serverPid`: a test may stop
 and continue the server to make homelab unreachable); the writing tool then runs in a
 worktree under `--worktrees` (default: the worktrees root above this checkout). SIGINT or SIGTERM
@@ -3119,7 +3148,10 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   koine/0.3/A03/T00 inventory no 30) claims its task's start, checks, count and close at once, and
   the dispositions its keys carry; a plan change's `criteria_reopened` and `tasks`; frozen
   `denominators`; decision numbers in `resolves` and an ADR's `concludes` (where a decision is
-  recorded). A record already on the first parent claims only what is new: new list items, and for
+  recorded), read by the form `OD-<letter><digits>` (`ANY_DECISION`), not by the letters of the key table
+  the agent holds: the reconciler may take a founding pull request's merge before the agent has read that
+  commit's key table, and does not read it a second time. A record already on the first parent claims
+  only what is new: new list items, and for
   a record dated on or after the new keys' effective day (`SPEC_GATE_FROM`) a changed value; a record
   dated before it (every record while the day is not written) only its new checks and new list items
   (ADR-0081 decision 27, OD-D279 question 2). A record's project is its directory's; a maintenance
@@ -3145,9 +3177,10 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   replayed without the guards, no 34) the start and a finding's disposition are judged again by
   `startGuard` and `dispositionGuard` of `shared/ledger/guards.ts` (ADR-0080 decision 2, ADR-0082
   decisions 6 and 7; a maintenance record of several projects is refused, `mixed-projects`; a basis
-  is an OD number or the project's answer number in its own shape, `ANSWER_NUMBERS` in
-  `shared/ledger/kinds.ts`, one table with the `basis` of `finding.assign` and `finding.note`, which
-  takes any project's; koine/0.3/A05/T10 D3, DD-348), and
+  is an OD number or the project's answer number in its own shape, `answerNumber` in
+  `shared/ledger/kinds.ts`: the one `ANSWER_NUMBERS` gives, else the project's key and a UTC time, one
+  reading with the `basis` of `finding.assign` and `finding.note`, which
+  takes any founded project's; koine/0.3/A05/T10 D3, DD-348, DD-518), and
   one that fails is rejected; before it they are not judged. The start of a single record, and of a
   start record converted from one, is judged on the acceptance dependencies only, not the slot
   (`dependenciesOnly`; ADR-0083 decision 5, inventory no 36: a task pushed out of its slot after
@@ -3459,7 +3492,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   state belongs to, and a finding the ledger registered on the stage is added; an
   imported open decision the ledger answered goes to 已决定, and one the ledger asked is added to its
   table; the texts are the events' (question, options, answer, the answer's day in
-  America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). Given the stage's tasks
+  America/Los_Angeles), 记入 links `recordedIn` (T57's recorded_in, else `—`). A project founded on the
+  ledger (OD-D676) has no imported row: its page is written from its `cutover` on, with what the ledger
+  registered; a project with neither imported facts nor a `cutover` has none. Given the stage's tasks
   (`RenderOptions.tasks`: the export's `render` reads the `tasks.tsv` it wrote beside the page,
   `t56Lines`, the tasks of the plan with events or not, cancelled ones with events among them; the
   rollback gives the plan's at `--rev`, cancelled ones left out), the milestone and task tables are
@@ -3491,8 +3526,12 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   moves (`alternate`, `ledger/agent/main.ts`; review 1 M1). The first round
   imports the projects whose rows `reconcile.since` holds (影子), at that commit; then each commit of
   main up to the one the reconciler reached is imported again for the projects whose row on its first
-  parent reads 影子 or 已回退 (a project whose row first appears on a commit is imported whole there; 台账
-  is not mirrored, its records are the reconciler's). So a cutover pull request's merge is imported
+  parent reads 影子 or 已回退 (a project whose row first appears on a commit, reading 影子, is imported
+  whole there; 台账 is not mirrored, its records are the reconciler's). A project founded on the ledger, whose row first
+  appears on a commit and reads 台账 there, with none on the first parent and no import before (OD-D676),
+  has nothing to import: the state notes the commit as `founded` (beside `imported` and `last`), no event
+  is written, no floor either, and the project's `cutover` names that commit; a founding taken back and
+  merged again counts at the later commit. So a cutover pull request's merge is imported
   once more, with the numbers it registers in git, before the `cutover`, whose guard waits for it;
   its status page is the pointer page there, so for that project only the floors and the replay of
   the records are read, not the page's tables and intros, which stay as mirrored before (none
@@ -3510,7 +3549,7 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   and not read back, or one left waiting in its queue) leaves the commit for a later round, and an
   event of the mirror's that waited in the queue and was refused when posted later is the mirror's
   alarm at its next round (its code; the reason saying it waited in the queue), then the commit
-  computed again. A project whose row first appears on a commit the mirror follows is imported
+  computed again. A project whose row first appears, reading 影子, on a commit the mirror follows is imported
   whole there; cut short there (the agent's `busy`, or the agent stopped) before the mirror's state
   records it, it is written whole at a later round on the ledger as it is (`importDrafts`; the agent
   skips the events it holds) when the ledger holds facts of that project from that commit only (their
@@ -3550,7 +3589,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   the project session decides. A decided row's two items from its answer file are not compared there, so an
   answer file corrected since does not stop it (koine/0.3/A05/T03 D1). Where the commit written in
   part lacks just an event that changed only those two items, the rebuild does not see it and does
-  not stop: the next commit followed writes the row with the file as it is then. Else each project's `imported` and `last` follow from the effectivity tables up to
+  not stop: the next commit followed writes the row with the file as it is then. Else each project's
+  `imported`, `last` and `founded` follow from the effectivity tables up to
   `through`, and `importAt(through)` gives the replay's carry there: from the root, every project
   imported read as 影子, which is the carry the mirror reached when no project was cut over, rolled
   back or moved to another stage in between (verification 1 N3; after one of these the rebuilt carry
@@ -3558,7 +3598,7 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   be one commit past the reconciler (a commit it wrote and the reconciler did not); the reconciler
   goes on then. A main rewritten under the last commit mirrored stops the mirror with
   `main-rewritten` (verification 1 N4).
-- Known limits: a project whose row first appears after the import is imported whole at that commit,
+- Known limits: a project whose row first appears, reading 影子, after the import is imported whole at that commit,
   but its held closes reach no reconciler, which reads `held` once at its first start
   (koine/0.3/C01/T00 D1 imports the five projects together; review 1 L5).
 - Design decisions (设计定, reviewed with batch 1): a genesis fact named after an event kind
@@ -3732,8 +3772,9 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   `ledger-export-unreadable` (the branch is not what the export writes, or it lists one of the four
   files of a stage read and git cannot read it: the message and the source name the file; 0.3's
   DD-463); info `ledger-export-pending` (the branch lists no `status.md` of the stage: the
-  instantiation of a switched project's new stage and what merges before the export writes it; the
-  message names the stage read beside it).
+  instantiation of a switched project's new stage and what merges before the export writes it, the
+  message naming the stage read beside it; or the founding pull request of a project founded on the
+  ledger and what merges before its `cutover` is exported).
 - The stages a switched project left, from the one it switched at to the one before the current
   (koine's `metadata.md`, 旧阶段的快照; koine/0.3/A04/T07 D2, OD-D641, 0.3's DD-461 and DD-378): the
   states of their tasks (`closedWork`) go to the queues and the dependency depth
@@ -3802,7 +3843,10 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
 - The decisions that are in no register (`sources/stated-decisions.ts`): the numbers taken out of
   koine's registers by OD-D532 and OD-D534, from `progress/data/koine-0.3/od-d532-cleared.tsv`; and
   those the import found in use (`id.floor`) without a row, from the head of the record that
-  `resolves` one, else of the ADR that `concludes` it. They have no ledger mark.
+  `resolves` one, else of the ADR that `concludes` it; and those a founding record (`kind: founding`)
+  `resolves`, which a project founded on the ledger decides before the ledger can hold them and registers
+  under the same numbers after the merge (OD-D676): once registered they are the ledger's, as any other.
+  Any other record that names a number not registered is reported as before. They have no ledger mark.
 - The gate's data files: a new data file's `id` names a finding or a decision the bundle defines or,
   of a switched project, one the export holds in `findings.tsv` (T61) or `decisions.tsv` (T57)
   (`spec-gate.ts` `definitionsOf` with `exportedIds`, read through `ledgerViewOf`; 0.3's DD-230): the
@@ -3938,7 +3982,8 @@ starts with a pull request of its own that reverts koine#1693, merged before the
   effectivity table, so the pages in git are read as those before a switch.
 
 The rollback of a switched project (koine's `metadata.md`, 切换、回退与演练 and 编号与租约; ADR-0076
-decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/`, in two steps:
+decision 13; koine/0.3/A05/T02 D5, inventory no 127–131), in `ledger/rollback/`, in two steps (a project
+founded on the ledger has no rollback: koine's `metadata.md`, 从立项起就用台账):
 
 ```sh
 # 1. the rollback pull request, on a branch of koine (its worktree)

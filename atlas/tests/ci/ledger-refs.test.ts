@@ -321,6 +321,31 @@ describe('references (rows 38–40)', () => {
     expect(problems(r.lines)).toEqual([]);
   });
 
+  it('does not judge a number of a project without a row in the effectivity table: the ledger holds nothing of it (kamp until its cutover)', LIMIT, async () => {
+    expect(leasedPrefixes(SPEC, p => p === 'koine')).toEqual(['DD', 'OD-D']);
+    const cites = { [NEW]: record({}, '# 记录\n\n见 FD-09。\n') };
+    expect(problems((await step(w, w.change(cites))).lines)).toEqual([]);
+    const row = world({ koine: '台账', krino: '影子' }, { stages: { krino: '0.1' } });
+    expect(problems((await step(row, row.change(cites))).lines)).toEqual([expect.stringMatching(/ledger-ref-[a-z]+: FD-09 /)]);
+  });
+
+  it('passes a number only an imported row holds, once the pages are pointer pages and no file at the first parent has it: it is not new (DD-516; koine/0.4/A05/T02)', LIMIT, async () => {
+    /** The importer's fact of a row of `project`'s status page (its event names the project, not the number). */
+    const row = (project: string, fact: string, id: string, o: Record<string, unknown>) =>
+      ev('genesis', project, project, { fact, value: { id, page: `progress/projects/${project}-${STAGES[project]}.md`, ...o }, source: `koine@${'a'.repeat(40)}:progress/projects/${project}-${STAGES[project]}.md:9` }, { mode: 'derived', source: 'importer' });
+    const cells = (id: string) => [id, '2026-12-05', 'OPEN', 'x', '（中）y', 'z', '—'];
+    const l = world({ koine: '台账', krepi: '台账' }, { ledger: [...LEDGER,
+      row('koine', 'finding.row', 'DD-180', { table: 'open', cells: cells('DD-180'), stage: 'koine/0.3', date: '2026-12-05', severity: '中', state: 'OPEN', origin: 'x', assignees: [] }),
+      row('koine', 'decision.row', 'OD-D150', { table: 'decided', cells: ['OD-D150', '2026-12-05', '甲', '—'], date: '2026-12-05' }),
+      row('krepi', 'finding.row', 'KD-120', { table: 'open', cells: cells('KD-120'), stage: 'krepi/0.1', date: '2026-12-05', severity: '中', state: 'OPEN', origin: 'x', assignees: [] }),
+    ] });
+    const r = await step(l, l.change({ [NEW]: record({ resolves: ['DD-180', 'OD-D150'] }, '# 记录\n\n见 KD-120。\n') }));
+    expect(problems(r.lines)).toEqual([]);
+    // one no row, event or file has is new still, at most the floor or not
+    const other = await step(l, l.change({ [NEW]: record({}, '# 记录\n\n见 DD-181。\n') }));
+    expect(problems(other.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unleased: DD-181 is new /)]);
+  });
+
   it('fails a number git holds that is neither in the ledger nor at most its floor, with the hint to run again', LIMIT, async () => {
     const r = await step(w, w.change({ [NEW]: record({}, '# 记录\n\n见 KD-400。\n') }));
     expect(problems(r.lines)).toEqual([expect.stringMatching(/^error: ledger-ref-unknown: KD-400 is neither in the ledger nor at most the floor of KD \(300\); the export read is at seq 12.*run the job again.*:7\)$/)]);
@@ -496,7 +521,9 @@ describe('pointer pages (rows 44, 45)', () => {
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'krepi')).toBeUndefined();
     expect(pointerChange(page, page.replace('y\n', 'w\n'), 'koine')).toBe(11);
     expect(pointerChange(page, undefined, 'krepi')).toBe(0);
-    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['kalyx', 'kosmo', 'krepi', 'krino', 'kyto']);
+    expect(Object.keys(POINTER_EXCEPTIONS).sort()).toEqual(['koine', 'krepi', 'kyto']);
+    // a project the table does not name (kalyx, kosmo, krino, kamp, one founded later) has 版本检查点 alone
+    for (const p of ['kalyx', 'kosmo', 'krino', 'kamp', 'kyklo']) expect([pointerChange(page, page.replace('y\n', 'w\n'), p), pointerChange(page, page.replace('z\n', 'w\n'), p)]).toEqual([undefined, 15]);
   });
 });
 

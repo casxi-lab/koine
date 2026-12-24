@@ -15,12 +15,12 @@ import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, METADATA, pointerPage, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
+import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, pointerPage, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots, type PlanStage } from '../../shared/ledger/next.ts';
-import { spec } from './agent-fixture.ts';
+import { KYKLO_METADATA, spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 300_000 };
 const repos: ReadRepo[] = [];
@@ -475,7 +475,7 @@ describe('a project founded on the ledger, before its session registers the numb
     await r.exportAt(before);
     const overview = r.read('progress/README.md').replace(/^\| casξ · koine \|.*$/m, l => `${l}\n${l.replaceAll('koine', 'kyklo').replaceAll('0.3', '0.1').replace('IN PROGRESS', '见台账')}`);
     const founding = r.merge({
-      'docs/governance/metadata.md': METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `G`、`C`、`A` | `[A-Z]{1}[0-9]{2}` |'),
+      'docs/governance/metadata.md': KYKLO_METADATA,
       'docs/governance/tracking.md': tracking({ koine: ['0.3', '影子'], kyklo: ['0.1', '台账'] }), 'progress/README.md': overview,
       'plans/kyklo-0.1.md': koinePlan().replaceAll('koine', 'kyklo').replaceAll('0.3', '0.1'), 'progress/projects/kyklo-0.1.md': pointerPage('kyklo', '0.1'),
       [RECORD]: `${head({ kind: 'founding', date: '2026-12-07', projects: '[kyklo]', resolves: '[OD-Y01, OD-Y02]', adrs: '[ADR-0100]' })}# kyklo 立项\n\n决定见 OD-Y01、OD-Y02。\n`,
@@ -489,5 +489,11 @@ describe('a project founded on the ledger, before its session registers the numb
     const { r, founding } = await founded();
     expect(dangling(await bundle(r, founding))).toEqual([]);
     expect(dangling(await bundle(r, r.merge({ 'docs/x.md': '# x\n' })))).toEqual([]);
+  });
+
+  it('a number another record names before it is registered is reported as before (D2)', LIMIT, async () => {
+    const { r } = await founded();
+    const later = r.merge({ 'progress/history/maintenance/2026-12-08-findings.md': `${head({ kind: 'maintenance', date: '2026-12-08', resolves: '[OD-Y01, OD-Y03]' })}# 维护记录\n\n见 OD-Y01、OD-Y03。\n` });
+    expect(dangling(await bundle(r, later))).toEqual(['warning record.resolves: OD-Y03']);
   });
 });

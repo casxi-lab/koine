@@ -15,7 +15,7 @@ import {
 } from '../../ledger/fixtures.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
 import { parseTableSpec } from '../../extractor/lib/spec.ts';
-import { kindsWithResults, ledgerSpec } from '../../ledger/spec-json.ts';
+import { kindsWithResults, ledgerSpec, serverSpec } from '../../ledger/spec-json.ts';
 import { tableSpec } from '../../extractor/lib/spec.ts';
 import { JcsError, jcs } from '../../shared/ledger/jcs.ts';
 import { ENVELOPE, FINDING_KIND, FINDING_KINDS, KINDS, kindOf } from '../../shared/ledger/kinds.ts';
@@ -34,6 +34,7 @@ const events = JSON.parse(read('events.json')) as LedgerEvent[];
 describe('the fixture files are what the code gives', () => {
   it('spec.json is the ledger spec of the fixture metadata.md (one definition, read by the server)', () => {
     expect(read('spec.json')).toBe(fixtureText(spec));
+    expect(read('server-shapes.json')).toBe(fixtureText(serverSpec(spec).shapes));
   });
   it('jcs.json, validate.json, events.json and projection.json', () => {
     expect(read('jcs.json')).toBe(fixtureText(jcsCases()));

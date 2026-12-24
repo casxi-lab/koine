@@ -6,7 +6,9 @@
 //   the stages that are the ledger's (the pages of the stages closed before the switch still list theirs, and are read);
 // - the ones a project decided before its switch, whose open row was deleted when they were: the front matter of the record
 //   that `resolves` it (its day is the record's), else of the ADR that `concludes` it. Only a number the import found in
-//   use (`id.floor`): a later one is the ledger's, and has its events.
+//   use (`id.floor`): a later one is the ledger's, and has its events;
+// - the ones a founding record `resolves` (and its ADR `concludes`): a project founded on the ledger decides them before
+//   the ledger can hold them, and its session registers them under the same numbers after the merge (OD-D676).
 //
 // They are not in T57, so they carry no ledger mark; what else is known of one (its question, from its last open row in
 // the history of the page) the join adds as for any decision, and one of neither place is the history's
@@ -40,10 +42,11 @@ export async function statedDecisions(ctx: Pick<ExtractCtx, 'snap' | 'src'>, vie
     const letter = /^OD-([A-Z]?)/.exec(id)?.[1];
     return letter === undefined ? 0 : view.group?.leases[`OD-${letter}`]?.floor ?? 0;
   };
-  const used = (id: EntityId) => Number(/(\d+)$/.exec(id)?.[1] ?? Infinity) <= floor(id);
   const named = (e: Entity): readonly EntityId[] => (e.kind === 'record' ? (e as HistoryRecord).resolves : (e as Adr).concludes);
   const heads = [...records.filter(e => e.kind === 'record' && (e as HistoryRecord).fromFrontMatter), ...adrs.filter(e => e.kind === 'adr' && (e as Adr).fromFrontMatter)] as (HistoryRecord | Adr)[];
   const cleared = new Set(out.keys());
+  const founding = new Set(heads.flatMap(e => (e.kind === 'record' && e.recordKind === 'founding' ? e.resolves : [])));
+  const used = (id: EntityId) => Number(/(\d+)$/.exec(id)?.[1] ?? Infinity) <= floor(id) || founding.has(id);
   for (const e of heads) {
     for (const id of named(e)) {
       const project = vocab().decisionId.test(id) ? vocab().decisionProjects.get(/^OD-([A-Z]?)/.exec(id)![1]) : undefined;

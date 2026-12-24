@@ -14,7 +14,7 @@
 //   parent reads 影子 or 已回退 (已回退 同 影子, inventory no 27), and only what differs is written
 //   (write.ts): the facts that changed, the replay of that commit's records, each prefix's floor when it
 //   rose (inventory no 24). A project whose row reads 台账 there is not mirrored (no 25): its records are
-//   the reconciler's, in ledger mode. A project whose row first appears on a commit is imported whole
+//   the reconciler's, in ledger mode. A project whose row first appears on a commit as 影子 is imported whole
 //   at that commit; cut short there (the agent's `busy`, DD-404), it is written whole at a later round, the
 //   ledger holding its facts of that commit only (`write`).
 // - The cutover pull request's merge commit still reads 影子 on its first parent, so it is imported
@@ -22,6 +22,8 @@
 //   `mirrored` (no 26; ledger-review-notes.tsv row 6). Its status page is the pointer page there, so
 //   only the floors and the replay of its records are read for that project, not the page's tables
 //   and intros: their facts stay as mirrored on the first parent, none `removed` (DD-264).
+// - A project founded on the ledger (its row first appears on a commit and reads 台账; OD-D676, koine/0.4/A05/T02)
+//   has nothing to import: the mirror notes the commit (`founded`) and writes nothing, and its `cutover` names it.
 // - The rollback pull request's merge commit reads 台账 on its first parent and 已回退 on itself: the
 //   page it renders back is read there as the import reads it and what differs is written, so the
 //   rendered page does not stay at the facts of the cutover until the next commit; its records are the
@@ -80,6 +82,8 @@ export interface MirrorState {
   through: string;
   /** Each project and the last commit it was imported (again) at. */
   last: Record<string, string>;
+  /** Each project founded on the ledger and never imported, and the commit its row first appeared at (`founded`); none: absent. */
+  founded?: Record<string, string>;
   /** The closes the first import found held (DD-224), for the reconciler. */
   held: Held[];
   /** The replay's carry (`derived`), as the mirror goes on. */
@@ -210,6 +214,24 @@ export function readHere(parent: CommitTable, own: CommitTable, has: (project: s
   return { follow, cutover, back };
 }
 
+/**
+ * The projects founded on the ledger as a commit leaves them (OD-D676), from those its first parent left (`was`):
+ * one whose row first appears on the commit and reads 台账 there, none on the first parent (`parent`) and never
+ * imported (`imported`), at this commit; one founded before, as long as its row goes on reading 台账. There is
+ * nothing to import of it and nothing is written, no floor either: the founding pull request numbers its own from 01,
+ * and the leases give those numbers after its merge. A founding taken back and merged again counts at the later commit;
+ * a project whose row read 影子 first is imported, never founded.
+ */
+export function founded(was: Readonly<Record<string, string>>, commit: string, parent: CommitTable, own: CommitTable, imported: (project: string) => boolean): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of own.projects?.() ?? []) {
+    if (own.effectivity(p) !== '台账' || imported(p)) continue;
+    if (parent.effectivity(p) === undefined) out[p] = commit;
+    else if (Object.hasOwn(was, p)) out[p] = was[p];
+  }
+  return out;
+}
+
 /** Merge a later import's carry into the mirror's (a project imported after the others). */
 function mergeCarry(a: Carry, b: Carry): Carry {
   const c = copyCarry(a);
@@ -250,10 +272,10 @@ export class Mirror {
     return this.s?.alarm ?? this.early;
   }
 
-  /** Whether the project was imported again at the commit (the cutover's guard); undefined before the import. */
+  /** Whether the project was imported again at the commit, or founded there (the cutover's guard); undefined before the import. */
   mirrored(project: string, commit: string): boolean | undefined {
     if (!this.s) return undefined;
-    return this.s.last[project] === commit;
+    return this.s.last[project] === commit || this.s.founded?.[project] === commit;
   }
 
   /** The state for the agent's `status` (without the carry; the held closes counted), or the alarm before the import. */
@@ -417,6 +439,7 @@ export class Mirror {
     const hasFacts = (p: string) => events.some(e => e.type === 'genesis' && e.source === 'importer' && e.subject === p);
     const imported: Record<string, string> = Object.fromEntries(projects.map(p => [p, since]));
     const last: Record<string, string> = { ...imported };
+    let born: Record<string, string> = {};
     for (const c of through === since ? [] : commits) {
       this.reading = `rebuilding the import's state at ${c.slice(0, 8)}`;
       const parentAll = await this.tables.at(c);
@@ -425,6 +448,7 @@ export class Mirror {
       const here = readHere(parentAll, ownAll, p => Object.hasOwn(imported, p), fresh);
       for (const p of fresh) imported[p] = last[p] = c;
       for (const p of [...here.follow, ...here.back]) last[p] = c;
+      born = founded(born, c, parentAll, ownAll, p => Object.hasOwn(imported, p));
       if (c === through) break;
     }
     this.reading = `rebuilding the import's state at ${since.slice(0, 8)}`;
@@ -448,7 +472,7 @@ export class Mirror {
       this.alarm(there.hold.code, `rebuilding the import's state at ${through.slice(0, 8)}: ${there.hold.reason}`);
       return { imported: [], mirrored: 0, stopped: there.hold.code };
     }
-    this.s = { start: since, imported, through, last, held: first.held, carry: there.carry };
+    this.s = { start: since, imported, through, last, ...(Object.keys(born).length > 0 ? { founded: born } : {}), held: first.held, carry: there.carry };
     this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: the state rebuilt from the ledger up to ${through.slice(0, 8)} (nothing written)`);
@@ -574,6 +598,9 @@ export class Mirror {
         s.carry = carry!;
         for (const p of reading) s.last[p] = commit;
       }
+      const born = founded(s.founded ?? {}, commit, parentAll, ownAll, p => Object.hasOwn(s.imported, p));
+      if (Object.keys(born).length > 0) s.founded = born;
+      else delete s.founded;
       s.through = commit;
       delete s.alarm;
       this.d.state.save(s);

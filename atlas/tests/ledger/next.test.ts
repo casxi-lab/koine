@@ -14,12 +14,12 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
-import { ACTOR, KRINO_METADATA, spec } from './agent-fixture.ts';
+import { ACTOR, KRINO_METADATA, KYKLO_METADATA, spec } from './agent-fixture.ts';
 
 /** The spec with krino's tasks (KRINO_METADATA). */
 const KRINO_SPEC = ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40)));
-/** The same with kyklo founded (sample values): a project no table of the code names. */
-const KYKLO_SPEC = ledgerSpec(tableSpecOf(KRINO_METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `F` | `[A-Z]{1}[0-9]{2}` |'), '0'.repeat(40)));
+/** The same with kyklo founded, a project no table of the code names (KYKLO_METADATA). */
+const KYKLO_SPEC = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
 
 // ---------------------------------------------------------------------------------------------
 // The ledger: events of the main group (mode `ledger`), in seq order.
