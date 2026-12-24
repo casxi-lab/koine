@@ -93,12 +93,12 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge(leasedDD, { ...open, subject: 'OD-D246' })).toBe('number-not-leased');
   });
   it('a new number not written as numberSubject writes it is refused, a finding\'s and a decision\'s (DD-494)', () => {
-    const leased = [stored(1, 'id.lease', 'DD', { from: 1, to: 20 }), stored(2, 'id.lease', 'OD-D', { from: 1, to: 20 })];
+    const leased = [stored(1, 'id.lease', 'DD', { from: 1, to: 1000 }), stored(2, 'id.lease', 'OD-D', { from: 1, to: 1000 })];
     const finding = { type: 'finding.open', payload: { stage: 'koine/0.3', date: '2026-12-22', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [] } };
     const decision = { type: 'decision.open', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x' } };
     const said = (ev: object, subjects: string[]) => subjects.map(subject => judge(leased, { ...ev, subject } as Parameters<typeof judge>[1]));
-    expect(said(finding, ['DD-06', 'DD-12', 'DD-6', 'DD-006', 'DD-012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
-    expect(said(decision, ['OD-D06', 'OD-D12', 'OD-D6', 'OD-D006', 'OD-D012'])).toEqual([null, null, 'number-form', 'number-form', 'number-form']);
+    expect(said(finding, ['DD-06', 'DD-12', 'DD-1000', 'DD-6', 'DD-006', 'DD-012', 'DD-0100'])).toEqual([null, null, null, 'number-form', 'number-form', 'number-form', 'number-form']);
+    expect(said(decision, ['OD-D06', 'OD-D12', 'OD-D1000', 'OD-D6', 'OD-D006', 'OD-D012', 'OD-D0100'])).toEqual([null, null, null, 'number-form', 'number-form', 'number-form', 'number-form']);
   });
   it('decision.answer: only to a question asked, transcribed', () => {
     const answer = { type: 'decision.answer', subject: 'OD-D236', payload: { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, source: 'transcribed' };
@@ -189,18 +189,24 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
     expect(judge([stored(1, 'rollback', 'koine', { stage: '0.3', commit: COMMIT })], v)).toBeNull();
   });
   it('numbers of a prefix: subjects and the other way round', () => {
-    expect([1, 9, 10, 12, 99, 100, 494].map(n => numberSubject('DD', n))).toEqual(['DD-01', 'DD-09', 'DD-10', 'DD-12', 'DD-99', 'DD-100', 'DD-494']);
-    expect([1, 9, 10, 12, 99, 100, 664].map(n => numberSubject('OD-D', n))).toEqual(['OD-D01', 'OD-D09', 'OD-D10', 'OD-D12', 'OD-D99', 'OD-D100', 'OD-D664']);
+    expect([1, 9, 10, 12, 99, 100, 494, 1000].map(n => numberSubject('DD', n))).toEqual(['DD-01', 'DD-09', 'DD-10', 'DD-12', 'DD-99', 'DD-100', 'DD-494', 'DD-1000']);
+    expect([1, 9, 10, 12, 99, 100, 664, 1000].map(n => numberSubject('OD-D', n))).toEqual(['OD-D01', 'OD-D09', 'OD-D10', 'OD-D12', 'OD-D99', 'OD-D100', 'OD-D664', 'OD-D1000']);
     // What the number of a prefix is written as is what the reference form of the rule page accepts (引用的写法; DD-494).
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
-    expect(page).toContain('；`-`，2–3 位数字 | `KD-65` |');
-    expect(page).toContain('或 `D`，2–3 位数字 | `OD-K09`、`OD-D108` |');
-    for (const p of ['FD', 'KD', 'OD-F', 'OD-K']) for (const n of [1, 9, 10, 100, 999]) {
-      expect(numberSubject(p, n)).toMatch(/^(?:[A-Z]{2}-|OD-[A-Z])[0-9]{2,3}$/);
+    expect(page).toContain('；`-`，2–4 位数字 | `KD-65`、`DD-1000` |');
+    expect(page).toContain('或 `D`，2–4 位数字 | `OD-K09`、`OD-D108`、`OD-D1000` |');
+    for (const p of ['FD', 'KD', 'OD-F', 'OD-K']) for (const n of [1, 9, 10, 100, 999, 1000, 9999]) {
+      expect(numberSubject(p, n)).toMatch(/^(?:[A-Z]{2}-|OD-[A-Z])[0-9]{2,4}$/);
       expect(splitNumber(numberSubject(p, n))).toEqual({ prefix: p, n });
     }
     expect(splitNumber('OD-K7')).toEqual({ prefix: 'OD-K', n: 7 });
     expect(splitNumber('CD-40')).toEqual({ prefix: 'CD', n: 40 });
+  });
+  it('the event table of metadata.md names number-form in the guard of each kind that refuses with it (DD-495)', () => {
+    const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
+    // The guard is the last cell of a kind's row, in both event tables (decisions, findings).
+    const guardOf = (kind: string) => page.split('\n').filter(l => l.startsWith(`| \`${kind}\` | `)).map(l => l.split(' | ').at(-1));
+    for (const kind of ['decision.open', 'finding.open', 'finding.transfer']) expect(guardOf(kind), kind).toEqual([expect.stringContaining('`number-form`')]);
   });
   it('LEASE_SIZES is the size table of metadata.md (编号与租约)', () => {
     const page = readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8');
@@ -474,7 +480,7 @@ describe('finding guards (发现, the 守卫 column; koine/0.3/A03/T01 no 25–3
     expect(fj(opened, transfer({ to: ['krepi', 'kalyx'], to_id: ['KD-1'] }))).toBe('to-id-mismatch');
     expect(fj(opened, transfer({ to: 'krepi', to_id: 'CD-40' }))).toBe('to-id-project');
     // A number written by hand in another form would be stored for good and fail the gate (DD-494).
-    expect(['FD-06', 'FD-6', 'FD-006'].map(to_id => fj(opened, transfer({ to: 'krino', to_id })))).toEqual([null, 'number-form', 'number-form']);
+    expect(['FD-06', 'FD-1000', 'FD-6', 'FD-006'].map(to_id => fj(opened, transfer({ to: 'krino', to_id })))).toEqual([null, null, 'number-form', 'number-form']);
     expect(fj(opened, transfer({ to: ['krepi', 'kyto'], to_id: ['-', 'MD-6'] }))).toBe('number-form');
     expect(fj([...opened, confirm('defers')], transfer({ to: 'krepi' }))).toBe('finding-not-open');
   });
