@@ -1,0 +1,35 @@
+source_id	result	upstream	note
+SR-01	文字与行号都相同	lean4@6be762c4:src/LeanExport/Basic.lean:433–463	文件逐字节相同；格式版本仍为 3.1.0
+SR-02	文字与行号都相同	lean4@6be762c4:src/LeanExport/Parse.lean:511–516	文件逐字节相同
+SR-03	文字与行号都相同	lean4@6be762c4:src/LeanExport.lean:14	文件逐字节相同
+SR-04	有改动而说法仍成立	con-ron@45af676e:crates/con-ron-core/src/frontend/scan_fast.rs:1244–1256	meta 的值仍只核括号与字符串配平后跳过。比 v4.36.0 随包的 con-ron@cb54c9a4 多一条：首行必须是 meta，别处不许再有，也不许空行（export_c.rs 的 line_rec_placed）；研究所引的 con-ron@74a7683f 也有这一条，它比所锁的提交新
+SR-05	文字与行号都相同	lean4@6be762c4:src/Lean/Shell.lean:25–27	文件逐字节相同
+SR-06	文字与行号都相同	lean4@6be762c4:src/Lean/Shell.lean:550–551	文件逐字节相同
+SR-07	行号移动	lean4@6be762c4:src/library/ir_interpreter.cpp:1347–1351	-
+SR-08	文字与行号都相同	lean4@6be762c4:src/library/ir_interpreter.cpp:1–28	-
+SR-09	行号移动	lean4@6be762c4:src/library/ir_interpreter.cpp:342–363	仍只经这一个函数查找
+SR-10	有改动而说法仍成立	lean4@6be762c4:src/library/ir_interpreter.cpp:963–983	来自没有原生代码的模块的非 extern 声明不再查符号；一批 extern 原语按名字就地求值；用户的 extern 仍一律查符号，查不到仍报错
+SR-11	行号移动	lean4@6be762c4:src/LeanChecker.lean:61–91	它调用的 src/Lean/Replay.lean 与 C++ 内核有改动，退出码的含义不变，但 v4.36.0 上的裁决样本要重取：krino/0.1/C00/T01
+SR-12	行号移动	lean4@6be762c4:src/LeanChecker.lean:75;lean4@6be762c4:src/LeanChecker.lean:80–91	-
+SR-13	行号移动	lean4@6be762c4:src/Lean/Compiler/LCNF/EmitC.lean:1127–1159;lean4@6be762c4:src/runtime/io.cpp:74	-
+SR-14	行号移动	lean4@6be762c4:src/runtime/object.cpp:93–101	-
+SR-15	有改动而说法仍成立	lean4@6be762c4:src/lake/Lake/CLI/Help.lean:500–506;lean4@6be762c4:src/lake/Lake/CLI/Help.lean:614–620;lean4@6be762c4:src/lake/Lake/CLI/Check.lean	帮助里退出码的两段文字相同，位置移动；Check.lean 大改，返回 2 在 :850–852，返回 0 或 1 在 :847
+SR-16	文字与行号都相同	con-ron@45af676e:OVERVIEW.md:249–260	四种退出码的文字相同；v4.38.0-rc2 随包的 con-ron 把“不合格式”由 3 改为 1
+SR-17	文字与行号都相同	con-ron@45af676e:OVERVIEW.md:141	-
+SR-18	有改动而说法仍成立	lean4@6be762c4:src/library/module.cpp:106–145	字段、次序与 88 字节不变；版本字节统一为 4，固定头之后一律是带长度的小节，数据从偏移 96 起
+SR-19	行号移动	lean4@6be762c4:src/library/module.cpp:116–122	-
+SR-20	行号移动	lean4@6be762c4:src/library/module.cpp:129–132	-
+SR-21	有改动而说法仍成立	lean4@6be762c4:src/library/module.cpp:330	两个写分支合成一个
+SR-22	有改动而说法仍成立	lean4@6be762c4:src/library/module.cpp:467–473	格式版本由“2 或 3”改为必须等于 4；其余比较不变
+SR-23	行号移动	lean4@6be762c4:src/library/module.cpp:272–295	算法的文字逐字节相同。研究没有写到的是：同一模块后面几部分的基址还要加上前面各部分的大小
+SR-24	说法不成立	lean4@6be762c4:src/library/module.cpp:461–465	所引的几行只核头是不是读满与魔数；其后在 :575–594 按头里的长度取数据，没有拿文件长度来核对，没有闭包时末 4 个字节不会被读到。v4.36.0 的普通 .olean 头里没有长度，数据长度由文件长度算出，截短了同样不报错。都是读源码，没有运行；这个负例不能直接用作测试
+SR-25	文字与行号都相同	lean4@6be762c4:src/CMakeLists.txt:13–21	次版本与补丁号两行在这一段之外
+SR-26	文字与行号都相同	lean4@6be762c4:src/CMakeLists.txt:111	打开它会一并打开 USE_GITHASH（:155–158）
+SR-27	行号移动	lean4@6be762c4:src/CMakeLists.txt:671–723	-
+SR-28	行号移动	lean4@6be762c4:src/CMakeLists.txt:726–744	-
+SR-29	文字与行号都相同	lean4@6be762c4:src/cmake/Modules/GetGitRevisionDescription.cmake:84	文件逐字节相同，对普通克隆成立；在分离 HEAD 的 git worktree 里读到的是主仓库的 HEAD，所以演练要用独立的克隆
+SR-30	文字与行号都相同	lean4@6be762c4:src/githash.h.in	文件逐字节相同
+SR-31	行号移动	lean4@6be762c4:.github/workflows/build-template.yml:218–223	-
+SR-32	文字与行号都相同	lean4@6be762c4:CMakeLists.txt:25–30	只转发写作 -DX=Y 的变量，-DX:BOOL=Y 不转发（:22–24）
+SR-33	说法不成立	lean4@6be762c4:src/runtime/compact.cpp:104	用 dl_iterate_phdr 找基址这一半成立；“头的第 3 版”不成立，v4.37.1 的头只有第 4 版
+SR-34	文字与行号都相同	lean4@6be762c4:src/lake/Lake/Config/Env.lean:184;lean4@6be762c4:src/lake/Lake/Config/Env.lean:225–232	文件逐字节相同

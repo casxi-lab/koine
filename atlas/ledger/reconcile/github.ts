@@ -46,32 +46,44 @@ export interface GithubOptions {
 }
 
 /** `head.repo`: the repository its branch is in; null when that fork is gone. `base.repo`: the one it is a pull request of. */
-interface PullJson {
-  number: number; closed_at: string | null; merged_at: string | null; updated_at: string;
-  head: { repo: { full_name: string } | null }; base: { repo: { full_name: string } };
+interface PullEnds { head: { repo: { full_name: string } | null }; base: { repo: { full_name: string } } }
+interface PullJson extends PullEnds { number: number; closed_at: string | null; merged_at: string | null; updated_at: string }
+
+export const GITHUB_API = 'https://api.github.com';
+
+/** What every request to GitHub's REST API carries. A token that cannot be in a header is refused here: `fetch` would name it whole in its error, which goes to the log. */
+export function githubHeaders(token: string): { authorization: string; accept: string; 'x-github-api-version': string } {
+  if (!/^[\x21-\x7e]+$/.test(token)) throw new Error('the GitHub token is not one line of printable characters');
+  return { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+}
+
+/** Whether its branch is in the repository itself, not in a fork (DD-520): by GitHub's name for both, which a rename changes and a config may not follow. */
+export const ownPull = (p: PullEnds) => p.head.repo?.full_name === p.base.repo.full_name;
+
+/** The wait that the headers of a 403 or a 429 ask for; undefined when they name none. */
+export function rateLimited(headers: Headers | undefined): RateLimited | undefined {
+  const h = (k: string) => headers?.get(k) ?? null;
+  const after = h('retry-after');
+  const reset = h('x-ratelimit-reset');
+  if (after !== null && /^[0-9]+$/.test(after)) return new RateLimited(Number(after), undefined);
+  if (h('x-ratelimit-remaining') === '0' && reset !== null && /^[0-9]+$/.test(reset)) return new RateLimited(undefined, `${new Date(Number(reset) * 1000).toISOString().slice(0, 19)}Z`);
+  return undefined;
 }
 
 export function githubPulls(o: GithubOptions): PullsReader {
   if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(o.repo)) throw new Error(`not a repository: ${o.repo}`);
-  const api = (o.api ?? 'https://api.github.com').replace(/\/$/, '');
+  const api = (o.api ?? GITHUB_API).replace(/\/$/, '');
   const f = o.fetch ?? fetch;
   async function get<T>(path: string): Promise<T> {
     const r = await f(`${api}${path}`, {
-      headers: { authorization: `Bearer ${o.token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
+      headers: githubHeaders(o.token),
       signal: AbortSignal.timeout(o.timeoutMs ?? 30_000),
     });
-    if (r.status === 403 || r.status === 429) {
-      const h = (k: string) => r.headers?.get(k) ?? null;
-      const after = h('retry-after');
-      const reset = h('x-ratelimit-reset');
-      if (after !== null && /^[0-9]+$/.test(after)) throw new RateLimited(Number(after), undefined);
-      if (h('x-ratelimit-remaining') === '0' && reset !== null && /^[0-9]+$/.test(reset)) throw new RateLimited(undefined, `${new Date(Number(reset) * 1000).toISOString().slice(0, 19)}Z`);
-    }
+    const wait = r.status === 403 || r.status === 429 ? rateLimited(r.headers) : undefined;
+    if (wait) throw wait;
     if (!r.ok) throw new Error(`GitHub ${path.split('?')[0]}: ${r.status}`);
     return (await r.json()) as T;
   }
-  /** Whether its branch is in the repository itself, not in a fork (DD-520): by GitHub's name for both, which a rename changes and `repo` may not follow. */
-  const own = (p: PullJson) => p.head.repo?.full_name === p.base.repo.full_name;
   async function files(n: number): Promise<string[]> {
     const out: string[] = [];
     for (let page = 1; page <= 30; page++) {
@@ -87,7 +99,7 @@ export function githubPulls(o: GithubOptions): PullsReader {
       for (let page = 1; ; page++) {
         const batch = await get<PullJson[]>(`/repos/${o.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`);
         // At or after `since`: another pull request may close in the same second as the last one handled.
-        for (const p of batch) if (own(p) && p.closed_at && !p.merged_at && (since === undefined || p.closed_at.replace(/\.[0-9]+Z$/, 'Z') >= since)) found.push(p);
+        for (const p of batch) if (ownPull(p) && p.closed_at && !p.merged_at && (since === undefined || p.closed_at.replace(/\.[0-9]+Z$/, 'Z') >= since)) found.push(p);
         // updated_at ≥ closed_at: once a page reaches back before `since`, no later page holds a newer close (the whole page, forks' too).
         if (batch.length < 100 || (since !== undefined && batch[batch.length - 1].updated_at < since)) break;
       }
@@ -100,7 +112,7 @@ export function githubPulls(o: GithubOptions): PullsReader {
       const out = new Set<string>();
       for (let page = 1; ; page++) {
         const batch = await get<PullJson[]>(`/repos/${o.repo}/pulls?state=open&per_page=100&page=${page}`);
-        for (const p of batch.filter(own)) for (const x of await files(p.number)) out.add(x);
+        for (const p of batch.filter(ownPull)) for (const x of await files(p.number)) out.add(x);
         if (batch.length < 100) break;
       }
       return out;

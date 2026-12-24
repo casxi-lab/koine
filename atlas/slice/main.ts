@@ -53,9 +53,9 @@ import { componentIndex, taskComponents, type AnchorRef, type ComponentIndex, ty
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { parseMd } from '../parse/md.ts';
-import { isRepo, repoDir } from '../extractor/lib/repos.ts';
+import { isRepo, PUBLIC_REPO, PUBLIC_REPOS, repoDir } from '../extractor/lib/repos.ts';
 import { normalizeFragment } from '../parse/slug.ts';
-import { CONTRACT_REPOS, DOC_ORDER } from '../extractor/sources/contracts.ts';
+import { DOC_ORDER } from '../extractor/sources/contracts.ts';
 import { dataDir, isCore, isObject, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 
 /** The environment a run reads (`--data` defaults, where the repositories are). */
@@ -255,14 +255,14 @@ export function sectionOf(headings: readonly Heading[], anchor: string, last: nu
 // Pointers
 
 /** The implementation repositories whose contracts are pointers. */
-const IMPLEMENTATION = new Set(['krepi', 'kalyx', 'kosmo', 'kyto']);
+const IMPLEMENTATION: ReadonlySet<string> = new Set(PUBLIC_REPOS);
 /** Document kinds whose backticked contract paths name the page's project's repository. */
 const PLAN_KINDS = new Set(['stage-plan', 'project-plan', 'target-scope', 'status']);
 const POINTER_ORDER: PointerKind[] = ['adr', 'architecture', 'research', 'contract', 'component', 'context'];
 
 const DIR_CONTRACT = String.raw`(?:[0-9A-Za-z_.-]+/)+contract\.md`;
 /** `<repository>@<commit>:<dir>/contract.md` (the commit may be backticked). */
-const CONTRACT_AT = new RegExp(String.raw`(?<![0-9A-Za-z_.-])(krepi|kalyx|kosmo|kyto)@\x60?([0-9a-f]{7,40})\x60?:(${DIR_CONTRACT})(?![0-9A-Za-z_.-])`, 'g');
+const CONTRACT_AT = new RegExp(String.raw`(?<![0-9A-Za-z_.-])(${PUBLIC_REPO})@\x60?([0-9a-f]{7,40})\x60?:(${DIR_CONTRACT})(?![0-9A-Za-z_.-])`, 'g');
 /** A GitHub file link: owner, name, revision (one path segment) and path (URL characters only). */
 const GITHUB_FILE = /https:\/\/github\.com\/([0-9A-Za-z_.-]+)\/([0-9A-Za-z_.-]+)\/blob\/([0-9A-Za-z_.-]+)\/([0-9A-Za-z_.~%\/-]+)/g;
 /** The destination of an inline link `[text](destination "title")`. */
@@ -414,7 +414,7 @@ export async function ownRecords(atlas: Atlas, task: Task, linesOf: LinesOf): Pr
 
 /** The components of the bundle, indexed as the join indexes them (the repositories it read). */
 export function bundleComponents(atlas: Atlas): ComponentIndex {
-  return componentIndex(atlas.ofKind('component'), CONTRACT_REPOS.filter(k => atlas.repos.get(k)?.head));
+  return componentIndex(atlas.ofKind('component'), PUBLIC_REPOS.filter(k => atlas.repos.get(k)?.head));
 }
 
 /**

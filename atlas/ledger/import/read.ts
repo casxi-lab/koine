@@ -12,13 +12,14 @@
 // A krepi stage page is split (ADR-0066): the index page holds every section but the tasks, whose rows
 // are in the one table at the head of each milestone page.
 
-import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec, plainAt, tableSpec, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import { plainAt, tableSpec, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { vocab } from '../../extractor/lib/vocab.ts';
 import { findingIntroSources, OldReading, type SourceHint } from '../../extractor/old-reading/index.ts';
 import { parseStatusPage, type NextItem } from '../../extractor/sources/status.ts';
 import { parseMd, type MdDoc, type MdSection } from '../../parse/md.ts';
 import { configureIds, idKeys } from '../../shared/ids.ts';
+
+export { tableSpecOf } from '../table-spec.ts';
 
 /** The seven tables of OD-D285 question 2 (no 19), by section. */
 export type TableKind = 'milestones' | 'tasks' | 'slots' | 'open-decisions' | 'decided' | 'open-findings' | 'disposed-findings';
@@ -78,13 +79,6 @@ function introOf(lines: readonly string[], section: MdSection): SectionIntro | u
   }
   while (out.length && out[out.length - 1].trim() === '') out.pop();
   return out.length ? { line: first, lines: out } : undefined;
-}
-
-/** The table spec of a metadata.md text. */
-export function tableSpecOf(metadata: string, commit: string): TableSpec {
-  const { spec } = parseTableSpec(metadata, parseCtx(commit));
-  if (!spec) throw new Error('metadata.md gives no table spec');
-  return spec;
 }
 
 /** Run `fn` with the spec as the parsers' (the table spec and the id patterns), restoring what was there. */
