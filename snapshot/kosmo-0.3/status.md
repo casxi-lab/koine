@@ -93,8 +93,8 @@
 | OD-U154 | 2026-12-23 | 都能用：计算器里有作业在跑时，撤销、重做、切换操作、剪切、粘贴、清空当前行与右键菜单照常可用，菜单、命令面板与按键三条路径一致；求值照 ADR-0113 决策 38 也能用。`kosmo/0.3/F02/T00` D4 与 `kosmo/0.3/F05/T01` D3 由计划变更改 | [2026-12-23-edit-while-running-plan-change](../../progress/history/kosmo/2026-12-23-edit-while-running-plan-change.md) |
 | OD-U155 | 2026-12-23 | 都用 Fn 组合；配哪几颗由 kosmo 与 kyto 商定。ADR-0051 决策 20 由 kosmo 另写 ADR 改 | — |
 | OD-U156 | 2026-12-23 | 认识的函数当场指出、不提交：少写的，光标停到缺的地方；多写的，标在多出来的逗号上；比较式与普通式子放错位置，也在原处指出；粘贴一段带比较号、等号或逗号的内容时不再自动加括号。不认识的函数照旧提交，由 kalyx 报错。为此改 ADR-0043 决策 1、4 的相应各处（更正：原先写的“四种空位与无效的种类照此改”比题面宽，其余种类由规则推出，见计划变更记录） | [2026-12-23-call-arguments-plan-change](../../progress/history/kosmo/2026-12-23-call-arguments-plan-change.md) |
-| OD-U157 | 2026-12-24 | 全版不设上限，不逐批问；管到 kosmo 0.3 做完，0.4 开始时再问一次 | — |
-| OD-U158 | 2026-12-24 | 只挡几何部分：到时 kyklo 没有立项，就把几何视图移到后面，坐标平面与图形视图照开；那一版的完成条件写明用替身图形测通就算。写成计划变更 | — |
+| OD-U157 | 2026-12-24 | 全版不设上限，不逐批问；管到 kosmo 0.3 做完，0.4 开始时再问一次 | [2026-12-24-geometry-view-plan-change](../../progress/history/kosmo/2026-12-24-geometry-view-plan-change.md) |
+| OD-U158 | 2026-12-24 | 只挡几何部分：到时 kyklo 没有立项，就把几何视图移到后面，坐标平面与图形视图照开；那一版的完成条件写明用替身图形测通就算。写成计划变更 | [2026-12-24-geometry-view-plan-change](../../progress/history/kosmo/2026-12-24-geometry-view-plan-change.md) |
 
 ## 发现登记
 
