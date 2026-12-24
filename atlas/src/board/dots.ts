@@ -40,10 +40,9 @@ export function dotsOf(atlas: Atlas, live: BoardLive | null, ids: readonly Entit
     const next = stages.find(s => id.startsWith(`${s.project}/${s.stage}/`))?.next.tasks.get(id);
     const row = projects?.get(t.project)?.rows?.find(r => r.task === id);
     if (row) {
-      const waits = next ? next.slot.wait : live?.projection?.groups.main.tasks[id].wait;
       const place = (PHASES as readonly string[]).indexOf(row.at ?? '') + 1;
       return [{
-        ...base, state: row.you ? 'you' : waits && row.at === undefined ? 'held' : 'going', text: row.phase,
+        ...base, state: row.you ? 'you' : t.work === 'BLOCKED' && row.at === undefined ? 'held' : 'going', text: row.phase,
         ...(place > 0 ? { phase: row.at, fill: place / PHASES.length } : {}),
       }];
     }

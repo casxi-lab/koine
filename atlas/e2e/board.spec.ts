@@ -306,6 +306,10 @@ test('a project that is not switched: its tasks as the bundle has them, and its 
   await expect(going.getByRole('heading')).toContainText('进行中');
   await expect(going.getByTestId('unswitched')).toContainText('还没有接入台账，看不到阶段。');
   await expect(going.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
+  await page.locator('#current').getByRole('link', { name: '版本页' }).click();
+  await expect(page.locator('main h1')).toHaveText('krepi 0.1');
+  await expect(going.getByTestId('unswitched')).toContainText('还没有接入台账，看不到阶段。');
+  await expect(page.locator('[data-kpi="slots"]')).toContainText('进行中');
 });
 
 test('without the pull requests and before the Mac\'s first contact it says so, and nothing reads as passed', async ({ page }) => {

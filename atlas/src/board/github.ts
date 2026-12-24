@@ -66,12 +66,6 @@ export function ciOf(c: Checks, readable: boolean): Ci {
 const TASK_BRANCH = /(?:^|\/)([a-z]+)[-/](\d+\.\d+)-([a-z]\d{2})-(t\d{2})(?![0-9a-z])/i;
 const STAGE_BRANCH = /(?:^|\/)([a-z]+)[-/]\d+\.\d+(?![0-9])/i;
 
-/** Why a task has no pull request here: none of its project is open; or one is, or its repository is not read, and so it may have one. */
-export function noPull(atlas: Atlas, topic: GithubTopic, project: ProjectId, rest: Map<ProjectId, PullLine[]>): string {
-  const read = topic.repos.some(r => repoKey(atlas, r.repo) === normRepo(project));
-  return read && !rest.has(project) ? '没有开着的 PR' : '没找到对应的 PR';
-}
-
 export interface MatchedPulls {
   /** By task, for the tasks of `shown`. */
   tasks: Map<EntityId, PullLine[]>;

@@ -16,6 +16,7 @@ import { atOrBefore, useAsOf } from '@/data/asof';
 import { Muted, PageSection } from '@/views/task/ui';
 import { TimelineLink } from './events';
 import { useMilestoneStates } from './MilestoneCard';
+import { workAt } from './model';
 import { dotsAt, useStates } from './states';
 
 const link = 'text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1';
@@ -69,10 +70,10 @@ function Items({ items, plan }: { items: GateItem[]; plan: Doc }) {
       {items.map(item => {
         const lines = entityHref(plan.id, { lines: { start: item.start, end: item.end } });
         const closed = item.tasks.filter(id => dots.get(id)?.state === 'done').length;
-        const cancelled = item.tasks.filter(id => atlas.getAs(id, 'task')?.work === 'CANCELLED').length;
+        const cancelled = item.tasks.filter(id => { const t = atlas.getAs(id, 'task'); return t && workAt(t, asOf) === 'CANCELLED'; });
         const said = [
           item.tasks.length > 0 && `点名 ${item.tasks.length} 个任务，已关闭 ${closed} 个`,
-          cancelled > 0 && `已取消 ${cancelled} 个`,
+          cancelled.length > 0 && `已取消 ${cancelled.length} 个`,
           item.milestones.length > 0 && (item.tasks.length > 0 ? `${item.milestones.length} 个里程碑` : `点名 ${item.milestones.length} 个里程碑`),
         ].filter(Boolean).join('，');
         const head = (right: ReactNode) => (
@@ -103,7 +104,7 @@ function Items({ items, plan }: { items: GateItem[]; plan: Doc }) {
                   const dot = dots.get(id);
                   const record = by(closingRecord(atlas, id), asOf);
                   return (
-                    <Named key={id} id={id} mark={dot && <TaskMark state={dot.state} fill={dot.fill} />} state={dot?.text ?? (atlas.getAs(id, 'task')?.work === 'CANCELLED' ? '已取消' : '')}>
+                    <Named key={id} id={id} mark={dot && <TaskMark state={dot.state} fill={dot.fill} />} state={dot?.text ?? (cancelled.includes(id) ? '已取消' : '')}>
                       {dot?.state === 'done' && record && <Link to={entityHref(record.id)} className={`${link} relative z-10 shrink-0 max-md:py-3`}>关闭记录</Link>}
                     </Named>
                   );

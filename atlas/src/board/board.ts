@@ -13,7 +13,7 @@ import { batchPlan, currentBatch, recordMerged, type PlanStage, type Step, type 
 import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { githubOf, matchPulls, noPull, type PullLine } from './github.ts';
+import { githubOf, matchPulls, type PullLine } from './github.ts';
 import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
@@ -235,7 +235,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
         task: id, number: id.slice(near.length), title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
         phase: flies ? phaseText(x) : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
-        pulls: pulls.tasks.get(id) ?? [], noPulls: topic ? noPull(atlas, topic, s.project, pulls.rest) : missing ?? '',
+        pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR',
         ...whom(x, flies, next, naming.get(id), near),
       });
     }

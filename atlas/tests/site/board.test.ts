@@ -230,11 +230,8 @@ describe('a row', () => {
     expect(pulls(`${B}/T02`)).toEqual([['koine#1842', 'CI 没过：build 等 2 项', 'https://github.com/casxi-lab/koine/pull/1842']]);
     expect(pulls(`${B}/T01`)).toEqual([['koine#1843', 'CI 在跑 7/9', 'https://github.com/casxi-lab/koine/pull/1843']]);
     expect(pulls(`${K}/T04`)).toEqual([['koine#1844', 'CI 通过', 'https://github.com/casxi-lab/koine/pull/1844']]);
-    // Without one: there may be one among the others of the project, or in a repository that is not read.
-    const none = (value = github) => row(live({ topics: { github: value } }), `${A}/T01`).noPulls;
-    expect(none()).toBe('没找到对应的 PR');
-    expect(none({ ...github, pulls: github.pulls.filter(p => p.number !== 1846) })).toBe('没有开着的 PR');
-    expect(none({ ...github, pulls: [], repos: github.repos.slice(1) })).toBe('没找到对应的 PR');
+    // Not that none is open: one may be, with a branch that does not say the task.
+    expect(row(live(), `${A}/T01`)).toMatchObject({ pulls: [], noPulls: '没找到对应的 PR' });
   });
 
   it('those of no row stand by the project their branch or repository names', () => {
