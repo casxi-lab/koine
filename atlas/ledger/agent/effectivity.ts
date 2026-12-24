@@ -12,10 +12,10 @@
 // `effectivityRowsWith`) all read its rows with `rowsWith`, and the gate (with the check of entry
 // reachability) and the CI step take the projects in 台账 with `ledgerStages`.
 
-import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec, plainAt, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import { plainAt, typedTables, withTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { parseMd } from '../../parse/md.ts';
+import { tableSpecOf } from '../table-spec.ts';
 
 const STATES: readonly string[] = ['影子', '台账', '已回退'];
 
@@ -24,12 +24,6 @@ export interface EffectivityRow { project: string; stage: string; state: LedgerS
 /** Project key → state, from the texts of tracking.md and metadata.md. */
 export function parseEffectivity(tracking: string, metadata: string): Map<string, LedgerState> {
   return new Map(effectivityRows(tracking, metadata).map(r => [r.project, r.state]));
-}
-
-function tableSpecOf(metadata: string): TableSpec {
-  const { spec } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
-  if (!spec) throw new Error('metadata.md gives no table spec');
-  return spec;
 }
 
 /** The rows of the effectivity table: project, its current stage (阶段) and state. */

@@ -2518,7 +2518,9 @@ are in [deploy/README.md](deploy/README.md#tests).
   `refused` outcome at the writer's next write that has drafts, in place of writing them (a call that
   only reads the events, with no drafts, gets them and is not told): the writer's alarm (Import,
   Reconciler), then the same commit computed again at its next round. The sessions' queue and its
-  posting are as before. `store.ts` keeps the local mirror (the stored events and the head) and, per
+  posting are as before. Requests and these writers take turns, in the order they came. Only a `status` does not wait for a
+  turn that is taken: it is answered from memory, posts nothing, says how much waits in the queue, and leaves a
+  refusal to be told to the request whose turn it is (koine/0.4/A00/T00 D6). `store.ts` keeps the local mirror (the stored events and the head) and, per
   project, the queue, the numbers taken from the leases and the refusals not yet told (a session's, and
   an internal writer's until that writer is told); `take` hands out the next number of
   the project's lease, leases the next segment when one number is left and homelab answers, and
@@ -2564,7 +2566,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   regular file of root or the agent, or that others may write. `koine-main.ts` reads the ledger spec
   and the effectivity table from `origin/main` of the agent's own koine clone; it fetches on a timer,
   asynchronously and with a time limit (`ledger/exec.ts`, [Reconciler](#reconciler)), and reads again
-  only when `origin/main` moved.
+  only when `origin/main` moved. Each text of `metadata.md` is parsed once (`ledger/table-spec.ts`): a parse holds the
+  agent's only thread for a good part of a second, and the self-check reads the page at every commit since the import.
   The agent keeps one projection of the stored events and the facts index beside it
   (`shared/ledger/facts.ts` `FactsIndexer`; DD-217), brought up event by event as the mirror grows:
   the guards, `take`, the `preview` operation (the drafts completed and judged, each after the ones
@@ -3203,7 +3206,7 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the new row in one PR. The agent reads the directory with the rest of main (`koine-main.ts`).
 
 `npm run -s ledger:test-service -- --dir <new dir> [--state <project>:<stage>:<state> …] [--worktrees
-<dir>] [--every <seconds>] [--fetch <seconds>] [--site <dir>] [--reconcile [--pulls <file>] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
+<dir>] [--every <seconds>] [--fetch <seconds>] [--site <dir>] [--reconcile [--poll <seconds>] [--pulls <file> [--inbound]] [--seed <dir>]]` (`ledger/test-service.ts`) starts, on this machine, the server with a new
 ledger, the agent with a test key and the export to a temporary koine in `<dir>` (short: the
 socket is `<dir>/sock/s`): `origin.git`, whose main holds this checkout's `metadata.md`, `tracking.md`
 with the `--state` rows in its effectivity table (default: the rows of this checkout's table,
@@ -3220,7 +3223,7 @@ the agent fetches `origin.git`'s main (default its 5 minutes): a test that merge
 rollback pull request changing the effectivity table, gives a second or a few. `--site` is a built site
 (`npm run build`) for the pages port to serve, which else has one empty page. With `--reconcile` the
 agent also runs the import, the mirror and the reconciler (Reconciler, below) from `origin.git`'s
-first commit, every 10 seconds: that commit then holds this checkout's `progress/README.md` too and,
+first commit, every 10 seconds (`--poll` gives another number, up to 3600): that commit then holds this checkout's `progress/README.md` too and,
 of each `--state` project, its current stage's status page and stage plan (the overview's link) and
 the plan of its row's stage, as the agent's plan view reads both (`koine-main.ts`; the reconciler's
 too: Reconciler, `decide.ts`), with a split stage's
@@ -3240,8 +3243,22 @@ request: `{"closed": [{"number", "closed_at", "merged_at", "updated_at", "files"
 [{"number", "files": [...]}]}`. Each may have a `head_repo`, the repository its branch is in: without it
 koine itself, `"<owner>/<name>"` a fork, `null` a fork that is gone (the reconciler leaves both out,
 DD-520). The ready line then also names `since` and `github` (else `null`).
-Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository) and
-`test-service.test.ts`.
+`--inbound` (with `--pulls`) also runs GitHub's events ([In the agent](#githubs-events-in-the-agent)): the
+server opens its hooks port for the repositories under `"repos"` in that file, and the agent reads them from the
+stand-in every 10 seconds and waits on the run table. koine's name there is `casxi-lab/koine`:
+
+```json
+{"repos": {"casxi-lab/koine": {"main": {…}, "pulls": [{…, "files": ["a.md"]}], "checks": {"<commit>": [{…}]}, "reviews": {"<number>": [{…}]}}},
+ "fail": {"path": "/commits", "status": 403, "headers": {"retry-after": "600"}}}
+```
+
+The objects are GitHub's own, with the fields [deploy/README.md](deploy/README.md#githubs-events) lists. The
+stand-in gives `ETag`s and answers `304`. `fail`, when it is there, answers every path that contains its `path`
+(all of them without one): a rate limit, a refused token, an error. The ready line names `hooks`, the hooks port's
+URL, and `hooksSecret`, the file with the secret a delivery is signed with; the head of `test-service.ts` has the
+`curl` command. With `--poll 3600` a round that comes sooner was woken.
+Tests: `tests/ledger/export.test.ts` (each case exports to a temporary bare repository),
+`test-service.test.ts` and `inbound-service.test.ts`.
 
 ### Rebuild
 
@@ -3303,7 +3320,8 @@ and D2), in `ledger/reconcile/`. It runs in the ledger agent's process (`reconci
 config, ledger/agent/main.ts): its events have `source: reconciler`, the agent signs them, and they are
 written in turn with the sessions' requests (`Agent.runInternal`).
 
-- `git.ts`: the agent's koine clone. Every round (`reconcile.everySeconds`, 10 to 3600, default 60)
+- `git.ts`: the agent's koine clone. Every round (`reconcile.everySeconds`, 10 to 3600, default 60, or
+  sooner when GitHub's events wake it: [below](#githubs-events-in-the-agent))
   asks `git ls-remote` whether main moved and fetches only then; it walks main's first-parent
   history from the last commit it reconciled, and reads the records (`progress/history/`) and ADRs
   (`docs/decisions/`) each commit adds or changes against its first parent; a renamed record counts
@@ -3459,7 +3477,8 @@ written in turn with the sessions' requests (`Agent.runInternal`).
   round at that commit with the alarm `git` (the table's and the plan's too, not `effectivity` or
   `plan-unknown`): nothing of the commit is written, `through` stays before it, and the next round reads
   it again; the import's mirror, which reads the table and the records through the same functions, stays
-  before it as well, with its own alarm `git` (Import, `mirror.ts`). The hourly self-check:
+  before it as well, with its own alarm `git` (Import, `mirror.ts`). The hourly self-check, one at a time
+  (an hour's that finds the last one still at work is that one) and with last plans of its own (`PlanSource.beside`):
   `recompute` computes each commit's events again, from the start with the primed carry, on the ledger as it was before that commit's first
   event (their ids carry the commit), keeping the projection and the pending claims as it goes over
   the events once (L8), and compares them with the ledger's; a difference is an alarm, and the
@@ -3524,6 +3543,66 @@ koine's `metadata.md` and a `tracking.md` whose effectivity table the tests chan
 agent's clone, the real agent writing into the in-memory stand-in of the server's ledger paths);
 `tests/ledger/exec.test.ts` (`ledger/exec.ts` through each reading of git that uses it, with a script
 in git's place).
+
+### GitHub's events in the agent
+
+The server's run table holds what GitHub says of pull requests, checks, reviews and the head of `main`
+([deploy/README.md](deploy/README.md#githubs-events)). `ledger/inbound/` is the agent's side of it
+(koine/0.4/A00/T00 D2, D3 and D6), in the agent's process when its config has `inbound`:
+
+- `client.ts`: the two paths, with the ledger token. A client of its own: the agent's other one gives a request
+  5 seconds and leaves the server alone for 30 after a failure, and that must not come from here to the sessions'
+  writes, nor from them to here.
+- `backfill.ts`: a webhook delivery that is lost is not sent again, and a repository may have no webhook. So every
+  minute (`inbound.everySeconds`) the agent reads each repository of `inbound.repos` from the REST API and posts what
+  it read, cut to the fields the server uses:
+
+  | What | How far |
+  |---|---|
+  | the head of `main` | the newest commit |
+  | pull requests | by their last change, back to the newest one of the last round (30 days at the first), and all that are open |
+  | checks | of the head of `main`, and of each pull request followed: its head and, once merged, the commit it became; and of a commit once asked for, until its checks have ended and are stored: for 6 hours at most, the last 30 such commits, none of a fork's |
+  | reviews, without the `PENDING` ones | of each pull request followed |
+
+  Followed are the open pull requests and those closed since 30 minutes before the oldest of the times at which pull
+  requests, checks and reviews were last read and stored (checks end after the merge, and an outage may be long): the 60
+  of the repository's own changed last, and 10 from forks, since anyone can open those. A kind that was never read does
+  not count (the checks of a private repository). When none was, it is 30 minutes before now, so what ended while the
+  agent was not running comes by the webhook alone.
+- **What it costs.** GitHub is asked with the `ETag` of its last answer. A `304` sends nothing to the server and is not
+  counted in the token's 5,000 requests an hour. Every 10 minutes each path is asked once without it (6 to 10, by the
+  repository's place in the list, so that not all come in one round): of two deliveries of one second the server may
+  have kept the older one, and a `304` would not tell. A repository with 17 open pull requests takes about 40 to 60
+  requests a round, so about 300 an hour that count, and a few hundred more for what changed; after a day in which
+  nothing could be stored, about 1,100 an hour until it can. The limit is of the user, not of the token: the user's
+  other tokens count too. `status` shows what is left.
+- **What goes wrong** is in the answer to `status` (`inbound.backfill`), with since when, how many tries, and when it
+  is tried again (30 seconds, doubling up to 10 minutes, or what GitHub asks for):
+
+  | Where | What | What waits |
+  |---|---|---|
+  | `github` | the rate limit; the token refused (`401`) | every repository |
+  | `server` | the server does not answer, or has not the path (an image from before) | every repository: nothing could be sent |
+  | `repos.<name>.troubles.all` | GitHub does not answer; the server refuses its name, or more than 20 of its rows | that repository |
+  | `repos.<name>.troubles.main`, `.pulls`, `.checks`, `.reviews` | GitHub refuses that kind (`403`: the token may not read it), or its list fails | that kind of that repository; without the list of pull requests, the checks and reviews of those last listed are still read |
+  | `repos.<name>.troubles` under `commits/<commit>/check-runs` or `pulls/<number>/reviews` | that one fails | that one; after two in a row the others too, until the next round, which begins with them. As long as one fails, the pull requests closed since are followed too, up to the 60 and 10 above |
+  | `repos.<name>.refused` | the last rows the server refused, how many and why | nothing: they are left out, and the others are stored |
+
+  `repos.<name>.read` says when each of the four kinds was last read, every path of it, and stored; `last` counts the
+  last round that ended. None of it is in the turn of the sessions' requests, or stops a round of the reconciler.
+- When the run table's name is another one than before (the table was lost), or its cursor is behind the one the agent holds
+  (its volume is an older copy), everything is read and sent again.
+- `wake.ts`: with `reconcile.github`, the agent waits on the run table (`GET /api/inbound/wait`, 50 seconds at a
+  time) and starts a round of the mirror and the reconciler at once when koine's `main` has a new head, when one of koine's
+  own pull requests is closed without a merge, and once when the table is another one. A pull request from a fork
+  does not wake it, whatever is done to it; checks and reviews do not either. A wake that comes during a round is
+  followed by one more round. The first answer after the agent starts only tells where the table is.
+  Nothing rests on it: the rounds by the timer go on. A wait that fails is asked again from the same cursor after 5
+  seconds, doubling up to 5 minutes (`inbound.wake.trouble` in `status`).
+
+Tests: `tests/ledger/inbound.test.ts` (each part against the real server and the test service's stand-in for
+GitHub; its cases name the rows of `progress/data/koine-0.4/a00-t00-inbound-cases.tsv`) and
+`inbound-service.test.ts` (the whole service: a signed delivery starts a round while the timer is an hour).
 
 ### Import
 
