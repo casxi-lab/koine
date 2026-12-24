@@ -41,10 +41,16 @@ const CASES: [Entity, string][] = [
   [e({ id: 'progress/history/koine/r5.md', kind: 'record', tasks: ['koine@0.2'] }), 'koine@0.2'],
   [e({ id: 'progress/history/koine/r6.md', kind: 'record', tasks: [] }), 'nostage'],
   [e({ id: 'progress/history/koine/r7.md', kind: 'record', task: 'koine/1.0/A00/T00', tasks: ['gone/0.1/A00/T00'] }), 'nostage'],
-  // Owner decisions: the status page first, then the tasks.
+  // Owner decisions: the stage of the page or the register they are on first, then the tasks.
   [e({ id: 'OD-D568', kind: 'owner-decision', tasks: ['koine/0.2/A01/T03'], src: { repo: 'casxi-build', path: PAGE3, line: 9 } }), 'koine@0.3'],
   [e({ id: 'OD-K84', kind: 'owner-decision', tasks: ['koine/1.0/A00/T00', 'koine/0.2/A01/T03'], src: { repo: 'casxi-build', path: 'progress/projects/krepi-0.1.md', line: 9 } }), 'koine@0.2'],
   [e({ id: 'OD-D1', kind: 'owner-decision', tasks: [] }), 'nostage'],
+  // One read from the ledger by the stage whose register holds it (0.3's DD-505), its source the rendered page or the
+  // event's line on the `ledger` branch; without that stage in the bundle by its tasks, as one of an older bundle.
+  [e({ id: 'OD-D600', kind: 'owner-decision', project: 'koine', tasks: [], src: { repo: 'casxi-build', path: 'snapshot/koine-0.3/status.md', line: 9 }, ledger: { seq: 7, stage: '0.3' } }), 'koine@0.3'],
+  [e({ id: 'OD-D601', kind: 'owner-decision', project: 'koine', tasks: ['koine/0.3/A04/T05'], src: { repo: 'casxi-build', path: 'events/2026-12-12.jsonl', line: 3 }, ledger: { seq: 3, stage: '0.2' } }), 'koine@0.2'],
+  [e({ id: 'OD-D602', kind: 'owner-decision', project: 'koine', tasks: ['koine/0.2/A01/T03'], src: { repo: 'casxi-build', path: 'events/2026-12-12.jsonl', line: 4 }, ledger: { seq: 4, stage: '1.0' } }), 'koine@0.2'],
+  [e({ id: 'OD-D603', kind: 'owner-decision', project: 'koine', tasks: [], src: { repo: 'casxi-build', path: 'snapshot/koine-0.3/status.md', line: 9 }, ledger: { seq: 8 } }), 'nostage'],
   // ADRs by number, 100 to a group; decisions with their ADR.
   [e({ id: 'ADR-0040', kind: 'adr', number: 40 }), 'adr-00'],
   [e({ id: 'ADR-0099', kind: 'adr', number: 99 }), 'adr-00'],

@@ -10,7 +10,9 @@
 //   the history of a head once: what a run asks of a thousand commits starts no process for each.
 // - A process that reads the repositories again and again (extractor/session.ts) has a reader `keep` what cannot change:
 //   the texts, trees and answers a full SHA determines, and what was read along a head's history, of which a newer head
-//   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading and drops what it did not use.
+//   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading: what it did not use is
+//   dropped, and its two children end. They have looked at the repository once: to one that stays, every object is missing
+//   when the repository was removed and cloned again at its path, and a short SHA is what it was before new objects.
 //   Its commands are started by a small process of their own (git-child.ts), as the session's is slow to start any.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
@@ -406,6 +408,33 @@ class CatFileBatch {
   }
 }
 
+/** The cat-file children of a reader, each started when it is first asked, again after `close`. It holds nothing else of the reader. */
+class CatFiles {
+  private batch?: CatFileBatch;
+  private check?: CatFileBatch;
+
+  constructor(private readonly dir: string) {}
+
+  /** The object `spec` names, with its bytes. */
+  read(spec: string): Promise<BatchObject | undefined> {
+    this.batch ??= new CatFileBatch(this.dir);
+    return this.batch.request(spec);
+  }
+
+  /** The object `spec` names, without them. */
+  name(spec: string): Promise<BatchObject | undefined> {
+    this.check ??= new CatFileBatch(this.dir, '--batch-check');
+    return this.check.request(spec);
+  }
+
+  close(): void {
+    this.batch?.close();
+    this.batch = undefined;
+    this.check?.close();
+    this.check = undefined;
+  }
+}
+
 export interface LogOptions {
   /** Limit to commits touching these paths (changes then list only those paths unless `fullDiff`). */
   paths?: string[];
@@ -435,8 +464,8 @@ interface KeptGit {
 }
 
 export class GitRepo {
-  private batch?: CatFileBatch;
-  private check?: CatFileBatch;
+  /** Its cat-file children: a session ends those of a reader it has given up by them, without holding the reader. */
+  readonly children: CatFiles;
   private kept?: KeptGit;
   /** The commits reachable from a head, by the head (`ancestors`). */
   private readonly reached = new Map<string, Promise<ReadonlySet<string>>>();
@@ -446,7 +475,9 @@ export class GitRepo {
   private overlay?: ReadonlyMap<string, string>;
 
   /** `key` is the repository key (casxi-build, krepi, …); defaults to the directory name. */
-  constructor(readonly dir: string, readonly key: string = basename(dir)) {}
+  constructor(readonly dir: string, readonly key: string = basename(dir)) {
+    this.children = new CatFiles(dir);
+  }
 
   /**
    * Read `files` (path → text) as files of the working tree whose top level is `dir`: `worktreeEntries`
@@ -505,8 +536,9 @@ export class GitRepo {
     return this;
   }
 
-  /** End a reading: what `keep` holds and the reading did not use is dropped. */
+  /** End a reading: what `keep` holds and the reading did not use is dropped, and the children end (see the header). */
   turn(): void {
+    this.close();
     this.reached.clear();
     if (this.kept) for (const k of Object.values(this.kept) as Kept<unknown>[]) k.turn();
   }
@@ -621,8 +653,7 @@ export class GitRepo {
   async readObject(spec: string): Promise<{ type: string; data: Buffer } | undefined> {
     const held = this.memory.get(spec);
     if (held) return { type: 'blob', data: held };
-    this.batch ??= new CatFileBatch(this.dir);
-    return this.batch.request(spec);
+    return this.children.read(spec);
   }
 
   /**
@@ -632,8 +663,7 @@ export class GitRepo {
    */
   async lookup(spec: string): Promise<{ sha: string; type: string } | undefined> {
     if (this.memory.has(spec)) return { sha: spec, type: 'blob' };
-    this.check ??= new CatFileBatch(this.dir, '--batch-check');
-    const o = await this.check.request(spec);
+    const o = await this.children.name(spec);
     return o && { sha: o.sha, type: o.type };
   }
 
@@ -870,9 +900,6 @@ export class GitRepo {
 
   /** Stop the cat-file children (they restart on the next read). */
   close(): void {
-    this.batch?.close();
-    this.batch = undefined;
-    this.check?.close();
-    this.check = undefined;
+    this.children.close();
   }
 }

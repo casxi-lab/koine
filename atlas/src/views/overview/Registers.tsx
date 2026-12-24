@@ -12,6 +12,7 @@ import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { Card } from '@/components/ui/card';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
+import { askedSrc } from '@/lib/entity';
 import { formatTime, questionTail } from '@/lib/format';
 import { useAsOf } from '@/data/asof';
 import { RepoTag } from '@/views/task/RepoTag';
@@ -69,14 +70,14 @@ export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision
               </div>
               {questionRest(o) && (
                 <Clamp lines={2} contentClassName="text-[12px] leading-relaxed text-ink-2">
-                  <MarkdownView text={questionRest(o)!} inline />
+                  <MarkdownView text={questionRest(o)!} inline docPath={askedSrc(o)?.path} />
                 </Clamp>
               )}
               {o.recommendation && (
                 <div className="flex min-w-0 items-baseline gap-1.5 text-[12px]">
                   <span className="shrink-0 rounded border border-line bg-wash px-1 text-[11px] text-ink-2">推荐</span>
                   <Clamp lines={1} contentClassName="text-ink-2">
-                    <MarkdownView text={o.recommendation} inline />
+                    <MarkdownView text={o.recommendation} inline docPath={askedSrc(o)?.path} />
                   </Clamp>
                 </div>
               )}

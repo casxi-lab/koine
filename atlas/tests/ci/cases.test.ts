@@ -1,9 +1,9 @@
 // The changes `npm run incremental -- --session --cases` reads after the merges (ci/cases.ts, ci/incremental.ts;
 // koine/0.4/A00/T02), on invented repositories: what each commit changes, that no branch, index or file of the
-// repositories does, what cannot be made, and the steps with functions in place of the extractors; and the same changes one
-// after another (ci/wake-cases.ts).
+// repositories does, what cannot be made, and the steps with functions in place of the extractors, the last of them with
+// a repository cloned again at its path (ci/rebuild.ts); and the same changes one after another (ci/wake-cases.ts).
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CASES_TABLE, makeCases, type Case } from '../../ci/cases.ts';
@@ -143,15 +143,25 @@ describe('the cases one after another (ci/wake-cases.ts)', () => {
 describe('the steps of the cases', () => {
   /** Who read what: the side, the commit, the export and the commits of the other repositories. */
   let read: string[][] = [], forks = 0, closed = 0, works = 0;
+  /** What each reading of the step `rebuild` found: the side, krepi's contract and origin, whether a reading before it was in the same clone, and koine. */
+  let rebuilt: { side: string; contract: string; url: string; again: boolean; koine: string }[] = [];
   const reader = (side: string): Reader => (commit, out, log, at, revs) => {
     read.push([side, commit, at.ATLAS_LEDGER_REF ?? '-', ...Object.entries(revs ?? {}).flat()]);
+    if (at.CASXI_REPOS !== root) {
+      const clone = join(at.CASXI_REPOS!, 'krepi'), mark = join(clone, '.git', 'read');
+      rebuilt.push({
+        side, contract: git(clone, 'show', `origin/main:${CONTRACT}`), url: git(clone, 'config', '--get', 'remote.origin.url').trim(),
+        again: existsSync(mark), koine: realpathSync(join(at.CASXI_REPOS!, 'casxi-build')),
+      });
+      writeFileSync(mark, '');
+    }
     const core = JSON.stringify({ schema: 1, generatedAt: '2026-12-24T00:00:00-08:00', repos: [], entities: [], edges: [], diagnostics: [] });
     writeFiles(out, { 'core.json': core, 'manifest.json': '{}\n' });
     writeFileSync(log, '');
     return Promise.resolve({ code: 0, ...(side === 'from' ? {} : { mode: 'incremental', ms: 1500 }) });
   };
   const run = async (...more: string[]) => {
-    [read, forks, closed] = [[], 0, 0];
+    [read, rebuilt, forks, closed] = [[], [], 0, 0];
     const out: string[] = [], err: string[] = [];
     const said = [
       vi.spyOn(console, 'log').mockImplementation((...x: unknown[]) => void out.push(x.join(' '))),
@@ -172,13 +182,13 @@ describe('the steps of the cases', () => {
   it('come after the merges, each read by a fork from the last merge on; the ledger goes one export forward', async () => {
     const { code, rows, err } = await run();
     expect([code, err]).toEqual([0, '']);
-    expect(rows.map(r => r[COLUMNS.indexOf('step')])).toEqual(['1', ...ROWS.map(r => r[0])]);
+    expect(rows.map(r => r[COLUMNS.indexOf('step')])).toEqual(['1', ...ROWS.map(r => r[0]), 'rebuild']);
     expect(new Set(rows.map(r => r[COLUMNS.indexOf('to_s')]))).toEqual(new Set(['1.5']));
-    expect([forks, closed]).toEqual([9, 9]);
+    expect([forks, closed]).toEqual([10, 10]);
     const commits = Object.fromEntries(rows.map(r => [r[0], r[1]]));
     expect(read.slice(0, 2)).toEqual([['from', base, exported[1]], ['to', base, exported[1]]]);
     expect(read.slice(2, 4)).toEqual([['from', commits.plan, exported[1]], ['fork 1', commits.plan, exported[1]]]);
-    expect(read.slice(-4)).toEqual([
+    expect(read.slice(-7, -3)).toEqual([
       ['from', base, exported[1], 'krepi', commits.contract], ['fork 8', base, exported[1], 'krepi', commits.contract], ['from', base, exported[2]], ['fork 9', base, exported[2]],
     ]);
   });
@@ -188,10 +198,26 @@ describe('the steps of the cases', () => {
     try {
       const { code } = await run();
       expect(code).toBe(0);
-      expect(read.slice(-3)).toEqual([['fork 9', base, `${exported[1]}^`], ['from', base, exported[1]], ['fork 9', base, exported[1]]]);
+      expect(read.slice(-6, -3)).toEqual([['fork 9', base, `${exported[1]}^`], ['from', base, exported[1]], ['fork 9', base, exported[1]]]);
     } finally {
       git(koineDir, 'update-ref', 'refs/heads/ledger', exported[2]);
     }
+  });
+
+  it('end with krepi cloned again at its path, one change ahead, in the work directory; nothing else is touched', async () => {
+    const before = [state(koineDir), state(krepiDir)];
+    const { code, rows } = await run();
+    expect([code, rows.at(-1)!.slice(0, 2)]).toEqual([0, ['rebuild', base]]);
+    expect(read.slice(-3)).toEqual([['fork 10', base, exported[1]], ['from', base, exported[1]], ['fork 10', base, exported[1]]]);
+    const more = '\nOne more paragraph, for a comparison only.\n', url = 'https://github.com/casxi-lab/krepi.git', koine = realpathSync(koineDir);
+    // The session reads the first clone; it and the new process then read the second.
+    expect(rebuilt).toEqual([
+      { side: 'fork 10', contract: `# Contract\n${more}`, url, again: false, koine },
+      { side: 'from', contract: `# Contract\n${more}${more}`, url, again: false, koine },
+      { side: 'fork 10', contract: `# Contract\n${more}${more}`, url, again: true, koine },
+    ]);
+    expect(existsSync(join(tmp.dir, `work-${works}`, 'rebuild'))).toBe(false);
+    expect([state(koineDir), state(krepiDir)]).toEqual(before);
   });
 
   it('are divided among the shards with the merges; the merges are read before them in each', async () => {
@@ -201,7 +227,7 @@ describe('the steps of the cases', () => {
       expect(read.find(r => r[0] === 'to')?.slice(1)).toEqual([base, exported[1]]);
       steps.push(rows.map(r => r[0]));
     }
-    expect(steps).toEqual([['1', 'spec', 'overview', 'ledger'], ['plan', 'delete', 'data'], ['record', 'adr', 'contract']]);
+    expect(steps).toEqual([['1', 'spec', 'overview', 'ledger'], ['plan', 'delete', 'data', 'rebuild'], ['record', 'adr', 'contract']]);
   });
 
   it('are a usage error when they cannot be made, before anything is read', async () => {

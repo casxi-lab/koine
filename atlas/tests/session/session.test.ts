@@ -5,11 +5,12 @@
 //   deleted, renamed or moved to the archive, one that others link to, a stage plan, a status page, ADR numbers of the
 //   ledger, the export, the table that switches a project, and another repository;
 // - full, with the cause: the first run, a table of the spec, a stored result that is not what its file gives, a run that
-//   failed, and a main that was rewritten.
+//   failed, and a main that was rewritten;
+// - incremental too when a repository was removed and made again at its path, or was away for a run.
 // Every run compares all it gives again with a new reading (checkMs), so a reader that asks something past its facts
 // shows here as the cause `cache`.
 
-import { mkdirSync, readdirSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleHashes } from '../../ci/incremental.ts';
@@ -80,6 +81,14 @@ class Sample {
   }
 }
 
+/** The pull request `n` with `files`, merged into main of the repository `dir`. */
+function pullRequest(dir: string, n: number, files: Record<string, string>): void {
+  git(dir, 'checkout', '--quiet', '-b', `p${n}`);
+  commitFiles(dir, files, `change of #${n}`);
+  git(dir, 'checkout', '--quiet', 'main');
+  git(dir, 'merge', '--quiet', '--no-ff', '-m', `Merge pull request #${n} from casxi-lab/p${n}`, `p${n}`);
+}
+
 /** How a run read, and how many results of a reader (lib/memory.ts) it read anew. */
 const how = (r: RunReport) => [r.mode, r.cause];
 const read = (r: RunReport, name: string) => r.leaves[name]?.read;
@@ -93,12 +102,7 @@ describe('a session that goes on from change to change', () => {
   const ADR = (n: string) => `---\nkind: adr\nstatus: accepted\ndate: 2026-12-07\nprojects: [koine]\n---\n\n# ADR-${n}：样例\n\n样例 ADR。\n`;
   const krepi = () => join(s.root, 'krepi');
   /** A pull request of the other repository. */
-  const krepiPr = (n: number) => {
-    git(krepi(), 'checkout', '--quiet', '-b', `p${n}`);
-    commitFiles(krepi(), { [`x${n}.md`]: 'x\n' }, `change of #${n}`);
-    git(krepi(), 'checkout', '--quiet', 'main');
-    git(krepi(), 'merge', '--quiet', '--no-ff', '-m', `Merge pull request #${n} from casxi-lab/p${n}`, `p${n}`);
-  };
+  const krepiPr = (n: number) => pullRequest(krepi(), n, { [`x${n}.md`]: 'x\n' });
   /** The commit whose files the export is imported from, and the cutover. */
   let imported = '', cutover = '';
 
@@ -193,6 +197,54 @@ describe('a session that goes on from change to change', () => {
     expect(written.length).toBeGreaterThan(0);
     expect(written.length).toBeLessThan(after.size / 2);
     expect(written.some(f => f.startsWith('docs') || f.startsWith('misc'))).toBe(true);
+  });
+});
+
+// A child of git that has looked at a repository finds nothing in one made at the same path later: a session that kept
+// it would give a bundle without what is new there, and say `incremental`.
+describe('a session whose repositories are removed and made again at their paths', () => {
+  let s: Sample;
+  beforeAll(() => { s = new Sample(); });
+  afterAll(() => s.remove());
+
+  const ORIGIN = 'https://github.com/casxi-lab/krepi.git', CONTRACT = 'docs/domains/boot/x/contract.md', TEXT = '# X\n\n## A\n\nText.\n';
+  /** krepi, and the mirror of it that is read, a clone. */
+  const krepi = () => join(s.r.dir, 'krepi'), mirror = () => join(s.root, 'krepi');
+  const clone = () => {
+    git(s.r.dir, 'clone', '--quiet', '--no-checkout', krepi(), mirror());
+    git(mirror(), 'remote', 'set-url', 'origin', ORIGIN);
+  };
+  const remove = (dir: string) => rmSync(dir, { recursive: true, force: true });
+
+  it('reads a mirror that was cloned again, one merge ahead', LIMIT, async () => {
+    initRepo(krepi(), ORIGIN);
+    commitFiles(krepi(), { [CONTRACT]: TEXT }, 'first');
+    clone();
+    expect(how(await s.run())).toEqual(['full', 'start']);
+    remove(mirror());
+    pullRequest(krepi(), 1, { [CONTRACT]: `${TEXT}\n## B\n` });
+    clone();
+    const report = await s.run();
+    expect([...how(report), read(report, 'contract')]).toEqual(['incremental', undefined, 1]);
+  });
+
+  it('reads one that was away for a run', LIMIT, async () => {
+    remove(mirror());
+    expect(how(await s.run())).toEqual(['incremental', undefined]);
+    pullRequest(krepi(), 2, { [CONTRACT]: `${TEXT}\n## C\n` });
+    clone();
+    const report = await s.run();
+    expect([...how(report), read(report, 'contract')]).toEqual(['incremental', undefined, 1]);
+  });
+
+  it('reads koine itself, a copy put in its place', LIMIT, async () => {
+    const copy = join(s.r.dir, 'copy');
+    cpSync(s.r.work, copy, { recursive: true });
+    remove(s.r.work);
+    renameSync(copy, s.r.work);
+    s.r.merge({ 'docs/again.md': '# Again\n' });
+    const report = await s.run();
+    expect([...how(report), read(report, 'doc')]).toEqual(['incremental', undefined, 1]);
   });
 });
 

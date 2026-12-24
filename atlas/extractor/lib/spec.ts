@@ -183,14 +183,17 @@ export class TableSpec {
   }
 
   /**
-   * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
+   * A digest of everything the spec gives (cache keys of parses that read it, and part of the fingerprint by which a
+   * session keeps or forgets all it has read, main.ts `openReading`): of the columns' 说明 cells
    * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
    * in them do not change it; and the words of 三格的文法 (`threeCells`), which the target scopes are read by.
    * Where a type's section stands on the page (`line`) is left out, as `repoKeyLines` is: a paragraph added above
-   * the tables changes no parse. The two caches keyed by the digest hold no line of the page: the timeline's pages
-   * (timeline.ts, `timeline-page`: rows with the lines of their own status page) and the ledger's plans read as
-   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget). Only the diagnostics of the
-   * current run name these lines (`parseTableSpec`, sources/readings.ts, sources/plans-projects.ts), and none of them is cached.
+   * the tables changes no parse. What is kept by the digest holds no line of the page: the timeline's pages
+   * (timeline.ts, `timeline-page`: rows with the lines of their own status page), the ledger's plans read as
+   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget) and the results a session
+   * remembers (lib/memory.ts). Only the diagnostics of the current run name these lines (`parseTableSpec`,
+   * sources/readings.ts, sources/plans-projects.ts), and none of them is kept. So a part of the spec that a parse reads
+   * must stay in the digest: a session would go on with results read by the old one.
    */
   get fingerprint(): string {
     if (this.fp === undefined) {

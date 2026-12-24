@@ -25,7 +25,8 @@
 //   rest as no 9 has it (no 11); files with another id and the same bytes count once (the first
 //   directory given, then the smallest path), the rest `duplicate` (no 9), and files with the same id,
 //   not in the manifest, and different bytes are all `conflict` (no 10); last, whether the file keeps
-//   metadata.md's key table (no 6), every key that does not named in its reason.
+//   metadata.md's key table (no 6), every key that does not named in its reason (nonconformance, by
+//   which the writing tool judges the file of a `decision.answer` too: koine/0.4/A05/T03 D4).
 // - What a file names: the decided decisions among the ids of its `number` (a list, or a whole string
 //   in a file that does not conform; no 7, 8, 13); `duplicate` and `converted-source` name none.
 // - Each decided decision's result is the first that holds of `nonconforming`, `conflict`,
@@ -275,8 +276,9 @@ export function parseManifest(text: string | undefined): Manifest {
 
 /**
  * Why a parsed file does not keep the key table of 负责人的回答文件 (no 6): each key that does not, joined
- * by `; `; '' when it keeps it. Each option has `label` and `description`; `原文无` stands for a value only
- * in a converted file (`source`; metadata.md, 原文没有的值).
+ * by `; `; '' when it keeps it. A key in `answers` is named with its item, and an option's with the option's,
+ * both counted from 1. Each option has `label` and `description`; `原文无` stands for a value only in a
+ * converted file (`source`; metadata.md, 原文没有的值).
  */
 export function nonconformance(j: unknown): string {
   if (!isObj(j)) return 'not an object';
@@ -294,15 +296,28 @@ export function nonconformance(j: unknown): string {
   const a = j.answers;
   if (!Array.isArray(a) || a.length === 0) why.add('answers not a list');
   else {
-    for (const q of a) {
-      if (!isObj(q) || !['header', 'question', 'options', 'answer'].every(k => Object.hasOwn(q, k)) || !Array.isArray(q.options)) {
-        why.add('an answer lacks header, question, options or answer');
+    for (const [i, q] of (a as unknown[]).entries()) {
+      const item = `answers item ${i + 1}`;
+      if (!isObj(q)) {
+        why.add(`${item} not an object`);
         continue;
       }
-      if (['header', 'question', 'answer'].some(k => none(q[k]))) why.add('an answer 原文无 outside a converted file');
-      for (const o of q.options as unknown[]) {
-        if (!isObj(o) || typeof o.label !== 'string' || typeof o.description !== 'string') why.add('an option lacks label or description');
-        else if (none(o.label) || none(o.description)) why.add('an option 原文无 outside a converted file');
+      const lacks = ['header', 'question', 'options', 'answer'].filter(k => !Object.hasOwn(q, k));
+      if (lacks.length > 0) why.add(`${item} lacks ${lacks.join(', ')}`);
+      for (const k of ['header', 'question', 'answer']) if (none(q[k])) why.add(`${item} ${k} 原文无 outside a converted file`);
+      if (!Array.isArray(q.options)) {
+        if (Object.hasOwn(q, 'options')) why.add(`${item} options not a list`);
+        continue;
+      }
+      for (const [n, o] of (q.options as unknown[]).entries()) {
+        const option = `${item} options item ${n + 1}`;
+        if (!isObj(o)) {
+          why.add(`${option} not an object with label and description`);
+          continue;
+        }
+        const bare = ['label', 'description'].filter(k => typeof o[k] !== 'string');
+        if (bare.length > 0) why.add(`${option} lacks ${bare.join(', ')}`);
+        for (const k of ['label', 'description']) if (none(o[k])) why.add(`${option} ${k} 原文无 outside a converted file`);
       }
     }
   }

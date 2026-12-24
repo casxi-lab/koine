@@ -90,7 +90,11 @@ const draftOf = (parts: readonly string[], exclude: readonly string[]): Draft =>
   return { text: pieces.join(' '), terms, units: units.length === terms.length && units.every((n, i) => n === terms[i]) ? terms : units };
 });
 
-/** The number of each term seen in this process, so that counting the documents of every term is adding in an array. */
+/**
+ * The number of each term seen in this process, so that counting the documents of every term is adding in an array. It is
+ * never cleared, not when a session starts over either: the drafts another session or a fork remembers hold its numbers.
+ * It grows with the words new to koine, by some 60 a merge on 216,000 (some 14 MB), so a process may keep it.
+ */
 const NUMBERS = new Map<string, number>();
 const numberOf = (term: string): number => {
   let n = NUMBERS.get(term);
