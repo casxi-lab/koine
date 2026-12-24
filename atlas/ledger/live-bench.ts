@@ -7,7 +7,7 @@
 //    the export) with --site (default dist/) on the pages port and a bundle on it: --data (a directory as
 //    `npm run sync` writes it), else the fixture bundle. The page follows the ledger only once it has a bundle.
 // 2. Headless Chromium opens the site behind the login header. An observer in the page notes the time of each
-//    change of the seq in the top bar (src/shell/Freshness.tsx).
+//    change of the seq in the top bar (src/shell/LiveStrip.tsx).
 // 3. --count events (default 60) are written one after the other through the agent's socket, as the writing tool
 //    writes. The pauses between them come from --seed: up to 4 seconds, and every 20th longer than the 25 seconds the
 //    server holds a request for, so that some events follow a wait that ended empty.
@@ -125,24 +125,24 @@ function stop(child: ChildProcess): Promise<void> {
   });
 }
 
-const strip = (page: Page) => page.getByTestId('freshness').filter({ visible: true });
+const strip = (page: Page) => page.getByTestId('live-strip').filter({ visible: true });
 /** What the bar says, to the eye and by name. */
 const reading = async (page: Page) => ({ text: await strip(page).innerText(), name: await strip(page).getAttribute('title') });
 
 /** Open the site and wait until its bar shows `seq` as read live. */
 async function open(page: Page, url: string, seq: number): Promise<void> {
   await page.goto(url, { timeout: LIMIT });
-  const live = page.locator('[data-testid="freshness"][data-phase="live"]').filter({ visible: true });
-  await live.getByTestId('freshness-seq').filter({ hasText: new RegExp(`^${seq}$`) }).waitFor({ timeout: LIMIT });
+  const live = page.locator('[data-testid="live-strip"][data-phase="live"]').filter({ visible: true });
+  await live.getByTestId('live-strip-seq').filter({ hasText: new RegExp(`^${seq}$`) }).waitFor({ timeout: LIMIT });
 }
 
 // A string: this program has no DOM types.
 const OBSERVE = `(() => {
-  const bar = [...document.querySelectorAll('[data-testid="freshness"]')].find(e => e.getClientRects().length > 0);
+  const bar = [...document.querySelectorAll('[data-testid="live-strip"]')].find(e => e.getClientRects().length > 0);
   const shown = (window.liveBench = []);
   new MutationObserver(() => {
     const at = Date.now();
-    const seq = Number(bar.querySelector('[data-testid="freshness-seq"]')?.textContent);
+    const seq = Number(bar.querySelector('[data-testid="live-strip-seq"]')?.textContent);
     if (seq > (shown.at(-1)?.seq ?? 0)) shown.push({ seq, at });
   }).observe(bar, { subtree: true, childList: true, characterData: true });
 })()`;

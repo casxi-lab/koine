@@ -23,7 +23,7 @@ import { formatTime, shortSha } from '@/lib/format';
 import { projectColor } from '@/lib/tokens';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
-import { Freshness } from './Freshness';
+import { LiveStrip } from './LiveStrip';
 import { RefreshButton } from './RefreshButton';
 import { UpdateBanner } from './UpdateBanner';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
@@ -198,13 +198,13 @@ function TopBar() {
   return (
     <header className="safe-top safe-x sticky top-0 z-20 border-b border-line bg-plane/85 backdrop-blur-md supports-[backdrop-filter]:bg-plane/70">
       <div className="flex h-[var(--bar-h)] items-center gap-2 px-2 md:px-8 lg:gap-3">
-        {/* Phone: brand + icon buttons (≥44 px); the freshness strip is a second line under the brand's word. */}
+        {/* Phone: brand + icon buttons (≥44 px); the live strip is a second line under the brand's word. */}
         <div className="flex min-w-0 flex-1 flex-col justify-center pl-2 md:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <Brand compact />
             {here && pathname !== '/' && <span className="truncate text-sm text-ink-3">· {here.label}</span>}
           </div>
-          <Freshness className="-mt-1.5 ml-[38px]" />
+          <LiveStrip className="-mt-1.5 ml-[38px]" />
         </div>
         <div className="flex items-center md:hidden">
           <Button variant="ghost" size="touch" aria-label="搜索" onClick={openPalette} data-testid="search-button-mobile">
@@ -214,12 +214,12 @@ function TopBar() {
           <AsOfControl compact />
           <ThemeCycleButton />
         </div>
-        {/* Desktop: search field, freshness strip, as-of + theme. The first two share the width the buttons leave
-            (below lg the search field gives up its key hints for it). */}
+        {/* Desktop: search field, live strip, as-of + theme. The first two share the width the buttons leave
+            (below lg the search field gives up its key hints for it, and shrinks to little more than its icon). */}
         <button
           type="button"
           onClick={openPalette}
-          className="hidden h-9 max-w-md flex-[3_1_14rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink-2 md:flex"
+          className="hidden h-9 min-w-10 max-w-md flex-[3_1_14rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:text-ink-2 md:flex"
           data-testid="search-button"
         >
           <Search className="size-4 shrink-0" />
@@ -229,7 +229,7 @@ function TopBar() {
             <Kbd>K</Kbd>
           </span>
         </button>
-        <Freshness className="hidden min-w-14 flex-[1_1_18rem] md:block" />
+        <LiveStrip className="hidden min-w-14 flex-[1_1_18rem] md:block" />
         <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
           <RefreshButton />
           <AsOfControl />

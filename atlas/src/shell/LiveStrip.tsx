@@ -21,7 +21,7 @@ const FROM = {
   word: { time: '@[12rem]:inline', main: '@[17.5rem]:inline', day: '@[21.5rem]:inline' },
 };
 
-export function Freshness({ className }: { className?: string }) {
+export function LiveStrip({ className }: { className?: string }) {
   const bundle = useAtlasState();
   const live = useLive();
   const seq = live.seq ?? bundle.value?.core.ledger?.seq;
@@ -44,7 +44,7 @@ export function Freshness({ className }: { className?: string }) {
       role={whole ? 'group' : undefined}
       aria-label={whole || undefined}
       title={whole || undefined}
-      data-testid="freshness"
+      data-testid="live-strip"
       data-phase={live.phase}
     >
       {/* What still does not fit goes to a second line, and never past the bar's row. */}
@@ -55,13 +55,13 @@ export function Freshness({ className }: { className?: string }) {
               <span
                 aria-hidden
                 className={cn('shrink-0 rounded-full', current ? 'size-1.5 bg-ink-2' : 'size-2 border border-ink-2')}
-                data-testid="freshness-dot"
+                data-testid="live-strip-dot"
               />
             )}
             {seq !== undefined && (
               <>
                 <span className="hidden @[5.25rem]:inline">台账</span>
-                <span className="tabular text-ink-2" data-testid="freshness-seq">
+                <span className="tabular text-ink-2" data-testid="live-strip-seq">
                   {seq}
                 </span>
               </>
@@ -70,13 +70,13 @@ export function Freshness({ className }: { className?: string }) {
         )}
         {word && <span className="font-medium text-ink-1">{word}</span>}
         {time && (
-          <span className={cn('tabular hidden text-ink-2', from.time)} data-testid="freshness-time">
+          <span className={cn('tabular hidden text-ink-2', from.time)} data-testid="live-strip-time">
             <span className={cn('hidden', from.day)}>{day} </span>
             {time}
           </span>
         )}
         {head && (
-          <span className={cn('hidden', from.main)} data-testid="freshness-main">
+          <span className={cn('hidden', from.main)} data-testid="live-strip-main">
             main <span className="font-mono text-ink-2">{shortSha(head)}</span>
           </span>
         )}

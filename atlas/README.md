@@ -3892,7 +3892,7 @@ An open page follows the ledger and a few facts beside it without loading again 
   (`build`) changed; `stale` then says that the page itself is an older one. An expired login ends it, and
   the page stays. The module takes the network, the clock and the page's visibility as arguments;
   `src/data/live-site.ts` gives it the browser's and starts the site's one channel once `core.json` is in.
-- What shows it: the strip in the top bar (`src/shell/Freshness.tsx`: the seq, that event's time, the commit
+- What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
   of main the bundle was made from, and whether the channel is interrupted) and the refresh button's mark.
   The pages themselves still read the bundle.
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the

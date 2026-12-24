@@ -1,7 +1,8 @@
-// `quiet(page)`: the page has had no request in flight for half a second, GET /api/live left out. An open
-// page always has one of those waiting (src/data/live.ts), so Playwright's `networkidle` never comes.
-// The requests are counted from before the first navigation, by the `test` of this file: a spec that waits
-// with `quiet` takes its `test` and `expect` from here.
+// `quiet(page)`: the page has had no request in flight for half a second, two kinds left out. An open page
+// always has a GET /api/live waiting (src/data/live.ts), so Playwright's `networkidle` never comes. And
+// Chromium does not always tell the page that the request for a worker's script has ended, though the worker
+// runs. The requests are counted from before the first navigation, by the `test` of this file: a spec that
+// waits with `quiet` takes its `test` and `expect` from here.
 
 import { expect, test as base, type Page, type Request } from '@playwright/test';
 
@@ -22,15 +23,20 @@ const traffic = new WeakMap<Page, Traffic>();
 function count(page: Page): void {
   const t: Traffic = { pending: new Set(), since: Date.now() };
   traffic.set(page, t);
+  const workers = new Set<string>();
   page.on('request', r => {
-    if (!new URL(r.url()).pathname.endsWith('/api/live')) t.pending.add(r);
+    if (!new URL(r.url()).pathname.endsWith('/api/live') && !workers.has(r.url())) t.pending.add(r);
   });
-  // Every request ends in one of the two, also those a navigation leaves behind.
+  // Every other request ends in one of the two, also those a navigation leaves behind.
   const ended = (r: Request) => {
     if (t.pending.delete(r) && t.pending.size === 0) t.since = Date.now();
   };
   page.on('requestfinished', ended);
   page.on('requestfailed', ended);
+  page.on('worker', w => {
+    workers.add(w.url());
+    for (const r of [...t.pending]) if (r.url() === w.url()) ended(r);
+  });
 }
 
 export const test = base.extend({

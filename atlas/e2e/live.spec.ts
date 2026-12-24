@@ -1,4 +1,4 @@
-// The page on its live channel (src/data/live.ts): the freshness strip of the top bar and the mark on the
+// The page on its live channel (src/data/live.ts): the live strip of the top bar and the mark on the
 // refresh button. GET /api/live is stubbed here: each request of the page is held until the case answers
 // it, as the server holds one with nothing new. The ledger is the samples' (tests/fixtures/ledger/).
 
@@ -57,8 +57,8 @@ async function follow(page: Page, path = '/') {
   await channel.open(page);
   await page.goto(path);
   await (await channel.asked('')).fulfill({ json: top(70) });
-  const strip = page.getByTestId('freshness').filter({ visible: true });
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('70');
+  const strip = page.getByTestId('live-strip').filter({ visible: true });
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('70');
   return { channel, strip, button: page.getByTestId('refresh-button').filter({ visible: true }) };
 }
 
@@ -66,17 +66,17 @@ test('the strip shows the seq, the time and main\'s commit, and follows a new ev
   const { channel, strip } = await follow(page);
   await expect(strip).toHaveAccessibleName(`台账 70 · 该条事件 2026-12-04 21:09 · main ${main()} · 实时`);
   await expect(strip).toHaveAttribute('title', `台账 70 · 该条事件 2026-12-04 21:09 · main ${main()} · 实时`);
-  const time = strip.getByTestId('freshness-time');
+  const time = strip.getByTestId('live-strip-time');
   await expect(time).toBeVisible();
   await expect(time).toHaveText('2026-12-04 21:09');
-  await expect(strip.getByTestId('freshness-main')).toHaveText(`main ${main()}`);
+  await expect(strip.getByTestId('live-strip-main')).toHaveText(`main ${main()}`);
   // On a phone there is width for the seq and the time of day; the rest is in the name.
-  await expect(strip.getByTestId('freshness-main')).toBeVisible({ visible: !isMobile });
+  await expect(strip.getByTestId('live-strip-main')).toBeVisible({ visible: !isMobile });
   await expect(time.getByText('2026-12-04')).toBeVisible({ visible: !isMobile });
-  await expect(strip.getByTestId('freshness-dot')).toBeVisible();
+  await expect(strip.getByTestId('live-strip-dot')).toBeVisible();
 
   await (await channel.asked(after(70))).fulfill({ json: more(70, 72) });
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('72');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('72');
   await expect(time).toHaveText('2026-12-04 21:11');
   await expect(strip).toHaveAccessibleName(`台账 72 · 该条事件 2026-12-04 21:11 · main ${main()} · 实时`);
   await channel.asked(after(72)); // and waits for the next one
@@ -89,14 +89,14 @@ test('an interruption is marked and what was read stays; then the page goes on f
   await (await channel.asked(after(70))).abort('connectionreset');
   await expect(word).toBeVisible();
   await expect(strip).toHaveAttribute('data-phase', 'retrying');
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('70');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('70');
   await expect(strip).toHaveAccessibleName(/^台账 70 · .* · 已中断（自 .*）/);
   // Still interrupted while the server cannot answer.
   await (await channel.asked(after(70))).fulfill({ status: 503, headers: { 'retry-after': '5' }, json: { error: 'not available now, ask again' } });
   const again = await channel.asked(after(70));
   await expect(word).toBeVisible();
   await again.fulfill({ json: more(70, 73) });
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('73');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('73');
   await expect(word).toHaveCount(0);
   await expect(strip).toHaveAttribute('data-phase', 'live');
 });
@@ -105,7 +105,7 @@ test('an expired login is said, and the page stays', async ({ page }) => {
   const { channel, strip } = await follow(page);
   await (await channel.asked(after(70))).fulfill({ status: 401, json: { error: 'login required' } });
   await expect(strip.getByText('登录已过期')).toBeVisible();
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('70');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('70');
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
@@ -118,7 +118,7 @@ test('a new bundle, then a new version of the site, mark the refresh button', as
   // The server restarts with another version: the page loads from the top and says that it is an old one.
   await (await channel.asked(after(70, 2))).fulfill({ json: more(70, 71, { build: OTHER_BUILD }) });
   await (await channel.asked('')).fulfill({ json: top(72, { build: OTHER_BUILD }) });
-  await expect(strip.getByTestId('freshness-seq')).toHaveText('72');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('72');
   await expect(button).toHaveAccessibleName('刷新（有新版本）');
   // A click loads the page again, whatever /api/status says of the data (the dev server's says nothing).
   const reloaded = page.waitForRequest(/\/data\/core\.json/);
@@ -132,11 +132,11 @@ test('without a ledger on the server the strip shows the seq the bundle was read
   // The dev server's own answer (vite.config.ts): no ledger.
   test.skip(!core().ledger, 'the bundle read no ledger');
   await page.goto('/');
-  const strip = page.getByTestId('freshness').filter({ visible: true });
+  const strip = page.getByTestId('live-strip').filter({ visible: true });
   await expect(strip).toHaveAttribute('data-phase', 'live');
-  await expect(strip.getByTestId('freshness-seq')).toHaveText(String(core().ledger!.seq));
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText(String(core().ledger!.seq));
   await expect(strip).toHaveAccessibleName(`台账 ${core().ledger!.seq}（数据包所读） · main ${main()}`);
-  await expect(strip.getByTestId('freshness-dot')).toHaveCount(0);
+  await expect(strip.getByTestId('live-strip-dot')).toHaveCount(0);
 });
 
 interface Box { left: number; right: number; top: number; bottom: number }
@@ -157,8 +157,8 @@ test('at every width the bar keeps its height, its buttons and the seq', async (
       return {
         bar: box(document.querySelector('header > div:first-child')),
         buttons: shown('button').map(box),
-        strip: box(shown('[data-testid="freshness"]')[0]),
-        seq: box(shown('[data-testid="freshness-seq"]')[0]),
+        strip: box(shown('[data-testid="live-strip"]')[0]),
+        seq: box(shown('[data-testid="live-strip-seq"]')[0]),
         overflow: doc.scrollWidth - doc.clientWidth,
       };
     })()`)) as { bar: Box; buttons: Box[]; strip: Box; seq: Box; overflow: number };
