@@ -112,6 +112,7 @@
 | MD-53 | 2026-12-24 | OPEN | kyto/0.2/E00/T01 批 2 的审查 I3（ADR-0120 草稿） | （中）kyto/0.2/H01/T02 在计划里写“不等首批仪器”“一只万用表”就够（koine@4fca263b3:plans/kyto-0.2.md:322 与 koine@4fca263b3:plans/kyto-0.2.md:332），但它的 D3 要逐条判断电零外压；照 ADR-0120 决策 8、9，没有校准证书的万用表只作观察，这一场要等有证书的一台。“哪样晚到，哪些照做”与到货表也没有台式万用表一行。 | 开工时照 ADR-0120 读：第一场（只烧注入器、量四种复位）照做，第二场等有证书的万用表；叙述与两张表随它的开工记录或下一次计划变更改。krepi 0.2 在等这一项，先告诉它。 | `kyto/0.2/H01/T02` |
 | MD-54 | 2026-12-24 | OPEN | kyto/0.2/E00/T00 批 1 的审查（kyto#29） | （中）kyto 的 .githooks/commit-msg 与 xtask 的 commits 步骤只放行 Merge、Revert、fixup!、squash! 四种开头，漏了 Git 自己会写的两种：还原一次还原时的 Reapply "…"（没有冲突时不调用钩子，到 CI 才被拒），与 git commit --fixup=amend: 的 amend! …（钩子就拒）。kyto#29 之前就这样。 | 下次改 xtask/src/commits.rs 时把 Reapply 与 amend! 加进放行的开头，钩子与测试同改。 | `kyto/0.2/E00/T00` |
 | MD-55 | 2026-12-24 | OPEN | kyto/0.2/E00/T01 批 3 的审查（kyto#28，pr28-r1.md 末节） | （低）修订页 docs/revisions.md（kyto@6bb8050d2，“Readable by software”一节）写明：载板要让模块读得到模块名、修订、核心字母与单元号，存它们的器件与地址由核心的要求定。kyto/0.2/E05/T01 是核心的设计输入，它的判据没有点到这颗器件。 | 写核心设计输入时加一行：用哪颗器件、挂哪条总线、地址多少、测试点在哪里；和 I²C 预留、ID EEPROM 的地址不冲突。不用的话写明改由什么办法读。 | `kyto/0.2/E05/T01` |
+| MD-56 | 2026-12-24 | OPEN | koine#1795 的级 0 审查（样件到货记录） | （低）0.2 阶段计划照当时的登记把采集器（Magewell 32060）写作已下单，负责人 2026-12-24 说明还没有下单。涉及 koine@e09d58d43:plans/kyto-0.2.md:143、koine@e09d58d43:plans/kyto-0.2.md:322、koine@e09d58d43:plans/kyto-0.2.md:332、koine@e09d58d43:plans/kyto-0.2.md:495 与 koine@e09d58d43:plans/kyto-0.2.md:552；到货表中已到货的几行（屏、穹顶片、Pico 2）也仍写已下单。都不影响判据。 | 随下一次计划变更改；在那之前以样件登记为准。 | `kyto/0.2/H01/T02` |
 
 ### 已处置
 
