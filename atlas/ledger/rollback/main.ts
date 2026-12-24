@@ -43,7 +43,8 @@
 // lower than the export's, or none (a lease after the first step): that is exit 3. It asks the agent through the
 // writing tool's client (ledger/write/client.ts; DD-335): right after connecting, before a byte is sent, the socket's
 // peer must run as the agent's user, --agent-user (else ATLAS_LEDGER_AGENT_USER; a user name or uid), as for
-// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). The agent's
+// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). A request the
+// agent refuses unread with `peer-cwd-timeout` is sent again as there (DD-528). The agent's
 // user and the native module are taken as the writing tool takes them (client.ts; DD-337): the module is loaded before
 // anything is read, and one that cannot be loaded is a usage error that says how to build it. Each event's id is named
 // after the project, the stage and --commit (a void's also after its range), so that step 2 run again gives the same
@@ -74,7 +75,7 @@ import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { itemBudgetCore } from '../shadow/compare.ts';
 import { ledgerSpec } from '../spec-json.ts';
-import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
+import { AgentUnreachable, agentUidOf, askAgain, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -283,6 +284,8 @@ export interface SubmitOptions {
   commit: string;
   ledger?: string;
   label?: string;
+  /** The wait before a request the agent did not read is sent again (client.ts askAgain). */
+  sleep?(ms: number): Promise<unknown>;
 }
 
 /** The rollback's events through the agent: `rollback` unless the export holds it, then the voids; the answers. */
@@ -309,7 +312,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   /** One request; a failure of the client says what this run wrote before it. */
   const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
     try {
-      return { ...(await ask(client, request)) };
+      return { ...(await askAgain(client, request, { sleep: o.sleep })) };
     } catch (e) {
       const before = rollback ? 'the rollback was written, the voids were not: ' : '';
       if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);

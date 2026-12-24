@@ -383,6 +383,12 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
     class Upload(_Base):
         timeout = 120
 
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the agent left, as one does that stops while it waits for events: nothing to report
+
         def answer(self, code, value, close=False):
             self.json(code, {"commit": commit, "schema": store.schema, **value, **store.info()}, close=close)
 

@@ -5,7 +5,7 @@
 // agent-socket.test.ts) and skip without it, except where LEDGER_NATIVE_REQUIRED=1. Every case that
 // starts a process or opens a socket has its own time limit, and what it started is killed after it.
 
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -17,6 +17,7 @@ import { followMain, KoineMain, type MainPages } from '../../ledger/agent/koine-
 import { checkInstalledFile, checkPrivateDir, checkTmpDir } from '../../ledger/agent/secrets.ts';
 import { checkServerUrl, httpServer, Unreachable } from '../../ledger/agent/server.ts';
 import { loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { CliGit } from '../../ledger/reconcile/git.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
@@ -85,7 +86,7 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     let reads = 0;
     const counted = { fetch: () => k.fetch(), head: () => k.head(), read: (c?: string) => (reads++, k.read(c)) };
     const seen: MainPages[] = [];
-    const stop = followMain(counted, await k.head(), m => seen.push(m), 30);
+    const { stop } = followMain(counted, await k.head(), m => seen.push(m), 30);
     try {
       await new Promise(r => setTimeout(r, 400));
       expect(reads).toBe(0); // main did not move: nothing read again
@@ -97,6 +98,100 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     }
     expect(seen.some(m => m.effectivity.get('kalyx') === '台账')).toBe(true);
     expect(reads).toBe(1);
+  });
+  /** A stand-in for the clone on which each fetch waits for the case: `began` resolves at the next one, `end` lets the oldest go on. */
+  function heldClone() {
+    const held: (() => void)[] = [];
+    let begun: () => void = () => undefined;
+    const c = {
+      head: 'c0', fetches: 0, reads: [] as string[],
+      began: () => (held.length > 0 ? Promise.resolve() : new Promise<void>(r => (begun = r))),
+      end: () => held.shift()!(),
+    };
+    const koine = {
+      fetch: () => new Promise<void>(r => (c.fetches++, held.push(r), begun())),
+      head: async () => c.head,
+      read: async (commit?: string) => (c.reads.push(commit!), { commit } as MainPages),
+    };
+    return { c, koine };
+  }
+  it('a wake reads main at once, long before the timer; those that come during a round are followed by one more, together (DD-546)', LIMIT, async () => {
+    const { c, koine } = heldClone();
+    let read: () => void = () => undefined;
+    const applied: string[] = [];
+    const follow = followMain(koine, 'c0', m => (applied.push(m.commit), read()), 3_600_000);
+    const next = () => new Promise<void>(r => (read = r));
+    try {
+      c.head = 'c1';
+      let done = next();
+      follow.wake();
+      await c.began();
+      c.end();
+      await done;
+      expect([applied, c.fetches]).toEqual([['c1'], 1]);
+      // main moves on during a round, after its fetch began: that round may not see it
+      follow.wake();
+      await c.began();
+      for (let i = 0; i < 3; i++) follow.wake();
+      done = next();
+      c.end(); // finds c1 again
+      await c.began();
+      c.head = 'c2';
+      c.end();
+      await done;
+      await new Promise(r => setImmediate(r)); // where a round after that one would have begun
+      expect([applied, c.fetches]).toEqual([['c1', 'c2'], 3]); // one more for the three wakes
+    } finally {
+      void follow.stop();
+    }
+    follow.wake();
+    await follow.stop();
+    expect(c.fetches).toBe(3); // stopped, it fetches no more
+  });
+  it('asked to read main again, it answers once a round begun after that has ended, with why it failed when it did (DD-546)', LIMIT, async () => {
+    const { c, koine } = heldClone();
+    const applied: string[] = [];
+    const follow = followMain({ ...koine, head: async () => (c.head === '' ? Promise.reject(new Error('no head')) : c.head) }, 'c0', m => applied.push(m.commit), 3_600_000);
+    c.head = 'c1';
+    follow.wake();
+    await c.began();
+    // asked during a round: that one may have fetched before what the caller knows of
+    let told = 0;
+    const asked = [follow.reread(), follow.reread()].map(p => p.then(why => (told++, why)));
+    c.end();
+    await c.began();
+    expect([applied, told]).toEqual([['c1'], 0]);
+    c.head = 'c2';
+    c.end();
+    expect([await Promise.all(asked), applied, c.fetches]).toEqual([[undefined, undefined], ['c1', 'c2'], 2]);
+    c.head = '';
+    const failed = follow.reread();
+    await c.began();
+    c.end();
+    expect(await failed).toBe('no head');
+    await follow.stop();
+    expect(await follow.reread()).toBe('the agent stops');
+  });
+  it('never two fetches at once in one clone, whoever asks: the reading of main and the reconciler, woken together, take turns, also after one that failed (DD-546)', LIMIT, async () => {
+    const { clone } = koineClone();
+    const d = tmp();
+    const fake = path.join(d, 'git');
+    const [log, busy] = [path.join(d, 'log'), path.join(d, 'busy')];
+    // A fetch that finds another under way says so (mkdir is one step); the first of all fails.
+    writeFileSync(fake, `#!/bin/sh
+case "$*" in *fetch*) ;; *) exec git "$@";; esac
+mkdir '${busy}' || { echo overlap >> '${log}'; exit 1; }
+[ -e '${log}' ]; first=$?
+echo fetch >> '${log}'
+sleep 0.2
+rmdir '${busy}'
+[ $first = 0 ]
+`);
+    chmodSync(fake, 0o755);
+    const [reading, reconciler] = [new KoineMain(clone, fake), new CliGit(clone, fake)];
+    const ended = await Promise.allSettled([reading.fetch(), reconciler.fetch(), reading.fetch(), reconciler.fetch()]);
+    expect(readFileSync(log, 'utf8')).toBe('fetch\n'.repeat(4));
+    expect(ended.map(e => e.status)).toEqual(['rejected', 'fulfilled', 'fulfilled', 'fulfilled']);
   });
   it('a hanging git holds neither the event loop nor the next requests, and is killed at its time limit', LIMIT, async () => {
     const { clone } = koineClone();
@@ -198,7 +293,7 @@ describe('the agent\'s TMPDIR (H1) and state directory (verification r2, L3)', (
 
 describe('the bundled agent (H1)', () => {
   /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits, or after 15 s ('no answer', killed). */
-  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number; cwdHelper?: string | null }) {
+  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number; cwdHelper?: string | null; stoppedInGit?: boolean }) {
     const d = tmp();
     const bundle = path.join(d, 'ledger-agent.mjs');
     const out = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { encoding: 'utf8', cwd: ATLAS });
@@ -231,8 +326,18 @@ describe('the bundled agent (H1)', () => {
     }));
     chmodSync(config, o.configMode ?? 0o644);
     // Only Node and the bundle: no node_modules beside it, run from the bundle's directory.
-    const child = spawn(process.execPath, [bundle, '--config', config], { cwd: d, env: { PATH: '/usr/bin:/bin', TMPDIR: agentTmp }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let PATH = '/usr/bin:/bin';
+    // With `stoppedInGit`, its git hangs, waiting for what it started (as a fetch for its ssh), and it gets SIGTERM then.
+    const pids = ['git', 'ssh'].map(x => path.join(d, `${x}.pid`));
+    if (o.stoppedInGit) {
+      mkdirSync(path.join(d, 'bin'));
+      writeFileSync(path.join(d, 'bin', 'git'), `#!/bin/sh\necho $$ > '${pids[0]}'\nsleep 120 &\necho $! > '${pids[1]}'\nwait\n`, { mode: 0o755 });
+      PATH = `${path.join(d, 'bin')}:${PATH}`;
+    }
+    const child = spawn(process.execPath, [bundle, '--config', config], { cwd: d, env: { PATH, TMPDIR: agentTmp }, stdio: ['ignore', 'ignore', 'pipe'] });
     children.push(child);
+    const pidOf = (f: string) => (existsSync(f) ? /^(\d+)\n$/.exec(readFileSync(f, 'utf8'))?.[1] : undefined);
+    const stop = o.stoppedInGit ? setInterval(() => { if (pidOf(pids[1])) child.kill('SIGTERM'); }, 50) : undefined;
     let err = '';
     child.stderr.setEncoding('utf8');
     let timer: NodeJS.Timeout | undefined;
@@ -249,7 +354,8 @@ describe('the bundled agent (H1)', () => {
     });
     const state = await ready;
     clearTimeout(timer);
-    return { child, state, err: () => err, sock: path.join(sockDir, 's') };
+    clearInterval(stop);
+    return { child, state, err: () => err, sock: path.join(sockDir, 's'), git: pids.map(pidOf) };
   }
 
   it.skipIf(!built)('starts with only Node, itself and the native module, and refuses a peer that is not the owner', async () => {
@@ -269,6 +375,17 @@ describe('the bundled agent (H1)', () => {
       expect(JSON.parse(answer)).toMatchObject({ ok: false, code: 'peer-uid', uid: process.getuid!() });
     } finally {
       a.child.kill();
+    }
+  }, 60000);
+  it.skipIf(!built)('stopped while its git runs, it ends by the signal and leaves neither the git nor what that started (koine/0.4/A05/T01 D4; DD-531)', async () => {
+    const a = await start({ tmpMode: 0o700, owner: process.getuid!(), stoppedInGit: true });
+    const running = () => a.git.filter(pid => pid && /^[^Z]/.test(spawnSync('ps', ['-o', 'stat=', '-p', pid], { encoding: 'utf8' }).stdout.trim()));
+    try {
+      expect([a.child.signalCode, a.git], a.err()).toEqual(['SIGTERM', [expect.any(String), expect.any(String)]]);
+      for (let i = 0; i < 100 && running().length > 0; i++) await new Promise(resolve => { setTimeout(resolve, 100); });
+      expect(running()).toEqual([]);
+    } finally {
+      for (const pid of running()) process.kill(Number(pid), 'SIGKILL');
     }
   }, 60000);
   it.skipIf(!built)('refuses to start with a TMPDIR others may read', async () => {
