@@ -100,9 +100,9 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
   `--ref casxi-build=…`. Of koine's files that are not documents (a data file, source code, anything
   under `atlas/`) the bundle has no text: `npm run slice` reads one that a `context` entry names
-  through git, as HEAD has it committed, so commit a change to it before slicing (context entries,
-  below). The extractor writes nothing to the working tree, its index or the
-  repository: it runs only read-only git commands (`ls-files` without a file system monitor,
+  through git, as committed at the HEAD the bundle was read at, so commit a change to it before
+  building the bundle, and build again after a later one (context entries, below). The extractor
+  writes nothing to the working tree, its index or the repository: it runs only read-only git commands (`ls-files` without a file system monitor,
   `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`, `merge-base`) with
   `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. History (the timeline, the
   records' additions and amendments, document and ADR changes) is that of the working tree's HEAD
@@ -2574,11 +2574,12 @@ session, and says nothing of the write that answer is about.
   the key table of koine's `metadata.md`, 负责人的回答文件, by the importer's own reading
   (`nonconformance` in `ledger/import/answers.ts`; Import, below), or it is refused, by the preview as by
   `--write`: exit 1, naming the file, each key that does not keep it, with the question and the option it
-  is of (`task missing or not text; answers item 2 lacks question, options`), and what each such key
-  takes. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The tool judges it
-  before it asks the agent, so while the agent does not answer too. Only the file of a draft given now is
-  read: those the ledger already names are not judged again, nor is the file of `task.pause` or
-  `task.unpause`. What the owner said unasked is written with the same keys (`tool` `对话`, `options` `[]`):
+  is of (`task missing or not text`, `answers item 2 lacks question, options`; one to a line), and what
+  to write for each. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
+  tool judges it before it asks the agent, so while the agent does not answer too. Only the file of a
+  draft given now is read: those the ledger already names are not judged again, nor is the file of
+  `task.pause` or `task.unpause`. What the owner said unasked is written with the same keys (`tool`
+  `对话`, `options` `[]`):
   `tests/fixtures/ledger/owner-answers-owner-message.json` is a sample, its content invented.
 - The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
   A draft the guards pass has the texts it puts into a status page's table cells checked too: a

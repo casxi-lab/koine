@@ -15,7 +15,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { LedgerType } from '../../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { nonconformance } from '../import/answers.ts';
+import { NONE, nonconformance } from '../import/answers.ts';
 
 /** The kinds a session writes (the importer's, the reconciler's and the export's are not here). */
 export const SESSION_KINDS = [
@@ -163,7 +163,7 @@ function readAnswer(file: string, c: { pathsFrom: string; artifacts?: string }):
   }
 }
 
-/** What the key table asks for under each key, told for the keys a file does not keep (answerRefusal). */
+/** What the key table asks for under each key, told for the keys a file does not keep (answerRefusal); last, what is written instead of 原文无. */
 const ASKED: Readonly<Record<string, string>> = {
   answer_id: 'the answer\'s own number, the one in the file\'s name',
   number: 'a list of the decisions registered from this answer, or "-" for none',
@@ -172,6 +172,7 @@ const ASKED: Readonly<Record<string, string>> = {
   asked_by: 'the name of the session that asked, or that the owner told',
   answered_before: 'the UTC time read when the file was written',
   answers: 'a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`',
+  原文无: 'only a file converted from an older record writes it (do not add `source`); for what the owner said unasked, `question` is "（负责人主动说的话，没有提问）"; for an option shown without one, `description` is ""',
 };
 
 /**
@@ -194,9 +195,11 @@ export function answerRefusal(draft: Record<string, unknown>, c: { pathsFrom: st
     why = 'not JSON';
   }
   if (why === '') return undefined;
-  const keys = new Set(why.split('; ').map(w => w.split(' ')[0]));
-  const asked = Object.entries(ASKED).filter(([k]) => keys.has(k)).map(([k, v]) => `\n  ${k}: ${v}`).join('');
-  return `${named} does not keep the key table (docs/governance/metadata.md#负责人的回答文件): ${why}${asked}`;
+  // One to a line: a file may miss a key in each of its options.
+  const wrong = why.split('; ');
+  const words = new Set(wrong.flatMap(w => [w.split(' ')[0], ...(w.includes(NONE) ? [NONE] : [])]));
+  const asked = Object.entries(ASKED).filter(([k]) => words.has(k)).map(([k, v]) => `\n  ${k}: ${v}`).join('');
+  return `${named} does not keep the key table (docs/governance/metadata.md#负责人的回答文件):${wrong.map(w => `\n  - ${w}`).join('')}${asked && `\nwhat to write:${asked}`}`;
 }
 
 export interface DraftContext {

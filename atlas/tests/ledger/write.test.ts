@@ -348,17 +348,18 @@ describe('decision.answer: the answer file keeps the key table of 负责人的�
     }
   });
 
-  it('the refusal names the file, the rule\'s section, every key that does not keep the table with its question and option, and what each takes', async () => {
+  it('the refusal names the file, the rule\'s section, every key that does not keep the table with its question and option, one to a line, and what to write', async () => {
     const { s, put } = await asked(answerText({ task: undefined, answers: [{ header: '样例', answer: 'a' }, { header: '样例', question: 'q', options: [{ label: 'a', description: '样例' }, { label: 'b' }], answer: 'a' }] }));
     const r = await tool(s, withKoine(s, ANSWER));
-    expect([r.code, r.err]).toEqual([1, [`ledger:write: decision.answer OD-D02: the answer file ${FILE} does not keep the key table (docs/governance/metadata.md#负责人的回答文件): task missing or not text; answers item 1 lacks question, options; `
-      + 'answers item 2 options item 2 lacks description\n  task: one task id as text, the main one, or "-" for none; further tasks go into `context`'
+    expect([r.code, r.err]).toEqual([1, [`ledger:write: decision.answer OD-D02: the answer file ${FILE} does not keep the key table (docs/governance/metadata.md#负责人的回答文件):`
+      + '\n  - task missing or not text\n  - answers item 1 lacks question, options\n  - answers item 2 options item 2 lacks description\nwhat to write:'
+      + '\n  task: one task id as text, the main one, or "-" for none; further tasks go into `context`'
       + '\n  answers: a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`']]);
     // no agent is asked: refused, not `nothing was written` (exit 3), while it does not answer
     const off = await tool(s, withKoine(s, [...ANSWER, '--write']), { unreachable: true });
     expect([off.code, off.err]).toEqual([1, r.err]);
     put('{"answer_id": ');
-    expect((await tool(s, withKoine(s, ANSWER))).err).toEqual([expect.stringMatching(/does not keep the key table \(.+\): not JSON$/)]);
+    expect((await tool(s, withKoine(s, ANSWER))).err).toEqual([expect.stringMatching(/does not keep the key table \(.+\):\n {2}- not JSON$/)]);
   });
 
   it('a file that keeps the table is previewed and written as before, from the command line and from its draft; a converted one may write 原文无 (`source`)', async () => {
@@ -374,7 +375,12 @@ describe('decision.answer: the answer file keeps the key table of 负责人的�
       expect(s.server.events.at(-1)).toMatchObject({ type: 'decision.answer', subject: 'OD-D02', payload: { file: FILE, sha256: sha(text) } });
     }
     const { s } = await asked(answerText({ answers: [none] }));
-    expect((await tool(s, withKoine(s, ANSWER))).err).toEqual([expect.stringContaining('answers item 1 question 原文无 outside a converted file; answers item 1 options item 1 description 原文无 outside a converted file\n  answers: ')]);
+    // in any other file, what to write for it is told (as krepi's `question` and kalyx's `description`)
+    const { err } = await tool(s, withKoine(s, ANSWER));
+    expect(err).toEqual([expect.stringContaining('\n  - answers item 1 question 原文无 outside a converted file\n  - answers item 1 options item 1 description 原文无 outside a converted file\nwhat to write:\n  answers: ')]);
+    expect(err[0]).toMatch(/\n {2}原文无: .+ `question` is "（负责人主动说的话，没有提问）"; .+ `description` is ""$/);
+    const { s: t } = await asked(answerText({ answers: [{ ...none, question: '（负责人主动说的话，没有提问）', options: [{ label: 'a', description: '' }] }] }));
+    expect((await tool(t, withKoine(t, ANSWER))).code).toBe(0);
   });
 
   it('the corrected file of a correction (`corrects`) is judged as well', async () => {
@@ -384,7 +390,7 @@ describe('decision.answer: the answer file keeps the key table of 负责人的�
     const corrected = [...ANSWER.map(x => (x === 'a' ? 'b' : x)), '--corrects', String(at), '--write'];
     put(answerText({ number: 'OD-D02' }));
     const bad = await tool(s, withKoine(s, corrected));
-    expect([bad.code, bad.err]).toEqual([1, [expect.stringContaining('): number not a list or -\n  number: ')]]);
+    expect([bad.code, bad.err]).toEqual([1, [expect.stringContaining(':\n  - number not a list or -\nwhat to write:\n  number: ')]]);
     expect(s.server.events.length).toBe(at);
     put(answerText({ context: '重问之后改选 b' }));
     expect((await tool(s, withKoine(s, corrected))).code).toBe(0);
