@@ -26,13 +26,13 @@ import { fromRoot, toRoot } from '../../ledger/import/links.ts';
 import { simulate } from '../../ledger/import/main.ts';
 import { PlanSource, viewOn } from '../../ledger/plan.ts';
 import { stagePlanText } from './plan-fixture.ts';
-import { alternate, ANSWERS_UNREAD, Mirror, UNEXPECTED, type MirrorDeps, type MirrorState } from '../../ledger/import/mirror.ts';
+import { alternate, ANSWERS_UNREAD, founded, Mirror, UNEXPECTED, type MirrorDeps, type MirrorState } from '../../ledger/import/mirror.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { exportRenderer, renderedPath, renderStatus } from '../../ledger/import/render.ts';
 import { catFile, GitTree } from '../../ledger/import/tree.ts';
 import { importDrafts } from '../../ledger/import/write.ts';
-import type { ReconcilePlan } from '../../ledger/reconcile/decide.ts';
+import type { CommitTable, ReconcilePlan } from '../../ledger/reconcile/decide.ts';
 import { CliGit } from '../../ledger/reconcile/git.ts';
 import { Reconciler, RECONCILER_ACTOR, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
@@ -40,7 +40,7 @@ import { tableSpec, useTableSpecOutsideRuns } from '../../extractor/lib/spec.ts'
 import { configureIds, idKeys } from '../../shared/ids.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { genesisFacts } from '../../shared/ledger/genesis.ts';
-import { guard } from '../../shared/ledger/guards.ts';
+import { guard, type LedgerState } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { activeSlots, nextSteps, type PlanStage } from '../../shared/ledger/next.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -1852,6 +1852,86 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     const cutover = { type: 'cutover', subject: 'koine', project: 'koine', payload: { stage: '0.3', commit: cut, deadline: '2027-01-05' } };
     expect(await w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [cutover] }, '/w/worktrees/koine/0.3-c01-t00')).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
     expect(renderStatus({ spec, names }, 'koine', '0.3', w.l.server.events as Parameters<typeof renderStatus>[3])).toContain('| DD-224 |');
+  });
+
+  it('a project founded on the ledger (its row first appears and reads 台账): nothing of it is written, its cutover names that commit alone, and a state lost is rebuilt the same (koine/0.4/A05/T02 D2)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const n = w.l.server.events.length;
+    const born = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子', kyto: '台账' }), 'progress/projects/kyto-0.1.md': POINTER.replaceAll('koine 0.3', 'kyto 0.1') });
+    w.l.head.rows = { koine: '影子', kyto: '台账' };
+    await w.round();
+    expect([w.after(n), w.mirror.alarmNow(), w.state()?.founded, w.state()?.imported.kyto]).toEqual([[], undefined, { kyto: born }, undefined]);
+    /** Another mirror with no state, on the same ledger and main: it writes nothing and has the state of the one that walked. */
+    const rebuilt = async () => {
+      const count = w.l.server.events.length;
+      const lost = w.pair();
+      await lost.round();
+      expect(w.l.server.events.length).toBe(count);
+      expect(lost.st.mirror).toEqual(w.state());
+      expect(lost.mirror.mirrored('kyto', born)).toBe(true);
+    };
+    await rebuilt();
+    const later = w.r.merge(BATCH_AFTER);
+    await w.round();
+    await rebuilt();
+    const submit = (commit: string) => w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'cutover', subject: 'kyto', project: 'kyto', payload: { stage: '0.1', commit, deadline: '2027-01-05' } }] }, '/w/worktrees/koine/kyto-founding');
+    for (const commit of [w.since, later]) expect(await submit(commit)).toMatchObject({ ok: false, outcomes: [{ code: 'not-mirrored' }] });
+    expect(await submit(born)).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+  });
+
+  it('a project whose row reads 影子 first is imported, never founded: its cutover needs the commit imported again; two projects founded by one commit each count at it (koine/0.4/A05/T02 D2)', () => {
+    const table = (rows: Record<string, LedgerState>): CommitTable => ({ effectivity: p => rows[p], stage: () => '0.1', projects: () => Object.keys(rows) });
+    const none = () => false;
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
+    expect(founded({}, a, table({}), table({ kyto: '台账', kosmo: '台账', koine: '影子' }), none)).toEqual({ kyto: a, kosmo: a });
+    expect(founded({ kyto: a }, b, table({ kyto: '台账' }), table({ kyto: '台账', koine: '影子' }), none)).toEqual({ kyto: a });
+    // 影子 before, or imported, or taken back
+    expect(founded({}, b, table({ kyto: '影子' }), table({ kyto: '台账' }), none)).toEqual({});
+    expect(founded({}, b, table({}), table({ kyto: '台账' }), p => p === 'kyto')).toEqual({});
+    expect(founded({ kyto: a }, b, table({ kyto: '台账' }), table({}), none)).toEqual({});
+  });
+
+  it('a project with neither an imported fact nor a cutover has no rendered page (koine/0.4/A05/T02 D2)', () => {
+    const lease = [{ seq: 1, id: 'founding-000001', type: 'id.lease', project: 'kyto', subject: 'MD', payload: { from: 1, to: 5 }, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-07T08:00:00Z' }] as unknown as Parameters<typeof replay>[1];
+    expect(exportRenderer(() => ({ spec, names }))('kyto', '0.1', new Map(), { group: replay(spec, lease).groups.main, events: lease })).toBeUndefined();
+  });
+
+  it('a founding taken back before its cutover and merged again counts at the later commit, walked on or rebuilt (koine/0.4/A05/T02 D2)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const found = () => w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子', kyto: '台账' }), 'progress/projects/kyto-0.1.md': POINTER.replaceAll('koine 0.3', 'kyto 0.1') });
+    const first = found();
+    await w.round();
+    w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子' }) });
+    await w.round();
+    const again = found();
+    w.l.head.rows = { koine: '影子', kyto: '台账' };
+    await w.round();
+    expect([w.mirror.mirrored('kyto', first), w.mirror.mirrored('kyto', again)]).toEqual([false, true]);
+    w.r.merge(BATCH_AFTER);
+    await w.round();
+    const lost = w.pair();
+    await lost.round();
+    expect(lost.st.mirror).toEqual(w.state());
+    const submit = (commit: string) => w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'cutover', subject: 'kyto', project: 'kyto', payload: { stage: '0.1', commit, deadline: '2027-01-05' } }] }, '/w/worktrees/koine/kyto-founding');
+    expect(await submit(first)).toMatchObject({ outcomes: [{ code: 'not-mirrored' }] });
+    expect(await submit(again)).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }] });
+  });
+
+  it('(i) a project founded on the ledger, never imported: its cutover at the founding commit goes in, and the export renders its page (koine/0.4/A05/T02 D1)', LIMIT, async () => {
+    const w = world();
+    await w.round();
+    const born = w.r.merge({ 'docs/governance/tracking.md': tracking({ koine: '影子', kyto: '台账' }), 'progress/projects/kyto-0.1.md': POINTER.replaceAll('koine 0.3', 'kyto 0.1') });
+    w.l.head.rows = { koine: '影子', kyto: '台账' };
+    await w.round();
+    const cutover = { type: 'cutover', subject: 'kyto', project: 'kyto', payload: { stage: '0.1', commit: born, deadline: '2027-01-05' } };
+    const answer = await w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [cutover] }, '/w/worktrees/koine/kyto-founding');
+    // the page of an export that holds the event, whether or not the agent took it above
+    const events = [{ ...cutover, seq: 1, id: 'founding-000001', mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-07T08:00:00Z' }] as unknown as Parameters<typeof replay>[1];
+    const page = exportRenderer(() => ({ spec, names }))('kyto', '0.1', new Map(), { group: replay(spec, events).groups.main, events });
+    expect({ cutover: (answer.outcomes as { status: string; code?: string }[]).map(o => o.code ?? o.status), page: page?.split('\n')[0] ?? 'no page' })
+      .toEqual({ cutover: ['stored'], page: `# kyto 0.1 阶段：当前状态（${RENDER_MARK}）` });
   });
 
   it('the rollback pull request\'s merge is read: the page it renders back is mirrored at that commit, its records are not replayed there (DD-264)', LIMIT, async () => {

@@ -23,6 +23,7 @@ import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { isOld, readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { notCarried } from '../../ledger/review/review.ts';
@@ -30,7 +31,7 @@ import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
-import { A, ACTOR, FakeServer, gitStub, hideObject, samplePlan, spec, stored } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, gitStub, hideObject, KYKLO_METADATA, samplePlan, spec, stored } from './agent-fixture.ts';
 import { stagePlanText } from './plan-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
@@ -1616,6 +1617,24 @@ describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, wr
     w.m.merge({ [adr]: rec({ concludes: ['OD-D276', 'OD-D292', 'OD-D293'] }) });
     await w.rc.tick();
     expect(['OD-D276', 'OD-D290', 'OD-D291', 'OD-D292', 'OD-D293'].map(d => w.rc.recordedIn(d))).toEqual([adr, START, adr2, B1, adr]);
+  });
+  it('the decisions of a founding are recorded in its ADR and its record though the reconciler took the commit before the agent read its key table, and in a state rebuilt later alike (koine/0.4/A05/T02 D2)', LIMIT, async () => {
+    const w = world();
+    const founding = 'progress/history/kyklo/2026-12-06-founding.md';
+    let table = spec; // the spec the agent gives: of before the founding until it reads main's table again
+    const reconciler = () => {
+      let state: ReconcileState | undefined;
+      return new Reconciler({ ...w.deps, spec: () => table, state: { load: () => state, save: s => (state = JSON.parse(JSON.stringify(s)) as ReconcileState) } });
+    };
+    const rc = reconciler();
+    w.m.merge({ [founding]: rec({ kind: 'founding', date: '2026-12-06', projects: ['kyklo'], resolves: ['OD-Y01', 'OD-Y02'] }), [adr]: rec({ status: '已接受', concludes: ['OD-Y01'] }) });
+    expect((await rc.tick()).reconciled).toBe(1);
+    table = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
+    w.m.merge({ [START]: startRec(A) });
+    await rc.tick();
+    const later = reconciler();
+    await later.tick();
+    for (const r of [rc, later]) expect(['OD-Y01', 'OD-Y02', 'OD-Y03'].map(d => r.recordedIn(d))).toEqual([adr, founding, undefined]);
   });
   it('the export writes it into T57\'s recorded_in through the injection; a decision recorded nowhere keeps `-`', LIMIT, async () => {
     const w = world();

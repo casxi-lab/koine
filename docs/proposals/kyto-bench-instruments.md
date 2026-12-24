@@ -1,9 +1,10 @@
 ---
 kind: proposal
-status: open
+status: decided
 task: kyto/0.2/E00/T01
 batch: 1
 criteria: [D1, D2]
+decided_by: [ADR-0120]
 ---
 
 # kyto 首批测量仪器：需求表与比较提案

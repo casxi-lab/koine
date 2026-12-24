@@ -1,0 +1,40 @@
+rule	group	content	basis	signed	batch	cases
+R01	作用域文法	fact 的冒号之后是 prop_conj：性质以 & 连接，每个性质前可有一个 !；!!real 拒绝。& 与裸 ! 只在 Scope 模式是记号，各计 1 单位，!= 仍先匹配；其余六个入口不变	ADR-0103 DP06、DP10；kalyx@92068d2cd:docs/components/syntax/contract.md:1395–1410	未会签	1	G01–G03;G05–G07;G14;X01–X48
+R02	作用域文法	每个性质各算一个语法节点，各收一次建项费用；& 不加深度	开工时定	未会签	1	G12;G13
+R03	作用域文法	读入的错误先于建项的错误；矛盾报 ContradictoryAssumptions，span 从名字起，到出错的性质为止	开工时定；读入先于建项照 kalyx@92068d2cd:docs/components/syntax/contract.md:648–652	未会签	1	G11
+R04	作用域文法	规范文本以逗号重复名字，性质照 Property::ALL 的次序先正后负；14 个正向掩码的文本不变，其余 12 个由 Internal 变为文本	ADR-0103 DP06；写法为开工时定	未会签	1	G03;G04;G08;G09
+R05	作用域文法	花括号是旧命令行的写法，不进 scope_input；assumptions {x:complex&!real} 写作 assumptions {scope=x: complex&!real}，算可写，不登差异	ADR-0103 DP06；kalyx@92068d2cd:docs/components/syntax/contract.md:1317	未会签	1	G01;B06
+R06	作用域文法	0.1–0.2 合法的作用域结果、span 与工作量都不变；只有含 & 或裸 ! 的非法文本变。原先一开头就读不出记号的，如两个空格加 !，工作量由 0 变为已读部分的费用；所以预算不够、已取消、已超时的请求，它的错误依次变为 ResourceLimit、Cancelled、DeadlineExceeded	任务行停止条件 (1)；ADR-0103 复核条件 1	未会签	1	G10;G15;G16;X01–X48
+R07	会话假设	assume 把事实并进会话假设；mode=replace 时整个换成所写的；input 写 - 表示没有事实	OD-C125 第 4 题	未会签	2	A01–A08
+R08	会话假设	提交后版本加 1，内容没有变也加；committed 行写更新后的全部假设，空时写 -	kalyx@92068d2cd:docs/components/command/contract.md:557–574、813–816	已会签	2	A01–A05;A17
+R09	会话假设	文字自身矛盾带 span；与会话的假设矛盾不带 span；错误帧都是 (assume, 0)	开工时定	未会签	2	A09–A12
+R10	会话假设	失败与取消之后，假设、绑定、版本与 retained 都不变	任务行 D1；ADR-0105 DP01	已会签	2	A18;S03;I01–I10
+R11	会话假设	scope 可省的 7 个操作不写时用会话假设，写了就合并，矛盾报错；approx 的 scope 必需，写 - 也算写了，照样合并；没有 scope 角色的操作不受影响。f-subs 代入的值不合会话假设时报 OutsideDomain，与写出 scope 相同。命令入口契约 7 行 defaulting to the empty scope，连同函数契约与 docs/architecture.md 的同样文字，随批 2 改	OD-C125 第 5 题；kalyx@92068d2cd:docs/components/session/contract.md:263–267	未会签	2	E01–E04;E08;E11;E13
+R12	会话假设	approx 对会话假设只核对两种符号：会话绑定代入之后仍自由的（定义域条件中的也算），与 binding 给了值的；请求写的 scope 照旧全部核对。请求写的一份与会话的合并时矛盾照旧报错。会话假设只起核对作用，不改变值，所以结果行不回显。函数与程序里的 approx 用同一规则，由 F06/T01 接	OD-C125 第 5 题	未会签	2	E05–E07
+R13	会话假设	会话没有假设时不合并，不多计费	开工时定	未会签	2	E12
+R14	会话假设	session-set 里运行的操作同样用会话假设，存下的值带当时合并的作用域；以后改假设不重算已存的值	开工时定	未会签	2	E09;E10
+R15	会话假设	清除与移除绑定都不动假设；len 与 is_empty 只数绑定	CD-149；kalyx@92068d2cd:docs/components/session/contract.md:384–387	未会签	2	C01–C06
+R16	会话假设	假设与绑定用同一个存储池，步骤 3–8 新旧都占；没有假设时不计；assume 没有 session-clear 那样的豁免，所以会话占满时，用 mode=replace 减少假设也可能先报 ResourceLimit	kalyx@92068d2cd:docs/components/command/contract.md:566–571、1574；没有假设时不计为开工时定	存储池已会签；没有假设时不计未会签，写进会话契约存储一节	2	S01–S03
+R17	会话假设	assumptions 只读、不提交；不带 scope 时给出会话假设，带 scope（可重复）时给出所写各份的合并，不掺会话假设；后一半是会话契约“写了 scope 就与会话假设合并”的例外，契约里写明	只读照 kalyx@92068d2cd:docs/components/session/contract.md:248–258 与 kalyx@92068d2cd:docs/components/command/contract.md:798–823；带 scope 时的读法为开工时定，照冻结树 casxi-cas@f2d2fba:src/environment/functions.rs:260	只读已会签；scope 未会签	2	B01–B12
+R18	会话假设	session-set 可以运行只读、角色名与它自己的角色不冲突的仅会话操作：现为 session-vars、assumptions 与 series-coeff，以后的 call 登记时自动算进去。session-get 同用角色 name，不行；会提交的照旧 Unsupported。session-vars 没有角色，存下的是绑定之前的名字列表。会话、命令入口与命令行三份契约各改一句	OD-C125 第 6 题；session-vars 题面没有说到，由本记录照同一条规则写定；kalyx@92068d2cd:docs/components/session/contract.md:278–280；kalyx@92068d2cd:docs/components/command/contract.md:787；kalyx@92068d2cd:docs/components/cli/contract.md:350	未会签	2	A16;B05;B13;W10;I07
+R19	会话假设	仅会话操作经无状态入口报 Unsupported，不计费	kalyx@92068d2cd:docs/components/command/contract.md:798–823	已会签	2	A15;B12
+R20	会话假设	值种类 assumption-scope（0x4F）：登记、编码、严格解码、显示与读回同批；显示照结果行假设一栏的写法，没有花括号，空时写 -	标签照 ADR-0102 与 kalyx@92068d2cd:docs/components/encoding/contract.md:340；显示照 docs/semantics.md 的 Assumptions 一栏，不照 ADR-0102 第 53 项写的花括号	标签与空时的 - 已会签；其余写法未会签	2	K01–K10
+R21	会话假设	缓存键的“定义域与假设”字段取会话假设与请求 scope 合并后的 0x4F 编码；存储的作用域按值进入，不按名字	ADR-0105 D3 F4	未会签	3	D01–D03
+R22	存储名	会话中，表列位置上整个操作数恰是一个标识符时先查绑定：种类合用就取存的值，不解析文本，错误没有 span；否则按表达式读的位置照旧，其余位置报文案 N 或 K	任务行 D2；开工时定	未会签	2;3	F01–F79;A13;A14;B10;B11;W03;W04;W09
+R23	存储名	文案 E（照旧）：a name of the expression is bound to a value that is not an expression。文案 K：the value bound to this name is not of a kind that this operand takes。文案 N（沿用 session-get）：the session holds no binding of this name	开工时定	未会签	2;3	F01–F79
+R24	存储名	条件位置的 true、false 先读成真值；field-element、field-value 的 input 中 a 是生成元	开工时定；kalyx@92068d2cd:docs/components/session/contract.md:334–336	未会签	3	W01;W02
+R25	存储名	查一次名字收名字的字节数加 1，一个名字在一个操作数里只收一次；没有会话不收；会话没有绑定时，按表达式读的位置也不收，其余位置照收	开工时定；kalyx@92068d2cd:docs/components/session/contract.md:349–350、429	未会签	2;3	W07
+R26	存储名	名字写在式子里时，值能写成项的代入为项：代数数、有理函数、部分分式、因式分解、无平方分解，连同定义域条件，在每个按表达式读的位置都收，整个操作数恰是这样的名字也算；field-element、field-value 的 input 除外，那里只收整个名字。放在哪里、条件管到哪里照 R27。函数位置另收函数值、多元多项式与数域元素（按嵌入求值），approx 再加球与 rounded-real，多元位置另收多元多项式及其因式分解；其余 Unsupported（文案 E）	任务行 D2；冻结树 casxi-cas@f2d2fba:src/environment/encode.rs:144–171、src/environment/user/members.rs:48–72、src/environment/numerical.rs:110–135	未会签	3	F79;W08;W11;W12;W16
+R27	存储名	按表达式读的操作数先读成语法树，把名字的值连同定义域条件放在它写着的节点上，再建项。所以值、定义域与错误种类都与把值直接写在那里相同，消掉的名字也一样；写出的文字可以不同。没有定下的 piecewise 一支里的名字，不论消没消掉，条件只管那一支；没有选中的一支，与 or(true, …)、and(false, …) 吸收的部分，不留条件；指数、序号等必须是数的位置，放进的值是数才收。代入引起的错误照旧有操作数的帧、没有 span。请求的 binding 照旧按 FEX-R13 代入	OD-C125 第 2 题；指数一处照 OD-C126；做法为开工时定；kalyx@92068d2cd:docs/components/session/contract.md:319–321、338–345 随之改	未会签	3	Z01–Z06;Z12–Z15;Z17
+R28	存储名	关系作集合时取解集，不完整的关系 Unsupported；变量、单项式序或数域与请求不同时 VariableMismatch	开工时定	未会签	3	W05;W06;F06
+R29	存储名	series-coeff 是仅会话的只读操作：角色 power 必需；不小于阶或级数没有求出时 Unsupported，阶以内没有这一项时答 0，答案带级数的条件与假设	OD-C125 第 3 题；与 ADR-0105 DP06 的 8 条不同，随计划变更在它的页首记后续变更	须送签：闭合清单由 8 条变 9 条，文字由 F05/T03 批 4 一并送签	2	F75;W10;I08
+R30	存储名	simplify 的整个存储名整值取用，不变成项；有理函数、因式分解与无平方分解照 R26 代入为项，由错误变为值	冻结树 casxi-cas@f2d2fba:src/environment.rs:834–870；后半开工时定，差异记 c1	未会签	3	F76;V6–V8
+R31	存储名	0.1–0.2 的形式不变：无状态请求逐字节、逐工作量相同	任务行 D2	未会签	2;3	N01
+R32	存储名	取用存下的函数值时，它自带的假设与请求的 scope、会话的假设三份合并；先合并后两份，矛盾的帧指 scope 一项，再并入存下的，矛盾的帧指写名字的操作数，都报 ContradictoryAssumptions，没有 span。approx 对存下的假设与请求写的 scope 一样全部核对	kalyx@92068d2cd:vectors/terminal_session.tsv:147–150；kalyx@92068d2cd:src/numerical/framework.rs:1484–1526	未会签	3	E03;W13–W15
+R33	不计入 N	kalyx 没有对应写法的不做：旧版七个多元命令的环名（kalyx 写 variables 与 monomial_order 两个角色）与区间命令的 Bound 端点两处。OD-C125 第 1 题定为登差异，能展开重放的由 F06/T04 展开。interval 整个取集合名是照 kalyx 的读法新加的，旧版没有	OD-C125 第 1 题；ADR-0038	-	-	-
+R34	不计入 N	集合端点与 field 各部分里的名字照旧不换值，因为它们由 src/syntax 边读边求值；旧版的集合端点可以写名字，照 OD-C125 第 1 题不做、登差异。终端会话的 line_73 在端点写了名字，line_74、line_75 读它的结果，重放时改写成具体的数	kalyx@92068d2cd:docs/components/session/contract.md:336–338；kalyx@92068d2cd:vectors/terminal_session.tsv:74–76；冻结树 casxi-cas@f2d2fba:src/environment/relations.rs:136–154	未会签	-	-
+R35	不计入 N	收的种类比旧版窄的，登差异：refine 不收单个代数数与 complex-roots（库没有公开的收窄函数）；恒为有理数的函数值在普通式子里不收	冻结树 casxi-cas@f2d2fba:src/environment.rs:718–731、src/environment/encode.rs:147–149	-	-	-
+R36	存储名	条件类操作数（ineq、rel-not 的 input，rel-and、rel-or 的 input 与 right）先读成条件的语法树，照 R27 放进值，再建条件。批 1 开出两个库内入口：读条件的语法树，与把建好的项放进语法树的指定节点	OD-C125 第 2 题；推广到条件为开工时定	未会签	1;3	Z07–Z09;Z15;Z16
+R37	存储名	消掉的名字也算用到，照 R27 不留条件的部分除外：值不能写进式子的照 R26 报 Unsupported（文案 E），如 0*r。值没有定义域条件的，答案不变，只多查名与代入的费用；值带着条件又含没有绑定的符号时，要一个数的操作报 UnknownSymbol，与直接写出相同	OD-C125 第 2 题；不能写进式子的一句为开工时定	未会签	3	Z05;Z10;Z11;Z13
+R38	存储名	会话请求的表达式，依赖按不化简的已编译表达式（CompiledExpr）的自由名字取，条件照 ADR-0105 D4 规则 6 取各比较的并集，另加整个操作数是存储名的位置；不按化简后的 Term 取，否则 0*f 漏掉 f。写进会话契约，实现由 F06/T02、F05/T05 接	ADR-0105 D4 定了各种单元怎样算，没有定会话请求取哪一种；开工时定	未会签	3	D06
+R39	存储名	derivative 与 substitute 的第一个操作数里的名字照今天的读法：先建好这个节点再代入，不捕获求导或代入的变量；在那里消掉的名字，条件加在整个节点上。root、croot 的多项式里的名字不是会话的名字，不换	kalyx@92068d2cd:docs/components/functions/contract.md:678–685；kalyx@92068d2cd:docs/components/session/contract.md:334–336；后半开工时定	未会签	3	Z12;Z18

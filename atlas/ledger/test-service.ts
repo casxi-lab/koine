@@ -10,7 +10,8 @@
 //
 // --dir must not exist or be empty, and short (the sockets are <dir>/sock/s and <dir>/cwd/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
-// (ledger.db), the tokens, the test key (key.pem; its public half is the only row of the temporary
+// (ledger.db), the server's spec (spec.json, written once from this checkout's metadata.md as the image's is, so a
+// project founded later on the temporary koine's main is not in it: koine/0.4/A05/T02 D4), the tokens, the test key (key.pem; its public half is the only row of the temporary
 // koine's atlas/ledger/keys/), the temporary koine (origin.git: main holds this checkout's
 // metadata.md, tracking.md with the --state rows in its effectivity table, by default the rows of
 // this checkout's table (defaultStates; koine/0.3/A04/T03 D5), and the key directory), the agent's
@@ -67,7 +68,7 @@ import { publicPem } from './export/keys.ts';
 import { secretFile, startLedgerServer, startProcess } from './local-server.ts';
 import { fixtureText } from './fixtures.ts';
 import { PEERCRED_PATH } from './agent/socket.ts';
-import { ledgerSpec } from './spec-json.ts';
+import { ledgerSpec, serverSpec } from './spec-json.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
@@ -250,7 +251,7 @@ async function main(): Promise<void> {
   // The temporary koine: main with this checkout's pages, the --state rows and the test key.
   const { spec: table } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
   if (!table) throw new Error('metadata.md gives no table spec');
-  writeFileSync(path.join(dir, 'spec.json'), fixtureText(ledgerSpec(table)));
+  writeFileSync(path.join(dir, 'spec.json'), fixtureText(serverSpec(ledgerSpec(table)))); // as the image carries it (scripts/write-ledger-spec.ts)
   const seed = path.join(dir, 'seed');
   mkdirSync(path.join(seed, 'docs', 'governance'), { recursive: true });
   mkdirSync(path.join(seed, 'atlas', 'ledger', 'keys'), { recursive: true });
