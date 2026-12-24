@@ -24,7 +24,7 @@ const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 /** The seed of the test service's own cases (test-service.test.ts): this checkout's progress/ and plans/ are not read. */
 const SEED = fileURLToPath(new URL('../fixtures/test-service/seed/', import.meta.url));
 const P = 'kzeta';
-const KEY_ROW = `| \`${P}\` | ${P} | \`ZD\` | \`Z\` | \`H\` | \`[A-Z]{1}[0-9]{2}\` |`;
+const KEY_ROW = `| \`${P}\` | ${P} | \`ZD\` | \`Z\` | \`H\` | \`[A-Z]{1}[0-9]{2}\` | 否 |`;
 const FOUNDING = `progress/history/${P}/2026-12-24-founding.md`;
 const ADR = 'docs/decisions/0001-kzeta-project.md';
 const T00 = `${P}/0.1/H00/T00`;

@@ -28,3 +28,7 @@ no	key	record	value	ledger	expected	reason
 27	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4	不查	拒绝	要 8 位
 28	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d;cmd-20270115T083012Z-1a2b3c4d	不查	拒绝	同一列表中重复
 29	commands	task 是 koine/0.4/A02/T00	krepi-20270115T083012Z	不查	拒绝	回答号写在 answers
+30	commands	没有 task 的 koine 计划变更	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，对象属于 krepi	拒绝	命令的项目与记录所在的历史目录不同
+31	commands	task 是 koine/0.4/A02/T00	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，种类是签名的回答	拒绝	签名的回答写进 answers，不写它的命令编号
+32	commands	maintenance 目录的维护记录	cmd-20270115T083012Z-1a2b3c4d	有验过签的一条，对象属于 koine	拒绝	维护记录不由推进命令促成，不写这个键
+33	answers	krepi 的记录	krepi-545;krepi-544	不查	接受	列的先后门不核，由审查看
