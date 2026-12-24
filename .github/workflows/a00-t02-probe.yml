@@ -1,4 +1,4 @@
-# koine/0.4/A00/T02 的探测：在 runner 上取抽取器热缓存一次运行的各段用时与 CPU 剖面。只在探测分支上，不合并。
+# koine/0.4/A00/T02 的探测：第 1 个 PR 的用例在修复前的代码上应失败；两边抽取器读同一个提交的实体差异。只在探测分支上，不合并。
 name: a00-t02-probe
 
 on:
@@ -9,22 +9,21 @@ defaults:
   run:
     shell: bash
 
+env:
+  OLD: 32510f13179f869183a6daa47fa68424e8dfb27b
+  NEW: koine/0.4-a00-t02-site-first
+
 jobs:
-  baseline:
-    name: baseline ${{ matrix.part }}
+  before-fix:
+    name: before the fix
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 35
+    timeout-minutes: 25
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: c
-            cases: contract base
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.NEW }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -32,39 +31,60 @@ jobs:
           node-version: 24
       - working-directory: atlas
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: 冷缓存一次，再逐个改动各一次
-        working-directory: atlas
-        env:
-          BASE: 32510f13179f869183a6daa47fa68424e8dfb27b
-          LEDGER: 5f0b80413f26405744b0c8cf29e7008b065da370
-          LEDGER_NEXT: bbd8596563371983f80316a00a80050f0a960b85
-          CASES: ${{ matrix.cases }}
+      - name: 逐处换回修复前的源文件，跑新用例，应失败
         run: |
-          nproc
-          mkdir -p "$RUNNER_TEMP/prof"
-          bash ../.github/probe/cases.sh "$(git rev-parse --show-toplevel)" "$BASE" "$RUNNER_TEMP/cases"
-          export ATLAS_LEDGER_REF=$LEDGER
-          npm run -s ci-extract -- --rev "$BASE" --work "$RUNNER_TEMP/atlas-ci" > "$RUNNER_TEMP/prof/cold.log" 2>&1 || true
-          export CASXI_REPOS=$RUNNER_TEMP/atlas-ci/repos
-          krepi=$(git -C "$CASXI_REPOS/krepi" rev-parse refs/remotes/origin/main)
-          rm -rf "$RUNNER_TEMP/cases"; bash ../.github/probe/cases.sh "$(git rev-parse --show-toplevel)" "$BASE" "$RUNNER_TEMP/cases" "$CASXI_REPOS/krepi" "$krepi"
-          for c in $CASES; do
-            rev=$BASE; more=()
-            case $c in
-              ledger) export ATLAS_LEDGER_REF=$LEDGER_NEXT ;;
-              contract) more=(--ref krepi="$(git -C "$CASXI_REPOS/krepi" rev-parse refs/cases/contract)") ;;
-              base) ;;
-              *) rev=$(git rev-parse "refs/cases/$c") ;;
-            esac
-            mkdir -p "$RUNNER_TEMP/out/$c"
-            uptime
-            node_modules/.bin/tsx extractor/main.ts --ref casxi-build="$rev" "${more[@]}" --out "$RUNNER_TEMP/out/$c/data" > "$RUNNER_TEMP/prof/$c.log" 2>&1 || true
-            echo "== $c $rev"; grep -A32 '^timings:' "$RUNNER_TEMP/prof/$c.log"
-            rm -rf "$RUNNER_TEMP/out/$c"
-          done
+          mkdir -p "$RUNNER_TEMP/out"; bad=0
+          try() { # try <name> <files to restore> -- <command>
+            local name=$1; shift; local files=()
+            while [ "$1" != -- ]; do files+=("$1"); shift; done; shift
+            git checkout -q "$OLD" -- "${files[@]}"
+            echo "== $name: ${files[*]} of ${OLD:0:9}"
+            if (cd atlas && "$@") > "$RUNNER_TEMP/out/$name.log" 2>&1; then echo "PASSED before the fix: $name"; bad=1; fi
+            grep -E "^ *(×|FAIL|FAIL:|ERROR:|Tests |Ran |FAILED)|^ FAIL" "$RUNNER_TEMP/out/$name.log" | sort -u | cut -c1-260 || true
+            git checkout -q HEAD -- "${files[@]}"
+          }
+          V="npx vitest run --no-file-parallelism"
+          try spec atlas/extractor/lib/spec.ts -- $V tests/lib/spec.test.ts
+          try quality atlas/src/views/lists/quality/model.ts -- $V tests/site/ledger.test.ts
+          try refs atlas/ci/ledger-refs.ts atlas/extractor/main.ts -- $V tests/ci/ledger-refs.test.ts
+          try diff atlas/diff/main.ts -- $V tests/diff/diff.test.ts
+          try review atlas/extractor/main.ts atlas/ledger/review/file.ts -- $V tests/ledger/review.test.ts
+          try pusher atlas/deploy/atlas_pusher/pusher.py -- bash -c 'cd deploy && python3 -m unittest tests.test_pusher'
+          exit $bad
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: a00-t02-baseline-${{ matrix.part }}
-          path: ${{ runner.temp }}/prof
+          name: a00-t02-before-fix
+          path: ${{ runner.temp }}/out
+          retention-days: 5
+  entity-diff:
+    name: entity diff
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.NEW }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: main 与分支的抽取器读同一个提交
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/old" "$OLD"
+          (cd atlas && npm ci --ignore-scripts --no-audit --no-fund) & (cd "$RUNNER_TEMP/old/atlas" && npm ci --ignore-scripts --no-audit --no-fund) & wait
+          mkdir -p "$RUNNER_TEMP/repos" "$RUNNER_TEMP/work"; ln -s "$PWD" "$RUNNER_TEMP/repos/casxi-build"
+          for k in krepi kalyx kosmo kyto; do git clone -q --no-checkout "https://github.com/casxi-lab/$k.git" "$RUNNER_TEMP/repos/$k" & done; wait
+          export CASXI_REPOS=$RUNNER_TEMP/repos
+          cd atlas && npm run -s diff -- --from rev=origin/main --from-atlas "$RUNNER_TEMP/old/atlas" --to rev=origin/main --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/diff.txt" | head -80
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: a00-t02-entity-diff
+          path: |
+            ${{ runner.temp }}/diff.txt
+            ${{ runner.temp }}/work/*.log
           retention-days: 5
