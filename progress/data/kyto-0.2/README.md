@@ -19,6 +19,8 @@
 | [h00-t00-fields.tsv](h00-t00-fields.tsv) | `kyto/0.2/H00/T00` D1 的分母：收据格式第 2 版的字段清单，底稿 56 项与另加的 20 项，逐项写打算纳入还是拒绝 | `item`、`origin`、`format`、`key`、`decision`、`note`、`source`、`needed_by`、`without_it` | 开工记录冻结，共 76 行；`origin` 是 `baseline`（底稿）或 `added`（另加）；`needed_by` 与 `without_it` 只有另加的行写；取舍后来有变的写在批次记录，这里不改 |
 | [h00-t00-receipts.tsv](h00-t00-receipts.tsv) | `kyto/0.2/H00/T00` D4 的分母：`ktema@ea835f57` 上的 39 份第 1 版收据与各自的判定 | `receipt`、`sha256`、`format_version`、`verdict`、`entries`、`cold_boots` | 开工记录冻结，共 39 行，481 次冷启动；`receipt` 是 ktema 中的路径 |
 | [h00-t00-readings.tsv](h00-t00-readings.tsv) | `kyto/0.2/H00/T00` D1–D5 的读法 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
+| [h01-t00-items.tsv](h01-t00-items.tsv) | `kyto/0.2/H01/T00` D1 的分母：固件规则 ADR 要逐项作答的 16 项 | `item`、`title`、`question`、`settled_by`、`rule_now` | 开工记录冻结，共 16 行，次序同任务行；`settled_by` 是开工时的打算：`负责人选`（单独出题）或 `规则推出`（随 ADR 全文批准）；`rule_now` 是会受影响的现行规则，没有为 `-` |
+| [h01-t00-readings.tsv](h01-t00-readings.tsv) | `kyto/0.2/H01/T00` D1–D5 的读法，含模糊测试的次数与注入器的内部常量 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增；R09 的内部常量可以在实现时改，改的 PR 写明理由 |
 
 ## 开工要用的底稿
 

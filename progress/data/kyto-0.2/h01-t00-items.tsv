@@ -1,0 +1,17 @@
+item	title	question	settled_by	rule_now
+F01	范围	哪几种固件、哪几种微控制器归这份规则管；0.2 有没有电源固件	规则推出	plans/kyto.md 项目边界的固件一条；ADR-0107 决策 4
+F02	目录与许可	固件放在仓库哪里、用什么许可，按路径划分许可的一句怎样改	规则推出	ADR-0031 决策 3；plans/kyto.md 项目边界的仓库一条；docs/governance/repositories.md 的 kyto 一行
+F03	框架	芯片支持库与 USB 设备栈用哪一套，什么情况下改选	负责人选	-
+F04	依赖白名单	依赖从哪里来、怎样锁、准许哪些许可、什么源码不看	规则推出	plans/kyto.md 测量数据与工具语言一条
+F05	工具链	Rust 版本、编译目标与链接器	规则推出	-
+F06	unsafe 的边界	哪些包禁止 unsafe，哪些模块放开，放开的怎样写理由	规则推出	-
+F07	构建与制品	在哪里构建、怎样证明可重现、烧哪一份、制品带什么	规则推出	共用判据 WR 的“只烧 CI 的制品”
+F08	版本与身份	固件自报什么，怎样核对板上跑的就是那一版	规则推出	-
+F09	验证等级	哪一部分取 A1、哪一部分取 A0，需求与契约写在哪里	规则推出	plans/kyto.md 验证分级一节；docs/governance/repositories.md 的 kyto 一行
+F10	评审分级	各部分按哪一级审	规则推出	plans/kyto.md 精简规则的评审分级表
+F11	写入授权的粒度	哪些板每次问，哪些板按版本、映像摘要与板号问一次	负责人选	docs/governance/task-scoping.md 读法表 TS-11 的 kyto 一格；ADR-0100 决策 2；ADR-0114 决策 3；共用判据 WR
+F12	谁来烧	谁动手、用什么办法烧，工具做不做烧写	规则推出	plans/kyto.md 动手的步骤一条
+F13	USB 编号	原型用什么 VID 与 PID，什么时候换正式编号，主机一侧怎样认	负责人选	-
+F14	安全行为	上电与复位、打开上拉、心跳中断、出错、看门狗与 OTP 各怎样做	规则推出	ADR-0107 决策 6
+F15	微控制器的引入记录	RP2350 与 RP2040 的两次引入并列记一处；以后再引入怎样办	规则推出	ADR-0039 决策 7；ADR-0100 决策 2；ADR-0107 决策 4
+F16	ADR-0039 第 180 行的复核结论	第一份嵌入式固件 ADR 合入时的复核	规则推出	ADR-0039 复核条件（koine@0c64be68c:docs/decisions/0039-kyto-form-families-and-cm5-platform.md:180）
