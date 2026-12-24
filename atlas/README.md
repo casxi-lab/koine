@@ -1131,7 +1131,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 | `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
-| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
+| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) or `review_limits` (batch number to review rounds, positive integers) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
 | `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-record-frozen` | a single record past its draft stage (ADR-0083 decision 8; in the draft stage the keys required from the effective day and `reviews` are not judged either), added or changed, against the commit its `frozen` names (decision 3; koine/0.3/A03/T00 inventory no 33): the reference names no commit of the repository read, the commit is not in the history of the commit read (the draft pull request merged with a merge commit, decision 7), the record is not there, its section 冻结 does not read byte for byte as there, a key of the start side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) has another value, or a data file the head there declares in `artifact_sha256` is declared otherwise or reads otherwise at the commit read | the key's line, the section's heading |
@@ -2847,9 +2847,10 @@ session, and says nothing of the write that answer is about.
   are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
   that project's worktree.
 - Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
-  that writes `batches` gives that batch, moved on by the batches stopped since (`batchPlan`, as the
-  下一步 item: Active slots and the next step, below; DD-207, DD-411), and the warning then names the
-  stop; a difference is a warning only.
+  that writes `batches` gives that batch, with what the batches since left unchecked (`batchPlan`, as the
+  下一步 item: Active slots and the next step, below; DD-207, DD-411, DD-459), and the warning then names
+  the stop that moved the batches, or the batch before, whose criteria joined this one's; a difference is
+  a warning only.
 - Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
   one number per label, taken from the project's lease (only where the project writes `ledger`). A label
   is read within one `fill`: files that share a label go in the same `fill`, since in two it gets two numbers.
@@ -2946,8 +2947,8 @@ session, and says nothing of the write that answer is about.
     judged here: the links and quotations of the record, the gate, the checks across records (an error the
     record brings to another one, such as a criterion reopened that a close leaves unchecked) and the join are
     judged by CI's job `extractor` on the pull request (OD-D648), which the output says; errors of other files
-    on the branch do not matter to the command. The gate's too are the values of `batches`, `budget_used`,
-    `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
+    on the branch do not matter to the command. The gate's too are the values of `batches`, `review_limits`,
+    `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
     `result`, and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
     and does nothing, which is said too.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
@@ -3074,8 +3075,8 @@ project.
 
 - Input. The plan (`PlanStage`): a stage's tasks with their queue positions, acceptance
   dependencies, criterion keys, reserved rows, budget cells and cancellations, the merged records of
-  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`,
-  `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
+  its tasks (kind, batch, `batches`, `review_limits`, `budget_used`, `gate_runs_used`,
+  `criteria_checked`, `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
   is merged. The ledger
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
@@ -3106,16 +3107,17 @@ project.
   inputs for (OD-D290 question 1): COMPLETE or cancelled (`complete`, `cancelled`; a pending close
   `close-pending`); an open decision naming it (`answer`, `authorize`); paused, stopped or a blocking
   wait (`resume`, `unblock`; criteria left NOT RUN are a `not-run` wait, so their stop comes here);
-  a batch in flight or a pending claim (`in-flight`, with the phase, the round and whom it waits on);
-  budget used up with criteria left, two batches without a check, or review rounds used up where a
-  machine-read limit is given (`write-stop`); not in a slot or a dependency missing (`not-runnable`,
+  a batch in flight whose review started a round past its limit (`write-stop`, `reviewLimit`, below; with
+  the batch, the round and the limit); a batch in flight or a pending claim (`in-flight`, with the phase,
+  the round, its limit where a record gives one, and whom it waits on); budget used up with criteria left,
+  or two batches without a check (`write-stop`); not in a slot or a dependency missing (`not-runnable`,
   with the queue position, the rank among the runnable items and what is missing); `start`;
   `open-batch` (batch k with its criteria); `close`; `start-reserved`. The stage's own step is
   `gate` (every task effective COMPLETE, the gate not closed). Shared-page notices about a task not
   acknowledged by all are shown beside it (已告知 n/m); a pending claim satisfies no condition. The
   下一步 items (T10): the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-  the latest merged record writing `batches`, moved on by the batches stopped since, `batchPlan`,
-  below; 0.3's DD-207, DD-411; `批 n，不勾判据` for an empty batch, 0.3's
+  the latest merged record writing `batches`, with what the batches since left unchecked, `batchPlan`,
+  below; 0.3's DD-207, DD-411, DD-459; `批 n，不勾判据` for an empty batch, 0.3's
   DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
   `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
   records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
@@ -3124,19 +3126,35 @@ project.
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
-  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, moved on
-  by the batches stopped since (OD-D637; 0.3's DD-411; koine/0.3/A05/T07 D3). A stopped batch is one with
-  a stop record merged after that record and no later batch or close record of the same number (a batch
-  that went on under its number after the stop is an ordinary one; a decision record is not the batch
-  going on). The criteria planned for it that no record since the plan, up to its stop, and no decision
-  record of its number after the stop checks go to the next batch, and every batch after it moves one on;
-  several stopped batches are taken in turn, by number. So with D1 and D2, D3, D5 planned for batches 1
-  to 3 and batch 2 stopped with nothing checked, the next is `批 3，D3`, then `批 4，D5`. Nothing moves
-  where nothing is left: every criterion of the stopped batch checked, a batch planned as `[]`, or one
-  the plan does not list. A record that writes `batches` after the stop, or the stop record itself, is
-  read as it writes them. An ordinary batch that checks nothing moves nothing: the record that wants its
-  criteria planned again writes `batches`, as before. Whether the budget holds the batches so moved is
-  not judged here: `write-stop` still comes of the budget used.
+  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, with
+  what the batches since left unchecked. The batches up to the last with a record merged after that
+  one are taken in turn, except the numbers used by then that have no record after it: they are done
+  with. A batch leaves the criteria planned for it that no record merged before the first record of
+  a later batch checks. A decision record counts so whatever its number, but is no batch's first
+  record, so one that merges after the next batch's record does not change the batches after it.
+  - A stopped batch, one whose last record, decision records aside, is a stop record (OD-D637; 0.3's
+    DD-411): what it leaves goes to the next batch, and every batch after it moves one on (`moved`). So
+    with D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next
+    is `批 3，D3`, then `批 4，D5`.
+  - An ordinary batch, one that went on under its number after a stop included (koine/0.4/A01/T01 D4;
+    0.3's DD-459): what it leaves joins the next batch, ahead of that batch's own, and the others stay
+    (`joined`); a criterion planned for a later batch is not added again, and without a next batch what is
+    left makes one. So with D1 and D5, D2, D3 planned and only D1 checked in batch 1, the next is
+    `批 2，D2、D5`, then `批 3，D3`. A number that only decision records have (the next batch is the one
+    after it: `currentBatch`, below), or that no record has, is read so too.
+  - Nothing changes where nothing is left: every criterion checked, a batch planned as `[]`, or one the
+    plan does not list. A record that writes `batches` is read as it writes them. Whether the budget
+    holds the batches is not judged here: `write-stop` still comes of the budget used.
+- `reviewLimit` gives the review rounds a batch may have (TS-07; koine/0.4/A01/T01 D3; 0.3's DD-232):
+  `review_limits` of the latest merged record that writes it, moved on with the batches by the stops
+  merged after that record (`moved`: the next batch takes the stopped one's), also where a record since,
+  the stop record included, writes `batches` again, but not by the stop of a batch that went on under
+  its number. `nextSteps` gives `write-stop` once round limit + 1 of the batch in flight has started,
+  while its phase is `review`, `fixing` or `verifying` and a criterion of the task is not effective: the
+  last round, its fixes and their check are within the limit, and a batch past its review
+  (`awaiting-owner`, `ready`, `recording`) is not stopped. The round is that of the batch's last
+  `batch.phase`, which counts `role: review` only; the second pull request of a batch begins at round 1
+  again. Nothing is refused by it, and where no record gives the batch a limit nothing is judged.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.

@@ -6,9 +6,9 @@
 //   rows, budget cells and cancellations, and its milestones' names, by the extractor's own reading
 //   (parseStagePlan, with the milestone pages of a split plan and the table spec of the same commit's metadata.md);
 // - the YAML heads of the records under progress/history/<project>/ that name a task of the stage
-//   (`task`): kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`, `criteria_unchecked`
-//   and whether `criteria_progress` is there; in the order they were merged: the first-parent commit of main that
-//   added each file (AddOrder, `git log --first-parent --diff-filter=A`), and, where that is not
+//   (`task`): kind, batch, `batches`, `review_limits`, `budget_used`, `gate_runs_used`, `criteria_checked`,
+//   `criteria_unchecked` and whether `criteria_progress` is there; in the order they were merged: the first-parent
+//   commit of main that added each file (AddOrder, `git log --first-parent --diff-filter=A`), and, where that is not
 //   known, the file name's date, a start record first, the batch number and the path (the ledger's
 //   `record.merged` comes first where it holds them, next.ts; 0.3's DD-207, review 1 M2);
 // - whether the stage's gate is closed: the checkpoint record of its tag v<stage>.0 is merged (阶段门的
@@ -76,6 +76,7 @@ function planRecord(path: string, h: Head, prefix: string): PlanRecord | undefin
   const r: PlanRecord = { path, kind: h.kind, task: h.task };
   if (int(h.batch) !== undefined) r.batch = int(h.batch);
   if (batches) r.batches = batches;
+  if (isObj(h.review_limits)) r.reviewLimits = Object.fromEntries(Object.entries(h.review_limits).filter((e): e is [string, number] => int(e[1]) !== undefined));
   if (int(h.budget_used) !== undefined) r.budgetUsed = int(h.budget_used);
   if (int(h.gate_runs_used) !== undefined) r.gateRunsUsed = int(h.gate_runs_used);
   if (Array.isArray(h.criteria_checked)) r.checked = h.criteria_checked.filter((x): x is string => typeof x === 'string');

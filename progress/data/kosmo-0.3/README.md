@@ -53,3 +53,4 @@
 | [f02-t03-signs.tsv](f02-t03-signs.tsv) | 同一记录冻结的字符表：字符网格的两种画法，一个记号一行 | `sign`、`code`、`unicode`、`ascii`、`spaces`、`note` | 随该记录冻结，不再改，共 34 行；`unicode` 与 `ascii` 是两种画法各写什么；`spaces` 是左右各留几格 |
 | [f02-t03-formulas.tsv](f02-t03-formulas.tsv) | 同一记录冻结的 D3 清单：字符网格的 24 个公式 | `formula_id`、`start`、`linear`、`shows` | 随该记录冻结，不再改，共 24 行；`start` 是从哪个起始符号读（`input`、`condition`），`nodes` 是直接用节点造的；`shows` 写它看哪一处 |
 | [f02-t03-files.tsv](f02-t03-files.tsv) | 同一记录的附表：四个 PR 各要改哪些文件，与别的活动任务重叠在哪里 | `path`、`prs`（列表）、`change`、`tasks`（列表） | 随该记录冻结，不再改，共 49 行；列的写法同 `f02-t01-files.tsv` |
+| [check-command-time-plan-change.tsv](check-command-time-plan-change.tsv) | 2026-12-24 [计划变更](../../history/kosmo/2026-12-24-check-command-time-plan-change.md) 的附表：加 `kosmo/0.3/F08/T02`，以及由任务数、依赖、预算与位次算出的各处 | `location`、`category`、`before`、`after`、`basis` | 随该记录合入，不再改，共 55 行；列的写法同 `instantiation-derived.tsv` |
