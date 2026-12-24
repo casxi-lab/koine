@@ -85,8 +85,11 @@ export const KEYS: Readonly<Record<string, { head: (h: Head, r: HistoryRecord) =
   event: { head: h => h.event, entity: r => r.event },
 };
 
-/** Keys no field of the entity holds: `frozen`, the commit of a single record's frozen section (its gate reads the block itself). */
-export const NO_FIELD: ReadonlySet<string> = new Set(['frozen']);
+/**
+ * Keys no field of the entity holds: `frozen`, the commit of a single record's frozen section (its gate reads the block itself),
+ * and `commands`, the signed commands a record cites (koine/0.4/A02/T00 reads it, and moves it to KEYS).
+ */
+export const NO_FIELD: ReadonlySet<string> = new Set(['frozen', 'commands']);
 
 /** `v` with every mapping's keys in order, so two values are equal when their text is. */
 const canonical = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '-';

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { atlasResource } from './data';
+import { atlasResource, startLive } from './data';
 import { initTheme } from './lib/theme';
 import { injectTokens } from './lib/tokens';
 import './index.css';
@@ -11,6 +11,8 @@ injectTokens();
 initTheme();
 // Start fetching core.json in parallel with the first page module.
 void atlasResource.load().catch(() => {});
+// Then follow what is new since (src/data/live.ts).
+startLive();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

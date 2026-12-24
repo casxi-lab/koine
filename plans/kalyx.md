@@ -14,7 +14,7 @@
   - 里程碑、任务、提案与决策编号，过程与审查史，都不出现；
   - 移植记录只写在 `PORTING.md`：每个搬运文件一行（模块的测试文件写在模块那一行，夹具目录、资格 crate 与外部声明目录各一行），写来源、改动类别（含“修正偏差”）与不带入的测试，不写叙述；来源写作 `cas-project@<完整 SHA>:<路径>`（冻结树）或 `krepi@<完整 SHA>:<路径>`（照抄的形式化工具，见 [跨项目关系](#跨项目关系)）；
   - `contract.md` 与文档只写实际实现的方法与表示，类型名与表示不符时在首段写明。
-- **CI**：只用托管 runner `ubuntu-24.04-arm`。`casxi-lab/kalyx` 的 `main` 规则集（`26662736`）原由 `krepi/0.1/F00/T02` 设定为只要求 `cargo xtask check`；`kalyx/0.3/V00/T00` D6 照 krepi 拆分 `check.yml`，加 `formal step` 与 `check summary` 两个作业（[ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md) 决策 1；负责人 2026-12-14，OD-C44 A1），并将 0.2 起独立的托管形式化作业（`kalyx/0.2/V00/T00` D3，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）改为同步到的作业结构；在 `kalyx/0.3/V00/T01` D4 收口运行（`50405118929`）结论为 VERIFIED 后，`kalyx/0.3/V01/T00` D4 照 [ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 的预先条件授权（负责人 2026-12-14，OD-C36 A4、OD-C40 A3、OD-C44 A1；改动前后各读回一次并告知负责人，见 [V01/T00 批 2 记录](../progress/history/kalyx/2026-12-19-v01-t00-batch2.md)）已将 7 项检查（`formal fast`、`formal guard`、`formal merge`、`formal axioms`、`formal leanchecker`、`formal comparator`、`check summary`）连同原有的 `cargo xtask check` 设为 required 检查，合计 8 项生效（`formal step` 不进 required 检查）。此后 kalyx 的任务不再改动 `check.yml` 作业名或规则集：未经负责人另行授权，不得加入其他检查、更改规则集的其他设置（旁路、合并方式等）或撤下已加入的 required 检查，遇作业名不合或托管故障挡住合并时停下交负责人。kalyx 没有 HIL。
+- **CI**：只用托管 runner `ubuntu-24.04-arm`。`casxi-lab/kalyx` 的 `main` 规则集（`26662736`）原由 `krepi/0.1/F00/T02` 设定为只要求 `cargo xtask check`；`kalyx/0.3/V00/T00` D6 照 krepi 拆分 `check.yml`，加 `formal step` 与 `check summary` 两个作业（[ADR-0068](../docs/decisions/0068-krepi-fast-line-jobs.md) 决策 1；负责人 2026-12-14，OD-C44 A1），并将 0.2 起独立的托管形式化作业（`kalyx/0.2/V00/T00` D3，[ADR-0028](../docs/decisions/0028-kalyx-0.2-instantiation.md)）改为同步到的作业结构；在 `kalyx/0.3/V00/T01` D4 收口运行（`50405118929`）结论为 VERIFIED 后，`kalyx/0.3/V01/T00` D4 照 [ADR-0096](../docs/decisions/0096-kalyx-0.3-instantiation.md) 的预先条件授权（负责人 2026-12-14，OD-C36 A4、OD-C40 A3、OD-C44 A1；改动前后各读回一次并告知负责人，见 [V01/T00 批 2 记录](../progress/history/kalyx/2026-12-19-v01-t00-batch2.md)）已将 7 项检查（`formal fast`、`formal guard`、`formal merge`、`formal axioms`、`formal leanchecker`、`formal comparator`、`check summary`）连同原有的 `cargo xtask check` 设为 required 检查，合计 8 项生效（`formal step` 不进 required 检查）。此后 kalyx 的任务不再改动 `check.yml` 作业名或规则集：未经负责人另行授权，不得加入其他检查、更改规则集的其他设置（旁路、合并方式等）或撤下已加入的 required 检查，遇作业名不合或托管故障挡住合并时停下交负责人。例外一处：`kalyx/0.3/F00/T06` 照负责人 2026-12-24 的授权在 `check.yml` 加一个作业，由 `check summary` 等它；原有作业的名字与时限、规则集都不变（OD-C137，见 [计划变更](../progress/history/kalyx/2026-12-24-od-c137-plan-change.md)）。kalyx 没有 HIL。
 
 ## 编号与文件
 
@@ -39,7 +39,7 @@ kalyx 从 0.1 起算；casxi-cas 的版本序列止于 v0.4.0。0.1 对应路线
 | --- | --- | --- | --- | --- |
 | 0.1 | 底层概念与 R02 切片 | 3 个里程碑、15 个任务（含 2026-11-06 补登的 `kalyx/0.1/F00/T02`，2026-11-07 补登的 `kalyx/0.1/F00/T03` 与 `kalyx/0.1/F02/T04`）；标签 `v0.1.0` 即 R02 锁定 | — | [0.1 阶段计划](kalyx-0.1.md)、[0.1 阶段状态](../progress/projects/kalyx-0.1.md) |
 | 0.2 | 地基一：系数域、函数注册表与项核心扩展 | 13 个里程碑、40 个任务；冻结树向量全量导出（队首）；X1（ $\mathbb{Q}[x]$ 以外）；X2（一次定下全部槽）；项核心扩展；Completeness、Evidence 与 Truth；照抄 krepi 的形式化工具与四份 A2 规格，五个 A3 目标记 OPEN、承接 0.3。地基用户面：A0（近似求值除外）、F0，F2、D3、C4、C7 的基础部分，P0 显示规则 | — | [0.2 阶段计划](kalyx-0.2.md)、[0.2 阶段状态](../progress/projects/kalyx-0.2.md) |
-| 0.3 | 地基二：数值内核、集合值、值编码与会话 | 15 个里程碑、65 个任务；照抄的形式化工具对照 krepi main 同步一次，另经计划变更追加一次，分片门关闭；X3 与 Guarantee；数值求值入口与 A0 的 `approx`；X5 集合值、受控迭代与值模型（数组与数据表随 0.5、0.6）；X6 标量；X7 值编码与摘要；M5 随机流核心；项核心 A2 规格的下一版；承接 0.2 记 OPEN 的五个 A3 目标，新登记六个。会话面：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3，O5 的依赖提取。标签 `v0.3.0` 即 R03 锁定 | — | [0.3 阶段计划](kalyx-0.3.md)、[0.3 阶段状态](../progress/projects/kalyx-0.3.md) |
+| 0.3 | 地基二：数值内核、集合值、值编码与会话 | 15 个里程碑、66 个任务；照抄的形式化工具对照 krepi main 同步一次，另经计划变更追加一次，分片门关闭；X3 与 Guarantee；数值求值入口与 A0 的 `approx`；X5 集合值、受控迭代与值模型（数组与数据表随 0.5、0.6）；X6 标量；X7 值编码与摘要；M5 随机流核心；项核心 A2 规格的下一版；承接 0.2 记 OPEN 的五个 A3 目标，新登记六个。会话面：O-ENV、O-CLI、O-REPL、O-PRG、O1、P3，O5 的依赖提取。标签 `v0.3.0` 即 R03 锁定 | — | [0.3 阶段计划](kalyx-0.3.md)、[0.3 阶段状态](../progress/projects/kalyx-0.3.md) |
 | 0.4 | 代数与数论 | 首个里程碑交付 X1-EXT 与 X8；F 全域、G0a–G0c、B1、B4、B9、B8 前两层、D2、D4、P7 的格式、独立检查器与代数证据源；系数域与多元多项式 A2 规格的下一版，承接 0.3 仍记 OPEN 的 A3 目标 | — | [目标全集](kalyx-target-scope.md)，未实例化 |
 | 0.5 | 函数、化简、分析与方程 | 首个里程碑交付 X3-EVAL 与 X4；A1–A11、B2、B3、B5–B7、B8 其余部分、B10、C 全域、D1、D3 限定部分、D5、D6、G0d、G1–G4、G7、E 全域、H 的符号部分、P7 的求和递推证据源 | — | [目标全集](kalyx-target-scope.md)，未实例化 |
 | 0.6 | 数值计算 | 首个里程碑交付 X6-MAT；I、J、K、M 全域，G5、G6、G8，P6 | — | [目标全集](kalyx-target-scope.md)，未实例化 |
@@ -87,6 +87,14 @@ krepi 交付计划的 [护栏](krepi.md#护栏) 中，kalyx 适用下列各条�
 - **护栏 9**：每次计划变更由脚本检查依赖图的环、链深与跨里程碑移交（每个任务不超过 3 项），并报告每个 BLOCKED 任务的传递下游数量。链深只计未完成任务、含自身，链深上限为 12；经负责人批准的计划变更可以调整这个数值，同一变更在历史记录中说明理由。
 - **护栏 10**：工作态在台账，宣称以记录（收据）为证。任务的停止与等待、批次与阶段、活动位数、发现的登记与流转、负责人决定与编号以 atlas 台账为准，当前阶段状态页是指向页；开工、判据勾选、COMPLETE 与验证结果、发现的处置先为待证，载有它的记录（收据）经审查与 CI 合并进 main 之后才生效；计划只写范围与顺序。
 - **护栏 11**（改写）：搬运的组件可以先搬实现、后出规格，规格行是精化行的验收依赖；新写的 A2 组件仍是规格行先于实现行。
+
+#### 链深上限
+
+护栏 9 所说的数（列见 [文档元数据](../docs/governance/metadata.md#t63-交付计划链深上限)）；改数照护栏 9，与那一句在同一个 PR 改。
+
+| 链深上限 | 说明 |
+| --- | --- |
+| 12 | — |
 
 ### 精简规则
 

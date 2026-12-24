@@ -19,6 +19,7 @@ import { useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { dayOf, formatTime, mdToPlain, plainTitle } from '@/lib/format';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
+import { cellSrc } from '@/lib/ledger';
 import { useIsDesktop } from '@/lib/media';
 import { StateChip } from '@/views/asof-ui';
 import { useAtlasAt } from '@/views/atlasAt';
@@ -354,12 +355,12 @@ function FindingDetail({ f }: { f: Finding }) {
       </div>
       <section>
         <h3 className="mb-1.5 text-xs font-medium text-ink-3">发现</h3>
-        <MarkdownView text={f.text} docPath={f.src?.path} sha={f.src?.sha} className="text-[13.5px]" />
+        <MarkdownView text={f.text} docPath={cellSrc(f)?.path} sha={cellSrc(f)?.sha} className="text-[13.5px]" />
       </section>
       {f.owner && (
         <section>
           <h3 className="mb-1.5 text-xs font-medium text-ink-3">建议归属</h3>
-          <MarkdownView text={f.owner} docPath={f.src?.path} sha={f.src?.sha} className="text-[13.5px]" />
+          <MarkdownView text={f.owner} docPath={cellSrc(f)?.path} sha={cellSrc(f)?.sha} className="text-[13.5px]" />
         </section>
       )}
       {items.length > 0 && <KeyValue items={items} dense />}

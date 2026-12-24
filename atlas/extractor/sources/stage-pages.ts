@@ -52,11 +52,12 @@
 
 import { posix } from 'node:path';
 import type { ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc, type MdRow } from '../../parse/md.ts';
+import type { MdDoc, MdRow } from '../../parse/md.ts';
 import { ruleHas } from '../lib/projects.ts';
 import { bindTable, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { findingTablesOf, ident, sectionSpan, typedRows } from './stage-read.ts';
 import { EFFECTIVITY_PAGE, STATE_FROM_LEDGER, statusPagePath } from '../lib/ledger-view.ts';
+import { parsePage } from '../lib/memory.ts';
 import { DERIVED_MARK } from '../../ledger/export/snapshot.ts';
 import { assigneeCell } from './status.ts';
 import { queueReserved } from './plans-stage.ts';
@@ -400,7 +401,7 @@ export interface StagePagesInput {
   closure: (id: string) => string[];
   docs: ReadonlyMap<string, MdDoc>;
   /** Each document's lines without front matter and fenced code. */
-  prose: ReadonlyMap<string, string[]>;
+  prose: Pick<ReadonlyMap<string, string[]>, 'get'>;
   /** The current stage status pages (currentStatusPages). */
   current: ReadonlySet<string>;
   report: Report;
@@ -630,7 +631,7 @@ interface OverviewRow {
 function overviewTable(files: ReadonlyMap<string, string>): { b: BoundTable; headers: string[]; rows: OverviewRow[] } | null | undefined {
   const text = files.get(OVERVIEW_PAGE);
   if (text === undefined) return undefined;
-  const found = parseMd(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
+  const found = parsePage(text).tables().map(t => ({ t, b: bindTable(t, 'T16') })).find(x => x.b);
   if (!found) return null;
   const b = found.b!;
   const col = b.col(6);
@@ -674,7 +675,7 @@ function stageStates(files: ReadonlyMap<string, string>, page: string): string[]
   const out: string[] = [];
   for (const [path, text] of files) {
     if (path !== page && !(path.startsWith(`${stem}-`) && /^[a-z]\d{2}\.md$/.test(path.slice(stem.length + 1)))) continue;
-    for (const { cells } of typedRows(parseMd(text), ['T08', 'T09'], false)) if (cells.length >= 2 && ident().test(cells[0])) out.push(cells[1]);
+    for (const { cells } of typedRows(parsePage(text), ['T08', 'T09'], false)) if (cells.length >= 2 && ident().test(cells[0])) out.push(cells[1]);
   }
   return out;
 }

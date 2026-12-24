@@ -23,6 +23,7 @@ import { normRepo, scanRefs } from '../../shared/ids.ts';
 import { ARCHIVE_DIR, isArchiveMove, isPureArchiveMove, originalPath } from '../lib/archive.ts';
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import type { GitCommit } from '../lib/git.ts';
+import { readLeaf, type Facts, type Leaf } from '../lib/memory.ts';
 import { DELETED_REPOS } from '../lib/repos.ts';
 import { parseMd, plainText, type MdDoc } from '../../parse/md.ts';
 import { enumerated, readMetadataRules } from '../lib/metadata.ts';
@@ -297,6 +298,65 @@ export function parseProposal(path: string, text: string, ctx: ParseCtx): { doc:
 
 // ---- extraction at casxi-build's head ----
 
+/** What a record asks of the repositories read (only one without front matter does; old-reading/records.ts). */
+type RecordFacts = {
+  /** Whether koine has a file. */
+  hasPath(path: string): boolean;
+  /** Whether a component repository's tree is read, and whether it has a path or a name at its top level. */
+  hasTree(repo: string): boolean;
+  inTree(repo: string, path: string): boolean;
+  atRoot(repo: string, name: string): boolean;
+  /** The highest merged PR of a repository as far as the numbers of the record's text tell (`tellingMax`), and as it is. */
+  tellingMax(repo: string): number | undefined;
+  maxMerged(repo: string): number | undefined;
+};
+
+/**
+ * The highest merged PR `max` as far as the numbers of `text` can tell it from another: the old reading asks of it only
+ * whether a number is above it, or above twice it and 10 more (old-reading/records.ts, `prs`), and the numbers it asks
+ * for are those the text writes and, in a range of at most 20, those between two of them. So the result is the largest
+ * number at which one of these answers turns that `max` has reached, 0 when it has reached none: with it every answer is
+ * as with `max`, and it stays the same while koine merges PRs the record says nothing of.
+ */
+export function tellingMax(max: number, text: string): number {
+  let out = 0;
+  for (const m of text.matchAll(/\d+/g)) {
+    const first = Number(m[0]);
+    if (first <= max) out = Math.max(out, Math.min(first + 20, max));
+    if (first <= 2 * max + 10) out = Math.max(out, Math.ceil((Math.min(first + 20, 2 * max + 10) - 10) / 2));
+  }
+  return out;
+}
+
+/** An object that answers a key by asking. */
+const asked = <V>(ask: (key: string) => V | undefined) => new Proxy<Record<string, V>>({}, { get: (_, key) => (typeof key === 'string' ? ask(key) : undefined) });
+
+/** The messages of the old reading that name a repository's highest merged PR. */
+const NAMES_MAX = /([a-z][a-z-]*) has merged PRs only up to #\d+/g;
+
+/** One record; `floor`: PrHints.buildFloor of its directory (lib/memory.ts). */
+const RECORD: Leaf<{ path: string; text: string; floor?: number }, RecordFacts, RecordResult> = {
+  name: 'record',
+  read({ path, text, floor }, facts, { ctx, old, rules }) {
+    const read = parseRecord(path, text, ctx, {
+      paths: { has: p => facts.hasPath(p) },
+      prs: { ...(floor !== undefined ? { buildFloor: floor } : {}), maxMerged: asked(repo => facts.tellingMax(repo)) },
+      trees: asked(repo => (facts.hasTree(repo) ? { has: (p: string) => facts.inTree(repo, p), roots: { has: (name: string) => facts.atRoot(repo, name) } } : undefined)),
+      ...(rules ? { rules } : {}), old,
+    });
+    for (const d of read.diagnostics) {
+      if (d.code === 'record-pr-implausible' || d.code === 'record-pr-repo-corrected') d.message = d.message.replace(NAMES_MAX, (_, repo: string) => `${repo} has merged PRs only up to #${facts.maxMerged(repo)}`);
+    }
+    return read;
+  },
+};
+
+/** One proposal: nothing but its text (lib/memory.ts). */
+const PROPOSAL: Leaf<{ path: string; text: string }, Facts, ReturnType<typeof parseProposal>> = {
+  name: 'proposal',
+  read: ({ path, text }, _facts, { ctx }) => parseProposal(path, text, ctx),
+};
+
 /**
  * PR hints from git: the lowest casxi-build PR that added a record per directory (from the
  * progress/history log) and the highest merged PR of every readable component repository (of a
@@ -417,7 +477,15 @@ export async function readRecords(ctx: ExtractCtx, old?: OldReading): Promise<{ 
       return;
     }
     const dir = recordPathInfo(path)?.dir ?? '';
-    const read = parseRecord(path, text, ctx, { paths, prs: { buildFloor: buildFloor[dir], maxMerged }, trees, rules, old });
+    const facts: RecordFacts = {
+      hasPath: p => paths.has(p),
+      hasTree: repo => trees[repo] !== undefined,
+      inTree: (repo, p) => trees[repo].has(p),
+      atRoot: (repo, name) => trees[repo].roots.has(name),
+      tellingMax: repo => (maxMerged[repo] === undefined ? undefined : tellingMax(maxMerged[repo], text)),
+      maxMerged: repo => maxMerged[repo],
+    };
+    const read = readLeaf(RECORD, { path, text, ...(buildFloor[dir] !== undefined ? { floor: buildFloor[dir] } : {}) }, facts, { ctx, old, ...(rules ? { rules } : {}) });
     diagnostics.push(...read.diagnostics);
     if (read.record) records.push(read.record);
     if (read.record && read.candidates) candidates.set(read.record.id, read.candidates);
@@ -439,7 +507,9 @@ export async function readRecords(ctx: ExtractCtx, old?: OldReading): Promise<{ 
 
 /** HistoryRecord entities for progress/history/** and proposal Docs for docs/proposals/*.md (archived ones included). */
 export async function extractRecords(ctx: ExtractCtx, old?: OldReading): Promise<Part> {
+  old ??= await oldReading(ctx.snap);
   const part = emptyPart();
+  const run = { ctx, old };
   const proposalPaths = (await ctx.snap.listMarkdownByOriginalPath('docs/proposals/')).filter(p => /^docs\/proposals\/[^/]+\.md$/.test(originalPath(p)));
   const [{ records, diagnostics }, proposalTexts] = await Promise.all([
     readRecords(ctx, old),
@@ -450,7 +520,7 @@ export async function extractRecords(ctx: ExtractCtx, old?: OldReading): Promise
   proposalPaths.forEach((path, i) => {
     const text = proposalTexts[i];
     if (text === undefined) return;
-    const { doc, diagnostics } = parseProposal(path, text, ctx);
+    const { doc, diagnostics } = readLeaf(PROPOSAL, { path, text }, {}, run);
     part.diagnostics.push(...diagnostics);
     part.entities.push(doc);
   });

@@ -6,6 +6,7 @@
 import { posix } from 'node:path';
 import type { Artifact, ContextEntry, Day, Diagnostic, EntityId, HistoryRecord, ProjectId, RecordKind, RecordReview } from '../../shared/model.ts';
 import type { OldReading } from '../old-reading/index.ts';
+import type { PathSet } from './history.ts';
 import type { MetadataRules } from './metadata.ts';
 import { projectNames } from './projects.ts';
 import { vocab } from './vocab.ts';
@@ -80,7 +81,7 @@ export interface ParsedRecord extends HistoryRecord {
 
 export interface RecordOptions {
   /** casxi-build paths at the commit (artifact repository detection). */
-  paths?: ReadonlySet<string>;
+  paths?: PathSet;
   /** Git-derived hints for the repository of PR numbers (see `prHints`). */
   prs?: PrHints;
   /** Component repositories at their heads (relative artifact paths; see `RecordReader.resolvePaths`). */
@@ -99,7 +100,7 @@ export interface RepoTree {
   /** A file path, or a directory with or without the trailing `/`. */
   has(path: string): boolean;
   /** Names at the top level. */
-  roots: ReadonlySet<string>;
+  roots: PathSet;
 }
 
 /** A RepoTree of file paths (directories are their prefixes). */

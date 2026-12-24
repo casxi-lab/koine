@@ -37,7 +37,9 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
+import { ofBlob } from './lib/memory.ts';
 import { alternation, projectNames, projectPattern } from './lib/projects.ts';
+import { resumeReplay } from './lib/replay-state.ts';
 import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
 import { parseMd, plainText, type MdRow, type MdTable } from '../parse/md.ts';
@@ -701,7 +703,10 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     return v && burnupProjects.has(v.split('@')[0]) ? v : undefined;
   };
 
-  for (let ci = 0; ci < log.length; ci++) {
+  // A session goes on where its last replay ended: a map, set or list here that one commit leaves to the next is in `held`.
+  const resumed = await resumeReplay(log, io, opts, { out, union, held: { firstSeen, knownStages, effective, counts, dayPoints, adrCanonical, rawDiags, blobOfPage, reportedBlobs, since, ledgerCommitOf } });
+  if (resumed) ({ io, old, switched } = resumed);
+  for (let ci = resumed?.from ?? 0; ci < log.length; ci++) {
     const c = log[ci];
     const when: When = { t: laTime(c.ct), commit: c.sha, ...(c.pr ? { pr: `${repo}#${c.pr.number}` } : {}) };
     const day = laDay(c.ct);
@@ -1077,6 +1082,8 @@ export async function replayHistory(log: GitCommit[], io: ReplayIO, opts: Replay
     out.events.push(...events);
   }
 
+  resumed?.save(switched);
+
   // ---- burn-up series: one point per day from the first appearance to the last day, carried forward
   const lastDay = opts.lastDay ?? (log.length > 0 ? laDay(log[log.length - 1].ct) : undefined);
   for (const [v, points] of [...dayPoints].sort(([a], [b]) => a.localeCompare(b))) {
@@ -1204,7 +1211,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
         // is read as its status page writes it (lib/ledger-view.ts pageForm, no 75), which keys it too.
         const rendered = RENDERED_PAGE.exec(path);
         p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}${rendered ? ':page-form' : ''}`, async () => {
-          const text = await repo.readBlob(blob);
+          const text = await repo.readBlob(blob, true);
           if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
           try {
             return snapshotColumns(rendered ? pageForm(text, rendered[1], rendered[2]) : text);
@@ -1220,7 +1227,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
       let p = heads.get(blob);
       if (!p) {
         p = cached('timeline-head', blob, TIMELINE_PARSER_VERSION, async () => {
-          const text = await repo.readBlob(blob);
+          const text = await repo.readBlob(blob, true);
           if (text === undefined) return { tasks: [], fromFrontMatter: false };
           try {
             return recordHead(text);
@@ -1257,7 +1264,7 @@ export function gitLedgerHistory(repo: GitRepo, env: NodeJS.ProcessEnv = process
   };
   return {
     async rows(blob) {
-      return effectivityTable(await repo.readBlob(blob), () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE)).rows;
+      return await ofBlob('effectivity', blob, () => repo.readBlob(blob, true), text => effectivityTable(text, () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE)).rows) ?? [];
     },
     async page(project, stage, ct) {
       pages ??= load();
@@ -1281,7 +1288,7 @@ export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env
   // Titles of merges with an empty body (12 krepi merges of 2026-11-08): the oldest branch commit.
   let branchCommits = new Map<string, { sha: string; subject: string }>();
   if (replay.prs.some(p => !p.commit.pr?.title)) {
-    const all = await ctx.build.run(['log', '--format=%H%x1f%P%x1f%s', '--end-of-options', ctx.buildHead]);
+    const all = await ctx.build.commitLines(ctx.buildHead);
     branchCommits = branchFirstCommits(all, new Set(log.map(c => c.sha)));
   }
   const part = timelineEntities(replay, info, branchCommits);
