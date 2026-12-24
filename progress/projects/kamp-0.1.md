@@ -23,7 +23,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kamp/0.1/C00/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c00-t00-start.md)、[关闭](../history/kamp/2026-12-23-c00-t00-close.md)；[分界稿](../../docs/proposals/kamp-boundary.md) 送签中 |
-| kamp/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-05、WD-10](#发现登记) |
+| kamp/0.1/C00/T01 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-05、WD-10](#发现登记)；分界稿里 Q-C1 与 KX-27 的几行照 [计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) 改 |
 | kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c01-t00-start.md)、[批 1](../history/kamp/2026-12-23-c01-t00-batch1.md)、[关闭](../history/kamp/2026-12-23-c01-t00-close.md) |
 | kamp/0.1/C01/T01 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；承接 [WD-10](#发现登记)，纳入 [WD-07、WD-09](#已处置)；[开工](../history/kamp/2026-12-23-c01-t01-start.md) |
 | kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../history/kamp/2026-12-23-c02-t00-close.md) |
@@ -83,7 +83,7 @@
 | OD-W11 | 2026-12-23 | kyklo 请 kalyx 多做的四件都收，做在哪一版由 kalyx 实例化时定：几何步骤的格式由 kalyx 写定并公开读写；一次算出整张图，精确与近似都要；移动途中的三种特殊情形都报，折线路径也由 kalyx 一次收下（没有取推荐项）；动点的轨迹给连续的证据 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0007Z.json`（SHA-256 `f5287eed8665b5c4540567947eb4a8dbbd6313b1921c31dfa093d3664739b83f`）；写进分界稿由 `kamp/0.1/C00/T01` 做，kalyx 的目标全集由 kalyx 改 |
 | OD-W12 | 2026-12-23 | 代 kyklo 签分界的决定：照它的意见改好、由它的研究会话逐条核过就算签；改走样或碰到要负责人定的再问；正式的分界 ADR 合并之前仍要负责人批准 | 回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 1 题；`kamp/0.1/C00/T01` |
 | OD-W13 | 2026-12-23 | 采样用例集的计划变更：提案含全部 78 条，期望最晚在 kamp 0.2 算完；这个计划变更的 PR 审过、检查通过就合并，不再问 | [计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 2 题 |
-| OD-W14 | 2026-12-23 | 旧图可以先显示，标明是旧的，不参与读数（Q-C1）：换窗时按新窗口先画旧数据，超过 4 倍或盖不住四分之一就不显示；参数、式子或设置变了时留着上一幅，写明是哪个值算的，新的一幅齐了整幅换上。kamp、kyklo、kosmo 照用 | [目标全集](../../plans/kamp-target-scope.md#负责人已定的)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 3、4 题 |
+| OD-W14 | 2026-12-23 | 旧图可以先显示，标明是旧的，不参与读数（Q-C1）：换窗时按新窗口先画旧数据，新数据到一列换一列，超过 4 倍或盖不住四分之一就不显示；参数、式子或设置变了时留着上一幅，写明是哪个值算的，新的一幅齐了整幅换上。kamp、kyklo、kosmo 照用 | [目标全集](../../plans/kamp-target-scope.md#负责人已定的)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T0016Z.json`（SHA-256 `2899241993263c23f6f67228687b2215583977793ade17c5d00a0e2aadf881ca`） 第 3、4 题 |
 
 ## 发现登记
 
