@@ -1,8 +1,8 @@
 // The projects the extractor reads (koine/0.3/A02/T02 D2): taken from the project key table of the table spec
 // (koine's docs/governance/metadata.md#项目键表, T27; lib/spec.ts reads it at the commit read), and PROJECT_RULES, the
-// one list of the per-project readings that table does not give. A project founded by its row of the table and its
-// pages is read with no change to atlas/; the old writings of the archived and frozen projects are lib/legacy.ts's
-// (LEGACY_PROJECTS).
+// one list of the per-project readings that table does not give (`mayNameOthers` is one it gives). A project founded by
+// its row of the table and its pages is read with no change to atlas/; the old writings of the archived and frozen
+// projects are lib/legacy.ts's (LEGACY_PROJECTS).
 //
 // - The projects: the keys of the table but those PROJECT_RULES.notProjects names, in the table's order.
 // - Founded (已立项, OD-D356): a project whose 主线字母 cell is not "—". Only a founded project's current pages are
@@ -22,9 +22,7 @@ import { tableSpec, type TableSpec } from './spec.ts';
 
 /**
  * The per-project readings that the project key table does not give, in one place (OD-D355, OD-D360, OD-D361). A
- * project not named takes the default, the stricter reading (a project founded later too). The spec's list of the
- * projects whose dependency cells name only their own work (docs/governance/metadata.md, T02) is the complement of
- * `foreignDependencies`; the two are not checked against each other (DD-276).
+ * project not named takes the default, the stricter reading (a project founded later too).
  */
 export const PROJECT_RULES = {
   /**
@@ -32,12 +30,6 @@ export const PROJECT_RULES = {
    * theirs, and a run says so once (info `spec-key-untyped`, extractor/main.ts).
    */
   notProjects: ['ktema'],
-  /**
-   * Projects whose dependency cells may name another project's work: `plan-dep-foreign` is a warning for them, and
-   * the stage checks do not judge such a cell (`stage-dep-foreign`); every other project writes only its own
-   * dependencies, an error otherwise (OD-D355).
-   */
-  foreignDependencies: ['krepi', 'kalyx', 'kosmo'],
   /**
    * The readings of koine's TS-17 cell of the reading table (OD-D355): a reserved task an OPEN finding names takes an
    * active slot ahead of the queue (sources/stage-pages.ts `reserved-next-step`).
@@ -51,6 +43,14 @@ export const PROJECT_RULES = {
 
 /** Whether `project` is one PROJECT_RULES lists under `rule`. */
 export const ruleHas = (rule: keyof typeof PROJECT_RULES, project: string): boolean => (PROJECT_RULES[rule] as readonly string[]).includes(project);
+
+/**
+ * Whether the dependency cells of `project` may name another project's work: its cell of the key table's last column,
+ * 依赖可跨项目 (ADR-0122 decision 12; 0.4's DD-538). Where they may, `plan-dep-foreign` is a warning and the stage checks do not
+ * judge such a cell; every other project writes only its own dependencies, the error `stage-dep-foreign` otherwise (OD-D355).
+ */
+export const mayNameOthers = (project: string, spec: TableSpec | undefined = tableSpec()): boolean =>
+  spec?.projectKeys.find(k => k.key === project)?.foreignDependencies ?? false;
 
 /** The projects of a spec (see the module comment). */
 export interface ProjectNames {
