@@ -7,9 +7,9 @@
 // (front matter masked, fenced code blocks skipped), its `context` key.
 //
 // Forms (ComponentRef.form):
-// - 'at': `<repo>@<commit>:<path>` with <repo> one of krepi, kalyx, kosmo, kyto (the commit may be
+// - 'at': `<repo>@<commit>:<path>` with <repo> one of PUBLIC_REPOS (lib/repos.ts; the commit may be
 //   backticked); 'url': a GitHub `blob` or `tree` link into one of them at a commit;
-// - 'artifact', 'context': the entries of those keys that name one of the four repositories.
+// - 'artifact', 'context': the entries of those keys that name one of these repositories.
 // A component's name (`<name> 组件`) and a path without a commit are no reference (koine/0.3/A02/T01, inference 24).
 //
 // A path (its `#anchor`, a leading `./` and trailing `/` dropped) resolves at the head read when it
@@ -19,11 +19,11 @@
 //
 // A path that does not resolve is reported when its file name, after a directory, is one of the
 // four or it is `docs/architecture.md`: component-ref-unresolved, one per place, at the task row or
-// at the record's line. A task of
-// krepi, kalyx, kosmo or kyto that names none is task-component-none, at its row. Both are info:
-// records are history (a file moved since, a path of another repository), and a component a
-// PLANNED task is to create does not exist yet. References into a repository the extractor did not
-// read, and the tasks of such a repository, are left out of both.
+// at the record's line. A task of the project of one of these repositories that names none is
+// task-component-none, at its row. Both are info: records are history (a file moved since, a path of
+// another repository), and a component a PLANNED task is to create does not exist yet. References
+// into a repository the extractor did not read, and the tasks of such a repository, are left out of
+// both.
 //
 // The references written with `#anchor` that name a component file (TaskRefs.anchors) are what the
 // slice command takes sections by (slice/main.ts, the `component` segments); the join does not
@@ -33,13 +33,14 @@
 import type { Artifact, Component, ComponentRef, ContextEntry, Criterion, EntityId, SourceRef, Task, TaskComponent } from '../shared/model.ts';
 import { frontMatterSpan } from '../parse/frontmatter.ts';
 import { normalizeFragment } from '../parse/slug.ts';
-import { CONTRACT_FILES, CONTRACT_REPOS } from './sources/contracts.ts';
+import { PUBLIC_REPO, PUBLIC_REPOS } from './lib/repos.ts';
+import { CONTRACT_FILES } from './sources/contracts.ts';
 
-const REPOS: ReadonlySet<string> = new Set(CONTRACT_REPOS);
+const REPOS: ReadonlySet<string> = new Set(PUBLIC_REPOS);
 
 const PATH = String.raw`[0-9A-Za-z_][0-9A-Za-z_./-]*`;
-const AT = new RegExp(String.raw`(?<![0-9A-Za-z_.-])(krepi|kalyx|kosmo|kyto)@\x60?[0-9a-f]{7,40}\x60?:(${PATH})(#[^\s\x60)\]]*)?`, 'g');
-const URL_REF = new RegExp(String.raw`https://github\.com/[0-9A-Za-z_.-]+/(krepi|kalyx|kosmo|kyto)/(?:blob|tree)/[0-9a-f]{7,40}/(${PATH})(#[^\s)\]]*)?`, 'g');
+const AT = new RegExp(String.raw`(?<![0-9A-Za-z_.-])(${PUBLIC_REPO})@\x60?[0-9a-f]{7,40}\x60?:(${PATH})(#[^\s\x60)\]]*)?`, 'g');
+const URL_REF = new RegExp(String.raw`https://github\.com/[0-9A-Za-z_.-]+/(${PUBLIC_REPO})/(?:blob|tree)/[0-9a-f]{7,40}/(${PATH})(#[^\s)\]]*)?`, 'g');
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 /** Where the components of the repositories read are: files and directories. */

@@ -24,9 +24,9 @@ export const spec = JSON.parse(readFileSync(new URL('../fixtures/ledger/spec.jso
  * gives the prefix and the letter of its numbers only, and krino's tasks and stage page read only with its streams.
  */
 export const KRINO_METADATA = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8')
-  .replace(/^\| `krino` \| krino \|.*$/m, '| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` |');
+  .replace(/^\| `krino` \| krino \|.*$/m, '| `krino` | krino | `FD` | `F` | `E`、`C`、`H` | `[A-Z]{1}[0-9]{2}` | 否 |');
 /** The same with kyklo founded (sample values): a project the code names in none of its tables (koine/0.4/A05/T02). */
-export const KYKLO_METADATA = KRINO_METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `G`、`C`、`A`、`F` | `[A-Z]{1}[0-9]{2}` |');
+export const KYKLO_METADATA = KRINO_METADATA.replace(/^\| `kyklo` \| kyklo \|.*$/m, '| `kyklo` | kyklo | `YD` | `Y` | `G`、`C`、`A`、`F` | `[A-Z]{1}[0-9]{2}` | 否 |');
 
 /**
  * The text of an answer file that keeps the key table of metadata.md, 负责人的回答文件 (invented values), with `o`'s

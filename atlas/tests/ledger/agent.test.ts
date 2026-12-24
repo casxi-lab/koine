@@ -18,6 +18,7 @@ import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/ex
 import { Unreachable, type LedgerServer } from '../../ledger/agent/server.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
+import { tableSpecOf } from '../../ledger/table-spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -451,6 +452,127 @@ describe('the preview (koine/0.3/A03/T01 inventory no 1–4 and 82)', () => {
     expect(await preview(s.agent, '/w/repos/koine', [resume()])).toMatchObject({ ok: false, code: 'not-in-worktree' });
     expect(await preview(s.agent, '/w/repos/koine', [{ ...send, project: undefined }])).toMatchObject({ ok: false, code: 'no-declared-project' });
     expect(s.deps.store.projects()).toEqual([]);
+  });
+});
+
+describe('the cell texts are checked on each way a session\'s draft takes, before it is signed (koine/0.4/A05/T01 D1; DD-414)', () => {
+  const OUTSIDE = '/w/repos/koine';
+  const PAGE = 'progress/projects/koine-0.3.md';
+  // Links a record whose pull request is not merged, and cites a line without a commit (0.3's DD-404 and DD-406).
+  const LINKS = '见 [批次记录](/progress/history/koine/2026-12-08-a05-t01-batch2.md)';
+  const CITES = `见 ${PAGE}:399`;
+  const main = { files: () => new Set([PAGE]), koineMain: () => 'a'.repeat(40) };
+  const ask = (question: string, n = 1) => ({ type: 'decision.open', project: 'koine', subject: `OD-D0${n}`, payload: { question, options: ['a'], tasks: [], criteria: [], asked_by: 'x' } });
+  /** An agent that read koine's main, OD-D's first segment leased and its first two numbers taken. */
+  async function reading(o: Partial<AgentDeps> = {}) {
+    const s = setup({ ...main, ...o });
+    for (const number of ['OD-D01', 'OD-D02']) expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number });
+    return s;
+  }
+  const types = (s: { server: FakeServer }) => s.server.events.map(e => [e.type, e.subject]);
+  const LEASED = [['id.lease', 'OD-D']];
+
+  it('preview: a link to a file main does not hold and a line break, in a question (DD-415, DD-416)', async () => {
+    const s = await reading();
+    const p = await preview(s.agent, KOINE, [ask(LINKS)]);
+    expect.soft(p).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-link', reason: expect.stringContaining('payload.question (T12 待决定事项), cell-link: a link the rendered page resolves to progress/history/koine/2026-12-08-a05-t01-batch2.md, which is not a file of koine\'s main at aaaaaaaa: ') }] });
+    expect.soft(await preview(s.agent, KOINE, [ask('第一行\n第二行')])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-newline' }] });
+    expect(await preview(s.agent, KOINE, [ask('一行')])).toMatchObject({ ok: true });
+  });
+  it('preview outside a worktree: the same', async () => {
+    const s = await reading();
+    expect.soft(await preview(s.agent, OUTSIDE, [ask('一行'), ask(LINKS, 2)])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'outside' }, { index: 1, status: 'refused', code: 'cell-link' }] });
+    expect.soft(await preview(s.agent, OUTSIDE, [ask('第一行\r\n第二行')])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-newline' }] });
+  });
+  it('submit, without a preview: refused as by a guard, the drafts after it skipped, nothing of them sent or queued', async () => {
+    const s = await reading();
+    expect.soft(await submit(s.agent, KOINE, [ask(CITES), ask('一行', 2)])).toMatchObject({
+      ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-citation', reason: expect.stringContaining(`payload.question (T12 待决定事项), cell-citation: the line citation ${PAGE}:399 `) }, { index: 1, status: 'skipped' }],
+    });
+    expect.soft(types(s)).toEqual(LEASED);
+    // homelab not answering: refused all the same, not queued
+    s.server.online = false;
+    expect.soft((await submit(s.agent, KOINE, [ask(LINKS)])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-link' }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('queued from outside a worktree: one that does not pass, and none is queued; the answer says which, and its cell', async () => {
+    const s = await reading();
+    const a = await submit(s.agent, OUTSIDE, [ask('一行'), ask(CITES, 2)]);
+    expect.soft(a).toMatchObject({ ok: false, code: 'cell-citation', reason: expect.stringMatching(/^draft 1: payload\.question \(T12 待决定事项\), cell-citation: /) });
+    expect.soft(a.outcomes).toBeUndefined();
+    expect.soft(s.deps.store.project('koine').queue).toEqual([]);
+    expect(await submit(s.agent, OUTSIDE, [ask('一行')])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+  });
+  it('a draft that waits unsigned: taken from the queue and told when its project\'s worktree would sign it; the one after it goes', async () => {
+    const s = await reading();
+    // queued by an agent that did not check them, as before a reinstall
+    const before = new Agent({ ...s.deps, files: undefined });
+    expect(await submit(before, OUTSIDE, [ask(CITES), ask('一行', 2)])).toMatchObject({ ok: true });
+    const f = await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
+    expect.soft(f.rejected).toMatchObject([{ type: 'decision.open', subject: 'OD-D01', code: 'cell-citation', source: 'session', reason: expect.stringContaining('payload.question (T12 待决定事项)') }]);
+    expect.soft(types(s)).toEqual([...LEASED, ['decision.open', 'OD-D02']]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+    expect((await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejected).toEqual([]);
+  });
+  it('a line break is refused by an agent that read no file of main too; the agent\'s own writers are not judged', async () => {
+    const s = await reading({ files: undefined });
+    expect.soft((await submit(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-newline' }]);
+    expect(await s.agent.submitInternal('reconciler', ACTOR, [ask('第一行\n第二行')])).toMatchObject([{ status: 'stored' }]);
+  });
+  it('a project without a row in the effectivity table is judged the same, outside a worktree: no stage is asked for', async () => {
+    const s = await reading();
+    const kosmo = (question: string) => ({ ...ask(question), project: 'kosmo', subject: 'OD-U01' });
+    for (const [question, code] of [[LINKS, 'cell-link'], ['第一行\n第二行', 'cell-newline'], [CITES, 'cell-citation']]) {
+      expect.soft(await preview(s.agent, OUTSIDE, [kosmo(question)])).toMatchObject({ ok: false, outcomes: [{ code }] });
+    }
+    expect(await preview(s.agent, OUTSIDE, [kosmo('见 [本页](#发现)')])).toMatchObject({ ok: true });
+  });
+});
+
+describe('a decision registered again (koine/0.4/A05/T01 D1; DD-476)', () => {
+  const OUTSIDE = '/w/repos/koine';
+  const open = (o: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) => ({ type: 'decision.open', subject: 'OD-D01', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x', ...payload }, ...o });
+  const FIRST = '00000000-0000-4000-8000-0000000d0001';
+  async function asked() {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D01' });
+    expect((await submit(s.agent, KOINE, [open({ id: FIRST })])).outcomes).toMatchObject([{ status: 'stored', seq: 2 }]);
+    return s;
+  }
+  it('is refused, saying the seq it is registered at and whether the content is the same', async () => {
+    const s = await asked();
+    expect.soft((await submit(s.agent, KOINE, [open()])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: 'OD-D01 is registered; a correction carries corrects; it was registered at seq 2, with the same content' }]);
+    expect.soft((await preview(s.agent, KOINE, [open({}, { question: 'another' })])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: expect.stringContaining('at seq 2, with another content') }]);
+    // under an id the ledger holds as another fact, it is a second registration too: another content, or another note
+    for (const o of [open({ id: FIRST }, { question: 'another' }), open({ id: FIRST, note: 'n' })]) {
+      expect.soft((await submit(s.agent, KOINE, [o])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists' }]);
+    }
+    expect(s.server.events).toHaveLength(2);
+    // by one not stored yet: a draft before it of the same request, or one that waits
+    const taken = { subject: 'OD-D02' };
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D02' });
+    const unstored = { status: 'refused', code: 'decision-exists', reason: expect.stringMatching(/it was registered by an event not stored yet: one that waits in the agent's queue, or a draft before this one$/) };
+    expect.soft((await preview(s.agent, KOINE, [open(taken), open(taken)])).outcomes).toMatchObject([{ status: 'preview' }, unstored]);
+    s.server.online = false;
+    expect((await submit(s.agent, KOINE, [open(taken)])).outcomes).toMatchObject([{ status: 'queued' }]);
+    expect((await submit(s.agent, KOINE, [open(taken)])).outcomes).toMatchObject([unstored]);
+  });
+  it('sent again under the same id, its answer lost: told that it is written, and where, no second registration', async () => {
+    const s = await asked();
+    const written = { status: 'refused', code: 'id-stored', reason: `the ledger holds this draft already, under its id ${FIRST}, seq 2: it is written, do not send it again` };
+    expect.soft((await preview(s.agent, KOINE, [open({ id: FIRST })])).outcomes).toMatchObject([written]);
+    expect.soft((await submit(s.agent, KOINE, [open({ id: FIRST }), open({ subject: 'OD-D02' })])).outcomes).toMatchObject([written, { status: 'skipped' }]);
+    // from outside a worktree it waits, and leaves the queue with nothing said, as any draft sent before
+    expect(await submit(s.agent, OUTSIDE, [open({ id: FIRST, project: 'koine' })])).toMatchObject({ outcomes: [{ status: 'queued' }] });
+    expect(await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
+    expect(s.server.events).toHaveLength(2);
+  });
+  it('so of every other draft a guard refuses for the event it is', async () => {
+    const s = setup();
+    const id = '00000000-0000-4000-8000-0000000d0002';
+    expect((await submit(s.agent, KOINE, [{ ...waitOn(), id }])).outcomes).toMatchObject([{ status: 'stored', seq: 1 }]);
+    expect((await submit(s.agent, KOINE, [{ ...waitOn(), id }])).outcomes).toMatchObject([{ status: 'refused', code: 'id-stored', reason: expect.stringContaining('seq 1: it is written') }]);
+    expect((await submit(s.agent, KOINE, [waitOn()])).outcomes).toMatchObject([{ status: 'refused', code: 'wait-set' }]);
   });
 });
 
@@ -1191,7 +1313,7 @@ describe('a decision\'s registration corrected through the agent (koine/0.3/A05/
       payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } });
     await s.agent.refresh();
     const open = { type: 'decision.open', subject: 'OD-D02', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [`${A}#D3`], asked_by: 'calculator-12' } };
-    expect((await submit(s.agent, KOINE, [open])).outcomes).toMatchObject([{ status: 'refused', code: 'number-not-leased' }]);
+    expect((await submit(s.agent, KOINE, [open])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: expect.stringMatching(/; it was registered by the import, seq 1$/) }]);
     const fix = { ...open, corrects: 1 };
     expect(await preview(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
     expect(await submit(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 2 }] });
@@ -1210,5 +1332,105 @@ describe('a decision\'s registration corrected through the agent (koine/0.3/A05/
       expect([basis, (await submit(s.agent, KOINE, on(basis))).outcomes!.map(o => o.status)]).toEqual([basis, ['stored', 'stored']]);
     }
     for (const ev of on('koine-2026')) expect((await submit(s.agent, KOINE, [ev])).outcomes).toMatchObject([{ status: 'refused', code: 'form-400', reason: 'payload.basis is not a basis' }]);
+  });
+});
+
+describe('a status while the turn is taken (koine/0.4/A00/T00 D6)', () => {
+  const IMPORTER = { session: 'project', label: 'importer' };
+  const floor = (n: number) => ({ project: 'krepi', id: `ig-krepi-${n}`, type: 'genesis', subject: 'krepi', payload: { fact: 'id.floor', value: { prefix: 'KD', max: n }, source: 'koine@3942d0bf:progress/projects/krepi-0.1.md:1' } });
+  /** A server whose posts wait for `go`; `asked` resolves when the first one is there. */
+  class Slow extends FakeServer {
+    go!: () => void;
+    private readonly gone = new Promise<void>(r => (this.go = r));
+    private came!: () => void;
+    readonly asked = new Promise<void>(r => (this.came = r));
+    override async post(events: readonly Record<string, unknown>[]) {
+      this.came();
+      await this.gone;
+      return super.post(events);
+    }
+  }
+
+  it('is answered from memory, before the import that holds the turn is done; a write goes on waiting for its turn', async () => {
+    const server = new Slow();
+    let imported = 0;
+    const s = setup({ server, importStatus: () => ({ imported }) });
+    const done: string[] = [];
+    const run = s.agent.runInternal('importer', IMPORTER, () => [floor(1), floor(2)]).then(out => (imported = out.length, done.push('import'), out));
+    await server.asked;
+    const wrote = submit(s.agent, KOINE, [resume()]).then(a => (done.push('submit'), a));
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toEqual({ ok: true, project: 'koine', rejected: [], waiting: 0, import: { imported: 0 } });
+    expect([done, server.events.length]).toEqual([[], 0]);
+    // the rules on who may ask are the same
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, '/w/repos/koine')).toMatchObject({ ok: false, code: 'not-in-worktree' });
+    expect(await s.agent.handle({ op: 'status' }, KOINE)).toMatchObject({ ok: false, code: 'bad-request' });
+    server.go();
+    expect(await run).toMatchObject([{ status: 'stored', seq: 1 }, { status: 'stored', seq: 2 }]);
+    expect(await wrote).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }] });
+    expect(done).toEqual(['import', 'submit']);
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ import: { imported: 2 } });
+  });
+
+  it('says what waits in the queue and leaves it there; the next one, with the turn free, posts it', async () => {
+    const server = new Slow();
+    const s = setup({ server });
+    server.online = false;
+    server.go();
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued' }], waiting: 1 });
+    // the turn is taken by a read of the server that has not come back
+    let back!: () => void;
+    const read = new Promise<void>(r => (back = r));
+    const after = server.after.bind(server);
+    server.after = async seq => (await read, after(seq));
+    const refresh = s.agent.refresh();
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 1, rejected: [] });
+    back();
+    expect(await refresh).toBe(false);
+    server.online = true;
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0 });
+    expect(server.events.map(e => e.type)).toEqual(['task.resume']);
+  });
+
+  it('an error in one writer\'s turn is that writer\'s alone: the next goes on', async () => {
+    const s = setup();
+    await expect(s.agent.submitInternal('importer', IMPORTER, [undefined as never])).rejects.toThrow(TypeError);
+    await expect(s.agent.runInternal('importer', IMPORTER, () => {
+      throw new Error('as computed');
+    })).rejects.toThrow('as computed');
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }] });
+  });
+
+  it('leaves a refusal, which is told once, to the request whose turn it is', async () => {
+    const s = setup();
+    const { server } = s;
+    const wait = { type: 'wait.set', subject: A, payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' } };
+    server.online = false;
+    await submit(s.agent, KOINE, [wait]);
+    server.online = true;
+    // another writer's wait: the queued one is refused when the next request sends what waits
+    server.inject({ id: 'other-000001', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: ACTOR, at: '2026-12-05T11:30:00Z', payload: wait.payload, expect: 0, sig: 'A'.repeat(86) + '==' });
+    let go!: () => void;
+    let came!: () => void;
+    const gone = new Promise<void>(r => (go = r));
+    const asked = new Promise<void>(r => (came = r));
+    const post = server.post.bind(server);
+    server.post = async events => (came(), await gone, post(events));
+    const wrote = submit(s.agent, KOINE, [resume('koine/0.3/A05/T01')]);
+    await asked; // refused by now, and the new event is on its way
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, rejected: [] });
+    go();
+    expect(await wrote).toMatchObject({ ok: true, outcomes: [{ status: 'stored' }], rejected: [{ type: 'wait.set', code: 'wait-set' }] });
+  });
+});
+
+describe('the table spec of a page (koine/0.4/A00/T00 D6; ledger/table-spec.ts)', () => {
+  const page = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
+  it('is parsed once for a text, whoever asks; another text has its own, and a page without one is refused each time', () => {
+    const spec1 = tableSpecOf(page);
+    expect(tableSpecOf(`${page}`, 'a'.repeat(40))).toBe(spec1);
+    const other = tableSpecOf(page.replace('\n## 表类型\n', '\n附注。\n\n## 表类型\n'));
+    expect(other).not.toBe(spec1);
+    expect(other.fingerprint).toBe(spec1.fingerprint);
+    for (let i = 0; i < 2; i++) expect(() => tableSpecOf('# 别的页\n')).toThrow('metadata.md gives no table spec');
   });
 });

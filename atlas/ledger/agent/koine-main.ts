@@ -5,7 +5,7 @@
 // 4, verification R3-L4 of batch 3), the columns of the snapshot tables T56–T61, the plan
 // entities the active-slot and next-step functions read (koine/0.3/A03/T01, ledger/plan.ts: the
 // stage plans and the tasks' records of the current stages and of the effectivity table's), and the
-// list of main's files the preview checks cell texts against (ledger/cells.ts; koine/0.3/A05/T06 D4). They
+// list of main's files the cell texts are checked against (ledger/cells.ts; koine/0.3/A05/T06 D4). They
 // come from the agent's own clone of koine, which its user owns
 // and the owner's user cannot write (so a session cannot move `origin/main`). The agent fetches it on
 // a timer with the system's git and reads both pages again when `origin/main` moved (`followMain`).
@@ -13,8 +13,7 @@
 // git runs asynchronously, off the event loop, with a time limit, no terminal prompt and a low-speed
 // limit for HTTP, so a stalled fetch never holds the socket.
 
-import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import type { TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { ledgerSpec } from '../spec-json.ts';
@@ -24,6 +23,7 @@ import { effectivityRows } from './effectivity.ts';
 import { execWithin } from '../exec.ts';
 import { AddOrder, PlanCache, readPlan, type PlanAt } from '../plan.ts';
 import { GitTree } from '../import/tree.ts';
+import { tableSpecOf } from '../table-spec.ts';
 
 export interface MainPages {
   spec: LedgerSpec;
@@ -38,7 +38,7 @@ export interface MainPages {
   table: TableSpec;
   /** The plan entities (koine/0.3/A03/T01, ledger/plan.ts): the current stages and those of the effectivity table. */
   plan: PlanAt;
-  /** The paths of the commit's files (`git ls-tree -r`): what the preview's check of the cell texts reads (ledger/cells.ts). */
+  /** The paths of the commit's files (`git ls-tree -r`): what the check of the cell texts reads (ledger/cells.ts). */
   files: ReadonlySet<string>;
   commit: string;
 }
@@ -93,8 +93,7 @@ export class KoineMain {
     const at = commit ?? (await this.head());
     const metadata = await this.run(['show', `${at}:docs/governance/metadata.md`]);
     const tracking = await this.run(['show', `${at}:docs/governance/tracking.md`]);
-    const { spec: table } = parseTableSpec(metadata, parseCtx(at));
-    if (!table) throw new Error(`metadata.md at ${at} gives no table spec`);
+    const table = tableSpecOf(metadata, at);
     const rows = effectivityRows(tracking, metadata);
     const stages = new Map(rows.map(r => [r.project, r.stage]));
     return {

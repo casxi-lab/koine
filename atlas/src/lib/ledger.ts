@@ -51,11 +51,11 @@ export function sourceMark(e: { src?: SourceRef; ledger?: { seq?: number } }, in
   if (seq !== undefined && href) return { text: `台账#${seq}`, href, title: `台账的第 ${seq} 个事件（ledger 分支 ${info!.sha.slice(0, 7)}）`, ledger: true };
   const src = e.src;
   if (!src?.sha) return undefined;
-  const onLedger = !!e.ledger || (!!info && src.sha === info.sha && src.path.startsWith('snapshot/'));
+  const onLedger = !!e.ledger || (!!info && src.sha === info.sha);
   const repo = onLedger ? 'ledger' : src.repo === 'casxi-build' ? 'main' : src.repo;
   return {
     text: `${repo}@${src.sha.slice(0, 7)}`, href: onLedger ? sourceUrl(src, repos) : commitUrl(src.repo, src.sha, repos),
-    title: onLedger ? `台账导出的渲染页（ledger 分支 ${src.sha.slice(0, 7)}）` : `读自 ${src.repo} 的提交 ${src.sha.slice(0, 7)}`, ledger: onLedger,
+    title: `读自 ${onLedger ? 'ledger 分支' : `${src.repo} `}的提交 ${src.sha.slice(0, 7)}`, ledger: onLedger,
   };
 }
 

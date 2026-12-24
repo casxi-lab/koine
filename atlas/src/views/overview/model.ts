@@ -259,6 +259,14 @@ export function projectSummary(
   };
 }
 
+/** The summary with its states read from `at`, the same atlas with the ledger's laid over it (src/board/live-atlas.ts); its changes stay the timeline's. */
+export function withStates(s: ProjectSummary, at: Atlas): ProjectSummary {
+  const v = at.getAs(s.version?.version.id, 'version');
+  if (!v) return s;
+  const checkpoints = checkpointStates(at, v, undefined);
+  return { ...s, version: versionState(v, undefined, undefined, at), tasks: versionTasks(at, v, undefined), checkpoints, next: checkpoints.find(c => !c.tagged) };
+}
+
 export function activeProjects(atlas: Atlas): Project[] {
   return ACTIVE_PROJECTS.map(id => atlas.getAs(id, 'project')).filter((p): p is Project => !!p);
 }

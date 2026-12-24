@@ -20,7 +20,7 @@ data (the bundles and the run table).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
@@ -83,12 +83,24 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. Today there is
-  one, `status`, the same value as `/api/status`. To add one, call `hub.publish("<name>", value)`
-  (JSON) once at the start and again whenever the value may have changed, as `make_servers` does for
-  `status`; a value equal to the current one wakes nobody, and the endpoint does not change. `mark` is
-  opaque: it belongs to one start of the server, and an unknown one (after a restart) brings every topic
-  once more.
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are three:
+  `status`, the same value as `/api/status`, `github`, and with a ledger also `mac` (next table). To add
+  one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
+  changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
+  endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
+  (after a restart) brings every topic once more.
+
+  | Topic (`atlas_server/signals.py`) | Value |
+  |---|---|
+  | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks"}], "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; the other two are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict |
+  | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
+
+  A pull request from a fork is left out, with no count of it, and a check whose origin is not `own` does
+  not count. GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
+  the least, and the last change is always read. A contact is any request on port 8081 with a valid token, also one
+  that is then refused; the ledger agent there makes one at least every minute. Neither topic is stored: both are
+  worked out again at the start. A server without a ledger has no `mac`: without the agent, the pusher's contacts
+  every ten minutes would say nothing.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
   `after` is still required but not looked at.
 - **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
@@ -229,7 +241,7 @@ to them before sending: 100 pull requests as GitHub gives them are over 1 MiB.
 |---|---|---|
 | `pull_request` | `GET /repos/{r}/pulls?state=all` (the default leaves out the closed ones) | `number`, `state`, `draft`, `merged_at`, `merge_commit_sha`, `updated_at`, `closed_at`, `head.sha`, `head.ref`, `head.repo` (`null` or `full_name`), `base.repo.full_name` |
 | `check_run` | `GET /repos/{r}/commits/{sha}/check-runs` | `id`, `name`, `head_sha`, `status`, `conclusion`, `started_at`, `completed_at` |
-| `push` | `GET /repos/{r}/commits/main` | `sha`, `commit.committer.date` |
+| `push` | `GET /repos/{r}/commits?sha=main&per_page=1` (without the patch that `/commits/main` brings) | `sha`, `commit.committer.date` |
 | `pull_request_review` | `GET /repos/{r}/pulls/{n}/reviews`, without the `PENDING` ones | `id`, `pull_request_url`, `state`, `commit_id`, `submitted_at`, `author_association` |
 
 The answer is `{"table": …, "cursor": …, "changed": <rows changed>}`. All rows are stored or none: a row
@@ -566,6 +578,19 @@ and its working-directory helper item 11) and takes the owner's approval. The te
      `sudo launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` again.
      The owner's own processes can stop the helper or put another on its socket, as they can `cd`
      elsewhere (OD-D388): stopped, the agent refuses with the reason.
+11. GitHub's events (koine/0.4/A00/T00; what the agent does with them:
+   [../README.md](../README.md#githubs-events-in-the-agent)): in the config, `inbound`: `repos`, a list of
+   `owner/name`, the same as the server's `--hooks-repos`; `tokenFile`, a GitHub token that may read them, a
+   regular file of the agent's user with mode 0600 (the reconciler's may be used again when it reads all of
+   them); optionally `everySeconds` (a whole number from 10 to 3600, default 60). Without `inbound` nothing is
+   read and nothing wakes the reconciler, which goes on by its timer: that is how the agent is installed while
+   there is no token, and no other key of the config is new. The agent does not start with an `inbound` that is
+   not right, its token's file not there among others. It is added later without a new bundle: the token's file,
+   then `inbound` in the config, then the agent started again, for it reads both at its start only. Put it in
+   once the server's image has the paths and its two routes are open: before that the agent runs as it did, and
+   `status` says under `inbound` that the server answers `404`. Check it with `status`:
+   `inbound.backfill.repos` has, for each repository, the four times of `read` and no `troubles` (a private one has no time for
+   `checks` and one trouble, item 18 below), and `inbound.wake` a `cursor`.
 
 The plan view and the active slots are koine/0.3/A03/T01's (batch 1): the agent reads the plan of
 its koine clone's main for the guards and the export's `tasks.tsv`, and the plan at each commit for
@@ -827,7 +852,143 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    and run again while an event is written (or a bundle uploaded), it ends at that moment with the event (or
    the topic), not at the 25 seconds. If something in front cuts the wait, `WAIT` in `live.py` is made
    shorter than the limit found.
-14. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
+14. **A public name for GitHub's webhook.** A name of its own with its own certificate, for nothing else. One route on it: type
+   Exact, path `/github`, method `POST`, to port 8082. Everything else on that name is a `404` of the gateway's, `/api/health` too:
+   the probe asks the pod itself. The login is not in front of it, since GitHub cannot log in; the signature is the
+   check. The network policy lets only the gateway reach port 8082. Check from outside:
+
+   ```sh
+   curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<hook name>/github     # 401, the server's (before item 15)
+   curl -sS -o /dev/null -w '%{http_code}\n' https://<hook name>/api/health                 # 404
+   curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<hook name>/github/x   # 404
+   curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<public name>/github   # not 401: this port is on no other name
+   ```
+
+15. **Three limits in front of port 8082.** The server bounds what strangers can hold there, but a full port refuses GitHub too:
+   eight slow bodies, or 64 connections that send nothing, are enough. GitHub does not send a refused delivery again; only the
+   backfill mends it. So all three, before the webhook is made:
+
+   - *Only GitHub's addresses.* The ranges under `hooks` in `https://api.github.com/meta`; anything else gets no connection.
+     GitHub changes them from time to time and does not call the list complete. So a job in homelab-build reads the
+     list once a day and opens a pull request when it differs; nobody types it in by hand. The list now:
+     `curl -sS https://api.github.com/meta | python3 -I -c 'import json, sys; print(*json.load(sys.stdin)["hooks"], sep="\n")'`.
+     Behind a proxy or a tunnel, the address compared is the sender's, not the proxy's.
+   - *Connections and rate for one source address.* So few connections at once that no one address takes the server's 64 (a
+     quarter of them, say), and a rate with room for a burst: a run of koine's CI sends two events for each of its
+     jobs. Also a time limit of a few seconds for the request's headers.
+   - *The size of the headers.* A delivery's are under 4 KiB; 16 KiB is ample. The server itself takes up to 80 KiB on each
+     connection. The body must pass up to 2 MiB, the server's own limit: do not set it lower.
+
+   Check: from an address that is not GitHub's, item 14's first command now gets no `401`; the webhook's `ping` still gets
+   its `202`; and, with the address limit lifted for the tester's address for that moment, 64 idle connections
+   (`for i in $(seq 64); do (sleep 20 | openssl s_client -quiet -connect <hook name>:443 -servername <hook name> &) ; done`) do not
+   keep a `ping` sent again from the webhook's page from its `202`.
+16. **The webhook and its secret.** The secret: `python3 -c 'import secrets; print(secrets.token_hex(32))'`, one for all the
+   repositories, neither of the two tokens. It is kept in homelab-build's secrets, mounted as
+   `/run/secrets/atlas/hooks-secret` (`--hooks-secret-file`), and in GitHub's form; nowhere on the Mac. The server starts with it
+   and `--hooks-repos` (its log says `hooks on …:8082`).
+
+   The webhook, in each repository of `--hooks-repos` (Settings, Webhooks): the URL `https://<hook name>/github`, content type
+   `application/json` (a form is refused), the secret, SSL verification on, and four single events: *Pull requests*, *Check runs*,
+   *Pushes*, *Pull request reviews*. Not "everything": any other event is a `403`. It takes admin access to the
+   repository (or a fine-grained token with Webhooks: Read and write).
+   One webhook of the organization would do for all its repositories and takes an owner of the organization (a token:
+   the organization permission Webhooks). But it also sends what happens in repositories that are not in the list, private ones
+   among them, and each of those is a failed delivery on its page. So: one for each repository.
+
+   To change the secret: put the new one in homelab-build and roll the server out; as soon as it answers, put the new one in every
+   webhook. A delivery in between is a `401` and is not sent again; the backfill has it within a minute or two, but not the
+   checks of a private repository (item 18): for those, *Redeliver* each failed delivery on the webhook's page, which GitHub allows for
+   three days. GitHub does not say which secret signs it then; it worked when the page shows `202`. The server reads the file at
+   its start only.
+
+   Check: *Recent Deliveries* on the webhook's page shows the `ping` with `202`, then a push to `main` with `202` and `"changed": 1`.
+17. **Two more routes to the upload port.** On the internal name only, type Exact, to port 8081, beside those of item 2:
+   `POST /api/inbound/rows` and `GET /api/inbound/wait`. The second holds an answer for up to 60 seconds, so its request timeout
+   is over that (75 seconds); the first must pass a body of 1 MiB. Check, with `Authorization: Bearer <ledger token>` in a file
+   only its owner can read (`auth`, removed afterwards):
+
+   ```sh
+   curl -sS -H @auth 'https://<internal name>/api/inbound/wait'                       # {"table": "<name>", "cursor": <n>}
+   curl -sS -H @auth -o /dev/null -w '%{http_code} %{time_total}\n' \
+     'https://<internal name>/api/inbound/wait?table=<name>&after=<n>&kinds=push&timeout=60'   # 200 after 60 seconds, or sooner at a push
+   curl -sS -o /dev/null -w '%{http_code}\n' 'https://<internal name>/api/inbound/wait'   # 401
+   curl -sS -o /dev/null -w '%{http_code}\n' 'https://<public name>/api/inbound/wait'     # not 200, nor 401 from this port
+   ```
+
+18. **The backfill's GitHub token.** A fine-grained personal access token of its own (item 8's stays as it is), its resource owner
+   the organization, which may have to approve it; repository access: the repositories of `--hooks-repos`; installed as item 8's is and
+   named by `inbound.tokenFile` (step 11 of [Ledger agent](#ledger-agent)). What it needs:
+
+   | Repository | Permissions | What is read |
+   |---|---|---|
+   | public | none: every token may read public repositories | all four kinds |
+   | private | Contents: Read (the head of `main`), Pull requests: Read (pull requests, reviews), and Metadata: Read, which GitHub adds | all but the checks |
+
+   A fine-grained token cannot read the checks of a private repository: GitHub has no permission for it. `status` then shows
+   `checks` with a `403` for that repository, all else of it is read, and its checks come by the webhook alone: a lost one stays
+   lost. A GitHub App can have Checks: Read, but its tokens last an hour and the agent cannot renew one today. A classic
+   token with `repo` can too, but may also write to every repository of its owner: do not use one.
+
+   The hourly limit (5,000 requests) is its user's, shared with every other token of that user. Its expiry date goes where the
+   deployment is recorded. Renew it before: put the new one in the file and start the agent again, which reads it at its
+   start only. Check: `inbound.backfill` in the agent's `status` has the four times of `read` for every public repository, three for a
+   private one (no `checks`), and no trouble but the one above. An expired token reads `GitHub refuses the token (401)` under `github`; the webhook and the ledger go on.
+19. **A larger volume.** It holds up to four bundles at once, each at its unpacked size and that of its `.gz` files. At the
+   limits of the new image (128 MiB compressed, 512 MiB unpacked) that is about 2.5 GiB; so 4 GiB, which also has room for the run
+   table (100,000 checks take about 50 MB, an estimate of what koine alone brings in a month; rows go after 30 days) and to
+   spare. How large the bundle is now, from the Mac:
+
+   ```sh
+   python3 -m atlas_pusher --status | python3 -c 'import json, sys; c = json.load(sys.stdin)["current"]; print(*(f"{c[k] / 2**20:.1f} MiB" for k in ("compressedBytes", "bytes")))'
+   ```
+
+   The first number is compressed, the second unpacked. On 2026-12-24 they were 26.7 and 100.7, so four bundles take about 0.5 GiB.
+   When to act: at 40 MiB compressed, plan it; before 52 MiB, the image with the new limit (item 1) must be pinned, since the one
+   before it refuses a bundle over 64 MiB. The volume is enlarged with that image, and in any case before four times the sum of the two
+   numbers is over three quarters of it. Too late, an upload is a `507`, and the site stays at its last bundle. Check: `df -h`
+   on the volume in the pod.
+20. **The server's memory, by the length of the ledger** (DD-296). The server reads the whole ledger into memory at its start. How
+   many events there are, in a clone of koine:
+
+   ```sh
+   git fetch -q origin ledger && git show FETCH_HEAD:HEAD.json    # "seq": 12405 on 2026-12-24
+   ```
+
+   At 50,000 events, look: the container's working set just after a start and a day later, against its limit; both numbers go where
+   the deployment is recorded, with how much an event takes. At 100,000, act, before it gets there: a higher limit, or a
+   server that does not hold every event. Leave room in the limit for strangers too: request headers alone can take the process
+   to about 200 MB for a moment (64 connections with 80 KiB of headers each, while they are parsed); item 15's
+   limit on the headers makes that less. In the week before 2026-12-24 about 860 events came a day, in its last three
+   days about 1,500: 50,000 may come from the middle of January 2027 on.
+21. **A reading of GitHub's deliveries** (step 0, item ⑨ of koine's instantiation record of 0.4): how long GitHub takes from a merge
+   to the delivery, and whether deliveries get lost. It is a reading, not a criterion of any task. Take it once the webhook has run
+   for some days, for at least 20 merges into koine's `main`. GitHub shows deliveries for three days, so collect both lists at
+   least every second day, with the login of somebody who may read the webhook (or Webhooks: Read):
+
+   ```sh
+   gh api 'repos/casxi-lab/koine/activity?ref=refs/heads/main&time_period=week&per_page=100' --paginate --jq '.[] | [.after, .timestamp] | @tsv'       # when main moved
+   gh api 'repos/casxi-lab/koine/hooks/<id>/deliveries?per_page=100' --paginate \
+     --jq '.[] | select(.event == "push") | [.id, .guid, .delivered_at, .duration, .status_code, .redelivery] | @tsv'     # what was sent
+   gh api 'repos/casxi-lab/koine/hooks/<id>/deliveries/<delivery id>' --jq '.request.payload | [.ref, .after] | @tsv'     # which commit
+   ```
+
+   For each commit: when `main` moved (whole seconds), when it was delivered, the difference, the status. A commit without a
+   delivery of status `202` is a lost one. The table by commit, with its p50 and p95, goes into the record of koine/0.4/A00/T00;
+   0.4's checkpoint record adds it to the replay's times of the same merges.
+
+22. **The overview's topics** (koine/0.4/A01/T00). They come with the image (item 1) and need nothing else: no new
+   setting, and the ledger agent is not installed again. `github` stays `empty` until the run table has rows (items
+   14 to 18). Check, with the `cookie` file of item 13:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; t = json.load(sys.stdin)["topics"]; print(t["mac"], t["github"]["state"], len(t["github"].get("pulls", [])))'
+   ```
+
+   `mac` is `online` within a minute or two of the start. The number is that of our open pull requests in the
+   repositories of `--hooks-repos`; push to one of them, and the overview shows its checks running without a reload.
+   With the agent and the pusher stopped, `mac` turns `offline` after five minutes, and the overview says so at its top.
+23. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
    agent runs; the generator that stays, once the image of a commit with `extractor/serve.ts` is pinned (item 1): until
    then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. The ledger agent
    wakes it through `<state>/wake.sock` ([Pusher](#pusher)), as another system user: while the Repository volume ignores
@@ -886,6 +1047,12 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
    The image is not what to go back with: an older one may refuse to start on the events stored since (item 1).
 
+Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Their order: the image (item 1), 19, 16
+(the secret on the server), 15, 14, 16 (the webhook), 17, then the agent installed again with 18 (step 11 of
+[Ledger agent](#ledger-agent)). Until then nothing changes: without a secret port 8082 stays closed, and without
+`inbound` in its config the agent reads as before. The limits in force, the names and the addresses are written where the
+deployment is recorded, not here.
+
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
@@ -939,7 +1106,7 @@ below, again and again, with these differences:
   checkout), it finishes what it does, a review included, with the code it has, and starts itself anew in the same process.
   When the file `<state>/one-run` is there, it finishes its update or upload, but not a review, and ends with exit 0; until
   the file is removed, the command without an option is one run (`--once`), which is how to go back
-  ([item 14](#deployment-items)). One run started before it has ended finds `<state>/lock` taken and leaves, or
+  ([item 23](#deployment-items)). One run started before it has ended finds `<state>/lock` taken and leaves, or
   free, and then works between two of its updates, as a run by hand does.
 - The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
   takes minutes, as that is read back from the swap: it has the extractor's time limit (three hours), what changes
@@ -1109,16 +1276,18 @@ python3 pgtemp.py stop --dir <that directory>
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
 TypeScript contract), the pages and the upload (outpost header, headers, gzip, ETag, history fallback, token
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
-re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of
-events kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), GitHub's
-events (signatures and refusals, the four kinds of row by delivery and by backfill, which version stays,
-whose a row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of
-too many), the pusher (deterministic tarball, refusal of invalid bundles, the volume check, the token sources, change
-detection and mirror isolation against local git remotes and a local server, dry runs, the lock, the
-killing of a command's process group at its time limit and on a stop signal, and the pusher that stays, on a clock its
-waits move; with the real generator it is tested in `../tests/session/resident.test.ts`), and the ledger's store (the table and its checks at start, the single writer,
-a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a
-lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
+re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of events
+kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), GitHub's events
+(signatures and refusals, the four kinds of row by delivery and by backfill, which version stays, whose a
+row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of too many),
+the topics `github` and `mac` (which checks count, a table that is empty or cannot be read, many changes at
+once, a silence and the contact that ends it, the stop), the pusher (deterministic tarball, refusal of
+invalid bundles, the volume check, the token sources, change detection and mirror isolation against local
+git remotes and a local server, dry runs, the lock, the killing of a command's process group at its time
+limit and on a stop signal, and the pusher that stays, on a clock its waits move; with the real generator it
+is tested in `../tests/session/resident.test.ts`), and the ledger's store (the table and its checks at start,
+the single writer, a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or
+ahead, a lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.
 
 ## The site's side
