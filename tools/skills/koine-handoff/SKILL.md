@@ -9,7 +9,7 @@ casξ 的任务会话或项目会话要把手上的工作交给别的会话或�
 额度将尽、来不及照次序做完时，先写第 5 步的交接说明，其余几步做得到再补，没做的在交接说明中写明。
 
 1. 手上的这一步：做完，或停在一处说得清的地方，交接说明与续作文件都写明是哪一种、停在哪里。碰到 TS-07 的停止条件，或负责人只是叫暂停一下，先照 [`tools/skills/koine-line/SKILL.md#停下`](../koine-line/SKILL.md#停下) 的第 22、23 步做。
-2. 在跑的东西：工作流、子代理与后台作业，等它结束或停下；经 heavy.sh 跑的作业用 `--status` 查看，停下之后留下的进程见 [`tools/heavy/README.md#leftover-processes`](../../heavy/README.md#leftover-processes)。停不下的逐个写进交接说明：是什么、结果在哪里看、结束后接手方做什么。本会话设的定时提醒也逐个写上（ID、触发时刻、要做的事），之后不再由本会话处理的就删去，免得触发时又唤醒本会话。
+2. 在跑的东西：工作流、子代理与后台作业，等它结束或停下；经 heavy.sh 跑的作业用 `--status` 查看，停下之后留下的进程见 [`tools/heavy/README.md#leftover-processes`](../../heavy/README.md#leftover-processes)。在 Antigravity 中开着的 swarm 也算：停下它的 worker，收完留言板上的结果。停不下的逐个写进交接说明：是什么、结果在哪里看、结束后接手方做什么；swarm 另写各 worker 的模型与还没收的结果，它的留言板跨轮留存。本会话设的定时提醒也逐个写上（ID、触发时刻、要做的事），之后不再由本会话处理的就删去，免得触发时又唤醒本会话。
 3. 各仓库的改动：提交照 [`CONTRIBUTING.md#提交信息`](../../../CONTRIBUTING.md#提交信息)，署名照项目组 `AGENTS.md`“会话规则”一节中“不加 AI 署名”一条；要推送的，往 `casxi-lab` 下的仓库推之前照 [`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md) 第 6 步检索；不推送的，在交接说明里逐个写出 worktree、分支与还没推送的提交。
 4. 续作文件：照 [`tools/skills/koine-line/SKILL.md#续作文件`](../koine-line/SKILL.md#续作文件) 第 12 步整段改写“当前位置”，再在“日志”末尾加一行交接，写上交接说明的路径。
 5. 交接说明：建在项目组的 `artifacts/handoff/<阶段>/<UTC 日期>-<任务>.md`（`<阶段>`、`<任务>` 怎样写，项目会话交出时怎样写，同日同任务再次交接怎样做，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“交接说明”一条），开头写续作文件的路径，然后写下面几项（续作文件里已有的照交接时刻再写一遍，接手方据此核对）：

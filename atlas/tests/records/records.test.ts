@@ -112,11 +112,12 @@ describe('helpers', () => {
     expect(scanRefs('koine#470 与 koine@0123abcd').map(r => r.id)).toEqual(['casxi-build#470', 'casxi-build@0123abc']);
   });
 
-  it('scans three-digit owner-decision ids whole, not four-digit ones (OD-D108)', () => {
-    // shared/ids.ts RE_OD: OD-D104 is one id, not OD-D10 followed by 4; OD-D1000 is none.
+  it('scans owner-decision ids of two to four digits whole, not five-digit ones (OD-D108; koine/0.4/A00/T00 D5)', () => {
+    // shared/ids.ts RE_OD: OD-D104 is one id, not OD-D10 followed by 4, and OD-D1000 is one; OD-D10000 is none.
     const ods = (text: string) => scanRefs(text).filter(r => r.kind === 'owner-decision').map(r => r.id);
     expect(ods('OD-D104、`OD-D99` 与 OD-K05')).toEqual(['OD-D104', 'OD-D99', 'OD-K05']);
-    expect(ods('OD-D1000 与 OD-D1')).toEqual([]);
+    expect(ods('OD-D1000 与 OD-1000')).toEqual(['OD-D1000', 'OD-1000']);
+    expect(ods('OD-D10000 与 OD-D1')).toEqual([]);
   });
 
   it('detects kinds in the survey order', () => {
@@ -756,7 +757,8 @@ describe('attribution', () => {
   });
 
   it('reads three-digit owner-decision ids and ranges across two and three digits, not four-digit ones (OD-D108)', () => {
-    // FINDING_ID: owner-decision ids take 2–3 digits (docs/governance/metadata.md#引用的写法).
+    // The words of a record without front matter are read by the old reading (extractor/old-reading/records.ts), which
+    // keeps two and three digits: no closed record has a longer number, and the frozen files stay as they are.
     const { r } = parse('koine/2026-11-28-x.md', [
       '# 维护记录', '',
       '- 发现：OD-D99–OD-D101 已处置，从待负责人决定删去；OD-D104 由本记录删去。',

@@ -100,14 +100,14 @@ describe('places', () => {
 });
 
 describe('values and references', () => {
-  it('owner decision ids take two or three digits', () => {
-    // OD-D108: owner-decision IDs take 2–3 digits, as finding IDs do; OD-D104 is one ID.
-    accepted({ [RECORD]: record(`${BATCH}resolves: [OD-D99, OD-D104, OD-K03, OD-108, DD-160]\n`),
-      'docs/decisions/0002-second.md': adr(`${ADR_FRONT}concludes: [OD-D104, OD-D99]\n`) });
-    for (const value of ['OD-D1000', 'OD-D1', 'OD-X104']) {
+  it('owner decision ids take two to four digits', () => {
+    // As finding IDs do (koine/0.4/A00/T00 D5; two or three before, OD-D108); OD-D1000 is one ID.
+    accepted({ [RECORD]: record(`${BATCH}resolves: [OD-D99, OD-D104, OD-D1000, OD-K03, OD-108, DD-160, DD-1000]\n`),
+      'docs/decisions/0002-second.md': adr(`${ADR_FRONT}concludes: [OD-D104, OD-D99, OD-D1000]\n`) });
+    for (const value of ['OD-D10000', 'OD-D1', 'OD-X104', 'DD-10000']) {
       rejected({ [RECORD]: record(`${BATCH}resolves: [${value}]\n`) }, `front-matter-value ${RECORD}:1: resolves: '${value}' is neither a finding nor an owner-decision ID`);
     }
-    rejected({ 'docs/decisions/0002-second.md': adr(`${ADR_FRONT}concludes: [OD-D1000]\n`) }, "concludes: 'OD-D1000' is not an owner-decision ID");
+    rejected({ 'docs/decisions/0002-second.md': adr(`${ADR_FRONT}concludes: [OD-D10000]\n`) }, "concludes: 'OD-D10000' is not an owner-decision ID");
     // The finding prefixes are the project key table's, ED and DS among them.
     accepted({ [RECORD]: record(`${BATCH}resolves: [ED-03, DS-12]\nfindings: [DS-04]\n`) });
   });

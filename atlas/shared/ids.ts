@@ -172,8 +172,8 @@ export function configureIds(k: IdKeys): void {
   keys = { repos: [...k.repos], findings: [...k.findings], decisions: [...k.decisions], staged: [] };
   configureStaged(k.staged ?? []);
   const repos = alt([...new Set([...keys.repos, ...Object.keys(REPO_ALIAS)])]);
-  RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,3}${NA}`, 'g');
-  RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,3}${NA}`, 'g');
+  RE_FINDING = new RegExp(`${NB}(?:${alt(keys.findings)})-\\d{2,4}${NA}`, 'g');
+  RE_OD = new RegExp(`${NB}OD-(?:${alt(keys.decisions)})?\\d{2,4}${NA}`, 'g');
   FINDING_KIND = new RegExp(`^(?:${alt(keys.findings)})-\\d+$`);
   RE_PR_REPO = new RegExp(`${NR}(${repos})(?: PR)? ?#(\\d+)${NA}`, 'g');
   RE_COMMIT = new RegExp(`${NR}(${repos}|main)@\`?([0-9a-f]{7,40})\`?${NA}`, 'g');
