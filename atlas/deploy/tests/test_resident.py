@@ -336,6 +336,39 @@ class TurnTest(ResidentTest):
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         self.assertEqual(self.lines("FAILED"), ["FAILED git ls-remote --heads exited 128"] * 4)
 
+    def test_a_daily_start_that_failed_and_is_not_due_any_more_is_no_failure(self):
+        def script(r):
+            look, prepare = self.p.look, self.p.prepare_generator
+            yield 995
+            self.p.look = self.p.prepare_generator = lambda *args: (_ for _ in ()).throw(PushError("cannot reach GitHub"))
+            yield 1300
+            self.assertEqual((r.failed, r.generator, self.store.pusher_status()["failures"] > 1), ({"look", "update"}, None, True))
+            self.p.look, self.p.prepare_generator = look, prepare
+            yield 700  # nothing changed
+            self.assertEqual((r.failed, self.store.pusher_status()["failures"], len(self.started)), (set(), 0, 1))
+
+        self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
+
+    def test_a_failure_with_an_image_that_was_taken_back_is_over(self):
+        def script(r):
+            probe, prepare = self.p.probe, self.p.prepare_generator
+            yield 1
+            self.p.probe = lambda token: {**probe(token), "commit": OTHER}
+            self.p.prepare_generator = lambda *args: (_ for _ in ()).throw(PushError("npm ci exited 1"))
+            yield 1300
+            self.assertEqual((r.failed, self.store.pusher_status()["failures"] > 1), ({"update"}, True))
+            self.p.probe, self.p.prepare_generator = probe, prepare
+            yield 700
+            self.assertEqual((r.failed, self.store.pusher_status()["failures"]), (set(), 0))
+            self.p.probe, self.errors = lambda token: {**probe(token), "commit": OTHER}, ["error: x"]
+            yield 700
+            self.assertEqual((r.rejected is None, self.store.pusher_status()["failures"] > 0), (False, True))
+            self.p.probe, self.errors = probe, []
+            yield 1300
+            self.assertEqual((r.rejected, self.store.pusher_status()["failures"]), (None, 0))
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
     def test_a_lock_another_has_for_an_hour_is_a_failure(self):
         def script(r):
             yield 1
@@ -661,6 +694,17 @@ class GeneratorsTest(ResidentTest):
 
         self.assertEqual(self.play(script, settings={"RENEW_EVERY": 1000}), 0, self.out.getvalue())
 
+    def test_a_bundle_of_an_old_schema_waits_for_the_update(self):
+        def script(r):
+            yield 1
+            seen, ours, r.pending, r.upload_at = r.seen, r.made.schema, True, self.clock()
+            for commit, schema, due in ((COMMIT, ours, True), (OTHER, ours, True), (OTHER, ours + 1, False), (COMMIT, ours + 1, True)):
+                r.seen = seen._replace(generator=commit, info={**seen.info, "schema": schema})
+                self.assertEqual(r.upload_due(), due, (commit, schema))
+            r.seen, r.pending = seen, False
+
+        self.assertEqual(self.play(script), 0, self.out.getvalue())
+
     def test_an_answer_of_another_version(self):
         self.faults = [{"errors": None}, {"leaves": None}]
         self.assertEqual(self.play(lambda r: iter([1, 605])), 0, self.out.getvalue())
@@ -731,6 +775,20 @@ class GeneratorsTest(ResidentTest):
 
         self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 6000}), 0, self.out.getvalue())
 
+    def test_with_a_change_to_make_it_is_part_of_that_update(self):
+        def script(r):
+            yield 5900
+            held = self.p.lock()  # a run by hand, which fetches the change
+            head = self.push("build two")
+            git("fetch", "--quiet", "origin", cwd=self.state / "repos" / "casxi-build")
+            yield 300
+            held.close()
+            yield 10
+            self.assertEqual((self.head(), len(self.asked), self.whys()), (head, 2, ["the first of this pusher", "the daily start"]))
+
+        self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 6000}), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), [])
+
     def test_the_new_one_waits_while_memory_is_short_for_three_days_at_most(self):
         short, asked = [2], []
 
@@ -770,6 +828,7 @@ class GeneratorsTest(ResidentTest):
                 head = change()
                 yield 10
                 self.assertEqual((self.head(), len(self.started), self.stopped), (head, started, stopped))
+            self.assertEqual(self.uploads(), 1)  # not one before each new generator
             head = change()
             yield 580
             self.assertEqual((self.head() == head, self.p.one_off), (False, 0))
@@ -1015,8 +1074,9 @@ class ReviewTest(ResidentTest):
             self.assertEqual(self.p.ran, [None])
             short[0] = 2
             tip = self.export()
+            r.failed.add("review")  # a start that failed
             yield 4 * HOUR
-            self.assertEqual((self.p.ran, len(self.lines("the review of the ledger is due and waits"))), ([None], 1))
+            self.assertEqual((self.p.ran, len(self.lines("the review of the ledger is due and waits")), r.failed), ([None], 1, set()))
             yield 21 * HOUR
             self.assertTrue(self.r.review is None or self.r.review.done.wait(20))
             self.assertEqual(self.p.ran, [None, tip])

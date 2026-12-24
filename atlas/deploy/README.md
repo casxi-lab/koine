@@ -925,8 +925,9 @@ below, again and again, with these differences:
   anew, by a run by hand too (`<state>/mirrors-id` is then another), as the old one has the removed mirror open and finds no
   object in it. A checkout without the file is run as in one run, at most every 10 minutes.
 - A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last. One
-  that waits is uploaded at once before a generator reads everything, for whatever reason. Before the upload it is checked as
-  below. After a start everything is read once; nothing is uploaded when the site has it.
+  that waits is uploaded at once before a generator reads everything, unless that is because the last one failed or took too
+  much memory. Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the
+  site has it.
 - `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
   left free for 5 seconds, or, after more than a minute, for as long as it was held, at most 10 minutes; and for 10 minutes
   when it was never free that long in the last half hour. So a run by hand, or what brings this checkout forward every five
@@ -954,9 +955,11 @@ below, again and again, with these differences:
   short: the peak is macOS's footprint of the process, with what is compressed or swapped out.
 - A failure is counted and reported as a failed run is, at most once in 10 minutes, and leaves `work/data` and the site as
   they are. A look at all the repositories and the server that fails counts though koine is read and uploaded meanwhile, and
-  so does `<state>/lock`, when another process has had it for an hour while something was due. A generator that ended or gave
-  no right answer is started anew at the next try, 10 minutes later, or, after two such failures in a row, passed over once
-  for the one-off command. A bundle with errors of the repositories is made again as soon as one of them changes.
+  so does `<state>/lock`, when another process has had it for an hour while something was due: a run by hand of more than
+  some 80 minutes, as when memory is short, brings up the site's banner, which goes when the run has ended. A generator that
+  ended or gave no right answer is started anew at the next try, 10 minutes later, or, after two such failures in a row,
+  passed over once for the one-off command. A bundle with errors of the repositories is made again as soon as one of them
+  changes.
 - Errors are not believed of a generator that did not read everything for that bundle: the log names the first, and at once,
   short of memory too, a new generator reads everything at the same commits. Without errors that bundle is kept, and the log
   says `the errors of the bundle before were the generator's own` and names the first five; only with errors is it a failure
@@ -967,7 +970,8 @@ below, again and again, with these differences:
   a day old it is done for known errors too, as the next item has no turn meanwhile.
 - Once in 24 hours, with nothing to do, a new generator reads everything at the same commits; if its bundle is another than
   the last one, the time it was made left out, the log names the files and the new one is kept and uploaded. While memory is
-  short (next item) this waits, with one line in the log, until the generator is 3 days old; then it goes before the updates.
+  short (next item) this waits, with one line in the log, until the generator is 3 days old; an update that is due by then is
+  made by the new one, and compared with nothing.
 - The review of the ledger (below) starts when it is due and nothing else is, and runs beside with `<state>/lock` free; it holds
   `<state>/review.lock`, while which nobody checks out another commit of the generator. While macOS says that memory is
   short (`kern.memorystatus_vm_pressure_level` is not 1) it waits. When the last one ended 24 hours ago it starts before the

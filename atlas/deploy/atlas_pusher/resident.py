@@ -60,8 +60,9 @@ process takes some 0.25 GB for the seconds in which it checks the bundle of an u
 Once a day (RENEW_EVERY), when there is nothing to do, a new generator reads everything at the same commits, and the bundle
 must be the one the old one gave: when it is not, the log names the files, and the new one's is kept and uploaded. While
 memory is short (memory_pressure, asked every LOOK when one of the two is due) this waits, and so does the review of the
-ledger. Both wait for the updates too, but not for ever: when the generator is RENEW_BY old, or the last review ended
-REVIEW_BY ago, they go first (`renewal_late`, `review_late`). The review then runs beside the updates, as always.
+ledger. Both wait for the updates too, but not for ever. When the last review ended REVIEW_BY ago the next goes first
+(`review_late`), and runs beside the updates, as always. When the generator is RENEW_BY old the daily start waits no longer,
+and an update due by then is made by the new one (`renewal_late`); its bundle, of other commits, is compared with none.
 """
 
 import calendar
@@ -457,7 +458,7 @@ class Resident:
             return
         if self.review_late():
             turn, given = self.attempt, ("review", self.start_review)
-        elif self.renewal_late():
+        elif self.renewal_late() and not self.wanted():  # else the update does it
             turn, given = self.attempt, ("update", self.renew)
         elif self.review_over() or self.update_due() or self.upload_due():
             turn, given = self.turn, ()
@@ -548,7 +549,11 @@ class Resident:
         self.seen = self.p.look(read_token(self.p.env), None)
         now = self.clock()
         self.look_at, self.look_all_at = now + self.LOOK, now + self.LOOK_ALL
-        if self.made is not None and self.rejected is None and not self.wanted():
+        at, there = self.at, self.made is not None and not self.wanted()
+        if there and self.rejected != (at.heads, at.ledger, at.generator, self.p.review_digest()):
+            self.rejected = None  # of commits nobody wants any more
+        if there and self.rejected is None:
+            self.failed.discard("update")  # what failed is not wanted any more either
             # Another bundle may have been put there since. When not, the one here may still have to go up: what the daily start
             # corrected is of the same commits as what is there. So only an upload ends that; it may be one too many.
             self.pending = self.pending or not self.on_site(self.at)
@@ -634,6 +639,10 @@ class Resident:
         else:
             atlas = self.generator.atlas
         self.at, self.resident = Ready(seen.generator, atlas, heads, ledger), (atlas / self.serve).is_file()
+        if self.renewal_late() and self.stale():  # at the new commits at once, not first at the old ones
+            self.upload_first()
+            self.stop_generator("the daily start")
+            p.prepare_generator(seen.generator)
         if cloned or self.stale():
             self.make(*(("the look", began) if since is None else ("the wake", since)), took)
         self.update_at = self.clock()
@@ -781,7 +790,7 @@ class Resident:
         return self.renewable() and not self.wanted() and not self.pending and self.day_old()
 
     def renewal_late(self):
-        """Whether the generator is RENEW_BY old. Not before an update that replaces it anyway."""
+        """Whether the generator is RENEW_BY old. Not when an update replaces it anyway."""
         return self.renewable() and self.clock() - self.started >= self.RENEW_BY and self.seen.generator == self.at.generator
 
     def renewable(self):
@@ -830,13 +839,19 @@ class Resident:
         except (OSError, ValueError, LookupError, TypeError):
             return 0
 
+    def waits(self):
+        """Whether a bundle waits for its upload. Not one of another schema than the server's when the server has another commit
+        too: the update to that takes its place."""
+        made, seen = self.made, self.seen
+        return self.pending and made is not None and (made.schema == seen.info.get("schema") or made.at.generator == seen.generator)
+
     def upload_due(self):
-        return self.pending and self.made is not None and self.clock() >= self.upload_at
+        return self.waits() and self.clock() >= self.upload_at
 
     def upload_first(self):
-        """Before everything is read, which can take hours: the bundle that waits for its ten minutes. Nothing waits for it when
-        that fails, and it stays when the server has another schema by now."""
-        if self.pending and self.made is not None and self.made.schema == self.seen.info.get("schema"):
+        """Before everything is read, which can take hours: the bundle that waits, also before its ten minutes are over; not
+        so when the last generator failed, as each one may. Nothing waits for the upload when it fails."""
+        if self.upload_due() or (self.waits() and not self.crashes):
             self.attempt("upload", self.upload)
 
     def upload(self):
@@ -871,6 +886,7 @@ class Resident:
             return False
         if parse_stamp(self.p.review_state().get("time")) is not None and self.memory_short():
             self.once(REVIEW_WAITS)
+            self.failed.discard("review")  # a start that failed is not due for now
             return False
         return True
 
