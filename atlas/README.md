@@ -4466,8 +4466,8 @@ day the states of that day. The label of a version (进行中, 已完成) is alw
   words, and the tasks and milestones it names (`scanRefs`; a range as its members). The records come from the bundle:
   the one that closed a task (`closingRecord`), the checkpoint record the gate was passed with (`gateRecord`).
 - The page does not say whether an item is met. An item is a sentence, often with conditions that are in no field of the
-  ledger or of a record, and its tasks being closed is not the same as its being met. The checkpoint record says it, item
-  by item, when the gate is passed; until then the page counts the closed tasks and links to the plan.
+  ledger or of a record, and its tasks being closed is not the same as its being met. The record the gate is passed with
+  says it, item by item; until then the page counts the closed tasks and links to the plan.
 
 Tests: `tests/site/dots.test.ts`, `tests/site/gate.test.ts`, `tests/site/board.test.ts` (the milestones of
 `liveAtlas`), `tests/site/project-version.test.ts` and `e2e/board.spec.ts` (both pages, with an event that comes while

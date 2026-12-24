@@ -1,6 +1,6 @@
 // 阶段门 of a version page: the items of the plan's gate as links (src/board/gate.ts; koine/0.4/A01/T00 D3): what each item
 // names, how many of those tasks are closed, and the records that closed them. Whether an item is met is not said here:
-// the checkpoint record says it when the gate is passed. The plan's text is fetched when the reader comes near.
+// the record the gate is passed with says it. The plan's text is fetched when the reader comes near.
 
 import { useMemo, useRef, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
@@ -41,7 +41,7 @@ export function GateSection({ version: v, plan, done }: { version: Version; plan
     <PageSection
       id="gate"
       title="阶段门"
-      description="只列链接；是否满足，过门时写进检查点记录"
+      description="只列链接；是否满足，过门时写进记录"
       actions={heading ? <TimelineLink to={entityHref(plan.id, { anchor: heading.anchor })}>计划原文</TimelineLink> : undefined}
     >
       <div ref={box} data-testid="gate" className="flex min-w-0 flex-col gap-3">
@@ -49,7 +49,7 @@ export function GateSection({ version: v, plan, done }: { version: Version; plan
           <p className="text-[13px] text-ink-2">
             已过门，见 <EntityLink id={passed.id} /> {passed.day && <span className="tabular text-ink-3">{passed.day}</span>}
           </p>
-        ) : done && <Muted>这一版的任务都已关闭，没有检查点记录。</Muted>}
+        ) : done && <Muted>这一版的任务都已关闭，没找到过门记录。</Muted>}
         {!heading ? <Muted>计划里没有阶段门一节。</Muted>
           : near && !items && text.status !== 'loading' ? <Muted>计划的正文读不到，见计划原文。</Muted>
             : !items ? <div aria-busy={near}><Skeleton className="h-64 rounded-xl" /></div>

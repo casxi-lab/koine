@@ -184,7 +184,7 @@ test('version page: its tasks in progress, a dot for each task and the links of 
   const gate = page.getByTestId('gate');
   await gate.scrollIntoViewIfNeeded();
   await expect(gate.locator('[data-gate-item]')).toHaveCount(3);
-  await expect(page.locator('#gate')).toContainText('只列链接；是否满足，过门时写进检查点记录');
+  await expect(page.locator('#gate')).toContainText('只列链接；是否满足，过门时写进记录');
   await expect(gate).not.toContainText('满足');
   const item = (n: number) => gate.locator(`[data-gate-item="${n}"]`);
   await expect(item(1)).toContainText('点名 3 个任务，已关闭 2 个');
