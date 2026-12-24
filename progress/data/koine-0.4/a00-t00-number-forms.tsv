@@ -1,0 +1,23 @@
+no	area	location	reads	now	after
+1	规格页	koine@32510f13:docs/governance/metadata.md:27	“引用的写法”表的发现一行	2–3 位数字	2–4 位数字，不补零、最少两位的写法不变；例格加一个四位的号
+2	规格页	koine@32510f13:docs/governance/metadata.md:28	同表的负责人决定项一行	2–3 位数字	同上
+3	规格页	koine@32510f13:docs/governance/metadata.md:491	事件表 `decision.open` 的“守卫的要点”一格	没有写 `number-form`	补一句：手写的号要照规定的写法，不合的以 `number-form` 拒绝
+4	规格页	koine@32510f13:docs/governance/metadata.md:537	发现的事件表 `finding.open` 的“守卫”一格	没有写 `number-form`	同上
+5	规格页	koine@32510f13:docs/governance/metadata.md:540	同表 `finding.transfer` 的“守卫”一格（补录的对方新号 `to_id`）	没有写 `number-form`	同上
+6	抽取器	koine@32510f13:atlas/extractor/spec-gate.ts:546	值类型“发现编号”	2–3 位	2–4 位
+7	抽取器	koine@32510f13:atlas/extractor/spec-gate.ts:550	值类型“决定编号”	2–3 位	2–4 位
+8	抽取器	koine@32510f13:atlas/extractor/record-gate.ts:162	记录头中的发现编号	2–3 位	2–4 位
+9	抽取器	koine@32510f13:atlas/extractor/lib/vocab.ts:95	词表的发现编号	2–3 位	2–4 位
+10	抽取器	koine@32510f13:atlas/extractor/lib/vocab.ts:96	词表的决定编号	2–3 位	2–4 位
+11	抽取器	koine@32510f13:atlas/extractor/lib/vocab.ts:127	没有归档的项目的发现编号	2–3 位	2–4 位
+12	抽取器	koine@32510f13:atlas/extractor/lib/vocab.ts:128	没有归档的项目的决定编号	2–3 位	2–4 位
+13	抽取器	koine@32510f13:atlas/extractor/lib/vocab.ts:137	归档项目的决定编号	2–3 位	2–4 位
+14	抽取器	koine@32510f13:atlas/extractor/lib/three-cells.ts:598	前提引用 `isPrerequisiteRef` 的决定编号	2–3 位	2–4 位
+15	抽取器	koine@32510f13:atlas/extractor/lib/three-cells.ts:850	前提引用解析出的决定编号	2–3 位	2–4 位
+16	抽取器	koine@32510f13:atlas/extractor/timeline.ts:238	时间线的决定编号	2–3 位	2–4 位
+17	抽取器	koine@32510f13:atlas/extractor/sources/status.ts:278	状态页的发现编号	2–3 位	2–4 位
+18	抽取器	koine@32510f13:atlas/extractor/sources/front-matter.ts:176	YAML 头的发现编号	2–3 位	2–4 位
+19	抽取器	koine@32510f13:atlas/extractor/sources/front-matter.ts:177	YAML 头的决定编号	2–3 位	2–4 位
+20	抽取器	koine@32510f13:atlas/extractor/sources/citations.ts:57	已知引文清单的 `dd` 列	2–3 位	2–4 位
+21	共用与站点	koine@32510f13:atlas/shared/ids.ts:175	正文中的发现编号（抽取器与站点各页都用）	2–3 位	2–4 位
+22	共用与站点	koine@32510f13:atlas/shared/ids.ts:176	正文中的决定编号（同上）	2–3 位	2–4 位
