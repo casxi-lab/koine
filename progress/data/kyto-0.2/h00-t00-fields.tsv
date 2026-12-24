@@ -1,0 +1,77 @@
+item	origin	format	key	decision	note	source	needed_by	without_it
+D1	baseline	板型描述	boot_methods	纳入	name、delivery、marker、mode、signals、release；底稿的 needs_write 不要，会写的载荷由文件名拦下	底稿	-	-
+D2	baseline	板型描述	cold_boot.order 的 set_signals	纳入	底稿名 set_controls	底稿	-	-
+D3	baseline	板型描述	signals	纳入	name、low、high、required、sources	底稿	-	-
+D4	baseline	板型描述	identity 的新字段与读法 record	纳入	整个字段列或不列	底稿	-	-
+ID1	baseline	身份记录	module.part	纳入	内存、eMMC、无线由订货号表示	底稿；ADR-0041 第 303 行	-	-
+ID2	baseline	身份记录	模块 EEPROM 与制造版本	已有键	eeprom_version、manufacturing_version、min_boot_version	底稿；ADR-0041 第 303 行	-	-
+ID3	baseline	身份记录	eeprom_config.hmac_sha256	纳入	普通摘要可被逐个猜出，不用	底稿；krepi 答复第 5 条	-	-
+ID4	baseline	身份记录	carrier.name、carrier.revision	纳入	换载板算另一套实物	底稿；ADR-0041 第 303 行	-	-
+ID5	baseline	身份记录	core.revision	纳入	没有 kyto 核心的载板写 none	底稿；ADR-0041 第 303 行	-	-
+ID6	baseline	身份记录	antenna	纳入	只记接了什么	底稿；ADR-0041 第 303 行	-	-
+ID7	baseline	身份记录	storage.emmc、storage.sd	纳入	-	底稿；krepi 答复第 5 条	-	-
+ID8	baseline	身份记录	EEPROM_nWP 的状态	纳入，换位置	是接线状态，写在实例配置的 board_state	底稿；ADR-0041 第 303 行	-	-
+ID9	baseline	身份记录	无线是否关闭	纳入，换位置	同上	底稿；ADR-0041 第 303 行	-	-
+ID10	baseline	身份记录	板修订码、SoC 步进	已有键	revision_code、soc_stepping	底稿	-	-
+ID11	baseline	身份记录	序列号、OTP 身份	拒绝	能认出实验台	底稿	-	-
+I1	baseline	实例配置	角色 input、capture、boot_control	纳入	都可省	底稿	-	-
+I2	baseline	实例配置	各设备的 firmware	纳入	version、sha256	底稿；krepi 答复第 5 条	-	-
+I3	baseline	实例配置	供电测量的仪器	纳入	拆成 devices.meters（仪器）与 meters（用法）：一块表可有两个量程，也可就是断电确认的那块	底稿	-	-
+I4	baseline	实例配置	devices.inventory_sha256	纳入	-	底稿	-	-
+I5	baseline	实例配置	board_state	纳入	signal、set_by、stated；手工给的是声明，不是读数	底稿	-	-
+I6	baseline	实例配置	capture	纳入	含 ready_timeout_ms；延迟改写成最小与最大两个界	底稿	-	-
+I7	baseline	实例配置	input	纳入	-	底稿	-	-
+I8	baseline	实例配置	新角色的 local 表与 bind	纳入	绑定的设备不在时记实验台故障，不发电源命令	底稿	-	-
+P1	baseline	运行计划	boot_method	纳入	底稿名 boot	底稿	-	-
+P2	baseline	运行计划	regions	纳入	按采集到的帧的像素	底稿	-	-
+P3	baseline	运行计划	条目的 board_state	纳入	与实例不符是输入错误	底稿	-	-
+P4	baseline	运行计划	步骤 inject	纳入	按下、释放、按住、全部释放	底稿	-	-
+P5	baseline	运行计划	inject 的 page	纳入	缺省键盘页	底稿	-	-
+P6	baseline	运行计划	步骤 expect_region	纳入	exact、pattern、tolerance 三种比较；since、max_latency_ns	底稿；任务行 D1	-	-
+P7	baseline	运行计划	步骤 expect_change	拒绝	光标一闪就通过；要“没有变化就失败”，写期望画面已够	底稿写纳入，核对后改	-	-
+P8	baseline	运行计划	inject 的 trace	纳入	每行只归一步	底稿；krepi 答复第 5 条	-	-
+P9	baseline	运行计划	measure	纳入	-	底稿	-	-
+P10	baseline	运行计划	force_eeprom_read	拒绝	写在 config.txt 里，载荷摘要已冻结它	底稿	-	-
+P11	baseline	运行计划	variant	拒绝	由身份记录推出	底稿	-	-
+E1	baseline	收据	事件 set_signal	纳入	底稿名 control；只说命令已发出	底稿	-	-
+E2	baseline	收据	事件 attach、detach	纳入	confirmed、starts、injector_ns	底稿	-	-
+E3	baseline	收据	事件 inject	纳入	发出与取走两个时刻、取走结果、注入器原始时刻、USB 走到哪一步	底稿；任务行 D1	-	-
+E4	baseline	收据	bench.devices	纳入	-	底稿	-	-
+E5	baseline	收据	inputs.instance.format_version	纳入	-	底稿	-	-
+E6	baseline	收据	parameters 的 board_state、meters、capture、input	纳入	-	底稿	-	-
+E7	baseline	收据	inputs.pictures	纳入	底稿名 references	底稿	-	-
+E8	baseline	收据	冷启动的 boot_method	纳入	USB 载入程序的来源与提交写在 bench.devices 的 firmware	底稿	-	-
+E9	baseline	收据	冷启动的 display	纳入	frames、lost、looks	底稿	-	-
+E10	baseline	收据	steps 的 inject_events、trace、region	纳入	基线、匹配帧、期望值与实际值、时延区间	底稿；kosmo 答复第 5 条	-	-
+E11	baseline	收据	measurements	纳入	-	底稿	-	-
+E12	baseline	收据	series	纳入	另加 count、unrecorded	底稿	-	-
+E13	baseline	收据	上电到各标记的时间	不加键	两个时刻都已有	底稿	-	-
+E14	baseline	收据	实际交付的设备树与 overlay 的摘要	不加键	payload.files 与 boot_files 已有	底稿	-	-
+E15	baseline	收据	被测系统自己记录的原文	不加键	原文就在串口记录里	底稿	-	-
+E16	baseline	收据	日期与时刻	拒绝	收据不含时刻	底稿	-	-
+E17	baseline	收据	USB 序列号与插口号	拒绝	只记按什么绑定	底稿	-	-
+E18	baseline	收据	换算到别的时钟	不加键	只有一个时钟	底稿	-	-
+V1	baseline	公开版	内嵌第 2 版收据	纳入	第 1 版收据也可装，照第 1 版规则	底稿	-	-
+V2	baseline	公开版	画面的像素遮去	纳入	-	底稿	-	-
+V3	baseline	公开版	由像素算出的摘要与读数遮去	纳入	底稿只遮不相符的；相符的也多半不在计划里，一律遮	底稿，核对后放宽	-	-
+V4	baseline	公开版	计划的参考图保留	纳入	不替换也不搜	底稿	-	-
+X1	added	六种格式	各自冻结；两版可以混用	纳入	第 1 版收据按第 1 版规则重判	底稿总则 R1–R5；格式页第 1 版规则	krepi（旧计划与旧收据照用）；任务行 D2、D4	第 1 版计划不能与第 2 版收据同用，krepi 要跟着改；CM5 一侧的格式会被 Pi 5 的第一份收据一起冻结
+X2	added	共用	能力名词表	纳入	八个名字，有版本，只加不改；由别的键推出	任务行 D1；krepi 答复第 5 条	任务行 D1；krepi 的回归清单	两边各叫各的名字，条目派不到合适的实验台
+X3	added	收据	bench.capabilities	纳入	-	任务行 D1	任务行 D1；krepi	收据里看不出当时的实验台能做什么
+X4	added	运行计划	条目自报所需能力	拒绝	由别的键全能推出，写了反而会不一致	核对	没有使用方	没有损失：需要什么能力由别的键推得出
+X5	added	运行计划	system_log	纳入	每几次按键导出一次，缺省 20	任务行 D1；kosmo 答复第 5 条	任务行 D1；kosmo 答复第 5 条	被测系统的记录只存 256 条，不停下导出就会丢
+X6	added	收据	observations.system_logs 与事件 log_request	纳入	起止位置；没有写 null	任务行 D1	任务行 D1；kosmo 答复第 5 条	D1 点名的起止位置没有地方写；工具发出的字节在收据里漏记
+X7	added	运行计划	pictures	纳入	E7 的来源	由 P6 的 tolerance 推出	P6 的 tolerance；无损鉴定（H01/T02 D4）	容差比较没有参考图，无损也证明不了
+X8	added	运行计划	after 可省、wait_ms、步骤上限 1000	纳入	一次冷启动要采 100 个样本以上	kosmo 答复第 5 条	krepi 0.2 的时延测量；kosmo 答复第 5 条	每条目至多 100 步，一次冷启动按不满 100 次；按键间隔不能逐次变
+X9	added	运行计划	after_failed_step	纳入	一个样本失手不必丢掉后面的	kosmo 答复第 5 条（超时计入）	kosmo 答复第 5 条（超时计入样本）	一次没认出画面就结束冷启动，后面的样本全丢，算不出 p95
+X10	added	收据	事件 await_region	纳入	不记它，超时就不能从收据重判	任务行 D3	任务行 D3（重判为自身）	超时从一个没有记录的时刻算起，重判判不了
+X11	added	收据	事件 capture_ready、display_signal	纳入	分得开“没有信号”与“画面不对”	krepi 答复第 5 条	H01/T02 D5（无信号判实验台故障）；krepi 答复第 5 条	“没有信号”与“画面不对”在收据里一样
+X12	added	实例配置与收据	角色 usb_loader 与事件 usb_load	纳入	分得开“没交出去”与“没起来”	底稿 E8 的延伸；0.2 要远程选启动方式	H02/T02 D4（远程选 USB 启动各 10 次）	载荷没有交出去与板子没有起来，在收据里一样
+X13	added	收据	事件 delivery_ready	纳入	上电前核对 TFTP 通过时留痕	0.2 的 TFTP 核对规则要用	H00/T02 D2（上电前核对 TFTP）	核过而服务在听，收据里没有痕迹
+X14	added	收据	结束原因 step_failed、look_limit	纳入	封闭词表，以后加要升版	由 P6、E9 推出	P6、E9	步骤没有超时就失败时，结束原因没有合适的词；词表是封闭的，以后加要升版
+X15	added	收据	新检查的名字与结局	纳入	规则名以后可改，不升版	任务行 D3	任务行 D3；krepi 的判定	新情形各算被测板失败还是实验台故障，两边各猜各的
+X16	added	公开版	公开版不再重判	写明	遮过之后行式与读数都不全	0.2 的离线重判要用	H00/T03 D3	只是一句说明，不加键
+X17	added	收据	事件 edge（标定用的电平翻转）	拒绝	标定结果存成实验台的记录，收据只引摘要	核对	没有使用方	没有损失：标定结果另存一份记录；真要写进收据，第一份第 2 版收据入库之前还可以加
+X18	added	身份记录	模块的逐块称呼	拒绝	换模块由硬件清单的摘要看出	核对	没有使用方	没有损失：硬件清单的摘要已随换模块而变
+X19	added	运行计划	结构相似度	拒绝	要用小数，两台机器未必一致	底稿第 3.6 节	没有使用方	没有损失：tolerance 已够用
+X20	added	运行计划与收据	温度、稳态条件与测量门限	拒绝	0.2 没有这类设备，测量不参加判定	核对	没有使用方（目标全集 0.3）	没有损失；以后要用时另升版
