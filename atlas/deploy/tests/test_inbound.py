@@ -685,6 +685,20 @@ class Kept(InboundCase):
         s.deliver("check_run", payload("check_run", check(4, D), repo=OTHER))
         self.assertEqual(origins()[4], "unknown")
 
+    def test_the_last_checks_of_a_head_that_moved_on(self):  # row 20
+        s = self.start()
+        for n, kind, first, moved in ((10, "push", push(A), push(B, before=A, at=NOON)),
+                                      (20, "pull_request", pull(1, C), pull(1, D, updated=ELEVEN))):
+            with self.subTest(kind):
+                head = I.row_of(kind, REPO, first).ref
+                s.deliver(kind, payload(kind, first))
+                s.deliver("check_run", payload("check_run", check(n + 1, head)))
+                s.deliver(kind, payload(kind, moved))
+                s.deliver("check_run", payload("check_run", check(n + 2, head)))
+                s.deliver("check_run", payload("check_run", check(n + 3, head), repo=OTHER))  # it says nothing there
+                self.assertEqual({r["id"]: r["origin"] for r in s.rows("check_run") if r["head"] == head},
+                                 {n + 1: "own", n + 2: "own", n + 3: "unknown"})
+
     def test_a_check_or_a_review_before_its_pull_request(self):  # row 20
         for value, origin in ((pull(1, A), "own"), (fork(1, A), "fork")):
             with self.subTest(origin), tempfile.TemporaryDirectory() as tmp:
@@ -1027,6 +1041,54 @@ class Failing(InboundCase):
         s = self.start()
         self.assertEqual((s.table, s.cursor, s.rows(), s.logs), (*before, []))
 
+    def test_a_good_file_that_cannot_be_opened_stays(self):
+        s = self.start()
+        s.deliver("push", payload("push", push()))
+        before = s.table, s.cursor, s.rows()
+        s.stop()
+        good = s.file.read_bytes()
+        for name in ("BUSY", "LOCKED", "FULL", "CANTOPEN", "PERM", "READONLY", "IOERR", "IOERR_SHMSIZE", "NOMEM"):
+            with self.subTest(name):
+                e = sqlite3.OperationalError("not the file's fault")
+                e.sqlite_errorcode, e.sqlite_errorname = getattr(sqlite3, f"SQLITE_{name}"), f"SQLITE_{name}"
+                with mock.patch.object(I.sqlite3, "connect", side_effect=e):
+                    s = self.start()
+                self.assertEqual(s.logs, [f"inbound: the run table cannot be opened (SQLITE_{name})"])
+                self.assertEqual((s.wait().status, s.file.read_bytes() == good), (503, True))
+                s.clock.t += I.RETRY
+                self.assertEqual((s.table, s.cursor, s.rows()), before)
+                s.stop()
+
+    def test_an_index_that_is_damaged(self):
+        s = self.start()
+        s.deliver("check_run", payload("check_run", check()))
+        table = s.table
+        s.stop()
+        with contextlib.closing(sqlite3.connect(s.file)) as db:
+            size, = db.execute("PRAGMA page_size").fetchone()
+            root, = db.execute("SELECT rootpage FROM sqlite_master WHERE name = 'rows_expires'").fetchone()
+        data = bytearray(s.file.read_bytes())
+        # The index's one page, now with no entry: well formed, and not what the table says.
+        data[(root - 1) * size:root * size] = b"\x0a\0\0\0\0" + (size & 0xffff).to_bytes(2, "big") + bytes(size - 7)
+        s.file.write_bytes(data)
+        s = self.start()
+        self.assertNotEqual(s.table, table)
+        self.assertEqual(s.deliver("check_run", payload("check_run", check())).value["changed"], 1)
+
+    def test_what_is_answered_is_on_the_disk(self):
+        s = self.start()
+        settings = [s.runs._db.execute(f"PRAGMA {name}").fetchone()[0] for name in ("journal_mode", "synchronous")]
+        self.assertEqual(settings, ["wal", 2])  # 2: FULL
+
+    def test_two_servers_on_one_file(self):  # while one takes over from the other
+        s = self.start()
+        with contextlib.closing(I.Runs(s.file, now=s.now)) as other:
+            s.deliver("check_run", payload("check_run", check(1)))
+            other.fill([I.row_of("check_run", REPO, check(2))])
+            s.deliver("check_run", payload("check_run", check(3)))
+        self.assertEqual(s.asked("SELECT key, cursor FROM rows ORDER BY key"), [(1, 1), (2, 2), (3, 3)])
+        self.assertEqual([r["id"] for r in s.wait(f"?table={s.table}&after=1").value["rows"]], [2, 3])
+
     def test_a_file_that_cannot_be_made(self):
         (self.root / "volume" / I.FILE / "x").mkdir(parents=True)
         s = self.start(ledger=Memory())
@@ -1114,6 +1176,20 @@ class Strangers(InboundCase):
         s.clock.t += I.READ_SECONDS
         c.sendall(b"h")
         self.assertEqual(rest_of(c), b"")
+
+    def test_headers_without_an_end(self):
+        s = self.start()
+        # Each as much as the server takes and not a byte more, so that its answer is not lost in a reset.
+        first = b"POST /github HTTP/1.1\r\n"
+        lines = b"".join(b"x: " + b"x" * 1019 + b"\r\n" for _ in range(I.MAX_HEAD >> 10))
+        self.assertIn(b" 431 ", rest_of(s.connect((first + lines)[:I.MAX_HEAD])))
+        self.assertIn(b" 414 ", rest_of(s.connect(b"GET /" + b"x" * ((64 << 10) - 4))))
+        self.assertEqual(s.deliver("push", payload("push", push()), **{"X-Other": "x" * 60000}).status, 202)
+
+    def test_what_strangers_can_make_the_server_hold(self):
+        s = self.start()
+        self.assertEqual((s.hooks._free._value, s.inbound._slots._value), (I.CONNECTIONS, I.READERS))
+        self.assertLessEqual(I.CONNECTIONS * I.MAX_HEAD + I.READERS * I.MAX_DELIVERY, 24 << 20)
 
     def test_too_many_bodies_at_once(self):
         s = self.start(readers=1, slot_seconds=0)

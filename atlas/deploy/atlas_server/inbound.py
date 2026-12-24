@@ -28,6 +28,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
+from http.client import LineTooLong
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import NamedTuple
@@ -55,6 +56,7 @@ RETRY = 5  # seconds before a table that cannot be used is opened again, and the
 # The hooks port is the one a stranger can reach. GitHub ends a delivery after 10 seconds, so a request that
 # has not arrived in 8 is of no use to anyone, and 2 are left for the write and the answer.
 READ_SECONDS = 8  # for the request line, the headers and the body together, from the connection on
+MAX_HEAD = 80 << 10  # the request line and the headers; the library alone would hold 6 MiB of them, and parse them
 ANSWER_SECONDS = 5  # for a client that does not take its answer
 READERS = 8  # bodies held at once, so 16 MiB at most
 SLOT_SECONDS = 3  # a body waits this long for its turn; what is left of READ_SECONDS is enough to read it
@@ -273,8 +275,16 @@ class _Damaged(Exception):
     pass
 
 
+# What SQLite says of a file that is no run table; SQLITE_ERROR for one that is a database but not as SCHEMA makes it.
+DAMAGE = (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB, sqlite3.SQLITE_ERROR)
+
+
 def _code(e):
     return (getattr(e, "sqlite_errorcode", None) or 0) & 0xFF  # an extended code carries the primary one there
+
+
+def _name(e):
+    return getattr(e, "sqlite_errorname", None) or type(e).__name__
 
 
 class _Change:
@@ -330,15 +340,17 @@ class _Change:
     def _origin(self, kind, repo, ref):
         """Whose a check or a review is, by the rows of its repository; "unknown" is never taken for its own."""
         if kind == REVIEW:
-            pulls = self.db.execute("SELECT value FROM rows WHERE kind = ? AND repo = ? AND key = ?",
-                                    (PULL, repo, int(ref))).fetchall()
-        else:
-            if self.db.execute("SELECT 1 FROM rows WHERE repo = ? AND ref = ? AND kind = ?",
-                               (repo, ref, HEAD)).fetchone():
-                return "own"
-            pulls = self.db.execute("SELECT value FROM rows WHERE repo = ? AND ref = ? AND kind = ?",
-                                    (repo, ref, PULL)).fetchall()
-        return max(("fork" if json.loads(v)["fork"] else "own" for v, in pulls), key=ORIGINS.index, default="unknown")
+            found = self.db.execute("SELECT kind, value FROM rows WHERE kind = ? AND repo = ? AND key = ?",
+                                    (PULL, repo, int(ref)))
+        else:  # by the commit: a head of main, pull requests, and its other checks
+            found = self.db.execute("SELECT kind, value FROM rows WHERE repo = ? AND ref = ?", (repo, ref))
+        origins = ["unknown"]
+        for of, text in found:
+            value = json.loads(text)
+            # A check that comes when the head has moved on finds only the checks before it that still know.
+            origins.append("own" if of == HEAD else value["origin"] if of == CHECK
+                           else "fork" if value["fork"] else "own")
+        return max(origins, key=ORIGINS.index)
 
     def _relabel(self, repo, kind, ref):
         origin = self._origin(kind, repo, ref)
@@ -353,8 +365,8 @@ class Runs:
     """The run table and those who wait on it: one connection, and one lock for the writes and the waits.
 
     `now`: the time in seconds, for what expires. `clock`: a clock that never goes back, for RETRY. `wait_hook`,
-    `waiter`: a wait's start and the wait itself (tests). It never raises at the start: a file that is damaged or
-    cannot be opened gives way to a new one, and when that fails too every call is Refused (503) and the file is
+    `waiter`: a wait's start and the wait itself (tests). It never raises at the start: a file that is damaged gives
+    way to a new one; one that cannot be opened for another reason stays, every call is Refused (503), and it is
     tried again every RETRY seconds.
 
     A commit is on the disk when it returns (`synchronous=FULL`, not NORMAL): a delivery answered 202 is not sent
@@ -425,6 +437,8 @@ class Runs:
             change = _Change(self._db, self._cursor, int(self.now()))
             try:
                 self._db.execute("BEGIN IMMEDIATE")
+                # From the file: while a new server takes over from an old one, both may write.
+                change.cursor, = self._db.execute("SELECT cursor FROM meta").fetchone()
                 for table in ("rows", "deliveries"):  # by index, so what is not due costs nothing
                     self._db.execute(f"DELETE FROM {table} WHERE expires <= ?", (change.now,))
                 yield change
@@ -490,15 +504,15 @@ class Runs:
             try:
                 self._connect()
             except (sqlite3.Error, _Damaged) as e:
-                if _code(e) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_FULL):
-                    raise  # nothing is wrong with the file
+                if not isinstance(e, _Damaged) and _code(e) not in DAMAGE:
+                    raise  # the disk, the rights, the descriptors or another process: the file may well be good
+                self.log(f"inbound: the run table is damaged ({_name(e)}); a new one takes its place")
                 for suffix in ("-wal", "-shm", ""):  # the file last: without it a log left behind belongs to nothing
                     Path(f"{self.path}{suffix}").unlink(missing_ok=True)
                 self._connect()
-                self.log(f"inbound: the run table could not be read ({type(e).__name__}); a new one takes its place")
         except (sqlite3.Error, OSError, _Damaged) as e:
             self._release()
-            self.log(f"inbound: the run table cannot be opened ({type(e).__name__})")
+            self.log(f"inbound: the run table cannot be opened ({_name(e)})")
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=2, isolation_level=None, check_same_thread=False)
@@ -509,7 +523,7 @@ class Runs:
                 first = f"INSERT INTO meta VALUES ('{secrets.token_hex(8)}', 0);"
                 db.executescript(f"BEGIN IMMEDIATE; {SCHEMA} {first} COMMIT;")
             if (db.execute("PRAGMA user_version").fetchone()[0] != VERSION
-                    or db.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"):
+                    or db.execute("PRAGMA integrity_check(1)").fetchone()[0] != "ok"):  # quick_check skips the indexes
                 raise _Damaged
             top = db.execute("SELECT id, cursor FROM meta").fetchall()
             if len(top) != 1:
@@ -543,7 +557,7 @@ class Runs:
             self._cond.notify_all()
         if not isinstance(e, sqlite3.Error):
             raise e
-        self.log(f"inbound: the run table failed ({getattr(e, 'sqlite_errorname', type(e).__name__)})")
+        self.log(f"inbound: the run table failed ({_name(e)})")
         if _code(e) == sqlite3.SQLITE_FULL:
             raise Refused(507, "the run table cannot be written: the disk is full") from None
         raise Refused(503, UNUSABLE) from None
@@ -772,13 +786,14 @@ def failure(e, where, log):
 
 
 class _Timed(io.RawIOBase):
-    """What a socket sends until `seconds` from now. A timeout for each read alone would let a client go on for
-    ever, one byte at a time."""
+    """What a socket sends until `seconds` from now, and no more than `room` bytes of it. A timeout for each read
+    alone would let a client go on for ever, one byte at a time."""
 
-    def __init__(self, sock, clock, seconds):
+    def __init__(self, sock, clock, seconds, room):
         self._sock = sock
         self._clock = clock
         self._until = clock() + seconds
+        self.room = room
 
     def readable(self):
         return True
@@ -787,8 +802,12 @@ class _Timed(io.RawIOBase):
         left = self._until - self._clock()
         if left <= 0:
             raise TimeoutError
+        if not self.room:
+            raise LineTooLong("request")  # the library answers it with a 431
         self._sock.settimeout(left)
-        return self._sock.recv_into(buffer)
+        n = self._sock.recv_into(memoryview(buffer)[:self.room])
+        self.room -= n
+        return n
 
 
 class _HooksServer(ThreadingHTTPServer):
@@ -832,7 +851,7 @@ def hooks_server(base, inbound, bind, port):
         def setup(self):
             super().setup()
             self.rfile.close()
-            self.rfile = io.BufferedReader(_Timed(self.connection, inbound.clock, READ_SECONDS))
+            self.rfile = io.BufferedReader(_Timed(self.connection, inbound.clock, READ_SECONDS, MAX_HEAD))
 
         def send(self, *args, **kw):
             self.connection.settimeout(ANSWER_SECONDS)  # reading left it at what remained of READ_SECONDS
@@ -858,6 +877,7 @@ def hooks_server(base, inbound, bind, port):
         def do_POST(self):
             if self.path.partition("?")[0] != HOOK:
                 return self.refuse()
+            self.rfile.raw.room = MAX_DELIVERY  # the headers are in; receive() reads no more than Content-Length
             try:
                 value = inbound.receive(self.headers, self.rfile)
             except ConnectionError:

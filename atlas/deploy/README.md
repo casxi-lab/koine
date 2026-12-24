@@ -145,7 +145,8 @@ backfill of the run table.
 `atlas_server/inbound.py` keeps what GitHub says of pull requests, checks, reviews and the head of
 `main` in the run table. The rows come from GitHub's webhook on a port of its own (8082) and from a
 backfill that reads the REST API and posts to port 8081; either is enough to fill the table. Nothing here
-reads or writes the ledger, and none of it can stop the pages, the uploads or the ledger.
+reads or writes the ledger, and what strangers can make port 8082 hold is bounded (64 connections with 80 KiB
+of headers each, and eight bodies), so that it does not stop the pages, the uploads or the ledger.
 
 ```sh
 python3 -m atlas_server serve … \
@@ -163,6 +164,7 @@ and the events `pull_request`, `check_run`, `push` and `pull_request_review`. Th
 
 | Request | Answer |
 |---|---|
+| the request line and the headers are over 80 KiB, or over 100 lines | `431` (a request line over 64 KiB: `414`) |
 | `X-Hub-Signature-256` missing or not `sha256=` and 64 lower-case hex digits | `401`, the body is not read |
 | no `Content-Length`, or chunked | `411` |
 | over 2 MiB | `413`, the body is not read |
@@ -178,7 +180,8 @@ and the events `pull_request`, `check_run`, `push` and `pull_request_review`. Th
 | the table cannot be written | `503` with `Retry-After: 5`, `507` when the disk is full; the id is not stored, so a redelivery counts |
 
 At most 64 connections are open at once; one more is closed without an answer. No answer and no log line
-repeats a word of the request, and the same refusal is logged once a minute, with the number left out.
+repeats a word of the request, and the same refusal is logged once a minute, with the number left out. An
+answer to a request that was not read to its end (`413`, `431`) may reach the sender as a closed connection.
 
 **Run table (`inbound.sqlite3`).** One row per object. A row that changes gets the next cursor.
 
@@ -191,30 +194,37 @@ repeats a word of the request, and the same refusal is logged once a minute, wit
 
 - **Whose it is.** A pull request is from a fork (`fork`) unless `head.repo` is its own repository. A check or
   a review has an `origin`: `own`, `fork` or `unknown`, by the pull request in the table with that head or
-  number; a check of the head of `main` is `own`. `unknown` is not to be taken for `own`. It is told anew
+  number; a check of the head of `main` is `own`, and so is one of a commit that has an `own` check already (the
+  head may have moved on before its last check comes). `unknown` is not to be taken for `own`. It is told anew
   when the pull request or the head arrives later, and is never taken back. Titles, texts and authors are
   not stored.
 - **Which version stays.** The later one by `updatedAt`, `submittedAt` or `committedAt`; of the same time, the
   last to arrive. A check does not go back from `completed` to `in_progress` to `queued`, and `merged` and
   `dismissed` are final. A delivered push also counts when it says that it moved the head in the table,
-  whatever the commits' times. When only a pull request's `updatedAt` changed, the cursor stays.
+  whatever the commits' times. When only a pull request's `updatedAt` changed, the cursor stays. GitHub's times
+  are whole seconds: of two deliveries of one second that arrive in the wrong order the older one stays, and a
+  backfill that asks with `ETag`s hears nothing of it (`304`). So the backfill has to ask without them, and send
+  what it gets, every ten minutes or so.
 - **What goes.** A check or a review 30 days after its last change, a pull request 30 days after its close, a
   delivery's id after 7 days. The cursor does not move for it.
-- **When it is lost.** A file that is damaged or cannot be read is replaced at the start, or while the server
-  runs, by an empty one with another `table` name; the log says so. The backfill sees the new name in its
-  answers and has to send everything again, also what GitHub says is unchanged. When no file can be made,
-  the paths of this section answer `503`, and it is tried again every 5 seconds.
+- **How large it gets.** 100,000 checks take about 50 MB.
+- **When it is lost.** A file that is damaged is replaced at the start, or while the server runs, by an empty one
+  with another `table` name; the log says so. The backfill sees the new name in its answers and has to send
+  everything again, also what GitHub says is unchanged. A file that cannot be opened for another reason (a full
+  disk, no right to read it) stays as it is; the paths of this section answer `503`, the log names SQLite's
+  error, and it is tried again every 5 seconds.
 
 **Its paths on the upload port (8081).** In the cluster they need their own Gateway routes, as the ledger's
 do.
 
 `POST /api/inbound/rows`, with the ledger token only (a server without a ledger answers `404`): the
 backfill. `{"rows": [{"kind": "pull_request", "repo": "example/one", "value": {…}}, …]}`, at most 500 rows
-and 1 MiB. `value` is GitHub's own object with its own field names; these are used, others are ignored:
+and 1 MiB. `value` is GitHub's own object with its own field names; these are used, others are ignored. Cut it
+to them before sending: 100 pull requests as GitHub gives them are over 1 MiB.
 
 | `kind` | From | Fields of `value` |
 |---|---|---|
-| `pull_request` | `GET /repos/{r}/pulls` | `number`, `state`, `draft`, `merged_at`, `merge_commit_sha`, `updated_at`, `closed_at`, `head.sha`, `head.ref`, `head.repo` (`null` or `full_name`), `base.repo.full_name` |
+| `pull_request` | `GET /repos/{r}/pulls?state=all` (the default leaves out the closed ones) | `number`, `state`, `draft`, `merged_at`, `merge_commit_sha`, `updated_at`, `closed_at`, `head.sha`, `head.ref`, `head.repo` (`null` or `full_name`), `base.repo.full_name` |
 | `check_run` | `GET /repos/{r}/commits/{sha}/check-runs` | `id`, `name`, `head_sha`, `status`, `conclusion`, `started_at`, `completed_at` |
 | `push` | `GET /repos/{r}/commits/main` | `sha`, `commit.committer.date` |
 | `pull_request_review` | `GET /repos/{r}/pulls/{n}/reviews`, without the `PENDING` ones | `id`, `pull_request_url`, `state`, `commit_id`, `submitted_at`, `author_association` |
