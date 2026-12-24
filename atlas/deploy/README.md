@@ -1019,12 +1019,13 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       goes on shows only in the processor time of the `node` process with `extractor/serve.ts`. Then come, in this order:
 
       - `generated in … s from the look (…): full (start: …)`: one or two minutes on a runner of the CI, up to seven with a
-        cold disk cache; on this machine while memory is short from half an hour to the time limit of three hours;
+        cold disk cache; on this machine four and six minutes at `memory pressure 2` and a load of 20 to 50 (2026-12-24), and
+        up to the time limit of three hours while memory is shorter;
       - `uploaded: stored …`, and the site shows the new commit;
       - at the next change of main or of the ledger, `generated in … s from the look (…): incremental; …`.
 
-   Good is: the third line within some seconds, or within minutes when it ends in `memory pressure 2` or `4`; `reused` far
-   above `read`; `at rest before` at 400 to 650 MB and not growing from day to day; and `<state>/failures.json` not there.
+   Good is: the third line within a minute (at the loads above half took 21 seconds or less, the slowest of 40 took 52), or
+   within minutes while much is swapped; `reused` far above `read`; `at rest before` at 400 to 650 MB and not growing from day to day; and `<state>/failures.json` not there.
    Not good, though the site stays right: every line `full`, whose cause it names (`start` each time: the generator ends
    between two updates; the line `starting a generator …` says why, `<state>/generator.log` more, and a line before when it
    `took … MB at its peak`, more than its limit); `one-off command` with an image that has `serve.ts`: one of the two twice

@@ -17,8 +17,9 @@ does so only when it gets this lock at once, and a run by hand takes it too, so 
 turn; after one longer than LONG for as long, at most UPLOAD_EVERY, and, when it was not free for SYNC in one piece for
 SYNC_EVERY, for SYNC. Both are ten minutes, more than the time between two of those tries, so one falls into the time after a
 turn of hours too; and a turn makes one bundle, or two when the first has errors (below): the daily start waits for a turn
-of its own. A bundle that waits for its upload goes up before everything is read, whatever that is for. <state>/review.lock
-is held while the review of the ledger runs, with <state>/lock free but for the updates of the site meanwhile.
+of its own. A bundle that waits for its upload goes up before everything is read, whatever that is for, also before its ten
+minutes are over, but not so early when the last generator failed or took more than PEAK. <state>/review.lock is held while
+the review of the ledger runs, with <state>/lock free but for the updates of the site meanwhile.
 
 The checkout may so go forward while an update or the review runs. Neither reads it: this process has loaded all of its
 modules at the start, and the generator and the review run from <state>/atlas, which only prepare_generator moves.

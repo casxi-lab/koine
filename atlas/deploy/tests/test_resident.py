@@ -789,6 +789,20 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 6000}), 0, self.out.getvalue())
         self.assertEqual(self.lines("FAILED"), [])
 
+    def test_after_a_wake_with_nothing_new_it_is_compared_as_every_day(self):
+        def script(r):
+            yield 5900
+            held = self.p.lock()  # until it is three days old
+            self.astray(r)
+            yield 300
+            r.bell.ring("casxi-build", self.clock())
+            held.close()
+            yield 700
+            self.assertEqual((len(self.asked), self.whys()), (2, ["the first of this pusher", "the daily start"]))
+            self.assertEqual((len(self.lines("the bundle of a new generator")), self.uploads()), (1, 2))
+
+        self.assertEqual(self.play(script, pressure=lambda: 2, settings={"RENEW_EVERY": 1000, "RENEW_BY": 6000}), 0, self.out.getvalue())
+
     def test_the_new_one_waits_while_memory_is_short_for_three_days_at_most(self):
         short, asked = [2], []
 
