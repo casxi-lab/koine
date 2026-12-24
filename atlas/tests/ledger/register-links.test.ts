@@ -1,0 +1,133 @@
+// The links of the findings and the decisions of a switched project, on the bundle the extractor writes of the
+// importer's samples (fixture-read.ts), resolved by the site's own code (koine/0.4/A05/T04 D1; 0.3's DD-502): every link
+// in their cells points at a file of the repository or an entry of the site, whether the row is read from the rendered
+// page of its stage or, once the project has left the stage, from the event's line; and so does each link of a
+// decision's page to its status page at the commit that added the row or changed its state. And the search shard of a
+// decision that names no task: its stage's (0.3's DD-505).
+//
+// The site modules are loaded by computed paths, as in the other site tests.
+
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Core, Finding, OwnerDecision, SearchManifest } from '../../shared/model.ts';
+import { extractSample } from '../lib/sample-tree.ts';
+import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan } from './fixture-read.ts';
+
+const LIMIT = { timeout: 300_000 };
+const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
+
+interface AtlasLike { repos: Map<string, unknown>; docs: Map<string, { path: string; created?: { t: string; commit: string } }> }
+type Row = Finding | OwnerDecision;
+type Src = { path: string; sha?: string } | undefined;
+const load = <T>(file: string) => import(/* @vite-ignore */ path.join(SRC, file)) as Promise<T>;
+// Before the fix: a row's own source, as the pages take it.
+const before = { cellSrc: (e: Row): Src => e.src, statusPageAt: (e: Row): string | undefined => e.src?.path };
+const site = async () => ({
+  ...before,
+  ...await load<{ buildAtlas(core: Core): AtlasLike }>('data/atlas.ts'),
+  ...await load<{ cellSrc(e: Row): Src; statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string }>): string | undefined }>('lib/ledger.ts'),
+  ...await load<{ askedSrc(e: OwnerDecision): Src }>('lib/entity.ts'),
+  ...await load<{ pathUrl(repo: string, sha: string | undefined, file: string, repos: unknown): string }>('lib/github.ts'),
+  ...await load<{ makeLinkRewriter(atlas: AtlasLike, docPath: string | undefined, repo: string, sha: string | undefined): (url: string, text?: string) => { href: string; internal: boolean } | undefined }>('components/markdown/MarkdownView.tsx'),
+});
+
+const START = '/progress/history/koine/2026-12-06-a05-t01-start.md', CLOSE = '/progress/history/koine/2026-12-05-a05-t00-close.md';
+/** What koine's ledger takes after the cutover: sinceCutover's, a finding and a decision without tasks whose cells hold each form of link. */
+const drafts = (cutover: string) => [
+  ...sinceCutover(cutover),
+  openFinding('DD-234', '低', `读数见 [表](/progress/data/koine-0.3/sample.tsv)，起因见 [关闭记录](${CLOSE}#负责人的决定)，另见 [本页](#已决定) 与 [DD-224](/progress/projects/koine-0.3.md#发现登记)`),
+  koineEvent('decision.open', 'OD-D292', { question: `照 [开工记录](${START}) 还是另定`, options: ['照开工记录', '另定'], tasks: [], criteria: [], asked_by: 'koine' }),
+  koineEvent('decision.answer', 'OD-D292', { answer: `照 [开工记录](${START})`, answered_by: 'owner', file: 'owner-answers.json', sha256: 'b'.repeat(64) }, { at: '2026-12-08T21:00:00Z' }),
+];
+
+interface Read { core: Core; out: string; rev: string }
+/** The bundle of `rev`, and where it is written. */
+async function read(r: ReadRepo, rev: string): Promise<Read> {
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'rl-')), 'data');
+  return { core: (await extractSample(r.work, rev, out)).core, out, rev };
+}
+const registers = (c: Core) => c.entities.filter((e): e is Row => (e.kind === 'finding' || e.kind === 'owner-decision') && e.project === 'koine');
+
+describe('the links of a switched project\'s findings and decisions (DD-502), and a decision\'s search shard (DD-505)', () => {
+  const r = new ReadRepo();
+  /** koine 0.3 read from its rendered page; then from the events, 0.4 its current stage. */
+  let current: Read, left: Read;
+  beforeAll(async () => {
+    const at = r.git('rev-parse', 'HEAD').trim();
+    const cutover = r.cutover('koine');
+    await exportKoine(r, at, cutover, '0.3', drafts(cutover));
+    current = await read(r, r.merge({ 'progress/data/koine-0.3/sample.tsv': 'id\tvalue\na\t1\n' }));
+    const next = instantiateKoine(r, '0.3', '0.4', stagePlan('0.4'));
+    await exportKoine(r, at, next, '0.4', drafts(cutover));
+    left = await read(r, r.merge({ 'docs/x.md': '# x\n' }));
+  }, LIMIT.timeout);
+  afterAll(() => r.remove());
+
+  const holds = (commit: string, file: string) => r.git('ls-tree', '--name-only', commit, '--', file).trim() === file;
+
+  /** Each link of the cells of koine's findings and decisions, and what it points at, by the site's code. */
+  async function links({ core, rev }: Read): Promise<{ id: string; url: string; to: string; found: boolean }[]> {
+    const s = await site();
+    const atlas = s.buildAtlas(core);
+    const ids = new Set(core.entities.map(e => e.id));
+    return registers(core).flatMap(e => {
+      const cells: [string | undefined, Src][] = e.kind === 'finding' ? [e.text, e.owner, e.sourceText].map(t => [t, s.cellSrc(e)])
+        : [...[e.question, e.concerns, e.recommendation].map((t): [string | undefined, Src] => [t, s.askedSrc(e)]), [e.decidedText, s.cellSrc(e)]];
+      return cells.flatMap(([text, src]) => [...(text ?? '').matchAll(/\[([^\]]*)\]\(([^()\s]+)\)/g)].flatMap(([, label, url]) => {
+        const to = s.makeLinkRewriter(atlas, src?.path, 'casxi-build', src?.sha)(url, label);
+        if (!to) return [];
+        const file = decodeURIComponent(to.href.split('#')[0]);
+        const blob = /\/blob\/([0-9a-f]{40})\/(.+)$/.exec(file);
+        const found = to.internal ? ids.has(file.slice('/e/'.length)) || holds(rev, file.slice('/e/'.length)) : blob !== null && holds(blob[1], blob[2]);
+        return [{ id: e.id, url, to: to.href, found }];
+      }));
+    });
+  }
+
+  it('every link of a cell points at a file of the repository, on the rendered page\'s rows and on the events\'', LIMIT, async () => {
+    for (const [b, from] of [[current, 'snapshot/koine-0.3/status.md'], [left, 'events/']] as const) {
+      expect(registers(b.core).find(e => e.id === 'DD-234')?.src?.path.startsWith(from)).toBe(true);
+      const all = await links(b);
+      expect(all.filter(l => !l.found)).toEqual([]);
+      // the four forms: a data file at main's commit, a record's heading, the page's own heading, and a finding's row (its entry)
+      expect(all.filter(l => l.id === 'DD-234').map(l => l.to)).toEqual([
+        `https://github.com/casxi-lab/koine/blob/${b.rev}/progress/data/koine-0.3/sample.tsv`,
+        `/e${CLOSE}#${encodeURIComponent('负责人的决定')}`, `/e/progress/projects/koine-0.3.md#${encodeURIComponent('已决定')}`, '/e/DD-224',
+      ]);
+      expect(all.filter(l => l.id === 'OD-D292').map(l => l.to)).toEqual([`/e${START}`, `/e${START}`]);
+    }
+  });
+
+  it('each step of a decision or a finding links its status page at a commit that holds the page', LIMIT, async () => {
+    const s = await site();
+    for (const b of [current, left]) {
+      const docs = [...s.buildAtlas(b.core).docs.values()];
+      const steps = registers(b.core).flatMap(e => [...(e.addedIn ? [e.addedIn] : []), ...(e.stateHistory ?? []), ...(e.removedIn ? [e.removedIn] : [])]
+        .map(x => ({ id: e.id, commit: x.commit, page: s.statusPageAt(e, x.t, docs) })));
+      expect(steps.length).toBeGreaterThan(10);
+      expect(steps.filter(x => x.page === undefined || !holds(x.commit, x.page))).toEqual([]);
+      // an imported row was on the page it was added to
+      const od = steps.find(x => x.id === 'OD-D274')!;
+      expect(r.git('show', `${od.commit}:${od.page}`)).toContain('| OD-D274 |');
+    }
+  });
+
+  it('a decision that names no task is in the shard of the stage whose register holds it', LIMIT, () => {
+    for (const [b, want] of [[current, { 'OD-D274': 'koine@0.3', 'OD-D292': 'koine@0.3' }], [left, { 'OD-D274': 'koine@0.3', 'OD-D292': 'koine@0.4' }]] as const) {
+      const { shards } = JSON.parse(readFileSync(path.join(b.out, 'search.json'), 'utf8')) as SearchManifest;
+      const groupOf = new Map(shards.flatMap(x => (JSON.parse(readFileSync(path.join(b.out, x.file), 'utf8')) as { id: string }[]).map(d => [d.id, x.group] as const)));
+      expect(Object.fromEntries(Object.keys(want).map(id => [id, groupOf.get(id)]))).toEqual(want);
+      expect(registers(b.core).filter(e => e.kind === 'owner-decision' && e.tasks.length === 0 && groupOf.get(e.id) === 'nostage').map(e => e.id)).toEqual([]);
+    }
+  });
+
+  it('no page of the site resolves the links of such a cell from the row\'s source', () => {
+    const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.tsx'));
+    const from = files.flatMap(f => [...readFileSync(path.join(SRC, f), 'utf8').matchAll(/<MarkdownView text=\{(\w+)\.(?:text|owner|sourceText|question|concerns|recommendation|decidedText)\b[^>]*? docPath=\{\1\.src\?\.path\}/g)].map(m => `${f}: ${m[0]}`));
+    // a criterion's text is its plan's
+    expect(from.filter(x => !x.includes('text={c.text}'))).toEqual([]);
+  });
+});
