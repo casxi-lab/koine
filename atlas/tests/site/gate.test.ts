@@ -79,6 +79,9 @@ describe('the records', () => {
       record('retag', '2026-12-24T09:00:00Z', { recordKind: 'checkpoint', tag: 'krepi@v0.1.0' }),
       record('tag', '2026-12-24T08:00:00Z', { recordKind: 'checkpoint', tag: 'krepi@v0.1.0' }),
       record('dev', '2026-12-24T10:00:00Z', { recordKind: 'checkpoint', tag: 'krepi@v0.1.0-dev.1' }),
+      record('other', '2026-12-24T11:00:00Z', { project: 'kosmo', dir: 'kosmo', recordKind: 'checkpoint', tag: 'kosmo@v0.1.0' }),
+      record('gate', '2026-12-23T09:00:00Z', { project: 'kyto', dir: 'kyto', recordKind: 'review', path: 'progress/history/kyto/2026-12-23-stage-gate-0.1-review.md' }),
+      record('page', '2026-12-24T11:00:00Z', { project: 'kyto', dir: 'kyto', recordKind: 'review', path: 'progress/history/kyto/2026-12-24-gate-0.1-review.md' }),
     ] as typeof core.entities,
   });
 
@@ -87,5 +90,11 @@ describe('the records', () => {
     expect(closingRecord(atlas, T(1))).toBeUndefined();
     expect(gateRecord(atlas, 'krepi', '0.1')?.id).toBe('retag');
     expect(gateRecord(atlas, 'koine', '0.1')).toBeUndefined();
+  });
+
+  it('of a project that sets no checkpoint: its gate record, and of each project its own', () => {
+    expect(gateRecord(atlas, 'kyto', '0.1')?.id).toBe('gate');
+    expect(gateRecord(atlas, 'kyto', '0.2')).toBeUndefined();
+    expect(gateRecord(atlas, 'kosmo', '0.1')?.id).toBe('other');
   });
 });

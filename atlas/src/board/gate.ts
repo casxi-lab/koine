@@ -1,6 +1,7 @@
 // The stage gate of a plan as a list of links (koine/0.4/A01/T00 D3): the items of the numbered list under the plan's
 // heading 阶段门, each with the tasks and milestones it names, and the records that closed a task or passed a gate. What
-// an item asks for is not read, and nothing here says whether it is met: only the checkpoint record says that.
+// an item asks for is not read, and nothing here says whether it is met: only the record the gate is passed with
+// says that.
 
 import type { EntityId, HistoryRecord, ProjectId } from '../../shared/model.ts';
 import { parseWorkId, scanRefs } from '../../shared/ids.ts';
@@ -93,6 +94,6 @@ export function closingRecord(atlas: Atlas, task: EntityId): HistoryRecord | und
   return by.get(task);
 }
 
-/** The checkpoint record a stage's gate was passed with; of a tag set again the one merged last. */
+/** The record a stage's gate was passed with (passesGate): its checkpoint record, of a tag set again the one merged last, or its gate record. */
 export const gateRecord = (atlas: Atlas, project: ProjectId, stage: string): HistoryRecord | undefined =>
   atlas.ofKind('record').filter(r => passesGate(r, project, stage)).sort(merged).at(-1);

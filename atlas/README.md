@@ -4487,7 +4487,8 @@ day the states of that day. The label of a version (进行中, 已完成) is alw
 - The gate's items are read from the text of the stage plan when the reader comes near (`gateItems`, `gate.ts`): the
   numbered list under the second-level heading that begins with 阶段门, and of each item its number, its lines, its first
   words, and the tasks and milestones it names (`scanRefs`; a range as its members). The records come from the bundle:
-  the one that closed a task (`closingRecord`), the checkpoint record the gate was passed with (`gateRecord`).
+  the one that closed a task (`closingRecord`), the record the gate was passed with (`gateRecord`: the
+  checkpoint record, or the gate record of a project that sets no checkpoint, as `closesStage` tells them).
 - The page does not say whether an item is met. An item is a sentence, often with conditions that are in no field of the
   ledger or of a record, and its tasks being closed is not the same as its being met. The record the gate is passed with
   says it, item by item; until then the page counts the closed tasks and links to the plan.
