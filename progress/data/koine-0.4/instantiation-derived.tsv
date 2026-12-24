@@ -1,0 +1,103 @@
+location	category	before	after	basis
+README.md:14	索引	“继续当前工作”一行的 koine 入口指 0.3 当前状态	指 0.4 当前状态	规则推出
+README.md:16	索引	“查看具体任务与依赖”一行指 koine 0.3 阶段，上一阶段 0.2	指 0.4 阶段，上一阶段 0.3	规则推出
+progress/README.md:15	索引	项目表 koine 一行链接 0.3 状态与 0.3 阶段计划	链接 0.4 状态与 0.4 阶段计划；工作状态一格仍写“见台账”；与台账生效表同一 PR	规则推出
+docs/governance/tracking.md:75	变更	台账生效表 koine 一行：0.3、台账	0.4、台账；抽取器与台账代理从合并起按 0.4 读	规则推出
+docs/governance/task-scoping.md:90	排序	TS-17 的 koine 一格：0.4 的初值为 3；项目会话也可以自己做任务	过门复核时由负责人改定为 6；0.4 起项目会话只协调，不做任务	OD-D681；OD-D685
+docs/decisions/0072-koine-atlas-control-console.md:18	变更	“后续变更”写到 2026-12-03 的 ADR-0076	加 2026-12-23 一条：每周用量、固定阈值不用、会话个数不设上限、一个任务一个会话、权限批复挑几类先问、网页推送与 App 再确认	OD-D682；OD-D683 第 3、4 题；OD-D684 第 1 题；固定阈值不用：设计定
+docs/decisions/0076-koine-ledger-task-board.md:26	变更	“后续变更”写到 2026-12-22 的 krino 接入	加 2026-12-23 一条：kamp 在 0.4 切换、“进度看板”按项目分行、时延的起点与用量的周期、四项推到任务里、规模	OD-D674；OD-D675；OD-D682；OD-D683 第 2 题；OD-D686 第 1、3 题；固定阈值不用、归档任务的批数：设计定
+docs/decisions/0079-koine-plan-page-columns.md:32	变更	“后续变更”写到 2026-12-23 的 kyto 0.2 实例化	加 2026-12-23 一条：0.4 的活动位数改定为 6、看板按项目分行、koine 的任务由另开的任务会话做	OD-D681；OD-D683 第 2 题；OD-D685
+docs/governance/tracking.md:114	变更	签名回答的引用写法在 0.4 实例化时定	由 `koine/0.4/G00/T00` 定	规则推出
+docs/governance/metadata.md:210	变更	`answers` 键：引用写法由 0.4 定，0.3 中不写	由 `koine/0.4/G00/T00` 定，定下之前不写	规则推出
+docs/governance/metadata.md:579	变更	“先停一下”：0.4 起是线上的运行标记	是任务会话上的运行标记，由 `koine/0.4/A02/T01` 做	ADR-0079 决策 15
+plans/koine.md:5	索引	页首：0.1–0.3 各以阶段计划与状态页为准，0.4 及以后以目标全集为准；链接 0.3 的实例化记录	0.1–0.4 各以阶段计划与状态页为准，0.5 及以后以目标全集为准；链接 0.4 的实例化记录；写明 0.3、0.4 的状态页是指向页	规则推出
+plans/koine.md:17	变更	用语：另有线看板，泳道按任务或会话分，细节由 0.4 的实例化定	另有“进度看板”，按项目分行，每张卡一个任务，写明由哪个会话在做；链接 0.4 阶段计划	OD-D683 第 2 题
+plans/koine.md:22	变更	用语：调度器之前由项目会话派代理代行任务	加一句：koine 自 0.4 起由另开的任务会话做，一个会话一个任务，关闭之后归档	OD-D685；归档：OD-D683 第 3 题
+plans/koine.md:59	变更	用量的口径：结果只写在 koine，没有写 koine 公开之后怎样	加一句：公开之后照旧写分钟数与存储，不写金额	OD-D686 第 4 题
+plans/koine.md:69	索引	编号表 DD 一行链接 0.3 状态页的发现登记	链接 0.4 状态页的发现登记，写明登记在台账	规则推出
+plans/koine.md:70	索引	编号表 OD-D 一行链接 0.3 状态页的待负责人决定	链接 0.4 状态页的待负责人决定，写明登记在台账	规则推出
+plans/koine.md:78	计数与摘要	版本一节：0.1–0.3 已实例化，0.1、0.2 已关闭；0.4–0.6 的版本号暂记	0.1–0.4 已实例化，0.1、0.2、0.3 已关闭；0.5、0.6 的版本号暂记	规则推出
+plans/koine.md:85	计数与摘要	版本表 0.4 一行：未实例化，只写主题要点	8 个里程碑、25 个任务，各里程碑一句；链接阶段计划与阶段状态	规则推出；规模：OD-D686 第 1、3 题
+plans/koine.md:89	变更	标签：已打的标签不移动、不删除，没有写靠什么挡住	加一句：由规则集 `version-tags` 挡住，没有例外名单	OD-D686 第 2 题
+plans/koine.md:103	变更	决策任务：ADR 经负责人批准后合并	只记录他答过的内容、审查没有中级以上意见的由会话合并，其余经他批准	OD-D683 第 1 题
+plans/koine.md:106	排序	活动位与会话：0.4 的初值为 3，0.3 过门时复核；N 登在状态页	0.4 为 6；N 登在台账	OD-D681
+plans/koine.md:106	变更	跨任务的事由项目会话做，它也可以自己做任务	0.4 起项目会话只协调，不写实现	OD-D685
+plans/koine.md:108	排序	预留行一条列 0.1–0.3 的预留行	加 0.4 的 `koine/0.4/A05/T00`	规则推出
+plans/koine.md:109	适用范围	合并的条件只举 0.3 共用判据 SC 第 5 条	加 `koine/0.4/C00/T00` D4 所列的几条	规则推出
+plans/koine.md:110	排序	跨线协调：当前版本预留行，0.3 为 `koine/0.3/A04/T00`	0.4 为 `koine/0.4/A05/T00`	规则推出
+plans/koine.md:111	变更	合并：各版实例化与 G 主线的决策 ADR 都经负责人批准	0.4 的实例化由他预先准许会话合并；ADR 自 0.4 起只有含他没定过的内容的才要批准	OD-D682；OD-D683 第 1 题
+plans/koine.md:111	适用范围	合并：G 主线的决策 ADR 列到 0.3	加 `koine/0.4/G00/T00`、`koine/0.4/G00/T01`	规则推出
+plans/koine.md:111	适用范围	合并：切换 PR 列到 0.3 的 C01	加 `koine/0.4/C00/T00`，由 OD-D675 预先批准，条件在它的 D4	OD-D675
+plans/koine.md:111	适用范围	合并：GitHub 仓库设置列到 0.3	加 0.4 的标签规则集	OD-D686 第 2 题
+plans/koine.md:111	依赖	合并一条没有写不经 PR 的事在哪里列	指到 0.4 阶段计划依赖一节的外部事项表	规则推出
+plans/koine.md:112	适用范围	审查：切换 PR 只写 0.3 的 C01	加 0.4 的 C00 与任务行写明要代理审查的 PR（`koine/0.4/A05/T06` 第 1 批）	规则推出
+plans/koine.md:117	排序	TS 规则的读法：当前版本预留行，0.3 为 `koine/0.3/A04/T00`	0.4 为 `koine/0.4/A05/T00`	规则推出
+plans/koine.md:135	依赖	跨项目关系：kamp 要不要、何时切换还没有定	在 0.4 由 `koine/0.4/C00/T00` 切换	OD-D674；OD-D675
+plans/koine-target-scope.md:3	计数与摘要	整理日期写到 2026-12-03	加 2026-12-23 一句：0.4 实例化，S14 加落在 0.4 的两部分	OD-D674–OD-D677
+plans/koine-target-scope.md:5	索引	页首：0.1–0.3 各以阶段计划与状态页为准	0.1–0.4 各以阶段计划与状态页为准；写明 0.3、0.4 的状态页是指向页	规则推出
+plans/koine-target-scope.md:13	落点	落点的来由写到 2026-12-03 的台账与看板	加 S14 两部分落在 0.4 的来由	OD-D674；OD-D676；OD-D677；作为 S14 的部分写：设计定
+plans/koine-target-scope.md:28	计数与摘要	版本结构 0.4 一行：L04–L15（12 个），未实例化	另有 S14 的两部分；已实例化，列 8 个里程碑，链接阶段计划	规则推出
+plans/koine-target-scope.md:99	变更	L04：所在的线与任务	所在的任务，项目会话与认不出的写“不属于任务”；只列 Claude 会话	ADR-0079 决策 15；只列 Claude 会话：OD-D682
+plans/koine-target-scope.md:99	落点	L04 的落点：0.4：第 1 期	加实例化编号 `koine/0.4/A03/T00`	规则推出
+plans/koine-target-scope.md:100	落点	L05 的落点：0.4：第 2 期	加实例化编号 `koine/0.4/A02/T00`	规则推出
+plans/koine-target-scope.md:101	变更	L06：一条线一个受控会话，任务送进这条线的常驻会话	一个任务一个受控会话；不设个数上限，COMPLETE 之后停掉并归档；内存紧时照开、站点提示	ADR-0079 决策 4、15；OD-D683 第 3 题；OD-D684 第 1 题
+plans/koine-target-scope.md:101	落点	L06 的落点：0.4：第 2 期；0.4：交接与额度显示在第 3 期	两部分各加实例化编号 `koine/0.4/A02/T01`、`koine/0.4/A03/T01`	规则推出
+plans/koine-target-scope.md:102	变更	L07：受控会话之间的跨线通知（可跨账号）	写明“线”读作任务会话或项目会话	ADR-0079 决策 15
+plans/koine-target-scope.md:102	落点	L07 的落点：0.4：第 2 期	加实例化编号 `koine/0.4/A02/T02`	规则推出
+plans/koine-target-scope.md:103	变更	L08：没有写哪些操作会来请求	挑几类操作总是先问，如强推、删远端分支	OD-D683 第 4 题
+plans/koine-target-scope.md:103	落点	L08 的落点：0.4：第 4 期，末期	加实例化编号 `koine/0.4/A04/T00`	规则推出
+plans/koine-target-scope.md:104	变更	L09：按 5 小时与每周窗口，调节各账号允许的受控会话数与准入；线的权重；信号不够时退回固定阈值	只看每周窗口、5 分钟一读；只调节派工的准入，不限制会话个数；各项目的权重；删去固定阈值一句	OD-D682；OD-D683 第 3 题；5 小时窗口取消：负责人 2026-12-22 说明；删去固定阈值：设计定（每周读数够用，条件没有触发）
+plans/koine-target-scope.md:104	落点	L09 的落点：0.4：第 4 期，末期；0.4：信号不够时退回固定阈值	删去第二部分，第一部分加实例化编号 `koine/0.4/A03/T02`	规则推出
+plans/koine-target-scope.md:105	变更	L10：新问题推送到手机，没有写走哪条路；没有写授权被拦下时怎么办	经网页推送；被拦下时在 App 中再确认一次	OD-D682
+plans/koine-target-scope.md:105	落点	L10 的落点：0.4：第 2 期；0.4：只读镜像随第 1 期	两部分各加实例化编号 `koine/0.4/A02/T03`、`koine/0.4/A03/T00`	规则推出
+plans/koine-target-scope.md:106	变更	L11：各项目卡中各线的实时一行	各任务会话的实时一行	ADR-0079 决策 15
+plans/koine-target-scope.md:106	变更	L11：“线看板”一页，泳道是线；底栏第 3 格为线看板	“进度看板”一页，按项目分行，每张卡一个任务；底栏第 3 格为看板	OD-D683 第 2 题
+plans/koine-target-scope.md:106	落点	L11 的落点：0.4：第 1 期	加实例化编号 `koine/0.4/A01/T00–T02`	规则推出
+plans/koine-target-scope.md:107	变更	L12：由该线的受控会话执行	由该任务的受控会话执行	ADR-0079 决策 15
+plans/koine-target-scope.md:107	落点	L12 的落点：0.4：计算与显示在第 1 期；0.4：按钮在第 2 期	两部分各加实例化编号 `koine/0.4/A01/T01`、`koine/0.4/A02/T01`	规则推出
+plans/koine-target-scope.md:108	落点	L13 的落点：0.4：第 1 期	分成入站与浏览器的实时通道两部分，编号 `koine/0.4/A00/T00`、`koine/0.4/A00/T01`	规则推出
+plans/koine-target-scope.md:109	落点	L14 的落点：0.4：第 1 期	分成增量抽取与增量上站两部分，编号 `koine/0.4/A00/T02`、`koine/0.4/A00/T03`	规则推出
+plans/koine-target-scope.md:110	落点	L15 的落点：0.4：第 2 期	加实例化编号 `koine/0.4/A02/T02`	规则推出
+plans/koine-target-scope.md:129	变更	S14：五个项目与 krino 的导入与切换	加 kamp 在 0.4 导入与切换、以后立项的项目从立项起就用台账	OD-D674；OD-D675；OD-D676
+plans/koine-target-scope.md:129	落点	S14 的落点：0.3 的规则、工具与切换三部分	跨两版，本格只列 0.3、0.4，各部分移到“拆分的代码”	规则推出
+plans/koine-target-scope.md:149	落点	拆分的代码只有 Y04	加 S14 一行：0.3 的三部分照原样移来，加 0.4 的两部分与编号 `koine/0.4/A05/T02`、`koine/0.4/C00/T00`	OD-D674；OD-D676；规则推出
+plans/koine-target-scope.md:209	排序	0.3 规模估计：0.4 的初值 3 在 0.3 过门时复核	改定为 6	OD-D681
+plans/koine-target-scope.md:213	计数与摘要	-	0.4 一节加一句：已实例化，8 个里程碑、25 个任务，链接实例化记录与阶段计划	规则推出
+plans/koine-target-scope.md:217	落点	-	0.4 一节加里程碑、名称、代码三列的表，8 行	规则推出
+plans/koine-target-scope.md:226	变更	主题：各线实时一行，“线看板”，由该线的受控会话执行	各任务会话的实时一行，“进度看板”，由该任务的受控会话执行	ADR-0079 决策 15；OD-D683 第 2 题
+plans/koine-target-scope.md:227	变更	内容：L04–L15 与规则部分	加旧规则的收口与公开之后的文字、S14 的两部分、0.3 留下的发现、归档工具的恢复	OD-D674–OD-D677；OD-D684–OD-D686
+plans/koine-target-scope.md:228	依赖	前提：krino 没有切换的由本版建行，或以已切换的项目过门；用量信号不够时退回固定阈值	六个项目都已在 0.3 切换，kamp 在本版切换；删去两句不再成立的条件与固定阈值	规则推出；kamp：OD-D673、OD-D674；删去固定阈值：设计定
+plans/koine-target-scope.md:228	依赖	前提：第 0 步各项都在实例化时做，结果写进实例化记录	四项推到任务里做	OD-D682
+plans/koine-target-scope.md:228	排序	前提：本版内只写四期	加一句：新项目从立项起就用台账第一个做；外部事项指到阶段计划的依赖一节	OD-D677
+plans/koine-target-scope.md:229	适用范围	退出门没有写台账接入	加一句：kamp 切换到台账，从立项起就用台账的一条路有入库用例；其余不改	规则推出；OD-D674；OD-D676
+plans/koine-target-scope.md:230	预算	约 16 个任务，`atlas/` 的 PR 约 42 个，仓库根约 2 批	25 个任务，`atlas/` 的 PR 58 个，仓库根 8 批，预留行另 6 个 PR；活动位数 6	OD-D686 第 1、3 题；归档任务的批数：设计定；OD-D681
+plans/koine-0.4.md:3	计数与摘要	-	新页：8 个里程碑、25 个任务（S 1、M 22、L 2），不设检查点，阶段门即 `v0.4.0` 的门	OD-D682；OD-D686 第 1、3 题
+plans/koine-0.4.md:7	变更	-	负责人对本版的决定六条，OD-D681–OD-D686	OD-D681–OD-D686
+plans/koine-0.4.md:45	适用范围	-	阶段门 16 项；第 14 项台账接入是本版新加的，第 15 项私有仓库的用量每个阶段门都读，其余对应目标全集的退出门	规则推出；第 14 项：OD-D674、OD-D676；第 15 项：OD-D686 第 4 题
+plans/koine-0.4.md:34	变更	-	阶段门第 3 项：回放的起点取推送投递到达的时刻，GitHub 的一段另量；账号用量窗口 5 分钟一读	OD-D682
+plans/koine-0.4.md:55	落点	-	里程碑表 8 行，各写关闭与部分关闭的代码	规则推出
+plans/koine-0.4.md:82	适用范围	-	共用判据五项：DA、AT、SR、TE、CU；ADR 要不要负责人批准照新规则写	规则推出；OD-D683 第 1 题
+plans/koine-0.4.md:148	依赖	-	链深最大 5，上限 6，没有环；比 ADR-0076 的设计多六处依赖	规则推出；设计定
+plans/koine-0.4.md:157	依赖	-	外部事项 11 行，各写谁要用、没办好时怎样	OD-D682；OD-D686 第 3 题；规则推出
+plans/koine-0.4.md:175	别线引用	-	五件：kyklo 的立项、kosmo 带坐标平面的一版、kamp 的切换、公开仓库提不提 koine、krino 转公开之后的说法	OD-D674；OD-D677；OD-D684 第 2 题；规则推出
+plans/koine-0.4.md:256	排序	-	推进队列 25 位，N 为 6；`koine/0.4/A05/T02` 排第 1 位，前 10 位没有依赖	OD-D677；OD-D681；其余次序：设计定
+plans/koine-0.4.md:301	预算	-	仓库根 8 批，止损线 12；`atlas/` 的 PR 58 个，止损线 87；预留行 6 个 PR，不计入	OD-D686 第 1、3 题；归档任务的批数：设计定；止损线：规则推出
+progress/projects/koine-0.4.md:3	索引	-	新页：指向页，各节指向台账与 0.4 的渲染页	规则推出
+progress/data/koine-0.4/README.md:3	索引	-	新目录：README 登记实例化记录的两张附表	规则推出
+plans/koine-0.3.md:9	索引	0.3 阶段计划没有指到 0.4 的句子	不改：0.2 阶段计划也没有指到下一版的句子；下一版从交付计划的版本表进	规则推出
+plans/koine.md:3	变更	页首写实现仓库是私有的；用量的口径与外部文档各条也有“私有”	不改：由 `koine/0.4/G00/T01` D1 逐处改	OD-D684 第 2 题
+plans/koine.md:20	变更	指向页与台账生效表一条只写导入、切换、回退与实例化的 PR	不改：新项目从立项起就用台账的写法由 `koine/0.4/A05/T02` D5 加	OD-D676
+plans/koine-target-scope.md:3	变更	页首写 koine 有一个私有仓库	不改：同是公开之后的说法，归 `koine/0.4/G00/T01` D1；任务行写的 12 处含这一处	OD-D684 第 2 题
+plans/koine-target-scope.md:29	计数与摘要	版本结构 0.5、0.6 两行：未实例化	不改：0.4 的实例化没有动它们的代码与前提	规则推出
+docs/governance/metadata.md:618	依赖	没有切换到台账的项目现为 kamp，ADR 号由 koine 代领	不改：由 `koine/0.4/C00/T00` 第 2 批随切换改	OD-D674
+docs/governance/metadata.md:622	变更	写入者：项目会话，与调度器上线之后的任务会话；取新号只由项目会话	不改：任务会话要领号时怎样办由 `koine/0.4/G00/T00` D1 写进“编号与租约”	OD-D685
+docs/governance/tracking.md:96	变更	写台账一段写调度器上线之后另有任务会话	不改：同上一行，由 `koine/0.4/G00/T00` 一并处理	OD-D685
+docs/governance/repositories.md:27	变更	产品表与仓库表写 koine 是私有的	不改：由 `koine/0.4/G00/T01` D1、D2 改	OD-D684 第 2 题
+tools/skills/koine-plan-change/SKILL.md:26	依赖	没有切换到台账的项目现为 kamp	不改：由 `koine/0.4/C00/T00` 第 2 批随切换改	OD-D674
+tools/archive-offload/DEPLOY.md:193	适用范围	归档工具由 koine 0.3 的项目会话操作	不改：工具目录有自己的 SHA256SUMS，留给 `koine/0.4/A05/T06` 改	OD-D686 第 3 题
+plans/kamp.md:151	别线引用	kamp 没有切换到台账，何时切换由 koine 安排	不改：切换之前仍然对；由 `koine/0.4/C00/T00` 第 2 批随切换改	OD-D674
+docs/decisions/0080-koine-ledger-rules.md:22	变更	页首的“后续变更”没有写从立项起就用台账	不改：由 `koine/0.4/A05/T02` D5 加，ADR-0076 的同一条也由它加	OD-D676
+docs/decisions/0116-kamp-project.md:27	变更	决策 1 照 kamp 手写状态页写，页首“后续变更”为暂无	不改：由 `koine/0.4/C00/T00` 第 2 批加注记	OD-D674
+docs/decisions/0084-koine-agent-model-effort.md:27	变更	决策 16–20 五条留给 0.4 定	不改：五条都照它的建议，结论在实例化记录与各任务行	设计定
+docs/decisions/0054-koine-project.md:18	变更	ADR-0054 写 koine 是私有仓库、其他公开仓库不提它	不改：由 `koine/0.4/G00/T01` D1 的 ADR 修订并加注记	OD-D684 第 2 题
+AGENTS.md:9	索引	入口从工作区与进度总览进到当前版本的状态页	不改：没有写 koine 的版本号	规则推出
