@@ -1,0 +1,10 @@
+case	counted	repository	path	change
+plan	是	koine	plans/koine-0.4.md	改阶段计划页中的一句话
+record	是	koine	progress/history/koine/2026-12-24-measure-added.md	新增一份记录（照抄实例化记录，换标题）
+spec	是	koine	docs/governance/metadata.md	规格页的“表类型”一节之前加一段说明，不改规格的内容
+delete	是	koine	progress/history/koine/2026-12-23-0.4-instantiation.md	删去一份记录
+adr	是	koine	docs/decisions/0098-koine-ledger-postgresql.md	ADR 末尾加一段
+overview	是	koine	progress/README.md	进度总览末尾加一段
+data	是	koine	progress/data/koine-0.4/instantiation-findings.tsv	数据文件删去最后一行
+contract	是	krepi	docs/domains/boot-platform/boot/contract.md	实现仓库的一份契约页末尾加一段
+ledger	否	koine	-	`ledger` 分支前进一次导出，main 不动（参考，不止一个文件）
