@@ -25,7 +25,7 @@ import {
   KALYX_FIXTURE_PLAN, KALYX_FIXTURE_STATE, KALYX_OVERVIEW, KALYX_PLAN, KALYX_STATE, KOINE_FIXTURE_OVERVIEW, KOINE_FIXTURE_PLAN,
   KOINE_FIXTURE_STATE, KOINE_OVERVIEW, KOINE_PLAN, KOINE_STATE, MIGRATION, OVERVIEW, PLAN, README, SPLIT_FIXTURE_PLAN, SPLIT_FIXTURE_PLAN_F00,
   SPLIT_FIXTURE_PLAN_V00, SPLIT_FIXTURE_STATE, SPLIT_FIXTURE_STATE_F00, SPLIT_FIXTURE_STATE_V00, SPLIT_PLAN_F00, SPLIT_PLAN_V00, SPLIT_README,
-  SPLIT_STATE_F00, SPLIT_STATE_V00, STATE, withReserved,
+  SPLIT_STATE_F00, SPLIT_STATE_V00, STATE, depthTable, withReserved,
 } from './fixture.ts';
 import { counts, ctx, LEDGER_DIGEST, Tree } from './tree.ts';
 
@@ -150,15 +150,15 @@ describe('FixtureStages', () => {
     expect(r.counts.depth).toBe(DEPTH_LIMIT);
   });
 
-  it('depth limit is read from guardrail 9', () => {
+  it('depth limit is read from the small table of the delivery plan', () => {
     const t = fixture();
     addChain(t, DEPTH_LIMIT - 2);
-    t.replace(OVERVIEW, `链深上限为 ${DEPTH_LIMIT}`, `链深上限为 ${DEPTH_LIMIT + 1}`);
+    t.replace(OVERVIEW, depthTable(DEPTH_LIMIT), depthTable(DEPTH_LIMIT + 1));
     const r = t.result();
     expect(r.errors).toEqual([]);
     expect(r.counts.depth).toBe(DEPTH_LIMIT + 1);
-    t.replace(OVERVIEW, `链深上限为 ${DEPTH_LIMIT + 1}`, '链深没有上限');
-    t.assertError('plans/krepi.md: guardrail 9 does not state the dependency depth limit');
+    t.replace(OVERVIEW, depthTable(DEPTH_LIMIT + 1), '');
+    t.assertError('plans/krepi.md: no table | 链深上限 | 说明 | (T63) gives the depth limit of guardrail 9');
   });
 
   it('cross milestone handoffs within limit', () => {
@@ -941,7 +941,7 @@ describe('RepositoryStages', () => {
     const plan = KALYX_FIXTURE_PLAN.replace('| 1 | `kalyx/0.1/F00/T00` | 仓库规则 |', '| 1 | `kalyx/0.1/F00/T01` | 答案向量 |')
       .replace('| 3 | `kalyx/0.1/F00/T01` | 答案向量 |', '| 3 | `kalyx/0.1/F00/T00` | 仓库规则 |');
     const tree = (state: string) => new Map([[KALYX_PLAN, plan], [KALYX_STATE, state],
-      [KALYX_OVERVIEW, KALYX_FIXTURE_OVERVIEW.replace(`链深上限为 ${KALYX_DEPTH_LIMIT}`, '链深上限为 1')]]);
+      [KALYX_OVERVIEW, KALYX_FIXTURE_OVERVIEW.replace(depthTable(KALYX_DEPTH_LIMIT), depthTable(1))]]);
     const inGit = (t00: string) => tree(KALYX_FIXTURE_STATE.replace('| kalyx/0.1/F00/T00 | IN PROGRESS | NOT RUN |', `| kalyx/0.1/F00/T00 | ${t00} |`));
     const codes = (r: { diagnostics: readonly Diagnostic[] }) => r.diagnostics.map(d => d.code);
     const broken = ['stage-queue-order', 'stage-queue-order', 'stage-depth'];

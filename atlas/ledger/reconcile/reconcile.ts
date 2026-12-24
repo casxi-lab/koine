@@ -125,6 +125,8 @@ export interface ReconcilerDeps {
    * is reconciled on (`table`; views.ts, koine/0.3/A05/T10 D4); absent: planAt needs nothing read.
    */
   planReady?(commit: string, table: CommitTable): Promise<unknown>;
+  /** What the self-check reads the plans with (views.ts); absent: the two above. */
+  check?: Pick<ReconcilerDeps, 'planAt' | 'planReady'>;
   /** The findings view on the ledger's projection then (koine/0.3/A03/T01 wires it in its batch 2; H2). */
   findingsAt(state: Projection): FindingView;
   /** The first day of the new keys (`SPEC_GATE_FROM`); undefined while it is not written. */
@@ -147,6 +149,9 @@ export interface ReconcilerDeps {
   now(): string;
   log?(m: string): void;
 }
+
+/** `notComputed`: which commit was not read, and why; then nothing was compared. */
+export interface SelfCheck { ok: boolean; problems: string[]; notComputed?: string }
 
 export interface TickResult {
   /** Commits reconciled in this tick. */
@@ -257,6 +262,8 @@ const message = (e: unknown) => (e as Error).message;
 export class Reconciler {
   private s: ReconcileState | undefined;
   private busy = false;
+  /** The self-check being computed. */
+  private checking: Promise<SelfCheck> | undefined;
   private readonly tables: TableReader;
 
   constructor(private readonly d: ReconcilerDeps) {
@@ -694,15 +701,21 @@ export class Reconciler {
    * primed carry) to the last commit reconciled, compared with the ledger's. Problems are an error in
    * the log and the status; the project session registers a DD. A read of git that fails, the plan's
    * included, is no problem: `notComputed` says which commit and why, with the alarm `not-computed`
-   * (koine/0.3/A05/T08 D2, koine/0.3/A05/T09 D3).
+   * (koine/0.3/A05/T08 D2, koine/0.3/A05/T09 D3). One at a time: asked for while one is computed, it is that one,
+   * which may take over an hour as main grows (koine/0.4/A00/T00 D6).
    */
-  async selfCheck(): Promise<{ ok: boolean; problems: string[]; notComputed?: string }> {
+  selfCheck(): Promise<SelfCheck> {
+    return (this.checking ??= this.computeAgain().finally(() => (this.checking = undefined)));
+  }
+
+  private async computeAgain(): Promise<SelfCheck> {
     const s = this.s;
     if (!s || !s.primed) return { ok: true, problems: [] };
     let problems: string[];
     try {
+      const plans = this.d.check ?? this.d;
       problems = await recompute({
-        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => this.d.planAt(c, st, ev), planReady: this.d.planReady ? (c, t) => this.d.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
+        spec: this.d.spec(), git: this.d.git, events: this.d.events(), planAt: (c, st, ev) => plans.planAt(c, st, ev), planReady: plans.planReady ? (c, t) => plans.planReady!(c, t) : undefined, findingsAt: st => this.d.findingsAt(st),
         effectiveDay: this.d.effectiveDay(), start: s.start, through: s.through, base: s.base, tables: this.tables,
       });
     } catch (e) {

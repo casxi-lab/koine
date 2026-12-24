@@ -15,6 +15,17 @@ describe('tokens', () => {
     expect(tokenize('krepi/0.1/F00/T02 的 停止条件')).toEqual(['krepi', '0', '1', 'f00', 't02', '的', '停止', '止条', '条件']);
   });
 
+  it('takes the characters of the blocks named for CJK, and none beside them', () => {
+    // First and last of kana, extension A, the unified ideographs, Hangul and the compatibility ideographs.
+    const inside = ['\u3040', '\u30FF', '\u3400', '\u4DBF', '\u4E00', '\u9FFF', '\uAC00', '\uD7AF', '\uF900', '\uFAFF'];
+    // The neighbours, among them what lies between Hangul and the compatibility ideographs: surrogates and private use.
+    const outside = ['\u303F', '\u3100', '\u33FF', '\u4DC0', '\uA000', '\uABFF', '\uD7B0', '\uD800', '\uDFFF', '\uE000', '\uF8FF', '\uFB00'];
+    expect(inside.filter(c => !CJK.test(c)).map(c => c.charCodeAt(0).toString(16))).toEqual([]);
+    expect(outside.filter(c => CJK.test(c)).map(c => c.charCodeAt(0).toString(16))).toEqual([]);
+    // So letters of another script, and those beyond the BMP, are words; compatibility ideographs give bigrams.
+    expect(tokenize('\uF900\uF901\uF902 \uA000\uA001\uA002 𝔽₇x \uE000')).toEqual(['\uF900\uF901', '\uF901\uF902', '\uA000\uA001\uA002', '𝔽₇x']);
+  });
+
   it('counts UTF-8 bytes', () => {
     expect([utf8Length('abc'), utf8Length('判据'), utf8Length('é'), utf8Length('𠀀')]).toEqual([3, 6, 2, 4]);
   });
@@ -131,13 +142,12 @@ function asItWas(pieces: readonly string[], limit: number, df: (term: string) =>
 }
 
 describe('PieceChoice', () => {
-  // A letter beyond the BMP is no CJK character, but CJK finds its surrogate: one alone is a piece kept whole, and a word
-  // that begins with one is a stretch, which may be longer than its cost says.
+  // A letter beyond the BMP is no CJK character: a word that begins with one is kept or left out whole, whatever follows.
   const cuts: [name: string, text: string, limit: number, dfs: Record<string, number>, want: string][] = [
     ['a letter beyond the BMP', '𝔽 p', 5, { '𝔽': 1, p: 6 }, '𝔽'],
     ['one with a digit', '在 𝔽₇ 上 x⁷ 的根', 16, { '𝔽₇': 1, 上: 2, '的根': 3 }, '在 𝔽₇ 上'],
-    ['a stretch of them', 'a 𝔽𝔾 b', 8, { '𝔽𝔾': 1 }, 'a'],
-    ['a stretch with another script in it', 'c 𝔽七 𝔽七ab 八九十', 20, { '七a': 1, 七: 9, '九十': 2 }, 'c 七ab 九十'],
+    ['a word of them over the limit', 'a 𝔽𝔾 b', 8, { '𝔽𝔾': 1 }, 'a b'],
+    ['a word with a CJK character in it', 'c 𝔽七 𝔽七ab 八九十', 20, { '七a': 1, '九十': 2 }, 'c 𝔽七 八九十'],
   ];
   it.each(cuts)('cuts %s as before', (_, text, limit, dfs, want) => {
     const pieces = termPieces(text), df = (t: string) => dfs[t] ?? 9;
@@ -149,7 +159,7 @@ describe('PieceChoice', () => {
     let seed = 7;
     const random = (n: number) => Math.floor(((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647) * n);
     const cjk = Array.from('计划任务仓库初始化提交记录规格元数据生效审查批准合并时间线索引'), words = ['alpha', 'krepi', 't02', 'é', 'longer', 'x⁷', 't³', '7x', '𝔽'];
-    const odd = [...cjk.slice(0, 6), ...Array.from('𝔽𝔾𝕂₇⁷³x7aé々〇豈가ꀀ𠀀')];
+    const odd = [...cjk.slice(0, 6), ...Array.from('𝔽𝔾𝕂₇⁷³x7aé々〇\uF900가ꀀ𠀀')];
     const run = (from: readonly string[], n: number) => Array.from({ length: 1 + random(n) }, () => from[random(from.length)]).join('');
     let cut = 0;
     for (let round = 0; round < 80; round++) {

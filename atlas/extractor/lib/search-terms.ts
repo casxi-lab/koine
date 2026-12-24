@@ -10,10 +10,13 @@
 // add bigrams not seen before. The index matches on terms (MiniSearch, AND over query terms), so
 // matching is unchanged; only term frequencies (ranking) differ.
 
-/** One CJK character (kana, CJK unified ideographs and extension A, compatibility ideographs, Hangul). */
-export const CJK = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]/;
+/**
+ * One CJK character: kana, CJK extension A, the unified ideographs, Hangul, the compatibility ideographs. Written by code
+ * point: the character U+F900 looks like U+8C48, and Unicode normalization replaces it by that.
+ */
+export const CJK = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/;
 /** A CJK run or a Latin/digit word. */
-export const TOKEN = /[぀-ヿ㐀-䶿一-鿿豈-﫿가-힯]+|[\p{L}\p{N}]+/gu;
+export const TOKEN = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]+|[\p{L}\p{N}]+/gu;
 
 export function tokenize(text: string): string[] {
   const out: string[] = [];
@@ -175,7 +178,8 @@ export class PieceChoice {
       if (code >= WORD) cost = code - WORD;
       else {
         const left = (code & LEFT) !== 0 && keep[u - 1] === 1, right = (code & RIGHT) !== 0 && keep[u + 1] === 1;
-        // A new stretch: two characters and a space; extending one: a character; joining two: one space less.
+        // Every CJK character has three bytes. A new stretch: two characters and a space; extending one: a character;
+        // joining two: one space less.
         cost = left && right ? -1 : left || right ? 3 : 7;
       }
       if (bytes + cost > limit) continue;
@@ -209,16 +213,13 @@ export class PieceChoice {
       }
       u += n;
     }
-    // The costs are those of CJK characters, of three bytes: a stretch with one of four may be longer.
-    while (out.length > 0 && piecesBytes(out) > this.limit) out.pop();
     return out.join(' ');
   }
 }
 
 /**
- * The characters of a piece that is a stretch, of which bigrams are kept or left out; undefined for one that is kept or
- * left out whole. Not only CJK runs are: the range of CJK that begins with U+8C48 has the surrogates in it, so a word whose
- * first character is beyond the BMP (`𝔽₇`) passes for one, here as in `tokenize` and `TermSet`.
+ * The characters of a piece that is a stretch (a CJK run of two or more), of which bigrams are kept or left out; undefined
+ * for one that is kept or left out whole.
  */
 function stretchOf(piece: string): string[] | undefined {
   if (piece.length < 2 || !CJK.test(piece[0])) return undefined;
@@ -226,10 +227,7 @@ function stretchOf(piece: string): string[] | undefined {
   return chars.length > 1 ? chars : undefined;
 }
 
-/**
- * The terms of the units of a piece, whose dfs `PieceChoice` asks for. They are those `tokenize` gives, but for a stretch
- * that has a character of another script after a CJK one, which `tokenize` takes apart there.
- */
+/** The terms of the units of a piece, those `tokenize` gives, whose dfs `PieceChoice` asks for. */
 export function unitTerms(piece: string): string[] {
   const chars = stretchOf(piece);
   return chars ? chars.slice(1).map((c, k) => chars[k] + c) : [piece];

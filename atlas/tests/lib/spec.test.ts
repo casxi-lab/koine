@@ -87,6 +87,7 @@ describe('the table spec of docs/governance/metadata.md', () => {
     expect(SPEC.projectKeys.find(p => p.key === 'kalyx')).toEqual({
       key: 'kalyx', name: 'kalyx', findingPrefix: 'CD', decisionLetter: 'C', streams: ['F', 'P', 'V'],
       codeShapes: ['[A-Z]{1}[0-9]{1,2}', '[A-Z]{1}[0-9]{1}[a-z]{1}', '[A-Z0-9]+(-[A-Z0-9]+)+'],
+      foreignDependencies: true,
     });
     expect([...SPEC.findingPrefixes()]).toEqual([['KD', 'krepi'], ['CD', 'kalyx'], ['UD', 'kosmo'], ['MD', 'kyto'], ['FD', 'krino'], ['ED', 'kyma'], ['DD', 'koine'], ['DS', 'system']]);
     expect([...SPEC.decisionLetters().keys()]).toEqual(['K', 'C', 'U', 'M', 'F', 'D']);

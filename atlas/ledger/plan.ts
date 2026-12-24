@@ -194,15 +194,21 @@ export async function readPlan(tree: GitTree, cache = new PlanCache(), extra: It
     }
     const files = (await tree.list(`progress/history/${project}`)).filter(e => e.path.endsWith('.md'));
     if (cache.heads.size + files.length > 50_000) cache.heads.clear();
-    const unread = files.filter(f => !cache.heads.has(f.blob));
+    // Those it uses, taken before it waits for git: another reader of the cache may clear it meanwhile (`beside`).
+    const heads = new Map(files.map(f => [f.blob, cache.heads.get(f.blob)]));
+    const unread = files.filter(f => heads.get(f.blob) === undefined);
     if (unread.length > 0) {
       const texts = await tree.readMany(unread.map(f => f.path));
-      for (const f of unread) cache.heads.set(f.blob, readHead(texts.get(f.path)) ?? null);
+      for (const f of unread) {
+        const head = readHead(texts.get(f.path)) ?? null;
+        heads.set(f.blob, head);
+        cache.heads.set(f.blob, head);
+      }
     }
     const records: PlanRecord[] = [];
     let closed = false;
     for (const f of files) {
-      const h = cache.heads.get(f.blob);
+      const h = heads.get(f.blob);
       if (!h) continue;
       if (h.kind === 'checkpoint' && typeof h.tag === 'string' && h.tag.endsWith(`@v${stage}.0`)) closed = true;
       const r = planRecord(f.path, h, `${project}/${stage}/`);
@@ -230,14 +236,20 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */
 export class PlanSource {
-  private readonly cache = new PlanCache();
+  private readonly cache: PlanCache;
   /** The plan read at each commit, and the stages it was read for (`<project>/<stage>`), those without a plan there too. */
   private readonly byCommit = new Map<string, { plan: PlanAt; asked: ReadonlySet<string> }>();
   private readonly order: AddOrder;
 
   /** `fallback`: the spec a commit without one is read with (main's, or the pinned commit's). */
-  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number } = {}) {
+  constructor(private readonly repo: string, private readonly o: { fallback?: () => TableSpec | undefined; keep?: number; cache?: PlanCache } = {}) {
+    this.cache = o.cache ?? new PlanCache();
     this.order = new AddOrder(repo);
+  }
+
+  /** Another one on the same cache, with last commits of its own: one that walks many commits beside this one drops none this one is about to use. */
+  beside(): PlanSource {
+    return new PlanSource(this.repo, { ...this.o, cache: this.cache });
   }
 
   /**

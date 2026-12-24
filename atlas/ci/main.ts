@@ -1,15 +1,15 @@
 // CI entry of the extractor (`npm run -s ci-extract -- --rev <commit> --work <dir>`), run by the job
 // `check` of the repository's .github/workflows/check.yml. It reads koine at one commit of the
-// checkout that holds this atlas/, with the public component repositories cloned next to it, and
+// checkout that holds this atlas/, with the public implementation repositories cloned next to it, and
 // compares the bundle's warnings with koine's warning register at that commit:
 //
 // 1. Create `<work>/repos/`, with `casxi-build` a symbolic link to the top level of that checkout.
-// 2. Clone krepi, kalyx, kosmo and kyto anonymously into `<work>/repos/<key>`:
+// 2. Clone the public implementation repositories (PUBLIC_REPOS, extractor/lib/repos.ts) anonymously
+//    into `<work>/repos/<key>`:
 //    `git -c credential.helper= clone --quiet --no-checkout https://github.com/casxi-lab/<key>.git`
 //    with GIT_TERMINAL_PROMPT=0 and full history; they are read at their origin/main as cloned. A
-//    clone that fails is logged and that repository is absent, like the private ones (kamp, krino,
-//    kyklo, casxi-cas, casxi-system), which are never cloned: the extractor reports each as the
-//    warning `repo-missing`.
+//    clone that fails is logged and that repository is absent, like the private ones (the others of
+//    REPO_KEYS), which are never cloned: the extractor reports each as the warning `repo-missing`.
 // 3. Run the extractor in this process as `npm run sync -- --ref casxi-build=<rev> --out
 //    <work>/data` with CASXI_REPOS=<work>/repos, and without ATLAS_FROZEN_LOCK_SHA256 (the pin of
 //    the lock of the frozen CAS files is the extractor's own; extractor/sources/cas.ts).
@@ -59,7 +59,7 @@ import { parseArgs } from 'node:util';
 import type { Core, Diagnostic, Entity } from '../shared/model.ts';
 import { BUILD, parseCtx } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
-import { REPO_KEYS } from '../extractor/lib/repos.ts';
+import { PUBLIC_REPOS, REPO_KEYS } from '../extractor/lib/repos.ts';
 import { sync } from '../extractor/main.ts';
 import { FROZEN_LOCK_PIN_ENV } from '../extractor/sources/cas.ts';
 import { compareWarnings, comparisonLines, definedFindings, matches, parseRegister, REGISTER, REGISTER_TYPE } from './warnings.ts';
@@ -72,9 +72,6 @@ import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { CLOSE_SIDE_REQUIRED, draftStage } from '../shared/single.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
-
-/** The component repositories the entry clones: the public ones, read without credentials. */
-export const CLONED = ['krepi', 'kalyx', 'kosmo', 'kyto'] as const;
 
 /** Where a repository is cloned from by default. */
 export const githubCloneUrl = (key: string) => `https://github.com/casxi-lab/${key}.git`;
@@ -124,7 +121,7 @@ export function parseCiArgs(argv: readonly string[]): CiOptions {
 export interface CiDeps {
   /** The koine checkout linked as casxi-build; default the top level of the checkout that holds atlas/. */
   checkout?: string;
-  /** Where each repository of CLONED is cloned from; default githubCloneUrl. */
+  /** Where each repository of PUBLIC_REPOS is cloned from; default githubCloneUrl. */
   cloneUrl?: (key: string) => string;
   /** The extractor, called as `npm run sync -- <argv>` with `env`; default extractor/main.ts sync. */
   extract?: (argv: readonly string[], env: NodeJS.ProcessEnv) => Promise<number>;
@@ -192,7 +189,7 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
   say(`${BUILD} is the checkout ${checkout} (${join(repos, BUILD)}), read at ${opts.rev}`);
 
   const cloneUrl = deps.cloneUrl ?? githubCloneUrl;
-  for (const key of CLONED) {
+  for (const key of PUBLIC_REPOS) {
     const url = cloneUrl(key);
     const started = performance.now();
     const failed = await clone(url, join(repos, key), env);
@@ -200,7 +197,7 @@ export async function ciExtract(argv: readonly string[], env: NodeJS.ProcessEnv 
     if (failed === undefined) say(`cloned ${key} from ${url} (${took})`);
     else say(`could not clone ${key} from ${url} (${failed}, ${took}); ${key} is absent`);
   }
-  const other = REPO_KEYS.filter(k => k !== BUILD && !(CLONED as readonly string[]).includes(k));
+  const other = REPO_KEYS.filter(k => k !== BUILD && !(PUBLIC_REPOS as readonly string[]).includes(k));
   say(`not cloned (private): ${other.join(', ')}`);
 
   // Step 7 reads what it needs first: the extractor gets the ADR numbers the ledger voided and leases.

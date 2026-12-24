@@ -19,11 +19,15 @@ import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { PlanSource } from '../plan.ts';
 import type { CommitTable, ReconcilePlan } from './decide.ts';
 
-export interface ReconcileViews {
+/** The plans at the commits read. */
+export interface PlanViews {
   /** The plan view at a commit, on the ledger's projection then (after `planReady` read the commit). */
   planAt(commit: string, state: Projection, events?: IndexSource): ReconcilePlan;
   /** Read the plan at a commit (git, asynchronous); `table`: the effectivity table the commit is reconciled on, whose rows' stages are read too. */
   planReady(commit: string, table?: CommitTable): Promise<unknown>;
+}
+
+export interface ReconcileViews extends PlanViews {
   /** The findings view on the ledger's projection then. */
   findingsAt(state: Projection): FindingView;
 }
@@ -36,13 +40,17 @@ const rowStages = (table: CommitTable | undefined): [string, string][] => (table
 
 /**
  * The views on a koine clone: `spec` is the ledger spec the events are judged in, `fallback` the
- * table spec a commit without one is read with (main's).
+ * table spec a commit without one is read with (main's). `check`: the plans for the self-check, which walks every commit
+ * since the import while the rounds go on; no plan that the reconciler has read and is about to use is dropped for it.
  */
-export function reconcileViews(repo: string, spec: () => LedgerSpec, fallback: () => TableSpec | undefined): ReconcileViews {
+export function reconcileViews(repo: string, spec: () => LedgerSpec, fallback: () => TableSpec | undefined): ReconcileViews & { check: PlanViews } {
   const plans = new PlanSource(repo, { fallback });
+  const views = (from: PlanSource): PlanViews => ({
+    planAt: (commit, state, events) => from.view(spec(), commit, state, events),
+    planReady: (commit, table) => from.load(commit, rowStages(table)),
+  });
   return {
-    planAt: (commit, state, events) => plans.view(spec(), commit, state, events),
-    planReady: (commit, table) => plans.load(commit, rowStages(table)),
+    ...views(plans), check: views(plans.beside()),
     findingsAt: state => findingView(state.groups.main),
   };
 }

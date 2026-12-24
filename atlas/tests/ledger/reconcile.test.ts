@@ -464,6 +464,7 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     return { asked, pulls: githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f }) };
   };
   const pull = (number: number, repo: string | null, closed: string | null, koine?: string) => ({ number, closed_at: closed, merged_at: null, updated_at: closed ?? '2026-12-06T09:00:00Z', ...from(repo, koine) });
+  // The three cases of DD-520 are row 23 of progress/data/koine-0.4/a00-t00-inbound-cases.tsv (koine/0.4/A00/T00 D4).
   it('a pull request from a fork, or from one that is gone, closed without a merge rejects no pending claim; koine\'s own does; a fork\'s files are not asked for (DD-520)', LIMIT, async () => {
     const lists = { closed: [pull(971, null, '2026-12-06T09:31:00Z'), pull(970, 'someone/koine', '2026-12-06T09:30:00Z')], open: [] };
     const g = github(lists);
@@ -1025,6 +1026,29 @@ describe('the hourly self-check and the replay (no 14, 15; review 1 L8)', () => 
     expect(w.state()?.alarms['self-check']).toBeUndefined();
     // every hour: the agent's timer takes this interval (ledger/agent/main.ts)
     expect(SELF_CHECK_MS).toBe(3_600_000);
+  });
+  it('a self-check asked for while one is computed is that one, and the next one computes again; its plans are its own (koine/0.4/A00/T00 D6)', LIMIT, async () => {
+    let walks = 0;
+    const w = world({
+      git: g => {
+        const walk = g.firstParents.bind(g);
+        g.firstParents = (a, b) => (walks++, walk(a, b));
+        return g;
+      },
+    });
+    const read: string[] = [];
+    const { planAt } = w.deps;
+    const rc = new Reconciler({ ...w.deps, planReady: async () => read.push('round'), check: { planAt, planReady: async () => read.push('check') } });
+    w.m.merge({ [START]: startRec() });
+    await rc.tick();
+    expect(read).toEqual(['round']);
+    walks = 0;
+    const first = rc.selfCheck();
+    expect(rc.selfCheck()).toBe(first);
+    expect(await first).toEqual({ ok: true, problems: [] });
+    expect([walks, read]).toEqual([1, ['round', 'check']]);
+    await rc.selfCheck();
+    expect(walks).toBe(2);
   });
   it('commits reconciled before a project\'s cutover are computed again without the new guards (the table on their first parents)', LIMIT, async () => {
     const w = world({ effectivity: { koine: '影子' }, complete: [], slots: [] });
