@@ -464,6 +464,7 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     return { asked, pulls: githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f }) };
   };
   const pull = (number: number, repo: string | null, closed: string | null, koine?: string) => ({ number, closed_at: closed, merged_at: null, updated_at: closed ?? '2026-12-06T09:00:00Z', ...from(repo, koine) });
+  // The three cases of DD-520 are row 23 of progress/data/koine-0.4/a00-t00-inbound-cases.tsv (koine/0.4/A00/T00 D4).
   it('a pull request from a fork, or from one that is gone, closed without a merge rejects no pending claim; koine\'s own does; a fork\'s files are not asked for (DD-520)', LIMIT, async () => {
     const lists = { closed: [pull(971, null, '2026-12-06T09:31:00Z'), pull(970, 'someone/koine', '2026-12-06T09:30:00Z')], open: [] };
     const g = github(lists);

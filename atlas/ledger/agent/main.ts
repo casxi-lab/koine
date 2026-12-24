@@ -55,6 +55,14 @@
 // checked at the start and read again at each commit imported or followed (ledger/import/answers.ts);
 // without it no answer file is read (OD-D389). The agent's user must be able to read them: one it
 // cannot read holds the mirror with the alarm `answers-unread` in `status` (ledger/import/mirror.ts).
+//
+// With `inbound` in the config (koine/0.4/A00/T00, ledger/inbound/): repos (a list of `owner/name`, those of the
+// server's --hooks-repos), tokenFile (a GitHub token that may read them, deploy/README.md, Deployment items; 0600,
+// the agent's), everySeconds (10 to 3600, default 60) and optionally api, as reconcile.github's. The agent then reads
+// those repositories from GitHub and posts what it read to the server's run table, and, with reconcile.github, waits
+// on that table to start a round of the reconciler as soon as koine's main moves or a pull request of koine's own
+// closes without a merge. Both use a client of their own and hold neither the sessions nor the rounds; what
+// goes wrong is in the answer to `status` (`inbound`).
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -80,6 +88,9 @@ import { reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, type Rec
 import { importAnswersConfig } from '../import/answers.ts';
 import { IMPORTER_ACTOR, parseConfirmed, type Confirmed } from '../import/importer.ts';
 import { alternate, Mirror, type MirrorState } from '../import/mirror.ts';
+import { Backfill, inboundConfig } from '../inbound/backfill.ts';
+import { inboundServer } from '../inbound/client.ts';
+import { rounds, Waker } from '../inbound/wake.ts';
 
 const log = (m: string) => console.error(`${new Date().toISOString().slice(0, 19)}Z ${m}`);
 
@@ -121,6 +132,10 @@ async function main(): Promise<void> {
   let exporter: Exporter | undefined;
   let reconciler: Reconciler | undefined;
   let mirror: Mirror | undefined;
+  let backfill: Backfill | undefined;
+  let waker: Waker | undefined;
+  /** Ask for a round of the reconciler now, for a change of the repository `repo` (reconcile.github's). */
+  let wakes: { repo: string; wake(): void } | undefined;
   const ex = c.export as unknown as Record<string, unknown> | undefined;
   if (ex !== undefined) {
     if (typeof ex !== 'object' || ex === null || typeof ex.repo !== 'string' || !path.isAbsolute(ex.repo)) throw new Error('export.repo is not an absolute path');
@@ -151,6 +166,7 @@ async function main(): Promise<void> {
       return st && alarm ? { ...st, mirror: alarm } : st;
     },
     mirrored: (p, commit) => mirror?.mirrored(p, commit), importStatus: () => mirror?.status(),
+    inboundStatus: () => backfill && { backfill: backfill.status(), ...(waker ? { wake: waker.status() } : {}) },
     // main's files, for the preview's check of the cell texts (ledger/cells.ts; koine/0.3/A05/T06 D4)
     files: () => main.files,
   });
@@ -195,13 +211,9 @@ async function main(): Promise<void> {
       { tick: () => mirror!.tick().catch(e => (log(`ledger import: ${(e as Error).message}`), quiet)) },
       { tick: () => reconciler!.tick().catch(e => (log(`ledger reconciler: ${(e as Error).message}`), { reconciled: 0, closed: 0 })) },
     );
-    let running = false;
-    const once = () => {
-      if (running) return;
-      running = true;
-      void round().finally(() => (running = false));
-    };
-    setInterval(once, every).unref();
+    const { poll, wake } = rounds(round);
+    setInterval(poll, every).unref();
+    if (gh !== undefined) wakes = { repo: String(gh.repo), wake };
     setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), SELF_CHECK_MS).unref();
   }
   followMain(koine, main.commit, m => {
@@ -213,6 +225,18 @@ async function main(): Promise<void> {
   if (exporter) {
     startExport(exporter, Number((ex as Record<string, unknown>).everySeconds ?? 10) * 1000);
     void exporter.tick();
+  }
+  if (c.inbound !== undefined) {
+    const ib = inboundConfig(c.inbound);
+    const table = inboundServer(String(c.server), token);
+    const filling = (backfill = new Backfill({ repos: ib.repos, token: readSecret(ib.tokenFile), server: table, api: ib.api, now, log }));
+    // Both end with the process: the server sees the connection of a wait it holds close.
+    void filling.tick();
+    setInterval(() => void filling.tick(), ib.everyMs).unref();
+    if (wakes) {
+      waker = new Waker({ server: table, ...wakes, table: name => filling.tableIs(name), now, log });
+      void waker.run();
+    }
   }
   await listen({ path: String(c.socket), owner: Number(c.owner), readPeer, peer, handle: (r, cwd) => agent.handle(r, cwd), log });
   log(`ledger agent: listening on ${String(c.socket)} (koine main ${main.commit.slice(0, 8)})`);

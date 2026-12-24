@@ -18,6 +18,7 @@ import { parseKeyDirectory, publicPem, type KeyDirectory } from '../../ledger/ex
 import { Unreachable, type LedgerServer } from '../../ledger/agent/server.ts';
 import { Store } from '../../ledger/agent/store.ts';
 import { recognise } from '../../ledger/agent/worktree.ts';
+import { tableSpecOf } from '../../ledger/table-spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -1210,5 +1211,74 @@ describe('a decision\'s registration corrected through the agent (koine/0.3/A05/
       expect([basis, (await submit(s.agent, KOINE, on(basis))).outcomes!.map(o => o.status)]).toEqual([basis, ['stored', 'stored']]);
     }
     for (const ev of on('koine-2026')) expect((await submit(s.agent, KOINE, [ev])).outcomes).toMatchObject([{ status: 'refused', code: 'form-400', reason: 'payload.basis is not a basis' }]);
+  });
+});
+
+describe('a status while the turn is taken (koine/0.4/A00/T00 D6)', () => {
+  const IMPORTER = { session: 'project', label: 'importer' };
+  const floor = (n: number) => ({ project: 'krepi', id: `ig-krepi-${n}`, type: 'genesis', subject: 'krepi', payload: { fact: 'id.floor', value: { prefix: 'KD', max: n }, source: 'koine@3942d0bf:progress/projects/krepi-0.1.md:1' } });
+  /** A server whose posts wait for `go`; `asked` resolves when the first one is there. */
+  class Slow extends FakeServer {
+    go!: () => void;
+    private readonly gone = new Promise<void>(r => (this.go = r));
+    private came!: () => void;
+    readonly asked = new Promise<void>(r => (this.came = r));
+    override async post(events: readonly Record<string, unknown>[]) {
+      this.came();
+      await this.gone;
+      return super.post(events);
+    }
+  }
+
+  it('is answered from memory, before the import that holds the turn is done; a write goes on waiting for its turn', async () => {
+    const server = new Slow();
+    let imported = 0;
+    const s = setup({ server, importStatus: () => ({ imported }) });
+    const done: string[] = [];
+    const run = s.agent.runInternal('importer', IMPORTER, () => [floor(1), floor(2)]).then(out => (imported = out.length, done.push('import'), out));
+    await server.asked;
+    const wrote = submit(s.agent, KOINE, [resume()]).then(a => (done.push('submit'), a));
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toEqual({ ok: true, project: 'koine', rejected: [], waiting: 0, import: { imported: 0 } });
+    expect([done, server.events.length]).toEqual([[], 0]);
+    // the rules on who may ask are the same
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, '/w/repos/koine')).toMatchObject({ ok: false, code: 'not-in-worktree' });
+    expect(await s.agent.handle({ op: 'status' }, KOINE)).toMatchObject({ ok: false, code: 'bad-request' });
+    server.go();
+    expect(await run).toMatchObject([{ status: 'stored', seq: 1 }, { status: 'stored', seq: 2 }]);
+    expect(await wrote).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }] });
+    expect(done).toEqual(['import', 'submit']);
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ import: { imported: 2 } });
+  });
+
+  it('says what waits in the queue and leaves it there; the next one, with the turn free, posts it', async () => {
+    const server = new Slow();
+    const s = setup({ server });
+    server.online = false;
+    server.go();
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'queued' }], waiting: 1 });
+    // the turn is taken by a read of the server that has not come back
+    let back!: () => void;
+    const read = new Promise<void>(r => (back = r));
+    const after = server.after.bind(server);
+    server.after = async seq => (await read, after(seq));
+    const refresh = s.agent.refresh();
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 1, rejected: [] });
+    back();
+    expect(await refresh).toBe(false);
+    server.online = true;
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0 });
+    expect(server.events.map(e => e.type)).toEqual(['task.resume']);
+  });
+});
+
+describe('the table spec of a page (koine/0.4/A00/T00 D6; ledger/table-spec.ts)', () => {
+  const page = readFileSync(new URL('../fixtures/ledger/metadata.md', import.meta.url), 'utf8');
+  it('is parsed once for a text, whoever asks; another text has its own, and a page without one is refused each time', () => {
+    const spec1 = tableSpecOf(page);
+    expect(tableSpecOf(`${page}`, 'a'.repeat(40))).toBe(spec1);
+    const other = tableSpecOf(page.replace('\n## 表类型\n', '\n附注。\n\n## 表类型\n'));
+    expect(other).not.toBe(spec1);
+    expect(other.fingerprint).toBe(spec1.fingerprint);
+    for (let i = 0; i < 2; i++) expect(() => tableSpecOf('# 别的页\n')).toThrow('metadata.md gives no table spec');
   });
 });

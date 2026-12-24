@@ -81,6 +81,8 @@ export interface AgentDeps {
   mirrored?(project: string, commit: string): boolean | undefined;
   /** The import's and the mirror's state, for `status` (koine/0.3/A05/T02). */
   importStatus?(): unknown;
+  /** The backfill's and the waker's state, for `status` (koine/0.4/A00/T00, ledger/inbound/). */
+  inboundStatus?(): unknown;
   /**
    * The files of the koine main commit the agent read (koine-main.ts), for the preview's check of the cell texts
    * (ledger/cells.ts; koine/0.3/A05/T06 D4): the files a line citation names; `koineMain` names that commit in
@@ -99,7 +101,7 @@ export interface Draft { type: string; subject: string; payload: Record<string, 
  * table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts).
  */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown }
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
@@ -127,6 +129,8 @@ function sameDraft(stored: LedgerEvent, draft: Record<string, unknown>): boolean
 export class Agent {
   private readonly d: AgentDeps;
   private tail: Promise<unknown> = Promise.resolve();
+  /** What holds the turn or waits for it (`turn`). */
+  private turns = 0;
   /** The stored events' projection and index, as far as `seq` (DD-217); rebuilt when the mirror is not the one it followed or the spec changed. */
   private live?: { seq: number; last: LedgerEvent | undefined; p: Projection; ix: FactsIndexer };
   /**
@@ -139,18 +143,31 @@ export class Agent {
     this.d = deps;
   }
 
-  /**
-   * One request at a time, in arrival order. `cwd` is the working directory of the process that sent it,
-   * as the socket read it (socket.ts; the local preview passes the writing tool's own): the project is
-   * recognised from it (worktree.ts), not from the request.
-   */
-  handle(request: unknown, cwd: string): Promise<Answer> {
-    const run = this.tail.then(() => this.dispatch(request, cwd));
+  /** `f` once all that came before it is done; what it throws holds nothing after it. */
+  private turn<T>(f: () => T | Promise<T>): Promise<T> {
+    this.turns++;
+    const run = this.tail.then(f).finally(() => this.turns--);
     this.tail = run.catch(() => undefined);
     return run;
   }
 
-  private async dispatch(req: unknown, cwd: string): Promise<Answer> {
+  /**
+   * One request at a time, in arrival order. `cwd` is the working directory of the process that sent it,
+   * as the socket read it (socket.ts; the local preview passes the writing tool's own): the project is
+   * recognised from it (worktree.ts), not from the request.
+   *
+   * A `status` alone does not wait for a turn that is taken (koine/0.4/A00/T00 D6): it reads what is in memory, and
+   * one that waited for the few hundred events of an import took over ten seconds (koine#991). What waits in the queue
+   * is then left to the turns, and the answer says how much it is. With no turn taken it takes one, which posts
+   * what waits first.
+   */
+  handle(request: unknown, cwd: string): Promise<Answer> {
+    if (this.turns > 0 && isObj(request) && request.op === 'status') return this.dispatch(request, cwd, true);
+    return this.turn(() => this.dispatch(request, cwd));
+  }
+
+  /** `beside`: a `status` answered beside the turn under way: nothing is awaited, posted or signed. */
+  private async dispatch(req: unknown, cwd: string, beside = false): Promise<Answer> {
     if (!isObj(req)) return fail('bad-request', 'a request is a JSON object');
     const actor = req.actor;
     if (!isObj(actor) || typeof actor.session !== 'string' || typeof actor.label !== 'string') return fail('bad-request', 'the request has no actor');
@@ -163,10 +180,12 @@ export class Agent {
       return this.queueOutside(a, req.events);
     }
     const project = where.project;
-    // A mirror known to lack an event (an earlier write stored it and could not read it back) is read back first (DD-431).
-    if (this.behind()) await this.sync();
-    await this.flushSigned();
-    await this.signDeclared(project);
+    if (!beside) {
+      // A mirror known to lack an event (an earlier write stored it and could not read it back) is read back first (DD-431).
+      if (this.behind()) await this.sync();
+      await this.flushSigned();
+      await this.signDeclared(project);
+    }
     let answer: Answer;
     switch (req.op) {
       case 'submit':
@@ -186,6 +205,7 @@ export class Agent {
           ok: true, project, rejected: [], ...(this.d.koineMain ? { koine: this.d.koineMain() } : {}), ...(this.d.exportStatus ? { export: this.d.exportStatus() } : {}),
           ...(this.d.reconcileStatus ? { reconcile: this.d.reconcileStatus() } : {}),
           ...(this.d.importStatus ? { import: this.d.importStatus() } : {}),
+          ...(this.d.inboundStatus ? { inbound: this.d.inboundStatus() } : {}),
         };
         break;
       default:
@@ -852,7 +872,7 @@ export class Agent {
     source: InternalWriter, actor: Actor,
     compute: (events: readonly LedgerEvent[], kept: Kept) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
   ): Promise<'busy' | 'held' | Outcome[]> {
-    const run = this.tail.then(async (): Promise<'busy' | 'held' | Outcome[]> => {
+    return this.turn(async (): Promise<'busy' | 'held' | Outcome[]> => {
       if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
       const kept = this.stored();
       const drafts = compute(this.d.store.mirror(), { spec: this.d.spec, state: kept.p, index: () => kept.ix.index() });
@@ -893,8 +913,6 @@ export class Agent {
       }
       return out;
     });
-    this.tail = run.catch(() => undefined);
-    return run;
   }
 
   /** Take the ledger spec of a newer main (after a fetch of the agent's koine clone), between requests; the projection is made again with it. */
@@ -919,12 +937,10 @@ export class Agent {
 
   /** Read what the mirror lacks (at start, and on a timer); false when homelab is unreachable. */
   refresh(): Promise<boolean> {
-    const run = this.tail.then(async () => {
+    return this.turn(async () => {
       const ok = await this.sync();
       if (ok) await this.flushSigned();
       return ok;
     });
-    this.tail = run.catch(() => undefined);
-    return run;
   }
 }

@@ -13,8 +13,7 @@
 // git runs asynchronously, off the event loop, with a time limit, no terminal prompt and a low-speed
 // limit for HTTP, so a stalled fetch never holds the socket.
 
-import { parseCtx } from '../../extractor/lib/context.ts';
-import { parseTableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
+import type { TableSpec } from '../../extractor/lib/spec.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { ledgerSpec } from '../spec-json.ts';
@@ -24,6 +23,7 @@ import { effectivityRows } from './effectivity.ts';
 import { execWithin } from '../exec.ts';
 import { AddOrder, PlanCache, readPlan, type PlanAt } from '../plan.ts';
 import { GitTree } from '../import/tree.ts';
+import { tableSpecOf } from '../table-spec.ts';
 
 export interface MainPages {
   spec: LedgerSpec;
@@ -93,8 +93,7 @@ export class KoineMain {
     const at = commit ?? (await this.head());
     const metadata = await this.run(['show', `${at}:docs/governance/metadata.md`]);
     const tracking = await this.run(['show', `${at}:docs/governance/tracking.md`]);
-    const { spec: table } = parseTableSpec(metadata, parseCtx(at));
-    if (!table) throw new Error(`metadata.md at ${at} gives no table spec`);
+    const table = tableSpecOf(metadata, at);
     const rows = effectivityRows(tracking, metadata);
     const stages = new Map(rows.map(r => [r.project, r.stage]));
     return {
