@@ -21,7 +21,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.4/A00/T00 | IN PROGRESS | NOT RUN | D4 勾选；批 2（implementing）；[2026-12-24-a00-t00-batch1](../../progress/history/koine/2026-12-24-a00-t00-batch1.md) |
-| koine/0.4/A00/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 2（fixing）；[2026-12-24-a00-t01-batch1](../../progress/history/koine/2026-12-24-a00-t01-batch1.md) |
+| koine/0.4/A00/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 2（verifying）；[2026-12-24-a00-t01-batch1](../../progress/history/koine/2026-12-24-a00-t01-batch1.md) |
 | koine/0.4/A00/T02 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-24-a00-t02-start](../../progress/history/koine/2026-12-24-a00-t02-start.md) |
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T00 | PLANNED | NOT RUN | 未开工 |
