@@ -32,7 +32,9 @@ from .helpers import COMMIT, TOKEN, bundle_tar, contents
 from .test_ledger import LEDGER_TOKEN, PSYCOPG, SPEC, TASK, ev, open_ledger_on
 
 USER = {"X-authentik-username": "owner"}
-LIMIT = 30  # seconds for anything awaited here; reached only by a failure
+# Seconds for anything awaited here; reached only by a failure. Short enough that a run in which many cases reach
+# it still ends, and names them, within the time limit of its CI job.
+LIMIT = 10
 WAIT = live.WAIT  # the server's own
 
 
@@ -324,10 +326,11 @@ class Following(LiveCase):
         a = s.poll(1, mark)
         self.assertEqual((a.status, a.headers["cache-control"]), (200, "private, no-store"))
         self.assertEqual(a.value, {"build": COMMIT, "mark": mark, "events": ledger.events[1:], "topics": {}})
-        page = s.held(3, mark)
+        pages = [s.held(3, mark) for _ in range(2)]
         ledger.append()
-        self.assertEqual(page.result(LIMIT).value,
-                         {"build": COMMIT, "mark": mark, "events": ledger.events[3:], "topics": {}})
+        for page in pages:  # every waiting page, not only one of them
+            self.assertEqual(page.result(LIMIT).value,
+                             {"build": COMMIT, "mark": mark, "events": ledger.events[3:], "topics": {}})
 
     def test_nothing_new_is_an_empty_answer_after_25_seconds(self):
         waited = []
@@ -345,11 +348,12 @@ class Following(LiveCase):
         s = self.start(Memory(3))
         s.hub.publish("other", 1)
         mark = s.load()["mark"]
-        page = s.held(3, mark)
+        pages = [s.held(3, mark) for _ in range(2)]
         s.hub.publish("other", 2)
-        got = page.result(LIMIT).value
-        self.assertEqual((got["events"], got["topics"]), ([], {"other": 2}))  # the changed one only
-        self.assertNotEqual(got["mark"], mark)
+        for page in pages:
+            got = page.result(LIMIT).value
+            self.assertEqual((got["events"], got["topics"]), ([], {"other": 2}))  # the changed one only
+            self.assertNotEqual(got["mark"], mark)
 
     def test_a_topic_published_unchanged_wakes_nobody(self):
         s = self.start(Memory(3))
@@ -506,9 +510,10 @@ class Unreadable(LiveCase):
             with self.subTest(type(error).__name__):
                 s.pauses.clear()
                 s.back.clear()
-                page = s.held(3, mark)
+                pages = [s.held(3, mark) for _ in range(2)]
                 ledger.fail(error)
-                for a in (page.result(LIMIT), s.poll(0, mark), s.poll(9, mark), s.get()):  # the waiting page at once
+                waited = [page.result(LIMIT) for page in pages]  # at once
+                for a in (*waited, s.poll(0, mark), s.poll(9, mark), s.get()):
                     self.assertEqual((a.status, a.headers.get("retry-after")), (status, "5" if status == 503 else None))
                     self.assertEqual(set(a.value), {"error"})
                     self.assertNotIn("secret", a.value["error"])
