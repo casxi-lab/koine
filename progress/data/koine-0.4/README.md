@@ -1,0 +1,12 @@
+# koine 0.4 的数据文件
+
+本目录放 [koine 0.4 计划](../../../plans/koine-0.4.md) 中在 koine 维护的数据文件：0.4 [实例化记录](../../history/koine/2026-12-23-0.4-instantiation.md) 的附表，以及以后各开工记录冻结的长清单与批次记录的附表，由各自的任务加入并在下表登记。
+
+- **性质**：它是数据文件目录，不是历史记录。文件不受记录体量的限制（TS-19，[ADR-0073](../../../docs/decisions/0073-koine-record-size.md)），随所属记录的 PR 合入，按 TS-03 不计入任务预算。koine 以 atlas 台账为准（[台账生效表](../../../docs/governance/tracking.md#台账生效表)）：发现与决定的现状看台账，这里的表只留实例化时的去向与依据。
+- **引用**：记录链接这里的文件，写条数与整个文件的 SHA-256；开工记录与批次记录以“文件 @ 提交，共 N 项”链接它们。
+- **写法**：照 [文档元数据](../../../docs/governance/metadata.md#数据文件) 的数据文件方言。位置写作 `路径:行`，相对仓库根，行号在加入该表的提交上；钉住提交的位置写作 `仓库@提交:路径:行`。
+
+| 文件 | 内容 | 列 | 维护 |
+| --- | --- | --- | --- |
+| [instantiation-findings.tsv](instantiation-findings.tsv) | 0.4 [实例化记录](../../history/koine/2026-12-23-0.4-instantiation.md) 的附表：0.3 留下、实例化时还没有处置的 101 条发现（100 条 OPEN、1 条 DEFERRED）在 0.4 的去向 | `id`、`ledger_seq`、`severity`、`status_before`、`content`、`recheck`、`disposition`、`tasks`（列表）、`criteria`（列表）、`trigger`、`after_merge`、`basis` | 随该记录合入，不再改，共 101 行：由 0.4 的任务承接 82 行，由该记录关闭 10 行，不动 9 行；`ledger_seq` 是核对现状时该条在台账中的最后一个事件，读自 `ledger` 分支 2026-12-24T05:24Z 的导出；`recheck` 是复核时毛病在 main 上还在不在；`tasks` 是处置它的任务，与阶段计划点名它的任务行相同；`criteria` 是任务行中点到它的判据，没有逐条点到的写处置它的那一条；`trigger` 是不动的各条什么时候再处理；`after_merge` 是合并之后由项目会话写的台账事件，没有为 `-`；`basis` 先写负责人的决定编号，再写理由或另由谁做的部分 |
+| [instantiation-derived.tsv](instantiation-derived.tsv) | 同一记录的附表：随 0.4 的 25 个任务行与负责人的决定改动或核对的派生处，按 [跟踪约定](../../../docs/governance/tracking.md#编号与变更) 的八类逐处列出 | `location`、`category`、`before`、`after`、`basis` | 随该记录合入，不再改，共 102 行；`category` 是八类之一，或 `变更`（变更本身：规则、门与随决定的改写）；`before` 与 `after` 是摘要，不是正文，新加的行与新页 `before` 为 `-`；`basis` 是 `规则推出`、`设计定`、负责人的决定、ADR 或发现编号 |

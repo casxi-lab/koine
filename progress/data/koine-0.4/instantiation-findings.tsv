@@ -1,0 +1,102 @@
+id	ledger_seq	severity	status_before	content	recheck	disposition	tasks	criteria	trigger	after_merge	basis
+DD-219	8816	中	OPEN	链深上限从交付计划的正文里读，缺省值又写死在代码里	仍在	承接	koine/0.4/G00/T00	D4	-	finding.assign：承接 koine/0.4/G00/T00，依据写 OD-D685	OD-D685；抽取器改读新写法另登 0.4 的发现，归 koine/0.4/A05/T00
+DD-232	542	中	OPEN	审查轮数上限没有机器能读的写法	仍在	承接	koine/0.4/A01/T01	D3	-	finding.assign：承接 koine/0.4/A01/T01，依据写 OD-D685	OD-D685；OD-D295 第 4 题
+DD-238	543	中	OPEN	定时复核不比标签所指的提交，也不核对快照与投影	仍在	承接	koine/0.4/A05/T01	D3	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685
+DD-244	544	中	OPEN	koine 的评审级别与代理档位怎样对应没有定	仍在	承接	koine/0.4/G00/T00	D4	-	finding.assign：承接 koine/0.4/G00/T00，依据写 OD-D685	OD-D685；OD-D312 第 4 题
+DD-275	10138	中	OPEN	仓库名单与 skill 中的项目列举仍是写死的	部分仍在	承接	koine/0.4/A05/T05	D1	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685；文档几处由 koine/0.4/G00/T01 D2 改，代码与 CI 归本行的任务
+DD-276	552	中	OPEN	“取严的项目”有两份名单，没有检查对齐	仍在	承接	koine/0.4/G00/T00	D4	-	finding.assign：承接 koine/0.4/G00/T00，依据写 OD-D685	OD-D685；抽取器改读新写法另登 0.4 的发现，归 koine/0.4/A05/T00
+DD-286	7987	中	DEFERRED	一个决定分几轮问完时，只指向最晚的一份回答	仍在	承接	koine/0.4/G00/T00	D1	-	finding.reopen：承接 koine/0.4/G00/T00，决定写 OD-D685	OD-D685；只管以后的写法，已导入的旧决定不补
+DD-296	559	中	OPEN	台账服务启动时整本载入内存	仍在	不动	-	-	台账到 10 万条事件；第 1 期做完报用量时一并报条数，过 5 万条就先在部署仓库办	finding.note：补记提前看的时点	OD-D433；OD-D685；触发线写进部署清单归 koine/0.4/A00/T00 D6
+DD-300	560	中	OPEN	ADR 合并要不要负责人批准，几处写得不一样	仍在	承接	koine/0.4/G00/T01	D3	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685；OD-D683 第 1 题
+DD-301	561	中	OPEN	结论格里提到的 ADR 被误读为决定者	部分仍在	关闭（不改）	-	-	-	-	OD-D685；只剩已关闭阶段的旧页还这样读，旧读法以 SHA-256 冻结；kamp 的“已决定”中没有结论格提到 ADR 的一行
+DD-303	563	中	OPEN	一处测试调 git 没有时限，会卡住整个运行	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-304	564	中	OPEN	三个测试文件的临时目录跑完不删	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-306	10500	中	OPEN	端到端用例在真实数据包上不绿，断言过时	仍在	承接	koine/0.4/A05/T05	D4	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-307	566	中	OPEN	刷新按钮有时漏标新数据	仍在	承接	koine/0.4/A00/T01	D4	-	finding.assign：承接 koine/0.4/A00/T01，依据写 OD-D685	OD-D685
+DD-308	8541	中	OPEN	一张整页截图在真实数据上常超时	仍在	承接	koine/0.4/A01/T02	D3	-	finding.assign：承接 koine/0.4/A01/T02，依据写 OD-D685	OD-D685；样例截图改为只截视口归 koine/0.4/A05/T05 D4
+DD-309	568	中	OPEN	没有数据包时，端到端夹具要靠文件监视才取得到	仍在	承接	koine/0.4/A05/T05	D4	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-311	569	中	OPEN	skill 说明没有写 Antigravity 的转发层	仍在	承接	koine/0.4/G00/T01	D5	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-312	570	中	OPEN	“先调用 skill”一条在 Antigravity 里怎样做没有写	仍在	承接	koine/0.4/G00/T01	D5	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-313	571	中	OPEN	交出时要停的东西没有列开着的 swarm	仍在	承接	koine/0.4/G00/T01	D5	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-320	7538	中	OPEN	不合格式的回答文件第三次出现，写之前没有核	仍在	承接	koine/0.4/A05/T03	D4	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-322	4462	中	OPEN	落点格把编号写在部分名里，门不报	仍在	承接	koine/0.4/A05/T04	D4	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-323	575	中	OPEN	本机全跑测试时，时区写成 Z 的提交让一例失败	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-329	576	中	OPEN	归档工具恢复到一个链接目录时报错不清楚	仍在	承接	koine/0.4/A05/T06	D1	-	finding.assign：承接 koine/0.4/A05/T06，依据写 OD-D685	OD-D685；OD-D686 第 3 题
+DD-359	6135	中	OPEN	三格文法的写法表缺几种写法	仍在	承接	koine/0.4/A05/T04	D4	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-362	4961	中	OPEN	告知 Antigravity 会话时写短了编号，54 条没有送达	部分仍在	承接	koine/0.4/G00/T01	D5	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-368	6697	中	OPEN	换阶段的导出把新阶段的行写进旧目录	部分仍在	承接	koine/0.4/A05/T01	D2;D4	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D595；开工时要不修的先问负责人
+DD-375	5768	中	OPEN	切片超限时先丢前提，后丢依赖	仍在	承接	koine/0.4/A05/T03	D5	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-379	5596	中	OPEN	工作区切片读的是已提交的数据文件	仍在	承接	koine/0.4/A05/T03	D5	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-390	6067	中	OPEN	网站数据包快到服务端的上限（2026-12-23 的速度约在 2027 年 1 月上旬）	仍在	承接	koine/0.4/A00/T03	D3	-	finding.assign：承接 koine/0.4/A00/T03，依据写 OD-D685	OD-D685；OD-D649；上限先由 koine/0.4/A00/T00 D4 调大一次，根治归本行的任务
+DD-391	10605	中	OPEN	检查的用时过线后怎样处理，用时表要刷新	部分仍在	承接	koine/0.4/A05/T05	D2	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-392	6082	中	OPEN	测试名单的核对有漏网的写法	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685；OD-D650；改动超过约 100 行或误报多的，写明理由关闭
+DD-395	6084	中	OPEN	搜索中止后，查询一直不落定	仍在	承接	koine/0.4/A00/T03	D4	-	finding.assign：承接 koine/0.4/A00/T03，依据写 OD-D685	OD-D685
+DD-401	6254	中	OPEN	归档工具的两次完整扫描没有按规模排队	仍在	承接	koine/0.4/A05/T06	D1	-	finding.assign：承接 koine/0.4/A05/T06，依据写 OD-D685	OD-D685；OD-D686 第 3 题
+DD-402	6255	中	OPEN	归档工具把大文件整个读入才判断是不是二进制	仍在	承接	koine/0.4/A05/T06	D1	-	finding.assign：承接 koine/0.4/A05/T06，依据写 OD-D685	OD-D685；OD-D686 第 3 题
+DD-410	6698	中	OPEN	编号下限取到了别处的假想号	部分仍在	承接	koine/0.4/A05/T01	D2	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D596
+DD-412	6776	中	OPEN	前后对照时，台账的变化算到分支头上	仍在	承接	koine/0.4/A00/T02	D5	-	finding.assign：承接 koine/0.4/A00/T02，依据写 OD-D685	OD-D685
+DD-414	6889	中	OPEN	直接送套接字的草稿不核对格中文字	仍在	承接	koine/0.4/A05/T01	D1	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D605
+DD-415	6890	中	OPEN	发现的文字里链未合并的记录，来源会被读错	仍在	承接	koine/0.4/A05/T01	D1	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D605
+DD-416	6891	中	OPEN	格中文字带换行，渲染出的表格会断行	仍在	承接	koine/0.4/A05/T01	D1	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D605
+DD-418	8641	中	OPEN	切换后新增的里程碑，渲染页只显示编号	仍在	承接	koine/0.4/A05/T01	D2	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685；OD-D660
+DD-425	7107	低	OPEN	同 DD-323，另一处登记	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-426	7175	低	OPEN	核对编号时把台账里已有的同一条误报为撞号	仍在	承接	koine/0.4/A05/T03	D2	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-428	7218	中	OPEN	取消了的已开工任务，快照页仍列出	仍在	承接	koine/0.4/A05/T04	D3	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-429	7257	中	OPEN	旧提交照新导出核对时，承接任务被误报	仍在	承接	koine/0.4/A05/T04	D3	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-436	7533	低	OPEN	仓库根的批多写了一个阶段	仍在	关闭（不改）	-	-	-	-	OD-D685；规则已写明根的批跳过这两个阶段；写进去的事件不更正，也不另加核对，只多显示一段“实现”
+DD-437	8368	中	OPEN	切换之后，测试服务照默认起法导不出 koine 的发现	仍在	承接	koine/0.4/A05/T05	D2	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-443	7723	中	OPEN	一例超时测试靠赌先后，忙时会失败	仍在	承接	koine/0.4/A00/T00	D4	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685
+DD-444	7808	中	OPEN	用时表的中位数消不掉机器的偏差	部分仍在	关闭（不改）	-	-	-	-	OD-D685；转公开后 main 上 25 次推送，单元测试最慢的一片 267 秒，不到刷新线 540 秒的一半；真误判时另登一条
+DD-446	7814	低	OPEN	两份已合并的记录写了不该写的代理信息	仍在	关闭（不改）	-	-	-	-	OD-D685；已合并的记录不重写；写的只是档位与人数，没有模型名与账号
+DD-447	8966	中	OPEN	一例测试在本机有旧仓库时失败	仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-448	7861	中	OPEN	一句代码说明放错了函数	已不在	关闭（已改）	-	-	-	-	OD-D685；koine#1610 已把两段说明分开，各在自己的函数之上
+DD-449	7862	中	OPEN	已结束阶段的页改了也没有检查	仍在	不动	-	-	真的误改过一次已结束阶段的页，或有项目提出需要	-	OD-D685；触发条件与台账所登的相同
+DD-450	7863	中	OPEN	已结束阶段的样件行仍逐行检查	仍在	不动	-	-	改样件状态词表的那个 PR，由它一起改	-	OD-D685；触发条件与台账所登的相同
+DD-451	7864	中	OPEN	总览链到哪个阶段页，没有核对是不是最新的	仍在	承接	koine/0.4/A05/T04	D3	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-452	7866	中	OPEN	本机落后 main 时，抽取会误报断链	部分仍在	承接	koine/0.4/A05/T05	D5	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-459	8133	中	OPEN	普通批漏勾判据后，漏的那条不会再被提起	仍在	承接	koine/0.4/A01/T01	D4	-	finding.assign：承接 koine/0.4/A01/T01，依据写 OD-D685	OD-D685
+DD-471	8977	中	OPEN	导入出错时，除读 git 失败外都没有报警	仍在	承接	koine/0.4/A00/T00	D4	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685
+DD-473	8921	中	OPEN	切换后登记的文字，退回时在旧页上会报错，登记时没有提示	部分仍在	不动	-	-	kamp 切换前的退回演练或真的退回报出这类错时，当场手改并在规则页补一句；没有报出的，kamp 的 30 天退回窗口过后以维护记录关闭	finding.note：补记触发条件	OD-D685；只有退回时才碰到
+DD-474	8639	中	OPEN	退回要手工恢复的清单漏了一个文件	仍在	不动	-	-	krepi 真要退回时，照 koine/0.3/C01/T04 关闭记录的“回退”一条做；没有退回的，2027-01-22 起以维护记录关闭	finding.note：补记触发条件	OD-D685；只关 krepi，它的退回窗口到 2027-01-21
+DD-475	8640	中	OPEN	退回之后再次切换，中间那一步会过不了检查	仍在	不动	-	-	某个项目真的退回之后，由新建它再次切换任务行的那份计划变更处理；没有触发的，kamp 的退回窗口过后以维护记录关闭	finding.note：补记关闭的时点	OD-D685；没有项目退回过
+DD-476	8607	中	OPEN	已答的决定能被重新登记，退回未决	仍在	承接	koine/0.4/A05/T01	D1	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685
+DD-477	8610	低	OPEN	回退命令把“不知道存没存”说成被拒	仍在	关闭（不改）	-	-	-	-	OD-D685；只在退回时碰到；事件编号每次相同，重跑不会存成两条；报错已印出代理的整个回答
+DD-479	8598	中	OPEN	写入工具落文件之前总要在本机整库抽取一次	仍在	承接	koine/0.4/A05/T03	D1	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-480	8778	中	OPEN	换阶段怎样做，规则页有七处没写明	部分仍在	承接	koine/0.4/G00/T01	D4	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-481	8779	低	OPEN	写入工具有两处做错了却不提示	仍在	承接	koine/0.4/A05/T03	D2	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-482	8916	中	OPEN	退回时，切换期间改过的活动位数没有写回状态页	仍在	不动	-	-	kalyx 或 krepi 真要退回时，在回退 PR 里手工加活动位数一节；没有退回的，2027-01-22 起以维护记录关闭	finding.note：补记触发条件	OD-D685；只关这两个项目，kamp 的状态页本来就有这一节
+DD-483	8917	低	OPEN	质量页上两条说明没有跟上改动	仍在	承接	koine/0.4/A00/T02	D5	-	finding.assign：承接 koine/0.4/A00/T02，依据写 OD-D685	OD-D685
+DD-484	8919	中	OPEN	换阶段之后，预留任务的依赖若在旧阶段，已完成也被当作没完成	仍在	承接	koine/0.4/A05/T04	D3	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-485	9132	中	OPEN	没有定过每次领几个号的前缀去领号，报错看不出原因	仍在	承接	koine/0.4/A05/T02	D6	-	finding.assign：承接 koine/0.4/A05/T02，依据写 OD-D685	OD-D685；OD-D676；OD-D677
+DD-487	8963	中	OPEN	只补合并提交、另开 PR 的关闭记录，算不算一批，没有写明	已不在	关闭（不改）	-	-	-	-	OD-D685；规则已写明关闭记录的 PR 算一批、用量以记录头的 budget_used 为准；三个旧任务都已关闭，不回填
+DD-488	10502	中	OPEN	照真实数据写、CI 不跑的页面用例，期望已经过时	部分仍在	承接	koine/0.4/A05/T05	D4	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-489	8965	低	OPEN	七份记录正文登了发现，记录头没有写	仍在	关闭（不改）	-	-	-	-	OD-D685；七份旧记录不补头，发现本身与处置不受影响；要补的项目可自己在记录末尾追加一节
+DD-491	9171	中	OPEN	6 条归档链接没有钉住提交	仍在	承接	koine/0.4/G00/T01	D2	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-492	9172	中	OPEN	四个已关闭任务推出的预算用量少 1	部分仍在	关闭（不改）	-	-	-	-	OD-D685；规则写明不核对项数、已关闭的任务不回填；四个任务都没有超过预算
+DD-495	10105	中	OPEN	发现号与决定号只许 2 到 3 位，用到 1000 会挡住所有 PR	仍在	承接	koine/0.4/A00/T00	D5	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685；OD-D671
+DD-496	9347	低	OPEN	两处文字还写着合并队列之前的合并办法	仍在	承接	koine/0.4/G00/T01	D2	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685
+DD-497	9353	中	OPEN	点名比对的项目被跳过，仍当作“没有差异”退出	仍在	承接	koine/0.4/A05/T01	D3	-	finding.assign：承接 koine/0.4/A05/T01，依据写 OD-D685	OD-D685
+DD-499	9574	低	OPEN	“仓库 main@提交”这种写法，规格说不算链接，程序却做成链接	仍在	承接	koine/0.4/G00/T00	D4	-	finding.assign：承接 koine/0.4/G00/T00，依据写 OD-D685	OD-D685
+DD-500	10341	高	OPEN	读 git 超过时限时，读到一半或空的输出被当成读成功	仍在	承接	koine/0.4/A00/T00	D4	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685；OD-D670
+DD-501	10107	中	OPEN	本机的重任务跑起来之后没有内存上限	仍在	不动	-	-	再有重任务失控（短时间内吃掉交换区或系统盘）时重问负责人	-	OD-D672；OD-D685；触发条件与台账所登的相同
+DD-502	10015	中	OPEN	已切换的项目，网站上发现与决定文字里的链接多数是坏的	仍在	承接	koine/0.4/A05/T04	D1	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-503	10018	低	OPEN	预留任务的同一处问题报两条，一条 error、一条 warning	仍在	承接	koine/0.4/A05/T04	D3	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-504	10019	低	OPEN	读出了“已冻结”一格，却没有代码用它	已不在	关闭（已改）	-	-	-	-	OD-D685；koine#1644 已删去这个字段与读它的一段
+DD-505	10020	低	OPEN	搜索的分片认不出已切换项目的阶段	仍在	承接	koine/0.4/A05/T04	D1	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-506	9930	低	OPEN	网站要等整本台账复核跑完才开始更新	仍在	承接	koine/0.4/A00/T02	D5	-	finding.assign：承接 koine/0.4/A00/T02，依据写 OD-D685	OD-D685
+DD-508	10177	中	OPEN	只判手写状态页的 49 处检查，kamp 切换之后没有对象	仍在	不动	-	-	kamp 切换满 30 天；0.4 还没有关闭就新建 S 级任务行，已关闭的写进 0.5 的实例化	finding.note：补记触发条件	OD-D685；kamp 的状态页切换之前是手写的，这些检查还有对象
+DD-510	10175	低	OPEN	kamp 是唯一没有切换到台账的项目，接入要补的地方没有它	仍在	承接	koine/0.4/C00/T00	D4	-	finding.assign：承接 koine/0.4/C00/T00，依据写 OD-D685	OD-D685；OD-D674；OD-D675；名单改默认在 koine/0.4/A05/T02 D3，导入候选提示在 koine/0.4/A05/T01 D3，由本行的任务在切换时关闭
+DD-511	10087	中	OPEN	代理一次读多份文件时自己计时，git 早已读完也报超时	仍在	承接	koine/0.4/A00/T00	D4	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685
+DD-512	10504	低	OPEN	规格页挪动行号，抽取缓存就全部作废	仍在	承接	koine/0.4/A00/T02	D5	-	finding.assign：承接 koine/0.4/A00/T02，依据写 OD-D685	OD-D685
+DD-513	10506	低	OPEN	旧读法还认一种没有页写过的发现状态	仍在	承接	koine/0.4/A05/T04	D4	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-514	10513	低	OPEN	数据包里还写着预算格的“其余文字”，没有代码读它	仍在	承接	koine/0.4/A05/T04	D4	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-515	10486	中	OPEN	里程碑“关闭的需求”写成列表的读不出来，8 处在网站上不全	仍在	承接	koine/0.4/A05/T04	D2	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
+DD-516	10490	低	OPEN	CI 把导入台账的旧号当成新号	仍在	承接	koine/0.4/A05/T02	D6	-	finding.assign：承接 koine/0.4/A05/T02，依据写 OD-D685	OD-D685
+DD-517	10493	中	OPEN	规格先变、镜像还没换时，代理放行的事件服务器会拒	仍在	承接	koine/0.4/A05/T02	D6	-	finding.assign：承接 koine/0.4/A05/T02，依据写 OD-D685	OD-D685
+DD-518	10495	低	OPEN	台账规格的依据一格不认 kamp 的回答号	仍在	承接	koine/0.4/A05/T02	D6	-	finding.assign：承接 koine/0.4/A05/T02，依据写 OD-D685	OD-D685
+DD-519	10757	低	OPEN	写入工具的用法错误，具体原因被整段用法盖住	仍在	承接	koine/0.4/A05/T03	D3	-	finding.assign：承接 koine/0.4/A05/T03，依据写 OD-D685	OD-D685
+DD-520	10961	中	OPEN	对账器读全部 PR，不分是不是外人的	仍在	承接	koine/0.4/A00/T00	D4	-	finding.assign：承接 koine/0.4/A00/T00，依据写 OD-D685	OD-D685；OD-D680
+DD-521	10973	低	OPEN	登录页的跳转参数可以跳到别的网站	仍在	承接	koine/0.4/A05/T05	D3	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-522	10977	中	OPEN	转为公开之后，仍有规则以“koine 是私有仓库”为前提	仍在	承接	koine/0.4/G00/T01	D1	-	finding.assign：承接 koine/0.4/G00/T01，依据写 OD-D685	OD-D685；OD-D684 第 2、3 题
+DD-523	10982	低	OPEN	转为公开之后 runner 变为 4 核，用时表与时限没有复核	仍在	承接	koine/0.4/A05/T05	D2	-	finding.assign：承接 koine/0.4/A05/T05，依据写 OD-D685	OD-D685
+DD-524	11097	低	OPEN	检查点记录头写 koine 与 8 位提交时报断链	仍在	承接	koine/0.4/A05/T04	D2	-	finding.assign：承接 koine/0.4/A05/T04，依据写 OD-D685	OD-D685
