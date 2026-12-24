@@ -220,7 +220,7 @@ function entryNote(note: string, w: ThreeCellWords): string | undefined {
  * The milestone and task ids of `projects` that a part name (`name`, its notes removed) holds itself, where they are read
  * as text and lost, rather than in the bracket after it (DD-322): any outside its brackets and names 「…」, and in each of
  * its brackets a 、-separated piece that starts as one. An id that a bracket only mentions (“（UD-66：<id> 选定时提前）”) is
- * part of the name, as the grammar has it.
+ * part of the name, as the grammar has it; a second one mentioned there is joined by 与, for after 、 it reads as one of a list.
  */
 function idsInPartName(name: string, projects: readonly string[]): string[] {
   const id = `(?:${alt(projects)})/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?(?:–[A-Z]\\d{2})?(?![0-9A-Za-z_])`;
@@ -316,7 +316,7 @@ export function parseLanding(cell: string, w: ThreeCellWords, codeShape: (c: str
       if (items.length > 1) problems.push(`part "${raw}" has a head of ${items.length} items (${items.join('、')}): a part's head is one item`);
       // An id read as text of the name: neither the gate nor the reading would find it (DD-322).
       for (const x of idsInPartName(name, w.projects)) {
-        problems.push(`"${x}" is in the part name "${name}": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）)`);
+        problems.push(`"${x}" is in the part name "${name}": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）); a bracket that only mentions ids joins them by 与`);
       }
     }
     out.push({

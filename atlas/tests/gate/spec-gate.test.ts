@@ -478,13 +478,16 @@ describe('the three cells', () => {
     const ids = (cell: string) => landingProblems(cell, w, code).map(p => /^"([^"]+)" is in the part name "/.exec(p)?.[1] ?? p);
     // koine's target scope as it was written before its migration: the ids after a word of the name, not at its start
     expect(landingProblems('0.1：规则 `koine/0.1/G00/T00`，执行 `koine/0.1/C00/T00`', w, code)).toEqual(['koine/0.1/G00/T00', 'koine/0.1/C00/T00'].map(x =>
-      `"${x}" is in the part name "规则 koine/0.1/G00/T00，执行 koine/0.1/C00/T00": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）)`));
+      `"${x}" is in the part name "规则 koine/0.1/G00/T00，执行 koine/0.1/C00/T00": instantiation ids go in the bracket after the part name, separated by 、 (部分名（编号）); a bracket that only mentions ids joins them by 与`));
     expect(ids('0.1：koine/0.1/G00/T00 的规则')).toEqual(['koine/0.1/G00/T00']);
     expect(ids('0.2：看板；0.3：台账中的执行 koine/0.3/C01/T00–T04')).toEqual(['koine/0.3/C01/T00–T04']);
     // A bracket of ids that is not at the end of the part, or that starts with something else, is no note: its ids are lost too.
     for (const x of ['服务端（koine/0.1/G00）与代理', '服务端（koine/0.1/G00）（说明）', '服务端（格式、koine/0.1/G00）', '服务端（koine/0.1/G00（说明））与代理']) {
       expect(ids(`0.1：${x}`), x).toEqual(['koine/0.1/G00']);
     }
+    // Two ids that a bracket mentions: after 、 the second reads as one of a list, and the message says to join them by 与.
+    expect(ids('0.6：屏的格式（UD-66：kyto/0.1/E00/T03、kyto/0.1/E00/T04 选定时提前复核）')).toEqual(['kyto/0.1/E00/T04']);
+    expect(ids('0.6：屏的格式（UD-66：kyto/0.1/E00/T03 与 kyto/0.1/E00/T04 选定时提前复核）')).toEqual([]);
     // The notes of a part and of a head; a bracket that mentions an id in its text (as kosmo's S07 does); a stage; a name 「…」.
     for (const ok of ['0.1：服务端（koine/0.1/G00/T00、koine/0.1/C00）', '0.1（koine/0.1/G00）：规则', '0.4：看板（前提：K01）', '0.1：服务端（说明）（koine/0.1/G00/T00–T02）',
       '0.6：翻盖产品屏的格式（UD-66：kyto/0.1/E00/T03 选定时提前复核）', '0.1：读 koine/0.3 的样例', '0.1：「koine/0.1/G00」一节']) {
