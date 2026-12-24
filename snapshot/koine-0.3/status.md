@@ -43,7 +43,7 @@
 | koine/0.3/A02/T02 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-09-a02-t02-close](../../progress/history/koine/2026-12-09-a02-t02-close.md) |
 | koine/0.3/A03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-20-a03-t00-close](../../progress/history/koine/2026-12-20-a03-t00-close.md) |
 | koine/0.3/A03/T01 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-09-a03-t01-close](../../progress/history/koine/2026-12-09-a03-t01-close.md) |
-| koine/0.3/A04/T00 | COMPLETE | PASS | D1–D5 勾选；批 7；[2026-12-23-a04-t00-close](../../progress/history/koine/2026-12-23-a04-t00-close.md) |
+| koine/0.3/A04/T00 | COMPLETE | PASS | D1–D5 勾选；批 8；[2026-12-23-a04-t00-close](../../progress/history/koine/2026-12-23-a04-t00-close.md) |
 | koine/0.3/A04/T01 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-09-a04-t01-close](../../progress/history/koine/2026-12-09-a04-t01-close.md) |
 | koine/0.3/A04/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-10-a04-t02-close](../../progress/history/koine/2026-12-10-a04-t02-close.md) |
 | koine/0.3/A04/T03 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-15-a04-t03-close](../../progress/history/koine/2026-12-15-a04-t03-close.md) |
