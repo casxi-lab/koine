@@ -443,10 +443,10 @@ function moveOn<V>(batches: Readonly<Record<string, V>>, n: number, left: V): Re
  * DD-207 warning.
  *
  * Only records merged after that one count (a record that writes `batches` itself has planned what follows it). The
- * batches up to the last with a record among them are taken in turn; a number used by then that has no record after it is
- * done with. What batch n leaves is the criteria planned for it that no record merged before a later batch's first one
- * checks. A decision record counts so whatever its number, but is no batch's first record: one merged after the next
- * batch's record does not change the batches after n.
+ * batches up to the last with a record among them are taken in turn; a number up to the largest used by then that has no
+ * record after it is done with. What batch n leaves is the criteria planned for it that no record merged before a later
+ * batch's first one checks. A decision record counts so whatever its number, but is no batch's first record: one merged
+ * after the next batch's record does not change the batches after n.
  * - Stopped (its last record, decision records aside, is a stop record): what it leaves goes to batch n + 1, and every
  *   batch after n moves one on.
  * - Ordinary, one that went on under its own number after a stop (krepi/0.1/V06/T00) included: what it leaves and no
@@ -522,6 +522,8 @@ export function reviewLimit(plan: PlanStage, task: string, batch: number, facts?
   }
   let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
   for (const [n, moved] of [...moves].sort((a, b) => a[0] - b[0])) {
+    // Written after a stop of the batch and without it, the limits have the numbers it led to.
+    if (own(rs[at].reviewLimits!, String(n)) === undefined && rs.slice(0, at + 1).some(r => r.kind === 'stop' && r.batch === n)) continue;
     // One whose last record is no stop went on under its number.
     if (moved && rs.findLast(r => batchOf(r) === n)?.kind === 'stop') limits = moveOn(limits, n, own(limits, String(n)));
   }
