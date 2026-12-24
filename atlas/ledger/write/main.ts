@@ -37,7 +37,9 @@
 // `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
 // in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
 // a row writes the record only. A start claim on a single record's path (`start`, `submit`) is refused before the
-// preview as `record new single` refuses the record (record.ts singleStartRefusal).
+// preview as `record new single` refuses the record (record.ts singleStartRefusal). So is a `decision.answer`, given on the
+// command line or in a draft file, whose answer file does not keep the key table (forms.ts answerRefusal; koine/0.4/A05/T03
+// D4): it is judged before the agent is asked, so while the agent does not answer too.
 //
 // Exit: 0 done (also when the export shows that the draft was written before, under its id: `held`), 1
 // refused, or the agent lost after the record or part of the drafts was written (or a collision of `id
@@ -58,10 +60,9 @@ import type { ReadPeer } from '../agent/socket.ts';
 import type { RejectionSource } from '../agent/store.ts';
 import { recognise } from '../agent/worktree.ts';
 import { AgentFailed, AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
-import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
+import { answerRefusal, draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, Unreadable, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
-import { filled, pendingClaims, placeholders, verifyNumbers, newNumbers } from './numbers.ts';
-import type { ReadbackRun } from './readback.ts';
+import { filled, malformedPlaceholders, pendingClaims, placeholders, PLACEHOLDER_FORM, verifyNumbers, newNumbers } from './numbers.ts';
 import { laDayOf, RECORD_SWITCHES, recordNew, SINGLE_FROM, singleStartRefusal } from './record.ts';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -83,8 +84,6 @@ export interface WriteDeps {
   readPeer?(): ReadPeer;
   /** A user name's uid (`id -u -- <user>`). */
   uidOf?(user: string): number;
-  /** `record new`'s readback (readback.ts); injected in tests. */
-  readback?: ReadbackRun;
   /** The effective day of the single record in place of SINGLE_FROM, for `record new` and `start` (tests; record.ts). */
   singleFrom?: string;
 }
@@ -111,11 +110,13 @@ export async function run(d: WriteDeps): Promise<number> {
     if (e instanceof UsageError) {
       d.err(`ledger:write: ${e.message}`);
       d.err(USAGE);
+      // Again, after the usage: who reads only the last lines reads why, not what exit 5 means (DD-519).
+      d.err(`ledger:write: ${e.message}`);
       return 2;
     }
-    if (e instanceof Exit) {
+    if (e instanceof Exit || e instanceof Unreadable) {
       d.err(`ledger:write: ${e.message}`);
-      return e.code;
+      return e instanceof Exit ? e.code : 1;
     }
     throw e;
   }
@@ -187,7 +188,6 @@ async function main(deps: WriteDeps): Promise<number> {
       // The agent not answering the write is record.ts's to tell: the record is written by then.
       write: async (drafts, first) => (await writePreviewed(d, args, toAgent, drafts, first)).answers,
       print: a => print(d, args, a),
-      readback: d.readback ?? (async (k, files) => (await import('./readback.ts')).readback(k, files, { ...process.env, ...d.env })),
       ...(d.singleFrom !== undefined ? { singleFrom: d.singleFrom } : {}),
     });
   }
@@ -204,17 +204,20 @@ async function main(deps: WriteDeps): Promise<number> {
       return fill(d, args, pathsFrom, toAgent, write, mode, spec);
   }
 
+  const files = { pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts') };
   const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(pathsFrom, need(one(args, 'draft'), '--draft')), 'utf8'))
     : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, {
-      spec, pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts'),
-      ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
+      spec, ...files, ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
     })];
-  // A start claim on a single record's path, judged as record new single judges the record (record.ts; koine#1394 review 1 R1-1).
+  // A start claim on a single record's path, judged as record new single judges the record (record.ts; koine#1394 review 1 R1-1);
+  // an answer file, judged as the importer judges it (forms.ts; DD-320).
   for (const draft of drafts) {
-    const why = singleStartRefusal(draft, { spec, effectivity: local.pages.effectivity, today: laDayOf(d.now()), from: d.singleFrom ?? SINGLE_FROM });
+    const why = singleStartRefusal(draft, { spec, effectivity: local.pages.effectivity, today: laDayOf(d.now()), from: d.singleFrom ?? SINGLE_FROM }) ?? answerRefusal(draft, files);
     if (why) throw new Exit(1, why);
   }
   for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
+  // The next stage's N, written before the table names that stage, would be kept for this one (DD-481).
+  if (args.command === 'slots.set' && !args.flags.has('stage')) say(`stage ${String((drafts[0].payload as { stage?: unknown }).stage)} is taken from the effectivity table (台账生效表): to keep N for another stage, give --stage`);
 
   // The preview: the agent's, or the local one while the agent does not answer.
   let first: Answer;
@@ -414,8 +417,10 @@ const rewriteLines = (o: Outcome): string[] => (o.rewrites ?? []).map(r => `    
 function outcomeLine(o: Outcome): string {
   const what = o.event ? `${String(o.event.type)} ${String(o.event.subject)}` : o.id ?? '';
   switch (o.status) {
-    case 'preview':
-      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`, ...rewriteLines(o)].join('\n');
+    case 'preview': {
+      const stage = (o.event?.payload as { stage?: unknown } | undefined)?.stage;
+      return [`  ${o.index}: preview ${what}: the guards pass; mode ${String(o.event?.mode)}${stage === undefined ? '' : `, stage ${String(stage)}`}, expect ${String(o.event?.expect)}, id ${String(o.event?.id)}`, ...rewriteLines(o)].join('\n');
+    }
     case 'stored':
       return `  ${o.index}: stored as seq ${o.seq} (${o.id})`;
     case 'queued':
@@ -479,6 +484,11 @@ async function take(d: Told, args: Args, toAgent: (r: Record<string, unknown>) =
 async function fill(d: Told, args: Args, pathsFrom: string, toAgent: (r: Record<string, unknown>) => Promise<Answer>, write: boolean, mode: string | undefined, spec: Local['pages']['spec']): Promise<number> {
   if (args.positionals.length === 0) throw new UsageError('fill <file> …');
   const texts = new Map(args.positionals.map(f => [path.resolve(pathsFrom, f), readFileSync(path.resolve(pathsFrom, f), 'utf8')]));
+  const malformed = malformedPlaceholders(texts);
+  if (malformed.length > 0) {
+    for (const m of malformed) d.err(`refused: ${path.relative(pathsFrom, m.file)}:${m.line}: ${m.text}`);
+    throw new Exit(1, `${malformed.length} place(s) are written like a placeholder and are none; no number was taken and no file changed: ${PLACEHOLDER_FORM}`);
+  }
   const ps = placeholders(spec, texts);
   if (ps instanceof Error) throw new Exit(1, ps.message);
   for (const p of ps) d.out(`{{${p.prefix}:${p.label}}}: ${p.count} place(s) in ${p.files.map(f => path.relative(pathsFrom, f)).join(', ')}`);
@@ -512,8 +522,10 @@ async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Lo
   }
   const spec = local.pages.spec;
   if (args.command === 'id verify') {
-    const v = await verifyNumbers(git, spec, rev, base);
+    const v = await verifyNumbers(git, spec, rev, base, local.ledger ? local.events : undefined);
     d.out(`id verify: ${rev} against ${base} (merge base ${v.from.slice(0, 8)}): ${v.fresh.length} new number(s)`);
+    d.out(local.ledger ? `  origin/ledger read at seq ${local.events.at(-1)?.seq ?? 0}: ${v.held.length} number(s) skipped that the ledger holds${v.held.length ? ` (${v.held.join(', ')})` : ''}`
+      : '  origin/ledger is not in the checkout: only git is compared, and a number the ledger holds may be reported too');
     for (const c of v.collisions) d.out(`  ${c.path}:${c.line}: ${c.message}`);
     if (v.collisions.length === 0) d.out('  no collision');
     return v.collisions.length === 0 ? 0 : 1;

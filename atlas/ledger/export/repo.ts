@@ -11,16 +11,16 @@
 // a class bypass it, always (koine's metadata.md, 导出、对账与重建), so its rules against pushes that are
 // not fast-forwards and against deletion do not hold for the export's key (DD-321).
 //
-// git runs as a child process with a time limit, no terminal prompt and a low-speed limit for HTTP,
-// off the event loop. A git command that fails is a RepoGitError, which says whether it is one that
-// connects to the remote (`ls-remote`, `fetch`, `push`; by the command, however it ended) or one of the
-// clone, whose failure is an alarm of the export (exporter.ts). A file the commit's tree lists and git
+// git runs as a child process with a time limit (../exec.ts), no terminal prompt and a low-speed limit
+// for HTTP, off the event loop. A git command that fails is a RepoGitError, which says whether it is one
+// that connects to the remote (`ls-remote`, `fetch`, `push`; by the command, however it ended) or one of
+// the clone, whose failure is an alarm of the export (exporter.ts). A file the commit's tree lists and git
 // does not read is such a failure, never a file that is not there (koine/0.3/A05/T09 D2; DD-456).
 
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
+import { execWithin } from '../exec.ts';
 
 export const LEDGER_REF = 'refs/heads/ledger';
 
@@ -69,24 +69,16 @@ export class LedgerRepo {
   run(args: string[], o: { input?: string; env?: Record<string, string>; ok?: number[] } = {}): Promise<{ code: number; out: string }> {
     const failed = (message: string) => new RepoGitError(message, REMOTE.has(args[0]));
     return new Promise((resolve, reject) => {
-      const child = spawn(this.git, ['-C', this.dir, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
-        stdio: ['pipe', 'pipe', 'pipe'],
+      execWithin(this.timeoutMs, this.git, ['-C', this.dir, '-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
+        maxBuffer: Infinity, input: o.input ?? '',
         env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...o.env },
-      });
-      let out = '';
-      let err = '';
-      child.stdout.setEncoding('utf8').on('data', (x: string) => (out += x));
-      child.stderr.setEncoding('utf8').on('data', (x: string) => (err += x));
-      const timer = setTimeout(() => child.kill('SIGKILL'), this.timeoutMs);
-      child.on('error', e => (clearTimeout(timer), reject(failed(`git ${args[0]}: ${e.message}`))));
-      child.on('close', (code, signal) => {
-        clearTimeout(timer);
-        if (signal) return reject(failed(`git ${args[0]}: killed (${signal}) after ${this.timeoutMs} ms`));
-        if (code === 0 || (o.ok ?? []).includes(code ?? -1)) return resolve({ code: code ?? 0, out });
+      }, (e, out, err) => {
+        if (e?.signal) return reject(failed(`git ${args[0]}: killed (${e.signal})${err.trim() && `: ${err.trim()}`}`)); // the time limit, when it is why (exec.ts)
+        const code = e ? e.code : 0;
+        if (typeof code !== 'number') return reject(failed(`git ${args[0]}: ${e!.message}`)); // it did not start, or its output did not end
+        if (code === 0 || (o.ok ?? []).includes(code)) return resolve({ code, out });
         reject(failed(`git ${args[0]} exited ${code}: ${err.trim()}`));
       });
-      child.stdin.on('error', () => undefined);
-      child.stdin.end(o.input ?? '');
     });
   }
 

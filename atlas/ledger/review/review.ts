@@ -1,8 +1,8 @@
 // The periodic review of the ledger (koine/0.3/A05/T01 D4, inventory rows 57–64; ADR-0076 decisions 3,
 // 8 and 10; koine's docs/governance/metadata.md, 宣称与证据键 and 导出、对账与重建). One command
 // (`npm run -s ledger:review`, ledger/review/main.ts), which the workflow
-// .github/workflows/ledger-review.yml runs every 6 hours and the pusher runs whenever `ledger` holds a
-// new export (OD-D279 question 4). It reads a koine clone: main (its tree and first-parent history),
+// .github/workflows/ledger-review.yml runs every 6 hours and the pusher runs when `ledger` holds a new
+// export, at most every 3 hours and beside its updates of the site (OD-D279 question 4). It reads a koine clone: main (its tree and first-parent history),
 // the export branch `ledger` (its tree), and the names of the remote's refs; nothing else.
 //
 // 1. Chain and signatures (row 58): the branch loads as the export loads it (ledger/export/branch.ts),
@@ -46,7 +46,6 @@
 // does not fail (row 64; ADR-0076 decision 10): nothing is registered. An error is a failed run, for
 // which the project session registers a DD.
 
-import { execFile } from 'node:child_process';
 import { BUILD } from '../../extractor/lib/context.ts';
 import type { TableSpec } from '../../extractor/lib/spec.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -58,6 +57,7 @@ import type { Diagnostic, SourceRef } from '../../shared/model.ts';
 import { BranchError, EVENTS_FILE, loadBranch } from '../export/branch.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../export/keys.ts';
 import { verifyRun } from '../export/verify.ts';
+import { execWithin } from '../exec.ts';
 import { importAt } from '../import/importer.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { catFile, GitTree, listedBlobs } from '../import/tree.ts';
@@ -102,11 +102,11 @@ const KOINE_KEYS = new Set([BUILD, 'koine']);
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-/** git in the clone, asynchronously; `ok`: the exit codes that are answers. */
-export function gitIn(repo: string, args: string[], ok: number[] = [0]): Promise<{ code: number; out: string }> {
+/** git in the clone, asynchronously, with a time limit (../exec.ts); `ok`: the exit codes that are answers. */
+export function gitIn(repo: string, args: string[], ok: number[] = [0], timeoutMs = 300_000): Promise<{ code: number; out: string }> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['-C', repo, ...args], {
-      encoding: 'utf8', maxBuffer: 512 << 20, timeout: 300_000, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    execWithin(timeoutMs, 'git', ['-C', repo, ...args], {
+      maxBuffer: 512 << 20, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     }, (e, out) => {
       const code = e ? (typeof (e as { code?: unknown }).code === 'number' ? (e as { code: number }).code : -1) : 0;
       if (ok.includes(code)) resolve({ code, out });
@@ -196,8 +196,10 @@ export function notCarried(spec: LedgerSpec, path: string, subject: string, payl
     }
     return undefined;
   }
-  const c = r.claims.find(x => x.subject === subject && x.claim === claim);
-  if (!c) return `its head carries no ${claim} of ${subject}`;
+  // One claim at most, but for a finding a head names under two keys (a single record's absorbs and resolves).
+  const claims = r.claims.filter(x => x.subject === subject && x.claim === claim);
+  if (claims.length === 0) return `its head carries no ${claim} of ${subject}`;
+  const c = claims[0];
   if (claim === 'checked') {
     for (const k of ['criteria_checked', 'criteria_others']) {
       const have = strList(c.values[k]);
@@ -214,7 +216,9 @@ export function notCarried(spec: LedgerSpec, path: string, subject: string, payl
     }
     return undefined;
   }
-  return jcs(c.values) === jcs(values) ? undefined : `its head gives ${jcs(c.values)}, the confirmation ${jcs(values)}`;
+  // Each of a finding's claims is confirmed on its own: one of them alike carries it (DD-525).
+  const given = claims.map(x => jcs(x.values));
+  return given.includes(jcs(values)) ? undefined : `its head gives ${given.join(' and ')}, the confirmation ${jcs(values)}`;
 }
 
 /** Where an event is on the ledger branch: its events file and line. */

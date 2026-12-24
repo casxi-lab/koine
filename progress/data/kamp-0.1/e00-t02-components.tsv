@@ -1,0 +1,16 @@
+component	level	way	home	state
+kamp-spec：图形规格的读写	A1	样例，含必须拒的；模糊测试	plot/spec	没有写，标 planned
+kamp-spec：图层命令	A1	走遍	plot/spec	没有写，标 planned
+kamp-data：绘图数据的读写	A1	样例，含必须拒的；模糊测试	plot/data	没有写，标 planned；格式有例子与一份读它们的脚本
+kamp-data：版本戳、额度、取消与终态	A1	走遍	plot/data	没有写，标 planned
+kamp-render2d：画什么、连不连	A1	两份程序对着算；不许连的样例	plot/render2d	没有写，标 planned
+kamp-render2d：图元、图例与标注	A0	样例	plot/render2d	没有写，标 planned
+kamp-render3d：哪几个单元相连	A1	两份程序对着算；不许连的样例	plot/render3d	没有写，标 planned
+kamp-render3d：光栅、相机与着色	A0	光栅两份程序对着算；相机走遍；样例	plot/render3d	没有写，标 planned
+二维原型	A0	样例：计数与末帧逐字节相同	plot/ 下标 pure 与 not-shipped 的 crate	没有写，标 planned；由 kamp/0.1/P00/T00 写，也由它定名
+三维原型	A0	光栅两份程序对着算；样例同上	plot/ 下标 pure 与 not-shipped 的 crate	没有写，标 planned；由 kamp/0.1/P01/T00 写，也由它定名
+二维的测量程序	A0	样例：计数相同；时间只记不比	plot/ 下只标 not-shipped 的 crate，因为要读时钟	没有写，标 planned；由 kamp/0.1/P00/T00 写，也由它定名
+三维的测量程序	A0	样例：计数相同；时间只记不比	plot/ 下只标 not-shipped 的 crate，因为要读时钟	没有写，标 planned；由 kamp/0.1/P01/T00 写，也由它定名
+xtask：检查本身	A0	样例，每条规则有一个必须失败的	xtask	已在用
+需求页的核对脚本	A0	样例：重算页上的表；绘图数据一份是不共用代码的两个程序。只读仓库里自己的例子，不读外来的字节，所以不算 A1	docs/requirements/checks	已在用
+算例的参照脚本	A0	两种办法对着算，与头文件逐项相同；头文件写坏的必须报错	cases/reference.py	批 2 写，先登记

@@ -1,10 +1,9 @@
-// `record new` (koine/0.3/A03/T00 batch 1; ledger/write/record.ts and readback.ts): the seven records of a task
+// `record new` (koine/0.3/A03/T00 batch 1; ledger/write/record.ts and check.ts): the seven records of a task
 // previewed and written (inventory no 1–8), where it runs and what it refuses (no 9, 10, 12), the three modes (no 11),
-// numbers (no 13, 24, 25), the claims and the merged line (no 14–22), the readback (no 23), the pull request's line
-// and `pending` (no 26, 27), and the single record's two steps (no 32). The invented koine, the agent and the tool are
-// record-fixture.ts's. The readback is injected here; the cases that run the extractor on an invented koine with the
-// record held in memory (GitRepo.useOverlay) are in record-readback-extractor.test.ts, a file of its own so that the
-// two run in different unit-test shards (README, Unit test shards).
+// numbers (no 13, 24, 25), the claims and the merged line (no 14–22), the check of the record by itself (koine/0.4/A05/T03
+// D1), the pull request's line and `pending` (no 26, 27), and the single record's two steps (no 32). The invented koine,
+// the agent and the tool are record-fixture.ts's. No case here runs the extractor: record-extractor.test.ts does, on
+// what the command wrote, a file of its own so that the two run in different unit-test shards (README, Unit test shards).
 
 import { createPublicKey } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +13,6 @@ import type { Answer } from '../../ledger/agent/agent.ts';
 import { KeyDirectory } from '../../ledger/export/keys.ts';
 import { pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readHead, readRecord } from '../../ledger/reconcile/records.ts';
-import { readback, type Extract } from '../../ledger/write/readback.ts';
 import { criteriaLine, headOrder, KEY_FORMS, KINDS, prLine, RECORD_KINDS, seqRange, SIZE_LINE, startDay, withSizeLine, type Kind } from '../../ledger/write/record.ts';
 import { sectionOf, SINGLE_FROM } from '../../shared/single.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
@@ -22,10 +20,9 @@ import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
-import type { Diagnostic } from '../../shared/model.ts';
 import { commitFiles, git } from '../lib/temp-repo.ts';
 import { spec } from './agent-fixture.ts';
-import { DAY, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
+import { DAY, MERGED, NOW, PAGES, removeDirs, REVIEW, SAMPLES, setup, status, T, tool, type Ran, type Setup } from './record-fixture.ts';
 
 afterEach(removeDirs);
 
@@ -53,7 +50,6 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
       expect(rec.text.split('\n').filter(l => /^#{2,3} /.test(l)), kind).toEqual(want);
       expect(r.err.join('\n')).toContain('(preview)');
     }
-    expect(s.reads.length).toBe(KINDS.length);
     expect(status(s)).toBe('');
     expect(s.server.events).toEqual([]);
   });
@@ -80,22 +76,22 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     for (const kind of KINDS) expect(headOf(await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv, '--json'], { singleFrom: DAY })), kind).toBe(['---', ...want[kind], '---', ''].join('\n'));
     // A close and a plan change with every key they may have. SHA-256s and other strings YAML would read as numbers are quoted.
     const DATA = 'progress/data/koine-0.3/x.tsv';
-    const close = headOf(await tool(none, ['record', 'new', 'close', T, '--reviews', REVIEW, '--defers', 'DD-2', '--resolves', 'DD-1', '--findings', 'DD-5', '--adrs', 'ADR-0083',
+    const close = headOf(await tool(none, ['record', 'new', 'close', T, '--reviews', REVIEW, '--defers', 'DD-2', '--resolves', 'DD-01', '--findings', 'DD-05', '--adrs', 'ADR-0083',
       '--artifact-sha256', `${DATA}=1e${'0'.repeat(62)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--gate-runs-used', '1', '--budget-prs', 'koine#12', '--budget-used', '3', '--merges', 'koine@1234abcd',
       '--prs', 'koine#11', '--baseline', 'koine@abcdef12', '--criteria-others', 'koine/0.3/A03/T00#D1', '--denominators', 'D3=10', '--criteria-progress', 'D3=10/10', '--criteria-checked', 'D4',
       '--result', 'PASS', '--batch', '3', '--tasks', 'koine/0.3/A03/T00', '--date-end', '2026-12-08', '--json']));
     expect(close).toBe(['---', 'kind: close', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, 'tasks: [koine/0.3/A03/T00]', 'batch: 3', 'closes: true', 'result: PASS',
       'criteria_checked: [D4]', 'criteria_progress: {D3: "10/10"}', 'denominators: {D3: 10}', 'criteria_others: [koine/0.3/A03/T00#D1]', 'baseline: [koine@abcdef12]', 'prs: [koine#11]',
       'merges: [koine@1234abcd]', 'budget_used: 3', 'budget_prs: [koine#12]', 'gate_runs_used: 1', `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "1e${'0'.repeat(62)}"}`,
-      'adrs: [ADR-0083]', 'findings: [DD-5]', 'resolves: [DD-1]', 'defers: [DD-2]', R, '---', ''].join('\n'));
+      'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'defers: [DD-2]', R, '---', ''].join('\n'));
     expect((readHead(close)!.artifact_sha256 as Record<string, unknown>)[DATA]).toBe(`1e${'0'.repeat(62)}`);
-    const pc = headOf(await tool(none, ['record', 'new', 'plan-change', T, '--title', 'A03 拆分', '--slug', 'a03-split', '--merges', 'koine@1234abcd', '--prs', 'koine#11', '--resolves', 'DD-1', '--findings', 'DD-5',
+    const pc = headOf(await tool(none, ['record', 'new', 'plan-change', T, '--title', 'A03 拆分', '--slug', 'a03-split', '--merges', 'koine@1234abcd', '--prs', 'koine#11', '--resolves', 'DD-01', '--findings', 'DD-05',
       '--adrs', 'ADR-0083', '--artifact-sha256', `${DATA}=${'7'.repeat(64)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--criteria-reopened', `${T}:1:D1`, '--reviews', REVIEW,
       '--defers', 'DD-2', '--absorbs', 'DD-3', '--criteria-others', 'koine/0.3/A03/T00#D2', '--batches', '3=D3', '--batches', '4=D4,D5', '--denominators', 'D3=11', '--baseline', 'koine@abcdef12',
       '--tasks', T, '--date-end', '2026-12-08', '--json']));
     expect(pc).toBe(['---', 'kind: plan-change', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, `tasks: [${T}]`, 'baseline: [koine@abcdef12]', 'denominators: {D3: 11}',
       'batches: {3: [D3], 4: [D4, D5]}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
-      `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "${'7'.repeat(64)}"}`, 'adrs: [ADR-0083]', 'findings: [DD-5]', 'resolves: [DD-1]', 'prs: [koine#11]',
+      `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "${'7'.repeat(64)}"}`, 'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'prs: [koine#11]',
       'merges: [koine@1234abcd]', '---', ''].join('\n'));
     expect(readHead(pc)).toMatchObject({ batches: { 3: ['D3'], 4: ['D4', 'D5'] }, artifact_sha256: { [DATA]: '7'.repeat(64) } });
     // Every key metadata.md lets a kind have and the command writes has its place.
@@ -180,7 +176,7 @@ describe('where it runs and what it refuses (inventory no 9, 10)', () => {
     expect(s.server.events.length).toBe(1);
   });
 
-  it('usage: a key the kind does not have, the command\'s own keys, a missing key, --no-readback with --write, a record switch on another command', async () => {
+  it('usage: a key the kind does not have, the command\'s own keys, a missing key, a record switch on another command', async () => {
     const s = setup();
     const usage = async (argv: string[], text: string) => {
       const r = await tool(s, argv);
@@ -189,9 +185,8 @@ describe('where it runs and what it refuses (inventory no 9, 10)', () => {
     };
     await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--result', 'PASS'], 'a stop record has no result');
     await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--closes', 'true'], 'closes is written by the command');
-    // The keys metadata.md's kind table requires; those required from an effective day on (result, budget_used, reviews) the readback judges.
+    // The keys metadata.md's kind table requires; those required from an effective day on (result, budget_used, reviews) CI's gate judges.
     await usage(['record', 'new', 'start', T, '--context', 'docs/governance/metadata.md'], 'a start record needs --baseline');
-    await usage(['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write', '--no-readback'], '--no-readback is for a preview');
     await usage(['record', 'new', 'nothing', T], 'the kind is one of start, batch, close, stop, decision, plan-change, single');
     await usage(['batch.open', T, '--batch', '1', '--criteria', 'D1', '--agents', '1+1+0', '--no-claims'], '--no-claims is an option of record new');
   });
@@ -402,6 +397,14 @@ describe('numbers (inventory no 13, 24, 25)', () => {
     const ph = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, ...body('问了 {{OD-D:slots}}。')]);
     expect(ph.code, ph.text).toBe(0);
     expect(ph.text).toContain(`{{OD-D:slots}}: a number to take, filled by the project session with \`fill progress/history/koine/${SAMPLES.stop.file} --write\``);
+    // What is written like one and is none is refused with its line, as `fill` refuses it (DD-481).
+    for (const more of [[], ['--write']]) {
+      const like = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, ...body('问了 {{OD-D:slots}}。\n\n登了 {{DD:标签}}。'), ...more]);
+      expect(like.code, like.text).toBe(1);
+      const at = `refused: progress/history/koine/${SAMPLES.stop.file}:`;
+      expect(like.err.filter(l => l.startsWith(at)).map(l => l.slice(at.length).replace(/^[0-9]+/, 'line'))).toEqual(['line: {{DD:标签}}']);
+      expect(like.text).toContain('are written like a placeholder and are none; nothing written');
+    }
     // Without the export's branch or a key at main: information only, as the CI step.
     const info = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, ...body('见 OD-D11。')]);
     expect(info.code, info.text).toBe(0);
@@ -416,7 +419,7 @@ describe('numbers (inventory no 13, 24, 25)', () => {
     expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, ...body('登了 OD-D3。')])).code).toBe(0);
     // A number taken, given as the key's argument.
     expect((await tool(s, ['id.lease', 'DD', '--from', '1', '--to', '10', '--write'])).code).toBe(0);
-    expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', 'DD-3'])).code).toBe(0);
+    expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', 'DD-03'])).code).toBe(0);
     const arg = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', 'DD-12']);
     expect(arg.code).toBe(1);
     expect(arg.text).toContain('refused: ledger-ref-unleased: DD-12 is new');
@@ -442,72 +445,109 @@ describe('numbers (inventory no 13, 24, 25)', () => {
       .toEqual({ 'no row': judged, 影子: judged, 台账: judged, 已回退: judged });
     expect(await write({ ...five, kosmo: '已回退', krino: '台账' })).toEqual([0, 'none refused']);
   });
+  it('a number of a project without a row in the effectivity table is not judged, as CI does not; from its row on it is (koine/0.4/A05/T02 D3)', async () => {
+    const write = async (rows: Record<string, LedgerState>) => {
+      const s = setup();
+      s.local = { ...s.local, ledger: { tip: 'b'.repeat(40), at: NOW }, pages: { ...s.local.pages, effectivity: new Map(Object.entries(rows)), keys: new KeyDirectory([{ key: 'test', first: 1, last: null, public: createPublicKey(s.deps.key) }]) } };
+      writeFileSync(path.join(s.root, 'body.md'), '见 FD-09 与 OD-F09。\n');
+      const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--body', path.join(s.root, 'body.md')]);
+      return [r.code, ...[...r.text.matchAll(/refused: ledger-ref-[a-z]+: ([A-Z-]+\d+)/g)].map(m => m[1]).sort()];
+    };
+    expect({ 'no row': await write({ koine: '台账' }), 影子: await write({ koine: '台账', krino: '影子' }) }).toEqual({ 'no row': [0], 影子: [1, 'FD-09', 'OD-F09'] });
+  });
 });
 
-describe('the readback (inventory no 23)', () => {
-  const error = (code: string, file: string): Diagnostic => ({ level: 'error', code, message: `${code} of ${file}`, src: { repo: 'casxi-build', path: file, line: 3 } } as Diagnostic);
-
-  it('reads back the record as it would be written; a new error refuses the write, a warning is told', async () => {
+describe('only the record written is checked before it is written (DD-479)', () => {
+  it('`--write --no-readback` writes the file: the switch is taken and does nothing (DD-479)', async () => {
     const s = setup();
-    const rec = `progress/history/koine/${SAMPLES.stop.file}`;
-    s.answer = { ran: true, errors: [error('link-target-missing', rec)], warnings: [], ms: 7, runs: [7], baseline: false };
-    const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
-    expect(r.code).toBe(1);
-    expect(r.text).toContain(`error: link-target-missing: link-target-missing of ${rec} (${rec}:3)`);
-    expect(r.text).toContain('the readback finds new errors');
-    expect(status(s)).toBe('');
-    expect(s.server.events).toEqual([]);
-    expect([...s.reads[0].keys()]).toEqual([rec]);
-    expect(s.reads[0].get(rec)).toMatch(/^---\nkind: stop\n/);
-    s.answer = { ran: true, errors: [], warnings: [{ ...error('record-no-h1', rec), level: 'warning' }], ms: 7, runs: [7], baseline: false };
-    const ok = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write']);
-    expect(ok.code, ok.text).toBe(0);
-    expect(ok.text).toContain('warning (CI\'s register of warnings lists it, or CI fails): record-no-h1');
-    s.answer = { ran: false, why: 'casxi-build cannot be read', ms: 1 };
-    expect((await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--replace'])).text).toContain('the readback did not run: casxi-build cannot be read');
+    const r = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--write', '--no-readback']);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain('--no-readback does nothing');
+    expect(status(s)).toBe(`?? progress/history/koine/${SAMPLES.stop.file}\n`);
   });
 
-  it('one run when the worktree has no error, two when it has errors of other files or the file is there; the errors compared as multisets by source, code and message (R1-1)', async () => {
+  it('errors of other files on the branch, and one the record brings to another record, do not refuse the write: CI judges them (DD-479)', async () => {
     const s = setup();
-    const rec = `progress/history/koine/${SAMPLES.stop.file}`;
-    const at = (code: string, file: string, message = code, level: 'error' | 'warning' = 'error') => ({ level, code, message, src: { repo: 'casxi-build', path: file, line: 1 } } as Diagnostic);
-    const runs: string[] = [];
-    const fake = (withRecord: Diagnostic[], without: Diagnostic[]): Extract => async (_k, _env, overlay) => {
-      runs.push(overlay ? `with ${[...overlay.keys()].join(',')}` : 'without');
-      return overlay ? withRecord : without;
-    };
-    const read = async (files: Map<string, string>, withRecord: Diagnostic[], without: Diagnostic[]) => {
-      runs.length = 0;
-      const rb = await readback(s.koine, files, {}, fake(withRecord, without));
-      if (!rb.ran) throw new Error(rb.why);
-      return { errors: rb.errors.map(d => `${d.code} ${d.src?.path}`), warnings: rb.warnings.map(d => d.code), runs: [...runs], baseline: rb.baseline, times: rb.runs.length };
-    };
-    const mine = new Map([[rec, 'text']]);
-    // No error: one run; the file's warnings only, not timeline-path-unknown.
-    expect(await read(mine, [at('w', rec, 'w', 'warning'), at('timeline-path-unknown', rec, 't', 'warning'), at('w2', 'docs/a.md', 'w2', 'warning')], []))
-      .toEqual({ errors: [], warnings: ['w'], runs: [`with ${rec}`], baseline: false, times: 1 });
-    // Errors of the file only, a file the worktree does not list: one run, each new.
-    expect(await read(mine, [at('e', rec), at('e', rec)], [])).toEqual({ errors: [`e ${rec}`, `e ${rec}`], warnings: [], runs: [`with ${rec}`], baseline: false, times: 1 });
-    // Errors of other files: the run without the record; what it has (of any file, as many times) is not new.
-    const pc = 'progress/history/koine/2026-12-07-x-plan-change.md';
-    expect(await read(mine, [at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('reopened', pc, 'D1 not checked again'), at('e', rec)], [at('old', 'docs/a.md'), at('old', 'docs/a.md'), at('reopened', pc, 'D9 not checked again')]))
-      .toEqual({ errors: ['old docs/a.md', `reopened ${pc}`, `e ${rec}`], warnings: [], runs: [`with ${rec}`, 'without'], baseline: true, times: 2 });
-    expect(await read(mine, [at('old', 'docs/a.md')], [at('old', 'docs/a.md')])).toEqual({ errors: [], warnings: [], runs: [`with ${rec}`, 'without'], baseline: true, times: 2 });
-    // A file the worktree lists (tracked): its errors there are not new.
-    const tracked = new Map([['templates/task-start.md', 'text']]);
-    expect(await read(tracked, [at('e', 'templates/task-start.md')], [at('e', 'templates/task-start.md')])).toEqual({ errors: [], warnings: [], runs: ['with templates/task-start.md', 'without'], baseline: true, times: 2 });
-    // The front matter checks write `<path>:<line>: ` at the head of the message: a rewrite of a file the worktree has
-    // (a single record completed, --replace) that moves the line leaves the error the file had before as it was, not
-    // new (batch 1's verification V1-1); another message is new.
-    const file = 'templates/task-start.md';
-    const fm = (line: number, message: string) => at('front-matter-value', file, `${file}:${line}: ${message}`);
-    expect(await read(tracked, [fm(9, 'date is not a date'), fm(4, 'batch is not a number')], [fm(7, 'date is not a date')]))
-      .toEqual({ errors: [`front-matter-value ${file}`], warnings: [], runs: [`with ${file}`, 'without'], baseline: true, times: 2 });
-    // A message that only starts like the path of another file is compared whole.
-    const other = (message: string) => at('front-matter-value', file, message);
-    expect((await read(tracked, [other('docs/a.md:9: x')], [other('docs/a.md:7: x')])).errors).toEqual([`front-matter-value ${file}`]);
+    const head = (kind: string, ...keys: string[]) => ['---', `kind: ${kind}`, `date: ${DAY}`, `task: ${T}`, ...keys, '---', ''].join('\n');
+    const pc = `progress/history/koine/${DAY}-a03-t01-reopen-plan-change.md`;
+    commitFiles(s.koine, {
+      [MERGED]: `${head('batch', 'batch: 1', 'criteria_checked: [D1]', 'budget_used: 1')}\n本批勾选：D1\n\n# 批次记录：${T} 批 1\n\n- 日期：${DAY}\n`,
+      [pc]: `${head('plan-change', `tasks: [${T}]`, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`)}\n# 计划变更记录：重开 D1\n\n- 日期/时区：${DAY}\n`,
+      'docs/broken.md': '# 断链\n\n见 [x](nowhere.md)。\n',
+    }, 'a batch, a plan change reopening D1, a broken link');
+    git(s.koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    // The close leaves D1 unchecked: the extractor reports record-criteria-reopened at the plan change.
+    const close = ['record', 'new', 'close', T, '--batch', '2', '--criteria-checked', 'D2,D3,D4', '--result', 'PASS', '--budget-used', '2', '--reviews', REVIEW, '--write'];
+    const r = await tool(s, close);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain(`check: progress/history/koine/${SAMPLES.close.file} by itself: 0 error(s), 0 warning(s); its links and quotations, the checks across records and the join are judged by CI's job \`extractor\` on the pull request (OD-D648)`);
+    expect(status(s)).toBe(`?? progress/history/koine/${SAMPLES.close.file}\n`);
+    expect(claimsOf(s).map(c => c[2])).toEqual(['checked', 'close']);
   });
 
+  it('a value of the record that is wrong refuses it: the preview exits 1 as the write does, and nothing is written (koine/0.4/A05/T03 D1)', async () => {
+    // Without a row no claim is handed: the guards would refuse some of these first.
+    const s = setup({ state: null });
+    writeFileSync(path.join(s.root, 'long.md'), `- 日期：${DAY}\n\n${'x'.repeat(16 * 1024)}\n`);
+    const stop = ['stop', ...SAMPLES.stop.argv];
+    const batch = (checked: string) => ['batch', T, '--batch', '2', '--criteria-checked', checked, '--budget-used', '2', '--reviews', REVIEW];
+    // [the flags, the file's day, the code and the text of an error]
+    const cases: [string[], string, string][] = [
+      [[...stop, '--date', '2026-02-30'], '2026-02-30', 'front-matter-value: .*:1: date must be an unquoted date YYYY-MM-DD'],
+      [[...stop, '--date-end', '2026-12-01'], DAY, 'front-matter-value: .*:1: date_end is later than date'],
+      [batch('D1,D02'), DAY, 'record-criteria-line: .*: the criteria line ticks D1, D2 but criteria_checked is'],
+      [['stop', 'koine/0.3/A03/T09', '--batch', '1', '--criteria-unchecked', '1'], DAY, 'front-matter-value: .*: task: undefined koine stage ID koine/0.3/A03/T09'],
+      [['start', T, '--baseline', 'koine@abcdef12', '--context', 'docs/nowhere.md'], DAY, 'record-context: .*docs/nowhere\\.md\' is not an existing file of this repository'],
+      [[...stop, '--findings', 'DD-3'], DAY, 'front-matter-value: .*: findings: \'DD-3\' is not a finding ID'],
+      [[...stop, '--body', path.join(s.root, 'long.md')], DAY, 'record-size: .*: the record has 16[0-9]{3} bytes, more than 16384 \\(16 KiB\\)'],
+    ];
+    for (const [argv, day, error] of cases) {
+      for (const more of [[], ['--write'], ['--write', '--no-readback']]) {
+        const r = await tool(s, ['record', 'new', ...argv, ...more]);
+        expect(r.code, r.text).toBe(1);
+        expect(r.err.join('\n')).toMatch(new RegExp(`^  error: ${error}.* \\(progress/history/koine/${day}-[a-z0-9-]+\\.md:[0-9]+\\)$`, 'm'));
+        expect(r.err.at(-1)).toMatch(/^ledger:write: record new: the record has [0-9]+ error\(s\) of its own; nothing written$/);
+      }
+    }
+    expect([status(s), s.server.events]).toEqual(['', []]);
+    // With --json the record and what the check found are printed first, as a preview's are.
+    const json = await tool(s, ['record', 'new', ...stop, '--findings', 'DD-3', '--json']);
+    expect(json.code).toBe(1);
+    expect((JSON.parse(json.out.join('\n')) as { record: { check: { errors: { code: string }[]; warnings: unknown[] } } }).record.check).toMatchObject({ errors: [{ code: 'front-matter-value' }], warnings: [] });
+  });
+
+  it('more than 8 KiB is said and does not refuse; a data file not added to git yet is there, an ignored one is not (koine/0.4/A05/T03 D1)', async () => {
+    const s = setup();
+    writeFileSync(path.join(s.root, 'body.md'), `- 日期：${DAY}\n\n${'x'.repeat(8 * 1024)}\n`);
+    const NEW = 'progress/data/koine-0.3/new.tsv';
+    writeFileSync(path.join(s.koine, NEW), 'a\n1\n');
+    const argv = ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--body', path.join(s.root, 'body.md'), '--artifacts', NEW];
+    const r = await tool(s, [...argv, '--write']);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toMatch(/^ {2}warning: record-size: .* bytes, more than 8192 \(8 KiB\)/m);
+    writeFileSync(path.join(s.koine, '.gitignore'), '*.tsv\n');
+    const ignored = await tool(s, [...argv, '--replace']);
+    expect(ignored.code, ignored.text).toBe(1);
+    expect(ignored.text).toContain('error: front-matter-path: ');
+  });
+
+  it('what only others tell is taken as given: a number still to be filled in the head, the batch whose criteria a plan change reopens (koine/0.4/A05/T03 D1)', async () => {
+    const s = setup();
+    // A prefix reaches DD-999 and the ones before it: what stands in for the others is none of them (koine/0.4/A00/T00 D5).
+    const p = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', '{{DD:a}},{{DD:b}},DD-996,DD-997,DD-998,DD-999', '--resolves', '{{OD-D:q}}', '--adrs', '{{ADR:x}}', '--write']);
+    expect(p.code, p.text).toBe(0);
+    expect(readHead(readFileSync(path.join(s.koine, `progress/history/koine/${SAMPLES.stop.file}`), 'utf8'))).toMatchObject({ findings: ['{{DD:a}}', '{{DD:b}}', 'DD-996', 'DD-997', 'DD-998', 'DD-999'], resolves: ['{{OD-D:q}}'], adrs: ['{{ADR:x}}'] });
+    const reopen = ['record', 'new', 'plan-change', '--title', '重开 D1', '--slug', 'reopen', '--criteria-reopened', `${T}:7:D1`];
+    const pc = await tool(s, [...reopen, '--tasks', T]);
+    expect(pc.code, pc.text).toBe(0);
+    // Its own form is judged: the task is one of `tasks`.
+    const other = await tool(s, [...reopen, '--tasks', 'koine/0.3/A03/T00']);
+    expect(other.code, other.text).toBe(1);
+    expect(other.text).toContain('error: record-criteria-reopened: ');
+  });
+});
+
+describe('a working tree read with files from memory (extractor/lib/git.ts)', () => {
   it('GitRepo.useOverlay: the working tree read with files from memory, the disk and the index untouched', async () => {
     const s = setup();
     writeFileSync(path.join(s.koine, 'templates/batch-record.md'), 'changed on disk\n');
@@ -567,18 +607,14 @@ describe('the single record (inventory no 12, 32)', () => {
     const s = setup();
     const rec = `progress/history/koine/${SAMPLES.single.file}`;
     const file = path.join(s.koine, rec);
-    // The draft stage is the gate's own reading since batch 2 (shared/single.ts): an error the readback reports at --freeze blocks.
-    s.answer = { ran: true, errors: [{ level: 'error', code: 'front-matter-required', message: 'frozen is required', src: { repo: 'casxi-build', path: rec } } as Diagnostic], warnings: [], ms: 7, runs: [7], baseline: false };
-    const blocked = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
+    // The draft stage is the check's own reading (shared/single.ts): the close side's keys are not missed at --freeze, a wrong value is refused.
+    const blocked = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=0', '--write'], { singleFrom: DAY });
     expect(blocked.code, blocked.text).toBe(1);
-    expect(blocked.text).toContain('error: front-matter-required: frozen is required');
-    s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: false };
+    expect(blocked.text).toContain('denominators: D2 must map to a positive integer');
     const f = await tool(s, ['record', 'new', 'single', ...SAMPLES.single.argv, '--denominators', 'D2=4', '--write'], { singleFrom: DAY });
     expect(f.code, f.text).toBe(0);
-    expect(f.text).not.toContain('not judged at the draft stage');
     expect(f.text).toContain(`\`start ${T} --record ${rec}\` proposes it`);
     expect((await tool(s, ['record', 'new', 'single', T, '--freeze', '--batch', '1'], { singleFrom: DAY })).text).toContain('at --freeze a single record holds the head\'s start side only');
-    s.answer = { ran: true, errors: [], warnings: [], ms: 7, runs: [7], baseline: true };
     const frozen = readFileSync(file, 'utf8').replace('### 冻结判据\n\n待填写', '### 冻结判据\n\nD1：写七种记录。');
     writeFileSync(file, frozen);
     git(s.koine, 'checkout', '-q', '-b', 'draft');

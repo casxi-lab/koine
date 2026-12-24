@@ -1,8 +1,9 @@
 // Display helpers for entities (short labels, preview text, status of any kind).
 
-import type { Entity, EntityId, OwnerDecision, Phase, SourceRef, StatusCounts, Work } from '@shared/model';
+import type { Entity, EntityId, OwnerDecision, Phase, StatusCounts, Work } from '@shared/model';
 import { kindOfId } from '@shared/ids';
 import { mdToPlain } from './format';
+import { cellSrc } from './ledger';
 
 /** Compact identifier for chips: the id, or a readable stand-in when the id is a path or prefixed. */
 export function displayId(id: EntityId, e?: Entity): string {
@@ -58,8 +59,8 @@ export function previewText(e: Entity, max = 220): string {
 }
 
 /** Where the question, the concerns and the recommendation of an owner decision were read, whose page their relative links start from. */
-export function askedSrc(od: Pick<OwnerDecision, 'src' | 'fromRow'>): SourceRef | undefined {
-  return od.fromRow ?? od.src;
+export function askedSrc(od: Pick<OwnerDecision, 'kind' | 'project' | 'src' | 'ledger' | 'fromRow'>): ReturnType<typeof cellSrc> {
+  return od.fromRow ?? cellSrc(od);
 }
 
 /** Work state when the entity has one (tasks, milestones, stages). */

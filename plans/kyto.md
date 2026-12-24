@@ -46,7 +46,7 @@
 - **配件。** 宽压与太阳能适配器、野外套件与工业 I/O 盒变体；每个配件一份接口约定，两线共用（ADR-0041 决策 33）。
 - **浮动内容。** 采集盒的各步、配件与条件内容：前提满足后进入下一个实例化的版本，不挡整机的门（ADR-0041 决策 30、33）。
 - **队首。** 一版推进队列的前部：该版内容的前提所列的决定与授权，先决策后建造（ADR-0041 决策 5）。
-- **每版门的复核项。** 每个版本门都要复查的事项：CM5 与 Pi 5 两组 PCN、CM5 的后继模块、预算类别、合规矩阵与产品方向；0.4 门另复核分发方式（ADR-0041 决策 3）。
+- **每版门的复核项。** 每个版本门都要复查的事项：CM5 与 Pi 5 两组 PCN、CM5 的后继模块、预算类别、[合规矩阵](../docs/proposals/kyto-compliance-matrix.md)与产品方向；0.4 门另复核分发方式（ADR-0041 决策 3）。
 - **代码的归属。** 目标全集中每个子功能代码有下表六种归属之一（ADR-0041 决策 41；133 个代码中各种归属的个数照研究）：
 
   | 归属 | 定义 | 代码数 |
@@ -150,7 +150,7 @@ kyto 从 0.1 起算。0.1 已重新实例化，并随 ADR-0039 的计划变更�
 
 同 kalyx 交付计划的 [任务行与执行](kalyx.md#任务行与执行)（预算、不设预留行），下列各项不同；其中“软件任务”“代码来源”两条与“判据级前提”中的项目内前提为 2026-11-10 新增，其余是原先经 kosmo 交付计划继承的部分（kosmo 交付计划在 kalyx 之外另有的线数、等待、合并与条文对应各条，kyto 都由下列各项取代），本页在此基础上按 ADR-0036 与负责人 2026-11-10 的决定改写；kosmo 交付计划另有的其他条目不适用于 kyto：
 
-- **决策任务**：交付比较提案（本仓库 `docs/proposals/kyto-<主题>.md`，每项 ≤3 个候选）与负责人 ADR，按本仓库的 PR 计；ADR 定下的规则由同一任务写进 kyto 的文档，这个 kyto PR 计入预算；只记录负责人决定的 ADR PR 不计（TS-03）（推荐默认）。0.1 的九份提案是横握的 `kyto-screen-landscape.md`、`kyto-keyboard-landscape.md` 与 `kyto-form-landscape.md`，翻盖的 `kyto-screen-clamshell.md`、`kyto-keyboard-clamshell.md` 与 `kyto-form-clamshell.md`，两族共用的 `kyto-power.md`、`kyto-cad-tools.md`，以及 HIL 的注入器与采集设备的 [`kyto-bench-input-display.md`](../docs/proposals/kyto-bench-input-display.md)（`kyto/0.1/H01/T00`）（kyma 产品名停用，ADR-0036 决策 2；按族分的文件名随 ADR-0039 的计划变更）。0.2 的提案有三份：首批测量仪器 [`kyto-bench-instruments.md`](../docs/proposals/kyto-bench-instruments.md)（`kyto/0.2/E00/T01`）、载板架构（`kyto/0.2/E00/T03`）与固件规则（`kyto/0.2/H01/T00`）；形态与电源的定版（`kyto/0.2/M00/T03`）另交一份比较包；文件名在各任务开工时照上面的格式定。
+- **决策任务**：交付比较提案（本仓库 `docs/proposals/kyto-<主题>.md`，每项 ≤3 个候选）与负责人 ADR，按本仓库的 PR 计；ADR 定下的规则由同一任务写进 kyto 的文档，这个 kyto PR 计入预算；只记录负责人决定的 ADR PR 不计（TS-03）（推荐默认）。0.1 的九份提案是横握的 `kyto-screen-landscape.md`、`kyto-keyboard-landscape.md` 与 `kyto-form-landscape.md`，翻盖的 `kyto-screen-clamshell.md`、`kyto-keyboard-clamshell.md` 与 `kyto-form-clamshell.md`，两族共用的 `kyto-power.md`、`kyto-cad-tools.md`，以及 HIL 的注入器与采集设备的 [`kyto-bench-input-display.md`](../docs/proposals/kyto-bench-input-display.md)（`kyto/0.1/H01/T00`）（kyma 产品名停用，ADR-0036 决策 2；按族分的文件名随 ADR-0039 的计划变更）。0.2 的提案有三份：首批测量仪器 [`kyto-bench-instruments.md`](../docs/proposals/kyto-bench-instruments.md)（`kyto/0.2/E00/T01`）、载板架构（`kyto/0.2/E00/T03`）与固件规则 [`kyto-firmware.md`](../docs/proposals/kyto-firmware.md)（`kyto/0.2/H01/T00`）；形态与电源的定版（`kyto/0.2/M00/T03`）另交一份比较包；文件名在各任务开工时照上面的格式定。
 - **软件任务**：HIL 工具、固件、电气设计源与结构模型的 PR 都计 kyto，改 ktema 中实例配置的任务为 kyto 与 ktema 合计，各版的 PR 上限按仓库写在阶段计划的预算列；ktema 中只提交收据的提交不是 PR、不计预算，实例配置与仓库设置的改动计为 ktema 的 PR，计入所在任务的预算；ktema 的 PR 按级 0 审，没有 CI 时以回读代替。开工记录、批次与历史记录这类本仓库的记录 PR 不另计（TS-03）；任务判据要求改的本仓库契约页，随当批的记录 PR 改，不另计（照第 214 批的授权按推荐项定，OD-M30）。A1 部分的 `requirements.md` 与 `contract.md` 由所在任务行自身的契约判据登记（同 krepi 交付计划 [任务行与执行](krepi.md#任务行与执行) 中“没有 V 任务的组件，由实现行自身的契约判据登记”）。
 - **代码来源**：HIL 工具的通用功能先用 crates.io 上精确锁定的包；需要时按固定提交照抄 krepi 公开的 MIT 源码（如 tty 传输与有界采集），在 kyto 写来源记录（负责人 2026-11-10 决定），来源写作 `krepi@<完整 SHA>:<路径>`；不建依赖，kyto 不依赖 krepi 的 crate（ADR-0036 决策 5）。照抄不给 krepi 增加义务，同 kalyx 照抄 krepi 形式化工具的先例（krepi 交付计划的 [跨项目关系](krepi.md#跨项目关系)）。不从原型树搬运（同一决定）。
 - **共用判据**：共用判据写在当前版本的阶段计划，可以分组；它的内容计入引用它的那一条判据，不另增条数，每行仍不超过 6 条判据（TS-02）；每个任务行只展开它引用的那一组，一组的改动不改变引用另一组的任务行（TS-01；内容怎样计照第 214 批的授权按推荐项定，OD-M30）。0.1 的两组（CP-1–CP-4；CP-T1、CP-T2、CP-F1、CP-F2 与 CP-W）见 [0.1 阶段计划](kyto-0.1.md#共用判据)；0.2 的八条（NR、TB、MR、EL、PW、WR、HL、PB）见 [0.2 阶段计划](kyto-0.2.md#共用判据)，其中 NR、TB、PB 重述本页“动手的步骤”与“公开仓库的写法”两条，对符合条件的每个任务有约束力，不以点名为限。

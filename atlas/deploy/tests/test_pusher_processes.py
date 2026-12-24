@@ -66,6 +66,31 @@ sys.exit(P(server="http://127.0.0.1:9", state=sys.argv[2], root=sys.argv[2],
           env={"ATLAS_TOKEN_FILE": sys.argv[6]}).run())
 """
 
+# An automatic pusher run whose site needs nothing and whose review is the command above, from the atlas/
+# of its state directory (GroupTest.stand_in). With argv[4] the main thread, meanwhile, is in an update that
+# waits on another such command (its pid file); without, it waits for the review.
+REVIEWING = """
+import signal, sys
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
+    signal.signal(s, signal.SIG_DFL)
+sys.path.insert(0, sys.argv[1])
+from atlas_pusher.pusher import Pusher, Ready
+
+class P(Pusher):
+    def volume_mounted(self):
+        return True
+
+    def update(self, r, force=False, reviewing=None):
+        if reviewing is None:
+            r.ready = Ready("1" * 40, self.state / "atlas", {"casxi-build": "2" * 40}, None)
+        else:
+            self.run_cmd([sys.executable, "-c", sys.argv[5], sys.argv[4], sys.argv[6]], timeout=120)
+        return True
+
+sys.exit(P(server="http://127.0.0.1:9", state=sys.argv[2], root=sys.argv[2], env={"ATLAS_TOKEN_FILE": sys.argv[3]},
+          review_poll=0.05 if sys.argv[4] else 600).run())
+"""
+
 
 def read_ids(path):
     """(pid, pgid) from a pid file, or None while it is not there."""
@@ -131,8 +156,8 @@ class GroupTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def kill_leftovers(self):
-        """SIGKILL the command and the grandchild named in the pid files, if they still run."""
-        for path in (self.pidfile, Path(f"{self.pidfile}.child")):
+        """SIGKILL the commands and the grandchildren named in the pid files, if they still run."""
+        for path in self.dir.glob("*.pid*"):
             ids = read_ids(path)
             if ids is None or not alive(ids[0]):
                 continue
@@ -148,10 +173,20 @@ class GroupTest(unittest.TestCase):
     def command(self):
         return [sys.executable, "-c", CHILD, str(self.pidfile), GRANDCHILD]
 
-    def assert_all_gone(self):
-        grandchild = read_ids(self.pidfile)
+    def stand_in(self, atlas):
+        """In the site directory `atlas`, a tsx that runs the command, whatever its arguments; returns its path."""
+        tsx = atlas / "node_modules" / ".bin" / "tsx"
+        tsx.parent.mkdir(parents=True)
+        tsx.write_text(f"#!{sys.executable}\nimport sys\nsys.argv[1:] = [{str(self.pidfile)!r}, {GRANDCHILD!r}]\n"
+                       f"exec(compile({CHILD!r}, 'child', 'exec'))\n")
+        tsx.chmod(0o755)
+        return tsx
+
+    def assert_all_gone(self, pidfile=None):
+        pidfile = pidfile or self.pidfile
+        grandchild = read_ids(pidfile)
         self.assertIsNotNone(grandchild, "the grandchild never started")
-        child = read_ids(f"{self.pidfile}.child")
+        child = read_ids(f"{pidfile}.child")
         self.assertTrue(gone_within(grandchild[0], 5), f"grandchild {grandchild[0]} still runs")
         self.assertTrue(gone_within(child[0], 5), f"command {child[0]} still runs")
 
@@ -177,17 +212,13 @@ class TimeLimitTest(GroupTest):
 
     def test_run_review_kills_the_group_at_the_time_limit(self):
         atlas = self.dir / "atlas"
-        tsx = atlas / "node_modules" / ".bin" / "tsx"
-        tsx.parent.mkdir(parents=True)
-        # A stand-in for tsx that runs the command above, whatever its arguments.
-        tsx.write_text(f"#!{sys.executable}\nimport sys\nsys.argv[1:] = [{str(self.pidfile)!r}, {GRANDCHILD!r}]\n"
-                       f"exec(compile({CHILD!r}, 'child', 'exec'))\n")
-        tsx.chmod(0o755)
+        tsx = self.stand_in(atlas)
         p = Pusher(root=self.dir, state=self.dir / "state", env=dict(os.environ))
         out = self.dir / "review.json.part"
-        args = [str(tsx), str(pusher.REVIEW), "--repo", str(self.dir / "state" / "repos" / "casxi-build"), "--out", str(out)]
+        args = [str(tsx), str(pusher.REVIEW), "--repo", str(self.dir / "state" / "repos" / "casxi-build"), "--out", str(out),
+                "--main", "1" * 40, "--ledger", "2" * 40]
         with mock.patch.object(pusher, "REVIEW_TIMEOUT", 5):
-            code, stdout, stderr = p.run_review(atlas, out)
+            code, stdout, stderr = p.run_review(atlas, out, "1" * 40, "2" * 40)
         self.assert_all_gone()
         self.assertIsNone(code)
         self.assertEqual(stderr, f"the review did not run to its end: Command '{args}' timed out after 5 seconds")
@@ -240,6 +271,40 @@ class StopSignalTest(GroupTest):
                 self.assertFalse((state / "last-failure.log").exists())
                 self.assertNotIn("FAILED", out)
                 self.assertNotIn("status report", out)
+
+    def test_a_stop_signal_while_a_review_runs_kills_it_and_leaves_no_result(self):
+        token = self.dir / "token"
+        token.write_text("not-a-token\n")
+        second = self.dir / "update.pid"
+        for case, sig, update in (("waiting", signal.SIGTERM, ""), ("updating", signal.SIGHUP, str(second))):
+            with self.subTest(case):
+                self.kill_leftovers()
+                for f in self.dir.glob("*.pid*"):
+                    f.unlink()
+                state = self.dir / f"state-{case}"
+                self.stand_in(state / "atlas")
+                (state / "atlas" / pusher.REVIEW).parent.mkdir(parents=True)
+                (state / "atlas" / pusher.REVIEW).write_text("// the review\n")
+                run = subprocess.Popen([sys.executable, "-c", REVIEWING, str(DEPLOY), str(state), str(token), update,
+                                        CHILD, GRANDCHILD], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                       start_new_session=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                self.started.append(run)
+                wait_for(self.pidfile)
+                if update:
+                    wait_for(second)
+                started = time.monotonic()
+                os.kill(run.pid, sig)
+                out, err = run.communicate(timeout=pusher.REAP_TIMEOUT + 10)
+                self.assertLess(time.monotonic() - started, 10)
+                self.assert_all_gone()
+                if update:
+                    self.assert_all_gone(second)
+                self.assertEqual(run.returncode, 128 + sig, err)
+                self.assertIn(f"stopped by {sig.name}; killed the commands it was waiting on", out)
+                # The killed review is no failed one: nothing is kept of it, so the next run reviews.
+                self.assertNotIn("FAILED", out)
+                self.assertEqual([f.name for f in (state / "review").iterdir()], [])
+                self.assertFalse((state / "failures.json").exists())
 
     def test_a_stop_signal_while_a_command_fails_to_start_stops_the_run(self):
         def popen(*args, **kwargs):

@@ -9,7 +9,7 @@
 本 skill 与另外五个中手写工作态的步骤（状态页的任务行、里程碑行、活动位数与“下一步”，待负责人决定与发现两表，编号，告知，批内阶段与审查轮次）按项目的切换状态各写两句；切换状态以 [`docs/governance/tracking.md#台账生效表`](../../../docs/governance/tracking.md#台账生效表) 为准。
 
 - 未切换（表中没有该项目，或为“影子”“已回退”）：照旧手写 git 上的状态页。
-- 已切换（为“台账”）：该项目当前阶段的状态页是指向页，不改（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；工作态由会话在任务的 worktree 中用写入工具写进台账：`cd <worktree>/atlas && npm run -s ledger:write -- <命令> … --write`，不加 `--write` 只预演（命令与选项见 [`atlas/README.md#the-writing-tool`](../../../atlas/README.md#the-writing-tool)，事件与守卫见 [`docs/governance/metadata.md#台账`](../../../docs/governance/metadata.md#台账)）；台账代理按写入工具进程的工作目录认项目（代理自己读，写入工具没有 `--cwd`，给了即用法错误）：koine 以外的项目，会话在目录名以本项目键加 `-` 开头的 koine worktree 中运行；在 koine 的其他 worktree 中运行会被认作 koine，写本项目的主体即被拒（[`docs/governance/metadata.md#写入者`](../../../docs/governance/metadata.md#写入者) 的“认项目”一条）；读工作态看 `ledger` 分支上该项目当前阶段的快照与渲染页（`snapshot/<项目>-<阶段>/`，[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。记录照旧写、照旧经 PR 合并，其中的宣称由对账器确认；一份记录宣称了什么、台账中待证的是哪些，用 `npm run -s ledger:write -- pending --pr <编号>` 看。
+- 已切换（为“台账”；从立项起就用台账的项目，自立项 PR 合并起就照这一条）：该项目当前阶段的状态页是指向页，不改（[`docs/governance/metadata.md#指向页`](../../../docs/governance/metadata.md#指向页)）；工作态由会话在任务的 worktree 中用写入工具写进台账：`cd <worktree>/atlas && npm run -s ledger:write -- <命令> … --write`，不加 `--write` 只预演（命令与选项见 [`atlas/README.md#the-writing-tool`](../../../atlas/README.md#the-writing-tool)，事件与守卫见 [`docs/governance/metadata.md#台账`](../../../docs/governance/metadata.md#台账)）；台账代理按写入工具进程的工作目录认项目（代理自己读，写入工具没有 `--cwd`，给了即用法错误）：koine 以外的项目，会话在目录名以本项目键加 `-` 开头的 koine worktree 中运行；在 koine 的其他 worktree 中运行会被认作 koine，写本项目的主体即被拒（[`docs/governance/metadata.md#写入者`](../../../docs/governance/metadata.md#写入者) 的“认项目”一条）；读工作态看 `ledger` 分支上该项目当前阶段的快照与渲染页（`snapshot/<项目>-<阶段>/`，[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。记录照旧写、照旧经 PR 合并，其中的宣称由对账器确认；一份记录宣称了什么、台账中待证的是哪些，用 `npm run -s ledger:write -- pending --pr <编号>` 看。
 - 影子期中的 koine（表中 koine 为“影子”）：照未切换的写，另以写入工具把同一件事试写一次（这时它取 `shadow` 模式；试写的号只作对照，不写进记录，[`docs/governance/metadata.md#三种模式`](../../../docs/governance/metadata.md#三种模式)）。影子期中的其他项目只照未切换的写。
 - 写台账的是会话：会话派出的代理与工作流不写，只交回预演输出（加 `--json`）或事件草稿，会话核对后以 `submit --draft <文件> --write` 写；代理起草的记录中要新登的号写占位，由项目会话在提交之前填入（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“写台账”一段）。
 
@@ -60,7 +60,7 @@
 把下面这些事交给工作流或子代理做时，提示中写什么、结果怎样核对，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”与“派出代理写明模型与推理等级”两条；会话在 Antigravity 中运行时，派代理用 swarm 派，调用 `swarm` 工具、照对照表给每个 worker 定模型（Claude Code 会话照旧；规则在后一条，[`docs/decisions/0091-koine-antigravity-swarm.md`](../../../docs/decisions/0091-koine-antigravity-swarm.md)）；已切换的项目，代理只交回写入工具的预演输出或草稿，见同一节“写台账”一段与上文“两种写法”。
 
 14. 写开工、批次、关闭、停止或决定记录：调用 `koine-record`（[`tools/skills/koine-record/SKILL.md`](../koine-record/SKILL.md)）。
-15. 改计划或写 ADR：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
+15. 改计划、写 ADR 或实例化下一版：调用 `koine-plan-change`（[`tools/skills/koine-plan-change/SKILL.md`](../koine-plan-change/SKILL.md)）。
 16. 在实现仓库开 PR、合并：调用 `koine-impl-pr`（[`tools/skills/koine-impl-pr/SKILL.md`](../koine-impl-pr/SKILL.md)）。
 17. 发起或回应一轮审查：调用 `koine-review`（[`tools/skills/koine-review/SKILL.md`](../koine-review/SKILL.md)）。
 

@@ -15,12 +15,12 @@ import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
-import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
+import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, pointerPage, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots, type PlanStage } from '../../shared/ledger/next.ts';
-import { spec } from './agent-fixture.ts';
+import { KYKLO_METADATA, spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 300_000 };
 const repos: ReadRepo[] = [];
@@ -458,5 +458,42 @@ describe('the ledger group of /quality (no 41–45)', () => {
     ]);
     writeFileSync(report, '{"schema":2}');
     expect((await bundle(r, a, { ATLAS_SHADOW_REPORT: report })).diagnostics.filter(d => d.code === 'ledger-shadow-diff').map(d => d.message)).toEqual([`${report} is not a shadow report (ShadowReport of extractor/ledger-quality.ts); not read`]);
+  });
+});
+
+/**
+ * koine/0.4/A05/T02: kyklo founded on the ledger while the export holds koine's samples only. Its founding commit writes the
+ * key table's row (sample values), the effectivity table's as 台账, the pointer page, the plan, the overview's row, and a
+ * founding record and an ADR that name two decisions its session registers after the merge.
+ */
+describe('a project founded on the ledger, before its session registers the numbers of its founding (koine/0.4/A05/T02)', () => {
+  const RECORD = 'progress/history/kyklo/2026-12-07-founding.md';
+  const head = (o: Record<string, string>) => `---\n${Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\n`;
+  async function founded(): Promise<{ r: ReadRepo; before: string; founding: string }> {
+    const r = repo();
+    const before = r.git('rev-parse', 'HEAD').trim();
+    await r.exportAt(before);
+    const overview = r.read('progress/README.md').replace(/^\| casξ · koine \|.*$/m, l => `${l}\n${l.replaceAll('koine', 'kyklo').replaceAll('0.3', '0.1').replace('IN PROGRESS', '见台账')}`);
+    const founding = r.merge({
+      'docs/governance/metadata.md': KYKLO_METADATA,
+      'docs/governance/tracking.md': tracking({ koine: ['0.3', '影子'], kyklo: ['0.1', '台账'] }), 'progress/README.md': overview,
+      'plans/kyklo-0.1.md': koinePlan().replaceAll('koine', 'kyklo').replaceAll('0.3', '0.1'), 'progress/projects/kyklo-0.1.md': pointerPage('kyklo', '0.1'),
+      [RECORD]: `${head({ kind: 'founding', date: '2026-12-07', projects: '[kyklo]', resolves: '[OD-Y01, OD-Y02]', adrs: '[ADR-0100]' })}# kyklo 立项\n\n决定见 OD-Y01、OD-Y02。\n`,
+      'docs/decisions/0100-kyklo.md': `${head({ kind: 'adr', status: 'accepted', date: '2026-12-07', projects: '[kyklo]', concludes: '[OD-Y01, OD-Y02]' })}# ADR-0100：kyklo 立项\n\n样例。\n`,
+    });
+    return { r, before, founding };
+  }
+  const dangling = (c: Core) => c.diagnostics.filter(d => d.code === 'join-dangling-ref' && /OD-Y/.test(d.message)).map(d => `${d.level} ${d.message.split(':')[0]}: ${/OD-Y.*$/.exec(d.message)![0]}`);
+
+  it('(v) the decisions the founding record resolves and the ADR concludes are not reported, at the founding commit and at a later one (D1)', LIMIT, async () => {
+    const { r, founding } = await founded();
+    expect(dangling(await bundle(r, founding))).toEqual([]);
+    expect(dangling(await bundle(r, r.merge({ 'docs/x.md': '# x\n' })))).toEqual([]);
+  });
+
+  it('a number another record names before it is registered is reported as before (D2)', LIMIT, async () => {
+    const { r } = await founded();
+    const later = r.merge({ 'progress/history/maintenance/2026-12-08-findings.md': `${head({ kind: 'maintenance', date: '2026-12-08', resolves: '[OD-Y01, OD-Y03]' })}# 维护记录\n\n见 OD-Y01、OD-Y03。\n` });
+    expect(dangling(await bundle(r, later))).toEqual(['warning record.resolves: OD-Y03']);
   });
 });

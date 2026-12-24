@@ -10,7 +10,8 @@
 //
 // --dir must not exist or be empty, and short (the sockets are <dir>/sock/s and <dir>/cwd/s; macOS allows 104 bytes).
 // Everything lives in it and stays after the service stops: the server's data and ledger file
-// (ledger.db), the tokens, the test key (key.pem; its public half is the only row of the temporary
+// (ledger.db), the server's spec (spec.json, written once from this checkout's metadata.md as the image's is, so a
+// project founded later on the temporary koine's main is not in it: koine/0.4/A05/T02 D4), the tokens, the test key (key.pem; its public half is the only row of the temporary
 // koine's atlas/ledger/keys/), the temporary koine (origin.git: main holds this checkout's
 // metadata.md, tracking.md with the --state rows in its effectivity table, by default the rows of
 // this checkout's table (defaultStates; koine/0.3/A04/T03 D5), and the key directory), the agent's
@@ -38,8 +39,10 @@
 // --pulls <file> gives it pull requests
 // closed without a merge: the service answers GitHub's REST paths the reconciler asks
 // (ledger/reconcile/github.ts) on the loopback from that JSON file, read again at each request:
-// { "closed": [{ "number", "closed_at", "merged_at", "updated_at", "files": [path, …] }],
-//   "open": [{ "number", "files": [path, …] }] }.
+// { "closed": [{ "number", "closed_at", "merged_at", "updated_at", "files": [path, …], "head_repo"? }],
+//   "open": [{ "number", "files": [path, …], "head_repo"? }] }. "head_repo" is the repository the pull request's branch
+// is in: absent, koine itself; "<owner>/<name>", a fork; null, a fork that is gone. The reconciler reads only koine's
+// own (koine/0.4/A00/T00 D4, DD-520).
 //
 // When everything listens it prints one JSON line on stdout: { ready, socket, server, pages, origin,
 // export, owner, worktrees, since, github, serverPid, cwdHelper } (since: the reconciler's start, or null; github:
@@ -66,7 +69,7 @@ import { publicPem } from './export/keys.ts';
 import { secretFile, startLedgerServer, startProcess } from './local-server.ts';
 import { fixtureText } from './fixtures.ts';
 import { PEERCRED_PATH } from './agent/socket.ts';
-import { ledgerSpec } from './spec-json.ts';
+import { ledgerSpec, serverSpec } from './spec-json.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 const ROOT = path.resolve(ATLAS, '..');
@@ -77,10 +80,17 @@ const log = (m: string) => process.stderr.write(`test-service: ${m}\n`);
 /** The repository the stand-in answers for. */
 export const PULLS_REPO = 'casxi-lab/koine';
 
+/** `head_repo`: where its branch is; absent, PULLS_REPO itself, null, a fork that is gone. */
+interface PullInFile { number: number; files: string[]; head_repo?: string | null }
 interface PullsFile {
-  closed?: { number: number; closed_at: string; merged_at: string | null; updated_at: string; files: string[] }[];
-  open?: { number: number; files: string[] }[];
+  closed?: (PullInFile & { closed_at: string; merged_at: string | null; updated_at: string })[];
+  open?: PullInFile[];
 }
+
+/** A pull request's `head` and `base` as GitHub answers them, as far as the reconciler reads them. */
+const ends = (p: PullInFile) => ({
+  head: { repo: p.head_repo === null ? null : { full_name: p.head_repo ?? PULLS_REPO } }, base: { repo: { full_name: PULLS_REPO } },
+});
 
 /**
  * GitHub's REST paths the reconciler reads (ledger/reconcile/github.ts), answered from `file` (read at
@@ -104,8 +114,8 @@ export function pullsStandIn(file: string): Server {
     if (url.pathname === base) {
       const state = url.searchParams.get('state');
       if (page > 1) return send(200, []);
-      if (state === 'closed') return send(200, (data.closed ?? []).map(({ files: _f, ...p }) => p));
-      if (state === 'open') return send(200, (data.open ?? []).map(p => ({ number: p.number, closed_at: null, merged_at: null, updated_at: '' })));
+      if (state === 'closed') return send(200, (data.closed ?? []).map(p => ({ ...p, files: undefined, head_repo: undefined, ...ends(p) })));
+      if (state === 'open') return send(200, (data.open ?? []).map(p => ({ number: p.number, closed_at: null, merged_at: null, updated_at: '', ...ends(p) })));
     }
     const m = new RegExp(`^${base}/([0-9]+)/files$`).exec(url.pathname);
     if (m) {
@@ -245,7 +255,7 @@ async function main(): Promise<void> {
   // The temporary koine: main with this checkout's pages, the --state rows and the test key.
   const { spec: table } = parseTableSpec(metadata, parseCtx('0'.repeat(40)));
   if (!table) throw new Error('metadata.md gives no table spec');
-  writeFileSync(path.join(dir, 'spec.json'), fixtureText(ledgerSpec(table)));
+  writeFileSync(path.join(dir, 'spec.json'), fixtureText(serverSpec(ledgerSpec(table)))); // as the image carries it (scripts/write-ledger-spec.ts)
   const seed = path.join(dir, 'seed');
   mkdirSync(path.join(seed, 'docs', 'governance'), { recursive: true });
   mkdirSync(path.join(seed, 'atlas', 'ledger', 'keys'), { recursive: true });

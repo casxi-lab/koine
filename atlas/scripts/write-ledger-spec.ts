@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { fixtureText } from '../ledger/fixtures.ts';
-import { ledgerSpec } from '../ledger/spec-json.ts';
+import { ledgerSpec, serverSpec } from '../ledger/spec-json.ts';
 
 const { values } = parseArgs({ options: { metadata: { type: 'string' }, out: { type: 'string' } } });
 if (!values.out) {
@@ -26,7 +26,7 @@ if (!spec) {
   process.exit(1);
 }
 try {
-  writeFileSync(values.out, fixtureText(ledgerSpec(spec)));
+  writeFileSync(values.out, fixtureText(serverSpec(ledgerSpec(spec))));
 } catch (e) {
   console.error((e as Error).message);
   process.exit(1);

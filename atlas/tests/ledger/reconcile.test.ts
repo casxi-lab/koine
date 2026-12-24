@@ -23,6 +23,7 @@ import { githubPulls, RateLimited } from '../../ledger/reconcile/github.ts';
 import { readMerge, recompute, reconcileEveryMs, Reconciler, RECONCILER_ACTOR, SELF_CHECK_MS, TableReader, type ReconcilerDeps, type ReconcileState } from '../../ledger/reconcile/reconcile.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
+import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { isOld, readHead, readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { notCarried } from '../../ledger/review/review.ts';
@@ -30,7 +31,7 @@ import { findingView } from '../../shared/ledger/findings.ts';
 import { dispositionGuard, hasDecisionBasis, type FindingView, type LedgerState } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import { isClosedWithoutMerge } from '../../shared/ledger/reasons.ts';
-import { A, ACTOR, FakeServer, gitStub, hideObject, samplePlan, spec, stored } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, gitStub, hideObject, KYKLO_METADATA, samplePlan, spec, stored } from './agent-fixture.ts';
 import { stagePlanText } from './plan-fixture.ts';
 
 const LIMIT = { timeout: 30_000 };
@@ -390,12 +391,15 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     await w3.rc.tick();
     expect(asks).toBe(2);
   });
+  /** Where a pull request's branch is, as GitHub answers it: a repository by name; null, a fork that is gone. `koine`: koine's name there. */
+  const from = (repo: string | null, koine = 'casxi-lab/koine') => ({ head: { repo: repo === null ? null : { full_name: repo } }, base: { repo: { full_name: koine } } });
+  const OURS = from('casxi-lab/koine');
   it('the GitHub reader keeps closed pull requests without a merge at or after the last close handled, with their files, oldest first; a rate limit is RateLimited', async () => {
     const pages: Record<string, unknown> = {
       '/repos/casxi-lab/koine/pulls?state=closed&sort=updated&direction=desc&per_page=100&page=1': [
-        { number: 3, closed_at: '2026-12-06T10:00:00Z', merged_at: null, updated_at: '2026-12-06T10:00:00Z' },
-        { number: 2, closed_at: '2026-12-06T09:00:00Z', merged_at: '2026-12-06T09:00:00Z', updated_at: '2026-12-06T09:00:00Z' },
-        { number: 1, closed_at: '2026-12-06T08:00:00Z', merged_at: null, updated_at: '2026-12-06T08:00:00Z' },
+        { number: 3, closed_at: '2026-12-06T10:00:00Z', merged_at: null, updated_at: '2026-12-06T10:00:00Z', ...OURS },
+        { number: 2, closed_at: '2026-12-06T09:00:00Z', merged_at: '2026-12-06T09:00:00Z', updated_at: '2026-12-06T09:00:00Z', ...OURS },
+        { number: 1, closed_at: '2026-12-06T08:00:00Z', merged_at: null, updated_at: '2026-12-06T08:00:00Z', ...OURS },
       ],
       '/repos/casxi-lab/koine/pulls/3/files?per_page=100&page=1': [{ filename: START }],
       '/repos/casxi-lab/koine/pulls/1/files?per_page=100&page=1': [{ filename: B1 }],
@@ -429,9 +433,10 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     const files = '/repos/casxi-lab/koine/pulls/150/files?per_page=100&page=';
     const many = Array.from({ length: 100 }, (_, i) => `progress/history/koine/2026-12-06-f${i}.md`);
     const pages: Record<string, unknown> = {
-      // page 1: 100 merged pull requests, newest first; page 2: one closed without a merge, then one before the last close
-      [`${list}1`]: Array.from({ length: 100 }, (_, i) => ({ number: 300 - i, closed_at: at(200 - i), merged_at: at(200 - i), updated_at: at(200 - i) })),
-      [`${list}2`]: [{ number: 150, closed_at: at(50), merged_at: null, updated_at: at(50) }, { number: 149, closed_at: '2026-12-06T07:00:00Z', merged_at: null, updated_at: '2026-12-06T07:00:00Z' }],
+      // page 1: 100 pull requests, newest first, merged or from a fork (DD-520: left out, the page still a full one);
+      // page 2: one closed without a merge, then one before the last close
+      [`${list}1`]: Array.from({ length: 100 }, (_, i) => ({ number: 300 - i, closed_at: at(200 - i), merged_at: i % 2 ? null : at(200 - i), updated_at: at(200 - i), ...(i % 2 ? from('someone/koine') : OURS) })),
+      [`${list}2`]: [{ number: 150, closed_at: at(50), merged_at: null, updated_at: at(50), ...OURS }, { number: 149, closed_at: '2026-12-06T07:00:00Z', merged_at: null, updated_at: '2026-12-06T07:00:00Z', ...OURS }],
       [`${files}1`]: many.map(filename => ({ filename })),
       [`${files}2`]: [{ filename: START }],
     };
@@ -445,6 +450,56 @@ describe('pull requests closed without a merge (no 7; review 1 L4)', () => {
     const r = githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f });
     expect(await r.closedUnmerged(ROOT_TIME)).toEqual([{ number: 150, closedAt: at(50), files: [...many, START] }]);
     expect(asked).toEqual([`${list}1`, `${list}2`, `${files}1`, `${files}2`]);
+  });
+  /** GitHub's lists of closed and open pull requests, each changing START; `asked`: the ones whose files are asked for. */
+  const github = (lists: { closed: unknown[]; open: unknown[] }) => {
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      const u = new URL(url);
+      const n = /\/pulls\/([0-9]+)\/files$/.exec(u.pathname)?.[1];
+      if (n) asked.push(n);
+      const body = n ? [{ filename: START }] : lists[u.searchParams.get('state') as keyof typeof lists];
+      return { ok: true, status: 200, headers: new Headers(), json: async () => body };
+    }) as unknown as typeof fetch;
+    return { asked, pulls: githubPulls({ repo: 'casxi-lab/koine', token: 'tok', fetch: f }) };
+  };
+  const pull = (number: number, repo: string | null, closed: string | null, koine?: string) => ({ number, closed_at: closed, merged_at: null, updated_at: closed ?? '2026-12-06T09:00:00Z', ...from(repo, koine) });
+  it('a pull request from a fork, or from one that is gone, closed without a merge rejects no pending claim; koine\'s own does; a fork\'s files are not asked for (DD-520)', LIMIT, async () => {
+    const lists = { closed: [pull(971, null, '2026-12-06T09:31:00Z'), pull(970, 'someone/koine', '2026-12-06T09:30:00Z')], open: [] };
+    const g = github(lists);
+    const w = world({ pulls: g.pulls });
+    w.propose(A, 'start', START, {}); // 09:01
+    await w.rc.tick();
+    expect(w.written().map(e => payload(e).reason)).toEqual([]);
+    lists.closed.unshift(pull(974, 'casxi-lab/koine', '2026-12-06T09:32:00Z'));
+    await w.rc.tick();
+    expect(w.written().map(e => payload(e).reason)).toEqual(['the pull request koine#974 was closed without merging']);
+    expect(g.asked).toEqual(['974']);
+  });
+  it('koine renamed, the agent\'s config not: its own pull requests count under the name GitHub gives now, a fork\'s under koine\'s old name does not (DD-520; review 1 M1)', async () => {
+    const now = 'casxi-lab/koine-renamed';
+    const g = github({
+      closed: [pull(976, now, '2026-12-06T09:33:00Z', now), pull(970, 'someone/koine', '2026-12-06T09:30:00Z', now)],
+      open: [pull(977, now, null, now), pull(972, 'casxi-lab/koine', null, now)],
+    });
+    expect((await g.pulls.closedUnmerged(ROOT_TIME)).map(p => p.number)).toEqual([976]);
+    expect([...(await g.pulls.openFiles())]).toEqual([START]);
+    expect(g.asked).toEqual(['976', '977']);
+  });
+  it('a pull request from a fork, or from one that is gone, left open keeps no claim from being rejected; koine\'s own does (DD-520)', LIMIT, async () => {
+    const closed = [pull(974, 'casxi-lab/koine', '2026-12-06T09:32:00Z')];
+    const forks = [pull(973, null, null), pull(972, 'someone/koine', null)];
+    for (const [open, reasons, asked] of [
+      [forks, ['the pull request koine#974 was closed without merging'], ['974']],
+      [[...forks, pull(975, 'casxi-lab/koine', null)], [], ['974', '975']],
+    ]) {
+      const g = github({ closed, open });
+      const w = world({ pulls: g.pulls });
+      w.propose(A, 'start', START, {});
+      await w.rc.tick();
+      expect(w.written().map(e => payload(e).reason)).toEqual(reasons);
+      expect(g.asked).toEqual(asked);
+    }
   });
 });
 
@@ -1562,6 +1617,24 @@ describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, wr
     w.m.merge({ [adr]: rec({ concludes: ['OD-D276', 'OD-D292', 'OD-D293'] }) });
     await w.rc.tick();
     expect(['OD-D276', 'OD-D290', 'OD-D291', 'OD-D292', 'OD-D293'].map(d => w.rc.recordedIn(d))).toEqual([adr, START, adr2, B1, adr]);
+  });
+  it('the decisions of a founding are recorded in its ADR and its record though the reconciler took the commit before the agent read its key table, and in a state rebuilt later alike (koine/0.4/A05/T02 D2)', LIMIT, async () => {
+    const w = world();
+    const founding = 'progress/history/kyklo/2026-12-06-founding.md';
+    let table = spec; // the spec the agent gives: of before the founding until it reads main's table again
+    const reconciler = () => {
+      let state: ReconcileState | undefined;
+      return new Reconciler({ ...w.deps, spec: () => table, state: { load: () => state, save: s => (state = JSON.parse(JSON.stringify(s)) as ReconcileState) } });
+    };
+    const rc = reconciler();
+    w.m.merge({ [founding]: rec({ kind: 'founding', date: '2026-12-06', projects: ['kyklo'], resolves: ['OD-Y01', 'OD-Y02'] }), [adr]: rec({ status: '已接受', concludes: ['OD-Y01'] }) });
+    expect((await rc.tick()).reconciled).toBe(1);
+    table = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
+    w.m.merge({ [START]: startRec(A) });
+    await rc.tick();
+    const later = reconciler();
+    await later.tick();
+    for (const r of [rc, later]) expect(['OD-Y01', 'OD-Y02', 'OD-Y03'].map(d => r.recordedIn(d))).toEqual([adr, founding, undefined]);
   });
   it('the export writes it into T57\'s recorded_in through the injection; a decision recorded nowhere keeps `-`', LIMIT, async () => {
     const w = world();

@@ -654,6 +654,7 @@ const ledgerSrc = (line: number): SourceRef => ({ repo: BUILD, path: 'events/202
 const core: Core = {
   schema: 1, generatedAt: '2026-11-11T20:30:00-08:00', repos, entities, edges, ids,
   ledger: { ref: 'origin/ledger', sha: LEDGER_SHA, seq: 42, files: [{ file: 'events/2026-11-11.jsonl', first: 1, last: 42 }], switched: [{ project: 'kalyx', stage: '0.2', dir: 'snapshot/kalyx-0.2' }] },
+  ledgerReview: { main: HEAD, ledger: sha('ledger-0'), seq: 40, exportedAt: '2026-11-11T18:05:00-08:00' },
   diagnostics: [
     { level: 'info', code: 'ledger-reconcile-mismatch', message: 'kalyx/0.2/F03/T01：自检重算的生效宣称与投影不符（示例；真实的由 koine/0.3/A05/T01 的定时复核经推送程序写进数据包）' },
     { level: 'info', code: 'ledger-claim-rejected', message: `台账#42: the checked claim of kalyx/0.2/F03/T01 (D1) in ${REC_BATCH} was rejected: 记录只勾了 D2`, src: ledgerSrc(42) },

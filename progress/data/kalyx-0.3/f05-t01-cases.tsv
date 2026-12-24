@@ -1,0 +1,150 @@
+case	criterion	group	input	expected	batch
+G01	D1	文法	语法契约例表中 scope_input、fact、prop_conj、prop_lit 的 8 个正例	各读成表中的作用域，按值相等比	1
+G02	D1	文法	同一例表的 9 个负例	Syntax，span 照契约	1
+G03	D1	文法	26 个可构造掩码逐个：建作用域、写出、读回	读回相等；文本固定，写出计费等于字节数	1
+G04	D1	文法	26 个掩码各用逗号与 & 两种写法	读成同一作用域	1
+G05	D1	文法	x: real & positive；x: ! real；制表符与换行	合法，空白只计费	1
+G06	D1	文法	x: real&real；x: !real&!real；x: !real, x: complex；x: integer&positive&!zero；x: !zero；x: !nonzero	依次为掩码 31、32、32、2、62、1	1
+G07	D1	文法	18 个带号性质的 324 个有序对	不矛盾的 225 对得两掩码之交，矛盾的 99 对报 ContradictoryAssumptions；次序与写法不影响结果	1
+G08	D1	文法	b: !real, a: positive&!integer	写出 a: positive, a: !integer, b: !real	1
+G09	D1	文法	fexpr、f-refine、ask、f-ask、f-diff、f-series、f-subs、approx 各一例带否定的 scope	前七个的结果行的假设读得回；approx 的结果行没有假设，另以一例 !integer 不满足得 OutsideDomain 核对	1
+G10	D1	文法	新旧对照表 48 行	结果、span 与工作量照表的 after 一列	1
+G11	D1	文法	x: real&!real；x: real, x: !real；x: !complex；x: real&!real&positive；x: real&!real, bad!	前四个 ContradictoryAssumptions，span 为 0..13、9..17、0..11、0..13；第五个 Syntax，18..19	1
+G12	D1	文法	x: positive&!integer, y: !real	工作量、节点、存储与输出恰好通过，少 1 得 ResourceLimit；第 1 至第 K 次计费处取消得 Cancelled	1
+G13	D1	文法	max_depth 为 1 时 x: real&!integer&!zero；max_nodes 放宽后，2 MiB 栈上以 & 连接的 10,000 个性质	都通过	1
+G14	D1	文法	Scope 下的 &、!、!=、隔空白的 ! =；Core 与 Extended 下的 & 与裸 !	&、! 各一个记号 1 单位，!= 仍是一个；后两种模式报错、0 单位	1
+G15	D1	文法	语料中的 7,378 条作用域	三个摘要不变	1
+G16	D1	文法	不含 & 与 ! 的 9 种记号、至多 6 个记号的 597,871 段文本；另按名字与性质枚举一到三个事实；随机作用域	前一组改前改后摘要相同；后两组显示后读回	1
+A01	D1	assume	空会话，assume x: positive	committed：x: positive；版本 0 变 1	2
+A02	D1	assume	已有 x: real，assume y: integer	x: real, y: integer	2
+A03	D1	assume	已有 x: real，assume -；再 assume x: real	假设不变，版本各加 1	2
+A04	D1	assume	已有 x: real，assume x: complex&!real {mode=replace}	x: !real	2
+A05	D1	assume	已有 x: real，assume - {mode=replace}	假设清空，committed 的文本为 -	2
+A06	D1	assume	assume x: complex&!real	显示 x: !real	2
+A07	D1	assume	绑定 S，assume S	并入 S 的事实	2
+A08	D1	assume	x 已绑定为 2，assume x: positive	成功；绑定与假设互不影响	2
+A09	D1	assume	assume x: real&!real	ContradictoryAssumptions，带 span	2
+A10	D1	assume	已有 x: positive，assume x: negative	ContradictoryAssumptions，不带 span；状态不变	2
+A11	D1	assume	assume x: prime	Syntax	2
+A12	D1	assume	assume x: real {mode=drop}	Syntax，帧指 mode 一项	2
+A13	D1	assume	assume n	UnknownSymbol（文案 N）	2
+A14	D1	assume	assume d	Unsupported（文案 K）	2
+A15	D1	assume	经无状态 execute	Unsupported，不计费	2
+A16	D1	assume	session-set {name=t;operation=assume}	Unsupported	2
+A17	D1	assume	context_version 旧、新各一	StaleEnvironment，状态不变	2
+A18	D1	assume	版本为 u64::MAX	Internal，先于存储池的检查；状态不变	2
+B01	D1	assumptions	空会话，assumptions	答案为空作用域，文本 -；版本不变	2
+B02	D1	assumptions	已有 x: real, y: integer	x: real, y: integer	2
+B03	D1	assumptions	已有 y: real，scope=x: positive	x: positive，不含 y	2
+B04	D1	assumptions	scope=S;scope=x: positive	x: positive	2
+B05	D1	assumptions	session-set {name=S;operation=assumptions;scope=x: real}，再 session-get S	存下 x: real，读回相同	2
+B06	D1	assumptions	scope=x: complex&!real	x: !real	2
+B07	D1	assumptions	连续两次 assumptions	版本不变，retained 不变	2
+B08	D1	assumptions	scope=x: weird	Syntax	2
+B09	D1	assumptions	scope=x: real;scope=x: !real	ContradictoryAssumptions，帧指第二份	2
+B10	D1	assumptions	scope=n	UnknownSymbol（文案 N）	2
+B11	D1	assumptions	scope=d	Unsupported（文案 K）	2
+B12	D1	assumptions	经无状态 execute	Unsupported，不计费	2
+B13	D1	assumptions	已绑定 a，session-set {name=v;operation=session-vars}，再 session-get v；session-set {name=v;operation=session-get}	两次都是 list("a")，不含 v；后一条 Unsupported	2
+E01	D1	有效作用域	已有 x: positive，f-refine sqrt(x^2)	x；结果行的假设为 x: positive	2
+E02	D1	有效作用域	已有 x: real，f-refine sqrt(x^2) {scope=x: positive}	x	2
+E03	D1	有效作用域	已有 x: positive，f-refine x {scope=x: negative}	ContradictoryAssumptions，会话不变	2
+E04	D1	有效作用域	已有 x: real，fexpr、f-refine、ask、f-ask、f-diff、f-series、f-subs 逐个不写 scope	各与写出 scope=x: real 的结果相同	2
+E05	D1	有效作用域	已有 x: negative，approx x {precision=53;scope=-;binding=x = 2}	OutsideDomain	2
+E06	D1	有效作用域	已有 y: positive，approx sqrt(2) {precision=53;scope=-}	成功，与没有假设时相同	2
+E07	D1	有效作用域	x 已绑定为 2，已有 x: positive，approx x {precision=53;scope=-}	2	2
+E08	D1	有效作用域	已有 y: real，f-subs y {binding=y = x}	x，条件写明 x 是实数	2
+E09	D1	有效作用域	已有 x: positive，session-set 存 fexpr x，再 session-get	存下的值带 x: positive	2
+E10	D1	有效作用域	上一条之后 assume - {mode=replace}，再 session-get	存下的值不变	2
+E11	D1	有效作用域	已有 x: positive，roots x^2 - 2	与没有假设时相同	2
+E12	D1	有效作用域	没有假设的会话逐个运行其余操作	与无状态入口相同，工作量只多版本核对的 1	2
+E13	D1	有效作用域	已有 x: positive，f-subs x {binding=x = -1}	OutsideDomain，与写出 scope=x: positive 相同；会话不变	2
+C01	D1	清除（CD-149）	已有绑定与假设，session-clear	假设不变，版本加 1	2
+C02	D1	清除（CD-149）	session-clear {name=a}	假设不变，版本加 1	2
+C03	D1	清除（CD-149）	Session::remove	假设不变	2
+C04	D1	清除（CD-149）	Session::clear	假设不变	2
+C05	D1	清除（CD-149）	只有假设的会话	len 为 0，is_empty 为真	2
+C06	D1	清除（CD-149）	清除全部绑定之后	会话的存储合计等于假设的大小	2
+S01	D1	存储	assume 使会话存储恰满、超 1；恰满时 assume 以 mode=replace 换成更少的事实	成功；ResourceLimit；新旧同占放不下时 ResourceLimit，状态不变	2
+S02	D1	存储	没有假设的会话	假设占 (0, 0)	2
+S03	D1	存储	assume 与 assumptions 超限之后	假设、绑定、版本与 retained 不变	2
+K01	D1	值种类与登记	值种类表	50 种、54 个槽，新增 assumption-scope，标签 0x4F	2
+K02	D1	值种类与登记	不同次序构造的同一作用域显示两次	字节相同，按输出字节计费	2
+K03	D1	值种类与登记	显示超过 max_output_bytes	ResourceLimit，不写半行	2
+K04	D1	值种类与登记	26 个掩码、多个名字与空作用域：显示后读回	相等；空作用域的 - 由 assume 与 assumptions 的操作数读回	2
+K05	D1	值种类与登记	同上，编码后解码	相等；不同次序构造的字节相同	2
+K06	D1	值种类与登记	坏掩码、名字乱序、重名、保留名、多余字节	InvalidEncoding	2
+K07	D1	值种类与登记	解码时的成本限额	读完全部条目再比，照编码契约的次序	2
+K08	D1	值种类与登记	Answer 与 Value 双向转换	相等	2
+K09	D1	值种类与登记	OPERATIONS、操作名索引与未知操作的文案	各含新登记的名字，次序照登记	2
+K10	D1	值种类与登记	checks/allocation 的 value_assumption_scope、session_assumptions、session_assume_commit_failure，各 100 次	泄漏 0 B	2
+K11	D1	值种类与登记	切片 session_environment 启用	待启用的切片由 4 个变 3 个，tests/slices.rs 的计数测试与 vectors/README.md 同改	2
+I01	D1	RB 代表输入	空会话，assume x: positive&!integer, y: !real	RB 全部项目	2
+I02	D1	RB 代表输入	已有 x: real，assume x: positive	RB 全部项目	2
+I03	D1	RB 代表输入	已有 x: real, y: real，assume - {mode=replace}	RB 全部项目	2
+I04	D1	RB 代表输入	绑定 S，assume S	RB 全部项目	2
+I05	D1	RB 代表输入	已有 x: real，assumptions	RB 全部项目	2
+I06	D1	RB 代表输入	已有 y: real，绑定 S，assumptions {scope=S;scope=x: positive}	RB 全部项目	2
+I07	D1	RB 代表输入	绑定 S，session-set {name=S;operation=assumptions;scope=S;scope=x: positive}	RB 全部项目	2
+I08	D2	RB 代表输入	绑定 T，series-coeff T {power=3}	RB 全部项目	2
+I09	D2	RB 代表输入	已有 x: positive，绑定 S，f-refine sqrt(x^2) {scope=S}	RB 全部项目	2
+I10	D1	RB 代表输入	已有 x: positive, y: real，approx x {precision=16;scope=-;binding=x = 2}	RB 全部项目	2
+I11	D2	RB 代表输入	refine r {width=1/4}	RB 全部项目	3
+I12	D2	RB 代表输入	alg-root r {index=1}	RB 全部项目	3
+I13	D2	RB 代表输入	complex-root cr {index=0}	RB 全部项目	3
+I14	D2	RB 代表输入	set-intersect s {right=q}	RB 全部项目	3
+I15	D2	RB 代表输入	rel-and q {right=x < 1}	RB 全部项目	3
+I16	D2	RB 代表输入	at f {point=3}	RB 全部项目	3
+I17	D2	RB 代表输入	at 0*f {point=1}	RB 全部项目	3
+I18	D2	RB 代表输入	alg-compare a {right=a}	RB 全部项目	3
+I19	D2	RB 代表输入	complex-equal w {right=i}	RB 全部项目	3
+I20	D2	RB 代表输入	f-subs h {binding=x = h}	RB 全部项目	3
+I21	D2	RB 代表输入	approx B + 1 {precision=P;scope=-}	RB 全部项目	3
+I22	D2	RB 代表输入	mdiv p {divisor=p}	RB 全部项目	3
+I23	D2	RB 代表输入	field-value e {field=K}	RB 全部项目	3
+I24	D2	RB 代表输入	simplify r	RB 全部项目	3
+T01	D1	随机	256 轮，每轮 40 条请求：assume 两种写法、assumptions、8 个带 scope 的操作与清除；固定种子	不 panic；会话假设等于另一份独立算出的模型；共 10,240 条	2
+T02	D2	随机	256 轮，每轮 40 条请求：随机绑定各种类，在形式表的 78 个位置中取名字，三分之一取错的种类或没有绑定的名字；固定种子	不 panic，错误种类照形式表；共 10,240 条	3
+T03	D2	深度	函数值反复重定义到 max_depth 的边界；名字写在 100 层括号里；2 MiB 栈	边界内通过，多一层 ResourceLimit	3
+W01	D2	存储名的读法	绑定名为 true 的关系，rel-not true	仍读成真值	3
+W02	D2	存储名的读法	绑定名为 a 的代数数，field-element a {field=K}	a 仍是生成元	3
+W03	D2	存储名的读法	refine (r)	Unsupported（文案 E）：不算整个名字	3
+W04	D2	存储名的读法	refine 的 input 为两端带空白的 r	与 refine r 相同	3
+W05	D2	存储名的读法	q 的变量为 x，rel-not q 而请求的变量为 y；p 换成 grlex；e 换成别的 field	都是 VariableMismatch	3
+W06	D2	存储名的读法	解集不完整的关系作 set 的 input	Unsupported	3
+W07	D2	存储名的读法	同一名字经无状态入口、没有绑定的会话、有绑定的会话，在按表达式读的位置与其余位置各一次	查名的费用：前者依次为 0、0、字节数加 1，后者为 0、字节数加 1、字节数加 1；绑定为普通的项的整名也只收一次	3
+W08	D2	存储名的读法	at f + 1 {point=3}；mgcd p*x {right=p}	5；x + y	3
+W09	D2	存储名的读法	绑定 t 为普通的项 x + 1，set t	Unsupported（文案 K）	3
+W10	D2	存储名的读法	session-set {name=c;operation=series-coeff;power=3}，input 为 T；再 session-get c	-1/6	2
+W11	D2	存储名的读法	fexpr g + 1	sqrt(x^2) + 1	3
+W12	D2	存储名的读法	expand g；expand B	Unsupported（文案 E）	3
+W13	D2	存储名的读法	绑定 k 为 fexpr sqrt(x^2) {scope=x: real}，f-refine k {scope=x: positive}	x，假设为 x: positive	3
+W14	D2	存储名的读法	绑定 k 同上，会话假设 x: !real，f-refine k	ContradictoryAssumptions，不带 span，帧指 input	3
+W15	D2	存储名的读法	绑定 k 为 fexpr x {scope=x: positive}，approx k {precision=53;scope=-;binding=x = -1}	OutsideDomain	3
+W16	D2	存储名的读法	expand u；roots u；divrem u {divisor=x - 1}	x^2 - 1；两个根 -1 与 1；商 x + 1，余 0	3
+Z01	D2	消掉的名字	at 0*f {point=1}	OutsideDomain	3
+Z02	D2	消掉的名字	at f^0 {point=1}	OutsideDomain	3
+Z03	D2	消掉的名字	at f - f {point=1}	OutsideDomain	3
+Z04	D2	消掉的名字	绑定 y 为普通的项 1/(x - 1)，at 0*y {point=1}	OutsideDomain，与直接写出 0*(1/(x - 1)) 相同	3
+Z05	D2	消掉的名字	eval 0*a，a 为 sqrt(2)；绑定 b 为普通的项 x + 1，eval 0*b	都是 0：没有条件的值不多出条件	3
+Z06	D2	消掉的名字	绑定 k 为 fexpr 1/x，fexpr 0*k；k 换成 fexpr log(x)，再做一次	都是 0，条件 x != 0：前一个的极点在项里，后一个的条件在条件栏里	3
+Z07	D2	消掉的名字	ineq 0*f < 1	解集与定义域都是除去 1 的实数，与直接写出 0*((x^2 - 1)/(x - 1)) < 1 相同	3
+Z08	D2	消掉的名字	ineq or(x > 0, 0*f < 1)；rel-not 0*f < 1	除去 1 的实数；空集；定义域都除去 1	3
+Z09	D2	消掉的名字	rel-and q {right=0*f < 1}；rel-or q {right=0*f < 1}	(0, 1) 与 (1, oo) 之并；除去 1 的实数	3
+Z10	D2	消掉的名字	eval 0*r	Unsupported（文案 E）	3
+Z11	D2	消掉的名字	绑定 y 同 Z04，eval 0*y	UnknownSymbol，与直接写出 0*(1/(x - 1)) 相同	3
+Z12	D2	消掉的名字	绑定 x 为普通的项 1/(t - 1)，alg root(x^2 - 2, 1)	sqrt(2)：root 的变量不是会话的名字	3
+Z13	D2	消掉的名字	绑定 y 同 Z04，eval piecewise(true, 1, y)；eval piecewise(true, 1, r)	都是 1：没有选中的一支不算	3
+Z14	D2	消掉的名字	绑定 k 为 fexpr 1/(x + 1)，{precision=53;scope=-} 之下：approx piecewise(x > 0, 0*k, 1) 于 x = -1；approx piecewise(x < 0, 0*k, 1) 于 x = -1；approx piecewise(x > 2, f, 5) 于 x = 1	1；OutsideDomain；5：条件只管写着名字的一支，消没消掉都一样	3
+Z15	D2	消掉的名字	随机式子四份，固定种子，各把名字换成写出的值再做一次。at：512 个，由 f、Z04 的 y、多项式与 +、-、*、字面整数幂组成，各取 8 个有理点；ineq：256 个，前一类式子的比较与 and、or、not；f-subs {binding=x = 点}：512 个，前一类式子另加没有定下的 piecewise，各取 8 个点；alg、complex：各 128 个，由 a、w 组成的闭式子	at、f-subs、alg、complex：值相等或错误种类相同；ineq：解集、定义域与完整性都相等	3
+Z16	D2	消掉的名字	语法语料与契约例表中的条件，由读出的语法树建项，与 parse_condition 各做一次；另对式子与条件，把每个符号节点都换成放进它自己的项	前者条件、错误、span 与工作量都相同；后者建出的项相同，没有建到的节点查得出	1
+Z17	D2	消掉的名字	绑定 k 为 2，expand (x + 1)^k；绑定 y 同 Z04，at x^(0*y + 2) {point=3}	x^2 + 2*x + 1；NonIntegerExponent，与直接写出 x^(0*(1/(x - 1)) + 2) 相同	3
+Z18	D2	消掉的名字	fexpr derivative(0*f, x, 1)；绑定 m 为普通的项 x，fexpr derivative(m*x, x, 1)	条件含 x - 1 != 0；结果与批 3 之前的 main 相同：m 的 x 不被求导的变量捕获	3
+N01	D2	0.2 形式的回归	237 行：75 个现有的位置各三条（合法、该操作数写成裸名字、写坏），5 个条件位置的 true 与 false，两个 input 的生成元 a；由批 2 改动之前的 main 生成，完整输出行与工作量存成夹具	经 execute 逐字节、逐工作量相同；经没有绑定的会话只多 1 单位，例外是不按表达式读的位置写裸名字的 26 行，由 Syntax 变 UnknownSymbol，另收查名的费用	2;3
+L01	D2	泄漏	checks/allocation 的 session_stored_names，100 次	泄漏 0 B	3
+D01	D4	文档	会话契约“Session-scoped assumptions”之后	写明缓存键字段的取值规则；依赖契约指回这一条	3
+D02	D4	文档	编码契约的 Not yet 表	“会话作用域的假设”一行写明内容；表由 F04/T02 批 2 建，批 3 时还没有就由批 3 建	3
+D03	D4	文档	同一行	写 0x4F 往返测试的名字	3
+D04	D4	文档	docs/architecture.md 的组件表与 scope 角色一段	与实现一致：只剩 fn 与 call 是计划中	3
+D05	D4	文档	公开仓库的 0 命中检索	0 命中	3
+D06	D4	文档	会话契约“Bound names in operands”	写明消掉的名字怎样算、会话请求的依赖怎样取；依赖契约指回这一条	3

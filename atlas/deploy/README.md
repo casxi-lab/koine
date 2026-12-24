@@ -115,7 +115,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 | gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
-| over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
+| over 128 MiB compressed, 512 MiB unpacked or 4096 files | `413` |
 | not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
@@ -130,14 +130,17 @@ the limit.
 `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
 atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
 checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
-beyond the two previous ones are deleted after the switch. One replica, one upload at a time. All of
-it is generated, so a lost volume is a re-push.
+beyond the two previous ones are deleted after the switch. One replica, one upload at a time. The volume
+holds up to four bundles at once (the current one, the two previous ones and the one being unpacked),
+each at its unpacked size plus that of its `.gz` files; an upload that does not fit is a `507`, and the
+server goes on serving the bundle it has. All of it is generated, so a lost volume is a re-push.
 
 ## Image
 
 The repository's `.github/workflows/atlas-image.yml` runs `npm ci` and `vite build` (asserting no
 `dist/data`), writes the ledger spec of its commit to `atlas_server/ledger_spec.json`
-(`npm run ledger:spec`; the build fails without it, and the file is not committed), then builds the
+(`npm run ledger:spec`; the build fails without it, and the file is not committed; its shapes ask for
+the form of a project's names, not for the projects there are: [Ledger](#ledger)), then builds the
 `linux/amd64` image with `ATLAS_COMMIT=$GITHUB_SHA`; on a pull request that is all, with no test. On
 `main` (and on `workflow_dispatch`) it also runs the server and pusher tests (Python 3.13, the driver
 from `requirements.txt`, PostgreSQL 17 in a service container as in `check.yml`) and the smoke test
@@ -172,7 +175,13 @@ database, user and schema. `--ledger-schema` names the schema (default `ledger`;
 digits and `_`). A schema or table that does not exist is a new ledger, created only with
 `--ledger-init` (once, on a new database), so a wrong database or schema never starts a new chain.
 `--ledger-spec` names the ledger spec (default `atlas_server/ledger_spec.json`, which the image
-carries). The ledger token must have at least 32 characters and differ from the upload token, else
+carries). Of what comes from the project key table (project keys, tasks, criterion references, count
+keys, findings, decisions, prefixes, stages and a finding event's basis) the server checks the form
+only, not which there are: the ledger agent checks the names against main's key table before it signs,
+and CI against the export. So a project founded after the image was built needs no new image; a change
+of the event kinds, the enumerations or the limits does ([Deployment items](#deployment-items), item
+1). The server keeps a prefix its image's page does not have with the project of its first lease or
+floor. The ledger token must have at least 32 characters and differ from the upload token, else
 the server does not start; neither token opens the other's paths. The ledger's paths on port 8081
 need their own Gateway routes (today only `PUT /api/bundle` is routed there; see
 [Deployment items](#deployment-items)).
@@ -235,7 +244,8 @@ projection.
 | anything else (a bug); the answer is JSON and the log names only the exception's class | `500` |
 
 The server checks form, the chain, `expect` and idempotency only: it never verifies signatures and
-judges no rule (an event against a guard but right in form is stored).
+judges no rule (an event against a guard, or of a project main does not have, but right in form is
+stored).
 
 ## Ledger agent
 
@@ -271,7 +281,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
 4. The agent's own clone of koine, owned by the agent's user and not writable by the owner's, so no
    session can move its `origin/main`; the agent fetches it with the system's git every
    `fetchMinutes` (default 5; asynchronously, with a time limit, so a stalled fetch never holds the
-   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved (it
+   socket) and reads the ledger spec and the effectivity table again when `origin/main` moved, so it
+   takes up a project founded on the ledger with that fetch, with nothing installed again (it
    needs a read-only credential for the repository, or a separate launchd job of the agent's user
    that fetches). Then the config, a JSON file owned by root (0644, or the agent's user with 0600),
    in a directory the owner's user cannot write: the agent refuses to start when the config or
@@ -289,7 +300,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    `TMPDIR` the directory of step 3, the bundle run by the Node of step 2): replace its placeholders, copy it as
    root to `/Library/LaunchDaemons/casxi.ledger-agent.plist` (root:wheel, 0644), then
    `launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-agent.plist`. A new commit means
-   building and installing the bundle again (the lease sizes, among others, are the installed code's), and the
+   building and installing the bundle again (the lease sizes, among others, are the installed code's; the
+   prefixes of a project founded later take the starting sizes and need no new bundle), and the
    plist too when the template changed: launchd reads it when the job is loaded, so boot the job out and bootstrap
    it again.
    Every directory above the bundle, `peercred.node`, the config, the Node and the plist is owned by
@@ -343,7 +355,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
    [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
    like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
-   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   closed without a merge; with it, only koine's own count, not those from forks (DD-520). At its first start (and whenever `reconcile.json` is missing) it primes:
    it walks main's first-parent history from the root to `since` (about a thousand commits, read
    with git, nothing written; about a minute) for the denominators the records froze and where each
    decision was first recorded. When the ledger already holds its events (the state file was
@@ -362,8 +374,14 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    TSV (columns `subject`, `field`, `value`, optionally `record`) of the values the projects confirmed for the candidate
    table, a regular file of root or the agent that no one else may write. The state is `import.json` in
    the agent's state directory (the import's held closes, how far the mirror went, each project's last
-   commit imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
-   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   commit imported, and in `founded` the founding commit of each project founded on the ledger, of
+   which nothing is imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Any error in a round is such an
+   alarm (`import.alarm`), with the commit being read and why: `git`, `effectivity` (a commit whose
+   effectivity table does not read: an agent that reads it is installed; the reconciler waits there
+   too, and `reconcile.json` changed alone does not move the mirror) or `unexpected`
+   (anything else); the commit is read again every round, and the alarm goes once the mirror moves on
+   (DD-471). Without `import.json` (lost, or
    deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
    imported facts of is not imported whole again (its facts would go back to the start commit): the
    state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
@@ -376,8 +394,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    than the old one wrote it. So a reinstall keeps `import.json`, and after it lets the mirror follow
    a new commit of main before anything that may lose the state; a `state-lost` before then is the
    project session's to decide, as After a stop says. `reconcile.confirmed` is read once, at the
-   start: restart the agent after changing it. The export writes each imported
-   project's rendered `status.md`. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
+   start: restart the agent after changing it. The export writes the rendered `status.md` of each
+   project imported or, founded on the ledger, cut over. Optional `import` (koine/0.3/A05/T03 D1): `answers`, a list of
    `{ "dir": …, "recursive": true|false }`, the directories of the owner's answer files the import
    and the mirror fill the decided decisions from (T57's `answer_file` and `sha256`; what is read and
    how: [../README.md](../README.md#import), `answers.ts`), each relative to `import.artifacts` or
@@ -509,6 +527,35 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    and installs the bundles again, together. The agent and its bundles are installed again with the
    image only when `atlas/shared/ledger/` or the projection changes: koine/0.3/A05/T05 (the store
    moved to PostgreSQL) changes neither, and its image is pinned without installing them again.
+
+   Which merges need a new image, and in what order (DD-517). The server reads only its image's ledger
+   spec, while the agent makes its own from its code and from `docs/governance/metadata.md`, which it
+   reads again at every move of main. A merge that changes what `npm run ledger:spec` writes (an event
+   kind or its payload, an enumeration such as 严重度, 工作状态 or 验证结果, a limit, a shape that is
+   not made from the project key table) therefore needs the new image first: with the older one the
+   server refuses what the agent signs by the new spec (`server-400`), and the reconciler stops, for
+   every project, at the first commit whose claims are refused. So pin the image of such a merge
+   before anything that needs it is written, and before the agent is installed again, when it is. A
+   new or changed row of the project key table changes only the lists made from it (`projects`,
+   `prefixes`, `leaseSizes`), which the server does not need up to date: it takes neither a new image
+   nor a reinstall.
+
+   The reinstall that brings in koine/0.4/A05/T02 goes in this order:
+
+   1. Pin the server's new image and read it back: the server starts (it checks every stored event
+      under its new spec), answers, and still holds the head (seq, hash) it had before.
+   2. Install the ledger agent, its rebuild and the helper from the same commit (item 6; steps 2 and 5
+      of [Ledger agent](#ledger-agent)), `import.json` kept (step 9).
+   3. Only then merge the founding pull request of a project founded on the ledger. The older agent
+      walks past the founding commit without noting it, and installing the new one afterwards does not
+      make up for it: the project's `cutover` stays refused (`not-mirrored`) until the mirror's state
+      is rebuilt.
+
+   Once the events of a project founded this way are stored, the server cannot go back to an image whose
+   spec knows projects and prefixes by name (any from before koine/0.4/A05/T02): at its start it checks
+   every stored event, and stops at the first that spec does not know. The same holds once any other
+   event the older spec refuses is stored, such as a finding's basis that is an answer of kamp. What goes
+   wrong from then on is mended forward, with a newer image (OD-D682).
 2. **Exact routes on the internal name.** On `atlas.lab.erthoaers.com` only, Gateway routes of type
    Exact to the upload port 8081 for `POST /api/ledger/events`, `POST /api/ledger/lease` and
    `GET /api/ledger/wait`, beside today's `PUT /api/bundle`; nothing on the public name. A long
@@ -579,7 +626,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    superuser: PGO does not drop databases).
 8. **The reconciler's GitHub token.** A fine-grained personal access token (OD-D279, question 3;
    koine/0.3/A05/T01), so the reconciler can tell a pull request closed without a merge. koine is a
-   private repository of the organization casxi-lab: the token's resource owner is that organization,
+   repository of the organization casxi-lab: the token's resource owner is that organization,
    which must allow fine-grained personal access tokens and may hold the request until an owner of
    the organization approves it. Repository access: the koine repository only; repository
    permissions: Pull requests: Read, and Metadata: Read, which GitHub adds to every fine-grained token;
@@ -593,10 +640,10 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    image of a commit that holds `ledger/review/` is pinned (item 1); and its own step (running it when
    `ledger` moved, handing its file to the extractor) is the code of the checkout the launchd agent
    runs (`@REPO@` of `launchd/atlas-pusher.plist`, [Pusher](#pusher)), which is moved to such a commit.
-   Then check once: the next run logs `ledger review at …`, `<state>/review/state.json` names the
-   export's tip, and `/quality` lists the review's diagnostics (`ledger-…`). The workflow needs no
-   setting: it runs on main once merged; a manual run (`gh workflow run ledger-review.yml`) is the
-   first check.
+   Then check once: the next run whose review is due logs `ledger review at …` at its end,
+   `<state>/review/state.json` names the export's tip, and `/quality` lists the review's diagnostics
+   (`ledger-…`). The workflow needs no setting: it runs on main once merged; a manual run
+   (`gh workflow run ledger-review.yml`) is the first check.
 10. **The answer files readable by the agent's user** (koine/0.3/A05/T03 D1). The directories of
    `import.answers` (step 9 of [Ledger agent](#ledger-agent)) are under the project group's artifacts
    directory, which belongs to the owner's user: on this Mac the agent's user can read them today only
@@ -681,7 +728,7 @@ agent through the same client, with the same check and the same `--agent-user`
 ```sh
 cd deploy
 python3 -m atlas_pusher                                 # one run, as the launchd agent does
-python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server
+python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no token, no server, no review
 python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
 python3 -m atlas_pusher --bundle ../public/data         # upload an existing bundle (no generator named)
 python3 -m atlas_pusher --status                        # the server's commit, schema and bundles
@@ -693,44 +740,69 @@ A run exits quietly unless the Repository volume is mounted (`REPOSITORY_ROOT`, 
 `~/Documents/Repository`, must resolve onto a mounted volume rather than the system disk) and only one
 run holds the lock. It asks the server for its commit, schema and current bundle; compares
 `git ls-remote` of `main` of koine and every repository the extractor reads with the heads the
-served bundle was generated from, and the server's commit with the bundle's generator; and stops if
-nothing changed. Otherwise it fetches into its own mirror clones (removing the mirror of a
-repository it no longer reads, such as kyma after its deletion), checks out the server's commit in
-its own atlas clone (running `npm ci` when the lockfile changes), runs the extractor there with
-`CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
+served bundle was generated from, the server's commit with the bundle's generator, and koine's export
+branch `ledger` and the kept result of the ledger's review with those `last-push.json` names for that
+bundle; and, if nothing changed, generates nothing (one uploaded with `--bundle`, or before
+`last-push.json` named the two, counts as changed once). Otherwise it fetches into its own mirror
+clones (removing the mirror of a repository it no longer reads, such as kyma after its deletion),
+checks out the server's commit in its own atlas clone (running `npm ci` when the lockfile changes),
+runs the extractor there with `CASXI_REPOS` set to the mirrors, checks the bundle as the server will plus a full JSON parse and the
 mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
-fixed) and uploads it. A failure changes nothing on the server and is retried by the next run.
+fixed) and uploads it. Then the ledger is reviewed when that is due (below). A failure changes nothing
+on the server and is retried by the next run.
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
-keeps running into the next run; the output written until then goes to `last-failure.log`. A run
+keeps running into the next run; the output written until then goes to `last-failure.log`. The
+extractor's limit is three hours (`GENERATE_TIMEOUT`): where memory is short it can need more than one, and
+a killed run starts over. A run
 that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT (`launchctl bootout`, logout, Ctrl-C, `Ctrl-\`) kills
-those groups too, logs `stopped by <signal>` and exits 128 + the signal's number without counting a
-failure. Other signals to the pusher do not reach the commands: run by hand in a terminal, job
-control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT) stops and continues the pusher only, not the command it
-waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
+those groups too, the review's included, logs `stopped by <signal>` and exits 128 + the signal's number
+without counting a failure or keeping a result of the review. Other signals to the pusher do not
+reach the commands: run by hand in a terminal, job control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT)
+stops and continues the pusher only, not the command it waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
 running.
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
-[../README.md](../README.md#periodic-review)). Each run also asks `git ls-remote` for koine's export
-branch `ledger`. When its tip differs from the one the last review read, or the generator changed,
-the run goes on even if nothing else changed: after the mirrors are fetched and the generator checked
-out, it runs that checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
-<state>/review/review.json`, and the extractor gets the file (`--ledger-review`), so the review's
-diagnostics are in the bundle and on `/quality`. Exit 0 or 1 (errors found) both give the review's
-result. Any other exit (or none: no Node, the hour's time limit) gives a result of one error
-`ledger-review-failed` saying why, the run goes on and uploads as usual, so `/quality` shows the
-failure; the whole output is in `<state>/review/last-failure.log`. A review that failed so (`failed` in
-`state.json`) runs again in the next run that generates anyway (main or another repository moved), and
-always when the export or the generator changes; it adds no run of its own (the workflow runs it every
-6 hours besides). Without a new export a good result is given to each generation again. To run the
-review at once, delete `<state>/review/state.json`: the next run reviews and generates. A generator without the review (an
-older server commit) gives none, and is not asked again until the export or the generator changes.
-`<state>/review/state.json` holds what the last review read (`ledger`, `generator`, `file`, and
-`failed`, the exit, after a review that could not run).
+[../README.md](../README.md#periodic-review)) takes from 20 minutes to its time limit of an hour, and
+the site does not wait for it (koine DD-506). A run first brings the site up to date as above, handing the
+extractor the result the last review left (`--ledger-review`), so that its diagnostics are in the
+bundle and on `/quality`, which names the export it read. Then, when the review is due, it runs the
+generator checkout's `ledger/review/main.ts --repo <state>/repos/casxi-build --out
+<state>/review/review.json.part --main <commit> --ledger <commit>` (the mirror's two commits by hash, so a
+fetch meanwhile does not change what it reads). While it runs, the run looks every 10 minutes whether the
+site needs another update, and makes it, from the same checkout; when the server's commit changed, the
+log says so and that update waits for the review's end. When the review ends its result is kept
+as `<state>/review/review.json`, and a last look puts it on the site. So a run lasts as long as its
+review, holding the lock: launchd starts no other beside it, and one started by hand logs that the
+lock is held and ends.
+
+- Due: `ledger`'s tip or the generator is not what the last review read, or that review failed, and it
+  ended 3 hours ago or more (`REVIEW_EVERY`; the workflow runs it every 6 hours besides). To have a review
+  at once, delete `<state>/review/state.json`: the next run reviews, and the last result stays on the site
+  until then.
+- Exit 0 or 1 (errors found) both give the review's result. Any other exit, or none (no Node, the
+  hour's time limit, an exception), gives a result of one error `ledger-review-failed` saying why, so
+  `/quality` shows the failure; the whole output is in `<state>/review/last-failure.log`. It changes nothing
+  of what was uploaded, and is not counted among the pusher's failures.
+- After an update that failed no review starts: the run ends and the next one tries the site first. (Should
+  every update fail because of the kept result, delete `<state>/review/review.json`.) An
+  update that fails while a review runs is counted and reported as a failed run is, and the next look
+  tries again.
+- A result the extractor refuses (exit 2 with it and none without it: written by another generator, or
+  damaged) is dropped: the log says so, the site is updated without it, and the review runs at once, or,
+  when that run's own review wrote it, when it is due. A dry run fails on it instead.
+- `<state>/review/state.json` holds what the last review read and when it ended (`ledger`, `generator`,
+  `file`, `time`, and `failed`, the exit or null, after one that did not run to its end). A generator
+  without the review (an older server commit) is given no result, `file` is null, and it is asked again
+  when the export or the generator changes.
+- `--dry-run` and `--bundle` review nothing; a dry run takes the last result along. `--force` and
+  `--generator` are runs like launchd's.
 
 - State (`--state`, default `<repository root>/projects/calculator/artifacts/atlas-pusher`):
   `repos/<key>/` mirrors, `atlas/` the generator checkout, `work/data/` the last bundle,
-  `bundles/*.tar.gz` the last three uploads, `last-push.json`, `lock`; after a failed automatic run
+  `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
+  generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
+  `review/` (above), `lock`; after a failed automatic run
   `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes

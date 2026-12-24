@@ -5,13 +5,14 @@
 
 import { factsIndex, ledgerFacts } from '../shared/ledger/facts.ts';
 import { activeSlots, type PlanStage, type Slots } from '../shared/ledger/next.ts';
-import { replay, type LedgerEvent } from '../shared/ledger/projection.ts';
+import type { LedgerEvent } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
+import { replayExport } from '../ledger/spec-json.ts';
 
 /**
  * The active slots of a stage of a switched project, from the ledger's exported events (the main group's
  * projection and the facts beside it) and the plan's stage (its tasks and merged records).
  */
 export function ledgerSlots(spec: LedgerSpec, plan: PlanStage, events: readonly LedgerEvent[]): Slots {
-  return activeSlots(plan, ledgerFacts(spec, replay(spec, events).groups.main, plan.project, factsIndex(spec, events), plan.stage), spec);
+  return activeSlots(plan, ledgerFacts(spec, replayExport(spec, events).groups.main, plan.project, factsIndex(spec, events), plan.stage), spec);
 }

@@ -4,7 +4,8 @@
 // and the offline cases (no 80–87). The ledger agent is the real one (ledger/agent/agent.ts) over the
 // in-memory server of agent-fixture.ts, asked in-process; the socket and its peer check run for real
 // in the DD-203 cases (native module). DD-337: the agent's user looked up as a name, and a native module
-// that cannot be loaded.
+// that cannot be loaded. DD-320: the answer file of a decision.answer judged by its key table
+// (koine/0.4/A05/T03 D4).
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
@@ -19,6 +20,7 @@ import type { MainPages } from '../../ledger/agent/koine-main.ts';
 import { Unreachable } from '../../ledger/agent/server.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
+import { nonconformance } from '../../ledger/import/answers.ts';
 import type { PlanAt } from '../../ledger/plan.ts';
 import { AgentUnreachable, ask, NoSuchUser, PeerMismatch, uidOf } from '../../ledger/write/client.ts';
 import { draftOf, OTHER_COMMANDS, parseArgv, SESSION_KINDS } from '../../ledger/write/forms.ts';
@@ -27,7 +29,8 @@ import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import { behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { answerText, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
 
@@ -114,7 +117,7 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
   it('previews by default (the draft and the guards\' answer, nothing sent), writes with --write, and refuses with the guard\'s reason', async () => {
     const s = setup();
     await seed(s);
-    writeFileSync(path.join(s.koine, 'answer.json'), '{"answer":"b"}\n');
+    writeFileSync(path.join(s.koine, 'answer.json'), answerText());
     const W = (p: string) => path.join(s.w, p);
     // [command and flags, the type stored, a refused variant and the code it gives]; in this order the state builds up.
     const cases: [string[], string, string[] | undefined, string, string?][] = [
@@ -182,9 +185,23 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
     expect(s.server.events.find(e => e.type === 'finding.open')?.payload).toEqual({ stage: 'koine/0.3', date: '2026-12-07', severity: '中', origin: 'koine/0.3/A03/T01 批 3', text: '节导言没有渲染', suggestion: '改归 koine/0.3/A03/T01', assignees: [A] });
     // slots.set carries the stage of the project's row (DD-233); the answer file's SHA-256 is its bytes'.
     expect(s.server.events.find(e => e.type === 'slots.set')?.payload).toMatchObject({ slots: 2, stage: '0.3' });
-    expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D02')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update('{"answer":"b"}\n').digest('hex') } });
+    expect(s.server.events.find(e => e.type === 'decision.answer' && e.subject === 'OD-D02')).toMatchObject({ source: 'transcribed', payload: { file: 'answer.json', sha256: createHash('sha256').update(answerText()).digest('hex') } });
     expect(s.server.events.find(e => e.type === 'batch.open')?.payload).toEqual({ batch: 1, criteria: ['D1', 'D3'], agents: { writers: 1, reviewers: 1, verifiers: 0 } });
     expect(s.server.events.find(e => e.type === 'decision.open' && e.subject === 'OD-D02')?.payload).toMatchObject({ question: 'q, with a comma', options: ['a, b', 'c'], criteria: [`${A}#D1`] });
+  });
+
+  it('slots.set: the preview says the stage N is kept for, and, without --stage, that it is the effectivity table\'s (DD-481)', async () => {
+    const s = setup();
+    await seed(s);
+    const argv = ['slots.set', '--slots', '2', '--decision', 'OD-D01', '--date', '2026-12-07'];
+    const taken = await tool(s, withKoine(s, argv));
+    expect(taken.code, taken.text).toBe(0);
+    expect(taken.text).toContain('0: preview slots.set koine: the guards pass; mode shadow, stage 0.3, expect 0');
+    expect(taken.text).toContain('stage 0.3 is taken from the effectivity table (台账生效表): to keep N for another stage, give --stage');
+    const given = await tool(s, withKoine(s, [...argv, '--stage', '0.4']));
+    expect(given.code, given.text).toBe(0);
+    expect(given.text).toContain('mode shadow, stage 0.4, expect 0');
+    expect(given.text).not.toContain('is taken from the effectivity table');
   });
 
   it('fills actor and the agent the rest; a proof session\'s event goes through the project session (no 3)', async () => {
@@ -245,14 +262,15 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     const s = setup();
     await seed(s);
     const file = path.join(s.koine, 'owner-answers.json');
-    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"a"}]}\n');
+    const item = { header: '样例', question: 'q', options: [{ label: 'a', description: '样例' }, { label: 'b', description: '样例' }], answer: 'a' };
+    writeFileSync(file, answerText({ answers: [item] }));
     await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
     const first = await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'a', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']));
     expect(first.code).toBe(0);
     const seq = s.server.events.at(-1)!.seq;
     expect(s.server.events.at(-1)).toMatchObject({ source: 'transcribed', payload: { file: 'owner-answers.json', sha256: createHash('sha256').update(readFileSync(file)).digest('hex') } });
     // The owner corrected the answer; the file changed; the transcription is corrected by a new event.
-    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"b","first_answer":"a"}]}\n');
+    writeFileSync(file, answerText({ answers: [{ ...item, answer: 'b', first_answer: 'a', correction: '2026-12-07T13:00:00Z 重问' }] }));
     expect((await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--write']))).text).toContain('decision-not-open');
     const fixed = await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', 'b', '--answered-by', 'owner', '--file', 'owner-answers.json', '--corrects', String(seq), '--write']));
     expect(fixed.code, fixed.text).toBe(0);
@@ -266,7 +284,7 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
     const artifacts = path.join(s.w, '..', 'artifacts');
     mkdirSync(path.join(artifacts, 'koine-03'), { recursive: true });
     const file = path.join(artifacts, 'koine-03', 'owner-answers-od-d2.json');
-    writeFileSync(file, '{"answer_id":"OD-D02","answers":[{"answer":"a"}]}\n');
+    writeFileSync(file, answerText());
     const sum = createHash('sha256').update(readFileSync(file)).digest('hex');
     await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
     // As the rule writes it, and as a path from the worktree to the same file: both written as the former.
@@ -276,6 +294,143 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
       expect(p.text).toContain('"file": "koine-03/owner-answers-od-d2.json"');
       expect(p.text).toContain(`"sha256": "${sum}"`);
     }
+  });
+});
+
+describe('decision.answer: the answer file keeps the key table of 负责人的回答文件 (koine/0.4/A05/T03 D4)', () => {
+  const FILE = 'koine-03/owner-answers-koine-20261207T1200Z.json';
+  const ANSWER = ['decision.answer', 'OD-D02', '--answer', 'a', '--answered-by', 'owner', '--file', FILE];
+  const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+  /** OD-D02 asked, and `text` as its answer file in the project group's artifacts directory (beside the worktrees). */
+  async function asked(text: string): Promise<{ s: Setup; put(t: string): void }> {
+    const s = setup();
+    await seed(s);
+    const open = await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']));
+    expect(open.code, open.text).toBe(0);
+    const at = path.join(s.root, 'artifacts', FILE);
+    mkdirSync(path.dirname(at), { recursive: true });
+    const put = (t: string) => writeFileSync(at, t);
+    put(text);
+    return { s, put };
+  }
+  /** The draft a preview printed with --json for the answer file `text`: before the tool judged the file, or before the file changed. */
+  function drafted(s: Setup, text: string): string {
+    const event = { type: 'decision.answer', subject: 'OD-D02', id: 'draft-od-d02-000001', payload: { answer: 'a', answered_by: 'owner', file: FILE, sha256: sha(text) } };
+    writeFileSync(path.join(s.koine, 'draft.json'), JSON.stringify({ ok: true, outcomes: [{ index: 0, status: 'preview', id: event.id, event }] }));
+    return 'draft.json';
+  }
+
+  it('a file that lacks a key is refused, the key named, by the preview as by --write; nothing is written (DD-320)', async () => {
+    const good = (JSON.parse(answerText()) as { answers: unknown[] }).answers[0];
+    // without `task`, as kalyx's files were; and without two keys of its second question
+    for (const [text, why] of [[answerText({ task: undefined }), 'task missing or not text'], [answerText({ answers: [good, { header: '第二题', answer: 'b' }] }), 'answers item 2 lacks question, options']] as const) {
+      const { s } = await asked(text);
+      const at = s.server.events.length;
+      for (const write of [[], ['--write']]) {
+        const r = await tool(s, withKoine(s, [...ANSWER, ...write]));
+        expect(r.code, r.text).toBe(1);
+        expect(r.text).toContain(why);
+        expect(s.server.events.length).toBe(at);
+      }
+    }
+  });
+
+  it('a draft (submit --draft) of a file that lacks a key is refused alike (DD-320)', async () => {
+    const text = answerText({ task: undefined });
+    const { s } = await asked(text);
+    const at = s.server.events.length;
+    for (const write of [[], ['--write']]) {
+      const r = await tool(s, withKoine(s, ['submit', '--draft', drafted(s, text), ...write]));
+      expect(r.code, r.text).toBe(1);
+      expect(r.text).toContain('task missing or not text');
+      expect(s.server.events.length).toBe(at);
+    }
+  });
+
+  it('the refusal names the file, the rule\'s section, every key that does not keep the table with its question and option, one to a line, and what to write', async () => {
+    const { s, put } = await asked(answerText({ task: undefined, answers: [{ header: '样例', answer: 'a' }, { header: '样例', question: 'q', options: [{ label: 'a', description: '样例' }, { label: 'b' }], answer: 'a' }] }));
+    const r = await tool(s, withKoine(s, ANSWER));
+    expect([r.code, r.err]).toEqual([1, [`ledger:write: decision.answer OD-D02: the answer file ${FILE} does not keep the key table (docs/governance/metadata.md#负责人的回答文件):`
+      + '\n  - task missing or not text\n  - answers item 1 lacks question, options\n  - answers item 2 options item 2 lacks description\nwhat to write:'
+      + '\n  task: one task id as text, the main one, or "-" for none; further tasks go into `context`'
+      + '\n  answers: a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`']]);
+    // no agent is asked: refused, not `nothing was written` (exit 3), while it does not answer
+    const off = await tool(s, withKoine(s, [...ANSWER, '--write']), { unreachable: true });
+    expect([off.code, off.err]).toEqual([1, r.err]);
+    put('{"answer_id": ');
+    expect((await tool(s, withKoine(s, ANSWER))).err).toEqual([expect.stringMatching(/does not keep the key table \(.+\):\n {2}- not JSON$/)]);
+  });
+
+  it('a file that keeps the table is previewed and written as before, from the command line and from its draft; a converted one may write 原文无 (`source`)', async () => {
+    const source = { path: 'koine-03/STATE.md', locator: '第 2 行', sha256: '0'.repeat(64) };
+    const none = { header: '样例', question: '原文无', options: [{ label: 'a', description: '原文无' }], answer: 'a' };
+    for (const text of [answerText(), answerText({ tool: '原文无', answered_before: '原文无', answers: [none], source })]) {
+      const { s } = await asked(text);
+      const p = await tool(s, withKoine(s, [...ANSWER, '--json']));
+      expect(p.code, p.text).toBe(0);
+      writeFileSync(path.join(s.koine, 'draft.json'), p.out.join('\n'));
+      const w = await tool(s, withKoine(s, ['submit', '--draft', 'draft.json', '--write']));
+      expect(w.code, w.text).toBe(0);
+      expect(s.server.events.at(-1)).toMatchObject({ type: 'decision.answer', subject: 'OD-D02', payload: { file: FILE, sha256: sha(text) } });
+    }
+    const { s } = await asked(answerText({ answers: [none] }));
+    // in any other file, what to write for it is told (as krepi's `question` and kalyx's `description`)
+    const { err } = await tool(s, withKoine(s, ANSWER));
+    expect(err).toEqual([expect.stringContaining('\n  - answers item 1 question 原文无 outside a converted file\n  - answers item 1 options item 1 description 原文无 outside a converted file\nwhat to write:\n  answers: ')]);
+    expect(err[0]).toMatch(/\n {2}原文无: .+ `question` is "（负责人主动说的话，没有提问）"; .+ `description` is ""$/);
+    const { s: t } = await asked(answerText({ answers: [{ ...none, question: '（负责人主动说的话，没有提问）', options: [{ label: 'a', description: '' }] }] }));
+    expect((await tool(t, withKoine(t, ANSWER))).code).toBe(0);
+  });
+
+  it('the corrected file of a correction (`corrects`) is judged as well', async () => {
+    const { s, put } = await asked(answerText());
+    expect((await tool(s, withKoine(s, [...ANSWER, '--write']))).code).toBe(0);
+    const at = s.server.events.length;
+    const corrected = [...ANSWER.map(x => (x === 'a' ? 'b' : x)), '--corrects', String(at), '--write'];
+    put(answerText({ number: 'OD-D02' }));
+    const bad = await tool(s, withKoine(s, corrected));
+    expect([bad.code, bad.err]).toEqual([1, [expect.stringContaining(':\n  - number not a list or -\nwhat to write:\n  number: ')]]);
+    expect(s.server.events.length).toBe(at);
+    put(answerText({ context: '重问之后改选 b' }));
+    expect((await tool(s, withKoine(s, corrected))).code).toBe(0);
+    expect(s.server.events.at(-1)).toMatchObject({ seq: at + 1, corrects: at, payload: { answer: 'b' } });
+  });
+
+  it('a file that is gone, or not the one drafted, is refused (exit 1)', async () => {
+    const text = answerText();
+    const { s, put } = await asked(text);
+    const draft = drafted(s, text);
+    expect((await tool(s, withKoine(s, ['submit', '--draft', draft]))).code).toBe(0);
+    // it keeps the table, but it is not what was previewed
+    const now = answerText({ context: '改过' });
+    put(now);
+    const changed = await tool(s, withKoine(s, ['submit', '--draft', draft, '--write']));
+    expect([changed.code, changed.err]).toEqual([1, [`ledger:write: decision.answer OD-D02: the answer file ${FILE} is not the one drafted: its SHA-256 is ${sha(now)}, the draft's ${sha(text)}; preview decision.answer again`]]);
+    rmSync(path.join(s.root, 'artifacts', FILE));
+    for (const argv of [['submit', '--draft', draft], ANSWER]) {
+      const gone = await tool(s, withKoine(s, argv));
+      expect([gone.code, gone.err]).toEqual([1, [expect.stringMatching(new RegExp(`^ledger:write: the answer file ${FILE.replaceAll('.', '\\.')} cannot be read: ENOENT`))]]);
+    }
+  });
+
+  it('the file of task.pause and task.unpause is not judged', async () => {
+    const { s } = await asked('{"answer":"停一下"}\n');
+    for (const kind of ['task.pause', 'task.unpause']) {
+      const r = await tool(s, withKoine(s, [kind, A, '--file', FILE, '--record', 'r', '--write']));
+      expect(r.code, r.text).toBe(0);
+      expect(s.server.events.at(-1)).toMatchObject({ type: kind, payload: { file: FILE, sha256: sha('{"answer":"停一下"}\n') } });
+    }
+  });
+
+  it('the checked-in sample of what the owner said unasked keeps the table and is previewed', async () => {
+    const text = readFileSync(new URL('../fixtures/ledger/owner-answers-owner-message.json', import.meta.url), 'utf8');
+    expect(nonconformance(JSON.parse(text))).toBe('');
+    expect(JSON.parse(text)).toMatchObject({ tool: '对话', answers: [{ question: '（负责人主动说的话，没有提问）', options: [] }] });
+    const { s } = await asked(text);
+    const r = await tool(s, withKoine(s, ANSWER));
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toContain('preview decision.answer OD-D02: the guards pass');
   });
 });
 
@@ -416,6 +571,25 @@ describe('numbers (no 16–24)', () => {
     expect(filled(new Map([['f', '{{DD:a}} {{DD:b}}']]), new Map([['DD:a', 'DD-03']])).get('f')).toBe('DD-03 {{DD:b}}');
   });
 
+  it('fill: what is written like a placeholder and is none (a Chinese label, a full-width colon, a lower-case prefix, spaces) is refused with its file and line; nothing taken, no file changed (DD-481)', async () => {
+    const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
+    const texts = { 'a.md': '# a\n\n- {{DD:good}}\n- 见 {{DD:标签}}。\n- {{DD：x}} 与 {{dd:y}}\n', 'b.md': '{{ OD-D: q1 }}\n' };
+    for (const [f, text] of Object.entries(texts)) writeFileSync(path.join(s.koine, f), text);
+    for (const argv of [['a.md', 'b.md'], ['a.md', 'b.md', '--write'], ['b.md']]) {
+      const r = await tool(s, withKoine(s, ['fill', ...argv]));
+      expect(r.code, r.text).toBe(1);
+      const said = r.err.join('\n');
+      for (const at of argv.includes('a.md') ? ['a.md:4: {{DD:标签}}', 'a.md:5: {{DD：x}}', 'a.md:5: {{dd:y}}', 'b.md:1: {{ OD-D: q1 }}'] : ['b.md:1: {{ OD-D: q1 }}']) expect(said).toContain(at);
+      expect(said).not.toContain('{{DD:good}}');
+    }
+    expect(s.server.events).toEqual([]);
+    for (const [f, text] of Object.entries(texts)) expect(readFileSync(path.join(s.koine, f), 'utf8')).toBe(text);
+    // Not attempts at one: a workflow's expression, no colon, the form as the pages write it.
+    writeFileSync(path.join(s.koine, 'c.md'), '${{ matrix.n || a:b }} {{x}} {{ always() }} `{{<prefix>:<label>}}` {{"slots":[]}}\n');
+    const none = await tool(s, withKoine(s, ['fill', 'c.md']));
+    expect([none.code, none.err], none.text).toEqual([0, []]);
+  });
+
   it('a project in 台账 takes numbers only from its own lease; ADR numbers wait for every project (no 20)', async () => {
     const s = setup({ effectivity: { koine: '台账', krepi: '影子', kalyx: '台账', kosmo: '已回退' } });
     expect((await tool(s, withKoine(s, ['take', 'KD', '--write']))).text).toContain('other-project-subject');
@@ -500,6 +674,93 @@ describe('id verify and pending (no 21–24)', () => {
     const r = await tool(s, ['id', 'verify', '--rev', 'clean', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
     expect(r.code, r.text).toBe(0);
     expect(r.text).toContain('no collision');
+  });
+
+  it('a number the ledger has is no collision when the branch and main both use it first: neither is told to take another (DD-426)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    // A second branch refers to OD-D54, asked in the ledger, as main does since the branch left it.
+    git('checkout', '-q', '-b', 'refers', git('merge-base', 'topic', 'main').trim());
+    mkdirSync(path.join(repo, 'progress/history/koine'), { recursive: true });
+    writeFileSync(path.join(repo, 'progress/history/koine/2026-11-24-a02-t00-start.md'), '# start\n\n照 OD-D54。\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'refers');
+    s.local = { ...s.local, ledger: { tip: HEX }, events: [stored(1, 'decision.open', 'OD-D54', { question: 'q', options: ['a'], tasks: [A], criteria: [], asked_by: 'x' }, { mode: 'ledger' })] };
+    const r = await tool(s, ['id', 'verify', '--rev', 'refers', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).not.toContain('take OD-D55');
+    expect(r.text).toContain('no collision');
+    expect(r.text).toContain('origin/ledger read at seq 1: 1 number(s) skipped that the ledger holds (OD-D54)');
+    // Not in main's group (nothing registered, or a shadow trial's), or no export to read: reported as git has it.
+    for (const [events, says] of [[[], 'origin/ledger read at seq 0: 0 number(s) skipped'], [[{ ...s.local.events[0], mode: 'shadow' }], 'origin/ledger read at seq 1: 0 number(s) skipped'], [undefined, 'origin/ledger is not in the checkout: only git is compared']] as const) {
+      const { ledger: _l, ...rest } = s.local;
+      s.local = events ? { ...rest, ledger: { tip: HEX }, events: [...events] } : { ...rest, events: [] };
+      const old = await tool(s, ['id', 'verify', '--rev', 'refers', '--base', 'main', '--koine', repo, '--worktrees', s.w]);
+      expect(old.code, old.text).toBe(1);
+      expect(old.text).toContain('OD-D54 is new here and on main since the branch left it (progress/history/koine/2026-11-24-c00-t01-group2.md:3): take OD-D55');
+      expect(old.text).toContain(says);
+    }
+  });
+
+  it('a number the ledger holds as a row imported at the cutover is no collision; a row mirrored from main of a project not cut over is no reason to pass one (DD-426)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    const page = '# 引用\n\n照 OD-D54 与 DD-318。\n';
+    git('checkout', '-q', '-b', 'refers', git('merge-base', 'topic', 'main').trim());
+    for (const [branch, file] of [['refers', 'a'], ['main', 'b']]) {
+      git('checkout', '-q', branch);
+      writeFileSync(path.join(repo, `progress/projects/${file}.md`), page);
+      git('add', '-A');
+      git('commit', '-q', '-m', file);
+    }
+    const row = (seq: number, fact: string, id: string) => stored(seq, 'genesis', 'koine', { fact, value: { id, table: 'open' }, location: `koine@${HEX}:progress/projects/koine-0.1.md:1` }, { mode: 'derived', source: 'importer' });
+    const rows = [row(1, 'decision.row', 'OD-D54'), row(2, 'finding.row', 'DD-318')];
+    const change = (seq: number, type: string) => stored(seq, type, 'koine', { stage: '0.3', commit: HEX, deadline: '2026-12-20' }, { mode: 'ledger' });
+    const verify = async (events: LedgerEvent[]) => {
+      const v = await verifyNumbers(new GitRepo(repo), spec, 'refers', 'main', events);
+      return [v.collisions.map(c => c.token).sort(), v.held.sort()];
+    };
+    const both = ['DD-318', 'OD-D54'];
+    expect(await verify([...rows, change(3, 'cutover')])).toEqual([[], both]);
+    expect(await verify(rows)).toEqual([both, []]);
+    expect(await verify([...rows, change(3, 'cutover'), change(4, 'rollback')])).toEqual([both, []]);
+  });
+
+  it('an ADR number is judged by the ledger\'s floor and leases, and a new ADR file by whether main has it (DD-426)', async () => {
+    const s = setup();
+    const { repo, git } = precedentRepo(s.root);
+    const lease = (seq: number, type: string, from: number, to = from) => stored(seq, type, 'ADR', { from, to }, { mode: 'ledger' });
+    const floor = stored(1, 'genesis', 'koine', { fact: 'id.floor', value: { prefix: 'ADR', max: 36 }, location: `koine@${HEX}:docs/decisions/0036-x.md:1` }, { mode: 'derived', source: 'importer' });
+    const collisions = async (events: LedgerEvent[], rev = 'topic') => {
+      const v = await verifyNumbers(new GitRepo(repo), spec, rev, 'main', events);
+      return [v.collisions.filter(c => c.token.startsWith('ADR')).map(c => c.message.replace(/ \(.*/, '')), v.held];
+    };
+    // The topic's 0038 with 0037 free: leased, it waits for none; not leased, returned or void, as before.
+    expect(await collisions([floor, lease(2, 'id.lease', 37), lease(3, 'id.lease', 38)])).toEqual([[], ['ADR-0038']]);
+    const gap = 'ADR-0038 leaves ADR-0037 free on main';
+    expect(await collisions([floor])).toEqual([[gap], []]);
+    for (const type of ['id.return', 'id.void']) expect(await collisions([floor, lease(2, 'id.lease', 38), lease(3, type, 38)]), type).toEqual([[gap], []]);
+    // A page of main names 0038, no file there: the topic's file has the number leased, and keeps it.
+    writeFileSync(path.join(repo, 'progress/projects/koine-0.3.md'), '# koine 0.3\n\n等 ADR-0038。\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'names 0038');
+    expect(await collisions([floor, lease(2, 'id.lease', 38)])).toEqual([[], ['ADR-0038']]);
+    expect((await collisions([floor]))[0]).toEqual(['ADR-0038 is new here and on main since the branch left it', gap]);
+    // Main has taken 0038 meanwhile: the file is a collision though the number is leased; a branch that only refers to it is none.
+    git('checkout', '-q', '-b', 'refers', git('merge-base', 'topic', 'main').trim());
+    writeFileSync(path.join(repo, 'progress/projects/koine-0.2.md'), '# koine 0.2\n\n照 ADR-0038。\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'refers');
+    git('checkout', '-q', 'main');
+    writeFileSync(path.join(repo, 'docs/decisions/0038-other.md'), '# ADR-0038\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'other 0038');
+    const leased = [floor, lease(2, 'id.lease', 38)];
+    const taken = await collisions(leased);
+    expect(taken).toEqual([['ADR-0038 is on main already'], []]);
+    expect(await collisions(leased, 'refers')).toEqual([[], ['ADR-0038']]);
+    expect(await collisions([{ ...floor, payload: { ...floor.payload, value: { prefix: 'ADR', max: 38 } } }], 'refers')).toEqual([[], ['ADR-0038']]);
+    expect((await collisions([floor], 'refers'))[0]).toEqual(['ADR-0038 is new here and on main since the branch left it']);
   });
 
   it('pending: per record of a branch or a pull request, its claims, those proposed in the ledger, and the new numbers', async () => {
@@ -1451,7 +1712,7 @@ describe('the cell texts the preview checks (koine/0.3/A05/T06 D1 (d), D4; DD-40
     named(await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', bad, '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.question', 'T12 待决定事项');
     named(await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', bad, '--tasks', A, '--criteria=', '--asked-by', 'x'])), 'payload.options[1]', 'T12 推荐默认值与决定前的处理');
     expect((await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x', '--write']))).code).toBe(0);
-    writeFileSync(path.join(s.koine, 'answer.json'), '{"answer":"a"}\n');
+    writeFileSync(path.join(s.koine, 'answer.json'), answerText());
     named(await tool(s, withKoine(s, ['decision.answer', 'OD-D02', '--answer', bad, '--answered-by', 'owner', '--file', 'answer.json'])), 'payload.answer', 'T13 结论');
     // two problems: both named, the first's item the code
     const two = await tool(s, withKoine(s, findingOpen(bad, { id: 'DD-02', suggestion: '另见 progress/projects/koine-0.3.md:3' })));
@@ -1530,6 +1791,17 @@ describe('origin\'s links (koine/0.3/A05/T06 D1 (d), D4; DD-407; metadata.md#发
 });
 
 describe('the command line', () => {
+  it('a usage error says its reason again after the usage: it is the last line of the standard error (DD-519)', async () => {
+    const s = setup();
+    // The case of the finding: only the last lines were read, which spoke of a request sent and not answered.
+    const r = await tool(s, withKoine(s, ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--asked-by', 'x']));
+    expect(r.code).toBe(2);
+    const lines = r.err.join('\n').split('\n');
+    const why = 'ledger:write: decision.open needs --tasks, --criteria';
+    expect([lines[0], lines.at(-1)]).toEqual([why, why]);
+    expect(lines).toContain('usage: npm run -s ledger:write -- <command> [<subject>] [flags] [--write] [--json]');
+  });
+
   it('lists, maps and switches', () => {
     const a = parseArgv(['decision.open', 'OD-D02', '--options', 'a', '--options=b, c', '--criteria', 'x#D1,y#D2', '--question', 'q', '--tasks', A, '--asked-by', 'x', '--write']);
     expect(a).toMatchObject({ command: 'decision.open', positionals: ['OD-D02'], switches: new Set(['write']) });

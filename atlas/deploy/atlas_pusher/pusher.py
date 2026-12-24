@@ -5,24 +5,33 @@ One run (the launchd agent starts one every 10 minutes):
 1. Exit quietly unless the Repository volume is mounted: REPOSITORY_ROOT (default
    ~/Documents/Repository) must resolve onto a mounted volume, not the system disk.
 2. Ask the server for its build commit, schema and current bundle (an empty PUT with the token).
-3. `git ls-remote` casxi-build and the component repositories. If every `main` head and the
-   server's commit equal what the served bundle was generated from, stop.
+3. `git ls-remote` casxi-build and the component repositories, and koine's export branch `ledger`.
+   If every `main` head, the export, the server's commit and the kept result of the ledger's review
+   equal what the served bundle was generated from (its manifest and <state>/last-push.json), go on
+   to step 7.
 4. Fetch into the pusher's own mirror clones (<state>/repos/<key>), never the shared checkouts or
-   worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's commit in the pusher's own clone of the
-   atlas source (<state>/atlas) and run its extractor there with CASXI_REPOS=<state>/repos. The
-   source is casxi-atlas or, since casxi-build ADR-0054, the koine repository with the site in
-   `atlas/`; app_dir() finds the site's directory at each commit.
-   When koine's export branch `ledger` moved since the last review (or the generator changed), first
-   run the periodic review of the ledger (`ledger/review/main.ts` of that checkout, koine/0.3/A05/T01
-   D4) on the mirror; its result file goes to the extractor (`--ledger-review`), so its diagnostics
-   are in the bundle and on /quality (OD-D279 question 4). Without a new export the last result is
-   given again. A review that cannot run (an exit other than 0 and 1) gives one error
-   `ledger-review-failed` instead, and the run goes on; it runs again in the next run that
-   generates anyway.
+   worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's
+   commit in the pusher's own clone of the atlas source (<state>/atlas) and run its extractor there
+   with CASXI_REPOS=<state>/repos. The source is casxi-atlas or, since casxi-build ADR-0054, the koine
+   repository with the site in `atlas/`; app_dir() finds the site's directory at each commit. The
+   extractor is given the result the last review of the ledger left (`--ledger-review`, step 7), so
+   its diagnostics are in the bundle and on /quality, which names the export it read (OD-D279
+   question 4). A result it refuses (exit 2) is dropped: the bundle goes without, and the review runs
+   (at its interval, when this run's own review wrote that result).
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
    from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload`.
+7. The periodic review of the ledger takes from 20 minutes to its hour's limit, so the site never
+   waits for it (koine DD-506). It runs only now, when it is due: the export or the generator changed
+   since the last review, or that one failed, and it ended at least REVIEW_EVERY ago. After an update
+   that failed it waits: the next run tries the site first. It is
+   `ledger/review/main.ts` of the generator's checkout (koine/0.3/A05/T01 D4), run in a thread on the
+   mirror's commits of main and `ledger`, named by hash. Until it ends the main thread repeats steps
+   2 to 6 every REVIEW_POLL, from the same checkout; when the server's commit changed, that update
+   waits for the review's end. Then the result is kept and steps 2 to 6 run once more, which puts it
+   on the site. A review that did not run to its end (an exit other than 0 and 1, a time limit, an
+   exception) gives one error `ledger-review-failed` as its result.
 
 The state directory defaults to <root>/projects/calculator/artifacts/atlas-pusher.
 
@@ -30,7 +39,8 @@ A failed run changes nothing on the server's bundles; the next run tries again. 
 run adds one to <state>/failures.json, keeps the failing command's whole output in
 <state>/last-failure.log and reports the count, the first failure's time and the error line to
 the server (PUT with `X-Atlas-Report: pusher-status`), where the site shows a banner after a few
-failures in a row; the next successful run reports zero.
+failures in a row; the next successful run reports zero. Each update of the site while a review
+runs, and the one after it, counts as a run does.
 
 Every command the pusher waits on (git, npm, the extractor and the review through tsx) runs in a
 session and process group of its own (run_in_group). At its time limit, and on any exception while
@@ -38,15 +48,19 @@ it is waited on, the whole group gets SIGKILL, so the node process tsx starts go
 tsx alone left that process running with ppid 1 and still writing work/data, and SIGTERM does not
 stop it (tsx's child only forwards the signal to its parent). Since those groups no longer receive
 a signal sent to the pusher's own group, a run that gets SIGTERM, SIGINT, SIGHUP or SIGQUIT
-(launchctl bootout, logout, Ctrl-C, Ctrl-\\) kills the groups it is waiting on, logs the signal and
-exits 128 + its number; it is not counted as a failure (koine DD-315).
+(launchctl bootout, logout, Ctrl-C, Ctrl-\\) kills the groups it is waiting on, the review's
+included, waits for the review's thread, logs the signal and exits 128 + its number; it is not
+counted as a failure (koine DD-315), and a review killed so leaves no result.
 """
 
+import calendar
+import collections
 import concurrent.futures
 import contextlib
 import fcntl
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -57,6 +71,7 @@ import sys
 import tarfile
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -87,18 +102,22 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
 REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
-REVIEW_TIMEOUT = 3600  # seconds; the extractor has the same limit (generate)
+GENERATE_TIMEOUT = 3 * 3600  # seconds; short of memory the extractor needs over an hour, and a killed run starts over
+REVIEW_TIMEOUT = 3600  # seconds
+REVIEW_EVERY = 3 * 3600  # seconds from the end of a review to the start of the next
+REVIEW_POLL = 600  # seconds between two looks at the site while a review runs; launchd's interval
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
 REAP_TIMEOUT = 30  # seconds to collect the output and exit of a command after its group got SIGKILL
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT)
 
 
 class PushError(Exception):
-    """A failed run; `detail` is the failing command's whole output and `line` the line in it that
-    states the error, when there are."""
+    """A failed run; `detail` is the failing command's whole output, `line` the line in it that states
+    the error and `code` its exit, when there are."""
 
-    def __init__(self, message, detail=None, line=None):
+    def __init__(self, message, detail=None, line=None, code=None):
         super().__init__(message)
-        self.detail, self.line = detail, line
+        self.detail, self.line, self.code = detail, line, code
 
 
 class Stopped(BaseException):
@@ -221,6 +240,37 @@ def stop_on_signals():
         _STOP["signal"] = None
 
 
+class ReviewThread:
+    """A review (`run`, giving run_review's answer) in a thread of its own, so that the main thread
+    goes on with the site. The thread only runs the command: `outcome` is for the main thread to keep."""
+
+    def __init__(self, run):
+        self.run, self.outcome, self.done = run, None, threading.Event()
+        # A daemon: a command in an uninterruptible wait must not hold up the pusher's exit.
+        self.thread = threading.Thread(target=self._work, name="ledger-review", daemon=True)
+
+    def _work(self):
+        try:
+            self.outcome = self.run()
+        except BaseException as e:  # noqa: BLE001 - it would be lost with the thread
+            self.outcome = None, traceback.format_exc(), f"the review did not run to its end: {type(e).__name__}: {e}"
+        finally:
+            self.done.set()
+
+    def ended(self, seconds):
+        """Wait for the end at most `seconds`; a stop signal is raised in the wait (main thread)."""
+        return self.done.wait(seconds)
+
+    def abandon(self):
+        """Kill the command and wait for the thread, for a pusher that leaves (a stop signal, an exception
+        of its own): what the killed command answers is no result. More than once, as the command may
+        just be starting. stop_on_signals forgets the signal after this, so the thread must be over."""
+        deadline = time.monotonic() + REAP_TIMEOUT
+        while not self.done.wait(0.1) and time.monotonic() < deadline:
+            for p in list(_RUNNING):
+                kill_group(p)
+
+
 # The line that states an error (a JavaScript or Python exception, git's fatal:), which the last
 # lines of a stack trace leave out.
 ERROR_LINE = re.compile(r"\b\w*(Error|Exception)\b:|^\s*(error|fatal):", re.I)
@@ -229,6 +279,14 @@ MAX_ERROR = 300
 
 def error_line(lines):
     return next((line.strip() for line in lines if ERROR_LINE.search(line)), None)
+
+
+def parse_stamp(text):
+    """The seconds since the epoch of a STAMP time, or None for anything else."""
+    try:
+        return calendar.timegm(time.strptime(text, STAMP))
+    except (TypeError, ValueError):
+        return None
 
 
 def app_dir(checkout):
@@ -331,15 +389,34 @@ def check_bundle(root, schema=SCHEMA, heads=None):
     return manifest
 
 
+# What a look at the server and the remotes gave: the server's answer, the generator's commit, the
+# repositories' main heads and the tip of koine's export branch (None without one).
+Seen = collections.namedtuple("Seen", "info generator remote ledger")
+# What a generation or a review reads: the generator's commit and its site directory, the mirrors'
+# main heads and the export's tip in koine's mirror.
+Ready = collections.namedtuple("Ready", "generator atlas heads ledger")
+
+
+class Round:
+    """An automatic run: its token and the generator it was given, if any (`--generator`), with what
+    its last look (`seen`) and its last fetch and checkout (`ready`) gave, and whether its own review
+    has ended (`reviewed`)."""
+
+    def __init__(self, token, given):
+        self.token, self.given, self.seen, self.ready, self.reviewed = token, given, None, None, False
+
+
 class Pusher:
     def __init__(self, server=None, state=None, root=None, sources=None, atlas_source=None,
-                 verbose=False, out=sys.stdout, env=os.environ):
+                 verbose=False, out=sys.stdout, env=os.environ, review_every=REVIEW_EVERY,
+                 review_poll=REVIEW_POLL, clock=time.time):
         self.root = Path(root) if root else repository_root(env)
         self.server = (server or env.get("ATLAS_SERVER") or DEFAULT_SERVER).rstrip("/")
         self.state = Path(state) if state else default_state(self.root)
         self.sources = dict(sources or SOURCES)
         self.atlas_source = atlas_source
         self.verbose, self.out, self.env = verbose, out, env
+        self.review_every, self.review_poll, self.clock = review_every, review_poll, clock
 
     # Plumbing -----------------------------------------------------------------------------
 
@@ -366,7 +443,7 @@ class Pusher:
             command = ' '.join(str(a) for a in args)
             raise PushError(f"{' '.join(str(a) for a in args[:3])} exited {p.returncode}: {' / '.join(shown)}",
                             detail=f"$ {command}\n\n--- stdout ---\n{p.stdout}\n--- stderr ---\n{p.stderr}",
-                            line=first)
+                            line=first, code=p.returncode)
         return p.stdout
 
     def git(self, *args, cwd=None, timeout=900):
@@ -381,18 +458,20 @@ class Pusher:
         if length is not None:
             h["Content-Length"] = str(length)
         req = urllib.request.Request(self.server + "/api/bundle", data=data, headers=h, method="PUT")
+        # HTTPException: an answer cut short or without a status line, which is no OSError.
         try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return r.status, json.loads(r.read() or b"null")
-        except urllib.error.HTTPError as e:
-            with e:
-                body = e.read()
             try:
-                return e.code, json.loads(body or b"null")
-            except ValueError:
-                return e.code, None
-        except (OSError, ValueError) as e:
-            raise PushError(f"cannot reach {self.server}: {e}") from None
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    return r.status, json.loads(r.read() or b"null")
+            except urllib.error.HTTPError as e:
+                with e:
+                    code, body = e.code, e.read()
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            raise PushError(f"cannot reach {self.server}: {type(e).__name__ if not str(e) else e}") from None
+        try:
+            return code, json.loads(body or b"null")
+        except ValueError:
+            return code, None
 
     def probe(self, token):
         status, info = self.request(token)
@@ -413,7 +492,10 @@ class Pusher:
     def remote_heads(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             futures = {key: ex.submit(self.ls_remote, url) for key, url in self.sources.items()}
-            return {key: f.result() for key, f in futures.items()}
+            heads = {key: f.result() for key, f in futures.items()}
+        if heads.get("casxi-build") is None:
+            raise PushError("casxi-build has no main")
+        return heads
 
     def sync_mirrors(self, heads):
         """Clone or fetch every source that has a main into <state>/repos; return their heads."""
@@ -440,6 +522,11 @@ class Pusher:
                 self.git("fetch", "--quiet", "--prune", "--tags", "origin", cwd=d, timeout=1800)
             mirrored[key] = self.git("rev-parse", "refs/remotes/origin/main", cwd=d).strip()
         return mirrored
+
+    def mirror_ledger(self):
+        """The tip of koine's export branch in its mirror: what the extractor reads there (None without one)."""
+        return self.git("for-each-ref", "--format=%(objectname)", "refs/remotes/origin/ledger",
+                        cwd=self.state / "repos" / "casxi-build").strip() or None
 
     def default_atlas_source(self):
         try:
@@ -478,6 +565,12 @@ class Pusher:
             marker.write_text(lock + "\n")
         return app
 
+    def prepare(self, generator, remote, atlas=None):
+        """Fetch the mirrors and check the generator out. `atlas`: its checkout, when a review is running
+        from there, which is then left as it is."""
+        heads = self.sync_mirrors(remote)
+        return Ready(generator, atlas or self.prepare_generator(generator), heads, self.mirror_ledger())
+
     def generate(self, atlas_dir, out_dir, review=None):
         """Run the extractor of `atlas_dir` on the mirrors; the bundle lands in `out_dir` (named data).
         `review`: the periodic review's result file, whose diagnostics join the bundle's. The extractor
@@ -486,29 +579,77 @@ class Pusher:
         out_dir.parent.mkdir(parents=True, exist_ok=True)
         extra = ["--ledger-review", str(review)] if review else []
         self.run_cmd([str(atlas_dir / "node_modules" / ".bin" / "tsx"), "extractor/main.ts", "--out", str(out_dir), *extra],
-                     cwd=atlas_dir, timeout=3600, env={"CASXI_REPOS": str(self.state / "repos")})
+                     cwd=atlas_dir, timeout=GENERATE_TIMEOUT, env={"CASXI_REPOS": str(self.state / "repos")})
 
     # The periodic review of the ledger -------------------------------------------------------
 
     def review_state(self):
-        """What the last review read: {"ledger": tip or None, "generator": commit, "file": name or None}."""
+        """What the last review read and when it ended: {"ledger": tip or None, "generator": commit,
+        "file": name, "time": STAMP}, with "failed": its exit, or None, after one that did not run to
+        its end; "file" is None, without a time, when the generator had no review."""
         try:
             value = json.loads((self.state / "review" / "state.json").read_text())
             return value if isinstance(value, dict) else {}
         except (OSError, ValueError):
             return {}
 
-    def review_due(self, ledger, generator):
-        """Whether the review runs: `ledger` (koine's export branch) moved, or the generator changed, since the last one."""
-        last = self.review_state()
-        return "generator" not in last or last.get("ledger") != ledger or last.get("generator") != generator
+    def write_review_state(self, state):
+        d = self.state / "review"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "state.json").write_text(json.dumps(state, indent=1) + "\n")
 
-    def run_review(self, atlas_dir, out):
-        """`ledger/review/main.ts --repo <mirror> --out <out>` of the generator, in its own process group
-        (run_in_group); returns its exit code and output. At the time limit the code is None, the error
-        output is the one line saying so, and the output holds what the review wrote until then (its
-        stderr after a marker line, so that the error line stays the time limit's)."""
-        args = [str(atlas_dir / "node_modules" / ".bin" / "tsx"), str(REVIEW), "--repo", str(self.state / "repos" / "casxi-build"), "--out", str(out)]
+    def review_due(self, ledger, generator):
+        """Whether the review runs: `ledger` (koine's export branch) or the generator is not what the last
+        one read, or that one failed, and it ended at least `review_every` ago (or, by the clock, later
+        than now). Without a last one, or one whose time is not known (a state written before it was
+        kept), it runs. A generator without the review is asked again when either changes."""
+        last = self.review_state()
+        if "generator" not in last:
+            return True
+        changed = last.get("ledger") != ledger or last["generator"] != generator
+        if last.get("file") is None:
+            return changed
+        ended = parse_stamp(last.get("time"))
+        return ended is None or ((changed or "failed" in last) and not 0 <= self.clock() - ended < self.review_every)
+
+    def has_review(self, at):
+        """Whether the generator holds the review. An older one does not, and may not know
+        `--ledger-review` either: it is given no result, and state.json says so (`file` None)."""
+        if (at.atlas / REVIEW).is_file():
+            return True
+        state = {"ledger": at.ledger, "generator": at.generator, "file": None}
+        if self.review_state() != state:
+            self.log(f"the generator {at.generator[:12]} has no periodic review of the ledger")
+            self.write_review_state(state)
+        return False
+
+    def kept_review(self):
+        """The result file of the last review, to hand the extractor, or None. Without state.json (deleted
+        to have a review at once) the file still counts."""
+        name = self.review_state().get("file", "review.json")
+        return self.state / "review" / name if name and (self.state / "review" / name).is_file() else None
+
+    def drop_review(self, due):
+        """Forget the last review's result file, which the extractor refused; with `due` also what it read, so
+        that the review is due at once."""
+        for path in (self.kept_review(), self.state / "review" / "state.json" if due else None):
+            if path is not None:
+                path.unlink(missing_ok=True)
+
+    def review_digest(self):
+        """The SHA-256 of kept_review(), or None. Only the main thread writes that file, so it is the one
+        a generation started next reads."""
+        kept = self.kept_review()
+        return hashlib.sha256(kept.read_bytes()).hexdigest() if kept else None
+
+    def run_review(self, atlas_dir, out, main, ledger):
+        """`ledger/review/main.ts --repo <mirror> --out <out> --main <main> [--ledger <ledger>]` of the
+        generator, in its own process group (run_in_group); returns its exit code and output. The two
+        commits are named, so that a fetch while it runs does not change what it reads. At the time limit
+        the code is None, the error output is the one line saying so, and the output holds what the review
+        wrote until then (its stderr after a marker line, so that the error line stays the time limit's)."""
+        args = [str(atlas_dir / "node_modules" / ".bin" / "tsx"), str(REVIEW), "--repo", str(self.state / "repos" / "casxi-build"),
+                "--out", str(out), "--main", main, *(["--ledger", ledger] if ledger else [])]
         try:
             p = run_in_group(args, REVIEW_TIMEOUT, cwd=atlas_dir, env={**self.env, **GIT_ENV})
         except subprocess.TimeoutExpired as e:
@@ -518,45 +659,42 @@ class Pusher:
             return None, "", f"the review did not run to its end: {e}"
         return p.returncode, p.stdout, p.stderr
 
-    def review(self, atlas_dir, ledger, generator):
-        """Run the review when due; returns the result file to hand the extractor, or None.
+    def review_thread(self, at):
+        """The review of what `at` holds, not started; store_review keeps its outcome."""
+        part = self.state / "review" / "review.json.part"
+        part.parent.mkdir(parents=True, exist_ok=True)
+        part.unlink(missing_ok=True)
+        return ReviewThread(lambda: self.run_review(at.atlas, part, at.heads["casxi-build"], at.ledger))
+
+    def store_review(self, at, code, out, err):
+        """Keep the outcome of the review of `at`: review.json, for the generations from now on, and
+        state.json.
 
         Exit 0 or 1 (error diagnostics) both give the review's result. Any other exit (or none) gives a
-        result of one error `ledger-review-failed` saying why, so the run uploads as usual and /quality
-        shows the failure (review 1, low 2); the whole output is kept in review/last-failure.log. A failed
-        review (`failed` in state.json) runs again in the next run that generates anyway (main or another
-        repository moved), so a passing failure does not stay; it adds no run of its own (verification
-        1, low 2). A generator without the review (an older server commit) gives none."""
+        result of one error `ledger-review-failed` saying why, so /quality shows the failure (review 1,
+        low 2); the whole output is kept in review/last-failure.log. A failed review (`failed` in
+        state.json) runs again once `review_every` passed, so a passing failure does not stay."""
         d = self.state / "review"
-        last = self.review_state()
-        if not self.review_due(ledger, generator) and "failed" not in last:
-            return d / last["file"] if last.get("file") and (d / last["file"]).is_file() else None
-        d.mkdir(parents=True, exist_ok=True)
-        if not (atlas_dir / REVIEW).is_file():
-            self.log(f"the generator {generator[:12]} has no periodic review of the ledger")
-            (d / "state.json").write_text(json.dumps({"ledger": ledger, "generator": generator, "file": None}, indent=1) + "\n")
-            return None
         part = d / "review.json.part"
-        part.unlink(missing_ok=True)
-        code, out, err = self.run_review(atlas_dir, part)
-        state = {"ledger": ledger, "generator": generator, "file": "review.json"}
+        state = {"ledger": at.ledger, "generator": at.generator, "file": "review.json",
+                 "time": time.strftime(STAMP, time.gmtime(self.clock()))}
         if code not in (0, 1) or not part.is_file():
             lines = (err or out).strip().splitlines()
             why = error_line(lines) or " / ".join(line.strip() for line in lines[-3:]) or "no output"
             message = "".join(c if c.isprintable() else " " for c in
-                              f"the periodic review (ledger/review/main.ts of {generator[:12]}) on the export "
-                              f"{str(ledger)[:12]} exited {code}: {why}")[:MAX_ERROR + 200]
-            part.write_text(json.dumps({"ledger": ledger, "generator": generator, "failed": code, "diagnostics": [
+                              f"the periodic review (ledger/review/main.ts of {at.generator[:12]}) on the export "
+                              f"{str(at.ledger)[:12]} exited {code}: {why}")[:MAX_ERROR + 200]
+            # `failed` is there for every failure, None for one without an exit: the extractor tells by the key.
+            part.write_text(json.dumps({"ledger": at.ledger, "generator": at.generator, "failed": code, "diagnostics": [
                 {"level": "error", "code": "ledger-review-failed", "message": message}]}, indent=1) + "\n")
             (d / "last-failure.log").write_text(f"exit {code}\n--- stdout ---\n{out}\n--- stderr ---\n{err}")
             state["failed"] = code
-            self.log(f"ledger review at {str(ledger)[:12]}: FAILED {message}")
+            self.log(f"ledger review at {str(at.ledger)[:12]}: FAILED {message}")
         else:
             summary = (out.strip().splitlines() or [""])[-1]
-            self.log(f"ledger review at {str(ledger)[:12]}: exit {code} {summary[:300]}")
+            self.log(f"ledger review at {str(at.ledger)[:12]}: exit {code} {summary[:300]}")
         os.replace(part, d / "review.json")
-        (d / "state.json").write_text(json.dumps(state, indent=1) + "\n")
-        return d / "review.json"
+        self.write_review_state(state)
 
     # Runs ---------------------------------------------------------------------------------
 
@@ -583,6 +721,18 @@ class Pusher:
             return False
         return all(heads.get(key) == head for key, head in served.items() if key in heads)
 
+    def carried(self, info, ledger):
+        """Whether the served bundle was generated with this export of the ledger and the review result kept
+        now, by last-push.json. When that is not about the served bundle, or does not say (an upload with
+        `--bundle`, or one before the two were kept), they count as changed: the next upload says it."""
+        try:
+            last = json.loads((self.state / "last-push.json").read_text())
+        except (OSError, ValueError):
+            return False
+        if not isinstance(last, dict) or last.get("bundle") is None or last["bundle"] != (info.get("current") or {}).get("id"):
+            return False
+        return "ledger" in last and last["ledger"] == ledger and "review" in last and last["review"] == self.review_digest()
+
     def run(self, dry_run=None, bundle=None, generator=None, force=False):
         """One run; returns the exit code. `dry_run` is the tarball path ('' for the default)."""
         if not self.volume_mounted():
@@ -602,7 +752,7 @@ class Pusher:
                         self.record_failure(e)
                     return 1
                 else:
-                    if automatic:
+                    if automatic and code == 0:
                         self.record_success()
                     return code
         except Stopped as e:
@@ -665,39 +815,111 @@ class Pusher:
         return True
 
     def _run(self, dry_run, bundle, generator, force):
-        token = info = None
-        schema = SCHEMA
+        if dry_run is None and bundle is None:
+            return self._automatic(Round(read_token(self.env), generator), force)
+        token, schema = None, SCHEMA
         if dry_run is None:
             token = read_token(self.env)
-            info = self.probe(token)
-            schema = info.get("schema")
+            schema = self.probe(token).get("schema")
         if bundle is not None:
-            # A bundle made elsewhere: its generator is unknown unless given, so the next
-            # automatic run regenerates with the server's commit.
-            root, heads = Path(bundle), None
-        else:
-            if info is not None:
-                generator = generator or info.get("commit")
-            else:
-                generator = generator or self.git("rev-parse", "HEAD", cwd=CHECKOUT).strip()
-            if not COMMIT.fullmatch(generator or ""):
-                raise PushError(f"the generator {generator!r} is not an atlas commit; give --generator")
-            remote = self.remote_heads()
-            if remote.get("casxi-build") is None:
-                raise PushError("casxi-build has no main")
-            # koine's export branch: a new export is reviewed again (OD-D279 question 4).
-            ledger = self.ls_remote(self.sources["casxi-build"], "ledger")
-            due = self.review_due(ledger, generator)
-            if info is not None and not force and not due and self.up_to_date(info, remote, generator):
-                if self.verbose:
-                    self.log(f"up to date: casxi-build {remote['casxi-build'][:12]}, generator {generator[:12]}")
-                return 0
-            heads = self.sync_mirrors(remote)
-            atlas = self.prepare_generator(generator)
-            review = self.review(atlas, ledger, generator)
-            root = self.state / "work" / "data"
-            self.log(f"generating with atlas {generator[:12]} from casxi-build {heads['casxi-build'][:12]}")
-            self.generate(atlas, root, review)
+            # A bundle made elsewhere: its generator is unknown unless given, and so is what it read of
+            # the ledger, so the next automatic run regenerates with the server's commit.
+            return self.deliver(Path(bundle), schema, None, generator, token, dry_run)
+        generator = self.checked_generator(generator or self.git("rev-parse", "HEAD", cwd=CHECKOUT).strip())
+        at = self.prepare(generator, self.remote_heads())
+        # A manual run reviews nothing; it takes the last result along, as an automatic one does.
+        root = self.generate_from(at, self.kept_review() if (at.atlas / REVIEW).is_file() else None)
+        return self.deliver(root, schema, at.heads, generator, token, dry_run)
+
+    def _automatic(self, r, force):
+        """The site first, then the review of the ledger when it is due, beside which the site is kept up
+        to date (koine DD-506). Returns 1 when the last update failed (counted by `attempt`), else 0."""
+        code = self.attempt(r, force)
+        at = r.ready
+        # Without `at` the site needed nothing and no review is due. After an update that failed the site comes first
+        # again, in the next run: the review's result reaches it with an update only, and where memory is short the
+        # review would slow the next try down.
+        if code or at is None or not self.review_due(at.ledger, at.generator) or not self.has_review(at):
+            return code
+        review = self.review_thread(at)
+        try:
+            review.thread.start()
+            while not review.ended(self.review_poll):
+                self.attempt(r, reviewing=at)
+        except BaseException:
+            review.abandon()
+            raise
+        self.store_review(at, *review.outcome)
+        r.reviewed = True
+        return self.attempt(r)
+
+    def attempt(self, r, force=False, reviewing=None):
+        """One update of the site in an automatic run. A failure is counted and reported here, and the run
+        goes on; returns 1 for it, else 0."""
+        try:
+            if self.update(r, force, reviewing):
+                self.record_success()
+        except (PushError, OSError) as e:
+            self.log(f"FAILED {e}")
+            self.record_failure(e)
+            return 1
+        return 0
+
+    def update(self, r, force=False, reviewing=None):
+        """Generate and upload when something the site shows changed: a repository's main, the generator,
+        the ledger's export or the result of its review. `reviewing`: the Ready a review is running on,
+        whose checkout must stay as it is; returns False when the update has to wait for that review
+        because the server's commit is another now, else True."""
+        r.seen = seen = self.look(r.token, r.given)
+        if not force and self.up_to_date(seen.info, seen.remote, seen.generator) and self.carried(seen.info, seen.ledger):
+            if self.verbose:
+                self.log(f"up to date: casxi-build {seen.remote['casxi-build'][:12]}, generator {seen.generator[:12]}")
+            if reviewing is None and self.review_due(seen.ledger, seen.generator):
+                r.ready = self.prepare(seen.generator, seen.remote)  # what the review reads; its failure is this update's
+            return True
+        if reviewing is not None and seen.generator != reviewing.generator:
+            self.log(f"the server's commit is {seen.generator[:12]} now; the site is updated when the review "
+                     f"running from atlas {reviewing.generator[:12]} ends")
+            return False
+        r.ready = at = self.prepare(seen.generator, seen.remote, reviewing.atlas if reviewing is not None else None)
+        review = self.kept_review() if self.has_review(at) else None
+        carries = {"ledger": at.ledger, "review": self.review_digest()}  # read before the extractor reads them
+        try:
+            root = self.generate_from(at, review)
+        except PushError as e:
+            if review is None or e.code != 2:
+                raise
+            # A usage error: another generator may refuse the file an earlier one wrote, or the file is damaged. The site
+            # does not wait for the next review to replace it.
+            self.log(f"the extractor refused the kept result of the review; generating without it: {e.line or e}")
+            root = self.generate_from(at, None)
+            # A result this run's own review just wrote would only be written again: the next review keeps its interval.
+            self.drop_review(due=not r.reviewed)
+            carries["review"] = None
+        self.deliver(root, seen.info.get("schema"), at.heads, at.generator, r.token, carries=carries)
+        return True
+
+    @staticmethod
+    def checked_generator(generator):
+        if not COMMIT.fullmatch(generator or ""):
+            raise PushError(f"the generator {generator!r} is not an atlas commit; give --generator")
+        return generator
+
+    def look(self, token, given):
+        """Ask the server and the remotes what there is now; `given` is `--generator`."""
+        info = self.probe(token)
+        generator = self.checked_generator(given or info.get("commit"))
+        return Seen(info, generator, self.remote_heads(), self.ls_remote(self.sources["casxi-build"], "ledger"))
+
+    def generate_from(self, at, review):
+        root = self.state / "work" / "data"
+        self.log(f"generating with atlas {at.generator[:12]} from casxi-build {at.heads['casxi-build'][:12]}")
+        self.generate(at.atlas, root, review)
+        return root
+
+    def deliver(self, root, schema, heads, generator, token, dry_run=None, carries=None):
+        """Check and pack the bundle in `root` and upload it, or, in a dry run, leave the tarball.
+        `carries`: what last-push.json says of the ledger beside the upload (carried)."""
         manifest = check_bundle(root, schema, heads)
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         name = f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"
@@ -720,8 +942,10 @@ class Pusher:
         self.log(f"uploaded: {'stored' if status == 201 else 'unchanged'} {current} ({summary})")
         record = {"time": stamp, "server": self.server, "bundle": current, "generator": generator,
                   "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []),
-                  "tarball": str(target), "bytes": size, "sha256": sha}
-        (self.state / "last-push.json").write_text(json.dumps(record, indent=1) + "\n")
+                  "tarball": str(target), "bytes": size, "sha256": sha, **(carries or {})}
+        part = self.state / "last-push.json.part"
+        part.write_text(json.dumps(record, indent=1) + "\n")
+        os.replace(part, self.state / "last-push.json")
         for old in sorted((self.state / "bundles").glob("*.tar.gz"))[:-KEEP_TARBALLS]:
             old.unlink()
         return 0

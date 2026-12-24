@@ -188,7 +188,8 @@ async function main(): Promise<void> {
       mirroredThrough: () => mirror!.through(),
       since: rc.since, now, log,
     });
-    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1).
+    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1). The mirror's
+    // tick tells an error as its alarm (DD-471); it throws only when its state does not save.
     const quiet = { imported: [], mirrored: 0 };
     const round = () => alternate(
       { tick: () => mirror!.tick().catch(e => (log(`ledger import: ${(e as Error).message}`), quiet)) },

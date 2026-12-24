@@ -14,10 +14,12 @@ import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { ledgerSpec } from '../../ledger/spec-json.ts';
-import { ACTOR, KRINO_METADATA, spec } from './agent-fixture.ts';
+import { ACTOR, KRINO_METADATA, KYKLO_METADATA, spec } from './agent-fixture.ts';
 
 /** The spec with krino's tasks (KRINO_METADATA). */
 const KRINO_SPEC = ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40)));
+/** The same with kyklo founded, a project no table of the code names (KYKLO_METADATA). */
+const KYKLO_SPEC = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
 
 // ---------------------------------------------------------------------------------------------
 // The ledger: events of the main group (mode `ledger`), in seq order.
@@ -228,6 +230,23 @@ describe('the active slots (no 59–68)', () => {
       expect(fourth('krino', reason), reason).toEqual([true, 'IN PROGRESS', reason ?? null]);
       expect(fourth('kosmo', reason), reason).toEqual([true, 'IN PROGRESS', reason ?? null]);
     }
+  });
+
+  it('(iv) a project founded later, which the code does not name, as kosmo: a batch in flight that waits on the owner or its counterpart leaves the slots at once, for any other wait it stays (koine/0.4/A05/T02 D1)', () => {
+    /** Four started tasks, two slots, the batches of the third and the fourth in flight, the fourth waiting for `reason`: whether the fourth is listed, its work state and the wait shown. */
+    const fourth = (reason?: string) => {
+      const ts = [0, 1, 2, 3].map(n => `kyklo/0.1/F0${n}/T00`);
+      const l = new Ledger().slots('kyklo', 2);
+      for (const id of ts) l.start(id);
+      l.open(ts[2], 1).open(ts[3], 1);
+      if (reason) l.wait(ts[3], reason);
+      const s = activeSlots(stage('kyklo', '0.1', ts.map(id => task(id))), l.facts('kyklo', undefined, KYKLO_SPEC));
+      const x = s.tasks.get(ts[3])!;
+      return [s.active.includes(ts[3]), x.work, x.wait?.reason ?? null];
+    };
+    expect([undefined, 'merge', 'after-decision', 'owner-decision', 'counterpart'].map(fourth)).toEqual([
+      [true, 'IN PROGRESS', null], [true, 'IN PROGRESS', 'merge'], [true, 'IN PROGRESS', 'after-decision'], [false, 'BLOCKED', 'owner-decision'], [false, 'BLOCKED', 'counterpart'],
+    ]);
   });
 
   it('no 63 kyto: a decision task waiting on the owner holds its slot; one waiting on a criterion\'s prerequisite takes none and is BLOCKED', () => {

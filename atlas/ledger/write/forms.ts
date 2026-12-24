@@ -15,6 +15,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { LedgerType } from '../../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
+import { NONE, nonconformance } from '../import/answers.ts';
 
 /** The kinds a session writes (the importer's, the reconciler's and the export's are not here). */
 export const SESSION_KINDS = [
@@ -26,7 +27,7 @@ export const SESSION_KINDS = [
 
 export const OTHER_COMMANDS = ['start', 'submit', 'take', 'fill', 'flush', 'id', 'pending', 'record'] as const;
 
-/** Flags without a value (the last five are record new's, record.ts RECORD_SWITCHES). */
+/** Flags without a value (the last five are record new's, record.ts RECORD_SWITCHES, of which `no-readback` does nothing). */
 const SWITCHES = new Set(['write', 'json', 'help', 'no-claims', 'no-readback', 'replace', 'freeze', 'complete']);
 
 /** Envelope fields a draft may carry beside its payload (the agent fills the rest). */
@@ -36,6 +37,9 @@ const ENVELOPE_FLAGS = ['note', 'corrects', 'id', 'project'] as const;
 export const TOOL_FLAGS = ['socket', 'agent-user', 'koine', 'worktrees', 'draft', 'rev', 'base', 'pr', 'count', 'label', 'session', 'role', ...ENVELOPE_FLAGS];
 
 export class UsageError extends Error {}
+
+/** An answer file that cannot be read: exit 1 (main.ts), as the refusal of one that does not keep the key table (answerRefusal). */
+export class Unreadable extends Error {}
 
 export interface Args { command: string; positionals: string[]; flags: Map<string, string[]>; switches: Set<string> }
 
@@ -125,11 +129,6 @@ function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
   }
 }
 
-/** The SHA-256 of a file's bytes (an answer file, transcribed with its path; inventory no 15). */
-export function fileSha256(file: string, pathsFrom: string): string {
-  return createHash('sha256').update(readFileSync(path.resolve(pathsFrom, file))).digest('hex');
-}
-
 /**
  * An answer file as the payload writes it: its path in the project group's artifacts directory
  * (`decision.answer`'s `file`, 事件; `artifacts`, beside the worktrees). A relative path is looked up
@@ -150,6 +149,57 @@ export function answerFile(file: string, c: { pathsFrom: string; artifacts?: str
   }
   const read = real(path.resolve(c.pathsFrom, file));
   return { file: inArtifacts(read) ?? file, read };
+}
+
+/** An answer file's bytes and their SHA-256 (transcribed with its path; inventory no 15), and the path the payload writes. */
+function readAnswer(file: string, c: { pathsFrom: string; artifacts?: string }): { file: string; bytes: Buffer; sum: string } {
+  const f = answerFile(file, c);
+  try {
+    const bytes = readFileSync(f.read);
+    return { file: f.file, bytes, sum: createHash('sha256').update(bytes).digest('hex') };
+  } catch (e) {
+    const looked = path.isAbsolute(file) || c.artifacts === undefined ? '' : ` (a relative path is looked up in ${c.artifacts} first, then from ${c.pathsFrom})`;
+    throw new Unreadable(`the answer file ${file} cannot be read: ${(e as Error).message}${looked}`);
+  }
+}
+
+/** What the key table asks for under each key, told for the keys a file does not keep (answerRefusal); last, what is written instead of 原文无. */
+const ASKED: Readonly<Record<string, string>> = {
+  answer_id: 'the answer\'s own number, the one in the file\'s name',
+  number: 'a list of the decisions registered from this answer, or "-" for none',
+  task: 'one task id as text, the main one, or "-" for none; further tasks go into `context`',
+  tool: '"AskUserQuestion" or "对话" and nothing more; remarks go into `context`',
+  asked_by: 'the name of the session that asked, or that the owner told',
+  answered_before: 'the UTC time read when the file was written',
+  answers: 'a list of at least one, each with `header`, `question`, `options` (a list of `label` and `description`, [] for none) and `answer`',
+  原文无: 'only a file converted from an older record writes it (do not add `source`); for what the owner said unasked, `question` is "（负责人主动说的话，没有提问）"; for an option shown without one, `description` is ""',
+};
+
+/**
+ * Why the answer file a `decision.answer` draft names is not transcribed (koine/0.4/A05/T03 D4, DD-320), undefined when it
+ * is: it is not the one drafted (its bytes changed since, so what was checked is not what would be registered), or it does
+ * not keep the key table of 负责人的回答文件, read as the importer reads it (answers.ts nonconformance), so that no file is
+ * registered here that is `nonconforming` there. The file of a `task.pause` or `task.unpause` is not judged. Throws
+ * Unreadable when the file cannot be read.
+ */
+export function answerRefusal(draft: Record<string, unknown>, c: { pathsFrom: string; artifacts?: string }): string | undefined {
+  const { file, sha256 } = (draft.payload ?? {}) as { file?: unknown; sha256?: unknown };
+  if (draft.type !== 'decision.answer' || typeof file !== 'string') return undefined; // a payload without `file`: the form's refusal
+  const { bytes, sum } = readAnswer(file, c);
+  const named = `decision.answer ${String(draft.subject)}: the answer file ${file}`;
+  if (sha256 !== sum) return `${named} is not the one drafted: its SHA-256 is ${sum}, the draft's ${String(sha256)}; preview decision.answer again`;
+  let why: string;
+  try {
+    why = nonconformance(JSON.parse(bytes.toString('utf8')));
+  } catch {
+    why = 'not JSON';
+  }
+  if (why === '') return undefined;
+  // One to a line: a file may miss a key in each of its options.
+  const wrong = why.split('; ');
+  const words = new Set(wrong.flatMap(w => [w.split(' ')[0], ...(w.includes(NONE) ? [NONE] : [])]));
+  const asked = Object.entries(ASKED).filter(([k]) => words.has(k)).map(([k, v]) => `\n  ${k}: ${v}`).join('');
+  return `${named} does not keep the key table (docs/governance/metadata.md#负责人的回答文件):${wrong.map(w => `\n  - ${w}`).join('')}${asked && `\nwhat to write:${asked}`}`;
 }
 
 export interface DraftContext {
@@ -184,11 +234,10 @@ export function draftOf(kind: string, args: Args, c: DraftContext): Record<strin
   if (kind === 'slots.set' && payload.stage === undefined && c.stage) payload.stage = c.stage; // DD-233: N holds for this stage
   // An answer file's SHA-256 is computed from its bytes; a given one must be the same.
   if (typeof payload.file === 'string' && 'sha256' in fields) {
-    const f = answerFile(payload.file, c);
+    const f = readAnswer(payload.file, c);
     payload.file = f.file;
-    const sum = fileSha256(f.read, c.pathsFrom);
-    if (payload.sha256 !== undefined && payload.sha256 !== sum) throw new UsageError(`--sha256 is not the SHA-256 of ${payload.file} (${sum})`);
-    payload.sha256 = sum;
+    if (payload.sha256 !== undefined && payload.sha256 !== f.sum) throw new UsageError(`--sha256 is not the SHA-256 of ${f.file} (${f.sum})`);
+    payload.sha256 = f.sum;
   }
   const required = def.payload.t === 'obj' ? Object.entries(def.payload.fields).filter(([, [, r]]) => r).map(([f]) => f) : [];
   const missing = required.filter(f => payload[f] === undefined);
@@ -252,11 +301,13 @@ export const USAGE = `usage: npm run -s ledger:write -- <command> [<subject>] [f
   start <task> --record <path>             the start's claim (claim.propose, claim: start)
   submit --draft <file>                    write the drafts a preview printed with --json
   take <prefix>                            the next number of the project's lease
-  fill <file> …                            fill the placeholders {{<prefix>:<label>}} with numbers taken
+  fill <file> …                            fill the placeholders {{<prefix>:<label>}} with numbers taken,
+                                           one per label: files that share a label go in the same fill (in
+                                           two, it gets two numbers)
   flush                                    post what waits in the agent's queue now
   id verify [--rev <rev>] [--base <rev>]   the numbers a branch uses that collide, before merging
   pending [--rev <rev> | --pr <n>]         claims to prove and numbers new on a branch or pull request
-  record new <kind> [<task>] --<key> <value> … [--body <file>] [--no-claims] [--no-readback] [--replace]
+  record new <kind> [<task>] --<key> <value> … [--body <file>] [--no-claims] [--replace]
                                            a record (start, batch, close, stop, decision, plan-change, single
                                            with --freeze or --complete --frozen <commit>) and its claims
 

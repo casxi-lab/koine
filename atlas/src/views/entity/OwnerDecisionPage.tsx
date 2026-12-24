@@ -6,7 +6,7 @@
 
 import { CalendarDays, CircleCheck, Hourglass, MessageCircleQuestionMark, ThumbsUp } from 'lucide-react';
 import { useMemo } from 'react';
-import type { OwnerDecision } from '@shared/model';
+import type { OwnerDecision, Time } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SourceLink } from '@/components/SourceLink';
@@ -17,6 +17,7 @@ import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { dayOf } from '@/lib/format';
 import { askedSrc, workOf } from '@/lib/entity';
+import { cellSrc, statusPageAt } from '@/lib/ledger';
 import { AsOfStamp } from '@/views/asof-ui';
 import { registerSteps } from './FindingPage';
 import { STATE_SOURCE_LABEL } from './labels';
@@ -83,6 +84,9 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
   const addedDay = od.addedIn ? dayOf(od.addedIn.t) : undefined;
   const waited = addedDay ? daysBetween(addedDay, od.decidedDay ?? (od.removedIn ? dayOf(od.removedIn.t) : today)) : undefined;
   const title = odTitle(od, added);
+  /** The status page the row was on at a time (its source may be on the `ledger` branch, or a data file). */
+  const pageAt = (t: Time | undefined) => statusPageAt(od, t, atlas.docs.values());
+  const addedPage = pageAt(od.addedIn?.t);
 
   const sections: NavSection[] = [
     { id: 'question', label: '问题与推荐' },
@@ -164,8 +168,8 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
                   {od.addedIn?.pr ? <EntityChip id={od.addedIn.pr} size="sm" showTitle={false} /> : '提交'}
                   ）的说明，可能被截断。
                 </Muted>
-                {od.src && od.addedIn && (
-                  <SourceLink src={{ ...od.src, sha: od.addedIn.commit, line: undefined, endLine: undefined }} label="在 GitHub 打开加入时的状态页" />
+                {od.src && od.addedIn && addedPage && (
+                  <SourceLink src={{ ...od.src, path: addedPage, sha: od.addedIn.commit, line: undefined, endLine: undefined }} label="在 GitHub 打开加入时的状态页" />
                 )}
               </>
             ) : (
@@ -218,7 +222,7 @@ export function OwnerDecisionPage({ od }: { od: OwnerDecision }) {
       <PageSection id="lifecycle" title="生命周期" count={steps.length} description="加入待决定表、状态变化与移出各由哪次 casxi-build 合并写入">
         {steps.length > 0 ? (
           <Panel className="px-4 py-4 md:px-5">
-            <Lifecycle steps={steps} docPath={od.src?.path} />
+            <Lifecycle steps={steps} docPath={pageAt} />
           </Panel>
         ) : (
           <Muted>没有读到这一行的历史。</Muted>
@@ -240,7 +244,7 @@ function DecisionSection({ od, concluders, waited }: { od: OwnerDecision; conclu
     { key: 'by', label: '由此决定', wide: true, value: by.length > 0 && <ChipRow ids={by} /> },
     {
       key: 'text', label: '状态页的说明', wide: true,
-      value: od.decidedText && <MarkdownView text={od.decidedText} docPath={od.src?.path} sha={od.src?.sha} className="text-[13px]" />,
+      value: od.decidedText && <MarkdownView text={od.decidedText} docPath={cellSrc(od)?.path} sha={cellSrc(od)?.sha} className="text-[13px]" />,
     },
   ];
   return (

@@ -69,7 +69,7 @@ export interface SpecColumn {
 export interface TableType {
   id: string;
   name: string;
-  /** Line of the type's subsection heading. */
+  /** Line of the type's subsection heading. Not in TableSpec.fingerprint: where the section stands changes no parse. */
   line: number;
   columns: SpecColumn[];
   /** The headers a table of the type may have: the column list (with each column's other names) is
@@ -185,10 +185,15 @@ export class TableSpec {
    * A digest of everything the spec gives (cache keys of parses that read it): of the columns' 说明 cells
    * only what is read from them, the scales of T02's 预算 column (budgetScales), so wording, links and IDs
    * in them do not change it; and the words of 三格的文法 (`threeCells`), which the target scopes are read by.
+   * Where a type's section stands on the page (`line`) is left out, as `repoKeyLines` is: a paragraph added above
+   * the tables changes no parse. The two caches keyed by the digest hold no line of the page: the timeline's pages
+   * (timeline.ts, `timeline-page`: rows with the lines of their own status page) and the ledger's plans read as
+   * history (ledger/plan.ts `blobKey`: IDs, queue, dependencies, criteria and budget). Only the diagnostics of the
+   * current run name these lines (`parseTableSpec`, sources/readings.ts, sources/plans-projects.ts), and none of them is cached.
    */
   get fingerprint(): string {
     if (this.fp === undefined) {
-      const types = [...this.types.values()].map(t => ({ ...t, columns: t.columns.map(({ note: _note, ...c }) => c) }));
+      const types = [...this.types.values()].map(({ line: _line, ...t }) => ({ ...t, columns: t.columns.map(({ note: _note, ...c }) => c) }));
       const scales = budgetScales(this.type('T02')?.columns[5]?.note ?? '');
       this.fp = createHash('sha1').update(JSON.stringify([types, [...this.enums], this.repoKeys, this.projectKeys, scales, this.threeCells ?? null])).digest('hex').slice(0, 12);
     }

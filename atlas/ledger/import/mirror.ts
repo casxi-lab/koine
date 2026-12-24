@@ -14,7 +14,7 @@
 //   parent reads 影子 or 已回退 (已回退 同 影子, inventory no 27), and only what differs is written
 //   (write.ts): the facts that changed, the replay of that commit's records, each prefix's floor when it
 //   rose (inventory no 24). A project whose row reads 台账 there is not mirrored (no 25): its records are
-//   the reconciler's, in ledger mode. A project whose row first appears on a commit is imported whole
+//   the reconciler's, in ledger mode. A project whose row first appears on a commit as 影子 is imported whole
 //   at that commit; cut short there (the agent's `busy`, DD-404), it is written whole at a later round, the
 //   ledger holding its facts of that commit only (`write`).
 // - The cutover pull request's merge commit still reads 影子 on its first parent, so it is imported
@@ -22,6 +22,8 @@
 //   `mirrored` (no 26; ledger-review-notes.tsv row 6). Its status page is the pointer page there, so
 //   only the floors and the replay of its records are read for that project, not the page's tables
 //   and intros: their facts stay as mirrored on the first parent, none `removed` (DD-264).
+// - A project founded on the ledger (its row first appears on a commit and reads 台账; OD-D676, koine/0.4/A05/T02)
+//   has nothing to import: the mirror notes the commit (`founded`) and writes nothing, and its `cutover` names it.
 // - The rollback pull request's merge commit reads 台账 on its first parent and 已回退 on itself: the
 //   page it renders back is read there as the import reads it and what differs is written, so the
 //   rendered page does not stay at the facts of the cutover until the next commit; its records are the
@@ -47,6 +49,10 @@
 //   the mirror there too, nothing of that commit written, with the alarm `git` and the commit and the error in
 //   it (koine/0.3/A05/T09 D4; DD-455): the next round reads it again, and the alarm goes as every other one
 //   does, when a commit is mirrored or the import or the rebuilt state is written.
+// - Any other error thrown in a round holds it the same way (koine/0.4/A00/T00 D4; DD-471): the alarm is
+//   `effectivity` for an effectivity table that does not read, the reconciler's own code, else `unexpected`. One
+//   thrown while a write's events are computed leaves none of them written; one thrown while they are sent may
+//   leave a part, and the next round writes the rest, skipping what is stored.
 // - Each commit it follows starts from the projection the agent keeps of the stored events (DD-242: the
 //   `Kept` its write hands the computation, under the same spec), a copy of it, as the reconciler reads it
 //   (DD-217), not from a replay of the whole ledger; without it (another writer, another spec) a replay.
@@ -65,7 +71,7 @@ import { applyEvent, cloneProjection, replay, type LedgerEvent, type Projection 
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
 import { GitReadError, type ReconcileGit } from '../reconcile/git.ts';
-import { readMerge, TableReader } from '../reconcile/reconcile.ts';
+import { EffectivityTableError, readMerge, TableReader } from '../reconcile/reconcile.ts';
 import { answerInput, notRead, type AnswerInput, type AnswerSource } from './answers.ts';
 import { factsAt, importAt, readAt, type Confirmed, type ImportRead, type ImportResult } from './importer.ts';
 import { BlobCache, GitTree } from './tree.ts';
@@ -80,6 +86,8 @@ export interface MirrorState {
   through: string;
   /** Each project and the last commit it was imported (again) at. */
   last: Record<string, string>;
+  /** Each project founded on the ledger and never imported, and the commit its row first appeared at (`founded`); none: absent. */
+  founded?: Record<string, string>;
   /** The closes the first import found held (DD-224), for the reconciler. */
   held: Held[];
   /** The replay's carry (`derived`), as the mirror goes on. */
@@ -117,6 +125,9 @@ export interface MirrorDeps {
 
 /** The alarm of an answer file that may hold an answer and is not read (answers.ts `notRead`): the commit is held, nothing written. */
 export const ANSWERS_UNREAD = 'answers-unread';
+
+/** The alarm of an error thrown in a round that has no alarm of its own (DD-471). */
+export const UNEXPECTED = 'unexpected';
 
 export interface MirrorTick { imported: string[]; mirrored: number; stopped?: string; rebuilt?: boolean }
 
@@ -210,6 +221,24 @@ export function readHere(parent: CommitTable, own: CommitTable, has: (project: s
   return { follow, cutover, back };
 }
 
+/**
+ * The projects founded on the ledger as a commit leaves them (OD-D676), from those its first parent left (`was`):
+ * one whose row first appears on the commit and reads 台账 there, none on the first parent (`parent`) and never
+ * imported (`imported`), at this commit; one founded before, as long as its row goes on reading 台账. There is
+ * nothing to import of it and nothing is written, no floor either: the founding pull request numbers its own from 01,
+ * and the leases give those numbers after its merge. A founding taken back and merged again counts at the later commit;
+ * a project whose row read 影子 first is imported, never founded.
+ */
+export function founded(was: Readonly<Record<string, string>>, commit: string, parent: CommitTable, own: CommitTable, imported: (project: string) => boolean): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of own.projects?.() ?? []) {
+    if (own.effectivity(p) !== '台账' || imported(p)) continue;
+    if (parent.effectivity(p) === undefined) out[p] = commit;
+    else if (Object.hasOwn(was, p)) out[p] = was[p];
+  }
+  return out;
+}
+
 /** Merge a later import's carry into the mirror's (a project imported after the others). */
 function mergeCarry(a: Carry, b: Carry): Carry {
   const c = copyCarry(a);
@@ -227,7 +256,7 @@ export class Mirror {
   private busy = false;
   private readonly tables: TableReader;
   private readonly cache = new BlobCache();
-  /** What the round reads now, for the alarm of a read of git that fails. */
+  /** What the round reads now, for the alarm of an error thrown there. */
   private reading = '';
 
   constructor(private readonly d: MirrorDeps) {
@@ -250,10 +279,10 @@ export class Mirror {
     return this.s?.alarm ?? this.early;
   }
 
-  /** Whether the project was imported again at the commit (the cutover's guard); undefined before the import. */
+  /** Whether the project was imported again at the commit, or founded there (the cutover's guard); undefined before the import. */
   mirrored(project: string, commit: string): boolean | undefined {
     if (!this.s) return undefined;
-    return this.s.last[project] === commit;
+    return this.s.last[project] === commit || this.s.founded?.[project] === commit;
   }
 
   /** The state for the agent's `status` (without the carry; the held closes counted), or the alarm before the import. */
@@ -348,8 +377,9 @@ export class Mirror {
   }
 
   /**
-   * One round: the import when not done, then the commits up to the reconciler's. One round at a time. A read
-   * of git that fails stops it with the alarm `git` (koine/0.3/A05/T09 D4); any other error is thrown.
+   * One round: the import when not done, then the commits up to the reconciler's. One round at a time. An error
+   * thrown in it stops it with an alarm: `git` for a read of git that fails (koine/0.3/A05/T09 D4), `effectivity`
+   * for a table that does not read, `unexpected` for any other (DD-471).
    */
   async tick(): Promise<MirrorTick> {
     if (this.busy) return { imported: [], mirrored: 0 };
@@ -377,9 +407,10 @@ export class Mirror {
       }
       return await this.follow(moved);
     } catch (e) {
-      if (!(e instanceof GitReadError)) throw e;
-      this.alarm('git', `${this.reading}: ${e.message}`);
-      return { ...moved, stopped: 'git' };
+      const table = e instanceof EffectivityTableError;
+      const code = e instanceof GitReadError ? 'git' : table ? 'effectivity' : UNEXPECTED;
+      this.alarm(code, `${this.reading}: ${table ? 'the effectivity table does not read: ' : ''}${e instanceof Error ? e.message : String(e)}`);
+      return { ...moved, stopped: code };
     } finally {
       this.busy = false;
     }
@@ -417,6 +448,7 @@ export class Mirror {
     const hasFacts = (p: string) => events.some(e => e.type === 'genesis' && e.source === 'importer' && e.subject === p);
     const imported: Record<string, string> = Object.fromEntries(projects.map(p => [p, since]));
     const last: Record<string, string> = { ...imported };
+    let born: Record<string, string> = {};
     for (const c of through === since ? [] : commits) {
       this.reading = `rebuilding the import's state at ${c.slice(0, 8)}`;
       const parentAll = await this.tables.at(c);
@@ -425,6 +457,7 @@ export class Mirror {
       const here = readHere(parentAll, ownAll, p => Object.hasOwn(imported, p), fresh);
       for (const p of fresh) imported[p] = last[p] = c;
       for (const p of [...here.follow, ...here.back]) last[p] = c;
+      born = founded(born, c, parentAll, ownAll, p => Object.hasOwn(imported, p));
       if (c === through) break;
     }
     this.reading = `rebuilding the import's state at ${since.slice(0, 8)}`;
@@ -448,7 +481,7 @@ export class Mirror {
       this.alarm(there.hold.code, `rebuilding the import's state at ${through.slice(0, 8)}: ${there.hold.reason}`);
       return { imported: [], mirrored: 0, stopped: there.hold.code };
     }
-    this.s = { start: since, imported, through, last, held: first.held, carry: there.carry };
+    this.s = { start: since, imported, through, last, ...(Object.keys(born).length > 0 ? { founded: born } : {}), held: first.held, carry: there.carry };
     this.early = undefined;
     this.d.state.save(this.s);
     this.d.log?.(`ledger import: the state rebuilt from the ledger up to ${through.slice(0, 8)} (nothing written)`);
@@ -499,11 +532,22 @@ export class Mirror {
     return want.filter(id => !have.has(id)).length;
   }
 
-  /** The commits up to the reconciler's, one at a time; `moved`: what the round did, told also when a read of git ends it. */
+  /** The commits up to the reconciler's, one at a time; `moved`: what the round did, told also when an error ends it. */
   private async follow(moved: MirrorTick): Promise<MirrorTick> {
     const s = this.s!;
     const target = this.d.target();
-    if (target === undefined || target === s.through) return moved;
+    if (target === undefined) return moved;
+    if (target === s.through) {
+      // An alarm still there is of a round that moved on and then did not save its state: nothing is stopped. It goes
+      // once the state saves, not before: raised again each round, it would be logged each time.
+      if (s.alarm) {
+        this.reading = s.through.slice(0, 8);
+        const { alarm: _a, ...rest } = s;
+        this.d.state.save(rest);
+        delete s.alarm;
+      }
+      return moved;
+    }
     this.reading = `main from ${s.through.slice(0, 8)} to ${target.slice(0, 8)}`;
     // main rewritten under the last commit mirrored (verification 1 N4): the project session decides (README, After a stop).
     if (!(await this.d.git.isAncestor(s.through, target))) {
@@ -574,6 +618,9 @@ export class Mirror {
         s.carry = carry!;
         for (const p of reading) s.last[p] = commit;
       }
+      const born = founded(s.founded ?? {}, commit, parentAll, ownAll, p => Object.hasOwn(s.imported, p));
+      if (Object.keys(born).length > 0) s.founded = born;
+      else delete s.founded;
       s.through = commit;
       delete s.alarm;
       this.d.state.save(s);
