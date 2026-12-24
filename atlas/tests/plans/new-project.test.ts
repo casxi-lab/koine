@@ -19,9 +19,9 @@ import { parseMd } from '../../parse/md.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 
 const ctx = parseCtx('0'.repeat(40));
-const KAMP_ROW = '| `kamp` | kamp | — | — | — | — |';
+const KAMP_ROW = '| `kamp` | kamp | — | — | — | — | — |';
 /** kamp's row as a founding PR writes it: finding prefix, decision letter, stream letters and code shape. */
-const FOUNDED_ROW = '| `kamp` | kamp | `QD` | `Q` | `N`、`W` | `[A-Z]{1}[0-9]{2}` |';
+const FOUNDED_ROW = '| `kamp` | kamp | `QD` | `Q` | `N`、`W` | `[A-Z]{1}[0-9]{2}` | 否 |';
 const found = (text: string) => {
   expect(text.split(KAMP_ROW).length).toBe(2);
   return text.replace(KAMP_ROW, FOUNDED_ROW);

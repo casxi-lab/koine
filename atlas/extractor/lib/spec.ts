@@ -47,7 +47,7 @@ export const SPEC_PAGE = 'docs/governance/metadata.md';
 export const READ_TYPES = [
   'T01', 'T02', 'T03', 'T04', 'T05', 'T06', 'T07', 'T08', 'T09', 'T11', 'T12', 'T13', 'T14', 'T15', 'T16', 'T17', 'T18',
   'T19', 'T20', 'T21', 'T22', 'T23', 'T24', 'T25', 'T26', 'T27', 'T28', 'T29', 'T30', 'T31', 'T32', 'T33', 'T34', 'T35', 'T36',
-  'T37', 'T39', 'T40', 'T41', 'T54', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
+  'T37', 'T39', 'T40', 'T41', 'T54', 'T63', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'L07', 'L08', 'L09', 'L10', 'L11',
 ] as const;
 
 /** The value types whose enumeration the extractor reads. */
@@ -99,6 +99,8 @@ export interface ProjectKey {
   streams: string[];
   /** Code shapes, regular expressions as written (without anchors). */
   codeShapes: string[];
+  /** 依赖可跨项目: whether a dependency cell of its stage plans may name another project's work. 否, “—” and no cell are all no. */
+  foreignDependencies: boolean;
 }
 
 const plainKey = (s: string) => s.replace(/`/g, '').trim();
@@ -292,7 +294,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
         if (!repoKeyLines.has(key)) repoKeyLines.set(key, r.line);
       }
       // The project key table's columns, by position: key, project, finding prefix, decision letter,
-      // mainline letters, code shapes.
+      // mainline letters, code shapes, whether its dependencies may cross projects (since koine#1847).
       for (const r of projectTable?.rows ?? []) {
         const key = plainKey(r.plain[0] ?? '');
         if (!key) continue;
@@ -302,7 +304,7 @@ export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec;
           key, name: (r.plain[1] ?? '').trim(),
           ...(DASH(cell(2)) ? {} : { findingPrefix: cell(2) }),
           ...(DASH(cell(3)) ? {} : { decisionLetter: cell(3) }),
-          streams: ticks(4), codeShapes: ticks(5),
+          streams: ticks(4), codeShapes: ticks(5), foreignDependencies: cell(6) === '是',
         });
       }
     }
