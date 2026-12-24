@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kosmo/0.3/F00 | COMPLETE | PASS | kosmo/0.3/F00；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.3/F01 | IN PROGRESS | NOT RUN | kosmo/0.3/F01；4 个任务；T00–T02 COMPLETE |
+| kosmo/0.3/F01 | COMPLETE | PASS | kosmo/0.3/F01；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T00、T01、T05 COMPLETE；T02、T03 IN PROGRESS |
 | kosmo/0.3/F03 | IN PROGRESS | NOT RUN | kosmo/0.3/F03；3 个任务；T00 IN PROGRESS |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
@@ -29,7 +29,7 @@
 | kosmo/0.3/F01/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-23-f01-t00-close](../../progress/history/kosmo/2026-12-23-f01-t00-close.md) |
 | kosmo/0.3/F01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f01-t01-close](../../progress/history/kosmo/2026-12-23-f01-t01-close.md) |
 | kosmo/0.3/F01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-f01-t02-close](../../progress/history/kosmo/2026-12-23-f01-t02-close.md) |
-| kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 批 1（fixing） |
+| kosmo/0.3/F01/T03 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-23-f01-t03-single](../../progress/history/kosmo/2026-12-23-f01-t03-single.md) |
 | kosmo/0.3/F02/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f02-t00-close](../../progress/history/kosmo/2026-12-23-f02-t00-close.md) |
 | kosmo/0.3/F02/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f02-t01-close](../../progress/history/kosmo/2026-12-23-f02-t01-close.md) |
 | kosmo/0.3/F02/T02 | IN PROGRESS | NOT RUN | 批 2（review）；[2026-12-24-f02-t02-batch1](../../progress/history/kosmo/2026-12-24-f02-t02-batch1.md) |
