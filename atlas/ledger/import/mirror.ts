@@ -49,6 +49,10 @@
 //   the mirror there too, nothing of that commit written, with the alarm `git` and the commit and the error in
 //   it (koine/0.3/A05/T09 D4; DD-455): the next round reads it again, and the alarm goes as every other one
 //   does, when a commit is mirrored or the import or the rebuilt state is written.
+// - Any other error thrown in a round holds it the same way (koine/0.4/A00/T00 D4; DD-471): the alarm is
+//   `effectivity` for an effectivity table that does not read, the reconciler's own code, else `unexpected`. One
+//   thrown while a write's events are computed leaves none of them written; one thrown while they are sent may
+//   leave a part, and the next round writes the rest, skipping what is stored.
 // - Each commit it follows starts from the projection the agent keeps of the stored events (DD-242: the
 //   `Kept` its write hands the computation, under the same spec), a copy of it, as the reconciler reads it
 //   (DD-217), not from a replay of the whole ledger; without it (another writer, another spec) a replay.
@@ -67,7 +71,7 @@ import { applyEvent, cloneProjection, replay, type LedgerEvent, type Projection 
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { copyCarry, decideMerge, emptyCarry, type Carry, type CommitTable, type Held, type MergeInput, type ReconcilePlan } from '../reconcile/decide.ts';
 import { GitReadError, type ReconcileGit } from '../reconcile/git.ts';
-import { readMerge, TableReader } from '../reconcile/reconcile.ts';
+import { EffectivityTableError, readMerge, TableReader } from '../reconcile/reconcile.ts';
 import { answerInput, notRead, type AnswerInput, type AnswerSource } from './answers.ts';
 import { factsAt, importAt, readAt, type Confirmed, type ImportRead, type ImportResult } from './importer.ts';
 import { BlobCache, GitTree } from './tree.ts';
@@ -121,6 +125,9 @@ export interface MirrorDeps {
 
 /** The alarm of an answer file that may hold an answer and is not read (answers.ts `notRead`): the commit is held, nothing written. */
 export const ANSWERS_UNREAD = 'answers-unread';
+
+/** The alarm of an error thrown in a round that has no alarm of its own (DD-471). */
+export const UNEXPECTED = 'unexpected';
 
 export interface MirrorTick { imported: string[]; mirrored: number; stopped?: string; rebuilt?: boolean }
 
@@ -249,7 +256,7 @@ export class Mirror {
   private busy = false;
   private readonly tables: TableReader;
   private readonly cache = new BlobCache();
-  /** What the round reads now, for the alarm of a read of git that fails. */
+  /** What the round reads now, for the alarm of an error thrown there. */
   private reading = '';
 
   constructor(private readonly d: MirrorDeps) {
@@ -370,8 +377,9 @@ export class Mirror {
   }
 
   /**
-   * One round: the import when not done, then the commits up to the reconciler's. One round at a time. A read
-   * of git that fails stops it with the alarm `git` (koine/0.3/A05/T09 D4); any other error is thrown.
+   * One round: the import when not done, then the commits up to the reconciler's. One round at a time. An error
+   * thrown in it stops it with an alarm: `git` for a read of git that fails (koine/0.3/A05/T09 D4), `effectivity`
+   * for a table that does not read, `unexpected` for any other (DD-471).
    */
   async tick(): Promise<MirrorTick> {
     if (this.busy) return { imported: [], mirrored: 0 };
@@ -399,9 +407,10 @@ export class Mirror {
       }
       return await this.follow(moved);
     } catch (e) {
-      if (!(e instanceof GitReadError)) throw e;
-      this.alarm('git', `${this.reading}: ${e.message}`);
-      return { ...moved, stopped: 'git' };
+      const table = e instanceof EffectivityTableError;
+      const code = e instanceof GitReadError ? 'git' : table ? 'effectivity' : UNEXPECTED;
+      this.alarm(code, `${this.reading}: ${table ? 'the effectivity table does not read: ' : ''}${e instanceof Error ? e.message : String(e)}`);
+      return { ...moved, stopped: code };
     } finally {
       this.busy = false;
     }
@@ -523,11 +532,22 @@ export class Mirror {
     return want.filter(id => !have.has(id)).length;
   }
 
-  /** The commits up to the reconciler's, one at a time; `moved`: what the round did, told also when a read of git ends it. */
+  /** The commits up to the reconciler's, one at a time; `moved`: what the round did, told also when an error ends it. */
   private async follow(moved: MirrorTick): Promise<MirrorTick> {
     const s = this.s!;
     const target = this.d.target();
-    if (target === undefined || target === s.through) return moved;
+    if (target === undefined) return moved;
+    if (target === s.through) {
+      // An alarm still there is of a round that moved on and then did not save its state: nothing is stopped. It goes
+      // once the state saves, not before: raised again each round, it would be logged each time.
+      if (s.alarm) {
+        this.reading = s.through.slice(0, 8);
+        const { alarm: _a, ...rest } = s;
+        this.d.state.save(rest);
+        delete s.alarm;
+      }
+      return moved;
+    }
     this.reading = `main from ${s.through.slice(0, 8)} to ${target.slice(0, 8)}`;
     // main rewritten under the last commit mirrored (verification 1 N4): the project session decides (README, After a stop).
     if (!(await this.d.git.isAncestor(s.through, target))) {

@@ -115,7 +115,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 | gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
-| over 64 MiB compressed, 256 MiB unpacked or 4096 files | `413` |
+| over 128 MiB compressed, 512 MiB unpacked or 4096 files | `413` |
 | not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
@@ -130,8 +130,10 @@ the limit.
 `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
 atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
 checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
-beyond the two previous ones are deleted after the switch. One replica, one upload at a time. All of
-it is generated, so a lost volume is a re-push.
+beyond the two previous ones are deleted after the switch. One replica, one upload at a time. The volume
+holds up to four bundles at once (the current one, the two previous ones and the one being unpacked),
+each at its unpacked size plus that of its `.gz` files; an upload that does not fit is a `507`, and the
+server goes on serving the bundle it has. All of it is generated, so a lost volume is a re-push.
 
 ## Image
 
@@ -353,7 +355,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    (`casxi-lab/koine`) and `tokenFile`, the fine-grained personal access token of
    [Deployment items](#deployment-items), item 8, a regular file of the agent's user with mode 0600
    like the ledger token. Without `github` the reconciler does not reject the claims of pull requests
-   closed without a merge. At its first start (and whenever `reconcile.json` is missing) it primes:
+   closed without a merge; with it, only koine's own count, not those from forks (DD-520). At its first start (and whenever `reconcile.json` is missing) it primes:
    it walks main's first-parent history from the root to `since` (about a thousand commits, read
    with git, nothing written; about a minute) for the denominators the records froze and where each
    decision was first recorded. When the ledger already holds its events (the state file was
@@ -374,7 +376,12 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    the agent's state directory (the import's held closes, how far the mirror went, each project's last
    commit imported, and in `founded` the founding commit of each project founded on the ledger, of
    which nothing is imported); `status` shows it as `import`, and the mirror's alarm beside the reconciler's
-   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Without `import.json` (lost, or
+   state (`reconcile.mirror`: a stopped mirror holds the reconciler). Any error in a round is such an
+   alarm (`import.alarm`), with the commit being read and why: `git`, `effectivity` (a commit whose
+   effectivity table does not read: an agent that reads it is installed; the reconciler waits there
+   too, and `reconcile.json` changed alone does not move the mirror) or `unexpected`
+   (anything else); the commit is read again every round, and the alarm goes once the mirror moves on
+   (DD-471). Without `import.json` (lost, or
    deleted with `reconcile.json`, or after main was rewritten), a project the ledger already holds
    imported facts of is not imported whole again (its facts would go back to the start commit): the
    state is rebuilt from the ledger and main, and the reconciler then rebuilds its own
