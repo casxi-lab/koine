@@ -199,8 +199,13 @@ describe('a project founded on the ledger, from its founding commit to its secon
     };
     await exported();
     const before = await readings(ready.since);
-    /** The errors the extractor gives of `r` and did not give before the founding, and the warnings that name kzeta's numbers. */
-    const news = (r: typeof before) => [...r.refs, ...r.errors.filter(x => !before.errors.includes(x)), ...r.warnings.filter(x => /ZD-|OD-Z/.test(x))];
+    /**
+     * The errors the extractor gives of `r` and did not give before the founding, and the warnings that name kzeta's
+     * numbers. The seed has no ADR and is told so before and after: that error's count (`(found 0)`) is left out.
+     */
+    const plain = (x: string) => x.replace(/ \(found \d+\)$/, '');
+    const known = new Set(before.errors.map(plain));
+    const news = (r: typeof before) => [...r.refs, ...r.errors.filter(x => !known.has(plain(x))), ...r.warnings.filter(x => /ZD-|OD-Z/.test(x))];
 
     // --- the founding: the rows, the pages, and the record and the ADR that already name ZD-01, OD-Z01 and OD-Z02
     const rows: [RegExp, string][] = [[/^\| `krino` \| krino \|/, KEY_ROW], [/^\| `krino` \| `casxi-lab\/krino` \|/, `| \`${P}\` | \`casxi-lab/${P}\` | — |`], [/^\| krino \| 文字 \| 是 \| 不空 \|$/, `| ${P} | 文字 | 是 | 不空 |`]];
@@ -211,7 +216,7 @@ describe('a project founded on the ledger, from its founding commit to its secon
       'progress/README.md': after(read('progress/README.md'), /^\| casξ · kyto \|/, overviewRow('0.1')),
       [`plans/${P}-0.1.md`]: plan('0.1'), [`progress/projects/${P}-0.1.md`]: pointerPage(P, '0.1'),
       [FOUNDING]: page({ kind: 'founding', date: '2026-12-24', projects: `[${P}]`, findings: '[ZD-01]', resolves: '[OD-Z01, OD-Z02]', adrs: '[ADR-0001]' }, `# ${P} 立项\n\n登记了 ZD-01；决定见 OD-Z01、OD-Z02。`),
-      [ADR]: page({ kind: 'adr', status: 'accepted', date: '2026-12-24', projects: `[${P}]`, concludes: '[OD-Z01]' }, `# ADR-0001：${P} 立项\n\n## 决策\n\n1. 立项。`),
+      [ADR]: page({ kind: 'adr', status: 'accepted', date: '2026-12-24', projects: `[${P}]`, concludes: '[OD-Z01]' }, `# ADR-0001：${P} 立项\n\n- 日期：2026-12-24（America/Los_Angeles）\n\n## 决策\n\n1. 立项。`),
     });
     await walked(founding);
     // before anything of it is registered: no error of the numbers the founding names
