@@ -514,10 +514,13 @@ export class Mirror {
     const target = this.d.target();
     if (target === undefined) return moved;
     if (target === s.through) {
-      // An alarm still there is of a round that moved on and then did not save its state: nothing is stopped.
+      // An alarm still there is of a round that moved on and then did not save its state: nothing is stopped. It goes
+      // once the state saves, not before: raised again each round, it would be logged each time.
       if (s.alarm) {
+        this.reading = s.through.slice(0, 8);
+        const { alarm: _a, ...rest } = s;
+        this.d.state.save(rest);
         delete s.alarm;
-        this.d.state.save(s);
       }
       return moved;
     }

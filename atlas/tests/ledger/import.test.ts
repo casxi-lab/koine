@@ -1406,12 +1406,12 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await w.l.alarms()).toEqual([undefined, undefined]);
   });
 
-  it('a state that does not save once, of the import or of a commit followed: the alarm `unexpected` goes with main where it was (DD-471; review 1 L1)', LIMIT, async () => {
+  it('a state that does not save, of the import or of a commit followed: the alarm `unexpected`, logged once, goes when it saves, main where it was (DD-471; review 1 L1, verification 1 L1)', LIMIT, async () => {
     const st: { s?: MirrorState } = {};
-    let full = true;
+    let full = 1; // how many saves fail
     const save = (x: MirrorState) => {
-      if (full) {
-        full = false;
+      if (full > 0) {
+        full--;
         throw new Error('no space left on device');
       }
       st.s = JSON.parse(JSON.stringify(x)) as MirrorState;
@@ -1424,7 +1424,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(st.s).toMatchObject({ through: w.since });
     expect(st.s).not.toHaveProperty('alarm');
     const c = w.r.merge(w.r.edit(PAGE, '| 已开工，未勾选；', '| 批 1 开了；'));
-    full = true;
+    full = 1;
     await w.agentRound();
     const [n, why] = [w.l.server.events.length, expect.objectContaining({ code: UNEXPECTED, reason: `${c.slice(0, 8)}: no space left on device` })];
     expect(st.s?.through).toBe(c);
@@ -1433,6 +1433,16 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
     expect(await w.l.alarms()).toEqual([undefined, undefined]);
     expect(st.s).not.toHaveProperty('alarm');
     expect(w.l.server.events.length).toBe(n);
+    // no save for some rounds: the alarm's own does not either, which the first round throws
+    const d = w.r.merge(w.r.edit(PAGE, '| 批 1 开了；', '| 已开工，未勾选；'));
+    const k = w.logs.length;
+    full = Infinity;
+    for (let i = 0; i < 3; i++) await w.agentRound();
+    expect(w.logs.slice(k)).toEqual([`ledger import: "${UNEXPECTED}" "${d.slice(0, 8)}: no space left on device"`, 'ledger import: no space left on device']);
+    full = 0;
+    await w.agentRound();
+    expect(st.s?.through).toBe(d);
+    expect(await w.l.alarms()).toEqual([undefined, undefined]);
   });
 
   it('a clone git complains of on stderr and still reads whole (an empty commit-graph, an alternate that is not there, a broken pack index left behind): the grep gives its lines, the import and the mirror go on, no alarm (koine/0.3/A05/T09 D3)', LIMIT, async () => {
