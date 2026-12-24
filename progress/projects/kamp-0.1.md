@@ -16,7 +16,7 @@
 | kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00、T01、T02 COMPLETE |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | PLANNED | NOT RUN | 二维原型与首测；1 个任务 |
-| kamp/0.1/P01 | PLANNED | NOT RUN | 三维原型与首测；1 个任务 |
+| kamp/0.1/P01 | IN PROGRESS | NOT RUN | 三维原型与首测；1 个任务；T00 IN PROGRESS |
 
 ## 任务
 
@@ -34,7 +34,7 @@
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/P00/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；承接 [WD-11](#发现登记) |
-| kamp/0.1/P01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定) |
+| kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 未勾；批 1；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md) |
 
 ## 版本检查点
 
@@ -57,7 +57,7 @@
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
 1. `kamp/0.1/P00/T00`（活动，未开工）：本批判据待开工记录；剩余预算 M，≤3 PR，用 0。
-2. `kamp/0.1/P01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 L，≤5 PR，用 0。
+2. `kamp/0.1/P01/T00`（活动，已开工）：批 1，D1；剩余预算 L，≤5 PR，用 0。
 3. `kamp/0.1/C02/T02`（活动，已开工）：批 2，D1、D4、D5、D6；剩余预算 M，≤2 PR，用 1。
 
 ## 待负责人决定
