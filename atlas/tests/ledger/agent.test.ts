@@ -455,6 +455,110 @@ describe('the preview (koine/0.3/A03/T01 inventory no 1–4 and 82)', () => {
   });
 });
 
+describe('the cell texts are checked on each way a session\'s draft takes, before it is signed (koine/0.4/A05/T01 D1; DD-414)', () => {
+  const OUTSIDE = '/w/repos/koine';
+  const PAGE = 'progress/projects/koine-0.3.md';
+  // Links a record whose pull request is not merged, and cites a line without a commit (0.3's DD-404 and DD-406).
+  const LINKS = '见 [批次记录](/progress/history/koine/2026-12-08-a05-t01-batch2.md)';
+  const CITES = `见 ${PAGE}:399`;
+  const main = { files: () => new Set([PAGE]), koineMain: () => 'a'.repeat(40) };
+  const ask = (question: string, n = 1) => ({ type: 'decision.open', project: 'koine', subject: `OD-D0${n}`, payload: { question, options: ['a'], tasks: [], criteria: [], asked_by: 'x' } });
+  /** An agent that read koine's main, OD-D's first segment leased and its first two numbers taken. */
+  async function reading(o: Partial<AgentDeps> = {}) {
+    const s = setup({ ...main, ...o });
+    for (const number of ['OD-D01', 'OD-D02']) expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number });
+    return s;
+  }
+  const types = (s: { server: FakeServer }) => s.server.events.map(e => [e.type, e.subject]);
+  const LEASED = [['id.lease', 'OD-D']];
+
+  it('preview: a link to a file main does not hold and a line break, in a question (DD-415, DD-416)', async () => {
+    const s = await reading();
+    const p = await preview(s.agent, KOINE, [ask(LINKS)]);
+    expect.soft(p).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-link', reason: expect.stringContaining('payload.question (T12 待决定事项), cell-link: a link the rendered page resolves to progress/history/koine/2026-12-08-a05-t01-batch2.md, which is not a file of koine\'s main at aaaaaaaa: ') }] });
+    expect.soft(await preview(s.agent, KOINE, [ask('第一行\n第二行')])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-newline' }] });
+    expect(await preview(s.agent, KOINE, [ask('一行')])).toMatchObject({ ok: true });
+  });
+  it('preview outside a worktree: the same', async () => {
+    const s = await reading();
+    expect.soft(await preview(s.agent, OUTSIDE, [ask('一行'), ask(LINKS, 2)])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'outside' }, { index: 1, status: 'refused', code: 'cell-link' }] });
+    expect.soft(await preview(s.agent, OUTSIDE, [ask('第一行\r\n第二行')])).toMatchObject({ ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-newline' }] });
+  });
+  it('submit, without a preview: refused as by a guard, the drafts after it skipped, nothing of them sent or queued', async () => {
+    const s = await reading();
+    expect.soft(await submit(s.agent, KOINE, [ask(CITES), ask('一行', 2)])).toMatchObject({
+      ok: false, outcomes: [{ index: 0, status: 'refused', code: 'cell-citation', reason: expect.stringContaining(`payload.question (T12 待决定事项), cell-citation: the line citation ${PAGE}:399 `) }, { index: 1, status: 'skipped' }],
+    });
+    expect.soft(types(s)).toEqual(LEASED);
+    // homelab not answering: refused all the same, not queued
+    s.server.online = false;
+    expect.soft((await submit(s.agent, KOINE, [ask(LINKS)])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-link' }]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+  });
+  it('queued from outside a worktree: one that does not pass, and none is queued; the answer says which, and its cell', async () => {
+    const s = await reading();
+    const a = await submit(s.agent, OUTSIDE, [ask('一行'), ask(CITES, 2)]);
+    expect.soft(a).toMatchObject({ ok: false, code: 'cell-citation', reason: expect.stringMatching(/^draft 1: payload\.question \(T12 待决定事项\), cell-citation: /) });
+    expect.soft(a.outcomes).toBeUndefined();
+    expect.soft(s.deps.store.project('koine').queue).toEqual([]);
+    expect(await submit(s.agent, OUTSIDE, [ask('一行')])).toMatchObject({ ok: true, outcomes: [{ status: 'queued' }] });
+  });
+  it('a draft that waits unsigned: taken from the queue and told when its project\'s worktree would sign it; the one after it goes', async () => {
+    const s = await reading();
+    // queued by an agent that did not check them, as before a reinstall
+    const before = new Agent({ ...s.deps, files: undefined });
+    expect(await submit(before, OUTSIDE, [ask(CITES), ask('一行', 2)])).toMatchObject({ ok: true });
+    const f = await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE);
+    expect.soft(f.rejected).toMatchObject([{ type: 'decision.open', subject: 'OD-D01', code: 'cell-citation', source: 'session', reason: expect.stringContaining('payload.question (T12 待决定事项)') }]);
+    expect.soft(types(s)).toEqual([...LEASED, ['decision.open', 'OD-D02']]);
+    expect(s.deps.store.project('koine').queue).toEqual([]);
+    expect((await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).rejected).toEqual([]);
+  });
+  it('a line break is refused by an agent that read no file of main too; the agent\'s own writers are not judged', async () => {
+    const s = await reading({ files: undefined });
+    expect.soft((await submit(s.agent, KOINE, [ask('第一行\n第二行')])).outcomes).toMatchObject([{ status: 'refused', code: 'cell-newline' }]);
+    expect(await s.agent.submitInternal('reconciler', ACTOR, [ask('第一行\n第二行')])).toMatchObject([{ status: 'stored' }]);
+  });
+  it('a project without a row in the effectivity table is judged the same, outside a worktree: no stage is asked for', async () => {
+    const s = await reading();
+    const kosmo = (question: string) => ({ ...ask(question), project: 'kosmo', subject: 'OD-U01' });
+    for (const [question, code] of [[LINKS, 'cell-link'], ['第一行\n第二行', 'cell-newline'], [CITES, 'cell-citation']]) {
+      expect.soft(await preview(s.agent, OUTSIDE, [kosmo(question)])).toMatchObject({ ok: false, outcomes: [{ code }] });
+    }
+    expect(await preview(s.agent, OUTSIDE, [kosmo('见 [本页](#发现)')])).toMatchObject({ ok: true });
+  });
+});
+
+describe('a decision registered again (koine/0.4/A05/T01 D1; DD-476)', () => {
+  const OUTSIDE = '/w/repos/koine';
+  const open = (o: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) => ({ type: 'decision.open', subject: 'OD-D01', payload: { question: 'q', options: ['a'], tasks: [], criteria: [], asked_by: 'x', ...payload }, ...o });
+  const FIRST = '00000000-0000-4000-8000-0000000d0001';
+  async function asked() {
+    const s = setup();
+    expect(await s.agent.handle({ op: 'take', actor: ACTOR, prefix: 'OD-D' }, KOINE)).toMatchObject({ number: 'OD-D01' });
+    expect((await submit(s.agent, KOINE, [open({ id: FIRST })])).outcomes).toMatchObject([{ status: 'stored', seq: 2 }]);
+    return s;
+  }
+  it('is refused, saying the seq it is registered at and whether the content is the same', async () => {
+    const s = await asked();
+    expect.soft((await submit(s.agent, KOINE, [open()])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: 'OD-D01 is registered; a correction carries corrects; it was registered at seq 2, with the same content' }]);
+    expect.soft((await preview(s.agent, KOINE, [open({}, { question: 'another' })])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: expect.stringContaining('at seq 2, with another content') }]);
+    // under an id the ledger holds as another fact, it is a second registration too
+    expect((await submit(s.agent, KOINE, [open({ id: FIRST }, { question: 'another' })])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists' }]);
+    expect(s.server.events).toHaveLength(2);
+  });
+  it('sent again under the same id, its answer lost: told that it is written, and where, no second registration', async () => {
+    const s = await asked();
+    const written = { status: 'refused', code: 'id-stored', reason: `the ledger holds this draft already, under its id ${FIRST}, seq 2: it is written, do not send it again` };
+    expect.soft((await preview(s.agent, KOINE, [open({ id: FIRST })])).outcomes).toMatchObject([written]);
+    expect.soft((await submit(s.agent, KOINE, [open({ id: FIRST }), open({ subject: 'OD-D02' })])).outcomes).toMatchObject([written, { status: 'skipped' }]);
+    // from outside a worktree it waits, and leaves the queue with nothing said, as any draft sent before
+    expect(await submit(s.agent, OUTSIDE, [open({ id: FIRST, project: 'koine' })])).toMatchObject({ outcomes: [{ status: 'queued' }] });
+    expect(await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
+    expect(s.server.events).toHaveLength(2);
+  });
+});
+
 describe('one projection kept by the agent (DD-217; koine/0.3/A03/T01 inventory no 88)', () => {
   it('a request reads only the events stored since the request before, not the whole mirror', async () => {
     const s = setup();
@@ -1192,7 +1296,7 @@ describe('a decision\'s registration corrected through the agent (koine/0.3/A05/
       payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } });
     await s.agent.refresh();
     const open = { type: 'decision.open', subject: 'OD-D02', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [`${A}#D3`], asked_by: 'calculator-12' } };
-    expect((await submit(s.agent, KOINE, [open])).outcomes).toMatchObject([{ status: 'refused', code: 'number-not-leased' }]);
+    expect((await submit(s.agent, KOINE, [open])).outcomes).toMatchObject([{ status: 'refused', code: 'decision-exists', reason: expect.stringMatching(/; it was registered by the import, seq 1$/) }]);
     const fix = { ...open, corrects: 1 };
     expect(await preview(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
     expect(await submit(s.agent, KOINE, [fix])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 2 }] });
