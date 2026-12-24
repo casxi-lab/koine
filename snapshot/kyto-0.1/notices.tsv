@@ -31,5 +31,5 @@ seq	kind	about	to	acked
 10303	shared-page	koine#1661	krino	-
 10304	shared-page	koine#1661	koine	-
 10815	consult	docs/decisions/0052-krepi-long-term-plan.md	krepi	krepi
-10817	consult	docs/decisions/0100-kyto-landscape-keyboard-decision.md	kosmo;krino	kosmo
+10817	consult	docs/decisions/0100-kyto-landscape-keyboard-decision.md	kosmo;krino	kosmo;krino
 11141	consult	docs/architecture/interfaces.md	kosmo;krepi	-
