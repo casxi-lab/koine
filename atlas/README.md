@@ -1216,6 +1216,13 @@ be empty:
 npm run -s ci-extract -- --rev "$(git rev-parse HEAD)" --work /path/to/scratch/ci-extract
 ```
 
+On a branch behind `main` that command warns of more than the CI of its pull request does: it reads
+the newest `origin/ledger` of the checkout, and an entry of the ledger newer than the commit read may
+name what that commit does not have, a reference to no entity (`join-dangling-ref`; for instance a
+finding registered since, by the record it links as its source; a decision's record is only info). To
+reproduce the CI of a pull request, run it on a temporary merge of the branch with `origin/main`, made
+as the item on `ci-extract --rev <rev>` of the gate on bare references (above) says.
+
 - Steps: it creates `<work>/repos/` with `casxi-build` a symbolic link to the top level of the
   checkout (`git rev-parse --show-toplevel` in `atlas/`); clones the public implementation
   repositories (`PUBLIC_REPOS`, `extractor/lib/repos.ts`), one after another, with
@@ -2129,10 +2136,7 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   for another; a shard's times add up to no more than the Duration vitest prints times the workers)
   and the runs together (they read the same files, and their heads have the same
   test files, paths and contents); and check that each row of the table is the median of its file's
-  times, as a second reading of the same logs gives it. The table in place was taken otherwise, on a
-  runner of two cores with one worker a shard, each file from the log times of its result lines. It
-  only divides the files among the shards, for which it still serves; the next refresh replaces the
-  whole of it. A new table moves files between shards:
+  times, as a second reading of the same logs gives it. A new table moves files between shards:
   run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
   of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
