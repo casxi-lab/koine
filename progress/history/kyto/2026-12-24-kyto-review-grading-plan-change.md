@@ -2,7 +2,7 @@
 kind: plan-change
 date: 2026-12-24
 baseline: [koine@14425f11d]
-reviews: [{round: 1, role: review, commit: koine@c1ba3942a, verdict: changes, sha256: "5d1fe4f814a905f72da5aa3c30aa590626486ef5e8dffac1b12e4e046f431a49"}, {round: 1, role: verify, commit: koine@861766589, verdict: changes, sha256: "850b7be95593c3e36bd0af9b3e44c61679d5162de2da939cc54a9872861d98b0"}]
+reviews: [{round: 1, role: review, commit: koine@c1ba3942a, verdict: changes, sha256: "5d1fe4f814a905f72da5aa3c30aa590626486ef5e8dffac1b12e4e046f431a49"}, {round: 1, role: verify, commit: koine@861766589, verdict: changes, sha256: "850b7be95593c3e36bd0af9b3e44c61679d5162de2da939cc54a9872861d98b0"}, {round: 1, role: verify, commit: koine@5c67785dd, verdict: pass, sha256: "3d654d234a7cdb20ee5f73fc8cd51c23cd90678167e11f8cf45287f88d1eafc4"}]
 resolves: [OD-M51, OD-M52]
 ---
 
@@ -30,7 +30,7 @@ resolves: [OD-M51, OD-M52]
 - 级 1、级 2 与电气设计源都写了“另加 1 次复核”，级 3 没有写。`kyto/0.2/H00/T00` 批 2（`koine#1845`）用满三轮，第 3 轮仍有必改，改正由复核者看过才收尾，规则里查不到依据。那一批实际复核了三次，本变更只给一次。
 - 开工记录常在提交之前送审，没有提交可记。
 
-级 3 的那一次怎样用：第 3 轮的必改改完、复核没有必改，即收尾；复核仍有必改的，照原规则停下交负责人（TS-07，[ADR-0084](../../../docs/decisions/0084-koine-agent-model-effort.md) 决策 13）。它审改过的整个 head、会提新意见，记录的 `reviews` 写 `role: review`（同 ADR 决策 4）。别的级照旧，本变更不另作读法。
+级 3 的那一次怎样用：第 3 轮的必改改完、复核没有必改，即收尾；复核仍有必改的，照原规则停下交负责人（TS-07，[ADR-0084](../../../docs/decisions/0084-koine-agent-model-effort.md) 决策 13）。它审改过的整个 head、会提新意见，记录的 `reviews` 写 `round: 3`、`role: review`、`lens: recheck`，它的结论作末轮结论（同 ADR 决策 4；写法照 `kyto/0.1/E00/T01` 的[停止记录](2026-12-10-e00-t01-stop.md)）。别的级照旧，本变更不另作读法。
 
 没有变的：各级的轮数与视角数；级 0、级 1、级 2 与电气设计源各格；超出上限即停下、不追加轮次。
 
