@@ -8,11 +8,12 @@ records are the homelab-build workstream `casxi-atlas`.
 
 ```text
 Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
+Mac collector (launchd) ── Gateway ── PUT /api/sessions (same) ────────────▶ server :8081
 browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
 GitHub ── POST /github (signature; only with a hooks secret) ──────────────▶ server :8082
 ```
 
-The pusher and a server without a ledger use the Python 3.11+ standard library only; the server's
+The pusher, the collector and a server without a ledger use the Python 3.11+ standard library only; the server's
 ledger also loads the PostgreSQL driver of `requirements.txt` (psycopg 3.3.10 with its binary
 implementation, which brings its own libpq; nothing else on Python 3.13, the image's), and only then.
 The ledger itself is in the homelab's PostgreSQL (pg-shared, ADR-0098); the volume holds only derived
@@ -20,14 +21,16 @@ data (the bundles and the run table).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
+| `atlas_sessions/` | the [collector](#collector) of the sessions' states; not in the image |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
-| `tests/` | unit tests for both, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
+| `launchd/atlas-sessions.plist` | the same for the collector |
+| `tests/` | unit tests for all three, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
 | `../../.github/workflows/atlas-image.yml` | the site from the lockfile and the image; on `main` also the server and pusher tests, the smoke tests, and publication to GAR by digest (pull requests only build) |
 
 ## Server
@@ -82,8 +85,8 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are three:
-  `status`, the same value as `/api/status`, `github`, and with a ledger also `mac` (next table). To add
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are four:
+  `status`, the same value as `/api/status`, `github`, `sessions`, and with a ledger also `mac` (next table). To add
   one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
   changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
   endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
@@ -93,6 +96,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   |---|---|
   | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks"}], "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; the other two are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
+  | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; `{"state": "silent", "last"}` and the same four after more than 90 seconds without a report, `last` the server's time of the last one |
 
   A pull request from a fork is left out, with no count of it, and a check whose origin is not `own` does
   not count. GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
@@ -118,7 +122,7 @@ On SIGTERM the waiting pages get their empty answer at once, before the ledger c
 
 **Upload (8081).** `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`. The other paths of
-this port are the [ledger's](#ledger) and those of the [run table](#githubs-events); any other is `404`.
+this port are the [ledger's](#ledger), those of the [run table](#githubs-events) and `/api/sessions` (below); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
 (id, upload time, generator, koine head, repository heads, sizes).
 
@@ -140,6 +144,19 @@ Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `
 A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
 (compressed, decompressed including headers, per file), so a gzip bomb or a large pax header stops at
 the limit.
+
+**Sessions (8081).** `PUT /api/sessions` with the same token, not the ledger's: a report of the
+[collector](#collector), published as the topic `sessions`. It is held in memory only, and no answer and no log line
+repeats a value of it: a session's name or a question may tell of a private repository.
+
+| Request | Answer |
+|---|---|
+| a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
+| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
+| missing or wrong token | `401` |
+| another method | `405`, `Allow: PUT` |
+| no `Content-Length` or chunked | `411` |
+| over 256 KiB | `413` |
 
 **Volume (`--data`).** `bundles/<id>/` (complete, immutable; `<file>.gz` beside larger files and
 `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
@@ -996,6 +1013,31 @@ deployment is recorded, not here.
    `mac` is `online` within a minute or two of the start. The number is that of our open pull requests in the
    repositories of `--hooks-repos`; push to one of them, and the overview shows its checks running without a reload.
    With the agent and the pusher stopped, `mac` turns `offline` after five minutes, and the overview says so at its top.
+23. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
+
+   1. The image with `atlas_server/sessions.py` (item 1). No new setting and no new secret; the topic is `unknown`.
+   2. One more route on the internal name only, type Exact, `PUT /api/sessions` to port 8081, beside that of
+      `PUT /api/bundle`; it must pass a body of 256 KiB. Check that this prints `401` there, and on the public name not:
+
+      ```sh
+      curl -sS -o /dev/null -w '%{http_code}\n' -X PUT -d '{}' https://<internal name>/api/sessions
+      ```
+
+   3. On the Mac the config ([Collector](#collector)), 0600, outside every repository, then `--once`: read what it prints, which
+      is what will be sent. Every account says `"read": "ok"`, and no name holds what should not leave the Mac.
+   4. The plist, its placeholders replaced, in `~/Library/LaunchAgents/`, and
+      `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-sessions.plist`.
+
+   It works when `~/Library/Logs/atlas-sessions.log` says `started: … accounts` and nothing after it, and, with the `cookie` file of
+   item 13, this prints `ok` and the numbers of accounts and sessions within a minute:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; s = json.load(sys.stdin)["topics"]["sessions"]; print(s["state"], len(s.get("accounts", [])), len(s.get("sessions", [])))'
+   ```
+
+   To take it out: `launchctl bootout gui/$(id -u)/atlas-sessions`, then remove the plist, the config and its `state` directory; the
+   topic says `silent` after 90 seconds. Nothing else needs it. Its reports are contacts for `mac` too, so that turns
+   `offline` (item 22) only with the collector stopped as well.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -1107,6 +1149,63 @@ lock is held and ends.
 (`ProcessType` Background, `LowPriorityIO`): under it macOS throttles the job's I/O, paging
 included, and while memory was tight the extractor ran past its hour (koine DD-315, OD-D479).
 
+## Collector
+
+`atlas_sessions/` runs on the Mac and tells the site which Claude Code sessions there are and what each waits for, how
+much of each account's weekly usage is used, and who holds the heavy-jobs slots (koine/0.4/A03/T00). It is a program of
+its own, so that neither it nor the pusher stops the other.
+
+```sh
+cd deploy
+python3 -m atlas_sessions --config <file>            # until SIGTERM, as the launchd agent does
+python3 -m atlas_sessions --config <file> --once     # read everything once, print the report that would be sent, send nothing
+```
+
+The config is a JSON file outside the repository, refused unless only its owner can read it (0600), since an account's
+directory has an e-mail address in its name. All six keys are needed; `heavy` and `usage` may be `null`:
+
+```json
+{"server": "https://atlas.example.org",
+ "state": "/Users/tester/Library/Application Support/atlas-sessions",
+ "claude": "/Users/tester/.local/bin/claude",
+ "accounts": [{"name": "账号 1", "dir": "/Users/tester/.claude"},
+              {"name": "账号 2", "dir": "/Users/tester/.claude-someone-example-org"}],
+ "heavy": "/Users/tester/locks/heavy.sh",
+ "usage": "/Users/tester/claude-usage/data/usage.db"}
+```
+
+`accounts` are one to nine, named `账号 1` to `账号 9`: the site and the log say these names and no others. `state` is the
+collector's own directory (0700, made when it is not there); its lock lets one collector run at a time. The token is the
+pusher's.
+
+| Read | How | When |
+|---|---|---|
+| an account's sessions | `claude agents --json` with `CLAUDE_CONFIG_DIR` (without it for `~/.claude`), 10 seconds at most | when a file of `<dir>/sessions/` or a `<dir>/jobs/*/state.json` has another modification time, looked at every second; 4 seconds after the last reading at the earliest; every 60 seconds without a change |
+| the link to a session, and since when it is in its state | `bridgeSessionId` and `statusUpdatedAt` of `<dir>/sessions/<pid>.json`, no other key; then the time at which the collector saw the state change | with the sessions |
+| the weekly usage | the database of claude-usage, read-only | every 60 seconds; a reading older than 15 minutes is none |
+| the slots, the queue and the memory | `heavy.sh --status --json`, 5 seconds at most; without it the kernel's memory pressure | every 15 seconds |
+
+- **What it costs.** One command runs at a time, and after one that took *c* seconds of the processor the next begins
+  10 *c* seconds after it did, so the commands stay under a tenth of a core. *Slow mode*: while the memory pressure is 4,
+  or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
+  pressure is lower and the command has answered.
+- **What it sends** are the 43 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
+  a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
+  later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`), never by
+  an old value or a zero. `questions` is empty: nothing fills it yet.
+- **What it never sends**: conversations (it does not read them), commands and paths, process ids, the accounts'
+  directories and addresses. In a session's name it hides e-mail addresses, the accounts' directories, home directories,
+  the user's name and tokens of the usual shapes (`mask.py`), before it is cut to 80 characters; the server refuses a
+  report in which it still finds an address or a home directory.
+- **The log**, on standard error: the start and the stop, a source or the upload that begins to fail and one that works
+  again, slow mode. No session's name, path of an account, command or answer.
+- **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
+  a restart of the server.
+
+`launchd/atlas-sessions.plist` is a template like the pusher's: replace `@REPO@`, `@PYTHON@`, `@CONFIG@` and `@HOME@`. It
+keeps the collector running at `Nice` 5 and logs to `~/Library/Logs/atlas-sessions.log`. The collector runs the code it
+started with; after a change of it, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`.
+
 ## Tests
 
 The ledger's tests need the driver in the ignored `.pydeps/` (one per worktree; `--target` is not
@@ -1144,6 +1243,10 @@ limit and on a stop signal), and the ledger's store (the table and its checks at
 rebuild request as one transaction, a commit whose outcome is unknown, a store behind or ahead, a lost or
 read-only store, the connection settings and rules). On the shared Mac, run them through the heavy-jobs
 lock.
+
+The sessions have two files: `test_sessions_server.py` (the 43 fields, every refusal, the topic) and
+`test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
+files to `/api/live`). A field added on one side only fails both.
 
 ## The site's side
 

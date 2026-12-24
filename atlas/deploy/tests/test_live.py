@@ -713,9 +713,10 @@ class Stopping(LiveCase):
             beside.join(LIMIT)
         self.assertEqual((got["held"], following, lines[-1]), (True, [False], "stopped"))
         self.assertEqual((got["answer"].status, got["answer"].value["events"]), (200, []))
-        # The two topics of signals.py are there for the first page, and their threads are gone.
-        self.assertEqual((got["topics"]["github"], got["topics"]["mac"]["state"]), ({"state": "empty"}, "unknown"))
-        self.assertEqual({t.name for t in threading.enumerate()} & {"github-topic", "mac-topic"}, set())
+        # The topics of signals.py and sessions.py are there for the first page, and their threads are gone.
+        self.assertEqual((got["topics"]["github"], got["topics"]["mac"]["state"], got["topics"]["sessions"]),
+                         ({"state": "empty"}, "unknown", {"state": "unknown"}))
+        self.assertEqual({t.name for t in threading.enumerate()} & {"github-topic", "mac-topic", "sessions-topic"}, set())
 
 
 class Stored(LiveCase):

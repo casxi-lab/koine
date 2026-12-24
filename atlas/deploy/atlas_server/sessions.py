@@ -1,0 +1,268 @@
+"""What the Mac's collector (atlas_sessions) says of the sessions, the weekly usage, the heavy-jobs slots and the
+questions asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the
+topic `sessions` of the live channel (live.py).
+
+`PARTS` is all that may come: the 43 fields frozen in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv. A
+report has exactly these, each of its type and within its bounds; of any other nothing is taken. The collector hides
+what a free text must not say, and here each one is looked at once more, apart from it.
+
+A session's name and a question may tell of a private repository. So nothing of a report is written to the volume, and
+a refusal, in the answer and in the log, names the field and the rule but no value.
+"""
+
+import hmac
+import json
+import re
+import time
+from datetime import datetime
+
+from .bundle import Refused
+from .inbound import body_length, failure
+from .signals import Heard
+
+PATH = "/api/sessions"
+MAX_BODY = 256 << 10
+SILENCE = 90  # the collector reports at least every 30 seconds
+
+PROJECTS = ("krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "koine", "kyklo", "ktema")
+KINDS = ("interactive", "background")
+STATUSES = ("busy", "waiting", "idle", "none")
+STATES = ("working", "blocked", "done", "failed", "stopped")
+WAITS = ("permission", "input", "sandbox", "worker", "dialog", "other")
+SECOND, MINUTE = "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%MZ"
+ACCOUNT = re.compile(r"账号 [1-9]")
+SESSION = re.compile(r"[0-9a-f]{8}")
+LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
+SLOT = re.compile(r"s?[0-9]{1,2}")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2}")
+HOME = re.compile(r"/(?:Users|home)/[\w.-]", re.I)
+SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _refuse(path, why):
+    raise Refused(400, f"{path} {why}")
+
+
+# A rule is called with a value and its path in the report, and refuses the value or does nothing.
+
+def _rule(says, holds):
+    def check(value, path):
+        if not holds(value):
+            _refuse(path, f"is not {says}")
+    return check
+
+
+def _whole(least, most=None):
+    return _rule(f"an integer from {least}" + (f" to {most}" if most is not None else ""),
+                 lambda v: type(v) is int and least <= v and (most is None or v <= most))
+
+
+def _one_of(values):
+    return _rule(f"one of {', '.join(map(str, values))}", lambda v: type(v) is type(values[0]) and v in values)
+
+
+def _like(pattern, says):
+    return _rule(says, lambda v: isinstance(v, str) and pattern.fullmatch(v) is not None)
+
+
+def _time(form):
+    def holds(value):
+        try:
+            return isinstance(value, str) and datetime.strptime(value, form).strftime(form) == value
+        except ValueError:
+            return False
+    return _rule(f"a time like {datetime(2026, 1, 31, 23, 59, 59).strftime(form)}", holds)
+
+
+def _text(most):
+    def check(value, path):
+        if not isinstance(value, str):
+            _refuse(path, "is not text")
+        if len(value) > most:
+            _refuse(path, f"is longer than {most} characters")
+        if EMAIL.search(value):
+            _refuse(path, "holds an e-mail address")
+        if HOME.search(value):
+            _refuse(path, "holds a home directory")
+        if SURROGATE.search(value):  # no page could be sent it
+            _refuse(path, "is not Unicode text")
+    return check
+
+
+def _or_null(rule):
+    return lambda value, path: None if value is None else rule(value, path)
+
+
+def _object(part):
+    def check(value, path):
+        fields = PARTS[part]
+        if not isinstance(value, dict):
+            _refuse(path, "is not an object")
+        for name in fields:
+            if name not in value:
+                _refuse(path, f"lacks {name}")
+        if len(value) > len(fields):
+            _refuse(path, "has a key that is not in the list of fields")
+        for name, rule in fields.items():
+            rule(value[name], f"{path}.{name}")
+    return check
+
+
+def _list(part, most, least=0):
+    def check(value, path):
+        if not isinstance(value, list) or not least <= len(value) <= most:
+            _refuse(path, f"is not a list of {least} to {most}")
+        for n, one in enumerate(value):
+            _object(part)(one, f"{path}[{n}]")
+    return check
+
+
+_YES_NO = _rule("true or false", lambda v: isinstance(v, bool))
+_ACCOUNT = _like(ACCOUNT, "an account's short name")
+_SESSION = _like(SESSION, "the first 8 digits of a session's id")
+_PERCENT = _rule("a number from 0 to 1000 with at most one decimal",
+                 lambda v: type(v) in (int, float) and 0 <= v <= 1000 and round(v, 1) == v)
+
+PARTS = {
+    "report": {
+        "v": _one_of((1,)),
+        "at": _time(SECOND),
+        "accounts": _list("account", 9),
+        "sessions": _list("session", 200),
+        "heavy": _or_null(_object("heavy")),
+        "questions": _list("question", 20),
+    },
+    "account": {
+        "name": _ACCOUNT,
+        "read": _one_of(("ok", "failed")),
+        "week": _or_null(_PERCENT),
+        "resets": _or_null(_time(MINUTE)),
+        "usageAt": _or_null(_time(SECOND)),
+        "usageWhy": _or_null(_one_of(("expired", "unreadable", "old", "none"))),
+    },
+    "session": {
+        "id": _SESSION,
+        "account": _ACCOUNT,
+        "name": _text(80),
+        "kind": _one_of(KINDS),
+        "status": _one_of(STATUSES),
+        "state": _or_null(_one_of(STATES)),
+        "waitingFor": _or_null(_one_of(WAITS)),
+        "since": _or_null(_time(SECOND)),
+        "link": _or_null(_like(LINK, "the App's id of a session")),
+    },
+    "heavy": {
+        "slots": _whole(0, 99),
+        "short": _whole(0, 99),
+        "held": _list("heavy.held", 99),
+        "queue": _list("heavy.queue", 99),
+        "pressure": _or_null(_one_of((1, 2, 4))),
+        "swapMiB": _or_null(_whole(0)),
+    },
+    "heavy.held": {
+        "slot": _like(SLOT, "a slot"),
+        "project": _or_null(_one_of(PROJECTS)),
+        "since": _time(SECOND),
+    },
+    "heavy.queue": {
+        "project": _or_null(_one_of(PROJECTS)),
+        "need": _whole(1, 99),
+        "short": _YES_NO,
+        "since": _time(SECOND),
+    },
+    "question": {
+        "session": _SESSION,
+        "at": _time(SECOND),
+        "items": _list("question.item", 4, 1),
+    },
+    "question.item": {
+        "header": _text(40),
+        "question": _text(2000),
+        "multi": _YES_NO,
+        "options": _list("question.option", 8),
+    },
+    "question.option": {
+        "label": _text(200),
+        "description": _text(1000),
+    },
+}
+
+
+def check(part, value):
+    """Refuse a value that is not one of `part`; the collector asks it too, of what it made of heavy.sh's answer."""
+    _object(part)(value, part)
+
+
+def _once(pairs):
+    value = dict(pairs)
+    if len(value) < len(pairs):
+        raise ValueError("a key is there twice")
+    return value
+
+
+def _no_constant(name):
+    raise ValueError(f"{name} is not JSON")
+
+
+def parse(body):
+    """The report that `body` is, or Refused."""
+    try:
+        report = json.loads(body.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_constant)
+    except (ValueError, RecursionError):
+        raise Refused(400, "the body is not JSON in UTF-8 with each key once") from None
+    check("report", report)
+    accounts = [a["name"] for a in report["accounts"]]
+    if len(set(accounts)) < len(accounts):
+        _refuse("report.accounts", "has an account twice")
+    for n, session in enumerate(report["sessions"]):
+        if session["account"] not in accounts:
+            _refuse(f"report.sessions[{n}].account", "is not among the accounts")
+    if len({(s["account"], s["id"]) for s in report["sessions"]}) < len(report["sessions"]):
+        _refuse("report.sessions", "has a session of one account twice")
+    ids = {s["id"] for s in report["sessions"]}
+    for n, question in enumerate(report["questions"]):
+        if question["session"] not in ids:
+            _refuse(f"report.questions[{n}].session", "is not among the sessions")
+    return report
+
+
+class Sessions(Heard):
+    """Publishes `sessions`: `unknown` until the first report, then `ok` with what the last one says, and after a
+    silence `silent` with the same and the time of that report. The report's own time is left out, so that one that
+    says nothing new wakes no page."""
+
+    def __init__(self, publish, now=time.time, clock=time.monotonic):
+        super().__init__("sessions", SILENCE, {"state": "unknown"}, publish, now, clock)
+
+    def silent(self, said, last):
+        return {**said, "state": "silent", "last": last}
+
+    def report(self, report):
+        self.heard({"state": "ok", **{key: value for key, value in report.items() if key not in ("v", "at")}})
+
+
+class UploadPath:
+    """PUT /api/sessions. `contact`: called for each request with a valid token."""
+
+    def __init__(self, sessions, token, contact, log):
+        self.sessions = sessions
+        self.expected = f"Bearer {token}".encode()
+        self.contact = contact
+        self.log = log
+
+    def answer(self, request):
+        """Answer `request`, a request handler of the server, on this path."""
+        if request.command != "PUT":
+            return request.json(405, {"error": "method not allowed"}, {"Allow": "PUT"}, close=True)
+        sent = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
+        if not hmac.compare_digest(sent, self.expected):
+            return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
+        self.contact()
+        try:
+            self.sessions.report(parse(request.rfile.read(body_length(request.headers, MAX_BODY))))
+        except (ConnectionError, TimeoutError):
+            raise
+        except Exception as e:
+            code, value, headers = failure(e, "sessions", self.log)
+            return request.json(code, value, headers, close=True)
+        request.json(200, {"ok": True})
