@@ -163,7 +163,7 @@ and run time in heavy.sh's event log (the `enqueue` line tagged `archive-offload
 gives `class`, `short` or `normal`; the `release` line with the same `lease` gives `seconds`;
 `tools/heavy/README.md`, Event log). A `short-overrun` line for it means the limits do not fit
 the scan: do not plan further; lower them, or give the scan its own limit, in a reviewed
-change (both limits also set the lane of `_plan`, and `short_max_files` that of `_remove`). The
+change (both limits also set the lane of `_plan`, of `audit --citations` and of `_remove`). The
 lane and the time go into the adoption record.
 
 After wave 0, `gc-report` prints the owner's delete lines for the test objects.
@@ -174,11 +174,13 @@ Wave by wave, one at a time; the next wave starts only when the last one's `audi
 clean, its answer file is written and its notices are sent.
 
 1. **Canary** `disk-cleanup/20261027T060200Z`: `plan`, `run --deep all`; the owner runs a
-   breakglass drill on one part on another machine (RECOVERY.md); `restore --all --dest` and a
-   full tree compare; a full `audit --remote` before the question (it checks the verified
-   attempt); `run --approval FILE --until stub`, then the owner reviews the receipt and
-   `OFFLOADED.md`, then `run --approval FILE`. Check that the cited receipts stayed (K3b) and
-   that `audit --citations` is clean.
+   breakglass drill on one part on another machine (RECOVERY.md); a full `audit --remote`
+   before the question (it checks the verified attempt); after the owner's approval
+   `run --approval FILE --until stub`, which removes nothing; then `restore --all --dest` and a
+   full tree compare with the batch, still whole on disk (`restore` reads the stub's index and
+   receipt, so it cannot come earlier); then the owner reviews the receipt and `OFFLOADED.md`,
+   then `run --approval FILE`. Check that the cited receipts stayed (K3b) and that
+   `audit --citations` is clean.
 2. **1b** `20261105T194340Z-line6-domains-batch2` (read-only files, bundles, a cited large
    directory): full restore and compare before wave 2.
 3. **Waves 2–4** as the design lists them, at most 10 batches per question, oldest first.
@@ -189,6 +191,7 @@ Only after the canary, with the owner's approval: the pointer in the project gro
 `AGENTS.md` (disk cleanup and heavy jobs), the sentence in `REPOSITORY-LAYOUT.md`, and the
 memory pointer. About the bucket the pointer says that sessions never run `rm` on it and that
 the generation-bound `rm` lines `gc-report` prints are run only by the owner. On the koine side
-there is no task row: the tool came in as a koine maintenance PR with its record, and the
-koine 0.3 project session operates it (OD-D472). None of them is changed by this tool or this
-page.
+the tool came in as a koine maintenance PR with its record (OD-D472), and a koine session
+operates it: the task session while a task row covers the work (`koine/0.4/A05/T06`: the fixes
+of 1.0.3 and the canary, OD-D686), otherwise the project session of the current koine version.
+None of them is changed by this tool or this page.
