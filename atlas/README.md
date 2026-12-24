@@ -98,8 +98,12 @@ npm run sync -- --worktree /path/to/koine-worktree --out /path/to/scratch/data
 - `--worktree <dir>` reads koine from the working tree whose top level is `<dir>`: the files in
   its index (staged new files included; untracked, ignored and deleted files not) at their
   working-tree versions; `repos[].ref` is `worktree`. It cannot be combined with
-  `--ref casxi-build=…`. The extractor writes nothing to the working tree, its index or the
-  repository: it runs only read-only git commands (`ls-files` without a file system monitor,
+  `--ref casxi-build=…`. Of koine's files that are not documents (a data file, source code, anything
+  under `atlas/`) the bundle has no text: `npm run slice` reads one that a `context` entry names
+  through git, as committed at the HEAD the bundle was read at, so commit a change to it before
+  building the bundle, and build again after a later one (context entries, below). The extractor
+  writes nothing to the working tree, its index or the repository: it runs only read-only git
+  commands (`ls-files` without a file system monitor,
   `hash-object` without `-w`, `cat-file`, `log`, `rev-list`, `ls-tree`, `merge-base`) with
   `GIT_OPTIONAL_LOCKS=0`, so the index is not refreshed either. History (the timeline, the
   records' additions and amendments, document and ADR changes) is that of the working tree's HEAD
@@ -1582,16 +1586,16 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
      see "Components a task names" above), one section per segment, read through git at the
      commit the bundle read (`Section.src.sha`); first those that a cut or dropped `context`
      segment gives; see below.
-  8. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
-     row, its status row and one line of each of its records (as in 4).
-  9. `prerequisite`: each row of a prerequisite table (T06 of koine's
+  8. `prerequisite`: each row of a prerequisite table (T06 of koine's
      `docs/governance/metadata.md`, ADR-0079 decision 8) in which the task or one of its criteria
      waits, once however many of them wait in it and whatever it names, by path and line; see
      below.
+  9. `dependency`: for each task it depends on (milestones and ranges expanded), that task's plan
+     row, its status row and one line of each of its records (as in 4).
   10. `context`: the entries of the `context` key of the task's latest start record (a single
      record's start part holds the key as a start record does, and counts as one), in the order
      written (`HistoryRecord.context`, which the extractor reads from the front matter; see below).
-- Prerequisite rows (item 9): the source lines of the edges the extractor reads from a prerequisite
+- Prerequisite rows (item 8): the source lines of the edges the extractor reads from a prerequisite
   table, `criterion-prereq` for 前提 and `locks` for 锁定 (the reading of the tables is above), that
   start at the task or one of its criteria (a version's summary of
   them starts at the version). What the task's own row says of what it waits on is in its `task-row`
@@ -1608,8 +1612,9 @@ npm run -s slice -- krepi/0.1/F00/T02 --json --data /path/to/scratch/data
   no page of today has it, and only a bundle of a commit before koine's switch gives its edges), a
   cell written 同上 is quoted as written: `on` holds the prerequisites it stands for, as the extractor
   read them; the slice does not give what a 未满足时 cell so written stands for (the edges' `unmet`
-  holds it). Over the cap the rows come before the `context` segments, which are cut first; a row
-  cut or dropped is listed as the other segments are, with its note.
+  holds it). Over the cap the rows are kept before the dependencies and the `context` segments, which
+  are cut first (koine/0.4/A05/T03); a row cut or dropped is listed as the other segments are, with
+  its note.
 - Component sections (item 7): of each component, first by heading, every level-2 section whose
   heading text, trimmed, is one of these (`COMPONENT_HEADINGS` in `slice/main.ts`): in
   `contract.md` Entry points, Interface, State fields, Open obligations and Current deviations; in
@@ -2287,7 +2292,8 @@ and their projection.
   `tests/ledger/ledger.test.ts` fails when they differ, and the server's tests
   (`deploy/tests/test_ledger.py`) read the same files, so the two languages agree byte for byte. The
   one ledger test that reads a page of the checkout builds the ledger spec from koine's own
-  `docs/governance/metadata.md`, the page the image is built from.
+  `docs/governance/metadata.md`, the page the image is built from. The answer file beside them,
+  `owner-answers-owner-message.json`, is written by hand (Answer files, in The writing tool, below).
 
 The server's storage, endpoints and tokens are in [deploy/README.md](deploy/README.md#ledger).
 
@@ -2541,7 +2547,8 @@ has a `stage` writes it. An answer file (`--file` of
 `decision.answer`, `task.pause` and `task.unpause`) is written as its path in the project group's artifacts
 directory (`artifacts/` beside the worktrees' root), as koine's `metadata.md` (事件) asks: a relative
 path is looked up there first, then from where npm was run (`INIT_CWD`), and a file that lies in that
-directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below).
+directory is written relative to it (`answerFile` in `forms.ts`; found in the D5 trial, below). One that
+cannot be read is refused (exit 1). A `decision.answer`'s is judged as well (Answer files, below).
 Beside them: `start <task> --record <path>` (the start's `claim.propose`, made when the start
 record's pull request opens; on a path ending `-single.md`, there and in `submit`, refused as
 `record new single` refuses the record: Records, below), `submit --draft <file>`, `take <prefix>`,
@@ -2564,6 +2571,18 @@ session, and says nothing of the write that answer is about.
   `expect` is previewed again on what the ledger now holds and sent once more (an id the session gave,
   `--id` or a draft file's, is kept; DD-427), or the guard's reason is reported. The actor is
   `--session` (`project` by default), `--label` (or `ATLAS_SESSION_LABEL`) and `--role proof`.
+- Answer files (`answerRefusal` in `forms.ts`; koine/0.4/A05/T03 D4). The file of a `decision.answer`, a
+  correction (`--corrects`) too, given on the command line or in a draft file (`submit --draft`), keeps
+  the key table of koine's `metadata.md`, 负责人的回答文件, by the importer's own reading
+  (`nonconformance` in `ledger/import/answers.ts`; Import, below), or it is refused, by the preview as by
+  `--write`: exit 1, naming the file, each key that does not keep it, with the question and the option it
+  is of (`task missing or not text`, `answers item 2 lacks question, options`; one to a line), and what
+  to write for each. So is a file that is not JSON, and one whose SHA-256 is no longer the draft's. The
+  tool judges it before it asks the agent, so while the agent does not answer too. Only the file of a
+  draft given now is read: those the ledger already names are not judged again, nor is the file of
+  `task.pause` or `task.unpause`. What the owner said unasked is written with the same keys (`tool`
+  `对话`, `options` `[]`):
+  `tests/fixtures/ledger/owner-answers-owner-message.json` is a sample, its content invented.
 - The cell texts (`ledger/cells.ts`; koine/0.3/A05/T06 D4, DD-407; koine's `metadata.md`, 发现, 格中文字).
   A draft the guards pass has the texts it puts into a status page's table cells checked too: a
   finding's `origin`, `text` and `suggestion` (`finding.open` and its corrections), a
@@ -2663,7 +2682,8 @@ session, and says nothing of the write that answer is about.
   that the base now holds too (with the next free one), and new ADR files whose number the base has or
   that leave an earlier number free (exit 1 on any). What the ledger's main group holds in the checkout's
   `origin/ledger` is skipped, not listed (koine/0.4/A05/T03): a finding or decision number registered
-  there, by an event or by a row imported at its project's cutover, which is the same one on both sides;
+  there, by an event or by a row imported at its project's cutover, which is the same one on both sides
+  (the imported rows of a project not switched yet, or rolled back, do not count: git alone decides there);
   an ADR number leased (not returned or void), or at most ADR's floor when the branch adds no file of it;
   and the gap before a new ADR file whose number is leased. A number the ledger does not hold is listed
   as ever, and so is a new ADR file whose number a file of the base has. The output says how many were skipped, which, and the seq the ledger was read at; without
@@ -3501,8 +3521,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   given, then the smallest path), the rest `duplicate`, and with different bytes, the id not in the
   manifest, all are `conflict`; last, whether it keeps the key table (required keys, `number` a list
   or `-`, each answer's `header`, `question`, `options` and `answer`, each option's `label` and
-  `description`; `原文无` only in a converted file), its `reason` naming every key that does not,
-  joined by `; `. A file names the decided decisions among the ids of its `number` (a list, or a
+  `description`; `原文无` only in a converted file), its `reason` naming every key that does not (in
+  `answers` with the question's and the option's place, from 1), joined by `; `. A file names the
+  decided decisions among the ids of its `number` (a list, or a
   whole string in a file that does not conform). Each decided decision's result is the first that
   holds of `nonconforming` (a file that names it does not conform: it may be a later answer),
   `conflict`, `sha-mismatch`, `no-file`, `filled` (one file), `latest` (several, the latest certain)

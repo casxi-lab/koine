@@ -37,7 +37,9 @@
 // `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
 // in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
 // a row writes the record only. A start claim on a single record's path (`start`, `submit`) is refused before the
-// preview as `record new single` refuses the record (record.ts singleStartRefusal).
+// preview as `record new single` refuses the record (record.ts singleStartRefusal). So is a `decision.answer`, given on the
+// command line or in a draft file, whose answer file does not keep the key table (forms.ts answerRefusal; koine/0.4/A05/T03
+// D4): it is judged before the agent is asked, so while the agent does not answer too.
 //
 // Exit: 0 done (also when the export shows that the draft was written before, under its id: `held`), 1
 // refused, or the agent lost after the record or part of the drafts was written (or a collision of `id
@@ -58,7 +60,7 @@ import type { ReadPeer } from '../agent/socket.ts';
 import type { RejectionSource } from '../agent/store.ts';
 import { recognise } from '../agent/worktree.ts';
 import { AgentFailed, AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
-import { draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, UsageError, USAGE, type Args } from './forms.ts';
+import { answerRefusal, draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, Unreadable, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, malformedPlaceholders, pendingClaims, placeholders, PLACEHOLDER_FORM, verifyNumbers, newNumbers } from './numbers.ts';
 import { laDayOf, RECORD_SWITCHES, recordNew, SINGLE_FROM, singleStartRefusal } from './record.ts';
@@ -112,9 +114,9 @@ export async function run(d: WriteDeps): Promise<number> {
       d.err(`ledger:write: ${e.message}`);
       return 2;
     }
-    if (e instanceof Exit) {
+    if (e instanceof Exit || e instanceof Unreadable) {
       d.err(`ledger:write: ${e.message}`);
-      return e.code;
+      return e instanceof Exit ? e.code : 1;
     }
     throw e;
   }
@@ -202,14 +204,15 @@ async function main(deps: WriteDeps): Promise<number> {
       return fill(d, args, pathsFrom, toAgent, write, mode, spec);
   }
 
+  const files = { pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts') };
   const drafts = args.command === 'submit' ? draftsOfPreview(readFileSync(path.resolve(pathsFrom, need(one(args, 'draft'), '--draft')), 'utf8'))
     : [args.command === 'start' ? startDraft(args) : draftOf(args.command, args, {
-      spec, pathsFrom, artifacts: path.resolve(worktrees, '..', 'artifacts'),
-      ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
+      spec, ...files, ...(project ? { project } : {}), ...(project && local.pages.stages.get(project) ? { stage: local.pages.stages.get(project) } : {}),
     })];
-  // A start claim on a single record's path, judged as record new single judges the record (record.ts; koine#1394 review 1 R1-1).
+  // A start claim on a single record's path, judged as record new single judges the record (record.ts; koine#1394 review 1 R1-1);
+  // an answer file, judged as the importer judges it (forms.ts; DD-320).
   for (const draft of drafts) {
-    const why = singleStartRefusal(draft, { spec, effectivity: local.pages.effectivity, today: laDayOf(d.now()), from: d.singleFrom ?? SINGLE_FROM });
+    const why = singleStartRefusal(draft, { spec, effectivity: local.pages.effectivity, today: laDayOf(d.now()), from: d.singleFrom ?? SINGLE_FROM }) ?? answerRefusal(draft, files);
     if (why) throw new Exit(1, why);
   }
   for (const w of batchWarnings(local, drafts)) d.err(`warning: ${w}`);
