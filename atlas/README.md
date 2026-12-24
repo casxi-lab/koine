@@ -2184,7 +2184,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
   histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
   and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
-  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+  they give again, and the pusher that stays: once a day, or within three days while memory is short, it starts a new
+  process, which reads everything, and compares the two bundles ([deploy/README.md](deploy/README.md#pusher)).
 - The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
   are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
   order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text

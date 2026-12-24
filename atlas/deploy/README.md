@@ -728,6 +728,44 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    Without a wake it finds a change within a minute. It has files open on the Repository volume all the time: before the
    volume is ejected, `launchctl bootout gui/$(id -u)/atlas-pusher`.
 
+   **What to look at.** Two moments, each read in `~/Library/Logs/atlas-pusher.log`:
+
+   1. *The merge.* A run that is going on ends first, then this checkout goes forward, then launchd starts the new code: ten
+      minutes after the run's end at the latest, 15 with the checkout's turn. Good: `launchctl print gui/$(id -u)/atlas-pusher`
+      gives a `pid` that stays the same from one look to the next, and `<state>/wake.sock` is there. The start itself logs
+      nothing. With the older image every update still says `generating with atlas …` and ends in `: one-off command; memory
+      pressure …`, and takes as long as before.
+   2. *The image of a commit with `extractor/serve.ts`*, pinned as in item 1. Within ten minutes, or after the update and the
+      review that are running, the log says `npm ci for atlas <commit>` if the lockfile changed, and nothing more until everything
+      is read once, which `<state>/generator.log` shows. Then come, in this order:
+
+      - `generated in … s from the look (…): full (start: …)`: one or two minutes on a runner of the CI, up to seven with a
+        cold disk cache; on this machine while memory is short from half an hour to the time limit of three hours;
+      - `uploaded: stored …`, and the site shows the new commit;
+      - at the next change of main or of the ledger, `generated in … s from the look (…): incremental; …`.
+
+   Good is: the third line within some seconds, or within minutes when it ends in `memory pressure 2` or `4`; `reused` far above
+   `read`; `at rest before` at about 1,000 MB and not growing from day to day; and `<state>/failures.json` not there. Not good,
+   though the site stays right: every line `full`, whose cause it names (`start` each time: the generator ends between two
+   updates, and `<state>/generator.log` says why); `one-off command` with an image that has `serve.ts`: the generator failed
+   twice in a row. Not good and to be reported: `the errors of the bundle before were the generator's own`, `the bundle of a new
+   generator at the same commits differs from the last one`, or `full (cache: …)`: something the generator kept was wrong, or
+   (`cache` only) an incremental reading failed. The bundle of that line is read from nothing and right, one before it may not
+   have been, and the cause is to be found.
+
+   **How to go back.** The bundles, the uploads and the state directory are the same for both, so nothing is converted:
+
+   1. *At once, without a merge*: one run every ten minutes, each the whole extraction, as before. In
+      `~/Library/LaunchAgents/atlas-pusher.plist` write `--once` after `--server "$3"`, then
+      `launchctl bootout gui/$(id -u)/atlas-pusher` and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-pusher.plist`.
+      The same with `--once` taken out goes forward again.
+   2. *For good*: revert the merge on main. The pusher that stays sees that its files changed, ends what it does and starts itself
+      anew as the old code, one run each time; nothing is done by hand.
+   3. *Only the site's data*: `bootout` as above, then `python3 -m atlas_pusher --activate <id>` (`--status` lists the kept
+      bundles). With the pusher running, it would upload the current one again within ten minutes.
+
+   The image is not what to go back with: an older one may refuse to start on the events stored since (item 1).
+
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
 (DD-203): a session gives it the socket and that user (`ATLAS_LEDGER_SOCKET`,
