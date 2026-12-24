@@ -15,11 +15,11 @@ basis: [progress/history/kyto/2026-12-23-h00-t00-start.md]
 
 # ADR-0119：板型描述的抽象复核——模块与载板的事实怎样分
 
-- 日期：2026-12-23（America/Los_Angeles）；负责人的决定待答，合并之前填。
+- 日期：2026-12-23（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：ADR-0119，由 kyto 项目会话从台账领取。
-- 状态：已采纳（经负责人批准后合并）。本 PR 还是草稿：OD-M39 没有答，标“负责人已定”的一条先照推荐项写，答复到后核对改定。标“负责人已定”的来自 OD-M39；标“规则推出”的由已有的规则或记录推出；标“设计定”的是写作时的选择，理由写在旁边，随全文一起批准。
+- 状态：已采纳，全文由负责人在 OD-M39 的回答中一并批准。标“负责人已定”的来自 OD-M39；标“规则推出”的由已有的规则或记录推出；标“设计定”的是写作时的选择，理由写在旁边。
 - 后续变更：暂无。
-- 依据：负责人的回答待填（路径与 SHA-256，不入库），登为 OD-M39；字段的取舍见[开工记录](../../progress/history/kyto/2026-12-23-h00-t00-start.md)的字段清单。
+- 依据：负责人对 OD-M39 的回答：“每种搭配写一份，批准 ADR”，原始回答在项目组工件目录 `kyto/0.1-line/owner-answers/owner-answers-kyto-219.json` 第 4 题（SHA-256 `b82ec8e28c6d5de12a671f4c4f549c0d793a3358b4ddca062895619d9f36e904`），不入库；字段的取舍见[开工记录](../../progress/history/kyto/2026-12-23-h00-t00-start.md)的字段清单。
 - 关系：补充 [ADR-0036](0036-kyma-into-kyto-and-hil.md)，答它“复核条件”中的两条，正文不改；落实 [ADR-0041](0041-kyto-long-term-plan.md) 决策 35 的板型抽象一条与 DB58 的 CM5 身份字段，其中 `EEPROM_nWP` 与无线两项换了位置，见决策 5；与 [ADR-0039](0039-kyto-form-families-and-cm5-platform.md) 决策 4（开发板为 Pi 5 整板与 CM5 加官方 CM5 IO Board）、决策 6（共用核心）一致；与 [ADR-0065](0065-krepi-portability.md) 决策 23（不用 Raspberry Pi 固件的板多半要改格式）一致。
 - 基线：koine@`d0a12e27c`；kyto 待填（格式草案合入 kyto main 的提交，现为 kyto#30）。下文的键名在那一版的 `docs/bench/formats.md`：原有的键见第 1 版各节，新键见 “Version 2” 一节。
 - 公开性：本文只写格式与任务的日期。写进 kyto 的文字不写本文与任务的编号。
