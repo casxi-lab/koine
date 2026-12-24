@@ -275,6 +275,17 @@ describe('an interruption', () => {
     expect(p.live.get()).toMatchObject({ phase: 'live', since: null, seq: 40 });
   });
 
+  it('a 404 after an answer is one: the path was there before', async () => {
+    const p = page();
+    await p.begin(40);
+    await p.last().answer({ error: 'not found' }, 404);
+    expect(p.live.get()).toMatchObject({ phase: 'retrying', since: p.now(), seq: 40 });
+    await p.pass(1000);
+    expect(requests(p, 3)).toBe('?after=40&mark=m.1');
+    await p.last().answer(more(40, 41));
+    expect(p.live.get()).toMatchObject({ phase: 'live', since: null, seq: 41 });
+  });
+
   it('a request without an answer, or whose answer does not come whole, counts as failed after 40 seconds', async () => {
     expect(TIMEOUT).toBe(40);
     const p = page();
@@ -363,22 +374,40 @@ describe('the background', () => {
     expect(p.given).toEqual([]);
   });
 
-  it('a page opened in the background loads when it is first in front', async () => {
+  it('a page opened in the background loads once there, and so tells a newer server when it comes to the front', async () => {
     const p = page({ visible: false });
     p.live.start();
     await settle();
-    await p.pass(3_600_000);
-    expect(p.asked).toEqual([]);
-    await p.front(true);
     expect(requests(p, 1)).toBe('');
+    await p.last().answer(top(40));
+    expect(p.live.get()).toMatchObject({ phase: 'live', seq: 40 });
+    await p.pass(3_600_000);
+    requests(p, 1);
+    await p.front(true);
+    expect(requests(p, 2)).toBe('?after=40&mark=m.1');
+    await p.last().answer(nothing({ build: 'two' }));
+    await p.last().answer(top(76, { build: 'two' }));
+    expect(p.live.get()).toMatchObject({ seq: 76, stale: true });
+  });
+
+  it('a load that fails there is not tried again before the page is in front', async () => {
+    const p = page({ visible: false });
+    p.live.start();
+    await settle();
+    await p.last().fail();
+    await p.pass(3_600_000);
+    requests(p, 1);
+    expect(p.waits()).toEqual([]);
+    await p.front(true);
+    expect(requests(p, 2)).toBe('');
   });
 });
 
 describe('what ends the channel', () => {
-  const over = async (p: Page, phase: string) => {
+  const over = async (p: Page, phase: string, holds: object = { seq: 40, topics: { status: FIRST } }) => {
     await settle();
     const n = p.asked.length;
-    expect(p.live.get()).toMatchObject({ phase, since: null, seq: 40, topics: { status: FIRST } });
+    expect(p.live.get()).toMatchObject({ phase, since: null, ...holds });
     expect(p.waits()).toEqual([]);
     await p.pass(3_600_000);
     await p.front(false);
@@ -399,11 +428,12 @@ describe('what ends the channel', () => {
     }
   });
 
-  it('a server without the path (404)', async () => {
+  it('a server without the path (404 to the first request)', async () => {
     const p = page();
-    await p.begin(40);
+    p.live.start();
+    await settle();
     await p.last().answer({ error: 'not found' }, 404);
-    await over(p, 'off');
+    await over(p, 'off', { seq: null, topics: {} });
   });
 
   it('its own end: the request is given up and nothing more is asked', async () => {

@@ -9,8 +9,8 @@
 // 2. Headless Chromium opens the site behind the login header. An observer in the page notes the time of each
 //    change of the seq in the top bar (src/shell/LiveStrip.tsx).
 // 3. --count events (default 60) are written one after the other through the agent's socket, as the writing tool
-//    writes. The pauses between them come from --seed: up to 4 seconds, and every 20th longer than the 25 seconds the
-//    server holds a request for, so that some events follow a wait that ended empty.
+//    writes. The pauses between them come from --seed: up to 4 seconds, and every 10th longer than the 25 seconds the
+//    server holds a request for, so that some events follow a wait that ended empty: more of them than p95 leaves out.
 // 4. For each event: from just before the client connects to the socket until the bar shows its seq or a later
 //    one. Both are read from this machine's clock (Date.now() here and in the page).
 // 5. A second page loads from the top; its bar must read as the first one's.
@@ -19,7 +19,8 @@
 // rank) and prints it without the events; exits 1 when an event did not arrive or the two pages differ. --dir must be
 // new or empty, and short (it holds the service's sockets: at most 90 bytes). Needs what the test service needs
 // (README, Local PostgreSQL; `npm run -s native:build`) and Playwright's Chromium (`npx playwright install chromium`).
-// It is a reading of one machine at one time: run it through the heavy-jobs lock, alone.
+// It is a reading of one machine at one time: run it through the heavy-jobs lock, alone. The ledger begins empty, so
+// what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it.
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ export function pauses(seed: number, n: number): number[] {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
-  return Array.from({ length: n }, (_, i) => (i % 20 === 19 ? LONG : Math.round(random() * SHORT)));
+  return Array.from({ length: n }, (_, i) => (i % 10 === 9 ? LONG : Math.round(random() * SHORT)));
 }
 
 export interface Written { seq: number; start: number }

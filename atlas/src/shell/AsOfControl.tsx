@@ -153,7 +153,13 @@ export function AsOfControl({ compact, className }: { compact?: boolean; classNa
             data-testid="as-of"
           >
             <CalendarClock />
-            {!compact && <span className="tabular">{label}</span>}
+            {/* A day needs no word in the narrower desktop bar: the strip under the bar has it, and the live strip the width. */}
+            {!compact && (
+              <span className="tabular">
+                <span className={cn(asOf && 'md:max-lg:hidden')}>截至 </span>
+                {asOf ?? '最新'}
+              </span>
+            )}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0" data-testid="as-of-panel">

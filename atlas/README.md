@@ -3887,11 +3887,13 @@ An open page follows the ledger and a few facts beside it without loading again 
   the events that follow with `applyEvent`, and gives out one immutable snapshot per answer (`useLive()`:
   `phase`, `since`, `build`, `stale`, `seq`, `hash`, `at`, `projection`, `topics`; an older snapshot never
   changes). After an interruption it goes on from the last seq, after 1, 2, 5, 10, then 30 seconds; a request
-  without an answer for 40 seconds counts as one. In the background it asks nothing. It loads from the top
-  again when the server says so, when an event does not continue the hash held, or when the server's version
-  (`build`) changed; `stale` then says that the page itself is an older one. An expired login ends it, and
-  the page stays. The module takes the network, the clock and the page's visibility as arguments;
-  `src/data/live-site.ts` gives it the browser's and starts the site's one channel once `core.json` is in.
+  without an answer for 40 seconds counts as one, and so does a 404 once it has had an answer. In the
+  background it asks nothing, but for the first load of a page opened there. It loads from the top again when
+  the server says so, when an event does not continue the hash held, or when the server's version (`build`)
+  changed; `stale` then says that the page itself is an older one. An expired login ends it, and the page
+  stays; a first request answered 404 (a server without the path) ends it too. The module takes the network,
+  the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's and starts
+  the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
   of main the bundle was made from, and whether the channel is interrupted) and the refresh button's mark.
   The pages themselves still read the bundle.

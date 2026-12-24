@@ -11,10 +11,12 @@
 // - A request that fails, or has no answer after TIMEOUT, is an interruption: the next one follows after the
 //   next of DELAYS and carries the last seq, so nothing is loaded again. The server's Retry-After is not
 //   read: the delays are the page's own.
-// - A page in the background asks nothing; back in front it goes on at once. The network coming back ends a
-//   pause too.
-// - An expired login ends the channel and is said, without leaving the page. A server without this path
-//   (404) ends it silently.
+// - A page in the background asks nothing; back in front it goes on at once. Only the first request is made
+//   there too: its answer says which version of the server the page began with, and a page opened in the
+//   background may come to the front much later. The network coming back ends a pause.
+// - An expired login ends the channel and is said, without leaving the page. A server without this path (404
+//   to the first request) ends it silently; a 404 later is an interruption, as when an older server or a
+//   gateway stands in for a while.
 //
 // Nothing here touches the window or the document: the network, the clock and the page's visibility are
 // given (./live-site.ts gives the browser's), so that the tests run it without waiting.
@@ -173,7 +175,7 @@ export function createLive(o: LiveOptions): Live {
         headers: { accept: 'application/json' }, redirect: 'manual', cache: 'no-store', signal: c.signal,
       });
       if (res.type === 'opaqueredirect' || res.status === 401) return { kind: 'expired' };
-      if (res.status === 404) return { kind: 'off' };
+      if (res.status === 404 && first === undefined) return { kind: 'off' };
       if (!res.ok) return { kind: 'failed' };
       return { kind: 'answer', value: (await res.json()) as Answer };
     } catch {
@@ -208,8 +210,8 @@ export function createLive(o: LiveOptions): Live {
   }
 
   async function run(): Promise<void> {
-    while (!ended) {
-      if (!o.visible.get()) {
+    for (let begun = false; !ended; begun = true) {
+      if (begun && !o.visible.get()) {
         await new Promise<void>(resolve => (shown = resolve));
         failures = 0;
         continue;

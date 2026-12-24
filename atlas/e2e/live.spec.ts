@@ -31,10 +31,13 @@ const more = (from: number, to: number, o: Record<string, unknown> = {}) => ({ b
 
 /** The server's side of /api/live for one page: the one request the page has waiting. */
 class Channel {
+  /** How many requests the page has made. */
+  count = 0;
   private held: Route | undefined;
 
   async open(page: Page) {
     await page.route(url => url.pathname.endsWith('/api/live'), route => {
+      this.count++;
       this.held = route;
     });
   }
@@ -52,13 +55,14 @@ class Channel {
   }
 }
 
-async function follow(page: Page, path = '/') {
+/** The page after its first load from the top, at event 70; `seq`: the number the server gives for it. */
+async function follow(page: Page, path = '/', seq = 70) {
   const channel = new Channel();
   await channel.open(page);
   await page.goto(path);
-  await (await channel.asked('')).fulfill({ json: top(70) });
+  await (await channel.asked('')).fulfill({ json: top(70, { seq }) });
   const strip = page.getByTestId('live-strip').filter({ visible: true });
-  await expect(strip.getByTestId('live-strip-seq')).toHaveText('70');
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText(String(seq));
   return { channel, strip, button: page.getByTestId('refresh-button').filter({ visible: true }) };
 }
 
@@ -70,8 +74,8 @@ test('the strip shows the seq, the time and main\'s commit, and follows a new ev
   await expect(time).toBeVisible();
   await expect(time).toHaveText('2026-12-04 21:09');
   await expect(strip.getByTestId('live-strip-main')).toHaveText(`main ${main()}`);
-  // On a phone there is width for the seq and the time of day; the rest is in the name.
-  await expect(strip.getByTestId('live-strip-main')).toBeVisible({ visible: !isMobile });
+  await expect(strip.getByTestId('live-strip-main')).toBeVisible();
+  // On a phone there is width for the time of day; its date is in the name.
   await expect(time.getByText('2026-12-04')).toBeVisible({ visible: !isMobile });
   await expect(strip.getByTestId('live-strip-dot')).toBeVisible();
 
@@ -101,10 +105,29 @@ test('an interruption is marked and what was read stays; then the page goes on f
   await expect(strip).toHaveAttribute('data-phase', 'live');
 });
 
+test('in the background the page asks nothing; back in front it goes on from there', async ({ page }) => {
+  const { channel, strip } = await follow(page);
+  const hide = (hidden: boolean) =>
+    page.evaluate(value => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await channel.asked(after(70)); // never answered
+  await hide(true);
+  const count = channel.count;
+  await page.waitForTimeout(1500);
+  expect(channel.count).toBe(count);
+  // The page has one request at a time: that it asks again says that it had ended the one before.
+  await hide(false);
+  await (await channel.asked(after(70))).fulfill({ json: more(70, 71) });
+  await expect(strip.getByTestId('live-strip-seq')).toHaveText('71');
+  expect(channel.count).toBeLessThanOrEqual(count + 2);
+});
+
 test('an expired login is said, and the page stays', async ({ page }) => {
   const { channel, strip } = await follow(page);
   await (await channel.asked(after(70))).fulfill({ status: 401, json: { error: 'login required' } });
-  await expect(strip.getByText('登录已过期')).toBeVisible();
+  await expect(strip.getByText('登录过期')).toBeVisible();
   await expect(strip.getByTestId('live-strip-seq')).toHaveText('70');
   expect(new URL(page.url()).pathname).toBe('/');
 });
@@ -131,20 +154,27 @@ test('a new bundle, then a new version of the site, mark the refresh button', as
 test('without a ledger on the server the strip shows the seq the bundle was read at', async ({ page }) => {
   // The dev server's own answer (vite.config.ts): no ledger.
   test.skip(!core().ledger, 'the bundle read no ledger');
+  let asked = 0;
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.endsWith('/api/live')) asked++;
+  });
   await page.goto('/');
   const strip = page.getByTestId('live-strip').filter({ visible: true });
   await expect(strip).toHaveAttribute('data-phase', 'live');
   await expect(strip.getByTestId('live-strip-seq')).toHaveText(String(core().ledger!.seq));
   await expect(strip).toHaveAccessibleName(`台账 ${core().ledger!.seq}（数据包所读） · main ${main()}`);
   await expect(strip.getByTestId('live-strip-dot')).toHaveCount(0);
+  // It holds the page's second request, as the server does: the page does not ask on and on.
+  await page.waitForTimeout(1500);
+  expect(asked).toBe(2);
 });
 
 interface Box { left: number; right: number; top: number; bottom: number }
 
-test('at every width the bar keeps its height, its buttons and the seq', async ({ page, isMobile }) => {
-  // The longest strip (interrupted) beside the longest 截至 button (a past day).
-  const { channel, strip } = await follow(page, '/tasks?asof=2026-11-08');
-  await (await channel.asked(after(70))).abort('connectionreset');
+test('at every width the bar keeps its height and its buttons, and shows the seq, the time and main\'s commit', async ({ page, isMobile }) => {
+  // The longest strip (interrupted, a seq of five digits) beside the longest 截至 button (a past day).
+  const { channel, strip } = await follow(page, '/tasks?asof=2026-11-08', 11790);
+  await (await channel.asked(after(11790))).abort('connectionreset');
   await expect(strip).toHaveAttribute('data-phase', 'retrying');
   // The last width is the one the pages themselves are laid out for (playwright.config.ts).
   const widths = isMobile ? [320, 360, 390] : [768, 800, 1024, 1280, 1440];
@@ -158,10 +188,10 @@ test('at every width the bar keeps its height, its buttons and the seq', async (
         bar: box(document.querySelector('header > div:first-child')),
         buttons: shown('button').map(box),
         strip: box(shown('[data-testid="live-strip"]')[0]),
-        seq: box(shown('[data-testid="live-strip-seq"]')[0]),
+        parts: ['seq', 'time', 'main'].map(name => box(shown('[data-testid="live-strip-' + name + '"]')[0])),
         overflow: doc.scrollWidth - doc.clientWidth,
       };
-    })()`)) as { bar: Box; buttons: Box[]; strip: Box; seq: Box; overflow: number };
+    })()`)) as { bar: Box; buttons: Box[]; strip: Box; parts: Box[]; overflow: number };
     const at = `at ${width} px: ${JSON.stringify(seen)}`;
     if (width === widths.at(-1)) expect(seen.overflow, `the page scrolls sideways ${at}`).toBeLessThanOrEqual(1);
     expect(seen.bar.bottom - seen.bar.top, `the bar's height ${at}`).toBe(56);
@@ -171,8 +201,14 @@ test('at every width the bar keeps its height, its buttons and the seq', async (
     expect(boxes[0].left, `inside the window ${at}`).toBeGreaterThanOrEqual(0);
     expect(boxes.at(-1)!.right, `inside the window ${at}`).toBeLessThanOrEqual(width);
     for (let i = 1; i < boxes.length; i++) expect(boxes[i - 1].right, `side by side ${at}`).toBeLessThanOrEqual(boxes[i].left + 0.5);
-    expect(seen.seq.left, `the whole seq ${at}`).toBeGreaterThanOrEqual(seen.strip.left - 0.5);
-    expect(seen.seq.right, `the whole seq ${at}`).toBeLessThanOrEqual(seen.strip.right + 0.5);
+    // Whole, and on one of the strip's two lines: what does not fit there is cut off.
+    for (const [i, part] of seen.parts.entries()) {
+      const whole = `the whole ${['seq', 'time', 'commit'][i]} ${at}`;
+      expect(part.left, whole).toBeGreaterThanOrEqual(seen.strip.left - 0.5);
+      expect(part.right, whole).toBeLessThanOrEqual(seen.strip.right + 0.5);
+      expect(part.top, whole).toBeGreaterThanOrEqual(seen.strip.top - 0.5);
+      expect(part.bottom, whole).toBeLessThanOrEqual(seen.strip.bottom + 0.5);
+    }
     expect(seen.strip.top, `inside the bar ${at}`).toBeGreaterThanOrEqual(seen.bar.top);
     expect(seen.strip.bottom, `inside the bar ${at}`).toBeLessThanOrEqual(seen.bar.bottom + 0.5);
   }

@@ -218,7 +218,7 @@ describe('the reading of the latency (ledger/live-bench.ts, D3)', () => {
     expect(pauses(1, 60)).not.toEqual(ms);
     expect(new Set(ms).size).toBeGreaterThan(40);
     expect(ms.every(x => Number.isInteger(x) && x >= 0)).toBe(true);
-    expect(ms.filter(x => x > 25_000)).toHaveLength(3);
+    expect(ms.filter(x => x > 25_000)).toHaveLength(6); // more than the 3 that p95 of 60 leaves out
   });
   it('an event has arrived when the bar shows its seq or a later one; one never shown has no time', () => {
     const written = [{ seq: 1, start: 100 }, { seq: 2, start: 200 }, { seq: 3, start: 300 }, { seq: 4, start: 400 }];
