@@ -38,7 +38,7 @@
 | koine/0.4/A05/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T02 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/A05/T03 | IN PROGRESS | NOT RUN | — |
+| koine/0.4/A05/T03 | IN PROGRESS | NOT RUN | [2026-12-23-a05-t03-start](../../progress/history/koine/2026-12-23-a05-t03-start.md) |
 | koine/0.4/A05/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T06 | PLANNED | NOT RUN | 未开工 |
