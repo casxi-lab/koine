@@ -23,7 +23,8 @@ One run (the launchd agent starts one every 10 minutes):
    from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload`.
 7. The periodic review of the ledger takes from 20 minutes to its hour's limit, so the site never
    waits for it (koine DD-506). It runs only now, when it is due: the export or the generator changed
-   since the last review, or that one failed, and it ended at least REVIEW_EVERY ago. It is
+   since the last review, or that one failed, and it ended at least REVIEW_EVERY ago. After an update
+   that failed it waits: the next run tries the site first. It is
    `ledger/review/main.ts` of the generator's checkout (koine/0.3/A05/T01 D4), run in a thread on the
    mirror's commits of main and `ledger`, named by hash. Until it ends the main thread repeats steps
    2 to 6 every REVIEW_POLL, from the same checkout; when the server's commit changed, that update
@@ -833,9 +834,10 @@ class Pusher:
         to date (koine DD-506). Returns 1 when the last update failed (counted by `attempt`), else 0."""
         code = self.attempt(r, force)
         at = r.ready
-        # Without `at` the site needed nothing and no review is due, or there is no checkout to review from. An
-        # update that failed after the checkout does not hold the review up.
-        if at is None or not self.review_due(at.ledger, at.generator) or not self.has_review(at):
+        # Without `at` the site needed nothing and no review is due. After an update that failed the site comes first
+        # again, in the next run: the review's result reaches it with an update only, and where memory is short the
+        # review would slow the next try down.
+        if code or at is None or not self.review_due(at.ledger, at.generator) or not self.has_review(at):
             return code
         review = self.review_thread(at)
         try:
