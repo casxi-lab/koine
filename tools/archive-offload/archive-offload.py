@@ -1522,8 +1522,8 @@ class CitationScan:
         it cites. An object or array cites what one of its keys or strings cites. Then all it
         holds counts, at every depth, and the keys and strings of all that holds it; not what
         other objects and arrays beside it hold. A text, a string with newlines before its end,
-        has lines of its own: only the citing ones count, unless a key or string beside it, or
-        anything directly in what holds its object, cites the batch."""
+        has lines of its own: only the citing ones count, unless a key or a string that is no
+        text cites the batch beside it, or anything directly in what holds its object does."""
         out: dict[str, set[str]] = {}
         nodes = []  # [the node that holds it, the SHA-256s of its keys and strings, citations]
         todo = [(doc, frozenset(), None)]

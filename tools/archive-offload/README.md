@@ -164,14 +164,21 @@ A SHA-256 counts as cited with the batch when both are on one line. A file that 
 object or array written on one line (generated data) has no lines of its own, so its decoded
 content says what belongs together. An object or array with a key or string that cites the batch
 counts whole, every SHA-256 it holds at any depth, and so do the keys and strings of the objects
-and arrays around it. A text (a string with newlines before its end, such as a document) has
-lines of its own: only the citing ones count, unless a key or string beside it, or a key, string
-or text of an object or array around its own, cites the batch. Two things therefore do not count,
-because in generated files they belong to other documents: what a different object or array beside
-the citing one holds (`{"meta": {"batch": …}, "files": [{"sha256": …}]}`, two parallel arrays),
-and a text whose object cites the batch only further in. When the file does not decode, or
-nothing decoded cites the batch, the whole line counts, as in any other file. Paths, run ids,
-prefixes and the citing files are read from the text as it is.
+and arrays around it. The exception is a text, a string with newlines before its end such as a
+document: it has lines of its own, and only the citing ones count. A text counts whole only when
+a key or a string that is no text cites the batch beside it, or anything directly in an object or
+array around its own does. Three things therefore do not count; in generated files they belong
+to other documents, and counting them brings the false alarms of DD-526 back:
+
+- what a different object or array beside the citing one holds: `{"meta": {"batch": …}, "files":
+  [{"sha256": …}]}`, two parallel arrays;
+- a text whose object cites the batch only further in: `{"argv": ["shasum", "<batch>/a", …],
+  "stdout": "<several lines>"}`;
+- a text beside which only another text cites: a command of several lines and its output of
+  several lines.
+
+When the file does not decode, or nothing decoded cites the batch, the whole line counts, as in
+any other file. Paths, run ids, prefixes and the citing files are read from the text as it is.
 
 Names the tool reserves, at any depth or at the batch root: `OFFLOADED.md`, `offload/`,
 `_OFFLOADED.txt`, and the tar member directory `.offload-parts/`. They are not inventoried,
