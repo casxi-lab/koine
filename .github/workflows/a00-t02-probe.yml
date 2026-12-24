@@ -10,10 +10,10 @@ defaults:
     shell: bash
 
 env:
-  MAIN: 3a547b038e9ead59c05601d441572884ec8c7542
-  LEDGER: e7dbf2db9877d7dc4f25bf3655a374d764b52aa4
-  NEW: c68d7d9bc7608082a7fe984c6ad10fd838112911
-  LIVE: ecee7a6e985fbeb7abf1e3acb748cd9c810819d1
+  MAIN: a9f4c7f8d677b8993ed71651c895222b02011c89
+  LEDGER: bdda2db1f94af3eb22646d9bba139053ed600cab
+  NEW: 51489cba33bf8cb0c388852f4fc6f3ee292ddc7d
+  LIVE: a9f4c7f8d677b8993ed71651c895222b02011c89
 
 jobs:
   rehearse:
@@ -30,9 +30,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: 读不到的五个私有仓库以空仓库代替
+      - name: 读不到的四个私有仓库以空仓库代替
         run: |
-          for r in casxi-lab/kamp casxi-lab/krino casxi-lab/kyklo erthoaers/casxi-cas erthoaers/casxi-system; do
+          for r in casxi-lab/kamp casxi-lab/kyklo erthoaers/casxi-cas erthoaers/casxi-system; do
             d=$RUNNER_TEMP/stand-in/$r.git; git init -q --bare -b main "$d"
             c=$(git -C "$d" -c user.name=probe -c user.email=probe@invalid commit-tree "$(git -C "$d" hash-object -t tree -w /dev/null)" -m "docs: stand-in"); git -C "$d" update-ref refs/heads/main "$c"
             git config --global "url.file://$d.insteadOf" "https://github.com/$r.git"
