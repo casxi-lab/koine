@@ -4,8 +4,9 @@
 // test of every spec file is listed or named in the comment at the end of the list, never both. The list is read as
 // Playwright reads it (lib/runner loadTestList: `[project] › file › title`, `#` comments, blank lines); the titles
 // are read from the specs' text. In a spec file named title by title, a template (`${name} renders (${theme})`)
-// stands for the titles it makes: its loops are read with it, over a table of the file whose rows start with a
-// literal, and one this check cannot read is an error, never a title that matches anything.
+// stands for the titles it makes: its loops are read with it, over a table of the file with one row a line, each
+// starting with a literal; one this check cannot read, or a condition around the test or before it in a loop, is an
+// error, never a title that matches anything.
 // Also: the workflow e2e runs that list, and the command that starts the dev server writes the fixture bundle first
 // (DD-309: a file written once vite is up may be answered with 404).
 
@@ -61,9 +62,10 @@ function rows(lines: string[], at: number, from: string): string[] {
     if (i === lines.length) throw new Error(`line ${at + 1}: the table does not end`);
     if (/^\];?$/.test(lines[i])) return out;
     if (/^\s*(?:\/\/|$)/.test(lines[i])) continue;
-    const m = /^\s*(?:\[|\{ name: )?(['"])((?:\\.|(?!\1).)*)\1.*,$/.exec(lines[i]);
+    const m = /^\s*(\[|\{ name: )?(['"])((?:\\.|(?!\2).)*)\2(.*),$/.exec(lines[i]);
     if (!m) throw new Error(`line ${i + 1}: a row that does not start with a literal`);
-    out.push(unescaped(m[2]));
+    if (m[1] ? /[\]}]\s*,\s*[[{]/.test(m[4]) : m[4]) throw new Error(`line ${i + 1}: more than one row on a line`);
+    out.push(unescaped(m[3]));
   }
 }
 
@@ -72,11 +74,13 @@ function values(lines: string[], at: number, expr: string): string[] {
   let indent = /^\s*/.exec(lines[at])![0].length;
   for (let i = at - 1; i >= 0 && indent > 0; i--) {
     const own = /^\s*/.exec(lines[i])![0].length;
+    if (own === indent && /^\s*if\b/.test(lines[i])) throw new Error(`line ${i + 1}: a condition in the loop that makes a title`);
     if (!lines[i].trim() || own >= indent) continue;
     indent = own;
     // for (const theme of THEMES), for (const [name, path] of PAGES), for (const c of PAGES) with ${c.name}
     const loop = /^\s*for \(const (?:\[(\w+)[^\]]*\]|(\w+)) of (\w+|\[.*\](?: as const)?)\) \{$/.exec(lines[i]);
-    if (!loop || expr !== (loop[1] ?? loop[2]) && expr !== `${loop[2]}.name`) continue;
+    if (!loop) break;
+    if (expr !== (loop[1] ?? loop[2]) && expr !== `${loop[2]}.name`) continue;
     if (loop[3].startsWith('[')) return rows(lines, i, ' of ');
     const table = lines.findIndex(l => new RegExp(`^const ${loop[3]}\\b.* = \\[`).test(l));
     if (table < 0) throw new Error(`line ${at + 1}: no table ${loop[3]} in the file`);
@@ -204,6 +208,10 @@ describe('the end-to-end cases CI runs', () => {
     // What it cannot read is an error.
     expect(() => check(one('for (const x of names()) {', '  test(`${x} renders`, f);', '}'), 'a')).toThrow('atlas/e2e/p.spec.ts: line 2: ${x} is not the variable of a loop this check reads');
     expect(() => check(one('const PAGES = [', '  ...MORE,', '];', 'for (const [name] of PAGES) {', '  test(`${name}`, f);', '}'), 'a')).toThrow('atlas/e2e/p.spec.ts: line 2: a row that does not start with a literal');
+    expect(() => check(one('const PAGES = [', "  ['a', '/a'], ['b', '/b'],", '];', 'for (const [name] of PAGES) {', '  test(`${name}`, f);', '}'), 'a')).toThrow('line 2: more than one row on a line');
+    expect(() => check(one('const PAGES = [', "  'a', 'b',", '];', 'for (const p of PAGES) {', '  test(`${p}`, f);', '}'), 'a')).toThrow('line 2: more than one row on a line');
+    expect(() => check(one("for (const p of ['a', 'b']) {", "  if (p === 'a') continue;", '  test(`${p}`, f);', '}'), 'b')).toThrow('line 2: a condition in the loop that makes a title');
+    expect(() => check(one("for (const p of ['a', 'b']) {", "  if (p === 'b') {", '    test(`${p}`, f);', '  }', '}'), 'b')).toThrow('line 3: ${p} is not the variable of a loop this check reads');
     expect(() => check(one('test(title, f);'), 'a')).toThrow('line 1: the title of a test is not a literal at the start of its line');
     expect(() => check(one("test.describe('g', () => {"), 'a')).toThrow('test.describe');
   });
