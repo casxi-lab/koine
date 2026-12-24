@@ -27,7 +27,7 @@
 | kosmo/0.3/F00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f00-t02-close](../../progress/history/kosmo/2026-12-23-f00-t02-close.md) |
 | kosmo/0.3/F00/T03 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-22-f00-t03-single](../../progress/history/kosmo/2026-12-22-f00-t03-single.md) |
 | kosmo/0.3/F01/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-23-f01-t00-close](../../progress/history/kosmo/2026-12-23-f01-t00-close.md) |
-| kosmo/0.3/F01/T01 | IN PROGRESS | NOT RUN | D1、D2、D5 勾选；批 2（opened）；[2026-12-23-f01-t01-batch1](../../progress/history/kosmo/2026-12-23-f01-t01-batch1.md) |
+| kosmo/0.3/F01/T01 | IN PROGRESS | NOT RUN | D1、D2、D5 勾选；批 2（recording）；[2026-12-23-f01-t01-batch1](../../progress/history/kosmo/2026-12-23-f01-t01-batch1.md) |
 | kosmo/0.3/F01/T02 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（opened）；[2026-12-23-f01-t02-batch1](../../progress/history/kosmo/2026-12-23-f01-t02-batch1.md) |
 | kosmo/0.3/F01/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F02/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f02-t00-close](../../progress/history/kosmo/2026-12-23-f02-t00-close.md) |
