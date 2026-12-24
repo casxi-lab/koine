@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const ORIGIN = 'https://atlas.example';
 const HOME = `${ORIGIN}/`;
 const html = readFileSync(new URL('../../public/login.html', import.meta.url), 'utf8');
-const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const scripts = html.split('<script>').slice(1).map(s => s.split('</script>')[0]);
 
 /** The page opened at `/login` with this query: the address it goes to (none when the session has expired) and those of the login links. */
 async function open(search: string, session: 'valid' | 'expired' = 'valid') {

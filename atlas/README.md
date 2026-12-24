@@ -2114,7 +2114,7 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   the log of its job:
 
   ```sh
-  gh api repos/<owner>/<repo>/actions/jobs/<job>/logs | awk -F '\t' '$1 ~ /test-time$/ { print $2 "\t" $3 }'
+  gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<job>/logs | awk -F '\t' '$1 ~ /test-time$/ { print $2 "\t" $3 }'
   ```
 
   Check each run by itself (its four shards have one line for each test file of its head, and none
