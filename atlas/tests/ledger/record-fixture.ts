@@ -84,7 +84,7 @@ export function setup(o: { state?: LedgerState | null; dir?: string } = {}): Set
 export interface Ran { code: number; out: string[]; err: string[]; text: string }
 
 /** The tool in-process from `o.cwd` (default the koine worktree), the agent asked in-process. */
-export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; submit?: 'unreachable' | 'taken' | 'dropped' | ((a: Answer) => Answer) } = {}): Promise<Ran> {
+export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreachable?: boolean; singleFrom?: string; now?: string; submit?: 'unreachable' | 'taken' | 'dropped' | ((a: Answer) => Answer); preview?: Answer } = {}): Promise<Ran> {
   const out: string[] = [];
   const err: string[] = [];
   const cwd = o.cwd ?? s.koine;
@@ -94,6 +94,7 @@ export async function tool(s: Setup, argv: string[], o: { cwd?: string; unreacha
     local: async () => s.local,
     ask: async (_o, request) => {
       if (o.unreachable) throw new AgentUnreachable('connect ENOENT (test)');
+      if (o.preview && request.op === 'preview') return o.preview;
       // The agent answers the preview, not the write (or the write's answer changed).
       if (o.submit === 'unreachable' && request.op === 'submit') throw new AgentUnreachable('connect ECONNRESET (test)');
       // The write sent and not answered (client.ts NoAnswer), taken by the agent or not (koine/0.3/A05/T08).

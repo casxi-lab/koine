@@ -3,14 +3,16 @@
 // on the helper's socket (`cwdHelper` in the config). Right after connecting, before a byte is sent, the
 // helper's own uid is read with the native module and must be the owner's (the helper answers only for
 // the owner's processes, as their own user); then one request, `{ pid }`, and one answer of at most
-// 4 KiB (a path is at most 1,024 bytes on macOS). A helper that does not answer (stopped, its socket
-// gone, 5 s without an answer), one that is not the owner's, an answer over 4 KiB (the connection is
-// closed then) or its refusal is `CwdUnread` with the reason, and the agent refuses the write with it
-// (`peer-cwd`).
+// 4 KiB (a path is at most 1,024 bytes on macOS). A helper that is not there (stopped, its socket
+// gone), one that is not the owner's, an answer over 4 KiB (the connection is closed then) or that is not
+// JSON, or its refusal is `CwdUnread` with the reason, and the agent refuses the write with it
+// (`peer-cwd`). One that is there and does not answer is `CwdTimeout`, which the agent refuses with
+// `peer-cwd-timeout`, and the writing tool asks again (DD-528): 5 s without an answer, as on a machine
+// under load, or the connection ended without a word, as the helper does after its own 5 s.
 
 import net from 'node:net';
 import { startOf, type Proc } from './proc.ts';
-import { peerOf, type PeerProcess, type ReadPeer } from './socket.ts';
+import { CwdTimeout, peerOf, type PeerProcess, type ReadPeer } from './socket.ts';
 
 export class CwdUnread extends Error {
   constructor(readonly code: string, message: string) {
@@ -36,17 +38,31 @@ export function askCwd(o: HelperClient, pid: number): Promise<string> {
     const c = net.createConnection(o.socket);
     const chunks: Buffer[] = [];
     let size = 0;
+    let connected = false;
+    /** How far it came: 0 before the connection, more with each byte. */
+    const came = () => (connected ? 1 + size : 0);
     let done = false;
     const finish = (f: () => void) => {
       if (done) return;
       done = true;
       f();
     };
-    c.setTimeout(ms, () => {
-      c.destroy();
-      finish(() => reject(new CwdUnread('cwd-helper-unreachable', `the working-directory helper on ${o.socket} did not answer within ${ms / 1000} s`)));
+    c.setTimeout(ms);
+    c.on('timeout', () => {
+      // One more look (setImmediate): with the agent's only thread held meanwhile, the answer is there and not read yet
+      // (as exec.ts's limit). Something that came in it starts the time again. Not connected yet is no answer either: a
+      // helper that is not there is refused at once, so it is this process or the machine that did not get to it.
+      const before = came();
+      setImmediate(() => {
+        if (done || came() !== before) return;
+        c.destroy();
+        finish(() => reject(new CwdTimeout(`the working-directory helper on ${o.socket} did not answer within ${ms / 1000} s`)));
+      });
     });
+    /** The connection is over without a word: the helper had taken it, and gave up or was stopped. */
+    const wordless = () => new CwdTimeout(`the working-directory helper on ${o.socket} gave no answer: it closed the connection`);
     c.on('connect', () => {
+      connected = true;
       let uid: number;
       try {
         uid = peerOf(c, o.readPeer).uid;
@@ -69,16 +85,18 @@ export function askCwd(o: HelperClient, pid: number): Promise<string> {
       chunks.push(x);
     });
     c.on('end', () => finish(() => {
+      if (size === 0) return reject(wordless());
       let a: { ok?: unknown; cwd?: unknown; code?: unknown; reason?: unknown };
       try {
         a = JSON.parse(Buffer.concat(chunks).toString('utf8')) as typeof a;
       } catch {
-        return reject(new CwdUnread('cwd-helper-answer', `the working-directory helper on ${o.socket} gave no answer`));
+        return reject(new CwdUnread('cwd-helper-answer', `the working-directory helper on ${o.socket} gave an answer that is not JSON`));
       }
       if (a.ok === true && typeof a.cwd === 'string') return resolve(a.cwd);
       reject(new CwdUnread(typeof a.code === 'string' ? a.code : 'cwd-helper-answer', `the working-directory helper refused: ${String(a.code)}: ${String(a.reason)}`));
     }));
-    c.on('error', e => finish(() => reject(new CwdUnread('cwd-helper-unreachable', `the working-directory helper on ${o.socket} does not answer: ${(e as NodeJS.ErrnoException).code ?? e.message}`))));
+    c.on('error', e => finish(() => reject(connected && size === 0 ? wordless()
+      : new CwdUnread('cwd-helper-unreachable', `the working-directory helper on ${o.socket} does not answer: ${(e as NodeJS.ErrnoException).code ?? e.message}`))));
   });
 }
 

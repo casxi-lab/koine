@@ -2,7 +2,8 @@
 // (atlas/deploy/README.md, GitHub's events; client.ts) and asks for a round at once instead of at the next minute.
 // Two things of koine's do: main has a new head, and a pull request of its own closed without a merge. One from a
 // fork is written by a stranger, and nothing done to it asks for a round. A table that is another one, or behind
-// the cursor held, may have lost either, so it asks for one round too.
+// the cursor held, may have lost either, so it asks for one round too. The same call has the agent read main's plan and
+// records again (agent/koine-main.ts `followMain`, which takes its wakes through `rounds` as well; DD-546).
 //
 // Nothing rests on it: the timer of the rounds (agent/main.ts) runs whatever happens here, and the reconciler reads
 // main and the pull requests itself. A wait that ends in an error is asked again from the same cursor, so a
@@ -36,7 +37,7 @@ export interface WakerDeps {
   server: Pick<InboundServer, 'wait'>;
   /** koine, `owner/name`. */
   repo: string;
-  /** Ask the reconciler for a round (`rounds`). */
+  /** Ask the reconciler, and the reading of main, for a round (`rounds`). */
   wake(): void;
   /** The table's name in each answer, and whether it lost rows under the same name, its volume an older copy: the backfill fills either from the start. */
   table(at: { name: string; lost: boolean }): void;
@@ -98,7 +99,7 @@ export class Waker {
 }
 
 /**
- * The reconciler's rounds, one at a time. `poll`, the timer's, starts one unless one is under way. `wake` does too, and
+ * The reconciler's rounds, or the readings of main, one at a time. `poll`, the timer's, starts one unless one is under way. `wake` does too, and
  * one that comes during a round is not lost, for that round may have read main already: another follows it at once, a
  * single one for all that came. `run` handles its own errors.
  */
