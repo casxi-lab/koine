@@ -14,7 +14,7 @@
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
-| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；18 个任务；T00、T05–T07、T09、T12、T13、T15、T16、T19 COMPLETE；T11 IN PROGRESS |
+| krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；18 个任务；T00、T05–T07、T09、T11–T13、T15、T16、T19 COMPLETE |
 | krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V02 | COMPLETE | PASS | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00–T03 COMPLETE |
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
@@ -150,7 +150,7 @@
 | krepi/0.1/V00/T08 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/V00/T09 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-11-08-v00-t09-close](../../progress/history/krepi/2026-11-08-v00-t09-close.md) |
 | krepi/0.1/V00/T10 | PLANNED | NOT RUN | 未开工 |
-| krepi/0.1/V00/T11 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（recording）；[2026-12-24-v00-t11-batch2](../../progress/history/krepi/2026-12-24-v00-t11-batch2.md) |
+| krepi/0.1/V00/T11 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-v00-t11-close](../../progress/history/krepi/2026-12-24-v00-t11-close.md) |
 | krepi/0.1/V00/T12 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-11-15-v00-t12-close](../../progress/history/krepi/2026-11-15-v00-t12-close.md) |
 | krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-11-22-v00-t13-close](../../progress/history/krepi/2026-11-22-v00-t13-close.md) |
 | krepi/0.1/V00/T14 | PLANNED | NOT RUN | 未开工 |
