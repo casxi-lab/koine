@@ -1187,7 +1187,10 @@ those groups too, the review's included, logs `stopped by <signal>` and exits 12
 without counting a failure or keeping a result of the review. Other signals to the pusher do not
 reach the commands: run by hand in a terminal, job control (Ctrl-Z's SIGTSTP, SIGSTOP, SIGCONT)
 stops and continues the pusher only, not the command it waits on, and a pusher killed with SIGKILL, which it cannot handle, leaves the command's group
-running.
+running. A git that is killed so leaves its lock (`.git/index.lock` and the like), at which every later one fails: before
+it fetches or checks out, a run takes the locks of 15 minutes and more out of its own checkout and mirrors, and logs
+`took away …` for each (koine DD-569). Until one is that old the runs fail, so after a stop the site can wait for two or
+three runs.
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
 [../README.md](../README.md#periodic-review)) takes from 20 minutes to its time limit of an hour, and

@@ -1298,7 +1298,8 @@ class CheckoutTest(unittest.TestCase):
         self.dir = Path(self.tmp.name)
         self.env = {"PATH": os.environ.get("PATH", ""), "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
 
-    def test_a_review_keeps_the_checkout_at_its_commit(self):
+    def source(self):
+        """A pusher whose generators come from a repository of two commits, and these."""
         source = self.dir / "atlas"
         git("init", "--quiet", "--initial-branch=main", str(source))
         for name in ("package.json", "package-lock.json"):
@@ -1308,6 +1309,46 @@ class CheckoutTest(unittest.TestCase):
         p = pusher.Pusher(state=self.dir / "state", root=self.dir, atlas_source=str(source), out=io.StringIO(), env=self.env)
         run = p.run_cmd
         p.run_cmd = lambda args, cwd=None, **kw: (cwd / "node_modules").mkdir() if args[0] == "npm" else run(args, cwd=cwd, **kw)
+        return p, one, two
+
+    def leave(self, lock, minutes):
+        """A lock such as a git leaves that is killed while it holds it."""
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.touch()
+        at = time.time() - 60 * minutes
+        os.utime(lock, (at, at))
+
+    def test_a_checkout_goes_on_after_one_that_was_killed(self):
+        p, one, two = self.source()
+        app = p.prepare_generator(one)
+        index, config = (self.dir / "state" / "atlas" / ".git" / name for name in ("index.lock", "config.lock"))
+        self.leave(index, 14)  # may be of a git at work
+        with self.assertRaisesRegex(PushError, "index.lock': File exists"):
+            p.prepare_generator(two)
+        self.assertTrue(index.exists())
+        self.leave(index, 16)
+        self.leave(config, 130)
+        p.prepare_generator(two)
+        self.assertEqual(((app / "README.md").read_text(), index.exists(), config.exists()), ("two\n", False, False))
+        self.assertEqual(sorted(line.partition(" ")[2] for line in p.out.getvalue().splitlines() if "took away" in line),
+                         ["took away atlas/.git/config.lock, which a git that was killed left 130 minutes ago",
+                          "took away atlas/.git/index.lock, which a git that was killed left 16 minutes ago"])
+
+    def test_a_fetch_goes_on_after_one_that_was_killed(self):
+        build, work = make_remote(self.dir, "casxi-build")
+        p = pusher.Pusher(state=self.dir / "state", root=self.dir, sources={"casxi-build": build}, out=io.StringIO(), env=self.env)
+        p.sync_mirrors(p.remote_heads())
+        two = commit(work, "two")
+        git("push", "--quiet", "origin", "main", cwd=work)
+        lock = self.dir / "state" / "repos" / "casxi-build" / ".git" / "refs" / "remotes" / "origin" / "main.lock"
+        self.leave(lock, 14)
+        with self.assertRaisesRegex(PushError, "main.lock': File exists"):
+            p.sync_mirrors(p.remote_heads())
+        self.leave(lock, 16)
+        self.assertEqual((p.sync_mirrors(p.remote_heads()), lock.exists()), ({"casxi-build": two}, False))
+
+    def test_a_review_keeps_the_checkout_at_its_commit(self):
+        p, one, two = self.source()
         app = p.prepare_generator(one)
         reviewing = p.lock("review.lock")
         self.assertEqual(p.prepare_generator(one), app)

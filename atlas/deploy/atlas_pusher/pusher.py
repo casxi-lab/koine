@@ -112,6 +112,7 @@ REVIEW_TIMEOUT = 3600  # seconds
 REVIEW_EVERY = 3 * 3600  # seconds from the end of a review to the start of the next
 REVIEW_POLL = 600  # seconds between two looks at the site while a review runs; launchd's interval
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
+LEFT_LOCK = 900  # seconds; a lock of git's as old as that belongs to no git at work: a checkout is given as long
 REAP_TIMEOUT = 30  # seconds to collect the output and exit of a command after its group got SIGKILL
 STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT)
 
@@ -547,6 +548,7 @@ class Pusher:
                 self.drop_mirror(d)
                 self.git("clone", "--quiet", "--no-checkout", url, str(d), timeout=1800)
             else:
+                self.drop_left_locks(d)
                 if self.git("config", "--get", "remote.origin.url", cwd=d).strip() != url:
                     self.git("remote", "set-url", "origin", url, cwd=d)
                 self.git("fetch", "--quiet", "--prune", "--tags", "origin", cwd=d, timeout=1800)
@@ -560,6 +562,25 @@ class Pusher:
         (self.state / "mirrors-id").write_text(os.urandom(8).hex() + "\n")
         if d.exists():
             shutil.rmtree(d)
+
+    def drop_left_locks(self, d):
+        """Take away the locks a git left in its repository `d` when it was killed, at a stop signal or its time limit
+        (koine DD-569): every later one fails at them ("Unable to create …/index.lock: File exists"), run after run.
+        <state>/lock is held, so no other run is at work here. A git that outlived its pusher (SIGKILL) or tidies up after
+        a fetch may be, so a lock younger than LEFT_LOCK stays. Not those of objects/, which stop no fetch or checkout."""
+        root = d / ".git"
+        for at, dirs, files in os.walk(root):
+            if Path(at) == root and "objects" in dirs:
+                dirs.remove("objects")
+            for f in (Path(at) / name for name in files if name.endswith(".lock")):
+                try:
+                    age = time.time() - f.stat().st_mtime
+                    if age < LEFT_LOCK:
+                        continue
+                    f.unlink()
+                except FileNotFoundError:  # its git ended just now
+                    continue
+                self.log(f"took away {f.relative_to(self.state)}, which a git that was killed left {age / 60:.0f} minutes ago")
 
     def mirrors_id(self):
         """Another one after each mirror that any run took away or cloned (None before the first)."""
@@ -594,6 +615,7 @@ class Pusher:
             shutil.rmtree(d, ignore_errors=True)
             self.git("clone", "--quiet", "--no-checkout", source, str(d), timeout=1800)
         else:
+            self.drop_left_locks(d)
             self.git("remote", "set-url", "origin", source, cwd=d)
             self.git("fetch", "--quiet", "--prune", "origin", cwd=d, timeout=1800)
         try:
