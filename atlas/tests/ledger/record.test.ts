@@ -533,9 +533,10 @@ describe('only the record written is checked before it is written (DD-479)', () 
 
   it('what only others tell is taken as given: a number still to be filled in the head, the batch whose criteria a plan change reopens (koine/0.4/A05/T03 D1)', async () => {
     const s = setup();
-    const p = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', '{{DD:a}},{{DD:b}}', '--resolves', '{{OD-D:q}}', '--adrs', '{{ADR:x}}', '--write']);
+    // A prefix reaches DD-999 and the ones before it: what stands in for the others is none of them (koine/0.4/A00/T00 D5).
+    const p = await tool(s, ['record', 'new', 'stop', ...SAMPLES.stop.argv, '--findings', '{{DD:a}},{{DD:b}},DD-996,DD-997,DD-998,DD-999', '--resolves', '{{OD-D:q}}', '--adrs', '{{ADR:x}}', '--write']);
     expect(p.code, p.text).toBe(0);
-    expect(readHead(readFileSync(path.join(s.koine, `progress/history/koine/${SAMPLES.stop.file}`), 'utf8'))).toMatchObject({ findings: ['{{DD:a}}', '{{DD:b}}'], resolves: ['{{OD-D:q}}'], adrs: ['{{ADR:x}}'] });
+    expect(readHead(readFileSync(path.join(s.koine, `progress/history/koine/${SAMPLES.stop.file}`), 'utf8'))).toMatchObject({ findings: ['{{DD:a}}', '{{DD:b}}', 'DD-996', 'DD-997', 'DD-998', 'DD-999'], resolves: ['{{OD-D:q}}'], adrs: ['{{ADR:x}}'] });
     const reopen = ['record', 'new', 'plan-change', '--title', '重开 D1', '--slug', 'reopen', '--criteria-reopened', `${T}:7:D1`];
     const pc = await tool(s, [...reopen, '--tasks', T]);
     expect(pc.code, pc.text).toBe(0);
