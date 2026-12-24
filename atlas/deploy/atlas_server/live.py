@@ -191,7 +191,7 @@ class Hub:
             self._seq = self._floor + len(self._events)
             self._hash = self._events[-1]["hash"] if self._events else self.ledger.spec.zero_hash
             again, self._failure = self._failure is not None, None
-            if events or floor is not None or again:
+            if floor is not None or again:
                 self._cond.notify_all()
         if again:
             self.log(f"live: the ledger is read again, seq {self._seq}")
