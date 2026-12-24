@@ -12,7 +12,7 @@
 | koine/0.4/A02 | PLANNED | NOT RUN | koine/0.4/A02；4 个任务 |
 | koine/0.4/A03 | PLANNED | NOT RUN | koine/0.4/A03；3 个任务 |
 | koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
-| koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02–T04 COMPLETE；T00、T05、T06 IN PROGRESS |
+| koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T02–T04 COMPLETE；T00、T01、T05、T06 IN PROGRESS |
 | koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
 | koine/0.4/G00 | COMPLETE | PASS | koine/0.4/G00；2 个任务；T00、T01 COMPLETE |
 
@@ -36,7 +36,7 @@
 | koine/0.4/A03/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T00 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-24-a05-t00-start](../../progress/history/koine/2026-12-24-a05-t00-start.md) |
-| koine/0.4/A05/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A05/T01 | IN PROGRESS | NOT RUN | [2026-12-24-a05-t01-start](../../progress/history/koine/2026-12-24-a05-t01-start.md) |
 | koine/0.4/A05/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-24-a05-t02-single](../../progress/history/koine/2026-12-24-a05-t02-single.md) |
 | koine/0.4/A05/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a05-t03-close](../../progress/history/koine/2026-12-24-a05-t03-close.md) |
 | koine/0.4/A05/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t04-close](../../progress/history/koine/2026-12-24-a05-t04-close.md) |
