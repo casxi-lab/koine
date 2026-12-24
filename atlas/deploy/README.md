@@ -680,7 +680,10 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    before anything that needs it is written, and before the agent is installed again, when it is. A
    new or changed row of the project key table changes only the lists made from it (`projects`,
    `prefixes`, `leaseSizes`), which the server does not need up to date: it takes neither a new image
-   nor a reinstall.
+   nor a reinstall. A changed number in `LEASE_SIZES` (`atlas/shared/ledger/kinds.ts`) takes no new image
+   either, as the server never reads the sizes; the agent takes them from its own bundle, so the number
+   holds from the next time it is installed. Until then `take` leases as many as before, and an `id.lease`
+   written by hand with the new number is refused (`lease-size`).
 
    The reinstall that brings in koine/0.4/A05/T02 goes in this order:
 

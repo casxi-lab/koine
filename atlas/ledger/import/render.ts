@@ -10,8 +10,8 @@
 // - once the project is switched and the caller gives the stage's tasks (`tasks`; koine/0.3/A05/T06 D3, 0.3's DD-408),
 //   the milestone table derived from them as T08 has it (事实的家: 由台账中任务的状态推出), the work state, result and note
 //   as the extractor derives them on a page (extractor/sources/stage-pages.ts derivedMilestone, milestoneCounts), the name
-//   the imported row's note gives carried over as written; and the task table listing them (T09, from the claims and the
-//   events): each task's work state and result as given, its note the criteria checked, the batch and its phase (not
+//   the plan's (T01; koine/0.4/A05/T01, 0.3's DD-418), else as the imported row's note writes it; and the task table
+//   listing them (T09, from the claims and the events): each task's work state and result as given, its note the criteria checked, the batch and its phase (not
 //   for a COMPLETE task: T56 keeps the last phase of a closed task), and a link to the last merged record a claim of the
 //   task names (`record.merged`; TS-19: checks, batches and links); the head then carries DERIVED_MARK
 //   (ledger/export/snapshot.ts). The export gives the T56 it wrote beside the page
@@ -55,7 +55,7 @@ import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, laDay, ownerOf, replay, slotsOf, type Finding, type Group, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
-import { derivedMilestone, milestoneCounts, milestoneName } from '../../extractor/sources/stage-pages.ts';
+import { derivedMilestone, isNoteName, milestoneCounts, milestoneName, STATUS_NOTE_LIMIT } from '../../extractor/sources/stage-pages.ts';
 import { escapeCell } from '../cells.ts';
 import { DERIVED_MARK, RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
@@ -72,6 +72,8 @@ export interface RenderOptions {
    * projection's. Without it every task's is the projection's (the import's comparison).
    */
   work?(task: string): string | undefined;
+  /** A milestone's name in main's plan (ledger/plan.ts, StagePlan.milestones), for the derived milestone table (DD-418); undefined when not known. */
+  milestone?(id: string): string | undefined;
   /**
    * The stage's tasks (koine/0.3/A05/T06 D3): once the project is switched, the milestone table is derived from them and
    * the task table lists them, the head carrying DERIVED_MARK; undefined: the imported rows.
@@ -331,16 +333,22 @@ export function renderStatus(o: RenderOptions, project: string, stage: string, e
     const parentOf = (id: string) => id.slice(0, id.lastIndexOf('/'));
     const states = new Map(given.map((t): [string, [string, string]] => [t.id, [t.work, t.result]]));
     const ids = given.map(t => t.id).sort(byCodePoint);
-    const milestoneRow = (id: string, name: string): string[] => {
+    // Named as the plan names it (DD-418), unless the extractor would refuse the note or not read the name back from it (a
+    // name that is empty, has a task count or a queue position in it, or makes the note too long, as a 成果 without a ：
+    // may): an error on this page would stop every pull request of koine until the plan is changed. Else `otherwise`.
+    const milestoneRow = (id: string, otherwise: string): string[] => {
       const mine = ids.filter(t => parentOf(t) === id);
-      return [id, ...derivedMilestone(mine, states), `${name}；${milestoneCounts(mine, states)}`];
+      const note = (name: string) => `${name}；${milestoneCounts(mine, states)}`;
+      const name = o.milestone?.(id);
+      const named = name !== undefined && isNoteName(name) && [...escapeCell(note(name))].length <= STATUS_NOTE_LIMIT;
+      return [id, ...derivedMilestone(mine, states), note(named ? name : otherwise)];
     };
     const importedMilestones = ordered(of('milestone.row'));
     const named = new Set(importedMilestones.map(f => f.key));
     const milestones = [
-      // the name as the imported note writes it (its segments before the task count), read for nothing else
+      // else the name as the imported note writes it (its segments before the task count), read for nothing else
       ...importedMilestones.map(f => milestoneRow(f.key, milestoneName(cellsOf(f)[3] ?? '') || f.key)),
-      // a milestone the ledger has tasks of and the import no row of (a plan change after the cutover): its ID as its name
+      // else, of a milestone the ledger has tasks of and the import no row of (a plan change after the cutover), its ID
       ...[...new Set(ids.map(parentOf))].filter(m => !named.has(m)).sort(byCodePoint).map(m => milestoneRow(m, m)),
     ];
     const byId = new Map(given.map(t => [t.id, t]));

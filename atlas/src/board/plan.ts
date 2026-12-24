@@ -3,7 +3,7 @@
 // It is as old as the bundle: a record merged since is not in it until the next one.
 
 import type { HistoryRecord, ProjectId } from '../../shared/model.ts';
-import type { PlanRecord, PlanStage, PlanTask } from '../../shared/ledger/next.ts';
+import { closesStage, type PlanRecord, type PlanStage, type PlanTask } from '../../shared/ledger/next.ts';
 import type { Atlas } from '../data/atlas.ts';
 
 const cache = new WeakMap<Atlas, Map<string, PlanStage>>();
@@ -33,9 +33,9 @@ function read(atlas: Atlas, project: ProjectId, stage: string): PlanStage {
   };
 }
 
-/** The checkpoint record of a stage's own tag: its gate was passed. */
+/** A record of the project that closes the stage (closesStage): its gate was passed. */
 export const passesGate = (r: HistoryRecord, project: ProjectId, stage: string): boolean =>
-  r.fromFrontMatter && r.dir === project && r.recordKind === 'checkpoint' && !!r.tag?.endsWith(`@v${stage}.0`);
+  r.fromFrontMatter && r.dir === project && closesStage({ kind: r.recordKind, task: r.task, tag: r.tag, path: r.path ?? '' }, stage);
 
 /** The order the records merged; of those one pull request added, the start record first, then by batch. */
 export function merged(a: HistoryRecord, b: HistoryRecord): number {
