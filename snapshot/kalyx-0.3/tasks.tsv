@@ -24,7 +24,7 @@ kalyx/0.3/F04/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F05/T00	IN PROGRESS	NOT RUN	生效	3	awaiting-owner	3	-	-	-	是	D1;D2;D3;D4;D5	-	10809
 kalyx/0.3/F05/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F05/T02	COMPLETE	PASS	生效	4	recording	2	-	-	-	否	D1;D2;D3;D4;D5	-	10447
-kalyx/0.3/F05/T03	IN PROGRESS	NOT RUN	生效	1	recording	-	-	-	-	是	-	-	11122
+kalyx/0.3/F05/T03	IN PROGRESS	NOT RUN	生效	1	recording	-	-	-	-	是	D3;D4	-	11134
 kalyx/0.3/F05/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F05/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kalyx/0.3/F05/T06	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
