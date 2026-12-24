@@ -89,8 +89,8 @@
 | OD-M32 | 2026-12-23 | 这几块外协贴片（推荐项）：穹顶、面膜、连接线、小试板仍手工；每次下单之前仍单独问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
 | OD-M33 | 2026-12-23 | 改靠电池一侧提前预警（推荐项）：没测时先留至少 1 秒并标占位；来不及预警时在途的一笔会丢，极少数情况下旧数据也可能损坏；ADR-0052 的读法由 krepi 的计划变更改 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
 | OD-M34 | 2026-12-23 | 按失败的种类退（推荐项）：文件写不对，写新 ADR 放开脚本接口再试一次；布局不合格，由负责人在图形界面画；起步载板的高速走线由谁画，到时另问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
-| OD-M35 | 2026-12-23 | 直接发给 krepi 的项目会话，不经负责人转（推荐项）；答复仍只作评审意见，不改判据 | — |
-| OD-M36 | 2026-12-23 | 都同意（推荐项）；其余 24 条的清单答题时没有送达，不算逐条看过，照 OD-M30 走 | — |
+| OD-M35 | 2026-12-23 | 直接发给 krepi 的项目会话，不经负责人转（推荐项）；答复仍只作评审意见，不改判据 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
+| OD-M36 | 2026-12-23 | 都同意（推荐项）；其余 24 条的清单答题时没有送达，不算逐条看过，照 OD-M30 走 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
 
 ## 发现登记
 
