@@ -1,4 +1,4 @@
-# koine/0.4/A05/T04 的探测：改前、改后的抽取器读同一个 main 与同一份台账导出，给出实体差异；再列出变了的实体。只在探测分支上，不合并。
+# koine/0.4/A05/T04 的探测：改前的抽取器读基点，改后的读分支（含规则页的改动），同一份台账导出，给出实体差异；再列出变了的实体。只在探测分支上，不合并。
 name: a05-t04-probe
 
 on:
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        new: [koine/0.4-a05-t04-join, koine/0.4-a05-t04-gate]
+        new: [koine/0.4-a05-t04-gate]
     env:
       NEW: ${{ matrix.new }}
     permissions:
@@ -43,12 +43,12 @@ jobs:
           for key in krepi kalyx kosmo kyto; do
             git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
           done
-          echo "改前 $(git -C "$RUNNER_TEMP/old" rev-parse HEAD)，改后 $new，读 $(git rev-parse origin/main)" | tee "$RUNNER_TEMP/out/heads.txt"
+          echo "改前 $(git -C "$RUNNER_TEMP/old" rev-parse HEAD)，改后 $new，各读自己的提交" | tee "$RUNNER_TEMP/out/heads.txt"
       - name: 实体差异
         run: |
           export CASXI_REPOS="$RUNNER_TEMP/repos"
           cd "$RUNNER_TEMP/new/atlas"
-          npm run -s diff -- --from rev=origin/main --from-atlas "$RUNNER_TEMP/old/atlas" --to rev=origin/main --work "$RUNNER_TEMP/work" --json > "$RUNNER_TEMP/out/diff.json" 2> "$RUNNER_TEMP/out/diff.err" || echo "退出码 $?"
+          npm run -s diff -- --from "rev=$(git -C "$RUNNER_TEMP/old" rev-parse HEAD)" --from-atlas "$RUNNER_TEMP/old/atlas" --to "rev=origin/$NEW" --work "$RUNNER_TEMP/work" --json > "$RUNNER_TEMP/out/diff.json" 2> "$RUNNER_TEMP/out/diff.err" || echo "退出码 $?"
           cat "$RUNNER_TEMP/out/diff.err"
           python3 -I "$GITHUB_WORKSPACE/.github/probe/summary.py" "$RUNNER_TEMP/out/diff.json" "$RUNNER_TEMP/work/from/data" "$RUNNER_TEMP/work/to/data" | tee "$RUNNER_TEMP/out/summary.txt"
       - name: 变了的实体逐条
