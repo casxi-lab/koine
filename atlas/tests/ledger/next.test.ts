@@ -784,6 +784,10 @@ describe('the review rounds a batch may have (`review_limits`; DD-232; koine/0.4
     expect(of(stop2, kept, b2)).toEqual([4, 5, undefined]);
     expect(of({ ...stop2, batches: kept.batches }, b2)).toEqual([4, 5, undefined]);
     expect(of(stop2, kept, stop2)).toEqual([2, 4, 5]);
+    // stopped twice, the plan moved on between: once, whichever record wrote it; with nothing left by the second, not at all
+    expect(of(stop2, rec(A, 'plan-change', { batches: moved }), stop2)).toEqual([2, 4, 5]);
+    expect(of({ ...stop2, batches: moved }, stop2)).toEqual([2, 4, 5]);
+    expect(of(stop2, kept, rec(A, 'stop', { batch: 2, checked: ['D2'] }))).toEqual([4, 5, undefined]);
     // batch 3 in round 3: over the stopped batch's limit, within the one the start record gave batch 3
     expect(step([start, b1, { ...stop2, batches: { 3: ['D2'], 4: ['D3'] } }], 3, 'review', 3, ['D1'])).toMatchObject({ kind: 'write-stop', round: 3, limit: 2 });
   });

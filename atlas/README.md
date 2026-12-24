@@ -3090,10 +3090,10 @@ project.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
   the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, with
   what the batches since left unchecked. The batches up to the last with a record merged after that
-  one are taken in turn, except those whose records are not after it: they are done with. A batch
-  leaves the criteria planned for it that no record merged before the first record of a later batch
-  checks. A decision record counts so whatever its number, but is no batch's first record, so one
-  that merges after the next batch's record does not change the batches after it.
+  one are taken in turn, except the numbers used by then that have no record after it: they are done
+  with. A batch leaves the criteria planned for it that no record merged before the first record of
+  a later batch checks. A decision record counts so whatever its number, but is no batch's first
+  record, so one that merges after the next batch's record does not change the batches after it.
   - A stopped batch, one whose last record, decision records aside, is a stop record (OD-D637; 0.3's
     DD-411): what it leaves goes to the next batch, and every batch after it moves one on (`moved`). So
     with D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next

@@ -443,10 +443,10 @@ function moveOn<V>(batches: Readonly<Record<string, V>>, n: number, left: V): Re
  * DD-207 warning.
  *
  * Only records merged after that one count (a record that writes `batches` itself has planned what follows it). The
- * batches up to the last with a record among them are taken in turn; one whose records are not after that one is done with.
- * What batch n leaves is the criteria planned for it that no record merged before a later batch's first one checks. A
- * decision record counts so whatever its number, but is no batch's first record: one merged after the next batch's
- * record does not change the batches after n.
+ * batches up to the last with a record among them are taken in turn; a number used by then that has no record after it is
+ * done with. What batch n leaves is the criteria planned for it that no record merged before a later batch's first one
+ * checks. A decision record counts so whatever its number, but is no batch's first record: one merged after the next
+ * batch's record does not change the batches after n.
  * - Stopped (its last record, decision records aside, is a stop record): what it leaves goes to batch n + 1, and every
  *   batch after n moves one on.
  * - Ordinary, one that went on under its own number after a stop (krepi/0.1/V06/T00) included: what it leaves and no
@@ -508,15 +508,22 @@ export function reviewLimit(plan: PlanStage, task: string, batch: number, facts?
   const rs = recordsOf(plan, task, facts);
   const at = rs.findLastIndex(r => r.reviewLimits !== undefined);
   if (at === -1) return undefined;
-  let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
-  // The stops under each plan since, up to the record that writes the next one: its numbers are those they had led to.
-  for (let end = at + 1; end <= rs.length; end++) {
+  /** Stopped batch → whether the batches after it moved on, by the last plan that has it and under which it stopped. */
+  const moves = new Map<number, boolean>();
+  for (let end = at + 1, from = end; end <= rs.length; end++) {
     if (end < rs.length && rs[end].batches === undefined) continue;
+    // The records under one plan, up to and with the one that writes the next: its numbers are those the stops had led to.
     const held = [...rs.slice(0, end), ...rs.slice(end, end + 1).map(r => ({ ...r, batches: undefined }))];
-    for (const n of planAfter(held)?.moved ?? []) {
-      const stop = rs.findLastIndex(r => batchOf(r) === n); // where its last record comes later, that one tells
-      if (stop > at && stop < held.length) limits = moveOn(limits, n, own(limits, String(n)));
+    const p = planAfter(held);
+    for (const { kind, batch: n } of held.slice(from)) {
+      if (kind === 'stop' && n !== undefined && p && own(p.batches, String(n))) moves.set(n, p.moved.includes(n));
     }
+    from = end + 1;
+  }
+  let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
+  for (const [n, moved] of [...moves].sort((a, b) => a[0] - b[0])) {
+    // One whose last record is no stop went on under its number.
+    if (moved && rs.findLast(r => batchOf(r) === n)?.kind === 'stop') limits = moveOn(limits, n, own(limits, String(n)));
   }
   return own(limits, String(batch));
 }
