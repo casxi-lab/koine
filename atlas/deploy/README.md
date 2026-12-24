@@ -228,7 +228,7 @@ to them before sending: 100 pull requests as GitHub gives them are over 1 MiB.
 |---|---|---|
 | `pull_request` | `GET /repos/{r}/pulls?state=all` (the default leaves out the closed ones) | `number`, `state`, `draft`, `merged_at`, `merge_commit_sha`, `updated_at`, `closed_at`, `head.sha`, `head.ref`, `head.repo` (`null` or `full_name`), `base.repo.full_name` |
 | `check_run` | `GET /repos/{r}/commits/{sha}/check-runs` | `id`, `name`, `head_sha`, `status`, `conclusion`, `started_at`, `completed_at` |
-| `push` | `GET /repos/{r}/commits/main` | `sha`, `commit.committer.date` |
+| `push` | `GET /repos/{r}/commits?sha=main&per_page=1` (without the patch that `/commits/main` brings) | `sha`, `commit.committer.date` |
 | `pull_request_review` | `GET /repos/{r}/pulls/{n}/reviews`, without the `PENDING` ones | `id`, `pull_request_url`, `state`, `commit_id`, `submitted_at`, `author_association` |
 
 The answer is `{"table": …, "cursor": …, "changed": <rows changed>}`. All rows are stored or none: a row
