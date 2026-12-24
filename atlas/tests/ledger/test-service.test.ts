@@ -591,9 +591,9 @@ describe('the default start and the seed (koine/0.3/A04/T03 D5, 0.3\'s DD-374)',
     await stopGroup(service);
   });
 
-  it.skipIf(!built)('koine alone: the r12 references of the other projects have no floor (ledger-ref-unknown ×4), as before the default start took every row', { timeout: 300_000 }, async () => {
+  it.skipIf(!built)('koine alone: the other projects have no row, so the r12 references to their numbers are not judged (koine/0.4/A05/T02 D3)', { timeout: 300_000 }, async () => {
     const { judged, problems, service } = await r12(defaultStates(FIVE, METADATA).filter(s => s.startsWith('koine:')));
-    expect(problems, judged.lines.join('\n')).toEqual(['ledger-ref-unknown CD-26', 'ledger-ref-unknown KD-338', 'ledger-ref-unknown MD-29', 'ledger-ref-unknown UD-73']);
+    expect(problems, judged.lines.join('\n')).toEqual([]);
     await stopGroup(service);
   });
 });
