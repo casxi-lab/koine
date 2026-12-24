@@ -14,77 +14,29 @@ env:
   NEW: koine/0.4-a00-t02-site-first
 
 jobs:
-  before-fix:
-    name: before the fix
+  rehearse:
+    name: rehearse the pusher
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.NEW }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - working-directory: atlas
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: 逐处换回修复前的源文件，跑新用例，应失败
+      - name: 从空的状态目录起，对一个自己的服务端跑两轮
         run: |
-          mkdir -p "$RUNNER_TEMP/out"; bad=0
-          try() { # try <name> <files to restore> -- <command>
-            local name=$1; shift; local files=()
-            while [ "$1" != -- ]; do files+=("$1"); shift; done; shift
-            git checkout -q "$OLD" -- "${files[@]}"
-            echo "== $name: ${files[*]} of ${OLD:0:9}"
-            if (cd atlas && "$@") > "$RUNNER_TEMP/out/$name.log" 2>&1; then echo "PASSED before the fix: $name"; bad=1; fi
-            grep -E "^ *(×|FAIL|FAIL:|ERROR:|Tests |Ran |FAILED)|^ FAIL" "$RUNNER_TEMP/out/$name.log" | sort -u | cut -c1-260 || true
-            git checkout -q HEAD -- "${files[@]}"
-          }
-          V="npx vitest run --no-file-parallelism"
-          try spec atlas/extractor/lib/spec.ts -- $V tests/lib/spec.test.ts
-          try quality atlas/src/views/lists/quality/model.ts -- $V tests/site/ledger.test.ts
-          try refs atlas/ci/ledger-refs.ts atlas/extractor/main.ts -- $V tests/ci/ledger-refs.test.ts
-          try diff atlas/diff/main.ts -- $V tests/diff/diff.test.ts
-          try review atlas/extractor/main.ts atlas/ledger/review/file.ts -- $V tests/ledger/review.test.ts
-          try pusher atlas/deploy/atlas_pusher/pusher.py -- bash -c 'cd deploy && python3 -m unittest tests.test_pusher'
-          exit $bad
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() }}
-        with:
-          name: a00-t02-before-fix
-          path: ${{ runner.temp }}/out
-          retention-days: 5
-  entity-diff:
-    name: entity diff
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 35
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.NEW }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-      - name: main 与分支的抽取器读同一个提交
-        run: |
-          git worktree add -q --detach "$RUNNER_TEMP/old" "$OLD"
-          (cd atlas && npm ci --ignore-scripts --no-audit --no-fund) & (cd "$RUNNER_TEMP/old/atlas" && npm ci --ignore-scripts --no-audit --no-fund) & wait
-          mkdir -p "$RUNNER_TEMP/repos" "$RUNNER_TEMP/work"; ln -s "$PWD" "$RUNNER_TEMP/repos/casxi-build"
-          for k in krepi kalyx kosmo kyto; do git clone -q --no-checkout "https://github.com/casxi-lab/$k.git" "$RUNNER_TEMP/repos/$k" & done; wait
-          export CASXI_REPOS=$RUNNER_TEMP/repos
-          cd atlas && npm run -s diff -- --from rev=origin/main --from-atlas "$RUNNER_TEMP/old/atlas" --to rev=origin/main --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/diff.txt" | head -80
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() }}
-        with:
-          name: a00-t02-entity-diff
-          path: |
-            ${{ runner.temp }}/diff.txt
-            ${{ runner.temp }}/work/*.log
-          retention-days: 5
+          git worktree add -q --detach "$RUNNER_TEMP/new" "origin/$NEW"
+          # The repositories the runner cannot read stand in as empty ones with a main.
+          for r in casxi-lab/kamp casxi-lab/krino casxi-lab/kyklo erthoaers/casxi-cas erthoaers/casxi-system; do
+            d=$RUNNER_TEMP/stand-in/$r.git; git init -q --bare -b main "$d"
+            c=$(git -C "$d" -c user.name=probe -c user.email=probe@invalid commit-tree "$(git -C "$d" hash-object -t tree -w /dev/null)" -m "docs: stand-in"); git -C "$d" update-ref refs/heads/main "$c"
+            git config --global "url.file://$d.insteadOf" "https://github.com/$r.git"
+          done
+          bash .github/probe/rehearse.sh "$RUNNER_TEMP/new/atlas/deploy" "$(git rev-parse "origin/$NEW")" "$RUNNER_TEMP/rehearsal" /dev/shm
+      - if: ${{ always() }}
+        run: tail -30 "$RUNNER_TEMP/rehearsal/server.log"; cat "$RUNNER_TEMP/rehearsal/state/last-failure.log" 2>/dev/null | tail -40 || true
