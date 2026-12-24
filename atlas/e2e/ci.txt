@@ -1,0 +1,133 @@
+# The end-to-end cases CI runs (.github/workflows/e2e.yml: `npm run e2e -- --test-list=e2e/ci.txt`), all on
+# the fixture bundle (scripts/write-fixture-bundle.ts). The same command runs them on this machine.
+#
+# Playwright's test list format, one entry per line, a file being relative to e2e/:
+#   <file>                          every case of the file, at both sizes
+#   <file> › <title>                one case; the title is written out in full (a templated one as it runs)
+#   [desktop] › <file> › <title>    one case at one size ([mobile]: the other)
+#
+# To add a case, write it in a file listed whole, or add its line here; the workflow does not change. A new
+# spec file needs a line of its own. tests/ci/e2e-list.test.ts checks that every line names a case that
+# exists, once, and that every test of every spec file is either listed or named in the comment at the end.
+
+canvas-layers.spec.ts
+entity.spec.ts
+findings-source.spec.ts
+graph.spec.ts
+ledger.spec.ts
+list-hover.spec.ts
+lists.spec.ts
+live.spec.ts
+palette-touch.spec.ts
+palette.spec.ts
+refresh.spec.ts
+roadmap.spec.ts
+smoke.spec.ts
+
+overview.spec.ts › home renders (light)
+overview.spec.ts › home renders (dark)
+overview.spec.ts › home-asof renders (light)
+overview.spec.ts › home-asof renders (dark)
+overview.spec.ts › home-asof-1105 renders (light)
+overview.spec.ts › home-asof-1105 renders (dark)
+overview.spec.ts › home-30d renders (light)
+overview.spec.ts › home-30d renders (dark)
+overview.spec.ts › project-krepi renders (light)
+overview.spec.ts › project-krepi renders (dark)
+overview.spec.ts › project-kalyx renders (light)
+overview.spec.ts › project-kalyx renders (dark)
+overview.spec.ts › version-krepi01 renders (light)
+overview.spec.ts › version-krepi01 renders (dark)
+overview.spec.ts › version-krepi02 renders (light)
+overview.spec.ts › version-krepi02 renders (dark)
+overview.spec.ts › logo draws a stripe per founded project on the first page
+overview.spec.ts › 7-day panel links into the timeline and keeps its view in the URL
+overview.spec.ts › project card opens the project, version and task pages
+overview.spec.ts › as-of day re-evaluates the overview and the version page
+overview.spec.ts › KPI tiles link to exactly the tasks they count
+overview.spec.ts › 总计完成 sums every version of the active projects and lists exactly their tasks
+overview.spec.ts › 总计完成 as of a past day counts that day and its list agrees
+overview.spec.ts › change sections choose their period like the timeline
+
+task.spec.ts › f00t01 renders (light)
+task.spec.ts › f00t01 renders (dark)
+task.spec.ts › f00t03 renders (light)
+task.spec.ts › f00t03 renders (dark)
+task.spec.ts › kalyx-t00 renders (light)
+task.spec.ts › kalyx-t00 renders (dark)
+task.spec.ts › milestone renders (light)
+task.spec.ts › milestone renders (dark)
+task.spec.ts › checkpoint renders (light)
+task.spec.ts › checkpoint renders (dark)
+task.spec.ts › criterion renders (light)
+task.spec.ts › criterion renders (dark)
+task.spec.ts › criterion-open renders (light)
+task.spec.ts › criterion-open renders (dark)
+task.spec.ts › active, blocked and planned tasks say so
+task.spec.ts › milestone, criterion and checkpoint pages link back to tasks
+task.spec.ts › as of a past day the task and milestone pages show that day
+
+timeline.spec.ts › burn-up charts and table (light)
+timeline.spec.ts › burn-up charts and table (dark)
+timeline.spec.ts › compare A → B (light)
+timeline.spec.ts › compare A → B (dark)
+timeline.spec.ts › as-of time travel (light)
+timeline.spec.ts › as-of time travel (dark)
+timeline.spec.ts › presets, brush and URL state
+timeline.spec.ts › as-of control sets the URL and the banner
+timeline.spec.ts › touch: a horizontal drag across the histogram selects a period
+timeline.spec.ts › the 自某事件以来 popover keeps clear of the bottom navigation
+timeline.spec.ts › 开工 and 关闭 count the extractor’s marks; compare counts rows listed closed as 关闭
+
+# Not run by CI: cases written against the real bundle, whose data the fixture bundle does not have. The
+# task that rebuilds the page replaces them, in the same pull request, by cases that are listed above.
+#
+# koine/0.4/A01/T00 (overview, project and version pages)
+#   overview.spec.ts › version-cas05-asof renders (light)
+#   overview.spec.ts › version-cas05-asof renders (dark)
+#   overview.spec.ts › project-kyto renders (light)
+#   overview.spec.ts › project-kyto renders (dark)
+#   overview.spec.ts › project-system renders (light)
+#   overview.spec.ts › project-system renders (dark)
+#   overview.spec.ts › project-kamp renders (light)
+#   overview.spec.ts › project-kamp renders (dark)
+#   overview.spec.ts › project-build renders (light)
+#   overview.spec.ts › project-build renders (dark)
+#   overview.spec.ts › version-kalyx01 renders (light)
+#   overview.spec.ts › version-kalyx01 renders (dark)
+#   overview.spec.ts › version-kosmo01 renders (light)
+#   overview.spec.ts › version-kosmo01 renders (dark)
+#   overview.spec.ts › version-kosmo06 renders (light)
+#   overview.spec.ts › version-kosmo06 renders (dark)
+#   overview.spec.ts › version-kyto02 renders (light)
+#   overview.spec.ts › version-kyto02 renders (dark)
+#   overview.spec.ts › overview shows freshness, project cards, stages and registers
+#   overview.spec.ts › project page shows the version track, current milestones and registers
+#   overview.spec.ts › frozen project names its freeze point and successor
+#   overview.spec.ts › version page: stream filter, relation details, burn-up table and scope filter
+#   overview.spec.ts › future version lists its target-scope items and relations
+#   overview.spec.ts › version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions
+#   overview.spec.ts › project page: state as on the status page, README drift noted
+#   overview.spec.ts › version relations: timing clauses apart, target-scope summaries marked and expandable
+#
+# koine/0.4/A01/T01 (task page, pull request page)
+#   task.spec.ts › f04t08 renders (light)
+#   task.spec.ts › f04t08 renders (dark)
+#   task.spec.ts › f00t04 renders (light)
+#   task.spec.ts › f00t04 renders (dark)
+#   task.spec.ts › kyto-t00 renders (light)
+#   task.spec.ts › kyto-t00 renders (dark)
+#   task.spec.ts › v00t00 renders (light)
+#   task.spec.ts › v00t00 renders (dark)
+#   task.spec.ts › task page answers what a task produced, registered and ticked
+#   task.spec.ts › view state lives in the URL
+#   task.spec.ts › section nav jumps and follows the scroll
+#   task.spec.ts › edge cases render without errors
+#
+# koine/0.4/A01/T02 (timeline, the queue of decisions waiting for the owner, bottom bar on phones)
+#   timeline.spec.ts › default period, cards, feed (light)
+#   timeline.spec.ts › default period, cards, feed (dark)
+#   timeline.spec.ts › summary card filters the feed; grouping; history sheet
+#   timeline.spec.ts › casxi-build PR range
+#   timeline.spec.ts › browser back from an entity restores the feed position
+#   timeline.spec.ts › phone: the feed’s history button has a 44 px touch target
