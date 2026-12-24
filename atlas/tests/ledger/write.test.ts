@@ -1691,6 +1691,30 @@ describe('a decision registered under an id the ledger holds (koine/0.4/A05/T01 
     expect((await submit(two)).code).toBe(0);
     expect(s.server.events.slice(n).map(e => e.subject)).toEqual(['OD-D02']);
   });
+
+  it('found so only when a stale expect has the rest previewed again: exit 1, and those stored before are to be taken out of the file too (batch 1, verification 2 V2-2)', async () => {
+    const s = setup({ effectivity: { koine: '台账' } });
+    await seed(s);
+    for (const number of ['OD-D01', 'OD-D02']) expect((await tool(s, withKoine(s, ['take', 'OD-D', '--write']))).text).toContain(number);
+    const file = path.join(s.koine, 'd.json');
+    const draft = async (argv: string[]) => (JSON.parse((await tool(s, withKoine(s, [...argv, '--json']))).out.join('\n')) as Answer).outcomes![0];
+    const asks = (id: string) => draft(['decision.open', id, '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x']);
+    const [one, stale, two] = [await asks('OD-D01'), await draft(['task.resume', A, '--basis', 'b']), await asks('OD-D02')];
+    const submit = async (...outcomes: unknown[]) => (writeFileSync(file, JSON.stringify({ outcomes })), tool(s, withKoine(s, ['submit', '--draft', file, '--write'])));
+    // as the second is posted, another writer has moved its subject, and the third was stored by the same file sent beside
+    const post = s.server.post.bind(s.server);
+    s.server.post = async events => {
+      if (events[0].type !== 'task.resume') return post(events);
+      s.server.post = post;
+      s.server.inject({ ...stale.event, id: 'other-writer-9', payload: { basis: 'other' }, sig: SIG });
+      s.server.inject({ ...two.event, sig: SIG });
+      return post(events);
+    };
+    const r = await submit(one, stale, two);
+    expect([r.code, r.err.at(-1)], r.text).toEqual([1, 'draft 2 is written already, and nothing was sent after draft 0: take it and those up to 0 out of the file and send the file again']);
+    expect((await submit(stale)).code).toBe(0);
+    expect(s.server.events.slice(-4).map(e => [e.subject, e.id === stale.id])).toEqual([['OD-D01', false], [A, false], ['OD-D02', false], [A, true]]);
+  });
 });
 
 describe('what was refused when posted later says when, and whose event it was (DD-435; koine/0.3/A05/T08 D1 (c), D4)', () => {

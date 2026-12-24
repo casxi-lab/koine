@@ -2800,7 +2800,7 @@ session, and says nothing of the write that answer is about.
      gives the ids outside a worktree, the preview there giving none.) It is stored once at most: one the
      ledger holds by now is refused, by a guard's reading as `id-stored`, which says that it is written and
      at which seq (koine/0.4/A05/T01 D1), else by the server. Of a file with several drafts, take those
-     found out of the file first: at one the ledger holds, the drafts after it are not sent.
+     found out of the file first: at one the ledger holds, the drafts after it are not sent, or none (`id-stored`).
 
   `take` and `flush` are run again: a number taken without an answer goes unused.
 - Answered `internal` (`AgentFailed`; DD-460; koine/0.3/A05/T10 D2). The agent failed on a `submit`
@@ -2826,6 +2826,8 @@ session, and says nothing of the write that answer is about.
   then says itself that it is the same event (`id-stored`, with the seq; koine/0.4/A05/T01 D1). It says so in
   the preview, before anything is sent: exit 0 when that draft is the only one, else exit 1, none of the
   file's drafts being sent, those before it neither; take that one out of the file and send it again.
+  Said when a stale `expect` had the rest previewed again, those before the stale one are stored: the tool
+  names them, to be taken out too.
 - Modes. The effectivity table (read through the agent's reading of main, `effectivity.ts`): a
   project without a row previews only; 影子 and 已回退 write `shadow`, 台账 `ledger`. The tool writes
   events only, never a page. A number taken in a shadow trial is for comparison only, and `fill`

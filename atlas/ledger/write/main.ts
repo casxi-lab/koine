@@ -256,7 +256,7 @@ async function main(deps: WriteDeps): Promise<number> {
 /** How the drafts of a command that got no answer are sent again with the ids they had (DD-427). */
 const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string => args.command !== 'submit' ? 'the same command with `--id <id>`'
   : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})${
-    drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent` : ''}`;
+    drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent, or none of them` : ''}`;
 
 /**
  * Whether nothing is left to write after the preview `a` of the last `n` of `all` drafts: the only one is refused because
