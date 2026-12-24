@@ -12,7 +12,7 @@ defaults:
 env:
   MAIN: 3a547b038e9ead59c05601d441572884ec8c7542
   LEDGER: e7dbf2db9877d7dc4f25bf3655a374d764b52aa4
-  NEW: 1d85e6e42
+  NEW: c68d7d9bc7608082a7fe984c6ad10fd838112911
   LIVE: ecee7a6e985fbeb7abf1e3acb748cd9c810819d1
 
 jobs:
