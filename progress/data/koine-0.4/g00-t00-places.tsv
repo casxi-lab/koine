@@ -2,8 +2,8 @@ no	criterion	path	line	finding	before	after
 1	D1	docs/governance/metadata.md	38	-	引用写法表没有回答号与推进命令两行	各加一行：形状、例、怎样核对
 2	D1	docs/governance/metadata.md	210	DD-286	只写“引用写法由 koine/0.4/G00/T00 定，定下之前不写”	写明列哪些回答、按什么次序、分几轮问完时怎样列；有则写
 3	D1	docs/governance/metadata.md	210	-	共用键表没有列推进命令的键	加可选键 commands：促成这份记录或这一批的推进命令
-4	D1	docs/governance/metadata.md	246	-	没有写这两个键从何时起写、由谁核对	写明自 ADR 合并日的次日起有则写、不回填；形状由门核对，有没有这一条对照台账中签名的回答与命令两种事件，事件种类与门的代码都由 koine/0.4/A02/T00 加，在那之前由审查核对
-5	D1	docs/governance/metadata.md	297	-	批次记录的样例没有这两个键	写明头里另有两行，样例各一条写在新加的“回答与命令的引用”一节
+4	D1	docs/governance/metadata.md	246	-	没有写这两个键从何时起写、由谁核对	写明自 ADR 合并日的次日起有则写、不回填；形状由门核对；签名的回答与命令，门另查台账中有没有验过签的那一条，转录的回答由审查核对回答文件；事件种类与门的代码都由 koine/0.4/A02/T00 加，在那之前由审查核对
+5	D1	docs/governance/metadata.md	297	-	批次记录的样例没有这两个键	写明头里另有两行，样例各一条写在新加的“回答与命令的引用”一节，加在第 327 行之后（“单份记录”一节末尾）
 6	D1	docs/governance/metadata.md	604	-	任务会话与代理要新号都向项目会话要，一次一来一回	写明任务会话要用的号由谁取、怎样取（照征询 B）
 7	D1	docs/governance/metadata.md	616	-	没有写先给出去的号算不算已经用掉	写明算；没用完的还给谁写在“持有者”之后新加的一条
 8	D1	docs/governance/metadata.md	617	-	写任务关闭“不收回”，讲的是租约	写明不收回的是租约；任务手里没用完的号报给项目会话，不作废
@@ -18,7 +18,7 @@ no	criterion	path	line	finding	before	after
 17	D1	docs/governance/tracking.md	114	-	末句写“引用写法由 koine/0.4/G00/T00 定”	改为链接元数据中的写法
 18	D1	templates/task-start.md	2	-	头中没有这两个键	加 answers 与 commands，说明各一句
 19	D1	templates/batch-record.md	2	-	同上	同上
-20	D1	templates/single-record.md	2	-	同上	同上
+20	D1	templates/single-record.md	2	-	同上	同上，另写明等 --complete 写出之后才加（冻结时加了，--complete 会报错）
 21	D1	templates/plan-change-record.md	2	-	同上	同上
 22	D1	tools/skills/koine-record/SKILL.md	11	-	没有写这两个键怎样填	写明何时写；写入命令还不认这两个选项，文件写出之后手工加，重写时要再加，单份记录等 --complete 写出之后才加
 23	D1	tools/skills/koine-record/SKILL.md	26	-	代理起草写占位、由项目会话填	同“持有者”一条改齐
@@ -48,13 +48,13 @@ no	criterion	path	line	finding	before	after
 47	D4	docs/governance/metadata.md	893	DD-276	手写 kyto、kamp、krino、koine 四家	改为照新的一处，不再列名单
 48	D4	docs/governance/metadata.md	810	DD-219	总表没有链深上限的表	加一行
 49	D4	docs/governance/metadata.md	1427	DD-219	没有这类表的小节	加一节，写列与值类型；写明抽取器改读之前以护栏 9 的句子为准，改数时两处在同一个 PR 改
-50	D4	docs/governance/metadata.md	688	DD-276	立项 PR 要填的只写到代码的形状	补上“依赖可跨项目”一列与护栏 9 的链深上限小表
-51	D4	plans/krepi.md	162	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
-52	D4	plans/kalyx.md	87	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
-53	D4	plans/kosmo.md	201	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
-54	D4	plans/kyto.md	190	DD-219	数写在句子里，另写 0.2 关闭时改回 4	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留；说明里写什么时候改回
-55	D4	plans/kamp.md	113	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
-56	D4	plans/krino.md	103	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
-57	D4	plans/koine.md	128	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表，数不变；原句在抽取器改读之前保留
+50	D4	docs/governance/metadata.md	688	DD-276	立项 PR 要填的只写到代码的形状	补上“依赖可跨项目”一列与“护栏”一节末尾的链深上限小表
+51	D4	plans/krepi.md	162	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
+52	D4	plans/kalyx.md	87	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
+53	D4	plans/kosmo.md	201	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
+54	D4	plans/kyto.md	190	DD-219	数写在句子里，另写 0.2 关闭时改回 4	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留；说明里写什么时候改回
+55	D4	plans/kamp.md	113	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
+56	D4	plans/krino.md	103	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
+57	D4	plans/koine.md	128	DD-219	数写在句子里	在“护栏”一节末尾加链深上限的小表（行号指护栏 9 的原句），数不变；原句在抽取器改读之前保留
 58	D4	plans/kyto-0.2.md	121	DD-219	关闭 0.2 时只说改护栏 9 的句子	补上小表同改；kyto 同意之后才改
 59	D4	docs/governance/metadata.md	42	DD-499	没有写旧文字里“仓库名加主分支加提交”的写法怎样读	加一句：已有的照读、成链接，新写的一律用“仓库键@提交”
