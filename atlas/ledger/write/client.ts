@@ -183,7 +183,8 @@ export async function askAgain(o: ClientOptions, request: Record<string, unknown
   for (const [i, s] of RETRY_WAITS.entries()) {
     if (!unread(a)) return a;
     if ((clock() - first) / 1000 + s + REFUSAL_S > RETRY_WITHIN_S) break;
-    d.err(`the ledger agent refused the ${String(request.op)} unread: ${a.code}: ${a.reason}; sent again in ${s} s (${i + 1} of ${RETRY_WAITS.length})`);
+    // Without the code: a script that looks for it in the text is to find it only where it is the answer.
+    d.err(`the ledger agent did not read the ${String(request.op)} yet: ${a.reason}; sent again in ${s} s (${i + 1} of ${RETRY_WAITS.length})`);
     await sleep(s * 1000);
     a = await send(o, request);
     sent++;

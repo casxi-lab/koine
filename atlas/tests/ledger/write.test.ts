@@ -1565,7 +1565,7 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
     const s = setup();
     await seed(s);
     const n = s.server.events.length;
-    const line = (op: string, wait: number, i: number) => `the ledger agent refused the ${op} unread: peer-cwd-timeout: ${WHY}; sent again in ${wait} s (${i} of 5)`;
+    const line = (op: string, wait: number, i: number) => `the ledger agent did not read the ${op} yet: ${WHY}; sent again in ${wait} s (${i} of 5)`;
     const j = await unread(s, [...WAIT, '--json'], 2);
     expect([j.code, j.asked, j.waited], j.text).toEqual([0, ['preview', 'preview', 'preview'], [2, 4]]);
     expect(JSON.parse(j.out.join('\n'))).toMatchObject({ ok: true, outcomes: [{ status: 'preview' }] });
@@ -1578,6 +1578,11 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
     expect([t.code, t.waited], t.text).toEqual([0, [2]]);
     expect(t.out.at(-1)).toMatch(/^DD-01 /);
     expect(s.server.events.slice(n)).toMatchObject([{ type: 'wait.set' }, { type: 'id.lease', subject: 'DD' }]);
+    // a script that looks for the code in what was printed finds it only where it is the answer, not beside a write that
+    // went through, nor beside what a guard refused at last
+    const guarded = await unread(s, ['take', 'KD', '--write'], 1);
+    expect([guarded.code, guarded.waited, guarded.err.some(l => l.startsWith('refused: '))], guarded.text).toEqual([1, [2], true]);
+    for (const r of [j, w, t, guarded]) expect(r.text).not.toContain('peer-cwd');
   });
 
   it('through the agent\'s socket: nothing of a request refused so reaches the agent, and the one sent again is stored once', async () => {
@@ -1613,7 +1618,7 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
       expect([r.code, r.asked.length, r.waited.length], r.text).toEqual([1, 6, 5]);
       expect(r.waited).toEqual(r.waited.toSorted((a, b) => a - b));
       expect(r.waited.reduce((a, b) => a + b)).toBeLessThanOrEqual(60);
-      expect(r.err.filter(l => l !== MODE)).toEqual([...r.waited.map(() => expect.stringContaining('unread: peer-cwd-timeout: ')), `refused: peer-cwd-timeout: ${reason}`]);
+      expect(r.err.filter(l => l !== MODE)).toEqual([...r.waited.map(() => expect.stringContaining('did not read the preview yet: ')), `refused: peer-cwd-timeout: ${reason}`]);
       if (json) expect(JSON.parse(r.out.join('\n'))).toMatchObject({ ok: false, code: 'peer-cwd-timeout', reason });
       else expect(r.out).toEqual([MODE]);
     }

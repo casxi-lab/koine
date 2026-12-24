@@ -182,7 +182,7 @@ export class Agent {
    * A cell text that main as read refuses (a link or a line citation: a record merged a moment ago) has main fetched and
    * read again first, once for the request and outside its turn, so that no other waits for the fetch (DD-546).
    */
-  handle(request: unknown, cwd: string): Promise<Answer> {
+  async handle(request: unknown, cwd: string): Promise<Answer> {
     if (this.turns > 0 && isObj(request) && request.op === 'status') return this.dispatch(request, cwd, true);
     if (!this.d.reread || !this.refusedOnMain(request, cwd)) return this.turn(() => this.dispatch(request, cwd));
     return this.readAgain(this.d.reread).then(stale => this.turn(async () => {
@@ -195,13 +195,18 @@ export class Agent {
     }));
   }
 
-  /** Whether main as read refuses a cell text of the request's drafts, or of those that wait unsigned for its worktree. */
+  /**
+   * Whether main as read refuses a cell text of the request's drafts, or of those that wait unsigned for its worktree. What
+   * is too much for its size or number is not read: the turn refuses it by that, and a text of 500 KB takes seconds here.
+   */
   private refusedOnMain(request: unknown, cwd: string): boolean {
     if (!isObj(request)) return false;
     const where = recognise(cwd, this.d.worktrees, this.d.spec.projects);
     const waiting = where.kind === 'project' ? (this.d.store.project(where.project).queue as Entry[]).flatMap(e => (e.signed ? [] : [e.draft])) : [];
-    const sent = (request.op === 'preview' || request.op === 'submit') && Array.isArray(request.events) ? request.events as unknown[] : [];
-    return [...sent, ...waiting].some(d => isObj(d) && typeof d.type === 'string' && isObj(d.payload)
+    const { batchEvents, eventBytes } = this.d.spec.limits;
+    const events = (request.op === 'preview' || request.op === 'submit') && Array.isArray(request.events) ? request.events as unknown[] : [];
+    const sent = events.length > batchEvents ? [] : events;
+    return [...sent, ...waiting].some(d => isObj(d) && typeof d.type === 'string' && isObj(d.payload) && JSON.stringify(d.payload).length <= eventBytes
       && this.cells({ type: d.type, payload: d.payload }).problems.some(p => p.code !== 'cell-newline'));
   }
 

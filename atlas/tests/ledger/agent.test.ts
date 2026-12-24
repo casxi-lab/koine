@@ -555,6 +555,14 @@ describe('the cell texts are checked on each way a session\'s draft takes, befor
       expect((await submit(s.agent, KOINE, [ask('一行')])).ok).toBe(true);
       expect(s.at.asked).toBe(2);
     });
+    it('a draft over the size of an event, or more drafts than a request takes: refused for that, nothing read or fetched for it', async () => {
+      const s = await behind(() => undefined);
+      for (const way of [preview, submit]) {
+        expect.soft((await way(s.agent, KOINE, [ask(`${LINKS} ${'长'.repeat(16384)}`)])).outcomes).toMatchObject([{ status: 'refused', code: 'form-413' }]);
+        expect.soft(await way(s.agent, KOINE, Array.from({ length: 101 }, () => ask(LINKS)))).toMatchObject({ ok: false, code: 'bad-request' });
+      }
+      expect(s.at.asked).toBe(0);
+    });
     it('main not fetched, or not in time: judged on the main read before, and the reason says so', async () => {
       const failed = await behind(() => 'git fetch: Command failed\nfatal: unable to access');
       expect.soft((await preview(failed.agent, KOINE, [ask(LINKS)])).outcomes![0].reason).toContain(NOT_READ('git fetch: Command failed fatal: unable to access'));
