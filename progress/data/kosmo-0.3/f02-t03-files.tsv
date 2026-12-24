@@ -1,0 +1,50 @@
+path	prs	change	tasks
+framework/math-model/src/presentation.rs	1;2;3	子模块与导出；模块说明里没有节点的字符补“空格”	-
+framework/math-model/src/presentation/from_tree.rs	1	新文件：由运算树造呈现树	-
+framework/math-model/src/presentation/from_tree/tests.rs	1	新文件：映射表、改写清单与负例	-
+framework/math-model/src/presentation/block.rs	2	新文件：只读字符块	-
+framework/math-model/src/presentation/result.rs	2	新文件：值、条件与假设各一棵树	-
+framework/math-model/src/presentation/cells.rs	3	新文件：字符网格	-
+framework/math-model/src/presentation/cells/tests.rs	3	新文件：各种节点、上限与深树	-
+framework/math-model/src/display.rs	2	截短的一步给结果的树用，行为不变	-
+framework/math-model/Cargo.toml	4	特性 call-probes 的注释补两个探针	-
+framework/math-model/src/lib.rs	1;2;3	crate 说明	kosmo/0.3/F03/T00
+framework/math-model/tests/presentation_tree.rs	1	D1：2,906 棵树与点名用例	-
+framework/math-model/tests/character_grids.rs	3	新测试二进制：D3	-
+framework/math-model/tests/data/	3	两份网格期望与说明页的行	kosmo/0.3/F03/T00
+framework/math-kalyx/tests/presented_results.rs	2;3	新测试二进制：D2；D5 的 5 种与 16 种	-
+framework/math-kalyx/tests/read_back.rs	2	各种值的一张表移到 support	-
+framework/math-kalyx/tests/support/	2	两个测试共用的值的表	-
+framework/math-kalyx/src/request_lines.rs	4	两个角色；输入按操作取起始符号	kosmo/0.3/F03/T00
+framework/math-kalyx/src/request_lines/tests.rs	4	角色与起始符号的各例	kosmo/0.3/F03/T00
+framework/math-kalyx/src/runner/tests.rs	4	三种操作的名字	-
+framework/math-kalyx/src/lib.rs	4	导出与说明	kosmo/0.3/F03/T00
+framework/math-kalyx/tests/job_requests.rs	4	三种操作的请求与输出行	-
+framework/math-kalyx/tests/typed_lines.rs	4	操作数表与输入的起始符号	-
+framework/jobs/src/request.rs	4	Ask、Refine、Ineq	-
+framework/scratchpad/src/scratchpad.rs	4	准备请求时按操作读输入	kosmo/0.3/F03/T00
+framework/scratchpad/src/scratchpad/tests.rs	4	上一行的各例	kosmo/0.3/F03/T00
+framework/scratchpad/src/lib.rs	4	说明	-
+desktop/kosmo/src/terminal.rs	4	先写块再写行；画法	-
+desktop/kosmo/src/output.rs	4	一份结果的块与行	kosmo/0.3/F03/T00
+desktop/kosmo/src/command.rs	4	三个命令	-
+desktop/kosmo/src/lib.rs	4	选项、用法与 run 的参数	-
+desktop/kosmo/tests/result_call_relations.rs	4	新测试二进制：D6 的调用关系	-
+desktop/kosmo/tests/terminal.rs	4	run 的参数；D4 的各例；有二维结构的期望	-
+desktop/kosmo/tests/session.rs	4	同上；D6 的会话脚本	-
+desktop/kosmo/tests/typed_functions.rs	4	同上；D5 的两种	-
+desktop/kosmo/tests/structured_results.rs	4	同上；与计算器逐行比时只比线性的各行	-
+desktop/kosmo/tests/frontend_key_meaning.rs	4	run 的参数	-
+desktop/kosmo/tests/arguments.rs	4	--unicode 与用法	-
+desktop/kosmo/tests/data/	4	会话脚本的输入与两份期望；旧期望加块	-
+CONTRIBUTING.md	4	两个探针与它们的个数；新的调用关系测试进两份名单	kosmo/0.3/F02/T02
+README.md	4	终端的例子	kosmo/0.3/F02/T02;kosmo/0.3/F03/T00
+docs/architecture.md	1;2;3;4	“Presentation tree”一节写变换与结果；新加“Character grid”；组件表三行	kosmo/0.3/F02/T02;kosmo/0.3/F03/T00;kosmo/0.3/F01/T03
+docs/features/desktop/line-mode-terminal.md	4	二维块、选项、三个命令与测试名	-
+docs/features/math/presentation-tree.md	2;3	新文件：呈现树与网格的编号要求，每条列出测试名	-
+docs/features/math/formula-conversion.md	2;4	PR 2：读回一节写明只用于复用，显示走只读字符块；PR 4：操作数表与起始符号一行的说明加三种操作；行名与测试名不动	kosmo/0.3/F03/T00;kosmo/0.3/F01/T03
+docs/features/framework/job-layer.md	4	三种操作	-
+docs/features/framework/scratchpad.md	4	输入按操作读	kosmo/0.3/F03/T00
+docs/requirements/typed-values.md	4	三种操作	kosmo/0.3/F03/T00
+docs/scope.md	2;4	链到呈现树的功能页；终端的二维结果	kosmo/0.3/F02/T02;kosmo/0.3/F03/T00
+xtask/std-paths.toml	1;2;3	设备 crate 新用到 std 路径时加行；尽量只用 core 与 alloc	kosmo/0.3/F03/T00
