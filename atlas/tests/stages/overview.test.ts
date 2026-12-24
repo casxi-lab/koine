@@ -68,10 +68,10 @@ class Files extends Map<string, string> {
   }
 }
 
-/** The overview's judgments on `files` (`switched`: the projects the ledger effectivity table switches): [line, code, message]. */
-function judge(files: ReadonlyMap<string, string>, switched: ReadonlySet<string> = new Set()): [number | undefined, string, string][] {
+/** The overview's judgments on `files` (`switched`: the projects the ledger effectivity table switches; `effective`: the stage each row of it gives): [line, code, message]. */
+function judge(files: ReadonlyMap<string, string>, switched: ReadonlySet<string> = new Set(), effective?: ReadonlyMap<string, string>): [number | undefined, string, string][] {
   const out: [number | undefined, string, string][] = [];
-  checkOverview(files, (code, message, at) => out.push([at.line, code, message]), switched);
+  checkOverview(files, (code, message, at) => out.push([at.line, code, message]), switched, effective);
   return out;
 }
 const messages = (files: ReadonlyMap<string, string>) => judge(files).map(([, , m]) => m);
@@ -293,5 +293,30 @@ describe('the one reading of the overview (0.2 DD-148, DD-150)', () => {
     // A switched project's row still names its status page (the pointer page) first.
     f.replace(README, '[koine 0.1 状态](projects/koine-0.1.md)', '[koine 计划](../plans/koine-0.1.md)');
     expect(judge(f, new Set(['koine']))).toEqual([[8, 'readme-record-link', 'progress/README.md: the first link of the record cell of koine is not a stage status page progress/projects/<project>-<stage>.md with the stage plan plans/<project>-<stage>.md']]);
+  });
+
+  // 0.3's DD-451: an instantiation that changes the effectivity table and not the overview, or the reverse, was said by nothing.
+  it('the first link names the stage the ledger effectivity table gives, whatever its state; a project without a row is not judged', () => {
+    const table = '| Project | 状态 | 工作状态 | 日期 | 继任 | 仓库 | 当前权威记录 |\n| --- | --- | --- | --- | --- | --- | --- |\n'
+      + '| casξ · kosmo | 进行 | IN PROGRESS | 2026-11-08 | — | kosmo | [kosmo 0.1 状态](projects/kosmo-0.1.md) |\n'
+      + '| casξ · koine | 进行 | 见台账 | 2026-11-17 | — | koine | [koine 0.1 状态](projects/koine-0.1.md) |\n';
+    const f = new Files();
+    f.set(README, `# 进度总览\n\n## 项目\n\n${table}`);
+    // koine is in 台账, kosmo in 影子 (the states are not the function's: every row gives its stage)
+    const of = (koine: string, kosmo: string) => judge(f, new Set(['koine']), new Map([['koine', koine], ['kosmo', kosmo]]));
+    const said = (project: string, page: string, stage: string) => `progress/README.md: the first link of the record cell of ${project} is progress/projects/${page}.md, `
+      + `but the ledger effectivity table (docs/governance/tracking.md, 台账生效表) gives stage ${stage}: an instantiation changes both in one pull request`;
+    expect(of('0.1', '0.1')).toEqual([]);
+    expect(of('0.2', '0.1')).toEqual([[8, 'readme-record-stage', said('koine', 'koine-0.1', '0.2')]]);
+    expect(of('0.1', '0.2')).toEqual([[7, 'readme-record-stage', said('kosmo', 'kosmo-0.1', '0.2')]]);
+    expect(judge(f, new Set(['koine']), new Map([['kyto', '0.2']]))).toEqual([]);
+    // the page of another project; then no status page at all, which readme-record-link says alone
+    f.replace(README, '[koine 0.1 状态](projects/koine-0.1.md)', '[kosmo 0.1 状态](projects/kosmo-0.1.md)');
+    expect(of('0.1', '0.1')).toEqual([[8, 'readme-record-stage', said('koine', 'kosmo-0.1', '0.1')]]);
+    f.replace(README, '见台账 | 2026-11-17 | — | koine | [kosmo 0.1 状态](projects/kosmo-0.1.md)', '见台账 | 2026-11-17 | — | koine | [koine 计划](../plans/koine-0.1.md)');
+    expect(of('0.2', '0.1').map(([line, code]) => [line, code])).toEqual([[8, 'readme-record-link']]);
+    // a row that is not in progress is not judged
+    f.replace(README, '| casξ · kosmo | 进行 | IN PROGRESS |', '| casξ · kosmo | 归档 | — |');
+    expect(of('0.1', '0.2').map(([line, code]) => [line, code])).toEqual([[8, 'readme-record-link']]);
   });
 });

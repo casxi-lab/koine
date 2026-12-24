@@ -20,6 +20,9 @@
 // (koine/0.3/A05/T07 D1 (d), D5; 0.3's DD-417, DD-409): the export read another plan than the commit (a plan change since,
 // a cancelled task with events), so its stage-status-undefined, stage-status-cancelled and join-status-unknown are info;
 // on a page without the mark, a page in git of a project not switched and the page a rollback renders back, as before.
+// What else the bundle takes from the plan and the files of the commit read then (0.3's DD-428, DD-429): such a cancelled
+// task is CANCELLED and not counted, its ledger mark kept; an 承接任务 the T56 lists is defined; a record the export
+// says a decision is recorded in, which the commit does not have, is info.
 
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +32,7 @@ import type { Answer } from '../../ledger/agent/agent.ts';
 import { KoineMain } from '../../ledger/agent/koine-main.ts';
 import { localAgent } from '../../ledger/write/local.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
-import type { Core, OwnerDecision } from '../../shared/model.ts';
+import type { Core, OwnerDecision, Task } from '../../shared/model.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { withTableSpec } from '../../extractor/lib/spec.ts';
 import { gitReplayIO } from '../../extractor/timeline.ts';
@@ -38,7 +41,7 @@ import type { EventDraft } from '../lib/ledger-branch.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
 import { prepare } from '../../ledger/rollback/main.ts';
 import { spec } from './agent-fixture.ts';
-import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, TS } from './fixture-read.ts';
+import { CLOSE, CLOSE_TEXT, closeEvents, koinePlan, planView, planWithG00T05, ReadRepo, sinceCutover, TS } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
 
@@ -122,9 +125,9 @@ const afterCutover = (c: string, more: EventDraft[] = []): EventDraft[] => [
   ...more,
 ];
 /** A finding the ledger registered on koine 0.3 after the cutover, with the cells given. */
-const finding = (id: string, cells: { origin?: string; text?: string }): EventDraft => ({
+const finding = (id: string, cells: { origin?: string; text?: string; assignees?: string[] }): EventDraft => ({
   type: 'finding.open', project: 'koine', subject: id, mode: 'ledger',
-  payload: { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: cells.origin ?? '`koine/0.3/A05/T01` 批 2（koine#2，合并前登记）', text: cells.text ?? '样例', suggestion: '样例', assignees: [] },
+  payload: { stage: 'koine/0.3', date: '2026-12-08', severity: '中', origin: cells.origin ?? '`koine/0.3/A05/T01` 批 2（koine#2，合并前登记）', text: cells.text ?? '样例', suggestion: '样例', assignees: cells.assignees ?? [] },
 });
 
 describe('the cell texts the export writes into the rendered page (DD-407; koine/0.3/A05/T06 D1 (d), D4)', () => {
@@ -276,7 +279,13 @@ describe('the milestone and task tables the export writes into the rendered page
     // DD-409: the row of a cancelled task with events, which T56 lists, is info on that page (koine/0.3/A05/T07 D5; an
     // error before it); the cancelled task without events has no row, so nothing is said of it
     const cancelled = core.diagnostics.filter(d => d.code === 'stage-status-cancelled' && d.src?.path === RENDERED);
-    expect(cancelled.map(d => [d.level, d.message.replace(/^\S+:\d+: /, '').includes(started), d.message.includes(idle)])).toEqual([['info', true, false]]);
+    expect.soft(cancelled.map(d => [d.level, d.message.replace(/^\S+:\d+: /, '').includes(started), d.message.includes(idle)])).toEqual([['info', true, false]]);
+    // 0.3's DD-428: the bundle takes the plan's word for both, not the row's and T56's IN PROGRESS: out of the slots and
+    // the counts; what the ledger holds of the started one stays on it
+    const task = (id: string) => core.entities.find((e): e is Task => e.kind === 'task' && e.id === id)!;
+    expect.soft([started, idle].map(id => [task(id).work, task(id).result, task(id).active])).toEqual([['CANCELLED', 'NOT RUN', undefined], ['CANCELLED', 'NOT RUN', undefined]]);
+    expect.soft(task(started).ledger?.seq).toBeGreaterThan(0);
+    expect(core.entities.find(e => e.id === 'koine@0.3')).toMatchObject({ counts: { total: 4 }, cancelled: 2 });
   });
 
   it('without the mark (an export before it), a milestone row the T56 beside it does not give is info, not an error (design row 18)', LIMIT, async () => {
@@ -431,6 +440,38 @@ describe('a row of the rendered page with the mark that the plan of the commit r
     expect.soft([marks(page).length, rowsOf(page, started).length, tasksOf(x).has(started)]).toEqual([1, 1, true]);
     const after = offPlan(await bundle(x, m1), started);
     expect([before, after]).toEqual([[['info', 'stage-status-cancelled']], [['info', 'stage-status-cancelled']]]);
+  });
+
+  it('DD-429: a finding assigned to a task a plan change adds, the export having read that plan and the run the commit before it, is no finding-assignee-unknown; one assigned to a task neither lists is', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const m1 = x.merge({ 'plans/koine-0.3.md': planWithG00T05() });
+    const [added, none] = ['koine/0.3/G00/T05', 'koine/0.3/G00/T09'];
+    await x.exportAt(a, afterCutover(c, [finding('DD-290', { assignees: [added] }), finding('DD-291', { assignees: [none] })]), { view: await planView(x.work, m1) });
+    const page = x.git('show', `ledger:${RENDERED}`);
+    expect.soft([page.split('\n').filter(l => l.startsWith('| DD-290 |') && l.endsWith(`| \`${added}\` |`)).length, tasksOf(x).has(added), tasksOf(x).has(none)]).toEqual([1, true, false]);
+    const unknown = (await bundle(x, c)).diagnostics.filter(d => d.code === 'finding-assignee-unknown');
+    expect(unknown.map(d => [d.level, d.src?.path, d.message.replace(/^\S+:\d+: /, '')])).toEqual([['error', RENDERED, `承接任务 of DD-291 names the undefined task ${none}`]]);
+  });
+
+  it('DD-429: a decision the export says is recorded in a record the commit read does not have yet is info, not a warning, and nothing on the commit that has it', LIMIT, async () => {
+    const x = repo();
+    const a = x.git('rev-parse', 'HEAD').trim();
+    const c = x.cutover('koine');
+    const record = 'progress/history/koine/2026-12-08-a05-t01-decision.md';
+    const m1 = x.merge({ [record]: '---\nkind: decision\ndate: 2026-12-08\ntask: koine/0.3/A05/T01\nresolves: [OD-D291]\n---\n\n# 决定记录：koine/0.3/A05/T01\n' });
+    // the reconciler has read the record on main: T57's recorded_in, and the 记入 cell of the rendered page
+    const recordedIn = (d: string) => (d === 'OD-D291' ? record : undefined);
+    await x.exportAt(a, sinceCutover(c), { view: { ...(await planView(x.work, m1)), recordedIn, render: exportRenderer(() => ({ spec, names: t => TS.names(t), recordedIn })) } });
+    expect.soft(x.git('show', 'ledger:snapshot/koine-0.3/decisions.tsv').split('\n').filter(l => l.startsWith('OD-D291\t') && l.includes(record))).toHaveLength(1);
+    const read = async (rev: string) => {
+      const core = await bundle(x, rev);
+      const od = core.entities.find(e => e.id === 'OD-D291') as OwnerDecision;
+      return { decidedBy: od.decidedBy, said: core.diagnostics.filter(d => d.code === 'join-dangling-ref' && d.message.includes(record)).map(d => [d.level, d.message.replace(/^(\S+: \d+ \S+) .*$/, '$1')]) };
+    };
+    expect.soft(await read(c)).toEqual({ decidedBy: [record], said: [['info', 'owner-decision.decidedBy: 1 records']] });
+    expect(await read(m1)).toEqual({ decidedBy: [record], said: [] });
   });
 
   it('a milestone a plan change adds, the T56 of the same export listing a task of it, is read as its task is: its row is info too (the reading batch 1 settles for milestone rows; a milestone row whose tasks T56 lists none of: tests/stages/ledger-read.test.ts)', LIMIT, async () => {
