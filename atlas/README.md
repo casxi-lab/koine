@@ -2129,10 +2129,7 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   for another; a shard's times add up to no more than the Duration vitest prints times the workers)
   and the runs together (they read the same files, and their heads have the same
   test files, paths and contents); and check that each row of the table is the median of its file's
-  times, as a second reading of the same logs gives it. The table in place was taken otherwise, on a
-  runner of two cores with one worker a shard, each file from the log times of its result lines. It
-  only divides the files among the shards, for which it still serves; the next refresh replaces the
-  whole of it. A new table moves files between shards:
+  times, as a second reading of the same logs gives it. A new table moves files between shards:
   run the workflow twice and compare the shards' seconds (each vitest job's timings step) with those
   of the runs it is taken from.
 - When to refresh, and who: the koine project session reads the push runs of `main`. It refreshes
