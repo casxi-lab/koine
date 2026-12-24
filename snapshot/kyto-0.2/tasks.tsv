@@ -1,5 +1,5 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
-kyto/0.2/E00/T00	IN PROGRESS	NOT RUN	生效	2	ready	2	-	-	-	是	D1	-	12082
+kyto/0.2/E00/T00	IN PROGRESS	NOT RUN	生效	2	recording	2	-	-	-	是	D1	-	12083
 kyto/0.2/E00/T01	COMPLETE	PASS	生效	3	ready	2	-	-	-	否	D1;D2;D3;D4;D5	-	11883
 kyto/0.2/E00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyto/0.2/E00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
