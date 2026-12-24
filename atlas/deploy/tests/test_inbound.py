@@ -37,7 +37,7 @@ from .test_ledger import LEDGER_TOKEN, TASK, ev, open_ledger_on
 from .test_live import Memory, times_out
 
 LIMIT = 10  # seconds for anything awaited here; reached only by a failure
-SECRET = "s" * 40
+HOOKS_KEY = "s" * 40
 REPO, OTHER = "example/one", "example/two"
 USER = {"X-authentik-username": "owner"}
 A, B, C, D = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
@@ -139,7 +139,7 @@ class Answer(NamedTuple):
     value: object
 
 
-def signed(body, secret=SECRET):
+def signed(body, secret=HOOKS_KEY):
     return "sha256=" + hmac.new(secret.encode(), body, "sha256").hexdigest()
 
 
@@ -151,7 +151,7 @@ def drain(semaphore):
 class Served:
     """The listeners with a run table, on free ports, serving until stop()."""
 
-    def __init__(self, root, ledger=None, secret=SECRET, repos=(REPO, OTHER), waiter=None, **options):
+    def __init__(self, root, ledger=None, secret=HOOKS_KEY, repos=(REPO, OTHER), waiter=None, **options):
         root = Path(root)
         (root / "site").mkdir(exist_ok=True)
         (root / "site" / "index.html").write_text("<!doctype html><title>atlas</title>")
@@ -201,7 +201,7 @@ class Served:
         finally:
             c.close()
 
-    def headers(self, event, body, ident=None, secret=SECRET):
+    def headers(self, event, body, ident=None, secret=HOOKS_KEY):
         return {"X-GitHub-Event": event, "X-GitHub-Delivery": ident or str(uuid.uuid4()),
                 "X-Hub-Signature-256": signed(body, secret), "Content-Type": "application/json"}
 
@@ -518,18 +518,19 @@ class Starting(InboundCase):
             got["held"] = waiting.wait(LIMIT)
 
         with mock.patch.object(I, "Runs", lambda *a, **kw: real(*a, wait_hook=waiting.set, **kw)):
-            line = self.serve(beside, hooks_secret_file=self.option_file("hooks", SECRET), hooks_repos=REPO)
+            line = self.serve(beside, hooks_secret_file=self.option_file("hooks", HOOKS_KEY), hooks_repos=REPO)
         got["thread"].join(LIMIT)
         self.assertIn(", hooks on 127.0.0.1:", line)
         self.assertEqual((got["ping"], got["held"], got["rows"]["rows"]), (202, True, []))
 
     def test_refused_options(self):
-        good = self.option_file("hooks", SECRET)
+        good = self.option_file("hooks", HOOKS_KEY)
         with mock.patch.object(server, "open_ledger", lambda *a, **kw: (Memory(), LEDGER_TOKEN)):
             for name, options in (
                     ("short", {"hooks_secret_file": self.option_file("short", "s" * 31), "hooks_repos": REPO}),
                     ("the upload token", {"hooks_secret_file": self.token, "hooks_repos": REPO}),
-                    ("the ledger token", {"hooks_secret_file": self.option_file("same", LEDGER_TOKEN), "hooks_repos": REPO}),
+                    ("the ledger token", {"hooks_secret_file": self.option_file("same", LEDGER_TOKEN),
+                                          "hooks_repos": REPO}),
                     ("no list", {"hooks_secret_file": good}),
                     ("an empty list", {"hooks_secret_file": good, "hooks_repos": ""}),
                     ("no owner", {"hooks_repos": "one"}), ("a gap", {"hooks_repos": f"{REPO},,{OTHER}"})):
