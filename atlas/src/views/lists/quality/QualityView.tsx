@@ -7,7 +7,7 @@
 // - 未解析引用: ids named in entity fields that are not entities, grouped by namespace with the
 //   likely reason, each with the entities that name it.
 // - 台账诊断: the six items of the ledger group (shared/ledger-quality.ts; koine/0.3/A05/T02 D3), each with its
-//   diagnostics.
+//   diagnostics, under a line saying which export the periodic review read.
 
 import { ChevronRight, CircleAlert, FileWarning, Info, Link2Off, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -35,8 +35,8 @@ import { FilterBar, SearchField, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
 import { VirtualList, VirtualTable, type Column, type ListItem } from '../virtual';
 import {
-  CODE_LABEL, CONF_LABEL, CONF_ORDER, fieldConfidence, groupDiagnostics, ledgerGroups, LEVEL_LABEL, LEVEL_ORDER, summarizeNamespaces,
-  unresolvedRefs, weakFields, type CodeGroup, type Confidence, type UnresolvedRef,
+  CODE_LABEL, CONF_LABEL, CONF_ORDER, fieldConfidence, groupDiagnostics, ledgerGroups, LEVEL_LABEL, LEVEL_ORDER, reviewLine,
+  summarizeNamespaces, unresolvedRefs, weakFields, type CodeGroup, type Confidence, type UnresolvedRef,
 } from './model';
 
 type Sec = 'diagnostics' | 'records' | 'refs' | 'ledger';
@@ -127,7 +127,7 @@ export default function QualityView() {
       {sec === 'diagnostics' && <DiagnosticsSection />}
       {sec === 'records' && <RecordsSection records={records} />}
       {sec === 'refs' && <RefsSection refs={refs} />}
-      {sec === 'ledger' && <LedgerSection groups={ledger} />}
+      {sec === 'ledger' && <LedgerSection groups={ledger} review={reviewLine(atlas.core)} />}
     </div>
   );
 }
@@ -224,9 +224,10 @@ function DiagnosticsSection() {
 // ------------------------------------------------------------------------------------------------
 // The ledger (koine/0.3/A05/T02 D3; ADR-0076 decision 15): the six items of its group, each with its diagnostics.
 
-function LedgerSection({ groups }: { groups: ReturnType<typeof ledgerGroups> }) {
+function LedgerSection({ groups, review }: { groups: ReturnType<typeof ledgerGroups>; review: string }) {
   return (
     <section className="flex min-w-0 flex-col gap-2" aria-label="台账诊断" data-testid="ledger-quality">
+      <div className="text-xs text-ink-2" data-testid="ledger-review">{review}</div>
       <div className="text-xs text-ink-3">
         对账不符取对账器的自检与定时复核（数据包中的同码诊断），其余五项由提取器读台账的导出得出；项目切换到台账之前只有影子差异可能有诊断。
       </div>

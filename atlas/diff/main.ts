@@ -15,6 +15,9 @@
 // `--from-atlas <dir>` or `--to-atlas <dir>` names the atlas/ directory of another checkout (with its
 // node_modules) whose extractor extracts that side instead of this one's: the same koine read by the
 // extractor of main and of a branch is the before and after of a change to the extractor.
+// Both sides read the ledger at one export, not later than the base of the two commits (diff/ledger.ts;
+// 0.3's DD-412), so that what the ledger recorded since is not taken for the branch's; the first line on
+// standard error says which.
 // The extractor's exit code 1 (error diagnostics) still gives a bundle and is compared; no bundle
 // (casxi-build not read, a usage error) ends the command. One line per extraction on standard error.
 //
@@ -39,6 +42,7 @@ import { parseArgs } from 'node:util';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { isCore, NoBundleError, otherFailure, readBundleFile, type QueryRun } from '../query/main.ts';
 import { differs, diffBundles, formatDiff } from './compare.ts';
+import { ledgerPin } from './ledger.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
@@ -174,11 +178,14 @@ async function runDiff(argv: readonly string[], env: NodeJS.ProcessEnv): Promise
     return { code: 2, stdout: '', stderr: `${e.message}\n${USAGE}\n` };
   }
   const stderr: string[] = [];
+  const pin = await ledgerPin(opts.from, opts.to, env);
+  if (pin) stderr.push(pin.line);
+  const sideEnv = pin?.sha ? { ...env, ATLAS_LEDGER_REF: pin.sha } : env;
   const bundleDir = async (name: 'from' | 'to', side: Side, atlas: string | undefined): Promise<string | QueryRun> => {
     if (side.kind === 'data') return side.dir;
     const out = join(opts.work!, name, 'data'), log = join(opts.work!, `${name}.log`);
     mkdirSync(out, { recursive: true });
-    const code = await extractInChild(syncArgs(side, out), env, log, atlas ?? ATLAS);
+    const code = await extractInChild(syncArgs(side, out), sideEnv, log, atlas ?? ATLAS);
     stderr.push(`${name}: ${side.label} extracted${atlas ? ` by the extractor of ${atlas}` : ''} into ${out} (exit ${code}; log ${log})`);
     if ((code !== 0 && code !== 1) || !existsSync(join(out, 'core.json'))) {
       return { code: 2, stdout: '', stderr: `${stderr.join('\n')}\n${name}: ${side.label} gave no bundle; see ${log}\n` };
