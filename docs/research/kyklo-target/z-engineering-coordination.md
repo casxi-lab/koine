@@ -1,13 +1,13 @@
 ---
 kind: research
 date: 2026-12-23
-baseline: [koine@7e52ff95, kyklo@7c134e1, kamp@87dc2ad, kosmo@611f599, kalyx@afd337d, krepi@d9b5256, krino@85475c1, kyto@c454a92, koine@99a8b048, koine@799df94e]
+baseline: [koine@7e52ff95, kyklo@7c134e1, kamp@87dc2ad, kosmo@611f599, kalyx@afd337d, krepi@d9b5256, krino@85475c1, kyto@c454a92, koine@99a8b048, koine@799df94e, koine@9884a2e87]
 codes: [Z01, Z02, Z03, Z04, Z05, Z06, Z07, Z08, Z09, Z10, Z11]
 ---
 
 # kyklo 目标域 Z：工程、验证与外部协调
 
-整理日期：2026-12-23（America/Los_Angeles）。快照提交：koine@7e52ff95、kyklo@7c134e1、kamp@87dc2ad、kosmo@611f599、kalyx@afd337d、krepi@d9b5256、krino@85475c1、kyto@c454a92、koine@99a8b048、koine@799df94e。本文展开 [kyklo 目标全集](../../../plans/kyklo-target-scope.md) 中 Z 域的代码 Z01 至 Z11，每个代码一节，照 [十项模板](../kyklo-target-foundations.md#十项模板与样板) 写。本文是候选研究，不分配任务编号，也不代表任何条目已被采纳、已经做出或验收；与立项 ADR 或目标全集不一致时，以那两份为准。代码的名称、归属与版本落点以目标全集的 [代码目录](../../../plans/kyklo-target-scope.md#代码目录) 为准，下文称“目录”；共用的定义、规则与算例以 [共用约定与基础](../kyklo-target-foundations.md) 为准，下文称“基础页”。后来的事实另引 koine@99a8b048（2026-12-23T13:40Z）。
+整理日期：2026-12-23（America/Los_Angeles）。快照提交：koine@7e52ff95、kyklo@7c134e1、kamp@87dc2ad、kosmo@611f599、kalyx@afd337d、krepi@d9b5256、krino@85475c1、kyto@c454a92、koine@99a8b048、koine@799df94e、koine@9884a2e87。本文展开 [kyklo 目标全集](../../../plans/kyklo-target-scope.md) 中 Z 域的代码 Z01 至 Z11，每个代码一节，照 [十项模板](../kyklo-target-foundations.md#十项模板与样板) 写。本文是候选研究，不分配任务编号，也不代表任何条目已被采纳、已经做出或验收；与立项 ADR 或目标全集不一致时，以那两份为准。代码的名称、归属与版本落点以目标全集的 [代码目录](../../../plans/kyklo-target-scope.md#代码目录) 为准，下文称“目录”；共用的定义、规则与算例以 [共用约定与基础](../kyklo-target-foundations.md) 为准，下文称“基础页”。后来的事实另引 koine@99a8b048（2026-12-23T13:40Z）。
 
 读法：
 
@@ -901,7 +901,7 @@ status      registered | measured | void
 | kosmo 0.4 实例化；协议在 `v0.4.0-dev.1` 冻结（`koine@7e52ff95:plans/kosmo-target-scope.md:493`「协议 v0 在此冻结」） | kosmo 的项目会话 | KO-02、KO-03、KO-04 里单个区域的一半、KO-14 | KO-02 收；KO-03 改成这样；KO-04、KO-14 见下表 | 冻结后只能以新的对象版本追加 |
 | 分界 ADR 合入，在 kalyx 0.7 实例化之前 | kamp 起草；四方会签（`koine@7e52ff95:docs/architecture/interfaces.md:73`「kalyx 0.7 实例化之前的内核与交互分界 ADR（kalyx、kosmo、kamp、kyklo）」） | 请求 R06 至 R09、R13；KO-16、KO-18；kyklo 一侧的条目，见下；补充第 1、2、3、5、10、12 条，见下 | R06 至 R09 负责人 2026-12-24 已答“收”，已进 kalyx 的计划，做在哪一版没有定；其余等待。稿子 2026-12-23 已送会签，kalyx、kosmo 与 kyklo 的意见都到了；到 2026-12-24，kamp 还没有开始改稿 | kalyx 0.7 不能实例化；拖久了由 kalyx 单方面定入口 |
 | kosmo 0.5 实例化 | kosmo 的项目会话 | KO-01；KO-05、KO-06、KO-07；KO-12 里 kosmo 自己改绑定的一半；KO-04 的联动与跨进程部分 | KO-01、KO-12 收；其余等待 | 等下一版；文档级撤销只剩本地撤销 |
-| kosmo 结构化数学版实例化，它要「两仓立项」（`koine@7e52ff95:plans/kosmo-target-scope.md:593`） | kosmo 的项目会话 | kyklo 已立项（ADR-NNNN 做到）；几何区域数据的初稿（N08） | 初稿由 0.1 交，还没有做 | 坐标平面与几何视图一起推迟；kyklo 继续用临时视口 |
+| kosmo 结构化数学版实例化；其中的几何视图要 kyklo 已立项（`koine@9884a2e87:plans/kosmo-target-scope.md:597`） | kosmo 的项目会话 | kyklo 已立项（ADR-NNNN 做到）；几何区域数据的初稿（N08） | 初稿由 0.1 交，还没有做 | 只有几何视图移到后面的版本，坐标平面照做（负责人 2026-12-24 定，OD-U158） |
 | kalyx 0.5 实例化 | kalyx 的项目会话 | 请求 R04、R05 | 等待，对方只给了初步看法 | 走对方的计划变更；包络只画曲线族 |
 | kalyx 0.6 实例化 | 同上 | 请求 R07 里用到编译求值的一半 | 等待，对方建议那时定 | 近似帧只能逐个调用 |
 | kalyx 0.7 实例化 | 同上 | 请求 R10 至 R12、R14 至 R23 与 R24 的其余；补充第 6、7、8、11 条 | 等待；kalyx 写明请求第 15 至 27 条与这四条补充都留到那时逐条定 | 走对方的计划变更；照各条的退路做 |
