@@ -3,6 +3,7 @@ deterministic tarball and refusal to upload an invalid bundle, against a local s
 
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -163,9 +164,9 @@ class FakeGenerator(Pusher):
     """Stands in for the atlas checkout and its extractor: writes a small bundle that
     names the mirrored heads, as the extractor does."""
 
-    def __init__(self, *args, corrupt=False, failing=0, **kw):
+    def __init__(self, *args, corrupt=False, failing=0, refusing=0, **kw):
         super().__init__(*args, **kw)
-        self.generated, self.prepared, self.corrupt, self.failing = [], [], corrupt, failing
+        self.generated, self.prepared, self.corrupt, self.failing, self.refusing = [], [], corrupt, failing, refusing
         self.reviews = []  # the review file each generation was given
 
     def volume_mounted(self):
@@ -183,6 +184,10 @@ class FakeGenerator(Pusher):
             script = "import sys; print('TypeError: Cannot read properties of undefined', file=sys.stderr); " \
                      "[print(f'    at frame{i}', file=sys.stderr) for i in range(8)]; sys.exit(1)"
             self.run_cmd([sys.executable, "-c", script])
+        if self.refusing:
+            # A usage error of the extractor (sync returns 2).
+            self.refusing -= 1
+            self.run_cmd([sys.executable, "-c", "import sys; print('--ledger-review f: not JSON', file=sys.stderr); sys.exit(2)"])
         repos = self.state / "repos"
         heads = {d.name: git("rev-parse", "refs/remotes/origin/main", cwd=d) for d in sorted(repos.iterdir())}
         self.generated.append(heads)
@@ -421,8 +426,9 @@ class EndToEndTest(unittest.TestCase):
         p.run_review = review
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual(seen, [first, True], out.getvalue())
-        # While it ran the generator's checkout was left alone; the result went up when it ended.
-        self.assertEqual(p.reviews, [None, None, self.state / "review" / "review.json"])
+        # While it ran the generator's checkout was left alone; the result went up when it ended. (Three generations, or
+        # four when a look came between the two pushes.)
+        self.assertEqual((p.reviews[:2], p.reviews[-1]), ([None, None], self.state / "review" / "review.json"))
         self.assertEqual(p.prepared, [COMMIT, COMMIT])
         self.assertEqual(self.review_json("state.json")["ledger"], None)  # what it was given, not what came after
 
@@ -542,8 +548,52 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual((p.ran, p.reviews), ([], [result]))
 
+    def test_a_result_the_extractor_refuses_is_dropped(self):
+        # Another generator than the one that wrote it may refuse it, or the file is damaged, and the next review may be
+        # 3 hours away: the site goes on without it at once, and the review runs in the same run.
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        result = self.state / "review" / "review.json"
+        result.write_text("{")
+        clock.t += 60
+        head = self.push("build two")
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock, refusing=1)
+        seen = []
+        run_review = p.run_review
+        p.run_review = lambda *a: (seen.append((self.served_head(), self.last_push()["review"], result.exists())), run_review(*a))[1]
+        self.assertEqual(p.run(), 0, out.getvalue())
+        self.assertRegex(out.getvalue(), "refused the kept result of the review; generating without it: .*--ledger-review f: not JSON")
+        self.assertEqual(seen, [(head, None, False)])
+        self.assertEqual((p.reviews, len(p.ran)), ([result, None, result], 1))
+        self.assertEqual(self.last_push()["review"], hashlib.sha256(result.read_bytes()).hexdigest())
+        self.assertFalse((self.state / "failures.json").exists())
+        # Exit 2 for another reason fails without the file too: the result stays.
+        self.push("build three")
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock, refusing=2)
+        self.assertEqual((p.run(), p.reviews, p.ran), (1, [result, None], []), out.getvalue())
+        self.assertTrue(result.exists())
+        self.assertEqual(json.loads((self.state / "failures.json").read_text())["failures"], 1)
+
+    def test_a_review_due_that_cannot_be_prepared_is_counted_each_time(self):
+        clock = Clock()
+        p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+        self.assertEqual(p.run(), 0, out.getvalue())
+        clock.t += 3 * HOUR
+        (self.state / "review" / "state.json").write_text(json.dumps({**self.review_json("state.json"), "failed": 3}))
+        for n in (1, 2, 3):
+            p, out = self.pusher_with(ReviewingGenerator, clock=clock)
+            p.sync_mirrors = lambda heads: (_ for _ in ()).throw(PushError("git fetch exited 128"))
+            self.assertEqual((p.run(), p.ran), (1, []), out.getvalue())
+            self.assertEqual(self.store.pusher_status()["failures"], n)
+
+    def test_an_answer_cut_short_is_a_failure_of_the_run(self):
+        p, out = self.pusher()
+        for broken in (http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x")):
+            with mock.patch("urllib.request.urlopen", side_effect=broken), self.assertRaises(PushError):
+                p.request("t")
+
     def test_an_update_that_fails_does_not_hold_the_review_up(self):
-        # A result file the generator refuses would otherwise stay for good: the review replaces it.
         p, out = self.pusher_with(ReviewingGenerator, failing=1)
         self.assertEqual(p.run(), 0, out.getvalue())
         self.assertEqual((p.ran, p.reviews, len(p.generated)), ([None], [None, self.state / "review" / "review.json"], 1))

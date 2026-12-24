@@ -674,6 +674,8 @@ lock is held and ends.
   of what was uploaded, and is not counted among the pusher's failures.
 - An update that fails while a review runs is counted and reported as a failed run is, and the next look
   tries again.
+- A result the extractor refuses (exit 2 with it and none without it: written by another generator, or
+  damaged) is dropped: the log says so, the site is updated without it, and the review runs at once.
 - `<state>/review/state.json` holds what the last review read and when it ended (`ledger`, `generator`,
   `file`, `time`, and `failed`, the exit or null, after one that did not run to its end). A generator
   without the review (an older server commit) is given no result, `file` is null, and it is asked again

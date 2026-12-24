@@ -18,7 +18,7 @@ import type { Core, Diagnostic, Edge, Entity, SourceRef } from '../../shared/mod
 import { diffBundles, differs, formatDiff, maskNumbers, naturalCompare, type BundleDiff } from '../../diff/compare.ts';
 import { ledgerPin } from '../../diff/ledger.ts';
 import { diff, parseDiffArgs, parseSide, UsageError } from '../../diff/main.ts';
-import { pointerPage, tracking } from '../ledger/fixture-read.ts';
+import { METADATA, pointerPage, tracking } from '../ledger/fixture-read.ts';
 import { branchFiles, chain, commitBranch } from '../lib/ledger-branch.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
@@ -282,7 +282,7 @@ describe('the ledger export the two sides read (0.3\'s DD-412)', () => {
     early = exportAt('PLANNED', '2026-12-07T07:30:00Z');
     // main, with kosmo in 台账 ...
     base = commitFiles(build, {
-      'docs/governance/metadata.md': SPEC_PAGE_TEXT, 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '台账'] }),
+      'docs/governance/metadata.md': METADATA, 'docs/governance/tracking.md': tracking({ kosmo: ['0.1', '台账'] }),
       'progress/projects/kosmo-0.1.md': pointerPage('kosmo', '0.1'),
       'plans/kosmo.md': text(['# kosmo 交付计划', '', '## 版本', '', '| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |', '| --- | --- | --- | --- | --- |',
         '| 0.1 | 一 | 二 | — | [0.1 阶段计划](kosmo-0.1.md)、[0.1 阶段状态](../progress/projects/kosmo-0.1.md) |']),
@@ -309,12 +309,12 @@ describe('the ledger export the two sides read (0.3\'s DD-412)', () => {
     const work = join(tmp.dir, 'branch');
     const r = await diff(['--from', `rev=${base}`, '--to', `worktree=${wt}`, '--work', work, '--json'], env);
     const d = JSON.parse(r.stdout) as BundleDiff;
-    expect(first(r.stderr)).toBe(`ledger: ${early} on both sides, the last export of ledger not later than the base ${at(base)}`);
-    expect([coreOf(work, 'from').ledger?.sha, coreOf(work, 'to').ledger?.sha]).toEqual([early, early]);
-    expect(d.entities.added.map(x => x.key)).toContain('docs/new.md');
-    expect(d.entities.changed.map(x => x.key)).not.toContain(T);
     expect(history(work, 'from')).toBeDefined();
     expect(history(work, 'to')).toEqual(history(work, 'from'));
+    expect(d.entities.changed.map(x => x.key)).not.toContain(T);
+    expect(d.entities.added.map(x => x.key)).toContain('docs/new.md');
+    expect([coreOf(work, 'from').ledger?.sha, coreOf(work, 'to').ledger?.sha]).toEqual([early, early]);
+    expect(first(r.stderr)).toBe(`ledger: ${early} on both sides, the last export of ledger not later than the base ${at(base)}`);
   });
 
   it('keeps the export ATLAS_LEDGER_REF names; a data= side gives the one it was read with, or else its other side\'s base', LIMIT, async () => {

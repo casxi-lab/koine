@@ -13,9 +13,10 @@ One run (the launchd agent starts one every 10 minutes):
    worktrees, and remove the mirrors of repositories no longer in SOURCES; check out the server's
    commit in the pusher's own clone of the atlas source (<state>/atlas) and run its extractor there
    with CASXI_REPOS=<state>/repos. The source is casxi-atlas or, since casxi-build ADR-0054, the koine
-   repository with the site in `atlas/`; app_dir() finds the site's directory at each commit. The extractor is given the result
-   the last review of the ledger left (`--ledger-review`, step 7), so its diagnostics are in the
-   bundle and on /quality, which names the export it read (OD-D279 question 4).
+   repository with the site in `atlas/`; app_dir() finds the site's directory at each commit. The
+   extractor is given the result the last review of the ledger left (`--ledger-review`, step 7), so
+   its diagnostics are in the bundle and on /quality, which names the export it read (OD-D279
+   question 4). A result it refuses (exit 2) is dropped: the bundle goes without, and the review runs.
 5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
    compare its repository heads with the mirrors. A bundle that fails is never uploaded.
 6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
@@ -57,6 +58,7 @@ import contextlib
 import fcntl
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -107,12 +109,12 @@ STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT)
 
 
 class PushError(Exception):
-    """A failed run; `detail` is the failing command's whole output and `line` the line in it that
-    states the error, when there are."""
+    """A failed run; `detail` is the failing command's whole output, `line` the line in it that states
+    the error and `code` its exit, when there are."""
 
-    def __init__(self, message, detail=None, line=None):
+    def __init__(self, message, detail=None, line=None, code=None):
         super().__init__(message)
-        self.detail, self.line = detail, line
+        self.detail, self.line, self.code = detail, line, code
 
 
 class Stopped(BaseException):
@@ -437,7 +439,7 @@ class Pusher:
             command = ' '.join(str(a) for a in args)
             raise PushError(f"{' '.join(str(a) for a in args[:3])} exited {p.returncode}: {' / '.join(shown)}",
                             detail=f"$ {command}\n\n--- stdout ---\n{p.stdout}\n--- stderr ---\n{p.stderr}",
-                            line=first)
+                            line=first, code=p.returncode)
         return p.stdout
 
     def git(self, *args, cwd=None, timeout=900):
@@ -452,18 +454,20 @@ class Pusher:
         if length is not None:
             h["Content-Length"] = str(length)
         req = urllib.request.Request(self.server + "/api/bundle", data=data, headers=h, method="PUT")
+        # HTTPException: an answer cut short or without a status line, which is no OSError.
         try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return r.status, json.loads(r.read() or b"null")
-        except urllib.error.HTTPError as e:
-            with e:
-                body = e.read()
             try:
-                return e.code, json.loads(body or b"null")
-            except ValueError:
-                return e.code, None
-        except (OSError, ValueError) as e:
-            raise PushError(f"cannot reach {self.server}: {e}") from None
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    return r.status, json.loads(r.read() or b"null")
+            except urllib.error.HTTPError as e:
+                with e:
+                    code, body = e.code, e.read()
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            raise PushError(f"cannot reach {self.server}: {type(e).__name__ if not str(e) else e}") from None
+        try:
+            return code, json.loads(body or b"null")
+        except ValueError:
+            return code, None
 
     def probe(self, token):
         status, info = self.request(token)
@@ -620,6 +624,13 @@ class Pusher:
         to have a review at once) the file still counts."""
         name = self.review_state().get("file", "review.json")
         return self.state / "review" / name if name and (self.state / "review" / name).is_file() else None
+
+    def drop_review(self):
+        """Forget the last review: its result file, which the extractor refused, and what it read, so that
+        the review is due at once."""
+        for path in (self.kept_review(), self.state / "review" / "state.json"):
+            if path is not None:
+                path.unlink(missing_ok=True)
 
     def review_digest(self):
         """The SHA-256 of kept_review(), or None. Only the main thread writes that file, so it is the one
@@ -820,15 +831,11 @@ class Pusher:
         """The site first, then the review of the ledger when it is due, beside which the site is kept up
         to date (koine DD-506). Returns 1 when the last update failed (counted by `attempt`), else 0."""
         code = self.attempt(r, force)
-        if r.ready is None:  # the site needed nothing, or the update failed before there was a checkout to review from
-            if code != 0 or not self.review_due(r.seen.ledger, r.seen.generator):
-                return code
-            r.ready = self.prepare(r.seen.generator, r.seen.remote)
         at = r.ready
-        if not self.review_due(at.ledger, at.generator) or not self.has_review(at):
+        # Without `at` the site needed nothing and no review is due, or there is no checkout to review from. An
+        # update that failed after the checkout does not hold the review up.
+        if at is None or not self.review_due(at.ledger, at.generator) or not self.has_review(at):
             return code
-        # An update that failed after the checkout does not hold the review up: a result file the
-        # generator refuses, say, is replaced by it.
         review = self.review_thread(at)
         try:
             review.thread.start()
@@ -861,6 +868,8 @@ class Pusher:
         if not force and self.up_to_date(seen.info, seen.remote, seen.generator) and self.carried(seen.info, seen.ledger):
             if self.verbose:
                 self.log(f"up to date: casxi-build {seen.remote['casxi-build'][:12]}, generator {seen.generator[:12]}")
+            if reviewing is None and self.review_due(seen.ledger, seen.generator):
+                r.ready = self.prepare(seen.generator, seen.remote)  # what the review reads; its failure is this update's
             return True
         if reviewing is not None and seen.generator != reviewing.generator:
             self.log(f"the server's commit is {seen.generator[:12]} now; the site is updated when the review "
@@ -869,7 +878,17 @@ class Pusher:
         r.ready = at = self.prepare(seen.generator, seen.remote, reviewing.atlas if reviewing is not None else None)
         review = self.kept_review() if self.has_review(at) else None
         carries = {"ledger": at.ledger, "review": self.review_digest()}  # read before the extractor reads them
-        root = self.generate_from(at, review)
+        try:
+            root = self.generate_from(at, review)
+        except PushError as e:
+            if review is None or e.code != 2:
+                raise
+            # A usage error: another generator may refuse the file an earlier one wrote, or the file is damaged. The site
+            # does not wait for the next review to replace it.
+            self.log(f"the extractor refused the kept result of the review; generating without it: {e.line or e}")
+            root = self.generate_from(at, None)
+            self.drop_review()
+            carries["review"] = None
         self.deliver(root, seen.info.get("schema"), at.heads, at.generator, r.token, carries=carries)
         return True
 
@@ -917,7 +936,9 @@ class Pusher:
         record = {"time": stamp, "server": self.server, "bundle": current, "generator": generator,
                   "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []),
                   "tarball": str(target), "bytes": size, "sha256": sha, **(carries or {})}
-        (self.state / "last-push.json").write_text(json.dumps(record, indent=1) + "\n")
+        part = self.state / "last-push.json.part"
+        part.write_text(json.dumps(record, indent=1) + "\n")
+        os.replace(part, self.state / "last-push.json")
         for old in sorted((self.state / "bundles").glob("*.tar.gz"))[:-KEEP_TARBALLS]:
             old.unlink()
         return 0

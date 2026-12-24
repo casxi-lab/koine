@@ -587,6 +587,7 @@ describe('the command and /quality (no 63, 64)', () => {
     const source = (v: Record<string, unknown>) => reviewSource(JSON.stringify({ ...v, diagnostics: [] }));
     expect(source({ main: M, ledger: L, seq: 12, digest: 'x', ms: 5 })).toEqual({ main: M, ledger: L, seq: 12 });
     expect(source({ main: M, ledger: null, seq: 0 })).toEqual({ main: M });  // no export branch
+    expect(source({ main: M, ledger: L, seq: 0 })).toEqual({ main: M, ledger: L });  // a branch that did not load
     // as the pusher writes it, the earlier ones too: an exit code, or null at the time limit; the ledger null without an export
     expect(source({ ledger: L, generator: M, failed: 3 })).toEqual({ ledger: L, failed: true });
     expect(source({ ledger: L, generator: M, failed: null })).toEqual({ ledger: L, failed: true });
