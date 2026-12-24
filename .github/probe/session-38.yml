@@ -1,0 +1,188 @@
+# koine/0.4/A00/T02 的探测：第 2 个 PR 的 C 段。类型与用例；会话沿 main 最近 30 次合并、再走 8 种改动与台账一行，与新进程全量对照；新旧一次性抽取的对照（8 步）；会话的剖面。只在探测分支上，不合并。
+name: a00-t02-probe
+
+on:
+  push:
+    branches: [koine/0.4-a00-t02-probe]
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OLD: 10956a6446d1d550f0214e1311b5b4478960e223
+  NEW: koine/0.4-a00-t02-incremental
+
+jobs:
+  tests:
+    name: tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.NEW }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - if: ${{ matrix.shard == 1 }}
+        working-directory: atlas
+        run: npm run typecheck
+      - if: ${{ !cancelled() }}
+        working-directory: atlas
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          npm run -s native:build
+          npx vitest run --reporter=default --exclude 'tests/ledger/**' --exclude 'e2e/**' --shard="$SHARD/4"
+          if [ "$SHARD" = 1 ]; then npx vitest run --reporter=default tests/ledger/branch-read.test.ts tests/ledger/read-export-sync.test.ts tests/ledger/origins.test.ts; fi
+
+  session:
+    name: session ${{ matrix.shard }}/8
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.NEW }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 两份 atlas/ 与要读的仓库
+        run: |
+          from=$(git rev-parse --verify --end-of-options "$OLD^{commit}")
+          git worktree add --quiet --detach "$RUNNER_TEMP/from" "$from"
+          echo "改前 $from，改后 $(git rev-parse HEAD)，main $(git rev-parse origin/main)"
+          for atlas in "$RUNNER_TEMP/from/atlas" atlas; do
+            (cd "$atlas" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          mkdir "$RUNNER_TEMP/repos"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in krepi kalyx kosmo kyto; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
+      - name: 逐步对照
+        working-directory: atlas
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          export CASXI_REPOS="$RUNNER_TEMP/repos"
+          npm run -s incremental -- --rev origin/main --steps 30 --shard "$SHARD/8" --session --cases \
+            --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/rows.tsv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: a00-t02-session-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/rows.tsv
+            ${{ runner.temp }}/work
+          retention-days: 5
+
+  compare:
+    name: compare ${{ matrix.shard }}/8
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.NEW }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 两份 atlas/ 与要读的仓库
+        run: |
+          from=$(git rev-parse --verify --end-of-options "$OLD^{commit}")
+          git worktree add --quiet --detach "$RUNNER_TEMP/from" "$from"
+          echo "改前 $from，改后 $(git rev-parse HEAD)，main $(git rev-parse origin/main)"
+          for atlas in "$RUNNER_TEMP/from/atlas" atlas; do
+            (cd "$atlas" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          mkdir "$RUNNER_TEMP/repos"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in krepi kalyx kosmo kyto; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
+      - name: 逐步对照
+        working-directory: atlas
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          export CASXI_REPOS="$RUNNER_TEMP/repos"
+          npm run -s incremental -- --rev origin/main --steps 8 --shard "$SHARD/8" \
+            --from-atlas "$RUNNER_TEMP/from/atlas" --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/rows.tsv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: a00-t02-compare-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/rows.tsv
+            ${{ runner.temp }}/work
+          retention-days: 5
+
+  time:
+    name: time and memory
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.NEW }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 会话走 6 步，取剖面
+        env:
+          # 与基准（a00-t02-baseline.tsv）同一个提交；台账照各步的导出。
+          BASE: 32510f13179f869183a6daa47fa68424e8dfb27b
+        run: |
+          nproc; prof="$RUNNER_TEMP/prof"; mkdir -p "$prof" "$RUNNER_TEMP/repos"
+          git worktree add --quiet --detach "$RUNNER_TEMP/from" "$OLD"
+          for atlas in "$RUNNER_TEMP/from/atlas" atlas; do
+            (cd "$atlas" && npm ci --ignore-scripts --no-audit --no-fund)
+          done
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in krepi kalyx kosmo kyto; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
+          export CASXI_REPOS="$RUNNER_TEMP/repos"
+          cd atlas
+          /usr/bin/time -v -o "$prof/session.time" node --max-old-space-size=2304 --cpu-prof --cpu-prof-dir="$prof" --cpu-prof-interval=2000 --import tsx ci/incremental.ts \
+            --rev "$BASE" --steps 6 --shard 6/6 --session --work "$RUNNER_TEMP/work" | tee "$prof/rows.tsv" || true
+          for f in "$RUNNER_TEMP"/work/*/to.log; do d=$(basename "$(dirname "$f")"); cp "$f" "$prof/$d.log"; echo "== $d"; cat "$f"; done
+          grep -E 'Elapsed|Maximum resident' "$prof/session.time"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: a00-t02-time
+          path: ${{ runner.temp }}/prof
+          retention-days: 5
