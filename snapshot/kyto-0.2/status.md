@@ -23,7 +23,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kyto/0.2/E00/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 2（opened）；[2026-12-24-e00-t00-batch1](../../progress/history/kyto/2026-12-24-e00-t00-batch1.md) |
-| kyto/0.2/E00/T01 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（ready）；[2026-12-23-e00-t01-batch1](../../progress/history/kyto/2026-12-23-e00-t01-batch1.md) |
+| kyto/0.2/E00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（ready）；[2026-12-24-e00-t01-decision](../../progress/history/kyto/2026-12-24-e00-t01-decision.md) |
 | kyto/0.2/E00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E00/T03 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E01/T00 | PLANNED | NOT RUN | 未开工 |
@@ -91,15 +91,15 @@
 | OD-M34 | 2026-12-23 | 按失败的种类退（推荐项）：文件写不对，写新 ADR 放开脚本接口再试一次；布局不合格，由负责人在图形界面画；起步载板的高速走线由谁画，到时另问 | [2026-12-23-0.2-instantiation](../../progress/history/kyto/2026-12-23-0.2-instantiation.md) |
 | OD-M35 | 2026-12-23 | 直接发给 krepi 的项目会话，不经负责人转（推荐项）；答复仍只作评审意见，不改判据 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
 | OD-M36 | 2026-12-23 | 都同意（推荐项）；其余 24 条的清单答题时没有送达，不算逐条看过，照 OD-M30 走 | [2026-12-23-format-draft-direct-plan-change](../../progress/history/kyto/2026-12-23-format-draft-direct-plan-change.md) |
-| OD-M37 | 2026-12-23 | 可以，现在就买（推荐项）：八样照清单买，手上已有的不买；算在 OD-M31 的上限里，ADR 只补登记 | — |
-| OD-M38 | 2026-12-23 | 都算在内（推荐项）：不再逐件问；40 针公座等屏开箱量过再下单，光电放大器的型号随仪器一起由负责人定；仍受 OD-M31 的上限约束 | — |
+| OD-M37 | 2026-12-23 | 可以，现在就买（推荐项）：八样照清单买，手上已有的不买；算在 OD-M31 的上限里，ADR 只补登记 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
+| OD-M38 | 2026-12-23 | 都算在内（推荐项）：不再逐件问；40 针公座等屏开箱量过再下单，光电放大器的型号随仪器一起由负责人定；仍受 OD-M31 的上限约束 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M39 | 2026-12-23 | 每种搭配写一份（推荐项），并批准 ADR-0119 的全文 | [ADR-0119](../../docs/decisions/0119-kyto-board-abstraction.md) |
-| OD-M40 | 2026-12-23 | 按推荐买（推荐项）：Rigol DHO814、Kiprim DC310S、Pico TC-08 加证书与细线、TI OPT101P 两片 | — |
-| OD-M41 | 2026-12-23 | 定 Shimpo FG-3003 一组（推荐项），等键盘试片板下单那天一起买，到时不再问；第一次采购的上限相应提高，数额见回答文件 | — |
-| OD-M42 | 2026-12-23 | 准许这十处核过就判，别处不放宽（推荐项）；逐处的核法写进仪器 ADR，电池的停止温度开场前核不过就不开那一场 | — |
+| OD-M40 | 2026-12-23 | 按推荐买（推荐项）：Rigol DHO814、Kiprim DC310S、Pico TC-08 加证书与细线、TI OPT101P 两片 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
+| OD-M41 | 2026-12-23 | 定 Shimpo FG-3003 一组（推荐项），等键盘试片板下单那天一起买，到时不再问；第一次采购的上限相应提高，数额见回答文件 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
+| OD-M42 | 2026-12-23 | 准许这十处核过就判，别处不放宽（推荐项）；逐处的核法写进仪器 ADR，电池的停止温度开场前核不过就不开那一场 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M43 | 2026-12-23 | 用带三维模型库的容器（推荐项），改 ADR-0048 决策 2 的一处，写进 kyto/0.2/E00/T00 的 ADR | — |
-| OD-M44 | 2026-12-24 | 买 Siglent SDM3055，并提高第一次采购的总上限（推荐项；数额见回答文件），DM858 留作第二台、只作观察 | — |
-| OD-M45 | 2026-12-24 | 批准 ADR-0120 的全文（推荐项） | — |
+| OD-M44 | 2026-12-24 | 买 Siglent SDM3055，并提高第一次采购的总上限（推荐项；数额见回答文件），DM858 留作第二台、只作观察 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
+| OD-M45 | 2026-12-24 | 批准 ADR-0120 的全文（推荐项） | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 
 ## 发现登记
 
