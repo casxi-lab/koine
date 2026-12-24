@@ -1,0 +1,97 @@
+row	source	test	case	cases	entries	contract	batch	note
+waits-admission-1	casxi-system@ec8305c:src/waits/tests/admission.rs:3	-	不适用	0	-	WAITC:1313	3	理由写进移植记录：每个线程有自己的等待记录，没有等待的上限与准入
+waits-admission-2	casxi-system@ec8305c:src/waits/tests/admission.rs:54	waits_results.rs::waits_admission_2	重放	8	wait、call、receive	WAITC:1314	3	8 例中 7 例经 IPC 入口
+waits-admission-3	casxi-system@ec8305c:src/waits/tests/admission.rs:87	waits_results.rs::waits_admission_3	重放	7	signal、wait	WAITC:1315	3	-
+waits-admission-4	casxi-system@ec8305c:src/waits/tests/admission.rs:126	waits_results.rs::waits_admission_4	部分	3	call	WAITC:1316	3	3 例中 2 例经 IPC 入口；不重放：join，属以后的版本
+waits-admission-5	casxi-system@ec8305c:src/waits/tests/admission.rs:145	waits_results.rs::waits_admission_5	重放	9	wait、signal	WAITC:1317	3	-
+waits-budgets-1	casxi-system@ec8305c:src/waits/tests/budgets.rs:67	waits_results.rs::waits_budgets_1	重放	10	call、receive、ledger::lend	WAITC:1325	3	10 例中 9 例经 IPC 入口
+waits-budgets-2	casxi-system@ec8305c:src/waits/tests/budgets.rs:92	waits_results.rs::waits_budgets_2	重放	17	call、receive、reply、ledger::lend、ledger::withdraw	WAITC:1326	3	17 例中 16 例经 IPC 入口
+waits-budgets-3	casxi-system@ec8305c:src/waits/tests/budgets.rs:127	waits_results.rs::waits_budgets_3	重放	33	reply、ipc::settle、ipc::drain_step、complete、first_deadline、ledger::withdraw	WAITC:1327	3	33 例中 32 例经 IPC 入口
+waits-budgets-4	casxi-system@ec8305c:src/waits/tests/budgets.rs:186	waits_results.rs::waits_budgets_4	重放	18	call、receive、reply、ipc::settle、complete、ledger::withdraw	WAITC:1328	3	18 例中 17 例经 IPC 入口
+waits-budgets-5	casxi-system@ec8305c:src/waits/tests/budgets.rs:217	waits_results.rs::waits_budgets_5	重放	8	first_deadline、ipc::settle、complete、ledger::withdraw、scheduler::requeue	WAITC:1329	3	8 例中 7 例经 IPC 入口
+waits-budgets-6	casxi-system@ec8305c:src/waits/tests/budgets.rs:233	waits_results.rs::waits_budgets_6	重放	9	first_deadline、call、receive、ipc::settle、complete、ledger::lend、ledger::withdraw	WAITC:1330	3	9 例中 8 例经 IPC 入口
+waits-execution-1	casxi-system@ec8305c:src/waits/tests/execution.rs:25	waits_results.rs::waits_execution_1	部分	10	wait、signal、complete、scheduler::block、scheduler::enqueue、ledger::cpu_time	WAITC:1338	3	不重放：运行队列与分派，属 scheduler
+waits-lifecycle-1	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:3	waits_results.rs::waits_lifecycle_1	重放	28	complete、wait、sleep、signal	WAITC:1346	3	-
+waits-lifecycle-2	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:28	waits_results.rs::waits_lifecycle_2	重放	21	first_deadline、complete、cancel	WAITC:1347	3	21 例中 14 例经 IPC 入口
+waits-lifecycle-3	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:53	waits_results.rs::waits_lifecycle_3	重放	8	wait、signal	WAITC:1348	3	-
+waits-lifecycle-4	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:82	waits_results.rs::waits_lifecycle_4	重放	7	cancel	WAITC:1349	3	-
+waits-lifecycle-5	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:118	-	不适用	0	-	WAITC:1350	3	理由写进移植记录：join、它的退出记录与它对“到期先行”的例外属以后版本的 lifecycle
+waits-lifecycle-6	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:158	waits_results.rs::waits_lifecycle_6	重放	6	first_deadline、call、receive、reply、ipc::settle、complete	WAITC:1351	3	用例都经 IPC 入口
+waits-lifecycle-7	casxi-system@ec8305c:src/waits/tests/lifecycle.rs:233	waits_results.rs::waits_lifecycle_7	重放	12	reply、lookup、signal	WAITC:1352	3	用例都经 IPC 入口
+waits-reuse-1	casxi-system@ec8305c:src/waits/tests/reuse.rs:3	waits_results.rs::waits_reuse_1	重放	14	complete、cancel、ObjectTable::resolve、receive	WAITC:1360	3	14 例中 5 例经 IPC 入口
+waits-transfers-1	casxi-system@ec8305c:src/waits/tests/transfers.rs:56	waits_results.rs::waits_transfers_1	重放	38	call、receive、reserve、commit、first_deadline	WAITC:1368	3	用例都经 IPC 入口
+waits-transfers-2	casxi-system@ec8305c:src/waits/tests/transfers.rs:134	-	不适用	0	-	WAITC:1369	3	理由写进移植记录：没有等待记录的池，也没有等待的类
+waits-transfers-3	casxi-system@ec8305c:src/waits/tests/transfers.rs:165	waits_results.rs::waits_transfers_3	重放	52	call、receive、ipc::settle、ipc::drain_step、deliver、complete、revoked、unpause、revoke、teardown_step	WAITC:1370	3	52 例中 50 例经 IPC 入口
+waits-transfers-4	casxi-system@ec8305c:src/waits/tests/transfers.rs:242	waits_results.rs::waits_transfers_4	重放	13	revoked、complete、unpause、ipc::settle、revoke	WAITC:1371	3	13 例中 10 例经 IPC 入口
+waits-transfers-5	casxi-system@ec8305c:src/waits/tests/transfers.rs:275	waits_results.rs::waits_transfers_5	部分	6	call、lookup	WAITC:1372	3	用例都经 IPC 入口；不重放：版本、保留字与方式参数的编码，属分派组件
+notifications-1	casxi-system@ec8305c:src/notifications/tests.rs:33	waits_results.rs::notifications_1	重放	9	signal、wait	WAITC:1380	3	-
+notifications-2	casxi-system@ec8305c:src/notifications/tests.rs:47	waits_results.rs::notifications_2	重放	4	wait、signal、complete	WAITC:1381	3	-
+notifications-3	casxi-system@ec8305c:src/notifications/tests.rs:65	waits_results.rs::notifications_3	重放	7	wait、signal	WAITC:1382	3	-
+notifications-4	casxi-system@ec8305c:src/notifications/tests.rs:76	waits_results.rs::notifications_4	重放	7	wait、signal、first_deadline、complete	WAITC:1383	3	-
+notifications-5	casxi-system@ec8305c:src/notifications/tests.rs:86	-	不适用	0	-	WAITC:1384	3	理由写进移植记录：等待没有票据，唯一的取消是强杀它的线程
+notifications-6	casxi-system@ec8305c:src/notifications/tests.rs:108	waits_results.rs::notifications_6	重放	16	drain、first_deadline、signal、ObjectTable::release	WAITC:1385	3	-
+notifications-7	casxi-system@ec8305c:src/notifications/tests.rs:127	waits_results.rs::notifications_7	重放	9	signal、drain、first_deadline、cancel	WAITC:1386	3	-
+notifications-8	casxi-system@ec8305c:src/notifications/tests.rs:138	waits_results.rs::notifications_8	重放	5	first_deadline、complete、cancel	WAITC:1387	3	-
+notifications-9	casxi-system@ec8305c:src/notifications/tests.rs:146	waits_results.rs::notifications_9	重放	9	cancel	WAITC:1388	3	-
+notifications-10	casxi-system@ec8305c:src/notifications/tests.rs:168	waits_results.rs::notifications_10	重放	13	signal、wait、lookup	WAITC:1389	3	-
+notifications-11	casxi-system@ec8305c:src/notifications/tests.rs:199	waits_results.rs::notifications_11	重放	5	wait、signal	WAITC:1390	3	-
+notifications-12	casxi-system@ec8305c:src/notifications/tests.rs:226	waits_results.rs::notifications_12	重放	13	signal、wait	WAITC:1391	3	-
+notifications-cancellation-1	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:4	-	不适用	0	-	WAITC:1399	3	理由写进移植记录：没有以身份查询或取消等待的操作
+notifications-cancellation-2	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:23	-	不适用	0	-	WAITC:1400	3	理由写进移植记录：没有以身份查询或取消等待的操作
+notifications-cancellation-3	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:74	-	不适用	0	-	WAITC:1401	3	理由写进移植记录：没有以身份查询或取消等待的操作
+notifications-cancellation-4	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:101	-	不适用	0	-	WAITC:1402	3	理由写进移植记录：没有经线程 capability 查询或取消等待的操作；强杀所需的 CONTROL 由 lifecycle 查找
+notifications-cancellation-5	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:121	waits_results.rs::notifications_cancellation_5	重放	8	first_deadline、complete、drain、cancel	WAITC:1403	3	-
+notifications-cancellation-6	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:143	waits_results.rs::notifications_cancellation_6	枚举	48	signal、cancel、drain、first_deadline、complete	WAITC:1404	3	四个事件的 24 种次序，各取无截止与截止 2，每种一行，共 48 行，逐行跑
+notifications-cancellation-7	casxi-system@ec8305c:src/notifications/tests/cancellation.rs:195	waits_results.rs::notifications_cancellation_7	重放	8	wait、signal	WAITC:1405	3	-
+notifications-quotas-1	casxi-system@ec8305c:src/notifications/tests/quotas.rs:25	-	不适用	0	-	WAITC:1413	3	理由写进移植记录：没有等待的登记处、保留、准入与上限
+notifications-quotas-2	casxi-system@ec8305c:src/notifications/tests/quotas.rs:86	waits_results.rs::notifications_quotas_2	重放	2	signal、wait	WAITC:1414	3	-
+notifications-quotas-3	casxi-system@ec8305c:src/notifications/tests/quotas.rs:97	-	不适用	0	-	WAITC:1415	3	理由写进移植记录：一个进程只有一个线程，也没有等待的上限与准入
+notifications-quotas-4	casxi-system@ec8305c:src/notifications/tests/quotas.rs:132	-	不适用	0	-	WAITC:1416	3	理由写进移植记录：每个线程有自己的等待记录，没有等待的类、上限与保留
+notifications-quotas-5	casxi-system@ec8305c:src/notifications/tests/quotas.rs:180	-	不适用	0	-	WAITC:1417	3	理由写进移植记录：每个线程有自己的等待记录，没有等待的类、上限与保留
+notifications-quotas-6	casxi-system@ec8305c:src/notifications/tests/quotas.rs:206	waits_results.rs::notifications_quotas_6	重放	15	first_deadline、complete、drain、cancel	WAITC:1418	3	-
+notifications-quotas-7	casxi-system@ec8305c:src/notifications/tests/quotas.rs:238	-	不适用	0	-	WAITC:1419	3	理由写进移植记录：没有等待的准入，引用惰性失效
+notifications-quotas-8	casxi-system@ec8305c:src/notifications/tests/quotas.rs:269	-	不适用	0	-	WAITC:1420	3	理由写进移植记录：没有等待的准入，引用惰性失效
+objects-wait-contract-1	casxi-system@ec8305c:src/objects/tests/wait_contract.rs:16	waits_results.rs::objects_wait_contract_1	重放	11	complete、cancel、signal	WAITC:1428	3	-
+objects-wait-contract-2	casxi-system@ec8305c:src/objects/tests/wait_contract.rs:46	waits_results.rs::objects_wait_contract_2	重放	16	wait、complete	WAITC:1429	3	-
+objects-wait-contract-3	casxi-system@ec8305c:src/objects/tests/wait_contract.rs:86	waits_results.rs::objects_wait_contract_3	重放	4	wait、lookup	WAITC:1430	3	-
+objects-wait-resources-1	casxi-system@ec8305c:src/objects/tests/wait_resources.rs:5	-	不适用	0	-	WAITC:1438	3	理由写进移植记录：没有等待的准入，也不计等待的引用数
+execution-waits-1	casxi-system@ec8305c:src/execution/tests/waits.rs:32	waits_results.rs::execution_waits_1	部分	28	wait、complete、drain、Context::set_return_registers、scheduler::block、scheduler::enqueue	WAITC:1446	3	不重放：运行队列属 scheduler，地址空间属它的组件
+execution-waits-2	casxi-system@ec8305c:src/execution/tests/waits.rs:111	-	不适用	0	-	WAITC:1447	3	理由写进移植记录：等待只由运行中线程的调用开始，它的保存上下文必定存在；WrongPool 是 objects 契约的向量
+execution-waits-3	casxi-system@ec8305c:src/execution/tests/waits.rs:146	-	不适用	0	-	WAITC:1448	3	理由写进移植记录：每个入口都在当前线程的一次分派中运行，没有原型的 Busy
+execution-waits-4	casxi-system@ec8305c:src/execution/tests/waits.rs:189	waits_results.rs::execution_waits_4	部分	14	cancel、complete、scheduler::remove	WAITC:1449	3	不重放：移出调度属 scheduler，终止状态与退出原因属 lifecycle
+execution-waits-5	casxi-system@ec8305c:src/execution/tests/waits.rs:246	waits_results.rs::execution_waits_5	部分	6	cancel	WAITC:1450	3	不重放：TLB 作废、它的失败与重试、回收，属 address-space 与 lifecycle
+execution-waits-6	casxi-system@ec8305c:src/execution/tests/waits.rs:290	-	不适用	0	-	WAITC:1451	3	理由写进移植记录：引用惰性失效，不阻止销毁
+execution-waits-7	casxi-system@ec8305c:src/execution/tests/waits.rs:316	waits_results.rs::execution_waits_7	重放	13	complete、cancel、ObjectTable::resolve	WAITC:1452	3	-
+execution-wait-capacity-1	casxi-system@ec8305c:src/execution/tests/wait_capacity.rs:5	-	不适用	0	-	WAITC:1460	3	理由写进移植记录：没有等待的准入
+abi-notification-1	casxi-system@ec8305c:src/abi/notification/tests.rs:101	waits_results.rs::abi_notification_1	重放	6	signal、wait、lookup	WAITC:1468	3	-
+abi-notification-2	casxi-system@ec8305c:src/abi/notification/tests.rs:157	waits_results.rs::abi_notification_2	重放	6	wait、signal	WAITC:1469	3	-
+abi-notification-3	casxi-system@ec8305c:src/abi/notification/tests.rs:180	-	不适用	0	-	WAITC:1470	3	理由写进移植记录：版本、保留字与没有用到的参数由 ABI 的分派在任何入口之前拒绝
+abi-notification-4	casxi-system@ec8305c:src/abi/notification/tests.rs:231	waits_results.rs::abi_notification_4	重放	6	signal、wait、derive、revoke	WAITC:1471	3	-
+abi-notification-5	casxi-system@ec8305c:src/abi/notification/tests.rs:256	-	不适用	0	-	WAITC:1472	3	理由写进移植记录：阻塞的线程不能关闭它等待所经的 capability，引用也不计数
+abi-notification-6	casxi-system@ec8305c:src/abi/notification/tests.rs:276	-	不适用	0	-	WAITC:1473	3	理由写进移植记录：通知没有关闭操作，也没有已关闭的状态
+abi-notification-7	casxi-system@ec8305c:src/abi/notification/tests.rs:301	waits_results.rs::abi_notification_7	重放	3	wait、signal	WAITC:1474	3	-
+abi-notification-8	casxi-system@ec8305c:src/abi/notification/tests.rs:329	waits_results.rs::abi_notification_8	重放	6	signal、wait	WAITC:1475	3	-
+abi-notification-cancellation-1	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:42	-	不适用	0	-	WAITC:1483	3	理由写进移植记录：没有以身份查询或取消等待的操作
+abi-notification-cancellation-2	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:88	-	不适用	0	-	WAITC:1484	3	理由写进移植记录：没有以身份查询或取消等待的操作
+abi-notification-cancellation-3	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:140	waits_results.rs::abi_notification_cancellation_3	部分	10	signal、lookup	WAITC:1485	3	不重放：原型的查询与取消，没有这样的操作
+abi-notification-cancellation-4	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:173	-	不适用	0	-	WAITC:1486	3	理由写进移植记录：没有从 EL0 的取消，操作的调用者就是运行中的线程
+abi-notification-cancellation-5	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:214	-	不适用	0	-	WAITC:1487	3	理由写进移植记录：没有操作取等待的身份；版本、保留字与没有用到的参数由 ABI 的分派先拒绝
+abi-notification-cancellation-6	casxi-system@ec8305c:src/abi/notification/tests/cancellation.rs:268	waits_results.rs::abi_notification_cancellation_6	重放	13	first_deadline、complete、signal、drain、cancel	WAITC:1488	3	-
+abi-notification-quotas-1	casxi-system@ec8305c:src/abi/notification/tests/quotas.rs:4	-	不适用	0	-	WAITC:1496	3	理由写进移植记录：没有等待的上限与类；版本、保留字与没有用到的参数由 ABI 的分派先拒绝
+abi-notification-quotas-2	casxi-system@ec8305c:src/abi/notification/tests/quotas.rs:70	waits_results.rs::abi_notification_quotas_2	重放	3	signal、wait	WAITC:1497	3	-
+abi-waits-1	casxi-system@ec8305c:src/abi/waits/tests.rs:110	-	不适用	0	-	WAITC:1505	3	理由写进移植记录：没有以身份查询或取消等待的操作
+abi-waits-2	casxi-system@ec8305c:src/abi/waits/tests.rs:169	-	不适用	0	-	WAITC:1506	3	理由写进移植记录：没有以身份查询或取消等待的操作
+abi-waits-3	casxi-system@ec8305c:src/abi/waits/tests.rs:228	-	不适用	0	-	WAITC:1507	3	理由写进移植记录：版本、保留字与没有用到的参数由 ABI 的分派在任何入口之前拒绝
+abi-waits-4	casxi-system@ec8305c:src/abi/waits/tests.rs:271	waits_results.rs::abi_waits_4	部分	10	first_deadline、complete、cancel、receive	WAITC:1508	3	10 例中 5 例经 IPC 入口；不重放：join 与它的退出值，属以后的版本
+abi-waits-5	casxi-system@ec8305c:src/abi/waits/tests.rs:311	waits_results.rs::abi_waits_5	重放	7	signal、wait、call、receive、reply	WAITC:1509	3	7 例中 5 例经 IPC 入口
+abi-waits-6	casxi-system@ec8305c:src/abi/waits/tests.rs:362	-	不适用	0	-	WAITC:1510	3	理由写进移植记录：通知与 endpoint 都没有关闭操作
+abi-waits-7	casxi-system@ec8305c:src/abi/waits/tests.rs:393	waits_results.rs::abi_waits_7	重放	11	signal、wait、drain	WAITC:1511	3	-
+verification-waits-1	casxi-system@ec8305c:src/verification/waits/tests.rs:152	waits_results.rs::verification_waits_1	枚举	2	wait、signal、complete、cancel、drain、first_deadline	WAITC:1519	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 40,320 种次序，去重后入口调用序列为 274 与 110 条
+verification-waits-2	casxi-system@ec8305c:src/verification/waits/tests.rs:171	waits_results.rs::verification_waits_2	枚举	2	wait、cancel、drain、first_deadline、complete	WAITC:1520	3	2 例中 1 例经 IPC 入口；每行一个族：通知、call；独立模型枚举 5,040 种次序，去重后入口调用序列各 300 条
+verification-waits-3	casxi-system@ec8305c:src/verification/waits/tests.rs:190	waits_results.rs::verification_waits_3	部分	6	complete、scheduler::enqueue	WAITC:1521	3	不重放：第二次 enqueue 与多计的一个时钟，属 scheduler
+verification-waits-4	casxi-system@ec8305c:src/verification/waits/tests.rs:238	-	不适用	0	-	WAITC:1522	3	理由写进移植记录：它测试性质测试的模型，不涉及任何入口
+verification-waits-5	casxi-system@ec8305c:src/verification/waits/tests.rs:256	waits_results.rs::verification_waits_5	部分	6	wait、call	WAITC:1523	3	6 例中 3 例经 IPC 入口；不重放：join 的线程退出，属以后的版本
+verification-waits-6	casxi-system@ec8305c:src/verification/waits/tests.rs:289	waits_results.rs::verification_waits_6	重放	29	complete、wait、first_deadline、call、reply	WAITC:1524	3	29 例中 21 例经 IPC 入口
+objects-8	casxi-system@ec8305c:src/objects/tests.rs:159	waits_results.rs::objects_8	重放	5	complete	WAITC:1533	3	objects 契约的向量，不在 93 条之内；只有其中等待的一例
+objects-9	casxi-system@ec8305c:src/objects/tests.rs:257	waits_results.rs::objects_9	重放	43	complete、cancel、drain、signal	WAITC:1534	3	objects 契约的向量，不在 93 条之内
+objects-12	casxi-system@ec8305c:src/objects/tests.rs:396	waits_results.rs::objects_12	重放	18	wait、sleep、wait_set_wait、begin	WAITC:1535	3	18 例中 3 例经 IPC 入口；objects 契约的向量，不在 93 条之内；4 例登记一个通知后等待，得 GenerationExhausted
