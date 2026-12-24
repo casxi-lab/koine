@@ -8,9 +8,8 @@
 // asks the agent only once the socket's peer reads as the agent's user, through the writing tool's client (DD-335),
 // and with a native module that cannot be loaded it is a usage error that sends nothing (DD-337).
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCtx } from '../../extractor/lib/context.ts';
@@ -35,6 +34,7 @@ import { activeSlots } from '../../shared/ledger/next.ts';
 import { replay, slotsOf, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { spec } from './agent-fixture.ts';
 import { CLOSE, CLOSE_TEXT, closeEvents, exportKoine, koineEvent, koinePlan, openFinding, planWithG00T05, pointerPage, ReadRepo, sinceCutover, STAGES, tracking, UNDONE } from './fixture-read.ts';
 
@@ -51,6 +51,7 @@ vi.mock('../../ledger/agent/socket.ts', async importOriginal => {
 });
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const repos: ReadRepo[] = [];
 afterEach(() => {
   for (const r of repos.splice(0)) r.remove();
@@ -161,7 +162,7 @@ describe('the rollback renders the status page back to the current format (no 12
 
   it('the command writes the pages, the effectivity row 已回退 and the overview\'s row; it refuses a project not switched', LIMIT, async () => {
     const { r, original } = await switched();
-    const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
+    const out = temp('rb');
     expect(await rollback(['--project', 'kyto', '--repo', r.work, '--day', '2026-12-02', '--out', out])).toBe(0);
     const read = (p: string) => readFileSync(path.join(out, p), 'utf8');
     expect(read('docs/governance/tracking.md')).toContain('| kyto | 0.1 | 已回退 |');
@@ -653,12 +654,12 @@ describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05
     const { r } = await switched(() => [], {}, { overview });
     const before = r.read('progress/README.md');
     expect(before).toContain('| casξ · koine | 进行 | 见台账 |');
-    const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
+    const out = temp('rb');
     expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(0);
     const files = writtenUnder(out);
     // the rollback pull request merged: the extractor on its overview row (readme-state-value)
     const c = r.merge(files);
-    const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbx-')), 'data'))).core;
+    const core = (await extractSample(r.work, c, path.join(temp('rbx'), 'data'))).core;
     const line = files['progress/README.md'].split('\n').findIndex(l => l.startsWith('| casξ · koine |')) + 1;
     const said = core.diagnostics.filter(d => d.code === 'readme-state-value' && d.src?.path === 'progress/README.md' && d.src.line === line);
     expect(said.map(d => [d.level, d.code, d.message])).toEqual([]);
@@ -690,7 +691,7 @@ describe('the rollback\'s overview row and 记入 (DD-405, DD-406; koine/0.3/A05
     const errors: string[] = [];
     const said = vi.spyOn(console, 'error').mockImplementation(m => void errors.push(String(m)));
     try {
-      const out = mkdtempSync(path.join(tmpdir(), 'rb-'));
+      const out = temp('rb');
       expect(await rollback(['--project', 'koine', '--repo', r.work, '--day', '2026-12-09', '--out', out])).toBe(3);
       expect(errors.at(-1)).toMatch(/the ledger answered OD-D291 after the cutover, and no record or ADR merged since records them: list them in the resolves of a record the rollback pull request adds under progress\/history\/koine\/ \(for koine its plan change; for another project one of its own, a decision record for one\)/);
       expect(readdirSync(out)).toEqual([]);
@@ -743,7 +744,7 @@ describe('a cell text the rollback renders into a page of git (DD-407; koine/0.3
     await r.exportAt(a, [...base, ...passed]);
     const res = await prepare({ repo: r.work, rev, project: 'koine', day: '2026-12-09', nextItems: () => [] });
     const c = r.merge(Object.fromEntries(res.files));
-    const core = (await extractSample(r.work, c, path.join(mkdtempSync(path.join(tmpdir(), 'rbc-')), 'data'))).core;
+    const core = (await extractSample(r.work, c, path.join(temp('rbc'), 'data'))).core;
     const unpinned = core.diagnostics.filter(d => d.code === 'citation-unpinned' && d.message.includes('the line citation progress/projects/koine-0.3.md:17 '));
     expect(unpinned.map(d => [d.level, d.src?.path, d.message.slice(0, 80)])).toEqual([]);
   });
@@ -766,7 +767,7 @@ describe('the milestone and task tables of the page rendered back (DD-408; koine
     const page = 'progress/projects/koine-0.3.md';
     // the extractor on the rollback pull request: what it says of the milestone rows of koine's page
     const said = async (rev: string, files: Map<string, string>) => {
-      const core = (await extractSample(r.work, commitOn(r, rev, Object.fromEntries(files)), path.join(mkdtempSync(path.join(tmpdir(), 'rbe-')), 'data'))).core;
+      const core = (await extractSample(r.work, commitOn(r, rev, Object.fromEntries(files)), path.join(temp('rbe'), 'data'))).core;
       return core.diagnostics.filter(d => d.code.startsWith('stage-milestone-') && d.src?.path === page).map(d => [d.level, d.code, d.message.replace(/^\S+:\d+: /, '')]);
     };
     const g00 = (text: string) => text.split('\n').filter(l => /^\| koine\/0\.3\/G00(\/T\d{2})? \|/.test(l));
@@ -814,7 +815,7 @@ describe('the rollback pull request and those after it pass the checks of the re
     t.splice(at + 1, 0, line);
     return t.join('\n');
   };
-  const run = async (r: ReadRepo, rev: string) => (await extractSample(r.work, rev, path.join(mkdtempSync(path.join(tmpdir(), 'rb-')), 'data'))).core.diagnostics;
+  const run = async (r: ReadRepo, rev: string) => (await extractSample(r.work, rev, path.join(temp('rb'), 'data'))).core.diagnostics;
   const said = (ds: Awaited<ReturnType<typeof run>>, ...codes: string[]) => ds.filter(d => codes.includes(d.code)).map(d => [d.level, d.code, d.src?.path, d.src?.line]);
   /** koine switched, exported with `events` after sinceCutover's (its decision left out: nothing records it), and its rollback merged with `files`. */
   async function rolledBack(events: EventDraft[] = [], files: Record<string, string> = {}): Promise<{ r: ReadRepo; rev: string; text: string }> {

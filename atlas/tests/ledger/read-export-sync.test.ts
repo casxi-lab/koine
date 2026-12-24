@@ -4,8 +4,7 @@
 // none of, the slots of 下一步, the README's 见台账, the criteria's pending and rejected claims) and the ledger group of
 // /quality (inventory no 40–45: the extractor's diagnostics). Inventory rows are named where a case asserts them.
 
-import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definedFindings } from '../../ci/warnings.ts';
@@ -15,6 +14,7 @@ import { slice } from '../../slice/main.ts';
 import { closedWithoutMergeReason } from '../../shared/ledger/reasons.ts';
 import { commitBranch } from '../lib/ledger-branch.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { tempDirs } from '../lib/temp-dirs.ts';
 import { DONE, exportKoine, instantiateKoine, koineEvent, koinePlan, pointerPage, ReadRepo, sinceCutover, stagePlan, tracking, TS, UNDONE } from './fixture-read.ts';
 import type { ExportView, FindingsInput } from '../../ledger/export/snapshot.ts';
 import { exportRenderer } from '../../ledger/import/render.ts';
@@ -23,6 +23,7 @@ import { activeSlots, type PlanStage } from '../../shared/ledger/next.ts';
 import { KYKLO_METADATA, spec } from './agent-fixture.ts';
 
 const LIMIT = { timeout: 300_000 };
+const temp = tempDirs();
 const repos: ReadRepo[] = [];
 afterEach(() => {
   for (const r of repos.splice(0)) r.remove();
@@ -34,7 +35,7 @@ const repo = (...a: ConstructorParameters<typeof ReadRepo>) => {
 };
 
 /** The bundle of the repository at `rev` (with `env` set for the run), written to `out`. */
-async function bundle(r: ReadRepo, rev: string, env: Record<string, string> = {}, out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data')): Promise<Core> {
+async function bundle(r: ReadRepo, rev: string, env: Record<string, string> = {}, out = path.join(temp('rs'), 'data')): Promise<Core> {
   const before = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
   Object.assign(process.env, env);
   try {
@@ -199,7 +200,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     const b = await bundle(r, base);
     await exportKoine(r, a, next, '0.4', drafts);
     const later = r.merge({ 'docs/x.md': '# x\n' });
-    const out = path.join(mkdtempSync(path.join(tmpdir(), 'rs-')), 'data');
+    const out = path.join(temp('rs'), 'data');
     const l = await bundle(r, later, {}, out);
     expect({ stages: stages(l), dangling: dangling(l, NAMED) }).toEqual({ stages: [], dangling: [] });
     expect(pending(l)).toEqual([]);
@@ -207,7 +208,7 @@ describe('the stages a switched project left (koine/0.3/A04/T07 D2; 0.3\'s DD-46
     // as 0.3's rendered page gave them before, but for a table of the page now 0.4's (the decision asked and answered)
     expect(facts(l)).toEqual(facts(b));
     // the slice quotes a finding of 0.3 from the event that registered it: DD-224's 承接任务 is A05/T02
-    const repos = mkdtempSync(path.join(tmpdir(), 'sr-'));
+    const repos = temp('sr');
     symlinkSync(r.work, path.join(repos, 'casxi-build'), 'dir');
     const cut = JSON.parse((await slice(['koine/0.3/A05/T02', '--data', out, '--json'], { ...process.env, CASXI_REPOS: repos })).stdout) as Slice;
     const quoted = cut.segments.filter(x => x.kind === 'finding' && x.path.startsWith('events/'));
@@ -283,9 +284,9 @@ describe('the slice of a switched stage\'s task (no 29)', () => {
     ]);
     const ledger = r.git('rev-parse', 'ledger').trim();
     const run = async (rev: string) => {
-      const out = path.join(mkdtempSync(path.join(tmpdir(), 'sl-')), 'data');
+      const out = path.join(temp('sl'), 'data');
       await bundle(r, rev, {}, out);
-      const repos = mkdtempSync(path.join(tmpdir(), 'sr-'));
+      const repos = temp('sr');
       symlinkSync(r.work, path.join(repos, 'casxi-build'), 'dir');
       return JSON.parse((await slice(['koine/0.3/G00/T04', '--data', out, '--json'], { ...process.env, CASXI_REPOS: repos })).stdout) as Slice;
     };
@@ -457,7 +458,7 @@ describe('the ledger group of /quality (no 41–45)', () => {
   it('the shadow report the run is given gives one diagnostic per difference, also before any cutover (no 44)', LIMIT, async () => {
     const r = repo();
     const a = r.git('rev-parse', 'HEAD').trim();
-    const dir = mkdtempSync(path.join(tmpdir(), 'sh-'));
+    const dir = temp('sh');
     const report = path.join(dir, 'shadow.json');
     writeFileSync(report, JSON.stringify({
       schema: 1, day: '2026-12-07', commit: a, ledger: 'b'.repeat(40), sha256: { page: 'c'.repeat(64), export: 'd'.repeat(64) },
