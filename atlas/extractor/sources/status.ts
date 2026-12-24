@@ -34,6 +34,7 @@ import { diag, emptyPart, sourceRef, type ExtractCtx, type Part } from '../lib/c
 import {
   closedStages, ledgerSrc, ledgerViewOf, pointerOf, readBeside, renderedPage, stageReads, STATE_FROM_LEDGER, statusPagePath, type LedgerStage,
 } from '../lib/ledger-view.ts';
+import { parsePage } from '../lib/memory.ts';
 import { alternation, projectNames, projectPattern } from '../lib/projects.ts';
 import { bindTable, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import { vocab } from '../lib/vocab.ts';
@@ -41,7 +42,7 @@ import {
   findingEventsOf, inheritSameAs, introSources, OldReading, ownerTaskSplit, parseNext, parseOwnerDecisions, projectSentences, proseSource, proseState, sameAsOf,
   transferredToOf, type Permit, type SourceHint,
 } from '../old-reading/index.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import { fromExport, ledgerRegisters } from './ledger-registers.ts';
 import { findingTablesOf } from './stage-read.ts';
 
@@ -433,7 +434,7 @@ export interface StatusPageOptions {
  * relative links and, when `opts` omits them, gives the project and stage.
  */
 export function parseStatusPage(text: string, src: SourceRef, opts: StatusPageOptions = {}): StatusPage {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const diagnostics: Diagnostic[] = [];
   const meta = pageMeta(src.path);
@@ -970,7 +971,7 @@ export function projectKey(displayName: string): ProjectId | undefined {
 export function parseProgressReadme(
   text: string, src: SourceRef, legacy = false, switched: ReadonlySet<string> = new Set(), old = new OldReading(), judged = false,
 ): ProgressReadme {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const at = (line?: number, endLine?: number, anchor?: string) => sourceRef(src.repo, src.sha, src.path, line, endLine, anchor);
   const diagnostics: Diagnostic[] = [];
   const pctx: PageCtx = { doc, src, base: src.path, at, diagnostics, project: 'build', legacy };

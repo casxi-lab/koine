@@ -8,7 +8,7 @@ import type {
 } from '../../shared/model.ts';
 import { scanRefs } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
-import { parseMd } from '../../parse/md.ts';
+import { parsePage } from '../lib/memory.ts';
 import { alternation, projectNames } from '../lib/projects.ts';
 import { frozenSentences, OldReading } from '../old-reading/index.ts';
 import { cellAt, headerText, historyRun, SPEC_PAGE, tableSpec, typedTables } from '../lib/spec.ts';
@@ -52,7 +52,7 @@ export function parseProjectPlan(text: string, path: string, ctx: ParseCtx, know
   const pm = /^plans\/([a-z]+)\.md$/.exec(path);
   if (!pm || !projectNames().staged.includes(pm[1])) return undefined;
   const project = pm[1];
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const out: ProjectPlan = { project, versions: [], edges: [], diagnostics: [] };
   const d = (level: Diagnostic['level'], code: string, message: string, line?: number) =>
     out.diagnostics.push(diag(level, code, `${path}: ${message}`, ctx.src(path, line)));
@@ -192,7 +192,7 @@ export function parseProjects(
 
   // Product names and repositories.
   if (repositories) {
-    const doc = parseMd(repositories);
+    const doc = parsePage(repositories);
     // T31: 产品名, 是什么, 仓库, 登记方式.
     const nameTable = typedTables(doc.tables(), 'T31')[0];
     if (!nameTable) diags.push(diag('warning', 'table-header-drift', `${REPOS}: no 产品名 table (${headerText('T31')})`, ctx.src(REPOS)));
@@ -233,7 +233,7 @@ export function parseProjects(
 
   // Launch states, current pages and frozen predecessors.
   if (readme) {
-    const doc = parseMd(readme);
+    const doc = parsePage(readme);
     // T16: Project, 状态, 工作状态, 日期, 继任, 仓库, 当前权威记录 (or its variant before the migration, without 状态).
     const projectTyped = typedTables(doc.tables(), 'T16')[0];
     if (!projectTyped) diags.push(diag('warning', 'table-header-drift', `${README}: no 已启动项目 table (${headerText('T16')})`, ctx.src(README)));

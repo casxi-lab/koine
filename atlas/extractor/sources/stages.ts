@@ -73,9 +73,10 @@
 // commit of the run.
 
 import type { Diagnostic, Entity, ProjectId, Project, SourceRef, Version } from '../../shared/model.ts';
-import { parseMd, type MdDoc } from '../../parse/md.ts';
+import type { MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { closedWork, compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
+import { parsePage } from '../lib/memory.ts';
 import { projectNames, ruleHas } from '../lib/projects.ts';
 import { bindTable, historyRun } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
@@ -332,7 +333,7 @@ function stagePages(files: ReadonlyMap<string, string>, docs: ReadonlyMap<string
  */
 export function stageDocuments(files: ReadonlyMap<string, string>, plan: string, legacy = false): { plan: [string | undefined, string][]; state: [string | undefined, string][] } {
   const text = files.get(plan);
-  const pages = stagePages(files, new Map(text === undefined ? [] : [[plan, parseMd(text)]]), plan, legacy);
+  const pages = stagePages(files, new Map(text === undefined ? [] : [[plan, parsePage(text)]]), plan, legacy);
   return { plan: pages.plan.map(x => [x.milestone, x.path]), state: pages.state.map(x => [x.milestone, x.path]) };
 }
 
@@ -808,13 +809,13 @@ export function checkStages(input: StagesInput, ctx: ParseCtx): StagesResult {
   for (const path of sorted(input.files.keys())) {
     const text = input.files.get(path)!;
     prose.set(path, proseLines(text));
-    if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parseMd(text));
+    if (/^(?:plans|progress\/projects)\/[^/]+\.md$/.test(path)) docs.set(path, parsePage(text));
   }
   for (const [project, sw] of input.ledger ?? []) {
     if (sw.page === undefined) continue;
     const path = renderedPage(project, sw.stage);
     prose.set(path, proseLines(sw.page));
-    docs.set(path, parseMd(sw.page));
+    docs.set(path, parsePage(sw.page));
   }
   const diagnostics: Diagnostic[] = [];
   const counts = new Map<ProjectId, StageCounts>();

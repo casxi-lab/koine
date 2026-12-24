@@ -25,6 +25,8 @@ import { ARCHIVE_DIR, isPureArchiveMove, originalPath } from '../lib/archive.ts'
 import { BUILD, diag, emptyPart, firstParentHistory, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { DOCUMENTS_PAGE, isFrozenMaterial, lifecycleOf, parseDocumentRules, readDocumentRules, type DocumentRules } from '../lib/documents.ts';
 import type { GitCommit } from '../lib/git.ts';
+import type { PathSet } from '../lib/history.ts';
+import { readLeaf, type Leaf } from '../lib/memory.ts';
 import { OldReading, oldReading, pageRefs, type Permit } from '../old-reading/index.ts';
 import { parseMd, plainOf, type MdDoc } from '../../parse/md.ts';
 import { docScopeOf, fieldApplies, METADATA_PAGE, readMetadataRules, type MetadataRules } from '../lib/metadata.ts';
@@ -264,7 +266,7 @@ export interface DocRef {
 
 export interface DocRefOptions {
   /** casxi-build paths at the commit; links to Markdown files outside it are dropped. */
-  paths?: ReadonlySet<string>;
+  paths?: PathSet;
   /**
    * The leave to read its bare references too (the archive and the records without front matter; old-reading/references.ts):
    * without it a `#N` or `main@sha` the text writes no repository for is no reference.
@@ -309,7 +311,7 @@ export function pinnedRefs(line: string): { commit: string; path: string }[] {
  * The Markdown document a koine path names: the path itself or, once moved, its copy under
  * `archive/` (lib/archive.ts); undefined for any other path (one not in `paths`, when given).
  */
-function docAt(path: string, paths: ReadonlySet<string> | undefined): string | undefined {
+function docAt(path: string, paths: PathSet | undefined): string | undefined {
   if (!path.endsWith('.md')) return undefined;
   if (!paths || paths.has(path)) return path;
   return paths.has(`${ARCHIVE_DIR}${path}`) ? `${ARCHIVE_DIR}${path}` : undefined;
@@ -623,6 +625,36 @@ export interface DocsExtract {
   searchDocs: SearchDoc[];
 }
 
+/** What one document gives, all but its created, lastChanged and contentShard. */
+interface DocRead {
+  doc: Doc;
+  diagnostics: Diagnostic[];
+  /** The links of an active or legacy document. */
+  links?: LinkTargets;
+  refs: DocRef[];
+  /** Its plain text for the search. */
+  search: string;
+}
+
+/** What a document asks of the repository: whether a Markdown file is there, and whether a SHA as written is a commit of its history. */
+type DocFacts = { hasPath(path: string): boolean; isBuildCommit(sha: string): boolean };
+
+/** One document, read once for the entity, the backlinks and the search (lib/memory.ts). */
+const DOC: Leaf<{ path: string; text: string }, DocFacts, DocRead> = {
+  name: 'doc',
+  read({ path, text }, facts, { ctx, old, rules, documents }) {
+    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules, documents);
+    const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
+    const permit = old.permit({ kind: 'reference', file: path }) ?? (doc.kind === 'record' ? old.permit({ kind: 'record', file: doc.id, head }) : undefined);
+    return {
+      doc, diagnostics,
+      ...(doc.lifecycle === 'active' || doc.lifecycle === 'legacy' ? { links: md.destinations() } : {}),
+      refs: docRefs(path, md, { paths: { has: p => facts.hasPath(p) }, permit, buildCommit: sha => facts.isBuildCommit(sha) }),
+      search: searchTextOf(md),
+    };
+  },
+};
+
 export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<DocsExtract> {
   old ??= await oldReading(ctx.snap);
   const part = emptyPart();
@@ -639,7 +671,8 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
     firstParentHistory(ctx),
   ]);
   const history = docHistory(log);
-  const buildCommit = buildCommits(log.map(c => c.sha));
+  const facts: DocFacts = { hasPath: p => pathSet.has(p), isBuildCommit: buildCommits(log.map(c => c.sha)) };
+  const run = { ctx, old, ...(rules ? { rules } : {}), ...(documents.rules ? { documents: documents.rules } : {}) };
   const docs: Doc[] = [];
   // The links of the active and legacy documents, judged once every document's lifecycle is known; the parsed documents
   // are not kept until then, so that a run never holds all of them.
@@ -653,9 +686,9 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
       part.diagnostics.push(diag('error', 'doc-unreadable', `${path}: blob listed but not readable`, ctx.src(path)));
       return;
     }
-    const { doc, md, diagnostics } = parseDoc(path, text, ctx, undefined, rules, documents.rules);
+    const { doc, diagnostics, links: targets, refs, search } = readLeaf(DOC, { path, text }, facts, run);
     part.diagnostics.push(...diagnostics);
-    if (doc.lifecycle === 'active' || doc.lifecycle === 'legacy') links.set(path, md.destinations());
+    if (targets) links.set(path, targets);
     const h = history.get(path);
     if (h) {
       doc.created = h.created;
@@ -663,10 +696,8 @@ export async function extractDocs(ctx: ExtractCtx, old?: OldReading): Promise<Do
     }
     docs.push(doc);
     shardInput.push({ id: doc.id, text });
-    const head = md.frontMatter.data !== undefined || md.frontMatter.error !== undefined;
-    const permit = old.permit({ kind: 'reference', file: path }) ?? (doc.kind === 'record' ? old.permit({ kind: 'record', file: doc.id, head }) : undefined);
-    addBacklinks(backlinks, doc.id, docRefs(path, md, { paths: pathSet, permit, buildCommit }));
-    searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: searchTextOf(md) });
+    addBacklinks(backlinks, doc.id, refs);
+    searchDocs.push({ id: doc.id, kind: doc.kind, title: doc.title, ...(doc.project ? { project: doc.project } : {}), text: search });
   });
   const { shards, shardOf, oversized } = buildShards(shardInput);
   for (const d of docs) d.contentShard = shardOf.get(d.id) ?? '';

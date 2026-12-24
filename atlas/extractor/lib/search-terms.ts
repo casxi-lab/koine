@@ -103,6 +103,9 @@ export function piecesBytes(pieces: readonly string[]): number {
   return pieces.reduce((n, p, i) => n + utf8Length(p) + (i > 0 ? 1 : 0), 0);
 }
 
+/** More than the units of any text (selectPieces); a df times it, plus a unit's place, is exact in a double. */
+const UNITS = 2 ** 24;
+
 /**
  * `pieces` (in text order, from `termPieces`) cut to at most `limit` UTF-8 bytes when joined: the
  * leading pieces up to `lead` × `limit`, then the other terms rarest first by `df` (the number of
@@ -110,28 +113,36 @@ export function piecesBytes(pieces: readonly string[]): number {
  * one CJK stretch are re-joined where adjacent, so the pieces yield exactly the kept terms.
  * Rare terms are what a search for one document types; common ones match many documents anyway,
  * and the site's partial matching (two thirds of the query terms) covers a dropped common one.
+ * `df` is given the term and its place among the terms of `pieces` (each is there once: `pieces.flatMap(tokenize)`).
  */
-export function selectPieces(pieces: readonly string[], limit: number, df: (term: string) => number, lead = 0.35): string[] {
+export function selectPieces(pieces: readonly string[], limit: number, df: (term: string, place: number) => number, lead = 0.35): string[] {
   if (piecesBytes(pieces) <= limit) return [...pieces];
   const chars = pieces.map(p => Array.from(p));
   const isRun = chars.map(c => c.length > 1 && CJK.test(c[0]));
   // keep[i][k]: bigram k of a run, or the whole piece (k = 0) otherwise.
   const keep = chars.map((c, i) => new Array<boolean>(isRun[i] ? c.length - 1 : 1).fill(false));
   let bytes = 0;
-  let i = 0;
+  let i = 0, place = 0;
   for (; i < pieces.length; i++) {
     const n = utf8Length(pieces[i]) + (i > 0 ? 1 : 0);
     if (bytes + n > limit * lead) break;
     bytes += n;
     keep[i].fill(true);
+    place += keep[i].length;
   }
-  const units: { piece: number; pos: number; df: number; order: number }[] = [];
+  // The units by df, then in text order: sorted as numbers (df, then the place in `units`).
+  const units: { piece: number; pos: number }[] = [];
+  const keys: number[] = [];
+  const add = (piece: number, pos: number, term: string) => {
+    keys.push(df(term, place++) * UNITS + units.length);
+    units.push({ piece, pos });
+  };
   for (let j = i; j < pieces.length; j++) {
-    if (isRun[j]) for (let k = 0; k + 1 < chars[j].length; k++) units.push({ piece: j, pos: k, df: df(chars[j][k] + chars[j][k + 1]), order: units.length });
-    else units.push({ piece: j, pos: 0, df: df(pieces[j]), order: units.length });
+    if (isRun[j]) for (let k = 0; k + 1 < chars[j].length; k++) add(j, k, chars[j][k] + chars[j][k + 1]);
+    else add(j, 0, pieces[j]);
   }
-  units.sort((a, b) => a.df - b.df || a.order - b.order);
-  for (const u of units) {
+  for (const key of Float64Array.from(keys).sort()) {
+    const u = units[key % UNITS];
     let cost: number;
     if (isRun[u.piece]) {
       const k = keep[u.piece];

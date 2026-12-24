@@ -35,9 +35,10 @@
 // decision 5). `checkSystem` is pure; `extractSystem` reads koine at the commit of the run, not a head read as history
 // (checked by the checker of its time) nor a run without a table spec (no T01, T02, T08 or T09).
 
-import { parseMd, type MdRow } from '../../parse/md.ts';
+import type { MdRow } from '../../parse/md.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { diag, emptyPart, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
+import { parsePage } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { PY_B, PY_E, pyInt } from '../lib/py.ts';
 import { cellAt, historyRun, tableSpec, typedTables } from '../lib/spec.ts';
@@ -89,7 +90,7 @@ export function checkSystem(input: SystemInput, ctx: ParseCtx): { diagnostics: D
   // The definitions, in the plan's order; a task's dependencies are the IDs of its third cell, a milestone's its tasks.
   const definitions = new Map<string, string[]>();
   const lines = new Map<string, number>();
-  for (const { t } of plan === undefined ? [] : typedTables(parseMd(plan).tables(), ['T01', 'T02'], true)) {
+  for (const { t } of plan === undefined ? [] : typedTables(parsePage(plan).tables(), ['T01', 'T02'], true)) {
     for (const row of t.rows) {
       const id = unticked(row.cells[0]);
       if (!MILESTONE.test(id) && !TASK.test(id)) continue;
@@ -127,7 +128,7 @@ export function checkSystem(input: SystemInput, ctx: ParseCtx): { diagnostics: D
 
   // The states.
   const states = new Map<string, { work: string; line: number }>();
-  for (const { t, b } of state === undefined ? [] : typedTables(parseMd(state).tables(), ['T08', 'T09'], true)) {
+  for (const { t, b } of state === undefined ? [] : typedTables(parsePage(state).tables(), ['T08', 'T09'], true)) {
     for (const row of t.rows as MdRow[]) {
       const id = unticked(row.cells[0]);
       if (!new RegExp(`^(?:${REFERENCE})$`, 'u').test(id)) continue;

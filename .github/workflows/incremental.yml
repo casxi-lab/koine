@@ -2,7 +2,10 @@
 # 命令是 atlas/ci/incremental.ts）。只能手动运行；不是 required 检查，不由 PR 或推送触发，规则集不变。
 # 沿 main 的第一父历史取 rev 之前（含）最近的 steps 个合并提交，各用 from 那个提交的抽取器与本次运行所在提交的抽取器
 # 读一遍，比较实体、边、诊断与每个文件的字节（只略去 generatedAt）。各步分给 8 个作业，每步一行；有差异时
-# 作业失败，两份数据包留在工件里。只读：检出不留凭据，四个公开的实现仓库不带凭据克隆。私有仓库不读，
+# 作业失败，两份数据包留在工件里。session 勾选时，本次的一份由一个会话（atlas/extractor/session.ts）读出：每个作业
+# 从第一步起逐步增量读到自己的最后一步，只对照自己的各步；mode 一列写它怎样读的，每步的报告（复用与重读的个数、
+# 各段用时、内存）在工件的 to.log 里，第一行也印在作业日志中。from 填运行所在的提交，就是会话与同一份抽取器的
+# 新进程全量相比。只读：检出不留凭据，四个公开的实现仓库不带凭据克隆。私有仓库不读，
 # 指向它们的引用因此不在这里对照。action 按完整提交 SHA 钉住，注释写版本。
 name: incremental
 
@@ -21,6 +24,10 @@ on:
         description: 用哪个 koine 提交的抽取器作改前的一份
         required: true
         default: origin/main
+      session:
+        description: 本次的一份由一个会话逐步增量读出（不勾选则每步一个新进程）
+        type: boolean
+        default: true
 
 # bash 以 -eo pipefail 运行每一步。
 defaults:
@@ -31,7 +38,7 @@ jobs:
   compare:
     name: compare ${{ matrix.shard }}/8
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     strategy:
@@ -79,9 +86,12 @@ jobs:
           REV: ${{ inputs.rev }}
           STEPS: ${{ inputs.steps }}
           SHARD: ${{ matrix.shard }}
+          SESSION: ${{ inputs.session }}
         run: |
           export CASXI_REPOS="$RUNNER_TEMP/repos"
-          npm run -s incremental -- --rev "$REV" --steps "$STEPS" --shard "$SHARD/8" \
+          session=()
+          if [ "$SESSION" = true ]; then session=(--session); fi
+          npm run -s incremental -- --rev "$REV" --steps "$STEPS" --shard "$SHARD/8" "${session[@]}" \
             --from-atlas "$RUNNER_TEMP/from/atlas" --work "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/rows.tsv"
 
       # 各步的行、两份抽取器的日志，与有差异的数据包（没有差异的已删去）。

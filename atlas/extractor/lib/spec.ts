@@ -35,9 +35,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import type { Diagnostic, ProjectId } from '../../shared/model.ts';
-import { parseMd, type MdDoc, type MdRow, type MdSection, type MdTable } from '../../parse/md.ts';
+import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
 import { LEGACY_DECISION_LETTERS, LEGACY_HEADERS, type LegacyHeader } from './legacy.ts';
+import { parsePage } from './memory.ts';
 import { readThreeCellWords, type ThreeCellWords } from './three-cells.ts';
 
 export const SPEC_PAGE = 'docs/governance/metadata.md';
@@ -213,7 +214,7 @@ const DASH = (s: string) => s === '' || s === '—';
  * the diagnostics name each type or key table the extractor reads that cannot be read.
  */
 export function parseTableSpec(text: string, ctx: ParseCtx): { spec?: TableSpec; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const unread = (what: string, line?: number) =>
     diagnostics.push(diag('warning', 'spec-type-unread', `${SPEC_PAGE}: ${what}; the tables of that type are not read`, ctx.src(SPEC_PAGE, line)));

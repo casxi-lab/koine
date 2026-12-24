@@ -130,7 +130,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
           const args = meta?.parents.length
             ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '-z', meta.parents[0], commit]
             : ['diff-tree', '-r', '--root', '--no-commit-id', '--name-only', '-z', commit];
-          const out = await repo.tryRun(args);
+          const out = await repo.fixed(args);
           return out === undefined ? undefined : new Set(out.split('\0').filter(x => x !== ''));
         })();
         changedCache.set(k, p);
@@ -154,8 +154,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
           const repo = repoOf(key);
           const head = heads.get(key);
           if (!repo || !head) return undefined;
-          const out = await repo.tryRun(['log', '-1', '--format=%H %P', head, '--', path.replace(/\/$/, '')]);
-          const [c, parent] = out?.trim().split(/\s+/) ?? [];
+          const [c, parent] = await repo.lastChange(head, path.replace(/\/$/, ''));
           for (const rev of [c, parent]) if (rev && (await this.exists(key, rev, path))) return rev;
           return undefined;
         })();

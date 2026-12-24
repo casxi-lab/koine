@@ -14,8 +14,8 @@
 
 import type { Capability, Diagnostic, Md, Stage } from '../../shared/model.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
+import { parsePage } from '../lib/memory.ts';
 import { cellAt, headerText, historyRun, tableSpec, typedTables } from '../lib/spec.ts';
-import { parseMd } from '../../parse/md.ts';
 import { plain } from './plans-util.ts';
 
 export interface PlanCapability extends Capability {
@@ -24,7 +24,7 @@ export interface PlanCapability extends Capability {
 }
 
 export function parseRoadmap(text: string, path: string, ctx: ParseCtx): { stages: Stage[]; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const stages: Stage[] = [];
   // T33: 阶段, 交付目标, 仓库启动/依赖, 验收边界.
@@ -57,7 +57,7 @@ export function parseRoadmap(text: string, path: string, ctx: ParseCtx): { stage
  * "**CAP-nn <name>**：…" (an item that only starts "**CAP-nn " counts for the numbering, without an entity).
  */
 export function parseCapabilities(text: string, path: string, ctx: ParseCtx): { capabilities: PlanCapability[]; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const out: PlanCapability[] = [];
   const keys: string[] = [];
@@ -93,7 +93,7 @@ export function parseCapabilities(text: string, path: string, ctx: ParseCtx): { 
 
 /** IF-nn rows of the interface table: "| IF-nn <name> | 参与项目 | 需要明确的约定 | 最迟确定阶段 |". */
 export function parseInterfaces(text: string, path: string, ctx: ParseCtx): { interfaces: PlanCapability[]; diagnostics: Diagnostic[] } {
-  const doc = parseMd(text);
+  const doc = parsePage(text);
   const diagnostics: Diagnostic[] = [];
   const out: PlanCapability[] = [];
   // T35: ID, 参与项目, 需要明确的约定, 最迟确定阶段.

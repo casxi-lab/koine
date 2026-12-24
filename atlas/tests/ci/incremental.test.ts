@@ -4,14 +4,16 @@
 // - the steps, shards, rows, differences and exit codes on an invented repository (tests/lib/temp-repo.ts), the two
 //   extractors replaced by functions that write small bundles;
 // - one step read by the extractor itself, twice, in child processes as the command runs it: no difference;
+// - a session as one side: it reads every step up to the last of its shard, the shard's are compared with the extractor's;
 // - the structure of .github/workflows/incremental.yml, which runs it.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bundleHashes, COLUMNS, incremental, parseIncrementalArgs, UsageError, type Reader } from '../../ci/incremental.ts';
+import { bundleHashes, COLUMNS, incremental, parseIncrementalArgs, readerOf, UsageError, type Reader } from '../../ci/incremental.ts';
 import { CLONED, githubCloneUrl } from '../../ci/main.ts';
+import { Session } from '../../extractor/session.ts';
 import { readYaml } from '../../parse/yaml.ts';
 import { SPEC_PAGE_TEXT } from '../lib/spec-setup.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
@@ -22,8 +24,11 @@ const root = join(tmp.dir, 'repos'), build = join(root, 'casxi-build');
 const env: NodeJS.ProcessEnv = { ...GIT_ENV, CASXI_REPOS: root, ATLAS_CACHE: 'off', ATLAS_LEDGER_REF: undefined };
 /** The merges on main, oldest first; a commit made on main itself stands between the second and the third. */
 const merges: string[] = [];
+const cacheBefore = process.env.ATLAS_CACHE;
 
 beforeAll(() => {
+  // A session reads in this process: keep the invented repository out of the shared parse cache.
+  process.env.ATLAS_CACHE = 'off';
   initRepo(build, 'https://github.com/casxi-lab/koine.git');
   commitFiles(build, { 'README.md': '# koine\n', 'docs/governance/metadata.md': SPEC_PAGE_TEXT }, 'first');
   for (const n of [1, 2, 3]) {
@@ -35,7 +40,11 @@ beforeAll(() => {
     merges.push(git(build, 'rev-parse', 'HEAD').trim());
   }
 });
-afterAll(() => tmp.remove());
+afterAll(() => {
+  if (cacheBefore === undefined) delete process.env.ATLAS_CACHE;
+  else process.env.ATLAS_CACHE = cacheBefore;
+  tmp.remove();
+});
 
 /** Writes a small bundle of `commit` made at the minute `minute`, the entity docs/a.md at `line`. */
 function writeSmallBundle(out: string, commit: string, minute: number, line = 1): void {
@@ -55,7 +64,7 @@ function writeSmallBundle(out: string, commit: string, minute: number, line = 1)
 const reader = (minute: number, other?: string): Reader => (commit, out, log) => {
   writeSmallBundle(out, commit, minute, commit === other ? 2 : 1);
   writeFileSync(log, `read ${commit}\n`);
-  return Promise.resolve(0);
+  return Promise.resolve({ code: 0 });
 };
 
 /** The command's exit code and what it printed; `readers` in place of the extractors. */
@@ -79,7 +88,7 @@ const args = (work: string, ...more: string[]) => ['--rev', 'main', '--from-atla
 
 describe('the command line', () => {
   it('needs --rev, --from-atlas and --work; 30 steps in one shard unless given', () => {
-    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w'])).toEqual({ rev: 'main', fromAtlas: '/a', work: '/w', steps: 30, shard: { index: 1, count: 1 } });
+    expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w'])).toEqual({ rev: 'main', fromAtlas: '/a', session: false, work: '/w', steps: 30, shard: { index: 1, count: 1 } });
     expect(parseIncrementalArgs(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--steps', '5', '--shard', '8/8'])).toMatchObject({ steps: 5, shard: { index: 8, count: 8 } });
     const bad = (argv: string[], why: RegExp) => {
       expect(() => parseIncrementalArgs(argv)).toThrow(UsageError);
@@ -92,6 +101,12 @@ describe('the command line', () => {
     for (const shard of ['0/8', '9/8', '1', '1/0']) bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--shard', shard], /expected <i>\/<n>, i from 1 to n/);
     bad(['--rev', 'main', '--from-atlas', '/a', '--work', '/w', '--case', 'x'], /--case/);
   });
+
+  it('takes this checkout for the other side of a session unless one is given', () => {
+    const at = (...more: string[]) => parseIncrementalArgs(['--rev', 'main', '--work', '/w', '--session', ...more]);
+    expect(at()).toMatchObject({ session: true, fromAtlas: ATLAS });
+    expect(at('--from-atlas', '/a')).toMatchObject({ session: true, fromAtlas: '/a' });
+  });
 });
 
 describe('the steps', () => {
@@ -101,7 +116,7 @@ describe('the steps', () => {
     expect(r.err).toBe('');
     expect(r.code).toBe(0);
     expect(r.out[0]).toBe(COLUMNS.join('\t'));
-    expect(rows(r.out)).toEqual([`1 ${merges[1]} - 0 0 0 0`, `2 ${merges[2]} - 0 0 0 0`]);
+    expect(rows(r.out)).toEqual([`1 ${merges[1]} - - 0 0 0 0`, `2 ${merges[2]} - - 0 0 0 0`]);
     const step = join(work, `1-${merges[1].slice(0, 7)}`);
     expect(['from', 'to', 'from.log', 'to.log'].map(f => existsSync(join(step, f)))).toEqual([false, false, true, true]);
   });
@@ -116,7 +131,7 @@ describe('the steps', () => {
     const work = newWork();
     const r = await run(args(work, '--steps', '3'), { from: reader(1), to: reader(2, merges[1]) });
     expect(r.code).toBe(1);
-    expect(rows(r.out)).toEqual([`1 ${merges[0]} - 0 0 0 0`, `2 ${merges[1]} - 1 0 0 3`, `3 ${merges[2]} - 0 0 0 0`]);
+    expect(rows(r.out)).toEqual([`1 ${merges[0]} - - 0 0 0 0`, `2 ${merges[1]} - - 1 0 0 3`, `3 ${merges[2]} - - 0 0 0 0`]);
     const shown = r.out.filter(l => l.startsWith(' ')).join('\n');
     expect(shown).toContain('moved entities (1)');
     expect(shown).toContain('  docs/a.json: differs from character 8 on\n    from "{\\"line\\":1}"\n    to   "{\\"line\\":2}"');
@@ -125,7 +140,7 @@ describe('the steps', () => {
   });
 
   it('end in 2 on a reading without a bundle, a work directory that is not empty, an unknown revision or too few merges', async () => {
-    const none = await run(args(newWork()).concat('--steps', '1'), { from: reader(1), to: () => Promise.resolve(2) });
+    const none = await run(args(newWork()).concat('--steps', '1'), { from: reader(1), to: () => Promise.resolve({ code: 2 }) });
     expect([none.code, none.err]).toEqual([2, expect.stringMatching(/^step 1, to: [0-9a-f]{40} gave no bundle \(exit 2\); see .*to\.log$/)]);
     const readers = { from: reader(1), to: reader(1) };
     const full = newWork();
@@ -147,8 +162,36 @@ describe('the steps', () => {
   it('are read by the extractors: this one against itself gives no difference', async () => {
     const r = await run(args(newWork(), '--steps', '1'));
     expect(r.err).toBe('');
-    expect(rows(r.out)).toEqual([`1 ${merges[2]} - 0 0 0 0`]);
+    expect(rows(r.out)).toEqual([`1 ${merges[2]} - - 0 0 0 0`]);
     expect(r.code).toBe(0);
+  });
+});
+
+describe('a session as one side', () => {
+  it('reads the steps before the last of its shard too, and is compared with the extractor at its own', async () => {
+    const work = newWork();
+    const r = await run(['--rev', 'main', '--session', '--work', work, '--steps', '3', '--shard', '2/2']);
+    expect(rows(r.out)).toEqual([`2 ${merges[1]} - incremental 0 0 0 0`]);
+    expect(r.code).toBe(0);
+    // Step 1 is another shard's: read by the session only, no row. Step 3 comes after the shard's last: not read.
+    expect(readdirSync(work).sort()).toEqual([`1-${merges[0].slice(0, 7)}`, `2-${merges[1].slice(0, 7)}`]);
+    expect(readdirSync(join(work, `1-${merges[0].slice(0, 7)}`))).toEqual(['to.log']);
+    expect(readdirSync(join(work, `2-${merges[1].slice(0, 7)}`)).sort()).toEqual(['from.log', 'to.log']);
+    // Each step's report: its first line on standard error too.
+    const log = (step: string) => readFileSync(join(work, step, 'to.log'), 'utf8').split('\n');
+    const [first, second] = [log(`1-${merges[0].slice(0, 7)}`), log(`2-${merges[1].slice(0, 7)}`)];
+    expect(first[0]).toMatch(/^full \(start\) in \d+ ms; /);
+    expect(second[0]).toMatch(/^incremental in \d+ ms; /);
+    expect(second.at(-2)).toMatch(/^ {2}write \d+ ms$/);
+    expect(r.err.split('\n').map(l => l.split(';')[0])).toEqual([`${merges[0].slice(0, 7)}: ${first[0].split(';')[0]}`, `${merges[1].slice(0, 7)}: ${second[0].split(';')[0]}`]);
+  });
+
+  it('that cannot read gives no bundle, and its log says why', async () => {
+    const none = { ...env, CASXI_REPOS: join(tmp.dir, 'none') }, log = join(tmp.dir, 'none.log');
+    const session = new Session();
+    expect(await readerOf(session)(merges[0], join(tmp.dir, 'none-data'), log, none)).toEqual({ code: 2 });
+    expect(readFileSync(log, 'utf8')).toContain('casxi-build cannot be read; nothing extracted');
+    session.close();
   });
 });
 
@@ -192,5 +235,11 @@ describe('the workflow incremental', () => {
     expect(runs.join('\n')).toContain(`--shard "$SHARD/${matrix.shard.length}"`);
     expect(runs.join('\n')).toContain(`for key in ${CLONED.join(' ')}; do`);
     expect(runs.join('\n')).toContain(githubCloneUrl('$key'));
+  });
+
+  it('gives --session when the input says so, by default', () => {
+    expect((workflow.on.workflow_dispatch as { inputs: Record<string, unknown> }).inputs.session).toMatchObject({ type: 'boolean', default: true });
+    expect(runs.join('\n')).toContain('if [ "$SESSION" = true ]; then session=(--session); fi');
+    expect(runs.join('\n')).toContain('"${session[@]}"');
   });
 });

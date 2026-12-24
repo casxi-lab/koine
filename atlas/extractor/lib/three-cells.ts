@@ -47,7 +47,7 @@
 
 import type { CellRef, CodeSegment, EntityId, EntryRef, LandingItem, LandingPart as LandingRead, PrerequisiteClause, ProjectId } from '../../shared/model.ts';
 import { scanRefs } from '../../shared/ids.ts';
-import { parseMd } from '../../parse/md.ts';
+import { parsePage } from './memory.ts';
 
 export interface ThreeCellWords {
   /** 落点词表 first column. */
@@ -66,7 +66,7 @@ export interface ThreeCellWords {
 
 /** The word lists of the section 三格的文法 of the spec page, or undefined when it has none; `projects` are the spec's project keys. */
 export function readThreeCellWords(specText: string, projects: readonly string[]): ThreeCellWords | undefined {
-  const doc = parseMd(specText);
+  const doc = parsePage(specText);
   const sec = doc.section('三格的文法');
   if (!sec) return undefined;
   const table = doc.tables(sec).find(t => t.headers[0]?.trim() === '落点词');

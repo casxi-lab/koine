@@ -8,6 +8,9 @@
 //   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
 //   `lookup` asks a second such child (`--batch-check`) which object a name is, and `ancestors` reads
 //   the history of a head once: what a run asks of a thousand commits starts no process for each.
+// - A process that reads the repositories again and again (extractor/session.ts) has a reader `keep` what cannot change:
+//   the texts, trees and answers a full SHA determines, and what was read along a head's history, of which a newer head
+//   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading and drops what it did not use.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
 //   still from its HEAD. Files given with `useOverlay` are read from memory in their place, or
@@ -22,6 +25,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { lstat, readFile, readlink } from 'node:fs/promises';
 import { basename, join, posix } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
+import { Kept } from './kept.ts';
 
 export { cached } from './cache.ts';
 
@@ -418,9 +422,27 @@ export interface LogOptions {
   maxCount?: number;
 }
 
+/** A full SHA: the name of one commit for good. */
+const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+/** An object name that names the same object for good: a full SHA, or a path in the tree of one. */
+const FIXED_NAME = /^(?:[0-9a-f]{40}|[0-9a-f]{64})(?::|$)/;
+
+/** What a reader keeps between two readings (`GitRepo.keep`). */
+interface KeptGit {
+  /** Texts by the fixed names of their blobs. */
+  texts: Kept<string>;
+  /** Trees by commit and prefix (`lsTree`). */
+  trees: Kept<GitTreeEntry[]>;
+  /** The output of commands whose answer the full SHAs they name determine (`fixed`). */
+  answers: Kept<string>;
+  /** What was read along the history of a head, by question (`along`). */
+  along: Kept<{ head: string; answer: Promise<unknown> }>;
+}
+
 export class GitRepo {
   private batch?: CatFileBatch;
   private check?: CatFileBatch;
+  private kept?: KeptGit;
   /** The commits reachable from a head, by the head (`ancestors`). */
   private readonly reached = new Map<string, Promise<ReadonlySet<string>>>();
   /** Blobs held in memory by `remember`, by SHA. */
@@ -474,6 +496,60 @@ export class GitRepo {
     }
   }
 
+  /** Keep what is read from now on for the next reading (see the header); returns this reader. */
+  keep(): this {
+    this.kept ??= { texts: new Kept(), trees: new Kept(), answers: new Kept(), along: new Kept() };
+    return this;
+  }
+
+  /** End a reading: what `keep` holds and the reading did not use is dropped. */
+  turn(): void {
+    this.reached.clear();
+    if (this.kept) for (const k of Object.values(this.kept) as Kept<unknown>[]) k.turn();
+  }
+
+  /** Another reader of the repository, with its own children, that holds what this one has kept. */
+  fork(): GitRepo {
+    const out = new GitRepo(this.dir, this.key);
+    const k = this.kept;
+    if (k) out.kept = { texts: k.texts.copy(), trees: k.trees.copy(), answers: k.answers.copy(), along: k.along.copy() };
+    return out;
+  }
+
+  /** `tryRun` of a command whose answer the full SHAs it names determine: kept, it is asked once (a failure is not kept). */
+  async fixed(args: string[]): Promise<string | undefined> {
+    const key = args.join('\0');
+    const held = this.kept?.answers.get(key);
+    if (held !== undefined) return held;
+    const out = await this.tryRun(args);
+    if (out !== undefined) this.kept?.answers.set(key, out);
+    return out;
+  }
+
+  /** Whether the commit `from` is on the first-parent chain of the commit `to` (full SHAs). */
+  async onChain(from: string, to: string): Promise<boolean> {
+    if (from === to) return true;
+    // The chain down to what `from` reaches: it ends at a child of `from`, or at another commit `from` reaches.
+    const out = await this.fixed(['rev-list', '--first-parent', '--parents', '--end-of-options', to, `^${from}`]);
+    return out?.trim().split('\n').at(-1)?.split(' ')[1] === from;
+  }
+
+  /**
+   * What `read` answers for the history of the commit `head` (full SHA), kept by `key`: again for the same head as it was;
+   * for a head whose first-parent chain has the one it was read for, `extend` of it with what came since; else read.
+   */
+  private along<T>(key: string, head: string, read: () => Promise<T>, extend: (was: T, from: string) => Promise<T>): Promise<T> {
+    const kept = this.kept?.along;
+    if (!kept) return read();
+    const held = kept.get(key) as { head: string; answer: Promise<T> } | undefined;
+    const answer = held === undefined ? read()
+      : held.head === head ? held.answer
+        : this.onChain(held.head, head).then(on => (on ? held.answer.then(was => extend(was, held.head)) : read()));
+    kept.set(key, { head, answer });
+    answer.catch(() => kept.delete(key));   // the caller gets the failure; the next reading asks again
+    return answer;
+  }
+
   /** Full commit SHA of `ref`, or undefined when it does not resolve to a commit. */
   async resolveRef(ref: string): Promise<string | undefined> {
     const out = await this.tryRun(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`]);
@@ -492,15 +568,24 @@ export class GitRepo {
 
   /** Metadata of one commit (no changes). */
   async commit(ref: string): Promise<GitCommit | undefined> {
-    const out = await this.tryRun(['log', '-1', '--no-walk', `--format=${LOG_FORMAT}`, '--end-of-options', ref]);
+    const args = ['log', '-1', '--no-walk', `--format=${LOG_FORMAT}`, '--end-of-options', ref];
+    const out = await (FULL_SHA.test(ref) ? this.fixed(args) : this.tryRun(args));
     return out ? parseLog(out)[0] : undefined;
   }
 
   /**
    * First-parent history of `ref`, oldest first, in one `git log` call. Each merge lists its
    * changes against the first parent; renames are detected (`-M`) unless `paths` limits the log.
+   * Kept, only the commits a newer head adds are read.
    */
   async firstParentLog(ref: string, opts: LogOptions = {}): Promise<GitCommit[]> {
+    if (!this.kept || !FULL_SHA.test(ref) || opts.maxCount !== undefined) return this.readLog(ref, opts);
+    const key = JSON.stringify(['log', opts.paths ?? [], opts.fullDiff ?? false, opts.changes ?? true]);
+    const log = await this.along(key, ref, () => this.readLog(ref, opts), async (was, from) => [...was, ...await this.readLog(`${from}..${ref}`, opts)]);
+    return log.map(c => ({ ...c, changes: [...c.changes] }));
+  }
+
+  private async readLog(ref: string, opts: LogOptions): Promise<GitCommit[]> {
     const args = ['log', '--first-parent', '--reverse', `--format=${LOG_FORMAT}`];
     if (opts.changes !== false) args.push('-m', '--raw', '--no-abbrev', '-M');
     if (opts.fullDiff) args.push('--full-diff');
@@ -544,16 +629,59 @@ export class GitRepo {
   ancestors(head: string): Promise<ReadonlySet<string>> {
     let p = this.reached.get(head);
     if (!p) {
-      p = this.run(['rev-list', '--end-of-options', head]).then(out => new Set(out.split('\n').filter(l => l !== '')));
+      const list = async (...revs: string[]) => (await this.run(['rev-list', '--end-of-options', ...revs])).split('\n').filter(l => l !== '');
+      p = this.along<ReadonlySet<string>>('ancestors', head, async () => new Set(await list(head)), async (was, from) => new Set([...was, ...await list(head, `^${from}`)]));
       this.reached.set(head, p);
     }
     return p;
   }
 
-  /** Blob content as UTF-8 text, or undefined when the object is missing or not a blob. */
-  async readBlob(sha: string): Promise<string | undefined> {
+  /**
+   * Every commit reachable from the commit `head` (full SHA), one line each: SHA, parents and subject, separated by
+   * \x1f. In no order to rely on: kept, the commits a newer head adds are put before the others.
+   */
+  commitLines(head: string): Promise<string> {
+    const list = (...revs: string[]) => this.run(['log', '--format=%H%x1f%P%x1f%s', '--end-of-options', ...revs]);
+    return this.along('commit lines', head, () => list(head), async (was, from) => await list(head, `^${from}`) + was);
+  }
+
+  /**
+   * The commit of the history of the commit `head` (full SHA) that last changed `path` (no trailing `/`), then its
+   * parents (`git log -1`); [] when none did. Kept, it holds for a newer head as long as no commit since on the
+   * first-parent chain changes the path: git goes back through the first parent that has the same file there.
+   */
+  lastChange(head: string, path: string): Promise<string[]> {
+    const key = `last ${path}`;
+    const read = async () => {
+      const out = await this.tryRun(['log', '-1', '--format=%H %P', head, '--', path]);
+      if (out === undefined) this.kept?.along.delete(key);   // a failure: the next reading asks again
+      return out?.trim().split(/\s+/).filter(x => x !== '') ?? [];
+    };
+    return this.along(key, head, read, async (was, from) => {
+      const since = (await this.changedOnChain(from, head)).some(p => p === path || p.startsWith(`${path}/`) || path.startsWith(`${p}/`));
+      return since ? read() : was;
+    });
+  }
+
+  /** The paths the commits after `from` on the first-parent chain of `to` change, each against its first parent. */
+  private async changedOnChain(from: string, to: string): Promise<string[]> {
+    const out = await this.fixed(['log', '--first-parent', '-m', '--name-only', '--no-renames', '--format=', '-z', '--end-of-options', `${from}..${to}`]);
+    if (out === undefined) throw new Error(`the commits ${from}..${to} of ${this.dir} cannot be read`);
+    return out.split('\0').filter(p => p !== '');
+  }
+
+  /**
+   * Blob content as UTF-8 text, or undefined when the object is missing or not a blob. `once`: for a result that is itself
+   * kept (lib/cache.ts `cached`, lib/memory.ts `ofBlob`), so that the text, one of thousands of old pages, is not.
+   */
+  async readBlob(sha: string, once = false): Promise<string | undefined> {
+    const texts = !once && FIXED_NAME.test(sha) ? this.kept?.texts : undefined;
+    const held = texts?.get(sha);
+    if (held !== undefined) return held;
     const o = await this.readObject(sha);
-    return o && o.type === 'blob' ? o.data.toString('utf8') : undefined;
+    const text = o && o.type === 'blob' ? o.data.toString('utf8') : undefined;
+    if (text !== undefined) texts?.set(sha, text);
+    return text;
   }
 
   /** File content at `commitish` (`<sha>:<path>`), or undefined when the path does not exist there. */
@@ -566,6 +694,9 @@ export class GitRepo {
    * prefix: "plans/", "progress/history/krepi/", "docs/decisions/00").
    */
   async lsTree(commit: string, prefix = ''): Promise<GitTreeEntry[]> {
+    const trees = FULL_SHA.test(commit) ? this.kept?.trees : undefined;
+    const held = trees?.get(`${commit}:${prefix}`);
+    if (held !== undefined) return held;
     const dir = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/')) : '';
     const args = ['ls-tree', '-r', '-z', '--full-tree', '--end-of-options', commit];
     if (dir) args.push('--', dir);
@@ -578,6 +709,7 @@ export class GitRepo {
       const path = rec.slice(tab + 1);
       if (type === 'blob' && path.startsWith(prefix)) entries.push({ path, blob, mode });
     }
+    trees?.set(`${commit}:${prefix}`, entries);
     return entries;
   }
 

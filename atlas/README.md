@@ -46,7 +46,7 @@ npm run -s sync -- --worktree .. --out <dir>/data --diff-list <file>  # also the
 npm run -s ci-extract -- --rev <commit> --work <dir>  # the CI's extractor check (below)
 npm run query -- entity <id-or-path>  # look up one entity in public/data/
 npm run -s diff -- --from <side> --to <side> [--work <dir>]  # what two extractions differ in (below)
-npm run -s incremental -- --rev <commit> --from-atlas <dir> --work <dir>  # another checkout's extractor against this one, over main's last merges (below)
+npm run -s incremental -- --rev <commit> --from-atlas <dir> [--session] --work <dir>  # another checkout's extractor against this one, over main's last merges (below)
 npm run -s record:heads -- [--data <dir>] [--repo <koine clone>]  # every record of a bundle against its front matter (below)
 npm run slice -- <task-id>            # the context one task needs, from public/data/
 npm run replay -- --work <dir>        # how well slices cover what start records cite
@@ -1501,17 +1501,23 @@ npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main
 
 - `--from-atlas` and `--work` are as for `npm run diff`, as are the repositories read and the ledger export, one
   per step for both sides. `--shard <i>/<n>` takes every n-th step, from the i-th on.
+- With `--session`, this checkout's side is one session ([Sessions](#sessions)) that reads the steps one after the
+  other, up to the last of the shard and those of the other shards too, instead of a new process at each step;
+  `--from-atlas` is then this checkout unless given, so the comparison is of the session with a full extraction.
 - Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json` and `manifest.json`,
   and with it the SHA-256 the manifest gives of `core.json`.
-- One line per step, tab-separated: the step, the commit, the ledger export, the seconds of each reading (`from_s`,
-  `to_s`), and how many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
+- One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
+  and the cause, or `incremental`; `-` without a session), the seconds of each reading (`from_s`, `to_s`), and how
+  many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
   After a step that differs come the first of its differences, and its two bundles stay in
   `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
-  `from.log` and `to.log` there.
+  `from.log` and `to.log` there; a session's is its report, whose first line goes to standard error for every step
+  it reads.
 - Exit status: 0 when no step differs; 1 when one does; 2 on a usage error (also fewer merges than `--steps`) or when
   a reading gives no bundle; 3 on any other failure, as for `npm run query`.
-- `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps and the
-  commit whose extractor is the other one) in eight shards, with the public repositories only, as `npm run ci-extract`.
+- `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps, the
+  commit whose extractor is the other one, and whether this one's side is a session) in eight shards, with the public
+  repositories only, as `npm run ci-extract`.
 
 The diff list: `npm run sync -- … --diff-list <file>` writes, for the koine commit the run reads,
 each place where the old reading of a table and the field written for it differ: the list each
@@ -2130,6 +2136,32 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
   the timeout, that takes the place of the owner's earlier answer on DD-391 to keep 9 minutes and
   only rerun.
 - Tests: `tests/ci/shards.test.ts`, on a made-up table and its root `tests/fixtures/shards/`.
+
+## Sessions
+
+`extractor/session.ts` (`Session`; koine/0.4/A00/T02) reads koine again and again in one process: `run` gives the bundle
+`npm run sync` would give at that moment, through the same `buildBundle`, and reads again only what has changed since
+the run before. `npm run sync` has no session, and nothing of this section applies to it.
+
+- What is kept between two runs: the texts, trees and answers a full SHA determines, and the history read along each
+  head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the results of the disk cache
+  (`extractor/lib/cache.ts`, `withHeld`); and what the readers of single files gave (`extractor/lib/memory.ts`). What a
+  run does not use is dropped at its end. The context, the timeline's replay, the join and the document frequencies of
+  the search are made anew every time.
+- A reader is remembered (`readLeaf`, `remember`, `ofBlob`) only when all it reads is its key, the run's tables, or a
+  question it asks through the facts it is given; each question is kept with its answer and asked again before the
+  result is used, so a file is read again when what it names has come, gone or changed. A new input of such a reader
+  goes into its key or its facts. A reader that is not remembered is run every time.
+- Each run also reads again some of the results it uses, for at most 0.3 s, those compared the longest ago first, and
+  compares.
+- A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
+  or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
+  rules, the document rules or the effectivity table), `history` (a repository's head is not ahead of the last one read
+  on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
+  failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
+  time of each part and the memory of the process.
+- `npm run -s incremental -- --session` (Use, above) compares a session with full extractions over main's last merges.
+  Tests: `tests/session/session.test.ts`, `tests/lib/memory.test.ts` and `tests/lib/git-keep.test.ts`.
 
 ## Parse layer
 

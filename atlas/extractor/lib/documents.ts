@@ -25,7 +25,8 @@ import { posix } from 'node:path';
 import type { Diagnostic, Lifecycle } from '../../shared/model.ts';
 import { ARCHIVE_DIR, originalPath } from './archive.ts';
 import { diag, type ExtractCtx, type ParseCtx } from './context.ts';
-import { parseMd, type MdTable } from '../../parse/md.ts';
+import { parsePage } from './memory.ts';
+import type { MdTable } from '../../parse/md.ts';
 import { readMetadataRules } from './metadata.ts';
 import { pyRepr, pyStrip } from './py.ts';
 import { cellAt, headerText, typedTables } from './spec.ts';
@@ -185,7 +186,7 @@ function pathRules(cell: string, allowNone: boolean, line: number, problems: Tab
  * tables are found by the table spec (T28, T29), their rows read by the parse layer.
  */
 export function readDocumentTables(text: string, lifecycles: ReadonlySet<Lifecycle> = new Set()): { categories?: CategoryRule[]; frozen?: FrozenGroup[]; problems: TableProblem[] } {
-  const tables = parseMd(text).tables();
+  const tables = parsePage(text).tables();
   const problems: TableProblem[] = [];
   // T28: 类别, 名称, 路径规则, 不含, 默认生命周期; T29: 组, 路径规则, 依据.
   const categoryTable = tableOf(tables, 'T28');

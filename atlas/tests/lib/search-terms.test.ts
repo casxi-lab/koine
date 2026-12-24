@@ -65,6 +65,17 @@ describe('selectPieces', () => {
     const all = terms(pieces.join(' '));
     for (const t of kept) expect(all.has(t)).toBe(true);
   });
+
+  it('asks the df of each term it weighs with its place among the terms of the pieces', () => {
+    const all = pieces.flatMap(tokenize), asked: string[] = [];
+    selectPieces(pieces, 40, (t, place) => {
+      expect(all[place]).toBe(t);
+      asked.push(t);
+      return df(t);
+    }, 0.3);
+    // The lead (总体说明) is kept without being weighed.
+    expect(asked).toEqual(all.slice(3));
+  });
 });
 
 describe('search documents', () => {

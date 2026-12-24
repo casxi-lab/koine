@@ -37,6 +37,7 @@ import { BUILD, diag, emptyPart, firstParentHistory, sourceRef, type ExtractCtx,
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import { cached, ZERO_SHA, type GitChange, type GitCommit, type GitRepo } from './lib/git.ts';
 import { isTrackedPage } from './lib/history.ts';
+import { ofBlob } from './lib/memory.ts';
 import { alternation, projectNames, projectPattern } from './lib/projects.ts';
 import { bindTable, LEGACY_FINGERPRINT, tableSpec, type BoundTable } from './lib/spec.ts';
 import { vocab } from './lib/vocab.ts';
@@ -1203,7 +1204,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
         // is read as its status page writes it (lib/ledger-view.ts pageForm, no 75), which keys it too.
         const rendered = RENDERED_PAGE.exec(path);
         p = cached('timeline-page', blob, `${TIMELINE_PARSER_VERSION}:${tableSpec()?.fingerprint ?? 'no-spec'}:${LEGACY_FINGERPRINT}${rendered ? ':page-form' : ''}`, async () => {
-          const text = await repo.readBlob(blob);
+          const text = await repo.readBlob(blob, true);
           if (text === undefined) return { ...empty, diagnostics: [{ level: 'warning' as const, code: 'timeline-blob-missing', message: `blob ${blob} of ${path} is missing` }] };
           try {
             return snapshotColumns(rendered ? pageForm(text, rendered[1], rendered[2]) : text);
@@ -1219,7 +1220,7 @@ export function gitReplayIO(repo: GitRepo): ReplayIO {
       let p = heads.get(blob);
       if (!p) {
         p = cached('timeline-head', blob, TIMELINE_PARSER_VERSION, async () => {
-          const text = await repo.readBlob(blob);
+          const text = await repo.readBlob(blob, true);
           if (text === undefined) return { tasks: [], fromFrontMatter: false };
           try {
             return recordHead(text);
@@ -1256,7 +1257,7 @@ export function gitLedgerHistory(repo: GitRepo, env: NodeJS.ProcessEnv = process
   };
   return {
     async rows(blob) {
-      return effectivityTable(await repo.readBlob(blob), () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE)).rows;
+      return await ofBlob('effectivity', blob, () => repo.readBlob(blob, true), text => effectivityTable(text, () => sourceRef(repo.key, blob, EFFECTIVITY_PAGE)).rows) ?? [];
     },
     async page(project, stage, ct) {
       pages ??= load();
@@ -1280,7 +1281,7 @@ export async function buildTimeline(ctx: ExtractCtx, opts: ReplayOptions & { env
   // Titles of merges with an empty body (12 krepi merges of 2026-11-08): the oldest branch commit.
   let branchCommits = new Map<string, { sha: string; subject: string }>();
   if (replay.prs.some(p => !p.commit.pr?.title)) {
-    const all = await ctx.build.run(['log', '--format=%H%x1f%P%x1f%s', '--end-of-options', ctx.buildHead]);
+    const all = await ctx.build.commitLines(ctx.buildHead);
     branchCommits = branchFirstCommits(all, new Set(log.map(c => c.sha)));
   }
   const part = timelineEntities(replay, info, branchCommits);

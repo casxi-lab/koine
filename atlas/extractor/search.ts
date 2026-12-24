@@ -24,6 +24,7 @@
 // shards into its MiniSearch index in a Web Worker when the palette opens (src/data/search.ts).
 
 import { HIDDEN_LIFECYCLES, type DocFields, type Entity, type EntityId, type EntityKind, type ProjectId, type ProjectState, type SearchDoc } from '../shared/model.ts';
+import { remember } from './lib/memory.ts';
 import { selectPieces, termPieces, tokenize } from './lib/search-terms.ts';
 
 /**
@@ -70,6 +71,23 @@ export function searchPlain(md: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/**
+ * The text `parts` make, compacted without the terms of `exclude`: its pieces (lib/search-terms.ts `termPieces`; none has a
+ * space) joined by spaces, and the numbers of their terms, of which each is there once. Nobody changes them (lib/memory.ts).
+ */
+const draftOf = (parts: readonly string[], exclude: readonly string[]): { text: string; terms: Uint32Array } => remember('search', [...parts, '', ...exclude], () => {
+  const pieces = termPieces(parts.join(' '), exclude);
+  return { text: pieces.join(' '), terms: Uint32Array.from(pieces.flatMap(tokenize).map(numberOf)) };
+});
+
+/** The number of each term seen in this process, so that counting the documents of every term is adding in an array. */
+const NUMBERS = new Map<string, number>();
+const numberOf = (term: string): number => {
+  let n = NUMBERS.get(term);
+  if (n === undefined) NUMBERS.set(term, n = NUMBERS.size);
+  return n;
+};
 
 type Fields = (string | undefined)[];
 
@@ -131,25 +149,24 @@ export function buildSearch(entities: readonly Entity[], docs: readonly SearchDo
   }
   // Every document's pieces, then the document frequency of every term over all of them, the
   // title-only ones included; those are then left out.
-  const drafts: { doc: Omit<SearchDoc, 'text'>; pieces: string[]; limit: number; titleOnly?: true }[] = [];
+  const drafts: { doc: Omit<SearchDoc, 'text'>; text: string; terms: Uint32Array; limit: number; titleOnly?: true }[] = [];
   for (const e of entities) {
     if (FOLDED.has(e.kind)) continue;
     const fields = searchPlain(entityFields(e, textOf).filter(Boolean).join(' '));
     const doc = docText.get(e.id);
-    const pieces = termPieces(doc ? `${fields} ${doc}` : fields, [e.id, e.title, ...(childText.get(e.id) ?? [])]);
-    if (pieces.length === 0) continue;
-    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, pieces, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default, ...(hidden(e) ? { titleOnly: true as const } : {}) });
+    const { text, terms } = draftOf(doc ? [fields, doc] : [fields], [e.id, e.title, ...(childText.get(e.id) ?? [])]);
+    if (text === '') continue;
+    drafts.push({ doc: { id: e.id, kind: e.kind, title: e.title }, text, terms, limit: SEARCH_TEXT_LIMITS[e.kind] ?? SEARCH_TEXT_LIMITS.default, ...(hidden(e) ? { titleOnly: true as const } : {}) });
   }
   for (const d of docs) {
     if (byId.has(d.id)) continue;
     const { text, ...rest } = d;
-    drafts.push({ doc: rest, pieces: termPieces(text, [d.id, d.title]), limit: SEARCH_TEXT_LIMITS.doc ?? SEARCH_TEXT_LIMITS.default });
+    drafts.push({ doc: rest, ...draftOf([text], [d.id, d.title]), limit: SEARCH_TEXT_LIMITS.doc ?? SEARCH_TEXT_LIMITS.default });
   }
-  const df = new Map<string, number>();
-  for (const d of drafts) for (const t of new Set(d.pieces.flatMap(tokenize))) df.set(t, (df.get(t) ?? 0) + 1);
+  const df = new Uint32Array(NUMBERS.size);
+  for (const d of drafts) for (const t of d.terms) df[t]++;
   const kept = drafts.filter(d => !d.titleOnly);
-  const freq = (t: string) => df.get(t) ?? 0;
-  const done = (d: (typeof drafts)[number], limit: number): SearchDoc => ({ ...d.doc, text: selectPieces(d.pieces, limit, freq).join(' ') });
+  const done = (d: (typeof drafts)[number], limit: number): SearchDoc => ({ ...d.doc, text: selectPieces(d.text === '' ? [] : d.text.split(' '), limit, (_, place) => df[d.terms[place]]).join(' ') });
   const bytes = (d: SearchDoc) => Buffer.byteLength(JSON.stringify(d), 'utf8') + 1;   // with its comma
 
   const out = new Map<(typeof drafts)[number], SearchDoc>();

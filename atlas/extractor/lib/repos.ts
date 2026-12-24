@@ -87,6 +87,8 @@ export interface ReadOptions {
    * working-tree versions (WorktreeSnapshot), its history from its HEAD. RepoInfo.ref is `worktree`.
    */
   worktree?: string;
+  /** The reader of the repository `key` at `dir` (default: a new one): a session (extractor/session.ts) gives the one it keeps. */
+  reader?: (dir: string, key: string) => GitRepo;
 }
 
 /** RepoInfo.ref of a repository read from a working tree. */
@@ -99,7 +101,7 @@ const WORKTREE_REF = 'worktree';
  * revision that does not resolve to a commit is an `error` (`repo-ref-missing`), and the
  * repository is then not read.
  */
-export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env, read: { rev?: string; worktree?: string } = {}): Promise<OpenedRepo> {
+export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process.env, read: { rev?: string; worktree?: string; reader?: ReadOptions['reader'] } = {}): Promise<OpenedRepo> {
   const dir = read.worktree ?? repoDir(key, env);
   const diagnostics: Diagnostic[] = [];
   const level = key === 'casxi-build' || read.rev !== undefined || read.worktree !== undefined ? 'error' : 'warning';
@@ -107,7 +109,7 @@ export async function readRepoInfo(key: string, env: NodeJS.ProcessEnv = process
     diagnostics.push({ level, code: 'repo-missing', message: `repository ${key} not found at ${dir}` });
     return { key, dir, diagnostics };
   }
-  const repo = new GitRepo(dir, key);
+  const repo = read.reader ? read.reader(dir, key) : new GitRepo(dir, key);
   let head: { ref: string; sha: string } | undefined;
   if (read.worktree !== undefined) {
     const sha = await repo.resolveRef('HEAD');
@@ -164,6 +166,7 @@ export async function openRepos(keys: readonly string[] = REPO_KEYS, env: NodeJS
   const opened = await Promise.all(keys.map(k => readRepoInfo(k, env, {
     ...(read.revs && Object.hasOwn(read.revs, k) ? { rev: read.revs[k] } : {}),
     ...(k === 'casxi-build' && read.worktree !== undefined ? { worktree: read.worktree } : {}),
+    ...(read.reader ? { reader: read.reader } : {}),
   })));
   const repos: Record<string, GitRepo | undefined> = {};
   const infos: RepoInfo[] = [];

@@ -1,6 +1,6 @@
 // The comparison of two readings of koine over main's last merges (`npm run -s incremental -- --rev <commit>
-// --from-atlas <dir> --work <dir> [--steps <n>] [--shard <i>/<n>]`; koine/0.4/A00/T02), run by the workflow
-// .github/workflows/incremental.yml and by hand:
+// [--from-atlas <dir>] [--session] --work <dir> [--steps <n>] [--shard <i>/<n>]`; koine/0.4/A00/T02), run by the
+// workflow .github/workflows/incremental.yml and by hand:
 //
 // 1. The steps are the last `--steps` merges (default 30) on the first-parent chain of `--rev`, oldest first, of
 //    the koine repository `npm run sync` reads (CASXI_REPOS or REPOSITORY_ROOT; the others at the heads it reads
@@ -8,17 +8,22 @@
 // 2. At each step koine is read twice (Reader), from: by the extractor of the atlas/ directory `--from-atlas`
 //    (another checkout with its node_modules, as `npm run diff -- --from-atlas`), to: by this one's, each a new
 //    process (diff/main.ts extractInChild). Both read the ledger at one export (diff/ledger.ts).
+//    With `--session`, to is one session of this checkout (extractor/session.ts) in the process of the command, which
+//    reads every step up to the last of the shard, one after the other: what changed since the step before, and
+//    everything at the first. from is a new process still, by default of this checkout, at the steps of the shard.
 // 3. The two bundles are compared (`compareBundles`): the entities, edges and diagnostics as `npm run diff` compares
 //    them, and every file byte for byte, only the time the bundle was made at (`generatedAt`) left out.
-// 4. One row (COLUMNS, tab-separated) per step on standard output: the seconds each reading took and the numbers of
-//    items and files that differ; after a step that differs, the first of the differences. The two bundles of such a
-//    step stay in `<work>/<step>-<commit>/{from,to}/data`, those of the others are removed; the logs stay beside them.
+// 4. One row (COLUMNS, tab-separated) per step on standard output: how the session read it (`full:<cause>` or
+//    `incremental`; `-` without one), the seconds each reading took and the numbers of items and files that differ;
+//    after a step that differs, the first of the differences. The two bundles of such a step stay in
+//    `<work>/<step>-<commit>/{from,to}/data`, those of the others are removed; the logs stay beside them. The session's
+//    is its report (`reportLines`), whose first line is on standard error too, for each step it reads.
 //
 // Exit code 0 when no step differs, 1 when one does, 2 on a usage error or when a reading gives no bundle, 3 on any
 // other failure (query/main.ts `otherFailure`).
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,14 +35,17 @@ import { BUILD } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
 import { repoDir } from '../extractor/lib/repos.ts';
+import { reportLines, Session } from '../extractor/session.ts';
+import { laTime } from '../extractor/timeline.ts';
+import { writeBundle } from '../extractor/write.ts';
 import { isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 
-const USAGE = 'usage: npm run -s incremental -- --rev <commit> --from-atlas <atlas directory of another checkout> --work <new or empty directory> [--steps <n>] [--shard <i>/<n>]';
+const USAGE = 'usage: npm run -s incremental -- --rev <commit> [--from-atlas <atlas directory of another checkout>] [--session] --work <new or empty directory> [--steps <n>] [--shard <i>/<n>]';
 
 /** The columns of a step's row. */
-export const COLUMNS = ['step', 'commit', 'ledger', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files'] as const;
+export const COLUMNS = ['step', 'commit', 'ledger', 'mode', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files'] as const;
 /** How many lines of a step's differences, and how many of its differing files, are printed. */
 const SHOWN_LINES = 60, SHOWN_FILES = 5;
 
@@ -45,8 +53,10 @@ const SHOWN_LINES = 60, SHOWN_FILES = 5;
 export interface IncrementalOptions {
   /** `--rev <commit>`: the koine commit whose last merges are read, any name git resolves. */
   rev: string;
-  /** `--from-atlas <dir>`, resolved from the cwd. */
+  /** `--from-atlas <dir>`, resolved from the cwd; this checkout's with `--session` alone. */
   fromAtlas: string;
+  /** `--session`: `to` is a session, not a new process per step. */
+  session: boolean;
   /** `--work <dir>`, resolved from the cwd. */
   work: string;
   steps: number;
@@ -58,27 +68,29 @@ export class UsageError extends Error {}
 
 /** Parse the command line of `npm run incremental`; throws UsageError. */
 export function parseIncrementalArgs(argv: readonly string[]): IncrementalOptions {
-  let values: { rev?: string; 'from-atlas'?: string; work?: string; steps?: string; shard?: string };
+  let values: { rev?: string; 'from-atlas'?: string; session?: boolean; work?: string; steps?: string; shard?: string };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { rev: { type: 'string' }, 'from-atlas': { type: 'string' }, work: { type: 'string' }, steps: { type: 'string' }, shard: { type: 'string' } },
+      options: { rev: { type: 'string' }, 'from-atlas': { type: 'string' }, session: { type: 'boolean' }, work: { type: 'string' }, steps: { type: 'string' }, shard: { type: 'string' } },
       strict: true,
       allowPositionals: false,
     }));
   } catch (e) {
     throw new UsageError((e as Error).message);
   }
-  const given = (name: 'rev' | 'from-atlas' | 'work'): string => {
+  const given = (name: 'rev' | 'work'): string => {
     const v = values[name];
     if (!v) throw new UsageError(`--${name} is missing`);
     return v;
   };
-  const rev = given('rev'), fromAtlas = resolve(given('from-atlas')), work = resolve(given('work'));
+  const rev = given('rev'), session = values.session ?? false;
+  if (!session && !values['from-atlas']) throw new UsageError('--from-atlas is missing: only with --session is it this checkout');
+  const fromAtlas = values['from-atlas'] ? resolve(values['from-atlas']) : ATLAS, work = resolve(given('work'));
   const steps = values.steps ?? '30', shard = /^([1-9]\d{0,3})\/([1-9]\d{0,3})$/.exec(values.shard ?? '1/1');
   if (!/^[1-9]\d{0,3}$/.test(steps)) throw new UsageError(`--steps ${steps}: expected a number from 1 on`);
   if (!shard || Number(shard[1]) > Number(shard[2])) throw new UsageError(`--shard ${values.shard}: expected <i>/<n>, i from 1 to n`);
-  return { rev, fromAtlas, work, steps: Number(steps), shard: { index: Number(shard[1]), count: Number(shard[2]) } };
+  return { rev, fromAtlas, session, work, steps: Number(steps), shard: { index: Number(shard[1]), count: Number(shard[2]) } };
 }
 
 /** The last `n` merges on the first-parent chain of `head`, oldest first. */
@@ -88,14 +100,31 @@ export async function lastMerges(repo: GitRepo, head: string, n: number): Promis
 
 /**
  * A reading of koine at `commit`: writes the bundle into `out` (a directory named data) and what it prints to the
- * file `log`; resolves to the extractor's exit code (1: error diagnostics, with a bundle).
+ * file `log`; resolves to the extractor's exit code (1: error diagnostics, with a bundle) and, of a session, how it read.
  */
-export type Reader = (commit: string, out: string, log: string, env: NodeJS.ProcessEnv) => Promise<number>;
+export type Reader = (commit: string, out: string, log: string, env: NodeJS.ProcessEnv) => Promise<{ code: number; mode?: string }>;
 
 const sideAt = (commit: string): Side => ({ kind: 'rev', rev: commit, label: `rev=${commit}` });
 
 /** The extractor of the atlas/ directory `atlas`, in a new process. */
-const extractorOf = (atlas: string): Reader => (commit, out, log, env) => extractInChild(syncArgs(sideAt(commit), out), env, log, atlas);
+const extractorOf = (atlas: string): Reader => async (commit, out, log, env) => ({ code: await extractInChild(syncArgs(sideAt(commit), out), env, log, atlas) });
+
+/** The session `session`, which goes on from the commit it read last; a run that fails gives no bundle. */
+export const readerOf = (session: Session): Reader => async (commit, out, log, env) => {
+  const generatedAt = laTime(Math.floor(Date.now() / 1000));
+  try {
+    const { out: bundle, repos, report } = await session.run({ revs: { [BUILD]: commit }, env, generatedAt });
+    const started = performance.now();
+    await writeBundle(out, bundle, { generatedAt, repos });
+    const lines = reportLines(report);
+    writeFileSync(log, [...lines, `  write ${(performance.now() - started).toFixed(0)} ms`, ''].join('\n'));
+    console.error(`${commit.slice(0, 7)}: ${lines[0]}; ${lines[1].trim()}`);
+    return { code: bundle.core.diagnostics.some(d => d.level === 'error') ? 1 : 0, mode: report.cause !== undefined ? `${report.mode}:${report.cause}` : report.mode };
+  } catch (e) {
+    writeFileSync(log, `${(e as Error).stack ?? String(e)}\n`);
+    return { code: 2 };
+  }
+};
 
 /**
  * A file of the bundle in `dir` without the time the bundle was made at: the `generatedAt` of core.json (its own is
@@ -143,8 +172,10 @@ async function firstDifference(from: string, to: string, file: string): Promise<
 
 /** `npm run incremental` with `argv` (the arguments after the script) and `env`; `readers` replace the two extractors (tests). */
 export async function incremental(argv: readonly string[], env: NodeJS.ProcessEnv = process.env, readers?: { from: Reader; to: Reader }): Promise<number> {
+  const session = new Session();
   try {
-    return await walk(parseIncrementalArgs(argv), env, readers);
+    const opts = parseIncrementalArgs(argv);
+    return await walk(opts, env, readers ?? { from: extractorOf(opts.fromAtlas), to: opts.session ? readerOf(session) : extractorOf(ATLAS) });
   } catch (e) {
     if (e instanceof UsageError || e instanceof NoBundleError) {
       console.error(e instanceof UsageError ? `${e.message}\n${USAGE}` : e.message);
@@ -153,10 +184,12 @@ export async function incremental(argv: readonly string[], env: NodeJS.ProcessEn
     const failure = otherFailure(e);
     console.error(failure.stderr.trimEnd());
     return failure.code;
+  } finally {
+    session.close();
   }
 }
 
-async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers = { from: extractorOf(opts.fromAtlas), to: extractorOf(ATLAS) }): Promise<number> {
+async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: { from: Reader; to: Reader }): Promise<number> {
   if (existsSync(opts.work) && (!statSync(opts.work).isDirectory() || readdirSync(opts.work).length > 0)) throw new UsageError(`--work ${opts.work}: not a new or empty directory`);
   const koine = new GitRepo(repoDir(BUILD, env), BUILD);
   const head = await koine.resolveRef(opts.rev);
@@ -165,9 +198,11 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers = 
   if (merges.length < opts.steps) throw new UsageError(`--steps ${opts.steps}: ${head.slice(0, 7)} has ${merges.length} merges on its first-parent chain`);
 
   let same = true;
+  const own = merges.map((_, i) => i % opts.shard.count === opts.shard.index - 1);
   console.log(COLUMNS.join('\t'));
-  for (const [i, commit] of merges.entries()) {
-    if (i % opts.shard.count !== opts.shard.index - 1) continue;
+  for (const [i, commit] of merges.slice(0, own.lastIndexOf(true) + 1).entries()) {
+    // A session reads the steps of the other shards too: the last commit it read is the step before.
+    if (!own[i] && !opts.session) continue;
     const dir = join(opts.work, `${i + 1}-${commit.slice(0, 7)}`);
     const pin = await ledgerPin(sideAt(commit), sideAt(commit), env);
     const stepEnv = pin?.sha ? { ...env, ATLAS_LEDGER_REF: pin.sha } : env;
@@ -175,16 +210,21 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers = 
       const data = join(dir, name, 'data'), log = join(dir, `${name}.log`);
       mkdirSync(data, { recursive: true });
       const started = performance.now();
-      const code = await readers[name](commit, data, log, stepEnv);
+      const { code, mode } = await readers[name](commit, data, log, stepEnv);
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
       // The manifest is the last file a bundle gets.
       if ((code !== 0 && code !== 1) || !existsSync(join(data, 'manifest.json'))) throw new NoBundleError(`step ${i + 1}, ${name}: ${commit} gave no bundle (exit ${code}); see ${log}`);
-      return { data, seconds };
+      return { data, seconds, mode };
     };
+    if (!own[i]) {
+      await read('to');
+      rmSync(join(dir, 'to'), { recursive: true });
+      continue;
+    }
     const from = await read('from'), to = await read('to');
     const { diff, files } = await compareBundles(from.data, to.data);
     const counts = [differing(diff.entities), differing(diff.edges), differing(diff.diagnostics), files.length];
-    console.log([i + 1, commit, pin?.sha?.slice(0, 8) ?? '-', from.seconds, to.seconds, ...counts].join('\t'));
+    console.log([i + 1, commit, pin?.sha?.slice(0, 8) ?? '-', to.mode ?? '-', from.seconds, to.seconds, ...counts].join('\t'));
     if (counts.every(n => n === 0)) {
       for (const name of ['from', 'to']) rmSync(join(dir, name), { recursive: true });
       continue;
