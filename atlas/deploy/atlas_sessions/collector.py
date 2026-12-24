@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 from atlas_pusher.pusher import PushError, read_token, run_in_group
 from atlas_server import sessions as rules
 
-from . import sources
+from . import asked, sources
 from .mask import masker
 
 LOOK = 1  # seconds between two looks at the times of the files
@@ -110,6 +110,7 @@ def lock(state):
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     if state.stat().st_mode & 0o077:
         raise ConfigError("others than its owner may use the state directory: chmod 700")
+    (state / asked.FOLDER).mkdir(mode=0o700, exist_ok=True)  # by it the hook knows that somebody reads the questions
     f = open(state / "lock", "w")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -189,6 +190,7 @@ class Account(Source):
         self.late = 0  # times in a row that the command did not answer in time
         self.seen = {}  # what sources.sessions gave for the next time
         self.sessions = None  # None when they could not be read
+        self.read_at = None  # the time of day when they were last asked for
         self.usage = None
 
 
@@ -208,6 +210,7 @@ class Collector:
         self.slots = Source(self._read_heavy, HEAVY_EVERY)
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
+        self.questions = []
         self.pressure = None  # the last one read
         self.slow = False
         self._rest = float("-inf")  # no command before this
@@ -231,6 +234,7 @@ class Collector:
         source = min(self._sources(), key=lambda s: s.due(self.slow))
         if self.clock() >= max(self._rest, source.due(self.slow)):
             self.read(source)
+        self.read_questions()
         if all(s.begun is not None for s in self._sources()):
             self._upload()
 
@@ -239,6 +243,7 @@ class Collector:
         self.read_usage()
         for source in self._sources():
             self.read(source)
+        self.read_questions(keep=True)  # another collector may run, and they are its
 
     def _sources(self):
         # heavy.sh says the memory pressure too; without that the kernel is asked.
@@ -272,7 +277,7 @@ class Collector:
     # what is read
 
     def _read_account(self, account):
-        account.sessions = None
+        account.sessions, account.read_at = None, self.now()
         if not os.path.isdir(account.directory):  # the command would make it
             account.late = 0
             return self._tell(account.name, "its directory is not there")
@@ -315,18 +320,24 @@ class Collector:
             account.usage = found.get(names[account.name], sources.no_usage("none"))
         self._tell("the usage", why)
 
+    def read_questions(self, keep=False):
+        self.questions, why = asked.standing(self.config.state, self.accounts, self.mask, self.now(), keep)
+        self._tell("the questions", why)
+
     # the report
 
     def report(self):
         """All that is reported, but for the time."""
         sessions = [s for a in self.accounts for s in a.sessions or ()]
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
+        sessions = sessions[:MOST]
+        listed = {s["id"] for s in sessions}
         return {"v": 1,
                 "accounts": [{"name": a.name, "read": "failed" if a.sessions is None else "ok", **a.usage}
                              for a in self.accounts],
-                "sessions": sessions[:MOST],
+                "sessions": sessions,
                 "heavy": self.heavy,
-                "questions": []}
+                "questions": [q for q in self.questions if q["session"] in listed]}
 
     def text(self, report):
         return json.dumps({**report, "at": sources.utc(self.now())}, ensure_ascii=False)

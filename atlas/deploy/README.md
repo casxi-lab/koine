@@ -28,6 +28,7 @@ data (the bundles and the run table).
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `atlas_sessions/` | the [collector](#collector) of the sessions' states; not in the image |
+| `hooks/` | the hook that passes a [session's question](#questions-of-a-session) on, and the settings to add (not installed by anything here) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `launchd/atlas-sessions.plist` | the same for the collector |
 | `tests/` | unit tests for all three, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
@@ -1192,15 +1193,38 @@ pusher's.
 - **What it sends** are the 43 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`), never by
-  an old value or a zero. `questions` is empty: nothing fills it yet.
+  an old value or a zero.
 - **What it never sends**: conversations (it does not read them), commands and paths, process ids, the accounts'
   directories and addresses. In a session's name it hides e-mail addresses, the accounts' directories, home directories,
-  the user's name and tokens of the usual shapes (`mask.py`), before it is cut to 80 characters; the server refuses a
-  report in which it still finds an address or a home directory.
+  the user's name and tokens of the usual shapes (`mask.py`), before it is cut to 80 characters, and in a question
+  likewise; the server refuses a report in which it still finds an address or a home directory.
 - **The log**, on standard error: the start and the stop, a source or the upload that begins to fail and one that works
   again, slow mode. No session's name, path of an account, command or answer.
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
   a restart of the server.
+
+### Questions of a session
+
+A session that asks its user something with the tool AskUserQuestion can show the question and its options on the site, to
+be read there and answered in the app. `claude agents --json` does not say what is asked, so this needs a hook in the
+settings of the account, and without it the site says only that the session waits for an answer.
+
+`hooks/ask-hook.settings.json` is what to add, with `<checkout>` and `<state>` (the collector's `state`) replaced: one
+`PreToolUse` hook on AskUserQuestion alone. To try it on one session, give a copy of the file to
+`claude --settings <file>`; nothing here changes the settings of an account.
+
+- **The hook** (`hooks/ask-hook.sh`) copies its input into a new file of `<state>/asked/`, and that is all. It opens no
+  connection and holds no token. It must never stand in the session's way: it prints nothing and ends with 0 whatever
+  happens (`2` would block the question), the `|| true` of the command covers a script that is not there, and after 2
+  seconds the session goes on without it. Without the directory, which the collector makes, it writes nothing.
+- **The collector** takes the session's id and the questions from the file (`asked.py`), hides in them what it hides in a
+  name, and reports them while the session waits. The file, which only its owner can read, is removed once the session was
+  read not to wait. The answer is neither read nor sent.
+- **What a question may hold**: whatever the session writes, also of a private repository. It is shown behind the login only,
+  the server keeps it in memory and writes no part of it to a log.
+- To take it out, remove the hook from the settings; what is left in `<state>/asked/` goes with the collector's next look.
+
+### The agent
 
 `launchd/atlas-sessions.plist` is a template like the pusher's: replace `@REPO@`, `@PYTHON@`, `@CONFIG@` and `@HOME@`. It
 keeps the collector running at `Nice` 5 and logs to `~/Library/Logs/atlas-sessions.log`. The collector runs the code it
@@ -1244,9 +1268,10 @@ rebuild request as one transaction, a commit whose outcome is unknown, a store b
 read-only store, the connection settings and rules). On the shared Mac, run them through the heavy-jobs
 lock.
 
-The sessions have two files: `test_sessions_server.py` (the 43 fields, every refusal, the topic) and
+The sessions have four files: `test_sessions_server.py` (the 43 fields, every refusal, the topic),
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
-files to `/api/live`). A field added on one side only fails both.
+files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
+`test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails the first two.
 
 ## The site's side
 

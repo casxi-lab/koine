@@ -18,8 +18,9 @@ ASKED = {
     "session_id": "00000000-0000-4000-8000-000000000001",
     "hook_event_name": "PreToolUse",
     "tool_name": "AskUserQuestion",
-    "tool_input": {"questions": [{"question": "用哪一种？", "header": "做法", "multiSelect": False,
-                                  "options": [{"label": "甲", "description": "快"}, {"label": "乙", "description": ""}]}]},
+    "tool_input": {"questions": [
+        {"question": "用哪一种？", "header": "做法", "multiSelect": False,
+         "options": [{"label": "甲", "description": "快"}, {"label": "乙", "description": ""}]}]},
 }
 INPUT = json.dumps(ASKED).encode()
 
@@ -40,7 +41,8 @@ class AskHook(unittest.TestCase):
         (entry,) = SAMPLE["hooks"]["PreToolUse"]
         (hook,) = entry["hooks"]
         quoted = lambda p: str(p).replace("'", "'\\''")
-        return hook["command"].replace("<checkout>", quoted(self.checkout)).replace("<state>", quoted(self.asked.parent))
+        command = hook["command"].replace("<checkout>", quoted(self.checkout))
+        return command.replace("<state>", quoted(self.asked.parent))
 
     def run_hook(self, data=INPUT, before=""):
         """Run the sample's command on `data`; the session sees neither an error nor an output."""
@@ -90,7 +92,7 @@ class AskHook(unittest.TestCase):
         self.assertEqual(self.run_hook(), [])
 
     def test_cut_off_at_the_time_limit(self):
-        # The session ends the hook after the sample's `timeout`. An input that never ends stands for whatever holds it up.
+        # The session ends the hook after the sample's `timeout`. An input that never ends stands for what holds it up.
         with subprocess.Popen(["/bin/sh", "-c", self.command()], stdin=subprocess.PIPE, start_new_session=True) as hook:
             hook.stdin.write(b"{")
             hook.stdin.flush()
