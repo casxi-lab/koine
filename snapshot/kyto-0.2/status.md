@@ -100,7 +100,7 @@
 | OD-M43 | 2026-12-23 | 用带三维模型库的容器（推荐项），改 ADR-0048 决策 2 的一处，写进 kyto/0.2/E00/T00 的 ADR | [2026-12-24-e00-t00-batch2](../../progress/history/kyto/2026-12-24-e00-t00-batch2.md) |
 | OD-M44 | 2026-12-24 | 买 Siglent SDM3055，并提高第一次采购的总上限（推荐项；数额见回答文件），DM858 留作第二台、只作观察 | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
 | OD-M45 | 2026-12-24 | 批准 ADR-0120 的全文（推荐项） | [ADR-0120](../../docs/decisions/0120-kyto-bench-instruments.md) |
-| OD-M46 | 2026-12-24 | 现在就设（推荐项）；只授权这一次改动，以后拿掉或再改另问 | — |
+| OD-M46 | 2026-12-24 | 现在就设（推荐项）；只授权这一次改动，以后拿掉或再改另问 | [ADR-0124](../../docs/decisions/0124-kyto-design-checks.md) |
 | OD-M47 | 2026-12-24 | embassy（不是推荐项）；rp235x-hal、rp2040-hal 加 usb-device 作后备，改用后备要停下报负责人 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
 | OD-M48 | 2026-12-24 | 试验用的板都按版本问一次（推荐项）：写明版本、映像的 SHA-256 与哪几块板；装进整机的键盘控制器仍每次都问 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
 | OD-M49 | 2026-12-24 | 用 pid.codes 的内部测试编号（推荐项）；任何实物交给外人之前先换正式编号，到时再问 | [ADR-0123](../../docs/decisions/0123-kyto-firmware-rules.md) |
