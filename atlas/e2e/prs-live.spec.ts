@@ -84,14 +84,14 @@ test('each open pull request with its checks, its review and what its merge does
 
   await expect(cell(page, 'koine#1844', 'title').getByRole('link', { name: '公开仓库的 CI 分片' })).toHaveAttribute('href', `/e/${K}`);
   await expect(cell(page, 'koine#1844', 'ci')).toContainText('CI 没过：build 等 2 项');
-  await expect(cell(page, 'koine#1844', 'review')).toContainText('第 1 批 · 第 1 轮审查');
+  await expect(cell(page, 'koine#1844', 'review')).toContainText('第 2 批 · 第 1 轮审查');
   await expect(cell(page, 'koine#1844', 'review').getByTestId('source-mark')).toHaveText(/^台账#\d+$/);
   await expect(cell(page, 'koine#1844', 'merge')).toContainText('检查没过');
   await expect(cell(page, 'koine#1844', 'effects')).toContainText('勾选 D2、D3；处置发现 KD-72');
   await expect(cell(page, 'koine#1844', 'effects').getByTestId('source-mark')).toHaveText(`台账#${HEAD}`);
   await expect(cell(page, 'koine#1844', 'you')).toHaveCount(0);
 
-  await expect(cell(page, 'koine#1845', 'review')).toContainText('第 1 批 · 审查过了（第 1 轮）');
+  await expect(cell(page, 'koine#1845', 'review')).toContainText('第 2 批 · 审查过了（第 1 轮）');
   await expect(cell(page, 'koine#1845', 'review')).toContainText('GitHub 上已批准');
   await expect(cell(page, 'koine#1845', 'merge')).toContainText('可以合并，有没有冲突以 GitHub 为准');
   await expect(cell(page, 'koine#1845', 'effects')).toContainText('没有待生效的');
@@ -131,7 +131,7 @@ test('each open pull request with its checks, its review and what its merge does
   await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(2), topics: { github: later }, events: all.slice(HEAD) } });
   await expect(cell(page, 'koine#1844', 'you')).toContainText('在等你批准');
   await expect(cell(page, 'koine#1844', 'ci')).toContainText('CI 通过');
-  await expect(cell(page, 'koine#1844', 'review')).toContainText('第 1 批 · 审查过了（第 1 轮）');
+  await expect(cell(page, 'koine#1844', 'review')).toContainText('第 2 批 · 审查过了（第 1 轮）');
   await expect(cell(page, 'koine#1844', 'merge')).toContainText('可以合并');
   await expect(row(page, 'koine#1844').locator('[data-run="build"]')).toHaveAttribute('data-state', 'passed'); // still open
   await expect(forks).toHaveCount(0);
