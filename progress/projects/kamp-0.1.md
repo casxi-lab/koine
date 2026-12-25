@@ -15,7 +15,7 @@
 | kamp/0.1/C02 | COMPLETE | PASS | 首批请求；3 个任务；T00、T01、T02 COMPLETE |
 | kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00、T01、T02 COMPLETE |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
-| kamp/0.1/P00 | IN PROGRESS | NOT RUN | 二维原型与首测；1 个任务；T00 IN PROGRESS |
+| kamp/0.1/P00 | COMPLETE | PASS | 二维原型与首测；1 个任务；T00 COMPLETE |
 | kamp/0.1/P01 | IN PROGRESS | NOT RUN | 三维原型与首测；1 个任务；T00 IN PROGRESS |
 
 ## 任务
@@ -33,7 +33,7 @@
 | kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
-| kamp/0.1/P00/T00 | IN PROGRESS | NOT RUN | D1–D3 已勾；批 3；`v0.1.0`；纳入 [WD-11](#已处置)；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../history/kamp/2026-12-24-p00-t00-batch1.md)、[批 2](../history/kamp/2026-12-24-p00-t00-batch2.md) |
+| kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；纳入 [WD-11](#已处置)；未在 Pi 5 上测，见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../history/kamp/2026-12-24-p00-t00-batch1.md)、[批 2](../history/kamp/2026-12-24-p00-t00-batch2.md)、[关闭](../history/kamp/2026-12-24-p00-t00-close.md) |
 | kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 已勾 D1、D2；批 3（D3）；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md)、[批 1](../history/kamp/2026-12-24-p01-t00-batch1.md)、[批 2](../history/kamp/2026-12-24-p01-t00-batch2.md) |
 
 ## 版本检查点
@@ -56,8 +56,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/P00/T00`（活动，已开工）：批 3，D4、D5、D6；剩余预算 M，≤3 PR，用 2。
-2. `kamp/0.1/P01/T00`（活动，已开工）：批 3，D3；剩余预算 L，≤5 PR，用 2。
+1. `kamp/0.1/P01/T00`（活动，已开工）：批 3，D3；剩余预算 L，≤5 PR，用 2。
 
 ## 待负责人决定
 
