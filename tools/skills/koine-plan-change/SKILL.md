@@ -35,7 +35,7 @@
 
 ### 合并之前
 
-20. 上一版先过门，过门的记录先合并：多数项目是检查点记录，kyto 不设检查点，是阶段门记录。旧阶段没用完的号可以留着接着用；要作废的，`id.void` 在这之后、实例化合并之前写，实例化一合并就写不进了（守卫答 `void-too-early`；[`docs/governance/metadata.md#编号与租约`](../../../docs/governance/metadata.md#编号与租约) 中“作废”一条）。守卫现在只认检查点记录，所以 kyto 的号作废不了，留着接着用。
+20. 上一版先过门，过门的记录先合并：多数项目是检查点记录，kyto 不设检查点，是阶段门记录。旧阶段没用完的号可以留着接着用；要作废的，`id.void` 在这之后、实例化合并之前写，实例化一合并就写不进了（守卫答 `void-too-early`；[`docs/governance/metadata.md#编号与租约`](../../../docs/governance/metadata.md#编号与租约) 中“作废”一条）。kyto 的过门记录照这一条的写法与文件名写，合并之后没用完的号同样可以作废；作废之前自己核对它的结论是该阶段关闭，守卫只看文件名。
 21. 问负责人，问法同第 14 步。取号的不是提问的会话、项目会话也没有先给号时（[`docs/governance/metadata.md#编号与租约`](../../../docs/governance/metadata.md#编号与租约)），回答文件与各稿的新号先写占位，由项目会话放进同一次 `fill` 填入（分两次填，同一个占位会取到两个号）；回答文件的 SHA-256 在编号填完之后再算，算过就不再改它（[`docs/governance/metadata.md#负责人的回答文件`](../../../docs/governance/metadata.md#负责人的回答文件)）。
 22. 项目会话把决定写进台账，等导出写出这些号，记录再引用它们（[`docs/governance/metadata.md#导出对账与重建`](../../../docs/governance/metadata.md#导出对账与重建)）。
 

@@ -103,7 +103,8 @@ def checks(pages, upload, hooks, token, secret, commit, container):
     status, h, live = request(pages + "/api/live", headers=USER)
     live = json.loads(live) if status == 200 else {}
     out["live with the header"] = (set(live) == {"build", "mark", "topics"} and h.get("cache-control") == "private, no-store"
-                                   and live["topics"] == {"status": json.loads(body), "github": {"state": "empty"}}
+                                   and live["topics"] == {"status": json.loads(body), "github": {"state": "empty"},
+                                                       "sessions": {"state": "unknown"}}
                                    and (commit is None or live["build"] == commit))
     status, h, _ = request(pages + "/manifest.webmanifest")
     out["manifest without the outpost header"] = status == 200 and h.get("content-type") == "application/manifest+json"

@@ -3,7 +3,8 @@
 // entities and as time-axis events.
 //
 // Git only (no gh, no network): one `git log --first-parent` per repository (plus one `git log` of
-// all commits when a merge body is empty), `git for-each-ref` for tags. Merge subjects are `Merge pull request #N from
+// all commits when a merge body is empty), `git for-each-ref` for tags, and the commits the head reaches
+// (`GitRepo.ancestors`). Merge subjects are `Merge pull request #N from
 // <owner>/<branch>`; the PR title is the first body line, and when the body is empty (krepi merges
 // are made locally without one) the subject of the oldest commit on the merged branch stands in
 // (`titleFrom: 'branch-commit'`). Component repositories carry no task ids by policy, so PRs here
@@ -130,9 +131,10 @@ async function readComponent(key: string, repo: GitRepo, info: RepoInfo): Promis
     branchCommits = branchFirstCommits(all, new Set(log.map(c => c.sha)));
   }
   const prs = componentPrs(info, log, branchCommits);
-  const tagList = await repo.tags();
-  const mergedOut = await repo.tryRun(['for-each-ref', `--merged=${info.head}`, '--format=%(refname:strip=2)', 'refs/tags']);
-  const merged = new Set((mergedOut ?? '').split('\n').filter(x => x !== ''));
+  // The tags are read anew each time, as one can be moved or deleted. Merged are those `git for-each-ref --merged` lists: a
+  // tag whose commit the head reaches. `tags` gives none of a tree or a file, which that leaves out too.
+  const tagList = await repo.tags(), reached = await repo.ancestors(info.head);
+  const merged = new Set(tagList.filter(t => reached.has(t.sha)).map(t => t.name));
   const tags = componentTags(info, tagList, merged);
   for (const t of tags.tags) {
     if (!t.onMain) part.diagnostics.push(diag('info', 'component-tag-off-main', `${key} tag ${t.name} (${t.sha.slice(0, 7)}) is not reachable from ${info.ref}`, sourceRef(key, info.head, '')));

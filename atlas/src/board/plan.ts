@@ -3,7 +3,7 @@
 // It is as old as the bundle: a record merged since is not in it until the next one.
 
 import type { HistoryRecord, ProjectId } from '../../shared/model.ts';
-import type { PlanRecord, PlanStage, PlanTask } from '../../shared/ledger/next.ts';
+import { closesStage, type PlanRecord, type PlanStage, type PlanTask } from '../../shared/ledger/next.ts';
 import type { Atlas } from '../data/atlas.ts';
 
 const cache = new WeakMap<Atlas, Map<string, PlanStage>>();
@@ -29,12 +29,16 @@ function read(atlas: Atlas, project: ProjectId, stage: string): PlanStage {
   return {
     project, stage, tasks,
     records: own.filter(r => r.task?.startsWith(`${project}/${stage}/`)).sort(merged).map(record),
-    ...(own.some(r => r.recordKind === 'checkpoint' && r.tag?.endsWith(`@v${stage}.0`)) ? { closed: true } : {}),
+    ...(own.some(r => passesGate(r, project, stage)) ? { closed: true } : {}),
   };
 }
 
+/** A record of the project that closes the stage (closesStage): its gate was passed. */
+export const passesGate = (r: HistoryRecord, project: ProjectId, stage: string): boolean =>
+  r.fromFrontMatter && r.dir === project && closesStage({ kind: r.recordKind, task: r.task, tag: r.tag, path: r.path ?? '' }, stage);
+
 /** The order the records merged; of those one pull request added, the start record first, then by batch. */
-function merged(a: HistoryRecord, b: HistoryRecord): number {
+export function merged(a: HistoryRecord, b: HistoryRecord): number {
   const start = (r: HistoryRecord) => (r.recordKind === 'start' ? 0 : 1);
   return Date.parse(a.addedAt ?? '') - Date.parse(b.addedAt ?? '') || (a.day ?? '').localeCompare(b.day ?? '')
     || start(a) - start(b) || (a.batch ?? 0) - (b.batch ?? 0) || (a.id < b.id ? -1 : 1);
@@ -45,6 +49,7 @@ function record(r: HistoryRecord): PlanRecord {
     path: r.path ?? r.id, kind: r.recordKind, task: r.task, checked: r.checked,
     ...(r.batch !== undefined ? { batch: r.batch } : {}),
     ...(r.batchPlan ? { batches: r.batchPlan } : {}),
+    ...(r.reviewLimits ? { reviewLimits: r.reviewLimits } : {}),
     ...(r.budgetUsed !== undefined ? { budgetUsed: r.budgetUsed } : {}),
     ...(r.gateRunsUsed !== undefined ? { gateRunsUsed: r.gateRunsUsed } : {}),
     ...(r.unchecked !== undefined ? { unchecked: r.unchecked } : {}),

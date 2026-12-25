@@ -6,6 +6,7 @@ import type {
   Adr, Artifact, Batch, Criterion, Day, Doc, Edge, EdgeKind, EntityId, Finding, HistoryRecord, PullRequest, Result,
   StatusChange, Task, Work,
 } from '@shared/model';
+import type { CriterionLive } from '@/board/task';
 import type { Atlas } from '@/data';
 // Relative, not '@/lib/format': tests/site loads this module without the site's path aliases.
 import { dayOf } from '../../lib/format';
@@ -62,6 +63,8 @@ export interface CriterionRow {
   ratio: number;
   /** The latest counter is low confidence: show its text without a meter. */
   textOnly: boolean;
+  /** The state is the ledger's as it is now (ledgerRows), not the bundle's. */
+  live?: true;
   cells: CriterionCell[];
 }
 
@@ -154,7 +157,29 @@ export function matrixColumns(atlas: Atlas, task: Task, criteria: Criterion[] = 
 
 export function criterionRows(atlas: Atlas, task: Task, columns?: MatrixColumn[]): CriterionRow[] {
   const criteria = criteriaOf(atlas, task);
-  const cols = columns ?? matrixColumns(atlas, task, criteria);
+  return rowsOf(criteria, columns ?? matrixColumns(atlas, task, criteria));
+}
+
+/**
+ * The rows with the ledger's states laid over them (src/board/task.ts): a criterion is ticked where the ledger counts it as
+ * effective, so that every figure made of the rows says the same. A tick of the bundle the ledger does not count is left out;
+ * one the bundle does not have yet stands in a column of its own, for the record that claims it.
+ */
+export function ledgerRows(atlas: Atlas, task: Task, states: Readonly<Record<string, CriterionLive>>): CriterionRow[] {
+  const open: CriterionLive = { state: 'open' };
+  const criteria = criteriaOf(atlas, task).map((c): Criterion => {
+    const { state, seq = 0, at, record, reason } = states[c.key] ?? open;
+    return {
+      ...c,
+      checked: state !== 'checked' ? undefined : c.checked ?? { record: record ?? '', day: at && dayOf(at), prs: [] },
+      ledger: state === 'pending' || state === 'rejected' ? { state, seq, record, reason } : undefined,
+    };
+  });
+  const cols = matrixColumns(atlas, task, criteria).map(col => ({ ...col, checked: col.checked.filter(k => states[k]?.state === 'checked') }));
+  return rowsOf(criteria, cols).map((r): CriterionRow => ({ ...r, live: true }));
+}
+
+function rowsOf(criteria: Criterion[], cols: MatrixColumn[]): CriterionRow[] {
   return criteria.map(c => {
     const progress = [...c.progress].sort((a, b) => (a.batch ?? 0) - (b.batch ?? 0));
     const latest = progress[progress.length - 1];

@@ -13,8 +13,8 @@
 //     (REVIEWS_ALWAYS), stop and decision records (REVIEWS_WHEN) when `merges` is not empty or the
 //     task's budget unit is 批 (the first clause of its task row's budget cell; when that page's T02
 //     is in the transition constant the unit is not read and only `merges` counts);
-//   - the values of the keys ADR-0081 added or widened (`spec-record-value`), by the key tables'
-//     shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's;
+//   - the values of the keys ADR-0081 added or widened and of `review_limits` (`spec-record-value`),
+//     by the key tables' shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's;
 //   - DD-206 (`spec-record-unmentioned`): when a line of `absorbs`, `rejects` or `defers` is added or
 //     changed, each finding they list occurs in the body, in a file of this repository the body
 //     links, or in a data file `artifacts` lists, in any section.
@@ -164,7 +164,7 @@ function shapes(r: GateRules) {
   };
 }
 
-/** Why the value of a key ADR-0081 added or widened is not of its shape (`rr`: the record rules), or undefined. */
+/** Why the value of a key of NEW_KEYS is not of its shape (`rr`: the record rules), or undefined. */
 export function newKeyProblem(key: string, value: unknown, r: GateRules, rr: RecordRules): string | undefined {
   const s = shapes(r);
   const list = (item: (v: unknown) => string | undefined): string | undefined => {
@@ -182,6 +182,14 @@ export function newKeyProblem(key: string, value: unknown, r: GateRules, rr: Rec
       for (const [n, keys] of Object.entries(value)) {
         if (!/^[1-9]\d*$/.test(n)) return `${n} is not a batch number (a positive integer)`;
         if (!Array.isArray(keys) || !keys.every(k => typeof k === 'string' && CRITERION_KEY.test(k)) || new Set(keys).size !== keys.length) return `batch ${n} must map to a list of distinct criterion keys (Dn), [] for none`;
+      }
+      return undefined;
+    }
+    case 'review_limits': {
+      if (value === null || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length === 0) return 'must be a non-empty mapping of batch numbers to review rounds';
+      for (const [n, rounds] of Object.entries(value)) {
+        if (!/^[1-9]\d*$/.test(n)) return `${n} is not a batch number (a positive integer)`;
+        if (!isInt(rounds) || rounds < 1) return `batch ${n} must map to its number of review rounds (a positive integer)`;
       }
       return undefined;
     }
@@ -231,8 +239,8 @@ function reviewProblem(v: unknown, r: GateRules, s: ReturnType<typeof shapes>): 
   return undefined;
 }
 
-/** The keys whose values D2 judges: those ADR-0081 added or widened, the declaration keys aside. */
-export const NEW_KEYS = ['batches', 'budget_used', 'budget_prs', 'gate_runs_used', 'reviews', 'absorbs', 'rejects', 'defers', 'criteria_others', 'result'];
+/** The keys whose values D2 judges: those ADR-0081 added or widened, the declaration keys aside, and `review_limits`. */
+export const NEW_KEYS = ['batches', 'review_limits', 'budget_used', 'budget_prs', 'gate_runs_used', 'reviews', 'absorbs', 'rejects', 'defers', 'criteria_others', 'result'];
 
 /** The files of this repository a record's body links (relative links resolved from its directory; anchors dropped). */
 function linkedFiles(path: string, body: string): string[] {

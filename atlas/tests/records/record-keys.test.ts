@@ -63,6 +63,12 @@ describe('the keys of ADR-0081 in the record entity', () => {
     expect(r.batchPlan).toEqual({ 1: [], 2: [], 3: ['D1'], 4: ['D2', 'D3'] });
   });
 
+  it('review_limits (koine/0.4/A01/T01 D3), read as `batches` is: by batch number', () => {
+    expect(read('2026-12-08-a02-t00-start.md', 'start', 'task: koine/0.3/A02/T00\nbaseline: [koine@f372bbeb]\nreview_limits: {1: 3, 2: 2}\n').reviewLimits).toEqual({ 1: 3, 2: 2 });
+    // a key not written, or a value of the wrong shape, is none
+    expect([batch('').reviewLimits, batch('review_limits: {1: three}\n').reviewLimits, batch('review_limits: 3\n').reviewLimits]).toEqual([undefined, undefined, undefined]);
+  });
+
   it('no 15: reviews, each key, a recheck and a verify', () => {
     const r = batch([
       'reviews: [{round: 1, role: review, lens: code, commit: koine@0ad57572, verdict: changes, sha256: ' + SHA + ', pr: "koine#1045"},',

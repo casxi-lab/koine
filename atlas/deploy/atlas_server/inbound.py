@@ -62,6 +62,7 @@ READERS = 8  # bodies held at once, so 16 MiB at most
 SLOT_SECONDS = 3  # a body waits this long for its turn; what is left of READ_SECONDS is enough to read it
 CONNECTIONS = 64  # threads and descriptors, which are the pages' too; GitHub sends a run's checks some tens at once
 LOG_EVERY = 60  # seconds between two lines that say the same
+FORKS = 50  # open pull requests from forks given to the pages: strangers can open any number of them
 
 MAX_SAFE = 2 ** 53 - 1  # the largest integer JavaScript reads exactly
 MAX_NAME = 200
@@ -493,9 +494,10 @@ class Runs:
     # reading for the pages (signals.py)
 
     def open_work(self):
-        """What is going on at this cursor: the open pull requests of our own, the heads of main, the checks of their
-        commits by (repository, commit), and each repository in the table with whether it has a check at all (GitHub
-        keeps those of some repositories back: deploy/README.md, item 18)."""
+        """What is going on at this cursor: the open pull requests of our own and the first FORKS of those from forks
+        (`moreForks`: how many are left out), the heads of main, the checks of their commits by (repository, commit), the
+        reviews of our own by (repository, number), and each repository in the table with whether it has a check at all
+        (GitHub keeps those of some repositories back: deploy/README.md, item 18)."""
         with self._cond:
             self._usable()
 
@@ -504,16 +506,22 @@ class Runs:
 
             try:
                 # Only a closed pull request expires, so the closed ones of the last 30 days are not parsed.
-                pulls = [row for row in read("kind = ? AND expires IS NULL ORDER BY repo, key", PULL) if not row["fork"]]
+                opened = read("kind = ? AND expires IS NULL ORDER BY repo, key", PULL)
+                pulls = [row for row in opened if not row["fork"]]
+                forks = [row for row in opened if row["fork"]]
+                shown = forks[:FORKS]
                 heads = read("kind = ? ORDER BY repo", HEAD)
                 checks = {(repo, head): read("repo = ? AND ref = ? AND kind = ?", repo, head, CHECK)
-                          for repo, head in sorted({(row["repo"], row["head"]) for row in (*pulls, *heads)})}
+                          for repo, head in sorted({(row["repo"], row["head"]) for row in (*pulls, *shown, *heads)})}
+                reviews = {(row["repo"], row["number"]): read("repo = ? AND ref = ? AND kind = ?", row["repo"],
+                                                              str(row["number"]), REVIEW) for row in pulls}
                 repos = {repo: bool(self._db.execute("SELECT EXISTS (SELECT 1 FROM rows WHERE kind = ? AND repo = ?)",
                                                      (CHECK, repo)).fetchone()[0])
                          for repo, in self._db.execute("SELECT DISTINCT repo FROM rows ORDER BY repo").fetchall()}
             except sqlite3.Error as e:
                 self._undo(e)
-            return {**self._top(), "pulls": pulls, "heads": heads, "checks": checks, "repos": repos}
+            return {**self._top(), "pulls": pulls, "forks": shown, "moreForks": len(forks) - len(shown), "heads": heads,
+                    "checks": checks, "reviews": reviews, "repos": repos}
 
     # the file (all of it under _cond)
 
@@ -617,7 +625,7 @@ class Quiet:
         self.log(f"{line} (and {missed} more since the last such line)" if missed else line)
 
 
-def _length(headers, limit):
+def body_length(headers, limit):
     sent = headers.get_all("Content-Length") or []
     if headers.get("Transfer-Encoding") is not None or len(sent) != 1 or not LENGTH.fullmatch(sent[0].strip()):
         raise Refused(411, "Content-Length is required")
@@ -678,7 +686,7 @@ class Inbound:
         sent = headers.get("X-Hub-Signature-256", "")
         if not SIGNATURE.fullmatch(sent):
             raise Refused(401, UNSIGNED)
-        length = _length(headers, MAX_DELIVERY)
+        length = body_length(headers, MAX_DELIVERY)
         if not self._slots.acquire(timeout=self.slot_seconds):
             raise Refused(503, "too many deliveries at once")
         try:
@@ -718,7 +726,7 @@ class Inbound:
     def rows(self, request):
         if self.repos is None:
             raise Refused(404, "this server has no list of repositories (--hooks-repos)")
-        body = _json_object(request.rfile.read(_length(request.headers, MAX_BODY)))
+        body = _json_object(request.rfile.read(body_length(request.headers, MAX_BODY)))
         given = body.get("rows")
         if set(body) != {"rows"} or not isinstance(given, list):
             raise Refused(400, "the body is {\"rows\": [...]}")

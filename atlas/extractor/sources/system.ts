@@ -42,7 +42,7 @@ import { parsePage, remember } from '../lib/memory.ts';
 import { checkDocsProse } from '../lib/prose.ts';
 import { PY_B, PY_E, pyInt } from '../lib/py.ts';
 import { cellAt, historyRun, tableSpec, typedTables } from '../lib/spec.ts';
-import { STATUS_NOTE_LIMIT } from './stages.ts';
+import { STATUS_NOTE_LIMIT } from './stage-pages.ts';
 
 export const SYSTEM_PLAN = 'archive/plans/archive/system.md';
 export const SYSTEM_STATE = 'archive/progress/archive/system.md';

@@ -40,7 +40,8 @@ export interface HeaderFigures {
 
 const actionBtn = cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'max-md:h-11 max-md:min-w-0 max-md:gap-1 max-md:px-1.5 max-md:text-xs');
 
-export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sources: TaskSources; figures: HeaderFigures; onJump: (id: string) => void }) {
+/** `next`: what stands in the place of the status page's 下一步 item, for a task the ledger has. */
+export function TaskHeader({ task, sources, figures, onJump, next }: { task: Task; sources: TaskSources; figures: HeaderFigures; onJump: (id: string) => void; next?: ReactNode }) {
   const atlas = useAtlasAt();
   const asOf = atlas.asOf;
   const today = dataDay(atlas);
@@ -169,9 +170,9 @@ export function TaskHeader({ task, sources, figures, onJump }: { task: Task; sou
         )}
       </div>
 
-      {task.activeLabel && (
+      {next ?? (task.activeLabel && (
         <NextItem task={task} href={sources.next ? entityHref(sources.next.doc.id, { lines: { start: sources.next.line } }) : undefined} />
-      )}
+      ))}
 
       <Figures task={task} f={figures} onJump={onJump} today={today} />
     </header>

@@ -432,11 +432,14 @@ export function parseSyncArgs(argv: readonly string[]): SyncOptions {
  */
 export async function readLedgerAdrs(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'voidAdrs' | 'leasedAdrs'>, opts: Pick<SyncOptions, 'revs' | 'voidAdrs' | 'leasedAdrs'>, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
   if (opts.voidAdrs !== undefined || opts.leasedAdrs !== undefined || Object.hasOwn(opts.revs, BUILD)) return undefined;
-  const refs = await readLedgerRefs(ctx.build.dir, ctx.buildHead, env.ATLAS_LEDGER_REF || undefined);
+  const refs = await readLedgerRefs(ctx.build, ctx.buildHead, env.ATLAS_LEDGER_REF || undefined);
   if (refs.voidAdrs.length > 0) ctx.voidAdrs = new Set(refs.voidAdrs);
   if (refs.leasedAdrs.length > 0) ctx.leasedAdrs = new Set(refs.leasedAdrs);
   return `ADR numbers of the ledger, read as the CI entry reads them at ${ctx.buildHead.slice(0, 7)}: ${adrsRead(refs)}`;
 }
+
+/** An error as a run says it (`npm run sync` and serve.ts). */
+export const errorLine = (d: Diagnostic): string => `error: ${d.code}: ${d.message}${d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : ''}`;
 
 /** What the periodic review of the ledger gives a bundle (`--ledger-review`; koine/0.3/A05/T01 D4): its diagnostics, and what it read. */
 export interface ReviewRead { diagnostics: Diagnostic[]; source: LedgerReview }
@@ -549,7 +552,7 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       console.log('mentions of target-scope entries by 「名称」, by the entry\'s project:');
       for (const line of diffList.mentions ?? []) console.log(`  ${line}`);
     }
-    for (const d of errors) console.error(`error: ${d.code}: ${d.message}${d.src ? ` (${d.src.path}${d.src.line ? `:${d.src.line}` : ''})` : ''}`);
+    for (const d of errors) console.error(errorLine(d));
     timings.push(['total', performance.now() - started]);
     console.log('\ntimings:');
     for (const [label, ms] of timings) console.log(`  ${label.padEnd(26)} ${(ms / 1000).toFixed(2).padStart(6)} s`);

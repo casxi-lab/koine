@@ -7,6 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { link, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 /** The size (UTF-8 bytes) and SHA-256 of a file. */
 export interface FileDigest { bytes: number; sha256: string }
@@ -65,6 +66,11 @@ export class BundleFiles {
     const { dev, ino, size, mtimeNs: mtime } = await stat(path, { bigint: true });
     kept.at = { path, dev, ino, size, mtime };
     return { bytes: kept.bytes, sha256: kept.sha256 };
+  }
+
+  /** The bundle written last is in the directory `dir` now: its files are looked for there. */
+  moved(dir: string): void {
+    for (const [file, kept] of this.files) if (kept.at) kept.at = { ...kept.at, path: join(dir, file) };
   }
 
   /** Forget the files that are not in `files`, those of the bundle just written. */

@@ -23,7 +23,7 @@ import { eventHash } from '../../ledger/hash.ts';
 import { secretFile, startLedgerServer, stopProcess, TEST_PG, TEST_PG_PASSWORD, UsageError, type LocalServer } from '../../ledger/local-server.ts';
 import { compare, digestOf, firstDifference, mirrorAfter, projectionDigest, readMirror, rebuild, serverEvents } from '../../ledger/rebuild.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { A, ACTOR, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -176,6 +176,15 @@ describe('the rebuild\'s parts (rows 81–83)', () => {
       return { ...a, events: a.events.filter(e => e.seq <= 20) };
     };
     await expect(rebuild(spec, short, events)).rejects.toThrow(/holds 20 events, not the 30 posted/);
+  });
+  it('DD-529: a branch with events of a project the spec does not know yet is rebuilt, the digest the same on both sides; of the projects it knows the digest is the one it was (koine/0.4/A05/T01)', LIMIT, async () => {
+    const { events } = chain(400);
+    // kyklo, founded after the commit whose key table `spec` is of (the pinned page gives it no main lines): a batch of its task
+    const founded = rechainAfter(events, [{ ...events[0], id: 'founded-000001', type: 'batch.open', project: 'kyklo', subject: 'kyklo/0.1/G00/T00', expect: 0, mode: 'ledger', payload: { batch: 1, criteria: ['D1'] } }]);
+    const r = await rebuild(spec, new RebuildServer(), [...events, ...founded]);
+    expect([r.seq, r.digestAfter]).toEqual([401, r.digestBefore]);
+    expect(r.digestBefore).not.toBe(projectionDigest(spec, events));
+    expect(projectionDigest(spec, events)).toBe(digestOf(replay(spec, events)));
   });
 });
 

@@ -95,7 +95,12 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
 export function noteOf(live: BoardLive, now: number): string | undefined {
   if (live.phase === 'connecting') return undefined;
   if (!live.projection) return '读不到台账，只列数据包里还开着的决定';
-  if (live.heard === null) return undefined; // the channel is not interrupted
+  return cutOff(live, now);
+}
+
+/** From when what is held is, while the channel is interrupted. */
+export function cutOff(live: Pick<BoardLive, 'phase' | 'heard'>, now: number): string | undefined {
+  if (live.heard === null) return undefined;
   const [day, time] = formatTime(new Date(live.heard).toISOString()).split(' ');
   const today = formatTime(new Date(now).toISOString()).startsWith(day);
   return `${live.phase === 'expired' ? '登录过期，' : ''}已中断，照 ${today ? '' : `${day} `}${time} 的数据`;
@@ -136,7 +141,7 @@ function rejections(atlas: Atlas, live: BoardLive): AlertItem[] {
 }
 
 /** The time from `t` until `now`: `12 分钟`, `3 小时`, `2 天`. */
-function span(now: number, t: string): string {
+export function span(now: number, t: string): string {
   const minutes = Math.max(0, Math.floor((now - Date.parse(t)) / 60_000));
   return minutes < 60 ? `${minutes} 分钟` : minutes < 2880 ? `${Math.floor(minutes / 60)} 小时` : `${Math.floor(minutes / 1440)} 天`;
 }

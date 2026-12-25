@@ -3,13 +3,11 @@
 // a kept reader answers what a new one answers at every head, reads only what a newer head adds, and drops what a reading
 // did not use.
 
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { Kept } from '../../extractor/lib/kept.ts';
-import { commitFiles, git, GIT_ENV, initRepo, tempDir } from './temp-repo.ts';
+import { commitFiles, git, gitWith, initRepo, tempDir, twinCommits } from './temp-repo.ts';
 
 describe('Kept', () => {
   it('gives what the last reading used, and drops the rest', () => {
@@ -35,6 +33,21 @@ describe('Kept', () => {
     expect([k.get('a'), copy.get('a'), copy.get('b'), copy.get('c')]).toEqual([1, 3, 2, undefined]);
     k.clear();
     expect([k.values(), copy.values()]).toEqual([[], [3, 2]]);
+  });
+
+  it('holds no more of a reading than it may, and gives what it held before all the same', () => {
+    const k = new Kept<number>(2);
+    for (const [i, key] of ['a', 'b', 'c'].entries()) k.set(key, i);
+    k.set('a', 5);
+    expect([k.get('a'), k.get('b'), k.get('c'), k.size]).toEqual([5, 1, undefined, 2]);
+    k.turn();
+    k.set('c', 2);
+    k.set('d', 3);
+    expect([k.get('a'), k.size]).toEqual([5, 4]);
+    k.set('b', 4);   // not held any more, so not given as it was either
+    expect(k.get('b')).toBeUndefined();
+    k.turn();
+    expect([k.values(), k.copy().values()]).toEqual([[2, 3], [2, 3]]);
   });
 });
 
@@ -166,16 +179,8 @@ describe('GitRepo.keep', () => {
       cloned();
       expect(await at()).toEqual(['commit', '2\n']);
 
-      // Two commits whose SHAs begin with the same seven digits: some 20,000 tries.
-      const tree = git(clone, 'rev-parse', 'origin/main^{tree}').trim(), tried = new Map<string, string>();
-      let short = '', one = '', two = '';
-      for (let n = 0; two === ''; n++) {
-        const text = `tree ${tree}\nauthor T <t@example.org> 1700000000 +0000\ncommitter T <t@example.org> 1700000000 +0000\n\n${n}\n`;
-        short = createHash('sha1').update(`commit ${text.length}\0${text}`).digest('hex').slice(0, 7);
-        if (tried.has(short)) [one, two] = [tried.get(short)!, text];
-        else tried.set(short, text);
-      }
-      const write = (text: string) => execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], { cwd: clone, env: GIT_ENV, input: text, encoding: 'utf8' }).trim();
+      const { short, texts: [one, two] } = twinCommits(git(clone, 'rev-parse', 'origin/main^{tree}').trim());
+      const write = (text: string) => gitWith(text, clone, 'hash-object', '-w', '-t', 'commit', '--stdin');
       const first = write(one);
       expect((await repo.lookup(`${short}^{commit}`))?.sha).toBe(first);
       repo.turn();
@@ -204,6 +209,101 @@ describe('GitRepo.keep', () => {
       await repo.readBlob('HEAD:docs/a.md');
       await repo.readBlob('HEAD:docs/a.md');
       expect(objects).toHaveBeenCalledTimes(6);
+    } finally {
+      repo.close();
+    }
+  });
+
+  it('runs a command once for all who ask for its answer while it runs', async () => {
+    const repo = new GitRepo(dir, 'casxi-build').keep(), paths = ['docs/a.md', 'docs/b.md', 'plans/p.md', 'none.md'];
+    try {
+      const last = await Promise.all(paths.map(p => repo.lastChange(head(), p)));
+      repo.turn();
+      merge({ 'docs/new.md': 'x\n' });
+      const at = head(), run = vi.spyOn(repo, 'run');
+      expect(await Promise.all(paths.map(p => repo.lastChange(at, p)))).toEqual(last);
+      expect(run.mock.calls.map(([args]) => args[0])).toEqual(['rev-list', 'log']);
+      // One that failed is asked again.
+      for (const _ of [1, 2]) expect(await Promise.all([1, 2].map(() => repo.fixed(['cat-file', '-p', '0'.repeat(40)])))).toEqual([undefined, undefined]);
+      expect(run).toHaveBeenCalledTimes(4);
+    } finally {
+      repo.close();
+    }
+  });
+});
+
+describe('GitRepo.typeAt', () => {
+  const tmp = tempDir('git-places'), from = `${tmp.dir}/from`, clone = `${tmp.dir}/clone`;
+  const PATHS = ['a.md', 'docs', 'docs/b.md', 'none.md', 'docs/none'], TYPES = ['blob', 'tree', 'blob', undefined, undefined];
+  let one = '';
+  beforeAll(() => {
+    initRepo(from, 'https://github.com/casxi-lab/krepi.git');
+    one = commitFiles(from, { 'a.md': '1\n', 'docs/b.md': '# b\n' }, 'one');
+    git(tmp.dir, 'clone', '--quiet', '--no-checkout', from, clone);
+  });
+  afterEach(() => vi.restoreAllMocks());
+  afterAll(() => tmp.remove());
+
+  /** What is at `paths` of `commit`, in a reading of the history of `head`, and the paths git was asked for; the reading ends. */
+  async function reading(repo: GitRepo, commit: string, head: string, paths = PATHS) {
+    const lookup = vi.spyOn(repo, 'lookup');
+    await repo.ancestors(head);
+    const types = await Promise.all(paths.map(p => repo.typeAt(commit, p)));
+    const asked = lookup.mock.calls.map(([name]) => name.slice(name.indexOf(':') + 1));
+    lookup.mockRestore();
+    repo.turn();
+    return { types, asked };
+  }
+
+  it('asks for a path of a commit once, one that is not there too, and drops what a reading does not use', async () => {
+    const repo = new GitRepo(clone, 'krepi').keep(), plain = new GitRepo(clone, 'krepi');
+    try {
+      expect(await reading(repo, one, one)).toEqual({ types: TYPES, asked: PATHS });
+      expect(await reading(repo, one, one)).toEqual({ types: TYPES, asked: [] });
+      expect((await repo.stores(new Set())).places).toEqual({ count: PATHS.length, bytes: expect.any(Number) });
+      const fork = repo.fork();
+      expect(await reading(fork, one, one)).toEqual({ types: TYPES, asked: [] });
+      fork.close();
+      repo.turn();
+      expect(await reading(repo, one, one)).toEqual({ types: TYPES, asked: PATHS });
+      // A reader that keeps nothing asks each time.
+      for (const _ of [1, 2]) expect(await reading(plain, one, one)).toEqual({ types: TYPES, asked: PATHS });
+    } finally {
+      repo.close();
+      plain.close();
+    }
+  });
+
+  it('keeps nothing of a commit that is not here: it may be fetched later', async () => {
+    const two = commitFiles(from, { 'b.md': '2\n' }, 'two');
+    const repo = new GitRepo(clone, 'krepi').keep(), paths = ['b.md', 'none.md'];
+    try {
+      for (const _ of [1, 2]) expect(await reading(repo, two, one, paths)).toEqual({ types: [undefined, undefined], asked: paths });
+      git(clone, 'fetch', '--quiet', 'origin');
+      // Here now, but in no history that was read: what is there is kept, what is not there is asked again.
+      expect(await reading(repo, two, one, paths)).toEqual({ types: ['blob', undefined], asked: paths });
+      expect(await reading(repo, two, two, paths)).toEqual({ types: ['blob', undefined], asked: ['none.md'] });
+      expect(await reading(repo, two, two, paths)).toEqual({ types: ['blob', undefined], asked: [] });
+    } finally {
+      repo.close();
+    }
+  });
+
+  it('answers right past the most it keeps, asking for the rest each time', async () => {
+    const repo = new GitRepo(clone, 'krepi').keep(2);
+    try {
+      expect(await reading(repo, one, one)).toEqual({ types: TYPES, asked: PATHS });
+      for (const _ of [1, 2]) expect(await reading(repo, one, one)).toEqual({ types: TYPES, asked: PATHS.slice(2) });
+      expect((await repo.stores(new Set())).places.count).toBe(2);
+    } finally {
+      repo.close();
+    }
+  });
+
+  it('asks each time for a path git reads in a way of its own', async () => {
+    const repo = new GitRepo(clone, 'krepi').keep(), paths = ['', 'docs/', 'docs//', 'a.md/', 'docs/../a.md', 'a.md\u0001', 'x-g1a2b3c4'];
+    try {
+      for (const _ of [1, 2]) expect(await reading(repo, one, one, paths)).toEqual({ types: ['tree', 'tree', ...paths.slice(2).map(() => undefined)], asked: paths });
     } finally {
       repo.close();
     }

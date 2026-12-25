@@ -1,8 +1,10 @@
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createContext } from '../../extractor/lib/context.ts';
+import { createContext, type ExtractCtx } from '../../extractor/lib/context.ts';
 import { GitRepo, type GitCommit, type GitTag } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
 import { componentPrs, componentTags, extractComponents, type ComponentPr, type ComponentsResult, type ComponentTag } from '../../extractor/sources/components.ts';
+import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
 
 const sha = (c: string) => c.repeat(40);
 
@@ -53,6 +55,79 @@ describe('componentTags (pure)', () => {
       id: 'tag:kalyx/v0.1.0:tag', t: '2026-11-07T19:11:44-08:00', day: '2026-11-07', commit: 'f9ca44142399372822d0e9193a47b87bdd9db8ee',
       project: 'kalyx', kind: 'tag', entity: 'tag:kalyx/v0.1.0', title: 'kalyx 标签 v0.1.0', to: 'f9ca441',
     }]);
+  });
+});
+
+// Which tags are on main is told from the commits its head reaches (GitRepo.ancestors), in each run of a session anew: on an
+// invented repository, by one reader that keeps what it reads, against `git for-each-ref --merged`.
+describe('the tags on main', () => {
+  const tmp = tempDir('component-tags');
+  const dir = join(tmp.dir, 'krepi');
+  const repo = new GitRepo(dir, 'krepi').keep();
+  /** The first commit of main, and one of a branch that is not merged. */
+  let first = '', side = '';
+
+  beforeAll(() => {
+    initRepo(dir, 'https://github.com/casxi-lab/krepi.git');
+    first = commitFiles(dir, { 'a.md': 'a\n' }, 'first');
+    git(dir, 'checkout', '--quiet', '-b', 'side');
+    side = commitFiles(dir, { 'side.md': 's\n' }, 'side');
+    git(dir, 'checkout', '--quiet', 'main');
+    commitFiles(dir, { 'b.md': 'b\n' }, 'second');
+  });
+  afterAll(() => {
+    repo.close();
+    tmp.remove();
+  });
+
+  /** Whether each tag is on main, by its name, in a run; as git lists the merged ones. */
+  async function onMain(): Promise<Record<string, boolean>> {
+    const head = git(dir, 'rev-parse', 'main').trim();
+    const ctx = { repos: { krepi: repo }, infos: [{ key: 'krepi', url: '', head, ref: 'main' }] } as unknown as ExtractCtx;
+    const { part } = await extractComponents(ctx, ['krepi']);
+    repo.turn();
+    const tags = part.entities.filter((e): e is ComponentTag => e.kind === 'tag');
+    const merged = git(dir, 'for-each-ref', `--merged=${head}`, '--format=%(refname:strip=2)', 'refs/tags').split('\n').filter(Boolean);
+    expect(tags.filter(t => t.onMain).map(t => t.name).sort()).toEqual(merged.filter(name => tags.some(t => t.name === name)).sort());
+    // What is not on main is said, and nothing else goes wrong.
+    expect(part.diagnostics.map(d => d.code)).toEqual(tags.filter(t => !t.onMain).map(() => 'component-tag-off-main'));
+    return Object.fromEntries(tags.map(t => [t.name, t.onMain]));
+  }
+
+  it('are those of a commit the head reaches, annotated or not; one of a tree or a file is none', async () => {
+    git(dir, 'tag', 'light', first);
+    git(dir, 'tag', '-a', '-m', 'one', 'annotated', first);
+    git(dir, 'tag', 'head', 'main');
+    git(dir, 'tag', 'away', side);
+    git(dir, 'tag', '-a', '-m', 'two', 'annotated-away', side);
+    git(dir, 'tag', 'tree', `${first}^{tree}`);
+    git(dir, 'tag', '-a', '-m', 'three', 'file', `${first}:a.md`);
+    expect(await onMain()).toEqual({ light: true, annotated: true, head: true, away: false, 'annotated-away': false });
+    // A tag of a tag: a git before 2.45 gives no commit for it, and then it is left out.
+    git(dir, 'tag', '-a', '-m', 'four', 'nested', 'annotated');
+    git(dir, 'tag', '-a', '-m', 'five', 'nested-away', 'annotated-away');
+    const { nested = true, 'nested-away': away = false } = await onMain();
+    expect([nested, away]).toEqual([true, false]);
+    git(dir, 'tag', '-d', 'nested', 'nested-away');
+  });
+
+  it('follow a tag that is moved off main, back on it, and deleted', async () => {
+    for (const [name, ...how] of [['light'], ['annotated', '-a', '-m', 'moved']]) {
+      for (const [to, on] of [[side, false], [first, true], [side, false], ['main', true]] as const) {
+        git(dir, 'tag', '-f', ...how, name, to);
+        expect((await onMain())[name], `${name} at ${to}`).toBe(on);
+      }
+      git(dir, 'tag', '-d', name);
+      expect(Object.keys(await onMain())).not.toContain(name);
+      git(dir, 'tag', ...how, name, side);
+      expect((await onMain())[name]).toBe(false);
+    }
+  });
+
+  it('and one that stays while main comes to reach it', async () => {
+    expect(await onMain()).toEqual({ light: false, annotated: false, head: true, away: false, 'annotated-away': false });
+    git(dir, 'merge', '--quiet', '--no-ff', '-m', 'Merge pull request #1 from casxi-lab/side', 'side');
+    expect(await onMain()).toEqual({ light: true, annotated: true, head: true, away: true, 'annotated-away': true });
   });
 });
 

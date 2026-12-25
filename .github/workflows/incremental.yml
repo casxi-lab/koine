@@ -4,7 +4,9 @@
 # 读一遍，比较实体、边、诊断与每个文件的字节（只略去 generatedAt）。各步分给 8 个作业，每步一行；有差异时
 # 作业失败，两份数据包留在工件里。session 勾选时，本次的一份由一个会话（atlas/extractor/session.ts）读出：每个作业
 # 从第一步起逐步增量读到自己的最后一步，只对照自己的各步；mode 一列写它怎样读的，每步的报告（复用与重读的个数、
-# 各段用时、内存与会话留着的东西）在工件的 to.log 里，第一行也印在作业日志中。from 填运行所在的提交，就是会话与同一份
+# 各段用时、内存、问了 git 多少次与会话留着的东西）在工件的 to.log 里，前三行也印在作业日志中。names 一列是会话这一步
+# 问了 git 多少个名字，增量步在斜杠后写上限：按读的仓库数、新读的元数据块数与 git 命令数算出（atlas/ci/incremental.ts
+# 的 mostNames），超过就算这一步不过，因为把旧名字重问一遍不改数据包，只会变慢。from 填运行所在的提交，就是会话与同一份
 # 抽取器的新进程全量相比。cases 勾选时，走完各次合并之后再走 progress/data/koine-0.4/a00-t02-cases.tsv 的各种改动，
 # 各从最后一次合并接着读一次，也分给各个作业；最后一步 rebuild 把 krepi 克隆的一份副本删掉、在原处重新克隆再读
 # （atlas/ci/rebuild.ts），检出与各克隆不动。用例的提交只写进本次的检出与克隆，不推送。只读：检出不留凭据，
@@ -89,7 +91,7 @@ jobs:
             git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
           done
 
-      # 每步一行（制表符分隔），也写进 rows.tsv；退出码 1 是有差异，2 是输入不对或有一份没有读出数据包。
+      # 每步一行（制表符分隔），也写进 rows.tsv；退出码 1 是有差异，或有一步问 git 的名字过多，2 是输入不对或有一份没有读出数据包。
       - name: 逐步对照
         working-directory: atlas
         env:

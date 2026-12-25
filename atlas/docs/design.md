@@ -98,8 +98,10 @@ scripts/               fixture bundle for the site, golden samples of the slice 
 tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
 src/data/              the site's data: the bundle and the live channel
-src/board/             what the overview says is wrong, waits for the owner and is in progress: pure
-                       functions of the bundle and the live channel's snapshot
+src/board/             what the overview, project and version pages say is wrong, waits for the owner and
+                       is in progress, the items of a stage gate, how far one task is and what comes next
+                       (task.ts), and the open pull requests (pulls.ts): pure functions of the bundle and
+                       the live channel's snapshot
 e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
@@ -137,9 +139,24 @@ static hosting without SPA fallback):
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
-| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
-| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample) |
+| `/sessions` | 会话与用量: the Claude sessions on the Mac, those that wait for the owner first, each with its task and a link to the app; the accounts' weekly windows, the heavy-job slots and the memory; all of now, from the live channel |
+| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below |
+| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
+
+Project page (`/e/<project>`), after the header: its tasks in progress, one row each as on the
+overview, with the pull requests of no task; the track of its versions; the milestones of the current version; then
+the figures, the recent changes, ADRs, registers and pull requests.
+
+Version page (`/e/<project>@<stage>`), after the header: its tasks in progress; its milestones, a dot
+for each task; the stage gate, the plan's items with links to the tasks they name and to the records that closed them,
+without saying whether an item is met; then the figures, the plan's row, the burn-up, the checkpoints, the
+dependency graph, relations and registers. A version not instantiated has neither tasks nor a gate, and its figures
+are in the header.
+
+- On both pages the parts that show states follow the live channel without a reload; on a past day they show that day's.
+- A dot has one of five states (planned, going, waiting for the owner, held, done), told apart by shape as well as by
+  colour; one with a batch in flight is filled by its phase. A legend stands beside the milestones.
 
 Global:
 - ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);

@@ -68,6 +68,8 @@ export interface Row {
   batches?: number;
   /** The phase of the batch in flight, else the next step. */
   phase: string;
+  /** The key of that phase (PHASES of shared/ledger/kinds.ts); absent without a batch in flight. */
+  at?: string;
   pulls: PullLine[];
   /** Why `pulls` is empty. */
   noPulls: string;
@@ -99,10 +101,10 @@ const PHASE: Record<string, string> = {
 const phaseText = (x: TaskState): string => (x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : PHASE[x.phase ?? ''] ?? '在途');
 
 /** The reasons of a wait, for one that does not say on what. */
-const WAIT: Record<string, string> = {
+export const WAIT: Record<string, string> = {
   'after-decision': '决定后收尾', counterpart: '对方答复', 'not-in-slot': '活动位', 'not-run': '实机或授权', prerequisite: '前提', merge: '合并', ci: 'CI',
 };
-const YOURS = ['owner-decision', 'owner-pause', 'stopped'];
+export const YOURS = ['owner-decision', 'owner-pause', 'stopped'];
 const BY_PHASE: Record<string, string> = { review: '审查代理', verifying: '核对代理', ready: '合并' };
 
 function stepText(s: Step | undefined): string {
@@ -232,8 +234,9 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
       rows.push({
         task: id, number: id.slice(near.length), title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
-        phase: flies ? phaseText(x) : stepText(next?.step),
-        pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没有对上 PR',
+        // With a batch in flight the step is to stop for one reason alone: its review started a round past the limit.
+        phase: flies ? `${phaseText(x)}${next?.step.kind === 'write-stop' ? '，超过上限' : ''}` : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
+        pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR',
         ...whom(x, flies, next, naming.get(id), near),
       });
     }
