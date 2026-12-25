@@ -104,6 +104,7 @@ test('each open pull request with its checks, its review and what its merge does
 
   // The checks one by one, by the keyboard, those that failed first.
   const button = row(page, 'koine#1844').getByRole('button');
+  await expect(button).toHaveAccessibleName(/^koine#1844 的检查/);
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await button.press('Enter');
   await expect(button).toHaveAttribute('aria-expanded', 'true');
@@ -147,6 +148,26 @@ test('the filters by repository and project hold for the open ones too, the othe
   await order(page, ['krepi#14']);
   await expect(section(page)).toContainText('照下面所选的仓库与项目');
   await expect(page.getByTestId('fork-pulls').locator('[data-pull]')).toHaveCount(1);
+});
+
+/** More checks and more of strangers' pull requests than the server gives. */
+const many = { ...topic, pulls: [pull(1844, 'docs/krepi-0.1-f00-t02-batch2', { more: 3 })], forks: [fork('casxi-lab/koine', 1900, 2)], moreForks: 4 };
+test('what the server left out is said', async ({ page }) => {
+  await follow(page, '', { topics: { github: many } });
+  const forks = page.getByTestId('fork-pulls');
+  await expect(forks.getByRole('heading')).toHaveText('外部人开的 5');
+  await expect(forks).toContainText('另有 4 个没有列出');
+  await row(page, 'koine#1844').getByRole('button').click();
+  await expect(cell(page, 'koine#1844', 'ci')).toContainText('逐项 12');
+  await expect(row(page, 'koine#1844')).toContainText('另有 3 项没有列出，到 GitHub 看');
+});
+
+test('and with a repository chosen that has none of those given', async ({ page }) => {
+  await follow(page, '?r=krepi', { topics: { github: many } });
+  const forks = page.getByTestId('fork-pulls');
+  await expect(section(page).locator('[data-cell="none"]')).toHaveText('所选的仓库与项目现在没有开着的 PR');
+  await expect(forks.locator('[data-pull]')).toHaveCount(0);
+  await expect(forks).toContainText('另有 4 个没有列出，不知道是哪个仓库的');
 });
 
 test('more than twelve are folded', async ({ page }) => {

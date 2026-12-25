@@ -12,10 +12,10 @@ import type { BoardLive } from './steps.ts';
 /** The checks of one commit; `failed`: the names of the first ones of `failures`. */
 export interface Checks { total: number; running: number; failed: string[]; failures: number; cancelled: number }
 export type RunState = 'running' | 'passed' | 'failed' | 'cancelled' | 'skipped';
-/** `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side. */
+/** `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side; `mixed`: an approval after a request for changes that stands. */
 export interface TopicPull {
   repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks;
-  runs?: [name: string, state: RunState][]; more?: number; review?: 'approved' | 'changes_requested';
+  runs?: [name: string, state: RunState][]; more?: number; review?: 'approved' | 'changes_requested' | 'mixed';
 }
 /** A pull request from a fork: its number, and how many checks of each kind. No word of it comes, for a stranger wrote them. */
 export interface TopicFork { repo: string; number: number; state: 'open' | 'draft'; checks: { total: number; running: number; failed: number; cancelled: number } }
@@ -62,13 +62,17 @@ export function repoKey(atlas: Atlas, repo: string): string {
 /** `vitest 等 2 项` */
 export const failedText = (c: Checks): string => `${c.failed[0] ?? '检查'}${c.failures > 1 ? ` 等 ${c.failures} 项` : ''}`;
 
-/** The words for a commit's checks; `readable`: whether GitHub gives this repository's checks at all. */
-export function ciOf(c: Checks, readable: boolean): Ci {
+/** The names GitHub's code scanning gives its checks. It alone runs on a pull request that conflicts with its base. */
+const SCAN = /^(?:CodeQL|Analyze \(.+\))$/;
+
+/** The words for a commit's checks; `readable`: whether GitHub gives this repository's checks at all; `runs`: one by one, where they are had. */
+export function ciOf(c: Checks, readable: boolean, runs: TopicPull['runs'] = []): Ci {
   if (!readable) return { state: 'unknown', text: 'CI 读不到' };
   if (c.failures > 0) return { state: 'failed', text: `CI 没过：${failedText(c)}` };
   if (c.total === 0) return { state: 'unknown', text: '检查还没开始' };
   if (c.running > 0) return { state: 'running', text: `CI 在跑 ${c.total - c.running}/${c.total}` };
   if (c.cancelled > 0) return { state: 'unknown', text: `CI 没跑完：取消了 ${c.cancelled} 项` };
+  if (runs.length > 0 && runs.every(([name]) => SCAN.test(name))) return { state: 'unknown', text: '只跑了代码扫描，别的检查没有跑' };
   return { state: 'passed', text: 'CI 通过' };
 }
 
@@ -98,7 +102,7 @@ export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: 
     const key = repoKey(atlas, p.repo);
     const line: PullLine = {
       label: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}`,
-      draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false),
+      draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false, p.runs),
     };
     const koine = key === normRepo('koine');
     const named = koine ? TASK_BRANCH.exec(p.branch ?? '') : null;

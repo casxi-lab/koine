@@ -95,7 +95,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   | Topic (`atlas_server/signals.py`) | Value |
   |---|---|
-  | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks", "runs", "more"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `review` is `approved` or `changes_requested`, absent when neither stands |
+  | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks", "runs", "more"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; `{"state": "silent", "last"}` and the same four after more than 90 seconds without a report, `last` the server's time of the last one |
 
@@ -103,11 +103,13 @@ again and again with the seq and the mark it holds, and applies the events itsel
   many of its checks there are, run, failed and were cancelled, as four numbers. Its branch and the names of its
   checks are words a stranger chose, so they stay out. Anyone can open any number of them: 50 at most (`FORKS`
   of `inbound.py`), `moreForks` saying how many are left out. A check counts for ours only when its origin is
-  `own`, and for a fork's when it is `fork`.
+  `own`, and for a fork's when it is `fork`. A commit of ours that a stranger also opens from a fork is ours: the
+  checks of that pull request then count as ours do, the latest of each name, with the names our own workflows give them.
 
   `review` is what the last review of an owner, member or collaborator says that approves or asks for changes, by
-  whomever: the table has no authors, so it is not GitHub's own count, which has the last of each reviewer. A comment
-  changes nothing, and a dismissed review no longer counts.
+  whomever: the table has no authors, so it is not GitHub's own count, which has the last of each reviewer. After an
+  approval that follows a request for changes nothing says whether the one who asked is content: that is `mixed`. A
+  comment changes nothing, and a dismissed review no longer counts.
 
   GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
   the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
@@ -1020,6 +1022,17 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    `mac` is `online` within a minute or two of the start. The number is that of our open pull requests in the
    repositories of `--hooks-repos`; push to one of them, and the overview shows its checks running without a reload.
    With the agent and the pusher stopped, `mac` turns `offline` after five minutes, and the overview says so at its top.
+
+   The page of pull requests (`/prs`, koine/0.4/A01/T01) reads the same topic. For each open one, its state, its review and
+   its checks, the first three by name; then how many of forks:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; g = json.load(sys.stdin)["topics"]["github"]; [print(p["repo"], p["number"], p["state"], p.get("review"), p["checks"]["total"], p["runs"][:3]) for p in g["pulls"]]; print(len(g["forks"]))'
+   ```
+
+   Compare one with GitHub (`gh pr checks <number> --repo <owner/name>`) and with its row on the page, whose checks unfold.
+   Push to it, and the row says that its checks run without a reload. A review counts only where the webhook or the
+   backfill brings it (items 16 to 18).
 23. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
    agent runs; the generator that stays, once the image of a commit with `extractor/serve.ts` is pinned (item 1): until
    then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. The ledger agent
@@ -1111,17 +1124,6 @@ Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Thei
 [Ledger agent](#ledger-agent)). Until then nothing changes: without a secret port 8082 stays closed, and without
 `inbound` in its config the agent reads as before. The limits in force, the names and the addresses are written where the
 deployment is recorded, not here.
-
-   The page of pull requests (`/prs`, koine/0.4/A01/T01) reads the same topic. For each open one, its state, its review and
-   its checks, the first three by name; then how many of forks:
-
-   ```sh
-   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; g = json.load(sys.stdin)["topics"]["github"]; [print(p["repo"], p["number"], p["state"], p.get("review"), p["checks"]["total"], p["runs"][:3]) for p in g["pulls"]]; print(len(g["forks"]))'
-   ```
-
-   Compare one with GitHub (`gh pr checks <number> --repo <owner/name>`) and with its row on the page, whose checks unfold.
-   Push to it, and the row says that its checks run without a reload. A review counts only where the webhook or the
-   backfill brings it (items 16 to 18).
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user

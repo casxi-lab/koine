@@ -4572,24 +4572,34 @@ state of a criterion and every step the ledger can give) and `e2e/task-live.spec
 | --- | --- |
 | number, draft or not, 检查 and each check by name | the topic `github` ([deploy/README.md](deploy/README.md#server)) |
 | the task, whose name stands for the title | its branch or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview) |
-| 审查 | the phase and the round of the task's batch, in the projection; beside it what a review on GitHub says |
-| 能否合并 | GitHub: no draft, every check passed, no changes asked for; and the projection: the review of the task's batch is over. Conflicts are not known, and the row says so |
+| 审查 | the phase and the round of the batch the task is at, in the projection, where the pull request is that batch's (below); beside it what a review on GitHub says |
+| 能否合并 | GitHub: no draft, every check passed, no changes asked for; and the projection: the review of its batch is over. Conflicts are not known, and the row says so |
 | 在等你 | the projection: a batch in `awaiting-owner`, an open decision that names the task or that it waits for |
 | 合并后生效 | the task's claims not judged yet, by record: the projection says which, `recent` with which record |
 
 - Nothing is read from a title, a text or a check's name. Without a task a row shows its branch, and says that
   what its merge makes effective is not known.
 - GitHub does not know of the review in the ledger and would take a merge before it is over; the row then says that
-  the checks passed and the review has not.
+  the checks passed and the review has not. So it does where the review is not known: without a task, for code
+  with no batch going on, and while the task is paused or stopped. A record with no batch going on (a start record)
+  has no review to wait for.
+- The ledger has one batch of a task at a time, and the code of the next may be open while the record of the last is
+  (koine's `docs/governance/tracking.md`, 一次工作的记录流程). A pull request is not of the batch the ledger is at when its
+  branch names another number (`…-t01-b3`), or when it has code, no number, and that batch's record is being written.
+  Of several with code and no number none can be told.
+- A pull request that conflicts with its base has the checks of the code scanning alone (`CodeQL`, `Analyze (…)`): it is said
+  that the others did not run, here and on the overview.
 - 合并后生效 is on koine's pull requests alone, since only they carry records. Nothing says which pull request a
   record is on: with one of the task open it is that one, with several of a task of koine's own the one on a
-  branch `docs/…`, else each of them says that it may be another.
+  branch `docs/…`, else each of them says that it may be another. A record that ticks a criterion of another task
+  is on the pull request of its own. The dispositions of findings are matched to a task by the record's file name where no
+  claim names the task, and that has no version: a record of the same number in another stage is not told apart.
 - That a close is claimed only the last 500 events tell; the page says so under the list.
 - The owner's come first, then those that failed or were asked for changes, those that can be merged, the others,
   and the drafts. Of more than 12 the rest is behind a button. The page's filters by repository and project hold here
   too, the others are about merged pull requests.
 - A pull request from a fork stands apart under 外部人开的, with its number and the counts of its checks: no word that
-  a stranger chose reaches the page.
+  a stranger chose reaches the page. The server gives 50 at most; how many it left out is said whatever is chosen above.
 - What cannot be read is said to be so, and nothing then reads as something that can be merged. On a past day
   (`?asof=`) the section is not there.
 

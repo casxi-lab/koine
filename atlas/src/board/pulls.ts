@@ -83,16 +83,19 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
   }
   const readable = new Map(topic.repos.map(x => [x.repo, x.checks]));
 
-  const made = topic.pulls.map((p): Made => {
+  const made = topic.pulls.map(p => {
     const { line, project, tasks: of } = lines.get(hrefOf(p))!;
     const task = ownerOf(p, of);
     const x = task === undefined ? undefined : own(tasks, task);
+    return { p, line, project, task, x };
+  }).map(({ p, line, project, task, x }, _, all): Made => {
+    const review = standingOf(r, p, task, x, all.filter(o => o.p !== p && o.task === task).map(o => o.p));
     return {
       p,
       row: {
         ...line, repo: repoKey(atlas, p.repo), project: task?.split('/')[0] ?? project, ...(task === undefined ? {} : { task }),
         title: task === undefined ? p.branch ?? line.label : atlas.getAs(task, 'task')?.title ?? task,
-        runs: p.runs ?? [], more: p.more ?? 0, review: reviewOf(r, p, task, x), merge: mergeOf(p, line.ci, unreviewed(r, task, x)), you: x && youOf(r, task!, x),
+        runs: p.runs ?? [], more: p.more ?? 0, review: reviewOf(p, review), merge: mergeOf(p, line.ci, review.left), you: x && youOf(r, task!, x, review),
       },
     };
   });
@@ -127,11 +130,21 @@ function ownerOf(p: TopicPull, tasks: readonly EntityId[]): EntityId | undefined
   return tasks.length === 1 ? tasks[0] : tasks.find(id => dashed(p.branch ?? '').includes(dashed(id)));
 }
 
-/** Whether the task has a batch going on: a stopped or a paused one keeps the phase it was in. */
-function flies({ atlas, live }: Reading, id: EntityId, x: TaskState): boolean {
-  if (!inProgress(x) || x.stopped || x.paused || x.batch === null) return false;
+/** Whether the task has a batch that is not over; a stopped or a paused one is in it still, and keeps the phase it was in. */
+function begun({ atlas, live }: Reading, id: EntityId, x: TaskState): boolean {
+  if (!inProgress(x) || x.batch === null) return false;
   const s = stagesOf(atlas, live).find(y => y.next.tasks.has(id));
   return !s || !recordMerged(s.plan, id, x.batch);
+}
+const halted = (x: TaskState): boolean => x.stopped || x.paused;
+
+/** Whether it carries a record of the task: another project's in koine do; of a task of koine's own, whose code is there too, those on a branch `docs/…`. */
+const isRecord = ({ atlas }: Reading, p: TopicPull, id: EntityId): boolean => repoKey(atlas, p.repo) === KOINE && (!id.startsWith('koine/') || !!p.branch?.startsWith('docs/'));
+
+/** The number of the batch its branch names: `koine/0.4-a01-t01-b3`, `docs/krepi-0.1-f03-t04-batch3`. */
+function batchOn(p: TopicPull): number | undefined {
+  const n = /-t\d{2}-b(?:atch)?(\d+)(?![0-9a-z])/i.exec(p.branch ?? '')?.[1];
+  return n === undefined ? undefined : Number(n);
 }
 
 // --- the cells ----------------------------------------------------------------------------------
@@ -141,43 +154,59 @@ const REVIEW: Readonly<Record<string, string>> = {
   opened: '还没有审查', implementing: '还没有审查', fixing: '改正中', verifying: '核对中', 'awaiting-owner': '审查过了', ready: '审查过了', recording: '审查过了',
 };
 const REVIEWED: readonly string[] = ['awaiting-owner', 'ready', 'recording'];
-const VERDICT = { approved: 'GitHub 上已批准', changes_requested: 'GitHub 上有人要求改动' } as const;
+const VERDICT = { approved: 'GitHub 上已批准', changes_requested: 'GitHub 上有人要求改动', mixed: 'GitHub 上有人要求过改动，后来有人批准' } as const;
 
-function reviewOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskState | undefined): Cell[] {
-  const out: Cell[] = [];
-  if (id !== undefined && x && flies(r, id, x)) {
-    const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '');
-    const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
-    if (phase) out.push({ text: x.round && x.phase !== 'review' ? `${phase}（第 ${x.round} 轮）` : phase, from });
+/** Where the review of a pull request is. `left`: why it holds the merge still, or that it is not known; undefined: it is over, or there is none to wait for. `other`: the batch the task is at is not its. */
+interface Standing extends Cell { left?: Cell; other?: true }
+
+/**
+ * The ledger has the review of the batch the task is at, and nothing of whose pull request it is. That of the next batch may
+ * be open already, once the last has only its record left (docs/governance/tracking.md), and has no part in it: its branch has
+ * another number, or it has code while the record is being written, for which the batch's own code was merged. `others`: the
+ * other open ones of the task.
+ */
+function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskState | undefined, others: readonly TopicPull[]): Standing {
+  if (!r.g) return { text: '读不到台账', left: { text: '检查过了，审查读不到' } };
+  const unknown = { text: '检查过了，审查不知道' };
+  if (id === undefined || !x) return { text: '没有对上任务，不知道', left: unknown };
+  const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
+  const batch = batchOn(p), record = isRecord(r, p, id);
+  if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开' : '已经过了'}，台账里没有它的审查`, from, left: unknown, other: true };
+  const none = { text: '台账里没有它的审查' };
+  if (!begun(r, id, x)) return record ? none : { ...none, left: unknown };
+  if (batch === undefined && !record) {
+    if (x.phase === 'recording' || others.some(o => isRecord(r, o, id) && batchOn(o) === x.batch)) return { text: `第 ${x.batch} 批已经在写记录，台账里没有它的审查`, from, left: unknown, other: true };
+    if (others.some(o => o.repo === p.repo && !isRecord(r, o, id))) return { text: '这个任务有几个开着的 PR，分不清审查的是哪一个', from, left: unknown };
   }
-  if (p.review) out.push({ text: VERDICT[p.review], from: 'GitHub' });
-  return out.length > 0 ? out : [{ text: r.g ? '台账里没有它的审查' : '读不到台账' }];
+  const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '') ?? none.text;
+  const text = x.round && x.phase !== 'review' ? `${phase}（第 ${x.round} 轮）` : phase;
+  if (halted(x)) return { text: `${x.paused ? '已暂停' : '停下了'}：${text}`, from: at(x.seq), left: { text: '检查过了，任务停着', from: at(x.seq) } };
+  return { text, from, ...(REVIEWED.includes(x.phase ?? '') ? {} : { left: { text: '检查过了，这一批的审查还没过', from } }) };
 }
 
-/** Why the review of its task's batch still holds it, or what is not known of it; undefined: it is over, or there is none. */
-function unreviewed(r: Reading, id: EntityId | undefined, x: TaskState | undefined): string | undefined {
-  if (!r.g) return '检查过了，审查读不到';
-  return id !== undefined && x && flies(r, id, x) && !REVIEWED.includes(x.phase ?? '') ? '检查过了，这一批的审查还没过' : undefined;
-}
+const reviewOf = (p: TopicPull, { text, from }: Standing): Cell[] =>
+  [{ text, ...(from ? { from } : {}) }, ...(p.review ? [{ text: VERDICT[p.review], from: 'GitHub' as const }] : [])];
 
 /**
  * Whether it can be merged: whether GitHub would take it, as far as the run table tells, which does not know of conflicts,
  * and nothing is `left` of the review in the ledger, which GitHub does not know of either.
  */
-function mergeOf(p: TopicPull, ci: Ci, left: string | undefined): PullRow['merge'] {
+function mergeOf(p: TopicPull, ci: Ci, left: Cell | undefined): PullRow['merge'] {
   const no = p.state === 'draft' ? '还是草稿'
     : ci.state === 'failed' ? '检查没过'
     : ci.state === 'running' ? '检查还在跑'
     : ci.state === 'unknown' ? ci.text
     : p.review === 'changes_requested' ? VERDICT.changes_requested
-    : left;
+    : undefined;
+  if (no === undefined && left) return { can: false, ...left };
+  if (no === undefined && p.review === 'mixed') return { can: false, text: '检查过了，要求过的改动撤回没有，看不出', from: 'GitHub' };
   return { can: no === undefined, text: no ?? '可以合并', from: 'GitHub' };
 }
 
-function youOf(r: Reading, id: EntityId, x: TaskState): Cell | undefined {
+function youOf(r: Reading, id: EntityId, x: TaskState, { other }: Standing): Cell | undefined {
   if (x.closed) return undefined;
   const last = (test: (e: LedgerEvent) => boolean) => at(lastEvent(r.live.recent, id, test)?.seq ?? x.seq);
-  if (x.phase === 'awaiting-owner' && flies(r, id, x)) return { text: '在等你批准', from: last(e => e.type === 'batch.phase') };
+  if (x.phase === 'awaiting-owner' && !other && !halted(x) && begun(r, id, x)) return { text: '在等你批准', from: last(e => e.type === 'batch.phase') };
   const asked = r.naming.get(id);
   if (asked) return { text: `在等你回答 ${asked.join('、')}`, from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
   return x.wait?.reason === 'owner-decision' ? { text: '在等你决定', from: last(e => e.type === 'wait.set') } : undefined;
@@ -211,6 +240,11 @@ function effectsOf(r: Reading, made: readonly Made[], { row: w }: Made): PullRow
 const DISPOSE: Readonly<Record<string, string>> = { resolves: '处置', absorbs: '吸收', defers: '推迟', rejects: '不接' };
 const recordOf = (e: LedgerEvent | undefined): string => (typeof e?.payload.record === 'string' ? e.payload.record : '');
 
+const valuesOf = (e: LedgerEvent) => (e.payload.values ?? {}) as { criteria_checked?: string[]; criteria_others?: string[] };
+/** The last event that proposes to tick a criterion of a task: by a record of the task, or of another. */
+const ticks = (r: Reading, id: EntityId, key: string): LedgerEvent | undefined => eventsOf(r.live.recent).findLast(e => e.type === 'claim.propose'
+  && ((e.subject === id && valuesOf(e).criteria_checked?.includes(key)) || valuesOf(e).criteria_others?.includes(`${id}#${key}`)));
+
 function recordTasks({ recent, projection }: BoardLive): Map<string, EntityId> {
   const tasks = projection?.groups.main.tasks;
   return new Map(eventsOf(recent).filter(e => e.type === 'claim.propose' && own(tasks, e.subject)).map(e => [recordOf(e), e.subject]));
@@ -239,9 +273,17 @@ function claimsOf(r: Reading, g: Group, id: EntityId): Cell[] {
   };
   const claim = (kind: string, test: (e: LedgerEvent) => boolean = () => true) => lastEvent(r.live.recent, id, e => e.payload.claim === kind && test(e));
   if (x.start === 'pending') add(recordOf(claim('start')), claim('start')?.seq ?? x.seq, '开工');
-  for (const key of x.pending.filter(k => !x.checked.includes(k))) {
-    const e = claim('checked', e => e.type === 'claim.propose' && !!(e.payload.values as { criteria_checked?: string[] } | undefined)?.criteria_checked?.includes(key));
+  const waiting = (of: EntityId): string[] => g.tasks[of].pending.filter(k => !g.tasks[of].checked.includes(k));
+  for (const key of waiting(id)) {
+    const e = ticks(r, id, key);
     add(recordOf(e), e?.seq ?? x.seq, '勾选', key);
+  }
+  // A record may tick a criterion of another task: it is on the pull request of its own.
+  for (const e of eventsOf(r.live.recent).filter(e => e.subject === id && e.type === 'claim.propose' && valuesOf(e).criteria_others)) {
+    for (const ref of valuesOf(e).criteria_others!) {
+      const [other, key] = ref.split('#');
+      if (own(g.tasks, other) && waiting(other).includes(key) && ticks(r, other, key) === e) add(recordOf(e), e.seq, '勾选别的任务的', ref);
+    }
   }
   const close = claim('close');
   if (close?.type === 'claim.propose') add(recordOf(close), close.seq, '关闭');

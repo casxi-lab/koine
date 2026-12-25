@@ -51,9 +51,10 @@ export function OpenPulls({ repos, projects }: { repos: string[]; projects: stri
         )}
         {rows.length > 0 && all.unseen && <p className="mt-1.5 text-[12px] text-ink-3">{all.unseen}</p>}
       </section>
-      {forks.length > 0 && (
+      {/* Those left out may be of any repository: the section says so whatever is chosen. */}
+      {(forks.length > 0 || all.moreForks > 0) && (
         <section data-testid="fork-pulls" aria-labelledby="fork-pulls-title" className="min-w-0">
-          <h3 id="fork-pulls-title" className="text-[13px] font-medium text-ink-2">外部人开的 <span className="tabular text-xs font-normal text-ink-3">{forks.length}</span></h3>
+          <h3 id="fork-pulls-title" className="text-[13px] font-medium text-ink-2">外部人开的 <span className="tabular text-xs font-normal text-ink-3">{chosen ? forks.length : forks.length + all.moreForks}</span></h3>
           <p className="mt-0.5 text-[12px] text-ink-3">只列编号与检查，标题与分支名不显示。</p>
           <ul className="mt-2 flex min-w-0 flex-wrap gap-x-5 gap-y-1.5 text-[13px] pointer-coarse:gap-y-3">
             {forks.map(f => (
@@ -64,7 +65,7 @@ export function OpenPulls({ repos, projects }: { repos: string[]; projects: stri
                 <Mark of="GitHub" />
               </li>
             ))}
-            {all.moreForks > 0 && <li className="text-ink-3">另有 {all.moreForks} 个没有列出</li>}
+            {all.moreForks > 0 && <li className="text-ink-3">另有 {all.moreForks} 个没有列出{chosen && '，不知道是哪个仓库的'}</li>}
           </ul>
         </section>
       )}
@@ -137,6 +138,7 @@ function Pull({ row: w }: { row: PullRow }) {
               // The whole head of the row opens the list; its links lie above.
               <button type="button" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(v => !v)}
                 className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-left after:absolute after:inset-0 after:content-['']">
+                <span className="sr-only">{w.label} 的检查：</span>
                 {ci}
                 <span className="inline-flex items-center gap-0.5 text-ink-3">逐项 {count}<ChevronDown aria-hidden className={cn('size-3.5 transition-transform', open && 'rotate-180')} /></span>
               </button>

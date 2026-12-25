@@ -177,7 +177,9 @@ class Github(GithubCase):
         for name, given, said in (
                 ("no review", (), None), ("an approval", (yes,), "approved"),
                 ("the later one, whatever the order they come in", (no, yes), "changes_requested"),
-                ("an approval after it", (no, review(9, at=NOON)), "approved"),
+                ("an approval after it, whose nobody knows", (no, review(9, at=NOON)), "mixed"),
+                ("an approval after one that was dismissed", (review(8, state="dismissed", at=ELEVEN), review(9, at=NOON)),
+                 "approved"),
                 ("of one second the larger id", (yes, {**no, "submitted_at": TEN}), "changes_requested"),
                 ("a comment takes no side", (no, review(9, state="commented", at=NOON)), "changes_requested"),
                 ("a dismissed one", (review(8, state="dismissed", at=ELEVEN),), None),

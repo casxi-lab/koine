@@ -56,9 +56,13 @@ def _runs(states):
 
 def _review(rows):
     """What the last review of a member says that takes a side and stands: a comment takes none, a dismissed one does not
-    stand. The table has no authors, so it is the last one whoever wrote it, not the last of each reviewer."""
+    stand. The table has no authors, so it is the last one whoever wrote it, not the last of each reviewer: an approval
+    after a request for changes may be another's, and is "mixed"."""
     said = [row for row in rows if row["member"] and row["state"] in VERDICTS]
-    return {"review": max(said, key=lambda row: (row["submittedAt"], row["id"]))["state"]} if said else {}
+    if not said:
+        return {}
+    last = max(said, key=lambda row: (row["submittedAt"], row["id"]))["state"]
+    return {"review": "mixed" if last == "approved" and any(row["state"] != last for row in said) else last}
 
 
 def github_value(work):
