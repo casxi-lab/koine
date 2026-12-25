@@ -100,8 +100,8 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   A pull request from a fork is left out, with no count of it, and a check whose origin is not `own` does
   not count. GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
-  the least, and the last change is always read. A contact is any request on port 8081 with a valid token, also one
-  that is then refused; the ledger agent there makes one at least every minute. Neither topic is stored: both are
+  the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
+  of the sessions, also one that is then refused; the ledger agent there makes one at least every minute. Neither topic is stored: both are
   worked out again at the start. A server without a ledger has no `mac`: without the agent, the pusher's contacts
   every ten minutes would say nothing.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
@@ -153,7 +153,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 | Request | Answer |
 |---|---|
 | a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
-| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, however it is written; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
+| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, also one that is escaped or in wide or accented letters; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
 | no `Content-Length` or chunked | `411` |
