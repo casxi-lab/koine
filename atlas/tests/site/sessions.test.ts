@@ -55,6 +55,7 @@ describe('the question a session asks', () => {
   const asked = (s: Partial<SessionReading>) => {
     const at = session('Koine 0.4 A01/T01', s);
     const v = sessionsOf(atlas, withTopic({ ...topic, sessions: [at, session('Koine 0.4', { status: 'waiting', waitingFor: 'input' })], questions: [{ session: at.id, at: '2026-12-24T11:58:00Z', items: asks }] }));
+    for (const r of v.yours) if (r.asks) expect(r.waits).toBe('等你回答问题'); // however the prompt is called
     return [...v.yours, ...v.others].map(r => r.asks);
   };
   it('stands with that session, and with no other', () => {

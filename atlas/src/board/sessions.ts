@@ -137,7 +137,7 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
 
   const facts = taskFacts(atlas, live);
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
-  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(asksNow(s) && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
+  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(asksNow(s) && asked.has(s.id) ? { asks: asked.get(s.id), waits: PROMPT.input } : {}) }));
   const since = (r: SessionRow) => r.waited?.at ?? '9';
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
