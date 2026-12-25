@@ -13,7 +13,7 @@
 | kyto/0.2/E03 | PLANNED | NOT RUN | 屏；3 个任务 |
 | kyto/0.2/E04 | PLANNED | NOT RUN | 键盘；5 个任务 |
 | kyto/0.2/E05 | PLANNED | NOT RUN | 共用核心、起步载板与主板设计输入；5 个任务 |
-| kyto/0.2/H00 | IN PROGRESS | NOT RUN | 收据格式第 2 版与工具验证；4 个任务；T00 IN PROGRESS |
+| kyto/0.2/H00 | IN PROGRESS | NOT RUN | 收据格式第 2 版与工具验证；4 个任务；T00 COMPLETE |
 | kyto/0.2/H01 | IN PROGRESS | NOT RUN | HIL 输入注入与显示采集第二段；3 个任务；T00 COMPLETE |
 | kyto/0.2/H02 | PLANNED | NOT RUN | HIL 的 CM5 板型与一台主机两个实例；4 个任务 |
 | kyto/0.2/M00 | PLANNED | NOT RUN | 叠层、草模、铰链与定版；4 个任务 |
@@ -46,7 +46,7 @@
 | kyto/0.2/E05/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E05/T03 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/E05/T04 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H00/T00 | IN PROGRESS | NOT RUN | D1、D2、D4 勾选；批 4（recording）；[2026-12-24-h00-t00-batch3](../../progress/history/kyto/2026-12-24-h00-t00-batch3.md) |
+| kyto/0.2/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-12-25-h00-t00-close](../../progress/history/kyto/2026-12-25-h00-t00-close.md) |
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
