@@ -40,6 +40,12 @@
 | kyklo/0.1/P00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/P01/T00 | PLANNED | NOT RUN | 未开工 |
 
+## 活动位数
+
+| 活动位数 | 决定 | 日期 |
+| --- | --- | --- |
+| 3 | OD-Y03 | 2026-12-23 |
+
 ## 待负责人决定
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
@@ -60,6 +66,7 @@
 
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
+| YD-01 | 2026-12-25 | OPEN | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）krepi 的计划文字还照 kyklo 没有计划、没有立项写：`plans/krepi-target-scope.md` 的 791、816、817、828 行，例如 `koine@586311fc2:plans/krepi-target-scope.md:791`「kyklo 还没有立项」；`plans/krepi-target-v0.2.md` 的第 32 题写 `koine@586311fc2:plans/krepi-target-v0.2.md:116`「还没有写进 ADR」 | krepi 的项目会话改自己的页：立项写成 ADR-0126，第 32 题引它的决策 11；第 119 行讲转公开，时间已定（决策 22）。kyklo 的项目会话告知并跟到改完 | — |
 
 ### 已处置
 
