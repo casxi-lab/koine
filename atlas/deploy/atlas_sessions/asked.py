@@ -13,6 +13,7 @@ from . import sources
 
 FOLDER = "asked"  # in the collector's state directory; the hook writes nowhere else
 SETTLE = 3  # seconds after a question within which its session may not be said to wait yet
+LATE = 15  # seconds after a question within which the wait for its answer begins; a later one is for something else
 LEFT = 60  # seconds after which a file the hook did not finish is removed
 MOST = 20
 SIZE = 128 << 10  # of all questions together, so that the report stays under the server's limit
@@ -73,9 +74,10 @@ def standing(state, accounts, mask, now, keep=False):
 
 
 def _over(session, at, accounts):
-    """Whether the session has been read since the question, and does not wait. One that is in no account's list is over
-    once all of them have been read."""
+    """Whether the session has been read since the question, and does not wait, or not for its answer. One that is in no
+    account's list is over once all of them have been read."""
     seen = [(a, s) for a in accounts for s in a.sessions or () if s["id"] == session]
     if any(s["status"] == "waiting" for _, s in seen):
-        return False
+        began = [since for a, _ in seen for ident, (_, since, said) in a.seen.items() if said and ident[:8] == session]
+        return bool(began) and min(began) > sources.utc(at + LATE)
     return all(a.sessions is not None and a.read_at >= at + SETTLE for a in ([a for a, _ in seen] or accounts))

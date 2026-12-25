@@ -63,10 +63,10 @@ def session_file(directory, pid, ident, now):
 
 
 def sessions(text, account, directory, seen, mask, now):
-    """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its state
-    and since when it is in it; whether some could not be made out: without an id they are left out, and a process whose
-    status is not known is `none`). Raises one of ODD when the answer is no list, or none of its entries is a session:
-    an account of which nothing was understood has not been read."""
+    """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its state,
+    since when it is in it and whether its file says when; whether some could not be made out: without an id they are
+    left out, and a process whose status is not known is `none`). Raises one of ODD when the answer is no list, or none
+    of its entries is a session: an account of which nothing was understood has not been read."""
     listed = json.loads(text)
     if not isinstance(listed, list):
         raise ValueError("not a list")
@@ -83,12 +83,14 @@ def sessions(text, account, directory, seen, mask, now):
         partly = partly or (status == "none" and given.get("pid") is not None)
         state = given.get("state") if kind == "background" and given.get("state") in rules.STATES else None
         waits = WAITS.get(str(given.get("waitingFor")), "other") if status == "waiting" else None
-        link, since = session_file(directory, given.get("pid"), ident, now)
-        if ident in seen:
-            before, since = seen[ident]
+        link, said = session_file(directory, given.get("pid"), ident, now)
+        # A wait is as old as the file says: one that follows another at once looks the same but for that.
+        since = said
+        if ident in seen and not (status == "waiting" and said):
+            before, since, _ = seen[ident]
             if before != (status, state, waits):
                 since = utc(now)
-        states[ident] = (status, state, waits), since
+        states[ident] = (status, state, waits), since, said is not None
         name = given.get("name")
         name = mask(name, 80).strip() if isinstance(name, str) else ""
         found[ident[:8]] = {"id": ident[:8], "account": account, "name": name or UNNAMED, "kind": kind,

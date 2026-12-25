@@ -75,6 +75,15 @@ class Questions(Case):
         self.m.go(61)
         self.assertEqual((self.last(), asked.exists()), ([], False))
 
+    def test_answered_and_waiting_for_something_else_at_once(self):
+        m, asked = self.m, self.ask()
+        start = m.now.t
+        for late, stands in ((1, True), (15, True), (None, True), (17, False)):  # None: the file does not say it
+            m.file(statusUpdatedAt=late and int((start + late) * 1000))
+            self.waits()
+            m.go(20)
+            self.assertEqual((len(self.last()), asked.exists()), (stands, stands), late)
+
     def test_the_newest_of_a_session_and_each_session_s_own(self):
         m, first = self.m, self.ask()
         m.go(1)

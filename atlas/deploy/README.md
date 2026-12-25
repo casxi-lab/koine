@@ -1403,7 +1403,8 @@ settings of the account, and without it the site says only that the session wait
   seconds the session goes on without it. Without the directory, which the collector makes, it writes nothing.
 - **The collector** takes the session's id and the questions from the file (`asked.py`), hides in them what it hides in a
   name, and reports them while the session waits. The file, which only its owner can read, is removed once the session was
-  read not to wait. The answer is neither read nor sent.
+  read not to wait, or to wait since more than 15 seconds after the question, which is for something else. The answer is
+  neither read nor sent.
 - **What a question may hold**: whatever the session writes, also of a private repository. It is shown behind the login only,
   the server keeps it in memory and writes no part of it to a log.
 - To take it out, remove the hook from the settings; what is left in `<state>/asked/` goes with the collector's next look.

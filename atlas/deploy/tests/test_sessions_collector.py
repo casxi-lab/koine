@@ -522,6 +522,21 @@ class Sessions(Case):
         self.assertEqual(m.session(status="idle")["since"], "2026-12-25T12:01:40Z")  # one that failed forgets nothing
         self.assertEqual(m.session(status="idle", state="done")["since"], "2026-12-25T12:03:20Z")
 
+    def test_since_when_it_waits(self):
+        m, waiting = self.machine(), {"status": "waiting", "waitingFor": "input needed"}
+        m.session()
+        m.pass_time(100)
+        m.file(statusUpdatedAt=(NOON + 90) * 1000)
+        self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:01:30Z")
+        m.pass_time(100)
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:01:30Z")
+        m.file(statusUpdatedAt=(NOON + 190) * 1000)  # at work in between, for less than a reading
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:03:10Z")
+        m.pass_time(100)
+        m.file(statusUpdatedAt=None)
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:03:10Z")
+        self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:05:00Z")
+
 
 class Usage(Case):
     NONE = {"week": None, "resets": None, "usageAt": None}
