@@ -47,6 +47,8 @@ export interface RunReport {
   leaves: Record<string, LeafCount>;
   /** How many of the results given again were compared with a new reading. */
   compared: number;
+  /** How many repositories were read, and what git was asked for them (`GitRepo.asked`), not counting a first try that was given up. */
+  git: { repositories: number; names: number; commands: number };
   /** The parts of the run, those of a first try that was given up included. */
   timings: Timing[];
   ms: number;
@@ -107,6 +109,7 @@ export function reportLines(r: RunReport): string[] {
   return [
     `${r.mode}${r.cause !== undefined ? ` (${r.cause}${r.why !== undefined ? `: ${r.why}` : ''})` : ''} in ${ms(r.ms)}; ${count('read')} read, ${count('reused')} reused, ${r.compared} compared`,
     `  memory: ${memoryLine(r.memory)}`,
+    `  git: ${r.git.names} names, ${r.git.commands} commands, ${r.git.repositories} repositories`,
     ...Object.entries(r.leaves).sort(([, a], [, b]) => b.ms - a.ms).map(([name, c]) => `  ${name.padEnd(14)} ${c.read} read, ${c.reused} reused${c.unkept > 0 ? `, ${c.unkept} not kept` : ''}, ${ms(c.ms)}`),
     ...r.timings.map(([label, t]) => `  ${label.padEnd(26)} ${ms(t)}`),
   ];
@@ -173,14 +176,19 @@ export class Session {
       const { leaves, compared } = this.memory.report();
       this.memory.end();
       this.held.files.turn();
-      for (const r of this.readers.values()) r.turn();
+      const git = { repositories: done.repos.length, names: 0, commands: 0 };
+      for (const r of this.readers.values()) {
+        git.names += r.asked.names;
+        git.commands += r.asked.commands;
+        r.turn();
+      }
       for (const r of this.left.splice(0)) r.close();
       this.heads = new Map(done.repos.map(r => [r.key, r.head]));
       return {
         ...done,
         report: {
           mode: cause === undefined ? 'incremental' : 'full', ...(cause !== undefined ? { cause } : {}), ...(why !== undefined ? { why } : {}),
-          leaves, compared, timings, ms: performance.now() - started, memory: memoryUse(),
+          leaves, compared, git, timings, ms: performance.now() - started, memory: memoryUse(),
         },
       };
     } catch (e) {

@@ -4,7 +4,10 @@
      not under the background policy: with ProcessType Background and LowPriorityIO, macOS throttles
      the job's I/O, paging included, and while memory was tight the extractor, about 100 s at normal
      priority, ran past its hour (koine progress/history/maintenance/2026-12-11-pusher-timeout.md,
-     OD-D479).
+     OD-D479). It has no ProcessType, and is throttled so too, only less (man launchd.plist): "If left
+     unspecified, the system will apply light resource limits to the job, throttling its CPU usage and
+     I/O bandwidth." On 2026-12-25 the same git reads took less than a second from a terminal and 19
+     to 88 s from a job like this one, so an update has to read little from the disk.
      Replace @REPO@ (the atlas/ directory of this checkout), @PYTHON@ (python3 3.11+),
      @PATH@ (a PATH with git, node and npm), @HOME@ and @SERVER@ (see deploy/README.md), copy it to
      ~/Library/LaunchAgents/atlas-pusher.plist, then

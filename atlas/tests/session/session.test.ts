@@ -173,6 +173,7 @@ describe('a session that goes on from change to change', () => {
     const lines = reportLines(report);
     expect(lines[0]).toMatch(/^incremental in \d+ ms; 0 read, \d+ reused, \d+ compared$/);
     expect(lines[1]).toMatch(/^ {2}memory: \d+ MB \(peak \d+ MB\), heap \d+ MB, outside \d+ MB$/);
+    expect(lines[2]).toMatch(/^ {2}git: \d+ names, \d+ commands, 2 repositories$/);
     expect(lines.some(l => /^ {2}doc +0 read, \d+ reused, \d+ ms$/.test(l))).toBe(true);
     expect(report.timings.map(([label]) => label)).toEqual(expect.arrayContaining(['open repositories', 'extract (concurrent)', 'join + search']));
   });

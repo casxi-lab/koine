@@ -3,6 +3,7 @@
 // system's git configuration, so the commits are the same on every machine and day.
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -24,6 +25,20 @@ export const GIT_ENV: NodeJS.ProcessEnv = {
 /** Run git in `dir` and return its stdout as UTF-8 text. */
 export function git(dir: string, ...args: string[]): string {
   return execFileSync('git', args, { cwd: dir, env: GIT_ENV, encoding: 'utf8' });
+}
+
+/** As `git`, with `input` on its stdin; what it prints without the line break. */
+export const gitWith = (input: string, dir: string, ...args: string[]): string => execFileSync('git', args, { cwd: dir, env: GIT_ENV, input, encoding: 'utf8' }).trim();
+
+/** The texts of two commits of the tree `tree`, for `git hash-object -w -t commit --stdin`, whose SHAs begin with the same seven digits, `short`: some 20,000 tries. */
+export function twinCommits(tree: string): { short: string; texts: [string, string] } {
+  const tried = new Map<string, string>();
+  for (let n = 0; ; n++) {
+    const text = `tree ${tree}\nauthor T <t@example.org> 1700000000 +0000\ncommitter T <t@example.org> 1700000000 +0000\n\n${n}\n`;
+    const short = createHash('sha1').update(`commit ${text.length}\0${text}`).digest('hex').slice(0, 7), one = tried.get(short);
+    if (one !== undefined) return { short, texts: [one, text] };
+    tried.set(short, text);
+  }
 }
 
 /** A new empty directory under the system's temporary directory, and its removal. */

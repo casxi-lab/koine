@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFil
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bundleHashes, COLUMNS, incremental, parseIncrementalArgs, readerOf, UsageError, type Reader } from '../../ci/incremental.ts';
+import { bundleHashes, COLUMNS, incremental, mostNames, parseIncrementalArgs, readerOf, UsageError, type Reader } from '../../ci/incremental.ts';
 import { githubCloneUrl } from '../../ci/main.ts';
 import { PUBLIC_REPOS } from '../../extractor/lib/repos.ts';
 import { Session } from '../../extractor/session.ts';
@@ -82,8 +82,8 @@ async function run(args: string[], readers?: { from: Reader; to: Reader }): Prom
     for (const s of said) s.mockRestore();
   }
 }
-/** The rows of the steps, without the heading and the differences (which are indented), each without its seconds. */
-const rows = (out: string[]) => out.slice(1).filter(l => !l.startsWith(' ')).map(l => l.split('\t').filter((_, i) => COLUMNS[i] !== 'from_s' && COLUMNS[i] !== 'to_s').join(' '));
+/** The rows of the steps, without the heading and the differences (which are indented), each without its seconds and names. */
+const rows = (out: string[]) => out.slice(1).filter(l => !l.startsWith(' ')).map(l => l.split('\t').filter((_, i) => !['from_s', 'to_s', 'names'].includes(COLUMNS[i])).join(' '));
 let works = 0;
 const newWork = () => join(tmp.dir, `work-${++works}`);
 const args = (work: string, ...more: string[]) => ['--rev', 'main', '--from-atlas', ATLAS, '--work', work, ...more];
@@ -143,6 +143,21 @@ describe('the steps', () => {
     expect(['from', 'to'].map(side => existsSync(join(work, `2-${merges[1].slice(0, 7)}`, side, 'data', 'core.json')))).toEqual([true, true]);
   });
 
+  it('that ask git for more names than what is new in them accounts for end in 1, with the same bundles too', async () => {
+    /** What a reading of six repositories asked for with 40 commands, `read` front matters being new to it. */
+    const names = (asked: number, read: number) => ({ asked, most: mostNames({ git: { repositories: 6, names: asked, commands: 40 }, leaves: { 'front-matter': { read, reused: 1900, unkept: 0, ms: 0 } } }) });
+    // Everything is read; then a merge brings twelve records of 23 artifacts; then one brings one, and all the old names are asked for again.
+    const steps = [{ asked: 8407 }, names(3 + 12 * 23, 12), names(8440, 1)];
+    const to: Reader = async (commit, ...rest) => ({ ...await reader(2)(commit, ...rest), names: steps[merges.indexOf(commit)] });
+    const work = newWork();
+    const r = await run(args(work, '--steps', '3'), { from: reader(1), to });
+    expect(r.code).toBe(1);
+    expect(rows(r.out)).toEqual(merges.map((m, i) => `${i + 1} ${m} - - 0 0 0 0`));
+    expect(r.out.slice(1).map(l => l.split('\t').at(-1))).toEqual(['8407', '279/560', '8440/230', '  the session asked git for 8440 names, more than the 230 of a reading that asks for no name again']);
+    expect(existsSync(join(work, `3-${merges[2].slice(0, 7)}`, 'from', 'data'))).toBe(false);
+    expect((await run(args(newWork(), '--steps', '3', '--shard', '2/3'), { from: reader(1), to })).code).toBe(0);
+  });
+
   it('end in 2 on a reading without a bundle, a work directory that is not empty, an unknown revision or too few merges', async () => {
     const none = await run(args(newWork()).concat('--steps', '1'), { from: reader(1), to: () => Promise.resolve({ code: 2 }) });
     expect([none.code, none.err]).toEqual([2, expect.stringMatching(/^step 1, to: [0-9a-f]{40} gave no bundle \(exit 2\); see .*to\.log$/)]);
@@ -176,12 +191,13 @@ describe('a session as one side', () => {
     const work = newWork();
     const r = await run(['--rev', 'main', '--session', '--work', work, '--steps', '3', '--shard', '2/2']);
     expect(rows(r.out)).toEqual([`2 ${merges[1]} - incremental 0 0 0 0`]);
+    expect(r.out[1].split('\t')[COLUMNS.indexOf('names')]).toMatch(/^\d+\/\d+$/);
     expect(r.code).toBe(0);
     // Step 1 is another shard's: read by the session only, no row. Step 3 comes after the shard's last: not read.
     expect(readdirSync(work).sort()).toEqual([`1-${merges[0].slice(0, 7)}`, `2-${merges[1].slice(0, 7)}`]);
     expect(readdirSync(join(work, `1-${merges[0].slice(0, 7)}`))).toEqual(['to.log']);
     expect(readdirSync(join(work, `2-${merges[1].slice(0, 7)}`)).sort()).toEqual(['from.log', 'to.log']);
-    // Each step's report: its first line on standard error too.
+    // Each step's report: its first lines on standard error too, what git was asked with them.
     const log = (step: string) => readFileSync(join(work, step, 'to.log'), 'utf8').split('\n');
     const [first, second] = [log(`1-${merges[0].slice(0, 7)}`), log(`2-${merges[1].slice(0, 7)}`)];
     expect(first[0]).toMatch(/^full \(start\) in \d+ ms; /);
@@ -190,6 +206,8 @@ describe('a session as one side', () => {
     const rest = second.slice(second.findIndex(l => /^ {2}write \d+ ms$/.test(l)) + 1);
     expect(rest[0]).toMatch(/^ {2}at rest: \d+ MB /);
     expect(rest.some(l => /^ {2}holds results +\d+, about \d+\.\d MB$/.test(l))).toBe(true);
+    expect(r.err.split('\n').map(l => l.split('; ').at(-1))).toEqual([first[2].trim(), second[2].trim()]);
+    expect(second[2]).toMatch(/^ {2}git: \d+ names, \d+ commands, 1 repositories$/);
     expect(r.err.split('\n').map(l => l.split(';')[0])).toEqual([`${merges[0].slice(0, 7)}: ${first[0].split(';')[0]}`, `${merges[1].slice(0, 7)}: ${second[0].split(';')[0]}`]);
   });
 
