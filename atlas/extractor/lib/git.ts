@@ -499,6 +499,8 @@ export class GitRepo {
   /** What git was asked in this reading: names (`lookup`), and commands. */
   readonly asked = { names: 0, commands: 0 };
   private kept?: KeptGit;
+  /** The commands of `fixed` that run now, by their arguments. */
+  private readonly running = new Map<string, Promise<string | undefined>>();
   /** The commits reachable from a head, by the head (`ancestors`). */
   private readonly reached = new Map<string, Promise<ReadonlySet<string>>>();
   /** Those commits by the first digits of their SHAs, by the head (`commitNamed`). */
@@ -602,14 +604,24 @@ export class GitRepo {
     return out;
   }
 
-  /** `tryRun` of a command whose answer the full SHAs it names determine: kept, it is asked once (a failure is not kept). */
+  /**
+   * `tryRun` of a command whose answer the full SHAs it names determine: kept, it is asked once (a failure is not kept), and
+   * while it runs, all who ask wait for the one.
+   */
   async fixed(args: string[]): Promise<string | undefined> {
     const key = args.join('\0');
     const held = this.kept?.answers.get(key);
     if (held !== undefined) return held;
-    const out = await this.tryRun(args);
-    if (out !== undefined) this.kept?.answers.set(key, out);
-    return out;
+    let p = this.running.get(key);
+    if (!p) {
+      p = this.tryRun(args).then(out => {
+        this.running.delete(key);
+        if (out !== undefined) this.kept?.answers.set(key, out);
+        return out;
+      });
+      this.running.set(key, p);
+    }
+    return p;
   }
 
   /** Whether the commit `from` is on the first-parent chain of the commit `to` (full SHAs). */

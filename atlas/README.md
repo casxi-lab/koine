@@ -1552,7 +1552,7 @@ npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main
 - One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
   and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
   `to_s`), how many entities, edges, diagnostics and files differ (moved items count: both sides read one input), and
-  how many names the session asked git for (`names`; next bullet).
+  how many names the session asked git for, without the objects it read (`names`; next bullet).
   After a step that differs come the first of its differences, and its two bundles stay in
   `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
   `from.log` and `to.log` there; a session's is its report, whose first lines go to standard error for every step

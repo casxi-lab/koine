@@ -213,6 +213,23 @@ describe('GitRepo.keep', () => {
       repo.close();
     }
   });
+
+  it('runs a command once for all who ask for its answer while it runs', async () => {
+    const repo = new GitRepo(dir, 'casxi-build').keep(), paths = ['docs/a.md', 'docs/b.md', 'plans/p.md', 'none.md'];
+    try {
+      const last = await Promise.all(paths.map(p => repo.lastChange(head(), p)));
+      repo.turn();
+      merge({ 'docs/new.md': 'x\n' });
+      const at = head(), run = vi.spyOn(repo, 'run');
+      expect(await Promise.all(paths.map(p => repo.lastChange(at, p)))).toEqual(last);
+      expect(run.mock.calls.map(([args]) => args[0])).toEqual(['rev-list', 'log']);
+      // One that failed is asked again.
+      for (const _ of [1, 2]) expect(await Promise.all([1, 2].map(() => repo.fixed(['cat-file', '-p', '0'.repeat(40)])))).toEqual([undefined, undefined]);
+      expect(run).toHaveBeenCalledTimes(4);
+    } finally {
+      repo.close();
+    }
+  });
 });
 
 describe('GitRepo.typeAt', () => {

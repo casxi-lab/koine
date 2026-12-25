@@ -71,8 +71,10 @@ const PER_REPOSITORY = 20, PER_FRONT_MATTER = 30, PER_COMMAND = 2;
  *   the 50 artifacts without a commit of one task, asked for again at each new merge of the task, fit into what the rest leaves.
  * - PER_COMMAND for each command: for a path the new head no longer has, `git log -1` names the last commit that changed it and
  *   that one's parent, and the path is asked for at both. The report counts no such paths, but each is one command.
- * So six repositories, one new record and the 40 commands of a usual step may ask for 230 names; asking for the commits alone
- * again, or for the paths at the head, fails unless the step brings some 45 records, and for everything unless it brings 270.
+ * How many heads moved is no term of its own: were it all six, the commits most paths are named at would take 165 names, fewer
+ * than a step without a record may ask for. Six repositories, one new record and the 36 commands of a usual step may ask for 222
+ * names; asking for the commits alone again, or for the paths at the head, fails unless the step brings some 45 records, and
+ * for everything unless it brings 270.
  */
 export function mostNames({ git, leaves }: Pick<RunReport, 'git' | 'leaves'>): number {
   return PER_REPOSITORY * git.repositories + PER_FRONT_MATTER * (leaves['front-matter']?.read ?? 0) + PER_COMMAND * git.commands;
