@@ -1335,7 +1335,7 @@ pusher's.
 
 | Read | How | When |
 |---|---|---|
-| an account's sessions | `claude agents --json` with `CLAUDE_CONFIG_DIR` (without it for `~/.claude`), 10 seconds at most | when a file of `<dir>/sessions/` or a `<dir>/jobs/*/state.json` has another modification time, looked at every second at least; 4 seconds after the last reading at the earliest; every 60 seconds without a change |
+| an account's sessions | `claude agents --json` with `CLAUDE_CONFIG_DIR` (without it for `~/.claude`), 10 seconds at most | when a file of `<dir>/sessions/` or a `<dir>/jobs/*/state.json` has another modification time, looked at every second, but not while a command runs; 4 seconds after the last reading at the earliest; every 60 seconds without a change |
 | the link to a session, and since when it is in its state | `bridgeSessionId` and `statusUpdatedAt` of `<dir>/sessions/<pid>.json`, no other key; then the time at which the collector saw the state change | with the sessions |
 | the weekly usage | the database of claude-usage, opened for reading only; when no other process has it open, SQLite leaves its `-shm` and an empty `-wal` file beside it | every 60 seconds; after one failure again 5 seconds later, and only the second counts; a reading older than 15 minutes is none |
 | the slots, the queue and the memory | `heavy.sh --status --json`, 5 seconds at most; without it the kernel's memory pressure | every 15 seconds |

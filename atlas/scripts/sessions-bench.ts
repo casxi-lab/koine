@@ -153,7 +153,7 @@ async function main(): Promise<void> {
       const changes: { key: string; status: string; start: number }[] = [];
       for (const [i, pause] of pauses(seed, count).entries()) {
         await sleep(Math.min(pause, SHORT));
-        // Every session in turn, not the accounts in theirs: 7 has no factor in common with 20.
+        // Every session in turn, and with them the accounts: 7 has no factor in common with 20.
         const s = sessions[(i * 7) % sessions.length];
         s.status = s.status === 'busy' ? 'idle' : 'busy';
         s.at = Date.now();

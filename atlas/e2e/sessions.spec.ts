@@ -12,18 +12,24 @@ import { expect, quiet, test } from './quiet.ts';
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString().replace(/\.\d+/, '');
 const at = (minutes: number, more: Partial<SessionReading> = {}): Partial<SessionReading> => ({ since: ago(minutes), ...more });
 const idle = { kind: 'interactive', status: 'idle', state: null } as const;
-const asking = session('Krepi 0.1 F00/T02', at(12, { status: 'waiting', state: 'blocked', waitingFor: 'permission', link: 'session_01permission' }));
-const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
-const sessions = [
-  session('Krepi 0.1', at(50, idle)), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
-  session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行', at(200, { ...idle, link: null })),
-  session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' })),
-];
-const heavy = {
-  ...topic.heavy!, held: topic.heavy!.held.map((x, i) => ({ ...x, since: ago(14 - 9 * i) })), queue: topic.heavy!.queue.map(x => ({ ...x, since: ago(5) })),
+/** Made anew for each case: the page says how long ago they are. */
+const sample = () => {
+  const asking = session('Krepi 0.1 F00/T02', at(12, { status: 'waiting', state: 'blocked', waitingFor: 'permission', link: 'session_01permission' }));
+  const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
+  const sessions = [
+    session('Krepi 0.1', at(50, idle)), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
+    session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行；看 $PATH 与 $HOME', at(200, { ...idle, link: null })),
+    session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' })),
+  ];
+  return { asking, working, sessions };
 };
-const read = (more: Partial<Extract<SessionsTopic, { state: 'ok' }>> = {}): SessionsTopic => ({
-  state: 'ok', sessions, heavy, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })), ...more,
+type Parts = Extract<SessionsTopic, { state: 'ok' }>;
+const read = (more: Partial<Parts> = {}): Parts => ({
+  state: 'ok', sessions: sample().sessions, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })),
+  heavy: {
+    ...topic.heavy!, held: topic.heavy!.held.map((x, i) => ({ ...x, since: ago(14 - 9 * i) })), queue: topic.heavy!.queue.map(x => ({ ...x, since: ago(5) })),
+  },
+  ...more,
 });
 
 async function open(page: Page, topics: Record<string, unknown>) {
@@ -46,7 +52,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // The longest first; one sentence for what, and the whole card leads to the session in the app.
     await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '等你批准一个操作']);
-    await expect(yours(page).locator('[data-cell="since"]')).toHaveText(['等了 1 小时', '等了 12 分钟']);
+    await expect(yours(page).locator('[data-cell="waited"]')).toHaveText(['等了 1 小时', '等了 12 分钟']);
     const link = yours(page).nth(1).getByRole('link', { name: /^在 App 打开/ });
     await expect(link).toHaveAttribute('href', 'https://claude.ai/code/session_01permission');
     await expect(link).toHaveAttribute('target', '_blank');
@@ -57,9 +63,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(yours(page).nth(1).getByRole('link', { name: 'krepi/0.1/F00/T02' })).toHaveAttribute('href', '/e/krepi/0.1/F00/T02');
 
     await expect(others(page).locator('[data-cell="status"]')).toHaveText(['空闲', '忙', '忙', '空闲']);
+    await expect(others(page).locator('[data-cell="since"]')).toHaveText(['50 分钟', '3 分钟', '8 分钟', '3 小时']);
+    await expect(others(page).locator('[data-cell="note"]')).toHaveText(['证明']);
     await expect(others(page).first()).toContainText('krepi 0.1 项目会话');
     await expect(others(page).last()).toContainText('不属于任务');
-    await expect(others(page).last()).toContainText('在 App 里找');
+    await expect(others(page).last()).toContainText('看 $PATH 与 $HOME'); // as it is, not a formula
+    await expect(others(page).last().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找这个名字');
 
     await expect(page.locator('[data-account="账号 1"] [data-cell="week"]')).toHaveText('已用 43%');
     await expect(page.locator('[data-account="账号 2"] [data-cell="week"]')).toHaveText('已用 86.5%，不多了');
@@ -82,7 +91,8 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('a change shows without a reload', async ({ page }) => {
-  const channel = await open(page, { sessions: read() });
+  const { asking, working, sessions } = sample();
+  const channel = await open(page, { sessions: read({ sessions }) });
   await expect(yours(page)).toHaveCount(2);
   const next = sessions.map(s => (s === working ? { ...s, ...at(0, { status: 'waiting', state: 'blocked', waitingFor: 'input' }) } : s === asking ? { ...s, ...at(0, { status: 'busy', state: 'working', waitingFor: null }) } : s));
   await (await channel.asked(after(0))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { sessions: read({ sessions: next }) } } });
@@ -93,17 +103,40 @@ test('a change shows without a reload', async ({ page }) => {
 
 test('what was not read is said', async ({ page }) => {
   const main = page.locator('main');
+  const { accounts: some, heavy, sessions } = read({ accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(33) })) });
+  const last = ago(30);
   const channel = await open(page, {});
   await expect(main).toContainText('会话状态还没有接上');
   const say = async (n: number, sessions: SessionsTopic) =>
     (await channel.asked(after(0, n))).fulfill({ json: { build: BUILD, mark: mark(n + 1), events: [], topics: { sessions } } });
   await say(1, { state: 'unknown' });
   await expect(main).toContainText('还没有收到会话状态');
-  await say(2, read({ heavy: null, sessions: [] }));
+  const all = (state: 'ok' | 'failed') => some.map(a => ({ ...a, read: state }));
+  await say(2, read({ heavy: null, sessions: [], accounts: all('ok') }));
   await expect(page.locator('#heavy')).toContainText('没有读数');
   await expect(page.locator('#yours')).toContainText('现在没有会话在等你');
-  const { accounts: a, heavy: h } = topic;
-  await say(3, { state: 'silent', last: ago(30), accounts: a, heavy: h, sessions });
+  await say(3, read({ sessions: [] })); // one account was not read
+  await expect(page.locator('#yours')).toHaveText('等你处理读到的账号里没有会话在等你。');
+  await say(4, read({ sessions: [], accounts: all('failed') }));
+  await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
+  await expect(page.locator('#others')).toHaveText('其余会话没有读数');
+  // Its last report is 30 minutes old: the sessions stay as they were then, and the usage is no reading any more.
+  await say(5, { state: 'silent', last, accounts: some, heavy, sessions });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
   await expect(yours(page)).toHaveCount(2);
+  await expect(page.locator('[data-account="账号 1"]')).toContainText('没有读数');
+  await expect(page.locator('[data-account="账号 1"]')).toContainText('读数太旧');
+  await expect(page.locator('[data-account="账号 1"]')).toContainText('33 分钟前读的');
+});
+
+test('the focus of the keyboard goes around the whole card', async ({ page }) => {
+  await open(page, { sessions: read() });
+  const link = yours(page).first().getByRole('link', { name: /^在 App 打开/ });
+  await link.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  const ring = (await page.evaluate(`(s => [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.width])(getComputedStyle(document.activeElement, '::after'))`)) as string[];
+  expect(ring.slice(0, 3)).toEqual(['solid', '2px', '-2px']);
+  expect(parseFloat(ring[3])).toBeCloseTo((await yours(page).first().boundingBox())!.width, -1);
 });

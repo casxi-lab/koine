@@ -3,11 +3,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
-import { sessionsOf, usageLevel, usageWhy, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { sessionsOf, usageLevel, usageNow, usageWhy, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { core, event, live, phase, started } from '../fixtures/board/sample.ts';
+import { core, event, live, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
 import { session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
@@ -25,6 +25,7 @@ const waits = (...of: Parameters<typeof row>) => {
   const { who, waits: text } = row(...of);
   return [who, text];
 };
+const asks = (id: string, ...tasks: string[]) => event('decision.open', id, { question: '用哪一种？', options: ['甲', '乙'], tasks, criteria: [], asked_by: 'koine' });
 const blocked = { status: 'busy', state: 'blocked' } as const;
 const idle = { kind: 'interactive', status: 'idle', state: null } as const;
 
@@ -32,7 +33,7 @@ describe('the task a name says', () => {
   const projects = ['koine', 'krepi'];
   it.each([
     ['Koine 0.4 A03/T00', { project: 'koine', stage: '0.4', task: 'koine/0.4/A03/T00', leads: false }],
-    ['krepi 0.1 v08/t00 证明 2', { project: 'krepi', stage: '0.1', task: 'krepi/0.1/V08/T00', leads: false }],
+    ['krepi 0.1 v08/t00 证明 2', { project: 'krepi', stage: '0.1', task: 'krepi/0.1/V08/T00', note: '证明 2', leads: false }],
     ['  Koine 0.4 ', { project: 'koine', stage: '0.4', leads: true }],
     ['Krepi 0.1 证明', { project: 'krepi', stage: '0.1', leads: false }],
     ['Koine 会话试验', { project: 'koine', leads: false }],
@@ -69,6 +70,8 @@ describe('whom a session waits for: the first that holds', () => {
     expect(waits('Krepi 0.1 F00/T03')).toEqual(['you', '任务停下了，等你处置']);
     expect(waits('Krepi 0.1 F00/T04')).toEqual(['you', '等你批准合并']);
     expect(waits('Koine 0.4 A01/T01', {}, [event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' })])).toEqual(['you', '你叫停了这个任务']);
+    // An approval that is asked for goes before another reason of the ledger.
+    expect(waits('Krepi 0.1 F00/T04', {}, [event('wait.set', `${K}/T04`, { reason: 'merge', criteria: [], on: 'koine#1843', until: '合并' })])).toEqual(['you', '等你批准合并']);
   });
 
   it('3: another reason of the ledger', () => {
@@ -81,17 +84,20 @@ describe('whom a session waits for: the first that holds', () => {
   });
 
   it('4: an open decision that names the task, once the session stands still', () => {
-    const T = 'koine/0.4/A00/T02';
-    const asked = [event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [T], criteria: [], asked_by: 'koine' })];
+    const asked = [asks('OD-D90', 'koine/0.4/A00/T02')];
     expect(waits('Koine 0.4 A00/T02', blocked, asked)).toEqual(['you', '等你回答 OD-D90']);
     expect(waits('Koine 0.4 A00/T02', {}, asked)).toEqual([undefined, undefined]); // at work
+    expect(waits('Koine 0.4 A00/T00', blocked, [asks('OD-D90', 'koine/0.4/A00/T00')])).toEqual([undefined, '任务已关闭']);
     // A reason of the ledger goes first, that of a task outside the active slots too.
+    expect(waits('Koine 0.4 A01/T02', blocked, [asks('OD-D90', `${B}/T02`)])).toEqual(['other', '等 CI：koine#1842']);
     expect(waits('Koine 0.4 A01/T03', blocked, [started(`${B}/T03`)])).toEqual(['other', '不在活动位上']);
   });
 
   it('5: the leading session, when it stands still and its task is in progress', () => {
     for (const still of [blocked, idle, { status: 'idle', state: 'done' } as const]) expect(waits('Koine 0.4 A00/T02', still)).toEqual(['lead', '等项目会话']);
-    expect(waits('Koine 0.4 A00/T02')).toEqual([undefined, undefined]); // at work
+    for (const not of [{}, { status: 'idle', state: 'working' }, { status: 'idle', state: 'failed' }, { status: 'idle', state: 'stopped' }] as const) {
+      expect(waits('Koine 0.4 A00/T02', not)).toEqual([undefined, undefined]);
+    }
     expect(waits('Kosmo 0.1 F00/T00', idle)).toEqual(['lead', '等项目会话']); // not switched: in progress in the bundle
     expect(waits('Kosmo 0.1 F00/T01', idle)).toEqual([undefined, undefined]); // not started
     // Its start is proposed, and the record with it is not merged yet.
@@ -101,6 +107,7 @@ describe('whom a session waits for: the first that holds', () => {
   it('6: the owner, of a session of no task that is blocked', () => {
     expect(waits('repository-90', blocked)).toEqual(['you', '停下了，等你处理']);
     expect(waits('Koine 0.4', blocked)).toEqual(['you', '停下了，等你处理']);
+    expect(waits('Koine 0.4 A01/T00', blocked)).toEqual([undefined, undefined]); // of a task that has not begun
   });
 
   it('7: nobody', () => {
@@ -111,23 +118,57 @@ describe('whom a session waits for: the first that holds', () => {
 
   it('a batch whose approval is past waits no longer', () => {
     expect(waits('Krepi 0.1 F00/T04', {}, [phase(`${K}/T04`, 1, 'ready')])).toEqual([undefined, undefined]);
+    // The bundle has the record of batch 1.
+    expect(waits('Koine 0.4 A00/T02', {}, [open('koine/0.4/A00/T02', 1), phase('koine/0.4/A00/T02', 1, 'awaiting-owner')])).toEqual([undefined, undefined]);
   });
 
   it('without a ledger the bundle says what is in progress', () => {
     const bare = { projection: null, spec: null, recent: null };
     expect(waits('Koine 0.4 A00/T02', idle, [], bare)).toEqual(['lead', '等项目会话']);
+    expect(waits('Krepi 0.1 F00/T00', idle, [], bare)).toEqual([undefined, '任务已关闭']);
     expect(waits('Krepi 0.1 F00/T04', {}, [], bare)).toEqual([undefined, undefined]);
+  });
+});
+
+describe('since when a session waits for the owner', () => {
+  const now = { since: '2026-12-24T11:59:30Z' }; // its own state has just changed
+  const n = live().recent!.events.length;
+  const waited = (...of: Parameters<typeof row>) => row(...of).waited;
+
+  it('by the ledger, when the ledger has the reason', () => {
+    const at = (type: string, subject: string) => ({ at: live().recent!.events.findLast(e => e.type === type && e.subject === subject)!.at });
+    expect(waited('Krepi 0.1 F00/T04', now)).toEqual(at('batch.phase', 'krepi/0.1/F00/T04'));
+    expect(waited('Krepi 0.1 F00/T03', now)).toEqual(at('task.stop', 'krepi/0.1/F00/T03'));
+    expect(waited('Krepi 0.1 F00/T01', now, [open('krepi/0.1/F00/T01', 1)])).toEqual(at('wait.set', 'krepi/0.1/F00/T01'));
+    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asks('OD-D90', 'koine/0.4/A00/T02'), asks('OD-D91', 'koine/0.4/A00/T02')])).toEqual({ at: timeAt(n + 1) });
+  });
+
+  it('by the session, at a prompt or without a task', () => {
+    expect(waited('Krepi 0.1 F00/T04', { ...now, status: 'waiting', waitingFor: 'input' })).toEqual({ at: now.since });
+    expect(waited('repository-90', { ...blocked, ...now })).toEqual({ at: now.since });
+    expect(row('Koine 0.4 A00/T02', { ...blocked, ...now })).not.toHaveProperty('waited'); // not for the owner
+  });
+
+  it('at least since the first event the site holds, when it began before that', () => {
+    const { after, events, ...rest } = live().recent!;
+    const short = { ...rest, after: after + events.length - 2, events: events.slice(-2) };
+    expect(waited('Krepi 0.1 F00/T03', now, [], { recent: short })).toEqual({ at: events.at(-2)!.at, atLeast: true });
+    expect(waited('Krepi 0.1 F00/T03', now, [], { recent: null })).toBeUndefined();
   });
 });
 
 describe('what the page shows', () => {
   it('those that wait for the owner first, the longest first', () => {
     expect(view.yours.map(r => [r.name ?? r.title, r.waits])).toEqual([
+      ['repository-90', '等你回答问题'],
       ['Krepi 0.1 F00/T03', '任务停下了，等你处置'],
       ['Krepi 0.1 F00/T04 证明', '等你批准合并'],
-      ['repository-90', '等你回答问题'],
       ['Kalyx 0.2 F03/T01', '等你批准一个操作'],
     ]);
+    // One that does not say since when is the last.
+    const more = { ...topic, sessions: [session('没有时刻', { status: 'waiting', since: null }), ...topic.sessions] };
+    expect(sessionsOf(atlas, withTopic(more)).yours.at(-1)!.title).toBe('没有时刻');
+    expect(view.yours.map(r => r.note)).toEqual([undefined, undefined, '证明', undefined]);
   });
 
   it('the others by project, the leading session first', () => {
@@ -154,7 +195,9 @@ describe('what the page shows', () => {
     expect(status({ status: 'busy', state: null })).toBe('忙');
     expect(status({ status: 'waiting', state: null })).toBe('等输入');
     expect(status(blocked)).toBe('停着');
-    expect(status({ status: 'busy', state: 'done' })).toBe('空闲');
+    expect(status({ status: 'idle', state: 'stopped' })).toBe('停着');
+    expect(status({ status: 'idle', state: 'failed' })).toBe('出错停下');
+    for (const s of ['busy', 'none'] as const) expect(status({ status: s, state: 'done' })).toBe('空闲');
     expect(status({ status: 'none', state: 'working' })).toBe('没有读数');
   });
 
@@ -164,6 +207,15 @@ describe('what the page shows', () => {
     expect([four.week, usageWhy(four)]).toEqual([null, '这个账号的登录过期了']);
     expect([79, 80, 94.9, 95].map(usageLevel)).toEqual(['fine', 'short', 'short', 'gone']);
   });
+
+  it('a reading of the usage older than 15 minutes is none, whatever has kept it', () => {
+    const [one, , , four] = view.accounts;
+    const at = (minutes: number) => usageNow(one, Date.parse(one.usageAt!) + minutes * 60_000);
+    expect(at(15)).toBe(one);
+    expect(at(15.1)).toEqual({ ...one, week: null, resets: null, usageWhy: 'old' });
+    const expired = { ...four, usageAt: one.usageAt };
+    expect(usageNow(expired, Infinity)).toBe(expired); // it keeps its own reason
+  });
 });
 
 describe('what was not read', () => {
@@ -172,6 +224,7 @@ describe('what was not read', () => {
   it('says why nothing is shown', () => {
     expect(missing(withTopic(undefined))).toContain('还没有接上');
     expect(missing(withTopic(undefined, { phase: 'retrying' }))).toContain('连不上');
+    expect(missing(withTopic(undefined, { phase: 'expired' }))).toContain('登录过期');
     expect(missing(withTopic({ state: 'unknown' }))).toContain('采集程序没有在运行');
     expect(view.missing).toBeUndefined();
   });
@@ -182,6 +235,10 @@ describe('what was not read', () => {
     expect(silent.yours).toHaveLength(4);
     const heard = Date.parse('2026-12-24T11:40:00Z');
     expect(sessionsOf(atlas, withTopic(topic, { phase: 'expired', heard })).stale).toEqual({ at: '2026-12-24T11:40:00.000Z', why: '登录过期了' });
+    expect(sessionsOf(atlas, withTopic(topic, { phase: 'retrying', heard })).stale?.why).toBe('和网站的连接断了');
+    // Whether the Mac reports again, a page that is cut off does not hear.
+    const both = sessionsOf(atlas, withTopic({ ...topic, state: 'silent', last: '2026-12-24T11:30:00Z' }, { phase: 'expired', heard }));
+    expect(both.stale).toEqual({ at: '2026-12-24T11:30:00Z', why: '登录过期了' });
     expect(view.stale).toBeUndefined();
   });
 

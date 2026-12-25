@@ -51,6 +51,10 @@ function Body({ view, clock }: { view: View; clock: number }) {
   // What is no longer followed is shown as of its last reading, its durations too.
   const now = view.stale?.at ? Date.parse(view.stale.at) : clock;
   const notes = !!view.stale || view.unread.length > 0;
+  // Of the accounts that were read, nothing is known of the others.
+  const blind = view.unread.length > 0, blank = view.unread.length === view.accounts.length;
+  const count = (rows: readonly unknown[]) => (blind && rows.length === 0 ? undefined : rows.length);
+  const nothing = (all: string, read: string) => <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? read : all}</p>;
   // The last row takes what the column on the right needs beyond the two lists, so that no gap opens between them.
   return (
     <div className={cn('grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-x-8', notes ? 'lg:grid-rows-[auto_auto_1fr]' : 'lg:grid-rows-[auto_1fr]')}>
@@ -60,12 +64,12 @@ function Body({ view, clock }: { view: View; clock: number }) {
           {view.unread.length > 0 && <Warning>{view.unread.join('、')} 的会话现在读不到，下面不全。</Warning>}
         </div>
       )}
-      <Section title="等你处理" count={view.yours.length} className="lg:col-start-1" id="yours">
-        {view.yours.length > 0 ? <YourCards rows={view.yours} now={now} /> : <p className="text-[13px] text-ink-2">现在没有会话在等你。</p>}
+      <Section title="等你处理" count={count(view.yours)} className="lg:col-start-1" id="yours">
+        {view.yours.length > 0 ? <YourCards rows={view.yours} now={now} /> : nothing('现在没有会话在等你。', '读到的账号里没有会话在等你。')}
       </Section>
-      <Capacity view={view} now={now} className="lg:col-start-2 lg:row-span-2 lg:row-start-[var(--from)]" from={notes ? 2 : 1} />
-      <Section title="其余会话" count={view.others.length} className="lg:col-start-1" id="others">
-        {view.others.length > 0 ? <SessionList rows={view.others} now={now} /> : <p className="text-[13px] text-ink-2">没有别的会话。</p>}
+      <Capacity view={view} now={now} clock={clock} className="lg:col-start-2 lg:row-span-2 lg:row-start-[var(--from)]" from={notes ? 2 : 1} />
+      <Section title="其余会话" count={count(view.others)} className="lg:col-start-1" id="others">
+        {view.others.length > 0 ? <SessionList rows={view.others} now={now} /> : nothing('没有别的会话。', '读到的账号里没有别的会话。')}
       </Section>
     </div>
   );
