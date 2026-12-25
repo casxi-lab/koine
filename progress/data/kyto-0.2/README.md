@@ -23,6 +23,8 @@
 | [h00-t00-readings.tsv](h00-t00-readings.tsv) | `kyto/0.2/H00/T00` D1–D5 的读法 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增 |
 | [h01-t00-items.tsv](h01-t00-items.tsv) | `kyto/0.2/H01/T00` D1 的分母：固件规则 ADR 要逐项作答的 16 项 | `item`、`title`、`question`、`settled_by`、`rule_now` | 开工记录冻结，共 16 行，次序同任务行；`settled_by` 是开工时的打算：`负责人选`（单独出题）、`规则推出` 或 `设计定`（没有现行规则可推），后两种随 ADR 全文批准；`rule_now` 是会受影响的或可以照着写的现行规则，没有为 `-` |
 | [h01-t00-readings.tsv](h01-t00-readings.tsv) | `kyto/0.2/H01/T00` D1–D5 的读法，含模糊测试的次数与注入器的内部常量 | `row`、`criterion`、`reading`、`basis` | 开工记录冻结，此后只减不增；R09 的内部常量在实现时改了的，改后的值与理由写在批次记录，这里不改 |
+| [h01-t00-evidence.tsv](h01-t00-evidence.tsv) | `kyto/0.2/H01/T00` 关闭时，冻结的判据与分母逐条由哪份证据答 | `criterion`、`item`、`evidence`、`record` | 随关闭记录合入，不再改，共 32 行：D1 16、D2 3、D3 2、D4 5、D5 6；`record` 是勾选那一条的记录，D2 的第 2 行写关闭记录，因为摘要以现在的映像为准 |
+| [h01-t00-handover.tsv](h01-t00-handover.tsv) | 同一任务关闭时留给后来任务的事 | `tasks`（列表）、`point`、`basis` | 随关闭记录合入，不再改，共 16 行；`basis` 是出处；发现的现状看台账 |
 
 ## 开工要用的底稿
 
