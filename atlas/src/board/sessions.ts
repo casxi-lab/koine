@@ -11,7 +11,8 @@
 //    whatever it cannot do itself. The ledger has no value for this;
 // 6. a session of no task is blocked: the owner;
 // 7. nobody.
-// What a session itself says it waits for comes from its conversation and is not read.
+// What a session itself says it waits for comes from its conversation and is not read; the question it asks with the
+// question tool is, for a hook passes that on (deploy/README.md, Questions of a session).
 
 import type { EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
@@ -53,7 +54,10 @@ export interface HeavyReading {
   pressure: 1 | 2 | 4 | null;
   swapMiB: number | null;
 }
-interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null }
+/** One question of those a session asks at once. The answer is given in the app and is not read. */
+export interface Asked { question: string; multi: boolean; options: { label: string; description: string }[] }
+export interface QuestionReading { session: string; at: string; items: Asked[] }
+interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[] }
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);
 
 /** Since when something waits. `ledger`: by an event of the ledger; `atLeast`: longer, it began before the events the site holds. */
@@ -81,6 +85,8 @@ export interface SessionRow {
   who?: Who;
   /** One sentence: 等你批准一个操作. */
   waits?: string;
+  /** What it asks, where a hook on the Mac passed it on. */
+  asks?: Asked[];
   /** Since when it waits for the owner, where that is known: by the ledger when the ledger has the reason. */
   waited?: Since;
   /** The session in the app. */
@@ -131,7 +137,8 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   if (topic.state === 'unknown') return { ...none, missing: '还没有收到会话状态：Mac 上的采集程序没有在运行，或刚起来。' };
 
   const facts = taskFacts(atlas, live);
-  const rows = topic.sessions.map(s => rowOf(s, atlas, facts));
+  const asked = new Map(topic.questions.map(q => [q.session, q.items]));
+  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
   const since = (r: SessionRow) => r.waited?.at ?? '9';
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>

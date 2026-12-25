@@ -9,7 +9,7 @@ import { buildAtlas } from '../../src/data/atlas.ts';
 import { formatTime } from '../../src/lib/format.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, live, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
-import { session, topic } from '../fixtures/sessions/sample.ts';
+import { asks, session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const withTopic = (t: SessionsTopic | undefined, o: Partial<BoardLive> = {}, more: EventDraft[] = []) => {
@@ -26,7 +26,7 @@ const waits = (...of: Parameters<typeof row>) => {
   const { who, waits: text } = row(...of);
   return [who, text];
 };
-const asks = (id: string, ...tasks: string[]) => event('decision.open', id, { question: '用哪一种？', options: ['甲', '乙'], tasks, criteria: [], asked_by: 'koine' });
+const opened = (id: string, ...tasks: string[]) => event('decision.open', id, { question: '用哪一种？', options: ['甲', '乙'], tasks, criteria: [], asked_by: 'koine' });
 const blocked = { status: 'busy', state: 'blocked' } as const;
 const idle = { kind: 'interactive', status: 'idle', state: null } as const;
 
@@ -49,6 +49,22 @@ describe('the task a name says', () => {
     expect(row('Kosmo 0.1 F00/T01').task).toBe('kosmo/0.1/F00/T01'); // a plan's alone
     expect(row('Koine 0.4 A09/T09')).toMatchObject({ task: undefined, title: 'Koine 0.4 A09/T09', project: 'koine' });
     expect(row('Koine 0.4')).toMatchObject({ task: undefined, title: 'koine 0.4 项目会话', leads: true });
+  });
+});
+
+describe('the question a session asks', () => {
+  const asked = (s: Partial<SessionReading>) => {
+    const at = session('Koine 0.4 A01/T01', s);
+    const v = sessionsOf(atlas, withTopic({ ...topic, sessions: [at, session('Koine 0.4', { status: 'waiting', waitingFor: 'input' })], questions: [{ session: at.id, at: '2026-12-24T11:58:00Z', items: asks }] }));
+    for (const r of v.yours) if (r.asks) expect(r.waits).toBe('等你回答问题');
+    return [...v.yours, ...v.others].map(r => r.asks);
+  };
+  it('stands with that session, and with no other', () => {
+    expect(asked({ status: 'waiting', state: 'blocked', waitingFor: 'input' }).filter(Boolean)).toEqual([asks]);
+  });
+  it('is gone once the session goes on or stands at another prompt', () => {
+    expect(asked({}).filter(Boolean)).toEqual([]);
+    for (const waitingFor of ['permission', 'sandbox', 'worker', 'dialog', 'other'] as const) expect(asked({ status: 'waiting', state: 'blocked', waitingFor }).filter(Boolean)).toEqual([]);
   });
 });
 
@@ -85,12 +101,12 @@ describe('whom a session waits for: the first that holds', () => {
   });
 
   it('4: an open decision that names the task, once the session stands still', () => {
-    const asked = [asks('OD-D90', 'koine/0.4/A00/T02')];
+    const asked = [opened('OD-D90', 'koine/0.4/A00/T02')];
     expect(waits('Koine 0.4 A00/T02', blocked, asked)).toEqual(['you', '等你回答 OD-D90']);
     expect(waits('Koine 0.4 A00/T02', {}, asked)).toEqual([undefined, undefined]); // at work
-    expect(waits('Koine 0.4 A00/T00', blocked, [asks('OD-D90', 'koine/0.4/A00/T00')])).toEqual([undefined, '任务已关闭']);
+    expect(waits('Koine 0.4 A00/T00', blocked, [opened('OD-D90', 'koine/0.4/A00/T00')])).toEqual([undefined, '任务已关闭']);
     // A reason of the ledger goes first, that of a task outside the active slots too.
-    expect(waits('Koine 0.4 A01/T02', blocked, [asks('OD-D90', `${B}/T02`)])).toEqual(['other', '等 CI：koine#1842']);
+    expect(waits('Koine 0.4 A01/T02', blocked, [opened('OD-D90', `${B}/T02`)])).toEqual(['other', '等 CI：koine#1842']);
     expect(waits('Koine 0.4 A01/T03', blocked, [started(`${B}/T03`)])).toEqual(['other', '不在活动位上']);
   });
 
@@ -141,7 +157,7 @@ describe('since when a session waits for the owner', () => {
     expect(waited('Krepi 0.1 F00/T04', now)).toEqual(at('batch.phase', 'krepi/0.1/F00/T04'));
     expect(waited('Krepi 0.1 F00/T03', now)).toEqual(at('task.stop', 'krepi/0.1/F00/T03'));
     expect(waited('Krepi 0.1 F00/T01', now, [open('krepi/0.1/F00/T01', 1)])).toEqual(at('wait.set', 'krepi/0.1/F00/T01'));
-    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asks('OD-D90', 'koine/0.4/A00/T02'), asks('OD-D91', 'koine/0.4/A00/T02')])).toEqual({ at: timeAt(n + 1), ledger: true });
+    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [opened('OD-D90', 'koine/0.4/A00/T02'), opened('OD-D91', 'koine/0.4/A00/T02')])).toEqual({ at: timeAt(n + 1), ledger: true });
   });
 
   it('by the event that began the reason it has now', () => {
@@ -149,7 +165,7 @@ describe('since when a session waits for the owner', () => {
     expect(waited('Krepi 0.1 F00/T03', now, [event('task.resume', T, {}), event('task.stop', T, stop)])).toEqual({ at: timeAt(n + 2), ledger: true });
     expect(waited('Krepi 0.1 F00/T03', now, [event('task.pause', T, { decision: 'OD-D02', record: stop.record })])).toEqual({ at: timeAt(n + 1), ledger: true });
     // A decision whose registration is corrected was asked before that.
-    const asked = asks('OD-D90', 'koine/0.4/A00/T02');
+    const asked = opened('OD-D90', 'koine/0.4/A00/T02');
     const recent = live({}, [asked, asked]).recent!;
     const events = recent.events.map(e => (e.seq === n + 2 ? { ...e, corrects: n + 1 } : e));
     expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asked, asked], { recent: { ...recent, events } })).toEqual({ at: timeAt(n + 1), ledger: true });

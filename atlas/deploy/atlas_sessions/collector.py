@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 from atlas_pusher.pusher import PushError, read_token, run_in_group
 from atlas_server import sessions as rules
 
-from . import sources
+from . import asked, sources
 from .mask import masker
 
 LOOK = 1  # seconds between two looks at the times of the files
@@ -46,7 +46,7 @@ USAGE_EVERY = 60
 SHARE = 0.10
 ANSWER = 10  # seconds an account's command is given
 SOON = 5  # seconds the others are given
-FRESH = 300  # seconds after which a reading is not sent any more: the Mac has slept
+ASLEEP = 60  # seconds between two looks that say that the Mac has slept: the longest work between two takes 30
 CRITICAL = 4  # of the memory pressure's 1, 2 and 4
 SYSCTL = "/usr/sbin/sysctl"
 MOST = 200  # sessions in a report
@@ -111,6 +111,7 @@ def lock(state):
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     if state.stat().st_mode & 0o077:
         raise ConfigError("others than its owner may use the state directory: chmod 700")
+    (state / asked.FOLDER).mkdir(mode=0o700, exist_ok=True)  # by it the hook knows that somebody reads the questions
     f = open(state / "lock", "w")
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -196,6 +197,8 @@ class Account(Source):
         self.late = 0  # times in a row that the command did not answer in time
         self.seen = {}  # what sources.sessions gave for the next time
         self.sessions = None  # None when they could not be read
+        self.read_at = None  # the time of day when they were last asked for
+        self.heard = None  # and when they were last read, or since when that was tried
         self.usage = None
 
 
@@ -212,11 +215,15 @@ class Collector:
         self.log = log
         self.mask = masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name)
         self.accounts = [Account(name, directory, self._read_account) for name, directory in config.accounts.items()]
+        self._try_anew()
         self.slots = Source(self._read_heavy, HEAVY_EVERY)
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
+        self.questions = []
+        self._asked = {}  # those of the hook's files, by the file
         self.pressure = None  # the last one read
         self.slow = False
+        self._looked = None  # when the last step began
         self._rest = float("-inf")  # no command before this
         self._usage_at = None
         self._usage_read = False  # whether the last time went well
@@ -229,7 +236,14 @@ class Collector:
 
     def step(self):
         """Look, read what is due, one command at most, and report. Gives the seconds until the next step: until the next
-        look, or until another command may run when that is sooner."""
+        look, or until another command may run when that is sooner. After a sleep of the Mac what was read before is not
+        sent any more: everything is read anew first."""
+        before, self._looked = self._looked, self.clock()
+        if before is not None and self._looked - before > ASLEEP:
+            self._usage_at, self._usage_read = None, False
+            for source in (*self.accounts, self.slots, self.memory):
+                source.begun = None
+            self._try_anew()
         for account in self.accounts:
             stamps = sources.stamps(account.directory)
             if stamps != account.stamps and account.changed is None:
@@ -240,9 +254,15 @@ class Collector:
         source, at = self._next()
         if self.clock() >= at:
             self.read(source)
-        if all(s.begun is not None and self.clock() - s.begun < FRESH for s in self._sources()):
+        self.read_questions()
+        slept = self.clock() - self._looked > ASLEEP  # meanwhile: the next step reads everything anew
+        if not slept and all(s.begun is not None for s in self._sources()):
             self._upload()
         return min(LOOK, max(0, self._next()[1] - self.clock()))
+
+    def _try_anew(self):
+        for account in self.accounts:
+            account.heard = self.now()
 
     def _next(self):
         """The source that is read next, and when it may be."""
@@ -254,6 +274,7 @@ class Collector:
         self.read_usage()
         for source in self._sources():
             self.read(source)
+        self.read_questions(keep=True)  # another collector may run, and they are its
 
     def _sources(self):
         # heavy.sh says the memory pressure too; without that the kernel is asked.
@@ -287,7 +308,7 @@ class Collector:
     # what is read
 
     def _read_account(self, account):
-        account.sessions = None
+        account.sessions, account.read_at = None, self.now()
         if not os.path.isdir(account.directory):  # the command would make it
             account.late = 0
             return self._tell(account.name, "its directory is not there")
@@ -298,6 +319,7 @@ class Collector:
             try:
                 account.sessions, account.seen, partly = sources.sessions(
                     out, account.name, account.directory, account.seen, self.mask, self.now())
+                account.heard = account.read_at
                 self._tell(f"some sessions of {account.name}",
                            "no id, or a status that is not known" if partly else None)
             except sources.ODD:
@@ -338,6 +360,11 @@ class Collector:
             account.usage = found.get(names[account.name], sources.no_usage("none"))
         self._tell("the usage", why)
 
+    def read_questions(self, keep=False):
+        self.questions, why = asked.standing(
+            self.config.state, self.accounts, self.mask, self.now(), self._asked, keep)
+        self._tell("the questions", why)
+
     # the report
 
     def report(self):
@@ -345,14 +372,16 @@ class Collector:
         accounts, sessions = [], []
         for a in self.accounts:
             sessions += a.sessions or ()
-            read = a.sessions is not None and len(sessions) <= MOST
+            read = a.sessions is not None and (not a.sessions or len(sessions) <= MOST)
             accounts.append({"name": a.name, "read": "ok" if read else "failed", **a.usage})
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
+        sessions = sessions[:MOST]
+        listed = {s["id"] for s in sessions}
         return {"v": 1,
                 "accounts": accounts,
-                "sessions": sessions[:MOST],
+                "sessions": sessions,
                 "heavy": self.heavy,
-                "questions": []}
+                "questions": [q for q in self.questions if q["session"] in listed]}
 
     def text(self, report):
         return json.dumps({**report, "at": sources.utc(self.now())}, ensure_ascii=False)

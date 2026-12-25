@@ -140,7 +140,7 @@
 
 **关闭的需求：** 部分关闭。CAP-04（曲面的画法与代价，只有原型）；IF-20（三维绘图的首批计数）。
 
-**判据的读法：** `kamp/0.1/P01/T00` D5 的一条自查（每帧多停 10 毫秒）照[计划变更](../progress/history/kamp/2026-12-24-pause-check-plan-change.md)判，不照开工时的参数表；任务行不变。
+**判据的读法：** `kamp/0.1/P01/T00` D5 的一条自查（每帧多停 10 毫秒）照[计划变更](../progress/history/kamp/2026-12-24-pause-check-plan-change.md)判，不照开工时的参数表；任务行不变。正式计时有 1 行没有过，负责人准照实写“没有过”、D5 照勾，只管这一次（OD-W22，[计划变更二](../progress/history/kamp/2026-12-25-surface-requirements-plan-change.md)）。
 
 | Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
 | --- | --- | --- | --- | --- | --- |

@@ -9,16 +9,20 @@ export class Kept<V> {
   private now = new Map<string, V>();
   private before = new Map<string, V>();
 
+  /** `most`: how many values it holds of one reading, for a kind that nothing else bounds; those that come after are not held. */
+  constructor(private readonly most = Infinity) {}
+
   get(key: string): V | undefined {
     const held = this.now.get(key);
     if (held !== undefined) return held;
     const old = this.before.get(key);
-    if (old !== undefined) this.now.set(key, old);
+    if (old !== undefined && this.now.size < this.most) this.now.set(key, old);
     return old;
   }
 
   set(key: string, value: V): void {
-    this.now.set(key, value);
+    if (this.now.size < this.most || this.now.has(key)) this.now.set(key, value);
+    else this.before.delete(key);   // `get` would give the value it had
   }
 
   delete(key: string): void {
@@ -39,7 +43,7 @@ export class Kept<V> {
 
   /** Another holder of the same values. */
   copy(): Kept<V> {
-    const out = new Kept<V>();
+    const out = new Kept<V>(this.most);
     out.before = new Map([...this.before, ...this.now]);
     return out;
   }

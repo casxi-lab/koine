@@ -74,6 +74,9 @@ class Machine:
         self.config = C.Config("https://atlas.example.org", self.home / "state", str(self.home / "bin" / "claude"),
                                {name: str(d) for name, d in self.dirs.items()},
                                str(self.home / "heavy.sh") if heavy else None, usage and str(usage))
+        self.start()
+
+    def start(self):
         user = SimpleNamespace(pw_name="tester")
         with mock.patch.dict(os.environ, {"HOME": str(self.home), "CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1"}), \
                 mock.patch.object(C.pwd, "getpwuid", lambda uid: user):
@@ -206,7 +209,7 @@ class Whole(Case, Served):
 
         walk("report", report)
         self.assertEqual(found, FIELDS)
-        self.assertEqual(len(found), 43)
+        self.assertEqual(len(found), 42)
 
     def test_from_the_collector_through_the_server_to_the_page(self):
         m = self.full()
@@ -309,9 +312,51 @@ class Pace(Case):
         self.assertEqual({key for key, t in m.runs if t >= woke}, {ONE, TWO, "heavy"})
         self.assertEqual((m.sent[0][0], m.sent[0][1]["sessions"][0]["name"]), (woke + 2, "awake"))
 
+    def test_after_a_sleep_within_a_command_neither(self):
+        m = self.machine().settled()
+        m.go(60)
+        m.sent.clear()
+        m.answers[TWO] = m.list(listed(2, name="awake"))
+        m.touch(ONE)
+        m.takes = {ONE: 8 * 3600}
+        while m.clock.t < 8 * 3600:
+            m.go(1)
+        m.takes = {}
+        m.go(10)
+        self.assertEqual({s["name"] for _, b, _ in m.sent for s in b["sessions"] if s["account"] == TWO}, {"awake"})
+
+    def test_a_step_that_took_long_is_no_sleep(self):
+        for seconds, first in ((55, 0), (65, 2)):  # what was read before is sent, or first read anew
+            m = self.machine().settled()
+            m.sent.clear()
+            m.pass_time(seconds - 1)
+            begun = m.clock.t
+            m.go(4)
+            self.assertEqual(m.sent[0][0] - begun, first, seconds)
+
+    def test_nor_the_usage_when_it_cannot_be_read_at_once(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()), "usage.db")
+        usage_file(path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
+        m = self.machine(usage=path).settled()
+        self.assertEqual(m.sent[-1][1]["accounts"][0]["week"], 42)
+        m.sent.clear()
+        m.pass_time(8 * 3600)
+        with mock.patch.object(sources, "usage", side_effect=sqlite3.OperationalError("locked")):
+            m.go(4)
+        self.assertEqual([b["accounts"][0]["usageWhy"] for _, b, _ in m.sent], ["unreadable"])
+
+    def test_commands_that_take_long_do_not_keep_a_report_back(self):
+        m = self.machine()
+        m.takes = {ONE: 10, TWO: 10}
+        m.answers = {**m.answers, ONE: (None, "", 10), TWO: (None, "", 10)}
+        m.go(3600)
+        self.assertGreater(len(m.sent), 100)
+        self.assertEqual({a["read"] for a in m.sent[-1][1]["accounts"]}, {"failed"})
+
     def test_the_clock_goes_on_in_the_sleep(self):
-        before = time.clock_gettime(time.CLOCK_MONOTONIC)
-        self.assertTrue(before <= C.clock() <= time.clock_gettime(time.CLOCK_MONOTONIC))
+        with mock.patch.object(C.time, "clock_gettime") as clock:
+            C.clock()
+        clock.assert_called_once_with(time.CLOCK_MONOTONIC)
 
     def test_slow_while_the_memory_is_critical(self):
         m = self.machine().settled()
@@ -437,6 +482,9 @@ class Sessions(Case):
         self.assertEqual({s["account"] for s in report["sessions"]}, {ONE})
         self.assertEqual([a["read"] for a in report["accounts"]], ["ok", "failed"])  # and not one without sessions
         self.assertEqual(m.logs[1:], [some + "works again", "the report: more than 200 sessions, the rest left out"])
+        m.answers[TWO] = m.list()
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(201)))
+        self.assertEqual([a["read"] for a in m.report()["accounts"]], ["failed", "ok"])  # it has none
 
     def test_an_account_of_which_nothing_is_understood_has_not_been_read(self):
         m = self.machine()
@@ -498,6 +546,21 @@ class Sessions(Case):
         m.report()
         self.assertEqual(m.session(status="idle")["since"], "2026-12-25T12:01:40Z")  # one that failed forgets nothing
         self.assertEqual(m.session(status="idle", state="done")["since"], "2026-12-25T12:03:20Z")
+
+    def test_since_when_it_waits(self):
+        m, waiting = self.machine(), {"status": "waiting", "waitingFor": "input needed"}
+        m.session()
+        m.pass_time(100)
+        m.file(statusUpdatedAt=(NOON + 90) * 1000)
+        self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:01:30Z")
+        m.pass_time(100)
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:01:30Z")
+        m.file(statusUpdatedAt=(NOON + 190) * 1000)  # at work in between, for less than a reading
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:03:10Z")
+        m.pass_time(100)
+        m.file(statusUpdatedAt=None)
+        self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:03:10Z")
+        self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:05:00Z")
 
 
 class Usage(Case):
@@ -594,6 +657,15 @@ class Usage(Case):
                 weeks = [body["accounts"][0]["week"] for _, body, _ in m.sent]
                 self.assertEqual((None in weeks, weeks[-1], len(m.logs)), (failures == 2, 42, 2 * (failures - 1)))
 
+    def test_how_soon_it_is_tried_again(self):
+        m = self.machine(usage=self.path)
+        usage_file(self.path).close()
+        m.settled()
+        with mock.patch.object(sources, "usage", side_effect=lambda *a: asked.append(m.clock.t) or fail()):
+            asked, fail = [], mock.Mock(side_effect=sqlite3.OperationalError("locked"))
+            m.go(130)
+        self.assertEqual([b - a for a, b in zip(asked, asked[1:])], [5, 60])
+
     def test_every_60_seconds(self):
         m = self.machine(usage=self.path)
         with mock.patch.object(sources, "usage", side_effect=lambda *a: {}) as usage:
@@ -676,9 +748,16 @@ class Mask(unittest.TestCase):
                     "AIza", "ya29.", "glpat-", "npm_", "hf_", "sk_live_", "rk_test_", "xapp-1-")),
                 ("ASIA" + "A1" * 8, "<已隐去>"), (f"Authorization: Basic {'dGVz' * 3}", "<已隐去>"),
                 ("x -----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\nbnNz", "x <已隐去>"),
+                ("x -----BEGIN PGP PRIVATE KEY BLOCK-----\nb3Bl", "x <已隐去>"),
+                ('{"Authorization": "Basic dXNlcjpwYXNz"}', '{"<已隐去>'),
+                ("\x1b[31mghp_" + "a1" * 10, "<已隐去>"), ("\x1b[1mtester\x1b[0m", "<用户>"),
+                *((name, name) for name in ("npm_lifecycle_script_x", "npm_config_registry_url",
+                                            "hf_hub_download_files", "sk_test_helper_functions")),
+                ("josé.martin@example.net", "<邮箱>"), ("bounce+other=example.net@lists.example.com", "<邮箱>"),
+                ("-Users-tester--claude-other-example-net-projects-x", "-Users-<用户><账号目录>"),
                 (jwt, "<已隐去>"), (f"Authorization: Bearer {'a1' * 10}", "Authorization: <已隐去>"),
                 ("task-management-in-the-kitchen", "task-management-in-the-kitchen"),
-                ("a\tb\r\nc\x1b[31m\x00d\ud800", "a b c[31md")):
+                ("a\tb\r\nc\x1b[31m\x00d\ud800", "a b cd")):
             with self.subTest(text):
                 self.assertEqual(self.mask(text, 200), said)
                 S.PARTS["question.option"]["label"](self.mask(text, 200), "label")  # and the server takes it
@@ -690,8 +769,9 @@ class Mask(unittest.TestCase):
                  f"%2Eclaude-{name}", f"%252Eclaude-{name}", name.replace("-", "_"), name.replace("-", "."),
                  name.replace("-", "\u2011"), name.replace("-", " "), f"x{name}2", f"claude_{name.upper()}",
                  "ｓｏｍｅｏｎｅ-example-org", "some\u200bone-example-org", "s\u00f3meone-example-org",
-                 "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"))
-        user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac")
+                 "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"), name.replace("-", r"\x2d"))
+        user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac",
+                "%2Ftester%E7%9A%84", "te\u20ddster", "看ｔｅｓｔｅｒ的目录", "%20tester的")
         token = ("%3Dghp_" + "a1" * 10, "ghp_\u200b" + "a1" * 10, "ｇｈｐ_" + "a1" * 10)
         for text in (*ADDRESSES, *HOMES, *named, *user, *token):
             with self.subTest(text):
@@ -715,8 +795,27 @@ class Mask(unittest.TestCase):
             link.symlink_to(real)
             self.assertEqual(masker([str(link)], self.HOME, "tester")(f"in {real}/x", 200), "in <账号目录>/x")
 
+    def test_a_user_s_name_with_signs_in_it(self):
+        for user in ("jo.smith", "jo_smith"):
+            mask = masker([f"/Users/{user}/.claude"], f"/Users/{user}", user)
+            for text, said in ((f"看 {user} 的", "看 <用户> 的"), ("-Users-jo-smith-Documents-x", "-Users-<用户>-Documents-x"),
+                               (f"/Users/{user}/x", "~/x"), ("josmith, jo smithers, banjo smith", "josmith, jo smithers, banjo smith")):
+                self.assertEqual(mask(text, 200), said)
+
     def test_lines_stay_only_where_asked(self):
         self.assertEqual(self.mask("a\r\nb\nc\td", 200, lines=True), "a\nb\nc d")
+
+    def test_an_escape_that_is_cut_in_two_says_nothing_else(self):
+        name = "ab" * 34 + " /home/&#8203;"  # `&#82`, all that is left of it, is an R
+        said = self.mask(name, 80)
+        self.assertEqual(said, "<已隐去>")
+        S.PARTS["session"]["name"](said, "name")
+
+    def test_no_text_is_slow(self):
+        begun = time.process_time()
+        for text in ("a" * 7990 + "中文", "x.y@" * 2500, "-eyJ" * 50_000, "%25" * 3000, "&amp;" * 2000, "\ufdfa" * 8000):
+            self.mask(text, 2000)
+        self.assertLess(time.process_time() - begun, 5)
 
     def test_it_is_cut_after_that(self):
         self.assertEqual(self.mask("x" * 200, 200), "x" * 200)

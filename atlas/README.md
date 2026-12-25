@@ -1551,15 +1551,21 @@ npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main
   and with it the SHA-256 the manifest gives of `core.json`.
 - One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
   and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
-  `to_s`), and how many entities, edges, diagnostics and files differ (moved items count: both sides read one input).
+  `to_s`), how many entities, edges, diagnostics and files differ (moved items count: both sides read one input), and
+  how many names the session asked git for, without the objects it read (`names`; next bullet).
   After a step that differs come the first of its differences, and its two bundles stay in
   `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
-  `from.log` and `to.log` there; a session's is its report, whose first line goes to standard error for every step
+  `from.log` and `to.log` there; a session's is its report, whose first lines go to standard error for every step
   it reads, and what it holds after the step, when it has given its memory back (not counted in `to_s`).
+- An incremental reading that asks git for more names than new input accounts for fails its step, as a difference does:
+  a session that asks for old names again gives the right bundle, only slower. The most it may, printed after the
+  number (`7/226`), is 20 for each repository read, 30 for each front matter not read before and 2 for each git command
+  (`mostNames`, which says why); so a merge that brings many records passes, and one reading of all the old names, some
+  8,440, does not.
 - The process has a heap limit (`--max-old-space-size`, `package.json`), as a session's has to (Sessions, below); the
   extractors it starts have none.
-- Exit status: 0 when no step differs; 1 when one does; 2 on a usage error (also fewer merges than `--steps`) or when
-  a reading gives no bundle; 3 on any other failure, as for `npm run query`.
+- Exit status: 0 when no step differs or asks for too many names; 1 when one does; 2 on a usage error (also fewer
+  merges than `--steps`) or when a reading gives no bundle; 3 on any other failure, as for `npm run query`.
 - `.github/workflows/incremental.yml` runs it by hand (`workflow_dispatch`: the commit, the number of steps, the
   commit whose extractor is the other one, whether this one's side is a session, and whether it reads the cases) in
   eight shards, with the public repositories only, as `npm run ci-extract`.
@@ -2198,17 +2204,26 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
 `npm run sync` would give at that moment, through the same `buildBundle`, and reads again only what has changed since
 the run before. `npm run sync` has no session, and nothing of this section applies to it.
 
-- What is kept between two runs: the texts, trees and answers a full SHA determines, and the history read along each
-  head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the results of the disk cache
-  (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave (`extractor/lib/memory.ts`); where the
-  replay of the history ended (`extractor/lib/replay-state.ts`), from which it goes on when the log begins with the same
-  commits and the export still gives them the pages it gave; and the shards of the last bundle
-  (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the join, the checks
-  across pages and the document frequencies of the search are made anew every time.
+- What is kept between two runs: the texts, trees and answers a full SHA determines, what is at a path of a commit, and
+  the history read along each head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the
+  results of the disk cache (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave
+  (`extractor/lib/memory.ts`); where the replay of the history ended (`extractor/lib/replay-state.ts`), from which it
+  goes on when the log begins with the same commits and the export still gives them the pages it gave; and the shards
+  of the last bundle (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the
+  join, the checks across pages and the document frequencies of the search are made anew every time.
 - A reader is remembered (`readLeaf`, `remember`, `ofBlob`) only when all it reads is its key, the run's tables, or a
   question it asks through the facts it is given; each question is kept with its answer and asked again before the
   result is used, so a file is read again when what it names has come, gone or changed. A new input of such a reader
   goes into its key or its facts. A reader that is not remembered is run every time.
+- What is at a path of an old commit (`GitRepo.typeAt`) is asked by the check of the records' artifacts, of some 5,100 paths
+  in every run, and of git once. That a path is not there is kept only of a commit that is here, in the history of the head
+  read: git says the same of a commit it does not have, which may be fetched later. At most 20,000 answers of a repository
+  are kept (`MOST_PLACES`), of about 150 bytes each: 3 MB a repository at most, 0.8 MB for all of them now. Those past it are
+  asked of git in every run, so the bundle is the same.
+- What a head decides is looked up in the lists of that head, which a run reads anyway, and is kept for no other head:
+  whether a path is there in its tree (`typeAtHead`), which commit a SHA or the beginning of one names among those it
+  reaches (`commitNamed`), and which tags are merged (`extractor/sources/components.ts`; the tags are read in every
+  run). What a list does not answer, as a commit the head does not reach, is asked of git in every run.
 - Each run also reads again some of the results it uses, for at most 0.3 s, those compared the longest ago first, and
   compares; one that differs, or whose blob cannot be read any more, and the session starts over in the same call. These
   are some 1 to 20 of 31,500: over many runs it finds a value that went bad, but it is no guard against a reader that asks
@@ -2243,8 +2258,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
   rules, the document rules or the effectivity table), `history` (a repository's head is not ahead of the last one read
   on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
-  failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
-  time of each part and the memory of the process.
+  failed: the session starts over in the same call). It also counts what each reader read and gave again, the names and
+  commands git was asked (`git`), and gives the time of each part and the memory of the process.
 - `extractor/serve.ts` keeps a session for another process, the pusher that stays (`deploy/atlas_pusher/resident.py`,
   [deploy/README.md](deploy/README.md#pusher)): `tsx --max-old-space-size=2304 extractor/serve.ts` reads requests as JSON
   lines (`out`, the bundle's directory, named `data`; `review`, the file of `--ledger-review`; `last`, where the last bundle
@@ -2255,9 +2270,10 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
   merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
-  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher), `tests/timeline/resume.test.ts`,
-  `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
-  `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
+  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher),
+  `tests/timeline/resume.test.ts`, `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`,
+  `tests/records/artifacts.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`, `git-child.test.ts`,
+  `bundle-files.test.ts` and `search-terms.test.ts`.
 
 ## Parse layer
 

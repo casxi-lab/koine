@@ -8,11 +8,14 @@
 //   event loop only while requests are pending, so a forgotten `close()` never hangs the process.
 //   `lookup` asks a second such child (`--batch-check`) which object a name is, and `ancestors` reads
 //   the history of a head once: what a run asks of a thousand commits starts no process for each.
+//   What the lists of a head hold, its commits and the paths of its tree, is looked up there instead of
+//   asked (`commitNamed`, `typeAtHead`). They are made for each head and kept for no other.
 // - A process that reads the repositories again and again (extractor/session.ts) has a reader `keep` what cannot change:
-//   the texts, trees and answers a full SHA determines, and what was read along a head's history, of which a newer head
-//   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading: what it did not use is
-//   dropped, and its two children end. They have looked at the repository once: to one that stays, every object is missing
-//   when the repository was removed and cloned again at its path, and a short SHA is what it was before new objects.
+//   the texts, trees and answers a full SHA determines, what is at a path of a commit (`typeAt`), and what was read along
+//   a head's history, of which a newer head on the same first-parent chain adds only its own part (`along`). `turn` ends a
+//   reading: what it did not use is dropped, and its two children end. They have looked at the repository once: to one that
+//   stays, every object is missing when the repository was removed and cloned again at its path, and a short SHA is what it
+//   was before new objects.
 //   Its commands are started by a small process of their own (git-child.ts), as the session's is slow to start any.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
@@ -446,19 +449,46 @@ export interface LogOptions {
   maxCount?: number;
 }
 
+/** The first digits of a SHA by which `commitNamed` looks for a commit. */
+const START = 7;
+/** The names it looks for: a SHA as git writes it, or the beginning of one, of START digits or more. */
+const SHA_START = /^[0-9a-f]{7,64}$/;
 /** A full SHA: the name of one commit for good. */
 const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 /** An object name that names the same object for good: a full SHA, or a path in the tree of one. */
 const FIXED_NAME = /^(?:[0-9a-f]{40}|[0-9a-f]{64})(?::|$)/;
 
-/** What a reader keeps between two readings (`GitRepo.keep`). */
+/**
+ * A path that `<commit>:<path>` names as the tree of the commit lists it. Not one with an empty part, `.` or `..` (the root,
+ * `docs/`, `./a.md`, which git reads from the working directory); with a control character, at some of which `cat-file` ends the
+ * name, or one that stands for bytes that are no text; or with the end of a name of `git describe` (`x-g1a2b3c4`), which older
+ * versions of git may take for the commit.
+ */
+const isPlain = (path: string) => !/(?:^|\/)\.{0,2}(?:\/|$)|[\p{Cc}\p{Cs}\ufffd]|-g[0-9a-f]+$/iu.test(path);
+
+/** What `typeAt` found: a file (a symbolic link too), a folder, or neither. */
+type Place = 'blob' | 'tree' | 'none';
+
+/** The files of a tree, which `lsTree` gives, and the paths of its folders. */
+interface Tree { files: GitTreeEntry[]; folders: string[] }
+
+/**
+ * How many answers of `typeAt` a reader keeps of one reading, those past it being asked of git each time. On 2026-12-25 koine's
+ * records named 5,146 paths of old commits, at most 1,645 in one repository, and each merge adds a few: this is twelve times
+ * that. An answer takes about 150 bytes, so between two readings a repository's take 3 MB at most, and all of them 0.8 MB now.
+ */
+const MOST_PLACES = 20_000;
+
+/** What a reader keeps between two readings (`GitRepo.keep`), all of it of its one repository. */
 interface KeptGit {
   /** Texts by the fixed names of their blobs. */
   texts: Kept<string>;
   /** Trees by commit and prefix (`lsTree`). */
-  trees: Kept<GitTreeEntry[]>;
+  trees: Kept<Tree>;
   /** The output of commands whose answer the full SHAs they name determine (`fixed`). */
   answers: Kept<string>;
+  /** What is at a path of a commit, by `<full SHA>:<path>` (`typeAt`). */
+  places: Kept<Place>;
   /** What was read along the history of a head, by question (`along`). */
   along: Kept<{ head: string; answer: Promise<unknown> }>;
 }
@@ -466,9 +496,17 @@ interface KeptGit {
 export class GitRepo {
   /** Its cat-file children: a session ends those of a reader it has given up by them, without holding the reader. */
   readonly children: CatFiles;
+  /** What git was asked in this reading: names (`lookup`), and commands. */
+  readonly asked = { names: 0, commands: 0 };
   private kept?: KeptGit;
+  /** The commands of `fixed` that run now, by their arguments. */
+  private readonly running = new Map<string, Promise<string | undefined>>();
   /** The commits reachable from a head, by the head (`ancestors`). */
   private readonly reached = new Map<string, Promise<ReadonlySet<string>>>();
+  /** Those commits by the first digits of their SHAs, by the head (`commitNamed`). */
+  private readonly starts = new Map<string, Promise<ReadonlyMap<string, readonly string[]>>>();
+  /** What is at each path of the tree of a head, by the head (`typeAtHead`). */
+  private readonly listed = new Map<string, Promise<ReadonlyMap<string, 'blob' | 'tree'>>>();
   /** Blobs held in memory by `remember`, by SHA. */
   private readonly memory = new Map<string, Buffer>();
   /** Working-tree files read from memory (`useOverlay`): path → text. */
@@ -495,6 +533,7 @@ export class GitRepo {
    * stdin. Rejects with GitError on a non-zero exit.
    */
   async run(args: string[], input?: string): Promise<string> {
+    this.asked.commands++;
     const ran = this.kept && await starter.run(resolve(this.dir), [...BASE, ...args], input);
     if (!ran) return this.runHere(args, input);
     if (ran.code !== 0) throw new GitError(args, ran.code, ran.err.toString('utf8'), this.dir);
@@ -530,44 +569,59 @@ export class GitRepo {
     }
   }
 
-  /** Keep what is read from now on for the next reading (see the header); returns this reader. */
-  keep(): this {
-    this.kept ??= { texts: new Kept(), trees: new Kept(), answers: new Kept(), along: new Kept() };
+  /** Keep what is read from now on for the next reading (see the header); returns this reader. `places`: MOST_PLACES, fewer in a test. */
+  keep(places = MOST_PLACES): this {
+    this.kept ??= { texts: new Kept(), trees: new Kept(), answers: new Kept(), places: new Kept(places), along: new Kept() };
     return this;
   }
 
   /** End a reading: what `keep` holds and the reading did not use is dropped, and the children end (see the header). */
   turn(): void {
     this.close();
-    this.reached.clear();
+    Object.assign(this.asked, { names: 0, commands: 0 });
+    for (const lists of [this.reached, this.starts, this.listed]) lists.clear();
     if (this.kept) for (const k of Object.values(this.kept) as Kept<unknown>[]) k.turn();
   }
 
   /** What `keep` holds, by kind (`sizeOf`'s `seen`). */
   async stores(seen: Set<unknown>): Promise<Record<string, Store>> {
     if (!this.kept) return {};
-    const { texts, trees, answers, along } = this.kept;
+    const { texts, trees, answers, places, along } = this.kept, named = places.entries();
     const of = (values: unknown[]): Store => ({ count: values.length, bytes: sizeOf(values, seen) });
     const histories = await Promise.all(along.values().map(h => h.answer));
-    return { texts: of(texts.values()), trees: of(trees.values()), answers: of(answers.values()), histories: of(histories) };
+    return {
+      texts: of(texts.values()), trees: of(trees.values()), answers: of(answers.values()), histories: of(histories),
+      // Most of a place is its name.
+      places: { count: named.size, bytes: sizeOf(named, seen) },
+    };
   }
 
   /** Another reader of the repository, with its own children, that holds what this one has kept. */
   fork(): GitRepo {
     const out = new GitRepo(this.dir, this.key);
     const k = this.kept;
-    if (k) out.kept = { texts: k.texts.copy(), trees: k.trees.copy(), answers: k.answers.copy(), along: k.along.copy() };
+    if (k) out.kept = { texts: k.texts.copy(), trees: k.trees.copy(), answers: k.answers.copy(), places: k.places.copy(), along: k.along.copy() };
     return out;
   }
 
-  /** `tryRun` of a command whose answer the full SHAs it names determine: kept, it is asked once (a failure is not kept). */
+  /**
+   * `tryRun` of a command whose answer the full SHAs it names determine: kept, it is asked once (a failure is not kept), and
+   * while it runs, all who ask wait for the one.
+   */
   async fixed(args: string[]): Promise<string | undefined> {
     const key = args.join('\0');
     const held = this.kept?.answers.get(key);
     if (held !== undefined) return held;
-    const out = await this.tryRun(args);
-    if (out !== undefined) this.kept?.answers.set(key, out);
-    return out;
+    let p = this.running.get(key);
+    if (!p) {
+      p = this.tryRun(args).then(out => {
+        this.running.delete(key);
+        if (out !== undefined) this.kept?.answers.set(key, out);
+        return out;
+      });
+      this.running.set(key, p);
+    }
+    return p;
   }
 
   /** Whether the commit `from` is on the first-parent chain of the commit `to` (full SHAs). */
@@ -663,8 +717,47 @@ export class GitRepo {
    */
   async lookup(spec: string): Promise<{ sha: string; type: string } | undefined> {
     if (this.memory.has(spec)) return { sha: spec, type: 'blob' };
+    this.asked.names++;
     const o = await this.children.name(spec);
     return o && { sha: o.sha, type: o.type };
+  }
+
+  /**
+   * What is at `path` in the tree of the commit `commit` (full SHA): a file, a folder, or undefined for neither (nothing, or a
+   * submodule). Kept, it is asked once, as the two name one thing for good.
+   *
+   * So does a path that is not there, but only when the commit is: git says `missing` of both, and a commit that is not here
+   * may be fetched later. No question tells the two apart: a commit in the history of a head read in this reading
+   * (`ancestors`) is here, as a clone has all that its head reaches. Of any other, a path that is not found is not kept.
+   */
+  async typeAt(commit: string, path: string): Promise<'blob' | 'tree' | undefined> {
+    const name = `${commit}:${path}`, places = FULL_SHA.test(commit) && isPlain(path) ? this.kept?.places : undefined;
+    const held = places?.get(name);
+    if (held !== undefined) return held === 'none' ? undefined : held;
+    const type = (await this.lookup(name))?.type;
+    const found = type === 'blob' || type === 'tree' ? type : undefined;
+    if (places && (found !== undefined || await this.inHistory(commit))) places.set(name, found ?? 'none');
+    return found;
+  }
+
+  /**
+   * `typeAt` for the commit `head` whose whole tree a run reads, from that list (`lsTree`). It has every path of the tree but
+   * those of submodules, which are neither for `typeAt` too, so a plain path that is not in it is not there. Another is asked.
+   */
+  async typeAtHead(head: string, path: string): Promise<'blob' | 'tree' | undefined> {
+    if (!isPlain(path)) return this.typeAt(head, path);
+    let p = this.listed.get(head);
+    if (!p) {
+      p = this.readTree(head, '').then(({ files, folders }) => new Map<string, 'blob' | 'tree'>([...folders.map(f => [f, 'tree'] as const), ...files.map(f => [f.path, 'blob'] as const)]));
+      this.listed.set(head, p);
+    }
+    return (await p).get(path);
+  }
+
+  /** Whether the commit is in the history of a head that was read in this reading. */
+  private async inHistory(commit: string): Promise<boolean> {
+    for (const commits of this.reached.values()) if ((await commits).has(commit)) return true;
+    return false;
   }
 
   /** Every commit reachable from the commit `head` (full SHA), itself included: one `git rev-list` per head. */
@@ -676,6 +769,29 @@ export class GitRepo {
       this.reached.set(head, p);
     }
     return p;
+  }
+
+  /**
+   * The one commit reachable from the commit `head` (full SHA) whose SHA is `name` or begins with it; undefined when none or
+   * more than one is, and for a name that is no such beginning (SHA_START).
+   */
+  async commitNamed(head: string, name: string): Promise<string | undefined> {
+    if (!SHA_START.test(name)) return undefined;
+    let p = this.starts.get(head);
+    if (!p) {
+      p = this.ancestors(head).then(commits => {
+        const by = new Map<string, string[]>();
+        for (const sha of commits) {
+          const start = sha.slice(0, START), same = by.get(start);
+          if (same) same.push(sha);
+          else by.set(start, [sha]);
+        }
+        return by;
+      });
+      this.starts.set(head, p);
+    }
+    const found = (await p).get(name.slice(0, START))?.filter(sha => sha.startsWith(name)) ?? [];
+    return found.length === 1 ? found[0] : undefined;
   }
 
   /**
@@ -736,23 +852,30 @@ export class GitRepo {
    * prefix: "plans/", "progress/history/krepi/", "docs/decisions/00").
    */
   async lsTree(commit: string, prefix = ''): Promise<GitTreeEntry[]> {
+    return (await this.readTree(commit, prefix)).files;
+  }
+
+  /** What `lsTree` gives, with the folders (`-t`): one that has only submodules, or nothing, is in no path of a file. */
+  private async readTree(commit: string, prefix: string): Promise<Tree> {
     const trees = FULL_SHA.test(commit) ? this.kept?.trees : undefined;
     const held = trees?.get(`${commit}:${prefix}`);
     if (held !== undefined) return held;
     const dir = prefix.includes('/') ? prefix.slice(0, prefix.lastIndexOf('/')) : '';
-    const args = ['ls-tree', '-r', '-z', '--full-tree', '--end-of-options', commit];
+    const args = ['ls-tree', '-r', '-t', '-z', '--full-tree', '--end-of-options', commit];
     if (dir) args.push('--', dir);
     const out = await this.run(args);
-    const entries: GitTreeEntry[] = [];
+    const tree: Tree = { files: [], folders: [] };
     for (const rec of out.split('\0')) {
       if (rec === '') continue;
       const tab = rec.indexOf('\t');
       const [mode, type, blob] = rec.slice(0, tab).split(' ');
       const path = rec.slice(tab + 1);
-      if (type === 'blob' && path.startsWith(prefix)) entries.push({ path, blob, mode });
+      if (!path.startsWith(prefix)) continue;
+      if (type === 'blob') tree.files.push({ path, blob, mode });
+      else if (type === 'tree') tree.folders.push(path);
     }
-    trees?.set(`${commit}:${prefix}`, entries);
-    return entries;
+    trees?.set(`${commit}:${prefix}`, tree);
+    return tree;
   }
 
   /**

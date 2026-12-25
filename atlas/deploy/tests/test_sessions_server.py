@@ -1,4 +1,4 @@
-"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, the server's side): exactly the 43 fields and
+"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, the server's side): exactly the 42 fields and
 nothing else, each value within its bounds, no value of a refused report in the answer or in the log, and what the pages
 are told and when. All data is invented. Nothing sleeps: the clocks stand still until a case moves them."""
 
@@ -29,13 +29,13 @@ FIELDS = {
     ("heavy", "slots"), ("heavy", "short"), ("heavy", "held"), ("heavy.held", "slot"), ("heavy.held", "project"),
     ("heavy.held", "since"), ("heavy", "queue"), ("heavy.queue", "project"), ("heavy.queue", "need"),
     ("heavy.queue", "short"), ("heavy.queue", "since"), ("heavy", "pressure"), ("heavy", "swapMiB"),
-    ("question", "session"), ("question", "at"), ("question", "items"), ("question.item", "header"),
+    ("question", "session"), ("question", "at"), ("question", "items"),
     ("question.item", "question"), ("question.item", "multi"), ("question.item", "options"),
     ("question.option", "label"), ("question.option", "description"),
 }
 AT = "2026-12-24T21:00:00Z"
 QUESTION = {"session": "0a1b2c3d", "at": AT, "items": [
-    {"header": "次序", "question": "先做哪一个？\n两个都可以。", "multi": False,
+    {"question": "先做哪一个？\n两个都可以。", "multi": False,
      "options": [{"label": "页面", "description": "先有东西看"}, {"label": "采集", "description": ""}]}]}
 REPORT = {
     "v": 1, "at": AT,
@@ -124,7 +124,6 @@ WRONG = {
     ("question", "session"): ("0a1b2c3", None),
     ("question", "at"): TIMES,
     ("question", "items"): ([], None, QUESTION["items"] * 5),
-    ("question.item", "header"): texts(40),
     ("question.item", "question"): texts(2000),
     ("question.item", "multi"): (0, None, "no"),
     ("question.item", "options"): (None, QUESTION["items"][0]["options"] * 5),
@@ -140,11 +139,19 @@ ADDRESSES = (
     "someone@müller.de", "someone＠example.org", "someone@example．org", "someone@example。org", "someone﹫example.org",
     "ｓｏｍｅｏｎｅ＠ｅｘａｍｐｌｅ．ｏｒｇ", "mailto:someone%40example.org", "someone%2540example%2Eorg", "someone&#64;example.org",
     "someone％40example.org", "someone%EF%BC%A0example.org", "someone%\u200b40example.org",
-    "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y")
+    r"someone@example\.org", r"someone\@example\\.org", r"someone\u0040example.org", r"someone\x40example\x2eorg",
+    "someone[@]example.org", "someone@example[.]org", "someone@example(.)org", "'someone@example.org'", "someone@例子.公司",
+    "someone\u20dd@example.org", "someone@example\x1b[0m.org",
+    "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y",
+    "someone@example.md", "请发张三@mail.example.md", "请发张三@example.mdx.org")
 HOMES = ("/Users/someone", "file:///users/someone/x", "%2FUsers%2Fsomeone%2Fx", "／Users／someone", "/Users//someone",
          "C:\\Users\\someone", "/home/someone", "/Us\u200bers/someone")
 PLAIN = ("npm i a@1.2.3, @x/y, /user/a, home/b", "Koine 0.4 A03/T00", "问@小明。他在", "100% 完成，A&B <x>",
-         "看 users/list 与 /homepage", "git@v2", "一、二。三", "见 kamp@87dc2ade:AGENTS.md:18", "`koine@0a1b2c3:docs/a.md:7`")
+         "看 users/list 与 /homepage", "git@v2", "一、二。三", "见 kamp@87dc2ade:AGENTS.md:18", "`koine@0a1b2c3:docs/a.md:7`",
+         "合入 koine@0a1b2c3。CI 通过后再合并吗？", "koine@0a1b2c3……然后合并", "git diff koine@main...HEAD",
+         "用 react@19。TypeScript 也升",
+         "CLAUDE.md 只写 `@AGENTS.md` 一行", "给它加 `@functools.lru_cache` 吗？", "@scope/pkg@1.2.3", "看 (@AGENTS.md)",
+         "读@AGENTS.md 后开工", "CLAUDE.md 里写 \"@AGENTS.md\" 一行吗？", "写 '@docs-a.md'。")
 
 
 def encoded(report):
@@ -159,8 +166,8 @@ class Form(unittest.TestCase):
         self.assertNotIn(SECRET, str(caught.exception))
         return str(caught.exception)
 
-    def test_the_43_fields_and_no_other(self):
-        self.assertEqual(len(FIELDS), 43)
+    def test_the_42_fields_and_no_other(self):
+        self.assertEqual(len(FIELDS), 42)
         self.assertEqual({(part, field) for part, fields in S.PARTS.items() for field in fields}, FIELDS)
         self.assertEqual(set(PLACES), set(S.PARTS))
 
