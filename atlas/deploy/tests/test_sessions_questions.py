@@ -16,7 +16,7 @@ from .test_sessions_collector import IDENT, NOON, ONE, OTHER, TWO, Case, listed
 
 WAITING = {"status": "waiting", "state": "blocked", "waitingFor": "input needed"}
 FORM = {"session": "0a1b2c31", "items": [
-    {"header": "做法", "question": "用哪一种？", "multi": False,
+    {"question": "用哪一种？", "multi": False,
      "options": [{"label": "甲", "description": "快"}, {"label": "乙", "description": ""}]}]}
 
 
@@ -105,7 +105,7 @@ class Questions(Case):
         for text in ("", whole[:-9], "[]", "null", "\xff", "{}", '{"session_id": "x"}', '{"session_id": 7}', *(
                 json.dumps({**ASKED, "session_id": IDENT.format(1), "tool_input": given}) for given in (
                     None, [], {}, {"questions": None}, {"questions": []}, {"questions": [good] * 5}, {"questions": [7]},
-                    {"questions": [{**good, "question": None}]}, {"questions": [{**good, "header": 7}]},
+                    {"questions": [{**good, "question": None}]}, {"questions": [{**good, "question": 7}]},
                     {"questions": [{**good, "options": None}]},
                     {"questions": [{**good, "options": good["options"] * 5}]},
                     {"questions": [{**good, "options": [{}]}]}))):
@@ -133,8 +133,8 @@ class Questions(Case):
         self.m.go(2)
         (item,) = self.last()[0]["items"]
         hidden = "<邮箱> <账号目录> <用户>"
-        self.assertEqual((item["header"], item["multi"], item["options"]),
-                         (f"{hidden} ~/x", True, [{"label": f"{hidden} ~/x", "description": f"{hidden}\n~/x"}]))
+        self.assertEqual((item["multi"], item["options"]),
+                         (True, [{"label": f"{hidden} ~/x", "description": f"{hidden}\n~/x"}]))
         self.assertEqual(item["question"], f"{hidden}\n~/x{'问' * 2000}"[:1999] + "…")
         for word in ("tester", OTHER, "@", "/Users", "secret", "preview", IDENT.format(1), "transcript"):
             self.assertNotIn(word, self.m.sent[-1][2].decode())

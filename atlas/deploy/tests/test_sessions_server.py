@@ -1,4 +1,4 @@
-"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, the server's side): exactly the 43 fields and
+"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, the server's side): exactly the 42 fields and
 nothing else, each value within its bounds, no value of a refused report in the answer or in the log, and what the pages
 are told and when. All data is invented. Nothing sleeps: the clocks stand still until a case moves them."""
 
@@ -29,13 +29,13 @@ FIELDS = {
     ("heavy", "slots"), ("heavy", "short"), ("heavy", "held"), ("heavy.held", "slot"), ("heavy.held", "project"),
     ("heavy.held", "since"), ("heavy", "queue"), ("heavy.queue", "project"), ("heavy.queue", "need"),
     ("heavy.queue", "short"), ("heavy.queue", "since"), ("heavy", "pressure"), ("heavy", "swapMiB"),
-    ("question", "session"), ("question", "at"), ("question", "items"), ("question.item", "header"),
+    ("question", "session"), ("question", "at"), ("question", "items"),
     ("question.item", "question"), ("question.item", "multi"), ("question.item", "options"),
     ("question.option", "label"), ("question.option", "description"),
 }
 AT = "2026-12-24T21:00:00Z"
 QUESTION = {"session": "0a1b2c3d", "at": AT, "items": [
-    {"header": "次序", "question": "先做哪一个？\n两个都可以。", "multi": False,
+    {"question": "先做哪一个？\n两个都可以。", "multi": False,
      "options": [{"label": "页面", "description": "先有东西看"}, {"label": "采集", "description": ""}]}]}
 REPORT = {
     "v": 1, "at": AT,
@@ -124,7 +124,6 @@ WRONG = {
     ("question", "session"): ("0a1b2c3", None),
     ("question", "at"): TIMES,
     ("question", "items"): ([], None, QUESTION["items"] * 5),
-    ("question.item", "header"): texts(40),
     ("question.item", "question"): texts(2000),
     ("question.item", "multi"): (0, None, "no"),
     ("question.item", "options"): (None, QUESTION["items"][0]["options"] * 5),
@@ -159,8 +158,8 @@ class Form(unittest.TestCase):
         self.assertNotIn(SECRET, str(caught.exception))
         return str(caught.exception)
 
-    def test_the_43_fields_and_no_other(self):
-        self.assertEqual(len(FIELDS), 43)
+    def test_the_42_fields_and_no_other(self):
+        self.assertEqual(len(FIELDS), 42)
         self.assertEqual({(part, field) for part, fields in S.PARTS.items() for field in fields}, FIELDS)
         self.assertEqual(set(PLACES), set(S.PARTS))
 

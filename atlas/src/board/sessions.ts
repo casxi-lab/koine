@@ -53,7 +53,7 @@ export interface HeavyReading {
   swapMiB: number | null;
 }
 /** One question of those a session asks at once. The answer is given in the app and is not read. */
-export interface Asked { header: string; question: string; multi: boolean; options: { label: string; description: string }[] }
+export interface Asked { question: string; multi: boolean; options: { label: string; description: string }[] }
 export interface QuestionReading { session: string; at: string; items: Asked[] }
 interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[] }
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);

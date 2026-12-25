@@ -27,10 +27,10 @@ export const accounts: AccountReading[] = [
 /** Two questions asked at once: one with a choice of one, one with a choice of several. */
 export const asks: Asked[] = [
   {
-    header: '测试账号', question: '实证要开一个测试会话，用哪个账号？\n测试完就停掉它。', multi: false,
+    question: '实证要开一个测试会话，用哪个账号？\n测试完就停掉它。', multi: false,
     options: [{ label: '账号 4（推荐）', description: '这一周用得最少。' }, { label: '先不开', description: '这一条留到下一批。' }],
   },
-  { header: '通知', question: '哪些事要通知你？', multi: true, options: [{ label: '等你批准', description: '' }, { label: '检查失败', description: '只在合并队列里的。' }] },
+  { question: '哪些事要通知你？', multi: true, options: [{ label: '等你批准', description: '' }, { label: '检查失败', description: '只在合并队列里的。' }] },
 ];
 
 export const topic: Extract<SessionsTopic, { state: 'ok' }> = {

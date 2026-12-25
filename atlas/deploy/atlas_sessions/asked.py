@@ -24,7 +24,6 @@ def question(text, at, mask):
     value = {
         "session": given["session_id"][:8], "at": sources.utc(at),
         "items": [{
-            "header": mask(q.get("header") or "", 40),
             "question": mask(q["question"], 2000, lines=True),
             "multi": q.get("multiSelect") is True,
             "options": [{"label": mask(o["label"], 200),

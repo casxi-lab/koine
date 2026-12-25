@@ -2,7 +2,7 @@
 questions asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the
 topic `sessions` of the live channel (live.py).
 
-`PARTS` is all that may come: the 43 fields frozen in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv. A
+`PARTS` is all that may come: the 42 fields listed in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv. A
 report has exactly these, each of its type and within its bounds; of any other nothing is taken. The collector hides
 what a free text must not say, and here each one is looked at once more, apart from it.
 
@@ -189,7 +189,6 @@ PARTS = {
         "items": _list("question.item", 4, 1),
     },
     "question.item": {
-        "header": _text(40),
         "question": _text(2000),
         "multi": _YES_NO,
         "options": _list("question.option", 8),

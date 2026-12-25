@@ -205,7 +205,7 @@ class Whole(Case, Served):
 
         walk("report", report)
         self.assertEqual(found, FIELDS)
-        self.assertEqual(len(found), 43)
+        self.assertEqual(len(found), 42)
 
     def test_from_the_collector_through_the_server_to_the_page(self):
         m = self.full()

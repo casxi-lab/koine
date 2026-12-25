@@ -153,7 +153,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 
 | Request | Answer |
 |---|---|
-| a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
+| a report: JSON with exactly the 42 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, however it is written; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -1191,7 +1191,7 @@ pusher's.
   top, about a hundredth of a core with a thousand job directories. *Slow mode*: while the memory pressure is 4,
   or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
   pressure is lower and the command has answered.
-- **What it sends** are the 43 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
+- **What it sends** are the 42 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`), never by
   an old value or a zero; an account of which some sessions had no room, or none could be made out, is `failed`. After
@@ -1273,7 +1273,7 @@ rebuild request as one transaction, a commit whose outcome is unknown, a store b
 read-only store, the connection settings and rules). On the shared Mac, run them through the heavy-jobs
 lock.
 
-The sessions have four files: `test_sessions_server.py` (the 43 fields, every refusal, the topic),
+The sessions have four files: `test_sessions_server.py` (the 42 fields, every refusal, the topic),
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
