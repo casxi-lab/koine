@@ -74,6 +74,9 @@ class Machine:
         self.config = C.Config("https://atlas.example.org", self.home / "state", str(self.home / "bin" / "claude"),
                                {name: str(d) for name, d in self.dirs.items()},
                                str(self.home / "heavy.sh") if heavy else None, usage and str(usage))
+        self.start()
+
+    def start(self):
         user = SimpleNamespace(pw_name="tester")
         with mock.patch.dict(os.environ, {"HOME": str(self.home), "CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1"}), \
                 mock.patch.object(C.pwd, "getpwuid", lambda uid: user):
@@ -796,7 +799,7 @@ class Mask(unittest.TestCase):
         for user in ("jo.smith", "jo_smith"):
             mask = masker([f"/Users/{user}/.claude"], f"/Users/{user}", user)
             for text, said in ((f"看 {user} 的", "看 <用户> 的"), ("-Users-jo-smith-Documents-x", "-Users-<用户>-Documents-x"),
-                               (f"/Users/{user}/x", "~/x"), ("josmith, jo smithers", "josmith, jo smithers")):
+                               (f"/Users/{user}/x", "~/x"), ("josmith, jo smithers, banjo smith", "josmith, jo smithers, banjo smith")):
                 self.assertEqual(mask(text, 200), said)
 
     def test_lines_stay_only_where_asked(self):

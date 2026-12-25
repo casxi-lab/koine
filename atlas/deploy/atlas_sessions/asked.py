@@ -14,7 +14,7 @@ from . import sources
 FOLDER = "asked"  # in the collector's state directory; the hook writes nowhere else
 WAIT = "input"  # what a session is said to wait for that asks something; for a permission or another dialog it is not
 LATE = 15  # seconds after a question within which the wait for its answer begins; a later one is for something else
-DAY = 86400  # seconds after which a question is removed whose session cannot be read
+DAY = 86400  # seconds without a reading of an account after which its questions are removed
 LEFT = 60  # seconds after which a file the hook did not finish is removed
 MOST = 20
 SIZE = 128 << 10  # of all questions together, so that the report stays under the server's limit
@@ -80,10 +80,10 @@ def standing(state, accounts, mask, now, known, keep=False):
 
 def _over(session, at, accounts, now):
     """Whether the session has been read since the question, and does not wait, or not for its answer. One that is in no
-    account's list is over once all of them have been read, or after a day."""
+    account's list is over once each of them has been read, or could not be read for a day."""
     seen = [(a, s) for a in accounts for s in a.sessions or () if s["id"] == session]
     if any(s["status"] == "waiting" for _, s in seen):
         began = [since for a, _ in seen for ident, (_, since, said) in a.seen.items() if said and ident[:8] == session]
         return bool(began) and min(began) > sources.utc(at + LATE)
-    read = all(a.sessions is not None and a.read_at >= at + LATE for a in ([a for a, _ in seen] or accounts))
-    return read or now - at > DAY
+    return all(a.sessions is not None and a.read_at >= at + LATE or now - max(a.heard, at) > DAY
+               for a in ([a for a, _ in seen] or accounts))

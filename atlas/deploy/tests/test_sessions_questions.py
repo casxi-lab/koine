@@ -137,13 +137,35 @@ class Questions(Case):
         m.go(130)
         self.assertTrue(asked.exists())  # it may be one of the account that cannot be read
         later = self.ask(7)
-        m.pass_time(A.DAY - 100)
-        m.go(5)
+        for _ in range(A.DAY // 50):
+            m.pass_time(50)
+            m.collector.read_questions()
         self.assertEqual((asked.exists(), later.exists()), (False, True))  # but not for ever
         m.answers[TWO] = m.list()
         m.go(80)
         self.assertFalse(later.exists())
         self.assertEqual(self.last(), [])
+
+    def test_one_that_has_stood_for_more_than_a_day(self):
+        def failed():
+            m.answers[TWO] = 1, "", 0
+            m.go(70)
+            self.assertEqual(self.last(), [])
+
+        def slept():
+            m.pass_time(2 * A.DAY)
+            failed()
+
+        m, asked = self.m, self.ask(2)
+        self.waits(TWO, 2)
+        for happens in (failed, m.start, slept):
+            for _ in range(A.DAY // 50 + 20):
+                m.pass_time(49)
+                m.go(1)
+            happens()
+            self.waits(TWO, 2)
+            m.go(70)
+            self.assertEqual((len(self.last()), asked.exists()), (1, True), happens)
 
     def test_a_file_that_holds_no_question(self):
         self.waits()

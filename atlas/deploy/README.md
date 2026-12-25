@@ -1400,9 +1400,10 @@ be read there and answered in the app. `claude agents --json` does not say what 
 settings of the account, and without it the site says only that the session waits for an answer.
 
 `hooks/ask-hook.settings.json` is what to add, with `<checkout>` and `<state>` (the collector's `state`) replaced: one
-`PreToolUse` hook on AskUserQuestion alone. A `'` in one of the two paths is written `'\\''`: as it is, it makes the command
-one that the shell cannot read, and that blocks every question. So replace them in a copy of the file and check that. This
-must print `0` and nothing else, and the log of the collector, when it runs, says `a file of the hook holds no question`:
+`PreToolUse` hook on AskUserQuestion alone. A `'` in one of the two paths is written `'\\''`: as it is, it blocks every
+question, or keeps every one from the site, as the shell then reads the command. So replace them in a copy of the file and
+check that while the collector runs. This must print `0` and nothing else, and the collector's log must then say
+`the questions: a file of the hook holds no question`; if it does not, the paths are wrong:
 
 ```sh
 python3 -c 'import json, subprocess, sys; h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]; print(subprocess.run(["/bin/sh", "-c", h["command"]], input=b"{}").returncode)' <copy>
@@ -1417,8 +1418,8 @@ To try it on one session, give the copy to `claude --settings <copy>`; nothing h
 - **The collector** takes the session's id and the questions from the file (`asked.py`), hides in them what it hides in a
   name, and reports them while the session waits for an input: not while it waits for a permission or stands at another
   dialog. The file, which only its owner can read, is removed once the session was read, 15 seconds after the question or
-  later, not to wait, or to wait since then only, which is for something else; and after a day when its account cannot be
-  read. The answer is neither read nor sent.
+  later, not to wait, or to wait since then only, which is for something else; and once its account could not be read for
+  a day. The answer is neither read nor sent.
 - **What a question may hold**: whatever the session writes, also of a private repository. It is shown behind the login only,
   the server keeps it in memory and writes no part of it to a log.
 - To take it out, remove the hook from the settings; what is left in `<state>/asked/` goes with the collector's next look.

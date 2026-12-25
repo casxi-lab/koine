@@ -198,6 +198,7 @@ class Account(Source):
         self.seen = {}  # what sources.sessions gave for the next time
         self.sessions = None  # None when they could not be read
         self.read_at = None  # the time of day when they were last asked for
+        self.heard = None  # and when they were last read, or since when that was tried
         self.usage = None
 
 
@@ -214,6 +215,7 @@ class Collector:
         self.log = log
         self.mask = masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name)
         self.accounts = [Account(name, directory, self._read_account) for name, directory in config.accounts.items()]
+        self._try_anew()
         self.slots = Source(self._read_heavy, HEAVY_EVERY)
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
@@ -241,6 +243,7 @@ class Collector:
             self._usage_at, self._usage_read = None, False
             for source in (*self.accounts, self.slots, self.memory):
                 source.begun = None
+            self._try_anew()
         for account in self.accounts:
             stamps = sources.stamps(account.directory)
             if stamps != account.stamps and account.changed is None:
@@ -256,6 +259,10 @@ class Collector:
         if not slept and all(s.begun is not None for s in self._sources()):
             self._upload()
         return min(LOOK, max(0, self._next()[1] - self.clock()))
+
+    def _try_anew(self):
+        for account in self.accounts:
+            account.heard = self.now()
 
     def _next(self):
         """The source that is read next, and when it may be."""
@@ -312,6 +319,7 @@ class Collector:
             try:
                 account.sessions, account.seen, partly = sources.sessions(
                     out, account.name, account.directory, account.seen, self.mask, self.now())
+                account.heard = account.read_at
                 self._tell(f"some sessions of {account.name}",
                            "no id, or a status that is not known" if partly else None)
             except sources.ODD:
