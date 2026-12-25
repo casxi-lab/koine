@@ -50,7 +50,7 @@
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 5（verifying）；[2026-12-24-h01-t00-batch4](../../progress/history/kyto/2026-12-24-h01-t00-batch4.md) |
+| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 5（ready）；[2026-12-24-h01-t00-batch4](../../progress/history/kyto/2026-12-24-h01-t00-batch4.md) |
 | kyto/0.2/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H02/T00 | PLANNED | NOT RUN | 未开工 |
