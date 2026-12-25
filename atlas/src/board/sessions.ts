@@ -20,6 +20,7 @@ import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { readSessionName } from '../../shared/session-names.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
+import { span } from './alerts.ts';
 import { WAIT, YOURS } from './board.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
@@ -54,8 +55,8 @@ export interface HeavyReading {
 interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null }
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);
 
-/** Since when something waits. `atLeast`: longer, it began before the events the site holds. */
-export interface Since { at: string; atLeast?: boolean }
+/** Since when something waits. `ledger`: by an event of the ledger; `atLeast`: longer, it began before the events the site holds. */
+export interface Since { at: string; ledger?: boolean; atLeast?: boolean }
 
 /** Whom a session waits for: the owner, the session that leads its project, or something else. */
 export type Who = 'you' | 'lead' | 'other';
@@ -89,7 +90,9 @@ export interface SessionsView {
   /** Why nothing can be shown; the rest is then empty. */
   missing?: string;
   /** From when what is shown is, when it is not of now: the Mac no longer reports, or the page is cut off. */
-  stale?: { at?: string; why: string };
+  stale?: { at: string; why: string };
+  /** When the page was cut off: from then on it hears nothing of the ledger either. */
+  heard?: string;
   /** The accounts whose sessions could not be read: those shown are not all. */
   unread: string[];
   /** Those that wait for the owner, the longest first. */
@@ -134,9 +137,10 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
     order(a.project) - order(b.project) || Number(b.leads) - Number(a.leads) || cmp(a.name ?? a.title, b.name ?? b.title) || cmp(a.key, b.key));
   // Once the page is cut off it cannot know whether the Mac reports again.
   const last = topic.state === 'silent' ? topic.last : undefined;
-  const stale = cut ? { at: last ?? new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' }
+  const heard = cut ? new Date(live.heard!).toISOString() : undefined;
+  const stale = heard ? { at: last ?? heard, why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' }
     : last ? { at: last, why: 'Mac 上的采集程序没有再上传' } : undefined;
-  return { stale, unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy };
+  return { stale, ...(heard ? { heard } : {}), unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy };
 }
 
 interface Wait { who: Who; text: string; since?: Since }
@@ -152,7 +156,7 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
   const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
   const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {
     const at = timeOf(live.recent, lastEvent(live.recent, subject, test)?.seq);
-    return at ? { at } : first ? { at: first, atLeast: true } : undefined;
+    return at ? { at, ledger: true } : first ? { at: first, ledger: true, atLeast: true } : undefined;
   };
   return id => {
     const x = g && Object.hasOwn(g.tasks, id) ? g.tasks[id] : undefined;
@@ -166,7 +170,8 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
     const flies = inProgress(x) && x.batch !== null && !(stage && recordMerged(stage.plan, id, x.batch));
     // A start that is proposed counts: its session is at work, and the record with it waits for its merge.
     const decisions = naming.get(id) ?? [];
-    const asked = decisions.map(d => last(d, e => e.type === 'decision.open')).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
+    // One that corrects the registration is no other question.
+    const asked = decisions.map(d => last(d, e => e.type === 'decision.open' && !e.corrects)).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
     return { closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)) };
   };
 }
@@ -220,6 +225,12 @@ const FRESH = 15 * 60_000;
 export const usageNow = (a: AccountReading, now: number): AccountReading =>
   a.week !== null && a.usageAt !== null && now - Date.parse(a.usageAt) > FRESH ? { ...a, week: null, resets: null, usageWhy: 'old' } : a;
 export const usageWhy = (a: AccountReading): string => WHY[a.usageWhy ?? 'none'];
+
+/** What the page shows is of: what comes from the Mac, of its last report; what comes from the ledger, of when the page last heard. */
+export const timesOf = (view: SessionsView, clock: number): { mac: number; ledger: number } =>
+  ({ mac: view.stale ? Date.parse(view.stale.at) : clock, ledger: view.heard ? Date.parse(view.heard) : clock });
+/** 等了 82 分钟 */
+export const waitedText = (w: Since, times: { mac: number; ledger: number }): string => `等了 ${span(w.ledger ? times.ledger : times.mac, w.at)}${w.atLeast ? '以上' : ''}`;
 
 /** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */
 export const usageLevel = (week: number): 'fine' | 'short' | 'gone' => (week >= 95 ? 'gone' : week >= 80 ? 'short' : 'fine');

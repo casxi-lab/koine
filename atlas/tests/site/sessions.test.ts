@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
-import { sessionsOf, usageLevel, usageNow, usageWhy, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { sessionsOf, timesOf, usageLevel, usageNow, usageWhy, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
@@ -136,11 +136,35 @@ describe('since when a session waits for the owner', () => {
   const waited = (...of: Parameters<typeof row>) => row(...of).waited;
 
   it('by the ledger, when the ledger has the reason', () => {
-    const at = (type: string, subject: string) => ({ at: live().recent!.events.findLast(e => e.type === type && e.subject === subject)!.at });
+    const at = (type: string, subject: string) => ({ at: live().recent!.events.findLast(e => e.type === type && e.subject === subject)!.at, ledger: true });
     expect(waited('Krepi 0.1 F00/T04', now)).toEqual(at('batch.phase', 'krepi/0.1/F00/T04'));
     expect(waited('Krepi 0.1 F00/T03', now)).toEqual(at('task.stop', 'krepi/0.1/F00/T03'));
     expect(waited('Krepi 0.1 F00/T01', now, [open('krepi/0.1/F00/T01', 1)])).toEqual(at('wait.set', 'krepi/0.1/F00/T01'));
-    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asks('OD-D90', 'koine/0.4/A00/T02'), asks('OD-D91', 'koine/0.4/A00/T02')])).toEqual({ at: timeAt(n + 1) });
+    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asks('OD-D90', 'koine/0.4/A00/T02'), asks('OD-D91', 'koine/0.4/A00/T02')])).toEqual({ at: timeAt(n + 1), ledger: true });
+  });
+
+  it('by the event that began the reason it has now', () => {
+    const T = 'krepi/0.1/F00/T03', stop = { rule: 1, record: 'progress/history/krepi/2026-12-24-stop.md', until: '负责人决定' };
+    expect(waited('Krepi 0.1 F00/T03', now, [event('task.resume', T, {}), event('task.stop', T, stop)])).toEqual({ at: timeAt(n + 2), ledger: true });
+    expect(waited('Krepi 0.1 F00/T03', now, [event('task.pause', T, { decision: 'OD-D02', record: stop.record })])).toEqual({ at: timeAt(n + 1), ledger: true });
+    // A decision whose registration is corrected was asked before that.
+    const asked = asks('OD-D90', 'koine/0.4/A00/T02');
+    const recent = live({}, [asked, asked]).recent!;
+    const events = recent.events.map(e => (e.seq === n + 2 ? { ...e, corrects: n + 1 } : e));
+    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asked, asked], { recent: { ...recent, events } })).toEqual({ at: timeAt(n + 1), ledger: true });
+  });
+
+  it('counted on while the Mac is silent, for what the ledger says; not once the page is cut off', () => {
+    const last = '2026-12-24T11:00:00Z', heard = Date.parse('2026-12-24T12:00:00Z'), clock = Date.parse('2026-12-24T19:00:00Z');
+    const text = (at: string, o: Partial<BoardLive> = {}, state = 'silent') => {
+      const t = timesOf(sessionsOf(atlas, withTopic({ ...topic, ...(state === 'silent' ? { state, last } : {}) } as SessionsTopic, o)), clock);
+      return [waitedText({ at, ledger: true }, t), waitedText({ at }, t)];
+    };
+    expect(text('2026-12-24T10:00:00Z')).toEqual(['等了 9 小时', '等了 1 小时']);
+    expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard })).toEqual(['等了 2 小时', '等了 1 小时']);
+    expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard }, 'ok')).toEqual(['等了 2 小时', '等了 2 小时']);
+    expect(text('2026-12-24T10:00:00Z', {}, 'ok')).toEqual(['等了 9 小时', '等了 9 小时']);
+    expect(waitedText({ at: '2026-12-24T10:00:00Z', ledger: true, atLeast: true }, { mac: heard, ledger: heard })).toBe('等了 2 小时以上');
   });
 
   it('by the session, at a prompt or without a task', () => {
@@ -152,7 +176,7 @@ describe('since when a session waits for the owner', () => {
   it('at least since the first event the site holds, when it began before that', () => {
     const { after, events, ...rest } = live().recent!;
     const short = { ...rest, after: after + events.length - 2, events: events.slice(-2) };
-    expect(waited('Krepi 0.1 F00/T03', now, [], { recent: short })).toEqual({ at: events.at(-2)!.at, atLeast: true });
+    expect(waited('Krepi 0.1 F00/T03', now, [], { recent: short })).toEqual({ at: events.at(-2)!.at, ledger: true, atLeast: true });
     expect(waited('Krepi 0.1 F00/T03', now, [], { recent: null })).toBeUndefined();
   });
 });
