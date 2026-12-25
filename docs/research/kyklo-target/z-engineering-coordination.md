@@ -1,13 +1,13 @@
 ---
 kind: research
 date: 2026-12-23
-baseline: [koine@7e52ff95, kyklo@7c134e1, kamp@87dc2ad, kosmo@611f599, kalyx@afd337d, krepi@d9b5256, krino@85475c1, kyto@c454a92, koine@99a8b048, koine@799df94e, koine@9884a2e87]
+baseline: [koine@7e52ff95, kyklo@7c134e1, kamp@87dc2ad, kosmo@611f599, kalyx@afd337d, krepi@d9b5256, krino@85475c1, kyto@c454a92, koine@99a8b048, koine@799df94e, koine@9884a2e87, koine@3a547b038]
 codes: [Z01, Z02, Z03, Z04, Z05, Z06, Z07, Z08, Z09, Z10, Z11]
 ---
 
 # kyklo 目标域 Z：工程、验证与外部协调
 
-整理日期：2026-12-23（America/Los_Angeles）。快照提交：koine@7e52ff95、kyklo@7c134e1、kamp@87dc2ad、kosmo@611f599、kalyx@afd337d、krepi@d9b5256、krino@85475c1、kyto@c454a92、koine@99a8b048、koine@799df94e、koine@9884a2e87。本文展开 [kyklo 目标全集](../../../plans/kyklo-target-scope.md) 中 Z 域的代码 Z01 至 Z11，每个代码一节，照 [十项模板](../kyklo-target-foundations.md#十项模板与样板) 写。本文是候选研究，不分配任务编号，也不代表任何条目已被采纳、已经做出或验收；与立项 ADR 或目标全集不一致时，以那两份为准。代码的名称、归属与版本落点以目标全集的 [代码目录](../../../plans/kyklo-target-scope.md#代码目录) 为准，下文称“目录”；共用的定义、规则与算例以 [共用约定与基础](../kyklo-target-foundations.md) 为准，下文称“基础页”。后来的事实另引 koine@99a8b048（2026-12-23T13:40Z）。
+整理日期：2026-12-23（America/Los_Angeles）。快照提交：koine@7e52ff95、kyklo@7c134e1、kamp@87dc2ad、kosmo@611f599、kalyx@afd337d、krepi@d9b5256、krino@85475c1、kyto@c454a92、koine@99a8b048、koine@799df94e、koine@9884a2e87、koine@3a547b038。本文展开 [kyklo 目标全集](../../../plans/kyklo-target-scope.md) 中 Z 域的代码 Z01 至 Z11，每个代码一节，照 [十项模板](../kyklo-target-foundations.md#十项模板与样板) 写。本文是候选研究，不分配任务编号，也不代表任何条目已被采纳、已经做出或验收；与立项 ADR 或目标全集不一致时，以那两份为准。代码的名称、归属与版本落点以目标全集的 [代码目录](../../../plans/kyklo-target-scope.md#代码目录) 为准，下文称“目录”；共用的定义、规则与算例以 [共用约定与基础](../kyklo-target-foundations.md) 为准，下文称“基础页”。后来的事实另引 koine@99a8b048（2026-12-23T13:40Z）。
 
 读法：
 
@@ -899,7 +899,7 @@ status      registered | measured | void
 | kalyx 0.4 实例化，它要等 `v0.3.0` 过门 | kalyx 的项目会话，一条发现 | 请求 R01、R02、R03，R24 的先行部分 | 一部分已在计划里，其余等待，对方建议收到 0.4 | 走对方的计划变更；次数 8 一层始终没有保证 |
 | krepi 0.2 实例化 | krepi 的项目会话，登记在“其他项目向 krepi 要的内容”一节的表（`koine@7e52ff95:plans/krepi-target-scope.md:796`「其他项目向 krepi 要的内容」） | KR-01 至 KR-06 | 收或改成这样。第 32 题里几何值由谁定义已答，写在立项 ADR（ADR-NNNN），那一题直接引用（Q23）；应用要不要申报依赖，负责人那时单独答，不随默认组通过 | 逐项走接口变更并经对方确认 |
 | kosmo 0.4 实例化；协议在 `v0.4.0-dev.1` 冻结（`koine@7e52ff95:plans/kosmo-target-scope.md:493`「协议 v0 在此冻结」） | kosmo 的项目会话 | KO-02、KO-03、KO-04 里单个区域的一半、KO-14 | KO-02 收；KO-03 改成这样；KO-04、KO-14 见下表 | 冻结后只能以新的对象版本追加 |
-| 分界 ADR 合入，在 kalyx 0.7 实例化之前 | kamp 起草；四方会签（`koine@7e52ff95:docs/architecture/interfaces.md:73`「kalyx 0.7 实例化之前的内核与交互分界 ADR（kalyx、kosmo、kamp、kyklo）」） | 请求 R06 至 R09、R13；KO-16、KO-18；kyklo 一侧的条目，见下；补充第 1、2、3、5、10、12 条，见下 | R06 至 R09 负责人 2026-12-24 已答“收”，已进 kalyx 的计划，做在哪一版没有定；其余等待。稿子 2026-12-23 已送会签，kalyx、kosmo 与 kyklo 的意见都到了；到 2026-12-24，kamp 还没有开始改稿 | kalyx 0.7 不能实例化；拖久了由 kalyx 单方面定入口 |
+| 分界 ADR 合入，在 kalyx 0.7 实例化之前 | kamp 起草；四方会签（`koine@7e52ff95:docs/architecture/interfaces.md:73`「kalyx 0.7 实例化之前的内核与交互分界 ADR（kalyx、kosmo、kamp、kyklo）」） | 请求 R06 至 R09、R13；KO-16、KO-18；kyklo 一侧的条目，见下；补充第 1、2、3、5、10、12 条，见下 | R06 至 R09 负责人 2026-12-24 已答“收”，已进 kalyx 的计划，做在哪一版没有定；其余等待。改好的稿子 2026-12-24 已合入（koine@3a547b038），kalyx、kosmo 都已签，kyklo 由负责人代签；正式的 ADR 还没有合入 | kalyx 0.7 不能实例化；拖久了由 kalyx 单方面定入口 |
 | kosmo 0.5 实例化 | kosmo 的项目会话 | KO-01；KO-05、KO-06、KO-07；KO-12 里 kosmo 自己改绑定的一半；KO-04 的联动与跨进程部分 | KO-01、KO-12 收；其余等待 | 等下一版；文档级撤销只剩本地撤销 |
 | kosmo 结构化数学版实例化；其中的几何视图要 kyklo 已立项（`koine@9884a2e87:plans/kosmo-target-scope.md:597`） | kosmo 的项目会话 | kyklo 已立项（ADR-NNNN 做到）；几何区域数据的初稿（N08） | 初稿由 0.1 交，还没有做 | 只有几何视图移到后面的版本，坐标平面照做（负责人 2026-12-24 定，OD-U158） |
 | kalyx 0.5 实例化 | kalyx 的项目会话 | 请求 R04、R05 | 等待，对方只给了初步看法 | 走对方的计划变更；包络只画曲线族 |
@@ -1043,7 +1043,7 @@ Z01：没有仓库规则就分不清哪些文字能进公开仓库。外部锚�
 - *触摸的三条留位请求是在请对方启用触摸吗？* 不是。Q10 的答复是“随请求一起提，只求留位（推荐）”。触摸在 1.0 里答为“浮动”（Q9），这三条不变；要三家提前启用，得由负责人改它们的计划。
 - *收信人变了怎么办？* 项目会话会交接，所以表里写角色，不写会话的号；发送前查对方最新的交接说明。
 - *多久核对一次？* 每月一次，逐行看对方的计划页有没有登记（临时值）。窗口将关而仍是“等待”的，请负责人出面。
-- *分界 ADR 由 kamp 起草，kyklo 做什么？* kyklo 写几何一侧的条目，看稿写意见，立项以后会签，再照签下的文字改自己的页。前两件 2026-12-23 已做：条目连同 R06 至 R09 的退路已交给 kamp，它的稿子（koine@799df94e 的 `docs/proposals/kamp-boundary.md`）把七条另成一张表；意见经负责人同意发出，不是会签。各家答到哪里，见目标全集的 [kamp](../../../plans/kyklo-target-scope.md#kamp) 一节。自己的页要改哪些，已列成清单，放在项目组工件目录的 `kyklo-planning-2026-12-22/target/boundary/reply-to-kamp/own-pages.md`，不入库；其中我们自己写漏的几处已经改好，其余等分界 ADR 签下以后再改。要负责人答的四件他 2026-12-24 都答了“收”；代 kyklo 签的办法也定了，写在本节开头。kamp 改好稿子以后，由 kyklo 的会话逐条核一次。四方谈不拢时拆成两份：`koine@99a8b048:docs/decisions/0116-kamp-project.md:163`「前一份写数据、状态与取消，后一份写读数、图例与坐标平面」；前一份先合入就算满足 kalyx 0.7 的前提（负责人对 kamp 的答复；金融一方另算，见目标全集“外部链”第 8 条）。kyklo 的五件说的都是数据与状态，要在前一份里（**推断**）。
+- *分界 ADR 由 kamp 起草，kyklo 做什么？* kyklo 写几何一侧的条目，看稿写意见，立项以后会签，再照签下的文字改自己的页。前两件 2026-12-23 已做：条目连同 R06 至 R09 的退路已交给 kamp，它的稿子（koine@799df94e 的 `docs/proposals/kamp-boundary.md`）把七条另成一张表；意见经负责人同意发出，不是会签。各家答到哪里，见目标全集的 [kamp](../../../plans/kyklo-target-scope.md#kamp) 一节。自己的页要改哪些，已列成清单，放在项目组工件目录的 `kyklo-planning-2026-12-22/target/boundary/reply-to-kamp/own-pages.md`，不入库；其中我们自己写漏的几处已经改好，其余等分界 ADR 签下以后再改。要负责人答的四件他 2026-12-24 都答了“收”；代 kyklo 签的办法也定了，写在本节开头。kamp 改好的稿子（koine@3a547b038）2026-12-24 由 kyklo 的会话逐条核过，算负责人代签。四方谈不拢时拆成两份：`koine@99a8b048:docs/decisions/0116-kamp-project.md:163`「前一份写数据、状态与取消，后一份写读数、图例与坐标平面」；前一份先合入就算满足 kalyx 0.7 的前提（负责人对 kamp 的答复；金融一方另算，见目标全集“外部链”第 8 条）。kyklo 的五件说的都是数据与状态，要在前一份里（**推断**）。
 - *编号怎样取？* 发现写 YD、决定写 OD-Y，里程碑的主线是 C、M、P、B，都由负责人在立项时定，写在 ADR-NNNN 与 [kyklo 交付计划](../../../plans/kyklo.md#编号与文件)。
 - *kyklo 用到 kalyx 0.7 之前，哪些窗口必然已经关了？* kalyx 0.4、0.5、0.6 都在 0.7 之前。kyklo 0.4 以 kalyx 0.7 为前提，等到 kyklo 0.5 才再问，就赶不上 kalyx 0.5 与 0.6。所以 R04、R05 与 R07 用到编译求值的一半归第二批（**推断**）。
 
