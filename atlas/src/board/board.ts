@@ -234,7 +234,8 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
       rows.push({
         task: id, number: id.slice(near.length), title: atlas.getAs(id, 'task')?.title ?? id, batch: currentBatch(s.plan, id, x.batch) ?? undefined,
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
-        phase: flies ? phaseText(x) : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
+        // With a batch in flight the step is to stop for one reason alone: its review started a round past the limit.
+        phase: flies ? `${phaseText(x)}${next?.step.kind === 'write-stop' ? '，超过上限' : ''}` : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR',
         ...whom(x, flies, next, naming.get(id), near),
       });

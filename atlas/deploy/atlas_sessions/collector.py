@@ -232,8 +232,9 @@ class Collector:
         self._retry = float("-inf")
 
     def step(self):
-        """The work of one second: look, read what is due, one command at most, and report. After a sleep of the Mac
-        what was read before is not sent any more: everything is read anew first."""
+        """Look, read what is due, one command at most, and report. Gives the seconds until the next step: until the next
+        look, or until another command may run when that is sooner. After a sleep of the Mac what was read before is not
+        sent any more: everything is read anew first."""
         before, self._looked = self._looked, self.clock()
         if before is not None and self._looked - before > ASLEEP:
             self._usage_at, self._usage_read = None, False
@@ -246,12 +247,18 @@ class Collector:
             account.stamps = stamps
         if self._usage_at is None or self.clock() >= self._usage_at + USAGE_EVERY:
             self.read_usage()
-        source = min(self._sources(), key=lambda s: s.due(self.slow))
-        if self.clock() >= max(self._rest, source.due(self.slow)):
+        source, at = self._next()
+        if self.clock() >= at:
             self.read(source)
         self.read_questions()
         if all(s.begun is not None for s in self._sources()):
             self._upload()
+        return min(LOOK, max(0, self._next()[1] - self.clock()))
+
+    def _next(self):
+        """The source that is read next, and when it may be."""
+        source = min(self._sources(), key=lambda s: s.due(self.slow))
+        return source, max(self._rest, source.due(self.slow))
 
     def read_all(self):
         """One reading of everything."""

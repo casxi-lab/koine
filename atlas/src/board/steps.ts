@@ -20,6 +20,8 @@ export interface StageSteps {
   /** The stage the project is at, not an earlier one that still has a task in progress. */
   current: boolean;
   plan: PlanStage;
+  /** What `next` was worked out from, the claims the last events tell included. */
+  facts: LedgerFacts;
   next: NextResult;
 }
 
@@ -59,7 +61,7 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
       const next = nextSteps(plan, read, spec);
       // Whether the close is claimed already only the last events tell: without them no task is said to be one to close.
       if (!recent) for (const [id, n] of next.tasks) if (n.step.kind === 'close') next.tasks.set(id, { ...n, step: { kind: 'none' } });
-      return { project, stage: s, current: s === stage, plan, next };
+      return { project, stage: s, current: s === stage, plan, facts: read, next };
     });
   });
   cache.set(projection, { atlas, recent, steps });

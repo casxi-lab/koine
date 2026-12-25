@@ -1,8 +1,12 @@
 // The task page (/e/<task id>): header with state, 活动位, queue, budget and figures; then 判据,
 // 批次, 产出, 发现, 依赖, 状态史, 原文 and 被提及, with a sticky section nav (rail on wide screens,
 // strip on narrow ones). Filter and selection state lives in the URL (?crit=, ?batch=, ?prs=, ?find=).
+//
+// A task of a project switched to the ledger has 进度 and 下一步 in its header (./LiveTask.tsx), and its state and its criteria
+// everywhere on the page are the ledger's as it is now (./live.ts). Without a projection, for another project and on a past day
+// the page is as the bundle has it, with the status page's 下一步 item.
 
-import { useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type { Task } from '@shared/model';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useBacklinks } from '@/data';
@@ -14,8 +18,10 @@ import { BatchTimeline } from './BatchTimeline';
 import { CriteriaSection } from './CriteriaSection';
 import { DepsSection } from './DepsSection';
 import { FindingsSection } from './FindingsSection';
+import { usePageLive, type PageLive } from './live';
+import { LiveTask } from './LiveTask';
 import {
-  adrRows, artifactRows, budgetLabel, budgetUse, criterionRows, depGroups, findingRows, OPEN_FINDING, sortedBatches, timelineOf,
+  adrRows, artifactRows, budgetLabel, budgetUse, criterionRows, depGroups, findingRows, ledgerRows, OPEN_FINDING, sortedBatches, timelineOf,
 } from './model';
 import { OutputsSection } from './OutputsSection';
 import { RelatedOdList } from './RelatedSections';
@@ -28,10 +34,26 @@ import { TaskHeader, type HeaderFigures } from './TaskHeader';
 import { Meter, PageSection, PipMeter } from './ui';
 import { useNumberParam } from './url-state';
 
+const isOver = (t: Task): boolean => t.work === 'COMPLETE' || t.work === 'CANCELLED';
+
 export function TaskPage({ task }: { task: Task }) {
+  const state = usePageLive(task);
+  const shown = useMemo((): Task => {
+    if (state === 'off') return task;
+    // A page has one next step: the status page's item, and with it the last node of the timeline, make room for the block.
+    const rest = { ...task, activeLabel: undefined, next: undefined };
+    if (state === 'loading') return rest;
+    const { work, result, active, start, seq } = state;
+    return { ...rest, work, result, active, activeComputed: undefined, ledger: seq === undefined ? task.ledger : { ...task.ledger, seq, start } };
+  }, [task, state]);
+  return <Page task={shown} state={state} />;
+}
+
+/** The page, drawn again only when what it follows of the ledger has changed. */
+const Page = memo(function Page({ task, state }: { task: Task; state: PageLive }) {
   const atlas = useAtlasAt();
   const reduce = useReducedMotion();
-  const rows = useMemo(() => criterionRows(atlas, task), [atlas, task]);
+  const rows = useMemo(() => (typeof state === 'string' ? criterionRows(atlas, task) : ledgerRows(atlas, task, state.states)), [atlas, task, state]);
   const nodes = useMemo(() => timelineOf(atlas, task), [atlas, task]);
   const findings = useMemo(() => findingRows(atlas, task), [atlas, task]);
   const adrs = useMemo(() => adrRows(atlas, task), [atlas, task]);
@@ -61,6 +83,7 @@ export function TaskPage({ task }: { task: Task }) {
   const outputs = task.prs.length + adrs.length + artifacts.length;
 
   const sections: NavSection[] = [
+    ...(state !== 'off' && !isOver(task) ? [{ id: 'progress', label: '进度' }] : []),
     { id: 'criteria', label: '判据', count: rows.length, flag: live && unchecked > 0 },
     { id: 'batches', label: '批次', count: batches.length },
     { id: 'outputs', label: '产出', count: outputs },
@@ -103,7 +126,10 @@ export function TaskPage({ task }: { task: Task }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <TaskHeader task={task} sources={sources} figures={figures} onJump={jump} />
+      <TaskHeader
+        task={task} sources={sources} figures={figures} onJump={jump}
+        next={state === 'off' ? undefined : <LiveTask id={task.id} over={isOver(task)} onJump={jump} />}
+      />
       <AsOfNote testId="task-asof-note">判据、批次、产出与发现只计当日已有的记录，依赖节点按当日状态；活动位与下一步无法回溯，不显示。</AsOfNote>
       <SectionStrip sections={sections} active={active} onJump={jump} className="lg:hidden" />
       <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_12.5rem] xl:gap-12">
@@ -162,4 +188,4 @@ export function TaskPage({ task }: { task: Task }) {
       </div>
     </div>
   );
-}
+});

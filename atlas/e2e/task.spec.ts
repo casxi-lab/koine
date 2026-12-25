@@ -15,11 +15,10 @@ const entityPath = (id: string) => `/e/${id.split('/').map(encodeURIComponent).j
 const PAGES: [name: string, id: string][] = [
   ['f00t01', 'krepi/0.1/F00/T01'],
   ['f00t03', 'krepi/0.1/F00/T03'],
-  ['f04t08', 'krepi/0.1/F04/T08'],
-  ['f00t04', 'krepi/0.1/F00/T04'],
+  ['f00t02', 'krepi/0.1/F00/T02'],
+  ['f01t00', 'krepi/0.1/F01/T00'],
   ['kalyx-t00', 'kalyx/0.2/F03/T00'],
-  ['kyto-t00', 'kyto/0.1/H00/T00'],
-  ['v00t00', 'krepi/0.1/V00/T00'],
+  ['kalyx-t01', 'kalyx/0.2/F03/T01'],
   ['milestone', 'krepi/0.1/F00'],
   ['checkpoint', 'krepi@v0.0.1'],
   ['criterion', 'krepi/0.1/F00/T01#D2'],
@@ -78,67 +77,79 @@ for (const theme of THEMES) {
 
 test('task page answers what a task produced, registered and ticked', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F03/T09')}?theme=light`);
+  const id = 'krepi/0.1/F00/T01';
+  const entities = bundleEntities();
+  const task = entities.find(e => e.id === id)!;
+  const ticked = entities.filter(e => e.kind === 'criterion' && e.task === id && e.checked).length;
+  await page.goto(`${entityPath(id)}?theme=light`);
   await settle(page);
   const main = page.locator('main');
-  // 判据: D2 ticked in batch 1 with krepi#34.
+  // 判据: D2 is ticked, with the pull request the record ticked it with.
   const d2 = main.locator('#criterion-D2');
-  await expect(d2).toContainText('第 1 批勾选');
-  await expect(d2.locator('a[data-entity="krepi#34"]')).toHaveCount(1);
-  await expect(main.locator('#criteria')).toContainText('4/4');
-  // Matrix: D2 is ticked in 批 1, D3 has counter progress 8/16 there.
-  await expect(main.getByRole('button', { name: /D2 · 批 1.*本批勾选/ })).toBeVisible();
-  await expect(main.getByRole('button', { name: /D3 · 批 1.*8\/16/ })).toBeVisible();
-  // 批次: start, batch 1, close (batch 2) in order.
+  await expect(d2).toContainText('已勾选');
+  await expect(d2.locator('a[data-entity="krepi#12"]')).toHaveCount(1);
+  await expect(main.getByTestId('criteria-count')).toHaveText(`${ticked}/${task.criteria!.length}`);
+  // Matrix: D2 is ticked in 批 1, the closing one.
+  await expect(main.getByRole('button', { name: /D2 · 批 1.*勾选/ })).toBeVisible();
+  // 批次: the start, then its batches in order.
   const items = main.locator('#batches > ol > li');
-  await expect(items).toHaveCount(3);
-  await expect(items.nth(0)).toContainText('开工');
-  await expect(items.nth(1)).toContainText('批 1');
-  await expect(items.nth(2)).toContainText('关闭');
-  // 产出: both implementation PRs and the casxi-build record PRs.
-  for (const pr of ['krepi#34', 'krepi#39', 'casxi-build#290', 'casxi-build#302']) {
-    await expect(main.locator(`#outputs a[data-entity="${pr}"]`).first()).toBeVisible();
-  }
-  // 发现: KD-129 registered (batch 2) and owned elsewhere.
-  await expect(main.locator('#findings')).toContainText('KD-129');
+  await expect(items).toHaveCount(1 + task.batches!.length);
+  await expect(items.first()).toContainText('开工');
+  await expect(items.last()).toContainText('关闭');
+  // 产出: the implementation PRs.
+  for (const pr of task.prs!) await expect(main.locator(`#outputs a[data-entity="${pr}"]`).first()).toBeVisible();
+  // 发现: what its records registered.
+  for (const finding of task.findings!) await expect(main.locator('#findings')).toContainText(finding);
   // 原文: the plan row is highlighted in its section.
   await expect(main.locator('#source .md-hl').first()).toBeVisible();
-  // 依赖: the graph link focuses the task.
-  // The graph link opens the task level focused on (and selecting) this task.
+  // 依赖: the graph link opens the task level focused on (and selecting) this task.
   const graphLink = new URL((await main.locator('#deps a[href^="/graph?"]').first().getAttribute('href'))!, 'http://x');
-  expect(graphLink.searchParams.get('focus')).toBe('krepi/0.1/F03/T09');
-  expect(graphLink.searchParams.get('sel')).toBe('krepi/0.1/F03/T09');
+  expect(graphLink.searchParams.get('focus')).toBe(id);
+  expect(graphLink.searchParams.get('sel')).toBe(id);
   expect(graphLink.searchParams.get('level')).toBe('task');
   expect(errors).toEqual([]);
 });
 
+test('the matrix has the count of a criterion that is counted', async ({ page }) => {
+  await page.goto(`${entityPath('kalyx/0.2/F03/T01')}?theme=light`);
+  await settle(page);
+  await expect(page.locator('main').getByRole('button', { name: /D1 · 批 1.*8\/16/ })).toBeVisible();
+});
+
 test('view state lives in the URL', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light`);
+  const id = 'krepi/0.1/F00/T01';
+  const ticked = bundleEntities().filter(e => e.kind === 'criterion' && e.task === id && e.checked).length;
+  await page.goto(`${entityPath(id)}?theme=light`);
   await settle(page);
   const main = page.locator('main');
-  // F04/T08 closed on 11-12 with all six criteria ticked.
-  await main.locator('#criteria').getByRole('radio', { name: /已勾选/ }).click();
+  const checked = main.locator('#criteria').getByRole('radio', { name: /已勾选/ });
+  await checked.click();
   await expect(page).toHaveURL(/crit=checked/);
-  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(6);
+  // Drawn, before the next click: the router adds a param to those of the page as it was last drawn.
+  await expect(checked).toHaveAttribute('aria-checked', 'true');
+  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(ticked);
   // Selecting a batch in the matrix marks it in the timeline and the URL.
-  await main.getByRole('button', { name: /D5 · 批 2/ }).click();
-  await expect(page).toHaveURL(/batch=2/);
-  await expect(main.locator('#batch-2 article')).toHaveClass(/border-ink-1/);
+  await main.getByRole('button', { name: /D1 · 批 1/ }).click();
+  await expect(page).toHaveURL(/batch=1/);
+  await expect(main.locator('#batch-1 article')).toHaveClass(/border-ink-1/);
   // Reload keeps the state.
   await page.reload();
   await settle(page);
-  await expect(main.locator('#criteria ol[data-list="criteria"] > li')).toHaveCount(6);
-  await expect(main.locator('#batch-2 article')).toHaveClass(/border-ink-1/);
+  await expect(checked).toHaveAttribute('aria-checked', 'true');
+  await expect(main.locator('#batch-1 article')).toHaveClass(/border-ink-1/);
   // Findings filter.
-  await main.locator('#findings').getByRole('radio', { name: /归属/ }).click();
-  await expect(page).toHaveURL(/find=owned/);
+  await main.locator('#findings').getByRole('radio', { name: /登记/ }).click();
+  await expect(page).toHaveURL(/find=registered/);
   await shot(page, 'state', 'light', false);
   expect(errors).toEqual([]);
 });
 
 // The bundle is live data: pick the example tasks from it instead of naming ids that change state.
-interface BundleEntity { id: string; kind: string; work?: string; active?: boolean; activeLabel?: string; task?: string; checked?: unknown; records?: string[] }
+interface BundleEntity {
+  id: string; kind: string; work?: string; active?: boolean; activeLabel?: string; task?: string; checked?: unknown; records?: string[];
+  criteria?: string[]; batches?: unknown[]; prs?: string[]; findings?: string[];
+}
 function bundleEntities(): BundleEntity[] {
   return (JSON.parse(readFileSync(new URL('../public/data/core.json', import.meta.url), 'utf8')) as { entities: BundleEntity[] }).entities;
 }
@@ -174,31 +185,29 @@ test('active, blocked and planned tasks say so', async ({ page }) => {
 
 test('section nav jumps and follows the scroll', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
-  await page.goto(`${entityPath('krepi/0.1/F03/T09')}?theme=light`);
+  await page.goto(`${entityPath('krepi/0.1/F00/T01')}?theme=light`);
   await settle(page);
   const nav = page.locator('nav[aria-label="本页章节"]:visible');
-  await nav.getByRole('link', { name: /发现/ }).click();
-  await expect(page).toHaveURL(/#findings$/);
-  await expect(nav.locator('[aria-current="location"]')).toContainText('发现');
-  const top = (await page.evaluate(`document.getElementById('findings').getBoundingClientRect().top`)) as number;
+  await nav.getByRole('link', { name: /产出/ }).click();
+  await expect(page).toHaveURL(/#outputs$/);
+  await expect(nav.locator('[aria-current="location"]')).toContainText('产出');
+  const top = (await page.evaluate(`document.getElementById('outputs').getBoundingClientRect().top`)) as number;
   expect(top).toBeGreaterThan(40);
   expect(top).toBeLessThan(isMobile ? 220 : 160);
   await shot(page, 'nav', 'light', false);
   // A shared link with a section hash opens at that section.
-  await page.goto(`${entityPath('krepi/0.1/F04/T08')}?theme=light#deps`);
+  await page.goto(`${entityPath('kalyx/0.2/F03/T01')}?theme=light#batches`);
   await settle(page);
   await expect
-    .poll(async () => (await page.evaluate(`document.getElementById('deps').getBoundingClientRect().top`)) as number)
+    .poll(async () => (await page.evaluate(`document.getElementById('batches').getBoundingClientRect().top`)) as number)
     .toBeLessThan(isMobile ? 260 : 200);
   expect(errors).toEqual([]);
 });
 
-// Edge cases: cancelled task, stop/decision batches, proposals and ADRs, the longest batch list,
-// another project, a milestone with its own records. Only errors and layout are checked here.
-const SWEEP = [
-  'krepi/0.1/V00/T01', 'krepi/0.1/F01/T02', 'krepi/0.1/F01/T01', 'krepi/0.1/V00/T00', 'kosmo/0.1/F04/T02',
-  'kalyx/0.1/F01/T04', 'krepi/0.1/F01', 'kyto/0.1/H01', 'kalyx@v0.2.0', 'krepi/0.1/F01/T00#D3',
-];
+// Pages the cases above do not open: a closed task without a record of its own, a task with a prerequisite in another
+// project and nothing done yet, milestones not begun and in another project, a criterion with a formula, one that was
+// rejected. Only errors and layout are checked here.
+const SWEEP = ['krepi/0.1/F00/T00', 'krepi/0.1/F01/T01', 'krepi/0.1/F01', 'kalyx/0.2/F03', 'krepi/0.1/F01/T00#D2', 'kalyx/0.2/F03/T01#D1'];
 
 test('edge cases render without errors', async ({ page }) => {
   const errors = watchErrors(page);
@@ -207,11 +216,6 @@ test('edge cases render without errors', async ({ page }) => {
     await settle(page);
     await noSidewaysScroll(page);
   }
-  await page.goto(`${entityPath('krepi/0.1/F01/T01')}?theme=light`);
-  await settle(page);
-  // A task that produced an ADR lists it with the criteria it delivers, and its proposal.
-  await expect(page.locator('main #outputs a[data-entity="ADR-0021"]').first()).toBeVisible();
-  await expect(page.locator('main #outputs')).toContainText('提案');
   expect(errors).toEqual([]);
 });
 

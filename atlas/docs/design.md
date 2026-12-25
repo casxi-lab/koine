@@ -99,8 +99,8 @@ tests/                 vitest unit tests, fixtures copied from real docs
 src/                   the site (React 19, Vite, Tailwind 4)
 src/data/              the site's data: the bundle and the live channel
 src/board/             what the overview, project and version pages say is wrong, waits for the owner and
-                       is in progress, and the items of a stage gate: pure functions of the bundle and
-                       the live channel's snapshot
+                       is in progress, the items of a stage gate, and how far one task is and what comes
+                       next (task.ts): pure functions of the bundle and the live channel's snapshot
 e2e/                   Playwright end-to-end tests + screenshots; ci.txt lists the cases CI runs
 deploy/                container + server for the homelab service (later)
 ```
@@ -140,7 +140,7 @@ static hosting without SPA fallback):
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
 | `/sessions` | 会话与用量: the Claude sessions on the Mac, those that wait for the owner first, each with its task and a link to the app; the accounts' weekly windows, the heavy-job slots and the memory; all of now, from the live channel |
 | `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized |
-| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below |
+| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 
 Project page (`/e/<project>`), after the header: its tasks in progress, one row each as on the
