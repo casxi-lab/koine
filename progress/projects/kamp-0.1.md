@@ -64,7 +64,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-W05 | 0.1 的首测用哪块 Pi 5、什么时候用（目标全集的 Q-C8 后一半）。0.1 开工时问过，负责人答等原型写好再定（2026-12-23）；两个原型写好时再问 | `kamp/0.1/P00/T00` D6、`kamp/0.1/P01/T00` D6 中 Pi 5 的读数；不影响其余判据，也不进阶段门 | 推荐照 kosmo 的做法：命令全文与程序的 SHA-256 先交负责人确认，确认之后才在板上跑。用哪块、什么时候没有推荐，看负责人手上的板。没有答之前，两个原型只在主机与 CI 上跑，写“未在 Pi 5 上测”，任务照样能关闭 |
+| OD-W05 | 0.1 的首测用哪块 Pi 5、什么时候用（目标全集的 Q-C8 后一半）。0.1 开工时问过，负责人答等原型写好再定（2026-12-23）。原型写好后再问，负责人选了 krepi 实验台那块（2026-12-25，回答号 `kamp-20261225T1017Z` 第 3 题）；问时没有写明那块板平时断电、没有装 Linux，要插上负责人留着的系统卡，并停掉给它供镜像的服务，才跑得了这两个程序。查明之后要连同这几件再问一次 | `kamp/0.1/P00/T00` D6、`kamp/0.1/P01/T00` D6 中 Pi 5 的读数；不影响其余判据，也不进阶段门 | 推荐照 kosmo 的做法：命令全文与程序的 SHA-256 先交负责人确认，确认之后才在板上跑。用哪块、什么时候没有推荐，看负责人手上的板。没有答之前，两个原型只在主机与 CI 上跑，写“未在 Pi 5 上测”，任务照样能关闭 |
 
 ### 已决定
 
@@ -90,6 +90,8 @@
 | OD-W19 | 2026-12-24 | 加的小任务也改绘图数据的格式页，连同另外三份文档里相关的话与 kalyx 对这一页的答复；至多 2 个 PR 不变 | [计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1446Z.json`（SHA-256 `9f63d8664e473f247d2132dce8a0b805a373a1598c90c748e8fcb8ab674ead33`） |
 | OD-W20 | 2026-12-24 | 负责人在 kamp 的项目会话里说：“24 小时内自行推进决定和合并，无需问我批准”。会话的理解：自 2026-12-24T14:48:33Z 起 24 小时，kamp 0.1 的决定与合并由项目会话自行定、自行合，审查与检查照旧；仓库转公开、打标签、删除、实机与权限不在内；到期向负责人汇总 | 登在 [计划变更](../history/kamp/2026-12-24-request-pages-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T1448Z.json`（SHA-256 `911ecb0e32724d23bee717353aa12b8ea5131fc7135b86ffc4cf50571f90ce02`） |
 | OD-W21 | 2026-12-24 | WD-41 说的旧分支删掉（GitHub 上与本机的），其余不再处理 | [WD-41](#已处置)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261224T2310Z.json`（SHA-256 `15ae018302083c4b1c3afa401d49fd288d9eb08a38b3141d434e3bec885f2b9d`） |
+| OD-W22 | 2026-12-25 | `kamp/0.1/P01/T00` 的正式计时，自查“多停 10 毫秒”36 行里有 1 行没有过，多出 11.536 毫秒，最多许 11：记录照实写“没有过”，D5 照勾，不重量，不再改判法 | [计划变更](../history/kamp/2026-12-25-surface-requirements-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261225T1017Z.json`（SHA-256 `aea4d96549eeb589ec3b45d6fe614e1753e94c7c29c2ff98831dde31eab12587`）第 1 题 |
+| OD-W23 | 2026-12-25 | 三维的性能要求照提案的三条，现在就登记为正式要求（Q-C8 的前一半；没有取推荐的“登记为暂定”） | [S12](../../docs/research/kamp-target/s-surfaces-3d.md#s12-三维性能要求与-pi-5-测量)；[目标全集](../../plans/kamp-target-scope.md#负责人已定的)；[计划变更](../history/kamp/2026-12-25-surface-requirements-plan-change.md)；回答文件 `artifacts/kamp/owner-answers/owner-answers-kamp-20261225T1017Z.json`（SHA-256 `aea4d96549eeb589ec3b45d6fe614e1753e94c7c29c2ff98831dde31eab12587`）第 2 题 |
 
 ## 发现登记
 
