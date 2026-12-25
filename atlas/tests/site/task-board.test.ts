@@ -248,6 +248,29 @@ describe('a record that is merged and not in the bundle yet', () => {
     expect(progressOf(T(0), before).state).toBe('开了批');
   });
 
+  it('a single record that is in the bundle and not confirmed yet waits for the ledger, not for its batch to be opened', () => {
+    const record = confirmed(T(18), 'checked', 'single').payload.record as string;
+    const merged = { ...taskCore.entities.find(e => e.kind === 'record')!, id: record, path: record, recordKind: 'single', task: T(18), tasks: [T(18)], batch: 1, checked: ['D1', 'D2'], batchPlan: undefined, addedAt: '2026-12-24T09:00:00Z' };
+    const of = buildAtlas({ ...taskCore, entities: [...taskCore.entities, merged] } as unknown as Core);
+    const { progress: p, next } = boardOf(T(18), live, of);
+    expect([p!.title, p!.state, p!.criteria.title, p!.criteria.list.map(c => c.key)]).toEqual(['第 1 批', '第 1 批的记录已合并', '第 1 批的判据', ['D1', 'D2']]);
+    expect([next.text, next.why]).toEqual(['等台账确认：开工', '台账还没有确认：开工']);
+  });
+
+  it('a start that is rejected once the batch of a single record was opened is not a batch that is merged', () => {
+    const b = boardOf(T(18), taskLive({}, [event('claim.reject', T(18), { claim: 'start', record: confirmed(T(18), 'start', 'single').payload.record, values: {}, reason: 'PR 没有合并就关了' })]));
+    expect(b.progress!.state).toBe('开工被驳回');
+  });
+
+  it('is named in the text for the session, which counts the budget without it', () => {
+    const of = buildAtlas({ ...taskCore, entities: taskCore.entities.map(e => ('reviewLimits' in e && (e as unknown as { task: string }).task === T(0) ? { ...e, reviewLimits: { 3: 2 } } : e)) } as unknown as Core);
+    const l = taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] }), opened(T(0), 3, 'D4', 'D5'), event('batch.phase', T(0), { batch: 3, phase: 'review', round: 3 })]);
+    const { next } = boardOf(T(0), l, of);
+    expect(next.kind).toBe('write-stop');
+    expect(next.brief).toContain('- 第 2 批的记录已合并，写这段话时还没有读到：去 koine 的 main 上读，上面的剩余预算没有算它写的。\n');
+    expect(boardOf(T(17)).next.brief).not.toContain('还没有读到');
+  });
+
   it('that of the batch itself: the batch is over, and nobody is waited for', () => {
     const b = boardOf(T(0), taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] })])), { progress: p, next } = b;
     expect([p!.title, p!.state, p!.nodes, p!.whom, p!.notices]).toEqual(['第 2 批，共 4 批', '第 2 批的记录已合并，等数据更新', [], undefined, []]);

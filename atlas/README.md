@@ -4518,8 +4518,8 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
   whose use is not counted are named. Once the record of the batch itself is confirmed, the batch is over and
   the page waits for the data. Only the last 500 events tell that, and none of them where a decision record ends
   a batch: such a batch reads as going on until the next bundle. The times of the phases, the reasons, the
-  notices on pull requests that are not open and the agents of the last batch are in the last 500 events or not
-  at all.
+  notices on pull requests that are not open, the agents of the last batch and, before its batch is opened, that
+  a task has a single record are in the last 500 events or not at all.
 - A batch opened with other criteria than the records plan for it has both on the page: the plan's as its list,
   and those of the opening in a note.
 - Without a projection, for a project that is not switched, for a task the plan does not have and on a past day
