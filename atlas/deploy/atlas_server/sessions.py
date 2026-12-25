@@ -11,10 +11,13 @@ a refusal, in the answer and in the log, names the field and the rule but no val
 """
 
 import hmac
+import html
 import json
 import re
 import time
+import unicodedata
 from datetime import datetime
+from urllib.parse import unquote
 
 from .bundle import Refused
 from .inbound import body_length, failure
@@ -34,8 +37,9 @@ ACCOUNT = re.compile(r"账号 [1-9]")
 SESSION = re.compile(r"[0-9a-f]{8}")
 LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2}")
-HOME = re.compile(r"/(?:Users|home)/[\w.-]", re.I)
+# In what `private` makes of a text. `koine@0a1b2c3:README.md` is no address, for the colon.
+EMAIL = re.compile(r"[^\s@]@[\w.-]*\.[^\W\d_]{2}")
+HOME = re.compile(r"/(?:users|home)/\w", re.I)
 SURROGATE = re.compile("[\ud800-\udfff]")
 
 
@@ -74,16 +78,25 @@ def _time(form):
     return _rule(f"a time like {datetime(2026, 1, 31, 23, 59, 59).strftime(form)}", holds)
 
 
+def private(text):
+    """Why a text may not be shown, or None. The collector has hidden all this by rules of its own; this one is wider,
+    and looks at each character in its simplest form, without those that are not seen."""
+    for _ in range(3):  # escaped, maybe more than once
+        text = unicodedata.normalize("NFKD", unquote(html.unescape(text)))
+        text = "".join(c for c in text if c.isspace() or unicodedata.category(c)[0] not in "CM")
+    text = re.sub(r"[\\/]+", "/", re.sub("。(?=[A-Za-z0-9])", ".", text))
+    return "holds an e-mail address" if EMAIL.search(text) else "holds a home directory" if HOME.search(text) else None
+
+
 def _text(most):
     def check(value, path):
         if not isinstance(value, str):
             _refuse(path, "is not text")
         if len(value) > most:
             _refuse(path, f"is longer than {most} characters")
-        if EMAIL.search(value):
-            _refuse(path, "holds an e-mail address")
-        if HOME.search(value):
-            _refuse(path, "holds a home directory")
+        why = private(value)
+        if why is not None:
+            _refuse(path, why)
         if SURROGATE.search(value):  # no page could be sent it
             _refuse(path, "is not Unicode text")
     return check
@@ -242,12 +255,12 @@ class Sessions(Heard):
 
 
 class UploadPath:
-    """PUT /api/sessions. `contact`: called for each request with a valid token."""
+    """PUT /api/sessions. A report is no contact for the topic `mac`: that says whether the agent and the pusher reach
+    the server, and the collector may run without them."""
 
-    def __init__(self, sessions, token, contact, log):
+    def __init__(self, sessions, token, log):
         self.sessions = sessions
         self.expected = f"Bearer {token}".encode()
-        self.contact = contact
         self.log = log
 
     def answer(self, request):
@@ -257,7 +270,6 @@ class UploadPath:
         sent = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
         if not hmac.compare_digest(sent, self.expected):
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
-        self.contact()
         try:
             self.sessions.report(parse(request.rfile.read(body_length(request.headers, MAX_BODY))))
         except (ConnectionError, TimeoutError):

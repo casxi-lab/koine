@@ -377,13 +377,14 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
 
 def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None,
                         contact=lambda: None, sessions=None):
-    """`contact`: called for each request with a valid token, as soon as the token is found valid."""
+    """`contact`: called for each request with a valid token but a report of the sessions, as soon as the token is found
+    valid."""
     expected = f"Bearer {token}".encode()
     ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
     ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
     inbound_paths = () if inbound is None else inbound_mod.UploadPaths(
         inbound, token, ledger_token if ledger is not None else None, contact)
-    sessions_path = sessions_mod.UploadPath(sessions, token, contact, log) if sessions is not None else None
+    sessions_path = sessions_mod.UploadPath(sessions, token, log) if sessions is not None else None
 
     class Upload(_Base):
         timeout = 120
@@ -570,8 +571,9 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
                  hooks_port=8082, mac=None, sessions=None):
     """The bound servers (not yet serving): the pages, the upload and, when `inbound` has a secret, the hooks; port
     0 picks a free port. `hub`: a live.Hub, without which there is no /api/live. `inbound`: an inbound.Inbound,
-    without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port. `sessions`:
-    a sessions.Sessions, without which there is no /api/sessions. The caller closes the four."""
+    without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port but the
+    reports of the sessions. `sessions`: a sessions.Sessions, without which there is no /api/sessions. The caller
+    closes the four."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
     if hub is not None:

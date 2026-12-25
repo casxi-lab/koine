@@ -63,18 +63,24 @@ def session_file(directory, pid, ident, now):
 
 
 def sessions(text, account, directory, seen, mask, now):
-    """The sessions in the answer of `claude agents --json`, and what to give as `seen` the next time: by session its
-    state and since when it is in it. Raises one of ODD when the answer is no list."""
+    """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its state
+    and since when it is in it; whether some could not be made out: without an id they are left out, and a process whose
+    status is not known is `none`). Raises one of ODD when the answer is no list, or none of its entries is a session:
+    an account of which nothing was understood has not been read."""
     listed = json.loads(text)
     if not isinstance(listed, list):
         raise ValueError("not a list")
-    found, states = {}, {}
+    found, states, partly = {}, {}, False
     for given in listed:
         ident = given.get("sessionId") if isinstance(given, dict) else None
-        if not isinstance(ident, str) or not rules.SESSION.fullmatch(ident[:8]) or ident[:8] in found:
+        if not isinstance(ident, str) or not rules.SESSION.fullmatch(ident[:8]):
+            partly = True
+            continue
+        if ident[:8] in found:
             continue
         kind = "background" if given.get("kind") == "background" else "interactive"
         status = given.get("status") if given.get("status") in rules.STATUSES else "none"
+        partly = partly or (status == "none" and given.get("pid") is not None)
         state = given.get("state") if kind == "background" and given.get("state") in rules.STATES else None
         waits = WAITS.get(str(given.get("waitingFor")), "other") if status == "waiting" else None
         link, since = session_file(directory, given.get("pid"), ident, now)
@@ -87,7 +93,9 @@ def sessions(text, account, directory, seen, mask, now):
         name = mask(name, 80).strip() if isinstance(name, str) else ""
         found[ident[:8]] = {"id": ident[:8], "account": account, "name": name or UNNAMED, "kind": kind,
                             "status": status, "state": state, "waitingFor": waits, "since": since, "link": link}
-    return [found[key] for key in sorted(found)], states
+    if listed and not found:
+        raise ValueError("no entry is a session")
+    return [found[key] for key in sorted(found)], states, partly
 
 
 def no_usage(why):
@@ -141,7 +149,8 @@ def heavy(text):
     pressure = {"1": 1, "2": 2, "4": 4}.get(str(memory.get("pressure")))
     value = {
         "slots": given["slots"], "short": given["short_slots"],
-        "held": [{"slot": h["slot"], "project": project(h["cmd"]), "since": h["since"]} for h in given["holders"]],
+        "held": [{"slot": h["slot"], "project": project(h["cmd"]), "since": h["since"]} for h in given["holders"]
+                 if not str(h.get("state")).startswith("dead")],  # the next job removes it
         "queue": [{"project": project(q["cmd"]), "need": q["need"], "short": q["class"] == "short", "since": q["since"]}
                   for q in given["queue"]],
         "pressure": pressure, "swapMiB": memory.get("swap_used_mib")}

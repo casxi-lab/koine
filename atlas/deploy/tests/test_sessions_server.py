@@ -133,6 +133,20 @@ WRONG = {
 }
 
 
+# Addresses and home directories written in other ways: escaped, in wide or accented letters, with signs that are not
+# seen; and in PLAIN what looks like them. The collector's own rules are tried on the same (test_sessions_collector.py).
+ADDRESSES = (
+    "someone@example.org", "SOMEONE@EXAMPLE.ORG", "请发张三@example.org", "josé@example.org", "jose\u0301@example.org",
+    "someone@müller.de", "someone＠example.org", "someone@example．org", "someone@example。org", "someone﹫example.org",
+    "ｓｏｍｅｏｎｅ＠ｅｘａｍｐｌｅ．ｏｒｇ", "mailto:someone%40example.org", "someone%2540example%2Eorg", "someone&#64;example.org",
+    "someone％40example.org", "someone%EF%BC%A0example.org", "someone%\u200b40example.org",
+    "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y")
+HOMES = ("/Users/someone", "file:///users/someone/x", "%2FUsers%2Fsomeone%2Fx", "／Users／someone", "/Users//someone",
+         "C:\\Users\\someone", "/home/someone", "/Us\u200bers/someone")
+PLAIN = ("npm i a@1.2.3, @x/y, /user/a, home/b", "Koine 0.4 A03/T00", "问@小明。他在", "100% 完成，A&B <x>",
+         "看 users/list 与 /homepage", "git@v2", "一、二。三", "见 kamp@87dc2ade:AGENTS.md:18", "`koine@0a1b2c3:docs/a.md:7`")
+
+
 def encoded(report):
     return json.dumps(report).encode()
 
@@ -159,7 +173,7 @@ class Form(unittest.TestCase):
                 ("session", "link", None),
                 ("heavy", "pressure", None), ("heavy", "swapMiB", None), ("heavy", "held", []), ("heavy", "queue", []),
                 ("heavy.held", "slot", "s1"), ("question.item", "options", []),
-                ("question.item", "question", "npm i a@1.2.3, @x/y, /user/a, home/b")):
+                *(("question.item", "question", text) for text in PLAIN)):
             with self.subTest(part=part, field=field):
                 S.parse(encoded(changed(part, field, value)))
 
@@ -178,6 +192,13 @@ class Form(unittest.TestCase):
             for value in values:
                 with self.subTest(part=part, field=field, value=repr(value)[:60]):
                     self.assertTrue(self.refusal(changed(part, field, value)).startswith(f"{path_of(part)}.{field}"))
+
+    def test_an_address_or_a_home_said_in_another_way(self):
+        for texts_, why in ((ADDRESSES, "holds an e-mail address"), (HOMES, "holds a home directory")):
+            for text in texts_:
+                with self.subTest(text):
+                    self.assertEqual(self.refusal(changed("session", "name", f"a {text} b")),
+                                     f"report.sessions[0].name {why}")
 
     def test_what_one_part_says_of_another(self):
         one, other = REPORT["accounts"]
@@ -303,9 +324,13 @@ class Requests(Served):
         for token in (None, "l" * 40, TOKEN + "x"):  # the ledger's does not open it either
             with self.subTest(token):
                 self.assertEqual(self.s.put(path=S.PATH, token=token), (401, {"error": "a valid token is required"}))
-        self.assertEqual((self.contacts, self.topic()), ([], {"state": "unknown"}))
-        self.assertEqual(self.put(changed("report", "v", 2))[0], 400)
-        self.assertEqual(self.contacts, [1])  # refused, but it did come from the Mac
+        self.assertEqual(self.topic(), {"state": "unknown"})
+
+    def test_a_report_is_no_contact_of_the_mac(self):
+        """`mac` says that the agent and the pusher are gone, also while the collector runs."""
+        self.assertEqual((self.put(REPORT)[0], self.contacts), (200, []))
+        self.s.put(b"no bundle")
+        self.assertEqual(self.contacts, [1])
 
     def test_the_method(self):
         auth = {"Authorization": f"Bearer {TOKEN}"}
