@@ -14,7 +14,7 @@ relations:
 - 日期：2026-11-08（America/Los_Angeles）；负责人的决定作于 2026-11-07 至 11-08。
 - 编号：0029。起草时 0028 由 kalyx 0.2 实例化暂定使用，本 ADR 等 [ADR-0028](0028-kalyx-0.2-instantiation.md) 合入（PR #243）后合并。
 - 状态：已采纳；仓库职责与创建状态以 [仓库地图](../governance/repositories.md) 为准，本地 checkout 以 [当前工作区](../../progress/WORKSPACE.md) 为准。建库、推送与设置回读见 [建仓记录](../../progress/history/maintenance/2026-11-08-kamp-krino-kyklo-repositories.md)。
-- 后续变更：2026-12-23 [ADR-0116](0116-kamp-project.md)（kamp 立项）按负责人的决定（Q-N6）改变决策 4 中“CI 只用 GitHub 托管的 `ubuntu-24.04-arm` runner”一句对 kamp 的读法：必过的检查仍只有这一个作业，每版收尾另准由 kamp 的会话在 x86_64 的托管机上手动跑一次同样的检查，结果不同只记录、登记发现，不挡标签（ADR-0116 决策 9）。krino 与 kyklo 照原文。正文不改。
+- 后续变更：2026-12-23 [ADR-0116](0116-kamp-project.md)（kamp 立项）按负责人的决定（Q-N6）改变决策 4 中“CI 只用 GitHub 托管的 `ubuntu-24.04-arm` runner”一句对 kamp 的读法：必过的检查仍只有这一个作业，每版收尾另准由 kamp 的会话在 x86_64 的托管机上手动跑一次同样的检查，结果不同只记录、登记发现，不挡标签（ADR-0116 决策 9）。krino 与 kyklo 照原文。正文不改。 2026-12-25 [ADR-0126](0126-kyklo-project.md)（kyklo 立项）按负责人的决定（P-8，OD-Y04）改变决策 4 中同一句对 kyklo 的读法，前一条“krino 与 kyklo 照原文”中 kyklo 的一半由它取代：必过的检查仍只有这一个作业，每版收尾另准由 kyklo 的会话在 x86_64 的托管机上手动跑一次同样的检查，结果只作记录，与 Arm 上不同时登记发现，不挡标签（ADR-0126 决策 19）。krino 照原文。正文不改。
 - 依据：负责人于 2026-11-07 决定为只登记的三个产品名建仓，原话是“剩下三个库我也要新建”；随后在会话中选定：三个仓库先为 private、之后再转公开，许可证 MIT；GitHub 描述用会话给出的一组；现在加 CI，照搬 kosmo 的检查入口，但 receipt 改用 `serde_json`。2026-11-08 负责人提供 casξ 标志系统页面（会话上传，不入库），要求 README 像 krepi、kosmo、kalyx 一样加 logo，并把页面所写的名称来源写进 README 与产品名表；同日确认建库、推送、Actions 设置与规则集的命令，含私有期间的 CI 计费。
 - 关系：
   - 修订 [ADR-0017](0017-krepi-refoundation.md) 决策 4：kamp、krino、kyklo 不再只登记，在 `casxi-lab` 下建仓；候选仓库名 `casxi-plot`、`casxi-proof` 作废，kyklo 的仓库不再“未定”。

@@ -1,4 +1,4 @@
-在 krepi、kalyx、kosmo、kyto、kamp、krino 这类实现仓库里建分支、提交、推送、开 PR 与合并时调用，也管随后在 koine 写的那份记录。
+在 krepi、kalyx、kosmo、kyto、kamp、krino、kyklo 这类实现仓库里建分支、提交、推送、开 PR 与合并时调用，也管随后在 koine 写的那份记录。
 
 # koine-impl-pr：实现仓库的 PR
 
