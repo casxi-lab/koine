@@ -7,16 +7,16 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyto/0.2/E00 | IN PROGRESS | NOT RUN | kyto/0.2/E00；4 个任务；T00–T02 COMPLETE |
-| kyto/0.2/E01 | PLANNED | NOT RUN | kyto/0.2/E01；3 个任务 |
-| kyto/0.2/E02 | PLANNED | NOT RUN | kyto/0.2/E02；4 个任务 |
-| kyto/0.2/E03 | PLANNED | NOT RUN | kyto/0.2/E03；3 个任务 |
-| kyto/0.2/E04 | PLANNED | NOT RUN | kyto/0.2/E04；5 个任务 |
-| kyto/0.2/E05 | PLANNED | NOT RUN | kyto/0.2/E05；5 个任务 |
-| kyto/0.2/H00 | IN PROGRESS | NOT RUN | kyto/0.2/H00；4 个任务；T00 IN PROGRESS |
-| kyto/0.2/H01 | IN PROGRESS | NOT RUN | kyto/0.2/H01；3 个任务；T00 COMPLETE |
-| kyto/0.2/H02 | PLANNED | NOT RUN | kyto/0.2/H02；4 个任务 |
-| kyto/0.2/M00 | PLANNED | NOT RUN | kyto/0.2/M00；4 个任务 |
+| kyto/0.2/E00 | IN PROGRESS | NOT RUN | 设计基座、首批仪器与规则；4 个任务；T00–T02 COMPLETE |
+| kyto/0.2/E01 | PLANNED | NOT RUN | CM5IO 与裸板上的测量；3 个任务 |
+| kyto/0.2/E02 | PLANNED | NOT RUN | 两路电源与电池；4 个任务 |
+| kyto/0.2/E03 | PLANNED | NOT RUN | 屏；3 个任务 |
+| kyto/0.2/E04 | PLANNED | NOT RUN | 键盘；5 个任务 |
+| kyto/0.2/E05 | PLANNED | NOT RUN | 共用核心、起步载板与主板设计输入；5 个任务 |
+| kyto/0.2/H00 | IN PROGRESS | NOT RUN | 收据格式第 2 版与工具验证；4 个任务；T00 IN PROGRESS |
+| kyto/0.2/H01 | IN PROGRESS | NOT RUN | HIL 输入注入与显示采集第二段；3 个任务；T00 COMPLETE |
+| kyto/0.2/H02 | PLANNED | NOT RUN | HIL 的 CM5 板型与一台主机两个实例；4 个任务 |
+| kyto/0.2/M00 | PLANNED | NOT RUN | 叠层、草模、铰链与定版；4 个任务 |
 
 ## 任务
 

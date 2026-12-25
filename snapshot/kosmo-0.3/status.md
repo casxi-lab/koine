@@ -7,16 +7,16 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kosmo/0.3/F00 | COMPLETE | PASS | kosmo/0.3/F00；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.3/F01 | COMPLETE | PASS | kosmo/0.3/F01；4 个任务；T00–T03 COMPLETE |
-| kosmo/0.3/F02 | COMPLETE | PASS | kosmo/0.3/F02；6 个任务；T00–T05 COMPLETE |
-| kosmo/0.3/F03 | IN PROGRESS | NOT RUN | kosmo/0.3/F03；3 个任务；T00 COMPLETE |
-| kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
-| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | kosmo/0.3/F05；2 个任务；T00 COMPLETE |
-| kosmo/0.3/F06 | PLANNED | NOT RUN | kosmo/0.3/F06；3 个任务 |
-| kosmo/0.3/F07 | PLANNED | NOT RUN | kosmo/0.3/F07；5 个任务 |
-| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | kosmo/0.3/F08；3 个任务；T00、T02 COMPLETE |
-| kosmo/0.3/P00 | PLANNED | NOT RUN | kosmo/0.3/P00；1 个任务 |
+| kosmo/0.3/F00 | COMPLETE | PASS | 决策与基座；4 个任务；T00–T03 COMPLETE |
+| kosmo/0.3/F01 | COMPLETE | PASS | 能用 kalyx 0.2 的函数、常数与条件；4 个任务；T00–T03 COMPLETE |
+| kosmo/0.3/F02 | COMPLETE | PASS | 看到二维的结果；6 个任务；T00–T05 COMPLETE |
+| kosmo/0.3/F03 | IN PROGRESS | NOT RUN | 二维地键入式子，看到错在哪里；3 个任务；T00 COMPLETE |
+| kosmo/0.3/F04 | PLANNED | NOT RUN | 能从模板面板与函数目录插入写法；1 个任务 |
+| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | 能翻看、引用、清除历史，也能撤销；2 个任务；T00 COMPLETE |
+| kosmo/0.3/F06 | PLANNED | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务 |
+| kosmo/0.3/F07 | PLANNED | NOT RUN | 能看到近似值、定义函数、写列表；5 个任务 |
+| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；3 个任务；T00、T02 COMPLETE |
+| kosmo/0.3/P00 | PLANNED | NOT RUN | 主机侧性能；1 个任务 |
 
 ## 任务
 

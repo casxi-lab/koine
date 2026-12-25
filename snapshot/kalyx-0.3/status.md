@@ -12,14 +12,14 @@
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一：环境、命令行、集合命令、编码入口与随机流；7 个任务；T00、T02、T03 COMPLETE；T01 IN PROGRESS |
-| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二：程序、依赖提取与 REPL；5 个任务；T00 COMPLETE |
-| kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾：覆盖核对、锁定契约与版本；3 个任务 |
+| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00、T02、T03 COMPLETE；T01 IN PROGRESS |
+| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00 COMPLETE |
+| kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；4 个任务；T00–T03 COMPLETE |
-| kalyx/0.3/V01 | COMPLETE | PASS | 承接一：首个 A3 登记、已有规格的两个目标与项核心规格下一版；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二：三份规格与它们的精化；6 个任务；T00–T04 COMPLETE |
-| kalyx/0.3/V03 | COMPLETE | PASS | 数值内核的规格与精化一：X3 包含性与 series summer；2 个任务；T00、T01 COMPLETE |
-| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二：binary64 的四个标量核；5 个任务；T00–T03 COMPLETE |
+| kalyx/0.3/V01 | COMPLETE | PASS | 承接一；3 个任务；T00–T02 COMPLETE |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二；6 个任务；T00–T04 COMPLETE |
+| kalyx/0.3/V03 | COMPLETE | PASS | 数值内核的规格与精化一；2 个任务；T00、T01 COMPLETE |
+| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 

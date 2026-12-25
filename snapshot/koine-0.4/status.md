@@ -7,14 +7,14 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.4/A00 | IN PROGRESS | NOT RUN | koine/0.4/A00；4 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
-| koine/0.4/A01 | IN PROGRESS | NOT RUN | koine/0.4/A01；3 个任务；T00、T01 COMPLETE |
-| koine/0.4/A02 | PLANNED | NOT RUN | koine/0.4/A02；4 个任务 |
-| koine/0.4/A03 | IN PROGRESS | NOT RUN | koine/0.4/A03；3 个任务；T00 COMPLETE |
-| koine/0.4/A04 | PLANNED | NOT RUN | koine/0.4/A04；1 个任务 |
-| koine/0.4/A05 | IN PROGRESS | NOT RUN | koine/0.4/A05；7 个任务；T01–T05 COMPLETE；T06 IN PROGRESS |
-| koine/0.4/C00 | PLANNED | NOT RUN | koine/0.4/C00；1 个任务 |
-| koine/0.4/G00 | COMPLETE | PASS | koine/0.4/G00；2 个任务；T00、T01 COMPLETE |
+| koine/0.4/A00 | IN PROGRESS | NOT RUN | 实时链路；4 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| koine/0.4/A01 | IN PROGRESS | NOT RUN | 看板；3 个任务；T00、T01 COMPLETE |
+| koine/0.4/A02 | PLANNED | NOT RUN | 签名与推进；4 个任务 |
+| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；3 个任务；T00 COMPLETE |
+| koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
+| koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T05 COMPLETE；T06 IN PROGRESS |
+| koine/0.4/C00 | PLANNED | NOT RUN | kamp 接入台账；1 个任务 |
+| koine/0.4/G00 | COMPLETE | PASS | 规则；2 个任务；T00、T01 COMPLETE |
 
 ## 任务
 

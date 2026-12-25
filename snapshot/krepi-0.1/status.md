@@ -9,13 +9,13 @@
 | --- | --- | --- | --- |
 | krepi/0.1/F00 | COMPLETE | PASS | 仓库与工程基座；11 个任务；T00–T10 COMPLETE |
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE |
-| krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运（QEMU virt 与 Pi 5）；6 个任务；T00–T02、T04、T05 COMPLETE |
-| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心（新存储与事务模型，按多核设计）；12 个任务；T00–T09 COMPLETE |
+| krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运；6 个任务；T00–T02、T04、T05 COMPLETE |
+| krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心；12 个任务；T00–T09 COMPLETE |
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T08 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；18 个任务；T00、T05–T07、T09、T11–T13、T15–T17、T19 COMPLETE；T18 IN PROGRESS |
-| krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格与精化；3 个任务；T00–T02 COMPLETE |
+| krepi/0.1/V01 | COMPLETE | PASS | FDT 有界解析与页表逻辑的规格（可执行状态机、不变量、性质层）、fdt 板中立入口的规格修订与精化；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V02 | COMPLETE | PASS | 对象表的规格与精化；差分随机测试试点；工作量校准与计划复核；4 个任务；T00–T03 COMPLETE |
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V04 | COMPLETE | PASS | 调度预算账本的规格与精化；2 个任务；T00、T01 COMPLETE |
