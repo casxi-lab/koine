@@ -29,6 +29,7 @@ data (the bundles and the run table).
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `atlas_sessions/` | the [collector](#collector) of the sessions' states; not in the image |
+| `hooks/` | the hook that passes a [session's question](#questions-of-a-session) on, and the settings to add (not installed by anything here) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `launchd/atlas-sessions.plist` | the same for the collector |
 | `tests/` | unit tests for all three, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
@@ -164,7 +165,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 
 | Request | Answer |
 |---|---|
-| a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
+| a report: JSON with exactly the 42 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`, without the `header` of a question) | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, in the ways of writing listed under [Collector](#collector); a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -1095,7 +1096,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    The image is not what to go back with: an older one may refuse to start on the events stored since (item 1).
 24. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
 
-   1. The image with `atlas_server/sessions.py` (item 1). No new setting and no new secret; the topic is `unknown`.
+   1. The image of a commit that has `hooks/ask-hook.sh`, or a later one (item 1): an older one refuses a report with a
+      question in it. No new setting and no new secret; the topic is `unknown`.
    2. One more route on the internal name only, type Exact, `PUT /api/sessions` to port 8081, beside that of
       `PUT /api/bundle`; it must pass a body of 256 KiB. Check that this prints `401` there, and on the public name not:
 
@@ -1103,10 +1105,30 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       curl -sS -o /dev/null -w '%{http_code}\n' -X PUT -d '{}' https://<internal name>/api/sessions
       ```
 
-   3. On the Mac the config ([Collector](#collector)), 0600, outside every repository, then `--once`: read what it prints, which
-      is what will be sent. Every account says `"read": "ok"`, and no name holds what should not leave the Mac.
-   4. The plist, its placeholders replaced, in `~/Library/LaunchAgents/`, and
-      `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-sessions.plist`.
+   3. On the Mac: this checkout, `python3` 3.11 or later, `claude` signed in to each account, and the upload token as the pusher
+      has it ([Pusher](#pusher)). Make the config ([Collector](#collector)) outside every repository, write it, then
+      read once and look at what is printed, which is what will be sent. Every account says `"read": "ok"`, and no name holds what should not
+      leave the Mac:
+
+      ```sh
+      cd <checkout>/atlas/deploy
+      CONFIG="$HOME/.config/atlas-sessions.json"
+      mkdir -p "${CONFIG%/*}" && touch "$CONFIG" && chmod 600 "$CONFIG"
+      ```
+
+      ```sh
+      python3 -m atlas_sessions --config "$CONFIG" --once
+      ```
+
+   4. The agent, from its template, in the same shell:
+
+      ```sh
+      AGENT="$HOME/Library/LaunchAgents/atlas-sessions.plist"
+      mkdir -p "${AGENT%/*}"
+      sed -e "s|@REPO@|${PWD%/deploy}|" -e "s|@PYTHON@|$(command -v python3)|" -e "s|@CONFIG@|$CONFIG|" -e "s|@HOME@|$HOME|" \
+        launchd/atlas-sessions.plist > "$AGENT" && plutil -lint "$AGENT"
+      launchctl bootstrap "gui/$(id -u)" "$AGENT"
+      ```
 
    It works when `~/Library/Logs/atlas-sessions.log` says `started: … accounts` and nothing after it, and, with the `cookie` file of
    item 13, this prints `ok` and the numbers of accounts and sessions within a minute:
@@ -1115,7 +1137,11 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; s = json.load(sys.stdin)["topics"]["sessions"]; print(s["state"], len(s.get("accounts", [])), len(s.get("sessions", [])))'
    ```
 
-   It runs from this checkout, on the Repository volume: before that is ejected, `launchctl bootout gui/$(id -u)/atlas-sessions`.
+   *On another Mac* steps 3 and 4 are done again, with that Mac's paths, and the hook ([Questions of a session](#questions-of-a-session))
+   where it was in the settings. Nothing else is carried over: `state` is made anew, and the rest is read from what is there.
+   Stop the old collector first: the site shows the last report that came, so two would take turns.
+
+   It runs from this checkout: before the volume that has it is ejected, `launchctl bootout gui/$(id -u)/atlas-sessions`.
    To take it out for good: the same, then remove the plist, the config and its `state` directory; the
    topic says `silent` after 90 seconds. Nothing else needs it.
 
@@ -1367,27 +1393,60 @@ pusher's.
   top, about a hundredth of a core with a thousand job directories. *Slow mode*: while the memory pressure is 4,
   or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
   pressure is lower and the command has answered.
-- **What it sends** are the 43 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
+- **What it sends** are the 42 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`), never by
   an old value or a zero; an account of which some sessions had no room, or none could be made out, is `failed`. After
-  the Mac has slept, nothing is sent until everything was read again. `questions` is empty: nothing fills it yet.
+  the Mac has slept, nothing is sent until every command has answered or failed again.
 - **What it never takes from its sources**: conversations (it does not read them), commands and paths, process ids, the
   accounts' directories and addresses.
-- **A session's name** is written by hand or by a model, and may hold anything. E-mail addresses, the accounts'
+- **A session's name**, or a question, is written by hand or by a model, and may hold anything. E-mail addresses, the accounts'
   directories, home directories, the user's name and tokens of the usual shapes are replaced in it (`mask.py`). It is then
   compared once more in a plain form, without escapes, wide or accented letters and unseen signs, and with every sign
-  between two words the same; if anything is still found, the whole name is `<已隐去>`. Other paths, commands and words
+  between two words the same; if anything is still found, the whole text is `<已隐去>`. Other paths, commands and words
   stay. The server looks for addresses and home directories by a rule of its own and refuses a report that has one.
-  Both know these ways of writing: as it is, in another case, percent-encoded or as an HTML entity (up to three times),
-  in wide or accented letters, with unseen signs in it, and a directory's name with other signs between its words. Not
-  found yet are, among others, an address whose dots or `@` are escaped as in a pattern or a string
-  (`other@mail\.example\.net`, `other\u0040mail.example.net`), and the user's name in wide or encoded letters right beside
-  Chinese ones; batch 3 of the task adds them, before any question is sent.
+  Both know these ways of writing: as it is, in another case, percent-encoded or as an HTML entity, escaped as in a
+  pattern or a string (`other@mail\.example\.net`, `other\u0040mail.example.net`), with brackets around a sign
+  (`other@mail[.]example.net`), in wide or accented letters, with unseen signs in it; and of a directory's name, with
+  other signs between its words. An address spelled out (`other at mail dot example`) is not found, nor one like
+  `张三@example.md`, which looks as `读@AGENTS.md` does. A repository's own `.claude/` is called an account's directory too.
 - **The log**, on standard error: the start and the stop, a source or the upload that begins to fail, fails for another
   reason or works again, slow mode. No session's name, path of an account, command or answer.
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
   a restart of the server.
+
+### Questions of a session
+
+A session that asks its user something with the tool AskUserQuestion can show the question and its options on the site, to
+be read there and answered in the app. `claude agents --json` does not say what is asked, so this needs a hook in the
+settings of the account, and without it the site says only that the session waits for an answer.
+
+`hooks/ask-hook.settings.json` is what to add, with `<checkout>` and `<state>` (the collector's `state`) replaced: one
+`PreToolUse` hook on AskUserQuestion alone. A `'` in one of the two paths is written `'\\''`: as it is, it blocks every
+question, or keeps every one from the site, as the shell then reads the command. So replace them in a copy of the file and
+check that while the collector runs. This must print `0` and nothing else, and the collector's log must then say
+`the questions: a file of the hook holds no question`; if it does not, the paths are wrong:
+
+```sh
+python3 -c 'import json, subprocess, sys; h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]; print(subprocess.run(["/bin/sh", "-c", h["command"]], input=b"{}").returncode)' <copy>
+```
+
+To try it on one session, give the copy to `claude --settings <copy>`; nothing here changes the settings of an account.
+
+- **The hook** (`hooks/ask-hook.sh`) copies its input into a new file of `<state>/asked/`, and that is all. It opens no
+  connection and holds no token. It must never stand in the session's way: it prints nothing and ends with 0 whatever
+  happens (`2` would block the question), the `|| true` of the command covers a script that is not there or fails, and after
+  2 seconds the session goes on without it. Without the directory, which the collector makes, it writes nothing.
+- **The collector** takes the session's id and the questions from the file (`asked.py`), hides in them what it hides in a
+  name, and reports them while the session waits for an input: not while it waits for a permission or stands at another
+  dialog. The file, which only its owner can read, is removed once the session was read, 15 seconds after the question or
+  later, not to wait, or to wait since then only, which is for something else; and once its account could not be read for
+  a day. The answer is neither read nor sent.
+- **What a question may hold**: whatever the session writes, also of a private repository. It is shown behind the login only,
+  the server keeps it in memory and writes no part of it to a log.
+- To take it out, remove the hook from the settings; what is left in `<state>/asked/` goes with the collector's next look.
+
+### The agent
 
 `launchd/atlas-sessions.plist` is a template like the pusher's: replace `@REPO@`, `@PYTHON@`, `@CONFIG@` and `@HOME@`. It
 keeps the collector running at `Nice` 5 and logs to `~/Library/Logs/atlas-sessions.log`. The collector runs the code it
@@ -1433,9 +1492,11 @@ the single writer, a rebuild request as one transaction, a commit whose outcome 
 ahead, a lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.
 
-The sessions have two files: `test_sessions_server.py` (the 43 fields, every refusal, the topic) and
+The sessions have four files: `test_sessions_server.py` (the 42 fields, every refusal, the topic),
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
-files to `/api/live`). A field added on one side only fails at least one.
+files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
+`test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
+of the first two.
 
 ## The site's side
 

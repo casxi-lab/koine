@@ -5,7 +5,7 @@
 
 import type { Page } from '@playwright/test';
 import type { SessionReading, SessionsTopic } from '../src/board/sessions.ts';
-import { accounts, session, topic } from '../tests/fixtures/sessions/sample.ts';
+import { accounts, asks, session, topic } from '../tests/fixtures/sessions/sample.ts';
 import { after, BUILD, Channel, mark } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
 
@@ -16,17 +16,18 @@ const idle = { kind: 'interactive', status: 'idle', state: null } as const;
 const sample = () => {
   const asking = session('Krepi 0.1 F00/T02', at(12, { status: 'waiting', state: 'blocked', waitingFor: 'permission', link: 'session_01permission' }));
   const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
+  const questioning = session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' }));
   const sessions = [
     session('Krepi 0.1', at(50, { ...idle, link: null })), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
     session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行；看 $PATH 与 $HOME', at(200, { ...idle, link: null })),
     session('整理笔记', at(20, { state: 'blocked', account: '账号 2' })),
-    session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' })),
+    questioning,
   ];
-  return { asking, working, sessions };
+  return { asking, working, sessions, questions: [{ session: questioning.id, at: ago(95), items: asks }] };
 };
 type Parts = Extract<SessionsTopic, { state: 'ok' }>;
-const read = (more: Partial<Parts> = {}): Parts => ({
-  state: 'ok', sessions: sample().sessions, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })),
+const read = (more: Partial<Parts> = {}, { sessions, questions } = sample()): Parts => ({
+  state: 'ok', sessions, questions, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })),
   heavy: {
     ...topic.heavy!, held: topic.heavy!.held.map((x, i) => ({ ...x, since: ago(14 - 9 * i) })), queue: topic.heavy!.queue.map(x => ({ ...x, since: ago(5) })),
   },
@@ -58,6 +59,11 @@ for (const theme of ['light', 'dark'] as const) {
     const link = yours(page).nth(2).getByRole('link', { name: /^在 App 打开/ });
     await expect(link).toHaveAttribute('href', 'https://claude.ai/code/session_01permission');
     await expect(link).toHaveAttribute('target', '_blank');
+    // The question it asks stands there to be read, every part of it, and the tap still leads to the app.
+    await expect(yours(page).nth(0).locator('[data-cell="asks"]')).toContainText('用哪个账号？');
+    await expect(yours(page).nth(0).locator('[data-cell="asks"] li')).toHaveCount(4);
+    await expect(yours(page).nth(0).locator('[data-cell="asks"]').locator('button, input, a')).toHaveCount(0);
+    await expect(yours(page).nth(1).locator('[data-cell="asks"]')).toHaveCount(0);
     // Every part of the card but the task's number, which leads to the task's page.
     const card = (await yours(page).nth(2).boundingBox())!;
     const hit = await page.evaluate(`document.elementFromPoint(${card.x + card.width - 12}, ${card.y + 14}).closest('a')?.getAttribute('href')`);
@@ -128,7 +134,7 @@ test('what was not read is said', async ({ page }) => {
   await say(5, read({ sessions: [], accounts: [] }));
   await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
   // Its last report is 30 minutes old: the sessions stay as they were then, and the usage is no reading any more.
-  await say(6, { state: 'silent', last, accounts: some, heavy, sessions });
+  await say(6, { state: 'silent', last, accounts: some, heavy, sessions, questions: [] });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
   await expect(yours(page)).toHaveCount(3);
   await expect(page.locator('[data-account="账号 1"]')).toContainText('没有读数');

@@ -1,7 +1,7 @@
 // The topic `sessions` of the live channel as the server gives it (koine/0.4/A03/T00), over the ledger of
 // tests/fixtures/board/sample.ts: each way a session can stand and each reason to wait at least once. Invented.
 
-import type { AccountReading, SessionReading, SessionsTopic } from '../../../src/board/sessions.ts';
+import type { AccountReading, Asked, SessionReading, SessionsTopic } from '../../../src/board/sessions.ts';
 
 const LINK = 'session_01';
 let n = 0;
@@ -24,6 +24,15 @@ export const accounts: AccountReading[] = [
   { name: '账号 4', read: 'ok', week: null, resets: null, usageAt: null, usageWhy: 'expired' }, // no reading of its usage
 ];
 
+/** Two questions asked at once: one with a choice of one, one with a choice of several. */
+export const asks: Asked[] = [
+  {
+    question: '实证要开一个测试会话，用哪个账号？\n测试完就停掉它。', multi: false,
+    options: [{ label: '账号 4（推荐）', description: '这一周用得最少。' }, { label: '先不开', description: '这一条留到下一批。' }],
+  },
+  { question: '哪些事要通知你？', multi: true, options: [{ label: '等你批准', description: '' }, { label: '检查失败', description: '只在合并队列里的。' }] },
+];
+
 export const topic: Extract<SessionsTopic, { state: 'ok' }> = {
   state: 'ok',
   accounts,
@@ -42,6 +51,7 @@ export const topic: Extract<SessionsTopic, { state: 'ok' }> = {
     session('repository-90', { ...prompt('input', '2026-12-24T10:00:00Z'), account: '账号 4', link: null }),
     session('整理笔记', { status: 'none', state: null, since: null, account: '账号 4' }),
   ],
+  questions: [],
   heavy: {
     slots: 3, short: 1, pressure: 2, swapMiB: 4949,
     held: [{ slot: '1', project: 'kosmo', since: '2026-12-24T11:45:00Z' }, { slot: 's1', project: null, since: '2026-12-24T11:59:00Z' }],
