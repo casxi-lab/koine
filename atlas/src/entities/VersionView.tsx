@@ -1,5 +1,5 @@
-// Entity page for kind 'version' (版本): phase, theme, contents, gate, burn-up, checkpoints,
-// milestones, active and blocked tasks, target-scope items, relations, findings and recent changes
+// Entity page for kind 'version' (版本): phase, theme, tasks in progress, milestones, stage gate, contents,
+// burn-up, checkpoints, target-scope items, relations, findings and recent changes
 // (src/views/overview/VersionPage.tsx).
 
 import { VersionPage } from '@/views/overview/VersionPage';

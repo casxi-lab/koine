@@ -1,0 +1,151 @@
+crate	target	tests_before	tests_after	ignored_before	ignored_after	result
+kosmo_backend_display	unittests src/lib.rs	21	21	0	0	相同
+kosmo_backend_display	tests/conformance.rs	55	55	0	0	相同
+kosmo_backend_display	tests/d3_headless_server.rs	11	11	0	0	相同
+kosmo_backend_headless	unittests src/lib.rs	3	3	0	0	相同
+kosmo_backend_headless	tests/accessibility.rs	9	9	0	0	相同
+kosmo_backend_headless	tests/call_relations.rs	0	0	0	0	相同
+kosmo_backend_headless	tests/clipboard.rs	8	8	0	0	相同
+kosmo_backend_headless	tests/conformance.rs	54	54	0	0	相同
+kosmo_backend_headless	tests/focus_nav_vm.rs	9	9	1	1	相同
+kosmo_backend_headless	tests/frozen.rs	2	2	0	0	相同
+kosmo_backend_headless	tests/headless.rs	13	13	0	0	相同
+kosmo_backend_headless	tests/hooks.rs	2	2	0	0	相同
+kosmo_backend_headless	tests/runner.rs	17	17	0	0	相同
+kosmo_backend_headless	tests/scripts_extended.rs	6	6	0	0	相同
+kosmo_backend_headless	tests/shell.rs	6	6	0	0	相同
+kosmo_client	unittests src/lib.rs	21	21	0	0	相同
+kosmo_client	tests/d1_transport_conformance.rs	22	22	0	0	相同
+kosmo_client	tests/d2_headless_server.rs	16	16	0	0	相同
+kosmo_client	tests/d3_shell_extension.rs	3	3	0	0	相同
+kosmo_controls	unittests src/lib.rs	0	0	0	0	相同
+kosmo_controls	tests/accessibility.rs	13	13	0	0	相同
+kosmo_controls	tests/command_palette.rs	5	5	0	0	相同
+kosmo_controls	tests/golden.rs	45	45	2	2	相同
+kosmo_controls	tests/matrix.rs	2	2	0	0	相同
+kosmo_controls	tests/menus_dialogs.rs	7	7	0	0	相同
+kosmo_controls	tests/round.rs	3	3	0	0	相同
+kosmo_controls	tests/text_input.rs	6	6	0	0	相同
+kosmo_controls	tests/values.rs	12	12	0	0	相同
+kosmo_jobs	unittests src/lib.rs	37	37	0	0	相同
+kosmo_jobs	tests/bounded_orders.rs	1	1	0	0	相同
+kosmo_jobs	tests/bounds.rs	2	2	0	0	相同
+kosmo_jobs	tests/host_stub.rs	10	10	0	0	相同
+kosmo_jobs	tests/late_and_early_results.rs	2	2	0	0	相同
+kosmo_jobs	tests/session_cancel.rs	2	2	0	0	相同
+kosmo_jobs	tests/shell.rs	5	5	0	0	相同
+kosmo_jobs	tests/terminal_states.rs	9	9	0	0	相同
+kosmo_math_controls	unittests src/lib.rs	1	1	0	0	相同
+kosmo_math_controls	tests/accessibility.rs	4	4	0	0	相同
+kosmo_math_controls	tests/commands.rs	6	6	0	0	相同
+kosmo_math_controls	tests/drawing.rs	5	5	0	0	相同
+kosmo_math_controls	tests/golden.rs	15	15	2	2	相同
+kosmo_math_controls	tests/incomplete_inputs.rs	11	11	0	0	相同
+kosmo_math_controls	tests/key_map.rs	4	4	0	0	相同
+kosmo_math_controls	tests/result_view.rs	10	10	0	0	相同
+kosmo_math_kalyx	unittests src/lib.rs	61	61	0	0	相同
+kosmo_math_kalyx	tests/bounded_display.rs	4	4	0	0	相同
+kosmo_math_kalyx	tests/complete_inputs.rs	6	6	0	0	相同
+kosmo_math_kalyx	tests/derivative_by_structure.rs	1	1	0	0	相同
+kosmo_math_kalyx	tests/displayed_errors.rs	5	5	0	0	相同
+kosmo_math_kalyx	tests/displayed_states.rs	2	2	0	0	相同
+kosmo_math_kalyx	tests/displayed_values.rs	2	2	0	0	相同
+kosmo_math_kalyx	tests/error_spans.rs	12	12	0	0	相同
+kosmo_math_kalyx	tests/incomplete_inputs.rs	13	13	0	0	相同
+kosmo_math_kalyx	tests/job_backends.rs	2	2	0	0	相同
+kosmo_math_kalyx	tests/job_cancellation.rs	3	3	0	0	相同
+kosmo_math_kalyx	tests/job_deadlines.rs	1	1	0	0	相同
+kosmo_math_kalyx	tests/job_outcomes.rs	6	6	0	0	相同
+kosmo_math_kalyx	tests/job_requests.rs	9	9	0	0	相同
+kosmo_math_kalyx	tests/output_lines.rs	9	9	0	0	相同
+kosmo_math_kalyx	tests/presented_results.rs	8	8	0	0	相同
+kosmo_math_kalyx	tests/random_lines.rs	2	2	0	0	相同
+kosmo_math_kalyx	tests/read_back.rs	8	8	0	0	相同
+kosmo_math_kalyx	tests/replay.rs	8	8	1	1	相同
+kosmo_math_kalyx	tests/stale_results.rs	2	2	0	0	相同
+kosmo_math_kalyx	tests/template_lines.rs	5	5	0	0	相同
+kosmo_math_kalyx	tests/typed_lines.rs	9	9	0	0	相同
+kosmo_math_layout	unittests src/lib.rs	69	69	0	0	相同
+kosmo_math_layout	tests/golden.rs	56	56	2	2	相同
+kosmo_math_layout	tests/math_queries.rs	25	25	0	0	相同
+kosmo_math_layout	tests/math_relayout.rs	12	12	0	0	相同
+kosmo_math_model	unittests src/lib.rs	194	194	0	0	相同
+kosmo_math_model	tests/bounded_lines.rs	4	4	0	0	相同
+kosmo_math_model	tests/character_grids.rs	5	5	0	0	相同
+kosmo_math_model	tests/incomplete_inputs.rs	14	14	0	0	相同
+kosmo_math_model	tests/limits.rs	2	2	0	0	相同
+kosmo_math_model	tests/operation_trees.rs	5	5	0	0	相同
+kosmo_math_model	tests/operations.rs	52	52	0	0	相同
+kosmo_math_model	tests/presentation_tree.rs	17	17	0	0	相同
+kosmo_math_model	tests/random_sequences.rs	1	1	0	0	相同
+kosmo_math_model	tests/results.rs	4	4	0	0	相同
+kosmo_math_model	tests/templates.rs	4	4	0	0	相同
+kosmo_math_model	tests/tokens.rs	5	5	0	0	相同
+kosmo_math_model	tests/versions.rs	5	5	0	0	相同
+kosmo_platform	unittests src/lib.rs	12	12	0	0	相同
+kosmo_render	unittests src/lib.rs	40	40	0	0	相同
+kosmo_render	tests/bounds.rs	2	2	0	0	相同
+kosmo_render	tests/golden.rs	20	20	2	2	相同
+kosmo_render	tests/groups.rs	1	1	0	0	相同
+kosmo_render	tests/partial_redraw.rs	7	7	0	0	相同
+kosmo_render	tests/reference_scenes.rs	7	7	0	0	相同
+kosmo_render	tests/render_errors.rs	5	5	0	0	相同
+kosmo_render	tests/repeatable.rs	2	2	0	0	相同
+kosmo_render	tests/strokes.rs	2	2	0	0	相同
+kosmo_scratchpad	unittests src/lib.rs	37	37	0	0	相同
+kosmo_scratchpad	tests/group_orders.rs	1	1	0	0	相同
+kosmo_scratchpad	tests/history.rs	14	14	0	0	相同
+kosmo_scratchpad	tests/memory_only.rs	1	1	0	0	相同
+kosmo_scratchpad	tests/resubmitted_input.rs	5	5	0	0	相同
+kosmo_scratchpad	tests/reuse.rs	8	8	0	0	相同
+kosmo_scratchpad	tests/undo.rs	6	6	0	0	相同
+kosmo_scratchpad	tests/with_kalyx.rs	3	3	0	0	相同
+kosmo_sdk	unittests src/lib.rs	0	0	0	0	相同
+kosmo_sdk	tests/client_frame_scheduling.rs	4	4	0	0	相同
+kosmo_sdk	tests/frame_clock_dual_backend.rs	11	11	0	0	相同
+kosmo_testkit	unittests src/lib.rs	22	22	0	0	相同
+kosmo_testkit	tests/script_files.rs	2	2	0	0	相同
+kosmo_text	unittests src/lib.rs	59	59	0	0	相同
+kosmo_text	tests/coverage.rs	5	5	0	0	相同
+kosmo_text	tests/determinism.rs	3	3	0	0	相同
+kosmo_text	tests/golden.rs	21	21	2	2	相同
+kosmo_text	tests/layout_counts.rs	0	0	0	0	相同
+kosmo_text	tests/line_breaking.rs	13	13	0	0	相同
+kosmo_text	tests/math_cache.rs	2	2	0	0	相同
+kosmo_text	tests/math_font.rs	9	9	0	0	相同
+kosmo_text	tests/shaping.rs	22	22	0	0	相同
+kosmo_text	tests/text_seams.rs	4	4	0	0	相同
+kosmo_ui	unittests src/lib.rs	274	274	0	0	相同
+kosmo_ui	tests/dispatch.rs	8	8	0	0	相同
+kosmo_ui	tests/event_script.rs	1	1	0	0	相同
+kosmo_ui	tests/focus_nav.rs	8	8	0	0	相同
+kosmo_ui	tests/frame_clock.rs	9	9	0	0	相同
+kosmo_ui	tests/golden.rs	39	39	2	2	相同
+kosmo_ui	tests/key_map.rs	15	15	0	0	相同
+kosmo_ui	tests/layout_visits.rs	1	1	0	0	相同
+kosmo_ui	tests/measured_leaf.rs	18	18	0	0	相同
+kosmo_ui	tests/menu_model.rs	11	11	1	1	相同
+kosmo_ui	tests/palette_model.rs	9	9	0	0	相同
+kosmo_ui	tests/result_slot.rs	11	11	0	0	相同
+kosmo_ui	tests/scroll.rs	6	6	0	0	相同
+kosmo_ui	tests/template_undo.rs	4	4	0	0	相同
+kosmo_ui	tests/text_model.rs	22	22	0	0	相同
+kosmo_ui	tests/two_level_focus_exhaustive.rs	2	2	1	1	相同
+kosmo_ui	tests/undo_sequences.rs	9	9	0	0	相同
+kosmo_backend_display	documentation tests	0	0	0	0	相同
+kosmo_backend_headless	documentation tests	1	1	0	0	相同
+kosmo_client	documentation tests	0	0	0	0	相同
+kosmo_controls	documentation tests	13	13	0	0	相同
+kosmo_jobs	documentation tests	8	8	0	0	相同
+kosmo_math_controls	documentation tests	5	5	0	0	相同
+kosmo_math_kalyx	documentation tests	7	7	0	0	相同
+kosmo_math_layout	documentation tests	1	1	0	0	相同
+kosmo_math_model	documentation tests	15	15	0	0	相同
+kosmo_platform	documentation tests	2	2	0	0	相同
+kosmo_render	documentation tests	7	7	0	0	相同
+kosmo_scratchpad	documentation tests	1	1	0	0	相同
+kosmo_sdk	documentation tests	1	1	0	0	相同
+kosmo_testkit	documentation tests	6	6	1	1	相同
+kosmo_text	documentation tests	6	6	0	0	相同
+kosmo_ui	documentation tests	7	7	0	0	相同
+kosmo_ui	documentation tests, second block	4	4	0	0	相同

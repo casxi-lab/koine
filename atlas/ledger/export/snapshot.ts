@@ -26,6 +26,10 @@
 //   switched project's milestone and task tables from that T56, the claims and the events, its head then
 //   carrying DERIVED_MARK, koine/0.3/A05/T06 D3), written only when its head says that the ledger
 //   generated it and it is not authoritative.
+// None of these files of a project's current stage is written while the ledger holds the rows of another stage's page
+// (koine/0.4/A05/T01, 0.3's DD-368): the mirror imports a page that changed stage at its merge, and the stage above may
+// still be the one it left, so the next stage's rows went into the directory of the stage left, over its last content.
+// Only of a project not switched: once it is, nothing is imported.
 // The columns of each table and their order are those of T56–T61 in the metadata.md the agent read
 // on main (inventory row 70: no second list of columns); the constants below are only the columns
 // the export knows how to fill. A column of main it does not know leaves that table unwritten, with
@@ -35,6 +39,7 @@
 // `until`), else the set wait, else `not-in-slot` (then BLOCKED). The `next` of T58 skips the numbers the agent
 // handed to sessions and no event names yet (review L2; injected as `taken`).
 
+import { genesisFacts } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
 import { byCodePoint, groupOfEvent, slotsOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
@@ -260,6 +265,20 @@ function findingsRows(view: ExportView, project: string, input: FindingsInput): 
   return [...rows].map(r => ({ ...r }) as Row).sort((a, b) => byNumber(String(a.id ?? ''), String(b.id ?? '')));
 }
 
+/**
+ * The stage each project's page was last imported for: that of its milestone rows, the last one written (a page's new
+ * rows come before those it no longer has are removed). No other row tells: a closed stage's findings are imported too,
+ * and a split stage's task rows are on its milestones' pages.
+ */
+function importedStages(spec: LedgerSpec, events: readonly LedgerEvent[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [project, facts] of genesisFacts(spec, events)) {
+    const rows = [...facts.values()].filter(f => f.fact === 'milestone.row');
+    if (rows.length > 0) out.set(project, rows.reduce((a, b) => (b.seq > a.seq ? b : a)).key.split('/')[1]);
+  }
+  return out;
+}
+
 /** Every snapshot file of the projection's main group (`events`: the exported events in seq order, for the findings projection). */
 export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, view: ExportView, events: readonly LedgerEvent[] = []): SnapshotResult {
   const g = p.groups.main;
@@ -269,6 +288,7 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
   // The project of an event by seq, for a shared prefix's segments (built only when one is leased).
   let bySeq: Map<number, string> | undefined;
   const projectAt = (seq: number) => (bySeq ??= new Map(events.map(ev => [ev.seq, ev.project]))).get(seq);
+  let imported: Map<string, string> | undefined;
   for (const [project, stage] of view.stages) stages.set(project, new Set([stage]));
   for (const id of Object.keys(g.tasks)) {
     const [project, stage] = id.split('/');
@@ -278,6 +298,13 @@ export function snapshotFiles(spec: LedgerSpec, p: Projection, extras: Extras, v
   for (const project of [...stages.keys()].sort(byCodePoint)) {
     for (const stage of [...stages.get(project)!].sort(byCodePoint)) {
       const dir = `snapshot/${project}-${stage}`;
+      if (view.stages.get(project) === stage && own(g.cutovers, project)?.state !== 'cutover') {
+        const read = (imported ??= importedStages(spec, events)).get(project) ?? stage;
+        if (read !== stage) {
+          notes.push(`${dir}: the ledger holds the rows of ${project}'s ${read} page, not of its current stage's; not written`);
+          continue;
+        }
+      }
       const tables = new Map<string, string>();
       const put = (name: string, type: SnapshotType, rows: Row[]) => {
         const text = table(view, type, rows, notes, `${dir}/${name}`);

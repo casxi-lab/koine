@@ -1,54 +1,37 @@
 // Milestone cards (version and project pages): stream/number, title, work state, task progress
-// (bar + "n/m"), the tasks in an active slot or blocked, and the close condition on hover. The whole
-// card opens the milestone page; the task chips inside it are their own links.
+// (bar + "n/m"), a dot for each task (src/board/dots.ts), and the close condition on hover. The whole
+// card opens the milestone page; with a mouse the dots are links of their own.
 //
-// With an as-of day the state comes from the milestone's status history and the counts from its
-// tasks' histories (src/data/asof.ts).
+// The states are the ledger's as they are now (states.ts). With an as-of day the state comes from the
+// milestone's status history and the counts from its tasks' histories (src/data/asof.ts).
 
-import type { Day, Milestone, StatusCounts, Task, Work } from '@shared/model';
+import type { Day, EntityId, Milestone, StatusCounts, Task, Work } from '@shared/model';
 import { ProgressBar } from '@/components/ProgressBar';
+import { RichTitle } from '@/components/RichTitle';
 import { StatusBadge } from '@/components/StatusBadge';
-import { entityHref, useAtlas, type Atlas } from '@/data';
+import { TaskDots } from '@/components/TaskMark';
+import type { Dot } from '@/board/dots';
+import { entityHref, type Atlas } from '@/data';
 import { countsOfTasksAt, statusAt } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { mdToPlain } from '@/lib/format';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { RichTitle } from '@/components/RichTitle';
-import { AtChip, shortWorkId } from './SlotList';
+import { shortWorkId } from './SlotList';
+import { dotsAt, useStates } from './states';
 
 export interface MilestoneState {
   milestone: Milestone;
   work: Work;
   counts?: StatusCounts;
-  tasks: Task[];
-  active: Task[];
-  blocked: Task[];
-  /** Work state of each task at the point. */
-  workOf: Map<string, Work | undefined>;
+  dots: Dot[];
 }
 
-export function milestoneState(atlas: Atlas, m: Milestone, asOf: Day | undefined): MilestoneState {
-  const tasks = m.tasks.map(id => atlas.getAs(id, 'task')).filter((t): t is Task => !!t);
-  if (!asOf) {
-    return {
-      milestone: m, work: m.work, counts: m.counts, tasks,
-      active: tasks.filter(t => t.active && t.work !== 'BLOCKED'),
-      blocked: tasks.filter(t => t.work === 'BLOCKED'),
-      workOf: new Map(tasks.map(t => [t.id, t.work])),
-    };
-  }
+function pointOf(atlas: Atlas, m: Milestone, asOf: Day | undefined): Omit<MilestoneState, 'dots'> {
+  if (!asOf) return { milestone: m, work: m.work, counts: m.counts };
   const st = statusAt(m, asOf);
-  const at = (t: Task) => statusAt(t, asOf);
-  return {
-    milestone: m,
-    work: st?.exists && st.work ? st.work : 'PLANNED',
-    counts: countsOfTasksAt(tasks, asOf),
-    tasks,
-    active: tasks.filter(t => at(t)?.work === 'IN PROGRESS'),
-    blocked: tasks.filter(t => at(t)?.work === 'BLOCKED'),
-    workOf: new Map(tasks.map(t => [t.id, at(t)?.exists ? at(t)?.work : undefined])),
-  };
+  const tasks = m.tasks.map(id => atlas.getAs(id, 'task')).filter((t): t is Task => !!t);
+  return { milestone: m, work: st?.exists && st.work ? st.work : 'PLANNED', counts: countsOfTasksAt(tasks, asOf) };
 }
 
 /** 成果 without the title it usually starts with ("对象表的规格与精化；…" → "…"). */
@@ -63,7 +46,6 @@ function outcomeRest(m: Milestone): string {
 export function MilestoneCard({ state: s, className }: { state: MilestoneState; className?: string }) {
   const m = s.milestone;
   const label = shortWorkId(m.id);
-  const flagged = [...s.active, ...s.blocked];
   return (
     <div
       className={cn(
@@ -95,16 +77,9 @@ export function MilestoneCard({ state: s, className }: { state: MilestoneState; 
         {s.counts && s.counts.total > 0 ? (
           <ProgressBar counts={s.counts} size="sm" labelClassName="text-[11px]" />
         ) : (
-          <span className="text-[11px] text-ink-3">{s.tasks.length} 个任务</span>
+          <span className="text-[11px] text-ink-3">{m.tasks.length} 个任务</span>
         )}
-        {flagged.length > 0 && (
-          <div className="relative z-10 flex min-w-0 flex-wrap items-center gap-1">
-            {flagged.slice(0, 4).map(t => (
-              <AtChip key={t.id} id={t.id} work={s.workOf.get(t.id)} label={shortWorkId(t.id).split('/').pop()} />
-            ))}
-            {flagged.length > 4 && <span className="text-[11px] text-ink-3">等 {flagged.length} 项</span>}
-          </div>
-        )}
+        <TaskDots dots={s.dots} />
       </div>
     </div>
   );
@@ -123,13 +98,14 @@ export function MilestoneGrid({ states, className }: { states: MilestoneState[];
   );
 }
 
-export function useMilestoneStates(ids: string[], asOf: Day | undefined): MilestoneState[] {
-  const atlas = useAtlas();
+/** The states of these milestones; the caller is drawn again when the ledger moves. */
+export function useMilestoneStates(ids: readonly EntityId[]): MilestoneState[] {
+  const { atlas, asOf, live, at } = useStates();
   return useMemo(
     () => ids
-      .map(id => atlas.getAs(id, 'milestone'))
+      .map(id => at.getAs(id, 'milestone'))
       .filter((m): m is Milestone => !!m)
-      .map(m => milestoneState(atlas, m, asOf)),
-    [atlas, ids, asOf],
+      .map(m => ({ ...pointOf(at, m, asOf), dots: dotsAt({ atlas, asOf, live }, m.tasks) })),
+    [ids, atlas, asOf, live, at],
   );
 }
