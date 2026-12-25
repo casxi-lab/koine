@@ -1,4 +1,5 @@
-# koine/0.4/A00/T02 的探测：被杀的 git 留下的锁（DD-569），两例在修复前失败、修复后通过。作业照抄 check.yml 的 deploy。只在探测分支上，不合并。
+# koine/0.4/A00/T02 的探测：线上头两次增量的“记录”一段用了 31 与 53 秒，看是磁盘缓存冷、机器忙，还是两样都有（D3 的分析）。
+# 只在探测分支上，不合并。脚本 .github/probe/cold.ts 复制进所读提交的 atlas/ci/ 再跑。
 name: a00-t02-probe
 
 on:
@@ -10,118 +11,64 @@ defaults:
     shell: bash
 
 jobs:
-  deploy:
-    name: the locks of a killed git, before the fix and after it
+  cold:
+    name: ${{ matrix.mode }}, burners ${{ matrix.burners }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    timeout-minutes: 60
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [warm, cold]
+        burners: [0, 12]
     env:
-      PYTHONDONTWRITEBYTECODE: "1"
-    # 同 vitest 一作业的 service 容器（镜像摘要、环境变量、端口与健康检查相同）。
-    services:
-      postgres:
-        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-        env:
-          POSTGRES_PASSWORD: atlas-ci-test-only
-          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
-        ports:
-          - 5432/tcp
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 60
+      ATLAS: 76e2ef69d683462dea777cff696998d6a3d41c57
     steps:
-      - name: 作业开始
-        run: |
-          date -u +%s > "$RUNNER_TEMP/job-start"
-          echo "作业开始 $(date -u +%FT%TZ)；nproc $(nproc)"
-
-      - name: 检出所读的提交及其历史
+      - name: 检出探测分支
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: a698ea3e5488c4c4ccb3047842a1827c018c78ae
           fetch-depth: 0
           persist-credentials: false
 
-      - name: 计时的函数
-        run: |
-          cat > "$RUNNER_TEMP/timed.sh" <<'EOF'
-          timed() {
-            local name=$1; shift
-            local t0 t1 rc=0
-            t0=$(date -u +%s)
-            echo "[$name] 开始 $(date -u -d @"$t0" +%FT%TZ)"
-            "$@" || rc=$?
-            t1=$(date -u +%s)
-            echo "[$name] 结束 $(date -u -d @"$t1" +%FT%TZ) 秒数 $((t1 - t0)) 退出码 $rc"
-            echo "$name $((t1 - t0)) $rc" >> "$RUNNER_TEMP/timings.txt"
-            return "$rc"
-          }
-          EOF
-
-      # atlas/deploy 的测试：Python 标准库加锁定文件的驱动。
-      - name: 装 Python 3.14
-        id: python
-        if: ${{ !cancelled() }}
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          python-version: "3.14"
+          node-version: 24
 
-      - name: 按锁定文件装台账的驱动
-        id: driver
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
-        working-directory: atlas/deploy
+      - name: 换到要量的抽取器，装依赖，备好要读的仓库
         run: |
-          . "$RUNNER_TEMP/timed.sh"
-          timed driver python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir \
-            --target .pydeps -r requirements.txt
+          git worktree add --quiet --detach "$RUNNER_TEMP/at" "$ATLAS"
+          cp .github/probe/cold.ts "$RUNNER_TEMP/at/atlas/ci/cold.ts"
+          cd "$RUNNER_TEMP/at/atlas"
+          npm ci --ignore-scripts --no-audit --no-fund
+          keys=$(npx tsx -e 'import { PUBLIC_REPOS } from "./extractor/lib/repos.ts"; console.log(PUBLIC_REPOS.join(" "));')
+          test -n "$keys"
+          mkdir "$RUNNER_TEMP/repos"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in $keys; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
 
-      # 同 vitest 一作业的这一步。
-      - name: 台账测试的 PostgreSQL
-        id: postgres
-        if: ${{ !cancelled() && steps.driver.outcome == 'success' }}
-        working-directory: atlas/deploy
+      - name: 逐步读
         env:
-          PG_ID: ${{ job.services.postgres.id }}
-          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+          MODE: ${{ matrix.mode }}
+          BURNERS: ${{ matrix.burners }}
         run: |
-          . "$RUNNER_TEMP/timed.sh"
-          settings() {
-            docker exec "$PG_ID" psql -U postgres -v ON_ERROR_STOP=1 -q \
-              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET full_page_writes = off" \
-              -c "ALTER SYSTEM SET synchronous_commit = local" \
-              -c "ALTER SYSTEM SET synchronous_standby_names = 'atlas_test_none'" -c "SELECT pg_reload_conf()"
-            for _ in $(seq 30); do
-              [ "$(docker exec "$PG_ID" psql -U postgres -tAc 'SHOW synchronous_standby_names')" = atlas_test_none ] && return 0
-              sleep 1
-            done
-            echo "设置没有生效"; return 1
-          }
-          timed pg-settings settings
-          mkdir -m 700 "$RUNNER_TEMP/pg"
-          printf 'host=127.0.0.1 port=%s dbname=postgres user=postgres sslmode=disable\n' "$PG_PORT" > "$RUNNER_TEMP/pg/conninfo"
-          ( umask 077; printf 'atlas-ci-test-only\n' > "$RUNNER_TEMP/pg/password" )
-          export ATLAS_LEDGER_TEST_PG="$RUNNER_TEMP/pg/conninfo" ATLAS_LEDGER_TEST_PG_PASSWORD="$RUNNER_TEMP/pg/password"
-          echo "ATLAS_LEDGER_TEST_PG=$ATLAS_LEDGER_TEST_PG" >> "$GITHUB_ENV"
-          echo "ATLAS_LEDGER_TEST_PG_PASSWORD=$ATLAS_LEDGER_TEST_PG_PASSWORD" >> "$GITHUB_ENV"
-          PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 pgtemp.py check --settings
+          export CASXI_REPOS="$RUNNER_TEMP/repos"
+          for _ in $(seq "$BURNERS"); do (while :; do :; done) & done
+          cd "$RUNNER_TEMP/at/atlas"
+          nproc; free -m
+          nice -n 10 npx tsx --max-old-space-size=2304 ci/cold.ts "$ATLAS" 13 "$MODE" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/rows.tsv"
+          kill $(jobs -p) 2>/dev/null || true
 
-      - name: atlas/deploy 的服务器与推送程序测试
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
-        working-directory: atlas/deploy
-        run: |
-          . "$RUNNER_TEMP/timed.sh"
-          t() { PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 -m unittest -v -k after_one_that_was_killed tests.test_resident; }
-          git checkout -q 51489cba33bf8cb0c388852f4fc6f3ee292ddc7d -- atlas_pusher/pusher.py
-          if t > "$RUNNER_TEMP/before.txt" 2>&1; then cat "$RUNNER_TEMP/before.txt"; echo "修复前通过了，不该通过"; exit 1; fi
-          cat "$RUNNER_TEMP/before.txt"; grep -F 'Ran 2 tests' "$RUNNER_TEMP/before.txt"; grep -F 'FAILED (errors=2)' "$RUNNER_TEMP/before.txt"
-          git checkout -q a698ea3e5488c4c4ccb3047842a1827c018c78ae -- atlas_pusher/pusher.py; t
-
-      - name: 各段的秒数
-        if: ${{ always() }}
-        run: |
-          cat "$RUNNER_TEMP/timings.txt" 2>/dev/null || true
-          s=$(cat "$RUNNER_TEMP/job-start"); echo "作业到此 $(( $(date -u +%s) - s )) 秒"
-
+      - name: 上传
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cold-${{ matrix.mode }}-${{ matrix.burners }}
+          path: |
+            ${{ runner.temp }}/rows.tsv
+            ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 14
