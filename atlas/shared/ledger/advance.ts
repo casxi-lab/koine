@@ -1,0 +1,308 @@
+// Moving a task on by one step (koine/0.4/A01/T01 D2): what can be done now, what stands in the way, and the full text
+// for the session that will do it. Pure functions, without I/O. The step itself is next.ts's alone; here its rules are
+// only taken apart, one condition for each, with the same exported functions over the same inputs, so that the page can
+// say what holds and what does not. tests/ledger/advance.test.ts holds the two together: the first condition that fails
+// is the step's reason, and none fails exactly where a task can be started, its next batch opened or it closed.
+//
+// The task page shows it now; the signed buttons and the dispatcher are to use the same functions. The ledger agent does
+// not import this file (ledger/agent/main.ts, and what ledger/agent/bundle.mjs bundles from it), so a change here needs
+// no new installation of the agent.
+
+import {
+  BATCH_KINDS, blocks, budgetText, budgetUsed, currentBatch, inFlightOf, keyText, READING, readBudget, recordsOf, REVIEW_PHASES, reviewLimit,
+  type LedgerFacts, type NextResult, type PlanStage, type PlanTask, type Reading, type Step, type StepKind,
+} from './next.ts';
+
+/** What can be done: to start the task, open its next batch, close it, write its stop record, or check the stage gate. */
+export type Action = 'start' | 'open-batch' | 'close' | 'write-stop' | 'gate';
+
+const ACTION: Partial<Record<StepKind, Action>> = {
+  start: 'start', 'start-reserved': 'start', 'open-batch': 'open-batch', close: 'close', 'write-stop': 'write-stop',
+};
+/** The steps of rule 1: the task is over, or its close waits to be judged. */
+const OVER: readonly StepKind[] = ['complete', 'cancelled', 'close-pending'];
+
+export type ConditionKey =
+  | 'decisions'   // no open decision names the task
+  | 'free'        // not paused, not stopped, no wait that blocks
+  | 'rounds'      // the batch's review is within its limit
+  | 'record'      // no batch in flight, no claim to be judged
+  | 'budget'      // budget left
+  | 'checks'      // not two batches in a row without a criterion
+  | 'deps'        // every dependency closed
+  | 'slot'        // in an active slot
+  | 'effective'   // every criterion effective
+  | 'read';       // what the step rests on could be read (listed only when it could not)
+
+/** One condition of the step, and what it rests on. */
+export interface Condition {
+  key: ConditionKey;
+  holds: boolean;
+  /** The decisions, the tasks, the criteria or the paths of the records it rests on; of `free`, what the wait is on. */
+  on: string[];
+  /** free: `paused`, `stopped`, or the reason of a wait, which may be one that does not block. */
+  reason?: string;
+  until?: string | null;
+  /** rounds, record: the batch in flight, else the next one (rounds) or the last recorded (record). */
+  batch?: number | null;
+  /** rounds: the round the batch in flight is in; null: no batch is. */
+  round?: number | null;
+  /** record: the claims not judged yet. */
+  pending?: string[];
+  /** rounds, budget: the most there may be; undefined: none is written. */
+  limit?: number;
+  /** budget: what the records have used; undefined: they do not say. */
+  used?: number;
+  /** checks: the batches in a row without a criterion. */
+  misses?: number;
+  /** slot: the place in the queue; among the runnable tasks, where the step gives it; N; `idle`: a reserved row that no finding names. */
+  queue?: number | null;
+  rank?: number | null;
+  slots?: number;
+  idle?: boolean;
+}
+
+export interface Advance {
+  /** As nextSteps gives it: with the batch and its criteria (open-batch), the item of TS-07 (write-stop), what is missing. */
+  step: Step;
+  /** What can be done now; null: nothing. */
+  action: Action | null;
+  /** The conditions that apply to the step, in the order of the rules; none for a task that is over. */
+  conditions: Condition[];
+}
+
+/** What can be done of `id` in its stage; undefined for a task the stage's plan does not have. `next`: of the same plan and facts. */
+export function advanceOf(plan: PlanStage, facts: LedgerFacts, next: NextResult, id: string, reading: Reading = READING): Advance | undefined {
+  const t = plan.tasks.find(x => x.id === id);
+  const step = next.tasks.get(id)?.step;
+  if (!t || !step) return undefined;
+  return {
+    step,
+    action: step.kind === 'complete' && next.gate ? 'gate' : ACTION[step.kind] ?? null,
+    conditions: OVER.includes(step.kind) ? [] : conditionsOf(plan, facts, next, t, step, reading),
+  };
+}
+
+function conditionsOf(plan: PlanStage, facts: LedgerFacts, next: NextResult, t: PlanTask, step: Step, reading: Reading): Condition[] {
+  const x = facts.task(t.id);
+  const records = recordsOf(plan, t.id, facts);
+  const started = x?.start === 'effective';
+  const left = t.criteria.length === 0 || t.criteria.some(c => !x?.checked.includes(c));
+  const flying = inFlightOf(plan, t.id, x);
+  const at = currentBatch(plan, t.id, x?.batch);
+  const out: Condition[] = [];
+
+  const open = (facts.decisions ?? []).filter(d => d.open && d.tasks.includes(t.id)).map(d => d.id);
+  out.push({ key: 'decisions', holds: open.length === 0, on: open });
+
+  const halted = x?.paused ? 'paused' : x?.stopped ? 'stopped' : undefined;
+  const wait = halted ? null : x?.wait;
+  out.push({
+    key: 'free', holds: !halted && !blocks(reading, wait?.reason), on: wait?.on ? [wait.on] : [],
+    reason: halted ?? wait?.reason, until: halted === 'stopped' ? x?.stopUntil ?? null : wait?.until ?? null,
+  });
+
+  if (started && left) {
+    const batch = flying ? x!.batch : (at ?? 0) + 1;
+    const round = flying ? x!.round : null;
+    const limit = batch === null ? undefined : reviewLimit(plan, t.id, batch, facts);
+    const past = limit !== undefined && round !== null && round > limit && REVIEW_PHASES.includes(x!.phase ?? '');
+    out.push({ key: 'rounds', holds: !past, on: paths(records.findLast(r => r.reviewLimits)), batch, round, limit });
+  }
+
+  // Listed also before the start when a claim waits: a start not judged yet is what holds the task then.
+  const pending = [...(x?.start === 'pending' ? ['start'] : []), ...(x?.pending.length ? ['checked'] : []), ...(x?.claims ?? [])];
+  if (started || pending.length > 0) {
+    out.push({ key: 'record', holds: !flying && pending.length === 0, on: paths(records.at(-1)), batch: flying ? x!.batch : at, pending: [...new Set(pending)].sort() });
+  }
+
+  if (started && left) {
+    const limit = readBudget(t.budget)?.limit;
+    const { used } = budgetUsed(plan, t.id, facts);
+    out.push({ key: 'budget', holds: limit === undefined || used === undefined || used < limit, on: paths(records.findLast(r => r.budgetUsed !== undefined)), limit, used });
+    const last = records.findLast(r => BATCH_KINDS.has(r.kind));
+    const misses = last?.progress ? 0 : last?.unchecked ?? 0;
+    out.push({ key: 'checks', holds: misses < 2, on: paths(last), misses });
+  }
+
+  const missing = t.deps.filter(d => !facts.task(d)?.closed);
+  out.push({ key: 'deps', holds: missing.length === 0, on: missing.length > 0 ? missing : [...t.deps] });
+
+  const slot = next.tasks.get(t.id)!.slot;
+  out.push({ key: 'slot', holds: slot.active, on: [], queue: t.queue ?? null, rank: step.rank ?? null, slots: next.slots.slots, ...(slot.idle ? { idle: true } : {}) });
+
+  if (started && !left) out.push({ key: 'effective', holds: true, on: [...t.criteria] });
+  // Its last record is newer than the plan that was read, or whether its close is claimed could not be told.
+  if (step.kind === 'none') out.push({ key: 'read', holds: false, on: [] });
+  return out;
+}
+
+const paths = (r: { path: string } | undefined): string[] => (r ? [r.path] : []);
+
+// --- the agents ---------------------------------------------------------------------------------
+
+export type Role = 'writers' | 'reviewers' | 'verifiers';
+export const ROLES: readonly Role[] = ['writers', 'reviewers', 'verifiers'];
+export const ROLE_NAME: Readonly<Record<Role, string>> = { writers: '写作', reviewers: '复核', verifiers: '核对' };
+export type Tier = '轻' | '中' | '强';
+const TIERS: readonly Tier[] = ['轻', '中', '强'];
+
+/** How many agents of each role a batch gets, their tiers, and what each of the two is taken from. */
+export interface Crew {
+  agents: Record<Role, number>;
+  tiers: Record<Role, Tier>;
+  basis: { agents: string; tiers: string };
+}
+
+/**
+ * The agents to suggest: as the payload of the task's last `batch.open` (`last`; null: there was one and it could not be
+ * read) says, else what is usual. The usual tiers are those of the highest class of review of the project's plan (koine:
+ * strong for all three; the others: ADR-0084 decision 8), for nothing the machine reads says which class a batch is of.
+ */
+export function defaultCrew(project: string, last?: Readonly<Record<string, unknown>> | null): Crew {
+  const part = (key: string, r: string): unknown => {
+    const v = last?.[key];
+    return isObj(v) ? v[r] : undefined;
+  };
+  const number = (v: unknown) => (typeof v === 'number' ? v : undefined);
+  const count = (r: Role) => number(part('agents', r)), total = number(part('agents', 'total'));
+  const tier = (r: Role) => TIERS.find(t => t === part('tiers', r));
+  const counted = ROLES.some(r => count(r) !== undefined);
+  const usual: Record<Role, Tier> = { writers: '强', reviewers: '强', verifiers: project === 'koine' ? '强' : '中' };
+  const each = <T>(f: (r: Role) => T) => ({ writers: f('writers'), reviewers: f('reviewers'), verifiers: f('verifiers') });
+  // A role a `batch.open` with counts leaves out had no agent, and one without an agent has no tier.
+  const agents = each(r => (counted ? count(r) ?? 0 : 1));
+  const untold = ROLES.filter(r => agents[r] > 0 && !tier(r));
+  const usually = (why?: string) => `一般的取法${why ? `（${why}）` : ''}`;
+  const highest = usually('这一批是哪一级机器读不出，先照最高一级');
+  return {
+    agents,
+    tiers: each(r => tier(r) ?? usual[r]),
+    basis: {
+      agents: counted ? '照上一批' : usually(last === null ? '上一批的人数没有读到' : total !== undefined ? `上一批只写了一共 ${total} 名` : undefined),
+      tiers: !ROLES.some(tier) ? highest : untold.length === 0 ? '照上一批' : `照上一批；${untold.map(r => ROLE_NAME[r]).join('、')}没有写，照${highest}`,
+    },
+  };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** `写作 1 名（强）、复核 1 名（强）、核对 1 名（中）` */
+export const crewText = (c: Crew): string => ROLES.map(r => `${ROLE_NAME[r]} ${c.agents[r]} 名${c.agents[r] > 0 ? `（${c.tiers[r]}）` : ''}`).join('、');
+
+// --- the full text ------------------------------------------------------------------------------
+
+/** What the text needs beside the advance: the plan and the facts it was worked out from, and where they were read. */
+export interface BriefInput {
+  plan: PlanStage;
+  facts: LedgerFacts;
+  task: string;
+  title: string;
+  /** The criteria's full texts by key. */
+  texts: Readonly<Record<string, string>>;
+  /** The path of the stage's plan, and of the page with the task's row (mostly the same). */
+  stagePlan: string;
+  row: string;
+  /** The ledger's last event and the commit of koine's main that were read. */
+  seq: number;
+  commit: string;
+  /** As defaultCrew takes it. */
+  last?: Readonly<Record<string, unknown>> | null;
+}
+
+/** The action in words, as the button has it: `开第 3 批`. */
+export function actionText({ action, step }: Pick<Advance, 'action' | 'step'>): string {
+  switch (action) {
+    case 'start': return step.kind === 'start-reserved' ? '开工（预留行）' : '开工';
+    case 'open-batch': return `开第 ${step.batch} 批`;
+    case 'close': return '关闭任务';
+    case 'write-stop': return '写停止记录';
+    case 'gate': return '核对阶段门';
+    default: return '推进';
+  }
+}
+
+/** Why the task is to stop. */
+export function stopText(step: Step, used?: number, limit?: number): string {
+  if (step.ts07 === 1) return `预算用完了${used !== undefined && limit !== undefined ? `（用了 ${used}，上限 ${limit}）` : ''}，还有判据没有勾`;
+  return step.ts07 === 2 ? '连续两批没有勾判据' : `第 ${step.batch} 批到了第 ${step.round} 轮审查，超过上限 ${step.limit} 轮`;
+}
+
+/** What a wait that does not hold the step up is for. */
+const BESIDE: Readonly<Record<string, string>> = { 'owner-decision': '负责人的决定', 'after-decision': '决定后的收尾', counterpart: '对方答复', merge: '合并', ci: 'CI' };
+
+const SKILL_PART: Readonly<Record<Action, string | undefined>> = { start: '开工记录', 'open-batch': '批次记录', close: '关闭记录', 'write-stop': '停止记录', gate: undefined };
+
+/**
+ * The full text for the session that is to do it, '' when nothing can be done. The same input gives the same text byte for
+ * byte (it is to be signed): it has no time in it. What neither the ledger nor the plan says is listed as something to ask,
+ * never filled in.
+ */
+export function advanceBrief(a: Advance, x: BriefInput): string {
+  const { action, step } = a;
+  if (!action) return '';
+  const { plan, facts } = x;
+  const t = plan.tasks.find(p => p.id === x.task);
+  const records = recordsOf(plan, x.task, facts);
+  const first = records.find(r => r.kind === 'start' || r.kind === 'single'), latest = records.at(-1);
+  const use = budgetUsed(plan, x.task, facts);
+  const checked = facts.task(x.task)?.checked ?? [];
+  const listed = (keys: readonly string[], indent = '') => keys.map(k => `${indent}- ${k}：${x.texts[k] || '数据包里没有这条的原文'}`);
+  const remaining = listed((t?.criteria ?? []).filter(k => !checked.includes(k)), '  ');
+
+  const about = action === 'gate'
+    ? [`- 版本：${plan.project} ${plan.stage}，任务都已关闭`]
+    : [`- 任务：\`${x.task}\` ${x.title}`];
+  const wait = a.conditions.find(c => c.key === 'free' && c.holds && c.reason);
+  const beside = wait ? [`- 台账里另有一条等待，不挡这一步：${BESIDE[wait.reason!] ?? wait.reason}${wait.on[0] ? `（${wait.on[0]}）` : ''}${wait.until ? `，直到：${wait.until}` : ''}`] : [];
+
+  const criteria: string[] = [];
+  if (action === 'start') criteria.push('- 还没有开工记录，批次划分由它写。全部判据：', ...listed(t?.criteria ?? [], '  '));
+  else if (action === 'open-batch') {
+    if (!step.criteria) criteria.push('- 开工记录没有写批次划分，照剩下的判据定：', ...remaining);
+    else criteria.push(...(step.criteria.length > 0 ? listed(step.criteria) : ['- 这一批不勾判据。']));
+  } else if (action === 'write-stop') criteria.push('- 还没有勾的判据：', ...remaining);
+  else if (action === 'close') criteria.push(`- 判据都已生效：${keyText(t?.criteria ?? [])}。`);
+  else criteria.push('- 没有判据要勾，照阶段计划“阶段门”一节逐项核对。');
+  if (action !== 'gate') criteria.push(`- 剩余预算：${budgetText(t?.budget, use)}`);
+  if (action === 'start') criteria.push('- 审查：每一批至多几轮，由开工记录写。');
+  if (action === 'open-batch') {
+    const limit = reviewLimit(plan, x.task, step.batch!, facts);
+    criteria.push(limit === undefined ? '- 审查：没有哪份记录写了这一批至多几轮。' : `- 审查：这一批至多 ${limit} 轮。`);
+  }
+
+  const crew = defaultCrew(plan.project, x.last);
+  const agents = action === 'start' || action === 'open-batch'
+    ? [`- ${crewText(crew)}。`, `- 人数：${crew.basis.agents}。档位：${crew.basis.tiers}。`]
+    : ['- 只有开工与开批有默认的人数与档位；这一步要派代理的，先问项目会话。'];
+
+  const part = SKILL_PART[action];
+  const read = action === 'gate'
+    ? [`- 阶段计划 \`${x.stagePlan}\` 的“阶段门”一节。`]
+    : [
+      ...(x.row === x.stagePlan ? [`- 计划页 \`${x.row}\`：本任务的一行；有“共用判据”一节的一并看。`] : [`- 计划页 \`${x.row}\`：本任务的一行。`, `- 阶段计划 \`${x.stagePlan}\`：有“共用判据”一节的看那一节。`]),
+      `- 开工记录：${first ? `\`${first.path}\`` : action === 'start' ? '还没有，这次写' : '数据包里没有'}`,
+      ...(latest && latest !== first ? [`- 最近一份记录：\`${latest.path}\``] : []),
+    ];
+  read.push(`- skill \`koine-line\`${part ? `，再看 \`koine-record\` 的“${part}”一节` : ''}。`);
+
+  const stop = action === 'write-stop'
+    ? [`- 这次就是停下：${stopText(step, use.used, readBudget(t?.budget)?.limit)}。`, '- 写完停止记录就停，等负责人处置。']
+    : [
+      '- TS-07 的各项（`docs/governance/task-scoping.md#开工与执行`）。',
+      ...(action === 'gate' ? [] : [action === 'start' ? '- 本任务自己的停止条件，由开工记录写。' : '- 开工记录里写的停止条件；没有另写的，照任务行。']),
+      '- 要改任务行、判据或预算。',
+    ];
+
+  const parts: [string, string[]][] = [
+    ['任务', [...about, `- 动作：${actionText(a)}`, ...beside, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
+    [action === 'open-batch' ? '本批判据' : '判据', criteria],
+    ['代理', [...agents, '- 重任务经 `heavy.sh` 排队运行。', '- CI 会跑的检查以 CI 为准，不在本机跑。']],
+    ['先读', read],
+    ['停下的条件', stop],
+    ['合并之前', [`- 照 \`plans/${plan.project}.md#任务行与执行\` 的“合并”一条，先问 ${plan.project} 的项目会话。`, '- 改了共享页面的，先告知受影响的项目。']],
+    ['这些台账里没有，去问项目会话', ['- 同时有谁在改哪些文件，会不会撞。', '- 这台机器的时段。', '- 负责人最近的授权。']],
+  ];
+  const title = action === 'gate' ? `${plan.project} ${plan.stage}` : x.task;
+  return [`${title}：${actionText(a)}`, ...parts.map(([head, lines], i) => [`${i + 1}. ${head}`, ...lines].join('\n'))].join('\n\n');
+}

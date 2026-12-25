@@ -171,9 +171,9 @@ export function initialSlots(project: string, stage: string): number {
   return project === 'koine' && stage === '0.3' ? 4 : 3;
 }
 
-const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision', 'single']);
+export const BATCH_KINDS = new Set(['batch', 'close', 'stop', 'decision', 'single']);
 /** The phases in which a round of review is under way: out or back, its fixes, or their check (批内阶段). */
-const REVIEW_PHASES: readonly string[] = ['review', 'fixing', 'verifying'];
+export const REVIEW_PHASES: readonly string[] = ['review', 'fixing', 'verifying'];
 
 /** One task's reading of the active slots. */
 export interface TaskSlot {
@@ -210,7 +210,7 @@ const own = <T>(m: Readonly<Record<string, T>>, k: string): T | undefined => (Ob
  * The records of `task` in merge order: by the seq of their `record.merged` when the ledger holds one
  * for each, else in the plan's order (git's).
  */
-function recordsOf(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): PlanRecord[] {
+export function recordsOf(plan: PlanStage, task: string, facts?: Pick<LedgerFacts, 'merged'>): PlanRecord[] {
   const rs = plan.records.filter(r => r.task === task);
   const seqs = rs.map(r => facts?.merged?.(r.path));
   if (rs.length < 2 || seqs.some(x => x === undefined)) return rs;
@@ -240,13 +240,13 @@ export function currentBatch(plan: PlanStage, task: string, batch: number | null
   return batch === null || batch === undefined ? recorded : recorded === null ? batch : Math.max(batch, recorded);
 }
 
-function inFlightOf(plan: PlanStage, id: string, x: TaskFacts | undefined): boolean {
+export function inFlightOf(plan: PlanStage, id: string, x: TaskFacts | undefined): boolean {
   if (!x || x.closed || x.start !== 'effective') return false;
   if (x.inFlight !== undefined) return x.inFlight;
   return x.batch !== null && !recordMerged(plan, id, x.batch);
 }
 
-const blocks = (reading: Reading, reason: string | undefined): boolean => reason !== undefined && (own(reading.waitReasons, reason)?.blocked ?? false);
+export const blocks = (reading: Reading, reason: string | undefined): boolean => reason !== undefined && (own(reading.waitReasons, reason)?.blocked ?? false);
 
 /** The active slots of a stage (TS-17 and TS-18, each project's cell). */
 export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Reading = READING): Slots {
@@ -454,10 +454,10 @@ function moveOn<V>(batches: Readonly<Record<string, V>>, n: number, left: V): Re
  * DD-207 warning.
  *
  * Only records merged after that one count (a record that writes `batches` itself has planned what follows it). The
- * batches up to the last with a record among them are taken in turn; a number used by then that has no record after it is
- * done with. What batch n leaves is the criteria planned for it that no record merged before a later batch's first one
- * checks. A decision record counts so whatever its number, but is no batch's first record: one merged after the next
- * batch's record does not change the batches after n.
+ * batches up to the last with a record among them are taken in turn; a number up to the largest used by then that has no
+ * record after it is done with. What batch n leaves is the criteria planned for it that no record merged before a later
+ * batch's first one checks. A decision record counts so whatever its number, but is no batch's first record: one merged
+ * after the next batch's record does not change the batches after n.
  * - Stopped (its last record, decision records aside, is a stop record): what it leaves goes to batch n + 1, and every
  *   batch after n moves one on.
  * - Ordinary, one that went on under its own number after a stop (krepi/0.1/V06/T00) included: what it leaves and no
@@ -533,6 +533,8 @@ export function reviewLimit(plan: PlanStage, task: string, batch: number, facts?
   }
   let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
   for (const [n, moved] of [...moves].sort((a, b) => a[0] - b[0])) {
+    // Written after a stop of the batch and without it, the limits have the numbers it led to.
+    if (own(rs[at].reviewLimits!, String(n)) === undefined && rs.slice(0, at + 1).some(r => r.kind === 'stop' && r.batch === n)) continue;
     // One whose last record is no stop went on under its number.
     if (moved && rs.findLast(r => batchOf(r) === n)?.kind === 'stop') limits = moveOn(limits, n, own(limits, String(n)));
   }
