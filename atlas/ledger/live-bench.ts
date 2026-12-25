@@ -40,14 +40,14 @@ import type { Browser, Page } from '@playwright/test';
 import type { Core, Task } from '../shared/model.ts';
 import { ask, peerReading } from './write/client.ts';
 
-const ATLAS = fileURLToPath(new URL('..', import.meta.url));
-const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
+export const ATLAS = fileURLToPath(new URL('..', import.meta.url));
+export const TSX = path.join(ATLAS, 'node_modules', '.bin', 'tsx');
 const SHORT = 4000;
 const LONG = 27_000;
 /** Milliseconds a page may take to load, the last event to arrive, and the agent to see the plan. */
-const LIMIT = 60_000;
+export const LIMIT = 60_000;
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+export const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** The pause in milliseconds before each of `n` events, from `seed` (mulberry32). */
 export function pauses(seed: number, n: number): number[] {
@@ -154,7 +154,7 @@ export async function upload(server: string, token: string, source: string, dir:
 interface Ready { socket: string; server: string; pages: string; origin: string }
 
 /** Start the test service; its line on stdout. */
-function service(args: string[], log: string): { child: ChildProcess; ready: Promise<Ready> } {
+export function service(args: string[], log: string): { child: ChildProcess; ready: Promise<Ready> } {
   // A process group of its own, so that all of it can be stopped.
   const child = spawn(TSX, ['ledger/test-service.ts', ...args], { cwd: ATLAS, detached: true, stdio: ['ignore', 'pipe', openSync(log, 'a')] });
   const ready = new Promise<Ready>((resolve, reject) => {

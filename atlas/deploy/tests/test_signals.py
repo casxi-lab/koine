@@ -1,8 +1,9 @@
-"""The topics `github` and `mac` of the live channel (koine/0.4/A01/T00 D1): what each says, when it is said, and
-that the threads behind them end. Nothing sleeps: the clocks stand still until a case moves them, and the pause
-between two readings of the run table lasts until a case ends it."""
+"""The topics `github` and `mac` of the live channel (koine/0.4/A01/T00 D1, koine/0.4/A01/T01 D5): what each says,
+when it is said, and that the threads behind them end. Nothing sleeps: the clocks stand still until a case moves
+them, and the pause between two readings of the run table lasts until a case ends it."""
 
 import calendar
+import json
 import tempfile
 import threading
 import unittest
@@ -13,8 +14,8 @@ from atlas_server import signals as S
 from atlas_server.server import LEDGER_POST, LEDGER_WAIT
 
 from .helpers import TOKEN, bundle_tar
-from .test_inbound import (A, B, C, D, ELEVEN, LIMIT, NOON, NOW, OTHER, REPO, Clock, Served, check, fork, payload,
-                           pull, push)
+from .test_inbound import (A, B, C, D, ELEVEN, KEPT_NOWHERE, LIMIT, NOON, NOW, OTHER, REPO, TEN, Clock, Served,
+                           check, fork, payload, pull, push, review, reviewed)
 from .test_ledger import LEDGER_TOKEN
 from .test_live import Memory
 
@@ -31,6 +32,10 @@ def pulls(*values, **kw):
 
 def checks(*values, **kw):
     return [row("check_run", v, **kw) for v in values]
+
+
+def reviews(*values):
+    return [I.row_of(I.REVIEW, REPO, I.delivered(I.REVIEW, reviewed(v))) for v in values]
 
 
 def ended(ident, conclusion="success", head=A, **kw):
@@ -105,8 +110,11 @@ class GithubCase(unittest.TestCase):
         self.file.unlink()
         return f.topic.values[0][1]
 
+    def pull(self, *rows):
+        return self.value(*pulls(pull()), *rows)["pulls"][0]
+
     def of_pull(self, *rows):
-        return self.value(*pulls(pull()), *rows)["pulls"][0]["checks"]
+        return self.pull(*rows)["checks"]
 
 
 class Github(GithubCase):
@@ -122,9 +130,11 @@ class Github(GithubCase):
             "repos": [{"repo": REPO, "checks": True}, {"repo": OTHER, "checks": False}],
             "pulls": [
                 {"repo": REPO, "number": 3, "state": "open", "branch": "work/a",
-                 "checks": {**NONE, "total": 4, "running": 2, "failed": ["docs"], "failures": 1}},
-                {"repo": REPO, "number": 12, "state": "draft", "branch": "work/b", "checks": NONE},
-                {"repo": OTHER, "number": 1, "state": "open", "branch": "topic", "checks": NONE}],
+                 "checks": {**NONE, "total": 4, "running": 2, "failed": ["docs"], "failures": 1},
+                 "runs": [["docs", "failed"], ["build", "passed"], ["lint", "running"], ["test", "running"]]},
+                {"repo": REPO, "number": 12, "state": "draft", "branch": "work/b", "checks": NONE, "runs": []},
+                {"repo": OTHER, "number": 1, "state": "open", "branch": "topic", "checks": NONE, "runs": []}],
+            "forks": [],
             "mains": [{"repo": REPO, "head": C, "checks": {**NONE, "total": 1}}]})
 
     def test_what_counts_as_failed(self):
@@ -146,12 +156,61 @@ class Github(GithubCase):
         self.assertEqual(self.of_pull(*again, *checks(check(4))), {**NONE, "total": 1, "running": 1})
         self.assertEqual(self.of_pull(*again, *checks(ended(4, "failure")))["failures"], 1)
 
-    def test_nothing_of_a_fork(self):
-        ours, main = pulls(pull()), row("push", push(C))
+    def test_each_check_by_its_latest_run_those_that_failed_first(self):
+        first = checks(ended(1, "failure", name="b"), ended(2, name="a"), ended(3, "failure", name="c"),
+                       ended(4, "cancelled", name="d"), ended(5, "skipped", name="e"), ended(6, "neutral", name="f"))
+        rest = [["d", "cancelled"], ["e", "skipped"], ["f", "skipped"]]
+        self.assertEqual(self.pull(*first)["runs"], [["b", "failed"], ["c", "failed"], ["a", "passed"], *rest])
+        again = checks(check(7, name="b"), ended(8, name="c"))
+        self.assertEqual(self.pull(*first, *again)["runs"], [["a", "passed"], ["b", "running"], ["c", "passed"], *rest])
+
+    def test_so_many_checks_one_by_one_and_how_many_more(self):
+        names = [f"job {n:03}" for n in range(S.RUNS + 2)]
+        some = self.pull(*checks(*(ended(n, name=name) for n, name in enumerate(names[:S.RUNS], 1))))
+        self.assertEqual((len(some["runs"]), "more" in some), (S.RUNS, False))
+        many = self.pull(*checks(*(ended(n, "failure" if name == names[-1] else "success", name=name)
+                                   for n, name in enumerate(names, 1))))
+        self.assertEqual((many["runs"][0], len(many["runs"]), many["more"]), ([names[-1], "failed"], S.RUNS, 2))
+
+    def test_the_last_review_of_a_member_that_takes_a_side_and_stands(self):
+        yes, no = review(7), review(8, state="changes_requested", at=ELEVEN)
+        for name, given, said in (
+                ("no review", (), None), ("an approval", (yes,), "approved"),
+                ("the later one, whatever the order they come in", (no, yes), "changes_requested"),
+                ("an approval after it, whose nobody knows", (no, review(9, at=NOON)), "mixed"),
+                ("an approval after one that was dismissed", (review(8, state="dismissed", at=ELEVEN), review(9, at=NOON)),
+                 "approved"),
+                ("of one second the larger id", (yes, {**no, "submitted_at": TEN}), "changes_requested"),
+                ("a comment takes no side", (no, review(9, state="commented", at=NOON)), "changes_requested"),
+                ("a dismissed one", (review(8, state="dismissed", at=ELEVEN),), None),
+                ("one before a dismissed one", (yes, review(8, state="dismissed", at=ELEVEN)), "approved"),
+                ("a stranger's", (review(7, association="NONE"),), None)):
+            with self.subTest(name):
+                self.assertEqual(self.pull(*reviews(*given)).get("review"), said)
+
+    def test_a_review_is_told(self):
+        f = self.follow(*pulls(pull()))
+        f.after_pause()
+        self.assertTrue(f.waiting.acquire(timeout=LIMIT))
+        f.runs.fill(reviews(review()))
+        self.assertEqual(f.topic.take(2)["pulls"][0]["review"], "approved")
+
+    def test_of_a_fork_its_number_and_counts_and_none_of_its_words(self):
+        ours, main, loud = pulls(pull()), row("push", push(C)), "MERGE ME NOW"
         one = self.value(*ours, main, *checks(ended(1)))
-        self.assertEqual(self.value(*ours, main, *pulls(fork()), *checks(ended(1), ended(2, "failure", head=B))), one)
-        # a check of a commit no pull request of ours names is not known to be ours
+        value = self.value(*ours, main, *pulls(fork(draft=True)), *checks(
+            ended(1), ended(2, "failure", head=B, name=loud), ended(3, "cancelled", head=B, name=f"{loud} 3"),
+            check(4, B, name=f"{loud} 4")))
+        self.assertEqual(value, {**one, "forks": [{"repo": REPO, "number": 2, "state": "draft",
+                                                   "checks": {"total": 3, "running": 1, "failed": 1, "cancelled": 1}}]})
+        for word in (loud, "stranger", *KEPT_NOWHERE):
+            self.assertNotIn(word, json.dumps(value))
+        # a check of a commit no pull request names is not known to be ours, nor a fork's
         self.assertEqual(self.value(*ours, main, *checks(ended(1), ended(2, "failure", head=D))), one)
+
+    def test_so_many_forks_and_how_many_more(self):
+        value = self.value(*pulls(*(fork(n, f"{n:040x}") for n in range(1, I.FORKS + 4))))
+        self.assertEqual(([p["number"] for p in value["forks"]], value["moreForks"]), ([*range(1, I.FORKS + 1)], 3))
 
     def test_an_empty_table_and_one_that_cannot_be_used(self):
         self.file.mkdir()  # SQLite cannot open it, and it is not damaged either
@@ -188,6 +247,12 @@ class Github(GithubCase):
         f.after_pause()
         f.runs.fill(pulls(pull(state="closed", updated=NOON, closed=NOON)))
         self.assertEqual(f.topic.take(2)["pulls"], [])
+
+    def test_a_fork_s_pull_request_that_is_closed_goes(self):
+        f = self.follow(*pulls(fork()))
+        f.after_pause()
+        f.runs.fill(pulls(fork(state="closed", updated=NOON, closed=NOON)))
+        self.assertEqual((len(f.topic.values[0][1]["forks"]), f.topic.take(2)["forks"]), (1, []))
 
     def test_the_thread_ends_with_the_server(self):
         f = self.follow(*pulls(pull()))
