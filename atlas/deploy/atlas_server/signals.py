@@ -7,7 +7,8 @@ of them, the names of the checks too, for a fork may change the workflows. One t
 the checks of a commit some tens at once, so two readings are GAP seconds apart; the last change is always among them.
 
 `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server. Every request on
-the upload port with a valid token is a contact; the ledger agent there asks at least every minute.
+the upload port with a valid token is a contact, but for the reports of the sessions (sessions.py), whose program may
+run alone; the ledger agent there asks at least every minute.
 """
 
 import threading
@@ -123,24 +124,31 @@ def _utc(t):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
 
 
-class Mac:
-    """Publishes `mac`: `unknown` until the first contact, then `online`, and `offline` after a silence. While it is
-    online the value has no time in it, so that a contact wakes no page.
+class Heard:
+    """A topic of somebody who is heard from now and then: `first` until then, what was said last, and `silent` once
+    more than `silence` seconds went by without a word. The same said again is not published, so that it wakes no page.
 
     `now`: the time of day in seconds. `clock`: a clock that never goes back, by which the silence is measured.
     """
 
-    def __init__(self, publish, now=time.time, clock=time.monotonic):
+    def __init__(self, topic, silence, first, publish, now=time.time, clock=time.monotonic):
+        self.topic = topic
+        self.silence = silence
         self.publish = publish
         self.now = now
         self.clock = clock
         self._cond = threading.Condition()  # held while publishing, so that the last value published is the last state
-        self._online = False
         self._closed = False
-        self._at = self._last = None  # the last contact, by `clock` and by `now`
-        publish("mac", {"state": "unknown", "since": _utc(now())})
-        self._thread = threading.Thread(target=self._follow, name="mac-topic", daemon=True)
+        self._at = None  # when it was last heard, by `clock`; None before the first time and in a silence
+        self._last = None  # the same by `now`, kept in a silence
+        self._said = first
+        publish(topic, first)
+        self._thread = threading.Thread(target=self._follow, name=f"{topic}-topic", daemon=True)
         self._thread.start()
+
+    def silent(self, said, last):
+        """The value in a silence, after `said`, last heard at `last`."""
+        raise NotImplementedError
 
     def close(self):
         with self._cond:
@@ -148,14 +156,18 @@ class Mac:
             self._cond.notify_all()
         self._thread.join()
 
-    def contact(self):
-        """A request with a valid token has come."""
+    def heard(self, value):
         with self._cond:
+            again = self._at is None
             self._at, self._last = self.clock(), self.now()
-            if not self._online:
-                self._online = True
-                self.publish("mac", {"state": "online"})
+            self._say(value)
+            if again:
                 self._cond.notify_all()
+
+    def _say(self, value):
+        if value != self._said:
+            self._said = value
+            self.publish(self.topic, value)
 
     def _follow(self):
         with self._cond:
@@ -163,12 +175,28 @@ class Mac:
                 self._cond.wait(self._look())
 
     def _look(self):
-        """Tell of a silence that has lasted (under _cond); the seconds until it would have, None while not online."""
-        if not self._online:
+        """Tell of a silence that has lasted (under _cond); the seconds until it would have, None while nothing is
+        heard."""
+        if self._at is None:
             return None
-        left = self._at + SILENCE - self.clock()
+        left = self._at + self.silence - self.clock()
         if left >= 0:
             return left
-        self._online = False
-        self.publish("mac", {"state": "offline", "last": _utc(self._last)})
+        self._at = None
+        self._say(self.silent(self._said, _utc(self._last)))
         return None
+
+
+class Mac(Heard):
+    """Publishes `mac`: `unknown` until the first contact, then `online`, and `offline` after a silence. While it is
+    online the value has no time in it, so that a contact wakes no page."""
+
+    def __init__(self, publish, now=time.time, clock=time.monotonic):
+        super().__init__("mac", SILENCE, {"state": "unknown", "since": _utc(now())}, publish, now, clock)
+
+    def silent(self, said, last):
+        return {"state": "offline", "last": last}
+
+    def contact(self):
+        """A request with a valid token has come."""
+        self.heard({"state": "online"})
