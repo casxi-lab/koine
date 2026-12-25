@@ -1,0 +1,20 @@
+task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
+kyklo/0.1/B00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kyklo/0.1/B00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/B01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/C00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kyklo/0.1/C00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/C00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kyklo/0.1/C00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/C01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M01/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/M01/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/P00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/P00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/P00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+kyklo/0.1/P01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0

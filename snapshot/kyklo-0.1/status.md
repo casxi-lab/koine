@@ -1,0 +1,61 @@
+# kyklo 0.1 阶段：当前状态（由台账生成，非权威）
+
+- 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
+
+## 里程碑
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kyklo/0.1/B00 | PLANNED | NOT RUN | 仓库与规则；2 个任务 |
+| kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
+| kyklo/0.1/C00 | PLANNED | NOT RUN | 给别的项目的文字；4 个任务 |
+| kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
+| kyklo/0.1/M00 | PLANNED | NOT RUN | 构造模型；4 个任务 |
+| kyklo/0.1/M01 | PLANNED | NOT RUN | 几何端口；3 个任务 |
+| kyklo/0.1/P00 | PLANNED | NOT RUN | 命令与行模式；3 个任务 |
+| kyklo/0.1/P01 | PLANNED | NOT RUN | 触摸里不等别人的部分（浮动）；1 个任务 |
+
+## 任务
+
+| ID | 工作状态 | 验证结果 | 说明 |
+| --- | --- | --- | --- |
+| kyklo/0.1/B00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/B00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/B01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C00/T03 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M00/T03 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M01/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M01/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/P00/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/P00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/P00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/P01/T00 | PLANNED | NOT RUN | 未开工 |
+
+## 待负责人决定
+
+| 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
+| --- | --- | --- | --- |
+
+### 已决定
+
+| 编号 | 决定日期 | 结论 | 记入 |
+| --- | --- | --- | --- |
+
+## 发现登记
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### 已处置
+
+| 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
+| --- | --- | --- | --- | --- | --- | --- |
