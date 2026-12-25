@@ -1,6 +1,6 @@
 # kyklo 交付计划
 
-项目键 `kyklo`，显示名 `casξ · kyklo`，实现仓库 `casxi-lab/kyklo`。kyklo（κύκλος，圆）是 casξ 的动态几何应用：用点、线、圆与变换作出图形，拖动一个点时其余的图形照作图的步骤跟着变，并在图上测量、看轨迹、检验与证明。精确的几何归 kalyx，kyklo 只承担交互与渲染。仓库于 2026-11-08 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建立；立项只实例化 0.1（[立项 ADR](../docs/decisions/NNNN-kyklo-project.md)，过程见 [立项记录](../progress/history/kyklo/2026-12-23-founding.md)）。当前状态从 [0.1 阶段状态](../progress/projects/kyklo-0.1.md) 进入。
+项目键 `kyklo`，显示名 `casξ · kyklo`，实现仓库 `casxi-lab/kyklo`。kyklo（κύκλος，圆）是 casξ 的动态几何应用：用点、线、圆与变换作出图形，拖动一个点时其余的图形照作图的步骤跟着变，并在图上测量、看轨迹、检验与证明。精确的几何归 kalyx，kyklo 只承担交互与渲染。仓库于 2026-11-08 按 [ADR-0029](../docs/decisions/0029-kamp-krino-kyklo-repositories.md) 建立；立项只实例化 0.1（[立项 ADR](../docs/decisions/0126-kyklo-project.md)，过程见 [立项记录](../progress/history/kyklo/2026-12-25-founding.md)）。当前状态从 [0.1 阶段状态](../progress/projects/kyklo-0.1.md) 进入。
 
 本页只写与 [krepi 交付计划](krepi.md) 不同的规则。没有写到的，即编号与依赖的一般规则、依赖、目标全集与里程碑实例化与功能验收的共同要求，都按 krepi 交付计划执行，读时把 krepi 换成 kyklo；写“同 kalyx”“同 kosmo”“同 krino”“同 kamp”的条目按 [kalyx 交付计划](kalyx.md)、[kosmo 交付计划](kosmo.md)、[krino 交付计划](krino.md)、[kamp 交付计划](kamp.md) 的同名条文执行，读时换成 kyklo。[任务边界与防扩张规则](../docs/governance/task-scoping.md) 的 TS-01–TS-19 适用于 kyklo 的全部任务，kyklo 对各条的读法见其 [读法表](../docs/governance/task-scoping.md#读法表) 的 kyklo 一列。
 

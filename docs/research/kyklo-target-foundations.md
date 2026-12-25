@@ -8,7 +8,7 @@ baseline: [koine@7e52ff95, kyklo@7c134e1, kamp@87dc2ad, kosmo@611f599, kalyx@afd
 
 整理日期：2026-12-23（America/Los_Angeles）。快照提交：koine@7e52ff95、kyklo@7c134e1、kamp@87dc2ad、kosmo@611f599、kalyx@afd337d、krepi@d9b5256、krino@85475c1、kyto@c454a92、koine@99a8b048；前八个是研究时的一组，koine@99a8b048（2026-12-23T13:40Z）是后来核对用的一个。本页与 `kyklo-target/` 下的八份域文档同属一组：两个以上的域都要用的定义、规则与算例只在这里写一次，域文档引用它，不改写。
 
-**这是候选研究。** 负责人 2026-12-23 批准了 kyklo 的目标全集与立项（[ADR-NNNN](../decisions/NNNN-kyklo-project.md)），只开 0.1；本页与域文档展开那份目标全集，本身不是计划。与立项 ADR 或 [目标全集](../../plans/kyklo-target-scope.md) 不一致时，以那两份为准。本页不分配里程碑与任务编号；0.1 的任务见 [0.1 阶段计划](../../plans/kyklo-0.1.md)。负责人已答的题（Q1 至 Q10、Q18、Q22、Q23、Q26 与 DF15）逐字列在目标全集的 [负责人已答的](../../plans/kyklo-target-scope.md#负责人已答的)，“负责人 2026-12-24 已答”指他对 kamp 答的、管到 kyklo 的七题，也列在那里；还没有答的见 [负责人还没有定的](#负责人还没有定的)。
+**这是候选研究。** 负责人 2026-12-23 批准了 kyklo 的目标全集与立项（[ADR-0126](../decisions/0126-kyklo-project.md)），只开 0.1；本页与域文档展开那份目标全集，本身不是计划。与立项 ADR 或 [目标全集](../../plans/kyklo-target-scope.md) 不一致时，以那两份为准。本页不分配里程碑与任务编号；0.1 的任务见 [0.1 阶段计划](../../plans/kyklo-0.1.md)。负责人已答的题（Q1 至 Q10、Q18、Q22、Q23、Q26 与 DF15）逐字列在目标全集的 [负责人已答的](../../plans/kyklo-target-scope.md#负责人已答的)，“负责人 2026-12-24 已答”指他对 kamp 答的、管到 kyklo 的七题，也列在那里；还没有答的见 [负责人还没有定的](#负责人还没有定的)。
 
 ## 本页的用途与读法
 
