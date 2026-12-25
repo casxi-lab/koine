@@ -141,7 +141,7 @@ ADDRESSES = (
     "someone％40example.org", "someone%EF%BC%A0example.org", "someone%\u200b40example.org",
     r"someone@example\.org", r"someone\@example\\.org", r"someone\u0040example.org", r"someone\x40example\x2eorg",
     "someone[@]example.org", "someone@example[.]org", "someone@example(.)org", "'someone@example.org'", "someone@例子.公司",
-    "someone\u20dd@example.org", "s\x1b[31momeone\x1b[0m@example.org",
+    "someone\u20dd@example.org", "someone@example\x1b[0m.org",
     "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y")
 HOMES = ("/Users/someone", "file:///users/someone/x", "%2FUsers%2Fsomeone%2Fx", "／Users／someone", "/Users//someone",
          "C:\\Users\\someone", "/home/someone", "/Us\u200bers/someone")

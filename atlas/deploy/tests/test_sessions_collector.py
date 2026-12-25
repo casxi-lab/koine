@@ -712,9 +712,9 @@ class Mask(unittest.TestCase):
                  f"%2Eclaude-{name}", f"%252Eclaude-{name}", name.replace("-", "_"), name.replace("-", "."),
                  name.replace("-", "\u2011"), name.replace("-", " "), f"x{name}2", f"claude_{name.upper()}",
                  "ｓｏｍｅｏｎｅ-example-org", "some\u200bone-example-org", "s\u00f3meone-example-org",
-                 "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"))
+                 "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"), name.replace("-", r"\x2d"))
         user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac",
-                "%2Ftester%E7%9A%84", "看ｔｅｓｔｅｒ的目录", "%20tester的")
+                "%2Ftester%E7%9A%84", "te\u20ddster", "看ｔｅｓｔｅｒ的目录", "%20tester的")
         token = ("%3Dghp_" + "a1" * 10, "ghp_\u200b" + "a1" * 10, "ｇｈｐ_" + "a1" * 10)
         for text in (*ADDRESSES, *HOMES, *named, *user, *token):
             with self.subTest(text):

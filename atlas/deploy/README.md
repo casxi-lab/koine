@@ -1082,10 +1082,26 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       curl -sS -o /dev/null -w '%{http_code}\n' -X PUT -d '{}' https://<internal name>/api/sessions
       ```
 
-   3. On the Mac the config ([Collector](#collector)), 0600, outside every repository, then `--once`: read what it prints, which
-      is what will be sent. Every account says `"read": "ok"`, and no name holds what should not leave the Mac.
-   4. The plist, its placeholders replaced, in `~/Library/LaunchAgents/`, and
-      `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-sessions.plist`.
+   3. On the Mac: this checkout, `python3` 3.11 or later, `claude` signed in to each account, and the upload token as the pusher
+      has it ([Pusher](#pusher)). Write the config ([Collector](#collector)) outside every repository, then read once and look
+      at what is printed, which is what will be sent. Every account says `"read": "ok"`, and no name holds what should not
+      leave the Mac:
+
+      ```sh
+      cd <checkout>/atlas/deploy
+      CONFIG="$HOME/.config/atlas-sessions.json"
+      mkdir -p "${CONFIG%/*}" && touch "$CONFIG" && chmod 600 "$CONFIG"   # then write it
+      python3 -m atlas_sessions --config "$CONFIG" --once
+      ```
+
+   4. The agent, from its template, in the same shell:
+
+      ```sh
+      AGENT="$HOME/Library/LaunchAgents/atlas-sessions.plist"
+      sed -e "s|@REPO@|${PWD%/deploy}|" -e "s|@PYTHON@|$(command -v python3)|" -e "s|@CONFIG@|$CONFIG|" -e "s|@HOME@|$HOME|" \
+        launchd/atlas-sessions.plist > "$AGENT" && plutil -lint "$AGENT"
+      launchctl bootstrap "gui/$(id -u)" "$AGENT"
+      ```
 
    It works when `~/Library/Logs/atlas-sessions.log` says `started: … accounts` and nothing after it, and, with the `cookie` file of
    item 13, this prints `ok` and the numbers of accounts and sessions within a minute:
@@ -1094,7 +1110,11 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; s = json.load(sys.stdin)["topics"]["sessions"]; print(s["state"], len(s.get("accounts", [])), len(s.get("sessions", [])))'
    ```
 
-   It runs from this checkout, on the Repository volume: before that is ejected, `launchctl bootout gui/$(id -u)/atlas-sessions`.
+   *On another Mac* steps 3 and 4 are done again, with that Mac's paths, and the hook ([Questions of a session](#questions-of-a-session))
+   where it was in the settings. Nothing else is carried over: `state` is made anew, and the rest is read from what is there.
+   Stop the old collector first: the site shows the last report that came, so two would take turns.
+
+   It runs from this checkout: before the volume that has it is ejected, `launchctl bootout gui/$(id -u)/atlas-sessions`.
    To take it out for good: the same, then remove the plist, the config and its `state` directory; the
    topic says `silent` after 90 seconds. Nothing else needs it.
 
