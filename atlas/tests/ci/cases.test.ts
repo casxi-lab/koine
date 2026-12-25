@@ -1,13 +1,14 @@
 // The changes `npm run incremental -- --session --cases` reads after the merges (ci/cases.ts, ci/incremental.ts;
 // koine/0.4/A00/T02), on invented repositories: what each commit changes, that no branch, index or file of the
 // repositories does, what cannot be made, and the steps with functions in place of the extractors, the last of them with
-// a repository cloned again at its path (ci/rebuild.ts).
+// a repository cloned again at its path (ci/rebuild.ts); and the same changes one after another (ci/wake-cases.ts).
 
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CASES_TABLE, makeCases, type Case } from '../../ci/cases.ts';
 import { COLUMNS, incremental, type Reader } from '../../ci/incremental.ts';
+import { wakeCases } from '../../ci/wake-cases.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
 
@@ -103,6 +104,39 @@ describe('the cases', () => {
     await expect(make(at({ [CASES_TABLE]: table([['other', '是', 'koine', 'x.md']]) }))).rejects.toThrow(/^the case other of .* is not one of plan, record, spec, /);
     await expect(make(at({ [CASES_TABLE]: table([['adr', '是', 'koine', 'none.md']]) }))).rejects.toThrow('the case adr: none.md of koine is not there, or has nothing to change');
     await expect(make(at({ 'docs/governance/metadata.md': '# 元数据\n' }))).rejects.toThrow('the case spec: docs/governance/metadata.md of koine is not there, or has nothing to change');
+  });
+});
+
+describe('the cases one after another (ci/wake-cases.ts)', () => {
+  const at = (key: string) => (key === 'krepi' ? krepiDir : koineDir);
+  const show = (dir: string, format: string, commit: string) => git(dir, 'show', '-s', `--format=${format}`, commit).trim();
+
+  it('are each made on the merge that takes the last one back, in each repository', async () => {
+    const before = [state(koineDir), state(krepiDir)];
+    const index = join(tmp.dir, 'wake'), names = ['plan', 'contract', 'delete', 'plan', 'contract'];
+    const steps = (await wakeCases([index, ...names], env)).map(l => l.split('\t'));
+    expect(steps.map(([name, key]) => [name, key])).toEqual(names.map(n => [n, n === 'contract' ? 'krepi' : 'casxi-build']));
+    const ends: Record<string, string> = { 'casxi-build': base, krepi: krepiHead }, pr: Record<string, number> = { 'casxi-build': 2, krepi: 1 };
+    for (const [name, key, commit, undo] of steps) {
+      const dir = at(key), from = ends[key];
+      expect(show(dir, '%P', commit).split(' ')[0]).toBe(from);
+      expect(show(dir, '%P', undo).split(' ')[0]).toBe(commit);
+      expect(git(dir, 'diff', '--name-only', from, commit).trim().split('\n')).toHaveLength(1);
+      expect(git(dir, 'diff', '--name-only', from, undo)).toBe('');
+      expect([show(dir, '%s', commit), show(dir, '%s', undo)]).toEqual([`Merge pull request #${pr[key]} from casxi-lab/docs/case-${name}`, `Merge pull request #${pr[key] + 1} from casxi-lab/docs/case-${name}-back`]);
+      expect(Number(show(dir, '%ct', undo)) - Number(show(dir, '%ct', from))).toBe(2);
+      ends[key] = undo;
+      pr[key] += 2;
+    }
+    expect([state(koineDir), state(krepiDir)]).toEqual(before);
+    expect(existsSync(index)).toBe(false);
+  });
+
+  it('are refused without a directory and a case, and for a case that is not there or is no commit', async () => {
+    await expect(wakeCases([], env)).rejects.toThrow('usage: ');
+    await expect(wakeCases([join(tmp.dir, 'wake-1')], env)).rejects.toThrow('usage: ');
+    await expect(wakeCases([join(tmp.dir, 'wake-2'), 'other'], env)).rejects.toThrow(`${CASES_TABLE} has no case other`);
+    await expect(wakeCases([join(tmp.dir, 'wake-3'), 'ledger'], env)).rejects.toThrow('the case ledger is no commit');
   });
 });
 
