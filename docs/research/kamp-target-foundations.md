@@ -47,7 +47,7 @@ kosmo、kalyx、krepi、kyto、krino 也用“一个字母加数字”的代码�
 | krepi「应用平台与文档」 | krepi 目标全集里的条目，用全名 |
 | IF-12、IF-20、IF-25、IF-26 | koine 登记的跨项目接口：保存格式，渲染与性能场景，视图数据契约，小组件脚本接口 |
 | CAP-04 | koine 能力目录的一行“高级图形”，kamp 的产品依据 |
-| KX-01 至 KX-29 | 四方分界时要答的 29 道题。题是本研究整理出来的，编号是 kamp 自己的，kalyx 还没有看过；汇总在 [Z04](kamp-target/z-engineering.md#z04-分界-adr) |
+| KX-01 至 KX-29 | 四方分界时要答的 29 道题。题是本研究整理出来的，编号是 kamp 自己的，kalyx 会签分界稿时已看过；汇总在 [Z04](kamp-target/z-engineering.md#z04-分界-adr) |
 | KT1 至 KT6 | 与 kyklo（动态几何应用）的六件共同的事，在 [Z14](kamp-target/z-engineering.md#z14-与-kyklo-的共同题) |
 | kosmo-7、kalyx-1、krepi-13 一类 | kamp 向那个项目提的请求，清单在目标全集的[跨项目条目](../../plans/kamp-target-scope.md#跨项目条目)，正文在 [Z05](kamp-target/z-engineering.md#z05-给-kosmo-的需求)、[Z06](kamp-target/z-engineering.md#z06-给-kalyx-的需求)、[Z07](kamp-target/z-engineering.md#z07-给-krepi-与-kyto-的需求) |
 | Q-N1、P-1、Q-C2、默认-1 | 负责人已答的题、还没有答的题与按惯例先取的默认，见下文 |
@@ -187,7 +187,7 @@ Q-C 的题正文写“照推荐写（题 Q-…，负责人未定）”，意思�
 与别的项目的界线现在都是 kamp 的主张，要由四方的分界决定来定，草稿归 [Z04](kamp-target/z-engineering.md#z04-分界-adr)：
 
 - **与 kalyx**：图形的数学归 kalyx。判据是[不变-1](#跨域共同的不变式) 里的一句话。
-- **与 kosmo**：坐标平面（轴、刻度、网格、平移缩放、窗口的版本）是 kosmo 的 C06，图层、曲线命中与绘图 worker 归 kamp：`koine@7e52ff95:docs/decisions/0033-kosmo-long-term-plan.md:347`「框架提供坐标平面（轴、刻度、网格、平移缩放、视口版本），kosmo 持有视口与坐标轴等装饰；kamp 渲染图层，提供绘图模式、曲线命中测试与绘图 worker」。这是 kosmo 一方登记的立场（B68）。追踪、拖动与图例它没有定：`koine@7e52ff95:plans/kosmo-target-scope.md:607`「追踪、拖动与图例的归属留给分界 ADR」。kamp 的立场是三件都归自己（负责人已定，Q-N4，2026-12-23）；kosmo 还没有会签。
+- **与 kosmo**：坐标平面（轴、刻度、网格、平移缩放、窗口的版本）是 kosmo 的 C06，图层、曲线命中与绘图 worker 归 kamp：`koine@7e52ff95:docs/decisions/0033-kosmo-long-term-plan.md:347`「框架提供坐标平面（轴、刻度、网格、平移缩放、视口版本），kosmo 持有视口与坐标轴等装饰；kamp 渲染图层，提供绘图模式、曲线命中测试与绘图 worker」。这是 kosmo 一方登记的立场（B68）。追踪、拖动与图例它没有定：`koine@7e52ff95:plans/kosmo-target-scope.md:607`「追踪、拖动与图例的归属留给分界 ADR」。kamp 的立场是三件都归自己（负责人已定，Q-N4，2026-12-23）；kosmo 已签分界稿，正式的 ADR 还没有合入。
 - **与 kyklo**：几何构造、测量与轨迹归 kyklo，方程给出的曲线归 kamp；两边共用坐标平面与六句约定（[Z14](kamp-target/z-engineering.md#z14-与-kyklo-的共同题)）。
 
 ### 研究顺序
@@ -257,7 +257,7 @@ Q-C 的题正文写“照推荐写（题 Q-…，负责人未定）”，意思�
 | 金样 | 存进仓库的标准输出，新的输出逐字节去比 |
 | 标签、锁 | 标签是仓库里不再移动的版本记号；锁是写死自己用的是对方哪一个标签 |
 | 托管 CI | GitHub 托管机器上的必过检查，是 kamp 各版的门所认的主要证据。门只认 kamp 自己的证据，别人的收据只引用（默认-14） |
-| 分界 ADR | 四方（kalyx、kosmo、kamp、kyklo）各做哪一段的决定，由 kamp 起草（负责人已定，Q-N3 甲，2026-12-23），现在还没有草案 |
+| 分界 ADR | 四方（kalyx、kosmo、kamp、kyklo）各做哪一段的决定，由 kamp 起草（负责人已定，Q-N3 甲，2026-12-23）；[分界稿](../proposals/kamp-boundary.md)三家都已签，正式的 ADR 等负责人批准 |
 | 整机流程 1 | casξ 验收的四条整机流程之一：定义参数与函数，图、表与笔记保持同步，动滑杆，撤销，保存重开。kamp 供其中的图 |
 | R04 例 2 | krepi 的一项联合验收：绘图的平移与缩放，不跨渐近线连线 |
 
