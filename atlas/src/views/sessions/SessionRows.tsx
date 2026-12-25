@@ -4,7 +4,7 @@
 
 import { ArrowUpRight } from 'lucide-react';
 import { span } from '@/board/alerts';
-import type { Asked, SessionRow } from '@/board/sessions';
+import { waitedText, type Asked, type SessionRow } from '@/board/sessions';
 import { EntityLink } from '@/components/EntityLink';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
@@ -78,7 +78,7 @@ function Questions({ asks }: { asks: Asked[] }) {
   );
 }
 
-export function YourCards({ rows, now }: { rows: SessionRow[]; now: number }) {
+export function YourCards({ rows, times }: { rows: SessionRow[]; times: { mac: number; ledger: number } }) {
   return (
     <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
       {rows.map(r => (
@@ -89,14 +89,14 @@ export function YourCards({ rows, now }: { rows: SessionRow[]; now: number }) {
               <p className="min-w-0 text-[14px] font-semibold leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="waits">{r.waits}</p>
               {r.href && <ArrowUpRight aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-3" />}
             </div>
-            <p className="line-clamp-2 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]"><Title row={r} /></p>
+            <p className={cn('text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]', r.href && 'line-clamp-2')}><Title row={r} /></p>
             {r.asks && <Questions asks={r.asks} />}
             <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
               <Small row={r} />
               <span className="flex flex-wrap items-center gap-x-3 text-[12px]">
-                {r.waited && <span className="tabular text-ink-1" data-cell="waited">等了 {span(now, r.waited.at)}{r.waited.atLeast && '以上'}</span>}
+                {r.waited && <span className="tabular text-ink-1" data-cell="waited">{waitedText(r.waited, times)}</span>}
                 {/* At a prompt the sentence above says it. */}
-                {r.status !== '等输入' && <Status row={r} now={now} />}
+                {r.status !== '等输入' && <Status row={r} now={times.mac} />}
               </span>
             </div>
           </Card>
@@ -114,7 +114,8 @@ export function SessionList({ rows, now }: { rows: SessionRow[]; now: number }) 
           <li key={r.key} data-session={r.key} data-who={r.who} className={cn('relative py-2.5 pl-4 pr-3', r.href && 'transition-colors hover:bg-wash')}>
             <ProjectStripe project={r.project} className="absolute inset-y-0 left-0 rounded-none" />
             <div className="flex min-w-0 items-baseline justify-between gap-3">
-              <span className={cn('min-w-0 truncate text-[13px] text-ink-1', r.leads && 'font-medium')}><Title row={r} /></span>
+              {/* A name to look for in the app is there as a whole. */}
+              <span className={cn('min-w-0 text-[13px] text-ink-1', r.href ? 'truncate' : '[overflow-wrap:anywhere]', r.leads && 'font-medium')}><Title row={r} /></span>
               <Status row={r} now={now} />
             </div>
             <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">

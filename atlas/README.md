@@ -4577,7 +4577,7 @@ It reads the topic `sessions` of [the live channel](#the-live-channel), which a 
   reason); being blocked without a task (the owner). What a session itself writes that it waits for is not read.
 - **Since when it waits for the owner**, by which they are ordered: when the ledger has the reason, the time of its event, however
   often the session has changed since; where the last 500 events do not go back that far, `等了 9 小时以上` from the first of
-  them. Otherwise since the session is in its state.
+  them. It is counted on while the Mac is silent: the ledger is still read then. Otherwise since the session is in its state.
 - **Not read is not zero.** Without the topic, before the first report, after 90 seconds of silence, while the page is cut
   off, for an account that did not answer, a window or the heavy jobs without a reading, the page says so, and from
   when what it still shows is. A reading of the usage that is 15 minutes old by the page's own clock is none any more.

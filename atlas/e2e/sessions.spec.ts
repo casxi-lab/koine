@@ -18,8 +18,9 @@ const sample = () => {
   const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
   const questioning = session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' }));
   const sessions = [
-    session('Krepi 0.1', at(50, idle)), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
+    session('Krepi 0.1', at(50, { ...idle, link: null })), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
     session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行；看 $PATH 与 $HOME', at(200, { ...idle, link: null })),
+    session('整理笔记', at(20, { state: 'blocked', account: '账号 2' })),
     questioning,
   ];
   return { asking, working, sessions, questions: [{ session: questioning.id, at: ago(95), items: asks }] };
@@ -52,9 +53,10 @@ for (const theme of ['light', 'dark'] as const) {
     await open(page, { sessions: read() });
 
     // The longest first; one sentence for what, and the whole card leads to the session in the app.
-    await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '等你批准一个操作']);
-    await expect(yours(page).locator('[data-cell="waited"]')).toHaveText(['等了 1 小时', '等了 12 分钟']);
-    const link = yours(page).nth(1).getByRole('link', { name: /^在 App 打开/ });
+    await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '停下了，等你处理', '等你批准一个操作']);
+    await expect(yours(page).locator('[data-cell="waited"]')).toHaveText(['等了 1 小时', '等了 20 分钟', '等了 12 分钟']);
+    await expect(yours(page).locator('[data-cell="status"]')).toHaveText(['停着']); // at a prompt the sentence says it
+    const link = yours(page).nth(2).getByRole('link', { name: /^在 App 打开/ });
     await expect(link).toHaveAttribute('href', 'https://claude.ai/code/session_01permission');
     await expect(link).toHaveAttribute('target', '_blank');
     // The question it asks stands there to be read, every part of it, and the tap still leads to the app.
@@ -63,15 +65,16 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(yours(page).nth(0).locator('[data-cell="asks"]').locator('button, input, a')).toHaveCount(0);
     await expect(yours(page).nth(1).locator('[data-cell="asks"]')).toHaveCount(0);
     // Every part of the card but the task's number, which leads to the task's page.
-    const card = (await yours(page).nth(1).boundingBox())!;
+    const card = (await yours(page).nth(2).boundingBox())!;
     const hit = await page.evaluate(`document.elementFromPoint(${card.x + card.width - 12}, ${card.y + 14}).closest('a')?.getAttribute('href')`);
     expect(hit).toBe('https://claude.ai/code/session_01permission');
-    await expect(yours(page).nth(1).getByRole('link', { name: 'krepi/0.1/F00/T02' })).toHaveAttribute('href', '/e/krepi/0.1/F00/T02');
+    await expect(yours(page).nth(2).getByRole('link', { name: 'krepi/0.1/F00/T02' })).toHaveAttribute('href', '/e/krepi/0.1/F00/T02');
 
     await expect(others(page).locator('[data-cell="status"]')).toHaveText(['空闲', '忙', '忙', '空闲']);
     await expect(others(page).locator('[data-cell="since"]')).toHaveText(['50 分钟', '3 分钟', '8 分钟', '3 小时']);
     await expect(others(page).locator('[data-cell="note"]')).toHaveText(['证明']);
     await expect(others(page).first()).toContainText('krepi 0.1 项目会话');
+    await expect(others(page).first().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找“Krepi 0.1”');
     await expect(others(page).last()).toContainText('不属于任务');
     await expect(others(page).last()).toContainText('看 $PATH 与 $HOME'); // as it is, not a formula
     await expect(others(page).last().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找这个名字');
@@ -99,10 +102,10 @@ for (const theme of ['light', 'dark'] as const) {
 test('a change shows without a reload', async ({ page }) => {
   const { asking, working, sessions } = sample();
   const channel = await open(page, { sessions: read({ sessions }) });
-  await expect(yours(page)).toHaveCount(2);
+  await expect(yours(page)).toHaveCount(3);
   const next = sessions.map(s => (s === working ? { ...s, ...at(0, { status: 'waiting', state: 'blocked', waitingFor: 'input' }) } : s === asking ? { ...s, ...at(0, { status: 'busy', state: 'working', waitingFor: null }) } : s));
   await (await channel.asked(after(0))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { sessions: read({ sessions: next }) } } });
-  await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '等你回答问题']);
+  await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '停下了，等你处理', '等你回答问题']);
   await expect(yours(page).last()).toContainText('krepi/0.1/F00/T03');
   await expect(others(page).filter({ hasText: 'krepi/0.1/F00/T02' }).locator('[data-cell="status"]')).toHaveText('忙');
 });
@@ -129,7 +132,7 @@ test('what was not read is said', async ({ page }) => {
   // Its last report is 30 minutes old: the sessions stay as they were then, and the usage is no reading any more.
   await say(5, { state: 'silent', last, accounts: some, heavy, sessions, questions: [] });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
-  await expect(yours(page)).toHaveCount(2);
+  await expect(yours(page)).toHaveCount(3);
   await expect(page.locator('[data-account="账号 1"]')).toContainText('没有读数');
   await expect(page.locator('[data-account="账号 1"]')).toContainText('读数太旧');
   await expect(page.locator('[data-account="账号 1"]')).toContainText('33 分钟前读的');
