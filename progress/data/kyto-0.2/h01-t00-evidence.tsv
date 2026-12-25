@@ -1,0 +1,33 @@
+criterion	item	evidence	record
+D1	F01 范围	ADR-0123 决策 1	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F02 目录与许可	ADR-0123 决策 2	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F03 框架	ADR-0123 决策 3	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F04 依赖白名单	ADR-0123 决策 4	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F05 工具链	ADR-0123 决策 5	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F06 unsafe 的边界	ADR-0123 决策 6	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F07 构建与制品	ADR-0123 决策 7、8	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F08 版本与身份	ADR-0123 决策 9	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F09 验证等级	ADR-0123 决策 10	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F10 评审分级	ADR-0123 决策 11	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F11 写入授权的粒度	ADR-0123 决策 12	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F12 谁来烧	ADR-0123 决策 13	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F13 USB 编号	ADR-0123 决策 14	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F14 安全行为	ADR-0123 决策 15、16、17	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F15 微控制器的引入记录	ADR-0123 决策 18	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D1	F16 ADR-0039 第 180 行的复核结论	ADR-0123 决策 19	progress/history/kyto/2026-12-24-h01-t00-decision.md
+D2	firmware/ 合入；格式、clippy、测试与两次构建逐字节相同的比对在托管 CI 上通过	kyto 的运行 51661985634（main，kyto@a6019fb2f）；注入器映像照同一项检查再过一次：kyto 的运行 51762864775（main）	progress/history/kyto/2026-12-24-h01-t00-batch3.md
+D2	ELF 与 UF2 的 SHA-256 由 CI 给出	制品里的 manifest.json 与检查的收据；现在的映像：映像 795b5e7e0f34e59b844289323921bac54e53e423a6ea101305fab77e298392fb，UF2 e808dc333d756fd6ac9682fbbbd17cbc9adc91463b2199ddb9ed9109097edebb，ELF ade9302d2ed2ad22fea1f4c974efb128b19ea3af2e8ef529acbeff283b7c6427	progress/history/kyto/2026-12-25-h01-t00-close.md
+D2	说明写明只烧 CI 的制品	kyto@3d3f08cc9 的 CONTRIBUTING.md，写固件的一节	progress/history/kyto/2026-12-24-h01-t00-batch3.md
+D3	串口协议包由工具与固件共用	firmware/link；测试 the_example_frames_are_those_of_the_package（kyto@3d3f08cc9 的 firmware/link/tests/link.rs）与 the_injector_link_reads_the_example_frames（tools/kyto-bench/tests/link.rs）	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D3	模糊测试在 CI 上跑写定的次数（R05），崩溃 0	解帧与解命令 1,000,000 例：no_line_breaks_the_reader_of_commands、no_line_breaks_the_reader_of_answers；命令与事件序列 200,000 条：no_sequence_breaks_the_rules_of_the_injector；运行 51737519506（main，批 4 合入时）与 51762864775 都过	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D4	心跳中断后先放开按键再关上拉	a_lapse_releases_the_keys_before_the_pull_up_goes_off	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D4	报告没有被取走时写明（两半）	a_report_that_is_not_taken_in_time_is_said_to_be_so；a_release_that_is_not_taken_turns_the_pull_up_off_all_the_same	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D4	重复打开上拉被拒	a_second_attach_is_refused_and_changes_nothing	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D4	复位后收到旧命令被拒	a_command_from_before_a_reset_is_refused	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D4	上电默认不挂到 USB 上	nothing_connects_the_keyboard_after_power_on_without_a_command	progress/history/kyto/2026-12-24-h01-t00-batch4.md
+D5	写 OTP 的检查，第一处：源码不提名单上的名字	every_word_that_leads_to_the_one_time_memory_is_found（xtask/src/crates.rs）；检查的 crates 一步	progress/history/kyto/2026-12-25-h01-t00-close.md
+D5	写 OTP 的检查，第二处：依赖的包与启用的功能同白名单逐项相同	every_difference_from_the_list_is_a_problem；other_versions_need_the_words_to_be_read_again（xtask/src/crates.rs）	progress/history/kyto/2026-12-25-h01-t00-close.md
+D5	写 OTP 的检查，第三处：映像的符号、指令与字面量里没有入口	xtask/src/traces.rs；a_constant_in_an_instruction_is_found_for_every_register、a_constant_in_a_word_is_found、the_name_of_a_function_that_writes_is_found	progress/history/kyto/2026-12-25-h01-t00-close.md
+D5	能让检查失败的样例	xtask/otp-samples/registers.rs 与 rom.rs，每次检查都编出来、都要被源码与映像两处拒绝；日志逐个写出被拒的名字（运行 51762864775）；依赖一处的样例是测试里的改动过的名单	progress/history/kyto/2026-12-25-h01-t00-close.md
+D5	LINESTATE_TUNING 被清零的补法与测试	the_tuning_that_the_library_clears_is_put_back；读回不对就不打开上拉：a_controller_that_is_not_as_it_was_set_is_a_fault（firmware/injector-chip/tests/usb.rs）	progress/history/kyto/2026-12-25-h01-t00-close.md
+D5	看门狗复位范围的补法与测试	the_watchdog_runs_only_with_its_whole_scope、a_watchdog_that_is_not_as_it_was_set_is_a_fault、a_reset_that_is_asked_for_has_the_whole_scope（firmware/injector-chip/tests/watchdog.rs）	progress/history/kyto/2026-12-25-h01-t00-close.md
