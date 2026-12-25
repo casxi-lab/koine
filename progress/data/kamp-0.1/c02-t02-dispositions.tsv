@@ -1,0 +1,182 @@
+item	source	line	reply	disposition	place	what	note
+K19-01	kosmo 对 19 条的答复	63	请你们的期限按内容记，不要只按 0.4、0.5 的号记。	已改	-	-	条目表的期限由 C00/T01 按内容改写
+K19-02	kosmo 对 19 条的答复	71	批下来之前，请把“不会互等”当作我们的读法，不当作已经改好的规则。	不改	-	-	页上没有写这一句；kosmo 后来已照它改好计划
+K19-03	kosmo 对 19 条的答复	302	5. kosmo-2 之二：那一版要不要早锁，要的话锁哪几样、什么时候要。	改	docs/requirements/kosmo.md:559	An early layer host：fixes the interface of the plane early: before work begins on version 0.5 of kamp	-
+K19-04	kosmo 对 19 条的答复	88	不透明的像素逐字节照抄、全透明的不变，要先在光栅库上核实。	不改	-	-	页上写的是 kamp 的需要，答复也说最低要求照登记
+K19-05	kosmo 对 19 条的答复	89	我们另加三条：块交出以后不能再改，要改就给新版本；	改	docs/requirements/kosmo.md:593	Pictures that kamp computes：The command names the block by an identifier and a version	-
+K19-06	kosmo 对 19 条的答复	89	kosmo 做到按设备像素画以后，块的一个像素改指一个设备像素。	改	docs/requirements/kosmo.md:588	Pictures that kamp computes：Once kosmo draws device pixels, one pixel of the block is one device pixel	-
+K19-07	kosmo 对 19 条的答复	92	另问的一件（外壳先放像素再画命令）不做：局部重画时外壳同样要留着这一块，等于把同一件事做两遍。	改	docs/requirements/kosmo.md:606	Pictures that kamp computes：kosmo does not plan another way, such as letting the shell put pixels into the frame	-
+K19-08	kosmo 对 19 条的答复	303	kosmo-5 的焦点框与选中底色两点，与六种颜色的数值。	归别处	-	-	数值随样式约定提出，交负责人定（Q-C5）
+K19-09	kosmo 对 19 条的答复	101	六种颜色也不要等于焦点框的颜色（高对比时是 #FFE600，与强调色不同）。	改	docs/requirements/kosmo.md:621	Colors for curves：error color, the accent or the focus ring	-
+K19-10	kosmo 对 19 条的答复	101	要么选中时不换底色。	改	docs/requirements/kosmo.md:626	Colors for curves：The background of a selected row of the legend	-
+K19-11	kosmo 对 19 条的答复	112	所以请先照线长换成更长的周期或实线。	改	docs/requirements/kosmo.md:649	Dashed lines：If kosmo adds this, it will set a shortest period and a greatest number of pieces	-
+K19-12	kosmo 对 19 条的答复	114	顺带告诉你们一个已知的错（UD-171，v0.2.0 也有）：少数三次曲线整条画不出来，而且不报错。	不改	-	-	答复自己写折线不受影响，kamp 的曲线都是折线
+K19-13	kosmo 对 19 条的答复	118	你们说的两样只做一样，我们倾向裁剪到路径，因为 kyklo 也要它；	改	docs/requirements/kosmo.md:659	Clipping to a shape：A group that is clipped to a path, not only to a rectangle	-
+K19-14	kosmo 对 19 条的答复	124	竖轴的名字不用你们画：会签时定了轴标签归坐标平面；	改	docs/requirements/kosmo.md:350	Ticks, scale and grid：The plane writes them, and decides whether those of the vertical axis are turned	-
+K19-15	kosmo 对 19 条的答复	132	总像素不比现在的并法少时也用现在的。	改	docs/requirements/kosmo.md:691	Redrawing what changed：kosmo may join boxes as it does now when more than 16 would remain	-
+K19-16	kosmo 对 19 条的答复	133	不切成不重叠的条：你们的例子最少要 10 块。	改	docs/requirements/kosmo.md:705	Redrawing what changed：The pixels where two boxes overlap are drawn twice, with the same result	-
+K19-17	kosmo 对 19 条的答复	142	14,336 与 57,344 先记成你们的愿望，不答应：剩下的八分之一要放下网格、刻度、图例与同一画面里别的控件，坐标平面用多少还没有算过。	改	docs/requirements/kosmo.md:721	Room for the graph：kosmo has agreed only to 8,192 and 43,008	-
+K19-18	kosmo 对 19 条的答复	143	一个窗口里放两张图时，两张合起来不能超过它，不能各占一份 8,192 与 43,008。	改	docs/requirements/kosmo.md:726	Room for the graph：so two graphs in one window cannot both use the whole amount	-
+K19-19	kosmo 对 19 条的答复	153	请把例子换成放大一档。	改	docs/requirements/kosmo.md:73	Layers made of drawing commands：the columns that are new there are shown as being computed	例子已由 kamp#12 换掉，这次只补新露出的列一句
+K19-20	kosmo 对 19 条的答复	154	“按住一个键，在快慢机器上结果相同”只能收一半：我们保证同一串收到的命令结果相同。	改	docs/requirements/kosmo.md:180	The plane runs in the process of the application：The same sequence of commands must give the same result on a slow and on a fast machine	-
+K19-21	kosmo 对 19 条的答复	160	请留意：一层本身不大，也可能因为合计超限而不收，答的是同一个单独的结果。	改	docs/requirements/kosmo.md:722	Room for the graph：A layer that would put itself or all layers together over a limit is refused with a result	-
+K19-22	kosmo 对 19 条的答复	161	2. 换主题或对比度时先收起旧图层，再请你们用新颜色重交；	改	docs/requirements/kosmo.md:65	Layers made of drawing commands：hides the layers that were drawn for the old appearance	-
+K19-23	kosmo 对 19 条的答复	162	3. 图层的文字说明随图层交。	改	docs/requirements/kosmo.md:64	Layers made of drawing commands：come with it under the same four numbers	-
+K19-24	kosmo 对 19 条的答复	168	我们先作初值收下，由做坐标平面的任务定稿；	改	docs/requirements/kosmo.md:248	Setting the window directly：kosmo takes them as first values and settles them when it builds the plane	-
+K19-25	kosmo 对 19 条的答复	169	请写成“结果仍在界外、但比现在更靠近界内的命令照收”。	改	docs/requirements/kosmo.md:252	Setting the window directly：a command is accepted only if this value is smaller than before the command	-
+K19-26	kosmo 对 19 条的答复	170	“或准许框选的框超出当前窗口”这条代替用不上：框选与它走同一条路，两样都会有。	不改	-	-	那一句写的是够用的下限，两样都做时自然满足
+K19-27	kosmo 对 19 条的答复	176	请加一句“没有改到的那一轴不舍入”（开等比时不放宽的一轴，或只改一轴的第 12 条）。	改	docs/requirements/kosmo.md:139	Edges on whole columns：A direction that a command leaves as it is, is not rounded	-
+K19-28	kosmo 对 19 条的答复	178	请写成：屏上的窗口从舍入过的一份算，使用者要的窗口原样留着，到下一条平移或缩放才改用舍入过的一份。	改	docs/requirements/kosmo.md:148	Edges on whole columns：computed from a copy of the window that was asked for, rounded outwards in the same way	-
+K19-29	kosmo 对 19 条的答复	186	第 7、8 条记作可选，不带时你们照页上用第 12 条。	不改	-	-	页上已写可以用第 12 条代替
+K19-30	kosmo 对 19 条的答复	303	之四，图区不足 800 行用 40 像素，随正式 ADR 送批；	改	docs/requirements/kosmo.md:374	The standard window：kamp proposes 40 pixels for a unit when the plot area has fewer than 800 rows	-
+K19-31	kosmo 对 19 条的答复	190	表里没有列“请求自动视窗”。	改	docs/requirements/kosmo.md:297	Commands for the window：The plane can also offer a command that asks for an automatic window	-
+K19-32	kosmo 对 19 条的答复	196	同时公开一张可以整张挂上、也可以逐条改的推荐绑定表，和一个查“没有按键路径的命令数为 0”的函数；	改	docs/requirements/kosmo.md:417	Keys belong to the application：the empty table and the table of suggested keys	-
+K19-33	kosmo 对 19 条的答复	197	命令里不加“来自按住”与时刻，换成只对声明要它的控件送“开始、重复、结束”。	改	docs/requirements/kosmo.md:425	Held keys：A control that asks for it learns when a key is first pressed, when it repeats and when it	-
+K19-34	kosmo 对 19 条的答复	198	在那之前，用 v0.2.0 的做法是自己写主循环并包一层 `Platform`：在 `EventSource::wait` 里看 `PlatformEvent::Key`，它写……	不改	-	-	是 kamp 自己的做法，页上的退路照旧成立
+K19-35	kosmo 对 19 条的答复	199	倾向由应用给命令与名字，键名从绑定表推出，不收写死的键名。	改	docs/requirements/kosmo.md:446	A line that shows the keys：A control that takes a list of commands and names, finds their keys in the binding table	-
+K19-36	kosmo 对 19 条的答复	202	页上“Nothing replaces it”可以改窄：在你们自己的窗口里，把不带修饰键的键绑在图的控件（或包着它的控件）的绑定表上，焦点在图上时就能开菜单、复制、撤销、在窗口……	改	docs/requirements/kosmo.md:460	A keyboard without Alt：While the graph has the focus, kamp can bind keys without Alt to the graph itself	-
+K19-37	kosmo 对 19 条的答复	202	不要把字母键放进应用一级的绑定表：文本框与公式行的字符输入排在它后面，会打不出字。	改	docs/requirements/actions.md:152	Keys：They are bound to the graph itself and not to the whole application	-
+K19-38	kosmo 对 19 条的答复	209	一条轴用不用度由文档的设置定，坐标平面读不到这个设置，请由应用随轴的种类告诉它。	改	docs/requirements/kosmo.md:347	Ticks, scale and grid：The plane cannot read these settings, so the application tells it the kind of each axis	-
+K19-39	kosmo 对 19 条的答复	300	3. kosmo-7 之六第 8 条：标签的矩形要画之前的上界，还是晚一帧的实际值。	改	docs/requirements/kosmo.md:334	Ticks, scale and grid：computed from the font size and the number of characters	-
+K19-40	kosmo 对 19 条的答复	212	标签在图区外侧、藏掉以后图区变大的，照（五）版本加一。	改	docs/requirements/kosmo.md:335	Ticks, scale and grid：the version of the window stays as long as the plot area keeps its size	-
+K19-41	kosmo 对 19 条的答复	213	第 10 条（极坐标网格）不收，只记作以后的候选。	改	docs/requirements/kosmo.md:323	Ticks, scale and grid：kosmo has not taken point 10; it may come later	-
+K19-42	kosmo 对 19 条的答复	214	请写成返回三样：步长、单位（1 或 π）、从小到大的刻度。	改	docs/requirements/kosmo.md:358	The step as a function：returns three things: the step, its unit	-
+K19-43	kosmo 对 19 条的答复	215	15 度以上要不要只留 30、45、90 与 90 的倍数，请你们与 kyklo 定，我们照做。	改	docs/requirements/kosmo.md:331	Ticks, scale and grid：from 15 degrees on only steps of 15, 30, 45 and the multiples of 90	-
+K19-44	kosmo 对 19 条的答复	222	会签写同一个进程的几个画面共用一棵控件树、合起来 4,096；	改	docs/requirements/kosmo.md:494	Several accessibility nodes for one control：The surfaces of a process share one tree, except those that have a view of their own	-
+K19-45	kosmo 对 19 条的答复	224	你们写的退路（每个对象加一个不画东西的小控件）可行，有两处限制：现在的布局没有让控件叠放的容器，这些节点的位置框不会落在图上的对象处；	改	docs/requirements/kosmo.md:498	Several accessibility nodes for one control：Such a node does not have the place of its point on the graph	-
+K19-46	kosmo 对 19 条的答复	262	请不要拿它或 `format_decimal` 去写坐标与读数。	改	docs/requirements/kosmo.md:748	Texts, language and motion：kamp does not use the separators in the language tables of kosmo for them	-
+K19-47	kosmo 对 19 条的答复	279	哪一版的区域属于另一个进程：照计划在 0.5。	改	docs/requirements/kosmo.md:804	Graphs in documents：now called 0.5. By the present plan, it can move at most to the version with the coordinat	-
+K19-48	kosmo 对 19 条的答复	294	若确实要在模板面板里列自己的条目，请在带坐标平面的那一版实例化之前写明要哪几条，再交负责人定。	归别处	-	-	要不要列，最晚在 kosmo 带坐标平面的一版实例化之前定，随 WD-27 记；页上没有这一问
+KY-1	kosmo 转来的 kyklo 意见	3	同意 15 度以上只留 30、45、90 与 90 的倍数，你们定了就照你们的。	改	docs/requirements/kosmo.md:331	Ticks, scale and grid：from 15 degrees on only steps of 15, 30, 45 and the multiples of 90	-
+KY-2	kosmo 转来的 kyklo 意见	4	2. 窗口上限里“宽与较大边界之比不小于 2^-34”：会挡住 kyklo 写定的一个检查（坐标 10^12、窗口宽 1/1000，比值是 10^-15）。	改	docs/requirements/kosmo.md:247	Setting the window directly：A window of width $\tfrac1{1000}$ at $10^{12}$ is within them	-
+X7-01	kalyx 对 kalyx-7 的答复	15	1. 一般的二元极限不做。	改	docs/requirements/kalyx.md:529	Surfaces：kalyx does not compute such limits in general and will mostly answer	-
+X7-02	kalyx 对 kalyx-7 的答复	81	“粗图逐列换成细图”是两次请求，逐位相同要锚点、要求的误差、设置与选项都相同；	改	docs/requirements/kalyx.md:507	Curves：The coarse and the fine picture are two requests	-
+X7-03	kalyx 对 kalyx-7 的答复	20	6. 右端含时间的方程组不进相轨迹入口；	改	docs/requirements/kalyx.md:538	Differential equations：The entry for phase portraits does not accept such a system	-
+X7-04	kalyx 对 kalyx-7 的答复	28	补三句：区域数的是叶单元；	改	docs/requirements/kalyx.md:494	Four points that decide whether a picture is right：the limit counts the leaves of the subdivision	-
+X7-05	kalyx 对 kalyx-7 的答复	28	与“到深度上限”同时出现时写“截断”；	改	docs/requirements/kalyx.md:494	Four points that decide whether a picture is right：the status is still that the limit was reached	-
+X7-06	kalyx 对 kalyx-7 的答复	28	工作量、节点、存储的限额用完仍是错误，不是这个状态	改	docs/requirements/kalyx.md:494	Four points that decide whether a picture is right：Using up the limits of work, nodes or storage stays an error	-
+X7-07	kalyx 对 kalyx-7 的答复	29	补一句：同时有几种原因的，按写定的次序只报一种	改	docs/requirements/kalyx.md:495	Four points that decide whether a picture is right：Where several reasons are proved, the first of these is given	-
+X7-08	kalyx 对 kalyx-7 的答复	30	收不收由 0.7 实例化定，之前请按没有设计	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：kalyx has no design for this yet. If it provides this, it can prove only some of the limit	-
+X7-09	kalyx 对 kalyx-7 的答复	34	请写成每个顶点两格：该点的值（有值、没有值、未知）；	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：Each vertex of this line has two entries, each with a grade	-
+X7-10	kalyx 对 kalyx-7 的答复	35	第三个例子不合适。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：has no value and tends to plus infinity	-
+X7-11	kalyx 对 kalyx-7 的答复	36	“无界”要分正负。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：(finite, plus infinity, minus infinity, proved not to exist, or not found)	-
+X7-12	kalyx 对 kalyx-7 的答复	37	高度只对顶点所代表的精确点成立，不管两个顶点之间的弦：弦长 0.02 时， $\sqrt{1-x^2-y^2}$ 在弦的中点约是 0.01，不是 0。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：The entries hold at the exact point of the vertex, not along the chord between two vertice	-
+X7-13	kalyx 对 kalyx-7 的答复	43	图上“没有判定”的地方，读数写“判不了”，不要拿 `approx` 的值当读数。	改	docs/requirements/kalyx.md:484	For every result：decided* where the graph is undecided	-
+X7-14	kalyx 对 kalyx-7 的答复	43	“把点代入式子一次”那条退法有同样的问题。	改	docs/requirements/kalyx.md:484	For every result：In neither case does it show the value of the complex evaluation	-
+X7-15	kalyx 对 kalyx-7 的答复	44	按这条规则， $x<0$ 时 `rootn(x, 3)` 没有定义，因为主根不是实数；	改	docs/requirements/kalyx.md:487	For every result：its graph has only the right half	-
+X7-16	kalyx 对 kalyx-7 的答复	46	没有它时，折线的等级写“没有保证”（`Heuristic`），样本点自己的等级照给；	改	docs/requirements/kalyx.md:536	Differential equations：Without one, the line has no guarantee, while each sample point keeps its own grade	-
+X7-17	kalyx 对 kalyx-7 的答复	46	图例不要写“误差不超过容差”，容差只管每一步的局部误差。	改	docs/requirements/kalyx.md:536	Differential equations：The legend does not say that the error is within the tolerance	-
+X7-18	kalyx 对 kalyx-7 的答复	46	折线到数值解、数值解到真解是两段距离，请分开写。	改	docs/requirements/kalyx.md:536	Differential equations：the distance from there to the true solution are stated separately	-
+X7-19	kalyx 对 kalyx-7 的答复	54	请补回上次的两条限定：入口调用别的组件时照那个组件的契约；	改	docs/requirements/kalyx.md:476	For every result：Where an entry calls another component, the contract of that component holds	-
+X7-20	kalyx 对 kalyx-7 的答复	54	停在你们接收器里的时间不算在内。	改	docs/requirements/kalyx.md:476	For every result：Time spent in the receiver of the caller does not count	-
+X7-21	kalyx 对 kalyx-7 的答复	54	500 ms 的宽限期请自己留着，也不要放大默认的 `max_integer_bits` 与 `max_exponent`。	改	docs/requirements/kalyx.md:476	For every result：It never raises kalyx's default limits on the size of integers and exponents	-
+X7-22	kalyx 对 kalyx-7 的答复	54	几何入口照同一写法，在实例化几何的那一版答，最早 0.7；	改	docs/requirements/kalyx.md:476	For every result：The entries for geometry follow the same form, in the release that brings them	-
+X7-23	kalyx 对 kalyx-7 的答复	60	请加一句：“几何的从动点随 kalyx 的动点轨迹交付，不在这一条的时点里。	改	docs/requirements/kalyx.md:168	The least that is enough：The dependent points of a construction are the exception	-
+X7-24	kalyx 对 kalyx-7 的答复	61	请改成没有这个字段就一律画点；	改	docs/requirements/kalyx.md:181	What kamp does without it：kamp draws every function, every parametric curve and every polar curve as separate points	-
+X7-25	kalyx 对 kalyx-7 的答复	65	“照签”只指归属与意思。	改	docs/requirements/kalyx.md:451	7. Fields of plot results：This is not an agreement to provide them	-
+X7-26	kalyx 对 kalyx-7 的答复	69	补：不认识的断开原因照样收，一律不当作可连	改	docs/requirements/kalyx.md:470	For every result：When the reason for a break or a cell is one that a reader does not know, the reader accep	-
+X7-27	kalyx 对 kalyx-7 的答复	72	“用了哪些设置”改成“用了哪些设置，或设置的版本号”	改	docs/requirements/kalyx.md:473	For every result：The result says which settings were used, or gives their version	-
+X7-28	kalyx 对 kalyx-7 的答复	73	写成：“kalyx 选收编译结果时，同时收参数的值；	改	docs/requirements/kalyx.md:474	For every result：When kalyx chooses that a plot request takes a compiled expression, the request also takes	-
+X7-29	kalyx 对 kalyx-7 的答复	74	“每个位置”改成分两种说；	改	docs/requirements/kalyx.md:475	For every result：when it is exact or certified, a rational interval that contains it	-
+X7-30	kalyx 对 kalyx-7 的答复	74	补：区间要多窄由请求给	改	docs/requirements/kalyx.md:475	For every result：The request says how narrow the interval has to be	-
+X7-31	kalyx 对 kalyx-7 的答复	76	补：不承诺函数在取整后的横坐标上有定义	改	docs/requirements/kalyx.md:502	Curves：It is not promised that the function is defined at the rounded horizontal coordinate	-
+X7-32	kalyx 对 kalyx-7 的答复	77	补：顶点取在精确的横坐标上，横坐标的取整另算	改	docs/requirements/kalyx.md:503	Curves：The vertices of the line stand at the exact horizontal coordinates	-
+X7-33	kalyx 对 kalyx-7 的答复	78	你们另有三处退法要用已解析列的外范围，请改回“每一列”	改	docs/requirements/kalyx.md:504	Curves：The outer range of every column	-
+X7-34	kalyx 对 kalyx-7 的答复	79	写明按闭的一列、按实数逐步算；	改	docs/requirements/kalyx.md:505	Curves：This is about the closed column, operation by operation	-
+X7-35	kalyx 对 kalyx-7 的答复	80	纵向范围只用来少算，不裁剪，也不改包络的意思	改	docs/requirements/kalyx.md:506	Curves：The vertical range only saves work: it does not clip	-
+X7-36	kalyx 对 kalyx-7 的答复	81	“含有列边”的是段，不是列	改	docs/requirements/kalyx.md:507	Curves：A sample on every column edge that lies in a proved segment	-
+X7-37	kalyx 对 kalyx-7 的答复	82	闭合写成“已证闭合、已证不闭合、没有证明”	改	docs/requirements/kalyx.md:508	Curves：whether the curve is proved closed, proved not closed, or neither is proved	-
+X7-38	kalyx 对 kalyx-7 的答复	84	补：一份的工作量用完，这一份以 `ResourceLimit` 失败，已交的块仍有效	改	docs/requirements/kalyx.md:510	Curves：and the chunks that it has delivered stay valid	-
+X7-39	kalyx 对 kalyx-7 的答复	85	“没有定义的点算在外”改成“整条条件算完仍没有定义的点”：一支没有定义、另一支为真时，`or` 仍为真	改	docs/requirements/kalyx.md:516	Regions, implicit curves and conics：A point where the condition as a whole has no truth value counts as outside	-
+X7-40	kalyx 对 kalyx-7 的答复	88	类别与要素相同，不等于答应每一种几何作法	改	docs/requirements/kalyx.md:519	Regions, implicit curves and conics：This does not ask kalyx for every way of constructing a conic	-
+X7-41	kalyx 对 kalyx-7 的答复	92	加第四种“没有证明”，按不接画	改	docs/requirements/kalyx.md:528	Surfaces：reversed as on a Möbius strip, or not proved	-
+X7-42	kalyx 对 kalyx-7 的答复	96	与第 2 节分开写，各答各的	改	docs/requirements/kalyx.md:537	Differential equations：It is separate from requirement 2	-
+X7-43	kalyx 对 kalyx-7 的答复	99	“否”请读作“没有证明”，不读作“稳定”	改	docs/requirements/kalyx.md:540	Differential equations：*not proved* does not mean stable	-
+X7-44	kalyx 对 kalyx-7 的答复	101	补：几种分析共用一份预算，用尽是整个请求的错误；	改	docs/requirements/kalyx.md:547	Analysis：The analyses share one budget, and using it up is an error of the whole request	-
+X7-45	kalyx 对 kalyx-7 的答复	101	两个包络到中心的距离分不开时，次序不表示已证明谁更近	改	docs/requirements/kalyx.md:547	Analysis：it does not claim that one is	-
+X7-46	kalyx 对 kalyx-7 的答复	103	写明导数趋于无穷时算不算有切线	改	docs/requirements/kalyx.md:549	Analysis：whether a derivative that tends to infinity counts as a tangent	-
+X7-47	kalyx 对 kalyx-7 的答复	106	两条隐式曲线的交点要二维的范围，另写	改	docs/requirements/kalyx.md:552	Analysis：the intersections of two implicit curves need a range in both directions	-
+X7-48	kalyx 对 kalyx-7 的答复	122	你们的写法还用到 `in`、`from`、`to`、`step`，请补进表里	归别处	-	-	目标全集 0.3 的 M13（WD-27），任务行写明不含
+X7-49	kalyx 对 kalyx-7 的答复	118	内建名逐版会增加，请把“是定义还是方程”的判定随文档存下，升级 kalyx 后不要重判	不改	-	-	图层已有必填的“模式”一格，重开时不重判；还要不要记别的，随外层记号在 0.3 定，存档的格式带版本，加得进
+X7-50	kalyx 对 kalyx-7 的答复	128	请改成 “kamp asks kalyx to …”。	已改	-	-	kamp#13
+X7-51	kalyx 对 kalyx-7 的答复	129	第 3 节还在问能不能先画成点：KX-24 已答“能”，带着条件。	改	docs/requirements/kalyx.md:311	3. Solutions and fits as points：Nothing more, because kalyx has answered yes	-
+X7-52	kalyx 对 kalyx-7 的答复	130	第 4 节还写三件事都没有定：由谁建、备哪几类，负责人已定由 kamp 出；	归别处	-	-	kamp/0.1/E00/T02 的 D5（任务行写明不含）
+K9-01	kosmo 对绘图数据格式的会签	16	小表里没有 `depth_limit`，请补上。	已改	-	-	C00/T01
+K9-02	kosmo 对绘图数据格式的会签	14	`window` 是坐标平面给的视口版本，窗口或图区的列数、行数有一样变了，它就换一个新的数（粗图自己的列数少，不算变）。	改	docs/requirements/plot-data.md:160	`open`：The coordinate plane of kosmo gives this number, and for a surface kamp gives it	-
+K9-03	kosmo 对绘图数据格式的会签	21	### 一、改值时算完已经晚了的一幅，也要能整幅换上，标明是旧的	改	docs/requirements/plot-data.md:392	Old graphs：their result can replace an old graph as a whole	-
+K9-04	kosmo 对绘图数据格式的会签	29	跟着改的几处：“What the receiver does with a block”第 1 条开头改成 “It draws a block as part of the g……	改	docs/requirements/plot-data.md:347	What the receiver does with a block：It draws a block as part of the graph of now only when	-
+K9-05	kosmo 对绘图数据格式的会签	29	`docs/scope.md` 的 “An old view receives no new data.” 与 “The new graph replaces it as a ……	改	docs/scope.md:98	Rules every plot follows：An old graph can be shown until the new one is ready, in two cases only	-
+K9-06	kosmo 对绘图数据格式的会签	29	`CONTRIBUTING.md` 讲同一条规则的测试（“Test that plot data of an older version is never drawn, exc……	改	CONTRIBUTING.md:454	Tests：that newer graph itself, when the value has changed again before it was complete	-
+K9-07	kosmo 对绘图数据格式的会签	31	`docs/requirements/krepi.md` 现在写 “A graph cancels its running job whenever you move the ……	改	docs/requirements/krepi.md:177	4. Memory pressure and cancellation：A graph cancels its running job when only the window has changed	字照 R2-04
+K9-08	kosmo 对绘图数据格式的会签	31	什么时候取消仍归你们定，只有一个条件：连续改值时，要让在途的粗图有机会算完，否则这个例外用不上。	改	docs/requirements/plot-data.md:340	`credit` and `cancel`：the coarse jobs for one set of numbers finish in every affected layer	-
+K9-09	kosmo 对绘图数据格式的会签	33	### 二、旧图什么时候撤	改	docs/requirements/plot-data.md:407	Old graphs：what is left of the old graph is removed	字照 R2-05
+K9-10	kosmo 对绘图数据格式的会签	39	按停止时，收下了、还没有换上的块也算“已经画出的”，照留。	改	docs/requirements/plot-data.md:331	`credit` and `cancel`：blocks for the numbers of now that had arrived and were still kept back count as drawn	旧值的不留，照 R2-06
+K9-11	kosmo 对绘图数据格式的会签	41	取消不是你们发的（例如走停止键），收到写着 `cancelled` 的 `final` 就算得知，之后到的块也丢掉。	改	docs/requirements/plot-data.md:352	What the receiver does with a block：with the outcome `cancelled` for a job that it did not cancel itself	-
+K9-12	kosmo 对绘图数据格式的会签	43	### 三、画图一方先判了、随后才发的 `cancel`，终态照先判的一种	改	docs/requirements/plot-data.md:312	`final`：the job keeps that outcome	-
+K9-13	kosmo 对绘图数据格式的会签	49	以后改用框架的作业客户端时，时限请随提交交给它，不要到点再调取消：作业层里受理过取消的一律记 `cancelled`。	不改	-	-	说的是以后的做法，分界稿 KX-10 下已写
+R2-01	kosmo 第二份答复第三节	56	也不参与命中与分析。	改	docs/requirements/plot-data.md:373	Old graphs：it is not used for picking a curve, for readings or for analysis	-
+R2-02	kosmo 第二份答复第三节	71	同一种的“窗口与它们同时变了的，算这一种”请改成“与当前四个数差的不只是窗口的，不论先后怎样变，都算这一种”。	改	docs/requirements/plot-data.md:374	Old graphs：When what is on the screen differs from the numbers of now only in the window	-
+R2-03	kosmo 第二份答复第三节	85	kosmo-9 第一处，在“… so the receiver goes by the order of its requests.”后面加：	改	docs/requirements/plot-data.md:398	Old graphs：A late result with nothing to draw in any layer does not replace an old graph	-
+R2-04	kosmo 第二份答复第三节	89	同一处请你们一并改的 `docs/requirements/krepi.md` 那一句，写成：	改	docs/requirements/krepi.md:177	4. Memory pressure and cancellation：A graph cancels its running job when only the window has changed	-
+R2-05	kosmo 第二份答复第三节	93	kosmo-9 第二处的整段换成：	改	docs/requirements/plot-data.md:409	Old graphs：A change affects every layer whose content on the screen was not computed for the numbers 	-
+R2-06	kosmo 第二份答复第三节	101	还没有发过作业就按停止的，旧图留着。	改	docs/requirements/plot-data.md:426	Old graphs：you stop the graph before any job for the numbers of now was asked for	-
+X5-01	kalyx 对绘图数据格式的答复	32	453–455 “defined and continuous from the first to the last sample”	改	docs/requirements/plot-data.md:575	`segments`：are defined on the whole interval from the first to the last exact position	-
+X5-02	kalyx 对绘图数据格式的答复	33	455–458 `planar`	改	docs/requirements/plot-data.md:581	`segments`：Each sample stands for one exact point, the same on both of its sides	-
+X5-03	kalyx 对绘图数据格式的答复	34	923–924 “from the lower end of `from` to the upper end of `to`”；	改	docs/requirements/plot-data.md:1194	`analysis`：The interval that was searched goes from the exact number of `from` to that of `to`	-
+X5-04	kalyx 对绘图数据格式的答复	35	685–687 “it is proved for no point”	改	docs/requirements/plot-data.md:918	`region`：it is proved that the condition holds at no point	-
+X5-05	kalyx 对绘图数据格式的答复	36	670–671 越过窗口的块	改	docs/requirements/plot-data.md:901	`region`：its class is about the part inside and says nothing about the part beyond	-
+X5-06	kalyx 对绘图数据格式的答复	37	219–220 “when nothing interrupts the curve in it”；	改	docs/requirements/plot-data.md:555	`segments`：the curve is proved to have no point where a block has no segment, break or isolated point	-
+X5-07	kalyx 对绘图数据格式的答复	38	259–262 “undetermined tiles”	改	docs/requirements/plot-data.md:278	`final`：or the tiles of the classes `undetermined` and `has_solution`	-
+X5-08	kalyx 对绘图数据格式的答复	39	`unknown` 的第二种情形：485、508、529、566、615–619	改	docs/requirements/plot-data.md:648	`segments`：An error that is not proved is no reason for `unknown`	-
+X5-09	kalyx 对绘图数据格式的答复	40	562、567 原因与 `side`	改	docs/requirements/plot-data.md:764	`exclusions`：no limit is infinite, and at least one is proved not to exist	-
+X5-10	kalyx 对绘图数据格式的答复	41	584–587 四种极限	改	docs/requirements/plot-data.md:751	`exclusions`：A limit is about the points of the curve next to the place on its side	-
+X5-11	kalyx 对绘图数据格式的答复	42	530–536 段与包络	改	docs/requirements/plot-data.md:685	`segments`：A column with samples of one `proved` segment on both of its edges	-
+X5-12	kalyx 对绘图数据格式的答复	43	636 `defined`	改	docs/requirements/plot-data.md:867	`envelopes`：`all`, `partly` and `nowhere` are proved	-
+X5-13	kalyx 对绘图数据格式的答复	44	540–541 “the curve is interrupted there”	改	docs/requirements/plot-data.md:695	`segments`：only a break says that the curve is interrupted	-
+X5-14	kalyx 对绘图数据格式的答复	45	387 `at`	改	docs/requirements/plot-data.md:489	Place：an interval that contains this place and no other one	-
+X5-15	kalyx 对绘图数据格式的答复	46	913 `complete`	改	docs/requirements/plot-data.md:1180	`analysis`：no two items stand for the same solution	-
+X5-16	kalyx 对绘图数据格式的答复	47	732、733 格子	改	docs/requirements/plot-data.md:966	`mesh`：whether the function, or all three functions, are defined and continuous on the whole clos	-
+X5-17	kalyx 对绘图数据格式的答复	48	787–788 “The vector of a `defined` point is not zero …”	改	docs/requirements/plot-data.md:1036	`field`：the vector of a `defined` point is proved not to be zero	-
+X5-18	kalyx 对绘图数据格式的答复	49	658–659 “lie above or below `y_range`”；	改	docs/requirements/plot-data.md:885	`envelopes`：the whole outer range is proved to lie above `y_range`, or the whole of it below	-
+X5-19	kalyx 对绘图数据格式的答复	50	361 “too large”	改	docs/requirements/plot-data.md:462	Coordinate：The number is then greater than the largest `f32` number	-
+X5-20	kalyx 对绘图数据格式的答复	51	832–834 三种停止原因	改	docs/requirements/plot-data.md:1086	`trajectory`：the start is proved to be an equilibrium	-
+X5-21	kalyx 对绘图数据格式的答复	52	640–657 内范围，`resolved`	改	docs/requirements/plot-data.md:872	`envelopes`：each at a point proved to lie in the column and with a proved error	-
+X5-22	kalyx 对绘图数据格式的答复	53	$(x-x)+x^2+y^2\le1$ 有 340 个叶单元，写出的随块的大小是 256、268 或 292（KX-10）	改	docs/requirements/plot-data.md:289	`final`：Tiles count as the leaves of the subdivision, before equal ones are joined	-
+X5-23	kalyx 对绘图数据格式的答复	54	242 作业的 `complete`	改	docs/requirements/plot-data.md:254	`final`：It says that the job did not stop early, not that everything was decided	-
+X5-24	kalyx 对绘图数据格式的答复	55	907、915–922	改	docs/requirements/plot-data.md:1173	`analysis`：of the curve that `from` and `to` are about	-
+X5-s01	kalyx 对绘图数据格式的答复	59	246 同理，并加 “or a fixed bound of kalyx”。	改	docs/requirements/plot-data.md:256	`final`：the next part would have exceeded `max_samples`	-
+X5-s02	kalyx 对绘图数据格式的答复	60	388：按参数时，`exact` 写参数本身（ $\frac\pi2$ ），不写它占范围的几分之几。	改	docs/requirements/plot-data.md:490	Place：in a coverage by parameter, the parameter itself, such as $\tfrac{\pi}{2}$	-
+X5-s03	kalyx 对绘图数据格式的答复	61	419：`outside_domain` 是没有值（ $\ln0$ ），`not_real` 是值不是实数（ $\sqrt{-1}$ ）。	改	docs/requirements/plot-data.md:532	`points`：`outside_domain` says that there is no value, as for $\ln 0$	-
+X5-s04	kalyx 对绘图数据格式的答复	62	数值证据是 `not_proved`。	改	docs/requirements/plot-data.md:587	`segments`：Numerical evidence, no evidence, and any kind of evidence that the sender does not know ar	-
+X5-s05	kalyx 对绘图数据格式的答复	63	474–476： `x_error` 与 `s_error` 总是已证的；	改	docs/requirements/plot-data.md:611	`segments`：in the same units and rounded up, and they are always proved	-
+X5-s06	kalyx 对绘图数据格式的答复	64	516–523：证据改变处的公共样本，`x_error` 请取 0；	改	docs/requirements/plot-data.md:637	`segments`：which the sender writes with the position error 0	-
+X5-s07	kalyx 对绘图数据格式的答复	65	`domain` 的边也算 `range`。	改	docs/requirements/plot-data.md:629	`segments`：the window or the range of the parameter ends here, or, for `planar`, `domain`	-
+X5-s08	kalyx 对绘图数据格式的答复	66	687：整块已证成立的方程写 `inside`，例如 $\lvert x\rvert=x$。	改	docs/requirements/plot-data.md:917	`region`：also when it is an equation, such as $\lvert x\rvert=x$	-
+X5-s09	kalyx 对绘图数据格式的答复	67	`degenerate` 是叉积已证为 0；	改	docs/requirements/plot-data.md:959	`mesh`：a positive multiple of $(-f_x,-f_y,1)$ or of $r_u\times r_v$	-
+X5-s10	kalyx 对绘图数据格式的答复	68	721、789：`too_large` 也包括误差写不进 `f32` 的数，例如 $10^{60}$，与第 19 行相同。	改	docs/requirements/plot-data.md:955	`mesh`：or its error for an `f32`, as for $10^{60}$	-
+X5-s11	kalyx 对绘图数据格式的答复	69	839 加 “or to itself”。	改	docs/requirements/plot-data.md:1096	`trajectory`：except that `at_equilibrium`, which is proved, comes before `near_equilibrium`	-
+X5-s12	kalyx 对绘图数据格式的答复	70	894 加：“For `estimated`, `within` is the value with its estimated error; it need not cont……	改	docs/requirements/plot-data.md:1160	`analysis`：the value with its estimated error, which need not contain the exact value	-
+X5-s13	kalyx 对绘图数据格式的答复	71	1087：清单里的字段改了意思，也升含义的主版本。	改	docs/requirements/plot-data.md:1382	Versions：major when the field is one of the	-
+X5-25	kalyx 对绘图数据格式的答复	103	`cases.json` 有七个标为接受的用例要跟着改：`a curve that ends where the envelope begins`、`a curve that ……	改	docs/requirements/examples/plot-data/cases.json	七个用例都改过	-
+X5-26	kalyx 对绘图数据格式的答复	107	极点旁的列（1167）：定了，是 `unresolved`，末句请删。	改	docs/requirements/plot-data.md:881	`envelopes`：A column with an end that is not `finite` is never `resolved`	-
+X5-27	kalyx 对绘图数据格式的答复	108	极限不存在（1169）：可以定，另设一种原因，名字可以是 `no_limit`（见 A）。	改	docs/requirements/plot-data.md:764	`exclusions`：no limit is infinite, and at least one is proved not to exist	-
+X5-28	kalyx 对绘图数据格式的答复	109	256–257 的检查也要改。	改	docs/requirements/plot-data.md:264	`final`：in place of a tile that is divided come its four parts	-
+X5-29	kalyx 对绘图数据格式的答复	110	参数的步子（1172）：没有定，也没有设计。	改	docs/requirements/plot-data.md:1469	Not settled：kamp asks kalyx to say in which steps it goes through a parameter	-
+X5-30	kalyx 对绘图数据格式的答复	111	一处两种原因（1182）：可以定。	改	docs/requirements/plot-data.md:969	`mesh`：Of those that were found, the first in the order of this table is given	-
+X5-31	kalyx 对绘图数据格式的答复	112	没有字段的（1175）、分份（1180）： 阴影的边界照 KX-19b，按列分份照 KX-13，意思签过，只是还没有字段；	改	docs/requirements/plot-data.md:1476	Not settled：kalyx has agreed in principle to these, and only the fields are missing	-
+X5-32	kalyx 对绘图数据格式的答复	122	隐式曲线的孤立点， $x^2+y^2=0$ 现在只能写成 `not_proved` 的一个样本，请加进 1176；	改	docs/requirements/plot-data.md:1481	Not settled：which can only be written as a single sample that is `not_proved`	-
+X5-33	kalyx 对绘图数据格式的答复	8	这里没有提到的词，都不算已签。	改	docs/requirements/plot-data.md:1460	Not settled：kalyx has agreed to the meanings of the words that its answer names	-
+X5-34	kalyx 对绘图数据格式的答复	121	`too_close` 的判据；	改	docs/requirements/plot-data.md:1485	Not settled：when exactly a streamline is `too_close`	-
+X5-35	kalyx 对绘图数据格式的答复	95	旁边是没有极限的 `undetermined` 时，连续证到哪里就在哪里 `closed`。	改	docs/requirements/plot-data.md:651	`segments`：a `proved` segment is `closed` where its proof ends	-
+Z-01	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 28 行	改	docs/requirements/plot-data.md:517	`points`：an interval for the value, as two fractions and without an anchor	-
+Z-02	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 38 行	改	docs/requirements/kalyx.md:406	5. Parameter values as inputs：It compiles again only when the expression, the definition of a function or a variable	-
+Z-03	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 39 行	改	docs/requirements/kalyx.md:434	6. Progress through a receiver parameter：Progress reports can be merged or dropped, chunks cannot	-
+Z-04	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 48 行	改	docs/requirements/kalyx.md:493	Four points that decide whether a picture is right：Each excluded point has a proved reason	-
+Z-05	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 74 行	改	docs/requirements/kosmo.md:77	Layers made of drawing commands：kamp can then show it as a whole, in place of the old picture	-
+Z-06	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 135 行	改	docs/requirements/plot-data.md:535	`points`：`above` says that the value is proved to be greater than $2^{2048}-1$	-
+Z-07	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 138 行	改	docs/requirements/plot-data.md:1121	`trajectory`：When `joined` is no, the points are drawn one by one	-
+Z-08	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 139 行	改	docs/requirements/plot-data.md:526	`points`：For `certified`, `within` is proved to contain the value	-
+Z-09	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 141 行	改	docs/requirements/plot-data.md:598	`segments`：When a receiver leaves out samples, it adds the deviation that this causes	-
+Z-10	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 151 行	改	docs/requirements/plot-data.md:1118	`trajectory`：How far the joined line is from the numerical solution between two points is not in the da	-
+Z-11	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 152 行	改	docs/requirements/plot-data.md:1207	`analysis`：it does not prove which point is nearer	-
+Z-12	改动清单里没有对应答复条目的行（分界稿的连带）	-	没有答复原句，出自改动清单第 158 行	改	docs/requirements/saved-graphs.md:83	Requirements：It holds the window that you asked for	-
