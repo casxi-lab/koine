@@ -1036,10 +1036,11 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    backfill brings it (items 16 to 18).
 23. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
    agent runs; the generator that stays, once the image of a commit with `extractor/serve.ts` is pinned (item 1): until
-   then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. The ledger agent
-   wakes it through `<state>/wake.sock` ([Pusher](#pusher)), as another system user: while the Repository volume ignores
+   then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. Nothing wakes it yet: it
+   looks by itself every minute, and the ledger agent has no code that calls `<state>/wake.sock` ([Pusher](#pusher)), which
+   is koine/0.4/A00/T03's. The agent will call as another system user: while the Repository volume ignores
    ownership (item 10) it can; with ownership on, give the agent's group search access down to `<state>`, make `<state>`
-   that group's with mode 0710 (the socket is made with the directory's group, mode 0660), and check once as the agent's
+   that group's with mode 0710 (the socket is made with the directory's group, mode 0660). Then check once as the agent's
    user that a wake is logged:
 
    ```sh
@@ -1180,19 +1181,23 @@ python3 -m atlas_pusher --force                         # regenerate even if not
 **The pusher that stays** (`atlas_pusher/resident.py`; koine/0.4/A00/T02) is what launchd starts. It does what one run does,
 below, again and again, with these differences:
 
-- It is woken by a connection to the Unix socket `<state>/wake.sock` and fetches at once. What the caller writes, if
+- It looks at koine's `main` and `ledger` every minute, and at the other repositories and the server's commit every 10
+  minutes; it fetches only the repositories that changed. A connection to the Unix socket `<state>/wake.sock` wakes it, and
+  it fetches at once. Nothing connects yet: the ledger agent is to (koine/0.4/A00/T03). What the caller writes, if
   anything, is the repository that changed (`koine`, `krepi`, …; at most 256 bytes); anything else counts as koine, and no
-  answer is given. Several wakes while it is busy are one. Unwoken, it looks at koine's `main` and `ledger` every minute,
-  and at the other repositories and the server's commit every 10 minutes; it fetches only the repositories that changed.
+  answer is given. Several wakes while it is busy are one.
 - When the generator's checkout has `extractor/serve.ts` ([../README.md](../README.md#sessions)), that process stays too and
   reads again only what changed: some seconds instead of the whole extraction. The server's commit changed: it is stopped,
   the commit checked out, and a new one started; and a new one reads everything as soon as a mirror was removed or cloned
   anew, by a run by hand too (`<state>/mirrors-id` is then another), as the old one has the removed mirror open and finds no
   object in it. A checkout without the file is run as in one run, at most every 10 minutes.
-- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last. One
-  that waits is uploaded at once before a generator reads everything, unless that is because the last one failed or took too
-  much memory. Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the
-  site has it.
+- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
+  While main keeps moving it does not wait for a pause: each turn makes the update first and then uploads what is due, the
+  bundle made before when the update failed. So the next upload comes at most some 10 minutes and the time of one update
+  after the last, and after an update of more than a minute also the time the lock is then left free (next item). One that
+  waits is uploaded at once before a generator reads everything, unless that is because the last one failed or took too much
+  memory. Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site
+  has it.
 - `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
   left free for 5 seconds, or, after more than a minute, for as long as it was held, at most 10 minutes; and for 10 minutes
   when it was never free that long in the last half hour. So a run by hand, or what brings this checkout forward every five
@@ -1351,6 +1356,10 @@ runs, every 10 minutes, at `Nice` 10, and logs to `~/Library/Logs/atlas-pusher.l
 `launchctl bootout gui/$(id -u)/atlas-pusher`. It does not use the background policy
 (`ProcessType` Background, `LowPriorityIO`): under it macOS throttles the job's I/O, paging
 included, and while memory was tight the extractor ran past its time limit, then an hour (koine DD-315, OD-D479).
+It has no `ProcessType` at all, and that is a limit too, a lighter one (`man launchd.plist`): "If left unspecified, the
+system will apply light resource limits to the job, throttling its CPU usage and I/O bandwidth." On 2026-12-25 the same
+git reads took less than a second from a terminal and 19 to 88 seconds from a job like this one. So an update has to read
+little from the disk: what git was asked once is kept or looked up in memory ([../README.md](../README.md#sessions)).
 
 ## Collector
 
