@@ -1,6 +1,6 @@
 # kamp 0.1 阶段：当前状态
 
-- 更新时间：2026-12-24（America/Los_Angeles）。
+- 更新时间：2026-12-25（America/Los_Angeles）。
 - 范围、依赖、完成判据、版本检查点与 [推进队列](../../plans/kamp-0.1.md#推进队列) 见 [0.1 阶段计划](../../plans/kamp-0.1.md)；项目总则、护栏与评审分级见 [kamp 交付计划](../../plans/kamp.md)；0.2–1.0 的版本与子功能见 [目标全集](../../plans/kamp-target-scope.md)。
 - 规则：状态值的含义见 [跟踪约定](../../docs/governance/tracking.md#工作状态与验证结果)，开工、停止与记录规则见 [任务边界与防扩张规则](../../docs/governance/task-scoping.md)，表的写法见 [文档元数据](../../docs/governance/metadata.md#计划与状态页的表)。状态行第 4 列不超过 300 个字符，只写判据勾选、批次、阻塞与链接，叙述放在历史记录。
 
@@ -16,7 +16,7 @@
 | kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00、T01、T02 COMPLETE |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | COMPLETE | PASS | 二维原型与首测；1 个任务；T00 COMPLETE |
-| kamp/0.1/P01 | IN PROGRESS | NOT RUN | 三维原型与首测；1 个任务；T00 IN PROGRESS |
+| kamp/0.1/P01 | COMPLETE | QUALIFIED | 三维原型与首测；1 个任务；T00 COMPLETE |
 
 ## 任务
 
@@ -34,7 +34,7 @@
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；纳入 [WD-11](#已处置)；未在 Pi 5 上测，见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../history/kamp/2026-12-24-p00-t00-batch1.md)、[批 2](../history/kamp/2026-12-24-p00-t00-batch2.md)、[关闭](../history/kamp/2026-12-24-p00-t00-close.md) |
-| kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 已勾 D1–D3；批 4（D4–D6）；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md)、[批 2](../history/kamp/2026-12-24-p01-t00-batch2.md)、[批 3](../history/kamp/2026-12-24-p01-t00-batch3.md)；[计划变更](../history/kamp/2026-12-24-pause-check-plan-change.md) |
+| kamp/0.1/P01/T00 | COMPLETE | QUALIFIED | D1–D6 已勾；4 批；`v0.1.0`；自查 1 行没有过；未在 Pi 5 上测，见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md)、[批 3](../history/kamp/2026-12-24-p01-t00-batch3.md)、[关闭](../history/kamp/2026-12-25-p01-t00-close.md)；[计划变更](../history/kamp/2026-12-24-pause-check-plan-change.md) |
 
 ## 版本检查点
 
@@ -56,7 +56,7 @@
 
 按 [推进队列](../../plans/kamp-0.1.md#推进队列) 投影（TS-17）；活动位是队列中前 3 个可执行条目。
 
-1. `kamp/0.1/P01/T00`（活动，已开工）：批 4，D4、D5、D6；剩余预算 L，≤5 PR，用 3。
+1. `kamp/0.1/E01/T00`（活动，未开工）：本批判据待开工记录；剩余预算 S，1 PR，用 0。
 
 ## 待负责人决定
 
@@ -114,7 +114,7 @@
 | WD-58 | 2026-12-24 | OPEN | kalyx-6 的答复（kalyx 的项目会话，2026-12-24） | （中）kalyx 复核了采样用例集的 78 条、另提的三点与 13 条口径：谈定的七点、三点与 13 题都不推翻，已算的 12 条里的数都对，但是第一版定下之前要改要补。一、`cases/README.md` 有 15 处请改，多数是规则会把对的结果判错，或放过错的结果；其中窗口边上断点的种类写反了，已由 kamp#17 改好（连同 `cases/reference.py` 判种类的次序），不在本条。二、缺几样设置（行高、最小的块、格数、容差、个数上限），对错定不下来。三、期望只写了最强的答案，没有写准许的较弱答案与不许出现的答案。四、303、508、601、615、618 的期望各有一处要改，104 漏一个孤立点。五、导出的目录要自带说明，不带 `reference.py`。六、请补反例 46 条，前 8 条请在第一版定下之前补。答复在 `artifacts/kalyx/0.3-line/consults-20261224/kamp-6/`：`reply.md`（SHA-256 `c42f3849787b1f0a66a28a4b8594e90c06340204c77c83aeced00ca40b7ef6c5`）、`reply-cases.md`（SHA-256 `d25187a222748f5170938a06e2304321cee5987dc8dcffbfa4e3c10b0593dd84`）、`reply-missing.md`（SHA-256 `a9c500f20b0ff9b7cf2c8f91539e19560da72026f3930e27fccbfd943cc64378`） | 归目标全集 0.2 的 Z10，与其余 66 条期望一起做，实例化时写进任务行；改完把新的提交交给 kalyx 再看一遍，之后才定第一版。最晚在 kalyx 0.7 实例化之前；标着等 kalyx 0.5、0.6、0.7 的几处写成没有定 | — |
 | WD-59 | 2026-12-24 | OPEN | koine#1968；kalyx 对 `kamp/0.1/C02/T02` D6 那封信的答复（接 kalyx-5、kalyx-7；它编作 kalyx-8，与目标全集里收标签的 kalyx-8 不是一件；kalyx 的项目会话，2026-12-24） | （中）kalyx 看了绘图数据的格式 0.2 与给它的需求页：没有一处改字把它答过的意思改反，另有必须改的 1 处、应当改的 6 处、小处 5 处，都不急，请下次改页时一起改。必须改的是分析累加着送：没有查完就先送、区间仍写整个的一条 `analysis` 写不出来，`not_searched` 只准 `item_limit` 有（`kamp@c5f06252:docs/requirements/plot-data.md:1186–1188`），请加状态 `searching`。应当改的：一，后一条 `analysis` 要重复什么写准，它的区间包含前一条的；二，分析的值太大时没有写法，与 WD-43 是同一件，它给了字段 `beyond`；三，曲线刚过块边界就断时怎样写，需求页说由 kalyx 的契约定，格式页（`:555–560`、`:703–704`）却已选了一种，已证的断开原因、极限与端点会丢（图上仍断开）；四，“kalyx 已同意”说满了（`:1460–1468`），它签的是答复里的字，“kalyx 没有看过的三样”也不止三样，另有六样要补进去；五，`depth_limit` 的个数要数叶单元，不数瓦片（`:277–281`，kalyx 更正自己上次给的字），并补上分写时每一片写什么类；六，折线的界，格式页（`:595–598`）与需求页（`kamp@c5f06252:docs/requirements/kalyx.md:503`）合不上，以格式页为准。换文多数是英文，都在答复里：`artifacts/kalyx/0.3-line/consults-20261225/kamp-8/reply.md`，SHA-256 `abe9c0f2c0d01cf38b9ea7c574749c73baf3b3b875ddee79a4bb96a2234481fe`；第四处的六样、词义清单里加 `joined` 与一条小报文的用例只有中文说明。`kamp/0.1/C02/T02` [关闭记录](../history/kamp/2026-12-24-c02-t02-close.md) 里标“（低）”的两条字句一起带上：条数上限一条已含在第一处的换文里；`open` 端旁边要有断开的一条与第三处改的是同一段，先照它换整句，再加 kalyx 的三句 | 0.2 照 WD-40 本来就要先改格式页，由那个 PR 一起带上；其中应当改的三、五两处 0.2 的画法就用得到，不能再往后放。没有带上的归目标全集 [D01](../../docs/research/kamp-target/d-data-jobs.md#d01-if-25-绘图一份) 在 0.3 的一步，与 WD-19 第一处、WD-20、WD-43 一起改。两版实例化时各写进任务行；读取脚本与小报文一起改。改完只把差异送 kalyx 再看 | — |
 | WD-60 | 2026-12-24 | OPEN | koine#1968；kosmo 对 `kamp/0.1/C02/T02` D6 那封信的答复（kosmo 的项目会话，2026-12-24） | （中）kosmo 看了需求页、格式页与图形存进文档的页的改动：没有与会签相反的地方，请改 5 处字，都是漏了一种情形，不挡；另有 8 处小的，改不改由 kamp 定。一，一条轴标不标 π 的倍数有两个来源，会不一致（`kamp@c5f06252:docs/requirements/kosmo.md:346–348`），改成只看窗口的单位。二，屏上的窗口因为换了图区尺寸而窄过下限时，缩小也被拒，只能返回或跳走；使用者要的窗口自己在界外时，存进文档再打开会被拒（`:249–258`）。两例用核对脚本重现过。三，页上只说读得到屏上的窗口，存档要存的是使用者要的一份，要写明两份都读得到，kosmo 答应随坐标平面给（`:172–175`）。四，字号改了而图区没有变，图层也要收起重交（`:64–67`）。五，晚算完的一幅放到空着的各层时，图里也不许有两个值；[KX-26](../../docs/proposals/kamp-boundary.md) 有这一句，格式页漏了（`kamp@c5f06252:docs/requirements/plot-data.md:395–398`）。另有两件不改页、写接收方时要用：从缓存取到的图没有请求的先后，kosmo 倾向按它成为当前的时刻算；只在图里预览、没有写进文档的值，也要有自己的环境版本。每处的英文换文在答复里：`artifacts/kosmo/0.3-line/kamp-requests/c02t02/reply.md`，SHA-256 `068aa9e52025c9834230db2ffcd23e8bf5665f18b285137dcef6a29d22eab31b` | 归目标全集 0.2，实例化时写进任务行：前四处与需求页的小处归 [Z05](../../docs/research/kamp-target/z-engineering.md#z05-给-kosmo-的需求)（给 kosmo 的第二批需求，改同一页），赶在 V01 写测试视口之前；第五处、格式页的三处小的与末两件归 D02、D08，与 WD-40 一起，赶在写接收方之前。改完把提交号告诉 kosmo，它不用整页再看 | — |
-| WD-61 | 2026-12-24 | OPEN | `kamp/0.1/P00/T00` 批 3 | （中）所锁的 kosmo v0.2.0 把圆角矩形的弧展平得很粗，画圆时边不够圆。量到的：半径 8、4 像素的圆，覆盖的面积是 195.97、48.05 平方像素，真圆是 201.06、50.27；样图的圆点（半径 8 与 4）与参照画法的灰度最多差 42（满 255）。照面积推断：分别成了 16 段与 12 段，边最多离真圆 0.15、0.14 像素。原因是推断：`vello_common` 0.4.0（crates.io）的 `src/flatten.rs` 第 15–18 行把展平的容差写死为 0.25 像素，没有换掉它再试。0.1 的样图因此用 48 角的多边形画圆点。目标全集里标记的圆（F07）与补折线接头的实心圆（F01）都写着用圆角矩形画，照画也会不够圆 | 归目标全集 0.2 的 [F07](../../docs/research/kamp-target/f-render-2d.md#f07-标记图元)，实例化时写进任务行：照旧用圆角矩形、接受这个差，还是改用多边形或曲线路径；[F01](../../docs/research/kamp-target/f-render-2d.md#f01-视图模型与图元映射) 的接头一并看。量法见 [关闭记录](../history/kamp/2026-12-24-p00-t00-close.md) | — |
+| WD-61 | 2026-12-24 | OPEN | `kamp/0.1/P00/T00` 批 3 | （中）所锁的 kosmo v0.2.0 把圆角矩形的弧展平得很粗，画圆时边不够圆。量到的：半径 8、4 像素的圆，覆盖的面积是 195.97、48.05 平方像素，真圆是 201.06、50.27；样图的圆点（半径 8 与 4）与参照画法的灰度最多差 42（满 255）。照面积推断：分别成了 16 段与 12 段，边最多离真圆 0.15、0.14 像素。原因是推断：`vello_common` 0.4.0（crates.io）的 `src/flatten.rs` 第 15–18 行把展平的容差写死为 0.25 像素，没有换掉它再试。0.1 的样图因此用 48 角的多边形画圆点。目标全集里标记的圆（F07）与补折线接头的实心圆（F01）都写着用圆角矩形画，照画也会不够圆 | 归目标全集 0.2 的 [F07](../../docs/research/kamp-target/f-render-2d.md#f07-标记图元)，实例化时写进任务行：照旧用圆角矩形、接受这个差，还是改用多边形。曲线路径没有用：kosmo 把它交给同一步展平，一样粗（Kosmo 0.3 于 2026-12-25 答；`kosmo` v0.2.0 的 `framework/render/src/vello.rs` 第 116、122 行，两种都走 `fill_path`）；kosmo 登成 UD-219，由它的 0.4 实例化定，kamp 0.2 不等它；[F01](../../docs/research/kamp-target/f-render-2d.md#f01-视图模型与图元映射) 的接头一并看。量法见 [关闭记录](../history/kamp/2026-12-24-p00-t00-close.md) | — |
 
 ### 已处置
 
