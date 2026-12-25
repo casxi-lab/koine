@@ -2216,7 +2216,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
   histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
   and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
-  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+  they give again, and the pusher that stays: once a day, or within three days while memory is short, it starts a new
+  process, which reads everything, and compares the two bundles ([deploy/README.md](deploy/README.md#pusher)).
 - The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
   are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
   order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text
@@ -2235,7 +2236,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
   (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
   with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
-  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. The pusher that stays replaces a process that takes
+  more than 3 GB, or that holds more than 950 MB of heap and buffers between two runs (deploy/README.md). A page several readers read is held as its
   text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
 - A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
   or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
@@ -2243,8 +2245,17 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
   failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
   time of each part and the memory of the process.
+- `extractor/serve.ts` keeps a session for another process, the pusher that stays (`deploy/atlas_pusher/resident.py`,
+  [deploy/README.md](deploy/README.md#pusher)): `tsx --max-old-space-size=2304 extractor/serve.ts` reads requests as JSON
+  lines (`out`, the bundle's directory, named `data`; `review`, the file of `--ledger-review`; `last`, where the last bundle
+  was moved to, for the links, `Session.moved`) and answers each with a JSON line: the report, the milliseconds of writing
+  and the errors for which `npm run sync` exits 1, or `ok: false` with the error, and `refused` when the review's file does
+  not read. It rests between two requests, logs to standard error, and ends when its input does, a run being made included.
+- The ADR numbers of the ledger (`readLedgerAdrs`) are read through the session's own reader of koine and its memory, as
+  the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
-  merges, the changes of one file and a repository cloned again. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
+  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher), `tests/timeline/resume.test.ts`,
   `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
   `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
 
@@ -3175,7 +3186,10 @@ project.
   renamed it and reads as merged then; main's `progress/history/` has no rename so far), then
   the file name's date, a start record first and the batch number within a commit or where git does
   not tell (a tree without the clone); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
-  merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
+  merged, or, for a project that sets no checkpoint, its gate record: `kind: review`, no `task`, the file
+  `<date>-stage-gate-<stage>-review.md` in the project's history directory (koine/0.4/A05/T01, DD-532; that
+  it concludes the stage is closed, the project session checks before it writes the `id.void`: the file
+  name does not tell). A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
   from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
   the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
   reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit, stages)`, then
@@ -3276,7 +3290,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   `- 里程碑与任务由台账推出：…` (`DERIVED_MARK` of `snapshot.ts`, read back by `derivedPage`; a page
   without it was rendered from the imported rows of the two tables; koine/0.3/A05/T06 D3, 0.3's
   DD-408): each page says how it was made, an earlier stage's page, which the export no longer writes,
-  too. `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
+  too. A milestone's name there is the one main's plan gives, imported row or not: its 成果 (T01) before
+  the first `：`, without inline marks (`outcomeName`, `StagePlan.milestones`; koine/0.4/A05/T01, 0.3's
+  DD-418); of a milestone the plan does not hold, or a name a note cannot write and be read back (empty,
+  with `N 个任务` or a queue position: `isNoteName`; or one that makes the note longer than
+  `STATUS_NOTE_LIMIT`, as a 成果 without a `：` may), the imported note's, else the milestone's ID.
+  `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
   change cancelling a task the ledger has events of) and reads the page. Its tables write each cell
   with the pipes GFM would read as a column break escaped (`\|`; `escapeCell` of `ledger/cells.ts`, as
   the writing tool's preview shows it; koine/0.3/A05/T06 D4,
@@ -3290,7 +3309,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the stop's `until`, read from the events by `stopUntils` of the same file), else the set wait (with its `on` and `until`), else `not-in-slot` for a started
   task without a slot (whose work state then reads BLOCKED). T58's `next` skips the numbers the agent
   handed to sessions that no event names yet (the store's `taken`). A snapshot is written only when it
-  changed.
+  changed. Nothing is written into the directory of an unswitched project's current stage while the
+  ledger holds the rows of another stage's page, with a note (koine/0.4/A05/T01, 0.3's DD-368): when a
+  pull request changes the project's stage, the mirror may import the new page before the agent has read
+  the new stage from main, and the next stage's findings and decisions would replace what the old
+  stage's directory held. Which page the ledger holds is told by the milestone rows alone: a closed
+  stage's findings are imported too, and a split stage's task rows are on its milestones' pages.
   `tsv.ts` is the dialect of the data files (`-` for empty, `\-`, the escapes, lists joined by `;`).
 - `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
   (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
@@ -3415,7 +3439,9 @@ as the export loads it (`ledger/export/branch.ts`) and, with `--mirror`, the age
 `mirror.jsonl`: its events up to the branch's head must be the branch's, and those after it must
 continue the chain. The ledger spec (for the projection) is that of `origin/main` in a koine clone
 (`--koine`, the agent's), of a `metadata.md`, a spec JSON, or else of this checkout's `metadata.md`;
-beside an installed bundle there is no checkout, so one of the three is named. `--check` compares
+beside an installed bundle there is no checkout, so one of the three is named. Events of a project
+that page does not have yet are replayed all the same (`replayExport`; koine/0.4/A05/T01, DD-529).
+`--check` compares
 them with every event of the server: `same` (exit 0); `ahead` (exit 3) when the server holds them
 and more after them (without `--mirror`, the export's normal lag reads so too): no rebuild; else
 `different` (exit 1) with the first seq that differs. Without `--check` the server must hold no
@@ -3808,7 +3834,7 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   at the next import and take the candidate's place: a finding's `to_project`, `to_id`, `from_id`
   and `origin`, a stop's `stop.rule` and `stop.until`, a pause's `pause.decision`, a wait's
   `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` makes the
-  task's fact a `wait.set`, not a `task.stop`: in kosmo, kyto and krino a stop record may stand for a
+  task's fact a `wait.set`, not a `task.stop`: in kosmo, kyto, krino and kamp a stop record may stand for a
   criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows get the
   candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A confirmed value holds
   only while the page still says what it was confirmed for (verification 1 N2): a wait only with a
@@ -3921,8 +3947,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   `t56Lines`, the tasks of the plan with events or not, cancelled ones with events among them; the
   rollback gives the plan's at `--rev`, cancelled ones left out), the milestone and task tables are
   derived too (koine/0.3/A05/T06 D3, 0.3's DD-408): each milestone row as the extractor derives a page's
-  (T08, `derivedMilestone`), its note the imported note's name (`milestoneName`; a milestone without an
-  imported row is named by its ID) and the counts of its tasks' states (`milestoneCounts`); one task row
+  (T08, `derivedMilestone`), its note the milestone's name (main's plan's, `RenderOptions.milestone`, else
+  the imported note's, `milestoneName`, else its ID; DD-418, Export above) and the counts of its tasks'
+  states (`milestoneCounts`); one task row
   per task given, in the imported order, a task without an imported row after the last row of its
   milestone (on a split stage, on its milestone page), its work state and result as given, its note the
   criteria checked (`criteriaText`: three or more in a row as `Da–Db`), the batch with its phase (not for
@@ -4097,7 +4124,7 @@ It reads main (default `refs/remotes/origin/main`: its tree and first-parent his
 branch (default `refs/remotes/origin/ledger`, which is no export when it does not resolve; a `--ledger`
 given that does not resolve is a usage error) of the clone,
 and the remote's refs (`--refs`, the output of `git ls-remote`; default `git ls-remote origin` in the
-clone): only their names and the commits they name. `review.ts`:
+clone): their names and the commits they name. `review.ts`:
 
 1. Chain and signatures: the branch loads as the export loads it (`ledger/export/branch.ts`), then
    every event from seq 1 is verified as the export verifies it (`ledger/export/verify.ts`): the
@@ -4149,6 +4176,13 @@ clone): only their names and the commits they name. `review.ts`:
    `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
    `ledger-review-refs`, and so are checkpoint records git does not read: no tag is judged then
    (koine/0.3/A05/T09 D3).
+6. Moved tags (koine/0.4/A05/T01, 0.3's DD-238): the commit a tag names on the remote (an annotated tag's by
+   its `^{}` line, a lightweight one's its own) starts with the one its checkpoint record gives (`commit`,
+   `koine@<commit>` or `casxi-build@<commit>`, 7–40 hex digits); of a tag with several records (tagged
+   again) the one merged last counts. Another commit is the warning `ledger-review-moved-tag`, at the
+   record, which does not fail the run, as the refs of 5: someone has to look, the ledger is not wrong by
+   it, and a tag made again reads so until its new record is merged. A record without `commit`, or with
+   one of another form, says nothing of the tag.
 
 Without the export branch (`ledger-review-no-export`), or without a key on main (no directory, or
 `keys.tsv` with its header alone: `ledger-review-no-key`), every diagnostic is info and the run does
@@ -4479,7 +4513,8 @@ day the states of that day. The label of a version (进行中, 已完成) is alw
 - The gate's items are read from the text of the stage plan when the reader comes near (`gateItems`, `gate.ts`): the
   numbered list under the second-level heading that begins with 阶段门, and of each item its number, its lines, its first
   words, and the tasks and milestones it names (`scanRefs`; a range as its members). The records come from the bundle:
-  the one that closed a task (`closingRecord`), the checkpoint record the gate was passed with (`gateRecord`).
+  the one that closed a task (`closingRecord`), the record the gate was passed with (`gateRecord`: the
+  checkpoint record, or the gate record of a project that sets no checkpoint, as `closesStage` tells them).
 - The page does not say whether an item is met. An item is a sentence, often with conditions that are in no field of the
   ledger or of a record, and its tasks being closed is not the same as its being met. The record the gate is passed with
   says it, item by item; until then the page counts the closed tasks and links to the plan.
@@ -4578,6 +4613,9 @@ inventory no 124–126), in `ledger/shadow/`:
 npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]... [--day <YYYY-MM-DD>] --out <report.json>
 ```
 
+- Before it, see that the import has reached the commit: `import.through` of the agent's `status` (Import)
+  is the last commit of main whose pages the mirror read. The export's `reconciled_through` tells only how
+  far the reconciler is, and the mirror may still be at the commit before (0.3's DD-497).
 - On one koine commit (`--ref casxi-build=<rev>`, else the checkout's HEAD, as `npm run sync` reads
   it; the other repositories as `sync` reads them) it runs the extractor twice: as every run does
   (the pages), and with the compared projects read from the export (`buildBundle`'s `readExport`, the
@@ -4605,12 +4643,15 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
-  `day`, the two commits, each difference with its project, kind, id and the two sides' values, and
-  `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
+  `day`, the two commits, `compared` (project → stage) and `skipped` (each with its reason), which a
+  report before koine/0.4/A05/T01 has not, each difference with its project, kind, id and the two sides'
+  values, and `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
   compared texts: one sorted line per compared value), and stdout one JSON summary line. The run that
   builds the site reads the report with `ATLAS_SHADOW_REPORT=<file>` (/quality's 影子差异). Exit
   codes: 0 no difference, 1 differences (the report is written), 2 usage, 3 the commit or the export
-  cannot be read.
+  cannot be read, or a project named with `--project` was skipped (the report is written, stderr says why;
+  koine/0.4/A05/T01, 0.3's DD-497): 0 would read as both sides being the same. Without `--project` a
+  skipped project changes no exit code.
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: what the section intros say, kosmo's findings sources and the decisions kyto
@@ -4644,7 +4685,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
 ```
 
 - Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
-  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`).
+  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`),
+  which both steps replay with `replayExport`: it may hold events of a project founded after `--rev`
+  (koine/0.4/A05/T01, DD-529).
   It writes under `--out` (without it, only lists the files): the stage's status page and, split,
   its milestone pages rendered back to the current format (`rollback.ts`): the seven tables from the
   ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
@@ -4662,7 +4705,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   task out of the slots BLOCKED, DD-356; the milestone table derived from the tasks of the plan at
   `--rev`, cancelled ones left out, and the task table listing each of them, its note from the claims
   and the events, as the export's, Import, `render.ts`: the projection's result, checked criteria and
-  phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the extractor
+  phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the milestones' names
+  that plan's, DD-418; the extractor
   checks the page as any page in git, against the plan of the commit read), 下一步 from `nextSteps`
   on the plan at `--rev` and the ledger's facts, its 剩余预算 as T10 has it, the size, the limit of
   the budget cell's first clause without its note in parentheses, and the use (`itemBudgetCore` of
@@ -4764,6 +4808,6 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main` or a component repository changes and uploads it with a token
-(`python3 -m atlas_pusher` in `deploy/`, a launchd agent). Server and pusher tests:
+whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
+10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.

@@ -74,7 +74,7 @@ describe('what its row of the key table gives', () => {
     expect([KYKLO.leaseSizes.YD, KYKLO.leaseSizes['OD-Y'], KYKLO.prefixes.YD, KYKLO.prefixes['OD-Y']]).toEqual([5, 3, 'kyklo', 'kyklo']);
     const { YD: _y, 'OD-Y': _o, ...rest } = KYKLO.leaseSizes;
     expect(rest).toEqual(spec.leaseSizes);
-    expect(spec.leaseSizes).toEqual({ KD: 10, UD: 10, DD: 10, 'OD-D': 10, CD: 5, MD: 5, FD: 5, 'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3, ADR: 1 });
+    expect(spec.leaseSizes).toEqual({ KD: 10, UD: 10, DD: 10, 'OD-D': 10, CD: 10, MD: 5, FD: 5, 'OD-K': 10, 'OD-C': 10, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3, ADR: 1 });
     expect(['ED', 'DS'].map(p => [spec.prefixes[p], spec.leaseSizes[p]])).toEqual([['kyma', undefined], ['system', undefined]]);
   });
 

@@ -68,6 +68,7 @@
 import type { KeyObject } from 'node:crypto';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { GitError, GitRepo } from '../extractor/lib/git.ts';
+import { keptHashes } from '../extractor/lib/ledger-view.ts';
 import { parseTableSpec, SPEC_PAGE, type TableSpec } from '../extractor/lib/spec.ts';
 import { effectivityRowsWith, ledgerStages, type EffectivityRow } from '../ledger/agent/effectivity.ts';
 import { verifyEvent } from '../ledger/agent/sign.ts';
@@ -295,16 +296,17 @@ const rowsDiffer = (a: readonly EffectivityRow[], b: readonly EffectivityRow[], 
 /**
  * Read what the step needs at `rev` of the checkout (before the extractor runs: the voided ADR numbers go to it).
  * `branch`: the commit of the ledger branch to read, or a name of it; the step reads LEDGER_TIP (a run of the
- * extractor given ATLAS_LEDGER_REF names that one, main.ts readLedgerAdrs).
+ * extractor given ATLAS_LEDGER_REF names that one, main.ts readLedgerAdrs). `from`: the checkout, or a reader of it, which
+ * is left open (the extractor's: what it has read of the pages and the export is not read again).
  */
-export async function readLedgerRefs(checkout: string, rev: string, branch = LEDGER_TIP): Promise<LedgerRefs> {
-  const git = new GitRepo(checkout, 'casxi-build');
+export async function readLedgerRefs(from: string | GitRepo, rev: string, branch = LEDGER_TIP): Promise<LedgerRefs> {
+  const git = typeof from === 'string' ? new GitRepo(from, 'casxi-build') : from;
   try {
     const { refs, projection } = await readWith(git, rev, branch);
     await readAdrs(refs, git, refs.base ?? rev, branch, projection);
     return refs;
   } finally {
-    git.close();
+    if (git !== from) git.close();
   }
 }
 
@@ -335,7 +337,7 @@ async function readAdrs(out: LedgerRefs, git: GitRepo, at: string, branch: strin
       const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
       let events: LedgerEvent[];
       try {
-        events = (await loadBranch(branchRepo(git), tip)).events;
+        events = (await loadBranch(branchRepo(git), tip, keptHashes)).events;
       } catch (e) {
         return `${shortRef(branch)} ${tip.slice(0, 8)} does not read: ${message(e)}`;
       }
@@ -369,7 +371,7 @@ async function readWith(git: GitRepo, rev: string, branch: string): Promise<{ re
   }
   out.base = base;
   const at = base.slice(0, 8);
-  const read = async (commit: string, path: string) => git.tryRun(['show', '--no-textconv', `${commit}:${path}`]);
+  const read = (commit: string, path: string) => git.readFile(commit, path);
   const tableAt = async (commit: string): Promise<{ table: TableSpec; rows: EffectivityRow[] } | string> => {
     const metadata = await read(commit, SPEC_PAGE);
     if (metadata === undefined) return `${SPEC_PAGE} is not there`;
@@ -440,7 +442,7 @@ async function readWith(git: GitRepo, rev: string, branch: string): Promise<{ re
   let events: LedgerEvent[];
   let headAt: string | undefined;
   try {
-    const branch = await loadBranch(repo, tip);
+    const branch = await loadBranch(repo, tip, keptHashes);
     events = branch.events;
     const h = JSON.parse((await read(tip, 'HEAD.json')) ?? '{}') as { exported_at?: unknown };
     headAt = typeof h.exported_at === 'string' ? h.exported_at : undefined;
@@ -464,7 +466,7 @@ async function readWith(git: GitRepo, rev: string, branch: string): Promise<{ re
 /** A checkout's commits as loadBranch reads the ledger branch (here, and the writing tool's local preview). */
 export function branchRepo(git: GitRepo): Parameters<typeof loadBranch>[0] {
   return {
-    read: async (commit: string, file: string) => git.tryRun(['show', '--no-textconv', `${commit}:${file}`]),
+    read: (commit: string, file: string) => git.readFile(commit, file),
     entries: async (commit: string | null) => {
       const m = new Map<string, { mode: string; type: string; id: string }>();
       if (!commit) return m;

@@ -245,6 +245,12 @@ export function milestoneCounts(tasks: readonly string[], states: ReadonlyMap<st
   return [`${tasks.length} 个任务`, ...[...noteStates(tasks, states)].map(([state, numbers]) => `${noteTaskText(numbers)} ${state}`)].join('；');
 }
 
+/** TS-19: a status note links to history instead of narrating it; its characters at most (stages.ts, `stage-status-note`). */
+export const STATUS_NOTE_LIMIT = 300;
+
+/** Whether a milestone note can write `name` and be read back: not empty, without a task count or a queue position (计划与状态页的表, 状态行). */
+export const isNoteName = (name: string): boolean => name.trim() !== '' && !TASK_COUNT.test(name) && !QUEUE_POSITION.test(name);
+
 /** The name a milestone note writes: its segments before the task count, the whole note without one (as milestoneNote reads it). */
 export function milestoneName(note: string): string {
   const parts = note.split('；');
@@ -275,7 +281,7 @@ export function milestoneNote(note: string, tasks: readonly string[], states: Re
     return w !== undefined && w.size === numbers.size && [...numbers].every(n => w.has(n));
   });
   const order = sameList([...written.keys()], [...given.keys()]);
-  if (!name.trim() || TASK_COUNT.test(name) || QUEUE_POSITION.test(name) || !count || Number(count[1]) !== tasks.length || !equal || !order) {
+  if (!isNoteName(name) || !count || Number(count[1]) !== tasks.length || !equal || !order) {
     return expected;
   }
   return undefined;

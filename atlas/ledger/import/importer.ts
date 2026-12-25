@@ -303,7 +303,7 @@ interface Ctx {
  * a finding's `to_project`, `to_id` (lists) and `from_id`, and its `origin`; a stop's `stop.rule` and
  * `stop.until`; a pause's `pause.decision`; a wait's `wait.reason`, `wait.on`, `wait.until` and
  * `wait.criteria` (a list). A confirmed `wait.reason` makes the task's fact a `wait.set` (a criterion's
- * prerequisite in kosmo, kyto and krino is a wait, not a stop: metadata.md, 等待原因). What the page says now
+ * prerequisite in kosmo, kyto, krino and kamp is a wait, not a stop: metadata.md, 等待原因). What the page says now
  * decides whether a confirmed value still holds (verification 1 N2): a wait only with a reason `wait.set`
  * writes (`written`); a BLOCKED row's values only while the row is BLOCKED and its latest stop or pause
  * record is the one confirmed (`record`); a wait of an IN PROGRESS row (a short one: counterpart, merge,
@@ -311,8 +311,11 @@ interface Ctx {
  */
 export const CONFIRMED_FIELDS = ['to_project', 'to_id', 'from_id', 'origin', 'stop.rule', 'stop.until', 'pause.decision', 'wait.reason', 'wait.on', 'wait.until', 'wait.criteria'] as const;
 
-/** The projects whose stop records also stand for a criterion's prerequisite (metadata.md, 等待原因: 读法要求写停止记录的等待). */
-const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto', 'krino']);
+/**
+ * The projects whose stop records also stand for a criterion's prerequisite (metadata.md, 等待原因: 读法要求写停止记录的等待;
+ * kamp by its TS-18 cell of 读法表, which reads as krino's and, once switched, as kosmo's).
+ */
+const PREREQUISITE_STOPS = new Set(['kosmo', 'kyto', 'krino', 'kamp']);
 
 /** A confirmed value of a subject's field, or undefined. */
 const confirmedOf = (x: Ctx, subject: string, field: string): string | undefined => x.confirmed.get(`${subject}\u0000${field}`);
