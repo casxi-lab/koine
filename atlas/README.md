@@ -2215,7 +2215,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
   histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
   and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
-  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+  they give again, and the pusher that stays: once a day, or within three days while memory is short, it starts a new
+  process, which reads everything, and compares the two bundles ([deploy/README.md](deploy/README.md#pusher)).
 - The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
   are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
   order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text
@@ -2234,7 +2235,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
   (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
   with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
-  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. The pusher that stays replaces a process that takes
+  more than 3 GB, or that holds more than 950 MB of heap and buffers between two runs (deploy/README.md). A page several readers read is held as its
   text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
 - A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
   or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
@@ -2242,8 +2244,17 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
   failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
   time of each part and the memory of the process.
+- `extractor/serve.ts` keeps a session for another process, the pusher that stays (`deploy/atlas_pusher/resident.py`,
+  [deploy/README.md](deploy/README.md#pusher)): `tsx --max-old-space-size=2304 extractor/serve.ts` reads requests as JSON
+  lines (`out`, the bundle's directory, named `data`; `review`, the file of `--ledger-review`; `last`, where the last bundle
+  was moved to, for the links, `Session.moved`) and answers each with a JSON line: the report, the milliseconds of writing
+  and the errors for which `npm run sync` exits 1, or `ok: false` with the error, and `refused` when the review's file does
+  not read. It rests between two requests, logs to standard error, and ends when its input does, a run being made included.
+- The ADR numbers of the ledger (`readLedgerAdrs`) are read through the session's own reader of koine and its memory, as
+  the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
-  merges, the changes of one file and a repository cloned again. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
+  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher), `tests/timeline/resume.test.ts`,
   `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
   `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
 
@@ -4701,6 +4712,6 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main` or a component repository changes and uploads it with a token
-(`python3 -m atlas_pusher` in `deploy/`, a launchd agent). Server and pusher tests:
+whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
+10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.

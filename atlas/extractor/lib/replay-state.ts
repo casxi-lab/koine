@@ -13,7 +13,8 @@
 //
 // The memory's comparison with a new reading (lib/memory.ts `CHECK_MS`) does not look at it: a state that is wrong stays so
 // until the history is replayed whole. What watches over it is the comparison with new processes (`npm run -s incremental
-// -- --session --cases`), tests/timeline/resume.test.ts, and a new session from time to time.
+// -- --session --cases`), tests/timeline/resume.test.ts, and the new process the pusher that stays starts once a day, or
+// within three days while memory is short (deploy/atlas_pusher/resident.py, `renew`).
 
 import { deserialize, serialize } from 'node:v8';
 import type { GitCommit } from './git.ts';
