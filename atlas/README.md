@@ -4570,14 +4570,17 @@ It reads the topic `sessions` of [the live channel](#the-live-channel), which a 
 
 - **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
   without words after it, when the ledger or a plan has that task; `Koine 0.4` is the session that leads the stage. Every
-  other session is 不属于任务.
+  other session is 不属于任务. The words after the number are shown: they tell two sessions of one task apart.
 - **Whom it waits for** (`src/board/sessions.ts`) is the first that holds: a prompt it stands at (the owner); its task's
   wait in the ledger, the owner's reasons as on the overview; an open decision that names its task, while it stands
   still (the owner); its task being in progress while it stands still (the leading session, for which the ledger has no
   reason); being blocked without a task (the owner). What a session itself writes that it waits for is not read.
+- **Since when it waits for the owner**, by which they are ordered: when the ledger has the reason, the time of its event, however
+  often the session has changed since; where the last 500 events do not go back that far, `等了 9 小时以上` from the first of
+  them. Otherwise since the session is in its state.
 - **Not read is not zero.** Without the topic, before the first report, after 90 seconds of silence, while the page is cut
   off, for an account that did not answer, a window or the heavy jobs without a reading, the page says so, and from
-  when what it still shows is.
+  when what it still shows is. A reading of the usage that is 15 minutes old by the page's own clock is none any more.
 
 `npm run -s sessions:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`scripts/sessions-bench.ts`,
 after `npm run build`, through the heavy-jobs lock) reads how long a change of a session's state takes to reach the page: a

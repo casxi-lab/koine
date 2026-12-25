@@ -17,12 +17,12 @@
 import type { EntityId, Md, ProjectId } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { recordMerged } from '../../shared/ledger/next.ts';
-import type { TaskState } from '../../shared/ledger/projection.ts';
+import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { readSessionName } from '../../shared/session-names.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { WAIT, YOURS } from './board.ts';
-import { decisionsNaming, inProgress, stagesOf, type BoardLive } from './steps.ts';
+import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
 export interface AccountReading {
   name: string;
@@ -58,6 +58,9 @@ export interface QuestionReading { session: string; at: string; items: Asked[] }
 interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[] }
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);
 
+/** Since when something waits. `atLeast`: longer, it began before the events the site holds. */
+export interface Since { at: string; atLeast?: boolean }
+
 /** Whom a session waits for: the owner, the session that leads its project, or something else. */
 export type Who = 'you' | 'lead' | 'other';
 
@@ -71,15 +74,19 @@ export interface SessionRow {
   project?: ProjectId;
   /** The task it works on; without one it is 不属于任务. */
   task?: EntityId;
+  /** What its name says after the task's number. */
+  note?: string;
   leads: boolean;
-  /** 忙, 等输入, 停着, 空闲, 没有读数 */
-  status: '忙' | '等输入' | '停着' | '空闲' | '没有读数';
+  status: '忙' | '等输入' | '停着' | '出错停下' | '空闲' | '没有读数';
+  /** Since when it has that status. */
+  since?: string;
   who?: Who;
   /** One sentence: 等你批准一个操作. */
   waits?: string;
   /** What it asks, where a hook on the Mac passed it on. */
   asks?: Asked[];
-  since?: string;
+  /** Since when it waits for the owner, where that is known: by the ledger when the ledger has the reason. */
+  waited?: Since;
   /** The session in the app. */
   href?: string;
 }
@@ -107,9 +114,10 @@ const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';
-  if (s.state === 'blocked' || s.state === 'failed' || s.state === 'stopped') return '停着';
-  if (s.status === 'none') return '没有读数';
-  return s.status === 'busy' && s.state !== 'done' ? '忙' : '空闲';
+  if (s.state === 'failed') return '出错停下';
+  if (s.state === 'blocked' || s.state === 'stopped') return '停着';
+  if (s.state === 'done') return '空闲';
+  return s.status === 'none' ? '没有读数' : s.status === 'busy' ? '忙' : '空闲';
 };
 
 /** What the page shows of the channel's snapshot. */
@@ -118,7 +126,8 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const none = { unread: [], yours: [], others: [], accounts: [], heavy: null };
   const cut = live.heard !== null;
   if (!topic) {
-    const unheard = !cut && (live.phase === 'retrying' || live.phase === 'expired');
+    if (live.phase === 'expired') return { ...none, missing: '登录过期了，读不到会话状态。' };
+    const unheard = !cut && live.phase === 'retrying';
     return { ...none, missing: unheard ? '现在连不上网站的服务，读不到会话状态。' : '会话状态还没有接上：网站的服务还是旧的一版，或没有实时通道。' };
   }
   if (topic.state === 'unknown') return { ...none, missing: '还没有收到会话状态：Mac 上的采集程序没有在运行，或刚起来。' };
@@ -126,22 +135,32 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const facts = taskFacts(atlas, live);
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
   const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(asksNow(s) && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
-  const since = (r: SessionRow) => r.since ?? '9';
+  const since = (r: SessionRow) => r.waited?.at ?? '9';
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
     order(a.project) - order(b.project) || Number(b.leads) - Number(a.leads) || cmp(a.name ?? a.title, b.name ?? b.title) || cmp(a.key, b.key));
-  const stale = topic.state === 'silent' ? { at: topic.last, why: 'Mac 上的采集程序没有再上传' }
-    : cut ? { at: new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' } : undefined;
+  // Once the page is cut off it cannot know whether the Mac reports again.
+  const last = topic.state === 'silent' ? topic.last : undefined;
+  const stale = cut ? { at: last ?? new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' }
+    : last ? { at: last, why: 'Mac 上的采集程序没有再上传' } : undefined;
   return { stale, unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy };
 }
 
-interface TaskFact { closed: boolean; begun: boolean; decisions: string[]; wait?: { who: Who; text: string } }
+interface Wait { who: Who; text: string; since?: Since }
+interface TaskFact { closed: boolean; begun: boolean; decisions: string[]; asked?: Since; wait?: Wait }
+/** The event that began each of the owner's reasons. */
+const BEGAN: Record<string, string> = { 'owner-decision': 'wait.set', 'owner-pause': 'task.pause', stopped: 'task.stop' };
 
 /** What the ledger says of a task, of the tasks it holds or the bundle's plans have. */
 function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | undefined {
   const g = live.projection?.groups.main;
   const naming = g ? decisionsNaming(g) : new Map<string, string[]>();
   const stages = new Map(stagesOf(atlas, live).map(s => [`${s.project}/${s.stage}`, s]));
+  const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
+  const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {
+    const at = timeOf(live.recent, lastEvent(live.recent, subject, test)?.seq);
+    return at ? { at } : first ? { at: first, atLeast: true } : undefined;
+  };
   return id => {
     const x = g && Object.hasOwn(g.tasks, id) ? g.tasks[id] : undefined;
     if (!x) {
@@ -151,18 +170,20 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
     }
     const stage = stages.get(id.split('/').slice(0, 2).join('/'));
     const wait = stage?.next.tasks.get(id)?.slot.wait ?? shownWait(x, { inSlot: true, stopUntil: null });
-    const flies = inProgress(x) && !x.stopped && !x.paused && x.batch !== null && !(stage && recordMerged(stage.plan, id, x.batch));
+    const flies = inProgress(x) && x.batch !== null && !(stage && recordMerged(stage.plan, id, x.batch));
     // A start that is proposed counts: its session is at work, and the record with it waits for its merge.
-    return { closed: x.closed, begun: !x.closed && x.start !== 'none', decisions: naming.get(id) ?? [], wait: x.closed ? undefined : waitOf(x, flies, wait) };
+    const decisions = naming.get(id) ?? [];
+    const asked = decisions.map(d => last(d, e => e.type === 'decision.open')).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
+    return { closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)) };
   };
 }
 
-function waitOf(x: TaskState, flies: boolean, wait: { reason: string; on: string | null } | null | undefined): TaskFact['wait'] {
+function waitOf(x: TaskState, flies: boolean, wait: { reason: string; on: string | null } | null | undefined, since: (test: (e: LedgerEvent) => boolean) => Since | undefined): Wait | undefined {
   if (wait && YOURS.includes(wait.reason)) {
     const text = wait.reason === 'owner-pause' ? '你叫停了这个任务' : wait.reason === 'stopped' ? '任务停下了，等你处置' : `等你定${wait.on ? `：${wait.on}` : ''}`;
-    return { who: 'you', text };
+    return { who: 'you', text, since: since(e => e.type === BEGAN[wait.reason]) };
   }
-  if (flies && x.phase === 'awaiting-owner') return { who: 'you', text: '等你批准合并' };
+  if (flies && x.phase === 'awaiting-owner') return { who: 'you', text: '等你批准合并', since: since(e => e.type === 'batch.phase') };
   if (!wait) return undefined;
   const { reason, on } = wait;
   if (reason === 'merge') return { who: 'other', text: `等合并${on ? ` ${on}` : ''}` };
@@ -180,15 +201,17 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   const still = s.status !== 'waiting' && (s.state === 'blocked' || s.state === 'done' || (s.state === null && s.status === 'idle'));
   let who: Who | undefined;
   let waits: string | undefined;
+  let waited: Since | undefined = s.since ? { at: s.since } : undefined;
   if (s.status === 'waiting') [who, waits] = ['you', PROMPT[s.waitingFor ?? 'other']];
-  else if (fact?.wait) ({ who, text: waits } = fact.wait);
-  else if (fact && !fact.closed && still && fact.decisions.length > 0) [who, waits] = ['you', `等你回答 ${fact.decisions.join('、')}`];
+  else if (fact?.wait) ({ who, text: waits, since: waited } = fact.wait);
+  else if (fact && !fact.closed && still && fact.decisions.length > 0) [who, waits, waited] = ['you', `等你回答 ${fact.decisions.join('、')}`, fact.asked];
   else if (fact?.begun && still) [who, waits] = ['lead', '等项目会话'];
   else if (!fact && s.state === 'blocked') [who, waits] = ['you', '停下了，等你处理'];
   else if (fact?.closed) waits = '任务已关闭';
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage} 项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
+    ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
@@ -202,6 +225,10 @@ const order = (p: ProjectId | undefined): number => (p && ACTIVE_PROJECTS.includ
 const WHY: Record<NonNullable<AccountReading['usageWhy']>, string> = {
   expired: '这个账号的登录过期了', unreadable: '用量读不出来', old: '读数太旧', none: '还没有读过',
 };
+const FRESH = 15 * 60_000;
+/** The reading of the usage as it counts at `now`: one of more than 15 minutes ago is none, whoever kept it that long. */
+export const usageNow = (a: AccountReading, now: number): AccountReading =>
+  a.week !== null && a.usageAt !== null && now - Date.parse(a.usageAt) > FRESH ? { ...a, week: null, resets: null, usageWhy: 'old' } : a;
 export const usageWhy = (a: AccountReading): string => WHY[a.usageWhy ?? 'none'];
 
 /** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */

@@ -9,6 +9,8 @@ export interface SessionName {
   stage?: string;
   /** `koine/0.4/A03/T00`, whether or not there is such a task. */
   task?: string;
+  /** The words after the task's number: 证明. */
+  note?: string;
   /** The session that leads the project's stage: its name is the project and the stage, and nothing more. */
   leads: boolean;
 }
@@ -25,6 +27,7 @@ export function readSessionName(name: string, projects: readonly string[]): Sess
     project,
     ...(stage ? { stage } : {}),
     ...(task ? { task: `${project}/${stage}/${milestone.toUpperCase()}/${task.toUpperCase()}` } : {}),
+    ...(task && rest.trim() ? { note: rest.trim() } : {}),
     leads: !!stage && !task && rest.trim() === '',
   };
 }

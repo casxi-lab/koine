@@ -12,30 +12,36 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 
 const DOT: Record<SessionRow['status'], string> = {
-  忙: 'var(--st-active)', 等输入: 'var(--st-warning)', 停着: 'var(--st-warning)', 空闲: 'var(--track)', 没有读数: 'transparent',
+  忙: 'var(--st-active)', 等输入: 'var(--st-warning)', 停着: 'var(--st-warning)', 出错停下: 'var(--st-critical)', 空闲: 'var(--track)', 没有读数: 'transparent',
 };
 
-function Status({ row: r }: { row: SessionRow }) {
+/** What it does, and for how long: 空闲 50 分钟. */
+function Status({ row: r, now }: { row: SessionRow; now: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-ink-1" data-cell="status">
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-ink-1">
       <span aria-hidden className={cn('size-2 rounded-full', r.status === '没有读数' && 'border border-line-strong')} style={{ background: DOT[r.status] }} />
-      {r.status}
+      <span data-cell="status">{r.status}</span>
+      {r.since && <span className="tabular text-ink-3" data-cell="since">{span(now, r.since)}</span>}
     </span>
   );
 }
 
-/** The title, whose link covers what stands around it. A session the app was never connected to has none. */
-function Title({ row: r, className }: { row: SessionRow; className?: string }) {
-  const text = <RichTitle text={r.title} />;
+/** The title, whose link and its focus ring cover what stands around it. A session the app was never connected to has none. */
+function Title({ row: r }: { row: SessionRow }) {
+  // A session's own name is no Markdown: `$PATH` in it is not a formula.
+  const text = r.task ? <RichTitle text={r.title} /> : r.title;
   return r.href ? (
-    <a href={r.href} target="_blank" rel="noreferrer" className={cn('text-inherit no-underline after:absolute after:inset-0 hover:underline', className)} aria-label={`在 App 打开：${r.name ?? r.title}`}>
+    <a
+      href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`}
+      className="text-inherit no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline focus-visible:after:-outline-offset-2 focus-visible:after:outline-2 focus-visible:after:outline-ring"
+    >
       {text}
     </a>
-  ) : <span className={className}>{text}</span>;
+  ) : text;
 }
 
-/** The small print: the task's number, the account, since when. */
-function Small({ row: r, now, lasting }: { row: SessionRow; now: number; lasting: string }) {
+/** The small print: the task's number with what the session's name adds to it, the account, the name to look for without a link. */
+function Small({ row: r }: { row: SessionRow }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
       {r.task ? (
@@ -43,9 +49,9 @@ function Small({ row: r, now, lasting }: { row: SessionRow; now: number; lasting
           {r.task}
         </EntityLink>
       ) : <span data-cell="no-task">不属于任务</span>}
+      {r.note && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]" data-cell="note">{r.note}</span>}
       <span data-cell="account">{r.account}</span>
-      {r.since && <span className="tabular" data-cell="since">{lasting} {span(now, r.since)}</span>}
-      {!r.href && <span>在 App 里找（没有链接）</span>}
+      {!r.href && <span className="min-w-0 [overflow-wrap:anywhere]" data-cell="find">没有链接，在 App 里找{r.name ? `“${r.name}”` : '这个名字'}</span>}
     </span>
   );
 }
@@ -85,7 +91,14 @@ export function YourCards({ rows, now }: { rows: SessionRow[]; now: number }) {
             </div>
             <p className="line-clamp-2 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]"><Title row={r} /></p>
             {r.asks && <Questions asks={r.asks} />}
-            <div className="mt-auto pt-1"><Small row={r} now={now} lasting="等了" /></div>
+            <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
+              <Small row={r} />
+              <span className="flex flex-wrap items-center gap-x-3 text-[12px]">
+                {r.waited && <span className="tabular text-ink-1" data-cell="waited">等了 {span(now, r.waited.at)}{r.waited.atLeast && '以上'}</span>}
+                {/* At a prompt the sentence above says it. */}
+                {r.status !== '等输入' && <Status row={r} now={now} />}
+              </span>
+            </div>
           </Card>
         </li>
       ))}
@@ -102,11 +115,11 @@ export function SessionList({ rows, now }: { rows: SessionRow[]; now: number }) 
             <ProjectStripe project={r.project} className="absolute inset-y-0 left-0 rounded-none" />
             <div className="flex min-w-0 items-baseline justify-between gap-3">
               <span className={cn('min-w-0 truncate text-[13px] text-ink-1', r.leads && 'font-medium')}><Title row={r} /></span>
-              <Status row={r} />
+              <Status row={r} now={now} />
             </div>
             <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <Small row={r} now={now} lasting="已" />
-              {r.waits && <span className="max-w-full truncate text-[12px] text-ink-2" title={r.waits} data-cell="waits">{r.waits}</span>}
+              <Small row={r} />
+              {r.waits && <span className="min-w-0 text-[12px] text-ink-2 [overflow-wrap:anywhere]" data-cell="waits">{r.waits}</span>}
             </div>
           </li>
         ))}

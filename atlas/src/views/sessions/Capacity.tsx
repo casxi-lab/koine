@@ -3,7 +3,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { span } from '@/board/alerts';
-import { pressureText, usageLevel, usageWhy, type AccountReading, type HeavyReading, type SessionsView } from '@/board/sessions';
+import { pressureText, usageLevel, usageNow, usageWhy, type AccountReading, type HeavyReading, type SessionsView } from '@/board/sessions';
 import { Section } from '@/components/Layout';
 import { projectLabel } from '@/components/ProjectBadge';
 import { Card } from '@/components/ui/card';
@@ -13,13 +13,14 @@ import { formatTime } from '@/lib/format';
 const FILL = { fine: 'var(--ink-2)', short: 'var(--st-warning)', gone: 'var(--st-critical)' };
 const NOTE = { fine: '', short: '，不多了', gone: '，快用完了' };
 
-export function Capacity({ view, now, from, className }: { view: SessionsView; now: number; from: number; className?: string }) {
+/** `now`: when what is shown is of; `clock`: the time, by which a reading of the usage gets old whatever keeps new ones away. */
+export function Capacity({ view, now, clock, from, className }: { view: SessionsView; now: number; clock: number; from: number; className?: string }) {
   const count = (account: string) => [...view.yours, ...view.others].filter(r => r.account === account).length;
   return (
     <div className={cn('grid min-w-0 content-start gap-6 sm:grid-cols-2 lg:grid-cols-1', className)} style={{ '--from': from } as CSSProperties}>
       <Section title="每周额度" id="usage">
         <Card className="divide-y divide-line">
-          {view.accounts.map(a => <Account key={a.name} account={a} now={now} sessions={view.unread.includes(a.name) ? undefined : count(a.name)} />)}
+          {view.accounts.map(a => <Account key={a.name} account={usageNow(a, clock)} now={clock} sessions={view.unread.includes(a.name) ? undefined : count(a.name)} />)}
         </Card>
       </Section>
       <Section title="重任务与内存" id="heavy">
