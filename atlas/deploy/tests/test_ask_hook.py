@@ -29,7 +29,11 @@ class AskHook(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name) / "it's a folder"  # a quote and blanks: the reader of the sample must quote too
+        self.temp = Path(temp.name)
+        self.install("it's a folder")  # a quote and blanks: the reader of the sample must quote too
+
+    def install(self, folder):
+        self.root = self.temp / folder
         self.checkout = self.root / "checkout"
         self.script = self.checkout / "atlas/deploy/hooks/ask-hook.sh"
         self.script.parent.mkdir(parents=True)
@@ -64,6 +68,14 @@ class AskHook(unittest.TestCase):
         self.assertEqual((self.asked / name).stat().st_mode & 0o777, 0o600)
         self.assertEqual(len(self.run_hook()), 2)  # each question has its own file
 
+    def test_paths_of_all_kinds(self):
+        for folder in ("with blanks  in it", "中文的 目录", "a \"b\" $HOME `date` \\ ; & * 'c'", "'", "-n"):
+            with self.subTest(folder):
+                self.install(folder)
+                self.assertEqual(len(self.run_hook()), 1)
+                self.script.unlink()
+                self.assertEqual(len(self.run_hook()), 1)
+
     def test_no_directory(self):
         self.asked.rmdir()
         self.assertIsNone(self.run_hook())  # and it makes none
@@ -78,10 +90,19 @@ class AskHook(unittest.TestCase):
         self.assertEqual(self.run_hook(before="ulimit -f 0; "), [])
 
     def test_an_input_that_is_too_large_or_no_json(self):
-        (name,) = self.run_hook(b"x" * 3_000_000)  # all of it is read, or the writer would see a broken pipe
+        with subprocess.Popen(["/bin/sh", "-c", self.command()], stdin=subprocess.PIPE) as hook:
+            hook.stdin.write(b"x" * 3_000_000)  # all of it is read: the writer sees no broken pipe
+        self.assertEqual(hook.returncode, 0)
+        (name,) = [p.name for p in self.asked.iterdir()]
         self.assertEqual((self.asked / name).stat().st_size, 65536)
         self.assertEqual(len(self.run_hook(b"")), 2)
         self.assertEqual(len(self.run_hook(b"\xff\x00{")), 3)
+
+    def test_the_script_without_the_command_around_it(self):
+        for asked in (self.asked, self.root / "nowhere"):
+            done = subprocess.run(["/bin/sh", self.script, asked], input=INPUT, capture_output=True, timeout=20)
+            self.assertEqual((done.returncode, done.stdout, done.stderr), (0, b"", b""))
+        self.assertEqual(len(list(self.asked.iterdir())), 1)
 
     def test_no_script(self):
         self.script.unlink()

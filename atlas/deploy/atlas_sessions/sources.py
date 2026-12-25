@@ -63,9 +63,9 @@ def session_file(directory, pid, ident, now):
 
 
 def sessions(text, account, directory, seen, mask, now):
-    """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its state,
-    since when it is in it and whether its file says when; whether some could not be made out: without an id they are
-    left out, and a process whose status is not known is `none`). Raises one of ODD when the answer is no list, or none
+    """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its
+    state, since when it is in it and whether its file says when; whether some could not be made out: without an id they
+    are left out, and a process whose status is not known is `none`). Raises one of ODD when the answer is no list, or none
     of its entries is a session: an account of which nothing was understood has not been read."""
     listed = json.loads(text)
     if not isinstance(listed, list):

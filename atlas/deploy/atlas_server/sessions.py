@@ -2,9 +2,10 @@
 questions asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the
 topic `sessions` of the live channel (live.py).
 
-`PARTS` is all that may come: the 42 fields listed in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv. A
-report has exactly these, each of its type and within its bounds; of any other nothing is taken. The collector hides
-what a free text must not say, and here each one is looked at once more, apart from it.
+`PARTS` is all that may come: the 42 fields listed in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv, but
+for the `header` of a question, which the page has no use for. A report has exactly these, each of its type and within
+its bounds; of any other nothing is taken. The collector hides what a free text must not say, and here each one is
+looked at once more, apart from it.
 
 A session's name and a question may tell of a private repository. So nothing of a report is written to the volume, and
 a refusal, in the answer and in the log, names the field and the rule but no value.
@@ -37,8 +38,10 @@ ACCOUNT = re.compile(r"账号 [1-9]")
 SESSION = re.compile(r"[0-9a-f]{8}")
 LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
-# In what `private` makes of a text: `koine@0a1b2c3:README.md`, `koine@main...HEAD` and `@AGENTS.md` are no addresses.
-EMAIL = re.compile(r"[\w\"'+-]@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2}")
+# In what `private` makes of a text: `koine@0a1b2c3:README.md`, `koine@main...HEAD` and `@AGENTS.md` are no addresses, the
+# last one not after a quote or a Chinese character either.
+EMAIL = re.compile(r"[\w\"'+-]@(?!(?:(?<=[\"']@)|(?<=[^\x00-\x7f]@))[\w-]+\.md(?![\w.-]))"
+                   r"[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2}")
 HOME = re.compile(r"/(?:users|home)/\w", re.I)
 SURROGATE = re.compile("[\ud800-\udfff]")
 COLOUR = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")

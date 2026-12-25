@@ -142,14 +142,16 @@ ADDRESSES = (
     r"someone@example\.org", r"someone\@example\\.org", r"someone\u0040example.org", r"someone\x40example\x2eorg",
     "someone[@]example.org", "someone@example[.]org", "someone@example(.)org", "'someone@example.org'", "someone@例子.公司",
     "someone\u20dd@example.org", "someone@example\x1b[0m.org",
-    "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y")
+    "some\u034fone@\u034fexample.org", "someone@exam\u200bple.org", "o'brien@example.org", "x/someone@example.org/y",
+    "someone@example.md", "请发张三@mail.example.md", "请发张三@example.mdx.org")
 HOMES = ("/Users/someone", "file:///users/someone/x", "%2FUsers%2Fsomeone%2Fx", "／Users／someone", "/Users//someone",
          "C:\\Users\\someone", "/home/someone", "/Us\u200bers/someone")
 PLAIN = ("npm i a@1.2.3, @x/y, /user/a, home/b", "Koine 0.4 A03/T00", "问@小明。他在", "100% 完成，A&B <x>",
          "看 users/list 与 /homepage", "git@v2", "一、二。三", "见 kamp@87dc2ade:AGENTS.md:18", "`koine@0a1b2c3:docs/a.md:7`",
          "合入 koine@0a1b2c3。CI 通过后再合并吗？", "koine@0a1b2c3……然后合并", "git diff koine@main...HEAD",
          "用 react@19。TypeScript 也升",
-         "CLAUDE.md 只写 `@AGENTS.md` 一行", "给它加 `@functools.lru_cache` 吗？", "@scope/pkg@1.2.3", "看 (@AGENTS.md)")
+         "CLAUDE.md 只写 `@AGENTS.md` 一行", "给它加 `@functools.lru_cache` 吗？", "@scope/pkg@1.2.3", "看 (@AGENTS.md)",
+         "读@AGENTS.md 后开工", "CLAUDE.md 里写 \"@AGENTS.md\" 一行吗？", "写 '@docs-a.md'。")
 
 
 def encoded(report):

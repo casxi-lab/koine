@@ -218,6 +218,7 @@ class Collector:
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
         self.questions = []
+        self._asked = {}  # those of the hook's files, by the file
         self.pressure = None  # the last one read
         self.slow = False
         self._looked = None  # when the last step began
@@ -251,7 +252,8 @@ class Collector:
         if self.clock() >= at:
             self.read(source)
         self.read_questions()
-        if all(s.begun is not None for s in self._sources()):
+        slept = self.clock() - self._looked > ASLEEP  # meanwhile: the next step reads everything anew
+        if not slept and all(s.begun is not None for s in self._sources()):
             self._upload()
         return min(LOOK, max(0, self._next()[1] - self.clock()))
 
@@ -351,7 +353,8 @@ class Collector:
         self._tell("the usage", why)
 
     def read_questions(self, keep=False):
-        self.questions, why = asked.standing(self.config.state, self.accounts, self.mask, self.now(), keep)
+        self.questions, why = asked.standing(
+            self.config.state, self.accounts, self.mask, self.now(), self._asked, keep)
         self._tell("the questions", why)
 
     # the report

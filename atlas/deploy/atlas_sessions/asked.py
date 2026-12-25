@@ -12,8 +12,9 @@ from atlas_server import sessions as rules
 from . import sources
 
 FOLDER = "asked"  # in the collector's state directory; the hook writes nowhere else
-SETTLE = 3  # seconds after a question within which its session may not be said to wait yet
+WAIT = "input"  # what a session is said to wait for that asks something; for a permission or another dialog it is not
 LATE = 15  # seconds after a question within which the wait for its answer begins; a later one is for something else
+DAY = 86400  # seconds after which a question is removed whose session cannot be read
 LEFT = 60  # seconds after which a file the hook did not finish is removed
 MOST = 20
 SIZE = 128 << 10  # of all questions together, so that the report stays under the server's limit
@@ -34,9 +35,10 @@ def question(text, at, mask):
     return value
 
 
-def standing(state, accounts, mask, now, keep=False):
+def standing(state, accounts, mask, now, known, keep=False):
     """(the questions whose sessions wait now, the longest first; why some are not among them, or None). `accounts`: the
-    collector's. The files of the others are removed, unless `keep`."""
+    collector's. `known`: the questions by their files, so that each is read once; kept here from one time to the next.
+    The files of the others are removed, unless `keep`."""
     def remove(path):
         if not keep:
             with contextlib.suppress(OSError):
@@ -47,23 +49,26 @@ def standing(state, accounts, mask, now, keep=False):
         for path in Path(state, FOLDER).iterdir():
             with contextlib.suppress(OSError):  # gone since
                 files.append((path.stat().st_mtime, path))
-    waiting = {s["id"] for a in accounts for s in a.sessions or () if s["status"] == "waiting"}
+    for name in known.keys() - {path.name for _, path in files}:
+        del known[name]
+    waiting = {s["id"] for a in accounts for s in a.sessions or () if s["waitingFor"] == WAIT}
     for at, path in sorted(files, reverse=True):
         if not path.name.startswith("asked."):  # the hook writes it at this moment, or was cut off
             if now - at > LEFT:
                 remove(path)
             continue
         try:
-            asked = question(path.read_bytes(), at, mask)
+            if path.name not in known:
+                known[path.name] = question(path.read_bytes(), at, mask)
         except sources.ODD:
             odd = "a file of the hook holds no question"
             remove(path)
             continue
-        session = asked["session"]
-        if session in found or _over(session, at, accounts):
+        session = known[path.name]["session"]
+        if session in found or _over(session, at, accounts, now):
             remove(path)
         elif session in waiting:
-            found[session] = asked
+            found[session] = known[path.name]
     given, size = [], 0
     for asked in reversed(found.values()):
         size += len(json.dumps(asked, ensure_ascii=False).encode())
@@ -73,11 +78,12 @@ def standing(state, accounts, mask, now, keep=False):
     return given, odd
 
 
-def _over(session, at, accounts):
+def _over(session, at, accounts, now):
     """Whether the session has been read since the question, and does not wait, or not for its answer. One that is in no
-    account's list is over once all of them have been read."""
+    account's list is over once all of them have been read, or after a day."""
     seen = [(a, s) for a in accounts for s in a.sessions or () if s["id"] == session]
     if any(s["status"] == "waiting" for _, s in seen):
         began = [since for a, _ in seen for ident, (_, since, said) in a.seen.items() if said and ident[:8] == session]
         return bool(began) and min(began) > sources.utc(at + LATE)
-    return all(a.sessions is not None and a.read_at >= at + SETTLE for a in ([a for a, _ in seen] or accounts))
+    read = all(a.sessions is not None and a.read_at >= at + LATE for a in ([a for a, _ in seen] or accounts))
+    return read or now - at > DAY

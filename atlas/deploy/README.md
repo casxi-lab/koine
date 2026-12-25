@@ -154,7 +154,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 
 | Request | Answer |
 |---|---|
-| a report: JSON with exactly the 42 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
+| a report: JSON with exactly the 42 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`, without the `header` of a question) | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, in the ways of writing listed under [Collector](#collector); a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -1074,7 +1074,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    The image is not what to go back with: an older one may refuse to start on the events stored since (item 1).
 24. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
 
-   1. The image with `atlas_server/sessions.py` (item 1). No new setting and no new secret; the topic is `unknown`.
+   1. The image of a commit that has `hooks/ask-hook.sh`, or a later one (item 1): an older one refuses a report with a
+      question in it. No new setting and no new secret; the topic is `unknown`.
    2. One more route on the internal name only, type Exact, `PUT /api/sessions` to port 8081, beside that of
       `PUT /api/bundle`; it must pass a body of 256 KiB. Check that this prints `401` there, and on the public name not:
 
@@ -1083,14 +1084,17 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       ```
 
    3. On the Mac: this checkout, `python3` 3.11 or later, `claude` signed in to each account, and the upload token as the pusher
-      has it ([Pusher](#pusher)). Write the config ([Collector](#collector)) outside every repository, then read once and look
-      at what is printed, which is what will be sent. Every account says `"read": "ok"`, and no name holds what should not
+      has it ([Pusher](#pusher)). Make the config ([Collector](#collector)) outside every repository, write it, then
+      read once and look at what is printed, which is what will be sent. Every account says `"read": "ok"`, and no name holds what should not
       leave the Mac:
 
       ```sh
       cd <checkout>/atlas/deploy
       CONFIG="$HOME/.config/atlas-sessions.json"
-      mkdir -p "${CONFIG%/*}" && touch "$CONFIG" && chmod 600 "$CONFIG"   # then write it
+      mkdir -p "${CONFIG%/*}" && touch "$CONFIG" && chmod 600 "$CONFIG"
+      ```
+
+      ```sh
       python3 -m atlas_sessions --config "$CONFIG" --once
       ```
 
@@ -1098,6 +1102,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
       ```sh
       AGENT="$HOME/Library/LaunchAgents/atlas-sessions.plist"
+      mkdir -p "${AGENT%/*}"
       sed -e "s|@REPO@|${PWD%/deploy}|" -e "s|@PYTHON@|$(command -v python3)|" -e "s|@CONFIG@|$CONFIG|" -e "s|@HOME@|$HOME|" \
         launchd/atlas-sessions.plist > "$AGENT" && plutil -lint "$AGENT"
       launchctl bootstrap "gui/$(id -u)" "$AGENT"
@@ -1381,7 +1386,8 @@ pusher's.
   Both know these ways of writing: as it is, in another case, percent-encoded or as an HTML entity, escaped as in a
   pattern or a string (`other@mail\.example\.net`, `other\u0040mail.example.net`), with brackets around a sign
   (`other@mail[.]example.net`), in wide or accented letters, with unseen signs in it; and of a directory's name, with
-  other signs between its words. An address spelled out (`other at mail dot example`) is not found.
+  other signs between its words. An address spelled out (`other at mail dot example`) is not found, nor one like
+  `张三@example.md`, which looks as `读@AGENTS.md` does. A repository's own `.claude/` is called an account's directory too.
 - **The log**, on standard error: the start and the stop, a source or the upload that begins to fail, fails for another
   reason or works again, slow mode. No session's name, path of an account, command or answer.
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
@@ -1394,17 +1400,25 @@ be read there and answered in the app. `claude agents --json` does not say what 
 settings of the account, and without it the site says only that the session waits for an answer.
 
 `hooks/ask-hook.settings.json` is what to add, with `<checkout>` and `<state>` (the collector's `state`) replaced: one
-`PreToolUse` hook on AskUserQuestion alone. To try it on one session, give a copy of the file to
-`claude --settings <file>`; nothing here changes the settings of an account.
+`PreToolUse` hook on AskUserQuestion alone. A `'` in one of the two paths is written `'\\''`: as it is, it makes the command
+one that the shell cannot read, and that blocks every question. So replace them in a copy of the file and check that. This
+must print `0` and nothing else, and the log of the collector, when it runs, says `a file of the hook holds no question`:
+
+```sh
+python3 -c 'import json, subprocess, sys; h = json.load(open(sys.argv[1]))["hooks"]["PreToolUse"][0]["hooks"][0]; print(subprocess.run(["/bin/sh", "-c", h["command"]], input=b"{}").returncode)' <copy>
+```
+
+To try it on one session, give the copy to `claude --settings <copy>`; nothing here changes the settings of an account.
 
 - **The hook** (`hooks/ask-hook.sh`) copies its input into a new file of `<state>/asked/`, and that is all. It opens no
   connection and holds no token. It must never stand in the session's way: it prints nothing and ends with 0 whatever
-  happens (`2` would block the question), the `|| true` of the command covers a script that is not there, and after 2
-  seconds the session goes on without it. Without the directory, which the collector makes, it writes nothing.
+  happens (`2` would block the question), the `|| true` of the command covers a script that is not there or fails, and after
+  2 seconds the session goes on without it. Without the directory, which the collector makes, it writes nothing.
 - **The collector** takes the session's id and the questions from the file (`asked.py`), hides in them what it hides in a
-  name, and reports them while the session waits. The file, which only its owner can read, is removed once the session was
-  read not to wait, or to wait since more than 15 seconds after the question, which is for something else. The answer is
-  neither read nor sent.
+  name, and reports them while the session waits for an input: not while it waits for a permission or stands at another
+  dialog. The file, which only its owner can read, is removed once the session was read, 15 seconds after the question or
+  later, not to wait, or to wait since then only, which is for something else; and after a day when its account cannot be
+  read. The answer is neither read nor sent.
 - **What a question may hold**: whatever the session writes, also of a private repository. It is shown behind the login only,
   the server keeps it in memory and writes no part of it to a log.
 - To take it out, remove the hook from the settings; what is left in `<state>/asked/` goes with the collector's next look.

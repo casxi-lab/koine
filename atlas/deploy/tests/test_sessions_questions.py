@@ -72,8 +72,30 @@ class Questions(Case):
 
     def test_answered_before_it_was_seen(self):
         asked = self.ask()
+        for _ in range(14):  # it may take the session as long to stand at the question
+            self.m.touch(ONE)
+            self.m.go(1)
+        self.assertEqual((self.last(), asked.exists()), ([], True))
         self.m.go(61)
         self.assertEqual((self.last(), asked.exists()), ([], False))
+
+    def test_not_while_it_waits_for_something_else(self):
+        m, asked = self.m, self.ask()
+        for waits, stands in (("permission prompt", 0), ("input needed", 1), ("dialog open", 0), ("sandbox request", 0),
+                              ("worker request", 0), ("a new one", 0), ("input needed", 1)):
+            self.waits(waitingFor=waits)
+            m.go(5)
+            self.assertEqual((len(self.last()), asked.exists()), (stands, True), waits)
+
+    def test_each_file_is_read_once(self):
+        m, asked = self.m, self.ask()
+        self.waits()
+        with mock.patch.object(A, "question", side_effect=A.question) as question:
+            m.go(100)
+            self.assertEqual((question.call_count, len(self.last())), (1, 1))
+            asked.unlink()
+            m.go(2)
+        self.assertEqual((self.last(), m.collector._asked), ([], {}))
 
     def test_answered_and_waiting_for_something_else_at_once(self):
         m, asked = self.m, self.ask()
@@ -83,6 +105,18 @@ class Questions(Case):
             self.waits()
             m.go(20)
             self.assertEqual((len(self.last()), asked.exists()), (stands, stands), late)
+
+    def test_since_when_another_session_of_the_account_waits_does_not_count(self):
+        m = self.m
+        m.answers[ONE] = m.list(listed(2, **WAITING), listed(1, **WAITING))
+        for late, other, stands in ((1, 60, True), (60, 1, False)):
+            asked = self.ask()
+            for n, seconds in ((1, late), (2, other)):
+                m.file(pid=4200 + n, sessionId=IDENT.format(n), statusUpdatedAt=int((m.now.t + seconds) * 1000))
+            m.pass_time(70)
+            m.touch(ONE)
+            m.go(5)
+            self.assertEqual((len(self.last()), asked.exists()), (stands, stands))
 
     def test_the_newest_of_a_session_and_each_session_s_own(self):
         m, first = self.m, self.ask()
@@ -102,9 +136,13 @@ class Questions(Case):
         m.answers[TWO] = (1, "", 0)
         m.go(130)
         self.assertTrue(asked.exists())  # it may be one of the account that cannot be read
+        later = self.ask(7)
+        m.pass_time(A.DAY - 100)
+        m.go(5)
+        self.assertEqual((asked.exists(), later.exists()), (False, True))  # but not for ever
         m.answers[TWO] = m.list()
-        m.go(61)
-        self.assertFalse(asked.exists())
+        m.go(80)
+        self.assertFalse(later.exists())
         self.assertEqual(self.last(), [])
 
     def test_a_file_that_holds_no_question(self):

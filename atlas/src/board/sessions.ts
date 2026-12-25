@@ -138,7 +138,7 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
 
   const facts = taskFacts(atlas, live);
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
-  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(asksNow(s) && asked.has(s.id) ? { asks: asked.get(s.id), waits: PROMPT.input } : {}) }));
+  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
   const since = (r: SessionRow) => r.waited?.at ?? '9';
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
@@ -220,9 +220,6 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
-
-/** Whether a session stands at a prompt that can be a question: a request to permit something is none. */
-const asksNow = (s: SessionReading): boolean => s.status === 'waiting' && s.waitingFor !== 'sandbox' && s.waitingFor !== 'worker';
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const order = (p: ProjectId | undefined): number => (p && ACTIVE_PROJECTS.includes(p) ? ACTIVE_PROJECTS.indexOf(p) : ACTIVE_PROJECTS.length);

@@ -309,6 +309,28 @@ class Pace(Case):
         self.assertEqual({key for key, t in m.runs if t >= woke}, {ONE, TWO, "heavy"})
         self.assertEqual((m.sent[0][0], m.sent[0][1]["sessions"][0]["name"]), (woke + 2, "awake"))
 
+    def test_after_a_sleep_within_a_command_neither(self):
+        m = self.machine().settled()
+        m.go(60)
+        m.sent.clear()
+        m.answers[TWO] = m.list(listed(2, name="awake"))
+        m.touch(ONE)
+        m.takes = {ONE: 8 * 3600}
+        while m.clock.t < 8 * 3600:
+            m.go(1)
+        m.takes = {}
+        m.go(10)
+        self.assertEqual({s["name"] for _, b, _ in m.sent for s in b["sessions"] if s["account"] == TWO}, {"awake"})
+
+    def test_a_step_that_took_long_is_no_sleep(self):
+        for seconds, first in ((55, 0), (65, 2)):  # what was read before is sent, or first read anew
+            m = self.machine().settled()
+            m.sent.clear()
+            m.pass_time(seconds - 1)
+            begun = m.clock.t
+            m.go(4)
+            self.assertEqual(m.sent[0][0] - begun, first, seconds)
+
     def test_nor_the_usage_when_it_cannot_be_read_at_once(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory()), "usage.db")
         usage_file(path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
@@ -769,6 +791,13 @@ class Mask(unittest.TestCase):
             real.mkdir()
             link.symlink_to(real)
             self.assertEqual(masker([str(link)], self.HOME, "tester")(f"in {real}/x", 200), "in <账号目录>/x")
+
+    def test_a_user_s_name_with_signs_in_it(self):
+        for user in ("jo.smith", "jo_smith"):
+            mask = masker([f"/Users/{user}/.claude"], f"/Users/{user}", user)
+            for text, said in ((f"看 {user} 的", "看 <用户> 的"), ("-Users-jo-smith-Documents-x", "-Users-<用户>-Documents-x"),
+                               (f"/Users/{user}/x", "~/x"), ("josmith, jo smithers", "josmith, jo smithers")):
+                self.assertEqual(mask(text, 200), said)
 
     def test_lines_stay_only_where_asked(self):
         self.assertEqual(self.mask("a\r\nb\nc\td", 200, lines=True), "a\nb\nc d")

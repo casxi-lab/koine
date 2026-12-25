@@ -74,7 +74,8 @@ def masker(directories, home, user):
     # project's directory it begins with `--`.
     account = re.compile(rf"{_any(places)}|(?:\.|--)claude-[A-Za-z0-9._%+@-]+"
                          rf"|(?<![A-Za-z0-9_-]){_any(names | addresses)}", re.I)
-    person = re.compile(rf"(?<![A-Za-z0-9]){re.escape(user)}(?![A-Za-z0-9])", re.I)
+    # The name of a project's directory has `-` for the signs of the user's name.
+    person = re.compile(rf"(?<![A-Za-z0-9]){r'[\W_]+'.join(re.findall(r'[^\W_]+', user))}(?![A-Za-z0-9])", re.I)
     steps = ((TOKEN, HIDDEN), (EMAIL, "<邮箱>"), (account, "<账号目录>"),
              (re.compile(rf"{re.escape(home)}(?![A-Za-z0-9_.-])", re.I), "~"), (HOME, "~"), (person, "<用户>"))
     spelled = {_words(address) for address in addresses}
