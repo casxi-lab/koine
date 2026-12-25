@@ -65,7 +65,7 @@ npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a swi
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
-npm run -s live:bench -- --dir <new dir>  # time how long an event takes to reach an open page (see The live channel)
+npm run -s live:bench -- --dir <new dir> [--pages]  # time how long an event takes to reach an open page, or three (see The live channel)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
@@ -1131,7 +1131,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 | `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
-| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
+| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) or `review_limits` (batch number to review rounds, positive integers) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
 | `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-record-frozen` | a single record past its draft stage (ADR-0083 decision 8; in the draft stage the keys required from the effective day and `reviews` are not judged either), added or changed, against the commit its `frozen` names (decision 3; koine/0.3/A03/T00 inventory no 33): the reference names no commit of the repository read, the commit is not in the history of the commit read (the draft pull request merged with a merge commit, decision 7), the record is not there, its section 冻结 does not read byte for byte as there, a key of the start side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) has another value, or a data file the head there declares in `artifact_sha256` is declared otherwise or reads otherwise at the commit read | the key's line, the section's heading |
@@ -2215,7 +2215,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Not compared at all, only what `readLeaf`, `remember` and `ofBlob` give is: the replay that goes on, the texts,
   histories and answers kept of git, the results of the disk cache, and the digests of the shards. What watches over them,
   and over the inputs of the readers, is the comparison with new processes (below), the tests, whose sessions compare all
-  they give again, and the process that has the session: it starts a new one, which reads everything, from time to time.
+  they give again, and the pusher that stays: once a day, or within three days while memory is short, it starts a new
+  process, which reads everything, and compares the two bundles ([deploy/README.md](deploy/README.md#pusher)).
 - The terms a search text over its limit keeps depend on the document frequencies, which every document changes, so they
   are chosen again in every run (`PieceChoice`, `extractor/lib/search-terms.ts`); kept are the cost of each term and the
   order the terms had last, from which sorting them again is short. The order for given frequencies is one, so the text
@@ -2234,7 +2235,8 @@ the run before. `npm run sync` has no session, and nothing of this section appli
 - Memory: `Session.rest`, called when nobody waits, collects the garbage, gives the emptied pages back to the system
   (`extractor/lib/heap.ts`; V8 does not by itself while it has room to grow), and says what the session holds, by store
   with the number and the estimated bytes. The process of a session is started with `--max-old-space-size=2304`: a full
-  run fills whatever heap it may, and uses about 0.7 GB of it at its end. A page several readers read is held as its
+  run fills whatever heap it may, and uses about 0.7 GB of it at its end. The pusher that stays replaces a process that takes
+  more than 3 GB, or that holds more than 950 MB of heap and buffers between two runs (deploy/README.md). A page several readers read is held as its
   text, headings and tables; its parsed tree goes when 32 others have been read after it, or with the end of the run.
 - A run's report (`RunReport`) says whether it was `incremental` or `full`, and why it was full: `start` (the first run,
   or the first after one that failed), `spec` (a table every reader goes by has changed: the table spec, the metadata
@@ -2242,8 +2244,17 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   on its first-parent chain) or `cache` (a compared result was not what its file gives now, or an incremental run
   failed: the session starts over in the same call). It also counts what each reader read and gave again, and gives the
   time of each part and the memory of the process.
+- `extractor/serve.ts` keeps a session for another process, the pusher that stays (`deploy/atlas_pusher/resident.py`,
+  [deploy/README.md](deploy/README.md#pusher)): `tsx --max-old-space-size=2304 extractor/serve.ts` reads requests as JSON
+  lines (`out`, the bundle's directory, named `data`; `review`, the file of `--ledger-review`; `last`, where the last bundle
+  was moved to, for the links, `Session.moved`) and answers each with a JSON line: the report, the milliseconds of writing
+  and the errors for which `npm run sync` exits 1, or `ok: false` with the error, and `refused` when the review's file does
+  not read. It rests between two requests, logs to standard error, and ends when its input does, a run being made included.
+- The ADR numbers of the ledger (`readLedgerAdrs`) are read through the session's own reader of koine and its memory, as
+  the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
-  merges, the changes of one file and a repository cloned again. Tests: `tests/session/`, `tests/timeline/resume.test.ts`,
+  merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
+  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher), `tests/timeline/resume.test.ts`,
   `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`,
   `git-child.test.ts`, `bundle-files.test.ts` and `search-terms.test.ts`.
 
@@ -2847,9 +2858,10 @@ session, and says nothing of the write that answer is about.
   are not judged: with `--project` they wait in the agent's queue, unsigned, until a request from
   that project's worktree.
 - Batch opens. `batch.open` compares its criteria with what the latest merged record of the task
-  that writes `batches` gives that batch, moved on by the batches stopped since (`batchPlan`, as the
-  下一步 item: Active slots and the next step, below; DD-207, DD-411), and the warning then names the
-  stop; a difference is a warning only.
+  that writes `batches` gives that batch, with what the batches since left unchecked (`batchPlan`, as the
+  下一步 item: Active slots and the next step, below; DD-207, DD-411, DD-459), and the warning then names
+  the stop that moved the batches, or the batch before, whose criteria joined this one's; a difference is
+  a warning only.
 - Numbers (`numbers.ts`). `fill` replaces placeholders `{{<prefix>:<label>}}` in a drafted record,
   one number per label, taken from the project's lease (only where the project writes `ledger`). A label
   is read within one `fill`: files that share a label go in the same `fill`, since in two it gets two numbers.
@@ -2946,8 +2958,8 @@ session, and says nothing of the write that answer is about.
     judged here: the links and quotations of the record, the gate, the checks across records (an error the
     record brings to another one, such as a criterion reopened that a close leaves unchecked) and the join are
     judged by CI's job `extractor` on the pull request (OD-D648), which the output says; errors of other files
-    on the branch do not matter to the command. The gate's too are the values of `batches`, `budget_used`,
-    `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
+    on the branch do not matter to the command. The gate's too are the values of `batches`, `review_limits`,
+    `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
     `result`, and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
     and does nothing, which is said too.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
@@ -3074,8 +3086,8 @@ project.
 
 - Input. The plan (`PlanStage`): a stage's tasks with their queue positions, acceptance
   dependencies, criterion keys, reserved rows, budget cells and cancellations, the merged records of
-  its tasks (kind, batch, `batches`, `budget_used`, `gate_runs_used`, `criteria_checked`,
-  `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
+  its tasks (kind, batch, `batches`, `review_limits`, `budget_used`, `gate_runs_used`,
+  `criteria_checked`, `criteria_unchecked`, whether `criteria_progress` is there) and whether the stage gate's close record
   is merged. The ledger
   (`LedgerFacts`, `shared/ledger/facts.ts`): the projection's main group (a switched project's events
   act there; a project in its shadow period has there what the import and the mirror derived from
@@ -3106,16 +3118,17 @@ project.
   inputs for (OD-D290 question 1): COMPLETE or cancelled (`complete`, `cancelled`; a pending close
   `close-pending`); an open decision naming it (`answer`, `authorize`); paused, stopped or a blocking
   wait (`resume`, `unblock`; criteria left NOT RUN are a `not-run` wait, so their stop comes here);
-  a batch in flight or a pending claim (`in-flight`, with the phase, the round and whom it waits on);
-  budget used up with criteria left, two batches without a check, or review rounds used up where a
-  machine-read limit is given (`write-stop`); not in a slot or a dependency missing (`not-runnable`,
+  a batch in flight whose review started a round past its limit (`write-stop`, `reviewLimit`, below; with
+  the batch, the round and the limit); a batch in flight or a pending claim (`in-flight`, with the phase,
+  the round, its limit where a record gives one, and whom it waits on); budget used up with criteria left,
+  or two batches without a check (`write-stop`); not in a slot or a dependency missing (`not-runnable`,
   with the queue position, the rank among the runnable items and what is missing); `start`;
   `open-batch` (batch k with its criteria); `close`; `start-reserved`. The stage's own step is
   `gate` (every task effective COMPLETE, the gate not closed). Shared-page notices about a task not
   acknowledged by all are shown beside it (已告知 n/m); a pending claim satisfies no condition. The
   下一步 items (T10): the listed tasks, at most N + 2, each with its tags, the batch's criteria (from
-  the latest merged record writing `batches`, moved on by the batches stopped since, `batchPlan`,
-  below; 0.3's DD-207, DD-411; `批 n，不勾判据` for an empty batch, 0.3's
+  the latest merged record writing `batches`, with what the batches since left unchecked, `batchPlan`,
+  below; 0.3's DD-207, DD-411, DD-459; `批 n，不勾判据` for an empty batch, 0.3's
   DD-183) and the remaining budget (the cell's first clause, its other clauses as written, then
   `用 <budget_used>`, with `、<gate_runs_used>` when a record writes it; `用量未声明` when batch
   records exist and none writes `budget_used`; ADR-0081 decision 30). `用量未声明` is not a writing of
@@ -3124,19 +3137,35 @@ project.
   records merged: the ledger's `record.merged` when it holds every record of the task, else the plan's
   order (below). `NextStepsFn` is the type the shadow comparison of koine/0.3/A05/T02 D4 is given.
 - `batchPlan` gives the criteria each batch of a task is to check, for `open-batch`, the 下一步 item and
-  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, moved on
-  by the batches stopped since (OD-D637; 0.3's DD-411; koine/0.3/A05/T07 D3). A stopped batch is one with
-  a stop record merged after that record and no later batch or close record of the same number (a batch
-  that went on under its number after the stop is an ordinary one; a decision record is not the batch
-  going on). The criteria planned for it that no record since the plan, up to its stop, and no decision
-  record of its number after the stop checks go to the next batch, and every batch after it moves one on;
-  several stopped batches are taken in turn, by number. So with D1 and D2, D3, D5 planned for batches 1
-  to 3 and batch 2 stopped with nothing checked, the next is `批 3，D3`, then `批 4，D5`. Nothing moves
-  where nothing is left: every criterion of the stopped batch checked, a batch planned as `[]`, or one
-  the plan does not list. A record that writes `batches` after the stop, or the stop record itself, is
-  read as it writes them. An ordinary batch that checks nothing moves nothing: the record that wants its
-  criteria planned again writes `batches`, as before. Whether the budget holds the batches so moved is
-  not judged here: `write-stop` still comes of the budget used.
+  the writing tool's DD-207 warning alike: `batches` of the latest merged record that writes it, with
+  what the batches since left unchecked. The batches up to the last with a record merged after that
+  one are taken in turn, except the numbers used by then that have no record after it: they are done
+  with. A batch leaves the criteria planned for it that no record merged before the first record of
+  a later batch checks. A decision record counts so whatever its number, but is no batch's first
+  record, so one that merges after the next batch's record does not change the batches after it.
+  - A stopped batch, one whose last record, decision records aside, is a stop record (OD-D637; 0.3's
+    DD-411): what it leaves goes to the next batch, and every batch after it moves one on (`moved`). So
+    with D1 and D2, D3, D5 planned for batches 1 to 3 and batch 2 stopped with nothing checked, the next
+    is `批 3，D3`, then `批 4，D5`.
+  - An ordinary batch, one that went on under its number after a stop included (koine/0.4/A01/T01 D4;
+    0.3's DD-459): what it leaves joins the next batch, ahead of that batch's own, and the others stay
+    (`joined`); a criterion planned for a later batch is not added again, and without a next batch what is
+    left makes one. So with D1 and D5, D2, D3 planned and only D1 checked in batch 1, the next is
+    `批 2，D2、D5`, then `批 3，D3`. A number that only decision records have (the next batch is the one
+    after it: `currentBatch`, below), or that no record has, is read so too.
+  - Nothing changes where nothing is left: every criterion checked, a batch planned as `[]`, or one the
+    plan does not list. A record that writes `batches` is read as it writes them. Whether the budget
+    holds the batches is not judged here: `write-stop` still comes of the budget used.
+- `reviewLimit` gives the review rounds a batch may have (TS-07; koine/0.4/A01/T01 D3; 0.3's DD-232):
+  `review_limits` of the latest merged record that writes it, moved on with the batches by the stops
+  merged after that record (`moved`: the next batch takes the stopped one's), also where a record since,
+  the stop record included, writes `batches` again, but not by the stop of a batch that went on under
+  its number. `nextSteps` gives `write-stop` once round limit + 1 of the batch in flight has started,
+  while its phase is `review`, `fixing` or `verifying` and a criterion of the task is not effective: the
+  last round, its fixes and their check are within the limit, and a batch past its review
+  (`awaiting-owner`, `ready`, `recording`) is not stopped. The round is that of the batch's last
+  `batch.phase`, which counts `role: review` only; the second pull request of a batch begins at round 1
+  again. Nothing is refused by it, and where no record gives the batch a limit nothing is judged.
 - `planView` answers the guards' `PlanView` and the reconciler's `ReconcilePlan` (in a slot,
   dependencies COMPLETE, the last record merged, the last batch its merged records give, the stage
   closed, a task's criteria, cancelled): `undefined` only where the plan has no stage for the task.
@@ -3155,7 +3184,10 @@ project.
   renamed it and reads as merged then; main's `progress/history/` has no rename so far), then
   the file name's date, a start record first and the batch number within a commit or where git does
   not tell (a tree without the clone); the stage is closed when the checkpoint record of its tag `v<stage>.0` is
-  merged. A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
+  merged, or, for a project that sets no checkpoint, its gate record: `kind: review`, no `task`, the file
+  `<date>-stage-gate-<stage>-review.md` in the project's history directory (koine/0.4/A05/T01, DD-532; that
+  it concludes the stage is closed, the project session checks before it writes the `id.void`: the file
+  name does not tell). A commit whose `metadata.md` has no table spec (before ADR-0078; the import's replay walks
   from the root) is read as history, as the extractor reads it: with a later spec (main's in the agent,
   the pinned commit's in `ledger:import`) and the old headers too. Texts and parses are kept by blob. The agent reads it with main (`KoineMain`), the
   reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit, stages)`, then
@@ -3246,7 +3278,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   `- 里程碑与任务由台账推出：…` (`DERIVED_MARK` of `snapshot.ts`, read back by `derivedPage`; a page
   without it was rendered from the imported rows of the two tables; koine/0.3/A05/T06 D3, 0.3's
   DD-408): each page says how it was made, an earlier stage's page, which the export no longer writes,
-  too. `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
+  too. A milestone's name there is the one main's plan gives, imported row or not: its 成果 (T01) before
+  the first `：`, without inline marks (`outcomeName`, `StagePlan.milestones`; koine/0.4/A05/T01, 0.3's
+  DD-418); of a milestone the plan does not hold, or a name a note cannot write and be read back (empty,
+  with `N 个任务` or a queue position: `isNoteName`; or one that makes the note longer than
+  `STATUS_NOTE_LIMIT`, as a 成果 without a `：` may), the imported note's, else the milestone's ID.
+  `read-export-page-form.test.ts` exports a close and a plan change after the cutover (and a plan
   change cancelling a task the ledger has events of) and reads the page. Its tables write each cell
   with the pipes GFM would read as a column break escaped (`\|`; `escapeCell` of `ledger/cells.ts`, as
   the writing tool's preview shows it; koine/0.3/A05/T06 D4,
@@ -3260,7 +3297,12 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   the stop's `until`, read from the events by `stopUntils` of the same file), else the set wait (with its `on` and `until`), else `not-in-slot` for a started
   task without a slot (whose work state then reads BLOCKED). T58's `next` skips the numbers the agent
   handed to sessions that no event names yet (the store's `taken`). A snapshot is written only when it
-  changed.
+  changed. Nothing is written into the directory of an unswitched project's current stage while the
+  ledger holds the rows of another stage's page, with a note (koine/0.4/A05/T01, 0.3's DD-368): when a
+  pull request changes the project's stage, the mirror may import the new page before the agent has read
+  the new stage from main, and the next stage's findings and decisions would replace what the old
+  stage's directory held. Which page the ledger holds is told by the milestone rows alone: a closed
+  stage's findings are imported too, and a split stage's task rows are on its milestones' pages.
   `tsv.ts` is the dialect of the data files (`-` for empty, `\-`, the escapes, lists joined by `;`).
 - `repo.ts`: the export's own clone of koine. A batch is one commit built without a checkout
   (`hash-object`, a private index, `commit-tree`, the author and date from the config and the
@@ -3385,7 +3427,9 @@ as the export loads it (`ledger/export/branch.ts`) and, with `--mirror`, the age
 `mirror.jsonl`: its events up to the branch's head must be the branch's, and those after it must
 continue the chain. The ledger spec (for the projection) is that of `origin/main` in a koine clone
 (`--koine`, the agent's), of a `metadata.md`, a spec JSON, or else of this checkout's `metadata.md`;
-beside an installed bundle there is no checkout, so one of the three is named. `--check` compares
+beside an installed bundle there is no checkout, so one of the three is named. Events of a project
+that page does not have yet are replayed all the same (`replayExport`; koine/0.4/A05/T01, DD-529).
+`--check` compares
 them with every event of the server: `same` (exit 0); `ahead` (exit 3) when the server holds them
 and more after them (without `--mirror`, the export's normal lag reads so too): no rebuild; else
 `different` (exit 1) with the first seq that differs. Without `--check` the server must hold no
@@ -3778,7 +3822,7 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   at the next import and take the candidate's place: a finding's `to_project`, `to_id`, `from_id`
   and `origin`, a stop's `stop.rule` and `stop.until`, a pause's `pause.decision`, a wait's
   `wait.reason`, `wait.on`, `wait.until` and `wait.criteria`. A confirmed `wait.reason` makes the
-  task's fact a `wait.set`, not a `task.stop`: in kosmo, kyto and krino a stop record may stand for a
+  task's fact a `wait.set`, not a `task.stop`: in kosmo, kyto, krino and kamp a stop record may stand for a
   criterion's prerequisite (metadata.md, 等待原因), so their stop-derived BLOCKED rows get the
   candidate `wait.reason` saying so, for the line to confirm (review 1 M3). A confirmed value holds
   only while the page still says what it was confirmed for (verification 1 N2): a wait only with a
@@ -3891,8 +3935,9 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   `t56Lines`, the tasks of the plan with events or not, cancelled ones with events among them; the
   rollback gives the plan's at `--rev`, cancelled ones left out), the milestone and task tables are
   derived too (koine/0.3/A05/T06 D3, 0.3's DD-408): each milestone row as the extractor derives a page's
-  (T08, `derivedMilestone`), its note the imported note's name (`milestoneName`; a milestone without an
-  imported row is named by its ID) and the counts of its tasks' states (`milestoneCounts`); one task row
+  (T08, `derivedMilestone`), its note the milestone's name (main's plan's, `RenderOptions.milestone`, else
+  the imported note's, `milestoneName`, else its ID; DD-418, Export above) and the counts of its tasks'
+  states (`milestoneCounts`); one task row
   per task given, in the imported order, a task without an imported row after the last row of its
   milestone (on a split stage, on its milestone page), its work state and result as given, its note the
   criteria checked (`criteriaText`: three or more in a row as `Da–Db`), the batch with its phase (not for
@@ -4067,7 +4112,7 @@ It reads main (default `refs/remotes/origin/main`: its tree and first-parent his
 branch (default `refs/remotes/origin/ledger`, which is no export when it does not resolve; a `--ledger`
 given that does not resolve is a usage error) of the clone,
 and the remote's refs (`--refs`, the output of `git ls-remote`; default `git ls-remote origin` in the
-clone): only their names and the commits they name. `review.ts`:
+clone): their names and the commits they name. `review.ts`:
 
 1. Chain and signatures: the branch loads as the export loads it (`ledger/export/branch.ts`), then
    every event from seq 1 is verified as the export verifies it (`ledger/export/verify.ts`): the
@@ -4119,6 +4164,13 @@ clone): only their names and the commits they name. `review.ts`:
    `ledger-review-unexpected-ref`, which does not fail the run. Refs that cannot be listed are
    `ledger-review-refs`, and so are checkpoint records git does not read: no tag is judged then
    (koine/0.3/A05/T09 D3).
+6. Moved tags (koine/0.4/A05/T01, 0.3's DD-238): the commit a tag names on the remote (an annotated tag's by
+   its `^{}` line, a lightweight one's its own) starts with the one its checkpoint record gives (`commit`,
+   `koine@<commit>` or `casxi-build@<commit>`, 7–40 hex digits); of a tag with several records (tagged
+   again) the one merged last counts. Another commit is the warning `ledger-review-moved-tag`, at the
+   record, which does not fail the run, as the refs of 5: someone has to look, the ledger is not wrong by
+   it, and a tag made again reads so until its new record is merged. A record without `commit`, or with
+   one of another form, says nothing of the tag.
 
 Without the export branch (`ledger-review-no-export`), or without a key on main (no directory, or
 `keys.tsv` with its header alone: `ledger-review-no-key`), every diagnostic is info and the run does
@@ -4353,8 +4405,10 @@ An open page follows the ledger and a few facts beside it without loading again 
   network, the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's
   and starts the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
-  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark and
-  [the board of the overview](#the-board-of-the-overview). The other pages still read the bundle.
+  of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark,
+  [the board of the overview](#the-board-of-the-overview) and
+  [the pages of a project and a version](#the-pages-of-a-project-and-a-version). The other pages still read the
+  bundle.
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
   `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
@@ -4363,14 +4417,17 @@ An open page follows the ledger and a few facts beside it without loading again 
   the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
   since Playwright's `networkidle` never comes.
 
-`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>]`
+`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages]`
 (`ledger/live-bench.ts`, after `npm run build`, through the heavy-jobs lock) reads how long an event takes:
 the test service serves the built site, headless Chromium opens it, `--count` events (default 60) go
 through the agent's socket at uneven intervals set by the seed, and each is timed from before the write until
 the top bar shows its seq. It prints p50, p95 and the maximum (also `<dir>/live-bench.json`, with every
 event), and compares the bar with that of a page loaded at the end. `--dir` is new and at most 90 bytes long.
 It needs a temporary PostgreSQL ([Local PostgreSQL](#local-postgresql)), the native module and Playwright's
-Chromium.
+Chromium. With `--pages` the overview, a project page and a version page are open at the same time, the events are the
+rounds of review of one task, and each is timed until the task's row on that page says its round: p50, p95, the maximum
+and the number of events that did not arrive, for each page. The task is the first in the queue without a record, in a
+stage the bundle has as switched; the ledger is the test service's own.
 
 Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
@@ -4395,14 +4452,15 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 - `board(atlas, live)` (`board.ts`) gives the cards of 待你决定 and, by project, a row for each task in progress
   and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top (two lines shown, the
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
-  projection's task states, for the project cards' counts.
+  projection's task states and what follows from them: the counts of versions, milestones and checkpoints,
+  and a milestone's own state.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
   last, so that many old ones hide nothing.
 - A task is in progress from its effective start to its close. One with a single record is too once its
-  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4); the
-  counts of its version still have it as planned, as the ledger does.
+  first batch is open, though its start stays pending until that record closes it (ADR-0083 decision 4), and the
+  counts have it in progress, where the ledger's own state stays PLANNED.
 - Two cards may be about one task: a batch in `awaiting-owner` has its card also where an open decision
   names the task, since nothing says whether the decision asks about that merge.
 - Without `recent` no task is said to be one to close: whether its close is claimed already only the events
@@ -4425,12 +4483,37 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
 
+### The pages of a project and a version
+
+Both begin with what is in progress and follow the channel as the overview does (koine/0.4/A01/T00 D3): the same rows
+(`board`), then the milestones with a dot for each task, the ring and the counts from `liveAtlas`. The version page has
+the stage gate after its milestones. Each part takes its states itself (`src/views/overview/states.ts`, `useStates`), so
+an event draws that part again and not the whole page. Without the channel they show the bundle's states and the 下一步
+slots of the status page; of a project that is not switched its tasks in progress, saying that it has no phases; on a past
+day the states of that day. The label of a version (进行中, 已完成) is always the bundle's.
+
+- `dotsOf(atlas, live, ids)` (`dots.ts`) gives the dots: done, going, waiting for the owner, held, planned. A task with
+  a row has what its row says, any other its state in `liveAtlas`, so dots, rows and counts agree. The mark of a task
+  with a batch in flight fills with its phase, one eighth for each of the eight. A cancelled task has none.
+- The gate's items are read from the text of the stage plan when the reader comes near (`gateItems`, `gate.ts`): the
+  numbered list under the second-level heading that begins with 阶段门, and of each item its number, its lines, its first
+  words, and the tasks and milestones it names (`scanRefs`; a range as its members). The records come from the bundle:
+  the one that closed a task (`closingRecord`), the record the gate was passed with (`gateRecord`: the
+  checkpoint record, or the gate record of a project that sets no checkpoint, as `closesStage` tells them).
+- The page does not say whether an item is met. An item is a sentence, often with conditions that are in no field of the
+  ledger or of a record, and its tasks being closed is not the same as its being met. The record the gate is passed with
+  says it, item by item; until then the page counts the closed tasks and links to the plan.
+
+Tests: `tests/site/dots.test.ts`, `tests/site/gate.test.ts`, `tests/site/board.test.ts` (the milestones of
+`liveAtlas`), `tests/site/project-version.test.ts` and `e2e/board.spec.ts` (both pages, with an event that comes while
+they are open).
+
 ### The page of sessions and usage
 
 `/sessions` (会话与用量, koine/0.4/A03/T00) shows the Claude sessions on the Mac as they are now: those that wait for the
 owner first, then the others, how much of each account's weekly window is used, and whether the machine has room.
 It reads the topic `sessions` of [the live channel](#the-live-channel), which a program on the Mac fills
-([deploy/README.md](deploy/README.md)), and the ledger's projection; nothing on it can be acted on but the links to the app.
+([deploy/README.md](deploy/README.md#collector)), and the ledger's projection; nothing on it can be acted on but the links to the app.
 
 - **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
   without words after it, when the ledger or a plan has that task; `Koine 0.4` is the session that leads the stage. Every
@@ -4460,6 +4543,9 @@ inventory no 124–126), in `ledger/shadow/`:
 npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]... [--day <YYYY-MM-DD>] --out <report.json>
 ```
 
+- Before it, see that the import has reached the commit: `import.through` of the agent's `status` (Import)
+  is the last commit of main whose pages the mirror read. The export's `reconciled_through` tells only how
+  far the reconciler is, and the mirror may still be at the commit before (0.3's DD-497).
 - On one koine commit (`--ref casxi-build=<rev>`, else the checkout's HEAD, as `npm run sync` reads
   it; the other repositories as `sync` reads them) it runs the extractor twice: as every run does
   (the pages), and with the compared projects read from the export (`buildBundle`'s `readExport`, the
@@ -4487,12 +4573,15 @@ npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]
   (koine/0.3/A03/T01 batch 1, the one 下一步 the ledger gives), the tests a sample function
   (`sampleNext`, the daily report's case too), so that their cases do not move with A03/T01's rules.
 - The daily report: `--out` gets the `ShadowReport` (`extractor/ledger-quality.ts`: `schema` 1,
-  `day`, the two commits, each difference with its project, kind, id and the two sides' values, and
-  `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
+  `day`, the two commits, `compared` (project → stage) and `skipped` (each with its reason), which a
+  report before koine/0.4/A05/T01 has not, each difference with its project, kind, id and the two sides'
+  values, and `sha256` of each side's compared text), `<out>.page.txt` and `<out>.export.txt` beside it (the
   compared texts: one sorted line per compared value), and stdout one JSON summary line. The run that
   builds the site reads the report with `ATLAS_SHADOW_REPORT=<file>` (/quality's 影子差异). Exit
   codes: 0 no difference, 1 differences (the report is written), 2 usage, 3 the commit or the export
-  cannot be read.
+  cannot be read, or a project named with `--project` was skipped (the report is written, stderr says why;
+  koine/0.4/A05/T01, 0.3's DD-497): 0 would read as both sides being the same. Without `--project` a
+  skipped project changes no exit code.
 
 Tests: `tests/ledger/shadow.test.ts` (on the importer's samples; their standing differences are the
 import's 等补记录 alone: what the section intros say, kosmo's findings sources and the decisions kyto
@@ -4526,7 +4615,9 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
 ```
 
 - Step 1 needs the project's T55 row to read 台账 at `--rev` (default HEAD of `--repo`, default the
-  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`).
+  koine checkout this atlas is in) and the export (`--ledger`, else `origin/ledger`, else `ledger`),
+  which both steps replay with `replayExport`: it may hold events of a project founded after `--rev`
+  (koine/0.4/A05/T01, DD-529).
   It writes under `--out` (without it, only lists the files): the stage's status page and, split,
   its milestone pages rendered back to the current format (`rollback.ts`): the seven tables from the
   ledger (`ledger/import/render.ts`, links rebased to each page; the findings and decisions the
@@ -4544,7 +4635,8 @@ npm run -s ledger:rollback -- --project <key> --submit <agent socket> --agent-us
   task out of the slots BLOCKED, DD-356; the milestone table derived from the tasks of the plan at
   `--rev`, cancelled ones left out, and the task table listing each of them, its note from the claims
   and the events, as the export's, Import, `render.ts`: the projection's result, checked criteria and
-  phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the extractor
+  phase, the batch `currentBatch` on that plan; koine/0.3/A05/T06 D3, 0.3's DD-408; the milestones' names
+  that plan's, DD-418; the extractor
   checks the page as any page in git, against the plan of the commit read), 下一步 from `nextSteps`
   on the plan at `--rev` and the ledger's facts, its 剩余预算 as T10 has it, the size, the limit of
   the budget cell's first clause without its note in parentheses, and the use (`itemBudgetCore` of
@@ -4646,6 +4738,9 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main` or a component repository changes and uploads it with a token
-(`python3 -m atlas_pusher` in `deploy/`, a launchd agent). Server and pusher tests:
+whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
+10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.
+
+A second program on the Mac, the collector (`python3 -m atlas_sessions`), reports the Claude Code sessions there, the
+weekly usage and the heavy-jobs slots to the same server; it is not part of the bundle ([deploy/README.md](deploy/README.md#collector)).

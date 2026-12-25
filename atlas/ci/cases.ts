@@ -11,6 +11,9 @@
 //
 // The row `ledger` changes no file: the `ledger` branch goes one export forward (incremental.ts reads it at two). After the
 // rows of the table comes the step `rebuild` (rebuild.ts).
+//
+// `makeChain` puts changes one after another instead, each taken back by the next merge, for a session that reads them in
+// turn (wake-cases.ts): each step is ahead of the last one on the first-parent chain, as main's are.
 
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -45,16 +48,18 @@ const EDITS: Readonly<Record<string, ((text: string) => string | undefined) | un
 /**
  * The cases of the table at the commit `base` of koine, made on `base` and, for a file of another repository, on the head
  * `other` gives for its key. Throws when the table is not there or a change finds nothing to change. `dir`: a directory
- * for git's index files.
+ * for git's index files. `only`: the one case to make, `after` seconds after what it is made on.
  */
-export async function makeCases(koine: GitRepo, base: string, other: (key: string) => Promise<{ repo: GitRepo; head: string } | undefined>, dir: string): Promise<Case[]> {
+export async function makeCases(koine: GitRepo, base: string, other: (key: string) => Promise<{ repo: GitRepo; head: string } | undefined>, dir: string, only?: string, after = 60): Promise<Case[]> {
   const text = await koine.readFile(base, CASES_TABLE);
   if (text === undefined) throw new Error(`${base.slice(0, 7)} has no ${CASES_TABLE}`);
   const { table } = readTsv(text);
   const cells = (name: string) => table.rows.map(r => r.fields[table.header.indexOf(name)] ?? '');
   const [names, keys, paths] = [cells('case'), cells('repository'), cells('path')];
   const out: Case[] = [];
+  if (only !== undefined && !names.includes(only)) throw new Error(`${CASES_TABLE} has no case ${only}`);
   for (const [i, name] of names.entries()) {
+    if (only !== undefined && name !== only) continue;
     if (name === LEDGER) {
       out.push({ name, repository: keys[i], path: paths[i] });
       continue;
@@ -65,9 +70,35 @@ export async function makeCases(koine: GitRepo, base: string, other: (key: strin
     if (!edit) throw new Error(`the case ${name} of ${CASES_TABLE} is not one of ${Object.keys(EDITS).join(', ')}`);
     const from = name === 'record' ? paths[names.indexOf(COPIED)] : paths[i];
     const before = await at.repo.readFile(at.head, from);
-    const after = before === undefined ? undefined : edit(before);
-    if (before === undefined || after === before) throw new Error(`the case ${name}: ${from} of ${keys[i]} is not there, or has nothing to change`);
-    out.push({ name, repository: at.repo.key, path: paths[i], commit: await commitOf(at.repo, at.head, { name, path: paths[i], text: after }, join(dir, name)) });
+    const edited = before === undefined ? undefined : edit(before);
+    if (before === undefined || edited === before) throw new Error(`the case ${name}: ${from} of ${keys[i]} is not there, or has nothing to change`);
+    out.push({ name, repository: at.repo.key, path: paths[i], commit: await commitOf(at.repo, at.head, { name, path: paths[i], text: edited }, join(dir, name), after) });
+  }
+  return out;
+}
+
+/** A change of a chain, and the merge after it that takes it back. */
+export interface ChainStep extends Case { commit: string; undo: string }
+
+/**
+ * The cases `names`, one after another: each is made on the merge that takes the one before back, in koine from `base` on
+ * and in another repository from the head `other` gives. The merges are a second apart: a clock of a minute each would run
+ * ahead of the reader's.
+ */
+export async function makeChain(koine: GitRepo, base: string, other: (key: string) => Promise<{ repo: GitRepo; head: string } | undefined>, dir: string, names: readonly string[]): Promise<ChainStep[]> {
+  const ends = new Map<string, { repo: GitRepo; head: string }>([[koine.key, { repo: koine, head: base }]]);
+  const end = async (key: string) => {
+    const at = ends.get(key) ?? await other(key);
+    if (at) ends.set(key, at);
+    return at;
+  };
+  const out: ChainStep[] = [];
+  for (const name of names) {
+    const [made] = await makeCases(koine, ends.get(koine.key)!.head, end, dir, name, 1);
+    if (made.commit === undefined) throw new Error(`the case ${name} is no commit`);
+    const at = ends.get(made.repository)!;
+    at.head = await mergeOf(at.repo, made.commit, (await at.repo.run(['rev-parse', `${at.head}^{tree}`])).trim(), `${name}-back`, 1);
+    out.push({ ...made, commit: made.commit, undo: at.head });
   }
   return out;
 }
@@ -78,20 +109,26 @@ async function nextPr(repo: GitRepo, head: string): Promise<number> {
   return Math.max(0, ...subjects.map(s => parsePr(s)?.number ?? 0)) + 1;
 }
 
-/** The merge on `base` of the pull request that gives the file `path` the text `text` (undefined: none). */
-export async function commitOf(repo: GitRepo, base: string, { name, path, text }: { name: string; path: string; text: string | undefined }, index: string): Promise<string> {
-  const [at, n] = await Promise.all([repo.commit(base), nextPr(repo, base)]);
-  if (!at) throw new Error(`${base} is no commit of ${repo.dir}`);
-  const who = { NAME: 'incremental', EMAIL: 'incremental@invalid', DATE: `${at.ct + 60} +0000` };
-  const env: NodeJS.ProcessEnv = {
-    ...process.env, GIT_INDEX_FILE: index,
-    ...Object.fromEntries(['AUTHOR', 'COMMITTER'].flatMap(role => Object.entries(who).map(([k, v]) => [`GIT_${role}_${k}`, v]))),
-  };
-  const git = (args: string[], input = '') => execFileSync('git', args, { cwd: repo.dir, env, input, encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
+/** Run git in `repo` with `env` besides the process's, and give what it prints. */
+const gitIn = (repo: GitRepo, env: NodeJS.ProcessEnv) => (args: string[], input = '') =>
+  execFileSync('git', args, { cwd: repo.dir, env: { ...process.env, ...env }, input, encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
+
+/** The merge on `base`, `after` seconds later, of the pull request that gives the file `path` the text `text` (undefined: none). */
+export function commitOf(repo: GitRepo, base: string, { name, path, text }: { name: string; path: string; text: string | undefined }, index: string, after = 60): Promise<string> {
+  const git = gitIn(repo, { GIT_INDEX_FILE: index });
   git(['read-tree', base]);
   if (text === undefined) git(['update-index', '--force-remove', '--', path]);
   else git(['update-index', '--add', '--cacheinfo', `100644,${git(['hash-object', '-w', '--stdin'], text)},${path}`]);
-  const tree = git(['write-tree']), title = `docs(koine): ${name}`;
+  return mergeOf(repo, base, git(['write-tree']), name, after);
+}
+
+/** The merge on `base`, `after` seconds later, of a pull request that leaves the tree `tree`. */
+async function mergeOf(repo: GitRepo, base: string, tree: string, name: string, after: number): Promise<string> {
+  const [at, n] = await Promise.all([repo.commit(base), nextPr(repo, base)]);
+  if (!at) throw new Error(`${base} is no commit of ${repo.dir}`);
+  const who = { NAME: 'incremental', EMAIL: 'incremental@invalid', DATE: `${at.ct + after} +0000` };
+  const git = gitIn(repo, Object.fromEntries(['AUTHOR', 'COMMITTER'].flatMap(role => Object.entries(who).map(([k, v]) => [`GIT_${role}_${k}`, v]))));
+  const title = `docs(koine): ${name}`;
   const change = git(['commit-tree', tree, '-p', base, '-m', title]);
   return git(['commit-tree', tree, '-p', base, '-p', change, '-m', `Merge pull request #${n} from casxi-lab/docs/case-${name}`, '-m', title]);
 }

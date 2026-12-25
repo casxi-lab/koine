@@ -390,7 +390,7 @@ describe('unexpected branches and tags (no 62)', () => {
   it('expected: main, ledger, a branch at a pull request\'s head, a tag a checkpoint record of koine names; the others are warnings, and the run does not fail', LIMIT, async () => {
     const refs: RemoteRef[] = parseRemoteRefs([
       `${'1'.repeat(40)}\trefs/heads/main`, `${'2'.repeat(40)}\trefs/heads/ledger`, `${'3'.repeat(40)}\trefs/heads/koine/0.3-x`, `${'3'.repeat(40)}\trefs/pull/7/head`,
-      `${'4'.repeat(40)}\trefs/pull/7/merge`, `${'5'.repeat(40)}\trefs/heads/stray`, `${'6'.repeat(40)}\trefs/tags/v0.1.0`, `${'7'.repeat(40)}\trefs/tags/v0.1.0^{}`,
+      `${'4'.repeat(40)}\trefs/pull/7/merge`, `${'5'.repeat(40)}\trefs/heads/stray`, `${'6'.repeat(40)}\trefs/tags/v0.1.0`, `aa8e3e6${'7'.repeat(33)}\trefs/tags/v0.1.0^{}`,
       `${'8'.repeat(40)}\trefs/tags/v9`, 'not a line',
     ].join('\n'));
     expect(refs).toHaveLength(9);
@@ -402,7 +402,7 @@ describe('unexpected branches and tags (no 62)', () => {
       'progress/history/koine/2026-12-20-checkpoint-v0.3.0.md': rec({ kind: 'checkpoint', date: '2026-12-20', tag: 'koine@v0.3.0', commit: 'koine@aa8e3e6' }),
       'progress/history/krepi/2026-12-01-checkpoint-v0.1.0.md': rec({ kind: 'checkpoint', date: '2026-12-01', tag: 'krepi@v9', commit: 'krepi@aa8e3e6' }),
     });
-    expect([...(await expectedTags(k.origin, k.head()))].sort()).toEqual(['v0.1.0', 'v0.3.0']);
+    expect([...(await expectedTags(k.origin, k.head())).keys()].sort()).toEqual(['v0.1.0', 'v0.3.0']);
     const events = chain([notice()], () => key);
     const r = await review({ repo: k.origin, main: k.head(), ledger: k.ledger(events, { seq: 1, hash: events[0].hash, reconciled_through: 0 }), refs });
     expect(codes(r)).toEqual([`warning ${REVIEW_CODES.unexpectedRef}`, `warning ${REVIEW_CODES.unexpectedRef}`]);
@@ -413,6 +413,38 @@ describe('unexpected branches and tags (no 62)', () => {
     // the refs that cannot be listed are an error (info only without the export)
     expect(codes(await review({ repo: k.origin, main: k.head(), ledger: git(k.origin, 'rev-parse', 'ledger'), refsError: 'no network' }))).toEqual([`error ${REVIEW_CODES.refs}`]);
     expect(codes(await review({ repo: k.origin, main: k.head(), refsError: 'no network' }))).toEqual([`info ${REVIEW_CODES.noExport}`, `info ${REVIEW_CODES.refs}`]);
+  });
+
+  it('DD-238: a tag that names another commit than its checkpoint record gives is a warning, an annotated tag by the commit its ^{} line names; of several records the one merged last counts, and a record without a commit of koine says nothing (koine/0.4/A05/T01)', LIMIT, async () => {
+    const key = generateKeyPairSync('ed25519').privateKey;
+    const k = new Koine(keyFiles([{ name: 'agent', key, first: 1 }]));
+    const at = (name: string) => `progress/history/koine/2026-12-20-checkpoint-${name}.md`;
+    const checkpoint = (tag: string, commit?: string) => rec({ kind: 'checkpoint', date: '2026-12-20', tag, ...(commit === undefined ? {} : { commit }) });
+    k.merge({
+      [at('v0.1.0')]: checkpoint('casxi-build@v0.1.0', 'casxi-build@aa8e3e6'), [at('v0.2.0')]: checkpoint('koine@v0.2.0', 'koine@ec6f2b6'),
+      [at('v0.3.0')]: checkpoint('koine@v0.3.0', 'koine@386aa19'), [at('v0.4.0')]: checkpoint('koine@v0.4.0', `koine@${'c'.repeat(40)}`),
+      [at('v0.5.0')]: checkpoint('koine@v0.5.0'), [at('v0.6.0')]: checkpoint('koine@v0.6.0', 'krepi@1234567'), [at('v0.7.0')]: checkpoint('koine@v0.7.0', 'main'),
+      // tagged again in one pull request: the names in order
+      [at('v0.8.0')]: checkpoint('koine@v0.8.0', 'koine@1111111'), [at('v0.8.0-retag')]: checkpoint('koine@v0.8.0', 'koine@2222222'),
+    });
+    const events = chain([notice()], () => key);
+    const ledger = k.ledger(events, { seq: 1, hash: events[0].hash, reconciled_through: 0 });
+    const full = (sha: string) => sha.padEnd(40, '0');
+    const said = async (tags: Record<string, string>) => {
+      const refs = parseRemoteRefs(Object.entries(tags).map(([name, sha]) => `${full(sha)}\trefs/tags/${name}`).join('\n'));
+      return (await review({ repo: k.origin, main: k.head(), ledger, refs })).diagnostics.map(d => [d.level, d.code, d.src?.path, d.message]);
+    };
+    // annotated tags (the tag object, then its commit) and a lightweight one, where the records say; v0.4.0 is not on the remote
+    const tags = { 'v0.1.0': '6', 'v0.1.0^{}': 'aa8e3e6b', 'v0.2.0': '7', 'v0.2.0^{}': 'ec6f2b64', 'v0.3.0': '386aa19b', 'v0.5.0': '5', 'v0.6.0': '5', 'v0.7.0': '5', 'v0.8.0': '2222222' };
+    expect(await said(tags)).toEqual([]);
+    const moved = (name: string, now: string, commit: string, record = name) => ['warning', REVIEW_CODES.movedTag, at(record), `the tag ${name} names ${full(now).slice(0, 8)} on the remote, not the commit ${commit} its checkpoint record gives`];
+    expect(await said({ ...tags, 'v0.1.0^{}': 'bbbbbbbb', 'v0.3.0': '386aa18', 'v0.8.0': '1111111' })).toEqual([
+      moved('v0.1.0', 'bbbbbbbb', 'aa8e3e6'), moved('v0.3.0', '386aa18', '386aa19'), moved('v0.8.0', '1111111', '2222222', 'v0.8.0-retag'),
+    ]);
+    // v0.3.0 tagged again: its new record, though its name comes before the old one's
+    k.merge({ [at('again-v0.3.0')]: checkpoint('koine@v0.3.0', 'koine@386aa18') });
+    expect(await said({ ...tags, 'v0.3.0': '386aa18' })).toEqual([]);
+    expect(await said(tags)).toEqual([moved('v0.3.0', '386aa19b', '386aa18', 'again-v0.3.0')]);
   });
 
   it('a merge queue\'s temporary branch (gh-readonly-queue/main/pr-<n>-<sha> with refs/pull/<n>/head, OD-D461) is expected, its tip no pull request\'s head; nothing else under the prefix', () => {

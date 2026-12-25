@@ -1,0 +1,60 @@
+row	criterion	id	kind	batch	test
+T01	D1	KD-500	先失败	1	`xtask/src/check/ci.rs` 的 `the_source_mutants_of_a_manual_run_follow_its_qualification_job`：同一目标 12 项通过，键互不相同
+T02	D1	KD-500	反例	1	同一测试：13 项失败，报 `more than 12 items`
+T03	D1	KD-500	先失败	1	`xtask/src/formal/mutants.rs` 的 `a_source_mutant_that_only_code_generation_refuses_does_not_build`：只有代码生成才拒的变异计进 `unbuildable`，不跑 Charon
+T04	D1	KD-500	先失败	1	编译器被信号杀死时该步判工具失败，不计进 `unbuildable`
+T05	D1	KD-500	反例	1	现有 `a_source_mutant_whose_extraction_is_not_complete_is_untranslated` 与 `a_source_mutant_whose_generated_definitions_do_not_build_is_untranslated` 的断言不改
+T06	D1	KD-500	实测	1	固定工具链、三元组 `aarch64-unknown-none`：`capabilities.rs` 的 `keys[9]`→`keys[10]` 与 `context.rs` 的 `values[5]`→`values[6]` 被 `cargo build` 拒绝，`fdt/cpus.rs:144` 的 `&&`→`||` 照旧通过这一步。开工前已跑，见记录
+T07	D1	KD-500	先失败	1	`xtask/src/formal/mutants.rs`：`unclosed` 的函数不再生成变异；登记的变异落在 `unclosed` 的函数里时照旧运行
+T08	D1	KD-500	先失败	1	`xtask/src/formal/inventory.rs`：报告按正式目标列出 `unclosed`，译出函数体的与登记为 `opaque` 的分开列，没有问题项
+T09	D1	KD-500	先失败	1	清单的 `functions` 缺一个 `proves` 的函数时点名它；没有这个字段的 schema 3 旧清单照旧读得进、没有问题，报告写它没有记录试过哪些函数，不写成没有试过
+T10	D1	KD-503	先失败	1	`xtask/src/formal/mutants.rs` 的 `the_guard_of_a_match_arm_is_edited_and_its_pattern_is_not`：守卫里的算子与真假都取，模式里的字面量不取，`if let` 守卫不换真假
+T11	D1	KD-504	先失败	1	`xtask/src/formal/mutants.rs` 的 `a_point_takes_the_shortest_text_that_occurs_once_or_none`：重复的两行各得一个变异，改的是各自那一行
+T12	D1	KD-504	反例	1	同一段超过两倍上限行数的代码出现两次、点在正中时仍取不到，计进 `not_unique`
+T13	D1	KD-260	先失败	1	`xtask/src/formal/run.rs` 中读不到登记变异的文件一例：原因写出 `kernel/src/missing.rs`
+T14	D1	KD-261	补测试	1	上述改后的测试；把 `generated` 交给变异的种子改为 `None` 时它失败
+T15	D1	KD-283	补测试	1	`the_untranslated_mutants_over_the_cap_are_named_before_those_that_tell_nothing`；两段对调时失败
+T16	D1	KD-283	补测试	1	`an_aeneas_that_writes_no_translation_leaves_no_untranslated_mutant`；去掉 `extract.rs` 的 `!passed` 或 `!files.is_empty()` 时失败
+T17	D1	KD-509	实测	1	在 krepi 全部文档中检索 `before proposing`、`before you push` 一类措辞，结果贴进 PR
+T18	D1	KD-433	先失败	1	`xtask/src/formal/vectors.rs`：两个组件只有一次 `lake build`，点名两个重放模块，各重放一次，结果各自比较
+T19	D1	KD-433	反例	1	一次构建失败时逐个构建：坏的组件报失败，另一个照旧比较；逐个都通过而一起不过时仍失败并写明
+T20	D1	KD-433	反例	1	两个组件中只有一个的结果不同时，只有它报失败，命令以 1 退出
+T21	D1	KD-433	实测	1	PR 1 的 `check` 中作业 `formal step` 的步骤 Run cargo xtask check，在慢档上：不超过 400 s 算做到；400–460 s 可以合并，KD-433 补记读数、不关；超过 460 s 照停止条件 4。档位照同一作业的步骤 Run the differential random tests 判，本任务不动它：不少于 20 s 是慢档。main 与各 PR 最近 16 次运行中，慢档 11 次为 23–28 s（运行步骤 537–556 s），快档 5 次为 16–17 s（382–389 s）。快档的读数不算；还没有慢档的，重跑这个作业至多 2 次，仍没有就问项目会话，之前不算做到。改前改后的数写进 PR 正文
+T22	D1	KD-43	先失败	2	`xtask/src/check/ci.rs` 的 `the_steps_that_print_upstream_text_turn_workflow_commands_off`：三个 workflow 中打印上游文本的步骤都停用命令，不在表中又不在豁免表中的也报
+T23	D1	KD-43	先失败	2	替身 git 打印 `::warning::forged`：这一行夹在停用与恢复之间；git 失败时仍恢复
+T24	D1	KD-43	先失败	2	金丝雀的结论含回车与 `::error::` 时只写出一条注解
+T25	D1	KD-84	先失败	2	`xtask/src/check/ci.rs` 的 `the_main_commands_of_the_formal_workflows_run_under_their_deadlines` 扩到两个镜像 workflow
+T26	D1	KD-278	先失败	2	`xtask/src/check/ci.rs` 的 `the_guard_reads_the_labels_of_the_pull_request_as_they_are`：事件没有标签而 API 有 `spec`，写出的事件带 `spec`，正文、base 与 head 不变
+T27	D1	KD-278	反例	2	同一测试：API 没有而事件有的标签不算；head 不同、请求失败、读到的标签与事件不符，各使这一步失败
+T28	D1	KD-408	先失败	2	`xtask/src/check/ci.rs` 的 `the_publish_workflow_tries_a_failed_push_again`：失败 1 次与 3 次后成功；登录一次，令牌不进参数
+T29	D1	KD-408	反例	2	同一测试：失败 4 次即失败，不打印摘要
+T30	D2	KD-183	先失败	2	`xtask/src/formal/paths.rs`：只改 `tools/`、只改 `.github/scripts/` 各判为受影响（D2 的正例）
+T31	D2	KD-183	反例	2	`paths_beside_a_gate_input_are_not_within_it`：`toolsx/`、`.github/scriptsx/`、`.github/assets/` 不受影响（D2 的反例）
+T32	D1	KD-183	先失败	2	`the_crates_that_xtask_is_built_from_are_gate_inputs`：沿 xtask 的路径依赖走，每个目录都在门输入中；`receipt.rs` 中改这两处使收据不再 CURRENT
+T33	D3	KD-37	先失败	2	`xtask/src/formal/guard.rs`：只改工具清单、只改补丁、删去补丁，没有 `spec` 时只有 `tool-pins-need-spec` 失败，陈述哈希不变；有 `spec` 与审查、批准时通过（D3 的正例）
+T34	D3	KD-37	反例	2	改候选目录、镜像钉与 `verification/toolingx/` 不要标签（D3 的反例）
+T35	D1	KD-126	先失败	2	`xtask/src/formal/run.rs`：校准工作区的清单有指向外面的路径依赖时 REJECTED，Cargo 没有运行
+T36	D1	KD-126	反例	2	`xtask/src/manifests.rs`：两个工作区各报自己的，向内的依赖不报
+T37	D1	KD-505	先失败	2	`xtask/src/formal/storage.rs`：校准计划的部分恰为资格作业、各道与各目标的部分，且出自同一次运行
+T38	D1	KD-253	补测试	2	`canary.rs` 的 `the_verdict_reads_one_record_and_one_receipt_of_each_part` 加一段；把模式改成 `[part, ..]` 时失败
+T39	D1	KD-286	补测试	2	`a_choice_that_needs_one_extent_more_than_are_free_is_refused`；条件放宽 1 时失败，空余恰好够的对照通过
+T40	D1	KD-485	先失败	2	`xtask/src/formal/lean.rs` 的 `a_constructor_named_native_passes_the_scan`
+T41	D1	KD-485	反例	2	`{ native := true }`、`{ native }`、`+native`、`{ w with cfgs[0].native := true }` 仍报，行号是 `native` 自己的
+T42	D1	KD-498	先失败	2	`named_errors_are_errors`：夹具 `counter.txt` 得两行；`ranges_of` 读到具名错误时原因里列出它
+T43	D1	KD-498	反例	2	`x_error(y):`、`f error(x + 1):`、`error() :` 不算；真实的 Lake 日志夹具得到的行不变
+T44	D1	KD-256	先失败	2	`a_native_decision_item_admits_only_the_module_of_its_own_file`：库模块的公理、别的布局的同名文件、没有布局，三种都不放行
+T45	D1	KD-256	反例	2	同一测试：手写模块与它自己的路径照旧放行
+T46	D1	KD-403	先失败	3	`the_committed_case_list_is_frozen` 与资格单元 `r9-lean-keyword-binding`：译得出，编不过
+T47	D1	KD-494	先失败	3	同一名单测试与资格单元 `r8-variant-named-bool`、`r8-variant-named-result`：译得出，编不过
+T48	D1	KD-494	实测	3	`Nat`、`String`、`Option` 各实跑一次，结果写进批次记录
+T49	D1	KD-502	实测	3	现有资格单元 `enum-in-two-parts` 守着所写的事实
+T50	D1	KD-513	先失败	3	同一名单测试与四个资格单元，期望以固定工具的实跑为准
+T51	D1	KD-511	实测	3	每处文字对应的资格单元或测试写进 PR
+T52	D1	KD-258	先失败	3	`xtask/src/formal/inventory.rs`：已证模块直接、间接导入计划态模块各报一条，写出路径；校准布局同样
+T53	D1	KD-258	反例	3	同一测试：陈述已证、计划态模块互相导入、注释里的 `import`，都不报
+T54	D1	KD-499	先失败	3	`xtask/src/formal/registry.rs`：计划态与正式目标带 `models` 各恰报一条
+T55	D1	KD-499	反例	3	`verification/qualification/cases.json` 中写着 `models` 的 4 个用例照旧读得进、照旧运行
+T56	D1	KD-461	先失败	3	`xtask/src/formal/run.rs`：计划态目标的 `proves` 写了没有译出的函数时 REJECTED
+T57	D1	KD-461	反例	3	`proves` 为空时照旧 SCOPED；提取不完整时原因里没有登记问题
+T58	D1	KD-496	先失败	3	`xtask/src/formal/run.rs`：读不到文件时，收据的失败、单元原因与标准错误都写相对路径
+T59	D1	KD-496	反例	3	同前缀的兄弟目录与检出目录外的路径不改

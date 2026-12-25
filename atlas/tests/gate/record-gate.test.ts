@@ -142,6 +142,13 @@ describe('records from the effective day (D2)', () => {
     expect(newKeyProblem('reviews', [{ round: 1, role: 'verify', commit: 'koine@abcdef12', verdict: 'pass', sha256: SHA, lens: 'recheck', pr: 'koine#954' }], r, r.records!)).toBeUndefined();
     expect(newKeyProblem('batches', { 2: [] }, r, r.records!)).toBeUndefined();
     expect(newKeyProblem('gate_runs_used', 0, r, r.records!)).toBeUndefined();
+    // review_limits (koine/0.4/A01/T01 D3): batch number → review rounds, both positive integers.
+    expect([{ 1: 3, 2: 2 }, {}, [3], { D1: 3 }, { 1: 0 }, { 2: '3' }].map(v => newKeyProblem('review_limits', v, r, r.records!))).toEqual([
+      undefined, 'must be a non-empty mapping of batch numbers to review rounds', 'must be a non-empty mapping of batch numbers to review rounds', 'D1 is not a batch number (a positive integer)',
+      'batch 1 must map to its number of review rounds (a positive integer)', 'batch 2 must map to its number of review rounds (a positive integer)',
+    ]);
+    const limits = record(['kind: stop', 'date: 2026-12-08', 'task: kyto/0.2/E00/T01', 'batch: 1', 'criteria_unchecked: 1', 'review_limits: {2: 0}']);
+    expect(await judge('progress/history/kyto/2026-12-08-e00-t01-stop.md', limits)).toEqual(['7 spec-record-value review_limits: batch 2 must map to its number of review rounds (a positive integer)']);
     // 0 is a value, not a missing key.
     const zero = record(['kind: batch', 'date: 2026-12-08', 'task: koine/0.3/A00/T02', 'batch: 1', 'criteria_checked: [D1]', 'budget_used: 0', REVIEWS]);
     expect(await judge('progress/history/koine/2026-12-08-a00-t02-batch1.md', zero)).toEqual([]);

@@ -3,7 +3,7 @@
 // (src/board/sessions.ts); a source that was not read says 没有读数.
 
 import { MonitorOff, TriangleAlert } from 'lucide-react';
-import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, type ReactNode } from 'react';
 import { sessionsOf, type SessionsView as View } from '@/board/sessions';
 import { PageHeader, Section } from '@/components/Layout';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,18 +12,9 @@ import { useAtlas, useLive } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { AsOfNote } from '@/views/asof-ui';
+import { useNow } from '@/views/overview/states';
 import { Capacity } from './Capacity';
 import { SessionList, YourCards } from './SessionRows';
-
-/** The time, read again every half minute. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
 
 export default function SessionsView() {
   const atlas = useAtlas();

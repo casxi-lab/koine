@@ -421,24 +421,36 @@ describe('the import of the five samples (D1: no 1–22)', () => {
     expect(factOf(odd, 'wait.set', KY)).toBeUndefined();
   });
 
-  it('a stop of krino may be a criterion\'s prerequisite too: the candidate asks for wait.reason; the fact is the task.stop as before (koine/0.3/A05/T11 D3)', LIMIT, async () => {
-    // krino in 影子, its page and records kyto's samples under krino's numbers
-    const krino = (p: string) => readFileSync(path.join(SAMPLES, p), 'utf8').replaceAll('kyto', 'krino').replaceAll('MD-', 'FD-').replaceAll('OD-M', 'OD-F');
-    const STOP = 'progress/history/krino/2026-11-30-e00-t02-stop.md';
+  /** `project` in 影子, its page and records kyto's samples under its numbers (`finding`, `decision`): what the import makes of E00/T02's stop, for it and kyto. */
+  async function stopsAsKyto(project: string, finding: string, decision: string, metadata: string) {
+    const renamed = (p: string) => readFileSync(path.join(SAMPLES, p), 'utf8').replaceAll('kyto', project).replaceAll('MD-', `${finding}-`).replaceAll('OD-M', decision);
     const r = new Repo(undefined, {
-      'docs/governance/metadata.md': KRINO_METADATA,
-      'docs/governance/tracking.md': tracking({ koine: '台账', kyto: '影子' }).replace('| kyto | 0.1 | 影子 |', '| kyto | 0.1 | 影子 |\n| krino | 0.1 | 影子 |'),
-      'progress/README.md': readFileSync(path.join(SAMPLES, 'progress/README.md'), 'utf8').replace(/^(\| casξ · )kyto( \|.*)$/m, l => `${l}\n${l.replaceAll('kyto', 'krino')}`),
-      'progress/projects/krino-0.1.md': krino('progress/projects/kyto-0.1.md'),
-      ...Object.fromEntries(readdirSync(path.join(SAMPLES, 'progress/history/kyto')).map(f => [`progress/history/krino/${f}`, krino(`progress/history/kyto/${f}`)])),
+      'docs/governance/metadata.md': metadata,
+      'docs/governance/tracking.md': tracking({ koine: '台账', kyto: '影子' }).replace('| kyto | 0.1 | 影子 |', `| kyto | 0.1 | 影子 |\n| ${project} | 0.1 | 影子 |`),
+      'progress/README.md': readFileSync(path.join(SAMPLES, 'progress/README.md'), 'utf8').replace(/^(\| casξ · )kyto( \|.*)$/m, l => `${l}\n${l.replaceAll('kyto', project)}`),
+      [`progress/projects/${project}-0.1.md`]: renamed('progress/projects/kyto-0.1.md'),
+      ...Object.fromEntries(readdirSync(path.join(SAMPLES, 'progress/history/kyto')).map(f => [`progress/history/${project}/${f}`, renamed(`progress/history/kyto/${f}`)])),
     });
-    const res = await importAt({ spec: ledgerSpec(tableSpecOf(KRINO_METADATA, '0'.repeat(40))), tree: new GitTree(r.work, r.head()), git: new CliGit(r.work), projects: ['krino', 'kyto'], planAt, effectiveDay: () => undefined });
+    const res = await importAt({ spec: ledgerSpec(tableSpecOf(metadata, '0'.repeat(40))), tree: new GitTree(r.work, r.head()), git: new CliGit(r.work), projects: [project, 'kyto'], planAt, effectiveDay: () => undefined });
     const stops = (p: string) => {
       const task = `${p}/0.1/E00/T02`;
       return [factOf(res, 'task.stop', task)!.value, candidatesOf(res, task).map(c => [c.field, c.value_source, c.reason.slice(0, 9)])];
     };
-    expect(stops('krino')).toEqual([{ task: 'krino/0.1/E00/T02', record: STOP, rule: '—', until: '—' }, [['wait.reason', STOP, '可能是判据级前提：']]]);
-    expect(stops('kyto')).toEqual(JSON.parse(JSON.stringify(stops('krino')).replaceAll('krino', 'kyto')));
+    return { own: stops(project), kyto: stops('kyto') };
+  }
+
+  it('a stop of krino may be a criterion\'s prerequisite too: the candidate asks for wait.reason; the fact is the task.stop as before (koine/0.3/A05/T11 D3)', LIMIT, async () => {
+    const STOP = 'progress/history/krino/2026-11-30-e00-t02-stop.md';
+    const { own, kyto } = await stopsAsKyto('krino', 'FD', 'OD-F', KRINO_METADATA);
+    expect(own).toEqual([{ task: 'krino/0.1/E00/T02', record: STOP, rule: '—', until: '—' }, [['wait.reason', STOP, '可能是判据级前提：']]]);
+    expect(kyto).toEqual(JSON.parse(JSON.stringify(own).replaceAll('krino', 'kyto')));
+  });
+
+  it('and one of kamp, by its TS-18 cell of 读法表 (DD-510; koine/0.4/A05/T01)', LIMIT, async () => {
+    const STOP = 'progress/history/kamp/2026-11-30-e00-t02-stop.md';
+    const metadata = KRINO_METADATA.replace(/^\| `kamp` \| kamp \|.*$/m, '| `kamp` | kamp | `WD` | `W` | `C`、`P`、`E` | `[A-Z]{1}[0-9]{2}` |');
+    const { own } = await stopsAsKyto('kamp', 'WD', 'OD-W', metadata);
+    expect(own).toEqual([{ task: 'kamp/0.1/E00/T02', record: STOP, rule: '—', until: '—' }, [['wait.reason', STOP, '可能是判据级前提：']]]);
   });
 
   it('a confirmed value holds only while the page still says it: a BLOCKED row\'s while its stop record is the one confirmed, a reason only if wait.set writes it (verification 1 N2)', LIMIT, async () => {

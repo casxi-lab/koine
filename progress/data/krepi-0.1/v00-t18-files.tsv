@@ -1,0 +1,13 @@
+row	batch	class	paths	estimate	cap	criterion	content
+FM01	1	生产	xtask/src/formal/mutants.rs；xtask/src/formal/outcome.rs；xtask/src/formal/inventory.rs；xtask/src/formal/classify.rs；xtask/src/formal/vectors.rs	约 180	380（批 1 测试以外的合计）	D1	KD-500、503、504、260、433
+FM02	1	测试	同上各文件的测试模块；xtask/src/formal/run.rs；xtask/src/check/ci.rs	约 445	620	D1	同上，另有 KD-261、283
+FM03	1	工作流	.github/workflows/formal.yml	约 5	计入 FM01	D1	KD-500 第（1）件
+FM04	1	文档	docs/formal-verification.md；docs/conventions/testing.md；AGENTS.md；README.md；docs/porting/xtask-formal-mutants.md；docs/porting/xtask-formal-classify.md	约 110	计入 FM01	D1	KD-500、503、504、283、509、433；README 若被 krepi#158 改过，以它合并后的文字为底
+FM05	2	生产	xtask/src/formal/{paths,guard,receipt,run,lean,base,mutants,mod}.rs；xtask/src/manifests.rs	约 95	550（批 2 测试以外的合计）	D1–D3	KD-183、37、126、485、498、256
+FM06	2	测试	同上各文件与 canary.rs、storage.rs、fixture.rs、toolchain.rs、qualify.rs 的测试模块；xtask/src/check/ci.rs；kernel/src/page_tables/tests/capacity.rs	约 740	1,080	D1–D3	批 2 的全部条目
+FM07	2	工作流与数据	.github/workflows/formal.yml；.github/workflows/formal-canary.yml；.github/workflows/formal-image-build.yml；.github/workflows/formal-image-publish.yml；verification/qualification/calibration/shards.json	约 180	计入 FM05	D1、D3	KD-43、84、278、408、37、505
+FM08	2	文档	docs/formal-verification.md；docs/formal-upgrade.md；docs/conventions/testing.md；docs/porting/xtask-formal-lean.md	约 170	计入 FM05	D1–D3	批 2 的条目
+FM09	3	生产	xtask/src/formal/{inventory,mod,externals,registry,run}.rs	约 95	910（批 3 测试以外的合计）	D1	KD-258、499、461 第（1）件、496
+FM10	3	测试	同上各文件与 base.rs、comparator.rs、extract.rs 的测试模块；xtask/src/formal/qualify.rs（冻结名单与期望文字）	约 210	290	D1	同上；KD-496 要改约 12 处旧测试的期望
+FM11	3	资格用例	verification/qualification/src/lib.rs；verification/qualification/cases.json	约 330	计入 FM09	D1	7 个新用例；`qualify.rs` 中的名单与期望文字计入 FM10，`docs/` 下的读数计入 FM12（KD-367）
+FM12	3	文档	docs/conventions/provable-subset.md；docs/formal-verification.md；docs/conventions/testing.md；docs/porting/verification-qualification.md；docs/porting/xtask-formal-externals.md；docs/porting/xtask-formal-classify.md	约 310	计入 FM09	D1	R8、R9 与各条文字

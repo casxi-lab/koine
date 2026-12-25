@@ -86,7 +86,7 @@ import { bindTable, headerText, historyRun, tableSpec } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
 import { queueReserved, queueTable, taskTables } from './plans-stage.ts';
 import { bare, ident, sectionSpan, stageLetters, stageStreams, typedRows } from './stage-read.ts';
-import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
+import { checkOverview, checkStagePages, currentStatusPages, STATUS_NOTE_LIMIT, type StageRead } from './stage-pages.ts';
 import { checkLedger, LEDGER } from './id-ledger.ts';
 
 /** A project in the stage format. */
@@ -111,8 +111,6 @@ export const TASK_COLUMNS = 6;
 export const MILESTONE_COLUMNS = 3;
 export const CANCELLED_COLUMNS = 4;
 export const CHECKPOINT_COLUMNS = 5;
-/** TS-19: a status note links to history instead of narrating it. */
-export const STATUS_NOTE_LIMIT = 300;
 /** Guardrail 2. */
 export const HANDOFF_LIMIT = 3;
 /** A sentence that states the limit of guardrail 9, which the table T63 gives (depthLimit), its number in emphasis or code too. Other numbers beside it are no limit. */
