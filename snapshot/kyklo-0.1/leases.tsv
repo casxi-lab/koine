@@ -1,4 +1,4 @@
 prefix	from	to	next	state	seq
 OD-Y	1	3	-	用尽	14271
 OD-Y	4	6	-	用尽	14272
-YD	1	5	2	在用	14270
+YD	1	5	4	在用	14270

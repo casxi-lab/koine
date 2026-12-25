@@ -67,6 +67,8 @@
 | 编号 | 日期 | 状态 | 来源 | 发现 | 建议归属 | 承接任务 |
 | --- | --- | --- | --- | --- | --- | --- |
 | YD-01 | 2026-12-25 | OPEN | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）krepi 的计划文字还照 kyklo 没有计划、没有立项写：`plans/krepi-target-scope.md` 的 791、816、817、828 行，例如 `koine@586311fc2:plans/krepi-target-scope.md:791`「kyklo 还没有立项」；`plans/krepi-target-v0.2.md` 的第 32 题写 `koine@586311fc2:plans/krepi-target-v0.2.md:116`「还没有写进 ADR」 | krepi 的项目会话改自己的页：立项写成 ADR-0126，第 32 题引它的决策 11；第 119 行讲转公开，时间已定（决策 22）。kyklo 的项目会话告知并跟到改完 | — |
+| YD-02 | 2026-12-25 | OPEN | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kosmo 的计划还照 kyklo 没有立项写：`plans/kosmo-target-scope.md` 的 960、977、1107 行，例如 `koine@9884a2e87:plans/kosmo-target-scope.md:1107`「kyklo 仍没有 Project」。ADR-0033 另写着 kamp、kyklo、krino 之一在首次发布之前立项时要复核发布次序。它的需求文档写几何对象由提供对象的应用定义，对几何值与 ADR-0126 决策 11 不同 | kosmo 的项目会话改自己的页；kyklo 用 submodule，不请它提前发布；IF-12 的补登推后到 `kyklo/0.1/C00/T02` D2。kyklo 的项目会话告知并跟到改完 | — |
+| YD-03 | 2026-12-25 | OPEN | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kamp 的计划写 kyklo 没有立项，会签由负责人代看：`koine@586311fc2:plans/kamp.md:150`「还没有立项，分界 ADR 中几何一侧暂由负责人代看」，同样的话还在 `plans/kamp-target-scope.md` 的 172、390、771 行与 `plans/kamp-0.1.md` 的“负责人审批”一条。ADR-0116 的两条复核条件随立项成立 | kamp 的项目会话改自己的页，并复核它的决策 19（触摸在 kyklo 是浮动内容）；分界稿 kyklo 一份 2026-12-24 已由负责人代签，以后的会签由 kyklo 的项目会话做。kyklo 的项目会话告知并跟到改完 | — |
 
 ### 已处置
 
