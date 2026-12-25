@@ -20,6 +20,7 @@ import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { readSessionName } from '../../shared/session-names.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
+import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
 import { WAIT, YOURS } from './board.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
@@ -89,10 +90,10 @@ export interface SessionRow {
 export interface SessionsView {
   /** Why nothing can be shown; the rest is then empty. */
   missing?: string;
-  /** From when what is shown is, when it is not of now: the Mac no longer reports, or the page is cut off. */
-  stale?: { at: string; why: string };
-  /** When the page was cut off: from then on it hears nothing of the ledger either. */
-  heard?: string;
+  /** When the page was cut off, and why: from then on it hears of nothing. */
+  cut?: { at: string; why: string };
+  /** When the Mac reported last, once it no longer does. The ledger is still heard of. */
+  silent?: string;
   /** The accounts whose sessions could not be read: those shown are not all. */
   unread: string[];
   /** Those that wait for the owner, the longest first. */
@@ -135,12 +136,11 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
     order(a.project) - order(b.project) || Number(b.leads) - Number(a.leads) || cmp(a.name ?? a.title, b.name ?? b.title) || cmp(a.key, b.key));
-  // Once the page is cut off it cannot know whether the Mac reports again.
-  const last = topic.state === 'silent' ? topic.last : undefined;
-  const heard = cut ? new Date(live.heard!).toISOString() : undefined;
-  const stale = heard ? { at: last ?? heard, why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' }
-    : last ? { at: last, why: 'Mac 上的采集程序没有再上传' } : undefined;
-  return { stale, ...(heard ? { heard } : {}), unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy };
+  return {
+    ...(cut ? { cut: { at: new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' } } : {}),
+    ...(topic.state === 'silent' ? { silent: topic.last } : {}),
+    unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy,
+  };
 }
 
 interface Wait { who: Who; text: string; since?: Since }
@@ -226,11 +226,25 @@ export const usageNow = (a: AccountReading, now: number): AccountReading =>
   a.week !== null && a.usageAt !== null && now - Date.parse(a.usageAt) > FRESH ? { ...a, week: null, resets: null, usageWhy: 'old' } : a;
 export const usageWhy = (a: AccountReading): string => WHY[a.usageWhy ?? 'none'];
 
-/** What the page shows is of: what comes from the Mac, of its last report; what comes from the ledger, of when the page last heard. */
-export const timesOf = (view: SessionsView, clock: number): { mac: number; ledger: number } =>
-  ({ mac: view.stale ? Date.parse(view.stale.at) : clock, ledger: view.heard ? Date.parse(view.heard) : clock });
-/** 等了 82 分钟 */
-export const waitedText = (w: Since, times: { mac: number; ledger: number }): string => `等了 ${span(w.ledger ? times.ledger : times.mac, w.at)}${w.atLeast ? '以上' : ''}`;
+/** Of when what the page shows is: what comes from the ledger, and what comes from the Mac. */
+export interface Times { ledger: number; mac: number }
+export function timesOf(view: SessionsView, clock: number): Times {
+  const ledger = view.cut ? Date.parse(view.cut.at) : clock;
+  return { ledger, mac: view.silent ? Date.parse(view.silent) : ledger };
+}
+/** What there is to know before reading: of when it is, and what is not in it. */
+export function notesOf(view: SessionsView): string[] {
+  return [
+    ...(view.cut ? [`${view.cut.why}，下面是 ${formatTime(view.cut.at)} 的样子。`] : []),
+    ...(view.silent ? [`Mac 上的采集程序${view.cut ? '在那之前就' : ''}没有再上传，从那里读来的都是 ${formatTime(view.silent)} 的样子。`] : []),
+    ...(view.unread.length > 0 ? [`${view.unread.join('、')} 的会话现在读不到，下面不全。`] : []),
+  ];
+}
+/** 等了 82 分钟; while the Mac is silent, of what a session waits for by itself, 到 13:45 等了 15 分钟. */
+export function waitedText(w: Since, { ledger, mac }: Times): string {
+  const until = !w.ledger && mac !== ledger ? `到 ${formatTime(new Date(mac).toISOString()).slice(-5)} ` : '';
+  return `${until}等了 ${span(w.ledger ? ledger : mac, w.at)}${w.atLeast ? '以上' : ''}`;
+}
 
 /** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */
 export const usageLevel = (week: number): 'fine' | 'short' | 'gone' => (week >= 95 ? 'gone' : week >= 80 ? 'short' : 'fine');

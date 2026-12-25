@@ -71,6 +71,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(others(page).first().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找“Krepi 0.1”');
     await expect(others(page).last()).toContainText('不属于任务');
     await expect(others(page).last()).toContainText('看 $PATH 与 $HOME'); // as it is, not a formula
+    const cut = `[...document.querySelectorAll('#others [data-session]')].at(-1).querySelectorAll('span')`;
+    expect(await page.evaluate(`[...${cut}].filter(e => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflow !== 'visible').length`), 'a name to look for is cut').toBe(0);
     await expect(others(page).last().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找这个名字');
 
     await expect(page.locator('[data-account="账号 1"] [data-cell="week"]')).toHaveText('已用 43%');
@@ -123,8 +125,10 @@ test('what was not read is said', async ({ page }) => {
   await say(4, read({ sessions: [], accounts: all('failed') }));
   await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
   await expect(page.locator('#others')).toHaveText('其余会话没有读数');
+  await say(5, read({ sessions: [], accounts: [] }));
+  await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
   // Its last report is 30 minutes old: the sessions stay as they were then, and the usage is no reading any more.
-  await say(5, { state: 'silent', last, accounts: some, heavy, sessions });
+  await say(6, { state: 'silent', last, accounts: some, heavy, sessions });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
   await expect(yours(page)).toHaveCount(3);
   await expect(page.locator('[data-account="账号 1"]')).toContainText('没有读数');

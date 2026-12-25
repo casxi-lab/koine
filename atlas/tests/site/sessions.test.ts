@@ -3,9 +3,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
-import { sessionsOf, timesOf, usageLevel, usageNow, usageWhy, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { notesOf, sessionsOf, timesOf, usageLevel, usageNow, usageWhy, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
+import { formatTime } from '../../src/lib/format.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, live, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
 import { session, topic } from '../fixtures/sessions/sample.ts';
@@ -152,6 +153,8 @@ describe('since when a session waits for the owner', () => {
     const recent = live({}, [asked, asked]).recent!;
     const events = recent.events.map(e => (e.seq === n + 2 ? { ...e, corrects: n + 1 } : e));
     expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asked, asked], { recent: { ...recent, events } })).toEqual({ at: timeAt(n + 1), ledger: true });
+    const only = { ...recent, after: n + 1, events: events.slice(-1) }; // the registration itself is not held any more
+    expect(waited('Koine 0.4 A00/T02', { ...blocked, ...now }, [asked, asked], { recent: only })).toEqual({ at: timeAt(n + 2), ledger: true, atLeast: true });
   });
 
   it('counted on while the Mac is silent, for what the ledger says; not once the page is cut off', () => {
@@ -160,8 +163,9 @@ describe('since when a session waits for the owner', () => {
       const t = timesOf(sessionsOf(atlas, withTopic({ ...topic, ...(state === 'silent' ? { state, last } : {}) } as SessionsTopic, o)), clock);
       return [waitedText({ at, ledger: true }, t), waitedText({ at }, t)];
     };
-    expect(text('2026-12-24T10:00:00Z')).toEqual(['等了 9 小时', '等了 1 小时']);
-    expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard })).toEqual(['等了 2 小时', '等了 1 小时']);
+    const until = `到 ${formatTime(last).slice(-5)} 等了 1 小时`; // the session's own, as far as the Mac said
+    expect(text('2026-12-24T10:00:00Z')).toEqual(['等了 9 小时', until]);
+    expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard })).toEqual(['等了 2 小时', until]);
     expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard }, 'ok')).toEqual(['等了 2 小时', '等了 2 小时']);
     expect(text('2026-12-24T10:00:00Z', {}, 'ok')).toEqual(['等了 9 小时', '等了 9 小时']);
     expect(waitedText({ at: '2026-12-24T10:00:00Z', ledger: true, atLeast: true }, { mac: heard, ledger: heard })).toBe('等了 2 小时以上');
@@ -253,17 +257,19 @@ describe('what was not read', () => {
     expect(view.missing).toBeUndefined();
   });
 
-  it('keeps the last reading with its time when the Mac or the server falls silent', () => {
-    const silent = sessionsOf(atlas, withTopic({ ...topic, state: 'silent', last: '2026-12-24T11:30:00Z' }));
-    expect(silent.stale).toEqual({ at: '2026-12-24T11:30:00Z', why: 'Mac 上的采集程序没有再上传' });
-    expect(silent.yours).toHaveLength(4);
-    const heard = Date.parse('2026-12-24T11:40:00Z');
-    expect(sessionsOf(atlas, withTopic(topic, { phase: 'expired', heard })).stale).toEqual({ at: '2026-12-24T11:40:00.000Z', why: '登录过期了' });
-    expect(sessionsOf(atlas, withTopic(topic, { phase: 'retrying', heard })).stale?.why).toBe('和网站的连接断了');
-    // Whether the Mac reports again, a page that is cut off does not hear.
-    const both = sessionsOf(atlas, withTopic({ ...topic, state: 'silent', last: '2026-12-24T11:30:00Z' }, { phase: 'expired', heard }));
-    expect(both.stale).toEqual({ at: '2026-12-24T11:30:00Z', why: '登录过期了' });
-    expect(view.stale).toBeUndefined();
+  it('says of when it is, when the Mac or the server falls silent, and keeps what was read', () => {
+    const last = '2026-12-24T11:30:00Z', heard = Date.parse('2026-12-24T11:40:00Z'), at = formatTime('2026-12-24T11:40:00Z');
+    const notes = (t: SessionsTopic, o: Partial<BoardLive> = {}) => notesOf(sessionsOf(atlas, withTopic(t, o)));
+    const silent: SessionsTopic = { ...topic, state: 'silent', last };
+    const unread = '账号 3 的会话现在读不到，下面不全。';
+    expect(notes(topic)).toEqual([unread]);
+    expect(notes(silent)).toEqual([`Mac 上的采集程序没有再上传，从那里读来的都是 ${formatTime(last)} 的样子。`, unread]);
+    expect(notes(topic, { phase: 'expired', heard })).toEqual([`登录过期了，下面是 ${at} 的样子。`, unread]);
+    // With both, each has its own time: the ledger was heard of until the page was cut off.
+    expect(notes(silent, { phase: 'retrying', heard })).toEqual([
+      `和网站的连接断了，下面是 ${at} 的样子。`, `Mac 上的采集程序在那之前就没有再上传，从那里读来的都是 ${formatTime(last)} 的样子。`, unread,
+    ]);
+    expect(sessionsOf(atlas, withTopic(silent)).yours).toHaveLength(4);
   });
 
   it('the heavy jobs: none is null, not an empty machine', () => {
