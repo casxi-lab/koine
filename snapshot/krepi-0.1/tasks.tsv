@@ -91,7 +91,7 @@ krepi/0.1/V07/T00	COMPLETE	PASS	生效	2	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6
 krepi/0.1/V07/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 krepi/0.1/V08/T00	COMPLETE	PASS	生效	2	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6	D1;D4	12013
 krepi/0.1/V08/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/V09/T00	IN PROGRESS	NOT RUN	生效	2	verifying	3	-	-	-	是	D1;D4	-	14145
+krepi/0.1/V09/T00	IN PROGRESS	NOT RUN	生效	2	awaiting-owner	3	-	-	-	是	D1;D4	-	14147
 krepi/0.1/V09/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V10/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 krepi/0.1/V10/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
