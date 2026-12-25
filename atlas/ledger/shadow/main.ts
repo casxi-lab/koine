@@ -20,7 +20,9 @@
 // SHA-256 of each side's compared text) to --out, and the two compared texts beside it (`<out>.page.txt`,
 // `<out>.export.txt`), and prints a summary line (JSON). The run that builds the site reads the report with
 // ATLAS_SHADOW_REPORT=<file> (/quality, `ledger-shadow-diff`). Exit codes: 0 no difference, 1 differences (the report
-// is written), 2 usage, 3 the commit or the export cannot be read.
+// is written), 2 usage, 3 the commit or the export cannot be read, or a project named with --project was not compared
+// (the report is written, and says which and why; koine/0.4/A05/T01, 0.3's DD-497): no difference of a project left out
+// must not read as both sides being the same.
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -134,7 +136,7 @@ export async function shadowReport(o: ShadowOptions): Promise<ShadowResult> {
   }
   const c = compareSides([...compared.keys()], { core: pageCore, next: pageNextOf }, { core: exportCore, next: exportNextOf }, p => statusPagePath(p, compared.get(p)!));
   differences.push(...c.differences);
-  return { report: { schema: 1, day: o.day, commit, ledger: view.sha ?? '', differences, sha256: c.sha256 }, compared, skipped, texts: c.texts };
+  return { report: { schema: 1, day: o.day, commit, ledger: view.sha ?? '', compared: Object.fromEntries(compared), skipped, differences, sha256: c.sha256 }, compared, skipped, texts: c.texts };
 }
 
 const USAGE = 'usage: npm run -s ledger:shadow -- [--ref <repository>=<revision>]... [--project <key>]... [--day <YYYY-MM-DD>] --out <report.json>';
@@ -177,9 +179,13 @@ export async function shadow(argv: readonly string[], env: NodeJS.ProcessEnv = p
   writeFileSync(`${out}.page.txt`, r.texts.page);
   writeFileSync(`${out}.export.txt`, r.texts.export);
   console.log(JSON.stringify({
-    day: r.report.day, commit: r.report.commit, ledger: r.report.ledger, compared: Object.fromEntries(r.compared), skipped: r.skipped,
+    day: r.report.day, commit: r.report.commit, ledger: r.report.ledger, compared: r.report.compared, skipped: r.skipped,
     differences: r.report.differences.length, sha256: r.report.sha256, report: out,
   }));
+  if (values.project && r.skipped.length > 0) {
+    console.error(`ledger:shadow: not compared: ${r.skipped.map(s => `${s.project} (${s.reason})`).join('; ')}`);
+    return 3;
+  }
   return r.report.differences.length > 0 ? 1 : 0;
 }
 

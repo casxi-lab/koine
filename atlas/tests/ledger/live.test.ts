@@ -4,8 +4,8 @@
 // is started again on its ledger, the page goes to the background; each time events are stored that A does not see.
 // Page B loads from the top at the end. Every wait has a limit below the 25 seconds the server holds a request for, so
 // that an event that wakes nobody fails the case instead of only coming late. The other transitions, on a clock of
-// their own, are in tests/site/live.test.ts. Last, the arithmetic of the latency's reading (ledger/live-bench.ts, D3),
-// which itself runs on a machine with a browser and not here.
+// their own, are in tests/site/live.test.ts. Last, the arithmetic of the latency's readings (ledger/live-bench.ts, D3),
+// which themselves run on a machine with a browser and not here.
 
 import type { ChildProcess } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -16,11 +16,12 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { httpServer } from '../../ledger/agent/server.ts';
 import type { ProjectionFixture } from '../../ledger/fixtures.ts';
-import { arrivals, pauses, percentile } from '../../ledger/live-bench.ts';
+import { arrivals, benchTask, pauses, percentile, summary } from '../../ledger/live-bench.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import { digestOf } from '../../ledger/rebuild.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { Core } from '../../shared/model.ts';
 import { createLive, timer, TIMEOUT, type Live } from '../../src/data/live.ts';
 
 const FIXTURES = fileURLToPath(new URL('../fixtures/ledger/', import.meta.url));
@@ -231,5 +232,19 @@ describe('the reading of the latency (ledger/live-bench.ts, D3)', () => {
     const ms = Array.from({ length: 60 }, (_, i) => 60 - i);
     expect([percentile(ms, 0.5), percentile(ms, 0.95), percentile(ms, 1)]).toEqual([30, 57, 60]);
     expect(percentile([7], 0.5)).toBe(7);
+  });
+  it('--pages: the task it writes about, and what it says of each page (koine/0.4/A01/T00 D4)', () => {
+    const task = (id: string, queue: number, more = {}) => ({ kind: 'task', id, project: 'krepi', version: `krepi@${id.split('/')[1]}`, work: 'PLANNED', records: [], queue, ...more });
+    const core = (switched: string[]) => ({
+      ledger: { switched: switched.map(stage => ({ project: 'krepi', stage })) },
+      entities: [
+        { kind: 'project', id: 'krepi' }, task('krepi/0.1/F00/T00', 1, { records: ['progress/history/krepi/x.md'] }),
+        task('krepi/0.2/F00/T03', 4), task('krepi/0.2/F00/T01', 1, { records: ['progress/history/krepi/y.md'] }),
+        task('krepi/0.2/F00/T02', 3), task('krepi/0.2/F00/T04', 2, { work: 'CANCELLED' }),
+      ],
+    }) as unknown as Core;
+    expect(benchTask(core(['0.1', '0.2']))).toEqual({ id: 'krepi/0.2/F00/T02', project: 'krepi', stage: '0.2' });
+    expect(benchTask(core(['0.1']))).toBeUndefined();
+    expect(summary([{ ms: 40 }, { ms: null }, { ms: 20 }, { ms: 90 }])).toEqual({ missing: 1, p50: 40, p95: 90, max: 90 });
   });
 });

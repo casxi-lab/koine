@@ -25,7 +25,7 @@ import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/in
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import {
-  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
+  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, outcomeName, plain, readBudget, resolvePath,
   splitCriteria, stripTicks, uniq,
 } from './plans-util.ts';
 import { entryRefsAt, splitOutside } from '../lib/three-cells.ts';
@@ -396,7 +396,7 @@ function parseStage(
       d('warning', 'plan-milestone-no-section', `${id} has no ### section`, def.line);
       const w = parseWorkId(id)!;
       out.milestones.push({
-        id, kind: 'milestone', title: plain(def.outcome).split('：')[0], project, version, stream: w.stream, number: w.ms,
+        id, kind: 'milestone', title: outcomeName(def.outcome), project, version, stream: w.stream, number: w.ms,
         outcome: def.outcome, closeCondition: def.close, tasks: [], work: 'PLANNED', result: 'NOT RUN', statusHistory: [],
         src: ctx.src(path, def.line),
       });
