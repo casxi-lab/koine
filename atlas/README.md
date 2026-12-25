@@ -4513,11 +4513,15 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
   lock, any other is grey with the reason beside it.
 - Two things lag, and the page says which it did not read. What a record writes (the plan of the batches, the
   limits of review, the budget used) and the criteria's texts come with the next bundle. While the ledger has
-  the start as effective, or a batch opened, and the bundle has not the start record or that of the batch
-  before, the criteria are those the batch was opened with, no limit is said to be missing, and what the record
-  used is said not to be counted; once the record of the batch itself is merged, the batch is over and the page
-  waits for the data. The times of the phases, the reasons, the notices on pull requests that are not open and
-  the agents of the last batch are in the last 500 events or not at all.
+  the start as effective, or a batch opened, and the bundle has not the start record or those of the batches
+  before, the criteria are those the batch was opened with, no limit is said to be missing, and the batches
+  whose use is not counted are named. Once the record of the batch itself is confirmed, the batch is over and
+  the page waits for the data. Only the last 500 events tell that, and none of them where a decision record ends
+  a batch: such a batch reads as going on until the next bundle. The times of the phases, the reasons, the
+  notices on pull requests that are not open and the agents of the last batch are in the last 500 events or not
+  at all.
+- A batch opened with other criteria than the records plan for it has both on the page: the plan's as its list,
+  and those of the opening in a note.
 - Without a projection, for a project that is not switched, for a task the plan does not have and on a past day
   the page is as the bundle has it.
 

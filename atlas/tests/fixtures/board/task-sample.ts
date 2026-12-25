@@ -21,7 +21,7 @@ const claim = (verb: string, task: string, kind: string, name: string, values: R
 export const confirmed = (task: string, kind: string, name: string, values: Record<string, unknown> = {}) => claim('confirm', task, kind, name, values, { commit: SHA });
 const start = (task: string) => confirmed(task, 'start', 'start');
 const ticked = (task: string, name: string, ...keys: string[]) => confirmed(task, 'checked', name, { criteria_checked: keys });
-const opening = (task: string, batch: number, agents?: Record<string, number>) => event('batch.open', task, { batch, criteria: [], ...(agents ? { agents } : {}) });
+const opening = (task: string, batch: number, criteria: string[], agents?: Record<string, number>) => event('batch.open', task, { batch, criteria, ...(agents ? { agents } : {}) });
 const step = (task: string, batch: number, name: string, more: Record<string, unknown> = {}) => event('batch.phase', task, { batch, phase: name, ...more });
 
 // --- the tasks ----------------------------------------------------------------------------------
@@ -39,7 +39,7 @@ interface Row {
 /** A task in progress whose batch 1 is at `last`, by way of `before`. */
 const at = (title: string, last: string, before: string[] = []): Row => ({
   title, criteria: ['一条。'], records: { start: {} },
-  events: t => [start(t), opening(t, 1), ...[...before, last].map(p => step(t, 1, p, p === 'review' ? { round: 1 } : {}))],
+  events: t => [start(t), opening(t, 1, ['D1']), ...[...before, last].map(p => step(t, 1, p, p === 'review' ? { round: 1 } : {}))],
 });
 
 const ROWS: Record<string, Row> = {
@@ -53,9 +53,9 @@ const ROWS: Record<string, Row> = {
       batch1: { batch: 1, checked: ['D1'], budgetUsed: 1 },
     },
     events: t => [
-      start(t), opening(t, 1), ticked(t, 'batch1', 'D1'),
+      start(t), opening(t, 1, ['D1', 'D2']), ticked(t, 'batch1', 'D1'),
       claim('propose', t, 'checked', 'batch1', { criteria_checked: ['D2'] }), claim('reject', t, 'checked', 'batch1', { criteria_checked: ['D2'] }, { reason: '记录中 D2 未勾' }),
-      opening(t, 2, { writers: 1, reviewers: 2, verifiers: 1 }), step(t, 2, 'implementing'),
+      opening(t, 2, ['D2', 'D3', 'D4'], { writers: 1, reviewers: 2, verifiers: 1 }), step(t, 2, 'implementing'),
       step(t, 2, 'review', { round: 1, edge: 'out' }), step(t, 2, 'review', { round: 1, edge: 'back' }), step(t, 2, 'fixing'), step(t, 2, 'verifying'),
       event('notice.send', t, { to: ['krepi', 'kalyx', 'kosmo'], about: 'koine#1843', kind: 'shared-page' }),
       event('notice.send', t, { to: ['krepi'], about: 'koine#1846', kind: 'shared-page' }),
@@ -71,30 +71,32 @@ const ROWS: Record<string, Row> = {
   T06: at('可以合并', 'ready', ['implementing', 'review']),
   T07: at('在写记录', 'recording', ['implementing', 'review', 'ready']),
   // A budget in batches: the task changes documents alone and has no implementing and no recording.
-  T08: { title: '规则表改写', criteria: ['改一页。'], budget: 'S，≤1 批', records: { start: {} }, events: t => [start(t), opening(t, 1), step(t, 1, 'review', { round: 1, edge: 'back' })] },
+  T08: { title: '规则表改写', criteria: ['改一页。'], budget: 'S，≤1 批', records: { start: {} }, events: t => [start(t), opening(t, 1, ['D1']), step(t, 1, 'review', { round: 1, edge: 'back' })] },
   // To stop: the budget is used up.
-  T09: { title: '预算用完', criteria: ['一条。', '两条。'], budget: 'M，≤1 PR', records: { start: {}, batch1: { batch: 1, checked: ['D1'], budgetUsed: 1 } }, events: t => [start(t), opening(t, 1), ticked(t, 'batch1', 'D1')] },
+  T09: { title: '预算用完', criteria: ['一条。', '两条。'], budget: 'M，≤1 PR', records: { start: {}, batch1: { batch: 1, checked: ['D1'], budgetUsed: 1 } }, events: t => [start(t), opening(t, 1, ['D1']), ticked(t, 'batch1', 'D1')] },
   // To stop: two batches in a row checked nothing.
-  T10: { title: '两批没勾', criteria: ['一条。'], records: { start: {}, batch1: { batch: 1, unchecked: 1 }, batch2: { batch: 2, unchecked: 2 } }, events: t => [start(t), opening(t, 1), opening(t, 2)] },
+  T10: { title: '两批没勾', criteria: ['一条。'], records: { start: {}, batch1: { batch: 1, unchecked: 1 }, batch2: { batch: 2, unchecked: 2 } }, events: t => [start(t), opening(t, 1, ['D1']), opening(t, 2, ['D1'])] },
   // To stop: the third round of review of a batch that may have two.
-  T11: { title: '审查超过上限', criteria: ['一条。'], records: { start: { batchPlan: { 1: ['D1'] }, reviewLimits: { 1: 2 } } }, events: t => [start(t), opening(t, 1), step(t, 1, 'review', { round: 3 })] },
+  T11: { title: '审查超过上限', criteria: ['一条。'], records: { start: { batchPlan: { 1: ['D1'] }, reviewLimits: { 1: 2 } } }, events: t => [start(t), opening(t, 1, ['D1']), step(t, 1, 'review', { round: 3 })] },
   // Paused by the owner while it was being implemented.
-  T12: { title: '暂停了', criteria: ['一条。'], records: { start: {} }, events: t => [start(t), opening(t, 1), step(t, 1, 'implementing'), event('task.pause', t, { decision: 'OD-D01', record: pathOf(t, 'decision') })] },
+  T12: { title: '暂停了', criteria: ['一条。'], records: { start: {} }, events: t => [start(t), opening(t, 1, ['D1']), step(t, 1, 'implementing'), event('task.pause', t, { decision: 'OD-D01', record: pathOf(t, 'decision') })] },
   // Waits for something that blocks.
   T13: { title: '等前提', criteria: ['一条。'], records: { start: {} }, events: t => [start(t), event('wait.set', t, { reason: 'prerequisite', criteria: ['D1'], on: 'kosmo/0.1/F00/T01', until: '对方合并' })] },
   // In flight without a batch: its start is claimed and not judged yet.
   T14: { title: '开工待证', criteria: ['一条。'], events: t => [claim('propose', t, 'start', 'start')] },
   // Its close is claimed and not judged yet.
-  T15: { title: '关闭待证', criteria: ['一条。'], records: { start: {}, batch1: { batch: 1, checked: ['D1'] } }, events: t => [start(t), opening(t, 1), ticked(t, 'batch1', 'D1'), claim('propose', t, 'close', 'close', { result: 'PASS' })] },
+  T15: { title: '关闭待证', criteria: ['一条。'], records: { start: {}, batch1: { batch: 1, checked: ['D1'] } }, events: t => [start(t), opening(t, 1, ['D1']), ticked(t, 'batch1', 'D1'), claim('propose', t, 'close', 'close', { result: 'PASS' })] },
   T16: { title: '取消了', criteria: ['一条。'], cancelled: true },
   // Batch 1 was stopped and the task went on: what the batch left moved to batch 2, which can be opened; its last batch says how many agents it had.
   T17: {
     title: '停过一次', criteria: ['第一条；其余略', '第二条', '第三条'], budget: 'M，≤5 PR（[计划变更](../progress/history/koine/x.md)，原来 ≤3 PR）；评审级 2',
-    records: { start: { batchPlan: { 1: ['D1', 'D2'], 2: ['D3'] } }, stop1: { batch: 1, checked: ['D1'], budgetUsed: 1 } },
-    events: t => [start(t), opening(t, 1, { writers: 2, reviewers: 1, verifiers: 1 }), ticked(t, 'stop1', 'D1'), event('task.stop', t, { rule: 1, record: pathOf(t, 'stop1'), until: '负责人决定' }), event('task.resume', t, { basis: 'OD-D01' })],
+    records: { start: { batchPlan: { 1: ['D1', 'D2'], 2: ['D3'] } }, stop: { batch: 1, checked: ['D1'], budgetUsed: 1 } },
+    events: t => [start(t), opening(t, 1, ['D1', 'D2'], { writers: 2, reviewers: 1, verifiers: 1 }), ticked(t, 'stop', 'D1'), event('task.stop', t, { rule: 1, record: pathOf(t, 'stop'), until: '负责人决定' }), event('task.resume', t, { basis: 'OD-D01' })],
   },
   // One batch and one record, which is not merged: its start stays claimed until then (ADR-0083).
-  T18: { title: '单份记录', criteria: ['一条。', '两条。'], budget: 'S，≤1 PR', events: t => [claim('propose', t, 'start', 'single'), opening(t, 1), step(t, 1, 'verifying', { round: 1, edge: 'back' })] },
+  T18: { title: '单份记录', criteria: ['一条。', '两条。'], budget: 'S，≤1 PR', events: t => [claim('propose', t, 'start', 'single'), opening(t, 1, ['D1', 'D2']), step(t, 1, 'verifying', { round: 1, edge: 'back' })] },
+  // The same before its batch is opened.
+  T19: { title: '单份记录，还没有开批', criteria: ['一条。', '两条。'], budget: 'S，≤1 PR', events: t => [claim('propose', t, 'start', 'single')] },
 };
 export const T = (n: number): string => `${X}/T${String(n).padStart(2, '0')}`;
 /** Outside krepi's three active slots. */

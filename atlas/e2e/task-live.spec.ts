@@ -7,6 +7,7 @@
 
 import type { Page } from '@playwright/test';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
+import { RECENT } from '../src/data/live.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark, openWith, type Served } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -38,14 +39,14 @@ const confirm = (task: string, kind: string, name: string, values?: Record<strin
 const closed = (task: string, criteria: string[]) => [
   confirm(task, 'start', 'start'), confirm(task, 'checked', 'close', { criteria_checked: criteria }), confirm(task, 'close', 'close', { result: 'PASS' }),
 ];
-const open = (task: string, batch: number, reviewers = 1) => ev('batch.open', task, { batch, criteria: [], agents: { writers: 1, reviewers, verifiers: 1 } });
+const open = (task: string, batch: number, criteria: string[], reviewers = 1) => ev('batch.open', task, { batch, criteria, agents: { writers: 1, reviewers, verifiers: 1 } });
 const phase = (batch: number, name: string, more: Record<string, unknown> = {}) => ev('batch.phase', FLYING, { batch, phase: name, ...more });
 
 const DRAFTS: EventDraft[] = [
   ...closed('krepi/0.1/F00/T00', ['D1', 'D2', 'D3']), ...closed('krepi/0.1/F00/T01', ['D1', 'D2']), ...closed('kalyx/0.2/F03/T00', ['D1', 'D2']),
-  confirm(NEXT, 'start', 'start'), open(NEXT, 1, 2),
-  confirm(FLYING, 'start', 'start'), open(FLYING, 1), confirm(FLYING, 'checked', 'batch1', { criteria_checked: ['D1'] }),
-  open(FLYING, 2), phase(2, 'implementing'), phase(2, 'review', { round: 1, edge: 'out' }), phase(2, 'review', { round: 1, edge: 'back' }), phase(2, 'fixing'),
+  confirm(NEXT, 'start', 'start'), open(NEXT, 1, [], 2),
+  confirm(FLYING, 'start', 'start'), open(FLYING, 1, ['D1']), confirm(FLYING, 'checked', 'batch1', { criteria_checked: ['D1'] }),
+  open(FLYING, 2, ['D2', 'D3']), phase(2, 'implementing'), phase(2, 'review', { round: 1, edge: 'out' }), phase(2, 'review', { round: 1, edge: 'back' }), phase(2, 'fixing'),
   claim('reject', FLYING, 'checked', 'batch2', { criteria_checked: ['D2'] }, { reason: '记录中 D2 未勾' }),
   claim('propose', FLYING, 'checked', 'batch2', { criteria_checked: ['D3'] }),
   ev('notice.send', FLYING, { to: ['kalyx', 'kosmo'], about: 'koine#1844', kind: 'shared-page' }),
@@ -53,7 +54,8 @@ const DRAFTS: EventDraft[] = [
 ];
 /** Then this one comes. */
 const LATER = phase(2, 'awaiting-owner');
-const all = chain([...DRAFTS, LATER].map((d, i) => ({ ...d, at: new Date(Date.now() - (30 - i) * 60_000).toISOString() })));
+const timed = (drafts: EventDraft[]) => chain(drafts.map((d, i) => ({ ...d, at: new Date(Date.now() - (drafts.length + 5 - i) * 60_000).toISOString() })));
+const all = timed([...DRAFTS, LATER]);
 const HEAD = DRAFTS.length;
 const events = all.slice(0, HEAD);
 
@@ -140,6 +142,19 @@ test('a batch in flight: how far it is, whom it waits for and why nothing can be
   await (await channel.asked(after(HEAD + 1))).abort('connectionreset');
   await expect(progress.getByTestId('task-live-note')).toHaveText(/^已中断，照 .*\d\d:\d\d 的数据$/);
   await expect(node('awaiting-owner')).toHaveAttribute('data-state', 'now');
+});
+
+test('what is older than the last events is said not to be read: the reason of a rejection, and the notices of the batch', async ({ page }) => {
+  const others = Array.from({ length: RECENT }, () => ev('slots.set', 'krepi', { slots: 3, decision: 'OD-K01', date: '2026-11-12', stage: '0.1' }));
+  await follow(page, FLYING, '', { events: timed([...DRAFTS, ...others]) });
+  const { progress } = parts(page);
+  await expect(progress.locator('[data-criterion="D2"]')).toHaveAttribute('data-state', 'rejected');
+  await expect(progress.locator('[data-criterion="D2"]')).toContainText('驳回的原因没有读到');
+  await expect(page.locator('main #criterion-D2').getByTestId('criterion-reason')).toHaveText('驳回的原因没有读到');
+  // That on the task's open pull request is there without its event.
+  await expect(progress.locator('[data-cell="notice"]')).toContainText('koine#1844 已告知 0/2');
+  await expect(progress.locator('[data-cell="notices-cut"]')).toHaveText('更早的共享页面告知没有读到');
+  await expect(progress.locator('[data-phase="opened"]')).toHaveAttribute('data-state', 'unknown');
 });
 
 test('a task that can go on: the next batch, its agents, each condition with its source, and the full text', async ({ page }) => {
