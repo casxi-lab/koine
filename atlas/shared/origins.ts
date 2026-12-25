@@ -110,7 +110,7 @@ export const FIELDS = {
     closes: 'field*', prs: 'field*', merges: 'field*', baseline: 'field*', artifacts: 'field*', adrs: 'field*', findings: 'field*', resolves: 'field*',
     denominators: 'field*', projects: 'field*', tag: 'field*', commit: 'field*', sample: 'field*', event: 'field*', criteriaState: 'field*',
     criteriaReopened: 'field', criteriaOthers: 'field', budgetUsed: 'field', budgetPrs: 'field', gateRunsUsed: 'field', artifactRows: 'field', artifactSha256: 'field',
-    absorbs: 'field', rejects: 'field', defers: 'field', batchPlan: 'field', reviews: 'field', result: 'field', answers: 'field', context: 'field',
+    absorbs: 'field', rejects: 'field', defers: 'field', batchPlan: 'field', reviewLimits: 'field', reviews: 'field', result: 'field', answers: 'field', context: 'field',
     looseProgress: 'old*', budgetStated: 'old*', ticks: 'old*', findingTasks: 'old*',
   },
   doc: { ...FILE, project: 'own', summary: 'text', fields: 'field', proposal: 'field' },

@@ -155,6 +155,19 @@ export function versionState(v: Version, asOf: Day | undefined, burnup: Timeline
   return { version: v, counts: phase === 'future' ? undefined : counts, phase, cancelled: fromTasks.cancelled };
 }
 
+/** A frozen version's cancelled rows are part of its outcome (cas 0.5: 81 complete, 60 cancelled of 141); a live version's left its scope and are only noted. */
+export const cancelledIn = (s: Pick<VersionState, 'phase' | 'cancelled'>): number => (s.phase === 'frozen' ? s.cancelled : 0);
+
+type Burnup = Timeline['burnup'][string];
+const COUNTED = ['total', 'complete', 'inProgress', 'blocked'] as const;
+
+/** The burn-up, which ends with the bundle, taken to `day`, today, with the counts `now` where they are not the bundle's `then` any more: a page has one number of completed tasks. */
+export function burnupNow(points: Burnup, then: StatusCounts | undefined, now: StatusCounts | undefined, day: Day): Burnup {
+  if (!then || !now || points.length === 0 || COUNTED.every(k => now[k] === then[k])) return points;
+  const { total, complete, inProgress, blocked } = now;
+  return [...points.filter(p => p.day < day), { day, total, complete, inProgress, blocked }];
+}
+
 /** Work state of a task at the point; undefined when the row did not exist then. */
 export function workAt(t: Task, asOf: Day | undefined): Work | undefined {
   if (!asOf) return t.work;

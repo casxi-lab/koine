@@ -66,6 +66,8 @@ interface ReadDone {
   out: JoinOutput;
   /** The repositories read, for the manifest (write.ts). */
   repos: RepoInfo[];
+  /** The errors `npm run sync` exits 1 for: those of the repositories, not the review's. */
+  errors: Diagnostic[];
 }
 
 export interface RunResult extends ReadDone {
@@ -194,6 +196,11 @@ export class Session {
     return writeBundle(dir, out, { generatedAt, repos }, this.memory.files);
   }
 
+  /** The directory of the bundle written last was moved to `dir`: the next one links to the files there. */
+  moved(dir: string): void {
+    this.memory.files.moved(dir);
+  }
+
   /**
    * For when nobody waits for the session, after a bundle is written: give the memory the run took back to the system
    * (lib/heap.ts), and say what is held for the next one.
@@ -273,9 +280,10 @@ export class Session {
     const env = opts.env ?? process.env;
     if (!ctx) throw new UnreadableError(diagnostics);
     this.memory.start(this.opts.checkMs ?? CHECK_MS);
-    await timed(timings, 'ADR numbers of the ledger', () => readLedgerAdrs(ctx, { revs: opts.revs ?? {}, voidAdrs: opts.voidAdrs, leasedAdrs: opts.leasedAdrs }, env));
+    await timed(timings, 'ADR numbers of the ledger', () => withMemory(this.memory, () => readLedgerAdrs(ctx, { revs: opts.revs ?? {}, voidAdrs: opts.voidAdrs, leasedAdrs: opts.leasedAdrs }, env)));
     const out = await withHeld(this.held, () => withMemory(this.memory, () => buildBundle(ctx, { generatedAt: opts.generatedAt, diagnostics, timings, env })));
+    const errors = out.core.diagnostics.filter(d => d.level === 'error');
     if (review) await addReview(out.core, review, ctx.build);
-    return { out, repos: ctx.infos };
+    return { out, repos: ctx.infos, errors };
   }
 }

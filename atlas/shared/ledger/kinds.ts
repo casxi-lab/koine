@@ -123,8 +123,8 @@ export const DISPOSITIONS = ['resolves', 'absorbs', 'defers', 'rejects'] as cons
  */
 export const LEASE_SIZES: Record<string, number> = {
   KD: 10, UD: 10, DD: 10, 'OD-D': 10,
-  CD: 5, MD: 5, FD: 5,
-  'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3,
+  CD: 10, MD: 5, FD: 5,
+  'OD-K': 10, 'OD-C': 10, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3,
   ADR: 1,
 };
 

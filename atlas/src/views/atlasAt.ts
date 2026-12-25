@@ -69,9 +69,17 @@ export function LatestAtlas({ children }: { children: ReactNode }) {
   return createElement(Latest.Provider, { value: true }, children);
 }
 
-/** atlasAt(useAtlas(), the global as-of day); the latest state inside <LatestAtlas>. */
+const Laid = createContext<Atlas | undefined>(undefined);
+
+/** Children read `atlas` instead of the bundle's: the same one with the ledger's states laid over it (src/board/live-atlas.ts). */
+export function LaidAtlas({ atlas, children }: { atlas: Atlas; children: ReactNode }) {
+  return createElement(Laid.Provider, { value: atlas }, children);
+}
+
+/** atlasAt(useAtlas(), the global as-of day); the latest state inside <LatestAtlas>, the ledger's inside <LaidAtlas>. */
 export function useAtlasAt(): AtlasAt {
-  const atlas = useAtlas();
+  const bundle = useAtlas();
+  const atlas = useContext(Laid) ?? bundle;
   const latest = useContext(Latest);
   const asOf = useUi(s => (latest ? undefined : s.asOf));
   return useMemo(() => atlasAt(atlas, asOf), [atlas, asOf]);

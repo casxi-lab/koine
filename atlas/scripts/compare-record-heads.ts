@@ -43,6 +43,7 @@ export const KEYS: Readonly<Record<string, { head: (h: Head, r: HistoryRecord) =
   tasks: { head: h => [...new Set([...(h.task === undefined ? [] : [h.task]), ...list(h.tasks)])], entity: r => r.tasks },
   batch: { head: h => h.batch, entity: r => r.batch },
   batches: { head: h => (h.batches === undefined ? undefined : map(h.batches)), entity: r => r.batchPlan },
+  review_limits: { head: h => h.review_limits, entity: r => r.reviewLimits },
   criteria_checked: { head: h => list(h.criteria_checked), entity: r => r.checked },
   criteria_unchecked: { head: h => h.criteria_unchecked, entity: r => r.unchecked },
   criteria_progress: { head: h => map(h.criteria_progress, String), entity: r => r.progress },

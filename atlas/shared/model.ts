@@ -810,6 +810,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   defers?: EntityId[];
   /** `batches`: batch number → the criterion keys that batch is to tick, `[]` for a batch that ticks none (decision 15). */
   batchPlan?: Record<string, string[]>;
+  /** `review_limits`: batch number → the review rounds (`role: review`) that batch may have (koine/0.4/A01/T01 D3; no key of ADR-0081). */
+  reviewLimits?: Record<string, number>;
   /** `reviews`: one item per review report (decision 16). */
   reviews?: RecordReview[];
   /** `result`: the verification result of a close (or single) record (decision 17). */

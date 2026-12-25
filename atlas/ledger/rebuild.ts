@@ -45,20 +45,20 @@ import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
 import { jcs } from '../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../shared/ledger/kinds.ts';
-import { applyEvent, emptyProjection, replay, type LedgerEvent } from '../shared/ledger/projection.ts';
+import { applyEvent, emptyProjection, type LedgerEvent } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { httpServer, type LedgerServer } from './agent/server.ts';
 import { readSecret } from './agent/secrets.ts';
 import { loadBranch } from './export/branch.ts';
 import { LedgerRepo } from './export/repo.ts';
 import { eventHash } from './hash.ts';
-import { ledgerSpec } from './spec-json.ts';
+import { ledgerSpec, replayExport, serverSpec } from './spec-json.ts';
 
 /** The SHA-256 (hex) of the JCS text of a projection. */
 export const digestOf = (projection: unknown): string => createHash('sha256').update(jcs(projection), 'utf8').digest('hex');
 
-/** The SHA-256 (hex) of the JCS text of the projection of `events`. */
-export const projectionDigest = (spec: LedgerSpec, events: readonly LedgerEvent[]): string => digestOf(replay(spec, events));
+/** The SHA-256 (hex) of the JCS text of the projection of `events`, those of a project `spec` does not know yet too (replayExport; 0.4's DD-529). */
+export const projectionDigest = (spec: LedgerSpec, events: readonly LedgerEvent[]): string => digestOf(replayExport(spec, events));
 
 /** Every event the server holds, in seq order. */
 export async function serverEvents(server: Pick<LedgerServer, 'after'>): Promise<LedgerEvent[]> {
@@ -126,13 +126,14 @@ export async function rebuild(spec: LedgerSpec, server: Pick<LedgerServer, 'afte
     }
   }
   const p = emptyProjection();
+  const wide = serverSpec(spec); // as projectionDigest replays them
   let n = 0;
   for (;;) {
     const r = await server.after(n);
     if (r.events.length === 0) break;
     for (const ev of r.events) {
       if (n >= events.length || jcs(ev) !== jcs(events[n])) throw new Error(`after the rebuild the server's event at seq ${n + 1} is not the one posted`);
-      applyEvent(spec, p, ev);
+      applyEvent(wide, p, ev);
       n++;
     }
   }

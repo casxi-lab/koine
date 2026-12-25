@@ -371,6 +371,9 @@ function lowTaken(spec: LedgerSpec, group: Group, events: readonly LedgerEvent[]
   return new Set(taken.filter(id => Object.hasOwn(group.findings, id) && group.findings[id].severity === '低'));
 }
 
+/** `eventHashes`, kept by a run with a memory (lib/memory.ts) for the files that have not changed: for every reader of the export in a run. */
+export const keptHashes = (file: string, text: string): string[] => remember('ledger-events', [file, text], () => eventHashes(file, text), true);
+
 /**
  * The ledger view of the koine commit `snap` reads, from `repo` (its git repository; the `ledger` branch
  * is a branch of it). Reads only tracking.md when no project is in 台账 or 已回退. `read` (project → stage) gives
@@ -407,8 +410,7 @@ export async function readLedgerView(snap: Snapshot, repo: GitRepo, env: NodeJS.
   let entries = new Map<string, { mode: string; type: string; id: string }>();
   try {
     entries = new Map((await repo.lsTree(tip.sha)).map(e => [e.path, { mode: e.mode, type: 'blob', id: e.blob }]));
-    const branch = await loadBranch({ entries: async () => entries, read: (commit, file) => repo.readFile(commit, file) }, tip.sha,
-      (file, text) => remember('ledger-events', [file, text], () => eventHashes(file, text), true));
+    const branch = await loadBranch({ entries: async () => entries, read: (commit, file) => repo.readFile(commit, file) }, tip.sha, keptHashes);
     events = branch.events;
     const head = JSON.parse((await repo.readFile(tip.sha, 'HEAD.json')) ?? '{}') as Record<string, unknown>;
     view.head = {
