@@ -54,7 +54,7 @@ export function OpenPulls({ repos, projects }: { repos: string[]; projects: stri
       {forks.length > 0 && (
         <section data-testid="fork-pulls" aria-labelledby="fork-pulls-title" className="min-w-0">
           <h3 id="fork-pulls-title" className="text-[13px] font-medium text-ink-2">外部人开的 <span className="tabular text-xs font-normal text-ink-3">{forks.length}</span></h3>
-          <p className="mt-0.5 text-[12px] text-ink-3">外部人开的 PR，只列编号与检查。</p>
+          <p className="mt-0.5 text-[12px] text-ink-3">只列编号与检查，标题与分支名不显示。</p>
           <ul className="mt-2 flex min-w-0 flex-wrap gap-x-5 gap-y-1.5 text-[13px] pointer-coarse:gap-y-3">
             {forks.map(f => (
               <li key={f.label} data-pull={f.label} data-ci={f.ci.state} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
