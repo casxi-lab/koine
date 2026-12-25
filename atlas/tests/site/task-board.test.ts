@@ -106,6 +106,7 @@ describe('进度', () => {
     expect(said('krepi/0.1/F00/T03')).toEqual(['第 1 批', '停下了，第 1 批的记录已合并', 0]);
     expect(said(T(13))).toEqual(['还没有开批', '已经开工，还没有开批', 0]);
     expect(said(T(14))).toEqual(['还没有开批', '开工记录等合并', 0]);
+    expect(said(T(19))).toEqual(['还没有开批', '单份记录已提出', 0]);
     expect(said(OUTSIDE)).toEqual(['还没有开批', '还没有开工', 0]);
   });
 
@@ -177,6 +178,20 @@ describe('the criteria', () => {
   it('of a task with a single record are all of them: it has one batch', () => {
     const { title, criteria } = progressOf(T(18));
     expect([title, criteria.title, criteria.list.map(c => c.key), criteria.note]).toEqual(['第 1 批', '本批判据', ['D1', 'D2'], undefined]);
+    expect(progressOf(T(18), { ...live, recent: null }).criteria.list.map(c => c.key)).toEqual(['D1', 'D2']);
+    // Also before the batch is opened, where the last events name the record.
+    const before = progressOf(T(19)).criteria;
+    expect([before.title, before.list.map(c => c.key), before.note]).toEqual(['第 1 批的判据', ['D1', 'D2'], undefined]);
+    expect(progressOf(T(19), { ...live, recent: null }).criteria.list).toEqual([]);
+  });
+
+  it('say what the batch was opened with where that is not what the records plan', () => {
+    const opened = (id: string, batch: number, ...criteria: string[]) => progressOf(id, taskLive({}, [event('batch.open', id, { batch, criteria })])).criteria;
+    const said = ({ list, note }: Progress['criteria']) => [list.map(c => c.key), note];
+    expect(said(opened(T(17), 2, 'D2'))).toEqual([['D2'], undefined]);
+    expect(said(opened(T(17), 2, 'D2', 'D3'))).toEqual([['D2'], '开批时写的是 D2、D3']);
+    expect(said(opened(T(17), 2, 'D3'))).toEqual([['D2'], '开批时写的是 D3']);
+    expect(said(opened(T(9), 2))).toEqual([['D2'], '记录没有写这一批勾哪几条，下面是还没勾的；开批时写的是不勾判据']);
   });
 
   it('are cut to the first sentence outside parentheses and code', () => {
@@ -194,28 +209,55 @@ describe('a record that is merged and not in the bundle yet', () => {
   it('the start record: the criteria are those the batch was opened with, and no limit is said to be missing', () => {
     const l = taskLive({}, [confirmed(T(14), 'start', 'start'), opened(T(14), 1, 'D1')]);
     const b = boardOf(T(14), l), { criteria, review } = b.progress!;
-    expect([criteria.list.map(c => c.key), criteria.note, criteria.source]).toEqual([['D1'], '照开批时写的：开工记录已合并，这里的数据还没有它', { ledger: { seq: l.projection!.seq } }]);
+    expect([criteria.list.map(c => c.key), criteria.note, criteria.source]).toEqual([['D1'], '照开批时写的：开工记录已合并，这里的数据里还没有', { ledger: { seq: l.projection!.seq } }]);
     expect([review, line(b, 'rounds')]).toEqual(['还没有审查 / 上限还没有读到', '第 1 批的审查，上限还没有读到']);
     // Without the opening either, there is nothing to list.
-    expect(progressOf(T(14), { ...l, recent: null }).criteria).toMatchObject({ list: [], note: '开工记录已合并，这里的数据还没有它' });
+    expect(progressOf(T(14), { ...l, recent: null }).criteria).toMatchObject({ list: [], note: '开工记录已合并，这里的数据里还没有' });
   });
 
   it('that of the batch before: what it used and ticked is not counted, and the plan may have changed', () => {
     const l = taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] }), opened(T(0), 3, 'D4', 'D5')]);
-    const b = boardOf(T(0), l), late = '第 2 批的记录已合并，这里的数据还没有它';
+    const b = boardOf(T(0), l), late = '第 2 批的记录已合并，这里的数据里还没有';
     expect([b.progress!.criteria.list.map(c => c.key), b.progress!.criteria.note]).toEqual([['D4', 'D5'], `照开批时写的：${late}`]);
-    expect(line(b, 'budget')).toBe('预算有余：≤4 个 atlas/ 的 PR，用了 1（没有算第 2 批的记录，这里的数据还没有它）');
+    expect(line(b, 'budget')).toBe('预算有余：≤4 个 atlas/ 的 PR，用了 1（没有算第 2 批的记录，这里的数据里还没有）');
     expect(line(b, 'checks')).toBe('没有连续两批不勾判据（没有算第 2 批的记录）');
     expect(line(b, 'record')).toBe('第 3 批还没有做完');
     expect(progressOf(T(0), { ...l, recent: null }).criteria).toMatchObject({ list: [{ key: 'D5' }], note: `${late}，勾哪几条可能有变` });
   });
 
+  it('those of several batches before: every one that is not counted is named', () => {
+    const l = taskLive({}, [
+      confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] }), opened(T(0), 3, 'D4', 'D5'), confirmed(T(0), 'checked', 'batch3', { criteria_checked: ['D4'] }), opened(T(0), 4, 'D5', 'D6'),
+    ]);
+    const b = boardOf(T(0), l);
+    expect([b.progress!.criteria.list.map(c => c.key), b.progress!.criteria.note]).toEqual([['D5', 'D6'], '照开批时写的：第 2、3 批的记录已合并，这里的数据里还没有']);
+    expect(line(b, 'budget')).toBe('预算有余：≤4 个 atlas/ 的 PR，用了 1（没有算第 2、3 批的记录，这里的数据里还没有）');
+    expect(line(b, 'checks')).toBe('没有连续两批不勾判据（没有算第 2、3 批的记录）');
+  });
+
+  it('that of the batch before, confirmed only once this one was opened: this one is not over', () => {
+    const l = taskLive({}, [opened(T(0), 3, 'D4', 'D5'), confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] })]);
+    const b = boardOf(T(0), l);
+    expect([b.progress!.title, b.progress!.state, b.progress!.whom!.waits, b.progress!.nodes.length]).toEqual(['第 3 批，共 4 批', '开了批', '会话', 8]);
+    expect([b.next.text, line(b, 'record')]).toEqual(['等第 3 批做完：开了批，在等会话', '第 3 批还没有做完']);
+    expect(line(b, 'budget')).toContain('没有算第 2 批的记录');
+    // A stop or a close names no batch: one the bundle has, or one confirmed before the opening, is not this one's.
+    const after = taskLive({}, [opened(T(17), 2, 'D2'), confirmed(T(17), 'checked', 'stop', { criteria_checked: ['D1'] })]);
+    expect(progressOf(T(17), after).state).toBe('开了批');
+    const before = taskLive({}, [confirmed(T(0), 'checked', 'stop', { criteria_checked: ['D3'] }), opened(T(0), 3, 'D4')]);
+    expect(progressOf(T(0), before).state).toBe('开了批');
+  });
+
   it('that of the batch itself: the batch is over, and nobody is waited for', () => {
     const b = boardOf(T(0), taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] })])), { progress: p, next } = b;
     expect([p!.title, p!.state, p!.nodes, p!.whom, p!.notices]).toEqual(['第 2 批，共 4 批', '第 2 批的记录已合并，等数据更新', [], undefined, []]);
-    const late = '第 2 批的记录已合并，这里的数据还没有它';
+    const late = '第 2 批的记录已合并，这里的数据里还没有';
     expect([next.kind, next.text, next.why]).toEqual(['in-flight', `等数据更新：${late}`, late]);
     expect(line(b, 'budget')).toContain('用了 1（没有算第 2 批的记录');
+    // So it is where the record ticks nothing, and where it stops or closes the task.
+    for (const [kind, name, values] of [['unchecked', 'batch2', { criteria_unchecked: 1 }], ['checked', 'stop', { criteria_checked: ['D3'] }], ['checked', 'close', { criteria_checked: ['D3'] }]] as const) {
+      expect(progressOf(T(0), taskLive({}, [confirmed(T(0), kind, name, values)])).state, name).toBe('第 2 批的记录已合并，等数据更新');
+    }
     // A decision record that ticks a criterion does not end the batch.
     const during = taskLive({}, [confirmed(T(0), 'checked', 'decision', { criteria_checked: ['D3'] })]);
     expect(progressOf(T(0), during).state).toBe('第 2 轮审查');
@@ -235,6 +277,7 @@ describe('下一步', () => {
     ['in-flight', T(0), null, '等第 2 批做完：第 2 轮审查，在等审查代理', '第 2 批还没有做完'],
     ['in-flight', T(5), null, '等第 1 批做完：等你批准', '第 1 批还没有做完'],
     ['in-flight', T(14), null, '等开工记录合并', '开工记录还没有合并'],
+    ['in-flight', T(19), null, '等会话开第 1 批：单份记录到关闭才合并', '单份记录已提出，还没有开第 1 批'],
     ['write-stop', T(9), 'write-stop', '写停止记录：预算用完了（用了 1，上限 1），还有判据没有勾'],
     ['write-stop', T(10), 'write-stop', '写停止记录：连续两批没有勾判据'],
     ['write-stop', T(11), 'write-stop', '写停止记录：第 1 批到了第 3 轮审查，超过上限 2 轮'],

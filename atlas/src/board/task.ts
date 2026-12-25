@@ -10,7 +10,7 @@ import {
   actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type Condition, type ConditionKey, type Crew,
 } from '../../shared/ledger/advance.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
-import { batchPlan, currentBatch, keyText, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
+import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { board, type Row, type Source } from './board.ts';
@@ -150,6 +150,8 @@ interface Reading {
   /** The batch whose record the bundle does not have; null: none is in flight. */
   flying: number | null;
   lag: Lag;
+  /** Whether the start is claimed by a single record, which merges when it closes the task: until then the start stays claimed (ADR-0083). */
+  single: boolean;
   /** `koine/0.4/`, left out of the numbers that begin with it. */
   near: string;
 }
@@ -157,34 +159,40 @@ interface Reading {
 /**
  * What of the task's records is merged and not in the bundle yet, for that is older than the ledger: what such a record
  * writes is not known, which is not the same as not written. `start`: the start record, for the ledger has the start as
- * effective. `before`: the record of the batch before the one in flight, without which that one could not have been opened.
- * `own`: that of the batch in flight itself, which only the last events tell, by a claim of it that was confirmed.
+ * effective. `before`: the batches before the one in flight without a record here, for it could not have been opened without
+ * theirs. `own`: the batch in flight itself, which only the last events tell, by a claim of its record that was confirmed.
  */
-interface Lag { start: boolean; before?: number; own?: number }
+interface Lag { start: boolean; before: number[]; own?: number }
 
 function lagOf(live: BoardLive, s: StageSteps, id: EntityId, x: TaskState | undefined, flying: number | null): Lag {
   const start = x?.start === 'effective' && !recordMerged(s.plan, id, null);
-  if (flying === null) return { start };
+  if (flying === null) return { start, before: [] };
+  const read = lastRecordedBatch(s.plan, id) ?? 0;
   const since = openingOf(live, id, flying)?.seq ?? 0;
-  const ended = lastEvent(live.recent, id, e => (
-    e.type === 'claim.confirm' && e.seq > since && (e.payload.claim === 'checked' || e.payload.claim === 'unchecked') && /-(?:batch\d+|close|stop)\.md$/.test(String(e.payload.record))
-  ));
+  const ended = lastEvent(live.recent, id, e => {
+    if (e.type !== 'claim.confirm' || e.seq <= since || (e.payload.claim !== 'checked' && e.payload.claim !== 'unchecked')) return false;
+    // A batch is opened once the record before it is merged, which may be some minutes before that one is confirmed.
+    const name = /-(?:batch(\d+)|close|stop)\.md$/.exec(String(e.payload.record));
+    return name !== null && (name[1] === undefined || Number(name[1]) === flying);
+  });
   return {
-    start, ...(flying > 1 && !recordMerged(s.plan, id, flying - 1) ? { before: flying - 1 } : {}),
+    start, before: Array.from({ length: Math.max(0, flying - 1 - read) }, (_, i) => read + 1 + i),
     ...(ended && !s.plan.records.some(p => p.path === ended.payload.record) ? { own: flying } : {}),
   };
 }
 /** The event that opened a batch, where the last ones have it. */
 const openingOf = (live: BoardLive, id: EntityId, batch: number): LedgerEvent | undefined =>
   lastEvent(live.recent, id, e => e.type === 'batch.open' && e.payload.batch === batch);
-/** `第 2 批的记录`: those whose budget and ticks are not counted. */
+/** `第 1、2 批的记录`. */
+const recordsOfBatches = (all: readonly number[]): string => `第 ${all.join('、')} 批的记录`;
+/** Those whose budget and ticks are not counted. */
 const uncounted = ({ lag }: Reading): string | undefined => {
-  const all = [lag.before, lag.own].filter(k => k !== undefined);
-  return all.length > 0 ? `第 ${all.join('、')} 批的记录` : undefined;
+  const all = [...lag.before, ...(lag.own === undefined ? [] : [lag.own])];
+  return all.length > 0 ? recordsOfBatches(all) : undefined;
 };
 /** Whether what is planned for the batch in flight may be written in a record the bundle does not have. */
-const planLags = ({ lag }: Reading): boolean => lag.start || lag.before !== undefined;
-const LATE = '已合并，这里的数据还没有它';
+const planLags = ({ lag }: Reading): boolean => lag.start || lag.before.length > 0;
+const LATE = '已合并，这里的数据里还没有';
 
 function build(atlas: Atlas, live: BoardLive, projection: Projection, id: EntityId): TaskBoard | undefined {
   const s = stagesOf(atlas, live).find(x => x.next.tasks.has(id));
@@ -196,7 +204,7 @@ function build(atlas: Atlas, live: BoardLive, projection: Projection, id: Entity
   const r: Reading = {
     atlas, live, head: projection.seq, s, task, x, advance, near: `${s.project}/${s.stage}/`,
     row: board(atlas, live).projects.get(s.project)?.rows?.find(w => w.task === id),
-    states: criterionStates(live, id, keysOf(task), x), flying, lag: lagOf(live, s, id, x, flying),
+    states: criterionStates(live, id, keysOf(task), x), flying, lag: lagOf(live, s, id, x, flying), single: isSingle(live, id, x),
   };
   const over = advance.step.kind === 'complete' || advance.step.kind === 'cancelled';
   const { work, result } = liveAtlas(atlas, live).getAs(id, 'task') ?? task;
@@ -206,6 +214,10 @@ function build(atlas: Atlas, live: BoardLive, projection: Projection, id: Entity
     ...(over ? {} : { progress: progressOf(r) }), next: nextCard(r),
   };
 }
+
+/** A batch is opened beside a claimed start only with a single record; before that the claim names it, where the last events have that. */
+const isSingle = (live: BoardLive, id: EntityId, x: TaskState | undefined): boolean => x?.start === 'pending'
+  && (x.batch !== null || /-single\.md$/.test(String(lastEvent(live.recent, id, e => e.type === 'claim.propose' && e.payload.claim === 'start')?.payload.record)));
 
 const keysOf = (t: Task): string[] => t.criteria.map(c => c.slice(c.lastIndexOf('#') + 1));
 const at = (seq: number): Source => ({ ledger: { seq } });
@@ -261,21 +273,22 @@ export function firstSentence(text: Md): Md {
 }
 
 function criteriaOfBatch(r: Reading): Progress['criteria'] {
-  const { atlas, live, s, task, x, states, flying, lag } = r;
+  const { atlas, live, s, task, x, states, flying, lag, single } = r;
   const keys = keysOf(task), left = keys.filter(k => states[k].state !== 'checked');
   if (keys.length === 0) return { title: '判据', list: [], note: '这一行没有可读的判据', source: lineOf(r) };
   if (left.length === 0) return { title: '判据', list: [], note: `${keys.length} 条判据都已生效`, source: at(x?.seq ?? r.head) };
   const k = flying ?? (currentBatch(s.plan, task.id, x?.batch) ?? 0) + 1;
   const title = flying !== null ? '本批判据' : `第 ${k} 批的判据`;
   const plan = batchPlan(s.plan, task.id, s.facts);
-  // The start of a task with a single record is claimed until that record closes it: its one batch has every criterion.
-  const single = x?.start === 'pending' && flying !== null;
   if (!plan && x?.start !== 'effective' && !single) return { title: '判据', list: [], note: `${keys.length} 条判据分到哪几批，由开工记录写`, source: lineOf(r) };
-  const late = planLags(r) ? `${[lag.start && '开工记录', lag.before !== undefined && `第 ${lag.before} 批的记录`].filter(Boolean).join('、')}${LATE}` : undefined;
-  // What the batch was opened with, while a record that may plan it is not here.
-  const opening = late === undefined || flying === null ? undefined : openingOf(live, task.id, flying);
-  const planned = single ? keys : opening ? strings(opening.payload.criteria).filter(c => keys.includes(c)) : plan?.batches[String(k)];
-  const list = (planned ?? (late === undefined ? left : [])).map((key): BatchCriterion => {
+  const late = planLags(r) ? `${[lag.start && '开工记录', lag.before.length > 0 && recordsOfBatches(lag.before)].filter(Boolean).join('、')}${LATE}` : undefined;
+  const opening = single || flying === null ? undefined : openingOf(live, task.id, flying);
+  const opened = opening && strings(opening.payload.criteria).filter(c => keys.includes(c));
+  // What the batch was opened with, while a record that may plan it is not here. The one batch of a single record has every criterion.
+  const asOpened = late === undefined ? undefined : opened;
+  const planned = single ? keys : asOpened ?? plan?.batches[String(k)];
+  const listed = planned ?? (late === undefined ? left : []);
+  const list = listed.map((key): BatchCriterion => {
     const id = `${task.id}#${key}`, text = atlas.getAs(id, 'criterion')?.text ?? '';
     return {
       key, id, first: firstSentence(text) || '数据包里没有这条的原文', text, state: states[key]?.state ?? 'open',
@@ -285,10 +298,12 @@ function criteriaOfBatch(r: Reading): Progress['criteria'] {
     };
   });
   const written = s.plan.records.findLast(p => p.task === task.id && p.batches);
-  const note = late !== undefined ? (opening ? `照开批时写的：${late}` : planned ? `${late}，勾哪几条可能有变` : late)
-    : !planned ? '记录没有写这一批勾哪几条，下面是还没勾的' : list.length === 0 ? '这一批不勾判据' : undefined;
+  const read = !planned ? '记录没有写这一批勾哪几条，下面是还没勾的' : list.length === 0 ? '这一批不勾判据' : undefined;
+  // The plan may have changed in a record that is not here, or the batch may work at what it does not tick.
+  const differs = opened && (opened.length !== listed.length || opened.some(c => !listed.includes(c))) ? `开批时写的是${opened.length > 0 ? ` ${keyText(opened)}` : '不勾判据'}` : undefined;
+  const note = late !== undefined ? (asOpened ? `照开批时写的：${late}` : planned ? `${late}，勾哪几条可能有变` : late) : [read, differs].filter(Boolean).join('；') || undefined;
   return {
-    title, list, source: opening ? at(opening.seq) : lineOf(r, written?.path), ...(note === undefined ? {} : { note }),
+    title, list, source: asOpened ? at(opening!.seq) : lineOf(r, written?.path), ...(note === undefined ? {} : { note }),
     ...(x && list.length > 0 ? { states: at(Math.max(...list.map(c => states[c.key]?.seq ?? 0)) || x.seq) } : {}),
   };
 }
@@ -349,7 +364,7 @@ function whomOf(r: Reading): Progress['whom'] {
 }
 
 function progressOf(r: Reading): Progress {
-  const { live, s, task, x, row, lag } = r;
+  const { live, s, task, x, row, lag, single } = r;
   // One whose record is merged is over, also while the bundle does not have the record.
   const flying = lag.own === undefined ? r.flying : null;
   const batch = currentBatch(s.plan, task.id, x?.batch);
@@ -358,7 +373,7 @@ function progressOf(r: Reading): Progress {
   const without = documentsOnly(s.project, task.budget.raw) ? CODE_ONLY : [];
   const nodes = flying !== null && !halted ? phaseNodes(eventsOf(live.recent).filter(e => e.subject === task.id), flying, x!.phase, without) : [];
   const none = nodes.filter(n => n.state === 'absent');
-  const begun = x?.start === 'effective' ? '已经开工，还没有开批' : x?.start === 'pending' ? '开工记录等合并' : '还没有开工';
+  const begun = x?.start === 'effective' ? '已经开工，还没有开批' : single ? '单份记录已提出' : x?.start === 'pending' ? '开工记录等合并' : '还没有开工';
   const idle = batch === null ? begun : `第 ${batch} 批的记录已合并${lag.own === undefined ? '' : '，等数据更新'}`;
   const state = halted ? `${halted}${flying === null ? `，${idle}` : `，停在第 ${flying} 批的“${PHASE_NAME[x!.phase ?? ''] ?? '开批'}”`}` : flying !== null ? row?.phase ?? '' : idle;
   const moved = lastEvent(live.recent, task.id, halted ? e => e.type === 'task.stop' || e.type === 'task.pause' : e => e.type.startsWith('batch.'));
@@ -422,7 +437,7 @@ const short = (r: Pick<Reading, 'near'>, ids: readonly string[]): string => ids.
 
 /** The next step in one sentence. */
 function sentence(r: Reading): string {
-  const { advance: { step, action }, s, x, task, row, flying, lag } = r;
+  const { advance: { step, action }, s, x, task, row, flying, lag, single } = r;
   const whom = whomOf(r);
   switch (step.kind) {
     case 'complete': return action === 'gate' ? '本版任务都已关闭，可以核对阶段门' : '已关闭，没有下一步';
@@ -435,6 +450,7 @@ function sentence(r: Reading): string {
     case 'in-flight':
       if (lag.own !== undefined) return `等数据更新：第 ${lag.own} 批的记录${LATE}`;
       if (flying !== null) return `等第 ${flying} 批做完${row ? `：${row.phase}${row.phase.startsWith('等') || !whom ? '' : `，${waitsFor(whom.waits)}`}` : ''}`;
+      if (single) return '等会话开第 1 批：单份记录到关闭才合并';
       return startOnly(step.pending) ? '等开工记录合并' : `等台账确认：${claimed(step.pending)}`;
     case 'write-stop': return `写停止记录：${stopText(step, ...spent(r))}`;
     case 'not-runnable': return `还不能${x?.start === 'effective' ? '往下做' : '开工'}：${notRunnable(r, step)}`;
@@ -482,11 +498,11 @@ function conditionLine(r: Reading, c: Condition): ConditionLine {
     case 'record':
       if (c.holds) return line(c.batch ? `第 ${c.batch} 批的记录已合并` : '开工记录已合并', c.on[0] ? lineOf(r, c.on[0]) : own);
       if (lag.own !== undefined) return line(`第 ${lag.own} 批的记录${LATE}`, last('claim.confirm'));
-      return line(r.flying !== null ? `第 ${r.flying} 批还没有做完` : startOnly(c.pending) ? '开工记录还没有合并' : `台账还没有确认：${claimed(c.pending)}`, last('batch.phase', 'batch.open', 'claim.propose'));
+      return line(r.flying !== null ? `第 ${r.flying} 批还没有做完` : r.single ? '单份记录已提出，还没有开第 1 批' : startOnly(c.pending) ? '开工记录还没有合并' : `台账还没有确认：${claimed(c.pending)}`, last('batch.phase', 'batch.open', 'claim.propose'));
     case 'budget': {
       // The cap alone: what stands in parentheses after it is long and has links.
       const cell = readBudget(task.budget.raw)?.first.replace(/^(?:XL|[SML])，\s*/, '').replaceAll('`', '').split(/[（(]/)[0].trim();
-      const used = `${c.used === undefined ? '记录没有写用了多少' : `用了 ${c.used}`}${missed ? `（没有算${missed}，这里的数据还没有它）` : ''}`;
+      const used = `${c.used === undefined ? '记录没有写用了多少' : `用了 ${c.used}`}${missed ? `（没有算${missed}，这里的数据里还没有）` : ''}`;
       return line(c.limit === undefined ? `预算没有写上限，${used}` : `${c.holds ? '预算有余' : '预算用完了'}：${cell}，${used}`, lineOf(r, c.on[0]));
     }
     case 'checks':
