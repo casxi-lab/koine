@@ -68,7 +68,7 @@ krepi/0.1/V00/T14	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V00/T15	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3824
 krepi/0.1/V00/T16	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3825
 krepi/0.1/V00/T17	COMPLETE	PASS	生效	1	recording	1	-	-	-	否	D1;D2;D3	-	13804
-krepi/0.1/V00/T18	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	-	13935
+krepi/0.1/V00/T18	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	-	13937
 krepi/0.1/V00/T19	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	8593
 krepi/0.1/V00/T20	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V01/T00	COMPLETE	PASS	生效	5	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3826
