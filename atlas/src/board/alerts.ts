@@ -141,7 +141,7 @@ function rejections(atlas: Atlas, live: BoardLive): AlertItem[] {
 }
 
 /** The time from `t` until `now`: `12 分钟`, `3 小时`, `2 天`. */
-function span(now: number, t: string): string {
+export function span(now: number, t: string): string {
   const minutes = Math.max(0, Math.floor((now - Date.parse(t)) / 60_000));
   return minutes < 60 ? `${minutes} 分钟` : minutes < 2880 ? `${Math.floor(minutes / 60)} 小时` : `${Math.floor(minutes / 1440)} 天`;
 }

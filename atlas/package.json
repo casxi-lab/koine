@@ -35,6 +35,7 @@
     "ledger:bench": "tsx ledger/bench.ts",
     "live:bench": "tsx ledger/live-bench.ts",
     "pulls:bench": "tsx ledger/pulls-bench.ts",
+    "sessions:bench": "tsx scripts/sessions-bench.ts",
     "ledger:import": "tsx ledger/import/main.ts",
     "ledger:shadow": "tsx ledger/shadow/main.ts",
     "ledger:rollback": "tsx ledger/rollback/main.ts",
