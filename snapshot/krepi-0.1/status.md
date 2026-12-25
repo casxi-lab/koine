@@ -225,7 +225,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V09/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 2（fixing）；[2026-12-24-v09-t00-batch1](../../progress/history/krepi/2026-12-24-v09-t00-batch1.md) |
+| krepi/0.1/V09/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 2（review）；[2026-12-24-v09-t00-batch1](../../progress/history/krepi/2026-12-24-v09-t00-batch1.md) |
 | krepi/0.1/V09/T01 | PLANNED | NOT RUN | 未开工 |
 
 ### krepi/0.1/V10
