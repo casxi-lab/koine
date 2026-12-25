@@ -292,9 +292,29 @@ class Pace(Case):
         self.assertEqual({key for key, t in m.runs if t >= woke}, {ONE, TWO, "heavy"})
         self.assertEqual((m.sent[0][0], m.sent[0][1]["sessions"][0]["name"]), (woke + 2, "awake"))
 
+    def test_nor_the_usage_when_it_cannot_be_read_at_once(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()), "usage.db")
+        usage_file(path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
+        m = self.machine(usage=path).settled()
+        self.assertEqual(m.sent[-1][1]["accounts"][0]["week"], 42)
+        m.sent.clear()
+        m.pass_time(8 * 3600)
+        with mock.patch.object(sources, "usage", side_effect=sqlite3.OperationalError("locked")):
+            m.go(4)
+        self.assertEqual([b["accounts"][0]["usageWhy"] for _, b, _ in m.sent], ["unreadable"])
+
+    def test_commands_that_take_long_do_not_keep_a_report_back(self):
+        m = self.machine()
+        m.takes = {ONE: 10, TWO: 10}
+        m.answers = {**m.answers, ONE: (None, "", 10), TWO: (None, "", 10)}
+        m.go(3600)
+        self.assertGreater(len(m.sent), 100)
+        self.assertEqual({a["read"] for a in m.sent[-1][1]["accounts"]}, {"failed"})
+
     def test_the_clock_goes_on_in_the_sleep(self):
-        before = time.clock_gettime(time.CLOCK_MONOTONIC)
-        self.assertTrue(before <= C.clock() <= time.clock_gettime(time.CLOCK_MONOTONIC))
+        with mock.patch.object(C.time, "clock_gettime") as clock:
+            C.clock()
+        clock.assert_called_once_with(time.CLOCK_MONOTONIC)
 
     def test_slow_while_the_memory_is_critical(self):
         m = self.machine().settled()
@@ -420,6 +440,9 @@ class Sessions(Case):
         self.assertEqual({s["account"] for s in report["sessions"]}, {ONE})
         self.assertEqual([a["read"] for a in report["accounts"]], ["ok", "failed"])  # and not one without sessions
         self.assertEqual(m.logs[1:], [some + "works again", "the report: more than 200 sessions, the rest left out"])
+        m.answers[TWO] = m.list()
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(201)))
+        self.assertEqual([a["read"] for a in m.report()["accounts"]], ["failed", "ok"])  # it has none
 
     def test_an_account_of_which_nothing_is_understood_has_not_been_read(self):
         m = self.machine()
@@ -577,6 +600,15 @@ class Usage(Case):
                 weeks = [body["accounts"][0]["week"] for _, body, _ in m.sent]
                 self.assertEqual((None in weeks, weeks[-1], len(m.logs)), (failures == 2, 42, 2 * (failures - 1)))
 
+    def test_how_soon_it_is_tried_again(self):
+        m = self.machine(usage=self.path)
+        usage_file(self.path).close()
+        m.settled()
+        with mock.patch.object(sources, "usage", side_effect=lambda *a: asked.append(m.clock.t) or fail()):
+            asked, fail = [], mock.Mock(side_effect=sqlite3.OperationalError("locked"))
+            m.go(130)
+        self.assertEqual([b - a for a, b in zip(asked, asked[1:])], [5, 60])
+
     def test_every_60_seconds(self):
         m = self.machine(usage=self.path)
         with mock.patch.object(sources, "usage", side_effect=lambda *a: {}) as usage:
@@ -659,9 +691,16 @@ class Mask(unittest.TestCase):
                     "AIza", "ya29.", "glpat-", "npm_", "hf_", "sk_live_", "rk_test_", "xapp-1-")),
                 ("ASIA" + "A1" * 8, "<已隐去>"), (f"Authorization: Basic {'dGVz' * 3}", "<已隐去>"),
                 ("x -----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\nbnNz", "x <已隐去>"),
+                ("x -----BEGIN PGP PRIVATE KEY BLOCK-----\nb3Bl", "x <已隐去>"),
+                ('{"Authorization": "Basic dXNlcjpwYXNz"}', '{"<已隐去>'),
+                ("\x1b[31mghp_" + "a1" * 10, "<已隐去>"), ("\x1b[1mtester\x1b[0m", "<用户>"),
+                *((name, name) for name in ("npm_lifecycle_script_x", "npm_config_registry_url",
+                                            "hf_hub_download_files", "sk_test_helper_functions")),
+                ("josé.martin@example.net", "<邮箱>"), ("bounce+other=example.net@lists.example.com", "<邮箱>"),
+                ("-Users-tester--claude-other-example-net-projects-x", "-Users-<用户><账号目录>"),
                 (jwt, "<已隐去>"), (f"Authorization: Bearer {'a1' * 10}", "Authorization: <已隐去>"),
                 ("task-management-in-the-kitchen", "task-management-in-the-kitchen"),
-                ("a\tb\r\nc\x1b[31m\x00d\ud800", "a b c[31md")):
+                ("a\tb\r\nc\x1b[31m\x00d\ud800", "a b cd")):
             with self.subTest(text):
                 self.assertEqual(self.mask(text, 200), said)
                 S.PARTS["question.option"]["label"](self.mask(text, 200), "label")  # and the server takes it
@@ -674,7 +713,8 @@ class Mask(unittest.TestCase):
                  name.replace("-", "\u2011"), name.replace("-", " "), f"x{name}2", f"claude_{name.upper()}",
                  "ｓｏｍｅｏｎｅ-example-org", "some\u200bone-example-org", "s\u00f3meone-example-org",
                  "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"))
-        user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac")
+        user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac",
+                "%2Ftester%E7%9A%84", "看ｔｅｓｔｅｒ的目录", "%20tester的")
         token = ("%3Dghp_" + "a1" * 10, "ghp_\u200b" + "a1" * 10, "ｇｈｐ_" + "a1" * 10)
         for text in (*ADDRESSES, *HOMES, *named, *user, *token):
             with self.subTest(text):
@@ -700,6 +740,18 @@ class Mask(unittest.TestCase):
 
     def test_lines_stay_only_where_asked(self):
         self.assertEqual(self.mask("a\r\nb\nc\td", 200, lines=True), "a\nb\nc d")
+
+    def test_an_escape_that_is_cut_in_two_says_nothing_else(self):
+        name = "ab" * 34 + " /home/&#8203;"  # `&#82`, all that is left of it, is an R
+        said = self.mask(name, 80)
+        self.assertEqual(said, "<已隐去>")
+        S.PARTS["session"]["name"](said, "name")
+
+    def test_no_text_is_slow(self):
+        begun = time.process_time()
+        for text in ("a" * 7990 + "中文", "x.y@" * 2500, "-eyJ" * 50_000, "%25" * 3000, "&amp;" * 2000, "\ufdfa" * 8000):
+            self.mask(text, 2000)
+        self.assertLess(time.process_time() - begun, 5)
 
     def test_it_is_cut_after_that(self):
         self.assertEqual(self.mask("x" * 200, 200), "x" * 200)

@@ -83,6 +83,9 @@ export interface ShadowReport {
   day: string;
   commit: string;
   ledger: string;
+  /** The compared projects and their stages, and those left out with why; a report before koine/0.4/A05/T01 (0.3's DD-497) has neither. */
+  compared?: Record<string, string>;
+  skipped?: { project: string; reason: string }[];
   /** Each difference: the project, what differs (an entity, an edge or a 下一步 item), its id and the two sides' values. */
   differences: { project: string; kind: 'entity' | 'edge' | 'next'; id: string; page: string; export: string }[];
   /** The SHA-256 of the two sides' compared texts. */
@@ -95,6 +98,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 export function isShadowReport(v: unknown): v is ShadowReport {
   if (!isObj(v) || v.schema !== 1 || typeof v.day !== 'string' || typeof v.commit !== 'string' || typeof v.ledger !== 'string') return false;
   if (!isObj(v.sha256) || typeof v.sha256.page !== 'string' || typeof v.sha256.export !== 'string' || !Array.isArray(v.differences)) return false;
+  if (v.compared !== undefined && !(isObj(v.compared) && Object.values(v.compared).every(s => typeof s === 'string'))) return false;
+  if (v.skipped !== undefined && !(Array.isArray(v.skipped) && v.skipped.every(s => isObj(s) && typeof s.project === 'string' && typeof s.reason === 'string'))) return false;
   return v.differences.every(d => isObj(d) && typeof d.project === 'string' && ['entity', 'edge', 'next'].includes(d.kind as string)
     && typeof d.id === 'string' && typeof d.page === 'string' && typeof d.export === 'string');
 }

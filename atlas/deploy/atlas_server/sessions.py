@@ -37,10 +37,12 @@ ACCOUNT = re.compile(r"账号 [1-9]")
 SESSION = re.compile(r"[0-9a-f]{8}")
 LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
-# In what `private` makes of a text. `koine@0a1b2c3:README.md` is no address, for the colon.
-EMAIL = re.compile(r"[^\s@]@[\w.-]*\.[^\W\d_]{2}")
+# In what `private` makes of a text: `koine@0a1b2c3:README.md`, `koine@main...HEAD` and `@AGENTS.md` are no addresses.
+EMAIL = re.compile(r"[\w\"'+-]@[\w-]+(?:\.[\w-]+)*\.[^\W\d_]{2}")
 HOME = re.compile(r"/(?:users|home)/\w", re.I)
 SURROGATE = re.compile("[\ud800-\udfff]")
+COLOUR = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+CODE = re.compile(r"\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})")
 
 
 def _refuse(path, why):
@@ -80,11 +82,15 @@ def _time(form):
 
 def private(text):
     """Why a text may not be shown, or None. The collector has hidden all this by rules of its own; this one is wider,
-    and looks at each character in its simplest form, without those that are not seen."""
+    and looks at each character in its simplest form, without those that are not seen. It knows the ways of writing
+    that deploy/README.md lists (Collector), not every one."""
     for _ in range(3):  # escaped, maybe more than once
-        text = unicodedata.normalize("NFKD", unquote(html.unescape(text)))
-        text = "".join(c for c in text if c.isspace() or unicodedata.category(c)[0] not in "CM")
-    text = re.sub(r"[\\/]+", "/", re.sub("。(?=[A-Za-z0-9])", ".", text))
+        text = CODE.sub(lambda c: chr(int(c[1] or c[2], 16)), COLOUR.sub("", unquote(html.unescape(text))))
+        text = "".join(c for c in unicodedata.normalize("NFKD", text)
+                       if c.isspace() or unicodedata.category(c)[0] not in "CM")
+    text = re.sub(r"\\+([.@-])|[\[({]([.@])[\])}]", lambda c: c[1] or c[2], text)  # as in a pattern: a\.b, a[.]b
+    text = re.sub("(?<=[A-Za-z0-9])。(?=[a-z0-9])", ".", text)
+    text = re.sub(r"[\\/]+", "/", text)
     return "holds an e-mail address" if EMAIL.search(text) else "holds a home directory" if HOME.search(text) else None
 
 

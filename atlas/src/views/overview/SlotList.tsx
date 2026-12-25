@@ -59,7 +59,7 @@ export function PrMeter({ budget, used, className }: { budget?: Budget; used?: n
  * A task chip with the work-state icon of the shown point in time (`work`: the state on the as-of
  * day; without it, the state of the global as-of day or the current one). Short ids stay mono.
  */
-export function AtChip({ id, work, label, className }: { id: EntityId; work?: Work; label?: string; className?: string }) {
+function AtChip({ id, work, label, className }: { id: EntityId; work?: Work; label?: string; className?: string }) {
   return <StateChip id={id} label={label} mono={label !== undefined} work={work} size="sm" className={className} />;
 }
 

@@ -7,7 +7,8 @@ the table. GitHub sends the checks of a commit some tens at once, so two reading
 last change is always among them.
 
 `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server. Every request on
-the upload port with a valid token is a contact; the ledger agent there asks at least every minute.
+the upload port with a valid token is a contact, but for the reports of the sessions (sessions.py), whose program may
+run alone; the ledger agent there asks at least every minute.
 """
 
 import threading

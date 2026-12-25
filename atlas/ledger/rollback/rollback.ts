@@ -75,6 +75,8 @@ export interface RollbackInput {
    * without it, the projection's.
    */
   work?(task: string): string | undefined;
+  /** A milestone's name in the plan at --rev (render.ts RenderOptions.milestone; DD-418). */
+  milestone?(id: string): string | undefined;
   /**
    * The stage's tasks as of the plan at --rev, cancelled ones left out (render.ts RenderOptions.tasks; koine/0.3/A05/T06
    * D3, 0.3's DD-408): the milestone table derived from them and the task table listing them, so that the page rendered
@@ -224,7 +226,7 @@ const rebase = (lines: readonly string[], page: string, from: string) => lines.m
 export function rollbackPages(i: RollbackInput): Map<string, string> {
   const here = renderedPath(i.project, i.stage);
   const index = statusPage(i.project, i.stage);
-  const rendered = cut(renderStatus({ spec: i.spec, names: i.names, ...(i.recordedIn ? { recordedIn: i.recordedIn } : {}), ...(i.work ? { work: i.work } : {}), ...(i.tasks ? { tasks: i.tasks } : {}) }, i.project, i.stage, i.events, i.group));
+  const rendered = cut(renderStatus({ spec: i.spec, names: i.names, ...(i.recordedIn ? { recordedIn: i.recordedIn } : {}), ...(i.work ? { work: i.work } : {}), ...(i.milestone ? { milestone: i.milestone } : {}), ...(i.tasks ? { tasks: i.tasks } : {}) }, i.project, i.stage, i.events, i.group));
   const renderedOf = new Map(rendered.sections.map(s => [s.heading, s.lines]));
   const pointer = cut(i.pages.get(index) ?? '');
   const template = i.before.has(index) ? cut(i.before.get(index)!) : pointer;

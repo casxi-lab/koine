@@ -230,7 +230,8 @@ describe('a row', () => {
     expect(pulls(`${B}/T02`)).toEqual([['koine#1842', 'CI 没过：build 等 2 项', 'https://github.com/casxi-lab/koine/pull/1842']]);
     expect(pulls(`${B}/T01`)).toEqual([['koine#1843', 'CI 在跑 7/9', 'https://github.com/casxi-lab/koine/pull/1843']]);
     expect(pulls(`${K}/T04`)).toEqual([['koine#1844', 'CI 通过', 'https://github.com/casxi-lab/koine/pull/1844']]);
-    expect(row(live(), `${A}/T01`)).toMatchObject({ pulls: [], noPulls: '没有对上 PR' });
+    // Not that none is open: one may be, with a branch that does not say the task.
+    expect(row(live(), `${A}/T01`)).toMatchObject({ pulls: [], noPulls: '没找到对应的 PR' });
   });
 
   it('those of no row stand by the project their branch or repository names', () => {
@@ -282,16 +283,30 @@ describe('the ledger\'s states over the bundle', () => {
     expect(atlas.getAs(`${K}/T03`, 'task')!.work).toBe('IN PROGRESS'); // the bundle's own is as it was
   });
 
-  it('and the counts of their versions and checkpoints, which agree with the rows but for a pending start', () => {
+  it('and the counts of their versions and checkpoints, which agree with the rows, a single record\'s task with them', () => {
     expect(counts('krepi@0.1')).toEqual({ total: 5, complete: 1, inProgress: 3, blocked: 1, planned: 0 });
     expect(counts('kosmo@0.1')).toBe(atlas.getAs('kosmo@0.1', 'version')!.counts);
     expect(at.getAs('krepi@v0.1.0-dev.1', 'checkpoint')!.counts).toEqual({ total: 3, complete: 1, inProgress: 1, blocked: 1, planned: 0 });
     const { projects } = board(atlas, live());
-    for (const [project, stage, pending] of [['krepi', '0.1', 0], ['koine', '0.4', 1], ['kalyx', '0.2', 0]] as const) {
+    for (const [project, stage] of [['krepi', '0.1'], ['koine', '0.4'], ['kalyx', '0.2']] as const) {
       const c = counts(`${project}@${stage}`)!;
-      expect(c.inProgress + c.blocked + pending, project).toBe(projects.get(project)!.rows!.length);
+      expect(c.inProgress + c.blocked, project).toBe(projects.get(project)!.rows!.length);
     }
-    expect(at.getAs(`${B}/T04`, 'task')!.work).toBe('PLANNED');
+    expect(at.getAs(`${B}/T04`, 'task')!.work).toBe('IN PROGRESS');
+  });
+
+  it('and the milestones, whose state follows from their tasks\'', () => {
+    const ms = (id: string, a = at) => { const { work, result, counts } = a.getAs(id, 'milestone')!; return [work, result, counts!.complete, counts!.total]; };
+    expect(ms(K)).toEqual(['IN PROGRESS', 'NOT RUN', 1, 5]);
+    expect(ms('kalyx/0.3/V00')).toEqual(['COMPLETE', 'PASS', 1, 1]);
+    expect(ms('koine/0.4/G00')).toEqual(['PLANNED', 'NOT RUN', 0, 1]);
+    expect(at.getAs('kosmo/0.1/F00', 'milestone')).toBe(atlas.getAs('kosmo/0.1/F00', 'milestone'));
+    expect(at.ofKind('milestone').find(m => m.id === K)!.work).toBe('IN PROGRESS');
+    const closed = (result: string) => liveAtlas(atlas, live({}, [confirm('koine/0.4/G00/T00', 'start'), confirm('koine/0.4/G00/T00', 'close', { result })]));
+    expect(ms('koine/0.4/G00', closed('QUALIFIED'))).toEqual(['COMPLETE', 'QUALIFIED', 1, 1]);
+    // One cancelled does not count.
+    const plan = buildAtlas({ ...core, entities: core.entities.map(e => (e.id.startsWith(`${K}/T0`) && e.id !== `${K}/T00` ? { ...e, work: 'CANCELLED' } as typeof e : e)) });
+    expect(ms(K, liveAtlas(plan, live()))).toEqual(['COMPLETE', 'PASS', 1, 1]);
   });
 
   it('without a projection it is the bundle itself', () => {

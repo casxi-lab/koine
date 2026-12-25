@@ -46,7 +46,7 @@ USAGE_EVERY = 60
 SHARE = 0.10
 ANSWER = 10  # seconds an account's command is given
 SOON = 5  # seconds the others are given
-FRESH = 300  # seconds after which a reading is not sent any more: the Mac has slept
+ASLEEP = 60  # seconds between two looks that say that the Mac has slept: the longest work between two takes 30
 CRITICAL = 4  # of the memory pressure's 1, 2 and 4
 SYSCTL = "/usr/sbin/sysctl"
 MOST = 200  # sessions in a report
@@ -220,6 +220,7 @@ class Collector:
         self.questions = []
         self.pressure = None  # the last one read
         self.slow = False
+        self._looked = None  # when the last step began
         self._rest = float("-inf")  # no command before this
         self._usage_at = None
         self._usage_read = False  # whether the last time went well
@@ -231,7 +232,13 @@ class Collector:
         self._retry = float("-inf")
 
     def step(self):
-        """The work of one second: look, read what is due, one command at most, and report."""
+        """The work of one second: look, read what is due, one command at most, and report. After a sleep of the Mac
+        what was read before is not sent any more: everything is read anew first."""
+        before, self._looked = self._looked, self.clock()
+        if before is not None and self._looked - before > ASLEEP:
+            self._usage_at, self._usage_read = None, False
+            for source in (*self.accounts, self.slots, self.memory):
+                source.begun = None
         for account in self.accounts:
             stamps = sources.stamps(account.directory)
             if stamps != account.stamps and account.changed is None:
@@ -243,7 +250,7 @@ class Collector:
         if self.clock() >= max(self._rest, source.due(self.slow)):
             self.read(source)
         self.read_questions()
-        if all(s.begun is not None and self.clock() - s.begun < FRESH for s in self._sources()):
+        if all(s.begun is not None for s in self._sources()):
             self._upload()
 
     def read_all(self):
@@ -347,7 +354,7 @@ class Collector:
         accounts, sessions = [], []
         for a in self.accounts:
             sessions += a.sessions or ()
-            read = a.sessions is not None and len(sessions) <= MOST
+            read = a.sessions is not None and (not a.sessions or len(sessions) <= MOST)
             accounts.append({"name": a.name, "read": "ok" if read else "failed", **a.usage})
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
         sessions = sessions[:MOST]
