@@ -208,6 +208,8 @@ export interface BriefInput {
   commit: string;
   /** As defaultCrew takes it. */
   last?: Readonly<Record<string, unknown>> | null;
+  /** The records that are merged and not in the plan that was read, as `第 2 批的记录`. */
+  unread?: string;
 }
 
 /** The action in words, as the button has it: `开第 3 批`. */
@@ -283,6 +285,7 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
       ...(x.row === x.stagePlan ? [`- 计划页 \`${x.row}\`：本任务的一行；有“共用判据”一节的一并看。`] : [`- 计划页 \`${x.row}\`：本任务的一行。`, `- 阶段计划 \`${x.stagePlan}\`：有“共用判据”一节的看那一节。`]),
       `- 开工记录：${first ? `\`${first.path}\`` : action === 'start' ? '还没有，这次写' : '数据包里没有'}`,
       ...(latest && latest !== first ? [`- 最近一份记录：\`${latest.path}\``] : []),
+      ...(x.unread ? [`- ${x.unread}已合并，写这段话时还没有读到：去 koine 的 main 上读，上面的剩余预算没有算它写的。`] : []),
     ];
   read.push(`- skill \`koine-line\`${part ? `，再看 \`koine-record\` 的“${part}”一节` : ''}。`);
 

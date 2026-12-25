@@ -1,10 +1,10 @@
-"""Two topics of the live channel (live.py) for the site's overview, both facts outside the ledger and kept
-nowhere: they are worked out again when the server starts.
+"""Two topics of the live channel (live.py) for the site's overview and its page of pull requests, both facts outside
+the ledger and kept nowhere: they are worked out again when the server starts.
 
 `github`: the open pull requests of our own and the head of main of each repository, each with the checks of its
-commit, from the run table (inbound.py). Those of a fork are left out, with no count of them. One thread follows
-the table. GitHub sends the checks of a commit some tens at once, so two readings are GAP seconds apart; the
-last change is always among them.
+commit, from the run table (inbound.py). Those of a fork are apart and in numbers alone: a stranger can write each word
+of them, the names of the checks too, for a fork may change the workflows. One thread follows the table. GitHub sends
+the checks of a commit some tens at once, so two readings are GAP seconds apart; the last change is always among them.
 
 `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server. Every request on
 the upload port with a valid token is a contact, but for the reports of the sessions (sessions.py), whose program may
@@ -18,36 +18,67 @@ from . import inbound
 from .bundle import Refused
 
 GAP = 2  # seconds between two readings of the run table
-SHOWN = (inbound.PULL, inbound.CHECK, inbound.HEAD)
+SHOWN = (inbound.PULL, inbound.CHECK, inbound.HEAD, inbound.REVIEW)
 NAMED = 5  # failed checks given by name
-PASSED = ("success", "neutral", "skipped")
-FAILED = ("failure", "timed_out", "startup_failure")
+RUNS = 60  # checks of a pull request given one by one
+# A check that ended with another conclusion (cancelled, stale) neither passed nor failed: "cancelled".
+ENDED = {"success": "passed", "neutral": "skipped", "skipped": "skipped",
+         "failure": "failed", "timed_out": "failed", "startup_failure": "failed"}
+VERDICTS = ("approved", "changes_requested")
 SILENCE = 300  # the Mac counts as offline once more seconds than these went by without a contact
 
 
-def _checks(rows):
-    """What is said of a commit's checks: of those of one name the latest (a run again has a larger id). One that
-    ended without a verdict (cancelled, stale) is counted apart: it neither passed nor failed."""
+def _states(rows, origin="own"):
+    """The state of each check of a commit by its name: of those of one name the latest (a run again has a larger id)."""
     latest = {}
     for row in rows:
-        if row["origin"] == "own" and row["id"] > latest.get(row["name"], {"id": 0})["id"]:
+        if row["origin"] == origin and row["id"] > latest.get(row["name"], {"id": 0})["id"]:
             latest[row["name"]] = row
-    ended = {name: row["conclusion"] for name, row in latest.items() if row["status"] == "completed"}
-    failed = sorted(name for name, conclusion in ended.items() if conclusion in FAILED)
-    return {"total": len(latest), "running": len(latest) - len(ended), "failed": failed[:NAMED], "failures": len(failed),
-            "cancelled": sum(conclusion not in PASSED + FAILED for conclusion in ended.values())}
+    return {name: ENDED.get(row["conclusion"], "cancelled") if row["status"] == "completed" else "running"
+            for name, row in latest.items()}
+
+
+def _counts(states):
+    of = list(states.values()).count
+    return {"total": len(states), "running": of("running"), "failed": of("failed"), "cancelled": of("cancelled")}
+
+
+def _checks(states):
+    failed = sorted(name for name, state in states.items() if state == "failed")
+    return {**_counts(states), "failed": failed[:NAMED], "failures": len(failed)}
+
+
+def _runs(states):
+    """The checks one by one, those that failed first; `more`: how many are left out."""
+    runs = sorted(([name, state] for name, state in states.items()), key=lambda run: (run[1] != "failed", run[0]))
+    return {"runs": runs[:RUNS], **({"more": len(runs) - RUNS} if len(runs) > RUNS else {})}
+
+
+def _review(rows):
+    """What the last review of a member says that takes a side and stands: a comment takes none, a dismissed one does not
+    stand. The table has no authors, so it is the last one whoever wrote it, not the last of each reviewer: an approval
+    after a request for changes may be another's, and is "mixed"."""
+    said = [row for row in rows if row["member"] and row["state"] in VERDICTS]
+    if not said:
+        return {}
+    last = max(said, key=lambda row: (row["submittedAt"], row["id"]))["state"]
+    return {"review": "mixed" if last == "approved" and any(row["state"] != last for row in said) else last}
 
 
 def github_value(work):
     """The topic's value for what `Runs.open_work` gave."""
     if not work["repos"]:
         return {"state": "empty"}
-    checks = {at: _checks(rows) for at, rows in work["checks"].items()}
+    states = {at: _states(rows) for at, rows in work["checks"].items()}
     return {"state": "ok",
             "repos": [{"repo": repo, "checks": checked} for repo, checked in work["repos"].items()],
             "pulls": [{"repo": p["repo"], "number": p["number"], "state": p["state"], "branch": p["branch"],
-                       "checks": checks[p["repo"], p["head"]]} for p in work["pulls"]],
-            "mains": [{"repo": h["repo"], "head": h["head"], "checks": checks[h["repo"], h["head"]]}
+                       "checks": _checks(states[p["repo"], p["head"]]), **_runs(states[p["repo"], p["head"]]),
+                       **_review(work["reviews"][p["repo"], p["number"]])} for p in work["pulls"]],
+            "forks": [{"repo": p["repo"], "number": p["number"], "state": p["state"],
+                       "checks": _counts(_states(work["checks"][p["repo"], p["head"]], "fork"))} for p in work["forks"]],
+            **({"moreForks": work["moreForks"]} if work["moreForks"] else {}),
+            "mains": [{"repo": h["repo"], "head": h["head"], "checks": _checks(states[h["repo"], h["head"]])}
                       for h in work["heads"]]}
 
 
