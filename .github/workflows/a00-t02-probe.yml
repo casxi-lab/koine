@@ -14,14 +14,14 @@ jobs:
   cold:
     name: ${{ matrix.mode }}, burners ${{ matrix.burners }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 40
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         mode: [warm, cold]
-        burners: [0, 12]
+        burners: [0, 8]
     env:
       ATLAS: 76e2ef69d683462dea777cff696998d6a3d41c57
     steps:
@@ -56,11 +56,9 @@ jobs:
           BURNERS: ${{ matrix.burners }}
         run: |
           export CASXI_REPOS="$RUNNER_TEMP/repos"
-          for _ in $(seq "$BURNERS"); do (while :; do :; done) & done
           cd "$RUNNER_TEMP/at/atlas"
           nproc; free -m
-          nice -n 10 npx tsx --max-old-space-size=2304 ci/cold.ts "$ATLAS" 13 "$MODE" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/rows.tsv"
-          kill $(jobs -p) 2>/dev/null || true
+          npx tsx --max-old-space-size=2304 ci/cold.ts "$ATLAS" 13 "$MODE" "$BURNERS" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/rows.tsv"
 
       - name: 上传
         if: ${{ !cancelled() }}
