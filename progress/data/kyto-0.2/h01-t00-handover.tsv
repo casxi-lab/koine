@@ -1,6 +1,8 @@
 tasks	point	basis
 kyto/0.2/H01/T01	工具的运行要改：到了 taken_within_ms，最后一问还没有下文时不能记“没有取走”，要等到有下文，或等满 100 ms 记“说不准”。kyto#36 现在到时限只再问驱动一次，没有话就记 no，会算到板子头上	kyto@3d3f08cc9:docs/firmware/injector.md 的 What the host does 第 5 条；kyto@c2b583068:tools/kyto-bench/src/boot.rs 的 inject
 kyto/0.2/H01/T01	接口要改：KeyInjector::send 没有把 taken_within_ms 交给驱动，驱动不知道还剩多少时间，填不出 keys 里的 within_ms。两处都由第一个 PR 改，kyto#36 不为此再动	kyto@c2b583068:tools/kyto-bench/src/device.rs 的 KeyInjector；项目会话 2026-12-25 定
+kyto/0.2/H01/T01	收据格式页对 taken 为 unknown 的一句原来写窄了，kyto#36 已放宽到与接口页一致，合入就没有事；它没有合入时由第一个 PR 带上	kyto@3d3f08cc9:docs/bench/formats.md 第 2580 行；kyto@c2b583068:docs/bench/formats.md 第 2612 行起
+kyto/0.2/H01/T01;kyto/0.2/H01/T02	接上实物后量一次问答要多久（适配器与主机的延迟在内）；超过 30 ms 时，接口页的 30、40、70 ms 几个数一起改，它们都是设计值	kyto@3d3f08cc9:docs/firmware/injector.md 的 What the host does 第 5 条与讲 taken_within_ms 的一段；progress/history/kyto/2026-12-24-h01-t00-batch4.md
 kyto/0.2/H01/T01	MD-44：打开与关闭上拉的操作，接口页已写全命令、回执与要等多久	kyto@3d3f08cc9:docs/firmware/injector.md 的 What the host does 第 3、7、8 条
 kyto/0.2/H01/T01;kyto/0.2/H01/T02	MD-63：板子自己关机而 5 V 还供着时，计划里不能中途断开键盘。写运行步骤时答，答之前上台清单照“接着注入器的条目不让板子自己关机”做	台账 MD-63
 kyto/0.2/H01/T01;kyto/0.2/H01/T02	MD-65：注入器拒绝 GET_REPORT 与间隔不为 0 的 SET_IDLE。第一次接 Pi 5 时核对它认不认这个键盘；存下第一份第 2 版收据之前定状态里要不要标出拒绝过请求	台账 MD-65；kyto@3d3f08cc9:docs/firmware/injector.md 的 What the board sees
@@ -12,3 +14,4 @@ kyto/0.2/H01/T02	USB 编号是 pid.codes 的测试编号，只限内部用；清
 kyto/0.2/H01/T02	看门狗复位之后锁住的焊盘是开是关，RP2350 Datasheet Release 9（Build date 19/11/2026，Build version f6dffdf503a8）的 9.7、12.7.2.2.1、7.3.1（表 560）三处都没有写；固件与接口页照“可能还开着”写，板接上之前先量	kyto@3d3f08cc9:docs/firmware/contract.md 的 Open obligations；docs/proposals/kyto-bench-input-display.md 断电零外压第 6 条
 kyto/0.2/H01/T01;kyto/0.2/H01/T02	断电之前等多久以接口页为准：收到 detach 之后卡死时，等的是释放 250 ms、看门狗 500 ms 与重启到关上拉的时间之和。ADR-0123 决策 16 的数少算了释放的 250 ms；它写的是下限，两边不冲突，ADR 不改	kyto@3d3f08cc9:docs/firmware/injector.md 的 Times
 kyto/0.2/H01/T02	只有上芯片才看得到的各件事，逐条列在契约页；板接上之前要量的列在接口页	kyto@3d3f08cc9:docs/firmware/contract.md 的 Open obligations；docs/firmware/injector.md 的 What to measure before a board is connected
+kyto/0.2/E04/T03	键盘控制器的固件用同一套库：开工先逐行看契约页的库缺陷表，哪些在 RP2040 上也成立（端点停止、配置时改写正在发的缓冲、挂起、被放弃的控制传输、启动协议几条看来都成立，由源码推断，没有试），再看 firmware/injector-chip 里哪些能共用；能接通上拉的映像先开看门狗，再做库的 init，它等晶振没有上限	kyto@3d3f08cc9:docs/firmware/contract.md 的 What the libraries get wrong；progress/history/kyto/2026-12-24-h01-t00-batch3.md
