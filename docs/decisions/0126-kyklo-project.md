@@ -148,7 +148,7 @@ concludes: [OD-Y01, OD-Y02, OD-Y03, OD-Y04, OD-Y05]
     - 图内部的依赖留在 kyklo，文档只看到导出值。第 32 题的其余各问本 ADR 不定，由负责人在 krepi 0.2 实例化时答。
     - kosmo 的需求文档写的是由提供对象的应用定义：`kosmo@53a8021c:docs/requirements/typed-values.md:342`「The application that provides the objects」。对几何值与本条不同，随 YD-02 告知 kosmo。
 12. **几何区域的数据由 kyklo 规定、kosmo 会签（负责人已定，Q5 与 `kamp-20261224T0016Z`；交付的时点为设计定）。** 这是 IF-25 的几何一份。Q5 的选项文字写“起草”，kosmo 会签分界稿时请改成“规定”，负责人已同意，仍归 kyklo。
-    - 接口清单的同一行里，规定者等分界 ADR 定，时间却写 `koine@99a8b048:docs/architecture/interfaces.md:40`「几何在 kyklo 立项时」，两句合不上。本 PR 改第 40 行与第 73 行：由 kyklo 规定，v0 草案由 `kyklo/0.1/C00/T02` 交，经 kosmo 会签，在 kyklo 1.0 冻结。分界 ADR 合入以前写“待会签”；绘图一份由谁规定不动。
+    - 接口清单的同一行里，规定者等分界 ADR 定，时间却写 `koine@99a8b048:docs/architecture/interfaces.md:40`「几何在 kyklo 立项时」，两句合不上。本 PR 改第 40 行与第 73 行：由 kyklo 规定，v0 草案由 `kyklo/0.1/C00/T02` 交，经 kosmo 会签，在 kyklo 1.0 冻结。分界 ADR 合入以前写明正式的 ADR 还没有合入；绘图一份由谁规定不动。
     - v0 含哪些字段，写在 0.1 阶段计划 `kyklo/0.1/C00/T02` 的 D3；坐标与轨迹样本不在里面。
 13. **分界 ADR 会签以前，照这样分工（负责人已定，Q4；其余为规则推出，ADR-0116 决策 14）。**
     - 与 kalyx：几何的结论与近似坐标都只由 kalyx 给出。kyklo 可以把 kalyx 公开的步骤组合成新的作法，不自己算交点、切点与轨迹。kalyx 不给近似坐标时，拖动改为松手后更新。屏幕上的数只用来画图、选取和提出下一次输入。
