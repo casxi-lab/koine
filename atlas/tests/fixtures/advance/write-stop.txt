@@ -16,7 +16,7 @@ koine/0.4/A00/T01：写停止记录
 - CI 会跑的检查以 CI 为准，不在本机跑。
 
 4. 先读
-- 计划页 `plans/koine-0.4.md`：本任务的一行与“共用判据”一节。
+- 计划页 `plans/koine-0.4.md`：本任务的一行；有“共用判据”一节的一并看。
 - 开工记录：`progress/history/koine/a00-t01-start.md`
 - 最近一份记录：`progress/history/koine/a00-t01-batch1.md`
 - skill `koine-line`，再看 `koine-record` 的“停止记录”一节。

@@ -228,6 +228,9 @@ export function stopText(step: Step, used?: number, limit?: number): string {
   return step.ts07 === 2 ? '连续两批没有勾判据' : `第 ${step.batch} 批到了第 ${step.round} 轮审查，超过上限 ${step.limit} 轮`;
 }
 
+/** What a wait that does not hold the step up is for. */
+const BESIDE: Readonly<Record<string, string>> = { 'owner-decision': '负责人的决定', 'after-decision': '决定后的收尾', counterpart: '对方答复', merge: '合并', ci: 'CI' };
+
 const SKILL_PART: Readonly<Record<Action, string | undefined>> = { start: '开工记录', 'open-batch': '批次记录', close: '关闭记录', 'write-stop': '停止记录', gate: undefined };
 
 /**
@@ -250,6 +253,8 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
   const about = action === 'gate'
     ? [`- 版本：${plan.project} ${plan.stage}，任务都已关闭`]
     : [`- 任务：\`${x.task}\` ${x.title}`];
+  const wait = a.conditions.find(c => c.key === 'free' && c.holds && c.reason);
+  const beside = wait ? [`- 台账里另有一条等待，不挡这一步：${BESIDE[wait.reason!] ?? wait.reason}${wait.on[0] ? `（${wait.on[0]}）` : ''}${wait.until ? `，直到：${wait.until}` : ''}`] : [];
 
   const criteria: string[] = [];
   if (action === 'start') criteria.push('- 还没有开工记录，批次划分由它写。全部判据：', ...listed(t?.criteria ?? [], '  '));
@@ -275,7 +280,7 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
   const read = action === 'gate'
     ? [`- 阶段计划 \`${x.stagePlan}\` 的“阶段门”一节。`]
     : [
-      ...(x.row === x.stagePlan ? [`- 计划页 \`${x.row}\`：本任务的一行与“共用判据”一节。`] : [`- 计划页 \`${x.row}\`：本任务的一行。`, `- 阶段计划 \`${x.stagePlan}\`：“共用判据”一节。`]),
+      ...(x.row === x.stagePlan ? [`- 计划页 \`${x.row}\`：本任务的一行；有“共用判据”一节的一并看。`] : [`- 计划页 \`${x.row}\`：本任务的一行。`, `- 阶段计划 \`${x.stagePlan}\`：有“共用判据”一节的看那一节。`]),
       `- 开工记录：${first ? `\`${first.path}\`` : action === 'start' ? '还没有，这次写' : '数据包里没有'}`,
       ...(latest && latest !== first ? [`- 最近一份记录：\`${latest.path}\``] : []),
     ];
@@ -285,12 +290,12 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
     ? [`- 这次就是停下：${stopText(step, use.used, readBudget(t?.budget)?.limit)}。`, '- 写完停止记录就停，等负责人处置。']
     : [
       '- TS-07 的各项（`docs/governance/task-scoping.md#开工与执行`）。',
-      ...(action === 'gate' ? [] : [action === 'start' ? '- 本任务自己的停止条件，由开工记录写。' : '- 开工记录“停止条件”一节的各项。']),
+      ...(action === 'gate' ? [] : [action === 'start' ? '- 本任务自己的停止条件，由开工记录写。' : '- 开工记录里写的停止条件；没有另写的，照任务行。']),
       '- 要改任务行、判据或预算。',
     ];
 
   const parts: [string, string[]][] = [
-    ['任务', [...about, `- 动作：${actionText(a)}`, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
+    ['任务', [...about, `- 动作：${actionText(a)}`, ...beside, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
     [action === 'open-batch' ? '本批判据' : '判据', criteria],
     ['代理', [...agents, '- 重任务经 `heavy.sh` 排队运行。', '- CI 会跑的检查以 CI 为准，不在本机跑。']],
     ['先读', read],

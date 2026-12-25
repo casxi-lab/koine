@@ -3,8 +3,8 @@
 // again and not the page around them, and take each answer deferred: the reader's scrolling goes first. On a past day
 // the page leaves the first two out, and the cards are the day's.
 
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import type { Day, ProjectId } from '@shared/model';
+import { useDeferredValue, useMemo } from 'react';
+import type { Day } from '@shared/model';
 import { alertsOf, noteOf } from '@/board/alerts';
 import { board } from '@/board/board';
 import { liveAtlas } from '@/board/live-atlas';
@@ -15,17 +15,8 @@ import { Asks } from './Asks';
 import { withStates, type ProjectSummary } from './model';
 import { Reveal } from './motion';
 import type { PagePeriod } from './period';
-import { ProjectCard, type CardLive } from './ProjectCard';
-
-/** The time, read again every half minute. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
+import { ProjectCard } from './ProjectCard';
+import { projectNow, useNow } from './states';
 
 export function LiveTop() {
   const atlas = useAtlas();
@@ -52,16 +43,11 @@ export function LiveCards({ summaries, asOf, period }: { summaries: ProjectSumma
   const live = useDeferredValue(useLive());
   const at = asOf ? atlas : liveAtlas(atlas, live);
   const shown = useMemo(() => (at === atlas ? summaries : summaries.map(s => withStates(s, at))), [summaries, atlas, at]);
-  const liveOf = (p: ProjectId): CardLive | undefined => {
-    if (asOf) return undefined;
-    if (live.phase === 'connecting') return atlas.core.ledger?.switched.some(s => s.project === p) ? 'loading' : undefined;
-    return live.projection ? board(atlas, live).projects.get(p) ?? { rows: null, rest: [] } : undefined;
-  };
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       {shown.map((s, i) => (
         <Reveal key={s.project.id} index={i} className="h-full">
-          <ProjectCard summary={s} asOf={asOf} period={period} live={liveOf(s.project.id)} />
+          <ProjectCard summary={s} asOf={asOf} period={period} live={projectNow(atlas, asOf ? null : live, s.project.id)} />
         </Reveal>
       ))}
     </div>

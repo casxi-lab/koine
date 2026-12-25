@@ -10,6 +10,7 @@
 // reads the commit's parents from `rev-list --parents`, where a root commit lists none.
 
 import { execWithin } from '../exec.ts';
+import { fetchOrigin } from '../fetch.ts';
 
 /** A path a commit adds (`A`) or changes (`M`; a rename too, with the old path in `from`) against its first parent. */
 export interface Change {
@@ -21,7 +22,7 @@ export interface Change {
 export interface ReconcileGit {
   /** The commit `main` points to on the remote (`git ls-remote`), without fetching. */
   remoteMain(): Promise<string>;
-  /** `git fetch origin` (only when main moved). */
+  /** `git fetch origin` (only when main moved), one at a time in the clone (../fetch.ts). */
   fetch(): Promise<void>;
   /** The commit `origin/main` points to in the clone. */
   head(): Promise<string>;
@@ -81,8 +82,8 @@ export class CliGit implements ReconcileGit {
     return sha;
   }
 
-  async fetch(): Promise<void> {
-    await this.run(['fetch', '--quiet', 'origin']);
+  fetch(): Promise<void> {
+    return fetchOrigin(this.repo, args => this.run(args));
   }
 
   async head(): Promise<string> {

@@ -60,8 +60,9 @@
 // server's --hooks-repos), tokenFile (a GitHub token that may read them, deploy/README.md, Deployment items; 0600,
 // the agent's), everySeconds (10 to 3600, default 60) and optionally api, as reconcile.github's. The agent then reads
 // those repositories from GitHub and posts what it read to the server's run table, and, with reconcile.github, waits
-// on that table to start a round of the reconciler as soon as koine's main moves or a pull request of koine's own
-// closes without a merge. Both use a client of their own and hold neither the sessions nor the rounds; what
+// on that table to start a round of the reconciler, and to read main's plan and records again (DD-546), as soon as
+// koine's main moves or a pull request of koine's own closes without a merge. Both use a client of their own and hold
+// neither the sessions nor the rounds; what
 // goes wrong is in the answer to `status` (`inbound`).
 
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -80,6 +81,7 @@ import { privateKey } from './sign.ts';
 import { listen, loadNative } from './socket.ts';
 import { Store } from './store.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
+import { leadGroups } from '../exec.ts';
 import { viewOn } from '../plan.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
@@ -101,6 +103,7 @@ function readConfirmedFile(file: string): Confirmed[] {
 }
 
 async function main(): Promise<void> {
+  leadGroups(); // before any git: what the agent starts ends with it, and at a time limit with all it started (DD-531)
   const i = process.argv.indexOf('--config');
   if (i === -1 || !process.argv[i + 1]) throw new Error('usage: node <ledger-agent.mjs> --config <file>');
   const configFile = process.argv[i + 1];
@@ -169,6 +172,7 @@ async function main(): Promise<void> {
     inboundStatus: () => backfill && { backfill: backfill.status(), ...(waker ? { wake: waker.status() } : {}) },
     // main's files, for the check of the cell texts (ledger/cells.ts; koine/0.3/A05/T06 D4)
     files: () => main.files,
+    reread: () => following.reread(),
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {
@@ -204,8 +208,8 @@ async function main(): Promise<void> {
       mirroredThrough: () => mirror!.through(),
       since: rc.since, now, log,
     });
-    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1). The mirror's
-    // tick tells an error as its alarm (DD-471); it throws only when its state does not save.
+    // The mirror and the reconciler in turn, one commit at a time, until neither moves (review 1 M1). Each tells an error
+    // thrown in its tick as its alarm (DD-471, DD-530); the mirror's throws when its state does not save.
     const quiet = { imported: [], mirrored: 0 };
     const round = () => alternate(
       { tick: () => mirror!.tick().catch(e => (log(`ledger import: ${(e as Error).message}`), quiet)) },
@@ -216,7 +220,7 @@ async function main(): Promise<void> {
     if (gh !== undefined) wakes = { repo: String(gh.repo), wake };
     setInterval(() => void reconciler!.selfCheck().catch(e => log(`ledger reconciler: self-check failed: ${(e as Error).message}`)), SELF_CHECK_MS).unref();
   }
-  followMain(koine, main.commit, m => {
+  const following = followMain(koine, main.commit, m => {
     main = m;
     agent.setSpec(m.spec);
   }, Number(c.fetchMinutes ?? 5) * 60_000, log);
@@ -234,7 +238,10 @@ async function main(): Promise<void> {
     void filling.tick();
     setInterval(() => void filling.tick(), ib.everyMs).unref();
     if (wakes) {
-      waker = new Waker({ server: table, ...wakes, table: at => filling.tableIs(at), now, log });
+      const { repo, wake } = wakes;
+      // One event wakes both: what a merged record allows (its task's next batch) the reconciler confirms, and the guards
+      // read the record on main (DD-546). Neither waits for the other, but for a fetch of their one clone (../fetch.ts).
+      waker = new Waker({ server: table, repo, wake: () => (wake(), following.wake()), table: at => filling.tableIs(at), now, log });
       void waker.run();
     }
   }

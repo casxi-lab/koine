@@ -28,7 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { BackfillStatus } from './inbound/backfill.ts';
-import { arrivals, ATLAS, LIMIT, pauses, percentile, service, sleep, stop, TSX, upload, type Shown, type Written } from './live-bench.ts';
+import { arrivals, ATLAS, LIMIT, pauses, service, sleep, stop, summary as timesOf, TSX, upload, type Shown, type Written } from './live-bench.ts';
 import { PULLS_REPO, type PullsFile } from './test-service.ts';
 import { ask, peerReading } from './write/client.ts';
 
@@ -81,10 +81,7 @@ export function steps(count: number): Step[] {
   });
 }
 
-const reading = (events: readonly { ms: number | null }[]) => {
-  const ms = events.flatMap(e => (e.ms === null ? [] : [e.ms]));
-  return { count: events.length, missing: events.length - ms.length, p50: percentile(ms, 0.5), p95: percentile(ms, 0.95), max: percentile(ms, 1) };
-};
+const reading = (events: readonly { ms: number | null }[]) => ({ count: events.length, ...timesOf(events) });
 
 /** The reading of all events, and of each kind. */
 export function summary(events: readonly { kind: Kind; ms: number | null }[]) {

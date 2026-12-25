@@ -443,14 +443,14 @@ function moveOn<V>(batches: Readonly<Record<string, V>>, n: number, left: V): Re
  * DD-207 warning.
  *
  * Only records merged after that one count (a record that writes `batches` itself has planned what follows it). The
- * batches up to the last with a record among them are taken in turn; one whose record is not after that one is done with.
- * What batch n leaves is the criteria planned for it that no record merged before a later batch's first one checks. A
- * decision record counts so whatever its number, but is no batch's first record: one merged after the next batch's
- * record does not change the batches after n.
+ * batches up to the last with a record among them are taken in turn; a number up to the largest used by then that has no
+ * record after it is done with. What batch n leaves is the criteria planned for it that no record merged before a later
+ * batch's first one checks. A decision record counts so whatever its number, but is no batch's first record: one merged
+ * after the next batch's record does not change the batches after n.
  * - Stopped (its last record, decision records aside, is a stop record): what it leaves goes to batch n + 1, and every
  *   batch after n moves one on.
  * - Ordinary, one that went on under its own number after a stop (krepi/0.1/V06/T00) included: what it leaves and no
- *   later batch is planned to check joins batch n + 1, ahead of that batch's own; the others stay. A number that only
+ *   later batch is planned to check joins the next batch, ahead of that batch's own; the others stay. A number that only
  *   decision records have (lastRecordedBatch counts it), or that no record has, is one too.
  * With nothing left (all checked, `[]`, or n not planned) nothing changes. Whether the budget holds the batches is not
  * judged here (TS-07 is rule 5's, and people's).
@@ -459,22 +459,25 @@ export function batchPlan(plan: PlanStage, task: string, facts?: Pick<LedgerFact
   return planAfter(recordsOf(plan, task, facts));
 }
 
+/** The batch a record is the record of: a decision record, which comes at any time, is none's. */
+const batchOf = (r: PlanRecord): number | undefined => (BATCH_KINDS.has(r.kind) && r.kind !== 'decision' ? r.batch : undefined);
+
 /** batchPlan of a task's records in the order they merged. */
 function planAfter(rs: readonly PlanRecord[]): BatchPlan | undefined {
   const at = rs.findLastIndex(r => r.batches !== undefined);
   if (at === -1) return undefined;
   const since = rs.slice(at + 1);
-  /** The batch a record is the record of. */
-  const batchOf = (r: PlanRecord) => (BATCH_KINDS.has(r.kind) && r.kind !== 'decision' ? r.batch : undefined);
-  const before = new Set(rs.slice(0, at + 1).map(batchOf));
+  const numbers = (records: readonly PlanRecord[]) => records.flatMap(r => (BATCH_KINDS.has(r.kind) && r.batch !== undefined ? [r.batch] : []));
+  const before = Math.max(0, ...numbers(rs.slice(0, at + 1))), recorded = numbers(since), last = Math.max(0, ...recorded);
   /** Batch → the place in `since` of its last record. */
   const ends = new Map<number, number>();
   for (const [i, r] of since.entries()) if (batchOf(r) !== undefined) ends.set(r.batch!, i);
   let batches = rs[at].batches!;
   const moved: number[] = [], joined: number[] = [];
-  const last = Math.max(0, ...since.map(r => (BATCH_KINDS.has(r.kind) ? r.batch ?? 0 : 0)));
-  for (let n = 1; n <= last; n++) {
-    if (before.has(n) && !ends.has(n)) continue;
+  /** The next batch planned or with a record: a number mistyped in a record costs no more than another. */
+  const after = (n: number) => Math.min(...[...Object.keys(batches).map(Number), ...recorded].filter(k => k > n));
+  for (let n = after(0); n <= last; n = after(n)) {
+    if (n <= before && !ends.has(n)) continue;
     const end = ends.get(n) ?? -1;
     const next = since.findIndex((r, j) => j > end && (batchOf(r) ?? 0) > n);
     const checked = new Set(since.slice(0, next === -1 ? undefined : next).flatMap(r => r.checked ?? []));
@@ -487,7 +490,8 @@ function planAfter(rs: readonly PlanRecord[]): BatchPlan | undefined {
       const later = new Set(Object.entries(batches).flatMap(([k, keys]) => (Number(k) > n ? keys : [])));
       const join = left.filter(c => !later.has(c));
       if (join.length === 0) continue;
-      batches = { ...batches, [String(n + 1)]: [...join, ...(own(batches, String(n + 1)) ?? [])] };
+      const to = String(n === last ? n + 1 : after(n));
+      batches = { ...batches, [to]: [...join, ...(own(batches, to) ?? [])] };
       joined.push(n);
     }
   }
@@ -497,21 +501,31 @@ function planAfter(rs: readonly PlanRecord[]): BatchPlan | undefined {
 /**
  * The review rounds batch `batch` of `task` may have (TS-07; 0.3's DD-232): `review_limits` of the latest merged record
  * that writes it, moved on with the batches by the stops merged after that record (batchPlan's `moved`: batch n + 1
- * takes the limit of the stopped batch n), a stop record that writes `batches` itself included; undefined where no record
- * gives the batch one, and nothing is judged.
+ * takes the limit of the stopped batch n), a stop record that writes `batches` itself included, but not by the stop of a
+ * batch that went on under its number; undefined where no record gives the batch one, and nothing is judged.
  */
 export function reviewLimit(plan: PlanStage, task: string, batch: number, facts?: Pick<LedgerFacts, 'merged'>): number | undefined {
   const rs = recordsOf(plan, task, facts);
   const at = rs.findLastIndex(r => r.reviewLimits !== undefined);
   if (at === -1) return undefined;
-  let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
-  // The stops under each plan since, up to the record that writes the next one: its numbers are those they had led to.
-  for (let end = at + 1; end <= rs.length; end++) {
+  /** Stopped batch → whether the batches after it moved on, by the last plan that has it and under which it stopped. */
+  const moves = new Map<number, boolean>();
+  for (let end = at + 1, from = end; end <= rs.length; end++) {
     if (end < rs.length && rs[end].batches === undefined) continue;
+    // The records under one plan, up to and with the one that writes the next: its numbers are those the stops had led to.
     const held = [...rs.slice(0, end), ...rs.slice(end, end + 1).map(r => ({ ...r, batches: undefined }))];
-    for (const n of planAfter(held)?.moved ?? []) {
-      if (held.findLastIndex(r => r.kind === 'stop' && r.batch === n) > at) limits = moveOn(limits, n, own(limits, String(n)));
+    const p = planAfter(held);
+    for (const { kind, batch: n } of held.slice(from)) {
+      if (kind === 'stop' && n !== undefined && p && own(p.batches, String(n))) moves.set(n, p.moved.includes(n));
     }
+    from = end + 1;
+  }
+  let limits: Readonly<Record<string, number | undefined>> = rs[at].reviewLimits!;
+  for (const [n, moved] of [...moves].sort((a, b) => a[0] - b[0])) {
+    // Written after a stop of the batch and without it, the limits have the numbers it led to.
+    if (own(rs[at].reviewLimits!, String(n)) === undefined && rs.slice(0, at + 1).some(r => r.kind === 'stop' && r.batch === n)) continue;
+    // One whose last record is no stop went on under its number.
+    if (moved && rs.findLast(r => batchOf(r) === n)?.kind === 'stop') limits = moveOn(limits, n, own(limits, String(n)));
   }
   return own(limits, String(batch));
 }

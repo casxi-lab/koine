@@ -18,7 +18,7 @@ const pathOf = (task: string, name: string) => `progress/history/koine/2026-12-2
 
 const claim = (verb: string, task: string, kind: string, name: string, values: Record<string, unknown> = {}, more: Record<string, unknown> = {}) =>
   event(`claim.${verb}`, task, { claim: kind, record: pathOf(task, name), values, ...more });
-const confirmed = (task: string, kind: string, name: string, values: Record<string, unknown> = {}) => claim('confirm', task, kind, name, values, { commit: SHA });
+export const confirmed = (task: string, kind: string, name: string, values: Record<string, unknown> = {}) => claim('confirm', task, kind, name, values, { commit: SHA });
 const start = (task: string) => confirmed(task, 'start', 'start');
 const ticked = (task: string, name: string, ...keys: string[]) => confirmed(task, 'checked', name, { criteria_checked: keys });
 const opening = (task: string, batch: number, agents?: Record<string, number>) => event('batch.open', task, { batch, criteria: [], ...(agents ? { agents } : {}) });
@@ -89,10 +89,12 @@ const ROWS: Record<string, Row> = {
   T16: { title: '取消了', criteria: ['一条。'], cancelled: true },
   // Batch 1 was stopped and the task went on: what the batch left moved to batch 2, which can be opened; its last batch says how many agents it had.
   T17: {
-    title: '停过一次', criteria: ['第一条；其余略', '第二条', '第三条'],
+    title: '停过一次', criteria: ['第一条；其余略', '第二条', '第三条'], budget: 'M，≤5 PR（[计划变更](../progress/history/koine/x.md)，原来 ≤3 PR）；评审级 2',
     records: { start: { batchPlan: { 1: ['D1', 'D2'], 2: ['D3'] } }, stop1: { batch: 1, checked: ['D1'], budgetUsed: 1 } },
     events: t => [start(t), opening(t, 1, { writers: 2, reviewers: 1, verifiers: 1 }), ticked(t, 'stop1', 'D1'), event('task.stop', t, { rule: 1, record: pathOf(t, 'stop1'), until: '负责人决定' }), event('task.resume', t, { basis: 'OD-D01' })],
   },
+  // One batch and one record, which is not merged: its start stays claimed until then (ADR-0083).
+  T18: { title: '单份记录', criteria: ['一条。', '两条。'], budget: 'S，≤1 PR', events: t => [claim('propose', t, 'start', 'single'), opening(t, 1), step(t, 1, 'verifying', { round: 1, edge: 'back' })] },
 };
 export const T = (n: number): string => `${X}/T${String(n).padStart(2, '0')}`;
 /** Outside krepi's three active slots. */

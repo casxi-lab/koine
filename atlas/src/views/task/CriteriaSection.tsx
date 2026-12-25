@@ -432,7 +432,7 @@ function CriterionItem({ row: r, emphasise }: { row: CriterionRow; emphasise: bo
             <span className={cn('font-medium', emphasise ? 'text-ink-1' : 'text-ink-2')}>{emphasise ? '待勾选' : '未勾选'}</span>
           )}
           {c.ledger && <LedgerState c={c} />}
-          {r.live && c.ledger?.reason && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]" data-testid="criterion-reason">驳回的原因：{c.ledger.reason}</span>}
+          {r.live && c.ledger?.state === 'rejected' && <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]" data-testid="criterion-reason">驳回的原因{c.ledger.reason ? `：${c.ledger.reason}` : '没有读到'}</span>}
           {checked?.record && <RecordChip id={checked.record} />}
           {checked?.prs.map(p => (
             <EntityChip key={p} id={p} size="sm" showTitle={false} />

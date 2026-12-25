@@ -9,12 +9,13 @@ import type { StepKind } from '../../shared/ledger/next.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { Core } from '../../shared/model.ts';
-import type { Source } from '../../src/board/board.ts';
+import { board, type Source } from '../../src/board/board.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { firstSentence, taskBoard, type CriterionLive, type Progress, type TaskBoard } from '../../src/board/task.ts';
 import { buildAtlas, type Atlas } from '../../src/data/atlas.ts';
 import { event, spec, timeAt } from '../fixtures/board/sample.ts';
-import { OUTSIDE, T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import { confirmed, OUTSIDE, T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import type { EventDraft } from '../lib/ledger-branch.ts';
 
 const atlas = buildAtlas(taskCore);
 const live = taskLive();
@@ -74,8 +75,28 @@ describe('进度', () => {
   it('writes the round and its limit, or that none is written, and whether the reviewers are at it', () => {
     expect(progressOf(T(0)).review).toBe('第 2 轮 / 至多 3 轮，审查在跑');
     expect(progressOf(T(8)).review).toBe('第 1 轮 / 没有写上限，审查已交回');
+    expect(progressOf(T(18)).review).toBe('第 1 轮 / 没有写上限，核对已交回');
     expect(progressOf(T(2)).review).toBe('还没有审查 / 没有写上限');
     expect(progressOf(T(11)).review).toBe('第 3 轮 / 至多 2 轮');
+  });
+
+  it('says beside the phase that the review is past its limit, on the overview too, until it is over', () => {
+    const phase = (...more: EventDraft[]) => {
+      const l = taskLive({}, more);
+      const { phase: text, at } = board(atlas, l).projects.get('koine')!.rows!.find(r => r.task === T(11))!;
+      expect(progressOf(T(11), l).state).toBe(text);
+      return [text, at];
+    };
+    const to = (name: string) => event('batch.phase', T(11), { batch: 1, phase: name });
+    expect(phase()).toEqual(['第 3 轮审查，超过上限', 'review']);
+    expect(phase(to('fixing'))).toEqual(['改正中，超过上限', 'fixing']);
+    expect(phase(to('fixing'), to('ready'))).toEqual(['可以合并', 'ready']);
+    expect(progressOf(T(0)).state).toBe('第 2 轮审查');
+  });
+
+  it('waits for the session once the reviewers or the verifiers have answered', () => {
+    expect([T(0), T(8), T(18)].map(id => progressOf(id).whom!.waits)).toEqual(['审查代理', '会话', '会话']);
+    expect(boardOf(T(8)).next.text).toBe('等第 1 批做完：第 1 轮审查，在等会话');
   });
 
   it('has no strip without a batch going on, and says where the last one ended', () => {
@@ -90,7 +111,7 @@ describe('进度', () => {
 
   it('has the pull requests of the row with their checks, or why there is none', () => {
     expect(progressOf(T(0)).pulls!.list.map(l => [l.label, l.ci.text])).toEqual([['koine#1850', 'CI 没过：vitest']]);
-    expect(progressOf(T(1)).pulls).toEqual({ list: [], none: '没有对上 PR' });
+    expect(progressOf(T(1)).pulls).toEqual({ list: [], none: '没找到对应的 PR' });
     expect(progressOf(T(0), { ...live, topics: {} }).pulls).toEqual({ list: [], none: 'PR 与 CI 还没有接上' });
     expect(progressOf(T(0), { ...live, topics: { github: { state: 'unusable' } } }).pulls).toEqual({ list: [], none: 'PR 与 CI 现在读不到' });
   });
@@ -101,6 +122,15 @@ describe('进度', () => {
     // Those of the batch before are not this one's.
     const next = taskLive({}, [event('batch.open', T(0), { batch: 3, criteria: [] })]);
     expect(progressOf(T(0), next).notices).toEqual([]);
+    expect(progressOf(T(0)).noticesCut).toBeUndefined();
+  });
+
+  it('has the notices on its open pull requests also without the event, and says that others may be missing', () => {
+    const l = taskLive({}, [event('notice.send', T(0), { to: ['krepi'], about: 'koine#1850', kind: 'shared-page' })]);
+    const { notices, noticesCut } = progressOf(T(0), { ...l, recent: null });
+    expect(notices).toEqual([{ about: 'koine#1850', acked: 0, of: 1, source: { ledger: { seq: l.projection!.seq } } }]);
+    expect(noticesCut).toBe(true);
+    expect(progressOf(T(9), { ...l, recent: null }).noticesCut).toBeUndefined(); // no batch in flight
   });
 });
 
@@ -144,11 +174,51 @@ describe('the criteria', () => {
     expect(progressOf(T(15)).criteria).toMatchObject({ list: [], note: '1 条判据都已生效' });
   });
 
+  it('of a task with a single record are all of them: it has one batch', () => {
+    const { title, criteria } = progressOf(T(18));
+    expect([title, criteria.title, criteria.list.map(c => c.key), criteria.note]).toEqual(['第 1 批', '本批判据', ['D1', 'D2'], undefined]);
+  });
+
   it('are cut to the first sentence outside parentheses and code', () => {
     expect(firstSentence('阶段条有 8 个节点（开批；实现）。每个都有时刻。')).toBe('阶段条有 8 个节点（开批；实现）');
     expect(firstSentence('写 `a；b`；再写')).toBe('写 `a；b`');
     expect(firstSentence('一行<br>两行')).toBe('一行');
     expect(firstSentence('没有句号')).toBe('没有句号');
+  });
+});
+
+describe('a record that is merged and not in the bundle yet', () => {
+  const opened = (id: string, batch: number, ...criteria: string[]) => event('batch.open', id, { batch, criteria });
+  const line = (b: TaskBoard, key: string) => b.next.conditions.find(c => c.key === key)!.text;
+
+  it('the start record: the criteria are those the batch was opened with, and no limit is said to be missing', () => {
+    const l = taskLive({}, [confirmed(T(14), 'start', 'start'), opened(T(14), 1, 'D1')]);
+    const b = boardOf(T(14), l), { criteria, review } = b.progress!;
+    expect([criteria.list.map(c => c.key), criteria.note, criteria.source]).toEqual([['D1'], '照开批时写的：开工记录已合并，这里的数据还没有它', { ledger: { seq: l.projection!.seq } }]);
+    expect([review, line(b, 'rounds')]).toEqual(['还没有审查 / 上限还没有读到', '第 1 批的审查，上限还没有读到']);
+    // Without the opening either, there is nothing to list.
+    expect(progressOf(T(14), { ...l, recent: null }).criteria).toMatchObject({ list: [], note: '开工记录已合并，这里的数据还没有它' });
+  });
+
+  it('that of the batch before: what it used and ticked is not counted, and the plan may have changed', () => {
+    const l = taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] }), opened(T(0), 3, 'D4', 'D5')]);
+    const b = boardOf(T(0), l), late = '第 2 批的记录已合并，这里的数据还没有它';
+    expect([b.progress!.criteria.list.map(c => c.key), b.progress!.criteria.note]).toEqual([['D4', 'D5'], `照开批时写的：${late}`]);
+    expect(line(b, 'budget')).toBe('预算有余：≤4 个 atlas/ 的 PR，用了 1（没有算第 2 批的记录，这里的数据还没有它）');
+    expect(line(b, 'checks')).toBe('没有连续两批不勾判据（没有算第 2 批的记录）');
+    expect(line(b, 'record')).toBe('第 3 批还没有做完');
+    expect(progressOf(T(0), { ...l, recent: null }).criteria).toMatchObject({ list: [{ key: 'D5' }], note: `${late}，勾哪几条可能有变` });
+  });
+
+  it('that of the batch itself: the batch is over, and nobody is waited for', () => {
+    const b = boardOf(T(0), taskLive({}, [confirmed(T(0), 'checked', 'batch2', { criteria_checked: ['D3'] })])), { progress: p, next } = b;
+    expect([p!.title, p!.state, p!.nodes, p!.whom, p!.notices]).toEqual(['第 2 批，共 4 批', '第 2 批的记录已合并，等数据更新', [], undefined, []]);
+    const late = '第 2 批的记录已合并，这里的数据还没有它';
+    expect([next.kind, next.text, next.why]).toEqual(['in-flight', `等数据更新：${late}`, late]);
+    expect(line(b, 'budget')).toContain('用了 1（没有算第 2 批的记录');
+    // A decision record that ticks a criterion does not end the batch.
+    const during = taskLive({}, [confirmed(T(0), 'checked', 'decision', { criteria_checked: ['D3'] })]);
+    expect(progressOf(T(0), during).state).toBe('第 2 轮审查');
   });
 });
 
@@ -164,12 +234,12 @@ describe('下一步', () => {
     ['unblock', 'krepi/0.1/F00/T03', null, '停下了，等你处置，直到负责人决定', '停下了，等你处置，直到负责人决定'],
     ['in-flight', T(0), null, '等第 2 批做完：第 2 轮审查，在等审查代理', '第 2 批还没有做完'],
     ['in-flight', T(5), null, '等第 1 批做完：等你批准', '第 1 批还没有做完'],
-    ['in-flight', T(14), null, '等台账确认：开工', '台账还没有确认：开工'],
+    ['in-flight', T(14), null, '等开工记录合并', '开工记录还没有合并'],
     ['write-stop', T(9), 'write-stop', '写停止记录：预算用完了（用了 1，上限 1），还有判据没有勾'],
     ['write-stop', T(10), 'write-stop', '写停止记录：连续两批没有勾判据'],
     ['write-stop', T(11), 'write-stop', '写停止记录：第 1 批到了第 3 轮审查，超过上限 2 轮'],
-    ['not-runnable', 'koine/0.4/A01/T03', null, '还不能开工：排第 8，前置 A00/T02 还没有关闭', '前置 A00/T02 还没有关闭'],
-    ['not-runnable', OUTSIDE, null, '还不能开工：排第 4，活动位 3 个都占着', '不在活动位上：排第 4，活动位 3 个'],
+    ['not-runnable', 'koine/0.4/A01/T03', null, '还不能开工：队列第 8 个，前置 A00/T02 还没有关闭', '前置 A00/T02 还没有关闭'],
+    ['not-runnable', OUTSIDE, null, '还不能开工：能做的任务里排第 4，活动位 3 个都占着', '不在活动位上：能做的任务里排第 4，活动位 3 个'],
     ['start', 'koine/0.4/A01/T00', 'start', '可以开工：在活动位上，前置都已关闭'],
     ['open-batch', T(17), 'open-batch', '开第 2 批：D2'],
     ['close', 'koine/0.4/A00/T01', 'close', '可以关闭：1 条判据都已生效'],
@@ -213,6 +283,10 @@ describe('下一步', () => {
     expect(next.brief).toContain(`\`台账#${live.projection!.seq}\`、\`koine@111111111\``);
   });
 
+  it('has the cap of the budget alone, without what stands in parentheses after it', () => {
+    expect(boardOf(T(17)).next.conditions.find(c => c.key === 'budget')!.text).toBe('预算有余：≤5 PR，用了 1');
+  });
+
   it('names whom a task waits for by the ledger alone, also beside a wait that does not hold the step up', () => {
     const free = boardOf('koine/0.4/A01/T02').next.conditions.find(c => c.key === 'free')!;
     expect(free).toMatchObject({ holds: true, text: '在等 CI（koine#1842），直到 CI 结果；不挡这一步' });
@@ -225,11 +299,13 @@ it('every part names where it is from: an event of the ledger or a line of the p
     const b = taskBoard(atlas, live, t.id);
     if (!b) continue;
     const { progress: p, next } = b;
-    const sources = [next.source, ...next.conditions.map(c => c.source), ...(p ? [p.source, p.criteria.source, ...p.notices.map(n => n.source)] : [])];
+    const sources = [next.source, ...next.conditions.map(c => c.source), ...(p ? [p.source, p.criteria.source, ...(p.criteria.states ? [p.criteria.states] : []), ...p.notices.map(n => n.source)] : [])];
     expect(sources.every(named), t.id).toBe(true);
   }
   // What a record writes is from the record, a fact of the ledger from its last event.
-  const { conditions } = boardOf(T(0)).next;
+  const { next: { conditions }, progress } = boardOf(T(0));
+  expect(progress!.criteria.source.src!.path).toBe('progress/history/koine/2026-12-24-x00-t00-start.md');
+  expect(progress!.criteria.states).toEqual({ ledger: { seq: live.recent!.events.findLast(e => e.subject === T(0) && e.type === 'claim.propose')!.seq } });
   expect(conditions.find(c => c.key === 'budget')!.source.src!.path).toBe('progress/history/koine/2026-12-24-x00-t00-batch1.md');
   const { seq } = live.recent!.events.findLast(e => e.subject === T(0) && e.type === 'batch.phase')!;
   expect(conditions.find(c => c.key === 'record')!.source).toEqual({ ledger: { seq } });

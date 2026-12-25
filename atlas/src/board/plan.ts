@@ -29,12 +29,16 @@ function read(atlas: Atlas, project: ProjectId, stage: string): PlanStage {
   return {
     project, stage, tasks,
     records: own.filter(r => r.task?.startsWith(`${project}/${stage}/`)).sort(merged).map(record),
-    ...(own.some(r => r.recordKind === 'checkpoint' && r.tag?.endsWith(`@v${stage}.0`)) ? { closed: true } : {}),
+    ...(own.some(r => passesGate(r, project, stage)) ? { closed: true } : {}),
   };
 }
 
+/** The checkpoint record of a stage's own tag: its gate was passed. */
+export const passesGate = (r: HistoryRecord, project: ProjectId, stage: string): boolean =>
+  r.fromFrontMatter && r.dir === project && r.recordKind === 'checkpoint' && !!r.tag?.endsWith(`@v${stage}.0`);
+
 /** The order the records merged; of those one pull request added, the start record first, then by batch. */
-function merged(a: HistoryRecord, b: HistoryRecord): number {
+export function merged(a: HistoryRecord, b: HistoryRecord): number {
   const start = (r: HistoryRecord) => (r.recordKind === 'start' ? 0 : 1);
   return Date.parse(a.addedAt ?? '') - Date.parse(b.addedAt ?? '') || (a.day ?? '').localeCompare(b.day ?? '')
     || start(a) - start(b) || (a.batch ?? 0) - (b.batch ?? 0) || (a.id < b.id ? -1 : 1);
