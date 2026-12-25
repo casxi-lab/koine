@@ -48,7 +48,7 @@ K19-46	kosmo 对 19 条的答复	262	请不要拿它或 `format_decimal` 去写�
 K19-47	kosmo 对 19 条的答复	279	哪一版的区域属于另一个进程：照计划在 0.5。	改	docs/requirements/kosmo.md:804	Graphs in documents：now called 0.5. By the present plan, it can move at most to the version with the coordinat	-
 K19-48	kosmo 对 19 条的答复	294	若确实要在模板面板里列自己的条目，请在带坐标平面的那一版实例化之前写明要哪几条，再交负责人定。	归别处	-	-	要不要列，最晚在 kosmo 带坐标平面的一版实例化之前定，随 WD-27 记；页上没有这一问
 KY-1	kosmo 转来的 kyklo 意见	3	同意 15 度以上只留 30、45、90 与 90 的倍数，你们定了就照你们的。	改	docs/requirements/kosmo.md:331	Ticks, scale and grid：from 15 degrees on only steps of 15, 30, 45 and the multiples of 90	-
-KY-2	kosmo 转来的 kyklo 意见	4	2. 窗口上限里“宽与较大边界之比不小于 2^-34”：会挡住 kyklo 写定的一个检查（坐标 10^12、窗口宽 1/1000，比值是 10^-15）。	改	docs/requirements/kosmo.md:247	Setting the window directly：A window of width $\tfrac1{1000}$ at $10^{12}$ is within them	-
+KY-2	kosmo 转来的 kyklo 意见	4	2. 窗口上限里“宽与较大边界之比不小于 2^-34”：会挡住 kyklo 写定的一个检查（坐标 10^12、窗口宽 1/1000，比值是 10^-15）。	改	docs/requirements/kosmo.md:247	Setting the window directly：A window of width $\\tfrac1{1000}$ at $10^{12}$ is within them	-
 X7-01	kalyx 对 kalyx-7 的答复	15	1. 一般的二元极限不做。	改	docs/requirements/kalyx.md:529	Surfaces：kalyx does not compute such limits in general and will mostly answer	-
 X7-02	kalyx 对 kalyx-7 的答复	81	“粗图逐列换成细图”是两次请求，逐位相同要锚点、要求的误差、设置与选项都相同；	改	docs/requirements/kalyx.md:507	Curves：The coarse and the fine picture are two requests	-
 X7-03	kalyx 对 kalyx-7 的答复	20	6. 右端含时间的方程组不进相轨迹入口；	改	docs/requirements/kalyx.md:538	Differential equations：The entry for phase portraits does not accept such a system	-
@@ -60,7 +60,7 @@ X7-08	kalyx 对 kalyx-7 的答复	30	收不收由 0.7 实例化定，之前请�
 X7-09	kalyx 对 kalyx-7 的答复	34	请写成每个顶点两格：该点的值（有值、没有值、未知）；	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：Each vertex of this line has two entries, each with a grade	-
 X7-10	kalyx 对 kalyx-7 的答复	35	第三个例子不合适。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：has no value and tends to plus infinity	-
 X7-11	kalyx 对 kalyx-7 的答复	36	“无界”要分正负。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：(finite, plus infinity, minus infinity, proved not to exist, or not found)	-
-X7-12	kalyx 对 kalyx-7 的答复	37	高度只对顶点所代表的精确点成立，不管两个顶点之间的弦：弦长 0.02 时， $\sqrt{1-x^2-y^2}$ 在弦的中点约是 0.01，不是 0。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：The entries hold at the exact point of the vertex, not along the chord between two vertice	-
+X7-12	kalyx 对 kalyx-7 的答复	37	高度只对顶点所代表的精确点成立，不管两个顶点之间的弦：弦长 0.02 时， $\\sqrt{1-x^2-y^2}$ 在弦的中点约是 0.01，不是 0。	改	docs/requirements/kalyx.md:496	Four points that decide whether a picture is right：The entries hold at the exact point of the vertex, not along the chord between two vertice	-
 X7-13	kalyx 对 kalyx-7 的答复	43	图上“没有判定”的地方，读数写“判不了”，不要拿 `approx` 的值当读数。	改	docs/requirements/kalyx.md:484	For every result：decided* where the graph is undecided	-
 X7-14	kalyx 对 kalyx-7 的答复	43	“把点代入式子一次”那条退法有同样的问题。	改	docs/requirements/kalyx.md:484	For every result：In neither case does it show the value of the complex evaluation	-
 X7-15	kalyx 对 kalyx-7 的答复	44	按这条规则， $x<0$ 时 `rootn(x, 3)` 没有定义，因为主根不是实数；	改	docs/requirements/kalyx.md:487	For every result：its graph has only the right half	-
@@ -141,18 +141,18 @@ X5-18	kalyx 对绘图数据格式的答复	49	658–659 “lie above or below `y
 X5-19	kalyx 对绘图数据格式的答复	50	361 “too large”	改	docs/requirements/plot-data.md:462	Coordinate：The number is then greater than the largest `f32` number	-
 X5-20	kalyx 对绘图数据格式的答复	51	832–834 三种停止原因	改	docs/requirements/plot-data.md:1086	`trajectory`：the start is proved to be an equilibrium	-
 X5-21	kalyx 对绘图数据格式的答复	52	640–657 内范围，`resolved`	改	docs/requirements/plot-data.md:872	`envelopes`：each at a point proved to lie in the column and with a proved error	-
-X5-22	kalyx 对绘图数据格式的答复	53	$(x-x)+x^2+y^2\le1$ 有 340 个叶单元，写出的随块的大小是 256、268 或 292（KX-10）	改	docs/requirements/plot-data.md:289	`final`：Tiles count as the leaves of the subdivision, before equal ones are joined	-
+X5-22	kalyx 对绘图数据格式的答复	53	$(x-x)+x^2+y^2\\le1$ 有 340 个叶单元，写出的随块的大小是 256、268 或 292（KX-10）	改	docs/requirements/plot-data.md:289	`final`：Tiles count as the leaves of the subdivision, before equal ones are joined	-
 X5-23	kalyx 对绘图数据格式的答复	54	242 作业的 `complete`	改	docs/requirements/plot-data.md:254	`final`：It says that the job did not stop early, not that everything was decided	-
 X5-24	kalyx 对绘图数据格式的答复	55	907、915–922	改	docs/requirements/plot-data.md:1173	`analysis`：of the curve that `from` and `to` are about	-
 X5-s01	kalyx 对绘图数据格式的答复	59	246 同理，并加 “or a fixed bound of kalyx”。	改	docs/requirements/plot-data.md:256	`final`：the next part would have exceeded `max_samples`	-
-X5-s02	kalyx 对绘图数据格式的答复	60	388：按参数时，`exact` 写参数本身（ $\frac\pi2$ ），不写它占范围的几分之几。	改	docs/requirements/plot-data.md:490	Place：in a coverage by parameter, the parameter itself, such as $\tfrac{\pi}{2}$	-
-X5-s03	kalyx 对绘图数据格式的答复	61	419：`outside_domain` 是没有值（ $\ln0$ ），`not_real` 是值不是实数（ $\sqrt{-1}$ ）。	改	docs/requirements/plot-data.md:532	`points`：`outside_domain` says that there is no value, as for $\ln 0$	-
+X5-s02	kalyx 对绘图数据格式的答复	60	388：按参数时，`exact` 写参数本身（ $\\frac\\pi2$ ），不写它占范围的几分之几。	改	docs/requirements/plot-data.md:490	Place：in a coverage by parameter, the parameter itself, such as $\\tfrac{\\pi}{2}$	-
+X5-s03	kalyx 对绘图数据格式的答复	61	419：`outside_domain` 是没有值（ $\\ln0$ ），`not_real` 是值不是实数（ $\\sqrt{-1}$ ）。	改	docs/requirements/plot-data.md:532	`points`：`outside_domain` says that there is no value, as for $\\ln 0$	-
 X5-s04	kalyx 对绘图数据格式的答复	62	数值证据是 `not_proved`。	改	docs/requirements/plot-data.md:587	`segments`：Numerical evidence, no evidence, and any kind of evidence that the sender does not know ar	-
 X5-s05	kalyx 对绘图数据格式的答复	63	474–476： `x_error` 与 `s_error` 总是已证的；	改	docs/requirements/plot-data.md:611	`segments`：in the same units and rounded up, and they are always proved	-
 X5-s06	kalyx 对绘图数据格式的答复	64	516–523：证据改变处的公共样本，`x_error` 请取 0；	改	docs/requirements/plot-data.md:637	`segments`：which the sender writes with the position error 0	-
 X5-s07	kalyx 对绘图数据格式的答复	65	`domain` 的边也算 `range`。	改	docs/requirements/plot-data.md:629	`segments`：the window or the range of the parameter ends here, or, for `planar`, `domain`	-
-X5-s08	kalyx 对绘图数据格式的答复	66	687：整块已证成立的方程写 `inside`，例如 $\lvert x\rvert=x$。	改	docs/requirements/plot-data.md:917	`region`：also when it is an equation, such as $\lvert x\rvert=x$	-
-X5-s09	kalyx 对绘图数据格式的答复	67	`degenerate` 是叉积已证为 0；	改	docs/requirements/plot-data.md:959	`mesh`：a positive multiple of $(-f_x,-f_y,1)$ or of $r_u\times r_v$	-
+X5-s08	kalyx 对绘图数据格式的答复	66	687：整块已证成立的方程写 `inside`，例如 $\\lvert x\\rvert=x$。	改	docs/requirements/plot-data.md:917	`region`：also when it is an equation, such as $\\lvert x\\rvert=x$	-
+X5-s09	kalyx 对绘图数据格式的答复	67	`degenerate` 是叉积已证为 0；	改	docs/requirements/plot-data.md:959	`mesh`：a positive multiple of $(-f_x,-f_y,1)$ or of $r_u\\times r_v$	-
 X5-s10	kalyx 对绘图数据格式的答复	68	721、789：`too_large` 也包括误差写不进 `f32` 的数，例如 $10^{60}$，与第 19 行相同。	改	docs/requirements/plot-data.md:955	`mesh`：or its error for an `f32`, as for $10^{60}$	-
 X5-s11	kalyx 对绘图数据格式的答复	69	839 加 “or to itself”。	改	docs/requirements/plot-data.md:1096	`trajectory`：except that `at_equilibrium`, which is proved, comes before `near_equilibrium`	-
 X5-s12	kalyx 对绘图数据格式的答复	70	894 加：“For `estimated`, `within` is the value with its estimated error; it need not cont……	改	docs/requirements/plot-data.md:1160	`analysis`：the value with its estimated error, which need not contain the exact value	-
