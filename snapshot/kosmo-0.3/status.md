@@ -12,7 +12,7 @@
 | kosmo/0.3/F02 | IN PROGRESS | NOT RUN | kosmo/0.3/F02；6 个任务；T00–T03、T05 COMPLETE；T04 IN PROGRESS |
 | kosmo/0.3/F03 | IN PROGRESS | NOT RUN | kosmo/0.3/F03；3 个任务；T00 COMPLETE |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | kosmo/0.3/F04；1 个任务 |
-| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | kosmo/0.3/F05；2 个任务；T00 IN PROGRESS |
+| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | kosmo/0.3/F05；2 个任务；T00 COMPLETE |
 | kosmo/0.3/F06 | PLANNED | NOT RUN | kosmo/0.3/F06；3 个任务 |
 | kosmo/0.3/F07 | PLANNED | NOT RUN | kosmo/0.3/F07；5 个任务 |
 | kosmo/0.3/F08 | IN PROGRESS | NOT RUN | kosmo/0.3/F08；3 个任务；T00、T02 COMPLETE |
@@ -40,7 +40,7 @@
 | kosmo/0.3/F03/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
-| kosmo/0.3/F05/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 4（recording）；[2026-12-24-f05-t00-batch3](../../progress/history/kosmo/2026-12-24-f05-t00-batch3.md) |
+| kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
 | kosmo/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
