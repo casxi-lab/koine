@@ -14,7 +14,7 @@
 | kyto/0.2/E04 | PLANNED | NOT RUN | kyto/0.2/E04；5 个任务 |
 | kyto/0.2/E05 | PLANNED | NOT RUN | kyto/0.2/E05；5 个任务 |
 | kyto/0.2/H00 | IN PROGRESS | NOT RUN | kyto/0.2/H00；4 个任务；T00 IN PROGRESS |
-| kyto/0.2/H01 | IN PROGRESS | NOT RUN | kyto/0.2/H01；3 个任务；T00 IN PROGRESS |
+| kyto/0.2/H01 | IN PROGRESS | NOT RUN | kyto/0.2/H01；3 个任务；T00 COMPLETE |
 | kyto/0.2/H02 | PLANNED | NOT RUN | kyto/0.2/H02；4 个任务 |
 | kyto/0.2/M00 | PLANNED | NOT RUN | kyto/0.2/M00；4 个任务 |
 
@@ -50,7 +50,7 @@
 | kyto/0.2/H00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H00/T03 | PLANNED | NOT RUN | 未开工 |
-| kyto/0.2/H01/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 5（recording）；[2026-12-24-h01-t00-batch4](../../progress/history/kyto/2026-12-24-h01-t00-batch4.md) |
+| kyto/0.2/H01/T00 | COMPLETE | PASS | D1–D5 勾选；批 5；[2026-12-25-h01-t00-close](../../progress/history/kyto/2026-12-25-h01-t00-close.md) |
 | kyto/0.2/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | kyto/0.2/H02/T00 | PLANNED | NOT RUN | 未开工 |
