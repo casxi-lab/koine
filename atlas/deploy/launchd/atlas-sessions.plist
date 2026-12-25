@@ -3,7 +3,7 @@
 <!-- TEMPLATE, not installed. Keeps the collector of the sessions running while logged in (deploy/README.md, Collector),
      at Nice 5, started again at most once a minute. Not under the background policy (ProcessType Background,
      LowPriorityIO), for the reason in atlas-pusher.plist: while memory is tight its commands would run into their time
-     limits. What it may take of the processor it limits itself.
+     limits. What these may take of the processor it limits itself.
      Replace @REPO@ (the atlas/ directory of this checkout), @PYTHON@ (python3 3.11+), @CONFIG@ (its config, a file only
      its owner can read) and @HOME@, copy it to ~/Library/LaunchAgents/atlas-sessions.plist, then
        launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-sessions.plist

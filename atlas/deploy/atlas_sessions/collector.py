@@ -46,6 +46,7 @@ USAGE_EVERY = 60
 SHARE = 0.10
 ANSWER = 10  # seconds an account's command is given
 SOON = 5  # seconds the others are given
+FRESH = 300  # seconds after which a reading is not sent any more: the Mac has slept
 CRITICAL = 4  # of the memory pressure's 1, 2 and 4
 SYSCTL = "/usr/sbin/sysctl"
 MOST = 200  # sessions in a report
@@ -123,6 +124,12 @@ def log_line(message):
     print(f"{sources.utc(time.time())} {message}", file=sys.stderr, flush=True)
 
 
+def clock():
+    """A clock that never goes back and goes on while the Mac sleeps, unlike time.monotonic there: what was read before
+    would pass for new after it."""
+    return time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
 def run(args, timeout, env=None):
     """(the exit code, None at the time limit and 127 when there was no command to run; the output; the seconds of the
     processor it took) of a command in a process group of its own, which is killed as a whole at the limit. It runs
@@ -195,7 +202,7 @@ class Account(Source):
 class Collector:
     """`run`, `put`, `token`, `now` (the time of day) and `clock` (which never goes back) are given by the tests."""
 
-    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=time.monotonic, log=log_line):
+    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=clock, log=log_line):
         self.config = config
         self.run = run
         self.put = put
@@ -212,7 +219,8 @@ class Collector:
         self.slow = False
         self._rest = float("-inf")  # no command before this
         self._usage_at = None
-        self._failing = set()  # what the log has been told of
+        self._usage_read = False  # whether the last time went well
+        self._failing = {}  # what the log has been told of, and why it fails
         self._held_token = None
         self._accepted = None  # the last report the server took, and when it was sent
         self._sent = None
@@ -231,7 +239,7 @@ class Collector:
         source = min(self._sources(), key=lambda s: s.due(self.slow))
         if self.clock() >= max(self._rest, source.due(self.slow)):
             self.read(source)
-        if all(s.begun is not None for s in self._sources()):
+        if all(s.begun is not None and self.clock() - s.begun < FRESH for s in self._sources()):
             self._upload()
 
     def read_all(self):
@@ -261,13 +269,13 @@ class Collector:
         return code, out
 
     def _tell(self, what, why):
-        """One line when `what` begins to fail (`why` it does) and one when it no longer does (None)."""
-        if why is not None and what not in self._failing:
-            self._failing.add(what)
-            self.log(f"{what}: {why}")
-        elif why is None and what in self._failing:
-            self._failing.remove(what)
-            self.log(f"{what}: works again")
+        """One line when `what` begins to fail, or fails for another reason (`why`), and one when it no longer does
+        (None)."""
+        before = self._failing.pop(what, None)
+        if why is not None:
+            self._failing[what] = why
+        if why != before:
+            self.log(f"{what}: {why or 'works again'}")
 
     # what is read
 
@@ -281,8 +289,10 @@ class Collector:
         why = _fault(code, ANSWER)
         if why is None:
             try:
-                account.sessions, account.seen = sources.sessions(out, account.name, account.directory, account.seen,
-                                                                  self.mask, self.now())
+                account.sessions, account.seen, partly = sources.sessions(
+                    out, account.name, account.directory, account.seen, self.mask, self.now())
+                self._tell(f"some sessions of {account.name}",
+                           "no id, or a status that is not known" if partly else None)
             except sources.ODD:
                 why = "the answer is no list of sessions"
         self._tell(account.name, why)
@@ -306,11 +316,17 @@ class Collector:
     def read_usage(self):
         self._usage_at = self.clock()
         names = {a.name: os.path.basename(a.directory) for a in self.accounts}
-        why = None
+        why, before = None, self._usage_read
         try:
             found = sources.usage(self.config.usage, names.values(), self.now()) if self.config.usage else {}
+            self._usage_read = True
         except sqlite3.Error as e:
-            found, why = dict.fromkeys(names.values(), sources.no_usage("unreadable")), type(e).__name__
+            self._usage_read = False
+            if before:  # claude-usage was at it, most likely: once more, and the last reading has its time with it
+                self._usage_at += SOON - USAGE_EVERY
+                return
+            found = dict.fromkeys(names.values(), sources.no_usage("unreadable"))
+            why = getattr(e, "sqlite_errorname", type(e).__name__)
         for account in self.accounts:
             account.usage = found.get(names[account.name], sources.no_usage("none"))
         self._tell("the usage", why)
@@ -318,12 +334,15 @@ class Collector:
     # the report
 
     def report(self):
-        """All that is reported, but for the time."""
-        sessions = [s for a in self.accounts for s in a.sessions or ()]
+        """All that is reported, but for the time. An account whose sessions are not all in it is `failed`."""
+        accounts, sessions = [], []
+        for a in self.accounts:
+            sessions += a.sessions or ()
+            read = a.sessions is not None and len(sessions) <= MOST
+            accounts.append({"name": a.name, "read": "ok" if read else "failed", **a.usage})
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
         return {"v": 1,
-                "accounts": [{"name": a.name, "read": "failed" if a.sessions is None else "ok", **a.usage}
-                             for a in self.accounts],
+                "accounts": accounts,
                 "sessions": sessions[:MOST],
                 "heavy": self.heavy,
                 "questions": []}

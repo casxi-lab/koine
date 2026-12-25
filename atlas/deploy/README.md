@@ -147,12 +147,13 @@ the limit.
 
 **Sessions (8081).** `PUT /api/sessions` with the same token, not the ledger's: a report of the
 [collector](#collector), published as the topic `sessions`. It is held in memory only, and no answer and no log line
-repeats a value of it: a session's name or a question may tell of a private repository.
+repeats a value of it: a session's name or a question may tell of a private repository. It is no contact for the topic
+`mac`, which says whether the agent and the pusher reach the server.
 
 | Request | Answer |
 |---|---|
 | a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
-| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
+| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, however it is written; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
 | no `Content-Length` or chunked | `411` |
@@ -1013,7 +1014,7 @@ deployment is recorded, not here.
    `mac` is `online` within a minute or two of the start. The number is that of our open pull requests in the
    repositories of `--hooks-repos`; push to one of them, and the overview shows its checks running without a reload.
    With the agent and the pusher stopped, `mac` turns `offline` after five minutes, and the overview says so at its top.
-23. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
+24. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
 
    1. The image with `atlas_server/sessions.py` (item 1). No new setting and no new secret; the topic is `unknown`.
    2. One more route on the internal name only, type Exact, `PUT /api/sessions` to port 8081, beside that of
@@ -1036,8 +1037,7 @@ deployment is recorded, not here.
    ```
 
    To take it out: `launchctl bootout gui/$(id -u)/atlas-sessions`, then remove the plist, the config and its `state` directory; the
-   topic says `silent` after 90 seconds. Nothing else needs it. Its reports are contacts for `mac` too, so that turns
-   `offline` (item 22) only with the collector stopped as well.
+   topic says `silent` after 90 seconds. Nothing else needs it.
 
 The writing tool (`npm run -s ledger:write`, [../README.md](../README.md#the-writing-tool)) reads
 the socket's peer right after it connects and sends nothing unless the peer runs as the agent's user
@@ -1182,23 +1182,28 @@ pusher's.
 |---|---|---|
 | an account's sessions | `claude agents --json` with `CLAUDE_CONFIG_DIR` (without it for `~/.claude`), 10 seconds at most | when a file of `<dir>/sessions/` or a `<dir>/jobs/*/state.json` has another modification time, looked at every second; 4 seconds after the last reading at the earliest; every 60 seconds without a change |
 | the link to a session, and since when it is in its state | `bridgeSessionId` and `statusUpdatedAt` of `<dir>/sessions/<pid>.json`, no other key; then the time at which the collector saw the state change | with the sessions |
-| the weekly usage | the database of claude-usage, read-only | every 60 seconds; a reading older than 15 minutes is none |
+| the weekly usage | the database of claude-usage, opened for reading only; when no other process has it open, SQLite leaves its `-shm` and an empty `-wal` file beside it | every 60 seconds; after one failure again 5 seconds later, and only the second counts; a reading older than 15 minutes is none |
 | the slots, the queue and the memory | `heavy.sh --status --json`, 5 seconds at most; without it the kernel's memory pressure | every 15 seconds |
 
 - **What it costs.** One command runs at a time, and after one that took *c* seconds of the processor the next begins
-  10 *c* seconds after it did, so the commands stay under a tenth of a core. *Slow mode*: while the memory pressure is 4,
+  10 *c* seconds after it did, so the commands stay under a tenth of a core. The look at the modification times comes on
+  top, about a hundredth of a core with a thousand job directories. *Slow mode*: while the memory pressure is 4,
   or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
   pressure is lower and the command has answered.
 - **What it sends** are the 43 fields, taken one by one: a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`), never by
-  an old value or a zero. `questions` is empty: nothing fills it yet.
-- **What it never sends**: conversations (it does not read them), commands and paths, process ids, the accounts'
-  directories and addresses. In a session's name it hides e-mail addresses, the accounts' directories, home directories,
-  the user's name and tokens of the usual shapes (`mask.py`), before it is cut to 80 characters; the server refuses a
-  report in which it still finds an address or a home directory.
-- **The log**, on standard error: the start and the stop, a source or the upload that begins to fail and one that works
-  again, slow mode. No session's name, path of an account, command or answer.
+  an old value or a zero; an account of which some sessions had no room, or none could be made out, is `failed`. After
+  the Mac has slept, nothing is sent until everything was read again. `questions` is empty: nothing fills it yet.
+- **What it never takes from its sources**: conversations (it does not read them), commands and paths, process ids, the
+  accounts' directories and addresses.
+- **A session's name** is written by hand or by a model, and may hold anything. E-mail addresses, the accounts'
+  directories, home directories, the user's name and tokens of the usual shapes are replaced in it (`mask.py`). It is then
+  compared once more in a plain form, without escapes, wide or accented letters and unseen signs, and with every sign
+  between two words the same; if anything is still found, the whole name is `<已隐去>`. Other paths, commands and words
+  stay. The server looks for addresses and home directories by a rule of its own and refuses a report that has one.
+- **The log**, on standard error: the start and the stop, a source or the upload that begins to fail, fails for another
+  reason or works again, slow mode. No session's name, path of an account, command or answer.
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
   a restart of the server.
 
@@ -1246,7 +1251,7 @@ lock.
 
 The sessions have two files: `test_sessions_server.py` (the 43 fields, every refusal, the topic) and
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
-files to `/api/live`). A field added on one side only fails both.
+files to `/api/live`). A field added on one side only fails at least one.
 
 ## The site's side
 

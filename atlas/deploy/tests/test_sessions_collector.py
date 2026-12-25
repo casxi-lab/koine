@@ -4,15 +4,18 @@ invented. The commands, the network and the clocks are the cases' own (`Machine`
 a real command that is killed at its time limit."""
 
 import base64
+import contextlib
 import http.server
 import json
 import os
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,7 +31,7 @@ from atlas_sessions.mask import masker
 
 from .helpers import TOKEN
 from .test_pusher_processes import DEPLOY, GroupTest, read_ids
-from .test_sessions_server import AT, FIELDS, QUESTION, Clock, Served
+from .test_sessions_server import ADDRESSES, AT, FIELDS, HOMES, PLAIN, QUESTION, Clock, Served
 
 NOON = 1798200000  # 2026-12-25T12:00:00Z
 ONE, TWO = "账号 1", "账号 2"
@@ -270,6 +273,29 @@ class Pace(Case):
         self.assertLess(sum(used[key] for key, _ in m.runs), 0.10 * 300 + 1)
         self.assertGreater(min(len(m.times(key)) for key in used), 10)  # each has its turn
 
+    def test_a_command_that_fails_is_paid_for_too(self):
+        for answer in ((None, "", 0.7), (1, "", 0.7)):
+            with self.subTest(answer):
+                m = self.machine()
+                m.answers[ONE] = answer
+                m.go(30)
+                self.assertEqual(m.runs[:2], [(ONE, 1000), (TWO, 1007)])
+
+    def test_after_the_mac_has_slept_nothing_old_is_sent(self):
+        m = self.machine().settled()
+        m.go(20)
+        m.sent.clear()
+        m.answers[ONE] = m.list(listed(1, name="awake"))
+        m.pass_time(8 * 3600)
+        woke = m.clock.t
+        m.go(10)
+        self.assertEqual({key for key, t in m.runs if t >= woke}, {ONE, TWO, "heavy"})
+        self.assertEqual((m.sent[0][0], m.sent[0][1]["sessions"][0]["name"]), (woke + 2, "awake"))
+
+    def test_the_clock_goes_on_in_the_sleep(self):
+        before = time.clock_gettime(time.CLOCK_MONOTONIC)
+        self.assertTrue(before <= C.clock() <= time.clock_gettime(time.CLOCK_MONOTONIC))
+
     def test_slow_while_the_memory_is_critical(self):
         m = self.machine().settled()
         m.answers["heavy"] = (0, json.dumps({**HEAVY, "memory": {"pressure": "4"}}), 0)
@@ -323,6 +349,11 @@ class TimeLimit(GroupTest):
             if read_ids(self.pidfile):
                 break
         self.assert_all_gone()
+
+    def test_what_a_command_used_until_it_was_killed(self):
+        code, _, used = C.run([sys.executable, "-c", "while True: pass"], 2)
+        self.assertIsNone(code)
+        self.assertGreater(used, 0.05)
 
     def test_what_a_command_gives(self):
         code, out, used = C.run([sys.executable, "-c", "import os; print(os.getcwd(), 'é'); exit(3)"], 60)
@@ -382,10 +413,32 @@ class Sessions(Case):
         m.answers[ONE] = m.list(listed(1), listed(1, name="twice"), listed(2, sessionId=None), listed(3, sessionId="x"),
                                 "no object", {})
         self.assertEqual([s["name"] for s in m.report()["sessions"] if s["account"] == ONE], ["Koine 0.4 A01/T00"])
-        many = [listed(1, sessionId=f"{n:08x}") for n in range(250)]
-        m.answers[ONE] = m.list(*many)
-        self.assertEqual(len(m.report()["sessions"]), 200)
-        self.assertEqual(m.logs, ["the report: more than 200 sessions, the rest left out"])
+        some = f"some sessions of {ONE}: "
+        self.assertEqual(m.logs, [some + "no id, or a status that is not known"])
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(200)))
+        report = m.report()
+        self.assertEqual({s["account"] for s in report["sessions"]}, {ONE})
+        self.assertEqual([a["read"] for a in report["accounts"]], ["ok", "failed"])  # and not one without sessions
+        self.assertEqual(m.logs[1:], [some + "works again", "the report: more than 200 sessions, the rest left out"])
+
+    def test_an_account_of_which_nothing_is_understood_has_not_been_read(self):
+        m = self.machine()
+        renamed = {**listed(1), "session_id": IDENT.format(1)}
+        del renamed["sessionId"]
+        for answer in ([renamed], ["a", "b"], [listed(1, sessionId=None)] * 2):
+            m.answers[ONE] = m.list(*answer)
+            self.assertEqual(m.account()["read"], "failed")
+        m.answers[ONE] = m.list()
+        self.assertEqual(m.account()["read"], "ok")
+        self.assertEqual(m.logs, [f"{ONE}: the answer is no list of sessions", f"{ONE}: works again"])
+
+    def test_a_process_whose_status_is_not_known_is_told_of(self):
+        for more, said in (({"status": "pondering"}, 1), ({"status": None}, 1), ({"status": None, "pid": None}, 0),
+                           ({}, 0)):
+            with self.subTest(more):
+                m = self.machine()
+                self.assertEqual(m.session(**more)["status"], "busy" if not more else "none")
+                self.assertEqual(len(m.logs), said)
 
     def test_the_link_and_the_time_of_the_session_s_own_file(self):
         m = self.machine()
@@ -477,14 +530,15 @@ class Usage(Case):
     def test_a_database_that_cannot_be_read(self):
         good = [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]
         self.assertEqual(self.read(*good, column="asked_at"), {**self.NONE, "usageWhy": "unreadable"})
-        self.assertEqual(self.logs, ["the usage: OperationalError"])
+        self.assertEqual(self.logs, ["the usage: SQLITE_ERROR"])
         self.path.write_text("no database " * 100)
         m = self.machine(usage=self.path)
         self.assertEqual(m.account()["usageWhy"], "unreadable")
         self.path.unlink()
         m.pass_time(60)
         self.assertEqual(m.account()["usageWhy"], "unreadable")
-        self.assertEqual(m.logs, ["the usage: DatabaseError"])  # once
+        m.account()
+        self.assertEqual(m.logs, ["the usage: SQLITE_NOTADB", "the usage: SQLITE_CANTOPEN"])  # each once
         self.assertFalse(self.path.exists())  # reading does not make it
         db = usage_file(self.path, *good)
         db.execute("BEGIN EXCLUSIVE")
@@ -492,7 +546,36 @@ class Usage(Case):
             self.assertEqual(m.account()["usageWhy"], "unreadable")
         db.rollback()
         db.close()
-        self.assertEqual((m.account()["week"], m.logs[1:]), (42, ["the usage: works again"]))
+        self.assertEqual((m.account()["week"], m.logs[2:]), (42, ["the usage: SQLITE_BUSY", "the usage: works again"]))
+
+    def test_it_is_opened_for_reading_only(self):
+        usage_file(self.path).close()
+        with mock.patch.object(sources.sqlite3, "connect", wraps=sqlite3.connect) as connect:
+            self.machine(usage=self.path).account()
+        db = connect.call_args
+        self.assertTrue(db.args[0].endswith("?mode=ro") and db.kwargs["uri"], db)
+        with contextlib.closing(sqlite3.connect(*db.args, **db.kwargs)) as opened:
+            with self.assertRaisesRegex(sqlite3.OperationalError, "readonly"):
+                opened.execute("DELETE FROM accounts")
+
+    def test_one_failure_is_tried_again_before_it_counts(self):
+        usage_file(self.path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
+        m, reading = self.machine(usage=self.path).settled(), sources.usage
+        for failures in (1, 2):
+            with self.subTest(failures):
+                m.sent.clear()
+                m.logs.clear()
+                left = [sqlite3.OperationalError("locked")] * failures
+
+                def usage(*args):
+                    if left:
+                        raise left.pop()
+                    return reading(*args)
+
+                with mock.patch.object(sources, "usage", usage):
+                    m.go(130)
+                weeks = [body["accounts"][0]["week"] for _, body, _ in m.sent]
+                self.assertEqual((None in weeks, weeks[-1], len(m.logs)), (failures == 2, 42, 2 * (failures - 1)))
 
     def test_every_60_seconds(self):
         m = self.machine(usage=self.path)
@@ -513,6 +596,22 @@ class Heavy(Case):
                 (f"{base}: make -C {base}/repos/kyto", None), ("make", None), (None, None)):
             with self.subTest(command_):
                 self.assertEqual(sources.project(command_), project)
+
+    def test_a_failure_leaves_nothing_of_the_last_answer(self):
+        m = self.machine().settled()
+        self.assertEqual(m.sent[-1][1]["heavy"]["slots"], 3)
+        for answer in ((1, "", 0), (None, "", 0), (0, "[]", 0)):
+            with self.subTest(answer):
+                m.answers["heavy"] = answer
+                m.go(16)
+                self.assertIsNone(m.sent[-1][1]["heavy"])
+
+    def test_a_slot_whose_holder_is_dead_is_free(self):
+        held = HEAVY["holders"][0]
+        for state, slots in (("live", 1), ("starting", 1), (None, 1), ("dead", 0), ("dead-left-to-v1", 0)):
+            with self.subTest(state):
+                value, _ = sources.heavy(json.dumps({**HEAVY, "holders": [{**held, "state": state}]}))
+                self.assertEqual(len(value["held"]), slots)
 
     def test_an_answer_of_another_shape(self):
         held, queued = HEAVY["holders"][0], HEAVY["queue"][0]
@@ -556,12 +655,48 @@ class Mask(unittest.TestCase):
                 ("Tester说，_tester_，testers", "<用户>说，_<用户>_，testers"), ("-Users-tester-work", "-Users-<用户>-work"),
                 ("sk-" + "a1" * 10, "<已隐去>"), ("ghp_" + "a1" * 10, "<已隐去>"), ("gho_" + "a1" * 10, "<已隐去>"),
                 ("github_pat_" + "a1" * 10, "<已隐去>"), ("xoxb-" + "1-a" * 7, "<已隐去>"), ("AKIA" + "A1" * 8, "<已隐去>"),
+                *((token + "a1" * 20, "<已隐去>") for token in (
+                    "AIza", "ya29.", "glpat-", "npm_", "hf_", "sk_live_", "rk_test_", "xapp-1-")),
+                ("ASIA" + "A1" * 8, "<已隐去>"), (f"Authorization: Basic {'dGVz' * 3}", "<已隐去>"),
+                ("x -----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\nbnNz", "x <已隐去>"),
                 (jwt, "<已隐去>"), (f"Authorization: Bearer {'a1' * 10}", "Authorization: <已隐去>"),
                 ("task-management-in-the-kitchen", "task-management-in-the-kitchen"),
                 ("a\tb\r\nc\x1b[31m\x00d\ud800", "a b c[31md")):
             with self.subTest(text):
                 self.assertEqual(self.mask(text, 200), said)
                 S.PARTS["question.option"]["label"](self.mask(text, 200), "label")  # and the server takes it
+
+    def test_the_same_said_in_another_way(self):
+        name = OTHER.removeprefix(".claude-")
+        named = (f"-Users-tester--claude-{name}-projects-x", f"projects/-Users-tester--claude-{name}",
+                 f"alias claude-{name}",
+                 f"%2Eclaude-{name}", f"%252Eclaude-{name}", name.replace("-", "_"), name.replace("-", "."),
+                 name.replace("-", "\u2011"), name.replace("-", " "), f"x{name}2", f"claude_{name.upper()}",
+                 "ｓｏｍｅｏｎｅ-example-org", "some\u200bone-example-org", "s\u00f3meone-example-org",
+                 "someone&#45;example-org", name.replace("-", "%252D"), name.replace("-", "％2D"))
+        user = ("%2FUsers%2Ftester%2Fx", "-Users-tester-work", "ｔｅｓｔｅｒ", "te\u034fster", "%74ester", "TESTER_mac")
+        token = ("%3Dghp_" + "a1" * 10, "ghp_\u200b" + "a1" * 10, "ｇｈｐ_" + "a1" * 10)
+        for text in (*ADDRESSES, *HOMES, *named, *user, *token):
+            with self.subTest(text):
+                said = self.mask(f"a {text} b", 200)
+                self.assertTrue(said == "<已隐去>" or (said[:2], said[-2:]) == ("a ", " b"), said)
+                for word in ("someone", "example", "ster", "ｔｅｓ", "a1a1", "brien", "jos", "ｓｏｍｅ"):
+                    self.assertNotIn(word, said.casefold())
+                S.PARTS["question.option"]["label"](said, "label")
+        for text in PLAIN:
+            with self.subTest(text):
+                self.assertEqual(self.mask(text, 200), text)
+
+    def test_a_text_too_long_to_be_looked_at_whole(self):
+        token = "sk-" + "a1" * 3990  # what is hidden before it brings the end of what is looked at into sight
+        self.assertEqual(self.mask(f"{token} someone@example.org", 200), "<已隐去> ")
+
+    def test_a_directory_that_is_a_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            real, link = Path(os.path.realpath(tmp), "elsewhere"), Path(tmp, "account")
+            real.mkdir()
+            link.symlink_to(real)
+            self.assertEqual(masker([str(link)], self.HOME, "tester")(f"in {real}/x", 200), "in <账号目录>/x")
 
     def test_lines_stay_only_where_asked(self):
         self.assertEqual(self.mask("a\r\nb\nc\td", 200, lines=True), "a\nb\nc d")
@@ -596,9 +731,13 @@ class Upload(Case):
         m.go(180)
         self.assertEqual([t - 1002 for t, _, _ in m.sent[:8]], [0, 5, 15, 45, 105, 165, 225, 255])
         self.assertEqual([b["sessions"][0]["name"] == "newest" for _, b, _ in m.sent[:7]], [False] * 5 + [True] * 2)
-        self.assertEqual(m.logs, ["the upload: it does not get through (ConnectionRefusedError)",
-                                  "the upload: works again"])
+        self.assertEqual(m.logs, [f"the upload: {said}" for said in (
+            "it does not get through (ConnectionRefusedError)", "the server answers 500", "the server answers 302",
+            "it does not get through (TimeoutError)", "the server answers 413", "the server answers 503", "works again")])
         self.assertEqual(len(m.times(ONE)), 5)
+        m.replies, at = [503, 503, 200], m.sent[-1][0] + 30
+        m.go(60)
+        self.assertEqual([t for t, _, _ in m.sent if t >= at][:3], [at, at + 5, at + 15])  # counted from the start
 
     def test_a_server_without_the_path(self):
         m = self.machine()
@@ -618,6 +757,11 @@ class Upload(Case):
         m.collector.token = mock.Mock(side_effect=PushError("no upload token"))
         m.go(60)
         self.assertEqual((m.logs, m.sent), (["the upload: no upload token"], []))
+
+    def test_a_server_that_does_not_answer(self):
+        with socket.create_server(("127.0.0.1", 0)) as silent, mock.patch.object(C, "UPLOAD", 0.2):
+            with self.assertRaises(OSError):  # URLError and TimeoutError are
+                C.put(f"http://127.0.0.1:{silent.getsockname()[1]}/", TOKEN, b"{}")
 
     def test_a_redirect_is_not_followed(self):
         class Moved(http.server.BaseHTTPRequestHandler):
