@@ -154,7 +154,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 | Request | Answer |
 |---|---|
 | a report: JSON with exactly the 43 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a03-t00-upload-fields.tsv`) | `200` `{"ok": true}` |
-| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, also one that is escaped or in wide or accented letters; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
+| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, in the ways of writing listed under [Collector](#collector); a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
 | no `Content-Length` or chunked | `411` |
@@ -1357,6 +1357,11 @@ pusher's.
   compared once more in a plain form, without escapes, wide or accented letters and unseen signs, and with every sign
   between two words the same; if anything is still found, the whole name is `<已隐去>`. Other paths, commands and words
   stay. The server looks for addresses and home directories by a rule of its own and refuses a report that has one.
+  Both know these ways of writing: as it is, in another case, percent-encoded or as an HTML entity (up to three times),
+  in wide or accented letters, with unseen signs in it, and a directory's name with other signs between its words. Not
+  found yet are, among others, an address whose dots or `@` are escaped as in a pattern or a string
+  (`other@mail\.example\.net`, `other\u0040mail.example.net`), and the user's name in wide or encoded letters right beside
+  Chinese ones; batch 3 of the task adds them, before any question is sent.
 - **The log**, on standard error: the start and the stop, a source or the upload that begins to fail, fails for another
   reason or works again, slow mode. No session's name, path of an account, command or answer.
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after

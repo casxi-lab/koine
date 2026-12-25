@@ -80,7 +80,8 @@ def _time(form):
 
 def private(text):
     """Why a text may not be shown, or None. The collector has hidden all this by rules of its own; this one is wider,
-    and looks at each character in its simplest form, without those that are not seen."""
+    and looks at each character in its simplest form, without those that are not seen. It knows the ways of writing
+    that deploy/README.md lists (Collector), not every one."""
     for _ in range(3):  # escaped, maybe more than once
         text = unicodedata.normalize("NFKD", unquote(html.unescape(text)))
         text = "".join(c for c in text if c.isspace() or unicodedata.category(c)[0] not in "CM")
