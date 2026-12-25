@@ -4,7 +4,7 @@
 
 import { ArrowUpRight } from 'lucide-react';
 import { span } from '@/board/alerts';
-import { waitedText, type Asked, type SessionRow } from '@/board/sessions';
+import { waitedText, type Asked, type SessionRow, type Times } from '@/board/sessions';
 import { EntityLink } from '@/components/EntityLink';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
@@ -78,7 +78,7 @@ function Questions({ asks }: { asks: Asked[] }) {
   );
 }
 
-export function YourCards({ rows, times }: { rows: SessionRow[]; times: { mac: number; ledger: number } }) {
+export function YourCards({ rows, times }: { rows: SessionRow[]; times: Times }) {
   return (
     <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
       {rows.map(r => (
