@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE, not installed. Keeps the collector of the sessions running while logged in (deploy/README.md, Collector),
+     at Nice 5, started again at most once a minute. Not under the background policy (ProcessType Background,
+     LowPriorityIO), for the reason in atlas-pusher.plist: while memory is tight its commands would run into their time
+     limits. What these may take of the processor it limits itself.
+     Replace @REPO@ (the atlas/ directory of this checkout), @PYTHON@ (python3 3.11+), @CONFIG@ (its config, a file only
+     its owner can read) and @HOME@, copy it to ~/Library/LaunchAgents/atlas-sessions.plist, then
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/atlas-sessions.plist
+     The shell guard exits quietly when the checkout's volume is not mounted. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>atlas-sessions</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string><string>-c</string>
+    <string>[ -d "$1" ] || exit 0; cd "$1" &amp;&amp; exec "$2" -m atlas_sessions --config "$3"</string>
+    <string>atlas-sessions</string>
+    <string>@REPO@/deploy</string><string>@PYTHON@</string><string>@CONFIG@</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONDONTWRITEBYTECODE</key><string>1</string>
+  </dict>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>Nice</key><integer>5</integer>
+  <key>StandardOutPath</key><string>@HOME@/Library/Logs/atlas-sessions.log</string>
+  <key>StandardErrorPath</key><string>@HOME@/Library/Logs/atlas-sessions.log</string>
+</dict>
+</plist>

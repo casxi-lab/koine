@@ -4768,3 +4768,6 @@ Python standard-library server, never data. A Mac regenerates the bundle from it
 whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
 10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.
+
+A second program on the Mac, the collector (`python3 -m atlas_sessions`), reports the Claude Code sessions there, the
+weekly usage and the heavy-jobs slots to the same server; it is not part of the bundle ([deploy/README.md](deploy/README.md#collector)).
