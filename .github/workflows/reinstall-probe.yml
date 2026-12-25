@@ -1,0 +1,98 @@
+# koine 0.4 换镜像之前的读数：以线上镜像的与要换上的两个版本，读同一份台账与同一个 main。只在探测分支上，不合并；
+# 只读，不写仓库；日志只印计数、摘要与复核的诊断（定时复核的公开日志里本来就有），不印事件的正文。NEW 是这个提交的
+# 父提交，OLD 是线上镜像的。
+name: reinstall-probe
+
+on:
+  push:
+    branches: ['probe/koine-0.4-reinstall-*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OLD: 371bfdf28c8f1567953d67dfc037457e3e9563ca
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: 两份代码、台账的全部事件、两份规格
+        run: |
+          NEW=$(git rev-parse HEAD^)
+          LEDGER=$(git rev-parse refs/remotes/origin/ledger)
+          MAIN=$(git show "$LEDGER:HEAD.json" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["reconciled_through"])')
+          git merge-base --is-ancestor "$OLD" "$NEW"
+          printf 'NEW=%s\nLEDGER=%s\nMAIN=%s\n' "$NEW" "$LEDGER" "$MAIN" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+          git ls-tree --name-only "$LEDGER:events" | sort | while IFS= read -r f; do git show "$LEDGER:events/$f"; done > "$RUNNER_TEMP/events.jsonl"
+          SEQ=$(git show "$LEDGER:HEAD.json" | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["seq"])')
+          n=$(wc -l < "$RUNNER_TEMP/events.jsonl")
+          [ "$n" -eq "$SEQ" ] || { echo "PROBE events: read $n lines, HEAD.json says seq $SEQ; stop"; exit 1; }
+          for s in old new; do
+            if [ "$s" = old ]; then rev=$OLD; else rev=$NEW; fi
+            git worktree add --quiet --detach "$RUNNER_TEMP/$s" "$rev"
+            (cd "$RUNNER_TEMP/$s/atlas" && npm ci --ignore-scripts --no-audit --no-fund && npm run -s ledger:spec -- --out "$RUNNER_TEMP/spec-$s.json" > /dev/null)
+          done
+          printf '{"new": "%s", "old": "%s", "ledger": "%s", "main": "%s"}\n' "$NEW" "$OLD" "$LEDGER" "$MAIN" > "$RUNNER_TEMP/out/commits.json"
+          echo "PROBE commits: $(cat "$RUNNER_TEMP/out/commits.json")"
+      - name: 逐条核全部事件（服务器启动时的那一遍）
+        run: |
+          python3 -I .github/probe/reinstall-events.py "$RUNNER_TEMP/events.jsonl" "$RUNNER_TEMP/out/events.json" \
+            old "$RUNNER_TEMP/old/atlas/deploy/atlas_server" "$RUNNER_TEMP/spec-old.json" \
+            new "$RUNNER_TEMP/new/atlas/deploy/atlas_server" "$RUNNER_TEMP/spec-new.json"
+      - name: 两版的导出
+        if: ${{ !cancelled() }}
+        run: |
+          for s in old new; do
+            (cd "$RUNNER_TEMP/$s/atlas" && node --import tsx "$GITHUB_WORKSPACE/.github/probe/reinstall-render.mts" "$RUNNER_TEMP/$s" "$RUNNER_TEMP/events.jsonl" "$RUNNER_TEMP/render-$s")
+          done
+          # 新的一版里，状态页的里程碑名取自计划（koine#1913）；别的不同都算问题
+          python3 -I .github/probe/reinstall-diff.py "$RUNNER_TEMP/render-old" "$RUNNER_TEMP/render-new" "$RUNNER_TEMP/out/export.json"
+      - name: 定时复核的命令（重算对账器的全部宣称），两版各一遍
+        if: ${{ !cancelled() }}
+        run: |
+          # 只列 main、ledger、标签与各 PR 的 head：别的分支（这个探测自己的在内）列进来各是一条警告，与重装无关
+          git ls-remote origin refs/heads/main refs/heads/ledger 'refs/tags/*' 'refs/pull/*/head' > "$RUNNER_TEMP/refs.txt"
+          bad=0
+          for s in new old; do
+            code=0
+            (cd "$RUNNER_TEMP/$s/atlas" && npm run -s ledger:review -- --repo "$GITHUB_WORKSPACE" --main "$MAIN" --ledger "$LEDGER" --refs "$RUNNER_TEMP/refs.txt" --out "$RUNNER_TEMP/review-$s.json") > "$RUNNER_TEMP/review-$s.log" 2>&1 || code=$?
+            python3 -I - "$RUNNER_TEMP/review-$s.json" "$RUNNER_TEMP/out/review-$s.json" "$s" "$code" <<'PY'
+          import collections, hashlib, json, sys
+          src, out, side, code = sys.argv[1:]
+          r = json.load(open(src, encoding='utf-8'))
+          diagnostics = r.pop('diagnostics')
+          r.pop('ms', None)
+          r['exit'] = int(code)
+          r['codes'] = dict(sorted(collections.Counter(f"{d['level']} {d['code']}" for d in diagnostics).items()))
+          r['diagnostics'] = hashlib.sha256(json.dumps(diagnostics, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+          json.dump(r, open(out, 'w', encoding='utf-8'), indent=1)
+          print(f"PROBE review {side}: exit {code}, levels {json.dumps(r['levels'])}, counts {json.dumps(r['counts'])}, codes {json.dumps(r['codes'])}")
+          PY
+            grep -E '^(error|warning): ' "$RUNNER_TEMP/review-$s.log" | head -n 50 | sed "s/^/PROBE detail $s: /" || true
+            [ "$s" = old ] || [ "$code" = 0 ] || bad=1   # 现装的一版只作对照，不算失败
+          done
+          if cmp -s "$RUNNER_TEMP/out/review-new.json" "$RUNNER_TEMP/out/review-old.json"; then echo 'PROBE review: the two versions say the same'; else echo 'PROBE review: the two versions DIFFER'; fi
+          exit "$bad"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: reinstall-probe
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 30
