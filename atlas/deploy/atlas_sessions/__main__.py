@@ -5,7 +5,7 @@ import time
 
 from atlas_pusher.pusher import Stopped, stop_on_signals
 
-from .collector import LOOK, Collector, ConfigError, load_config, lock, log_line
+from .collector import Collector, ConfigError, load_config, lock, log_line
 
 
 def main(argv=None):
@@ -28,8 +28,7 @@ def main(argv=None):
             with lock(collector.config.state):
                 log_line(f"started: {len(collector.accounts)} accounts")
                 while True:
-                    collector.step()
-                    time.sleep(LOOK)
+                    time.sleep(collector.step())
     except ConfigError as e:
         log_line(str(e))
         return 1

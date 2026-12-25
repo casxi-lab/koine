@@ -109,12 +109,13 @@ class Machine:
         self.clock.t += seconds
         self.now.t += seconds
 
-    def go(self, seconds):
-        """As many seconds of the collector's life; the runs in them."""
+    def go(self, seconds, wait=None):
+        """As many seconds of the collector's life, a step each second, or as long after the last as `wait` makes of what
+        that said; the runs in them."""
         before, end = len(self.runs), self.clock.t + seconds
         while self.clock.t < end:
-            self.collector.step()
-            self.pass_time(1)
+            said = self.collector.step()
+            self.pass_time(wait(said) if wait else 1)
         return self.runs[before:]
 
     def settled(self):
@@ -129,7 +130,7 @@ class Machine:
     def touch(self, account, name="sessions/4201.json"):
         file = self.dirs[account] / name
         file.write_text("{") if not file.exists() else None
-        os.utime(file, ns=(0, self.clock.t * 10**9))
+        os.utime(file, ns=(0, int(self.clock.t * 10**9)))
 
     def report(self):
         self.collector.read_all()
@@ -261,17 +262,33 @@ class Pace(Case):
                          [[1000, 1060, 1120], [1001, 1061, 1121], [*range(1002, 1130, 15)], []])
 
     def test_the_commands_stay_under_a_tenth_of_a_core(self):
-        m = self.machine()
         used = {ONE: 0.35, TWO: 0.7, "heavy": 0.18}
-        m.answers = {key: (*m.answers[key][:2], cpu) for key, cpu in used.items()}
-        for _ in range(300):
-            m.touch(ONE)
-            m.touch(TWO)
-            m.go(1)
-        for (key, begun), (_, following) in zip(m.runs, m.runs[1:]):
-            self.assertGreaterEqual(following - begun, used[key] / 0.10)
-        self.assertLess(sum(used[key] for key, _ in m.runs), 0.10 * 300 + 1)
-        self.assertGreater(min(len(m.times(key)) for key in used), 10)  # each has its turn
+        for wait in (None, float):
+            with self.subTest(wait):
+                m = self.machine()
+                m.answers = {key: (*m.answers[key][:2], cpu) for key, cpu in used.items()}
+                while m.clock.t < 1300:
+                    m.touch(ONE)
+                    m.touch(TWO)
+                    m.go(1, wait)
+                for (key, begun), (_, following) in zip(m.runs, m.runs[1:]):
+                    self.assertGreaterEqual(round(following - begun, 6), used[key] / 0.10)
+                self.assertLess(sum(used[key] for key, _ in m.runs), 0.10 * 300 + 1)
+                self.assertGreater(min(len(m.times(key)) for key in used), 10)  # each has its turn
+
+    def test_and_wait_no_longer_than_that(self):
+        m = self.machine()
+        m.answers = {key: (*m.answers[key][:2], 0.23) for key in m.answers}
+        m.takes = dict.fromkeys(m.answers, 0.8)
+        waits = []
+        m.go(60, lambda said: waits.append(said) or said)
+        self.assertEqual([round(t - 1000, 6) for _, t in m.runs[:3]], [0, 2.3, 4.6])
+        m.touch(ONE)
+        m.touch(TWO)
+        at = m.clock.t
+        self.assertEqual([(k, round(t - at, 6)) for k, t in m.go(4, float) if k != "heavy"], [(ONE, 0), (TWO, 2.3)])
+        self.assertTrue(all(0 <= w <= 1 for w in waits))
+        self.assertLess(len(waits), 60 + 2 * len(m.runs))  # it looks once a second, and does not spin
 
     def test_a_command_that_fails_is_paid_for_too(self):
         for answer in ((None, "", 0.7), (1, "", 0.7)):
