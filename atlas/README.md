@@ -4580,13 +4580,15 @@ state of a criterion and every step the ledger can give) and `e2e/task-live.spec
 - Nothing is read from a title, a text or a check's name. Without a task a row shows its branch, and says that
   what its merge makes effective is not known.
 - GitHub does not know of the review in the ledger and would take a merge before it is over; the row then says that
-  the checks passed and the review has not. So it does where the review is not known: without a task, for code
-  with no batch going on, and while the task is paused or stopped. A record with no batch going on (a start record)
-  has no review to wait for.
+  the checks passed and the review has not. So it does while the task is paused or stopped, and where the review is
+  not known: without a task, and with no batch going on. The review of a start record is such a one: the ledger does not
+  have it, for there is no batch yet.
 - The ledger has one batch of a task at a time, and the code of the next may be open while the record of the last is
   (koine's `docs/governance/tracking.md`, 一次工作的记录流程). A pull request is not of the batch the ledger is at when its
-  branch names another number (`…-t01-b3`), or when it has code, no number, and that batch's record is being written.
-  Of several with code and no number none can be told.
+  branch names another number (`…-t01-b3`), or when it has code, no number, and that batch's record is being written or has
+  a pull request with its number open. Of several with code and no number none can be told, but that a draft is not the
+  one beside one that is ready. 审查 names the batch it speaks of, since in the minutes between the merge of a batch's
+  code and its record the next one's code would be taken for it.
 - A pull request that conflicts with its base has the checks of the code scanning alone (`CodeQL`, `Analyze (…)`): it is said
   that the others did not run, here and on the overview.
 - 合并后生效 is on koine's pull requests alone, since only they carry records. Nothing says which pull request a

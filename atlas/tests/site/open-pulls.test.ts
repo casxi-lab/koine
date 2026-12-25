@@ -58,14 +58,15 @@ describe('the cells', () => {
     expect(row(forTask(0))).toMatchObject({ runs: [], more: 0 });
   });
 
-  it('says where the review of the batch is, with its round and its event', () => {
+  it('says where the review of the batch is, with the batch, the round and the event', () => {
     const said = (n: number) => row(forTask(n)).review.map(c => c.text).join();
     expect([1, 2, 0, 3, 4, 5, 6, 7].map(said)).toEqual([
-      '还没有审查', '还没有审查', '第 2 轮审查', '改正中（第 1 轮）', '核对中（第 1 轮）', '审查过了（第 1 轮）', '审查过了（第 1 轮）', '审查过了（第 1 轮）',
+      '第 1 批 · 还没有审查', '第 1 批 · 还没有审查', '第 2 批 · 第 2 轮审查', '第 1 批 · 改正中（第 1 轮）', '第 1 批 · 核对中（第 1 轮）',
+      '第 1 批 · 审查过了（第 1 轮）', '第 1 批 · 审查过了（第 1 轮）', '第 1 批 · 审查过了（第 1 轮）',
     ]);
     const live = taskLive();
     const last = live.recent!.events.findLast(e => e.subject === T(0) && e.type === 'batch.phase')!;
-    expect(row(forTask(0)).review).toEqual([{ text: '第 2 轮审查', from: { ledger: { seq: last.seq } } }]);
+    expect(row(forTask(0)).review).toEqual([{ text: '第 2 批 · 第 2 轮审查', from: { ledger: { seq: last.seq } } }]);
     // With no batch going on nothing in the ledger is about its review; without a task that is not known.
     for (const p of [docsOf(14, 'start'), forTask(9)]) expect(row(p).review).toEqual([{ text: '台账里没有它的审查' }]);
     expect(row(koine(1, 'fix/x')).review).toEqual([{ text: '没有对上任务，不知道' }]);
@@ -77,15 +78,15 @@ describe('the cells', () => {
       return [review.map(c => c.text).join(), merge.can, merge.text];
     };
     const pause = event('task.pause', T(0), { decision: 'OD-D01', record: recordOf(0, 'decision') }), stop = event('task.stop', T(0), { rule: 5, record: recordOf(0, 'stop'), until: '负责人决定' });
-    expect(said(0, pause)).toEqual(['已暂停：第 2 轮审查', false, '检查过了，任务停着']);
-    expect(said(0, stop)).toEqual(['停下了：第 2 轮审查', false, '检查过了，任务停着']);
-    expect(said(12)).toEqual(['已暂停：还没有审查', false, '检查过了，任务停着']);
+    expect(said(0, pause)).toEqual(['已暂停：第 2 批 · 第 2 轮审查', false, '检查过了，任务停着']);
+    expect(said(0, stop)).toEqual(['停下了：第 2 批 · 第 2 轮审查', false, '检查过了，任务停着']);
+    expect(said(12)).toEqual(['已暂停：第 1 批 · 还没有审查', false, '检查过了，任务停着']);
     expect(row(forTask(0), [stop]).merge.from).toEqual({ ledger: { seq: taskLive().projection!.seq + 1 } });
   });
 
   it('does not take the review of one batch for another\'s: the next one\'s code may be open while the last one\'s record is', () => {
     const said = (pulls: TopicPull[], events?: EventDraft[]) => Object.fromEntries(rows(pulls, events).map(w => [w.label, [w.review.map(c => c.text).join(), w.merge.can, w.merge.text]]));
-    const none = '台账里没有它的审查', unknown = '检查过了，审查不知道', over = ['审查过了（第 1 轮）', true, '可以合并'];
+    const none = '台账里没有它的审查', unknown = '检查过了，审查不知道', over = ['第 1 批 · 审查过了（第 1 轮）', true, '可以合并'];
     // T07's batch 1 is at its record.
     const record = docsOf(7, 'b1');
     expect(said([record, koine(1, `koine/${branchOf(7, '-b2')}`)])).toEqual({ 'koine#3007': over, 'koine#1': [`第 2 批还没有开，${none}`, false, unknown] });
@@ -93,14 +94,21 @@ describe('the cells', () => {
     const page = koine(2, `koine/${branchOf(7, '-page')}`);
     expect(said([record, page])).toEqual({ 'koine#3007': over, 'koine#2': [`第 1 批已经在写记录，${none}`, false, unknown] });
     expect(said([page])['koine#2'][2]).toBe(unknown);
-    // The ledger may be a step behind the pull request of the record.
+    // The ledger may be a step behind the pull request of the record, or the batch have documents alone and be under review.
     const [six, code] = [docsOf(6, 'batch1'), koine(3, `koine/${branchOf(6, '-page')}`)];
-    expect(said([six, code])).toEqual({ 'koine#3006': over, 'koine#3': [`第 1 批已经在写记录，${none}`, false, unknown] });
+    expect(said([six, code])).toEqual({ 'koine#3006': over, 'koine#3': [`第 1 批的 PR 是另一个，${none}`, false, unknown] });
+    // Else it is taken for that batch's, also beside a record without a number, one in another repository and another task's.
     expect(said([code])).toEqual({ 'koine#3': over });
-    // Two with code and no number: either may be the one.
+    expect(said([code, docsOf(6, 'single')])).toEqual({ 'koine#3': over, 'koine#3006': over });
+    expect(said([code, { ...koine(12, 'work'), repo: 'casxi-lab/kalyx' }], [waits(T(6), 'kalyx#12')])['koine#3']).toEqual(over);
+    expect(said([code, koine(9, `koine/${branchOf(5, '-page')}`)])).toEqual({ 'koine#3': over, 'koine#9': over });
+    // Two with code and no number: either may be the one, but for a draft beside one that is ready.
     const which = ['这个任务有几个开着的 PR，分不清审查的是哪一个', false, unknown];
     expect(said([code, koine(4, `koine/${branchOf(6, '-more')}`)])).toEqual({ 'koine#3': which, 'koine#4': which });
-    expect(said([koine(5, `koine/${branchOf(0, '-b1')}`)])['koine#5'][0]).toBe(`第 1 批已经过了，${none}`);
+    const more = koine(4, `koine/${branchOf(6, '-more')}`, { state: 'draft' });
+    expect(said([code, more])).toEqual({ 'koine#3': over, 'koine#4': [which[0], false, '还是草稿'] });
+    expect(said([{ ...code, state: 'draft' }, more])['koine#3'][0]).toBe(which[0]);
+    expect(said([koine(5, `koine/${branchOf(0, '-b1')}`)])['koine#5'][0]).toBe('第 1 批已经过了，这里只看在途的一批');
     // Another project's pull requests in koine are records, whatever their branch; a component's is code.
     const K = 'krepi/0.1/F00/T04', at = (phase: string) => event('batch.phase', K, { batch: 1, phase });
     const component: TopicPull = { ...koine(12, 'work'), repo: 'casxi-lab/kalyx' }, own = koine(6, 'krepi-0.1-f00-t04-close');
@@ -111,7 +119,7 @@ describe('the cells', () => {
   });
 
   it('adds what a review on GitHub says', () => {
-    expect(row(forTask(5, { review: 'approved' })).review.map(c => [c.text, c.from === 'GitHub'])).toEqual([['审查过了（第 1 轮）', false], ['GitHub 上已批准', true]]);
+    expect(row(forTask(5, { review: 'approved' })).review.map(c => [c.text, c.from === 'GitHub'])).toEqual([['第 1 批 · 审查过了（第 1 轮）', false], ['GitHub 上已批准', true]]);
     const alone = (review: TopicPull['review']) => row(koine(1, 'fix/x', { review })).review.map(c => c.text);
     expect(alone('changes_requested')).toEqual(['没有对上任务，不知道', 'GitHub 上有人要求改动']);
     expect(alone('mixed')).toEqual(['没有对上任务，不知道', 'GitHub 上有人要求过改动，后来有人批准']);
@@ -141,9 +149,8 @@ describe('the cells', () => {
     const of = (n: number, o?: Partial<TopicPull>) => row(forTask(n, o)).merge;
     for (const n of [1, 2, 0, 3, 4]) expect(of(n, { review: 'approved' })).toMatchObject({ can: false, text: '检查过了，这一批的审查还没过', from: { ledger: {} } });
     for (const n of [5, 6]) expect(of(n)).toMatchObject({ can: true, text: '可以合并' });
-    // With no batch going on there is nothing to wait for with a record; code has a review that is not known, as has what has no task.
-    expect(row(docsOf(14, 'start')).merge).toMatchObject({ can: true, text: '可以合并' });
-    for (const p of [forTask(9), forTask(14), koine(1, 'fix/x')]) expect(row(p).merge).toEqual({ can: false, text: '检查过了，审查不知道' });
+    // With no batch going on the review is not known, that of a start record as that of code; nor is it without a task.
+    for (const p of [docsOf(14, 'start'), docsOf(9, 'plan'), forTask(9), forTask(14), koine(1, 'fix/x')]) expect(row(p).merge).toEqual({ can: false, text: '检查过了，审查不知道' });
     // GitHub gives no checks of krepi, and of a repository the topic does not name nothing is known.
     for (const repo of ['casxi-lab/krepi', 'casxi-lab/new']) expect(merge({ repo })).toEqual([false, 'CI 读不到']);
   });
@@ -161,6 +168,7 @@ describe('the cells', () => {
     expect(you(forTask(2), question)).toEqual({ text: '在等你回答 OD-D90', from: { ledger: { seq: live.projection!.seq + 1 } } });
     expect(you(forTask(2), question, { ...event('decision.answer', 'OD-D90', {}), project: 'koine' })).toBeUndefined();
     for (const n of [0, 6, 13]) expect(you(forTask(n)), T(n)).toBeUndefined();
+    expect(you(forTask(5), event('task.pause', T(5), { decision: 'OD-D01', record: recordOf(5, 'decision') }))).toBeUndefined();
   });
 });
 
@@ -234,7 +242,7 @@ describe('合并后生效', () => {
 it('has the owner\'s first, then what is wrong, what can be merged, what has to wait, and the drafts; by repository and number', () => {
   const failed = checks({ failed: ['build'], failures: 1 });
   const pulls = [
-    koine(9, 'a', { state: 'draft', checks: failed }), koine(10, 'b', { checks: checks({ running: 1 }) }), docsOf(14, 'start', {}, 100), forTask(6, {}, 20), koine(8, 'e', { review: 'changes_requested' }),
+    koine(9, 'a', { state: 'draft', checks: failed }), koine(10, 'b', { checks: checks({ running: 1 }) }), docsOf(7, 'b1', {}, 100), forTask(6, {}, 20), koine(8, 'e', { review: 'changes_requested' }),
     koine(7, 'f', { checks: failed }), forTask(5, { state: 'draft' }), { ...koine(1, 'g'), repo: 'casxi-lab/krepi' }, { ...koine(3, 'h'), repo: 'casxi-lab/kalyx' },
   ];
   const repos = ['koine', 'kalyx'].map(r => ({ repo: `casxi-lab/${r}`, checks: true }));

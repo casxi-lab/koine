@@ -156,14 +156,15 @@ const REVIEW: Readonly<Record<string, string>> = {
 const REVIEWED: readonly string[] = ['awaiting-owner', 'ready', 'recording'];
 const VERDICT = { approved: 'GitHub 上已批准', changes_requested: 'GitHub 上有人要求改动', mixed: 'GitHub 上有人要求过改动，后来有人批准' } as const;
 
-/** Where the review of a pull request is. `left`: why it holds the merge still, or that it is not known; undefined: it is over, or there is none to wait for. `other`: the batch the task is at is not its. */
+/** Where the review of a pull request is. `left`: why it holds the merge still, or that it is not known; undefined: it is over. `other`: the batch the task is at is not its. */
 interface Standing extends Cell { left?: Cell; other?: true }
 
 /**
  * The ledger has the review of the batch the task is at, and nothing of whose pull request it is. That of the next batch may
  * be open already, once the last has only its record left (docs/governance/tracking.md), and has no part in it: its branch has
- * another number, or it has code while the record is being written, for which the batch's own code was merged. `others`: the
- * other open ones of the task.
+ * another number, or it has code while the record is being written, for which the batch's own code was merged. In the minutes
+ * between that merge and the record nothing tells, so that the words name the batch. A record with no batch going on, as a
+ * start is, has a review that the ledger does not know of. `others`: the other open ones of the task.
  */
 function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskState | undefined, others: readonly TopicPull[]): Standing {
   if (!r.g) return { text: '读不到台账', left: { text: '检查过了，审查读不到' } };
@@ -171,15 +172,16 @@ function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskS
   if (id === undefined || !x) return { text: '没有对上任务，不知道', left: unknown };
   const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
   const batch = batchOn(p), record = isRecord(r, p, id);
-  if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开' : '已经过了'}，台账里没有它的审查`, from, left: unknown, other: true };
-  const none = { text: '台账里没有它的审查' };
-  if (!begun(r, id, x)) return record ? none : { ...none, left: unknown };
+  if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开，台账里没有它的审查' : '已经过了，这里只看在途的一批'}`, from, left: unknown, other: true };
+  if (!begun(r, id, x)) return { text: '台账里没有它的审查', left: unknown };
   if (batch === undefined && !record) {
-    if (x.phase === 'recording' || others.some(o => isRecord(r, o, id) && batchOn(o) === x.batch)) return { text: `第 ${x.batch} 批已经在写记录，台账里没有它的审查`, from, left: unknown, other: true };
-    if (others.some(o => o.repo === p.repo && !isRecord(r, o, id))) return { text: '这个任务有几个开着的 PR，分不清审查的是哪一个', from, left: unknown };
+    const recording = x.phase === 'recording';
+    if (recording || others.some(o => isRecord(r, o, id) && batchOn(o) === x.batch)) return { text: `第 ${x.batch} 批${recording ? '已经在写记录' : '的 PR 是另一个'}，台账里没有它的审查`, from, left: unknown, other: true };
+    // Beside one that is ready a draft is no candidate: it is the next batch's, or a trial.
+    if (others.some(o => o.repo === p.repo && !isRecord(r, o, id) && (p.state === 'draft' || o.state !== 'draft'))) return { text: '这个任务有几个开着的 PR，分不清审查的是哪一个', from, left: unknown };
   }
-  const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '') ?? none.text;
-  const text = x.round && x.phase !== 'review' ? `${phase}（第 ${x.round} 轮）` : phase;
+  const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '') ?? '审查不知道';
+  const text = `第 ${x.batch} 批 · ${phase}${x.round && x.phase !== 'review' ? `（第 ${x.round} 轮）` : ''}`;
   if (halted(x)) return { text: `${x.paused ? '已暂停' : '停下了'}：${text}`, from: at(x.seq), left: { text: '检查过了，任务停着', from: at(x.seq) } };
   return { text, from, ...(REVIEWED.includes(x.phase ?? '') ? {} : { left: { text: '检查过了，这一批的审查还没过', from } }) };
 }
