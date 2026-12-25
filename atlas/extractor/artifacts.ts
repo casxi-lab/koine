@@ -141,8 +141,10 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
       const repo = repoOf(key);
       const commit = await resolve(key, rev);
       if (!repo || !commit) return undefined;
-      const o = await repo.lookup(`${commit}:${path.replace(/\/$/, '')}`);
-      const inCommit = !!o && (path.endsWith('/') ? o.type === 'tree' : o.type === 'blob' || o.type === 'tree');
+      const at = path.replace(/\/$/, '');
+      // What is at an old commit stays so (`typeAt`); the head is another one soon.
+      const type = commit === heads.get(key) ? (await repo.lookup(`${commit}:${at}`))?.type : await repo.typeAt(commit, at);
+      const inCommit = path.endsWith('/') ? type === 'tree' : type === 'blob' || type === 'tree';
       const files = commit === heads.get(key) ? worktreeFiles(key) : undefined;
       return inCommit || (files ? listed(await files, path) : false);
     },

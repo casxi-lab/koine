@@ -1,11 +1,12 @@
 // Artifacts checked against git (extractor/artifacts.ts) with an invented repository: `files` lists
 // the tree of each commit, `changes` the paths each commit changed against its first parent. The
 // cases are the ones the verifier found (casxi-atlas-scratch/verify/data.md, data-adrs-records-4
-// and regressions); the real-data counterparts are in tests/join/real.test.ts. The last block reads
-// an invented repository (tests/lib/temp-repo.ts) whose history was rewritten.
+// and regressions); the real-data counterparts are in tests/join/real.test.ts. The last two blocks read
+// invented repositories (tests/lib/temp-repo.ts): one whose history was rewritten, and one read again and
+// again as a session does, whose main goes forward.
 
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Artifact, HistoryRecord, Task } from '../../shared/model.ts';
 import { checkRecordArtifacts, checkTaskArtifacts, gitArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
 import { confirmCandidates } from '../../extractor/old-reading/artifacts.ts';
@@ -218,5 +219,53 @@ describe('pins to commits the head cannot reach', () => {
     expect(await checkTaskArtifacts([tMissing], git_)).toEqual([]);
     expect(tOld.artifacts).toEqual([{ repo: 'krepi', path: 'NOTES.md' }]);
     expect(tMissing.artifacts).toEqual(tOld.artifacts);
+  });
+});
+
+/**
+ * What `ask` gives of `repo` at its commit `head`, as in a run of a session, which makes the checks anew on a reader it keeps
+ * (extractor/lib/git.ts `GitRepo.keep`), and the names git was asked for; the reading ends.
+ */
+async function reading<T>(repo: GitRepo, head: string, ask: (g: ArtifactGit) => Promise<T>): Promise<{ got: T; names: string[] }> {
+  const lookup = vi.spyOn(repo, 'lookup');
+  try {
+    const got = await ask(gitArtifacts({ build: repo, buildHead: head, repos: { krepi: repo }, infos: [{ key: 'krepi', head } as never] }));
+    return { got, names: lookup.mock.calls.map(([name]) => name) };
+  } finally {
+    lookup.mockRestore();
+    repo.turn();
+  }
+}
+
+describe('artifacts checked again as main goes forward', () => {
+  const tmp = tempDir('artifacts-again');
+  const dir = join(tmp.dir, 'krepi');
+  let first = '';
+  let repo: GitRepo;
+
+  beforeAll(() => {
+    initRepo(dir, 'https://github.com/casxi-lab/krepi.git');
+    first = commitFiles(dir, { 'a.md': '1\n', 'docs/b.md': '# b\n' }, 'first');
+    commitFiles(dir, { 'c.md': '1\n' }, 'second');
+    repo = new GitRepo(dir, 'krepi').keep();
+  });
+  afterAll(() => {
+    repo.close();
+    tmp.remove();
+  });
+  /** A reading of main where it is now. */
+  const atMain = <T>(ask: (g: ArtifactGit, head: string) => Promise<T>) => {
+    const head = git(dir, 'rev-parse', 'main').trim();
+    return reading(repo, head, g => ask(g, head));
+  };
+
+  it('asks for the paths of an old commit once, whatever main does', async () => {
+    const old = (g: ArtifactGit) => Promise.all(['a.md', 'none.md', 'docs/'].map(p => g.exists('krepi', first, p)));
+    const paths = (names: readonly string[]) => names.filter(n => n.includes(':'));
+    const one = await atMain(old);
+    expect([one.got, paths(one.names)]).toEqual([[true, false, true], ['a.md', 'none.md', 'docs'].map(p => `${first}:${p}`)]);
+    commitFiles(dir, { 'a.md': '2\n' }, 'third');
+    const two = await atMain(old);
+    expect([two.got, paths(two.names)]).toEqual([one.got, []]);
   });
 });

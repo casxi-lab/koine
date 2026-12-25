@@ -2198,17 +2198,22 @@ two fixed rules (`ci/test-shards.ts`) put in shard i, from the time table `ci/te
 `npm run sync` would give at that moment, through the same `buildBundle`, and reads again only what has changed since
 the run before. `npm run sync` has no session, and nothing of this section applies to it.
 
-- What is kept between two runs: the texts, trees and answers a full SHA determines, and the history read along each
-  head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the results of the disk cache
-  (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave (`extractor/lib/memory.ts`); where the
-  replay of the history ended (`extractor/lib/replay-state.ts`), from which it goes on when the log begins with the same
-  commits and the export still gives them the pages it gave; and the shards of the last bundle
-  (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the join, the checks
-  across pages and the document frequencies of the search are made anew every time.
+- What is kept between two runs: the texts, trees and answers a full SHA determines, what is at a path of a commit, and
+  the history read along each head, of which a newer head adds its own part (`extractor/lib/git.ts`, `keep`); the
+  results of the disk cache (`extractor/lib/cache.ts`, `withHeld`); what the readers of single files gave
+  (`extractor/lib/memory.ts`); where the replay of the history ended (`extractor/lib/replay-state.ts`), from which it
+  goes on when the log begins with the same commits and the export still gives them the pages it gave; and the shards
+  of the last bundle (`extractor/lib/bundle-files.ts`). What a run does not use is dropped at its end. The context, the
+  join, the checks across pages and the document frequencies of the search are made anew every time.
 - A reader is remembered (`readLeaf`, `remember`, `ofBlob`) only when all it reads is its key, the run's tables, or a
   question it asks through the facts it is given; each question is kept with its answer and asked again before the
   result is used, so a file is read again when what it names has come, gone or changed. A new input of such a reader
   goes into its key or its facts. A reader that is not remembered is run every time.
+- What is at a path of an old commit (`GitRepo.typeAt`) is asked by the check of the records' artifacts, of some 5,100 paths
+  in every run, and of git once. That a path is not there is kept only of a commit that is here, in the history of the head
+  read: git says the same of a commit it does not have, which may be fetched later. At most 20,000 answers of a repository
+  are kept (`MOST_PLACES`), of about 150 bytes each: 3 MB a repository at most, 0.8 MB for all of them now. Those past it are
+  asked of git in every run, so the bundle is the same.
 - Each run also reads again some of the results it uses, for at most 0.3 s, those compared the longest ago first, and
   compares; one that differs, or whose blob cannot be read any more, and the session starts over in the same call. These
   are some 1 to 20 of 31,500: over many runs it finds a value that went bad, but it is no guard against a reader that asks

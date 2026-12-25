@@ -9,10 +9,11 @@
 //   `lookup` asks a second such child (`--batch-check`) which object a name is, and `ancestors` reads
 //   the history of a head once: what a run asks of a thousand commits starts no process for each.
 // - A process that reads the repositories again and again (extractor/session.ts) has a reader `keep` what cannot change:
-//   the texts, trees and answers a full SHA determines, and what was read along a head's history, of which a newer head
-//   on the same first-parent chain adds only its own part (`along`). `turn` ends a reading: what it did not use is
-//   dropped, and its two children end. They have looked at the repository once: to one that stays, every object is missing
-//   when the repository was removed and cloned again at its path, and a short SHA is what it was before new objects.
+//   the texts, trees and answers a full SHA determines, what is at a path of a commit (`typeAt`), and what was read along
+//   a head's history, of which a newer head on the same first-parent chain adds only its own part (`along`). `turn` ends a
+//   reading: what it did not use is dropped, and its two children end. They have looked at the repository once: to one that
+//   stays, every object is missing when the repository was removed and cloned again at its path, and a short SHA is what it
+//   was before new objects.
 //   Its commands are started by a small process of their own (git-child.ts), as the session's is slow to start any.
 // - Committed objects are read through these; the one exception is a working tree read on request
 //   (`worktreeEntries`, `readWorktreeText`): its tracked files are read from disk, with history
@@ -451,7 +452,25 @@ const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 /** An object name that names the same object for good: a full SHA, or a path in the tree of one. */
 const FIXED_NAME = /^(?:[0-9a-f]{40}|[0-9a-f]{64})(?::|$)/;
 
-/** What a reader keeps between two readings (`GitRepo.keep`). */
+/**
+ * A path that `<commit>:<path>` names as the tree of the commit lists it. Not one with an empty part, `.` or `..` (the root,
+ * `docs/`, `./a.md`, which git reads from the working directory); with a control character, at some of which `cat-file` ends the
+ * name, or one that stands for bytes that are no text; or with the end of a name of `git describe` (`x-g1a2b3c4`), which older
+ * versions of git may take for the commit.
+ */
+const isPlain = (path: string) => !/(?:^|\/)\.{0,2}(?:\/|$)|[\p{Cc}\p{Cs}\ufffd]|-g[0-9a-f]+$/iu.test(path);
+
+/** What `typeAt` found: a file (a symbolic link too), a folder, or neither. */
+type Place = 'blob' | 'tree' | 'none';
+
+/**
+ * How many answers of `typeAt` a reader keeps of one reading, those past it being asked of git each time. On 2026-12-25 koine's
+ * records named 5,146 paths of old commits, at most 1,645 in one repository, and each merge adds a few: this is twelve times
+ * that. An answer takes about 150 bytes, so between two readings a repository's take 3 MB at most, and all of them 0.8 MB now.
+ */
+const MOST_PLACES = 20_000;
+
+/** What a reader keeps between two readings (`GitRepo.keep`), all of it of its one repository. */
 interface KeptGit {
   /** Texts by the fixed names of their blobs. */
   texts: Kept<string>;
@@ -459,6 +478,8 @@ interface KeptGit {
   trees: Kept<GitTreeEntry[]>;
   /** The output of commands whose answer the full SHAs they name determine (`fixed`). */
   answers: Kept<string>;
+  /** What is at a path of a commit, by `<full SHA>:<path>` (`typeAt`). */
+  places: Kept<Place>;
   /** What was read along the history of a head, by question (`along`). */
   along: Kept<{ head: string; answer: Promise<unknown> }>;
 }
@@ -530,9 +551,9 @@ export class GitRepo {
     }
   }
 
-  /** Keep what is read from now on for the next reading (see the header); returns this reader. */
-  keep(): this {
-    this.kept ??= { texts: new Kept(), trees: new Kept(), answers: new Kept(), along: new Kept() };
+  /** Keep what is read from now on for the next reading (see the header); returns this reader. `places`: MOST_PLACES, fewer in a test. */
+  keep(places = MOST_PLACES): this {
+    this.kept ??= { texts: new Kept(), trees: new Kept(), answers: new Kept(), places: new Kept(places), along: new Kept() };
     return this;
   }
 
@@ -546,17 +567,21 @@ export class GitRepo {
   /** What `keep` holds, by kind (`sizeOf`'s `seen`). */
   async stores(seen: Set<unknown>): Promise<Record<string, Store>> {
     if (!this.kept) return {};
-    const { texts, trees, answers, along } = this.kept;
+    const { texts, trees, answers, places, along } = this.kept, named = places.entries();
     const of = (values: unknown[]): Store => ({ count: values.length, bytes: sizeOf(values, seen) });
     const histories = await Promise.all(along.values().map(h => h.answer));
-    return { texts: of(texts.values()), trees: of(trees.values()), answers: of(answers.values()), histories: of(histories) };
+    return {
+      texts: of(texts.values()), trees: of(trees.values()), answers: of(answers.values()), histories: of(histories),
+      // Most of a place is its name.
+      places: { count: named.size, bytes: sizeOf(named, seen) },
+    };
   }
 
   /** Another reader of the repository, with its own children, that holds what this one has kept. */
   fork(): GitRepo {
     const out = new GitRepo(this.dir, this.key);
     const k = this.kept;
-    if (k) out.kept = { texts: k.texts.copy(), trees: k.trees.copy(), answers: k.answers.copy(), along: k.along.copy() };
+    if (k) out.kept = { texts: k.texts.copy(), trees: k.trees.copy(), answers: k.answers.copy(), places: k.places.copy(), along: k.along.copy() };
     return out;
   }
 
@@ -665,6 +690,30 @@ export class GitRepo {
     if (this.memory.has(spec)) return { sha: spec, type: 'blob' };
     const o = await this.children.name(spec);
     return o && { sha: o.sha, type: o.type };
+  }
+
+  /**
+   * What is at `path` in the tree of the commit `commit` (full SHA): a file, a folder, or undefined for neither (nothing, or a
+   * submodule). Kept, it is asked once, as the two name one thing for good.
+   *
+   * So does a path that is not there, but only when the commit is: git says `missing` of both, and a commit that is not here
+   * may be fetched later. No question tells the two apart: a commit in the history of a head read in this reading
+   * (`ancestors`) is here, as a clone has all that its head reaches. Of any other, a path that is not found is not kept.
+   */
+  async typeAt(commit: string, path: string): Promise<'blob' | 'tree' | undefined> {
+    const name = `${commit}:${path}`, places = FULL_SHA.test(commit) && isPlain(path) ? this.kept?.places : undefined;
+    const held = places?.get(name);
+    if (held !== undefined) return held === 'none' ? undefined : held;
+    const type = (await this.lookup(name))?.type;
+    const found = type === 'blob' || type === 'tree' ? type : undefined;
+    if (places && (found !== undefined || await this.inHistory(commit))) places.set(name, found ?? 'none');
+    return found;
+  }
+
+  /** Whether the commit is in the history of a head that was read in this reading. */
+  private async inHistory(commit: string): Promise<boolean> {
+    for (const commits of this.reached.values()) if ((await commits).has(commit)) return true;
+    return false;
   }
 
   /** Every commit reachable from the commit `head` (full SHA), itself included: one `git rev-list` per head. */
