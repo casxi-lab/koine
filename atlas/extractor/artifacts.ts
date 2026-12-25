@@ -66,6 +66,10 @@ const listed = (paths: ReadonlySet<string>, path: string) =>
  *   A commit the clone holds but that head does not contain (history rewritten since, an unmerged
  *   branch) is treated like one the clone does not have, so the answers do not depend on which
  *   objects a clone happens to keep. One `git rev-list` of the head per repository.
+ * - A name of seven digits or more is looked for among those commits first (`GitRepo.commitNamed`), and git is asked when none
+ *   or several have it. Git asked at once would differ for a short name only, in two cases: one that also begins the SHA of
+ *   a commit the head does not reach, or of a tag object, is ambiguous to git, and so no commit; and a tag or a branch
+ *   called just that goes before the commit. Both hang on what else the clone holds.
  * - A repository read at a named revision (`pinned`) answers `ever` from the refs it would have
  *   with that revision as origin/main: every ref except origin/main and origin/HEAD, plus the head.
  * - casxi-build read from a working tree (`snap.worktree`) also counts the working tree's tracked
@@ -86,6 +90,13 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
     const head = heads.get(key);
     return !!head && (commit === head || (await repo.ancestors(head)).has(commit));
   };
+  /** `resolve` in a repository: from the commits the head reaches, or else from git. */
+  const named = async (repo: GitRepo, key: string, rev: string) => {
+    const head = heads.get(key), known = head && await repo.commitNamed(head, rev);
+    if (known) return known;
+    const c = await repo.lookup(`${rev}^{commit}`);
+    return c && (await fromHead(repo, key, c.sha)) ? c.sha : undefined;
+  };
   const full = new Map<string, Promise<string | undefined>>();
   /** Full SHA of `rev` when it is a commit reachable from the head read, else undefined. */
   const resolve = (key: string, rev: string) => {
@@ -93,9 +104,7 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
     let p = full.get(k);
     if (!p) {
       const repo = repoOf(key);
-      p = repo
-        ? repo.lookup(`${rev}^{commit}`).then(async c => (c && (await fromHead(repo, key, c.sha)) ? c.sha : undefined))
-        : Promise.resolve(undefined);
+      p = repo ? named(repo, key, rev) : Promise.resolve(undefined);
       full.set(k, p);
     }
     return p;
@@ -142,8 +151,8 @@ export function gitArtifacts(ctx: Pick<ExtractCtx, 'build' | 'buildHead' | 'repo
       const commit = await resolve(key, rev);
       if (!repo || !commit) return undefined;
       const at = path.replace(/\/$/, '');
-      // What is at an old commit stays so (`typeAt`); the head is another one soon.
-      const type = commit === heads.get(key) ? (await repo.lookup(`${commit}:${at}`))?.type : await repo.typeAt(commit, at);
+      // What is at an old commit stays so and is kept; the head is another one soon, and its files are listed.
+      const type = await (commit === heads.get(key) ? repo.typeAtHead(commit, at) : repo.typeAt(commit, at));
       const inCommit = path.endsWith('/') ? type === 'tree' : type === 'blob' || type === 'tree';
       const files = commit === heads.get(key) ? worktreeFiles(key) : undefined;
       return inCommit || (files ? listed(await files, path) : false);

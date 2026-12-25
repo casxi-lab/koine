@@ -3,13 +3,11 @@
 // a kept reader answers what a new one answers at every head, reads only what a newer head adds, and drops what a reading
 // did not use.
 
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { Kept } from '../../extractor/lib/kept.ts';
-import { commitFiles, git, GIT_ENV, initRepo, tempDir } from './temp-repo.ts';
+import { commitFiles, git, gitWith, initRepo, tempDir, twinCommits } from './temp-repo.ts';
 
 describe('Kept', () => {
   it('gives what the last reading used, and drops the rest', () => {
@@ -181,16 +179,8 @@ describe('GitRepo.keep', () => {
       cloned();
       expect(await at()).toEqual(['commit', '2\n']);
 
-      // Two commits whose SHAs begin with the same seven digits: some 20,000 tries.
-      const tree = git(clone, 'rev-parse', 'origin/main^{tree}').trim(), tried = new Map<string, string>();
-      let short = '', one = '', two = '';
-      for (let n = 0; two === ''; n++) {
-        const text = `tree ${tree}\nauthor T <t@example.org> 1700000000 +0000\ncommitter T <t@example.org> 1700000000 +0000\n\n${n}\n`;
-        short = createHash('sha1').update(`commit ${text.length}\0${text}`).digest('hex').slice(0, 7);
-        if (tried.has(short)) [one, two] = [tried.get(short)!, text];
-        else tried.set(short, text);
-      }
-      const write = (text: string) => execFileSync('git', ['hash-object', '-w', '-t', 'commit', '--stdin'], { cwd: clone, env: GIT_ENV, input: text, encoding: 'utf8' }).trim();
+      const { short, texts: [one, two] } = twinCommits(git(clone, 'rev-parse', 'origin/main^{tree}').trim());
+      const write = (text: string) => gitWith(text, clone, 'hash-object', '-w', '-t', 'commit', '--stdin');
       const first = write(one);
       expect((await repo.lookup(`${short}^{commit}`))?.sha).toBe(first);
       repo.turn();

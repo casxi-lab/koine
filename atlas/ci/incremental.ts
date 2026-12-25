@@ -17,14 +17,15 @@
 // 3. The two bundles are compared (`compareBundles`): the entities, edges and diagnostics as `npm run diff` compares
 //    them, and every file byte for byte, only the time the bundle was made at (`generatedAt`) left out.
 // 4. One row (COLUMNS, tab-separated) per step on standard output: how the session read it (`full:<cause>` or
-//    `incremental`; `-` without one), the seconds each reading took, writing included, and the numbers of items and files that differ;
-//    after a step that differs, the first of the differences. The two bundles of such a step stay in
-//    `<work>/<step>-<commit>/{from,to}/data`, those of the others are removed; the logs stay beside them. The session's
-//    is its report (`reportLines`), whose first line is on standard error too, for each step it reads, with what it holds
+//    `incremental`; `-` without one), the seconds each reading took, writing included, the numbers of items and files that differ,
+//    and how many names the session asked git for, of an incremental reading with the most it may (`mostNames`), past which the
+//    step fails as one that differs does; after a step that differs, the first of the differences. The two bundles of such a
+//    step stay in `<work>/<step>-<commit>/{from,to}/data`, those of the others are removed; the logs stay beside them. The
+//    session's is its report (`reportLines`), whose first lines are on standard error too, for each step it reads, with what it holds
 //    after it (`restLines`): between two steps it gives its memory back, which the seconds do not count.
 //
-// Exit code 0 when no step differs, 1 when one does, 2 on a usage error or when a reading gives no bundle, 3 on any
-// other failure (query/main.ts `otherFailure`).
+// Exit code 0 when no step differs or asks for too many names, 1 when one does, 2 on a usage error or when a reading gives
+// no bundle, 3 on any other failure (query/main.ts `otherFailure`).
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -51,9 +52,31 @@ const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 const USAGE = 'usage: npm run -s incremental -- --rev <commit> [--from-atlas <atlas directory of another checkout>] [--session [--cases]] --work <new or empty directory> [--steps <n>] [--shard <i>/<n>]';
 
 /** The columns of a step's row. */
-export const COLUMNS = ['step', 'commit', 'ledger', 'mode', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files'] as const;
+export const COLUMNS = ['step', 'commit', 'ledger', 'mode', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files', 'names'] as const;
 /** How many lines of a step's differences, and how many of its differing files, are printed. */
 const SHOWN_LINES = 60, SHOWN_FILES = 5;
+
+/** Of the names an incremental reading may ask git for (`mostNames`): for each repository, each new front matter and each command. */
+const PER_REPOSITORY = 20, PER_FRONT_MATTER = 30, PER_COMMAND = 2;
+
+/**
+ * The most names an incremental reading may ask git for (`RunReport.git.names`). A session that asks again for what it has
+ * asked before, some 8,440 names on 2026-12-25 (5,150 of them paths of old commits, 1,750 at the head and 1,550 commits), still
+ * gives the right bundle, so only this count shows it. No fixed number would do, as a merge brings one record or sixty:
+ * - PER_REPOSITORY for each repository read: the names that nothing in memory answers and every reading asks for, a commit its
+ *   head does not reach (three in all now) or a path written in a way of git's own (none now); and once, when a head moves,
+ *   the paths records name at the commit that was the head until then, whose list answered them (48 at most at one commit now).
+ * - PER_FRONT_MATTER for each front matter not read before (the reader `front-matter`): the artifacts it lists, each asked for
+ *   at its commit. That is 3 for the average of koine's 1,708 records with one and at most 23 for 99 of 100. The one with 48, and
+ *   the 50 artifacts without a commit of one task, asked for again at each new merge of the task, fit into what the rest leaves.
+ * - PER_COMMAND for each command: for a path the new head no longer has, `git log -1` names the last commit that changed it and
+ *   that one's parent, and the path is asked for at both. The report counts no such paths, but each is one command.
+ * So six repositories, one new record and the 40 commands of a usual step may ask for 230 names; asking for the commits alone
+ * again, or for the paths at the head, fails unless the step brings some 45 records, and for everything unless it brings 270.
+ */
+export function mostNames({ git, leaves }: Pick<RunReport, 'git' | 'leaves'>): number {
+  return PER_REPOSITORY * git.repositories + PER_FRONT_MATTER * (leaves['front-matter']?.read ?? 0) + PER_COMMAND * git.commands;
+}
 
 /** The options of `npm run incremental`. */
 export interface IncrementalOptions {
@@ -110,9 +133,10 @@ export async function lastMerges(repo: GitRepo, head: string, n: number): Promis
 /**
  * A reading of koine at `commit`, and of the repositories of `revs` at theirs: writes the bundle into `out` (a directory
  * named data) and what it prints to the file `log`; resolves to the extractor's exit code (1: error diagnostics, with a
- * bundle) and, of a session, how it read and the milliseconds that took, writing included.
+ * bundle) and, of a session, how it read, the milliseconds that took, writing included, and the names it asked git for, with
+ * the most it may when there is one (`mostNames`).
  */
-export type Reader = (commit: string, out: string, log: string, env: NodeJS.ProcessEnv, revs?: Readonly<Record<string, string>>) => Promise<{ code: number; mode?: string; ms?: number }>;
+export type Reader = (commit: string, out: string, log: string, env: NodeJS.ProcessEnv, revs?: Readonly<Record<string, string>>) => Promise<{ code: number; mode?: string; ms?: number; names?: { asked: number; most?: number } }>;
 
 const sideAt = (commit: string): Side => ({ kind: 'rev', rev: commit, label: `rev=${commit}` });
 
@@ -129,8 +153,9 @@ export const readerOf = (session: Session): Reader => async (commit, out, log, e
     const { report, code, write } = await bundleOf(session, { revs: { ...revs, [BUILD]: commit }, env, generatedAt }, out);
     const lines = reportLines(report);
     writeFileSync(log, [...lines, `  write ${write.toFixed(0)} ms`, ...restLines(await session.rest()), ''].join('\n'));
-    console.error(`${commit.slice(0, 7)}: ${lines[0]}; ${lines[1].trim()}`);
-    return { code, mode: report.cause !== undefined ? `${report.mode}:${report.cause}` : report.mode, ms: report.ms + write };
+    console.error(`${commit.slice(0, 7)}: ${lines.slice(0, 3).map(l => l.trim()).join('; ')}`);
+    const names = { asked: report.git.names, ...(report.mode === 'incremental' ? { most: mostNames(report) } : {}) };
+    return { code, mode: report.cause !== undefined ? `${report.mode}:${report.cause}` : report.mode, ms: report.ms + write, names };
   } catch (e) {
     writeFileSync(log, `${(e as Error).stack ?? String(e)}\n`);
     return { code: 2 };
@@ -260,18 +285,26 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
       const data = join(dir, side, 'data'), log = join(dir, `${side}.log`);
       mkdirSync(data, { recursive: true });
       const started = performance.now();
-      const { code, mode, ms } = await reader(step.commit, data, log, { ...env, ...(step.ledger ? { ATLAS_LEDGER_REF: step.ledger } : {}), ...(step.repos ? { CASXI_REPOS: step.repos } : {}) }, step.revs);
+      const { code, mode, ms, names } = await reader(step.commit, data, log, { ...env, ...(step.ledger ? { ATLAS_LEDGER_REF: step.ledger } : {}), ...(step.repos ? { CASXI_REPOS: step.repos } : {}) }, step.revs);
       const seconds = ((ms ?? performance.now() - started) / 1000).toFixed(1);
       // The manifest is the last file a bundle gets.
       if ((code !== 0 && code !== 1) || !existsSync(join(data, 'manifest.json'))) throw new NoBundleError(`step ${step.name}, ${side}: ${step.commit} gave no bundle (exit ${code}); see ${log}`);
-      return { data, seconds, mode };
+      return { data, seconds, mode, names };
     };
-    /** Compare the two bundles of a step and print its row; whether they are the same, and then only that of the session is still there. */
+    /**
+     * Compare the two bundles of a step and print its row; whether they are the same, and then only that of the session is still
+     * there. The names of a step count here only: what comes before a case may be read from other clones, all of it new.
+     */
     const compared = async (step: Step, to: Reader, dir: string): Promise<boolean> => {
       const a = await read('from', readers.from, step, dir), b = await read('to', to, step, dir);
       const { diff, files } = await compareBundles(a.data, b.data);
       const counts = [differing(diff.entities), differing(diff.edges), differing(diff.diagnostics), files.length];
-      console.log([step.name, Object.values(step.revs ?? {})[0] ?? step.commit, step.ledger?.slice(0, 8) ?? '-', b.mode ?? '-', a.seconds, b.seconds, ...counts].join('\t'));
+      const asked = b.names?.asked, most = b.names?.most, names = asked === undefined ? '-' : most === undefined ? `${asked}` : `${asked}/${most}`;
+      console.log([step.name, Object.values(step.revs ?? {})[0] ?? step.commit, step.ledger?.slice(0, 8) ?? '-', b.mode ?? '-', a.seconds, b.seconds, ...counts, names].join('\t'));
+      if (asked !== undefined && most !== undefined && asked > most) {
+        same = false;
+        console.log(`  the session asked git for ${asked} names, more than the ${most} of a reading that asks for no name again`);
+      }
       if (counts.every(n => n === 0)) {
         drop(join(dir, 'from'));
         return true;

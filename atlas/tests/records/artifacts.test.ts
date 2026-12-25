@@ -1,18 +1,21 @@
 // Artifacts checked against git (extractor/artifacts.ts) with an invented repository: `files` lists
 // the tree of each commit, `changes` the paths each commit changed against its first parent. The
 // cases are the ones the verifier found (casxi-atlas-scratch/verify/data.md, data-adrs-records-4
-// and regressions); the real-data counterparts are in tests/join/real.test.ts. The last two blocks read
-// invented repositories (tests/lib/temp-repo.ts): one whose history was rewritten, and one read again and
-// again as a session does, whose main goes forward.
+// and regressions); the real-data counterparts are in tests/join/real.test.ts. The last blocks read
+// invented repositories (tests/lib/temp-repo.ts): one whose history was rewritten, one read again and
+// again as a session does, whose main goes forward, and one with all the ways to write a path and a commit.
 
+import { execFileSync } from 'node:child_process';
+import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Artifact, HistoryRecord, Task } from '../../shared/model.ts';
+import { mostNames } from '../../ci/incremental.ts';
 import { checkRecordArtifacts, checkTaskArtifacts, gitArtifacts, type ArtifactGit } from '../../extractor/artifacts.ts';
 import { confirmCandidates } from '../../extractor/old-reading/artifacts.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { isRepo, repoDir } from '../../extractor/lib/repos.ts';
-import { commitFiles, git, initRepo, tempDir } from '../lib/temp-repo.ts';
+import { commitFiles, git, GIT_ENV, gitWith, initRepo, tempDir, twinCommits } from '../lib/temp-repo.ts';
 
 function fakeGit(files: Record<string, Record<string, string[]>>, changes: Record<string, string[]> = {}, heads: Record<string, string> = { krepi: 'head' }): ArtifactGit {
   const has = (tree: string[], path: string) => (path.endsWith('/') ? tree.some(f => f.startsWith(path)) : tree.includes(path) || tree.some(f => f.startsWith(`${path}/`)));
@@ -226,11 +229,13 @@ describe('pins to commits the head cannot reach', () => {
  * What `ask` gives of `repo` at its commit `head`, as in a run of a session, which makes the checks anew on a reader it keeps
  * (extractor/lib/git.ts `GitRepo.keep`), and the names git was asked for; the reading ends.
  */
-async function reading<T>(repo: GitRepo, head: string, ask: (g: ArtifactGit) => Promise<T>): Promise<{ got: T; names: string[] }> {
+async function reading<T>(repo: GitRepo, head: string, ask: (g: ArtifactGit) => Promise<T>): Promise<{ got: T; names: string[]; within: (records: number) => boolean }> {
   const lookup = vi.spyOn(repo, 'lookup');
   try {
     const got = await ask(gitArtifacts({ build: repo, buildHead: head, repos: { krepi: repo }, infos: [{ key: 'krepi', head } as never] }));
-    return { got, names: lookup.mock.calls.map(([name]) => name) };
+    const names = lookup.mock.calls.map(([name]) => name), asked = { repositories: 1, ...repo.asked };
+    // Whether a step that brings so many records may ask for that many names (ci/incremental.ts).
+    return { got, names, within: read => asked.names <= mostNames({ git: asked, leaves: { 'front-matter': { read, reused: 0, unkept: 0, ms: 0 } } }) };
   } finally {
     lookup.mockRestore();
     repo.turn();
@@ -261,11 +266,157 @@ describe('artifacts checked again as main goes forward', () => {
 
   it('asks for the paths of an old commit once, whatever main does', async () => {
     const old = (g: ArtifactGit) => Promise.all(['a.md', 'none.md', 'docs/'].map(p => g.exists('krepi', first, p)));
-    const paths = (names: readonly string[]) => names.filter(n => n.includes(':'));
-    const one = await atMain(old);
-    expect([one.got, paths(one.names)]).toEqual([[true, false, true], ['a.md', 'none.md', 'docs'].map(p => `${first}:${p}`)]);
+    expect(await atMain(old)).toMatchObject({ got: [true, false, true], names: ['a.md', 'none.md', 'docs'].map(p => `${first}:${p}`) });
     commitFiles(dir, { 'a.md': '2\n' }, 'third');
-    const two = await atMain(old);
-    expect([two.got, paths(two.names)]).toEqual([one.got, []]);
+    expect(await atMain(old)).toMatchObject({ got: [true, false, true], names: [] });
+  });
+
+  /** A record that lists `paths` at `commit`, or without one. */
+  const listing = (id: string, paths: readonly string[], commit?: string) => rec(id, [], paths.map(path => ({ repo: 'krepi', path, ...(commit !== undefined ? { sha: commit.slice(0, 8) } : {}) })));
+
+  it('asks for no name again, and of a new record only for what it brings', async () => {
+    const check = (...records: HistoryRecord[]) => atMain(async g => {
+      await checkRecordArtifacts(records, g);
+      return records.map(r => r.artifacts.length);
+    });
+    const old = () => [listing('2026-12-01-old', ['a.md', 'docs/b.md'], first), listing('2026-12-01-head', ['c.md'])];
+    expect((await check(...old())).got).toEqual([2, 1]);
+    expect(await check(...old())).toMatchObject({ got: [2, 1], names: [] });
+    expect(await check(...old(), listing('2026-12-02-new', ['a.md', 'docs/'], first))).toMatchObject({ got: [2, 1, 2], names: [`${first}:docs`] });
+  });
+
+  it('sees a path go from the head and come back, without asking', async () => {
+    const there = () => atMain((g, head) => Promise.all(['c.md', 'docs', 'docs/'].map(p => g.exists('krepi', head, p))));
+    expect(await there()).toMatchObject({ got: [true, true, true], names: [] });
+    git(dir, 'rm', '-r', '--quiet', 'c.md', 'docs');
+    commitFiles(dir, {}, 'gone');
+    expect(await there()).toMatchObject({ got: [false, false, false], names: [] });
+    commitFiles(dir, { 'c.md': '1\n', 'docs/b.md': '# b\n' }, 'back');
+    expect(await there()).toMatchObject({ got: [true, true, true], names: [] });
+  });
+
+  it('asks for a commit that is not there until the head reaches it', async () => {
+    const other = join(tmp.dir, 'other');
+    git(tmp.dir, 'clone', '--quiet', dir, other);
+    const late = commitFiles(other, { 'late.md': '1\n' }, 'late');
+    commitFiles(other, { 'late.md': '2\n' }, 'later');
+    const at = () => atMain(g => Promise.all(['late.md', 'none.md'].map(p => g.exists('krepi', late, p))));
+    const missing = { got: [undefined, undefined], names: [`${late}^{commit}`] };
+    for (const _ of [1, 2]) expect(await at()).toMatchObject(missing);
+    git(dir, 'fetch', '--quiet', other, 'main');
+    expect(await at()).toMatchObject(missing);
+    git(dir, 'merge', '--quiet', '--ff-only', 'FETCH_HEAD');
+    expect(await at()).toMatchObject({ got: [true, false], names: [`${late}:late.md`, `${late}:none.md`] });
+    expect(await at()).toMatchObject({ got: [true, false], names: [] });
+  });
+
+  it('stays within what a step may ask when it brings many records, and does not when it asks for the old names again', async () => {
+    const files = (name: string, n: number) => Array.from({ length: n }, (_, i) => `${name}/${i}.md`);
+    const old = files('old', 200), added = [1, 2, 3, 4, 5].map(n => files(`new${n}`, 20));
+    const at = commitFiles(dir, Object.fromEntries([...old, ...added.flat()].map(p => [p, `${p}\n`])), 'many files');
+    commitFiles(dir, { 'a.md': '3\n' }, 'after them');
+    const was = () => [listing('2026-12-03-old', old, at)], now = () => [...was(), ...added.map((paths, i) => listing(`2026-12-04-new${i}`, paths, at))];
+    await atMain(g => checkRecordArtifacts(was(), g));
+    const step = await atMain(g => checkRecordArtifacts(now(), g));
+    expect([step.names.length, step.within(5)]).toEqual([100, true]);
+    // The same step by a reader that has kept nothing.
+    repo.close();
+    repo = new GitRepo(dir, 'krepi').keep();
+    const again = await atMain(g => checkRecordArtifacts(now(), g));
+    expect([again.names.length, again.within(5)]).toEqual([300, false]);
+  });
+});
+
+// What is answered from the lists of a head (extractor/lib/git.ts `commitNamed`, `typeAtHead`) or was kept (`typeAt`), against
+// what git says of the same names.
+describe('the answers of git for every way to write a name', () => {
+  const tmp = tempDir('as-git');
+  const dir = join(tmp.dir, 'krepi');
+  let repo: GitRepo;
+  /** `head` reaches `first`, `old` and one of the twins, whose SHAs begin with `short`; `both` is ahead of it and reaches the other too; `side` is of a branch. */
+  let first = '', old = '', head = '', both = '', side = '', twin = '', short = '';
+
+  beforeAll(() => {
+    initRepo(dir, 'https://github.com/casxi-lab/krepi.git');
+    symlinkSync('a.md', join(dir, 'link'));
+    symlinkSync('dir', join(dir, 'dlink'));
+    first = commitFiles(dir, { 'a.md': 'a\n', 'dir/b.md': 'b\n', 'dir/sub/c.md': 'c\n', '文 1.md': 'd\n', 'a:b': 'e\n', 'q{0}': 'f\n', 'x-g1a2b3c4': 'g\n' }, 'first');
+    for (const path of ['subs/one', 'gone']) git(dir, 'update-index', '--add', '--cacheinfo', `160000,${'1'.repeat(40)},${path}`);
+    git(dir, 'commit', '--quiet', '--no-verify', '-m', 'submodules, one alone in its folder');
+    const commit = (tree: string, message: string, ...parents: string[]) => git(dir, 'commit-tree', tree, '-m', message, ...parents.flatMap(p => ['-p', p])).trim();
+    // A folder with nothing in it, which git makes only of a tree written by hand.
+    const lines = `${git(dir, 'ls-tree', 'HEAD')}040000 tree ${gitWith('', dir, 'hash-object', '-t', 'tree', '-w', '--stdin')}\tempty\n`;
+    const tree = gitWith(lines, dir, 'mktree'), without = gitWith(lines.replace(/^.*\ta\.md\n/m, ''), dir, 'mktree');
+    old = commit(tree, 'an empty folder', 'HEAD');
+    const twins = twinCommits(tree);
+    const [one, two] = twins.texts.map(text => gitWith(text, dir, 'hash-object', '-w', '-t', 'commit', '--stdin'));
+    [short, twin] = [twins.short, one];
+    head = commit(without, 'a.md deleted', old, one);
+    both = commit(without, 'the other twin', head, two);
+    side = commit(tree, 'side', first);
+    git(dir, 'branch', 'side', side);
+    git(dir, 'tag', 'light', first);
+    git(dir, 'tag', '-a', '-m', 'one', 'annotated', first);
+    repo = new GitRepo(dir, 'krepi').keep();
+  });
+  afterAll(() => {
+    repo.close();
+    tmp.remove();
+  });
+
+  /** What git says of each name. */
+  const says = (names: readonly string[]) => execFileSync('git', ['cat-file', '--batch-check'], { cwd: dir, env: GIT_ENV, input: names.map(n => `${n}\n`).join(''), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] })
+    .split('\n').slice(0, -1).map(line => {
+      const m = /^([0-9a-f]{40}) (\S+) \d+$/.exec(line);
+      return m ? { sha: m[1], type: m[2] } : undefined;
+    });
+
+  it('for a path at an old commit and at the head, asking only for what no list has under that name', async () => {
+    const plain = [
+      'a.md', 'a.md/', 'dir', 'dir/', 'dir/b.md', 'dir/b.md/', 'dir/sub', 'dir/sub/', 'dir/none.md', 'dir/b.md/x', '文 1.md', 'a:b', 'q{0}', 'link', 'link/', 'link/x', 'dlink', 'dlink/', 'dlink/b.md',
+      'subs', 'subs/', 'subs/one', 'subs/one/', 'subs/one/x', 'gone', 'gone/', 'empty', 'empty/', 'empty/x', 'none.md', 'none/', 'A.MD', 'a.md ', ' a.md', 'a.md^', 'a.md~1', 'a.md@{0}', 'a.md^{tree}',
+    ];
+    const odd = ['', '/', '.', './', './dir/b.md', './dir/', 'dir//', 'dir//b.md', 'dir/./b.md', 'dir/../dir', '/dir', 'dir/b.md\r', 'dir/b.md\u0001', 'x-g1a2b3c4', `x-g${first.slice(0, 8)}`];
+    const paths = [...plain, ...odd], bare = (p: string) => p.replace(/\/$/, '');
+    for (const commit of [old, head]) {
+      const types = says(paths.map(p => `${commit}:${bare(p)}`)).map(o => o?.type);
+      const expected = paths.map((p, i) => (p.endsWith('/') ? types[i] === 'tree' : types[i] === 'blob' || types[i] === 'tree'));
+      const there = () => reading(repo, head, g => Promise.all(paths.map(p => g.exists('krepi', commit, p))));
+      const one = await there(), two = await there();
+      expect(paths.filter((_, i) => one.got[i] !== expected[i])).toEqual([]);
+      expect(two.got).toEqual(one.got);
+      expect(two.names.map(n => n.slice(commit.length + 1)).sort()).toEqual(odd.map(bare).sort());
+      if (commit === head) expect(one.names.length).toBe(odd.length);
+      // The names have all that the test is about: files, folders, and neither.
+      expect(new Set(types)).toEqual(new Set(['blob', 'tree', undefined]));
+    }
+  });
+
+  it('for a commit by its SHA, the beginning of one, or another name, asking only for what the head does not reach or two have', async () => {
+    const object = (name: string) => git(dir, 'rev-parse', name).trim();
+    for (const at of [head, both]) {
+      const reached = new Set(git(dir, 'rev-list', at).trim().split('\n'));
+      const listed = [at, old, first, first.slice(0, 7), first.slice(0, 12), old.slice(0, 9), twin, twin.slice(0, 20)];
+      const asked = [
+        first.slice(0, 6), first.toUpperCase(), side, side.slice(0, 8), object('annotated'), object('annotated').slice(0, 9), object(`${first}^{tree}`), object(`${first}:a.md`),
+        'light', 'annotated', 'side', 'main', `${at}~1`, `${first.slice(0, 8)}~0`, 'none', 'deadbee', 'f'.repeat(40), 'f'.repeat(64), '', ...(at === both ? [short] : []),
+      ];
+      const names = [...listed, ...asked];
+      const expected = says(names.map(n => `${n}^{commit}`)).map(o => (o && reached.has(o.sha) ? o.sha : undefined));
+      const { got, names: of } = await reading(repo, at, g => Promise.all(names.map(n => g.commit!('krepi', n))));
+      expect(got).toEqual(expected);
+      expect(of.sort()).toEqual(asked.map(n => `${n}^{commit}`).sort());
+      expect(expected.slice(0, listed.length)).toEqual([at, old, first, first, first, old, twin, twin]);
+    }
+  });
+
+  // The two cases `gitArtifacts` names: what else the clone holds does not change the answer.
+  it('but for a short name that something else has too, which the head does not reach', async () => {
+    const commit = (name: string) => reading(repo, head, g => g.commit!('krepi', name));
+    expect(says([`${short}^{commit}`])).toEqual([undefined]);
+    expect(await commit(short)).toMatchObject({ got: twin, names: [] });
+    git(dir, 'tag', first.slice(0, 8), old);
+    expect(says([`${first.slice(0, 8)}^{commit}`])).toEqual([{ sha: old, type: 'commit' }]);
+    expect(await commit(first.slice(0, 8))).toMatchObject({ got: first, names: [] });
   });
 });
