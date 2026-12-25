@@ -137,7 +137,7 @@ function mergePlan(origin: string, clone: string, { id, project, stage }: { id: 
 }
 
 /** Upload the bundle in `source` as the pusher does. */
-async function upload(server: string, token: string, source: string, dir: string): Promise<void> {
+export async function upload(server: string, token: string, source: string, dir: string): Promise<void> {
   const manifest = JSON.parse(readFileSync(path.join(source, 'manifest.json'), 'utf8')) as { fixture?: boolean; files: { file: string }[] };
   // The server refuses a bundle marked as a fixture; this one goes to a server of this run only.
   delete manifest.fixture;
@@ -176,7 +176,7 @@ function service(args: string[], log: string): { child: ChildProcess; ready: Pro
   return { child, ready };
 }
 
-function stop(child: ChildProcess): Promise<void> {
+export function stop(child: ChildProcess): Promise<void> {
   return new Promise(resolve => {
     if (child.exitCode !== null || child.signalCode !== null) return resolve();
     const kill = (signal: NodeJS.Signals) => {

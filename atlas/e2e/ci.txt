@@ -28,6 +28,7 @@ palette-touch.spec.ts
 palette.spec.ts
 refresh.spec.ts
 roadmap.spec.ts
+sessions.spec.ts
 smoke.spec.ts
 task-live.spec.ts
 

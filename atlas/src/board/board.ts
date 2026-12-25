@@ -101,10 +101,10 @@ const PHASE: Record<string, string> = {
 const phaseText = (x: TaskState): string => (x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : PHASE[x.phase ?? ''] ?? '在途');
 
 /** The reasons of a wait, for one that does not say on what. */
-const WAIT: Record<string, string> = {
+export const WAIT: Record<string, string> = {
   'after-decision': '决定后收尾', counterpart: '对方答复', 'not-in-slot': '活动位', 'not-run': '实机或授权', prerequisite: '前提', merge: '合并', ci: 'CI',
 };
-const YOURS = ['owner-decision', 'owner-pause', 'stopped'];
+export const YOURS = ['owner-decision', 'owner-pause', 'stopped'];
 const BY_PHASE: Record<string, string> = { review: '审查代理', verifying: '核对代理', ready: '合并' };
 
 function stepText(s: Step | undefined): string {

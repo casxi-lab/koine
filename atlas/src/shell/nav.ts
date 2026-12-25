@@ -1,7 +1,7 @@
 // Site navigation: one list drives the desktop sidebar, the phone bottom bar and its "更多" sheet.
 
 import {
-  Activity, FileText, GitPullRequest, LayoutDashboard, Lightbulb, ListChecks, MessageCircleQuestionMark, Network,
+  Activity, FileText, Gauge, GitPullRequest, LayoutDashboard, Lightbulb, ListChecks, MessageCircleQuestionMark, Network,
   Route, Scale, ShieldAlert, type LucideIcon,
 } from 'lucide-react';
 
@@ -26,6 +26,7 @@ export const NAV: NavItem[] = [
   { to: '/decisions', label: '待决事项', icon: MessageCircleQuestionMark, group: 'lists' },
   { to: '/docs', label: '文档', icon: FileText, group: 'lists' },
   { to: '/prs', label: 'PR', icon: GitPullRequest, group: 'lists' },
+  { to: '/sessions', label: '会话与用量', icon: Gauge, group: 'meta' },
   { to: '/quality', label: '数据质量', icon: ShieldAlert, group: 'meta' },
 ];
 
